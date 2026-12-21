@@ -34,6 +34,14 @@ RSpec.describe 'Conversation video call API', type: :request do
       expect(messages.outgoing.last).to have_attributes(content: include(call.public_url), sender: agent)
     end
 
+    it 'opens no room for who is in the blacklist, and tells why', :aggregate_failures do
+      ContactBlacklist.add!(conversation.contact)
+
+      expect { post path, headers: agent.create_new_auth_token, as: :json }.not_to change(ConversationVideoCall, :count)
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to include('error' => I18n.t('contact_blacklist.errors.call'), 'blocked_reason' => 'contact_blacklisted')
+    end
+
     it 'reuses the open room instead of opening a second one' do
       post path, headers: agent.create_new_auth_token, as: :json
       first_id = response.parsed_body.dig('payload', 'id')

@@ -9,6 +9,11 @@
 class ConversationVideoCalls::RoomService
   pattr_initialize [:conversation!, :user]
 
+  # Someone in the blacklist gets no call and no link.
+  def blocked_reason
+    ContactBlacklist::CODE if ContactBlacklist.blocked?(conversation.contact)
+  end
+
   def start!
     call = conversation_calls.open_now.order(:id).last
     return [call, false] if call.present?

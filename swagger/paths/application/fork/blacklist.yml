@@ -1,0 +1,239 @@
+contacts_blacklist:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: contact_id
+      in: path
+      required: true
+      description: ID do contato
+      schema:
+        type: integer
+  get:
+    tags:
+      - Contacts
+    operationId: ver-contato-na-blacklist
+    summary: Ver se o contato está na blacklist
+    description: Diz se o contato está na blacklist, por que e quem o colocou. Quem está nela não recebe mensagem, e-mail nem ligação.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/contact_blacklist'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Contacts
+    operationId: colocar-contato-na-blacklist
+    summary: Colocar o contato na blacklist
+    description: Trava todo envio para esta pessoa. As mensagens que ela mandar continuam chegando. Se ela já estava na blacklist, responde 200.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              reason:
+                type: string
+                description: Motivo (até 500 caracteres)
+                example: Pediu para não receber mais nada
+    responses:
+      '201':
+        description: Contato colocado na blacklist
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/contact_blacklist'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Contacts
+    operationId: tirar-contato-da-blacklist
+    summary: Tirar o contato da blacklist
+    description: Libera de novo os envios para esta pessoa.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Contato fora da blacklist
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/contact_blacklist'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+contact_blacklist_entries:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Contacts
+    operationId: listar-blacklist
+    summary: Listar a blacklist
+    description: Quem está na blacklist, por que, desde quando e quem colocou. Do mais novo para o mais antigo.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: q
+        in: query
+        description: Busca por nome, telefone, e-mail ou motivo
+        schema:
+          type: string
+          example: Marina
+      - name: page
+        in: query
+        description: Número da página
+        schema:
+          type: integer
+          example: 1
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                meta:
+                  type: object
+                  properties:
+                    count:
+                      type: integer
+                      description: Total de registros
+                      example: 3
+                    current_page:
+                      type: integer
+                      description: Página atual
+                      example: 1
+                    per_page:
+                      type: integer
+                      description: Itens por página
+                      example: 25
+                    can_remove:
+                      type: boolean
+                      description: Se a pessoa pode tirar contatos da blacklist
+                      example: true
+                payload:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/contact_blacklist_entry'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+contact_blacklist_entry:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do registro na blacklist
+      schema:
+        type: integer
+  delete:
+    tags:
+      - Contacts
+    operationId: tirar-registro-da-blacklist
+    summary: Tirar um registro da blacklist
+    description: Tira a pessoa pelo registro da lista. Serve também quando o contato já foi apagado.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Registro retirado
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

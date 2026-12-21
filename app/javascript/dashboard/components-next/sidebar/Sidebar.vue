@@ -673,6 +673,13 @@ const sectionEntries = computed(() => ({
           activeOn: ['companies_dashboard_index', 'companies_dashboard_show'],
         },
         {
+          // The people the account sends nothing to.
+          name: 'Blacklist',
+          label: t('CONTACT_BLACKLIST.SIDEBAR'),
+          to: accountScopedRoute('contacts_blacklist_index'),
+          activeOn: ['contacts_blacklist_index'],
+        },
+        {
           name: 'Segments',
           icon: 'i-lucide-group',
           label: t('SIDEBAR.CUSTOM_VIEWS_SEGMENTS'),

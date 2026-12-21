@@ -389,6 +389,15 @@ describe('useWhatsappVoiceCall', () => {
       expect(state.error).toBe('PAUSED');
     });
 
+    it('explains that the contact is in the blacklist', async () => {
+      const { dial, state } = useWhatsappVoiceCall();
+      WhatsappVoiceCallsAPI.dial.mockRejectedValue({
+        response: { status: 422, data: { error: 'contact_blacklisted' } },
+      });
+      await dial({ conversationId: 42 });
+      expect(state.error).toBe('BLACKLISTED');
+    });
+
     it('explains that the number is tied to another calling system (SIP)', async () => {
       const { dial, state, clearError } = useWhatsappVoiceCall();
       WhatsappVoiceCallsAPI.dial.mockRejectedValue({
