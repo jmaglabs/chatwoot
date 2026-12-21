@@ -69,6 +69,11 @@ en:
     support_case_stale:
       subject: 'Case without news in conversation #%{display_id}: %{title}'
       intro: 'A case in conversation #%{display_id} in %{inbox_name} still waits for the team. The customer waits for the answer.'
+    voice_call_missed:
+      subject: 'Missed call #%{display_id} in %{inbox_name}'
+      greeting: 'Hi %{agent},'
+      intro: 'Nobody answered call #%{display_id} in %{inbox_name}. It waits in Calls for someone to call back.'
+      action: 'Open the call'
     data_export:
       subject: "Your %{type} export is ready"
       types:
@@ -2329,7 +2334,7 @@ en:
         sla_missed_first_response: 'A conversation misses first response SLA'
         sla_missed_next_response: 'A conversation misses next response SLA'
         sla_missed_resolution: 'A conversation misses resolution SLA'
-        voice_call_missed: 'A call the user was rung for is missed'
+        voice_call_missed: 'A call to an inbox of the user is missed'
         conversation_reminder: 'A conversation reminder is due'
         support_case_opened: 'The AI opens a case for the team'
         support_case_stale: 'A case waits for the team without news'

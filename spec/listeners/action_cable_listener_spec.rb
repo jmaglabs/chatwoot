@@ -32,6 +32,19 @@ describe ActionCableListener do
 
       listener.conversation_created(Events::Base.new(:'conversation.created', Time.zone.now, conversation: mail))
     end
+
+    context 'with a phone inbox' do
+      include_context 'with Twilio voice encryption'
+
+      it 'does not announce the conversation of a call' do
+        phone_inbox = create(:channel_twilio_voice, account: account).inbox
+        create(:inbox_member, inbox: phone_inbox, user: agent)
+        phone = create(:conversation, account: account, inbox: phone_inbox)
+        expect(ActionCableBroadcastJob).not_to receive(:perform_later)
+
+        listener.conversation_created(Events::Base.new(:'conversation.created', Time.zone.now, conversation: phone))
+      end
+    end
   end
 
   describe '#conversation_bot_handoff' do

@@ -2,8 +2,7 @@ class NotificationListener < BaseListener
   def conversation_bot_handoff(event)
     conversation, account = extract_conversation_and_account(event)
     return if conversation.pending?
-    # New emails show up in the Webmail, not as new conversations.
-    return if Conversations::ChannelRule.email_conversation?(conversation)
+    return if outside_conversations?(conversation)
 
     Conversations::Audience.new(conversation).members.each do |agent|
       NotificationBuilder.new(
@@ -18,8 +17,7 @@ class NotificationListener < BaseListener
   def conversation_created(event)
     conversation, account = extract_conversation_and_account(event)
     return if conversation.pending?
-    # New emails show up in the Webmail, not as new conversations.
-    return if Conversations::ChannelRule.email_conversation?(conversation)
+    return if outside_conversations?(conversation)
 
     Conversations::Audience.new(conversation).members.each do |agent|
       NotificationBuilder.new(
@@ -56,5 +54,13 @@ class NotificationListener < BaseListener
 
     Messages::MentionService.new(message: message).perform
     Messages::NewMessageNotificationService.new(message: message).perform
+  end
+
+  private
+
+  # New emails show up in the Webmail and calls in Ligações, not as new
+  # conversations. A missed call has its own notice (TwilioVoice::MissedCallNoticeJob).
+  def outside_conversations?(conversation)
+    Conversations::ChannelRule.email_conversation?(conversation) || Conversations::ChannelRule.phone_conversation?(conversation)
   end
 end

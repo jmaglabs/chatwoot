@@ -159,7 +159,7 @@
         "SLA_MISSED_FIRST_RESPONSE": "Enviar notificações por e-mail quando uma conversa perder a primeira resposta SLA",
         "SLA_MISSED_NEXT_RESPONSE": "Enviar notificações por e-mail quando uma conversa perder o próximo SLA de resposta",
         "SLA_MISSED_RESOLUTION": "Enviar notificações por e-mail quando uma conversa perder o SLA de resolução",
-        "VOICE_CALL_MISSED": "Enviar notificações por e-mail quando você perder uma chamada",
+        "VOICE_CALL_MISSED": "Enviar notificações por e-mail quando uma ligação de uma caixa sua ficar sem resposta",
         "CONVERSATION_REMINDER": "Enviar notificações por e-mail quando um lembrete vencer",
         "SUPPORT_CASE_OPENED": "Enviar notificações por e-mail quando a IA abrir um caso para a equipe",
         "SUPPORT_CASE_STALE": "Enviar notificações por e-mail quando um caso esperar a equipe sem resposta"
@@ -178,7 +178,7 @@
           "SLA_MISSED_FIRST_RESPONSE": "Uma conversa perde o SLA de primeira resposta",
           "SLA_MISSED_NEXT_RESPONSE": "Uma conversa perde o SLA da próxima resposta",
           "SLA_MISSED_RESOLUTION": "Uma conversa perde o SLA de resolução",
-          "VOICE_CALL_MISSED": "Você perdeu uma chamada",
+          "VOICE_CALL_MISSED": "Uma ligação de uma caixa sua fica sem resposta",
           "CONVERSATION_REMINDER": "Você tem um lembrete em uma conversa",
           "SUPPORT_CASE_OPENED": "A IA abriu um caso para a equipe",
           "SUPPORT_CASE_STALE": "Um caso espera a equipe sem resposta"
@@ -202,7 +202,7 @@
         "SLA_MISSED_FIRST_RESPONSE": "Enviar notificações quando uma conversa perder a primeira resposta SLA",
         "SLA_MISSED_NEXT_RESPONSE": "Enviar notificações quando uma conversa perder a próxima resposta SLA",
         "SLA_MISSED_RESOLUTION": "Enviar notificações quando uma conversa perder resolução de resolução SLA",
-        "VOICE_CALL_MISSED": "Enviar notificações push quando você perder uma chamada",
+        "VOICE_CALL_MISSED": "Enviar notificações push quando uma ligação de uma caixa sua ficar sem resposta",
         "CONVERSATION_REMINDER": "Enviar notificações push quando um lembrete vencer",
         "SUPPORT_CASE_OPENED": "Enviar notificações push quando a IA abrir um caso para a equipe",
         "SUPPORT_CASE_STALE": "Enviar notificações push quando um caso esperar a equipe sem resposta"
