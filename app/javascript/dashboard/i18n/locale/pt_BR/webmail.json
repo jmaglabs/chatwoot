@@ -163,7 +163,7 @@
       "FAILED_REASONS": {
         "NOT_CONFIGURED": {
           "TITLE": "SMTP não configurado",
-          "HELP": "Esta caixa não tinha um servidor de envio (SMTP) salvo quando a mensagem saiu. Configure o SMTP em Configurações › Caixas de entrada › esta caixa › Configuração e tente reenviar."
+          "HELP": "Esta caixa não tinha um servidor de envio (SMTP) salvo quando a mensagem saiu. Configure o SMTP em Canais › Conexões › esta caixa › Configuração e tente reenviar."
         },
         "TIMEOUT": {
           "TITLE": "Tempo esgotado",

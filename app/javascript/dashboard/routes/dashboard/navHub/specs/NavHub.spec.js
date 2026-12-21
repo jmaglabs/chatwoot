@@ -100,6 +100,10 @@ const buildRouter = () =>
         ['conversation_workflow_index', 'conversation-workflow', adminOnly],
         ['assignment_policy_index', 'assignment-policy', adminOnly],
         ['settings_templates', 'templates', adminOnly],
+        ['profile_settings_index', 'profile', everyone],
+        ['settings_integrations_webhook', 'webhook', adminOnly],
+        ['meta_capi_settings', 'meta', adminOnly],
+        ['google_ads_settings', 'google-ads', adminOnly],
         [
           'copilot_settings_index',
           'copilot',
@@ -239,6 +243,20 @@ describe('NavHub', () => {
       ).toContain('/app/accounts/7/goals');
     }
   );
+
+  it('opens Meta and Google Ads from the CRM hub and keeps Settings without repeats', async () => {
+    const pathsOf = wrapper =>
+      wrapper.findAll('a').map(a => a.attributes('href').split('/').pop());
+    const crm = pathsOf(await mountHub({ hub: 'crm' }));
+    expect(crm).toEqual(expect.arrayContaining(['meta', 'google-ads']));
+
+    const settings = await mountHub({ hub: 'settings' });
+    // Every other screen this router knows has its card in another menu.
+    expect(pathsOf(settings)).toEqual(['profile', 'webhook', 'api-reference']);
+    expect(settings.text()).toContain(en.NAV_HUB.SECTIONS.INTEGRATIONS);
+    const agent = await mountHub({ hub: 'settings', isAdmin: false });
+    expect(pathsOf(agent)).toEqual(['profile', 'api-reference']);
+  });
 
   it('lists the follow-ups in the CRM hub, out of the AI hub', async () => {
     const titlesOf = wrapper =>

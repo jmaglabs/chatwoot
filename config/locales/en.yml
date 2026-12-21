@@ -673,7 +673,7 @@ en:
     copilot_disabled: 'Copilot is not available on this account.'
     upgrade: 'Upgrade your plan to enable AI'
     disabled: 'AI is turned off for this account.'
-    api_key_missing: 'The AI of this conversation has no provider or no key. Ask an administrator to check Settings › Artificial intelligence.'
+    api_key_missing: 'The AI of this conversation has no provider or no key. Ask an administrator to check See all in AI › AI settings.'
     over_budget: 'The monthly AI limit of this account was reached. AI is back next month or when the limit is raised.'
     copilot:
       using_tool: 'Using tool %{function_name}'
@@ -1033,7 +1033,7 @@ en:
       model_blank: 'Choose the AI model of the agent.'
       provider_blank: 'Choose the AI provider of the agent.'
       provider_invalid: 'Choose OpenAI, Anthropic or Gemini.'
-      provider_without_key: 'Add the key of this provider in Settings › Artificial intelligence before choosing it.'
+      provider_without_key: 'Add the key of this provider in See all in AI › AI settings before choosing it.'
       routing_description_long: 'The "when to call this agent" text can have up to 500 characters.'
       route_invalid: 'Choose other AI agents of this account to receive the conversation.'
       handoff_released: 'This conversation was already given back to the AI.'
@@ -1139,7 +1139,7 @@ en:
       switch_message_long: 'The text sent when the agent changes can have up to 1,000 characters.'
       provider_blank: 'Choose the AI provider of the router.'
       provider_invalid: 'Choose OpenAI, Anthropic or Gemini.'
-      provider_without_key: 'Add the key of this provider in Settings › Artificial intelligence before choosing it.'
+      provider_without_key: 'Add the key of this provider in See all in AI › AI settings before choosing it.'
       model_blank: 'Choose the AI model of the router.'
       model_invalid: 'Enter the model identifier without spaces.'
       model_of_other_provider: 'This model belongs to another AI provider. Choose a model of the provider of the router.'
@@ -1323,8 +1323,8 @@ en:
       call_permission_category: 'The call permission request is only for Marketing or Utility templates.'
       call_permission_header: 'With the call permission request, use no header or a text header without variables.'
   whatsapp_meta_errors:
-    token_expired: 'The Meta connection of the %{inbox} inbox has expired. Paste a permanent token in Settings › Inboxes › %{inbox} › Configuration.'
-    token_expired_embedded: 'The Meta connection of the %{inbox} inbox has expired. Reconnect it in Settings › Inboxes › %{inbox}.'
+    token_expired: 'The Meta connection of the %{inbox} inbox has expired. Paste a permanent token in Channels › Connections › %{inbox} › Configuration.'
+    token_expired_embedded: 'The Meta connection of the %{inbox} inbox has expired. Reconnect it in Channels › Connections › %{inbox}.'
     permission: 'The token of the %{inbox} inbox has no permission for this on Meta. Use a permanent token with whatsapp_business_management and whatsapp_business_messaging.'
     parameter: 'Meta refused some data of this request. Check the fields and try again.'
     rate_limit: 'Meta is limiting the requests of this account right now. Wait a few minutes and try again.'
@@ -1806,7 +1806,7 @@ en:
           steps:
             - 'Type the server URL and the global key, tick Enabled and click Save.'
             - 'Click Test connection to check that Chatwoot reaches the server.'
-            - 'In the account, open Settings > Inboxes > Add inbox > WhatsApp > Evolution API and scan the QR code with the phone.'
+            - 'In the account, open Channels > Connections > Add inbox > WhatsApp > Evolution API and scan the QR code with the phone.'
         uazapi:
           description: 'Connect numbers through your Uazapi server by scanning a QR code. Chatwoot creates one instance per inbox.'
           url_hint: 'Address of your Uazapi server, for example https://yourserver.uazapi.com.'
@@ -1815,7 +1815,7 @@ en:
           steps:
             - 'Type the server URL and the admin token, tick Enabled and click Save.'
             - 'Click Test connection to check that Chatwoot reaches the server.'
-            - 'In the account, open Settings > Inboxes > Add inbox > WhatsApp > Uazapi and scan the QR code with the phone.'
+            - 'In the account, open Channels > Connections > Add inbox > WhatsApp > Uazapi and scan the QR code with the phone.'
         zapi:
           description: 'Connect numbers through Z-API instances by scanning a QR code. Instances are created on the Z-API panel.'
           url_hint: 'Z-API address. Keep https://api.z-api.io unless Z-API gave you another one.'
@@ -1824,7 +1824,7 @@ en:
           steps:
             - 'Type the account security token, tick Enabled and click Save. Z-API has no test without an instance: the inbox screen shows whether it connects.'
             - 'On the Z-API panel, create an instance and copy its ID and token.'
-            - 'In the account, open Settings > Inboxes > Add inbox > WhatsApp > Z-API, paste the instance ID and token and scan the QR code with the phone.'
+            - 'In the account, open Channels > Connections > Add inbox > WhatsApp > Z-API, paste the instance ID and token and scan the QR code with the phone.'
     whatsapp_webhook:
       title: 'Single webhook URL'
       description: 'One callback URL and one verify token for every official WhatsApp Cloud number of this installation. Each message goes to the right inbox and account.'

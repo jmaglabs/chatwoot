@@ -11,6 +11,7 @@ import { useCommandBar } from '@chatwoot/jumpbar';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useSidebarKeyboardShortcuts } from './useSidebarKeyboardShortcuts';
 import { vOnClickOutside } from '@vueuse/components';
@@ -67,7 +68,11 @@ import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/atte
 import { TWILIO_DIALER_ROUTE } from 'dashboard/routes/dashboard/dialer/dialer.routes';
 import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
-import { NAV_HUB_ROUTE, hubRouteNames } from 'dashboard/helper/navigationHubs';
+import {
+  NAV_HUB_ITEMS,
+  NAV_HUB_ROUTE,
+  hubRouteNames,
+} from 'dashboard/helper/navigationHubs';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -938,13 +943,6 @@ const sectionEntries = computed(() => ({
       to: accountScopedRoute('settings_whatsapp_flows'),
       activeOn: ['settings_whatsapp_flows'],
     },
-    {
-      name: 'Webhooks',
-      label: t('NAV_HUB.ITEMS.WEBHOOKS.TITLE'),
-      icon: 'i-lucide-webhook',
-      to: accountScopedRoute('settings_integrations_webhook'),
-      activeOn: ['settings_integrations_webhook'],
-    },
   ],
   // Reports split by subject: the live overview, the service numbers in one
   // dropdown, email on its own (it has its own metrics) and sales.
@@ -1076,11 +1074,26 @@ const isEntryVisible = entry => {
   return Boolean(entry.to) && isAllowed(entry.to);
 };
 
-// A section lists only the entries this person and account may open, and shows
-// when at least one is left: the "See all" link alone does not make a section.
+// Some screens are only cards of a hub (AI settings, bots, audit log). With
+// the modules of a group off, its "See all" link is the only way to them.
+const router = useRouter();
+const hasOpenCard = hub =>
+  NAV_HUB_ITEMS.some(
+    item =>
+      item.hub === hub &&
+      item.route &&
+      !item.agentsWhenShared &&
+      router.hasRoute(item.route) &&
+      isAllowed(accountScopedRoute(item.route))
+  );
+
+// A section lists only the entries this person and account may open. It shows
+// while it has one, or while its hub still has a card to open.
 const menuSections = computed(() =>
-  SECTION_ORDER.filter(name =>
-    sectionEntries.value[name].some(isEntryVisible)
+  SECTION_ORDER.filter(
+    name =>
+      sectionEntries.value[name].some(isEntryVisible) ||
+      hasOpenCard(SECTION_HUBS[name])
   ).map(name => {
     const hub = SECTION_HUBS[name];
     const entries = sectionEntries.value[name].filter(isEntryVisible);

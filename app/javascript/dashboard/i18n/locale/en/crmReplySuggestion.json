@@ -6,7 +6,7 @@
     "ERRORS": {
       "DISABLED": "The CRM AI is turned off in this account.",
       "NO_BUDGET": "The CRM AI has no budget, so reply suggestions are off.",
-      "PROVIDER_MISSING": "The AI of this conversation has no provider or no key. Ask an administrator to check Settings › Artificial intelligence.",
+      "PROVIDER_MISSING": "The AI of this conversation has no provider or no key. Ask an administrator to check See all in AI › AI settings.",
       "OVER_BUDGET": "This month's CRM AI budget is used up.",
       "EMPTY_CONVERSATION": "There are no messages yet to base a reply on.",
       "FAILED": "Could not suggest a reply now. Try again."
