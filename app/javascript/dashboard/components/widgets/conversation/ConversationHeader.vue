@@ -11,6 +11,10 @@ import Avatar from 'next/avatar/Avatar.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
 import ConversationCallMenu from './ConversationCallMenu.vue';
 import MessagingWindowBadge from './MessagingWindowBadge.vue';
+import {
+  CALL_CONVERSATION_ROUTE,
+  isCallLogPath,
+} from 'dashboard/routes/dashboard/conversation/helpers/channelHome';
 import wootConstants from 'dashboard/constants/globals';
 import { conversationListPageURL } from 'dashboard/helper/URLHelper';
 import { snoozedReopenTime } from 'dashboard/helper/snoozeHelpers';
@@ -88,11 +92,18 @@ const backButtonUrl = computed(() => {
     name,
   } = route;
 
+  // Back to "Ligações" with the same filters, search and page.
+  const previousPath = window.history.state?.back;
+  if (name === CALL_CONVERSATION_ROUTE && isCallLogPath(previousPath)) {
+    return previousPath;
+  }
+
   const conversationTypeMap = {
     conversation_through_mentions: 'mention',
     conversation_through_participating: 'participating',
     conversation_through_unattended: 'unattended',
     conversation_through_whatsapp_window: 'whatsapp_window',
+    [CALL_CONVERSATION_ROUTE]: 'calls',
   };
   return conversationListPageURL({
     accountId: accountId.value,

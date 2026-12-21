@@ -11,6 +11,7 @@ import {
   isOnUnattendedView,
   isOnWebmailView,
   isOnWhatsappWindowView,
+  isOnCallsView,
   isOnFoldersView,
 } from 'dashboard/store/modules/conversations/helpers/actionHelpers';
 import wootConstants from 'dashboard/constants/globals';
@@ -74,6 +75,8 @@ export function useConversationRoutePath() {
       conversationType = CONVERSATION_TYPE.WEBMAIL;
     } else if (isOnWhatsappWindowView({ route: { name } })) {
       conversationType = CONVERSATION_TYPE.WHATSAPP_WINDOW;
+    } else if (isOnCallsView({ route: { name } })) {
+      conversationType = CONVERSATION_TYPE.CALLS;
     }
 
     const isOnFolder = isOnFoldersView({ route: { name } });

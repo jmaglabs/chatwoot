@@ -13,9 +13,11 @@ class TwilioVoice::Notifier
     broadcast(RINGING_EVENT)
   end
 
+  # A received call that ended without an answer also leaves a notice for the inbox members.
   def updated!
     sync_message!
     broadcast(UPDATED_EVENT)
+    TwilioVoice::MissedCallNoticeJob.perform_later(@call.id) if @call.missed_notice_due?
   end
 
   # Only the browser of the agent who receives the transfer rings; the others just see the update.

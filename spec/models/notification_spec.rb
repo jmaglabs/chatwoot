@@ -256,6 +256,34 @@ has been assigned to you"
     end
   end
 
+  context 'when notification type is a missed call' do
+    include_context 'with Twilio voice encryption'
+
+    let(:account) { create(:account) }
+    let(:user) { create(:user, account: account, role: :administrator) }
+    let(:contact) { create(:contact, account: account, name: 'Ana') }
+    let(:conversation) { create(:conversation, account: account, contact: contact, inbox: create(:channel_twilio_voice, account: account).inbox) }
+    let(:call) do
+      create(:twilio_voice_call, inbox: conversation.inbox, conversation: conversation, contact: contact, status: 'missed')
+    end
+    let(:notification) do
+      create(:notification, notification_type: 'voice_call_missed', primary_actor: conversation, secondary_actor: call,
+                            user: user, account: account)
+    end
+
+    it 'names the inbox and who called, and carries the number of the call' do
+      expect(notification.push_message_title).to eq("Missed call · #{conversation.inbox.name}")
+      expect(notification.push_message_body).to eq("Ana: Missed call from #{call.from_number}")
+      expect(notification.push_event_data[:secondary_actor]).to include(display_id: call.display_id, status: 'missed')
+    end
+
+    it 'tells when the AI took a message' do
+      call.update!(details: { 'ai' => { 'mode' => 'message', 'message_taken' => true, 'agent_name' => 'Sofia' } })
+
+      expect(notification.push_message_body).to eq('Ana: Missed call · message taken by the AI (Sofia)')
+    end
+  end
+
   context 'when notification type is a support case' do
     let(:conversation) { create(:conversation) }
     let(:user) { create(:user, account: conversation.account, role: :administrator) }

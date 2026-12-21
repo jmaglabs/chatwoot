@@ -119,6 +119,10 @@ describe('CallLogPage', () => {
           ...page('inbox_conversation'),
         },
         {
+          path: '/accounts/:accountId/calls/conversations/:conversation_id',
+          ...page('call_conversation'),
+        },
+        {
           path: '/accounts/:accountId/contacts/:contactId',
           ...page('contacts_edit'),
         },
@@ -345,6 +349,19 @@ describe('CallLogPage', () => {
     expect(push.mock.calls[0][0]).toMatchObject({
       name: 'inbox_conversation',
       params: { conversation_id: 42 },
+    });
+  });
+
+  it('opens a phone call inside "Ligações", not in "Conversas"', async () => {
+    vi.spyOn(CallLogsAPI, 'get').mockResolvedValue(
+      answer([call({ source: 'twilio', conversation_id: 55 })])
+    );
+    await visit('/calls');
+    const push = vi.spyOn(router, 'push');
+    await wrapper.find('tbody tr td').trigger('click');
+    expect(push.mock.calls[0][0]).toMatchObject({
+      name: 'call_conversation',
+      params: { conversation_id: 55 },
     });
   });
 

@@ -69,6 +69,43 @@ RSpec.describe 'Conversation list scope', type: :request do
     expect(response.parsed_body['payload'].pluck('id')).to eq([chat.display_id])
   end
 
+  context 'with a phone inbox' do
+    include_context 'with Twilio voice encryption'
+
+    let(:phone_inbox) { create(:channel_twilio_voice, account: account).inbox }
+
+    before { create(:inbox_member, user: agent, inbox: phone_inbox) }
+
+    it 'leaves the conversations of calls out of every list but still opens them by id' do
+      chat = create(:conversation, account: account, inbox: inbox, status: :open, assignee: agent)
+      phone = create(:conversation, account: account, inbox: phone_inbox, status: :open, assignee: agent)
+      [chat, phone].each do |conversation|
+        create(:conversation_participant, conversation: conversation, user: agent, account: account)
+        create(:mention, conversation: conversation, user: agent, account: account)
+        conversation.update!(label_list: 'vip')
+      end
+
+      [{}, { conversation_type: 'participating' }, { conversation_type: 'mention' }, { conversation_type: 'unattended' },
+       { labels: ['vip'] }, { channel_scope: 'non_email' }].each do |params|
+        get path, params: params, headers: headers.dup, as: :json
+        expect(response.parsed_body.dig('data', 'payload').pluck('id')).to eq([chat.display_id]), params.to_s
+        expect(response.parsed_body.dig('data', 'meta', 'all_count')).to eq(1), params.to_s
+      end
+
+      [{ inbox_id: phone_inbox.id }, { channel_scope: 'email' }].each do |params|
+        get path, params: params, headers: headers.dup, as: :json
+        expect(response.parsed_body.dig('data', 'payload')).to be_empty, params.to_s
+      end
+
+      post "#{path}/filter", params: { payload: [] }, headers: headers.dup, as: :json
+      expect(response.parsed_body['payload'].pluck('id')).to eq([chat.display_id])
+
+      get "#{path}/#{phone.display_id}", headers: headers.dup, as: :json
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body['id']).to eq(phone.display_id)
+    end
+  end
+
   it 'returns a validation error for an unknown scope' do
     get path, params: { channel_scope: 'unknown' }, headers: headers.dup, as: :json
     expect(response).to have_http_status(:unprocessable_entity)

@@ -50,6 +50,22 @@ describe NotificationListener do
         listener.conversation_created(Events::Base.new(event_name, Time.zone.now, conversation: mail))
         expect(first_agent.notifications.count).to eq(0)
       end
+
+      context 'with a phone inbox' do
+        include_context 'with Twilio voice encryption'
+
+        it 'does not notify the conversation of a call, which shows up in Ligações' do
+          first_agent.notification_settings.first.update!(selected_email_flags: [:email_conversation_creation])
+          phone_inbox = create(:channel_twilio_voice, account: account).inbox
+          create(:inbox_member, user: first_agent, inbox: phone_inbox)
+          phone = create(:conversation, account: account, inbox: phone_inbox)
+          event = Events::Base.new(event_name, Time.zone.now, conversation: phone)
+
+          listener.conversation_created(event)
+          listener.conversation_bot_handoff(event)
+          expect(first_agent.notifications.count).to eq(0)
+        end
+      end
     end
   end
 

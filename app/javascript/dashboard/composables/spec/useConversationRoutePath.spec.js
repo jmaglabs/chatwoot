@@ -95,6 +95,14 @@ describe('useConversationRoutePath', () => {
         '/app/accounts/1/whatsapp-window/conversations'
       );
     });
+
+    it('goes back from a call to "Ligações" and opens the others in their own place', () => {
+      mockRoute.name = 'call_conversation';
+      const { buildConversationPath, buildConversationListPath } =
+        useConversationRoutePath();
+      expect(buildConversationPath(5)).toBe('/app/accounts/1/conversations/5');
+      expect(buildConversationListPath()).toBe('/app/accounts/1/calls');
+    });
   });
 
   describe('buildConversationListPath', () => {
