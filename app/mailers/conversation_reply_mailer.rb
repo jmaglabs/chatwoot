@@ -6,6 +6,7 @@ class ConversationReplyMailer < ApplicationMailer
   include ConversationReplyMailerHelper
   include ReferencesHeaderBuilder
   include EmailAddressParseable
+  include BlacklistRespectable
   layout :choose_layout
 
   def reply_with_summary(conversation, last_queued_id)

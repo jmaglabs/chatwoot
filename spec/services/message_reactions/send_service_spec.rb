@@ -72,6 +72,18 @@ describe MessageReactions::SendService do
     expect(request).to have_been_requested.once
   end
 
+  it 'sends nothing to a person in the blacklist, not even the removal' do
+    request = accept('wamid.1')
+    service.react('👍')
+    ContactBlacklist.add!(contact_inbox.contact)
+    reason = I18n.t('contact_blacklist.errors.message')
+
+    expect { service.react('😂') }.to raise_error(MessageReactions::Refused, reason)
+    expect { service.remove }.to raise_error(MessageReactions::Refused, reason)
+    expect(request).to have_been_requested.once
+    expect(emojis).to eq(['👍'])
+  end
+
   it 'leaves the conversation as it was and starts nothing' do
     accept('wamid.1')
     allow(Rails.configuration.dispatcher).to receive(:dispatch)

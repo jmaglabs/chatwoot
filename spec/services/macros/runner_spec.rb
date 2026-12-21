@@ -50,6 +50,21 @@ RSpec.describe Macros::Runner do
     enqueued_jobs.select { |job| job['job_class'] == 'Conversations::ActivityMessageJob' }.map { |job| job['arguments'][1]['content'] }
   end
 
+  describe 'when the contact goes to the blacklist during the wait' do
+    let(:actions) { [wait('2', 'hours'), action('send_message', 'Tudo certo?'), action('add_label', 'encerrado')] }
+
+    it 'sends nothing, says so in the conversation and still does the inside steps', :aggregate_failures do
+      start
+      ContactBlacklist.add!(conversation.contact)
+      pass(2.hours)
+
+      expect(run.status).to eq('completed')
+      expect(sent).to be_empty
+      expect(conversation.label_list).to eq(['encerrado'])
+      expect(conversation.messages.activity.pluck(:content)).to include(I18n.t('contact_blacklist.notices.macro', locale: 'pt_BR'))
+    end
+  end
+
   describe 'silence' do
     it 'runs the first steps at once, waits, and goes on when the silence is complete' do
       start

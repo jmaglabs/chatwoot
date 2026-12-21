@@ -77,7 +77,7 @@ class Api::V1::Widget::ConversationsController < Api::V1::Widget::BaseController
   private
 
   def send_transcript_email
-    return if conversation.contact&.email.blank?
+    return if conversation.contact&.email.blank? || ContactBlacklist.blocked?(conversation.contact)
 
     ConversationReplyMailer.with(account: conversation.account).conversation_transcript(
       conversation,

@@ -112,13 +112,14 @@ describe('WhatsApp Flow SendModal', () => {
     expect(wrapper.emitted('useTemplate')).toHaveLength(1);
   });
 
-  it('shows the server error when the send fails', async () => {
+  it.each([
+    ['error', { data: { error: 'Este Flow não está publicado' } }],
+    ['message', { status: 422, data: { message: 'Contato na blacklist' } }],
+  ])('shows the server %s when the send fails', async (key, response) => {
     WhatsappFlowsAPI.getForConversation.mockResolvedValue({
       data: { can_reply: true, payload: FLOWS },
     });
-    WhatsappFlowsAPI.send.mockRejectedValue({
-      response: { data: { error: 'Este Flow não está publicado' } },
-    });
+    WhatsappFlowsAPI.send.mockRejectedValue({ response });
     const wrapper = await mountModal();
 
     await wrapper.find('[data-test-id="flow-select"] select').setValue(7);
@@ -128,7 +129,7 @@ describe('WhatsApp Flow SendModal', () => {
     await wrapper.find('[data-test-id="confirm"]').trigger('click');
     await flushPromises();
 
-    expect(alert).toHaveBeenCalledWith('Este Flow não está publicado');
+    expect(alert).toHaveBeenCalledWith(response.data[key]);
     expect(close).not.toHaveBeenCalled();
   });
 });

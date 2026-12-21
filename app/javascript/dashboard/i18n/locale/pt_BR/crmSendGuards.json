@@ -101,6 +101,7 @@
         "INBOX_MISSING": "O canal da caixa não existe mais.",
         "INBOX_DISCONNECTED": "A caixa está desconectada.",
         "CONTACT_BLOCKED": "O contato está bloqueado.",
+        "CONTACT_BLACKLISTED": "O contato está na blacklist.",
         "MESSAGING_WINDOW_CLOSED": "A janela de resposta do canal está fechada.",
         "MESSAGE_INVALID": "Não foi possível criar a mensagem.",
         "CONTACT_OPTED_OUT": "O cliente pediu para não receber mensagens automáticas.",

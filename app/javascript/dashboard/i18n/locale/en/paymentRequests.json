@@ -27,6 +27,7 @@
       "OUTSIDE_WINDOW_BODY": "You can only send the payment request when the customer has replied in the last 24 hours.",
       "BLOCKED_ACCOUNT_PAUSED": "Sending is paused for this account (emergency pause in the sending brakes).",
       "BLOCKED_OUTSIDE_HOURS": "Outside the sending hours of this inbox (sending brakes).",
+      "BLOCKED_BLACKLISTED": "This contact is in the blacklist: nothing can be sent to them.",
       "CANCEL": "Cancel",
       "SEND": "Send",
       "SUCCESS": "Payment request sent.",

@@ -2,9 +2,13 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import ContactMarksSummary from '../ContactMarksSummary.vue';
 import ContactAPI from 'dashboard/api/contacts';
+import ContactBlacklistAPI from 'dashboard/api/contactBlacklist';
 import CrmSendStopAPI from 'dashboard/api/crmSendStop';
 
 vi.mock('dashboard/api/contacts', () => ({ default: { getLead: vi.fn() } }));
+vi.mock('dashboard/api/contactBlacklist', () => ({
+  default: { getContact: vi.fn() },
+}));
 vi.mock('dashboard/api/crmSendStop', () => ({
   default: { getContactOptOut: vi.fn() },
 }));
@@ -24,7 +28,12 @@ const badges = wrapper =>
     .findAll('[data-testid="contact-marks-badge"]')
     .map(badge => badge.text());
 
-const answer = ({ lead = false, optedOut = false } = {}) => {
+const answer = ({
+  lead = false,
+  optedOut = false,
+  blacklisted = false,
+} = {}) => {
+  ContactBlacklistAPI.getContact.mockResolvedValue({ data: { blacklisted } });
   ContactAPI.getLead.mockResolvedValue({ data: { contact_id: 5, lead } });
   CrmSendStopAPI.getContactOptOut.mockResolvedValue({
     data: { contact_id: 5, opted_out: optedOut },
@@ -34,6 +43,16 @@ const answer = ({ lead = false, optedOut = false } = {}) => {
 describe('ContactMarksSummary', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    ContactBlacklistAPI.getContact.mockResolvedValue({
+      data: { blacklisted: false },
+    });
+  });
+
+  it('shows the blacklist tag', async () => {
+    answer({ blacklisted: true });
+    const wrapper = await mountSummary({ contactId: 77 });
+
+    expect(badges(wrapper)).toEqual(['Blacklist']);
   });
 
   it('shows nothing when no mark is on', async () => {
