@@ -292,6 +292,10 @@
         "TITLE": "Conexões",
         "DESCRIPTION": "Seus números de WhatsApp, e-mail e outros canais, com a saúde de cada um."
       },
+      "CALL_MENUS": {
+        "TITLE": "Menus de atendimento",
+        "DESCRIPTION": "Menus por teclas para as caixas de ligação (Twilio)."
+      },
       "CANNED_RESPONSES": {
         "TITLE": "Respostas rápidas",
         "DESCRIPTION": "Textos prontos que a equipe insere com um atalho."

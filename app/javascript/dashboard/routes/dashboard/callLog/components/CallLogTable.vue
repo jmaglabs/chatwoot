@@ -259,6 +259,13 @@ const onMenu = (key, call) => {
           <span v-if="row.agent" class="text-xs [overflow-wrap:anywhere]">
             {{ t('CALL_LOG.ROW.AGENT', { name: row.agent.name }) }}
           </span>
+          <span
+            v-if="row.menu_choice"
+            class="text-xs [overflow-wrap:anywhere]"
+            data-test-id="call-log-menu-choice"
+          >
+            {{ t('CALL_MENUS.CALL.CHOSE', { choice: row.menu_choice }) }}
+          </span>
         </div>
       </template>
       <template #cell-when="{ row }">

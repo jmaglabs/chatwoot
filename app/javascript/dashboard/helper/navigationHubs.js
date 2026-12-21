@@ -607,6 +607,14 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'settings',
     section: 'CHANNELS',
+    key: 'CALL_MENUS',
+    icon: 'i-lucide-list-tree',
+    route: 'settings_call_menus',
+    activeOn: ['settings_call_menus_new', 'settings_call_menus_edit'],
+  },
+  {
+    hub: 'settings',
+    section: 'CHANNELS',
     key: 'CANNED_RESPONSES',
     icon: 'i-lucide-message-square-quote',
     route: 'canned_list',

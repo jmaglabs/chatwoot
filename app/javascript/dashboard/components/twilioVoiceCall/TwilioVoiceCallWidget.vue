@@ -322,6 +322,15 @@ watch(
           <p class="text-xs text-n-slate-11 break-words">
             {{ incomingCall.inbox_name }}
           </p>
+          <p
+            v-if="incomingCall.menu_choice"
+            class="text-xs text-n-slate-12 break-words"
+            data-test-id="twilio-call-menu-choice"
+          >
+            {{
+              t('CALL_MENUS.CALL.CHOSE', { choice: incomingCall.menu_choice })
+            }}
+          </p>
         </div>
       </div>
       <p v-if="queuedCount" class="text-xs text-n-slate-11">
