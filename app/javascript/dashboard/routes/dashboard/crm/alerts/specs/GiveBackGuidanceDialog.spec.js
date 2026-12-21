@@ -123,15 +123,16 @@ describe('Devolver à IA com orientação', () => {
       wrapper.get('[data-testid="guidance-submit"]').attributes('disabled');
     expect(submit()).toBeDefined();
     const minHint = () => wrapper.find('[data-testid="guidance-min-hint"]');
-    expect(minHint().text()).toBe('CRM_AI_AGENTS.GUIDANCE.MIN_HINT');
+    // Nothing written yet: no warning before the person starts.
+    expect(minHint().exists()).toBe(false);
     await write(wrapper, '   ');
     expect(submit()).toBeDefined();
     await write(wrapper, '  ok  ');
     expect(submit()).toBeDefined();
+    expect(minHint().text()).toBe('CRM_AI_AGENTS.GUIDANCE.MIN_HINT');
     expect(
       wrapper.get('[data-testid="dialog-confirm"]').attributes('disabled')
     ).toBeDefined();
-    expect(minHint().exists()).toBe(true);
     await write(wrapper, ' Certo ');
     expect(submit()).toBeUndefined();
     expect(minHint().exists()).toBe(false);

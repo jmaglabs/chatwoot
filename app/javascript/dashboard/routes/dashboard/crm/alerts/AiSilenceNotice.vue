@@ -9,9 +9,7 @@ import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import GiveBackGuidanceDialog from './GiveBackGuidanceDialog.vue';
-import PendingQuestion from './PendingQuestion.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
-import { ACTION_CLASS, LABEL_CLASS } from './alertActions';
 
 // Inside a conversation where the AI is quiet (it passed the conversation to
 // people, or a person answered): as in Atendimento, "Assumir" while
@@ -28,10 +26,17 @@ const store = useStore();
 const guidanceDialog = useTemplateRef('guidanceDialog');
 const handoff = ref(null);
 const isBusy = ref(false);
-// Phone: a strip of one line of text plus the two small buttons; the full
-// text opens with "Ver mais", so the notice does not take the messages' room.
-const isCompact = useNarrowTouchScreen();
+// One thin line, like the notice of the messaging window above it: what the AI
+// could not answer is cut there, and a click on the line opens it in full. On a
+// phone (or a narrow conversation) the buttons go to a second line.
+const isPhone = useNarrowTouchScreen();
 const isExpanded = ref(false);
+const buttonClass = computed(() =>
+  // On a phone the area that answers to the finger is taller than the button.
+  isPhone.value
+    ? 'relative !h-8 !px-3 after:absolute after:inset-x-0 after:-inset-y-1.5'
+    : ''
+);
 
 let lastRequest = 0;
 
@@ -53,6 +58,13 @@ const load = async () => {
 };
 
 const isOpen = computed(() => handoff.value?.status === 'open');
+const question = computed(() => handoff.value?.pending_question || '');
+const status = computed(() =>
+  isOpen.value
+    ? t('CRM_AI_AGENTS.SILENCE.OPEN_SHORT')
+    : t('CRM_AI_AGENTS.SILENCE.ATTENDING_SHORT')
+);
+const summary = computed(() => question.value || status.value);
 
 const done = () => {
   handoff.value = null;
@@ -80,7 +92,7 @@ const openGuidance = () =>
     kind: 'handoff',
     id: handoff.value.id,
     conversationId: handoff.value.conversation_id,
-    question: handoff.value.pending_question || '',
+    question: question.value,
     summary: handoff.value.summary || '',
   });
 
@@ -104,151 +116,97 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
 <template>
   <div>
     <div
-      v-if="handoff && isCompact"
+      v-if="handoff"
       data-testid="ai-silence-notice"
       role="status"
-      class="flex flex-col min-w-0 gap-1.5 px-2.5 py-1.5 mx-2 mt-1.5 rounded-lg outline outline-1 -outline-offset-1 outline-n-amber-6 bg-n-amber-2"
+      class="flex flex-wrap items-center min-w-0 mx-2 text-xs rounded-lg gap-x-3 bg-n-slate-3 text-n-slate-12"
+      :class="
+        isPhone ? 'mt-1.5 px-2.5 pb-1.5' : 'mt-2 ps-3 pe-1.5 py-1 gap-y-1'
+      "
     >
       <button
         type="button"
         data-testid="ai-silence-toggle"
-        class="flex items-start w-full min-w-0 gap-1.5 p-0 text-xs text-start"
-        :aria-expanded="isExpanded"
+        class="flex items-center min-w-0 p-0 gap-1.5 min-h-6 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand text-xs text-start grow shrink basis-56"
+        :aria-expanded="isExpanded ? 'true' : 'false'"
+        aria-controls="ai-silence-details"
         @click="isExpanded = !isExpanded"
       >
         <span
           aria-hidden="true"
-          class="i-lucide-bell-off size-3.5 mt-px shrink-0 text-n-amber-11"
+          class="i-lucide-bell-off size-3.5 shrink-0 text-n-amber-11"
         />
-        <span
-          data-testid="ai-silence-summary"
-          class="flex-1 min-w-0 break-words text-n-slate-12"
-          :class="{ 'line-clamp-1': !isExpanded }"
-        >
-          <span class="font-medium">
-            {{ t('CRM_AI_AGENTS.SILENCE.SHORT_TITLE') }}
-          </span>
-          <template v-if="handoff.pending_question">
-            ·
-            <span class="text-n-amber-11">
-              {{ t('CRM_AI_AGENTS.PENDING_QUESTION.TITLE') }}:
-            </span>
-            {{ handoff.pending_question }}
-          </template>
-        </span>
-        <span class="shrink-0 font-medium underline text-n-amber-11">
-          {{
-            isExpanded
-              ? t('CRM_AI_AGENTS.SILENCE.SHOW_LESS')
-              : t('CRM_AI_AGENTS.SILENCE.SHOW_MORE')
-          }}
-        </span>
-      </button>
-      <p
-        v-if="isExpanded"
-        data-testid="ai-silence-details"
-        class="mb-0 text-xs break-words text-n-slate-11"
-      >
-        <span class="block font-medium text-n-slate-12">
+        <span class="font-medium shrink-0">
           {{ t('CRM_AI_AGENTS.SILENCE.TITLE') }}
         </span>
-        {{
-          isOpen
-            ? t('CRM_AI_AGENTS.SILENCE.OPEN')
-            : t('CRM_AI_AGENTS.SILENCE.ATTENDING')
-        }}
-      </p>
-      <div data-testid="ai-silence-actions" class="flex min-w-0 gap-1.5">
+        <!-- Open, all of it is read right below: the line does not repeat it -->
+        <template v-if="!isExpanded">
+          <span aria-hidden="true" class="shrink-0 text-n-slate-11">·</span>
+          <span
+            data-testid="ai-silence-summary"
+            class="min-w-0 truncate text-n-slate-11"
+          >
+            {{ summary }}
+          </span>
+        </template>
+        <span
+          aria-hidden="true"
+          class="i-lucide-chevron-down size-3.5 shrink-0 text-n-slate-10 transition-transform motion-reduce:transition-none"
+          :class="{ 'rotate-180': isExpanded }"
+        />
+      </button>
+      <div
+        data-testid="ai-silence-actions"
+        class="flex items-center gap-1 shrink-0 ms-auto"
+        :class="{ 'order-last': isPhone }"
+      >
         <Button
           v-if="isOpen"
           data-testid="ai-silence-attend"
           xs
           type="button"
-          class="flex-1 min-w-0 !h-auto min-h-7 py-1"
+          :class="buttonClass"
+          :label="t('CRM_ALERTS.ATTEND')"
           :is-loading="isBusy"
           :disabled="isBusy"
           @click="attend"
-        >
-          <span :class="LABEL_CLASS">{{ t('CRM_ALERTS.ATTEND') }}</span>
-        </Button>
+        />
         <Button
           data-testid="ai-silence-guide"
-          :variant="isOpen ? 'faded' : 'solid'"
-          :color="isOpen ? 'slate' : 'blue'"
+          ghost
+          slate
           xs
           type="button"
-          class="min-w-0 !h-auto min-h-7 py-1"
-          :class="isOpen ? 'flex-[2]' : 'flex-1'"
+          :class="buttonClass"
+          :label="t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT')"
           :disabled="isBusy"
           @click="openGuidance"
-        >
-          <span :class="LABEL_CLASS">
-            {{ t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT') }}
-          </span>
-        </Button>
+        />
       </div>
-    </div>
-    <!-- The wide end padding is the place of the contact button (SidepanelSwitch), which floats over this corner -->
-    <div
-      v-else-if="handoff"
-      data-testid="ai-silence-notice"
-      role="status"
-      class="flex flex-wrap items-center min-w-0 gap-x-3 gap-y-2 ps-3 pe-14 py-2 mx-2 mt-2 rounded-lg outline outline-1 -outline-offset-1 outline-n-amber-6 bg-n-amber-2"
-    >
-      <span
-        aria-hidden="true"
-        class="i-lucide-bell-off size-4 shrink-0 text-n-amber-11"
-      />
-      <div class="flex flex-col min-w-0 gap-0.5 grow shrink basis-48">
-        <span class="text-sm font-medium break-words text-n-slate-12">
-          {{ t('CRM_AI_AGENTS.SILENCE.TITLE') }}
-        </span>
-        <span class="text-xs break-words text-n-slate-11">
+      <div
+        v-if="isExpanded"
+        id="ai-silence-details"
+        data-testid="ai-silence-details"
+        class="flex flex-col gap-1.5 pt-0.5 pb-1.5 basis-full min-w-0 text-n-slate-11"
+        :class="{ 'ps-5 pe-1.5': !isPhone }"
+      >
+        <p
+          v-if="question"
+          data-testid="ai-silence-question"
+          class="flex flex-col min-w-0 mb-0 text-xs"
+        >
+          <span>{{ t('CRM_AI_AGENTS.PENDING_QUESTION.TITLE') }}</span>
+          <span class="text-sm break-words text-n-slate-12">
+            {{ question }}
+          </span>
+        </p>
+        <p class="mb-0 text-xs break-words">
           {{
             isOpen
               ? t('CRM_AI_AGENTS.SILENCE.OPEN')
               : t('CRM_AI_AGENTS.SILENCE.ATTENDING')
           }}
-        </span>
-        <PendingQuestion
-          v-if="handoff.pending_question"
-          :question="handoff.pending_question"
-          compact
-          class="mt-1"
-          data-testid="ai-silence-question"
-        />
-      </div>
-      <div
-        data-testid="ai-silence-actions"
-        class="grid w-full gap-2 sm:w-auto"
-        :class="isOpen ? 'grid-cols-2' : 'grid-cols-1'"
-      >
-        <Button
-          v-if="isOpen"
-          data-testid="ai-silence-attend"
-          size="sm"
-          type="button"
-          :class="ACTION_CLASS"
-          :is-loading="isBusy"
-          :disabled="isBusy"
-          @click="attend"
-        >
-          <span :class="LABEL_CLASS">{{ t('CRM_ALERTS.ATTEND') }}</span>
-        </Button>
-        <Button
-          data-testid="ai-silence-guide"
-          :variant="isOpen ? 'faded' : 'solid'"
-          :color="isOpen ? 'slate' : 'blue'"
-          size="sm"
-          type="button"
-          :class="ACTION_CLASS"
-          :disabled="isBusy"
-          @click="openGuidance"
-        >
-          <span :class="LABEL_CLASS">
-            {{ t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT') }}
-          </span>
-        </Button>
+        </p>
       </div>
     </div>
     <GiveBackGuidanceDialog ref="guidanceDialog" @done="done" @failed="load" />
