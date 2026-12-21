@@ -1,14 +1,19 @@
 module SupportTriage::Pilot
   def self.accepts_message?(message)
     message.incoming? && !message.private? && message.content.present? &&
-      message.inbox_id.to_s == ENV['CRM_TRIAGE_PILOT_INBOX_ID'] && !Crm::AiAgents.active_for_inbox?(message.inbox)
+      message.inbox_id.to_s == ENV['CRM_TRIAGE_PILOT_INBOX_ID'] && left_to_pilot?(message.conversation)
+  end
+
+  # An enabled CRM AI agent owns the inbox, or the team blocked the AI for
+  # this contact ("Bloquear IA"): the pilot, which answers with AI, stays out.
+  def self.left_to_pilot?(conversation)
+    !Crm::AiAgents.active_for_inbox?(conversation.inbox) && !Crm::AiAgents.contact_ai_blocked?(conversation)
   end
 
   def self.bot_for(conversation)
     return unless conversation.inbox_id.to_s == ENV['CRM_TRIAGE_PILOT_INBOX_ID']
     return unless conversation.pending? && conversation.assignee_id.nil?
-    # An enabled CRM AI agent owns this inbox; the pilot stays out.
-    return if Crm::AiAgents.active_for_inbox?(conversation.inbox)
+    return unless left_to_pilot?(conversation)
 
     bot = active_bot(conversation.inbox)
     return unless bot&.account_id == conversation.account_id

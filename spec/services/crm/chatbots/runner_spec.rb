@@ -128,6 +128,19 @@ RSpec.describe Crm::Chatbots::Runner do
     expect(run.reload.ai_in_charge).to be(false)
   end
 
+  it 'passes to the team, not to the AI agents, a contact with the AI blocked' do
+    create(:crm_ai_agent, account: account).crm_ai_agent_inboxes.create!(inbox: inbox)
+    CrmContactAiBlock.block!(contact)
+    allow(Crm::AiAgents::MessageJob).to receive(:perform_later)
+    customer('oi')
+    customer('outro')
+
+    expect(Crm::AiAgents::MessageJob).not_to have_received(:perform_later)
+    expect(run.reload).to have_attributes(status: 'to_human', end_reason: 'flow_ended')
+    expect(conversation.reload).to be_open
+    expect(CrmAiHandoff.where(conversation: conversation).pluck(:reason, :crm_ai_agent_id)).to eq([['chatbot', nil]])
+  end
+
   it 'goes on after a pause, even without its own job' do
     customer('oi')
     customer('esperar')

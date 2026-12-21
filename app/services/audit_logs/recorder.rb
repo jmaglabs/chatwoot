@@ -50,6 +50,13 @@ class AuditLogs::Recorder
       write(Contact.new(id: contact_id), account_id: account.id, user: user, action: action, audited_changes: {}, remote_address: ip)
     end
 
+    # IA bloqueada para o contato (ai_block) ou liberada de novo (ai_unblock). source: 'bulk' quando veio da ação
+    # em massa da lista de contatos.
+    def contact_ai_block(contact, user, ip, action:, source: nil)
+      write(Contact.new(id: contact.id), account_id: contact.account_id, user: user, action: action,
+                                         audited_changes: source ? { 'source' => source } : {}, remote_address: ip)
+    end
+
     # Retenção automática (LGPD) ligada, desligada ou com outro prazo: changes = { 'enabled' => [antes, depois], 'months' => [...] }.
     def lgpd_retention(account, user, ip, changes)
       write(account, account_id: account.id, user: user, action: 'lgpd_retention', audited_changes: changes, remote_address: ip)

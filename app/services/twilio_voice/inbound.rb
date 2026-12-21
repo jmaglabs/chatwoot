@@ -40,7 +40,8 @@ class TwilioVoice::Inbound
     existing.live? ? TwilioVoice::Twiml.customer_waits(existing) : TwilioVoice::Twiml.hangup
   end
 
-  # The menu, else the AI, answers before anybody rings. Only people talk to who is in the blacklist.
+  # The menu, else the AI, answers before anybody rings. Only people talk to who is in the blacklist,
+  # and the AI never to a contact with the AI blocked (TwilioVoice::MenuFlow#hand_to_ai checks it too).
   def answer_first(contact, conversation)
     return if ContactBlacklist.blocked?(contact)
 
@@ -48,7 +49,7 @@ class TwilioVoice::Inbound
     return answer_with_menu(contact, conversation, menu) if menu
 
     setup = TwilioVoice::Ai::Setup.new(channel: @channel, conversation: conversation)
-    answer_with_ai(contact, conversation, setup) if ai_ready?(setup)
+    answer_with_ai(contact, conversation, setup) if ai_may_answer?(contact) && ai_ready?(setup)
   end
 
   def ring_agents(contact, conversation)
@@ -56,6 +57,11 @@ class TwilioVoice::Inbound
     TwilioVoice::Notifier.new(call).ringing!
     TwilioVoice::RingTimeoutJob.set(wait: @channel.ring_seconds.seconds).perform_later(call.id)
     TwilioVoice::Twiml.customer_waits(call)
+  end
+
+  # Only people talk to a contact with the AI blocked (the menu, which is no AI, still plays).
+  def ai_may_answer?(contact)
+    !ContactBlacklist.blocked?(contact) && !CrmContactAiBlock.blocked?(contact)
   end
 
   def inbox

@@ -52,6 +52,7 @@ const ROUTES = [
     ContactsIndex,
   ],
   ['/leads', 'leads_dashboard_index', LeadsIndex],
+  ['/contacts/ai-blocked', 'contacts_dashboard_ai_blocked', ContactsIndex],
   ['/contacts/:contactId', 'contacts_edit', { template: '<div />' }],
   [
     '/contacts/labels/:label/:contactId',
@@ -331,6 +332,25 @@ describe('ContactsIndex', () => {
       expect(wrapper.text()).toContain('2 selected');
       await button('Delete').trigger('click');
       expect(started()[0]).toEqual([{ action: 'delete', ids: [1, 2] }]);
+    });
+
+    it('lists only the contacts with the AI blocked, also for the bulk actions', async () => {
+      const list = vi
+        .spyOn(ContactAPI, 'list')
+        .mockResolvedValue(answer([contact(1, 'Ana')], 30));
+      await visit('/contacts/ai-blocked');
+
+      expect(list.mock.calls[0][0]).toMatchObject({
+        ai_blocked: true,
+        page: 1,
+      });
+      expect(header().props('headerTitle')).toBe(
+        'Contacts with the AI blocked'
+      );
+      await mark(0);
+      await button('Select all 30 in this filter').trigger('click');
+      await button('Delete').trigger('click');
+      expect(started()[0][0].filters).toEqual({ ai_blocked: true });
     });
 
     it('sends the filters, not the ids, for everything in the filter', async () => {

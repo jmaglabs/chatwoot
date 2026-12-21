@@ -28,7 +28,8 @@ module Crm::SupportCases
   CHANNEL_REJECTED = 'channel_rejected'.freeze
   REASONS = %w[
     human_took_over ai_turned_off ai_unavailable messaging_window_closed channel_rejected account_paused contact_opted_out
-    contact_blacklisted contact_blocked inbox_disconnected inbox_missing inbox_changed conversation_missing module_disabled message_invalid
+    contact_blacklisted contact_ai_blocked contact_blocked inbox_disconnected inbox_missing inbox_changed conversation_missing
+    module_disabled message_invalid
   ].freeze
 
   module_function
@@ -40,9 +41,10 @@ module Crm::SupportCases
       Crm::Outbound::Delivery.inbox_skip_reason(conversation)
   end
 
-  # A person has the conversation, or no AI agent answers there any more.
+  # A person has the conversation, the AI is blocked for the contact, or no AI agent answers there any more.
   def conversation_block(conversation)
     return 'human_took_over' if conversation.assignee_id.present? || CrmAiHandoff.paused_for?(conversation)
+    return CrmContactAiBlock::CODE if Crm::AiAgents.contact_ai_blocked?(conversation)
 
     'ai_turned_off' unless AccountModules.enabled?(conversation.account, 'ai_agents') && CrmAiAgent.for_conversation(conversation)
   end

@@ -114,6 +114,8 @@
       "EXPORT": "Export",
       "BLOCK": "Block",
       "UNBLOCK": "Unblock",
+      "AI_BLOCK": "Block AI",
+      "AI_UNBLOCK": "Allow AI",
       "DELETE": "Delete"
     },
     "OPERATION": {
@@ -168,6 +170,20 @@
           "WORKING": "Unblocking contacts",
           "DONE": "{count} contact unblocked | {count} contacts unblocked",
           "DETAIL": "Their new conversations arrive open and notify the team again."
+        },
+        "AI_BLOCK": {
+          "TITLE": "Block the AI for {count} contact? | Block the AI for {count} contacts?",
+          "CONFIRM": "Block AI",
+          "WORKING": "Blocking the AI",
+          "DONE": "AI blocked for {count} contact | AI blocked for {count} contacts",
+          "DETAIL": "The AI stops answering them in every inbox and their conversations go to the team. Reply suggestions, summary and transcription keep working."
+        },
+        "AI_UNBLOCK": {
+          "TITLE": "Allow the AI for {count} contact? | Allow the AI for {count} contacts?",
+          "CONFIRM": "Allow AI",
+          "WORKING": "Allowing the AI",
+          "DONE": "AI allowed for {count} contact | AI allowed for {count} contacts",
+          "DETAIL": "The AI agents of each inbox can answer them again."
         },
         "ADD_LABELS": {
           "TITLE": "Add label to {count} contact? | Add label to {count} contacts?",

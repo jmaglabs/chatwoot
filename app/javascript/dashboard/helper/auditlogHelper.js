@@ -74,6 +74,11 @@ const translationKeys = {
   'contact:blacklist_add': `AUDIT_LOGS.CONTACT.BLACKLIST_ADD`,
   'contact:blacklist_remove': `AUDIT_LOGS.CONTACT.BLACKLIST_REMOVE`,
   'contact:blacklist_remove:deleted': `AUDIT_LOGS.CONTACT.BLACKLIST_REMOVE_DELETED`,
+  // "Bloquear IA": só o número do contato; ':bulk' quando veio da ação em massa.
+  'contact:ai_block': `AUDIT_LOGS.CONTACT.AI_BLOCK`,
+  'contact:ai_block:bulk': `AUDIT_LOGS.CONTACT.AI_BLOCK_BULK`,
+  'contact:ai_unblock': `AUDIT_LOGS.CONTACT.AI_UNBLOCK`,
+  'contact:ai_unblock:bulk': `AUDIT_LOGS.CONTACT.AI_UNBLOCK_BULK`,
   'account:lgpd_retention:on': `AUDIT_LOGS.ACCOUNT.LGPD_RETENTION_ON`,
   'account:lgpd_retention:off': `AUDIT_LOGS.ACCOUNT.LGPD_RETENTION_OFF`,
   'account:lgpd_retention:months': `AUDIT_LOGS.ACCOUNT.LGPD_RETENTION_MONTHS`,
@@ -557,6 +562,14 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
 
   if (action === 'blacklist_remove' && !auditLogItem.auditable_id) {
     logActionKey += ':deleted';
+  }
+
+  if (
+    auditableType === 'contact' &&
+    ['ai_block', 'ai_unblock'].includes(action) &&
+    auditLogItem.audited_changes?.source === 'bulk'
+  ) {
+    logActionKey += ':bulk';
   }
 
   if (auditableType === 'contact' && action === 'anonymize') {

@@ -366,6 +366,8 @@ crm_company_memory:
   $ref: ./resource/fork/crm_company_memory.yml
 contact_blacklist:
   $ref: ./resource/fork/contact_blacklist.yml
+contact_ai_block:
+  $ref: ./resource/fork/contact_ai_block.yml
 contact_blacklist_entry:
   $ref: ./resource/fork/contact_blacklist_entry.yml
 crm_contact_lead:

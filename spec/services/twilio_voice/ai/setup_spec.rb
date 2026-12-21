@@ -53,6 +53,16 @@ RSpec.describe TwilioVoice::Ai::Setup do
     expect(described_class.new(channel: channel, conversation: conversation).problem).to eq('handed_off')
   end
 
+  it 'never answers a contact with the AI blocked, also to take a message' do
+    conversation = create(:conversation, account: account, inbox: channel.inbox)
+    CrmContactAiBlock.block!(conversation.contact)
+
+    expect(described_class.new(channel: channel, conversation: conversation).problem).to eq('contact_ai_blocked')
+    expect(described_class.new(channel: channel, conversation: conversation, mode: described_class::MESSAGE_MODE).problem)
+      .to eq('contact_ai_blocked')
+    expect(described_class.new(channel: channel, conversation: create(:conversation, account: account, inbox: channel.inbox)).problem).to be_nil
+  end
+
   it 'refuses a call that the monthly budget cannot pay' do
     allow(Crm::Ai::Budget).to receive(:new).with(account).and_return(instance_double(Crm::Ai::Budget, allowed?: false))
 

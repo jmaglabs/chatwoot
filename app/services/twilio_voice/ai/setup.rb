@@ -69,8 +69,10 @@ class TwilioVoice::Ai::Setup
     problem.nil?
   end
 
-  def problem # rubocop:disable Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
+  def problem # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
     return 'disabled' unless settings.enabled? || test?
+    # Only people talk to a contact with the AI blocked (CrmContactAiBlock), also when taking a message.
+    return CrmContactAiBlock::CODE if !test? && Crm::AiAgents.contact_ai_blocked?(conversation)
     return 'ai_off' unless ai_on?
     return 'no_agent' if agent.nil?
     return 'out_of_hours' unless open_now?

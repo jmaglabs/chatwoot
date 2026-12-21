@@ -181,7 +181,11 @@
       "ANONYMIZE_RETENTION": "A retenção automática anonimizou o contato #{id} (LGPD)",
       "BLACKLIST_ADD": "{agentName} colocou o contato #{id} na blacklist",
       "BLACKLIST_REMOVE": "{agentName} tirou o contato #{id} da blacklist",
-      "BLACKLIST_REMOVE_DELETED": "{agentName} tirou da blacklist um contato que já foi apagado"
+      "BLACKLIST_REMOVE_DELETED": "{agentName} tirou da blacklist um contato que já foi apagado",
+      "AI_BLOCK": "{agentName} bloqueou a IA para o contato #{id}",
+      "AI_BLOCK_BULK": "{agentName} bloqueou a IA para o contato #{id} (ação em massa)",
+      "AI_UNBLOCK": "{agentName} liberou de novo a IA para o contato #{id}",
+      "AI_UNBLOCK_BULK": "{agentName} liberou de novo a IA para o contato #{id} (ação em massa)"
     },
     "CRM_AI_MCP_ACCESS": {
       "ADD": "{agentName} criou um acesso para uma IA externa configurar os agentes: {accessName}",

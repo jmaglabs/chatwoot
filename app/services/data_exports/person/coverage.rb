@@ -56,6 +56,7 @@ module DataExports::Person::Coverage
     'conversation_participants' => STAFF,
     'conversation_reads' => STAFF,
     'mentions' => STAFF,
+    'crm_contact_ai_blocks' => 'Escolha da equipe (a IA não responde a este contato), sem conteúdo da pessoa.',
     'mailbox_drafts' => STAFF,
     'mailbox_stars' => STAFF,
     'mailbox_thread_states' => STAFF,

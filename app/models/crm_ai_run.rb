@@ -26,8 +26,9 @@ class CrmAiRun < ApplicationRecord
   STALE_AFTER = 10.minutes
   INTERRUPTED = 'interrupted'.freeze
   # An answer that stayed in the queue for these reasons is how it should be:
-  # a person took over, the customer is served already or the AI was turned off.
-  EXPECTED_SKIPS = %w[human_took_over conversation_closed ai_turned_off].freeze
+  # a person took over, the customer is served already, the AI was turned off
+  # or the team blocked the AI for the contact.
+  EXPECTED_SKIPS = %w[human_took_over conversation_closed ai_turned_off contact_ai_blocked].freeze
 
   # 'BRL' only on a row saved by an image from before the dollar (see Crm::Ai::DollarConversion).
   attribute :cost_currency, :string, default: Crm::Ai::Pricing::CURRENCY

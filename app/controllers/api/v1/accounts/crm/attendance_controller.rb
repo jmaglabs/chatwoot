@@ -22,6 +22,7 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
     @conversations = page_of(listed)
     @previews = previews
     @owners = owners
+    @ai_blocked_contact_ids = ai_blocked_contact_ids
     @paused_reasons = paused_reasons
     @alerts = attendance.alerts_for(@conversations.map(&:id))
     @needs_guidance_ids = needs_guidance_ids
@@ -102,6 +103,11 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
                       .unscope(:order).group(:conversation_id).select(Message.arel_table[:id].maximum)
     Message.where(id: last_ids).unscope(:order).pluck(:conversation_id, :content).to_h
            .transform_values { |content| content.to_s.squish.truncate(PREVIEW_CHARS) }
+  end
+
+  # Listed contacts the AI never answers (CrmContactAiBlock), for the "IA bloqueada" badge.
+  def ai_blocked_contact_ids
+    CrmContactAiBlock.where(account_id: Current.account.id, contact_id: @conversations.map(&:contact_id)).pluck(:contact_id).to_set
   end
 
   # Seller who owns each listed contact.

@@ -199,7 +199,9 @@ const start = async options => {
   phase.value = 'preparing';
 
   const mustConfirm =
-    ['delete', 'block', 'unblock'].includes(options.action) ||
+    ['delete', 'block', 'unblock', 'ai_block', 'ai_unblock'].includes(
+      options.action
+    ) ||
     (options.filters && options.action !== 'export');
   if (mustConfirm) openDialog();
 

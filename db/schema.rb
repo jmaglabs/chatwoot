@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_02_10_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_02_11_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1936,6 +1936,17 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_10_100000) do
     t.index ["account_id", "created_at"], name: "index_crm_company_memories_on_account_created"
   end
 
+  create_table "crm_contact_ai_blocks", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "contact_id", null: false
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "contact_id"], name: "index_crm_contact_ai_blocks_on_account_id_and_contact_id", unique: true
+    t.index ["contact_id"], name: "index_crm_contact_ai_blocks_on_contact_id"
+    t.index ["created_by_id"], name: "index_crm_contact_ai_blocks_on_created_by_id"
+  end
+
   create_table "crm_contact_memories", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "contact_id", null: false
@@ -3737,6 +3748,9 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_10_100000) do
   add_foreign_key "crm_company_memories", "accounts", on_delete: :cascade
   add_foreign_key "crm_company_memories", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_company_memories", "users", column: "updated_by_id", on_delete: :nullify
+  add_foreign_key "crm_contact_ai_blocks", "accounts", on_delete: :cascade
+  add_foreign_key "crm_contact_ai_blocks", "contacts", on_delete: :cascade
+  add_foreign_key "crm_contact_ai_blocks", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_contact_memories", "accounts", on_delete: :cascade
   add_foreign_key "crm_contact_memories", "contacts", on_delete: :cascade
   add_foreign_key "crm_contact_memories", "conversations", column: "source_conversation_id", on_delete: :nullify

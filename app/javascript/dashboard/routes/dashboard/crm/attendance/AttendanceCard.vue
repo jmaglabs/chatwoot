@@ -309,6 +309,13 @@ const guide = () => {
         >
           {{ t('CRM_ATTENDANCE.CARD.CASES', cases.length) }}
         </span>
+        <span
+          v-if="item.contact_ai_blocked"
+          data-testid="attendance-ai-blocked"
+          class="px-1.5 py-0.5 text-xs rounded-md bg-n-slate-3 text-n-slate-11"
+        >
+          {{ t('CRM_ATTENDANCE.CARD.AI_BLOCKED') }}
+        </span>
       </div>
       <p
         v-if="mainText"

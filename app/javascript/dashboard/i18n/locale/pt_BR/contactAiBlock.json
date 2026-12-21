@@ -1,0 +1,15 @@
+{
+  "CONTACT_AI_BLOCK": {
+    "LABEL": "Bloquear IA",
+    "SIDEBAR": "IA bloqueada",
+    "LIST_TITLE": "Contatos com IA bloqueada",
+    "HELP": "A IA nunca responde esta pessoa, em nenhuma caixa de entrada nem ligação. As conversas dela vão direto para a equipe.",
+    "KEEPS": "Sugestão de resposta, resumo e transcrição de áudio continuam ajudando a equipe.",
+    "ON_BY": "Bloqueada por {name} em {date}.",
+    "ON": "Bloqueada em {date}.",
+    "BLOCKED": "IA bloqueada para este contato. A equipe responde daqui em diante.",
+    "UNBLOCKED": "IA liberada de novo para este contato.",
+    "ERROR": "Não foi possível mudar. Tente de novo.",
+    "LOAD_ERROR": "Não foi possível conferir se a IA está bloqueada."
+  }
+}
