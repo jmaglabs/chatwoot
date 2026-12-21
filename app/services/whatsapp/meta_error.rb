@@ -39,6 +39,8 @@ class Whatsapp::MetaError
   def self.failed_message_text(channel, response)
     error = from_response(response)
     return error.user_message(channel, locale: channel.account&.locale.presence || I18n.default_locale) if error.token_invalid?
+    # Calls and call permission requests (JMAG Labs fork): short text in the account language.
+    return Whatsapp::VoiceCalls::MetaErrorText.text(error.code, error.raw_message, channel.account) if error.calling?
 
     response.parsed_response.dig('error', 'message') if response.parsed_response.is_a?(Hash)
   end
@@ -48,6 +50,11 @@ class Whatsapp::MetaError
     @code = error['code'].presence&.to_i
     @subcode = error['error_subcode'].presence&.to_i
     @raw_message = (error['error_user_msg'].presence || error['message']).to_s
+  end
+
+  # Calling errors (138xxx), such as the call permission request limit.
+  def calling?
+    code.present? && (138_000...139_000).cover?(code) && Whatsapp::VoiceCalls::MetaErrorText.known?(code)
   end
 
   def token_invalid?

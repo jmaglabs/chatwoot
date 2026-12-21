@@ -106,7 +106,8 @@ RSpec.describe 'WhatsApp voice calls API', type: :request do
       post "#{base_url}/#{call.id}/pre_accept", params: { sdp_answer: 'v=0 answer' }, headers: agent.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.parsed_body).to include('error' => 'Calling not enabled', 'code' => 138_000)
+      expect(response.parsed_body).to include('error' => I18n.t('whatsapp_voice_calls.meta_errors.code_138000', locale: :en),
+                                              'code' => 138_000)
       expect(call.reload).to be_ringing
       expect(call.agent).to be_nil
     end

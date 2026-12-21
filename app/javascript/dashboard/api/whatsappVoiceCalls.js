@@ -37,10 +37,13 @@ class WhatsappVoiceCallsAPI extends ApiClient {
     });
   }
 
-  requestPermission(conversationId, body) {
+  // Free text (24 hour window), or `{ template: { name, language }, variables }` for an approved
+  // template with the call permission button (works outside the window too).
+  requestPermission(conversationId, body, { template, variables } = {}) {
     return axios.post(`${this.url}/request_permission`, {
       conversation_id: conversationId,
       body,
+      ...(template ? { template, variables: variables || {} } : {}),
     });
   }
 

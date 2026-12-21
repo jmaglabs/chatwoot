@@ -31,10 +31,10 @@ const onReset = () => {
 </script>
 
 <template>
-  <div class="flex flex-row justify-between gap-4">
+  <div class="flex flex-wrap justify-between gap-x-4 gap-y-2">
     <woot-input
       name="access_token"
-      class="flex-1 [&>input]:!py-1.5 ltr:[&>input]:!pr-9 ltr:[&>input]:!pl-3 rtl:[&>input]:!pl-9 rtl:[&>input]:!pr-3 focus:[&>input]:!border-n-weak [&>input]:cursor-not-allowed relative"
+      class="min-w-0 flex-[1_1_12rem] [&>input]:!py-1.5 ltr:[&>input]:!pr-9 ltr:[&>input]:!pl-3 rtl:[&>input]:!pl-9 rtl:[&>input]:!pr-3 focus:[&>input]:!border-n-weak [&>input]:cursor-not-allowed relative"
       :styles="{
         borderRadius: '12px',
         fontSize: '14px',
@@ -56,7 +56,7 @@ const onReset = () => {
         </button>
       </template>
     </woot-input>
-    <div class="flex flex-row gap-2">
+    <div class="flex flex-wrap gap-2">
       <NextButton
         :label="$t('PROFILE_SETTINGS.FORM.ACCESS_TOKEN.COPY')"
         slate
