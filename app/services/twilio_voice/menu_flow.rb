@@ -199,6 +199,9 @@ class TwilioVoice::MenuFlow
   end
 
   def hand_to_ai
+    # Only people talk to a contact with the AI blocked (CrmContactAiBlock): the key of the AI rings the team.
+    return ring(nil, reason: CrmContactAiBlock::CODE) if CrmContactAiBlock.blocked?(@call.contact_id)
+
     setup = TwilioVoice::Ai::Setup.new(channel: @call.channel, conversation: @call.conversation)
     unless setup.settings.enabled? && setup.problem.nil?
       Rails.logger.info("[TWILIO_VOICE_MENU] AI not ready call_id=#{@call.id} code=#{setup.problem || 'off'}")

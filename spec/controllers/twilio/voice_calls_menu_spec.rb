@@ -259,6 +259,19 @@ RSpec.describe 'Twilio::VoiceCallsController menu', type: :request do
       expect(call.details['ai']).to include('state' => 'answering', 'agent_name' => 'Sofia')
       expect(call.details['menu']['routed_to']).to eq('ai')
     end
+
+    it 'rings the team instead of the AI when the AI is blocked for the contact' do
+      answer_call
+      CrmContactAiBlock.create!(account: account, contact_id: call.contact_id)
+
+      press('5')
+
+      expect(response.body).to include('<Conference')
+      expect(response.body).not_to include('<Connect')
+      expect(call.status).to eq('ringing')
+      expect(call.details['menu']['fallback_reason']).to eq('contact_ai_blocked')
+      expect(call.details['ai']).to be_nil
+    end
   end
 
   describe 'outside the working hours' do
