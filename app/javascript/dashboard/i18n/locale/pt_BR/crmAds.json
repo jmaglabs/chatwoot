@@ -61,7 +61,7 @@
     "WHEN": "Quando",
     "LEAD": "Lead",
     "UNKNOWN_CONTACT": "Contato removido",
-    "META_NOTE": "Aqui aparece o que aconteceu depois que a pessoa chamou. O gasto e o retorno ficam em Gasto e retorno, na página Anúncios, quando há uma conta de anúncios ligada em Configurações › Meta ou Google Ads.",
+    "META_NOTE": "Aqui aparece o que aconteceu depois que a pessoa chamou. O gasto e o retorno ficam em Gasto e retorno, na página Anúncios, quando há uma conta de anúncios ligada em Ver tudo em CRM › Meta ou Google Ads.",
     "EMPTY": "Nenhum anúncio por aqui ainda",
     "EMPTY_HINT": "Quando alguém chamar no WhatsApp por um anúncio do Facebook ou do Instagram, ou por um link do Google Ads, o anúncio aparece nesta lista sozinho.",
     "EMPTY_PERIOD": "Nenhum anúncio trouxe conversa nesse período.",
@@ -75,7 +75,7 @@
     "REPORT": {
       "DESCRIPTION": "Quanto cada campanha custou e o que voltou em conversas, leads e vendas.",
       "CONNECT": "Para ver quanto cada anúncio custou e quanto voltou em vendas, escolha as contas de anúncios.",
-      "CONNECT_LINK": "Abrir Configurações › Meta",
+      "CONNECT_LINK": "Abrir a tela da Meta",
       "CUSTOM": "Datas",
       "FROM": "De",
       "TO": "Até",
@@ -110,19 +110,19 @@
       "MORE": "Mostrar mais campanhas",
       "EMPTY": "Nenhum gasto nem conversa de anúncio nesse período.",
       "UNLINKED": "Fora das contas de anúncios escolhidas",
-      "UNLINKED_HINT": "Publicações ou anúncios de contas que não estão em Configurações › Meta ou Google Ads. Sem gasto conhecido, ficam fora dos totais acima.",
+      "UNLINKED_HINT": "Publicações ou anúncios de contas que não estão em Ver tudo em CRM › Meta ou Google Ads. Sem gasto conhecido, ficam fora dos totais acima.",
       "NOTES": {
         "RULE": "A venda conta para o último anúncio em que a pessoa clicou, até 90 dias antes. Venda é cartão em etapa de ganho, como em Metas.",
         "OTHER_CURRENCY": "Vendas em outra moeda: {count}. Entram na quantidade, não no valor nem no retorno.",
         "TIME_ZONE": "{name}: a Meta conta os dias no fuso {zone}, diferente do fuso desta conta. Um gasto perto da meia-noite pode cair no dia vizinho.",
         "HISTORY": "{name}: gasto lido a partir de {date}.",
         "WAITING": "{name}: a Meta pediu para esperar. A leitura continua sozinha.",
-        "ACCESS_LOST": "{name}: a Meta não deixa mais ler esta conta. Confira o token em Configurações › Meta.",
+        "ACCESS_LOST": "{name}: a Meta não deixa mais ler esta conta. Confira o token em Ver tudo em CRM › Meta.",
         "ERROR": "{name}: a Meta não respondeu na última leitura. O sistema tenta de novo sozinho.",
         "PENDING": "{name}: na fila para a primeira leitura.",
         "DISABLED": "{name}: leitura desligada. Os números antigos continuam aqui."
       },
-      "CONNECT_GOOGLE_LINK": "Abrir Configurações › Google Ads",
+      "CONNECT_GOOGLE_LINK": "Abrir a tela do Google Ads",
       "PLATFORM": "Plataforma",
       "ALL_PLATFORMS": "Todas",
       "PLATFORM_NAMES": {
@@ -133,8 +133,8 @@
       "GOOGLE_NOTES": {
         "TIME_ZONE": "{name}: o Google conta os dias no fuso {zone}, diferente do fuso desta conta. Um gasto perto da meia-noite pode cair no dia vizinho.",
         "WAITING": "{name}: o Google pediu para esperar. A leitura continua sozinha.",
-        "ACCESS_LOST": "{name}: o Google não deixa mais ler esta conta. Confira o login em Configurações › Google Ads.",
-        "ERROR": "{name}: a última leitura do Google não funcionou. O motivo está em Configurações › Google Ads e o sistema tenta de novo sozinho."
+        "ACCESS_LOST": "{name}: o Google não deixa mais ler esta conta. Confira o login em Ver tudo em CRM › Google Ads.",
+        "ERROR": "{name}: a última leitura do Google não funcionou. O motivo está em Ver tudo em CRM › Google Ads e o sistema tenta de novo sozinho."
       }
     }
   }

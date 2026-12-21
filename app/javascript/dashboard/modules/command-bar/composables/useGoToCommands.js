@@ -13,7 +13,11 @@ import { isUpgradePageBypassRoute } from 'dashboard/helper/routeHelpers';
 
 const SECTION_GENERAL = 'COMMAND_BAR.SECTIONS.GENERAL';
 const SECTION_HELP_CENTER = 'SIDEBAR.HELP_CENTER.TITLE';
+const SECTION_SERVICE = 'NAV_HUB.SERVICE.TITLE';
+const SECTION_CRM = 'NAV_HUB.CRM.TITLE';
 const SECTION_AI = 'NAV_HUB.AI.TITLE';
+const SECTION_CHANNELS = 'NAV_HUB.SIDEBAR.CHANNELS';
+const SECTION_ANALYSIS = 'NAV_HUB.ANALYSIS.TITLE';
 const SECTION_REPORTS = 'COMMAND_BAR.SECTIONS.REPORTS';
 const SECTION_SETTINGS = 'COMMAND_BAR.SECTIONS.SETTINGS';
 const SECTION_CREATE = 'COMMAND_BAR.SECTIONS.CREATE';
@@ -234,63 +238,63 @@ const GO_TO_COMMANDS = [
   {
     id: 'open_inbox_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_INBOXES',
-    section: SECTION_SETTINGS,
+    section: SECTION_CHANNELS,
     icon: 'i-lucide-inbox',
     routeName: 'settings_inbox_list',
   },
   {
     id: 'open_template_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_TEMPLATES',
-    section: SECTION_SETTINGS,
+    section: SECTION_CHANNELS,
     icon: 'i-lucide-layout-template',
     routeName: 'settings_templates',
   },
   {
     id: 'open_label_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_LABELS',
-    section: SECTION_SETTINGS,
+    section: SECTION_SERVICE,
     icon: 'i-lucide-tags',
     routeName: 'labels_list',
   },
   {
     id: 'open_custom_attribute_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_CUSTOM_ATTRIBUTES',
-    section: SECTION_SETTINGS,
+    section: SECTION_CRM,
     icon: 'i-lucide-code',
     routeName: 'attributes_list',
   },
   {
     id: 'open_automation_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_AUTOMATION',
-    section: SECTION_SETTINGS,
+    section: SECTION_SERVICE,
     icon: 'i-lucide-repeat',
     routeName: 'automation_list',
   },
   {
     id: 'open_agent_bot_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_AGENT_BOTS',
-    section: SECTION_SETTINGS,
+    section: SECTION_AI,
     icon: 'i-lucide-bot',
     routeName: 'agent_bots',
   },
   {
     id: 'open_macro_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_MACROS',
-    section: SECTION_SETTINGS,
+    section: SECTION_SERVICE,
     icon: 'i-lucide-toy-brick',
     routeName: 'macros_wrapper',
   },
   {
     id: 'open_canned_response_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_CANNED_RESPONSES',
-    section: SECTION_SETTINGS,
+    section: SECTION_SERVICE,
     icon: 'i-lucide-message-square-quote',
     routeName: 'canned_list',
   },
   {
     id: 'open_conversation_workflow_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_CONVERSATION_WORKFLOW',
-    section: SECTION_SETTINGS,
+    section: SECTION_SERVICE,
     icon: 'i-lucide-workflow',
     routeName: 'conversation_workflow_index',
   },
@@ -304,14 +308,14 @@ const GO_TO_COMMANDS = [
   {
     id: 'open_data_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_DATA',
-    section: SECTION_SETTINGS,
+    section: SECTION_CRM,
     icon: 'i-lucide-database',
     routeName: 'settings_data_imports',
   },
   {
     id: 'open_audit_logs_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_AUDIT_LOGS',
-    section: SECTION_SETTINGS,
+    section: SECTION_ANALYSIS,
     icon: 'i-lucide-briefcase',
     routeName: 'auditlogs_list',
   },

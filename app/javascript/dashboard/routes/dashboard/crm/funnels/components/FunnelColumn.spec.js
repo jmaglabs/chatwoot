@@ -1,7 +1,9 @@
 import { mount } from '@vue/test-utils';
 import FunnelColumn from './FunnelColumn.vue';
 
-const mountColumn = (stage = {}) =>
+const DraggableStub = { props: ['disabled'], template: '<div />' };
+
+const mountColumn = (stage = {}, props = {}) =>
   mount(FunnelColumn, {
     props: {
       stage: {
@@ -12,8 +14,9 @@ const mountColumn = (stage = {}) =>
         ...stage,
       },
       column: { tasks: [], total: 0, page: 1 },
+      ...props,
     },
-    global: { stubs: { Draggable: { template: '<div />' } } },
+    global: { stubs: { Draggable: DraggableStub } },
   });
 
 describe('FunnelColumn', () => {
@@ -37,5 +40,15 @@ describe('FunnelColumn', () => {
         .find('[data-test="stage-meaning"]')
         .exists()
     ).toBe(false);
+  });
+
+  it('adds and drags cards only for who can change them', () => {
+    const column = mountColumn();
+    const readOnly = mountColumn({}, { canEdit: false });
+
+    expect(column.find('.i-lucide-plus').exists()).toBe(true);
+    expect(column.findComponent(DraggableStub).props('disabled')).toBe(false);
+    expect(readOnly.find('.i-lucide-plus').exists()).toBe(false);
+    expect(readOnly.findComponent(DraggableStub).props('disabled')).toBe(true);
   });
 });

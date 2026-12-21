@@ -174,7 +174,11 @@
       "PLUS": "+",
       "BACKSPACE": "Delete",
       "RULES": "Uses your microphone. Customers see the inbox number.",
-      "CLOSE": "Close"
+      "CLOSE": "Close",
+      "CALL_IN_PROGRESS_WITH": "You are already on a call with {name}. End it before making another.",
+      "END_OTHER": "End call",
+      "END_OTHER_ERROR": "Could not end the call. Try again.",
+      "WILL_CALL": "We will call {number}."
     },
     "AI": {
       "TITLE": "AI voice answering",
@@ -203,7 +207,7 @@
         "LABEL": "Highest cost per call (US$)",
         "HELP": "From {min} to {max}. Estimated AI cost; Twilio minutes are billed apart."
       },
-      "REQUIREMENTS": "Needs the AI turned on in Settings › Artificial intelligence and an OpenAI key of the account. The cost shows in AI usage.",
+      "REQUIREMENTS": "Needs the AI turned on in See all in AI › AI settings and an OpenAI key of the account. The cost shows in AI usage.",
       "TAKE_MESSAGE": {
         "LABEL": "AI takes a message when nobody answers",
         "HELP": "When the AI passes the call on and nobody in the team answers in time, it comes back, takes the name, the subject and the best time to call back, and leaves the message in a note of the conversation."
@@ -223,7 +227,7 @@
         "AI": "AI",
         "ERROR": "The test could not start. Try again.",
         "ERRORS": {
-          "AI_OFF": "Turn the AI on in Settings › Artificial intelligence to test.",
+          "AI_OFF": "Turn the AI on in See all in AI › AI settings to test.",
           "NO_AGENT": "Choose an active AI agent for this inbox.",
           "NO_KEY": "Add the account's own OpenAI key to test.",
           "CUSTOM_ENDPOINT": "Voice AI works only with the standard OpenAI address.",

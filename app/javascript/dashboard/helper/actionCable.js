@@ -430,6 +430,7 @@ class ActionCableConnector extends BaseActionCableConnector {
     this.app.$store.dispatch('updateConversation', data);
     this.fetchConversationStats();
     this.notifyWebmail(data);
+    emitter.emit(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, data);
   };
 
   onConversationUpdated = data => {

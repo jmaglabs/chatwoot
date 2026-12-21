@@ -869,6 +869,16 @@ describe('ActionCableConnector - Copilot Tests', () => {
     });
   });
 
+  it('tells the screens that a conversation changed status', () => {
+    const data = { account_id: 1, id: 42, status: 'resolved' };
+    actionCable.onReceived({ event: 'conversation.status_changed', data });
+
+    expect(emitter.emit).toHaveBeenCalledWith(
+      BUS_EVENTS.CONVERSATION_STATUS_CHANGED,
+      data
+    );
+  });
+
   it('tells the open conversation that a waiting macro changed', () => {
     const data = { account_id: 1, conversation_id: 42 };
     actionCable.onReceived({ event: 'macro_run.updated', data });

@@ -63,12 +63,12 @@ describe('attendance routes', () => {
     expect(router.currentRoute.value.query).toEqual({ tab: 'mine' });
   });
 
-  it('keeps the attendance page open to agents and administrators', () => {
+  it('opens the attendance page to the fixed roles and to who has it in the role', () => {
     const page = routes.find(route => route.name === ATTENDANCE_ROUTE);
     expect(page.meta.permissions).toEqual([
-      'administrator',
       'agent',
-      'custom_role',
+      'administrator',
+      'attendance_view',
     ]);
   });
 });
