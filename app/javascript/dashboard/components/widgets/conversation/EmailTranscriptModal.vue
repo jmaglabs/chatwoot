@@ -89,7 +89,9 @@ export default {
         if (status === 402) {
           useAlert(this.$t('EMAIL_TRANSCRIPT.SEND_EMAIL_PAYMENT_REQUIRED'));
         } else {
-          useAlert(this.$t('EMAIL_TRANSCRIPT.SEND_EMAIL_ERROR'));
+          // 422 says why, such as an address in the blacklist.
+          const reason = status === 422 && error.response.data?.error;
+          useAlert(reason || this.$t('EMAIL_TRANSCRIPT.SEND_EMAIL_ERROR'));
         }
       } finally {
         this.isSubmitting = false;

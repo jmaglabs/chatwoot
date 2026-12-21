@@ -3,7 +3,16 @@ class CsatSurveyService
 
   def perform
     return unless should_send_csat_survey?
+    return ContactBlacklist.notify_skipped!(conversation, :csat) if ContactBlacklist.blocked?(contact)
 
+    send_csat_survey
+  end
+
+  private
+
+  delegate :inbox, :contact, to: :conversation
+
+  def send_csat_survey
     if whatsapp_channel? && template_available_and_approved?
       send_whatsapp_template_survey
     elsif inbox.twilio_whatsapp? && twilio_template_available_and_approved?
@@ -14,10 +23,6 @@ class CsatSurveyService
       create_csat_not_sent_activity_message
     end
   end
-
-  private
-
-  delegate :inbox, :contact, to: :conversation
 
   def should_send_csat_survey?
     conversation_allows_csat? && csat_enabled? && !csat_already_sent? && csat_allowed_by_survey_rules?

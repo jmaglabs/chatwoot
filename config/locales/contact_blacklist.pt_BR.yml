@@ -1,0 +1,15 @@
+pt_BR:
+  contact_blacklist:
+    errors:
+      message: 'Contato na blacklist. Nenhuma mensagem pode ser enviada para esta pessoa.'
+      recipients: 'Na blacklist: %{emails}. Tire do Para, Cc ou Cco para enviar.'
+      transcript: 'Este e-mail é de um contato na blacklist. A conversa não foi enviada.'
+      call: 'Contato na blacklist. Não é possível ligar nem enviar o link para esta pessoa.'
+      contact_not_in_account: 'Este contato não faz parte da conta.'
+    notices:
+      automation: 'Mensagem automática não enviada: contato na blacklist.'
+      macro: 'A macro não enviou a mensagem: contato na blacklist.'
+      csat: 'Pesquisa de satisfação não enviada: contato na blacklist.'
+      auto_resolve: 'Mensagem de encerramento não enviada: contato na blacklist.'
+      transcript: 'Cópia da conversa não enviada por e-mail: destinatário na blacklist.'
+      slack: 'A resposta escrita no Slack virou nota privada e não foi enviada: contato na blacklist.'

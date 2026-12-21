@@ -44,6 +44,12 @@ class AuditLogs::Recorder
                                         'counts' => anonymization.counts })
     end
 
+    # Contato colocado na blacklist (blacklist_add) ou tirado dela (blacklist_remove). Só o ID, sem o motivo;
+    # contact_id é nil quando o contato já foi apagado.
+    def contact_blacklist(contact_id, account, user, ip, action:)
+      write(Contact.new(id: contact_id), account_id: account.id, user: user, action: action, audited_changes: {}, remote_address: ip)
+    end
+
     # Retenção automática (LGPD) ligada, desligada ou com outro prazo: changes = { 'enabled' => [antes, depois], 'months' => [...] }.
     def lgpd_retention(account, user, ip, changes)
       write(account, account_id: account.id, user: user, action: 'lgpd_retention', audited_changes: changes, remote_address: ip)

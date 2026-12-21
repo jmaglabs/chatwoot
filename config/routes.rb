@@ -424,12 +424,14 @@ Rails.application.routes.draw do
               resources :contact_inboxes, only: [:create]
               resources :labels, only: [:create, :index]
               resources :notes
+              resource :blacklist, only: [:show, :create, :destroy]
               resource :crm_opt_out, only: [:show, :create, :destroy]
               resource :crm_lead, only: [:show, :create, :destroy]
               resource :anonymization, only: [:show, :create]
               get :attachments, to: 'attachments#index'
             end
           end
+          resources :contact_blacklist_entries, only: [:index, :destroy]
           namespace :lgpd do
             resource :retention, only: [:show, :update], controller: 'retention'
             resources :requests, only: [:index, :create, :update]
