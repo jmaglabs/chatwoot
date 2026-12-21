@@ -1,5 +1,5 @@
 class ReportPolicy < ApplicationPolicy
   def view?
-    @account_user.administrator?
+    @account_user.allowed?('report_manage')
   end
 end

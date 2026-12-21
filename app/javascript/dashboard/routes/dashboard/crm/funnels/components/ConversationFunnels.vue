@@ -5,6 +5,8 @@ import { useDebounceFn } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useEmitter } from 'dashboard/composables/emitter';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { CRM_EDIT_PERMISSIONS } from 'dashboard/constants/permissions';
 import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -23,6 +25,7 @@ const props = defineProps({
 
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
+const { can } = usePolicy();
 
 const REALTIME_RELOAD_DELAY_MS = 500;
 
@@ -270,13 +273,13 @@ watch(
                   funnel: funnelName(task),
                 })
               "
-              :disabled="movingTaskId === task.id"
+              :disabled="movingTaskId === task.id || !can(CRM_EDIT_PERMISSIONS)"
               @update:model-value="value => changeStage(task, value)"
             />
           </li>
         </ul>
 
-        <template v-if="availableFunnels.length">
+        <template v-if="availableFunnels.length && can(CRM_EDIT_PERMISSIONS)">
           <div v-if="!isAdding">
             <Button
               :label="t('CRM_FUNNELS.CONVERSATION.ADD')"
@@ -338,7 +341,10 @@ watch(
             </div>
           </form>
         </template>
-        <p v-else-if="tasks.length" class="text-xs text-n-slate-11 mb-0">
+        <p
+          v-else-if="tasks.length && !availableFunnels.length"
+          class="text-xs text-n-slate-11 mb-0"
+        >
           {{ t('CRM_FUNNELS.CONVERSATION.ALL_FUNNELS_USED') }}
         </p>
       </template>

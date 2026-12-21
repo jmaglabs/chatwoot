@@ -18,7 +18,7 @@
     "EMPTY": "No conversations match these filters.",
     "EDIT_FILTERS": "Edit filters",
     "UTC": "All exported timestamps are in UTC. Conversations are selected when the export runs.",
-    "PREVIOUS": "View previous exports in Settings → Data → Exports",
+    "PREVIOUS": "View previous exports in See all in CRM › Imports › Exports",
     "ACTIVE_ERROR": "Could not check exports in progress.",
     "ACTIVE": "Exports in progress",
     "COUNTS": "{done} of {total}",

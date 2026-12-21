@@ -367,6 +367,17 @@ watch(
   }
 );
 
+// A conversation resolved (by a person, a macro...), opened or snoozed leaves or
+// enters the lists. Several at once, such as a bulk action, load only once.
+const STATUS_WAIT_MS = 1000;
+let statusTimer = null;
+const refreshSoon = () => {
+  statusTimer ??= setTimeout(() => {
+    statusTimer = null;
+    refresh();
+  }, STATUS_WAIT_MS);
+};
+
 let timer = null;
 onMounted(() => {
   timer = setInterval(refresh, REFRESH_MS);
@@ -374,6 +385,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   clearInterval(timer);
+  clearTimeout(statusTimer);
   window.removeEventListener('focus', refresh);
 });
 
@@ -386,6 +398,7 @@ useEmitter(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, refreshAlerts);
 useEmitter(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, refreshAlerts);
 useEmitter(BUS_EVENTS.CRM_AI_BUDGET_ALERT_UPDATED, refreshAlerts);
 useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAlerts);
+useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
 </script>
 
 <template>

@@ -3,6 +3,7 @@ import { computed, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onClickOutside } from '@vueuse/core';
 
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
@@ -28,6 +29,7 @@ const emit = defineEmits(['change', 'update:sort']);
 const situation = defineModel('situation', { type: String, default: '' });
 
 const { t } = useI18n();
+const { can } = usePolicy();
 
 // Phones show the filters only when asked for: the list comes first.
 const isOpen = ref(false);
@@ -201,6 +203,7 @@ const selectClass = 'w-full md:w-fit [&>select]:w-full md:[&>select]:max-w-52';
         </label>
       </template>
       <label
+        v-if="can('call_recording')"
         class="flex items-center gap-2 py-2 text-sm cursor-pointer text-n-slate-12"
       >
         <Checkbox

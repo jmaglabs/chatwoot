@@ -15,6 +15,8 @@ const props = defineProps({
   isFiltered: { type: Boolean, default: false },
   // All stages of the funnel, for "Move to stage…" on the cards.
   stages: { type: Array, default: () => [] },
+  // Without it the cards only open: nothing to add, drag or move.
+  canEdit: { type: Boolean, default: true },
 });
 
 const emit = defineEmits(['move', 'moveTo', 'open', 'add', 'loadMore']);
@@ -88,6 +90,7 @@ const onChange = event => {
           {{ t('CRM_FUNNELS.BOARD.LOST_BADGE') }}
         </span>
         <Button
+          v-if="canEdit"
           icon="i-lucide-plus"
           size="xs"
           color="slate"
@@ -142,6 +145,7 @@ const onChange = event => {
         item-key="id"
         group="crm-funnel-tasks"
         ghost-class="opacity-40"
+        :disabled="!canEdit"
         :animation="150"
         :delay="250"
         delay-on-touch-only
@@ -154,7 +158,7 @@ const onChange = event => {
         <template #item="{ element }">
           <TaskCard
             :task="element"
-            :stages="stages"
+            :stages="canEdit ? stages : []"
             @open="task => emit('open', task)"
             @move-to="payload => emit('moveTo', payload)"
           />

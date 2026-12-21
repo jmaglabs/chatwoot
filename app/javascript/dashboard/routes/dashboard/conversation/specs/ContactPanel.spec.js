@@ -2,6 +2,7 @@ import { shallowMount } from '@vue/test-utils';
 import { computed, nextTick, ref } from 'vue';
 import ContactPanel from '../ContactPanel.vue';
 
+const denied = vi.hoisted(() => new Set());
 const { state, updateUISettings, toggleSidebarUIState } = vi.hoisted(() => ({
   state: {
     role: 'agent',
@@ -52,6 +53,9 @@ vi.mock('dashboard/composables/useExternalContactLookup', async () => {
     }),
   };
 });
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     isCloudFeatureEnabled: () => false,
@@ -109,6 +113,7 @@ const crmSection = wrapper =>
 
 describe('ContactPanel', () => {
   beforeEach(() => {
+    denied.clear();
     state.role = 'agent';
     state.uiSettings = {};
     state.lookupEnabled = false;
@@ -314,5 +319,15 @@ describe('ContactPanel', () => {
         'is_contact_marks_open'
       );
     });
+  });
+
+  it('hides the funnels from who does not see the CRM', async () => {
+    denied.add('crm_view');
+    const wrapper = mountPanel();
+    await nextTick();
+
+    const html = crmSection(wrapper).html();
+    expect(html).not.toContain('<conversation-funnels-stub');
+    expect(html).toContain('<conversation-cases-stub');
   });
 });

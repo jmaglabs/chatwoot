@@ -112,7 +112,7 @@
       "ROUTING_DESCRIPTION_HELP": "Os roteadores e os outros agentes usam este texto para escolher este agente.",
       "PROVIDER_REQUIRED": "Escolha o provedor de IA do agente.",
       "MODEL_REQUIRED": "Escolha o modelo de IA do agente.",
-      "PROVIDER_WITHOUT_KEY": "Provedor sem key: este agente não responde por IA e as conversas vão para uma pessoa. Cadastre a key dele em Configurações › Inteligência artificial ou escolha outro provedor.",
+      "PROVIDER_WITHOUT_KEY": "Provedor sem key: este agente não responde por IA e as conversas vão para uma pessoa. Cadastre a key dele em Ver tudo em IA › Configurações da IA ou escolha outro provedor.",
       "INSTRUCTIONS": "Instruções",
       "INSTRUCTIONS_PLACEHOLDER": "Como o agente deve falar e o que não deve fazer.",
       "KNOWLEDGE": "Conhecimento",
@@ -239,7 +239,7 @@
       "TYPING_INDICATOR_OFF": "O cliente não vê mais \"digitando…\" enquanto a IA responde.",
       "UNLINKED": "A IA interna saiu desta caixa.",
       "EXTERNAL_TITLE": "Robô externo",
-      "EXTERNAL_DESC": "Um robô seu (webhook, API ou MCP: Claude, Codex e outros) que atende as conversas desta caixa. Cadastre e veja como conectar em Configurações › Robôs (API e MCP).",
+      "EXTERNAL_DESC": "Um robô seu (webhook, API ou MCP: Claude, Codex e outros) que atende as conversas desta caixa. Cadastre e veja como conectar em Ver tudo em IA › Robôs (API e MCP).",
       "MODE": {
         "TITLE": "Quem atende automaticamente nesta caixa",
         "DESC": "Escolha um modo. Só um fica ativo por vez.",

@@ -7,7 +7,7 @@
     "RETRY": "Try again",
     "HOWTO": {
       "TITLE": "How to answer each request",
-      "ACCESS": "Access or portability: open the contact and use \"Export data\". The file is in Settings > Data.",
+      "ACCESS": "Access or portability: open the contact and use \"Export data\". The file is in See all in CRM › Imports.",
       "CORRECTION": "Correction: edit the data on the contact itself.",
       "ANONYMIZATION": "Anonymization: open the contact and use \"Anonymize contact\". It cannot be undone.",
       "EXPORTS_LINK": "See exports"

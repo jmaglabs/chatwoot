@@ -84,4 +84,48 @@ RSpec.describe CrmAiAgentListener do
 
     expect(CrmAiHandoff.count).to eq(0)
   end
+
+  describe 'what a macro that waits for silence sends' do
+    let(:run) { MacroRun.start(macro: create(:macro, account: account), conversation: conversation, user: human) }
+
+    def macro_message(**attrs)
+      message(message_type: :outgoing, sender: human, content: 'Estamos encerrando', content_attributes: { macro_run_id: run.id }, **attrs)
+    end
+
+    it 'does not take over from the AI, which answers neither it nor starts a follow-up, but does answer the customer' do
+      expect { macro_message }.not_to have_enqueued_job(Crm::AiAgents::MessageJob)
+      expect(enqueued_jobs.pluck('job_class')).not_to include(a_string_matching(/Followup/))
+      expect(CrmAiHandoff.where(conversation: conversation)).to be_empty
+
+      answer = nil
+      expect { answer = message(message_type: :incoming, sender: conversation.contact, content: 'Espera!') }
+        .to have_enqueued_job(Crm::AiAgents::MessageJob)
+      expect(Crm::AiAgents::TurnGuard.new(answer, conversation.reload).agent).to eq(agent)
+    end
+
+    it 'attends an open handoff, as before' do
+      handoff = create(:crm_ai_handoff, account: account, conversation: conversation, crm_ai_agent: agent)
+
+      macro_message
+
+      expect(handoff.reload).to have_attributes(status: 'acknowledged', acknowledged_by: human)
+      expect(CrmAiHandoff.where(conversation: conversation).count).to eq(1)
+    end
+
+    it 'keeps the AI out of a conversation a person has' do
+      conversation.update!(assignee: human)
+
+      macro_message
+
+      expect(CrmAiHandoff.find_by!(conversation: conversation)).to have_attributes(reason: 'manual', status: 'acknowledged')
+    end
+
+    it 'takes the mark of another conversation for nothing' do
+      other = MacroRun.start(macro: run.macro, conversation: create(:conversation, account: account, inbox: inbox), user: human)
+
+      message(message_type: :outgoing, sender: human, content: 'Oi', content_attributes: { macro_run_id: other.id })
+
+      expect(CrmAiHandoff.paused_for?(conversation)).to be(true)
+    end
+  end
 end

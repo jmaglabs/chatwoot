@@ -131,6 +131,46 @@ RSpec.describe Conversations::UnreadCounts::Counter do
     )
   end
 
+  describe 'a role that limits the conversations' do
+    let(:colleague) { create(:user, account: account, role: :agent) }
+    let(:bot) { create(:agent_bot, account: account) }
+
+    before do
+      create(:inbox_member, user: colleague, inbox: visible_inbox)
+      unread(assignee: agent)
+      unread(assignee: colleague)
+      create(:conversation_participant, conversation: unread(assignee: colleague), user: agent)
+      unread(assignee: nil)
+      unread(assignee: nil).update!(assignee_agent_bot_id: bot.id)
+    end
+
+    it 'counts the ones the person takes part in' do
+      give_role('conversation_participating_manage')
+
+      expect(described_class.new(account: account, user: agent).perform).to eq(
+        all_count: 2,
+        inboxes: { visible_inbox.id.to_s => 2 },
+        labels: { label.id.to_s => 2 },
+        teams: { visible_team.id.to_s => 2 }
+      )
+    end
+
+    it 'counts the queue, with the ones the AI attends' do
+      give_role('conversation_unassigned_manage')
+
+      expect(described_class.new(account: account, user: agent).perform[:all_count]).to eq(4)
+    end
+
+    def unread(**attributes)
+      create_unread_conversation(account: account, inbox: visible_inbox, labels: [label.title], team: visible_team, **attributes)
+    end
+
+    def give_role(permission)
+      role = create(:custom_role, account: account, permissions: [permission])
+      account.account_users.find_by(user: agent).update!(custom_role: role)
+    end
+  end
+
   it 'merges filtered counts when the filtered count feature is enabled' do
     account.enable_features!(:unread_count_for_filters)
     filtered_counter = instance_double(
