@@ -214,28 +214,28 @@ defineExpose({ refresh: () => load({ quiet: true }) });
       >
         <CrmBudgetAlert v-if="row.kind === 'budget'" :alert="row" disabled />
         <template v-else>
-          <span
-            class="self-start max-w-full px-2 py-0.5 text-xs font-medium break-words rounded-md"
-            :class="
-              row.kind === 'case'
-                ? 'bg-n-iris-3 text-n-iris-11'
-                : 'bg-n-teal-3 text-n-teal-11'
-            "
-          >
-            {{
-              row.kind === 'case'
-                ? t('CRM_ALERTS.TYPES.CASE')
-                : t('CRM_ALERTS.TYPES.HANDOFF')
-            }}
-          </span>
-          <router-link
-            :to="conversationRoute(row)"
-            data-testid="attendance-conversation"
-            class="text-sm font-medium break-words text-n-slate-12 hover:underline"
-          >
-            #{{ row.conversation_id }} ·
-            {{ row.contact_name || t('CRM_ATTENDANCE.NO_CONTACT') }}
-          </router-link>
+          <!-- Same first line as the card of Atendimento. -->
+          <div class="flex flex-wrap items-center min-w-0 gap-x-2 gap-y-1">
+            <router-link
+              :to="conversationRoute(row)"
+              data-testid="attendance-conversation"
+              class="min-w-0 max-w-full text-sm font-medium break-words text-n-slate-12 hover:underline"
+            >
+              {{ row.contact_name || t('CRM_ATTENDANCE.NO_CONTACT') }}
+              <span class="text-xs font-normal text-n-slate-11">
+                #{{ row.conversation_id }}
+              </span>
+            </router-link>
+            <span
+              class="px-1.5 py-0.5 text-xs rounded-md bg-n-slate-3 text-n-slate-11"
+            >
+              {{
+                row.kind === 'case'
+                  ? t('CRM_ALERTS.TYPES.CASE')
+                  : t('CRM_ALERTS.TYPES.HANDOFF')
+              }}
+            </span>
+          </div>
           <span class="text-xs break-words text-n-slate-11">
             <template v-if="row.kind === 'handoff'">
               {{ reasonLabel(row) }}

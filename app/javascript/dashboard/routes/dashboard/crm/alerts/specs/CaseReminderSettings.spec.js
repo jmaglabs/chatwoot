@@ -60,6 +60,17 @@ describe('CaseReminderSettings', () => {
     ).toBe('true');
   });
 
+  it('keeps its name for screen readers when a phone shows only the bell', () => {
+    mocks.account = ref({ id: 1, settings: {} });
+    const button = mount(CaseReminderSettings, {
+      props: { iconOnPhone: true },
+    }).get('[data-testid="crm-case-reminders"]');
+
+    expect(button.text()).toBe('CRM_ALERTS.CASE_REMINDERS.BUTTON');
+    expect(button.attributes('title')).toBe('CRM_ALERTS.CASE_REMINDERS.BUTTON');
+    expect(button.classes().join(' ')).toContain('sr-only');
+  });
+
   it('shows what the account saved and saves the change', async () => {
     mocks.updateAccount.mockResolvedValue();
     const wrapper = await mountSettings({
