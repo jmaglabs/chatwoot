@@ -107,6 +107,14 @@ class Channel::Instagram < ApplicationRecord
     inbox.messages.find_by(source_id: source_ids)
   end
 
+  def supports_reactions?
+    true
+  end
+
+  def send_reaction(instagram_scoped_id, message_id, emoji)
+    Instagram::SendReactionService.new(channel: self).perform(instagram_scoped_id, message_id, emoji)
+  end
+
   def base_uri
     host = unified_login? ? 'graph.facebook.com' : 'graph.instagram.com'
     "https://#{host}/#{GlobalConfigService.load('INSTAGRAM_API_VERSION', 'v22.0')}"

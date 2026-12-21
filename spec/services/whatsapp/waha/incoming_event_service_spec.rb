@@ -285,4 +285,58 @@ RSpec.describe Whatsapp::Waha::IncomingEventService do
       expect(channel.reload.provider_config).to include('status' => 'WORKING', 'me_id' => '+5511988887777', 'phone_mismatch' => false)
     end
   end
+
+  describe 'reactions' do
+    let(:message) { inbox.messages.find_by(source_id: "false_#{contact_chat}_MSG1") }
+    let(:user) { create(:user, account: channel.account, display_name: 'Ana') }
+
+    before { perform(message_event({})) }
+
+    def react(emoji, id: 'R1', from_me: false, message_id: "false_#{contact_chat}_MSG1")
+      perform('event' => 'message.reaction', 'session' => session,
+              'payload' => { 'id' => "#{from_me}_#{contact_chat}_#{id}", 'from' => contact_chat, 'fromMe' => from_me,
+                             'timestamp' => Time.current.to_f, 'reaction' => { 'text' => emoji, 'messageId' => message_id } })
+    end
+
+    def reactions
+      message.reactions.reset
+      message.reactions_data
+    end
+
+    it 'puts, changes and removes the one of the customer without creating anything' do
+      expect do
+        react('👍')
+        expect(reactions).to eq([{ side: 'customer', emoji: '👍', user: nil }])
+        react('😂', id: 'R2', message_id: 'false_123456@lid_MSG1')
+        expect(reactions.pluck(:emoji)).to eq(['😂'])
+        react('', id: 'R3')
+        expect(reactions).to eq([])
+      end.not_to change(Message, :count)
+      expect { react('👍', id: 'R4', message_id: 'false_x_UNKNOWN') }.not_to change(MessageReaction, :count)
+    end
+
+    it 'sends one and keeps who reacted when its echo comes back' do
+      request = stub_request(:put, waha_url('/api/reaction'))
+                .with(headers: { 'X-Api-Key' => WahaSpecHelpers::WAHA_TEST_KEY },
+                      body: { session: session, messageId: message.source_id, reaction: '👍' }.to_json)
+                .to_return(status: 200, body: { id: "true_#{contact_chat}_OWN1" }.to_json, headers: waha_json_headers)
+      MessageReactions::SendService.new(message: message, user: user).react('👍')
+      react('👍', id: 'OWN1', from_me: true)
+
+      expect(request).to have_been_requested.once
+      expect(reactions).to eq([{ side: 'business', emoji: '👍', user: { id: user.id, name: 'Ana' } }])
+      expect(message.reactions.business.first).to be_sent
+    end
+
+    it 'removes it with an empty reaction and says when the phone may be disconnected' do
+      stub_request(:put, waha_url('/api/reaction')).to_return(status: 200, body: {}.to_json, headers: waha_json_headers)
+      service = MessageReactions::SendService.new(message: message, user: user)
+      service.react('👍')
+      service.remove
+      expect(WebMock).to have_requested(:put, waha_url('/api/reaction')).with(body: hash_including('reaction' => '')).once
+
+      stub_request(:put, waha_url('/api/reaction')).to_return(status: 422, body: { message: 'raw' }.to_json, headers: waha_json_headers)
+      expect { service.react('👍') }.to raise_error(MessageReactions::Refused, I18n.t('message_reactions.errors.phone_disconnected'))
+    end
+  end
 end

@@ -1,11 +1,13 @@
 <script setup>
 import { computed, defineAsyncComponent, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { QUICK_REACTIONS } from './constants';
+import { quickReactions } from './constants';
 
 const props = defineProps({
   // The emoji the company has on the message now. Choosing it again removes it.
   current: { type: String, default: '' },
+  // The emojis the channel takes. Empty: any.
+  allowed: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(['select', 'expand']);
@@ -19,11 +21,12 @@ const { t } = useI18n();
 const isExpanded = ref(false);
 
 // One chosen in the full list goes first, so it can also be removed here.
-const options = computed(() =>
-  props.current && !QUICK_REACTIONS.includes(props.current)
-    ? [props.current, ...QUICK_REACTIONS.slice(0, -1)]
-    : QUICK_REACTIONS
-);
+const options = computed(() => {
+  const quick = quickReactions(props.allowed);
+  return props.current && !quick.includes(props.current)
+    ? [props.current, ...quick.slice(0, -1)]
+    : quick;
+});
 
 const label = emoji =>
   emoji === props.current
@@ -71,8 +74,27 @@ const expand = () => {
         <span class="i-lucide-plus size-5" />
       </button>
     </div>
+    <div
+      v-if="isExpanded && allowed.length"
+      data-test-id="reaction-allowed"
+      class="grid grid-cols-7 gap-0.5 mt-1 max-h-56 overflow-y-auto"
+      role="group"
+      :aria-label="t('CONVERSATION.REACTIONS.MORE')"
+    >
+      <button
+        v-for="emoji in allowed"
+        :key="emoji"
+        type="button"
+        class="flex items-center justify-center !p-0 text-xl leading-none transition-colors rounded-lg size-9 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-n-brand"
+        :title="label(emoji)"
+        :aria-label="label(emoji)"
+        @click.stop="select(emoji)"
+      >
+        {{ emoji }}
+      </button>
+    </div>
     <EmojiIconPicker
-      v-if="isExpanded"
+      v-else-if="isExpanded"
       mode="emoji"
       class="!static !w-full !shadow-none !outline-none !bg-transparent"
       @select="select($event.value)"

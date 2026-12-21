@@ -27,7 +27,7 @@ RSpec.describe Whatsapp::Waha::SessionService do
         webhook = body['config']['webhooks'].first
         body['start'] == true &&
           webhook['url'] == "https://chat.example.test/webhooks/waha/#{channel.provider_config['webhook_token']}" &&
-          webhook['events'] == %w[message.any message.ack message.edited message.revoked session.status] &&
+          webhook['events'] == %w[message.any message.reaction message.ack message.edited message.revoked session.status] &&
           webhook['hmac'] == { 'key' => channel.provider_config['hmac_key'] } &&
           webhook['retries']['attempts'] == 6 &&
           body['config']['ignore']['groups'] == true
