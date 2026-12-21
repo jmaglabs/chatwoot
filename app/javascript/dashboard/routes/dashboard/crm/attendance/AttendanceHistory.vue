@@ -248,7 +248,6 @@ defineExpose({ refresh: () => load({ quiet: true }) });
           <PendingQuestion
             v-if="pendingQuestion(row)"
             :question="pendingQuestion(row)"
-            compact
             data-testid="attendance-question"
           />
           <router-link

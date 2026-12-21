@@ -47,6 +47,9 @@ const handoff = (overrides = {}) => ({
   ...overrides,
 });
 
+const summaryOf = wrapper => wrapper.find('[data-testid="ai-silence-summary"]');
+const detailsOf = wrapper => wrapper.find('[data-testid="ai-silence-details"]');
+
 const mounted = [];
 
 const mountNotice = async (conversationId = 42) => {
@@ -74,18 +77,37 @@ describe('Aviso de IA em silêncio na conversa', () => {
     });
     const notice = wrapper.get('[data-testid="ai-silence-notice"]');
     expect(notice.text()).toContain('CRM_AI_AGENTS.SILENCE.TITLE');
-    expect(notice.text()).toContain('CRM_AI_AGENTS.SILENCE.OPEN');
+    expect(summaryOf(wrapper).text()).toBe('CRM_AI_AGENTS.SILENCE.OPEN_SHORT');
   });
 
-  it('keeps its buttons out of the corner of the floating contact button', async () => {
+  it('opens what the AI could not answer in full and closes it again', async () => {
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: { payload: [handoff({ pending_question: 'Pergunta fictícia' })] },
+    });
     const wrapper = await mountNotice();
+    const toggle = wrapper.get('[data-testid="ai-silence-toggle"]');
 
-    const notice = wrapper.get('[data-testid="ai-silence-notice"]');
-    expect(notice.classes()).toContain('pe-14');
-    expect(notice.classes()).not.toContain('px-3');
+    expect(toggle.attributes('aria-expanded')).toBe('false');
+    expect(summaryOf(wrapper).text()).toBe('Pergunta fictícia');
+    expect(summaryOf(wrapper).classes()).toContain('truncate');
+    expect(detailsOf(wrapper).exists()).toBe(false);
+
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-expanded')).toBe('true');
+    expect(toggle.attributes('aria-controls')).toBe(
+      detailsOf(wrapper).attributes('id')
+    );
+    expect(summaryOf(wrapper).exists()).toBe(false);
+    const question = wrapper.get('[data-testid="ai-silence-question"]');
+    expect(question.text()).toContain('CRM_AI_AGENTS.PENDING_QUESTION.TITLE');
+    expect(question.text()).toContain('Pergunta fictícia');
+    expect(detailsOf(wrapper).text()).toContain('CRM_AI_AGENTS.SILENCE.OPEN');
+
+    await toggle.trigger('click');
+    expect(detailsOf(wrapper).exists()).toBe(false);
   });
 
-  it('shows what the AI could not answer and passes it, with the summary, to the guidance', async () => {
+  it('passes what the AI could not answer, with the summary, to the guidance', async () => {
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
       data: {
         payload: [
@@ -97,10 +119,6 @@ describe('Aviso de IA em silêncio na conversa', () => {
       },
     });
     const wrapper = await mountNotice();
-
-    const question = wrapper.get('[data-testid="ai-silence-question"]');
-    expect(question.text()).toContain('CRM_AI_AGENTS.PENDING_QUESTION.TITLE');
-    expect(question.text()).toContain('Tem desconto para aposentado?');
 
     await wrapper.get('[data-testid="ai-silence-guide"]').trigger('click');
     expect(mocks.openDialog).toHaveBeenCalledWith({
@@ -114,6 +132,7 @@ describe('Aviso de IA em silêncio na conversa', () => {
 
   it('shows no question line when the alert has none', async () => {
     const wrapper = await mountNotice();
+    await wrapper.get('[data-testid="ai-silence-toggle"]').trigger('click');
 
     expect(wrapper.find('[data-testid="ai-silence-question"]').exists()).toBe(
       false
@@ -126,7 +145,11 @@ describe('Aviso de IA em silêncio na conversa', () => {
     });
     const wrapper = await mountNotice();
 
-    expect(wrapper.text()).toContain('CRM_AI_AGENTS.SILENCE.ATTENDING');
+    expect(summaryOf(wrapper).text()).toBe(
+      'CRM_AI_AGENTS.SILENCE.ATTENDING_SHORT'
+    );
+    await wrapper.get('[data-testid="ai-silence-toggle"]').trigger('click');
+    expect(detailsOf(wrapper).text()).toBe('CRM_AI_AGENTS.SILENCE.ATTENDING');
   });
 
   it('hides when the AI is answering or the alerts cannot be read', async () => {
@@ -149,7 +172,6 @@ describe('Aviso de IA em silêncio na conversa', () => {
     const wrapper = await mountNotice();
 
     const actions = wrapper.get('[data-testid="ai-silence-actions"]');
-    expect(actions.classes()).toContain('grid-cols-2');
     expect(
       actions.findAll('button').map(b => b.attributes('data-testid'))
     ).toEqual(['ai-silence-attend', 'ai-silence-guide']);
@@ -176,8 +198,6 @@ describe('Aviso de IA em silêncio na conversa', () => {
     expect(wrapper.find('[data-testid="ai-silence-attend"]').exists()).toBe(
       false
     );
-    const actions = wrapper.get('[data-testid="ai-silence-actions"]');
-    expect(actions.classes()).toContain('grid-cols-1');
     expect(wrapper.find('[data-testid="ai-silence-guide"]').exists()).toBe(
       true
     );
@@ -246,43 +266,16 @@ describe('Aviso de IA em silêncio no celular', () => {
     narrowTouch.value = false;
   });
 
-  it('shows a one line strip with the question and the two buttons', async () => {
+  it('keeps the same strip, with taller buttons and a larger touch area', async () => {
     const wrapper = await mountNotice();
 
-    const summary = wrapper.get('[data-testid="ai-silence-summary"]');
-    expect(summary.text()).toContain('CRM_AI_AGENTS.SILENCE.SHORT_TITLE');
-    expect(summary.text()).toContain('Pergunta fictícia de teste');
-    expect(summary.classes()).toContain('line-clamp-1');
-    expect(wrapper.find('[data-testid="ai-silence-details"]').exists()).toBe(
-      false
-    );
-    expect(wrapper.find('[data-testid="ai-silence-attend"]').exists()).toBe(
-      true
-    );
-    expect(wrapper.find('[data-testid="ai-silence-guide"]').exists()).toBe(
-      true
-    );
-    const notice = wrapper.get('[data-testid="ai-silence-notice"]');
-    expect(notice.classes()).not.toContain('pe-14');
-  });
-
-  it('opens the full text on tap and closes it again', async () => {
-    const wrapper = await mountNotice();
-    const toggle = wrapper.get('[data-testid="ai-silence-toggle"]');
-
-    await toggle.trigger('click');
-    expect(toggle.attributes('aria-expanded')).toBe('true');
-    expect(wrapper.get('[data-testid="ai-silence-details"]').text()).toContain(
-      'CRM_AI_AGENTS.SILENCE.OPEN'
-    );
-    expect(
-      wrapper.get('[data-testid="ai-silence-summary"]').classes()
-    ).not.toContain('line-clamp-1');
-
-    await toggle.trigger('click');
-    expect(wrapper.find('[data-testid="ai-silence-details"]').exists()).toBe(
-      false
-    );
+    expect(summaryOf(wrapper).text()).toBe('Pergunta fictícia de teste');
+    expect(detailsOf(wrapper).exists()).toBe(false);
+    ['ai-silence-attend', 'ai-silence-guide'].forEach(id => {
+      const classes = wrapper.get(`[data-testid="${id}"]`).classes();
+      expect(classes).toContain('!h-8');
+      expect(classes).toContain('after:-inset-y-1.5');
+    });
   });
 
   it('closes the full text when another conversation opens', async () => {

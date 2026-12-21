@@ -195,8 +195,6 @@ describe('MessagingWindowNotice on a phone', () => {
     expect(open(wrapper).text()).toContain('Janela aberta');
     expect(open(wrapper).text()).toContain('termina em 5 h 12 min');
     expect(open(wrapper).attributes('title')).toContain('5 h 12 min');
-    const notice = wrapper.get('[data-test-id="window-notice"]');
-    expect(notice.classes()).not.toContain('pe-14');
   });
 
   it('keeps the closed window notice with its actions', () => {

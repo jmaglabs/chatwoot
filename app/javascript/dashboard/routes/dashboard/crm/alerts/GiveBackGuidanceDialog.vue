@@ -171,12 +171,12 @@ defineExpose({ open });
           v-if="summary && showSummary"
           id="guidance-summary"
           data-testid="guidance-summary"
-          class="w-full max-h-48 overflow-y-auto px-3 py-2 rounded-lg bg-n-alpha-2"
+          class="w-full max-h-48 overflow-y-auto ps-3 border-s-2 border-n-weak"
           :aria-label="t('CRM_AI_AGENTS.PENDING_QUESTION.SUMMARY')"
           role="region"
         >
           <p
-            class="mb-0 text-sm break-words whitespace-pre-line text-n-slate-12"
+            class="mb-0 text-sm break-words whitespace-pre-line text-n-slate-11"
           >
             {{ summary }}
           </p>
@@ -197,7 +197,7 @@ defineExpose({ open });
           :disabled="isSaving"
         />
         <p
-          v-if="length < MIN"
+          v-if="length > 0 && length < MIN"
           data-testid="guidance-min-hint"
           class="mb-0 text-xs font-medium break-words text-n-amber-11"
         >

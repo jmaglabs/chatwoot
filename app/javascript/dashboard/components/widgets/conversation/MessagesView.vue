@@ -605,6 +605,10 @@ export default {
       />
       <AiSilenceNotice :conversation-id="currentChat.id" />
     </div>
+    <!-- What floats over the messages (SidepanelSwitch) starts below the notices, whatever their height, so it never covers them -->
+    <div class="relative shrink-0">
+      <slot />
+    </div>
     <MessageList
       ref="conversationPanelRef"
       class="conversation-panel flex-shrink flex-grow basis-px flex flex-col overflow-y-auto relative h-full m-0 transition-[padding]"

@@ -12,7 +12,7 @@ import { downloadFile } from '@chatwoot/utils';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { emitter } from 'shared/helpers/mitt';
 
-const { attachment } = defineProps({
+const { attachment, transcript } = defineProps({
   attachment: {
     type: Object,
     required: true,
@@ -20,6 +20,11 @@ const { attachment } = defineProps({
   showTranscribedText: {
     type: Boolean,
     default: true,
+  },
+  // Text of the audio when it is not the transcript of the attachment.
+  transcript: {
+    type: String,
+    default: null,
   },
 });
 
@@ -33,13 +38,21 @@ const timeStampURL = computed(() => {
 
 const TRANSCRIPT_PREVIEW_LENGTH = 200;
 const isTranscriptExpanded = ref(false);
+const transcriptText = computed(
+  () => transcript ?? attachment.transcribedText ?? ''
+);
 const isTranscriptLong = computed(
-  () => (attachment.transcribedText?.length || 0) > TRANSCRIPT_PREVIEW_LENGTH
+  () => transcriptText.value.length > TRANSCRIPT_PREVIEW_LENGTH
 );
 const displayedTranscript = computed(() => {
-  const text = attachment.transcribedText || '';
+  const text = transcriptText.value;
   if (!isTranscriptLong.value || isTranscriptExpanded.value) return text;
-  return `${text.slice(0, TRANSCRIPT_PREVIEW_LENGTH).trimEnd()}…`;
+  const preview = text
+    .replace(/\s+/g, ' ')
+    .slice(0, TRANSCRIPT_PREVIEW_LENGTH)
+    // Never half an emoji before the ellipsis.
+    .replace(/[\uD800-\uDBFF]$/, '');
+  return `${preview.trimEnd()}…`;
 });
 
 const audioPlayer = useTemplateRef('audioPlayer');
@@ -223,10 +236,11 @@ const downloadAudio = async () => {
     </div>
 
     <div
-      v-if="attachment.transcribedText && showTranscribedText"
+      v-if="transcriptText && showTranscribedText"
+      data-test-id="audio-transcript"
       class="text-n-slate-12 p-3 text-sm bg-n-alpha-1 rounded-lg w-full break-words"
     >
-      {{ displayedTranscript }}
+      <span class="whitespace-pre-line">{{ displayedTranscript }}</span>
       <button
         v-if="isTranscriptLong"
         class="block mt-1 p-0 border-0 bg-transparent text-n-slate-11 hover:text-n-slate-12 font-medium"
@@ -238,6 +252,7 @@ const downloadAudio = async () => {
             : $t('CONVERSATION.VOICE_CALL.TRANSCRIPT_SHOW_MORE')
         }}
       </button>
+      <slot />
     </div>
   </div>
 </template>

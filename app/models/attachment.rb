@@ -111,9 +111,18 @@ class Attachment < ApplicationRecord
       {
         # Resolve via the configured Active Storage route so proxy setups (S3/CORS) are honoured.
         data_url: inline_audio_url,
-        transcribed_text: meta&.[]('transcribed_text') || ''
+        transcribed_text: meta&.[]('transcribed_text') || '',
+        spoken_content: spoken_content?
       }
     )
+  end
+
+  # Whether the content of the message is the text spoken in this audio. Only a
+  # voice reply of the AI (Crm::AiAgents::VoiceReply) is a voice message sent by
+  # the CRM: a person's recording has no crm_outbound_id, and other CRM audios
+  # are not marked as voice.
+  def spoken_content?
+    meta&.[]('is_voice_message') == true && message.content_attributes['crm_outbound_id'].present?
   end
 
   def inline_audio_url

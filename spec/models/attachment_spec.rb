@@ -277,6 +277,19 @@ RSpec.describe Attachment do
 
       expect(attachment.push_event_data[:data_url]).to include('/rails/active_storage/blobs/proxy/')
     end
+
+    it 'says the content is the spoken text only in a voice message sent by the CRM' do
+      expect(attachment.push_event_data[:spoken_content]).to be(false)
+
+      attachment.update!(meta: { 'is_voice_message' => true })
+      expect(attachment.push_event_data[:spoken_content]).to be(false)
+
+      message.update!(content_attributes: { crm_outbound_id: 7 })
+      expect(attachment.push_event_data[:spoken_content]).to be(true)
+
+      attachment.update!(meta: {})
+      expect(attachment.push_event_data[:spoken_content]).to be(false)
+    end
   end
 
   describe 'push_event_data for embed attachments' do
