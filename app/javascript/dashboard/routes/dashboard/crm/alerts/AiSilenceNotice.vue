@@ -8,14 +8,16 @@ import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
+import GiveBackDirectDialog from './GiveBackDirectDialog.vue';
 import GiveBackGuidanceDialog from './GiveBackGuidanceDialog.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
 
 // Inside a conversation where the AI is quiet (it passed the conversation to
-// people, or a person answered): as in Atendimento, "Assumir" while
-// nobody has it, and "Devolver à IA com orientação" (always with a text, there
-// is no giving back without guidance). Nothing shows when the
-// account has no AI agents or the person cannot see the alerts of the inbox.
+// people, or a person answered): as in Atendimento, "Assumir" while nobody has
+// it, and giving it back. With a doubt of the AI (needs_guidance, decided by the
+// server) only "Devolver com orientação"; without one, "Devolver à IA" comes
+// first. Nothing shows when the account has no AI agents or the person cannot
+// see the alerts of the inbox.
 const props = defineProps({
   // The number of the conversation shown to people.
   conversationId: { type: [Number, String], default: null },
@@ -24,8 +26,10 @@ const props = defineProps({
 const { t } = useI18n();
 const store = useStore();
 const guidanceDialog = useTemplateRef('guidanceDialog');
+const directDialog = useTemplateRef('directDialog');
 const handoff = ref(null);
 const isBusy = ref(false);
+const isGivingBack = ref(false);
 // One thin line, like the notice of the messaging window above it: what the AI
 // could not answer is cut there, and a click on the line opens it in full. On a
 // phone (or a narrow conversation) the buttons go to a second line.
@@ -59,6 +63,18 @@ const load = async () => {
 
 const isOpen = computed(() => handoff.value?.status === 'open');
 const question = computed(() => handoff.value?.pending_question || '');
+// Only an explicit "no" from the server lets it go back without a text.
+const hasDoubt = computed(() => handoff.value?.needs_guidance !== false);
+const details = computed(() => {
+  if (isOpen.value) {
+    return hasDoubt.value
+      ? t('CRM_AI_AGENTS.SILENCE.OPEN_DOUBT')
+      : t('CRM_AI_AGENTS.SILENCE.OPEN');
+  }
+  return hasDoubt.value
+    ? t('CRM_AI_AGENTS.SILENCE.ATTENDING_DOUBT')
+    : t('CRM_AI_AGENTS.SILENCE.ATTENDING');
+});
 const status = computed(() =>
   isOpen.value
     ? t('CRM_AI_AGENTS.SILENCE.OPEN_SHORT')
@@ -87,14 +103,21 @@ const attend = async () => {
   }
 };
 
-const openGuidance = () =>
-  guidanceDialog.value.open({
-    kind: 'handoff',
-    id: handoff.value.id,
-    conversationId: handoff.value.conversation_id,
-    question: question.value,
-    summary: handoff.value.summary || '',
-  });
+const target = () => ({
+  kind: 'handoff',
+  id: handoff.value.id,
+  conversationId: handoff.value.conversation_id,
+  question: question.value,
+  summary: handoff.value.summary || '',
+});
+
+const openGuidance = (chosen = target()) => guidanceDialog.value.open(chosen);
+
+const giveBack = async () => {
+  isGivingBack.value = true;
+  await directDialog.value.give(target());
+  isGivingBack.value = false;
+};
 
 const onHandoffUpdated = data => {
   const id = data?.handoff?.conversation_id;
@@ -110,6 +133,8 @@ watch(
   { immediate: true }
 );
 useEmitter(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, onHandoffUpdated);
+// A case the AI opens (or that gets its answer) changes whether it has a doubt.
+useEmitter(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, load);
 useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
 </script>
 
@@ -168,8 +193,21 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
           :class="buttonClass"
           :label="t('CRM_ALERTS.ATTEND')"
           :is-loading="isBusy"
-          :disabled="isBusy"
+          :disabled="isBusy || isGivingBack"
           @click="attend"
+        />
+        <Button
+          v-if="!hasDoubt"
+          data-testid="ai-silence-give-back"
+          ghost
+          slate
+          xs
+          type="button"
+          :class="buttonClass"
+          :label="t('CRM_AI_AGENTS.GIVE_BACK.OPEN')"
+          :is-loading="isGivingBack"
+          :disabled="isBusy || isGivingBack"
+          @click="giveBack"
         />
         <Button
           data-testid="ai-silence-guide"
@@ -178,9 +216,14 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
           xs
           type="button"
           :class="buttonClass"
-          :label="t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT')"
-          :disabled="isBusy"
-          @click="openGuidance"
+          :label="
+            hasDoubt
+              ? t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT')
+              : t('CRM_AI_AGENTS.GUIDANCE.OPEN_ADD')
+          "
+          :aria-label="t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT')"
+          :disabled="isBusy || isGivingBack"
+          @click="openGuidance()"
         />
       </div>
       <div
@@ -201,14 +244,16 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
           </span>
         </p>
         <p class="mb-0 text-xs break-words">
-          {{
-            isOpen
-              ? t('CRM_AI_AGENTS.SILENCE.OPEN')
-              : t('CRM_AI_AGENTS.SILENCE.ATTENDING')
-          }}
+          {{ details }}
         </p>
       </div>
     </div>
     <GiveBackGuidanceDialog ref="guidanceDialog" @done="done" @failed="load" />
+    <GiveBackDirectDialog
+      ref="directDialog"
+      @done="done"
+      @failed="load"
+      @guide="openGuidance"
+    />
   </div>
 </template>

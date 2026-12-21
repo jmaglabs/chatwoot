@@ -1,5 +1,10 @@
 {
   "NAV_HUB": {
+    "SERVICE": {
+      "TITLE": "Atendimento",
+      "DESCRIPTION": "Tudo do atendimento: as telas do dia a dia e o que deixa a equipe pronta para responder.",
+      "SEE_ALL": "Ver tudo em Atendimento"
+    },
     "CRM": {
       "TITLE": "CRM",
       "DESCRIPTION": "Tudo da venda: funis, contatos, leads e o que prepara a venda.",
@@ -21,6 +26,8 @@
       "SEE_ALL": "Configurações"
     },
     "SECTIONS": {
+      "SERVICE_DAY": "O dia a dia do atendimento",
+      "SERVICE_SETUP": "Configurar o atendimento",
       "SALES_DAY": "O dia a dia da venda",
       "SALES_PREP": "Preparar a venda",
       "AI_BUILD": "Montar o agente",
@@ -33,6 +40,26 @@
       "DATA_ACCESS": "Dados e acesso"
     },
     "ITEMS": {
+      "CONVERSATIONS": {
+        "TITLE": "Conversas",
+        "DESCRIPTION": "As mensagens dos clientes de todos os canais, num só lugar."
+      },
+      "ATTENDANCE": {
+        "TITLE": "Atendimento",
+        "DESCRIPTION": "Quem precisa de uma pessoa agora, o que está com você e o que atrasou."
+      },
+      "CALL_LOG": {
+        "TITLE": "Ligações",
+        "DESCRIPTION": "As ligações feitas, recebidas e perdidas."
+      },
+      "WEBMAIL": {
+        "TITLE": "Webmail",
+        "DESCRIPTION": "Os e-mails das suas caixas, para ler e responder."
+      },
+      "DIALER": {
+        "TITLE": "Discador",
+        "DESCRIPTION": "Ligue para qualquer número pelas suas caixas de ligação (Twilio)."
+      },
       "FUNNELS": {
         "TITLE": "Funis",
         "DESCRIPTION": "Quadros em que cada negócio anda etapa por etapa até fechar."

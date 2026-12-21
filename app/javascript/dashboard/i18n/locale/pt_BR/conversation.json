@@ -114,7 +114,8 @@
     "MESSAGING_WINDOW": {
       "OPEN": "Janela aberta",
       "OPEN_UNTIL": "Termina em {time} ({date})",
-      "OPEN_UNTIL_SHORT": "· termina em {time}",
+      "CLOSED": "Janela fechada",
+      "CLOSED_SHORT": "Fechada",
       "EXPIRED": "Janela de atendimento encerrada em {date}",
       "EXPIRED_HINT": "Para falar com o cliente agora, envie um modelo aprovado pela Meta. Mensagem livre volta a funcionar quando o cliente responder.",
       "NEVER_OPENED": "Janela de atendimento ainda não aberta",
@@ -133,6 +134,11 @@
         "HOURS": "{hours} h {minutes} min",
         "MINUTES": "{minutes} min",
         "LESS_THAN_MINUTE": "menos de 1 min"
+      },
+      "SHORT_DURATION": {
+        "HOURS": "{hours} h",
+        "MINUTES": "{minutes} min",
+        "LESS_THAN_MINUTE": "< 1 min"
       }
     },
     "OLD_INSTAGRAM_INBOX_REPLY_BANNER": "Esta conta do Instagram foi migrada para a nova caixa de entrada do canal do Instagram. Todas as novas mensagens serão mostradas lá. Você não poderá mais enviar mensagens desta conversa.",

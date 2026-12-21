@@ -17,9 +17,108 @@
 
 export const NAV_HUB_ROUTE = 'nav_hub';
 
-export const NAV_HUBS = ['crm', 'ai', 'analysis', 'settings'];
+export const NAV_HUBS = ['service', 'crm', 'ai', 'analysis', 'settings'];
 
 export const NAV_HUB_ITEMS = [
+  // Service
+  {
+    hub: 'service',
+    section: 'SERVICE_DAY',
+    key: 'CONVERSATIONS',
+    icon: 'i-lucide-message-circle',
+    route: 'home',
+  },
+  {
+    hub: 'service',
+    section: 'SERVICE_DAY',
+    key: 'ATTENDANCE',
+    icon: 'i-lucide-headset',
+    route: 'crm_attendance',
+  },
+  {
+    hub: 'service',
+    section: 'SERVICE_DAY',
+    key: 'CALL_LOG',
+    icon: 'i-lucide-phone-call',
+    route: 'call_log',
+  },
+  {
+    hub: 'service',
+    section: 'SERVICE_DAY',
+    key: 'WEBMAIL',
+    icon: 'i-lucide-mail',
+    route: 'webmail_dashboard',
+  },
+  {
+    // Like the sidebar: only for people with a "Ligação (Twilio)" inbox.
+    hub: 'service',
+    section: 'SERVICE_DAY',
+    key: 'DIALER',
+    icon: 'i-lucide-phone',
+    route: 'twilio_dialer',
+    needsTwilioVoice: true,
+  },
+  {
+    // Out of the sidebar (21/12): "Ver tudo em Atendimento" lights up on the
+    // screens of this section. The settings hub keeps its cards.
+    hub: 'service',
+    section: 'SERVICE_SETUP',
+    key: 'CANNED_RESPONSES',
+    icon: 'i-lucide-message-square-quote',
+    route: 'canned_list',
+  },
+  {
+    hub: 'service',
+    section: 'SERVICE_SETUP',
+    key: 'MACROS',
+    icon: 'i-lucide-toy-brick',
+    route: 'macros_wrapper',
+    activeOn: ['macros_new', 'macros_edit'],
+  },
+  {
+    hub: 'service',
+    section: 'SERVICE_SETUP',
+    key: 'LABELS',
+    icon: 'i-lucide-tags',
+    route: 'labels_list',
+  },
+  {
+    hub: 'service',
+    section: 'SERVICE_SETUP',
+    key: 'AUTOMATION',
+    icon: 'i-lucide-repeat',
+    route: 'automation_list',
+  },
+  {
+    hub: 'service',
+    section: 'SERVICE_SETUP',
+    key: 'CONVERSATION_WORKFLOW',
+    icon: 'i-lucide-workflow',
+    route: 'conversation_workflow_index',
+  },
+  {
+    hub: 'service',
+    section: 'SERVICE_SETUP',
+    key: 'AGENT_ASSIGNMENT',
+    icon: 'i-lucide-user-cog',
+    route: 'assignment_policy_index',
+    activeOn: [
+      'agent_assignment_policy_index',
+      'agent_assignment_policy_create',
+      'agent_assignment_policy_edit',
+      'agent_capacity_policy_index',
+      'agent_capacity_policy_create',
+      'agent_capacity_policy_edit',
+    ],
+  },
+  {
+    hub: 'service',
+    section: 'SERVICE_SETUP',
+    key: 'WHATSAPP_TEMPLATES',
+    icon: 'i-lucide-layout-template',
+    route: 'settings_templates',
+  },
+
   // CRM
   {
     hub: 'crm',
@@ -608,7 +707,7 @@ export const hubSections = (hub, canOpen = () => true) => {
 
 // Route names a hub answers for in the sidebar: its cards' routes and their
 // detail pages. A screen listed in more than one hub belongs to the first
-// one in NAV_HUBS order (Labels: CRM, Audit log: Analysis), so only one
+// one in NAV_HUBS order (Labels: Service, Audit log: Analysis), so only one
 // sidebar entry lights up.
 export const hubRouteNames = hub => {
   const owner = new Map();

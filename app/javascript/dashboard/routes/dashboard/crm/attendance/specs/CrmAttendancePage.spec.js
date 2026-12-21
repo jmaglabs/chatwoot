@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   isAdmin: null,
   userId: 7,
   openReminder: vi.fn(),
+  give: vi.fn(),
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
@@ -92,6 +93,20 @@ vi.mock('../../alerts/GiveBackGuidanceDialog.vue', () => ({
     },
     template:
       '<div v-if="target" data-testid="fake-guidance" :data-kind="target.kind" :data-id="target.id" :data-conversation="target.conversationId" :data-question="target.question" :data-summary="target.summary"><button data-testid="fake-guidance-done" @click="$emit(\'done\', target)" /></div>',
+  },
+}));
+vi.mock('../../alerts/GiveBackDirectDialog.vue', () => ({
+  default: {
+    emits: ['done', 'failed', 'guide'],
+    data: () => ({ target: null }),
+    methods: {
+      give(target) {
+        this.target = target;
+        return mocks.give(target);
+      },
+    },
+    template:
+      '<div v-if="target"><button data-testid="fake-direct-done" @click="$emit(\'done\', target)" /><button data-testid="fake-direct-guide" @click="$emit(\'guide\', target)" /></div>',
   },
 }));
 
@@ -208,6 +223,9 @@ const mountPage = async () => {
   return wrapper;
 };
 
+const openDetails = card =>
+  card.get('[data-testid="attendance-details-toggle"]').trigger('click');
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.isAdmin.value = false;
@@ -249,13 +267,13 @@ describe('CrmAttendancePage', () => {
     expect(wrapper.find('[data-testid="tab-mine"]').text()).toContain('3');
     expect(
       wrapper.find('[data-testid="attendance-conversation"]').text()
-    ).toContain('#42 · Maria');
-    expect(wrapper.find('[data-testid="attendance-preview"]').text()).toBe(
+    ).toMatch(/^Maria\s+#42$/);
+    expect(wrapper.find('[data-testid="attendance-main"]').text()).toBe(
       'Quero um orçamento'
     );
-    expect(
-      wrapper.find('[data-testid="attendance-ai-passed"]').classes()
-    ).toContain('text-n-amber-11');
+    expect(wrapper.find('[data-testid="attendance-ai-passed"]').exists()).toBe(
+      false
+    );
     expect(wrapper.find('[data-testid="attendance-take"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="attendance-transfer"]').exists()).toBe(
       false
@@ -276,7 +294,13 @@ describe('CrmAttendancePage', () => {
       ])
     );
     const wrapper = await mountPage();
+    const [plain, ...owned] = wrapper.findAll('[data-testid="attendance-row"]');
 
+    // Nothing else to show about the first one.
+    expect(
+      plain.find('[data-testid="attendance-details-toggle"]').exists()
+    ).toBe(false);
+    await Promise.all(owned.map(openDetails));
     const owners = wrapper.findAll('[data-testid="attendance-owner"]');
     expect(owners).toHaveLength(2);
     expect(owners[0].text()).toBe('CRM_ATTENDANCE.OWNER');
@@ -470,11 +494,9 @@ describe('CrmAttendancePage', () => {
       const waits = wrapper.findAll('[data-testid="attendance-late-wait"]');
       expect(waits[0].text()).toContain('CRM_ATTENDANCE.LATE.HOURS');
       expect(waits[2].text()).toContain('CRM_ATTENDANCE.LATE.DAYS');
-      const assignees = wrapper.findAll(
-        '[data-testid="attendance-late-assignee"]'
-      );
-      expect(assignees[0].text()).toBe('CRM_RADAR.UNASSIGNED');
-      expect(assignees[1].text()).toBe('CRM_ATTENDANCE.LATE.ASSIGNEE');
+      const places = wrapper.findAll('[data-testid="attendance-place"]');
+      expect(places[0].text()).toContain('CRM_RADAR.UNASSIGNED');
+      expect(places[1].text()).toContain('CRM_ATTENDANCE.LATE.ASSIGNEE');
     });
 
     it('changes the wait time and keeps the other tab counts', async () => {
@@ -563,7 +585,7 @@ describe('Atendimento with the AI alerts merged in', () => {
       .findAll('[data-testid="attendance-actions"] button')
       .map(button => button.attributes('data-testid'));
 
-  it('shows the conversation once, with its handoff and cases on the card', async () => {
+  it('shows the conversation once, closed: who, one text and where', async () => {
     CrmAttendanceAPI.list.mockResolvedValue(listResponse([alertCard()]));
     const wrapper = await mountPage();
 
@@ -574,33 +596,112 @@ describe('Atendimento with the AI alerts merged in', () => {
     expect(card.find('[data-testid="attendance-type-handoff"]').exists()).toBe(
       true
     );
-    expect(card.find('[data-testid="attendance-type-case"]').text()).toContain(
-      '2'
+    expect(card.get('[data-testid="attendance-type-case"]').text()).toBe(
+      'CRM_ATTENDANCE.CARD.CASES'
     );
-    const questions = card.findAll('[data-testid="attendance-question"]');
-    expect(questions.map(item => item.text())).toEqual([
-      expect.stringContaining('Tem o tamanho G?'),
-      expect.stringContaining('Dá para trocar o tamanho?'),
-      expect.stringContaining('Dá para trocar o tamanho?'),
-    ]);
-    expect(card.find('[data-testid="attendance-handoff-summary"]').text()).toBe(
-      'Quer falar com vendas'
+    expect(card.get('[data-testid="attendance-main"]').text()).toBe(
+      'Tem o tamanho G?'
     );
-    expect(card.find('[data-testid="attendance-ai-passed"]').text()).toContain(
-      'Luna'
+
+    const toggle = card.get('[data-testid="attendance-details-toggle"]');
+    expect(toggle.attributes('aria-expanded')).toBe('false');
+    expect(card.find('[data-testid="attendance-details"]').exists()).toBe(
+      false
+    );
+    ['Quero um orçamento', 'Quer falar com vendas', 'Nota fiscal'].forEach(
+      text => expect(card.text()).not.toContain(text)
+    );
+    // Nobody assigned is what one expects of the Fila.
+    expect(card.text()).not.toContain('UNASSIGNED');
+  });
+
+  it('keeps everything else under Ver detalhes', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([alertCard({ contact_owner_name: 'Ana' })])
+    );
+    const wrapper = await mountPage();
+    const card = wrapper.get('[data-testid="attendance-row"]');
+    const toggle = card.get('[data-testid="attendance-details-toggle"]');
+
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-expanded')).toBe('true');
+    expect(toggle.attributes('aria-controls')).toBe(
+      card.get('[data-testid="attendance-details"]').attributes('id')
+    );
+    const text = id => card.get(`[data-testid="attendance-${id}"]`).text();
+    expect(text('ai-passed')).toContain('Luna');
+    expect(text('handoff-status')).toBe('CRM_ALERTS.UNASSIGNED');
+    expect(text('preview')).toBe('Quero um orçamento');
+    expect(text('handoff-summary')).toBe('Quer falar com vendas');
+    expect(text('owner')).toBe('CRM_ATTENDANCE.OWNER');
+    expect(
+      card
+        .findAll('[data-testid="attendance-question"]')
+        .map(item => item.text())
+    ).toEqual(['Dá para trocar o tamanho?', 'Dá para trocar o tamanho?']);
+    expect(card.findAll('[data-testid="attendance-case-status"]')).toHaveLength(
+      2
     );
     const titles = card
       .findAllComponents(RouterLinkStub)
-      .filter(link =>
-        link.attributes('data-testid')?.startsWith('attendance-case-title')
+      .filter(
+        link => link.attributes('data-testid') === 'attendance-case-title'
       );
     expect(titles.map(link => link.props('to'))).toEqual([
       { name: 'crm_attendance_case', params: { caseId: 7 } },
       { name: 'crm_attendance_case', params: { caseId: 8 } },
     ]);
+
+    await toggle.trigger('click');
+    expect(card.find('[data-testid="attendance-details"]').exists()).toBe(
+      false
+    );
   });
 
-  it('offers Assumir and Devolver com orientação side by side, never giving back without it', async () => {
+  it('shows one text only: the question, else the case, else the last message', async () => {
+    const noQuestion = supportCase({ pending_question: null });
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        alertCard(),
+        alertCard({ id: 43, handoff: handoff({ pending_question: null }) }),
+        alertCard({ id: 44, handoff: null, cases: [noQuestion] }),
+        alertCard({
+          id: 45,
+          handoff: handoff({ pending_question: null }),
+          cases: [],
+        }),
+        row({ id: 46, preview: null }),
+      ])
+    );
+    const wrapper = await mountPage();
+    const cards = wrapper.findAll('[data-testid="attendance-row"]');
+
+    expect(
+      cards.map(card => {
+        const main = card.find('[data-testid="attendance-main"]');
+        return main.exists() ? [main.attributes('data-kind'), main.text()] : [];
+      })
+    ).toEqual([
+      ['question', 'Tem o tamanho G?'],
+      ['question', 'Dá para trocar o tamanho?'],
+      ['case', 'Trocar o tamanho do pedido'],
+      ['preview', 'Quero um orçamento'],
+      [],
+    ]);
+
+    // The question of the first case is already the text of the card.
+    await openDetails(cards[1]);
+    expect(
+      cards[1].findAll('[data-testid="attendance-question"]')
+    ).toHaveLength(1);
+    // So is the last message, on a card without a question or a case.
+    await openDetails(cards[3]);
+    expect(cards[3].find('[data-testid="attendance-preview"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('offers only Assumir and Devolver com orientação while the AI has a doubt', async () => {
     CrmAttendanceAPI.list.mockResolvedValue(listResponse([alertCard()]));
     const wrapper = await mountPage();
     const card = wrapper.get('[data-testid="attendance-row"]');
@@ -613,6 +714,74 @@ describe('Atendimento with the AI alerts merged in', () => {
       card.get('[data-testid="attendance-guide"]').attributes('data-kind')
     ).toBe('handoff');
     expect(card.text()).not.toContain('CRM_ALERTS.GIVE_BACK');
+  });
+
+  it('gives it back at once when the AI has no doubt, with the guidance in the "…" menu', async () => {
+    let finish;
+    mocks.give.mockReturnValue(
+      new Promise(resolve => {
+        finish = resolve;
+      })
+    );
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        alertCard({
+          cases: [],
+          handoff: handoff({ pending_question: '', needs_guidance: false }),
+        }),
+      ])
+    );
+    const wrapper = await mountPage();
+    const card = wrapper.get('[data-testid="attendance-row"]');
+    expect(actionIds(card)).toEqual([
+      'attendance-take',
+      'attendance-give-back',
+      'attendance-more',
+    ]);
+
+    const direct = card.get('[data-testid="attendance-give-back"]');
+    await direct.trigger('click');
+    expect(mocks.give).toHaveBeenCalledWith({
+      kind: 'handoff',
+      id: 11,
+      conversationId: 42,
+      question: '',
+      summary: 'Quer falar com vendas',
+    });
+    expect(direct.attributes('disabled')).toBeDefined();
+    finish();
+    await flushPromises();
+    expect(direct.attributes('disabled')).toBeUndefined();
+    await wrapper.get('[data-testid="fake-direct-done"]').trigger('click');
+    await flushPromises();
+    expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
+    expect(CrmAttendanceAPI.list).toHaveBeenCalledTimes(2);
+
+    await card.get('[data-testid="attendance-more"]').trigger('click');
+    const guide = card.get(
+      '[data-testid="attendance-menu"] [data-testid="attendance-guide"]'
+    );
+    expect(guide.text()).toBe('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT');
+    await guide.trigger('click');
+    expect(card.find('[data-testid="attendance-menu"]').exists()).toBe(false);
+    expect(
+      wrapper.get('[data-testid="fake-guidance"]').attributes()
+    ).toMatchObject({ 'data-kind': 'handoff', 'data-id': '11' });
+  });
+
+  it('opens the guidance when the person chooses it over giving back at once', async () => {
+    mocks.give.mockResolvedValue();
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([alertCard({ handoff: handoff({ needs_guidance: false }) })])
+    );
+    const wrapper = await mountPage();
+
+    await wrapper.get('[data-testid="attendance-give-back"]').trigger('click');
+    await flushPromises();
+    await wrapper.get('[data-testid="fake-direct-guide"]').trigger('click');
+    expect(
+      wrapper.get('[data-testid="fake-guidance"]').attributes('data-id')
+    ).toBe('11');
   });
 
   it('takes the handoff and opens the conversation', async () => {
@@ -760,6 +929,62 @@ describe('Atendimento with the AI alerts merged in', () => {
     expect(wrapper.find('[data-testid="dialog"]').exists()).toBe(true);
   });
 
+  it('closes the "…" menu with Esc and with a click outside', async () => {
+    mocks.isAdmin.value = true;
+    CrmAttendanceAPI.list.mockResolvedValue(listResponse([alertCard()]));
+    const wrapper = await mountPage();
+    const more = wrapper.get('[data-testid="attendance-more"]');
+    const menu = () => wrapper.find('[data-testid="attendance-menu"]');
+
+    await more.trigger('click');
+    await flushPromises();
+    expect(document.activeElement.dataset.testid).toBe('attendance-transfer');
+    await menu().trigger('keydown', { key: 'Escape' });
+    expect(menu().exists()).toBe(false);
+    expect(document.activeElement).toBe(more.element);
+
+    await more.trigger('click');
+    expect(menu().exists()).toBe(true);
+    // useEventListener of onClickOutside starts on the next tick.
+    await new Promise(resolve => {
+      setTimeout(resolve);
+    });
+    document.body.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, composed: true })
+    );
+    await flushPromises();
+    expect(menu().exists()).toBe(false);
+  });
+
+  it('keeps the guidance in the "…" menu on Minhas too, with nobody left to take it', async () => {
+    mocks.route.query = { tab: 'mine' };
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        alertCard({
+          assignee_id: 7,
+          cases: [],
+          handoff: handoff({ status: 'acknowledged', needs_guidance: false }),
+        }),
+      ])
+    );
+    const wrapper = await mountPage();
+    const card = wrapper.get('[data-testid="attendance-row"]');
+
+    expect(actionIds(card)).toEqual([
+      'attendance-give-back',
+      'attendance-more',
+    ]);
+    await card.get('[data-testid="attendance-more"]').trigger('click');
+    const menu = card.get('[data-testid="attendance-menu"]');
+    expect(actionIds(menu)).toEqual([
+      'attendance-guide',
+      'attendance-transfer',
+    ]);
+    expect(menu.get('[data-testid="attendance-guide"]').text()).toBe(
+      'CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT'
+    );
+  });
+
   it('shows who attended the handoff on Minhas, with only the guidance', async () => {
     mocks.route.query = { tab: 'mine' };
     CrmAttendanceAPI.list.mockResolvedValue(
@@ -783,6 +1008,10 @@ describe('Atendimento with the AI alerts merged in', () => {
       tab: 'mine',
       page: 1,
     });
+    expect(card.get('[data-testid="attendance-place"]').text()).toContain(
+      'CRM_ATTENDANCE.LATE.ASSIGNEE'
+    );
+    await openDetails(card);
     expect(card.get('[data-testid="attendance-handoff-status"]').text()).toBe(
       'CRM_ALERTS.ATTENDED_BY'
     );

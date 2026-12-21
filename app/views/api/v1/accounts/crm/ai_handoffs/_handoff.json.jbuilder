@@ -4,6 +4,8 @@ json.reason handoff.reason
 json.status handoff.status
 json.summary handoff.summary
 json.pending_question Crm::AiAgents::PendingQuestion.for_handoff(handoff)
+# true: goes back to the AI only with guidance (Crm::AiAgents::GiveBack).
+json.needs_guidance needs_guidance
 json.crm_ai_agent_id handoff.crm_ai_agent_id
 json.agent_name handoff.crm_ai_agent&.name
 json.conversation_id conversation.display_id

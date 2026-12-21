@@ -468,6 +468,8 @@ const routeNamesOf = entries =>
 // Daily screens, grouped by goal. Everything else of a group lives in its
 // hub page ("See all in ..."); settings live in the footer.
 const sectionEntries = computed(() => ({
+  // Quick replies, macros and the other settings of the service live only on
+  // "Ver tudo em Atendimento" (user's request, 21/12).
   service: [
     {
       name: 'Conversation',
@@ -636,13 +638,6 @@ const sectionEntries = computed(() => ({
         count: 'webmail/getTotalUnread',
       },
     },
-    {
-      name: 'Canned Responses',
-      label: t('NAV_HUB.ITEMS.CANNED_RESPONSES.TITLE'),
-      icon: 'i-lucide-message-square-quote',
-      to: accountScopedRoute('canned_list'),
-      activeOn: ['canned_list'],
-    },
   ],
   crm: [
     ...onlyIf(isAdminOrAgent.value, [
@@ -774,13 +769,6 @@ const sectionEntries = computed(() => ({
           isAdmin.value ? FOLLOWUP_ROUTES.INDEX : FOLLOWUP_ROUTES.QUEUE
         ),
         activeOn: FOLLOWUP_ROUTE_NAMES,
-      },
-      {
-        name: 'CRM Goals',
-        label: t('NAV_HUB.ITEMS.GOALS.TITLE'),
-        icon: 'i-lucide-target',
-        to: accountScopedRoute('crm_goals'),
-        activeOn: ['crm_goals'],
       },
     ]),
   ],
@@ -1045,7 +1033,12 @@ const sectionEntries = computed(() => ({
   ],
 }));
 
-const SECTION_HUBS = { crm: 'crm', ai: 'ai', analysis: 'analysis' };
+const SECTION_HUBS = {
+  service: 'service',
+  crm: 'crm',
+  ai: 'ai',
+  analysis: 'analysis',
+};
 const SECTION_ORDER = [
   'service',
   'crm',

@@ -6,19 +6,25 @@
 # back to pending. When nothing answers on its own in the inbox any more, the
 # alert is closed and the conversation stays open with whoever has it.
 #
-# From the screen, resolve always comes with guidance (at least
-# Guidance::MIN_TEXT characters): there is no "give back" without telling the AI
-# what to do. With an API access token, guidance stays optional, as before.
+# From the screen, a conversation where the AI asked for something or was left
+# with a doubt only goes back with guidance (at least Guidance::MIN_TEXT
+# characters); the others may also go back directly, without a text, and the AI
+# answers the next message of the customer. Crm::AiAgents::GiveBack decides,
+# inside the conversation lock, since the doubt may come with the screen open.
+# With an API access token, guidance stays optional, as before.
 #
 # resolve with guidance ("Devolver à IA com orientação"): the person also tells
 # the AI what to know or do; a private note keeps it and the AI answers the
-# customer right away following it (Crm::AiAgents::Guidance). Only once: an alert
-# already given back is not given back again with guidance, so a second click
-# does not make the AI answer twice. save_to_knowledge also suggests it for the
-# knowledge base.
+# customer right away following it (Crm::AiAgents::Guidance). save_to_knowledge
+# also suggests it for the knowledge base.
+#
+# Only once: an alert already given back is not given back again from the screen,
+# nor with guidance. A second click neither makes the AI answer twice nor takes
+# the conversation from who took it meanwhile.
 #
 # index with conversation_id (display id): the alerts of one conversation, for
-# the notice inside the conversation.
+# the notice inside the conversation, with customer_waiting (nothing answered the
+# last message of the customer).
 class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::BaseController
   requires_account_module :ai_agents
   LIMIT = 100
@@ -28,7 +34,8 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
     handoffs = visible_handoffs.where(status: statuses)
     handoffs = handoffs.joins(:conversation).where(conversations: { display_id: params[:conversation_id] }) if params[:conversation_id].present?
     @handoffs = handoffs.includes(:crm_ai_agent, :acknowledged_by, :released_by, conversation: [:inbox, :contact, :assignee])
-                        .recent_first.limit(LIMIT)
+                        .recent_first.limit(LIMIT).to_a
+    @needs_guidance_ids = Crm::AiAgents::GiveBack.needs_guidance_ids(Current.account, @handoffs.map(&:conversation_id).uniq)
   end
 
   # Counts for the sidebar badge and the page tabs.
@@ -41,7 +48,7 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
   def acknowledge
     @handoff = visible_handoffs.find(params[:id])
     authorize @handoff, :acknowledge?
-    return render_already_released unless take_conversation
+    return render_error('handoff_released') unless take_conversation
 
     render :show
   end
@@ -50,7 +57,9 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
     @handoff = visible_handoffs.find(params[:id])
     authorize @handoff, :resolve?
     return render_guidance_problem if guidance_problem
-    return render_already_released unless give_back_to_ai
+
+    refusal = give_back_to_ai
+    return render_error(refusal) if refusal
 
     render :show
   end
@@ -83,9 +92,9 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
     params.key?(:guidance)
   end
 
-  # The screen (signed-in session) must send guidance; an API access token may leave it out.
+  # Only the text; whether it could be left out is seen in the lock (give_back_refusal).
   def guidance_problem
-    return if !guidance? && authenticate_by_access_token?
+    return unless guidance?
 
     @guidance_problem ||= Crm::AiAgents::Guidance.problem(params[:guidance], minimum: guidance_minimum)
   end
@@ -100,26 +109,35 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
            status: :unprocessable_content
   end
 
-  def render_already_released
-    render json: { message: I18n.t('crm_ai_agents.errors.handoff_released') }, status: :unprocessable_content
+  def render_error(key)
+    render json: { message: I18n.t("crm_ai_agents.errors.#{key}") }, status: :unprocessable_content
   end
 
-  # false when guidance came for an alert given back meanwhile.
+  # nil once given back, else the key of the error that kept it with the team.
   def give_back_to_ai
     conversation = @handoff.conversation
-    given_back = conversation.with_lock do
-      next false if guidance? && @handoff.reload.status == 'released'
-
-      CrmAiHandoff.paused.where(conversation_id: conversation.id).find_each { |handoff| handoff.release!(current_user) }
-      if conversation.inbox.active_bot?
-        conversation.update!(assignee_id: nil)
-        conversation.pending! if conversation.open?
-      end
-      @guidance = guide(conversation) if guidance?
-      true
+    refusal = conversation.with_lock do
+      give_back_refusal(conversation).tap { |key| release(conversation) if key.nil? }
     end
     @handoff.reload
-    given_back
+    refusal
+  end
+
+  # Inside the lock, so it sees what changed since the screen was opened.
+  def give_back_refusal(conversation)
+    return if !guidance? && authenticate_by_access_token?
+    return 'handoff_released' if @handoff.reload.status == 'released'
+
+    'guidance_needed' if !guidance? && Crm::AiAgents::GiveBack.needs_guidance?(conversation)
+  end
+
+  def release(conversation)
+    CrmAiHandoff.paused.where(conversation_id: conversation.id).find_each { |handoff| handoff.release!(current_user) }
+    if conversation.inbox.active_bot?
+      conversation.update!(assignee_id: nil)
+      conversation.pending! if conversation.open?
+    end
+    @guidance = guide(conversation) if guidance?
   end
 
   # When nothing answers in the inbox any more, the note stays and the AI does not answer (Crm::AiAgents::GuidedReply).

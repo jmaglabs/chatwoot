@@ -2,7 +2,7 @@
   "CRM_ATTENDANCE": {
     "SIDEBAR": "Atendimento",
     "TITLE": "Atendimento",
-    "DESCRIPTION": "Tudo o que precisa de uma pessoa: a Fila (conversas que a IA passou para a equipe, casos que ela abriu e quem espera atendimento), as que a IA está respondendo, as suas e as atrasadas.",
+    "DESCRIPTION": "Conversas que precisam de uma pessoa.",
     "TABS": {
       "QUEUE": "Fila",
       "AUTOMATIC": "Com a IA",
@@ -53,7 +53,14 @@
       "ASSIGNEE": "Responsável: {name}",
       "SINCE": "desde {date}"
     },
-    "MORE": "Mais ações"
+    "MORE": "Mais ações",
+    "CARD": {
+      "DETAILS": "Ver detalhes",
+      "CASES": "Caso | {n} casos",
+      "CASES_TITLE": "Caso | Casos",
+      "LAST_MESSAGE": "Última mensagem do cliente",
+      "SUMMARY": "Resumo da IA"
+    }
   },
   "CRM_CONTACT_OWNER": {
     "TITLE": "Vendedor",

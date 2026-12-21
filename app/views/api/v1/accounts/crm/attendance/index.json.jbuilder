@@ -18,6 +18,7 @@ json.payload @conversations do |conversation|
     json.handoff do
       json.extract! handoff, :id, :reason, :status, :summary
       json.pending_question Crm::AiAgents::PendingQuestion.for_handoff(handoff)
+      json.needs_guidance @needs_guidance_ids.include?(conversation.id)
       json.agent_name handoff.crm_ai_agent&.name
       json.acknowledged_by_name handoff.acknowledged_by&.name
       json.acknowledged_at handoff.acknowledged_at&.iso8601

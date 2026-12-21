@@ -60,11 +60,13 @@ const onClick = event => {
     <div
       class="flex items-center gap-1.5 flex-grow justify-between min-w-0 flex-1"
     >
+      <!-- The negative margin lets the longest label fit when it turns bold. -->
       <span
         class="truncate"
         :class="{
           'text-body-main': !isActive,
-          'font-medium text-sm': isActive || hasActiveChild,
+          'font-medium text-sm tracking-[-0.28px]': isActive || hasActiveChild,
+          '-me-1': !dynamicCount && !expandable,
         }"
       >
         {{ label }}

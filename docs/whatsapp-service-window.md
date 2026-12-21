@@ -45,8 +45,8 @@ valid at once. The history is in `audits`, without an account.
 ## The agent's screen
 
 `can_reply` stays the answer to "can I write?". Conversations with a WhatsApp window also get `messaging_window` (API and
-ActionCable, not the webhooks), and `MessagingWindowNotice.vue` shows it: time left, notice of a closed window with the way to
-the templates, and the ad line. The event `conversation.messaging_window_updated` brings a change without reloading. When the
+ActionCable, not the webhooks), and `MessagingWindowBadge.vue` shows it in the conversation header, beside the call button: a
+short badge with the time left or "closed", and a small box with the details, the way to the templates and the ad period. The event `conversation.messaging_window_updated` brings a change without reloading. When the
 time is over the screen closes by itself, but who decides is always the server: `Whatsapp::SendOnWhatsappService` and
 `Twilio::SendOnTwilioService` refuse a free message outside the window, whatever the origin (screen, API, automation, bot, campaign or job).
 

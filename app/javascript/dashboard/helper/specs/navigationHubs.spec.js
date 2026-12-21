@@ -10,8 +10,9 @@ import ptBR from '../../i18n/locale/pt_BR/navHub.json';
 
 describe('navigationHubs', () => {
   it('only accepts the known hubs', () => {
-    expect(NAV_HUBS).toEqual(['crm', 'ai', 'analysis', 'settings']);
+    expect(NAV_HUBS).toEqual(['service', 'crm', 'ai', 'analysis', 'settings']);
     expect(isNavHub('crm')).toBe(true);
+    expect(isNavHub('service')).toBe(true);
     expect(isNavHub('billing')).toBe(false);
     expect(isNavHub(undefined)).toBe(false);
   });
@@ -23,6 +24,10 @@ describe('navigationHubs', () => {
   });
 
   it('keeps sections in order of first appearance', () => {
+    expect(hubSections('service').map(s => s.section)).toEqual([
+      'SERVICE_DAY',
+      'SERVICE_SETUP',
+    ]);
     expect(hubSections('crm').map(s => s.section)).toEqual([
       'SALES_DAY',
       'SALES_PREP',
@@ -93,6 +98,40 @@ describe('navigationHubs', () => {
     expect(hubRouteNames('ai')).not.toContain('crm_followup_queue');
   });
 
+  it('lists the daily screens and the settings of the service', () => {
+    const [day, setup] = hubSections('service');
+    expect(day.items.map(i => i.key)).toEqual([
+      'CONVERSATIONS',
+      'ATTENDANCE',
+      'CALL_LOG',
+      'WEBMAIL',
+      'DIALER',
+    ]);
+    expect(setup.items.map(i => i.key)).toEqual([
+      'CANNED_RESPONSES',
+      'MACROS',
+      'LABELS',
+      'AUTOMATION',
+      'CONVERSATION_WORKFLOW',
+      'AGENT_ASSIGNMENT',
+      'WHATSAPP_TEMPLATES',
+    ]);
+    const routes = hubRouteNames('service');
+    ['macros_wrapper', 'macros_new', 'macros_edit', 'canned_list'].forEach(
+      route => {
+        expect(routes).toContain(route);
+        expect(hubRouteNames('settings')).not.toContain(route);
+      }
+    );
+    // The settings hub keeps every card: nobody loses the known path.
+    const settingsKeys = hubSections('settings').flatMap(s =>
+      s.items.map(i => i.key)
+    );
+    expect(settingsKeys).toEqual(
+      expect.arrayContaining(setup.items.map(i => i.key))
+    );
+  });
+
   it('lists the AI screens out of the sidebar on the AI hub', () => {
     const build = hubSections('ai').find(s => s.section === 'AI_BUILD');
     const watch = hubSections('ai').find(s => s.section === 'AI_WATCH');
@@ -128,7 +167,8 @@ describe('navigationHubs', () => {
   });
 
   it('gives a screen listed in two hubs to the first hub only', () => {
-    expect(hubRouteNames('crm')).toContain('labels_list');
+    expect(hubRouteNames('service')).toContain('labels_list');
+    expect(hubRouteNames('crm')).not.toContain('labels_list');
     expect(hubRouteNames('settings')).not.toContain('labels_list');
     expect(hubRouteNames('analysis')).toContain('auditlogs_list');
     expect(hubRouteNames('settings')).not.toContain('auditlogs_list');
