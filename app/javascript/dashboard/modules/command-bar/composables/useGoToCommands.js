@@ -165,6 +165,15 @@ const GO_TO_COMMANDS = [
     routeName: 'crm_ai_usage',
   },
   {
+    // Old address of Auditoria da IA: opens the daily report tab of Uso e
+    // auditoria da IA. Administrators only (the route meta says so).
+    id: 'goto_ai_audit',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_AUDIT',
+    section: SECTION_AI,
+    icon: 'i-lucide-clipboard-check',
+    routeName: 'crm_ai_audit',
+  },
+  {
     id: 'open_agent_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_AGENTS',
     section: SECTION_SETTINGS,

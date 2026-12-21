@@ -1,4 +1,5 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
+import { ref } from 'vue';
 import { withFullI18n } from 'test-i18n';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import AiKnowledgePage from '../pages/AiKnowledgePage.vue';
@@ -16,6 +17,10 @@ vi.mock('vue-router', async importOriginal => ({
   useRouter: () => ({ replace: vi.fn() }),
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
+vi.mock('dashboard/composables/store', () => ({
+  useMapGetter: name =>
+    ref(name === 'getCurrentRole' ? 'administrator' : undefined),
+}));
 vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
   default: {
     props: ['title', 'description'],
@@ -45,7 +50,7 @@ const mountPage = async page => {
 
 describe.each([
   ['Conhecimento da IA', AiKnowledgePage, 'knowledge-stub', 'AI knowledge'],
-  ['Uso da IA', AiActivityPage, 'runs-stub', 'AI usage'],
+  ['Uso e auditoria da IA', AiActivityPage, 'runs-stub', 'AI usage and audit'],
 ])('%s page', (_name, page, content, title) => {
   beforeEach(() => {
     CrmAiAPI.getSettings.mockResolvedValue({

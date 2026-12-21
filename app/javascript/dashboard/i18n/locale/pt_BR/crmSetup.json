@@ -60,7 +60,7 @@
     "ASSISTANT": {
       "TITLE": "Assistente de configuração",
       "HELP": "Responda algumas perguntas sobre a empresa. O assistente propõe a Memória da empresa, os textos da Base de conhecimento e o primeiro agente. Você revisa tudo antes de criar.",
-      "COST": "Usa a key de {provider} ({model}). O custo entra em Uso da IA e no limite mensal.",
+      "COST": "Usa a key de {provider} ({model}). O custo entra em Uso e auditoria da IA e no limite mensal.",
       "PROVIDER": "Provedor do assistente",
       "FIRST_QUESTION": "Olá! Vou ajudar a montar o primeiro agente. Para começar: o que a empresa faz e quem são os clientes?",
       "THINKING": "Pensando...",
@@ -117,7 +117,7 @@
       "NEXT_TEST": "Abra o agente e use a aba Testar: nada é enviado a cliente.",
       "NEXT_INBOX": "Na caixa de entrada, aba Agentes de IA e robôs, escolha Agentes de IA internos e o agente.",
       "NEXT_ON": "Ligue o agente. A partir daí ele responde clientes de verdade.",
-      "NEXT_WATCH": "Acompanhe no Atendimento e em Uso da IA.",
+      "NEXT_WATCH": "Acompanhe no Atendimento e em Uso e auditoria da IA.",
       "OPEN_AGENTS": "Abrir Agentes de IA"
     },
     "GUIDE": {
@@ -144,13 +144,13 @@
         },
         "BUDGET": {
           "TITLE": "IA: defina um limite mensal",
-          "WHERE": "Etapa IA › Limite mensal (opcional), ou Agente de IA › Uso da IA › Custos e uso",
+          "WHERE": "Etapa IA › Limite mensal (opcional), ou Agente de IA › Uso e auditoria da IA › Custos e uso",
           "TEXT": "Preencha Limite por mês (US$), por exemplo 10,00, e clique em Salvar limite. Quando o gasto estimado chega ao limite, a IA para até o mês seguinte. Em Custos e uso você também escolhe em Alertar em (% do limite) quando receber o aviso."
         },
         "ASSISTANT": {
           "TITLE": "Primeiro agente: use o assistente",
           "WHERE": "Etapa Primeiro agente › Assistente de configuração (aparece depois que a key está salva)",
-          "TEXT": "Responda às perguntas sobre a empresa e clique em Gerar proposta. Em Revise a proposta, edite os fatos da Memória da empresa, os textos da Base de conhecimento e o agente, e clique em Criar. O assistente usa a sua key: o custo entra em Uso da IA e no limite mensal. Não informe senhas, keys nem dados de clientes.",
+          "TEXT": "Responda às perguntas sobre a empresa e clique em Gerar proposta. Em Revise a proposta, edite os fatos da Memória da empresa, os textos da Base de conhecimento e o agente, e clique em Criar. O assistente usa a sua key: o custo entra em Uso e auditoria da IA e no limite mensal. Não informe senhas, keys nem dados de clientes.",
           "EXAMPLE": "Exemplo fictício de resposta: \"Somos a Loja Exemplo, vendemos roupas pelo site e atendemos de segunda a sexta, das 9h às 18h.\""
         },
         "MANUAL": {
@@ -177,8 +177,8 @@
         },
         "WATCH": {
           "TITLE": "Acompanhe e ajuste",
-          "WHERE": "Atendimento (aba Fila) e Agente de IA › Uso da IA",
-          "TEXT": "No Atendimento, aba Fila, responda as conversas que a IA passou para a equipe e os casos que ela abriu. Em Uso da IA, veja o que ela fez (Execuções) e quanto gastou (Custos e uso). O que a IA não soube, acrescente no Conhecimento da IA. Para mudar o agente: Salvar rascunho, Testar e Publicar; os clientes só veem a versão publicada."
+          "WHERE": "Atendimento (aba Fila) e Agente de IA › Uso e auditoria da IA",
+          "TEXT": "No Atendimento, aba Fila, responda as conversas que a IA passou para a equipe e os casos que ela abriu. Em Uso e auditoria da IA, veja o que ela fez (Execuções) e quanto gastou (Custos e uso). O que a IA não soube, acrescente no Conhecimento da IA. Para mudar o agente: Salvar rascunho, Testar e Publicar; os clientes só veem a versão publicada."
         }
       }
     }

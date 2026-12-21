@@ -54,6 +54,7 @@ import {
   TOOL_ROUTE_NAMES as AI_TOOL_ROUTE_NAMES,
   ROUTES as AI_ROUTES,
 } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
+import { AUDIT_TABS as AI_AUDIT_TABS } from 'dashboard/routes/dashboard/crm/aiAgents/audit';
 import {
   FOLLOWUP_ROUTE_NAMES,
   ROUTES as FOLLOWUP_ROUTES,
@@ -910,20 +911,18 @@ const sectionEntries = computed(() => ({
         activeOn: [AI_ROUTES.KNOWLEDGE, AI_ROUTES.MEMORY],
       },
       {
-        // Runs and costs: one page with two tabs.
+        // Uso e auditoria da IA: runs, background work and costs, then the
+        // daily audit (report, criteria, evolution), as tabs of one page.
         name: 'CRM AI Activity',
         label: t('CRM_AI_ACTIVITY.PAGE_TITLE'),
         icon: 'i-lucide-gauge',
         to: accountScopedRoute(AI_ROUTES.ACTIVITY),
-        activeOn: [AI_ROUTES.ACTIVITY, AI_ROUTES.RUNS, AI_ROUTES.USAGE],
-      },
-      {
-        // Daily audit of the service: criteria, report and evolution.
-        name: 'CRM AI Audit',
-        label: t('CRM_AI_AUDIT.SIDEBAR'),
-        icon: 'i-lucide-clipboard-check',
-        to: accountScopedRoute(AI_ROUTES.AUDIT),
-        activeOn: [AI_ROUTES.AUDIT],
+        activeOn: [
+          AI_ROUTES.ACTIVITY,
+          AI_ROUTES.RUNS,
+          AI_ROUTES.USAGE,
+          AI_ROUTES.AUDIT,
+        ],
       },
       {
         // Account-wide AI rules: keys, agent defaults and web search.
@@ -935,14 +934,18 @@ const sectionEntries = computed(() => ({
       },
     ]),
     // An attendant sees their own audit summary when the administrator
-    // shares it.
+    // shares it: the only tab of Uso e auditoria da IA open to them.
     ...onlyIf(!isAdmin.value && isAdminOrAgent.value && auditShared.value, [
       {
         name: 'CRM AI Audit',
         label: t('CRM_AI_AUDIT.MINE.SIDEBAR'),
         icon: 'i-lucide-clipboard-check',
-        to: accountScopedRoute(AI_ROUTES.AUDIT),
-        activeOn: [AI_ROUTES.AUDIT],
+        to: accountScopedRoute(
+          AI_ROUTES.ACTIVITY,
+          {},
+          { aba: AI_AUDIT_TABS.REPORT }
+        ),
+        activeOn: [AI_ROUTES.ACTIVITY, AI_ROUTES.AUDIT],
       },
     ]),
   ],

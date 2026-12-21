@@ -146,12 +146,12 @@
         "DESCRIPTION": "Pare follow-ups, campanhas e agentes de IA de mandar mensagens aos clientes."
       },
       "AI_ACTIVITY": {
-        "TITLE": "Uso da IA",
-        "DESCRIPTION": "O que a IA fez com cada mensagem, por que falhou, quanto gastou e o teto do mês."
+        "TITLE": "Uso e auditoria da IA",
+        "DESCRIPTION": "O que a IA fez com cada mensagem, quanto gastou, o teto do mês e a auditoria diária dos atendimentos pelos seus critérios."
       },
-      "AI_AUDIT": {
-        "TITLE": "Auditoria da IA",
-        "DESCRIPTION": "Todo dia a IA avalia as conversas e ligações pelos seus critérios e sugere pontos de melhoria para cada atendente."
+      "AI_AUDIT_MINE": {
+        "TITLE": "Meu resumo da auditoria",
+        "DESCRIPTION": "Sua nota e seus pontos de melhoria, avaliados pela IA todo dia."
       },
       "AI_EVOLUTION": {
         "TITLE": "Evolução da IA",

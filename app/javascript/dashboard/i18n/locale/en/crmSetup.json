@@ -60,7 +60,7 @@
     "ASSISTANT": {
       "TITLE": "Setup assistant",
       "HELP": "Answer a few questions about the company. The assistant proposes the Company memory, the Knowledge base articles and the first agent. You review everything before creating it.",
-      "COST": "Uses the {provider} key ({model}). The cost counts in AI usage and the monthly limit.",
+      "COST": "Uses the {provider} key ({model}). The cost counts in AI usage and audit, and in the monthly limit.",
       "PROVIDER": "Assistant provider",
       "FIRST_QUESTION": "Hi! I will help you set up the first agent. To start: what does the company do and who are its customers?",
       "THINKING": "Thinking...",
@@ -117,7 +117,7 @@
       "NEXT_TEST": "Open the agent and use the Test tab: nothing is sent to customers.",
       "NEXT_INBOX": "In the inbox, AI agents and bots tab, choose Internal AI agents and the agent.",
       "NEXT_ON": "Turn the agent on. From then on it answers real customers.",
-      "NEXT_WATCH": "Follow it in Attendance and in AI usage.",
+      "NEXT_WATCH": "Follow it in Attendance and in AI usage and audit.",
       "OPEN_AGENTS": "Open AI agents"
     },
     "GUIDE": {
@@ -144,13 +144,13 @@
         },
         "BUDGET": {
           "TITLE": "AI: set a monthly limit",
-          "WHERE": "AI step › Monthly limit (optional), or AI agent › AI usage › Costs and usage",
+          "WHERE": "AI step › Monthly limit (optional), or AI agent › AI usage and audit › Costs and usage",
           "TEXT": "Fill in Limit per month (US$), for example 10.00, and click Save limit. When the estimated spend reaches the limit, the AI stops until next month. In Costs and usage you also choose, in Alert at (% of the limit), when you get the warning."
         },
         "ASSISTANT": {
           "TITLE": "First agent: use the assistant",
           "WHERE": "First agent step › Setup assistant (shown once the key is saved)",
-          "TEXT": "Answer the questions about the company and click Generate proposal. In Review the proposal, edit the Company memory facts, the Knowledge base texts and the agent, then click Create. The assistant uses your key: the cost goes into AI usage and the monthly limit. Do not share passwords, keys or customer data.",
+          "TEXT": "Answer the questions about the company and click Generate proposal. In Review the proposal, edit the Company memory facts, the Knowledge base texts and the agent, then click Create. The assistant uses your key: the cost goes into AI usage and audit, and into the monthly limit. Do not share passwords, keys or customer data.",
           "EXAMPLE": "Made-up answer: \"We are Example Store, we sell clothes online and answer Monday to Friday, 9 am to 6 pm.\""
         },
         "MANUAL": {
@@ -177,8 +177,8 @@
         },
         "WATCH": {
           "TITLE": "Follow up and adjust",
-          "WHERE": "Attendance (Queue tab) and AI agent › AI usage",
-          "TEXT": "In Attendance, Queue tab, answer the conversations the AI passed to the team and the cases it opened. In AI usage, see what it did (Runs) and how much it spent (Costs and usage). What the AI did not know, add to the AI knowledge. To change the agent: Save draft, Test and Publish; customers only see the published version."
+          "WHERE": "Attendance (Queue tab) and AI agent › AI usage and audit",
+          "TEXT": "In Attendance, Queue tab, answer the conversations the AI passed to the team and the cases it opened. In AI usage and audit, see what it did (Runs) and how much it spent (Costs and usage). What the AI did not know, add to the AI knowledge. To change the agent: Save draft, Test and Publish; customers only see the published version."
         }
       }
     }

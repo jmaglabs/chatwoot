@@ -1,62 +1,122 @@
 <script setup>
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import { useMapGetter } from 'dashboard/composables/store';
+import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
+import Button from 'dashboard/components-next/button/Button.vue';
+import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import AiAuditCriteria from '../components/AiAuditCriteria.vue';
+import AiAuditEvolution from '../components/AiAuditEvolution.vue';
+import AiAuditMySummary from '../components/AiAuditMySummary.vue';
+import AiAuditReport from '../components/AiAuditReport.vue';
+import AiAuditSettings from '../components/AiAuditSettings.vue';
 import AiBackgroundRunsList from '../components/AiBackgroundRunsList.vue';
 import AiPageTabs from '../components/AiPageTabs.vue';
 import AiRunsList from '../components/AiRunsList.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmAiCosts from '../../../settings/crmAi/Index.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
-import { ACTIVITY_TABS, ROUTES, activityTab } from '../helpers';
+import {
+  ACTIVITY_GROUPS,
+  ACTIVITY_TABS,
+  GROUP_TABS,
+  ROUTES,
+  activityTab,
+  tabGroup,
+} from '../helpers';
+import { AUDIT_TABS } from '../audit';
 
-// Agente de IA > Uso da IA. Two views of the same work, one page:
-// - Execuções: what the AI did with each customer message and why it failed.
-// - Em segundo plano: AI work that is not a customer reply (daily learning,
-//   reviews, classifications), with start, end, items, tokens and cost.
-// - Custos e uso: what the AI spent and the optional monthly limit.
-// Both tabs are for administrators, like the whole page (route meta).
+// Agente de IA > Uso e auditoria da IA. One page, two blocks of tabs:
+// - Uso: Execuções (what the AI did with each customer message and why it
+//   failed), Em segundo plano (AI work that is not a customer reply) and
+//   Custos e uso (what the AI spent and the optional monthly limit).
+// - Auditoria: every day, at the time the administrator picks, the AI rates
+//   the conversations and calls of the day by the criteria written here.
+//   Relatório do dia, Critérios (with when and how it runs) and Evolução.
+// Every tab is for administrators. An attendant sees only their own audit
+// summary, when the administrator shares it (otherwise a notice says so).
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
+const currentRole = useMapGetter('getCurrentRole');
 
-const tabs = computed(() => [
+const isAdmin = computed(() => currentRole.value === 'administrator');
+
+const groups = computed(() => [
   {
-    key: ACTIVITY_TABS.RUNS,
-    label: t('CRM_AI_ACTIVITY.TABS.RUNS'),
-    help: t('CRM_AI_ACTIVITY.HELP.RUNS'),
+    key: ACTIVITY_GROUPS.USAGE,
+    label: t('CRM_AI_ACTIVITY.GROUPS.USAGE'),
+    icon: 'i-lucide-gauge',
   },
   {
-    key: ACTIVITY_TABS.BACKGROUND,
-    label: t('CRM_AI_ACTIVITY.TABS.BACKGROUND'),
-    help: t('CRM_AI_ACTIVITY.HELP.BACKGROUND'),
-  },
-  {
-    key: ACTIVITY_TABS.COSTS,
-    label: t('CRM_AI_ACTIVITY.TABS.COSTS'),
-    help: t('CRM_AI_ACTIVITY.HELP.COSTS'),
+    key: ACTIVITY_GROUPS.AUDIT,
+    label: t('CRM_AI_ACTIVITY.GROUPS.AUDIT'),
+    icon: 'i-lucide-clipboard-check',
   },
 ]);
 
+// Literal keys, so the i18n checks see every text.
+const tabTexts = () => ({
+  [ACTIVITY_TABS.RUNS]: {
+    label: t('CRM_AI_ACTIVITY.TABS.RUNS'),
+    help: t('CRM_AI_ACTIVITY.HELP.RUNS'),
+  },
+  [ACTIVITY_TABS.BACKGROUND]: {
+    label: t('CRM_AI_ACTIVITY.TABS.BACKGROUND'),
+    help: t('CRM_AI_ACTIVITY.HELP.BACKGROUND'),
+  },
+  [ACTIVITY_TABS.COSTS]: {
+    label: t('CRM_AI_ACTIVITY.TABS.COSTS'),
+    help: t('CRM_AI_ACTIVITY.HELP.COSTS'),
+  },
+  [AUDIT_TABS.REPORT]: {
+    label: t('CRM_AI_AUDIT.TABS.REPORT'),
+    help: t('CRM_AI_AUDIT.HELP.REPORT'),
+  },
+  [AUDIT_TABS.CRITERIA]: {
+    label: t('CRM_AI_AUDIT.TABS.CRITERIA'),
+    help: t('CRM_AI_AUDIT.HELP.CRITERIA'),
+  },
+  [AUDIT_TABS.EVOLUTION]: {
+    label: t('CRM_AI_AUDIT.TABS.EVOLUTION'),
+    help: t('CRM_AI_AUDIT.HELP.EVOLUTION'),
+  },
+});
+
 const activeKey = computed(() => activityTab(route.query));
-const activeTab = computed(() =>
-  tabs.value.find(tab => tab.key === activeKey.value)
-);
+const activeGroup = computed(() => tabGroup(activeKey.value));
+const isAudit = computed(() => activeGroup.value === ACTIVITY_GROUPS.AUDIT);
+
+const tabs = computed(() => {
+  const texts = tabTexts();
+  return GROUP_TABS[activeGroup.value].map(key => ({
+    key,
+    label: texts[key].label,
+  }));
+});
+const activeHelp = computed(() => tabTexts()[activeKey.value].help);
 
 // A click on a tab is a new step in the history (Back returns to the other
-// tab); filling a missing ?aba= only completes the current address.
+// tab); filling a missing ?aba= only completes the current address. The day
+// of the audit report (?dia=) belongs to that tab only.
 const openTab = (key, { replace = false } = {}) => {
   if (route.query.aba === key) return;
-  const to = { query: { ...route.query, aba: key } };
+  const to = { query: { ...route.query, aba: key, dia: undefined } };
   if (replace) router.replace(to);
   else router.push(to);
+};
+// A block opens on its first tab.
+const openGroup = group => {
+  if (group === activeGroup.value) return;
+  openTab(GROUP_TABS[group][0]);
 };
 
 // The route guard fills ?aba= on entry; a link to this same page (menu, old
 // /ai-runs) does not run it again, so keep the address right here too. Only
 // while on this page: when leaving, the route already is the next one.
 watch(
-  () => route.name === ROUTES.ACTIVITY && route.query.aba,
+  () => isAdmin.value && route.name === ROUTES.ACTIVITY && route.query.aba,
   aba => {
     if (aba !== false && aba !== activeKey.value) {
       openTab(activeKey.value, { replace: true });
@@ -64,27 +124,106 @@ watch(
   },
   { immediate: true }
 );
+
+// Audit settings and criteria: loaded the first time the Auditoria block
+// opens, again after each change.
+const setup = ref(null);
+const setupError = ref(false);
+const loadSetup = async () => {
+  setupError.value = false;
+  try {
+    const { data } = await CrmAiAuditAPI.show();
+    setup.value = data;
+  } catch (error) {
+    setupError.value = true;
+  }
+};
+watch(
+  () => isAdmin.value && isAudit.value,
+  open => {
+    if (open && !setup.value) loadSetup();
+  },
+  { immediate: true }
+);
+
+const isOff = computed(() => setup.value && !setup.value.setting?.enabled);
 </script>
 
 <template>
   <CrmPageLayout
+    v-if="isAdmin"
     :title="t('CRM_AI_ACTIVITY.PAGE_TITLE')"
     :description="t('CRM_AI_ACTIVITY.INTRO')"
   >
     <template #tabs>
-      <AiPageTabs
-        :tabs="tabs"
-        :active="activeKey"
-        testid-prefix="activity-tab"
-        @select="openTab"
-      />
+      <!-- On a phone both rows keep one width (fits 320 px), so the bar does
+           not jump when switching between Uso and Auditoria. -->
+      <div class="flex flex-col w-[17.5rem] min-w-0 gap-2 sm:w-auto">
+        <AiPageTabs
+          :tabs="groups"
+          :active="activeGroup"
+          testid-prefix="activity-group"
+          @select="openGroup"
+        />
+        <AiPageTabs
+          :tabs="tabs"
+          :active="activeKey"
+          :testid-prefix="isAudit ? 'audit-tab' : 'activity-tab'"
+          @select="openTab"
+        />
+      </div>
     </template>
     <AiSetupWarning />
     <p class="m-0 text-sm text-n-slate-11" data-testid="activity-tab-help">
-      {{ activeTab.help }}
+      {{ activeHelp }}
     </p>
+    <p
+      v-if="isAudit && isOff && activeKey !== AUDIT_TABS.CRITERIA"
+      data-testid="audit-off-notice"
+      class="flex flex-wrap items-center m-0 text-sm gap-x-2 gap-y-1 text-n-amber-11"
+    >
+      <span class="break-words">{{ t('CRM_AI_AUDIT.OFF_NOTICE') }}</span>
+      <button
+        type="button"
+        class="p-0 font-medium bg-transparent border-0 text-n-blue-11 hover:underline"
+        @click="openTab(AUDIT_TABS.CRITERIA)"
+      >
+        {{ t('CRM_AI_AUDIT.OPEN_SETUP') }}
+      </button>
+    </p>
+
     <AiRunsList v-if="activeKey === ACTIVITY_TABS.RUNS" />
     <AiBackgroundRunsList v-else-if="activeKey === ACTIVITY_TABS.BACKGROUND" />
-    <CrmAiCosts v-else />
+    <CrmAiCosts v-else-if="activeKey === ACTIVITY_TABS.COSTS" />
+    <AiAuditReport v-else-if="activeKey === AUDIT_TABS.REPORT" />
+    <AiAuditEvolution v-else-if="activeKey === AUDIT_TABS.EVOLUTION" />
+    <template v-else>
+      <div v-if="setupError" class="flex flex-col items-center gap-3 py-10">
+        <p role="alert" class="mb-0 text-sm text-n-ruby-11">
+          {{ t('CRM_AI_AUDIT.LOAD_ERROR') }}
+        </p>
+        <Button
+          :label="t('CRM_AI_AUDIT.RETRY')"
+          variant="faded"
+          size="sm"
+          type="button"
+          @click="loadSetup"
+        />
+      </div>
+      <div v-else-if="!setup" class="flex justify-center py-10">
+        <Spinner />
+      </div>
+      <template v-else>
+        <AiAuditCriteria :criteria="setup.criteria" @changed="loadSetup" />
+        <AiAuditSettings :data="setup" @saved="data => (setup = data)" />
+      </template>
+    </template>
+  </CrmPageLayout>
+  <CrmPageLayout
+    v-else
+    :title="t('CRM_AI_AUDIT.MINE.TITLE')"
+    :description="t('CRM_AI_AUDIT.MINE.INTRO')"
+  >
+    <AiAuditMySummary />
   </CrmPageLayout>
 </template>

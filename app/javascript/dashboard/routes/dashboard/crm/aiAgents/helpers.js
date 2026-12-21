@@ -1,3 +1,5 @@
+import { AUDIT_TABS } from './audit';
+
 export const ROUTES = {
   INDEX: 'crm_ai_agents_index',
   NEW: 'crm_ai_agents_new',
@@ -46,18 +48,29 @@ export const knowledgeTab = query =>
     ? query.aba
     : KNOWLEDGE_TABS.BASE;
 
-// Uso da IA: one page, three tabs (what the AI did with customer messages,
-// what it did in the background, and what it cost). The old addresses
-// /ai-runs and /ai-usage open the right tab.
+// Uso e auditoria da IA: one page, two blocks of tabs.
+// - Uso: what the AI did with customer messages, what it did in the
+//   background, and what it cost.
+// - Auditoria: the daily report, the criteria and the evolution.
+// The old addresses /ai-runs, /ai-usage and /ai-audit open the right tab.
 export const ACTIVITY_TABS = {
   RUNS: 'execucoes',
   BACKGROUND: 'segundo-plano',
   COSTS: 'custos',
 };
+export const ACTIVITY_GROUPS = { USAGE: 'uso', AUDIT: 'auditoria' };
+export const GROUP_TABS = {
+  [ACTIVITY_GROUPS.USAGE]: Object.values(ACTIVITY_TABS),
+  [ACTIVITY_GROUPS.AUDIT]: Object.values(AUDIT_TABS),
+};
 export const activityTab = query =>
-  Object.values(ACTIVITY_TABS).includes(query?.aba)
+  [...GROUP_TABS.uso, ...GROUP_TABS.auditoria].includes(query?.aba)
     ? query.aba
     : ACTIVITY_TABS.RUNS;
+export const tabGroup = key =>
+  GROUP_TABS[ACTIVITY_GROUPS.AUDIT].includes(key)
+    ? ACTIVITY_GROUPS.AUDIT
+    : ACTIVITY_GROUPS.USAGE;
 
 // The AI agents page used to have tabs (?tab=). Each one is a page now, and
 // the old addresses still open the right one.

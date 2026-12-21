@@ -2,7 +2,6 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { reactive, ref } from 'vue';
 import { withFullI18n } from 'test-i18n';
 import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
-import AiAuditPage from '../pages/AiAuditPage.vue';
 import AiAuditReport from '../components/AiAuditReport.vue';
 import AiAuditSettings from '../components/AiAuditSettings.vue';
 import AiAuditCriteria from '../components/AiAuditCriteria.vue';
@@ -236,40 +235,7 @@ describe('audit helpers', () => {
   });
 });
 
-describe('audit page', () => {
-  it('opens the daily report with the three tabs and warns that it is off', async () => {
-    const wrapper = await mountIt(AiAuditPage);
-
-    expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual([
-      'Daily report',
-      'Criteria',
-      'Evolution',
-    ]);
-    expect(router.replace).toHaveBeenCalledWith({
-      query: { aba: 'relatorio', dia: undefined },
-    });
-    expect(has(wrapper, 'audit-off-notice')).toBe(true);
-    expect(has(wrapper, 'audit-overall')).toBe(true);
-  });
-
-  it('shows the criteria and the settings in the Criteria tab', async () => {
-    route.query = { aba: 'criterios' };
-    const wrapper = await mountIt(AiAuditPage);
-
-    expect(has(wrapper, 'audit-off-notice')).toBe(false);
-    expect(all(wrapper, 'audit-criterion')).toHaveLength(1);
-    expect(has(wrapper, 'audit-settings')).toBe(true);
-  });
-
-  it('shows an attendant only their own summary', async () => {
-    mocks.getters.getCurrentRole = 'agent';
-    const wrapper = await mountIt(AiAuditPage);
-
-    expect(CrmAiAuditAPI.show).not.toHaveBeenCalled();
-    expect(wrapper.findAll('[role="tab"]')).toHaveLength(0);
-    expect(has(wrapper, 'audit-my-not-shared')).toBe(true);
-  });
-});
+// The page with the tabs is in AiActivityPage.spec.js (Uso e auditoria da IA).
 
 describe('daily report', () => {
   it('shows the scores, the calls, the attendants and the low scores', async () => {
