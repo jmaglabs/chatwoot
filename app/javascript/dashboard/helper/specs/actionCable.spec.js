@@ -792,4 +792,14 @@ describe('ActionCableConnector - Copilot Tests', () => {
       );
     });
   });
+
+  it('tells the open conversation that a waiting macro changed', () => {
+    const data = { account_id: 1, conversation_id: 42 };
+    actionCable.onReceived({ event: 'macro_run.updated', data });
+
+    expect(emitter.emit).toHaveBeenCalledWith(
+      BUS_EVENTS.MACRO_RUN_UPDATED,
+      data
+    );
+  });
 });

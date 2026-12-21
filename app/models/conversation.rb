@@ -147,6 +147,7 @@ class Conversation < ApplicationRecord
   has_many :video_calls, class_name: 'ConversationVideoCall', dependent: :delete_all
   has_many :exports, class_name: 'ConversationExport', dependent: :destroy
   has_many :crm_outbound_messages, dependent: :delete_all
+  has_many :macro_runs, dependent: :destroy
 
   before_save :ensure_snooze_until_reset
   before_save :set_status_changed_at
