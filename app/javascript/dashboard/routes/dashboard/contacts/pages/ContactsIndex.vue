@@ -255,6 +255,7 @@ onMounted(checkSegment);
       <div
         v-if="leadsView"
         class="flex flex-wrap items-center justify-between gap-2"
+        :class="{ 'max-sm:hidden': selection.hasSelection }"
       >
         <LeadTabs v-model="situation" :counts="leadCounts" />
         <WonCardLeads v-if="situation === 'customer'" />

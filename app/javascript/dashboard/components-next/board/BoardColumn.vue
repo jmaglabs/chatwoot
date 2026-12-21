@@ -21,6 +21,14 @@ const props = defineProps({
 
 const emit = defineEmits(['move', 'loadMore']);
 
+// On touch, a hold starts the drag, so that a swipe still scrolls the board. As plain
+// attributes the booleans would reach vuedraggable as '', which means false.
+const TOUCH_OPTIONS = {
+  delay: 250,
+  delayOnTouchOnly: true,
+  touchStartThreshold: 5,
+};
+
 const hasMore = computed(() => props.items.length < props.total);
 
 // vuedraggable already moved the card in the arrays; the board saves it.
@@ -57,16 +65,17 @@ const onChange = ({ added, moved }) => {
         :disabled="!canMove"
         ghost-class="opacity-40"
         :animation="150"
-        :delay="250"
-        delay-on-touch-only
-        :touch-start-threshold="5"
+        v-bind="TOUCH_OPTIONS"
         filter="[data-no-drag]"
         :prevent-on-filter="false"
         class="flex flex-col flex-grow flex-shrink-0 gap-2 px-2 pb-2 min-h-24"
         @change="onChange"
       >
+        <!-- vuedraggable marks the div as draggable; it cannot mark a slot. -->
         <template #item="{ element }">
-          <slot name="item" :element="element" />
+          <div>
+            <slot name="item" :element="element" />
+          </div>
         </template>
       </Draggable>
       <p

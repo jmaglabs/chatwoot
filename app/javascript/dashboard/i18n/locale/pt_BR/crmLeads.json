@@ -157,7 +157,7 @@
       "REASON": "Motivo",
       "TEXT_LABEL": "Qual motivo?",
       "TEXT_PLACEHOLDER": "Exemplo: mudou de cidade",
-      "CONFIRM": "Marcar como perdido"
+      "CONFIRM": "Confirmar"
     },
     "TABS": {
       "LABEL": "Filtrar leads",
