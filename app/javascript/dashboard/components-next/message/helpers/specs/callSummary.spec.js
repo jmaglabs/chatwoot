@@ -74,6 +74,17 @@ describe('callSummary', () => {
       missed: 'Perdida de %{number}',
       rejected: 'Recusada',
       failed: 'Falhou (%{error})',
+      ai_in_progress: 'Em andamento · atendida pela IA (%{ai})',
+      ai_completed: 'Recebida · %{duration} · atendida pela IA (%{ai})',
+      ai_message_in_progress:
+        'Em andamento · ninguém atendeu, a IA (%{ai}) está anotando um recado',
+      ai_message_missed: 'Perdida · recado anotado pela IA (%{ai})',
+      menu_choosing: 'Recebida de %{number}: no menu de atendimento',
+      menu_message_in_progress: 'Em andamento · o menu está falando a mensagem',
+      menu_message_completed: 'Recebida · %{duration} · atendida pelo menu',
+      menu_after_hours_in_progress:
+        'Recebida de %{number} fora do horário: mensagem de fora do horário',
+      menu_after_hours: 'Perdida de %{number} · fora do horário',
     });
     expect(shortOf(outbound)).toEqual({
       dialing: 'Para %{number}: %{agent} está chamando',
@@ -102,6 +113,17 @@ describe('callSummary', () => {
       missed: 'Missed from %{number}',
       rejected: 'Rejected',
       failed: 'Failed (%{error})',
+      ai_in_progress: 'In progress · answered by the AI (%{ai})',
+      ai_completed: 'Incoming · %{duration} · answered by the AI (%{ai})',
+      ai_message_in_progress:
+        'In progress · nobody answered, the AI (%{ai}) is taking a message',
+      ai_message_missed: 'Missed · message taken by the AI (%{ai})',
+      menu_choosing: 'Incoming from %{number}: in the call menu',
+      menu_message_in_progress: 'In progress · the menu is playing a message',
+      menu_message_completed: 'Incoming · %{duration} · answered by the menu',
+      menu_after_hours_in_progress:
+        'Incoming from %{number} after hours: after-hours message',
+      menu_after_hours: 'Missed from %{number} · after hours',
     });
     expect(shortOf(outbound)).toEqual({
       dialing: 'To %{number}: %{agent} is calling',
