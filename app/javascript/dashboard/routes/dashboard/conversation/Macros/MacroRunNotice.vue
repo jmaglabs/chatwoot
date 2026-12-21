@@ -107,14 +107,15 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
         aria-hidden="true"
         class="i-lucide-hourglass size-3.5 shrink-0 text-n-slate-10"
       />
-      <span
-        class="flex min-w-0 grow"
-        :class="isPhone ? 'flex-col' : 'items-center gap-1.5'"
-      >
-        <span class="font-medium truncate text-n-slate-12" :title="line.macro">
+      <!-- The status goes to its own line when it does not fit beside the name. -->
+      <span class="flex flex-wrap items-center min-w-0 grow gap-x-1.5">
+        <span
+          class="max-w-full font-medium truncate text-n-slate-12"
+          :title="line.macro"
+        >
           {{ line.macro }}
         </span>
-        <span :class="isPhone ? 'line-clamp-2 break-words' : 'shrink-0'">
+        <span class="max-w-full break-words line-clamp-3" :title="line.status">
           {{ line.status }}
         </span>
       </span>

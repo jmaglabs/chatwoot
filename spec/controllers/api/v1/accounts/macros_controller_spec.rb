@@ -473,6 +473,16 @@ RSpec.describe 'Api::V1::Accounts::MacrosController', type: :request do
     end
 
     context 'when it is an authenticated user' do
+      it 'returns not found, and runs nothing, when the macro does not exist' do
+        expect do
+          post "/api/v1/accounts/#{account.id}/macros/0/execute",
+               params: { conversation_ids: [conversation.display_id] },
+               headers: administrator.create_new_auth_token
+        end.not_to have_enqueued_job(MacrosExecutionJob)
+
+        expect(response).to have_http_status(:not_found)
+      end
+
       context 'when the macro waits for silence' do
         before do
           macro.update!(actions: [{ 'action_name' => 'wait_for_silence', 'action_params' => %w[2 hours] },

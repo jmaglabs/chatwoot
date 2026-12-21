@@ -48,6 +48,8 @@ class Api::V1::Accounts::MacrosController < Api::V1::Accounts::BaseController
   end
 
   def execute
+    return head :not_found if @macro.nil?
+
     already_waiting = already_waiting_conversation_ids
     ::MacrosExecutionJob.perform_later(@macro, conversation_ids: params[:conversation_ids], user: Current.user)
     return head :ok unless @macro.waits_for_silence?
