@@ -49,7 +49,7 @@ class CrmMetaDataset < ApplicationRecord
     def unsupported_reason(inbox)
       channel = inbox&.channel
       return 'not_whatsapp' unless channel.is_a?(Channel::Whatsapp)
-      return 'waha_unsupported' if channel.provider == 'waha'
+      return 'waha_unsupported' if channel.whatsapp_web?
       return 'provider_unsupported' unless channel.provider == 'whatsapp_cloud'
       return 'no_waba' if waba_id_for(inbox).blank?
 

@@ -19,6 +19,7 @@ import MicrosoftReauthorize from './channels/microsoft/Reauthorize.vue';
 import GoogleReauthorize from './channels/google/Reauthorize.vue';
 import WhatsappReauthorize from './channels/whatsapp/Reauthorize.vue';
 import WahaStatusField from './channels/waha/WahaStatusField.vue';
+import { WHATSAPP_WEB_PROVIDER_NAMES } from 'shared/constants/whatsappWeb';
 import InboxHealthAPI from 'dashboard/api/inboxHealth';
 import PreChatFormSettings from './PreChatForm/Settings.vue';
 import WeeklyAvailability from './components/WeeklyAvailability.vue';
@@ -227,7 +228,10 @@ export default {
         return this.$t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.360_DIALOG');
       }
       if (this.isAWahaWhatsAppChannel) {
-        return this.$t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WAHA');
+        return (
+          WHATSAPP_WEB_PROVIDER_NAMES[this.whatsAppAPIProvider] ||
+          this.$t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WAHA')
+        );
       }
       if (this.isATwilioWhatsAppChannel) {
         return this.$t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.TWILIO');

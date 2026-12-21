@@ -29,15 +29,16 @@ RSpec.describe 'Super Admin WhatsApp providers page', type: :request do
       expect(provider_card('waha')['href']).to eq(super_admin_app_config_path(config: 'waha'))
     end
 
-    it 'shows Evolution API, Z-API and Uazapi as coming soon, without a link' do
+    it 'links Evolution API, Z-API and Uazapi to their own settings pages, no longer as coming soon' do
       get hub_path
 
-      %w[evolution_api z_api uazapi].each do |key|
+      { 'evolution_api' => 'evolution', 'z_api' => 'zapi', 'uazapi' => 'uazapi' }.each do |key, provider|
         card = provider_card(key)
-        expect(card.name).to eq('div')
-        expect(card['href']).to be_nil
+        expect(card.name).to eq('a')
+        expect(card['href']).to eq(super_admin_whatsapp_qr_settings_path(provider))
         expect(card.text).to include(I18n.t("super_admin.whatsapp_providers.providers.#{key}.name"),
-                                     I18n.t('super_admin.whatsapp_providers.coming_soon'))
+                                     I18n.t('super_admin.whatsapp_providers.not_configured'))
+        expect(card.text).not_to include(I18n.t('super_admin.whatsapp_providers.coming_soon'))
       end
     end
 

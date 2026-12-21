@@ -1,0 +1,63 @@
+<%
+  label = @adapter.label
+  scope = "super_admin.whatsapp_qr"
+  key_hint = @settings.api_key_hint.present? ? t("#{scope}.key_saved", hint: @settings.api_key_hint) : nil
+  encryption = Whatsapp::Qr::Secret.available?
+%>
+<% content_for(:title) { label } %>
+
+<%= render "section", title: label, description: t("#{scope}.providers.#{@provider}.description"), icon: "i-lucide-message-circle-more",
+                      back: { url: super_admin_whatsapp_providers_path, label: t("super_admin.whatsapp_providers.title") } do %>
+  <%= form_with url: super_admin_whatsapp_qr_settings_path(@provider), method: :patch, scope: :whatsapp_qr,
+                html: { id: "whatsapp-qr-settings-form", class: "space-y-6", novalidate: true, autocomplete: "off" },
+                data: { whatsapp_qr_provider: @provider } do |form| %>
+    <% if @settings.errors.any? %>
+      <%= render "alert", role: "alert" do %><%= t("#{scope}.not_saved") %><% end %>
+    <% end %>
+    <% unless encryption %>
+      <%= render "alert", role: "alert", data: { whatsapp_qr_encryption: true } do %><%= t("#{scope}.errors.encryption_unavailable") %><% end %>
+    <% end %>
+
+    <%= render "card", title: t("#{scope}.form_title") do %>
+      <div class="divide-y divide-n-weak">
+        <%= render "super_admin/whatsapp_qr_settings/row", name: :enabled, hint: t("#{scope}.hints.enabled", provider: label) do |attrs| %>
+          <%= form.check_box :enabled, { checked: @settings.enabled?, class: ui(:checkbox), **attrs } %>
+        <% end %>
+        <%= render "super_admin/whatsapp_qr_settings/row", name: :api_url, hint: t("#{scope}.providers.#{@provider}.url_hint") do |attrs| %>
+          <%= form.url_field :api_url, value: @settings.api_url, placeholder: t("#{scope}.providers.#{@provider}.url_placeholder"),
+                                       class: ui(:input), autocapitalize: "none", spellcheck: false, **attrs %>
+        <% end %>
+        <%= render "super_admin/whatsapp_qr_settings/row", name: :api_key, hint: t("#{scope}.providers.#{@provider}.key_hint") do |attrs| %>
+          <div class="relative">
+            <%= form.password_field :api_key, class: ui(:input, "pe-10"), autocomplete: "new-password", spellcheck: false,
+                                              placeholder: key_hint, **attrs %>
+            <%= render "icon_button", extra: "absolute end-1 top-1/2 -translate-y-1/2",
+                                      aria: { label: t("super_admin.actions.toggle_secret") }, data: { reveal: "whatsapp_qr_api_key" } do %>
+              <span class="i-lucide-eye size-4"></span>
+              <span class="i-lucide-eye-off hidden size-4"></span>
+            <% end %>
+          </div>
+          <% if key_hint %>
+            <p class="mt-1.5 text-label-small text-n-slate-11" data-whatsapp-qr-key-hint><%= t("#{scope}.key_keep") %></p>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%= render "card", title: t("#{scope}.next_steps.title") do %>
+      <ol class="list-decimal space-y-1.5 px-5 py-4 ps-9 text-body-main text-n-slate-11">
+        <% t("#{scope}.providers.#{@provider}.steps").each do |step| %>
+          <li><%= step %></li>
+        <% end %>
+      </ol>
+    <% end %>
+
+    <div class="flex flex-wrap items-center justify-end gap-2" data-form-actions>
+      <% if @adapter.testable? %>
+        <%= render "button", label: t("#{scope}.test.button"), submit: form, variant: :secondary,
+                             formaction: super_admin_test_whatsapp_qr_settings_path(@provider) %>
+      <% end %>
+      <%= render "button", label: t("#{scope}.save"), submit: form %>
+    </div>
+  <% end %>
+<% end %>

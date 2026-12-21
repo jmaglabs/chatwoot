@@ -1,0 +1,15 @@
+<%# One setting: name and explanation on one side, control and error on the other. %>
+<%# locals: (name:, hint:) -%>
+<% error = @settings.errors[name].first %>
+<div class="grid gap-x-8 gap-y-1.5 px-5 py-4 sm:grid-cols-2">
+  <div class="min-w-0 text-label text-n-slate-12">
+    <%= label_tag "whatsapp_qr_#{name}", t("super_admin.whatsapp_qr.fields.#{name}") %>
+    <p class="mt-0.5 max-w-xl text-label-small text-n-slate-11" id="whatsapp_qr_<%= name %>_hint"><%= hint %></p>
+  </div>
+  <div class="min-w-0">
+    <%= yield({ id: "whatsapp_qr_#{name}", aria: { describedby: ["whatsapp_qr_#{name}_hint", ("whatsapp_qr_#{name}_error" if error)].compact.join(" "), invalid: (true if error) } }) %>
+    <% if error %>
+      <p class="mt-1.5 text-label-small text-n-ruby-11" id="whatsapp_qr_<%= name %>_error"><%= error %></p>
+    <% end %>
+  </div>
+</div>

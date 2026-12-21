@@ -2,6 +2,7 @@ import { computed } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { isWhatsappWebProvider } from 'shared/constants/whatsappWeb';
 
 export const INBOX_FEATURES = {
   REPLY_TO: 'replyTo',
@@ -122,7 +123,7 @@ export const useInbox = (inboxId = null) => {
   const isAWahaWhatsAppChannel = computed(() => {
     return (
       channelType.value === INBOX_TYPES.WHATSAPP &&
-      whatsAppAPIProvider.value === 'waha'
+      isWhatsappWebProvider(whatsAppAPIProvider.value)
     );
   });
 
