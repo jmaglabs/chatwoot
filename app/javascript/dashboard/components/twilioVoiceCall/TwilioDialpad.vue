@@ -41,11 +41,8 @@ const LETTERS = {
       type="button"
       :disabled="disabled || hiddenKeys.includes(key)"
       :aria-label="key"
-      class="flex flex-col items-center justify-center rounded-lg bg-n-alpha-2 hover:bg-n-alpha-3 active:bg-n-alpha-3 text-n-slate-12 disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-      :class="[
-        size === 'sm' ? 'h-11' : 'h-12',
-        { invisible: hiddenKeys.includes(key) },
-      ]"
+      class="flex flex-col items-center justify-center h-11 rounded-lg bg-n-alpha-2 hover:bg-n-alpha-3 active:bg-n-alpha-3 text-n-slate-12 disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+      :class="{ invisible: hiddenKeys.includes(key) }"
       :data-test-id="`twilio-dialpad-${key}`"
       @click="emit('press', key)"
     >

@@ -169,7 +169,7 @@
       "NUMBER_HELP": "With country and area code. E.g. +1 555 123 4567.",
       "PLUS": "+",
       "BACKSPACE": "Delete",
-      "RULES": "The call uses your microphone, and the customer sees the inbox number.",
+      "RULES": "Uses your microphone. Customers see the inbox number.",
       "CLOSE": "Close"
     },
     "AI": {

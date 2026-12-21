@@ -169,7 +169,7 @@
       "NUMBER_HELP": "Com código do país e DDD. Ex.: +55 11 99999-9999.",
       "PLUS": "+",
       "BACKSPACE": "Apagar",
-      "RULES": "A ligação usa o seu microfone, e o cliente vê o número da caixa.",
+      "RULES": "Usa o seu microfone. O cliente vê o número da caixa.",
       "CLOSE": "Fechar"
     },
     "AI": {

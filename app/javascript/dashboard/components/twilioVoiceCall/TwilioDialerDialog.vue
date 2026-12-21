@@ -200,7 +200,7 @@ onMounted(() => {
     :title="t('TWILIO_VOICE_CALL.DIALER.TITLE')"
     @confirm="startCall"
   >
-    <div class="flex flex-col gap-4 min-w-0" data-test-id="twilio-dialer">
+    <div class="flex flex-col gap-3 min-w-0" data-test-id="twilio-dialer">
       <p
         v-if="!originsLoaded && !origins.length"
         class="mb-0 text-sm text-n-slate-11"
@@ -328,7 +328,7 @@ onMounted(() => {
           type="button"
           variant="faded"
           color="slate"
-          class="w-full"
+          class="shrink-0"
           :label="t('TWILIO_VOICE_CALL.DIALER.CLOSE')"
           data-test-id="twilio-dialer-close"
           @click="dialogRef?.close()"
@@ -338,7 +338,7 @@ onMounted(() => {
           type="submit"
           icon="i-ph-phone"
           color="teal"
-          class="w-full"
+          class="flex-1"
           :label="t('TWILIO_VOICE_CALL.OUTBOUND.CALL_NOW')"
           :disabled="!canCall && !checkFailed"
           data-test-id="twilio-dialer-call"
