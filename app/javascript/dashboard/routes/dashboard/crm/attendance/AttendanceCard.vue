@@ -223,9 +223,8 @@ const guideTarget = computed(() => {
 const directTarget = computed(() =>
   handoff.value?.needs_guidance === false ? guideTarget.value : null
 );
-const guideInMenu = computed(() =>
-  Boolean(directTarget.value && (isLate.value || takeTarget.value))
-);
+// Beside "Devolver à IA" the line has no room for it on a 320px phone.
+const guideInMenu = computed(() => Boolean(directTarget.value));
 
 const actionCount = computed(
   () =>
@@ -440,7 +439,7 @@ const guide = () => {
     <div
       v-if="actionCount || canTransfer"
       data-testid="attendance-actions"
-      class="flex items-center max-w-full gap-1 sm:shrink-0"
+      class="relative flex items-center max-w-full gap-1 sm:static sm:shrink-0"
     >
       <Button
         v-if="isLate"
@@ -484,22 +483,17 @@ const guide = () => {
         v-if="guideTarget && !guideInMenu"
         data-testid="attendance-guide"
         :data-kind="guideTarget.kind"
-        :variant="takeTarget || directTarget ? 'ghost' : 'faded'"
+        :variant="takeTarget ? 'ghost' : 'faded'"
         color="slate"
         size="sm"
         type="button"
         class="!h-auto min-h-8"
-        :aria-label="t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT')"
         :disabled="disabled"
         @click="guide"
       >
         <!-- Two lines on a 320px phone, never cut. -->
         <span class="min-w-0 leading-tight break-words text-start">
-          {{
-            directTarget
-              ? t('CRM_AI_AGENTS.GUIDANCE.OPEN_ADD')
-              : t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT')
-          }}
+          {{ t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT') }}
         </span>
       </Button>
       <Button
@@ -517,7 +511,7 @@ const guide = () => {
       <div
         v-if="hasMenu"
         ref="menuArea"
-        class="relative shrink-0"
+        class="shrink-0 sm:relative"
         @keydown.esc.stop="leaveMenu"
       >
         <Button
@@ -533,14 +527,15 @@ const guide = () => {
           :disabled="disabled"
           @click="toggleMenu"
         />
-        <!-- Over the list, so opening it never moves the cards. -->
+        <!-- Over the list, so opening it never moves the cards. On a phone it opens
+             from the start of the line, where it always fits. -->
         <div
           v-if="isMenuOpen"
           ref="menu"
           role="group"
           data-testid="attendance-menu"
           :aria-label="t('CRM_ATTENDANCE.MORE')"
-          class="absolute z-20 flex flex-col items-start p-1 mt-1 rounded-xl shadow-lg end-0 top-full bg-n-solid-2 outline outline-1 outline-n-container"
+          class="absolute z-20 flex flex-col items-start p-1 mt-1 rounded-xl shadow-lg start-0 top-full sm:start-auto sm:end-0 bg-n-solid-2 outline outline-1 outline-n-container"
         >
           <Button
             v-if="guideInMenu"

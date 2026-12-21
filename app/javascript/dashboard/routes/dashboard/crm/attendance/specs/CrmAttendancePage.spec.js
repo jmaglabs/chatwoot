@@ -956,7 +956,7 @@ describe('Atendimento with the AI alerts merged in', () => {
     expect(menu().exists()).toBe(false);
   });
 
-  it('shows both ways to give back side by side on Minhas', async () => {
+  it('keeps the guidance in the "…" menu on Minhas too, with nobody left to take it', async () => {
     mocks.route.query = { tab: 'mine' };
     CrmAttendanceAPI.list.mockResolvedValue(
       listResponse([
@@ -972,12 +972,15 @@ describe('Atendimento with the AI alerts merged in', () => {
 
     expect(actionIds(card)).toEqual([
       'attendance-give-back',
-      'attendance-guide',
       'attendance-more',
     ]);
-    const guide = card.get('[data-testid="attendance-guide"]');
-    expect(guide.text()).toBe('CRM_AI_AGENTS.GUIDANCE.OPEN_ADD');
-    expect(guide.attributes('aria-label')).toBe(
+    await card.get('[data-testid="attendance-more"]').trigger('click');
+    const menu = card.get('[data-testid="attendance-menu"]');
+    expect(actionIds(menu)).toEqual([
+      'attendance-guide',
+      'attendance-transfer',
+    ]);
+    expect(menu.get('[data-testid="attendance-guide"]').text()).toBe(
       'CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT'
     );
   });
