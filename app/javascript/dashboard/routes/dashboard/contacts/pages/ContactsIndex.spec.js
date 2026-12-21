@@ -431,6 +431,17 @@ describe('ContactsIndex', () => {
       expect(list.mock.lastCall[0]).not.toHaveProperty('lead_temperature');
     });
 
+    it('shows the open value with the currency and the owner', async () => {
+      const row = lead(1, 'Ana');
+      row.lead_mark.open_value_cents = 189000;
+      row.lead_mark.owner = { id: 3, available_name: 'Bia Souza' };
+      vi.spyOn(ContactAPI, 'list').mockResolvedValue(leadsAnswer([row]));
+      await visit('/leads');
+
+      expect(wrapper.get('tbody tr').text()).toMatch(/R\$\s?1,890\.00/);
+      expect(wrapper.get('tbody tr').text()).toContain('Bia Souza');
+    });
+
     it('changes the situation of a lead on its row and loads the list again', async () => {
       const list = vi
         .spyOn(ContactAPI, 'list')

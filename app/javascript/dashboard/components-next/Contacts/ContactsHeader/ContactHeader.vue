@@ -65,7 +65,7 @@ const emit = defineEmits([
           </Input>
         </div>
         <div
-          class="flex items-center justify-between sm:justify-start flex-shrink-0 w-full sm:w-auto gap-4"
+          class="flex flex-wrap items-center justify-between sm:justify-start flex-shrink-0 w-full sm:w-auto gap-x-4 gap-y-3"
         >
           <div class="flex items-center gap-2">
             <div v-if="!isLabelView" class="relative">
@@ -126,7 +126,7 @@ const emit = defineEmits([
               @export="emit('export')"
             />
           </div>
-          <div class="w-px h-4 bg-n-strong" />
+          <div class="hidden sm:block w-px h-4 bg-n-strong" />
           <ComposeConversation>
             <template #trigger>
               <Button :label="buttonLabel" size="sm" />

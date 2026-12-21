@@ -80,7 +80,7 @@ const move = status => {
     >
       {{
         t('CRM_LEADS.BOARD.OPEN_VALUE', {
-          value: formatCents(locale, mark.openValueCents),
+          value: formatCents(mark.openValueCents, locale),
         })
       }}
     </span>

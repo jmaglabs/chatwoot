@@ -269,7 +269,7 @@ const onMenu = (key, contact) => {
       </template>
       <template #cell-openValue="{ row }">
         <span class="whitespace-nowrap tabular-nums">
-          {{ formatCents(locale, row.leadMark.openValueCents) }}
+          {{ formatCents(row.leadMark.openValueCents, locale) }}
         </span>
       </template>
       <template #cell-leadMark="{ row, isCompact }">
