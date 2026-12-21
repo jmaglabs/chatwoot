@@ -83,6 +83,15 @@ class Whatsapp::Qr::BaseAdapter
     raise NotImplementedError
   end
 
+  # location and contact: a SharedAttachments::Outgoing.
+  def send_location(chat, location)
+    raise NotImplementedError
+  end
+
+  def send_contact(chat, contact)
+    raise NotImplementedError
+  end
+
   # emoji nil removes the reaction. Returns the id of the reaction, when the provider gives one.
   def send_reaction(chat, message_id, emoji)
     raise NotImplementedError

@@ -75,6 +75,31 @@ RSpec.describe Crm::AiAgents::Responder do
     expect(Crm::Ai::Client).not_to have_received(:new)
   end
 
+  it 'does not answer, or spend with, a contact with the AI blocked', :aggregate_failures do
+    message = customer_says('Olá')
+    CrmContactAiBlock.block!(conversation.contact)
+
+    respond(message)
+
+    expect(bot_replies).to be_empty
+    expect(Crm::Ai::Client).not_to have_received(:new)
+    expect(CrmAiHandoff.exists?(conversation_id: conversation.id)).to be(false)
+  end
+
+  it 'drops the answer written while the AI was blocked for the contact', :aggregate_failures do
+    message = customer_says('Olá')
+    allow(client).to receive(:chat) do
+      CrmContactAiBlock.block!(conversation.contact)
+      success('Oi!')
+    end
+
+    respond(message)
+
+    expect(bot_replies).to be_empty
+    expect(CrmAiRun.last).to have_attributes(outcome: 'not_used')
+    expect(CrmAiHandoff.exists?(conversation_id: conversation.id)).to be(false)
+  end
+
   it 'adds the account knowledge base and the contact notes to the prompt' do
     create(:crm_knowledge_item, account: account, title: 'Frete', content: 'Frete grátis acima de R$ 200.')
     create(:crm_contact_memory, account: account, contact: conversation.contact, content: 'Cliente VIP.')

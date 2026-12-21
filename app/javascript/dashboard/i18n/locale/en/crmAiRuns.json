@@ -279,6 +279,9 @@
         "WHAT": "Could not create the message.",
         "DO": "Open the conversation and answer."
       },
+      "CONTACT_AI_BLOCKED": {
+        "WHAT": "The AI is blocked for this contact, so the team answers."
+      },
       "HUMAN_TOOK_OVER": {
         "WHAT": "A person took the conversation before the answer went out, so the AI stayed quiet."
       },

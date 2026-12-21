@@ -4,6 +4,7 @@ import ContactMarksSummary from '../ContactMarksSummary.vue';
 import ContactAPI from 'dashboard/api/contacts';
 import ContactBlacklistAPI from 'dashboard/api/contactBlacklist';
 import CrmSendStopAPI from 'dashboard/api/crmSendStop';
+import ContactAiBlockAPI from 'dashboard/api/contactAiBlock';
 
 vi.mock('dashboard/api/contacts', () => ({ default: { getLead: vi.fn() } }));
 vi.mock('dashboard/api/contactBlacklist', () => ({
@@ -11,6 +12,9 @@ vi.mock('dashboard/api/contactBlacklist', () => ({
 }));
 vi.mock('dashboard/api/crmSendStop', () => ({
   default: { getContactOptOut: vi.fn() },
+}));
+vi.mock('dashboard/api/contactAiBlock', () => ({
+  default: { get: vi.fn() },
 }));
 
 withFullI18n('pt_BR');
@@ -46,6 +50,18 @@ describe('ContactMarksSummary', () => {
     ContactBlacklistAPI.getContact.mockResolvedValue({
       data: { blacklisted: false },
     });
+    ContactAiBlockAPI.get.mockResolvedValue({ data: { ai_blocked: false } });
+  });
+
+  it('shows the AI blocked tag', async () => {
+    answer({ optedOut: true });
+    ContactAiBlockAPI.get.mockResolvedValue({
+      data: { contact_id: 88, ai_blocked: true },
+    });
+    const wrapper = await mountSummary({ contactId: 88 });
+
+    expect(ContactAiBlockAPI.get).toHaveBeenCalledWith(88);
+    expect(badges(wrapper)).toEqual(['Sem automáticas', 'IA bloqueada']);
   });
 
   it('shows the blacklist tag', async () => {

@@ -65,6 +65,24 @@ describe Twilio::SendOnTwilioService do
         expect(outgoing_message.reload.source_id).to eq('1234')
       end
 
+      it 'sends a location of WhatsApp as such, without media' do
+        contact_inbox = create(:contact_inbox, inbox: twilio_whatsapp_inbox)
+        open = create(:conversation, account: account, inbox: twilio_whatsapp_inbox, contact_inbox: contact_inbox)
+        create(:message, message_type: 'incoming', inbox: twilio_whatsapp_inbox, account: account, conversation: open)
+        message = create(:message, message_type: 'outgoing', content: nil, inbox: twilio_whatsapp_inbox, account: account, conversation: open)
+        message.attachments.create!(account_id: account.id, file_type: :location, coordinates_lat: -23.5505, coordinates_long: -46.6333,
+                                    meta: { name: 'Loja', address: 'Praça da Sé' })
+        allow(messages_double).to receive(:create).and_return(message_record_double)
+        allow(message_record_double).to receive(:sid).and_return('1234')
+
+        described_class.new(message: message.reload).perform
+
+        expect(messages_double).to have_received(:create) do |params|
+          expect(params).to include(body: 'Loja', to: contact_inbox.source_id, persistent_action: ['geo:-23.5505000,-46.6333000|Praça da Sé'])
+          expect(params).not_to have_key(:media_url)
+        end
+      end
+
       it 'does not send a free WhatsApp message outside the 24 hour window' do
         contact_inbox = create(:contact_inbox, inbox: twilio_whatsapp_inbox)
         closed = create(:conversation, account: account, inbox: twilio_whatsapp_inbox, contact_inbox: contact_inbox)

@@ -35383,6 +35383,21 @@
                         "contact"
                       ]
                     },
+                    "contact_extras": {
+                      "type": "array",
+                      "description": "O que o contato pode levar além de nome e telefone. Vazio quando o canal só aceita esses dois",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "email",
+                          "company"
+                        ]
+                      },
+                      "example": [
+                        "email",
+                        "company"
+                      ]
+                    },
                     "blocked_reason": {
                       "type": [
                         "string",
@@ -42848,6 +42863,212 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/contact_blacklist"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/contacts/{contact_id}/crm_ai_block": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        },
+        {
+          "name": "contact_id",
+          "in": "path",
+          "required": true,
+          "description": "ID do contato",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Contacts"
+        ],
+        "operationId": "ver-bloqueio-de-ia-do-contato",
+        "summary": "Ver se a IA está bloqueada para o contato",
+        "description": "Diz se a IA está bloqueada para esta pessoa, quem bloqueou e quando. Com a IA bloqueada, nenhum agente de IA responde a pessoa, em nenhuma caixa de entrada nem ligação.",
+        "x-new": true,
+        "x-permission": "agent",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido atendido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/contact_ai_block"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Contacts"
+        ],
+        "operationId": "bloquear-ia-do-contato",
+        "summary": "Bloquear a IA para o contato",
+        "description": "A IA deixa de responder esta pessoa em todas as caixas de entrada e ligações, e as conversas dela vão para a equipe. Sugestão de resposta, resumo e transcrição continuam. Se já estava bloqueada, responde 200.",
+        "x-new": true,
+        "x-permission": "agent",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "IA bloqueada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/contact_ai_block"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "A IA já estava bloqueada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/contact_ai_block"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Contacts"
+        ],
+        "operationId": "liberar-ia-do-contato",
+        "summary": "Liberar a IA para o contato",
+        "description": "A IA volta a poder responder esta pessoa.",
+        "x-new": true,
+        "x-permission": "agent",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "IA liberada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/contact_ai_block"
                 }
               }
             }
@@ -57667,6 +57888,36 @@
             "type": "boolean",
             "description": "Se a pessoa pode tirar o contato da blacklist",
             "example": false
+          }
+        }
+      },
+      "contact_ai_block": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "type": "integer",
+            "description": "ID do contato",
+            "example": 90
+          },
+          "ai_blocked": {
+            "type": "boolean",
+            "description": "Se a IA está bloqueada para o contato",
+            "example": true
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando a IA foi bloqueada",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "created_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Quem bloqueou (id e nome), ou nulo"
           }
         }
       },

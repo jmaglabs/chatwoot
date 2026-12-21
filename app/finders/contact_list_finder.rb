@@ -67,6 +67,7 @@ class ContactListFinder
     contacts = contacts.tagged_with(@params[:labels], any: true) if @params[:labels].present?
     contacts = contacts.where(SEARCH_SQL, search: "%#{search}%", phones: searched_phones) if search.present?
     contacts = contacts.in_situation(situation, online_ids: online_ids) if situation.present?
+    contacts = contacts.where(id: CrmContactAiBlock.where(account_id: @account.id).select(:contact_id)) if ai_blocked?
     contacts
   end
 
@@ -74,16 +75,21 @@ class ContactListFinder
     Contacts::FilterService.new(@account, @user, @params, base_relation: base_contacts).perform(count: false)[:contacts]
   end
 
-  # The search and "online now" also reach visitors without e-mail, phone or identifier.
+  # The search, "online now" and "IA bloqueada" also reach visitors without e-mail, phone or identifier.
   def base_contacts
     return @account.contacts.marked_as_lead if leads?
-    return @account.contacts if search.present? || situation == 'online'
+    return @account.contacts if search.present? || situation == 'online' || ai_blocked?
 
     @account.contacts.resolved_contacts(use_crm_v2: @account.feature_enabled?('crm_v2'))
   end
 
   def leads?
     ActiveModel::Type::Boolean.new.cast(@params[:leads])
+  end
+
+  # Only the contacts the AI never answers (CrmContactAiBlock).
+  def ai_blocked?
+    ActiveModel::Type::Boolean.new.cast(@params[:ai_blocked])
   end
 
   def search

@@ -692,6 +692,17 @@ const sectionEntries = computed(() => ({
           activeOn: ['contacts_blacklist_index'],
         },
         {
+          // The contacts the AI never answers ("Bloquear IA").
+          name: 'AI Blocked',
+          label: t('CONTACT_AI_BLOCK.SIDEBAR'),
+          to: accountScopedRoute(
+            'contacts_dashboard_ai_blocked',
+            {},
+            { page: 1, search: undefined }
+          ),
+          activeOn: ['contacts_dashboard_ai_blocked'],
+        },
+        {
           name: 'Segments',
           icon: 'i-lucide-group',
           label: t('SIDEBAR.CUSTOM_VIEWS_SEGMENTS'),

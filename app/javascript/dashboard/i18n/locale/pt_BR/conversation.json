@@ -325,7 +325,8 @@
       },
       "MACRO": {
         "SEARCH_PLACEHOLDER": "Pesquisar macros",
-        "ACTION_COUNT": "1 ação | {count} ações"
+        "ACTION_COUNT": "1 ação | {count} ações",
+        "GROUP": "Macros"
       },
       "MENTION": {
         "SEARCH_PLACEHOLDER": "Pesquisar agentes e times"

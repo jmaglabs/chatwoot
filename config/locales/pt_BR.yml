@@ -1065,6 +1065,7 @@ pt_BR:
       routing_description_long: 'O texto de quando chamar este agente pode ter até 500 caracteres.'
       route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'
       handoff_released: 'Esta conversa já foi devolvida à IA.'
+      contact_ai_blocked: 'A IA está bloqueada para este contato, então a conversa fica com a equipe. Desligue "Bloquear IA" no contato para devolver.'
       guidance_blank: 'Escreva o que a IA deve saber ou fazer.'
       guidance_needed: 'A IA está com uma dúvida nesta conversa. Devolva com orientação.'
       guidance_short: 'Escreva pelo menos %{min} caracteres para a IA saber o que fazer.'
@@ -1524,6 +1525,7 @@ pt_BR:
       account_paused: 'Os envios automáticos da conta estão pausados.'
       contact_opted_out: 'O cliente pediu para não receber mensagens automáticas. Responda pela conversa.'
       contact_blacklisted: 'O contato está na blacklist: nada pode ser enviado para esta pessoa.'
+      contact_ai_blocked: 'A IA está bloqueada para este contato. Responda pela conversa.'
       contact_blocked: 'O contato está bloqueado.'
       inbox_disconnected: 'A caixa está desconectada. Conecte de novo e tente outra vez.'
       inbox_missing: 'O canal desta caixa não existe mais.'
@@ -1536,6 +1538,9 @@ pt_BR:
     errors:
       ai_only: 'Só o agente de IA abre casos. Para pedir ajuda da equipe, use um alerta.'
   macros:
+    short_code:
+      too_short: 'O atalho precisa ter pelo menos %{count} caracteres.'
+      taken: 'Outra macro desta conta já usa este atalho.'
     silence:
       duration:
         minutes:

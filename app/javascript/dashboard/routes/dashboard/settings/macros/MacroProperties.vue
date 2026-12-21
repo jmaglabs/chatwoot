@@ -13,6 +13,10 @@ export default {
       type: String,
       default: '',
     },
+    macroShortCode: {
+      type: String,
+      default: '',
+    },
     macroVisibility: {
       type: String,
       default: 'global',
@@ -26,7 +30,7 @@ export default {
       default: false,
     },
   },
-  emits: ['update:name', 'update:visibility', 'submit'],
+  emits: ['update:name', 'update:shortCode', 'update:visibility', 'submit'],
   computed: {
     isPublicVisibilityDisabled() {
       return !this.canManagePublicMacros;
@@ -58,6 +62,11 @@ export default {
 
       this.$emit('update:name', value);
     },
+    onUpdateShortCode(value) {
+      if (this.readOnly) return;
+
+      this.$emit('update:shortCode', value);
+    },
     onUpdateVisibility(value) {
       if (this.readOnly) return;
       if (value === 'global' && this.isPublicVisibilityDisabled) return;
@@ -81,6 +90,26 @@ export default {
         :class="{ error: v$.macro.name.$error }"
         :readonly="readOnly"
         @update:model-value="onUpdateName"
+      />
+    </div>
+    <div class="mt-2">
+      <woot-input
+        :model-value="macroShortCode"
+        :label="$t('MACROS.ADD.FORM.SHORT_CODE.LABEL')"
+        :placeholder="$t('MACROS.ADD.FORM.SHORT_CODE.PLACEHOLDER')"
+        :help-text="
+          v$.macro.short_code.$error
+            ? ''
+            : $t('MACROS.ADD.FORM.SHORT_CODE.HELP')
+        "
+        :error="
+          v$.macro.short_code.$error
+            ? $t('MACROS.ADD.FORM.SHORT_CODE.ERROR')
+            : null
+        "
+        :class="{ error: v$.macro.short_code.$error }"
+        :readonly="readOnly"
+        @update:model-value="onUpdateShortCode"
       />
     </div>
     <div class="mt-2">

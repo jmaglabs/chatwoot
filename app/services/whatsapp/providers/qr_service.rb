@@ -11,7 +11,10 @@ class Whatsapp::Providers::QrService < Whatsapp::Providers::BaseService
 
   def send_message(source_id, message)
     @message = message
-    message_id = if message.attachments.present?
+    shared = SharedAttachments::Outgoing.for(message)
+    message_id = if shared
+                   shared.location? ? adapter.send_location(source_id, shared) : adapter.send_contact(source_id, shared)
+                 elsif message.attachments.present?
                    send_attachments(source_id, message)
                  else
                    adapter.send_text(source_id, text_content(message), reply_to: reply_to_id(message))

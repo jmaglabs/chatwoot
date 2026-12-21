@@ -37,6 +37,7 @@ import WhatsappFlowSendModal from './WhatsappFlows/SendModal.vue';
 import PaymentRequestModal from './PaymentRequests/RequestModal.vue';
 import ShareLocationModal from './SharedAttachments/LocationModal.vue';
 import ShareContactModal from './SharedAttachments/ContactModal.vue';
+import { shareKindsFor } from './SharedAttachments/helpers';
 import ContentTemplates from './ContentTemplates/ContentTemplatesModal.vue';
 import { MESSAGE_MAX_LENGTH } from 'shared/helpers/MessageTypeHelper';
 import { isComposing } from 'shared/helpers/KeyboardHelpers';
@@ -337,6 +338,9 @@ export default {
     },
     inbox() {
       return this.$store.getters['inboxes/getInbox'](this.inboxId);
+    },
+    shareKinds() {
+      return shareKindsFor(this.inbox);
     },
     messagePlaceHolder() {
       if (this.isEditorDisabled) {
@@ -1776,12 +1780,13 @@ export default {
       :conversation-id="conversationId"
     />
 
-    <template v-if="isAWhatsAppCloudChannel && conversationId">
+    <template v-if="shareKinds.length && conversationId">
       <ShareLocationModal
         ref="shareLocationModal"
         :conversation-id="conversationId"
       />
       <ShareContactModal
+        v-if="shareKinds.includes('contact')"
         ref="shareContactModal"
         :conversation-id="conversationId"
       />

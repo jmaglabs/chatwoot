@@ -16,6 +16,9 @@
 # Before calling it checks, in order: AI enabled for the account, the
 # account's own key of that provider, and, when the account set a monthly budget,
 # the budget left for a conservative estimate of the call. Blocked calls never reach the provider.
+# A call that talks to or reads the customer (CUSTOMER_FEATURES) in a conversation
+# whose contact has the AI blocked (CrmContactAiBlock) is refused too, without a
+# usage row: a last safety net behind the checks of each flow.
 # Every attempt records one CrmAiUsage row (tokens, estimated cost, latency,
 # status); prompt and response text are never stored. Provider errors become a
 # failure result; only programming errors (bad arguments) raise.
@@ -26,6 +29,9 @@ class Crm::Ai::Client
   CHARS_PER_TOKEN = 3
   TOKENS_PER_TOOL = 200
   ROLES = %w[system user assistant].freeze
+  # What answers, routes or reads the customer on its own. Help for the team
+  # (reply suggestion, summary, transcription, label suggestion...) is not here.
+  CUSTOMER_FEATURES = %w[agent router faq_answer classify_reply voice_reply voice_call web_search].freeze
   BLOCKED_STATUSES = {
     disabled: 'blocked_disabled', over_budget: 'blocked_budget', provider_missing: 'blocked_provider'
   }.freeze
@@ -86,6 +92,7 @@ class Crm::Ai::Client
     request = { history: normalize_messages(messages), prompt: prompt, system: system, tools: Array(tools),
                 temperature: temperature, max_tokens: max_tokens }
     raise ArgumentError, 'messages or prompt is required' if request[:history].empty? && prompt.blank?
+    return Crm::Ai::Result.blocked(:contact_ai_blocked, usage: nil) if contact_ai_blocked?
 
     reason, reservation = reserve(estimate_cents(request))
     return blocked(reason) if reason
@@ -94,6 +101,10 @@ class Crm::Ai::Client
   end
 
   private
+
+  def contact_ai_blocked?
+    CUSTOMER_FEATURES.include?(feature) && Crm::AiAgents.contact_ai_blocked?(@conversation)
+  end
 
   # Budget check and reservation in one step, under a row lock on the account
   # settings: the estimate is saved as a 'pending' usage row (it counts as

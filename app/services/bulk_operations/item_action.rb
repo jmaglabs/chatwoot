@@ -2,7 +2,7 @@
 class BulkOperations::ItemAction
   LEAD_ACTIONS = %w[set_lead_status set_lead_temperature].freeze
   ACTIONS = {
-    'Contact' => %w[add_labels remove_labels block unblock delete] + LEAD_ACTIONS,
+    'Contact' => %w[add_labels remove_labels block unblock ai_block ai_unblock delete] + LEAD_ACTIONS,
     'Company' => %w[delete]
   }.freeze
 
@@ -54,6 +54,17 @@ class BulkOperations::ItemAction
     when 'unblock' then contact.update!(blocked: false)
     when 'add_labels' then contact.add_labels(@operation.labels)
     when 'remove_labels' then contact.update!(label_list: contact.label_list - @operation.labels)
+    when 'ai_block', 'ai_unblock' then change_ai_block(contact)
     end
+  end
+
+  # "Bloquear IA" / "Liberar IA" for many contacts: the same as in the contact, with the audit log.
+  def change_ai_block(contact)
+    changed = if @operation.action == 'ai_block'
+                CrmContactAiBlock.block!(contact, created_by: user).previously_new_record?
+              else
+                CrmContactAiBlock.unblock!(contact)
+              end
+    AuditLogs::Recorder.contact_ai_block(contact, user, nil, action: @operation.action, source: 'bulk') if changed
   end
 end

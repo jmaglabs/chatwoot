@@ -2,7 +2,7 @@
 import { provide } from 'vue';
 import MacroNodes from './MacroNodes.vue';
 import MacroProperties from './MacroProperties.vue';
-import { required } from '@vuelidate/validators';
+import { required, minLength } from '@vuelidate/validators';
 import { useVuelidate } from '@vuelidate/core';
 import { validateActions } from 'dashboard/helper/validations';
 
@@ -63,6 +63,10 @@ export default {
       name: {
         required,
       },
+      // Optional, with the minimum of a canned response shortcut
+      short_code: {
+        minLength: minLength(2),
+      },
       visibility: {
         required,
       },
@@ -76,6 +80,9 @@ export default {
     },
     updateName(value) {
       this.macro.name = value;
+    },
+    updateShortCode(value) {
+      this.macro.short_code = value;
     },
     updateVisibility(value) {
       this.macro.visibility = value;
@@ -134,10 +141,12 @@ export default {
     <div class="w-full lg:w-1/3 pb-4">
       <MacroProperties
         :macro-name="macro.name"
+        :macro-short-code="macro.short_code || ''"
         :macro-visibility="macro.visibility"
         :can-manage-public-macros="canManagePublicMacros"
         :read-only="readOnly"
         @update:name="updateName"
+        @update:short-code="updateShortCode"
         @update:visibility="updateVisibility"
         @submit="submit"
       />

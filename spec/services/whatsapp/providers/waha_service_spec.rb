@@ -54,6 +54,31 @@ RSpec.describe Whatsapp::Providers::WahaService do
       expect(request).to have_been_requested
     end
 
+    it 'sends a location with the name and the address in the title' do
+      message = build_message(content: nil)
+      message.attachments.create!(account_id: channel.account_id, file_type: :location, coordinates_lat: -23.5505, coordinates_long: -46.6333,
+                                  meta: { name: 'Loja', address: 'Praça da Sé' })
+      request = stub_request(:post, waha_url('/api/sendLocation'))
+                .with(body: { session: session, chatId: chat_id, latitude: -23.5505, longitude: -46.6333, title: 'Loja, Praça da Sé' }.to_json)
+                .to_return(status: 201, body: { id: 'true_loc' }.to_json, headers: waha_json_headers)
+
+      expect(service.send_message(chat_id, message.reload)).to eq('true_loc')
+      expect(request).to have_been_requested
+    end
+
+    it 'sends a contact as a vCard' do
+      message = build_message(content: nil)
+      message.attachments.create!(account_id: channel.account_id, file_type: :contact, fallback_title: '+5511988887777',
+                                  meta: { firstName: 'Maria', waId: '551188887777' })
+      vcard = "BEGIN:VCARD\nVERSION:3.0\nN:;Maria;;;\nFN:Maria\nTEL;type=CELL;type=VOICE;waid=551188887777:+5511988887777\nEND:VCARD"
+      request = stub_request(:post, waha_url('/api/sendContactVcard'))
+                .with(body: { session: session, chatId: chat_id, contacts: [{ vcard: vcard }] }.to_json)
+                .to_return(status: 201, body: { id: 'true_card' }.to_json, headers: waha_json_headers)
+
+      expect(service.send_message(chat_id, message.reload)).to eq('true_card')
+      expect(request).to have_been_requested
+    end
+
     it 'sends an image as base64 with its caption' do
       message = build_message(content: 'Foto')
       message.attachments.create!(account_id: channel.account_id, file_type: :image,

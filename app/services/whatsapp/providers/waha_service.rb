@@ -8,7 +8,10 @@ class Whatsapp::Providers::WahaService < Whatsapp::Providers::BaseService
   def send_message(source_id, message)
     @message = message
     chat_id = Whatsapp::Waha::ChatId.for_source_id(source_id)
-    if message.attachments.present?
+    shared = SharedAttachments::Outgoing.for(message)
+    if shared
+      send_shared(chat_id, message, shared)
+    elsif message.attachments.present?
       send_attachments(chat_id, message)
     else
       deliver(:text, base_payload(chat_id, message).merge(text: text_content(message)))
@@ -61,6 +64,17 @@ class Whatsapp::Providers::WahaService < Whatsapp::Providers::BaseService
   end
 
   private
+
+  # WAHA has a title, but no address, so both go in it.
+  def send_shared(chat_id, message, shared)
+    payload = base_payload(chat_id, message)
+    if shared.location?
+      title = [shared.name, shared.address].compact.join(', ').presence || shared.title
+      deliver(:location, payload.merge(latitude: shared.latitude, longitude: shared.longitude, title: title))
+    else
+      deliver(:contact_vcard, payload.merge(contacts: [{ vcard: shared.vcard }]))
+    end
+  end
 
   # Chatwoot sends one attachment per message for WhatsApp; the caption goes with the first file.
   def send_attachments(chat_id, message)

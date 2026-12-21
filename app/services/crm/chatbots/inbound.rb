@@ -35,9 +35,11 @@ class Crm::Chatbots::Inbound
     Crm::Chatbots::Runner.start(chatbot: chatbot, conversation: @conversation, message: @message)
   end
 
-  # No chatbot wants this message: the AI agents answer or the team does.
+  # No chatbot wants this message: the AI agents answer or the team does
+  # (always the team for a contact with the AI blocked).
   def pass_on
-    if AccountModules.enabled?(@conversation.account, 'ai_agents') && Crm::AiAgents.active_for_inbox?(@conversation.inbox)
+    if AccountModules.enabled?(@conversation.account, 'ai_agents') && Crm::AiAgents.active_for_inbox?(@conversation.inbox) &&
+       !Crm::AiAgents.contact_ai_blocked?(@conversation)
       Crm::AiAgents::MessageJob.perform_later(@message.id)
     else
       @conversation.bot_handoff!

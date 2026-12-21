@@ -253,6 +253,17 @@ describe('CrmAttendancePage', () => {
     expect(wrapper.find('[data-testid="tab-mine"]').text()).toContain('99+');
   });
 
+  it('marks the card of a contact with the AI blocked', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([row({ contact_ai_blocked: true }), row({ id: 43 })])
+    );
+    const wrapper = await mountPage();
+
+    const badges = wrapper.findAll('[data-testid="attendance-ai-blocked"]');
+    expect(badges).toHaveLength(1);
+    expect(badges[0].text()).toBe('CRM_ATTENDANCE.CARD.AI_BLOCKED');
+  });
+
   it('opens on the queue with the counts of each tab', async () => {
     CrmAttendanceAPI.list.mockResolvedValue(
       listResponse([row({ ai_paused_reason: 'customer_asked' })])

@@ -35,7 +35,8 @@ RSpec.describe 'Conversation shared attachment API', type: :request do
   describe 'GET' do
     it 'tells what the inbox can send and what blocks it' do
       get url, headers: headers, as: :json
-      expect(response.parsed_body).to eq('can_reply' => true, 'kinds' => %w[location contact], 'blocked_reason' => nil)
+      expect(response.parsed_body).to eq('can_reply' => true, 'kinds' => %w[location contact], 'contact_extras' => %w[email company],
+                                         'blocked_reason' => nil)
 
       CrmSendSetting.create!(account: account, paused: true)
       get url, headers: headers, as: :json
@@ -140,6 +141,15 @@ RSpec.describe 'Conversation shared attachment API', type: :request do
       create(:message, account: account, inbox: inbox, conversation: theirs, sender: maria, message_type: :incoming)
       post "#{url}/contacts", params: { contact_ids: [maria.id] }, headers: headers, as: :json
       expect(conversation.messages.outgoing.last.attachments.first.meta['waId']).to eq('551188887777')
+    end
+
+    it 'never keeps the email nor the company on Z-API, that has no place for them' do
+      channel.update_columns(provider: 'zapi') # rubocop:disable Rails/SkipsModelValidations
+      post "#{url}/contacts", params: { contact_ids: [maria.id], include_email: true, include_company: true }, headers: headers, as: :json
+
+      expect(conversation.messages.outgoing.last.attachments.first.meta.keys).to contain_exactly('firstName', 'lastName', 'contactId')
+      get url, headers: headers, as: :json
+      expect(response.parsed_body['contact_extras']).to eq([])
     end
 
     it 'refuses a contact of another account and sends none' do

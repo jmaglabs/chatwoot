@@ -1,0 +1,15 @@
+{
+  "CONTACT_AI_BLOCK": {
+    "LABEL": "Block AI",
+    "SIDEBAR": "AI blocked",
+    "LIST_TITLE": "Contacts with the AI blocked",
+    "HELP": "The AI never answers this person, in any inbox or call. Their conversations go straight to the team.",
+    "KEEPS": "Reply suggestions, summary and audio transcription still help the team.",
+    "ON_BY": "Blocked by {name} on {date}.",
+    "ON": "Blocked on {date}.",
+    "BLOCKED": "AI blocked for this contact. The team answers from now on.",
+    "UNBLOCKED": "AI allowed again for this contact.",
+    "ERROR": "Could not change it. Try again.",
+    "LOAD_ERROR": "Could not check whether the AI is blocked."
+  }
+}

@@ -9,7 +9,8 @@
 # account switch, budget and provider checks apply and the usage is recorded.
 # The model only answers a category key: nothing is sent to the customer. Any
 # answer outside the step's categories counts as "other". When the call is
-# blocked or fails, the caller falls back to the step keywords.
+# blocked or fails, the caller falls back to the step keywords. A contact with
+# the AI blocked (CrmContactAiBlock) is never read by the AI: keywords decide.
 class Crm::Followups::AiClassifier
   FEATURE = 'classify_reply'.freeze
   MAX_TOKENS = 40
@@ -34,6 +35,7 @@ class Crm::Followups::AiClassifier
 
   def perform
     return Outcome.new(status: 'error', reason: EMPTY_REPLY) if reply_text.blank? || categories.empty?
+    return Outcome.new(status: 'blocked', reason: CrmContactAiBlock::CODE) if Crm::AiAgents.contact_ai_blocked?(@run.conversation)
 
     result = client.chat(prompt: prompt, system: system_prompt, temperature: TEMPERATURE, max_tokens: MAX_TOKENS)
     return Outcome.new(status: 'blocked', reason: result.blocked_reason.to_s) if result.blocked?

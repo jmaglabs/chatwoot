@@ -122,6 +122,22 @@ RSpec.describe 'CRM attendance API', type: :request do
       expect(response.parsed_body['payload'].pluck('id')).to contain_exactly(with_bot.display_id)
     end
 
+    it 'sends to the queue a contact with the AI blocked, with a mark on the card', :aggregate_failures do
+      blocked = conversation_in(ai_inbox)
+      CrmContactAiBlock.block!(blocked.contact)
+
+      get path, headers: member.create_new_auth_token
+
+      body = response.parsed_body
+      expect(body['meta']['counts']).to include('queue' => 3, 'automatic' => 2)
+      expect(body['payload'].find { |item| item['id'] == blocked.display_id }).to include('contact_ai_blocked' => true)
+      expect(body['payload'].find { |item| item['id'] == waiting.display_id }).to include('contact_ai_blocked' => false)
+      expect(CrmAiHandoff.exists?(conversation: blocked)).to be(false)
+
+      get path, params: { tab: 'automatic' }, headers: member.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).not_to include(blocked.display_id)
+    end
+
     it 'shows the seller who owns each contact' do
       create(:crm_contact_owner, account: account, contact: waiting.contact, user: colleague)
       create(:crm_contact_owner, account: account, contact: handed_off.contact, user: outsider)

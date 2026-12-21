@@ -114,6 +114,8 @@
       "EXPORT": "Exportar",
       "BLOCK": "Bloquear",
       "UNBLOCK": "Desbloquear",
+      "AI_BLOCK": "Bloquear IA",
+      "AI_UNBLOCK": "Liberar IA",
       "DELETE": "Excluir"
     },
     "OPERATION": {
@@ -168,6 +170,20 @@
           "WORKING": "Desbloqueando contatos",
           "DONE": "{count} contato desbloqueado | {count} contatos desbloqueados",
           "DETAIL": "As conversas novas deles voltam a entrar e a avisar a equipe."
+        },
+        "AI_BLOCK": {
+          "TITLE": "Bloquear a IA para {count} contato? | Bloquear a IA para {count} contatos?",
+          "CONFIRM": "Bloquear IA",
+          "WORKING": "Bloqueando a IA",
+          "DONE": "IA bloqueada para {count} contato | IA bloqueada para {count} contatos",
+          "DETAIL": "A IA deixa de responder essas pessoas em todas as caixas e as conversas vão para a equipe. Sugestão de resposta, resumo e transcrição continuam."
+        },
+        "AI_UNBLOCK": {
+          "TITLE": "Liberar a IA para {count} contato? | Liberar a IA para {count} contatos?",
+          "CONFIRM": "Liberar IA",
+          "WORKING": "Liberando a IA",
+          "DONE": "IA liberada para {count} contato | IA liberada para {count} contatos",
+          "DETAIL": "Os agentes de IA de cada caixa voltam a poder responder essas pessoas."
         },
         "ADD_LABELS": {
           "TITLE": "Pôr etiqueta em {count} contato? | Pôr etiqueta em {count} contatos?",
