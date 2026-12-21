@@ -1,11 +1,12 @@
-# Admins see and manage every funnel of the account. Agents only see the
-# funnels they are members of, can work with their cards, and cannot change
+# Admins see and manage every funnel of the account. The others, when their role
+# opens the CRM, see the funnels they are members of (or every one, with
+# crm_all_funnels) and work with their cards (CrmTaskPolicy); they cannot change
 # funnel settings.
 class CrmFunnelPolicy < ApplicationPolicy
   class Scope < ApplicationPolicy::Scope
     def resolve
-      return scope.none if account_user.blank?
-      return scope if account_user.administrator?
+      return scope.none unless account_user&.allowed?('crm_view')
+      return scope if account_user.allowed?('crm_all_funnels')
 
       scope.where(id: CrmFunnelMember.where(user_id: user.id).select(:funnel_id))
     end
@@ -16,7 +17,9 @@ class CrmFunnelPolicy < ApplicationPolicy
   end
 
   def show?
-    administrator? || record.member?(user)
+    return false unless account_user&.allowed?('crm_view')
+
+    account_user.allowed?('crm_all_funnels') || record.member?(user)
   end
 
   def create?

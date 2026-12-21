@@ -33,6 +33,13 @@ RSpec.describe CustomRole do
       expect(custom_role.permissions).to eq(%w[conversation_manage contact_edit])
     end
 
+    it 'drops the CRM actions without the CRM' do
+      custom_role = role(permissions: %w[conversation_manage crm_edit crm_delete crm_all_funnels report_manage])
+      custom_role.validate
+
+      expect(custom_role.permissions).to eq(%w[conversation_manage report_manage])
+    end
+
     it 'stops at the limit of roles of the account' do
       stub_const('CustomRole::MAX_PER_ACCOUNT', 1)
       create(:custom_role, account: account)

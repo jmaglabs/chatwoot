@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 # Each role is refused by the server, whatever the screen shows: conversations, contacts, companies,
-# lists, search, counts, exports, calls, live events and notifications.
+# lists, search, counts, exports, calls, live events, notifications, CRM, Atendimento and reports.
 RSpec.describe 'Access of a custom role', type: :request do
   let(:account) { create(:account) }
   let(:admin) { create(:user, account: account, role: :administrator) }
@@ -224,6 +224,96 @@ RSpec.describe 'Access of a custom role', type: :request do
       expect(api(:post, 'contacts', name: 'Novo')).to have_http_status(:success)
       expect(api(:post, 'contacts/export')).to have_http_status(:success)
       expect(api(:delete, "contacts/#{contact.id}")).to have_http_status(:success)
+    end
+  end
+
+  describe 'CRM funnels' do
+    let(:funnel) { create(:crm_funnel, :with_stages, account: account) }
+    let!(:task) { create(:crm_task, funnel: funnel, stage: funnel.stages.first, conversation: mine) }
+    let(:tasks_path) { "crm/funnels/#{funnel.id}/tasks" }
+
+    before { create(:crm_funnel_member, funnel: funnel, user: agent) }
+
+    it 'refuses everything without the CRM' do
+      expect(api(:get, 'crm/funnels').parsed_body.to_s).not_to include(funnel.name)
+      expect(api(:get, "crm/funnels/#{funnel.id}")).to have_http_status(:not_found)
+      expect(api(:get, tasks_path)).to have_http_status(:not_found)
+      expect(api(:get, "#{tasks_path}/#{task.id}")).to have_http_status(:not_found)
+      expect(api(:get, 'crm/goals')).to have_http_status(:unauthorized)
+      expect(api(:get, "conversations/#{mine.display_id}/crm_tasks").parsed_body.to_s).not_to include(task.title)
+    end
+
+    it 'only shows the cards to who cannot change them' do
+      custom_role.update!(permissions: permissions + %w[crm_view])
+
+      expect(api(:get, "#{tasks_path}/#{task.id}")).to have_http_status(:success)
+      expect(api(:post, tasks_path, title: 'Novo', stage_id: funnel.stages.first.id)).to have_http_status(:unauthorized)
+      expect(api(:patch, "#{tasks_path}/#{task.id}", title: 'Outro')).to have_http_status(:unauthorized)
+      expect(api(:post, "#{tasks_path}/#{task.id}/move", stage_id: funnel.stages.second.id)).to have_http_status(:unauthorized)
+      expect(api(:delete, "#{tasks_path}/#{task.id}")).to have_http_status(:unauthorized)
+      new_card = { funnel_id: funnel.id, stage_id: funnel.stages.first.id }
+      expect(api(:post, "conversations/#{mine.display_id}/crm_tasks", **new_card)).to have_http_status(:unauthorized)
+    end
+
+    it 'allows each action with its permission' do
+      custom_role.update!(permissions: permissions + %w[crm_view crm_edit])
+      expect(api(:patch, "#{tasks_path}/#{task.id}", title: 'Outro')).to have_http_status(:success)
+      expect(api(:delete, "#{tasks_path}/#{task.id}")).to have_http_status(:unauthorized)
+
+      custom_role.update!(permissions: permissions + %w[crm_view crm_delete])
+      expect(api(:delete, "#{tasks_path}/#{task.id}")).to have_http_status(:success)
+    end
+
+    it 'opens the funnels of the others only with every funnel, and never their settings' do
+      other_funnel = create(:crm_funnel, account: account)
+      custom_role.update!(permissions: permissions + %w[crm_view])
+      expect(api(:get, "crm/funnels/#{other_funnel.id}")).to have_http_status(:not_found)
+
+      custom_role.update!(permissions: permissions + %w[crm_view crm_all_funnels])
+      expect(api(:get, "crm/funnels/#{other_funnel.id}")).to have_http_status(:success)
+      expect(api(:patch, "crm/funnels/#{other_funnel.id}", name: 'Outro')).to have_http_status(:unauthorized)
+    end
+  end
+
+  describe 'Atendimento' do
+    it 'refuses the page, its actions and the waiting count of the sidebar' do
+      expect(api(:get, 'crm/attendance')).to have_http_status(:unauthorized)
+      expect(api(:post, "crm/attendance/#{mine.display_id}/take")).to have_http_status(:unauthorized)
+      expect(api(:get, "crm/attendance/#{mine.display_id}/targets")).to have_http_status(:unauthorized)
+      expect(api(:get, 'crm_radar')).to have_http_status(:unauthorized)
+    end
+
+    it 'opens with the permission' do
+      custom_role.update!(permissions: permissions + %w[attendance_view])
+
+      expect(api(:get, 'crm/attendance')).to have_http_status(:success)
+      expect(api(:get, 'crm_radar')).to have_http_status(:success)
+    end
+  end
+
+  describe 'reports' do
+    let(:period) { { type: 'account', since: 1.week.ago.to_i.to_s, until: Time.current.to_i.to_s } }
+    let(:paths) do
+      %w[v2/reports/summary v2/summary_reports/agent v2/live_reports/conversation_metrics v2/sales_report v2/ai_report
+         v2/email_report v2/call_report v1/csat_survey_responses v1/csat_survey_responses/metrics]
+    end
+
+    def statuses
+      headers = agent.create_new_auth_token
+      paths.map do |path|
+        get "/api/#{path.sub('/', "/accounts/#{account.id}/")}", params: period, headers: headers
+        response.status
+      end
+    end
+
+    it 'refuses the reports and the satisfaction answers' do
+      expect(statuses).to all(eq(401))
+    end
+
+    it 'opens them with the permission' do
+      custom_role.update!(permissions: permissions + %w[report_manage])
+
+      expect(statuses).to all(eq(200))
     end
   end
 

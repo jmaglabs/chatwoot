@@ -113,6 +113,7 @@ describe('Funções', () => {
         description: 'CUSTOM_ROLE.TEMPLATES.OWN.DESCRIPTION',
         permissions: [
           'conversation_participating_manage',
+          'attendance_view',
           'contact_edit',
           'contact_view',
         ],

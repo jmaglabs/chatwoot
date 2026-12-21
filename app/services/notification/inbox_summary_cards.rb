@@ -41,7 +41,7 @@ class Notification::InboxSummaryCards
 
   # New alerts, as the sidebar badge: conversations passed by the AI, cases nobody took and the limit of AI spending.
   def ai_alerts
-    return unless ai_on?
+    return unless ai_on? && account_user&.allowed?('attendance_view')
 
     scope = Crm::AiAlertScope.new(@account, @user)
     count = scope.handoffs.alerts.count + scope.budget.count

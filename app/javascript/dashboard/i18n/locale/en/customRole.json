@@ -8,7 +8,7 @@
     "NO_RESULTS": "No roles found for your search",
     "EMPTY": "No roles created yet. Until then, the team uses the fixed roles above.",
     "PEOPLE": "No one uses it | {n} person uses it | {n} people use it",
-    "OTHER_AREAS": "For now, a role controls conversations and contacts. In the other areas (CRM, calls, webmail, campaigns, reports and settings), the person has the same access as the fixed Agent role.",
+    "OTHER_AREAS": "For now, a role controls conversations, contacts, the CRM and reports. In the other areas (calls, webmail, campaigns, AI agents and settings), the person has the same access as the fixed Agent role.",
     "FIXED": {
       "BADGE": "Fixed",
       "ADMINISTRATOR": {
@@ -17,7 +17,7 @@
       },
       "AGENT": {
         "NAME": "Agent",
-        "DESCRIPTION": "Handles all conversations of their inboxes, sees the contact list, creates and edits contacts."
+        "DESCRIPTION": "Handles all conversations of their inboxes, sees the contact list, creates and edits contacts, and works in the funnels they are in."
       }
     },
     "PERMISSIONS": {
@@ -30,7 +30,13 @@
       "CONTACT_EDIT": "Create and edit contacts",
       "CONTACT_IMPORT": "Import contacts",
       "CONTACT_EXPORT": "Export contacts",
-      "CONTACT_DELETE": "Delete contacts"
+      "CONTACT_DELETE": "Delete contacts",
+      "ATTENDANCE_VIEW": "Open the Attendance page",
+      "CRM_VIEW": "See the funnels and sales goals",
+      "CRM_EDIT": "Create, change and move cards",
+      "CRM_DELETE": "Delete cards",
+      "CRM_ALL_FUNNELS": "See all funnels of the account",
+      "REPORT_MANAGE": "See the reports"
     },
     "HINTS": {
       "CONVERSATION_MANAGE": "Sees and handles any conversation of their inboxes, including those of colleagues.",
@@ -42,7 +48,13 @@
       "CONTACT_EDIT": "Changes details, labels and notes. To create contacts, they also need to see the list.",
       "CONTACT_IMPORT": "Brings contacts from a spreadsheet. Needs to see the list.",
       "CONTACT_EXPORT": "Downloads the list as a spreadsheet, with phone and email. Needs to see the list.",
-      "CONTACT_DELETE": "Deletes contacts and companies for the whole team. Needs to see the list."
+      "CONTACT_DELETE": "Deletes contacts and companies for the whole team. Needs to see the list.",
+      "ATTENDANCE_VIEW": "Shows who waits for a person, what the AI is handling and what is late, among the conversations the person can open.",
+      "CRM_VIEW": "Opens the funnels they are a member of, with the name and phone of the customers on the cards, and their own goals.",
+      "CRM_EDIT": "Also adds a conversation to a funnel. Needs to see the funnels.",
+      "CRM_DELETE": "Removes the card from the funnel for the whole team. Needs to see the funnels.",
+      "CRM_ALL_FUNNELS": "Also opens the ones they are not a member of. Needs to see the funnels.",
+      "REPORT_MANAGE": "Shows the numbers of the whole account, including inboxes and people outside their team, and the satisfaction survey answers. Ad spend stays with administrators."
     },
     "TEMPLATES": {
       "TITLE": "Start from a template",
@@ -60,7 +72,7 @@
       },
       "SUPERVISOR": {
         "NAME": "Supervisor",
-        "DESCRIPTION": "Follows all conversations and looks after the contacts."
+        "DESCRIPTION": "Follows all conversations, funnels and reports, and looks after the contacts."
       }
     },
     "FORM": {
@@ -79,6 +91,8 @@
       "LEVEL": "Which conversations the person sees",
       "CONVERSATIONS": "What else they do in conversations",
       "CONTACTS": "Contacts and companies",
+      "CRM": "CRM",
+      "REPORTS": "Reports",
       "ERROR_MESSAGE": "Could not save the role. Try again."
     },
     "ADD": {

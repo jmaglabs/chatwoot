@@ -3,6 +3,7 @@ class Api::V1::Accounts::Crm::TasksController < Api::V1::Accounts::Crm::BaseCont
   include CrmTaskParams
 
   before_action :funnel
+  before_action -> { authorize CrmTask }, except: [:index, :show]
   before_action :fetch_task, only: [:show, :update, :destroy, :move]
 
   def index

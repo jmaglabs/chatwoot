@@ -6,23 +6,36 @@ import {
 // What a role can hold (CustomRole::PERMISSIONS on the server), by area of the form.
 // Of the conversation levels, a role has exactly one.
 export const CONVERSATION_LEVELS = CONVERSATION_PERMISSIONS;
-export const CONVERSATION_ACTIONS = [
-  'conversation_export',
-  'conversation_delete',
+export const ACTION_GROUPS = [
+  {
+    key: 'CONVERSATIONS',
+    actions: ['attendance_view', 'conversation_export', 'conversation_delete'],
+  },
+  {
+    key: 'CONTACTS',
+    actions: [
+      'contact_view',
+      'contact_edit',
+      'contact_import',
+      'contact_export',
+      'contact_delete',
+    ],
+  },
+  {
+    key: 'CRM',
+    actions: ['crm_view', 'crm_edit', 'crm_delete', 'crm_all_funnels'],
+  },
+  { key: 'REPORTS', actions: ['report_manage'] },
 ];
-export const CONTACT_ACTIONS = [
-  'contact_view',
-  'contact_edit',
-  'contact_import',
-  'contact_export',
-  'contact_delete',
-];
-// Only for who sees the contact list.
-const NEEDS_CONTACT_LIST = [
-  'contact_import',
-  'contact_export',
-  'contact_delete',
-];
+// Only for who sees the area (CustomRole::NEEDS on the server).
+const NEEDS = {
+  contact_import: 'contact_view',
+  contact_export: 'contact_view',
+  contact_delete: 'contact_view',
+  crm_edit: 'crm_view',
+  crm_delete: 'crm_view',
+  crm_all_funnels: 'crm_view',
+};
 
 export const NAME_LIMIT = 60;
 export const DESCRIPTION_LIMIT = 200;
@@ -31,31 +44,40 @@ export const ROLE_TEMPLATES = [
   { key: 'AGENT', permissions: AGENT_PERMISSIONS },
   {
     key: 'QUEUE',
-    permissions: ['conversation_unassigned_manage', 'contact_edit'],
+    permissions: [
+      'conversation_unassigned_manage',
+      'attendance_view',
+      'contact_edit',
+      'crm_view',
+      'crm_edit',
+    ],
   },
   {
     key: 'OWN',
-    permissions: ['conversation_participating_manage', 'contact_edit'],
+    permissions: [
+      'conversation_participating_manage',
+      'attendance_view',
+      'contact_edit',
+    ],
   },
   {
     key: 'SUPERVISOR',
     permissions: [
       'conversation_manage',
-      ...CONVERSATION_ACTIONS,
-      ...CONTACT_ACTIONS,
+      ...ACTION_GROUPS.flatMap(group => group.actions),
     ],
   },
 ];
 
-export const needsContactList = (permission, permissions) =>
-  NEEDS_CONTACT_LIST.includes(permission) &&
-  !permissions.includes('contact_view');
+// An action of an area the role does not see.
+export const isOutOfReach = (permission, permissions) =>
+  !!NEEDS[permission] && !permissions.includes(NEEDS[permission]);
 
 export const togglePermission = (permissions, permission) => {
   const toggled = permissions.includes(permission)
     ? permissions.filter(item => item !== permission)
     : [...permissions, permission];
-  return toggled.filter(item => !needsContactList(item, toggled));
+  return toggled.filter(item => !isOutOfReach(item, toggled));
 };
 
 export const setConversationLevel = (permissions, level) => [

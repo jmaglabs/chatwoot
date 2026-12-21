@@ -9,6 +9,7 @@ import SupportCaseDetails from './SupportCaseDetails.vue';
 const dispatch = vi.hoisted(() => vi.fn());
 const alert = vi.hoisted(() => vi.fn());
 
+const denied = vi.hoisted(() => new Set());
 vi.mock('dashboard/api/supportCases', () => ({
   default: {
     show: vi.fn(),
@@ -25,6 +26,9 @@ vi.mock('dashboard/composables/store', () => ({
 }));
 vi.mock('vue-router', () => ({
   useRouter: () => ({}),
+}));
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
@@ -53,7 +57,10 @@ const mountDetails = async () => {
 };
 
 describe('Case details in Atendimento', () => {
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    vi.clearAllMocks();
+    denied.clear();
+  });
 
   it('lets a person take a new case, with no way to open one by hand', async () => {
     const item = {

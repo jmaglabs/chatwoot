@@ -8,7 +8,7 @@
     "NO_RESULTS": "Nenhuma função encontrada para a sua busca",
     "EMPTY": "Nenhuma função criada ainda. Enquanto isso, a equipe usa as funções fixas acima.",
     "PEOPLE": "Ninguém usa | {n} pessoa usa | {n} pessoas usam",
-    "OTHER_AREAS": "Por enquanto, a função controla conversas e contatos. Nas outras áreas (CRM, ligações, webmail, campanhas, relatórios e configurações), a pessoa tem o mesmo acesso da função fixa Agente.",
+    "OTHER_AREAS": "Por enquanto, a função controla conversas, contatos, CRM e relatórios. Nas outras áreas (ligações, webmail, campanhas, agentes de IA e configurações), a pessoa tem o mesmo acesso da função fixa Agente.",
     "FIXED": {
       "BADGE": "Fixa",
       "ADMINISTRATOR": {
@@ -17,7 +17,7 @@
       },
       "AGENT": {
         "NAME": "Agente",
-        "DESCRIPTION": "Atende todas as conversas das suas caixas, vê a lista de contatos, cria e edita contatos."
+        "DESCRIPTION": "Atende todas as conversas das suas caixas, vê a lista de contatos, cria e edita contatos e trabalha nos funis de que participa."
       }
     },
     "PERMISSIONS": {
@@ -30,7 +30,13 @@
       "CONTACT_EDIT": "Criar e editar contatos",
       "CONTACT_IMPORT": "Importar contatos",
       "CONTACT_EXPORT": "Exportar contatos",
-      "CONTACT_DELETE": "Excluir contatos"
+      "CONTACT_DELETE": "Excluir contatos",
+      "ATTENDANCE_VIEW": "Abrir a página Atendimento",
+      "CRM_VIEW": "Ver os funis e as metas",
+      "CRM_EDIT": "Criar, mudar e mover cartões",
+      "CRM_DELETE": "Excluir cartões",
+      "CRM_ALL_FUNNELS": "Ver todos os funis da conta",
+      "REPORT_MANAGE": "Ver os relatórios"
     },
     "HINTS": {
       "CONVERSATION_MANAGE": "Vê e atende qualquer conversa das caixas em que está, inclusive as dos colegas.",
@@ -42,7 +48,13 @@
       "CONTACT_EDIT": "Muda dados, etiquetas e notas. Para criar contatos, precisa também ver a lista.",
       "CONTACT_IMPORT": "Traz contatos de uma planilha. Precisa ver a lista.",
       "CONTACT_EXPORT": "Baixa a lista em planilha, com telefone e e-mail. Precisa ver a lista.",
-      "CONTACT_DELETE": "Apaga contatos e empresas para toda a equipe. Precisa ver a lista."
+      "CONTACT_DELETE": "Apaga contatos e empresas para toda a equipe. Precisa ver a lista.",
+      "ATTENDANCE_VIEW": "Mostra quem espera uma pessoa, o que a IA atende e o que está atrasado, entre as conversas que a pessoa pode abrir.",
+      "CRM_VIEW": "Abre os funis de que participa, com nome e telefone dos clientes nos cartões, e as próprias metas.",
+      "CRM_EDIT": "Também coloca uma conversa em um funil. Precisa ver os funis.",
+      "CRM_DELETE": "Tira o cartão do funil para toda a equipe. Precisa ver os funis.",
+      "CRM_ALL_FUNNELS": "Abre também os funis de que não participa. Precisa ver os funis.",
+      "REPORT_MANAGE": "Mostra os números da conta inteira, inclusive de caixas e pessoas fora da equipe dela, e as respostas das pesquisas de satisfação. O gasto com anúncios continua só para administradores."
     },
     "TEMPLATES": {
       "TITLE": "Comece por um modelo",
@@ -60,7 +72,7 @@
       },
       "SUPERVISOR": {
         "NAME": "Supervisor",
-        "DESCRIPTION": "Acompanha todas as conversas e cuida dos contatos."
+        "DESCRIPTION": "Acompanha todas as conversas, os funis e os relatórios, e cuida dos contatos."
       }
     },
     "FORM": {
@@ -79,6 +91,8 @@
       "LEVEL": "Quais conversas a pessoa vê",
       "CONVERSATIONS": "O que mais faz nas conversas",
       "CONTACTS": "Contatos e empresas",
+      "CRM": "CRM",
+      "REPORTS": "Relatórios",
       "ERROR_MESSAGE": "Não foi possível salvar a função. Tente de novo."
     },
     "ADD": {
