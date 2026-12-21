@@ -7,6 +7,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import TwilioVoiceFields from 'dashboard/components/twilioVoiceCall/TwilioVoiceFields.vue';
 import TwilioVoiceWebhookUrls from 'dashboard/components/twilioVoiceCall/TwilioVoiceWebhookUrls.vue';
 import TwilioVoiceAiSettings from 'dashboard/components/twilioVoiceCall/TwilioVoiceAiSettings.vue';
+import TwilioVoiceMenuSettings from 'dashboard/components/twilioVoiceCall/TwilioVoiceMenuSettings.vue';
 import { useTwilioVoiceOrigins } from 'dashboard/composables/useTwilioVoiceCall';
 import {
   twilioVoiceChannelParams,
@@ -93,6 +94,9 @@ const save = async () => {
         data-test-id="twilio-voice-save"
       />
     </form>
+
+    <!-- The menu comes before the AI: with a menu on, the menu answers first and the AI only through a key. -->
+    <TwilioVoiceMenuSettings :inbox="inbox" />
 
     <TwilioVoiceAiSettings :inbox="inbox" />
   </div>

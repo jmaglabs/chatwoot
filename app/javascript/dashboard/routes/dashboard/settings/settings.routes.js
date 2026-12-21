@@ -12,6 +12,7 @@ import attributes from './attributes/attributes.routes';
 import automation from './automation/automation.routes';
 import auditlogs from './auditlogs/audit.routes';
 import canned from './canned/canned.routes';
+import callMenus from './callMenus/callMenus.routes';
 import inbox from './inbox/inbox.routes';
 import templates from './templates/templates.routes';
 import whatsappFlows from './whatsappFlows/whatsappFlows.routes';
@@ -60,6 +61,7 @@ export default {
     ...automation.routes,
     ...auditlogs.routes,
     ...canned.routes,
+    ...callMenus.routes,
     ...inbox.routes,
     ...templates.routes,
     ...whatsappFlows.routes,

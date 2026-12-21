@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useLeadMark } from 'dashboard/composables/useLeadMark';
 import CrmActivityAPI from 'dashboard/api/crmActivity';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -15,6 +16,7 @@ import { ROUTES as FUNNEL_ROUTES } from '../funnels/helpers/constants';
 // place where something can be done.
 const { t, te, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
+const { originText, valueText, lostReasonText } = useLeadMark();
 
 const TABS = ['', 'tasks', 'ai', 'leads', 'followups'];
 const SEPARATOR = ' · ';
@@ -28,6 +30,8 @@ const ICONS = {
   ai_released: 'i-lucide-bot',
   lead_marked: 'i-lucide-user-star',
   lead_unmarked: 'i-lucide-user-minus',
+  lead_status_changed: 'i-lucide-list-checks',
+  lead_temperature_changed: 'i-lucide-thermometer',
   followup_started: 'i-lucide-play',
   followup_ended: 'i-lucide-flag',
 };
@@ -80,20 +84,16 @@ const title = event => {
   });
 };
 
-// A rule or lead source without a name was deleted after marking the lead.
-const leadOrigin = data => {
-  if (data.origin === 'rule') {
-    return data.origin_name
-      ? t('CRM_LEADS.ORIGIN.RULE', { name: data.origin_name })
-      : t('CRM_LEADS.ORIGIN.RULE_DELETED');
-  }
-  if (data.origin === 'lead_source') {
-    return data.origin_name
-      ? t('CRM_LEADS.ORIGIN.LEAD_SOURCE', { name: data.origin_name })
-      : t('CRM_LEADS.ORIGIN.LEAD_SOURCE_DELETED');
-  }
-  return t('CRM_LEADS.ORIGIN.MANUAL');
-};
+const leadChange = (field, data) => [
+  t('CRM_ACTIVITY.STAGE_MOVE', {
+    from: valueText(field, data.from),
+    to: valueText(field, data.to),
+  }),
+  data.reason ? lostReasonText(data.reason, data.reason_text) : null,
+  data.task_title
+    ? t('CRM_ACTIVITY.LEAD_FROM_CARD', { title: data.task_title })
+    : null,
+];
 
 // Second line: where it happened and why.
 const details = event => {
@@ -121,7 +121,16 @@ const details = event => {
         data.contact_name,
       ];
     case 'leads':
-      return [leadOrigin(data)];
+      if (event.kind === 'lead_status_changed') {
+        return leadChange('status', data);
+      }
+      if (event.kind === 'lead_temperature_changed') {
+        return leadChange('temperature', data);
+      }
+      // The second line already says who did it.
+      return [
+        originText(data.origin, data.origin !== 'manual' && data.origin_name),
+      ];
     case 'followups':
       return [
         event.kind === 'followup_started'

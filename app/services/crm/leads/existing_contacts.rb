@@ -25,7 +25,7 @@ class Crm::Leads::ExistingContacts
     attributes = CrmLeadMark.rule_attributes(@rule).merge(account_id: @account.id)
     contacts.in_batches(of: BATCH_SIZE) do |batch|
       now = Time.current
-      rows = batch.pluck(:id).map { |contact_id| attributes.merge(contact_id: contact_id, marked_at: now) }
+      rows = batch.pluck(:id).map { |contact_id| attributes.merge(contact_id: contact_id, marked_at: now, status_changed_at: now) }
       CrmLeadMark.insert_all(rows, unique_by: :contact_id) if rows.any? # rubocop:disable Rails/SkipsModelValidations
     end
   end

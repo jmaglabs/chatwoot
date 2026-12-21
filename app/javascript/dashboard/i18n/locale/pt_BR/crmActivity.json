@@ -26,9 +26,12 @@
       "LEAD_MARKED": "{name} virou lead",
       "LEAD_UNMARKED": "{name} deixou de ser lead",
       "FOLLOWUP_STARTED": "Follow-up \"{flow}\" começou na conversa #{id}",
-      "FOLLOWUP_ENDED": "Follow-up \"{flow}\" terminou na conversa #{id}"
+      "FOLLOWUP_ENDED": "Follow-up \"{flow}\" terminou na conversa #{id}",
+      "LEAD_STATUS_CHANGED": "{name} mudou de situação",
+      "LEAD_TEMPERATURE_CHANGED": "{name} mudou de temperatura"
     },
     "STAGE_MOVE": "{from} → {to}",
-    "FOLLOWUP_FAILED": "Falhou"
+    "FOLLOWUP_FAILED": "Falhou",
+    "LEAD_FROM_CARD": "pelo card {title}"
   }
 }

@@ -128,6 +128,8 @@ bulk_operations:
                   - unblock
                   - delete
                   - export
+                  - set_lead_status
+                  - set_lead_temperature
                 description: Ação. Empresas só aceitam `delete`
                 example: add_labels
               labels:
@@ -137,6 +139,18 @@ bulk_operations:
                 description: Etiquetas, nas ações de etiqueta
                 example:
                   - vendas
+              value:
+                type: string
+                description: Nova situação ou temperatura, nas ações de lead. Vazio tira a temperatura
+                example: hot
+              lost_reason:
+                type: string
+                description: Motivo, obrigatório quando a nova situação é `lost`
+                example: price
+              lost_reason_text:
+                type: string
+                description: Texto do motivo, obrigatório quando `lost_reason` é `other`
+                example: Mudou de cidade
               confirm_count:
                 type: integer
                 description: Quantidade, obrigatória para excluir
@@ -172,7 +186,7 @@ bulk_operations:
             schema:
               $ref: '#/components/schemas/api_error'
       '422':
-        description: A ação não vale, a seleção está vazia, faltam etiquetas ou o número não confere.
+        description: A ação não vale, a seleção está vazia, faltam etiquetas, o valor do lead não vale ou o número não confere.
         content:
           application/json:
             schema:

@@ -11,6 +11,23 @@ get:
     - $ref: '#/components/parameters/account_id'
     - $ref: '#/components/parameters/contact_sort_param'
     - $ref: '#/components/parameters/page'
+    - name: leads
+      in: query
+      description: List only the contacts marked as leads. The answer brings `lead_mark` in each contact and `lead_counts` in `meta`
+      schema:
+        type: boolean
+    - name: lead_status
+      in: query
+      description: Situation of the lead, together with `leads`. `open` is every lead that is not a customer nor lost
+      schema:
+        type: string
+        enum: [new, contacted, qualified, customer, lost, open]
+    - name: lead_temperature
+      in: query
+      description: Temperature of the lead, together with `leads`. `none` is a lead without a temperature
+      schema:
+        type: string
+        enum: [hot, warm, cold, none]
   responses:
     '200':
       description: Success

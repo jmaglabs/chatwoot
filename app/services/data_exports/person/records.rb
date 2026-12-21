@@ -2,10 +2,13 @@
 # linhas com uma lista fechada de campos: token, segredo, dado de outro cliente e
 # dado de agente além do nome nunca entram.
 class DataExports::Person::Records
+  include DataExports::Person::LeadRecords
+
   # Texto livre da equipe. Sai só com a opção "incluir anotações internas".
   INTERNAL_SECTIONS = %i[notes reminders support_cases ai_handoffs knowledge_suggestions].freeze
-  SECTIONS = %i[channels lead_marks lead_forms ad_clicks conversion_events opt_outs tasks calls video_calls satisfaction_surveys
-                campaigns follow_ups scheduled_messages ai_memories ai_handoffs notes reminders support_cases knowledge_suggestions].freeze
+  SECTIONS = %i[channels lead_marks lead_changes lead_forms ad_clicks conversion_events opt_outs tasks calls video_calls
+                satisfaction_surveys campaigns follow_ups scheduled_messages ai_memories ai_handoffs notes reminders support_cases
+                knowledge_suggestions].freeze
   # Nestes canais o ID da pessoa no canal serve de credencial do chat: não sai.
   PRIVATE_SOURCE_CHANNELS = %w[Channel::WebWidget Channel::Api].freeze
   SECRET_KEY = /token|secret|password|hash|signature|hmac/i
@@ -73,13 +76,6 @@ class DataExports::Person::Records
       channel = record.inbox&.channel_type.to_s
       source_id = record.source_id unless PRIVATE_SOURCE_CHANNELS.include?(channel)
       { inbox: record.inbox&.name, channel: channel.demodulize.underscore, source_id: source_id, created_at: record.created_at }
-    end
-  end
-
-  def lead_marks
-    owned(CrmLeadMark).includes(:marked_by, :unmarked_by).map do |mark|
-      { active: mark.active, origin: mark.origin, origin_name: mark.origin_name, marked_at: mark.marked_at,
-        marked_by: mark.marked_by&.available_name, unmarked_at: mark.unmarked_at, unmarked_by: mark.unmarked_by&.available_name }
     end
   end
 

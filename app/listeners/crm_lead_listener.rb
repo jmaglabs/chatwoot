@@ -29,7 +29,20 @@ class CrmLeadListener < BaseListener
     Crm::Leads::RuleEngine.new(event.data[:contact]).lead_received(event.data[:lead_source])
   end
 
+  def crm_task_created(event)
+    sync_with_card(event)
+  end
+
+  def crm_task_updated(event)
+    sync_with_card(event) if event.data[:changed_attributes].intersect?(%w[stage_id contact_id])
+  end
+
   private
+
+  # A won or lost card moves the lead of its contact along.
+  def sync_with_card(event)
+    Crm::Leads::CardSync.new(event.data[:task]).perform
+  end
 
   # Renaming a label also swaps it on every record that has it. That is not
   # someone adding a label: the old title no longer exists in the account.

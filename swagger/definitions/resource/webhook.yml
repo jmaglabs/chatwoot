@@ -27,7 +27,8 @@ properties:
         "conversation_typing_off",
         "article_created",
         "article_updated",
-        "article_deleted"
+        "article_deleted",
+        "crm_lead_updated"
       ]
     description: The list of subscribed events
   secret:

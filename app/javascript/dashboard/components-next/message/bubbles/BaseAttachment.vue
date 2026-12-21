@@ -30,7 +30,8 @@ const senderName = computed(() => {
 
 <template>
   <BaseBubble class="overflow-hidden p-3" data-bubble-name="attachment">
-    <div class="grid gap-4 min-w-64">
+    <!-- 7.5rem: avatar, margins and padding around the bubble on a phone. -->
+    <div class="grid gap-4 min-w-[min(16rem,calc(100vw-7.5rem))]">
       <div class="grid gap-3">
         <div
           class="size-8 rounded-lg grid place-content-center"

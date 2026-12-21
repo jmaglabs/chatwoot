@@ -215,6 +215,13 @@ const callBackNow = () => {
               >
                 {{ t('CALL_LOG.ROW.AGENT', { name: call.agent.name }) }}
               </span>
+              <span
+                v-if="call.menu_choice"
+                class="text-xs break-words text-n-slate-11"
+                data-testid="twilio-call-panel-menu-choice"
+              >
+                {{ t('CALL_MENUS.CALL.CHOSE', { choice: call.menu_choice }) }}
+              </span>
             </dd>
           </div>
           <div class="flex flex-col min-w-0 gap-0.5">

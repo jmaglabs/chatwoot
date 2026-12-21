@@ -785,7 +785,7 @@ contacts_crm_lead:
       - Leads e fontes de captação
     operationId: ver-lead-do-contato
     summary: Ver se o contato é lead
-    description: Mostra se o contato é um lead, de onde veio e os cartões dele.
+    description: Mostra se o contato é um lead, de onde veio, a situação e a temperatura.
     x-new: true
     x-permission: agent
     x-module: crm_leads
@@ -850,6 +850,93 @@ contacts_crm_lead:
               $ref: '#/components/schemas/api_error'
       '404':
         description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Leads e fontes de captação
+    operationId: alterar-lead-do-contato
+    summary: Mudar situação ou temperatura
+    description: Muda a situação ou a temperatura do lead. Envie só o que quer mudar. Para `lost`, o motivo é obrigatório. Reabrir é voltar para `new`, `contacted` ou `qualified`.
+    x-new: true
+    x-permission: agent
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status:
+                type: string
+                enum:
+                  - new
+                  - contacted
+                  - qualified
+                  - customer
+                  - lost
+                description: 'Situação: novo, em contato, qualificado, cliente ou perdido'
+                example: qualified
+              temperature:
+                type: string
+                enum:
+                  - hot
+                  - warm
+                  - cold
+                  - ''
+                description: 'Temperatura: quente, morno ou frio. Vazio tira a temperatura'
+                example: hot
+              lost_reason:
+                type: string
+                enum:
+                  - price
+                  - no_answer
+                  - competitor
+                  - not_interested
+                  - bad_fit
+                  - other
+                description: Motivo da perda, obrigatório quando `status` é `lost`
+                example: price
+              lost_reason_text:
+                type: string
+                description: Texto do motivo, obrigatório quando `lost_reason` é `other`
+                example: Mudou de cidade
+          example:
+            status: qualified
+            temperature: hot
+    responses:
+      '200':
+        description: Lead alterado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_contact_lead'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: O contato não é lead, um valor não vale ou faltou o motivo da perda.
         content:
           application/json:
             schema:
@@ -1449,6 +1536,72 @@ lead_rules_existing_contacts:
               $ref: '#/components/schemas/api_error'
       '404':
         description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+won_card_leads:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Leads e fontes de captação
+    operationId: contar-leads-com-cartao-ganho
+    summary: Contar leads que já ganharam
+    description: Quantos leads abertos já têm um cartão ganho e ainda não estão como cliente.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                count:
+                  type: integer
+                  description: Quantidade
+                  example: 1
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Leads e fontes de captação
+    operationId: converter-leads-com-cartao-ganho
+    summary: Converter leads que já ganharam
+    description: Passa para cliente os leads abertos que já têm um cartão ganho, com a data do cartão. Roda em segundo plano.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '202':
+        description: Pedido na fila
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
         content:
           application/json:
             schema:

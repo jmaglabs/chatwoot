@@ -119,6 +119,16 @@ export const NAV_HUB_ITEMS = [
     icon: 'i-lucide-layout-template',
     route: 'settings_templates',
   },
+  {
+    // Phone menus by keys (URA) of the Twilio call inboxes: set up once, used
+    // on every call, so it lives with the service setup, not in the sidebar.
+    hub: 'service',
+    section: 'SERVICE_SETUP',
+    key: 'CALL_MENUS',
+    icon: 'i-lucide-list-tree',
+    route: 'settings_call_menus',
+    activeOn: ['settings_call_menus_new', 'settings_call_menus_edit'],
+  },
 
   // CRM
   {

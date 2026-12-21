@@ -237,6 +237,7 @@ Rails.application.routes.draw do
                 post :existing_contacts, action: :mark_existing_contacts
               end
             end
+            resource :won_card_leads, only: [:show, :create]
             resources :funnels, only: [:index, :show, :create, :update, :destroy] do
               resources :stages, only: [:index, :create, :update, :destroy] do
                 post :reorder, on: :collection
@@ -331,6 +332,11 @@ Rails.application.routes.draw do
               resource :contact_info_request, only: [:show, :create]
               resources :whatsapp_flows, only: [:index, :create]
               resource :payment_request, only: [:show, :create]
+              resource :shared_attachment, only: [:show] do
+                post :location
+                post :contacts
+                post :map_link
+              end
               resources :assignments, only: [:create]
               resources :labels, only: [:create, :index]
               resources :crm_tasks, only: [:index, :create]
@@ -427,7 +433,7 @@ Rails.application.routes.draw do
               resources :notes
               resource :blacklist, only: [:show, :create, :destroy]
               resource :crm_opt_out, only: [:show, :create, :destroy]
-              resource :crm_lead, only: [:show, :create, :destroy]
+              resource :crm_lead, only: [:show, :create, :update, :destroy]
               resource :anonymization, only: [:show, :create]
               get :attachments, to: 'attachments#index'
             end
@@ -473,6 +479,9 @@ Rails.application.routes.draw do
             collection do
               get :twilio_call
             end
+          end
+          resources :twilio_voice_menus, only: [:index, :show, :create, :update, :destroy] do
+            post :duplicate, on: :member
           end
           resources :twilio_voice_calls, only: [:index, :show, :create] do
             collection do
@@ -939,7 +948,7 @@ Rails.application.routes.draw do
     post 'voice/outbound', to: 'voice_calls#outbound', as: :voice_outbound
     post 'voice/:webhook_token/incoming', to: 'voice_calls#incoming', as: :voice_incoming
     post 'voice/:webhook_token/:event', to: 'voice_calls#event', as: :voice_event,
-                                        constraints: { event: /status|dial_complete|conference|recording|ai_done/ }
+                                        constraints: { event: /status|dial_complete|conference|recording|ai_done|menu/ }
     # Media Stream WebSocket of a call answered by the AI (rack.hijack inside Puma)
     get 'voice/:webhook_token/media_stream', to: ->(env) { TwilioVoice::Ai::StreamEndpoint.call(env) }, as: :voice_media_stream
   end

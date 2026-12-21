@@ -1,20 +1,24 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useLeadMark } from 'dashboard/composables/useLeadMark';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import BulkLabelPicker from 'dashboard/components-next/listing/BulkLabelPicker.vue';
 import RowMenu from 'dashboard/components-next/listing/RowMenu.vue';
 
-// What can be done with the marked contacts. Emits run({ action, labels }).
+// What can be done with the marked contacts. Emits run({ action, labels, field, value });
+// `field` and `value` are the new situation or temperature of leads.
 defineProps({
+  isLeadsView: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['run']);
 
 const { t } = useI18n();
+const { leadOptions } = useLeadMark();
 const { can } = usePolicy();
 const canEdit = computed(() => can('contact_edit'));
 
@@ -39,9 +43,29 @@ const moreActions = computed(() => [
       ]
     : []),
 ]);
+
+const LEAD_MENUS = [
+  { field: 'status', icon: 'i-lucide-list-checks' },
+  { field: 'temperature', icon: 'i-lucide-thermometer' },
+];
+const setLead = (field, value) =>
+  emit('run', { action: `set_lead_${field}`, field, value });
 </script>
 
 <template>
+  <template v-if="isLeadsView && canEdit">
+    <RowMenu
+      v-for="{ field, icon } in LEAD_MENUS"
+      :key="field"
+      :items="leadOptions(field)"
+      :label="t(`CRM_LEADS.BULK.${field.toUpperCase()}`)"
+      :icon="icon"
+      show-label
+      :disabled="disabled"
+      :data-testid="`bulk-lead-${field}`"
+      @select="setLead(field, $event)"
+    />
+  </template>
   <BulkLabelPicker
     v-if="canEdit"
     :label="t('LISTING.BULK.ADD_LABELS')"

@@ -3055,6 +3055,44 @@
           },
           {
             "$ref": "#/components/parameters/page"
+          },
+          {
+            "name": "leads",
+            "in": "query",
+            "description": "List only the contacts marked as leads. The answer brings `lead_mark` in each contact and `lead_counts` in `meta`",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "lead_status",
+            "in": "query",
+            "description": "Situation of the lead, together with `leads`. `open` is every lead that is not a customer nor lost",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "contacted",
+                "qualified",
+                "customer",
+                "lost",
+                "open"
+              ]
+            }
+          },
+          {
+            "name": "lead_temperature",
+            "in": "query",
+            "description": "Temperature of the lead, together with `leads`. `none` is a lead without a temperature",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hot",
+                "warm",
+                "cold",
+                "none"
+              ]
+            }
           }
         ],
         "responses": {
@@ -20607,7 +20645,7 @@
         ],
         "operationId": "ver-lead-do-contato",
         "summary": "Ver se o contato é lead",
-        "description": "Mostra se o contato é um lead, de onde veio e os cartões dele.",
+        "description": "Mostra se o contato é um lead, de onde veio, a situação e a temperatura.",
         "x-new": true,
         "x-permission": "agent",
         "x-module": "crm_leads",
@@ -20713,6 +20751,134 @@
           },
           "404": {
             "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Leads e fontes de captação"
+        ],
+        "operationId": "alterar-lead-do-contato",
+        "summary": "Mudar situação ou temperatura",
+        "description": "Muda a situação ou a temperatura do lead. Envie só o que quer mudar. Para `lost`, o motivo é obrigatório. Reabrir é voltar para `new`, `contacted` ou `qualified`.",
+        "x-new": true,
+        "x-permission": "agent",
+        "x-module": "crm_leads",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "new",
+                      "contacted",
+                      "qualified",
+                      "customer",
+                      "lost"
+                    ],
+                    "description": "Situação: novo, em contato, qualificado, cliente ou perdido",
+                    "example": "qualified"
+                  },
+                  "temperature": {
+                    "type": "string",
+                    "enum": [
+                      "hot",
+                      "warm",
+                      "cold",
+                      ""
+                    ],
+                    "description": "Temperatura: quente, morno ou frio. Vazio tira a temperatura",
+                    "example": "hot"
+                  },
+                  "lost_reason": {
+                    "type": "string",
+                    "enum": [
+                      "price",
+                      "no_answer",
+                      "competitor",
+                      "not_interested",
+                      "bad_fit",
+                      "other"
+                    ],
+                    "description": "Motivo da perda, obrigatório quando `status` é `lost`",
+                    "example": "price"
+                  },
+                  "lost_reason_text": {
+                    "type": "string",
+                    "description": "Texto do motivo, obrigatório quando `lost_reason` é `other`",
+                    "example": "Mudou de cidade"
+                  }
+                }
+              },
+              "example": {
+                "status": "qualified",
+                "temperature": "hot"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lead alterado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/crm_contact_lead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "O contato não é lead, um valor não vale ou faltou o motivo da perda.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21611,6 +21777,115 @@
           },
           "404": {
             "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/crm/won_card_leads": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Leads e fontes de captação"
+        ],
+        "operationId": "contar-leads-com-cartao-ganho",
+        "summary": "Contar leads que já ganharam",
+        "description": "Quantos leads abertos já têm um cartão ganho e ainda não estão como cliente.",
+        "x-new": true,
+        "x-permission": "administrator",
+        "x-module": "crm_leads",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido atendido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "description": "Quantidade",
+                      "example": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Leads e fontes de captação"
+        ],
+        "operationId": "converter-leads-com-cartao-ganho",
+        "summary": "Converter leads que já ganharam",
+        "description": "Passa para cliente os leads abertos que já têm um cartão ganho, com a data do cartão. Roda em segundo plano.",
+        "x-new": true,
+        "x-permission": "administrator",
+        "x-module": "crm_leads",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Pedido na fila"
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
             "content": {
               "application/json": {
                 "schema": {
@@ -35048,6 +35323,423 @@
         }
       }
     },
+    "/api/v1/accounts/{account_id}/conversations/{conversation_id}/shared_attachment": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        },
+        {
+          "name": "conversation_id",
+          "in": "path",
+          "required": true,
+          "description": "Número da conversa (o `id` que a API mostra)",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "ver-se-pode-enviar-local-ou-contato",
+        "summary": "Ver se dá para enviar localização ou contato",
+        "description": "Diz o que a caixa de entrada aceita e se a conversa pode receber agora.",
+        "x-new": true,
+        "x-permission": "agent",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido atendido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "can_reply": {
+                      "type": "boolean",
+                      "description": "Se dá para enviar mensagem livre ao cliente agora",
+                      "example": true
+                    },
+                    "kinds": {
+                      "type": "array",
+                      "description": "O que a caixa aceita. Vazio quando o canal não tem esse tipo de mensagem",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "location",
+                          "contact"
+                        ]
+                      },
+                      "example": [
+                        "location",
+                        "contact"
+                      ]
+                    },
+                    "blocked_reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Motivo do bloqueio, ou nulo quando está liberado",
+                      "example": "outside_hours"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/conversations/{conversation_id}/shared_attachment/location": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        },
+        {
+          "name": "conversation_id",
+          "in": "path",
+          "required": true,
+          "description": "Número da conversa (o `id` que a API mostra)",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "enviar-localizacao",
+        "summary": "Enviar localização",
+        "description": "Envia ao cliente um ponto no mapa, com nome e endereço opcionais.",
+        "x-new": true,
+        "x-permission": "agent",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "latitude",
+                  "longitude"
+                ],
+                "properties": {
+                  "latitude": {
+                    "type": "number",
+                    "description": "De -90 a 90",
+                    "example": -23.5505
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "description": "De -180 a 180",
+                    "example": -46.6333
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Nome do local, até 100 caracteres",
+                    "example": "Loja do centro"
+                  },
+                  "address": {
+                    "type": "string",
+                    "description": "Endereço, até 255 caracteres",
+                    "example": "Praça da Sé, São Paulo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mensagem criada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "ID do registro",
+                      "example": 12
+                    },
+                    "conversation_id": {
+                      "type": "integer",
+                      "description": "Número da conversa",
+                      "example": 128
+                    },
+                    "message_type": {
+                      "type": "integer",
+                      "description": "Tipo da mensagem",
+                      "example": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Situação",
+                      "example": "sent"
+                    },
+                    "attachments": {
+                      "type": "array",
+                      "description": "O local ou o contato enviado",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Janela de 24 horas fechada, envios pausados ou algum dado inválido. O motivo vem em `error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/conversations/{conversation_id}/shared_attachment/contacts": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        },
+        {
+          "name": "conversation_id",
+          "in": "path",
+          "required": true,
+          "description": "Número da conversa (o `id` que a API mostra)",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "enviar-contatos",
+        "summary": "Enviar contatos",
+        "description": "Envia ao cliente contatos já cadastrados na conta, uma mensagem para cada um. Os dados saem do cadastro. Só para quem pode ver os contatos.",
+        "x-new": true,
+        "x-permission": "agent",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "contact_ids"
+                ],
+                "properties": {
+                  "contact_ids": {
+                    "type": "array",
+                    "description": "IDs dos contatos, até 10. Todos precisam ter telefone",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "example": [
+                      45,
+                      46
+                    ]
+                  },
+                  "include_email": {
+                    "type": "boolean",
+                    "description": "Enviar também o e-mail do contato",
+                    "example": false
+                  },
+                  "include_company": {
+                    "type": "boolean",
+                    "description": "Enviar também a empresa do contato",
+                    "example": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mensagens criadas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "payload": {
+                      "type": "array",
+                      "description": "Uma mensagem para cada contato",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "description": "ID do registro",
+                            "example": 12
+                          },
+                          "conversation_id": {
+                            "type": "integer",
+                            "description": "Número da conversa",
+                            "example": 128
+                          },
+                          "message_type": {
+                            "type": "integer",
+                            "description": "Tipo da mensagem",
+                            "example": 1
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "Situação",
+                            "example": "sent"
+                          },
+                          "attachments": {
+                            "type": "array",
+                            "description": "O local ou o contato enviado",
+                            "items": {
+                              "type": "object"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Janela de 24 horas fechada, envios pausados ou algum dado inválido. O motivo vem em `error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounts/{account_id}/conversations/{conversation_id}/video_call": {
       "parameters": [
         {
@@ -44994,7 +45686,9 @@
                       "block",
                       "unblock",
                       "delete",
-                      "export"
+                      "export",
+                      "set_lead_status",
+                      "set_lead_temperature"
                     ],
                     "description": "Ação. Empresas só aceitam `delete`",
                     "example": "add_labels"
@@ -45008,6 +45702,21 @@
                     "example": [
                       "vendas"
                     ]
+                  },
+                  "value": {
+                    "type": "string",
+                    "description": "Nova situação ou temperatura, nas ações de lead. Vazio tira a temperatura",
+                    "example": "hot"
+                  },
+                  "lost_reason": {
+                    "type": "string",
+                    "description": "Motivo, obrigatório quando a nova situação é `lost`",
+                    "example": "price"
+                  },
+                  "lost_reason_text": {
+                    "type": "string",
+                    "description": "Texto do motivo, obrigatório quando `lost_reason` é `other`",
+                    "example": "Mudou de cidade"
                   },
                   "confirm_count": {
                     "type": "integer",
@@ -45068,7 +45777,7 @@
             }
           },
           "422": {
-            "description": "A ação não vale, a seleção está vazia, faltam etiquetas ou o número não confere.",
+            "description": "A ação não vale, a seleção está vazia, faltam etiquetas, o valor do lead não vale ou o número não confere.",
             "content": {
               "application/json": {
                 "schema": {
@@ -49114,7 +49823,8 @@
                 "conversation_typing_off",
                 "article_created",
                 "article_updated",
-                "article_deleted"
+                "article_deleted",
+                "crm_lead_updated"
               ]
             },
             "description": "The list of subscribed events"
@@ -52231,7 +52941,8 @@
                 "conversation_typing_off",
                 "article_created",
                 "article_updated",
-                "article_deleted"
+                "article_deleted",
+                "crm_lead_updated"
               ]
             },
             "description": "The events you want to subscribe to.",
@@ -57044,6 +57755,73 @@
             "type": "boolean",
             "description": "Se o contato é lead",
             "example": false
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "lead_source",
+              "manual"
+            ],
+            "description": "De onde veio a marca",
+            "example": "rule"
+          },
+          "origin_name": {
+            "type": "string",
+            "description": "Nome da regra, da fonte ou da pessoa que marcou",
+            "example": "Anúncio"
+          },
+          "marked_at": {
+            "type": "string",
+            "description": "Quando virou lead",
+            "example": "2026-12-21T12:00:00Z"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "contacted",
+              "qualified",
+              "customer",
+              "lost"
+            ],
+            "description": "Situação do lead",
+            "example": "customer"
+          },
+          "status_changed_at": {
+            "type": "string",
+            "description": "Quando a situação mudou pela última vez",
+            "example": "2026-12-21T12:00:00Z"
+          },
+          "status_changed_by_name": {
+            "type": "string",
+            "description": "Quem mudou a situação",
+            "example": "Ana Souza"
+          },
+          "status_from_card": {
+            "type": "boolean",
+            "description": "Se a situação veio de um cartão ganho ou perdido",
+            "example": false
+          },
+          "temperature": {
+            "type": "string",
+            "enum": [
+              "hot",
+              "warm",
+              "cold"
+            ],
+            "description": "Temperatura do lead. Vem vazia quando ninguém definiu",
+            "example": "hot"
+          },
+          "lost_reason": {
+            "type": "string",
+            "description": "Motivo da perda, só quando a situação é `lost`",
+            "example": "price"
+          },
+          "lost_reason_text": {
+            "type": "string",
+            "description": "Texto do motivo, só quando a situação é `lost`",
+            "example": "Mudou de cidade"
           }
         }
       },

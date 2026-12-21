@@ -7,6 +7,17 @@
 # `*` stands for any text and is only for whole areas (no verb). Everything else is one exact route per line.
 
 internal:
+  - reason: 'Abrir link curto do Google Maps: usado só pela janela Enviar localização da conversa.'
+    routes:
+      - POST /api/v1/accounts/:account_id/conversations/:conversation_id/shared_attachment/map_link
+  - reason: 'Menus de atendimento (URA) das ligações Twilio: criar, editar, duplicar e excluir, usados só pela tela Ver tudo em Atendimento > Menus de atendimento, só por administradores.'
+    routes:
+      - GET /api/v1/accounts/:account_id/twilio_voice_menus
+      - POST /api/v1/accounts/:account_id/twilio_voice_menus
+      - GET /api/v1/accounts/:account_id/twilio_voice_menus/:id
+      - PATCH /api/v1/accounts/:account_id/twilio_voice_menus/:id
+      - DELETE /api/v1/accounts/:account_id/twilio_voice_menus/:id
+      - POST /api/v1/accounts/:account_id/twilio_voice_menus/:id/duplicate
   - reason: 'Detalhe de uma ligação de telefone (Twilio) para o painel da tela Ligações; a lista pública já está em /call_logs.'
     routes:
       - GET /api/v1/accounts/:account_id/call_logs/twilio_call

@@ -26,9 +26,12 @@
       "LEAD_MARKED": "{name} became a lead",
       "LEAD_UNMARKED": "{name} is no longer a lead",
       "FOLLOWUP_STARTED": "Follow-up \"{flow}\" started in conversation #{id}",
-      "FOLLOWUP_ENDED": "Follow-up \"{flow}\" ended in conversation #{id}"
+      "FOLLOWUP_ENDED": "Follow-up \"{flow}\" ended in conversation #{id}",
+      "LEAD_STATUS_CHANGED": "{name} changed status",
+      "LEAD_TEMPERATURE_CHANGED": "{name} changed temperature"
     },
     "STAGE_MOVE": "{from} → {to}",
-    "FOLLOWUP_FAILED": "Failed"
+    "FOLLOWUP_FAILED": "Failed",
+    "LEAD_FROM_CARD": "from the card {title}"
   }
 }
