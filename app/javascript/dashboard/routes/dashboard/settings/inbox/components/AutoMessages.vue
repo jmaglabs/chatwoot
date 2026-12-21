@@ -1,9 +1,10 @@
 <script setup>
-// Saudação e ausência of a WhatsApp inbox, like WhatsApp Business: the greeting
-// (and when it goes again), "away now", the away periods with their message and
+// Tab "Saudação e horários" of every inbox, like WhatsApp Business: the
+// greeting (and when it goes again), the business hours with their message
+// (WeeklyAvailability), "away now", the away periods with their message and
 // whether the AI agent tells the customer that nobody of the team is there
-// (InboxAutoReplies on the server). The message outside the business hours
-// stays in the Horário de funcionamento tab.
+// (InboxAutoReplies on the server). One button saves it all, so saving does
+// not throw away what was typed in another section.
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'vuex';
@@ -11,13 +12,15 @@ import { useAlert } from 'dashboard/composables';
 import SettingsToggleSection from 'dashboard/components-next/Settings/SettingsToggleSection.vue';
 import SettingsFieldSection from 'dashboard/components-next/Settings/SettingsFieldSection.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import Banner from 'dashboard/components-next/banner/Banner.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
+import WeeklyAvailability from './WeeklyAvailability.vue';
+import { autoReplyDelivery } from '../helpers/autoReplyDelivery';
 
 const props = defineProps({
   inbox: { type: Object, default: () => ({}) },
   showAi: { type: Boolean, default: false },
 });
-
-const emit = defineEmits(['openBusinessHours']);
 
 const MAX_MESSAGE = 1000;
 const MAX_PERIODS = 20;
@@ -34,6 +37,7 @@ const awayMessage = ref('');
 const periods = ref([]);
 const aiInforms = ref(true);
 const isSaving = ref(false);
+const hoursSection = ref(null);
 
 const setDefaults = () => {
   const settings = props.inbox.auto_reply_settings || {};
@@ -53,7 +57,10 @@ const setDefaults = () => {
 watch(() => props.inbox, setDefaults, { immediate: true });
 
 const timeZone = computed(() => props.inbox.auto_reply_time_zone || '');
-const businessHoursOn = computed(() => !!props.inbox.working_hours_enabled);
+// How the messages reach the customer on this channel; a voice inbox sends none.
+const delivery = computed(() => autoReplyDelivery(props.inbox));
+const isVoice = computed(() => delivery.value === 'VOICE');
+const showAiSection = computed(() => props.showAi && !isVoice.value);
 
 const resendOptions = computed(() =>
   RESEND_OPTIONS.map(days => ({
@@ -85,7 +92,8 @@ const hasError = computed(
   () =>
     periods.value.some(period => periodError(period)) ||
     (greetingEnabled.value && !greetingMessage.value.trim()) ||
-    awayMessage.value.length > MAX_MESSAGE
+    awayMessage.value.length > MAX_MESSAGE ||
+    !!hoursSection.value?.hasError
 );
 
 const canAddPeriod = computed(() => periods.value.length < MAX_PERIODS);
@@ -111,6 +119,7 @@ const save = async () => {
       formData: false,
       greeting_enabled: greetingEnabled.value,
       greeting_message: greetingMessage.value,
+      ...(hoursSection.value?.buildPayload() || {}),
       auto_reply_settings: {
         away_now: awayNow.value,
         away_message: awayMessage.value.trim(),
@@ -134,8 +143,27 @@ const save = async () => {
 </script>
 
 <template>
-  <form class="mx-6 flex flex-col gap-6 pb-6" @submit.prevent="save">
-    <section class="flex flex-col gap-3">
+  <form class="mx-6 flex flex-col gap-8 pb-6" @submit.prevent="save">
+    <Banner
+      :color="isVoice ? 'amber' : 'slate'"
+      data-test-id="auto-messages-delivery"
+    >
+      <div class="flex items-start gap-3 text-start">
+        <Icon
+          :icon="isVoice ? 'i-lucide-triangle-alert' : 'i-lucide-send'"
+          class="flex-shrink-0 size-4 mt-0.5"
+        />
+        <span class="min-w-0 break-words">
+          {{ t(`INBOX_MGMT.AUTO_MESSAGES.DELIVERY.${delivery}`) }}
+        </span>
+      </div>
+    </Banner>
+
+    <section
+      v-if="!isVoice"
+      id="inbox-section-greeting"
+      class="flex flex-col gap-3 scroll-mt-4"
+    >
       <h3 class="text-heading-2 text-n-slate-12">
         {{ t('INBOX_MGMT.AUTO_MESSAGES.GREETING.TITLE') }}
       </h3>
@@ -176,7 +204,26 @@ const save = async () => {
       </SettingsToggleSection>
     </section>
 
-    <section class="flex flex-col gap-3">
+    <section
+      id="inbox-section-business-hours"
+      class="flex flex-col gap-3 scroll-mt-4"
+    >
+      <div class="flex flex-col gap-1">
+        <h3 class="text-heading-2 text-n-slate-12">
+          {{ t('INBOX_MGMT.AUTO_MESSAGES.BUSINESS_HOURS.TITLE') }}
+        </h3>
+        <p class="text-body-main text-n-slate-11 mb-0">
+          {{ t('INBOX_MGMT.AUTO_MESSAGES.BUSINESS_HOURS.INTRO') }}
+        </p>
+      </div>
+      <WeeklyAvailability ref="hoursSection" :inbox="inbox" />
+    </section>
+
+    <section
+      v-if="!isVoice"
+      id="inbox-section-away"
+      class="flex flex-col gap-3 scroll-mt-4"
+    >
       <h3 class="text-heading-2 text-n-slate-12">
         {{ t('INBOX_MGMT.AUTO_MESSAGES.AWAY.TITLE') }}
       </h3>
@@ -294,34 +341,13 @@ const save = async () => {
           />
         </div>
       </div>
-
-      <div
-        class="flex flex-col gap-2 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div class="flex flex-col gap-1">
-          <span class="text-heading-3 text-n-slate-12">
-            {{ t('INBOX_MGMT.AUTO_MESSAGES.BUSINESS_HOURS.TITLE') }}
-          </span>
-          <span class="text-body-main text-n-slate-11">
-            {{
-              businessHoursOn
-                ? t('INBOX_MGMT.AUTO_MESSAGES.BUSINESS_HOURS.ON')
-                : t('INBOX_MGMT.AUTO_MESSAGES.BUSINESS_HOURS.OFF')
-            }}
-          </span>
-        </div>
-        <NextButton
-          type="button"
-          slate
-          faded
-          sm
-          :label="t('INBOX_MGMT.AUTO_MESSAGES.BUSINESS_HOURS.OPEN')"
-          @click="emit('openBusinessHours')"
-        />
-      </div>
     </section>
 
-    <section v-if="showAi" class="flex flex-col gap-3">
+    <section
+      v-if="showAiSection"
+      id="inbox-section-ai"
+      class="flex flex-col gap-3 scroll-mt-4"
+    >
       <h3 class="text-heading-2 text-n-slate-12">
         {{ t('INBOX_MGMT.AUTO_MESSAGES.AI.TITLE') }}
       </h3>

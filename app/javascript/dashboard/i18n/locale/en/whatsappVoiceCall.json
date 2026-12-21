@@ -39,7 +39,7 @@
       "RETRY": "Try again",
       "SAVE_ERROR": "Could not save the call settings",
       "ADMIN_ONLY": "Only account administrators can change calls.",
-      "OPEN_CONFIGURATION": "Open the Configuration tab",
+      "OPEN_CONFIGURATION": "Open the Connection and safety tab",
       "SUMMARY": {
         "WORKING": "Calls are working",
         "WORKING_BODY": "When a customer calls, it rings for whoever is Online: agents of this inbox and administrators.",
@@ -78,9 +78,9 @@
         "DISABLED_OK": "Calling turned off for the number",
         "CHANGE_ERROR": "Could not change calling for the number. Try again in a moment.",
         "ERRORS": {
-          "EXPIRED": "The connection with Meta expired. Update the API key on the Configuration tab.",
-          "PERMISSION": "This inbox token is not allowed to manage this number at Meta. Update the API key on the Configuration tab.",
-          "MISSING": "This inbox has no API key or phone number ID. Fill them in on the Configuration tab.",
+          "EXPIRED": "The connection with Meta expired. Update the API key on the Connection and safety tab.",
+          "PERMISSION": "This inbox token is not allowed to manage this number at Meta. Update the API key on the Connection and safety tab.",
+          "MISSING": "This inbox has no API key or phone number ID. Fill them in on the Connection and safety tab.",
           "NETWORK": "Could not reach Meta right now. Try again in a moment.",
           "LIMIT": "Meta did not turn it on: the number needs a limit of at least 2,000 customers per day. Check the limit in WhatsApp Manager and try again when it goes up.",
           "CALLS_FIELD": "Meta did not turn it on: the \"calls\" field is not subscribed in the Meta app. Subscribe it (see step 3) and try again.",

@@ -31,10 +31,28 @@ const inbox = (overrides = {}) => ({
   ...overrides,
 });
 
+const hoursError = { value: false };
+// The business hours section saves with the rest of the tab (buildPayload).
+const WeeklyAvailability = {
+  name: 'WeeklyAvailability',
+  template: '<div data-test-id="hours-section" />',
+  computed: {
+    hasError: () => hoursError.value,
+  },
+  methods: {
+    buildPayload: () => ({
+      working_hours_enabled: true,
+      out_of_office_message: 'Fora do horário.',
+      working_hours: [],
+      timezone: 'America/Sao_Paulo',
+    }),
+  },
+};
+
 const mountIt = (props = {}) =>
   mount(AutoMessages, {
     props: { inbox: inbox(), showAi: true, ...props },
-    global: { stubs: { SettingsToggleSection: false } },
+    global: { stubs: { SettingsToggleSection: false, WeeklyAvailability } },
   });
 
 const save = async wrapper => {
@@ -47,6 +65,7 @@ describe('AutoMessages', () => {
     dispatch.mockReset();
     dispatch.mockResolvedValue({});
     alert.mockReset();
+    hoursError.value = false;
   });
 
   it('shows the saved greeting, resend days and periods', () => {
@@ -63,7 +82,7 @@ describe('AutoMessages', () => {
     ).toHaveLength(1);
   });
 
-  it('saves the greeting and the away settings together', async () => {
+  it('saves the greeting, the business hours and the away settings together', async () => {
     const wrapper = mountIt();
     await wrapper
       .get('[data-test-id="auto-messages-away-message"]')
@@ -77,6 +96,10 @@ describe('AutoMessages', () => {
       formData: false,
       greeting_enabled: true,
       greeting_message: 'Olá!',
+      working_hours_enabled: true,
+      out_of_office_message: 'Fora do horário.',
+      working_hours: [],
+      timezone: 'America/Sao_Paulo',
       auto_reply_settings: {
         away_now: false,
         away_message: 'Voltamos segunda.',
@@ -128,5 +151,46 @@ describe('AutoMessages', () => {
 
     expect(on.text()).toContain('INBOX_MGMT.AUTO_MESSAGES.AI.TOGGLE');
     expect(off.text()).not.toContain('INBOX_MGMT.AUTO_MESSAGES.AI.TOGGLE');
+  });
+
+  it('tells how the messages go on the channel of the inbox', () => {
+    const email = mountIt({ inbox: inbox({ channel_type: 'Channel::Email' }) });
+    const widget = mountIt({
+      inbox: inbox({ channel_type: 'Channel::WebWidget' }),
+    });
+
+    expect(
+      email.get('[data-test-id="auto-messages-delivery"]').text()
+    ).toContain('INBOX_MGMT.AUTO_MESSAGES.DELIVERY.EMAIL');
+    expect(
+      widget.get('[data-test-id="auto-messages-delivery"]').text()
+    ).toContain('INBOX_MGMT.AUTO_MESSAGES.DELIVERY.WEB');
+  });
+
+  it('keeps only the business hours on a voice inbox, which sends no messages', () => {
+    const wrapper = mountIt({
+      inbox: inbox({ channel_type: 'Channel::TwilioVoice' }),
+    });
+
+    expect(
+      wrapper.get('[data-test-id="auto-messages-delivery"]').text()
+    ).toContain('INBOX_MGMT.AUTO_MESSAGES.DELIVERY.VOICE');
+    expect(wrapper.find('[data-test-id="hours-section"]').exists()).toBe(true);
+    expect(
+      wrapper.find('[data-test-id="auto-messages-greeting"]').exists()
+    ).toBe(false);
+    expect(
+      wrapper.find('[data-test-id="auto-messages-away-message"]').exists()
+    ).toBe(false);
+    expect(wrapper.text()).not.toContain('INBOX_MGMT.AUTO_MESSAGES.AI.TOGGLE');
+  });
+
+  it('does not save while the business hours have an error', async () => {
+    hoursError.value = true;
+    const wrapper = mountIt();
+
+    await save(wrapper);
+
+    expect(dispatch).not.toHaveBeenCalled();
   });
 });

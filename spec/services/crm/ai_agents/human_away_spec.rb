@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-# The AI agent while nobody of the team answers the inbox (aba Saudação e ausência).
+# The AI agent while nobody of the team answers the inbox (aba Saudação e horários).
 RSpec.describe Crm::AiAgents::HumanAway do
   include ActiveJob::TestHelper
 

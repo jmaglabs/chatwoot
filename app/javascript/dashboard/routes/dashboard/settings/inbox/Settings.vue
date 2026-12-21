@@ -22,9 +22,7 @@ import WahaStatusField from './channels/waha/WahaStatusField.vue';
 import { WHATSAPP_WEB_PROVIDER_NAMES } from 'shared/constants/whatsappWeb';
 import InboxHealthAPI from 'dashboard/api/inboxHealth';
 import PreChatFormSettings from './PreChatForm/Settings.vue';
-import WeeklyAvailability from './components/WeeklyAvailability.vue';
 import AutoMessages from './components/AutoMessages.vue';
-import GreetingsEditor from 'shared/components/GreetingsEditor.vue';
 import ConfigurationPage from './settingsPage/ConfigurationPage.vue';
 import BandwidthConfiguration from './settingsPage/BandwidthConfiguration.vue';
 import InboxReconnectionRequired from './components/InboxReconnectionRequired.vue';
@@ -62,6 +60,17 @@ import Widget from 'dashboard/modules/widget-preview/components/Widget.vue';
 import AccessToken from 'dashboard/routes/dashboard/settings/profile/AccessToken.vue';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { META_RESTRICTION_STATUS_URL } from 'dashboard/constants/globals';
+import { autoReplyDelivery } from './helpers/autoReplyDelivery';
+
+// Tabs merged into another one (21/12/2026): old address -> tab that has it
+// now. The old key is also the id of its section, so the page scrolls to it.
+export const TAB_ALIASES = {
+  'business-hours': 'auto-messages',
+  'bot-configuration': 'collaborators',
+  'whatsapp-health': 'configuration',
+  'twilio-health': 'configuration',
+  'crm-send-guards': 'configuration',
+};
 
 export default {
   components: {
@@ -78,13 +87,11 @@ export default {
     TwilioVoiceSettingsPage,
     CustomerSatisfactionPage,
     FacebookReauthorize,
-    GreetingsEditor,
     PreChatFormSettings,
     SettingIntroBanner,
     SettingsToggleSection,
     SettingsFieldSection,
     SettingsAccordion,
-    WeeklyAvailability,
     AutoMessages,
     SenderNameExamplePreview,
     LockToSingleConversationPreview,
@@ -116,8 +123,6 @@ export default {
     return {
       avatarFile: null,
       avatarUrl: '',
-      greetingEnabled: true,
-      greetingMessage: '',
       emailCollectEnabled: false,
       senderNameType: 'friendly',
       businessName: '',
@@ -243,54 +248,9 @@ export default {
       }
       return '';
     },
-    tabs() {
-      let visibleToAllChannelTabs = [
-        {
-          key: 'inbox-settings',
-          name: this.$t('INBOX_MGMT.TABS.SETTINGS'),
-        },
-        {
-          key: 'collaborators',
-          name: this.$t('INBOX_MGMT.TABS.COLLABORATORS'),
-        },
-      ];
-
-      // Saudação e ausência, like WhatsApp Business (greeting, away now, away periods).
-      if (this.isAWhatsAppChannel) {
-        visibleToAllChannelTabs = [
-          ...visibleToAllChannelTabs,
-          {
-            key: 'auto-messages',
-            name: this.$t('INBOX_MGMT.TABS.AUTO_MESSAGES'),
-          },
-        ];
-      }
-
-      visibleToAllChannelTabs = [
-        ...visibleToAllChannelTabs,
-        {
-          key: 'business-hours',
-          name: this.$t('INBOX_MGMT.TABS.BUSINESS_HOURS'),
-        },
-        {
-          key: 'csat',
-          name: this.$t('INBOX_MGMT.TABS.CSAT'),
-        },
-      ];
-
-      if (this.isAWebWidgetInbox) {
-        visibleToAllChannelTabs = [
-          ...visibleToAllChannelTabs,
-          {
-            key: 'pre-chat-form',
-            name: this.$t('INBOX_MGMT.TABS.PRE_CHAT_FORM'),
-          },
-        ];
-      }
-
-      // A Twilio SMS inbox's webhooks are checked on its Health tab; Twilio WhatsApp
-      // keeps this tab for template sync
-      if (
+    // Technical data of the channel (tokens, webhook, codes, mail servers).
+    showConnectionSection() {
+      return (
         this.isATwilioWhatsAppChannel ||
         this.isBandwidthInbox ||
         this.isALineChannel ||
@@ -298,85 +258,116 @@ export default {
         (this.isAnEmailChannel && !this.inbox.provider) ||
         this.shouldShowWhatsAppConfiguration ||
         this.isAWebWidgetInbox
-      ) {
-        visibleToAllChannelTabs = [
-          ...visibleToAllChannelTabs,
-          {
-            key: 'configuration',
-            name: this.$t('INBOX_MGMT.TABS.CONFIGURATION'),
-          },
-        ];
-      }
-
-      // AI agents (and the optional webhook bot) of the inbox: every channel,
-      // email included.
-      if (
+      );
+    },
+    healthSectionKey() {
+      if (this.shouldShowWhatsAppConfiguration) return 'whatsapp-health';
+      if (this.shouldShowTwilioHealth) return 'twilio-health';
+      return '';
+    },
+    showBotSection() {
+      return (
         this.isModuleOn(FEATURE_FLAGS.AI_AGENTS) ||
         this.isModuleOn(FEATURE_FLAGS.AGENT_BOTS)
-      ) {
-        visibleToAllChannelTabs = [
-          ...visibleToAllChannelTabs,
-          {
-            key: 'bot-configuration',
-            name: this.$t('INBOX_MGMT.TABS.BOT_CONFIGURATION'),
-          },
-        ];
-      }
-      if (this.shouldShowWhatsAppConfiguration) {
-        visibleToAllChannelTabs = [
-          ...visibleToAllChannelTabs,
-          {
-            key: 'whatsapp-health',
-            name: this.$t('INBOX_MGMT.TABS.ACCOUNT_HEALTH'),
-          },
-        ];
-      }
-
-      if (this.shouldShowTwilioHealth) {
-        visibleToAllChannelTabs = [
-          ...visibleToAllChannelTabs,
-          {
-            key: 'twilio-health',
-            name: this.$t('INBOX_MGMT.TABS.ACCOUNT_HEALTH'),
-          },
-        ];
-      }
-
-      // Received WhatsApp calls
+      );
+    },
+    // "Conexão e segurança"; only the safety brakes when the channel has no
+    // technical data nor health to show (WhatsApp QR Code, Telegram...).
+    hasConnectionData() {
+      return this.showConnectionSection || !!this.healthSectionKey;
+    },
+    callsTabKey() {
       if (
         this.isAWhatsAppCloudChannel &&
         this.isModuleOn(FEATURE_FLAGS.WHATSAPP_CALLS)
       ) {
-        visibleToAllChannelTabs = [
-          ...visibleToAllChannelTabs,
-          {
-            key: 'wa-voice-calls',
-            name: this.$t('WHATSAPP_VOICE_CALL.SETTINGS.TAB'),
-          },
-        ];
+        return 'wa-voice-calls';
       }
-
-      // "Ligação (Twilio)": credentials, ring time, recording and Twilio console URLs
       if (this.inbox.channel_type === INBOX_TYPES.TWILIO_VOICE) {
-        visibleToAllChannelTabs = [
-          ...visibleToAllChannelTabs,
-          {
-            key: 'twilio-voice',
-            name: this.$t('TWILIO_VOICE_CALL.CHANNEL.TAB'),
-          },
-        ];
+        return 'twilio-voice';
       }
-
-      // Pacing for automated sends (follow-ups, AI agents, campaigns); human replies are never held
-      visibleToAllChannelTabs = [
-        ...visibleToAllChannelTabs,
-        {
-          key: 'crm-send-guards',
-          name: this.$t('CRM_SEND_GUARDS.TAB'),
-        },
+      return '';
+    },
+    // Few tabs with plain names (pedido 21/12/2026): Geral, Quem atende,
+    // Saudação e horários, Pesquisa de satisfação, [Formulário antes do chat],
+    // Conexão e segurança, [Ligações]. The tabs that were merged keep their
+    // address as a section of the new tab (TAB_ALIASES).
+    tabs() {
+      const tab = (key, name) => ({ key, name: this.$t(name) });
+      const tabs = [
+        tab('inbox-settings', 'INBOX_MGMT.TABS.GENERAL'),
+        tab('collaborators', 'INBOX_MGMT.TABS.WHO_ANSWERS'),
+        tab('auto-messages', 'INBOX_MGMT.TABS.GREETING_AND_HOURS'),
+        tab('csat', 'INBOX_MGMT.TABS.SATISFACTION'),
       ];
-
-      return visibleToAllChannelTabs;
+      if (this.isAWebWidgetInbox) {
+        tabs.push(tab('pre-chat-form', 'INBOX_MGMT.TABS.PRE_CHAT'));
+      }
+      tabs.push(
+        tab(
+          'configuration',
+          this.hasConnectionData
+            ? 'INBOX_MGMT.TABS.CONNECTION'
+            : 'CRM_SEND_GUARDS.TAB'
+        )
+      );
+      if (this.callsTabKey) {
+        tabs.push(tab(this.callsTabKey, 'INBOX_MGMT.TABS.CALLS'));
+      }
+      return tabs;
+    },
+    // Sections of the open tab, for the "Nesta aba" links. The id of a
+    // section is the key of the tab it used to be, when there was one.
+    tabSections() {
+      const section = (id, label) => ({
+        id,
+        label: this.$t(`INBOX_MGMT.TAB_SECTIONS.${label}`),
+      });
+      if (this.selectedTabKey === 'collaborators') {
+        return [
+          section('collaborators', 'TEAM'),
+          this.showBotSection && section('bot-configuration', 'BOTS'),
+        ].filter(Boolean);
+      }
+      if (this.selectedTabKey === 'auto-messages') {
+        const sendsMessages = autoReplyDelivery(this.inbox) !== 'VOICE';
+        return [
+          sendsMessages && section('greeting', 'GREETING'),
+          section('business-hours', 'BUSINESS_HOURS'),
+          sendsMessages && section('away', 'AWAY'),
+          sendsMessages && this.aiAgentsOn && section('ai', 'AI'),
+        ].filter(Boolean);
+      }
+      if (this.selectedTabKey === 'configuration') {
+        return [
+          this.showConnectionSection && section('connection', 'CONNECTION'),
+          this.healthSectionKey && section(this.healthSectionKey, 'HEALTH'),
+          section('crm-send-guards', 'SEND_GUARDS'),
+        ].filter(Boolean);
+      }
+      return [];
+    },
+    // Title and short description on top of the open tab. The safety brakes
+    // page has its own title, so a tab with only it shows none.
+    tabIntro() {
+      const key = this.selectedTabKey;
+      if (!key) return null;
+      if (key === 'configuration' && !this.hasConnectionData) return null;
+      const intro = {
+        'inbox-settings': 'GENERAL',
+        collaborators: 'WHO_ANSWERS',
+        'auto-messages': 'GREETING_AND_HOURS',
+        csat: 'SATISFACTION',
+        'pre-chat-form': 'PRE_CHAT',
+        configuration: 'CONNECTION',
+        'wa-voice-calls': 'CALLS',
+        'twilio-voice': 'CALLS',
+      }[key];
+      if (!intro) return null;
+      return {
+        title: this.tabs[this.selectedTabIndex].name,
+        description: this.$t(`INBOX_MGMT.TAB_INTRO.${intro}`),
+      };
     },
     currentInboxId() {
       return this.$route.params.inboxId;
@@ -391,8 +382,7 @@ export default {
     bannerMaxWidth() {
       const narrowTabs = [
         'collaborators',
-        'bot-configuration',
-        'crm-send-guards',
+        'auto-messages',
         'wa-voice-calls',
         'twilio-voice',
       ];
@@ -432,15 +422,6 @@ export default {
         return this.$t('INBOX_MGMT.ADD.WEBSITE_NAME.PLACEHOLDER');
       }
       return this.$t('INBOX_MGMT.ADD.CHANNEL_NAME.PLACEHOLDER');
-    },
-    textAreaChannels() {
-      if (
-        this.isATwilioChannel ||
-        this.isATwitterInbox ||
-        this.isAFacebookInbox
-      )
-        return true;
-      return false;
     },
     instagramUnauthorized() {
       return this.isAnInstagramChannel && this.inbox.reauthorization_required;
@@ -656,8 +637,6 @@ export default {
       this.avatarUrl = this.inbox.avatar_url;
       this.selectedInboxName = this.inbox.name;
       this.webhookUrl = this.inbox.webhook_url;
-      this.greetingEnabled = this.inbox.greeting_enabled || false;
-      this.greetingMessage = this.inbox.greeting_message || '';
       this.emailCollectEnabled = this.inbox.enable_email_collect;
       this.senderNameType = this.inbox.sender_name_type;
       this.businessName = this.inbox.business_name;
@@ -717,12 +696,7 @@ export default {
       this.healthData = { ...this.healthData, business_profile: profile };
     },
     goToWhatsAppConfiguration() {
-      const configurationTabIndex = this.tabs.findIndex(
-        tab => tab.key === 'configuration'
-      );
-      if (configurationTabIndex !== -1) {
-        this.onTabChange(configurationTabIndex);
-      }
+      this.openTab('configuration', 'connection');
     },
     async registerWebhook() {
       if (!this.inbox) return;
@@ -756,14 +730,29 @@ export default {
       }
       return [...selected, current];
     },
-    openTab(key) {
+    openTab(key, section = '') {
       const index = this.tabs.findIndex(tab => tab.key === key);
-      if (index !== -1) this.onTabChange(index);
+      if (index === -1) return;
+      this.onTabChange(index);
+      if (section) this.scrollToSection(section);
     },
     onTabChange(selectedTabIndex) {
       this.pendingTabKey = '';
       this.selectedTabIndex = selectedTabIndex;
       this.updateRouteWithoutRefresh(selectedTabIndex);
+    },
+    // Waits for the tab to render (some sections load their data first).
+    scrollToSection(section, attempt = 0) {
+      this.$nextTick(() => {
+        const element = document.getElementById(`inbox-section-${section}`);
+        if (element) {
+          element.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        if (attempt < 10) {
+          setTimeout(() => this.scrollToSection(section, attempt + 1), 150);
+        }
+      });
     },
     updateRouteWithoutRefresh(selectedTabIndex) {
       const tab = this.tabs[selectedTabIndex];
@@ -779,15 +768,21 @@ export default {
       window.history.replaceState(null, '', newUrl);
     },
     setTabFromRouteParam() {
-      const { tab: tabParam } = this.$route.params;
+      const { tab: routeTab } = this.$route.params;
       this.pendingTabKey = '';
-      if (!tabParam) {
+      if (!routeTab) {
         this.selectedTabIndex = 0;
         return;
       }
+      // Old address of a merged tab: open the tab that has it now, at its section.
+      const tabParam = TAB_ALIASES[routeTab] || routeTab;
       const tabIndex = this.tabs.findIndex(tab => tab.key === tabParam);
       if (tabIndex === -1) this.pendingTabKey = tabParam;
       this.selectedTabIndex = tabIndex === -1 ? 0 : tabIndex;
+      if (tabParam !== routeTab) {
+        if (tabIndex !== -1) this.updateRouteWithoutRefresh(tabIndex);
+        this.scrollToSection(routeTab);
+      }
     },
     async updateInbox() {
       const bubbleSettings = {
@@ -803,13 +798,7 @@ export default {
           name: this.selectedInboxName?.trim(),
           enable_email_collect: this.emailCollectEnabled,
           allow_messages_after_resolved: this.allowMessagesAfterResolved,
-          // WhatsApp inboxes edit the greeting in the Saudação e ausência tab.
-          ...(this.isAWhatsAppChannel
-            ? {}
-            : {
-                greeting_enabled: this.greetingEnabled,
-                greeting_message: this.greetingMessage || '',
-              }),
+          // The greeting is edited in the Saudação e horários tab.
           portal_id: this.selectedPortalSlug
             ? this.portals.find(
                 portal => portal.slug === this.selectedPortalSlug
@@ -971,9 +960,7 @@ export default {
           :action-label="$t('INBOX_MGMT.ADD.SMS.BANDWIDTH.OAUTH.MIGRATE')"
           class="mx-6 mb-4"
           :class="bannerMaxWidth"
-          @reauthorize="
-            onTabChange(tabs.findIndex(tab => tab.key === 'configuration'))
-          "
+          @reauthorize="openTab('configuration', 'connection')"
         />
         <MicrosoftReauthorize
           v-if="microsoftUnauthorized"
@@ -1060,6 +1047,40 @@ export default {
           :class="bannerMaxWidth"
           @start="openWhatsAppManualMigrationDialog"
         />
+
+        <header
+          v-if="tabIntro"
+          class="mx-6 mb-6 flex flex-col gap-1 min-w-0"
+          :class="bannerMaxWidth"
+          data-test-id="inbox-tab-intro"
+        >
+          <h2 class="text-heading-1 text-n-slate-12 break-words">
+            {{ tabIntro.title }}
+          </h2>
+          <p class="text-body-main text-n-slate-11 mb-0 break-words">
+            {{ tabIntro.description }}
+          </p>
+          <nav
+            v-if="tabSections.length > 1"
+            class="flex flex-wrap items-center gap-2 mt-2"
+            :aria-label="$t('INBOX_MGMT.TAB_SECTIONS.IN_THIS_TAB')"
+            data-test-id="inbox-tab-sections"
+          >
+            <span class="text-label-small text-n-slate-11">
+              {{ $t('INBOX_MGMT.TAB_SECTIONS.IN_THIS_TAB') }}
+            </span>
+            <NextButton
+              v-for="section in tabSections"
+              :key="section.id"
+              type="button"
+              slate
+              faded
+              xs
+              :label="section.label"
+              @click="scrollToSection(section.id)"
+            />
+          </nav>
+        </header>
 
         <div
           v-if="selectedTabKey === 'inbox-settings'"
@@ -1481,41 +1502,10 @@ export default {
             </SettingsAccordion>
 
             <SettingsAccordion
+              v-if="isAWebWidgetInbox"
               :title="$t('INBOX_MGMT.CHANNEL_PREFERENCES')"
               class="mt-6"
             >
-              <SettingsToggleSection
-                v-if="!isAWhatsAppChannel"
-                v-model="greetingEnabled"
-                :header="
-                  $t(
-                    'INBOX_MGMT.ADD.WEBSITE_CHANNEL.CHANNEL_GREETING_TOGGLE.LABEL'
-                  )
-                "
-                :description="
-                  $t(
-                    'INBOX_MGMT.ADD.WEBSITE_CHANNEL.CHANNEL_GREETING_TOGGLE.HELP_TEXT'
-                  )
-                "
-              >
-                <template v-if="greetingEnabled" #editor>
-                  <GreetingsEditor
-                    v-model="greetingMessage"
-                    :label="
-                      $t(
-                        'INBOX_MGMT.ADD.WEBSITE_CHANNEL.CHANNEL_GREETING_MESSAGE.LABEL'
-                      )
-                    "
-                    :placeholder="
-                      $t(
-                        'INBOX_MGMT.ADD.WEBSITE_CHANNEL.CHANNEL_GREETING_MESSAGE.PLACEHOLDER'
-                      )
-                    "
-                    :richtext="!textAreaChannels"
-                  />
-                </template>
-              </SettingsToggleSection>
-
               <SettingsToggleSection
                 v-if="isAWebWidgetInbox"
                 v-model="emailCollectEnabled"
@@ -1600,20 +1590,98 @@ export default {
           </div>
         </div>
 
-        <div v-if="selectedTabKey === 'collaborators'" class="mx-6 max-w-4xl">
-          <CollaboratorsPage :inbox="inbox" />
+        <div
+          v-if="selectedTabKey === 'collaborators'"
+          class="flex flex-col gap-10"
+        >
+          <section
+            id="inbox-section-collaborators"
+            class="flex flex-col gap-4 mx-6 max-w-4xl scroll-mt-4"
+          >
+            <div class="flex flex-col gap-1">
+              <h3 class="text-heading-2 text-n-slate-12">
+                {{ $t('INBOX_MGMT.TAB_SECTIONS.TEAM') }}
+              </h3>
+              <p class="text-body-main text-n-slate-11 mb-0">
+                {{ $t('INBOX_MGMT.TAB_SECTIONS.TEAM_HELP') }}
+              </p>
+            </div>
+            <CollaboratorsPage :inbox="inbox" />
+          </section>
+          <section
+            v-if="showBotSection"
+            id="inbox-section-bot-configuration"
+            class="flex flex-col gap-4 scroll-mt-4"
+          >
+            <div class="flex flex-col gap-1 mx-6 max-w-4xl">
+              <h3 class="text-heading-2 text-n-slate-12">
+                {{ $t('INBOX_MGMT.TAB_SECTIONS.BOTS') }}
+              </h3>
+              <p class="text-body-main text-n-slate-11 mb-0">
+                {{ $t('INBOX_MGMT.TAB_SECTIONS.BOTS_HELP') }}
+              </p>
+            </div>
+            <BotConfiguration :inbox="inbox" />
+          </section>
         </div>
         <div
           v-if="selectedTabKey === 'configuration'"
-          class="mx-6"
-          :class="isAWebWidgetInbox ? 'max-w-7xl' : 'max-w-4xl'"
+          class="flex flex-col gap-10"
         >
-          <BandwidthConfiguration
-            v-if="isBandwidthInbox"
-            :key="inbox.id"
-            :inbox="inbox"
-          />
-          <ConfigurationPage v-else :inbox="inbox" />
+          <section
+            v-if="showConnectionSection"
+            id="inbox-section-connection"
+            class="flex flex-col gap-4 mx-6 scroll-mt-4"
+            :class="isAWebWidgetInbox ? 'max-w-7xl' : 'max-w-4xl'"
+          >
+            <div class="flex flex-col gap-1">
+              <h3 class="text-heading-2 text-n-slate-12">
+                {{ $t('INBOX_MGMT.TAB_SECTIONS.CONNECTION') }}
+              </h3>
+              <p class="text-body-main text-n-slate-11 mb-0">
+                {{ $t('INBOX_MGMT.TAB_SECTIONS.CONNECTION_HELP') }}
+              </p>
+            </div>
+            <BandwidthConfiguration
+              v-if="isBandwidthInbox"
+              :key="inbox.id"
+              :inbox="inbox"
+            />
+            <ConfigurationPage v-else :inbox="inbox" />
+          </section>
+          <section
+            v-if="healthSectionKey === 'whatsapp-health'"
+            id="inbox-section-whatsapp-health"
+            class="scroll-mt-4"
+          >
+            <AccountHealth
+              :inbox-id="inbox.id"
+              :health-data="healthData"
+              :health-error="healthError"
+              :is-embedded-signup="isEmbeddedSignupWhatsApp"
+              @go-to-configuration="goToWhatsAppConfiguration"
+              @business-profile-updated="updateBusinessProfile"
+            />
+          </section>
+          <section
+            v-if="healthSectionKey === 'twilio-health'"
+            id="inbox-section-twilio-health"
+            class="scroll-mt-4"
+          >
+            <TwilioHealth
+              :health-data="healthData"
+              :is-loading="isLoadingHealth"
+              :error="healthErrorMessage"
+              :is-registering-webhook="isRegisteringWebhook"
+              @register-webhook="registerWebhook"
+            />
+          </section>
+          <section
+            id="inbox-section-crm-send-guards"
+            class="mx-6 max-w-4xl scroll-mt-4"
+          >
+            <CrmSendGuardsPage :key="inbox.id" :inbox="inbox" />
+          </section>
         </div>
         <div v-if="selectedTabKey === 'wa-voice-calls'" class="mx-6 max-w-4xl">
           <WhatsappVoiceCallsPage
@@ -1625,9 +1693,6 @@ export default {
         <div v-if="selectedTabKey === 'twilio-voice'" class="mx-6 max-w-4xl">
           <TwilioVoiceSettingsPage :key="inbox.id" :inbox="inbox" />
         </div>
-        <div v-if="selectedTabKey === 'crm-send-guards'" class="mx-6 max-w-4xl">
-          <CrmSendGuardsPage :key="inbox.id" :inbox="inbox" />
-        </div>
         <div v-if="selectedTabKey === 'csat'">
           <CustomerSatisfactionPage :inbox="inbox" />
         </div>
@@ -1638,32 +1703,7 @@ export default {
           <AutoMessages
             :inbox="inbox"
             :show-ai="aiAgentsOn"
-            @open-business-hours="openTab('business-hours')"
-          />
-        </div>
-        <div v-if="selectedTabKey === 'business-hours'">
-          <WeeklyAvailability :inbox="inbox" />
-        </div>
-        <div v-if="selectedTabKey === 'bot-configuration'">
-          <BotConfiguration :inbox="inbox" />
-        </div>
-        <div v-if="selectedTabKey === 'whatsapp-health'">
-          <AccountHealth
-            :inbox-id="inbox.id"
-            :health-data="healthData"
-            :health-error="healthError"
-            :is-embedded-signup="isEmbeddedSignupWhatsApp"
-            @go-to-configuration="goToWhatsAppConfiguration"
-            @business-profile-updated="updateBusinessProfile"
-          />
-        </div>
-        <div v-if="selectedTabKey === 'twilio-health'">
-          <TwilioHealth
-            :health-data="healthData"
-            :is-loading="isLoadingHealth"
-            :error="healthErrorMessage"
-            :is-registering-webhook="isRegisteringWebhook"
-            @register-webhook="registerWebhook"
+            class="max-w-4xl"
           />
         </div>
         <WhatsappManualMigrationDialog
