@@ -197,6 +197,7 @@ onMounted(() => {
   <Dialog
     ref="dialogRef"
     width="sm"
+    overflow-y-auto
     :title="t('TWILIO_VOICE_CALL.DIALER.TITLE')"
     @confirm="startCall"
   >

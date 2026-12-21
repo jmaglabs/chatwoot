@@ -117,6 +117,10 @@ describe('TwilioDialerDialog', () => {
     expect(find('twilio-dialer-call').attributes('disabled')).toBeDefined();
   });
 
+  it('scrolls on a short screen, so the call button is never out of reach', () => {
+    expect(wrapper.find('form').attributes()).toHaveProperty('overflow-y-auto');
+  });
+
   it('opens what was asked before the app was ready', async () => {
     wrapper.unmount();
     isDialerOn.ref.value = false;
