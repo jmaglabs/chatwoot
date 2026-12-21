@@ -19,7 +19,11 @@ const long = computed(() => {
 });
 
 const title = computed(() => {
-  return attachment.value.fallbackTitle ?? attachment.value.fallback_title;
+  return (
+    attachment.value.fallbackTitle ||
+    attachment.value.fallback_title ||
+    `${lat.value}, ${long.value}`
+  );
 });
 
 const mapUrl = computed(

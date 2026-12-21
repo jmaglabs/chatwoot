@@ -8,6 +8,7 @@ class ConversationReplyMailer < ApplicationMailer
   include EmailAddressParseable
   include BlacklistRespectable
   layout :choose_layout
+  helper :attachment_link
 
   def reply_with_summary(conversation, last_queued_id)
     return unless smtp_config_set_or_development?

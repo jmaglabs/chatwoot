@@ -1,0 +1,17 @@
+pt_BR:
+  shared_attachments:
+    contact: 'Contato'
+    location: 'Localização'
+    errors:
+      not_supported: 'Este canal não aceita este tipo de mensagem.'
+      outside_window: 'A janela de 24 horas está fechada. Espere o cliente responder para enviar.'
+      account_paused: 'Os envios desta conta estão pausados (pausa de emergência nos Freios de envio).'
+      outside_hours: 'Fora do horário de envio desta caixa de entrada (Freios de envio). Tente dentro do horário.'
+      coordinates_invalid: 'Coordenadas inválidas. A latitude vai de -90 a 90 e a longitude de -180 a 180.'
+      name_too_long: 'O nome do local pode ter até %{max} caracteres.'
+      address_too_long: 'O endereço pode ter até %{max} caracteres.'
+      map_link_invalid: 'Não deu para abrir este link do Google Maps. Abra o link no navegador, copie o endereço completo e cole aqui.'
+      contacts_required: 'Escolha ao menos um contato.'
+      too_many_contacts: 'Escolha até %{max} contatos por vez.'
+      contact_not_found: 'Um dos contatos escolhidos não foi encontrado nesta conta.'
+      contact_without_phone: '%{name} não tem telefone.'
