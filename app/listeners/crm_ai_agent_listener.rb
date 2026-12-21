@@ -2,6 +2,8 @@
 # answer, a human public reply takes the conversation over (pausing the AI, or
 # attending the open alert of a handoff), and resolving a conversation gives it
 # back to the AI for the next contact (starting from the beginning again).
+# What a macro that waits for silence sends does not take over from the AI: when
+# the customer answers, the macro stops and the AI goes on.
 class CrmAiAgentListener < BaseListener
   def message_created(event)
     message = extract_message_and_account(event)[0]
@@ -60,12 +62,16 @@ class CrmAiAgentListener < BaseListener
     # Even when the agent left the inbox later, the alert was attended.
     CrmAiHandoff.alerts.where(conversation_id: message.conversation_id).find_each { |handoff| handoff.acknowledge!(message.sender) }
     agent = CrmAiAgent.for_conversation(message.conversation)
-    return if agent.nil?
+    return if agent.nil? || (MacroRun.sent?(message) && ai_in_charge?(message.conversation))
 
     Crm::AiAgents.cancel_queued(message.conversation)
     return if CrmAiHandoff.paused_for?(message.conversation)
 
     CrmAiHandoff.create!(account_id: message.account_id, conversation_id: message.conversation_id, crm_ai_agent: agent,
                          reason: 'manual', status: 'acknowledged', acknowledged_by: message.sender, acknowledged_at: Time.current)
+  end
+
+  def ai_in_charge?(conversation)
+    conversation.assignee_id.nil? && !CrmAiHandoff.paused_for?(conversation)
   end
 end

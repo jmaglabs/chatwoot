@@ -2,6 +2,7 @@
 # Filters: source, inbox_id, situation, direction, agent_id, recorded, since, until (seconds), q; sort and page.
 class Api::V1::Accounts::CallLogsController < Api::V1::Accounts::BaseController
   before_action :ensure_agent
+  before_action -> { require_permission!('call_view') }
 
   def index
     render json: {

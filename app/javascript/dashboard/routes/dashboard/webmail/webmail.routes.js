@@ -1,18 +1,13 @@
 import { frontendURL } from '../../../helper/URLHelper';
 import { FEATURE_FLAGS } from '../../../featureFlags';
+import { ROLES, WEBMAIL_PERMISSIONS } from 'dashboard/constants/permissions';
 import { FOLDER_ROUTE_PATTERN, WEBMAIL_ROUTES } from './helpers/folders';
 
 const MailboxPage = () => import('./MailboxPage.vue');
 
 const meta = {
   featureFlag: FEATURE_FLAGS.WEBMAIL,
-  permissions: [
-    'administrator',
-    'agent',
-    'conversation_manage',
-    'conversation_unassigned_manage',
-    'conversation_participating_manage',
-  ],
+  permissions: [...ROLES, WEBMAIL_PERMISSIONS],
 };
 
 const folderPath = `webmail/:folder(${FOLDER_ROUTE_PATTERN})`;

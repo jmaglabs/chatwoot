@@ -9,13 +9,19 @@ class TwilioVoice::MissedCallNoticeJob < ApplicationJob
     call = TwilioVoiceCall.find_by(id: call_id)
     return if call.blank? || !claim!(call)
 
-    call.inbox.members.each do |user|
+    listeners(call).each do |user|
       NotificationBuilder.new(notification_type: 'voice_call_missed', user: user, account: call.account,
                               primary_actor: call.conversation, secondary_actor: call).perform
     end
   end
 
   private
+
+  # The notice opens Ligações, so it goes only to the members whose role sees that page.
+  def listeners(call)
+    call.account.account_users.where(user_id: call.inbox.members.select(:id)).includes(:user, :custom_role)
+        .select { |account_user| account_user.allowed?('call_view') }.map(&:user)
+  end
 
   def claim!(call)
     call.with_lock do

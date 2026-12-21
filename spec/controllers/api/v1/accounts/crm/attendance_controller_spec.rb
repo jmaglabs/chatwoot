@@ -309,6 +309,143 @@ RSpec.describe 'CRM attendance API', type: :request do
       end
     end
 
+    describe 'with conversations someone already answered' do
+      # The AI answered, then a person wrote: the AI is quiet and nobody is assigned.
+      def answered_by_member
+        conversation_in(ai_inbox).tap do |conversation|
+          says(conversation, :incoming)
+          travel(1.minute)
+          says(conversation, :outgoing, sender: member)
+        end
+      end
+
+      def says(conversation, type, **attrs)
+        create(:message, account: account, inbox: conversation.inbox, conversation: conversation, message_type: type, **attrs)
+      end
+
+      # The list, always checked against its own counter.
+      def ids(tab = 'queue', user: member, **params)
+        get path, params: { tab: tab, **params }, headers: user.create_new_auth_token
+        body = response.parsed_body
+        expect(body['meta']['counts'][tab]).to eq(body['payload'].size) if params.empty?
+        body['payload'].pluck('id')
+      end
+
+      it 'leaves the queue when the last word is ours, for agents and administrators, and stays with who answered' do
+        answered = answered_by_member
+        expect(CrmAiHandoff.find_by!(conversation: answered)).to have_attributes(reason: 'manual', status: 'acknowledged')
+
+        [member, colleague, admin].each { |user| expect(ids(user: user)).to contain_exactly(waiting.display_id, handed_off.display_id) }
+        expect(ids(type: 'waiting')).to eq([waiting.display_id])
+        expect(ids('automatic')).not_to include(answered.display_id)
+        expect(ids('mine')).to include(answered.display_id)
+        expect(ids('mine', user: colleague)).not_to include(answered.display_id)
+      end
+
+      it 'comes back when the customer writes again, until someone answers' do
+        answered = answered_by_member
+        travel(1.minute)
+        says(answered, :incoming)
+        expect(ids).to include(answered.display_id)
+
+        says(answered, :outgoing, sender: colleague, private: true)
+        says(answered, :outgoing, sender: colleague, status: :failed)
+        expect(ids).to include(answered.display_id)
+
+        says(answered, :outgoing, sender: colleague)
+        expect(ids).not_to include(answered.display_id)
+      end
+
+      it 'keeps an open handoff, whatever was said last' do
+        says(handed_off, :incoming)
+        says(handed_off, :outgoing, sender: ai_agent.agent_bot)
+
+        expect(ids).to include(handed_off.display_id)
+      end
+
+      it 'keeps an attended handoff until someone answers the customer' do
+        says(handed_off, :incoming)
+        fixed = says(handed_off, :outgoing, sender: ai_agent.agent_bot)
+        CrmOutboundMessage.create!(account: account, inbox: ai_inbox, conversation: handed_off, content: 'Vou chamar uma pessoa.',
+                                   source_type: 'ai_handoff', status: :sent, scheduled_at: Time.current, message: fixed)
+        CrmAiHandoff.find_by(conversation: handed_off).acknowledge!(colleague)
+        expect(ids).to include(handed_off.display_id)
+
+        says(handed_off, :outgoing, sender: colleague)
+        expect(ids).not_to include(handed_off.display_id)
+        expect(ids('mine', user: colleague)).to include(handed_off.display_id)
+      end
+
+      it 'keeps what the AI asked the team until a person answers: a macro does not' do
+        CrmAiHandoff.find_by(conversation: handed_off).update!(reason: 'requested_by_ai', pending_question: 'Abre sábado?')
+        run = create(:macro, account: account).then { |macro| MacroRun.start(macro: macro, conversation: handed_off, user: colleague) }
+        says(handed_off, :incoming)
+        says(handed_off, :outgoing, sender: colleague, content_attributes: { macro_run_id: run.id })
+        expect(CrmAiHandoff.find_by(conversation: handed_off).status).to eq('acknowledged')
+        expect(ids).to include(handed_off.display_id)
+
+        says(handed_off, :outgoing, sender: colleague)
+        expect(ids).not_to include(handed_off.display_id)
+      end
+
+      it 'keeps a conversation with a case that waits for the team, new or taken' do
+        answered = answered_by_member
+        item = SupportCase.create!(conversation: answered, title: 'Prazo', details: 'Confirmar o prazo')
+        expect(ids).to include(answered.display_id)
+
+        item.acknowledge!(colleague)
+        expect(ids).to include(answered.display_id)
+
+        item.update!(waiting_on: SupportCase::WAITING_CUSTOMER)
+        expect(ids).not_to include(answered.display_id)
+      end
+
+      it 'stays in the queue of the team it was transferred to, until someone of it answers' do
+        answered = answered_by_member
+        answered.update!(assignee: member)
+        team = create(:team, account: account, allow_auto_assign: false)
+        travel(1.minute)
+        post "#{path}/#{answered.display_id}/transfer", params: { team_id: team.id }, headers: member.create_new_auth_token
+        expect(ids(user: colleague)).to include(answered.display_id)
+
+        travel(1.minute)
+        says(answered, :outgoing, sender: colleague)
+        expect(ids(user: colleague)).not_to include(answered.display_id)
+      end
+
+      it 'applies when the AI cannot answer now or left the inbox too' do
+        answered = answered_by_member
+        CrmAiProviderKey.find_by(account: account).destroy!
+        expect(ids).to include(with_ai.display_id)
+        expect(ids).not_to include(answered.display_id)
+
+        ai_agent.crm_ai_agent_inboxes.destroy_all
+        expect(ids).not_to include(answered.display_id)
+      end
+
+      it 'leaves every tab once resolved' do
+        answered = answered_by_member
+        answered.resolved!
+
+        expect(ids).not_to include(answered.display_id)
+        expect(ids('mine')).not_to include(answered.display_id)
+      end
+
+      it 'reads the messages of the whole list in one query' do
+        answered_by_member
+        queries = lambda do
+          sql = []
+          counter = ->(*, payload) { sql << payload[:sql] if payload[:sql].include?('person_answered') }
+          ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { ids }
+          sql.size
+        end
+        expect(queries.call).to eq(1)
+
+        3.times { conversation_in(ai_inbox).tap { |item| says(item, :outgoing, sender: member) } }
+        expect(queries.call).to eq(1)
+      end
+    end
+
     it 'needs a signed-in user of the account' do
       get path
       expect(response).to have_http_status(:unauthorized)

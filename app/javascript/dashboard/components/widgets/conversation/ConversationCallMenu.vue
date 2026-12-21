@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccountModules } from 'dashboard/composables/useAccountModules';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -25,6 +26,7 @@ const props = defineProps({
 
 const { t } = useI18n();
 const { isModuleOn } = useAccountModules();
+const { can } = usePolicy();
 
 const whatsappCall = ref(null);
 const phoneCall = ref(null);
@@ -101,6 +103,7 @@ const startCall = ({ action }) => {
 
 <template>
   <div
+    v-if="can('call_make')"
     v-on-clickaway="close"
     class="flex items-center"
     :class="iconOnly ? 'xl:relative' : 'relative'"

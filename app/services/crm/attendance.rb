@@ -5,6 +5,8 @@
 #               conversation with an AI alert nobody took yet: an open handoff
 #               or a case still new (or that asks for attention again), and
 #               the open conversations of contacts with the AI blocked.
+#               A conversation someone already answered is not here: it comes
+#               back when the customer writes (Crm::AiAgents::AnsweredPauses).
 #   automatic - nobody is assigned and an AI answers it: a CRM AI agent of the
 #               inbox, or another bot (Chatwoot keeps bot conversations pending).
 #               Never one with an AI alert to take: that one is in the queue,
@@ -166,7 +168,12 @@ class Crm::Attendance
            .or(running.where(status: :pending).where.not(inbox_id: blocked_ai_inbox_ids))
   end
 
+  def answered_pause_ids
+    @answered_pause_ids ||= Crm::AiAgents::AnsweredPauses.conversation_ids(@account)
+  end
+
   def queue(unassigned)
+    unassigned = unassigned.where.not(id: answered_pause_ids)
     waiting = unassigned.where(status: :open).where.not(inbox_id: ai_inbox_ids)
     waiting = waiting.or(unassigned.where(status: :open, contact_id: ai_blocked_contact_ids))
     unassigned.where(id: paused_ids).or(waiting).or(unassigned.where(inbox_id: blocked_ai_inbox_ids))

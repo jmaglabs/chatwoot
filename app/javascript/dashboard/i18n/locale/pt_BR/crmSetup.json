@@ -28,7 +28,7 @@
       "NONE_CONNECTED": "Nenhuma caixa de entrada ainda.",
       "REFRESH": "Atualizar lista",
       "ALL_CHANNELS": "Ver todos os canais",
-      "LATER": "Pode conectar os canais depois, em Configurações › Caixas de Entrada."
+      "LATER": "Pode conectar os canais depois, em Canais › Conexões."
     },
     "AI": {
       "TITLE": "Ligar a IA",
@@ -73,7 +73,7 @@
       "CREATED": "Pronto: agente {name} criado (desligado), com {facts} fato(s) e {articles} artigo(s).",
       "OPEN_AGENT": "Abrir o agente",
       "ERRORS": {
-        "DISABLED": "A IA está desligada nesta conta. Ligue em Configurações › IA.",
+        "DISABLED": "A IA está desligada nesta conta. Ligue em Ver tudo em IA › Configurações da IA.",
         "PROVIDER_MISSING": "Nenhuma key de IA salva. Cadastre na etapa anterior.",
         "OVER_BUDGET": "O limite mensal da IA foi atingido. Aumente o limite ou monte o agente sozinho.",
         "UNAUTHORIZED": "O provedor recusou a key. Confira a key na etapa anterior.",
@@ -135,11 +135,11 @@
         "CHANNELS": {
           "TITLE": "Canais: conecte onde os clientes falam com você",
           "WHERE": "Etapa Canais › O que você quer conectar?",
-          "TEXT": "Clique em um canal (WhatsApp, site, e-mail e outros). Ele abre em outra aba; ao terminar, volte e clique em Atualizar lista. Cada canal vira uma caixa de entrada. Também dá para conectar depois em Configurações › Caixas de Entrada."
+          "TEXT": "Clique em um canal (WhatsApp, site, e-mail e outros). Ele abre em outra aba; ao terminar, volte e clique em Atualizar lista. Cada canal vira uma caixa de entrada. Também dá para conectar depois em Canais › Conexões."
         },
         "KEY": {
           "TITLE": "IA: cadastre a key do provedor",
-          "WHERE": "Etapa IA, ou Configurações › Inteligência artificial",
+          "WHERE": "Etapa IA, ou Ver tudo em IA › Configurações da IA",
           "TEXT": "Clique em Cadastrar key, cole a API key da sua conta na OpenAI, Anthropic ou Gemini e clique em Salvar key. O custo é cobrado nessa key, direto pelo provedor. Depois de salva, a tela mostra só o final dela."
         },
         "BUDGET": {
@@ -172,7 +172,7 @@
         },
         "INBOX": {
           "TITLE": "Coloque o agente na caixa de entrada e ligue",
-          "WHERE": "Configurações › Caixas de Entrada › abra a caixa › aba Quem atende",
+          "WHERE": "Canais › Conexões › abra a caixa › aba Quem atende",
           "TEXT": "Em Quem atende automaticamente nesta caixa, escolha Agentes de IA internos e, em Agente ou roteador, o seu agente. Defina o Limite de respostas por conversa (por exemplo 10) e clique em Salvar limite. Depois clique em Ligar este agente: a partir daí ele responde clientes de verdade. Comece por uma caixa pouco usada. Para desligar, use a chave Ligado / Desligado na lista de Agentes de IA."
         },
         "WATCH": {

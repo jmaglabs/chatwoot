@@ -1,6 +1,7 @@
 /* eslint arrow-body-style: 0 */
 import { frontendURL } from '../../../helper/URLHelper';
 import store from '../../../store';
+import { ROLES, WEBMAIL_PERMISSIONS } from 'dashboard/constants/permissions';
 import ConversationView from './ConversationView.vue';
 
 const CONVERSATION_PERMISSIONS = [
@@ -73,7 +74,7 @@ export default {
         'accounts/:accountId/webmail/conversations/:conversationId'
       ),
       name: 'webmail_conversation',
-      meta: { permissions: CONVERSATION_PERMISSIONS },
+      meta: { permissions: [...ROLES, WEBMAIL_PERMISSIONS] },
       component: ConversationView,
       props: route => ({
         conversationId: route.params.conversationId,

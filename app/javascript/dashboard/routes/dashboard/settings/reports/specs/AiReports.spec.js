@@ -4,12 +4,17 @@ import { withFullI18n } from 'test-i18n';
 import AiReportsAPI from 'dashboard/api/aiReports';
 import AiReports from '../AiReports.vue';
 
+const denied = vi.hoisted(() => new Set());
+
 vi.mock('dashboard/api/aiReports', () => ({ default: { get: vi.fn() } }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     accountId: ref(1),
     accountScopedRoute: (name, params, query) => ({ name, params, query }),
   }),
+}));
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
 }));
 vi.mock('shared/components/charts/BarChart.vue', () => ({
   default: {
@@ -75,7 +80,10 @@ const mountPage = () =>
   });
 
 describe('AI report', () => {
-  beforeEach(() => AiReportsAPI.get.mockReset());
+  beforeEach(() => {
+    AiReportsAPI.get.mockReset();
+    denied.clear();
+  });
 
   it('shows what the AI handled, solved alone and passed to people', async () => {
     AiReportsAPI.get.mockResolvedValue({ data: report() });
@@ -206,5 +214,18 @@ describe('AI report', () => {
       false
     );
     expect(wrapper.find('[data-testid="ai-totals"]').exists()).toBe(true);
+  });
+
+  it('links to Atendimento only for who has that page', async () => {
+    AiReportsAPI.get.mockResolvedValue({ data: report() });
+    const wrapper = mountPage();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="ai-open-alerts"]').exists()).toBe(true);
+
+    denied.add('attendance_view');
+    const limited = mountPage();
+    await flushPromises();
+    expect(limited.find('[data-testid="ai-open-alerts"]').exists()).toBe(false);
+    expect(limited.find('[data-testid="ai-open-cases"]').exists()).toBe(false);
   });
 });

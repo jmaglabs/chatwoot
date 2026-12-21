@@ -2,7 +2,9 @@ class Api::V1::Accounts::CrmRadarController < Api::V1::Accounts::BaseController
   WAIT_HOURS = [4, 24, 48].freeze
 
   def show
-    raise Pundit::NotAuthorizedError unless current_user.is_a?(User) && Current.account_user.present?
+    raise Pundit::NotAuthorizedError unless current_user.is_a?(User)
+
+    authorize Conversation, :index?, policy_class: CrmAttendancePolicy
 
     hours = Integer(params[:hours], exception: false)
     hours = 24 unless WAIT_HOURS.include?(hours)

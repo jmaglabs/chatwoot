@@ -3,29 +3,36 @@
 // and shows a toast when the AI passes a conversation to people, opens a case
 // or a case needs the team again (the answer did not reach the customer, or the
 // customer answered). The server only sends the events to administrators and members of the
-// inbox; the AI spending alerts go only to administrators.
+// inbox; the AI spending alerts go only to administrators. The toast opens
+// Atendimento, so it is only for who has that page.
 import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useStore } from 'dashboard/composables/store';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { ATTENDANCE_PERMISSIONS } from 'dashboard/constants/permissions';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { ATTENDANCE_ROUTE } from '../attendance/attendance.routes';
 
 const { t } = useI18n();
 const store = useStore();
 const { accountId, accountScopedRoute } = useAccount();
+const { can } = usePolicy();
 
 const refresh = () => store.dispatch('crmAlerts/fetchSummary');
 
-const toast = (message, query) =>
+const toast = (message, query) => {
+  if (!can(ATTENDANCE_PERMISSIONS)) return;
+
   useAlert(message, {
     type: 'link',
     to: accountScopedRoute(ATTENDANCE_ROUTE, undefined, query),
     message: t('CRM_ALERTS.TOAST_ACTION'),
     duration: 8000,
   });
+};
 
 const onHandoffUpdated = data => {
   refresh();
