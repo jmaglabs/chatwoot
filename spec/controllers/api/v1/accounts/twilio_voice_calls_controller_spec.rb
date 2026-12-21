@@ -280,6 +280,16 @@ RSpec.describe 'Twilio voice calls API', type: :request do
 
       expect(response).to have_http_status(:not_found)
     end
+
+    it 'is only for the people a key of the menu rings' do
+      call.update!(details: { 'menu' => { 'state' => 'routed', 'ring_user_ids' => [other_agent.id] } })
+
+      post "#{base_url}/#{call.id}/accept", headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:conflict)
+
+      post "#{base_url}/#{call.id}/accept", headers: other_agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:ok)
+    end
   end
 
   describe 'GET index' do
@@ -293,6 +303,17 @@ RSpec.describe 'Twilio voice calls API', type: :request do
 
       get base_url, params: { ringing: 1 }, headers: agent.create_new_auth_token
       expect(response.parsed_body['payload'].pluck('id')).to eq([ringing.id])
+    end
+
+    it 'shows a call a key of the menu rings for a team or a person only to them' do
+      only_other = create(:twilio_voice_call, inbox: inbox, details: { 'menu' => { 'ring_user_ids' => [other_agent.id] } })
+      everyone = create(:twilio_voice_call, inbox: inbox, details: { 'menu' => { 'ring_user_ids' => nil } })
+
+      get base_url, params: { ringing: 1 }, headers: agent.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to eq([everyone.id])
+
+      get base_url, params: { ringing: 1 }, headers: other_agent.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to eq([everyone.id, only_other.id])
     end
   end
 

@@ -18,6 +18,16 @@ pt_BR:
       ai_completed: 'Ligação recebida · %{duration} · atendida pela IA (%{ai})'
       ai_message_in_progress: 'Ligação em andamento · ninguém atendeu, a IA (%{ai}) está anotando um recado'
       ai_message_missed: 'Ligação perdida · recado anotado pela IA (%{ai})'
+      menu_choosing: 'Ligação recebida de %{number}: no menu de atendimento'
+      menu_message_in_progress: 'Ligação em andamento · o menu está falando a mensagem'
+      menu_message_completed: 'Ligação recebida · %{duration} · atendida pelo menu'
+      menu_after_hours_in_progress: 'Ligação recebida de %{number} fora do horário: mensagem de fora do horário'
+      menu_after_hours: 'Ligação perdida de %{number} · fora do horário'
+    menu:
+      copy_suffix: '(cópia)'
+      chose: 'escolheu %{choice}'
+      no_input: 'Não recebemos nenhuma opção.'
+      invalid: 'Opção inválida.'
     log_outbound:
       dialing: 'Ligação para %{number}: %{agent} está chamando'
       in_progress: 'Ligação em andamento · feita por %{agent}'

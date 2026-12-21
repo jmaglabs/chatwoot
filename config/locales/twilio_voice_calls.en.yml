@@ -18,6 +18,16 @@ en:
       ai_completed: 'Incoming call · %{duration} · answered by the AI (%{ai})'
       ai_message_in_progress: 'Call in progress · nobody answered, the AI (%{ai}) is taking a message'
       ai_message_missed: 'Missed call · message taken by the AI (%{ai})'
+      menu_choosing: 'Incoming call from %{number}: in the call menu'
+      menu_message_in_progress: 'Call in progress · the menu is playing a message'
+      menu_message_completed: 'Incoming call · %{duration} · answered by the menu'
+      menu_after_hours_in_progress: 'Incoming call from %{number} after hours: after-hours message'
+      menu_after_hours: 'Missed call from %{number} · after hours'
+    menu:
+      copy_suffix: '(copy)'
+      chose: 'chose %{choice}'
+      no_input: 'We did not get any option.'
+      invalid: 'Invalid option.'
     log_outbound:
       dialing: 'Call to %{number}: %{agent} is calling'
       in_progress: 'Call in progress · made by %{agent}'
