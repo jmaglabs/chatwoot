@@ -99,6 +99,7 @@ class Whatsapp::VoiceCalls::Outbound
   end
 
   def contact_blocked_reason
+    return ContactBlacklist::CODE if ContactBlacklist.blocked?(conversation.contact)
     return 'contact_blocked' if conversation.contact&.blocked?
 
     'no_identifier' if identifier.blank?

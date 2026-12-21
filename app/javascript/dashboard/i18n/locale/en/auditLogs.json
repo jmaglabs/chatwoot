@@ -171,7 +171,10 @@
       "PERSON_EXPORT": "{agentName} requested the personal data of contact #{id} (export #{exportId})",
       "PERSON_EXPORT_DOWNLOAD": "{agentName} downloaded the personal data of contact #{id} (export #{exportId})",
       "ANONYMIZE": "{agentName} anonymized contact #{id} (LGPD)",
-      "ANONYMIZE_RETENTION": "Automatic retention anonymized contact #{id} (LGPD)"
+      "ANONYMIZE_RETENTION": "Automatic retention anonymized contact #{id} (LGPD)",
+      "BLACKLIST_ADD": "{agentName} added contact #{id} to the blacklist",
+      "BLACKLIST_REMOVE": "{agentName} removed contact #{id} from the blacklist",
+      "BLACKLIST_REMOVE_DELETED": "{agentName} removed a deleted contact from the blacklist"
     },
     "CRM_AI_MCP_ACCESS": {
       "ADD": "{agentName} created an access for an external AI to configure the agents: {accessName}",

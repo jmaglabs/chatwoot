@@ -81,6 +81,7 @@ class TwilioVoice::Outbound
   def number_blocked_reason
     return 'invalid_number' unless Channel::TwilioVoice::E164.match?(number.to_s)
     return 'own_number' if number == channel.phone_number
+    return ContactBlacklist::CODE if ContactBlacklist.address_blocked?(inbox.account, phone: number)
 
     'contact_blocked' if contact_for_number&.blocked? || number_contact_blocked?
   end

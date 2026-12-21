@@ -338,7 +338,8 @@ class Conversation < ApplicationRecord
 
     return handle_campaign_status if campaign.present?
 
-    set_active_bot_conversation if inbox.active_bot?
+    # No bot answers who is in the blacklist: the team sees the conversation.
+    set_active_bot_conversation if inbox.active_bot? && !ContactBlacklist.blocked?(contact)
   end
 
   def handle_campaign_status

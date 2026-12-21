@@ -55,6 +55,10 @@ RSpec.describe 'Twilio voice calls API', type: :request do
       get "#{base_url}/preflight", params: { inbox_id: inbox.id, to: '+5511987654321' }, headers: headers
       expect(response.parsed_body['blocked_reason']).to eq('contact_blocked')
 
+      ContactBlacklist.add!(create(:contact, account: account, phone_number: '+5511955554444'))
+      get "#{base_url}/preflight", params: { inbox_id: inbox.id, to: '+5511955554444' }, headers: headers
+      expect(response.parsed_body['blocked_reason']).to eq('contact_blacklisted')
+
       CrmSendSetting.create!(account: account, paused: true)
       get "#{base_url}/preflight", params: { inbox_id: inbox.id, to: '+5511900000000' }, headers: headers
       expect(response.parsed_body['blocked_reason']).to eq('account_paused')

@@ -37,12 +37,18 @@ module Integrations::Slack::SlackMessageHelper
       inbox_id: conversation.inbox_id,
       content: formatted_message_content,
       external_source_id_slack: params[:event][:ts],
-      private: private_note?,
+      private: private_note? || stopped_by_blacklist?,
       sender: resolved_sender,
       additional_attributes: slack_sender_attrs
     )
     process_attachments(params[:event][:files]) if attachments_present?
     @message.save!
+    ContactBlacklist.notify_skipped!(conversation, :slack) if stopped_by_blacklist?
+  end
+
+  # The answer stays in the conversation as a private note, and the team sees why it did not go out.
+  def stopped_by_blacklist?
+    !private_note? && ContactBlacklist.blocked?(conversation.contact)
   end
 
   def attachments_present?
