@@ -41,10 +41,12 @@ RSpec.describe 'Message reactions API', type: :request do
 
   it 'tells the screen which inboxes take reactions' do
     api_inbox = create(:inbox, account: account)
+    telegram_inbox = create(:channel_telegram, account: account).inbox
     get "/api/v1/accounts/#{account.id}/inboxes", headers: headers(create(:user, account: account, role: :administrator)), as: :json
 
-    flags = response.parsed_body['payload'].to_h { |item| [item['id'], item['supports_message_reactions']] }
-    expect(flags).to eq(inbox.id => true, api_inbox.id => false)
+    flags = response.parsed_body['payload'].to_h { |item| [item['id'], item.values_at('supports_message_reactions', 'message_reaction_limits')] }
+    expect(flags).to include(inbox.id => [true, { 'max_age_days' => 30, 'emojis' => nil }], api_inbox.id => [false, nil])
+    expect(flags[telegram_inbox.id]).to match([true, { 'max_age_days' => nil, 'emojis' => include('👍', '❤️') }])
   end
 
   it 'answers the reason when the reaction is refused' do

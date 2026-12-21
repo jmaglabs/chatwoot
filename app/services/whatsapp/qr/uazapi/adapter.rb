@@ -3,6 +3,7 @@
 # token encrypted. Uazapi does not sign webhooks: they carry the instance token, which is checked.
 class Whatsapp::Qr::Uazapi::Adapter < Whatsapp::Qr::BaseAdapter
   include Whatsapp::Qr::Uazapi::LocationAndContact
+  include Whatsapp::Qr::Uazapi::Reactions
 
   STATES = { 'connected' => 'WORKING', 'connecting' => 'SCAN_QR_CODE', 'disconnected' => 'STOPPED', 'hibernated' => 'STOPPED' }.freeze
   RECEIPTS = { 'delivered' => 'delivered', 'read' => 'read', 'played' => 'read', 'sent' => 'sent', 'failed' => 'failed' }.freeze
@@ -95,7 +96,7 @@ class Whatsapp::Qr::Uazapi::Adapter < Whatsapp::Qr::BaseAdapter
 
   def events(payload)
     case payload['EventType'].to_s
-    when 'messages' then [message_event(payload['message'])].compact
+    when 'messages' then [reaction_event(payload['message']) || message_event(payload['message'])].compact
     when 'messages_update' then [receipt_event(payload)].compact
     when 'connection' then [connection_event(payload['instance'])].compact
     else []

@@ -55,6 +55,11 @@ export default {
       type: String,
       default: '',
     },
+    // The emojis the channel takes. Empty: any.
+    allowedReactions: {
+      type: Array,
+      default: () => [],
+    },
   },
   emits: ['open', 'close', 'react', 'replyTo', 'forwardEmail'],
   setup() {
@@ -236,6 +241,7 @@ export default {
         <ReactionPicker
           v-if="enabledOptions['react']"
           :current="currentReaction"
+          :allowed="allowedReactions"
           @select="handleReact"
           @expand="isPickingReaction = true"
         />
@@ -299,7 +305,7 @@ export default {
           <MenuItem
             v-if="enabledOptions['details']"
             :option="{
-              icon: 'info-outline',
+              icon: 'info',
               label: $t('MESSAGE_DETAILS.MENU'),
             }"
             variant="icon"

@@ -212,4 +212,30 @@ RSpec.describe Whatsapp::Qr::Uazapi::Adapter do
     expect(described_class.test_connection(Whatsapp::Qr::Settings.for('uazapi')))
       .to eq(I18n.t('super_admin.whatsapp_qr.test.instances', count: 1))
   end
+
+  describe 'reactions' do
+    it 'reacts to a message of the customer, of up to 7 days, and removes the reaction' do
+      react = stub_request(:post, uazapi('/message/react')).with(headers: token_header, body: { id: 'MSG1', text: '👍' }.to_json)
+                                                           .to_return(qr_json({ id: '5511988887777:R1', messageid: 'R1' }))
+      remove = stub_request(:post, uazapi('/message/react')).with(body: { id: 'MSG1', text: '' }.to_json)
+                                                            .to_return(qr_json({ id: '5511988887777:R2' }))
+
+      expect(adapter.send_reaction('5511977776666', 'MSG1', '👍')).to eq('R1')
+      expect(adapter.send_reaction('5511977776666', 'MSG1', nil)).to eq('R2')
+      expect([react, remove]).to all(have_been_requested.once)
+      expect(adapter.reaction_max_age).to eq(7.days)
+    end
+
+    it 'reads the ones it receives, but not the echo of the ones sent from here' do
+      message = { 'messageType' => 'ReactionMessage', 'messageid' => 'R1', 'chatid' => '5511977776666@s.whatsapp.net', 'fromMe' => false,
+                  'reaction' => '5511988887777:SENT1', 'text' => '🙏', 'messageTimestamp' => 1_766_300_000_123 }
+      events = ->(extra) { adapter.events('EventType' => 'messages', 'message' => message.merge(extra)) }
+      event = { 'type' => 'reaction', 'id' => 'R1', 'message_id' => 'SENT1', 'from_me' => false, 'emoji' => '🙏', 'reacted_at' => 1_766_300_000 }
+
+      expect(events.call({})).to eq([event])
+      expect(events.call('text' => '')).to eq([event.merge('emoji' => nil)])
+      expect(events.call('reaction' => '', 'content' => { 'key' => { 'ID' => 'SENT1' } })).to eq([event])
+      expect(events.call('fromMe' => true, 'wasSentByApi' => true)).to eq([])
+    end
+  end
 end

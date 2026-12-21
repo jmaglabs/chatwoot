@@ -27,6 +27,22 @@ class Whatsapp::Providers::QrService < Whatsapp::Providers::BaseService
     nil
   end
 
+  def supports_reactions?
+    true
+  end
+
+  def reaction_max_age
+    adapter.reaction_max_age
+  end
+
+  # emoji nil removes the reaction. Returns the id of the reaction, when the provider gives one.
+  def send_reaction(source_id, message_id, emoji)
+    adapter.send_reaction(source_id, message_id, emoji)
+  rescue Whatsapp::Qr::Client::Error => e
+    Rails.logger.warn("[WHATSAPP_QR] #{whatsapp_channel.provider} reaction not sent for channel #{whatsapp_channel.id}: #{e.message}")
+    raise MessageReactions::Refused, I18n.t('message_reactions.errors.phone_disconnected')
+  end
+
   # WhatsApp Web accounts have no Meta templates.
   def send_template(_chat_id, _template_info, message)
     mark_failed(message, I18n.t('errors.whatsapp.qr.templates_unsupported'))

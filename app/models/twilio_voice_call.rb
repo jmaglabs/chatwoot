@@ -6,6 +6,9 @@
 #             dialing -> in_progress -> completed | missed (no answer) | rejected (busy) | failed
 #   inbound answered by the AI (details['ai'], TwilioVoice::Ai): in_progress with no agent while the AI talks,
 #             then completed, or ringing for the agents when the AI passes it on (details['ai']['handed_off_at'])
+#   inbound with a "Menu de atendimento" (details['menu'], TwilioVoice::MenuFlow): in_progress with no agent while the
+#             customer chooses, then ringing for the people of the key (details['menu']['ring_user_ids'], nil = all),
+#             the AI, or completed by a message of the menu
 # Uses the same status names as WhatsappVoiceCall, so the "Ligações" report counts both.
 class TwilioVoiceCall < ApplicationRecord
   include NumberedCall
@@ -31,11 +34,17 @@ class TwilioVoiceCall < ApplicationRecord
   scope :inbound, -> { where(direction: 'inbound') }
   scope :outbound, -> { where(direction: 'outbound') }
   scope :transferring_to, ->(user_ids) { where("details->'transfer'->>'to' IN (?)", Array(user_ids).map(&:to_s)) }
+  # A key of the menu that rings a team or one person: only they see it (no list = everyone of the inbox).
+  scope :ringing_for, lambda { |user_id|
+    where("details->'menu'->'ring_user_ids' IS NULL OR jsonb_typeof(details->'menu'->'ring_user_ids') <> 'array' " \
+          "OR details->'menu'->'ring_user_ids' = '[]'::jsonb OR details->'menu'->'ring_user_ids' @> ?::jsonb", [user_id.to_i].to_json)
+  }
   scope :transfer_ringing, -> { where(status: 'in_progress').where("details->'transfer'->>'state' = 'ringing'") }
-  # Ringing for the agents since `time`: from the AI handoff when the AI answered first.
+  # Ringing for the agents since `time`: from the AI handoff when the AI answered first, or from the key of the menu.
   scope :ringing_since, lambda { |time|
     where(status: 'ringing')
-      .where("COALESCE(to_timestamp((details->'ai'->>'handed_off_at')::bigint), twilio_voice_calls.created_at) >= ?", time)
+      .where("COALESCE(to_timestamp((details->'ai'->>'handed_off_at')::bigint), " \
+             "to_timestamp((details->'menu'->>'routed_at')::bigint), twilio_voice_calls.created_at) >= ?", time)
   }
 
   STATUSES.each do |value|
@@ -50,10 +59,34 @@ class TwilioVoiceCall < ApplicationRecord
     direction == 'outbound'
   end
 
-  # When the agents' ringing started: the AI handoff, or the arrival of the call.
+  # When the agents' ringing started: the AI handoff, the key of the menu, or the arrival of the call.
   def ringing_since
-    handed_off_at = details.dig('ai', 'handed_off_at')
-    handed_off_at.present? ? Time.zone.at(handed_off_at.to_i) : created_at
+    started = details.dig('ai', 'handed_off_at').presence || details.dig('menu', 'routed_at').presence
+    started ? Time.zone.at(started.to_i) : created_at
+  end
+
+  # The customer is listening to the menu and has not chosen yet.
+  def in_menu?
+    live? && %w[starting choosing].include?(details.dig('menu', 'state'))
+  end
+
+  # The people the key of the menu rings (a team or one person); nil rings every agent of the inbox.
+  def ring_user_ids
+    ids = details.dig('menu', 'ring_user_ids')
+    ids.map(&:to_i) if ids.is_a?(Array) && ids.any?
+  end
+
+  def rings_for?(user)
+    ids = ring_user_ids
+    ids.nil? || ids.include?(user.id)
+  end
+
+  # "1 · Vendas › 2 · Novos clientes": the keys the customer pressed, for the conversation and the Ligações page.
+  def menu_choice_text
+    choices = details.dig('menu', 'choices')
+    return if choices.blank?
+
+    choices.map { |choice| "#{choice['digit']} · #{choice['label']}" }.join(' › ')
   end
 
   # The AI answered and never passed the call on (a call passed on and missed only got a message from it).
@@ -154,7 +187,7 @@ class TwilioVoiceCall < ApplicationRecord
             inbox_name: inbox&.name, inbox_phone_number: inbox&.channel.try(:phone_number),
             conversation_id: conversation&.display_id, agent_name: agent&.available_name,
             contact: contact_payload, has_recording: recording_sid.present?, recordings_count: recording_sids.size,
-            transfer: transfer_payload
+            transfer: transfer_payload, menu_choice: menu_choice_text, in_menu: in_menu?
           ).merge(timestamps_payload)
   end
 

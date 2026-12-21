@@ -292,6 +292,10 @@
         "TITLE": "Connections",
         "DESCRIPTION": "Your WhatsApp numbers, e-mail and other channels, with their health."
       },
+      "CALL_MENUS": {
+        "TITLE": "Call menus",
+        "DESCRIPTION": "Phone menus by keys for the Twilio call inboxes."
+      },
       "CANNED_RESPONSES": {
         "TITLE": "Quick replies",
         "DESCRIPTION": "Ready texts the team inserts with a shortcut."

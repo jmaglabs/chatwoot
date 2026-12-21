@@ -8,21 +8,10 @@ class Whatsapp::IncomingReactionService
 
   def receive(payload)
     message = target(payload.dig(:reaction, :message_id))
-    return if message.nil? || message.conversation.contact.blocked?
-
-    # A repeated webhook of a reaction already changed in the same second would bring it back.
-    lock = Whatsapp::MessageDedupLock.new(payload[:id])
-    return unless lock.acquire!
-
-    begin
-      recorder(message, outgoing_echo ? :business : :customer).received(
-        # Meta leaves the emoji out when the customer removes the reaction.
-        emoji: payload.dig(:reaction, :emoji).presence, source_id: payload[:id], reacted_at: Time.zone.at(payload[:timestamp].to_i)
-      )
-    rescue StandardError
-      lock.release!
-      raise
-    end
+    MessageReactions::IncomingService.new(message: message, side: outgoing_echo ? :business : :customer).perform(
+      # Meta leaves the emoji out when the customer removes the reaction.
+      emoji: payload.dig(:reaction, :emoji), source_id: payload[:id], reacted_at: Time.zone.at(payload[:timestamp].to_i)
+    )
   end
 
   # Only "sent" and "failed" come for a reaction. Any other id is a message this installation does not have.
@@ -32,17 +21,13 @@ class Whatsapp::IncomingReactionService
     reaction = MessageReaction.business.find_by(source_id: status[:id], account_id: inbox.account_id)
     return if reaction.nil? || reaction.message.inbox_id != inbox.id
 
-    recorder = recorder(reaction.message, :business)
+    recorder = MessageReactions::Recorder.new(message: reaction.message, side: :business)
     return recorder.confirm(status[:id]) unless status[:status] == 'failed'
 
     recorder.fail(status[:id], error_text(status))
   end
 
   private
-
-  def recorder(message, side)
-    MessageReactions::Recorder.new(message: message, side: side)
-  end
 
   def target(source_id)
     return if source_id.blank?

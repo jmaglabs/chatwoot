@@ -186,4 +186,30 @@ RSpec.describe Whatsapp::Qr::Zapi::Adapter do
     expect(described_class.valid_instance_value?('bad id')).to be(false)
     expect(described_class.valid_instance_value?('../x')).to be(false)
   end
+
+  describe 'reactions' do
+    it 'reacts to a message of the customer and removes the reaction' do
+      react = stub_request(:post, zapi_url('/send-reaction'))
+              .with(headers: client_token, body: { phone: '5511977776666', messageId: 'MSG1', reaction: '👍' }.to_json)
+              .to_return(qr_json({ zaapId: 'Z1', messageId: 'R1' }))
+      remove = stub_request(:post, zapi_url('/send-remove-reaction')).with(body: { phone: '5511977776666', messageId: 'MSG1' }.to_json)
+                                                                     .to_return(qr_json({ zaapId: 'Z2', messageId: 'R2' }))
+
+      expect(adapter.send_reaction('5511977776666', 'MSG1', '👍')).to eq('R1')
+      expect(adapter.send_reaction('5511977776666', 'MSG1', nil)).to eq('R2')
+      expect([react, remove]).to all(have_been_requested.once)
+    end
+
+    it 'reads the ones it receives, but not the echo of the ones sent from here' do
+      reaction = { 'value' => '😂', 'time' => 1_766_300_000_123, 'reactionBy' => '5511977776666',
+                   'referencedMessage' => { 'messageId' => 'SENT1', 'fromMe' => true, 'phone' => '5511977776666' } }
+      payload = { 'type' => 'ReceivedCallback', 'messageId' => 'R1', 'phone' => '5511977776666', 'fromMe' => false, 'reaction' => reaction }
+      event = { 'type' => 'reaction', 'id' => 'R1:1766300000123', 'message_id' => 'SENT1', 'from_me' => false, 'emoji' => '😂',
+                'reacted_at' => 1_766_300_000 }
+
+      expect(adapter.events(payload)).to eq([event])
+      expect(adapter.events(payload.merge('reaction' => reaction.merge('value' => '')))).to eq([event.merge('emoji' => nil)])
+      expect(adapter.events(payload.merge('fromMe' => true, 'fromApi' => true))).to eq([])
+    end
+  end
 end

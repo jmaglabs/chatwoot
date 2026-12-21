@@ -7,10 +7,11 @@ import { MESSAGE_TYPES } from '../constants';
 
 withFullI18n('pt_BR');
 
-const { useAlert, dispatch, inbox } = vi.hoisted(() => ({
+const { useAlert, dispatch, inbox, chat } = vi.hoisted(() => ({
   useAlert: vi.fn(),
   dispatch: vi.fn(),
-  inbox: { supports_message_reactions: true },
+  inbox: {},
+  chat: { additional_attributes: {} },
 }));
 
 vi.mock('dashboard/composables', () => ({ useTrack: vi.fn(), useAlert }));
@@ -18,7 +19,10 @@ vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch }),
   useStoreGetters: () => ({}),
   useMapGetter: name =>
-    ref(name === 'accounts/isRTL' ? false : () => ({ ...inbox })),
+    ref(
+      { 'accounts/isRTL': false, getSelectedChat: chat }[name] ??
+        (() => ({ ...inbox }))
+    ),
 }));
 vi.mock('dashboard/composables/useInbox', async importOriginal => ({
   ...(await importOriginal()),
@@ -79,6 +83,8 @@ describe('Message reactions', () => {
     vi.clearAllMocks();
     dispatch.mockResolvedValue();
     inbox.supports_message_reactions = true;
+    inbox.message_reaction_limits = { max_age_days: 30, emojis: null };
+    chat.additional_attributes = {};
   });
   afterEach(() => wrapper?.unmount());
 
@@ -163,6 +169,42 @@ describe('Message reactions', () => {
     expect(find('react-button').exists()).toBe(false);
     expect(find('reaction-chips').text()).toContain('🙏');
     expect(find('reaction-business').element.tagName).toBe('SPAN');
+  });
+
+  it('follows the age limit of the channel', () => {
+    inbox.message_reaction_limits.max_age_days = 7;
+    render({ createdAt: daysAgo(8) });
+    expect(find('react-button').exists()).toBe(false);
+    wrapper.unmount();
+
+    inbox.message_reaction_limits.max_age_days = null;
+    render({ createdAt: daysAgo(90) });
+    expect(find('react-button').exists()).toBe(true);
+  });
+
+  it('offers only the emojis of a channel that has its own list', async () => {
+    inbox.message_reaction_limits.emojis = ['👍', '❤️', '🤣', '😱', '🙏', '🔥'];
+    render();
+    await find('react-button').trigger('click');
+    const quick = options().map(({ textContent }) => textContent.trim());
+    expect(quick).not.toContain('😂');
+    expect(quick).toContain('🤣');
+
+    document.querySelector('[data-test-id="reaction-more"]').click();
+    await flushPromises();
+    const all = document.querySelector('[data-test-id="reaction-allowed"]');
+    expect(all.querySelectorAll('button')).toHaveLength(6);
+    [...all.querySelectorAll('button')]
+      .find(({ textContent }) => textContent.trim() === '🔥')
+      .click();
+    await flushPromises();
+    expect(dispatch.mock.calls[0][1].emoji).toBe('🔥');
+  });
+
+  it('does not offer it in a chat of a Telegram business account', () => {
+    chat.additional_attributes = { business_connection_id: 'b1' };
+    render();
+    expect(find('react-button').exists()).toBe(false);
   });
 
   it('does not offer it in an inbox that can not send it', () => {

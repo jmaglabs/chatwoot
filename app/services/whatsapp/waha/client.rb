@@ -21,6 +21,7 @@ class Whatsapp::Waha::Client
   READ_TIMEOUT = 30
   SEND_TIMEOUT = 90
   TYPING_TIMEOUT = 5
+  REACTION_TIMEOUT = 15
 
   attr_reader :base_url
 
@@ -88,6 +89,11 @@ class Whatsapp::Waha::Client
 
   def stop_typing(session, chat_id)
     post('/api/stopTyping', { session: session, chatId: chat_id }, timeout: TYPING_TIMEOUT)
+  end
+
+  # An empty reaction removes it (PUT /api/reaction).
+  def react(session, message_id, reaction)
+    request(:put, '/api/reaction', body: { session: session, messageId: message_id, reaction: reaction }, timeout: REACTION_TIMEOUT)
   end
 
   # Media links that WAHA puts in webhooks may carry its internal host name. Only the
