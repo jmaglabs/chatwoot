@@ -1025,6 +1025,7 @@ en:
       route_invalid: 'Choose other AI agents of this account to receive the conversation.'
       handoff_released: 'This conversation was already given back to the AI.'
       guidance_blank: 'Write what the AI should know or do.'
+      guidance_needed: 'The AI has a doubt in this conversation. Give it back with guidance.'
       guidance_short: 'Write at least %{min} characters so the AI knows what to do.'
       guidance_long: 'The guidance can have up to %{max} characters.'
       test_message_blank: 'Write the customer message to test.'
