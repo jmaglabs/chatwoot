@@ -16,8 +16,11 @@ const props = defineProps({
   conversation: { type: Object, required: true },
   inbox: { type: Object, default: () => ({}) },
   contact: { type: Object, default: () => ({}) },
-  // Phone header: only the phone icon, the label is the accessible name.
+  // Phone header: the icon alone, with the menu opening towards the start of the line.
   compact: { type: Boolean, default: false },
+  // Only the phone icon, the label is the accessible name. Below `xl` the menu starts with the
+  // line of buttons (its positioned parent), so it also fits in a very narrow column.
+  iconOnly: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
@@ -99,11 +102,12 @@ const startCall = ({ action }) => {
 <template>
   <div
     v-on-clickaway="close"
-    class="relative flex items-center"
+    class="flex items-center"
+    :class="iconOnly ? 'xl:relative' : 'relative'"
     @keydown.esc="closeWithKeyboard"
   >
     <NextButton
-      v-if="compact"
+      v-if="compact || iconOnly"
       ref="menuButton"
       icon="i-ph-phone"
       color="slate"
