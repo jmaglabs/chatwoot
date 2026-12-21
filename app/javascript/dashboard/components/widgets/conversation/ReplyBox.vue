@@ -268,7 +268,7 @@ export default {
         !this.isInstagramReplyRestricted
       );
     },
-    // Read by MessagesView for the button of the closed window notice
+    // Read by MessagesView for the button of the closed window badge
     canPickTemplate() {
       return (
         this.canSendPublicReply &&
