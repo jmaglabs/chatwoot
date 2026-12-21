@@ -134,7 +134,10 @@
       "BOTS_PRIVATE_NOTES_OFF": "{agentName} stopped external bots from reading private notes",
       "MODULES_ON": "{agentName} (super admin) turned on account modules: {enabled}",
       "MODULES_OFF": "{agentName} (super admin) turned off account modules: {disabled}",
-      "MODULES_BOTH": "{agentName} (super admin) changed account modules. On: {enabled}. Off: {disabled}"
+      "MODULES_BOTH": "{agentName} (super admin) changed account modules. On: {enabled}. Off: {disabled}",
+      "LGPD_RETENTION_ON": "{agentName} turned on automatic retention (LGPD), with a period of {months} months",
+      "LGPD_RETENTION_OFF": "{agentName} turned off automatic retention (LGPD)",
+      "LGPD_RETENTION_MONTHS": "{agentName} changed the automatic retention period (LGPD) to {months} months"
     },
     "CONVERSATION": {
       "DELETE": "{agentName} deleted conversation #{id}",

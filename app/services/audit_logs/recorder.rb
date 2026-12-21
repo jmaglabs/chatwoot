@@ -44,6 +44,11 @@ class AuditLogs::Recorder
                                         'counts' => anonymization.counts })
     end
 
+    # Retenção automática (LGPD) ligada, desligada ou com outro prazo: changes = { 'enabled' => [antes, depois], 'months' => [...] }.
+    def lgpd_retention(account, user, ip, changes)
+      write(account, account_id: account.id, user: user, action: 'lgpd_retention', audited_changes: changes, remote_address: ip)
+    end
+
     # Chamada de ferramenta pelo servidor MCP: quem (robô), o quê e em qual
     # conversa. Nunca guarda o conteúdo das mensagens nem os argumentos.
     def mcp_call(bot, tool:, success:, conversation_id: nil, ip: nil)

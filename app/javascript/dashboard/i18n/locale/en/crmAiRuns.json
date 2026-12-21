@@ -369,6 +369,7 @@
       "REPLY_SUGGESTION": "Reply suggestions for the team",
       "SETUP_ASSISTANT": "Initial setup",
       "TEST": "Agent tests",
+      "LGPD_RETENTION": "Automatic retention (LGPD)",
       "OTHER": "Other AI work ({kind})"
     },
     "SUMMARY": {
@@ -378,6 +379,7 @@
       "INSTRUCTIONS": "and suggested no instructions | and suggested {n} instruction | and suggested {n} instructions",
       "AUDITED": "Rated {n} conversations | Rated {n} conversation | Rated {n} conversations",
       "SEARCHED": "Made {n} web searches | Made {n} web search | Made {n} web searches",
+      "ANONYMIZED": "Anonymized no contacts | Anonymized {n} idle contact | Anonymized {n} idle contacts",
       "ITEMS": "{n} items | {n} item | {n} items"
     },
     "GROUPED": {

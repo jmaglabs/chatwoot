@@ -16,6 +16,7 @@ const KIND_NAMES = {
   reply_suggestion: t => t('CRM_AI_BACKGROUND.KINDS.REPLY_SUGGESTION'),
   setup_assistant: t => t('CRM_AI_BACKGROUND.KINDS.SETUP_ASSISTANT'),
   test: t => t('CRM_AI_BACKGROUND.KINDS.TEST'),
+  lgpd_retention: t => t('CRM_AI_BACKGROUND.KINDS.LGPD_RETENTION'),
 };
 
 export const kindName = (t, kind) =>
@@ -31,6 +32,8 @@ const RUN_SUMMARIES = {
     plural(t, 'CRM_AI_BACKGROUND.SUMMARY.AUDITED', row.items_processed),
   web_search: (t, row) =>
     plural(t, 'CRM_AI_BACKGROUND.SUMMARY.SEARCHED', row.items_processed),
+  lgpd_retention: (t, row) =>
+    plural(t, 'CRM_AI_BACKGROUND.SUMMARY.ANONYMIZED', row.items_processed),
 };
 
 // Calls made one at a time, summed per day.

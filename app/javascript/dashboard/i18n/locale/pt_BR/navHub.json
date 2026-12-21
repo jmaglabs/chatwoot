@@ -207,7 +207,7 @@
       },
       "PRIVACY": {
         "TITLE": "Privacidade (LGPD)",
-        "DESCRIPTION": "Pedidos dos titulares e contatos anonimizados."
+        "DESCRIPTION": "Pedidos dos titulares, contatos anonimizados e retenção automática."
       },
       "AUDIT_LOGS": {
         "TITLE": "Auditoria",
