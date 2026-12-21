@@ -33,6 +33,15 @@ describe Twilio::OneoffSmsCampaignService do
       expect { described_class.new(campaign: campaign).perform }.to raise_error "Invalid campaign #{campaign.id}"
     end
 
+    it 'skips who is in the blacklist' do
+      contact = create(:contact, :with_phone_number, account: account)
+      contact.update_labels([label1.title])
+      ContactBlacklist.add!(contact)
+
+      expect(twilio_messages).not_to receive(:create)
+      sms_campaign_service.perform
+    end
+
     it 'send messages to contacts in the audience and marks the campaign completed' do
       contact_with_label1, contact_with_label2, contact_with_both_labels = FactoryBot.create_list(:contact, 3, :with_phone_number, account: account)
       contact_with_label1.update_labels([label1.title])

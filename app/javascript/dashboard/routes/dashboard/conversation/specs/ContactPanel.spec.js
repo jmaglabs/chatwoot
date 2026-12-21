@@ -270,7 +270,7 @@ describe('ContactPanel', () => {
       );
     });
 
-    it('shows both switches when open, without the tags', async () => {
+    it('shows the switches when open, without the tags', async () => {
       state.uiSettings = { is_contact_marks_open: true };
       const section = marksSection(await mountWithList());
 
@@ -280,6 +280,11 @@ describe('ContactPanel', () => {
       expect(
         section
           .findComponent({ name: 'ContactOptOutToggle' })
+          .props('contactId')
+      ).toBe(5);
+      expect(
+        section
+          .findComponent({ name: 'ContactBlacklistToggle' })
           .props('contactId')
       ).toBe(5);
       expect(

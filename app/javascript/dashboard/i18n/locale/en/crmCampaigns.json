@@ -39,6 +39,7 @@
       "campaign_cancelled": "The campaign was cancelled",
       "messaging_window_closed": "The messaging window of the channel was closed",
       "contact_blocked": "The contact is blocked",
+      "contact_blacklisted": "The contact is in the blacklist",
       "inbox_missing": "The inbox no longer exists",
       "inbox_disconnected": "The inbox is disconnected",
       "inbox_changed": "The conversation moved to another inbox",
@@ -100,7 +101,7 @@
       "TITLE": "Who it reaches now",
       "COUNT": "{count} contacts",
       "OVER_LIMIT": "More than {max} contacts: narrow the filters before starting.",
-      "OPTED_OUT": "{count} of them asked not to get campaigns or automated messages and will be skipped.",
+      "OPTED_OUT": "{count} of them asked not to get campaigns or automated messages, or are in the blacklist, and will be skipped.",
       "PAUSED": "Automated sends are paused in this account. The campaign can not start until they are resumed.",
       "EMPTY": "No card matches these filters.",
       "SAMPLE": "Some of the cards",
@@ -144,7 +145,7 @@
       "LOADING": "Counting the audience...",
       "DESCRIPTION_MESSAGE": "The message will be queued for {count} contacts now. This can not be undone, only cancelled while it is still in the queue.",
       "DESCRIPTION_FLOW": "The follow-up will start for {count} contacts now. Each one can still be cancelled later.",
-      "OPTED_OUT": "{count} contacts asked not to get campaigns or automated messages and will be skipped.",
+      "OPTED_OUT": "{count} contacts asked not to get campaigns or automated messages, or are in the blacklist, and will be skipped.",
       "CONFIRM": "Start now"
     },
     "CANCEL_DIALOG": {

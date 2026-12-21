@@ -98,6 +98,16 @@ describe Integrations::Slack::IncomingMessageBuilder do
         expect(conversation.messages.last.private).to be(true)
       end
 
+      it 'turns into a private note the answer to who is in the blacklist, and tells the team', :aggregate_failures do
+        ContactBlacklist.add!(conversation.contact)
+        builder = described_class.new(message_params)
+        allow(builder).to receive(:resolve_slack_sender).and_return([nil, nil, nil])
+        builder.perform
+
+        expect(conversation.messages.outgoing.pluck(:private)).to eq([true])
+        expect(conversation.messages.activity.pluck(:content)).to include(I18n.t('contact_blacklist.notices.slack'))
+      end
+
       it 'does not create message for invalid event type' do
         messages_count = conversation.messages.count
         message_params[:type] = 'invalid_event_type'

@@ -11,6 +11,14 @@ describe('serverErrorMessage', () => {
     );
   });
 
+  it('uses the reason of a refused record', () => {
+    const error = {
+      response: { status: 422, data: { message: 'Contato na blacklist.' } },
+    };
+
+    expect(serverErrorMessage(error, 'Falhou')).toBe('Contato na blacklist.');
+  });
+
   it('falls back when the validation error is empty', () => {
     const error = { response: { status: 422, data: { error: '  ' } } };
 

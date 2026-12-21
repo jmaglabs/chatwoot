@@ -2,6 +2,7 @@ import * as types from '../mutation-types';
 import ContactAPI from '../../api/contacts';
 import ConversationApi from '../../api/conversations';
 import camelcaseKeys from 'camelcase-keys';
+import { ExceptionWithMessage } from 'shared/helpers/CustomErrors';
 
 export const createMessagePayload = (payload, message) => {
   const { content, cc_emails, bcc_emails } = message;
@@ -114,6 +115,10 @@ export const actions = {
 
       return data;
     } catch (error) {
+      // 422 says why, such as a contact in the blacklist.
+      const reason =
+        error.response?.status === 422 && error.response.data?.message;
+      if (reason) throw new ExceptionWithMessage(reason);
       throw new Error(error);
     } finally {
       commit(types.default.SET_CONTACT_CONVERSATIONS_UI_FLAG, {

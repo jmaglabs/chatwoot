@@ -17,7 +17,9 @@ import {
 import messageReadActions from './actions/messageReadActions';
 import messageTranslateActions from './actions/messageTranslateActions';
 import * as Sentry from '@sentry/vue';
+import { useAlert } from 'dashboard/composables';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+import { recheckBlacklist } from 'dashboard/composables/useContactBlacklist';
 
 // Page size MessageFinder uses when walking backwards through a conversation.
 const MESSAGES_PER_PAGE = 20;
@@ -394,7 +396,7 @@ const actions = {
     dispatch('sendMessageWithData', pendingMessage);
   },
 
-  sendMessageWithData: async ({ commit }, pendingMessage) => {
+  sendMessageWithData: async ({ commit, state }, pendingMessage) => {
     const { conversation_id: conversationId, id } = pendingMessage;
     try {
       commit(types.ADD_MESSAGE, {
@@ -423,6 +425,15 @@ const actions = {
         },
         status: MESSAGE_STATUS.FAILED,
       });
+      if (error.response?.status === 422) {
+        // Refused by the server: say why, and lock the reply box if someone
+        // put the contact in the blacklist while this conversation was open.
+        if (errorMessage) useAlert(errorMessage);
+        const conversation = state?.allConversations?.find(
+          ({ id: openId }) => openId === conversationId
+        );
+        recheckBlacklist(conversation?.meta?.sender?.id);
+      }
       throw error;
     }
   },

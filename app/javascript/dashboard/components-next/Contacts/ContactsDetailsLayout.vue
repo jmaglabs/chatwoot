@@ -3,12 +3,14 @@ import { computed, useSlots, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { vOnClickOutside } from '@vueuse/components';
+import { useContactBlacklist } from 'dashboard/composables/useContactBlacklist';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import Breadcrumb from 'dashboard/components-next/breadcrumb/Breadcrumb.vue';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
+import ContactBlacklistNotice from 'dashboard/routes/dashboard/conversation/contact/ContactBlacklistNotice.vue';
 
 const props = defineProps({
   selectedContact: {
@@ -31,6 +33,7 @@ const route = useRoute();
 const isContactSidebarOpen = ref(false);
 
 const contactId = computed(() => route.params.contactId);
+const { isBlacklisted } = useContactBlacklist(contactId);
 
 const selectedContactName = computed(() => {
   return props.selectedContact?.name;
@@ -141,7 +144,13 @@ const closeMobileSidebar = () => {
                   @action="handleMoreAction"
                 />
               </div>
-              <ComposeConversation :contact-id="contactId">
+              <Button
+                v-if="isBlacklisted"
+                :label="$t('CONTACTS_LAYOUT.HEADER.SEND_MESSAGE')"
+                size="sm"
+                disabled
+              />
+              <ComposeConversation v-else :contact-id="contactId">
                 <template #trigger>
                   <Button
                     :label="$t('CONTACTS_LAYOUT.HEADER.SEND_MESSAGE')"
@@ -151,6 +160,11 @@ const closeMobileSidebar = () => {
               </ComposeConversation>
             </div>
           </div>
+          <ContactBlacklistNotice
+            v-if="isBlacklisted"
+            class="mb-3 -mt-3 max-lg:me-10"
+            :message="$t('CONTACT_BLACKLIST.CONTACT_PAGE.LOCKED')"
+          />
         </div>
       </header>
       <main class="flex-1 px-6 overflow-y-auto 3xl:px-px">

@@ -165,6 +165,7 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
   end
 
   def anonymize_crm_records
+    mask_rows(owned(ContactBlacklistEntry), %w[reason], 'other_records')
     mask_rows(owned(CrmLeadMark), %w[origin_name], 'other_records')
     clear_lead_codes
     mask_rows(in_conversations(CrmAiHandoff), %w[summary pending_question], 'other_records')
@@ -229,6 +230,8 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
   end
 
   def anonymize_profile
+    # Before the addresses go away: the person stays in the blacklist, only as hashes.
+    ContactBlacklist.sync!(@contact)
     Contact.transaction do
       @contact.contact_inboxes.find_each do |contact_inbox|
         contact_inbox.update_columns(source_id: "lgpd-#{SecureRandom.hex(16)}", pubsub_token: SecureRandom.base58(24))

@@ -2,11 +2,12 @@
 # conversation get here (BaseController authorizes the conversation).
 class Api::V1::Accounts::Conversations::VideoCallsController < Api::V1::Accounts::Conversations::BaseController
   before_action :require_staff!
+  before_action :ensure_not_blacklisted, only: [:create, :send_link]
   before_action :find_open_call, only: [:send_link, :destroy]
 
   def show
     call = calls.open_now.order(:id).last
-    render json: { payload: call&.payload, can_reply: @conversation.can_reply? }
+    render json: { payload: call&.payload, can_reply: @conversation.can_reply?, blocked_reason: room.blocked_reason }
   end
 
   def create
@@ -27,6 +28,11 @@ class Api::V1::Accounts::Conversations::VideoCallsController < Api::V1::Accounts
 
   def require_staff!
     raise Pundit::NotAuthorizedError unless current_user.is_a?(User) && Current.account_user.present?
+  end
+
+  def ensure_not_blacklisted
+    reason = room.blocked_reason
+    render json: { error: I18n.t('contact_blacklist.errors.call'), blocked_reason: reason }, status: :unprocessable_entity if reason
   end
 
   def calls

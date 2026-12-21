@@ -101,6 +101,7 @@
         "INBOX_MISSING": "The inbox channel is gone.",
         "INBOX_DISCONNECTED": "The inbox is disconnected.",
         "CONTACT_BLOCKED": "The contact is blocked.",
+        "CONTACT_BLACKLISTED": "The contact is in the blacklist.",
         "MESSAGING_WINDOW_CLOSED": "The channel's reply window is closed.",
         "MESSAGE_INVALID": "The message could not be created.",
         "CONTACT_OPTED_OUT": "The customer asked not to get automated messages.",

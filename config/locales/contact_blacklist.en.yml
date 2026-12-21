@@ -1,0 +1,15 @@
+en:
+  contact_blacklist:
+    errors:
+      message: 'Contact in the blacklist. No message can be sent to this person.'
+      recipients: 'In the blacklist: %{emails}. Remove it from To, Cc or Bcc to send.'
+      transcript: 'This email belongs to a contact in the blacklist. The conversation was not sent.'
+      call: 'Contact in the blacklist. You cannot call or send the link to this person.'
+      contact_not_in_account: 'This contact is not part of the account.'
+    notices:
+      automation: 'Automatic message not sent: contact in the blacklist.'
+      macro: 'The macro did not send the message: contact in the blacklist.'
+      csat: 'Satisfaction survey not sent: contact in the blacklist.'
+      auto_resolve: 'Closing message not sent: contact in the blacklist.'
+      transcript: 'Copy of the conversation not sent by email: recipient in the blacklist.'
+      slack: 'The answer written on Slack became a private note and was not sent: contact in the blacklist.'

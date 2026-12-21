@@ -14,6 +14,7 @@ class ContactMergeAction
       merge_contact_inboxes
       merge_contact_notes
       merge_calls
+      merge_blacklist
       merge_crm_opt_out
       merge_whatsapp_marketing_preferences
       merge_crm_lead_mark
@@ -53,6 +54,11 @@ class ContactMergeAction
 
   def merge_calls
     # overridden in enterprise/app/actions/enterprise/contact_merge_action.rb
+  end
+
+  # The merged contact receives nothing when either one was in the blacklist.
+  def merge_blacklist
+    ContactBlacklist.merge!(base: @base_contact, mergee: @mergee_contact)
   end
 
   # A customer who asked to stop automated messages keeps that choice after a merge.

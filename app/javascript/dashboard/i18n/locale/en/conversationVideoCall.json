@@ -4,6 +4,7 @@
       "TITLE": "Start a video call?",
       "DESCRIPTION": "The call opens right here in the conversation and we send the link to {name}.",
       "WINDOW_CLOSED": "The reply window of this conversation is closed, so the link will not be sent automatically. Copy the link and send it, or use an approved template.",
+      "BLACKLISTED": "This contact is in the blacklist: you cannot call them or send them the link.",
       "CONFIRM": "Yes, call",
       "CANCEL": "Cancel",
       "REJOIN_TITLE": "Video call in progress",

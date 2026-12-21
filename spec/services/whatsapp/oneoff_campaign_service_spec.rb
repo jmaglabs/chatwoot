@@ -180,6 +180,15 @@ describe Whatsapp::OneoffCampaignService do
         described_class.new(campaign: campaign).perform
       end
 
+      it 'skips who is in the blacklist' do
+        contact = create(:contact, :with_phone_number, account: account)
+        contact.update_labels([label1.title])
+        ContactBlacklist.add!(contact)
+
+        expect(whatsapp_channel).not_to receive(:send_template)
+        described_class.new(campaign: campaign).perform
+      end
+
       it 'does not send when a phone-less contact has multiple WhatsApp identities in the campaign inbox' do
         contact = create(:contact, account: account, phone_number: nil)
         contact.update_labels([label1.title])
