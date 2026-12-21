@@ -163,7 +163,7 @@
       "ASSIGN_TO": "Assign to",
       "ASSIGN_USER": "Agent",
       "ASSIGN_TEAM": "Team",
-      "RESOLVE_HINT": "The conversation is marked as resolved. Other follow-ups of this conversation stop.",
+      "RESOLVE_HINT": "This step keeps working here. In new flows, use a macro with the \"Customer silent for\" step.",
       "ALERT_TITLE": "Alert text",
       "ALERT_TITLE_PLACEHOLDER": "Example: Customer did not reply",
       "ALERT_HINT": "Shows in the Attendance queue so someone on the team takes the conversation. While the alert is open, the AI does not reply in this conversation.",

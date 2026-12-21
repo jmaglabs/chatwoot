@@ -56,6 +56,49 @@ RSpec.describe CrmFollowupFlow do
     expect(flow).to be_valid
   end
 
+  describe 'resolving the conversation, which now belongs to macros' do
+    let(:resolve) { { 'id' => 'a1', 'type' => 'action', 'kind' => 'resolve' } }
+    let(:problem) { { step_id: 'a1', message: I18n.t('crm_followups.errors.steps.resolve_in_macros') } }
+
+    def saved_with(steps)
+      build(:crm_followup_flow, account: account, steps: steps).tap { |flow| flow.save!(validate: false) }
+    end
+
+    it 'is refused in a new flow, also inside a branch' do
+      branch = { 'id' => 'c1', 'type' => 'condition', 'rule' => 'replied', 'yes' => [], 'no' => [resolve] }
+
+      [[resolve], [branch]].each do |steps|
+        flow = build(:crm_followup_flow, account: account, steps: steps)
+        expect(flow).not_to be_valid
+        expect(flow.step_errors).to eq([problem])
+      end
+    end
+
+    it 'is refused when added to a saved flow' do
+      flow = create(:crm_followup_flow, account: account)
+
+      expect(flow.update(steps: flow.steps + [resolve])).to be(false)
+      expect(flow.step_errors).to eq([problem])
+    end
+
+    it 'keeps working in a flow that already had it' do
+      flow = saved_with([resolve])
+
+      expect(flow.update(active: true)).to be(true)
+      wait = { 'id' => 'w1', 'type' => 'wait', 'amount' => 1, 'unit' => 'days' }
+      expect(flow.update(steps: [wait, resolve])).to be(true)
+      expect(flow.update(steps: [wait, resolve, resolve.merge('id' => 'a2')])).to be(false)
+      expect(flow.step_errors).to eq([problem.merge(step_id: 'a2')])
+    end
+
+    it 'does not come back once removed' do
+      flow = saved_with([resolve])
+      flow.update!(steps: [{ 'id' => 'e1', 'type' => 'end' }])
+
+      expect(flow.update(steps: [resolve])).to be(false)
+    end
+  end
+
   it 'exposes step errors with step ids' do
     flow = build(:crm_followup_flow, account: account, steps: [{ 'id' => 'm', 'type' => 'send_message', 'content' => '' }])
 

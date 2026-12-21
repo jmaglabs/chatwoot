@@ -12,6 +12,7 @@ import {
   CONVERSATION_STATUSES,
   LIMITS,
   MESSAGE_VARIABLES,
+  RESOLVE_KIND,
   WAIT_UNITS,
 } from '../helpers/constants';
 import { addCategory, repeatTargets } from '../helpers/stepTree';
@@ -56,7 +57,12 @@ const statusOptions = computed(() =>
   options(CONVERSATION_STATUSES, 'CRM_FOLLOWUPS.CONVERSATION_STATUSES')
 );
 const kindOptions = computed(() =>
-  options(ACTION_KINDS, 'CRM_FOLLOWUPS.ACTION_KINDS')
+  options(
+    step.value?.kind === RESOLVE_KIND
+      ? [...ACTION_KINDS, RESOLVE_KIND]
+      : ACTION_KINDS,
+    'CRM_FOLLOWUPS.ACTION_KINDS'
+  )
 );
 const modeOptions = computed(() =>
   options(CLASSIFY_MODES, 'CRM_FOLLOWUPS.CLASSIFY_MODES')
@@ -502,7 +508,10 @@ const setWaitUpTo = changes =>
             />
           </label>
         </template>
-        <p v-if="step.kind === 'resolve'" class="mb-0 text-sm text-n-slate-11">
+        <p
+          v-if="step.kind === RESOLVE_KIND"
+          class="mb-0 text-sm text-n-slate-11"
+        >
           {{ t('CRM_FOLLOWUPS.EDITOR.RESOLVE_HINT') }}
         </p>
         <template v-if="step.kind === 'handoff_alert'">

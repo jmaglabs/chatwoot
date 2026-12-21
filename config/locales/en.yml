@@ -1523,6 +1523,7 @@ en:
         reply_branches_invalid: 'The reply paths must be lists of steps.'
         reply_branch_unknown: 'The path %{key} does not match any category.'
         action_kind_invalid: 'Choose an action.'
+        resolve_in_macros: 'Resolving the conversation now belongs to macros. Remove this step.'
         assign_target: 'Choose an agent or a team.'
         assign_user_invalid: 'The chosen agent is not part of this account.'
         assign_team_invalid: 'The chosen team is not part of this account.'

@@ -534,6 +534,8 @@ RSpec.describe Crm::Followups::Runner do
          action('a4', 'kind' => 'handoff_alert', 'title' => 'Cliente sumiu'),
          action('a5', 'kind' => 'resolve')]
       end
+      # Saved before "resolve" moved to the macros: it goes on working.
+      let(:flow) { build(:crm_followup_flow, :active, account: account, steps: steps).tap { |old| old.save!(validate: false) } }
 
       before { create(:inbox_member, inbox: inbox, user: agent) }
 

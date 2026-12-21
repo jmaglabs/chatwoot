@@ -163,7 +163,7 @@
       "ASSIGN_TO": "Atribuir para",
       "ASSIGN_USER": "Atendente",
       "ASSIGN_TEAM": "Time",
-      "RESOLVE_HINT": "A conversa é marcada como resolvida. Outros follow-ups desta conversa param.",
+      "RESOLVE_HINT": "Este passo continua funcionando aqui. Nos novos, use uma macro com o passo \"Cliente em silêncio por\".",
       "ALERT_TITLE": "Texto do alerta",
       "ALERT_TITLE_PLACEHOLDER": "Exemplo: Cliente não respondeu",
       "ALERT_HINT": "Aparece na Fila do Atendimento para alguém da equipe assumir a conversa. Enquanto o alerta estiver aberto, a IA não responde nesta conversa.",

@@ -234,6 +234,33 @@ describe('FollowupBuilderPage', () => {
     expect(wrapper.find('[data-test="deactivate-flow"]').exists()).toBe(true);
   });
 
+  it('offers "resolve" only on a step that already had it', async () => {
+    const RESOLVE = 'CRM_FOLLOWUPS.ACTION_KINDS.resolve';
+    CrmFollowupsAPI.show.mockResolvedValue({
+      data: buildFlow({
+        steps: [
+          { id: 'old', type: 'action', kind: 'resolve' },
+          { id: 'label', type: 'action', kind: 'add_label', label: 'vip' },
+        ],
+      }),
+    });
+    const wrapper = mountPage();
+    await flushPromises();
+
+    await wrapper
+      .find('[data-step-id="old"] [data-test="step-card"]')
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-field="kind"]').text()).toContain(RESOLVE);
+    expect(wrapper.text()).toContain('CRM_FOLLOWUPS.EDITOR.RESOLVE_HINT');
+
+    await wrapper
+      .find('[data-step-id="label"] [data-test="step-card"]')
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-field="kind"]').text()).not.toContain(RESOLVE);
+  });
+
   it('asks before saving changes of a flow that is on', async () => {
     CrmFollowupsAPI.show.mockResolvedValue({
       data: buildFlow({ active: true }),

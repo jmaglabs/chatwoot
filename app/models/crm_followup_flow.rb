@@ -171,8 +171,19 @@ class CrmFollowupFlow < ApplicationRecord
   end
 
   def validate_steps
-    @step_errors = Crm::Followups::StepsValidator.new(steps, account_id: account_id).errors
+    @step_errors = Crm::Followups::StepsValidator.new(steps, account_id: account_id).errors + new_resolve_errors
     @step_errors.map { |error| error[:message] }.uniq.each { |message| errors.add(:steps, message) }
+  end
+
+  # Only macros change the status of a conversation (user, 21/12/2026). Flows
+  # saved before keep their "resolve" steps working, but no new one gets in.
+  def new_resolve_errors
+    message = I18n.t('crm_followups.errors.steps.resolve_in_macros')
+    (resolve_step_ids(steps) - resolve_step_ids(steps_in_database)).map { |id| { step_id: id, message: message } }
+  end
+
+  def resolve_step_ids(sequence)
+    all_steps(sequence).select { |step| step['type'] == 'action' && step['kind'] == 'resolve' }.pluck('id')
   end
 
   def steps_present_when_active
