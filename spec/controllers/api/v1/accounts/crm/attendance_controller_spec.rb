@@ -238,6 +238,35 @@ RSpec.describe 'CRM attendance API', type: :request do
         expect(response.parsed_body['payload'].size).to eq(3)
       end
 
+      context 'with a phone inbox' do
+        include_context 'with Twilio voice encryption'
+
+        let(:phone_inbox) { create(:channel_twilio_voice, account: account).inbox }
+
+        before { create(:inbox_member, inbox: phone_inbox, user: member) }
+
+        it 'shows the conversation of a call only while it has an AI alert' do
+          conversation_in(phone_inbox)
+          conversation_in(phone_inbox, status: :pending)
+          conversation_in(phone_inbox, assignee: member)
+          with_case = conversation_in(phone_inbox).tap { |conversation| ai_case(conversation) }
+          passed_on = conversation_in(phone_inbox)
+          handoff = create(:crm_ai_handoff, account: account, conversation: passed_on, crm_ai_agent: ai_agent, reason: 'customer_asked')
+
+          ids = lambda do |tab|
+            get path, params: { tab: tab }, headers: member.create_new_auth_token
+            response.parsed_body['payload'].pluck('id')
+          end
+
+          expect(ids.call('queue')).to contain_exactly(waiting.display_id, handed_off.display_id, with_case.display_id, passed_on.display_id)
+          expect(ids.call('automatic')).to contain_exactly(with_ai.display_id, with_bot.display_id)
+          expect(ids.call('mine')).to eq([mine.display_id])
+
+          handoff.acknowledge!(member)
+          expect(ids.call('mine')).to contain_exactly(mine.display_id, passed_on.display_id)
+        end
+      end
+
       it 'opens one conversation alone, whatever its tab, only when the person can see it' do
         ai_case(with_ai)
 

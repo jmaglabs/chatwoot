@@ -12,6 +12,10 @@
 # Administrators see every inbox; agents see the inboxes they belong to. The
 # alerts follow Crm::AiAlertScope and only count with their module on.
 #
+# The conversation of a phone call ("Ligação (Twilio)" inbox) is not work of
+# this page by itself: what is left to do is the call to return, in Ligações.
+# It shows here only while it has an AI alert (a handoff or a case).
+#
 # The queue can show one kind only (type):
 #   handoff - the AI passed the conversation to people
 #   case    - the AI opened a case
@@ -39,7 +43,7 @@ class Crm::Attendance
   end
 
   def conversations(tab, type: nil)
-    active = visible.where(status: ACTIVE_STATUSES)
+    active = Conversations::ChannelRule.without_phone(visible.where(status: ACTIVE_STATUSES), @account)
     case tab
     when 'mine' then active.where(assignee_id: @user.id).or(visible.where(id: taken_alert_conversation_ids))
     when 'automatic' then automatic(active.where(assignee_id: nil)).where.not(id: open_alert_conversation_ids)

@@ -113,6 +113,7 @@ describe('useGoToCommands', () => {
         getCurrentAccountId: 1,
         'inboxes/getInboxes': [
           { id: 7, name: 'Support', channel_type: 'Channel::WebWidget' },
+          { id: 8, name: 'Phone', channel_type: 'Channel::TwilioVoice' },
         ],
         'teams/getTeams': [{ id: 3, name: 'Sales' }],
         'labels/getConversationLabels': [
@@ -294,6 +295,8 @@ describe('useGoToCommands', () => {
     expect(byId('inbox-7')).toEqual(
       expect.objectContaining({ parent: 'goto_inbox', title: 'Support' })
     );
+    // Phone calls have no list of conversations: they are in "Ligações".
+    expect(byId('inbox-8')).toBeUndefined();
     expect(byId('team-3')).toEqual(
       expect.objectContaining({ parent: 'goto_team', title: 'Sales' })
     );

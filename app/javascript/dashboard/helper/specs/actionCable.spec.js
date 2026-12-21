@@ -229,6 +229,7 @@ describe('ActionCableConnector - Copilot Tests', () => {
     const inboxes = {
       3: { id: 3, channel_type: 'Channel::Email' },
       4: { id: 4, channel_type: 'Channel::WebWidget' },
+      5: { id: 5, channel_type: 'Channel::TwilioVoice' },
     };
 
     beforeEach(() => {
@@ -297,6 +298,18 @@ describe('ActionCableConnector - Copilot Tests', () => {
       expect(mockDispatch).not.toHaveBeenCalledWith('addConversation', data);
       expect(emitter.emit).toHaveBeenCalledTimes(2);
       expect(emitter.emit).toHaveBeenCalledWith(
+        BUS_EVENTS.WEBMAIL_UPDATED,
+        data
+      );
+    });
+
+    it('keeps new phone calls out of the conversation lists', () => {
+      const data = { account_id: 1, id: 12, inbox_id: 5 };
+
+      actionCable.onReceived({ event: 'conversation.created', data });
+
+      expect(mockDispatch).not.toHaveBeenCalledWith('addConversation', data);
+      expect(emitter.emit).not.toHaveBeenCalledWith(
         BUS_EVENTS.WEBMAIL_UPDATED,
         data
       );

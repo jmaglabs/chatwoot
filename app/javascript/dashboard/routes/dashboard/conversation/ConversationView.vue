@@ -16,10 +16,7 @@ import { emitter } from 'shared/helpers/mitt';
 import SidepanelSwitch from 'dashboard/components-next/Conversation/SidepanelSwitch.vue';
 import ConversationSidebar from 'dashboard/components/widgets/conversation/ConversationSidebar.vue';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
-import {
-  webmailInboxRoute,
-  webmailThreadRoute,
-} from '../webmail/helpers/folders';
+import { conversationHomeRoute, inboxHomeRoute } from './helpers/channelHome';
 
 export default {
   components: {
@@ -93,6 +90,13 @@ export default {
     isWebmailView() {
       return this.conversationType === wootConstants.CONVERSATION_TYPE.WEBMAIL;
     },
+    // A phone conversation opened from "Ligações": it is in no list, so it takes the page.
+    isCallsView() {
+      return this.conversationType === wootConstants.CONVERSATION_TYPE.CALLS;
+    },
+    isExpanded() {
+      return this.isCallsView || this.isOnExpandedLayout;
+    },
     showConversationList() {
       return this.isOnExpandedLayout ? !this.conversationId : true;
     },
@@ -111,6 +115,10 @@ export default {
   watch: {
     conversationId() {
       this.fetchConversationIfUnavailable();
+    },
+    // A direct link can land in "Ligações" after this view was mounted.
+    isCallsView(isCallsView) {
+      if (isCallsView) this.fetchConversationIfUnavailable();
     },
   },
 
@@ -131,12 +139,14 @@ export default {
     this.$watch('$store.state.route', () => this.initialize());
     // Inboxes can load after the page opens a direct link.
     this.$watch(
-      () => this.isEmailInbox(this.inboxId),
-      isEmail => isEmail && this.redirectEmailInbox()
+      () => this.inboxChannel(this.inboxId),
+      channel => channel && this.redirectInbox()
     );
     this.$watch('chatList.length', () => {
       this.setActiveChat();
     });
+    // In the other views the list asks for the conversation when it loads.
+    if (this.isCallsView) this.fetchConversationIfUnavailable();
   },
 
   methods: {
@@ -144,54 +154,60 @@ export default {
       this.fetchConversationIfUnavailable();
     },
     initialize() {
-      if (this.redirectEmailInbox()) return;
+      if (this.redirectInbox()) return;
       this.$store.dispatch('setActiveInbox', this.inboxId);
       this.setActiveChat();
     },
-    isEmailInbox(inboxId) {
-      return this.getInbox(Number(inboxId))?.channel_type === INBOX_TYPES.EMAIL;
+    inboxChannel(inboxId) {
+      return this.getInbox(Number(inboxId))?.channel_type;
     },
-    // Email inboxes and conversations live in the Webmail: a direct link to
-    // them in the conversation screens opens the Webmail instead.
-    redirectEmailInbox() {
-      if (
-        this.isWebmailView ||
-        !this.inboxId ||
-        !this.isEmailInbox(this.inboxId)
-      )
-        return false;
-      if (this.conversationId) {
-        this.$router.replace(
-          webmailThreadRoute({
-            accountId: this.accountId,
-            conversationId: this.conversationId,
-            inboxId: this.inboxId,
-          })
-        );
-      } else {
-        this.$router.replace(
-          webmailInboxRoute({
-            accountId: this.accountId,
-            inboxId: this.inboxId,
-          })
-        );
-      }
-      return true;
+    // This view was opened from the page of the channel itself.
+    isChannelPage(channel) {
+      return (
+        (this.isWebmailView && channel === INBOX_TYPES.EMAIL) ||
+        (this.isCallsView && channel === INBOX_TYPES.TWILIO_VOICE)
+      );
     },
-    redirectEmailConversation(conversation) {
-      if (this.isWebmailView) return false;
-      const isEmail =
-        conversation.meta?.channel === INBOX_TYPES.EMAIL ||
-        this.isEmailInbox(conversation.inbox_id);
-      if (!isEmail) return false;
+    // Emails live in the Webmail and phone calls in "Ligações": a direct link to
+    // their inboxes and conversations in the conversation screens opens there instead.
+    redirectInbox() {
+      if (!this.inboxId) return false;
+      const channel = this.inboxChannel(this.inboxId);
+      if (this.isChannelPage(channel)) return false;
 
-      this.$router.replace(
-        webmailThreadRoute({
+      const target = {
+        channel,
+        accountId: this.accountId,
+        inboxId: this.inboxId,
+      };
+      return this.replaceRoute(
+        this.conversationId
+          ? conversationHomeRoute({
+              ...target,
+              conversationId: this.conversationId,
+              messageId: this.$route.query.messageId,
+            })
+          : inboxHomeRoute(target)
+      );
+    },
+    redirectConversation(conversation) {
+      const channel =
+        conversation.meta?.channel || this.inboxChannel(conversation.inbox_id);
+      if (this.isChannelPage(channel)) return false;
+
+      return this.replaceRoute(
+        conversationHomeRoute({
+          channel,
           accountId: this.accountId,
           conversationId: conversation.id,
           inboxId: conversation.inbox_id,
+          messageId: this.$route.query.messageId,
         })
       );
+    },
+    replaceRoute(route) {
+      if (!route) return false;
+      this.$router.replace(route);
       return true;
     },
     toggleConversationLayout() {
@@ -234,7 +250,7 @@ export default {
         ) {
           return;
         }
-        if (this.redirectEmailConversation(selectedConversation)) return;
+        if (this.redirectConversation(selectedConversation)) return;
         const { messageId } = this.$route.query;
         this.$store
           .dispatch('setActiveChat', {
@@ -261,6 +277,7 @@ export default {
 <template>
   <section class="flex w-full h-full min-w-0">
     <ChatList
+      v-if="!isCallsView"
       :show-conversation-list="showConversationList"
       :conversation-inbox="inboxId"
       :label="label"
@@ -273,7 +290,7 @@ export default {
     <ConversationBox
       v-if="showMessageView"
       :inbox-id="inboxId"
-      :is-on-expanded-layout="isOnExpandedLayout"
+      :is-on-expanded-layout="isExpanded"
     >
       <SidepanelSwitch v-if="currentChat.id" />
     </ConversationBox>

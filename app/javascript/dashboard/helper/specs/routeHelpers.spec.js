@@ -189,6 +189,10 @@ describe('isAConversationRoute', () => {
     expect(isAConversationRoute('dashboard')).toBe(false);
   });
 
+  it('counts a phone call opened in "Ligações" as a conversation', () => {
+    expect(isAConversationRoute('call_conversation')).toBe(true);
+  });
+
   it('returns true if base conversation route name is provided and includeBase is true', () => {
     expect(isAConversationRoute('home', true)).toBe(true);
     expect(isAConversationRoute('conversation_mentions', true)).toBe(true);
@@ -250,6 +254,9 @@ describe('getConversationDashboardRoute', () => {
     expect(
       getConversationDashboardRoute('conversation_through_whatsapp_window')
     ).toEqual('conversation_whatsapp_window');
+    expect(getConversationDashboardRoute('call_conversation')).toEqual(
+      'call_log'
+    );
     expect(
       getConversationDashboardRoute('conversations_through_label')
     ).toEqual('label_conversations');

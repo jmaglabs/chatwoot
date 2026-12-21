@@ -8,6 +8,7 @@ import {
   pathScopes,
   shortcutKeys,
 } from 'dashboard/modules/command-bar/commands';
+import { livesInConversations } from 'dashboard/routes/dashboard/conversation/helpers/channelHome';
 import { isUpgradePageBypassRoute } from 'dashboard/helper/routeHelpers';
 
 const SECTION_GENERAL = 'COMMAND_BAR.SECTIONS.GENERAL';
@@ -411,6 +412,7 @@ const TARGET_PAGES = [
     icon: 'i-lucide-inbox',
     routeName: 'inbox_dashboard',
     getter: 'inboxes/getInboxes',
+    isListed: livesInConversations,
     target: inbox => ({
       id: `inbox-${inbox.id}`,
       title: inbox.name,
@@ -546,7 +548,9 @@ export function useGoToCommands(isPaywalled = ref(false)) {
 
   const targetCommands = computed(() =>
     TARGET_PAGES.flatMap(page => {
-      const targets = targetLists[page.id].value.map(page.target);
+      const targets = targetLists[page.id].value
+        .filter(page.isListed ?? (() => true))
+        .map(page.target);
       if (!targets.length) return [];
       if (!isAvailable(resolveRoute({ ...page, params: targets[0].params })))
         return [];

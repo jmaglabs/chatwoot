@@ -366,7 +366,10 @@ const conversationList = computed(() => {
 
   const { channelScope, unreadOnly: onlyUnread } = listScope.value;
   localConversationList = localConversationList.filter(conversation => {
-    const email = conversation.meta?.channel === INBOX_TYPES.EMAIL;
+    const channel = conversation.meta?.channel;
+    // Phone calls live in "Ligações"; one opened there can still be in the store.
+    if (channel === INBOX_TYPES.TWILIO_VOICE) return false;
+    const email = channel === INBOX_TYPES.EMAIL;
     if (channelScope && email !== (channelScope === 'email')) return false;
     return !onlyUnread || conversation.unread_count > 0;
   });

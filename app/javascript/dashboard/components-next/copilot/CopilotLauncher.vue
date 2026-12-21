@@ -30,6 +30,7 @@ const isConversationRoute = computed(() => {
     'conversation_through_unattended',
     'conversation_through_whatsapp_window',
     'conversation_through_participating',
+    'call_conversation',
     'inbox_view_conversation',
   ];
   return CONVERSATION_ROUTES.includes(route.name);

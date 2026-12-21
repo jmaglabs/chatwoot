@@ -7,6 +7,7 @@ import MoreActions from '../MoreActions.vue';
 const mockWidth = ref(0);
 const mockOneLine = ref(false);
 const mockChat = ref({});
+let mockRouteName = 'inbox_conversation';
 
 vi.mock('@vueuse/core', async importOriginal => ({
   ...(await importOriginal()),
@@ -14,12 +15,14 @@ vi.mock('@vueuse/core', async importOriginal => ({
   useMediaQuery: () => mockOneLine,
 }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
-vi.mock('../../BackButton.vue', () => ({ default: { template: '<i />' } }));
+vi.mock('../../BackButton.vue', () => ({
+  default: { name: 'BackButton', props: ['backUrl'], template: '<i />' },
+}));
 vi.mock('../MoreActions.vue', () => ({
   default: { props: ['compact'], template: '<i />' },
 }));
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ params: {}, name: 'inbox_conversation' }),
+  useRoute: () => ({ params: {}, name: mockRouteName }),
 }));
 vi.mock('vuex', async importOriginal => ({
   ...(await importOriginal()),
@@ -99,5 +102,45 @@ describe('ConversationHeader buttons', () => {
       callIcon: false,
       resolveIcon: false,
     });
+  });
+});
+
+describe('ConversationHeader way back', () => {
+  const backUrl = ({ from, name }) => {
+    mockRouteName = name;
+    window.history.replaceState({ back: from }, '');
+    mockWidth.value = 700;
+    mockChat.value = {
+      id: 42,
+      status: 'open',
+      meta: { sender: { id: 5 } },
+    };
+    return shallowMount(ConversationHeader, {
+      props: { chat: mockChat.value, showBackButton: true },
+      global: { mocks: { $t: key => key } },
+    })
+      .findComponent({ name: 'BackButton' })
+      .props('backUrl');
+  };
+
+  afterEach(() => {
+    mockRouteName = 'inbox_conversation';
+    window.history.replaceState(null, '');
+  });
+
+  it('leads from a phone call to "Ligações", with the filters of before', () => {
+    const list = '/app/accounts/1/calls?situation=missed&page=2';
+    const name = 'call_conversation';
+    expect(backUrl({ name, from: list })).toBe(list);
+    expect(backUrl({ name, from: null })).toBe('/app/accounts/1/calls');
+    expect(backUrl({ name, from: '/app/accounts/1/reminders' })).toBe(
+      '/app/accounts/1/calls'
+    );
+  });
+
+  it('leads from any other conversation to its list', () => {
+    expect(
+      backUrl({ name: 'inbox_conversation', from: '/app/accounts/1/calls' })
+    ).toBe('/app/accounts/1/dashboard');
   });
 });
