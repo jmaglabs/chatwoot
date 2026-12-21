@@ -15,6 +15,8 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
   RECENT_LIMIT = 50
 
   before_action :ensure_agent
+  before_action -> { require_permission!('call_make') }, only: [:origins, :preflight, :create]
+  before_action -> { require_permission!('call_recording') }, only: [:recording]
   before_action :fetch_call, only: [:show, :accept, :hangup, :transfer_targets, :transfer, :decline_transfer]
   before_action :fetch_recorded_call, only: [:recording]
   before_action :fetch_inbox, only: [:preflight, :token, :create]

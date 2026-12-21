@@ -5,7 +5,9 @@ import { useRouter } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+import { CRM_EDIT_PERMISSIONS } from 'dashboard/constants/permissions';
 import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -34,7 +36,10 @@ const currentRole = useMapGetter('getCurrentRole');
 const currentUserId = useMapGetter('getCurrentUserID');
 const allAgents = useMapGetter('agents/getAgents');
 
+const { can } = usePolicy();
+
 const isAdmin = computed(() => currentRole.value === 'administrator');
+const canEdit = computed(() => can(CRM_EDIT_PERMISSIONS));
 const funnelId = computed(() => Number(route.params.funnelId));
 const filters = ref({ q: '', assigneeId: null, priority: null, mine: false });
 const period = ref(DEFAULT_METRIC_PERIOD);
@@ -206,6 +211,7 @@ onMounted(() => {
       </p>
       <div class="flex items-center gap-2 ms-auto">
         <Button
+          v-if="canEdit"
           :label="t('CRM_FUNNELS.BOARD.NEW_TASK')"
           icon="i-lucide-plus"
           size="sm"
@@ -284,6 +290,7 @@ onMounted(() => {
           :is-loading-more="!!loadingMore[stage.id]"
           :is-filtered="isFiltered"
           :stages="stages"
+          :can-edit="canEdit"
           @move="moveTask"
           @move-to="({ task, stageId }) => moveTaskToStage(task, stageId)"
           @open="openTask"

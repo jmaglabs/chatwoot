@@ -7,7 +7,7 @@
     "RETRY": "Tentar de novo",
     "HOWTO": {
       "TITLE": "Como atender cada pedido",
-      "ACCESS": "Acesso ou portabilidade: abra o contato e use \"Exportar dados\". O arquivo sai em Configurações > Dados.",
+      "ACCESS": "Acesso ou portabilidade: abra o contato e use \"Exportar dados\". O arquivo sai em Ver tudo em CRM › Importações.",
       "CORRECTION": "Correção: edite os dados no próprio contato.",
       "ANONYMIZATION": "Anonimização: abra o contato e use \"Anonimizar contato\". Não dá para desfazer.",
       "EXPORTS_LINK": "Ver exportações"

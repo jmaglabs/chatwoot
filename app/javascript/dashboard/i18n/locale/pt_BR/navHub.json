@@ -22,7 +22,7 @@
     },
     "SETTINGS": {
       "TITLE": "Configurações",
-      "DESCRIPTION": "Sua conta, sua empresa, canais, dados e acesso.",
+      "DESCRIPTION": "Sua conta, sua empresa, integrações e privacidade.",
       "SEE_ALL": "Configurações"
     },
     "SECTIONS": {
@@ -36,8 +36,8 @@
       "HISTORY": "O histórico que se consulta",
       "YOUR_ACCOUNT": "Sua conta",
       "YOUR_COMPANY": "Sua empresa",
-      "CHANNELS": "Canais",
-      "DATA_ACCESS": "Dados e acesso"
+      "INTEGRATIONS": "Integrações",
+      "PRIVACY": "Privacidade"
     },
     "ITEMS": {
       "CONVERSATIONS": {

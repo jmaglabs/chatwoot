@@ -1,7 +1,6 @@
 class Conversations::UnreadCounts::Counter
   MANAGE_ALL_PERMISSION = 'conversation_manage'.freeze
-  UNASSIGNED_PERMISSION = 'conversation_unassigned_manage'.freeze
-  PARTICIPATING_PERMISSION = 'conversation_participating_manage'.freeze
+  LIMITED_PERMISSIONS = %w[conversation_unassigned_manage conversation_participating_manage].freeze
   BUILD_LOCK_TTL = 15.minutes.to_i
   BUILD_WAIT_TIMEOUT = 30.seconds.to_i
   BUILD_WAIT_INTERVAL = 0.1.seconds
@@ -16,8 +15,9 @@ class Conversations::UnreadCounts::Counter
   def perform
     return with_filtered_counts(empty_counts, build: false) if permission_mode == :none
 
+    # Also for the limited roles: without the cache nobody is told that the counts changed.
     ensure_base_cache!
-    ensure_assignment_cache! if assignment_mode?
+    return with_filtered_counts(limited_counts) if permission_mode == :limited
 
     inbox_counts = unread_inbox_counts
 
@@ -46,13 +46,6 @@ class Conversations::UnreadCounts::Counter
     ) { ::Conversations::UnreadCounts::Builder.new(account).build_base! }
   end
 
-  def ensure_assignment_cache!
-    ensure_cache_ready!(
-      ready: -> { store.assignment_ready?(account.id) },
-      lock_key: assignment_build_lock_key
-    ) { ::Conversations::UnreadCounts::Builder.new(account).build_assignment! }
-  end
-
   def ensure_cache_ready!(ready:, lock_key:)
     lock_manager = Redis::LockManager.new
 
@@ -74,19 +67,15 @@ class Conversations::UnreadCounts::Counter
     format(Redis::Alfred::UNREAD_CONVERSATIONS_BASE_BUILD_LOCK, account_id: account.id)
   end
 
-  def assignment_build_lock_key
-    format(Redis::Alfred::UNREAD_CONVERSATIONS_ASSIGNMENT_BUILD_LOCK, account_id: account.id)
-  end
-
   def unread_inbox_counts
-    counts_for_grouped_keys(visible_inbox_ids.index_with { |inbox_id| inbox_keys_for_mode(inbox_id) })
+    counts_for_grouped_keys(visible_inbox_ids.index_with { |inbox_id| [store.inbox_key(account.id, inbox_id)] })
   end
 
   def unread_label_counts
     keys_by_id = Hash.new { |hash, key| hash[key] = [] }
     sidebar_label_ids.each do |label_id|
       channel_inbox_ids.each do |inbox_id|
-        keys_by_id[label_id].concat(label_inbox_keys_for_mode(label_id, inbox_id))
+        keys_by_id[label_id] << store.label_inbox_key(account.id, label_id, inbox_id)
       end
     end
 
@@ -97,51 +86,33 @@ class Conversations::UnreadCounts::Counter
     keys_by_id = Hash.new { |hash, key| hash[key] = [] }
     visible_team_ids.each do |team_id|
       channel_inbox_ids.each do |inbox_id|
-        keys_by_id[team_id].concat(team_inbox_keys_for_mode(team_id, inbox_id))
+        keys_by_id[team_id] << store.team_inbox_key(account.id, team_id, inbox_id)
       end
     end
 
     counts_for_grouped_keys(keys_by_id)
   end
 
-  def inbox_keys_for_mode(inbox_id)
-    case permission_mode
-    when :base
-      [store.inbox_key(account.id, inbox_id)]
-    when :unassigned_and_mine
-      [store.inbox_unassigned_key(account.id, inbox_id), store.inbox_assignee_key(account.id, inbox_id, user.id)]
-    when :mine
-      [store.inbox_assignee_key(account.id, inbox_id, user.id)]
-    end
+  # Straight from the database: the cache only knows the assignee, not who takes part nor what the AI attends.
+  def limited_counts
+    memberships = limited_memberships
+    channels = memberships.select { |membership| channel_inbox_ids.include?(membership[:inbox_id]) }
+
+    {
+      all_count: channels.size,
+      inboxes: tally(memberships.pluck(:inbox_id)),
+      labels: tally(channels.pluck(:label_ids).flatten, only: sidebar_label_ids),
+      teams: tally(channels.pluck(:team_id), only: visible_team_ids)
+    }
   end
 
-  def label_inbox_keys_for_mode(label_id, inbox_id)
-    case permission_mode
-    when :base
-      [store.label_inbox_key(account.id, label_id, inbox_id)]
-    when :unassigned_and_mine
-      [
-        store.label_inbox_unassigned_key(account.id, label_id, inbox_id),
-        store.label_inbox_assignee_key(account.id, label_id, inbox_id, user.id)
-      ]
-    when :mine
-      [store.label_inbox_assignee_key(account.id, label_id, inbox_id, user.id)]
-    end
+  def limited_memberships
+    builder = ::Conversations::UnreadCounts::Builder.new(account)
+    unread = builder.unread_conversations.where(inbox_id: visible_inbox_ids)
+    builder.memberships_of(Conversations::RoleScope.new(account_user).apply(unread))
   end
 
-  def team_inbox_keys_for_mode(team_id, inbox_id)
-    case permission_mode
-    when :base
-      [store.team_inbox_key(account.id, team_id, inbox_id)]
-    when :unassigned_and_mine
-      [
-        store.team_inbox_unassigned_key(account.id, team_id, inbox_id),
-        store.team_inbox_assignee_key(account.id, team_id, inbox_id, user.id)
-      ]
-    when :mine
-      [store.team_inbox_assignee_key(account.id, team_id, inbox_id, user.id)]
-    end
-  end
+  def tally(ids, only: ids) = ids.tally.slice(*only).transform_keys(&:to_s)
 
   def counts_for_grouped_keys(keys_by_id)
     counts_by_key = store.counts_for_keys(keys_by_id.values.flatten)
@@ -152,18 +123,12 @@ class Conversations::UnreadCounts::Counter
     end
   end
 
-  def assignment_mode?
-    %i[unassigned_and_mine mine].include?(permission_mode)
-  end
-
   def permission_mode
     @permission_mode ||=
       if !custom_role_agent? || permissions.include?(MANAGE_ALL_PERMISSION)
         :base
-      elsif permissions.include?(UNASSIGNED_PERMISSION)
-        :unassigned_and_mine
-      elsif permissions.include?(PARTICIPATING_PERMISSION)
-        :mine
+      elsif permissions.intersect?(LIMITED_PERMISSIONS)
+        :limited
       else
         :none
       end
@@ -185,9 +150,17 @@ class Conversations::UnreadCounts::Counter
   # never count as unread conversations.
   def visible_inbox_ids
     @visible_inbox_ids ||= begin
-      inboxes = account_user&.administrator? ? account.inboxes : user.inboxes.where(account_id: account.id)
+      inboxes = account_user&.administrator? ? account.inboxes : agent_inboxes
       inboxes.where.not(channel_type: Conversations::ChannelRule::PHONE_CHANNEL_TYPES).pluck(:id)
     end
+  end
+
+  # Without the Webmail, its inboxes are out of the counts.
+  def agent_inboxes
+    inboxes = user.inboxes.where(account_id: account.id)
+    return inboxes if account_user.nil? || account_user.allowed?('webmail_view')
+
+    inboxes.where.not(id: Conversations::ChannelRule.email_inbox_ids(account))
   end
 
   def email_inbox_ids = @email_inbox_ids ||= Conversations::ChannelRule.email_inbox_ids(account).pluck(:id)

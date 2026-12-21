@@ -122,6 +122,20 @@ RSpec.describe CrmFunnel do
     it 'sends realtime events to admins and members only' do
       expect(funnel.realtime_tokens).to contain_exactly(admin.pubsub_token, member.pubsub_token)
     end
+
+    it 'follows the role of each person' do
+      closed = create(:custom_role, account: account, permissions: ['conversation_manage'])
+      everywhere = create(:custom_role, account: account, permissions: %w[conversation_manage crm_view crm_all_funnels])
+      member.account_users.first.update!(custom_role: closed)
+      outsider.account_users.first.update!(custom_role: everywhere)
+
+      expect(funnel.accessible_by?(member)).to be(false)
+      expect(funnel.accessible_by?(outsider)).to be(true)
+      expect(funnel.assignable_user?(member)).to be(false)
+      expect(create(:crm_funnel, account: account).assignable_user?(member)).to be(false)
+      expect(funnel.realtime_tokens).to contain_exactly(admin.pubsub_token, outsider.pubsub_token)
+      expect(funnel.next_round_robin_assignee!).to be_nil
+    end
   end
 
   describe '#next_round_robin_assignee!' do

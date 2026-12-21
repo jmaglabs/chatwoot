@@ -25,6 +25,25 @@ RSpec.describe TwilioVoice::MissedCallNoticeJob do
     expect(outsider.notifications.count).to eq(0)
   end
 
+  it 'tells only the members whose role sees Ligações and opens the conversation' do
+    roles = {
+      with_calls: %w[conversation_manage call_view],
+      without_calls: %w[conversation_manage],
+      only_their_own: %w[conversation_participating_manage call_view]
+    }
+    people = roles.transform_values do |permissions|
+      user = create(:user, account: account, role: :agent)
+      user.account_users.find_by(account: account).update!(custom_role: create(:custom_role, account: account, permissions: permissions))
+      create(:inbox_member, inbox: inbox, user: user)
+      user
+    end
+
+    described_class.perform_now(call.id)
+
+    expect(people.transform_values { |user| user.notifications.count }).to eq(with_calls: 1, without_calls: 0, only_their_own: 0)
+    expect(member.notifications.count).to eq(1)
+  end
+
   it 'stays quiet for answered calls, calls the team made and calls without a conversation' do
     [{ status: 'completed' }, { direction: 'outbound' }, { conversation: nil }].each do |attrs|
       other = create(:twilio_voice_call, inbox: inbox, conversation: conversation, status: 'missed')

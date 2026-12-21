@@ -11,6 +11,7 @@ import {
 import { useI18n } from 'vue-i18n';
 import TwilioVoiceCallsAPI from 'dashboard/api/twilioVoiceCalls';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 
@@ -38,6 +39,13 @@ const SOURCES = {
 };
 
 const { t } = useI18n();
+const { can } = usePolicy();
+// Without the permission, nothing about them: neither the buttons nor why one is missing.
+const states = computed(() =>
+  can('call_recording')
+    ? { recording: props.recording, transcript: props.transcript }
+    : {}
+);
 const id = useId();
 const panelId = kind => `call-${kind}-${id}`;
 
@@ -68,15 +76,16 @@ const noticeOf = (kind, state) => ({
 });
 const notices = computed(() => {
   // Both missing for the same reason: one sentence is enough.
-  if (props.recording === 'missing' && props.transcript === 'missing') {
+  const { recording, transcript } = states.value;
+  if (recording === 'missing' && transcript === 'missing') {
     return [noticeOf('both', 'missing')];
   }
-  return ['recording', 'transcript']
-    .filter(kind => props[kind] in NOTICES)
-    .map(kind => noticeOf(kind, props[kind]));
+  return Object.entries(states.value)
+    .filter(([, state]) => state in NOTICES)
+    .map(([kind, state]) => noticeOf(kind, state));
 });
-const isAudioReady = computed(() => props.recording === 'ready');
-const isTextReady = computed(() => props.transcript === 'ready');
+const isAudioReady = computed(() => states.value.recording === 'ready');
+const isTextReady = computed(() => states.value.transcript === 'ready');
 const hasAudio = computed(() => audioUrls.value.length > 0);
 const canSeek = computed(() => isAudioReady.value && !cannotPlay.value);
 

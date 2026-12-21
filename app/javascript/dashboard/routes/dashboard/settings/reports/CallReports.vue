@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import CallReportsAPI from 'dashboard/api/callReports';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -25,6 +26,7 @@ const MAX_AGENTS = 20;
 
 const { t, locale } = useI18n();
 const { accountId, accountScopedRoute } = useAccount();
+const { can } = usePolicy();
 const { run, isPending } = useAbortableRequest();
 
 const days = ref(30);
@@ -193,7 +195,11 @@ watch([accountId, days], load, { immediate: true });
     :header-description="t('REPORT_SECTIONS.CALLS.DESCRIPTION')"
     :show-channel-scope="false"
   >
-    <RouterLink :to="accountScopedRoute(CALL_LOG_ROUTE)" :class="linkClass">
+    <RouterLink
+      v-if="can('call_view')"
+      :to="accountScopedRoute(CALL_LOG_ROUTE)"
+      :class="linkClass"
+    >
       {{ t('CALL_LOG.OPEN_LIST') }}
     </RouterLink>
   </ReportHeader>

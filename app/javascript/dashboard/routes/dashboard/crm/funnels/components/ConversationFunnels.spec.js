@@ -11,6 +11,8 @@ import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { ROUTES } from '../helpers/constants';
 import ConversationFunnels from './ConversationFunnels.vue';
 
+const denied = vi.hoisted(() => new Set());
+
 vi.mock('dashboard/api/crmFunnels', () => ({
   default: {
     getConversationTasks: vi.fn(),
@@ -20,6 +22,10 @@ vi.mock('dashboard/api/crmFunnels', () => ({
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
 
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
@@ -32,6 +38,7 @@ vi.mock('dashboard/composables/useAccount', () => ({
 }));
 
 enableAutoUnmount(afterEach);
+afterEach(() => denied.clear());
 
 const stage = (id, name) => ({ id, name, color: '#3B82F6', kind: 'open' });
 
@@ -245,5 +252,21 @@ describe('ConversationFunnels', () => {
 
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
     expect(wrapper.text()).toContain('CRM_FUNNELS.CONVERSATION.NO_FUNNELS');
+  });
+
+  it('only shows the cards to who cannot change them', async () => {
+    denied.add('crm_edit');
+    CrmFunnelsAPI.getConversationTasks.mockResolvedValue(
+      respondWith([buildTask()])
+    );
+    const wrapper = mountSection();
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Vendas');
+    expect(wrapper.find('select').element.disabled).toBe(true);
+    expect(buttonWith(wrapper, 'CRM_FUNNELS.CONVERSATION.ADD')).toBeUndefined();
+    expect(wrapper.text()).not.toContain(
+      'CRM_FUNNELS.CONVERSATION.ALL_FUNNELS_USED'
+    );
   });
 });

@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { formatCallDuration } from 'dashboard/composables/useWhatsappVoiceCall';
 import { useLocale } from 'shared/composables/useLocale';
 
@@ -32,6 +33,7 @@ const props = defineProps({
 const emit = defineEmits(['open', 'menu', 'go']);
 
 const { t } = useI18n();
+const { can } = usePolicy();
 const { resolvedLocale } = useLocale();
 
 const format = options => date =>
@@ -68,7 +70,8 @@ const dateOf = call => new Date(call.created_at * 1000);
 const whenOf = call =>
   props.inDays ? timeOf.value(dateOf(call)) : dayAndTimeOf.value(dateOf(call));
 
-const hasCaptures = ({ recording, transcript }) => recording || transcript;
+const hasCaptures = ({ recording, transcript }) =>
+  can('call_recording') && (recording || transcript);
 
 // The whole card opens the conversation, except over something that has its own click.
 const openCard = (event, call) => {

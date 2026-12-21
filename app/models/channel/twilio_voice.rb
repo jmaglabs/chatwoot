@@ -119,8 +119,10 @@ class Channel::TwilioVoice < ApplicationRecord
   end
 
   # REST client authenticated with the API key, never with the account's auth token.
-  def rest_client
-    Twilio::REST::Client.new(api_key_sid, api_key_secret, account_sid)
+  # `timeout` (seconds) for quick checks that must not hold a request; nil keeps the gem's default.
+  def rest_client(timeout: nil)
+    http_client = Twilio::HTTP::Client.new(timeout: timeout) if timeout
+    Twilio::REST::Client.new(api_key_sid, api_key_secret, account_sid, nil, http_client)
   end
 
   # Identity of an agent in the access token; the outbound webhook trusts only this (From = client:<identity>).

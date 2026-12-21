@@ -11,6 +11,11 @@ class Api::V1::Accounts::BaseController < Api::BaseController
 
   private
 
+  # What the role of the person lets them do (CustomRole::PERMISSIONS), where there is no record to authorize.
+  def require_permission!(permission)
+    raise Pundit::NotAuthorizedError unless Current.account_user&.allowed?(permission)
+  end
+
   def validate_token_api_access
     return if Current.account.api_and_webhooks_enabled?
 

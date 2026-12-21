@@ -1,8 +1,17 @@
+import {
+  CRM_EDIT_PERMISSIONS,
+  CRM_PERMISSIONS,
+  ROLES,
+} from 'dashboard/constants/permissions';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { ROUTES } from './helpers/constants';
 
-const everyone = {
-  permissions: ['administrator', 'agent', 'custom_role'],
+const viewers = {
+  permissions: [...ROLES, CRM_PERMISSIONS],
+  featureFlag: FEATURE_FLAGS.CRM_FUNNELS,
+};
+const editors = {
+  permissions: [...ROLES, CRM_EDIT_PERMISSIONS],
   featureFlag: FEATURE_FLAGS.CRM_FUNNELS,
 };
 const administrators = {
@@ -27,7 +36,7 @@ export const routes = [
   {
     path: 'crm/funnels',
     name: ROUTES.INDEX,
-    meta: everyone,
+    meta: viewers,
     component: () => import('./pages/FunnelsIndexPage.vue'),
   },
   {
@@ -81,7 +90,7 @@ export const routes = [
   {
     path: FUNNEL,
     name: ROUTES.BOARD,
-    meta: everyone,
+    meta: viewers,
     component: () => import('./pages/FunnelBoardPage.vue'),
   },
   {
@@ -105,13 +114,13 @@ export const routes = [
   {
     path: `${FUNNEL}/tasks/new`,
     name: ROUTES.TASK_NEW,
-    meta: everyone,
+    meta: editors,
     component: () => import('./pages/TaskPage.vue'),
   },
   {
     path: `${FUNNEL}/tasks/:taskId(\\d+)`,
     name: ROUTES.TASK,
-    meta: everyone,
+    meta: viewers,
     component: () => import('./pages/TaskPage.vue'),
   },
 ];
