@@ -20,10 +20,16 @@ RSpec.describe CrmAiAgent do
   end
 
   it 'keeps the choices in a version, as the rest of the configuration' do
-    config = Crm::AiAgents::Config.of(agent.tap { |item| item.update!(voice_reply: 'always', voice_provider: 'openai', voice_speed: 1.1) })
+    config = Crm::AiAgents::Config.of(agent.tap { |item| item.update!(voice_reply: 'always', voice_provider: 'deepgram', voice_speed: 1.1) })
 
-    expect(config).to include('voice_reply' => 'always', 'voice_provider' => 'openai', 'voice_id' => nil, 'voice_speed' => 1.1)
+    expect(config).to include('voice_reply' => 'always', 'voice_provider' => 'deepgram', 'voice_id' => nil, 'voice_speed' => 1.1)
     expect(Crm::AiAgents::Config.changed_fields({}, config)).to include('voice_reply', 'voice_provider', 'voice_speed')
     expect(Crm::AiAgents::Config.changed_fields(config, config)).to be_empty
+  end
+
+  it 'turns the audio off when an old version or an outside call still has OpenAI' do
+    agent.update!(voice_reply: 'always', voice_provider: 'OpenAI', voice_id: 'nova', voice_speed: 1.1)
+
+    expect(agent.reload).to have_attributes(voice_reply: 'off', voice_provider: nil, voice_id: nil, voice_speed: nil)
   end
 end

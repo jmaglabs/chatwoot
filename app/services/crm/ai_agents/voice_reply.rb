@@ -79,7 +79,7 @@ class Crm::AiAgents::VoiceReply
     'too_long' if spoken.length > Crm::Ai::Voice::MAX_CHARS
   end
 
-  # ElevenLabs has no voice of its own: the agent must have chosen one.
+  # A service without a voice of its own (ElevenLabs, Inworld): the agent must have chosen one.
   def voice_chosen?
     @agent.voice_provider.present? && (@agent.voice_id.present? || Crm::Ai::Voice.default_voice(@agent.voice_provider).present?)
   end

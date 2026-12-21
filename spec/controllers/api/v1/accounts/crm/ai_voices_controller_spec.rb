@@ -31,12 +31,33 @@ RSpec.describe 'CRM AI voices API', type: :request do
       expect(response.parsed_body).to eq('voices' => [{ 'id' => 'v1', 'name' => 'Ana', 'description' => nil }], 'error_code' => nil)
     end
 
-    it 'lists the OpenAI voices with no call' do
+    it 'lists the Brazilian Inworld voices of the account key' do
+      create(:crm_ai_voice_key, account: account, provider: 'inworld', api_key: 'fixture-inworld-key')
+      stub_request(:get, 'https://api.inworld.ai/voices/v1/voices')
+        .with(query: { filter: 'lang_code = "pt-BR"', pageSize: '200' }, headers: { 'Authorization' => 'Basic fixture-inworld-key' })
+        .to_return(status: 200, body: { voices: [{ voiceId: 'voz-ficticia', displayName: 'Bruna', gender: 'female' }] }.to_json)
+
+      get path, params: { provider: 'inworld' }, headers: admin.create_new_auth_token
+
+      expect(response.parsed_body).to eq('voices' => [{ 'id' => 'voz-ficticia', 'name' => 'Bruna', 'description' => 'voz feminina' }],
+                                         'error_code' => nil)
+    end
+
+    it 'lists the Brazilian Deepgram voices with no call' do
+      create(:crm_ai_voice_key, account: account, provider: 'deepgram', api_key: 'fixture-deepgram-key')
+
+      get path, params: { provider: 'deepgram' }, headers: admin.create_new_auth_token
+
+      expect(response.parsed_body['voices'].size).to eq(12)
+      expect(response.parsed_body['voices'].first).to eq('id' => 'flux-bianca-pt', 'name' => 'Bianca', 'description' => 'voz feminina')
+    end
+
+    it 'answers not found for OpenAI, which left the voice services' do
       create(:crm_ai_provider_key, account: account, provider: 'openai')
 
       get path, params: { provider: 'openai' }, headers: admin.create_new_auth_token
 
-      expect(response.parsed_body['voices'].pluck('id')).to include('coral', 'nova')
+      expect(response).to have_http_status(:not_found)
     end
 
     it 'says when there is no key' do
@@ -61,7 +82,7 @@ RSpec.describe 'CRM AI voices API', type: :request do
     end
 
     it 'is only for administrators' do
-      get path, params: { provider: 'openai' }, headers: member.create_new_auth_token
+      get path, params: { provider: 'deepgram' }, headers: member.create_new_auth_token
 
       expect(response).to have_http_status(:unauthorized)
     end

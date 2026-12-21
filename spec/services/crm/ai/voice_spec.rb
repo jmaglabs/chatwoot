@@ -16,21 +16,27 @@ RSpec.describe Crm::Ai::Voice do
   end
 
   describe '.ready_providers' do
-    it 'lists only the services with a key of the account' do
+    it 'lists only the services with a key of the account, never OpenAI' do
+      create(:crm_ai_provider_key, account: account, provider: 'openai')
       expect(described_class.ready_providers(account)).to eq([])
 
-      create(:crm_ai_provider_key, account: account, provider: 'openai')
-      expect(described_class.ready_providers(account)).to eq(['openai'])
-
+      create(:crm_ai_voice_key, account: account, provider: 'deepgram')
       create(:crm_ai_voice_key, account: account)
-      expect(described_class.ready_providers(account)).to eq(%w[elevenlabs openai])
+      expect(described_class.ready_providers(account)).to eq(%w[elevenlabs deepgram])
     end
 
-    it 'leaves out a key turned off and OpenAI with an address of its own' do
+    it 'leaves out a key turned off' do
       create(:crm_ai_voice_key, account: account, enabled: false)
-      create(:crm_ai_provider_key, account: account, provider: 'openai', api_base_url: 'https://llm.example.com/v1')
 
       expect(described_class.ready_providers(account)).to eq([])
+    end
+  end
+
+  describe '.price_per_thousand' do
+    it 'gives the price of each service per 1.000 characters' do
+      expect(described_class::PROVIDER_IDS.index_with { |id| described_class.price_per_thousand(id) })
+        .to eq('elevenlabs' => 0.08, 'inworld' => 0.02, 'deepgram' => 0.045)
+      expect(described_class.price_per_thousand('openai')).to be_nil
     end
   end
 
@@ -69,19 +75,54 @@ RSpec.describe Crm::Ai::Voice do
     end
   end
 
-  describe Crm::Ai::Voice::Openai do
-    let(:client) { described_class.new('fixture-provider-key') }
+  describe Crm::Ai::Voice::Inworld do
+    let(:client) { described_class.new('fixture-inworld-key') }
+    let(:voices_url) { 'https://api.inworld.ai/voices/v1/voices' }
 
-    it 'has a fixed list of voices and maps no credits' do
-      expect(client.voices.first.to_h).to eq(id: 'alloy', name: 'Alloy', description: nil)
-      stub_request(:post, 'https://api.openai.com/v1/audio/speech')
-        .to_return(status: 429, body: { error: { code: 'insufficient_quota' } }.to_json)
+    it 'lists the Brazilian voices page by page' do
+      stub_request(:get, voices_url).with(query: { filter: 'lang_code = "pt-BR"', pageSize: '200' })
+                                    .to_return(status: 200, body: { voices: [{ voiceId: 'v1', displayName: 'Bruna', gender: 'female' }],
+                                                                    nextPageToken: 'p2' }.to_json)
+      stub_request(:get, voices_url).with(query: { filter: 'lang_code = "pt-BR"', pageSize: '200', pageToken: 'p2' })
+                                    .to_return(status: 200, body: { voices: [{ voiceId: 'v2', displayName: 'Tiago', gender: 'robot' },
+                                                                             { voiceId: '../x', displayName: 'Ruim' }] }.to_json)
 
-      expect { client.speak('Oi', voice: 'coral', speed: 1) }.to raise_error(Crm::Ai::Voice::Provider::Error, 'no_credits')
+      expect(client.voices.map(&:to_h)).to eq([{ id: 'v1', name: 'Bruna', description: 'female voice' },
+                                               { id: 'v2', name: 'Tiago', description: nil }])
     end
 
-    it 'tests the key by reading the model' do
-      stub_request(:get, 'https://api.openai.com/v1/models/gpt-4o-mini-tts').to_return(status: 200, body: '{"id":"gpt-4o-mini-tts"}')
+    it 'tests the key with a list that costs nothing' do
+      stub_request(:get, voices_url).with(query: { pageSize: '1' }, headers: { 'Authorization' => 'Basic fixture-inworld-key' })
+                                    .to_return(status: 403, body: '{}')
+
+      expect(client.test_connection).to eq('invalid_key')
+    end
+
+    it 'refuses an answer without audio' do
+      stub_request(:post, 'https://api.inworld.ai/tts/v1/voice').to_return(status: 200, body: { audioContent: '' }.to_json)
+
+      expect { client.speak('Oi', voice: 'v1', speed: 1) }.to raise_error(Crm::Ai::Voice::Provider::Error, 'bad_answer')
+    end
+  end
+
+  describe Crm::Ai::Voice::Deepgram do
+    let(:client) { described_class.new('fixture-deepgram-key') }
+
+    it 'has the fixed list of Brazilian voices and maps no credits' do
+      expect(client.voices.first.to_h).to eq(id: 'flux-bianca-pt', name: 'Bianca', description: 'female voice')
+      expect(client.voices.map(&:id)).to all(end_with('-pt'))
+      stub_request(:post, %r{\Ahttps://api\.deepgram\.com/v2/speak\?}).to_return(status: 402, body: '{}')
+
+      expect { client.speak('Oi', voice: 'flux-bruno-pt', speed: 1) }.to raise_error(Crm::Ai::Voice::Provider::Error, 'no_credits')
+    end
+
+    it 'refuses a voice of another list' do
+      expect { client.speak('Oi', voice: 'aura-2-zeus-en', speed: 1) }.to raise_error(Crm::Ai::Voice::Provider::Error, 'bad_answer')
+    end
+
+    it 'tests the key by reading its projects' do
+      stub_request(:get, 'https://api.deepgram.com/v1/projects').with(headers: { 'Authorization' => 'Token fixture-deepgram-key' })
+                                                                .to_return(status: 200, body: '{"projects":[]}')
 
       expect(client.test_connection).to be_nil
     end

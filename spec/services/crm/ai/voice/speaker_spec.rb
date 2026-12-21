@@ -10,7 +10,6 @@ RSpec.describe Crm::Ai::Voice::Speaker do
   let(:agent) { create(:crm_ai_agent, account: account, voice_reply: 'always', voice_provider: 'elevenlabs', voice_id: 'voz123') }
   let(:ogg) { "OggS\x00\x02#{'a' * 40}".b }
   let(:eleven_url) { %r{\Ahttps://api\.elevenlabs\.io/v1/text-to-speech/voz123\?output_format=opus_48000_64\z} }
-  let(:openai_url) { 'https://api.openai.com/v1/audio/speech' }
 
   before { create(:crm_ai_setting, :active, account: account) }
 
@@ -42,18 +41,34 @@ RSpec.describe Crm::Ai::Voice::Speaker do
     expect(result.usage.cost_cents).to be_within(0.0001).of(14 * 80.0 / 1_000_000 * 100)
   end
 
-  it 'reads with OpenAI with the key of Provedores and the speed of the agent' do
-    create(:crm_ai_provider_key, account: account, provider: 'openai')
-    agent.update!(voice_provider: 'openai', voice_id: 'nova', voice_speed: 1.1)
-    stub_request(:post, openai_url)
-      .with(headers: { 'Authorization' => 'Bearer fixture-provider-key' },
-            body: hash_including('model' => 'gpt-4o-mini-tts', 'voice' => 'nova', 'response_format' => 'opus', 'speed' => 1.1))
+  it 'reads with Inworld, its audio in Base64, with the speed of the agent' do
+    create(:crm_ai_voice_key, account: account, provider: 'inworld', api_key: 'fixture-inworld-key')
+    agent.update!(voice_provider: 'inworld', voice_id: 'voz-ficticia', voice_speed: 1.1)
+    stub_request(:post, 'https://api.inworld.ai/tts/v1/voice')
+      .with(headers: { 'Authorization' => 'Basic fixture-inworld-key' },
+            body: hash_including('text' => 'Olá, tudo bem?', 'voiceId' => 'voz-ficticia', 'modelId' => 'inworld-tts-2', 'language' => 'pt-BR',
+                                 'audioConfig' => { 'audioEncoding' => 'OGG_OPUS', 'speakingRate' => 1.1 }))
+      .to_return(status: 200, body: { audioContent: Base64.strict_encode64(ogg), usage: { processedCharactersCount: 14 } }.to_json)
+
+    result = speak
+
+    expect(result).to have_attributes(ok?: true, audio: ogg, content_type: 'audio/ogg')
+    expect(result.usage).to have_attributes(provider: 'inworld', model: 'inworld-tts-2', input_tokens: 14)
+    expect(result.usage.cost_cents).to be_within(0.0001).of(14 * 20.0 / 1_000_000 * 100)
+  end
+
+  it 'reads with Deepgram, its voice as the model of the call' do
+    create(:crm_ai_voice_key, account: account, provider: 'deepgram', api_key: 'fixture-deepgram-key')
+    agent.update!(voice_provider: 'deepgram', voice_id: nil, voice_speed: 0.9)
+    stub_request(:post, 'https://api.deepgram.com/v2/speak?model=flux-bianca-pt&encoding=opus&container=ogg&speed=0.9')
+      .with(headers: { 'Authorization' => 'Token fixture-deepgram-key' }, body: { text: 'Olá, tudo bem?' }.to_json)
       .to_return(status: 200, body: ogg)
 
     result = speak
 
-    expect(result).to be_ok
-    expect(result.usage).to have_attributes(provider: 'openai', model: 'gpt-4o-mini-tts', input_tokens: 14)
+    expect(result).to have_attributes(ok?: true, content_type: 'audio/ogg')
+    expect(result.usage).to have_attributes(provider: 'deepgram', model: 'flux-tts', input_tokens: 14)
+    expect(result.usage.cost_cents).to be_within(0.0001).of(14 * 45.0 / 1_000_000 * 100)
   end
 
   it 'is blocked without a key of the voice service and calls nothing' do

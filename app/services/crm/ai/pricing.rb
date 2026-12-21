@@ -36,9 +36,10 @@ module Crm::Ai::Pricing
   AUDIO_INPUT = { 'gemini-2.5-flash' => 1.00, 'gemini-2.5-flash-lite' => 0.30, 'gemini-3.1-flash-lite' => 0.50 }.freeze
   # Models that charge a transcription by the length of the audio: USD per minute.
   AUDIO_PER_MINUTE = { 'gpt-transcribe' => 0.0045 }.freeze
-  # Voices (Respostas em áudio): USD per 1M characters of text. OpenAI charges the
-  # audio by tokens, about this per character; ElevenLabs by its pay-as-you-go list.
-  VOICE = { 'gpt-4o-mini-tts' => 15.00, 'eleven_multilingual_v2' => 80.00 }.freeze
+  # Voices (Respostas em áudio): USD per 1M characters of text, by the pay-as-you-go
+  # list of each service (12/2026): ElevenLabs, Inworld On-Demand and Deepgram Flux TTS.
+  # gpt-4o-mini-tts stays for the usage rows from before OpenAI left the voices.
+  VOICE = { 'eleven_multilingual_v2' => 80.00, 'inworld-tts-2' => 20.00, 'flux-tts' => 45.00, 'gpt-4o-mini-tts' => 15.00 }.freeze
   UNKNOWN_VOICE_PRICE = 80.00
   UNKNOWN_MODEL_PRICE = [10.00, 50.00].freeze
   TOKENS_PER_UNIT = 1_000_000

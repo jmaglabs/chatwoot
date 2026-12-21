@@ -15,6 +15,7 @@ class Crm::Ai::Voice::Provider
   MAX_AUDIO_BYTES = 8.megabytes
   MAX_JSON_BYTES = 2.megabytes
   USER_AGENT = 'Chatwoot-AiVoice/1.0'.freeze
+  GENDERS = %w[female male neutral].freeze
 
   class Error < StandardError
     attr_reader :code
@@ -32,6 +33,11 @@ class Crm::Ai::Voice::Provider
   # Model saved in the usage rows and priced in Crm::Ai::Pricing::VOICE.
   def self.model
     raise NotImplementedError
+  end
+
+  # Whether the speed of the agent changes the reading.
+  def self.speed?
+    true
   end
 
   def initialize(api_key)
@@ -54,6 +60,12 @@ class Crm::Ai::Voice::Provider
   end
 
   private
+
+  # "Voz feminina" and so on, in the language of the screen; nil for anything else.
+  def gender_text(gender)
+    key = gender.to_s.downcase
+    I18n.t("crm_ai_agents.voice.genders.#{key}") if GENDERS.include?(key)
+  end
 
   def post(url, body, headers, max_bytes: MAX_AUDIO_BYTES)
     uri = URI(url)

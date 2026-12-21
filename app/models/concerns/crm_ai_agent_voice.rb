@@ -36,5 +36,17 @@ module CrmAiAgentVoice
     self.voice_provider = voice_provider.to_s.strip.downcase.presence
     self.voice_id = voice_id.to_s.strip.presence
     self.voice_speed = nil if voice_speed.present? && (voice_speed.to_f - 1).abs < 0.001
+    turn_off_removed_voice
+  end
+
+  # A service that left the list (OpenAI): an old version or an outside call
+  # that still has it turns the audio off instead of failing to save.
+  def turn_off_removed_voice
+    return unless Crm::Ai::Voice::REMOVED_PROVIDERS.include?(voice_provider)
+
+    self.voice_reply = 'off'
+    self.voice_provider = nil
+    self.voice_id = nil
+    self.voice_speed = nil
   end
 end
