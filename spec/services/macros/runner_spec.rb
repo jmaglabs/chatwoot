@@ -351,4 +351,55 @@ RSpec.describe Macros::Runner do
     start
     expect(Current.user).to be_nil
   end
+
+  describe 'in a conversation the AI takes care of' do
+    let(:actions) { [action('send_message', 'Estamos encerrando'), wait('1', 'hours'), action('resolve_conversation')] }
+    let!(:agent) { create(:crm_ai_agent, account: account).tap { |item| item.crm_ai_agent_inboxes.create!(inbox: inbox) } }
+
+    def tab(name)
+      Crm::Attendance.new(account: account, user: user, administrator: false).conversations(name).pluck(:id)
+    end
+
+    it 'leaves the AI in charge while it waits, and the conversation out of the queue, until it resolves it' do
+      start
+
+      expect(conversation.messages.outgoing.last.content_attributes).to include('macro_run_id' => run.id)
+      expect(CrmAiHandoff.where(conversation: conversation)).to be_empty
+
+      pass(1.hour)
+      expect(conversation).to be_resolved
+      expect(tab('queue') + tab('mine') + tab('automatic')).to be_empty
+    end
+
+    it 'stops when the customer answers, and the AI is the one to answer' do
+      start
+      travel(10.minutes)
+      expect { message }.to have_enqueued_job(Crm::AiAgents::MessageJob)
+      sync
+
+      expect(run.reload).to have_attributes(status: 'cancelled', end_reason: 'customer_replied')
+      expect(CrmAiHandoff.paused_for?(conversation)).to be(false)
+      pass(2.hours)
+      expect(conversation).to be_open
+    end
+
+    it 'gives back what a person had when it resolves the conversation, out of the queue and of Minhas' do
+      create(:crm_ai_handoff, account: account, conversation: conversation, crm_ai_agent: agent, reason: 'customer_asked')
+      start
+      expect(tab('queue')).to be_empty
+      expect(tab('mine')).to eq([conversation.id])
+
+      pass(1.hour)
+      expect(conversation).to be_resolved
+      expect(CrmAiHandoff.last.status).to eq('released')
+      expect(tab('queue') + tab('mine')).to be_empty
+    end
+
+    it 'takes over like any reply when the macro does not wait' do
+      macro.update!(actions: [action('send_message', 'Oi, sou a Ana')])
+      Macros::ExecutionService.new(macro, conversation, user).perform
+
+      expect(CrmAiHandoff.find_by!(conversation: conversation)).to have_attributes(reason: 'manual', status: 'acknowledged')
+    end
+  end
 end

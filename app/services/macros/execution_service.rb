@@ -40,7 +40,7 @@ class Macros::ExecutionService < ActionService
   def send_message(message)
     return if conversation_a_tweet?
 
-    params = { content: message[0], private: false }
+    params = { content: message[0], private: false }.merge(run_mark)
 
     # Added reload here to ensure conversation us persistent with the latest updates
     mb = Messages::MessageBuilder.new(@user, @conversation.reload, params)
@@ -54,11 +54,17 @@ class Macros::ExecutionService < ActionService
 
     return if blobs.blank?
 
-    params = { content: nil, private: false, attachments: blobs }
+    params = { content: nil, private: false, attachments: blobs }.merge(run_mark)
 
     # Added reload here to ensure conversation us persistent with the latest updates
     mb = Messages::MessageBuilder.new(@user, @conversation.reload, params)
     mb.perform
+  end
+
+  # A macro that waits for the customer's silence says so in its messages: the
+  # AI keeps the conversation (CrmAiAgentListener#human_takeover).
+  def run_mark
+    @macro.is_a?(MacroRun) ? { content_attributes: { macro_run_id: @macro.id } } : {}
   end
 
   def send_webhook_event(webhook_url)
