@@ -268,7 +268,6 @@ const transfer = () => {
         <PendingQuestion
           v-if="handoff.pending_question"
           :question="handoff.pending_question"
-          compact
           data-testid="attendance-question"
         />
         <p
@@ -294,7 +293,6 @@ const transfer = () => {
         <PendingQuestion
           v-if="caseQuestion(supportCase)"
           :question="caseQuestion(supportCase)"
-          compact
           data-testid="attendance-question"
         />
         <router-link

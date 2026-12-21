@@ -21,7 +21,7 @@ const emit = defineEmits(['pickTemplate']);
 
 const { t, locale } = useI18n();
 // Phone: the open window is one short line, without the date (it stays in
-// the tooltip), and there is no room kept for the floating contact button.
+// the tooltip).
 const isCompact = useNarrowTouchScreen();
 const store = useStore();
 const { messagingWindow, status, secondsLeft, adStatus, adSecondsLeft } =
@@ -106,7 +106,6 @@ const adText = computed(() => {
 </script>
 
 <template>
-  <!-- The wide end padding is the place of the contact button (SidepanelSwitch), which floats over this corner; on a phone that button is hidden -->
   <div
     v-if="!isOpen || showInfo"
     data-test-id="window-notice"
@@ -115,7 +114,7 @@ const adText = computed(() => {
       isOpen ? 'bg-n-slate-3 text-n-slate-12' : 'bg-n-amber-3 text-n-amber-12',
       isCompact
         ? 'gap-1 mx-2 mt-1.5 px-2.5 py-1'
-        : 'gap-1.5 mx-2 mt-2 ps-3 pe-14 py-2',
+        : 'gap-1.5 mx-2 mt-2 px-3 py-2',
     ]"
   >
     <div
