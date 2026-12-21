@@ -32,7 +32,7 @@ RSpec.describe Whatsapp::MetaError do
       text = error(190).user_message(channel, locale: :pt_BR)
 
       expect(text).to eq("A conexão com a Meta expirou na caixa #{inbox_name}. " \
-                         "Cole um token permanente em Configurações › Caixas › #{inbox_name} › Configuração.")
+                         "Cole um token permanente em Canais › Conexões › #{inbox_name} › Configuração.")
     end
 
     it 'asks to reconnect an embedded signup inbox' do

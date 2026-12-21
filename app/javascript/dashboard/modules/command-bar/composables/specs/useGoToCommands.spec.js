@@ -205,6 +205,22 @@ describe('useGoToCommands', () => {
     expect(aiCommands()).toEqual([]);
   });
 
+  it('should list each settings screen under the menu it lives in', () => {
+    const { goToCommands } = useGoToCommands();
+    const sectionOf = id =>
+      goToCommands.value.find(cmd => cmd.id === id)?.section;
+
+    expect(sectionOf('open_label_settings')).toBe('NAV_HUB.SERVICE.TITLE');
+    expect(sectionOf('open_automation_settings')).toBe('NAV_HUB.SERVICE.TITLE');
+    expect(sectionOf('open_inbox_settings')).toBe('NAV_HUB.SIDEBAR.CHANNELS');
+    expect(sectionOf('open_audit_logs_settings')).toBe(
+      'NAV_HUB.ANALYSIS.TITLE'
+    );
+    expect(sectionOf('open_account_settings')).toBe(
+      'COMMAND_BAR.SECTIONS.SETTINGS'
+    );
+  });
+
   it('should filter commands for non-admin users', () => {
     userPermissions = ['agent'];
     const { goToCommands } = useGoToCommands();

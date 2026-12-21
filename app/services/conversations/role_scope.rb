@@ -22,7 +22,7 @@ class Conversations::RoleScope
   end
 
   def apply(conversations)
-    conversations = Conversations::ChannelRule.channels(conversations, account_user.account) unless webmail?
+    conversations = without_email(conversations) unless webmail?
     return conversations unless restricted?
 
     table = Conversation.arel_table
@@ -62,6 +62,11 @@ class Conversations::RoleScope
   private
 
   attr_reader :account_user
+
+  # Only the emails: the conversation of a call follows the rules of its inbox.
+  def without_email(conversations)
+    conversations.where.not(inbox_id: Conversations::ChannelRule.email_inbox_ids(account_user.account))
+  end
 
   def webmail?
     account_user.nil? || account_user.allowed?(WEBMAIL)

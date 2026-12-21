@@ -28,7 +28,7 @@ describe('useConversationSuggestions errors', () => {
         data: {
           error_code: 'api_key_missing',
           error:
-            'Configure a sua API key em Configurações › Inteligência artificial.',
+            'Configure a sua API key em Ver tudo em IA › Configurações da IA.',
         },
       },
     });
@@ -41,7 +41,7 @@ describe('useConversationSuggestions errors', () => {
     await flushPromises();
 
     expect(alert).toHaveBeenCalledWith(
-      'Configure a sua API key em Configurações › Inteligência artificial.'
+      'Configure a sua API key em Ver tudo em IA › Configurações da IA.'
     );
     expect(isActive.value).toBe(false);
   });
