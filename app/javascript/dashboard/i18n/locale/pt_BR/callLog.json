@@ -5,6 +5,7 @@
     "CAPTION": "Lista de ligações",
     "SEARCH": "Buscar nome, telefone ou #12",
     "REFRESH": "Atualizar a lista",
+    "OPEN_DIALER": "Abrir o discador",
     "OPEN_REPORT": "Ver o relatório de ligações",
     "OPEN_LIST": "Ver todas as ligações",
     "ERROR": "Não foi possível carregar as ligações.",
@@ -95,6 +96,7 @@
       "SHORTEST": "Mais curtas"
     },
     "MENU": {
+      "CALL_BACK": "Ligar de volta",
       "CONVERSATION": "Abrir conversa",
       "CONTACT": "Ver contato"
     },

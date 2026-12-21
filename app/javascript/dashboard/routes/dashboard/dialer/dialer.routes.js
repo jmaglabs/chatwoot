@@ -1,20 +1,22 @@
-import { FEATURE_FLAGS } from 'dashboard/featureFlags';
-import { CALL_MAKE_PERMISSIONS, ROLES } from 'dashboard/constants/permissions';
+import {
+  openTwilioDialer,
+  TWILIO_DIALER_ACCESS,
+} from 'dashboard/composables/useTwilioDialer';
+import { CALL_LOG_ROUTE } from '../callLog/callLog.routes';
 
 export const TWILIO_DIALER_ROUTE = 'twilio_dialer';
 
-// Discador of the "Ligação (Twilio)" inboxes. Agents without a voice inbox see
-// an empty state; the server only lets them call from their own inboxes.
-// The page belongs to the account's Twilio resource (Super Admin > Recursos);
-// with it off, existing inboxes still ring and call from the conversation.
+// The Discador was a page. Its address still works for who saved it: it goes to
+// Ligações with the window open. The meta says who sees the Discador in the
+// menu and in "Ver tudo em Atendimento".
 export const routes = [
   {
     path: 'dialer',
     name: TWILIO_DIALER_ROUTE,
-    meta: {
-      featureFlag: FEATURE_FLAGS.CHANNEL_TWILIO,
-      permissions: [...ROLES, CALL_MAKE_PERMISSIONS],
+    meta: TWILIO_DIALER_ACCESS,
+    redirect: ({ params }) => {
+      openTwilioDialer();
+      return { name: CALL_LOG_ROUTE, params };
     },
-    component: () => import('./TwilioDialerPage.vue'),
   },
 ];

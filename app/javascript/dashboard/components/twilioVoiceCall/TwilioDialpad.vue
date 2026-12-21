@@ -6,7 +6,8 @@ import { DTMF_KEYS } from 'dashboard/composables/useTwilioVoiceCall';
 defineProps({
   disabled: { type: Boolean, default: false },
   // Keys that make no sense here (the Discador types numbers, not tones).
-  disabledKeys: { type: Array, default: () => [] },
+  // Their place stays empty, so the others keep the order of a phone.
+  hiddenKeys: { type: Array, default: () => [] },
   size: {
     type: String,
     default: 'md',
@@ -25,7 +26,6 @@ const LETTERS = {
   7: 'PQRS',
   8: 'TUV',
   9: 'WXYZ',
-  0: '+',
 };
 </script>
 
@@ -39,10 +39,10 @@ const LETTERS = {
       v-for="key in DTMF_KEYS"
       :key="key"
       type="button"
-      :disabled="disabled || disabledKeys.includes(key)"
+      :disabled="disabled || hiddenKeys.includes(key)"
       :aria-label="key"
-      class="flex flex-col items-center justify-center rounded-lg bg-n-alpha-2 hover:bg-n-alpha-3 active:bg-n-alpha-3 text-n-slate-12 disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-      :class="size === 'sm' ? 'h-11' : 'h-14'"
+      class="flex flex-col items-center justify-center h-11 rounded-lg bg-n-alpha-2 hover:bg-n-alpha-3 active:bg-n-alpha-3 text-n-slate-12 disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+      :class="{ invisible: hiddenKeys.includes(key) }"
       :data-test-id="`twilio-dialpad-${key}`"
       @click="emit('press', key)"
     >

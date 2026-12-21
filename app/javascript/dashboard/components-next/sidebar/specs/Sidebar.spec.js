@@ -5,6 +5,7 @@ import { ref } from 'vue';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
+import { dialerRequest } from 'dashboard/composables/useTwilioDialer';
 import { NAV_HUBS, hubRouteNames } from 'dashboard/helper/navigationHubs';
 import Sidebar from '../Sidebar.vue';
 
@@ -160,7 +161,16 @@ const SidebarSectionStub = {
 };
 const SidebarGroupStub = {
   name: 'SidebarGroup',
-  props: ['name', 'label', 'icon', 'to', 'activeOn', 'children', 'getterKeys'],
+  props: [
+    'name',
+    'label',
+    'icon',
+    'to',
+    'activeOn',
+    'action',
+    'children',
+    'getterKeys',
+  ],
   template: '<i :data-item="name" />',
 };
 
@@ -505,9 +515,14 @@ describe('Sidebar sections', () => {
       'Webmail',
       'See all service',
     ]);
-    expect(groupNamed(agent, 'Twilio Dialer').props('activeOn')).toEqual([
-      'twilio_dialer',
-    ]);
+    // It opens the window over the screen and lights up nowhere.
+    const dialer = groupNamed(agent, 'Twilio Dialer').props();
+    expect(dialer.activeOn).toBeUndefined();
+    dialer.action();
+    expect(dialerRequest.value).toEqual({
+      inboxId: null,
+      number: '',
+    });
     const withoutVoice = await mountSidebar({ role: 'agent' });
     expect(itemsOf(withoutVoice, 'service')).not.toContain('Twilio Dialer');
   });
