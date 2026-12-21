@@ -28,6 +28,7 @@
     "GUIDANCE": {
       "OPEN": "Devolver à IA com orientação",
       "OPEN_SHORT": "Devolver com orientação",
+      "OPEN_ADD": "Com orientação",
       "TITLE": "Devolver à IA com orientação",
       "DESCRIPTION": "A IA retoma a conversa #{id} e responde ao cliente agora, seguindo a sua orientação.",
       "DESCRIPTION_CASE": "A IA passa a sua orientação ao cliente da conversa #{id} agora e o caso é concluído.",
@@ -47,6 +48,15 @@
       "QUEUE_FULL": "A fila de sugestões está cheia: a orientação não foi para a Base de conhecimento.",
       "ERROR": "Não foi possível devolver à IA. Tente de novo."
     },
+    "GIVE_BACK": {
+      "OPEN": "Devolver à IA",
+      "WAITING_TITLE": "O cliente ainda espera resposta",
+      "WAITING_DESCRIPTION": "A última mensagem da conversa #{id} é do cliente. Se devolver agora, ela fica sem resposta: a IA só volta a responder quando ele escrever de novo. Para a IA responder já, devolva com orientação.",
+      "ANYWAY": "Devolver mesmo assim",
+      "DONE": "Devolvida. A IA responde na próxima mensagem do cliente.",
+      "DONE_WAITING": "Devolvida, mas a última mensagem do cliente ficou sem resposta. A IA só responde quando ele escrever de novo.",
+      "DONE_NO_AI": "Aviso encerrado. Esta caixa está sem IA, então a conversa continua com a equipe."
+    },
     "PENDING_QUESTION": {
       "TITLE": "O que a IA não conseguiu responder",
       "SHOW_SUMMARY": "Ver resumo completo",
@@ -57,8 +67,10 @@
       "TITLE": "IA em silêncio",
       "OPEN_SHORT": "Aguardando uma pessoa",
       "ATTENDING_SHORT": "Em atendimento",
-      "OPEN": "Ela passou a conversa para a equipe e ela está na Fila do Atendimento. Assuma para responder ou devolva à IA com orientação.",
-      "ATTENDING": "Uma pessoa está atendendo. A IA só volta a responder quando alguém devolver com orientação."
+      "OPEN": "Ela passou a conversa para a equipe e ela está na Fila do Atendimento. Assuma para responder ou devolva à IA.",
+      "ATTENDING": "Uma pessoa está atendendo. A IA só volta a responder quando alguém devolver a conversa.",
+      "OPEN_DOUBT": "Ela passou a conversa para a equipe e ela está na Fila do Atendimento. Assuma para responder ou devolva à IA com orientação.",
+      "ATTENDING_DOUBT": "Uma pessoa está atendendo. A IA está com uma dúvida e só volta a responder quando alguém devolver com orientação."
     },
     "REASONS": {
       "REQUESTED_BY_AI": "A IA não conseguiu ajudar",

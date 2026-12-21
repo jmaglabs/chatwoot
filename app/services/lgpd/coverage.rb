@@ -57,6 +57,7 @@ module Lgpd::Coverage
     'message_status_events' => 'Erro do provedor mascarado.',
     'whatsapp_service_window_events' => 'Detalhes mascarados.',
     'automation_rule_pending_executions' => KEPT,
+    'macro_runs' => 'Em espera canceladas; só guarda os passos da macro, sem dado pessoal.',
     'action_mailbox_inbound_emails' => 'E-mail bruto em processamento: o Rails apaga em 30 dias.',
     'crm_ai_conversation_agents' => KEPT,
     'crm_chatbot_runs' => 'Estado mascarado.',

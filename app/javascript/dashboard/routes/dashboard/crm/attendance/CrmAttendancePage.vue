@@ -28,6 +28,7 @@ import CrmPageLayout from '../components/CrmPageLayout.vue';
 import CrmEmptyState from '../components/CrmEmptyState.vue';
 import CrmBudgetAlert from '../alerts/CrmBudgetAlert.vue';
 import CaseReminderSettings from '../alerts/CaseReminderSettings.vue';
+import GiveBackDirectDialog from '../alerts/GiveBackDirectDialog.vue';
 import GiveBackGuidanceDialog from '../alerts/GiveBackGuidanceDialog.vue';
 import CrmTransferDialog from './CrmTransferDialog.vue';
 import AttendanceCard from './AttendanceCard.vue';
@@ -78,6 +79,7 @@ const busyId = ref(null);
 const transferDialog = useTemplateRef('transferDialog');
 const reminderDialog = useTemplateRef('reminderDialog');
 const guidanceDialog = useTemplateRef('guidanceDialog');
+const directDialog = useTemplateRef('directDialog');
 
 const activeTab = computed(() => TABS[activeIndex.value]);
 const isLate = computed(() => activeTab.value === 'late');
@@ -273,15 +275,22 @@ const take = async (item, target) => {
   }
 };
 
+const dialogTarget = (item, target) => ({
+  kind: target.kind,
+  id: target.alert.id,
+  conversationId: item.id,
+  question: target.alert.pending_question || '',
+  summary: target.kind === 'case' ? target.alert.details : target.alert.summary,
+});
+
 const openGuidance = (item, target) =>
-  guidanceDialog.value?.open({
-    kind: target.kind,
-    id: target.alert.id,
-    conversationId: item.id,
-    question: target.alert.pending_question || '',
-    summary:
-      target.kind === 'case' ? target.alert.details : target.alert.summary,
-  });
+  guidanceDialog.value?.open(dialogTarget(item, target));
+
+const giveBack = async (item, target) => {
+  busyId.value = `give-back-${item.id}`;
+  await directDialog.value.give(dialogTarget(item, target));
+  busyId.value = null;
+};
 
 const acknowledgeBudget = async alert => {
   busyId.value = `budget-${alert.id}`;
@@ -384,67 +393,71 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAlerts);
     :title="t('CRM_ATTENDANCE.TITLE')"
     :description="t('CRM_ATTENDANCE.DESCRIPTION')"
   >
-    <template v-if="isAdmin" #actions>
-      <CaseReminderSettings />
-    </template>
-    <template #tabs>
-      <div class="flex flex-col min-w-0 gap-2">
-        <AttendanceTabsScroller :active-index="activeIndex">
-          <TabBar
-            :tabs="tabs"
-            :initial-active-tab="activeIndex"
-            @tab-changed="selectTab"
-          />
-        </AttendanceTabsScroller>
-        <div
-          v-if="typeOptions.length || conversationFilter"
-          class="flex flex-wrap items-center min-w-0 gap-2"
+    <!-- Tabs on the left, the filter and the reminder settings on the right; what
+         does not fit goes to the next line. -->
+    <div
+      class="flex flex-wrap items-center justify-between min-w-0 gap-x-4 gap-y-2"
+      data-testid="attendance-toolbar"
+    >
+      <AttendanceTabsScroller :active-index="activeIndex">
+        <TabBar
+          :tabs="tabs"
+          :initial-active-tab="activeIndex"
+          @tab-changed="selectTab"
+        />
+      </AttendanceTabsScroller>
+      <div
+        v-if="typeOptions.length || conversationFilter || isAdmin"
+        class="flex flex-wrap items-center max-w-full min-w-0 gap-2"
+      >
+        <!-- One compact picker instead of a row of buttons: it never wraps
+             on a 320px phone. The choice stays in the address (?type=). -->
+        <label
+          v-if="typeOptions.length"
+          class="relative inline-flex items-center h-8 max-w-full min-w-0 gap-1 mb-0 text-sm rounded-lg ps-3 bg-n-alpha-2 text-n-slate-11 hover:bg-n-alpha-3 focus-within:outline focus-within:outline-1 focus-within:outline-n-brand"
         >
-          <!-- One compact picker instead of a row of buttons: it never wraps
-               on a 320px phone. The choice stays in the address (?type=). -->
-          <label
-            v-if="typeOptions.length"
-            class="relative inline-flex items-center h-8 max-w-full min-w-0 gap-1 mb-0 text-sm rounded-lg ps-3 bg-n-alpha-2 text-n-slate-11 hover:bg-n-alpha-3 focus-within:outline focus-within:outline-1 focus-within:outline-n-brand"
+          <span class="shrink-0">{{ t('CRM_ALERTS.FILTER.TYPE') }}</span>
+          <!-- The global select style draws its own arrow and border; this
+               one sits inside the pill, with the chevron icon below. -->
+          <select
+            data-testid="attendance-type-filter"
+            :value="activeType"
+            :aria-label="t('CRM_ALERTS.FILTER.LABEL')"
+            class="!w-auto min-w-0 !h-8 !p-0 ltr:!pr-8 rtl:!pl-8 !m-0 !border-0 !rounded-lg !bg-transparent !bg-none !shadow-none !outline-none appearance-none text-sm font-medium text-n-slate-12 cursor-pointer"
+            @change="selectType($event.target.value)"
           >
-            <span class="shrink-0">{{ t('CRM_ALERTS.FILTER.TYPE') }}</span>
-            <!-- The global select style draws its own arrow and border; this
-                 one sits inside the pill, with the chevron icon below. -->
-            <select
-              data-testid="attendance-type-filter"
-              :value="activeType"
-              :aria-label="t('CRM_ALERTS.FILTER.LABEL')"
-              class="!w-auto min-w-0 !h-8 !p-0 ltr:!pr-8 rtl:!pl-8 !m-0 !border-0 !rounded-lg !bg-transparent !bg-none !shadow-none !outline-none appearance-none text-sm font-medium text-n-slate-12 cursor-pointer"
-              @change="selectType($event.target.value)"
+            <option
+              v-for="option in typeLabels"
+              :key="option.type"
+              :value="option.type"
             >
-              <option
-                v-for="option in typeLabels"
-                :key="option.type"
-                :value="option.type"
-              >
-                {{ option.label }}
-              </option>
-            </select>
-            <span
-              aria-hidden="true"
-              class="absolute pointer-events-none i-lucide-chevron-down size-4 end-2.5 text-n-slate-11"
-            />
-          </label>
-          <Button
-            v-if="conversationFilter"
-            data-testid="attendance-conversation-filter"
-            :label="
-              t('CRM_ALERTS.FILTER.CONVERSATION', { id: conversationFilter })
-            "
-            icon="i-lucide-x"
-            variant="faded"
-            color="slate"
-            size="sm"
-            type="button"
-            @click="clearConversation"
+              {{ option.label }}
+            </option>
+          </select>
+          <span
+            aria-hidden="true"
+            class="absolute pointer-events-none i-lucide-chevron-down size-4 end-2.5 text-n-slate-11"
           />
-        </div>
+        </label>
+        <Button
+          v-if="conversationFilter"
+          data-testid="attendance-conversation-filter"
+          :label="
+            t('CRM_ALERTS.FILTER.CONVERSATION', { id: conversationFilter })
+          "
+          icon="i-lucide-x"
+          variant="faded"
+          color="slate"
+          size="sm"
+          type="button"
+          @click="clearConversation"
+        />
+        <CaseReminderSettings
+          v-if="isAdmin"
+          :icon-on-phone="typeOptions.length > 0"
+        />
       </div>
-    </template>
+    </div>
 
     <div
       v-if="isLate"
@@ -521,8 +534,10 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAlerts);
           :tab="activeTab"
           :can-transfer="canTransfer(item)"
           :is-busy="busyId === item.id"
+          :is-giving-back="busyId === `give-back-${item.id}`"
           :disabled="busyId !== null"
           @take="take"
+          @give-back="giveBack"
           @guide="openGuidance"
           @transfer="openTransfer"
           @remind="openReminder"
@@ -555,6 +570,12 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAlerts);
       ref="guidanceDialog"
       @done="refreshAlerts"
       @failed="refreshAlerts"
+    />
+    <GiveBackDirectDialog
+      ref="directDialog"
+      @done="refreshAlerts"
+      @failed="refreshAlerts"
+      @guide="chosen => guidanceDialog.open(chosen)"
     />
   </CrmPageLayout>
 </template>

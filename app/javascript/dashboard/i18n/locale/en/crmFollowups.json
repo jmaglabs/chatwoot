@@ -90,7 +90,6 @@
       "move_stage": "Move the card to a stage",
       "add_label": "Add a label",
       "assign": "Assign",
-      "resolve": "Resolve the conversation",
       "open_case": "Open a case",
       "handoff_alert": "Create an alert for the team"
     },
@@ -121,7 +120,6 @@
       "ACTION_MOVE": "Move the card to {stage}",
       "ACTION_LABEL": "Add the label {label}",
       "ACTION_ASSIGN": "Assign to {name}",
-      "ACTION_RESOLVE": "Resolve the conversation",
       "ACTION_ALERT": "Creates the alert \"{title}\"",
       "REPEAT": "Goes back to {step} (once) | Goes back to {step} (up to {count} times)",
       "END": "The flow ends here"
@@ -163,7 +161,6 @@
       "ASSIGN_TO": "Assign to",
       "ASSIGN_USER": "Agent",
       "ASSIGN_TEAM": "Team",
-      "RESOLVE_HINT": "The conversation is marked as resolved. Other follow-ups of this conversation stop.",
       "ALERT_TITLE": "Alert text",
       "ALERT_TITLE_PLACEHOLDER": "Example: Customer did not reply",
       "ALERT_HINT": "Shows in the Attendance queue so someone on the team takes the conversation. While the alert is open, the AI does not reply in this conversation.",

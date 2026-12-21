@@ -204,9 +204,9 @@ describe('follow-up step tree helpers', () => {
     const result = replaceStep(steps, 'a', {
       id: 'a',
       type: 'action',
-      kind: 'resolve',
+      kind: 'assign',
     });
-    expect(result[0]).toEqual({ id: 'a', type: 'action', kind: 'resolve' });
+    expect(result[0]).toEqual({ id: 'a', type: 'action', kind: 'assign' });
     expect(steps[0].label).toBe('vip');
   });
 
@@ -279,7 +279,7 @@ describe('follow-up step tree helpers', () => {
         no: [{ ...legacy, id: 'act_2' }],
       },
       legacy,
-      { id: 'act_3', type: 'action', kind: 'resolve' },
+      { id: 'act_3', type: 'action', kind: 'assign' },
     ];
 
     const upgraded = upgradeLegacySteps(steps, LEGACY_ACTION_KINDS);
@@ -289,7 +289,7 @@ describe('follow-up step tree helpers', () => {
       kind: 'handoff_alert',
     });
     expect(findStep(upgraded, 'act_2').kind).toBe('handoff_alert');
-    expect(findStep(upgraded, 'act_3').kind).toBe('resolve');
+    expect(findStep(upgraded, 'act_3').kind).toBe('assign');
     expect(legacy.kind).toBe('open_case');
   });
 });

@@ -1,4 +1,8 @@
 import { isValidTemplateMediaUrl } from 'dashboard/helper/templateHelper';
+import {
+  isSilenceStep,
+  isValidSilence,
+} from 'dashboard/helper/macroSilenceHelper';
 
 export const ATTRIBUTE_KEY_REQUIRED = 'ATTRIBUTE_KEY_REQUIRED';
 export const FILTER_OPERATOR_REQUIRED = 'FILTER_OPERATOR_REQUIRED';
@@ -9,6 +13,8 @@ export const ACTION_PARAMETERS_REQUIRED = 'ACTION_PARAMETERS_REQUIRED';
 export const ATLEAST_ONE_CONDITION_REQUIRED = 'ATLEAST_ONE_CONDITION_REQUIRED';
 export const ATLEAST_ONE_ACTION_REQUIRED = 'ATLEAST_ONE_ACTION_REQUIRED';
 export const WHATSAPP_TEMPLATE_INCOMPLETE = 'WHATSAPP_TEMPLATE_INCOMPLETE';
+export const SILENCE_DURATION_INVALID = 'SILENCE_DURATION_INVALID';
+export const SILENCE_LAST_STEP = 'SILENCE_LAST_STEP';
 
 export const isEmptyValue = value => {
   if (value === null || value === undefined || value === '') {
@@ -166,7 +172,15 @@ const isWhatsAppTemplateComplete = params => {
  * @param {Object} action - The action to validate.
  * @returns {string|null} An error message if validation fails, or null if validation passes.
  */
-const validateSingleAction = action => {
+const validateSilenceStep = (action, isLast) => {
+  if (!isValidSilence(action.action_params)) return SILENCE_DURATION_INVALID;
+
+  return isLast ? SILENCE_LAST_STEP : null;
+};
+
+const validateSingleAction = (action, isLast) => {
+  if (isSilenceStep(action)) return validateSilenceStep(action, isLast);
+
   const noParamActions = [
     'mute_conversation',
     'snooze_conversation',
@@ -206,7 +220,7 @@ export const validateActions = actions => {
   }
 
   return actions.reduce((errors, action, index) => {
-    const error = validateSingleAction(action);
+    const error = validateSingleAction(action, index === actions.length - 1);
     if (error) {
       errors[`action_${index}`] = error;
     }

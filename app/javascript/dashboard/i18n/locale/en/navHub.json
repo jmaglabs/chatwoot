@@ -1,5 +1,10 @@
 {
   "NAV_HUB": {
+    "SERVICE": {
+      "TITLE": "Service",
+      "DESCRIPTION": "Everything about serving customers: the daily screens and what gets the team ready to answer.",
+      "SEE_ALL": "See all in Service"
+    },
     "CRM": {
       "TITLE": "CRM",
       "DESCRIPTION": "Everything about selling: funnels, contacts, leads and what prepares the sale.",
@@ -21,6 +26,8 @@
       "SEE_ALL": "Settings"
     },
     "SECTIONS": {
+      "SERVICE_DAY": "The daily service",
+      "SERVICE_SETUP": "Set up the service",
       "SALES_DAY": "The daily sale",
       "SALES_PREP": "Prepare the sale",
       "AI_BUILD": "Build the agent",
@@ -33,6 +40,26 @@
       "DATA_ACCESS": "Data and access"
     },
     "ITEMS": {
+      "CONVERSATIONS": {
+        "TITLE": "Conversations",
+        "DESCRIPTION": "Customer messages from every channel, in one place."
+      },
+      "ATTENDANCE": {
+        "TITLE": "Attendance",
+        "DESCRIPTION": "Who needs a person now, what is with you and what is late."
+      },
+      "CALL_LOG": {
+        "TITLE": "Calls",
+        "DESCRIPTION": "Calls made, received and missed."
+      },
+      "WEBMAIL": {
+        "TITLE": "Webmail",
+        "DESCRIPTION": "The email of your inboxes, to read and answer."
+      },
+      "DIALER": {
+        "TITLE": "Dialer",
+        "DESCRIPTION": "Call any number from your call inboxes (Twilio)."
+      },
       "FUNNELS": {
         "TITLE": "Funnels",
         "DESCRIPTION": "Boards where each deal moves stage by stage until it closes."

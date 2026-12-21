@@ -157,7 +157,7 @@ ai_handoffs_resolve:
       - Passagens para pessoas
     operationId: devolver-conversa-a-ia
     summary: Devolver conversa à IA
-    description: Tira a pessoa responsável e a IA volta a responder. Se nenhuma IA responde na caixa, só o aviso é encerrado.
+    description: 'Tira a pessoa responsável e a IA volta a responder. Se nenhuma IA responde na caixa, só o aviso é encerrado. Pelo painel, uma conversa em que a IA pediu algo ou ficou com dúvida só volta com orientação (needs_guidance); com token de acesso a orientação é opcional.'
     x-new: true
     x-permission: agent
     x-module: ai_agents

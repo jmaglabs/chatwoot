@@ -28,6 +28,7 @@
     "GUIDANCE": {
       "OPEN": "Give back to the AI with guidance",
       "OPEN_SHORT": "Give back with guidance",
+      "OPEN_ADD": "With guidance",
       "TITLE": "Give back to the AI with guidance",
       "DESCRIPTION": "The AI takes conversation #{id} back and answers the customer now, following your guidance.",
       "DESCRIPTION_CASE": "The AI passes your guidance on to the customer of conversation #{id} now and the case is closed.",
@@ -47,6 +48,15 @@
       "QUEUE_FULL": "The suggestion queue is full: the guidance did not go to the knowledge base.",
       "ERROR": "Could not give it back to the AI. Try again."
     },
+    "GIVE_BACK": {
+      "OPEN": "Give back to the AI",
+      "WAITING_TITLE": "The customer is still waiting for an answer",
+      "WAITING_DESCRIPTION": "The last message of conversation #{id} is from the customer. If you give it back now, that message stays unanswered: the AI only answers again when they write once more. For the AI to answer right away, give it back with guidance.",
+      "ANYWAY": "Give back anyway",
+      "DONE": "Given back. The AI answers the next message of the customer.",
+      "DONE_WAITING": "Given back, but the last message of the customer has no answer. The AI only answers when they write again.",
+      "DONE_NO_AI": "Alert closed. This inbox has no AI, so the conversation stays with the team."
+    },
     "PENDING_QUESTION": {
       "TITLE": "What the AI could not answer",
       "SHOW_SUMMARY": "See full summary",
@@ -57,8 +67,10 @@
       "TITLE": "AI is quiet",
       "OPEN_SHORT": "Waiting for a person",
       "ATTENDING_SHORT": "Being attended",
-      "OPEN": "It passed the conversation to the team and it is in the Attendance queue. Take it over to answer, or give it back to the AI with guidance.",
-      "ATTENDING": "A person is attending. The AI only answers again when someone gives it back with guidance."
+      "OPEN": "It passed the conversation to the team and it is in the Attendance queue. Take it over to answer, or give it back to the AI.",
+      "ATTENDING": "A person is attending. The AI only answers again when someone gives the conversation back.",
+      "OPEN_DOUBT": "It passed the conversation to the team and it is in the Attendance queue. Take it over to answer, or give it back to the AI with guidance.",
+      "ATTENDING_DOUBT": "A person is attending. The AI has a doubt and only answers again when someone gives it back with guidance."
     },
     "REASONS": {
       "REQUESTED_BY_AI": "The AI could not help",

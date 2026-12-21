@@ -24,7 +24,6 @@ class Crm::Followups::ActionExecutor
       when 'move_stage' then move_stage
       when 'add_label' then add_label
       when 'assign' then assign
-      when 'resolve' then resolve
       when 'handoff_alert', 'open_case' then handoff_alert
       else raise ActionError, 'unknown_action'
       end
@@ -78,11 +77,6 @@ class Crm::Followups::ActionExecutor
 
     @conversation.update!(assignee: agent)
     { kind: 'assign', agent: agent.name }
-  end
-
-  def resolve
-    @conversation.update!(status: :resolved) unless @conversation.resolved?
-    { kind: 'resolve' }
   end
 
   # Passes the conversation to people: an open handoff shows in the Central de

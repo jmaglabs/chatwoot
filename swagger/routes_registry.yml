@@ -81,6 +81,10 @@ internal:
     routes:
       - GET /api/v1/accounts/:account_id/lgpd/retention
       - PATCH /api/v1/accounts/:account_id/lgpd/retention
+  - reason: 'Macros que esperam o silêncio do cliente: aviso com Cancelar, usado só pela tela da conversa.'
+    routes:
+      - GET /api/v1/accounts/:account_id/conversations/:conversation_id/macro_runs
+      - POST /api/v1/accounts/:account_id/conversations/:conversation_id/macro_runs/:id/cancel
   - reason: 'Super Admin: administração da instalação, com login próprio.'
     areas:
       - '/super_admin*'

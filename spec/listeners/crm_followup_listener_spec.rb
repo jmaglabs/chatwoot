@@ -165,11 +165,5 @@ describe CrmFollowupListener do
       expect(run.reload).to have_attributes(status: 'cancelled', end_reason: 'conversation_resolved')
       expect(Crm::Outbound).to have_received(:cancel).with(source_type: 'followup', source_id: run.id)
     end
-
-    it 'keeps the run of the flow that resolved the conversation' do
-      listener.conversation_resolved(event('conversation.resolved', conversation: conversation, performed_by: flow))
-
-      expect(run.reload.status).to eq('waiting')
-    end
   end
 end

@@ -27,9 +27,9 @@ import MessageList from 'next/message/MessageList.vue';
 import ContactConversationLink from './ContactConversationLink.vue';
 import Banner from 'dashboard/components/ui/Banner.vue';
 import AiSilenceNotice from 'dashboard/routes/dashboard/crm/alerts/AiSilenceNotice.vue';
+import MacroRunNotice from 'dashboard/routes/dashboard/conversation/Macros/MacroRunNotice.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
-import MessagingWindowNotice from './MessagingWindowNotice.vue';
 import CollapsedReplyBar from './CollapsedReplyBar.vue';
 import ResizableEditorWrapper from './ResizableEditorWrapper.vue';
 import ReferralBubble from 'dashboard/components-next/Conversation/ReferralBubble.vue';
@@ -82,10 +82,10 @@ export default {
     ReplyBox,
     Banner,
     AiSilenceNotice,
+    MacroRunNotice,
     ContactConversationLink,
     Spinner,
     NextButton,
-    MessagingWindowNotice,
     CollapsedReplyBar,
     ResizableEditorWrapper,
     ReferralBubble,
@@ -124,6 +124,7 @@ export default {
       () => replyBoxRef.value?.canSendPublicReply ?? true
     );
 
+    // Read by ConversationBox, with replyWindowLink, for the window badge of the header
     const canPickTemplate = computed(
       () => replyBoxRef.value?.canPickTemplate ?? false
     );
@@ -582,15 +583,9 @@ export default {
         class="mx-2 mt-2 overflow-hidden rounded-lg"
         :banner-message="$t('CONVERSATION.ANONYMOUS_CALLER_CANNOT_REPLY')"
       />
-      <MessagingWindowNotice
-        v-else-if="currentChat.messaging_window"
-        :conversation="currentChat"
-        :can-pick-template="canPickTemplate"
-        :policy-link="replyWindowLink"
-        @pick-template="pickTemplate"
-      />
+      <!-- With a WhatsApp service window, the badge of ConversationHeader says it -->
       <Banner
-        v-else-if="!currentChat.can_reply"
+        v-else-if="!currentChat.can_reply && !currentChat.messaging_window"
         color-scheme="alert"
         class="mx-2 mt-2 overflow-hidden rounded-lg"
         :banner-message="replyWindowBannerMessage"
@@ -604,6 +599,7 @@ export default {
         :banner-message="$t('CONVERSATION.OLD_INSTAGRAM_INBOX_REPLY_BANNER')"
       />
       <AiSilenceNotice :conversation-id="currentChat.id" />
+      <MacroRunNotice :conversation-id="currentChat.id" />
     </div>
     <!-- What floats over the messages (SidepanelSwitch) starts below the notices, whatever their height, so it never covers them -->
     <div class="relative shrink-0">

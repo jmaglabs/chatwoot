@@ -5,6 +5,7 @@ import { ref } from 'vue';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
+import { NAV_HUBS, hubRouteNames } from 'dashboard/helper/navigationHubs';
 import Sidebar from '../Sidebar.vue';
 
 vi.mock('dashboard/composables/usePolicy');
@@ -232,7 +233,7 @@ describe('Sidebar sections', () => {
       'CRM Attendance',
       'Call Log',
       'Webmail',
-      'Canned Responses',
+      'See all service',
     ]);
     expect(itemsOf(wrapper, 'crm')).toEqual([
       'CRM Funnels',
@@ -240,7 +241,6 @@ describe('Sidebar sections', () => {
       'Leads',
       'CRM Reminders',
       'CRM Followups',
-      'CRM Goals',
       'See all crm',
     ]);
     expect(itemsOf(wrapper, 'marketing')).toEqual([
@@ -418,6 +418,17 @@ describe('Sidebar sections', () => {
     });
   });
 
+  it.each(['administrator', 'agent'])(
+    'keeps the goals out of the menu and lights "See all" on their page (%s)',
+    async role => {
+      const wrapper = await mountSidebar({ role });
+      expect(groupNamed(wrapper, 'CRM Goals')).toBeUndefined();
+      expect(groupNamed(wrapper, 'See all crm').props('activeOn')).toContain(
+        'crm_goals'
+      );
+    }
+  );
+
   it('gives an agent the daily screens and the settings hub, nothing of admin', async () => {
     const wrapper = await mountSidebar({ role: 'agent' });
     expect(itemsOf(wrapper, 'service')).toEqual([
@@ -425,7 +436,7 @@ describe('Sidebar sections', () => {
       'CRM Attendance',
       'Call Log',
       'Webmail',
-      'Canned Responses',
+      'See all service',
     ]);
     expect(itemsOf(wrapper, 'crm')).toEqual([
       'CRM Funnels',
@@ -433,7 +444,6 @@ describe('Sidebar sections', () => {
       'Leads',
       'CRM Reminders',
       'CRM Followups',
-      'CRM Goals',
       'See all crm',
     ]);
     const items = wrapper
@@ -493,7 +503,7 @@ describe('Sidebar sections', () => {
       'Twilio Dialer',
       'Call Log',
       'Webmail',
-      'Canned Responses',
+      'See all service',
     ]);
     expect(groupNamed(agent, 'Twilio Dialer').props('activeOn')).toEqual([
       'twilio_dialer',
@@ -529,7 +539,6 @@ describe('Sidebar sections', () => {
   it('lights "See all" only on screens without their own entry', async () => {
     const wrapper = await mountSidebar();
     const crm = groupNamed(wrapper, 'See all crm').props('activeOn');
-    expect(crm).toContain('labels_list');
     expect(crm).toContain('settings_data_imports');
     ['crm_funnels', 'crm_funnels_manage', 'contacts_dashboard_index']
       .concat(['leads_dashboard_index', 'crm_lead_rules', 'crm_ads'])
@@ -541,8 +550,57 @@ describe('Sidebar sections', () => {
     expect(settings).toContain('settings_teams_edit');
     expect(settings).not.toContain('settings_inbox_list');
     expect(settings).not.toContain('canned_list');
-    // Labels belong to CRM: only one entry lights up.
+    // Labels belong to Atendimento: only one entry lights up.
     expect(settings).not.toContain('labels_list');
+    expect(crm).not.toContain('labels_list');
+  });
+
+  it('keeps the settings of the service only on "Ver tudo em Atendimento"', async () => {
+    const wrapper = await mountSidebar({ role: 'agent' });
+    expect(groupNamed(wrapper, 'Canned Responses')).toBeUndefined();
+    const seeAll = groupNamed(wrapper, 'See all service');
+    expect(seeAll.props('to')).toMatchObject({
+      name: 'nav_hub',
+      params: { hub: 'service' },
+    });
+    expect(seeAll.props('activeOn')).toEqual(
+      expect.arrayContaining([
+        'canned_list',
+        'macros_wrapper',
+        'macros_new',
+        'macros_edit',
+        'labels_list',
+        'automation_list',
+        'conversation_workflow_index',
+        'assignment_policy_index',
+        'agent_capacity_policy_edit',
+      ])
+    );
+    // The daily screens and the templates light their own entry.
+    ['home', 'crm_attendance', 'call_log', 'webmail_dashboard']
+      .concat(['settings_templates'])
+      .forEach(name => expect(seeAll.props('activeOn')).not.toContain(name));
+  });
+
+  it('lights exactly one entry on every screen of the hubs', async () => {
+    const wrapper = await mountSidebar({
+      inboxes: [{ id: 3, channel_type: 'Channel::TwilioVoice' }],
+    });
+    const namesOf = entry => [
+      entry.to?.name,
+      ...(entry.activeOn || []),
+      ...(entry.children || []).flatMap(namesOf),
+    ];
+    const groups = wrapper
+      .findAllComponents(SidebarGroupStub)
+      .map(group => [group.props('name'), namesOf(group.props())]);
+    const wrong = NAV_HUBS.flatMap(hubRouteNames)
+      .map(route => [
+        route,
+        groups.filter(([, names]) => names.includes(route)).map(([n]) => n),
+      ])
+      .filter(([, lit]) => lit.length !== 1);
+    expect(wrong).toEqual([]);
   });
 
   it('splits funnels and leads, and groups reports in one dropdown', async () => {

@@ -340,6 +340,9 @@ Rails.application.routes.draw do
                   post :cancel
                 end
               end
+              resources :macro_runs, only: [:index] do
+                post :cancel, on: :member
+              end
               resource :participants, only: [:show, :create, :update, :destroy]
               resource :video_call, only: [:show, :create, :destroy] do
                 post :send_link

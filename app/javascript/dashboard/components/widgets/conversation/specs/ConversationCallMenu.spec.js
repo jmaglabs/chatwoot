@@ -33,6 +33,7 @@ const mountMenu = async (inbox = { id: 1 }, options = {}) => {
       conversation: { id: 42, messages: [], can_reply: true },
       inbox,
       contact: { id: 5, name: 'Maria Cliente' },
+      ...options.props,
     },
     global: {
       stubs: {
@@ -116,6 +117,18 @@ describe('ConversationCallMenu', () => {
     mockModules.value = false;
     const options = await openMenu(await mountMenu());
     expect(options.map(option => option.text())).toEqual([`${MENU}.VIDEO`]);
+  });
+
+  it('keeps the name of the button and the menu when only the icon fits', async () => {
+    const wrapper = await mountMenu({ id: 1 }, { props: { iconOnly: true } });
+    const button = wrapper.find('[data-test-id="call-menu-button"]');
+
+    expect(button.text()).toBe('');
+    expect(button.attributes('aria-label')).toBe(`${MENU}.BUTTON`);
+    expect(await openMenu(wrapper)).toHaveLength(2);
+    expect(wrapper.find('[data-test-id="call-menu"]').classes()).toContain(
+      'ltr:left-0'
+    );
   });
 
   it('tells screen readers that the button opens a menu, and its state', async () => {

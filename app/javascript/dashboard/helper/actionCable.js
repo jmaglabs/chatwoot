@@ -81,6 +81,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'crm.task_updated': this.onCrmTaskUpdated,
       'crm.task_deleted': this.onCrmTaskDeleted,
       'crm.ai_handoff.updated': this.onCrmAiHandoffUpdated,
+      'macro_run.updated': this.onMacroRunUpdated,
       'crm.support_case.updated': this.onCrmSupportCaseUpdated,
       'crm.ai_budget_alert.updated': this.onCrmAiBudgetAlertUpdated,
       'conversation_export.updated': this.onConversationExportUpdated,
@@ -188,6 +189,11 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onCrmAiHandoffUpdated = data => {
     emitter.emit(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, data);
+  };
+
+  // eslint-disable-next-line class-methods-use-this
+  onMacroRunUpdated = data => {
+    emitter.emit(BUS_EVENTS.MACRO_RUN_UPDATED, data);
   };
 
   // A case the AI opened (or someone took/resolved) for Atendimento.
