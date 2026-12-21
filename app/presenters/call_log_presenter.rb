@@ -48,7 +48,7 @@ class CallLogPresenter
       contact: contact_payload, number: number, conversation_id: @call.conversation&.display_id,
       inbox: inbox && self.class.inbox_payload(inbox), agent: agent && self.class.agent_payload(agent),
       created_at: @call.created_at.to_i, duration_seconds: duration,
-      recording: recording, recording_parts: recording == 'ready' ? parts : 0, transcript: transcript
+      **captures, menu_choice: menu_choice
     }
   end
 
@@ -65,6 +65,15 @@ class CallLogPresenter
   end
 
   private
+
+  def captures
+    { recording: recording, recording_parts: recording == 'ready' ? parts : 0, transcript: transcript }
+  end
+
+  # "2 · Suporte": the keys the caller pressed in the menu of a phone call.
+  def menu_choice
+    @call.menu_choice_text if @source == 'twilio'
+  end
 
   def ai_payload(result)
     { agent_name: result['agent_name'].presence, outcome: result['outcome'], summary: result['summary'].presence,

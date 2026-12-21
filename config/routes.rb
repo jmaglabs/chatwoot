@@ -474,6 +474,9 @@ Rails.application.routes.draw do
               get :twilio_call
             end
           end
+          resources :twilio_voice_menus, only: [:index, :show, :create, :update, :destroy] do
+            post :duplicate, on: :member
+          end
           resources :twilio_voice_calls, only: [:index, :show, :create] do
             collection do
               get :origins
@@ -939,7 +942,7 @@ Rails.application.routes.draw do
     post 'voice/outbound', to: 'voice_calls#outbound', as: :voice_outbound
     post 'voice/:webhook_token/incoming', to: 'voice_calls#incoming', as: :voice_incoming
     post 'voice/:webhook_token/:event', to: 'voice_calls#event', as: :voice_event,
-                                        constraints: { event: /status|dial_complete|conference|recording|ai_done/ }
+                                        constraints: { event: /status|dial_complete|conference|recording|ai_done|menu/ }
     # Media Stream WebSocket of a call answered by the AI (rack.hijack inside Puma)
     get 'voice/:webhook_token/media_stream', to: ->(env) { TwilioVoice::Ai::StreamEndpoint.call(env) }, as: :voice_media_stream
   end
