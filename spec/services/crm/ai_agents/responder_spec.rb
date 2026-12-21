@@ -65,6 +65,16 @@ RSpec.describe Crm::AiAgents::Responder do
     expect(conversation.messages.where(sender: bot).last.send(:human_response?)).to be(false)
   end
 
+  it 'does not answer, or spend with, who is in the blacklist', :aggregate_failures do
+    message = customer_says('Olá')
+    ContactBlacklist.add!(conversation.contact)
+
+    respond(message)
+
+    expect(bot_replies).to be_empty
+    expect(Crm::Ai::Client).not_to have_received(:new)
+  end
+
   it 'adds the account knowledge base and the contact notes to the prompt' do
     create(:crm_knowledge_item, account: account, title: 'Frete', content: 'Frete grátis acima de R$ 200.')
     create(:crm_contact_memory, account: account, contact: conversation.contact, content: 'Cliente VIP.')

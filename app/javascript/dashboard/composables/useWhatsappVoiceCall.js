@@ -245,6 +245,7 @@ const BLOCKED_DIAL_ERRORS = {
   disabled: 'NOT_ENABLED',
   not_inbox_member: 'NOT_MEMBER',
   sip_active: 'SIP_ACTIVE',
+  contact_blacklisted: 'BLACKLISTED',
 };
 
 const dialErrorCode = error => {

@@ -11,6 +11,8 @@ class AutomationRules::ActionService < ActionService
       @conversation.reload
       action = action.with_indifferent_access
       begin
+        next if stopped_by_blacklist?(action[:action_name], :automation)
+
         send(action[:action_name], action[:action_params])
       rescue StandardError => e
         ChatwootExceptionTracker.new(e, account: @account).capture_exception

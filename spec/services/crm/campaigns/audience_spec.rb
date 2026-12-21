@@ -41,6 +41,13 @@ RSpec.describe Crm::Campaigns::Audience do
     expect(described_class.new(account, funnel_id: funnel.id).opted_out_count).to eq(2)
   end
 
+  it 'counts who is in the blacklist among those who get nothing' do
+    ContactBlacklist.add!(card.contact)
+    card
+
+    expect(described_class.new(account, funnel_id: funnel.id).opted_out_count).to eq(1)
+  end
+
   it 'reaches closed cards when their stage is chosen' do
     card
     lost = card(stage: lost_stage)

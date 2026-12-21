@@ -100,6 +100,16 @@ RSpec.describe 'Conversation shared attachment API', type: :request do
       post "#{url}/location", params: place, headers: headers, as: :json
       expect_refused('account_paused')
     end
+
+    it 'refuses a contact in the blacklist with the reason of the blacklist', :aggregate_failures do
+      ContactBlacklist.add!(conversation.contact)
+      post "#{url}/location", params: place, headers: headers, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to eq(I18n.t('contact_blacklist.errors.message'))
+      post "#{url}/contacts", params: { contact_ids: [maria.id] }, headers: headers, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(conversation.messages.outgoing).to be_empty
+    end
   end
 
   describe 'POST contacts' do

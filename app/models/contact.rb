@@ -71,6 +71,7 @@ class Contact < ApplicationRecord
   include ContactCompanyAssociation
   include CrmLeadContact
   include ActivitySituation
+  include BlacklistableContact
 
   enum :contact_type, { visitor: 0, lead: 1, customer: 2 }
 

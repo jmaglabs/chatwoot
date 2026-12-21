@@ -4,6 +4,7 @@
       "TITLE": "Iniciar chamada de vídeo?",
       "DESCRIPTION": "A chamada abre aqui mesmo na conversa e enviamos o link para {name}.",
       "WINDOW_CLOSED": "A janela de resposta desta conversa está fechada, então o link não será enviado sozinho. Copie o link e mande ao contato, ou use um modelo aprovado.",
+      "BLACKLISTED": "Este contato está na blacklist: não é possível chamar nem enviar o link para ele.",
       "CONFIRM": "Sim, chamar",
       "CANCEL": "Cancelar",
       "REJOIN_TITLE": "Chamada de vídeo em andamento",

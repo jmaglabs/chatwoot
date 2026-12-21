@@ -248,6 +248,10 @@
         "WHAT": "O cliente pediu para não receber mensagens automáticas.",
         "DO": "Responda pela conversa, se for preciso."
       },
+      "CONTACT_BLACKLISTED": {
+        "WHAT": "O contato está na blacklist.",
+        "DO": "A IA não responde a quem está na blacklist. Um administrador pode tirar o contato de lá."
+      },
       "CONTACT_BLOCKED": {
         "WHAT": "O contato está bloqueado.",
         "DO": "Desbloqueie o contato se quiser falar com ele."

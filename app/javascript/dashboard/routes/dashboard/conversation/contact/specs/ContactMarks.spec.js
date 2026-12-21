@@ -69,6 +69,9 @@ describe('ContactMarks on the contact page', () => {
     expect(
       wrapper.findComponent({ name: 'ContactOptOutToggle' }).exists()
     ).toBe(true);
+    expect(
+      wrapper.findComponent({ name: 'ContactBlacklistToggle' }).props()
+    ).toMatchObject({ contactId: 7 });
   });
 
   it('leaves the lead switch out when the leads module is off', () => {
