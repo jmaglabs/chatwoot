@@ -47,7 +47,7 @@ class Crm::AiAgents::Handoff
                                    source_message_id: @source_message.id, handoff: true)
   end
 
-  # While nobody of the team is there (aba Saudação e ausência of the inbox), the
+  # While nobody of the team is there (aba Saudação e horários of the inbox), the
   # customer is told that and when the team returns, not that a person comes now.
   def customer_text
     away = Crm::AiAgents::HumanAway.for(@conversation)

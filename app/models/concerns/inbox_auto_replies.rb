@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Saudação e ausência of an inbox, like WhatsApp Business (aba "Saudação e
-# ausência" of the WhatsApp inboxes). Kept in inboxes.auto_reply_settings:
+# horários" of every inbox). Kept in inboxes.auto_reply_settings:
 #
 #   away_now              true while the team marked the inbox as away (until turned off)
 #   away_message          what the customer receives while away (else the out of office message)
@@ -36,10 +36,10 @@ module InboxAutoReplies
     auto_reply_settings['away_now'] == true
   end
 
-  # The tab "Saudação e ausência", with the "a IA avisa" switch, exists only on WhatsApp inboxes;
-  # elsewhere the AI and the out of office message stay as they were.
+  # The greeting and away part of the tab "Saudação e horários", with the "a IA avisa" switch, shows on
+  # every inbox that sends messages; a voice inbox (Twilio calls) sends none, so the AI there stays as it was.
   def auto_reply_tab?
-    whatsapp? || twilio_whatsapp?
+    !twilio_voice?
   end
 
   def ai_informs_away?

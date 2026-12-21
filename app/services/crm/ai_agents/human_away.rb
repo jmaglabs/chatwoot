@@ -5,12 +5,12 @@
 # (.customer_text) instead of the handoff message. The handoff still happens, so
 # the team finds the conversation when it is back.
 #
-# Only with "a IA avisa" on (InboxAutoReplies#ai_informs_away?, WhatsApp inboxes). The automatic away
+# Only with "a IA avisa" on (InboxAutoReplies#ai_informs_away?, every inbox but voice). The automatic away
 # message of the inbox is not sent while an AI agent answers the conversation
 # (.ai_answers?), so the customer does not get both.
 module Crm::AiAgents::HumanAway
   # Why nobody of the team answers this conversation now, or nil. Only when the
-  # inbox lets the AI tell it ("a IA avisa", WhatsApp inboxes).
+  # inbox lets the AI tell it ("a IA avisa", every inbox but voice).
   def self.for(conversation)
     inbox = conversation&.inbox
     inbox.human_away if inbox&.ai_informs_away?

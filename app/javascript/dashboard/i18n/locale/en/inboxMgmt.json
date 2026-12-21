@@ -838,7 +838,13 @@
       "BOT_CONFIGURATION": "AI agents and bots",
       "ACCOUNT_HEALTH": "Account Health",
       "CSAT": "CSAT",
-      "CALLS": "Calls"
+      "CALLS": "Calls",
+      "GENERAL": "General",
+      "WHO_ANSWERS": "Who answers",
+      "GREETING_AND_HOURS": "Greeting and hours",
+      "SATISFACTION": "Satisfaction survey",
+      "PRE_CHAT": "Pre-chat form",
+      "CONNECTION": "Connection and safety"
     },
     "CALL_SETTINGS": {
       "SAVE": "Save changes",
@@ -1714,10 +1720,10 @@
       }
     },
     "AUTO_MESSAGES": {
-      "SAVE": "Save greeting and away",
-      "SAVED": "Greeting and away saved",
+      "SAVE": "Save",
+      "SAVED": "Greeting and hours saved",
       "GREETING": {
-        "TITLE": "Greeting message",
+        "TITLE": "Greeting",
         "TOGGLE": "Send a greeting message",
         "HELP": "Sent when the customer writes for the first time in a conversation.",
         "MESSAGE_PLACEHOLDER": "E.g.: Hi! Thanks for reaching out. How can we help?",
@@ -1726,10 +1732,10 @@
         "RESEND_DAYS": "{n} day without messages | {n} days without messages"
       },
       "AWAY": {
-        "TITLE": "Away message",
+        "TITLE": "Away",
         "INTRO": "Tell customers when nobody of the team is answering. The message goes once a day per conversation.",
         "MESSAGE_LABEL": "Away message",
-        "MESSAGE_HELP": "Used in \"Away now\" and in the periods without a message of their own.",
+        "MESSAGE_HELP": "Used in \"Away now\" and in the periods without a message of their own. When empty, the outside business hours message goes.",
         "MESSAGE_PLACEHOLDER": "E.g.: Hi! Our team is not available right now. We are back tomorrow at 8 a.m.",
         "NOW_TOGGLE": "Away now",
         "NOW_HELP": "Turn on to say that nobody of the team is answering, until you turn it off."
@@ -1748,26 +1754,37 @@
         "ERROR_ORDER": "The end must be after the start."
       },
       "BUSINESS_HOURS": {
-        "TITLE": "Outside business hours",
-        "ON": "On: outside the hours, the message of the Business hours tab goes.",
-        "OFF": "Off. Set the hours and their message in the Business hours tab.",
-        "OPEN": "Open Business hours"
+        "TITLE": "Business hours",
+        "INTRO": "Outside the hours, whoever writes gets the outside business hours message. Holidays and vacations go in Away, below."
       },
       "AI": {
         "TITLE": "AI agent",
         "TOGGLE": "The AI tells the customer that nobody of the team is there",
         "HELP": "While an AI agent answers the conversation, the automatic away message does not go: the AI keeps helping and, when the customer asks for a person, says that there is no human service right now and when the team is back."
+      },
+      "DELIVERY": {
+        "WHATSAPP": "These messages go by WhatsApp right after the customer message, so the 24-hour window is always open.",
+        "SOCIAL": "These messages go by direct message right after the customer message, so the 24-hour window is always open.",
+        "EMAIL": "These messages go by email, as a reply to the customer email. Automatic replies (like vacation notices) get no reply.",
+        "WEB": "These messages show in the website chat right after the visitor message.",
+        "API": "These messages enter the conversation and reach your system through the inbox webhook, like the other replies.",
+        "TELEGRAM": "These messages go by Telegram right after the customer message.",
+        "LINE": "These messages go by LINE right after the customer message.",
+        "SMS": "These messages go by SMS right after the customer message. Each SMS may cost money at your provider.",
+        "TWITTER": "These messages go by direct message. Public tweets get no greeting nor away message.",
+        "VOICE": "This inbox only takes calls and sends no messages: greeting and away do not apply here. Business hours still apply.",
+        "OTHER": "These messages go through the channel of this inbox right after the customer message."
       }
     },
     "BUSINESS_HOURS": {
       "TITLE": "Set your availability",
       "SUBTITLE": "Set your availability on your livechat widget",
-      "WEEKLY_TITLE": "Set your weekly hours",
-      "TIMEZONE_LABEL": "Select timezone",
+      "WEEKLY_TITLE": "Weekly hours",
+      "TIMEZONE_LABEL": "Time zone",
       "UPDATE": "Update business hours settings",
-      "TOGGLE_AVAILABILITY": "Enable business availability for this inbox",
-      "UNAVAILABLE_MESSAGE_LABEL": "Unavailable message for visitors",
-      "TOGGLE_HELP": "Enabling business availability will show the available hours on live chat widget even if all the agents are offline. Outside available hours visitors can be warned with a message and a pre-chat form.",
+      "TOGGLE_AVAILABILITY": "Use business hours in this inbox",
+      "UNAVAILABLE_MESSAGE_LABEL": "Message for whoever writes outside the hours",
+      "TOGGLE_HELP": "Outside the hours, the customer gets the message below. In the website chat, the hours also show to the visitor.",
       "DAY": {
         "DAY": "Day",
         "AVAILABILITY": "Availability",
@@ -1777,7 +1794,16 @@
         "VALIDATION_ERROR": "Starting time should be before closing time.",
         "CHOOSE": "Choose"
       },
-      "ALL_DAY": "All-Day"
+      "ALL_DAY": "All-Day",
+      "WEEKDAYS": {
+        "0": "Sunday",
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday"
+      }
     },
     "IMAP": {
       "TITLE": "IMAP",
@@ -2054,6 +2080,30 @@
         "CLOSE": "Close",
         "CONNECTED_ALERT": "WhatsApp connected."
       }
+    },
+    "TAB_INTRO": {
+      "GENERAL": "Name, picture and how this inbox works day to day.",
+      "WHO_ANSWERS": "Team members and AI agents that answer the conversations of this inbox.",
+      "GREETING_AND_HOURS": "Welcome message, business hours and notices for when nobody of the team is there.",
+      "SATISFACTION": "Ask the customer, at the end of the conversation, how the service was.",
+      "PRE_CHAT": "Details the visitor fills in before starting a conversation on the website.",
+      "CONNECTION": "Technical details of the connection, account status and limits that protect the number.",
+      "CALLS": "How this inbox receives and makes calls."
+    },
+    "TAB_SECTIONS": {
+      "IN_THIS_TAB": "In this tab:",
+      "TEAM": "Team members",
+      "TEAM_HELP": "Who of the team sees and answers the conversations of this inbox, and how they are assigned.",
+      "BOTS": "AI agents and bots",
+      "BOTS_HELP": "Who answers on its own in this inbox before passing to a person.",
+      "GREETING": "Greeting",
+      "BUSINESS_HOURS": "Business hours",
+      "AWAY": "Away",
+      "AI": "AI agent",
+      "CONNECTION": "Connection details",
+      "CONNECTION_HELP": "Addresses, codes and keys that link this inbox to the channel.",
+      "HEALTH": "Account health",
+      "SEND_GUARDS": "Safety brakes"
     }
   }
 }

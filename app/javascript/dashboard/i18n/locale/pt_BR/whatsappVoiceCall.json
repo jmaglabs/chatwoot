@@ -39,7 +39,7 @@
       "RETRY": "Tentar de novo",
       "SAVE_ERROR": "Não foi possível salvar as configurações de ligação",
       "ADMIN_ONLY": "Só administradores da conta podem mudar as ligações.",
-      "OPEN_CONFIGURATION": "Abrir a aba Configuração",
+      "OPEN_CONFIGURATION": "Abrir a aba Conexão e segurança",
       "SUMMARY": {
         "WORKING": "Ligações funcionando",
         "WORKING_BODY": "Quando um cliente liga, toca para quem estiver Online: agentes desta caixa e administradores.",
@@ -78,9 +78,9 @@
         "DISABLED_OK": "Ligações desativadas no número",
         "CHANGE_ERROR": "Não foi possível mudar as ligações no número. Tente de novo em instantes.",
         "ERRORS": {
-          "EXPIRED": "A conexão com a Meta expirou. Atualize a Chave API na aba Configuração.",
-          "PERMISSION": "O token desta caixa não tem permissão para gerenciar este número na Meta. Atualize a Chave API na aba Configuração.",
-          "MISSING": "Esta caixa está sem a Chave API ou sem o ID do número. Preencha na aba Configuração.",
+          "EXPIRED": "A conexão com a Meta expirou. Atualize a Chave API na aba Conexão e segurança.",
+          "PERMISSION": "O token desta caixa não tem permissão para gerenciar este número na Meta. Atualize a Chave API na aba Conexão e segurança.",
+          "MISSING": "Esta caixa está sem a Chave API ou sem o ID do número. Preencha na aba Conexão e segurança.",
           "NETWORK": "Não foi possível falar com a Meta agora. Tente de novo em instantes.",
           "LIMIT": "A Meta não ativou: o número precisa de limite de pelo menos 2.000 clientes por dia. Veja o limite no Gerenciador do WhatsApp e tente de novo quando ele subir.",
           "CALLS_FIELD": "A Meta não ativou: falta assinar o campo \"calls\" no app da Meta. Assine (veja o passo 3) e tente de novo.",
