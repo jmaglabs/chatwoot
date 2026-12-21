@@ -33123,6 +33123,423 @@
         }
       }
     },
+    "/api/v1/accounts/{account_id}/conversations/{conversation_id}/shared_attachment": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        },
+        {
+          "name": "conversation_id",
+          "in": "path",
+          "required": true,
+          "description": "Número da conversa (o `id` que a API mostra)",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "ver-se-pode-enviar-local-ou-contato",
+        "summary": "Ver se dá para enviar localização ou contato",
+        "description": "Diz o que a caixa de entrada aceita e se a conversa pode receber agora.",
+        "x-new": true,
+        "x-permission": "agent",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido atendido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "can_reply": {
+                      "type": "boolean",
+                      "description": "Se dá para enviar mensagem livre ao cliente agora",
+                      "example": true
+                    },
+                    "kinds": {
+                      "type": "array",
+                      "description": "O que a caixa aceita. Vazio quando o canal não tem esse tipo de mensagem",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "location",
+                          "contact"
+                        ]
+                      },
+                      "example": [
+                        "location",
+                        "contact"
+                      ]
+                    },
+                    "blocked_reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Motivo do bloqueio, ou nulo quando está liberado",
+                      "example": "outside_hours"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/conversations/{conversation_id}/shared_attachment/location": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        },
+        {
+          "name": "conversation_id",
+          "in": "path",
+          "required": true,
+          "description": "Número da conversa (o `id` que a API mostra)",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "enviar-localizacao",
+        "summary": "Enviar localização",
+        "description": "Envia ao cliente um ponto no mapa, com nome e endereço opcionais.",
+        "x-new": true,
+        "x-permission": "agent",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "latitude",
+                  "longitude"
+                ],
+                "properties": {
+                  "latitude": {
+                    "type": "number",
+                    "description": "De -90 a 90",
+                    "example": -23.5505
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "description": "De -180 a 180",
+                    "example": -46.6333
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Nome do local, até 100 caracteres",
+                    "example": "Loja do centro"
+                  },
+                  "address": {
+                    "type": "string",
+                    "description": "Endereço, até 255 caracteres",
+                    "example": "Praça da Sé, São Paulo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mensagem criada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "ID do registro",
+                      "example": 12
+                    },
+                    "conversation_id": {
+                      "type": "integer",
+                      "description": "Número da conversa",
+                      "example": 128
+                    },
+                    "message_type": {
+                      "type": "integer",
+                      "description": "Tipo da mensagem",
+                      "example": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Situação",
+                      "example": "sent"
+                    },
+                    "attachments": {
+                      "type": "array",
+                      "description": "O local ou o contato enviado",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Janela de 24 horas fechada, envios pausados ou algum dado inválido. O motivo vem em `error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/conversations/{conversation_id}/shared_attachment/contacts": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        },
+        {
+          "name": "conversation_id",
+          "in": "path",
+          "required": true,
+          "description": "Número da conversa (o `id` que a API mostra)",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "enviar-contatos",
+        "summary": "Enviar contatos",
+        "description": "Envia ao cliente contatos já cadastrados na conta, uma mensagem para cada um. Os dados saem do cadastro. Só para quem pode ver os contatos.",
+        "x-new": true,
+        "x-permission": "agent",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "contact_ids"
+                ],
+                "properties": {
+                  "contact_ids": {
+                    "type": "array",
+                    "description": "IDs dos contatos, até 10. Todos precisam ter telefone",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "example": [
+                      45,
+                      46
+                    ]
+                  },
+                  "include_email": {
+                    "type": "boolean",
+                    "description": "Enviar também o e-mail do contato",
+                    "example": false
+                  },
+                  "include_company": {
+                    "type": "boolean",
+                    "description": "Enviar também a empresa do contato",
+                    "example": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mensagens criadas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "payload": {
+                      "type": "array",
+                      "description": "Uma mensagem para cada contato",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "description": "ID do registro",
+                            "example": 12
+                          },
+                          "conversation_id": {
+                            "type": "integer",
+                            "description": "Número da conversa",
+                            "example": 128
+                          },
+                          "message_type": {
+                            "type": "integer",
+                            "description": "Tipo da mensagem",
+                            "example": 1
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "Situação",
+                            "example": "sent"
+                          },
+                          "attachments": {
+                            "type": "array",
+                            "description": "O local ou o contato enviado",
+                            "items": {
+                              "type": "object"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Janela de 24 horas fechada, envios pausados ou algum dado inválido. O motivo vem em `error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounts/{account_id}/conversations/{conversation_id}/video_call": {
       "parameters": [
         {

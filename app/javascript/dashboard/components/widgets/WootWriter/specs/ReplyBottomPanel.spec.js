@@ -15,6 +15,11 @@ vi.mock('dashboard/composables/useAccountModules', () => ({
   useAccountModules: () => ({ isModuleOn: () => true }),
 }));
 
+const { permissions } = vi.hoisted(() => ({ permissions: { contacts: true } }));
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: () => permissions.contacts }),
+}));
+
 const store = createStore({
   getters: {
     getCurrentAccountId: () => 1,
@@ -107,5 +112,86 @@ describe('ReplyBottomPanel on a phone', () => {
     );
     expect(wrapper.find('.left-wrap').exists()).toBe(true);
     wrapper.unmount();
+  });
+});
+
+describe('Location and contact in ReplyBottomPanel', () => {
+  const cloud = {
+    inbox: { channel_type: 'Channel::Whatsapp', provider: 'whatsapp_cloud' },
+  };
+  const attachMenuIsOpen = wrapper =>
+    wrapper.get('[data-testid="attach-menu"]').element.style.display !== 'none';
+
+  beforeEach(() => {
+    permissions.contacts = true;
+  });
+
+  it('puts file, location and contact in the attachment button', async () => {
+    const wrapper = mountPanel({ ...cloud, compact: false });
+    expect(attachMenuIsOpen(wrapper)).toBe(false);
+
+    await wrapper.get('[data-testid="attach-menu-button"]').trigger('click');
+    expect(attachMenuIsOpen(wrapper)).toBe(true);
+    expect(wrapper.get('[data-testid="attach-menu"]').text()).toContain(
+      'SHARE_IN_CHAT.FILE'
+    );
+
+    await wrapper.get('[data-testid="share-location"]').trigger('click');
+    expect(wrapper.emitted('shareLocation')).toHaveLength(1);
+    expect(attachMenuIsOpen(wrapper)).toBe(false);
+
+    await wrapper.get('[data-testid="attach-menu-button"]').trigger('click');
+    await wrapper.get('[data-testid="share-contact"]').trigger('click');
+    expect(wrapper.emitted('shareContact')).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it('has the same rows in the "+" menu of the phone', async () => {
+    const wrapper = mountPanel(cloud);
+    await wrapper.get('[data-testid="reply-tools-button"]').trigger('click');
+    await wrapper.get('[data-testid="share-location"]').trigger('click');
+    expect(wrapper.emitted('shareLocation')).toHaveLength(1);
+    expect(menuIsOpen(wrapper)).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('hides the contact from who cannot see the contacts', () => {
+    permissions.contacts = false;
+    const wrapper = mountPanel({ ...cloud, compact: false });
+    expect(wrapper.find('[data-testid="share-location"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="share-contact"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('disables both, with the reason, when the window is closed', () => {
+    [true, false].forEach(compact => {
+      const wrapper = mountPanel({ ...cloud, compact, isEditorDisabled: true });
+      ['share-location', 'share-contact'].forEach(id =>
+        expect(
+          wrapper.get(`[data-testid="${id}"]`).attributes('disabled')
+        ).toBeDefined()
+      );
+      expect(wrapper.get('[data-testid="share-window-closed"]').text()).toBe(
+        'SHARE_IN_CHAT.WINDOW_CLOSED'
+      );
+      wrapper.unmount();
+    });
+  });
+
+  it('does not show them in private notes nor in other inboxes', () => {
+    [
+      { ...cloud, isNote: true, isOnPrivateNote: true },
+      { inbox: { channel_type: 'Channel::WebWidget' } },
+      { inbox: { channel_type: 'Channel::Whatsapp', provider: 'default' } },
+    ].forEach(props => {
+      const wrapper = mountPanel({ ...props, compact: false });
+      expect(wrapper.find('[data-testid="attach-menu-button"]').exists()).toBe(
+        false
+      );
+      expect(wrapper.find('[data-testid="share-location"]').exists()).toBe(
+        false
+      );
+      wrapper.unmount();
+    });
   });
 });

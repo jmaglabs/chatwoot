@@ -48,7 +48,7 @@ import {
   getTimelineEntries,
   getUnreadScrollTop,
 } from './helpers/campaignScrollAnchor';
-import { calculateScrollTop } from './helpers/scrollTopCalculationHelper';
+import { calculateLastMessageScrollTop } from './helpers/scrollTopCalculationHelper';
 import {
   filterDuplicateSourceMessages,
   getReadMessages,
@@ -491,10 +491,10 @@ export default {
       }
 
       // otherwise scroll to the last message in the timeline
-      this.conversationPanel.scrollTop = calculateScrollTop(
-        this.conversationPanel.scrollHeight,
+      this.conversationPanel.scrollTop = calculateLastMessageScrollTop(
+        this.conversationPanel,
         this.$el.scrollHeight,
-        getTimelineEntries(this.conversationPanel).slice(-1)
+        getTimelineEntries(this.conversationPanel).at(-1)
       );
     },
     setScrollParams() {

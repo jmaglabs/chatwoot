@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useAlert } from 'dashboard/composables';
 import { useStore } from 'dashboard/composables/store';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useI18n } from 'vue-i18n';
 import { useMessageContext } from '../provider.js';
 import BaseAttachmentBubble from './BaseAttachment.vue';
@@ -15,6 +16,7 @@ const { attachments } = useMessageContext();
 
 const $store = useStore();
 const { t } = useI18n();
+const { can } = usePolicy();
 
 const attachment = computed(() => {
   return attachments.value[0];
@@ -94,10 +96,20 @@ async function addContact() {
   }
 }
 
-const action = computed(() => ({
-  label: t('CONVERSATION.SAVE_CONTACT'),
-  onClick: addContact,
-}));
+// A contact of the account, sent by the team: it is already saved.
+const sharedContactId = computed(() => attachment.value?.meta?.contactId);
+
+const action = computed(() => {
+  if (sharedContactId.value) {
+    if (!can('contact_view')) return null;
+    return {
+      label: t('SHARE_IN_CHAT.SEE_CONTACT'),
+      onClick: () => openContactNewTab(sharedContactId.value),
+    };
+  }
+  if (!formattedPhoneNumber.value || isContactInfoResponse.value) return null;
+  return { label: t('CONVERSATION.SAVE_CONTACT'), onClick: addContact };
+});
 </script>
 
 <template>
@@ -107,6 +119,6 @@ const action = computed(() => ({
     sender-translation-key="CONVERSATION.SHARED_ATTACHMENT.CONTACT"
     :title="contactName"
     :content="phoneNumber"
-    :action="formattedPhoneNumber && !isContactInfoResponse ? action : null"
+    :action="action"
   />
 </template>
