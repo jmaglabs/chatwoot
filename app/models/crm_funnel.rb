@@ -61,26 +61,22 @@ class CrmFunnel < ApplicationRecord
     funnel_members.exists?(user_id: user.id)
   end
 
-  # Admins of the account always have access; agents only when they are members.
+  # Admins and who has every funnel always see it; the others only when they are
+  # members and their role opens the CRM (CrmFunnelPolicy).
   def accessible_by?(user)
     return false if user.blank?
 
     account_user = account.account_users.find_by(user_id: user.id)
-    return false if account_user.blank?
-
-    account_user.administrator? || member?(user)
+    account_user.present? && CrmFunnelPolicy.new({ user: user, account: account, account_user: account_user }, self).show?
   end
 
   # Anyone who can see the funnel can own its cards. Funnels without members are
-  # admin-only, so any account user is accepted there.
+  # admin-only, so anyone who sees the CRM is accepted there.
   def assignable_user?(user)
     return false if user.blank?
+    return account.account_users.allowed('crm_view').exists?(user_id: user.id) if funnel_members.none?
 
-    account_user = account.account_users.find_by(user_id: user.id)
-    return false if account_user.blank?
-    return true if account_user.administrator? || funnel_members.none?
-
-    member?(user)
+    accessible_by?(user)
   end
 
   # Keeps only the chosen routes: blank stages mean "do nothing" and are
@@ -115,15 +111,16 @@ class CrmFunnel < ApplicationRecord
     stages.find(&:lost?)
   end
 
-  # pubsub tokens of everybody who can see the board: account admins + members.
+  # pubsub tokens of everybody who can see the board (accessible_by?).
   def realtime_tokens
-    (account.administrators.pluck(:pubsub_token) + members.pluck(:pubsub_token)).compact.uniq
+    everywhere = User.where(id: account.account_users.allowed('crm_all_funnels').select(:user_id))
+    (everywhere.pluck(:pubsub_token) + working_members.pluck(:pubsub_token)).compact.uniq
   end
 
   # Next funnel member in a stable round robin (ordered by user id).
   def next_round_robin_assignee!
     with_lock do
-      candidates = members.order(:id).to_a
+      candidates = working_members.order(:id).to_a
       return nil if candidates.empty?
 
       last_index = candidates.index { |user| user.id == last_assigned_user_id }
@@ -138,6 +135,11 @@ class CrmFunnel < ApplicationRecord
   end
 
   private
+
+  # The members whose role opens the CRM.
+  def working_members
+    members.where(id: account.account_users.allowed('crm_view').select(:user_id))
+  end
 
   def squish_name
     self.name = name.squish if name.present?

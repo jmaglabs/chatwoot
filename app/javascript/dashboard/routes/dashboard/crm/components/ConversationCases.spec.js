@@ -2,7 +2,11 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import SupportCasesAPI from 'dashboard/api/supportCases';
 import ConversationCases from './ConversationCases.vue';
 
+const denied = vi.hoisted(() => new Set());
 vi.mock('dashboard/api/supportCases', () => ({ default: { list: vi.fn() } }));
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     accountScopedRoute: (name, params = {}, query = {}) => ({
@@ -32,7 +36,10 @@ const mountSection = async (conversationId = 12) => {
 };
 
 describe('ConversationCases', () => {
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    vi.clearAllMocks();
+    denied.clear();
+  });
 
   it('asks only for the cases of this conversation', async () => {
     SupportCasesAPI.list.mockResolvedValue({
@@ -105,5 +112,17 @@ describe('ConversationCases', () => {
 
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
     expect(wrapper.find('[data-test="no-cases"]').exists()).toBe(true);
+  });
+
+  it('has no link to Atendimento for who does not have that page', async () => {
+    denied.add('attendance_view');
+    SupportCasesAPI.list.mockResolvedValue({
+      data: { payload: [1, 2, 3, 4].map(buildCase), next_page: null },
+    });
+    const wrapper = await mountSection();
+
+    expect(wrapper.text()).toContain('CRM_CASES.TITLE');
+    expect(wrapper.findAll('[data-test="case-link"]')).toHaveLength(3);
+    expect(wrapper.findAll('[data-route="crm_attendance"]')).toHaveLength(0);
   });
 });

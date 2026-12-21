@@ -189,6 +189,7 @@ const mountSidebar = async ({
     data: { shared: auditShared },
   });
   usePolicy.mockReturnValue({
+    can: () => true,
     shouldShow: (flag, permissions) =>
       !offFlags.includes(flag) &&
       (!permissions.length || permissions.includes(role)),
