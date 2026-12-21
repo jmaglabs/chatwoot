@@ -129,6 +129,21 @@ RSpec.describe 'Api::V1::Accounts::MacrosController', type: :request do
         expect(json_response['payload']['created_by']['id']).to eql(agent.id)
       end
 
+      it 'lets an agent create and run a personal macro that waits for silence' do
+        conversation = create(:conversation, account: account)
+        create(:inbox_member, user: agent, inbox: conversation.inbox)
+        params[:actions] = [{ 'action_name': :wait_for_silence, 'action_params': %w[2 hours] }, { 'action_name': :resolve_conversation }]
+        post "/api/v1/accounts/#{account.id}/macros", params: params, headers: agent.create_new_auth_token
+        macro = account.macros.find(response.parsed_body['payload']['id'])
+        expect(macro).to be_personal
+
+        perform_enqueued_jobs(only: MacrosExecutionJob) do
+          post "/api/v1/accounts/#{account.id}/macros/#{macro.id}/execute",
+               params: { conversation_ids: [conversation.display_id] }, headers: agent.create_new_auth_token
+        end
+        expect(macro.runs.waiting.sole).to have_attributes(user: agent, conversation: conversation)
+      end
+
       it 'Saves file in the macros actions to send an attachments' do
         blob = ActiveStorage::Blob.create_and_upload!(
           io: Rails.root.join('spec/assets/avatar.png').open,

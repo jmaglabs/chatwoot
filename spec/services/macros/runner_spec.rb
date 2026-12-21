@@ -310,6 +310,34 @@ RSpec.describe Macros::Runner do
     end
   end
 
+  # A macro is not a follow-up: it does not need the module and is not listed as one.
+  it 'works with the follow-ups turned off, and creates none' do
+    account.disable_features!('crm_followups')
+    expect { start }.not_to change(CrmFollowupRun, :count)
+    pass(2.hours)
+
+    expect(conversation).to be_resolved
+  end
+
+  it 'stops the follow-ups of the conversation when it resolves it, and only them' do
+    flow = create(:crm_followup_flow, :active, account: account)
+    waiting = { flow: flow, status: :waiting, wake_at: 1.day.from_now }
+    followup = create(:crm_followup_run, conversation: conversation, **waiting)
+    other = create(:crm_followup_run, conversation: create(:conversation, account: account, inbox: inbox), **waiting)
+    start
+    pass(119.minutes)
+    expect(followup.reload).to be_waiting
+
+    # The same path as in production: the event of the resolved conversation.
+    pass(1.minute)
+    perform_enqueued_jobs(only: EventDispatcherJob)
+
+    expect(conversation).to be_resolved
+    expect(followup.reload).to have_attributes(status: 'cancelled', end_reason: 'conversation_resolved')
+    expect(other.reload).to be_waiting
+    expect(run.reload).to have_attributes(status: 'completed', end_reason: 'finished')
+  end
+
   it 'does not stop at a step that fails' do
     macro.update!(actions: [wait('1', 'hours'), action('add_label', 'frio'), action('resolve_conversation')])
     start
