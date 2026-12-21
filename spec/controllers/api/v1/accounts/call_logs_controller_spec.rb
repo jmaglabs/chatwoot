@@ -80,6 +80,12 @@ RSpec.describe 'Call logs API', type: :request do
     expect(body['meta']['totals']).to eq('total' => 3, 'answered' => 3, 'missed' => 0, 'avg_duration' => 57)
   end
 
+  it 'shows the keys a caller pressed in the menu of a phone call' do
+    twilio_call(agent: agent, details: { 'menu' => { 'choices' => [{ 'digit' => '2', 'label' => 'Suporte', 'menu_id' => 1 }] } })
+
+    expect(list['payload'].first).to include('source' => 'twilio', 'menu_choice' => '2 · Suporte')
+  end
+
   it 'uses the same situations for every kind of call' do
     situations = {
       whatsapp_call(status: 'missed', answered_at: nil, duration_seconds: nil) => 'missed',

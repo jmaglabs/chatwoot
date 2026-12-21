@@ -102,6 +102,7 @@ if resource.twilio_voice?
     json.ring_seconds resource.channel.ring_seconds
     json.twilio_voice_webhook_urls resource.channel.webhook_urls
     json.ai_voice_settings resource.channel.ai_voice_settings
+    json.menu_settings resource.channel.menu.to_h
   end
 end
 

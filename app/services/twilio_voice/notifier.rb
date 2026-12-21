@@ -8,9 +8,11 @@ class TwilioVoice::Notifier
     @call = call
   end
 
+  # A key of the menu for a team or one person rings only them (TwilioVoiceCall#ring_user_ids).
   def ringing!
     sync_message!
-    broadcast(RINGING_EVENT)
+    ids = @call.ring_user_ids
+    broadcast(RINGING_EVENT, ids ? User.where(id: ids).pluck(:pubsub_token).compact : recipient_tokens)
   end
 
   # A received call that ended without an answer also leaves a notice for the inbox members.
@@ -40,8 +42,25 @@ class TwilioVoice::Notifier
   def status_text
     scope = @call.outbound? ? 'log_outbound' : 'log'
     names = handoffs.map { |handoff| agent_name(handoff['to']) }
-    text = ai_text || I18n.t("twilio_voice_calls.#{scope}.#{@call.status}", **log_params)
-    names.any? ? "#{text} · #{I18n.t('twilio_voice_calls.transferred', agents: names.join(', '))}" : text
+    text = menu_text || ai_text || I18n.t("twilio_voice_calls.#{scope}.#{@call.status}", **log_params)
+    text = "#{text} · #{I18n.t('twilio_voice_calls.transferred', agents: names.join(', '))}" if names.any?
+    choice = @call.menu_choice_text
+    choice ? "#{text} · #{I18n.t('twilio_voice_calls.menu.chose', choice: choice)}" : text
+  end
+
+  # "Menu de atendimento": still choosing, answered by a message of the menu, or the after-hours message.
+  def menu_text
+    key = menu_log_key
+    I18n.t("twilio_voice_calls.log.#{key}", **log_params) if key
+  end
+
+  def menu_log_key
+    return 'menu_choosing' if @call.in_menu?
+
+    case @call.details.dig('menu', 'outcome')
+    when 'message' then @call.live? ? 'menu_message_in_progress' : 'menu_message_completed'
+    when 'after_hours' then @call.live? ? 'menu_after_hours_in_progress' : 'menu_after_hours'
+    end
   end
 
   # Answered by the AI with no agent: "Ligação em andamento · atendida pela IA (Sofia)"; a transfer nobody answered
