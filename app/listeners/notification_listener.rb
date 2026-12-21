@@ -5,7 +5,7 @@ class NotificationListener < BaseListener
     # New emails show up in the Webmail, not as new conversations.
     return if Conversations::ChannelRule.email_conversation?(conversation)
 
-    conversation.inbox.members.each do |agent|
+    Conversations::Audience.new(conversation).members.each do |agent|
       NotificationBuilder.new(
         notification_type: 'conversation_creation',
         user: agent,
@@ -21,7 +21,7 @@ class NotificationListener < BaseListener
     # New emails show up in the Webmail, not as new conversations.
     return if Conversations::ChannelRule.email_conversation?(conversation)
 
-    conversation.inbox.members.each do |agent|
+    Conversations::Audience.new(conversation).members.each do |agent|
       NotificationBuilder.new(
         notification_type: 'conversation_creation',
         user: agent,

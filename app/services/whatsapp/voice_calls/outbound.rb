@@ -74,11 +74,12 @@ class Whatsapp::VoiceCalls::Outbound
   end
 
   # Same rule as User#assigned_inboxes, without depending on Current.account.
-  # Checked first: agents outside the inbox must not see anything about the conversation.
+  # Checked first: agents outside the inbox, or whose role hides the conversation, must not see anything about the conversation.
   def inbox_member?
     return false if account_user.blank?
 
-    account_user.administrator? || inbox.inbox_members.exists?(user_id: user.id)
+    account_user.administrator? ||
+      (inbox.inbox_members.exists?(user_id: user.id) && Conversations::RoleScope.new(account_user).allows?(conversation))
   end
 
   private

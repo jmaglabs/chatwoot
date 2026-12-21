@@ -2,7 +2,7 @@ import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { ROUTES } from './helpers/constants';
 
 const everyone = {
-  permissions: ['administrator', 'agent'],
+  permissions: ['administrator', 'agent', 'custom_role'],
   featureFlag: FEATURE_FLAGS.CRM_FUNNELS,
 };
 const administrators = {

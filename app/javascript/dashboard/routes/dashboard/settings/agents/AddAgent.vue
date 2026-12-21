@@ -72,6 +72,7 @@ const addAgent = async () => {
     };
 
     if (selectedRole.value.name.startsWith('custom_')) {
+      payload.role = 'agent';
       payload.custom_role_id = selectedRole.value.id;
     } else {
       payload.role = selectedRole.value.name;
@@ -133,6 +134,12 @@ const addAgent = async () => {
             {{ $t('AGENT_MGMT.ADD.FORM.AGENT_TYPE.ERROR') }}
           </span>
         </label>
+        <router-link
+          :to="{ name: 'custom_roles_list' }"
+          class="-mt-2 mb-4 block w-fit !p-0 text-body-main text-n-blue-11 hover:underline"
+        >
+          {{ $t('AGENT_MGMT.ROLE_SETTINGS_LINK') }}
+        </router-link>
       </div>
 
       <div class="w-full">

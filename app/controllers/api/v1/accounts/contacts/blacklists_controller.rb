@@ -24,4 +24,11 @@ class Api::V1::Accounts::Contacts::BlacklistsController < Api::V1::Accounts::Con
     end
     render :show
   end
+
+  private
+
+  # Who talks to the customer must be able to honor the request.
+  def required_permission
+    :show?
+  end
 end

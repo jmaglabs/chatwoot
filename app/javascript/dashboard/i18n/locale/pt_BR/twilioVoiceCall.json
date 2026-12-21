@@ -31,6 +31,7 @@
       "PAUSED": "Os envios da conta estão pausados (pausa de emergência). Ligações também ficam bloqueadas.",
       "OUTSIDE_HOURS": "Fora do horário de envio desta caixa. Ligue dentro do horário configurado.",
       "BUSY": "Você já está em uma ligação.",
+      "CONVERSATION_RESTRICTED": "A conversa deste contato é de outra pessoa e a sua função não abre conversas de colegas.",
       "NO_ANSWER": "O cliente não atendeu.",
       "DECLINED": "O cliente recusou a ligação.",
       "TRANSFER_UNAVAILABLE": "Esta ligação não pode ser transferida agora.",
@@ -74,7 +75,8 @@
         "contact_blacklisted": "Este contato está na blacklist. Não é possível ligar para ele.",
         "account_paused": "Os envios da conta estão pausados (pausa de emergência). Ligações também ficam bloqueadas.",
         "outside_hours": "Fora do horário de envio desta caixa.",
-        "call_in_progress": "Você já está em uma ligação. Encerre antes de fazer outra."
+        "call_in_progress": "Você já está em uma ligação. Encerre antes de fazer outra.",
+        "conversation_restricted": "A conversa deste contato é de outra pessoa e a sua função não abre conversas de colegas."
       }
     },
     "CHANNEL": {

@@ -17,10 +17,12 @@ class Api::V1::Accounts::Actions::ContactMergesController < Api::V1::Accounts::B
 
   def set_base_contact
     @base_contact = contacts.find(params[:base_contact_id])
+    authorize @base_contact, :update?
   end
 
   def set_mergee_contact
     @mergee_contact = contacts.find(params[:mergee_contact_id])
+    authorize @mergee_contact, :update?
   end
 
   def contacts

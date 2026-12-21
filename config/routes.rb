@@ -76,6 +76,7 @@ Rails.application.routes.draw do
           resources :agents, only: [:index, :create, :update, :destroy] do
             post :bulk_create, on: :collection
           end
+          resources :custom_roles, only: [:index, :create, :update, :destroy]
           namespace :captain do
             resource :preferences, only: [:show, :update]
             resource :tasks, only: [], controller: 'tasks' do

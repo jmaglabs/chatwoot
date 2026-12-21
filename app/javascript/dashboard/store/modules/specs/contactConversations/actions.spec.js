@@ -96,6 +96,21 @@ describe('#actions', () => {
         ],
       ]);
     });
+    it('gives the reason when the server refuses the message', async () => {
+      axios.post.mockRejectedValue({
+        response: { status: 422, data: { message: 'Está na blacklist' } },
+      });
+
+      await expect(
+        actions.create(
+          { commit, state: { records: {} } },
+          {
+            params: { inboxId: 1, message: { content: 'hi' }, contactId: 4 },
+            isFromWhatsApp: false,
+          }
+        )
+      ).rejects.toMatchObject({ data: 'Está na blacklist' });
+    });
     it('does not seed an unloaded contact cache', async () => {
       axios.post.mockResolvedValue({ data: conversationList[0] });
       await actions.create(

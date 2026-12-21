@@ -23,6 +23,7 @@
       "EVENT_TYPES": {
         "SIGN_IN_OUT": "Sign in / sign out",
         "AGENTS": "Agents",
+        "CUSTOM_ROLES": "Roles",
         "TEAMS": "Teams",
         "TEAM_MEMBERS": "Team members",
         "INBOX_MEMBERS": "Inbox collaborators",
@@ -80,6 +81,12 @@
         "DELETED": "{agentName} changed {attributes} of a deleted user to {values}"
       },
       "REMOVE": "{agentName} removed {user} from the account"
+    },
+    "CUSTOM_ROLE": {
+      "ADD": "{agentName} created the role {name}",
+      "EDIT": "{agentName} changed the role {name}",
+      "DELETE": "{agentName} deleted the role {name}",
+      "DELETED_ROLE": "deleted role (#{id})"
     },
     "INBOX": {
       "ADD": "{agentName} created a new inbox (#{id})",

@@ -9,7 +9,8 @@
 #               Never one with an AI alert to take: that one is in the queue.
 #   mine      - assigned to the person, plus the AI alerts the person took
 #               (a handoff or a case "Assumir"), even of a closed conversation.
-# Administrators see every inbox; agents see the inboxes they belong to. The
+# Administrators see every inbox; agents see the inboxes they belong to, less
+# what their role does not open. The
 # alerts follow Crm::AiAlertScope and only count with their module on.
 #
 # The queue can show one kind only (type):
@@ -31,7 +32,8 @@ class Crm::Attendance
     scope = @account.conversations
     return scope if @administrator
 
-    scope.where(inbox_id: @user.inboxes.where(account_id: @account.id).select(:id))
+    inboxes = @user.inboxes.where(account_id: @account.id).select(:id)
+    Conversations::RoleScope.for(@account, @user).apply(scope.where(inbox_id: inboxes))
   end
 
   def counts

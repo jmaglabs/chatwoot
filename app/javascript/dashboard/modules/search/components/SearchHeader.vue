@@ -2,7 +2,7 @@
 import { ref, useTemplateRef, watch } from 'vue';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { INSTALLATION_TYPES } from 'dashboard/constants/installationTypes';
-import { ROLES } from 'dashboard/constants/permissions';
+import { EVERYONE } from 'dashboard/constants/permissions';
 
 import SearchInput from './SearchInput.vue';
 import SearchFilters from './SearchFilters.vue';
@@ -48,7 +48,7 @@ const onSelectRecentSearch = query => {
       @select-recent-search="onSelectRecentSearch"
     >
       <Policy
-        :permissions="ROLES"
+        :permissions="EVERYONE"
         :installation-types="[
           INSTALLATION_TYPES.ENTERPRISE,
           INSTALLATION_TYPES.CLOUD,

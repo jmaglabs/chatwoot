@@ -9,7 +9,7 @@ export const routes = [
     path: 'crm/goals',
     name: GOALS_ROUTE,
     meta: {
-      permissions: ['administrator', 'agent'],
+      permissions: ['administrator', 'agent', 'custom_role'],
       featureFlag: FEATURE_FLAGS.CRM_FUNNELS,
     },
     component: () => import('./CrmGoalsPage.vue'),

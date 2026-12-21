@@ -5,7 +5,7 @@ import { FEATURE_FLAGS } from '../../../featureFlags';
 
 const commonMeta = {
   featureFlag: FEATURE_FLAGS.COMPANIES,
-  permissions: ['administrator', 'agent'],
+  permissions: ['administrator', 'agent', 'contact_view'],
 };
 
 export const routes = [

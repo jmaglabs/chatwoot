@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -26,6 +27,7 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const { accountId } = useAccount();
+const { can } = usePolicy();
 const companiesStore = useCompaniesStore();
 
 const contacts = computed(() => companiesStore.companyContacts);
@@ -146,6 +148,7 @@ const removeContact = async contact => {
           </div>
         </div>
         <Button
+          v-if="can('contact_edit')"
           v-tooltip.top="t('COMPANIES.DETAIL.CONTACTS.ACTIONS.REMOVE')"
           icon="i-lucide-unlink"
           slate

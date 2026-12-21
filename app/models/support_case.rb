@@ -64,7 +64,7 @@ class SupportCase < ApplicationRecord
   # that each one can see the conversation.
   def team_to_notify
     account = conversation.account
-    ids = status == 'acknowledged' && acknowledged_by_id ? [acknowledged_by_id] : conversation.inbox.members.pluck(:id)
+    ids = status == 'acknowledged' && acknowledged_by_id ? [acknowledged_by_id] : Conversations::Audience.new(conversation).members.pluck(:id)
     User.where(id: (ids + account.administrators.pluck(:id)).uniq).order(:id)
   end
 
@@ -114,7 +114,7 @@ class SupportCase < ApplicationRecord
     account = conversation&.account
     return if account.nil?
 
-    tokens = (conversation.inbox.members.pluck(:pubsub_token) + account.administrators.pluck(:pubsub_token)).compact.uniq
+    tokens = Conversations::Audience.tokens(conversation)
     return if tokens.empty?
 
     payload = { account_id: account.id, created: previously_new_record?,

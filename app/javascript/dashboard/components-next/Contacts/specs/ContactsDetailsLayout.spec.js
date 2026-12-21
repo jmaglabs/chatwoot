@@ -2,6 +2,9 @@ import { shallowMount } from '@vue/test-utils';
 import ContactsDetailsLayout from '../ContactsDetailsLayout.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: () => true }),
+}));
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { contactId: 3 } }),
 }));

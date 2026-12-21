@@ -71,6 +71,57 @@ RSpec.describe 'Twilio voice calls API', type: :request do
     end
   end
 
+  # Settings > Roles: the calls follow the conversations the person opens.
+  describe 'an agent whose role opens only their own conversations' do
+    let(:contact) { create(:contact, account: account, phone_number: '+5511987654321') }
+    let(:contact_inbox) { create(:contact_inbox, inbox: inbox, contact: contact, source_id: contact.phone_number) }
+    let(:conversation) do
+      create(:conversation, account: account, inbox: inbox, contact: contact, contact_inbox: contact_inbox, assignee: other_agent)
+    end
+    let!(:call) { create(:twilio_voice_call, account: account, inbox: inbox, contact: contact, conversation: conversation) }
+
+    before do
+      role = create(:custom_role, account: account, permissions: ['conversation_participating_manage'])
+      agent.account_users.find_by(account: account).update!(custom_role: role)
+    end
+
+    it 'hides the calls of a colleague' do
+      headers = agent.create_new_auth_token
+
+      get base_url, headers: headers
+      expect(response.parsed_body['payload']).to be_empty
+
+      { get: call.id, post: "#{call.id}/accept" }.each do |verb, path|
+        public_send(verb, "#{base_url}/#{path}", headers: headers)
+        expect(response).to have_http_status(:not_found)
+      end
+      get "#{base_url}/#{call.id}/recording", headers: headers
+      expect(response).to have_http_status(:not_found)
+      get "#{base_url}/preflight", params: { inbox_id: inbox.id, conversation_id: conversation.display_id }, headers: headers
+      expect(response).to have_http_status(:not_found)
+      expect(call.reload).to be_ringing
+    end
+
+    it 'does not call a number inside the conversation of a colleague' do
+      inbox.update!(lock_to_single_conversation: true)
+      call.update!(status: 'completed')
+
+      expect { post base_url, params: { inbox_id: inbox.id, to: '+5511987654321' }, headers: agent.create_new_auth_token, as: :json }
+        .not_to change(TwilioVoiceCall, :count)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq('conversation_restricted')
+    end
+
+    it 'shows the call when they take part in the conversation' do
+      conversation.conversation_participants.create!(user: agent)
+
+      get base_url, headers: agent.create_new_auth_token
+
+      expect(response.parsed_body['payload'].pluck('id')).to eq([call.id])
+    end
+  end
+
   describe 'POST create' do
     it 'starts an outbound call from a conversation of another inbox and logs it in the voice inbox' do
       contact = create(:contact, account: account, name: 'Maria', phone_number: '+5511987654321')

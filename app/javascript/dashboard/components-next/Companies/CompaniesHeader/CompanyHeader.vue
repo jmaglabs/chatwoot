@@ -1,4 +1,5 @@
 <script setup>
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import CompanySearchInput from 'dashboard/components-next/Companies/CompanySearchInput.vue';
 import CompanySortMenu from './components/CompanySortMenu.vue';
 import CompanyMoreActions from './components/CompanyMoreActions.vue';
@@ -11,6 +12,8 @@ defineProps({
 });
 
 const emit = defineEmits(['search', 'update:sort', 'create']);
+
+const { can } = usePolicy();
 </script>
 
 <template>
@@ -34,7 +37,10 @@ const emit = defineEmits(['search', 'update:sort', 'create']);
             :active-ordering="activeOrdering"
             @update:sort="emit('update:sort', $event)"
           />
-          <CompanyMoreActions @create="emit('create')" />
+          <CompanyMoreActions
+            v-if="can('contact_edit')"
+            @create="emit('create')"
+          />
         </div>
       </div>
     </div>

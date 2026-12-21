@@ -36,10 +36,12 @@ module ContactBlacklist
       contacts.any? { |contact| blocked?(contact) }
     end
 
+    # Each item can be a list too ("ana@example.com, bia@example.com").
     def blocked_emails(account, emails)
       return [] if emails.blank? || !used?(account.id)
 
-      emails.map { |email| bare_email(email) }.uniq.select { |email| address_blocked?(account, email: email) }
+      list = emails.flat_map { |email| email.to_s.split(/[,;]/) }.compact_blank
+      list.map { |email| bare_email(email.strip) }.uniq.select { |email| address_blocked?(account, email: email) }
     end
 
     # Why this message must not reach the customer (ContactBlacklist::MessageCheck).

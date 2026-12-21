@@ -9,6 +9,7 @@ import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import { generateURLParams, parseURLParams } from '../helpers/searchHelper';
 import {
   ROLES,
+  EVERYONE,
   CONVERSATION_PERMISSIONS,
   CONTACT_PERMISSIONS,
   PORTAL_PERMISSIONS,
@@ -94,7 +95,7 @@ const TABS_CONFIG = {
   all: {
     permissions: [
       CONTACT_PERMISSIONS,
-      ...ROLES,
+      ...EVERYONE,
       ...CONVERSATION_PERMISSIONS,
       PORTAL_PERMISSIONS,
     ],
@@ -113,7 +114,7 @@ const TABS_CONFIG = {
     count: () => mappedMessages.value.length,
   },
   articles: {
-    permissions: [...ROLES, PORTAL_PERMISSIONS],
+    permissions: [...EVERYONE, PORTAL_PERMISSIONS],
     featureFlag: FEATURE_FLAGS.HELP_CENTER,
     count: () => mappedArticles.value.length,
   },
@@ -153,7 +154,7 @@ const totalSearchResultsCount = computed(() => {
       count: () => conversations.value.length + messages.value.length,
     },
     {
-      permissions: [...ROLES, PORTAL_PERMISSIONS],
+      permissions: [...EVERYONE, PORTAL_PERMISSIONS],
       featureFlag: FEATURE_FLAGS.HELP_CENTER,
       count: () => articles.value.length,
     },
@@ -485,7 +486,7 @@ onUnmounted(() => {
 
             <Policy
               v-if="isFeatureFlagEnabled(FEATURE_FLAGS.HELP_CENTER)"
-              :permissions="[...ROLES, PORTAL_PERMISSIONS]"
+              :permissions="[...EVERYONE, PORTAL_PERMISSIONS]"
               :feature-flag="FEATURE_FLAGS.HELP_CENTER"
               class="flex flex-col justify-center"
             >

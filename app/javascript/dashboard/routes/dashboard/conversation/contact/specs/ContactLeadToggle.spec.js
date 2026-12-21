@@ -6,6 +6,10 @@ import ContactAPI from 'dashboard/api/contacts';
 const { alert } = vi.hoisted(() => ({ alert: vi.fn() }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: alert }));
+const canEdit = vi.hoisted(() => ({ value: true }));
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: () => canEdit.value }),
+}));
 vi.mock('dashboard/api/contacts', () => ({
   default: { getLead: vi.fn(), markAsLead: vi.fn(), unmarkAsLead: vi.fn() },
 }));

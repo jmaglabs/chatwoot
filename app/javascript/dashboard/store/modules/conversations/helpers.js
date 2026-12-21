@@ -138,21 +138,25 @@ export const applyRoleFilter = (
   }
 
   const conversationAssignee = conversation.meta.assignee;
-  const isUnassigned = !conversationAssignee;
-  const isAssignedToUser = conversationAssignee?.id === currentUserId;
+  const { assignee_type: assigneeType = 'User' } = conversation.meta;
+  // With a bot or an AI agent there is no person on it yet.
+  const isUnassigned = !conversationAssignee || assigneeType !== 'User';
+  const isAssignedToUser =
+    !isUnassigned && conversationAssignee.id === currentUserId;
 
   const participantIds = conversation.meta.participant_ids || [];
   const isParticipant = participantIds.includes(currentUserId);
 
-  // Each permission grants its own access, like ConversationPolicy on the server
-  const canManageUnassigned =
-    permissions.includes('conversation_unassigned_manage') &&
-    (isUnassigned || isAssignedToUser);
-  const canManageParticipating =
-    permissions.includes('conversation_participating_manage') &&
-    (isAssignedToUser || isParticipant);
+  // Same rule as Conversations::RoleScope on the server
+  const isOwn = isAssignedToUser || isParticipant;
+  const canManageUnassigned = permissions.includes(
+    'conversation_unassigned_manage'
+  );
+  const canManageOwn =
+    canManageUnassigned ||
+    permissions.includes('conversation_participating_manage');
 
-  return canManageUnassigned || canManageParticipating;
+  return (canManageOwn && isOwn) || (canManageUnassigned && isUnassigned);
 };
 
 export const isLastMessageSort = key =>

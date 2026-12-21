@@ -47,6 +47,24 @@ RSpec.describe 'Contact blacklist API', type: :request do
     expect(response.parsed_body).to include('blacklisted' => true, 'same_person_as' => { 'id' => contact.id, 'name' => 'Ana' })
   end
 
+  # The roles of the team (CustomRole).
+  it 'lets who only talks to the contact put it in, and nobody who cannot see it', :aggregate_failures do
+    role = create(:custom_role, account: account, permissions: %w[conversation_participating_manage])
+    account.account_users.find_by(user_id: agent.id).update!(custom_role: role)
+
+    post url, headers: agent.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unauthorized)
+    expect(ContactBlacklist.blocked?(contact)).to be(false)
+
+    conversation = create(:conversation, account: account, contact: contact, assignee: agent)
+    create(:inbox_member, inbox: conversation.inbox, user: agent)
+    post url, headers: agent.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:created)
+
+    get "/api/v1/accounts/#{account.id}/contact_blacklist_entries", headers: agent.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unauthorized)
+  end
+
   it 'hides contacts of another account and refuses who is not in this one', :aggregate_failures do
     get "/api/v1/accounts/#{account.id}/contacts/#{create(:contact).id}/blacklist", headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:not_found)

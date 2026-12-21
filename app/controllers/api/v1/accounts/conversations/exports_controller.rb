@@ -1,12 +1,12 @@
 # Exportar conversa (PDF) e Ver exportações. Quem vê a conversa (administrador,
-# agente da caixa ou da equipe) pode exportar; robôs não. O acesso à conversa é
+# agente da caixa ou da equipe) pode exportar, se a função dele deixa; robôs não. O acesso à conversa é
 # conferido de novo a cada pedido (BaseController). Administradores veem e
 # abrem todas as exportações da conversa; agentes, só as que eles pediram.
 class Api::V1::Accounts::Conversations::ExportsController < Api::V1::Accounts::Conversations::BaseController
   requires_account_module :conversation_pdf_export
   HISTORY_LIMIT = 50
 
-  before_action :require_staff!
+  before_action { authorize @conversation, :export? }
   before_action :find_export, only: [:show, :download]
 
   def index
@@ -67,11 +67,5 @@ class Api::V1::Accounts::Conversations::ExportsController < Api::V1::Accounts::C
     return @conversation.exports if Current.account_user.administrator?
 
     @conversation.exports.where(user: current_user)
-  end
-
-  def require_staff!
-    return if current_user.is_a?(User) && Current.account_user.present?
-
-    raise Pundit::NotAuthorizedError
   end
 end

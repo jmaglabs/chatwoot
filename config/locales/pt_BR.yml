@@ -31,6 +31,10 @@ pt_BR:
         user: 'Para quem'
         note: 'Anotação'
         cancel_on_reply: 'Cancelar se o cliente responder'
+      custom_role:
+        name: 'Nome'
+        description: 'Descrição'
+        permissions: 'Permissões'
       canned_response:
         short_code: 'Atalho'
         content: 'Mensagem'
@@ -201,6 +205,11 @@ pt_BR:
     account_user:
       no_work_preference: Pelo menos uma das opções Receber conversas ou Receber chamadas de voz deve permanecer ativada
       invalid_work_preference: Receber conversas e Receber chamadas de voz devem ter o valor true ou false
+      last_administrator: A conta precisa de pelo menos um administrador. Antes, torne outra pessoa administradora.
+    custom_role:
+      conversation_level: Escolha quais conversas a pessoa vê
+      in_use: Há pessoas com esta função. Escolha a função que elas vão ter.
+      limit: 'Esta conta já tem %{count} funções. Exclua uma para criar outra.'
     conversation_reminder:
       remind_at_too_soon: 'Escolha um horário pelo menos 1 minuto à frente'
       remind_at_too_far: 'Escolha um horário de até 366 dias à frente'
