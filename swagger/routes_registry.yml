@@ -46,6 +46,11 @@ internal:
       - POST /api/v1/accounts/:account_id/crm/setup/assistant
       - POST /api/v1/accounts/:account_id/crm/setup/proposal
       - POST /api/v1/accounts/:account_id/crm/setup/apply
+  - reason: 'Privacidade (LGPD): registro dos pedidos dos titulares, usado só pela tela Configurações > Privacidade (LGPD), só por administradores.'
+    routes:
+      - GET /api/v1/accounts/:account_id/lgpd/requests
+      - POST /api/v1/accounts/:account_id/lgpd/requests
+      - PATCH /api/v1/accounts/:account_id/lgpd/requests/:id
   - reason: 'Super Admin: administração da instalação, com login próprio.'
     areas:
       - '/super_admin*'
