@@ -1,9 +1,7 @@
-<p>Hi {{ user.available_name | escape }},</p>
+<p>{{ call_greeting | escape }}</p>
 
-<p>
-  You missed a call from {{ conversation.contact_name | escape }} in {{ inbox.name | escape }}.
-</p>
+<p>{{ call_intro | escape }}</p>
 
-<p>
-<a href="{{action_url}}">View the conversation</a>
-</p>
+<p><strong>{{ call_text | escape }}</strong></p>
+
+<p><a href="{{action_url}}">{{ call_action }}</a></p>

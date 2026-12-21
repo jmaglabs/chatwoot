@@ -27,15 +27,16 @@ describe('TwilioDialpad', () => {
     expect(wrapper.emitted('press')).toEqual([['7'], ['#']]);
   });
 
-  it('turns off single keys or the whole keypad', async () => {
+  it('hides single keys and turns off the whole keypad', async () => {
     const wrapper = mount(TwilioDialpad, {
-      props: { disabledKeys: ['*', '#'] },
+      props: { hiddenKeys: ['*', '#'] },
     });
     const star = wrapper.find('[data-test-id="twilio-dialpad-*"]');
+    expect(star.classes()).toContain('invisible');
     expect(star.attributes('disabled')).toBeDefined();
-    expect(
-      wrapper.find('[data-test-id="twilio-dialpad-5"]').attributes('disabled')
-    ).toBeUndefined();
+    const five = wrapper.find('[data-test-id="twilio-dialpad-5"]');
+    expect(five.classes()).not.toContain('invisible');
+    expect(five.attributes('disabled')).toBeUndefined();
 
     await wrapper.setProps({ disabled: true });
     wrapper

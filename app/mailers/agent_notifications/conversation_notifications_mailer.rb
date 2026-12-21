@@ -76,6 +76,18 @@ class AgentNotifications::ConversationNotificationsMailer < ApplicationMailer
     support_case_mail(conversation, agent, support_case, 'support_case_stale')
   end
 
+  # A received call nobody answered (TwilioVoice::MissedCallNoticeJob).
+  def voice_call_missed(conversation, agent, call)
+    return unless smtp_config_set_or_development? && call.is_a?(TwilioVoiceCall)
+
+    @agent = agent
+    @conversation = conversation
+    @call = call
+    subject = I18n.t('mailers.voice_call_missed.subject', display_id: call.display_id, inbox_name: conversation.inbox&.sanitized_name)
+    @action_url = call.call_log_url
+    send_mail_with_liquid(to: @agent.email, subject: subject) and return
+  end
+
   private
 
   def support_case_mail(conversation, agent, support_case, kind)
@@ -103,9 +115,19 @@ class AgentNotifications::ConversationNotificationsMailer < ApplicationMailer
     }
   end
 
+  def missed_call_locals
+    {
+      call_greeting: I18n.t('mailers.voice_call_missed.greeting', agent: @agent.available_name),
+      call_intro: I18n.t('mailers.voice_call_missed.intro', display_id: @call.display_id, inbox_name: @conversation.inbox&.sanitized_name),
+      call_text: @call.missed_notice_text,
+      call_action: I18n.t('mailers.voice_call_missed.action')
+    }
+  end
+
   def liquid_locals
     locals = super.merge({ notification_settings_url: "#{app_account_url(@conversation.account_id)}/profile/settings" })
     return locals.merge(support_case_locals) if @support_case
+    return locals.merge(missed_call_locals) if @call
     return locals unless @reminder
 
     locals.merge(

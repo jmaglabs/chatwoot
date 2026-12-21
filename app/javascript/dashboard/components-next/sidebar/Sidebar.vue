@@ -20,6 +20,7 @@ import { useWindowSize, useEventListener } from '@vueuse/core';
 import { debounce } from '@chatwoot/utils';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { useTwilioDialer } from 'dashboard/composables/useTwilioDialer';
 import {
   WEBMAIL_ROUTES,
   WEBMAIL_ROUTE_NAMES,
@@ -65,6 +66,10 @@ import {
 import { CASE_ROUTE } from 'dashboard/routes/dashboard/crm/supportCaseRoutes';
 import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
 import { TWILIO_DIALER_ROUTE } from 'dashboard/routes/dashboard/dialer/dialer.routes';
+import {
+  CALL_CONVERSATION_ROUTE,
+  livesInConversations,
+} from 'dashboard/routes/dashboard/conversation/helpers/channelHome';
 import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
 import { NAV_HUB_ROUTE, hubRouteNames } from 'dashboard/helper/navigationHubs';
@@ -355,19 +360,9 @@ const emailInboxes = computed(() =>
   sortedInboxes.value.filter(inbox => inbox.channel_type === INBOX_TYPES.EMAIL)
 );
 
-const webmailUnreadCount = computed(() =>
-  emailInboxes.value.reduce(
-    (sum, inbox) => sum + getInboxUnreadCount.value(inbox.id),
-    0
-  )
-);
-
 const hasEmailInboxes = computed(() => emailInboxes.value.length > 0);
 
-// Discador only for people with a "Ligação (Twilio)" inbox.
-const hasTwilioVoiceInboxes = computed(() =>
-  inboxes.value.some(inbox => inbox.channel_type === INBOX_TYPES.TWILIO_VOICE)
-);
+const { canOpenDialer, openDialer } = useTwilioDialer();
 
 // The Webmail badge counts unread emails of the accounts the user can open.
 const fetchWebmailAccounts = ([currentAccountId, hasEmail]) => {
@@ -480,10 +475,8 @@ const sectionEntries = computed(() => ({
           name: 'All',
           label: t('SIDEBAR.ALL_CONVERSATIONS'),
           icon: 'i-lucide-inbox',
-          badgeCount: Math.max(
-            0,
-            allUnreadCount.value - webmailUnreadCount.value
-          ),
+          // The server already leaves emails and phone calls out of this number.
+          badgeCount: allUnreadCount.value,
           // The list of the WhatsApp window has no item of its own: the overview opens it.
           activeOn: [
             'inbox_conversation',
@@ -569,8 +562,9 @@ const sectionEntries = computed(() => ({
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.CHANNELS),
           collapsible: true,
           showTreeLine: true,
+          // Emails are in the Webmail and phone calls in "Ligações".
           children: sortedInboxes.value
-            .filter(inbox => inbox.channel_type !== INBOX_TYPES.EMAIL)
+            .filter(livesInConversations)
             .map(inboxMenuItem),
         },
         {
@@ -609,13 +603,17 @@ const sectionEntries = computed(() => ({
         getterKeys: { count: 'crmAlerts/getOpenCount' },
       },
     ]),
-    ...onlyIf(isAdminOrAgent.value && hasTwilioVoiceInboxes.value, [
+    // A window over the current screen, not a page: it never lights up.
+    ...onlyIf(isAdminOrAgent.value && canOpenDialer.value, [
       {
         name: 'Twilio Dialer',
         label: t('TWILIO_VOICE_CALL.DIALER.SIDEBAR'),
         icon: 'i-lucide-phone',
         to: accountScopedRoute(TWILIO_DIALER_ROUTE),
-        activeOn: [TWILIO_DIALER_ROUTE],
+        action: () => {
+          closeMobileSidebar();
+          openDialer();
+        },
       },
     ]),
     ...onlyIf(isAdminOrAgent.value, [
@@ -624,7 +622,7 @@ const sectionEntries = computed(() => ({
         label: t('CALL_LOG.SIDEBAR'),
         icon: 'i-lucide-phone-call',
         to: accountScopedRoute(CALL_LOG_ROUTE),
-        activeOn: [CALL_LOG_ROUTE],
+        activeOn: [CALL_LOG_ROUTE, CALL_CONVERSATION_ROUTE],
       },
     ]),
     {

@@ -50,13 +50,14 @@ export const NAV_HUB_ITEMS = [
     route: 'webmail_dashboard',
   },
   {
-    // Like the sidebar: only for people with a "Ligação (Twilio)" inbox.
+    // Like the sidebar: only for people with a "Ligação (Twilio)" inbox, and it
+    // opens a window over the page. The route only tells who may see it.
     hub: 'service',
     section: 'SERVICE_DAY',
     key: 'DIALER',
     icon: 'i-lucide-phone',
     route: 'twilio_dialer',
-    needsTwilioVoice: true,
+    opensDialer: true,
   },
   {
     // Out of the sidebar (21/12): "Ver tudo em Atendimento" lights up on the

@@ -4,9 +4,13 @@ import { createStore } from 'vuex';
 import { withFullI18n } from 'test-i18n';
 import CallLogsAPI from 'dashboard/api/callLogs';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
+import TwilioVoiceCallsAPI from 'dashboard/api/twilioVoiceCalls';
+import { dialerRequest } from 'dashboard/composables/useTwilioDialer';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { resetTwilioVoiceCallState } from 'dashboard/composables/useTwilioVoiceCall';
 import { WHATSAPP_VOICE_CALL_EVENTS } from 'dashboard/composables/useWhatsappVoiceCall';
 import { emitter } from 'shared/helpers/mitt';
+import RowMenu from 'dashboard/components-next/listing/RowMenu.vue';
 import CallLogPage from '../CallLogPage.vue';
 
 withFullI18n('pt_BR');
@@ -94,10 +98,12 @@ describe('CallLogPage', () => {
   const page = name => ({ name, component: { template: '<div />' } });
   const visit = async (
     address,
-    permissions = ['administrator', 'report_manage']
+    permissions = ['administrator', 'report_manage'],
+    { inboxes = [], isDialerOn = true } = {}
   ) => {
     usePolicy.mockReturnValue({
       checkPermissions: asked => asked.some(one => permissions.includes(one)),
+      shouldShow: () => isDialerOn,
     });
     router = createRouter({
       history: createMemoryHistory(),
@@ -111,6 +117,10 @@ describe('CallLogPage', () => {
         {
           path: '/accounts/:accountId/conversations/:conversation_id',
           ...page('inbox_conversation'),
+        },
+        {
+          path: '/accounts/:accountId/calls/conversations/:conversation_id',
+          ...page('call_conversation'),
         },
         {
           path: '/accounts/:accountId/contacts/:contactId',
@@ -129,6 +139,7 @@ describe('CallLogPage', () => {
               getCurrentAccountId: () => 1,
               getCurrentUser: () => ({}),
               'accounts/getAccount': () => () => ({}),
+              'inboxes/getInboxes': () => inboxes,
             },
           }),
         ],
@@ -341,6 +352,19 @@ describe('CallLogPage', () => {
     });
   });
 
+  it('opens a phone call inside "Ligações", not in "Conversas"', async () => {
+    vi.spyOn(CallLogsAPI, 'get').mockResolvedValue(
+      answer([call({ source: 'twilio', conversation_id: 55 })])
+    );
+    await visit('/calls');
+    const push = vi.spyOn(router, 'push');
+    await wrapper.find('tbody tr td').trigger('click');
+    expect(push.mock.calls[0][0]).toMatchObject({
+      name: 'call_conversation',
+      params: { conversation_id: 55 },
+    });
+  });
+
   it('asks the server for everything that is in the address', async () => {
     await visit(
       '/calls?search=maria&situation=missed&channel=inbox-3&direction=inbound&agent=5&recorded=1&period=custom&from=2026-12-01&to=2026-12-02&page=2'
@@ -412,6 +436,84 @@ describe('CallLogPage', () => {
     expect(lastRequest()).not.toHaveProperty('situation');
     expect(lastRequest()).not.toHaveProperty('direction');
     expect(wrapper.text()).toContain('Nenhuma ligação ainda.');
+  });
+
+  describe('Discador', () => {
+    const voiceInbox = { id: 9, channel_type: 'Channel::TwilioVoice' };
+    const phoneCall = (attributes = {}) =>
+      call({
+        id: 'twilio-9',
+        source: 'twilio',
+        inbox: { id: 9, name: 'Telefone' },
+        ...attributes,
+      });
+    const menus = () => wrapper.findAllComponents(RowMenu);
+    const keysOf = menu => menu.props('items').map(({ key }) => key);
+
+    beforeEach(() => {
+      resetTwilioVoiceCallState();
+      vi.spyOn(TwilioVoiceCallsAPI, 'origins').mockResolvedValue({
+        data: { available: true, payload: [{ id: 9, name: 'Telefone' }] },
+      });
+    });
+
+    it('opens from the top, only for who can use it', async () => {
+      await visit('/calls', ['agent'], { inboxes: [voiceInbox] });
+      const button = byTestId('call-log-dialer');
+      expect(button.attributes('aria-label')).toBe('Abrir o discador');
+      await button.trigger('click');
+      expect(dialerRequest.value).toEqual({
+        inboxId: null,
+        number: '',
+      });
+
+      wrapper.unmount();
+      await visit('/calls', ['agent'], {
+        inboxes: [voiceInbox],
+        isDialerOn: false,
+      });
+      expect(wrapper.find('[data-testid="call-log-dialer"]').exists()).toBe(
+        false
+      );
+      wrapper.unmount();
+      await visit('/calls');
+      expect(wrapper.find('[data-testid="call-log-dialer"]').exists()).toBe(
+        false
+      );
+      expect(TwilioVoiceCallsAPI.origins).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers to call back the phone calls of an inbox of the person', async () => {
+      CallLogsAPI.get.mockResolvedValue(
+        answer([
+          phoneCall(),
+          call(),
+          video,
+          phoneCall({ id: 'twilio-8', inbox: { id: 8, name: 'Outra' } }),
+          phoneCall({ id: 'twilio-7', number: 'anonymous' }),
+        ])
+      );
+      await visit('/calls', ['agent'], { inboxes: [voiceInbox] });
+      expect(menus().map(menu => keysOf(menu).includes('call_back'))).toEqual([
+        true,
+        false,
+        false,
+        false,
+        false,
+      ]);
+    });
+
+    it('opens the Discador with the inbox and the number, on this page', async () => {
+      CallLogsAPI.get.mockResolvedValue(answer([phoneCall()]));
+      await visit('/calls', ['agent'], { inboxes: [voiceInbox] });
+      const push = vi.spyOn(router, 'push');
+      menus()[0].vm.$emit('select', 'call_back');
+      expect(dialerRequest.value).toEqual({
+        inboxId: 9,
+        number: '+5511900001111',
+      });
+      expect(push).not.toHaveBeenCalled();
+    });
   });
 
   it('offers the report only to who can open it', async () => {

@@ -125,6 +125,28 @@ class TwilioVoiceCall < ApplicationRecord
     end
   end
 
+  # The team has to hear once about a received call nobody answered, with or without a message left with the AI.
+  def missed_notice_due?
+    inbound? && missed? && conversation_id.present? && details['missed_notice_at'].blank?
+  end
+
+  # "Ana: Missed call from +55…", or that the AI took a message.
+  def missed_notice_text
+    text = TwilioVoice::Notifier.new(self).log_text
+    name = contact&.name.to_s
+    text.include?(name) ? text : "#{name}: #{text}"
+  end
+
+  # The call alone in the Ligações page, which finds it by its number ("#12").
+  def call_log_url
+    "#{ENV.fetch('FRONTEND_URL', '').chomp('/')}/app/accounts/#{account_id}/calls?search=%23#{display_id}"
+  end
+
+  # What a notification about the call carries (Notification#push_event_data).
+  def push_event_data
+    slice(:id, :display_id, :inbox_id, :status, :direction, :from_number).symbolize_keys
+  end
+
   # Pushed to the inbox agents through ActionCable and returned by the API.
   def push_payload
     slice(:id, :display_id, :account_id, :inbox_id, :status, :direction, :agent_id, :from_number, :to_number,

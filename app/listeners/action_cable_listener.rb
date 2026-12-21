@@ -55,9 +55,12 @@ class ActionCableListener < BaseListener
   end
 
   # A new email conversation only refreshes the Webmail: it never reaches the
-  # conversation lists, which listen to conversation.created.
+  # conversation lists, which listen to conversation.created. The conversation
+  # of a call is not announced: Ligações follows the call itself.
   def conversation_created(event)
     conversation = event.data[:conversation]
+    return if Conversations::ChannelRule.phone_conversation?(conversation)
+
     event_name = Conversations::ChannelRule.email_conversation?(conversation) ? WEBMAIL_CONVERSATION_CREATED : CONVERSATION_CREATED
     broadcast_conversation_event(conversation, event_name)
   end
