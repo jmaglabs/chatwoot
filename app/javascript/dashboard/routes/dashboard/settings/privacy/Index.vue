@@ -5,6 +5,7 @@ import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import RequestsSection from './RequestsSection.vue';
 import AnonymizationsSection from './AnonymizationsSection.vue';
+import RetentionSection from './RetentionSection.vue';
 
 // Configurações > Privacidade (LGPD). Administrators only (route meta).
 const { t } = useI18n();
@@ -56,6 +57,7 @@ const OUTSIDE_KEYS = [
           </router-link>
         </section>
         <AnonymizationsSection />
+        <RetentionSection />
         <section
           class="flex flex-col gap-3 rounded-xl bg-n-alpha-1 p-4"
           data-testid="lgpd-outside"

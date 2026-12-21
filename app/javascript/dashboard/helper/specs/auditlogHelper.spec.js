@@ -405,7 +405,7 @@ describe('Helper functions', () => {
     });
   });
 
-  describe('anonymization (LGPD)', () => {
+  describe('anonymization and retention (LGPD)', () => {
     const anonymized = source => ({
       auditable_type: 'Contact',
       auditable_id: 12,
@@ -424,6 +424,25 @@ describe('Helper functions', () => {
       expect(
         generateTranslationPayload(anonymized('manual'), agentList)
       ).toEqual({ agentName: 'Agent 1', id: 12 });
+    });
+
+    it.each([
+      [{ enabled: [false, true], months: [24, 24] }, 'ON', 24],
+      [{ enabled: [true, false] }, 'OFF', undefined],
+      [{ months: [24, 36] }, 'MONTHS', 36],
+    ])('describes the retention change %j', (changes, suffix, months) => {
+      const item = {
+        auditable_type: 'Account',
+        auditable_id: 2,
+        action: 'lgpd_retention',
+        user_id: 1,
+        audited_changes: changes,
+      };
+
+      expect(generateLogActionKey(item)).toBe(
+        `AUDIT_LOGS.ACCOUNT.LGPD_RETENTION_${suffix}`
+      );
+      expect(generateTranslationPayload(item, agentList).months).toBe(months);
     });
   });
 

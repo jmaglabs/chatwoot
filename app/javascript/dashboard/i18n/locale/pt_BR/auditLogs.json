@@ -134,7 +134,10 @@
       "BOTS_PRIVATE_NOTES_OFF": "O {agentName} impediu que robôs externos leiam notas privadas",
       "MODULES_ON": "{agentName} (super admin) ligou módulos da conta: {enabled}",
       "MODULES_OFF": "{agentName} (super admin) desligou módulos da conta: {disabled}",
-      "MODULES_BOTH": "{agentName} (super admin) alterou os módulos da conta. Ligados: {enabled}. Desligados: {disabled}"
+      "MODULES_BOTH": "{agentName} (super admin) alterou os módulos da conta. Ligados: {enabled}. Desligados: {disabled}",
+      "LGPD_RETENTION_ON": "{agentName} ligou a retenção automática (LGPD), com prazo de {months} meses",
+      "LGPD_RETENTION_OFF": "{agentName} desligou a retenção automática (LGPD)",
+      "LGPD_RETENTION_MONTHS": "{agentName} mudou o prazo da retenção automática (LGPD) para {months} meses"
     },
     "CONVERSATION": {
       "DELETE": "{agentName} excluiu a conversa #{id}",

@@ -65,6 +65,8 @@ class Account < ApplicationRecord
   store_accessor :settings, :bots_read_private_notes
   # Reminders of a stalled support case (Crm::SupportCases.reminder_settings).
   store_accessor :settings, :case_reminder_enabled, :case_reminder_interval_hours, :case_reminder_max
+  # Automatic retention (LGPD, Lgpd::Retention). nil = off, 24 months.
+  store_accessor :settings, :lgpd_retention_enabled, :lgpd_retention_months
   include AccountCaptainAutoResolve
   include AccountCrmSetup
 

@@ -20,6 +20,8 @@ vi.mock('dashboard/api/lgpd', () => ({
     createRequest: vi.fn(),
     updateRequest: vi.fn(),
     getAnonymizations: vi.fn(),
+    getRetention: vi.fn(),
+    updateRetention: vi.fn(),
   },
 }));
 vi.mock('dashboard/api/contacts', () => ({ default: { search: vi.fn() } }));
@@ -48,6 +50,17 @@ vi.mock('dashboard/components-next/dialog/Dialog.vue', () => ({
       '<div v-if="isOpen" class="dialog"><p class="dialog-title">{{ title }}</p><p class="dialog-description">{{ description }}</p><slot /><button class="dialog-confirm" @click="$emit(\'confirm\')">{{ confirmButtonLabel }}</button></div>',
   },
 }));
+
+const retention = (overrides = {}) => ({
+  enabled: false,
+  months: 24,
+  eligible_count: 3,
+  min_months: 6,
+  max_months: 120,
+  daily_limit: 500,
+  last_run: null,
+  ...overrides,
+});
 
 const request = (overrides = {}) => ({
   id: 1,
@@ -88,6 +101,7 @@ describe('Privacidade (LGPD) page', () => {
     LgpdAPI.getAnonymizations.mockResolvedValue({
       data: { payload: [], done_count: 0 },
     });
+    LgpdAPI.getRetention.mockResolvedValue({ data: retention() });
   });
 
   it('lists the requests with the deadline of each one', async () => {
@@ -181,6 +195,52 @@ describe('Privacidade (LGPD) page', () => {
     expect(text).toContain('Retenção automática');
     expect(text).toContain('Falhou, tente de novo no contato');
     expect(text).toContain('Motivo: Pedido do titular');
+  });
+
+  it('asks for confirmation with the count before turning retention on', async () => {
+    LgpdAPI.updateRetention.mockResolvedValue({
+      data: retention({ enabled: true }),
+    });
+    const wrapper = await mountPage();
+
+    expect(byTestId(wrapper, 'lgpd-retention-status').text()).toBe(
+      'Desligada. Nenhum contato é anonimizado sozinho.'
+    );
+    expect(byTestId(wrapper, 'lgpd-retention-count').text()).toBe(
+      'Hoje, 3 contatos seriam anonimizados com 24 meses.'
+    );
+
+    await byTestId(wrapper, 'lgpd-retention-switch').trigger('click');
+    await flushPromises();
+    expect(LgpdAPI.updateRetention).not.toHaveBeenCalled();
+    expect(wrapper.get('.dialog-description').text()).toContain(
+      '3 contatos serão anonimizados'
+    );
+
+    await wrapper.get('.dialog-confirm').trigger('click');
+    await flushPromises();
+    expect(LgpdAPI.updateRetention).toHaveBeenCalledWith({
+      enabled: true,
+      months: 24,
+    });
+    expect(byTestId(wrapper, 'lgpd-retention-status').text()).toContain(
+      'Ligada'
+    );
+  });
+
+  it('turns retention off at once and validates the months', async () => {
+    LgpdAPI.getRetention.mockResolvedValue({
+      data: retention({ enabled: true }),
+    });
+    LgpdAPI.updateRetention.mockResolvedValue({ data: retention() });
+    const wrapper = await mountPage();
+
+    await inputOf(wrapper, 'lgpd-retention-months').setValue('3');
+    expect(wrapper.text()).toContain('Use de 6 a 120 meses.');
+
+    await byTestId(wrapper, 'lgpd-retention-switch').trigger('click');
+    await flushPromises();
+    expect(LgpdAPI.updateRetention).toHaveBeenCalledWith({ enabled: false });
   });
 
   it('links to the exports and lists what stays outside', async () => {

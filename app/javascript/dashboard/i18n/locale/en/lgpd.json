@@ -1,7 +1,7 @@
 {
   "LGPD": {
     "TITLE": "Privacy (LGPD)",
-    "DESCRIPTION": "Requests of the data subjects and anonymized contacts of this account.",
+    "DESCRIPTION": "Requests of the data subjects, anonymized contacts and automatic retention of the data of this account.",
     "LOADING": "Loading...",
     "LOAD_ERROR": "Could not load. Try again.",
     "RETRY": "Try again",
@@ -71,6 +71,26 @@
         "DONE": "Done",
         "FAILED": "Failed, try again on the contact"
       }
+    },
+    "RETENTION": {
+      "TITLE": "Automatic retention",
+      "DESCRIPTION": "Once a day, anonymizes the contacts with no activity for longer than the chosen period.",
+      "SWITCH_LABEL": "Turn on automatic retention",
+      "ON": "On: contacts idle for more than {months} months are anonymized every day.",
+      "OFF": "Off. No contact is anonymized automatically.",
+      "MONTHS_LABEL": "Period in months",
+      "MONTHS_ERROR": "Use {min} to {max} months.",
+      "SAVE_MONTHS": "Save period",
+      "ELIGIBLE": "Today, no contact would be anonymized with {months} months. | Today, 1 contact would be anonymized with {months} months. | Today, {count} contacts would be anonymized with {months} months.",
+      "RULE_SKIP": "Contacts with an open conversation, or a conversation active within the period, are left alone.",
+      "RULE_DAILY": "At most {limit} contacts a day. The rest is done on the next days.",
+      "RULE_BACKGROUND": "Each run shows in AI usage > Background.",
+      "LAST_RUN": "Last run: {date}, {count} anonymized.",
+      "CONFIRM_TITLE": "Turn on automatic retention?",
+      "CONFIRM_DESCRIPTION": "Today no contact would be anonymized with {months} months. From tomorrow, those past the period are anonymized, for good. | 1 contact will be anonymized on the next run ({months} months), for good. | {count} contacts will be anonymized on the next runs ({months} months), for good.",
+      "CONFIRM": "Turn on",
+      "SAVED": "Retention saved.",
+      "SAVE_ERROR": "Could not save the retention."
     },
     "OUTSIDE": {
       "TITLE": "Data outside Chatwoot",

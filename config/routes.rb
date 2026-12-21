@@ -414,6 +414,7 @@ Rails.application.routes.draw do
             end
           end
           namespace :lgpd do
+            resource :retention, only: [:show, :update], controller: 'retention'
             resources :requests, only: [:index, :create, :update]
             resources :anonymizations, only: [:index]
           end

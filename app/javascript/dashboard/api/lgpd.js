@@ -1,8 +1,8 @@
 /* global axios */
 import ApiClient from './ApiClient';
 
-// LGPD: anonymization of a contact, requests of the data subject and the
-// list of anonymized contacts. Administrators only.
+// LGPD: anonymization of a contact, automatic retention, requests of the
+// data subject and the list of anonymized contacts. Administrators only.
 class LgpdAPI extends ApiClient {
   constructor() {
     super('lgpd', { accountScoped: true });
@@ -17,6 +17,16 @@ class LgpdAPI extends ApiClient {
       reason,
       confirmation,
     });
+  }
+
+  getRetention(months) {
+    return axios.get(`${this.url}/retention`, {
+      params: months ? { months } : {},
+    });
+  }
+
+  updateRetention(data) {
+    return axios.patch(`${this.url}/retention`, data);
   }
 
   getRequests() {

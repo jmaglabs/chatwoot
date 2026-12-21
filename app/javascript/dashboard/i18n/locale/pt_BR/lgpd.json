@@ -1,7 +1,7 @@
 {
   "LGPD": {
     "TITLE": "Privacidade (LGPD)",
-    "DESCRIPTION": "Pedidos dos titulares e contatos anonimizados desta conta.",
+    "DESCRIPTION": "Pedidos dos titulares, contatos anonimizados e retenção automática dos dados desta conta.",
     "LOADING": "Carregando...",
     "LOAD_ERROR": "Não foi possível carregar. Tente de novo.",
     "RETRY": "Tentar de novo",
@@ -71,6 +71,26 @@
         "DONE": "Concluída",
         "FAILED": "Falhou, tente de novo no contato"
       }
+    },
+    "RETENTION": {
+      "TITLE": "Retenção automática",
+      "DESCRIPTION": "Anonimiza sozinho, uma vez por dia, os contatos sem nenhuma atividade há mais tempo que o prazo escolhido.",
+      "SWITCH_LABEL": "Ligar a retenção automática",
+      "ON": "Ligada: contatos parados há mais de {months} meses são anonimizados todo dia.",
+      "OFF": "Desligada. Nenhum contato é anonimizado sozinho.",
+      "MONTHS_LABEL": "Prazo em meses",
+      "MONTHS_ERROR": "Use de {min} a {max} meses.",
+      "SAVE_MONTHS": "Salvar prazo",
+      "ELIGIBLE": "Hoje, nenhum contato seria anonimizado com {months} meses. | Hoje, 1 contato seria anonimizado com {months} meses. | Hoje, {count} contatos seriam anonimizados com {months} meses.",
+      "RULE_SKIP": "Ficam de fora os contatos com conversa aberta ou com conversa movimentada dentro do prazo.",
+      "RULE_DAILY": "No máximo {limit} contatos por dia. O resto fica para os dias seguintes.",
+      "RULE_BACKGROUND": "Cada rodada aparece em Uso da IA > Em segundo plano.",
+      "LAST_RUN": "Última rodada: {date}, {count} anonimizados.",
+      "CONFIRM_TITLE": "Ligar a retenção automática?",
+      "CONFIRM_DESCRIPTION": "Hoje nenhum contato seria anonimizado com {months} meses. A partir de amanhã, os que passarem do prazo serão anonimizados, sem volta. | 1 contato será anonimizado na próxima rodada (prazo de {months} meses), sem volta. | {count} contatos serão anonimizados nas próximas rodadas (prazo de {months} meses), sem volta.",
+      "CONFIRM": "Ligar",
+      "SAVED": "Retenção salva.",
+      "SAVE_ERROR": "Não foi possível salvar a retenção."
     },
     "OUTSIDE": {
       "TITLE": "Dados fora do Chatwoot",
