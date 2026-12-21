@@ -26,14 +26,16 @@ class Macro < ApplicationRecord
   belongs_to :updated_by,
              class_name: :User, optional: true
   has_many_attached :files
+  has_many :runs, class_name: 'MacroRun', dependent: :nullify
 
   enum :visibility, { personal: 0, global: 1 }
 
   validate :json_actions_format
+  validate :silence_steps_format
 
   ACTIONS_ATTRS = %w[send_message add_label assign_team assign_agent mute_conversation change_status remove_label remove_assigned_agent
                      remove_assigned_team resolve_conversation snooze_conversation change_priority send_email_transcript
-                     send_attachment add_private_note send_webhook_event].freeze
+                     send_attachment add_private_note send_webhook_event wait_for_silence].freeze
 
   def set_visibility(user, params)
     self.visibility = params[:visibility]
@@ -48,6 +50,11 @@ class Macro < ApplicationRecord
 
   def self.current_page(params)
     params[:page] || 1
+  end
+
+  # Has a step that waits for the customer's silence: it runs through Macros::Runner.
+  def waits_for_silence?
+    actions.is_a?(Array) && actions.any? { |action| Macros::SilenceStep.wait?(action) }
   end
 
   def file_base_data
@@ -73,5 +80,13 @@ class Macro < ApplicationRecord
     actions = attributes - ACTIONS_ATTRS
 
     errors.add(:actions, "Macro execution actions #{actions.join(',')} not supported.") if actions.any?
+  end
+
+  def silence_steps_format
+    return unless waits_for_silence?
+
+    waits = actions.select { |action| Macros::SilenceStep.wait?(action) }
+    errors.add(:actions, I18n.t('macros.silence.errors.duration')) unless waits.all? { |action| Macros::SilenceStep.duration(action) }
+    errors.add(:actions, I18n.t('macros.silence.errors.last_step')) if Macros::SilenceStep.wait?(actions.last)
   end
 end

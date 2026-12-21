@@ -66,6 +66,13 @@ crm_outbound_sweep_job:
   class: 'Crm::OutboundSweepJob'
   queue: scheduled_jobs
 
+# executed At every minute..
+# macros: goes on with the ones whose customer stayed silent for the time set in the macro
+macros_tick_job:
+  cron: '* * * * *'
+  class: 'Macros::TickJob'
+  queue: scheduled_jobs
+
 # executed every 10 minutes
 # resumes running CRM funnel campaigns whose processing job was lost
 crm_campaigns_resume_job:

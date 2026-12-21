@@ -83,7 +83,10 @@
       "BUTTON_TOOLTIP": "Executar",
       "PREVIEW": "Pré-visualizar Macro",
       "EXECUTED_SUCCESSFULLY": "Macro executada com sucesso",
-      "EXECUTED_WITHOUT_RESOLVING": "Macro executada. A conversa não foi resolvida porque faltam atributos obrigatórios."
+      "EXECUTED_WITHOUT_RESOLVING": "Macro executada. A conversa não foi resolvida porque faltam atributos obrigatórios.",
+      "WAITING": "Macro iniciada. Os próximos passos rodam se o cliente ficar em silêncio por {duration}.",
+      "ALREADY_WAITING": "Esta macro já está em espera nesta conversa.",
+      "WAITING_WITHOUT_RESOLVING": "Macro iniciada. A conversa só será resolvida se os atributos obrigatórios estiverem preenchidos até lá."
     },
     "ERRORS": {
       "ATTRIBUTE_KEY_REQUIRED": "A chave do atributo é necessária",
@@ -92,7 +95,9 @@
       "VALUE_MUST_BE_BETWEEN_1_AND_998": "O valor deve ser entre 1 e 998",
       "ACTION_PARAMETERS_REQUIRED": "Os parâmetros de ação são necessários",
       "ATLEAST_ONE_CONDITION_REQUIRED": "Pelo menos uma condição é necessária",
-      "ATLEAST_ONE_ACTION_REQUIRED": "Pelo menos uma ação é necessária"
+      "ATLEAST_ONE_ACTION_REQUIRED": "Pelo menos uma ação é necessária",
+      "SILENCE_DURATION_INVALID": "Informe um tempo de 1 minuto a 90 dias",
+      "SILENCE_LAST_STEP": "Adicione o que a macro faz depois desse tempo, como resolver a conversa"
     },
     "ACTIONS": {
       "ASSIGN_TEAM": "Atribuir um Time",
@@ -110,7 +115,8 @@
       "SEND_MESSAGE": "Enviar uma Mensagem",
       "CHANGE_PRIORITY": "Alterar Prioridade",
       "ADD_PRIVATE_NOTE": "Adicionar uma Nota Privada",
-      "SEND_WEBHOOK_EVENT": "Enviar evento de Webhook"
+      "SEND_WEBHOOK_EVENT": "Enviar evento de Webhook",
+      "WAIT_FOR_SILENCE": "Cliente em silêncio por"
     },
     "PRIORITY_TYPES": {
       "NONE": "Nenhuma",
@@ -118,6 +124,15 @@
       "MEDIUM": "Média",
       "HIGH": "Alta",
       "URGENT": "Urgente"
+    },
+    "SILENCE": {
+      "HINT": "Os próximos passos só rodam se o cliente não responder nesse tempo. Se ele responder, a macro para.",
+      "AMOUNT": "Tempo de silêncio",
+      "WAITS_UNTIL": "Espera resposta até {time}",
+      "STARTED_BY": "Iniciada por {name}",
+      "DAY_AND_TIME": "{day} às {time}",
+      "CANCEL": "Cancelar",
+      "CANCELLED": "Macro cancelada"
     }
   }
 }

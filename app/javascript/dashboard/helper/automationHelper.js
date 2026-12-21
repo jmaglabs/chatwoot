@@ -107,6 +107,7 @@ const ACTION_ICONS = {
   resolve_conversation: 'i-lucide-circle-check',
   change_priority: 'i-lucide-signal-high',
   add_sla: 'i-lucide-gauge',
+  wait_for_silence: 'i-lucide-hourglass',
 };
 
 const DEFAULT_ACTION_ICON = 'i-lucide-zap';

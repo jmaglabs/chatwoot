@@ -5,7 +5,7 @@ import { PRIORITY_CONDITION_VALUES } from 'dashboard/constants/automation';
 
 vi.mock('dashboard/composables/store');
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: key => key }),
+  useI18n: () => ({ t: key => key, locale: { value: 'pt_BR' } }),
 }));
 
 describe('useMacros', () => {
@@ -234,6 +234,23 @@ describe('useMacros', () => {
     expect(getMacroDropdownValues('assign_agent')).toEqual([
       { id: 'nil', name: 'AUTOMATION.NONE_OPTION' },
       { id: 'self', name: 'Self' },
+    ]);
+  });
+
+  it('writes the time of a wait for silence', () => {
+    const { resolveMacroActions } = useMacros();
+    const wait = params => ({
+      action_name: 'wait_for_silence',
+      action_params: params,
+    });
+
+    expect(
+      resolveMacroActions({
+        actions: [wait(['2', 'hours']), wait(['1', 'days'])],
+      })
+    ).toEqual([
+      { actionName: 'WAIT_FOR_SILENCE', actionValue: '2 horas' },
+      { actionName: 'WAIT_FOR_SILENCE', actionValue: '1 dia' },
     ]);
   });
 });
