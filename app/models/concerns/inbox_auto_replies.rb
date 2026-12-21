@@ -36,8 +36,14 @@ module InboxAutoReplies
     auto_reply_settings['away_now'] == true
   end
 
+  # The tab "Saudação e ausência", with the "a IA avisa" switch, exists only on WhatsApp inboxes;
+  # elsewhere the AI and the out of office message stay as they were.
+  def auto_reply_tab?
+    whatsapp? || twilio_whatsapp?
+  end
+
   def ai_informs_away?
-    auto_reply_settings['ai_informs'] != false
+    auto_reply_tab? && auto_reply_settings['ai_informs'] != false
   end
 
   def greeting_resend_days

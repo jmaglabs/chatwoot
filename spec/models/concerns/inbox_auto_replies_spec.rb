@@ -37,6 +37,19 @@ RSpec.describe InboxAutoReplies do
     end
   end
 
+  describe '#ai_informs_away?' do
+    it 'is on by default only on WhatsApp inboxes, where the tab shows' do
+      whatsapp = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
+                                           validate_provider_config: false).inbox
+
+      expect(whatsapp.ai_informs_away?).to be(true)
+      expect(inbox.ai_informs_away?).to be(false)
+
+      whatsapp.update!(auto_reply_settings: { ai_informs: false })
+      expect(whatsapp.ai_informs_away?).to be(false)
+    end
+  end
+
   describe '#human_away' do
     it 'is nil when nothing is set' do
       expect(inbox.human_away).to be_nil

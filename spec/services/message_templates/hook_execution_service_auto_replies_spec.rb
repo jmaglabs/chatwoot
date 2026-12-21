@@ -3,7 +3,10 @@ require 'rails_helper'
 # Saudação e ausência of an inbox (InboxAutoReplies) in the automatic messages.
 RSpec.describe MessageTemplates::HookExecutionService do
   let(:account) { create(:account) }
-  let(:inbox) { create(:inbox, account: account, channel: create(:channel_api, account: account), timezone: 'America/Sao_Paulo') }
+  let(:inbox) do
+    create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
+                              validate_provider_config: false).inbox.tap { |item| item.update!(timezone: 'America/Sao_Paulo') }
+  end
   let(:conversation) { create(:conversation, account: account, inbox: inbox, contact: create(:contact, account: account)) }
 
   def customer_says(text = 'Oi')
@@ -66,6 +69,19 @@ RSpec.describe MessageTemplates::HookExecutionService do
         customer_says
 
         expect(templates).to eq(['Sem atendimento humano agora.'])
+      end
+
+      it 'keeps the out of office message on inboxes without the tab (not WhatsApp)' do
+        other = create(:inbox, account: account, channel: create(:channel_api, account: account), timezone: 'America/Sao_Paulo',
+                               working_hours_enabled: true, out_of_office_message: 'Fora do expediente.')
+        other.working_hours.update_all(closed_all_day: true) # rubocop:disable Rails/SkipsModelValidations
+        create(:crm_ai_agent, account: account, name: 'Sol').crm_ai_agent_inboxes.create!(inbox: other)
+        talk = create(:conversation, account: account, inbox: other, contact: create(:contact, account: account))
+
+        create(:message, account: account, inbox: other, conversation: talk, message_type: :incoming, sender: talk.contact, content: 'Oi')
+
+        expect(talk.messages.template.pluck(:content)).to eq(['Fora do expediente.'])
+        expect(Crm::AiAgents::HumanAway.for(talk)).to be_nil
       end
 
       it 'still sends it when a person took the conversation' do

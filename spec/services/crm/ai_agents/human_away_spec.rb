@@ -5,7 +5,10 @@ RSpec.describe Crm::AiAgents::HumanAway do
   include ActiveJob::TestHelper
 
   let(:account) { create(:account, locale: 'pt_BR') }
-  let(:inbox) { create(:inbox, account: account, timezone: 'America/Sao_Paulo') }
+  let(:inbox) do
+    create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
+                              validate_provider_config: false).inbox.tap { |item| item.update!(timezone: 'America/Sao_Paulo') }
+  end
   let(:conversation) { create(:conversation, account: account, inbox: inbox) }
   let(:client) { instance_double(Crm::Ai::Client) }
   let(:zone) { ActiveSupport::TimeZone['America/Sao_Paulo'] }
@@ -74,6 +77,15 @@ RSpec.describe Crm::AiAgents::HumanAway do
 
     expect(client).to have_received(:chat).with(hash_including(system: include('Nobody of the team is available now',
                                                                                '26/12 às 08:00', 'Recesso de Natal.')))
+  end
+
+  it 'leaves the AI as it was when the inbox turned "a IA avisa" off' do
+    inbox.update!(auto_reply_settings: { away_now: true, away_message: 'Sem atendimento humano.', ai_informs: false })
+    answer_with_handoff
+
+    respond(customer_says('Quero falar com uma pessoa'))
+
+    expect(handoff_texts).to eq(['Vou chamar uma pessoa.'])
   end
 
   it 'leaves the model prompt as it was while the team is there' do
