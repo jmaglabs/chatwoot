@@ -1,16 +1,19 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { onClickOutside } from '@vueuse/core';
 import { useAccount } from 'dashboard/composables/useAccount';
 import Button from 'dashboard/components-next/button/Button.vue';
-import PendingQuestion from '../alerts/PendingQuestion.vue';
-import { ACTION_CLASS, LABEL_CLASS } from '../alerts/alertActions';
 import { CASE_ROUTE } from '../supportCaseRoutes';
 
 // One conversation of Atendimento, with the AI alerts on it merged in: the
 // handoff that keeps the AI quiet ("Passou para a equipe") and the cases the AI
 // opened that are not resolved yet. A conversation shows up once, never once per
 // alert.
+//
+// Closed, the card has three lines: who, what they need, and where and since
+// when. Why the AI passed it on, its summary, the last message, the owner of the
+// contact and the cases are under "Ver detalhes".
 //
 // Actions, from the most to the least used:
 // - "Assumir": takes the open handoff (and the conversation), else the open
@@ -32,6 +35,9 @@ const emit = defineEmits(['take', 'guide', 'transfer', 'remind']);
 const { t, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
 const isMenuOpen = ref(false);
+const areDetailsOpen = ref(false);
+const menuArea = useTemplateRef('menuArea');
+const menu = useTemplateRef('menu');
 
 const isLate = computed(() => props.tab === 'late');
 const handoff = computed(() => props.item.handoff || null);
@@ -125,6 +131,69 @@ const openCase = computed(() =>
   cases.value.find(item => item.status === 'open')
 );
 
+// The one text of the closed card: what the AI could not answer, else the title
+// of the case, else the customer's last message.
+const mainText = computed(() => {
+  if (handoff.value?.pending_question) {
+    return { kind: 'question', text: handoff.value.pending_question };
+  }
+  const asked = cases.value.find(caseQuestion);
+  if (asked) {
+    return { kind: 'question', text: caseQuestion(asked), caseId: asked.id };
+  }
+  if (cases.value.length) {
+    return { kind: 'case', text: cases.value[0].title };
+  }
+  return props.item.preview
+    ? { kind: 'preview', text: props.item.preview }
+    : null;
+});
+
+const person = computed(
+  () => props.item.assignee_name || handoff.value?.acknowledged_by_name || ''
+);
+// Nobody assigned is what one expects of the Fila, so only the other tabs say it.
+const personLine = computed(() => {
+  if (person.value) {
+    return t('CRM_ATTENDANCE.LATE.ASSIGNEE', { name: person.value });
+  }
+  return isLate.value || (handoff.value && props.tab !== 'queue')
+    ? t('CRM_RADAR.UNASSIGNED')
+    : '';
+});
+
+const placeLine = computed(() =>
+  [
+    props.item.inbox_name,
+    props.item.team_name,
+    isLate.value ? '' : timeLine.value,
+    personLine.value,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+);
+
+const ownerLine = computed(() => {
+  if (!props.item.contact_owner_name) return '';
+  return props.item.contact_owned_by_me
+    ? t('CRM_ATTENDANCE.YOUR_CONTACT')
+    : t('CRM_ATTENDANCE.OWNER', { name: props.item.contact_owner_name });
+});
+
+const hiddenPreview = computed(() =>
+  mainText.value?.kind === 'preview' ? '' : props.item.preview || ''
+);
+
+const hasDetails = computed(() =>
+  Boolean(
+    handoff.value ||
+      cases.value.length ||
+      passedReason.value ||
+      hiddenPreview.value ||
+      ownerLine.value
+  )
+);
+
 // What "Assumir" takes, or null when there is nothing to take.
 const takeTarget = computed(() => {
   if (handoff.value?.status === 'open') {
@@ -153,16 +222,24 @@ const actionCount = computed(
 const transferInMenu = computed(
   () => props.canTransfer && actionCount.value >= 2
 );
-// Two actions share the line in equal halves; on a wide screen each half is as
-// wide as the longer label, so "Devolver com orientação" is never cut.
-const mainColumns = computed(() =>
-  [takeTarget.value, guideTarget.value].filter(Boolean).length === 2
-    ? 'grid-cols-2 sm:grid-cols-[1fr_1fr]'
-    : 'grid-cols-1'
-);
+const closeMenu = () => {
+  isMenuOpen.value = false;
+};
+const toggleMenu = async () => {
+  isMenuOpen.value = !isMenuOpen.value;
+  if (!isMenuOpen.value) return;
+  await nextTick();
+  menu.value?.querySelector('button')?.focus();
+};
+const leaveMenu = () => {
+  if (!isMenuOpen.value) return;
+  closeMenu();
+  menuArea.value?.querySelector('button')?.focus();
+};
+onClickOutside(menuArea, closeMenu);
 
 const transfer = () => {
-  isMenuOpen.value = false;
+  closeMenu();
   emit('transfer', props.item);
 };
 </script>
@@ -171,243 +248,270 @@ const transfer = () => {
   <li
     data-testid="attendance-row"
     :data-alert="handoff || cases.length ? 'true' : 'false'"
-    class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start"
+    class="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:gap-4"
   >
     <div class="flex flex-col flex-1 w-full min-w-0 gap-1">
-      <div
-        v-if="handoff || cases.length"
-        class="flex flex-wrap gap-1"
-        data-testid="attendance-alert-types"
-      >
+      <div class="flex flex-wrap items-center min-w-0 gap-x-2 gap-y-1">
+        <router-link
+          :to="conversationRoute"
+          data-testid="attendance-conversation"
+          class="min-w-0 max-w-full text-sm font-medium break-words text-n-slate-12 hover:underline"
+        >
+          {{ item.contact_name || t('CRM_ATTENDANCE.NO_CONTACT') }}
+          <span class="text-xs font-normal text-n-slate-11">
+            #{{ item.id }}
+          </span>
+        </router-link>
         <span
           v-if="handoff"
           data-testid="attendance-type-handoff"
-          class="max-w-full px-2 py-0.5 text-xs font-medium break-words rounded-md bg-n-teal-3 text-n-teal-11"
+          class="px-1.5 py-0.5 text-xs rounded-md bg-n-slate-3 text-n-slate-11"
         >
           {{ t('CRM_ALERTS.TYPES.HANDOFF') }}
         </span>
         <span
           v-if="cases.length"
           data-testid="attendance-type-case"
-          class="max-w-full px-2 py-0.5 text-xs font-medium break-words rounded-md bg-n-iris-3 text-n-iris-11"
+          class="px-1.5 py-0.5 text-xs rounded-md bg-n-slate-3 text-n-slate-11"
         >
-          {{ t('CRM_ALERTS.TYPES.CASE') }}
-          <template v-if="cases.length > 1">· {{ cases.length }}</template>
+          {{ t('CRM_ATTENDANCE.CARD.CASES', cases.length) }}
         </span>
       </div>
-      <router-link
-        :to="conversationRoute"
-        data-testid="attendance-conversation"
-        class="text-sm font-medium break-words text-n-slate-12 hover:underline"
-      >
-        #{{ item.id }} ·
-        {{ item.contact_name || t('CRM_ATTENDANCE.NO_CONTACT') }}
-      </router-link>
-      <template v-if="isLate">
-        <span
-          data-testid="attendance-late-wait"
-          class="text-xs break-words text-n-amber-11"
-          :title="formatDate(item.waiting_since)"
-        >
-          {{ waitedFor }} ·
-          {{
-            t('CRM_ATTENDANCE.LATE.SINCE', {
-              date: formatDate(item.waiting_since),
-            })
-          }}
-        </span>
-        <span
-          data-testid="attendance-late-assignee"
-          class="text-xs break-words text-n-slate-11"
-        >
-          {{
-            item.assignee_name
-              ? t('CRM_ATTENDANCE.LATE.ASSIGNEE', { name: item.assignee_name })
-              : t('CRM_RADAR.UNASSIGNED')
-          }}
-        </span>
-      </template>
-      <span v-else class="text-xs break-words text-n-slate-11">
-        {{ item.inbox_name }}
-        <template v-if="item.team_name"> · {{ item.team_name }} </template>
-        · {{ timeLine }}
-      </span>
-      <span
-        v-if="item.contact_owner_name"
-        data-testid="attendance-owner"
-        class="text-xs break-words text-n-slate-11"
-      >
-        {{
-          item.contact_owned_by_me
-            ? t('CRM_ATTENDANCE.YOUR_CONTACT')
-            : t('CRM_ATTENDANCE.OWNER', { name: item.contact_owner_name })
-        }}
-      </span>
       <p
-        v-if="item.preview"
-        data-testid="attendance-preview"
+        v-if="mainText"
+        data-testid="attendance-main"
+        :data-kind="mainText.kind"
         class="mb-0 text-sm break-words text-n-slate-12"
       >
-        {{ item.preview }}
+        {{ mainText.text }}
       </p>
-      <span
-        v-if="passedReason"
-        data-testid="attendance-ai-passed"
-        class="text-xs break-words text-n-amber-11"
-      >
-        {{ t('CRM_ATTENDANCE.AI_PASSED', { reason: passedReason }) }}
-        <template v-if="handoff?.agent_name">
-          · {{ handoff.agent_name }}
-        </template>
-      </span>
       <div
-        v-if="handoff"
-        data-testid="attendance-handoff"
-        class="flex flex-col gap-1"
+        class="flex flex-wrap items-center min-w-0 text-xs gap-x-2 text-n-slate-11"
       >
-        <PendingQuestion
-          v-if="handoff.pending_question"
-          :question="handoff.pending_question"
-          data-testid="attendance-question"
-        />
-        <p
-          v-if="handoff.summary"
-          data-testid="attendance-handoff-summary"
-          class="mb-0 text-sm break-words whitespace-pre-line text-n-slate-12"
-        >
-          {{ handoff.summary }}
-        </p>
-        <span
-          data-testid="attendance-handoff-status"
-          class="text-xs break-words text-n-slate-11"
-        >
-          {{ handoffStatus }}
+        <span class="min-w-0 break-words" data-testid="attendance-place">
+          <template v-if="isLate">
+            <span
+              data-testid="attendance-late-wait"
+              class="font-medium text-n-amber-11"
+              :title="formatDate(item.waiting_since)"
+            >
+              {{ waitedFor }}
+            </span>
+            {{
+              t('CRM_ATTENDANCE.LATE.SINCE', {
+                date: formatDate(item.waiting_since),
+              })
+            }}
+            ·
+          </template>
+          {{ placeLine }}
         </span>
+        <button
+          v-if="hasDetails"
+          type="button"
+          data-testid="attendance-details-toggle"
+          class="inline-flex items-center p-0 text-xs rounded gap-0.5 min-h-8 sm:min-h-6 shrink-0 text-n-slate-11 hover:text-n-slate-12 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+          :aria-expanded="areDetailsOpen ? 'true' : 'false'"
+          :aria-controls="`attendance-details-${item.id}`"
+          @click="areDetailsOpen = !areDetailsOpen"
+        >
+          {{ t('CRM_ATTENDANCE.CARD.DETAILS') }}
+          <span
+            aria-hidden="true"
+            class="transition-transform i-lucide-chevron-down size-3.5 motion-reduce:transition-none"
+            :class="{ 'rotate-180': areDetailsOpen }"
+          />
+        </button>
       </div>
       <div
-        v-for="supportCase in cases"
-        :key="supportCase.id"
-        data-testid="attendance-case"
-        class="flex flex-col gap-1"
+        v-if="hasDetails && areDetailsOpen"
+        :id="`attendance-details-${item.id}`"
+        data-testid="attendance-details"
+        class="flex flex-col min-w-0 gap-3 pt-3 mt-1 text-sm border-t border-n-weak text-n-slate-12"
       >
-        <PendingQuestion
-          v-if="caseQuestion(supportCase)"
-          :question="caseQuestion(supportCase)"
-          data-testid="attendance-question"
-        />
-        <router-link
-          :to="caseRoute(supportCase)"
-          data-testid="attendance-case-title"
-          class="text-sm font-medium break-words text-n-slate-12 hover:underline"
+        <p
+          v-if="passedReason || handoff"
+          data-testid="attendance-handoff"
+          class="flex flex-col min-w-0 gap-0.5 mb-0"
         >
-          {{ supportCase.title }}
-        </router-link>
+          <span
+            v-if="passedReason"
+            data-testid="attendance-ai-passed"
+            class="break-words"
+          >
+            {{ t('CRM_ATTENDANCE.AI_PASSED', { reason: passedReason }) }}
+            <template v-if="handoff?.agent_name">
+              · {{ handoff.agent_name }}
+            </template>
+          </span>
+          <span
+            v-if="handoff"
+            data-testid="attendance-handoff-status"
+            class="text-xs break-words text-n-slate-11"
+          >
+            {{ handoffStatus }}
+          </span>
+        </p>
+        <p v-if="hiddenPreview" class="flex flex-col min-w-0 gap-0.5 mb-0">
+          <span class="text-xs text-n-slate-11">
+            {{ t('CRM_ATTENDANCE.CARD.LAST_MESSAGE') }}
+          </span>
+          <span data-testid="attendance-preview" class="break-words">
+            {{ hiddenPreview }}
+          </span>
+        </p>
+        <p v-if="handoff?.summary" class="flex flex-col min-w-0 gap-0.5 mb-0">
+          <span class="text-xs text-n-slate-11">
+            {{ t('CRM_ATTENDANCE.CARD.SUMMARY') }}
+          </span>
+          <span
+            data-testid="attendance-handoff-summary"
+            class="break-words whitespace-pre-line"
+            >{{ handoff.summary }}</span
+          >
+        </p>
+        <div v-if="cases.length" class="flex flex-col min-w-0 gap-2">
+          <span class="text-xs text-n-slate-11">
+            {{ t('CRM_ATTENDANCE.CARD.CASES_TITLE', cases.length) }}
+          </span>
+          <div
+            v-for="supportCase in cases"
+            :key="supportCase.id"
+            data-testid="attendance-case"
+            class="flex flex-col items-start min-w-0 gap-0.5"
+          >
+            <router-link
+              :to="caseRoute(supportCase)"
+              data-testid="attendance-case-title"
+              class="max-w-full break-words text-n-blue-11 hover:underline"
+            >
+              {{ supportCase.title }}
+            </router-link>
+            <span
+              v-if="
+                caseQuestion(supportCase) && supportCase.id !== mainText?.caseId
+              "
+              data-testid="attendance-question"
+              class="max-w-full break-words"
+            >
+              {{ caseQuestion(supportCase) }}
+            </span>
+            <span
+              data-testid="attendance-case-status"
+              class="max-w-full text-xs break-words text-n-slate-11"
+            >
+              {{ caseStatus(supportCase) }}
+            </span>
+          </div>
+        </div>
         <span
-          data-testid="attendance-case-status"
+          v-if="ownerLine"
+          data-testid="attendance-owner"
           class="text-xs break-words text-n-slate-11"
         >
-          {{ caseStatus(supportCase) }}
+          {{ ownerLine }}
         </span>
       </div>
     </div>
     <div
       v-if="actionCount || canTransfer"
       data-testid="attendance-actions"
-      class="flex flex-col w-full gap-2 sm:w-auto sm:shrink-0"
+      class="flex items-center max-w-full gap-1 sm:shrink-0"
     >
-      <div class="flex items-start w-full gap-2">
+      <Button
+        v-if="isLate"
+        data-testid="attendance-remind"
+        :label="t('CRM_REMINDERS.RADAR_ACTION')"
+        icon="i-lucide-alarm-clock"
+        variant="faded"
+        color="slate"
+        size="sm"
+        type="button"
+        class="shrink-0"
+        :disabled="disabled"
+        @click="emit('remind', item)"
+      />
+      <Button
+        v-if="takeTarget"
+        data-testid="attendance-take"
+        :data-kind="takeTarget.kind"
+        :label="t('CRM_ATTENDANCE.TAKE')"
+        size="sm"
+        type="button"
+        class="shrink-0"
+        :is-loading="isBusy"
+        :disabled="disabled"
+        @click="emit('take', item, takeTarget)"
+      />
+      <Button
+        v-if="guideTarget"
+        data-testid="attendance-guide"
+        :data-kind="guideTarget.kind"
+        :variant="takeTarget ? 'ghost' : 'faded'"
+        color="slate"
+        size="sm"
+        type="button"
+        class="!h-auto min-h-8"
+        :disabled="disabled"
+        @click="emit('guide', item, guideTarget)"
+      >
+        <!-- Two lines on a 320px phone, never cut. -->
+        <span class="min-w-0 leading-tight break-words text-start">
+          {{ t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT') }}
+        </span>
+      </Button>
+      <Button
+        v-if="canTransfer && !transferInMenu"
+        data-testid="attendance-transfer"
+        :label="t('CRM_ATTENDANCE.TRANSFER')"
+        :variant="actionCount ? 'ghost' : 'faded'"
+        color="slate"
+        size="sm"
+        type="button"
+        class="shrink-0"
+        :disabled="disabled"
+        @click="transfer"
+      />
+      <div
+        v-if="transferInMenu"
+        ref="menuArea"
+        class="relative shrink-0"
+        @keydown.esc.stop="leaveMenu"
+      >
         <Button
-          v-if="isLate"
-          data-testid="attendance-remind"
-          :label="t('CRM_REMINDERS.RADAR_ACTION')"
-          icon="i-lucide-alarm-clock"
-          variant="faded"
-          color="slate"
-          size="sm"
-          type="button"
-          :disabled="disabled"
-          @click="emit('remind', item)"
-        />
-        <div
-          v-if="takeTarget || guideTarget"
-          class="grid flex-1 min-w-0 gap-2"
-          :class="mainColumns"
-        >
-          <Button
-            v-if="takeTarget"
-            data-testid="attendance-take"
-            :data-kind="takeTarget.kind"
-            size="sm"
-            type="button"
-            :class="ACTION_CLASS"
-            :is-loading="isBusy"
-            :disabled="disabled"
-            @click="emit('take', item, takeTarget)"
-          >
-            <span :class="LABEL_CLASS">{{ t('CRM_ATTENDANCE.TAKE') }}</span>
-          </Button>
-          <Button
-            v-if="guideTarget"
-            data-testid="attendance-guide"
-            :data-kind="guideTarget.kind"
-            :variant="takeTarget ? 'faded' : 'solid'"
-            :color="takeTarget ? 'slate' : 'blue'"
-            size="sm"
-            type="button"
-            :class="ACTION_CLASS"
-            :disabled="disabled"
-            @click="emit('guide', item, guideTarget)"
-          >
-            <span :class="LABEL_CLASS">
-              {{ t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT') }}
-            </span>
-          </Button>
-        </div>
-        <Button
-          v-if="canTransfer && !transferInMenu"
-          data-testid="attendance-transfer"
-          :label="t('CRM_ATTENDANCE.TRANSFER')"
-          variant="faded"
-          color="slate"
-          size="sm"
-          type="button"
-          :disabled="disabled"
-          @click="transfer"
-        />
-        <Button
-          v-if="transferInMenu"
           data-testid="attendance-more"
           icon="i-lucide-ellipsis"
-          variant="faded"
+          variant="ghost"
           color="slate"
           size="sm"
           type="button"
-          class="shrink-0"
           :aria-label="t('CRM_ATTENDANCE.MORE')"
           :title="t('CRM_ATTENDANCE.MORE')"
           :aria-expanded="isMenuOpen ? 'true' : 'false'"
           :disabled="disabled"
-          @click="isMenuOpen = !isMenuOpen"
+          @click="toggleMenu"
         />
-      </div>
-      <div
-        v-if="transferInMenu && isMenuOpen"
-        role="group"
-        data-testid="attendance-menu"
-        :aria-label="t('CRM_ATTENDANCE.MORE')"
-        class="flex justify-end"
-      >
-        <Button
-          data-testid="attendance-transfer"
-          :label="t('CRM_ATTENDANCE.TRANSFER')"
-          icon="i-lucide-arrow-right-left"
-          variant="faded"
-          color="slate"
-          size="sm"
-          type="button"
-          :disabled="disabled"
-          @click="transfer"
-        />
+        <!-- Over the list, so opening it never moves the cards. -->
+        <div
+          v-if="isMenuOpen"
+          ref="menu"
+          role="group"
+          data-testid="attendance-menu"
+          :aria-label="t('CRM_ATTENDANCE.MORE')"
+          class="absolute z-20 p-1 mt-1 rounded-xl shadow-lg end-0 top-full bg-n-solid-2 outline outline-1 outline-n-container"
+        >
+          <Button
+            data-testid="attendance-transfer"
+            :label="t('CRM_ATTENDANCE.TRANSFER')"
+            icon="i-lucide-arrow-right-left"
+            variant="ghost"
+            color="slate"
+            size="sm"
+            type="button"
+            :disabled="disabled"
+            @click="transfer"
+          />
+        </div>
       </div>
     </div>
   </li>

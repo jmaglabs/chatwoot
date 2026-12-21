@@ -10,6 +10,10 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 
+// Beside the type filter there is no room for its name on a phone: only the bell
+// shows there (the name stays for screen readers and as a tip).
+defineProps({ iconOnPhone: { type: Boolean, default: false } });
+
 const DEFAULTS = { enabled: true, interval: 24, max: 3 };
 const INTERVAL_RANGE = [1, 168];
 const MAX_RANGE = [1, 10];
@@ -77,6 +81,8 @@ const save = async () => {
     color="slate"
     size="sm"
     type="button"
+    :title="t('CRM_ALERTS.CASE_REMINDERS.BUTTON')"
+    :class="{ 'max-sm:[&>span.truncate]:sr-only': iconOnPhone }"
     @click="open"
   />
   <Dialog
