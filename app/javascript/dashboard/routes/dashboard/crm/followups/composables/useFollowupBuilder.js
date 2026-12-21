@@ -163,8 +163,6 @@ export function useFollowupBuilder() {
         const name = assigneeName(step);
         return name ? t(`${SUMMARY}.ACTION_ASSIGN`, { name }) : '';
       }
-      case 'resolve':
-        return t(`${SUMMARY}.ACTION_RESOLVE`);
       case 'handoff_alert':
         return step.title?.trim()
           ? t(`${SUMMARY}.ACTION_ALERT`, { title: step.title.trim() })
