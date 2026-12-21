@@ -874,6 +874,7 @@ Rails.application.routes.draw do
   get 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#verify'
   post 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#process_payload'
   post 'webhooks/waha/:webhook_token', to: 'webhooks/waha#process_payload'
+  post 'webhooks/whatsapp_qr/:provider/:webhook_token', to: 'webhooks/whatsapp_qr#process_payload'
   get 'webhooks/instagram', to: 'webhooks/instagram#verify'
   post 'webhooks/instagram', to: 'webhooks/instagram#events'
   post 'webhooks/tiktok', to: 'webhooks/tiktok#events'
@@ -904,7 +905,9 @@ Rails.application.routes.draw do
     post 'voice/outbound', to: 'voice_calls#outbound', as: :voice_outbound
     post 'voice/:webhook_token/incoming', to: 'voice_calls#incoming', as: :voice_incoming
     post 'voice/:webhook_token/:event', to: 'voice_calls#event', as: :voice_event,
-                                        constraints: { event: /status|dial_complete|conference|recording/ }
+                                        constraints: { event: /status|dial_complete|conference|recording|ai_done/ }
+    # Media Stream WebSocket of a call answered by the AI (rack.hijack inside Puma)
+    get 'voice/:webhook_token/media_stream', to: ->(env) { TwilioVoice::Ai::StreamEndpoint.call(env) }, as: :voice_media_stream
   end
 
   get 'microsoft/callback', to: 'microsoft/callbacks#show'
@@ -981,6 +984,13 @@ Rails.application.routes.draw do
       end
       # One page for every WhatsApp provider; each card opens that provider's app config page.
       get 'settings/whatsapp', to: 'whatsapp_providers#show', as: :whatsapp_providers
+      # URL and key of the WhatsApp providers linked by QR code through a third party API (Whatsapp::Qr).
+      constraints provider: /evolution|uazapi|zapi/ do
+        get 'settings/whatsapp/:provider', to: 'whatsapp_qr_settings#show', as: :whatsapp_qr_settings
+        patch 'settings/whatsapp/:provider', to: 'whatsapp_qr_settings#update'
+        # The test button submits the settings form (PATCH) to this address, so nothing has to be saved first.
+        patch 'settings/whatsapp/:provider/test', to: 'whatsapp_qr_settings#test', as: :test_whatsapp_qr_settings
+      end
       # Rules of the WhatsApp service window, its change history and what was applied to each call and conversation.
       resource :whatsapp_service_window, path: 'settings/whatsapp/service_window', only: [:show, :update]
       # SMTP server of the system emails; wins over the SMTP_* environment variables.

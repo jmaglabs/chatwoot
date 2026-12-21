@@ -6,6 +6,7 @@ import { useAlert } from 'dashboard/composables';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import TwilioVoiceFields from 'dashboard/components/twilioVoiceCall/TwilioVoiceFields.vue';
 import TwilioVoiceWebhookUrls from 'dashboard/components/twilioVoiceCall/TwilioVoiceWebhookUrls.vue';
+import TwilioVoiceAiSettings from 'dashboard/components/twilioVoiceCall/TwilioVoiceAiSettings.vue';
 import { useTwilioVoiceOrigins } from 'dashboard/composables/useTwilioVoiceCall';
 import {
   twilioVoiceChannelParams,
@@ -13,8 +14,8 @@ import {
   twilioVoiceFormFromInbox,
 } from 'dashboard/components/twilioVoiceCall/twilioVoiceForm';
 
-// "Ligação (Twilio)" tab of an inbox: credentials, ring time, recording and the URLs to
-// paste in the Twilio console. Secrets are never shown: blank keeps the stored value.
+// "Ligação (Twilio)" tab of an inbox: credentials, ring time, recording, the URLs to
+// paste in the Twilio console and "Atendimento por voz com IA". Secrets are never shown: blank keeps the stored value.
 const props = defineProps({
   inbox: { type: Object, required: true },
 });
@@ -92,5 +93,7 @@ const save = async () => {
         data-test-id="twilio-voice-save"
       />
     </form>
+
+    <TwilioVoiceAiSettings :inbox="inbox" />
   </div>
 </template>

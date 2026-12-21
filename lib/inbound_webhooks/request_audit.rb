@@ -1,5 +1,5 @@
 class InboundWebhooks::RequestAudit
-  CHANNELS = %w[twitter line telegram sms whatsapp waha instagram tiktok shopify stripe_app stripe firecrawl].freeze
+  CHANNELS = %w[twitter line telegram sms whatsapp whatsapp_qr waha instagram tiktok shopify stripe_app stripe firecrawl].freeze
   PROVIDERS = (CHANNELS + %w[email facebook integration twilio]).sort.freeze
   CHANNEL_PATH = %r{\A/(?:enterprise/)?webhooks/(#{CHANNELS.join('|')})(?:/[^/]+)*\z}
   TWILIO_PATH = %r{\A/twilio/(?:callback|delivery_status|voice/(?:status|conference_status|recording_status|call)/[^/]+)\z}

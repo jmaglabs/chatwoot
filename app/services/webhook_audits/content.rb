@@ -18,7 +18,7 @@ module WebhookAudits::Content
   # key=value, key: value, "key": "value" and Authorization-style "Bearer xyz" inside plain text.
   TEXT_SECRET = /(#{SENSITIVE_TEXT_KEY.source}["']?\s*[:=]\s*["']?)(?:Bearer\s+|Basic\s+)?[^"'&\s,;<>}\]]+/i
   # Path segments that are credentials themselves.
-  SECRET_PATHS = %r{\A(/webhooks/(?:telegram|waha))/[^/?]+}
+  SECRET_PATHS = %r{\A(/webhooks/(?:telegram|waha|whatsapp_qr/[a-z]+))/[^/?]+}
   TEXT_TYPES = %r{\A(?:text/|application/(?:[\w.+-]*\+)?(?:json|xml|javascript|graphql|x-www-form-urlencoded|x-ndjson))}i
 
   class << self

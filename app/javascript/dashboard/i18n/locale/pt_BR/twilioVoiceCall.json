@@ -187,6 +187,38 @@
         "FAILED": "Falhou"
       },
       "RECORDING_PART": "Gravação, parte {number}"
+    },
+    "AI": {
+      "TITLE": "Atendimento por voz com IA",
+      "DESCRIPTION": "O agente de IA atende as ligações desta caixa primeiro, em voz, com a base de conhecimento dele. Quando o cliente pede uma pessoa, ou a IA não sabe responder, a ligação toca para a equipe como hoje.",
+      "ENABLED": {
+        "LABEL": "IA atende as ligações",
+        "HELP": "Desligado, a ligação toca direto para a equipe."
+      },
+      "AGENT": {
+        "LABEL": "Agente de IA",
+        "LINKED": "O agente ligado a esta caixa",
+        "HELP": "Usa as instruções, os horários e a base de conhecimento do agente. Fora do horário dele, a ligação toca para a equipe."
+      },
+      "GREETING": {
+        "LABEL": "Mensagem de abertura",
+        "PLACEHOLDER": "Ex.: Olá, você ligou para a Loja Exemplo. Como posso ajudar?"
+      },
+      "VOICE": {
+        "LABEL": "Voz"
+      },
+      "MAX_MINUTES": {
+        "LABEL": "Duração máxima com a IA (minutos)",
+        "HELP": "De {min} a {max}. Ao chegar no limite, a IA passa a ligação para a equipe."
+      },
+      "MAX_COST": {
+        "LABEL": "Custo máximo por ligação (US$)",
+        "HELP": "De {min} a {max}. Custo estimado da IA; os minutos da Twilio são cobrados à parte."
+      },
+      "REQUIREMENTS": "Precisa da IA ligada em Configurações › Inteligência artificial e de uma chave própria da OpenAI na conta. O custo aparece em Uso da IA.",
+      "SAVE": "Salvar atendimento por IA",
+      "SAVED": "Atendimento por voz com IA salvo",
+      "SAVE_ERROR": "Não foi possível salvar. Confira os dados."
     }
   }
 }

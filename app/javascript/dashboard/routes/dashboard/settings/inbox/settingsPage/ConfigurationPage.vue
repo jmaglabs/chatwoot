@@ -20,6 +20,7 @@ import HmacSecretKey from './components/HmacSecretKey.vue';
 import WebhookUrlField from '../components/WebhookUrlField.vue';
 import WhatsappSecretField from '../components/WhatsappSecretField.vue';
 import WahaConnection from '../channels/waha/WahaConnection.vue';
+import { WHATSAPP_WEB_PROVIDER_NAMES } from 'shared/constants/whatsappWeb';
 
 export default {
   components: {
@@ -69,6 +70,9 @@ export default {
     ...mapGetters({
       isOnChatwootCloud: 'globalConfig/isOnChatwootCloud',
     }),
+    whatsappWebProviderName() {
+      return WHATSAPP_WEB_PROVIDER_NAMES[this.inbox.provider] || 'WAHA';
+    },
     isEmbeddedSignupWhatsApp() {
       return this.inbox.provider_config?.source === 'embedded_signup';
     },
@@ -412,7 +416,11 @@ export default {
   </div>
   <div v-else-if="isAWahaWhatsAppChannel">
     <SettingsFieldSection
-      :label="$t('INBOX_MGMT.WAHA.SETTINGS_TITLE')"
+      :label="
+        $t('INBOX_MGMT.WAHA.SETTINGS_TITLE', {
+          provider: whatsappWebProviderName,
+        })
+      "
       :help-text="$t('INBOX_MGMT.WAHA.SETTINGS_DESCRIPTION')"
     >
       <WahaConnection :inbox-id="inbox.id" :phone-number="inbox.phone_number" />

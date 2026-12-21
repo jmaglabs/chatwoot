@@ -1,5 +1,5 @@
 # The WhatsApp providers listed on Super Admin > Settings > WhatsApp. Providers with a `config_key`
-# open that app config page; the others are not built yet and show as "coming soon".
+# open that app config page; those with a `qr` provider (Whatsapp::Qr) open their own settings page.
 module SuperAdmin::WhatsappProvidersHelper
   # App config pages that belong to this page: links to them point here instead.
   CONFIG_KEYS = %w[whatsapp_embedded waha].freeze
@@ -10,9 +10,9 @@ module SuperAdmin::WhatsappProvidersHelper
   PROVIDERS = [
     { key: 'meta', config_key: 'whatsapp_embedded', icon: 'i-logos-meta-icon' },
     { key: 'waha', config_key: 'waha', icon: 'i-logos-whatsapp-icon' },
-    { key: 'evolution_api', icon: 'i-lucide-message-circle-more' },
-    { key: 'z_api', icon: 'i-lucide-message-circle-more' },
-    { key: 'uazapi', icon: 'i-lucide-message-circle-more' }
+    { key: 'evolution_api', qr: 'evolution', icon: 'i-lucide-message-circle-more' },
+    { key: 'z_api', qr: 'zapi', icon: 'i-lucide-message-circle-more' },
+    { key: 'uazapi', qr: 'uazapi', icon: 'i-lucide-message-circle-more' }
   ].freeze
 
   def self.providers
@@ -20,7 +20,7 @@ module SuperAdmin::WhatsappProvidersHelper
       provider.merge(
         name: I18n.t("super_admin.whatsapp_providers.providers.#{provider[:key]}.name"),
         description: I18n.t("super_admin.whatsapp_providers.providers.#{provider[:key]}.description"),
-        configured: (configured?(provider[:config_key]) if provider[:config_key])
+        configured: provider[:qr] ? Whatsapp::Qr::Providers.available?(provider[:qr]) : (configured?(provider[:config_key]) if provider[:config_key])
       )
     end
   end
@@ -30,6 +30,13 @@ module SuperAdmin::WhatsappProvidersHelper
     when 'waha' then Whatsapp::Waha::Config.available?
     when 'whatsapp_embedded' then GlobalConfig.get('WHATSAPP_APP_ID', 'WHATSAPP_APP_SECRET', 'WHATSAPP_CONFIGURATION_ID').values.all?(&:present?)
     end
+  end
+
+  # Where a provider card opens, or nil while the provider is not built.
+  def whatsapp_provider_url(provider)
+    return super_admin_whatsapp_qr_settings_path(provider[:qr]) if provider[:qr]
+
+    super_admin_app_config_path(config: provider[:config_key]) if provider[:config_key]
   end
 
   def self.hub_config?(config_key)
@@ -76,6 +83,6 @@ module SuperAdmin::WhatsappProvidersHelper
   def whatsapp_nav_item(current_config, group_key)
     { label: t('super_admin.whatsapp_providers.title'), url: super_admin_whatsapp_providers_path, group: (t(group_key) if group_key),
       icon: 'i-logos-whatsapp-icon',
-      active: controller_name == 'whatsapp_providers' || SuperAdmin::WhatsappProvidersHelper.hub_config?(current_config) }
+      active: controller_name.in?(%w[whatsapp_providers whatsapp_qr_settings]) || SuperAdmin::WhatsappProvidersHelper.hub_config?(current_config) }
   end
 end

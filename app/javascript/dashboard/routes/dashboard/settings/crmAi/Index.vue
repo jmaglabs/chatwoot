@@ -35,6 +35,7 @@ const FEATURE_LABELS = {
   setup_assistant: () => t('CRM_AI.FEATURES.SETUP_ASSISTANT'),
   web_search: () => t('CRM_AI.FEATURES.WEB_SEARCH'),
   daily_audit: () => t('CRM_AI.FEATURES.DAILY_AUDIT'),
+  voice_call: () => t('CRM_AI.FEATURES.VOICE_CALL'),
 };
 const STATUS_LABELS = {
   pending: () => t('CRM_AI.USAGE.STATUS.PENDING'),

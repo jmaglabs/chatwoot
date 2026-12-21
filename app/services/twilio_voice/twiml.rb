@@ -4,6 +4,8 @@
 #                         until an agent accepts; the conference ends when the customer leaves
 #   agent_joins(call)     the agent who accepted joins that conference from the browser
 #   dial_number(call)     agent's browser calls the customer's number with the inbox number as caller ID
+#   ai_stream(call, token) the AI answers: Twilio streams the audio to TwilioVoice::Ai::StreamEndpoint; when the
+#                         stream ends Twilio asks the <Connect action> (TwilioVoice::Ai::Done) what comes next
 #   unavailable(locale)   nobody answered: short message, then hang up
 #   hangup / reject
 module TwilioVoice::Twiml
@@ -39,6 +41,15 @@ module TwilioVoice::Twiml
     response do |twiml|
       twiml.dial(**options) do |dial|
         dial.number(call.to_number, status_callback: channel.callback_url('status', call), status_callback_event: NUMBER_EVENTS)
+      end
+    end
+  end
+
+  def ai_stream(call, token)
+    channel = call.channel
+    response do |twiml|
+      twiml.connect(action: channel.callback_url('ai_done', call)) do |connect|
+        connect.stream(url: channel.media_stream_url) { |stream| stream.parameter(name: 'token', value: token) }
       end
     end
   end

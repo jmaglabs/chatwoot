@@ -99,6 +99,7 @@ if resource.twilio_voice?
     json.twiml_app_sid resource.channel.twiml_app_sid
     json.ring_seconds resource.channel.ring_seconds
     json.twilio_voice_webhook_urls resource.channel.webhook_urls
+    json.ai_voice_settings resource.channel.ai_voice_settings
   end
 end
 
@@ -168,6 +169,8 @@ if resource.whatsapp?
     provider_config = resource.channel.try(:provider_config)
     # WAHA webhook token and HMAC key never leave the server.
     provider_config = provider_config.to_h.except('webhook_token', 'hmac_key') if resource.channel.try(:waha?)
+    # Neither do the instance token and webhook secrets of Evolution API, Uazapi and Z-API inboxes.
+    provider_config = provider_config.to_h.except(*WhatsappQrSession::QR_SECRET_CONFIG_KEYS) if resource.channel.try(:qr_provider?)
     # The access token, the app secret and the old per-inbox verify token never go in this payload (it is cached in
     # the browser): the page shows only whether they are set, and an administrator fetches one on demand (eye or
     # Copy) from inboxes/:id/whatsapp_secret.

@@ -8,10 +8,12 @@
 #   POST /twilio/voice/:webhook_token/dial_complete <Dial action> of an outbound call
 #   POST /twilio/voice/:webhook_token/conference    conference events of a received or transferred call
 #   POST /twilio/voice/:webhook_token/recording     recording ready
+#   POST /twilio/voice/:webhook_token/ai_done       <Connect action> of a call the AI answered (TwilioVoice::Ai::Done)
+#   GET  /twilio/voice/:webhook_token/media_stream  its audio WebSocket: TwilioVoice::Ai::StreamEndpoint, not this controller
 class Twilio::VoiceCallsController < ApplicationController
   include TwilioWebhookVerification
 
-  CALL_EVENTS = %w[status dial_complete conference recording].freeze
+  CALL_EVENTS = %w[status dial_complete conference recording ai_done].freeze
 
   before_action :find_target
   before_action :verify_request!
@@ -24,8 +26,9 @@ class Twilio::VoiceCallsController < ApplicationController
     render_twiml(TwilioVoice::Inbound.new(channel: @channel, params: twilio_params).perform)
   end
 
-  def event
+  def event # rubocop:disable Metrics/CyclomaticComplexity
     return head(:not_found) unless CALL_EVENTS.include?(params[:event])
+    return render_twiml(TwilioVoice::Ai::Done.new(@call).perform) if params[:event] == 'ai_done'
 
     updater = TwilioVoice::StatusUpdate.new(@call, twilio_params)
     case params[:event]

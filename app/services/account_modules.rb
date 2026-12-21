@@ -45,7 +45,11 @@ module AccountModules
   WHATSAPP_PROVIDERS = {
     'whatsapp_cloud' => 'channel_whatsapp_cloud',
     'default' => 'channel_whatsapp_cloud',
-    'waha' => 'channel_whatsapp_waha'
+    'waha' => 'channel_whatsapp_waha',
+    # WhatsApp Web through Evolution API, Uazapi and Z-API: the same module as WAHA.
+    'evolution' => 'channel_whatsapp_waha',
+    'uazapi' => 'channel_whatsapp_waha',
+    'zapi' => 'channel_whatsapp_waha'
   }.freeze
 
   # Which module sends each CrmOutboundMessage source_type (campaign and test have none).

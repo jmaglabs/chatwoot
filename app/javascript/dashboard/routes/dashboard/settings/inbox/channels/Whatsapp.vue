@@ -15,6 +15,10 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { META_RESTRICTION_STATUS_URL } from 'dashboard/constants/globals';
 import { whatsappProviderModule } from 'dashboard/helper/accountModules';
+import {
+  WHATSAPP_QR_PROVIDERS,
+  WHATSAPP_WEB_PROVIDER_NAMES,
+} from 'shared/constants/whatsappWeb';
 
 const route = useRoute();
 const router = useRouter();
@@ -34,6 +38,9 @@ const PROVIDER_TYPES = {
   WHATSAPP_MANUAL: 'whatsapp_manual',
   THREE_SIXTY_DIALOG: '360dialog',
   WAHA: 'waha',
+  EVOLUTION: 'evolution',
+  ZAPI: 'zapi',
+  UAZAPI: 'uazapi',
   // Steps of the picker: each one lists the providers of its group.
   OFFICIAL: 'official',
   UNOFFICIAL: 'unofficial',
@@ -43,6 +50,14 @@ const PROVIDER_TYPES = {
 const isWahaAvailable = computed(
   () => window.chatwootConfig?.wahaEnabled === 'true'
 );
+// Evolution API, Uazapi and Z-API set up in the Super Admin (their keys stay there too).
+const availableQrProviders = computed(() => {
+  const providers = window.chatwootConfig?.whatsappQrProviders;
+  return Array.isArray(providers) ? providers : [];
+});
+const isQrProviderAvailable = provider =>
+  availableQrProviders.value.includes(provider);
+const isQrProvider = provider => WHATSAPP_QR_PROVIDERS.includes(provider);
 
 const hasWhatsappAppId = computed(() => {
   return (
@@ -173,28 +188,33 @@ const unofficialProviderCards = computed(() => [
       : t('INBOX_MGMT.ADD.WHATSAPP.PICKER.NOT_CONFIGURED'),
     badgeColor: 'amber',
   },
-  // Not built yet: shown so admins know they are coming.
+  // Shown even when not set up, so admins know they exist.
   ...[
-    {
-      key: 'evolution_api',
-      title: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.EVOLUTION_API'),
-    },
-    { key: 'z_api', title: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.Z_API') },
-    { key: 'uazapi', title: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.UAZAPI') },
-  ].map(provider => ({
-    ...provider,
-    description: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.COMING_SOON_DESC'),
-    icon: 'i-lucide-message-circle-more',
-    disabled: true,
-    badge: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.COMING_SOON'),
-  })),
+    { key: PROVIDER_TYPES.EVOLUTION, label: 'EVOLUTION_API' },
+    { key: PROVIDER_TYPES.ZAPI, label: 'Z_API' },
+    { key: PROVIDER_TYPES.UAZAPI, label: 'UAZAPI' },
+  ].map(({ key, label }) => {
+    const available = isQrProviderAvailable(key);
+    return {
+      key,
+      title: t(`INBOX_MGMT.ADD.WHATSAPP.PICKER.${label}`),
+      description: available
+        ? t(`INBOX_MGMT.ADD.WHATSAPP.PICKER.${label}_DESC`)
+        : t('INBOX_MGMT.ADD.WHATSAPP.PICKER.QR_NOT_CONFIGURED', {
+            provider: WHATSAPP_WEB_PROVIDER_NAMES[key],
+          }),
+      icon: 'i-lucide-message-circle-more',
+      disabled: !available,
+      badge: available
+        ? ''
+        : t('INBOX_MGMT.ADD.WHATSAPP.PICKER.NOT_CONFIGURED'),
+      badgeColor: 'amber',
+    };
+  }),
 ]);
 
 const unofficialProviders = computed(() =>
-  unofficialProviderCards.value.filter(
-    provider =>
-      provider.key !== PROVIDER_TYPES.WAHA || isProviderOn(provider.key)
-  )
+  unofficialProviderCards.value.filter(provider => isProviderOn(provider.key))
 );
 
 // Group steps check their own cards; a configuration step checks its provider.
@@ -442,6 +462,26 @@ const handleManualLinkClick = () => {
             selectedProvider === PROVIDER_TYPES.WAHA && isWahaAvailable
           "
         />
+        <WahaWhatsapp
+          v-else-if="
+            isQrProvider(selectedProvider) &&
+            isQrProviderAvailable(selectedProvider)
+          "
+          :key="selectedProvider"
+          :provider="selectedProvider"
+        />
+        <Banner
+          v-else-if="isQrProvider(selectedProvider)"
+          color="amber"
+          class="w-full"
+          data-test-id="whatsapp-qr-not-configured"
+        >
+          {{
+            $t('INBOX_MGMT.ADD.WHATSAPP.PICKER.QR_NOT_CONFIGURED', {
+              provider: WHATSAPP_WEB_PROVIDER_NAMES[selectedProvider],
+            })
+          }}
+        </Banner>
         <CloudWhatsapp v-else />
       </div>
     </div>

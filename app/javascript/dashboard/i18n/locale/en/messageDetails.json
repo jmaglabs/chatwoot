@@ -36,12 +36,18 @@
     "PLATFORM_ID_HINT": {
       "WHATSAPP_CLOUD": "WhatsApp message id (wamid)",
       "WAHA": "Message id in WAHA",
+      "EVOLUTION": "Message id in Evolution API",
+      "UAZAPI": "Message id in Uazapi",
+      "ZAPI": "Message id in Z-API",
       "EMAIL": "Message-ID header of the e-mail",
       "DEFAULT": "Id returned by the platform"
     },
     "CHANNELS": {
       "WHATSAPP_CLOUD": "WhatsApp (official API)",
       "WAHA": "WhatsApp (WAHA)",
+      "EVOLUTION": "WhatsApp (Evolution API)",
+      "UAZAPI": "WhatsApp (Uazapi)",
+      "ZAPI": "WhatsApp (Z-API)",
       "WHATSAPP": "WhatsApp",
       "EMAIL": "E-mail",
       "WEB_WIDGET": "Website chat",

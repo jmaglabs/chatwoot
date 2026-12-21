@@ -24,6 +24,7 @@ RSpec.describe WebhookAudits::Content do
                         "&api_key=#{filtered}&key=#{filtered}&page=2")
       expect(described_class.path('/webhooks/telegram/123456:fixture-bot-token')).to eq("/webhooks/telegram/#{filtered}")
       expect(described_class.path('/webhooks/waha/fixture-waha-token', 'token=x')).to eq("/webhooks/waha/#{filtered}?token=#{filtered}")
+      expect(described_class.path('/webhooks/whatsapp_qr/evolution/fixture-qr-token')).to eq("/webhooks/whatsapp_qr/evolution/#{filtered}")
       expect(described_class.path('/webhooks/whatsapp/+5511999999999')).to eq('/webhooks/whatsapp/+5511999999999')
     end
   end

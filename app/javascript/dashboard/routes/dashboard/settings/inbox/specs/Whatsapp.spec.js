@@ -161,7 +161,7 @@ describe('WhatsApp inbox setup', () => {
         .findAllComponents({ name: 'ChannelSelector' })
         .map(selector => selector.props('title'));
 
-    it('lists WAHA and the coming soon providers in the unofficial group', () => {
+    it('lists WAHA, Evolution API, Z-API and Uazapi in the unofficial group', () => {
       const wrapper = mountSetup({
         quickSetupEnabled: false,
         query: { provider: 'unofficial' },
@@ -169,14 +169,88 @@ describe('WhatsApp inbox setup', () => {
 
       expect(
         selectors(wrapper).map(selector => selector.attributes('data-provider'))
-      ).toEqual(['waha', 'evolution_api', 'z_api', 'uazapi']);
-      ['evolution_api', 'z_api', 'uazapi'].forEach(key => {
+      ).toEqual(['waha', 'evolution', 'zapi', 'uazapi']);
+      ['evolution', 'zapi', 'uazapi'].forEach(key => {
         const card = selectorFor(wrapper, key);
         expect(card.attributes('disabled')).toBe('true');
         expect(card.props('badge')).toBe(
-          'INBOX_MGMT.ADD.WHATSAPP.PICKER.COMING_SOON'
+          'INBOX_MGMT.ADD.WHATSAPP.PICKER.NOT_CONFIGURED'
+        );
+        expect(card.props('description')).toBe(
+          'INBOX_MGMT.ADD.WHATSAPP.PICKER.QR_NOT_CONFIGURED'
         );
       });
+    });
+
+    it('turns on only the providers the Super Admin set up', () => {
+      vi.stubGlobal('chatwootConfig', {
+        whatsappAppId: 'test-app',
+        whatsappQrProviders: ['zapi'],
+      });
+      const wrapper = mountSetup({
+        quickSetupEnabled: false,
+        query: { provider: 'unofficial' },
+      });
+
+      const zapi = selectorFor(wrapper, 'zapi');
+      expect(zapi.attributes('disabled')).toBe('false');
+      expect(zapi.props('badge')).toBe('');
+      expect(zapi.props('description')).toBe(
+        'INBOX_MGMT.ADD.WHATSAPP.PICKER.Z_API_DESC'
+      );
+      expect(selectorFor(wrapper, 'evolution').attributes('disabled')).toBe(
+        'true'
+      );
+
+      zapi.vm.$emit('click');
+      expect(push).toHaveBeenCalledWith({
+        name: 'whatsapp',
+        params: {},
+        query: { provider: 'zapi' },
+      });
+    });
+
+    it.each(['evolution', 'zapi', 'uazapi'])(
+      'opens the QR form for %s only while it is set up',
+      provider => {
+        const off = mountSetup({
+          quickSetupEnabled: false,
+          query: { provider },
+        });
+        expect(off.findComponent(WahaWhatsapp).exists()).toBe(false);
+        expect(
+          off.find('[data-test-id="whatsapp-qr-not-configured"]').exists()
+        ).toBe(true);
+
+        vi.stubGlobal('chatwootConfig', {
+          whatsappAppId: 'test-app',
+          whatsappQrProviders: [provider],
+        });
+        const on = mountSetup({
+          quickSetupEnabled: false,
+          query: { provider },
+        });
+        const form = on.findComponent(WahaWhatsapp);
+        expect(form.exists()).toBe(true);
+        expect(form.props('provider')).toBe(provider);
+      }
+    );
+
+    it('hides the QR providers when the WhatsApp Web resource is off', () => {
+      vi.stubGlobal('chatwootConfig', {
+        whatsappAppId: 'test-app',
+        whatsappQrProviders: ['evolution', 'zapi', 'uazapi'],
+      });
+      const wrapper = mountSetup({
+        quickSetupEnabled: false,
+        query: { provider: 'evolution' },
+        offModules: ['channel_whatsapp_waha'],
+      });
+
+      expect(wrapper.findComponent(WahaWhatsapp).exists()).toBe(false);
+      expect(
+        wrapper.find('[data-test-id="whatsapp-provider-off"]').exists()
+      ).toBe(true);
     });
 
     it('shows WAHA turned off with a notice until the Super Admin sets it up', () => {

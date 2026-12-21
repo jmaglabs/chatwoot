@@ -1,0 +1,67 @@
+require 'rails_helper'
+
+RSpec.describe TwilioVoice::Ai::Setup do
+  include_context 'with Twilio voice encryption'
+
+  let(:account) { create(:account) }
+  let(:channel) { create(:channel_twilio_voice, account: account) }
+  let(:agent) { create(:crm_ai_agent, account: account, name: 'Sofia', instructions: 'Atenda a Loja Exemplo.') }
+  let(:key) { instance_double(CrmAiProviderKey, api_key: 'fixture-openai-key', api_base_url: nil) }
+  let(:setup) { described_class.new(channel: channel) }
+
+  before do
+    create(:crm_ai_setting, :active, account: account)
+    CrmAiAgentInbox.create!(crm_ai_agent: agent, inbox: channel.inbox)
+    allow(CrmAiProviderKey).to receive(:for).with(account, 'openai').and_return(key)
+    channel.update!(ai_voice_settings: { enabled: true })
+  end
+
+  it 'answers with the agent linked to the inbox when everything is on' do
+    expect(setup.problem).to be_nil
+    expect(setup.agent).to eq(agent)
+    expect([setup.api_key, setup.model, setup.voice, setup.language]).to eq(['fixture-openai-key', 'gpt-realtime-2.1-mini', 'marin', 'pt-BR'])
+  end
+
+  it 'uses the agent chosen in the inbox' do
+    other = create(:crm_ai_agent, account: account, name: 'Bruno')
+    channel.update!(ai_voice_settings: { agent_id: other.id })
+
+    expect(described_class.new(channel: channel.reload).agent).to eq(other)
+  end
+
+  it 'says why the AI does not answer' do
+    expect(described_class.new(channel: build(:channel_twilio_voice, account: account)).problem).to eq('disabled')
+
+    agent.update_columns(enabled: false) # rubocop:disable Rails/SkipsModelValidations
+    expect(described_class.new(channel: channel).problem).to eq('no_agent')
+
+    agent.update_columns(enabled: true) # rubocop:disable Rails/SkipsModelValidations
+    allow(CrmAiProviderKey).to receive(:for).and_return(nil)
+    expect(described_class.new(channel: channel).problem).to eq('no_key')
+
+    allow(CrmAiProviderKey).to receive(:for).and_return(instance_double(CrmAiProviderKey, api_key: 'k', api_base_url: 'https://proxy.example'))
+    expect(described_class.new(channel: channel).problem).to eq('custom_endpoint')
+
+    CrmAiSetting.for(account).update!(enabled: false)
+    expect(described_class.new(channel: channel).problem).to eq('ai_off')
+  end
+
+  it 'does not answer a conversation that is already with people' do
+    conversation = create(:conversation, account: account, inbox: channel.inbox)
+    CrmAiHandoff.create!(account_id: account.id, conversation: conversation, crm_ai_agent: agent, reason: 'customer_asked', status: 'open')
+
+    expect(described_class.new(channel: channel, conversation: conversation).problem).to eq('handed_off')
+  end
+
+  it 'refuses a call that the monthly budget cannot pay' do
+    allow(Crm::Ai::Budget).to receive(:new).with(account).and_return(instance_double(Crm::Ai::Budget, allowed?: false))
+
+    expect(setup.problem).to eq('over_budget')
+  end
+
+  it 'builds voice instructions with the agent, the rules and the tools' do
+    expect(setup.instructions).to include('You are Sofia', 'Brazilian Portuguese', 'This is a voice call', 'transfer_to_human',
+                                          'end_call', '## Now', 'Atenda a Loja Exemplo.')
+    expect(setup.tools.pluck(:name)).to eq(%w[transfer_to_human end_call])
+  end
+end

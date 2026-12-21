@@ -3,6 +3,7 @@
 // hubs (usePolicy.shouldShow) and its routes show "module not available"
 // (Dashboard.vue). Turning it off deletes nothing.
 import { ACCOUNT_MODULE_FLAGS } from 'dashboard/featureFlags';
+import { isWhatsappWebProvider } from 'shared/constants/whatsappWeb';
 
 export const isAccountModuleFlag = flag => ACCOUNT_MODULE_FLAGS.includes(flag);
 
@@ -57,6 +58,10 @@ export const WHATSAPP_PROVIDER_MODULES = {
   '360dialog': 'channel_whatsapp_cloud',
   twilio: 'channel_twilio',
   waha: 'channel_whatsapp_waha',
+  // Evolution API, Uazapi and Z-API share the WAHA resource (WhatsApp by QR code).
+  evolution: 'channel_whatsapp_waha',
+  uazapi: 'channel_whatsapp_waha',
+  zapi: 'channel_whatsapp_waha',
   unofficial: 'channel_whatsapp_waha',
 };
 
@@ -82,7 +87,7 @@ const INBOX_CHANNEL_MODULES = {
 export const inboxChannelModule = inbox => {
   if (!inbox?.channel_type) return null;
   if (inbox.channel_type === 'Channel::Whatsapp') {
-    if (inbox.provider === 'waha') return 'channel_whatsapp_waha';
+    if (isWhatsappWebProvider(inbox.provider)) return 'channel_whatsapp_waha';
     if (inbox.provider_config?.source === 'embedded_signup')
       return 'channel_whatsapp_embedded';
     return 'channel_whatsapp_cloud';

@@ -111,10 +111,13 @@ class TwilioVoice::StatusUpdate
   end
 
   # Outbound: a completed customer leg was answered even if the `answered` event got lost.
+  # Inbound answered by the AI and not passed to the agents: answered when the AI picked up.
   def backfill_answer(seconds)
-    return unless @call.outbound? && @call.answered_at.blank? && seconds.to_i.positive?
+    return if @call.answered_at.present?
+    return @call.update!(answered_at: seconds.seconds.ago) if @call.outbound? && seconds.to_i.positive?
 
-    @call.update!(answered_at: seconds.seconds.ago)
+    ai = @call.details['ai'].to_h
+    @call.update!(answered_at: Time.zone.at(ai['started_at'].to_i)) if @call.inbound? && ai['started_at'].present? && ai['handed_off_at'].blank?
   end
 
   def notify

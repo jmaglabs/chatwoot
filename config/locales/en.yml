@@ -289,6 +289,11 @@ en:
       waha:
         not_configured: 'WAHA is not configured. Ask your Super Admin to set it up in Settings > WhatsApp > WAHA.'
         templates_unsupported: 'WAHA inboxes do not support WhatsApp templates. Send a regular message instead.'
+      qr:
+        not_configured: '%{provider} is not configured. Ask your Super Admin to set it up in Settings > WhatsApp > %{provider}.'
+        instance_invalid: 'Type the %{provider} instance ID and token shown on the %{provider} panel.'
+        encryption_unavailable: 'This installation cannot store keys yet: encryption is not configured. Ask your Super Admin.'
+        templates_unsupported: 'WhatsApp inboxes connected by QR code do not support WhatsApp templates. Send a regular message instead.'
       contact_info_request:
         unsupported_provider: 'Contact information requests are currently available only for WhatsApp Cloud inboxes.'
         phone_already_available: 'This contact already has a phone number.'
@@ -1667,6 +1672,61 @@ en:
         uazapi:
           name: 'Uazapi'
           description: 'Connect numbers through a Uazapi server.'
+    whatsapp_qr:
+      form_title: 'Connection'
+      save: 'Save'
+      saved: 'Settings saved.'
+      not_saved: 'The settings were not saved. Check the fields below.'
+      key_saved: 'Saved key ending in %{hint}'
+      key_keep: 'Leave the key blank to keep the saved one. If you change the server address, type the key again.'
+      fields:
+        enabled: 'Enabled'
+        api_url: 'Server URL'
+        api_key: 'Key'
+      hints:
+        enabled: 'Shows the %{provider} option when an account creates a WhatsApp inbox. Needs the URL and the key below.'
+      next_steps:
+        title: 'Next steps'
+      test:
+        button: 'Test connection'
+        success: '%{provider} answered: %{details}.'
+        failure: 'Could not reach %{provider}: %{error}'
+        instances:
+          one: '1 instance on the server'
+          other: '%{count} instances on the server'
+      errors:
+        url_invalid: 'Type a full address that starts with https:// (or http://), without user or password.'
+        key_required: 'Type the key.'
+        key_invalid: 'The key cannot have spaces and must have at most 512 characters.'
+        encryption_unavailable: 'Encryption is not configured on this installation (ACTIVE_RECORD_ENCRYPTION_* variables), so the key cannot be stored.'
+      providers:
+        evolution:
+          description: 'Connect numbers through your Evolution API server by scanning a QR code. Chatwoot creates one instance per inbox.'
+          url_hint: 'Address of your Evolution API server. Chatwoot must reach it, and Evolution API must reach Chatwoot.'
+          url_placeholder: 'https://evolution.example.com'
+          key_hint: 'Global API key of the server (AUTHENTICATION_API_KEY), sent in the apikey header.'
+          steps:
+            - 'Type the server URL and the global key, tick Enabled and click Save.'
+            - 'Click Test connection to check that Chatwoot reaches the server.'
+            - 'In the account, open Settings > Inboxes > Add inbox > WhatsApp > Evolution API and scan the QR code with the phone.'
+        uazapi:
+          description: 'Connect numbers through your Uazapi server by scanning a QR code. Chatwoot creates one instance per inbox.'
+          url_hint: 'Address of your Uazapi server, for example https://yourserver.uazapi.com.'
+          url_placeholder: 'https://yourserver.uazapi.com'
+          key_hint: 'Admin token of the server (admintoken), used only to create instances. Each instance gets its own token, kept encrypted.'
+          steps:
+            - 'Type the server URL and the admin token, tick Enabled and click Save.'
+            - 'Click Test connection to check that Chatwoot reaches the server.'
+            - 'In the account, open Settings > Inboxes > Add inbox > WhatsApp > Uazapi and scan the QR code with the phone.'
+        zapi:
+          description: 'Connect numbers through Z-API instances by scanning a QR code. Instances are created on the Z-API panel.'
+          url_hint: 'Z-API address. Keep https://api.z-api.io unless Z-API gave you another one.'
+          url_placeholder: 'https://api.z-api.io'
+          key_hint: 'Account security token (Client-Token), on the Z-API panel under Security. It is sent with every request.'
+          steps:
+            - 'Type the account security token, tick Enabled and click Save. Z-API has no test without an instance: the inbox screen shows whether it connects.'
+            - 'On the Z-API panel, create an instance and copy its ID and token.'
+            - 'In the account, open Settings > Inboxes > Add inbox > WhatsApp > Z-API, paste the instance ID and token and scan the QR code with the phone.'
     whatsapp_webhook:
       title: 'Single webhook URL'
       description: 'One callback URL and one verify token for every official WhatsApp Cloud number of this installation. Each message goes to the right inbox and account.'

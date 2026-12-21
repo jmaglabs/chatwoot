@@ -171,6 +171,7 @@ en:
       reply_limit: "AI reply limit"
       audio_unread: "The AI could not listen to an audio"
       photo_unread: "The AI could not see a photo"
+      tool_failed: "An AI tool failed"
       chatbot: "The chatbot passed the conversation on"
       case_escalated: "The team passed a case to a person"
       followup: "Follow-up sequence"

@@ -83,6 +83,13 @@ const statusLabel = computed(() =>
   t(`MESSAGE_DETAILS.STATUS.${upper(details.value?.status)}`)
 );
 
+// Channel names and id hints of the WhatsApp providers linked by QR code.
+const WHATSAPP_QR_KEYS = {
+  evolution: 'EVOLUTION',
+  uazapi: 'UAZAPI',
+  zapi: 'ZAPI',
+};
+
 const channelKey = computed(() => {
   const { type, provider } = details.value?.channel || {};
   const byType = {
@@ -101,6 +108,7 @@ const channelKey = computed(() => {
   if (type === 'Channel::Whatsapp') {
     if (provider === 'whatsapp_cloud') return 'WHATSAPP_CLOUD';
     if (provider === 'waha') return 'WAHA';
+    if (WHATSAPP_QR_KEYS[provider]) return WHATSAPP_QR_KEYS[provider];
     return 'WHATSAPP';
   }
   return byType[type] || null;
@@ -113,7 +121,12 @@ const channelLabel = computed(() => {
 });
 
 const platformIdHint = computed(() => {
-  const key = ['WHATSAPP_CLOUD', 'WAHA', 'EMAIL'].includes(channelKey.value)
+  const key = [
+    'WHATSAPP_CLOUD',
+    'WAHA',
+    ...Object.values(WHATSAPP_QR_KEYS),
+    'EMAIL',
+  ].includes(channelKey.value)
     ? channelKey.value
     : 'DEFAULT';
   return t(`MESSAGE_DETAILS.PLATFORM_ID_HINT.${key}`);

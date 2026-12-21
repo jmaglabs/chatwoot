@@ -40,7 +40,8 @@
       "TEST": "Teste de agente",
       "SETUP_ASSISTANT": "Configuração inicial",
       "WEB_SEARCH": "Pesquisa na web",
-      "DAILY_AUDIT": "Auditoria dos atendimentos"
+      "DAILY_AUDIT": "Auditoria dos atendimentos",
+      "VOICE_CALL": "Ligações atendidas pela IA"
     },
     "USAGE": {
       "TITLE": "Uso recente",

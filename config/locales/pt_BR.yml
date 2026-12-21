@@ -309,6 +309,11 @@ pt_BR:
       waha:
         not_configured: 'O WAHA não está configurado. Peça ao Super Admin para configurá-lo em Configurações > WhatsApp > WAHA.'
         templates_unsupported: 'Caixas de entrada WAHA não usam modelos do WhatsApp. Envie uma mensagem comum.'
+      qr:
+        not_configured: 'O %{provider} não está configurado. Peça ao Super Admin para configurá-lo em Configurações > WhatsApp > %{provider}.'
+        instance_invalid: 'Digite o ID e o token da instância que aparecem no painel do %{provider}.'
+        encryption_unavailable: 'Esta instalação ainda não consegue guardar chaves: a criptografia não está configurada. Fale com o Super Admin.'
+        templates_unsupported: 'Caixas de entrada do WhatsApp conectadas por QR Code não usam modelos do WhatsApp. Envie uma mensagem comum.'
       contact_info_request:
         unsupported_provider: 'No momento, as solicitações de informações de contato estão disponíveis apenas para caixas de entrada do WhatsApp Cloud.'
         phone_already_available: 'Este contato já tem um número de telefone.'
@@ -1686,6 +1691,61 @@ pt_BR:
         uazapi:
           name: 'Uazapi'
           description: 'Conecte números por um servidor Uazapi.'
+    whatsapp_qr:
+      form_title: 'Conexão'
+      save: 'Salvar'
+      saved: 'Configurações salvas.'
+      not_saved: 'As configurações não foram salvas. Confira os campos abaixo.'
+      key_saved: 'Chave salva terminando em %{hint}'
+      key_keep: 'Deixe a chave em branco para manter a salva. Se mudar o endereço do servidor, digite a chave de novo.'
+      fields:
+        enabled: 'Ativado'
+        api_url: 'URL do servidor'
+        api_key: 'Chave'
+      hints:
+        enabled: 'Mostra a opção %{provider} quando uma conta cria uma caixa de entrada do WhatsApp. Precisa da URL e da chave abaixo.'
+      next_steps:
+        title: 'Próximos passos'
+      test:
+        button: 'Testar conexão'
+        success: '%{provider} respondeu: %{details}.'
+        failure: 'Não foi possível falar com o %{provider}: %{error}'
+        instances:
+          one: '1 instância no servidor'
+          other: '%{count} instâncias no servidor'
+      errors:
+        url_invalid: 'Digite o endereço completo, começando com https:// (ou http://), sem usuário nem senha.'
+        key_required: 'Digite a chave.'
+        key_invalid: 'A chave não pode ter espaços e deve ter no máximo 512 caracteres.'
+        encryption_unavailable: 'A criptografia não está configurada nesta instalação (variáveis ACTIVE_RECORD_ENCRYPTION_*), então a chave não pode ser guardada.'
+      providers:
+        evolution:
+          description: 'Conecte números pelo seu servidor Evolution API lendo um QR Code. O Chatwoot cria uma instância para cada caixa de entrada.'
+          url_hint: 'Endereço do seu servidor Evolution API. O Chatwoot precisa alcançá-lo, e a Evolution API precisa alcançar o Chatwoot.'
+          url_placeholder: 'https://evolution.exemplo.com'
+          key_hint: 'Chave global de API do servidor (AUTHENTICATION_API_KEY), enviada no cabeçalho apikey.'
+          steps:
+            - 'Digite a URL do servidor e a chave global, marque Ativado e clique em Salvar.'
+            - 'Clique em Testar conexão para conferir se o Chatwoot alcança o servidor.'
+            - 'Na conta, abra Configurações > Caixas de entrada > Adicionar caixa de entrada > WhatsApp > Evolution API e leia o QR Code com o celular.'
+        uazapi:
+          description: 'Conecte números pelo seu servidor Uazapi lendo um QR Code. O Chatwoot cria uma instância para cada caixa de entrada.'
+          url_hint: 'Endereço do seu servidor Uazapi, por exemplo https://seuservidor.uazapi.com.'
+          url_placeholder: 'https://seuservidor.uazapi.com'
+          key_hint: 'Token de administrador do servidor (admintoken), usado só para criar instâncias. Cada instância recebe um token próprio, guardado com criptografia.'
+          steps:
+            - 'Digite a URL do servidor e o token de administrador, marque Ativado e clique em Salvar.'
+            - 'Clique em Testar conexão para conferir se o Chatwoot alcança o servidor.'
+            - 'Na conta, abra Configurações > Caixas de entrada > Adicionar caixa de entrada > WhatsApp > Uazapi e leia o QR Code com o celular.'
+        zapi:
+          description: 'Conecte números por instâncias da Z-API lendo um QR Code. As instâncias são criadas no painel da Z-API.'
+          url_hint: 'Endereço da Z-API. Mantenha https://api.z-api.io, a menos que a Z-API tenha passado outro.'
+          url_placeholder: 'https://api.z-api.io'
+          key_hint: 'Token de segurança da conta (Client-Token), no painel da Z-API em Segurança. Ele vai em todas as chamadas.'
+          steps:
+            - 'Digite o token de segurança da conta, marque Ativado e clique em Salvar. A Z-API não tem teste sem instância: a tela da caixa de entrada mostra se conectou.'
+            - 'No painel da Z-API, crie uma instância e copie o ID e o token dela.'
+            - 'Na conta, abra Configurações > Caixas de entrada > Adicionar caixa de entrada > WhatsApp > Z-API, cole o ID e o token da instância e leia o QR Code com o celular.'
     whatsapp_webhook:
       title: 'URL única do webhook'
       description: 'Uma URL de retorno e um token de verificação para todos os números oficiais do WhatsApp Cloud desta instalação. Cada mensagem vai para a caixa de entrada e a conta certas.'

@@ -108,7 +108,7 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
 
   # Received calls still ringing, plus the ones being transferred to this agent.
   def waiting_for_agent(calls)
-    ringing = calls.inbound.where(status: 'ringing', created_at: Channel::TwilioVoice::RING_SECONDS.max.seconds.ago..)
+    ringing = calls.inbound.ringing_since(Channel::TwilioVoice::RING_SECONDS.max.seconds.ago)
     ringing.or(calls.merge(TwilioVoiceCall.transfer_ringing.transferring_to(Current.user.id)))
   end
 

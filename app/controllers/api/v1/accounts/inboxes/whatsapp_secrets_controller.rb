@@ -30,7 +30,7 @@ class Api::V1::Accounts::Inboxes::WhatsappSecretsController < Api::V1::Accounts:
   def fetch_inbox
     @inbox = Current.account.inboxes.find(params[:inbox_id])
     @channel = @inbox.channel
-    head :not_found unless @channel.is_a?(Channel::Whatsapp) && !@channel.waha?
+    head :not_found unless @channel.is_a?(Channel::Whatsapp) && !@channel.whatsapp_web?
   end
 
   # The verify token is the Super Admin one, the same for every WhatsApp Cloud number. The access token and the

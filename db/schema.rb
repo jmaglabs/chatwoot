@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_26_200000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_27_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -788,6 +788,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_26_200000) do
     t.integer "ring_seconds", default: 25, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "ai_voice_settings", default: {}, null: false
     t.index ["account_id"], name: "index_channel_twilio_voice_on_account_id"
     t.index ["phone_number"], name: "index_channel_twilio_voice_on_phone_number", unique: true
     t.index ["webhook_token"], name: "index_channel_twilio_voice_on_webhook_token", unique: true

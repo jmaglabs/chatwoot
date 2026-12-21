@@ -4,7 +4,7 @@
                       icon: "i-logos-whatsapp-icon" do %>
   <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
     <% @providers.each do |provider| %>
-      <% url = super_admin_app_config_path(config: provider[:config_key]) if provider[:config_key] %>
+      <% url = whatsapp_provider_url(provider) %>
       <%= content_tag (url ? :a : :div),
                       href: url,
                       class: class_names("rounded-xl border border-n-weak bg-n-solid-1 group flex items-start gap-3 p-4",

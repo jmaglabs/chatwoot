@@ -315,8 +315,10 @@
           "WAHA_NOT_CONFIGURED": "Peça ao administrador para configurar o WAHA no Super Admin.",
           "NOT_CONFIGURED": "Não configurado",
           "DISABLED": "Desativado",
-          "COMING_SOON": "Em breve",
-          "COMING_SOON_DESC": "Ainda não disponível",
+          "QR_NOT_CONFIGURED": "Peça ao administrador para configurar o {provider} no Super Admin.",
+          "EVOLUTION_API_DESC": "Seu servidor Evolution API: uma instância por caixa de entrada",
+          "Z_API_DESC": "Uma instância criada no painel da Z-API",
+          "UAZAPI_DESC": "Seu servidor Uazapi: uma instância por caixa de entrada",
           "EVOLUTION_API": "Evolution API",
           "Z_API": "Z-API",
           "UAZAPI": "Uazapi"
@@ -1935,6 +1937,25 @@
       "TIKTOK": "TikTok",
       "VOICE": "Voz"
     },
+    "WHATSAPP_QR": {
+      "DESCRIPTION": {
+        "EVOLUTION": "Conecte um número de WhatsApp comum ou Business pelo servidor Evolution API configurado pelo Super Admin. Depois de criar a caixa de entrada, leia o QR Code com o celular.",
+        "UAZAPI": "Conecte um número de WhatsApp comum ou Business pelo servidor Uazapi configurado pelo Super Admin. Depois de criar a caixa de entrada, leia o QR Code com o celular.",
+        "ZAPI": "Conecte um número de WhatsApp comum ou Business por uma instância da Z-API. Crie a instância no painel da Z-API, cole o ID e o token dela abaixo e depois leia o QR Code com o celular."
+      },
+      "CREATE_ERROR": "Não foi possível criar a caixa de entrada {provider}. Tente novamente.",
+      "INSTANCE_ID": {
+        "LABEL": "ID da instância Z-API",
+        "PLACEHOLDER": "Aparece no painel da Z-API, na instância",
+        "ERROR": "Cole o ID da instância que aparece no painel da Z-API"
+      },
+      "INSTANCE_TOKEN": {
+        "LABEL": "Token da instância Z-API",
+        "PLACEHOLDER": "Aparece no painel da Z-API, ao lado do ID",
+        "HINT": "Guardado com criptografia. Ele não aparece de novo.",
+        "ERROR": "Cole o token da instância que aparece no painel da Z-API"
+      }
+    },
     "WAHA": {
       "DESCRIPTION": "Conecte um número de WhatsApp comum ou Business pelo servidor WAHA configurado pelo Super Admin. Depois de criar a caixa de entrada, leia o QR Code com o celular.",
       "PHONE_HINT": "Número que vai ler o QR Code, no formato internacional, ex.: +5511999999999.",
@@ -1946,7 +1967,7 @@
       "QR_ALT": "QR Code do WhatsApp",
       "CONTINUE": "Continuar",
       "CONTINUE_LATER": "Conectar depois e continuar",
-      "SETTINGS_TITLE": "Conexão do WhatsApp (WAHA)",
+      "SETTINGS_TITLE": "Conexão do WhatsApp ({provider})",
       "SETTINGS_DESCRIPTION": "Situação da sessão do WhatsApp desta caixa de entrada. Gere um novo QR Code quando o celular estiver desconectado.",
       "STATUS_LABEL": "Situação:",
       "STATUS": {
@@ -1968,7 +1989,7 @@
       "DISCONNECT_CONFIRM": "Clique de novo para desconectar",
       "DISCONNECT_SUCCESS": "WhatsApp desconectado.",
       "LOAD_ERROR": "Não foi possível carregar a situação da conexão do WhatsApp.",
-      "ACTION_ERROR": "O servidor WAHA não aceitou o pedido. Tente novamente.",
+      "ACTION_ERROR": "O provedor do WhatsApp não aceitou o pedido. Tente novamente.",
       "QR_EXPIRES_IN": "Expira em {time}",
       "QR_RENEWING": "Gerando um novo código…",
       "QR_PREPARING": "Gerando o QR Code…",

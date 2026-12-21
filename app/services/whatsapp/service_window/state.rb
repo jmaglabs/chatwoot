@@ -14,7 +14,7 @@ class Whatsapp::ServiceWindow::State
   # WAHA drives a regular WhatsApp account (WhatsApp Web), which has no service window.
   def self.applicable?(inbox)
     case inbox&.channel_type
-    when 'Channel::Whatsapp' then !inbox.channel.waha?
+    when 'Channel::Whatsapp' then !inbox.channel.whatsapp_web?
     when 'Channel::TwilioSms' then inbox.channel.medium == 'whatsapp'
     else false
     end
