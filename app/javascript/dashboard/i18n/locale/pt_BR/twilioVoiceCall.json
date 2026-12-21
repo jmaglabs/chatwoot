@@ -203,7 +203,7 @@
         "LABEL": "Custo máximo por ligação (US$)",
         "HELP": "De {min} a {max}. Custo estimado da IA; os minutos da Twilio são cobrados à parte."
       },
-      "REQUIREMENTS": "Precisa da IA ligada em Configurações › Inteligência artificial e de uma chave própria da OpenAI na conta. O custo aparece em Uso da IA.",
+      "REQUIREMENTS": "Precisa da IA ligada em Ver tudo em IA › Configurações da IA e de uma chave própria da OpenAI na conta. O custo aparece em Uso da IA.",
       "TAKE_MESSAGE": {
         "LABEL": "IA anota recado quando ninguém atende",
         "HELP": "Se a IA passar a ligação e ninguém da equipe atender a tempo, ela volta, anota nome, assunto e melhor horário para retorno e deixa o recado numa nota da conversa."
@@ -223,7 +223,7 @@
         "AI": "IA",
         "ERROR": "Não foi possível começar o teste. Tente de novo.",
         "ERRORS": {
-          "AI_OFF": "Ligue a IA em Configurações › Inteligência artificial para testar.",
+          "AI_OFF": "Ligue a IA em Ver tudo em IA › Configurações da IA para testar.",
           "NO_AGENT": "Escolha um agente de IA ativo para esta caixa.",
           "NO_KEY": "Cadastre a chave própria da OpenAI da conta para testar.",
           "CUSTOM_ENDPOINT": "A voz com IA funciona só com o endereço padrão da OpenAI.",
