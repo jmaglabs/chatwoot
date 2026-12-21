@@ -10,14 +10,18 @@ withFullI18n();
 
 vi.mock('dashboard/composables/usePolicy');
 
-const { role, mySummary } = vi.hoisted(() => ({
+const { role, inboxes, mySummary } = vi.hoisted(() => ({
   role: { value: 'administrator' },
+  inboxes: { value: [] },
   mySummary: vi.fn(),
 }));
-// The role of the mount: a real ref, read when the hub is created.
+// The role and inboxes of the mount: real refs, read when the hub is created.
 vi.mock('dashboard/composables/store', async () => {
   const { ref } = await import('vue');
-  return { useMapGetter: () => ref(role.value) };
+  return {
+    useMapGetter: name =>
+      ref(name === 'inboxes/getInboxes' ? inboxes.value : role.value),
+  };
 });
 vi.mock('dashboard/api/crmAiAudit', () => ({ default: { mySummary } }));
 vi.mock('dashboard/composables/useAccount', () => ({
@@ -32,6 +36,7 @@ vi.mock('dashboard/composables/useAccount', () => ({
 
 const page = { template: '<div />' };
 const adminOnly = { permissions: ['administrator'] };
+const everyone = { permissions: ['administrator', 'agent'] };
 
 const buildRouter = () =>
   createRouter({
@@ -71,6 +76,30 @@ const buildRouter = () =>
         ['crm_ai_audit', 'ai-audit', adminOnly],
         ['crm_send_stop_settings', 'send-stop', adminOnly],
         ['bot_reports', 'bot-reports', adminOnly],
+        ['crm_attendance', 'attendance', everyone],
+        ['crm_goals', 'goals', everyone],
+        ['call_log', 'calls', everyone],
+        [
+          'webmail_dashboard',
+          'webmail',
+          { ...everyone, featureFlag: 'webmail' },
+        ],
+        [
+          'twilio_dialer',
+          'dialer',
+          { ...everyone, featureFlag: 'channel_twilio' },
+        ],
+        [
+          'canned_list',
+          'canned',
+          { ...everyone, featureFlag: 'canned_responses' },
+        ],
+        ['macros_wrapper', 'macros', { ...everyone, featureFlag: 'macros' }],
+        ['labels_list', 'labels', adminOnly],
+        ['automation_list', 'automation', adminOnly],
+        ['conversation_workflow_index', 'conversation-workflow', adminOnly],
+        ['assignment_policy_index', 'assignment-policy', adminOnly],
+        ['settings_templates', 'templates', adminOnly],
         [
           'copilot_settings_index',
           'copilot',
@@ -91,7 +120,9 @@ const mountHub = async ({
   flags = [],
   shared = false,
   summaryFails = false,
+  accountInboxes = [],
 } = {}) => {
+  inboxes.value = accountInboxes;
   role.value = isAdmin ? 'administrator' : 'agent';
   mySummary.mockReset();
   if (summaryFails) mySummary.mockRejectedValue(new Error('offline'));
@@ -198,6 +229,17 @@ describe('NavHub', () => {
     expect(auditHref(failed)).toBe(false);
   });
 
+  it.each([true, false])(
+    'opens the goals from the CRM hub, the only way to them (admin: %s)',
+    async isAdmin => {
+      const wrapper = await mountHub({ hub: 'crm', isAdmin });
+      expect(wrapper.text()).toContain(en.NAV_HUB.ITEMS.GOALS.TITLE);
+      expect(
+        wrapper.findAll('a').map(link => link.attributes('href'))
+      ).toContain('/app/accounts/7/goals');
+    }
+  );
+
   it('lists the follow-ups in the CRM hub, out of the AI hub', async () => {
     const titlesOf = wrapper =>
       wrapper
@@ -214,6 +256,61 @@ describe('NavHub', () => {
     const hrefs = agent.findAll('a').map(a => a.attributes('href'));
     expect(hrefs).toContain('/app/accounts/7/followups/queue');
     expect(hrefs).not.toContain('/app/accounts/7/followups');
+  });
+
+  describe('service hub', () => {
+    const flags = ['webmail', 'channel_twilio', 'canned_responses', 'macros'];
+    const voice = [{ id: 3, channel_type: 'Channel::TwilioVoice' }];
+    const hrefsOf = (wrapper, section) =>
+      wrapper
+        .findAll(`[data-hub-section="${section}"] a`)
+        .map(a => a.attributes('href').split('/').pop());
+
+    it('shows the daily screens and the settings to an administrator', async () => {
+      const wrapper = await mountHub({
+        hub: 'service',
+        flags,
+        accountInboxes: voice,
+      });
+      expect(wrapper.find('h1').text()).toBe(en.NAV_HUB.SERVICE.TITLE);
+      expect(hrefsOf(wrapper, 'SERVICE_DAY')).toEqual([
+        'dashboard',
+        'attendance',
+        'calls',
+        'webmail',
+        'dialer',
+      ]);
+      expect(hrefsOf(wrapper, 'SERVICE_SETUP')).toEqual([
+        'canned',
+        'macros',
+        'labels',
+        'automation',
+        'conversation-workflow',
+        'assignment-policy',
+        'templates',
+      ]);
+    });
+
+    it('shows an agent only quick replies and macros among the settings', async () => {
+      const wrapper = await mountHub({ hub: 'service', isAdmin: false, flags });
+      expect(hrefsOf(wrapper, 'SERVICE_SETUP')).toEqual(['canned', 'macros']);
+    });
+
+    it('shows the Discador only with a Twilio voice inbox and its resource', async () => {
+      const noInbox = await mountHub({ hub: 'service', flags });
+      expect(hrefsOf(noInbox, 'SERVICE_DAY')).not.toContain('dialer');
+      const resourceOff = await mountHub({
+        hub: 'service',
+        accountInboxes: voice,
+      });
+      // Every module off: only the screens without a resource are left.
+      expect(hrefsOf(resourceOff, 'SERVICE_DAY')).toEqual([
+        'dashboard',
+        'attendance',
+        'calls',
+      ]);
+      expect(hrefsOf(resourceOff, 'SERVICE_SETUP')).not.toContain('macros');
+    });
   });
 
   it('lists the AI screens out of the sidebar as cards, for administrators only', async () => {

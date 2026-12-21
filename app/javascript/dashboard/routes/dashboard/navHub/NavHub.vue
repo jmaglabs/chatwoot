@@ -12,6 +12,7 @@ import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
 import Icon from 'next/icon/Icon.vue';
 import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
 import { hubSections, isNavHub } from 'dashboard/helper/navigationHubs';
+import { INBOX_TYPES } from 'dashboard/helper/inbox';
 
 const route = useRoute();
 const router = useRouter();
@@ -19,6 +20,7 @@ const { t } = useI18n();
 const { shouldShow } = usePolicy();
 const { accountScopedRoute } = useAccount();
 const currentRole = useMapGetter('getCurrentRole');
+const inboxes = useMapGetter('inboxes/getInboxes');
 
 const hub = computed(() =>
   isNavHub(route.params.hub) ? route.params.hub : 'crm'
@@ -51,6 +53,11 @@ watch(
   { immediate: true }
 );
 
+// Same rule as the sidebar: the Discador only with a Twilio voice inbox.
+const hasTwilioVoiceInboxes = computed(() =>
+  inboxes.value.some(inbox => inbox.channel_type === INBOX_TYPES.TWILIO_VOICE)
+);
+
 const canOpen = item => {
   if (item.href) return true;
   if (
@@ -60,6 +67,7 @@ const canOpen = item => {
   ) {
     return false;
   }
+  if (item.needsTwilioVoice && !hasTwilioVoiceInboxes.value) return false;
   if (!router.hasRoute(item.route)) return false;
   const { meta = {} } = router.resolve(targetOf(item));
   return shouldShow(
