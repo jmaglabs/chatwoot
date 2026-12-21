@@ -37,6 +37,19 @@ class Macro < ApplicationRecord
                      remove_assigned_team resolve_conversation snooze_conversation change_priority send_email_transcript
                      send_attachment add_private_note send_webhook_event wait_for_silence].freeze
 
+  # What each action needs in the role of who runs the macro; the others are open to everyone.
+  ACTION_PERMISSIONS = {
+    'conversation_reply' => %w[send_message send_attachment],
+    'conversation_assign' => %w[assign_team assign_agent remove_assigned_agent remove_assigned_team],
+    'conversation_update' => %w[add_label remove_label mute_conversation change_status resolve_conversation snooze_conversation change_priority],
+    'conversation_export' => %w[send_email_transcript]
+  }.freeze
+
+  def self.permissions_for(actions)
+    names = Array(actions).pluck('action_name')
+    ACTION_PERMISSIONS.select { |_, needed_by| names.intersect?(needed_by) }.keys
+  end
+
   def set_visibility(user, params)
     self.visibility = params[:visibility]
     self.visibility = :personal if user.agent?

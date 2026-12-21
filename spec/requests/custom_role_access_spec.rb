@@ -8,7 +8,7 @@ RSpec.describe 'Access of a custom role', type: :request do
   let(:agent) { create(:user, account: account, role: :agent) }
   let(:colleague) { create(:user, account: account, role: :agent) }
   let(:inbox) { create(:inbox, account: account) }
-  let(:permissions) { ['conversation_participating_manage'] }
+  let(:permissions) { %w[conversation_participating_manage conversation_reply conversation_assign] }
   let(:custom_role) { create(:custom_role, account: account, permissions: permissions) }
   let(:account_user) { agent.account_users.find_by(account: account) }
 

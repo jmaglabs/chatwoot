@@ -1,4 +1,6 @@
 class Api::V1::Accounts::Conversations::AssignmentsController < Api::V1::Accounts::Conversations::BaseController
+  before_action -> { require_team_permission!('conversation_assign') }, unless: :taking_unassigned?
+
   # assigns agent/team to a conversation
   def create
     if params.key?(:assignee_id) || agent_bot_assignment?
@@ -11,6 +13,11 @@ class Api::V1::Accounts::Conversations::AssignmentsController < Api::V1::Account
   end
 
   private
+
+  # Taking a conversation nobody has is not passing it on.
+  def taking_unassigned?
+    !agent_bot_assignment? && @conversation.assignee_id.nil? && params[:assignee_id].to_i == Current.user.id
+  end
 
   def set_agent
     resource = Conversations::AssignmentService.new(

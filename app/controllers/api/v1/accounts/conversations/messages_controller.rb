@@ -1,5 +1,6 @@
 class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::Conversations::BaseController
   before_action :ensure_api_inbox, only: :update
+  before_action -> { require_team_permission!('conversation_reply') }, only: [:create, :destroy, :retry], unless: :private_note?
 
   def index
     @messages = message_finder.perform
@@ -56,6 +57,11 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   end
 
   private
+
+  # Notes stay inside the team: who does not answer the customer can still write them.
+  def private_note?
+    action_name == 'create' ? ActiveModel::Type::Boolean.new.cast(params[:private]) : message.private?
+  end
 
   def translation_provider
     'google_translate'
