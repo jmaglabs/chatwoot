@@ -188,6 +188,20 @@ describe('TwilioCallPanel', () => {
     expect(byTestId('twilio-call-panel-ai')).toBeNull();
   });
 
+  it('shows the key the caller chose in the call menu, only when there was one', async () => {
+    await show();
+    expect(byTestId('twilio-call-panel-menu-choice')).toBeNull();
+    wrapper.unmount();
+
+    CallLogsAPI.twilioCall.mockResolvedValue({
+      data: phoneCall({ menu_choice: '2 · Suporte' }),
+    });
+    await show();
+    expect(byTestId('twilio-call-panel-menu-choice').textContent.trim()).toBe(
+      'Escolheu 2 · Suporte'
+    );
+  });
+
   it('hides the recording from who cannot hear it', async () => {
     await show(undefined, { denied: ['call_recording'] });
     expect(wrapper.findComponent(CallCaptures).exists()).toBe(false);

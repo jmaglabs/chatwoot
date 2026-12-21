@@ -789,6 +789,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_11_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.jsonb "ai_voice_settings", default: {}, null: false
+    t.jsonb "menu_settings", default: {}, null: false
     t.index ["account_id"], name: "index_channel_twilio_voice_on_account_id"
     t.index ["phone_number"], name: "index_channel_twilio_voice_on_phone_number", unique: true
     t.index ["webhook_token"], name: "index_channel_twilio_voice_on_webhook_token", unique: true
@@ -3375,6 +3376,19 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_11_100000) do
     t.index ["provider_call_id"], name: "index_twilio_voice_calls_on_provider_call_id", unique: true
   end
 
+  create_table "twilio_voice_menus", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 60, null: false
+    t.text "greeting", default: "", null: false
+    t.integer "timeout_seconds", default: 5, null: false
+    t.integer "max_attempts", default: 3, null: false
+    t.jsonb "options", default: [], null: false
+    t.jsonb "fallback", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "name"], name: "index_twilio_voice_menus_on_account_id_and_name", unique: true
+  end
+
   create_table "user_sessions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "client_id", null: false
@@ -3868,6 +3882,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_11_100000) do
   add_foreign_key "twilio_voice_calls", "inboxes", on_delete: :cascade
   add_foreign_key "twilio_voice_calls", "messages", on_delete: :nullify
   add_foreign_key "twilio_voice_calls", "users", column: "agent_id", on_delete: :nullify
+  add_foreign_key "twilio_voice_menus", "accounts", on_delete: :cascade
   add_foreign_key "user_sessions", "users"
   add_foreign_key "whatsapp_account_notices", "accounts", on_delete: :cascade
   add_foreign_key "whatsapp_flows", "accounts", on_delete: :cascade

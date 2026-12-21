@@ -169,7 +169,7 @@ const openCard = (event, call) => {
               </template>
             </p>
             <p
-              v-if="call.inbox || call.agent"
+              v-if="call.inbox || call.agent || call.menu_choice"
               class="flex flex-wrap items-center m-0 text-xs gap-x-3 gap-y-0.5 text-n-slate-11"
             >
               <span
@@ -198,6 +198,16 @@ const openCard = (event, call) => {
                   aria-hidden="true"
                 >
                   {{ call.agent.name }}
+                </span>
+              </span>
+              <span
+                v-if="call.menu_choice"
+                class="inline-flex items-center min-w-0 gap-1"
+                data-test-id="call-log-menu-choice"
+              >
+                <Icon icon="i-lucide-list-tree" class="size-3.5 shrink-0" />
+                <span class="min-w-0 [overflow-wrap:anywhere]">
+                  {{ t('CALL_MENUS.CALL.CHOSE', { choice: call.menu_choice }) }}
                 </span>
               </span>
             </p>
