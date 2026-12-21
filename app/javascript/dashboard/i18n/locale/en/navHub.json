@@ -256,6 +256,10 @@
         "TITLE": "Team members",
         "DESCRIPTION": "Who works here and with which role."
       },
+      "ROLES": {
+        "TITLE": "Roles",
+        "DESCRIPTION": "What each person of the team sees and does."
+      },
       "TEAMS": {
         "TITLE": "Teams",
         "DESCRIPTION": "Groups of people that share conversations."

@@ -11,17 +11,23 @@ import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 const emit = defineEmits(['add', 'import', 'export']);
 
 const { t } = useI18n();
-const { checkPermissions } = usePolicy();
+const { can } = usePolicy();
 const { isModuleOn } = useAccountModules();
 
 const contactMenuItems = computed(() => [
-  {
-    label: t('CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.ADD_CONTACT'),
-    action: 'add',
-    value: 'add',
-    icon: 'i-lucide-plus',
-  },
-  ...(checkPermissions(['administrator', 'contact_manage'])
+  ...(can('contact_edit')
+    ? [
+        {
+          label: t(
+            'CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.ADD_CONTACT'
+          ),
+          action: 'add',
+          value: 'add',
+          icon: 'i-lucide-plus',
+        },
+      ]
+    : []),
+  ...(can('contact_export')
     ? [
         {
           label: t(
@@ -33,8 +39,7 @@ const contactMenuItems = computed(() => [
         },
       ]
     : []),
-  ...(checkPermissions(['administrator', 'contact_manage']) &&
-  isModuleOn(FEATURE_FLAGS.DATA_IMPORT)
+  ...(can('contact_import') && isModuleOn(FEATURE_FLAGS.DATA_IMPORT)
     ? [
         {
           label: t(
@@ -61,7 +66,11 @@ const handleContactAction = ({ action }) => {
 </script>
 
 <template>
-  <div v-on-clickaway="() => (showActionsDropdown = false)" class="relative">
+  <div
+    v-if="contactMenuItems.length"
+    v-on-clickaway="() => (showActionsDropdown = false)"
+    class="relative"
+  >
     <Button
       icon="i-lucide-ellipsis-vertical"
       color="slate"

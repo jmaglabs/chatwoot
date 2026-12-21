@@ -41,6 +41,10 @@ en:
         user: 'For whom'
         note: 'Note'
         cancel_on_reply: 'Cancel if the customer replies'
+      custom_role:
+        name: 'Name'
+        description: 'Description'
+        permissions: 'Permissions'
   conversation:
     invalid_list_filters: "Invalid conversation filters."
   crm_triage:
@@ -178,6 +182,11 @@ en:
     account_user:
       no_work_preference: Receive conversations or Receive voice calls must stay on
       invalid_work_preference: Receive conversations and Receive voice calls must be true or false
+      last_administrator: The account needs at least one administrator. Make someone else an administrator first.
+    custom_role:
+      conversation_level: Choose which conversations the person sees
+      in_use: There are people with this role. Choose the role they will have.
+      limit: 'This account already has %{count} roles. Delete one to create another.'
     conversation_reminder:
       remind_at_too_soon: 'Choose a time at least 1 minute from now'
       remind_at_too_far: 'Choose a time up to 366 days from now'

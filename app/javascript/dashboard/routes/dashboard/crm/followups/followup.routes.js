@@ -9,7 +9,7 @@ const administrators = {
 
 // The queue shows agents only the conversations of their inboxes.
 const everyone = {
-  permissions: ['administrator', 'agent'],
+  permissions: ['administrator', 'agent', 'custom_role'],
   featureFlag: FEATURE_FLAGS.CRM_FOLLOWUPS,
 };
 

@@ -209,11 +209,16 @@ class CallLogFinder
 
   def open_conversations
     conversations = @account.conversations
-    conversations.where(inbox_id: @user.inboxes.where(account_id: @account.id).select(:id))
-                 .or(conversations.where(team_id: @user.teams.where(account_id: @account.id).select(:id)))
+    open_to_user = conversations.where(inbox_id: @user.inboxes.where(account_id: @account.id).select(:id))
+                                .or(conversations.where(team_id: @user.teams.where(account_id: @account.id).select(:id)))
+    Conversations::RoleScope.new(account_user).apply(open_to_user)
   end
 
   def administrator?
-    @user.account_users.find_by(account_id: @account.id)&.administrator?
+    account_user&.administrator?
+  end
+
+  def account_user
+    @account_user ||= @user.account_users.find_by(account_id: @account.id)
   end
 end

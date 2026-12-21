@@ -1,3 +1,5 @@
+import { AGENT_PERMISSIONS } from 'dashboard/constants/permissions';
+
 export const hasPermissions = (
   requiredPermissions = [],
   availablePermissions = []
@@ -14,6 +16,16 @@ export const getCurrentAccount = ({ accounts } = {}, accountId = null) => {
 export const getUserPermissions = (user, accountId) => {
   const currentAccount = getCurrentAccount(user, accountId) || {};
   return currentAccount.permissions || [];
+};
+
+// What the person can do in the account: administrators everything, agents the
+// fixed list, and the rest what their role allows (AccountUser#allowed?).
+export const isAllowed = (permission, userPermissions = []) => {
+  if (userPermissions.includes('administrator')) return true;
+  if (userPermissions.includes('agent')) {
+    return AGENT_PERMISSIONS.includes(permission);
+  }
+  return userPermissions.includes(permission);
 };
 
 export const getUserRole = (user, accountId) => {

@@ -11,7 +11,7 @@ class CrmAttendancePolicy < ApplicationPolicy
     return false if account_user.blank?
     return true if account_user.administrator?
 
-    record.inbox.members.exists?(id: user.id)
+    record.inbox.members.exists?(id: user.id) && Conversations::RoleScope.new(account_user).allows?(record)
   end
 
   def transfer?

@@ -38,7 +38,10 @@ const { t } = useI18n();
 const { resolvedLocale } = useLocale();
 const route = useRoute();
 const router = useRouter();
-const { checkPermissions } = usePolicy();
+const { can } = usePolicy();
+const isSelectable = computed(() =>
+  ['contact_edit', 'contact_export', 'contact_delete'].some(can)
+);
 
 const editDialogRef = ref(null);
 const messagedId = ref(null);
@@ -111,12 +114,16 @@ const menuItems = computed(() => [
     label: t('LISTING.CONTACTS.MENU.MESSAGE'),
     icon: 'i-lucide-message-square-plus',
   },
-  {
-    key: 'edit',
-    label: t('LISTING.CONTACTS.MENU.EDIT'),
-    icon: 'i-lucide-pencil',
-  },
-  ...(checkPermissions(['administrator'])
+  ...(can('contact_edit')
+    ? [
+        {
+          key: 'edit',
+          label: t('LISTING.CONTACTS.MENU.EDIT'),
+          icon: 'i-lucide-pencil',
+        },
+      ]
+    : []),
+  ...(can('contact_delete')
     ? [
         {
           key: 'delete',
@@ -175,6 +182,7 @@ const onMenu = (key, contact) => {
 <template>
   <div>
     <ListingTable
+      :is-selectable="isSelectable"
       :columns="columns"
       :rows="contacts"
       :row-name="contactName"

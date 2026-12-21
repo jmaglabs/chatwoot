@@ -2,6 +2,7 @@ import {
   getCurrentAccount,
   getUserPermissions,
   hasPermissions,
+  isAllowed,
   filterItemsByPermission,
 } from '../permissionsHelper';
 
@@ -23,6 +24,24 @@ describe('#getUserPermissions', () => {
     expect(getUserPermissions(user, 1)).toEqual(['conversations_manage']);
     expect(getUserPermissions(user, '3')).toEqual(['contacts_manage']);
     expect(getUserPermissions(user, 2)).toEqual([]);
+  });
+});
+
+describe('isAllowed', () => {
+  it('allows everything to administrators', () => {
+    expect(isAllowed('contact_delete', ['administrator'])).toBe(true);
+  });
+
+  it('gives the fixed Agent role its fixed access', () => {
+    expect(isAllowed('contact_edit', ['agent'])).toBe(true);
+    expect(isAllowed('contact_delete', ['agent'])).toBe(false);
+  });
+
+  it('gives a role of the account only what it holds', () => {
+    const permissions = ['custom_role', 'conversation_manage', 'contact_view'];
+    expect(isAllowed('contact_view', permissions)).toBe(true);
+    expect(isAllowed('contact_edit', permissions)).toBe(false);
+    expect(isAllowed('contact_view')).toBe(false);
   });
 });
 

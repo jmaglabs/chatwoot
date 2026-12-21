@@ -28,7 +28,7 @@ describe('#defaultRedirectPage', () => {
   });
 
   it('should return contacts route for users with contact permissions', () => {
-    const permissions = ['contact_manage'];
+    const permissions = ['contact_view'];
     expect(defaultRedirectPage(to, permissions)).toBe('accounts/2/contacts');
   });
 
@@ -56,7 +56,7 @@ describe('#defaultRedirectPage', () => {
 
   it('should return dashboard route for users with multiple permissions', () => {
     const permissions = [
-      'contact_manage',
+      'contact_view',
       'custom_role',
       'conversation_manage',
       'agent',

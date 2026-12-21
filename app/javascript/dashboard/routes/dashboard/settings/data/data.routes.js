@@ -16,7 +16,7 @@ export default {
           name: 'settings_data_imports',
           component: Index,
           meta: {
-            permissions: ['administrator', 'contact_manage'],
+            permissions: ['administrator', 'contact_import', 'contact_export'],
             reuseOnQueryChange: true,
           },
         },
@@ -24,7 +24,7 @@ export default {
           path: 'exports/:dataExportId',
           name: 'settings_data_export_show',
           component: ExportShow,
-          meta: { permissions: ['administrator', 'contact_manage'] },
+          meta: { permissions: ['administrator', 'contact_export'] },
         },
         {
           path: ':dataImportId',
@@ -32,7 +32,7 @@ export default {
           component: Show,
           meta: {
             featureFlag: FEATURE_FLAGS.DATA_IMPORT,
-            permissions: ['administrator', 'contact_manage'],
+            permissions: ['administrator', 'contact_import'],
           },
         },
       ],

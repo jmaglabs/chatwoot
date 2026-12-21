@@ -24,6 +24,10 @@ vi.mock('dashboard/composables/store', () => ({
   useStoreGetters: () => ({ getCurrentAccountId: { value: 1 } }),
 }));
 
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: () => true }),
+}));
+
 vi.mock('dashboard/composables', () => ({
   useAlert: vi.fn(),
 }));

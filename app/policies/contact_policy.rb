@@ -1,53 +1,67 @@
 class ContactPolicy < ApplicationPolicy
   def index?
-    true
+    allowed?('contact_view')
   end
 
   def active?
-    true
-  end
-
-  def import?
-    @account_user.administrator?
-  end
-
-  def export?
-    @account_user.administrator?
+    index?
   end
 
   def search?
-    true
+    index?
   end
 
   def filter?
-    true
+    index?
   end
 
-  def update?
-    true
+  # Without the contact list, a person still sees who they are talking to.
+  def show?
+    user.is_a?(AgentBot) || index? || (record.is_a?(Contact) && talks_to_contact?)
   end
 
   def contactable_inboxes?
-    true
-  end
-
-  def destroy_custom_attributes?
-    true
-  end
-
-  def show?
-    true
+    show?
   end
 
   def create?
-    true
+    index? && allowed?('contact_edit')
+  end
+
+  def update?
+    allowed?('contact_edit') && show?
+  end
+
+  def destroy_custom_attributes?
+    update?
   end
 
   def avatar?
-    true
+    update?
   end
 
   def destroy?
-    @account_user.administrator?
+    allowed?('contact_delete')
+  end
+
+  def import?
+    allowed?('contact_import')
+  end
+
+  def export?
+    allowed?('contact_export')
+  end
+
+  private
+
+  def allowed?(permission)
+    account_user.present? && account_user.allowed?(permission)
+  end
+
+  def talks_to_contact?
+    return false if account_user.blank?
+
+    conversations = account.conversations.where(contact_id: record.id)
+    Conversations::PermissionFilterService.new(conversations, user, account).perform.exists?
   end
 end

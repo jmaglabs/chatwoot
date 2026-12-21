@@ -25,6 +25,7 @@ import profile from './profile/profile.routes';
 import conversationWorkflow from './conversationWorkflow/conversationWorkflow.routes';
 import copilot from './copilot/copilot.routes';
 import crmAi from './crmAi/crmAi.routes';
+import customRoles from './customRoles/customRoles.routes';
 import data from './data/data.routes';
 import crmSendStop from './crmSendStop/crmSendStop.routes';
 import privacy from './privacy/privacy.routes';
@@ -52,6 +53,7 @@ export default {
     },
     ...account.routes,
     ...agent.routes,
+    ...customRoles.routes,
     ...assignmentPolicy.routes,
     ...agentBot.routes,
     ...attributes.routes,

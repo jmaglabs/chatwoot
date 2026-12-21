@@ -22,6 +22,10 @@ vi.mock('dashboard/composables/store', () => ({
   useStoreGetters: () => ({ getCurrentAccountId: { value: 1 } }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
 // Super Admin > Recursos: the data_import resource can be turned off.
 const offModules = vi.hoisted(() => new Set());
 vi.mock('dashboard/composables/useAccountModules', () => ({
@@ -63,6 +67,7 @@ describe('data operation navigation', () => {
 
   afterEach(() => {
     offModules.clear();
+    denied.clear();
     wrapper?.unmount();
     vi.useRealTimers();
     vi.clearAllMocks();

@@ -3,6 +3,7 @@ import { computed, ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import { useLocale } from 'shared/composables/useLocale';
 import { relativeTime } from 'dashboard/components-next/listing/relativeTime';
@@ -29,6 +30,8 @@ const emit = defineEmits(['goToContactsList']);
 const exactTimestamp = useExactTimestamp();
 
 const { t } = useI18n();
+const { can } = usePolicy();
+const canEdit = computed(() => can('contact_edit'));
 const store = useStore();
 
 const confirmDeleteContactDialogRef = ref(null);
@@ -146,7 +149,7 @@ const handleAvatarDelete = async () => {
         :src="avatarSrc || ''"
         :name="selectedContact?.name || ''"
         :size="72"
-        allow-upload
+        :allow-upload="canEdit"
         @upload="handleAvatarUpload"
         @delete="handleAvatarDelete"
       />
@@ -216,9 +219,11 @@ const handleAvatarDelete = async () => {
         ref="contactsFormRef"
         :contact-data="contactData"
         is-details-view
+        :inert="!canEdit || null"
         @update="handleFormUpdate"
       />
       <Button
+        v-if="canEdit"
         :label="t('CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.UPDATE_BUTTON')"
         size="sm"
         :is-loading="isUpdating"
@@ -266,6 +271,18 @@ const handleAvatarDelete = async () => {
           @click="anonymizeContactDialogRef?.open()"
         />
       </div>
+      <ExportPersonDataDialog
+        v-if="selectedContact?.id"
+        ref="exportPersonDataDialogRef"
+        :contact-id="selectedContact.id"
+      />
+      <AnonymizeContactDialog
+        v-if="selectedContact?.id"
+        ref="anonymizeContactDialogRef"
+        :contact-id="selectedContact.id"
+      />
+    </Policy>
+    <template v-if="can('contact_delete')">
       <div
         class="flex flex-col items-start w-full gap-4 pt-6 border-t border-n-strong"
       >
@@ -283,21 +300,11 @@ const handleAvatarDelete = async () => {
           @click="openConfirmDeleteContactDialog"
         />
       </div>
-      <ExportPersonDataDialog
-        v-if="selectedContact?.id"
-        ref="exportPersonDataDialogRef"
-        :contact-id="selectedContact.id"
-      />
-      <AnonymizeContactDialog
-        v-if="selectedContact?.id"
-        ref="anonymizeContactDialogRef"
-        :contact-id="selectedContact.id"
-      />
       <ConfirmContactDeleteDialog
         ref="confirmDeleteContactDialogRef"
         :selected-contact="selectedContact"
         @go-to-contacts-list="emit('goToContactsList')"
       />
-    </Policy>
+    </template>
   </div>
 </template>

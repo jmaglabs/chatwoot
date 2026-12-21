@@ -26,6 +26,7 @@ import { useConversationExportAccess } from '../reports/conversationExports/useC
 import { consumeExportDraft } from './exportDraft';
 import DataOperationList from './components/DataOperationList.vue';
 import { POLL_INTERVAL_MS, isActiveImport } from './importStatus';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useAccountModules } from 'dashboard/composables/useAccountModules';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
@@ -35,8 +36,12 @@ const router = useRouter();
 const canExportConversations = useConversationExportAccess();
 const route = useRoute();
 const { isModuleOn } = useAccountModules();
-// With the data_import resource off only the exports stay on this page.
-const importsOn = computed(() => isModuleOn(FEATURE_FLAGS.DATA_IMPORT));
+const { can } = usePolicy();
+// With the data_import resource off, or without the permission, only the exports stay.
+const importsOn = computed(
+  () => isModuleOn(FEATURE_FLAGS.DATA_IMPORT) && can('contact_import')
+);
+const exportsOn = computed(() => can('contact_export'));
 
 const dataImports = ref([]);
 const recentExports = ref([]);
@@ -57,9 +62,10 @@ const isLoading = ref(true);
 const isRefreshing = ref(false);
 const isPolling = ref(false);
 const showImportDrawer = ref(false);
-const activeTab = computed(() =>
-  route.query.tab === 'export' || !importsOn.value ? 'export' : 'import'
-);
+const activeTab = computed(() => {
+  if (!importsOn.value) return 'export';
+  return route.query.tab === 'export' && exportsOn.value ? 'export' : 'import';
+});
 const isExport = computed(() => activeTab.value === 'export');
 const visibleItems = computed(() =>
   isExport.value ? dataExports.value : dataImports.value
@@ -74,7 +80,7 @@ const tabs = computed(() =>
   [
     { key: 'import', label: t('DATA_IMPORTS.TABS.IMPORT') },
     { key: 'export', label: t('DATA_IMPORTS.TABS.EXPORT') },
-  ].filter(tab => tab.key !== 'import' || importsOn.value)
+  ].filter(tab => (tab.key === 'import' ? importsOn.value : exportsOn.value))
 );
 
 const activeTabIndex = computed(() =>
@@ -131,7 +137,7 @@ const fetchHistory = async () => {
   const version = requestVersion;
   const [response, exportsResponse] = await Promise.all([
     importsOn.value ? DataImportsAPI.get() : null,
-    DataExportsAPI.get(),
+    exportsOn.value ? DataExportsAPI.get() : null,
   ]);
   if (version !== requestVersion) return;
   dataImports.value = response?.data.payload || [];
@@ -139,7 +145,7 @@ const fetchHistory = async () => {
   integrationEnabled.value = Boolean(
     response?.data.integration_imports_enabled
   );
-  updateRecentExports(exportsResponse.data);
+  if (exportsResponse) updateRecentExports(exportsResponse.data);
   loadError.value = '';
 };
 
@@ -233,7 +239,7 @@ const consumeAction = async () => {
     if (canCreateImport.value) showImportDrawer.value = true;
     else if (canCreateImport.value === false)
       useAlert(t('DATA_IMPORTS.DRAWER.ACTIVE_IMPORT'));
-  } else if (route.query.action === 'export') {
+  } else if (route.query.action === 'export' && exportsOn.value) {
     try {
       exportSelection.value = consumeExportDraft(
         accountId.value,
@@ -349,7 +355,7 @@ onBeforeUnmount(() => {
             @click="openImportDrawer"
           />
           <ExportTypeMenu
-            v-if="isExport"
+            v-if="isExport && exportsOn"
             :conversations="canExportConversations"
             @select="chooseExportType"
           />
@@ -401,7 +407,7 @@ onBeforeUnmount(() => {
           </p>
         </div>
         <ExportTypeMenu
-          v-if="isExport"
+          v-if="isExport && exportsOn"
           :conversations="canExportConversations"
           @select="chooseExportType"
         />

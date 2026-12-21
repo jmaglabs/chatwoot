@@ -2,10 +2,10 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToggle } from '@vueuse/core';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmContactDeleteDialog from 'dashboard/components-next/Contacts/ContactsForm/ConfirmContactDeleteDialog.vue';
-import Policy from 'dashboard/components/policy.vue';
 
 defineProps({
   selectedContact: {
@@ -15,6 +15,7 @@ defineProps({
 });
 
 const { t } = useI18n();
+const { can } = usePolicy();
 
 const [showDeleteSection, toggleDeleteSection] = useToggle();
 const confirmDeleteContactDialogRef = ref(null);
@@ -25,7 +26,7 @@ const openConfirmDeleteContactDialog = () => {
 </script>
 
 <template>
-  <Policy :permissions="['administrator']">
+  <div v-if="can('contact_delete')">
     <div class="flex flex-col items-start border-t border-n-strong px-6 py-5">
       <Button
         :label="t('CONTACTS_LAYOUT.DETAILS.DELETE_CONTACT')"
@@ -64,5 +65,5 @@ const openConfirmDeleteContactDialog = () => {
       ref="confirmDeleteContactDialogRef"
       :selected-contact="selectedContact"
     />
-  </Policy>
+  </div>
 </template>

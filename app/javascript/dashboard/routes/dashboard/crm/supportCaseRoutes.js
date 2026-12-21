@@ -28,7 +28,7 @@ export const routes = [
     path: 'crm/attendance/cases/:caseId',
     name: CASE_ROUTE,
     meta: {
-      permissions: ['administrator', 'agent'],
+      permissions: ['administrator', 'agent', 'custom_role'],
       featureFlag: FEATURE_FLAGS.SUPPORT_CASES,
     },
     component: () => import('./SupportCaseDetails.vue'),
