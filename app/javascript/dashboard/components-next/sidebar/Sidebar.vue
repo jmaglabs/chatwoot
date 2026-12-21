@@ -6,6 +6,7 @@ import {
   useSidebarResize,
 } from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { useCommandBar } from '@chatwoot/jumpbar';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -94,6 +95,7 @@ const LEAD_ROUTE_NAMES = [
 ];
 
 const { accountScopedRoute, isOnChatwootCloud, isModuleOn } = useAccount();
+const { can } = usePolicy();
 const store = useStore();
 
 const searchShortcut = useKbd([`$mod`, 'k']);
@@ -371,7 +373,12 @@ const hasTwilioVoiceInboxes = computed(() =>
 
 // The Webmail badge counts unread emails of the accounts the user can open.
 const fetchWebmailAccounts = ([currentAccountId, hasEmail]) => {
-  if (currentAccountId && hasEmail && isModuleOn(FEATURE_FLAGS.WEBMAIL))
+  if (
+    currentAccountId &&
+    hasEmail &&
+    can('webmail_view') &&
+    isModuleOn(FEATURE_FLAGS.WEBMAIL)
+  )
     store.dispatch('webmail/fetchAccounts');
 };
 

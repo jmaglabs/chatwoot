@@ -8,7 +8,7 @@
     "NO_RESULTS": "No roles found for your search",
     "EMPTY": "No roles created yet. Until then, the team uses the fixed roles above.",
     "PEOPLE": "No one uses it | {n} person uses it | {n} people use it",
-    "OTHER_AREAS": "For now, a role controls conversations, contacts, the CRM and reports. In the other areas (calls, webmail, campaigns, AI agents and settings), the person has the same access as the fixed Agent role.",
+    "OTHER_AREAS": "For now, a role controls conversations, Webmail, calls, contacts, the CRM and reports. In the other areas (campaigns, knowledge base, AI agents and settings), the person has the same access as the fixed Agent role.",
     "FIXED": {
       "BADGE": "Fixed",
       "ADMINISTRATOR": {
@@ -36,7 +36,11 @@
       "CRM_EDIT": "Create, change and move cards",
       "CRM_DELETE": "Delete cards",
       "CRM_ALL_FUNNELS": "See all funnels of the account",
-      "REPORT_MANAGE": "See the reports"
+      "REPORT_MANAGE": "See the reports",
+      "WEBMAIL_VIEW": "Use the Webmail",
+      "CALL_VIEW": "Open the Calls page",
+      "CALL_MAKE": "Make calls",
+      "CALL_RECORDING": "Hear recordings and read transcripts"
     },
     "HINTS": {
       "CONVERSATION_MANAGE": "Sees and handles any conversation of their inboxes, including those of colleagues.",
@@ -54,7 +58,11 @@
       "CRM_EDIT": "Also adds a conversation to a funnel. Needs to see the funnels.",
       "CRM_DELETE": "Removes the card from the funnel for the whole team. Needs to see the funnels.",
       "CRM_ALL_FUNNELS": "Also opens the ones they are not a member of. Needs to see the funnels.",
-      "REPORT_MANAGE": "Shows the numbers of the whole account, including inboxes and people outside their team, and the satisfaction survey answers. Ad spend stays with administrators."
+      "REPORT_MANAGE": "Shows the numbers of the whole account, including inboxes and people outside their team, and the satisfaction survey answers. Ad spend stays with administrators.",
+      "WEBMAIL_VIEW": "Reads, answers and sends the emails of their email inboxes. Without it, does not see or receive any email conversation.",
+      "CALL_VIEW": "Shows the calls of the conversations the person can open, with who answered and how long they took.",
+      "CALL_MAKE": "Calls by phone, WhatsApp or video. Without it, still answers the calls they receive.",
+      "CALL_RECORDING": "In the conversation and in the Calls page. The notes the AI writes after answering a call still show in the conversation."
     },
     "TEMPLATES": {
       "TITLE": "Start from a template",
@@ -90,6 +98,7 @@
       },
       "LEVEL": "Which conversations the person sees",
       "CONVERSATIONS": "What else they do in conversations",
+      "CALLS": "Calls",
       "CONTACTS": "Contacts and companies",
       "CRM": "CRM",
       "REPORTS": "Reports",

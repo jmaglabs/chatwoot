@@ -4,6 +4,10 @@ export const AGENT_PERMISSIONS = [
   'conversation_manage',
   'conversation_export',
   'attendance_view',
+  'webmail_view',
+  'call_view',
+  'call_make',
+  'call_recording',
   'contact_view',
   'contact_edit',
   'crm_view',
@@ -37,6 +41,12 @@ export const CRM_PERMISSIONS = 'crm_view';
 export const CRM_EDIT_PERMISSIONS = 'crm_edit';
 
 export const ATTENDANCE_PERMISSIONS = 'attendance_view';
+
+export const WEBMAIL_PERMISSIONS = 'webmail_view';
+
+export const CALL_PERMISSIONS = 'call_view';
+
+export const CALL_MAKE_PERMISSIONS = 'call_make';
 
 export const REPORTS_PERMISSIONS = 'report_manage';
 

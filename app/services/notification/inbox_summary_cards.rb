@@ -33,7 +33,7 @@ class Notification::InboxSummaryCards
   end
 
   def missed_calls
-    return unless VoiceCallAccess.new(@account, @user).available?
+    return unless account_user&.allowed?('call_view') && VoiceCallAccess.new(@account, @user).available?
 
     since = (Time.current.in_time_zone(@time_zone) - (MISSED_CALLS_DAYS - 1).days).beginning_of_day
     CallLogFinder.new(account: @account, user: @user, params: { situation: CallLogFinder::UNRETURNED, since: since.to_i }).totals[:total]

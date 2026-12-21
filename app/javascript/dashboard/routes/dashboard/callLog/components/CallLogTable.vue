@@ -4,6 +4,7 @@ import { useElementSize } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { formatCallDuration } from 'dashboard/composables/useWhatsappVoiceCall';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 
@@ -37,6 +38,7 @@ const inDays = computed(
 );
 
 const { t } = useI18n();
+const { can } = usePolicy();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
 const exactTimestamp = useExactTimestamp();
@@ -69,12 +71,16 @@ const columns = computed(() => [
     showLabel: true,
     isEmpty: ({ duration_seconds: seconds }) => seconds === null,
   },
-  {
-    key: 'captures',
-    label: t('CALL_LOG.COLUMNS.CAPTURES'),
-    width: 'w-48',
-    isEmpty: ({ recording, transcript }) => !recording && !transcript,
-  },
+  ...(can('call_recording')
+    ? [
+        {
+          key: 'captures',
+          label: t('CALL_LOG.COLUMNS.CAPTURES'),
+          width: 'w-48',
+          isEmpty: ({ recording, transcript }) => !recording && !transcript,
+        },
+      ]
+    : []),
 ]);
 
 const nameOf = ({ contact, number }) =>

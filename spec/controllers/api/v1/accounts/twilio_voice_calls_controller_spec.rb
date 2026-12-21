@@ -77,7 +77,7 @@ RSpec.describe 'Twilio voice calls API', type: :request do
     let!(:call) { create(:twilio_voice_call, account: account, inbox: inbox, contact: contact, conversation: conversation) }
 
     before do
-      role = create(:custom_role, account: account, permissions: ['conversation_participating_manage'])
+      role = create(:custom_role, account: account, permissions: %w[conversation_participating_manage call_make call_recording])
       agent.account_users.find_by(account: account).update!(custom_role: role)
     end
 

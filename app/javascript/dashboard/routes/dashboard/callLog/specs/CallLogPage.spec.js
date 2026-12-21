@@ -94,10 +94,12 @@ describe('CallLogPage', () => {
   const page = name => ({ name, component: { template: '<div />' } });
   const visit = async (
     address,
-    permissions = ['administrator', 'report_manage']
+    permissions = ['administrator', 'report_manage'],
+    denied = []
   ) => {
     usePolicy.mockReturnValue({
       checkPermissions: asked => asked.some(one => permissions.includes(one)),
+      can: permission => !denied.includes(permission),
     });
     router = createRouter({
       history: createMemoryHistory(),
@@ -291,6 +293,16 @@ describe('CallLogPage', () => {
         params: { conversation_id: 42 },
       });
     });
+  });
+
+  it('hides recordings and transcripts from who cannot hear them', async () => {
+    await visit('/calls', undefined, ['call_recording']);
+
+    expect(rows()[0]).toContain('Maria Souza');
+    expect(rows()[0]).not.toContain('Ouvir');
+    expect(
+      wrapper.find('[data-testid="call-log-open-recording"]').exists()
+    ).toBe(false);
   });
 
   it('opens the audio and the text below the call, one call at a time', async () => {

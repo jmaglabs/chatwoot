@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 # Each role is refused by the server, whatever the screen shows: conversations, contacts, companies,
-# lists, search, counts, exports, calls, live events, notifications, CRM, Atendimento and reports.
+# lists, search, counts, exports, calls, live events, notifications, CRM, Atendimento, Webmail and reports.
 RSpec.describe 'Access of a custom role', type: :request do
   let(:account) { create(:account) }
   let(:admin) { create(:user, account: account, role: :administrator) }
@@ -288,6 +288,99 @@ RSpec.describe 'Access of a custom role', type: :request do
 
       expect(api(:get, 'crm/attendance')).to have_http_status(:success)
       expect(api(:get, 'crm_radar')).to have_http_status(:success)
+    end
+  end
+
+  describe 'Webmail' do
+    let(:permissions) { ['conversation_manage'] }
+    let(:email_inbox) { create(:channel_email, account: account).inbox }
+    let!(:email) do
+      [agent, colleague].each { |user| create(:inbox_member, inbox: email_inbox, user: user) }
+      create(:conversation, account: account, inbox: email_inbox, assignee: agent)
+    end
+
+    it 'refuses the mailbox and its conversations, also the ones assigned to them' do
+      expect(api(:get, 'webmail/accounts')).to have_http_status(:unauthorized)
+      expect(api(:get, 'webmail/threads')).to have_http_status(:unauthorized)
+      expect(api(:get, "conversations/#{email.display_id}")).to have_http_status(:unauthorized)
+      expect(api(:post, "conversations/#{email.display_id}/messages", content: 'oi')).to have_http_status(:unauthorized)
+      expect(api(:post, 'conversations', source_id: email.contact_inbox.source_id, inbox_id: email_inbox.id)).to have_http_status(:unauthorized)
+      expect(listed_ids).to contain_exactly(mine.display_id, unassigned.display_id, of_colleague.display_id)
+    end
+
+    it 'leaves them out of the live events, of the unread count and of who receives emails' do
+      expect(Conversations::Audience.tokens(email)).to include(colleague.pubsub_token)
+      expect(Conversations::Audience.tokens(email)).not_to include(agent.pubsub_token)
+      expect(email_inbox.assignable_agents).to eq([colleague])
+      expect(email_inbox.member_ids_with_assignment_capacity).to eq([colleague.id])
+
+      email.update!(status: :open, agent_last_seen_at: 1.day.ago)
+      create(:message, account: account, inbox: email_inbox, conversation: email, message_type: :incoming)
+      counts = ->(user) { Conversations::UnreadCounts::Counter.new(account: account, user: user).perform[:inboxes] }
+      expect(counts.call(colleague)).to have_key(email_inbox.id.to_s)
+      expect(counts.call(agent)).not_to have_key(email_inbox.id.to_s)
+    end
+
+    it 'does not offer the email inbox to start a conversation' do
+      contact = create(:contact, account: account, email: 'ana@example.com')
+      path = "contacts/#{contact.id}/contactable_inboxes"
+      custom_role.update!(permissions: permissions + ['contact_view'])
+      expect(api(:get, path).parsed_body.to_s).not_to include('ana@example.com')
+
+      custom_role.update!(permissions: permissions + %w[contact_view webmail_view])
+      expect(api(:get, path).parsed_body.to_s).to include('ana@example.com')
+    end
+
+    it 'opens with the permission, still by the conversation level' do
+      custom_role.update!(permissions: %w[conversation_participating_manage webmail_view])
+      other = create(:conversation, account: account, inbox: email_inbox, assignee: colleague)
+
+      expect(api(:get, 'webmail/accounts')).to have_http_status(:success)
+      expect(api(:get, "conversations/#{email.display_id}")).to have_http_status(:success)
+      expect(api(:get, "conversations/#{other.display_id}")).to have_http_status(:unauthorized)
+    end
+  end
+
+  describe 'calls' do
+    include_context 'with Twilio voice encryption'
+
+    let(:voice_inbox) { create(:channel_twilio_voice, account: account).inbox }
+    let(:path) { "conversations/#{mine.display_id}" }
+    let(:recordings) do
+      phone = create(:twilio_voice_call, account: account, inbox: voice_inbox, conversation: mine, contact: mine.contact, agent: agent)
+      whatsapp = WhatsappVoiceCall.create!(account: account, inbox: inbox, contact: mine.contact, conversation: mine,
+                                           provider_call_id: 'call-1', status: 'completed')
+      ["twilio_voice_calls/#{phone.id}/recording", "whatsapp_voice_calls/#{whatsapp.id}/recording", "whatsapp_voice_calls/#{whatsapp.id}/transcript"]
+    end
+
+    before do
+      create(:inbox_member, inbox: voice_inbox, user: agent)
+      allow(AccountModules).to receive(:enabled?).and_return(true)
+    end
+
+    it 'refuses the page, to call and to hear the recordings' do
+      expect(api(:get, 'call_logs')).to have_http_status(:unauthorized)
+      recordings.each { |recording| expect(api(:get, recording)).to have_http_status(:unauthorized) }
+      expect(Notification::InboxSummaryCards.new(agent, account, 'UTC').perform[:missed_calls]).to be_nil
+    end
+
+    it 'refuses every way to start a call and still answers the received ones' do
+      expect(api(:get, 'twilio_voice_calls/origins')).to have_http_status(:unauthorized)
+      expect(api(:post, 'twilio_voice_calls', inbox_id: voice_inbox.id, to: '+5511999990000')).to have_http_status(:unauthorized)
+      expect(api(:post, 'whatsapp_voice_calls', conversation_id: mine.display_id, sdp_offer: 'x')).to have_http_status(:unauthorized)
+      expect(api(:post, 'whatsapp_voice_calls/request_permission', conversation_id: mine.display_id)).to have_http_status(:unauthorized)
+      expect(api(:post, "#{path}/video_call")).to have_http_status(:unauthorized)
+      expect(api(:get, "#{path}/video_call")).to have_http_status(:success)
+      expect(api(:get, 'twilio_voice_calls', ringing: 1)).to have_http_status(:success)
+    end
+
+    it 'allows each one with its permission' do
+      custom_role.update!(permissions: permissions + %w[call_view call_make call_recording])
+
+      expect(api(:get, 'call_logs')).to have_http_status(:success)
+      expect(api(:get, 'twilio_voice_calls/origins')).to have_http_status(:success)
+      expect(api(:post, "#{path}/video_call")).to have_http_status(:success)
+      expect(recordings.map { |recording| api(:get, recording).status }).to all(eq(404))
     end
   end
 

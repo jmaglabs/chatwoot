@@ -2,9 +2,11 @@
 #   conversation_manage                every conversation of their inboxes (also the fixed Agent)
 #   conversation_unassigned_manage     the ones without a person, plus their own
 #   conversation_participating_manage  only their own: assigned to them or where they take part
+# Email conversations also need webmail_view: they live in the Webmail (Conversations::ChannelRule).
 class Conversations::RoleScope
   ALL = 'conversation_manage'.freeze
   UNASSIGNED = 'conversation_unassigned_manage'.freeze
+  WEBMAIL = 'webmail_view'.freeze
 
   def initialize(account_user)
     @account_user = account_user
@@ -14,11 +16,13 @@ class Conversations::RoleScope
     new(account.account_users.find_by(user_id: user.id))
   end
 
+  # Only some conversations of the inboxes, by who has them.
   def restricted?
     account_user.present? && !account_user.allowed?(ALL)
   end
 
   def apply(conversations)
+    conversations = Conversations::ChannelRule.channels(conversations, account_user.account) unless webmail?
     return conversations unless restricted?
 
     table = Conversation.arel_table
@@ -29,6 +33,7 @@ class Conversations::RoleScope
   end
 
   def allows?(conversation)
+    return false if !webmail? && Conversations::ChannelRule.email_conversation?(conversation)
     return true if !restricted? || conversation.assignee_id == account_user.user_id
     return true if unassigned? && conversation.assignee_id.nil?
 
@@ -57,6 +62,10 @@ class Conversations::RoleScope
   private
 
   attr_reader :account_user
+
+  def webmail?
+    account_user.nil? || account_user.allowed?(WEBMAIL)
+  end
 
   def unassigned?
     account_user.allowed?(UNASSIGNED)

@@ -9,8 +9,14 @@ export const CONVERSATION_LEVELS = CONVERSATION_PERMISSIONS;
 export const ACTION_GROUPS = [
   {
     key: 'CONVERSATIONS',
-    actions: ['attendance_view', 'conversation_export', 'conversation_delete'],
+    actions: [
+      'attendance_view',
+      'webmail_view',
+      'conversation_export',
+      'conversation_delete',
+    ],
   },
+  { key: 'CALLS', actions: ['call_view', 'call_make', 'call_recording'] },
   {
     key: 'CONTACTS',
     actions: [
@@ -47,6 +53,9 @@ export const ROLE_TEMPLATES = [
     permissions: [
       'conversation_unassigned_manage',
       'attendance_view',
+      'webmail_view',
+      'call_view',
+      'call_make',
       'contact_edit',
       'crm_view',
       'crm_edit',
@@ -57,6 +66,8 @@ export const ROLE_TEMPLATES = [
     permissions: [
       'conversation_participating_manage',
       'attendance_view',
+      'webmail_view',
+      'call_make',
       'contact_edit',
     ],
   },

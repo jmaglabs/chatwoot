@@ -114,6 +114,8 @@ describe('Funções', () => {
         permissions: [
           'conversation_participating_manage',
           'attendance_view',
+          'webmail_view',
+          'call_make',
           'contact_edit',
           'contact_view',
         ],

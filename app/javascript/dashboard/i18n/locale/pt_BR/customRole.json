@@ -8,7 +8,7 @@
     "NO_RESULTS": "Nenhuma função encontrada para a sua busca",
     "EMPTY": "Nenhuma função criada ainda. Enquanto isso, a equipe usa as funções fixas acima.",
     "PEOPLE": "Ninguém usa | {n} pessoa usa | {n} pessoas usam",
-    "OTHER_AREAS": "Por enquanto, a função controla conversas, contatos, CRM e relatórios. Nas outras áreas (ligações, webmail, campanhas, agentes de IA e configurações), a pessoa tem o mesmo acesso da função fixa Agente.",
+    "OTHER_AREAS": "Por enquanto, a função controla conversas, Webmail, ligações, contatos, CRM e relatórios. Nas outras áreas (campanhas, base de conhecimento, agentes de IA e configurações), a pessoa tem o mesmo acesso da função fixa Agente.",
     "FIXED": {
       "BADGE": "Fixa",
       "ADMINISTRATOR": {
@@ -36,7 +36,11 @@
       "CRM_EDIT": "Criar, mudar e mover cartões",
       "CRM_DELETE": "Excluir cartões",
       "CRM_ALL_FUNNELS": "Ver todos os funis da conta",
-      "REPORT_MANAGE": "Ver os relatórios"
+      "REPORT_MANAGE": "Ver os relatórios",
+      "WEBMAIL_VIEW": "Usar o Webmail",
+      "CALL_VIEW": "Abrir a página Ligações",
+      "CALL_MAKE": "Fazer ligações",
+      "CALL_RECORDING": "Ouvir gravações e ler transcrições"
     },
     "HINTS": {
       "CONVERSATION_MANAGE": "Vê e atende qualquer conversa das caixas em que está, inclusive as dos colegas.",
@@ -54,7 +58,11 @@
       "CRM_EDIT": "Também coloca uma conversa em um funil. Precisa ver os funis.",
       "CRM_DELETE": "Tira o cartão do funil para toda a equipe. Precisa ver os funis.",
       "CRM_ALL_FUNNELS": "Abre também os funis de que não participa. Precisa ver os funis.",
-      "REPORT_MANAGE": "Mostra os números da conta inteira, inclusive de caixas e pessoas fora da equipe dela, e as respostas das pesquisas de satisfação. O gasto com anúncios continua só para administradores."
+      "REPORT_MANAGE": "Mostra os números da conta inteira, inclusive de caixas e pessoas fora da equipe dela, e as respostas das pesquisas de satisfação. O gasto com anúncios continua só para administradores.",
+      "WEBMAIL_VIEW": "Lê, responde e envia os e-mails das suas caixas de e-mail. Sem isto, não vê nem recebe nenhuma conversa de e-mail.",
+      "CALL_VIEW": "Mostra as ligações das conversas que a pessoa pode abrir, com quem atendeu e quanto tempo durou.",
+      "CALL_MAKE": "Liga por telefone, WhatsApp ou vídeo. Sem isto, continua atendendo as ligações que recebe.",
+      "CALL_RECORDING": "Na conversa e na página Ligações. As anotações que a IA escreve depois de atender uma ligação continuam na conversa."
     },
     "TEMPLATES": {
       "TITLE": "Comece por um modelo",
@@ -90,6 +98,7 @@
       },
       "LEVEL": "Quais conversas a pessoa vê",
       "CONVERSATIONS": "O que mais faz nas conversas",
+      "CALLS": "Ligações",
       "CONTACTS": "Contatos e empresas",
       "CRM": "CRM",
       "REPORTS": "Relatórios",

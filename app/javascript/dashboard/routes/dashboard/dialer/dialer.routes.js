@@ -1,4 +1,5 @@
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { CALL_MAKE_PERMISSIONS, ROLES } from 'dashboard/constants/permissions';
 
 export const TWILIO_DIALER_ROUTE = 'twilio_dialer';
 
@@ -12,7 +13,7 @@ export const routes = [
     name: TWILIO_DIALER_ROUTE,
     meta: {
       featureFlag: FEATURE_FLAGS.CHANNEL_TWILIO,
-      permissions: ['administrator', 'agent', 'custom_role'],
+      permissions: [...ROLES, CALL_MAKE_PERMISSIONS],
     },
     component: () => import('./TwilioDialerPage.vue'),
   },

@@ -27,13 +27,15 @@ class CustomRole < ApplicationRecord
     'crm_view' => %w[crm_edit crm_delete crm_all_funnels]
   }.freeze
   PERMISSIONS = [
-    *CONVERSATION_LEVELS, 'conversation_delete', 'conversation_export', 'attendance_view',
+    *CONVERSATION_LEVELS, 'conversation_delete', 'conversation_export', 'attendance_view', 'webmail_view',
+    'call_view', 'call_make', 'call_recording',
     'contact_view', 'contact_edit', *NEEDS['contact_view'],
     'crm_view', *NEEDS['crm_view'], 'report_manage'
   ].freeze
   # The access of the fixed Agent role.
   AGENT_PERMISSIONS = %w[
-    conversation_manage conversation_export attendance_view contact_view contact_edit crm_view crm_edit crm_delete
+    conversation_manage conversation_export attendance_view webmail_view call_view call_make call_recording
+    contact_view contact_edit crm_view crm_edit crm_delete
   ].freeze
   MAX_PER_ACCOUNT = 50
 
@@ -93,6 +95,7 @@ class CustomRole < ApplicationRecord
   end
 
   def refresh_people
+    Conversations::UnreadCounts::FilteredCountInvalidator.new(account).users_visibility_changed!(user_ids: account_users.pluck(:user_id))
     account_users.find_each(&:access_changed!)
   end
 end
