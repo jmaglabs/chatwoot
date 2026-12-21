@@ -220,6 +220,8 @@ internal:
       - POST /api/v1/accounts/:account_id/whatsapp_voice_calls
       - POST /api/v1/accounts/:account_id/twilio_voice_calls
       - POST /api/v1/accounts/:account_id/twilio_voice_calls/:id/decline_transfer
+      - POST /api/v1/accounts/:account_id/inboxes/:inbox_id/twilio_voice_ai_test
+      - POST /api/v1/accounts/:account_id/inboxes/:inbox_id/twilio_voice_ai_test/finish
 webhook:
   - reason: Avisos que Meta, Telegram, Twilio e outros serviços mandam para o sistema.
     areas:
