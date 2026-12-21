@@ -1,6 +1,7 @@
 import { describe, it, beforeEach, afterEach, expect, vi } from 'vitest';
 import ActionCableConnector from '../actionCable';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import types from 'dashboard/store/mutation-types';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
 import DashboardAudioNotificationHelper from '../AudioAlerts/DashboardAudioNotificationHelper';
@@ -65,6 +66,33 @@ describe('ActionCableConnector - Copilot Tests', () => {
       conversationIds: [4, 5],
       canReply: true,
       messagingWindow: { status: 'open' },
+    });
+  });
+
+  describe('when the person loses access to a conversation', () => {
+    const revoke = selectedId => {
+      store.$store.commit = vi.fn();
+      store.$store.getters.getSelectedChat = { id: selectedId };
+      actionCable.fetchConversationStats = vi.fn();
+      actionCable.onReceived({
+        event: 'conversation.access_revoked',
+        data: { account_id: 1, id: 4 },
+      });
+      expect(store.$store.commit).toHaveBeenCalledWith(
+        types.DELETE_CONVERSATION,
+        4
+      );
+      expect(actionCable.fetchConversationStats).toHaveBeenCalled();
+    };
+
+    it('takes it off the list and closes it when it is open', () => {
+      revoke(4);
+      expect(mockDispatch).toHaveBeenCalledWith('clearSelectedState');
+    });
+
+    it('leaves another open conversation alone', () => {
+      revoke(5);
+      expect(mockDispatch).not.toHaveBeenCalledWith('clearSelectedState');
     });
   });
 

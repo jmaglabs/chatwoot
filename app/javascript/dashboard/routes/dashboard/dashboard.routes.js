@@ -85,7 +85,7 @@ export default {
         {
           path: 'crm/reminders',
           name: 'crm_reminders',
-          meta: { permissions: ['administrator', 'agent'] },
+          meta: { permissions: ['administrator', 'agent', 'custom_role'] },
           component: () => import('./crm/CrmReminders.vue'),
         },
         {

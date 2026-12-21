@@ -1,6 +1,6 @@
 import { frontendURL } from '../../helper/URLHelper';
 import {
-  ROLES,
+  EVERYONE,
   CONVERSATION_PERMISSIONS,
   CONTACT_PERMISSIONS,
   PORTAL_PERMISSIONS,
@@ -14,7 +14,7 @@ export const routes = [
     name: 'search',
     meta: {
       permissions: [
-        ...ROLES,
+        ...EVERYONE,
         ...CONVERSATION_PERMISSIONS,
         CONTACT_PERMISSIONS,
         PORTAL_PERMISSIONS,

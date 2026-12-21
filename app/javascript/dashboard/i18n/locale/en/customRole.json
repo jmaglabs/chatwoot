@@ -1,94 +1,109 @@
 {
   "CUSTOM_ROLE": {
-    "HEADER": "Custom Roles",
-    "LEARN_MORE": "Learn more about custom roles",
-    "DESCRIPTION": "Custom roles are roles that are created by the account owner or admin. These roles can be assigned to agents to define their access and permissions within the account. Custom roles can be created with specific permissions and access levels to suit the requirements of the organization.",
-    "COUNT": "{n} custom role | {n} custom roles",
-    "HEADER_BTN_TXT": "Add custom role",
-    "LOADING": "Fetching custom roles...",
-    "SEARCH_PLACEHOLDER": "Search custom roles...",
-    "NO_RESULTS": "No custom roles found matching your search",
-    "SEARCH_404": "There are no items matching this query.",
-    "PAYWALL": {
-      "TITLE": "Upgrade to create custom roles",
-      "AVAILABLE_ON": "The custom role feature is only available in the Business and Enterprise plans.",
-      "UPGRADE_PROMPT": "Upgrade your plan to get access to advanced features like team management, automations, custom attributes, and more.",
-      "UPGRADE_NOW": "Upgrade now",
-      "CANCEL_ANYTIME": "You can change or cancel your plan anytime"
-    },
-    "ENTERPRISE_PAYWALL": {
-      "AVAILABLE_ON": "The custom role feature is only available in the paid plans.",
-      "UPGRADE_PROMPT": "Upgrade to a paid plan to access advanced features like audit logs, agent capacity, and more.",
-      "ASK_ADMIN": "Please reach out to your administrator for the upgrade."
-    },
-    "LIST": {
-      "404": "There are no custom roles available in this account.",
-      "TITLE": "Manage custom roles",
-      "DESC": "Custom roles are roles that are created by the account owner or admin. These roles can be assigned to agents to define their access and permissions within the account. Custom roles can be created with specific permissions and access levels to suit the requirements of the organization.",
-      "TABLE_HEADER": {
-        "NAME": "Name",
-        "DESCRIPTION": "Description",
-        "PERMISSIONS": "Permissions",
-        "ACTIONS": "Actions"
+    "HEADER": "Roles",
+    "DESCRIPTION": "Create roles for your team and choose what each person sees and does. Then, in Team members, edit the person and choose their role. The person's inboxes still apply: a role never shows conversations of an inbox they are not in.",
+    "COUNT": "{n} role created | {n} roles created",
+    "LOADING": "Loading roles...",
+    "SEARCH_PLACEHOLDER": "Search roles...",
+    "NO_RESULTS": "No roles found for your search",
+    "EMPTY": "No roles created yet. Until then, the team uses the fixed roles above.",
+    "PEOPLE": "No one uses it | {n} person uses it | {n} people use it",
+    "OTHER_AREAS": "For now, a role controls conversations and contacts. In the other areas (CRM, calls, webmail, campaigns, reports and settings), the person has the same access as the fixed Agent role.",
+    "FIXED": {
+      "BADGE": "Fixed",
+      "ADMINISTRATOR": {
+        "NAME": "Administrator",
+        "DESCRIPTION": "Sees and does everything in the account, including settings and team."
+      },
+      "AGENT": {
+        "NAME": "Agent",
+        "DESCRIPTION": "Handles all conversations of their inboxes, sees the contact list, creates and edits contacts."
       }
     },
     "PERMISSIONS": {
-      "CONVERSATION_MANAGE": "Manage all conversations",
-      "CONVERSATION_UNASSIGNED_MANAGE": "Manage unassigned conversations and those assigned to them",
-      "CONVERSATION_PARTICIPATING_MANAGE": "Manage participating conversations and those assigned to them",
-      "CONTACT_MANAGE": "Manage contacts",
-      "REPORT_MANAGE": "Manage reports",
-      "KNOWLEDGE_BASE_MANAGE": "Manage knowledge base"
+      "CONVERSATION_MANAGE": "All conversations of the person's inboxes",
+      "CONVERSATION_UNASSIGNED_MANAGE": "Unassigned conversations and their own",
+      "CONVERSATION_PARTICIPATING_MANAGE": "Only their own conversations",
+      "CONVERSATION_EXPORT": "Download conversations as PDF",
+      "CONVERSATION_DELETE": "Delete conversations",
+      "CONTACT_VIEW": "See the list of contacts and companies",
+      "CONTACT_EDIT": "Create and edit contacts",
+      "CONTACT_IMPORT": "Import contacts",
+      "CONTACT_EXPORT": "Export contacts",
+      "CONTACT_DELETE": "Delete contacts"
+    },
+    "HINTS": {
+      "CONVERSATION_MANAGE": "Sees and handles any conversation of their inboxes, including those of colleagues.",
+      "CONVERSATION_UNASSIGNED_MANAGE": "Sees the queue (conversations without a person in charge, including those the AI handles) and the ones they handle, have handled or take part in. Does not see those of colleagues.",
+      "CONVERSATION_PARTICIPATING_MANAGE": "Sees only the ones they handle, have handled or take part in. Does not see the queue or receive calls from customers not assigned yet.",
+      "CONVERSATION_EXPORT": "Creates a file with the whole conversation.",
+      "CONVERSATION_DELETE": "Deletes the conversation for the whole team. This cannot be undone.",
+      "CONTACT_VIEW": "Opens the Contacts and Companies pages and finds contacts in search. Without it, sees only the contact of the conversations they can open.",
+      "CONTACT_EDIT": "Changes details, labels and notes. To create contacts, they also need to see the list.",
+      "CONTACT_IMPORT": "Brings contacts from a spreadsheet. Needs to see the list.",
+      "CONTACT_EXPORT": "Downloads the list as a spreadsheet, with phone and email. Needs to see the list.",
+      "CONTACT_DELETE": "Deletes contacts and companies for the whole team. Needs to see the list."
+    },
+    "TEMPLATES": {
+      "TITLE": "Start from a template",
+      "AGENT": {
+        "NAME": "Support agent",
+        "DESCRIPTION": "Handles all conversations of their inboxes."
+      },
+      "QUEUE": {
+        "NAME": "Queue agent",
+        "DESCRIPTION": "Takes conversations from the queue and looks after their own."
+      },
+      "OWN": {
+        "NAME": "Only own conversations",
+        "DESCRIPTION": "Sees only the conversations they receive."
+      },
+      "SUPERVISOR": {
+        "NAME": "Supervisor",
+        "DESCRIPTION": "Follows all conversations and looks after the contacts."
+      }
     },
     "FORM": {
+      "INTRO": "Give it a name and choose what a person with this role sees and does.",
       "NAME": {
-        "LABEL": "Name",
-        "PLACEHOLDER": "Please enter a name.",
-        "ERROR": "Name is required."
+        "LABEL": "Role name",
+        "PLACEHOLDER": "E.g. Salesperson",
+        "ERROR": "Give the role a name.",
+        "TOO_LONG": "Use up to {limit} characters."
       },
       "DESCRIPTION": {
-        "LABEL": "Description",
-        "PLACEHOLDER": "Please enter a description.",
-        "ERROR": "Description is required."
+        "LABEL": "Description (optional)",
+        "PLACEHOLDER": "What this role is for",
+        "TOO_LONG": "Use up to {limit} characters."
       },
-      "PERMISSIONS": {
-        "LABEL": "Permissions",
-        "ERROR": "Permissions are required."
-      },
-      "CANCEL_BUTTON_TEXT": "Cancel",
-      "API": {
-        "ERROR_MESSAGE": "Could not connect to Woot server. Please try again."
-      }
+      "LEVEL": "Which conversations the person sees",
+      "CONVERSATIONS": "What else they do in conversations",
+      "CONTACTS": "Contacts and companies",
+      "ERROR_MESSAGE": "Could not save the role. Try again."
     },
     "ADD": {
-      "TITLE": "Add custom role",
-      "DESC": " Custom roles allows you to create roles with specific permissions and access levels to suit the requirements of the organization.",
-      "SUBMIT": "Submit",
-      "API": {
-        "SUCCESS_MESSAGE": "Custom role added successfully."
-      }
+      "TITLE": "Create role",
+      "SUBMIT": "Create role",
+      "SUCCESS_MESSAGE": "Role created. Now choose who will use it, in Team members."
     },
     "EDIT": {
-      "BUTTON_TEXT": "Edit",
-      "TITLE": "Edit custom role",
-      "DESC": " Custom roles allows you to create roles with specific permissions and access levels to suit the requirements of the organization.",
-      "SUBMIT": "Update",
-      "API": {
-        "SUCCESS_MESSAGE": "Custom role updated successfully."
-      }
+      "TITLE": "Edit role",
+      "SUBMIT": "Save",
+      "SUCCESS_MESSAGE": "Role saved.",
+      "IN_USE": "{n} person uses this role. The change applies to them as soon as you save. | {n} people use this role. The change applies to them as soon as you save."
+    },
+    "DUPLICATE": {
+      "TITLE": "Duplicate role",
+      "SUFFIX": "(copy)"
     },
     "DELETE": {
-      "BUTTON_TEXT": "Delete",
-      "API": {
-        "SUCCESS_MESSAGE": "Custom role deleted successfully.",
-        "ERROR_MESSAGE": "Could not connect to Woot server. Please try again."
-      },
-      "CONFIRM": {
-        "TITLE": "Confirm deletion",
-        "MESSAGE": "Are you sure to delete ",
-        "YES": "Yes, delete ",
-        "NO": "No, keep "
-      }
+      "BUTTON": "Delete role",
+      "TITLE": "Delete the role {name}?",
+      "MESSAGE": "No one uses this role. This cannot be undone. | {n} person uses this role. Choose their new role. | {n} people use this role. Choose their new role.",
+      "MOVE_TO": "Change to the role",
+      "SUBMIT": "Delete",
+      "SUCCESS_MESSAGE": "Role deleted.",
+      "ERROR_MESSAGE": "Could not delete the role. Try again."
     }
   }
 }

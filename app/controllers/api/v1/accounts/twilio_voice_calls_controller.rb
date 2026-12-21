@@ -21,7 +21,7 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
   before_action :fetch_conversation, only: [:preflight, :create]
 
   def index
-    calls = TwilioVoiceCall.where(account_id: Current.account.id, inbox_id: voice_inboxes.select(:id))
+    calls = inbox_calls
     calls = calls.where(inbox_id: params[:inbox_id]) if params[:inbox_id].present?
     calls = waiting_for_agent(calls) if params[:ringing].present?
     calls = calls.includes(:inbox, :contact, :conversation, :agent).order(id: :desc).limit(RECENT_LIMIT)
@@ -58,6 +58,7 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
   def accept
     return render_conflict unless @call.transfer.present? ? transfer_service.accept!(Current.user) : claim_call
 
+    role_scope.join!(@call.conversation)
     render json: @call.push_payload.merge(token_payload(@call.inbox))
   end
 
@@ -121,13 +122,21 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
   end
 
   def fetch_call
-    @call = TwilioVoiceCall.where(account_id: Current.account.id, inbox_id: voice_inboxes.select(:id)).find(params[:id])
+    @call = inbox_calls.find(params[:id])
+  end
+
+  def inbox_calls
+    role_scope.apply_to_calls(TwilioVoiceCall.where(account_id: Current.account.id, inbox_id: voice_inboxes.select(:id)))
+  end
+
+  def role_scope
+    @role_scope ||= Conversations::RoleScope.new(Current.account_user)
   end
 
   # Same rule as the "Ligações" page: agents of the voice inbox, or whoever can open the conversation of the call (teams).
   def fetch_recorded_call
     @call = TwilioVoiceCall.where(account_id: Current.account.id).find(params[:id])
-    return if voice_inboxes.exists?(id: @call.inbox_id)
+    return if inbox_calls.exists?(id: @call.id)
 
     raise ActiveRecord::RecordNotFound unless @call.conversation && policy(@call.conversation).show?
   end
@@ -140,8 +149,8 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
   def fetch_conversation
     return if params[:conversation_id].blank?
 
-    @conversation = Current.account.conversations.where(inbox_id: Current.user.assigned_inboxes.select(:id))
-                           .find_by!(display_id: params[:conversation_id])
+    conversations = Current.account.conversations.where(inbox_id: Current.user.assigned_inboxes.select(:id))
+    @conversation = role_scope.apply(conversations).find_by!(display_id: params[:conversation_id])
   end
 
   def outbound

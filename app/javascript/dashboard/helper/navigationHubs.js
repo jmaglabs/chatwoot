@@ -411,6 +411,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'settings',
     section: 'YOUR_COMPANY',
+    key: 'ROLES',
+    icon: 'i-lucide-shield-check',
+    route: 'custom_roles_list',
+  },
+  {
+    hub: 'settings',
+    section: 'YOUR_COMPANY',
     key: 'TEAMS',
     icon: 'i-lucide-users',
     route: 'settings_teams_list',

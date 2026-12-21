@@ -7,6 +7,12 @@
 # `*` stands for any text and is only for whole areas (no verb). Everything else is one exact route per line.
 
 internal:
+  - reason: 'Funções da conta: criar, editar e excluir, usadas só pela tela Configurações > Funções, só por administradores.'
+    routes:
+      - GET /api/v1/accounts/:account_id/custom_roles
+      - POST /api/v1/accounts/:account_id/custom_roles
+      - PATCH /api/v1/accounts/:account_id/custom_roles/:id
+      - DELETE /api/v1/accounts/:account_id/custom_roles/:id
   - reason: 'Roteador da IA: usado só pela tela Agente de IA > Roteadores.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/ai_routers

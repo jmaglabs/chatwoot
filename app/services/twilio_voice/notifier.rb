@@ -80,8 +80,12 @@ class TwilioVoice::Notifier
     ActionCableBroadcastJob.perform_later(tokens, event, @call.push_payload)
   end
 
-  # Inbox members and administrators: the ones who can answer or see the call.
+  # Inbox members and administrators: the ones who can answer or see the call, less who cannot open
+  # its conversation (Conversations::RoleScope).
   def recipient_tokens
+    people = [@call.agent_id, @call.expected_agent_id]
+    return Conversations::Audience.new(@call.conversation, include_ids: people).tokens if @call.conversation
+
     user_ids = @call.inbox.inbox_members.select(:user_id)
     admin_ids = @call.account.account_users.where(role: :administrator).select(:user_id)
     User.where(id: user_ids).or(User.where(id: admin_ids)).pluck(:pubsub_token).compact

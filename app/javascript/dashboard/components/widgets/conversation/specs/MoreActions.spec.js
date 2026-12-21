@@ -21,6 +21,11 @@ vi.mock('@vueuse/core', () => ({
   },
 }));
 
+const canExport = vi.hoisted(() => ({ value: true }));
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: () => canExport.value }),
+}));
+
 vi.mock('dashboard/composables', () => ({
   useAlert: vi.fn(),
 }));

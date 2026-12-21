@@ -41,7 +41,11 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
 
   def create
     ActiveRecord::Base.transaction do
+      # A role that only opens some conversations must open the one it starts. An inbox with a single
+      # conversation per contact gives back the old one, which can belong to someone else.
+      params[:assignee_id] = Current.user.id if params[:assignee_id].blank? && role_scope&.restricted?
       @conversation = ConversationBuilder.new(params: params, contact_inbox: @contact_inbox).perform
+      authorize @conversation, :show?
       Messages::MessageBuilder.new(Current.user, @conversation, params[:message]).perform if params[:message].present?
     end
   end
@@ -202,6 +206,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     return if params[:contact_id].blank?
 
     @contact = Current.account.contacts.find(params[:contact_id])
+    authorize @contact, :show?
   end
 
   def contact_inbox
@@ -213,6 +218,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     lookup_scope = @inbox ? @inbox.contact_inboxes : ContactInbox.joins(:inbox).where(inboxes: { account_id: Current.account.id })
     @contact_inbox ||= lookup_scope.find_by!(source_id: params[:source_id])
     authorize @contact_inbox.inbox, :show?
+    authorize @contact_inbox.contact, :show?
   rescue ActiveRecord::RecordNotUnique
     render json: { error: 'source_id should be unique' }, status: :unprocessable_entity
   end
@@ -226,6 +232,10 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
       source_id: params[:source_id],
       hmac_verified: hmac_verified?
     ).perform
+  end
+
+  def role_scope
+    ::Conversations::RoleScope.new(Current.account_user) if Current.account_user
   end
 
   def conversation_finder

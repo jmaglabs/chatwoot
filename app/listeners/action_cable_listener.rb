@@ -97,6 +97,7 @@ class ActionCableListener < BaseListener
 
   def assignee_changed(event)
     broadcast_to_inbox_members(event, ASSIGNEE_CHANGED, automatic_assignment: automatic_assignment?(event))
+    Conversations::Audience.new(event.data[:conversation]).announce_revoked
   end
 
   def team_changed(event)
@@ -109,17 +110,17 @@ class ActionCableListener < BaseListener
 
   def contact_created(event)
     contact, account = extract_contact_and_account(event)
-    broadcast(account, [account_token(account)], CONTACT_CREATED, contact.push_event_data)
+    broadcast(account, Contacts::Audience.tokens(account), CONTACT_CREATED, contact.push_event_data)
   end
 
   def contact_updated(event)
     contact, account = extract_contact_and_account(event)
-    broadcast(account, [account_token(account)], CONTACT_UPDATED, contact.push_event_data.merge(situations: contact.situations))
+    broadcast(account, Contacts::Audience.tokens(account), CONTACT_UPDATED, contact.push_event_data.merge(situations: contact.situations))
   end
 
   def contact_merged(event)
     contact, account = extract_contact_and_account(event)
-    broadcast(account, [account_token(account)], CONTACT_MERGED, contact.push_event_data)
+    broadcast(account, Contacts::Audience.tokens(account), CONTACT_MERGED, contact.push_event_data)
   end
 
   def contact_deleted(event)
@@ -127,7 +128,7 @@ class ActionCableListener < BaseListener
     account = Account.find_by(id: contact_data[:account_id])
     return if account.blank?
 
-    broadcast(account, [account_token(account)], CONTACT_DELETED, contact_data)
+    broadcast(account, Contacts::Audience.tokens(account), CONTACT_DELETED, contact_data)
   end
 
   def conversation_mentioned(event)
@@ -151,10 +152,6 @@ class ActionCableListener < BaseListener
   # automation from a missing Current.user.
   def automatic_assignment?(event)
     [Inbox, AssignmentPolicy, AutomationRule].include?(event.data[:performed_by].class) || event.data[:user].present?
-  end
-
-  def account_token(account)
-    "account_#{account.id}"
   end
 
   def broadcast_message_event(message, event_name, **extra)
@@ -190,7 +187,7 @@ class ActionCableListener < BaseListener
   end
 
   def inbox_user_tokens(conversation)
-    user_tokens(conversation.account, conversation.inbox.members)
+    Conversations::Audience.tokens(conversation)
   end
 
   # Whoever is typing does not get their own typing event

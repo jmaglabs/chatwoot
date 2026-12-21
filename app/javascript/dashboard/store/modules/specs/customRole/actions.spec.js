@@ -32,6 +32,9 @@ describe('#actions', () => {
     it('sends correct actions if API is success', async () => {
       axios.post.mockResolvedValue({ data: customRoleList[0] });
       await actions.createCustomRole({ commit }, customRoleList[0]);
+      expect(axios.post.mock.calls[0][1]).toEqual({
+        custom_role: customRoleList[0],
+      });
       expect(commit.mock.calls).toEqual([
         [types.default.SET_CUSTOM_ROLE_UI_FLAG, { creatingItem: true }],
         [types.default.ADD_CUSTOM_ROLE, customRoleList[0]],
@@ -76,21 +79,27 @@ describe('#actions', () => {
   describe('#deleteCustomRole', () => {
     it('sends correct actions if API is success', async () => {
       axios.delete.mockResolvedValue({ data: customRoleList[0] });
-      await actions.deleteCustomRole({ commit }, 1);
+      await actions.deleteCustomRole(
+        { commit },
+        { id: 1, replacementRole: 'agent' }
+      );
+      expect(axios.delete).toHaveBeenCalledWith('/api/v1/custom_roles/1', {
+        params: { replacement_role: 'agent' },
+      });
       expect(commit.mock.calls).toEqual([
         [types.default.SET_CUSTOM_ROLE_UI_FLAG, { deletingItem: true }],
         [types.default.DELETE_CUSTOM_ROLE, 1],
-        [types.default.SET_CUSTOM_ROLE_UI_FLAG, { deletingItem: true }],
+        [types.default.SET_CUSTOM_ROLE_UI_FLAG, { deletingItem: false }],
       ]);
     });
     it('sends correct actions if API is error', async () => {
       axios.delete.mockRejectedValue({ message: 'Incorrect header' });
-      await expect(actions.deleteCustomRole({ commit }, 1)).rejects.toThrow(
-        Error
-      );
+      await expect(
+        actions.deleteCustomRole({ commit }, { id: 1 })
+      ).rejects.toThrow(Error);
       expect(commit.mock.calls).toEqual([
         [types.default.SET_CUSTOM_ROLE_UI_FLAG, { deletingItem: true }],
-        [types.default.SET_CUSTOM_ROLE_UI_FLAG, { deletingItem: true }],
+        [types.default.SET_CUSTOM_ROLE_UI_FLAG, { deletingItem: false }],
       ]);
     });
   });

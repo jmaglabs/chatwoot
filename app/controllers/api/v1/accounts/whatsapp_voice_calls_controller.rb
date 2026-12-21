@@ -27,6 +27,7 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
                              .where(account_id: Current.account.id, inbox_id: Current.user.assigned_inboxes.select(:id))
                              .where('created_at > ?', WhatsappVoiceCall::RING_WINDOW.ago)
                              .includes(:inbox, :contact, :conversation, :agent)
+    calls = role_scope.apply_to_calls(calls)
     render json: { payload: calls.map(&:push_payload) }
   end
 
@@ -120,8 +121,12 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
   end
 
   def fetch_call
-    @call = WhatsappVoiceCall.where(account_id: Current.account.id).find(params[:id])
+    @call = role_scope.apply_to_calls(WhatsappVoiceCall.where(account_id: Current.account.id)).find(params[:id])
     raise Pundit::NotAuthorizedError unless Current.user.assigned_inboxes.exists?(id: @call.inbox_id)
+  end
+
+  def role_scope
+    @role_scope ||= Conversations::RoleScope.new(Current.account_user)
   end
 
   def fetch_captured_call
@@ -172,6 +177,7 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
       next false unless @call.ringing?
 
       @call.update!(status: 'accepting', agent: Current.user, sdp_answer: sdp_answer)
+      role_scope.join!(@call.conversation)
       true
     end
   end

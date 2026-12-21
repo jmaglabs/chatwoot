@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAdmin } from 'dashboard/composables/useAdmin';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 
@@ -20,6 +21,7 @@ const { t } = useI18n();
 
 const { uiSettings } = useUISettings();
 const { isAdmin } = useAdmin();
+const { can } = usePolicy();
 
 const searchQuery = ref('');
 
@@ -112,7 +114,11 @@ const hasNoUsedAttributes = computed(() => usedAttributes.value.length === 0);
 </script>
 
 <template>
-  <div v-if="hasContactAttributes" class="flex flex-col gap-6 px-6">
+  <div
+    v-if="hasContactAttributes"
+    class="flex flex-col gap-6 px-6"
+    :inert="!can('contact_edit')"
+  >
     <div v-if="!hasNoUsedAttributes" class="flex flex-col gap-2">
       <ContactCustomAttributeItem
         v-for="attribute in usedAttributes"

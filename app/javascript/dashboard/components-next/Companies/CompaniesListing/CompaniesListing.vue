@@ -24,7 +24,7 @@ const emit = defineEmits(['delete']);
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const { checkPermissions } = usePolicy();
+const { can } = usePolicy();
 const { formatFullNumber } = useNumberFormatter();
 
 const columns = computed(() => [
@@ -65,7 +65,7 @@ const menuItems = computed(() => [
     label: t('LISTING.COMPANIES.MENU.VIEW'),
     icon: 'i-lucide-eye',
   },
-  ...(checkPermissions(['administrator'])
+  ...(can('contact_delete')
     ? [
         {
           key: 'delete',

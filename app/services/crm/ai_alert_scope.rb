@@ -2,7 +2,7 @@
 # the sidebar badge and the Visão geral card.
 #
 #   handoffs  conversations the AI passed to people: administrators see all,
-#             agents the ones in inboxes they belong to
+#             agents the ones they can open
 #   cases     cases the AI opened: the conversations the person can open
 #             (Conversations::PermissionFilterService)
 #   budget    the limit of AI spending is near or was reached: administrators only
@@ -16,7 +16,7 @@ class Crm::AiAlertScope
     scope = CrmAiHandoff.where(account_id: @account.id)
     return scope if administrator?
 
-    scope.joins(:conversation).where(conversations: { inbox_id: @user.inboxes.where(account_id: @account.id).select(:id) })
+    scope.where(conversation_id: conversations.select(:id))
   end
 
   def cases

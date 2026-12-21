@@ -17,7 +17,7 @@ class Whatsapp::ServiceWindow::Notifier
   private
 
   def broadcast
-    tokens = (@conversation.inbox.members.pluck(:pubsub_token) + @conversation.account.administrators.pluck(:pubsub_token)).uniq
+    tokens = Conversations::Audience.tokens(@conversation)
     return if tokens.blank?
 
     ActionCableBroadcastJob.perform_later(tokens, CONVERSATION_MESSAGING_WINDOW_UPDATED, payload)

@@ -30,7 +30,7 @@ const companiesStore = useCompaniesStore();
 const { isAdmin } = useAdmin();
 const router = useRouter();
 const { accountId } = useAccount();
-const { shouldShowPaywall } = usePolicy();
+const { can, shouldShowPaywall } = usePolicy();
 const globalConfig = useMapGetter('globalConfig/get');
 const upgradeDialogRef = ref(null);
 
@@ -98,7 +98,7 @@ const handleRefresh = async () => {
 };
 
 const menuItems = computed(() =>
-  isAdmin.value
+  can('contact_delete')
     ? [
         {
           label: t('COMPANIES.DETAIL.DELETE.BUTTON'),
@@ -155,7 +155,7 @@ const handleDelete = () => {
         :name="displayName"
         :src="avatarPreviewUrl || company.avatarUrl || ''"
         :size="48"
-        :allow-upload="!isAvatarBusy"
+        :allow-upload="can('contact_edit') && !isAvatarBusy"
         class="shrink-0"
         hide-offline-status
         @upload="handleAvatarUpload"
@@ -231,6 +231,7 @@ const handleDelete = () => {
           @click="handleRefresh"
         />
         <Button
+          v-if="can('contact_edit')"
           v-tooltip.top="t('COMPANIES.DETAIL.HEADER.EDIT')"
           icon="i-lucide-pencil"
           variant="ghost"

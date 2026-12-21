@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 
 import EmptyStateLayout from 'dashboard/components-next/EmptyStateLayout.vue';
 import CreateNewContactDialog from 'dashboard/components-next/Contacts/ContactsForm/CreateNewContactDialog.vue';
@@ -28,6 +29,8 @@ defineProps({
 
 const emit = defineEmits(['create']);
 
+const { can } = usePolicy();
+
 const createNewContactDialogRef = ref(null);
 
 const onClick = () => {
@@ -54,7 +57,7 @@ const onClick = () => {
       </div>
     </template>
     <template #actions>
-      <div v-if="showButton">
+      <div v-if="showButton && can('contact_edit')">
         <Button :label="buttonLabel" icon="i-lucide-plus" @click="onClick" />
         <CreateNewContactDialog
           ref="createNewContactDialogRef"

@@ -7,7 +7,7 @@ import {
   ExceptionWithMessage,
 } from 'shared/helpers/CustomErrors';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
-import { useAdmin } from 'dashboard/composables/useAdmin';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import ContactInfoRow from './ContactInfoRow.vue';
 import ViewAllConversations from './ViewAllConversations.vue';
 import Avatar from 'next/avatar/Avatar.vue';
@@ -53,9 +53,9 @@ export default {
   },
   emits: ['panelClose'],
   setup() {
-    const { isAdmin } = useAdmin();
+    const { can } = usePolicy();
     return {
-      isAdmin,
+      can,
       exactTimestamp: useExactTimestamp(),
     };
   },
@@ -69,6 +69,9 @@ export default {
     };
   },
   computed: {
+    canEdit() {
+      return this.can('contact_edit');
+    },
     ...mapGetters({
       uiFlags: 'contacts/getUIFlags',
       isFeatureEnabledOnAccount: 'accounts/isFeatureEnabledonAccount',
@@ -83,7 +86,9 @@ export default {
       return `/app/accounts/${this.$route.params.accountId}/contacts/${this.contact.id}`;
     },
     companyLink() {
-      return this.hasCompaniesFeature && this.contact.company_id
+      return this.hasCompaniesFeature &&
+        this.can('contact_view') &&
+        this.contact.company_id
         ? `/app/accounts/${this.$route.params.accountId}/companies/${this.contact.company_id}`
         : '';
     },
@@ -95,6 +100,7 @@ export default {
     },
     // Empty fields become small "Add …" links instead of "Not available" rows.
     missingFields() {
+      if (!this.canEdit) return [];
       const fields = [];
       if (!this.contact.email) {
         fields.push({
@@ -192,6 +198,7 @@ export default {
       this.showEditModal = !this.showEditModal;
     },
     startEditingName() {
+      if (!this.canEdit) return;
       this.editName = this.contact.name || '';
       this.isEditingName = true;
       this.$nextTick(() => {
@@ -277,8 +284,11 @@ export default {
             />
             <h3
               v-else
-              class="min-w-0 my-0 text-base font-medium capitalize truncate text-n-slate-12 cursor-pointer hover:text-n-slate-12/80"
-              :title="$t('CONTACT_PANEL.CLICK_TO_EDIT')"
+              class="min-w-0 my-0 text-base font-medium capitalize truncate text-n-slate-12"
+              :class="{ 'cursor-pointer hover:text-n-slate-12/80': canEdit }"
+              :title="
+                canEdit ? $t('CONTACT_PANEL.CLICK_TO_EDIT') : contact.name
+              "
               @click="startEditingName"
             >
               {{ contact.name }}
@@ -294,6 +304,7 @@ export default {
               class="i-lucide-info size-3.5 flex-shrink-0 text-n-slate-10"
             />
             <a
+              v-if="can('contact_view')"
               :href="contactProfileLink"
               target="_blank"
               rel="noopener nofollow noreferrer"
@@ -302,6 +313,7 @@ export default {
               <span class="i-lucide-external-link size-3.5 text-n-slate-10" />
             </a>
             <NextButton
+              v-if="canEdit"
               ghost
               xs
               slate
@@ -341,7 +353,7 @@ export default {
           icon="i-lucide-mail"
           :title="$t('CONTACT_PANEL.EMAIL_ADDRESS')"
           show-copy
-          editable
+          :editable="canEdit"
           data-testid="contact-row-email"
           @update="value => onFieldUpdate('email', value)"
           @close="stopAdding"
@@ -354,7 +366,7 @@ export default {
           icon="i-lucide-phone"
           :title="$t('CONTACT_PANEL.PHONE_NUMBER')"
           show-copy
-          editable
+          :editable="canEdit"
           data-testid="contact-row-phone"
           @update="value => onFieldUpdate('phone_number', value)"
           @close="stopAdding"
@@ -380,7 +392,7 @@ export default {
           :value="additionalAttributes.company_name"
           icon="i-lucide-building-2"
           :title="$t('CONTACT_PANEL.COMPANY')"
-          :editable="!hasCompaniesFeature"
+          :editable="canEdit && !hasCompaniesFeature"
           data-testid="contact-row-company"
           @update="
             value =>
@@ -441,6 +453,7 @@ export default {
           </ComposeConversation>
           <ViewAllConversations />
           <NextButton
+            v-if="canEdit"
             v-tooltip.top-end="$t('EDIT_CONTACT.BUTTON_LABEL')"
             :aria-label="$t('EDIT_CONTACT.BUTTON_LABEL')"
             icon="i-ph-pencil-simple"
@@ -450,6 +463,7 @@ export default {
             @click="toggleEditModal"
           />
           <NextButton
+            v-if="canEdit || can('contact_delete')"
             v-tooltip.top-end="$t('CONTACT_PANEL.MORE_ACTIONS')"
             :aria-label="$t('CONTACT_PANEL.MORE_ACTIONS')"
             :aria-expanded="showMoreActions ? 'true' : 'false'"
@@ -466,7 +480,7 @@ export default {
           class="flex flex-wrap items-center gap-2"
           data-testid="contact-more-actions"
         >
-          <ContactMergeModal :primary-contact="contact">
+          <ContactMergeModal v-if="canEdit" :primary-contact="contact">
             <template #trigger>
               <NextButton
                 icon="i-ph-arrows-merge"
@@ -479,7 +493,7 @@ export default {
             </template>
           </ContactMergeModal>
           <ContactDeleteModal
-            v-if="isAdmin"
+            v-if="can('contact_delete')"
             :contact="contact"
             @deleted="$emit('panelClose')"
           >

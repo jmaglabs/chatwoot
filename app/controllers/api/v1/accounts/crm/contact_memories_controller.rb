@@ -1,6 +1,6 @@
 # Memory of a contact: notes the CRM AI uses in that contact's conversations
-# (Crm::Ai::Context). Anyone of the account who can see the contact reads,
-# adds and removes them.
+# (Crm::Ai::Context). Who sees the contact reads them; who edits it adds and
+# removes them.
 class Api::V1::Accounts::Crm::ContactMemoriesController < Api::V1::Accounts::Crm::BaseController
   requires_account_module :ai_agents
   rescue_from ActiveRecord::RecordInvalid, with: :render_memory_invalid
@@ -37,7 +37,7 @@ class Api::V1::Accounts::Crm::ContactMemoriesController < Api::V1::Accounts::Crm
 
   def fetch_contact
     @contact = Current.account.contacts.find(params.require(:contact_id))
-    authorize @contact, :show?
+    authorize @contact, request.get? ? :show? : :update?
   end
 
   def memory_scope
