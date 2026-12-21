@@ -164,7 +164,7 @@ crm_followup_flows:
                   - `send_message`: envia `content`, até 4.000 caracteres. Variáveis: `{{contact.name}}`, `{{contact.first_name}}`, `{{agent.name}}` e `{{inbox.name}}`.
                   - `condition`: escolhe um caminho. `rule` é `replied`, `has_label` (com `label`), `in_stage` (com `funnel_id` e `stage_id`) ou `conversation_status` (com `status`). Os caminhos são as listas `yes` e `no`.
                   - `classify_reply`: espera a resposta e escolhe um caminho. `mode` é `keywords` ou `ai`, `wait_up_to` tem `amount` e `unit`, `categories` é uma lista de `key`, `label` e `keywords`, e `branches` liga cada `key` a uma lista de etapas. Há também os caminhos `other` e `no_reply`.
-                  - `action`: faz algo. `kind` é `move_stage` (com `funnel_id` e `stage_id`), `add_label` (com `label`), `assign` (com `user_id` ou `team_id`) ou `handoff_alert` (com `title`). `resolve` só é aceito nas etapas que já estavam salvas; para resolver conversas, use macros.
+                  - `action`: faz algo. `kind` é `move_stage` (com `funnel_id` e `stage_id`), `add_label` (com `label`), `assign` (com `user_id` ou `team_id`) ou `handoff_alert` (com `title`).
                   - `repeat`: volta para `target_step_id` até `max_times` vezes (1 a 10).
                   - `end`: termina o follow-up.
                 items:
@@ -342,7 +342,7 @@ crm_followup_flows_item:
                   - `send_message`: envia `content`, até 4.000 caracteres. Variáveis: `{{contact.name}}`, `{{contact.first_name}}`, `{{agent.name}}` e `{{inbox.name}}`.
                   - `condition`: escolhe um caminho. `rule` é `replied`, `has_label` (com `label`), `in_stage` (com `funnel_id` e `stage_id`) ou `conversation_status` (com `status`). Os caminhos são as listas `yes` e `no`.
                   - `classify_reply`: espera a resposta e escolhe um caminho. `mode` é `keywords` ou `ai`, `wait_up_to` tem `amount` e `unit`, `categories` é uma lista de `key`, `label` e `keywords`, e `branches` liga cada `key` a uma lista de etapas. Há também os caminhos `other` e `no_reply`.
-                  - `action`: faz algo. `kind` é `move_stage` (com `funnel_id` e `stage_id`), `add_label` (com `label`), `assign` (com `user_id` ou `team_id`) ou `handoff_alert` (com `title`). `resolve` só é aceito nas etapas que já estavam salvas; para resolver conversas, use macros.
+                  - `action`: faz algo. `kind` é `move_stage` (com `funnel_id` e `stage_id`), `add_label` (com `label`), `assign` (com `user_id` ou `team_id`) ou `handoff_alert` (com `title`).
                   - `repeat`: volta para `target_step_id` até `max_times` vezes (1 a 10).
                   - `end`: termina o follow-up.
                 items:
