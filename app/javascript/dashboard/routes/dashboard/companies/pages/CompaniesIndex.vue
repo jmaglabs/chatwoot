@@ -21,7 +21,7 @@ const companiesStore = useCompaniesStore();
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
-const { checkPermissions } = usePolicy();
+const { can } = usePolicy();
 const { isReady, showPaywall } = useCompaniesPaywall();
 
 const createDialogRef = ref(null);
@@ -30,7 +30,7 @@ const operationRef = ref(null);
 const companies = computed(() => companiesStore.getCompaniesList);
 const total = computed(() => Number(companiesStore.getMeta.totalCount) || 0);
 const isCreating = computed(() => companiesStore.getUIFlags.creatingItem);
-const isAdmin = computed(() => checkPermissions(['administrator']));
+const canDelete = computed(() => can('contact_delete'));
 
 const {
   view,
@@ -141,7 +141,7 @@ const createCompany = async company => {
 
     <template #bulk-actions>
       <Button
-        v-if="isAdmin"
+        v-if="canDelete"
         :label="t('LISTING.BULK.DELETE')"
         icon="i-lucide-trash-2"
         variant="faded"
@@ -158,7 +158,7 @@ const createCompany = async company => {
       :is-loading="isReloading"
       :active-sort="sortState.sort"
       :active-ordering="sortState.order"
-      :is-selectable="isAdmin"
+      :is-selectable="canDelete"
       :is-selected="selection.isSelected"
       :is-page-selected="selection.isPageSelected"
       :is-page-partly-selected="selection.isPagePartlySelected"

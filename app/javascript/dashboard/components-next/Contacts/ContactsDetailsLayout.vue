@@ -3,6 +3,7 @@ import { computed, useSlots, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { vOnClickOutside } from '@vueuse/components';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
@@ -23,6 +24,7 @@ const props = defineProps({
 const emit = defineEmits(['goToContactsList', 'toggleBlock', 'merge']);
 
 const { t } = useI18n();
+const { can } = usePolicy();
 const slots = useSlots();
 const route = useRoute();
 
@@ -113,6 +115,7 @@ const closeMobileSidebar = () => {
             />
             <div class="flex items-center gap-2">
               <div
+                v-if="can('contact_edit')"
                 v-on-click-outside="() => (showMoreActions = false)"
                 class="relative"
               >

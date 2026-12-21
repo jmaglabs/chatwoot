@@ -967,6 +967,32 @@ describe('agent changes and times in the language of the page', () => {
     );
   });
 
+  it('names the role of the account given to an agent', () => {
+    const roleName = id => ({ 12: 'Vendas' })[id] || 'função excluída';
+    const valuesOf = changes => {
+      const { changes: attributes, values } =
+        extractChangedAccountUserValues(changes);
+      return localizeAccountUserPayload(
+        { attributes, values },
+        ptWords,
+        roleName
+      );
+    };
+
+    expect(valuesOf({ custom_role_id: [null, 12] })).toEqual({
+      attributes: ['a função'],
+      values: ['Vendas'],
+    });
+    expect(valuesOf({ custom_role_id: [12, 99] }).values).toEqual([
+      'função excluída',
+    ]);
+    // Back to the fixed roles.
+    expect(valuesOf({ custom_role_id: [12, null] }).values).toEqual(['agente']);
+    expect(
+      valuesOf({ role: [0, 1], custom_role_id: [12, null] }).values
+    ).toEqual(['administrador']);
+  });
+
   it('shows the time as dd/mm/aaaa hh:mm in Brasília time', () => {
     // 2026-12-19 18:23 UTC is 15:23 in Brasília.
     const unix = Date.UTC(2026, 11, 19, 18, 23) / 1000;

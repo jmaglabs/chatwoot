@@ -11,6 +11,12 @@ vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: vi.fn(), getters: {} }),
   useMapGetter: () => ({ value: {} }),
 }));
+const allowed = { permissions: [] };
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({
+    can: permission => allowed.permissions.includes(permission),
+  }),
+}));
 vi.mock('shared/composables/useExactTimestamp', () => ({
   useExactTimestamp: () => () => '',
 }));
@@ -63,6 +69,35 @@ const exportButton = wrapper =>
     .find(
       button => button.text() === 'CONTACTS_LAYOUT.DETAILS.PERSON_DATA.EXPORT'
     );
+
+describe('ContactDetails · what the role allows', () => {
+  const form = wrapper => wrapper.find('[inert]');
+  const texts = wrapper => wrapper.findAll('button').map(item => item.text());
+
+  it('locks the form without "contact_edit" and hides delete without "contact_delete"', () => {
+    allowed.permissions = [];
+    const wrapper = mountDetails();
+
+    expect(form(wrapper).exists()).toBe(true);
+    expect(texts(wrapper)).not.toContain(
+      'CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.UPDATE_BUTTON'
+    );
+    expect(texts(wrapper)).not.toContain(
+      'CONTACTS_LAYOUT.DETAILS.DELETE_CONTACT'
+    );
+  });
+
+  it('opens each one with its own permission', () => {
+    allowed.permissions = ['contact_edit', 'contact_delete'];
+    const wrapper = mountDetails();
+
+    expect(form(wrapper).exists()).toBe(false);
+    expect(texts(wrapper)).toContain(
+      'CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.UPDATE_BUTTON'
+    );
+    expect(texts(wrapper)).toContain('CONTACTS_LAYOUT.DETAILS.DELETE_CONTACT');
+  });
+});
 
 describe('ContactDetails · personal data (LGPD)', () => {
   it('lets an administrator open the export of this contact', async () => {

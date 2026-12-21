@@ -327,5 +327,22 @@ describe('Conversation Helpers', () => {
         ).toBe(true);
       });
     });
+
+    it('follows the person in charge and who takes part', () => {
+      const opens = (level, meta) =>
+        applyRoleFilter({ meta }, 'custom_role', [level], 1);
+      const unassigned = 'conversation_unassigned_manage';
+      const own = 'conversation_participating_manage';
+      const colleague = { assignee: { id: 2 } };
+      const joined = { ...colleague, participant_ids: [1] };
+      const withBot = { assignee: { id: 1 }, assignee_type: 'AgentBot' };
+
+      expect(opens(unassigned, colleague)).toBe(false);
+      expect(opens(unassigned, joined)).toBe(true);
+      expect(opens(own, joined)).toBe(true);
+      // A bot is not a person, even with the same id.
+      expect(opens(unassigned, withBot)).toBe(true);
+      expect(opens(own, withBot)).toBe(false);
+    });
   });
 });

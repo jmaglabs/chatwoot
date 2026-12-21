@@ -6,7 +6,7 @@ export const routes = [
   {
     path: 'calls',
     name: CALL_LOG_ROUTE,
-    meta: { permissions: ['administrator', 'agent'] },
+    meta: { permissions: ['administrator', 'agent', 'custom_role'] },
     component: () => import('./CallLogPage.vue'),
   },
 ];

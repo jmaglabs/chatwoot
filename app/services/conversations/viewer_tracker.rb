@@ -4,7 +4,7 @@
 # presence beat (about 20 s) while it stays open. A viewer that stopped beating
 # for EXPIRES_IN is gone (closed tab, lost connection).
 #
-# The list goes to the inbox members and administrators only when it changes;
+# The list goes to Conversations::Audience only when it changes;
 # the one who just opened it also gets the current list and what the AI is doing
 # (Crm::AiAgents::Activity).
 class Conversations::ViewerTracker
@@ -75,15 +75,17 @@ class Conversations::ViewerTracker
     Redis::Alfred.zremrangebyscore(viewers_key(conversation_id), '-inf', "(#{(Time.current - EXPIRES_IN).to_i}").to_i.positive?
   end
 
-  # Only someone who can see the conversation: an administrator or a member of its inbox.
+  # Only someone who can see the conversation: an administrator or a member of its inbox whose role opens it.
   def allowed_conversation(display_id)
     conversation = @account.conversations.find_by(display_id: display_id.to_i)
-    return if conversation.nil?
-    return conversation if administrator? || conversation.inbox.members.exists?(id: @user.id)
+    return if conversation.nil? || account_user.nil?
+    return conversation if account_user.administrator?
+
+    conversation if conversation.inbox.members.exists?(id: @user.id) && Conversations::RoleScope.new(account_user).allows?(conversation)
   end
 
-  def administrator?
-    @user.account_users.find_by(account_id: @account.id)&.administrator?
+  def account_user
+    @account_user ||= @user.account_users.find_by(account_id: @account.id)
   end
 
   def broadcast(conversation)

@@ -112,6 +112,10 @@ const translationKeys = {
   'crmaitool:create': `AUDIT_LOGS.CRM_AI_TOOL.ADD`,
   'crmaitool:update': `AUDIT_LOGS.CRM_AI_TOOL.EDIT`,
   'crmaitool:destroy': `AUDIT_LOGS.CRM_AI_TOOL.DELETE`,
+  // Roles the account creates for its team (Configurações > Funções).
+  'customrole:create': `AUDIT_LOGS.CUSTOM_ROLE.ADD`,
+  'customrole:update': `AUDIT_LOGS.CUSTOM_ROLE.EDIT`,
+  'customrole:destroy': `AUDIT_LOGS.CUSTOM_ROLE.DELETE`,
 };
 
 // Any other event still says who did what, so no line is ever blank.
@@ -129,14 +133,26 @@ function extractAttrChange(attrChange) {
   return attrChange;
 }
 
+// A role of the account in the values of an agent change: 'custom_role:12'.
+const CUSTOM_ROLE_PREFIX = 'custom_role:';
+
+// The role after the change: one of the account, or the fixed ones.
+const changedRole = ({ role, custom_role_id: customRoleId }) => {
+  const newCustomRole = extractAttrChange(customRoleId);
+  if (newCustomRole) return `${CUSTOM_ROLE_PREFIX}${newCustomRole}`;
+  if (role?.length) return roleMapping[extractAttrChange(role)];
+  return customRoleId?.length ? 'agent' : null;
+};
+
 export function extractChangedAccountUserValues(auditedChanges) {
   let changes = [];
   let values = [];
 
   // Check roles
-  if (auditedChanges.role && auditedChanges.role.length) {
+  const role = changedRole(auditedChanges);
+  if (role) {
     changes.push('role');
-    values.push(roleMapping[extractAttrChange(auditedChanges.role)]);
+    values.push(role);
   }
 
   // Check availability
@@ -186,8 +202,11 @@ function handleAccountUserCreate(
     actorLabel
   );
 
-  const roleKey = auditLogItem.audited_changes.role;
-  translationPayload.role = roleMapping[roleKey] || 'unknown'; // 'unknown' as a fallback in case an unrecognized key is provided
+  const { role: roleKey, custom_role_id: customRoleId } =
+    auditLogItem.audited_changes;
+  translationPayload.role = customRoleId
+    ? `${CUSTOM_ROLE_PREFIX}${customRoleId}`
+    : roleMapping[roleKey] || 'unknown'; // 'unknown' as a fallback in case an unrecognized key is provided
 
   return translationPayload;
 }
@@ -437,8 +456,8 @@ export function generateTranslationPayload(
     translationPayload.inboxId = changes?.inbox_id;
   }
 
-  // Chatbots and AI tools: the name, never the URL or the secret of a tool.
-  if (auditableType === 'crmchatbot' || auditableType === 'crmaitool') {
+  // Chatbots, roles and AI tools: the name, never the URL or the secret of a tool.
+  if (['crmchatbot', 'crmaitool', 'customrole'].includes(auditableType)) {
     translationPayload.name =
       extractAttrChange(changes?.name) || `#${auditLogItem.auditable_id}`;
   }
@@ -566,6 +585,7 @@ export const EVENT_TYPE_GROUPS = [
     key: 'AGENTS_TEAMS',
     types: [
       { value: 'AccountUser', key: 'AGENTS' },
+      { value: 'CustomRole', key: 'CUSTOM_ROLES' },
       { value: 'Team', key: 'TEAMS' },
       { value: 'TeamMember', key: 'TEAM_MEMBERS' },
       { value: 'InboxMember', key: 'INBOX_MEMBERS' },
@@ -634,7 +654,8 @@ export const buildAuditLogRouteQuery = (query = {}) =>
 
 // Role, availability and attribute names of an agent change, said in the
 // language of the page ("administrator" was shown in English in pt-BR).
-// translate(key) returns the text of AUDIT_LOGS.ACCOUNT_USER_VALUES.<key>.
+// translate(key) returns the text of AUDIT_LOGS.ACCOUNT_USER_VALUES.<key>;
+// roleName(id), the name of a role of the account.
 const ACCOUNT_USER_WORDS = [
   'agent',
   'administrator',
@@ -646,9 +667,17 @@ const ACCOUNT_USER_WORDS = [
   'unknown',
 ];
 
-export const localizeAccountUserPayload = (payload, translate) => {
-  const word = value =>
-    ACCOUNT_USER_WORDS.includes(value) ? translate(value) : value;
+export const localizeAccountUserPayload = (
+  payload,
+  translate,
+  roleName = id => `#${id}`
+) => {
+  const word = value => {
+    if (String(value).startsWith(CUSTOM_ROLE_PREFIX)) {
+      return roleName(Number(value.slice(CUSTOM_ROLE_PREFIX.length)));
+    }
+    return ACCOUNT_USER_WORDS.includes(value) ? translate(value) : value;
+  };
   const words = value => (Array.isArray(value) ? value.map(word) : value);
   const result = { ...payload };
   if (result.role !== undefined) result.role = word(result.role);

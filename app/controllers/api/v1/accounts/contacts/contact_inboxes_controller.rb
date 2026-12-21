@@ -13,6 +13,11 @@ class Api::V1::Accounts::Contacts::ContactInboxesController < Api::V1::Accounts:
 
   private
 
+  # Part of starting a conversation, not of editing the contact.
+  def required_permission
+    :show?
+  end
+
   def ensure_inbox
     @inbox = Current.account.inboxes.find(params[:inbox_id])
     authorize @inbox, :show?

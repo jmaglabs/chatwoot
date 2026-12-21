@@ -11,6 +11,7 @@ class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
       email: new_agent_params['email'],
       name: new_agent_params['name'],
       role: new_agent_params['role'],
+      custom_role_id: new_agent_params['custom_role_id'],
       availability: new_agent_params['availability'],
       auto_offline: new_agent_params['auto_offline'],
       inviter: current_user,
@@ -23,14 +24,24 @@ class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
   end
 
   def update
-    @agent.update!(agent_params.slice(:name).compact)
-    @agent.current_account_user.update!(agent_params.slice(*account_user_attributes).compact)
+    account_user = @agent.current_account_user
+    account_user.assign_attributes(agent_params.slice(*account_user_attributes).compact)
+    # Blank takes the person back to the fixed role, so it is not dropped as the others.
+    account_user.custom_role_id = agent_params[:custom_role_id].presence if agent_params.key?(:custom_role_id)
+
+    keep_an_administrator(account_user, leaving: account_user.role_changed?(from: 'administrator')) do
+      @agent.update!(agent_params.slice(:name).compact)
+      account_user.save!
+    end
   end
 
   def destroy
-    @agent.current_account_user.destroy!
-    delete_user_record(@agent)
-    head :ok
+    account_user = @agent.current_account_user
+    keep_an_administrator(account_user, leaving: account_user.administrator?) do
+      account_user.destroy!
+      delete_user_record(@agent)
+      head :ok
+    end
   end
 
   def bulk_create
@@ -55,12 +66,23 @@ class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
     @agent = agents.find(params[:id])
   end
 
+  # An account without administrators cannot manage its own team. The lock covers two requests at once.
+  def keep_an_administrator(account_user, leaving:)
+    return yield unless leaving
+
+    Current.account.with_lock do
+      next yield if Current.account.account_users.administrator.where.not(id: account_user.id).exists?
+
+      render json: { error: I18n.t('errors.account_user.last_administrator') }, status: :unprocessable_content
+    end
+  end
+
   def account_user_attributes
     [:role, :availability, :auto_offline]
   end
 
   def allowed_agent_params
-    [:name, :email, :role, :availability, :auto_offline]
+    [:name, :email, :role, :custom_role_id, :availability, :auto_offline]
   end
 
   def agent_params
@@ -68,7 +90,7 @@ class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
   end
 
   def new_agent_params
-    params.require(:agent).permit(:email, :name, :role, :availability, :auto_offline)
+    params.require(:agent).permit(:email, :name, :role, :custom_role_id, :availability, :auto_offline)
   end
 
   def agents

@@ -8,6 +8,7 @@ import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAdmin } from 'dashboard/composables/useAdmin';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import CustomAttribute from 'dashboard/components/CustomAttribute.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -37,6 +38,10 @@ const route = useRoute();
 const { t } = useI18n();
 const { uiSettings, updateUISettings } = useUISettings();
 const { isAdmin } = useAdmin();
+const { can } = usePolicy();
+const canEdit = computed(
+  () => props.attributeType !== 'contact_attribute' || can('contact_edit')
+);
 
 const dragging = ref(false);
 const unverifiedLinkPrompt = ref(null);
@@ -301,7 +306,7 @@ const evenClass = [
               :label="element.attribute_display_name"
               :description="element.attribute_description"
               :value="element.value"
-              show-actions
+              :show-actions="canEdit"
               :attribute-regex="element.regex_pattern"
               :regex-cue="element.regex_cue"
               :contact-id="contactId"

@@ -11,6 +11,9 @@ vi.mock('dashboard/composables/store', () => ({
 vi.mock('dashboard/composables/useUISettings', () => ({
   useUISettings: () => ({ uiSettings: ref({}) }),
 }));
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: () => true }),
+}));
 vi.mock('dashboard/composables/useAdmin', () => ({
   useAdmin: () => ({ isAdmin: computed(() => admin.value) }),
 }));

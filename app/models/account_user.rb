@@ -27,18 +27,21 @@
 #
 
 class AccountUser < ApplicationRecord
-  audited associated_with: :account, only: %i[role availability user_id]
+  audited associated_with: :account, only: %i[role availability user_id custom_role_id]
   include AvailabilityStatusable
 
   belongs_to :account
   belongs_to :user
   belongs_to :inviter, class_name: 'User', optional: true
   belongs_to :agent_capacity_policy, optional: true
+  belongs_to :custom_role, optional: true
 
   enum :role, { agent: 0, administrator: 1 }
   enum :availability, { online: 0, offline: 1, busy: 2 }
 
   accepts_nested_attributes_for :account
+
+  before_validation :clear_custom_role, if: :administrator?
 
   after_create_commit :notify_creation, :create_notification_setting
   after_destroy :notify_deletion, :remove_personal_canned_responses
@@ -47,9 +50,11 @@ class AccountUser < ApplicationRecord
   after_save :update_presence_in_redis, if: :saved_change_to_availability?
   after_commit :invalidate_filtered_unread_count_visibility, on: [:create, :destroy]
   after_update_commit :invalidate_filtered_unread_count_visibility_update, if: :filtered_unread_count_visibility_changed?
+  after_update_commit :access_changed!, if: :filtered_unread_count_visibility_changed?
 
   validates :user_id, uniqueness: { scope: :account_id }
   validate :accepts_conversations_or_calls
+  validate :custom_role_of_account, if: :custom_role_id_changed?
 
   def create_notification_setting
     # Removing someone clears their setting in a job, so it can still be there when they are added back.
@@ -64,7 +69,22 @@ class AccountUser < ApplicationRecord
   end
 
   def permissions
-    administrator? ? ['administrator'] : ['agent']
+    return ['administrator'] if administrator?
+
+    custom_role ? ['custom_role', *custom_role.permissions] : ['agent']
+  end
+
+  # What the person can do, by the keys of CustomRole::PERMISSIONS. Without a custom role an
+  # agent has the fixed Agent access.
+  def allowed?(permission)
+    return true if administrator?
+
+    (custom_role&.permissions || CustomRole::AGENT_PERMISSIONS).include?(permission)
+  end
+
+  # The open screens of the person reload, so they stop showing what the new role hides.
+  def access_changed!
+    ActionCable.server.broadcast(user.pubsub_token, { event: 'account_user.access_changed', data: { account_id: account_id } })
   end
 
   def push_event_data
@@ -77,6 +97,16 @@ class AccountUser < ApplicationRecord
   end
 
   private
+
+  def clear_custom_role
+    self.custom_role = nil
+  end
+
+  def custom_role_of_account
+    return if custom_role_id.nil? || custom_role&.account_id == account_id
+
+    errors.add(:custom_role, :invalid)
+  end
 
   def notify_creation
     Rails.configuration.dispatcher.dispatch(AGENT_ADDED, Time.zone.now, account: account)

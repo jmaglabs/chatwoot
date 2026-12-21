@@ -27,8 +27,8 @@ describe('CompaniesIndex', () => {
   let wrapper;
   let router;
 
-  const visit = async (address, isAdmin = true) => {
-    usePolicy.mockReturnValue({ checkPermissions: () => isAdmin });
+  const visit = async (address, canDelete = true) => {
+    usePolicy.mockReturnValue({ can: () => canDelete });
     router = createRouter({
       history: createMemoryHistory(),
       routes: [

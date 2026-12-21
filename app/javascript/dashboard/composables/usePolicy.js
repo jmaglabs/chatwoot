@@ -5,6 +5,7 @@ import { useConfig } from 'dashboard/composables/useConfig';
 import {
   getUserPermissions,
   hasPermissions,
+  isAllowed,
 } from 'dashboard/helper/permissionsHelper';
 import {
   CLOUD_PAYWALLED_FEATURES,
@@ -40,6 +41,10 @@ export function usePolicy() {
     const userPermissions = getUserPermissionsForAccount();
     return hasPermissions(requiredPermissions, userPermissions);
   };
+
+  // One thing the role lets the person do, such as 'contact_edit'.
+  const can = permission =>
+    isAllowed(permission, getUserPermissionsForAccount());
 
   const checkInstallationType = config => {
     if (Array.isArray(config) && config.length > 0) {
@@ -146,6 +151,7 @@ export function usePolicy() {
   };
 
   return {
+    can,
     checkPermissions,
     checkInstallationType,
     shouldShowPaywall,

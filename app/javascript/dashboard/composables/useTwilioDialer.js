@@ -11,7 +11,7 @@ import { INBOX_TYPES } from 'dashboard/helper/inbox';
 // conversation.
 export const TWILIO_DIALER_ACCESS = {
   featureFlag: FEATURE_FLAGS.CHANNEL_TWILIO,
-  permissions: ['administrator', 'agent'],
+  permissions: ['administrator', 'agent', 'custom_role'],
 };
 
 // What was asked to open, until the window takes it.

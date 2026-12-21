@@ -6,7 +6,7 @@ class Api::V1::Accounts::AuditLogsController < Api::V1::Accounts::BaseController
   SORT_ORDERS = %w[asc desc].freeze
   SUPPORTED_TYPES = %w[User AccountUser Team TeamMember InboxMember Account Inbox Webhook AutomationRule Macro Conversation Message Contact
                        AgentBot CrmAiAgentInbox CrmAiRouterInbox CrmAiSetting CrmAiProviderKey CrmAiMcpAccess CrmGoal
-                       CrmChatbot CrmChatbotInbox CrmAiTool].freeze
+                       CrmChatbot CrmChatbotInbox CrmAiTool CustomRole].freeze
   # Entradas antigas do super admin ficaram com o nome da classe STI: contam como Entrar/sair.
   TYPE_ALIASES = { 'User' => %w[User SuperAdmin] }.freeze
   OTHER_TYPE = 'Other'.freeze

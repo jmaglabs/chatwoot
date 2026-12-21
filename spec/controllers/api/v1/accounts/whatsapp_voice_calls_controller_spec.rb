@@ -34,6 +34,31 @@ RSpec.describe 'WhatsApp voice calls API', type: :request do
     create(:inbox_member, inbox: inbox, user: other_agent)
   end
 
+  # Settings > Roles: the calls follow the conversations the person opens.
+  describe 'an agent whose role opens only their own conversations' do
+    before do
+      conversation.update!(assignee: other_agent)
+      role = create(:custom_role, account: account, permissions: ['conversation_participating_manage'])
+      agent.account_users.find_by(account: account).update!(custom_role: role)
+    end
+
+    it 'does not see, answer or call in the conversation of a colleague' do
+      headers = agent.create_new_auth_token
+
+      get base_url, headers: headers
+      expect(response.parsed_body['payload']).to be_empty
+      get "#{base_url}/#{call.id}", headers: headers
+      expect(response).to have_http_status(:not_found)
+      post "#{base_url}/#{call.id}/pre_accept", params: { sdp_answer: 'v=0 answer' }, headers: headers, as: :json
+      expect(response).to have_http_status(:not_found)
+      expect(call.reload).to be_ringing
+
+      post base_url, params: { conversation_id: conversation.display_id, sdp_offer: 'v=0 offer' }, headers: headers, as: :json
+      expect(response).to have_http_status(:forbidden)
+      expect(response.parsed_body['error']).to eq('not_inbox_member')
+    end
+  end
+
   describe 'GET index' do
     it 'lists ringing calls of the agent inboxes without the SDP' do
       get base_url, headers: agent.create_new_auth_token, as: :json

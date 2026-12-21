@@ -195,6 +195,7 @@ const BLOCKED_DIAL_ERRORS = {
   account_paused: 'PAUSED',
   outside_hours: 'OUTSIDE_HOURS',
   call_in_progress: 'BUSY',
+  conversation_restricted: 'CONVERSATION_RESTRICTED',
 };
 
 export const blockedReasonCode = reason => BLOCKED_DIAL_ERRORS[reason] || '';

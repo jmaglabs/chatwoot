@@ -26,4 +26,11 @@ class Api::V1::Accounts::Contacts::CrmOptOutsController < Api::V1::Accounts::Con
     @opt_out = nil
     render :show
   end
+
+  private
+
+  # Who talks to the customer must be able to honor the request.
+  def required_permission
+    :show?
+  end
 end

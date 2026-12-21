@@ -217,6 +217,13 @@ const GO_TO_COMMANDS = [
     shortcut: 'Alt+KeyS',
   },
   {
+    id: 'open_role_settings',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_ROLES',
+    section: SECTION_SETTINGS,
+    icon: 'i-lucide-shield-check',
+    routeName: 'custom_roles_list',
+  },
+  {
     id: 'open_team_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_TEAMS',
     section: SECTION_SETTINGS,

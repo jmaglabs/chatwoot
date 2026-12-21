@@ -22,6 +22,14 @@ describe('Discador route', () => {
     ).toBeNull();
   });
 
+  it('is open to everyone of the account, custom roles too', () => {
+    expect(routes[0].meta.permissions).toEqual([
+      'administrator',
+      'agent',
+      'custom_role',
+    ]);
+  });
+
   it('leads a saved address to Ligações with the window open', async () => {
     const router = createRouter({
       history: createMemoryHistory(),

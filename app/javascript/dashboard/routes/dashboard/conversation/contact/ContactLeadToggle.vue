@@ -2,13 +2,14 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useLeadMark } from 'dashboard/composables/useLeadMark';
 import ContactAPI from 'dashboard/api/contacts';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { formatDateTime } from '../../crm/funnels/helpers/time';
 
-// "Lead" mark of the contact, with its origin and date. Anyone can turn it on
-// or off; the rules never mark again someone turned off by hand.
+// "Lead" mark of the contact, with its origin and date. Anyone who can edit
+// contacts can turn it on or off; the rules never mark again someone turned off by hand.
 const props = defineProps({
   contactId: {
     type: [Number, String],
@@ -18,13 +19,16 @@ const props = defineProps({
 
 const { t, locale } = useI18n();
 const { originText } = useLeadMark();
+const { can } = usePolicy();
 
 const mark = ref(null);
 const loadFailed = ref(false);
 const isSaving = ref(false);
 
 const isLead = computed(() => !!mark.value?.lead);
-const isLocked = computed(() => isSaving.value || !mark.value);
+const isLocked = computed(
+  () => isSaving.value || !mark.value || !can('contact_edit')
+);
 
 // Hidden behind an info button (tap or hover), so the panel stays short.
 const showHelp = ref(false);
