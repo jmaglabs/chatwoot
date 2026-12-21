@@ -120,7 +120,9 @@ const send = async () => {
     useAlert(t('WHATSAPP_FLOWS.SEND.SUCCESS'));
     close();
   } catch (error) {
-    useAlert(error?.response?.data?.error || t('WHATSAPP_FLOWS.SEND.ERROR'));
+    const { status, data } = error?.response || {};
+    const reason = data?.error || (status === 422 && data?.message);
+    useAlert(reason || t('WHATSAPP_FLOWS.SEND.ERROR'));
   } finally {
     isSending.value = false;
   }
