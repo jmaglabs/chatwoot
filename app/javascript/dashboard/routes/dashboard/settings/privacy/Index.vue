@@ -1,0 +1,50 @@
+<script setup>
+import { useI18n } from 'vue-i18n';
+import { useAccount } from 'dashboard/composables/useAccount';
+import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
+import SettingsLayout from '../SettingsLayout.vue';
+import RequestsSection from './RequestsSection.vue';
+
+// Configurações > Privacidade (LGPD). Administrators only (route meta).
+const { t } = useI18n();
+const { accountScopedRoute } = useAccount();
+</script>
+
+<template>
+  <SettingsLayout>
+    <template #header>
+      <BaseSettingsHeader
+        :title="t('LGPD.TITLE')"
+        :description="t('LGPD.DESCRIPTION')"
+      />
+    </template>
+    <template #body>
+      <div class="flex max-w-3xl flex-col gap-6 pb-10">
+        <RequestsSection />
+        <section
+          class="flex flex-col gap-3 rounded-xl p-4 outline outline-1 -outline-offset-1 outline-n-weak"
+          data-testid="lgpd-howto"
+        >
+          <h3 class="mb-0 text-heading-2 text-n-slate-12">
+            {{ t('LGPD.HOWTO.TITLE') }}
+          </h3>
+          <ul
+            class="m-0 flex list-disc flex-col gap-1 ps-4 text-body-main text-n-slate-11"
+          >
+            <li>{{ t('LGPD.HOWTO.ACCESS') }}</li>
+            <li>{{ t('LGPD.HOWTO.CORRECTION') }}</li>
+          </ul>
+          <router-link
+            :to="
+              accountScopedRoute('settings_data_imports', {}, { tab: 'export' })
+            "
+            class="text-body-main text-n-blue-11"
+            data-testid="lgpd-exports-link"
+          >
+            {{ t('LGPD.HOWTO.EXPORTS_LINK') }}
+          </router-link>
+        </section>
+      </div>
+    </template>
+  </SettingsLayout>
+</template>

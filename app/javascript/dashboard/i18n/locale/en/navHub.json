@@ -205,6 +205,10 @@
         "TITLE": "Satisfaction (CSAT)",
         "DESCRIPTION": "What customers answered in the satisfaction survey."
       },
+      "PRIVACY": {
+        "TITLE": "Privacy (LGPD)",
+        "DESCRIPTION": "Requests of the data subjects and how to answer each one."
+      },
       "AUDIT_LOGS": {
         "TITLE": "Audit log",
         "DESCRIPTION": "Who did what and when: the history that is not deleted."

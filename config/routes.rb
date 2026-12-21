@@ -412,6 +412,9 @@ Rails.application.routes.draw do
               get :attachments, to: 'attachments#index'
             end
           end
+          namespace :lgpd do
+            resources :requests, only: [:index, :create, :update]
+          end
           resources :data_exports, only: [:index, :show, :create] do
             post :preview, on: :collection
             post :retry, on: :member

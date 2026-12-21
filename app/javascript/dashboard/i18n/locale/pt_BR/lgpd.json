@@ -1,0 +1,58 @@
+{
+  "LGPD": {
+    "TITLE": "Privacidade (LGPD)",
+    "DESCRIPTION": "Pedidos dos titulares dos dados (LGPD) e como atender cada um.",
+    "LOADING": "Carregando...",
+    "LOAD_ERROR": "Não foi possível carregar. Tente de novo.",
+    "RETRY": "Tentar de novo",
+    "HOWTO": {
+      "TITLE": "Como atender cada pedido",
+      "ACCESS": "Acesso ou portabilidade: abra o contato e use \"Exportar dados\". O arquivo sai em Configurações > Dados.",
+      "CORRECTION": "Correção: edite os dados no próprio contato.",
+      "EXPORTS_LINK": "Ver exportações"
+    },
+    "REQUESTS": {
+      "TITLE": "Pedidos dos titulares",
+      "DESCRIPTION": "Registre cada pedido. A lei dá 15 dias para a resposta completa, contados da data do pedido.",
+      "NEW": "Novo pedido",
+      "NEW_TITLE": "Novo pedido do titular",
+      "EDIT_TITLE": "Editar pedido",
+      "EDIT": "Editar",
+      "DIALOG_DESCRIPTION": "Guarde só o necessário para controlar o prazo. Não anexe documentos aqui.",
+      "SAVE": "Salvar",
+      "SAVE_ERROR": "Não foi possível salvar o pedido.",
+      "KIND": "Tipo do pedido",
+      "STATUS": "Situação",
+      "RECEIVED_ON": "Data do pedido",
+      "CONTACT": "Contato (opcional)",
+      "CONTACT_PLACEHOLDER": "Buscar por nome, e-mail ou telefone",
+      "CONTACT_HINT": "Digite pelo menos 2 letras e escolha na lista.",
+      "CONTACT_CHANGE": "Trocar",
+      "NO_CONTACT": "Sem contato ligado.",
+      "NOTES": "Observações (opcional)",
+      "NOTES_PLACEHOLDER": "Ex.: pediu por e-mail; resposta enviada em 18/12.",
+      "EMPTY": "Nenhum pedido registrado.",
+      "NONE_OPEN": "Nenhum pedido em aberto.",
+      "OPEN_COUNT": "{n} pedido em aberto. | {n} pedidos em aberto.",
+      "OVERDUE_COUNT": "{n} passou do prazo. | {n} passaram do prazo.",
+      "RECEIVED": "Pedido em {date} · prazo {due}",
+      "DAYS_LEFT": "Vence hoje. | Falta {n} dia. | Faltam {n} dias.",
+      "OVERDUE": "Atrasado {n} dia. | Atrasado {n} dia. | Atrasado {n} dias.",
+      "CLOSED_ON": "Encerrado em {date}",
+      "CONTACT_ANONYMIZED": "Contato #{id} (anonimizado)",
+      "CONTACT_MISSING": "Contato #{id} (apagado)",
+      "KINDS": {
+        "ACCESS": "Acesso aos dados",
+        "CORRECTION": "Correção",
+        "ANONYMIZATION": "Exclusão ou anonimização",
+        "PORTABILITY": "Portabilidade"
+      },
+      "STATUSES": {
+        "OPEN": "Em aberto",
+        "IN_PROGRESS": "Em andamento",
+        "DONE": "Atendido",
+        "REFUSED": "Recusado"
+      }
+    }
+  }
+}

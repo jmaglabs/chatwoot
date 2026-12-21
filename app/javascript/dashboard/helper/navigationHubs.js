@@ -556,6 +556,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'settings',
     section: 'DATA_ACCESS',
+    key: 'PRIVACY',
+    icon: 'i-lucide-shield-check',
+    route: 'settings_privacy',
+  },
+  {
+    hub: 'settings',
+    section: 'DATA_ACCESS',
     key: 'AUDIT_LOGS',
     icon: 'i-lucide-scroll-text',
     route: 'auditlogs_list',
