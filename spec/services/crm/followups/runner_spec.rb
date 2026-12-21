@@ -531,11 +531,8 @@ RSpec.describe Crm::Followups::Runner do
         [action('a1', 'kind' => 'move_stage', 'funnel_id' => funnel.id, 'stage_id' => funnel.stages.second.id),
          action('a2', 'kind' => 'add_label', 'label' => 'sem_resposta'),
          action('a3', 'kind' => 'assign', 'user_id' => agent.id),
-         action('a4', 'kind' => 'handoff_alert', 'title' => 'Cliente sumiu'),
-         action('a5', 'kind' => 'resolve')]
+         action('a4', 'kind' => 'handoff_alert', 'title' => 'Cliente sumiu')]
       end
-      # Saved before "resolve" moved to the macros: it goes on working.
-      let(:flow) { build(:crm_followup_flow, :active, account: account, steps: steps).tap { |old| old.save!(validate: false) } }
 
       before { create(:inbox_member, inbox: inbox, user: agent) }
 
@@ -547,12 +544,11 @@ RSpec.describe Crm::Followups::Runner do
         conversation.reload
         expect(conversation.label_list).to include('sem_resposta')
         expect(conversation.assignee).to eq(agent)
-        expect(conversation).to be_resolved
-        # The alert was raised; resolving the conversation right after gives it back to the AI.
+        expect(conversation).to be_open
         expect(CrmAiHandoff.find_by(conversation_id: conversation.id))
-          .to have_attributes(account_id: account.id, reason: 'followup', status: 'released', crm_ai_agent_id: nil,
+          .to have_attributes(account_id: account.id, reason: 'followup', status: 'open', crm_ai_agent_id: nil,
                               summary: "Cliente sumiu (follow-up \"#{flow.name}\")")
-        expect(kinds.count('action_done')).to eq(5)
+        expect(kinds.count('action_done')).to eq(4)
         expect(run.status).to eq('completed')
       end
     end

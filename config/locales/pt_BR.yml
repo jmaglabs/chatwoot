@@ -1543,7 +1543,6 @@ pt_BR:
         reply_branches_invalid: 'Os caminhos da resposta precisam ser listas de passos.'
         reply_branch_unknown: 'O caminho %{key} não corresponde a nenhuma categoria.'
         action_kind_invalid: 'Escolha uma ação.'
-        resolve_in_macros: 'Resolver a conversa agora fica nas macros. Remova este passo.'
         assign_target: 'Escolha um agente ou um time.'
         assign_user_invalid: 'O agente escolhido não faz parte desta conta.'
         assign_team_invalid: 'O time escolhido não faz parte desta conta.'

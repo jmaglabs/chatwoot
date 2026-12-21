@@ -87,10 +87,6 @@ export const ACTION_KINDS = [
   'handoff_alert',
 ];
 
-// Only macros resolve conversations now. A step saved before keeps working and
-// still shows its choice, but no other step can pick it.
-export const RESOLVE_KIND = 'resolve';
-
 // Kinds renamed since a flow was saved: cases are opened by the AI only, so
 // an old "open a case" step now raises a handoff alert.
 export const LEGACY_ACTION_KINDS = { open_case: 'handoff_alert' };
