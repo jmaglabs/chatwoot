@@ -46,7 +46,7 @@
       "CALL_RECORDING": "Hear recordings and read transcripts"
     },
     "HINTS": {
-      "CONVERSATION_MANAGE": "Sees and handles any conversation of their inboxes, including those of colleagues.",
+      "CONVERSATION_MANAGE": "Sees any conversation of their inboxes, including those of colleagues.",
       "CONVERSATION_UNASSIGNED_MANAGE": "Sees the queue (conversations without a person in charge, including those the AI handles) and the ones they handle, have handled or take part in. Does not see those of colleagues.",
       "CONVERSATION_PARTICIPATING_MANAGE": "Sees only the ones they handle, have handled or take part in. Does not see the queue or receive calls from customers not assigned yet.",
       "CONVERSATION_REPLY": "Sends messages, emails and charges, and starts conversations. Without it, reads the conversations and writes private notes only.",

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'rails_helper'
-require Rails.root.join('db/migrate/20270207100000_add_conversation_actions_to_custom_roles')
+require Rails.root.join('db/migrate/20270208100000_add_conversation_actions_to_custom_roles')
 
 RSpec.describe AddConversationActionsToCustomRoles do
   let(:custom_role) { create(:custom_role, permissions: %w[conversation_manage contact_view]) }

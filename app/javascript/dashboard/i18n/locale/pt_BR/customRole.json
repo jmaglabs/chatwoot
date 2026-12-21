@@ -46,7 +46,7 @@
       "CALL_RECORDING": "Ouvir gravações e ler transcrições"
     },
     "HINTS": {
-      "CONVERSATION_MANAGE": "Vê e atende qualquer conversa das caixas em que está, inclusive as dos colegas.",
+      "CONVERSATION_MANAGE": "Vê qualquer conversa das caixas em que está, inclusive as dos colegas.",
       "CONVERSATION_UNASSIGNED_MANAGE": "Vê a fila (conversas sem uma pessoa responsável, inclusive as que a IA atende) e as que atende, já atendeu ou participa. Não vê as dos colegas.",
       "CONVERSATION_PARTICIPATING_MANAGE": "Vê só as que atende, já atendeu ou participa. Não vê a fila nem recebe ligação de cliente ainda sem responsável.",
       "CONVERSATION_REPLY": "Envia mensagens, e-mails e cobranças, e começa conversas. Sem isto, só lê as conversas e escreve notas internas.",
