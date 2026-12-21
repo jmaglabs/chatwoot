@@ -25,16 +25,28 @@ RSpec.describe 'CRM AI voice keys API', type: :request do
     response.parsed_body['voice']['providers'].find { |row| row['id'] == provider }
   end
 
-  it 'saves the key and returns only its end, with OpenAI ready by the key of Provedores' do
+  it 'saves the key and returns only its end, with the price of each service and no OpenAI' do
     create(:crm_ai_provider_key, account: account, provider: 'openai')
 
     save_key('elevenlabs', api_key: fixture_key)
 
     expect(response).to have_http_status(:ok)
-    expect(provider_row('elevenlabs')).to include('own_key' => true, 'key_present' => true, 'key_hint' => '7aBc', 'enabled' => true, 'ready' => true)
-    expect(provider_row('openai')).to include('own_key' => false, 'ready' => true)
+    expect(provider_row('elevenlabs')).to include('key_present' => true, 'key_hint' => '7aBc', 'enabled' => true, 'ready' => true,
+                                                  'price_per_thousand' => 0.08, 'default_voice' => nil, 'speed' => true)
+    expect(provider_row('inworld')).to include('key_present' => false, 'ready' => false, 'price_per_thousand' => 0.02)
+    expect(provider_row('deepgram')).to include('ready' => false, 'price_per_thousand' => 0.045, 'default_voice' => 'flux-bianca-pt')
+    expect(provider_row('openai')).to be_nil
     expect(response.body).not_to include('fixture-')
     expect(CrmAiVoiceKey.sole.api_key).to eq(fixture_key)
+  end
+
+  it 'saves the keys of Inworld and Deepgram, each in its own row' do
+    save_key('inworld', api_key: 'fixture-inworld-key-1111')
+    save_key('deepgram', api_key: 'fixture-deepgram-key-2222')
+
+    expect(provider_row('inworld')).to include('key_hint' => '1111', 'ready' => true)
+    expect(provider_row('deepgram')).to include('key_hint' => '2222', 'ready' => true)
+    expect(CrmAiVoiceKey.order(:provider).pluck(:provider)).to eq(%w[deepgram inworld])
   end
 
   it 'turns the service off and keeps the key when the field comes blank' do
@@ -52,7 +64,7 @@ RSpec.describe 'CRM AI voice keys API', type: :request do
     expect(response).to have_http_status(:unprocessable_content)
   end
 
-  it 'answers not found for a service without a key of its own' do
+  it 'answers not found for OpenAI, which left the voice services' do
     save_key('openai', api_key: fixture_key)
 
     expect(response).to have_http_status(:not_found)

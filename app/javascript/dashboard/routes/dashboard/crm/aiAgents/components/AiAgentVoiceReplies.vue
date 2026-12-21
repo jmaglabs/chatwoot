@@ -8,8 +8,8 @@ import {
   AI_SETTINGS_ROUTE,
   VOICE_MODES,
   VOICE_SPEEDS,
-  DEFAULT_VOICES,
   readyVoiceProviders,
+  voiceProviderInfo,
 } from '../helpers';
 
 // Respostas em áudio: whether this agent answers with a voice, with which
@@ -38,6 +38,12 @@ const ready = computed(() => readyVoiceProviders(props.aiSettings));
 const settingsLoaded = computed(() => Boolean(props.aiSettings));
 const provider = computed(() => form.value.voice_provider || '');
 const providerReady = computed(() => ready.value.includes(provider.value));
+const providerInfo = computed(() =>
+  voiceProviderInfo(props.aiSettings, provider.value)
+);
+const defaultVoice = computed(() => providerInfo.value?.default_voice || null);
+// A service without a speed setting reads at its own pace.
+const hasSpeed = computed(() => providerInfo.value?.speed !== false);
 
 // A saved service that lost its key stays visible, marked, so nothing changes
 // without the person seeing it.
@@ -71,8 +77,8 @@ const problem = computed(() => {
 const voices = ref({});
 const voicesState = ref({});
 const voicesError = ref({});
-// After the person picks a service, its first voice is chosen when there is
-// no default one (ElevenLabs).
+// After the person picks a service, its first voice is chosen when it has no
+// default one.
 const pickFirstVoice = ref(false);
 
 const voiceList = computed(() => voices.value[provider.value] || []);
@@ -81,7 +87,7 @@ const loadState = computed(() => voicesState.value[provider.value] || 'idle');
 const pickVoice = () => {
   if (!pickFirstVoice.value || form.value.voice_id) return;
   pickFirstVoice.value = false;
-  const fallback = DEFAULT_VOICES[provider.value] ? '' : voiceList.value[0]?.id;
+  const fallback = defaultVoice.value ? '' : voiceList.value[0]?.id;
   if (fallback) form.value.voice_id = fallback;
 };
 
@@ -129,6 +135,7 @@ watch(isOn, on => {
 
 const onProviderChange = () => {
   form.value.voice_id = '';
+  if (!hasSpeed.value) form.value.voice_speed = null;
   pickFirstVoice.value = true;
 };
 
@@ -138,7 +145,6 @@ const savedVoiceMissing = computed(
     loadState.value === 'done' &&
     !voiceList.value.some(item => item.id === form.value.voice_id)
 );
-const defaultVoice = computed(() => DEFAULT_VOICES[provider.value] || null);
 // A closed select cuts a long name on a phone: the chosen voice is repeated
 // below it in full, with its description.
 const chosenVoice = computed(() =>
@@ -370,7 +376,10 @@ const playSample = async () => {
           }}
         </p>
 
-        <label class="flex flex-col gap-1 text-sm text-n-slate-12 min-w-0">
+        <label
+          v-if="hasSpeed"
+          class="flex flex-col gap-1 text-sm text-n-slate-12 min-w-0"
+        >
           {{ t('CRM_AI_AGENTS.VOICE.SPEED') }}
           <select
             v-model.number="form.voice_speed"
@@ -429,13 +438,6 @@ const playSample = async () => {
     >
       <li class="break-words">{{ t('CRM_AI_AGENTS.VOICE.CHANNELS') }}</li>
       <li class="break-words">{{ t('CRM_AI_AGENTS.VOICE.COST') }}</li>
-      <li
-        v-if="provider === 'openai'"
-        class="break-words"
-        data-testid="ai-agent-voice-openai-shutdown"
-      >
-        {{ t('CRM_AI_AGENTS.VOICE.OPENAI_SHUTDOWN') }}
-      </li>
     </ul>
   </section>
 </template>

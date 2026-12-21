@@ -22,12 +22,15 @@ vi.mock('dashboard/api/crmAi', () => ({
 }));
 
 // Fictional data only: no voice service is called and no real key is used.
-const voiceService = (id, ready = true) => ({
+const DEFAULT_VOICES = { deepgram: 'flux-bianca-pt' };
+const voiceService = (id, ready = true, overrides = {}) => ({
   id,
-  own_key: id === 'elevenlabs',
+  default_voice: DEFAULT_VOICES[id] || null,
+  speed: true,
   key_present: ready,
   enabled: ready,
   ready,
+  ...overrides,
 });
 const aiSettings = (providers = [voiceService('elevenlabs')]) => ({
   settings: {},
@@ -97,10 +100,9 @@ describe('Respostas em áudio of one agent', () => {
     expect(wrapper.get(id('ai-agent-voice-notes')).text()).toContain(
       'CRM_AI_AGENTS.VOICE.CHANNELS'
     );
-    expect(has(wrapper, 'ai-agent-voice-openai-shutdown')).toBe(false);
   });
 
-  it('lists only the services with a key and keeps OpenAI on its default voice', async () => {
+  it('lists only the services with a key and keeps Deepgram on its default voice', async () => {
     const form = {
       ...emptyAgent(),
       voice_reply: 'always',
@@ -111,10 +113,10 @@ describe('Respostas em áudio of one agent', () => {
       Promise.resolve({
         data: {
           voices:
-            provider === 'openai'
+            provider === 'deepgram'
               ? [
-                  { id: 'alloy', name: 'Alloy' },
-                  { id: 'coral', name: 'Coral' },
+                  { id: 'flux-bianca-pt', name: 'Bianca' },
+                  { id: 'flux-bruno-pt', name: 'Bruno' },
                 ]
               : VOICES,
           error_code: null,
@@ -123,20 +125,49 @@ describe('Respostas em áudio of one agent', () => {
     );
     const wrapper = mountField(
       form,
-      aiSettings([voiceService('elevenlabs'), voiceService('openai')])
+      aiSettings([
+        voiceService('elevenlabs'),
+        voiceService('inworld', false),
+        voiceService('deepgram'),
+      ])
     );
     await flushPromises();
     const provider = wrapper.get(id('ai-agent-voice-provider'));
-    expect(optionValues(provider)).toEqual(['', 'elevenlabs', 'openai']);
+    expect(optionValues(provider)).toEqual(['', 'elevenlabs', 'deepgram']);
     expect(form.voice_id).toBe('voz-ficticia-2');
 
-    await provider.setValue('openai');
+    await provider.setValue('deepgram');
     await flushPromises();
     expect(form.voice_id).toBe('');
     expect(wrapper.get(id('ai-agent-voice-id')).text()).toContain(
-      'CRM_AI_AGENTS.VOICE.DEFAULT_VOICE | Coral'
+      'CRM_AI_AGENTS.VOICE.DEFAULT_VOICE | Bianca'
     );
-    expect(has(wrapper, 'ai-agent-voice-openai-shutdown')).toBe(true);
+    expect(has(wrapper, 'ai-agent-voice-speed')).toBe(true);
+  });
+
+  it('hides the speed of a service that has none and clears it', async () => {
+    const form = {
+      ...emptyAgent(),
+      voice_reply: 'always',
+      voice_provider: 'elevenlabs',
+      voice_id: 'voz-ficticia-1',
+      voice_speed: 1.1,
+    };
+    const wrapper = mountField(
+      form,
+      aiSettings([
+        voiceService('elevenlabs'),
+        voiceService('inworld', true, { speed: false }),
+      ])
+    );
+    await flushPromises();
+    expect(has(wrapper, 'ai-agent-voice-speed')).toBe(true);
+
+    await wrapper.get(id('ai-agent-voice-provider')).setValue('inworld');
+    await flushPromises();
+    expect(has(wrapper, 'ai-agent-voice-speed')).toBe(false);
+    expect(form.voice_speed).toBe(null);
+    expect(form.voice_id).toBe('voz-ficticia-1');
   });
 
   it('warns with a link when no service has a key, and still lets it be saved', async () => {
@@ -145,7 +176,7 @@ describe('Respostas em áudio of one agent', () => {
       form,
       aiSettings([
         voiceService('elevenlabs', false),
-        voiceService('openai', false),
+        voiceService('deepgram', false),
       ])
     );
     await flushPromises();
@@ -169,7 +200,7 @@ describe('Respostas em áudio of one agent', () => {
     };
     const wrapper = mountField(
       form,
-      aiSettings([voiceService('elevenlabs', false), voiceService('openai')])
+      aiSettings([voiceService('elevenlabs', false), voiceService('deepgram')])
     );
     await flushPromises();
     expect(wrapper.get(id('ai-agent-voice-problem')).text()).toContain(
@@ -281,14 +312,14 @@ describe('voice in the agent configuration', () => {
     const form = formFromAgent({
       ...emptyAgent(),
       voice_reply: 'always',
-      voice_provider: 'openai',
+      voice_provider: 'deepgram',
       voice_id: null,
       voice_speed: 0.9,
     });
     expect(form.voice_id).toBe('');
     expect(buildConfig(form)).toMatchObject({
       voice_reply: 'always',
-      voice_provider: 'openai',
+      voice_provider: 'deepgram',
       voice_id: null,
       voice_speed: 0.9,
     });
@@ -301,9 +332,9 @@ describe('voice in the agent configuration', () => {
   it('lists only the voice services that are ready', () => {
     expect(
       readyVoiceProviders(
-        aiSettings([voiceService('elevenlabs', false), voiceService('openai')])
+        aiSettings([voiceService('elevenlabs', false), voiceService('inworld')])
       )
-    ).toEqual(['openai']);
+    ).toEqual(['inworld']);
     expect(readyVoiceProviders(null)).toEqual([]);
   });
 });

@@ -8,7 +8,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { localeTag, providerName, voiceErrorLabel } from './helpers';
 
-// The account's key of one voice service of the audio replies (ElevenLabs). The
+// The account's key of one voice service of the audio replies, with its price. The
 // key is write-only: once saved only its last 4 characters come back. Turned off,
 // the key stays saved and the agents reply in text. "Testar conexão" works with
 // the key typed (before saving) or with the saved one, and costs nothing.
@@ -32,6 +32,25 @@ const form = reactive({ apiKey: '' });
 
 const name = computed(() => providerName(props.provider.id));
 const hasKey = computed(() => Boolean(props.provider.key_present));
+
+// Where the person creates the key of this service.
+const WHERE_TEXTS = {
+  elevenlabs: () => t('CRM_AI.VOICE.KEY.WHERE.ELEVENLABS'),
+  inworld: () => t('CRM_AI.VOICE.KEY.WHERE.INWORLD'),
+  deepgram: () => t('CRM_AI.VOICE.KEY.WHERE.DEEPGRAM'),
+};
+const whereText = computed(() => WHERE_TEXTS[props.provider.id]?.() || '');
+
+// Price of the service per 1.000 characters read, in US dollars (from the API).
+const priceText = computed(() => {
+  const price = Number(props.provider.price_per_thousand);
+  if (!props.provider.price_per_thousand || Number.isNaN(price)) return '';
+  const value = new Intl.NumberFormat(localeTag(locale.value), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 3,
+  }).format(price);
+  return t('CRM_AI.VOICE.PRICE', { price: value });
+});
 
 const keyDate = computed(() => {
   const date = new Date(props.provider.key_updated_at || NaN);
@@ -181,8 +200,12 @@ const removeKey = async () => {
       />
     </div>
 
-    <p class="text-label-small text-n-slate-11 mb-0 break-words">
-      {{ t('CRM_AI.VOICE.PRICE_ELEVENLABS') }}
+    <p
+      v-if="priceText"
+      class="text-label-small text-n-slate-11 mb-0 break-words"
+      data-testid="ai-voice-price"
+    >
+      {{ priceText }}
     </p>
 
     <div
@@ -216,6 +239,13 @@ const removeKey = async () => {
           :placeholder="t('CRM_AI.VOICE.KEY.PLACEHOLDER', { provider: name })"
           :disabled="encryptionMissing"
         />
+        <p
+          v-if="whereText"
+          class="text-label-small text-n-slate-11 mb-0 break-words"
+          data-testid="ai-voice-key-where"
+        >
+          {{ whereText }}
+        </p>
         <p class="text-label-small text-n-slate-11 mb-0 break-words">
           {{ t('CRM_AI.PROVIDER.API_KEY_HELP') }}
         </p>

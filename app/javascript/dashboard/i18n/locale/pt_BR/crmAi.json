@@ -232,18 +232,17 @@
     "VOICE": {
       "TITLE": "Vozes das respostas em áudio",
       "DESCRIPTION": "Os agentes de IA podem responder em áudio com a voz de um destes serviços. O modo e a voz ficam na configuração de cada agente. Cada áudio é cobrado pelo serviço e aparece em Custos e uso.",
-      "STATUS_NONE": "Nenhum serviço de voz pronto. Cadastre a key da ElevenLabs abaixo ou uma key da OpenAI em Provedores.",
+      "STATUS_NONE": "Nenhum serviço de voz pronto. Cadastre abaixo a key de um destes serviços.",
       "STATUS_READY": "Pronto para usar com: {providers}.",
-      "OPENAI_READY": "Usa a key da OpenAI cadastrada em Provedores. Não precisa de outra key.",
-      "OPENAI_MISSING": "Para usar as vozes da OpenAI, cadastre uma key da OpenAI em Provedores (sem endereço próprio).",
-      "OPENAI_SHUTDOWN": "A OpenAI vai desligar estas vozes em 06/01/2027. Depois disso, os agentes que usam a OpenAI respondem em texto. Prefira a ElevenLabs.",
-      "READY": "Pronta",
-      "NOT_READY": "Sem key",
-      "PRICE_ELEVENLABS": "Cobrado por caractere lido (cerca de US$ 0,08 a cada 1.000 caracteres no modelo multilíngue).",
-      "PRICE_OPENAI": "Cobrado por caractere lido (estimativa de US$ 0,015 a cada 1.000 caracteres).",
+      "PRICE": "Cobrado por caractere lido: cerca de US$ {price} a cada 1.000 caracteres.",
       "KEY": {
         "PLACEHOLDER": "Cole aqui a API key da {provider}",
-        "CONFIRM_REMOVE": "Remover a key da {provider}? Os agentes que usam esta voz passam a responder em texto."
+        "CONFIRM_REMOVE": "Remover a key da {provider}? Os agentes que usam esta voz passam a responder em texto.",
+        "WHERE": {
+          "ELEVENLABS": "Crie a key no painel da ElevenLabs, em API Keys.",
+          "INWORLD": "No portal da Inworld, em API Keys, copie a key no formato Basic (Base64).",
+          "DEEPGRAM": "No console da Deepgram, em API Keys, crie uma key e copie."
+        }
       },
       "ERRORS": {
         "NO_KEY": "Cole a API key antes de testar.",

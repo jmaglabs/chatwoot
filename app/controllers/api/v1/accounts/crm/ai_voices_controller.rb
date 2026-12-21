@@ -1,5 +1,6 @@
 # Voices of the Respostas em áudio of the AI agents (Agente de IA > Configuração). Administrators only.
 #   GET  /crm/ai_voices?provider=elevenlabs   the voices of the service with the key of the account
+#                                             (elevenlabs, inworld or deepgram)
 #                                             (a list that costs nothing; kept for a few minutes)
 #   POST /crm/ai_voices/sample                { agent_id, voice_provider, voice_id, voice_speed }
 #        reads a short sample aloud: a paid call, only when the administrator asks, recorded as
@@ -43,8 +44,7 @@ class Api::V1::Accounts::Crm::AiVoicesController < Api::V1::Accounts::Crm::BaseC
 
   # The list changes with the key: a new key reads it again.
   def cached_voices(client)
-    key = CrmAiVoiceKey.for(Current.account, @provider)
-    stamp = key&.api_key_updated_at&.to_i || CrmAiProviderKey.for(Current.account, 'openai')&.api_key_updated_at.to_i
+    stamp = CrmAiVoiceKey.for(Current.account, @provider)&.api_key_updated_at.to_i
     Rails.cache.fetch(['crm_ai_voices', Current.account.id, @provider, stamp], expires_in: CACHE_TTL) do
       client.voices.map(&:to_h)
     end
