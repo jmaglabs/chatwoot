@@ -66,6 +66,10 @@ import {
 import { CASE_ROUTE } from 'dashboard/routes/dashboard/crm/supportCaseRoutes';
 import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
 import { TWILIO_DIALER_ROUTE } from 'dashboard/routes/dashboard/dialer/dialer.routes';
+import {
+  CALL_CONVERSATION_ROUTE,
+  livesInConversations,
+} from 'dashboard/routes/dashboard/conversation/helpers/channelHome';
 import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
 import { NAV_HUB_ROUTE, hubRouteNames } from 'dashboard/helper/navigationHubs';
@@ -356,13 +360,6 @@ const emailInboxes = computed(() =>
   sortedInboxes.value.filter(inbox => inbox.channel_type === INBOX_TYPES.EMAIL)
 );
 
-const webmailUnreadCount = computed(() =>
-  emailInboxes.value.reduce(
-    (sum, inbox) => sum + getInboxUnreadCount.value(inbox.id),
-    0
-  )
-);
-
 const hasEmailInboxes = computed(() => emailInboxes.value.length > 0);
 
 const { canOpenDialer, openDialer } = useTwilioDialer();
@@ -478,10 +475,8 @@ const sectionEntries = computed(() => ({
           name: 'All',
           label: t('SIDEBAR.ALL_CONVERSATIONS'),
           icon: 'i-lucide-inbox',
-          badgeCount: Math.max(
-            0,
-            allUnreadCount.value - webmailUnreadCount.value
-          ),
+          // The server already leaves emails and phone calls out of this number.
+          badgeCount: allUnreadCount.value,
           // The list of the WhatsApp window has no item of its own: the overview opens it.
           activeOn: [
             'inbox_conversation',
@@ -567,8 +562,9 @@ const sectionEntries = computed(() => ({
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.CHANNELS),
           collapsible: true,
           showTreeLine: true,
+          // Emails are in the Webmail and phone calls in "Ligações".
           children: sortedInboxes.value
-            .filter(inbox => inbox.channel_type !== INBOX_TYPES.EMAIL)
+            .filter(livesInConversations)
             .map(inboxMenuItem),
         },
         {
@@ -626,7 +622,7 @@ const sectionEntries = computed(() => ({
         label: t('CALL_LOG.SIDEBAR'),
         icon: 'i-lucide-phone-call',
         to: accountScopedRoute(CALL_LOG_ROUTE),
-        activeOn: [CALL_LOG_ROUTE],
+        activeOn: [CALL_LOG_ROUTE, CALL_CONVERSATION_ROUTE],
       },
     ]),
     {

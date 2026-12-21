@@ -38,7 +38,11 @@ class Notification::PushNotificationService
     }
   end
 
+  # A missed call opens in Ligações, found by its number there.
   def push_url
+    call = notification.secondary_actor
+    return call.call_log_url if call.is_a?(TwilioVoiceCall)
+
     app_account_conversation_url(account_id: conversation.account_id, id: conversation.display_id)
   end
 

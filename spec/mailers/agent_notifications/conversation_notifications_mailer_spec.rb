@@ -253,4 +253,30 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer do
       expect(mail.body.decoded).to include('ainda espera a equipe')
     end
   end
+
+  describe 'voice_call_missed' do
+    include_context 'with Twilio voice encryption'
+
+    let(:contact) { create(:contact, account: account, name: '<b>Ana</b>') }
+    let(:conversation) { create(:conversation, account: account, contact: contact, inbox: create(:channel_twilio_voice, account: account).inbox) }
+    let(:call) { create(:twilio_voice_call, inbox: conversation.inbox, conversation: conversation, contact: contact, status: 'missed') }
+
+    it 'tells who called and opens the call in Ligações, with escaped text' do
+      mail = described_class.with(account: account).voice_call_missed(conversation, agent, call).deliver_now
+      body = mail.body.decoded
+
+      expect(mail.subject).to eq("Missed call ##{call.display_id} in #{conversation.inbox.sanitized_name}")
+      expect(mail.to).to eq([agent.email])
+      expect(body).to include("/app/accounts/#{account.id}/calls?search=%23#{call.display_id}")
+      expect(body).to include("&lt;b&gt;Ana&lt;/b&gt;: Missed call from #{call.from_number}")
+    end
+
+    it 'uses the account locale' do
+      account.update!(locale: 'pt_BR')
+      mail = described_class.with(account: account).voice_call_missed(conversation, agent, call).deliver_now
+
+      expect(mail.subject).to start_with("Ligação perdida ##{call.display_id}")
+      expect(mail.body.decoded).to include('esperando alguém retornar', 'Abrir a ligação')
+    end
+  end
 end

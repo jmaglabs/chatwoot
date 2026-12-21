@@ -29,6 +29,29 @@ describe Notification::PushNotificationService do
         end
       end
 
+      context 'with a missed call' do
+        include_context 'with Twilio voice encryption'
+
+        it 'opens the call in Ligações' do
+          conversation = create(:conversation, account: account, inbox: create(:channel_twilio_voice, account: account).inbox)
+          call = create(:twilio_voice_call, inbox: conversation.inbox, conversation: conversation, status: 'missed')
+          missed = create(:notification, notification_type: 'voice_call_missed', primary_actor: conversation, secondary_actor: call,
+                                         user: user, account: account)
+          user.notification_settings.find_by(account_id: account.id).update!(selected_push_flags: [:push_voice_call_missed])
+
+          with_modified_env VAPID_PUBLIC_KEY: 'test', FRONTEND_URL: 'https://chat.example.com' do
+            create(:notification_subscription, :browser_push, user: user)
+
+            described_class.new(notification: missed).perform
+            expect(WebPush).to have_received(:payload_send) do |payload|
+              expect(JSON.parse(payload[:message])).to include(
+                'url' => "https://chat.example.com/app/accounts/#{account.id}/calls?search=%23#{call.display_id}"
+              )
+            end
+          end
+        end
+      end
+
       it 'skips and removes a webpush subscription with an unsupported endpoint' do
         with_modified_env VAPID_PUBLIC_KEY: 'test' do
           subscription = create(:notification_subscription, user: notification.user)
