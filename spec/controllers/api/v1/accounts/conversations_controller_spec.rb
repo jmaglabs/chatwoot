@@ -1405,6 +1405,19 @@ RSpec.describe 'Conversations API', type: :request do
         expect(mailer).to have_received(:conversation_transcript).with(conversation, 'test@test.com')
       end
 
+      it 'refuses an address in the blacklist, also in the middle of a list, and tells why', :aggregate_failures do
+        ContactBlacklist.add!(create(:contact, account: account, email: 'bia@example.com'))
+        expect(ConversationReplyMailer).not_to receive(:with)
+
+        ['bia@example.com', 'livre@example.com, Bia@example.com'].each do |email|
+          post "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/transcript",
+               headers: agent.create_new_auth_token, params: { email: email }, as: :json
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.parsed_body['error']).to eq(I18n.t('contact_blacklist.errors.transcript'))
+        end
+      end
+
       it 'renders error when parameter missing' do
         post "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/transcript",
              headers: agent.create_new_auth_token,

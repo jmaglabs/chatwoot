@@ -54,8 +54,8 @@ class Whatsapp::OneoffCampaignService
   def process_contact(contact)
     Rails.logger.info "Processing contact: #{contact.name} (#{contact.phone_number})"
 
-    if WhatsappMarketingPreference.opted_out?(contact)
-      Rails.logger.info "Skipping campaign recipient contact_id=#{contact.id}: asked on WhatsApp to stop marketing messages"
+    if (reason = stop_reason(contact))
+      Rails.logger.info "Skipping campaign recipient contact_id=#{contact.id}: #{reason}"
       return
     end
 
@@ -74,6 +74,12 @@ class Whatsapp::OneoffCampaignService
     return if processed_template_params.nil?
 
     send_whatsapp_template_message(to: recipient, template_params: processed_template_params)
+  end
+
+  def stop_reason(contact)
+    return 'asked on WhatsApp to stop marketing messages' if WhatsappMarketingPreference.opted_out?(contact)
+
+    'in the blacklist' if ContactBlacklist.blocked?(contact)
   end
 
   def audience_contacts

@@ -59,6 +59,8 @@ const blockedMessage = computed(() => {
     return t('PAYMENT_REQUEST.MODAL.BLOCKED_ACCOUNT_PAUSED');
   if (status.value.blocked_reason === 'outside_hours')
     return t('PAYMENT_REQUEST.MODAL.BLOCKED_OUTSIDE_HOURS');
+  if (status.value.blocked_reason === 'contact_blacklisted')
+    return t('PAYMENT_REQUEST.MODAL.BLOCKED_BLACKLISTED');
   return null;
 });
 const canSend = computed(

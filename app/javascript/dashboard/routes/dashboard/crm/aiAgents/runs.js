@@ -32,6 +32,7 @@ export const CODES_TO_SOLVE = [
   'account_paused',
   'contact_opted_out',
   'contact_blocked',
+  'contact_blacklisted',
   'inbox_disconnected',
   'inbox_missing',
   'inbox_changed',

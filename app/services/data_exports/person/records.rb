@@ -111,8 +111,7 @@ class DataExports::Person::Records
   end
 
   def opt_outs
-    owned(CrmContactOptOut).map { |record| { created_at: record.created_at, reason: record.reason, keyword: record.keyword } } +
-      owned(WhatsappMarketingPreference.opted_out).map { |record| { created_at: record.changed_at, reason: 'whatsapp_marketing', keyword: nil } }
+    DataExports::Person::OptOuts.new(contact, include_internal: @include_internal).rows
   end
 
   def tasks

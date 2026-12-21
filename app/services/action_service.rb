@@ -1,6 +1,9 @@
 class ActionService
   include EmailHelper
 
+  # Actions that reach the customer: who is in the blacklist gets none of them and the team is told.
+  CUSTOMER_ACTIONS = %w[send_message send_attachment send_whatsapp_template].freeze
+
   def initialize(conversation)
     @conversation = conversation.reload
     @account = @conversation.account
@@ -82,18 +85,27 @@ class ActionService
   def send_email_transcript(emails)
     return unless @account.email_transcript_enabled?
 
-    emails = emails[0].gsub(/\s+/, '').split(',')
+    emails = emails[0].gsub(/\s+/, '').split(',').map { |email| parse_email_variables(@conversation, email) }
+    blocked_emails = ContactBlacklist.blocked_emails(@account, emails.compact_blank)
+    ContactBlacklist.notify_skipped!(@conversation, :transcript) if blocked_emails.any?
 
-    emails.each do |email|
+    (emails - blocked_emails).each do |email|
       break unless @account.within_email_rate_limit?
 
-      email = parse_email_variables(@conversation, email)
       ConversationReplyMailer.with(account: @conversation.account).conversation_transcript(@conversation, email)&.deliver_later
       @account.increment_email_sent_count
     end
   end
 
   private
+
+  # kind: who runs the actions, :automation or :macro (ContactBlacklist::NOTICES).
+  def stopped_by_blacklist?(action_name, kind)
+    return false unless CUSTOMER_ACTIONS.include?(action_name.to_s) && ContactBlacklist.blocked?(@conversation.contact)
+
+    ContactBlacklist.notify_skipped!(@conversation, kind) unless @blacklist_notified
+    @blacklist_notified = true
+  end
 
   def last_responding_agent_id
     @conversation.messages.outgoing.where(sender_type: 'User', private: false).last&.sender_id

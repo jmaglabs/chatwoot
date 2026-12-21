@@ -45,6 +45,16 @@ describe Sms::OneoffSmsCampaignService do
       expect(campaign.reload.completed?).to be true
     end
 
+    it 'skips who is in the blacklist' do
+      contact = create(:contact, :with_phone_number, account: account)
+      contact.update_labels([label1.title])
+      ContactBlacklist.add!(contact)
+
+      sms_campaign_service.perform
+
+      assert_not_requested(:post, 'https://messaging.bandwidth.com/api/v2/users/1/messages')
+    end
+
     it 'marks the campaign completed after processing the audience' do
       contact = create(:contact, :with_phone_number, account: account)
       contact.update_labels([label1.title])
