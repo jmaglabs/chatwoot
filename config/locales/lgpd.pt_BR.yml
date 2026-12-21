@@ -1,0 +1,19 @@
+pt_BR:
+  lgpd:
+    anonymized_name: "Contato anonimizado #%{id}"
+    removed_attachment: "[anexo removido (LGPD)]"
+    masks:
+      email: "[e-mail removido]"
+      document: "[documento removido]"
+      postal_code: "[CEP removido]"
+      address: "[endereço removido]"
+      phone: "[telefone removido]"
+      name: "[nome removido]"
+      identifier: "[identificador removido]"
+    errors:
+      not_admin: "Só administradores podem fazer isso."
+      confirmation_mismatch: "O nome digitado não é igual ao nome do contato."
+      reason_required: "Escreva o motivo da anonimização."
+      open_conversations: "Resolva antes as conversas abertas deste contato."
+      already_anonymized: "Este contato já foi anonimizado."
+      in_progress: "A anonimização deste contato já está em andamento."

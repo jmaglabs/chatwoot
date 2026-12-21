@@ -19,6 +19,7 @@ vi.mock('dashboard/api/lgpd', () => ({
     getRequests: vi.fn(),
     createRequest: vi.fn(),
     updateRequest: vi.fn(),
+    getAnonymizations: vi.fn(),
   },
 }));
 vi.mock('dashboard/api/contacts', () => ({ default: { search: vi.fn() } }));
@@ -84,6 +85,9 @@ describe('Privacidade (LGPD) page', () => {
     LgpdAPI.getRequests.mockResolvedValue({
       data: { payload: [], open_count: 0, overdue_count: 0 },
     });
+    LgpdAPI.getAnonymizations.mockResolvedValue({
+      data: { payload: [], done_count: 0 },
+    });
   });
 
   it('lists the requests with the deadline of each one', async () => {
@@ -144,7 +148,42 @@ describe('Privacidade (LGPD) page', () => {
     expect(LgpdAPI.getRequests).toHaveBeenCalledTimes(2);
   });
 
-  it('links to the exports', async () => {
+  it('shows the anonymized contacts without personal data', async () => {
+    LgpdAPI.getAnonymizations.mockResolvedValue({
+      data: {
+        payload: [
+          {
+            id: 1,
+            contact_id: 5,
+            source: 'retention',
+            status: 'done',
+            reason: null,
+            created_at: 1797000000,
+          },
+          {
+            id: 2,
+            contact_id: 6,
+            source: 'manual',
+            status: 'failed',
+            reason: 'Pedido do titular',
+            requested_by: { id: 1, name: 'Admin' },
+            created_at: 1797000000,
+          },
+        ],
+        done_count: 1,
+      },
+    });
+    const wrapper = await mountPage();
+    const text = byTestId(wrapper, 'lgpd-anonymizations').text();
+
+    expect(text).toContain('1 contato anonimizado.');
+    expect(text).toContain('Contato #5');
+    expect(text).toContain('Retenção automática');
+    expect(text).toContain('Falhou, tente de novo no contato');
+    expect(text).toContain('Motivo: Pedido do titular');
+  });
+
+  it('links to the exports and lists what stays outside', async () => {
     const wrapper = await mountPage();
     const link = wrapper.findComponent(RouterLinkStub);
 
@@ -155,5 +194,6 @@ describe('Privacidade (LGPD) page', () => {
       })
     );
     expect(wrapper.text()).toContain('Ver exportações');
+    expect(wrapper.text()).toContain('Twilio');
   });
 });

@@ -1,7 +1,7 @@
 {
   "LGPD": {
     "TITLE": "Privacy (LGPD)",
-    "DESCRIPTION": "Requests of the data subjects (LGPD) and how to answer each one.",
+    "DESCRIPTION": "Requests of the data subjects and anonymized contacts of this account.",
     "LOADING": "Loading...",
     "LOAD_ERROR": "Could not load. Try again.",
     "RETRY": "Try again",
@@ -9,6 +9,7 @@
       "TITLE": "How to answer each request",
       "ACCESS": "Access or portability: open the contact and use \"Export data\". The file is in Settings > Data.",
       "CORRECTION": "Correction: edit the data on the contact itself.",
+      "ANONYMIZATION": "Anonymization: open the contact and use \"Anonymize contact\". It cannot be undone.",
       "EXPORTS_LINK": "See exports"
     },
     "REQUESTS": {
@@ -52,6 +53,76 @@
         "IN_PROGRESS": "In progress",
         "DONE": "Answered",
         "REFUSED": "Refused"
+      }
+    },
+    "ANONYMIZATIONS": {
+      "TITLE": "Anonymized contacts",
+      "DESCRIPTION": "Only the contact number, who did it, when and why. The old data is not kept.",
+      "COUNT": "No anonymized contacts. | 1 anonymized contact. | {n} anonymized contacts.",
+      "EMPTY": "No anonymizations so far.",
+      "CONTACT": "Contact #{id}",
+      "WHO_WHEN": "{who} · {date}",
+      "REASON": "Reason: {reason}",
+      "BY_RETENTION": "Automatic retention",
+      "BY_UNKNOWN": "Removed user",
+      "STATUSES": {
+        "PENDING": "Queued",
+        "RUNNING": "In progress",
+        "DONE": "Done",
+        "FAILED": "Failed, try again on the contact"
+      }
+    },
+    "OUTSIDE": {
+      "TITLE": "Data outside Chatwoot",
+      "DESCRIPTION": "Anonymization changes only what is stored here. Also check:",
+      "TWILIO": "Call recordings and logs at Twilio: delete them in the Twilio console.",
+      "WHATSAPP": "Conversations on WhatsApp (Meta) and on the customer's phone: they stay there.",
+      "EMAIL": "E-mails in the connected mailboxes: delete them at the e-mail provider.",
+      "AI": "AI providers used for answers: each follows its own retention rule.",
+      "WEBHOOKS": "Systems that receive webhooks or integrations: ask each one to remove the data.",
+      "BACKUPS": "Database backups: the data goes away when the backup expires."
+    },
+    "ANONYMIZE": {
+      "TITLE": "Anonymize contact (LGPD)",
+      "DESCRIPTION": "Replaces the personal data with neutral values and deletes attachments and recordings. Report numbers stay. It cannot be undone.",
+      "BUTTON": "Anonymize contact",
+      "DIALOG_TITLE": "Anonymize this contact?",
+      "DIALOG_DESCRIPTION": "It cannot be undone. Export the data first if the person asked for a copy.",
+      "CONFIRM": "Anonymize",
+      "LOADING": "Checking what changes...",
+      "LOAD_ERROR": "Could not load the summary. Close and try again.",
+      "WORKING": "Anonymizing... It may take a few minutes. You can close this window.",
+      "ALREADY_DONE": "This contact was already anonymized.",
+      "DONE": "Contact anonymized.",
+      "OPEN_CONVERSATIONS": "First resolve the open conversation of this contact. | First resolve the {n} open conversations of this contact.",
+      "WHAT_CHANGES": "What happens:",
+      "CHANGE_PROFILE": "Name, phone, e-mail, identifier, photo and attributes become neutral values.",
+      "CHANGE_TEXT": "CPF, phone, e-mail, address and name are masked in messages, notes, tasks and cases.",
+      "CHANGE_FILES": "Attachments, recordings, transcriptions and AI memories are deleted.",
+      "CHANGE_SCHEDULED": "Pending follow-ups, queued messages, campaigns and reminders are cancelled.",
+      "CHANGE_KEPT": "Counts, dates, ratings and stages stay, without personal data.",
+      "OUTSIDE": "Recordings at Twilio and conversations on WhatsApp stay outside. See Settings > Privacy (LGPD).",
+      "REASON_LABEL": "Reason",
+      "REASON_PLACEHOLDER": "E.g.: request of the data subject by e-mail on 12/20.",
+      "CONFIRM_LABEL": "To confirm, type the contact name: {name}",
+      "COUNTS": {
+        "CONVERSATIONS": "1 conversation | {n} conversations",
+        "MESSAGES": "1 message | {n} messages",
+        "ATTACHMENTS": "1 attachment | {n} attachments",
+        "CALLS": "1 call | {n} calls",
+        "RECORDINGS": "1 recording | {n} recordings",
+        "NOTES": "1 note | {n} notes",
+        "TASKS": "1 task | {n} tasks",
+        "AI_MEMORIES": "1 AI memory | {n} AI memories",
+        "SCHEDULED": "1 scheduled send | {n} scheduled sends"
+      },
+      "ERRORS": {
+        "CONFIRMATION_MISMATCH": "The typed name is not the contact name.",
+        "REASON_REQUIRED": "Write the reason for the anonymization.",
+        "OPEN_CONVERSATIONS": "First resolve the open conversations of this contact.",
+        "ALREADY_ANONYMIZED": "This contact was already anonymized.",
+        "IN_PROGRESS": "The anonymization of this contact is already in progress.",
+        "GENERIC": "Could not anonymize. Try again."
       }
     }
   }

@@ -69,6 +69,7 @@ module DataExports::Person::Coverage
     'platform_email_deliveries' => 'Registro dos e-mails da plataforma aos usuários (message_id é o do e-mail), sem assunto nem texto.',
     'conversation_exports' => 'Exportação em PDF pedida pela equipe: é cópia das mensagens, que já saem aqui.',
     'crm_ai_audit_reviews' => 'Avaliação interna da qualidade do atendimento (nota e resumo para a equipe), não é dado da pessoa.',
+    'lgpd_anonymizations' => 'Registro interno da anonimização (quem, quando e quantidades), sem dado da pessoa.',
     'lgpd_requests' => 'Controle interno do pedido do titular (tipo, prazo e situação).'
   }.freeze
 end

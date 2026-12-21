@@ -207,7 +207,7 @@
       },
       "PRIVACY": {
         "TITLE": "Privacy (LGPD)",
-        "DESCRIPTION": "Requests of the data subjects and how to answer each one."
+        "DESCRIPTION": "Requests of the data subjects and anonymized contacts."
       },
       "AUDIT_LOGS": {
         "TITLE": "Audit log",

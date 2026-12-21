@@ -16,6 +16,7 @@ vi.mock('shared/composables/useExactTimestamp', () => ({
 }));
 
 const open = vi.fn();
+const openAnonymize = vi.fn();
 const mountDetails = (contact = {}) =>
   shallowMount(ContactDetails, {
     props: {
@@ -45,6 +46,12 @@ const mountDetails = (contact = {}) =>
           props: ['contactId'],
           methods: { open },
           template: '<i data-export-dialog />',
+        },
+        AnonymizeContactDialog: {
+          name: 'AnonymizeContactDialog',
+          props: ['contactId'],
+          methods: { open: openAnonymize },
+          template: '<i data-anonymize-dialog />',
         },
       },
     },
@@ -77,6 +84,34 @@ describe('ContactDetails · personal data (LGPD)', () => {
 
     expect(exportButton(wrapper)).toBeUndefined();
     expect(wrapper.find('[data-export-dialog]').exists()).toBe(false);
+  });
+});
+
+describe('ContactDetails · anonymize (LGPD)', () => {
+  const anonymizeButton = wrapper =>
+    wrapper
+      .findAll('button')
+      .find(button => button.text() === 'LGPD.ANONYMIZE.BUTTON');
+
+  it('lets an administrator open the anonymization of this contact', async () => {
+    role.current = 'administrator';
+    const wrapper = mountDetails();
+    await anonymizeButton(wrapper).trigger('click');
+
+    expect(openAnonymize).toHaveBeenCalledTimes(1);
+    expect(
+      wrapper
+        .findComponent({ name: 'AnonymizeContactDialog' })
+        .props('contactId')
+    ).toBe(12);
+  });
+
+  it('shows nothing about it to an agent', () => {
+    role.current = 'agent';
+    const wrapper = mountDetails();
+
+    expect(anonymizeButton(wrapper)).toBeUndefined();
+    expect(wrapper.find('[data-anonymize-dialog]').exists()).toBe(false);
   });
 });
 
