@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useStore } from 'vuex';
-import { useElementSize } from '@vueuse/core';
+import { useElementSize, useMediaQuery } from '@vueuse/core';
 import BackButton from '../BackButton.vue';
 import InboxName from '../InboxName.vue';
 import UnverifiedVisitorBadge from 'dashboard/components-next/Conversation/UnverifiedVisitorBadge.vue';
@@ -10,6 +10,7 @@ import MoreActions from './MoreActions.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
 import ConversationCallMenu from './ConversationCallMenu.vue';
+import MessagingWindowBadge from './MessagingWindowBadge.vue';
 import wootConstants from 'dashboard/constants/globals';
 import { conversationListPageURL } from 'dashboard/helper/URLHelper';
 import { snoozedReopenTime } from 'dashboard/helper/snoozeHelpers';
@@ -30,7 +31,21 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  canPickTemplate: {
+    type: Boolean,
+    default: false,
+  },
+  windowPolicyLink: {
+    type: String,
+    default: '',
+  },
 });
+
+const emit = defineEmits(['pickTemplate']);
+
+// Below this the full badge would leave too little room for the name of the contact.
+const FULL_BADGE_MIN_WIDTH = 600;
+const FULL_CALL_MIN_WIDTH = 480;
 
 const { t } = useI18n();
 const store = useStore();
@@ -40,6 +55,12 @@ const { width } = useElementSize(conversationHeader);
 const { isAnEmailChannel } = useInbox();
 // Phone: everything in one line (arrow, photo, name and #, call, resolve, ⋮).
 const isCompact = useNarrowTouchScreen();
+// From `xl` the name and the buttons share one line: in a narrow column (contact panel
+// open) the call button is only its icon, or the name would disappear.
+const isOneLine = useMediaQuery('(min-width: 1280px)');
+const isCallCompact = computed(
+  () => isOneLine.value && width.value > 0 && width.value < FULL_CALL_MIN_WIDTH
+);
 const { uiSettings, updateUISettings } = useUISettings();
 
 // On a phone the floating contact button is hidden: a tap on the photo or the
@@ -52,6 +73,11 @@ const toggleContactPanel = () => {
 };
 
 const currentChat = computed(() => store.getters.getSelectedChat);
+// Nobody can answer an anonymous caller, so the window means nothing there.
+const hasMessagingWindow = computed(
+  () =>
+    !!currentChat.value.messaging_window && !currentChat.value.anonymous_caller
+);
 const accountId = computed(() => store.getters.getCurrentAccountId);
 
 const backButtonUrl = computed(() => {
@@ -187,6 +213,15 @@ const copyConversationId = async () => {
       </span>
     </div>
     <div class="flex items-center shrink-0 gap-1 header-actions-wrap">
+      <MessagingWindowBadge
+        v-if="hasMessagingWindow"
+        :key="currentChat.id"
+        :conversation="currentChat"
+        :can-pick-template="canPickTemplate"
+        :policy-link="windowPolicyLink"
+        compact
+        @pick-template="emit('pickTemplate')"
+      />
       <ConversationCallMenu
         :conversation="currentChat"
         :inbox="inbox"
@@ -266,10 +301,20 @@ const copyConversationId = async () => {
         :parent-width="width"
         class="hidden md:flex"
       />
+      <MessagingWindowBadge
+        v-if="hasMessagingWindow"
+        :key="currentChat.id"
+        :conversation="currentChat"
+        :can-pick-template="canPickTemplate"
+        :policy-link="windowPolicyLink"
+        :compact="width < FULL_BADGE_MIN_WIDTH"
+        @pick-template="emit('pickTemplate')"
+      />
       <ConversationCallMenu
         :conversation="currentChat"
         :inbox="inbox"
         :contact="currentContact"
+        :compact="isCallCompact"
       />
       <MoreActions :conversation-id="currentChat.id" />
     </div>
