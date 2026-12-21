@@ -78,8 +78,8 @@ RSpec.describe 'Twilio voice menus API', type: :request do
     channel = create(:channel_twilio_voice, account: account)
     settings = { menu_id: menu.id, after_hours: 'message', after_hours_message: 'Voltamos às 8h.' }
 
-    patch "/api/v1/accounts/#{account.id}/inboxes/#{channel.inbox.id}", params: { channel: { menu_settings: settings } },
-                                                                         headers: admin.create_new_auth_token, as: :json
+    patch "/api/v1/accounts/#{account.id}/inboxes/#{channel.inbox.id}",
+          params: { channel: { menu_settings: settings } }, headers: admin.create_new_auth_token, as: :json
 
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body['menu_settings']).to eq('menu_id' => menu.id, 'after_hours' => 'message', 'after_hours_menu_id' => nil,
