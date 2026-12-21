@@ -147,6 +147,10 @@ const ALWAYS = {
   tool_choices: [],
   web_search: 'account',
   web_search_provider: null,
+  voice_reply: 'off',
+  voice_provider: null,
+  voice_id: null,
+  voice_speed: null,
 };
 
 const lunaConfig = {

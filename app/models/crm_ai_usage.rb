@@ -28,7 +28,7 @@ class CrmAiUsage < ApplicationRecord
   BLOCKED_STATUSES = %w[blocked_budget blocked_disabled blocked_provider].freeze
   # Features known today; later PRs may add more (same format).
   FEATURES = %w[agent router reply_suggestion classify_reply self_learning instruction_coach faq_answer conversation_classifier test
-                audio_transcription setup_assistant web_search daily_audit voice_call voice_call_test].freeze
+                audio_transcription setup_assistant web_search daily_audit voice_call voice_call_test voice_reply voice_sample].freeze
   FEATURE_FORMAT = /\A[a-z][a-z0-9_]{0,39}\z/
 
   # 'BRL' only on a row saved by an image from before the dollar (see Crm::Ai::DollarConversion).

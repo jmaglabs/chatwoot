@@ -268,6 +268,40 @@ describe('CRM AI costs and usage', () => {
     );
   });
 
+  it('shows an audio reply with the voice service, its characters and its errors', async () => {
+    CrmAiAPI.getUsages.mockResolvedValueOnce(
+      usagesResponse([
+        usageRow({
+          feature: 'voice_reply',
+          provider: 'elevenlabs',
+          model: 'eleven_multilingual_v2',
+          input_tokens: 140,
+          output_tokens: 0,
+        }),
+        usageRow({
+          id: 2,
+          feature: 'voice_sample',
+          provider: 'openai',
+          model: 'gpt-4o-mini-tts',
+          status: 'error',
+          error_code: 'voice_no_credits',
+          input_tokens: 0,
+          output_tokens: 0,
+          cost_cents: 0,
+        }),
+      ])
+    );
+    const wrapper = await mountPage();
+    const rows = wrapper.findAll('[data-testid="ai-usage-row"]');
+    expect(rows[0].text()).toContain('ElevenLabs · eleven_multilingual_v2');
+    expect(rows[0].text()).toContain('CRM_AI.USAGE.CHARACTERS');
+    expect(rows[0].text()).not.toContain('300');
+    expect(rows[1].text()).toContain('OpenAI · gpt-4o-mini-tts');
+    expect(rows[1].get('[data-testid="ai-usage-error-code"]').text()).toBe(
+      'CRM_AI.VOICE.ERRORS.NO_CREDITS'
+    );
+  });
+
   it('shows a retry when the settings fail to load', async () => {
     CrmAiAPI.getSettings.mockRejectedValueOnce(new Error('boom'));
     const wrapper = await mountPage();

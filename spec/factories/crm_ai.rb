@@ -42,6 +42,14 @@ FactoryBot.define do
     enabled { true }
   end
 
+  # Needs the 'with CRM AI account key encryption' shared context.
+  factory :crm_ai_voice_key do
+    account
+    provider { 'elevenlabs' }
+    api_key { 'fixture-voice-key' }
+    enabled { true }
+  end
+
   factory :crm_ai_usage do
     account
     add_attribute(:feature) { 'agent' }

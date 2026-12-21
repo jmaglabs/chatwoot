@@ -78,6 +78,11 @@ class Crm::AiAgents::RunRecorder
     step('audio', agent: agent.name, error: result.problem, **spent(result.usage))
   end
 
+  # The answer read aloud (Respostas em áudio), or why it went in text (reason).
+  def voice(agent, reason: nil, usage: nil, provider: nil)
+    step('voice', agent: agent.name, reason: reason, provider: provider, **spent(usage))
+  end
+
   def replied(agent)
     @agent = agent
     @outcome = 'replied'

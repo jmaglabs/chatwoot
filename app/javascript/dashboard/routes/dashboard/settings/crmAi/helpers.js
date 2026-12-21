@@ -8,6 +8,8 @@ const PROVIDER_NAMES = {
   brave: 'Brave Search',
   exa: 'Exa',
   serpapi: 'SerpAPI',
+  // Voice services (Configurações da IA > Vozes das respostas em áudio).
+  elevenlabs: 'ElevenLabs',
 };
 
 // A new web search service: its name above, a class in app/services/crm/ai/web_search
@@ -119,6 +121,25 @@ export const aiErrorLabel = (t, code) => {
     over_budget: () => t('CRM_AI.USAGE.ERROR_CODE.OVER_BUDGET'),
   };
   return labels[code]?.() || t('CRM_AI.USAGE.ERROR_CODE.OTHER', { code });
+};
+
+// Label of an error code of a voice service (connection test, voices, sample and
+// usage rows, where it comes as voice_<code>).
+export const voiceErrorLabel = (t, code) => {
+  if (!code) return '';
+  const plain = String(code).replace(/^voice_/, '');
+  const labels = {
+    no_key: () => t('CRM_AI.VOICE.ERRORS.NO_KEY'),
+    invalid_key: () => t('CRM_AI.VOICE.ERRORS.INVALID_KEY'),
+    no_credits: () => t('CRM_AI.VOICE.ERRORS.NO_CREDITS'),
+    rate_limited: () => t('CRM_AI.VOICE.ERRORS.RATE_LIMITED'),
+    timeout: () => t('CRM_AI.VOICE.ERRORS.TIMEOUT'),
+    unavailable: () => t('CRM_AI.VOICE.ERRORS.UNAVAILABLE'),
+    bad_answer: () => t('CRM_AI.VOICE.ERRORS.BAD_ANSWER'),
+    audio_format: () => t('CRM_AI.VOICE.ERRORS.AUDIO_FORMAT'),
+    invalid: () => t('CRM_AI.VOICE.ERRORS.VOICE_INVALID'),
+  };
+  return labels[plain]?.() || aiErrorLabel(t, code);
 };
 
 // Label of a web search error code (connection test, usage rows and run steps).

@@ -172,7 +172,8 @@ class Crm::Outbound::Delivery
 
     message = @outbound.conversation.messages.new(message_attributes)
     if blob
-      message.attachments.new(account_id: @outbound.account_id, file_type: Crm::Chatbots::Media.file_type(blob.content_type) || 'file', file: blob)
+      message.attachments.new(account_id: @outbound.account_id, file_type: Crm::Chatbots::Media.file_type(blob.content_type) || 'file', file: blob,
+                              meta: attachment_meta(blob))
     end
     message.save!
     @outbound.update!(status: :sent, sent_at: Time.current, message: message, error_code: nil)
@@ -189,6 +190,11 @@ class Crm::Outbound::Delivery
       content_attributes: { crm_outbound_id: @outbound.id, items: payload['items'] }.compact,
       additional_attributes: payload['template_params'] ? { 'template_params' => payload['template_params'] } : {}
     }
+  end
+
+  # An Ogg audio of an AI answer (Respostas em áudio) goes as a voice message on WhatsApp.
+  def attachment_meta(blob)
+    payload['attachment']['voice'] == true && blob.content_type == 'audio/ogg' ? { 'is_voice_message' => true } : {}
   end
 
   # Only a file of this account (AccountBlobFinder).

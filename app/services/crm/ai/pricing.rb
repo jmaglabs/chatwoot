@@ -36,6 +36,10 @@ module Crm::Ai::Pricing
   AUDIO_INPUT = { 'gemini-2.5-flash' => 1.00, 'gemini-2.5-flash-lite' => 0.30, 'gemini-3.1-flash-lite' => 0.50 }.freeze
   # Models that charge a transcription by the length of the audio: USD per minute.
   AUDIO_PER_MINUTE = { 'gpt-transcribe' => 0.0045 }.freeze
+  # Voices (Respostas em áudio): USD per 1M characters of text. OpenAI charges the
+  # audio by tokens, about this per character; ElevenLabs by its pay-as-you-go list.
+  VOICE = { 'gpt-4o-mini-tts' => 15.00, 'eleven_multilingual_v2' => 80.00 }.freeze
+  UNKNOWN_VOICE_PRICE = 80.00
   UNKNOWN_MODEL_PRICE = [10.00, 50.00].freeze
   TOKENS_PER_UNIT = 1_000_000
 
@@ -78,6 +82,12 @@ module Crm::Ai::Pricing
       input_price = AUDIO_INPUT.fetch(base_name(model.to_s), input_price)
       usd = ((input_tokens.to_i * input_price.to_d) + (output_tokens.to_i * output_price.to_d)) / TOKENS_PER_UNIT
       (usd * 100).round(6)
+    end
+
+    # Cost of reading a text aloud, in US dollar cents.
+    def voice_cost_cents(model:, characters:)
+      per_million = VOICE.fetch(model.to_s, UNKNOWN_VOICE_PRICE)
+      (characters.to_i * per_million.to_d / TOKENS_PER_UNIT * 100).round(6)
     end
 
     private
