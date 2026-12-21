@@ -118,4 +118,66 @@ RSpec.describe Whatsapp::Qr::IncomingEventService do
     expect(channel.reload.provider_config['status']).to eq('STOPPED')
     expect(channel).to be_reauthorization_required
   end
+
+  describe 'reactions' do
+    let(:message) { inbox.messages.find_by(source_id: 'MSG1') }
+    let(:user) { create(:user, account: channel.account, display_name: 'Ana') }
+
+    before { perform(message_event) }
+
+    def react(emoji, **extra)
+      perform({ 'type' => 'reaction', 'id' => 'R1', 'message_id' => 'MSG1', 'from_me' => false, 'emoji' => emoji,
+                'reacted_at' => Time.current.to_i }.merge(extra.stringify_keys))
+    end
+
+    def reactions
+      message.reactions.reset
+      message.reactions_data
+    end
+
+    it 'puts, changes and removes the one of the customer without creating anything' do
+      message.conversation.resolved!
+
+      expect do
+        react('❤')
+        expect(reactions).to eq([{ side: 'customer', emoji: '❤️', user: nil }])
+        react('😂', id: 'R2')
+        expect(reactions.pluck(:emoji)).to eq(['😂'])
+        react(nil, id: 'R3')
+        expect(reactions).to eq([])
+      end.not_to change(Message, :count)
+      expect(message.conversation.reload).to be_resolved
+    end
+
+    it 'ignores a repeated one and one to a message that is not here' do
+      react('👍')
+      react(nil, id: 'R2')
+      react('👍')
+      expect(reactions).to eq([])
+
+      expect { react('👍', id: 'R3', message_id: 'UNKNOWN') }.not_to change(MessageReaction, :count)
+    end
+
+    it 'takes the one made on the linked phone as the reaction of the company' do
+      react('🙏', from_me: true)
+      expect(reactions).to eq([{ side: 'business', emoji: '🙏', user: nil }])
+    end
+
+    it 'keeps who reacted from here when the echo comes back' do
+      stub_request(:post, zapi_url('/send-reaction')).to_return(qr_json({ messageId: 'OWN1' }))
+      MessageReactions::SendService.new(message: message, user: user).react('👍')
+      react('👍', id: 'OWN1', from_me: true)
+
+      expect(reactions).to eq([{ side: 'business', emoji: '👍', user: { id: user.id, name: 'Ana' } }])
+      expect(message.reactions.business.first).to be_sent
+    end
+
+    it 'says the phone may be disconnected when the provider does not take it' do
+      stub_request(:post, zapi_url('/send-reaction')).to_return(qr_json({ error: 'raw text' }, status: 500))
+
+      expect { MessageReactions::SendService.new(message: message, user: user).react('👍') }
+        .to raise_error(MessageReactions::Refused, I18n.t('message_reactions.errors.phone_disconnected'))
+      expect(reactions).to eq([])
+    end
+  end
 end

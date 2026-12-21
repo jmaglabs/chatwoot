@@ -22,6 +22,8 @@ class Channel::Telegram < ApplicationRecord
 
   self.table_name = 'channel_telegram'
   EDITABLE_ATTRS = [:bot_token].freeze
+  # Telegram leaves the reactions out unless the bot asks, and then only sends what is in the list.
+  WEBHOOK_UPDATES = %w[message edited_message callback_query business_message edited_business_message message_reaction].freeze
 
   before_validation :ensure_valid_bot_token, on: :create
   validates :bot_token, presence: true, uniqueness: true
@@ -80,6 +82,18 @@ class Channel::Telegram < ApplicationRecord
     message.content_attributes['in_reply_to_external_id']
   end
 
+  def supports_reactions?
+    true
+  end
+
+  def reaction_emojis
+    Telegram::SendReactionService::EMOJIS
+  end
+
+  def send_reaction(chat_id, message_id, emoji)
+    Telegram::SendReactionService.new(channel: self).perform(chat_id, message_id, emoji)
+  end
+
   private
 
   def ensure_valid_bot_token
@@ -96,7 +110,8 @@ class Channel::Telegram < ApplicationRecord
     HTTParty.post("#{telegram_api_url}/deleteWebhook")
     response = HTTParty.post("#{telegram_api_url}/setWebhook",
                              body: {
-                               url: "#{ENV.fetch('FRONTEND_URL', nil)}/webhooks/telegram/#{bot_token}"
+                               url: "#{ENV.fetch('FRONTEND_URL', nil)}/webhooks/telegram/#{bot_token}",
+                               allowed_updates: WEBHOOK_UPDATES.to_json
                              })
     errors.add(:bot_token, 'error setting up the webook') unless response.success?
   end

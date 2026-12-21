@@ -14,6 +14,14 @@ import RowMenu from 'dashboard/components-next/listing/RowMenu.vue';
 import CallLogPage from '../CallLogPage.vue';
 
 withFullI18n('pt_BR');
+// jsdom has no dialog methods: the window of a phone call is a <dialog>.
+HTMLDialogElement.prototype.showModal = function showModal() {
+  this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close = function close() {
+  this.removeAttribute('open');
+  this.dispatchEvent(new Event('close'));
+};
 vi.mock('dashboard/composables/usePolicy');
 // Zero, as in a browser before the first measure, shows the table.
 const listWidth = vi.hoisted(() => ({ value: 0 }));
@@ -290,8 +298,6 @@ describe('CallLogPage', () => {
       await visit('/calls');
       const push = vi.spyOn(router, 'push');
 
-      await cards()[1].trigger('click');
-      expect(push).not.toHaveBeenCalled();
       await byTestId('call-log-open-recording').trigger('click');
       await flushPromises();
       expect(push).not.toHaveBeenCalled();
@@ -302,6 +308,9 @@ describe('CallLogPage', () => {
         name: 'inbox_conversation',
         params: { conversation_id: 42 },
       });
+      // A phone call, even without a conversation, opens its own window.
+      await cards()[1].trigger('click');
+      expect(push.mock.calls[1][0]).toEqual({ query: { call: '1' } });
     });
   });
 
@@ -351,6 +360,9 @@ describe('CallLogPage', () => {
   });
 
   it('opens the conversation from the row, when there is one', async () => {
+    CallLogsAPI.get.mockResolvedValue(
+      answer([call(), call({ id: 'whatsapp-2', conversation_id: null })])
+    );
     await visit('/calls');
     const push = vi.spyOn(router, 'push');
     const cells = wrapper.findAll('tbody tr').map(row => row.get('td'));
@@ -363,16 +375,94 @@ describe('CallLogPage', () => {
     });
   });
 
-  it('opens a phone call inside "Ligações", not in "Conversas"', async () => {
-    vi.spyOn(CallLogsAPI, 'get').mockResolvedValue(
-      answer([call({ source: 'twilio', conversation_id: 55 })])
-    );
-    await visit('/calls');
-    const push = vi.spyOn(router, 'push');
-    await wrapper.find('tbody tr td').trigger('click');
-    expect(push.mock.calls[0][0]).toMatchObject({
-      name: 'call_conversation',
-      params: { conversation_id: 55 },
+  describe('a phone call (Twilio)', () => {
+    // Fictitious call only.
+    const details = (attributes = {}) => ({
+      ...call({
+        id: 'twilio-23',
+        call_id: 23,
+        display_id: 23,
+        source: 'twilio',
+        conversation_id: 55,
+        inbox: { id: 9, name: 'Telefone' },
+        transcript: 'unsupported',
+      }),
+      log: 'Ligação recebida · 1:15 · atendida por Ana Lima',
+      ai: null,
+      ...attributes,
+    });
+    const phone = details();
+    // The window goes to the end of the page (<body>), over everything.
+    const dialog = () => document.body.querySelector('dialog[open]');
+    const panelText = () => dialog()?.textContent || '';
+    const menus = () => wrapper.findAllComponents(RowMenu);
+
+    beforeEach(() => {
+      CallLogsAPI.get.mockResolvedValue(answer([call(), phone]));
+      vi.spyOn(CallLogsAPI, 'twilioCall').mockResolvedValue({
+        data: details(),
+      });
+    });
+
+    it('opens in its own window on this page, never in a conversation', async () => {
+      await visit('/calls?search=ana');
+      const push = vi.spyOn(router, 'push');
+      const cells = wrapper.findAll('tbody tr').map(row => row.get('td'));
+
+      await cells[1].trigger('click');
+      expect(push.mock.calls[0][0]).toEqual({
+        query: { search: 'ana', call: '23' },
+      });
+      await flushPromises();
+      expect(router.currentRoute.value.name).toBe('call_log');
+      expect(CallLogsAPI.twilioCall).toHaveBeenCalledWith({ callId: '23' });
+      expect(panelText()).toContain('Ligação recebida · 1:15');
+      // The list stays as it was: the window does not load it again.
+      expect(CallLogsAPI.get).toHaveBeenCalledTimes(1);
+      // The name of the contact goes to the same window.
+      expect(
+        wrapper.findAll('tbody tr')[1].get('a').attributes('href')
+      ).toContain('call=23');
+    });
+
+    it('has no "Abrir conversa" in its menu; WhatsApp keeps it', async () => {
+      await visit('/calls');
+      const [whatsapp, twilio] = menus().map(menu =>
+        menu.props('items').map(({ key, label }) => [key, label])
+      );
+      expect(whatsapp).toContainEqual(['conversation', 'Abrir conversa']);
+      expect(twilio).not.toContainEqual(
+        expect.arrayContaining(['conversation'])
+      );
+      expect(twilio).toContainEqual(['details', 'Ver detalhes da ligação']);
+
+      const push = vi.spyOn(router, 'push');
+      menus()[1].vm.$emit('select', 'details');
+      expect(push.mock.calls[0][0]).toEqual({ query: { call: '23' } });
+    });
+
+    it('opens from a link to the conversation of the call, at the message', async () => {
+      await visit('/calls?conversation=55&messageId=9');
+      expect(CallLogsAPI.twilioCall).toHaveBeenCalledWith({
+        conversationId: '55',
+        messageId: '9',
+      });
+      expect(panelText()).toContain('Ligação #23');
+    });
+
+    it('closes back to the list as it was', async () => {
+      await visit('/calls?situation=missed&call=23');
+      expect(panelText()).toContain('Ligação #23');
+
+      [...dialog().querySelectorAll('button')]
+        .find(button => button.textContent.trim() === 'Fechar')
+        .click();
+      await flushPromises();
+      expect(router.currentRoute.value.query).toEqual({
+        situation: 'missed',
+      });
+      expect(dialog()).toBeNull();
+      expect(CallLogsAPI.get).toHaveBeenCalledTimes(1);
     });
   });
 

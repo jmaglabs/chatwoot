@@ -129,7 +129,7 @@ RSpec.describe Whatsapp::Qr::Evolution::Adapter do
       expect(event.dig('media', 'ref', 'key', 'id')).to eq('IMG1')
     end
 
-    it 'skips groups and reactions' do
+    it 'skips groups and a reaction without its message' do
       group = { 'event' => 'messages.upsert', 'data' => { 'key' => { 'id' => 'G1', 'remoteJid' => '120363000000000000@g.us' },
                                                           'message' => { 'conversation' => 'x' } } }
       reaction = { 'event' => 'messages.upsert', 'data' => { 'key' => { 'id' => 'R1', 'remoteJid' => '5511977776666@s.whatsapp.net' },
@@ -164,5 +164,32 @@ RSpec.describe Whatsapp::Qr::Evolution::Adapter do
     stub_request(:get, evolution('/instance/fetchInstances')).to_return(qr_json([{}, {}, {}]))
 
     expect(described_class.test_connection(settings)).to eq(I18n.t('super_admin.whatsapp_qr.test.instances', count: 3))
+  end
+
+  describe 'reactions' do
+    it 'reacts to a message of the customer and removes the reaction' do
+      key = { id: 'MSG1', remoteJid: '5511977776666@s.whatsapp.net', fromMe: false }
+      react = stub_request(:post, evolution("/message/sendReaction/#{instance}")).with(body: { key: key, reaction: '👍' }.to_json)
+                                                                                 .to_return(qr_json({ key: { id: 'R1' } }, status: 201))
+      remove = stub_request(:post, evolution("/message/sendReaction/#{instance}")).with(body: { key: key, reaction: '' }.to_json)
+                                                                                  .to_return(qr_json({ key: { id: 'R2' } }, status: 201))
+
+      expect(adapter.send_reaction('5511977776666', 'MSG1', '👍')).to eq('R1')
+      expect(adapter.send_reaction('5511977776666', 'MSG1', nil)).to eq('R2')
+      expect([react, remove]).to all(have_been_requested.once)
+    end
+
+    it 'reads the ones it receives' do
+      payload = lambda do |text|
+        { 'event' => 'messages.upsert',
+          'data' => { 'key' => { 'id' => 'R1', 'remoteJid' => '5511977776666@s.whatsapp.net', 'fromMe' => false },
+                      'messageType' => 'reactionMessage', 'messageTimestamp' => 1_766_300_000,
+                      'message' => { 'reactionMessage' => { 'text' => text, 'key' => { 'id' => 'SENT1', 'fromMe' => true } } } } }
+      end
+      event = { 'type' => 'reaction', 'id' => 'R1', 'message_id' => 'SENT1', 'from_me' => false, 'emoji' => '❤️', 'reacted_at' => 1_766_300_000 }
+
+      expect(adapter.events(payload.call('❤️'))).to eq([event])
+      expect(adapter.events(payload.call(''))).to eq([event.merge('emoji' => nil)])
+    end
   end
 end

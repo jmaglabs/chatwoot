@@ -68,7 +68,11 @@ const mountWidget = () =>
           emits: ['select', 'loaded'],
           template: '<div data-test-id="twilio-transfer-panel" />',
         },
-        'router-link': { template: '<a><slot /></a>' },
+        'router-link': {
+          name: 'RouterLinkStub',
+          props: ['to'],
+          template: '<a><slot /></a>',
+        },
       },
     },
   });
@@ -142,6 +146,22 @@ describe('TwilioVoiceCallWidget', () => {
 
     await wrapper.find('[data-test-id="twilio-call-end"]').trigger('click');
     expect(mockApi.hangUp).toHaveBeenCalled();
+  });
+
+  it('links the call bar to the window of the call, never to its conversation', () => {
+    mockState.active = { call, phase: 'in_call', muted: false };
+    const wrapper = mountWidget();
+
+    const link = wrapper.find('[data-test-id="twilio-call-details"]');
+    expect(link.text()).toBe('TWILIO_VOICE_CALL.OPEN_DETAILS');
+    expect(
+      wrapper.findComponent({ name: 'RouterLinkStub' }).props('to')
+    ).toEqual({
+      name: 'call_log',
+      params: { accountId: 1 },
+      query: { call: '7' },
+    });
+    expect(wrapper.text()).not.toContain('TWILIO_VOICE_CALL.OPEN_CONVERSATION');
   });
 
   it('opens the keypad during a call and sends the keys pressed', async () => {

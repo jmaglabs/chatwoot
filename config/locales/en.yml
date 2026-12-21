@@ -1327,6 +1327,20 @@ en:
       code_expiration: 'The code expiry must be between %{min} and %{max} minutes.'
       call_permission_category: 'The call permission request is only for Marketing or Utility templates.'
       call_permission_header: 'With the call permission request, use no header or a text header without variables.'
+  message_reactions:
+    errors:
+      unsupported: 'This channel does not take reactions.'
+      not_incoming: 'You can only react to messages the customer sent.'
+      deleted: 'This message was deleted, so it takes no reactions.'
+      too_old: 'WhatsApp only takes reactions to messages from the last %{days} days.'
+      window_closed: 'The 24-hour window is closed. You can react again when the customer sends a new message.'
+      message_unavailable: 'The reaction did not reach the customer: the message is more than 30 days old, was deleted or is no longer in the conversation.'
+      invalid_emoji: 'Choose a single emoji to react.'
+      emoji_not_taken: 'This channel does not take this emoji as a reaction. Choose another one.'
+      phone_disconnected: 'Could not send the reaction. Check that the WhatsApp of this inbox is connected and try again.'
+      disconnected: 'The connection with %{channel} has expired. Reconnect the inbox in Settings › Inboxes and try again.'
+      refused: '%{channel} did not take the reaction. The message may have been deleted by the customer.'
+      no_answer: '%{channel} did not answer. Try to react again in a moment.'
   whatsapp_meta_errors:
     token_expired: 'The Meta connection of the %{inbox} inbox has expired. Paste a permanent token in Channels › Connections › %{inbox} › Configuration.'
     token_expired_embedded: 'The Meta connection of the %{inbox} inbox has expired. Reconnect it in Channels › Connections › %{inbox}.'

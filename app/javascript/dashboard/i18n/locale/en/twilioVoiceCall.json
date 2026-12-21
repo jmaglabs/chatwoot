@@ -16,7 +16,7 @@
     "KEYPAD": "Keypad",
     "HIDE_KEYPAD": "Hide keypad",
     "END": "End",
-    "OPEN_CONVERSATION": "Open conversation",
+    "OPEN_DETAILS": "Call details",
     "ERRORS": {
       "MIC_BLOCKED": "Allow the microphone in your browser to make and answer calls.",
       "MIC_MISSING": "No microphone found on this device.",
@@ -174,7 +174,11 @@
       "PLUS": "+",
       "BACKSPACE": "Delete",
       "RULES": "Uses your microphone. Customers see the inbox number.",
-      "CLOSE": "Close"
+      "CLOSE": "Close",
+      "CALL_IN_PROGRESS_WITH": "You are already on a call with {name}. End it before making another.",
+      "END_OTHER": "End call",
+      "END_OTHER_ERROR": "Could not end the call. Try again.",
+      "WILL_CALL": "We will call {number}."
     },
     "AI": {
       "TITLE": "AI voice answering",

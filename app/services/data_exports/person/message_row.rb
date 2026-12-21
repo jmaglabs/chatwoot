@@ -19,7 +19,8 @@ class DataExports::Person::MessageRow
       id: @message.id, created_at: @message.created_at, direction: @message.message_type, author: author, author_name: author_name,
       internal: @message.private, type: @message.content_type, content: @message.content, status: @message.status,
       **edits, template: template, email: email, ad: picked(@attrs['referral'], AD_FIELDS),
-      submitted_values: @attrs['submitted_values'] || @attrs['submitted_email'], attachments: attachments.presence
+      submitted_values: @attrs['submitted_values'] || @attrs['submitted_email'], attachments: attachments.presence,
+      reactions: reactions.presence
     }.compact
   end
 
@@ -63,6 +64,13 @@ class DataExports::Person::MessageRow
 
   def edits
     { deleted: cast(@attrs['deleted']), edited: cast(@attrs['is_edited']), previous_content: @attrs['previous_content'].presence }
+  end
+
+  # A reação da pessoa e a da empresa, quando há.
+  def reactions
+    @message.reactions.select(&:emoji).map do |reaction|
+      { author: reaction.customer? ? 'person' : 'company', emoji: reaction.emoji, reacted_at: reaction.reacted_at }
+    end
   end
 
   def cast(value)

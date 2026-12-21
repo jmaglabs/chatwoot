@@ -4,6 +4,7 @@ import BaseActionCableConnector from '../../shared/helpers/BaseActionCableConnec
 import DashboardAudioNotificationHelper from './AudioAlerts/DashboardAudioNotificationHelper';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
+import { useAlert } from 'dashboard/composables';
 import { useImpersonation } from 'dashboard/composables/useImpersonation';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
@@ -42,6 +43,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'monitor.updated': this.onMonitorUpdated,
       'message.created': this.onMessageCreated,
       'message.updated': this.onMessageUpdated,
+      'message.reaction_updated': this.onMessageReactionUpdated,
       'conversation.created': this.onConversationCreated,
       'webmail.conversation_created': this.onWebmailConversationCreated,
       'conversation.bot_handoff': this.onConversationBotHandoff,
@@ -153,6 +155,20 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onMonitorUpdated = data => {
     emitter.emit(BUS_EVENTS.MONITOR_UPDATED, data);
+  };
+
+  // The channel may refuse a reaction seconds after taking it: whoever reacted is told why.
+  onMessageReactionUpdated = data => {
+    const { failure } = data;
+    this.app.$store.dispatch('updateMessageReactions', {
+      conversationId: data.conversation_id,
+      messageId: data.message_id,
+      reactions: data.reactions,
+    });
+    const currentUserId = this.app.$store.getters.getCurrentUser?.id;
+    if (failure?.text && failure.user_id === currentUserId) {
+      useAlert(failure.text);
+    }
   };
 
   onMessagingWindowUpdated = data => {
@@ -414,6 +430,7 @@ class ActionCableConnector extends BaseActionCableConnector {
     this.app.$store.dispatch('updateConversation', data);
     this.fetchConversationStats();
     this.notifyWebmail(data);
+    emitter.emit(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, data);
   };
 
   onConversationUpdated = data => {

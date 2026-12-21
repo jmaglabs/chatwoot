@@ -13,6 +13,7 @@ class Whatsapp::Qr::IncomingEventService
   def perform
     case event['type']
     when 'message' then Whatsapp::Qr::IncomingMessageService.new(channel: channel, event: event).perform
+    when 'reaction' then receive_reaction
     when 'status' then apply_receipt
     when 'connection'
       channel.qr_session_service.apply_status!(event['status'].to_s, me_phone: event['me_phone'], me_name: event['me_name'])
@@ -20,6 +21,12 @@ class Whatsapp::Qr::IncomingEventService
   end
 
   private
+
+  def receive_reaction
+    message = channel.inbox.messages.where(source_id: event['message_id']).min_by(&:id) if event['message_id'].present?
+    MessageReactions::IncomingService.new(message: message, side: event['from_me'] ? :business : :customer)
+                                     .perform(emoji: event['emoji'], source_id: event['id'], reacted_at: Time.zone.at(event['reacted_at'].to_i))
+  end
 
   def apply_receipt
     status = event['status'].to_s
