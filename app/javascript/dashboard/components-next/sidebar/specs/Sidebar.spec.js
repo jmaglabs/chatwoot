@@ -250,11 +250,7 @@ describe('Sidebar sections', () => {
     expect(itemsOf(wrapper, 'ai')).toEqual([
       'CRM AI Agents',
       'CRM AI Routers',
-      'CRM AI Tools',
       'CRM Chatbots',
-      'CRM AI Knowledge',
-      'CRM AI Activity',
-      'CRM AI Settings',
       'See all ai',
     ]);
     expect(itemsOf(wrapper, 'channels')).toEqual([
@@ -289,60 +285,60 @@ describe('Sidebar sections', () => {
 
   it('lights up the right AI item on each AI screen', async () => {
     const wrapper = await mountSidebar();
-    const ai = [
-      'CRM AI Agents',
-      'CRM AI Routers',
+    const ai = ['CRM AI Agents', 'CRM AI Routers'].map(name =>
+      groupNamed(wrapper, name)
+    );
+    expect(ai.map(item => item.props('activeOn'))).toEqual([
+      ['crm_ai_agents_index', 'crm_ai_agents_new', 'crm_ai_agents_edit'],
+      ['crm_ai_routers_index', 'crm_ai_routers_new', 'crm_ai_routers_edit'],
+    ]);
+    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(2);
+    const seeAll = groupNamed(wrapper, 'See all ai').props('activeOn');
+    expect(seeAll).not.toContain('crm_ai_agents_index');
+    expect(seeAll).not.toContain('crm_ai_routers_index');
+  });
+
+  it('keeps tools, knowledge, usage and AI settings only on "Ver tudo em IA"', async () => {
+    const wrapper = await mountSidebar();
+    [
       'CRM AI Tools',
       'CRM AI Knowledge',
       'CRM AI Activity',
       'CRM AI Settings',
-    ].map(name => groupNamed(wrapper, name));
-    expect(ai.map(item => item.props('activeOn'))).toEqual([
-      ['crm_ai_agents_index', 'crm_ai_agents_new', 'crm_ai_agents_edit'],
-      ['crm_ai_routers_index', 'crm_ai_routers_new', 'crm_ai_routers_edit'],
-      ['crm_ai_tools_index', 'crm_ai_tools_new', 'crm_ai_tools_edit'],
-      // One item for both tabs: the old memory address lights it up too.
-      ['crm_ai_knowledge', 'crm_ai_memory'],
-      // Uso e auditoria da IA: runs, costs, the daily audit and the history
-      // are tabs of one page; the old addresses light it up too.
-      [
+      'CRM AI Memory',
+      'CRM AI Runs',
+      'CRM AI Usage',
+      'CRM AI Audit',
+    ].forEach(name => expect(itemsOf(wrapper, 'ai')).not.toContain(name));
+    // Their screens (forms, old addresses and tabs too) light "See all".
+    const seeAll = groupNamed(wrapper, 'See all ai').props('activeOn');
+    expect(seeAll).toEqual(
+      expect.arrayContaining([
+        'crm_ai_tools_index',
+        'crm_ai_tools_new',
+        'crm_ai_tools_edit',
+        'crm_ai_knowledge',
+        'crm_ai_memory',
         'crm_ai_activity',
         'crm_ai_runs',
         'crm_ai_usage',
         'crm_ai_audit',
         'crm_ai_audit_conversations',
         'crm_ai_history',
-      ],
-      // Account-wide AI rules, also reachable from Settings.
-      ['settings_ai'],
-    ]);
-    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(6);
-    expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Memory');
-    expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Runs');
-    expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Usage');
-    // One item for usage and audit: no separate audit item any more.
-    expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Audit');
-    const seeAll = groupNamed(wrapper, 'See all ai').props('activeOn');
-    expect(seeAll).not.toContain('crm_ai_routers_index');
-    expect(seeAll).not.toContain('crm_ai_tools_index');
-    expect(seeAll).not.toContain('crm_ai_knowledge');
-    expect(seeAll).not.toContain('crm_ai_memory');
-    expect(seeAll).not.toContain('crm_ai_runs');
-    expect(seeAll).not.toContain('crm_ai_usage');
-    expect(seeAll).not.toContain('crm_ai_activity');
-    expect(seeAll).not.toContain('crm_ai_audit');
-    expect(seeAll).not.toContain('crm_ai_audit_conversations');
-    expect(seeAll).not.toContain('crm_ai_history');
+        'settings_ai',
+      ])
+    );
+    // The AI settings belong to the AI group, not to the settings footer.
+    expect(groupNamed(wrapper, 'Settings').props('activeOn')).not.toContain(
+      'settings_ai'
+    );
   });
 
   it('hides the AI items when the AI agents resource is off', async () => {
     const wrapper = await mountSidebar({ offFlags: ['ai_agents'] });
-    // The AI settings also hold the keys of the AI without an agent.
-    expect(itemsOf(wrapper, 'ai')).toEqual([
-      'CRM Chatbots',
-      'CRM AI Settings',
-      'See all ai',
-    ]);
+    // The AI settings (keys of the AI without an agent too) stay a card
+    // of "Ver tudo em IA" and of the settings hub.
+    expect(itemsOf(wrapper, 'ai')).toEqual(['CRM Chatbots', 'See all ai']);
   });
 
   it('shows the chatbots only with their resource on', async () => {
@@ -476,8 +472,11 @@ describe('Sidebar sections', () => {
   it('never asks for the shared summary for an administrator', async () => {
     const wrapper = await mountSidebar();
     expect(CrmAiAuditAPI.mySummary).not.toHaveBeenCalled();
-    expect(itemsOf(wrapper, 'ai')).toContain('CRM AI Activity');
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Audit');
+    // Uso e auditoria is a card of "Ver tudo em IA" for them.
+    expect(groupNamed(wrapper, 'See all ai').props('activeOn')).toContain(
+      'crm_ai_activity'
+    );
   });
 
   it('shows the Discador only when the account has a Twilio voice inbox', async () => {

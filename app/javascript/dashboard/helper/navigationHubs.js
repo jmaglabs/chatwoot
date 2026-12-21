@@ -201,6 +201,8 @@ export const NAV_HUB_ITEMS = [
     key: 'AI_TOOLS',
     icon: 'i-lucide-plug',
     route: 'crm_ai_tools_index',
+    // Out of the sidebar (21/12): "Ver tudo em IA" lights up on the forms too.
+    activeOn: ['crm_ai_tools_new', 'crm_ai_tools_edit'],
   },
   {
     hub: 'ai',
@@ -215,6 +217,16 @@ export const NAV_HUB_ITEMS = [
     key: 'AI_KNOWLEDGE',
     icon: 'i-lucide-book-open',
     route: 'crm_ai_knowledge',
+    activeOn: ['crm_ai_memory'],
+  },
+  {
+    // Administrators only (the route says so). Also on the settings hub; the
+    // AI hub owns it, so "Ver tudo em IA" is the entry lit on the page.
+    hub: 'ai',
+    section: 'AI_BUILD',
+    key: 'AI_SETTINGS',
+    icon: 'i-lucide-sliders-horizontal',
+    route: 'settings_ai',
   },
   {
     hub: 'ai',
@@ -247,6 +259,13 @@ export const NAV_HUB_ITEMS = [
     key: 'AI_ACTIVITY',
     icon: 'i-lucide-gauge',
     route: 'crm_ai_activity',
+    activeOn: [
+      'crm_ai_runs',
+      'crm_ai_usage',
+      'crm_ai_audit',
+      'crm_ai_audit_conversations',
+      'crm_ai_history',
+    ],
     agentsWhenShared: true,
     agent: {
       key: 'AI_AUDIT_MINE',
