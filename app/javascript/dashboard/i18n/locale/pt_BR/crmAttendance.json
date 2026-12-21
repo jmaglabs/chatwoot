@@ -55,6 +55,7 @@
     },
     "MORE": "Mais ações",
     "CARD": {
+      "WITH_TEAM": "Com a equipe",
       "DETAILS": "Ver detalhes",
       "CASES": "Caso | {n} casos",
       "CASES_TITLE": "Caso | Casos",

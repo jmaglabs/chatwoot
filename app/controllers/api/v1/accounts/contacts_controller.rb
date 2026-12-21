@@ -80,7 +80,9 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
 
   def contactable_inboxes
     @all_contactable_inboxes = Contacts::ContactableInboxesService.new(contact: @contact).get
-    @contactable_inboxes = @all_contactable_inboxes.select { |contactable_inbox| policy(contactable_inbox[:inbox]).show? }
+    @contactable_inboxes = @all_contactable_inboxes.select do |contactable_inbox|
+      policy(contactable_inbox[:inbox]).show? && opens_channel_of?(contactable_inbox[:inbox])
+    end
   end
 
   # TODO : refactor this method into dedicated contacts/custom_attributes controller class and routes
@@ -119,6 +121,11 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
   end
 
   private
+
+  # An email inbox needs the Webmail (Conversations::RoleScope).
+  def opens_channel_of?(inbox)
+    !inbox.email? || Current.account_user.nil? || Current.account_user.allowed?('webmail_view')
+  end
 
   def listed_contacts
     ContactListFinder.new(Current.account, Current.user, params.permit!).perform

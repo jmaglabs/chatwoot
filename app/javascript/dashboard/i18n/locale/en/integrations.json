@@ -224,7 +224,7 @@
         "DESCRIPTION": "Choose the inbox that will receive shopper messages.",
         "INBOX_LABEL": "Website inbox",
         "SELECT_INBOX": "Select an inbox",
-        "NO_INBOXES": "Add a Website inbox in Settings → Inboxes to set up storefront chat.",
+        "NO_INBOXES": "Add a Website inbox in Channels › Connections to set up storefront chat.",
         "SAVE": "Save inbox",
         "CHANGE_INBOX": "Change inbox",
         "STOREFRONT_LABEL": "Shopify theme",
@@ -292,7 +292,7 @@
         "REFERENCE_LINK": "Open the API reference"
       },
       "BOTS_HINT": "Bots that answer customers by API or MCP are in another place:",
-      "BOTS_LINK": "Settings > Bots (API and MCP)"
+      "BOTS_LINK": "See all in AI › Bots (API and MCP)"
     },
     "CAPTAIN": {
       "DISABLED": "Captain is not enabled on your account.",
@@ -333,6 +333,7 @@
             "CONVERSATION_UPDATED": "Conversation Updated",
             "MESSAGE_CREATED": "Message created",
             "MESSAGE_UPDATED": "Message updated",
+            "MESSAGE_REACTION_UPDATED": "Emoji reaction on a message (added, changed or removed)",
             "WEBWIDGET_TRIGGERED": "Live chat widget opened by the user",
             "CONTACT_CREATED": "Contact created",
             "CONTACT_UPDATED": "Contact updated",

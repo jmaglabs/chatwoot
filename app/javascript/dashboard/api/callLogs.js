@@ -12,6 +12,15 @@ class CallLogsAPI extends ApiClient {
   get({ signal, ...params } = {}) {
     return axios.get(this.url, { params, signal });
   }
+
+  // One phone call for its panel: by callId, or the call of a conversation
+  // (conversationId, with the messageId of a link to its line).
+  twilioCall({ callId, conversationId, messageId } = {}) {
+    const params = callId
+      ? { call_id: callId }
+      : { conversation_id: conversationId, message_id: messageId };
+    return axios.get(`${this.url}/twilio_call`, { params });
+  }
 }
 
 export default new CallLogsAPI();

@@ -7,6 +7,10 @@ const mockWhatsapp = { visible: true, busy: false, open: vi.fn() };
 const mockPhone = { visible: false, busy: false, open: vi.fn() };
 const mockVideo = { open: vi.fn() };
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 
 vi.mock('dashboard/composables/useAccountModules', () => ({
@@ -52,6 +56,7 @@ const openMenu = async wrapper => {
 describe('ConversationCallMenu', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    denied.clear();
     mockModules.value = true;
     Object.assign(mockWhatsapp, { visible: true, busy: false });
     Object.assign(mockPhone, { visible: false, busy: false });
@@ -66,6 +71,13 @@ describe('ConversationCallMenu', () => {
       `${MENU}.VOICE`,
       `${MENU}.VIDEO`,
     ]);
+  });
+
+  it('offers nothing to who cannot make calls', async () => {
+    denied.add('call_make');
+    const wrapper = await mountMenu();
+
+    expect(wrapper.findAll('button')).toHaveLength(0);
   });
 
   it('opens the chosen call and closes the menu', async () => {

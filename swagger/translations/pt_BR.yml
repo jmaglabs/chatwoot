@@ -1561,14 +1561,14 @@ texts:
   The slug of the portal. The numeric portal ID is not accepted.: Endereço curto (slug) da central de ajuda. O ID numérico não é aceito.
   ? 'Authenticate with `Authorization: Bearer <token>` using a user API token from **Profile Settings**. Available in Chatwoot `v4.19.0` and later.'
   : 'Mande `Authorization: Bearer <token>` com o seu token de acesso, que fica em **Configurações do perfil**.'
-  ? 'Authenticate with `Authorization: Bearer <token>` using an agent bot token from **Settings → Agent Bots**. Available in Chatwoot `v4.19.0` and later.'
-  : 'Mande `Authorization: Bearer <token>` com o token do robô, que fica em **Configurações → Robôs**.'
+  ? 'Authenticate with `Authorization: Bearer <token>` using an agent bot token from **AI agent → See all in AI → Bots (API and MCP)**. Available in Chatwoot `v4.19.0` and later.'
+  : 'Mande `Authorization: Bearer <token>` com o token do robô, que fica em **Agente de IA → Ver tudo em IA → Robôs (API e MCP)**.'
   ? 'Authenticate with `Authorization: Bearer <token>` using a platform app token from **Super Admin**. Available in Chatwoot `v4.19.0` and later.'
   : 'Mande `Authorization: Bearer <token>` com o token de um app da plataforma, criado por quem administra a instalação.'
   ? Find your API token in **Profile Settings**. The `api_access_token` header remains supported, but will be deprecated in a future release. For new integrations, use Bearer authentication.
   : Seu token fica em **Configurações do perfil**. O cabeçalho `api_access_token` ainda funciona, mas vai deixar de existir em uma versão futura. Em integrações novas, use o Bearer.
-  ? Find your agent bot token in **Settings → Agent Bots**. For new integrations, use Bearer authentication in Chatwoot `v4.19.0` and later. Agent bot tokens can access only bot-permitted APIs.
-  : O token do robô fica em **Configurações → Robôs**. Em integrações novas, use o Bearer. O token de robô só abre as rotas liberadas para robôs.
+  ? Find your agent bot token in **AI agent → See all in AI → Bots (API and MCP)**. For new integrations, use Bearer authentication in Chatwoot `v4.19.0` and later. Agent bot tokens can access only bot-permitted APIs.
+  : O token do robô fica em **Agente de IA → Ver tudo em IA → Robôs (API e MCP)**. Em integrações novas, use o Bearer. O token de robô só abre as rotas liberadas para robôs.
   ? Create a platform app in **Super Admin** to get its token. For new integrations, use Bearer authentication in Chatwoot `v4.19.0` and later. Platform app tokens can provision agent bots, accounts, users, and roles.
   : Token de um app da plataforma, criado por quem administra a instalação. Em integrações novas, use o Bearer. Com ele dá para criar robôs, contas, pessoas e funções.
   Account management APIs: Contas da instalação

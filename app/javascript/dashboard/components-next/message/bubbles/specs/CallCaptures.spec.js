@@ -5,6 +5,10 @@ import TwilioVoiceCallsAPI from 'dashboard/api/twilioVoiceCalls';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
 import ptBR from 'dashboard/i18n/locale/pt_BR/whatsappVoiceCall.json';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
 vi.mock('dashboard/api/whatsappVoiceCalls', () => ({
   default: { recording: vi.fn(), transcript: vi.fn() },
 }));
@@ -54,6 +58,7 @@ describe('CallCaptures', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    denied.clear();
     URL.createObjectURL = vi.fn(() => 'blob:call');
     URL.revokeObjectURL = vi.fn();
     play = vi
@@ -260,6 +265,14 @@ describe('CallCaptures', () => {
       'text-n-ruby-11'
     );
     expect(byTestId('call-recording-toggle').exists()).toBe(false);
+  });
+
+  it('shows nothing without the permission to hear and read them', () => {
+    denied.add('call_recording');
+    render({ recording: 'ready', transcript: 'failed' });
+
+    expect(wrapper.findAll('button')).toHaveLength(0);
+    expect(byTestId('call-transcript-notice').exists()).toBe(false);
   });
 
   it('says quietly what Meta did not send', () => {

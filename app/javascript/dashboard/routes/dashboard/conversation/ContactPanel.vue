@@ -7,7 +7,9 @@ import {
   useStore,
 } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { CRM_PERMISSIONS } from 'dashboard/constants/permissions';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useSessionVerification } from 'dashboard/composables/useSessionVerification';
 import { useExternalContactLookup } from 'dashboard/composables/useExternalContactLookup';
@@ -58,6 +60,7 @@ const currentRole = useMapGetter('getCurrentRole');
 const canUseCrm = computed(() =>
   ['administrator', 'agent'].includes(currentRole.value)
 );
+const { can } = usePolicy();
 
 const {
   uiSettings,
@@ -295,7 +298,10 @@ onMounted(() => {
             >
               <div class="flex flex-col divide-y divide-n-weak">
                 <ConversationFunnels
-                  v-if="isModuleOn(FEATURE_FLAGS.CRM_FUNNELS)"
+                  v-if="
+                    isModuleOn(FEATURE_FLAGS.CRM_FUNNELS) &&
+                    can(CRM_PERMISSIONS)
+                  "
                   :conversation-id="conversationId"
                   class="p-3"
                 />

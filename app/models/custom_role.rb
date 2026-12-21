@@ -21,14 +21,22 @@
 class CustomRole < ApplicationRecord
   # Exactly one: which conversations of the person's inboxes they can open.
   CONVERSATION_LEVELS = %w[conversation_manage conversation_unassigned_manage conversation_participating_manage].freeze
-  # These only make sense for who sees the contact list.
-  CONTACT_LIST_PERMISSIONS = %w[contact_delete contact_import contact_export].freeze
+  # These only make sense for who sees the area.
+  NEEDS = {
+    'contact_view' => %w[contact_delete contact_import contact_export],
+    'crm_view' => %w[crm_edit crm_delete crm_all_funnels]
+  }.freeze
   PERMISSIONS = [
-    *CONVERSATION_LEVELS, 'conversation_delete', 'conversation_export',
-    'contact_view', 'contact_edit', *CONTACT_LIST_PERMISSIONS
+    *CONVERSATION_LEVELS, 'conversation_delete', 'conversation_export', 'attendance_view', 'webmail_view',
+    'call_view', 'call_make', 'call_recording',
+    'contact_view', 'contact_edit', *NEEDS['contact_view'],
+    'crm_view', *NEEDS['crm_view'], 'report_manage'
   ].freeze
   # The access of the fixed Agent role.
-  AGENT_PERMISSIONS = %w[conversation_manage conversation_export contact_view contact_edit].freeze
+  AGENT_PERMISSIONS = %w[
+    conversation_manage conversation_export attendance_view webmail_view call_view call_make call_recording
+    contact_view contact_edit crm_view crm_edit crm_delete
+  ].freeze
   MAX_PER_ACCOUNT = 50
 
   audited associated_with: :account, only: %i[name description permissions]
@@ -65,7 +73,7 @@ class CustomRole < ApplicationRecord
     self.name = name.to_s.squish
     self.description = description.to_s.squish.presence
     chosen = Array(permissions).map(&:to_s)
-    chosen -= CONTACT_LIST_PERMISSIONS unless chosen.include?('contact_view')
+    NEEDS.each { |view, actions| chosen -= actions unless chosen.include?(view) }
     self.permissions = (PERMISSIONS & chosen) + (chosen - PERMISSIONS).uniq
   end
 
@@ -87,6 +95,7 @@ class CustomRole < ApplicationRecord
   end
 
   def refresh_people
+    Conversations::UnreadCounts::FilteredCountInvalidator.new(account).users_visibility_changed!(user_ids: account_users.pluck(:user_id))
     account_users.find_each(&:access_changed!)
   end
 end

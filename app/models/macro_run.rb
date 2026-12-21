@@ -45,6 +45,17 @@ class MacroRun < ApplicationRecord
   scope :active, -> { where(status: [:running, :waiting]) }
   scope :due, ->(now = Time.current) { waiting.where(wake_at: ..now).or(running.where(updated_at: ...(now - STALE_RUNNING))) }
 
+  # What a run says is marked (Macros::ExecutionService): it is not a person taking the conversation over.
+  def self.sent?(message)
+    id = message.content_attributes['macro_run_id']
+    id.present? && exists?(id: id, conversation_id: message.conversation_id)
+  end
+
+  # For a relation of messages.
+  def self.not_sent_by_run
+    Message.unscoped.where("(messages.content_attributes #>> '{}')::jsonb -> 'macro_run_id' IS NULL")
+  end
+
   after_commit :broadcast_update, if: -> { saved_change_to_status? || saved_change_to_wake_at? }
 
   # Nil when the same macro is already running or waiting in the conversation.
@@ -86,8 +97,7 @@ class MacroRun < ApplicationRecord
   private
 
   def broadcast_update
-    tokens = conversation.inbox.members.pluck(:pubsub_token) + account.administrators.pluck(:pubsub_token)
-    tokens = (tokens << user&.pubsub_token).compact.uniq
+    tokens = (Conversations::Audience.tokens(conversation) << user&.pubsub_token).compact.uniq
     return if tokens.empty?
 
     ActionCableBroadcastJob.perform_later(tokens, CABLE_EVENT, { account_id: account_id, conversation_id: conversation.display_id })

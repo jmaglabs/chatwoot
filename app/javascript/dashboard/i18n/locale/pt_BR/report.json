@@ -876,7 +876,7 @@
     "EMPTY": "Nenhuma conversa corresponde a estes filtros.",
     "EDIT_FILTERS": "Editar filtros",
     "UTC": "Todas as datas e horas exportadas estão em UTC. As conversas são selecionadas quando a exportação é executada.",
-    "PREVIOUS": "Veja as exportações anteriores em Configurações → Dados → Exportações",
+    "PREVIOUS": "Veja as exportações anteriores em Ver tudo em CRM › Importações › Exportações",
     "ACTIVE_ERROR": "Não foi possível verificar as exportações em andamento.",
     "ACTIVE": "Exportações em andamento",
     "COUNTS": "{done} de {total}",
