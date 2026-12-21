@@ -35,9 +35,7 @@ class ActionCableListener < BaseListener
     account = event.data[:account]
     tokens = user_tokens(account, account.agents)
 
-    broadcast(account, tokens, ACCOUNT_CACHE_INVALIDATED, {
-                cache_keys: event.data[:cache_keys]
-              })
+    broadcast(account, tokens, ACCOUNT_CACHE_INVALIDATED, { cache_keys: event.data[:cache_keys] })
   end
 
   def message_created(event)
