@@ -9,7 +9,6 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CrmEmptyState from '../../components/CrmEmptyState.vue';
 import { aiErrorLabel, formatUsd } from '../../../settings/crmAi/helpers';
 import { ACTIVITY_TABS, ROUTES, formatDate } from '../helpers';
-import { AUDIT_TABS } from '../audit';
 import {
   KNOWLEDGE_KINDS,
   durationText,
@@ -18,7 +17,7 @@ import {
   skipText,
 } from '../backgroundRuns';
 
-// Uso da IA > Em segundo plano: AI work that is not a customer reply (daily
+// Execuções > Em segundo plano: AI work that is not a customer reply (daily
 // learning, reviews, classifications...), with start, end, items, tokens and
 // cost. Filters by type and by day live in the address (tipo, dia, periodo),
 // apart from the ones of the Execuções tab.
@@ -172,12 +171,20 @@ const noteText = row => {
   return row.grouped ? t('CRM_AI_BACKGROUND.GROUPED.NOTE') : '';
 };
 
-// Where the result is: the report of the audit, or the suggestions waiting
-// for an administrator.
+// Where the result is: the summary of the audit, the conversations audited
+// by hand, or the suggestions waiting for an administrator.
+const AUDIT_LINKS = {
+  daily_audit: ACTIVITY_TABS.SUMMARY,
+  audit_on_demand: ACTIVITY_TABS.CONVERSATIONS,
+};
 const linkOf = row => {
-  if (row.kind === 'daily_audit' && row.status === 'ok' && !row.grouped) {
+  if (AUDIT_LINKS[row.kind] && row.status === 'ok' && !row.grouped) {
     return {
-      to: accountScopedRoute(ROUTES.ACTIVITY, {}, { aba: AUDIT_TABS.REPORT }),
+      to: accountScopedRoute(
+        ROUTES.ACTIVITY,
+        {},
+        { aba: AUDIT_LINKS[row.kind] }
+      ),
       label: t('CRM_AI_BACKGROUND.LINKS.AUDIT'),
     };
   }

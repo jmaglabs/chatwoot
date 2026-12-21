@@ -8,12 +8,12 @@ import AiAuditCriteria from '../components/AiAuditCriteria.vue';
 import AiAuditEvolution from '../components/AiAuditEvolution.vue';
 import AiAuditMySummary from '../components/AiAuditMySummary.vue';
 import {
-  auditTab,
   scoreTone,
   settingParams,
   validDailyLimit,
   validRunAt,
 } from '../audit';
+import { activityQuery, activityTab, runView } from '../helpers';
 
 // Real messages: also proves every text of the audit exists.
 const i18n = withFullI18n();
@@ -198,10 +198,25 @@ beforeEach(() => {
 });
 
 describe('audit helpers', () => {
-  it('reads the tab, the score tone and the form values', () => {
-    expect(auditTab({})).toBe('relatorio');
-    expect(auditTab({ aba: 'criterios' })).toBe('criterios');
-    expect(auditTab({ aba: 'other' })).toBe('relatorio');
+  it('reads the page tab and maps the old audit tabs', () => {
+    expect(activityTab({})).toBe('resumo');
+    expect(activityTab({ aba: 'conversas' })).toBe('conversas');
+    expect(activityTab({ aba: 'relatorio' })).toBe('resumo');
+    expect(activityQuery({ aba: 'criterios', dia: 'x' })).toEqual({
+      aba: 'resumo',
+      configurar: '1',
+      dia: 'x',
+    });
+    expect(activityQuery({ aba: 'segundo-plano' })).toEqual({
+      aba: 'execucoes',
+      ver: 'segundo-plano',
+    });
+    expect(activityQuery({ aba: 'nada' })).toEqual({ aba: 'resumo' });
+    expect(runView({ ver: 'segundo-plano' })).toBe('segundo-plano');
+    expect(runView({ ver: 'x' })).toBe('mensagens');
+  });
+
+  it('reads the score tone and the form values', () => {
     expect([null, 3, 6.5, 9].map(scoreTone)).toEqual([
       'none',
       'low',

@@ -1,19 +1,12 @@
 {
   "CRM_AI_AUDIT": {
-    "TABS": {
-      "REPORT": "Relatório do dia",
-      "CRITERIA": "Critérios",
-      "EVOLUTION": "Evolução",
-      "HISTORY": "Histórico"
-    },
-    "HELP": {
-      "REPORT": "Nota geral do dia, nota de cada critério, cada atendente com dicas para melhorar e as conversas com nota baixa.",
-      "CRITERIA": "O que a IA deve avaliar, em quais caixas, de quem e a que horas. A auditoria vem desligada: escreva os critérios e ligue quando quiser.",
-      "EVOLUTION": "A nota de cada dia, geral e separada entre pessoas e IA, para ver se o atendimento está melhorando.",
-      "HISTORY": "O que a IA passou para a equipe e já terminou: conversas devolvidas à IA, casos resolvidos e alertas de gasto encerrados, com o link de cada conversa."
-    },
     "OFF_NOTICE": "A auditoria diária está desligada.",
     "OPEN_SETUP": "Escrever critérios e ligar",
+    "SETUP_DIALOG": {
+      "TITLE": "Configurar auditoria",
+      "DESCRIPTION": "O que a IA avalia em cada atendimento e quando a auditoria diária roda. Ela vem desligada: escreva os critérios e ligue quando quiser.",
+      "CLOSE": "Fechar"
+    },
     "LOAD_ERROR": "Não foi possível carregar a auditoria.",
     "RETRY": "Tentar de novo",
     "REFRESH": "Atualizar",
@@ -38,8 +31,8 @@
     "REPORT": {
       "DAY": "Dia",
       "EMPTY": "Nenhum atendimento avaliado neste dia",
-      "EMPTY_HINT": "A IA avalia os atendimentos uma vez por dia, no horário escolhido em Critérios. Escreva os critérios e ligue a auditoria para ver o primeiro relatório.",
-      "OPEN_CRITERIA": "Ir para Critérios",
+      "EMPTY_HINT": "A IA avalia os atendimentos uma vez por dia, no horário escolhido em Configurar auditoria. Escreva os critérios e ligue a auditoria para ver o primeiro relatório.",
+      "OPEN_CRITERIA": "Configurar auditoria",
       "OVERALL": "Nota geral do dia",
       "OVERALL_HINT": "Média das notas de todos os atendimentos avaliados, de 0 a 10, com o peso de cada critério.",
       "CONVERSATIONS": "Conversas avaliadas",
@@ -48,7 +41,7 @@
       "MISSED": "Ligações perdidas",
       "MISSED_HINT": "{n} com retorno",
       "ERRORS": "Não avaliados",
-      "ERRORS_HINT": "A IA não conseguiu avaliar. Veja o motivo em Uso › Em segundo plano, nesta página.",
+      "ERRORS_HINT": "A IA não conseguiu avaliar. Veja o motivo em Execuções › Em segundo plano, nesta página.",
       "BY_CRITERION": "Nota por critério",
       "BY_AGENT": "Por atendente",
       "BY_AGENT_HINT": "Do mais fraco para o mais forte. Os erros da IA viram sugestões de aprendizado que esperam sua aprovação em Conhecimento da IA.",
@@ -142,7 +135,7 @@
       "LAST_SKIPPED": "Última rodada {when} não avaliou: {reason}",
       "LAST_ERROR": "Última rodada {when} falhou.",
       "LAST_RUNNING": "Rodando desde {when}.",
-      "SEE_RUNS": "Ver rodadas em Uso › Em segundo plano",
+      "SEE_RUNS": "Ver rodadas em Execuções › Em segundo plano",
       "SAVE": "Salvar",
       "SAVED": "Auditoria salva.",
       "SAVE_ERROR": "Não foi possível salvar a auditoria."
@@ -155,6 +148,68 @@
       "NOT_SHARED_HINT": "Um administrador precisa ligar “Cada atendente vê o próprio resumo”.",
       "EMPTY": "Nenhum atendimento seu avaliado neste dia",
       "EMPTY_HINT": "Escolha outro dia acima."
+    },
+    "CONVERSATIONS": {
+      "SINCE": "A partir de",
+      "UNTIL": "Até (opcional)",
+      "STATE": {
+        "LABEL": "Situação",
+        "NONE": "Sem auditoria",
+        "MARKED": "Marcadas para nova auditoria",
+        "AUDITED": "Auditadas",
+        "ALL": "Todas",
+        "WITH_COUNT": "{state} ({n})"
+      },
+      "BADGE": {
+        "NONE": "Sem auditoria",
+        "MARKED": "Marcada para nova auditoria",
+        "AUDITED": "Auditada"
+      },
+      "AUDIT_ALL": "Auditar todas sem auditoria do período ({n})",
+      "AUDIT_ALL_HINT": "As já auditadas ficam de fora; as marcadas para nova auditoria entram.",
+      "AUDIT_SELECTED": "Auditar selecionadas ({n})",
+      "MARK_SELECTED": "Marcar para auditar de novo ({n})",
+      "UNMARK_SELECTED": "Tirar marcação ({n})",
+      "SELECT_PAGE": "Selecionar todas desta página",
+      "CONVERSATION": "Conversa #{id}",
+      "NO_ASSIGNEE": "Sem atendente",
+      "LAST_REPLY": "Última resposta: {when}",
+      "RESULT": {
+        "SHOW": "Ver resultado",
+        "HIDE": "Esconder resultado",
+        "IMPROVE": "Para melhorar: {text}",
+        "EMPTY": "A avaliação não trouxe resumo.",
+        "DAY": "Ver no resumo do dia {day}",
+        "NO_TRANSCRIPT": "Ligação sem transcrição",
+        "ERROR": "A avaliação falhou"
+      },
+      "MARK": "Marcar para auditar de novo",
+      "UNMARK": "Tirar marcação",
+      "MARKED": "{n} conversas marcadas para auditar de novo. | {n} conversa marcada para auditar de novo. | {n} conversas marcadas para auditar de novo.",
+      "UNMARKED": "Marcação tirada de {n} conversas. | Marcação tirada de {n} conversa. | Marcação tirada de {n} conversas.",
+      "MARK_ERROR": "Não foi possível mudar a marcação. Tente de novo.",
+      "ESTIMATE_ERROR": "Não foi possível calcular o custo. Tente de novo.",
+      "AUDIT_ERROR": "Não foi possível começar a auditoria. Tente de novo.",
+      "QUEUED": "Auditoria de {n} conversas na fila, em segundo plano. | Auditoria de {n} conversa na fila, em segundo plano. | Auditoria de {n} conversas na fila, em segundo plano.",
+      "SEE_RUNS": "Acompanhar em Execuções",
+      "LOAD_ERROR": "Não foi possível carregar as conversas.",
+      "INVALID_PERIOD": "A data final precisa ser igual ou depois da inicial, num período de até 1 ano.",
+      "EMPTY": "Nenhuma conversa nesta situação no período.",
+      "EMPTY_HINT": "Mude as datas ou a situação. Só entram conversas com resposta de uma pessoa ou da IA no período.",
+      "PREVIOUS": "Anterior",
+      "NEXT": "Próxima",
+      "PAGE": "Página {page} de {pages}",
+      "CONFIRM": {
+        "TITLE": "Auditar {n} conversas? | Auditar {n} conversa? | Auditar {n} conversas?",
+        "OK": "Auditar",
+        "COST": "Custo estimado: {total} ({each} por conversa).",
+        "BACKGROUND": "A auditoria roda em segundo plano e aparece em Execuções > Em segundo plano. Você pode sair desta tela.",
+        "LEFT_OVER": "Cada auditoria avalia até {max} conversas. | Cada auditoria avalia até {max} conversas: {n} fica para a próxima. | Cada auditoria avalia até {max} conversas: as outras {n} ficam para a próxima.",
+        "BUDGET": "O limite mensal da IA tem {left} disponíveis. Se acabar, a auditoria para e o resto fica sem avaliação.",
+        "RUNNING": "Já tem uma auditoria por período em andamento. Espere ela terminar.",
+        "NOTHING": "Nada para auditar: as conversas escolhidas já têm auditoria.",
+        "NO_CRITERIA": "Crie pelo menos um critério ativo antes de auditar."
+      }
     }
   }
 }

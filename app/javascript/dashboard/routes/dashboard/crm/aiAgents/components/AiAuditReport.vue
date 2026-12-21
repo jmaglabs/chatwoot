@@ -10,7 +10,6 @@ import CrmEmptyState from '../../components/CrmEmptyState.vue';
 import AiAuditAgentCard from './AiAuditAgentCard.vue';
 import AiAuditDayPicker from './AiAuditDayPicker.vue';
 import AiAuditScore from './AiAuditScore.vue';
-import { AUDIT_TABS } from '../audit';
 
 // Auditoria da IA > Relatório do dia: the overall score, each criterion, each
 // attendant (weakest first) with tips to improve, the conversations with a
@@ -111,8 +110,9 @@ const lowWho = row =>
   (row.handled_by === 'ai'
     ? t('CRM_AI_AUDIT.AGENT.TYPE_AI')
     : t('CRM_AI_AUDIT.AGENT.NO_NAME'));
+// The criteria are in the audit dialog of the page (?configurar=1).
 const criteriaLink = computed(() => ({
-  query: { ...route.query, aba: AUDIT_TABS.CRITERIA, dia: undefined },
+  query: { ...route.query, configurar: '1' },
 }));
 </script>
 

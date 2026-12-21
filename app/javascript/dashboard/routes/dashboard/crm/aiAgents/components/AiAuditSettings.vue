@@ -9,7 +9,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { formatUsd } from '../../../settings/crmAi/helpers';
-import { ACTIVITY_TABS, ROUTES, formatDate } from '../helpers';
+import { ACTIVITY_TABS, ROUTES, RUN_VIEWS, formatDate } from '../helpers';
 import { skipText } from '../backgroundRuns';
 import {
   AUDIENCES,
@@ -133,7 +133,11 @@ const runsLink = computed(() =>
   accountScopedRoute(
     ROUTES.ACTIVITY,
     {},
-    { aba: ACTIVITY_TABS.BACKGROUND, tipo: 'daily_audit' }
+    {
+      aba: ACTIVITY_TABS.RUNS,
+      ver: RUN_VIEWS.BACKGROUND,
+      tipo: 'daily_audit',
+    }
   )
 );
 

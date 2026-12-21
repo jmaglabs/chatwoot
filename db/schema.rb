@@ -1528,6 +1528,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_28_100000) do
     t.string "excerpt", limit: 300
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "reaudit_requested_at"
     t.index ["account_id", "agent_id", "report_date"], name: "index_crm_ai_audit_reviews_on_agent_day"
     t.index ["account_id", "report_date", "subject_type", "subject_id"], name: "index_crm_ai_audit_reviews_on_subject_day", unique: true
   end

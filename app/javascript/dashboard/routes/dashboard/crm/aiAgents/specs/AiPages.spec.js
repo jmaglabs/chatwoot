@@ -13,7 +13,7 @@ vi.mock('dashboard/composables/useAccount', () => ({
 }));
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
-  useRoute: () => ({ query: {} }),
+  useRoute: () => ({ query: { aba: 'execucoes' } }),
   useRouter: () => ({ replace: vi.fn() }),
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));

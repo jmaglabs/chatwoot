@@ -143,6 +143,25 @@ describe('AI background runs', () => {
     });
   });
 
+  it('links an audit to where its result is', async () => {
+    const wrapper = await mountList(
+      [
+        run({ key: 'a', kind: 'daily_audit', items_created: 0 }),
+        run({ key: 'b', kind: 'audit_on_demand', items_created: 0 }),
+      ],
+      ['daily_audit', 'audit_on_demand']
+    );
+
+    expect(texts(wrapper, 'background-run-kind')).toEqual([
+      'Service audit',
+      'Audit of a period',
+    ]);
+    const links = wrapper
+      .findAll('[data-testid="background-run-link"]')
+      .map(link => link.findComponent(RouterLinkStub).props('to').query);
+    expect(links).toEqual([{ aba: 'resumo' }, { aba: 'conversas' }]);
+  });
+
   it('filters by type and by day through the address', async () => {
     const wrapper = await mountList([], ['self_learning', 'daily_audit']);
     expect(wrapper.find('[data-testid="background-empty"]').exists()).toBe(

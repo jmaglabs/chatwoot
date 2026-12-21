@@ -53,8 +53,8 @@ import {
   ROUTER_ROUTE_NAMES as AI_ROUTER_ROUTE_NAMES,
   TOOL_ROUTE_NAMES as AI_TOOL_ROUTE_NAMES,
   ROUTES as AI_ROUTES,
+  ACTIVITY_TABS as AI_ACTIVITY_TABS,
 } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
-import { AUDIT_TABS as AI_AUDIT_TABS } from 'dashboard/routes/dashboard/crm/aiAgents/audit';
 import {
   FOLLOWUP_ROUTE_NAMES,
   ROUTES as FOLLOWUP_ROUTES,
@@ -911,8 +911,8 @@ const sectionEntries = computed(() => ({
         activeOn: [AI_ROUTES.KNOWLEDGE, AI_ROUTES.MEMORY],
       },
       {
-        // Uso e auditoria da IA: runs, background work and costs, then the
-        // daily audit (report, criteria, evolution), as tabs of one page.
+        // Uso e auditoria da IA: the daily audit (summary, conversations), the
+        // runs, the history and the costs, as tabs of one page.
         name: 'CRM AI Activity',
         label: t('CRM_AI_ACTIVITY.PAGE_TITLE'),
         icon: 'i-lucide-gauge',
@@ -922,6 +922,7 @@ const sectionEntries = computed(() => ({
           AI_ROUTES.RUNS,
           AI_ROUTES.USAGE,
           AI_ROUTES.AUDIT,
+          AI_ROUTES.AUDIT_CONVERSATIONS,
           AI_ROUTES.HISTORY,
         ],
       },
@@ -944,7 +945,7 @@ const sectionEntries = computed(() => ({
         to: accountScopedRoute(
           AI_ROUTES.ACTIVITY,
           {},
-          { aba: AI_AUDIT_TABS.REPORT }
+          { aba: AI_ACTIVITY_TABS.SUMMARY }
         ),
         activeOn: [AI_ROUTES.ACTIVITY, AI_ROUTES.AUDIT],
       },

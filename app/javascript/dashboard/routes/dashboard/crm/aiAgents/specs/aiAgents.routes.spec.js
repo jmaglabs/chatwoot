@@ -59,7 +59,7 @@ describe('AI agent routes', () => {
   });
 
   it('opens Uso e auditoria da IA to attendants too, for their own summary', async () => {
-    const route = await open('ai-activity?aba=relatorio');
+    const route = await open('ai-activity?aba=resumo');
 
     expect(route.name).toBe('crm_ai_activity');
     // The page shows an attendant only their summary, when it is shared.
@@ -80,29 +80,38 @@ describe('AI agent routes', () => {
       '/ai-knowledge?aba=memoria',
     ],
     ['ai-memory', 'crm_ai_knowledge', '/ai-knowledge?aba=memoria'],
-    ['ai-activity', 'crm_ai_activity', '/ai-activity?aba=execucoes'],
-    ['ai-activity?aba=nada', 'crm_ai_activity', '/ai-activity?aba=execucoes'],
+    ['ai-activity', 'crm_ai_activity', '/ai-activity?aba=resumo'],
+    ['ai-activity?aba=nada', 'crm_ai_activity', '/ai-activity?aba=resumo'],
     ['ai-activity?aba=custos', 'crm_ai_activity', '/ai-activity?aba=custos'],
+    [
+      'ai-activity?aba=conversas',
+      'crm_ai_activity',
+      '/ai-activity?aba=conversas',
+    ],
+    // Em segundo plano is a view of Execuções now.
     [
       'ai-activity?aba=segundo-plano',
       'crm_ai_activity',
-      '/ai-activity?aba=segundo-plano',
+      '/ai-activity?aba=execucoes&ver=segundo-plano',
     ],
+    // Relatório and Evolução are both in Resumo do dia now.
+    ['ai-activity?aba=evolucao', 'crm_ai_activity', '/ai-activity?aba=resumo'],
+    // Auditoria da IA is the same page.
+    ['ai-audit', 'crm_ai_activity', '/ai-activity?aba=resumo'],
+    ['ai-audit?aba=nada', 'crm_ai_activity', '/ai-activity?aba=resumo'],
+    // Critérios opens the audit setup window over Resumo do dia.
     [
-      'ai-activity?aba=evolucao',
+      'ai-audit?aba=criterios',
       'crm_ai_activity',
-      '/ai-activity?aba=evolucao',
+      '/ai-activity?aba=resumo&configurar=1',
     ],
-    // Auditoria da IA is the Auditoria block of the same page now.
-    ['ai-audit', 'crm_ai_activity', '/ai-activity?aba=relatorio'],
-    ['ai-audit?aba=nada', 'crm_ai_activity', '/ai-activity?aba=relatorio'],
-    ['ai-audit?aba=criterios', 'crm_ai_activity', '/ai-activity?aba=criterios'],
-    ['ai-audit?aba=evolucao', 'crm_ai_activity', '/ai-activity?aba=evolucao'],
+    ['ai-audit?aba=evolucao', 'crm_ai_activity', '/ai-activity?aba=resumo'],
     [
       'ai-audit?aba=relatorio&dia=2026-12-19',
       'crm_ai_activity',
-      '/ai-activity?aba=relatorio&dia=2026-12-19',
+      '/ai-activity?aba=resumo&dia=2026-12-19',
     ],
+    ['ai-audit/conversations', 'crm_ai_activity', '/ai-activity?aba=conversas'],
     // Histórico came from Atendimento: a tab of the Auditoria block.
     ['ai-history', 'crm_ai_activity', '/ai-activity?aba=historico'],
     [
@@ -136,9 +145,10 @@ describe('AI agent routes', () => {
   it.each([
     ['ai-knowledge', '/ai-knowledge?aba=base'],
     ['ai-memory', '/ai-knowledge?aba=memoria'],
-    ['ai-activity', '/ai-activity?aba=execucoes'],
+    ['ai-activity', '/ai-activity?aba=resumo'],
     ['ai-usage', '/ai-activity?aba=custos'],
-    ['ai-audit', '/ai-activity?aba=relatorio'],
+    ['ai-audit', '/ai-activity?aba=resumo'],
+    ['ai-audit/conversations', '/ai-activity?aba=conversas'],
     ['ai-history', '/ai-activity?aba=historico'],
   ])(
     'keeps the page before in the history when opening %s',

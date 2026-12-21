@@ -1,5 +1,3 @@
-import { AUDIT_TABS } from './audit';
-
 export const ROUTES = {
   INDEX: 'crm_ai_agents_index',
   NEW: 'crm_ai_agents_new',
@@ -8,6 +6,7 @@ export const ROUTES = {
   MEMORY: 'crm_ai_memory',
   ACTIVITY: 'crm_ai_activity',
   AUDIT: 'crm_ai_audit',
+  AUDIT_CONVERSATIONS: 'crm_ai_audit_conversations',
   HISTORY: 'crm_ai_history',
   USAGE: 'crm_ai_usage',
   RUNS: 'crm_ai_runs',
@@ -61,29 +60,47 @@ export const knowledgeTab = query =>
     ? query.aba
     : KNOWLEDGE_TABS.BASE;
 
-// Uso e auditoria da IA: one page, two blocks of tabs.
-// - Uso: what the AI did with customer messages, what it did in the
-//   background, and what it cost.
-// - Auditoria: the daily report, the criteria and the evolution.
-// The old addresses /ai-runs, /ai-usage and /ai-audit open the right tab.
+// Uso e auditoria da IA: one page, one row of tabs (?aba=), in this order.
+// - Resumo do dia: the audit report of a day and the evolution of the scores.
+// - Conversas: the conversations from a day on and their audit, to audit by
+//   hand the ones without one.
+// - Execuções: what the AI did with customer messages and, with the Tipo
+//   filter (?ver=), the work it did in the background.
+// - Histórico: what the AI passed to the team and is over.
+// - Custos: what the AI spent and the optional monthly limit.
+// How the audit runs (on or off, criteria, limits) opens in a dialog
+// (?configurar=1). The old addresses /ai-runs, /ai-usage, /ai-audit and
+// /ai-history, and the old tabs, open the right place.
 export const ACTIVITY_TABS = {
+  SUMMARY: 'resumo',
+  CONVERSATIONS: 'conversas',
   RUNS: 'execucoes',
-  BACKGROUND: 'segundo-plano',
+  HISTORY: 'historico',
   COSTS: 'custos',
 };
-export const ACTIVITY_GROUPS = { USAGE: 'uso', AUDIT: 'auditoria' };
-export const GROUP_TABS = {
-  [ACTIVITY_GROUPS.USAGE]: Object.values(ACTIVITY_TABS),
-  [ACTIVITY_GROUPS.AUDIT]: Object.values(AUDIT_TABS),
+// Tipo filter of Execuções.
+export const RUN_VIEWS = { MESSAGES: 'mensagens', BACKGROUND: 'segundo-plano' };
+// Tabs of before, and where they are now (their other filters are kept).
+export const OLD_ACTIVITY_TABS = {
+  relatorio: { aba: ACTIVITY_TABS.SUMMARY },
+  evolucao: { aba: ACTIVITY_TABS.SUMMARY },
+  criterios: { aba: ACTIVITY_TABS.SUMMARY, configurar: '1' },
+  'segundo-plano': { aba: ACTIVITY_TABS.RUNS, ver: RUN_VIEWS.BACKGROUND },
 };
 export const activityTab = query =>
-  [...GROUP_TABS.uso, ...GROUP_TABS.auditoria].includes(query?.aba)
+  Object.values(ACTIVITY_TABS).includes(query?.aba)
     ? query.aba
-    : ACTIVITY_TABS.RUNS;
-export const tabGroup = key =>
-  GROUP_TABS[ACTIVITY_GROUPS.AUDIT].includes(key)
-    ? ACTIVITY_GROUPS.AUDIT
-    : ACTIVITY_GROUPS.USAGE;
+    : ACTIVITY_TABS.SUMMARY;
+// The address of the page with its tab: an old tab becomes the new one.
+export const activityQuery = query => {
+  const old = OLD_ACTIVITY_TABS[query?.aba];
+  if (old) return { ...query, ...old };
+  return { ...query, aba: activityTab(query) };
+};
+export const runView = query =>
+  query?.ver === RUN_VIEWS.BACKGROUND
+    ? RUN_VIEWS.BACKGROUND
+    : RUN_VIEWS.MESSAGES;
 
 // The AI agents page used to have tabs (?tab=). Each one is a page now, and
 // the old addresses still open the right one.
