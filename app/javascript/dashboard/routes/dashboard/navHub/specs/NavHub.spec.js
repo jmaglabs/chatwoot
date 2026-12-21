@@ -171,7 +171,7 @@ describe('NavHub', () => {
     const linkTo = (w, href) =>
       w.findAll('a').find(a => a.attributes('href') === href);
     const auditHref = w =>
-      Boolean(linkTo(w, '/app/accounts/7/ai-activity?aba=relatorio'));
+      Boolean(linkTo(w, '/app/accounts/7/ai-activity?aba=resumo'));
     // The administrator gets one card for usage and audit, on the first tab.
     const admin = await mountHub();
     const usage = linkTo(admin, '/app/accounts/7/ai-activity');
@@ -186,10 +186,10 @@ describe('NavHub', () => {
     expect(auditHref(shared)).toBe(true);
     // An attendant opens their own summary, under its own title.
     expect(
-      linkTo(shared, '/app/accounts/7/ai-activity?aba=relatorio').text()
+      linkTo(shared, '/app/accounts/7/ai-activity?aba=resumo').text()
     ).toContain(en.NAV_HUB.ITEMS.AI_AUDIT_MINE.TITLE);
     expect(
-      linkTo(shared, '/app/accounts/7/ai-activity?aba=relatorio').text()
+      linkTo(shared, '/app/accounts/7/ai-activity?aba=resumo').text()
     ).not.toContain(en.NAV_HUB.ITEMS.AI_ACTIVITY.TITLE);
     expect(shared.find('[data-hub-empty]').exists()).toBe(false);
     const failed = await mountHub({ isAdmin: false, summaryFails: true });

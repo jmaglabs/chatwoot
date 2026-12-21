@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -7,12 +7,11 @@ import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
 import Button from 'dashboard/components-next/button/Button.vue';
-import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import AiAuditCriteria from '../components/AiAuditCriteria.vue';
+import AiAuditConversations from '../components/AiAuditConversations.vue';
 import AiAuditEvolution from '../components/AiAuditEvolution.vue';
 import AiAuditMySummary from '../components/AiAuditMySummary.vue';
 import AiAuditReport from '../components/AiAuditReport.vue';
-import AiAuditSettings from '../components/AiAuditSettings.vue';
+import AiAuditSetupDialog from '../components/AiAuditSetupDialog.vue';
 import AiBackgroundRunsList from '../components/AiBackgroundRunsList.vue';
 import AiPageTabs from '../components/AiPageTabs.vue';
 import AiRunsList from '../components/AiRunsList.vue';
@@ -21,24 +20,28 @@ import CrmAiCosts from '../../../settings/crmAi/Index.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import AttendanceHistory from '../../attendance/AttendanceHistory.vue';
 import {
-  ACTIVITY_GROUPS,
   ACTIVITY_TABS,
-  GROUP_TABS,
   ROUTES,
+  RUN_VIEWS,
+  activityQuery,
   activityTab,
-  tabGroup,
+  runView,
 } from '../helpers';
-import { AUDIT_TABS, HISTORY_TYPES } from '../audit';
+import { HISTORY_TYPES } from '../audit';
 
-// Agente de IA > Uso e auditoria da IA. One page, two blocks of tabs:
-// - Uso: Execuções (what the AI did with each customer message and why it
-//   failed), Em segundo plano (AI work that is not a customer reply) and
-//   Custos e uso (what the AI spent and the optional monthly limit).
-// - Auditoria: every day, at the time the administrator picks, the AI rates
-//   the conversations and calls of the day by the criteria written here.
-//   Relatório do dia, Critérios (with when and how it runs), Evolução and
-//   Histórico (what the AI passed to the team and is over; it came from
+// Agente de IA > Uso e auditoria da IA. One page, one row of tabs:
+// - Resumo do dia: the audit report of a day (?dia=) and the evolution of
+//   the scores.
+// - Conversas: the conversations from a day on and their audit; the ones
+//   without one are audited by hand from here.
+// - Execuções: what the AI did with each customer message and why it failed
+//   or, with the Tipo filter (?ver=segundo-plano), the AI work that is not a
+//   customer reply (learning, reviews, the audits...).
+// - Histórico: what the AI passed to the team and is over (it came from
 //   Atendimento, with its Tipo filter and ?conversation=).
+// - Custos: what the AI spent and the optional monthly limit.
+// "Configurar auditoria" opens the criteria and how the daily audit runs in a
+// dialog (?configurar=1, so a link opens it too).
 // Every tab is for administrators. An attendant sees only their own audit
 // summary, when the administrator shares it (otherwise a notice says so).
 const { t } = useI18n();
@@ -48,103 +51,114 @@ const currentRole = useMapGetter('getCurrentRole');
 
 const isAdmin = computed(() => currentRole.value === 'administrator');
 
-const groups = computed(() => [
-  {
-    key: ACTIVITY_GROUPS.USAGE,
-    label: t('CRM_AI_ACTIVITY.GROUPS.USAGE'),
-    icon: 'i-lucide-gauge',
-  },
-  {
-    key: ACTIVITY_GROUPS.AUDIT,
-    label: t('CRM_AI_ACTIVITY.GROUPS.AUDIT'),
-    icon: 'i-lucide-clipboard-check',
-  },
-]);
-
 // Literal keys, so the i18n checks see every text.
 const tabTexts = () => ({
+  [ACTIVITY_TABS.SUMMARY]: {
+    label: t('CRM_AI_ACTIVITY.TABS.SUMMARY'),
+    help: t('CRM_AI_ACTIVITY.HELP.SUMMARY'),
+  },
+  [ACTIVITY_TABS.CONVERSATIONS]: {
+    label: t('CRM_AI_ACTIVITY.TABS.CONVERSATIONS'),
+    help: t('CRM_AI_ACTIVITY.HELP.CONVERSATIONS'),
+  },
   [ACTIVITY_TABS.RUNS]: {
     label: t('CRM_AI_ACTIVITY.TABS.RUNS'),
     help: t('CRM_AI_ACTIVITY.HELP.RUNS'),
   },
-  [ACTIVITY_TABS.BACKGROUND]: {
-    label: t('CRM_AI_ACTIVITY.TABS.BACKGROUND'),
-    help: t('CRM_AI_ACTIVITY.HELP.BACKGROUND'),
+  [ACTIVITY_TABS.HISTORY]: {
+    label: t('CRM_AI_ACTIVITY.TABS.HISTORY'),
+    help: t('CRM_AI_ACTIVITY.HELP.HISTORY'),
   },
   [ACTIVITY_TABS.COSTS]: {
     label: t('CRM_AI_ACTIVITY.TABS.COSTS'),
     help: t('CRM_AI_ACTIVITY.HELP.COSTS'),
   },
-  [AUDIT_TABS.REPORT]: {
-    label: t('CRM_AI_AUDIT.TABS.REPORT'),
-    help: t('CRM_AI_AUDIT.HELP.REPORT'),
-  },
-  [AUDIT_TABS.CRITERIA]: {
-    label: t('CRM_AI_AUDIT.TABS.CRITERIA'),
-    help: t('CRM_AI_AUDIT.HELP.CRITERIA'),
-  },
-  [AUDIT_TABS.EVOLUTION]: {
-    label: t('CRM_AI_AUDIT.TABS.EVOLUTION'),
-    help: t('CRM_AI_AUDIT.HELP.EVOLUTION'),
-  },
-  [AUDIT_TABS.HISTORY]: {
-    label: t('CRM_AI_AUDIT.TABS.HISTORY'),
-    help: t('CRM_AI_AUDIT.HELP.HISTORY'),
-  },
 });
 
 const activeKey = computed(() => activityTab(route.query));
-const activeGroup = computed(() => tabGroup(activeKey.value));
-const isAudit = computed(() => activeGroup.value === ACTIVITY_GROUPS.AUDIT);
-
 const tabs = computed(() => {
   const texts = tabTexts();
-  return GROUP_TABS[activeGroup.value].map(key => ({
+  return Object.values(ACTIVITY_TABS).map(key => ({
     key,
     label: texts[key].label,
   }));
 });
-const activeHelp = computed(() => tabTexts()[activeKey.value].help);
+
+// Execuções: Mensagens (the runs of each customer message) or Em segundo
+// plano (the background work).
+const view = computed(() => runView(route.query));
+const isBackground = computed(
+  () =>
+    activeKey.value === ACTIVITY_TABS.RUNS &&
+    view.value === RUN_VIEWS.BACKGROUND
+);
+const views = computed(() => [
+  { key: RUN_VIEWS.MESSAGES, label: t('CRM_AI_ACTIVITY.RUN_VIEWS.MESSAGES') },
+  {
+    key: RUN_VIEWS.BACKGROUND,
+    label: t('CRM_AI_ACTIVITY.RUN_VIEWS.BACKGROUND'),
+  },
+]);
+const activeHelp = computed(() =>
+  isBackground.value
+    ? t('CRM_AI_ACTIVITY.HELP.BACKGROUND')
+    : tabTexts()[activeKey.value].help
+);
+
+// Filters that belong to one tab (or one view of Execuções) only.
+const TAB_FILTERS = {
+  dia: undefined,
+  type: undefined,
+  conversation: undefined,
+  de: undefined,
+  ate: undefined,
+  situacao: undefined,
+  pagina: undefined,
+  ver: undefined,
+  tipo: undefined,
+  periodo: undefined,
+  failures: undefined,
+  agent: undefined,
+  days: undefined,
+};
 
 // A click on a tab is a new step in the history (Back returns to the other
-// tab); filling a missing ?aba= only completes the current address. The day
-// of the audit report (?dia=) and the filters of the Histórico (?type=,
-// ?conversation=) belong to their tab only.
-const openTab = (key, { replace = false } = {}) => {
+// tab); fixing the address (an old tab, a missing ?aba=) only replaces it.
+const openTab = key => {
   if (route.query.aba === key) return;
-  const to = {
+  router.push({
+    query: { ...route.query, ...TAB_FILTERS, aba: key, configurar: undefined },
+  });
+};
+const selectView = key => {
+  if (key === view.value) return;
+  router.push({
     query: {
       ...route.query,
-      aba: key,
-      dia: undefined,
-      type: undefined,
-      conversation: undefined,
+      ...TAB_FILTERS,
+      aba: ACTIVITY_TABS.RUNS,
+      ver: key === RUN_VIEWS.BACKGROUND ? key : undefined,
     },
-  };
-  if (replace) router.replace(to);
-  else router.push(to);
-};
-// A block opens on its first tab.
-const openGroup = group => {
-  if (group === activeGroup.value) return;
-  openTab(GROUP_TABS[group][0]);
+  });
 };
 
-// The route guard fills ?aba= on entry; a link to this same page (menu, old
-// /ai-runs) does not run it again, so keep the address right here too. Only
-// while on this page: when leaving, the route already is the next one.
+// The route guard fixes the address on entry; a link to this same page (menu,
+// old /ai-runs) does not run it again, so keep the address right here too.
+// Only while on this page: when leaving, the route already is the next one.
 watch(
-  () => isAdmin.value && route.name === ROUTES.ACTIVITY && route.query.aba,
-  aba => {
-    if (aba !== false && aba !== activeKey.value) {
-      openTab(activeKey.value, { replace: true });
-    }
+  () => isAdmin.value && route.name === ROUTES.ACTIVITY && route.query,
+  query => {
+    if (!query) return;
+    const fixed = activityQuery(query);
+    const same = Object.keys(fixed).every(key => fixed[key] === query[key]);
+    if (!same) router.replace({ query: fixed });
   },
   { immediate: true }
 );
 
-// Audit settings and criteria: loaded the first time the Auditoria block
-// opens, again after each change.
+// Audit settings and criteria: loaded when a tab of the audit opens (or the
+// dialog), again after each change.
+const AUDIT_KEYS = [ACTIVITY_TABS.SUMMARY, ACTIVITY_TABS.CONVERSATIONS];
 const setup = ref(null);
 const setupError = ref(false);
 const loadSetup = async () => {
@@ -156,8 +170,34 @@ const loadSetup = async () => {
     setupError.value = true;
   }
 };
+
+const setupDialog = ref(null);
+const isConfiguring = computed(() => route.query.configurar === '1');
+const openSetup = () => {
+  if (!isConfiguring.value) {
+    router.push({ query: { ...route.query, configurar: '1' } });
+  }
+};
+// Closing the dialog (Fechar, Esc, a click outside) takes ?configurar= off.
+const onSetupClosed = () => {
+  if (isConfiguring.value) {
+    router.replace({ query: { ...route.query, configurar: undefined } });
+  }
+};
 watch(
-  () => isAdmin.value && isAudit.value,
+  () => isAdmin.value && isConfiguring.value,
+  async (open, wasOpen) => {
+    await nextTick();
+    if (open) setupDialog.value?.open();
+    // Only a dialog that was open closes (a closed one has nothing to close).
+    else if (wasOpen) setupDialog.value?.close();
+  },
+  { immediate: true }
+);
+watch(
+  () =>
+    isAdmin.value &&
+    (AUDIT_KEYS.includes(activeKey.value) || isConfiguring.value),
   open => {
     if (open && !setup.value) loadSetup();
   },
@@ -168,7 +208,7 @@ const isOff = computed(() => setup.value && !setup.value.setting?.enabled);
 
 // Histórico: the Tipo filter and the conversation stay in the address, so a
 // link (the bell, a notification) opens the same view.
-const isHistory = computed(() => activeKey.value === AUDIT_TABS.HISTORY);
+const isHistory = computed(() => activeKey.value === ACTIVITY_TABS.HISTORY);
 const historyType = computed(() =>
   HISTORY_TYPES.includes(route.query.type) ? route.query.type : 'all'
 );
@@ -207,20 +247,23 @@ useEmitter(BUS_EVENTS.CRM_AI_BUDGET_ALERT_UPDATED, refreshHistory);
     :title="t('CRM_AI_ACTIVITY.PAGE_TITLE')"
     :description="t('CRM_AI_ACTIVITY.INTRO')"
   >
+    <template #actions>
+      <Button
+        data-testid="audit-configure"
+        :label="t('CRM_AI_ACTIVITY.CONFIGURE')"
+        icon="i-lucide-settings-2"
+        variant="faded"
+        size="sm"
+        type="button"
+        @click="openSetup"
+      />
+    </template>
     <template #tabs>
-      <!-- On a phone both rows keep one width (fits 320 px), so the bar does
-           not jump when switching between Uso and Auditoria. -->
-      <div class="flex flex-col w-[17.5rem] min-w-0 gap-2 sm:w-auto">
-        <AiPageTabs
-          :tabs="groups"
-          :active="activeGroup"
-          testid-prefix="activity-group"
-          @select="openGroup"
-        />
+      <div class="w-full min-w-0 sm:w-auto">
         <AiPageTabs
           :tabs="tabs"
           :active="activeKey"
-          :testid-prefix="isAudit ? 'audit-tab' : 'activity-tab'"
+          testid-prefix="activity-tab"
           @select="openTab"
         />
       </div>
@@ -230,11 +273,7 @@ useEmitter(BUS_EVENTS.CRM_AI_BUDGET_ALERT_UPDATED, refreshHistory);
       {{ activeHelp }}
     </p>
     <p
-      v-if="
-        isAudit &&
-        isOff &&
-        [AUDIT_TABS.REPORT, AUDIT_TABS.EVOLUTION].includes(activeKey)
-      "
+      v-if="isOff && AUDIT_KEYS.includes(activeKey)"
       data-testid="audit-off-notice"
       class="flex flex-wrap items-center m-0 text-sm gap-x-2 gap-y-1 text-n-amber-11"
     >
@@ -242,17 +281,38 @@ useEmitter(BUS_EVENTS.CRM_AI_BUDGET_ALERT_UPDATED, refreshHistory);
       <button
         type="button"
         class="p-0 font-medium bg-transparent border-0 text-n-blue-11 hover:underline"
-        @click="openTab(AUDIT_TABS.CRITERIA)"
+        @click="openSetup"
       >
         {{ t('CRM_AI_AUDIT.OPEN_SETUP') }}
       </button>
     </p>
 
-    <AiRunsList v-if="activeKey === ACTIVITY_TABS.RUNS" />
-    <AiBackgroundRunsList v-else-if="activeKey === ACTIVITY_TABS.BACKGROUND" />
+    <template v-if="activeKey === ACTIVITY_TABS.SUMMARY">
+      <AiAuditReport />
+      <AiAuditEvolution />
+    </template>
+    <AiAuditConversations
+      v-else-if="activeKey === ACTIVITY_TABS.CONVERSATIONS"
+      @configure="openSetup"
+    />
+    <template v-else-if="activeKey === ACTIVITY_TABS.RUNS">
+      <div class="flex flex-wrap items-center min-w-0 gap-2">
+        <span class="text-sm break-words text-n-slate-11">
+          {{ t('CRM_AI_ACTIVITY.RUN_VIEWS.LABEL') }}
+        </span>
+        <div class="w-full min-w-0 sm:w-auto">
+          <AiPageTabs
+            :tabs="views"
+            :active="view"
+            testid-prefix="runs-view"
+            @select="selectView"
+          />
+        </div>
+      </div>
+      <AiBackgroundRunsList v-if="isBackground" />
+      <AiRunsList v-else />
+    </template>
     <CrmAiCosts v-else-if="activeKey === ACTIVITY_TABS.COSTS" />
-    <AiAuditReport v-else-if="activeKey === AUDIT_TABS.REPORT" />
-    <AiAuditEvolution v-else-if="activeKey === AUDIT_TABS.EVOLUTION" />
     <template v-else-if="isHistory">
       <div class="flex flex-wrap items-center min-w-0 gap-2">
         <!-- One compact picker, as on Atendimento: it never wraps on a 320px
@@ -302,27 +362,15 @@ useEmitter(BUS_EVENTS.CRM_AI_BUDGET_ALERT_UPDATED, refreshHistory);
         is-admin
       />
     </template>
-    <template v-else>
-      <div v-if="setupError" class="flex flex-col items-center gap-3 py-10">
-        <p role="alert" class="mb-0 text-sm text-n-ruby-11">
-          {{ t('CRM_AI_AUDIT.LOAD_ERROR') }}
-        </p>
-        <Button
-          :label="t('CRM_AI_AUDIT.RETRY')"
-          variant="faded"
-          size="sm"
-          type="button"
-          @click="loadSetup"
-        />
-      </div>
-      <div v-else-if="!setup" class="flex justify-center py-10">
-        <Spinner />
-      </div>
-      <template v-else>
-        <AiAuditCriteria :criteria="setup.criteria" @changed="loadSetup" />
-        <AiAuditSettings :data="setup" @saved="data => (setup = data)" />
-      </template>
-    </template>
+    <AiAuditSetupDialog
+      ref="setupDialog"
+      :setup="setup"
+      :error="setupError"
+      @retry="loadSetup"
+      @changed="loadSetup"
+      @saved="data => (setup = data)"
+      @close="onSetupClosed"
+    />
   </CrmPageLayout>
   <CrmPageLayout
     v-else

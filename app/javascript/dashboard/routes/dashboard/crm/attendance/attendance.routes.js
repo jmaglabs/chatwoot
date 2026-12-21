@@ -1,9 +1,8 @@
-import { ROUTES as AI_ROUTES } from '../aiAgents/helpers';
-import { AUDIT_TABS } from '../aiAgents/audit';
+import { ACTIVITY_TABS, ROUTES as AI_ROUTES } from '../aiAgents/helpers';
 
 export const ATTENDANCE_ROUTE = 'crm_attendance';
 
-// The Histórico of Atendimento moved to Uso e auditoria da IA (Auditoria >
+// The Histórico of Atendimento moved to Uso e auditoria da IA (tab
 // Histórico). Old links (?tab=history, the bell, notifications) open it there,
 // keeping the type and conversation filters.
 export const historyLocation = to => {
@@ -11,7 +10,7 @@ export const historyLocation = to => {
   return {
     name: AI_ROUTES.ACTIVITY,
     params: to.params,
-    query: { ...query, aba: AUDIT_TABS.HISTORY },
+    query: { ...query, aba: ACTIVITY_TABS.HISTORY },
   };
 };
 

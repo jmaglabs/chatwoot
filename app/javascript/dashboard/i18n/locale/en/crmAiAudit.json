@@ -1,19 +1,12 @@
 {
   "CRM_AI_AUDIT": {
-    "TABS": {
-      "REPORT": "Daily report",
-      "CRITERIA": "Criteria",
-      "EVOLUTION": "Evolution",
-      "HISTORY": "History"
-    },
-    "HELP": {
-      "REPORT": "Overall score of the day, the score of each criterion, each attendant with tips to improve and the conversations with a low score.",
-      "CRITERIA": "What the AI rates, in which inboxes, whose service and at what time. The audit starts off: write the criteria and turn it on when you want.",
-      "EVOLUTION": "The score of each day, overall and split between people and AI, to see if the service is getting better.",
-      "HISTORY": "What the AI passed to the team and is over: conversations given back to the AI, resolved cases and closed spending alerts, with a link to each conversation."
-    },
     "OFF_NOTICE": "The daily audit is off.",
     "OPEN_SETUP": "Write criteria and turn it on",
+    "SETUP_DIALOG": {
+      "TITLE": "Set up the audit",
+      "DESCRIPTION": "What the AI rates in each conversation and when the daily audit runs. It starts off: write the criteria and turn it on when you want.",
+      "CLOSE": "Close"
+    },
     "LOAD_ERROR": "Could not load the audit.",
     "RETRY": "Try again",
     "REFRESH": "Refresh",
@@ -38,8 +31,8 @@
     "REPORT": {
       "DAY": "Day",
       "EMPTY": "No service rated on this day",
-      "EMPTY_HINT": "The AI rates the service once a day, at the time chosen in Criteria. Write the criteria and turn the audit on to see the first report.",
-      "OPEN_CRITERIA": "Go to Criteria",
+      "EMPTY_HINT": "The AI rates the service once a day, at the time chosen in Set up the audit. Write the criteria and turn the audit on to see the first report.",
+      "OPEN_CRITERIA": "Set up the audit",
       "OVERALL": "Overall score of the day",
       "OVERALL_HINT": "Average of every rated service, from 0 to 10, with the weight of each criterion.",
       "CONVERSATIONS": "Rated conversations",
@@ -48,7 +41,7 @@
       "MISSED": "Missed calls",
       "MISSED_HINT": "{n} called back",
       "ERRORS": "Not rated",
-      "ERRORS_HINT": "The AI could not rate them. See why in Usage › Background, on this page.",
+      "ERRORS_HINT": "The AI could not rate them. See why in Runs › Background, on this page.",
       "BY_CRITERION": "Score by criterion",
       "BY_AGENT": "By attendant",
       "BY_AGENT_HINT": "Weakest first. Mistakes of the AI become learning suggestions that wait for your approval in AI knowledge.",
@@ -142,7 +135,7 @@
       "LAST_SKIPPED": "Last round {when} rated nothing: {reason}",
       "LAST_ERROR": "Last round {when} failed.",
       "LAST_RUNNING": "Running since {when}.",
-      "SEE_RUNS": "See rounds in Usage › Background",
+      "SEE_RUNS": "See rounds in Runs › Background",
       "SAVE": "Save",
       "SAVED": "Audit saved.",
       "SAVE_ERROR": "Could not save the audit."
@@ -155,6 +148,68 @@
       "NOT_SHARED_HINT": "An administrator needs to turn on “Each attendant sees their own summary”.",
       "EMPTY": "None of your services rated on this day",
       "EMPTY_HINT": "Pick another day above."
+    },
+    "CONVERSATIONS": {
+      "SINCE": "From",
+      "UNTIL": "To (optional)",
+      "STATE": {
+        "LABEL": "Status",
+        "NONE": "Not audited",
+        "MARKED": "Marked to audit again",
+        "AUDITED": "Audited",
+        "ALL": "All",
+        "WITH_COUNT": "{state} ({n})"
+      },
+      "BADGE": {
+        "NONE": "Not audited",
+        "MARKED": "Marked to audit again",
+        "AUDITED": "Audited"
+      },
+      "AUDIT_ALL": "Audit all not audited in the period ({n})",
+      "AUDIT_ALL_HINT": "Audited ones are left out; the ones marked to audit again are included.",
+      "AUDIT_SELECTED": "Audit selected ({n})",
+      "MARK_SELECTED": "Mark to audit again ({n})",
+      "UNMARK_SELECTED": "Remove mark ({n})",
+      "SELECT_PAGE": "Select all on this page",
+      "CONVERSATION": "Conversation #{id}",
+      "NO_ASSIGNEE": "No attendant",
+      "LAST_REPLY": "Last reply: {when}",
+      "RESULT": {
+        "SHOW": "See result",
+        "HIDE": "Hide result",
+        "IMPROVE": "To improve: {text}",
+        "EMPTY": "The rating brought no summary.",
+        "DAY": "See in the summary of {day}",
+        "NO_TRANSCRIPT": "Call without a transcript",
+        "ERROR": "The rating failed"
+      },
+      "MARK": "Mark to audit again",
+      "UNMARK": "Remove mark",
+      "MARKED": "{n} conversations marked to audit again. | {n} conversation marked to audit again. | {n} conversations marked to audit again.",
+      "UNMARKED": "Mark removed from {n} conversations. | Mark removed from {n} conversation. | Mark removed from {n} conversations.",
+      "MARK_ERROR": "Could not change the mark. Try again.",
+      "ESTIMATE_ERROR": "Could not work out the cost. Try again.",
+      "AUDIT_ERROR": "Could not start the audit. Try again.",
+      "QUEUED": "Audit of {n} conversations queued, in the background. | Audit of {n} conversation queued, in the background. | Audit of {n} conversations queued, in the background.",
+      "SEE_RUNS": "Follow it in Runs",
+      "LOAD_ERROR": "Could not load the conversations.",
+      "INVALID_PERIOD": "The end date must be the same as or after the start date, within 1 year.",
+      "EMPTY": "No conversation with this status in the period.",
+      "EMPTY_HINT": "Change the dates or the status. Only conversations with a reply from a person or the AI in the period are listed.",
+      "PREVIOUS": "Previous",
+      "NEXT": "Next",
+      "PAGE": "Page {page} of {pages}",
+      "CONFIRM": {
+        "TITLE": "Audit {n} conversations? | Audit {n} conversation? | Audit {n} conversations?",
+        "OK": "Audit",
+        "COST": "Estimated cost: {total} ({each} per conversation).",
+        "BACKGROUND": "The audit runs in the background and shows up in Runs > Background. You can leave this screen.",
+        "LEFT_OVER": "Each audit rates up to {max} conversations. | Each audit rates up to {max} conversations: {n} is left for the next one. | Each audit rates up to {max} conversations: the other {n} are left for the next one.",
+        "BUDGET": "The monthly AI limit has {left} left. If it runs out, the audit stops and the rest is not rated.",
+        "RUNNING": "An audit of a period is already running. Wait for it to finish.",
+        "NOTHING": "Nothing to audit: the chosen conversations already have an audit.",
+        "NO_CRITERIA": "Create at least one active criterion before auditing."
+      }
     }
   }
 }

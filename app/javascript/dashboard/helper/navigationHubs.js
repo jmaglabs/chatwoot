@@ -251,7 +251,7 @@ export const NAV_HUB_ITEMS = [
     agent: {
       key: 'AI_AUDIT_MINE',
       icon: 'i-lucide-clipboard-check',
-      query: { aba: 'relatorio' },
+      query: { aba: 'resumo' },
     },
   },
   {

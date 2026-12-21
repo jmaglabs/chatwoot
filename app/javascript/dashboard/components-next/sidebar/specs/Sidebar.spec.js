@@ -48,6 +48,7 @@ const ROUTES = {
   crm_ai_memory: ADMIN,
   crm_ai_activity: EVERYONE,
   crm_ai_audit: ADMIN,
+  crm_ai_audit_conversations: ADMIN,
   crm_ai_history: ADMIN,
   crm_ai_runs: ADMIN,
   crm_ai_usage: ADMIN,
@@ -88,6 +89,7 @@ const FLAGS = {
   crm_ai_memory: 'ai_agents',
   crm_ai_activity: 'ai_agents',
   crm_ai_audit: 'ai_agents',
+  crm_ai_audit_conversations: 'ai_agents',
   crm_ai_history: 'ai_agents',
   crm_ai_runs: 'ai_agents',
   crm_ai_usage: 'ai_agents',
@@ -308,6 +310,7 @@ describe('Sidebar sections', () => {
         'crm_ai_runs',
         'crm_ai_usage',
         'crm_ai_audit',
+        'crm_ai_audit_conversations',
         'crm_ai_history',
       ],
       // Account-wide AI rules, also reachable from Settings.
@@ -328,6 +331,7 @@ describe('Sidebar sections', () => {
     expect(seeAll).not.toContain('crm_ai_usage');
     expect(seeAll).not.toContain('crm_ai_activity');
     expect(seeAll).not.toContain('crm_ai_audit');
+    expect(seeAll).not.toContain('crm_ai_audit_conversations');
     expect(seeAll).not.toContain('crm_ai_history');
   });
 
@@ -460,7 +464,7 @@ describe('Sidebar sections', () => {
     const summary = groupNamed(shared, 'CRM AI Audit');
     expect(summary.props('to')).toMatchObject({
       name: 'crm_ai_activity',
-      query: { aba: 'relatorio' },
+      query: { aba: 'resumo' },
     });
     expect(summary.props('activeOn')).toEqual([
       'crm_ai_activity',

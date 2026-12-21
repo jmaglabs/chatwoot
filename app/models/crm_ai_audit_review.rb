@@ -8,6 +8,8 @@
 #   no_transcript  a call without a transcript: only its data (call_data:
 #                  direction, status, duration, missed, callback), no score;
 #   error          the AI call failed; nothing else is saved.
+# reaudit_requested_at: an administrator asked for it to be rated again
+# (Auditoria da IA > Conversas); the next audit of that day rates it again.
 class CrmAiAuditReview < ApplicationRecord
   STATUSES = %w[rated no_transcript error].freeze
   HANDLERS = %w[human ai].freeze
@@ -29,4 +31,5 @@ class CrmAiAuditReview < ApplicationRecord
 
   scope :rated, -> { where(status: 'rated') }
   scope :on_day, ->(date) { where(report_date: date) }
+  scope :settled, -> { where(reaudit_requested_at: nil) }
 end

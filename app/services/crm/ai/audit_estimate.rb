@@ -25,12 +25,13 @@ class Crm::Ai::AuditEstimate
       max_daily_cents: (per_review * @setting.daily_limit).round(4) }
   end
 
-  private
-
+  # The cost of one rating (also used by Auditoria da IA > Conversas).
   def per_review_cents
     (history_cents || Crm::Ai::Pricing.cost_cents(model: model, input_tokens: SAMPLE_INPUT_TOKENS,
                                                   output_tokens: SAMPLE_OUTPUT_TOKENS)).to_f
   end
+
+  private
 
   def history_cents
     return @history_cents if defined?(@history_cents)

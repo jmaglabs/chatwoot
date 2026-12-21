@@ -1,8 +1,8 @@
 /* global axios */
 import ApiClient from './ApiClient';
 
-// Agente de IA > Auditoria da IA: settings, criteria, the report of a day and
-// the evolution of the scores. Administrators only, except mySummary (the
+// Agente de IA > Auditoria da IA: settings, criteria, the report of a day,
+// the evolution of the scores and the audit by hand of a period. Administrators only, except mySummary (the
 // attendant's own summary, when the administrator shares it).
 class CrmAiAuditAPI extends ApiClient {
   constructor() {
@@ -51,6 +51,32 @@ class CrmAiAuditAPI extends ApiClient {
 
   deleteCriterion(id) {
     return axios.delete(`${this.criteriaUrl}/${id}`);
+  }
+
+  get conversationsUrl() {
+    return `${this.baseUrl()}/crm/ai_audit_conversations`;
+  }
+
+  // Conversas: the conversations answered from a day on and their audit.
+  // { since, until, state: none|marked|audited|all, page }
+  conversations(params) {
+    return axios.get(this.conversationsUrl, { params });
+  }
+
+  // What an audit by hand would rate and cost. { since, until, ids } or
+  // { since, until, all: 1 } (every one without an audit).
+  conversationsEstimate(params) {
+    return axios.get(`${this.conversationsUrl}/estimate`, { params });
+  }
+
+  // Queues the audit in the background (same body as the estimate).
+  auditConversations(body) {
+    return axios.post(`${this.conversationsUrl}/audit`, body);
+  }
+
+  // { since, until, ids, marked }: marks (or unmarks) to rate again.
+  markConversations(body) {
+    return axios.post(`${this.conversationsUrl}/mark`, body);
   }
 }
 
