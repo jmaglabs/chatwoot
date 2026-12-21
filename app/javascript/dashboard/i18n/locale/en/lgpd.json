@@ -1,0 +1,58 @@
+{
+  "LGPD": {
+    "TITLE": "Privacy (LGPD)",
+    "DESCRIPTION": "Requests of the data subjects (LGPD) and how to answer each one.",
+    "LOADING": "Loading...",
+    "LOAD_ERROR": "Could not load. Try again.",
+    "RETRY": "Try again",
+    "HOWTO": {
+      "TITLE": "How to answer each request",
+      "ACCESS": "Access or portability: open the contact and use \"Export data\". The file is in Settings > Data.",
+      "CORRECTION": "Correction: edit the data on the contact itself.",
+      "EXPORTS_LINK": "See exports"
+    },
+    "REQUESTS": {
+      "TITLE": "Requests of the data subjects",
+      "DESCRIPTION": "Record each request. The law gives 15 days for the full answer, counted from the request date.",
+      "NEW": "New request",
+      "NEW_TITLE": "New request of the data subject",
+      "EDIT_TITLE": "Edit request",
+      "EDIT": "Edit",
+      "DIALOG_DESCRIPTION": "Keep only what is needed to control the deadline. Do not attach documents here.",
+      "SAVE": "Save",
+      "SAVE_ERROR": "Could not save the request.",
+      "KIND": "Type of request",
+      "STATUS": "Status",
+      "RECEIVED_ON": "Request date",
+      "CONTACT": "Contact (optional)",
+      "CONTACT_PLACEHOLDER": "Search by name, e-mail or phone",
+      "CONTACT_HINT": "Type at least 2 letters and pick from the list.",
+      "CONTACT_CHANGE": "Change",
+      "NO_CONTACT": "No linked contact.",
+      "NOTES": "Notes (optional)",
+      "NOTES_PLACEHOLDER": "E.g.: asked by e-mail; answer sent on 12/18.",
+      "EMPTY": "No requests recorded.",
+      "NONE_OPEN": "No open requests.",
+      "OPEN_COUNT": "{n} open request. | {n} open requests.",
+      "OVERDUE_COUNT": "{n} is overdue. | {n} are overdue.",
+      "RECEIVED": "Requested on {date} · due {due}",
+      "DAYS_LEFT": "Due today. | {n} day left. | {n} days left.",
+      "OVERDUE": "{n} day late. | {n} day late. | {n} days late.",
+      "CLOSED_ON": "Closed on {date}",
+      "CONTACT_ANONYMIZED": "Contact #{id} (anonymized)",
+      "CONTACT_MISSING": "Contact #{id} (deleted)",
+      "KINDS": {
+        "ACCESS": "Access to data",
+        "CORRECTION": "Correction",
+        "ANONYMIZATION": "Deletion or anonymization",
+        "PORTABILITY": "Portability"
+      },
+      "STATUSES": {
+        "OPEN": "Open",
+        "IN_PROGRESS": "In progress",
+        "DONE": "Answered",
+        "REFUSED": "Refused"
+      }
+    }
+  }
+}

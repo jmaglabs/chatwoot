@@ -205,6 +205,10 @@
         "TITLE": "Satisfação (CSAT)",
         "DESCRIPTION": "O que os clientes responderam na pesquisa de satisfação."
       },
+      "PRIVACY": {
+        "TITLE": "Privacidade (LGPD)",
+        "DESCRIPTION": "Pedidos dos titulares dos dados e como atender cada um."
+      },
       "AUDIT_LOGS": {
         "TITLE": "Auditoria",
         "DESCRIPTION": "Quem fez o quê e quando: o histórico que não se apaga."
