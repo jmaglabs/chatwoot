@@ -125,6 +125,12 @@ Rails.application.routes.draw do
             resources :ai_web_search_keys, only: [:update, :destroy], param: :provider do
               post :test_connection, on: :member
             end
+            resources :ai_voice_keys, only: [:update, :destroy], param: :provider do
+              post :test_connection, on: :member
+            end
+            resources :ai_voices, only: [:index] do
+              post :sample, on: :collection
+            end
             resources :ai_usages, only: [:index]
             resources :ai_background_runs, only: [:index]
             resource :ai_audit, only: [:show, :update] do

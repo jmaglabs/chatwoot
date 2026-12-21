@@ -8,6 +8,7 @@ import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import AiAgentFilters from './AiAgentFilters.vue';
 import AiAgentKnowledge from './AiAgentKnowledge.vue';
 import AiAgentMedia from './AiAgentMedia.vue';
+import AiAgentVoiceReplies from './AiAgentVoiceReplies.vue';
 import AiAgentSchedule from './AiAgentSchedule.vue';
 import AiAgentTools from './AiAgentTools.vue';
 import AiAgentWebSearch from './AiAgentWebSearch.vue';
@@ -167,6 +168,13 @@ onMounted(() => {
     <AiAgentKnowledge v-model="form" :agent-id="agentId" />
 
     <AiAgentMedia v-model="form" :providers="providers" />
+
+    <AiAgentVoiceReplies
+      v-model="form"
+      :ai-settings="aiSettings"
+      :agent-id="agentId"
+      :field-class="fieldClass"
+    />
 
     <AiAgentSchedule
       v-model="form"

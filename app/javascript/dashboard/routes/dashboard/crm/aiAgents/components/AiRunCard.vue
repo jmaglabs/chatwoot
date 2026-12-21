@@ -95,6 +95,34 @@ const seconds = ms =>
     maximumFractionDigits: 1,
   }).format((ms || 0) / 1000);
 
+// Why an answer went in text instead of audio (Respostas em áudio); the codes
+// of the voice service come as voice_<code>.
+const VOICE_REASONS = [
+  'channel_no_audio',
+  'no_voice',
+  'only_link',
+  'too_long',
+  'upload_failed',
+  'provider_missing',
+  'disabled',
+  'over_budget',
+  'no_key',
+  'invalid_key',
+  'no_credits',
+  'rate_limited',
+  'timeout',
+  'unavailable',
+  'bad_answer',
+  'audio_format',
+];
+const voiceReason = reason => {
+  const plain = String(reason).replace(/^voice_/, '');
+  return VOICE_REASONS.includes(plain)
+    ? // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+      t(`CRM_AI_RUNS.VOICE_REASONS.${plain.toUpperCase()}`)
+    : t('CRM_AI_RUNS.VOICE_REASONS.OTHER', { code: reason });
+};
+
 const STEP_TEXTS = {
   // Old runs have no `files` and no `agent`.
   context: step =>
@@ -139,6 +167,13 @@ const STEP_TEXTS = {
           error: aiErrorLabel(t, step.error),
         })
       : t('CRM_AI_RUNS.STEPS.AUDIO', { agent: step.agent }),
+  voice: step =>
+    step.reason
+      ? t('CRM_AI_RUNS.STEPS.VOICE_TEXT', {
+          agent: step.agent,
+          reason: voiceReason(step.reason),
+        })
+      : t('CRM_AI_RUNS.STEPS.VOICE', { agent: step.agent }),
   transfer: step => t('CRM_AI_RUNS.STEPS.TRANSFER', step),
   handoff: step =>
     t('CRM_AI_RUNS.STEPS.HANDOFF', {
@@ -169,10 +204,10 @@ const usageText = step => {
     cost: money(step.cost_cents),
     seconds: seconds(step.latency_ms),
   };
-  // Audio is charged by the minute at some providers.
-  return step.type === 'audio'
-    ? t('CRM_AI_RUNS.STEPS.AUDIO_USAGE', usage)
-    : t('CRM_AI_RUNS.STEPS.USAGE', usage);
+  // Audio is charged by the minute at some providers, a voice by character.
+  if (step.type === 'audio') return t('CRM_AI_RUNS.STEPS.AUDIO_USAGE', usage);
+  if (step.type === 'voice') return t('CRM_AI_RUNS.STEPS.VOICE_USAGE', usage);
+  return t('CRM_AI_RUNS.STEPS.USAGE', usage);
 };
 
 const toggle = async () => {
@@ -307,7 +342,8 @@ const toggle = async () => {
             {{ stepText(step) }}
             <span
               v-if="
-                ['model', 'audio', 'router'].includes(step.type) && step.model
+                ['model', 'audio', 'router', 'voice'].includes(step.type) &&
+                step.model
               "
               class="block text-xs text-n-slate-11"
             >

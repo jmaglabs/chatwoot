@@ -7,11 +7,13 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import AgentlessAi from './AgentlessAi.vue';
 import AgentDefaults from './AgentDefaults.vue';
 import ProviderKeyCard from './ProviderKeyCard.vue';
+import VoiceSettings from './VoiceSettings.vue';
 import WebSearchSettings from './WebSearchSettings.vue';
 
 // Configurações da IA: the account's keys, one per provider, the AI that runs
 // without an agent, what new agents start with (they can change it), the
-// language and tone of every agent and the web search with its services.
+// language and tone of every agent, the web search with its services and the
+// voices of the audio replies.
 const props = defineProps({
   // The initial setup shows only the keys.
   showAgentless: { type: Boolean, default: true },
@@ -24,6 +26,7 @@ const loadFailed = ref(false);
 const settings = ref({});
 const providerStatus = ref({ configured: false, providers: [] });
 const webSearch = ref({ providers: [] });
+const voice = ref({ providers: [] });
 
 const encryptionMissing = computed(
   () => settings.value.encryption_available === false
@@ -38,6 +41,7 @@ const applySettings = data => {
     ...data?.provider_status,
   };
   webSearch.value = { providers: [], ...data?.web_search };
+  voice.value = { providers: [], ...data?.voice };
   emit('updated', data);
 };
 
@@ -135,6 +139,11 @@ onMounted(load);
         <WebSearchSettings
           :settings="settings"
           :web-search="webSearch"
+          :encryption-missing="encryptionMissing"
+          @updated="applySettings"
+        />
+        <VoiceSettings
+          :voice="voice"
           :encryption-missing="encryptionMissing"
           @updated="applySettings"
         />

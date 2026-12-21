@@ -41,6 +41,18 @@ export const AI_SETTINGS_ROUTE = 'settings_ai';
 // Web search of one agent: Sim, Não or the account default.
 export const WEB_SEARCH_CHOICES = ['account', 'on', 'off'];
 
+// Respostas em áudio (Crm::Ai::Voice): 'off', when the customer sent an audio,
+// or always. Speed 1 is saved as null (normal).
+export const VOICE_MODES = ['off', 'when_audio', 'always'];
+export const VOICE_SPEEDS = [0.7, 0.8, 0.9, 1, 1.1, 1.2];
+// ElevenLabs has no voice of its own: the agent must choose one.
+export const DEFAULT_VOICES = { openai: 'coral' };
+// Voice services with a usable key in Configurações da IA.
+export const readyVoiceProviders = aiSettings =>
+  (aiSettings?.voice?.providers || [])
+    .filter(item => item.ready)
+    .map(item => item.id);
+
 // Conhecimento da IA: one page, two tabs. The open tab is in the address
 // (?aba=), so a link can open either one.
 export const KNOWLEDGE_TABS = { BASE: 'base', MEMORY: 'memoria' };
@@ -187,6 +199,10 @@ export const emptyAgent = () => ({
   web_search: 'account',
   // '' = the service the account chose.
   web_search_provider: '',
+  voice_reply: 'off',
+  voice_provider: '',
+  voice_id: '',
+  voice_speed: 1,
 });
 
 export const formFromAgent = agent => ({
@@ -229,6 +245,18 @@ export const lacksKnowledge = agent =>
   !agent.knowledge_item_ids?.length &&
   !agent.knowledge_file_ids?.length;
 
+const voiceChoice = form => {
+  const speed = Number(form.voice_speed);
+  return {
+    voice_reply: VOICE_MODES.includes(form.voice_reply)
+      ? form.voice_reply
+      : 'off',
+    voice_provider: form.voice_provider || null,
+    voice_id: (form.voice_id || '').trim() || null,
+    voice_speed: !speed || speed === 1 ? null : speed,
+  };
+};
+
 // What a draft, a version and a test hold. The on/off switch is not part of it,
 // and the inboxes and the reply limit are in the settings of each inbox.
 export const buildConfig = form => ({
@@ -260,6 +288,7 @@ export const buildConfig = form => ({
     ? form.web_search
     : 'account',
   web_search_provider: form.web_search_provider || null,
+  ...voiceChoice(form),
 });
 
 // A new agent starts with the provider and model the account chose as

@@ -42,7 +42,9 @@
       "WEB_SEARCH": "Web search",
       "DAILY_AUDIT": "Service audit",
       "VOICE_CALL": "Calls answered by the AI",
-      "VOICE_CALL_TEST": "Voice tests in the browser"
+      "VOICE_CALL_TEST": "Voice tests in the browser",
+      "VOICE_REPLY": "Audio replies",
+      "VOICE_SAMPLE": "Voice samples"
     },
     "USAGE": {
       "TITLE": "Recent usage",
@@ -90,7 +92,8 @@
         "EMPTY_REPLY": "The provider answered with nothing",
         "INTERNAL": "Error in our system",
         "OTHER": "Error: {code}"
-      }
+      },
+      "CHARACTERS": "{count} characters"
     },
     "PROVIDER": {
       "TITLE": "Provider API keys",
@@ -224,6 +227,34 @@
         "BAD_ANSWER": "The service sent an unexpected answer.",
         "NO_PAGE": "Could not read that page.",
         "UNSUPPORTED": "This service does not read pages."
+      }
+    },
+    "VOICE": {
+      "TITLE": "Voices of audio replies",
+      "DESCRIPTION": "AI agents can reply in audio with a voice of one of these services. The mode and the voice are in the configuration of each agent. Each audio is charged by the service and shows in Costs and usage.",
+      "STATUS_NONE": "No voice service is ready. Add the ElevenLabs key below or an OpenAI key in Providers.",
+      "STATUS_READY": "Ready to use with: {providers}.",
+      "OPENAI_READY": "Uses the OpenAI key saved in Providers. No other key is needed.",
+      "OPENAI_MISSING": "To use the OpenAI voices, add an OpenAI key in Providers (without an address of its own).",
+      "OPENAI_SHUTDOWN": "OpenAI will turn these voices off on 01/06/2027. After that, agents that use OpenAI reply in text. Prefer ElevenLabs.",
+      "READY": "Ready",
+      "NOT_READY": "No key",
+      "PRICE_ELEVENLABS": "Charged per character read (about US$ 0.08 per 1,000 characters with the multilingual model).",
+      "PRICE_OPENAI": "Charged per character read (estimated US$ 0.015 per 1,000 characters).",
+      "KEY": {
+        "PLACEHOLDER": "Paste the {provider} API key here",
+        "CONFIRM_REMOVE": "Remove the {provider} key? Agents that use this voice will reply in text."
+      },
+      "ERRORS": {
+        "NO_KEY": "Paste the API key before testing.",
+        "INVALID_KEY": "The key was refused. Check that you copied the whole key.",
+        "NO_CREDITS": "The voice service account has no credits.",
+        "RATE_LIMITED": "Too many requests in a row. Try again in a few minutes.",
+        "TIMEOUT": "The voice service took too long to answer.",
+        "UNAVAILABLE": "The voice service is down right now.",
+        "BAD_ANSWER": "The voice service gave an unexpected answer.",
+        "AUDIO_FORMAT": "The voice service did not return a valid audio.",
+        "VOICE_INVALID": "Choose a voice and a speed from the list."
       }
     }
   }

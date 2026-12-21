@@ -29,12 +29,17 @@ class Crm::Outbound::Enqueuer
 
   private
 
-  # A WhatsApp template goes as it is, in one bubble. A file goes even without text.
+  # A WhatsApp template goes as it is, in one bubble, and so does a voice message with its text.
+  # A file goes even without text.
   def bubbles
-    return [@content.to_s] if @payload.key?('template_params')
+    return [@content.to_s] if @payload.key?('template_params') || voice_message?
 
     bubbles = Crm::Outbound::BubbleSplitter.call(@content, guard&.max_bubble_chars)
     bubbles.empty? && @payload.key?('attachment') ? [''] : bubbles
+  end
+
+  def voice_message?
+    @payload['attachment'].is_a?(Hash) && @payload['attachment']['voice'] == true
   end
 
   def guard

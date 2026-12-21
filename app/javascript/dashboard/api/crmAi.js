@@ -53,6 +53,40 @@ class CrmAiAPI extends ApiClient {
     return axios.delete(`${this.url}/ai_web_search_keys/${provider}`);
   }
 
+  // Voice services of the audio replies (ElevenLabs). Same answer as getSettings.
+  saveVoiceKey(provider, data) {
+    return axios.put(`${this.url}/ai_voice_keys/${provider}`, {
+      crm_ai_voice_key: data,
+    });
+  }
+
+  // apiKey: a key typed and not saved yet; empty tests the saved one. Costs nothing.
+  testVoiceConnection(provider, apiKey = '') {
+    return axios.post(
+      `${this.url}/ai_voice_keys/${provider}/test_connection`,
+      apiKey ? { api_key: apiKey } : {}
+    );
+  }
+
+  removeVoiceKey(provider) {
+    return axios.delete(`${this.url}/ai_voice_keys/${provider}`);
+  }
+
+  // { voices: [{ id, name, description }], error_code } of the account key.
+  getVoices(provider) {
+    return axios.get(`${this.url}/ai_voices`, { params: { provider } });
+  }
+
+  // A paid call: only when the administrator asks. { ok, audio (base64), content_type }.
+  voiceSample({ agentId, provider, voiceId, speed }) {
+    return axios.post(`${this.url}/ai_voices/sample`, {
+      agent_id: agentId,
+      voice_provider: provider,
+      voice_id: voiceId || null,
+      voice_speed: speed,
+    });
+  }
+
   getUsages(params = {}) {
     return axios.get(`${this.url}/ai_usages`, { params });
   }

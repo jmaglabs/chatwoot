@@ -14,7 +14,8 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
 
   requires_account_module :ai_agents
   PERMITTED = %i[name provider model routing_description instructions knowledge_scope handoff_team_id handoff_assignee_id handoff_message
-                 hear_audio see_images closed_on_holidays out_of_hours_message web_search web_search_provider].freeze
+                 hear_audio see_images closed_on_holidays out_of_hours_message web_search web_search_provider
+                 voice_reply voice_provider voice_id voice_speed].freeze
   LISTS = %i[capabilities route_agent_ids knowledge_item_ids knowledge_file_ids].freeze
 
   before_action :fetch_agent, except: %i[index create]

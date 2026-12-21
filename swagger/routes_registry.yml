@@ -24,6 +24,10 @@ internal:
       - GET /api/v1/accounts/:account_id/crm/ai_tools/:id
       - PATCH /api/v1/accounts/:account_id/crm/ai_tools/:id
       - DELETE /api/v1/accounts/:account_id/crm/ai_tools/:id
+  - reason: 'Vozes das respostas em áudio dos agentes de IA: lista de vozes e exemplo de voz, usados só pela tela Agente de IA > Configuração, só por administradores; a key nunca volta.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/ai_voices
+      - POST /api/v1/accounts/:account_id/crm/ai_voices/sample
   - reason: 'Execuções da IA em segundo plano: usadas só pela tela Agente de IA > Custos e execuções, só por administradores; só contagens e códigos.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/ai_background_runs
@@ -175,6 +179,9 @@ internal:
       - POST /api/v1/accounts/:account_id/crm/ai_web_search_keys/:provider/test_connection
       - PATCH /api/v1/accounts/:account_id/crm/ai_web_search_keys/:provider
       - DELETE /api/v1/accounts/:account_id/crm/ai_web_search_keys/:provider
+      - POST /api/v1/accounts/:account_id/crm/ai_voice_keys/:provider/test_connection
+      - PATCH /api/v1/accounts/:account_id/crm/ai_voice_keys/:provider
+      - DELETE /api/v1/accounts/:account_id/crm/ai_voice_keys/:provider
       - POST /api/v1/accounts/:account_id/crm/lead_sources/:id/regenerate_token
       - GET /api/v1/accounts/:account_id/twilio_voice_calls/token
       - PUT /api/v1/accounts/:account_id/inboxes/:id/whatsapp_business_management_token

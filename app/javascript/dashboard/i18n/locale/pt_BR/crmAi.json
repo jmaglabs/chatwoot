@@ -42,7 +42,9 @@
       "WEB_SEARCH": "Pesquisa na web",
       "DAILY_AUDIT": "Auditoria dos atendimentos",
       "VOICE_CALL": "Ligações atendidas pela IA",
-      "VOICE_CALL_TEST": "Testes de voz no navegador"
+      "VOICE_CALL_TEST": "Testes de voz no navegador",
+      "VOICE_REPLY": "Respostas em áudio",
+      "VOICE_SAMPLE": "Exemplos de voz"
     },
     "USAGE": {
       "TITLE": "Uso recente",
@@ -90,7 +92,8 @@
         "EMPTY_REPLY": "O provedor respondeu sem texto",
         "INTERNAL": "Erro no nosso sistema",
         "OTHER": "Erro: {code}"
-      }
+      },
+      "CHARACTERS": "{count} caracteres"
     },
     "PROVIDER": {
       "TITLE": "API keys dos provedores",
@@ -224,6 +227,34 @@
         "BAD_ANSWER": "O serviço respondeu algo inesperado.",
         "NO_PAGE": "Não foi possível ler essa página.",
         "UNSUPPORTED": "Este serviço não lê páginas."
+      }
+    },
+    "VOICE": {
+      "TITLE": "Vozes das respostas em áudio",
+      "DESCRIPTION": "Os agentes de IA podem responder em áudio com a voz de um destes serviços. O modo e a voz ficam na configuração de cada agente. Cada áudio é cobrado pelo serviço e aparece em Custos e uso.",
+      "STATUS_NONE": "Nenhum serviço de voz pronto. Cadastre a key da ElevenLabs abaixo ou uma key da OpenAI em Provedores.",
+      "STATUS_READY": "Pronto para usar com: {providers}.",
+      "OPENAI_READY": "Usa a key da OpenAI cadastrada em Provedores. Não precisa de outra key.",
+      "OPENAI_MISSING": "Para usar as vozes da OpenAI, cadastre uma key da OpenAI em Provedores (sem endereço próprio).",
+      "OPENAI_SHUTDOWN": "A OpenAI vai desligar estas vozes em 06/01/2027. Depois disso, os agentes que usam a OpenAI respondem em texto. Prefira a ElevenLabs.",
+      "READY": "Pronta",
+      "NOT_READY": "Sem key",
+      "PRICE_ELEVENLABS": "Cobrado por caractere lido (cerca de US$ 0,08 a cada 1.000 caracteres no modelo multilíngue).",
+      "PRICE_OPENAI": "Cobrado por caractere lido (estimativa de US$ 0,015 a cada 1.000 caracteres).",
+      "KEY": {
+        "PLACEHOLDER": "Cole aqui a API key da {provider}",
+        "CONFIRM_REMOVE": "Remover a key da {provider}? Os agentes que usam esta voz passam a responder em texto."
+      },
+      "ERRORS": {
+        "NO_KEY": "Cole a API key antes de testar.",
+        "INVALID_KEY": "A key foi recusada. Confira se copiou a key inteira.",
+        "NO_CREDITS": "A conta do serviço de voz está sem créditos.",
+        "RATE_LIMITED": "Muitos pedidos seguidos. Tente de novo em alguns minutos.",
+        "TIMEOUT": "O serviço de voz demorou demais para responder.",
+        "UNAVAILABLE": "O serviço de voz está fora do ar agora.",
+        "BAD_ANSWER": "O serviço de voz respondeu algo inesperado.",
+        "AUDIO_FORMAT": "O serviço de voz não devolveu um áudio válido.",
+        "VOICE_INVALID": "Escolha uma voz e uma velocidade da lista."
       }
     }
   }

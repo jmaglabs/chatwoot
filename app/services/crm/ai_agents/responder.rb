@@ -28,7 +28,8 @@
 # may read of the knowledge base (Crm::Ai::Context).
 #
 # An agent may also read the audios and see the photos of the customer (Crm::AiAgents::Media).
-# When it cannot, a person takes over: the agent never guesses what is in them.
+# When it cannot, a person takes over: the agent never guesses what is in them. It may
+# answer with a voice message (Crm::AiAgents::VoiceReply).
 #
 # An agent answers only the new conversations that pass its filters
 # (Crm::AiAgents::EntryFilter) and only in its hours: out of them the message is
@@ -114,6 +115,8 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
     result = read_and_ask(agent, transfers)
     return if result.nil?
 
+    # Read aloud before the lock, as the model call is (Respostas em áudio).
+    voice = @voice = Crm::AiAgents::VoiceReply.new(agent: agent, conversation: @conversation, message: @message, run: @run).prepare(result)
     next_agent = nil
     action_calls = []
     @conversation.with_lock do
@@ -128,6 +131,7 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
       action_calls = result.tool_calls if result.ok?
       next_agent = handle_result(agent, result, transfers)
     end
+    voice.discard
     # Card, case and follow-up writes run outside the conversation lock, only
     # when this answer was the one accounted.
     apply_actions(agent, action_calls) if action_calls.any?
@@ -277,8 +281,10 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
     @run.handoff(agent, reason)
   end
 
+  # As a voice message when the answer was read aloud, else in text.
   def deliver(agent, content)
-    rows = Crm::AiAgents.send_to_customer(agent: agent, conversation: @conversation, content: content, source_message_id: @message.id)
+    rows = @voice&.deliver(content) ||
+           Crm::AiAgents.send_to_customer(agent: agent, conversation: @conversation, content: content, source_message_id: @message.id)
     @run.replied(agent)
     @replied = true
     activity(agent).typing_until!(Array(rows).select(&:queued?).filter_map(&:scheduled_at).max)
