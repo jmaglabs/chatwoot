@@ -13,6 +13,7 @@ import ContactLabels from 'dashboard/components-next/Contacts/ContactLabels/Cont
 import ContactsForm from 'dashboard/components-next/Contacts/ContactsForm/ContactsForm.vue';
 import ConfirmContactDeleteDialog from 'dashboard/components-next/Contacts/ContactsForm/ConfirmContactDeleteDialog.vue';
 import ExportPersonDataDialog from 'dashboard/components-next/Contacts/ContactsForm/ExportPersonDataDialog.vue';
+import AnonymizeContactDialog from 'dashboard/components-next/Contacts/ContactsForm/AnonymizeContactDialog.vue';
 import ContactMarks from 'dashboard/routes/dashboard/conversation/contact/ContactMarks.vue';
 import Policy from 'dashboard/components/policy.vue';
 
@@ -32,6 +33,7 @@ const store = useStore();
 
 const confirmDeleteContactDialogRef = ref(null);
 const exportPersonDataDialogRef = ref(null);
+const anonymizeContactDialogRef = ref(null);
 
 const avatarFile = ref(null);
 const avatarUrl = ref('');
@@ -245,6 +247,26 @@ const handleAvatarDelete = async () => {
         />
       </div>
       <div
+        class="mb-8 flex w-full flex-col items-start gap-4 border-t border-n-strong pt-6"
+        data-testid="contact-anonymize-section"
+      >
+        <div class="flex flex-col gap-2">
+          <h6 class="text-base font-medium text-n-slate-12">
+            {{ t('LGPD.ANONYMIZE.TITLE') }}
+          </h6>
+          <span class="text-sm text-n-slate-11">
+            {{ t('LGPD.ANONYMIZE.DESCRIPTION') }}
+          </span>
+        </div>
+        <Button
+          :label="t('LGPD.ANONYMIZE.BUTTON')"
+          icon="i-lucide-user-x"
+          ruby
+          outline
+          @click="anonymizeContactDialogRef?.open()"
+        />
+      </div>
+      <div
         class="flex flex-col items-start w-full gap-4 pt-6 border-t border-n-strong"
       >
         <div class="flex flex-col gap-2">
@@ -264,6 +286,11 @@ const handleAvatarDelete = async () => {
       <ExportPersonDataDialog
         v-if="selectedContact?.id"
         ref="exportPersonDataDialogRef"
+        :contact-id="selectedContact.id"
+      />
+      <AnonymizeContactDialog
+        v-if="selectedContact?.id"
+        ref="anonymizeContactDialogRef"
         :contact-id="selectedContact.id"
       />
       <ConfirmContactDeleteDialog

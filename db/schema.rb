@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_27_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_27_160000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2758,6 +2758,41 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_27_100000) do
     t.index ["user_id"], name: "index_leaves_on_user_id"
   end
 
+  create_table "lgpd_anonymizations", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "contact_id", null: false
+    t.bigint "requested_by_id"
+    t.string "source", limit: 20, default: "manual", null: false
+    t.string "status", limit: 20, default: "pending", null: false
+    t.string "reason", limit: 500
+    t.jsonb "counts", default: {}, null: false
+    t.string "error_code", limit: 60
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "contact_id"], name: "index_lgpd_anonymizations_on_account_contact", unique: true
+    t.index ["account_id", "created_at"], name: "index_lgpd_anonymizations_on_account_created"
+    t.index ["requested_by_id"], name: "index_lgpd_anonymizations_on_requested_by_id"
+  end
+
+  create_table "lgpd_requests", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "contact_id"
+    t.bigint "created_by_id"
+    t.string "kind", limit: 20, null: false
+    t.string "status", limit: 20, default: "open", null: false
+    t.date "received_on", null: false
+    t.date "due_on", null: false
+    t.datetime "closed_at"
+    t.string "notes", limit: 1000
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "status", "due_on"], name: "index_lgpd_requests_on_account_status_due"
+    t.index ["contact_id"], name: "index_lgpd_requests_on_contact_id", where: "(contact_id IS NOT NULL)"
+    t.index ["created_by_id"], name: "index_lgpd_requests_on_created_by_id"
+  end
+
   create_table "macros", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "name", null: false
@@ -3686,6 +3721,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_27_100000) do
   add_foreign_key "data_exports", "users", column: "initiated_by_id", on_delete: :nullify
   add_foreign_key "inbound_webhook_jobs", "inbound_webhook_deliveries", on_delete: :cascade
   add_foreign_key "inboxes", "portals"
+  add_foreign_key "lgpd_anonymizations", "accounts", on_delete: :cascade
+  add_foreign_key "lgpd_anonymizations", "users", column: "requested_by_id", on_delete: :nullify
+  add_foreign_key "lgpd_requests", "accounts", on_delete: :cascade
+  add_foreign_key "lgpd_requests", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "mailbox_drafts", "accounts", on_delete: :cascade
   add_foreign_key "mailbox_drafts", "conversations", on_delete: :cascade
   add_foreign_key "mailbox_drafts", "inboxes", on_delete: :cascade

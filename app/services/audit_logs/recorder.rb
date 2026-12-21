@@ -34,6 +34,21 @@ class AuditLogs::Recorder
                      remote_address: ip)
     end
 
+    # Contato anonimizado (LGPD): quem pediu (ou a retenção automática), o motivo e as quantidades.
+    # Nunca o nome, o telefone ou o e-mail antigos.
+    def contact_anonymized(anonymization, ip)
+      contact = Contact.new(id: anonymization.contact_id)
+      write(contact, account_id: anonymization.account_id, user: anonymization.requested_by, action: 'anonymize',
+                     comment: anonymization.reason, remote_address: ip,
+                     audited_changes: { 'source' => anonymization.source, 'anonymization_id' => anonymization.id,
+                                        'counts' => anonymization.counts })
+    end
+
+    # Retenção automática (LGPD) ligada, desligada ou com outro prazo: changes = { 'enabled' => [antes, depois], 'months' => [...] }.
+    def lgpd_retention(account, user, ip, changes)
+      write(account, account_id: account.id, user: user, action: 'lgpd_retention', audited_changes: changes, remote_address: ip)
+    end
+
     # Chamada de ferramenta pelo servidor MCP: quem (robô), o quê e em qual
     # conversa. Nunca guarda o conteúdo das mensagens nem os argumentos.
     def mcp_call(bot, tool:, success:, conversation_id: nil, ip: nil)

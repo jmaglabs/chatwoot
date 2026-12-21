@@ -24,6 +24,9 @@ module AccountSettingsSchema
         'case_reminder_enabled': { 'type': %w[boolean null] },
         'case_reminder_interval_hours': { 'type': %w[integer null], 'minimum': 1, 'maximum': 168 },
         'case_reminder_max': { 'type': %w[integer null], 'minimum': 1, 'maximum': 10 },
+        # Automatic retention (LGPD, Lgpd::Retention). nil = off, 24 months.
+        'lgpd_retention_enabled': { 'type': %w[boolean null] },
+        'lgpd_retention_months': { 'type': %w[integer null], 'minimum': 6, 'maximum': 120 },
         'captain_auto_resolve_mode': { 'type': %w[string null], 'enum': ['evaluated', 'legacy', 'disabled', nil] },
         'conversation_required_attributes': {
           'type': %w[array null],

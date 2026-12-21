@@ -369,6 +369,7 @@
       "REPLY_SUGGESTION": "Sugestões de resposta para a equipe",
       "SETUP_ASSISTANT": "Configuração inicial",
       "TEST": "Testes de agentes",
+      "LGPD_RETENTION": "Retenção automática (LGPD)",
       "OTHER": "Outro trabalho da IA ({kind})"
     },
     "SUMMARY": {
@@ -378,6 +379,7 @@
       "INSTRUCTIONS": "e não sugeriu instruções | e sugeriu {n} instrução | e sugeriu {n} instruções",
       "AUDITED": "Avaliou {n} atendimentos | Avaliou {n} atendimento | Avaliou {n} atendimentos",
       "SEARCHED": "Fez {n} buscas na web | Fez {n} busca na web | Fez {n} buscas na web",
+      "ANONYMIZED": "Não anonimizou contatos | Anonimizou {n} contato parado | Anonimizou {n} contatos parados",
       "ITEMS": "{n} itens | {n} item | {n} itens"
     },
     "GROUPED": {

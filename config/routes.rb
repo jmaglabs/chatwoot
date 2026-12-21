@@ -409,8 +409,14 @@ Rails.application.routes.draw do
               resources :notes
               resource :crm_opt_out, only: [:show, :create, :destroy]
               resource :crm_lead, only: [:show, :create, :destroy]
+              resource :anonymization, only: [:show, :create]
               get :attachments, to: 'attachments#index'
             end
+          end
+          namespace :lgpd do
+            resource :retention, only: [:show, :update], controller: 'retention'
+            resources :requests, only: [:index, :create, :update]
+            resources :anonymizations, only: [:index]
           end
           resources :data_exports, only: [:index, :show, :create] do
             post :preview, on: :collection

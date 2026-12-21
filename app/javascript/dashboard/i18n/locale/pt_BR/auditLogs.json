@@ -37,7 +37,7 @@
         "AI_BUDGET": "Configurações da IA",
         "AI_KEYS": "Keys de IA",
         "CRM_GOALS": "Metas de vendas",
-        "PERSON_EXPORTS": "Dados da pessoa (exportações)",
+        "PERSON_EXPORTS": "Dados da pessoa (LGPD)",
         "EXTERNAL_AI": "IA externa (agentes de IA)",
         "AI_AGENT_INBOXES": "Agentes de IA das caixas",
         "AI_ROUTER_INBOXES": "Roteadores de IA das caixas",
@@ -134,7 +134,10 @@
       "BOTS_PRIVATE_NOTES_OFF": "O {agentName} impediu que robôs externos leiam notas privadas",
       "MODULES_ON": "{agentName} (super admin) ligou módulos da conta: {enabled}",
       "MODULES_OFF": "{agentName} (super admin) desligou módulos da conta: {disabled}",
-      "MODULES_BOTH": "{agentName} (super admin) alterou os módulos da conta. Ligados: {enabled}. Desligados: {disabled}"
+      "MODULES_BOTH": "{agentName} (super admin) alterou os módulos da conta. Ligados: {enabled}. Desligados: {disabled}",
+      "LGPD_RETENTION_ON": "{agentName} ligou a retenção automática (LGPD), com prazo de {months} meses",
+      "LGPD_RETENTION_OFF": "{agentName} desligou a retenção automática (LGPD)",
+      "LGPD_RETENTION_MONTHS": "{agentName} mudou o prazo da retenção automática (LGPD) para {months} meses"
     },
     "CONVERSATION": {
       "DELETE": "{agentName} excluiu a conversa #{id}",
@@ -166,7 +169,9 @@
     },
     "CONTACT": {
       "PERSON_EXPORT": "{agentName} pediu os dados pessoais do contato #{id} (exportação #{exportId})",
-      "PERSON_EXPORT_DOWNLOAD": "{agentName} baixou os dados pessoais do contato #{id} (exportação #{exportId})"
+      "PERSON_EXPORT_DOWNLOAD": "{agentName} baixou os dados pessoais do contato #{id} (exportação #{exportId})",
+      "ANONYMIZE": "{agentName} anonimizou o contato #{id} (LGPD)",
+      "ANONYMIZE_RETENTION": "A retenção automática anonimizou o contato #{id} (LGPD)"
     },
     "CRM_AI_MCP_ACCESS": {
       "ADD": "{agentName} criou um acesso para uma IA externa configurar os agentes: {accessName}",

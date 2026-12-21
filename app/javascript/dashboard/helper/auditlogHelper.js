@@ -67,6 +67,12 @@ const translationKeys = {
   // Dados de uma pessoa (LGPD): só o número do contato, nunca nome, telefone ou e-mail.
   'contact:person_export': `AUDIT_LOGS.CONTACT.PERSON_EXPORT`,
   'contact:person_export_download': `AUDIT_LOGS.CONTACT.PERSON_EXPORT_DOWNLOAD`,
+  // Contato anonimizado (LGPD): por um admin ou pela retenção automática.
+  'contact:anonymize': `AUDIT_LOGS.CONTACT.ANONYMIZE`,
+  'contact:anonymize:retention': `AUDIT_LOGS.CONTACT.ANONYMIZE_RETENTION`,
+  'account:lgpd_retention:on': `AUDIT_LOGS.ACCOUNT.LGPD_RETENTION_ON`,
+  'account:lgpd_retention:off': `AUDIT_LOGS.ACCOUNT.LGPD_RETENTION_OFF`,
+  'account:lgpd_retention:months': `AUDIT_LOGS.ACCOUNT.LGPD_RETENTION_MONTHS`,
   'agentbot:mcp_call': `AUDIT_LOGS.AGENT_BOT.MCP_CALL`,
   'agentbot:mcp_call:failed': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_FAILED`,
   'agentbot:mcp_call:conversation': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_CONVERSATION`,
@@ -341,6 +347,14 @@ const isTypingIndicatorChange = (auditableType, action, changes) =>
   action === 'update' &&
   Array.isArray(changes?.ai_typing_indicator);
 
+// Automatic retention (LGPD): { enabled: [before, after], months: [before, after] }.
+const lgpdRetentionSuffix = changes => {
+  if (Array.isArray(changes?.enabled)) {
+    return changes.enabled[1] ? ':on' : ':off';
+  }
+  return ':months';
+};
+
 // actorLabel(kind, userId): the name shown for 'system', 'super_admin' or a
 // 'removed' user; the page passes the translated labels.
 export function generateTranslationPayload(
@@ -375,6 +389,12 @@ export function generateTranslationPayload(
   // Exportar conversa (PDF) ou dados da pessoa: pedido e download, com o número da exportação.
   if (isConversationExport || action.startsWith('person_export')) {
     translationPayload.exportId = auditLogItem.audited_changes?.export_id;
+  }
+
+  if (auditableType === 'account' && action === 'lgpd_retention') {
+    translationPayload.months = extractAttrChange(
+      auditLogItem.audited_changes?.months
+    );
   }
 
   if (auditableType === 'message' && action === 'destroy') {
@@ -510,6 +530,16 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
 
   if (auditableType === 'inbox' && action === 'secret_revealed') {
     logActionKey += `:${auditLogItem.audited_changes?.field}`;
+  }
+
+  if (auditableType === 'contact' && action === 'anonymize') {
+    if (auditLogItem.audited_changes?.source === 'retention') {
+      logActionKey += ':retention';
+    }
+  }
+
+  if (auditableType === 'account' && action === 'lgpd_retention') {
+    logActionKey += lgpdRetentionSuffix(auditLogItem.audited_changes);
   }
 
   if (auditableType === 'agentbot' && action === 'mcp_call') {

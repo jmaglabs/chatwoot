@@ -405,6 +405,47 @@ describe('Helper functions', () => {
     });
   });
 
+  describe('anonymization and retention (LGPD)', () => {
+    const anonymized = source => ({
+      auditable_type: 'Contact',
+      auditable_id: 12,
+      action: 'anonymize',
+      user_id: source === 'manual' ? 1 : null,
+      audited_changes: { source, anonymization_id: 3, counts: { messages: 4 } },
+    });
+
+    it('describes a contact anonymized by an admin or by the retention', () => {
+      expect(generateLogActionKey(anonymized('manual'))).toBe(
+        'AUDIT_LOGS.CONTACT.ANONYMIZE'
+      );
+      expect(generateLogActionKey(anonymized('retention'))).toBe(
+        'AUDIT_LOGS.CONTACT.ANONYMIZE_RETENTION'
+      );
+      expect(
+        generateTranslationPayload(anonymized('manual'), agentList)
+      ).toEqual({ agentName: 'Agent 1', id: 12 });
+    });
+
+    it.each([
+      [{ enabled: [false, true], months: [24, 24] }, 'ON', 24],
+      [{ enabled: [true, false] }, 'OFF', undefined],
+      [{ months: [24, 36] }, 'MONTHS', 36],
+    ])('describes the retention change %j', (changes, suffix, months) => {
+      const item = {
+        auditable_type: 'Account',
+        auditable_id: 2,
+        action: 'lgpd_retention',
+        user_id: 1,
+        audited_changes: changes,
+      };
+
+      expect(generateLogActionKey(item)).toBe(
+        `AUDIT_LOGS.ACCOUNT.LGPD_RETENTION_${suffix}`
+      );
+      expect(generateTranslationPayload(item, agentList).months).toBe(months);
+    });
+  });
+
   describe('MCP calls of a bot', () => {
     const mcpCall = changes => ({
       auditable_type: 'AgentBot',
