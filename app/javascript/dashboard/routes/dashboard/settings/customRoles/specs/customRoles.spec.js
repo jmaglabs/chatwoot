@@ -40,7 +40,13 @@ const slots = names => ({
 
 const mountPage = async (roles = [sales, support]) => {
   CustomRoleAPI.get.mockResolvedValue({ data: roles });
-  const wrapper = mount(Index, {
+  // The settings keep the page alive.
+  const page = {
+    components: { Index },
+    props: { open: { type: Boolean, default: true } },
+    template: '<keep-alive><Index v-if="open" /></keep-alive>',
+  };
+  const wrapper = mount(page, {
     global: {
       plugins: [createStore({ modules: { customRole } })],
       directives: { tooltip: {} },
@@ -187,6 +193,32 @@ describe('Funções', () => {
     select.vm.$emit('update:modelValue', 4);
     await confirm(wrapper, DELETE);
     expect(CustomRoleAPI.delete).toHaveBeenCalledWith(3, 4);
+  });
+
+  it('shows who got the role in the meantime when the page comes back', async () => {
+    const wrapper = await mountPage();
+    await wrapper.setProps({ open: false });
+    CustomRoleAPI.get.mockResolvedValue({
+      data: [sales, { ...support, people_count: 1 }],
+    });
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+
+    expect(row(wrapper, 1).text()).toContain('CUSTOM_ROLE.PEOPLE 1');
+  });
+
+  it('asks where the people go when someone got the role after it opened', async () => {
+    const wrapper = await mountPage();
+    await run(wrapper, 1, 'delete');
+    CustomRoleAPI.delete.mockRejectedValueOnce(new Error('in use'));
+    CustomRoleAPI.get.mockResolvedValue({
+      data: [sales, { ...support, people_count: 1 }],
+    });
+    await confirm(wrapper, DELETE);
+    expect(wrapper.findComponent({ name: 'Select' }).exists()).toBe(true);
+
+    await confirm(wrapper, DELETE);
+    expect(CustomRoleAPI.delete).toHaveBeenLastCalledWith(4, 'agent');
   });
 
   it('deletes a role without people right away', async () => {
