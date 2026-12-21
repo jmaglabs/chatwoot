@@ -321,6 +321,7 @@ Rails.application.routes.draw do
             end
             scope module: :conversations do
               resources :messages, only: [:index, :create, :destroy, :update] do
+                resource :reaction, only: [:create, :destroy], controller: 'message_reactions'
                 member do
                   post :translate
                   post :retry

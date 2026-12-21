@@ -21,6 +21,7 @@ properties:
         "contact_updated",
         "message_created",
         "message_updated",
+        "message_reaction_updated",
         "webwidget_triggered",
         "conversation_typing_on",
         "conversation_typing_off",

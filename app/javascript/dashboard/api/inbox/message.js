@@ -113,6 +113,19 @@ class MessageApi extends ApiClient {
     return axios.delete(`${this.url}/${conversationID}/messages/${messageId}`);
   }
 
+  react(conversationId, messageId, emoji) {
+    return axios.post(
+      `${this.url}/${conversationId}/messages/${messageId}/reaction`,
+      { emoji }
+    );
+  }
+
+  removeReaction(conversationId, messageId) {
+    return axios.delete(
+      `${this.url}/${conversationId}/messages/${messageId}/reaction`
+    );
+  }
+
   retry(conversationID, messageId) {
     return axios.post(
       `${this.url}/${conversationID}/messages/${messageId}/retry`
