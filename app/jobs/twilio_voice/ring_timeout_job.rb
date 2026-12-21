@@ -1,6 +1,8 @@
 # Safety net of a Twilio call nobody picked up:
 #   inbound `ringing` after ring_seconds, or `accepting` when the agent's browser never joined:
 #     the customer hears a short message and the call ends (REST update of the customer leg), logged as missed;
+#     a call the AI passed on goes back to the AI to take a message instead, when the inbox wants it
+#     (TwilioVoice::Ai::Message);
 #   outbound `dialing` when the browser never reached the TwiML App, or the customer leg hung:
 #     the call is closed as missed (and ended at Twilio when it exists).
 # The agents' ringer and "Chamando…" stop through the updated event.
@@ -10,6 +12,7 @@ class TwilioVoice::RingTimeoutJob < ApplicationJob
   def perform(call_id)
     call = TwilioVoiceCall.find_by(id: call_id)
     return if call.blank? || !stale?(call)
+    return if call.ringing? && TwilioVoice::Ai::Message.new(call).start!
     return unless call.finish!(status: 'missed')
 
     end_at_twilio(call)

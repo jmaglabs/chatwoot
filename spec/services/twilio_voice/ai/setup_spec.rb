@@ -64,4 +64,24 @@ RSpec.describe TwilioVoice::Ai::Setup do
                                           'end_call', '## Now', 'Atenda a Loja Exemplo.')
     expect(setup.tools.pluck(:name)).to eq(%w[transfer_to_human end_call])
   end
+
+  describe 'taking a message after a transfer nobody answered' do
+    let(:conversation) { create(:conversation, account: account, inbox: channel.inbox) }
+    let(:message_setup) { described_class.new(channel: channel, conversation: conversation, mode: described_class::MESSAGE_MODE) }
+
+    before do
+      conversation.contact.update!(phone_number: '+5511999990001')
+      CrmAiHandoff.create!(account_id: account.id, conversation: conversation, crm_ai_agent: agent, reason: 'customer_asked', status: 'open')
+      channel.update!(ai_voice_settings: { greeting: 'Olá, aqui é a Sofia.' })
+    end
+
+    it 'answers the conversation it passed on, with only the message rules and the end tool' do
+      expect(message_setup).to be_message
+      expect(message_setup.problem).to be_nil
+      expect(message_setup.greeting).to be_nil
+      expect(message_setup.instructions).to include('Nobody of the team could answer', 'calling from +5511999990001')
+      expect(message_setup.instructions).not_to include('transfer_to_human')
+      expect(message_setup.tools.pluck(:name)).to eq(%w[end_call])
+    end
+  end
 end

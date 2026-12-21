@@ -36,6 +36,17 @@ RSpec.describe TwilioVoice::RingTimeoutJob do
     expect(call.reload.status).to eq('ringing')
   end
 
+  it 'gives a call the AI passed on back to the AI to take a message when nobody picked it up' do
+    call = create(:twilio_voice_call, inbox: inbox, provider_call_id: 'CAai', created_at: 3.minutes.ago)
+    message = instance_double(TwilioVoice::Ai::Message, start!: true)
+    allow(TwilioVoice::Ai::Message).to receive(:new).with(call).and_return(message)
+
+    described_class.perform_now(call.id)
+
+    expect(message).to have_received(:start!)
+    expect(call.reload.status).to eq('ringing')
+  end
+
   it 'closes an accepted call whose agent never joined' do
     call = create(:twilio_voice_call, inbox: inbox, provider_call_id: 'CAaccepted', status: 'accepting',
                                       details: { 'accepted_at' => 40.seconds.ago.to_i })

@@ -500,6 +500,9 @@ Rails.application.routes.draw do
               post :meta_sip_off
             end
             resource :whatsapp_secret, only: [:show], controller: 'inboxes/whatsapp_secrets'
+            resource :twilio_voice_ai_test, only: [:create], controller: 'inboxes/twilio_voice_ai_tests' do
+              post :finish
+            end
             resource :whatsapp_business_profile, only: [:update], controller: 'inboxes/whatsapp_business_profiles'
             resources :whatsapp_flows, only: [:index, :create, :update, :destroy], controller: 'inboxes/whatsapp_flows' do
               post :sync, on: :collection

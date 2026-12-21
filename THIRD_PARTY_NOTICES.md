@@ -9,6 +9,8 @@ Code in this fork adapted from other open source projects, with their licenses.
   interruption with Twilio marks, `clear` and `conversation.item.truncate`, usage accounting) and
   `app/services/twilio_voice/ai/pricing.rb` (cost from the `usage` of `response.done`).
   The logic was ported from TypeScript (`packages/voice-engine/src/engines/openai-realtime.ts`) to Ruby.
+  `app/services/twilio_voice/ai/message.rb` follows the DeskVoice idea of sending an unanswered
+  transfer back to the AI to take a message (behaviour only, written from scratch for this fork).
 - License: MIT
 
 ```

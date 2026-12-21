@@ -56,9 +56,13 @@ class TwilioVoiceCall < ApplicationRecord
     handed_off_at.present? ? Time.zone.at(handed_off_at.to_i) : created_at
   end
 
-  # The AI answered and no agent took the call (yet).
+  # The AI answered and never passed the call on (a call passed on and missed only got a message from it).
   def answered_by_ai?
-    inbound? && agent_id.nil? && details.dig('ai', 'started_at').present?
+    inbound? && agent_id.nil? && details.dig('ai', 'started_at').present? && details.dig('ai', 'handed_off_at').blank?
+  end
+
+  def ai_message?
+    inbound? && agent_id.nil? && details.dig('ai', 'mode') == 'message'
   end
 
   def inbound?
