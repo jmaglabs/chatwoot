@@ -50,6 +50,8 @@ const buildRouter = () =>
       ...[
         ['crm_ai_agents_index', 'ai-agents', adminOnly],
         ['crm_ai_routers_index', 'ai-routers', adminOnly],
+        ['crm_ai_tools_index', 'ai-tools', adminOnly],
+        ['settings_ai', 'settings/ai', adminOnly],
         ['crm_ai_knowledge', 'ai-knowledge', adminOnly],
         ['crm_ai_memory', 'ai-memory', adminOnly],
         [
@@ -212,6 +214,26 @@ describe('NavHub', () => {
     const hrefs = agent.findAll('a').map(a => a.attributes('href'));
     expect(hrefs).toContain('/app/accounts/7/followups/queue');
     expect(hrefs).not.toContain('/app/accounts/7/followups');
+  });
+
+  it('lists the AI screens out of the sidebar as cards, for administrators only', async () => {
+    const cardOf = (w, href) =>
+      w.findAll('a').find(a => a.attributes('href') === href);
+    const admin = await mountHub();
+    [
+      ['/app/accounts/7/ai-tools', en.NAV_HUB.ITEMS.AI_TOOLS],
+      ['/app/accounts/7/ai-knowledge', en.NAV_HUB.ITEMS.AI_KNOWLEDGE],
+      ['/app/accounts/7/ai-activity', en.NAV_HUB.ITEMS.AI_ACTIVITY],
+      ['/app/accounts/7/settings/ai', en.NAV_HUB.ITEMS.AI_SETTINGS],
+    ].forEach(([href, { TITLE, DESCRIPTION }]) => {
+      const card = cardOf(admin, href);
+      expect(card.text()).toContain(TITLE);
+      expect(card.text()).toContain(DESCRIPTION);
+    });
+    const agent = await mountHub({ isAdmin: false });
+    const hrefs = agent.findAll('a').map(a => a.attributes('href'));
+    expect(hrefs).not.toContain('/app/accounts/7/ai-tools');
+    expect(hrefs).not.toContain('/app/accounts/7/settings/ai');
   });
 
   it('respects feature flags of the target route', async () => {

@@ -78,6 +78,7 @@ const AI_META = { featureFlag: 'ai_agents', permissions: ['administrator'] };
 [
   'crm_ai_agents_index',
   'crm_ai_routers_index',
+  'crm_ai_tools_index',
   'crm_ai_knowledge',
   'crm_ai_memory',
   'crm_ai_runs',
@@ -88,6 +89,7 @@ const AI_META = { featureFlag: 'ai_agents', permissions: ['administrator'] };
 ].forEach(name => {
   ROUTE_META[name] = AI_META;
 });
+ROUTE_META.settings_ai = { permissions: ['administrator'] };
 
 const DEFAULT_META = { permissions: ['administrator', 'agent'] };
 
@@ -182,6 +184,7 @@ describe('useGoToCommands', () => {
     expect(commands.map(cmd => cmd.id)).toEqual([
       'goto_ai_agents',
       'goto_ai_routers',
+      'goto_ai_tools',
       'goto_ai_knowledge',
       'goto_ai_memory',
       'goto_ai_runs',
@@ -189,11 +192,13 @@ describe('useGoToCommands', () => {
       'goto_ai_audit',
       'goto_ai_audit_conversations',
       'goto_ai_history',
+      'goto_ai_settings',
     ]);
-    expect(new Set(commands.map(cmd => cmd.icon)).size).toBe(9);
+    expect(new Set(commands.map(cmd => cmd.icon)).size).toBe(11);
 
+    // The AI keys serve every AI feature, so their page has no AI flag.
     disabledFeatures = ['ai_agents'];
-    expect(aiCommands()).toEqual([]);
+    expect(aiCommands().map(cmd => cmd.id)).toEqual(['goto_ai_settings']);
     disabledFeatures = [];
     userPermissions = ['agent'];
     expect(aiCommands()).toEqual([]);
