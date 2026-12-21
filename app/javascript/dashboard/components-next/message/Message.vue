@@ -49,6 +49,7 @@ import MessageError from './MessageError.vue';
 import ForwardEmailPanel from './forward/ForwardEmailPanel.vue';
 import ForwardedEmailBanner from './forward/ForwardedEmailBanner.vue';
 import ContextMenu from 'dashboard/modules/conversations/components/MessageContextMenu.vue';
+import { isKnownBlacklisted } from 'dashboard/composables/useContactBlacklist';
 import MessageReactions from './reactions/MessageReactions.vue';
 import { canReactTo, REACTION_SIDES } from './reactions/constants';
 import { useBranding } from 'shared/composables/useBranding';
@@ -408,7 +409,10 @@ const isMessageDeleted = computed(() => {
 });
 
 const reactionsRef = useTemplateRef('reactionsRef');
-const canReact = computed(() => canReactTo(props, inbox.value));
+// Whoever is in the blacklist receives nothing, not even a reaction.
+const canReact = computed(
+  () => canReactTo(props, inbox.value) && !isKnownBlacklisted(props.sender?.id)
+);
 const currentReaction = computed(
   () =>
     props.reactions.find(({ side }) => side === REACTION_SIDES.BUSINESS)

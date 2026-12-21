@@ -20,6 +20,8 @@ class MessageReactions::SendService
   def deliver(emoji)
     reason = MessageReactions::Eligibility.new(message: message).refusal
     refuse(reason) if reason
+    # A reaction reaches the person too, and whoever is in the blacklist receives nothing.
+    raise MessageReactions::Refused, I18n.t('contact_blacklist.errors.message') if ContactBlacklist.blocked?(message.conversation.contact)
 
     MessageReactions::Recorder.new(message: message, side: :business).send_out(emoji: emoji, user: user) do
       message.inbox.channel.send_reaction(message.conversation.contact_inbox.source_id, message.source_id, emoji)
