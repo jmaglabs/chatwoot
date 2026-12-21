@@ -119,7 +119,9 @@ class PaymentRequests::SendService
   end
 
   # "Freios de envio": emergency pause of the account and sending hours of the inbox.
+  # The blacklist comes first: no pause or schedule makes it go out later.
   def brakes_blocked_reason
+    return ContactBlacklist::CODE if ContactBlacklist.blocked?(@conversation.contact)
     return 'account_paused' if CrmSendSetting.paused?(@conversation.account_id)
 
     guard = @conversation.inbox.crm_send_guard

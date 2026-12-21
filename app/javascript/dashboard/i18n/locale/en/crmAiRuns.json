@@ -248,6 +248,10 @@
         "WHAT": "The customer asked not to get automated messages.",
         "DO": "Answer from the conversation, if needed."
       },
+      "CONTACT_BLACKLISTED": {
+        "WHAT": "The contact is in the blacklist.",
+        "DO": "The AI does not answer people in the blacklist. An administrator can take the contact out."
+      },
       "CONTACT_BLOCKED": {
         "WHAT": "The contact is blocked.",
         "DO": "Unblock the contact if you want to talk to them."

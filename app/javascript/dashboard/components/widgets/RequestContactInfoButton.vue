@@ -122,7 +122,9 @@ const requestContactInfo = async () => {
     await store.dispatch('requestContactInfo', conversationId);
   } catch (error) {
     if (currentChat.value.id !== conversationId) return;
-    useAlert(error?.response?.data?.error || t('CONVERSATION.MESSAGE_ERROR'));
+    const { status, data } = error?.response || {};
+    const reason = data?.error || (status === 422 && data?.message);
+    useAlert(reason || t('CONVERSATION.MESSAGE_ERROR'));
     fetchAvailability();
   } finally {
     isRequesting.value = false;

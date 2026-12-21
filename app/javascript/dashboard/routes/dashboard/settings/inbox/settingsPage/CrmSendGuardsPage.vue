@@ -49,6 +49,7 @@ const ERROR_CODES = [
   'inbox_missing',
   'inbox_disconnected',
   'contact_blocked',
+  'contact_blacklisted',
   'messaging_window_closed',
   'message_invalid',
   'contact_opted_out',
