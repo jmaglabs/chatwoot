@@ -106,20 +106,18 @@ class Notification < ApplicationRecord
       'sla_missed_resolution' => 'notifications.notification_title.sla_missed_resolution',
       'conversation_reminder' => 'notifications.notification_title.conversation_reminder',
       'support_case_opened' => 'notifications.notification_title.support_case_opened',
-      'support_case_stale' => 'notifications.notification_title.support_case_stale'
+      'support_case_stale' => 'notifications.notification_title.support_case_stale',
+      'voice_call_missed' => 'notifications.notification_title.voice_call_missed'
     }
 
     i18n_key = notification_title_map[notification_type]
     return '' unless i18n_key
     return call_permission_title if secondary_actor.try(:call_permission_reply?)
 
-    if notification_type == 'conversation_creation'
+    if %w[conversation_creation voice_call_missed].include?(notification_type)
       I18n.t(i18n_key, display_id: conversation.display_id, inbox_name: primary_actor.inbox.name)
-    elsif %w[conversation_assignment assigned_conversation_new_message participating_conversation_new_message
-             conversation_mention conversation_reminder support_case_opened support_case_stale].include?(notification_type)
-      I18n.t(i18n_key, display_id: conversation.display_id)
     else
-      I18n.t(i18n_key, display_id: primary_actor.display_id)
+      I18n.t(i18n_key, display_id: conversation.display_id)
     end
   end
   # rubocop:enable Metrics/MethodLength
@@ -131,11 +129,13 @@ class Notification < ApplicationRecord
     when 'assigned_conversation_new_message', 'participating_conversation_new_message', 'conversation_mention'
       message_body(secondary_actor)
     when 'conversation_assignment', 'sla_missed_next_response', 'sla_missed_resolution'
-      message_body((conversation.messages.incoming.last || conversation.messages.outgoing.last))
+      message_body(last_message)
     when 'conversation_reminder'
       reminder_body(secondary_actor)
     when *CASE_TYPES
       secondary_actor.try(:title).to_s.truncate_words(10)
+    when 'voice_call_missed'
+      secondary_actor.try(:missed_notice_text).to_s
     else
       ''
     end
@@ -159,6 +159,10 @@ class Notification < ApplicationRecord
 
     CrmAiHandoff.alerts.exists?(account_id: account_id, conversation_id: primary_actor_id) ||
       SupportCase.unacknowledged.exists?(conversation_id: primary_actor_id)
+  end
+
+  def last_message
+    conversation.messages.incoming.last || conversation.messages.outgoing.last
   end
 
   def message_body(actor)

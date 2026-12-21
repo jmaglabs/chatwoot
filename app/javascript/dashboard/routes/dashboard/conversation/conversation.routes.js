@@ -81,6 +81,20 @@ export default {
         conversationType: 'webmail',
       }),
     },
+    // The conversation behind a phone call, opened from "Ligações": the recording,
+    // the summary and the message of the caller. Phone calls are in no list of "Conversas".
+    {
+      path: frontendURL(
+        'accounts/:accountId/calls/conversations/:conversation_id'
+      ),
+      name: 'call_conversation',
+      meta: { permissions: CONVERSATION_PERMISSIONS },
+      component: ConversationView,
+      props: route => ({
+        conversationId: route.params.conversation_id,
+        conversationType: 'calls',
+      }),
+    },
     {
       path: frontendURL('accounts/:accountId/inbox/:inbox_id'),
       name: 'inbox_dashboard',

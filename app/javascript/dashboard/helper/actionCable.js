@@ -297,6 +297,8 @@ class ActionCableConnector extends BaseActionCableConnector {
       this.notifyWebmail(data);
       return;
     }
+    // Phone calls live in "Ligações".
+    if (this.inboxChannelOf(data) === INBOX_TYPES.TWILIO_VOICE) return;
     this.app.$store.dispatch('addConversation', data);
     this.fetchConversationStats();
   };
@@ -307,10 +309,12 @@ class ActionCableConnector extends BaseActionCableConnector {
     this.notifyWebmail(data);
   };
 
-  isEmailInboxEvent = data => {
+  inboxChannelOf = data => {
     const getInbox = this.app.$store.getters['inboxes/getInbox'];
-    return getInbox?.(data?.inbox_id)?.channel_type === INBOX_TYPES.EMAIL;
+    return getInbox?.(data?.inbox_id)?.channel_type;
   };
+
+  isEmailInboxEvent = data => this.inboxChannelOf(data) === INBOX_TYPES.EMAIL;
 
   // The Webmail mailbox has its own lists, so it only needs to know that
   // something changed in an email inbox and refreshes itself.

@@ -49,6 +49,9 @@ export const isOnParticipatingView = ({ route: { name: routeName } }) => {
 export const isOnWebmailView = ({ route: { name } }) =>
   ['webmail_dashboard', 'webmail_conversation'].includes(name);
 
+export const isOnCallsView = ({ route: { name } }) =>
+  ['call_log', 'call_conversation'].includes(name);
+
 export const isOnFoldersView = ({ route: { name: routeName } }) => {
   const FOLDER_ROUTES = [
     'folder_conversations',

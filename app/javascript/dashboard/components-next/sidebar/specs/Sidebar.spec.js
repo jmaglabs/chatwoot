@@ -125,7 +125,7 @@ const buildRouter = () =>
     ],
   });
 
-const buildStore = (role, inboxes = []) =>
+const buildStore = (role, inboxes = [], allUnread = 0) =>
   createStore({
     getters: {
       getCurrentAccountId: () => 1,
@@ -134,7 +134,7 @@ const buildStore = (role, inboxes = []) =>
       'accounts/isFeatureEnabledonAccount': () => () => false,
       'accounts/isRTL': () => false,
       'globalConfig/isACustomBrandedInstance': () => false,
-      'conversationUnreadCounts/getAllUnreadCount': () => 0,
+      'conversationUnreadCounts/getAllUnreadCount': () => allUnread,
       'crmAlerts/getOpenCount': () => 0,
       'conversationUnreadCounts/getFolderUnreadCount': () => () => 0,
       'conversationUnreadCounts/getInboxUnreadCount': () => () => 0,
@@ -181,6 +181,7 @@ const mountSidebar = async ({
   offFlags = [],
   inboxes = [],
   auditShared = false,
+  allUnread = 0,
 } = {}) => {
   CrmAiAuditAPI.mySummary.mockReset();
   CrmAiAuditAPI.mySummary.mockResolvedValue({
@@ -200,7 +201,7 @@ const mountSidebar = async ({
   const router = buildRouter();
   await router.push('/');
   await router.isReady();
-  const store = buildStore(role, inboxes);
+  const store = buildStore(role, inboxes, allUnread);
   vi.spyOn(store, 'dispatch').mockResolvedValue();
   const wrapper = shallowMount(Sidebar, {
     global: {
@@ -531,7 +532,7 @@ describe('Sidebar sections', () => {
     const wrapper = await mountSidebar({ role: 'agent' });
     expect(groupNamed(wrapper, 'Call Log').props()).toMatchObject({
       to: { name: 'call_log' },
-      activeOn: ['call_log'],
+      activeOn: ['call_log', 'call_conversation'],
     });
   });
 
@@ -674,5 +675,51 @@ describe('Sidebar sections', () => {
     expect(updateUISettings).toHaveBeenLastCalledWith({
       sidebar_folded_sections: [],
     });
+  });
+});
+
+describe('Sidebar conversations', () => {
+  const PHONE = {
+    id: 12,
+    name: 'Telefone',
+    channel_type: 'Channel::TwilioVoice',
+  };
+  const EMAIL = { id: 4, name: 'E-mail', channel_type: 'Channel::Email' };
+  const WHATSAPP = { id: 3, name: 'Vendas', channel_type: 'Channel::Whatsapp' };
+  const conversationItem = (wrapper, name) =>
+    groupNamed(wrapper, 'Conversation')
+      .props('children')
+      .find(child => child.name === name);
+
+  it('lists only the inboxes with conversations in "Canais"', async () => {
+    const wrapper = await mountSidebar({ inboxes: [PHONE, EMAIL, WHATSAPP] });
+    const channels = conversationItem(wrapper, 'Channels').children;
+    expect(channels.map(({ label }) => label)).toEqual(['Vendas']);
+    expect(itemsOf(wrapper, 'service')).toEqual(
+      expect.arrayContaining(['Twilio Dialer', 'Call Log', 'Webmail'])
+    );
+  });
+
+  // SidebarSubGroup hides a group without children.
+  it('leaves "Canais" without children when there are only phone and email inboxes', async () => {
+    const wrapper = await mountSidebar({ inboxes: [PHONE, EMAIL] });
+    expect(conversationItem(wrapper, 'Channels').children).toEqual([]);
+  });
+
+  // The server already leaves emails and phone calls out of the total.
+  it('shows the total of the server on "Todas as conversas"', async () => {
+    const wrapper = await mountSidebar({
+      inboxes: [PHONE, EMAIL, WHATSAPP],
+      allUnread: 5,
+    });
+    expect(conversationItem(wrapper, 'All').badgeCount).toBe(5);
+  });
+
+  it('lights "Ligações" while a phone call is open', async () => {
+    const wrapper = await mountSidebar({ inboxes: [PHONE] });
+    expect(groupNamed(wrapper, 'Call Log').props('activeOn')).toEqual([
+      'call_log',
+      'call_conversation',
+    ]);
   });
 });

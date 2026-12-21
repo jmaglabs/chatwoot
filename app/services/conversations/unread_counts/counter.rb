@@ -146,19 +146,21 @@ class Conversations::UnreadCounts::Counter
     @account_user ||= account.account_users.find_by(user_id: user.id)
   end
 
+  # Without the phone inboxes: their conversations are read in Ligações and
+  # never count as unread conversations.
   def visible_inbox_ids
-    @visible_inbox_ids ||= if account_user&.administrator?
-                             account.inboxes.pluck(:id)
-                           else
-                             agent_inbox_ids
-                           end
+    @visible_inbox_ids ||= begin
+      inboxes = account_user&.administrator? ? account.inboxes : agent_inboxes
+      inboxes.where.not(channel_type: Conversations::ChannelRule::PHONE_CHANNEL_TYPES).pluck(:id)
+    end
   end
 
   # Without the Webmail, its inboxes are out of the counts.
-  def agent_inbox_ids
+  def agent_inboxes
     inboxes = user.inboxes.where(account_id: account.id)
-    inboxes = inboxes.where.not(id: Conversations::ChannelRule.email_inbox_ids(account)) if account_user && !account_user.allowed?('webmail_view')
-    inboxes.pluck(:id)
+    return inboxes if account_user.nil? || account_user.allowed?('webmail_view')
+
+    inboxes.where.not(id: Conversations::ChannelRule.email_inbox_ids(account))
   end
 
   def email_inbox_ids = @email_inbox_ids ||= Conversations::ChannelRule.email_inbox_ids(account).pluck(:id)

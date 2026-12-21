@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useToggle } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import { useMapGetter } from 'dashboard/composables/store.js';
+import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -37,7 +38,11 @@ const searchQuery = ref('');
 const inboxesList = useMapGetter('inboxes/getInboxes');
 
 const inboxesSection = computed(() => {
-  const inboxes = inboxesList.value?.map(inbox => {
+  // Phone calls are searched in "Ligações".
+  const listed = inboxesList.value?.filter(
+    inbox => inbox.channel_type !== INBOX_TYPES.TWILIO_VOICE
+  );
+  const inboxes = listed?.map(inbox => {
     const transformedInbox = useCamelCase(inbox, { deep: true });
     return {
       label: transformedInbox.name,

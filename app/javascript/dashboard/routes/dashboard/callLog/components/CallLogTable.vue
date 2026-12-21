@@ -16,6 +16,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import CallCaptures from 'dashboard/components-next/message/bubbles/CallCaptures.vue';
 import ListingTable from 'dashboard/components-next/listing/ListingTable.vue';
 import RowMenu from 'dashboard/components-next/listing/RowMenu.vue';
+import { CALL_CONVERSATION_ROUTE } from 'dashboard/routes/dashboard/conversation/helpers/channelHome';
 import { CALL_SITUATION_STYLES } from '../callSituation';
 import CallLogCaptures from './CallLogCaptures.vue';
 import CallLogCards from './CallLogCards.vue';
@@ -93,8 +94,14 @@ const numberOf = call => {
   return number === nameOf(call) ? '' : number;
 };
 
-const conversationRoute = ({ conversation_id: id }) =>
-  id ? accountScopedRoute('inbox_conversation', { conversation_id: id }) : null;
+// A phone call opens inside "Ligações": its conversation is in no list of "Conversas".
+const conversationRoute = ({ conversation_id: id, source }) =>
+  id
+    ? accountScopedRoute(
+        source === 'twilio' ? CALL_CONVERSATION_ROUTE : 'inbox_conversation',
+        { conversation_id: id }
+      )
+    : null;
 
 const kindOf = ({ source, direction }) =>
   source === 'video' ? 'VIDEO' : direction.toUpperCase();

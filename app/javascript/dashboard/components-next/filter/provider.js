@@ -2,6 +2,7 @@ import { computed, h } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useOperators } from './operators';
 import { useMapGetter } from 'dashboard/composables/store.js';
+import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { useChannelIcon } from 'next/icon/provider';
 import { createContactSearcher } from 'dashboard/components-next/NewConversation/helpers/composeConversationHelper';
 import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
@@ -164,12 +165,15 @@ export function useConversationFilterContext() {
       attributeName: t('FILTER.ATTRIBUTES.INBOX_NAME'),
       label: t('FILTER.ATTRIBUTES.INBOX_NAME'),
       inputType: 'searchSelect',
-      options: inboxes.value.map(inbox => {
-        return {
-          ...inbox,
-          icon: useChannelIcon(inbox).value,
-        };
-      }),
+      // Phone calls are in "Ligações", never in the lists that this filters.
+      options: inboxes.value
+        .filter(inbox => inbox.channel_type !== INBOX_TYPES.TWILIO_VOICE)
+        .map(inbox => {
+          return {
+            ...inbox,
+            icon: useChannelIcon(inbox).value,
+          };
+        }),
       dataType: 'text',
       filterOperators: presenceOperators.value,
       attributeModel: 'standard',
