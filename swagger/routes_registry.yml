@@ -24,6 +24,11 @@ internal:
       - GET /api/v1/accounts/:account_id/crm/ai_tools/:id
       - PATCH /api/v1/accounts/:account_id/crm/ai_tools/:id
       - DELETE /api/v1/accounts/:account_id/crm/ai_tools/:id
+  - reason: 'Modelos do WhatsApp: criar, editar e excluir na Meta, usados só pela tela Configurações > Modelos, só por administradores.'
+    routes:
+      - POST /api/v1/accounts/:account_id/inboxes/:inbox_id/whatsapp_templates
+      - PATCH /api/v1/accounts/:account_id/inboxes/:inbox_id/whatsapp_templates/:id
+      - DELETE /api/v1/accounts/:account_id/inboxes/:inbox_id/whatsapp_templates/:id
   - reason: 'Vozes das respostas em áudio dos agentes de IA: lista de vozes e exemplo de voz, usados só pela tela Agente de IA > Configuração, só por administradores; a key nunca volta.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/ai_voices
