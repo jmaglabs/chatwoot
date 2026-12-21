@@ -18,6 +18,12 @@
           "PLACEHOLDER": "Digite um nome para sua macro",
           "ERROR": "Nome é necessário para criar uma macro"
         },
+        "SHORT_CODE": {
+          "LABEL": "Atalho",
+          "PLACEHOLDER": "Ex.: encerrar",
+          "HELP": "Opcional. Na conversa, digite / e o atalho para rodar esta macro.",
+          "ERROR": "O atalho precisa ter pelo menos 2 caracteres."
+        },
         "ACTIONS": {
           "LABEL": "Ações"
         }

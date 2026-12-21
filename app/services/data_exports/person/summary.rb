@@ -9,7 +9,8 @@ class DataExports::Person::Summary
   COMPANY = { bg: 'EAF3FF', border: 'C8DEFA' }.freeze
   INTERNAL = { bg: 'FFF8E1', border: 'F3D58A' }.freeze
   # Campos com valor fixo do sistema, que têm tradução. Texto livre sai como está.
-  CODED = %i[contact_type channel status priority origin provider direction reason type kind source matched_by].freeze
+  CODED = %i[contact_type channel status priority origin provider direction reason type kind source matched_by
+             temperature field from to].freeze
   MAX_TEXT = 5000
 
   # archive: DataExports::Person::Archive

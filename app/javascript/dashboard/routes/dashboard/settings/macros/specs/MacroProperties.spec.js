@@ -4,7 +4,7 @@ import MacroProperties from '../MacroProperties.vue';
 
 withFullI18n();
 
-const mountComponent = props =>
+const mountComponent = (props, { shortCodeError = false } = {}) =>
   shallowMount(MacroProperties, {
     props: {
       macroName: 'Close conversation',
@@ -17,6 +17,9 @@ const mountComponent = props =>
           macro: {
             name: {
               $error: false,
+            },
+            short_code: {
+              $error: shortCodeError,
             },
           },
         },
@@ -78,5 +81,41 @@ describe('MacroProperties.vue', () => {
     expect(wrapper.text()).toContain(
       'Only administrators can edit public macros.'
     );
+  });
+
+  describe('shortcut', () => {
+    const shortcutInput = wrapper =>
+      wrapper.findAllComponents({ name: 'WootInput' })[1];
+
+    it('shows the shortcut with its help and passes changes on', async () => {
+      const wrapper = mountComponent({ macroShortCode: 'close' });
+      const input = shortcutInput(wrapper);
+
+      expect(input.attributes('model-value')).toBe('close');
+      expect(input.attributes('label')).toBe('Shortcut');
+      expect(input.attributes('help-text')).toBe(
+        'Optional. In a conversation, type / and the shortcut to run this macro.'
+      );
+
+      await input.vm.$emit('update:modelValue', 'bye');
+
+      expect(wrapper.emitted('update:shortCode')).toEqual([['bye']]);
+    });
+
+    it('says why a shortcut is too short', () => {
+      const wrapper = mountComponent({}, { shortCodeError: true });
+
+      expect(shortcutInput(wrapper).attributes('error')).toBe(
+        'The shortcut needs at least 2 characters.'
+      );
+    });
+
+    it('keeps the shortcut of a read-only macro unchanged', async () => {
+      const wrapper = mountComponent({ readOnly: true, macroShortCode: 'x1' });
+
+      await shortcutInput(wrapper).vm.$emit('update:modelValue', 'bye');
+
+      expect(wrapper.emitted('update:shortCode')).toBeUndefined();
+    });
   });
 });

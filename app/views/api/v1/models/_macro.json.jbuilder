@@ -1,5 +1,6 @@
 json.id macro.id
 json.name macro.name
+json.short_code macro.short_code
 json.visibility macro.visibility
 
 if macro.created_by.present?

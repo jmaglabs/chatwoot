@@ -1064,6 +1064,8 @@
   $ref: ./application/fork/leads.yml#/crm_lead_rules_item
 /api/v1/accounts/{account_id}/crm/lead_rules/{id}/existing_contacts:
   $ref: ./application/fork/leads.yml#/lead_rules_existing_contacts
+/api/v1/accounts/{account_id}/crm/won_card_leads:
+  $ref: ./application/fork/leads.yml#/won_card_leads
 /api/v1/accounts/{account_id}/crm_radar:
   $ref: ./application/fork/leads.yml#/crm_radar
 /api/v1/accounts/{account_id}/crm/ads:

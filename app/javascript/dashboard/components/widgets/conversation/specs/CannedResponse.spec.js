@@ -29,18 +29,30 @@ const mountPicker = ({
   content = 'Hello {{contact.name}}, thanks for writing in.',
   files,
   responses = [{ id: 1, short_code: 'greet', content, files }],
+  includeMacros = false,
+  macros = [],
+  fetchMacros = vi.fn(),
 } = {}) => {
   const store = createStore({
     getters: {
       getCannedResponses: () => responses,
       getUIFlags: () => ({ fetchingList: false }),
       'accounts/isRTL': () => false,
+      'macros/getMacros': () => macros,
+      'macros/getUIFlags': () => ({ isFetching: false }),
+      'labels/getConversationLabels': () => [],
+      'teams/getTeams': () => [],
+      'agents/getVerifiedAgents': () => [],
     },
-    actions: { getCannedResponse: () => {} },
+    actions: { getCannedResponse: () => {}, 'macros/get': fetchMacros },
   });
 
   return mount(CannedResponse, {
-    props: { searchKey, variables: { 'contact.name': contactName } },
+    props: {
+      searchKey,
+      includeMacros,
+      variables: { 'contact.name': contactName },
+    },
     global: {
       plugins: [store, [VueDOMPurifyHTML, domPurifyConfig]],
       provide: { attachmentChannel: ref(attachmentChannel) },
@@ -204,4 +216,121 @@ describe('CannedResponse', () => {
       expect(item.text()).toContain(markup);
     }
   );
+
+  describe('with macros that have a shortcut', () => {
+    const closeMacro = {
+      id: 7,
+      name: 'Close politely',
+      short_code: 'close',
+      actions: [{ action_name: 'resolve_conversation', action_params: [] }],
+    };
+    const withoutShortcut = {
+      id: 8,
+      name: 'No shortcut',
+      short_code: null,
+      actions: [{ action_name: 'snooze_conversation', action_params: [] }],
+    };
+    const options = wrapper =>
+      wrapper.findAll('li[role="option"]').map(node => node.text());
+
+    it('lists them after the responses, under their own heading and icon', () => {
+      const wrapper = mountPicker({
+        includeMacros: true,
+        macros: [closeMacro, withoutShortcut],
+      });
+
+      expect(wrapper.findAll('li').map(node => node.text())).toEqual([
+        'CANNED_MGMT.TABS.SHARED',
+        expect.stringContaining('/greet'),
+        'CONVERSATION.PICKER.MACRO.GROUP',
+        expect.stringContaining('/close'),
+      ]);
+      const macroOption = wrapper.findAll('li[role="option"]')[1];
+      expect(macroOption.text()).toContain('Close politely');
+      expect(macroOption.find('.i-lucide-zap').exists()).toBe(true);
+      expect(
+        wrapper.findAll('li[role="option"]')[0].find('.i-lucide-zap').exists()
+      ).toBe(false);
+    });
+
+    it('leaves out macros without a shortcut', () => {
+      const wrapper = mountPicker({
+        searchKey: 'shortcut',
+        includeMacros: true,
+        macros: [withoutShortcut],
+      });
+
+      expect(listItem(wrapper).exists()).toBe(false);
+    });
+
+    it('shows none when the editor does not offer macros', () => {
+      const fetchMacros = vi.fn();
+      const wrapper = mountPicker({ macros: [closeMacro], fetchMacros });
+
+      expect(options(wrapper)).toEqual([expect.stringContaining('/greet')]);
+      expect(fetchMacros).not.toHaveBeenCalled();
+    });
+
+    it('loads the macros when none are loaded yet', () => {
+      const fetchMacros = vi.fn();
+      mountPicker({ includeMacros: true, fetchMacros });
+
+      expect(fetchMacros).toHaveBeenCalledTimes(1);
+    });
+
+    it('finds a macro by its name too', () => {
+      const wrapper = mountPicker({
+        searchKey: 'polite',
+        includeMacros: true,
+        macros: [closeMacro],
+      });
+
+      expect(options(wrapper)).toEqual([expect.stringContaining('/close')]);
+    });
+
+    it('lists both a response and a macro that share a shortcut', () => {
+      const wrapper = mountPicker({
+        searchKey: 'close',
+        includeMacros: true,
+        responses: [{ id: 1, short_code: 'close', content: 'Bye for now' }],
+        macros: [closeMacro],
+      });
+
+      expect(wrapper.findAll('li').map(node => node.text())).toEqual([
+        'CANNED_MGMT.TABS.SHARED',
+        expect.stringContaining('/close'),
+        'CONVERSATION.PICKER.MACRO.GROUP',
+        expect.stringContaining('/close'),
+      ]);
+      expect(wrapper.find('li[aria-selected="true"]').text()).toContain(
+        'Bye for now'
+      );
+    });
+
+    it('previews the steps of the highlighted macro', () => {
+      const wrapper = mountPicker({
+        searchKey: 'close',
+        includeMacros: true,
+        responses: [],
+        macros: [closeMacro],
+      });
+
+      expect(wrapper.text()).toContain('MACROS.ACTIONS.RESOLVE_CONVERSATION');
+      expect(wrapper.find('.prose').exists()).toBe(false);
+    });
+
+    it('runs the macro instead of pasting text when it is chosen', async () => {
+      const wrapper = mountPicker({
+        searchKey: 'close',
+        includeMacros: true,
+        responses: [],
+        macros: [closeMacro],
+      });
+
+      await listItem(wrapper).trigger('click');
+
+      expect(wrapper.emitted('selectMacro')).toEqual([[closeMacro]]);
+      expect(wrapper.emitted('replace')).toBeUndefined();
+    });
+  });
 });

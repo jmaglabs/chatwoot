@@ -1,7 +1,12 @@
 import { useI18n } from 'vue-i18n';
+import {
+  LEAD_STATUSES,
+  LEAD_STYLES,
+  LEAD_TEMPERATURES,
+} from 'dashboard/components-next/Contacts/Leads/lead';
 
-// Readable origin of the "lead" mark of a contact: a rule, a lead source or
-// someone of the team.
+// Readable texts of the "lead" mark of a contact: where it came from (a rule, a
+// lead source or someone of the team), its situation and its temperature.
 export const useLeadMark = () => {
   const { t } = useI18n();
 
@@ -21,5 +26,27 @@ export const useLeadMark = () => {
       : t('CRM_LEADS.ORIGIN.RULE_DELETED');
   };
 
-  return { originText };
+  // `field` is "status" or "temperature".
+  const fieldText = field => t(`CRM_LEADS.${field.toUpperCase()}.LABEL`);
+  const valueText = (field, value) =>
+    t(`CRM_LEADS.${field.toUpperCase()}.${(value || 'none').toUpperCase()}`);
+
+  const lostReasonText = (reason, text) =>
+    reason === 'other' && text
+      ? text
+      : t(`CRM_LEADS.LOST_REASON.${reason.toUpperCase()}`);
+
+  // Items for RowMenu. Without `current` nothing is marked as the present value.
+  const leadOptions = (field, current) => {
+    const values =
+      field === 'status' ? LEAD_STATUSES : [...LEAD_TEMPERATURES, 'none'];
+    return values.map(value => ({
+      key: value,
+      label: valueText(field, value),
+      icon: LEAD_STYLES[field][value].icon,
+      ...(current !== undefined && { isActive: value === (current || 'none') }),
+    }));
+  };
+
+  return { originText, fieldText, valueText, lostReasonText, leadOptions };
 };

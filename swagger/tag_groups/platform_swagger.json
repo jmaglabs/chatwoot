@@ -2606,7 +2606,8 @@
                 "conversation_typing_off",
                 "article_created",
                 "article_updated",
-                "article_deleted"
+                "article_deleted",
+                "crm_lead_updated"
               ]
             },
             "description": "The list of subscribed events"
@@ -5723,7 +5724,8 @@
                 "conversation_typing_off",
                 "article_created",
                 "article_updated",
-                "article_deleted"
+                "article_deleted",
+                "crm_lead_updated"
               ]
             },
             "description": "The events you want to subscribe to.",
@@ -10566,6 +10568,73 @@
             "type": "boolean",
             "description": "Se o contato é lead",
             "example": false
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "lead_source",
+              "manual"
+            ],
+            "description": "De onde veio a marca",
+            "example": "rule"
+          },
+          "origin_name": {
+            "type": "string",
+            "description": "Nome da regra, da fonte ou da pessoa que marcou",
+            "example": "Anúncio"
+          },
+          "marked_at": {
+            "type": "string",
+            "description": "Quando virou lead",
+            "example": "2026-12-21T12:00:00Z"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "contacted",
+              "qualified",
+              "customer",
+              "lost"
+            ],
+            "description": "Situação do lead",
+            "example": "customer"
+          },
+          "status_changed_at": {
+            "type": "string",
+            "description": "Quando a situação mudou pela última vez",
+            "example": "2026-12-21T12:00:00Z"
+          },
+          "status_changed_by_name": {
+            "type": "string",
+            "description": "Quem mudou a situação",
+            "example": "Ana Souza"
+          },
+          "status_from_card": {
+            "type": "boolean",
+            "description": "Se a situação veio de um cartão ganho ou perdido",
+            "example": false
+          },
+          "temperature": {
+            "type": "string",
+            "enum": [
+              "hot",
+              "warm",
+              "cold"
+            ],
+            "description": "Temperatura do lead. Vem vazia quando ninguém definiu",
+            "example": "hot"
+          },
+          "lost_reason": {
+            "type": "string",
+            "description": "Motivo da perda, só quando a situação é `lost`",
+            "example": "price"
+          },
+          "lost_reason_text": {
+            "type": "string",
+            "description": "Texto do motivo, só quando a situação é `lost`",
+            "example": "Mudou de cidade"
           }
         }
       },

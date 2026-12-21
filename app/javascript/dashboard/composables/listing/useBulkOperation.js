@@ -70,12 +70,20 @@ export function useBulkOperation() {
 
   // Resolves as soon as the server accepts the action. Then calls `onFinish` with the
   // result in `operation`, or `onLost` when the result cannot be known anymore.
-  const run = async ({ action, labels, confirmCount, onFinish, onLost }) => {
+  const run = async ({
+    action,
+    labels,
+    values,
+    confirmCount,
+    onFinish,
+    onLost,
+  }) => {
     const { data } = await BulkOperationsAPI.create({
       selection_id: selection.value.id,
       action_name: action,
       confirm_count: confirmCount,
       ...(labels ? { labels } : {}),
+      ...values,
     });
     if (!data?.id) return null;
 

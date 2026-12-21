@@ -1292,6 +1292,12 @@ pt_BR:
       target_inbox_not_supported: 'Esta caixa de entrada não abre conversa sem mensagem. Escolha uma caixa de API, site, e-mail, WhatsApp ou SMS.'
       assignee_not_allowed: 'Este agente não pode ser responsável por cards deste funil.'
       contact_not_in_account: 'O contato não é desta conta.'
+      status_invalid: 'Escolha uma situação da lista.'
+      temperature_invalid: 'Escolha uma temperatura da lista.'
+      lost_reason_required: 'Escolha o motivo da perda.'
+      lost_reason_text_required: 'Escreva o motivo da perda.'
+      lost_reason_text_too_long: 'O motivo pode ter até 255 caracteres.'
+      not_a_lead: 'Este contato não está marcado como lead.'
   whatsapp_business_profile:
     errors:
       not_cloud_inbox: 'O perfil só pode ser editado aqui em caixas do WhatsApp Oficial.'
@@ -1532,6 +1538,9 @@ pt_BR:
     errors:
       ai_only: 'Só o agente de IA abre casos. Para pedir ajuda da equipe, use um alerta.'
   macros:
+    short_code:
+      too_short: 'O atalho precisa ter pelo menos %{count} caracteres.'
+      taken: 'Outra macro desta conta já usa este atalho.'
     silence:
       duration:
         minutes:

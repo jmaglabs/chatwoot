@@ -170,7 +170,7 @@ RSpec.describe DataExports::PersonJob do
     before do
       message('Nota da equipe', message_type: :outgoing, private: true, sender: admin)
       CrmContactOwner.create!(account: account, contact: contact, user: admin)
-      create(:crm_lead_mark, account: account, contact: contact)
+      create(:crm_lead_mark, account: account, contact: contact).change_temperature!('hot')
       create(:crm_lead_source_event, lead_source: create(:crm_lead_source, account: account), contact: contact,
                                      payload_excerpt: { 'name' => 'Ana', 'secret' => 'nao-sai' })
       ad = CrmAd.create!(account: account, source_id: 'anuncio-1', headline: 'Anúncio fictício', first_seen_at: 1.day.ago,

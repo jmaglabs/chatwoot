@@ -107,6 +107,11 @@ class ContactAPI extends ApiClient {
     return axios.post(`${this.url}/${contactId}/crm_lead`);
   }
 
+  // Situation (and why it was lost) or temperature. An empty temperature clears it.
+  updateLead(contactId, changes) {
+    return axios.patch(`${this.url}/${contactId}/crm_lead`, changes);
+  }
+
   unmarkAsLead(contactId) {
     return axios.delete(`${this.url}/${contactId}/crm_lead`);
   }

@@ -28,7 +28,13 @@ const isMenuOpen = ref(false);
 
 const sortMenus = [
   ...(props.isLeadsView
-    ? [{ label: t('CRM_LEADS.LIST.SORT_MARKED_AT'), value: 'lead_marked_at' }]
+    ? [
+        { label: t('CRM_LEADS.LIST.SORT_MARKED_AT'), value: 'lead_marked_at' },
+        {
+          label: t('CRM_LEADS.LIST.SORT_STATUS_CHANGED_AT'),
+          value: 'lead_status_changed_at',
+        },
+      ]
     : []),
   {
     label: t('CONTACTS_LAYOUT.HEADER.ACTIONS.SORT_BY.OPTIONS.NAME'),
