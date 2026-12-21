@@ -26,7 +26,7 @@ RSpec.describe TwilioVoice::Ai::Session do
     instance_double(TwilioVoice::Ai::Setup, instructions: 'Você é a Sofia.', tools: [{ type: 'function', name: 'end_call' }],
                                             voice: 'marin', model: 'gpt-realtime-2.1-mini', greeting: 'Olá, aqui é a Sofia.',
                                             language_name: 'Brazilian Portuguese', transcription_language: 'pt',
-                                            max_seconds: 300, max_cost_cents: 50)
+                                            max_seconds: 300, max_cost_cents: 50, message?: false)
   end
   let(:session) { described_class.new(setup: setup, twilio: twilio, openai: openai, clock: -> { clock_time.first }) }
 
@@ -244,6 +244,17 @@ RSpec.describe TwilioVoice::Ai::Session do
       session.tick
 
       expect([session.outcome, session.reason]).to eq(%w[handoff cost_limit])
+    end
+
+    it 'ends a call that was taking a message when the time is over, since it was already passed on' do
+      allow(setup).to receive(:message?).and_return(true)
+      ready_session
+      session.openai_event('type' => 'response.done', 'response' => {}) # the greeting
+      advance(300)
+      session.tick
+
+      expect([session.outcome, session.reason]).to eq(%w[ended time_limit])
+      expect(openai.sent.first.dig('item', 'content', 0, 'text')).to include('the team will get it')
     end
 
     it 'asks for the goodbye only after the response that was running' do

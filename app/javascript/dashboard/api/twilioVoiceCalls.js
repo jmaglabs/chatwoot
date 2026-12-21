@@ -75,6 +75,23 @@ class TwilioVoiceCallsAPI extends ApiClient {
       responseType: 'blob',
     });
   }
+
+  aiTestUrl(inboxId) {
+    return `${this.baseUrl()}/inboxes/${inboxId}/twilio_voice_ai_test`;
+  }
+
+  // "Testar no navegador": a short-lived OpenAI secret for one test of the inbox AI.
+  startAiTest(inboxId) {
+    return axios.post(this.aiTestUrl(inboxId));
+  }
+
+  // Usage of the test (OpenAI events); the server prices it once, in "Uso da IA".
+  finishAiTest(inboxId, { testToken, usage }) {
+    return axios.post(`${this.aiTestUrl(inboxId)}/finish`, {
+      test_token: testToken,
+      usage,
+    });
+  }
 }
 
 export default new TwilioVoiceCallsAPI();

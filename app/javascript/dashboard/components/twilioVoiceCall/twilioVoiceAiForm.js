@@ -29,6 +29,7 @@ const DEFAULTS = {
   greeting: '',
   max_seconds: 300,
   max_cost_cents: 50,
+  take_message: true,
 };
 
 export const aiVoiceFormFromInbox = inbox => {
@@ -42,6 +43,7 @@ export const aiVoiceFormFromInbox = inbox => {
     greeting: settings.greeting || '',
     max_minutes: Math.round(Number(settings.max_seconds) / 60),
     max_cost: Number(settings.max_cost_cents) / 100,
+    take_message: settings.take_message !== false,
   };
 };
 
@@ -79,4 +81,5 @@ export const aiVoiceSettingsParams = form => ({
   greeting: String(form.greeting || '').trim(),
   max_seconds: Number(form.max_minutes) * 60,
   max_cost_cents: Math.round(Number(form.max_cost) * 100),
+  take_message: !!form.take_message,
 });

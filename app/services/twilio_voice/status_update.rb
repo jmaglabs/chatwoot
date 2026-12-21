@@ -47,7 +47,8 @@ class TwilioVoice::StatusUpdate
     when 'participant-join'
       agent_joined if @params['CallSid'].present? && @params['CallSid'] != @call.customer_call_sid
     when 'conference-end'
-      finish('completed', nil)
+      # The AI took the customer out of the waiting conference to take a message (TwilioVoice::Ai::Message).
+      finish('completed', nil) unless taking_message?
     end
   end
 
@@ -61,6 +62,10 @@ class TwilioVoice::StatusUpdate
 
   def old_conference?
     @params['FriendlyName'].present? && @params['FriendlyName'] != @call.conference_name
+  end
+
+  def taking_message?
+    @call.agent_id.nil? && @call.details.dig('ai', 'mode') == TwilioVoice::Ai::Setup::MESSAGE_MODE
   end
 
   def old_browser_leg?

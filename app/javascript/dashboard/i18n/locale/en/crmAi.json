@@ -41,7 +41,8 @@
       "SETUP_ASSISTANT": "Initial setup",
       "WEB_SEARCH": "Web search",
       "DAILY_AUDIT": "Service audit",
-      "VOICE_CALL": "Calls answered by the AI"
+      "VOICE_CALL": "Calls answered by the AI",
+      "VOICE_CALL_TEST": "Voice tests in the browser"
     },
     "USAGE": {
       "TITLE": "Recent usage",

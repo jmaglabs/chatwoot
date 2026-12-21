@@ -13,6 +13,7 @@ describe('twilioVoiceAiForm', () => {
       greeting: '',
       max_minutes: 5,
       max_cost: 0.5,
+      take_message: true,
     });
   });
 
@@ -25,10 +26,15 @@ describe('twilioVoiceAiForm', () => {
         greeting: 'Olá!',
         max_seconds: 600,
         max_cost_cents: 120,
+        take_message: false,
       },
     });
 
-    expect(form).toMatchObject({ max_minutes: 10, max_cost: 1.2 });
+    expect(form).toMatchObject({
+      max_minutes: 10,
+      max_cost: 1.2,
+      take_message: false,
+    });
     expect(aiVoiceSettingsParams({ ...form, greeting: '  Oi  ' })).toEqual({
       enabled: true,
       agent_id: 7,
@@ -36,6 +42,7 @@ describe('twilioVoiceAiForm', () => {
       greeting: 'Oi',
       max_seconds: 600,
       max_cost_cents: 120,
+      take_message: false,
     });
   });
 

@@ -3,6 +3,8 @@
 #     and by the reports);
 #   - one CrmAiUsage row (feature voice_call), so the cost shows in "Uso da IA" and counts in the monthly budget;
 #   - a private note in the conversation with what was said, written by the AI agent's bot;
+#   - taking a message after a transfer nobody answered (TwilioVoice::Ai::Message): message_taken in details['ai'],
+#     and the note carries the message; the call was already passed on, so no new handoff;
 #   - for a transfer or a failure, the AI handoff of the conversation (Crm::AiAgents::Handoff: assigns the
 #     configured team/agent and pauses the AI there), so the call rings the agents with the summary at hand.
 # The transcript is saved only in the conversation note, never in the call or the usage row.
@@ -36,7 +38,7 @@ class TwilioVoice::Ai::Finisher
 
     record_usage
     add_note
-    hand_off if %w[handoff failed].include?(@session.outcome)
+    hand_off if !@setup.message? && %w[handoff failed].include?(@session.outcome)
   end
 
   private
@@ -61,7 +63,7 @@ class TwilioVoice::Ai::Finisher
       'error_code' => @session.error_code, 'seconds' => @session.seconds, 'cost_cents' => @session.cost_cents.to_f.round(4),
       'model' => @setup.model, 'greeting_ms' => @session.greeting_ms, 'turns' => latencies.size,
       'latency_ms_avg' => latencies.any? ? (latencies.sum / latencies.size) : nil, 'latency_ms_max' => latencies.max,
-      'finished_at' => Time.current.to_i }.compact
+      'message_taken' => (true if @setup.message? && outcome == 'ended'), 'finished_at' => Time.current.to_i }.compact
   end
 
   def record_usage
@@ -88,10 +90,14 @@ class TwilioVoice::Ai::Finisher
   def note_text
     I18n.with_locale(TwilioVoice::Notifier.new(@call).locale) do
       lines = @session.transcript.map { |speaker, text| "#{I18n.t("twilio_voice_calls.ai.speaker.#{speaker}")}: #{text}" }
-      header = I18n.t('twilio_voice_calls.ai.note_title', agent: @setup.agent.name, outcome: I18n.t("twilio_voice_calls.ai.outcome.#{outcome}"))
+      header = I18n.t('twilio_voice_calls.ai.note_title', agent: @setup.agent.name, outcome: I18n.t("twilio_voice_calls.ai.outcome.#{outcome_key}"))
       summary = @session.summary.present? ? ["#{I18n.t('twilio_voice_calls.ai.summary')}: #{@session.summary}"] : []
       [header, *summary, lines.join("\n")].join("\n\n").truncate(MAX_NOTE)
     end
+  end
+
+  def outcome_key
+    @setup.message? ? "message_#{outcome}" : outcome
   end
 
   def hand_off

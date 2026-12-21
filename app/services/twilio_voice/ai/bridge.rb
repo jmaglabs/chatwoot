@@ -1,6 +1,7 @@
 # Relays one call answered by the AI, in a thread of its own (TwilioVoice::Ai::StreamEndpoint):
 #   1. waits for the `start` of the Twilio Media Stream and checks its token (TwilioVoice::Ai::StreamToken);
 #   2. opens the OpenAI Realtime session with the account's key (TwilioVoice::Ai::RealtimeSocket);
+#      and, when the inbox records calls, asks for the recording of the AI part (TwilioVoice::AiRecordingJob);
 #   3. moves the events between both sockets (TwilioVoice::Ai::Session) until the AI is done;
 #   4. saves the result in the call (TwilioVoice::Ai::Finisher) BEFORE closing the Twilio socket: closing it
 #      makes Twilio ask the <Connect action> (TwilioVoice::Ai::Done), which reads that result.
@@ -58,7 +59,7 @@ class TwilioVoice::Ai::Bridge
     @call = find_call(start)
     return refuse('invalid_token') if @call.nil?
 
-    @setup = TwilioVoice::Ai::Setup.new(channel: @call.channel, conversation: @call.conversation)
+    @setup = TwilioVoice::Ai::Setup.new(channel: @call.channel, conversation: @call.conversation, mode: @call.details.dig('ai', 'mode'))
     return refuse(@setup.problem) unless @setup.ready?
 
     open_session(start['streamSid'] || event['streamSid'])
@@ -84,6 +85,7 @@ class TwilioVoice::Ai::Bridge
     @openai.on_json { |payload| @session.openai_event(payload) }
     # Reads the instructions (knowledge base, memory) now, while the database is at hand.
     @session.start(stream_sid)
+    TwilioVoice::AiRecordingJob.perform_later(@call.id, 'start') if @call.channel.recording_enabled?
     true
   rescue TwilioVoice::Ai::RealtimeSocket::Error => e
     Rails.logger.warn("[TWILIO_VOICE_AI] provider unreachable call_id=#{@call.id}: #{e.message}")

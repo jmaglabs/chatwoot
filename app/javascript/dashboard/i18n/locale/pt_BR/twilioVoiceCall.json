@@ -216,6 +216,33 @@
         "HELP": "De {min} a {max}. Custo estimado da IA; os minutos da Twilio são cobrados à parte."
       },
       "REQUIREMENTS": "Precisa da IA ligada em Configurações › Inteligência artificial e de uma chave própria da OpenAI na conta. O custo aparece em Uso da IA.",
+      "TAKE_MESSAGE": {
+        "LABEL": "IA anota recado quando ninguém atende",
+        "HELP": "Se a IA passar a ligação e ninguém da equipe atender a tempo, ela volta, anota nome, assunto e melhor horário para retorno e deixa o recado numa nota da conversa."
+      },
+      "RECORDING": "O idioma é o da IA da conta. Com a gravação de ligações ligada nesta caixa, a parte com a IA também é gravada. A transcrição e o resumo ficam numa nota privada da conversa.",
+      "TEST": {
+        "TITLE": "Testar no navegador",
+        "HELP": "Converse com a IA pelo microfone do computador, com as configurações salvas, mesmo com o atendimento desligado. O custo do teste aparece em Uso da IA.",
+        "START": "Começar teste",
+        "STOP": "Encerrar teste",
+        "CONNECTING": "Conectando…",
+        "LIVE": "Fale agora · {time} de {max}",
+        "HANDOFF": "Aqui a ligação tocaria para a equipe. Resumo da IA: {summary}",
+        "END_CALL": "A IA encerrou a ligação. Resumo: {summary}",
+        "LIMIT": "O teste chegou na duração máxima.",
+        "YOU": "Você",
+        "AI": "IA",
+        "ERROR": "Não foi possível começar o teste. Tente de novo.",
+        "ERRORS": {
+          "AI_OFF": "Ligue a IA em Configurações › Inteligência artificial para testar.",
+          "NO_AGENT": "Escolha um agente de IA ativo para esta caixa.",
+          "NO_KEY": "Cadastre a chave própria da OpenAI da conta para testar.",
+          "CUSTOM_ENDPOINT": "A voz com IA funciona só com o endereço padrão da OpenAI.",
+          "OVER_BUDGET": "O limite mensal da IA não cobre o custo máximo de uma ligação.",
+          "MICROPHONE": "Não foi possível usar o microfone. Libere o acesso no navegador."
+        }
+      },
       "SAVE": "Salvar atendimento por IA",
       "SAVED": "Atendimento por voz com IA salvo",
       "SAVE_ERROR": "Não foi possível salvar. Confira os dados."

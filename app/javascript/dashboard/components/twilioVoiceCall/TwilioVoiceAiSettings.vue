@@ -8,6 +8,7 @@ import NextInput from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
+import TwilioVoiceAiBrowserTest from './TwilioVoiceAiBrowserTest.vue';
 import {
   AI_VOICE_LIMITS,
   AI_VOICE_VOICES,
@@ -206,8 +207,29 @@ onMounted(loadAgents);
       </div>
     </div>
 
+    <div
+      class="flex items-start justify-between gap-4 rounded-xl border border-n-weak p-4"
+    >
+      <div class="flex flex-col gap-1 min-w-0">
+        <span class="text-sm font-medium text-n-slate-12">
+          {{ t('TWILIO_VOICE_CALL.AI.TAKE_MESSAGE.LABEL') }}
+        </span>
+        <span class="text-sm text-n-slate-11 break-words">
+          {{ t('TWILIO_VOICE_CALL.AI.TAKE_MESSAGE.HELP') }}
+        </span>
+      </div>
+      <Switch
+        v-model="form.take_message"
+        :disabled="saving"
+        data-test-id="twilio-voice-ai-take-message"
+      />
+    </div>
+
     <p class="mb-0 text-sm text-n-slate-11 break-words">
       {{ t('TWILIO_VOICE_CALL.AI.REQUIREMENTS') }}
+    </p>
+    <p class="mb-0 text-sm text-n-slate-11 break-words">
+      {{ t('TWILIO_VOICE_CALL.AI.RECORDING') }}
     </p>
 
     <NextButton
@@ -218,5 +240,7 @@ onMounted(loadAgents);
       :disabled="saving"
       data-test-id="twilio-voice-ai-save"
     />
+
+    <TwilioVoiceAiBrowserTest :inbox-id="inbox.id" />
   </form>
 </template>

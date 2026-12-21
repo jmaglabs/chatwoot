@@ -42,11 +42,21 @@ class TwilioVoice::Notifier
     names.any? ? "#{text} · #{I18n.t('twilio_voice_calls.transferred', agents: names.join(', '))}" : text
   end
 
-  # Answered by the AI with no agent: "Ligação em andamento · atendida pela IA (Sofia)".
+  # Answered by the AI with no agent: "Ligação em andamento · atendida pela IA (Sofia)"; a transfer nobody answered
+  # that went back to the AI (TwilioVoice::Ai::Message): "Ligação perdida · recado anotado pela IA (Sofia)".
   def ai_text
-    return unless @call.answered_by_ai? && %w[in_progress completed].include?(@call.status)
+    key = ai_log_key
+    I18n.t("twilio_voice_calls.log.#{key}", **log_params, ai: @call.details.dig('ai', 'agent_name').presence || '-') if key
+  end
 
-    I18n.t("twilio_voice_calls.log.ai_#{@call.status}", **log_params, ai: @call.details.dig('ai', 'agent_name').presence || '-')
+  def ai_log_key
+    if @call.ai_message?
+      return 'ai_message_in_progress' if @call.in_progress?
+
+      'ai_message_missed' if @call.missed? && @call.details.dig('ai', 'message_taken')
+    elsif @call.answered_by_ai? && %w[in_progress completed].include?(@call.status)
+      "ai_#{@call.status}"
+    end
   end
 
   def transfer_text

@@ -12,6 +12,7 @@
 #   session.tick                       # timers: time and cost limits, farewell
 #   session.closed?                    # the bridge then saves the call and closes the sockets
 #   session.outcome                    # 'handoff', 'ended', 'failed' or 'caller_hung_up'
+#                                      # (taking a message, TwilioVoice::Ai::Message: never 'handoff')
 #
 # Both sides speak G.711 u-law at 8 kHz (Twilio's format; Realtime `audio/pcmu`), so the audio
 # goes through as it comes, with no resampling.
@@ -35,11 +36,21 @@ class TwilioVoice::Ai::Session # rubocop:disable Metrics/ClassLength
   FAREWELLS = {
     'handoff' => 'In one short sentence, tell the caller that you are passing the call to a person of the team now and that ' \
                  'they should stay on the line. Do not ask anything and do not call any tool.',
-    'ended' => 'Say a short and friendly goodbye in one sentence. Do not ask anything and do not call any tool.'
+    'ended' => 'Say a short and friendly goodbye in one sentence. Do not ask anything and do not call any tool.',
+    'message' => 'In one short sentence, say goodbye; when the caller left a message, say that the team will get it and ' \
+                 'call back. Do not ask anything and do not call any tool.'
   }.freeze
 
   attr_reader :outcome, :reason, :summary, :error_code, :transcript, :latencies_ms, :greeting_ms, :input_tokens, :output_tokens,
               :cost_cents, :stream_sid
+
+  # The first response: the opening message of the inbox, word for word, or a greeting by the model.
+  def self.opening_response(setup)
+    greeting = setup.greeting
+    return {} unless greeting
+
+    { instructions: "Say exactly the following to the caller, in #{setup.language_name}, without adding anything: \"#{greeting}\"" }
+  end
 
   def initialize(setup:, twilio:, openai:, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) })
     @setup = setup
@@ -142,13 +153,7 @@ class TwilioVoice::Ai::Session # rubocop:disable Metrics/ClassLength
     return if ready?
 
     @ready = true
-    greeting = @setup.greeting
-    if greeting
-      request_response(instructions: "Say exactly the following to the caller, in #{@setup.language_name}, without adding " \
-                                     "anything: \"#{greeting}\"")
-    else
-      request_response({})
-    end
+    request_response(self.class.opening_response(@setup))
   end
 
   def request_response(response)
@@ -306,15 +311,24 @@ class TwilioVoice::Ai::Session # rubocop:disable Metrics/ClassLength
   def ask_farewell
     @farewell_asked = true
     @openai.send_json(type: 'conversation.item.create',
-                      item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: FAREWELLS.fetch(@outcome) }] })
+                      item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: farewell_text }] })
     request_response({})
+  end
+
+  def farewell_text
+    FAREWELLS.fetch(@setup.message? && @outcome == 'ended' ? 'message' : @outcome)
+  end
+
+  # Taking a message (TwilioVoice::Ai::Message) the call was already passed on: a limit ends it.
+  def limit_outcome
+    @setup.message? ? 'ended' : 'handoff'
   end
 
   def limits_tick
     if seconds >= @setup.max_seconds
-      wrap_up('handoff', 'time_limit')
+      wrap_up(limit_outcome, 'time_limit')
     elsif @cost_cents >= @setup.max_cost_cents
-      wrap_up('handoff', 'cost_limit')
+      wrap_up(limit_outcome, 'cost_limit')
     end
   end
 
@@ -337,7 +351,7 @@ class TwilioVoice::Ai::Session # rubocop:disable Metrics/ClassLength
     @errors += 1
     # A refused response.create (another one was running) must not leave the farewell waiting.
     @response_active = false if error['code'].to_s.include?('response')
-    wrap_up('handoff', 'ai_unavailable') if @errors >= MAX_ERRORS
+    wrap_up(limit_outcome, 'ai_unavailable') if @errors >= MAX_ERRORS
   end
 
   def fail!(code)
