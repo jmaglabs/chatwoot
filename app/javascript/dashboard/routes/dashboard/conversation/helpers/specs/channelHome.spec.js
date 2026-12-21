@@ -39,9 +39,9 @@ describe('channelHome', () => {
     expect(
       conversationHomeRoute({ ...conversation, channel: PHONE, messageId: 9 })
     ).toEqual({
-      name: 'call_conversation',
-      params: { accountId: 2, conversation_id: '55' },
-      query: { messageId: '9' },
+      name: 'call_log',
+      params: { accountId: 2 },
+      query: { conversation: '55', messageId: '9' },
     });
     expect(
       conversationHomeRoute({ ...conversation, channel: WHATSAPP })

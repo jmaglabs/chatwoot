@@ -15,6 +15,19 @@ class Whatsapp::Providers::WahaService < Whatsapp::Providers::BaseService
     end
   end
 
+  def supports_reactions?
+    true
+  end
+
+  # emoji nil removes the reaction. Returns the short id: its echo may write the rest in another way.
+  def send_reaction(source_id, reacted_message_id, emoji)
+    response = client.react(session_name, reacted_message_id, emoji.to_s)
+    Whatsapp::Waha::ChatId.short_id(message_id(response, Whatsapp::Waha::ChatId.for_source_id(source_id)))
+  rescue Whatsapp::Waha::Client::Error => e
+    Rails.logger.warn("[WAHA] Reaction not sent for channel #{whatsapp_channel.id}: #{e.message}")
+    raise MessageReactions::Refused, I18n.t('message_reactions.errors.phone_disconnected')
+  end
+
   # WhatsApp Web sessions have no Meta templates.
   def send_template(_chat_id, _template_info, message)
     mark_failed(message, I18n.t('errors.whatsapp.waha.templates_unsupported'))

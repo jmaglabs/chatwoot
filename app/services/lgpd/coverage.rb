@@ -56,6 +56,7 @@ module Lgpd::Coverage
     'crm_ai_usages' => KEPT,
     'crm_ai_runs' => 'Passos da IA mascarados; custo e resultado ficam.',
     'crm_ai_action_events' => KEPT,
+    'message_reactions' => 'Só o emoji, a data e quem da equipe reagiu.',
     'message_status_events' => 'Erro do provedor mascarado.',
     'whatsapp_service_window_events' => 'Detalhes mascarados.',
     'automation_rule_pending_executions' => KEPT,

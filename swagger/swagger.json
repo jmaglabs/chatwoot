@@ -8682,6 +8682,287 @@
         }
       }
     },
+    "/api/v1/accounts/{account_id}/conversations/{conversation_id}/messages/{message_id}/reaction": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        },
+        {
+          "$ref": "#/components/parameters/conversation_id"
+        },
+        {
+          "$ref": "#/components/parameters/message_id"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "reagir-a-mensagem",
+        "summary": "Reagir a uma mensagem",
+        "description": "Coloca um emoji na mensagem recebida do cliente, em caixas de WhatsApp (oficial e por QR code), Instagram e Telegram. A empresa tem uma reação por mensagem; um novo emoji troca o anterior. Não cria mensagem nem reabre a conversa. WhatsApp oficial e Instagram só aceitam dentro das 24 horas da última mensagem do cliente. No WhatsApp, a mensagem pode ter até 30 dias (7 dias na Uazapi). O Telegram só aceita alguns emojis, listados em `message_reaction_limits` da caixa.",
+        "x-new": true,
+        "x-permission": "agent",
+        "security": [
+          {
+            "userApiKey": []
+          },
+          {
+            "userBearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "emoji"
+                ],
+                "properties": {
+                  "emoji": {
+                    "type": "string",
+                    "description": "Um emoji",
+                    "example": "👍"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reações da mensagem depois do pedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message_id": {
+                      "type": "integer",
+                      "description": "ID da mensagem",
+                      "example": 9021
+                    },
+                    "conversation_id": {
+                      "type": "integer",
+                      "description": "Número da conversa",
+                      "example": 128
+                    },
+                    "reactions": {
+                      "type": "array",
+                      "description": "No máximo uma do cliente e uma da empresa",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "side": {
+                            "type": "string",
+                            "description": "De quem é: `customer` do cliente, `business` da empresa",
+                            "enum": [
+                              "customer",
+                              "business"
+                            ],
+                            "example": "business"
+                          },
+                          "emoji": {
+                            "type": "string",
+                            "description": "Emoji da reação",
+                            "example": "👍"
+                          },
+                          "user": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "description": "Quem da equipe reagiu. Vazio para o cliente e para reação feita no celular da empresa",
+                            "properties": {
+                              "id": {
+                                "type": "integer",
+                                "description": "ID da pessoa",
+                                "example": 7
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "Nome",
+                                "example": "Ana Souza"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A conversa ou a mensagem não existe nesta conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A reação foi recusada. `error` traz o motivo, por exemplo prazo de 24 horas encerrado ou mensagem com mais de 30 dias.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "remover-reacao-da-mensagem",
+        "summary": "Remover a reação de uma mensagem",
+        "description": "Remove a reação da empresa. A do cliente fica.",
+        "x-new": true,
+        "x-permission": "agent",
+        "security": [
+          {
+            "userApiKey": []
+          },
+          {
+            "userBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reações da mensagem depois do pedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message_id": {
+                      "type": "integer",
+                      "description": "ID da mensagem",
+                      "example": 9021
+                    },
+                    "conversation_id": {
+                      "type": "integer",
+                      "description": "Número da conversa",
+                      "example": 128
+                    },
+                    "reactions": {
+                      "type": "array",
+                      "description": "No máximo uma do cliente e uma da empresa",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "side": {
+                            "type": "string",
+                            "description": "De quem é: `customer` do cliente, `business` da empresa",
+                            "enum": [
+                              "customer",
+                              "business"
+                            ],
+                            "example": "business"
+                          },
+                          "emoji": {
+                            "type": "string",
+                            "description": "Emoji da reação",
+                            "example": "👍"
+                          },
+                          "user": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "description": "Quem da equipe reagiu. Vazio para o cliente e para reação feita no celular da empresa",
+                            "properties": {
+                              "id": {
+                                "type": "integer",
+                                "description": "ID da pessoa",
+                                "example": 7
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "Nome",
+                                "example": "Ana Souza"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A conversa ou a mensagem não existe nesta conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A reação foi recusada. `error` traz o motivo, por exemplo prazo de 24 horas encerrado ou mensagem com mais de 30 dias.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounts/{account_id}/integrations/apps": {
       "parameters": [
         {
@@ -49033,6 +49314,7 @@
                 "contact_updated",
                 "message_created",
                 "message_updated",
+                "message_reaction_updated",
                 "webwidget_triggered",
                 "conversation_typing_on",
                 "conversation_typing_off",
@@ -52147,6 +52429,7 @@
                 "conversation_updated",
                 "message_created",
                 "message_updated",
+                "message_reaction_updated",
                 "contact_created",
                 "contact_updated",
                 "webwidget_triggered",

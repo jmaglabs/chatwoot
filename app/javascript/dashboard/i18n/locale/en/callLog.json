@@ -95,9 +95,24 @@
       "LONGEST": "Longest",
       "SHORTEST": "Shortest"
     },
+    "PANEL": {
+      "TITLE": "Call #{number}",
+      "TITLE_LOADING": "Call",
+      "LOADING": "Loading the call…",
+      "NOT_FOUND": "This call is not in the list of calls you can see.",
+      "ERROR": "Could not load the call.",
+      "RETRY": "Try again",
+      "AI_BY": "Answered by the AI {name}",
+      "AI": "Answered by the AI",
+      "SUMMARY": "Summary",
+      "MESSAGE": "Message",
+      "AI_TRANSCRIPT": "What was said",
+      "CLOSE": "Close"
+    },
     "MENU": {
       "CALL_BACK": "Call back",
       "CONVERSATION": "Open conversation",
+      "DETAILS": "Call details",
       "CONTACT": "View contact"
     },
     "CAPTURES": {

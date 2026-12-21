@@ -1,6 +1,7 @@
 # Turns WAHA webhook events into Chatwoot data:
 # - message / message.any: see Whatsapp::Waha::IncomingMessageService;
 # - message.edited / message.revoked: see Whatsapp::Waha::MessageUpdateService;
+# - message.reaction: see MessageReactions::IncomingService;
 # - message.ack: delivery and read receipts of messages sent from Chatwoot;
 # - session.status: connection state of the inbox.
 class Whatsapp::Waha::IncomingEventService
@@ -31,6 +32,7 @@ class Whatsapp::Waha::IncomingEventService
     case event['event']
     when *MESSAGE_EVENTS then Whatsapp::Waha::IncomingMessageService.new(channel: channel, event: event).perform
     when *UPDATE_EVENTS then Whatsapp::Waha::MessageUpdateService.new(channel: channel, event: event).perform
+    when 'message.reaction' then process_reaction
     when 'message.ack' then process_ack
     when 'session.status' then channel.waha_session_service.apply_status!(payload['status'].to_s, event['me'])
     end
@@ -40,6 +42,24 @@ class Whatsapp::Waha::IncomingEventService
 
   def payload
     @payload ||= event['payload'].is_a?(Hash) ? event['payload'] : {}
+  end
+
+  # https://waha.devlike.pro/docs/how-to/events/#messagereaction
+  def process_reaction
+    reaction = payload['reaction']
+    return unless reaction.is_a?(Hash) && payload['id'].present?
+
+    MessageReactions::IncomingService.new(message: reacted_message(reaction['messageId'].to_s), side: payload['fromMe'] ? :business : :customer)
+                                     .perform(emoji: reaction['text'], source_id: Whatsapp::Waha::ChatId.short_id(payload['id']),
+                                              reacted_at: Time.zone.at(payload['timestamp'].to_i))
+  end
+
+  def reacted_message(message_id)
+    return if message_id.blank?
+
+    messages = channel.inbox.messages
+    messages.where(source_id: message_id).min_by(&:id) ||
+      Whatsapp::Waha::ChatId.last_by_short_id(messages.where(created_at: 30.days.ago..), message_id)
   end
 
   def process_ack
