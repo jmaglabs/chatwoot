@@ -15,7 +15,7 @@ class Crm::Followups::StepsValidator
   VARIABLES = %w[contact.name contact.first_name agent.name inbox.name].freeze
   VARIABLE_PATTERN = /\{\{\s*([^{}]*?)\s*\}\}/
   CONDITION_RULES = %w[replied has_label in_stage conversation_status].freeze
-  ACTION_KINDS = %w[move_stage add_label assign resolve handoff_alert].freeze
+  ACTION_KINDS = %w[move_stage add_label assign handoff_alert].freeze
   # Cases are opened by the AI only (user, 17/12/2026). Flows saved before keep
   # their "open a case" step: it runs as a handoff alert and is saved as one.
   LEGACY_ACTION_KINDS = { 'open_case' => 'handoff_alert' }.freeze
@@ -142,7 +142,6 @@ class Crm::Followups::StepsValidator
     when 'move_stage' then validate_stage(id, step)
     when 'add_label' then validate_label(id, step['label'])
     when 'assign' then validate_assignment(id, step)
-    when 'resolve' then nil
     when 'handoff_alert', 'open_case' then add(id, :alert_title, max: ALERT_TITLE_MAX) unless text?(step['title'], ALERT_TITLE_MAX)
     else add(id, :action_kind_invalid)
     end

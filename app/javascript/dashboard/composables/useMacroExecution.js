@@ -3,6 +3,11 @@ import { useI18n } from 'vue-i18n';
 import { useAlert, useTrack } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useConversationRequiredAttributes } from 'dashboard/composables/useConversationRequiredAttributes';
+import { useNumberFormatter } from 'shared/composables/useNumberFormatter';
+import {
+  formatSilence,
+  silenceStepOf,
+} from 'dashboard/helper/macroSilenceHelper';
 import { CONVERSATION_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 
 // change_status is not offered by the macro builder, but the API accepts it and
@@ -28,6 +33,7 @@ export function useMacroExecution() {
   const store = useStore();
   const { t } = useI18n();
   const { checkMissingAttributes } = useConversationRequiredAttributes();
+  const { formatUnit } = useNumberFormatter();
 
   const conversationById = useMapGetter('getConversationById');
 
@@ -37,22 +43,36 @@ export function useMacroExecution() {
   const customAttributesFor = conversationId =>
     conversationById.value(conversationId)?.custom_attributes || {};
 
+  // A macro that waits for the customer's silence is not done when it starts.
+  const resultMessage = (macro, skippedResolve, result) => {
+    const silenceStep = silenceStepOf(macro);
+    if (!silenceStep) {
+      return skippedResolve
+        ? t('MACROS.EXECUTE.EXECUTED_WITHOUT_RESOLVING')
+        : t('MACROS.EXECUTE.EXECUTED_SUCCESSFULLY');
+    }
+    if (result?.already_waiting_conversation_ids?.length) {
+      return t('MACROS.EXECUTE.ALREADY_WAITING');
+    }
+    if (skippedResolve) return t('MACROS.EXECUTE.WAITING_WITHOUT_RESOLVING');
+
+    return t('MACROS.EXECUTE.WAITING', {
+      duration: formatSilence(silenceStep.action_params, formatUnit),
+    });
+  };
+
   const runMacro = async (
     { macro, conversationId },
     skippedResolve = false
   ) => {
     try {
       executingMacroId.value = macro.id;
-      await store.dispatch('macros/execute', {
+      const result = await store.dispatch('macros/execute', {
         macroId: macro.id,
         conversationIds: [conversationId],
       });
       useTrack(CONVERSATION_EVENTS.EXECUTED_A_MACRO);
-      useAlert(
-        skippedResolve
-          ? t('MACROS.EXECUTE.EXECUTED_WITHOUT_RESOLVING')
-          : t('MACROS.EXECUTE.EXECUTED_SUCCESSFULLY')
-      );
+      useAlert(resultMessage(macro, skippedResolve, result));
     } catch (error) {
       useAlert(t('MACROS.ERROR'));
     } finally {

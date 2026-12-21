@@ -19,6 +19,37 @@ RSpec.describe Macro do
       expect(macro).not_to be_valid
       expect(macro.errors.full_messages).to eq(['Actions Macro execution actions update_last_seen not supported.'])
     end
+
+    describe 'wait for silence' do
+      let(:resolve) { { 'action_name' => 'resolve_conversation', 'action_params' => [] } }
+
+      def macro_with(*actions)
+        FactoryBot.build(:macro, account: account, created_by: admin, updated_by: admin, actions: actions)
+      end
+
+      def wait(*params)
+        { 'action_name' => 'wait_for_silence', 'action_params' => params }
+      end
+
+      it 'accepts a time from 1 minute to 90 days' do
+        expect(macro_with(wait('1', 'minutes'), resolve)).to be_valid
+        expect(macro_with(wait('90', 'days'), resolve)).to be_valid
+      end
+
+      it 'refuses an invalid time' do
+        [wait, wait('0', 'hours'), wait('91', 'days'), wait('2', 'weeks')].each do |step|
+          macro = macro_with(step, resolve)
+          expect(macro).not_to be_valid
+          expect(macro.errors[:actions]).to eq(['The time of silence must be from 1 minute to 90 days.'])
+        end
+      end
+
+      it 'refuses a wait with nothing after it' do
+        macro = macro_with(resolve, wait('2', 'hours'))
+        expect(macro).not_to be_valid
+        expect(macro.errors[:actions]).to eq(['Add what the macro does after the time of silence.'])
+      end
+    end
   end
 
   describe '#set_visibility' do

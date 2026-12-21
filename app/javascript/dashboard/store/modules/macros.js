@@ -64,9 +64,10 @@ export const actions = {
   execute: async function executeMacro({ commit }, macrosObj) {
     commit(types.SET_MACROS_UI_FLAG, { isExecuting: true });
     try {
-      await MacrosAPI.executeMacro(macrosObj);
+      const response = await MacrosAPI.executeMacro(macrosObj);
+      return response.data;
     } catch (error) {
-      throwErrorMessage(error);
+      return throwErrorMessage(error);
     } finally {
       commit(types.SET_MACROS_UI_FLAG, { isExecuting: false });
     }

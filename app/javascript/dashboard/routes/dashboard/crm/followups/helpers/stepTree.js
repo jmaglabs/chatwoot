@@ -250,7 +250,7 @@ export const updateStep = (steps, id, changes) => {
 };
 
 // Puts a new version of a step in its place (fields not given are dropped,
-// for example the stage of an action that became "resolve").
+// for example the label of an action that became "assign").
 export const replaceStep = (steps, id, step) => {
   const tree = clone(steps);
   const location = locateStep(tree, id);

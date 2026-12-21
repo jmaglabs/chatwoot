@@ -23,7 +23,8 @@ class AsyncDispatcher < BaseDispatcher
       CrmFunnelListener.instance,
       CrmSendStopListener.instance,
       CrmFollowupListener.instance,
-      CrmLeadListener.instance
+      CrmLeadListener.instance,
+      MacroRunListener.instance
     ]
   end
 end

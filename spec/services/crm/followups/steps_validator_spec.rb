@@ -41,7 +41,7 @@ RSpec.describe Crm::Followups::StepsValidator do
         'yes' => [{ 'id' => 'a1', 'type' => 'action', 'kind' => 'assign', 'team_id' => team.id }],
         'no' => [{ 'id' => 'a2', 'type' => 'action', 'kind' => 'move_stage', 'funnel_id' => funnel.id,
                    'stage_id' => funnel.stages.second.id }] },
-      classify('r1', branches: { 'yes' => [{ 'id' => 'a3', 'type' => 'action', 'kind' => 'resolve' }],
+      classify('r1', branches: { 'yes' => [{ 'id' => 'a3', 'type' => 'action', 'kind' => 'add_label', 'label' => 'quente' }],
                                  'other' => [{ 'id' => 'a4', 'type' => 'action', 'kind' => 'open_case', 'title' => 'Ligar' }],
                                  'no_reply' => [{ 'id' => 'rp', 'type' => 'repeat', 'target_step_id' => 'm1', 'max_times' => 3 }] }),
       { 'id' => 'e1', 'type' => 'end' }
@@ -140,6 +140,8 @@ RSpec.describe Crm::Followups::StepsValidator do
     action = { 'id' => 'a', 'type' => 'action' }
 
     expect(error_keys_for([action.merge('kind' => 'explode')])).to eq([['a', message(:action_kind_invalid)]])
+    # Only macros resolve conversations (user, 21/12/2026).
+    expect(error_keys_for([action.merge('kind' => 'resolve')])).to eq([['a', message(:action_kind_invalid)]])
     expect(error_keys_for([action.merge('kind' => 'assign')])).to eq([['a', message(:assign_target)]])
     expect(error_keys_for([action.merge('kind' => 'assign', 'user_id' => other_user.id)])).to eq([['a', message(:assign_user_invalid)]])
     expect(error_keys_for([action.merge('kind' => 'assign', 'team_id' => create(:team).id)])).to eq([['a', message(:assign_team_invalid)]])

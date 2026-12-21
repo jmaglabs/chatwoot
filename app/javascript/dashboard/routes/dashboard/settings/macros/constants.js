@@ -50,6 +50,11 @@ export const MACRO_ACTION_TYPES = [
     inputType: null,
   },
   {
+    key: 'wait_for_silence',
+    label: 'WAIT_FOR_SILENCE',
+    inputType: 'silence',
+  },
+  {
     key: 'send_attachment',
     label: 'SEND_ATTACHMENT',
     inputType: 'attachment',

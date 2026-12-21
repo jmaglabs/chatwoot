@@ -8,16 +8,16 @@ class Macros::ExecutionService < ActionService
   end
 
   def perform
-    @macro.actions.each do |action|
-      action = action.with_indifferent_access
-      begin
-        send(action[:action_name], action[:action_params])
-      rescue StandardError => e
-        ChatwootExceptionTracker.new(e, account: @account).capture_exception
-      end
-    end
+    @macro.actions.each { |action| execute_action(action) }
   ensure
     Current.reset
+  end
+
+  def execute_action(action)
+    action = action.with_indifferent_access
+    send(action[:action_name], action[:action_params])
+  rescue StandardError => e
+    ChatwootExceptionTracker.new(e, account: @account).capture_exception
   end
 
   private

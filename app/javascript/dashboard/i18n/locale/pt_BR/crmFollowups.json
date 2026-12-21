@@ -90,7 +90,6 @@
       "move_stage": "Mover o card para uma etapa",
       "add_label": "Adicionar etiqueta",
       "assign": "Atribuir",
-      "resolve": "Resolver a conversa",
       "open_case": "Abrir um caso",
       "handoff_alert": "Criar um alerta para a equipe"
     },
@@ -121,7 +120,6 @@
       "ACTION_MOVE": "Move o card para {stage}",
       "ACTION_LABEL": "Adiciona a etiqueta {label}",
       "ACTION_ASSIGN": "Atribui para {name}",
-      "ACTION_RESOLVE": "Resolve a conversa",
       "ACTION_ALERT": "Cria o alerta \"{title}\"",
       "REPEAT": "Volta para {step} (1 vez) | Volta para {step} (até {count} vezes)",
       "END": "O fluxo termina aqui"
@@ -163,7 +161,6 @@
       "ASSIGN_TO": "Atribuir para",
       "ASSIGN_USER": "Atendente",
       "ASSIGN_TEAM": "Time",
-      "RESOLVE_HINT": "A conversa é marcada como resolvida. Outros follow-ups desta conversa param.",
       "ALERT_TITLE": "Texto do alerta",
       "ALERT_TITLE_PLACEHOLDER": "Exemplo: Cliente não respondeu",
       "ALERT_HINT": "Aparece na Fila do Atendimento para alguém da equipe assumir a conversa. Enquanto o alerta estiver aberto, a IA não responde nesta conversa.",

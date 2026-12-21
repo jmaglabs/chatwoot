@@ -234,6 +234,26 @@ describe('FollowupBuilderPage', () => {
     expect(wrapper.find('[data-test="deactivate-flow"]').exists()).toBe(true);
   });
 
+  it('does not offer to resolve the conversation', async () => {
+    CrmFollowupsAPI.show.mockResolvedValue({
+      data: buildFlow({
+        steps: [
+          { id: 'label', type: 'action', kind: 'add_label', label: 'vip' },
+        ],
+      }),
+    });
+    const wrapper = mountPage();
+    await flushPromises();
+    await wrapper
+      .find('[data-step-id="label"] [data-test="step-card"]')
+      .trigger('click');
+    await flushPromises();
+
+    const kinds = wrapper.find('[data-field="kind"]').text();
+    expect(kinds).toContain('CRM_FOLLOWUPS.ACTION_KINDS.assign');
+    expect(kinds).not.toContain('resolve');
+  });
+
   it('asks before saving changes of a flow that is on', async () => {
     CrmFollowupsAPI.show.mockResolvedValue({
       data: buildFlow({ active: true }),
