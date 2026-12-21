@@ -137,6 +137,14 @@ const GO_TO_COMMANDS = [
     routeName: 'crm_ai_routers_index',
   },
   {
+    // Out of the sidebar since 21/12: here and on "Ver tudo em IA".
+    id: 'goto_ai_tools',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_TOOLS',
+    section: SECTION_AI,
+    icon: 'i-lucide-plug',
+    routeName: 'crm_ai_tools_index',
+  },
+  {
     id: 'goto_ai_knowledge',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_KNOWLEDGE',
     section: SECTION_AI,
@@ -190,6 +198,15 @@ const GO_TO_COMMANDS = [
     section: SECTION_AI,
     icon: 'i-lucide-history',
     routeName: 'crm_ai_history',
+  },
+  {
+    // Keys, agent defaults and web search. Administrators only (the route
+    // says so); no AI flag, since every AI feature reads these keys.
+    id: 'goto_ai_settings',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_SETTINGS',
+    section: SECTION_AI,
+    icon: 'i-lucide-sliders-horizontal',
+    routeName: 'settings_ai',
   },
   {
     id: 'open_agent_settings',

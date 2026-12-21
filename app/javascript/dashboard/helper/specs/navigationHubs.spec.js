@@ -93,6 +93,40 @@ describe('navigationHubs', () => {
     expect(hubRouteNames('ai')).not.toContain('crm_followup_queue');
   });
 
+  it('lists the AI screens out of the sidebar on the AI hub', () => {
+    const build = hubSections('ai').find(s => s.section === 'AI_BUILD');
+    const watch = hubSections('ai').find(s => s.section === 'AI_WATCH');
+    const buildKeys = build.items.map(i => i.key);
+    expect(buildKeys).toEqual(
+      expect.arrayContaining(['AI_TOOLS', 'AI_KNOWLEDGE', 'AI_SETTINGS'])
+    );
+    expect(buildKeys.indexOf('AI_SETTINGS')).toBe(
+      buildKeys.indexOf('AI_KNOWLEDGE') + 1
+    );
+    expect(watch.items.map(i => i.key)).toContain('AI_ACTIVITY');
+    // The AI hub owns their screens, forms and tabs included, so "Ver tudo
+    // em IA" lights up on them; the settings hub keeps its card.
+    [
+      'crm_ai_tools_index',
+      'crm_ai_tools_new',
+      'crm_ai_tools_edit',
+      'crm_ai_knowledge',
+      'crm_ai_memory',
+      'crm_ai_activity',
+      'crm_ai_runs',
+      'crm_ai_usage',
+      'crm_ai_audit',
+      'crm_ai_audit_conversations',
+      'crm_ai_history',
+      'settings_ai',
+    ].forEach(route => expect(hubRouteNames('ai')).toContain(route));
+    expect(hubRouteNames('settings')).not.toContain('settings_ai');
+    const settingsKeys = hubSections('settings').flatMap(s =>
+      s.items.map(i => i.key)
+    );
+    expect(settingsKeys).toContain('AI_SETTINGS');
+  });
+
   it('gives a screen listed in two hubs to the first hub only', () => {
     expect(hubRouteNames('crm')).toContain('labels_list');
     expect(hubRouteNames('settings')).not.toContain('labels_list');

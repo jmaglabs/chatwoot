@@ -51,7 +51,6 @@ import {
 import {
   AGENT_ROUTE_NAMES as AI_AGENT_ROUTE_NAMES,
   ROUTER_ROUTE_NAMES as AI_ROUTER_ROUTE_NAMES,
-  TOOL_ROUTE_NAMES as AI_TOOL_ROUTE_NAMES,
   ROUTES as AI_ROUTES,
   ACTIVITY_TABS as AI_ACTIVITY_TABS,
 } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
@@ -873,6 +872,9 @@ const sectionEntries = computed(() => ({
       ],
     },
   ],
+  // Short on purpose (user's request, 21/12): the tools, the knowledge, Uso e
+  // auditoria and Configurações da IA live only on "Ver tudo em IA", which
+  // lights up on their screens.
   ai: [
     ...onlyIf(isAdmin.value, [
       {
@@ -890,53 +892,17 @@ const sectionEntries = computed(() => ({
         activeOn: AI_ROUTER_ROUTE_NAMES,
       },
       {
-        name: 'CRM AI Tools',
-        label: t('CRM_AI_TOOLS.SIDEBAR'),
-        icon: 'i-lucide-plug',
-        to: accountScopedRoute(AI_ROUTES.TOOLS),
-        activeOn: AI_TOOL_ROUTE_NAMES,
-      },
-      {
         name: 'CRM Chatbots',
         label: t('CRM_CHATBOTS.SIDEBAR'),
         icon: 'i-lucide-bot-message-square',
         to: accountScopedRoute(CHATBOT_ROUTES.INDEX),
         activeOn: CHATBOT_ROUTE_NAMES,
       },
-      {
-        name: 'CRM AI Knowledge',
-        label: t('CRM_AI_KNOWLEDGE.PAGE_TITLE'),
-        icon: 'i-lucide-book-open',
-        to: accountScopedRoute(AI_ROUTES.KNOWLEDGE),
-        activeOn: [AI_ROUTES.KNOWLEDGE, AI_ROUTES.MEMORY],
-      },
-      {
-        // Uso e auditoria da IA: the daily audit (summary, conversations), the
-        // runs, the history and the costs, as tabs of one page.
-        name: 'CRM AI Activity',
-        label: t('CRM_AI_ACTIVITY.PAGE_TITLE'),
-        icon: 'i-lucide-gauge',
-        to: accountScopedRoute(AI_ROUTES.ACTIVITY),
-        activeOn: [
-          AI_ROUTES.ACTIVITY,
-          AI_ROUTES.RUNS,
-          AI_ROUTES.USAGE,
-          AI_ROUTES.AUDIT,
-          AI_ROUTES.AUDIT_CONVERSATIONS,
-          AI_ROUTES.HISTORY,
-        ],
-      },
-      {
-        // Account-wide AI rules: keys, agent defaults and web search.
-        name: 'CRM AI Settings',
-        label: t('CRM_AI.SETTINGS_PAGE.SIDEBAR'),
-        icon: 'i-lucide-sliders-horizontal',
-        to: accountScopedRoute('settings_ai'),
-        activeOn: ['settings_ai'],
-      },
     ]),
     // An attendant sees their own audit summary when the administrator
-    // shares it: the only tab of Uso e auditoria da IA open to them.
+    // shares it: the only tab of Uso e auditoria da IA open to them. It stays
+    // here: it is their only AI screen, and without it the group (and its
+    // "Ver tudo" link) would be gone.
     ...onlyIf(!isAdmin.value && isAdminOrAgent.value && auditShared.value, [
       {
         name: 'CRM AI Audit',
