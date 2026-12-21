@@ -83,6 +83,7 @@ const AI_META = { featureFlag: 'ai_agents', permissions: ['administrator'] };
   'crm_ai_runs',
   'crm_ai_usage',
   'crm_ai_audit',
+  'crm_ai_history',
 ].forEach(name => {
   ROUTE_META[name] = AI_META;
 });
@@ -185,8 +186,9 @@ describe('useGoToCommands', () => {
       'goto_ai_runs',
       'goto_ai_usage',
       'goto_ai_audit',
+      'goto_ai_history',
     ]);
-    expect(new Set(commands.map(cmd => cmd.icon)).size).toBe(7);
+    expect(new Set(commands.map(cmd => cmd.icon)).size).toBe(8);
 
     disabledFeatures = ['ai_agents'];
     expect(aiCommands()).toEqual([]);

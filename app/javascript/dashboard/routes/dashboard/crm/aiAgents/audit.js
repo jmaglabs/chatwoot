@@ -1,12 +1,16 @@
 // Agente de IA > Auditoria da IA: tabs, limits and how a score is shown.
 // Literal i18n keys only.
 
-// The open tab is in the address (?aba=).
+// The open tab is in the address (?aba=). Histórico (what the AI passed to
+// the team and is over) came from Atendimento.
 export const AUDIT_TABS = {
   REPORT: 'relatorio',
   CRITERIA: 'criterios',
   EVOLUTION: 'evolucao',
+  HISTORY: 'historico',
 };
+// Filters of the Histórico tab, kept in the address like on Atendimento.
+export const HISTORY_TYPES = ['all', 'handoff', 'case', 'budget'];
 export const auditTab = query =>
   Object.values(AUDIT_TABS).includes(query?.aba)
     ? query.aba

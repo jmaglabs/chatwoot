@@ -2,13 +2,12 @@
   "CRM_ATTENDANCE": {
     "SIDEBAR": "Atendimento",
     "TITLE": "Atendimento",
-    "DESCRIPTION": "Tudo o que precisa de uma pessoa: a Fila (conversas que a IA passou para a equipe, casos que ela abriu e quem espera atendimento), as que a IA está respondendo, as suas, as atrasadas e o histórico.",
+    "DESCRIPTION": "Tudo o que precisa de uma pessoa: a Fila (conversas que a IA passou para a equipe, casos que ela abriu e quem espera atendimento), as que a IA está respondendo, as suas e as atrasadas.",
     "TABS": {
       "QUEUE": "Fila",
       "AUTOMATIC": "Com a IA",
       "MINE": "Minhas",
-      "LATE": "Atrasadas",
-      "HISTORY": "Histórico"
+      "LATE": "Atrasadas"
     },
     "TABS_SCROLL": {
       "BEFORE": "Abas anteriores",

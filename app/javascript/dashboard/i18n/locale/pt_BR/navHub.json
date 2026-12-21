@@ -147,7 +147,7 @@
       },
       "AI_ACTIVITY": {
         "TITLE": "Uso e auditoria da IA",
-        "DESCRIPTION": "O que a IA fez com cada mensagem, quanto gastou, o teto do mês e a auditoria diária dos atendimentos pelos seus critérios."
+        "DESCRIPTION": "O que a IA fez com cada mensagem, quanto gastou, o teto do mês, a auditoria diária dos atendimentos pelos seus critérios e o histórico do que ela passou para a equipe."
       },
       "AI_AUDIT_MINE": {
         "TITLE": "Meu resumo da auditoria",

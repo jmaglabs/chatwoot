@@ -12,8 +12,9 @@ import CrmBudgetAlert from '../alerts/CrmBudgetAlert.vue';
 import PendingQuestion from '../alerts/PendingQuestion.vue';
 import { CASE_ROUTE } from '../supportCaseRoutes';
 
-// Histórico of Atendimento: what is over, read only. Conversations given back
-// to the AI, cases resolved and, for administrators, closed AI spending alerts.
+// Histórico (Uso e auditoria da IA > Auditoria; it was a tab of Atendimento):
+// what is over, read only. Conversations given back to the AI, cases resolved
+// and, for administrators, closed AI spending alerts.
 const props = defineProps({
   type: { type: String, default: 'all' },
   conversationId: { type: [String, Number], default: null },

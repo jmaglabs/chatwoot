@@ -2,13 +2,12 @@
   "CRM_ATTENDANCE": {
     "SIDEBAR": "Attendance",
     "TITLE": "Attendance",
-    "DESCRIPTION": "Everything that needs a person: the Queue (conversations the AI passed to the team, cases it opened and customers waiting for someone), the ones the AI is answering, yours, the late ones and the history.",
+    "DESCRIPTION": "Everything that needs a person: the Queue (conversations the AI passed to the team, cases it opened and customers waiting for someone), the ones the AI is answering, yours and the late ones.",
     "TABS": {
       "QUEUE": "Queue",
       "AUTOMATIC": "With the AI",
       "MINE": "Mine",
-      "LATE": "Late",
-      "HISTORY": "History"
+      "LATE": "Late"
     },
     "TABS_SCROLL": {
       "BEFORE": "Previous tabs",
