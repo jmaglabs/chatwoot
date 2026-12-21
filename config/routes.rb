@@ -331,6 +331,11 @@ Rails.application.routes.draw do
               resource :contact_info_request, only: [:show, :create]
               resources :whatsapp_flows, only: [:index, :create]
               resource :payment_request, only: [:show, :create]
+              resource :shared_attachment, only: [:show] do
+                post :location
+                post :contacts
+                post :map_link
+              end
               resources :assignments, only: [:create]
               resources :labels, only: [:create, :index]
               resources :crm_tasks, only: [:index, :create]

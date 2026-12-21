@@ -1194,6 +1194,12 @@
   $ref: ./application/fork/lembretes.yml#/reminders_complete
 /api/v1/accounts/{account_id}/conversations/{conversation_id}/payment_request:
   $ref: ./application/fork/pagamento_e_video.yml#/conversations_payment_request
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/shared_attachment:
+  $ref: ./application/fork/local_e_contato.yml#/conversations_shared_attachment
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/shared_attachment/location:
+  $ref: ./application/fork/local_e_contato.yml#/conversations_shared_attachment_location
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/shared_attachment/contacts:
+  $ref: ./application/fork/local_e_contato.yml#/conversations_shared_attachment_contacts
 /api/v1/accounts/{account_id}/conversations/{conversation_id}/video_call:
   $ref: ./application/fork/pagamento_e_video.yml#/conversations_video_call
 /api/v1/accounts/{account_id}/conversations/{conversation_id}/video_call/send_link:

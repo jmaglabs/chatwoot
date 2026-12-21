@@ -1,0 +1,17 @@
+en:
+  shared_attachments:
+    contact: 'Contact'
+    location: 'Location'
+    errors:
+      not_supported: 'This channel does not support this kind of message.'
+      outside_window: 'The 24-hour window is closed. Wait for the customer to reply before sending it.'
+      account_paused: 'Sending is paused for this account (emergency pause in the sending brakes).'
+      outside_hours: 'Outside the sending hours of this inbox (sending brakes). Try again within the hours.'
+      coordinates_invalid: 'Invalid coordinates. Latitude goes from -90 to 90 and longitude from -180 to 180.'
+      name_too_long: 'The place name can have up to %{max} characters.'
+      address_too_long: 'The address can have up to %{max} characters.'
+      map_link_invalid: 'Could not open this Google Maps link. Open it in the browser, copy the full address and paste it here.'
+      contacts_required: 'Choose at least one contact.'
+      too_many_contacts: 'Choose up to %{max} contacts at a time.'
+      contact_not_found: 'One of the chosen contacts was not found in this account.'
+      contact_without_phone: '%{name} has no phone number.'
