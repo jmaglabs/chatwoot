@@ -3,12 +3,14 @@
     "TABS": {
       "REPORT": "Relatório do dia",
       "CRITERIA": "Critérios",
-      "EVOLUTION": "Evolução"
+      "EVOLUTION": "Evolução",
+      "HISTORY": "Histórico"
     },
     "HELP": {
       "REPORT": "Nota geral do dia, nota de cada critério, cada atendente com dicas para melhorar e as conversas com nota baixa.",
       "CRITERIA": "O que a IA deve avaliar, em quais caixas, de quem e a que horas. A auditoria vem desligada: escreva os critérios e ligue quando quiser.",
-      "EVOLUTION": "A nota de cada dia, geral e separada entre pessoas e IA, para ver se o atendimento está melhorando."
+      "EVOLUTION": "A nota de cada dia, geral e separada entre pessoas e IA, para ver se o atendimento está melhorando.",
+      "HISTORY": "O que a IA passou para a equipe e já terminou: conversas devolvidas à IA, casos resolvidos e alertas de gasto encerrados, com o link de cada conversa."
     },
     "OFF_NOTICE": "A auditoria diária está desligada.",
     "OPEN_SETUP": "Escrever critérios e ligar",

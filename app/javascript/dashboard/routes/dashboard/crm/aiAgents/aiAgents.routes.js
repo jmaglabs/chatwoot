@@ -9,7 +9,7 @@ import {
   activityTab,
   knowledgeTab,
 } from './helpers';
-import { auditTab } from './audit';
+import { AUDIT_TABS, auditTab } from './audit';
 
 const administrators = {
   permissions: ['administrator'],
@@ -173,6 +173,14 @@ export const routes = [
       query: { ...to.query, aba: auditTab(to.query) },
       hash: to.hash,
     }),
+  },
+  {
+    // Histórico was a tab of Atendimento: it is in the Auditoria block now.
+    // The address is for the command bar (administrators only).
+    path: 'ai-history',
+    name: ROUTES.HISTORY,
+    meta: administrators,
+    redirect: toTab(ROUTES.ACTIVITY, AUDIT_TABS.HISTORY),
   },
   {
     // Runs and costs had a page each: they are tabs of the page above now. Links

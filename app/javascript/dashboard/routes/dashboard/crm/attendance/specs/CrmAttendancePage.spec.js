@@ -947,142 +947,30 @@ describe('AI spending alerts in Atendimento', () => {
   });
 });
 
-describe('Histórico', () => {
-  const released = (overrides = {}) =>
-    handoff({
-      status: 'released',
-      conversation_id: 42,
-      contact_name: 'Maria',
-      released_by_name: 'Ana',
-      released_at: '2026-12-17T12:00:00Z',
-      ...overrides,
-    });
-
-  beforeEach(() => {
-    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
-      data: {
-        payload: [
-          released(),
-          released({
-            id: 12,
-            conversation_id: 60,
-            released_by_name: null,
-            created_at: '2026-12-15T10:00:00Z',
-          }),
-        ],
-      },
-    });
-    SupportCasesAPI.list.mockResolvedValue({
-      data: {
-        payload: [
-          supportCase({
-            status: 'resolved',
-            conversation_id: 50,
-            resolved_at: '2026-12-17T13:00:00Z',
-          }),
-        ],
-        next_page: 2,
-      },
-    });
-  });
-
-  it('lists what was given back and the resolved cases, newest first, without actions', async () => {
-    mocks.route.query = { tab: 'history' };
+describe('Histórico moved to Uso e auditoria da IA', () => {
+  it('has only Fila, Com a IA, Minhas and Atrasadas', async () => {
     const wrapper = await mountPage();
 
-    expect(CrmAttendanceAPI.list).not.toHaveBeenCalled();
-    expect(CrmAiAgentsAPI.getHandoffs).toHaveBeenCalledWith({
-      status: ['released'],
-    });
-    expect(SupportCasesAPI.list).toHaveBeenCalledWith({
-      status: ['resolved'],
-      page: 1,
-    });
-    const rows = wrapper.findAll('[data-testid="attendance-history-row"]');
-    expect(rows.map(item => item.attributes('data-kind'))).toEqual([
-      'case',
-      'handoff',
-      'handoff',
-    ]);
     expect(
-      rows.map(item =>
-        item.get('[data-testid="attendance-history-status"]').text()
-      )
-    ).toEqual([
-      'CRM_ALERTS.CASE_RESOLVED',
-      'CRM_ALERTS.GIVEN_BACK_BY',
-      'CRM_ALERTS.GIVEN_BACK_ON_RESOLVE',
-    ]);
-    expect(wrapper.find('[data-testid="attendance-take"]').exists()).toBe(
-      false
-    );
-    expect(wrapper.find('[data-testid="attendance-guide"]').exists()).toBe(
-      false
-    );
-    expect(
-      wrapper
-        .findAll('[data-testid="attendance-type-filter"] option')
-        .map(option => option.element.value)
-    ).toEqual(['all', 'handoff', 'case']);
+      wrapper.findAll('nav button').map(tab => tab.attributes('data-testid'))
+    ).toEqual(['tab-queue', 'tab-automatic', 'tab-mine', 'tab-late']);
+    expect(wrapper.find('[data-testid="tab-history"]').exists()).toBe(false);
   });
 
-  it('loads more cases and keeps only one conversation when asked', async () => {
-    mocks.route.query = { tab: 'history', conversation: '42' };
-    SupportCasesAPI.list
-      .mockResolvedValueOnce({ data: { payload: [], next_page: 2 } })
-      .mockResolvedValueOnce({
-        data: {
-          payload: [supportCase({ id: 20, status: 'resolved' })],
-          next_page: null,
-        },
-      });
-    const wrapper = await mountPage();
+  it('sends a link to the old tab, while the page is open, to Auditoria > Histórico', async () => {
+    await mountPage();
 
-    expect(SupportCasesAPI.list).toHaveBeenCalledWith({
-      status: ['resolved'],
-      page: 1,
-      conversation_id: '42',
-    });
-    expect(
-      wrapper.findAll('[data-testid="attendance-history-row"]')
-    ).toHaveLength(1);
-
-    await wrapper.get('[data-testid="attendance-more-cases"]').trigger('click');
+    mocks.route.params = { accountId: '1' };
+    mocks.route.query = { tab: 'history', type: 'case', conversation: '42' };
     await flushPromises();
-    expect(SupportCasesAPI.list).toHaveBeenLastCalledWith({
-      status: ['resolved'],
-      page: 2,
-      conversation_id: '42',
+
+    expect(mocks.replace).toHaveBeenLastCalledWith({
+      name: 'crm_ai_activity',
+      params: { accountId: '1' },
+      query: { type: 'case', conversation: '42', aba: 'historico' },
     });
-    expect(
-      wrapper.findAll('[data-testid="attendance-history-row"]')
-    ).toHaveLength(2);
-    expect(wrapper.find('[data-testid="attendance-more-cases"]').exists()).toBe(
-      false
-    );
-  });
-
-  it('still shows the handoffs when cases are off for the account', async () => {
-    mocks.route.query = { tab: 'history' };
-    SupportCasesAPI.list.mockRejectedValue({ response: { status: 403 } });
-    const wrapper = await mountPage();
-
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
-    expect(
-      wrapper.findAll('[data-testid="attendance-history-row"]')
-    ).toHaveLength(2);
-  });
-
-  it('shows the empty state when nothing is over yet', async () => {
-    mocks.route.query = { tab: 'history' };
-    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
-    SupportCasesAPI.list.mockResolvedValue({
-      data: { payload: [], next_page: null },
-    });
-    const wrapper = await mountPage();
-
-    expect(wrapper.find('[data-testid="attendance-empty"]').exists()).toBe(
-      true
+    expect(CrmAttendanceAPI.list).not.toHaveBeenCalledWith(
+      expect.objectContaining({ tab: 'history' })
     );
   });
 });

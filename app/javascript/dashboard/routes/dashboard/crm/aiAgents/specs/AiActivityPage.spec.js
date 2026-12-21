@@ -52,6 +52,13 @@ vi.mock('../components/AiAuditCriteria.vue', () => ({
 vi.mock('../components/AiAuditSettings.vue', () => ({
   default: { template: '<section data-testid="settings-stub" />' },
 }));
+vi.mock('../../attendance/AttendanceHistory.vue', () => ({
+  default: {
+    props: { type: String, conversationId: String, isAdmin: Boolean },
+    template:
+      '<section data-testid="history-stub" :data-type="type" :data-conversation="conversationId" :data-admin="isAdmin" />',
+  },
+}));
 vi.mock('../components/AiAuditMySummary.vue', () => ({
   default: { template: '<section data-testid="my-summary-stub" />' },
 }));
@@ -150,8 +157,14 @@ describe('AI usage and audit page', () => {
       'Daily report',
       'Criteria',
       'Evolution',
+      'History',
     ]);
-    expect(selected(tabButtons(wrapper))).toEqual(['true', 'false', 'false']);
+    expect(selected(tabButtons(wrapper))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+    ]);
     expect(shows(wrapper, 'audit-tab-relatorio')).toBe(true);
     expect(shows(wrapper, 'report-stub')).toBe(true);
     expect(shows(wrapper, 'runs-stub')).toBe(false);
@@ -171,7 +184,12 @@ describe('AI usage and audit page', () => {
     route.query = { aba: 'criterios' };
     const wrapper = await mountPage();
 
-    expect(selected(tabButtons(wrapper))).toEqual(['false', 'true', 'false']);
+    expect(selected(tabButtons(wrapper))).toEqual([
+      'false',
+      'true',
+      'false',
+      'false',
+    ]);
     expect(shows(wrapper, 'criteria-stub')).toBe(true);
     expect(shows(wrapper, 'settings-stub')).toBe(true);
     expect(shows(wrapper, 'audit-off-notice')).toBe(false);
@@ -221,6 +239,63 @@ describe('AI usage and audit page', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it('shows the Histórico that came from Atendimento, with its Tipo filter', async () => {
+    route.query = { aba: 'historico', type: 'case', conversation: '42' };
+    const wrapper = await mountPage();
+
+    expect(selected(blockButtons(wrapper))).toEqual(['false', 'true']);
+    expect(selected(tabButtons(wrapper))).toEqual([
+      'false',
+      'false',
+      'false',
+      'true',
+    ]);
+    const list = wrapper.get('[data-testid="history-stub"]');
+    expect(list.attributes('data-type')).toBe('case');
+    expect(list.attributes('data-conversation')).toBe('42');
+    expect(list.attributes('data-admin')).toBe('true');
+    expect(help(wrapper)).toContain('passed to the team');
+    // The daily audit being off says nothing about this list.
+    expect(shows(wrapper, 'audit-off-notice')).toBe(false);
+    const filter = wrapper.get('[data-testid="history-type-filter"]');
+    expect(
+      filter.findAll('option').map(option => option.element.value)
+    ).toEqual(['all', 'handoff', 'case', 'budget']);
+    expect(filter.element.value).toBe('case');
+
+    await filter.setValue('all');
+    expect(router.replace).toHaveBeenLastCalledWith({
+      query: { aba: 'historico', conversation: '42' },
+    });
+    await wrapper
+      .get('[data-testid="history-conversation-filter"]')
+      .trigger('click');
+    expect(router.replace).toHaveBeenLastCalledWith({
+      query: { aba: 'historico', type: 'case' },
+    });
+
+    // Another tab drops the filters of the Histórico.
+    await tabButtons(wrapper)[0].trigger('click');
+    expect(router.push).toHaveBeenCalledWith({
+      query: {
+        aba: 'relatorio',
+        dia: undefined,
+        type: undefined,
+        conversation: undefined,
+      },
+    });
+  });
+
+  it('opens the Histórico on every type for an unknown one', async () => {
+    route.query = { aba: 'historico', type: 'nada' };
+    const wrapper = await mountPage();
+
+    expect(
+      wrapper.get('[data-testid="history-stub"]').attributes('data-type')
+    ).toBe('all');
+    expect(shows(wrapper, 'history-conversation-filter')).toBe(false);
+  });
+
   it('leaves the address alone while going to another page', async () => {
     route.query = { aba: 'custos' };
     await mountPage();
@@ -232,7 +307,7 @@ describe('AI usage and audit page', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it.each(['execucoes', 'custos', 'relatorio', 'criterios'])(
+  it.each(['execucoes', 'custos', 'relatorio', 'criterios', 'historico'])(
     'shows an attendant only their own summary, also on ?aba=%s',
     async aba => {
       mocks.role = 'agent';
@@ -245,6 +320,7 @@ describe('AI usage and audit page', () => {
       expect(shows(wrapper, 'runs-stub')).toBe(false);
       expect(shows(wrapper, 'costs-stub')).toBe(false);
       expect(shows(wrapper, 'criteria-stub')).toBe(false);
+      expect(shows(wrapper, 'history-stub')).toBe(false);
       expect(CrmAiAuditAPI.show).not.toHaveBeenCalled();
       expect(router.replace).not.toHaveBeenCalled();
     }

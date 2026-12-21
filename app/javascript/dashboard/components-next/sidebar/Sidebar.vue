@@ -922,6 +922,7 @@ const sectionEntries = computed(() => ({
           AI_ROUTES.RUNS,
           AI_ROUTES.USAGE,
           AI_ROUTES.AUDIT,
+          AI_ROUTES.HISTORY,
         ],
       },
       {

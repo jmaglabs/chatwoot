@@ -3,12 +3,14 @@
     "TABS": {
       "REPORT": "Daily report",
       "CRITERIA": "Criteria",
-      "EVOLUTION": "Evolution"
+      "EVOLUTION": "Evolution",
+      "HISTORY": "History"
     },
     "HELP": {
       "REPORT": "Overall score of the day, the score of each criterion, each attendant with tips to improve and the conversations with a low score.",
       "CRITERIA": "What the AI rates, in which inboxes, whose service and at what time. The audit starts off: write the criteria and turn it on when you want.",
-      "EVOLUTION": "The score of each day, overall and split between people and AI, to see if the service is getting better."
+      "EVOLUTION": "The score of each day, overall and split between people and AI, to see if the service is getting better.",
+      "HISTORY": "What the AI passed to the team and is over: conversations given back to the AI, resolved cases and closed spending alerts, with a link to each conversation."
     },
     "OFF_NOTICE": "The daily audit is off.",
     "OPEN_SETUP": "Write criteria and turn it on",

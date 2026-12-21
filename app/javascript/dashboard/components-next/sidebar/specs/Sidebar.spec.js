@@ -48,6 +48,7 @@ const ROUTES = {
   crm_ai_memory: ADMIN,
   crm_ai_activity: EVERYONE,
   crm_ai_audit: ADMIN,
+  crm_ai_history: ADMIN,
   crm_ai_runs: ADMIN,
   crm_ai_usage: ADMIN,
   settings_ai: ADMIN,
@@ -87,6 +88,7 @@ const FLAGS = {
   crm_ai_memory: 'ai_agents',
   crm_ai_activity: 'ai_agents',
   crm_ai_audit: 'ai_agents',
+  crm_ai_history: 'ai_agents',
   crm_ai_runs: 'ai_agents',
   crm_ai_usage: 'ai_agents',
   crm_chatbots: 'chatbots',
@@ -299,9 +301,15 @@ describe('Sidebar sections', () => {
       ['crm_ai_tools_index', 'crm_ai_tools_new', 'crm_ai_tools_edit'],
       // One item for both tabs: the old memory address lights it up too.
       ['crm_ai_knowledge', 'crm_ai_memory'],
-      // Uso e auditoria da IA: runs, costs and the daily audit are tabs of
-      // one page; the old addresses light it up too.
-      ['crm_ai_activity', 'crm_ai_runs', 'crm_ai_usage', 'crm_ai_audit'],
+      // Uso e auditoria da IA: runs, costs, the daily audit and the history
+      // are tabs of one page; the old addresses light it up too.
+      [
+        'crm_ai_activity',
+        'crm_ai_runs',
+        'crm_ai_usage',
+        'crm_ai_audit',
+        'crm_ai_history',
+      ],
       // Account-wide AI rules, also reachable from Settings.
       ['settings_ai'],
     ]);
@@ -320,6 +328,7 @@ describe('Sidebar sections', () => {
     expect(seeAll).not.toContain('crm_ai_usage');
     expect(seeAll).not.toContain('crm_ai_activity');
     expect(seeAll).not.toContain('crm_ai_audit');
+    expect(seeAll).not.toContain('crm_ai_history');
   });
 
   it('hides the AI items when the AI agents resource is off', async () => {

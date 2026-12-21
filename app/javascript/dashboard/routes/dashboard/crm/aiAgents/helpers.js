@@ -8,6 +8,7 @@ export const ROUTES = {
   MEMORY: 'crm_ai_memory',
   ACTIVITY: 'crm_ai_activity',
   AUDIT: 'crm_ai_audit',
+  HISTORY: 'crm_ai_history',
   USAGE: 'crm_ai_usage',
   RUNS: 'crm_ai_runs',
   ROUTERS: 'crm_ai_routers_index',

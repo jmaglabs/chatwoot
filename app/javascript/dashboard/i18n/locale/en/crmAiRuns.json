@@ -1,7 +1,7 @@
 {
   "CRM_AI_ACTIVITY": {
     "PAGE_TITLE": "AI usage and audit",
-    "INTRO": "What the AI did in conversations, what it cost, and the daily audit of the service.",
+    "INTRO": "What the AI did in conversations, what it cost, the daily audit of the service and the history of what it passed to the team.",
     "GROUPS": {
       "USAGE": "Usage",
       "AUDIT": "Audit"
