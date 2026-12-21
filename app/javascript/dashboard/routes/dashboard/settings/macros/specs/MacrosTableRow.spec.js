@@ -60,4 +60,14 @@ describe('MacrosTableRow.vue', () => {
 
     expect(wrapper.findAllComponents({ name: 'Button' })).toHaveLength(2);
   });
+
+  it('shows the shortcut under the name when the macro has one', () => {
+    const withShortcut = mountComponent({
+      macro: { ...macro('global'), short_code: 'close' },
+    });
+    const withoutShortcut = mountComponent();
+
+    expect(withShortcut.text()).toContain('/close');
+    expect(withoutShortcut.text()).not.toContain('/');
+  });
 });

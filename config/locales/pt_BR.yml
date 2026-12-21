@@ -1536,6 +1536,9 @@ pt_BR:
     errors:
       ai_only: 'Só o agente de IA abre casos. Para pedir ajuda da equipe, use um alerta.'
   macros:
+    short_code:
+      too_short: 'O atalho precisa ter pelo menos %{count} caracteres.'
+      taken: 'Outra macro desta conta já usa este atalho.'
     silence:
       duration:
         minutes:

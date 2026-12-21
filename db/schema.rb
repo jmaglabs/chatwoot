@@ -2894,6 +2894,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_10_100000) do
     t.jsonb "actions", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "short_code"
+    t.index "account_id, lower((short_code)::text)", name: "index_macros_on_account_id_and_short_code", unique: true, where: "(short_code IS NOT NULL)"
     t.index ["account_id"], name: "index_macros_on_account_id"
   end
 

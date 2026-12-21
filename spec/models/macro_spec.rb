@@ -13,6 +13,54 @@ RSpec.describe Macro do
     it { is_expected.to belong_to(:account) }
   end
 
+  describe 'shortcut' do
+    def macro(short_code, **attrs)
+      FactoryBot.build(:macro, account: account, created_by: admin, updated_by: admin, short_code: short_code, **attrs)
+    end
+
+    it 'is optional, and a blank one is saved as none' do
+      expect(macro(nil)).to be_valid
+      blank = macro('   ')
+      blank.save!
+      expect(blank.reload.short_code).to be_nil
+    end
+
+    it 'keeps the format of a canned response shortcut, trimmed' do
+      saved = macro('  fim ')
+      saved.save!
+      expect(saved.reload.short_code).to eq('fim')
+
+      short = macro('f')
+      expect(short).not_to be_valid
+      expect(short.errors[:short_code]).to eq([I18n.t('macros.short_code.too_short', count: 2)])
+    end
+
+    it 'is one per account whatever its case, and a canned response or another account may share it' do
+      macro('fim').save!
+      create(:canned_response, account: account, short_code: 'Fim2')
+      other_account = create(:account)
+
+      taken = macro('FIM')
+      expect(taken).not_to be_valid
+      expect(taken.errors[:short_code]).to eq([I18n.t('macros.short_code.taken')])
+      expect(macro('fim2')).to be_valid
+      expect(FactoryBot.build(:macro, account: other_account, short_code: 'fim')).to be_valid
+    end
+
+    it 'lets a macro keep its own shortcut when it changes' do
+      saved = macro('fim')
+      saved.save!
+      saved.name = 'Outro nome'
+      expect(saved).to be_valid
+    end
+
+    it 'is unique in the database too, for two saves at the same time' do
+      macro('fim').save!
+      expect { macro('FIM').save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
+      expect { 2.times { macro(nil).save! } }.not_to raise_error
+    end
+  end
+
   describe 'validations' do
     it 'validation action name' do
       macro = FactoryBot.build(:macro, account: account, created_by: admin, updated_by: admin, actions: [{ action_name: :update_last_seen }])
