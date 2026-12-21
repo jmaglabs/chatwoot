@@ -19,6 +19,8 @@ json.allow_messages_after_resolved resource.allow_messages_after_resolved
 json.lock_to_single_conversation resource.lock_to_single_conversation
 json.sender_name_type resource.sender_name_type
 json.business_name resource.business_name
+json.auto_reply_settings resource.auto_reply_settings
+json.auto_reply_time_zone resource.auto_reply_time_zone.tzinfo.name
 
 if resource.portal.present?
   json.help_center do
@@ -162,7 +164,9 @@ if resource.whatsapp?
   message_templates = resource.channel.try(:message_templates)
   json.message_templates message_templates.is_a?(Array) ? message_templates : []
   # Flows deleted in Chatwoot: their templates (Flow button) leave the template pickers.
-  json.removed_whatsapp_flow_ids WhatsappFlow.removed.where(inbox_id: resource.id).pluck(:flow_id) if resource.channel.try(:provider) == 'whatsapp_cloud'
+  if resource.channel.try(:provider) == 'whatsapp_cloud'
+    json.removed_whatsapp_flow_ids WhatsappFlow.removed.where(inbox_id: resource.id).pluck(:flow_id)
+  end
   # JMAG Labs fork: agents of this inbox may call customers (no secret, visible to agents).
   json.whatsapp_outbound_calls resource.channel.try(:make_voice_calls?) == true
   if Current.account_user&.administrator?

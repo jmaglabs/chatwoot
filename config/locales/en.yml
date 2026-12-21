@@ -91,6 +91,13 @@ en:
         balance: '%{consumed} credits have been used, and %{remaining} credits remain.'
         action: 'View usage and add credits'
   inbox:
+    auto_replies:
+      errors:
+        away_message_long: 'The away message can have up to %{max} characters.'
+        greeting_resend_days_invalid: 'Choose from 1 to %{max} days to send the greeting again.'
+        periods_too_many: 'Add up to %{max} away periods.'
+        period_invalid: 'Fill in the start and the end of each away period.'
+        period_end_before_start: 'The end of an away period must be after its start.'
     reauthorization:
       success: 'Channel reauthorized successfully'
       not_required: 'Reauthorization is not required for this inbox'
@@ -1040,6 +1047,12 @@ en:
         female: 'female voice'
         male: 'male voice'
         neutral: 'neutral voice'
+    away:
+      # When the team returns, in the inbox time zone (Saudação e ausência).
+      until: '%{date} at %{time}'
+      # Sent when the AI passes the conversation while the team is away and the inbox has no away message.
+      handoff: 'Our team is not available right now. Your message is saved and we will answer as soon as we are back.'
+      handoff_until: 'Our team is not available right now. Your message is saved and we will answer from %{until} on.'
     handoff:
       # Sent to the customer when the AI does not know the answer (case or no_information); it never names a person.
       no_information: "I'll confirm this information and get back to you shortly."

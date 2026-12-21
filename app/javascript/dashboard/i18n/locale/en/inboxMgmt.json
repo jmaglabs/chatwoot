@@ -832,6 +832,7 @@
       "CONFIGURATION": "Configuration",
       "CAMPAIGN": "Campaigns",
       "PRE_CHAT_FORM": "Pre Chat Form",
+      "AUTO_MESSAGES": "Greeting and away",
       "BUSINESS_HOURS": "Business Hours",
       "WIDGET_BUILDER": "Widget Builder",
       "BOT_CONFIGURATION": "AI agents and bots",
@@ -1710,6 +1711,52 @@
       "API": {
         "SUCCESS_MESSAGE": "CSAT settings updated successfully",
         "ERROR_MESSAGE": "We couldn't update CSAT settings. Please try again later."
+      }
+    },
+    "AUTO_MESSAGES": {
+      "SAVE": "Save greeting and away",
+      "SAVED": "Greeting and away saved",
+      "GREETING": {
+        "TITLE": "Greeting message",
+        "TOGGLE": "Send a greeting message",
+        "HELP": "Sent when the customer writes for the first time in a conversation.",
+        "MESSAGE_PLACEHOLDER": "E.g.: Hi! Thanks for reaching out. How can we help?",
+        "RESEND_LABEL": "Send it again when the customer comes back after",
+        "RESEND_NEVER": "Never (only the first message)",
+        "RESEND_DAYS": "{n} day without messages | {n} days without messages"
+      },
+      "AWAY": {
+        "TITLE": "Away message",
+        "INTRO": "Tell customers when nobody of the team is answering. The message goes once a day per conversation.",
+        "MESSAGE_LABEL": "Away message",
+        "MESSAGE_HELP": "Used in \"Away now\" and in the periods without a message of their own.",
+        "MESSAGE_PLACEHOLDER": "E.g.: Hi! Our team is not available right now. We are back tomorrow at 8 a.m.",
+        "NOW_TOGGLE": "Away now",
+        "NOW_HELP": "Turn on to say that nobody of the team is answering, until you turn it off."
+      },
+      "PERIODS": {
+        "TITLE": "Periods without human service",
+        "HELP": "Holidays, vacations or breaks. Times in the {zone} time zone.",
+        "EMPTY": "No period yet.",
+        "STARTS": "Starts",
+        "ENDS": "Ends",
+        "MESSAGE_LABEL": "Own message (optional; when empty, the away message goes)",
+        "MESSAGE_PLACEHOLDER": "E.g.: Christmas break",
+        "ADD": "Add period",
+        "REMOVE": "Remove",
+        "ERROR_BLANK": "Fill in the start and the end.",
+        "ERROR_ORDER": "The end must be after the start."
+      },
+      "BUSINESS_HOURS": {
+        "TITLE": "Outside business hours",
+        "ON": "On: outside the hours, the message of the Business hours tab goes.",
+        "OFF": "Off. Set the hours and their message in the Business hours tab.",
+        "OPEN": "Open Business hours"
+      },
+      "AI": {
+        "TITLE": "AI agent",
+        "TOGGLE": "The AI tells the customer that nobody of the team is there",
+        "HELP": "While an AI agent answers the conversation, the automatic away message does not go: the AI keeps helping and, when the customer asks for a person, says that there is no human service right now and when the team is back."
       }
     },
     "BUSINESS_HOURS": {

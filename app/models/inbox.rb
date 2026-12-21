@@ -7,6 +7,7 @@
 #  id                            :integer          not null, primary key
 #  ai_reply_limit                :integer          default(20), not null
 #  ai_typing_indicator           :boolean          default(FALSE), not null
+#  auto_reply_settings           :jsonb            not null
 #  allow_messages_after_resolved :boolean          default(TRUE)
 #  auto_assignment_config        :jsonb
 #  business_name                 :string
@@ -53,6 +54,7 @@ class Inbox < ApplicationRecord
   include InboxBotStatus
   include InboxCsat
   include InboxPendingDeletion
+  include InboxAutoReplies
 
   # Not allowing characters:
   validates :name, :account_id, presence: true
