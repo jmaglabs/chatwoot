@@ -22,6 +22,7 @@ json.business_name resource.business_name
 json.auto_reply_settings resource.auto_reply_settings
 json.auto_reply_time_zone resource.auto_reply_time_zone.tzinfo.name
 json.supports_message_reactions MessageReactions::Eligibility.inbox?(resource)
+json.message_reaction_limits MessageReactions::Eligibility.limits(resource)
 
 if resource.portal.present?
   json.help_center do

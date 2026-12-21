@@ -408,7 +408,13 @@ const isMessageDeleted = computed(() => {
 });
 
 const reactionsRef = useTemplateRef('reactionsRef');
-const canReact = computed(() => canReactTo(props, inbox.value));
+const currentChat = useMapGetter('getSelectedChat');
+const canReact = computed(() =>
+  canReactTo(props, inbox.value, currentChat.value)
+);
+const allowedReactions = computed(
+  () => inbox.value?.message_reaction_limits?.emojis || []
+);
 const currentReaction = computed(
   () =>
     props.reactions.find(({ side }) => side === REACTION_SIDES.BUSINESS)
@@ -673,6 +679,7 @@ provideMessageContext({
           :reactions="reactions"
           :current="currentReaction"
           :can-react="canReact"
+          :allowed="allowedReactions"
           :align-end="orientation === ORIENTATION.RIGHT"
         />
       </div>
@@ -693,6 +700,7 @@ provideMessageContext({
         :message="payloadForContextMenu"
         hide-button
         :current-reaction="currentReaction"
+        :allowed-reactions="allowedReactions"
         @open="openContextMenu"
         @close="closeContextMenu"
         @react="reactionsRef?.react($event)"

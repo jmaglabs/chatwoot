@@ -70,6 +70,10 @@ Rails.application.reloader.to_prepare do
     Webhooks::FacebookEventsJob.set(wait: 2.seconds).perform_later(message.to_json)
   end
 
+  Facebook::Messenger::Bot.on :reaction do |reaction|
+    Webhooks::FacebookReactionJob.perform_later(reaction.to_json)
+  end
+
   Facebook::Messenger::Bot.on :postback do |postback|
     Webhooks::FacebookEventsJob.perform_later(postback.to_json)
   end
