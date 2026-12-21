@@ -241,11 +241,9 @@ RSpec.describe 'CRM attendance API', type: :request do
       context 'with a phone inbox' do
         include_context 'with Twilio voice encryption'
 
-        let(:phone_inbox) { create(:channel_twilio_voice, account: account).inbox }
-
-        before { create(:inbox_member, inbox: phone_inbox, user: member) }
-
         it 'shows the conversation of a call only while it has an AI alert' do
+          phone_inbox = create(:channel_twilio_voice, account: account).inbox
+          create(:inbox_member, inbox: phone_inbox, user: member)
           conversation_in(phone_inbox)
           conversation_in(phone_inbox, status: :pending)
           conversation_in(phone_inbox, assignee: member)
