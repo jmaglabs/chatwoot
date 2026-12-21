@@ -1269,6 +1269,7 @@ en:
       not_cloud_inbox: 'Templates can only be created here for official WhatsApp (Cloud API) inboxes.'
       not_found: 'This template is no longer in this inbox. Sync the templates and try again.'
       not_editable: 'Meta only lets you edit templates that are approved, rejected or paused.'
+      not_supported: 'This template has parts this form does not have, such as a Flow, a catalog or a carousel. Edit it at Meta.'
       category_locked: 'Meta does not let this template change to that category. Duplicate it to use another category.'
       create_failed: 'Meta did not confirm the new template. Sync the templates in a few minutes to check.'
       waba_missing: 'This inbox has no WhatsApp Business Account ID. Check it in the inbox Configuration.'

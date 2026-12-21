@@ -1289,6 +1289,7 @@ pt_BR:
       not_cloud_inbox: 'Só dá para criar modelos aqui em caixas do WhatsApp Oficial (API Cloud).'
       not_found: 'Este modelo não está mais nesta caixa. Sincronize os modelos e tente de novo.'
       not_editable: 'A Meta só deixa editar modelos aprovados, rejeitados ou pausados.'
+      not_supported: 'Este modelo tem partes que só dá para editar na Meta, como Flow, catálogo ou carrossel.'
       category_locked: 'A Meta não deixa este modelo mudar para essa categoria. Duplique o modelo para usar outra categoria.'
       create_failed: 'A Meta não confirmou o novo modelo. Sincronize os modelos daqui a alguns minutos para conferir.'
       waba_missing: 'Esta caixa está sem o ID da conta do WhatsApp Business. Confira na Configuração da caixa.'

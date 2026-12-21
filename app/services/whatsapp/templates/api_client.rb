@@ -1,7 +1,7 @@
 # Creates, edits and deletes message templates at Meta with the inbox token, which stays on the server (JMAG Labs fork).
 #
-#   POST   /<WABA_ID>/message_templates                       create (Marketing and Utility)
-#   POST   /<WABA_ID>/upsert_message_templates                create or update an authentication template
+#   POST   /<WABA_ID>/message_templates                       create (never replaces a template)
+#   POST   /<WABA_ID>/upsert_message_templates                edit an authentication template (replaces it by name and language)
 #   POST   /<TEMPLATE_ID>                                     edit: components (and category when not approved)
 #   DELETE /<WABA_ID>/message_templates?name=&hsm_id=         delete one template (one language)
 #   POST   /<APP_ID>/uploads, then POST /upload:<SESSION_ID>   Resumable Upload API: sample file of a media header
@@ -34,10 +34,10 @@ class Whatsapp::Templates::ApiClient
     parsed(response, 'create')
   end
 
-  # Authentication templates go through upsert, one language at a time here.
+  # Only for editing: upsert replaces the template that has this name and language. One language at a time here.
   def upsert_authentication(payload)
     body = payload.except(:language).merge(languages: [payload[:language]])
-    result = parsed(request(:post, "#{waba_id}/upsert_message_templates", body: body.to_json, headers: json_headers), 'create')
+    result = parsed(request(:post, "#{waba_id}/upsert_message_templates", body: body.to_json, headers: json_headers), 'update')
     Array(result['data']).first || result
   end
 

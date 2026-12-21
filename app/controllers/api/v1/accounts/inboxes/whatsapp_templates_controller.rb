@@ -23,10 +23,12 @@ class Api::V1::Accounts::Inboxes::WhatsappTemplatesController < Api::V1::Account
   end
 
   def create
+    return render_duplicate_name if local_copy.taken?(form_params['name'], form_params['language'])
+
     builder = build_form
     return render_form_errors(builder) unless builder.valid?
 
-    result = builder.authentication? ? client.upsert_authentication(builder.payload) : client.create(builder.payload)
+    result = client.create(builder.payload)
     return render_error('create_failed') if result['id'].blank?
 
     template = stored_template(builder, result)
@@ -38,6 +40,7 @@ class Api::V1::Accounts::Inboxes::WhatsappTemplatesController < Api::V1::Account
 
   def update
     return render_error('not_editable') unless EDITABLE_STATUSES.include?(@template['status'].to_s.upcase)
+    return render_error('not_supported') unless Whatsapp::Templates::FormSupport.covers?(@template)
 
     builder = build_form(editing: @template)
     return render_error('category_locked') if category_locked?(builder)
@@ -87,7 +90,7 @@ class Api::V1::Accounts::Inboxes::WhatsappTemplatesController < Api::V1::Account
 
   def form_params
     raw = params[:template]
-    parsed = raw.is_a?(String) ? JSON.parse(raw) : raw&.to_unsafe_h
+    parsed = raw.is_a?(String) ? JSON.parse(raw) : raw.try(:to_unsafe_h)
     parsed.is_a?(Hash) ? parsed.deep_stringify_keys : {}
   rescue JSON::ParserError
     {}
@@ -161,6 +164,12 @@ class Api::V1::Accounts::Inboxes::WhatsappTemplatesController < Api::V1::Account
 
   def render_form_errors(builder)
     render json: { error: builder.errors.first[:message], errors: builder.errors }, status: :unprocessable_entity
+  end
+
+  # Same shape as the form errors, so the screen shows it under the name.
+  def render_duplicate_name
+    message = I18n.t('whatsapp_templates.errors.duplicate_name')
+    render json: { error: message, errors: [{ field: 'name', message: message }] }, status: :unprocessable_entity
   end
 
   def render_error(key)

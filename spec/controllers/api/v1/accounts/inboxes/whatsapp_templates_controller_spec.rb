@@ -80,16 +80,62 @@ RSpec.describe 'Inbox WhatsApp templates API', type: :request do
       expect(a_request(:any, /graph.facebook.com/)).not_to have_been_made
     end
 
-    it 'creates authentication templates through upsert' do
-      upsert = stub_request(:post, "#{graph}/123456789/upsert_message_templates")
-               .with(body: hash_including('languages' => ['pt_BR'], 'category' => 'AUTHENTICATION'))
-               .to_return(status: 200, headers: json, body: { data: [{ id: '903', status: 'PENDING', language: 'pt_BR' }] }.to_json)
+    describe 'authentication' do
+      let(:code_form) { { name: 'codigo', language: 'pt_BR', category: 'AUTHENTICATION', footer: { code_expiration_minutes: 1 } } }
+      let(:approved) do
+        { 'id' => '903', 'name' => 'codigo', 'language' => 'pt_BR', 'category' => 'AUTHENTICATION', 'status' => 'APPROVED',
+          'components' => [{ 'type' => 'BODY', 'add_security_recommendation' => true }] }
+      end
 
-      post url, params: { template: { name: 'codigo', language: 'pt_BR', category: 'AUTHENTICATION' } },
-                headers: admin.create_new_auth_token, as: :json
+      it 'creates through the endpoint that never replaces a template', :aggregate_failures do
+        creation = stub_request(:post, "#{graph}/123456789/message_templates")
+                   .with(body: hash_including('language' => 'pt_BR', 'category' => 'AUTHENTICATION'))
+                   .to_return(status: 200, headers: json, body: { id: '903', status: 'PENDING', category: 'AUTHENTICATION' }.to_json)
 
-      expect(upsert).to have_been_requested
-      expect(channel.reload.message_templates.last).to include('id' => '903', 'category' => 'AUTHENTICATION')
+        post url, params: { template: code_form }, headers: admin.create_new_auth_token, as: :json
+
+        expect(creation).to have_been_requested
+        expect(a_request(:post, /upsert_message_templates/)).not_to have_been_made
+        expect(channel.reload.message_templates.last).to include('id' => '903', 'category' => 'AUTHENTICATION')
+      end
+
+      it 'refuses a name already used in this language without calling Meta', :aggregate_failures do
+        channel.update_columns(message_templates: [approved]) # rubocop:disable Rails/SkipsModelValidations
+
+        post url, params: { template: code_form }, headers: admin.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['errors'])
+          .to eq([{ 'field' => 'name', 'message' => I18n.t('whatsapp_templates.errors.duplicate_name') }])
+        expect(a_request(:any, /graph.facebook.com/)).not_to have_been_made
+        expect(channel.reload.message_templates).to eq([approved])
+      end
+
+      it 'accepts the same name in another language' do
+        channel.update_columns(message_templates: [approved]) # rubocop:disable Rails/SkipsModelValidations
+        stub_request(:post, "#{graph}/123456789/message_templates")
+          .to_return(status: 200, headers: json, body: { id: '904', status: 'PENDING' }.to_json)
+
+        post url, params: { template: code_form.merge(language: 'en_US') }, headers: admin.create_new_auth_token, as: :json
+
+        expect(channel.reload.message_templates.pluck('id', 'language')).to eq([%w[903 pt_BR], %w[904 en_US]])
+      end
+    end
+
+    it 'refuses a marketing or utility name already used in this language without calling Meta', :aggregate_failures do
+      channel.update_columns(message_templates: [{ 'id' => '901', 'name' => 'teste_permissao', 'language' => 'pt_BR' }]) # rubocop:disable Rails/SkipsModelValidations
+
+      post url, params: { template: form }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response.parsed_body['error']).to eq(I18n.t('whatsapp_templates.errors.duplicate_name'))
+      expect(a_request(:any, /graph.facebook.com/)).not_to have_been_made
+    end
+
+    it 'refuses a template that is not a form', :aggregate_failures do
+      [['x'], 'x', nil].each do |template|
+        post url, params: { template: template }, headers: admin.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
     end
 
     it "shows Meta's reason in our words and keeps the raw text out", :aggregate_failures do
@@ -173,6 +219,38 @@ RSpec.describe 'Inbox WhatsApp templates API', type: :request do
       patch "#{url}/901", params: { template: form }, headers: admin.create_new_auth_token, as: :json
 
       expect(response.parsed_body['error']).to eq(I18n.t('whatsapp_templates.errors.not_editable'))
+    end
+
+    it 'edits an authentication template through upsert', :aggregate_failures do
+      code = stored.merge('name' => 'codigo', 'category' => 'AUTHENTICATION', 'status' => 'APPROVED',
+                          'components' => [{ 'type' => 'BODY' }, { 'type' => 'BUTTONS', 'buttons' => [
+                            { 'type' => 'URL', 'url' => 'https://www.whatsapp.com/otp/code/?otp_type=COPY_CODE&code=otp{{1}}' }
+                          ] }])
+      channel.update_columns(message_templates: [code]) # rubocop:disable Rails/SkipsModelValidations
+      upsert = stub_request(:post, "#{graph}/123456789/upsert_message_templates")
+               .with(body: hash_including('name' => 'codigo', 'languages' => ['pt_BR']))
+               .to_return(status: 200, headers: json, body: { data: [{ id: '901', status: 'PENDING', language: 'pt_BR' }] }.to_json)
+
+      patch "#{url}/901", params: { template: { category: 'AUTHENTICATION', footer: { code_expiration_minutes: 5 } } },
+                          headers: admin.create_new_auth_token, as: :json
+
+      expect(upsert).to have_been_requested
+      expect(channel.reload.message_templates.first['components']).to include('type' => 'FOOTER', 'code_expiration_minutes' => 5)
+    end
+
+    it 'refuses a template with parts the form does not have, so nothing is lost', :aggregate_failures do
+      unsupported = [
+        { 'components' => [{ 'type' => 'BODY', 'text' => 'Oi' }, { 'type' => 'CAROUSEL', 'cards' => [] }] },
+        { 'components' => [{ 'type' => 'BODY', 'text' => 'Oi' }, { 'type' => 'BUTTONS', 'buttons' => [{ 'type' => 'FLOW' }] }] },
+        { 'components' => [{ 'type' => 'HEADER', 'format' => 'LOCATION' }] },
+        { 'parameter_format' => 'NAMED' }
+      ]
+      unsupported.each do |parts|
+        channel.update_columns(message_templates: [stored.merge(parts)]) # rubocop:disable Rails/SkipsModelValidations
+        patch "#{url}/901", params: { template: form }, headers: admin.create_new_auth_token, as: :json
+        expect(response.parsed_body['error']).to eq(I18n.t('whatsapp_templates.errors.not_supported'))
+      end
+      expect(a_request(:any, /graph.facebook.com/)).not_to have_been_made
     end
   end
 

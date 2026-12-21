@@ -10,6 +10,13 @@ class Whatsapp::Templates::LocalCopy
     Array(@channel.message_templates).find { |template| template.is_a?(Hash) && template['id'].to_s == template_id.to_s }
   end
 
+  # Meta allows one template per name and language.
+  def taken?(name, language)
+    Array(@channel.message_templates).any? do |template|
+      template.is_a?(Hash) && template['name'] == name.to_s.strip && template['language'] == language.to_s.strip
+    end
+  end
+
   def add(template)
     change { |templates| templates.reject { |item| item.is_a?(Hash) && item['id'].to_s == template['id'].to_s } + [template] }
   end
