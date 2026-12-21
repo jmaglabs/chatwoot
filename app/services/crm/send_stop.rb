@@ -1,6 +1,7 @@
 # "Stop sending" rules for automated messages (Crm::Outbound): the account
 # emergency pause (CrmSendSetting#paused) and contacts that asked not to get
-# automated messages (CrmContactOptOut). Human agent messages never check this.
+# automated messages (CrmContactOptOut). Human agent messages never check this,
+# except for the blacklist (ContactBlacklist), which stops every message.
 # Marketing (campaigns and the follow-ups they start) also stops for who asked it on WhatsApp
 # (WhatsappMarketingPreference).
 #
@@ -12,6 +13,7 @@
 # Crm::Outbound; call this directly only to avoid useless work up front.
 module Crm::SendStop
   ACCOUNT_PAUSED = 'account_paused'.freeze
+  CONTACT_BLACKLISTED = ContactBlacklist::CODE
   CONTACT_OPTED_OUT = 'contact_opted_out'.freeze
   MARKETING_OPTED_OUT = 'marketing_opted_out'.freeze
 
@@ -20,6 +22,7 @@ module Crm::SendStop
   def blocked_reason(conversation, marketing: false)
     return if conversation.nil?
     return ACCOUNT_PAUSED if CrmSendSetting.paused?(conversation.account_id)
+    return CONTACT_BLACKLISTED if ContactBlacklist.blocked?(conversation.contact)
     return CONTACT_OPTED_OUT if CrmContactOptOut.opted_out?(conversation.contact_id)
     return MARKETING_OPTED_OUT if marketing && WhatsappMarketingPreference.opted_out?(conversation.contact_id)
 

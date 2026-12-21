@@ -49,6 +49,16 @@ RSpec.describe 'Conversation payment request API', type: :request do
     expect(message.content).to include('R$ 600,00', 'Mensalidade de julho', 'https://pagamento.example.com/abc')
   end
 
+  it 'sends nothing to who is in the blacklist, and tells why', :aggregate_failures do
+    ContactBlacklist.add!(contact)
+
+    get url, headers: agent.create_new_auth_token, as: :json
+    expect(response.parsed_body['blocked_reason']).to eq('contact_blacklisted')
+
+    expect { post url, params: params, headers: agent.create_new_auth_token, as: :json }.not_to change(conversation.messages, :count)
+    expect(response.parsed_body['error']).to eq(error_for('contact_blacklisted'))
+  end
+
   it 'accepts a boleto line typed with dots and spaces' do
     formatted = '23793.38128 60000.000003 00000.000400 1 84340000060000'
     post url, params: { amount_cents: 100, description: 'Taxa', boleto_line: formatted }, headers: agent.create_new_auth_token, as: :json

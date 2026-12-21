@@ -97,6 +97,11 @@ describe Whatsapp::VoiceCalls::Outbound do
       expect(outbound.blocked_reason).to eq('contact_blocked')
     end
 
+    it 'blocks who is in the blacklist' do
+      ContactBlacklist.add!(contact)
+      expect(outbound.blocked_reason).to eq('contact_blacklisted')
+    end
+
     it 'only works on WhatsApp Cloud inboxes' do
       api_inbox = create(:inbox, account: account)
       create(:inbox_member, inbox: api_inbox, user: agent)

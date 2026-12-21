@@ -28,7 +28,7 @@ module Crm::SupportCases
   CHANNEL_REJECTED = 'channel_rejected'.freeze
   REASONS = %w[
     human_took_over ai_turned_off ai_unavailable messaging_window_closed channel_rejected account_paused contact_opted_out
-    contact_blocked inbox_disconnected inbox_missing inbox_changed conversation_missing module_disabled message_invalid
+    contact_blacklisted contact_blocked inbox_disconnected inbox_missing inbox_changed conversation_missing module_disabled message_invalid
   ].freeze
 
   module_function

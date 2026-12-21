@@ -7,6 +7,7 @@ import {
 } from 'vue';
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
+import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useTrack } from 'dashboard/composables';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
@@ -22,6 +23,7 @@ import ArticleSearchPopover from 'dashboard/routes/dashboard/helpcenter/componen
 import CopilotEditorSection from './CopilotEditorSection.vue';
 import MessageSignatureMissingAlert from './MessageSignatureMissingAlert.vue';
 import ReplyBoxBanner from './ReplyBoxBanner.vue';
+import ContactBlacklistNotice from 'dashboard/routes/dashboard/conversation/contact/ContactBlacklistNotice.vue';
 import QuotedEmailPreview from './QuotedEmailPreview.vue';
 import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
 import WootMessageEditor from 'dashboard/components/widgets/WootWriter/Editor.vue';
@@ -60,6 +62,7 @@ import {
 } from 'dashboard/helper/editorHelper';
 import { adaptCannedResponse } from 'dashboard/helper/cannedResponseHelper';
 import { useCopilotReply } from 'dashboard/composables/useCopilotReply';
+import { useContactBlacklist } from 'dashboard/composables/useContactBlacklist';
 import { useMacroExecution } from 'dashboard/composables/useMacroExecution';
 import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
@@ -82,6 +85,7 @@ export default {
     AttachmentPreview,
     AudioRecorder,
     ReplyBoxBanner,
+    ContactBlacklistNotice,
     EmojiIconPicker,
     MessageSignatureMissingAlert,
     ReplyBottomPanel,
@@ -115,6 +119,10 @@ export default {
     const messageEditor = useTemplateRef('messageEditor');
     const copilot = useCopilotReply();
     const macroExecution = useMacroExecution();
+    const selectedChat = useMapGetter('getSelectedChat');
+    const { isBlacklisted: isContactBlacklisted } = useContactBlacklist(
+      () => selectedChat.value?.meta?.sender?.id
+    );
     const shortcutKey = useKbd(['$mod', '+', 'enter']);
     // Phone: messaging app reply box ("+" menu, one line field, arrow to send).
     const isCompact = useNarrowTouchScreen();
@@ -165,6 +173,7 @@ export default {
     });
 
     return {
+      isContactBlacklisted,
       uiSettings,
       isEditorHotKeyEnabled,
       fetchSignatureFlagFromUISettings,
@@ -269,7 +278,8 @@ export default {
       return (
         this.isWithinMessagingWindow &&
         !this.isAIOwnedPendingConversation &&
-        !this.isInstagramReplyRestricted
+        !this.isInstagramReplyRestricted &&
+        !this.isContactBlacklisted
       );
     },
     // Read by MessagesView for the button of the closed window badge
@@ -288,7 +298,7 @@ export default {
       );
     },
     isOnPrivateNote() {
-      if (this.isInstagramReplyRestricted) {
+      if (this.isInstagramReplyRestricted || this.isContactBlacklisted) {
         return true;
       }
 
@@ -675,7 +685,9 @@ export default {
     this.setCCAndToEmailsFromLastChat();
     this.doAutoSaveDraft = debounce(
       () => {
-        this.saveDraft(this.conversationIdByRoute, this.effectiveReplyMode);
+        // Where the text belongs: the mode may have just changed (a contact put
+        // in the blacklist) and the reply must not overwrite the private note.
+        this.saveDraft(this.draftConversationId, this.draftReplyMode);
       },
       500,
       true
@@ -1529,6 +1541,11 @@ export default {
 </script>
 
 <template>
+  <ContactBlacklistNotice
+    v-if="isContactBlacklisted"
+    class="mx-2 mb-2"
+    :message="$t('CONTACT_BLACKLIST.REPLY.LOCKED')"
+  />
   <ReplyBoxBanner :message="message" :is-on-private-note="isOnPrivateNote" />
   <div class="reply-box" :class="replyBoxClass">
     <ReplyTopPanel

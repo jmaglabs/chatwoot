@@ -192,6 +192,7 @@ const BLOCKED_DIAL_ERRORS = {
   invalid_number: 'INVALID_NUMBER',
   own_number: 'OWN_NUMBER',
   contact_blocked: 'CONTACT_BLOCKED',
+  contact_blacklisted: 'CONTACT_BLACKLISTED',
   account_paused: 'PAUSED',
   outside_hours: 'OUTSIDE_HOURS',
   call_in_progress: 'BUSY',

@@ -32,6 +32,7 @@ class ContactInbox < ApplicationRecord
   belongs_to :inbox
 
   has_many :conversations, dependent: :destroy_async
+  after_save :sync_blacklist, if: -> { saved_change_to_source_id? || saved_change_to_contact_id? }
   # Deleted by the database together with the contact inbox.
   has_one :whatsapp_service_window # rubocop:disable Rails/HasManyOrHasOneDependent
 
@@ -62,6 +63,10 @@ class ContactInbox < ApplicationRecord
   end
 
   private
+
+  def sync_blacklist
+    ContactBlacklist.sync!(contact)
+  end
 
   def validate_twilio_source_id
     # https://www.twilio.com/docs/glossary/what-e164#regex-matching-for-e164

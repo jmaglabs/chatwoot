@@ -18,6 +18,7 @@ import ConversationAction from './ConversationAction.vue';
 import ConversationParticipant from './ConversationParticipant.vue';
 import ContactInfo from './contact/ContactInfo.vue';
 import ContactLeadToggle from './contact/ContactLeadToggle.vue';
+import ContactBlacklistToggle from './contact/ContactBlacklistToggle.vue';
 import ContactOptOutToggle from './contact/ContactOptOutToggle.vue';
 import ContactMarksSummary from './contact/ContactMarksSummary.vue';
 import ExternalLookupBadge from './contact/externalLookup/ExternalLookupBadge.vue';
@@ -350,6 +351,7 @@ onMounted(() => {
                   :contact-id="contact.id"
                 />
                 <ContactOptOutToggle :contact-id="contact.id" />
+                <ContactBlacklistToggle :contact-id="contact.id" />
               </div>
             </AccordionItem>
           </div>
