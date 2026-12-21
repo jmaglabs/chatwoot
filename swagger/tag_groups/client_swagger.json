@@ -10164,6 +10164,36 @@
           }
         }
       },
+      "contact_ai_block": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "type": "integer",
+            "description": "ID do contato",
+            "example": 90
+          },
+          "ai_blocked": {
+            "type": "boolean",
+            "description": "Se a IA está bloqueada para o contato",
+            "example": true
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando a IA foi bloqueada",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "created_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Quem bloqueou (id e nome), ou nulo"
+          }
+        }
+      },
       "contact_blacklist_entry": {
         "type": "object",
         "properties": {

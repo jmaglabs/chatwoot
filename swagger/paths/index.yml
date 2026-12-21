@@ -1276,6 +1276,8 @@
   $ref: ./application/fork/envios_da_caixa.yml#/contacts_crm_opt_out
 /api/v1/accounts/{account_id}/contacts/{contact_id}/blacklist:
   $ref: ./application/fork/blacklist.yml#/contacts_blacklist
+/api/v1/accounts/{account_id}/contacts/{contact_id}/crm_ai_block:
+  $ref: ./application/fork/bloqueio_de_ia.yml#/contacts_crm_ai_block
 /api/v1/accounts/{account_id}/contact_blacklist_entries:
   $ref: ./application/fork/blacklist.yml#/contact_blacklist_entries
 /api/v1/accounts/{account_id}/contact_blacklist_entries/{id}:
