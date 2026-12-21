@@ -20,6 +20,7 @@ import { useWindowSize, useEventListener } from '@vueuse/core';
 import { debounce } from '@chatwoot/utils';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { useTwilioDialer } from 'dashboard/composables/useTwilioDialer';
 import {
   WEBMAIL_ROUTES,
   WEBMAIL_ROUTE_NAMES,
@@ -364,10 +365,7 @@ const webmailUnreadCount = computed(() =>
 
 const hasEmailInboxes = computed(() => emailInboxes.value.length > 0);
 
-// Discador only for people with a "Ligação (Twilio)" inbox.
-const hasTwilioVoiceInboxes = computed(() =>
-  inboxes.value.some(inbox => inbox.channel_type === INBOX_TYPES.TWILIO_VOICE)
-);
+const { canOpenDialer, openDialer } = useTwilioDialer();
 
 // The Webmail badge counts unread emails of the accounts the user can open.
 const fetchWebmailAccounts = ([currentAccountId, hasEmail]) => {
@@ -609,13 +607,17 @@ const sectionEntries = computed(() => ({
         getterKeys: { count: 'crmAlerts/getOpenCount' },
       },
     ]),
-    ...onlyIf(isAdminOrAgent.value && hasTwilioVoiceInboxes.value, [
+    // A window over the current screen, not a page: it never lights up.
+    ...onlyIf(isAdminOrAgent.value && canOpenDialer.value, [
       {
         name: 'Twilio Dialer',
         label: t('TWILIO_VOICE_CALL.DIALER.SIDEBAR'),
         icon: 'i-lucide-phone',
         to: accountScopedRoute(TWILIO_DIALER_ROUTE),
-        activeOn: [TWILIO_DIALER_ROUTE],
+        action: () => {
+          closeMobileSidebar();
+          openDialer();
+        },
       },
     ]),
     ...onlyIf(isAdminOrAgent.value, [

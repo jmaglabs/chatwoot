@@ -13,10 +13,6 @@ class TwilioVoiceCallsAPI extends ApiClient {
     return axios.get(this.url, { params: { ringing: 1 } });
   }
 
-  recent(params = {}) {
-    return axios.get(this.url, { params });
-  }
-
   origins() {
     return axios.get(`${this.url}/origins`);
   }

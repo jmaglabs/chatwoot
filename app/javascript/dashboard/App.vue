@@ -12,6 +12,7 @@ import FeatureAnnouncement from './components-next/feature-announcement/FeatureA
 import WhatsappVoiceCallWidget from './components/whatsappVoiceCall/WhatsappVoiceCallWidget.vue';
 import CallWindowLayer from './components/CallWindowLayer.vue';
 import TwilioVoiceCallWidget from './components/twilioVoiceCall/TwilioVoiceCallWidget.vue';
+import TwilioDialerDialog from './components/twilioVoiceCall/TwilioDialerDialog.vue';
 import ConversationVideoCallPanel from './components/conversationVideoCall/ConversationVideoCallPanel.vue';
 import vueActionCable from './helper/actionCable';
 import { useRouter } from 'vue-router';
@@ -46,6 +47,7 @@ export default {
     WhatsappVoiceCallWidget,
     CallWindowLayer,
     TwilioVoiceCallWidget,
+    TwilioDialerDialog,
     ConversationVideoCallPanel,
   },
   setup() {
@@ -164,6 +166,7 @@ export default {
       <PaymentPendingBanner v-if="hideOnOnboardingView" />
       <LowBackupCodesBanner v-if="hideOnOnboardingView" />
       <FeatureAnnouncement v-if="hideOnOnboardingView" />
+      <TwilioDialerDialog v-if="hideOnOnboardingView" />
       <!-- Call windows share the bottom corner and stack instead of covering each other.
            A voice call goes above the old modals (z 9990). -->
       <div
