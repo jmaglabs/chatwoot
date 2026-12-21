@@ -247,6 +247,7 @@ const onSwipeDelete = () => {
     :is-resolved="isResolved"
     :has-unread="hasUnreadMessages"
     :can-delete="can('conversation_delete')"
+    :can-update="can('conversation_update')"
     @more="openContextMenuAt"
     @long-press="openContextMenuAt"
     @toggle-status="onSwipeToggleStatus"

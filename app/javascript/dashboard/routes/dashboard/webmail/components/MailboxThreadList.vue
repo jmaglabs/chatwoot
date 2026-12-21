@@ -8,11 +8,13 @@ import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.v
 import MailboxThreadRow from './MailboxThreadRow.vue';
 import MailboxLabelMenu from './MailboxLabelMenu.vue';
 import MailboxSyncFooter from './MailboxSyncFooter.vue';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useMailboxSelection } from '../composables/useMailboxSelection';
 import { useMailboxActions } from '../composables/useMailboxActions';
 import {
   ACTION_ICONS,
   LABEL_ACTIONS,
+  PERSONAL_ACTIONS,
   actionLabelKey,
   folderActions,
   threadRoute,
@@ -50,6 +52,7 @@ const emit = defineEmits(['refresh', 'changed', 'patch', 'page']);
 const SKELETON_ROWS = 8;
 
 const { t, locale } = useI18n();
+const { can } = usePolicy();
 const { isRunning, runAction } = useMailboxActions();
 
 const threadList = computed(() => props.threads);
@@ -94,9 +97,14 @@ const rows = computed(() => {
   }));
 });
 
-const availableActions = computed(() =>
-  folderActions({ folder: props.folder, label: props.label })
-);
+const availableActions = computed(() => {
+  const actions = folderActions({ folder: props.folder, label: props.label });
+  if (can('conversation_update')) return actions;
+
+  const personal = list =>
+    list.filter(action => PERSONAL_ACTIONS.includes(action));
+  return { primary: personal(actions.primary), more: personal(actions.more) };
+});
 
 // null, 'more' or one of LABEL_ACTIONS (label picker open).
 const menuMode = ref(null);
@@ -231,7 +239,11 @@ const showSkeleton = computed(() => props.isLoading && !rows.value.length);
           :data-test="`list-action-${action}`"
           @click="run(action)"
         />
-        <div v-on-click-outside="closeMenu" class="relative">
+        <div
+          v-if="moreItems.length"
+          v-on-click-outside="closeMenu"
+          class="relative"
+        >
           <Button
             type="button"
             icon="i-lucide-ellipsis-vertical"

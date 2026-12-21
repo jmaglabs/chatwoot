@@ -67,6 +67,7 @@ describe('useConversationCommands', () => {
       agentsList: { value: mockAssignableAgents },
     });
     usePolicy.mockReturnValue({
+      can: () => true,
       checkPermissions: vi.fn(() => true),
       isFeatureFlagEnabled: vi.fn(() => true),
     });
@@ -156,6 +157,7 @@ describe('useConversationCommands', () => {
 
   it('hides the contact command from users who cannot open contacts', () => {
     usePolicy.mockReturnValue({
+      can: () => true,
       checkPermissions: vi.fn(() => false),
       isFeatureFlagEnabled: vi.fn(() => true),
     });
@@ -177,6 +179,7 @@ describe('useConversationCommands', () => {
 
   it('hides the contact command when the CRM feature is off', () => {
     usePolicy.mockReturnValue({
+      can: () => true,
       checkPermissions: vi.fn(() => true),
       isFeatureFlagEnabled: vi.fn(flag => flag !== FEATURE_FLAGS.CRM),
     });
@@ -352,5 +355,20 @@ describe('useConversationCommands', () => {
     const { conversationCommands } = useConversationCommands();
 
     expect(conversationCommands.value.length).toBe(0);
+  });
+
+  it('leaves out what the role cannot do', () => {
+    usePolicy.mockReturnValue({
+      can: () => false,
+      checkPermissions: vi.fn(() => true),
+      isFeatureFlagEnabled: vi.fn(() => true),
+    });
+    const { conversationCommands } = useConversationCommands();
+    const ids = conversationCommands.value.map(action => action.id);
+
+    expect(ids).toContain('view_contact');
+    expect(
+      ids.filter(id => /assign|label|priority|mute|transcript|resolve/.test(id))
+    ).toEqual([]);
   });
 });

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { debounce } from '@chatwoot/utils';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import WebmailAPI from 'dashboard/api/webmail';
@@ -36,6 +37,7 @@ const REALTIME_DEBOUNCE_MS = 1000;
 const ACCOUNTS_POLL_MS = 60 * 1000;
 
 const { t } = useI18n();
+const { can } = usePolicy();
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
@@ -48,9 +50,19 @@ const currentUser = useMapGetter('getCurrentUser');
 
 const accountId = computed(() => Number(route.params.accountId));
 const context = computed(() => getMailboxContext(route));
+const canReply = computed(() => can('conversation_reply'));
 const isCompose = computed(() => route.name === WEBMAIL_ROUTES.COMPOSE);
 const isDraftsFolder = computed(
   () => !context.value.label && context.value.folder === 'drafts'
+);
+
+// An old link to the compose form or the drafts, for who only reads.
+watch(
+  () => !canReply.value && (isCompose.value || isDraftsFolder.value),
+  isBlocked => {
+    if (isBlocked) router.replace(listRoute({ accountId: accountId.value }));
+  },
+  { immediate: true }
 );
 
 const hasFetchedAccounts = computed(() =>
@@ -415,7 +427,7 @@ onBeforeUnmount(() => {
         </div>
       </form>
       <Button
-        v-if="hasAccounts"
+        v-if="hasAccounts && canReply"
         type="button"
         icon="i-lucide-square-pen"
         size="sm"
@@ -493,6 +505,7 @@ onBeforeUnmount(() => {
         :aria-label="t('WEBMAIL.FOLDERS.TITLE')"
       >
         <Button
+          v-if="canReply"
           type="button"
           :label="t('WEBMAIL.COMPOSE_BUTTON')"
           icon="i-lucide-square-pen"
@@ -602,6 +615,7 @@ onBeforeUnmount(() => {
           />
         </div>
         <Button
+          v-if="canReply"
           type="button"
           :label="t('WEBMAIL.COMPOSE_BUTTON')"
           icon="i-lucide-square-pen"

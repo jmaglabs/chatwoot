@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import Icon from 'next/icon/Icon.vue';
 import { useI18n } from 'vue-i18n';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useMessageContext } from './provider.js';
 import { hasOneDayPassed } from 'shared/helpers/timeHelper';
 import { ORIENTATION, MESSAGE_STATUS } from './constants';
@@ -12,15 +13,20 @@ defineProps({
 
 const emit = defineEmits(['retry']);
 
-const { orientation, status, createdAt, content, attachments } =
+const { orientation, status, createdAt, content, attachments, isPrivate } =
   useMessageContext();
 
 const { t } = useI18n();
+const { can } = usePolicy();
 
 const canRetry = computed(() => {
   const hasContent = content.value !== null;
   const hasAttachments = attachments.value && attachments.value.length > 0;
-  return !hasOneDayPassed(createdAt.value) && (hasContent || hasAttachments);
+  return (
+    (isPrivate.value || can('conversation_reply')) &&
+    !hasOneDayPassed(createdAt.value) &&
+    (hasContent || hasAttachments)
+  );
 });
 </script>
 

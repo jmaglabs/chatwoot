@@ -5,6 +5,7 @@ import { provideMessageContext } from './provider.js';
 import { isContactSide } from 'dashboard/store/modules/conversations/helpers';
 import { useTrack } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { emitter } from 'shared/helpers/mitt';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -153,6 +154,7 @@ const showContextMenu = ref(false);
 const showForwardEmail = ref(false);
 const forwardEmailPosition = ref({});
 const { t } = useI18n();
+const { can } = usePolicy();
 const route = useRoute();
 const inboxGetter = useMapGetter('inboxes/getInbox');
 const inbox = computed(() => inboxGetter.value(props.inboxId) || {});
@@ -424,10 +426,12 @@ const contextMenuEnabledOptions = computed(() => {
   const isFailedOrProcessing =
     props.status === MESSAGE_STATUS.FAILED ||
     props.status === MESSAGE_STATUS.PROGRESS;
+  const canReply = can('conversation_reply');
 
   return {
     copy: hasText,
     delete:
+      (props.private || canReply) &&
       (hasText || hasAttachments) &&
       !isFailedOrProcessing &&
       !isMessageDeleted.value,
@@ -439,10 +443,12 @@ const contextMenuEnabledOptions = computed(() => {
       hasText &&
       !isAutoTranslated.value,
     replyTo:
+      canReply &&
       !props.private &&
       props.inboxSupportsReplyTo.outgoing &&
       !isFailedOrProcessing,
     forwardEmail:
+      canReply &&
       props.isEmailInbox &&
       !props.private &&
       !isFailedOrProcessing &&

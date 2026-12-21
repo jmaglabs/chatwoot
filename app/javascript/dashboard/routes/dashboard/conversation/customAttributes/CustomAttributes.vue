@@ -39,8 +39,12 @@ const { t } = useI18n();
 const { uiSettings, updateUISettings } = useUISettings();
 const { isAdmin } = useAdmin();
 const { can } = usePolicy();
-const canEdit = computed(
-  () => props.attributeType !== 'contact_attribute' || can('contact_edit')
+const canEdit = computed(() =>
+  can(
+    props.attributeType === 'contact_attribute'
+      ? 'contact_edit'
+      : 'conversation_update'
+  )
 );
 
 const dragging = ref(false);

@@ -26,9 +26,11 @@ describe('useBulkActionCommands', () => {
   let store;
   let bulkActions;
   let disabledFeatures;
+  let denied;
 
   beforeEach(() => {
     disabledFeatures = [];
+    denied = [];
     store = {
       dispatch: vi.fn(),
       getters: {
@@ -67,6 +69,7 @@ describe('useBulkActionCommands', () => {
       orderedMacros: { value: [{ id: 7, name: 'Close politely' }] },
     });
     usePolicy.mockReturnValue({
+      can: permission => !denied.includes(permission),
       isFeatureFlagEnabled: flag => !disabledFeatures.includes(flag),
     });
     useI18n.mockReturnValue({ t: vi.fn(key => key) });
@@ -241,5 +244,30 @@ describe('useBulkActionCommands', () => {
     const { bulkActionCommands } = useBulkActionCommands();
 
     expect(bulkActionCommands.value).toEqual([]);
+  });
+
+  it('leaves out what the role cannot do', () => {
+    useOrderedMacros.mockReturnValue({
+      orderedMacros: {
+        value: [
+          { id: 7, name: 'Reply', actions: [{ action_name: 'send_message' }] },
+          { id: 8, name: 'Tag', actions: [{ action_name: 'add_label' }] },
+        ],
+      },
+    });
+    select([1]);
+    denied = ['conversation_assign', 'conversation_reply'];
+    let ids = useBulkActionCommands().bulkActionCommands.value.map(a => a.id);
+    expect(ids).toContain('bulk_action_pending_conversation');
+    expect(ids).toContain('bulk-macro-8');
+    expect(ids).not.toContain('bulk-macro-7');
+    expect(ids.filter(id => /^bulk-(agent|team)/.test(id))).toEqual([]);
+
+    denied = ['conversation_update'];
+    ids = useBulkActionCommands().bulkActionCommands.value.map(a => a.id);
+    expect(ids).not.toContain('bulk_action_pending_conversation');
+    expect(ids).not.toContain('bulk-macro-8');
+    expect(ids).toContain('bulk-macro-7');
+    expect(ids.filter(id => /label/.test(id))).toEqual([]);
   });
 });

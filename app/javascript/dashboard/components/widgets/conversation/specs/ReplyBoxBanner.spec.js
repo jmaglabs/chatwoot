@@ -4,6 +4,12 @@ import Banner from 'dashboard/components/ui/Banner.vue';
 import ReplyBoxBanner from '../ReplyBoxBanner.vue';
 import ConversationApi from 'dashboard/api/inbox/conversation';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
+afterEach(() => denied.clear());
+
 vi.mock('dashboard/api/inbox/conversation', () => ({
   default: { assignAgent: vi.fn() },
 }));
@@ -18,6 +24,39 @@ vi.mock('dashboard/composables', () => ({
 
 describe('ReplyBoxBanner', () => {
   const currentUser = { id: 7 };
+
+  it.each([
+    ['a colleague', { id: 3, name: 'Ana' }, 'User', false],
+    ['the AI', { id: 3, name: 'Luna' }, 'AgentBot', true],
+    ['nobody', null, null, true],
+  ])(
+    'offers to take the conversation of %s without permission to pass on',
+    (_, assignee, assigneeType, isOffered) => {
+      denied.add('conversation_assign');
+      const chat = {
+        id: 1,
+        status: 'open',
+        meta: { assignee, assignee_type: assigneeType },
+      };
+      const wrapper = shallowMount(ReplyBoxBanner, {
+        props: { message: 'Olá' },
+        global: {
+          plugins: [
+            createStore({
+              getters: {
+                getSelectedChat: () => chat,
+                getCurrentUser: () => currentUser,
+                'conversationLiveStatus/getAiActivity': () => () => null,
+              },
+            }),
+          ],
+          mocks: { $t: key => key },
+        },
+      });
+
+      expect(wrapper.findComponent(Banner).exists()).toBe(isOffered);
+    }
+  );
 
   it.each([false, true])(
     'only updates takeover after assignment succeeds (fails: %s)',

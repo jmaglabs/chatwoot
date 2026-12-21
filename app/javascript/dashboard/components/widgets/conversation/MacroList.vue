@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useOrderedMacros } from 'dashboard/composables/useOrderedMacros';
 import { useMacros } from 'dashboard/composables/useMacros';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { canRunMacro } from 'dashboard/helper/macroPermissions';
 import CaretAnchoredPicker from 'dashboard/components-next/preview-picker/CaretAnchoredPicker.vue';
 
 const props = defineProps({
@@ -24,6 +26,7 @@ const { t } = useI18n();
 
 const { orderedMacros } = useOrderedMacros();
 const { resolveMacroActions } = useMacros();
+const { can } = usePolicy();
 
 const uiFlags = useMapGetter('macros/getUIFlags');
 
@@ -34,7 +37,11 @@ const searchTerm = computed(() => searchQuery.value.trim().toLowerCase());
 
 const items = computed(() =>
   orderedMacros.value
-    .filter(macro => macro.name?.toLowerCase().includes(searchTerm.value))
+    .filter(
+      macro =>
+        canRunMacro(macro, can) &&
+        macro.name?.toLowerCase().includes(searchTerm.value)
+    )
     .map(macro => ({
       id: macro.id,
       macro,

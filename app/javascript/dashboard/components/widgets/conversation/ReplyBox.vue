@@ -61,6 +61,7 @@ import {
 import { adaptCannedResponse } from 'dashboard/helper/cannedResponseHelper';
 import { useCopilotReply } from 'dashboard/composables/useCopilotReply';
 import { useContactBlacklist } from 'dashboard/composables/useContactBlacklist';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useMacroExecution } from 'dashboard/composables/useMacroExecution';
 import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
@@ -115,6 +116,9 @@ export default {
     const messageEditor = useTemplateRef('messageEditor');
     const copilot = useCopilotReply();
     const macroExecution = useMacroExecution();
+    const { can } = usePolicy();
+    // Without it, the role reads the conversation and writes private notes only.
+    const canReplyToCustomer = computed(() => can('conversation_reply'));
     const selectedChat = useMapGetter('getSelectedChat');
     const { isBlacklisted: isContactBlacklisted } = useContactBlacklist(
       () => selectedChat.value?.meta?.sender?.id
@@ -169,6 +173,7 @@ export default {
     });
 
     return {
+      canReplyToCustomer,
       isContactBlacklisted,
       uiSettings,
       isEditorHotKeyEnabled,
@@ -272,6 +277,7 @@ export default {
     },
     canSendPublicReply() {
       return (
+        this.canReplyToCustomer &&
         this.isWithinMessagingWindow &&
         !this.isAIOwnedPendingConversation &&
         !this.isInstagramReplyRestricted &&
@@ -294,7 +300,11 @@ export default {
       );
     },
     isOnPrivateNote() {
-      if (this.isInstagramReplyRestricted || this.isContactBlacklisted) {
+      if (
+        !this.canReplyToCustomer ||
+        this.isInstagramReplyRestricted ||
+        this.isContactBlacklisted
+      ) {
         return true;
       }
 
@@ -598,7 +608,7 @@ export default {
         this.copilot.reset();
       }
 
-      if (this.isInstagramReplyRestricted) {
+      if (!this.canReplyToCustomer || this.isInstagramReplyRestricted) {
         this.replyType = REPLY_EDITOR_MODES.NOTE;
         return;
       }
@@ -664,7 +674,7 @@ export default {
   },
 
   mounted() {
-    if (this.isInstagramReplyRestricted) {
+    if (!this.canReplyToCustomer || this.isInstagramReplyRestricted) {
       this.replyType = REPLY_EDITOR_MODES.NOTE;
     }
 

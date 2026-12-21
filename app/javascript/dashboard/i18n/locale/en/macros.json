@@ -82,6 +82,7 @@
     "EXECUTE": {
       "BUTTON_TOOLTIP": "Execute",
       "PREVIEW": "Preview Macro",
+      "NOT_ALLOWED": "Your role does not allow the actions of this macro.",
       "EXECUTED_SUCCESSFULLY": "Macro executed successfully",
       "EXECUTED_WITHOUT_RESOLVING": "Macro executed. The conversation was not resolved because required attributes are missing.",
       "WAITING": "Macro started. The next steps run if the customer stays silent for {duration}.",

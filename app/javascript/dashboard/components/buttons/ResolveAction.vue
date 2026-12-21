@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useConversationRequiredAttributes } from 'dashboard/composables/useConversationRequiredAttributes';
 
 import WootDropdownItem from 'shared/components/ui/dropdown/DropdownItem.vue';
@@ -32,6 +33,8 @@ const store = useStore();
 const getters = useStoreGetters();
 const { t } = useI18n();
 const commandBar = useCommandBar();
+const { can } = usePolicy();
+const canUpdate = computed(() => can('conversation_update'));
 const { checkMissingAttributes } = useConversationRequiredAttributes();
 
 const arrowDownButtonRef = ref(null);
@@ -58,7 +61,7 @@ const isSnoozed = computed(
 );
 
 const showAdditionalActions = computed(
-  () => !isPending.value && !isSnoozed.value
+  () => canUpdate.value && !isPending.value && !isSnoozed.value
 );
 
 const showOpenButton = computed(() => {
@@ -121,10 +124,12 @@ const handleResolveWithAttributes = ({ attributes, context }) => {
 };
 
 const onCmdOpenConversation = () => {
+  if (!canUpdate.value) return;
   toggleStatus(wootConstants.STATUS_TYPE.OPEN);
 };
 
 const onCmdResolveConversation = () => {
+  if (!canUpdate.value) return;
   const currentCustomAttributes = currentChat.value.custom_attributes || {};
   const { hasMissing, missing } = checkMissingAttributes(
     currentCustomAttributes
@@ -156,12 +161,14 @@ const keyboardEvents = {
       // menu (Alt+E / Alt+F both open "Customize and control Google
       // Chrome"). Without preventDefault, our resolve action still runs,
       // but Chrome's menu also opens on top of it.
+      if (!canUpdate.value) return;
       event.preventDefault();
       onCmdResolveConversation();
     },
   },
   '$mod+Alt+KeyE': {
     action: async event => {
+      if (!canUpdate.value) return;
       const { all, activeIndex, lastIndex } = getConversationParams();
       onCmdResolveConversation();
 
@@ -187,7 +194,10 @@ defineExpose({ showAdditionalActions, openSnoozeModal, markPending });
 </script>
 
 <template>
-  <div class="flex relative justify-end items-center resolve-actions">
+  <div
+    v-if="canUpdate"
+    class="flex relative justify-end items-center resolve-actions"
+  >
     <template v-if="compact">
       <Button
         v-if="isOpen"

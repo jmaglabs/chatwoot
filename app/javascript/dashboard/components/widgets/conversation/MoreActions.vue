@@ -95,28 +95,32 @@ const compactMenuItems = () => {
 const actionMenuItems = computed(() => {
   const items = props.compact ? compactMenuItems() : [];
 
-  if (!currentChat.value.muted) {
-    items.push({
-      icon: 'i-lucide-volume-off',
-      label: t('CONTACT_PANEL.MUTE_CONTACT'),
-      action: 'mute',
-      value: 'mute',
-    });
-  } else {
-    items.push({
-      icon: 'i-lucide-volume-1',
-      label: t('CONTACT_PANEL.UNMUTE_CONTACT'),
-      action: 'unmute',
-      value: 'unmute',
-    });
+  if (can('conversation_update')) {
+    items.push(
+      currentChat.value.muted
+        ? {
+            icon: 'i-lucide-volume-1',
+            label: t('CONTACT_PANEL.UNMUTE_CONTACT'),
+            action: 'unmute',
+            value: 'unmute',
+          }
+        : {
+            icon: 'i-lucide-volume-off',
+            label: t('CONTACT_PANEL.MUTE_CONTACT'),
+            action: 'mute',
+            value: 'mute',
+          }
+    );
   }
 
-  items.push({
-    icon: 'i-lucide-share',
-    label: t('CONTACT_PANEL.SEND_TRANSCRIPT'),
-    action: 'send_transcript',
-    value: 'send_transcript',
-  });
+  if (can('conversation_export')) {
+    items.push({
+      icon: 'i-lucide-share',
+      label: t('CONTACT_PANEL.SEND_TRANSCRIPT'),
+      action: 'send_transcript',
+      value: 'send_transcript',
+    });
+  }
 
   // PDF record of the conversation (legal audit) and the list of past exports.
   if (
@@ -246,6 +250,7 @@ onUnmounted(() => {
       :compact="compact"
     />
     <div
+      v-if="actionMenuItems.length"
       v-on-clickaway="() => toggleDropdown(false)"
       class="relative flex items-center group"
     >
