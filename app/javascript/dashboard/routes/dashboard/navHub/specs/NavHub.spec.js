@@ -77,6 +77,7 @@ const buildRouter = () =>
         ['crm_send_stop_settings', 'send-stop', adminOnly],
         ['bot_reports', 'bot-reports', adminOnly],
         ['crm_attendance', 'attendance', everyone],
+        ['crm_goals', 'goals', everyone],
         ['call_log', 'calls', everyone],
         [
           'webmail_dashboard',
@@ -227,6 +228,17 @@ describe('NavHub', () => {
     const failed = await mountHub({ isAdmin: false, summaryFails: true });
     expect(auditHref(failed)).toBe(false);
   });
+
+  it.each([true, false])(
+    'opens the goals from the CRM hub, the only way to them (admin: %s)',
+    async isAdmin => {
+      const wrapper = await mountHub({ hub: 'crm', isAdmin });
+      expect(wrapper.text()).toContain(en.NAV_HUB.ITEMS.GOALS.TITLE);
+      expect(
+        wrapper.findAll('a').map(link => link.attributes('href'))
+      ).toContain('/app/accounts/7/goals');
+    }
+  );
 
   it('lists the follow-ups in the CRM hub, out of the AI hub', async () => {
     const titlesOf = wrapper =>

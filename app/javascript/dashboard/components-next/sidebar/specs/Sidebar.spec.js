@@ -240,7 +240,6 @@ describe('Sidebar sections', () => {
       'Leads',
       'CRM Reminders',
       'CRM Followups',
-      'CRM Goals',
       'See all crm',
     ]);
     expect(itemsOf(wrapper, 'marketing')).toEqual([
@@ -418,6 +417,17 @@ describe('Sidebar sections', () => {
     });
   });
 
+  it.each(['administrator', 'agent'])(
+    'keeps the goals out of the menu and lights "See all" on their page (%s)',
+    async role => {
+      const wrapper = await mountSidebar({ role });
+      expect(groupNamed(wrapper, 'CRM Goals')).toBeUndefined();
+      expect(groupNamed(wrapper, 'See all crm').props('activeOn')).toContain(
+        'crm_goals'
+      );
+    }
+  );
+
   it('gives an agent the daily screens and the settings hub, nothing of admin', async () => {
     const wrapper = await mountSidebar({ role: 'agent' });
     expect(itemsOf(wrapper, 'service')).toEqual([
@@ -433,7 +443,6 @@ describe('Sidebar sections', () => {
       'Leads',
       'CRM Reminders',
       'CRM Followups',
-      'CRM Goals',
       'See all crm',
     ]);
     const items = wrapper
