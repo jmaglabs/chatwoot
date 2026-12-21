@@ -9,6 +9,18 @@
 #  funnel_id  :bigint           not null
 #  user_id    :bigint           not null
 #
+# Indexes
+#
+#  index_crm_funnel_members_on_account_id             (account_id)
+#  index_crm_funnel_members_on_funnel_id_and_user_id  (funnel_id,user_id) UNIQUE
+#  index_crm_funnel_members_on_user_id                (user_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (funnel_id => crm_funnels.id) ON DELETE => cascade
+#  fk_rails_...  (user_id => users.id) ON DELETE => cascade
+#
 class CrmFunnelMember < ApplicationRecord
   belongs_to :account
   belongs_to :funnel, class_name: 'CrmFunnel', inverse_of: :funnel_members

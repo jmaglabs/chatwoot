@@ -1,6 +1,33 @@
 # A subject a router recognizes and the AI agent that takes care of it.
 # destination_stage (optional): the card of the conversation goes to this stage
 # of a funnel before the agent answers (Crm::AiAgents::RouterDestination).
+# == Schema Information
+#
+# Table name: crm_ai_router_intents
+#
+#  id                  :bigint           not null, primary key
+#  description         :text             not null
+#  examples            :jsonb            not null
+#  name                :string(80)       not null
+#  position            :integer          default(0), not null
+#  created_at          :datetime         not null
+#  updated_at          :datetime         not null
+#  crm_ai_agent_id     :bigint           not null
+#  crm_ai_router_id    :bigint           not null
+#  crm_funnel_stage_id :bigint
+#
+# Indexes
+#
+#  index_crm_ai_router_intents_on_crm_ai_agent_id      (crm_ai_agent_id)
+#  index_crm_ai_router_intents_on_crm_ai_router_id     (crm_ai_router_id)
+#  index_crm_ai_router_intents_on_crm_funnel_stage_id  (crm_funnel_stage_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (crm_ai_agent_id => crm_ai_agents.id) ON DELETE => cascade
+#  fk_rails_...  (crm_ai_router_id => crm_ai_routers.id) ON DELETE => cascade
+#  fk_rails_...  (crm_funnel_stage_id => crm_funnel_stages.id) ON DELETE => nullify
+#
 class CrmAiRouterIntent < ApplicationRecord
   MAX_NAME = 80
   MAX_DESCRIPTION = 500

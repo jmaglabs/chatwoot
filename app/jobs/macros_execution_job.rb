@@ -21,11 +21,17 @@ class MacrosExecutionJob < ApplicationJob
         next
       end
 
-      ::Macros::ExecutionService.new(macro, conversation, user).perform
+      execute(macro, conversation, user)
     end
   end
 
   private
+
+  def execute(macro, conversation, user)
+    return ::Macros::Runner.start(macro: macro, conversation: conversation, user: user) if macro.waits_for_silence?
+
+    ::Macros::ExecutionService.new(macro, conversation, user).perform
+  end
 
   def log_skipped_execution(macro, conversations, user, reason:)
     Rails.logger.info({

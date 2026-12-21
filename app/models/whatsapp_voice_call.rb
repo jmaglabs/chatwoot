@@ -5,6 +5,55 @@
 #
 # SDP columns: inbound keeps Meta's offer in sdp_offer and the agent's answer in sdp_answer;
 # outbound keeps the agent's offer in sdp_offer and Meta's answer in sdp_answer.
+# == Schema Information
+#
+# Table name: whatsapp_voice_calls
+#
+#  id               :bigint           not null, primary key
+#  answered_at      :datetime
+#  details          :jsonb            not null
+#  direction        :string           default("inbound"), not null
+#  duration_seconds :integer
+#  ended_at         :datetime
+#  error_code       :integer
+#  error_message    :string
+#  meta_status      :string
+#  sdp_answer       :text
+#  sdp_offer        :text
+#  status           :string           default("ringing"), not null
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#  account_id       :bigint           not null
+#  agent_id         :bigint
+#  contact_id       :bigint
+#  conversation_id  :bigint
+#  display_id       :integer
+#  inbox_id         :bigint           not null
+#  message_id       :bigint
+#  provider_call_id :string           not null
+#
+# Indexes
+#
+#  index_whatsapp_voice_calls_on_account_id                 (account_id)
+#  index_whatsapp_voice_calls_on_account_id_and_created_at  (account_id,created_at)
+#  index_whatsapp_voice_calls_on_account_id_and_display_id  (account_id,display_id) UNIQUE
+#  index_whatsapp_voice_calls_on_agent_id                   (agent_id)
+#  index_whatsapp_voice_calls_on_contact_id                 (contact_id)
+#  index_whatsapp_voice_calls_on_conversation_id            (conversation_id)
+#  index_whatsapp_voice_calls_on_inbox_id                   (inbox_id)
+#  index_whatsapp_voice_calls_on_inbox_id_and_status        (inbox_id,status)
+#  index_whatsapp_voice_calls_on_message_id                 (message_id)
+#  index_whatsapp_voice_calls_on_provider_call_id           (provider_call_id) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (agent_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (contact_id => contacts.id) ON DELETE => nullify
+#  fk_rails_...  (conversation_id => conversations.id) ON DELETE => nullify
+#  fk_rails_...  (inbox_id => inboxes.id) ON DELETE => cascade
+#  fk_rails_...  (message_id => messages.id) ON DELETE => nullify
+#
 class WhatsappVoiceCall < ApplicationRecord
   include NumberedCall
   include WhatsappVoiceCallCaptures

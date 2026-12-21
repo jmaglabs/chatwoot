@@ -6,6 +6,31 @@
 #
 #   CrmAiAuditSetting.for(account)   # saved row or a new one with the defaults
 #   CrmAiAuditSetting.for!(account)  # saves it with the example criteria the first time
+# == Schema Information
+#
+# Table name: crm_ai_audit_settings
+#
+#  id                :bigint           not null, primary key
+#  audience          :string(10)       default("both"), not null
+#  daily_limit       :integer          default(30), not null
+#  enabled           :boolean          default(FALSE), not null
+#  inbox_ids         :bigint           default([]), not null, is an Array
+#  include_calls     :boolean          default(TRUE), not null
+#  last_run_on       :date
+#  run_at            :string(5)        default("23:00"), not null
+#  share_with_agents :boolean          default(FALSE), not null
+#  created_at        :datetime         not null
+#  updated_at        :datetime         not null
+#  account_id        :bigint           not null
+#
+# Indexes
+#
+#  index_crm_ai_audit_settings_on_account_id  (account_id) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#
 class CrmAiAuditSetting < ApplicationRecord
   AUDIENCES = %w[both humans ai].freeze
   RUN_AT_FORMAT = /\A([01]\d|2[0-3]):[0-5]\d\z/

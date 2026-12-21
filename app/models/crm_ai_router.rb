@@ -10,6 +10,33 @@
 # sent to the customer as it is when the agent changes.
 #
 # See Crm::AiAgents::RouterTurn.
+# == Schema Information
+#
+# Table name: crm_ai_routers
+#
+#  id                :bigint           not null, primary key
+#  context_messages  :integer          default(8), not null
+#  enabled           :boolean          default(FALSE), not null
+#  min_confidence    :integer          default(60), not null
+#  model             :string(120)
+#  name              :string(80)       not null
+#  provider          :string(20)
+#  switch_message    :text
+#  created_at        :datetime         not null
+#  updated_at        :datetime         not null
+#  account_id        :bigint           not null
+#  fallback_agent_id :bigint
+#
+# Indexes
+#
+#  index_crm_ai_routers_on_account_id         (account_id)
+#  index_crm_ai_routers_on_fallback_agent_id  (fallback_agent_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (fallback_agent_id => crm_ai_agents.id) ON DELETE => nullify
+#
 class CrmAiRouter < ApplicationRecord
   MAX_NAME = 80
   MAX_INTENTS = 20

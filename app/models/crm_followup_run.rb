@@ -20,9 +20,22 @@
 #  flow_id         :bigint           not null
 #  started_by_id   :bigint
 #
-# One pass of a follow-up flow over one conversation. `cursor.step_id` is the
-# step to run next (or the step the run is waiting at). Only one running or
-# waiting run per flow and conversation (partial unique index).
+# Indexes
+#
+#  index_crm_followup_runs_on_account_id_and_ended_at            (account_id,ended_at)
+#  index_crm_followup_runs_on_account_id_and_status              (account_id,status)
+#  index_crm_followup_runs_on_conversation_id_and_status         (conversation_id,status)
+#  index_crm_followup_runs_on_flow_id_and_created_at             (flow_id,created_at)
+#  index_crm_followup_runs_on_status_and_wake_at                 (status,wake_at)
+#  index_crm_followup_runs_one_active_per_flow_and_conversation  (flow_id,conversation_id) UNIQUE WHERE (status = ANY (ARRAY[0, 1]))
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (contact_id => contacts.id) ON DELETE => nullify
+#  fk_rails_...  (conversation_id => conversations.id) ON DELETE => cascade
+#  fk_rails_...  (flow_id => crm_followup_flows.id) ON DELETE => cascade
+#  fk_rails_...  (started_by_id => users.id) ON DELETE => nullify
 #
 # `paused_at` is set while a person keeps the run on hold: it is still active
 # (cancelling, resolving and customer replies work as always), but nothing is

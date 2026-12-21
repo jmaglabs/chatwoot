@@ -2,28 +2,35 @@
 #
 # Table name: conversation_reminders
 #
-#  id                :bigint           not null, primary key
-#  armed_at          :datetime         not null
-#  cancel_on_reply   :boolean          default(FALSE), not null
-#  cancelled_reason  :string(40)
-#  completed_at      :datetime
-#  note              :text
-#  notified_at       :datetime
-#  remind_at         :datetime         not null
-#  status            :integer          default("scheduled"), not null
-#  created_at        :datetime         not null
-#  updated_at        :datetime         not null
-#  account_id        :bigint           not null
-#  conversation_id   :bigint           not null
-#  created_by_id     :bigint
-#  user_id           :bigint           not null
+#  id               :bigint           not null, primary key
+#  armed_at         :datetime         not null
+#  cancel_on_reply  :boolean          default(FALSE), not null
+#  cancelled_reason :string(40)
+#  completed_at     :datetime
+#  note             :text
+#  notified_at      :datetime
+#  remind_at        :datetime         not null
+#  status           :integer          default("scheduled"), not null
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#  account_id       :bigint           not null
+#  conversation_id  :bigint           not null
+#  created_by_id    :bigint
+#  user_id          :bigint           not null
 #
 # Indexes
 #
-#  index_conversation_reminders_on_account_id_and_created_by_id_and_status  (account_id,created_by_id,status)
-#  index_conversation_reminders_on_account_id_and_user_id_and_status_and_remind_at (account_id,user_id,status,remind_at)
-#  index_conversation_reminders_on_conversation_id_and_status              (conversation_id,status)
-#  index_conversation_reminders_on_status_and_remind_at                    (status,remind_at)
+#  idx_on_account_id_created_by_id_status_d235ddbc4a           (account_id,created_by_id,status)
+#  idx_on_account_id_user_id_status_remind_at_c511e2ac27       (account_id,user_id,status,remind_at)
+#  index_conversation_reminders_on_conversation_id_and_status  (conversation_id,status)
+#  index_conversation_reminders_on_status_and_remind_at        (status,remind_at)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (conversation_id => conversations.id) ON DELETE => cascade
+#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (user_id => users.id) ON DELETE => cascade
 #
 
 class ConversationReminder < ApplicationRecord

@@ -1,5 +1,25 @@
 # Inbox where a chatbot answers. An inbox can have several chatbots (their
 # triggers choose one) and also internal AI agents, but never an external bot.
+# == Schema Information
+#
+# Table name: crm_chatbot_inboxes
+#
+#  id         :bigint           not null, primary key
+#  created_at :datetime         not null
+#  updated_at :datetime         not null
+#  chatbot_id :bigint           not null
+#  inbox_id   :bigint           not null
+#
+# Indexes
+#
+#  index_crm_chatbot_inboxes_on_chatbot_id_and_inbox_id  (chatbot_id,inbox_id) UNIQUE
+#  index_crm_chatbot_inboxes_on_inbox_id                 (inbox_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (chatbot_id => crm_chatbots.id) ON DELETE => cascade
+#  fk_rails_...  (inbox_id => inboxes.id) ON DELETE => cascade
+#
 class CrmChatbotInbox < ApplicationRecord
   audited associated_with: :account, only: %i[chatbot_id inbox_id]
 

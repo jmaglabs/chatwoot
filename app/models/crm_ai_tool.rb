@@ -20,20 +20,13 @@
 #  updated_at       :datetime         not null
 #  account_id       :bigint           not null
 #
-# A tool of the AI agents (Agente de IA > Ferramentas): an API of another system
-# that an agent may call while it answers a customer, to look something up or,
-# when the agent allows it, to do something there (see Crm::AiTools::Toolbox).
+# Indexes
 #
-# The administrator describes in plain words what it does and when to use it,
-# the request (method, URL, authentication) and the parameters the AI fills.
-# {{name}} in the path or query of the URL, or in a string of the JSON body
-# template, is replaced by the value of that parameter.
+#  index_crm_ai_tools_on_account_id  (account_id)
 #
-# A tool of kind "mcp" is a remote MCP server (Streamable HTTP): the URL of the
-# server, its authentication, and in mcp_tools the tools of the server the
-# administrator allowed, as the server described them when they were chosen
-# ([{ name, description, input_schema, read_only }], Crm::AiTools::McpClient).
-# The agent sees those words, not what the server says later (CrmAiToolMcp).
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
 #
 # The secret (Bearer token or API key) is encrypted and never shown again: only
 # its last characters. Changing where the requests go asks for the secret again,

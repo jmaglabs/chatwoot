@@ -1,5 +1,29 @@
 # Account-wide mailbox placement of an email thread. Threads without a state
 # live in their normal folders; spam and trash never delete anything.
+# == Schema Information
+#
+# Table name: mailbox_thread_states
+#
+#  id              :bigint           not null, primary key
+#  folder          :string           not null
+#  moved_at        :datetime         not null
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#  account_id      :bigint           not null
+#  conversation_id :bigint           not null
+#  moved_by_id     :bigint
+#
+# Indexes
+#
+#  index_mailbox_thread_states_on_account_id_and_folder  (account_id,folder)
+#  index_mailbox_thread_states_on_conversation_id        (conversation_id) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (conversation_id => conversations.id) ON DELETE => cascade
+#  fk_rails_...  (moved_by_id => users.id) ON DELETE => nullify
+#
 class MailboxThreadState < ApplicationRecord
   FOLDERS = %w[spam trash].freeze
 

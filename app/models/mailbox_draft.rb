@@ -1,5 +1,38 @@
 # Server-side draft of a new email, reply or forward written in the Webmail
 # mailbox. Drafts belong to one user and keep text fields only.
+# == Schema Information
+#
+# Table name: mailbox_drafts
+#
+#  id                   :bigint           not null, primary key
+#  bcc_emails           :text             default([]), not null, is an Array
+#  cc_emails            :text             default([]), not null, is an Array
+#  content              :text
+#  mode                 :string           default("new"), not null
+#  subject              :string(998)
+#  to_emails            :text             default([]), not null, is an Array
+#  created_at           :datetime         not null
+#  updated_at           :datetime         not null
+#  account_id           :bigint           not null
+#  conversation_id      :bigint
+#  forwarded_message_id :integer
+#  inbox_id             :bigint
+#  user_id              :bigint           not null
+#
+# Indexes
+#
+#  index_mailbox_drafts_on_account_id_and_user_id_and_updated_at  (account_id,user_id,updated_at)
+#  index_mailbox_drafts_on_conversation_id                        (conversation_id)
+#  index_mailbox_drafts_on_inbox_id                               (inbox_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (conversation_id => conversations.id) ON DELETE => cascade
+#  fk_rails_...  (forwarded_message_id => messages.id) ON DELETE => nullify
+#  fk_rails_...  (inbox_id => inboxes.id) ON DELETE => cascade
+#  fk_rails_...  (user_id => users.id) ON DELETE => cascade
+#
 class MailboxDraft < ApplicationRecord
   MODES = %w[new reply reply_all forward].freeze
   THREAD_MODES = %w[reply reply_all forward].freeze

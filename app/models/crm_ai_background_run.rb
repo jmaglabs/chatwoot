@@ -15,6 +15,38 @@
 #
 # The status is 'ok', 'error' (the block raised, or every AI call failed) or
 # 'skipped' (skip! was called, or nothing was processed and no call was made).
+# == Schema Information
+#
+# Table name: crm_ai_background_runs
+#
+#  id              :bigint           not null, primary key
+#  calls           :integer          default(0), not null
+#  cost_cents      :decimal(14, 6)   default(0.0), not null
+#  details         :jsonb            not null
+#  error_code      :string(60)
+#  failed_calls    :integer          default(0), not null
+#  finished_at     :datetime
+#  input_tokens    :integer          default(0), not null
+#  items_created   :integer          default(0), not null
+#  items_processed :integer          default(0), not null
+#  kind            :string(40)       not null
+#  output_tokens   :integer          default(0), not null
+#  skip_reason     :string(60)
+#  started_at      :datetime         not null
+#  status          :string(20)       default("running"), not null
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#  account_id      :bigint           not null
+#
+# Indexes
+#
+#  index_crm_ai_background_runs_on_account_kind_started  (account_id,kind,started_at)
+#  index_crm_ai_background_runs_on_account_started       (account_id,started_at)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#
 class CrmAiBackgroundRun < ApplicationRecord
   STATUSES = %w[running ok error skipped].freeze
   KIND_FORMAT = /\A[a-z][a-z0-9_]{0,39}\z/

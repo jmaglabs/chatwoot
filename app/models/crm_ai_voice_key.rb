@@ -12,6 +12,14 @@
 #  updated_at         :datetime         not null
 #  account_id         :bigint           not null
 #
+# Indexes
+#
+#  index_crm_ai_voice_keys_on_account_id_and_provider  (account_id,provider) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#
 # The account's key of one voice service (Configurações da IA > Vozes), encrypted
 # like the AI keys: ElevenLabs, Inworld or Deepgram. Turned off, it stays saved and no agent speaks with it. Only the last
 # characters ever come back.

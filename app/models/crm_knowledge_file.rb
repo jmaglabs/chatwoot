@@ -4,6 +4,37 @@
 # "Sugerir resposta" get the pieces that match the conversation
 # (Crm::Knowledge::Excerpts). An agent may read only the chosen files
 # (CrmAiAgent#knowledge_scope). Counts as one item of the base.
+# == Schema Information
+#
+# Table name: crm_knowledge_files
+#
+#  id            :bigint           not null, primary key
+#  active        :boolean          default(TRUE), not null
+#  byte_size     :bigint           not null
+#  chars         :integer          default(0), not null
+#  failure       :string(40)
+#  image_pages   :integer
+#  kind          :string(10)       not null
+#  name          :string(255)      not null
+#  pages         :integer
+#  read_attempts :integer          default(0), not null
+#  status        :string(20)       default("reading"), not null
+#  created_at    :datetime         not null
+#  updated_at    :datetime         not null
+#  account_id    :bigint           not null
+#  created_by_id :bigint
+#
+# Indexes
+#
+#  index_crm_knowledge_files_on_account_id     (account_id)
+#  index_crm_knowledge_files_on_created_by_id  (created_by_id)
+#  index_crm_knowledge_files_waiting           (read_attempts,id) WHERE ((status)::text = 'reading'::text)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
+#
 class CrmKnowledgeFile < ApplicationRecord
   READING = 'reading'.freeze
   READY = 'ready'.freeze

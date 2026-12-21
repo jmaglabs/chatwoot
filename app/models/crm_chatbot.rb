@@ -1,6 +1,31 @@
 # A chatbot: the flow an administrator draws. `draft` is what is being edited;
 # customers only get the published version (CrmChatbotVersion). It answers in the
 # inboxes it is linked to (CrmChatbotInbox).
+# == Schema Information
+#
+# Table name: crm_chatbots
+#
+#  id                   :bigint           not null, primary key
+#  description          :string(300)
+#  draft                :jsonb
+#  draft_saved_at       :datetime
+#  enabled              :boolean          default(TRUE), not null
+#  name                 :string(80)       not null
+#  created_at           :datetime         not null
+#  updated_at           :datetime         not null
+#  account_id           :bigint           not null
+#  draft_saved_by_id    :bigint
+#  published_version_id :bigint
+#
+# Indexes
+#
+#  index_crm_chatbots_on_account_and_lower_name  (account_id, lower((name)::text)) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (draft_saved_by_id => users.id) ON DELETE => nullify
+#
 class CrmChatbot < ApplicationRecord
   NAME_MAX = 80
   DESCRIPTION_MAX = 300

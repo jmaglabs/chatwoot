@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_30_100001) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_31_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2831,6 +2831,33 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_30_100001) do
     t.index ["created_by_id"], name: "index_lgpd_requests_on_created_by_id"
   end
 
+  create_table "macro_runs", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "macro_id"
+    t.bigint "user_id"
+    t.bigint "cancelled_by_id"
+    t.string "macro_name", null: false
+    t.jsonb "actions", default: [], null: false
+    t.integer "cursor", default: 0, null: false
+    t.integer "status", default: 0, null: false
+    t.datetime "waiting_since"
+    t.datetime "wake_at"
+    t.bigint "since_message_id"
+    t.boolean "resolved_before_wait", default: false, null: false
+    t.string "end_reason", limit: 60
+    t.datetime "ended_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_macro_runs_on_account_id"
+    t.index ["cancelled_by_id"], name: "index_macro_runs_on_cancelled_by_id"
+    t.index ["conversation_id", "macro_id"], name: "uniq_active_macro_run", unique: true, where: "(status = ANY (ARRAY[0, 1]))"
+    t.index ["conversation_id"], name: "index_macro_runs_on_conversation_id"
+    t.index ["macro_id"], name: "index_macro_runs_on_macro_id"
+    t.index ["status", "wake_at"], name: "index_macro_runs_on_status_and_wake_at"
+    t.index ["user_id"], name: "index_macro_runs_on_user_id"
+  end
+
   create_table "macros", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "name", null: false
@@ -3769,6 +3796,11 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_30_100001) do
   add_foreign_key "lgpd_anonymizations", "users", column: "requested_by_id", on_delete: :nullify
   add_foreign_key "lgpd_requests", "accounts", on_delete: :cascade
   add_foreign_key "lgpd_requests", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "macro_runs", "accounts", on_delete: :cascade
+  add_foreign_key "macro_runs", "conversations", on_delete: :cascade
+  add_foreign_key "macro_runs", "macros", on_delete: :nullify
+  add_foreign_key "macro_runs", "users", column: "cancelled_by_id", on_delete: :nullify
+  add_foreign_key "macro_runs", "users", on_delete: :nullify
   add_foreign_key "mailbox_drafts", "accounts", on_delete: :cascade
   add_foreign_key "mailbox_drafts", "conversations", on_delete: :cascade
   add_foreign_key "mailbox_drafts", "inboxes", on_delete: :cascade

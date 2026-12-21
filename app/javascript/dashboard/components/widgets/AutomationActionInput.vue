@@ -2,6 +2,7 @@
 import AutomationActionTeamMessageInput from './AutomationActionTeamMessageInput.vue';
 import AutomationActionFileInput from './AutomationFileInput.vue';
 import AutomationActionWhatsAppTemplateInput from './AutomationActionWhatsAppTemplateInput.vue';
+import AutomationSilenceInput from './AutomationSilenceInput.vue';
 import WootMessageEditor from 'dashboard/components/widgets/WootWriter/Editor.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import SingleSelect from 'dashboard/components-next/filter/inputs/SingleSelect.vue';
@@ -15,6 +16,7 @@ export default {
     AutomationActionTeamMessageInput,
     AutomationActionFileInput,
     AutomationActionWhatsAppTemplateInput,
+    AutomationSilenceInput,
     WootMessageEditor,
     NextButton,
     SingleSelect,
@@ -106,6 +108,7 @@ export default {
         'textarea',
         'email',
         'whatsapp_template',
+        'silence',
       ].includes(this.inputType);
     },
     castMessageVmodel: {
@@ -154,13 +157,17 @@ export default {
       class="flex flex-col gap-2"
       :class="{ 'animate-wiggle': errorMessage }"
     >
-      <div class="flex items-center gap-2">
+      <div
+        class="flex items-center gap-2"
+        :class="{ 'flex-wrap min-w-0': isMacro }"
+      >
         <SingleSelect
           :model-value="actionNameAsSelectModel"
           :options="actionTypesAsOptions"
           :dropdown-max-height="dropdownMaxHeight"
           disable-deselect
           class="flex-shrink-0"
+          :class="{ 'max-w-full': isMacro }"
           @update:model-value="onActionNameChange"
         />
         <template v-if="showActionInput && !isVerticalLayout">
@@ -225,6 +232,10 @@ export default {
       <AutomationActionWhatsAppTemplateInput
         v-else-if="inputType === 'whatsapp_template'"
         v-model="castMessageVmodel"
+      />
+      <AutomationSilenceInput
+        v-else-if="inputType === 'silence'"
+        v-model="action_params"
       />
       <WootMessageEditor
         v-else-if="inputType === 'textarea'"

@@ -2,6 +2,29 @@
 # call, written by an administrator: a name, an optional explanation, a weight
 # (1 to 5) and a scale, 'score' (0 to 10) or 'yes_no'. The examples below are
 # created the first time the page opens and can be edited or removed.
+# == Schema Information
+#
+# Table name: crm_ai_audit_criteria
+#
+#  id          :bigint           not null, primary key
+#  active      :boolean          default(TRUE), not null
+#  description :string(300)
+#  name        :string(80)       not null
+#  position    :integer          default(0), not null
+#  scale       :string(10)       default("score"), not null
+#  weight      :integer          default(1), not null
+#  created_at  :datetime         not null
+#  updated_at  :datetime         not null
+#  account_id  :bigint           not null
+#
+# Indexes
+#
+#  index_crm_ai_audit_criteria_on_account_position  (account_id,position)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#
 class CrmAiAuditCriterion < ApplicationRecord
   self.table_name = 'crm_ai_audit_criteria'
 

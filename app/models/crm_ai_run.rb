@@ -16,6 +16,39 @@
 #
 # steps: the trail, only codes, ids, counts and the names an administrator gave
 # (agents, routers and their subjects, stages, follow-ups). Never prompt, customer or answer text.
+# == Schema Information
+#
+# Table name: crm_ai_runs
+#
+#  id              :bigint           not null, primary key
+#  cost_cents      :decimal(14, 6)   default(0.0), not null
+#  cost_currency   :string(3)        default("USD"), not null
+#  finished_at     :datetime
+#  input_tokens    :integer          default(0), not null
+#  kind            :string(20)       not null
+#  outcome         :string(20)       default("running"), not null
+#  output_tokens   :integer          default(0), not null
+#  problem         :string(60)
+#  steps           :jsonb            not null
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#  account_id      :bigint           not null
+#  conversation_id :bigint           not null
+#  crm_ai_agent_id :bigint
+#  source_id       :bigint           not null
+#
+# Indexes
+#
+#  index_crm_ai_runs_on_account_id_and_created_at  (account_id,created_at)
+#  index_crm_ai_runs_on_conversation_id            (conversation_id)
+#  index_crm_ai_runs_on_crm_ai_agent_id            (crm_ai_agent_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (conversation_id => conversations.id) ON DELETE => cascade
+#  fk_rails_...  (crm_ai_agent_id => crm_ai_agents.id) ON DELETE => nullify
+#
 class CrmAiRun < ApplicationRecord
   MESSAGE = 'message'.freeze
   CASE_REPLY = 'case_reply'.freeze

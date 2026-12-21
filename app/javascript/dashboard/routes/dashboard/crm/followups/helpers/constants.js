@@ -84,7 +84,6 @@ export const ACTION_KINDS = [
   'move_stage',
   'add_label',
   'assign',
-  'resolve',
   'handoff_alert',
 ];
 

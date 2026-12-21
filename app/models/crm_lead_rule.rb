@@ -2,33 +2,47 @@
 #
 # Table name: crm_lead_rules
 #
-#  id             :bigint           not null, primary key
-#  active         :boolean          default(FALSE), not null
-#  any_lead_source :boolean         default(FALSE), not null
-#  condition_type :string(20)       not null
-#  keyword        :string(255)
-#  name           :string(120)      not null
-#  created_at     :datetime         not null
-#  updated_at     :datetime         not null
-#  account_id     :bigint           not null
-#  assignee_id    :bigint
-#  funnel_id      :bigint
-#  inbox_id       :bigint
-#  label_id       :bigint
-#  lead_source_id :bigint
-#  stage_id       :bigint
-#  target_inbox_id :bigint
+#  id               :bigint           not null, primary key
+#  active           :boolean          default(FALSE), not null
+#  any_lead_source  :boolean          default(FALSE), not null
+#  condition_type   :string(20)       not null
+#  keyword          :string(255)
+#  name             :string(120)      not null
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#  account_id       :bigint           not null
+#  assignee_id      :bigint
+#  funnel_id        :bigint
+#  inbox_id         :bigint
+#  label_id         :bigint
+#  lead_source_id   :bigint
+#  stage_id         :bigint
+#  target_inbox_id  :bigint
 #  whatsapp_flow_id :bigint
 #
-# "Regra de lead": marks contacts as leads when its single condition happens.
+# Indexes
 #
-#   whatsapp_ad    the customer wrote from a Click to WhatsApp ad
-#   inbox          first message of the contact in the chosen inbox
-#   label          the chosen label was added to the contact or conversation
-#   lead_source    the contact came from the chosen lead source (or from any
-#                  source, with any_lead_source)
-#   first_message  the first message of the contact contains the text
-#   whatsapp_flow  the contact answered the chosen WhatsApp Flow
+#  index_crm_lead_rules_on_account_id_and_lower_name  (account_id, lower((name)::text)) UNIQUE
+#  index_crm_lead_rules_on_assignee_id                (assignee_id)
+#  index_crm_lead_rules_on_funnel_id                  (funnel_id)
+#  index_crm_lead_rules_on_inbox_id                   (inbox_id)
+#  index_crm_lead_rules_on_label_id                   (label_id)
+#  index_crm_lead_rules_on_lead_source_id             (lead_source_id)
+#  index_crm_lead_rules_on_stage_id                   (stage_id)
+#  index_crm_lead_rules_on_target_inbox_id            (target_inbox_id)
+#  index_crm_lead_rules_on_whatsapp_flow_id           (whatsapp_flow_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (assignee_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (funnel_id => crm_funnels.id) ON DELETE => nullify
+#  fk_rails_...  (inbox_id => inboxes.id) ON DELETE => nullify
+#  fk_rails_...  (label_id => labels.id) ON DELETE => nullify
+#  fk_rails_...  (lead_source_id => crm_lead_sources.id) ON DELETE => nullify
+#  fk_rails_...  (stage_id => crm_funnel_stages.id) ON DELETE => nullify
+#  fk_rails_...  (target_inbox_id => inboxes.id) ON DELETE => nullify
+#  fk_rails_...  (whatsapp_flow_id => whatsapp_flows.id) ON DELETE => nullify
 #
 # Actions, all optional: a card in the funnel stage (with the assignee, or the
 # funnel round robin), and a conversation opened in target_inbox without any

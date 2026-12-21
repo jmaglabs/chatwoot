@@ -5,6 +5,30 @@
 #
 # contact is nil after the contact is deleted: the identities still block the
 # same person when created again.
+# == Schema Information
+#
+# Table name: contact_blacklist_entries
+#
+#  id            :bigint           not null, primary key
+#  reason        :string(500)
+#  created_at    :datetime         not null
+#  updated_at    :datetime         not null
+#  account_id    :bigint           not null
+#  contact_id    :bigint
+#  created_by_id :bigint
+#
+# Indexes
+#
+#  index_contact_blacklist_entries_on_account_id_and_created_at  (account_id,created_at)
+#  index_contact_blacklist_entries_on_contact_id                 (contact_id) UNIQUE
+#  index_contact_blacklist_entries_on_created_by_id              (created_by_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (contact_id => contacts.id) ON DELETE => nullify
+#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
+#
 class ContactBlacklistEntry < ApplicationRecord
   REASON_LIMIT = 500
 

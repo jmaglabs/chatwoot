@@ -7,6 +7,38 @@
 #                        after a reading that worked
 #   login_external_id    Google only: the manager account used to reach it
 # Turning it off stops the reading and keeps the numbers.
+# == Schema Information
+#
+# Table name: crm_ad_accounts
+#
+#  id                  :bigint           not null, primary key
+#  access_alerted_at   :datetime
+#  currency            :string(3)
+#  enabled             :boolean          default(FALSE), not null
+#  history_loaded_from :date
+#  history_start       :date
+#  last_synced_at      :datetime
+#  name                :string(255)
+#  platform            :string(20)       not null
+#  retry_at            :datetime
+#  sync_error          :string(255)
+#  sync_status         :string(20)       default("pending"), not null
+#  synced_through      :date
+#  time_zone           :string(64)
+#  created_at          :datetime         not null
+#  updated_at          :datetime         not null
+#  account_id          :bigint           not null
+#  external_id         :string(64)       not null
+#  login_external_id   :string(64)
+#
+# Indexes
+#
+#  index_crm_ad_accounts_on_account_platform_external  (account_id,platform,external_id) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#
 class CrmAdAccount < ApplicationRecord
   CONNECTIONS = { 'meta' => 'CrmMetaConnection', 'google' => 'CrmGoogleConnection' }.freeze
   PLATFORMS = CONNECTIONS.keys.freeze

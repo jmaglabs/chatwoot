@@ -502,9 +502,6 @@ const setWaitUpTo = changes =>
             />
           </label>
         </template>
-        <p v-if="step.kind === 'resolve'" class="mb-0 text-sm text-n-slate-11">
-          {{ t('CRM_FOLLOWUPS.EDITOR.RESOLVE_HINT') }}
-        </p>
         <template v-if="step.kind === 'handoff_alert'">
           <Input
             :model-value="step.title || ''"

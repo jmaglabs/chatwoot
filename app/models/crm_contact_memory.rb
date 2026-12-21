@@ -3,6 +3,31 @@
 # 2022"). People of the account add and remove them in the contact panel; the
 # daily self-learning (Fase 1.5) only suggests them for an admin to approve.
 # Deleted with the contact.
+# == Schema Information
+#
+# Table name: crm_contact_memories
+#
+#  id                     :bigint           not null, primary key
+#  content                :text             not null
+#  source                 :string(20)       default("manual"), not null
+#  created_at             :datetime         not null
+#  updated_at             :datetime         not null
+#  account_id             :bigint           not null
+#  contact_id             :bigint           not null
+#  created_by_id          :bigint
+#  source_conversation_id :bigint
+#
+# Indexes
+#
+#  index_crm_contact_memories_on_account_contact_created  (account_id,contact_id,created_at)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (contact_id => contacts.id) ON DELETE => cascade
+#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (source_conversation_id => conversations.id) ON DELETE => nullify
+#
 class CrmContactMemory < ApplicationRecord
   SOURCES = %w[manual ai_suggestion].freeze
   MAX_CONTENT = 500

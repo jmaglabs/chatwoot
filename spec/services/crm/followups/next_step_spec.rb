@@ -31,8 +31,8 @@ RSpec.describe Crm::Followups::NextStep do
 
   it 'adds up the waits that follow and counts the repeats already done' do
     repeat = { 'id' => 'r1', 'type' => 'repeat', 'target_step_id' => 'w1', 'max_times' => 2 }
-    steps = [wait('w1'), wait('w2', 2), { 'id' => 'a1', 'type' => 'action', 'kind' => 'resolve' }]
-    expect(next_step(steps, **waiting_at('w1', now + 3.hours))).to include(type: 'action', action: 'resolve', at: now + 3.hours + 2.days)
+    steps = [wait('w1'), wait('w2', 2), { 'id' => 'a1', 'type' => 'action', 'kind' => 'add_label', 'label' => 'vip' }]
+    expect(next_step(steps, **waiting_at('w1', now + 3.hours))).to include(type: 'action', action: 'add_label', at: now + 3.hours + 2.days)
 
     steps = [wait('w1'), repeat, say('m1')]
     expect(next_step(steps, **waiting_at('w1', now + 1.hour))).to include(type: 'send_message', at: now + 1.hour + 2.days)

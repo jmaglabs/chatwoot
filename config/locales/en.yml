@@ -509,6 +509,10 @@ en:
       delivery_status:
         error_code: 'Error code: %{error_code}'
     activity:
+      macro:
+        continued: 'Macro "%{macro}" went on: the customer stayed silent for %{duration}'
+        window_closed: 'Macro "%{macro}" did not send its message: the time to reply to the customer is over'
+        access_lost: 'Macro "%{macro}" stopped: who started it no longer has access to this conversation'
       captain:
         resolved: 'Conversation was marked resolved by %{user_name} due to inactivity'
         resolved_with_reason: 'Conversation was marked resolved by %{user_name} (%{reason})'
@@ -1474,6 +1478,21 @@ en:
   support_cases:
     errors:
       ai_only: 'Only the AI agent opens cases. To ask the team for help, use an alert.'
+  macros:
+    silence:
+      duration:
+        minutes:
+          one: '%{count} minute'
+          other: '%{count} minutes'
+        hours:
+          one: '%{count} hour'
+          other: '%{count} hours'
+        days:
+          one: '%{count} day'
+          other: '%{count} days'
+      errors:
+        duration: 'The time of silence must be from 1 minute to 90 days.'
+        last_step: 'Add what the macro does after the time of silence.'
   crm_followups:
     copy_suffix: '(copy%{number})'
     alert_summary: '%{title} (follow-up "%{flow}")'

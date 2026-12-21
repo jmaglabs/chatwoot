@@ -5,6 +5,9 @@
 #  id                   :bigint           not null, primary key
 #  access_token         :text
 #  ads_permission       :string(20)       default("unchecked"), not null
+#  alert_kind           :string(30)
+#  alert_message        :string(255)
+#  alerted_at           :datetime
 #  currency             :string(3)        default("BRL"), not null
 #  enabled              :boolean          default(FALSE), not null
 #  last_test_at         :datetime

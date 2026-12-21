@@ -12,6 +12,14 @@
 #  updated_at         :datetime         not null
 #  account_id         :bigint           not null
 #
+# Indexes
+#
+#  index_crm_ai_provider_keys_on_account_id_and_provider  (account_id,provider) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#
 # The account's own key of one AI provider (Configurações > Inteligência artificial), encrypted.
 # An account can have one per provider; AI agents and AI without an agent choose among them. Removing
 # a key destroys the row: whoever used that provider stops until there is a key again, and never

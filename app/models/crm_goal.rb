@@ -13,6 +13,19 @@
 #  funnel_id     :bigint
 #  user_id       :bigint
 #
+# Indexes
+#
+#  index_crm_goals_on_funnel_id  (funnel_id)
+#  index_crm_goals_on_user_id    (user_id)
+#  index_crm_goals_uniqueness    (account_id, period_start, metric, COALESCE(funnel_id, (0)::bigint), COALESCE(user_id, (0)::bigint)) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (funnel_id => crm_funnels.id) ON DELETE => cascade
+#  fk_rails_...  (user_id => users.id) ON DELETE => cascade
+#
 # Monthly sales goal (CRM > Metas). `user_id` null is the team goal and
 # `funnel_id` null covers every funnel. `metric` is `won_count` (cards won) or
 # `won_value` (sum of the won cards' Valor, so `target` is in cents). Only

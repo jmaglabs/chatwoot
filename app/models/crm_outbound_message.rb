@@ -23,12 +23,12 @@
 #
 # Indexes
 #
-#  index_crm_outbound_messages_on_account_id                         (account_id)
-#  index_crm_outbound_messages_on_conversation_id                    (conversation_id)
-#  index_crm_outbound_messages_on_inbox_id_and_status_and_sent_at    (inbox_id,status,sent_at)
-#  index_crm_outbound_messages_on_message_id                         (message_id)
-#  index_crm_outbound_messages_on_source_type_and_source_id          (source_type,source_id)
-#  index_crm_outbound_messages_on_status_and_scheduled_at            (status,scheduled_at)
+#  index_crm_outbound_messages_on_account_id                       (account_id)
+#  index_crm_outbound_messages_on_conversation_id                  (conversation_id)
+#  index_crm_outbound_messages_on_inbox_id_and_status_and_sent_at  (inbox_id,status,sent_at)
+#  index_crm_outbound_messages_on_message_id                       (message_id)
+#  index_crm_outbound_messages_on_source_type_and_source_id        (source_type,source_id)
+#  index_crm_outbound_messages_on_status_and_scheduled_at          (status,scheduled_at)
 #
 # Foreign Keys
 #

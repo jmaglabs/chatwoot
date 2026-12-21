@@ -48,12 +48,24 @@ class Api::V1::Accounts::MacrosController < Api::V1::Accounts::BaseController
   end
 
   def execute
-    ::MacrosExecutionJob.perform_later(@macro, conversation_ids: params[:conversation_ids], user: Current.user)
+    return head :not_found if @macro.nil?
 
-    head :ok
+    already_waiting = already_waiting_conversation_ids
+    ::MacrosExecutionJob.perform_later(@macro, conversation_ids: params[:conversation_ids], user: Current.user)
+    return head :ok unless @macro.waits_for_silence?
+
+    render json: { already_waiting_conversation_ids: already_waiting }
   end
 
   private
+
+  # Conversations where this macro already waits for the customer's silence: starting it again does nothing there.
+  def already_waiting_conversation_ids
+    return [] unless @macro.waits_for_silence?
+
+    conversations = Conversations::PermissionFilterService.new(Current.account.conversations, Current.user, Current.account).perform
+    conversations.where(display_id: params[:conversation_ids], id: @macro.runs.active.select(:conversation_id)).pluck(:display_id)
+  end
 
   def permitted_params
     params.permit(

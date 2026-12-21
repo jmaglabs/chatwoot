@@ -3,6 +3,34 @@
 # (CrmAdLinkClick). The message with the code tells which ad brought the person
 # (Crm::Ads::LinkAttribution). Google refuses ads that only redirect to another
 # site, so the page shows who the business is and waits for the press.
+# == Schema Information
+#
+# Table name: crm_ad_links
+#
+#  id                  :bigint           not null, primary key
+#  clicks_count        :integer          default(0), not null
+#  conversations_count :integer          default(0), not null
+#  description         :text
+#  message             :text             not null
+#  name                :string(100)      not null
+#  slug                :string(16)       not null
+#  title               :string(100)      not null
+#  created_at          :datetime         not null
+#  updated_at          :datetime         not null
+#  account_id          :bigint           not null
+#  inbox_id            :bigint           not null
+#
+# Indexes
+#
+#  index_crm_ad_links_on_account_id  (account_id)
+#  index_crm_ad_links_on_inbox_id    (inbox_id)
+#  index_crm_ad_links_on_slug        (slug) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (inbox_id => inboxes.id) ON DELETE => cascade
+#
 class CrmAdLink < ApplicationRecord
   MAX_PER_ACCOUNT = 100
   MAX_NAME = 100

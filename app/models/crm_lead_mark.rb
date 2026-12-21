@@ -20,11 +20,19 @@
 # Indexes
 #
 #  index_crm_lead_marks_on_account_id_and_active_and_marked_at  (account_id,active,marked_at)
+#  index_crm_lead_marks_on_account_id_and_unmarked_at           (account_id,unmarked_at)
 #  index_crm_lead_marks_on_contact_id                           (contact_id) UNIQUE
+#  index_crm_lead_marks_on_lead_source_id                       (lead_source_id)
+#  index_crm_lead_marks_on_rule_id                              (rule_id)
 #
-# The "lead" mark of a contact, with where it came from. There is no separate
-# lead record: no contact, no lead. An inactive mark is a contact someone
-# unmarked by hand; rules never mark it again, only a person can.
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (contact_id => contacts.id) ON DELETE => cascade
+#  fk_rails_...  (lead_source_id => crm_lead_sources.id) ON DELETE => nullify
+#  fk_rails_...  (marked_by_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (rule_id => crm_lead_rules.id) ON DELETE => nullify
+#  fk_rails_...  (unmarked_by_id => users.id) ON DELETE => nullify
 #
 #   CrmLeadMark.mark_by_rule!(contact, rule)   # => mark, or nil when it already had one
 #   CrmLeadMark.mark_by_lead_source!(contact, source, rule: rule)

@@ -4,13 +4,13 @@
 #
 #  id              :bigint           not null, primary key
 #  clicked_at      :datetime         not null
+#  ctwa_clid       :string(255)
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null
 #  account_id      :bigint           not null
 #  ad_id           :bigint           not null
 #  contact_id      :bigint
 #  conversation_id :bigint
-#  ctwa_clid       :string(255)
 #  inbox_id        :bigint
 #  message_id      :bigint
 #
@@ -21,6 +21,15 @@
 #  index_crm_ad_clicks_on_contact_id                 (contact_id)
 #  index_crm_ad_clicks_on_conversation_id            (conversation_id)
 #  index_crm_ad_clicks_on_message_id                 (message_id) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (ad_id => crm_ads.id) ON DELETE => cascade
+#  fk_rails_...  (contact_id => contacts.id) ON DELETE => nullify
+#  fk_rails_...  (conversation_id => conversations.id) ON DELETE => nullify
+#  fk_rails_...  (inbox_id => inboxes.id) ON DELETE => nullify
+#  fk_rails_...  (message_id => messages.id) ON DELETE => nullify
 #
 # One click on an ad: the first message of a person who came from it.
 class CrmAdClick < ApplicationRecord

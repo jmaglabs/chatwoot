@@ -3,6 +3,27 @@
 # choice, the oldest answers first. An inbox that uses an external bot (Agent Bot or Dialogflow) takes no internal agent:
 # each inbox uses one mode or the other, never both. Who linked or unlinked an
 # agent stays in the audit log.
+# == Schema Information
+#
+# Table name: crm_ai_agent_inboxes
+#
+#  id              :bigint           not null, primary key
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#  crm_ai_agent_id :bigint           not null
+#  inbox_id        :bigint           not null
+#
+# Indexes
+#
+#  index_crm_ai_agent_inboxes_on_agent_and_inbox  (crm_ai_agent_id,inbox_id) UNIQUE
+#  index_crm_ai_agent_inboxes_on_crm_ai_agent_id  (crm_ai_agent_id)
+#  index_crm_ai_agent_inboxes_on_inbox_id         (inbox_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (crm_ai_agent_id => crm_ai_agents.id) ON DELETE => cascade
+#  fk_rails_...  (inbox_id => inboxes.id) ON DELETE => cascade
+#
 class CrmAiAgentInbox < ApplicationRecord
   audited associated_with: :account, only: %i[crm_ai_agent_id inbox_id]
 
