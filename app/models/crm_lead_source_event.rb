@@ -14,19 +14,6 @@
 #  lead_source_id  :bigint           not null
 #  task_id         :bigint
 #
-# Indexes
-#
-#  index_crm_lead_source_events_on_account_id                     (account_id)
-#  index_crm_lead_source_events_on_created_at                     (created_at)
-#  index_crm_lead_source_events_on_lead_source_id_and_created_at  (lead_source_id,created_at)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (contact_id => contacts.id) ON DELETE => nullify
-#  fk_rails_...  (lead_source_id => crm_lead_sources.id) ON DELETE => cascade
-#  fk_rails_...  (task_id => crm_tasks.id) ON DELETE => nullify
-#
 # One delivery received by a lead source ("Últimos recebimentos"). It keeps a
 # trimmed copy of the payload and a keyed hash of the sender IP, never the IP.
 class CrmLeadSourceEvent < ApplicationRecord

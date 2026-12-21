@@ -4,13 +4,13 @@
 #
 #  id                :bigint           not null, primary key
 #  account_sid       :string           not null
-#  ai_voice_settings :jsonb            not null
 #  api_key_secret    :text             not null
 #  api_key_sid       :string           not null
 #  auth_token        :text             not null
 #  phone_number      :string           not null
 #  recording_enabled :boolean          default(FALSE), not null
 #  ring_seconds      :integer          default(25), not null
+#  ai_voice_settings :jsonb            default({}), not null
 #  twiml_app_sid     :string           not null
 #  webhook_token     :string           not null
 #  created_at        :datetime         not null

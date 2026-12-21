@@ -3,37 +3,6 @@
 # answered. Steps that send something to the customer carry a delivery status:
 # pending (the AI is writing it), queued (waiting in Crm::Outbound), sent,
 # partial (only some bubbles went out) or not_sent, with the reason.
-# == Schema Information
-#
-# Table name: support_case_events
-#
-#  id              :bigint           not null, primary key
-#  content         :text
-#  customer_text   :text
-#  delivered_at    :datetime
-#  delivery_reason :string(60)
-#  delivery_status :string(20)
-#  kind            :string(30)       not null
-#  request_token   :string(64)
-#  created_at      :datetime         not null
-#  updated_at      :datetime         not null
-#  message_id      :integer
-#  support_case_id :bigint           not null
-#  user_id         :bigint
-#
-# Indexes
-#
-#  index_support_case_events_on_message_id                         (message_id)
-#  index_support_case_events_on_support_case_id_and_id             (support_case_id,id)
-#  index_support_case_events_on_support_case_id_and_request_token  (support_case_id,request_token) UNIQUE WHERE (request_token IS NOT NULL)
-#  index_support_case_events_on_user_id                            (user_id)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (message_id => messages.id) ON DELETE => nullify
-#  fk_rails_...  (support_case_id => support_cases.id) ON DELETE => cascade
-#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
-#
 class SupportCaseEvent < ApplicationRecord
   DONE = 'done'.freeze
   ASK_CUSTOMER = 'ask_customer'.freeze

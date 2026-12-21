@@ -13,14 +13,9 @@
 #  account_id         :bigint           not null
 #  acknowledged_by_id :bigint
 #
-# Indexes
-#
-#  index_crm_ai_budget_alerts_once  (account_id,month,budget_cents,percent) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (acknowledged_by_id => users.id) ON DELETE => nullify
+# Alert of Atendimento about the monthly limit of AI spending, for
+# administrators only. Once per month, limit and level: the percentage chosen in
+# "Custos e uso" and 100, when the limit stopped the AI.
 #
 # It stays open until an administrator says it was seen, the limit changes or the month ends.
 class CrmAiBudgetAlert < ApplicationRecord

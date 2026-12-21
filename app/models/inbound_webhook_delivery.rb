@@ -1,21 +1,3 @@
-# == Schema Information
-#
-# Table name: inbound_webhook_deliveries
-#
-#  id            :bigint           not null, primary key
-#  error_type    :string
-#  http_status   :integer
-#  provider      :string(30)       not null
-#  request_data  :jsonb
-#  response_data :jsonb
-#  created_at    :datetime         not null
-#  updated_at    :datetime         not null
-#
-# Indexes
-#
-#  index_inbound_webhook_deliveries_on_created_at       (created_at)
-#  index_inbound_webhook_deliveries_on_provider_and_id  (provider,id)
-#
 class InboundWebhookDelivery < ApplicationRecord
   has_many :inbound_webhook_jobs, inverse_of: :inbound_webhook_delivery, dependent: :delete_all
 

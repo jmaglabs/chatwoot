@@ -2,44 +2,52 @@
 #
 # Table name: crm_ai_settings
 #
-#  id                              :bigint           not null, primary key
-#  agent_language                  :string(10)
-#  agent_tone                      :string(20)
-#  agentless_model                 :string(120)
-#  agentless_provider              :string(20)
-#  alert_threshold_percent         :integer          default(80), not null
-#  api_base_url                    :string(2048)
-#  api_key                         :text
-#  api_key_hint                    :string(8)
-#  api_key_updated_at              :datetime
-#  budget_currency                 :string(3)        default("USD"), not null
-#  default_agent_model             :string(120)
-#  default_agent_provider          :string(20)
-#  enabled                         :boolean          default(TRUE), not null
-#  model                           :string(120)
-#  monthly_budget_cents            :integer
-#  openrouter_api_key              :text
-#  openrouter_api_key_hint         :string(8)
-#  openrouter_api_key_updated_at   :datetime
-#  provider                        :string(20)
-#  self_learning_checked_until     :datetime
-#  self_learning_enabled           :boolean          default(FALSE), not null
-#  web_search_allowed              :boolean          default(TRUE), not null
-#  web_search_default              :boolean          default(FALSE), not null
-#  web_search_fallback_provider    :string(20)
-#  web_search_max_per_conversation :integer          default(5), not null
-#  web_search_provider             :string(20)
-#  created_at                      :datetime         not null
-#  updated_at                      :datetime         not null
-#  account_id                      :bigint           not null
+#  id                      :bigint           not null, primary key
+#  agent_language          :string(10)
+#  agent_tone              :string(20)
+#  agentless_model         :string(120)
+#  agentless_provider      :string(20)
+#  alert_threshold_percent :integer          default(80), not null
+#  api_base_url            :string(2048)
+#  api_key                 :text
+#  api_key_hint            :string(8)
+#  api_key_updated_at      :datetime
+#  default_agent_model     :string(120)
+#  default_agent_provider  :string(20)
+#  enabled                 :boolean          default(TRUE), not null
+#  model                   :string(120)
+#  monthly_budget_cents    :integer
+#  openrouter_api_key      :text
+#  openrouter_api_key_hint :string(8)
+#  openrouter_api_key_updated_at :datetime
+#  provider                :string(20)
+#  self_learning_checked_until :datetime
+#  self_learning_enabled   :boolean          default(FALSE), not null
+#  threshold_alerted_at    :datetime
+#  web_search_allowed      :boolean          default(TRUE), not null
+#  web_search_default      :boolean          default(FALSE), not null
+#  web_search_fallback_provider :string(20)
+#  web_search_max_per_conversation :integer  default(5), not null
+#  web_search_provider     :string(20)
+#  created_at              :datetime         not null
+#  updated_at              :datetime         not null
+#  account_id              :bigint           not null
 #
-# Indexes
+# AI settings of one account (Configurações > Inteligência artificial): the optional
+# monthly budget with its alert, and the provider and model of AI that runs without an
+# agent ("Funções sem agente", agentless_*). AI agents never use that choice: each one has
+# its own provider and model. The account's keys are in CrmAiProviderKey, one per provider;
+# without a key, AI makes no calls. Without a budget, calls are not limited (the cost is on
+# the account's own key).
 #
-#  index_crm_ai_settings_on_account_id  (account_id) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+# Configurações da IA also holds what every agent starts with or follows:
+# - default_agent_provider/model: what a new agent comes with (the screen fills it in);
+# - agent_language and agent_tone: written in the prompt of every agent (Crm::AiAgents::Prompt),
+#   the instructions of an agent win when they ask for another one; nil = the customer's
+#   language and a polite tone;
+# - web_search_*: the web search of the agents (Crm::Ai::WebSearch). web_search_allowed off
+#   turns it off for every agent; web_search_default is what an agent on "Usar padrão da conta"
+#   does; the provider and the fallback are used in this order.
 #
 # provider, model, api_key* and api_base_url kept the only key of the account before
 # CrmAiProviderKey, which still writes them so the previous image works after a rollback.

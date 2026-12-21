@@ -2,42 +2,36 @@
 #
 # Table name: crm_lead_sources
 #
-#  id                       :bigint           not null, primary key
-#  active                   :boolean          default(FALSE), not null
-#  field_mapping            :jsonb            not null
-#  form_fields              :jsonb            not null
-#  labels                   :string           default([]), not null, is an Array
-#  last_received_at         :datetime
-#  name                     :string(120)      not null
-#  received_count           :integer          default(0), not null
-#  require_contact_identity :boolean          default(TRUE), not null
-#  token                    :string           not null
-#  created_at               :datetime         not null
-#  updated_at               :datetime         not null
-#  account_id               :bigint           not null
-#  converted_rule_id        :bigint
-#  default_assignee_id      :bigint
-#  funnel_id                :bigint
-#  inbox_id                 :bigint
-#  stage_id                 :bigint
+#  id                  :bigint           not null, primary key
+#  active              :boolean          default(FALSE), not null
+#  field_mapping       :jsonb            not null
+#  form_fields         :jsonb            not null
+#  labels              :string           default([]), not null, is an Array
+#  last_received_at    :datetime
+#  name                :string(120)      not null
+#  received_count      :integer          default(0), not null
+#  require_contact_identity :boolean      default(TRUE), not null
+#  token               :string           not null
+#  created_at          :datetime         not null
+#  updated_at          :datetime         not null
+#  account_id          :bigint           not null
+#  converted_rule_id   :bigint
+#  default_assignee_id :bigint
+#  funnel_id           :bigint
+#  inbox_id            :bigint
+#  stage_id            :bigint
 #
-# Indexes
+# A public address ("fonte de captação") that receives leads from websites,
+# forms and other systems: it finds or creates the contact, applies the labels
+# and marks it as a lead. Funnel, stage, inbox and assignee are set in the lead
+# rules ("Lead chegou pela fonte de captação"); without a rule no card is made.
 #
-#  index_crm_lead_sources_on_account_id_and_lower_name  (account_id, lower((name)::text)) UNIQUE
-#  index_crm_lead_sources_on_converted_rule_id          (converted_rule_id)
-#  index_crm_lead_sources_on_funnel_id                  (funnel_id)
-#  index_crm_lead_sources_on_inbox_id                   (inbox_id)
-#  index_crm_lead_sources_on_stage_id                   (stage_id)
-#  index_crm_lead_sources_on_token                      (token) UNIQUE
+# funnel_id, stage_id, inbox_id and default_assignee_id are kept only as a
+# record of the old settings: they were copied to the rule in converted_rule.
 #
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (converted_rule_id => crm_lead_rules.id) ON DELETE => nullify
-#  fk_rails_...  (default_assignee_id => users.id) ON DELETE => nullify
-#  fk_rails_...  (funnel_id => crm_funnels.id) ON DELETE => nullify
-#  fk_rails_...  (inbox_id => inboxes.id) ON DELETE => nullify
-#  fk_rails_...  (stage_id => crm_funnel_stages.id) ON DELETE => nullify
+# form_fields lists the fields of the source form (see
+# Crm::LeadSources::FieldConfig). field_mapping keeps the form names of the
+# standard fields in the old format, in sync with form_fields.
 #
 # require_contact_identity: the lead needs a name and an e-mail or a phone. Off
 # only on sources created before the form fields, which accept any of the three;

@@ -12,14 +12,6 @@
 #  updated_at         :datetime         not null
 #  account_id         :bigint           not null
 #
-# Indexes
-#
-#  index_crm_ai_web_search_keys_on_account_id_and_provider  (account_id,provider) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#
 # The account's key of one web search service (Configurações da IA > Integrações
 # de pesquisa na web), encrypted like the AI keys. Turned off, it stays saved and
 # no agent uses it. Only the last characters ever come back.

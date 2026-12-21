@@ -17,16 +17,6 @@
 #  account_id     :bigint           not null
 #  created_by_id  :bigint
 #
-# Indexes
-#
-#  index_crm_followup_flows_on_account_active_trigger  (account_id,active,trigger_type)
-#  index_crm_followup_flows_on_account_and_lower_name  (account_id, lower((name)::text)) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
-#
 # A follow-up flow: a trigger plus a tree of steps (wait, send a message,
 # branch, classify the reply, act on the card/conversation, repeat, end).
 # Flows are born switched off; nothing is sent to customers until an

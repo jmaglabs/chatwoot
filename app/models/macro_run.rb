@@ -21,23 +21,8 @@
 #  since_message_id     :bigint
 #  user_id              :bigint
 #
-# Indexes
-#
-#  index_macro_runs_on_account_id          (account_id)
-#  index_macro_runs_on_cancelled_by_id     (cancelled_by_id)
-#  index_macro_runs_on_conversation_id     (conversation_id)
-#  index_macro_runs_on_macro_id            (macro_id)
-#  index_macro_runs_on_status_and_wake_at  (status,wake_at)
-#  index_macro_runs_on_user_id             (user_id)
-#  uniq_active_macro_run                   (conversation_id,macro_id) UNIQUE WHERE (status = ANY (ARRAY[0, 1]))
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (cancelled_by_id => users.id) ON DELETE => nullify
-#  fk_rails_...  (conversation_id => conversations.id) ON DELETE => cascade
-#  fk_rails_...  (macro_id => macros.id) ON DELETE => nullify
-#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
+# One pass of a macro with a "wait for silence" step over one conversation.
+# Macros without that step run at once and never create a run.
 #
 # `cursor` is the step to run next (or the step the run is waiting at).
 # `actions` and `files` are copies: they answer to Macros::ExecutionService like

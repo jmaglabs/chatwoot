@@ -4,31 +4,6 @@
 # in part. Written by administrators, or suggested by the daily self-learning
 # and approved by one of them (CrmKnowledgeSuggestion).
 # All of it goes in every call to the AI, so it is kept short and few.
-# == Schema Information
-#
-# Table name: crm_company_memories
-#
-#  id            :bigint           not null, primary key
-#  active        :boolean          default(TRUE), not null
-#  content       :text             not null
-#  source        :string(20)       default("manual"), not null
-#  valid_until   :date
-#  created_at    :datetime         not null
-#  updated_at    :datetime         not null
-#  account_id    :bigint           not null
-#  created_by_id :bigint
-#  updated_by_id :bigint
-#
-# Indexes
-#
-#  index_crm_company_memories_on_account_created  (account_id,created_at)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
-#  fk_rails_...  (updated_by_id => users.id) ON DELETE => nullify
-#
 class CrmCompanyMemory < ApplicationRecord
   SOURCES = %w[manual ai_suggestion].freeze
   MAX_CONTENT = 300

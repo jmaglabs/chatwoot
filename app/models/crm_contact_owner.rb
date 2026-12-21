@@ -2,30 +2,6 @@
 # set and remove it (contact panel); the Atendimento page shows it. Nothing
 # changes for the customer. A person who left the account no longer counts as
 # owner (see .current), and the row goes away with the contact.
-# == Schema Information
-#
-# Table name: crm_contact_owners
-#
-#  id             :bigint           not null, primary key
-#  created_at     :datetime         not null
-#  updated_at     :datetime         not null
-#  account_id     :bigint           not null
-#  assigned_by_id :bigint
-#  contact_id     :bigint           not null
-#  user_id        :bigint           not null
-#
-# Indexes
-#
-#  index_crm_contact_owners_on_account_and_user  (account_id,user_id)
-#  index_crm_contact_owners_on_contact_id        (contact_id) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (assigned_by_id => users.id) ON DELETE => nullify
-#  fk_rails_...  (contact_id => contacts.id) ON DELETE => cascade
-#  fk_rails_...  (user_id => users.id) ON DELETE => cascade
-#
 class CrmContactOwner < ApplicationRecord
   belongs_to :account
   belongs_to :contact

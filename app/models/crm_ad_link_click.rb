@@ -1,31 +1,6 @@
 # One press of the button of a tracked link (CrmAdLink), waiting for the message
 # that brings its code. It leaves when the message arrives, or after VALID_FOR.
 # It says nothing about the person: no IP address, no contact.
-# == Schema Information
-#
-# Table name: crm_ad_link_clicks
-#
-#  id          :bigint           not null, primary key
-#  code        :string(8)        not null
-#  gbraid      :string(255)
-#  gclid       :string(255)
-#  wbraid      :string(255)
-#  created_at  :datetime         not null
-#  ad_group_id :string(20)
-#  ad_link_id  :bigint           not null
-#  campaign_id :string(20)
-#  creative_id :string(20)
-#
-# Indexes
-#
-#  index_crm_ad_link_clicks_on_ad_link_id  (ad_link_id)
-#  index_crm_ad_link_clicks_on_code        (code) UNIQUE
-#  index_crm_ad_link_clicks_on_created_at  (created_at)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (ad_link_id => crm_ad_links.id) ON DELETE => cascade
-#
 class CrmAdLinkClick < ApplicationRecord
   VALID_FOR = 30.days
   # No letter or number that looks like another.

@@ -11,9 +11,9 @@
 #  priority         :integer
 #  stage_entered_at :datetime         not null
 #  title            :string(255)      not null
-#  value_cents      :bigint
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
+#  value_cents      :bigint
 #  account_id       :bigint           not null
 #  assignee_id      :bigint
 #  contact_id       :bigint
@@ -21,26 +21,6 @@
 #  created_by_id    :bigint
 #  funnel_id        :bigint           not null
 #  stage_id         :bigint           not null
-#
-# Indexes
-#
-#  index_crm_tasks_on_account_id                     (account_id)
-#  index_crm_tasks_on_assignee_id                    (assignee_id)
-#  index_crm_tasks_on_contact_id                     (contact_id)
-#  index_crm_tasks_on_conversation_id                (conversation_id)
-#  index_crm_tasks_on_funnel_id                      (funnel_id)
-#  index_crm_tasks_on_funnel_id_and_conversation_id  (funnel_id,conversation_id) UNIQUE WHERE (conversation_id IS NOT NULL)
-#  index_crm_tasks_on_stage_id_and_position          (stage_id,position)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (assignee_id => users.id) ON DELETE => nullify
-#  fk_rails_...  (contact_id => contacts.id) ON DELETE => nullify
-#  fk_rails_...  (conversation_id => conversations.id) ON DELETE => nullify
-#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
-#  fk_rails_...  (funnel_id => crm_funnels.id) ON DELETE => cascade
-#  fk_rails_...  (stage_id => crm_funnel_stages.id)
 #
 class CrmTask < ApplicationRecord
   include CrmTaskEvents

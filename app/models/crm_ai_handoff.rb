@@ -4,36 +4,6 @@
 # Open handoffs are the alerts of Atendimento: someone must look at
 # the conversation. A person attends it (button "Assumir" or a public reply),
 # which acknowledges it; the AI stays quiet until it is released.
-# == Schema Information
-#
-# Table name: crm_ai_handoffs
-#
-#  id                 :bigint           not null, primary key
-#  acknowledged_at    :datetime
-#  pending_question   :string(160)
-#  reason             :string(30)       not null
-#  released_at        :datetime
-#  status             :string(20)       default("open"), not null
-#  summary            :text
-#  created_at         :datetime         not null
-#  updated_at         :datetime         not null
-#  account_id         :bigint           not null
-#  acknowledged_by_id :bigint
-#  conversation_id    :bigint           not null
-#  crm_ai_agent_id    :bigint
-#  released_by_id     :bigint
-#
-# Indexes
-#
-#  index_crm_ai_handoffs_on_account_id_and_status_and_created_at  (account_id,status,created_at)
-#  index_crm_ai_handoffs_on_conversation_id                       (conversation_id)
-#  index_crm_ai_handoffs_on_crm_ai_agent_id                       (crm_ai_agent_id)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (conversation_id => conversations.id) ON DELETE => cascade
-#
 class CrmAiHandoff < ApplicationRecord
   CABLE_EVENT = 'crm.ai_handoff.updated'.freeze
   REASONS = %w[requested_by_ai customer_asked ai_unavailable reply_limit manual followup case_escalated audio_unread

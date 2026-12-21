@@ -105,6 +105,7 @@ RSpec.describe 'Sending to who is in the blacklist' do # rubocop:disable RSpec/D
 
     it 'does not deliver a transcript that was waiting', :aggregate_failures do
       send_message
+      allow(ConversationReplyMailer).to receive(:delivery_method).and_return(:test)
       mail = ConversationReplyMailer.with(account: account)
       allow_any_instance_of(ConversationReplyMailer).to receive(:smtp_config_set_or_development?).and_return(true) # rubocop:disable RSpec/AnyInstance
 

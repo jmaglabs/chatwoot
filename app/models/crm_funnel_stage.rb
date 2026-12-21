@@ -14,18 +14,6 @@
 #  account_id     :bigint           not null
 #  funnel_id      :bigint           not null
 #
-# Indexes
-#
-#  index_crm_funnel_stages_on_account_id              (account_id)
-#  index_crm_funnel_stages_on_funnel_id_and_position  (funnel_id,position)
-#  index_crm_funnel_stages_one_lost_per_funnel        (funnel_id) UNIQUE WHERE (kind = 2)
-#  index_crm_funnel_stages_one_won_per_funnel         (funnel_id) UNIQUE WHERE (kind = 1)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (funnel_id => crm_funnels.id) ON DELETE => cascade
-#
 class CrmFunnelStage < ApplicationRecord
   # Red and amber are reserved for failures and pending states in the UI, so the
   # stage palette avoids them on purpose.

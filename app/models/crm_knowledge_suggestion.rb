@@ -11,44 +11,6 @@
 #     to the agent's instructions. Deleted with the agent.
 # All may be approved with edited text; rejecting keeps them in the history
 # only. Nothing reaches the AI before an administrator approves it.
-# == Schema Information
-#
-# Table name: crm_knowledge_suggestions
-#
-#  id                     :bigint           not null, primary key
-#  content                :text             not null
-#  kind                   :string(20)       default("knowledge"), not null
-#  reviewed_at            :datetime
-#  status                 :string(20)       default("pending"), not null
-#  title                  :string(150)
-#  created_at             :datetime         not null
-#  updated_at             :datetime         not null
-#  account_id             :bigint           not null
-#  company_memory_id      :bigint
-#  contact_id             :bigint
-#  contact_memory_id      :bigint
-#  crm_ai_agent_id        :bigint
-#  knowledge_item_id      :bigint
-#  reviewed_by_id         :bigint
-#  source_conversation_id :bigint
-#
-# Indexes
-#
-#  index_crm_knowledge_suggestions_on_account_status_created  (account_id,status,created_at)
-#  index_crm_knowledge_suggestions_on_contact_id              (contact_id)
-#  index_crm_knowledge_suggestions_on_crm_ai_agent_id         (crm_ai_agent_id)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (company_memory_id => crm_company_memories.id) ON DELETE => nullify
-#  fk_rails_...  (contact_id => contacts.id) ON DELETE => cascade
-#  fk_rails_...  (contact_memory_id => crm_contact_memories.id) ON DELETE => nullify
-#  fk_rails_...  (crm_ai_agent_id => crm_ai_agents.id) ON DELETE => cascade
-#  fk_rails_...  (knowledge_item_id => crm_knowledge_items.id) ON DELETE => nullify
-#  fk_rails_...  (reviewed_by_id => users.id) ON DELETE => nullify
-#  fk_rails_...  (source_conversation_id => conversations.id) ON DELETE => nullify
-#
 class CrmKnowledgeSuggestion < ApplicationRecord
   KINDS = %w[knowledge contact_memory company_memory instruction].freeze
   STATUSES = %w[pending approved rejected].freeze

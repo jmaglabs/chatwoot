@@ -11,23 +11,6 @@
 #  to_stage_id   :bigint           not null
 #  user_id       :bigint
 #
-# Indexes
-#
-#  index_crm_task_stage_changes_on_account_id                 (account_id)
-#  index_crm_task_stage_changes_on_account_id_and_changed_at  (account_id,changed_at)
-#  index_crm_task_stage_changes_on_funnel_id_and_changed_at   (funnel_id,changed_at)
-#  index_crm_task_stage_changes_on_task_id_and_changed_at     (task_id,changed_at)
-#  index_crm_task_stage_changes_on_to_stage_id                (to_stage_id)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (from_stage_id => crm_funnel_stages.id) ON DELETE => nullify
-#  fk_rails_...  (funnel_id => crm_funnels.id) ON DELETE => cascade
-#  fk_rails_...  (task_id => crm_tasks.id) ON DELETE => cascade
-#  fk_rails_...  (to_stage_id => crm_funnel_stages.id) ON DELETE => cascade
-#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
-#
 class CrmTaskStageChange < ApplicationRecord
   belongs_to :account
   belongs_to :funnel, class_name: 'CrmFunnel', inverse_of: :task_stage_changes

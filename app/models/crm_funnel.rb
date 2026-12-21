@@ -17,15 +17,6 @@
 #  account_id                        :bigint           not null
 #  last_assigned_user_id             :bigint
 #
-# Indexes
-#
-#  index_crm_funnels_on_account_id_and_lower_name  (account_id, lower((name)::text)) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (last_assigned_user_id => users.id) ON DELETE => nullify
-#
 class CrmFunnel < ApplicationRecord
   TEMPLATES = %w[blank sales support recruitment].freeze
   AUTOMATION_FLAGS = %w[

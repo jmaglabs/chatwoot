@@ -21,61 +21,6 @@
 # How many answers it gives in a conversation is a setting of the inbox
 # (inboxes.ai_reply_limit). The columns max_replies_per_conversation and role
 # (the triage agent, now a router) are not used.
-# == Schema Information
-#
-# Table name: crm_ai_agents
-#
-#  id                           :bigint           not null, primary key
-#  capabilities                 :jsonb            not null
-#  closed_on_holidays           :boolean          default(FALSE), not null
-#  draft                        :jsonb
-#  draft_base_version           :integer
-#  draft_saved_at               :datetime
-#  enabled                      :boolean          default(TRUE), not null
-#  filters                      :jsonb            not null
-#  handoff_message              :text
-#  hear_audio                   :boolean          default(FALSE), not null
-#  instructions                 :text
-#  knowledge                    :text
-#  knowledge_file_ids           :bigint           default([]), not null, is an Array
-#  knowledge_item_ids           :bigint           default([]), not null, is an Array
-#  knowledge_scope              :string(20)       default("all"), not null
-#  max_replies_per_conversation :integer          default(20), not null
-#  model                        :string(120)
-#  name                         :string(80)       not null
-#  out_of_hours_message         :text
-#  provider                     :string(20)
-#  published_version            :integer
-#  role                         :string(20)       default("specialist"), not null
-#  routing_description          :text
-#  schedule                     :jsonb
-#  see_images                   :boolean          default(FALSE), not null
-#  tool_choices                 :jsonb            not null
-#  voice_provider               :string(20)
-#  voice_reply                  :string(20)       default("off"), not null
-#  voice_speed                  :decimal(3, 2)
-#  web_search                   :string(10)       default("account"), not null
-#  web_search_provider          :string(20)
-#  created_at                   :datetime         not null
-#  updated_at                   :datetime         not null
-#  account_id                   :bigint           not null
-#  agent_bot_id                 :bigint
-#  draft_mcp_access_id          :bigint
-#  draft_saved_by_id            :bigint
-#  handoff_assignee_id          :bigint
-#  handoff_team_id              :bigint
-#  voice_id                     :string(120)
-#
-# Indexes
-#
-#  index_crm_ai_agents_on_account_id  (account_id)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (draft_mcp_access_id => crm_ai_mcp_accesses.id) ON DELETE => nullify
-#  fk_rails_...  (draft_saved_by_id => users.id) ON DELETE => nullify
-#
 class CrmAiAgent < ApplicationRecord
   MAX_ROUTING_DESCRIPTION = 500
   # handoff is always on; the others are chosen per agent and start off

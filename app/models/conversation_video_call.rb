@@ -3,6 +3,7 @@
 # Table name: conversation_video_calls
 #
 #  id              :bigint           not null, primary key
+#  display_id      :integer
 #  end_reason      :string(20)
 #  ended_at        :datetime
 #  expires_at      :datetime         not null
@@ -15,23 +16,15 @@
 #  account_id      :bigint           not null
 #  conversation_id :bigint           not null
 #  created_by_id   :bigint
-#  display_id      :integer
 #  ended_by_id     :bigint
 #  message_id      :bigint
 #
 # Indexes
 #
+#  index_conversation_video_calls_on_account_id_and_display_id  (account_id,display_id) UNIQUE
 #  index_conversation_video_calls_on_account_id_and_created_at   (account_id,created_at)
-#  index_conversation_video_calls_on_account_id_and_display_id   (account_id,display_id) UNIQUE
 #  index_conversation_video_calls_on_conversation_id_and_status  (conversation_id,status)
 #  index_conversation_video_calls_on_token                       (token) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (conversation_id => conversations.id) ON DELETE => cascade
-#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
-#  fk_rails_...  (ended_by_id => users.id) ON DELETE => nullify
 #
 
 # Video call room of one conversation. Media goes peer to peer (WebRTC) between the agent's

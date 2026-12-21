@@ -4,39 +4,6 @@
 # all fit); an agent may read only the chosen ones (CrmAiAgent#knowledge_scope).
 # Administrators keep them. An item with a `crm_ai_agent` is read by that agent
 # alone: the text it had before the base.
-# == Schema Information
-#
-# Table name: crm_knowledge_items
-#
-#  id              :bigint           not null, primary key
-#  active          :boolean          default(TRUE), not null
-#  content         :text             not null
-#  source          :string(20)       default("manual"), not null
-#  title           :string(150)      not null
-#  created_at      :datetime         not null
-#  updated_at      :datetime         not null
-#  account_id      :bigint           not null
-#  created_by_id   :bigint
-#  crm_ai_agent_id :bigint
-#  mcp_access_id   :bigint
-#  replaces_id     :bigint
-#  updated_by_id   :bigint
-#
-# Indexes
-#
-#  index_crm_knowledge_items_on_account_active_updated  (account_id,active,updated_at)
-#  index_crm_knowledge_items_on_crm_ai_agent_id         (crm_ai_agent_id)
-#  index_crm_knowledge_items_on_replaces_id             (replaces_id)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
-#  fk_rails_...  (crm_ai_agent_id => crm_ai_agents.id) ON DELETE => cascade
-#  fk_rails_...  (mcp_access_id => crm_ai_mcp_accesses.id) ON DELETE => nullify
-#  fk_rails_...  (replaces_id => crm_knowledge_items.id) ON DELETE => nullify
-#  fk_rails_...  (updated_by_id => users.id) ON DELETE => nullify
-#
 class CrmKnowledgeItem < ApplicationRecord
   # mcp: written by an external AI (mcp_access); it starts turned off.
   SOURCES = %w[manual ai_suggestion mcp].freeze

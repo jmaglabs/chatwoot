@@ -2,34 +2,23 @@
 #
 # Table name: crm_ai_usages
 #
-#  id                :bigint           not null, primary key
-#  cost_cents        :decimal(14, 6)   default(0.0), not null
-#  cost_currency     :string(3)        default("USD"), not null
-#  error_code        :string(60)
-#  feature           :string(40)       not null
-#  input_tokens      :integer          default(0), not null
-#  latency_ms        :integer
-#  model             :string(120)
-#  output_tokens     :integer          default(0), not null
-#  provider          :string(20)
-#  source_type       :string(60)
-#  status            :string(20)       not null
-#  created_at        :datetime         not null
-#  account_id        :bigint           not null
+#  id              :bigint           not null, primary key
+#  conversation_id :bigint
+#  cost_cents      :decimal(14, 6)   default(0.0), not null
+#  cost_currency   :string(3)        default("BRL"), not null
+#  error_code      :string(60)
+#  feature         :string(40)       not null
+#  input_tokens    :integer          default(0), not null
+#  latency_ms      :integer
+#  model           :string(120)
+#  output_tokens   :integer          default(0), not null
+#  provider        :string(20)
+#  source_type     :string(60)
+#  status          :string(20)       not null
+#  created_at      :datetime         not null
+#  account_id      :bigint           not null
 #  background_run_id :bigint
-#  conversation_id   :bigint
-#  source_id         :bigint
-#
-# Indexes
-#
-#  index_crm_ai_usages_on_account_id_and_created_at              (account_id,created_at)
-#  index_crm_ai_usages_on_account_id_and_feature_and_created_at  (account_id,feature,created_at)
-#  index_crm_ai_usages_on_background_run_id                      (background_run_id) WHERE (background_run_id IS NOT NULL)
-#  index_crm_ai_usages_on_source_type_and_source_id              (source_type,source_id)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  source_id       :bigint
 #
 # One row per CRM AI call attempt: tokens, estimated cost (US dollar
 # cents, 6 decimals) and outcome. Prompt and response text are never stored.

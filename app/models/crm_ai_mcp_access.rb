@@ -7,36 +7,6 @@
 #
 # It acts with the authority of who created it: it stops when that person is no longer an
 # administrator of the account. Revoking keeps the row, so drafts and the history still say who wrote.
-# == Schema Information
-#
-# Table name: crm_ai_mcp_accesses
-#
-#  id                 :bigint           not null, primary key
-#  can_publish        :boolean          default(FALSE), not null
-#  can_save_drafts    :boolean          default(TRUE), not null
-#  can_test           :boolean          default(FALSE), not null
-#  can_write_articles :boolean          default(TRUE), not null
-#  last_used_at       :datetime
-#  name               :string(60)       not null
-#  revoked_at         :datetime
-#  token_digest       :string(64)       not null
-#  token_hint         :string(4)        not null
-#  created_at         :datetime         not null
-#  updated_at         :datetime         not null
-#  account_id         :bigint           not null
-#  created_by_id      :bigint
-#
-# Indexes
-#
-#  index_crm_ai_mcp_accesses_on_account_id     (account_id)
-#  index_crm_ai_mcp_accesses_on_created_by_id  (created_by_id)
-#  index_crm_ai_mcp_accesses_on_token_digest   (token_digest) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
-#
 class CrmAiMcpAccess < ApplicationRecord
   # Tells this key from a bot token before any lookup.
   TOKEN_PREFIX = 'cwai_'.freeze

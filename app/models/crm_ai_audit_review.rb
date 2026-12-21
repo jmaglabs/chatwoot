@@ -10,40 +10,6 @@
 #   error          the AI call failed; nothing else is saved.
 # reaudit_requested_at: an administrator asked for it to be rated again
 # (Auditoria da IA > Conversas); the next audit of that day rates it again.
-# == Schema Information
-#
-# Table name: crm_ai_audit_reviews
-#
-#  id                   :bigint           not null, primary key
-#  call_data            :jsonb            not null
-#  channel              :string(15)       not null
-#  excerpt              :string(300)
-#  handled_by           :string(10)       not null
-#  improvement          :string(500)
-#  reaudit_requested_at :datetime
-#  report_date          :date             not null
-#  score                :decimal(4, 1)
-#  scores               :jsonb            not null
-#  status               :string(20)       not null
-#  subject_type         :string(40)       not null
-#  summary              :string(500)
-#  created_at           :datetime         not null
-#  updated_at           :datetime         not null
-#  account_id           :bigint           not null
-#  agent_id             :bigint
-#  conversation_id      :bigint
-#  crm_ai_agent_id      :bigint
-#  subject_id           :bigint           not null
-#
-# Indexes
-#
-#  index_crm_ai_audit_reviews_on_agent_day    (account_id,agent_id,report_date)
-#  index_crm_ai_audit_reviews_on_subject_day  (account_id,report_date,subject_type,subject_id) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#
 class CrmAiAuditReview < ApplicationRecord
   STATUSES = %w[rated no_transcript error].freeze
   HANDLERS = %w[human ai].freeze

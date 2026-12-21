@@ -1,27 +1,4 @@
 # A piece of the text of a knowledge base file (Crm::Knowledge::Chunker).
-# == Schema Information
-#
-# Table name: crm_knowledge_chunks
-#
-#  id                    :bigint           not null, primary key
-#  content               :text             not null
-#  heading               :string(300)
-#  position              :integer          not null
-#  search                :tsvector
-#  account_id            :bigint           not null
-#  crm_knowledge_file_id :bigint           not null
-#
-# Indexes
-#
-#  index_crm_knowledge_chunks_on_account_id         (account_id)
-#  index_crm_knowledge_chunks_on_file_and_position  (crm_knowledge_file_id,position) UNIQUE
-#  index_crm_knowledge_chunks_on_search             (search) USING gin
-#
-# Foreign Keys
-#
-#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
-#  fk_rails_...  (crm_knowledge_file_id => crm_knowledge_files.id) ON DELETE => cascade
-#
 class CrmKnowledgeChunk < ApplicationRecord
   belongs_to :account
   belongs_to :crm_knowledge_file
