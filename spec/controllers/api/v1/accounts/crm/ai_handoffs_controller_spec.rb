@@ -256,7 +256,7 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
       it 'changes nothing on a second click, even when someone took the conversation meanwhile' do
         post resolve_path, headers: headers, as: :json
         taken = create(:crm_ai_handoff, account: account, conversation: conversation, reason: 'manual', status: 'acknowledged')
-        conversation.update!(assignee: member, status: :open)
+        conversation.reload.update!(assignee: member, status: :open)
 
         post resolve_path, headers: headers, as: :json
 
