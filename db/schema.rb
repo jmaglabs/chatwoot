@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_27_170000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_28_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1489,6 +1489,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_27_170000) do
     t.jsonb "tool_choices", default: [], null: false
     t.string "web_search", limit: 10, default: "account", null: false
     t.string "web_search_provider", limit: 20
+    t.string "voice_reply", limit: 20, default: "off", null: false
+    t.string "voice_provider", limit: 20
+    t.string "voice_id", limit: 120
+    t.decimal "voice_speed", precision: 3, scale: 2
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
   end
 
@@ -1779,6 +1783,18 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_27_170000) do
     t.index ["account_id", "feature", "created_at"], name: "index_crm_ai_usages_on_account_id_and_feature_and_created_at"
     t.index ["background_run_id"], name: "index_crm_ai_usages_on_background_run_id", where: "(background_run_id IS NOT NULL)"
     t.index ["source_type", "source_id"], name: "index_crm_ai_usages_on_source_type_and_source_id"
+  end
+
+  create_table "crm_ai_voice_keys", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "provider", limit: 20, null: false
+    t.text "api_key", null: false
+    t.string "api_key_hint", limit: 8
+    t.datetime "api_key_updated_at"
+    t.boolean "enabled", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "provider"], name: "index_crm_ai_voice_keys_on_account_id_and_provider", unique: true
   end
 
   create_table "crm_ai_web_search_keys", force: :cascade do |t|
@@ -3581,6 +3597,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_27_170000) do
   add_foreign_key "crm_ai_settings", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_tools", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_usages", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_voice_keys", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_web_search_keys", "accounts", on_delete: :cascade
   add_foreign_key "crm_campaign_recipients", "accounts", on_delete: :cascade
   add_foreign_key "crm_campaign_recipients", "contacts", on_delete: :cascade

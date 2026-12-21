@@ -77,6 +77,7 @@ class CrmAiAgent < ApplicationRecord
   include CrmAiAgentHours
   include CrmAiAgentTools
   include CrmAiAgentWebSearch
+  include CrmAiAgentVoice
 
   before_save :sync_agent_bot
   before_destroy :release_own_knowledge_items

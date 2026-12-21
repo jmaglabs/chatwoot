@@ -1029,6 +1029,13 @@ en:
       tool_invalid: 'One of the chosen tools no longer exists. Refresh the page and choose again.'
       web_search_invalid: 'Choose Yes, No or "Use the account default" for the web search.'
       web_search_provider_invalid: 'Choose Tavily, Firecrawl, Brave Search, Exa or SerpAPI.'
+      voice_reply_invalid: 'Choose when the agent answers with audio: No, When the customer sends audio or Always.'
+      voice_provider_invalid: 'Choose ElevenLabs or OpenAI as the voice service.'
+      voice_invalid: 'Choose one of the voices on the list.'
+      voice_speed_invalid: 'The voice speed must be between 0.7 and 1.2.'
+    voice:
+      # Read aloud by the "Play sample" button of Audio replies.
+      sample_text: 'Hi! This is the voice I will use to answer you with audio. Can I help you with anything else?'
     handoff:
       # Sent to the customer when the AI does not know the answer (case or no_information); it never names a person.
       no_information: "I'll confirm this information and get back to you shortly."
@@ -1139,6 +1146,7 @@ en:
       web_search_provider_invalid: 'Choose Tavily, Firecrawl, Brave Search, Exa or SerpAPI.'
       web_search_api_key_invalid: 'Paste the whole API key, with no spaces (8 to 500 characters).'
       web_search_provider_without_key: 'Add the key of this service and turn it on before choosing it.'
+      voice_provider_invalid: 'Choose a voice service from the list.'
       web_search_max_invalid: 'The limit of web searches per conversation must be between 1 and 50.'
       language_invalid: 'Choose one of the languages on the list.'
       tone_invalid: 'Choose one of the tones on the list.'

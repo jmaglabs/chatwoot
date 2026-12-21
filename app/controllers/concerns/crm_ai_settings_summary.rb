@@ -19,6 +19,7 @@ module CrmAiSettingsSummary
     load_usage
     load_providers
     load_web_search
+    load_voice
   end
 
   def load_usage
@@ -36,5 +37,10 @@ module CrmAiSettingsSummary
 
   def load_web_search
     @web_search_keys = CrmAiWebSearchKey.where(account_id: Current.account.id).index_by(&:provider)
+  end
+
+  def load_voice
+    @voice_keys = CrmAiVoiceKey.where(account_id: Current.account.id).index_by(&:provider)
+    @voice_ready = Crm::Ai::Voice.ready_providers(Current.account)
   end
 end

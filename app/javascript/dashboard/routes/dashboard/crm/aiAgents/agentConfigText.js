@@ -52,6 +52,10 @@ export const useAgentConfigText = agents => {
     knowledge: () => t('CRM_AI_AGENTS.VERSIONS.OLD_KNOWLEDGE'),
     hear_audio: () => t('CRM_AI_AGENTS.MEDIA.HEAR_AUDIO'),
     see_images: () => t('CRM_AI_AGENTS.MEDIA.SEE_IMAGES'),
+    voice_reply: () => t('CRM_AI_AGENTS.VOICE.TITLE'),
+    voice_provider: () => t('CRM_AI_AGENTS.VOICE.PROVIDER'),
+    voice_id: () => t('CRM_AI_AGENTS.VOICE.VOICE'),
+    voice_speed: () => t('CRM_AI_AGENTS.VOICE.SPEED'),
     route_agent_ids: () => t('CRM_AI_AGENTS.FORM.ROUTES'),
     capabilities: () => t('CRM_AI_AGENTS.FORM.CAPABILITIES'),
     tool_choices: () => t('CRM_AI_TOOLS.AGENT.TITLE'),
@@ -143,6 +147,18 @@ export const useAgentConfigText = agents => {
     off: () => t('CRM_AI_AGENTS.WEB_SEARCH.CHOICES.OFF'),
   };
 
+  const VOICE_TEXT = {
+    off: () => t('CRM_AI_AGENTS.VOICE.MODES.OFF'),
+    when_audio: () => t('CRM_AI_AGENTS.VOICE.MODES.WHEN_AUDIO'),
+    always: () => t('CRM_AI_AGENTS.VOICE.MODES.ALWAYS'),
+  };
+  const speedText = value =>
+    !value || Number(value) === 1
+      ? t('CRM_AI_AGENTS.VOICE.SPEED_NORMAL')
+      : t('CRM_AI_AGENTS.VOICE.SPEED_VALUE', {
+          speed: String(value).replace('.', ','),
+        });
+
   const VALUES = {
     schedule: scheduleText,
     closed_on_holidays: yesOrNo,
@@ -165,6 +181,9 @@ export const useAgentConfigText = agents => {
       value
         ? providerName(value)
         : t('CRM_AI_AGENTS.WEB_SEARCH.SERVICE_ACCOUNT'),
+    voice_reply: value => VOICE_TEXT[value || 'off']?.() || value,
+    voice_provider: value => value && providerName(value),
+    voice_speed: speedText,
     handoff_team_id: id => id && nameIn(teams.value, id),
     handoff_assignee_id: id => id && nameIn(people.value, id),
   };
@@ -173,6 +192,10 @@ export const useAgentConfigText = agents => {
   const isShown = (field, config) => {
     if (field === 'knowledge') return Boolean(config.knowledge);
     if (field === 'web_search_provider') return config.web_search !== 'off';
+    // The voice only matters when the agent answers in audio.
+    if (['voice_provider', 'voice_id', 'voice_speed'].includes(field)) {
+      return Boolean(config.voice_reply) && config.voice_reply !== 'off';
+    }
     // Only with a schedule: an agent that always answers is never closed.
     if (field === 'closed_on_holidays' || field === 'out_of_hours_message') {
       return Array.isArray(config.schedule);

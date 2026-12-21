@@ -449,6 +449,40 @@
       "ACCOUNT_OFF": "A pesquisa na web está desligada para toda a conta. Este agente não vai pesquisar até ela ser ligada.",
       "NO_SERVICE": "Nenhum serviço de pesquisa ligado nesta conta. Cadastre a key do Tavily, do Firecrawl ou de outro serviço.",
       "LINK": "Abrir Configurações da IA"
+    },
+    "VOICE": {
+      "TITLE": "Respostas em áudio",
+      "HELP": "O agente lê a resposta em voz alta e manda como áudio. O texto da resposta fica salvo na conversa para a equipe.",
+      "MODES": {
+        "OFF": "Desligado: responde sempre em texto",
+        "WHEN_AUDIO": "Quando o cliente mandar áudio, responder com áudio",
+        "ALWAYS": "Sempre responder em áudio"
+      },
+      "PROVIDER": "Serviço de voz",
+      "CHOOSE_PROVIDER": "Escolha um serviço",
+      "PROVIDER_OFF": "{provider} (sem key)",
+      "VOICE": "Voz",
+      "CHOOSE_VOICE": "Escolha uma voz",
+      "DEFAULT_VOICE": "Padrão ({voice})",
+      "SAVED_VOICE": "Voz salva ({voice})",
+      "VOICES_LOADING": "Carregando as vozes...",
+      "VOICES_ERROR": "Não foi possível carregar as vozes. {reason}",
+      "VOICES_EMPTY": "Nenhuma voz nesta conta da {provider}.",
+      "RETRY": "Tentar de novo",
+      "SPEED": "Velocidade",
+      "SPEED_NORMAL": "Normal (1x)",
+      "SPEED_VALUE": "{speed}x",
+      "NO_PROVIDER": "Nenhum serviço de voz com key nesta conta. Cadastre a key da ElevenLabs ou da OpenAI em Configurações da IA. Até lá, o agente responde em texto.",
+      "PROVIDER_LOST": "O serviço escolhido está sem key. Até cadastrar de novo, o agente responde em texto.",
+      "LINK": "Abrir Configurações da IA",
+      "CHANNELS": "Vale para WhatsApp e chat do site. Nos outros canais, em respostas com mais de 1.500 caracteres e quando o agente chama a equipe, a resposta vai em texto. Links vão em texto, logo depois do áudio.",
+      "COST": "Cada áudio é cobrado pelo serviço de voz e aparece em Custos e uso.",
+      "OPENAI_SHUTDOWN": "A OpenAI desliga estas vozes em 06/01/2027. Depois disso, o agente responde em texto.",
+      "SAMPLE": "Ouvir exemplo",
+      "SAMPLE_COST": "Gera um áudio curto de exemplo com a voz escolhida. É cobrado pelo serviço de voz (frações de centavo).",
+      "SAMPLE_SAVE_FIRST": "Salve o agente para ouvir um exemplo.",
+      "SAMPLE_ERROR": "Não foi possível gerar o exemplo. {reason}",
+      "SAMPLE_PLAYER": "Exemplo da voz"
     }
   },
   "CRM_ALERTS": {

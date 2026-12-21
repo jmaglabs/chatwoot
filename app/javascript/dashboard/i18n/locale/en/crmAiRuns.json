@@ -95,7 +95,10 @@
       "HANDOFF": "{agent} called the team. Reason: {reason}.",
       "REPLY": "{agent} wrote the answer.",
       "NOT_USED": "The answer was set aside.",
-      "TOTAL": "Estimated cost: {cost}"
+      "TOTAL": "Estimated cost: {cost}",
+      "VOICE": "{agent} replied in audio.",
+      "VOICE_TEXT": "{agent} replied in text, not in audio. Reason: {reason}.",
+      "VOICE_USAGE": "{model} · {input} characters · {cost} · {seconds} s"
     },
     "ROUTER": {
       "CHOSEN": "The router {router} chose {agent}. Intent: {intent} ({confidence}% sure).",
@@ -352,6 +355,25 @@
         "WHAT": "A tool of another system failed or did not answer in time. The agent told the customer and called a person.",
         "DO": "Answer this conversation. Then open the tool and use Test to see what happened."
       }
+    },
+    "VOICE_REASONS": {
+      "CHANNEL_NO_AUDIO": "this channel does not take audio",
+      "NO_VOICE": "no voice chosen",
+      "ONLY_LINK": "the answer was only a link",
+      "TOO_LONG": "the answer was longer than 1,500 characters",
+      "UPLOAD_FAILED": "the audio could not be saved",
+      "PROVIDER_MISSING": "the voice service has no key",
+      "DISABLED": "the AI of the account is paused",
+      "OVER_BUDGET": "the monthly AI limit ran out",
+      "NO_KEY": "the voice service has no key",
+      "INVALID_KEY": "the voice service refused the key",
+      "NO_CREDITS": "the voice service account has no credits",
+      "RATE_LIMITED": "too many requests in a row to the voice service",
+      "TIMEOUT": "the voice service took too long",
+      "UNAVAILABLE": "the voice service was down",
+      "BAD_ANSWER": "the voice service gave an unexpected answer",
+      "AUDIO_FORMAT": "the voice service did not return a valid audio",
+      "OTHER": "error {code}"
     }
   },
   "CRM_AI_BACKGROUND": {

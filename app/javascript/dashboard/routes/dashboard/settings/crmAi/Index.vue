@@ -14,6 +14,7 @@ import {
   parseUsdToCents,
   providerName,
   usageLevel,
+  voiceErrorLabel,
   webSearchErrorLabel,
 } from './helpers';
 
@@ -37,6 +38,8 @@ const FEATURE_LABELS = {
   daily_audit: () => t('CRM_AI.FEATURES.DAILY_AUDIT'),
   voice_call: () => t('CRM_AI.FEATURES.VOICE_CALL'),
   voice_call_test: () => t('CRM_AI.FEATURES.VOICE_CALL_TEST'),
+  voice_reply: () => t('CRM_AI.FEATURES.VOICE_REPLY'),
+  voice_sample: () => t('CRM_AI.FEATURES.VOICE_SAMPLE'),
 };
 const STATUS_LABELS = {
   pending: () => t('CRM_AI.USAGE.STATUS.PENDING'),
@@ -173,13 +176,21 @@ const statusKind = status => {
 };
 const statusLabel = status => STATUS_LABELS[status]?.() || status;
 // A web search has its own codes, the service in place of the model and no tokens.
+// An audio reply shows the voice service with its model and the characters read.
 const isWeb = row => row.feature === 'web_search';
-const errorLabel = row =>
-  isWeb(row)
-    ? webSearchErrorLabel(t, row.error_code)
-    : aiErrorLabel(t, row.error_code);
-const modelText = row =>
-  (isWeb(row) ? providerName(row.provider) : row.model) || '—';
+const isVoice = row => ['voice_reply', 'voice_sample'].includes(row.feature);
+const errorLabel = row => {
+  if (isWeb(row)) return webSearchErrorLabel(t, row.error_code);
+  if (isVoice(row)) return voiceErrorLabel(t, row.error_code);
+  return aiErrorLabel(t, row.error_code);
+};
+const modelText = row => {
+  if (isWeb(row)) return providerName(row.provider) || '—';
+  if (isVoice(row) && row.provider) {
+    return [providerName(row.provider), row.model].filter(Boolean).join(' · ');
+  }
+  return row.model || '—';
+};
 const dateFormatter = computed(
   () =>
     new Intl.DateTimeFormat(localeTag(locale.value), {
@@ -484,6 +495,11 @@ onMounted(() => {
                 </td>
                 <td class="px-3 py-2 text-n-slate-11 whitespace-nowrap">
                   <template v-if="isWeb(row)">—</template>
+                  <template v-else-if="isVoice(row)">
+                    {{
+                      t('CRM_AI.USAGE.CHARACTERS', { count: row.input_tokens })
+                    }}
+                  </template>
                   <template v-else>
                     {{
                       t('CRM_AI.USAGE.TOKENS', {

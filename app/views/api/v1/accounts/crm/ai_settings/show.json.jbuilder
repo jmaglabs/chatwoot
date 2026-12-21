@@ -85,3 +85,18 @@ json.web_search do
     json.enabled key.present? && key.enabled
   end
 end
+
+# Voices of the Respostas em áudio: never the keys. OpenAI uses the key of Provedores (own_key false);
+# ready: an agent can speak with it now.
+json.voice do
+  json.providers Crm::Ai::Voice::PROVIDER_IDS do |slug|
+    key = @voice_keys[slug]
+    json.id slug
+    json.own_key Crm::Ai::Voice::KEY_PROVIDERS.include?(slug)
+    json.key_present key.present?
+    json.key_hint key&.api_key_hint
+    json.key_updated_at key&.api_key_updated_at&.iso8601
+    json.enabled key.present? && key.enabled
+    json.ready @voice_ready.include?(slug)
+  end
+end

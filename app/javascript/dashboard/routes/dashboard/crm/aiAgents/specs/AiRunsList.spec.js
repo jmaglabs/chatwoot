@@ -234,6 +234,50 @@ describe('AiRunsList', () => {
     expect(wrapper.find(id('ai-run-steps')).exists()).toBe(false);
   });
 
+  it('tells whether the answer went in audio and, when not, why', async () => {
+    const voice = attributes => ({
+      type: 'voice',
+      agent: 'Luna',
+      provider: 'elevenlabs',
+      reason: null,
+      ...attributes,
+    });
+    CrmAiRunsAPI.show.mockResolvedValue({
+      data: {
+        payload: {
+          ...run(),
+          steps: [
+            voice({
+              model: 'eleven_multilingual_v2',
+              input_tokens: 120,
+              output_tokens: 0,
+              cost_cents: 0.96,
+              latency_ms: 800,
+            }),
+            voice({ reason: 'channel_no_audio' }),
+            voice({ reason: 'voice_no_credits', model: 'gpt-4o-mini-tts' }),
+            voice({ reason: 'voice_weird' }),
+          ],
+        },
+      },
+    });
+    const wrapper = await mountPage();
+    await wrapper.get(id('ai-run-toggle')).trigger('click');
+    await flushPromises();
+
+    const steps = wrapper.findAll(id('ai-run-step'));
+    expect(steps.map(item => item.element.firstChild.data.trim())).toEqual([
+      'Luna replied in audio.',
+      'Luna replied in text, not in audio. Reason: this channel does not take audio.',
+      'Luna replied in text, not in audio. Reason: the voice service account has no credits.',
+      'Luna replied in text, not in audio. Reason: error voice_weird.',
+    ]);
+    expect(steps[0].text()).toMatch(
+      /eleven_multilingual_v2 · 120 characters · \S+ · 0\.8 s/
+    );
+    expect(steps[1].text()).not.toContain('characters');
+  });
+
   it('tells what the router chose and why, with the cost of asking', async () => {
     const step = attributes => ({
       type: 'router',

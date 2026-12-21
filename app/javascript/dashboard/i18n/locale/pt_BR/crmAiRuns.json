@@ -95,7 +95,10 @@
       "HANDOFF": "{agent} chamou a equipe. Motivo: {reason}.",
       "REPLY": "{agent} escreveu a resposta.",
       "NOT_USED": "A resposta foi deixada de lado.",
-      "TOTAL": "Custo estimado: {cost}"
+      "TOTAL": "Custo estimado: {cost}",
+      "VOICE": "{agent} respondeu em áudio.",
+      "VOICE_TEXT": "{agent} respondeu em texto, não em áudio. Motivo: {reason}.",
+      "VOICE_USAGE": "{model} · {input} caracteres · {cost} · {seconds} s"
     },
     "ROUTER": {
       "CHOSEN": "O roteador {router} escolheu {agent}. Intenção: {intent} ({confidence}% de certeza).",
@@ -352,6 +355,25 @@
         "WHAT": "Uma ferramenta de outro sistema falhou ou não respondeu a tempo. O agente avisou o cliente e chamou uma pessoa.",
         "DO": "Responda esta conversa. Depois, abra a ferramenta e use Testar para ver o que houve."
       }
+    },
+    "VOICE_REASONS": {
+      "CHANNEL_NO_AUDIO": "este canal não recebe áudio",
+      "NO_VOICE": "nenhuma voz escolhida",
+      "ONLY_LINK": "a resposta era só um link",
+      "TOO_LONG": "a resposta passou de 1.500 caracteres",
+      "UPLOAD_FAILED": "o áudio não pôde ser guardado",
+      "PROVIDER_MISSING": "o serviço de voz está sem key",
+      "DISABLED": "a IA da conta está pausada",
+      "OVER_BUDGET": "o limite mensal de IA acabou",
+      "NO_KEY": "o serviço de voz está sem key",
+      "INVALID_KEY": "a key do serviço de voz foi recusada",
+      "NO_CREDITS": "a conta do serviço de voz está sem créditos",
+      "RATE_LIMITED": "muitos pedidos seguidos ao serviço de voz",
+      "TIMEOUT": "o serviço de voz demorou demais",
+      "UNAVAILABLE": "o serviço de voz estava fora do ar",
+      "BAD_ANSWER": "o serviço de voz respondeu algo inesperado",
+      "AUDIO_FORMAT": "o serviço de voz não devolveu um áudio válido",
+      "OTHER": "erro {code}"
     }
   },
   "CRM_AI_BACKGROUND": {

@@ -30,6 +30,11 @@ json.tool_choices agent.tool_choices
 # Pode pesquisar na web: account (default of Configurações da IA), on or off; provider null = the main one of the account.
 json.web_search agent.web_search
 json.web_search_provider agent.web_search_provider
+# Respostas em áudio: off, when_audio or always; voice_speed null = normal (Crm::Ai::Voice).
+json.voice_reply agent.voice_reply
+json.voice_provider agent.voice_provider
+json.voice_id agent.voice_id
+json.voice_speed agent.voice_speed&.to_f
 json.agent_bot_id agent.agent_bot_id
 json.inboxes agent.inboxes.sort_by(&:id) do |inbox|
   json.id inbox.id
