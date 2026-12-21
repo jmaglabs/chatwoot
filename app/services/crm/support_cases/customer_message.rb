@@ -5,7 +5,8 @@
 # Without an AI answer nothing goes out: the raw text of the team may hold
 # internal details, so the case goes back to the team.
 class Crm::SupportCases::CustomerMessage
-  MAX_TOKENS = 600
+  # Room for a short list when the team gave several items.
+  MAX_TOKENS = 800
   TEMPERATURE = 0.3
 
   def initialize(event)
@@ -80,23 +81,34 @@ class Crm::SupportCases::CustomerMessage
   end
 
   def write_message
+    history = Crm::AiAgents::Transcript.call(@conversation)
+    context = Crm::Ai::Context.new(conversation: @conversation, agent: agent, query: knowledge_query(history))
+    @run&.context(agent, history, context)
     result = Crm::Ai::Client.new(account: @conversation.account, feature: 'agent', source: agent, conversation: @conversation,
                                  agent: agent)
-                            .chat(messages: Crm::AiAgents::Transcript.call(@conversation), prompt: prompt, system: system_prompt,
+                            .chat(messages: history, prompt: prompt, system: system_prompt(context),
                                   temperature: TEMPERATURE, max_tokens: MAX_TOKENS)
     @run&.model_call(agent, result)
     @write_error = (result.blocked_reason || result.error_code)&.to_s
     result.content.to_s.strip if result.ok?
   end
 
-  def system_prompt
-    parts = ["You are #{agent.name}, a customer service assistant talking to a customer. The team now answered a request you had " \
-             'passed to them. Write the next message to the customer, in the customer language, short and polite.',
-             'Use only what the team wrote: never add prices, deadlines, promises or facts. Leave out internal remarks, names of ' \
-             'people of the team and words such as case, ticket or internal. Return only the text of the message.']
+  # The knowledge base goes first on what the request and the team answer talk about.
+  def knowledge_query(history)
+    [@case.title, @case.details, @event.content, Crm::AiAgents::Prompt.recent_customer_text(history)].compact_blank.join("\n")
+  end
+
+  # The team answer is a source of facts, written again by the AI in its tone
+  # and for the channel (Crm::AiAgents::GuidanceWriting), never sent as it is.
+  def system_prompt(context)
+    parts = ["You are #{agent.name}, a customer service assistant talking to a customer. " \
+             "#{Crm::AiAgents::Prompt.style_rule(@conversation.account)}",
+             'The team now answered a request you had passed to them. Write the next message to the customer.',
+             "How to write it:\n#{Crm::AiAgents::GuidanceWriting.rules(@conversation)}",
+             'Leave out internal remarks, names of people of the team and words such as case, ticket or internal. Return only ' \
+             'the text of the message.']
     parts << "## Instructions\n#{agent.instructions}" if agent.instructions.present?
-    parts << Crm::Ai::CompanyFacts.new(@conversation.account).section
-    parts.compact.join("\n\n")
+    (parts + context.sections).compact.join("\n\n")
   end
 
   # The team text goes in as data of this turn, apart from the customer words.

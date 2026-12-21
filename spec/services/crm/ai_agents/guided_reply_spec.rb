@@ -41,6 +41,49 @@ RSpec.describe Crm::AiAgents::GuidedReply do
     conversation.messages.outgoing.where(private: false, sender: bot)
   end
 
+  describe 'writing the message again from the guidance' do
+    let(:guidance_text) do
+      'Os benefícios incluem advogados, contador, clínicas médicas e o parque. Confira todos em: https://exemplo.com/beneficios'
+    end
+
+    def chat_args
+      allow(client).to receive(:chat).and_return(success('Sobre a sua pergunta dos benefícios: ...'))
+      run_it
+      args = nil
+      expect(client).to have_received(:chat) { |**received| args = received }
+      args
+    end
+
+    it 'gives the guidance as facts to write again, not as the message to send' do
+      args = chat_args
+
+      expect(args[:system]).to include("- #{guidance_text}", 'notes for you, not as a message to copy',
+                                       'links, phone numbers and other data exactly as written',
+                                       'never add facts, prices, deadlines or links that are not there')
+      expect(args[:prompt]).to include('How to write it:', 'never repeat the text of your team word for word',
+                                       'Go back to what the customer asked', 'Sobre a sua pergunta dos benefícios',
+                                       'short list, one per line', 'End by offering more help or by saying the next step',
+                                       'without quoting it')
+      expect(args[:prompt]).not_to include(guidance_text)
+      expect(args[:messages].map { |item| item[:content] }.join).not_to include(guidance_text)
+    end
+
+    it 'explains the items with the knowledge base and keeps the tone of the agent' do
+      create(:crm_knowledge_item, account: account, title: 'Benefícios', content: 'Advogados: consulta jurídica sem custo.')
+      agent.update!(instructions: 'Trate o cliente por você.')
+      CrmAiSetting.for(account).update!(agent_tone: 'friendly', agent_language: 'pt-BR')
+      args = chat_args
+
+      expect(args[:system]).to include('Advogados: consulta jurídica sem custo.', 'Trate o cliente por você.',
+                                       'with a friendly and warm tone')
+      expect(args[:prompt]).to include('say in a few words what each one is when the knowledge base explains it')
+    end
+
+    it 'writes plain text on other channels' do
+      expect(chat_args[:prompt]).to include(Crm::AiAgents::GuidanceWriting::PLAIN_FORMAT)
+    end
+  end
+
   it 'answers the customer right away, once, following the guidance' do
     allow(client).to receive(:chat).and_return(success('A filiação custa R$ 49,90 por mês e dá desconto em consultas.'))
 
@@ -50,7 +93,7 @@ RSpec.describe Crm::AiAgents::GuidedReply do
     expect(bot_replies.pluck(:content)).to eq(['A filiação custa R$ 49,90 por mês e dá desconto em consultas.'])
     expect(client).to have_received(:chat).once.with(
       hash_including(messages: [{ role: 'user', content: 'Quero saber os benefícios da filiação' }],
-                     prompt: described_class::TURN,
+                     prompt: a_string_starting_with(described_class::TURN),
                      system: a_string_including('## Guidance from your team for this conversation', "- #{guidance_text}",
                                                 'exactly as written, without changing their meaning'))
     )
