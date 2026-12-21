@@ -24,7 +24,7 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
     @owners = owners
     @paused_reasons = paused_reasons
     @alerts = attendance.alerts_for(@conversations.map(&:id))
-    @needs_guidance_ids = Crm::AiAgents::GiveBack.needs_guidance_ids(Current.account, @alerts[:handoffs].keys)
+    @needs_guidance_ids = needs_guidance_ids
   end
 
   def take
@@ -60,6 +60,11 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
 
   def paused_reasons
     CrmAiHandoff.paused.where(conversation_id: @conversations.map(&:id)).pluck(:conversation_id, :reason).to_h
+  end
+
+  # Conversations of the page that only go back to the AI with guidance.
+  def needs_guidance_ids
+    Crm::AiAgents::GiveBack.needs_guidance_ids(Current.account, @alerts[:handoffs].keys)
   end
 
   def listed

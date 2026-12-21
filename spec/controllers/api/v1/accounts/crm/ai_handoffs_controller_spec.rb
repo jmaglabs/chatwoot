@@ -205,14 +205,16 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
     end
 
     context 'when the AI has a doubt' do
+      def expect_nothing_changed(&)
+        expect(&).not_to(change { conversation.reload.attributes.slice('status', 'assignee_id') })
+        expect(handoff.reload.status).to eq('open')
+      end
+
       def expect_refused
-        expect do
-          post resolve_path, headers: headers, as: :json
-        end.not_to(change { conversation.reload.attributes.slice('status', 'assignee_id') })
+        expect_nothing_changed { post resolve_path, headers: headers, as: :json }
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.guidance_needed'))
-        expect(handoff.reload.status).to eq('open')
       end
 
       it 'refuses it and keeps the alert with the person' do
