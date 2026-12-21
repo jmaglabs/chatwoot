@@ -35,9 +35,7 @@ class ActionCableListener < BaseListener
     account = event.data[:account]
     tokens = user_tokens(account, account.agents)
 
-    broadcast(account, tokens, ACCOUNT_CACHE_INVALIDATED, {
-                cache_keys: event.data[:cache_keys]
-              })
+    broadcast(account, tokens, ACCOUNT_CACHE_INVALIDATED, { cache_keys: event.data[:cache_keys] })
   end
 
   def message_created(event)
@@ -46,6 +44,12 @@ class ActionCableListener < BaseListener
 
   def message_updated(event)
     broadcast_message_event(event.data[:message], MESSAGE_UPDATED, previous_changes: event.data[:previous_changes])
+  end
+
+  # Only the team that follows the conversation: the customer already sees it in the channel.
+  def message_reaction_updated(event)
+    message, account = extract_message_and_account(event)
+    broadcast(account, Conversations::Audience.tokens(message.conversation), MESSAGE_REACTION_UPDATED, message.reaction_payload(event.data[:change]))
   end
 
   def first_reply_created(event)

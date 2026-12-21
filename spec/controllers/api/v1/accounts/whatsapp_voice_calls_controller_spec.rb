@@ -38,7 +38,7 @@ RSpec.describe 'WhatsApp voice calls API', type: :request do
   describe 'an agent whose role opens only their own conversations' do
     before do
       conversation.update!(assignee: other_agent)
-      role = create(:custom_role, account: account, permissions: ['conversation_participating_manage'])
+      role = create(:custom_role, account: account, permissions: %w[conversation_participating_manage call_make])
       agent.account_users.find_by(account: account).update!(custom_role: role)
     end
 

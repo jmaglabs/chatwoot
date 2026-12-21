@@ -68,7 +68,7 @@
         "WHATSAPP_FLOW": "Answered the Flow {name}"
       },
       "HINTS": {
-        "WHATSAPP_AD": "Applies when the customer writes from a Facebook or Instagram ad that opens WhatsApp. Chatwoot recognizes the ad on the official WhatsApp API, on Twilio and on WAHA with the GOWS or NOWEB engine. It also applies to people who come from the links in Settings > Google Ads.",
+        "WHATSAPP_AD": "Applies when the customer writes from a Facebook or Instagram ad that opens WhatsApp. Chatwoot recognizes the ad on the official WhatsApp API, on Twilio and on WAHA with the GOWS or NOWEB engine. It also applies to people who come from the links in See all in CRM › Google Ads.",
         "INBOX": "Applies to the first message the contact sends to the chosen inbox.",
         "LABEL": "Applies when the label is added to the contact or to one of their conversations.",
         "LEAD_SOURCE": "Applies when the contact arrives through the address of a lead source, such as the website form. Choose one source or any source.",

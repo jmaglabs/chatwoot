@@ -321,6 +321,7 @@ Rails.application.routes.draw do
             end
             scope module: :conversations do
               resources :messages, only: [:index, :create, :destroy, :update] do
+                resource :reaction, only: [:create, :destroy], controller: 'message_reactions'
                 member do
                   post :translate
                   post :retry
@@ -473,7 +474,11 @@ Rails.application.routes.draw do
           resources :custom_attribute_definitions, only: [:index, :show, :create, :update, :destroy]
           resources :custom_filters, only: [:index, :show, :create, :update, :destroy]
           resources :whatsapp_flows, only: [:index]
-          resources :call_logs, only: [:index]
+          resources :call_logs, only: [:index] do
+            collection do
+              get :twilio_call
+            end
+          end
           resources :twilio_voice_calls, only: [:index, :show, :create] do
             collection do
               get :origins

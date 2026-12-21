@@ -701,7 +701,7 @@ pt_BR:
     copilot_disabled: 'O Copilot não está disponível nesta conta.'
     upgrade: 'Atualize seu plano para habilitar a IA'
     disabled: 'A IA está desligada nesta conta.'
-    api_key_missing: 'A IA desta conversa está sem provedor ou sem key. Peça a um administrador para conferir em Configurações › Inteligência artificial.'
+    api_key_missing: 'A IA desta conversa está sem provedor ou sem key. Peça a um administrador para conferir em Ver tudo em IA › Configurações da IA.'
     over_budget: 'O limite mensal de IA desta conta foi atingido. A IA volta no próximo mês ou quando o limite for aumentado.'
     copilot:
       using_tool: 'Usando a ferramenta %{function_name}'
@@ -1061,7 +1061,7 @@ pt_BR:
       model_blank: 'Escolha o modelo de IA do agente.'
       provider_blank: 'Escolha o provedor de IA do agente.'
       provider_invalid: 'Escolha OpenAI, Anthropic ou Gemini.'
-      provider_without_key: 'Cadastre a key deste provedor em Configurações › Inteligência artificial antes de escolher ele.'
+      provider_without_key: 'Cadastre a key deste provedor em Ver tudo em IA › Configurações da IA antes de escolher ele.'
       routing_description_long: 'O texto de quando chamar este agente pode ter até 500 caracteres.'
       route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'
       handoff_released: 'Esta conversa já foi devolvida à IA.'
@@ -1167,7 +1167,7 @@ pt_BR:
       switch_message_long: 'A frase ao trocar de agente pode ter até 1.000 caracteres.'
       provider_blank: 'Escolha o provedor de IA do roteador.'
       provider_invalid: 'Escolha OpenAI, Anthropic ou Gemini.'
-      provider_without_key: 'Cadastre a key deste provedor em Configurações › Inteligência artificial antes de escolher ele.'
+      provider_without_key: 'Cadastre a key deste provedor em Ver tudo em IA › Configurações da IA antes de escolher ele.'
       model_blank: 'Escolha o modelo de IA do roteador.'
       model_invalid: 'Informe o identificador do modelo sem espaços.'
       model_of_other_provider: 'Este modelo é de outro provedor de IA. Escolha um modelo do provedor do roteador.'
@@ -1350,9 +1350,18 @@ pt_BR:
       code_expiration: 'A validade do código precisa ficar entre %{min} e %{max} minutos.'
       call_permission_category: 'O pedido de permissão de ligação é só para modelos de Marketing ou Utilidade.'
       call_permission_header: 'Com o pedido de permissão de ligação, use cabeçalho nenhum ou de texto sem variáveis.'
+  message_reactions:
+    errors:
+      unsupported: 'Este canal não aceita reações.'
+      not_incoming: 'Só dá para reagir às mensagens que o cliente enviou.'
+      deleted: 'Esta mensagem foi apagada e não aceita reações.'
+      too_old: 'O WhatsApp só aceita reações em mensagens dos últimos 30 dias.'
+      window_closed: 'A janela de 24 horas está fechada. Você pode reagir de novo quando o cliente mandar uma mensagem.'
+      message_unavailable: 'A reação não chegou ao cliente: a mensagem tem mais de 30 dias, foi apagada ou não está mais na conversa.'
+      invalid_emoji: 'Escolha um único emoji para reagir.'
   whatsapp_meta_errors:
-    token_expired: 'A conexão com a Meta expirou na caixa %{inbox}. Cole um token permanente em Configurações › Caixas › %{inbox} › Configuração.'
-    token_expired_embedded: 'A conexão com a Meta expirou na caixa %{inbox}. Reconecte em Configurações › Caixas › %{inbox}.'
+    token_expired: 'A conexão com a Meta expirou na caixa %{inbox}. Cole um token permanente em Canais › Conexões › %{inbox} › Configuração.'
+    token_expired_embedded: 'A conexão com a Meta expirou na caixa %{inbox}. Reconecte em Canais › Conexões › %{inbox}.'
     permission: 'O token da caixa %{inbox} não tem permissão para isso na Meta. Use um token permanente com whatsapp_business_management e whatsapp_business_messaging.'
     parameter: 'A Meta recusou algum dado deste pedido. Confira os campos e tente de novo.'
     rate_limit: 'A Meta está limitando os pedidos desta conta agora. Espere alguns minutos e tente de novo.'
@@ -1835,7 +1844,7 @@ pt_BR:
           steps:
             - 'Digite a URL do servidor e a chave global, marque Ativado e clique em Salvar.'
             - 'Clique em Testar conexão para conferir se o Chatwoot alcança o servidor.'
-            - 'Na conta, abra Configurações > Caixas de entrada > Adicionar caixa de entrada > WhatsApp > Evolution API e leia o QR Code com o celular.'
+            - 'Na conta, abra Canais > Conexões > Adicionar caixa de entrada > WhatsApp > Evolution API e leia o QR Code com o celular.'
         uazapi:
           description: 'Conecte números pelo seu servidor Uazapi lendo um QR Code. O Chatwoot cria uma instância para cada caixa de entrada.'
           url_hint: 'Endereço do seu servidor Uazapi, por exemplo https://seuservidor.uazapi.com.'
@@ -1844,7 +1853,7 @@ pt_BR:
           steps:
             - 'Digite a URL do servidor e o token de administrador, marque Ativado e clique em Salvar.'
             - 'Clique em Testar conexão para conferir se o Chatwoot alcança o servidor.'
-            - 'Na conta, abra Configurações > Caixas de entrada > Adicionar caixa de entrada > WhatsApp > Uazapi e leia o QR Code com o celular.'
+            - 'Na conta, abra Canais > Conexões > Adicionar caixa de entrada > WhatsApp > Uazapi e leia o QR Code com o celular.'
         zapi:
           description: 'Conecte números por instâncias da Z-API lendo um QR Code. As instâncias são criadas no painel da Z-API.'
           url_hint: 'Endereço da Z-API. Mantenha https://api.z-api.io, a menos que a Z-API tenha passado outro.'
@@ -1853,7 +1862,7 @@ pt_BR:
           steps:
             - 'Digite o token de segurança da conta, marque Ativado e clique em Salvar. A Z-API não tem teste sem instância: a tela da caixa de entrada mostra se conectou.'
             - 'No painel da Z-API, crie uma instância e copie o ID e o token dela.'
-            - 'Na conta, abra Configurações > Caixas de entrada > Adicionar caixa de entrada > WhatsApp > Z-API, cole o ID e o token da instância e leia o QR Code com o celular.'
+            - 'Na conta, abra Canais > Conexões > Adicionar caixa de entrada > WhatsApp > Z-API, cole o ID e o token da instância e leia o QR Code com o celular.'
     whatsapp_webhook:
       title: 'URL única do webhook'
       description: 'Uma URL de retorno e um token de verificação para todos os números oficiais do WhatsApp Cloud desta instalação. Cada mensagem vai para a caixa de entrada e a conta certas.'

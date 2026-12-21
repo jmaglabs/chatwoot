@@ -10,13 +10,12 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import RadioCard from 'dashboard/components-next/radioCard/RadioCard.vue';
 import {
-  CONTACT_ACTIONS,
-  CONVERSATION_ACTIONS,
+  ACTION_GROUPS,
   CONVERSATION_LEVELS,
   DESCRIPTION_LIMIT,
   NAME_LIMIT,
   ROLE_TEMPLATES,
-  needsContactList,
+  isOutOfReach,
   setConversationLevel,
   togglePermission,
 } from './roleOptions';
@@ -54,11 +53,6 @@ const descriptionError = computed(() =>
     ? t('CUSTOM_ROLE.FORM.DESCRIPTION.TOO_LONG', { limit: DESCRIPTION_LIMIT })
     : ''
 );
-
-const actionGroups = [
-  { key: 'CONVERSATIONS', actions: CONVERSATION_ACTIONS },
-  { key: 'CONTACTS', actions: CONTACT_ACTIONS },
-];
 
 const permissionText = permission =>
   t(`CUSTOM_ROLE.PERMISSIONS.${permission.toUpperCase()}`);
@@ -195,7 +189,7 @@ defineExpose({ open });
       </fieldset>
 
       <fieldset
-        v-for="group in actionGroups"
+        v-for="group in ACTION_GROUPS"
         :key="group.key"
         class="flex flex-col gap-3"
       >
@@ -207,7 +201,7 @@ defineExpose({ open });
           :key="action"
           class="flex items-start gap-3"
           :class="
-            needsContactList(action, permissions)
+            isOutOfReach(action, permissions)
               ? 'cursor-not-allowed opacity-50'
               : 'cursor-pointer'
           "
@@ -215,7 +209,7 @@ defineExpose({ open });
           <Checkbox
             class="mt-0.5 shrink-0"
             :model-value="permissions.includes(action)"
-            :disabled="needsContactList(action, permissions)"
+            :disabled="isOutOfReach(action, permissions)"
             :data-testid="`permission-${action}`"
             @update:model-value="
               permissions = togglePermission(permissions, action)

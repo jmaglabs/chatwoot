@@ -185,10 +185,6 @@ class Inbox < ApplicationRecord
     channel_type == 'Channel::TwilioSms' && channel.medium == 'whatsapp'
   end
 
-  def assignable_agents
-    (account.users.where(id: members.select(:user_id)) + account.administrators).uniq
-  end
-
   def inbox_type
     channel.name
   end
@@ -214,7 +210,7 @@ class Inbox < ApplicationRecord
   end
 
   def member_ids_with_assignment_capacity
-    AutoAssignment::AgentCapacityService.new(inbox: self).user_ids_with_capacity(members.ids)
+    AutoAssignment::AgentCapacityService.new(inbox: self).user_ids_with_capacity(serving_members.ids)
   end
 
   def auto_assignment_v2_enabled?

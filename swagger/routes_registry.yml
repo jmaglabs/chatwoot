@@ -10,6 +10,9 @@ internal:
   - reason: 'Abrir link curto do Google Maps: usado só pela janela Enviar localização da conversa.'
     routes:
       - POST /api/v1/accounts/:account_id/conversations/:conversation_id/shared_attachment/map_link
+  - reason: 'Detalhe de uma ligação de telefone (Twilio) para o painel da tela Ligações; a lista pública já está em /call_logs.'
+    routes:
+      - GET /api/v1/accounts/:account_id/call_logs/twilio_call
   - reason: 'Funções da conta: criar, editar e excluir, usadas só pela tela Configurações > Funções, só por administradores.'
     routes:
       - GET /api/v1/accounts/:account_id/custom_roles

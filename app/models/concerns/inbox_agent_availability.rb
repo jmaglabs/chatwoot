@@ -1,6 +1,17 @@
 module InboxAgentAvailability
   extend ActiveSupport::Concern
 
+  # The members whose role opens its conversations: an email inbox needs the Webmail.
+  def serving_members
+    return members unless email?
+
+    members.where(id: account.account_users.allowed('webmail_view').select(:user_id))
+  end
+
+  def assignable_agents
+    (account.users.where(id: serving_members.select(:id)) + account.administrators).uniq
+  end
+
   def available_agents
     online_members.where(account_users: { accepts_conversations: true })
   end
@@ -16,6 +27,7 @@ module InboxAgentAvailability
     return inbox_members.none if online_agent_ids.empty?
 
     inbox_members
+      .where(user_id: serving_members.select(:id))
       .joins(user: :account_users)
       .where(users: { id: online_agent_ids }, account_users: { account_id: account_id })
       .includes(:user)

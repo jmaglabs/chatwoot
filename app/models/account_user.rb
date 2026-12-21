@@ -82,6 +82,13 @@ class AccountUser < ApplicationRecord
     (custom_role&.permissions || CustomRole::AGENT_PERMISSIONS).include?(permission)
   end
 
+  # Everyone who can do it, for lists of people (the same rule of allowed?).
+  scope :allowed, lambda { |permission|
+    with_role = CustomRole.where('? = ANY (permissions)', permission).select(:id)
+    people = administrator.or(agent.where(custom_role_id: with_role))
+    CustomRole::AGENT_PERMISSIONS.include?(permission) ? people.or(agent.where(custom_role_id: nil)) : people
+  }
+
   # The open screens of the person reload, so they stop showing what the new role hides.
   def access_changed!
     ActionCable.server.broadcast(user.pubsub_token, { event: 'account_user.access_changed', data: { account_id: account_id } })

@@ -22,11 +22,11 @@ describe('Discador route', () => {
     ).toBeNull();
   });
 
-  it('is open to everyone of the account, custom roles too', () => {
+  it('is open to the fixed roles and to who may make calls', () => {
     expect(routes[0].meta.permissions).toEqual([
-      'administrator',
       'agent',
-      'custom_role',
+      'administrator',
+      'call_make',
     ]);
   });
 

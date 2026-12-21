@@ -5,6 +5,10 @@ import { withFullI18n } from 'test-i18n';
 import EmailReportsAPI from 'dashboard/api/emailReports';
 import EmailReports from '../EmailReports.vue';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
 vi.mock('dashboard/api/emailReports', () => ({ default: { get: vi.fn() } }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
@@ -81,6 +85,7 @@ describe('Email report', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-17T12:00:00Z'));
     EmailReportsAPI.get.mockReset();
+    denied.clear();
   });
   afterEach(() => vi.useRealTimers());
 
@@ -126,6 +131,15 @@ describe('Email report', () => {
     expect(wrapper.findComponent(RouterLinkStub).props('to')).toMatchObject({
       name: 'webmail_dashboard',
     });
+  });
+
+  it('does not lead to the Webmail without access to it', async () => {
+    denied.add('webmail_view');
+    EmailReportsAPI.get.mockResolvedValue({ data: report() });
+    const wrapper = mountPage();
+    await flushPromises();
+
+    expect(wrapper.findComponent(RouterLinkStub).exists()).toBe(false);
   });
 
   it('offers only email inboxes in the filter and reloads with the choice', async () => {

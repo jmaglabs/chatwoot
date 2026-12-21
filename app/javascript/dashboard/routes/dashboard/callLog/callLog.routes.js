@@ -1,3 +1,5 @@
+import { CALL_PERMISSIONS, ROLES } from 'dashboard/constants/permissions';
+
 export const CALL_LOG_ROUTE = 'call_log';
 
 // "Ligações": every call of the account in one list. It only reads what is
@@ -6,7 +8,7 @@ export const routes = [
   {
     path: 'calls',
     name: CALL_LOG_ROUTE,
-    meta: { permissions: ['administrator', 'agent', 'custom_role'] },
+    meta: { permissions: [...ROLES, CALL_PERMISSIONS] },
     component: () => import('./CallLogPage.vue'),
   },
 ];

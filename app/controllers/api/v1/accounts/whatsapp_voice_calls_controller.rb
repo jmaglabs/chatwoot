@@ -16,6 +16,8 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
   requires_account_module :whatsapp_calls, except: [:recording, :transcript]
   requires_account_module :whatsapp_outbound_calls, only: [:create, :outbound_status, :request_permission]
   before_action :ensure_agent
+  before_action -> { require_permission!('call_make') }, only: [:create, :outbound_status, :request_permission]
+  before_action -> { require_permission!('call_recording') }, only: [:recording, :transcript]
   before_action :fetch_call, except: [:index, :create, :outbound_status, :request_permission, :recording, :transcript]
   before_action :fetch_captured_call, only: [:recording, :transcript]
   before_action :fetch_conversation, only: [:create, :outbound_status, :request_permission]
