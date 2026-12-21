@@ -55,9 +55,7 @@ class Crm::Ai::AuditConversations
     state = STATES.include?(state) ? state : 'none'
     pages = [(counts[state.to_sym] / PER_PAGE.to_f).ceil, 1].max
     number = number.to_i.clamp(1, pages)
-    rows = scope(state).reorder(NEWEST_FIRST).offset((number - 1) * PER_PAGE).limit(PER_PAGE)
-                       .select('conversations.*, audit_replies.last_reply_at AS audit_last_reply_at, audit_latest.review_id AS audit_review_id')
-                       .preload(:contact, :inbox, :assignee).to_a
+    rows = page_rows(state, number)
     reviews = CrmAiAuditReview.where(id: rows.filter_map(&:audit_review_id)).index_by(&:id)
     { payload: rows.map { |conversation| row(conversation, reviews[conversation.audit_review_id]) },
       meta: { state: state, counts: counts, page: number, pages: pages, per_page: PER_PAGE } }
@@ -80,13 +78,19 @@ class Crm::Ai::AuditConversations
 
   # Marks (or unmarks) the latest review of the period of each conversation.
   def mark(ids, marked:)
-    review_ids = scope('all').where(id: ids).where('audit_latest.review_id IS NOT NULL').pluck(Arel.sql('audit_latest.review_id'))
+    review_ids = scope('all').where(id: ids).where.not(audit_latest: { review_id: nil }).pluck(Arel.sql('audit_latest.review_id'))
     CrmAiAuditReview.where(id: review_ids).update_all( # rubocop:disable Rails/SkipsModelValidations
       reaudit_requested_at: marked ? Time.current : nil, updated_at: Time.current
     )
   end
 
   private
+
+  def page_rows(state, number)
+    scope(state).reorder(NEWEST_FIRST).offset((number - 1) * PER_PAGE).limit(PER_PAGE)
+                .select('conversations.*, audit_replies.last_reply_at AS audit_last_reply_at, audit_latest.review_id AS audit_review_id')
+                .preload(:contact, :inbox, :assignee).to_a
+  end
 
   def scope(state)
     base.where(CONDITIONS.fetch(state))

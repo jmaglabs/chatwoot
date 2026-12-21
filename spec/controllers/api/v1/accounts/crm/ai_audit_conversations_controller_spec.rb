@@ -45,8 +45,8 @@ RSpec.describe 'CRM AI audit conversations API', type: :request do
     end
   end
 
-  it 'estimates the cost before the audit and queues it as one background run' do
-    first = answered(zone.local(2026, 12, 19, 10))
+  it 'estimates the cost before the audit, for the whole period or the chosen ones' do
+    answered(zone.local(2026, 12, 19, 10))
     second = answered(zone.local(2026, 12, 18, 10))
 
     get "#{path}/estimate", params: period.merge(all: true), headers: admin.create_new_auth_token
@@ -56,6 +56,11 @@ RSpec.describe 'CRM AI audit conversations API', type: :request do
 
     get "#{path}/estimate", params: period.merge(ids: [second.id]), headers: admin.create_new_auth_token
     expect(response.parsed_body).to include('count' => 1, 'pending' => 1)
+  end
+
+  it 'queues the audit as one background run, one at a time' do
+    first = answered(zone.local(2026, 12, 19, 10))
+    second = answered(zone.local(2026, 12, 18, 10))
 
     expect do
       post "#{path}/audit", params: period.merge(all: true), headers: admin.create_new_auth_token, as: :json

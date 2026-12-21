@@ -57,7 +57,7 @@ class Crm::Ai::DailyAudit
   # A run that already rated other days is not a skipped run.
   def stop!(reason)
     @stopped = true
-    @run.skip!(reason) if @run && @run.items_processed.zero?
+    @run.skip!(reason) if @run&.items_processed&.zero?
   end
 
   def setting

@@ -166,7 +166,7 @@ describe('AI usage and audit page', () => {
   it('opens the audit setup in a dialog, from the button and the address', async () => {
     route.query = { aba: 'resumo' };
     const wrapper = await mountPage();
-    expect(mocks.dialog).toEqual(['close']);
+    expect(mocks.dialog).toEqual([]);
 
     await wrapper.get('[data-testid="audit-configure"]').trigger('click');
     expect(router.push).toHaveBeenCalledWith({

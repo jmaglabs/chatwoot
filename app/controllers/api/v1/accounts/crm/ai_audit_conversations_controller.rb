@@ -75,7 +75,7 @@ class Api::V1::Accounts::Crm::AiAuditConversationsController < Api::V1::Accounts
 
   def running?
     CrmAiBackgroundRun.where(account_id: Current.account.id, kind: Crm::Ai::AuditConversations::RUN_KIND, status: 'running')
-                      .where(started_at: CrmAiBackgroundRun::STALE_AFTER.ago..).exists?
+                      .exists?(started_at: CrmAiBackgroundRun::STALE_AFTER.ago..)
   end
 
   def criteria_count

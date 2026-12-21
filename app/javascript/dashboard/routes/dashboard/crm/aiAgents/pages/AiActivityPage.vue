@@ -186,10 +186,11 @@ const onSetupClosed = () => {
 };
 watch(
   () => isAdmin.value && isConfiguring.value,
-  async open => {
+  async (open, wasOpen) => {
     await nextTick();
     if (open) setupDialog.value?.open();
-    else setupDialog.value?.close();
+    // Only a dialog that was open closes (a closed one has nothing to close).
+    else if (wasOpen) setupDialog.value?.close();
   },
   { immediate: true }
 );
