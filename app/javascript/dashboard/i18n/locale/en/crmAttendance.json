@@ -2,7 +2,7 @@
   "CRM_ATTENDANCE": {
     "SIDEBAR": "Attendance",
     "TITLE": "Attendance",
-    "DESCRIPTION": "Everything that needs a person: the Queue (conversations the AI passed to the team, cases it opened and customers waiting for someone), the ones the AI is answering, yours and the late ones.",
+    "DESCRIPTION": "Conversations that need a person.",
     "TABS": {
       "QUEUE": "Queue",
       "AUTOMATIC": "With the AI",
@@ -53,7 +53,14 @@
       "ASSIGNEE": "Assignee: {name}",
       "SINCE": "since {date}"
     },
-    "MORE": "More actions"
+    "MORE": "More actions",
+    "CARD": {
+      "DETAILS": "See details",
+      "CASES": "Case | {n} cases",
+      "CASES_TITLE": "Case | Cases",
+      "LAST_MESSAGE": "Last customer message",
+      "SUMMARY": "AI summary"
+    }
   },
   "CRM_CONTACT_OWNER": {
     "TITLE": "Seller",
