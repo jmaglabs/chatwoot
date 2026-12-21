@@ -14,6 +14,8 @@ pt_BR:
       missed: 'Ligação perdida de %{number}'
       rejected: 'Ligação recusada'
       failed: 'Ligação falhou (%{error})'
+      ai_in_progress: 'Ligação em andamento · atendida pela IA (%{ai})'
+      ai_completed: 'Ligação recebida · %{duration} · atendida pela IA (%{ai})'
     log_outbound:
       dialing: 'Ligação para %{number}: %{agent} está chamando'
       in_progress: 'Ligação em andamento · feita por %{agent}'
@@ -21,3 +23,14 @@ pt_BR:
       missed: 'Ligação não atendida · feita por %{agent}'
       rejected: 'Número ocupado ou ligação recusada · feita por %{agent}'
       failed: 'Ligação falhou (%{error}) · feita por %{agent}'
+    ai:
+      note_title: 'Ligação atendida pela IA %{agent} · %{outcome}'
+      summary: 'Resumo'
+      speaker:
+        caller: 'Cliente'
+        ai: 'IA'
+      outcome:
+        ended: 'encerrada pela IA'
+        handoff: 'passada para a equipe'
+        failed: 'a IA parou com erro e a ligação foi passada para a equipe'
+        caller_hung_up: 'o cliente desligou'

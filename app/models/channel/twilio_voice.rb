@@ -10,6 +10,7 @@
 #  phone_number      :string           not null
 #  recording_enabled :boolean          default(FALSE), not null
 #  ring_seconds      :integer          default(25), not null
+#  ai_voice_settings :jsonb            default({}), not null
 #  twiml_app_sid     :string           not null
 #  webhook_token     :string           not null
 #  created_at        :datetime         not null
@@ -32,6 +33,7 @@
 #   api_key_sid/api_key_secret
 #                   sign the agents' access tokens and call the REST API (transfer, hang-up, recordings)
 #   twiml_app_sid   TwiML App whose Voice URL points to /twilio/voice/outbound
+# ai_voice_settings: "Atendimento por voz com IA" (TwilioVoice::Ai::Settings), off by default.
 # auth_token and api_key_secret are encrypted with Active Record encryption. Without the
 # ACTIVE_RECORD_ENCRYPTION_* keys the inbox cannot be created: secrets are never stored in plain text.
 class Channel::TwilioVoice < ApplicationRecord
@@ -45,7 +47,7 @@ class Channel::TwilioVoice < ApplicationRecord
   SID_FORMATS = { account_sid: /\AAC[0-9a-f]{32}\z/i, api_key_sid: /\ASK[0-9a-f]{32}\z/i, twiml_app_sid: /\AAP[0-9a-f]{32}\z/i }.freeze
 
   EDITABLE_ATTRS = [:phone_number, :account_sid, :auth_token, :api_key_sid, :api_key_secret, :twiml_app_sid,
-                    :recording_enabled, :ring_seconds].freeze
+                    :recording_enabled, :ring_seconds, { ai_voice_settings: TwilioVoice::Ai::Settings::KEYS }].freeze
 
   encrypts :auth_token
   encrypts :api_key_secret
@@ -56,12 +58,28 @@ class Channel::TwilioVoice < ApplicationRecord
   validates :ring_seconds, inclusion: { in: RING_SECONDS }
   validates :webhook_token, presence: true, uniqueness: true
   validate :sid_formats
+  validate :ai_voice_agent_of_account
 
   before_validation :normalize_fields
   before_validation :ensure_webhook_token, on: :create
 
   def name
     'Twilio Voice'
+  end
+
+  # A partial save (only `enabled`, say) keeps the other values.
+  def ai_voice_settings=(value)
+    value = value.respond_to?(:to_unsafe_h) ? value.to_unsafe_h : value.to_h
+    super(TwilioVoice::Ai::Settings.normalize(self[:ai_voice_settings].to_h.merge(value.stringify_keys)))
+  end
+
+  def ai_voice
+    TwilioVoice::Ai::Settings.new(ai_voice_settings)
+  end
+
+  # Where Twilio opens the audio WebSocket of a call the AI answers (TwilioVoice::Ai::StreamEndpoint).
+  def media_stream_url
+    "#{ENV.fetch('FRONTEND_URL', '').chomp('/').sub(/\Ahttp/, 'ws')}/twilio/voice/#{webhook_token}/media_stream"
   end
 
   # The settings form sends the secrets back blank (they are never shown): blank keeps the stored value.
@@ -137,6 +155,14 @@ class Channel::TwilioVoice < ApplicationRecord
 
   def ensure_webhook_token
     self.webhook_token ||= SecureRandom.urlsafe_base64(24)
+  end
+
+  # The chosen AI agent must be of this account; turned on without one, the agent linked to the inbox answers.
+  def ai_voice_agent_of_account
+    agent_id = ai_voice.agent_id
+    return if agent_id.nil? || CrmAiAgent.exists?(id: agent_id, account_id: account_id)
+
+    errors.add(:ai_voice_settings, :invalid)
   end
 
   def sid_formats

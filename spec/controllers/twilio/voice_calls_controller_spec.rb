@@ -236,4 +236,71 @@ RSpec.describe 'Twilio::VoiceCallsController', type: :request do
       expect(other_call.reload.status).to eq('ringing')
     end
   end
+
+  describe 'call answered by the AI' do
+    let(:params) { { 'CallSid' => 'CA0100', 'From' => customer_number, 'To' => channel.phone_number, 'CallStatus' => 'ringing' } }
+    let(:ai_agent) { create(:crm_ai_agent, account: account, name: 'Sofia') }
+
+    around { |example| with_modified_env(FRONTEND_URL: 'https://chat.example.com') { example.run } }
+
+    before do
+      create(:crm_ai_setting, :active, account: account)
+      CrmAiAgentInbox.create!(crm_ai_agent: ai_agent, inbox: inbox)
+      allow(CrmAiProviderKey).to receive(:for).and_return(instance_double(CrmAiProviderKey, api_key: 'fixture-openai-key', api_base_url: nil))
+      channel.update!(ai_voice_settings: { enabled: true })
+    end
+
+    it 'connects the call to the AI stream instead of ringing the agents' do
+      expect { twilio_post(event_path('incoming'), params) }.not_to have_enqueued_job(TwilioVoice::RingTimeoutJob)
+
+      call = TwilioVoiceCall.last
+      expect(response.body).to include('<Connect', "ai_done?call_id=#{call.id}",
+                                       "url=\"wss://chat.example.com/twilio/voice/#{channel.webhook_token}/media_stream\"",
+                                       '<Parameter name="token"')
+      expect(response.body).not_to include('<Conference')
+      expect(call).to have_attributes(status: 'in_progress', agent_id: nil, answered_at: nil)
+      expect(call.details['ai']).to include('state' => 'answering', 'agent_id' => ai_agent.id, 'agent_name' => 'Sofia')
+    end
+
+    it 'rings the agents as before while the AI is off' do
+      channel.update!(ai_voice_settings: { enabled: false })
+      twilio_post(event_path('incoming'), params)
+
+      expect(response.body).to include('<Conference')
+      expect(TwilioVoiceCall.last.status).to eq('ringing')
+    end
+
+    it 'puts the caller in the queue when the stream ends with a transfer' do
+      twilio_post(event_path('incoming'), params)
+      call = TwilioVoiceCall.last
+      call.update!(details: call.details.deep_merge('ai' => { 'state' => 'finished', 'outcome' => 'handoff' }))
+
+      expect { twilio_post(event_path('ai_done', call), 'CallSid' => 'CA0100') }
+        .to have_enqueued_job(ActionCableBroadcastJob).with(array_including(agent.pubsub_token), 'twilio_voice_call.ringing', anything)
+      expect(response.body).to include('<Conference', call.conference_name)
+      expect(call.reload.status).to eq('ringing')
+    end
+
+    it 'counts a call the AI ended as answered when the AI picked up' do
+      twilio_post(event_path('incoming'), params)
+      call = TwilioVoiceCall.last
+      started_at = call.details.dig('ai', 'started_at')
+      call.update!(details: call.details.deep_merge('ai' => { 'state' => 'finished', 'outcome' => 'ended' }))
+
+      twilio_post(event_path('status', call), 'CallSid' => 'CA0100', 'CallStatus' => 'completed', 'CallDuration' => '80')
+
+      expect(call.reload).to have_attributes(status: 'completed', agent_id: nil)
+      expect(call.answered_at.to_i).to eq(started_at)
+    end
+
+    it 'refuses the media stream to a plain request and to an unknown inbox' do
+      get "/twilio/voice/#{channel.webhook_token}/media_stream"
+      expect(response).to have_http_status(:upgrade_required)
+
+      get '/twilio/voice/unknown-token/media_stream',
+          headers: { 'Upgrade' => 'websocket', 'Connection' => 'Upgrade', 'Sec-WebSocket-Key' => 'dGhlIHNhbXBsZSBub25jZQ==',
+                     'Sec-WebSocket-Version' => '13' }
+      expect(response).to have_http_status(:not_found)
+    end
+  end
 end

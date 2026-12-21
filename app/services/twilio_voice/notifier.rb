@@ -38,8 +38,15 @@ class TwilioVoice::Notifier
   def status_text
     scope = @call.outbound? ? 'log_outbound' : 'log'
     names = handoffs.map { |handoff| agent_name(handoff['to']) }
-    text = I18n.t("twilio_voice_calls.#{scope}.#{@call.status}", **log_params)
+    text = ai_text || I18n.t("twilio_voice_calls.#{scope}.#{@call.status}", **log_params)
     names.any? ? "#{text} · #{I18n.t('twilio_voice_calls.transferred', agents: names.join(', '))}" : text
+  end
+
+  # Answered by the AI with no agent: "Ligação em andamento · atendida pela IA (Sofia)".
+  def ai_text
+    return unless @call.answered_by_ai? && %w[in_progress completed].include?(@call.status)
+
+    I18n.t("twilio_voice_calls.log.ai_#{@call.status}", **log_params, ai: @call.details.dig('ai', 'agent_name').presence || '-')
   end
 
   def transfer_text

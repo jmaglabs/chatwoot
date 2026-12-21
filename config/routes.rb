@@ -904,7 +904,9 @@ Rails.application.routes.draw do
     post 'voice/outbound', to: 'voice_calls#outbound', as: :voice_outbound
     post 'voice/:webhook_token/incoming', to: 'voice_calls#incoming', as: :voice_incoming
     post 'voice/:webhook_token/:event', to: 'voice_calls#event', as: :voice_event,
-                                        constraints: { event: /status|dial_complete|conference|recording/ }
+                                        constraints: { event: /status|dial_complete|conference|recording|ai_done/ }
+    # Media Stream WebSocket of a call answered by the AI (rack.hijack inside Puma)
+    get 'voice/:webhook_token/media_stream', to: ->(env) { TwilioVoice::Ai::StreamEndpoint.call(env) }, as: :voice_media_stream
   end
 
   get 'microsoft/callback', to: 'microsoft/callbacks#show'
