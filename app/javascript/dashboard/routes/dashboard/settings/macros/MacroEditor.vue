@@ -90,6 +90,7 @@ const initNewMacro = () => {
   mode.value = 'CREATE';
   macro.value = {
     name: '',
+    short_code: '',
     actions: [
       {
         action_name: 'assign_team',
@@ -128,7 +129,12 @@ const saveMacro = async macroData => {
     useAlert(successMessage);
     router.push({ name: 'macros_wrapper' });
   } catch (error) {
-    useAlert(t('MACROS.ERROR'));
+    // The server says what is wrong, e.g. a shortcut another macro uses. A
+    // network failure or an unreadable answer keeps the general message.
+    const message = typeof error?.message === 'string' ? error.message : '';
+    const isServerText =
+      message && !/^\[object|Error\b|status code/.test(message);
+    useAlert(isServerText ? message : t('MACROS.ERROR'));
   }
 };
 </script>

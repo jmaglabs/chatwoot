@@ -719,4 +719,64 @@ RSpec.describe 'Api::V1::Accounts::MacrosController', type: :request do
       end
     end
   end
+
+  describe 'shortcut' do
+    let(:url) { "/api/v1/accounts/#{account.id}/macros" }
+    let(:actions) { [{ action_name: :resolve_conversation }] }
+
+    it 'is saved, changed and removed with the macro, and listed with it' do
+      post url, params: { name: 'Encerramento', short_code: ' fim ', visibility: 'global', actions: actions },
+                headers: administrator.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+      macro = account.macros.find(response.parsed_body['payload']['id'])
+      expect(macro.short_code).to eq('fim')
+
+      put "#{url}/#{macro.id}", params: { short_code: 'encerrar', visibility: 'global' }, headers: administrator.create_new_auth_token, as: :json
+      expect(response.parsed_body['payload']['short_code']).to eq('encerrar')
+
+      get url, headers: agent.create_new_auth_token
+      listed = response.parsed_body['payload'].find { |item| item['id'] == macro.id }
+      expect(listed['short_code']).to eq('encerrar')
+
+      put "#{url}/#{macro.id}", params: { short_code: '', visibility: 'global' }, headers: administrator.create_new_auth_token, as: :json
+      expect(macro.reload.short_code).to be_nil
+    end
+
+    it 'leaves the macros without one as they are' do
+      get url, headers: administrator.create_new_auth_token
+
+      expect(response.parsed_body['payload'].pluck('short_code').uniq).to eq([nil])
+    end
+
+    it 'says in the language of the account when another macro already uses it, even a private one of someone else' do
+      account.update!(locale: 'pt_BR')
+      create(:macro, account: account, created_by: agent_1, updated_by: agent_1, visibility: :personal, short_code: 'fim')
+
+      post url, params: { name: 'Minha', short_code: 'FIM', actions: actions }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to eq('Outra macro desta conta já usa este atalho.')
+      expect(response.parsed_body['error']['short_code']).to eq(['Outra macro desta conta já usa este atalho.'])
+      expect(account.macros.where(name: 'Minha')).to be_empty
+    end
+
+    it 'refuses a change to a shortcut that is taken and keeps the old one' do
+      create(:macro, account: account, created_by: administrator, updated_by: administrator, visibility: :global, short_code: 'fim')
+      own = create(:macro, account: account, created_by: agent, updated_by: agent, visibility: :personal, short_code: 'meu')
+
+      put "#{url}/#{own.id}", params: { short_code: 'Fim', visibility: 'personal' }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to eq(I18n.t('macros.short_code.taken'))
+      expect(own.reload.short_code).to eq('meu')
+    end
+
+    it 'does not show the private macro of someone else, shortcut included' do
+      hidden = create(:macro, account: account, created_by: agent_1, updated_by: agent_1, visibility: :personal, short_code: 'oculta')
+
+      get url, headers: agent.create_new_auth_token
+
+      expect(response.parsed_body['payload'].pluck('id')).not_to include(hidden.id)
+    end
+  end
 end

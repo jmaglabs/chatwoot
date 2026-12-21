@@ -20,7 +20,7 @@ class Api::V1::Accounts::MacrosController < Api::V1::Accounts::BaseController
     @macro.set_visibility(current_user, permitted_params)
     @macro.actions = actions
 
-    return render_could_not_create_error(@macro.errors.messages) unless @macro.valid?
+    return render_macro_error unless @macro.valid?
 
     @macro.save!
     blobs.each { |blob| @macro.files.attach(blob) }
@@ -38,7 +38,7 @@ class Api::V1::Accounts::MacrosController < Api::V1::Accounts::BaseController
       blobs.each { |blob| @macro.files.attach(blob) }
     rescue StandardError => e
       Rails.logger.error e
-      render_could_not_create_error(@macro.errors.messages)
+      render_macro_error
     end
   end
 
@@ -67,9 +67,15 @@ class Api::V1::Accounts::MacrosController < Api::V1::Accounts::BaseController
     conversations.where(display_id: params[:conversation_ids], id: @macro.runs.active.select(:conversation_id)).pluck(:display_id)
   end
 
+  # The first message also on its own, so the screen can show it as it is.
+  def render_macro_error
+    render json: { error: @macro.errors.messages, message: @macro.errors.messages.values.flatten.first },
+           status: :unprocessable_entity
+  end
+
   def permitted_params
     params.permit(
-      :name, :visibility,
+      :name, :visibility, :short_code,
       actions: [:action_name, { action_params: [] }]
     )
   end
