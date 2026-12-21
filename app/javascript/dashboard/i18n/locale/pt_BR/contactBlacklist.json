@@ -26,7 +26,7 @@
       "WHO_REMOVES": "Depois, só administradores podem tirar.",
       "REASON": "Motivo (opcional)",
       "REASON_PLACEHOLDER": "Ex.: pediu para não receber nada",
-      "CONFIRM": "Colocar na blacklist",
+      "CONFIRM": "Colocar",
       "SUCCESS": "Contato na blacklist. Nada mais será enviado para esta pessoa.",
       "ERROR": "Não foi possível colocar na blacklist. Tente de novo."
     },

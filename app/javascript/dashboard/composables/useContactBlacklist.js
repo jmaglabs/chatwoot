@@ -18,6 +18,16 @@ const refresh = contactId => {
   return requests[contactId];
 };
 
+// For when the server refuses something: the status on screen may be old.
+export const recheckBlacklist = async contactId => {
+  if (!contactId) return;
+  try {
+    await refresh(contactId);
+  } catch {
+    // The server already refused; the screen just keeps what it had.
+  }
+};
+
 export const addToBlacklist = async (contactId, reason) => {
   const { data } = await ContactBlacklistAPI.addContact(contactId, reason);
   return save(contactId, data);

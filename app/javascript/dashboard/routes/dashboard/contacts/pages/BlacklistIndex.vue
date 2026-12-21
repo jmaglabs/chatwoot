@@ -96,11 +96,13 @@ const columns = computed(() => [
   {
     key: 'addedBy',
     label: t('CONTACT_BLACKLIST.PAGE.ADDED_BY'),
+    width: 'min-w-36',
     showLabel: true,
   },
   {
     key: 'addedAt',
     label: t('CONTACT_BLACKLIST.PAGE.ADDED_AT'),
+    width: 'whitespace-nowrap',
     showLabel: true,
   },
 ]);

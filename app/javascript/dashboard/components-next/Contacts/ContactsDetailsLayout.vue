@@ -159,7 +159,7 @@ const closeMobileSidebar = () => {
           </div>
           <ContactBlacklistNotice
             v-if="isBlacklisted"
-            class="mb-3 -mt-3"
+            class="mb-3 -mt-3 max-lg:me-10"
             :message="$t('CONTACT_BLACKLIST.CONTACT_PAGE.LOCKED')"
           />
         </div>

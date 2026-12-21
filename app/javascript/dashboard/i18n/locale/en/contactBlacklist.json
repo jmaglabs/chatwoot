@@ -26,7 +26,7 @@
       "WHO_REMOVES": "After that, only administrators can take them out.",
       "REASON": "Reason (optional)",
       "REASON_PLACEHOLDER": "E.g. asked to receive nothing",
-      "CONFIRM": "Add to the blacklist",
+      "CONFIRM": "Add",
       "SUCCESS": "Contact in the blacklist. Nothing else will be sent to this person.",
       "ERROR": "Could not add to the blacklist. Try again."
     },
