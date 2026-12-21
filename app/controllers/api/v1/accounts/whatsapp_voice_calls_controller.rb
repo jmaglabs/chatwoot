@@ -7,7 +7,7 @@
 #   reject / terminate
 # Calls made by the agent (business-initiated):
 #   outbound_status:    permission and blockers for the "Ligar" panel of a conversation
-#   request_permission: sends the "Podemos ligar?" button message
+#   request_permission: sends the "Podemos ligar?" button message, or an approved template with that button
 #   create:             sends the browser's SDP offer (action connect); Meta's answer comes by webhook
 #                       and the agent's browser reads it with #show
 # After the call, for who can see the conversation (also with the calls resource off: the data is already here):
@@ -42,8 +42,8 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
   end
 
   def request_permission
-    message = outbound.request_permission!(params[:body])
-    render json: { message_id: message.id, status: outbound.status }
+    message = outbound.request_permission!(params[:body], template: permission_template_param, variables: permission_variables_param)
+    render json: { message_id: message.id, status: Whatsapp::VoiceCalls::Outbound.new(conversation: @conversation, user: Current.user).status }
   rescue Whatsapp::VoiceCalls::Outbound::Blocked => e
     render_blocked(e)
   end
@@ -143,6 +143,20 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
     @outbound ||= Whatsapp::VoiceCalls::Outbound.new(conversation: @conversation, user: Current.user)
   end
 
+  def permission_template_param
+    template = params[:template]
+    return if template.blank?
+
+    template.permit(:name, :language).to_h.symbolize_keys
+  end
+
+  def permission_variables_param
+    variables = params[:variables]
+    return {} if variables.blank?
+
+    variables.permit!.to_h.transform_values(&:to_s)
+  end
+
   def render_blocked(error)
     status = error.reason == 'not_inbox_member' ? :forbidden : :unprocessable_entity
     render json: { error: error.reason }, status: status
@@ -195,6 +209,7 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
   end
 
   def render_meta_error(error)
-    render json: { error: error.message, code: error.code }, status: :unprocessable_entity
+    message = Whatsapp::VoiceCalls::MetaErrorText.text(error.code, error.message, Current.account)
+    render json: { error: message, code: error.code }, status: :unprocessable_entity
   end
 end

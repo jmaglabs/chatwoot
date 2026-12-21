@@ -2,7 +2,9 @@
 #
 #   outbound = Whatsapp::VoiceCalls::Outbound.new(conversation: conversation, user: Current.user)
 #   outbound.status                 # what the "Ligar" panel shows (permission, limits, blockers)
-#   outbound.request_permission!(body) # interactive call_permission_request message in the conversation
+#   outbound.request_permission!(body) # interactive call_permission_request message in the conversation (24h window)
+#   outbound.request_permission!(nil, template: { name:, language: }, variables: {}) # approved template with
+#                                   # Meta's call permission request button, also outside the 24h window
 #   outbound.dial!(sdp_offer)       # POST /calls action=connect, returns the WhatsappVoiceCall
 #
 # Meta only connects a business-initiated call when the customer granted call permission
@@ -17,9 +19,6 @@ class Whatsapp::VoiceCalls::Outbound
       @reason = reason
     end
   end
-
-  START_CALL = 'start_call'.freeze
-  SEND_REQUEST = 'send_call_permission_request'.freeze
 
   attr_reader :conversation, :user
 
@@ -38,18 +37,23 @@ class Whatsapp::VoiceCalls::Outbound
                 request: request_payload, live_call: live_call&.push_payload }
     return payload.merge(permission: nil, can_start_call: false, can_request_permission: false) if payload[:blocked_reason]
 
-    payload.merge(capture: channel.voice_call_capture_settings.slice(:record, :transcribe)).merge(meta_permission_payload)
+    payload.merge(capture: channel.voice_call_capture_settings.slice(:record, :transcribe),
+                  templates: Whatsapp::VoiceCalls::PermissionTemplates.list(channel),
+                  can_manage_templates: account_admin?).merge(permission_payload)
   end
 
-  def request_permission!(body)
+  # Free-form request needs the 24h window; an approved template with the call permission button works without it.
+  def request_permission!(body, template: nil, variables: nil)
     ensure_allowed!
-    raise Blocked, 'outside_messaging_window' unless conversation.can_reply?
+    message = if template.present?
+                create_template_request!(template, variables.to_h)
+              else
+                raise Blocked, 'outside_messaging_window' unless conversation.can_reply?
 
-    conversation.messages.create!(
-      account_id: conversation.account_id, inbox_id: inbox.id, message_type: :outgoing, sender: user,
-      content: body.to_s.strip.presence || default_request_text,
-      content_attributes: { 'whatsapp_call_permission' => { 'type' => 'request', 'state' => 'pending' } }
-    )
+                create_request!(body.to_s.strip.presence || default_request_text)
+              end
+    Whatsapp::VoiceCalls::Permission.forget(channel, identifier)
+    message
   end
 
   def dial!(sdp_offer)
@@ -61,6 +65,7 @@ class Whatsapp::VoiceCalls::Outbound
       provider_call_id = api_client.connect(identifier, sdp_offer, callback_data: call.callback_data)
     rescue Whatsapp::VoiceCalls::ApiClient::Error
       call.destroy!
+      Whatsapp::VoiceCalls::Permission.forget(channel, identifier)
       raise Blocked, 'sip_active' if sip_active?
 
       raise
@@ -71,13 +76,20 @@ class Whatsapp::VoiceCalls::Outbound
   # Same rule as User#assigned_inboxes, without depending on Current.account.
   # Checked first: agents outside the inbox must not see anything about the conversation.
   def inbox_member?
-    account_user = user.account_users.find_by(account_id: conversation.account_id)
     return false if account_user.blank?
 
     account_user.administrator? || inbox.inbox_members.exists?(user_id: user.id)
   end
 
   private
+
+  def account_user
+    @account_user ||= user.account_users.find_by(account_id: conversation.account_id)
+  end
+
+  def account_admin?
+    account_user&.administrator? == true
+  end
 
   def channel_blocked_reason
     return 'not_inbox_member' unless inbox_member?
@@ -159,25 +171,34 @@ class Whatsapp::VoiceCalls::Outbound
     call
   end
 
-  def meta_permission_payload
-    data = api_client.call_permissions(identifier)
-    actions = Array(data['actions'])
-    {
-      permission: { status: data.dig('permission', 'status'),
-                    expires_at: (data.dig('permission', 'expiration_time') || data.dig('permission', 'expiration'))&.to_i },
-      can_start_call: action_allowed?(actions, START_CALL),
-      can_request_permission: action_allowed?(actions, SEND_REQUEST),
-      limits: actions.to_h { |action| [action['action_name'], Array(action['limits'])] }
-    }
-  rescue Whatsapp::VoiceCalls::ApiClient::Error => e
-    denied = { permission: nil, can_start_call: false, can_request_permission: false }
-    return denied.merge(blocked_reason: 'sip_active') if sip_active?
+  def permission_payload
+    payload = Whatsapp::VoiceCalls::Permission.new(conversation: conversation, channel: channel, identifier: identifier).payload
+    return payload if payload[:meta_error_code].blank? || !sip_active?
 
-    denied.merge(meta_error: e.message, meta_error_code: e.code)
+    payload.except(:meta_error, :meta_error_code).merge(permission: nil, can_start_call: false, can_request_permission: false,
+                                                        blocked_reason: 'sip_active')
   end
 
-  def action_allowed?(actions, name)
-    actions.find { |action| action['action_name'] == name }&.dig('can_perform_action') == true
+  def create_request!(content, extra_attributes = {}, permission_attributes = {})
+    conversation.messages.create!(
+      account_id: conversation.account_id, inbox_id: inbox.id, message_type: :outgoing, sender: user, content: content,
+      content_attributes: { 'whatsapp_call_permission' => { 'type' => 'request', 'state' => 'pending' }.merge(permission_attributes) },
+      **extra_attributes
+    )
+  end
+
+  def create_template_request!(template_ref, variables)
+    template = Whatsapp::VoiceCalls::PermissionTemplates.find(channel, template_ref[:name], template_ref[:language])
+    raise Blocked, 'template_not_found' if template.blank?
+
+    values = template[:variables].index_with { |key| variables[key].to_s.strip }
+    raise Blocked, 'template_variables_missing' if values.values.any?(&:blank?)
+
+    params = { 'name' => template[:name], 'language' => template[:language], 'category' => template[:category],
+               'processed_params' => values.present? ? { 'body' => values } : {} }
+    create_request!(Whatsapp::VoiceCalls::PermissionTemplates.render(template[:body], values),
+                    { additional_attributes: { 'template_params' => params } },
+                    { 'delivery' => 'template', 'template_name' => template[:name] })
   end
 
   def request_payload
@@ -186,7 +207,8 @@ class Whatsapp::VoiceCalls::Outbound
 
     data = message.content_attributes['whatsapp_call_permission'] || {}
     { message_id: message.id, state: message.failed? ? 'failed' : data['state'], requested_at: message.created_at.to_i,
-      responded_at: data['responded_at'], expires_at: data['expires_at'], permanent: data['permanent'] == true }
+      responded_at: data['responded_at'], expires_at: data['expires_at'], permanent: data['permanent'] == true,
+      delivery: data['delivery'] || 'interactive', error: message.failed? ? message.external_error.presence : nil }
   end
 
   def default_request_text

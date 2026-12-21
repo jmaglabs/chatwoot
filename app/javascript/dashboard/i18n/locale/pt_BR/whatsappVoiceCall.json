@@ -208,10 +208,16 @@
       "PERMISSION": {
         "NONE": "O cliente ainda não permitiu ligações.",
         "REQUESTED": "Permissão pedida em {date}. Aguardando resposta do cliente.",
-        "TEMPORARY": "O cliente permitiu ligações até {date}.",
-        "PERMANENT": "O cliente permitiu ligações sem prazo.",
+        "TEMPORARY": "Permissão válida até {date}.",
+        "PERMANENT": "Permissão permanente: o cliente permitiu ligações sem prazo.",
         "REJECTED": "O cliente recusou as ligações em {date}.",
-        "REQUEST_FAILED": "O último pedido de permissão não foi entregue."
+        "REQUEST_FAILED": "O último pedido de permissão não foi entregue.",
+        "TEMPORARY_NO_DATE": "O cliente permitiu ligações por 7 dias.",
+        "REQUEST_FAILED_REASON": "O último pedido de permissão não foi entregue: {reason}",
+        "SOURCE_META": "Consultado na Meta às {time}.",
+        "SOURCE_HISTORY": "A Meta não respondeu agora. Mostramos a última resposta do cliente nesta caixa.",
+        "HISTORY_PERMANENT": "Pelo histórico, o cliente tinha permitido ligações sem prazo, mas a Meta diz que hoje não há permissão. Ela pode ter sido retirada pelo cliente ou pelo WhatsApp depois de ligações sem resposta. Peça de novo.",
+        "HISTORY_TEMPORARY": "Pelo histórico, o cliente tinha permitido ligações até {date}, mas a Meta diz que hoje não há permissão. Ela pode ter sido retirada pelo cliente ou pelo WhatsApp depois de ligações sem resposta. Peça de novo."
       },
       "REQUEST": {
         "LABEL": "Mensagem do pedido de permissão",
@@ -220,7 +226,19 @@
         "SENT": "Pedido de permissão enviado",
         "ERROR": "Não foi possível enviar o pedido de permissão",
         "WINDOW_CLOSED": "Para pedir permissão, o cliente precisa ter mandado mensagem nas últimas 24 horas.",
-        "LIMIT_REACHED": "Limite de pedidos da Meta atingido (1 por dia, 2 por semana). Tente mais tarde."
+        "LIMIT_REACHED": "Limite de pedidos da Meta atingido (1 por dia, 2 por semana). Tente mais tarde.",
+        "WINDOW_CLOSED_TEMPLATE": "O cliente não mandou mensagem nas últimas 24 horas, por isso o pedido vai por um modelo aprovado com o botão de permissão de ligação.",
+        "LIMITS": "Pedidos enviados a este cliente: {day} de {dayMax} nas últimas 24 horas e {week} de {weekMax} nos últimos 7 dias.",
+        "LIMIT_REACHED_UNTIL": "Limite de pedidos da Meta atingido (1 por dia, 2 por semana). Próximo pedido liberado em {date}.",
+        "NO_TEMPLATE_TITLE": "Falta um modelo para pedir permissão",
+        "NO_TEMPLATE_TEXT": "O cliente não mandou mensagem nas últimas 24 horas. Nesse caso a Meta só aceita o pedido por um modelo aprovado com o botão de permissão de ligação, e esta caixa ainda não tem nenhum. Crie no WhatsApp Manager um modelo de Marketing ou Utilidade com o botão de pedido de permissão de ligação (\"Call permission request\"). Depois que a Meta aprovar, ele aparece aqui.",
+        "OPEN_TEMPLATES": "Abrir Modelos do WhatsApp",
+        "ASK_ADMIN": "Peça a um administrador da conta para criar o modelo.",
+        "MODE_LABEL": "Como pedir",
+        "FREE_TEXT": "Mensagem livre",
+        "TEMPLATE_OPTION": "Modelo: {name} ({language})",
+        "VARIABLE": "Valor de {key} no modelo",
+        "BUTTON_TEMPLATE": "Enviar pedido pelo modelo"
       },
       "BLOCKED": {
         "not_whatsapp_cloud": "Ligações só funcionam em caixas do WhatsApp pela API oficial (Cloud API).",
@@ -231,9 +249,11 @@
         "account_paused": "Os envios da conta estão pausados (pausa de emergência). Ligações também ficam bloqueadas.",
         "outside_hours": "Fora do horário de envio desta caixa. Ligue dentro do horário configurado.",
         "call_in_progress": "Já existe uma ligação em andamento com este cliente.",
-        "outside_messaging_window": "Para pedir permissão, o cliente precisa ter mandado mensagem nas últimas 24 horas.",
+        "outside_messaging_window": "O cliente não mandou mensagem nas últimas 24 horas. Use um modelo aprovado com o botão de permissão de ligação.",
         "invalid_offer": "O navegador não conseguiu preparar a ligação. Tente de novo.",
-        "sip_active": "Este número está ligado a outro sistema de ligações, por isso não dá para ligar por aqui. Avise um administrador da conta."
+        "sip_active": "Este número está ligado a outro sistema de ligações, por isso não dá para ligar por aqui. Avise um administrador da conta.",
+        "template_not_found": "Este modelo não está mais aprovado ou não tem o botão de permissão de ligação. Sincronize os modelos da caixa e tente de novo.",
+        "template_variables_missing": "Preencha todos os campos do modelo antes de enviar."
       }
     },
     "CAPTURES": {

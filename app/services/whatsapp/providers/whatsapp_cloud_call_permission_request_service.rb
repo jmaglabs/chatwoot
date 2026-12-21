@@ -38,7 +38,11 @@ class Whatsapp::Providers::WhatsappCloudCallPermissionRequestService < Whatsapp:
     { 'Authorization' => "Bearer #{whatsapp_channel.provider_config['api_key']}", 'Content-Type' => 'application/json' }
   end
 
+  # Known calling errors (request limit, permanent permission already given...) in the account language.
   def error_message(response)
+    error = Whatsapp::MetaError.from_response(response)
+    return Whatsapp::VoiceCalls::MetaErrorText.text(error.code, error.raw_message, whatsapp_channel.account) if error.code.present?
+
     response.parsed_response.dig('error', 'message') if response.parsed_response.is_a?(Hash)
   end
 end
