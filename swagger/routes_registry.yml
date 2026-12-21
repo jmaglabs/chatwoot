@@ -37,6 +37,12 @@ internal:
       - POST /api/v1/accounts/:account_id/crm/ai_audit_criteria
       - PATCH /api/v1/accounts/:account_id/crm/ai_audit_criteria/:id
       - DELETE /api/v1/accounts/:account_id/crm/ai_audit_criteria/:id
+  - reason: 'Auditoria por período: usada só pela tela Uso e auditoria da IA > Conversas, só por administradores; a avaliação roda em segundo plano, dentro do limite mensal da IA.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/ai_audit_conversations
+      - GET /api/v1/accounts/:account_id/crm/ai_audit_conversations/estimate
+      - POST /api/v1/accounts/:account_id/crm/ai_audit_conversations/audit
+      - POST /api/v1/accounts/:account_id/crm/ai_audit_conversations/mark
   - reason: 'Configuração inicial da conta: usada só pela tela Configuração inicial, só por administradores; nenhuma key volta na resposta.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/setup

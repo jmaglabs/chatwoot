@@ -10,6 +10,9 @@
 #     run.items_created = 3
 #   end
 #
+# A run queued by a person (Auditoria da IA > Conversas) is saved as running
+# when queued, so the screen shows it at once; the job passes it as run:.
+#
 # The status is 'ok', 'error' (the block raised, or every AI call failed) or
 # 'skipped' (skip! was called, or nothing was processed and no call was made).
 class CrmAiBackgroundRun < ApplicationRecord
@@ -35,8 +38,8 @@ class CrmAiBackgroundRun < ApplicationRecord
     Thread.current[THREAD_KEY]
   end
 
-  def self.track(account:, kind:)
-    run = create!(account: account, kind: kind, status: 'running', started_at: Time.current)
+  def self.track(account:, kind:, run: nil)
+    run ||= create!(account: account, kind: kind, status: 'running', started_at: Time.current)
     previous = Thread.current[THREAD_KEY]
     Thread.current[THREAD_KEY] = run.id
     begin

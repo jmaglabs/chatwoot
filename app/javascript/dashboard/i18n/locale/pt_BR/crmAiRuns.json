@@ -1,19 +1,26 @@
 {
   "CRM_AI_ACTIVITY": {
     "PAGE_TITLE": "Uso e auditoria da IA",
-    "INTRO": "O que a IA fez nas conversas, quanto isso custou, a auditoria diária dos atendimentos e o histórico do que ela passou para a equipe.",
-    "GROUPS": {
-      "USAGE": "Uso",
-      "AUDIT": "Auditoria"
-    },
+    "INTRO": "A auditoria dos atendimentos, o que a IA fez nas conversas e em segundo plano, o histórico do que ela passou para a equipe e quanto isso custou.",
+    "CONFIGURE": "Configurar auditoria",
     "TABS": {
+      "SUMMARY": "Resumo do dia",
+      "CONVERSATIONS": "Conversas",
       "RUNS": "Execuções",
-      "BACKGROUND": "Em segundo plano",
-      "COSTS": "Custos e uso"
+      "HISTORY": "Histórico",
+      "COSTS": "Custos"
+    },
+    "RUN_VIEWS": {
+      "LABEL": "Mostrar",
+      "MESSAGES": "Mensagens",
+      "BACKGROUND": "Em segundo plano"
     },
     "HELP": {
+      "SUMMARY": "Nota geral do dia, nota de cada critério, cada atendente com dicas para melhorar, as conversas com nota baixa e a evolução das notas.",
+      "CONVERSATIONS": "As conversas respondidas a partir de uma data e a auditoria de cada uma. Audite as que ainda não têm auditoria ou marque uma para ser auditada de novo.",
       "RUNS": "O que a IA fez com cada mensagem de cliente, por que falhou e o que fazer. Conversas que já estavam com uma pessoa não aparecem.",
-      "BACKGROUND": "Trabalho da IA que não é resposta a cliente: leitura diária das conversas para aprendizados, revisões, classificações e sugestões. Com início, fim, itens, tokens e custo.",
+      "BACKGROUND": "Trabalho da IA que não é resposta a cliente: leitura diária das conversas para aprendizados, revisões, auditorias, classificações e sugestões. Com início, fim, itens, tokens e custo.",
+      "HISTORY": "O que a IA passou para a equipe e já terminou: conversas devolvidas à IA, casos resolvidos e alertas de gasto encerrados, com o link de cada conversa.",
       "COSTS": "Quanto a IA gastou neste mês, as últimas chamadas e um limite mensal opcional."
     }
   },
@@ -363,6 +370,7 @@
       "SELF_LEARNING": "Leitura das conversas para aprendizados",
       "INSTRUCTION_COACH": "Revisão do que a IA não resolveu",
       "DAILY_AUDIT": "Auditoria dos atendimentos",
+      "AUDIT_ON_DEMAND": "Auditoria por período",
       "WEB_SEARCH": "Buscas na web",
       "CONVERSATION_CLASSIFIER": "Etiqueta e prioridade das conversas",
       "CLASSIFY_REPLY": "Respostas de follow-up",
