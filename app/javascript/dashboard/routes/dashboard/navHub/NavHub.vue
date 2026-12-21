@@ -12,7 +12,7 @@ import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
 import Icon from 'next/icon/Icon.vue';
 import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
 import { hubSections, isNavHub } from 'dashboard/helper/navigationHubs';
-import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { useTwilioDialer } from 'dashboard/composables/useTwilioDialer';
 
 const route = useRoute();
 const router = useRouter();
@@ -20,7 +20,7 @@ const { t } = useI18n();
 const { shouldShow } = usePolicy();
 const { accountScopedRoute } = useAccount();
 const currentRole = useMapGetter('getCurrentRole');
-const inboxes = useMapGetter('inboxes/getInboxes');
+const { canOpenDialer, openDialer } = useTwilioDialer();
 
 const hub = computed(() =>
   isNavHub(route.params.hub) ? route.params.hub : 'crm'
@@ -29,10 +29,24 @@ const hubKey = computed(() => hub.value.toUpperCase());
 
 const targetOf = item => accountScopedRoute(item.route, {}, item.query);
 
-const linkOf = item =>
-  item.href
-    ? { href: item.href, target: '_blank', rel: 'noopener' }
-    : { to: targetOf(item) };
+// What the card is: a window (button), an address outside the app or a page.
+const cardElement = item => {
+  if (item.opensDialer)
+    return {
+      is: 'button',
+      attributes: {
+        type: 'button',
+        'aria-haspopup': 'dialog',
+        onClick: () => openDialer(),
+      },
+    };
+  if (item.href)
+    return {
+      is: 'a',
+      attributes: { href: item.href, target: '_blank', rel: 'noopener' },
+    };
+  return { is: RouterLink, attributes: { to: targetOf(item) } };
+};
 
 // Same rule as the sidebar: an attendant gets the audit card only when the
 // administrator shares the summary. Asked only on the AI group; a failure
@@ -53,11 +67,6 @@ watch(
   { immediate: true }
 );
 
-// Same rule as the sidebar: the Discador only with a Twilio voice inbox.
-const hasTwilioVoiceInboxes = computed(() =>
-  inboxes.value.some(inbox => inbox.channel_type === INBOX_TYPES.TWILIO_VOICE)
-);
-
 const canOpen = item => {
   if (item.href) return true;
   if (
@@ -67,7 +76,7 @@ const canOpen = item => {
   ) {
     return false;
   }
-  if (item.needsTwilioVoice && !hasTwilioVoiceInboxes.value) return false;
+  if (item.opensDialer && !canOpenDialer.value) return false;
   if (!router.hasRoute(item.route)) return false;
   const { meta = {} } = router.resolve(targetOf(item));
   return shouldShow(
@@ -92,7 +101,7 @@ const sections = computed(() =>
     items: items.map(cardOf).map(item => ({
       ...item,
       id: item.key,
-      link: linkOf(item),
+      element: cardElement(item),
       // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
       title: t(`NAV_HUB.ITEMS.${item.key}.TITLE`),
       // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
@@ -142,9 +151,9 @@ const homeRoute = computed(() => accountScopedRoute('home'));
       <ul class="grid gap-3 p-0 m-0 list-none sm:grid-cols-2 lg:grid-cols-3">
         <li v-for="item in group.items" :key="item.id" class="flex min-w-0">
           <component
-            :is="item.href ? 'a' : RouterLink"
-            v-bind="item.link"
-            class="flex flex-1 gap-3 min-w-0 p-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-container bg-n-card hover:bg-n-alpha-1 focus-visible:outline-n-brand"
+            :is="item.element.is"
+            v-bind="item.element.attributes"
+            class="flex flex-1 gap-3 min-w-0 p-4 text-start rounded-xl outline outline-1 -outline-offset-1 outline-n-container bg-n-card hover:bg-n-alpha-1 focus-visible:outline-n-brand"
           >
             <Icon
               :icon="item.icon"

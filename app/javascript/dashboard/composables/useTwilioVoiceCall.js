@@ -42,6 +42,9 @@ const state = reactive({
   active: null,
   now: Date.now(),
   error: '',
+  // Why the last "Ligar" did not start. The widget clears `error` once shown;
+  // this one stays for the Discador, until the next "Ligar".
+  dialError: '',
 });
 
 let device = null;
@@ -278,6 +281,7 @@ const dial = async ({
   const { session, ensureCurrent } = newSession();
 
   state.error = '';
+  state.dialError = '';
   state.active = {
     call: {
       inbox_id: inboxId,
@@ -312,6 +316,7 @@ const dial = async ({
     const cancelled = error?.message === 'cancelled';
     if (!cancelled) {
       state.error = dialErrorCode(error);
+      state.dialError = state.error;
       finishActive();
     }
     // A call created at the server must not stay "dialing" if the browser gave up.
@@ -547,6 +552,7 @@ export const resetTwilioVoiceCallState = () => {
   state.incoming = [];
   state.active = null;
   state.error = '';
+  state.dialError = '';
   state.now = Date.now();
 };
 

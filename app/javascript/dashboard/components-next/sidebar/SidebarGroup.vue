@@ -16,6 +16,9 @@ const props = defineProps({
   icon: { type: [String, Object, Function], default: null },
   to: { type: Object, default: null },
   activeOn: { type: Array, default: () => [] },
+  // Opens a window over the current screen instead of going to `to`, which then
+  // only tells who may see the item.
+  action: { type: Function, default: null },
   children: { type: Array, default: undefined },
   getterKeys: { type: Object, default: () => ({}) },
 });
@@ -142,7 +145,7 @@ const isLastVisibleChild = child => {
 };
 
 const isActive = computed(() => {
-  if (props.to) {
+  if (props.to && !props.action) {
     if (route.path === resolvePath(props.to)) return true;
 
     return props.activeOn.includes(route.name);
@@ -198,9 +201,15 @@ const hasActiveChild = computed(() => {
 });
 
 // Groups that only hold children link to their first accessible child
-const linkTo = computed(() => props.to ?? accessibleItems.value[0]?.to);
+const linkTo = computed(() =>
+  props.action ? null : (props.to ?? accessibleItems.value[0]?.to)
+);
 
 const toggleTrigger = () => {
+  if (props.action) {
+    props.action();
+    return;
+  }
   if (!hasChildren.value && props.to) {
     router.push(props.to);
   } else if (
@@ -267,6 +276,9 @@ watch(
             'text-n-slate-11 hover:bg-n-alpha-2': !isActive && !hasActiveChild,
           }"
           :title="label"
+          :aria-label="label"
+          :aria-haspopup="action ? 'dialog' : null"
+          @click="action?.()"
         >
           <Icon v-if="icon" :icon="icon" class="size-4" />
         </component>
@@ -290,6 +302,7 @@ watch(
         :name
         :label
         :to="linkTo"
+        :opens-dialog="Boolean(action)"
         :getter-keys="getterKeys"
         :is-active="isActive"
         :has-active-child="hasActiveChild"

@@ -8,6 +8,7 @@ const props = defineProps({
   to: { type: [Object, String], default: '' },
   label: { type: String, default: '' },
   icon: { type: [String, Object], default: '' },
+  opensDialog: { type: Boolean, default: false },
   expandable: { type: Boolean, default: false },
   isExpanded: { type: Boolean, default: false },
   isActive: { type: Boolean, default: false },
@@ -28,8 +29,17 @@ const count = computed(() =>
 // the in-app toggle instead of following the href.
 const href = computed(() => (props.to ? router.resolve(props.to).href : null));
 
+const tag = computed(() => {
+  if (props.opensDialog) return 'button';
+  return props.to ? 'a' : 'div';
+});
+
 const onClick = event => {
-  if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
+  if (
+    !props.opensDialog &&
+    (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey)
+  )
+    return;
   event.preventDefault();
   emit('toggle');
 };
@@ -37,13 +47,16 @@ const onClick = event => {
 
 <template>
   <component
-    :is="to ? 'a' : 'div'"
+    :is="tag"
     class="flex items-center gap-2 px-1.5 py-1 rounded-lg h-8 min-w-0"
-    role="button"
+    :role="opensDialog ? null : 'button'"
+    :type="opensDialog ? 'button' : null"
+    :aria-haspopup="opensDialog ? 'dialog' : null"
     draggable="false"
     :href="href"
     :title="label"
     :class="{
+      'w-full text-start': opensDialog,
       'text-n-slate-12 bg-n-alpha-2 font-medium': isActive && !hasActiveChild,
       'text-n-slate-12 font-medium': hasActiveChild,
       'text-n-slate-11 hover:bg-n-alpha-2': !isActive && !hasActiveChild,

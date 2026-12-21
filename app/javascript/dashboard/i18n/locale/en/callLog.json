@@ -5,6 +5,7 @@
     "CAPTION": "List of calls",
     "SEARCH": "Search name, phone or #12",
     "REFRESH": "Refresh the list",
+    "OPEN_DIALER": "Open the dialer",
     "OPEN_REPORT": "Open the calls report",
     "OPEN_LIST": "See all calls",
     "ERROR": "The calls could not be loaded.",
@@ -95,6 +96,7 @@
       "SHORTEST": "Shortest"
     },
     "MENU": {
+      "CALL_BACK": "Call back",
       "CONVERSATION": "Open conversation",
       "CONTACT": "View contact"
     },
