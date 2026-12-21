@@ -4,7 +4,7 @@ import {
   usePageCommands,
   recordCommands,
 } from 'dashboard/modules/command-bar/composables/usePageCommands';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onActivated, ref } from 'vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import { useI18n } from 'vue-i18n';
 import { picoSearch } from '@chatwoot/pico-search';
@@ -54,7 +54,8 @@ const uiFlags = computed(() => getters['agents/getUIFlags'].value);
 const currentUserId = computed(() => getters.getCurrentUserID.value);
 const customRoles = useMapGetter('customRole/getCustomRoles');
 
-onMounted(() => {
+// The page is kept alive, and the roles may have changed in the meantime.
+onActivated(() => {
   store.dispatch('agents/get');
   store.dispatch('customRole/getCustomRole');
 });
@@ -173,7 +174,7 @@ usePageCommands(() => [
 
 <template>
   <SettingsLayout
-    :is-loading="uiFlags.isFetching"
+    :is-loading="uiFlags.isFetching && !agentList.length"
     :loading-message="$t('AGENT_MGMT.LOADING')"
     :no-records-found="!agentList.length"
     :no-records-message="$t('AGENT_MGMT.LIST.404')"

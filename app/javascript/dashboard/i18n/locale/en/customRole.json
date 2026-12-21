@@ -39,7 +39,7 @@
       "CONVERSATION_EXPORT": "Creates a file with the whole conversation.",
       "CONVERSATION_DELETE": "Deletes the conversation for the whole team. This cannot be undone.",
       "CONTACT_VIEW": "Opens the Contacts and Companies pages and finds contacts in search. Without it, sees only the contact of the conversations they can open.",
-      "CONTACT_EDIT": "Changes details, labels and notes. To create contacts, they also need to see the list.",
+      "CONTACT_EDIT": "Changes details, labels and notes, and merges duplicate contacts into one. To create contacts, they also need to see the list.",
       "CONTACT_IMPORT": "Brings contacts from a spreadsheet. Needs to see the list.",
       "CONTACT_EXPORT": "Downloads the list as a spreadsheet, with phone and email. Needs to see the list.",
       "CONTACT_DELETE": "Deletes contacts and companies for the whole team. Needs to see the list."

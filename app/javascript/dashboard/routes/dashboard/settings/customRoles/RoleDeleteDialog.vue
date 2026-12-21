@@ -13,12 +13,18 @@ const store = useStore();
 const { t } = useI18n();
 
 const dialogRef = ref(null);
-const role = ref({});
+const openedRole = ref({});
 const replacementRole = ref(FIXED_AGENT);
 
 const uiFlags = useMapGetter('customRole/getUIFlags');
 const customRoles = useMapGetter('customRole/getCustomRoles');
 
+// Follows the list, so the dialog asks for a destination as soon as someone has the role.
+const role = computed(
+  () =>
+    customRoles.value.find(({ id }) => id === openedRole.value.id) ||
+    openedRole.value
+);
 const peopleCount = computed(() => role.value.people_count || 0);
 const replacements = computed(() => [
   { value: FIXED_AGENT, label: t('CUSTOM_ROLE.FIXED.AGENT.NAME') },
@@ -28,7 +34,7 @@ const replacements = computed(() => [
 ]);
 
 const open = roleToDelete => {
-  role.value = roleToDelete;
+  openedRole.value = roleToDelete;
   replacementRole.value = FIXED_AGENT;
   dialogRef.value?.open();
 };

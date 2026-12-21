@@ -39,7 +39,7 @@
       "CONVERSATION_EXPORT": "Gera o arquivo com a conversa inteira.",
       "CONVERSATION_DELETE": "Apaga a conversa para toda a equipe. Não dá para desfazer.",
       "CONTACT_VIEW": "Abre as páginas Contatos e Empresas e acha contatos na busca. Sem isto, vê só o contato das conversas que pode abrir.",
-      "CONTACT_EDIT": "Muda dados, etiquetas e notas. Para criar contatos, precisa também ver a lista.",
+      "CONTACT_EDIT": "Muda dados, etiquetas e notas, e junta contatos repetidos em um só. Para criar contatos, precisa também ver a lista.",
       "CONTACT_IMPORT": "Traz contatos de uma planilha. Precisa ver a lista.",
       "CONTACT_EXPORT": "Baixa a lista em planilha, com telefone e e-mail. Precisa ver a lista.",
       "CONTACT_DELETE": "Apaga contatos e empresas para toda a equipe. Precisa ver a lista."
