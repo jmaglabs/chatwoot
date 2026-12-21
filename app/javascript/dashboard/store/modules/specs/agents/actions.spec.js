@@ -62,9 +62,11 @@ describe('#actions', () => {
       ]);
     });
     it('sends correct actions if API is error', async () => {
-      axios.patch.mockRejectedValue({ message: 'Incorrect header' });
+      axios.patch.mockRejectedValue({
+        response: { data: { error: 'The last administrator' } },
+      });
       await expect(actions.update({ commit }, agentList[0])).rejects.toThrow(
-        Error
+        'The last administrator'
       );
       expect(commit.mock.calls).toEqual([
         [types.default.SET_AGENT_UPDATING_STATUS, true],

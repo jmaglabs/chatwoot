@@ -1,4 +1,5 @@
 import AuthAPI from '../api/auth';
+import types from '../store/mutation-types';
 import BaseActionCableConnector from '../../shared/helpers/BaseActionCableConnector';
 import DashboardAudioNotificationHelper from './AudioAlerts/DashboardAudioNotificationHelper';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
@@ -47,6 +48,9 @@ class ActionCableConnector extends BaseActionCableConnector {
       'conversation.status_changed': this.onStatusChange,
       'user:logout': this.onLogout,
       'page:reload': this.onReload,
+      // The role of the person (Configurações > Funções) changed: what each screen shows too.
+      'account_user.access_changed': this.onReload,
+      'conversation.access_revoked': this.onConversationAccessRevoked,
       'assignee.changed': this.onAssigneeChanged,
       'conversation.typing_on': this.onTypingOn,
       'conversation.typing_off': this.onTypingOff,
@@ -412,6 +416,14 @@ class ActionCableConnector extends BaseActionCableConnector {
     this.app.$store.dispatch('updateConversation', data);
     this.fetchConversationStats();
     this.notifyWebmail(data);
+  };
+
+  // The conversation went to someone else and the role of the person no longer opens it.
+  onConversationAccessRevoked = ({ id }) => {
+    const { dispatch, commit, getters } = this.app.$store;
+    if (getters.getSelectedChat?.id === id) dispatch('clearSelectedState');
+    commit(types.DELETE_CONVERSATION, id);
+    this.fetchConversationStats();
   };
 
   onConversationUnreadCountChanged = () => {

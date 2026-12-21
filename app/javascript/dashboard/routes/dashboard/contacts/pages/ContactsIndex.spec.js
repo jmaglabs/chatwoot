@@ -5,6 +5,7 @@ import { withFullI18n } from 'test-i18n';
 import ContactAPI from 'dashboard/api/contacts';
 import BulkOperationsAPI from 'dashboard/api/bulkOperations';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { isAllowed } from 'dashboard/helper/permissionsHelper';
 import contacts from 'dashboard/store/modules/contacts';
 import { routes as contactRoutes } from '../routes';
 import ContactsIndex from './ContactsIndex.vue';
@@ -70,8 +71,7 @@ describe('ContactsIndex', () => {
 
   const visit = async (address, { permissions = ['administrator'] } = {}) => {
     usePolicy.mockReturnValue({
-      checkPermissions: wanted =>
-        wanted.some(permission => permissions.includes(permission)),
+      can: permission => isAllowed(permission, permissions),
     });
     router = createRouter({ history: createMemoryHistory(), routes: ROUTES });
     const store = createStore({

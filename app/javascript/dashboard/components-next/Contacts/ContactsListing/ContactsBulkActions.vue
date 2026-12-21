@@ -15,11 +15,11 @@ defineProps({
 const emit = defineEmits(['run']);
 
 const { t } = useI18n();
-const { checkPermissions } = usePolicy();
-const isAdmin = computed(() => checkPermissions(['administrator']));
+const { can } = usePolicy();
+const canEdit = computed(() => can('contact_edit'));
 
 const moreActions = computed(() => [
-  ...(isAdmin.value
+  ...(can('contact_export')
     ? [
         {
           key: 'export',
@@ -28,17 +28,22 @@ const moreActions = computed(() => [
         },
       ]
     : []),
-  { key: 'block', label: t('LISTING.BULK.BLOCK'), icon: 'i-lucide-ban' },
-  {
-    key: 'unblock',
-    label: t('LISTING.BULK.UNBLOCK'),
-    icon: 'i-lucide-circle-check',
-  },
+  ...(canEdit.value
+    ? [
+        { key: 'block', label: t('LISTING.BULK.BLOCK'), icon: 'i-lucide-ban' },
+        {
+          key: 'unblock',
+          label: t('LISTING.BULK.UNBLOCK'),
+          icon: 'i-lucide-circle-check',
+        },
+      ]
+    : []),
 ]);
 </script>
 
 <template>
   <BulkLabelPicker
+    v-if="canEdit"
     :label="t('LISTING.BULK.ADD_LABELS')"
     icon="i-lucide-tag"
     contact-labels-only
@@ -46,12 +51,14 @@ const moreActions = computed(() => [
     @apply="emit('run', { action: 'add_labels', labels: $event })"
   />
   <BulkLabelPicker
+    v-if="canEdit"
     :label="t('LISTING.BULK.REMOVE_LABELS')"
     icon="i-lucide-tags"
     :disabled="disabled"
     @apply="emit('run', { action: 'remove_labels', labels: $event })"
   />
   <RowMenu
+    v-if="moreActions.length"
     :items="moreActions"
     :label="t('LISTING.BULK.MORE')"
     show-label
@@ -59,7 +66,7 @@ const moreActions = computed(() => [
     @select="emit('run', { action: $event })"
   />
   <Button
-    v-if="isAdmin"
+    v-if="can('contact_delete')"
     :label="t('LISTING.BULK.DELETE')"
     icon="i-lucide-trash-2"
     variant="faded"

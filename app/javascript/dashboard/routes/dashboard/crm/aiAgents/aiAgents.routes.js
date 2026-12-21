@@ -161,7 +161,7 @@ export const routes = [
     path: 'ai-activity',
     name: ROUTES.ACTIVITY,
     meta: {
-      permissions: ['administrator', 'agent'],
+      permissions: ['administrator', 'agent', 'custom_role'],
       featureFlag: FEATURE_FLAGS.AI_AGENTS,
     },
     beforeEnter: keepActivityTab,

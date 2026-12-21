@@ -5,6 +5,7 @@ import { useStore } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { emitter } from 'shared/helpers/mitt';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useAccountModules } from 'dashboard/composables/useAccountModules';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useUISettings } from 'dashboard/composables/useUISettings';
@@ -35,6 +36,7 @@ const props = defineProps({
 const store = useStore();
 const { t } = useI18n();
 const { isModuleOn } = useAccountModules();
+const { can } = usePolicy();
 
 const [showEmailActionsModal, toggleEmailModal] = useToggle(false);
 const [showActionsDropdown, toggleDropdown] = useToggle(false);
@@ -117,7 +119,10 @@ const actionMenuItems = computed(() => {
   });
 
   // PDF record of the conversation (legal audit) and the list of past exports.
-  if (isModuleOn(FEATURE_FLAGS.CONVERSATION_PDF_EXPORT)) {
+  if (
+    isModuleOn(FEATURE_FLAGS.CONVERSATION_PDF_EXPORT) &&
+    can('conversation_export')
+  ) {
     items.push(
       {
         icon: 'i-lucide-file-down',

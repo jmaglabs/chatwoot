@@ -32,7 +32,7 @@ export const routes = [
   {
     path: 'crm/attendance',
     name: ATTENDANCE_ROUTE,
-    meta: { permissions: ['administrator', 'agent'] },
+    meta: { permissions: ['administrator', 'agent', 'custom_role'] },
     beforeEnter: leaveHistory,
     component: () => import('./CrmAttendancePage.vue'),
   },

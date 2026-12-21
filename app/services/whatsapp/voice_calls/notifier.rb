@@ -40,7 +40,10 @@ class Whatsapp::VoiceCalls::Notifier
 
   # Inbox members and administrators: the ones who can answer (User#assigned_inboxes). An inbox without
   # agents still rings for the administrators; everyone else sees the log line in the conversation.
+  # It does not ring for who cannot open the conversation of the call (Conversations::RoleScope).
   def recipient_tokens
+    return Conversations::Audience.new(@call.conversation, include_ids: [@call.agent_id]).tokens if @call.conversation
+
     member_ids = @call.inbox.inbox_members.select(:user_id)
     admin_ids = @call.account.account_users.where(role: :administrator).select(:user_id)
     User.where(id: member_ids).or(User.where(id: admin_ids)).pluck(:pubsub_token).compact

@@ -38,6 +38,7 @@ const records = computed(() => getters['auditlogs/getAuditLogs'].value);
 const uiFlags = computed(() => getters['auditlogs/getUIFlags'].value);
 const meta = computed(() => getters['auditlogs/getMeta'].value);
 const agentList = computed(() => getters['agents/getAgents'].value);
+const customRoles = computed(() => getters['customRole/getCustomRoles'].value);
 
 const searchQuery = ref(route.query.q ?? '');
 // The search term this page last put in the URL. Echoes of our own navigation
@@ -86,6 +87,11 @@ const clearFilters = () => {
 const actorLabel = (kind, userId) =>
   t(`AUDIT_LOGS.ACTOR.${kind.toUpperCase()}`, { id: userId });
 
+// A role deleted later keeps only its number.
+const roleName = id =>
+  customRoles.value.find(role => role.id === id)?.name ||
+  t('AUDIT_LOGS.CUSTOM_ROLE.DELETED_ROLE', { id });
+
 const generateLogText = auditLogItem => {
   const raw = generateTranslationPayload(
     auditLogItem,
@@ -95,8 +101,10 @@ const generateLogText = auditLogItem => {
   );
   const payload =
     auditLogItem.auditable_type === 'AccountUser'
-      ? localizeAccountUserPayload(raw, word =>
-          t(`AUDIT_LOGS.ACCOUNT_USER_VALUES.${word}`)
+      ? localizeAccountUserPayload(
+          raw,
+          word => t(`AUDIT_LOGS.ACCOUNT_USER_VALUES.${word}`),
+          roleName
         )
       : raw;
   const translationKey = generateLogActionKey(auditLogItem, agentList.value);
@@ -162,6 +170,7 @@ watch(
 
 onMounted(() => {
   store.dispatch('agents/get');
+  store.dispatch('customRole/getCustomRole');
   fetchAuditLogs();
 });
 </script>

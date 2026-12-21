@@ -3,6 +3,7 @@ import { reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useRoute } from 'vue-router';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 
 import Editor from 'dashboard/components-next/Editor/Editor.vue';
@@ -13,6 +14,8 @@ import ContactNoteItem from './components/ContactNoteItem.vue';
 const { t } = useI18n();
 const store = useStore();
 const route = useRoute();
+const { can } = usePolicy();
+const canEdit = computed(() => can('contact_edit'));
 
 const state = reactive({
   message: '',
@@ -33,7 +36,7 @@ const getWrittenBy = note => {
 };
 
 const onAdd = content => {
-  if (!content) return;
+  if (!content || !canEdit.value) return;
   const { contactId } = route.params;
   store.dispatch('contactNotes/create', { content, contactId });
   state.message = '';
@@ -57,6 +60,7 @@ useKeyboardEvents(keyboardEvents);
 <template>
   <div class="flex flex-col gap-6">
     <Editor
+      v-if="canEdit"
       v-model="state.message"
       :placeholder="t('CONTACTS_LAYOUT.SIDEBAR.NOTES.PLACEHOLDER')"
       focus-on-mount
@@ -90,7 +94,7 @@ useKeyboardEvents(keyboardEvents);
         class="mx-6 py-4"
         :note="note"
         :written-by="getWrittenBy(note)"
-        allow-delete
+        :allow-delete="canEdit"
         @delete="onDelete"
       />
     </div>

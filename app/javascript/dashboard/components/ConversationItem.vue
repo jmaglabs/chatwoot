@@ -2,7 +2,7 @@
 import { computed, ref, watch, inject } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMediaQuery } from '@vueuse/core';
-import { useAdmin } from 'dashboard/composables/useAdmin';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import wootConstants from 'dashboard/constants/globals';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { frontendURL, conversationUrl } from 'dashboard/helper/URLHelper';
@@ -24,7 +24,7 @@ const props = defineProps({
 
 const router = useRouter();
 const store = useStore();
-const { isAdmin } = useAdmin();
+const { can } = usePolicy();
 
 // Swipe actions only on touch screens narrower than the large breakpoint.
 const isNarrowTouchScreen = useMediaQuery(
@@ -246,7 +246,7 @@ const onSwipeDelete = () => {
     enabled
     :is-resolved="isResolved"
     :has-unread="hasUnreadMessages"
-    :can-delete="isAdmin"
+    :can-delete="can('conversation_delete')"
     @more="openContextMenuAt"
     @long-press="openContextMenuAt"
     @toggle-status="onSwipeToggleStatus"

@@ -26,7 +26,7 @@ const ROUTE_META = {
   },
   contacts_dashboard_index: {
     featureFlag: MOCK_FEATURE_FLAGS.CRM,
-    permissions: ['administrator', 'agent', 'contact_manage'],
+    permissions: ['administrator', 'agent', 'contact_view'],
   },
   agent_list: {
     featureFlag: MOCK_FEATURE_FLAGS.AGENT_MANAGEMENT,

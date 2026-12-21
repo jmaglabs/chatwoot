@@ -17,12 +17,16 @@ class Conversations::PermissionFilterService
   private
 
   def accessible_conversations
+    Conversations::RoleScope.new(account_user).apply(inbox_conversations)
+  end
+
+  def inbox_conversations
     return hinted_accessible_conversations if @plan_hint_selective_filter
 
     conversations.where(inbox: user.inboxes.where(account_id: account.id))
   end
 
-  # Same rows as accessible_conversations. `inbox_id + 0` keeps the planner from
+  # Same rows as the plain inbox filter. `inbox_id + 0` keeps the planner from
   # driving the query through an inbox scan, which it grossly misestimates when a
   # highly selective filter (e.g. labels) is present on large accounts (CW-7787).
   def hinted_accessible_conversations
@@ -37,7 +41,7 @@ class Conversations::PermissionFilterService
   end
 
   def account_user
-    AccountUser.find_by(account_id: account.id, user_id: user.id)
+    @account_user ||= AccountUser.find_by(account_id: account.id, user_id: user.id)
   end
 
   def user_role

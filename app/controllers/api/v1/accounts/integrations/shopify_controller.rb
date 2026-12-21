@@ -92,6 +92,7 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
   end
 
   def validate_contact
+    authorize contact, :show? if contact
     return unless contact.blank? || (contact.email.blank? && contact.phone_number.blank?)
 
     render json: { error: 'Contact information missing' },

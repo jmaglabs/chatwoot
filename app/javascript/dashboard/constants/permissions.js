@@ -1,13 +1,16 @@
-export const AVAILABLE_CUSTOM_ROLE_PERMISSIONS = [
+// Access of the fixed Agent role, by the keys an account role can hold
+// (CustomRole::AGENT_PERMISSIONS on the server).
+export const AGENT_PERMISSIONS = [
   'conversation_manage',
-  'conversation_unassigned_manage',
-  'conversation_participating_manage',
-  'contact_manage',
-  'report_manage',
-  'knowledge_base_manage',
+  'conversation_export',
+  'contact_view',
+  'contact_edit',
 ];
 
 export const ROLES = ['agent', 'administrator'];
+
+// Areas the account roles do not limit yet: everyone of the account.
+export const EVERYONE = [...ROLES, 'custom_role'];
 
 export const CONVERSATION_PERMISSIONS = [
   'conversation_manage',
@@ -23,7 +26,7 @@ export const CONVERSATION_UNASSIGNED_PERMISSIONS =
 export const CONVERSATION_PARTICIPATING_PERMISSIONS =
   'conversation_participating_manage';
 
-export const CONTACT_PERMISSIONS = 'contact_manage';
+export const CONTACT_PERMISSIONS = 'contact_view';
 
 export const REPORTS_PERMISSIONS = 'report_manage';
 
@@ -44,10 +47,6 @@ export const ASSIGNEE_TYPE_TAB_PERMISSIONS = {
   },
   all: {
     count: 'allCount',
-    permissions: [
-      ...ROLES,
-      MANAGE_ALL_CONVERSATION_PERMISSIONS,
-      CONVERSATION_PARTICIPATING_PERMISSIONS,
-    ],
+    permissions: [...ROLES, ...CONVERSATION_PERMISSIONS],
   },
 };

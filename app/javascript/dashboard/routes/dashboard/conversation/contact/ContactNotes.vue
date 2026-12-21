@@ -1,6 +1,7 @@
 <script setup>
 import { watch, computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 
@@ -15,6 +16,8 @@ const props = defineProps({
 
 const { t } = useI18n();
 const store = useStore();
+const { can } = usePolicy();
+const canEdit = computed(() => can('contact_edit'));
 const currentUser = useMapGetter('getCurrentUser');
 const uiFlags = useMapGetter('contactNotes/getUIFlags');
 const notesByContact = useMapGetter('contactNotes/getAllNotesByContactId');
@@ -98,7 +101,7 @@ watch(
 
 <template>
   <div>
-    <div class="px-4 pt-3 pb-2">
+    <div v-if="canEdit" class="px-4 pt-3 pb-2">
       <NextButton
         ghost
         xs
@@ -125,7 +128,7 @@ watch(
         class="py-4 last-of-type:border-b-0 px-4"
         :note="note"
         :written-by="getWrittenBy(note)"
-        allow-delete
+        :allow-delete="canEdit"
         collapsible
         @delete="onDelete"
       />

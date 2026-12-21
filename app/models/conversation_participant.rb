@@ -29,6 +29,7 @@ class ConversationParticipant < ApplicationRecord
 
   before_validation :ensure_account_id
   after_commit :invalidate_filtered_unread_count_visibility, on: [:create, :destroy]
+  after_destroy_commit -> { Conversations::Audience.new(conversation).announce_revoked }, unless: :destroyed_by_association
 
   private
 

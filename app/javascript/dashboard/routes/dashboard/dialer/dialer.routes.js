@@ -12,7 +12,7 @@ export const routes = [
     name: TWILIO_DIALER_ROUTE,
     meta: {
       featureFlag: FEATURE_FLAGS.CHANNEL_TWILIO,
-      permissions: ['administrator', 'agent'],
+      permissions: ['administrator', 'agent', 'custom_role'],
     },
     component: () => import('./TwilioDialerPage.vue'),
   },

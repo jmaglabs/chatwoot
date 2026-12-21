@@ -3,6 +3,9 @@ import { createStore } from 'vuex';
 import ConversationItem from '../ConversationItem.vue';
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountId: { value: 1 } }),
+}));
 
 const setTouchPhone = isTouchPhone => {
   window.matchMedia = vi.fn().mockImplementation(query => ({
@@ -15,15 +18,15 @@ const setTouchPhone = isTouchPhone => {
   }));
 };
 
-const buildStore = role =>
+const buildStore = permissions =>
   createStore({
     getters: {
+      getCurrentUser: () => ({ accounts: [{ id: 1, permissions }] }),
       getSelectedChat: () => ({ id: 99 }),
       'inboxes/getInboxes': () => [{ id: 1 }],
       'inboxes/getInbox': () => () => ({ id: 1 }),
       getSelectedInbox: () => null,
       getCurrentAccountId: () => 1,
-      getCurrentRole: () => role,
       'contacts/getContact': () => () => ({ name: 'Contato Teste' }),
     },
   });
@@ -45,7 +48,7 @@ const injected = () => ({
 });
 
 const mountItem = ({
-  role = 'administrator',
+  permissions = ['administrator'],
   source = {},
   props = {},
 } = {}) => {
@@ -62,7 +65,7 @@ const mountItem = ({
       },
       ...props,
     },
-    global: { plugins: [buildStore(role)], provide },
+    global: { plugins: [buildStore(permissions)], provide },
   });
   return { wrapper, provide };
 };
@@ -81,12 +84,16 @@ describe('ConversationItem swipe actions', () => {
     );
   });
 
-  it('wraps the card on a touch phone and shows Delete only to admins', () => {
+  it('wraps the card on a touch phone and shows Delete only to who can delete', () => {
     setTouchPhone(true);
     expect(swipeRow(mountItem().wrapper).props('canDelete')).toBe(true);
+    const canDelete = permissions =>
+      swipeRow(mountItem({ permissions }).wrapper).props('canDelete');
+    expect(canDelete(['agent'])).toBe(false);
+    expect(canDelete(['custom_role', 'conversation_manage'])).toBe(false);
     expect(
-      swipeRow(mountItem({ role: 'agent' }).wrapper).props('canDelete')
-    ).toBe(false);
+      canDelete(['custom_role', 'conversation_manage', 'conversation_delete'])
+    ).toBe(true);
   });
 
   it('does not swipe the expanded cards', () => {
