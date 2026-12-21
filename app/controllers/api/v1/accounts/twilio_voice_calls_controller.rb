@@ -109,9 +109,10 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
     @transfer_service ||= TwilioVoice::Transfer.new(@call)
   end
 
-  # Received calls still ringing, plus the ones being transferred to this agent.
+  # Received calls still ringing (for this agent, when a menu key rings only a team or a person),
+  # plus the ones being transferred to this agent.
   def waiting_for_agent(calls)
-    ringing = calls.inbound.ringing_since(Channel::TwilioVoice::RING_SECONDS.max.seconds.ago)
+    ringing = calls.inbound.ringing_since(Channel::TwilioVoice::RING_SECONDS.max.seconds.ago).ringing_for(Current.user.id)
     ringing.or(calls.merge(TwilioVoiceCall.transfer_ringing.transferring_to(Current.user.id)))
   end
 
@@ -167,7 +168,7 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
   # Atomic: only one agent moves a ringing call to `accepting`.
   def claim_call
     claimed = @call.with_lock do
-      next false unless @call.inbound? && @call.ringing?
+      next false unless @call.inbound? && @call.ringing? && @call.rings_for?(Current.user)
 
       @call.update!(status: 'accepting', agent: Current.user, details: @call.details.merge('accepted_at' => Time.current.to_i))
     end

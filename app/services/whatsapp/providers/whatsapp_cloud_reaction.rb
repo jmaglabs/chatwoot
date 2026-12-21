@@ -8,6 +8,10 @@ module Whatsapp::Providers::WhatsappCloudReaction
     true
   end
 
+  def reaction_status_by_webhook?
+    true
+  end
+
   # emoji nil removes the reaction. Returns the id of the reaction; its "sent" or "failed" comes by webhook.
   # https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/reaction-messages
   def send_reaction(identifier, message_id, emoji)

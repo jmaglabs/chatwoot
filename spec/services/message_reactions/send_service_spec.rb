@@ -28,7 +28,7 @@ describe MessageReactions::SendService do
   end
 
   def expect_refusal(key, &)
-    expect(&).to raise_error(MessageReactions::Refused, I18n.t("message_reactions.errors.#{key}"))
+    expect(&).to raise_error(MessageReactions::Refused, I18n.t("message_reactions.errors.#{key}", days: 30))
   end
 
   it 'sends exactly what Meta asks and keeps who reacted' do

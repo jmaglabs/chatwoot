@@ -39,6 +39,16 @@ class Whatsapp::Providers::BaseService
     false
   end
 
+  # WhatsApp does not deliver a reaction to an older message.
+  def reaction_max_age
+    30.days
+  end
+
+  # Whether the provider says later, by webhook, if the reaction was sent.
+  def reaction_status_by_webhook?
+    false
+  end
+
   def validate_provider_config
     raise 'Overwrite this method in child class'
   end

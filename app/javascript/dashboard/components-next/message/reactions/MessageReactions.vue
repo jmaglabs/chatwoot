@@ -15,6 +15,7 @@ const props = defineProps({
   // The emoji the company has on the message now.
   current: { type: String, default: '' },
   canReact: { type: Boolean, default: false },
+  allowed: { type: Array, default: () => [] },
   alignEnd: { type: Boolean, default: false },
 });
 
@@ -89,7 +90,11 @@ defineExpose({ react });
     <div
       class="p-1 shadow-xl rounded-xl bg-n-background outline outline-1 outline-n-weak"
     >
-      <ReactionPicker :current="current" @select="selectAndClose" />
+      <ReactionPicker
+        :current="current"
+        :allowed="allowed"
+        @select="selectAndClose"
+      />
     </div>
   </FloatingMenu>
 </template>

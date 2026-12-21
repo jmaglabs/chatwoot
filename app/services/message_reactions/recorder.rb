@@ -12,20 +12,22 @@ class MessageReactions::Recorder
   # emoji nil: the reaction was removed.
   def received(emoji:, source_id:, reacted_at:)
     change do |reaction|
-      next if reaction.source_id == source_id || older?(reaction, reacted_at)
+      next if reaction.source_id == source_id || older?(reaction, reacted_at) || own_echo?(reaction, emoji)
 
       reaction.assign_attributes(emoji: emoji, confirmed_emoji: emoji, user: nil, confirmed_user: nil,
                                  status: :sent, error: nil, source_id: source_id, reacted_at: reacted_at)
     end
   end
 
-  # A reaction made here. The block delivers it and returns its id in the channel; when it raises, nothing changes.
-  def send_out(emoji:, user:)
+  # A reaction made here. The block delivers it and returns its id in the channel, if it has one; when it raises,
+  # nothing changes. status: :pending when the channel still has to say whether it was sent.
+  def send_out(emoji:, user:, status: :pending)
     change do |reaction|
       next if reaction.emoji == emoji
 
       source_id = yield
-      reaction.assign_attributes(emoji: emoji, user: user, status: :pending, error: nil, source_id: source_id, reacted_at: Time.current)
+      reaction.assign_attributes(emoji: emoji, user: user, status: status, error: nil, source_id: source_id, reacted_at: Time.current)
+      reaction.assign_attributes(confirmed_emoji: emoji, confirmed_user: user) if reaction.sent?
     end
   end
 
@@ -67,6 +69,11 @@ class MessageReactions::Recorder
   # The time of the channel comes in whole seconds.
   def older?(reaction, reacted_at)
     reaction.reacted_at.present? && reacted_at.to_i < reaction.reacted_at.to_i
+  end
+
+  # The reaction of someone of the team coming back from a channel that gave it no id when it was sent.
+  def own_echo?(reaction, emoji)
+    reaction.user_id.present? && reaction.sent? && reaction.source_id.nil? && reaction.emoji == emoji
   end
 
   # Who acted: on a failure, the one whose reaction did not get there, not the one it goes back to.

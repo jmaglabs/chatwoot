@@ -7092,7 +7092,7 @@
         ],
         "operationId": "reagir-a-mensagem",
         "summary": "Reagir a uma mensagem",
-        "description": "Coloca um emoji na mensagem recebida do cliente, no WhatsApp oficial. A empresa tem uma reação por mensagem; um novo emoji troca o anterior. Não cria mensagem nem reabre a conversa. O WhatsApp só aceita dentro das 24 horas da última mensagem do cliente e em mensagens de até 30 dias.",
+        "description": "Coloca um emoji na mensagem recebida do cliente, em caixas de WhatsApp (oficial e por QR code), Instagram e Telegram. A empresa tem uma reação por mensagem; um novo emoji troca o anterior. Não cria mensagem nem reabre a conversa. WhatsApp oficial e Instagram só aceitam dentro das 24 horas da última mensagem do cliente. No WhatsApp, a mensagem pode ter até 30 dias (7 dias na Uazapi). O Telegram só aceita alguns emojis, listados em `message_reaction_limits` da caixa.",
         "x-new": true,
         "x-permission": "agent",
         "security": [
@@ -7166,7 +7166,7 @@
                               "object",
                               "null"
                             ],
-                            "description": "Quem da equipe reagiu. Vazio para o cliente e para reação feita no aplicativo do WhatsApp",
+                            "description": "Quem da equipe reagiu. Vazio para o cliente e para reação feita no celular da empresa",
                             "properties": {
                               "id": {
                                 "type": "integer",
@@ -7290,7 +7290,7 @@
                               "object",
                               "null"
                             ],
-                            "description": "Quem da equipe reagiu. Vazio para o cliente e para reação feita no aplicativo do WhatsApp",
+                            "description": "Quem da equipe reagiu. Vazio para o cliente e para reação feita no celular da empresa",
                             "properties": {
                               "id": {
                                 "type": "integer",

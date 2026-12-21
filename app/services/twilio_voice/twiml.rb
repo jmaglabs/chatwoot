@@ -6,6 +6,10 @@
 #   dial_number(call)     agent's browser calls the customer's number with the inbox number as caller ID
 #   ai_stream(call, token) the AI answers: Twilio streams the audio to TwilioVoice::Ai::StreamEndpoint; when the
 #                         stream ends Twilio asks the <Connect action> (TwilioVoice::Ai::Done) what comes next
+#   menu(call, menu, step:, prefix:)
+#                         "Menu de atendimento": the greeting inside a one-key <Gather>; its action
+#                         (TwilioVoice::MenuFlow#answer) gets the key, or nothing after the timeout
+#   say_and_hangup(text, locale) a message of the menu, then hang up
 #   unavailable(locale)   nobody answered: short message, then hang up
 #   hangup / reject
 module TwilioVoice::Twiml
@@ -55,11 +59,34 @@ module TwilioVoice::Twiml
   end
 
   def unavailable(locale)
-    voice, language = VOICES.fetch(locale.to_s.split(/[-_]/).first, VOICES['en'])
+    say_and_hangup(I18n.with_locale(locale) { I18n.t('twilio_voice_calls.unavailable') }, locale)
+  end
+
+  # actionOnEmptyResult: the action also hears "nothing was pressed", so retries and the fallback are decided there.
+  # The <Redirect> after it is the same answer in case Twilio ever goes on to the next verb.
+  def menu(call, menu, step:, prefix: nil)
+    voice, language = voice_for(TwilioVoice::Notifier.new(call).locale)
+    url = call.channel.callback_url('menu', call, menu_id: menu.id, step: step)
     response do |twiml|
-      twiml.say(message: I18n.with_locale(locale) { I18n.t('twilio_voice_calls.unavailable') }, voice: voice, language: language)
+      twiml.gather(input: 'dtmf', num_digits: 1, timeout: menu.timeout_seconds, action: url, method: 'POST',
+                   action_on_empty_result: true) do |gather|
+        gather.say(message: prefix, voice: voice, language: language) if prefix.present?
+        gather.say(message: menu.greeting, voice: voice, language: language)
+      end
+      twiml.redirect(url, method: 'POST')
+    end
+  end
+
+  def say_and_hangup(text, locale)
+    voice, language = voice_for(locale)
+    response do |twiml|
+      twiml.say(message: text, voice: voice, language: language) if text.present?
       twiml.hangup
     end
+  end
+
+  def voice_for(locale)
+    VOICES.fetch(locale.to_s.split(/[-_]/).first, VOICES['en'])
   end
 
   def hangup
