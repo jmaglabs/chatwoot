@@ -88,6 +88,10 @@
         "TITLE": "Anúncios",
         "DESCRIPTION": "Cada anúncio que trouxe conversa, pelo ID, com contatos, leads e vendas."
       },
+      "BLACKLIST": {
+        "TITLE": "Blacklist",
+        "DESCRIPTION": "Pessoas que não recebem nada da sua conta: mensagens, campanhas ou ligações."
+      },
       "COMPANIES": {
         "TITLE": "Empresas",
         "DESCRIPTION": "Cadastro B2B: as empresas em que seus contatos trabalham."

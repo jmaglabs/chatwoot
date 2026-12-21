@@ -15,6 +15,8 @@ class Macros::ExecutionService < ActionService
 
   def execute_action(action)
     action = action.with_indifferent_access
+    return if stopped_by_blacklist?(action[:action_name], :macro)
+
     send(action[:action_name], action[:action_params])
   rescue StandardError => e
     ChatwootExceptionTracker.new(e, account: @account).capture_exception

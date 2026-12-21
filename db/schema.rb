@@ -859,6 +859,26 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_07_100000) do
     t.index ["name", "account_id"], name: "index_companies_on_name_and_account_id"
   end
 
+  create_table "contact_blacklist_entries", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "contact_id"
+    t.bigint "created_by_id"
+    t.string "reason", limit: 500
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_contact_blacklist_entries_on_account_id_and_created_at"
+    t.index ["contact_id"], name: "index_contact_blacklist_entries_on_contact_id", unique: true
+    t.index ["created_by_id"], name: "index_contact_blacklist_entries_on_created_by_id"
+  end
+
+  create_table "contact_blacklist_identities", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "contact_blacklist_entry_id", null: false
+    t.string "digest", limit: 64, null: false
+    t.index ["account_id", "digest"], name: "index_contact_blacklist_identities_on_account_id_and_digest"
+    t.index ["contact_blacklist_entry_id", "digest"], name: "index_contact_blacklist_identities_on_entry_and_digest", unique: true
+  end
+
   create_table "contact_identity_signing_keys", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "inbox_id", null: false
@@ -3570,6 +3590,11 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_07_100000) do
   add_foreign_key "campaign_recipients", "campaigns", on_delete: :cascade
   add_foreign_key "campaign_recipients", "contacts", on_delete: :cascade
   add_foreign_key "campaign_recipients", "inboxes", on_delete: :cascade
+  add_foreign_key "contact_blacklist_entries", "accounts", on_delete: :cascade
+  add_foreign_key "contact_blacklist_entries", "contacts", on_delete: :nullify
+  add_foreign_key "contact_blacklist_entries", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "contact_blacklist_identities", "accounts", on_delete: :cascade
+  add_foreign_key "contact_blacklist_identities", "contact_blacklist_entries", on_delete: :cascade
   add_foreign_key "conversation_exports", "accounts", on_delete: :cascade
   add_foreign_key "conversation_exports", "conversations", on_delete: :cascade
   add_foreign_key "conversation_exports", "users", on_delete: :nullify

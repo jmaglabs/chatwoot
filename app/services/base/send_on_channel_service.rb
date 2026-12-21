@@ -13,7 +13,7 @@ class Base::SendOnChannelService
   def perform
     validate_target_channel
     return unless outgoing_message?
-    return if invalid_message?
+    return if invalid_message? || stopped_by_blacklist?
 
     perform_reply
   end
@@ -48,6 +48,15 @@ class Base::SendOnChannelService
     # we should also avoid the case of message loops, when outgoing messages are created from channel
     # voice_call bubbles are call status indicators, not deliverable messages
     message.private? || outgoing_message_originated_from_channel? || message.content_type == 'voice_call'
+  end
+
+  # The contact can enter the blacklist between writing the message and sending it.
+  def stopped_by_blacklist?
+    error = ContactBlacklist.message_error(message)
+    return false if error.nil?
+
+    Messages::StatusUpdateService.new(message, 'failed', error).perform
+    true
   end
 
   def validate_target_channel

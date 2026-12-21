@@ -28,6 +28,7 @@ module DataExports::Person::Coverage
     'crm_knowledge_suggestions' => :knowledge_suggestions,
     'crm_contact_owners' => :person,
     'crm_contact_opt_outs' => :opt_outs,
+    'contact_blacklist_entries' => :opt_outs,
     'whatsapp_marketing_preferences' => :opt_outs,
     'crm_campaign_recipients' => :campaigns,
     'crm_followup_runs' => :follow_ups,

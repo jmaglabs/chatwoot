@@ -23,6 +23,8 @@ const dialogRef = ref(null);
 const loading = ref(false);
 const openCall = ref(null);
 const windowOpen = ref(true);
+// In the blacklist nobody is called and no link is sent.
+const isBlacklisted = ref(false);
 
 const inThisConversation = computed(
   () =>
@@ -68,11 +70,13 @@ const open = async () => {
   }
   openCall.value = null;
   windowOpen.value = props.canReply;
+  isBlacklisted.value = false;
   dialogRef.value?.open();
   try {
     const data = await findOpen(props.conversationId);
     openCall.value = data.payload;
     windowOpen.value = data.can_reply;
+    isBlacklisted.value = data.blocked_reason === 'contact_blacklisted';
   } catch (error) {
     // Keeps the default dialog: starting will report any real problem.
   }
@@ -89,7 +93,12 @@ const confirm = async () => {
     }
     dialogRef.value?.close();
   } catch (error) {
-    useAlert(t('CONVERSATION_VIDEO_CALL.PANEL.ERRORS.START'));
+    const blocked = error?.response?.data?.blocked_reason;
+    useAlert(
+      blocked === 'contact_blacklisted'
+        ? t('CONVERSATION_VIDEO_CALL.CONFIRM.BLACKLISTED')
+        : t('CONVERSATION_VIDEO_CALL.PANEL.ERRORS.START')
+    );
   } finally {
     loading.value = false;
   }
@@ -106,11 +115,19 @@ defineExpose({ open });
     :confirm-button-label="confirmLabel"
     :cancel-button-label="t('CONVERSATION_VIDEO_CALL.CONFIRM.CANCEL')"
     :is-loading="loading"
+    :disable-confirm-button="isBlacklisted && !openCall"
     width="md"
     @confirm="confirm"
   >
     <p
-      v-if="!openCall && !windowOpen"
+      v-if="!openCall && isBlacklisted"
+      class="text-sm text-n-ruby-11 mb-0"
+      data-test-id="conversation-video-call-blacklisted"
+    >
+      {{ t('CONVERSATION_VIDEO_CALL.CONFIRM.BLACKLISTED') }}
+    </p>
+    <p
+      v-else-if="!openCall && !windowOpen"
       class="text-sm text-n-amber-11 mb-0"
       data-test-id="conversation-video-call-window-closed"
     >

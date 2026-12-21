@@ -1356,6 +1356,7 @@ en:
       link: 'Payment link'
       expiration: 'Due on %{date}'
     errors:
+      contact_blacklisted: 'Contact in the blacklist. No message can be sent to this person.'
       outside_window: 'The 24-hour window is closed. Wait for the customer to reply before sending the payment request.'
       account_paused: 'Sending is paused for this account (emergency pause in the sending brakes).'
       outside_hours: 'Outside the sending hours of this inbox (sending brakes). Try again within the hours.'
@@ -1488,6 +1489,7 @@ en:
       channel_rejected: 'The channel refused the message. Open the conversation to see the error.'
       account_paused: 'The automatic messages of the account are paused.'
       contact_opted_out: 'The customer asked not to receive automatic messages. Reply in the conversation.'
+      contact_blacklisted: 'The contact is in the blacklist: nothing can be sent to this person.'
       contact_blocked: 'The contact is blocked.'
       inbox_disconnected: 'The inbox is disconnected. Connect it again and retry.'
       inbox_missing: 'The channel of this inbox no longer exists.'

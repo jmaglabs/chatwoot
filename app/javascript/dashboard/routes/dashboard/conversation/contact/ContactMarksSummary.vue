@@ -3,9 +3,10 @@ import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ContactAPI from 'dashboard/api/contacts';
 import CrmSendStopAPI from 'dashboard/api/crmSendStop';
+import { useContactBlacklist } from 'dashboard/composables/useContactBlacklist';
 
-// Small tags on the closed "Marks" section header, so a lead or a contact
-// that asked for no automated messages stays visible with the section closed.
+// Small tags on the closed "Marks" section header, so a lead, a contact
+// that asked for no automated messages or one in the blacklist stays visible with the section closed.
 // Read only: the switches live inside the section.
 const props = defineProps({
   contactId: {
@@ -22,6 +23,7 @@ const { t } = useI18n();
 
 const isLead = ref(false);
 const optedOut = ref(false);
+const { isBlacklisted } = useContactBlacklist(() => props.contactId);
 
 const load = async () => {
   isLead.value = false;
@@ -45,7 +47,7 @@ watch(() => [props.contactId, props.showLead], load, { immediate: true });
 <template>
   <span
     class="flex flex-wrap items-center justify-end min-w-0 gap-1"
-    :class="{ 'mr-3': isLead || optedOut }"
+    :class="{ 'mr-3': isLead || optedOut || isBlacklisted }"
     data-testid="contact-marks-summary"
   >
     <span
@@ -61,6 +63,13 @@ watch(() => [props.contactId, props.showLead], load, { immediate: true });
       data-testid="contact-marks-badge"
     >
       {{ t('CONTACT_PANEL.MARKS_BADGE.NO_AUTOMATED') }}
+    </span>
+    <span
+      v-if="isBlacklisted"
+      class="px-1.5 py-0.5 text-xs font-medium leading-4 rounded-md bg-n-ruby-3 text-n-ruby-11"
+      data-testid="contact-marks-badge"
+    >
+      {{ t('CONTACT_PANEL.MARKS_BADGE.BLACKLIST') }}
     </span>
   </span>
 </template>

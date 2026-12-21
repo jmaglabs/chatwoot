@@ -10,7 +10,7 @@ class Crm::AiAgents::TurnGuard
 
   # The agent in charge, or nil when nobody must answer (any more).
   def agent
-    return if !customer_message? || already_answered? || with_people?
+    return if !customer_message? || already_answered? || not_for_ai?
 
     agent = CrmAiAgent.for_conversation(@conversation)
     agent if agent && answers?(agent) && !newer_message?(agent)
@@ -33,6 +33,7 @@ class Crm::AiAgents::TurnGuard
     return 'already_answered' if already_answered?
     return 'conversation_closed' if closed?
     return Crm::AiAgents::HUMAN_TOOK_OVER if with_people?
+    return ContactBlacklist::CODE if blacklisted?
 
     CrmAiAgent.for_conversation(@conversation) ? 'agent_changed' : 'ai_turned_off'
   end
@@ -59,6 +60,14 @@ class Crm::AiAgents::TurnGuard
 
   def with_people?
     @conversation.assignee_id.present? || closed? || CrmAiHandoff.paused_for?(@conversation)
+  end
+
+  def not_for_ai?
+    with_people? || blacklisted?
+  end
+
+  def blacklisted?
+    ContactBlacklist.blocked?(@conversation.contact)
   end
 
   def closed?
