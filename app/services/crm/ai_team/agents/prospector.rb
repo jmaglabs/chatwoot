@@ -133,8 +133,9 @@ class Crm::AiTeam::Agents::Prospector
       created_since(Crm::Ai::Budget.new(@account).month_range.first) + count <= agent.monthly_limit
   end
 
+  # Leads a person created in Leads > Buscar empresas (marked_by) do not count.
   def created_since(time)
-    CrmLeadMark.where(account_id: @account.id, origin: 'prospector').where(created_at: time..).count
+    CrmLeadMark.where(account_id: @account.id, origin: 'prospector', marked_by_id: nil).where(created_at: time..).count
   end
 
   def propose(request, found)

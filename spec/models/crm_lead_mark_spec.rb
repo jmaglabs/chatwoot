@@ -49,6 +49,12 @@ RSpec.describe CrmLeadMark do
       expect(mark).to have_attributes(origin: 'prospector', origin_label: 'Dentistas em Campinas', status: 'new', temperature: nil)
       expect(described_class.mark_by_prospector!(contact, 'Outra busca')).to be_nil
     end
+
+    it 'keeps the person who created it in Leads > Buscar empresas' do
+      mark = described_class.mark_by_prospector!(contact, 'Serper/Busca manual: Dentistas em Campinas', user: user)
+
+      expect(mark).to have_attributes(origin: 'prospector', marked_by_id: user.id, origin_label: 'Serper/Busca manual: Dentistas em Campinas')
+    end
   end
 
   describe '.mark_manually!' do

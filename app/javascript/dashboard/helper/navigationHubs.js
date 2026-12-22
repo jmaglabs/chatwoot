@@ -184,6 +184,7 @@ export const NAV_HUB_ITEMS = [
     icon: 'i-lucide-user-star',
     route: 'leads_dashboard_index',
     query: { page: 1 },
+    activeOn: ['leads_company_search'],
   },
   {
     hub: 'crm',

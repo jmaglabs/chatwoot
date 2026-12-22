@@ -762,7 +762,7 @@ const sectionEntries = computed(() => ({
           name: 'All Leads',
           label: t('NAV_HUB.SIDEBAR.ALL_LEADS'),
           to: accountScopedRoute('leads_dashboard_index', {}, { page: 1 }),
-          activeOn: ['leads_dashboard_index'],
+          activeOn: ['leads_dashboard_index', 'leads_company_search'],
         },
         {
           name: 'Lead Sources',

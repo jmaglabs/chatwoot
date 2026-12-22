@@ -1560,6 +1560,17 @@ en:
       next_step_too_long: 'The next step can have up to 255 characters.'
       estimated_value_invalid: 'Enter an estimated value between R$ 0 and R$ 1 billion.'
       date_invalid: 'Enter a valid date.'
+  crm_company_search:
+    errors:
+      no_key: 'To search companies, an administrator needs to paste the Serper.dev key in Settings > Integrations > Serper.dev.'
+      monthly_limit: 'This account reached its monthly limit of Serper.dev searches. An administrator can raise it in Settings > Integrations > Serper.dev.'
+      query_too_short: 'Type what to search and where, for example "dental clinics in Niterói".'
+      too_many: 'Choose up to 50 companies at a time.'
+      invalid_key: 'Serper.dev did not accept the key of this account. An administrator can check it in Settings > Integrations > Serper.dev.'
+      no_credits: 'The Serper.dev plan of this account ran out of credits. Add credits at serper.dev and try again.'
+      rate_limited: 'Serper.dev asked to wait a little. Try again in a minute.'
+      timeout: 'Serper.dev took too long to answer. Try again.'
+      failed: 'Serper.dev did not answer this time. Try again in a few minutes.'
   whatsapp_business_profile:
     errors:
       not_cloud_inbox: 'The profile can only be edited here in WhatsApp Cloud API inboxes.'
