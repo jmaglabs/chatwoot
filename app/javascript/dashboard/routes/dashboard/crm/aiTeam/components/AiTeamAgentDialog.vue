@@ -132,6 +132,18 @@ const onSetupSaved = data => {
   emit('setupSaved', data);
 };
 
+// The dialog is one form whose Salvar saves the instructions. The Critérios e
+// horário have their own buttons, so they must not send it: Enter in one of
+// their fields does nothing (a criterion being written is its own form and
+// still takes Enter), and the submit of that criterion form stops here.
+const keepEnterInSetup = event => {
+  const field = event.target;
+  if (field?.tagName !== 'INPUT') return;
+  if (field.form && field.form.contains(event.currentTarget)) {
+    event.preventDefault();
+  }
+};
+
 const save = async () => {
   if (!editable.value || !isDirty.value || tooLong.value || isSaving.value)
     return;
@@ -297,6 +309,8 @@ defineExpose({
         v-if="isAuditor && canChange"
         class="flex flex-col min-w-0 gap-4 pt-5 border-t border-n-weak"
         data-testid="ai-team-auditor-setup"
+        @keydown.enter="keepEnterInSetup"
+        @submit.stop
       >
         <div class="flex flex-col gap-1">
           <h4 class="m-0 text-sm font-medium text-n-slate-12">
