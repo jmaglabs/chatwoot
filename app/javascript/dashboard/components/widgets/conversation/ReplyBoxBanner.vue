@@ -4,6 +4,7 @@ import { useStore } from 'vuex';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { isAIAssigneeType } from 'dashboard/helper/agentHelper';
 import { isAiActivityActive } from 'dashboard/helper/conversationLiveStatus';
 import ConversationApi from 'dashboard/api/inbox/conversation';
@@ -24,16 +25,27 @@ const props = defineProps({
 
 const store = useStore();
 const { t } = useI18n();
+const { can } = usePolicy();
 
 const currentChat = useMapGetter('getSelectedChat');
 const currentUser = useMapGetter('getCurrentUser');
 
 const assignedAgent = computed(() => currentChat.value?.meta?.assignee);
 
+// Anyone takes a conversation no person has; taking it from a colleague is
+// passing it on.
+const canTake = computed(
+  () =>
+    can('conversation_assign') ||
+    !assignedAgent.value ||
+    isAIAssigneeType(currentChat.value?.meta?.assignee_type)
+);
+
 const showSelfAssignBanner = computed(
   () =>
     props.message !== '' &&
     !props.isOnPrivateNote &&
+    canTake.value &&
     (!assignedAgent.value || assignedAgent.value.id !== currentUser.value?.id)
 );
 

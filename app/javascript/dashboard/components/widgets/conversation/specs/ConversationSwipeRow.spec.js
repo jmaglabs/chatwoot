@@ -92,6 +92,14 @@ describe('ConversationSwipeRow', () => {
     expect(wrapper.text()).toContain('CONVERSATION.SWIPE_ACTIONS.REOPEN');
   });
 
+  it('leaves only "More" to a role that cannot change the conversation', async () => {
+    const { wrapper } = mountRow({ canDelete: false, canUpdate: false });
+    await swipe(wrapper, 300, 200);
+
+    expect(actions(wrapper)).toEqual(['more']);
+    expect(wrapper.vm.offset).toBe(-72);
+  });
+
   it('emits the action and closes the row when a button is tapped', async () => {
     const { wrapper } = mountRow({ canDelete: true });
     await swipe(wrapper, 300, 120);

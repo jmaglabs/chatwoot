@@ -2,6 +2,7 @@
 # conversation can send one; PaymentRequests::SendService validates and creates
 # the message.
 class Api::V1::Accounts::Conversations::PaymentRequestsController < Api::V1::Accounts::Conversations::BaseController
+  before_action -> { require_permission!('conversation_reply') }, only: [:create]
   rescue_from PaymentRequests::SendService::Error do |error|
     render json: { error: error.message }, status: :unprocessable_entity
   end

@@ -42,6 +42,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  disabled: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(['select']);
@@ -87,6 +91,7 @@ const selectedThumbnail = computed(
         :icon="
           showSearchDropdown ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'
         "
+        :disabled="disabled"
         class="w-full !px-2"
         @click="
           () => toggleDropdown() // ensure that the event is not passed to the button

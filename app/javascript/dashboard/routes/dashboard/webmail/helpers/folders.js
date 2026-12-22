@@ -77,6 +77,9 @@ export const ACTION_ICONS = {
 // Actions that ask for a label before running.
 export const LABEL_ACTIONS = ['add_labels', 'remove_labels'];
 
+// Only change what the person sees; the others change the thread for everyone.
+export const PERSONAL_ACTIONS = ['read', 'unread', 'star', 'unstar'];
+
 export const actionLabelKey = action =>
   `WEBMAIL.ACTIONS.${String(action).toUpperCase()}`;
 

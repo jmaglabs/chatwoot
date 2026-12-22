@@ -31,6 +31,16 @@ const MENU = {
   COPY_LINK: 'copy-link',
 };
 
+// What each option asks from the role of the person.
+const PERMISSIONS = {
+  [MENU.STATUS]: 'conversation_update',
+  [MENU.SNOOZE]: 'conversation_update',
+  [MENU.PRIORITY]: 'conversation_update',
+  [MENU.LABEL]: 'conversation_update',
+  [MENU.AGENT]: 'conversation_assign',
+  [MENU.TEAM]: 'conversation_assign',
+};
+
 export default {
   components: {
     MenuItem,
@@ -238,8 +248,11 @@ export default {
   },
   methods: {
     isAllowed(keys) {
-      if (!this.allowedOptions.length) return true;
-      return keys.some(key => this.allowedOptions.includes(key));
+      return keys.some(
+        key =>
+          (!PERMISSIONS[key] || this.can(PERMISSIONS[key])) &&
+          (!this.allowedOptions.length || this.allowedOptions.includes(key))
+      );
     },
     toggleStatus(status, snoozedUntil) {
       this.$emit('updateConversation', status, snoozedUntil);

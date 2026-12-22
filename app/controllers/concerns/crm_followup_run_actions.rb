@@ -4,6 +4,11 @@
 module CrmFollowupRunActions
   extend ActiveSupport::Concern
 
+  # A run that goes on sends messages to the customer; stopping one does not.
+  included do
+    before_action -> { require_permission!('conversation_reply') }, only: [:resume]
+  end
+
   def pause
     change_run(:run_not_pausable) { |runner| runner.pause!(user: current_user) }
   end

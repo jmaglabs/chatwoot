@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useEmitter } from 'dashboard/composables/emitter';
@@ -54,6 +55,7 @@ const LATE_HOURS = [4, 24, 48];
 const REFRESH_MS = 30000;
 
 const { t } = useI18n();
+const { can } = usePolicy();
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
@@ -135,9 +137,10 @@ const onlyBudget = computed(
 );
 
 const canTransfer = item =>
-  activeTab.value === 'mine' ||
-  isAdmin.value ||
-  (item.assignee_id !== null && item.assignee_id === currentUserId.value);
+  can('conversation_assign') &&
+  (activeTab.value === 'mine' ||
+    isAdmin.value ||
+    (item.assignee_id !== null && item.assignee_id === currentUserId.value));
 
 const conversationRoute = item =>
   accountScopedRoute('inbox_conversation', { conversation_id: item.id });

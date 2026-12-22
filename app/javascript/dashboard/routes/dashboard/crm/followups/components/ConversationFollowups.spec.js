@@ -3,6 +3,12 @@ import CrmFollowupsAPI from 'dashboard/api/crmFollowups';
 import { useAlert } from 'dashboard/composables';
 import ConversationFollowups from './ConversationFollowups.vue';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
+afterEach(() => denied.clear());
+
 vi.mock('dashboard/api/crmFollowups', () => ({
   default: {
     getConversationRuns: vi.fn(),
@@ -56,6 +62,18 @@ const flowOptions = wrapper =>
 
 describe('ConversationFollowups', () => {
   afterEach(() => vi.clearAllMocks());
+
+  it('does not offer to start one to a role that only reads', async () => {
+    denied.add('conversation_reply');
+    CrmFollowupsAPI.getConversationRuns.mockResolvedValue(
+      respondWith([buildRun()])
+    );
+    const wrapper = mountSection();
+    await flushPromises();
+
+    expect(wrapper.findAll('[data-test="active-run"]')).toHaveLength(1);
+    expect(wrapper.find('[data-test="start-run"]').exists()).toBe(false);
+  });
 
   it('lists only the runs in progress with their step and what comes next', async () => {
     CrmFollowupsAPI.getConversationRuns.mockResolvedValue(

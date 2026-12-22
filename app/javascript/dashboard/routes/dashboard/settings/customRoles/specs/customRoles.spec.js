@@ -119,6 +119,9 @@ describe('Funções', () => {
         description: 'CUSTOM_ROLE.TEMPLATES.OWN.DESCRIPTION',
         permissions: [
           'conversation_participating_manage',
+          'conversation_reply',
+          'conversation_assign',
+          'conversation_update',
           'attendance_view',
           'webmail_view',
           'call_make',

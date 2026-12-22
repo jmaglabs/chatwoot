@@ -1,4 +1,5 @@
 class Api::V1::Accounts::Conversations::ContactInfoRequestsController < Api::V1::Accounts::Conversations::BaseController
+  before_action -> { require_permission!('conversation_reply') }, only: [:create]
   rescue_from CustomExceptions::WhatsappContactInfoRequestError do |error|
     render json: { error: error.message }, status: error.http_status
   end

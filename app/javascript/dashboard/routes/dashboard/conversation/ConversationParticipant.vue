@@ -3,6 +3,7 @@ import Spinner from 'shared/components/Spinner.vue';
 import { useAlert } from 'dashboard/composables';
 import { mapGetters } from 'vuex';
 import { useAgentsList } from 'dashboard/composables/useAgentsList';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 
 import ThumbnailGroup from 'dashboard/components/widgets/ThumbnailGroup.vue';
 import MultiselectDropdownItems from 'shared/components/ui/MultiselectDropdownItems.vue';
@@ -23,8 +24,10 @@ export default {
   },
   setup() {
     const { agentsList } = useAgentsList(false);
+    const { can } = usePolicy();
     return {
       agentsList,
+      can,
     };
   },
   data() {
@@ -34,6 +37,10 @@ export default {
     };
   },
   computed: {
+    // Adding or removing colleagues; anyone may join or leave by themselves.
+    canChangeOthers() {
+      return this.can('conversation_assign');
+    },
     ...mapGetters({
       watchersUiFlas: 'conversationWatchers/getUIFlags',
       currentUser: 'getCurrentUser',
@@ -168,6 +175,7 @@ export default {
           </p>
         </div>
         <NextButton
+          v-if="canChangeOthers"
           v-tooltip.left="$t('CONVERSATION_PARTICIPANTS.ADD_PARTICIPANTS')"
           slate
           ghost
@@ -199,6 +207,7 @@ export default {
       />
     </div>
     <div
+      v-if="canChangeOthers"
       v-on-clickaway="
         () => {
           onCloseDropdown();

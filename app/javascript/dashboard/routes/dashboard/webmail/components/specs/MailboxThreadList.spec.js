@@ -6,6 +6,12 @@ import { useAlert } from 'dashboard/composables';
 import ptBR from 'dashboard/i18n/locale/pt_BR/webmail.json';
 import MailboxThreadList from '../MailboxThreadList.vue';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
+afterEach(() => denied.clear());
+
 vi.mock('dashboard/api/webmail', () => ({
   default: { bulkUpdate: vi.fn() },
 }));
@@ -439,5 +445,16 @@ describe('MailboxThreadList', () => {
 
       expect(wrapper.emitted('refresh')).toHaveLength(1);
     });
+  });
+
+  it('offers only personal actions to a role that cannot change conversations', async () => {
+    denied.add('conversation_update');
+    const wrapper = mountList();
+    await selectRow(wrapper, 11);
+
+    expect(find(wrapper, 'list-action-archive').exists()).toBe(false);
+    await find(wrapper, 'list-more').trigger('click');
+    expect(find(wrapper, 'menu-unread').exists()).toBe(true);
+    expect(find(wrapper, 'menu-add_labels').exists()).toBe(false);
   });
 });

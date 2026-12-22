@@ -6,6 +6,7 @@
 class Api::V1::Accounts::SupportCasesController < Api::V1::Accounts::BaseController
   requires_account_module :support_cases
   before_action :require_staff!
+  before_action -> { require_permission!('conversation_reply') }, only: [:reply, :retry_reply]
   before_action :find_support_case, except: [:index, :summary, :create]
   rescue_from Crm::SupportCases::Reply::Refused, with: :render_refused
 

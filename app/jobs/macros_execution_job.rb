@@ -15,6 +15,9 @@ class MacrosExecutionJob < ApplicationJob
 
     user_context = { user: user, account: account, account_user: account_user }
 
+    allowed = MacroPolicy.new(user_context, macro).allows_actions?(macro.actions)
+    return log_skipped_execution(macro, conversations, user, reason: 'action_not_allowed') unless allowed
+
     conversations.each do |conversation|
       unless ConversationPolicy.new(user_context, conversation).show?
         log_skipped_execution(macro, [conversation], user, reason: 'conversation_access_denied')

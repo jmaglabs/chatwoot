@@ -2,6 +2,7 @@ class Api::V1::Accounts::Conversations::ParticipantsController < Api::V1::Accoun
   include Events::Types
 
   before_action :validate_participant_ids, only: [:create, :update]
+  before_action -> { require_permission!('conversation_assign') }, only: [:create, :update, :destroy], if: :changing_others?
 
   def show
     @participants = @conversation.conversation_participants
@@ -41,6 +42,13 @@ class Api::V1::Accounts::Conversations::ParticipantsController < Api::V1::Accoun
   end
 
   private
+
+  # Everyone can follow a conversation they see, or stop following it.
+  def changing_others?
+    changed = action_name == 'destroy' ? participant_ids : participants_to_be_added_ids
+    changed += participants_to_be_removed_ids if action_name == 'update'
+    (changed - [Current.user.id]).any?
+  end
 
   def participants_to_be_added_ids
     participant_ids - current_participant_ids

@@ -11,6 +11,12 @@ import { appendSignature } from 'dashboard/helper/editorHelper';
 import ContactBlacklistAPI from 'dashboard/api/contactBlacklist';
 import { removeFromBlacklist } from 'dashboard/composables/useContactBlacklist';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
+afterEach(() => denied.clear());
+
 vi.mock('dashboard/api/contactBlacklist', () => ({
   default: {
     getContact: vi.fn().mockResolvedValue({ data: { blacklisted: false } }),
@@ -156,6 +162,29 @@ const editor = wrapper =>
   wrapper.findComponent({ name: 'WootMessageEditor' }).props();
 
 describe('ReplyBox', () => {
+  describe('role that only reads', () => {
+    it('opens in the private note, keeps it on the next conversation and never replies', async () => {
+      denied.add('conversation_reply');
+      const { wrapper, store } = mountWith({
+        inbox: { channel_type: 'Channel::WebWidget' },
+        drafts: {
+          'draft-1-REPLY': 'unsent public reply',
+          'draft-1-NOTE': 'internal note',
+        },
+      });
+      await flushPromises();
+
+      expect(topPanel(wrapper).mode).toBe(REPLY_EDITOR_MODES.NOTE);
+      expect(topPanel(wrapper).isReplyRestricted).toBe(true);
+      expect(bottomPanel(wrapper).isOnPrivateNote).toBe(true);
+      expect(wrapper.vm.message).toBe('internal note');
+
+      store.commit('selectChat', { ...REPLIABLE, id: 2 });
+      await flushPromises();
+      expect(bottomPanel(wrapper).isOnPrivateNote).toBe(true);
+    });
+  });
+
   describe('Instagram incident restriction', () => {
     it('opens in note mode and restores only the private-note draft', async () => {
       const { wrapper, store } = mountWith({

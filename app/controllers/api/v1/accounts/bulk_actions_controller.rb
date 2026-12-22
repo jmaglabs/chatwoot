@@ -4,6 +4,7 @@ class Api::V1::Accounts::BulkActionsController < Api::V1::Accounts::BaseControll
   def create
     case normalized_type
     when 'Conversation'
+      check_permissions_for_conversation_action
       enqueue_conversation_job
       head :ok
     when 'Contact'
@@ -32,6 +33,14 @@ class Api::V1::Accounts::BulkActionsController < Api::V1::Accounts::BaseControll
     return if [nil, 0, '0'].include?(team_id) || @current_account.teams.exists?(id: team_id)
 
     render_could_not_create_error('Invalid team_id')
+  end
+
+  def check_permissions_for_conversation_action
+    fields = conversation_params[:fields] || {}
+    passing_on = fields.key?(:assignee_id) || fields.key?(:team_id)
+    require_permission!('conversation_assign') if passing_on
+    changing = [fields[:status], params[:labels], params[:snoozed_until]].any?(&:present?)
+    require_permission!('conversation_update') if changing || !passing_on
   end
 
   def enqueue_conversation_job

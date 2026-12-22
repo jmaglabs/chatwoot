@@ -10,6 +10,9 @@ export const ACTION_GROUPS = [
   {
     key: 'CONVERSATIONS',
     actions: [
+      'conversation_reply',
+      'conversation_assign',
+      'conversation_update',
       'attendance_view',
       'webmail_view',
       'conversation_export',
@@ -52,6 +55,9 @@ export const ROLE_TEMPLATES = [
     key: 'QUEUE',
     permissions: [
       'conversation_unassigned_manage',
+      'conversation_reply',
+      'conversation_assign',
+      'conversation_update',
       'attendance_view',
       'webmail_view',
       'call_view',
@@ -65,6 +71,9 @@ export const ROLE_TEMPLATES = [
     key: 'OWN',
     permissions: [
       'conversation_participating_manage',
+      'conversation_reply',
+      'conversation_assign',
+      'conversation_update',
       'attendance_view',
       'webmail_view',
       'call_make',

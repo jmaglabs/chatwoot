@@ -7,6 +7,8 @@ import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAgentsList } from 'dashboard/composables/useAgentsList';
 import { useConversationLabels } from 'dashboard/composables/useConversationLabels';
 import { useConversationSuggestions } from 'dashboard/composables/useConversationSuggestions';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { isAIAssigneeType } from 'dashboard/helper/agentHelper';
 import { CONVERSATION_PRIORITY } from 'shared/constants/messages';
 import {
   CAPTAIN_EVENTS,
@@ -31,6 +33,9 @@ const EMPTY_NOTE_DURATION = 2500;
 
 const store = useStore();
 const { t } = useI18n();
+const { can } = usePolicy();
+const canAssign = computed(() => can('conversation_assign'));
+const canUpdate = computed(() => can('conversation_update'));
 
 const currentChat = useMapGetter('getSelectedChat');
 const currentUser = useMapGetter('getCurrentUser');
@@ -165,11 +170,10 @@ const assignedPriority = computed({
 });
 
 const showSelfAssign = computed(() => {
+  // Anyone takes a conversation no person has; the rest is passing it on.
   if (!assignedAgent.value) return true;
-  return (
-    assignedAgent.value.id !== currentUser.value.id ||
-    (assignedAgent.value.assignee_type || 'User') !== 'User'
-  );
+  if (isAIAssigneeType(assignedAgent.value.assignee_type)) return true;
+  return canAssign.value && assignedAgent.value.id !== currentUser.value.id;
 });
 
 const suggestedPriority = computed(() => {
@@ -320,6 +324,7 @@ const rejectSuggestedLabel = ({ title }) => {
       <MultiselectDropdown
         :options="agentsList"
         :selected-item="assignedAgent"
+        :disabled="!canAssign"
         :multiselector-title="$t('AGENT_MGMT.MULTI_SELECTOR.TITLE.AGENT')"
         :multiselector-placeholder="$t('AGENT_MGMT.MULTI_SELECTOR.PLACEHOLDER')"
         :no-search-result="
@@ -339,6 +344,7 @@ const rejectSuggestedLabel = ({ title }) => {
       <MultiselectDropdown
         :options="teamsList"
         :selected-item="assignedTeam"
+        :disabled="!canAssign"
         show-emoji-icon
         :multiselector-title="$t('AGENT_MGMT.MULTI_SELECTOR.TITLE.TEAM')"
         :multiselector-placeholder="$t('AGENT_MGMT.MULTI_SELECTOR.PLACEHOLDER')"
@@ -355,7 +361,7 @@ const rejectSuggestedLabel = ({ title }) => {
       <ContactDetailsItem compact :title="$t('CONVERSATION.PRIORITY.TITLE')">
         <template #button>
           <SuggestButton
-            v-if="isSuggestionsEnabled"
+            v-if="isSuggestionsEnabled && canUpdate"
             :is-active="isPrioritySuggestionActive"
             :is-loading="isSuggestingPriority"
             @click="suggestPriority"
@@ -419,6 +425,7 @@ const rejectSuggestedLabel = ({ title }) => {
           v-else
           :options="priorityOptions"
           :selected-item="assignedPriority"
+          :disabled="!canUpdate"
           :multiselector-title="$t('CONVERSATION.PRIORITY.TITLE')"
           :multiselector-placeholder="
             $t('CONVERSATION.PRIORITY.CHANGE_PRIORITY.SELECT_PLACEHOLDER')
@@ -450,7 +457,7 @@ const rejectSuggestedLabel = ({ title }) => {
     >
       <template #button>
         <SuggestButton
-          v-if="isSuggestionsEnabled"
+          v-if="isSuggestionsEnabled && canUpdate"
           :is-active="isLabelSuggestionActive"
           :is-loading="isSuggestingLabels"
           @click="suggestLabels"
