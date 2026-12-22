@@ -1,5 +1,6 @@
 # Atendimento: tabs Fila (waiting for a person, with the AI alerts nobody took),
-# Com a IA (an AI answers), Com a equipe (assigned to anyone of the team) and
+# Com a IA (an AI answers), Com a equipe (with anyone of the team: assigned, or
+# taken through an AI alert) and
 # Minhas (assigned to me, with the alerts I took),
 # with "Assumir" and "Transferir". Each conversation comes once, with its AI
 # alerts (handoff and cases) on it. Conversations are addressed by their display
@@ -53,6 +54,7 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
   def load_card_details
     @previews = previews
     @who = Crm::AttendanceWho.new(Current.account, @conversations).details
+    @takers = attendance.takers(@conversations.map(&:id))
     @owners = owners
     @ai_blocked_contact_ids = ai_blocked_contact_ids
     @paused_reasons = paused_reasons
