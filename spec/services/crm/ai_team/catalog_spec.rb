@@ -79,4 +79,39 @@ RSpec.describe Crm::AiTeam::Catalog do
     CrmAiTeamAgent.create!(account: account, kind: 'analyst', enabled: false)
     expect(described_class.usable_kinds(account_user(admin))).to eq(%w[prospector qualifier supervisor organizer trainer builder])
   end
+
+  describe '.rules' do
+    it 'sums up the fixed rules of each agent from its flags' do
+      expect(CrmAiTeamAgent::KINDS.index_with { |kind| described_class.rules(kind) }).to eq(
+        'analyst' => %w[central_analyst reads_only totals_only uses_ai never_sends who],
+        'prospector' => %w[central_prospector alone_prospector serper autonomies never_sends who],
+        'qualifier' => %w[central_qualifier alone_qualifier uses_ai autonomies first_contact who],
+        'supervisor' => %w[central_supervisor suggests_only no_ai never_sends who],
+        'organizer' => %w[central_organizer suggests_only no_ai never_sends who],
+        'trainer' => %w[central_trainer suggests_only hides_data no_ai never_sends who],
+        'builder' => %w[central_builder alone_builder uses_ai autonomies never_builder who],
+        'auditor' => %w[daily_audit rates_only auditor_learns uses_ai never_sends admins_only]
+      )
+    end
+
+    it 'follows the flags: autonomy only for the ones that act, the AI only with instructions' do
+      CrmAiTeamAgent::KINDS.each do |kind|
+        rules = described_class.rules(kind)
+        expect(rules.size).to be_between(3, 6)
+        expect(rules.include?('autonomies')).to eq(described_class.info(kind)[:acts])
+        expect(rules.include?('uses_ai')).to eq(described_class.instructions?(kind))
+        expect(rules.include?('who')).to eq(described_class.chat?(kind))
+      end
+    end
+
+    it 'has a text for every rule on the screens, in pt-BR and in English' do
+      %w[pt_BR en].each do |locale|
+        texts = JSON.parse(Rails.root.join("app/javascript/dashboard/i18n/locale/#{locale}/crmAiTeam.json").read)
+        keys = texts.dig('CRM_AI_TEAM', 'RULES').keys
+        CrmAiTeamAgent::KINDS.flat_map { |kind| described_class.rules(kind) }.uniq.each do |rule|
+          expect(keys).to include(rule.upcase), "#{locale} has no CRM_AI_TEAM.RULES.#{rule.upcase}"
+        end
+      end
+    end
+  end
 end
