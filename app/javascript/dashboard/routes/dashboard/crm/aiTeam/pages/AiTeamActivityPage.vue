@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { AiTeamActivitiesAPI } from 'dashboard/api/crmAiTeam';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -13,12 +14,15 @@ import {
   ACTIVITY_STATUSES,
   AGENT_KINDS,
   agentNameKey,
+  apiError,
   keyOf,
+  leadDetails,
 } from '../helpers';
 
 // Registro de atividades: everything the Equipe de IA answered, did or
 // proposed, newest first. Administrators see the whole account; the others
-// what they asked (the API filters it).
+// what they asked (the API filters it). A proposal waiting for a person (e.g.
+// the companies the Prospector found) is approved or rejected here too.
 const { t, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
 
@@ -30,6 +34,9 @@ const nextPage = ref(null);
 const isLoading = ref(true);
 const isLoadingMore = ref(false);
 const hasError = ref(false);
+// The row being approved or rejected, and the rows whose list is open.
+const deciding = ref(null);
+const openLists = ref({});
 
 // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
 const agentName = kind => (agentNameKey(kind) ? t(agentNameKey(kind)) : kind);
@@ -79,6 +86,32 @@ const conversationRoute = row =>
         conversation_id: row.conversation_display_id,
       })
     : null;
+
+const leadsOf = row => row.proposal?.leads || [];
+const canDecide = row => row.status === 'proposed' && leadsOf(row).length > 0;
+const toggleList = row => {
+  openLists.value = { ...openLists.value, [row.id]: !openLists.value[row.id] };
+};
+
+const decide = async (row, approve) => {
+  deciding.value = row.id;
+  try {
+    const { data } = approve
+      ? await AiTeamActivitiesAPI.approve(row.id)
+      : await AiTeamActivitiesAPI.reject(row.id);
+    rows.value = rows.value.map(item => (item.id === row.id ? data : item));
+    const created = data.result?.created ?? 0;
+    useAlert(
+      approve
+        ? t('CRM_AI_TEAM.DECISION.APPROVED_ALERT', { count: created }, created)
+        : t('CRM_AI_TEAM.DECISION.REJECTED_ALERT')
+    );
+  } catch (error) {
+    useAlert(apiError(error, t('CRM_AI_TEAM.DECISION.ERROR')));
+  } finally {
+    deciding.value = null;
+  }
+};
 
 // Only the latest request may change the screen.
 let lastRequest = 0;
@@ -172,11 +205,98 @@ onMounted(() => load(1));
           <p class="m-0 text-sm break-words text-n-slate-12">
             {{ row.summary }}
           </p>
+          <p
+            v-if="row.result?.created !== undefined"
+            class="m-0 text-xs text-n-slate-11"
+            data-testid="ai-team-activity-created"
+          >
+            {{
+              t(
+                'CRM_AI_TEAM.ACTIVITY.CREATED',
+                { count: row.result.created },
+                row.result.created
+              )
+            }}
+          </p>
+          <div
+            v-if="leadsOf(row).length"
+            class="flex flex-wrap items-center gap-2"
+          >
+            <template v-if="canDecide(row)">
+              <Button
+                size="sm"
+                icon="i-lucide-check"
+                :label="
+                  t(
+                    'CRM_AI_TEAM.ACTIVITY.CREATE',
+                    { count: leadsOf(row).length },
+                    leadsOf(row).length
+                  )
+                "
+                :is-loading="deciding === row.id"
+                :disabled="deciding !== null"
+                data-testid="ai-team-activity-approve"
+                @click="decide(row, true)"
+              />
+              <Button
+                size="sm"
+                variant="faded"
+                color="slate"
+                icon="i-lucide-x"
+                :label="t('CRM_AI_TEAM.ACTIVITY.REJECT')"
+                :disabled="deciding !== null"
+                data-testid="ai-team-activity-reject"
+                @click="decide(row, false)"
+              />
+            </template>
+            <Button
+              size="sm"
+              variant="link"
+              color="blue"
+              :label="
+                openLists[row.id]
+                  ? t('CRM_AI_TEAM.ACTIVITY.HIDE_LIST')
+                  : t('CRM_AI_TEAM.ACTIVITY.SHOW_LIST', {
+                      count: leadsOf(row).length,
+                    })
+              "
+              :aria-expanded="Boolean(openLists[row.id])"
+              data-testid="ai-team-activity-list"
+              @click="toggleList(row)"
+            />
+          </div>
+          <ul
+            v-if="openLists[row.id]"
+            class="flex flex-col min-w-0 p-0 m-0 list-none rounded-lg outline outline-1 outline-n-weak divide-y divide-n-weak"
+          >
+            <li
+              v-for="(lead, index) in leadsOf(row)"
+              :key="`${lead.phone || lead.name}-${index}`"
+              class="flex flex-col min-w-0 px-3 py-2 text-sm"
+            >
+              <span class="font-medium break-words text-n-slate-12">
+                {{ lead.name }}
+              </span>
+              <span
+                v-if="leadDetails(lead)"
+                class="text-xs break-words text-n-slate-11 [overflow-wrap:anywhere]"
+              >
+                {{ leadDetails(lead) }}
+              </span>
+            </li>
+          </ul>
           <div
             class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-n-slate-11"
           >
             <span v-if="row.user">
               {{ t('CRM_AI_TEAM.ACTIVITY.BY', { name: row.user.name }) }}
+            </span>
+            <span v-if="row.decided_by">
+              {{
+                t('CRM_AI_TEAM.ACTIVITY.DECIDED_BY', {
+                  name: row.decided_by.name,
+                })
+              }}
             </span>
             <RouterLink
               v-if="conversationRoute(row)"

@@ -153,7 +153,12 @@ Rails.application.routes.draw do
               post :ask, on: :member
             end
             resources :ai_team_schedules, only: [:index, :create, :update, :destroy]
-            resources :ai_team_activities, only: [:index]
+            resources :ai_team_activities, only: [:index] do
+              member do
+                post :approve
+                post :reject
+              end
+            end
             resource :ai_reply_suggestion, only: [:show, :create]
             resources :ai_agents, only: [:index, :show, :create, :update, :destroy] do
               member do

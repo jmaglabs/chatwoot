@@ -8,6 +8,7 @@ const PROVIDER_NAMES = {
   brave: 'Brave Search',
   exa: 'Exa',
   serpapi: 'SerpAPI',
+  serper: 'Serper.dev',
   // Voice services (Configurações da IA > Vozes das respostas em áudio).
   elevenlabs: 'ElevenLabs',
   inworld: 'Inworld',
@@ -22,6 +23,7 @@ export const WEB_SEARCH_PROVIDERS = [
   'brave',
   'exa',
   'serpapi',
+  'serper',
 ];
 
 export const providerName = id => PROVIDER_NAMES[id] || id || '';
@@ -157,6 +159,7 @@ export const webSearchErrorLabel = (t, code) => {
     bad_answer: () => t('CRM_AI.WEB_SEARCH.ERRORS.BAD_ANSWER'),
     no_page: () => t('CRM_AI.WEB_SEARCH.ERRORS.NO_PAGE'),
     unsupported: () => t('CRM_AI.WEB_SEARCH.ERRORS.UNSUPPORTED'),
+    monthly_limit: () => t('CRM_AI.WEB_SEARCH.ERRORS.MONTHLY_LIMIT'),
   };
   return labels[code]?.() || t('CRM_AI.USAGE.ERROR_CODE.OTHER', { code });
 };

@@ -112,10 +112,11 @@ class Crm::Ai::WebSearch::Session
     end
   end
 
-  # The keys that can be used now, in the order they are tried.
+  # The keys that can be used now, in the order they are tried. A service that
+  # reached the monthly limit of the account waits for the next month.
   def providers
     @providers ||= begin
-      keys = CrmAiWebSearchKey.usable.where(account_id: @agent.account_id).index_by(&:provider)
+      keys = CrmAiWebSearchKey.usable.where(account_id: @agent.account_id).reject(&:monthly_limit_reached?).index_by(&:provider)
       order = [@agent.web_search_provider, setting.web_search_provider, setting.web_search_fallback_provider].compact.uniq
       order = Crm::Ai::WebSearch::PROVIDER_IDS if order.none? { |id| keys.key?(id) }
       order.filter_map { |id| keys[id] }

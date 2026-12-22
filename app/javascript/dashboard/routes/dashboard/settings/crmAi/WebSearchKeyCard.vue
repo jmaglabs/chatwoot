@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import CrmAiAPI from 'dashboard/api/crmAi';
@@ -11,7 +11,9 @@ import { localeTag, providerName, webSearchErrorLabel } from './helpers';
 // The account's key of one web search service (Tavily, Firecrawl...). The key is
 // write-only: once saved only its last 4 characters come back. Turned off, the
 // key stays saved and no agent uses it. "Testar conexão" works with the key
-// typed (before saving) or with the saved one.
+// typed (before saving) or with the saved one. With a key, the card shows the
+// searches of this month and an optional monthly limit: at the limit no agent
+// uses the service until the next month (Serper: also the Prospector).
 const props = defineProps({
   // One item of web_search.providers of the CRM AI settings endpoint.
   provider: { type: Object, required: true },
@@ -31,6 +33,15 @@ const isToggling = ref(false);
 const saveError = ref('');
 const testResult = ref(null);
 const form = reactive({ apiKey: '' });
+const limitForm = reactive({ value: props.provider.monthly_limit ?? '' });
+const isSavingLimit = ref(false);
+const limitError = ref('');
+watch(
+  () => props.provider.monthly_limit,
+  value => {
+    limitForm.value = value ?? '';
+  }
+);
 
 const name = computed(() => providerName(props.provider.id));
 const hasKey = computed(() => Boolean(props.provider.key_present));
@@ -42,6 +53,20 @@ const keyDate = computed(() => {
     dateStyle: 'short',
   }).format(date);
 });
+
+const searches = computed(() => props.provider.searches_this_month || 0);
+const monthlyLimit = computed(() => props.provider.monthly_limit || null);
+const usageText = computed(() =>
+  monthlyLimit.value
+    ? t('CRM_AI.WEB_SEARCH.KEY.USAGE_OF', {
+        count: searches.value,
+        limit: monthlyLimit.value,
+      })
+    : t('CRM_AI.WEB_SEARCH.KEY.USAGE', { count: searches.value })
+);
+const limitReached = computed(
+  () => Boolean(monthlyLimit.value) && searches.value >= monthlyLimit.value
+);
 
 const roleLabel = computed(() => {
   if (props.role === 'main') return t('CRM_AI.WEB_SEARCH.MAIN_TAG');
@@ -132,6 +157,30 @@ const toggle = async enabled => {
   }
 };
 
+// Blank = no limit. A whole number from 1 to 1 000 000 (the API checks it again).
+const saveLimit = async () => {
+  if (isSavingLimit.value) return;
+  const typed = String(limitForm.value ?? '').trim();
+  const value = typed === '' ? null : Number(typed);
+  limitError.value = '';
+  if (value !== null && (!Number.isInteger(value) || value < 1)) {
+    limitError.value = t('CRM_AI.WEB_SEARCH.KEY.LIMIT_INVALID');
+    return;
+  }
+  isSavingLimit.value = true;
+  try {
+    const { data } = await CrmAiAPI.saveWebSearchKey(props.provider.id, {
+      monthly_limit: value ?? '',
+    });
+    useAlert(t('CRM_AI.WEB_SEARCH.KEY.LIMIT_SAVED'));
+    emit('updated', data);
+  } catch (error) {
+    limitError.value = error?.response?.data?.message || t('CRM_AI.SAVE_ERROR');
+  } finally {
+    isSavingLimit.value = false;
+  }
+};
+
 const removeKey = async () => {
   if (isRemoving.value) return;
   isRemoving.value = true;
@@ -203,6 +252,13 @@ const removeKey = async () => {
           : t('CRM_AI.WEB_SEARCH.KEY.SEARCH_ONLY')
       }}
     </p>
+    <p
+      v-if="provider.id === 'serper'"
+      class="text-label-small text-n-slate-11 mb-0 break-words"
+      data-testid="ai-web-search-serper-note"
+    >
+      {{ t('CRM_AI.WEB_SEARCH.KEY.SERPER_NOTE') }}
+    </p>
 
     <div
       v-if="hasKey"
@@ -216,6 +272,55 @@ const removeKey = async () => {
         {{ t('CRM_AI.PROVIDER.SAVED_KEY_DATE', { date: keyDate }) }}
       </span>
     </div>
+
+    <form
+      v-if="hasKey && !isEditing"
+      class="flex flex-col gap-1.5 min-w-0"
+      data-testid="ai-web-search-limit"
+      novalidate
+      @submit.prevent="saveLimit"
+    >
+      <p
+        class="text-body-main mb-0 break-words"
+        :class="limitReached ? 'text-n-amber-11' : 'text-n-slate-12'"
+        data-testid="ai-web-search-usage"
+      >
+        {{ usageText }}
+        <template v-if="limitReached">
+          · {{ t('CRM_AI.WEB_SEARCH.KEY.LIMIT_REACHED') }}
+        </template>
+      </p>
+      <div class="flex flex-wrap items-end gap-2 min-w-0">
+        <Input
+          v-model="limitForm.value"
+          type="number"
+          min="1"
+          class="w-full max-w-[14rem]"
+          data-testid="ai-web-search-limit-input"
+          :label="t('CRM_AI.WEB_SEARCH.KEY.LIMIT')"
+          :placeholder="t('CRM_AI.WEB_SEARCH.KEY.LIMIT_PLACEHOLDER')"
+        />
+        <NextButton
+          type="submit"
+          data-testid="ai-web-search-limit-save"
+          :label="t('CRM_AI.WEB_SEARCH.KEY.LIMIT_SAVE')"
+          :aria-label="`${t('CRM_AI.WEB_SEARCH.KEY.LIMIT_SAVE')}: ${name}`"
+          slate
+          faded
+          sm
+          :is-loading="isSavingLimit"
+          :disabled="isSavingLimit"
+        />
+      </div>
+      <p
+        v-if="limitError"
+        role="alert"
+        class="text-label-small text-n-ruby-11 mb-0 break-words"
+        data-testid="ai-web-search-limit-error"
+      >
+        {{ limitError }}
+      </p>
+    </form>
 
     <form
       v-if="isEditing"

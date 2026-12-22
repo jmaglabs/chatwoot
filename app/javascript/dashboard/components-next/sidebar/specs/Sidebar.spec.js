@@ -17,6 +17,7 @@ vi.mock('dashboard/api/crmAiAudit', () => ({
 
 const ADMIN = ['administrator'];
 const REPORTS = ['administrator', 'report_manage'];
+const AI_TEAM = ['administrator', 'report_manage', 'contact_edit'];
 const EVERYONE = ['administrator', 'agent'];
 
 // Every route the sidebar links to, with the permissions that matter here.
@@ -44,9 +45,9 @@ const ROUTES = {
   crm_attendance: EVERYONE,
   twilio_dialer: EVERYONE,
   call_log: EVERYONE,
-  crm_ai_team: REPORTS,
+  crm_ai_team: AI_TEAM,
   crm_ai_team_settings: ADMIN,
-  crm_ai_team_activity: REPORTS,
+  crm_ai_team_activity: AI_TEAM,
   crm_ai_agents_index: ADMIN,
   crm_ai_routers_index: ADMIN,
   crm_ai_tools_index: ADMIN,

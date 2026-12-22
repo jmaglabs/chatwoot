@@ -26,7 +26,7 @@ RSpec.describe 'CRM AI web search keys API', type: :request do
       expect(provider_row('tavily')).to include('key_present' => true, 'key_hint' => '9xYz', 'enabled' => true, 'reads_pages' => true)
       expect(provider_row('brave')).to include('key_present' => false, 'enabled' => false, 'reads_pages' => false)
       expect(response.body).not_to include('fixture-')
-      expect(response.parsed_body['web_search']['providers'].pluck('id')).to eq(%w[tavily firecrawl brave exa serpapi])
+      expect(response.parsed_body['web_search']['providers'].pluck('id')).to eq(%w[tavily firecrawl brave exa serpapi serper])
     end
 
     it 'turns a service off and on and keeps the key when the field comes blank' do
@@ -37,6 +37,26 @@ RSpec.describe 'CRM AI web search keys API', type: :request do
       expect(response).to have_http_status(:ok)
       expect(key.reload).to have_attributes(api_key: fixture_key, enabled: false)
       expect(provider_row('firecrawl')).to include('enabled' => false, 'key_present' => true)
+    end
+
+    it 'saves the monthly search limit of Serper and clears it when it comes blank' do
+      save_key('serper', api_key: fixture_key, monthly_limit: 500)
+
+      expect(response).to have_http_status(:ok)
+      expect(CrmAiWebSearchKey.find_by(account: account, provider: 'serper').monthly_limit).to eq(500)
+      expect(provider_row('serper')).to include('key_present' => true, 'monthly_limit' => 500, 'searches_this_month' => 0)
+
+      save_key('serper', api_key: '', monthly_limit: '')
+
+      expect(CrmAiWebSearchKey.find_by(account: account, provider: 'serper').monthly_limit).to be_nil
+      expect(provider_row('serper')).to include('monthly_limit' => nil)
+    end
+
+    it 'refuses a monthly limit that is not a positive number' do
+      save_key('serper', api_key: fixture_key, monthly_limit: -3)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(CrmAiWebSearchKey.count).to eq(0)
     end
 
     it 'asks for the key on the first save' do

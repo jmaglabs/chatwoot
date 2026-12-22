@@ -1,0 +1,114 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { withFullI18n } from 'test-i18n';
+import { AiTeamActivitiesAPI } from 'dashboard/api/crmAiTeam';
+import AiTeamActivityPage from '../pages/AiTeamActivityPage.vue';
+
+withFullI18n('pt_BR');
+
+const { alert } = vi.hoisted(() => ({ alert: vi.fn() }));
+vi.mock('dashboard/composables', () => ({ useAlert: alert }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    accountScopedRoute: (name, params = {}) => ({
+      name,
+      params: { accountId: 2, ...params },
+    }),
+  }),
+}));
+vi.mock('dashboard/api/crmAiTeam', () => ({
+  AiTeamActivitiesAPI: { list: vi.fn(), approve: vi.fn(), reject: vi.fn() },
+}));
+
+// Fictional companies only.
+const proposalRow = (extra = {}) => ({
+  id: 40,
+  agent_kind: 'prospector',
+  kind: 'proposal',
+  status: 'proposed',
+  summary: 'Achei 2 empresas: clínicas em Niterói',
+  user: { id: 1, name: '[TESTE] Ana' },
+  created_at: 1766361600,
+  proposal: {
+    query: 'clínicas em Niterói',
+    count: 2,
+    leads: [
+      { name: '[TESTE] Clínica 1', phone: '+5521966777001' },
+      { name: '[TESTE] Clínica 2', address: 'Rua A, 1' },
+    ],
+  },
+  result: null,
+  ...extra,
+});
+
+const mountPage = async rows => {
+  AiTeamActivitiesAPI.list.mockResolvedValue({
+    data: { payload: rows, next_page: null },
+  });
+  const wrapper = mount(AiTeamActivityPage, {
+    global: {
+      stubs: {
+        CrmPageLayout: { template: '<div><slot /></div>' },
+        AiTeamTabs: true,
+        RouterLink: true,
+        Select: true,
+      },
+    },
+  });
+  await flushPromises();
+  return wrapper;
+};
+
+const byTestId = (wrapper, id) => wrapper.find(`[data-testid="${id}"]`);
+
+describe('AiTeamActivityPage', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('approves a proposal of the Prospector and shows what it created', async () => {
+    AiTeamActivitiesAPI.approve.mockResolvedValue({
+      data: proposalRow({
+        status: 'approved',
+        decided_by: { id: 1, name: '[TESTE] Ana' },
+        result: { created: 2 },
+      }),
+    });
+    const wrapper = await mountPage([proposalRow()]);
+    expect(byTestId(wrapper, 'ai-team-activity-approve').text()).toBe(
+      'Criar os 2 leads'
+    );
+
+    await byTestId(wrapper, 'ai-team-activity-list').trigger('click');
+    expect(wrapper.text()).toContain('[TESTE] Clínica 2');
+    expect(wrapper.text()).toContain('Rua A, 1');
+
+    await byTestId(wrapper, 'ai-team-activity-approve').trigger('click');
+    await flushPromises();
+    expect(AiTeamActivitiesAPI.approve).toHaveBeenCalledWith(40);
+    expect(alert).toHaveBeenCalledWith('2 leads criados em Leads.');
+    expect(byTestId(wrapper, 'ai-team-activity-approve').exists()).toBe(false);
+    expect(byTestId(wrapper, 'ai-team-activity-created').text()).toBe(
+      '2 leads criados.'
+    );
+    expect(wrapper.text()).toContain('decidido por [TESTE] Ana');
+  });
+
+  it('rejects a proposal', async () => {
+    AiTeamActivitiesAPI.reject.mockResolvedValue({
+      data: proposalRow({ status: 'rejected' }),
+    });
+    const wrapper = await mountPage([proposalRow()]);
+
+    await byTestId(wrapper, 'ai-team-activity-reject').trigger('click');
+    await flushPromises();
+    expect(AiTeamActivitiesAPI.reject).toHaveBeenCalledWith(40);
+    expect(alert).toHaveBeenCalledWith('Proposta recusada.');
+    expect(byTestId(wrapper, 'ai-team-activity-reject').exists()).toBe(false);
+  });
+
+  it('has no decision buttons on answers', async () => {
+    const wrapper = await mountPage([
+      proposalRow({ kind: 'answer', status: 'done', proposal: null }),
+    ]);
+    expect(byTestId(wrapper, 'ai-team-activity-approve').exists()).toBe(false);
+    expect(byTestId(wrapper, 'ai-team-activity-list').exists()).toBe(false);
+  });
+});

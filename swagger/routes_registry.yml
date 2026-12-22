@@ -46,6 +46,8 @@ internal:
       - PATCH /api/v1/accounts/:account_id/crm/ai_team_schedules/:id
       - DELETE /api/v1/accounts/:account_id/crm/ai_team_schedules/:id
       - GET /api/v1/accounts/:account_id/crm/ai_team_activities
+      - POST /api/v1/accounts/:account_id/crm/ai_team_activities/:id/approve
+      - POST /api/v1/accounts/:account_id/crm/ai_team_activities/:id/reject
   - reason: 'Roteador da IA: usado só pela tela Agente de IA > Roteadores.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/ai_routers

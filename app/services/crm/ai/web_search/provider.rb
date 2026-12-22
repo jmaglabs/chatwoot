@@ -8,7 +8,7 @@ class Crm::Ai::WebSearch::Provider
   Result = Data.define(:title, :url, :snippet)
   Page = Data.define(:title, :url, :text)
 
-  CODES = %w[no_key invalid_key no_credits rate_limited timeout unavailable bad_answer no_page unsupported].freeze
+  CODES = %w[no_key invalid_key no_credits rate_limited timeout unavailable bad_answer no_page unsupported monthly_limit].freeze
   OPEN_TIMEOUT = 3
   READ_TIMEOUT = 12
   TOTAL_TIMEOUT = 15.seconds

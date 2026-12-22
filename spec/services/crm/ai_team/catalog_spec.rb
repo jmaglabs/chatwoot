@@ -9,9 +9,9 @@ RSpec.describe Crm::AiTeam::Catalog do
     user.account_users.find_by(account: account)
   end
 
-  it 'lists every agent and only the Analista as available in this version' do
+  it 'lists every agent and only the Analista and the Prospector as available in this version' do
     expect(described_class::AGENTS.keys).to eq(CrmAiTeamAgent::KINDS)
-    expect(described_class.available_kinds).to eq(['analyst'])
+    expect(described_class.available_kinds).to eq(%w[analyst prospector])
   end
 
   it 'lets administrators ask every agent' do
@@ -33,9 +33,9 @@ RSpec.describe Crm::AiTeam::Catalog do
   end
 
   it 'leaves out the agents switched off' do
-    expect(described_class.usable_kinds(account_user(admin))).to eq(['analyst'])
+    expect(described_class.usable_kinds(account_user(admin))).to eq(%w[analyst prospector])
 
     CrmAiTeamAgent.create!(account: account, kind: 'analyst', enabled: false)
-    expect(described_class.usable_kinds(account_user(admin))).to eq([])
+    expect(described_class.usable_kinds(account_user(admin))).to eq(['prospector'])
   end
 end
