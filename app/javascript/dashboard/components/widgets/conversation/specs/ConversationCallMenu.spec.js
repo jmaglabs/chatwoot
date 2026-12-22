@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { nextTick, ref } from 'vue';
 import ConversationCallMenu from '../ConversationCallMenu.vue';
 
@@ -25,6 +25,9 @@ const callStub = call => ({
 });
 
 const MENU = 'CONVERSATION.HEADER.CALL_MENU';
+
+// A menu left on the page would also take F10 in the next test
+enableAutoUnmount(afterEach);
 
 const mountMenu = async (inbox = { id: 1 }, options = {}) => {
   const wrapper = mount(ConversationCallMenu, {
@@ -169,5 +172,46 @@ describe('ConversationCallMenu', () => {
     mockWhatsapp.busy = true;
     const options = await openMenu(await mountMenu());
     expect(options[0].attributes('disabled')).toBeDefined();
+  });
+});
+
+describe('ConversationCallMenu on F10', () => {
+  const pressF10 = () =>
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'F10',
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    denied.clear();
+    mockModules.value = true;
+  });
+
+  it('only opens the menu: no call starts', async () => {
+    const wrapper = await mountMenu(undefined, { attachTo: document.body });
+    pressF10();
+    await nextTick();
+
+    expect(wrapper.find('[data-test-id="call-menu"]').exists()).toBe(true);
+    expect(
+      wrapper.find('[data-test-id="call-menu-button"]').attributes()[
+        'aria-expanded'
+      ]
+    ).toBe('true');
+    expect(mockWhatsapp.open).not.toHaveBeenCalled();
+    expect(mockVideo.open).not.toHaveBeenCalled();
+  });
+
+  it('does nothing for who cannot make calls', async () => {
+    denied.add('call_make');
+    const wrapper = await mountMenu();
+    pressF10();
+    await nextTick();
+
+    expect(wrapper.find('[data-test-id="call-menu"]').exists()).toBe(false);
   });
 });

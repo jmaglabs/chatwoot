@@ -18,6 +18,7 @@ import {
 import { useTrack } from 'dashboard/composables';
 import { useCampaignHistory } from 'dashboard/composables/useCampaignHistory';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
+import { useFunctionKeys } from 'dashboard/composables/useFunctionKeys';
 import { useSnakeCase } from 'dashboard/composables/useTransformKeys';
 import { CONTACT_CONVERSATION_NAVIGATION } from 'dashboard/composables/useContactConversationNavigation';
 
@@ -161,6 +162,36 @@ export default {
       'Alt+KeyP': revealOnShortcut,
       'Alt+KeyL': revealOnShortcut,
     });
+    // F7 swaps "Responder" and "Mensagem privada"; F9 types the "/" of the
+    // quick replies. Neither sends anything.
+    const showReplyMode = mode => {
+      const replyBox = replyBoxRef.value;
+      if (isReplyFolded.value) {
+        revealReplyBox(mode);
+        return;
+      }
+      if (replyBox.replyType !== mode) replyBox.setReplyMode(mode);
+      nextTick(() => replyBox.messageEditor?.focusEditorInputField());
+    };
+    const toggleReplyMode = () => {
+      const replyBox = replyBoxRef.value;
+      if (!replyBox?.canSendPublicReply) return;
+      showReplyMode(
+        replyBox.isOnPrivateNote
+          ? REPLY_EDITOR_MODES.REPLY
+          : REPLY_EDITOR_MODES.NOTE
+      );
+    };
+    const openQuickReplies = () => {
+      const replyBox = replyBoxRef.value;
+      // Quick replies only open on a public reply
+      if (!replyBox?.canSendPublicReply) return;
+      showReplyMode(REPLY_EDITOR_MODES.REPLY);
+      nextTick(() => {
+        if (!replyBox.isEditorDisabled) replyBox.openQuickReplies();
+      });
+    };
+    useFunctionKeys({ F7: toggleReplyMode, F9: openQuickReplies });
     // A shrinking list keeps its scrollTop, so a list resting at its end would
     // slide under the composer. A growing one is clamped by the browser.
     const { proxy } = getCurrentInstance();

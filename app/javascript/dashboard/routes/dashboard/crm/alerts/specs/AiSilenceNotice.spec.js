@@ -433,3 +433,66 @@ describe('Aviso de IA em silêncio no celular', () => {
     );
   });
 });
+
+describe('Aviso de IA em silêncio e a tecla F8', () => {
+  const pressF8 = () =>
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'F8',
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.give.mockResolvedValue();
+  });
+
+  it('gives it back to the AI when it has no doubt, as the button does', async () => {
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: { payload: [handoff({ needs_guidance: false })] },
+    });
+    await mountNotice();
+    pressF8();
+    await flushPromises();
+
+    expect(mocks.give).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 11, conversationId: 42 })
+    );
+    expect(mocks.openDialog).not.toHaveBeenCalled();
+  });
+
+  it('opens the guidance while the AI has a doubt', async () => {
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: { payload: [handoff()] },
+    });
+    await mountNotice();
+    pressF8();
+    await flushPromises();
+
+    expect(mocks.openDialog).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 11 })
+    );
+    expect(mocks.give).not.toHaveBeenCalled();
+  });
+
+  it('does nothing without an alert or the right to pass it on', async () => {
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
+    const wrapper = await mountNotice();
+    pressF8();
+    wrapper.unmount();
+    mounted.splice(0);
+
+    denied.add('conversation_assign');
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: { payload: [handoff({ needs_guidance: false })] },
+    });
+    await mountNotice();
+    pressF8();
+    await flushPromises();
+
+    expect(mocks.give).not.toHaveBeenCalled();
+    expect(mocks.openDialog).not.toHaveBeenCalled();
+  });
+});
