@@ -1,0 +1,70 @@
+require 'rails_helper'
+
+RSpec.describe Crm::AiTeam::Agents::Analyst do
+  let(:account) { create(:account) }
+  let(:user) { create(:user, account: account, role: :administrator) }
+  let(:client) { instance_double(Crm::Ai::Client) }
+  let(:analyst) { described_class.new(account: account, user: user) }
+
+  before do
+    create_list(:conversation, 2, account: account)
+    allow(Crm::AiTeam).to receive(:client).and_return(client)
+  end
+
+  context 'with the AI of the account ready' do
+    before do
+      allow(Crm::AiTeam).to receive(:provider_for).and_return(instance_double(Crm::Ai::AccountProvider))
+      allow(client).to receive(:blocked_reason).and_return(nil)
+    end
+
+    it 'asks the model with the numbers of the account and no customer data' do
+      contact = create(:contact, account: account, name: 'Maria Cliente', phone_number: '+5521999990000', email: 'maria@example.com')
+      create(:conversation, account: account, contact: contact)
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: ' Tivemos **3** conversas. ', usage: nil))
+
+      reply = analyst.answer('Quantas conversas hoje?', history: [{ role: 'user', content: 'oi' }])
+
+      expect(reply).to have_attributes(status: 'ok', content: 'Tivemos **3** conversas.', payload: { period: 'today' })
+      expect(reply.actions.pluck(:type)).to eq(%w[link schedule])
+      expect(client).to have_received(:chat) do |messages:, prompt:, system:, **|
+        expect(messages).to eq([{ role: 'user', content: 'oi' }])
+        expect(prompt).to eq('Quantas conversas hoje?')
+        expect(system).to include('"created":3')
+        expect(system).not_to include('Maria', '5521999990000', 'maria@example.com')
+      end
+    end
+
+    it 'falls back to the numbers when the call fails' do
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('timeout', usage: nil))
+
+      reply = analyst.answer('como estamos?')
+
+      expect(reply.status).to eq('blocked')
+      expect(reply.error_code).to eq('timeout')
+      expect(reply.content).to include(I18n.t('crm_ai_team.analyst.fallback.why.failed'))
+    end
+  end
+
+  it 'answers with the main numbers, without an AI call, when no AI is set up' do
+    allow(Crm::AiTeam).to receive(:provider_for).and_return(nil)
+    allow(client).to receive(:chat)
+
+    reply = analyst.answer('Quantas conversas hoje?')
+
+    expect(client).not_to have_received(:chat)
+    expect(reply.status).to eq('blocked')
+    expect(reply.error_code).to eq('provider_missing')
+    expect(reply.content).to include(I18n.t('crm_ai_team.periods.today'), '**2**')
+    expect(reply.content).to include(I18n.t('crm_ai_team.analyst.fallback.why.provider_missing'))
+  end
+
+  it 'says when the monthly limit was reached' do
+    allow(Crm::AiTeam).to receive(:provider_for).and_return(instance_double(Crm::Ai::AccountProvider))
+    allow(client).to receive(:blocked_reason).and_return(:over_budget)
+
+    reply = analyst.answer('resumo do mês passado')
+
+    expect(reply.error_code).to eq('over_budget')
+    expect(reply.content).to include(I18n.t('crm_ai_team.analyst.fallback.why.over_budget'))
+  end
+end

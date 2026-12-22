@@ -1,0 +1,134 @@
+{
+  "CRM_AI_TEAM": {
+    "SIDEBAR": "AI team",
+    "TITLE": "AI center",
+    "DESCRIPTION": "Talk to the AI team: ask for numbers and reports of the account. Nothing is sent to customers.",
+    "TABS": {
+      "CENTRAL": "Center",
+      "SETTINGS": "Agents",
+      "ACTIVITY": "Activity log"
+    },
+    "NEW_CHAT": "New chat",
+    "CHATS": "Chats",
+    "NO_CHATS": "No chats yet.",
+    "UNTITLED": "New chat",
+    "LOAD_ERROR": "Could not load. Try again.",
+    "RETRY": "Try again",
+    "GENERIC_ERROR": "Something went wrong. Try again.",
+    "PLACEHOLDER": "Ask something, for example: how many conversations did we have this week?",
+    "SEND": "Send",
+    "THINKING": "Thinking…",
+    "AGENT": "Agent",
+    "AUTO": "Automatic",
+    "AUTO_HELP": "Picks the agent by the words of the question.",
+    "WELCOME": "Hi! I am the AI team. Ask about the numbers of the account or ask for a report.",
+    "EXAMPLES": "Try:",
+    "EXAMPLE_1": "How was customer service this week?",
+    "EXAMPLE_2": "How many new leads did we have last month?",
+    "EXAMPLE_3": "Summary of yesterday with the next step",
+    "AI_NOT_READY": "The AI of the account has no key yet: the Analyst answers with the main numbers only.",
+    "NOTE_HINT": "Inside a conversation, write {'@'}IA in a private note (e.g. {'@'}IA summarize and suggest the next step). The answer comes as another note, for the team only.",
+    "NO_AGENTS": "Your role does not allow you to use any AI team agent yet. Ask an administrator if you need it.",
+    "ANSWER_LIMITED": "Answer without the AI analysis",
+    "AGENTS": {
+      "ANALYST": {
+        "NAME": "Analyst",
+        "DESCRIPTION": "Answers questions about the numbers and writes reports. Read only, it never changes anything."
+      },
+      "PROSPECTOR": {
+        "NAME": "Prospector",
+        "DESCRIPTION": "Finds companies of your ideal customer (segment, city, size) and prepares the leads."
+      },
+      "QUALIFIER": {
+        "NAME": "Qualifier",
+        "DESCRIPTION": "Completes the lead data, scores it and prepares the first contact."
+      },
+      "SUPERVISOR": {
+        "NAME": "Service supervisor",
+        "DESCRIPTION": "Watches the queue, waiting customers and late follow-ups and suggests what to do."
+      },
+      "ORGANIZER": {
+        "NAME": "CRM organizer",
+        "DESCRIPTION": "Finds duplicate contacts, incomplete records and stalled cards."
+      },
+      "TRAINER": {
+        "NAME": "Trainer",
+        "DESCRIPTION": "Reads the conversations and suggests knowledge base items and quick replies."
+      },
+      "ASSISTANT": {
+        "NAME": "Conversation assistant ({'@'}IA)"
+      }
+    },
+    "ACTIONS": {
+      "SCHEDULED": "Scheduled: every day at {hour}:00, in this chat.",
+      "SCHEDULE_ERROR": "Could not schedule."
+    },
+    "SCHEDULES": {
+      "TITLE": "Schedules",
+      "EMPTY": "No schedules. Use the Schedule button on an answer.",
+      "AT": "Every day at {hour}:00",
+      "SWITCH": "Turn the schedule on or off: {prompt}",
+      "REMOVE": "Remove schedule",
+      "REMOVED": "Schedule removed."
+    },
+    "LAUNCHER": {
+      "OPEN": "Open the AI team",
+      "CLOSE": "Close",
+      "OPEN_CENTRAL": "Open the center"
+    },
+    "SETTINGS": {
+      "TITLE": "AI team agents",
+      "DESCRIPTION": "Switch the agents on and choose how far each may act alone. Everything starts on Suggest only: a person approves each action.",
+      "COMING_SOON": "Coming soon",
+      "OFF": "Off",
+      "SWITCH": "Switch {name} on or off",
+      "AUTONOMY": "Autonomy",
+      "SUGGEST": "Suggest only",
+      "SUGGEST_HELP": "Proposes each action and waits for a person to approve it.",
+      "LIMITED": "Acts within limits",
+      "LIMITED_HELP": "Acts alone up to the daily and monthly limits; above them, it only proposes.",
+      "AUTO": "Automatic",
+      "AUTO_HELP": "Acts alone, still within the limits.",
+      "READ_ONLY": "Read only: answers questions and changes nothing.",
+      "DAILY_LIMIT": "Daily limit",
+      "MONTHLY_LIMIT": "Monthly limit",
+      "BUSINESS_HOURS": "Act alone only in business hours (Mon to Fri, 8:00 to 18:00)",
+      "WHO": "Who may ask: {who}",
+      "WHO_OPTIONS": {
+        "REPORT_MANAGE": "administrators and roles with Reports",
+        "CONTACT_EDIT": "administrators and roles that edit contacts",
+        "ATTENDANCE_VIEW": "administrators and roles that see Attendance",
+        "ADMINISTRATOR": "administrators only"
+      },
+      "SAVE": "Save",
+      "SAVED": "Agent saved.",
+      "COST": "Answers use the AI key of the account (Settings > AI agents) and count in the monthly AI usage limit."
+    },
+    "ACTIVITY": {
+      "TITLE": "Activity log",
+      "DESCRIPTION": "Everything the AI team answered, did or proposed. Administrators see the whole account; the others what they asked.",
+      "EMPTY": "Nothing logged yet.",
+      "LOAD_MORE": "Load more",
+      "FILTER_AGENT": "Agent",
+      "FILTER_STATUS": "Status",
+      "ALL": "All",
+      "BY": "asked by {name}",
+      "OPEN_CONVERSATION": "Open conversation",
+      "KINDS": {
+        "ANSWER": "Answer",
+        "PROPOSAL": "Proposal",
+        "ACTION": "Action",
+        "NOTE": "Note in the conversation",
+        "SCHEDULE": "Schedule"
+      },
+      "STATUSES": {
+        "DONE": "Done",
+        "PROPOSED": "Waiting for approval",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected",
+        "FAILED": "Failed",
+        "BLOCKED": "Without the AI analysis"
+      }
+    }
+  }
+}

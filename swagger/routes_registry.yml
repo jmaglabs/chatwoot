@@ -33,6 +33,19 @@ internal:
       - POST /api/v1/accounts/:account_id/custom_roles
       - PATCH /api/v1/accounts/:account_id/custom_roles/:id
       - DELETE /api/v1/accounts/:account_id/custom_roles/:id
+  - reason: 'Equipe de IA: Central de IA (conversas, perguntas e agendamentos de cada pessoa), agentes e registro de atividades, usados só pelas telas Equipe de IA e pelo botão flutuante da Central.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/ai_team_agents
+      - PATCH /api/v1/accounts/:account_id/crm/ai_team_agents/:id
+      - GET /api/v1/accounts/:account_id/crm/ai_team_threads
+      - POST /api/v1/accounts/:account_id/crm/ai_team_threads
+      - GET /api/v1/accounts/:account_id/crm/ai_team_threads/:id
+      - POST /api/v1/accounts/:account_id/crm/ai_team_threads/:id/ask
+      - GET /api/v1/accounts/:account_id/crm/ai_team_schedules
+      - POST /api/v1/accounts/:account_id/crm/ai_team_schedules
+      - PATCH /api/v1/accounts/:account_id/crm/ai_team_schedules/:id
+      - DELETE /api/v1/accounts/:account_id/crm/ai_team_schedules/:id
+      - GET /api/v1/accounts/:account_id/crm/ai_team_activities
   - reason: 'Roteador da IA: usado só pela tela Agente de IA > Roteadores.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/ai_routers

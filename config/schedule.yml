@@ -256,3 +256,10 @@ lgpd_retention_job:
   cron: '40 7 * * *'
   class: 'Lgpd::RetentionJob'
   queue: scheduled_jobs
+
+# executed every hour at minute 7
+# answers again the daily questions scheduled in the Central de IA (Equipe de IA)
+crm_ai_team_schedule_job:
+  cron: '7 * * * *'
+  class: 'Crm::AiTeam::ScheduleJob'
+  queue: scheduled_jobs
