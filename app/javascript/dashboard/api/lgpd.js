@@ -29,8 +29,12 @@ class LgpdAPI extends ApiClient {
     return axios.patch(`${this.url}/retention`, data);
   }
 
+  // The deadline is counted in the day of the person who looks.
   getRequests() {
-    return axios.get(`${this.url}/requests`);
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return axios.get(`${this.url}/requests`, {
+      params: timezone ? { timezone } : {},
+    });
   }
 
   createRequest(data) {

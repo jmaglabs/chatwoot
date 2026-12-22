@@ -7,9 +7,13 @@
     "RETRY": "Tentar de novo",
     "HOWTO": {
       "TITLE": "Como atender cada pedido",
+      "CONFIRMATION": "Confirmação de que há dados: busque a pessoa em Contatos e responda se existe cadastro. Para mostrar o que está guardado, use \"Exportar dados\".",
       "ACCESS": "Acesso ou portabilidade: abra o contato e use \"Exportar dados\". O arquivo sai em Ver tudo em CRM › Importações.",
       "CORRECTION": "Correção: edite os dados no próprio contato.",
-      "ANONYMIZATION": "Anonimização: abra o contato e use \"Anonimizar contato\". Não dá para desfazer.",
+      "ANONYMIZATION": "Anonimização: abra o contato e use \"Anonimizar contato\". A tela pede o motivo e o nome digitado. Não dá para desfazer.",
+      "DELETION": "Exclusão: use também \"Anonimizar contato\". Apagar o contato deixa telefone e texto em ligações, tarefas e registros; a anonimização limpa tudo e mantém os relatórios.",
+      "SHARING": "Compartilhamento: informe com quem os dados são compartilhados. A lista \"Dados fora do Chatwoot\", abaixo, ajuda na resposta.",
+      "REVOCATION": "Revogação do consentimento ou oposição: no contato, marque \"Não enviar mensagens automáticas\" ou coloque na Blacklist para não enviar nada. Se a pessoa pedir também a exclusão, anonimize.",
       "EXPORTS_LINK": "Ver exportações"
     },
     "REQUESTS": {
@@ -43,10 +47,13 @@
       "CONTACT_ANONYMIZED": "Contato #{id} (anonimizado)",
       "CONTACT_MISSING": "Contato #{id} (apagado)",
       "KINDS": {
+        "CONFIRMATION": "Confirmação de que há dados",
         "ACCESS": "Acesso aos dados",
         "CORRECTION": "Correção",
         "ANONYMIZATION": "Exclusão ou anonimização",
-        "PORTABILITY": "Portabilidade"
+        "PORTABILITY": "Portabilidade",
+        "SHARING_INFO": "Com quem os dados são compartilhados",
+        "CONSENT_REVOCATION": "Revogação do consentimento ou oposição"
       },
       "STATUSES": {
         "OPEN": "Em aberto",
@@ -113,6 +120,7 @@
       "LOAD_ERROR": "Não foi possível carregar o resumo. Feche e tente de novo.",
       "WORKING": "Anonimizando... Pode levar alguns minutos. Você pode fechar esta janela.",
       "ALREADY_DONE": "Este contato já foi anonimizado.",
+      "ANONYMIZED_ON": "Contato anonimizado em {date}. Não dá para anonimizar de novo.",
       "DONE": "Contato anonimizado.",
       "OPEN_CONVERSATIONS": "Resolva antes a conversa aberta deste contato. | Resolva antes as {n} conversas abertas deste contato.",
       "WHAT_CHANGES": "O que acontece:",

@@ -7,9 +7,13 @@
     "RETRY": "Try again",
     "HOWTO": {
       "TITLE": "How to answer each request",
+      "CONFIRMATION": "Confirmation that data exists: search the person in Contacts and answer whether there is a record. To show what is stored, use \"Export data\".",
       "ACCESS": "Access or portability: open the contact and use \"Export data\". The file is in See all in CRM › Imports.",
       "CORRECTION": "Correction: edit the data on the contact itself.",
-      "ANONYMIZATION": "Anonymization: open the contact and use \"Anonymize contact\". It cannot be undone.",
+      "ANONYMIZATION": "Anonymization: open the contact and use \"Anonymize contact\". It asks for the reason and the typed name. It cannot be undone.",
+      "DELETION": "Deletion: also use \"Anonymize contact\". Deleting the contact leaves phone and text in calls, tasks and logs; anonymization cleans everything and keeps the reports.",
+      "SHARING": "Sharing: tell who the data is shared with. The \"Data outside Chatwoot\" list below helps with the answer.",
+      "REVOCATION": "Revocation of consent or opposition: on the contact, turn on \"Do not send automated messages\" or add it to the Blacklist to send nothing. If the person also asks for deletion, anonymize.",
       "EXPORTS_LINK": "See exports"
     },
     "REQUESTS": {
@@ -43,10 +47,13 @@
       "CONTACT_ANONYMIZED": "Contact #{id} (anonymized)",
       "CONTACT_MISSING": "Contact #{id} (deleted)",
       "KINDS": {
+        "CONFIRMATION": "Confirmation that data exists",
         "ACCESS": "Access to data",
         "CORRECTION": "Correction",
         "ANONYMIZATION": "Deletion or anonymization",
-        "PORTABILITY": "Portability"
+        "PORTABILITY": "Portability",
+        "SHARING_INFO": "Who the data is shared with",
+        "CONSENT_REVOCATION": "Revocation of consent or opposition"
       },
       "STATUSES": {
         "OPEN": "Open",
@@ -113,6 +120,7 @@
       "LOAD_ERROR": "Could not load the summary. Close and try again.",
       "WORKING": "Anonymizing... It may take a few minutes. You can close this window.",
       "ALREADY_DONE": "This contact was already anonymized.",
+      "ANONYMIZED_ON": "Contact anonymized on {date}. It cannot be anonymized again.",
       "DONE": "Contact anonymized.",
       "OPEN_CONVERSATIONS": "First resolve the open conversation of this contact. | First resolve the {n} open conversations of this contact.",
       "WHAT_CHANGES": "What happens:",

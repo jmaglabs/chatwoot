@@ -96,6 +96,52 @@ RSpec.describe Lgpd::ContactAnonymizer do
     expect(counts).to include('calls' => 1, 'copies' => 1)
   end
 
+  it 'masks the webhook audit logs and notifications of the person, and only them', :aggregate_failures do
+    create(:contact_inbox, contact: contact, inbox: conversation.inbox, source_id: '5511900000001')
+    body = { entry: [{ from: '5511900000001', text: 'Sou a Ana Fictícia, ana.ficticia@example.com' }] }.to_json
+    inbound = InboundWebhookDelivery.create!(provider: 'whatsapp', request_data: { 'body' => body, 'ip' => '10.0.0.1' })
+    other_inbound = InboundWebhookDelivery.create!(provider: 'whatsapp', request_data: { 'body' => '{"from":"5581900000009"}' })
+    old_inbound = InboundWebhookDelivery.create!(provider: 'whatsapp', request_data: { 'body' => body }, created_at: 40.days.ago)
+    outbound = OutboundWebhookDelivery.create!(delivery_id: 'ficticio-1', kind: 'account', account_id: account.id,
+                                               request_data: { 'body' => { 'email' => 'ana.ficticia@example.com' }.to_json },
+                                               attempts_data: [{ 'body' => 'ok +5511900000001' }])
+    foreign_outbound = OutboundWebhookDelivery.create!(delivery_id: 'ficticio-2', kind: 'account', account_id: create(:account).id,
+                                                       request_data: { 'body' => 'ana.ficticia@example.com' })
+    notification = create(:notification, account: account, user: admin, primary_actor: conversation,
+                                         meta: { 'nota' => 'ligar para 11 90000-0001' })
+
+    counts = perform
+
+    expect(inbound.reload.request_data['body']).not_to include('5511900000001', 'ana.ficticia@example.com', 'Ana Fictícia')
+    expect(inbound.request_data['body']).to include('[telefone removido]', '[e-mail removido]')
+    expect(other_inbound.reload.request_data['body']).to eq('{"from":"5581900000009"}')
+    expect(old_inbound.reload.request_data['body']).to eq(body)
+    expect(outbound.reload.request_data['body']).not_to include('ana.ficticia@example.com')
+    expect(outbound.attempts_data.first['body']).to eq('ok [telefone removido]')
+    expect(foreign_outbound.reload.request_data['body']).to eq('ana.ficticia@example.com')
+    expect(notification.reload.meta).to eq('nota' => 'ligar para [telefone removido]')
+    expect(counts['logs']).to eq(3)
+  end
+
+  it 'masks what the Equipe de IA kept about the person', :aggregate_failures do
+    thread = CrmAiTeamThread.create!(account: account, user: admin)
+    linked = CrmAiTeamActivity.create!(account: account, agent_kind: 'analyst', kind: 'note', status: 'done', conversation_id: conversation.id,
+                                       summary: "Ana Fictícia pediu retorno #{'x' * 470}", payload: { 'fone' => '11 90000-0001' })
+    by_text = CrmAiTeamActivity.create!(account: account, agent_kind: 'prospector', kind: 'action', status: 'done',
+                                        summary: 'Lead novo', result: { 'email' => 'ana.ficticia@example.com' })
+    other = CrmAiTeamActivity.create!(account: account, agent_kind: 'analyst', kind: 'note', status: 'done', summary: 'CPF 123.456.789-09')
+    chat = CrmAiTeamMessage.create!(account: account, thread_id: thread.id, role: 'assistant', content: 'Ligar para +5511900000001')
+
+    perform
+
+    expect(linked.reload.summary).to start_with('[nome removido] pediu retorno')
+    expect(linked.summary.length).to be <= CrmAiTeamActivity::SUMMARY_LENGTH
+    expect(linked.payload).to eq('fone' => '[telefone removido]')
+    expect(by_text.reload.result).to eq('email' => '[e-mail removido]')
+    expect(other.reload.summary).to eq('CPF 123.456.789-09')
+    expect(chat.reload.content).to eq('Ligar para [telefone removido]')
+  end
+
   it 'does not touch another contact or another account', :aggregate_failures do
     other_contact = create(:contact, account: account, name: 'Bruno Teste')
     other_conversation = create(:conversation, account: account, contact: other_contact)
