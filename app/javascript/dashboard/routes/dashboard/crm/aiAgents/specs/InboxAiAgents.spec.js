@@ -200,6 +200,18 @@ describe('AI agents of an inbox', () => {
     expect(chosen(wrapper)).toBe(0);
   });
 
+  it('hides the reply limit and "typing…" in a call inbox, where the agent talks', async () => {
+    const wrapper = await mountPanel({ voice: true });
+
+    expect(wrapper.findAll('[data-testid="inbox-ai-agent"]').length).toBe(2);
+    expect(
+      wrapper.find('[data-testid="inbox-ai-reply-limit-form"]').exists()
+    ).toBe(false);
+    expect(
+      wrapper.find('[data-testid="inbox-ai-typing-indicator"]').exists()
+    ).toBe(false);
+  });
+
   it('shows an empty state when the account has no agents', async () => {
     InboxesAPI.getAiAgents.mockResolvedValue(
       answer({ agents: [], answered_by: null, routers: [] })

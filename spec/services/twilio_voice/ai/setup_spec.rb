@@ -13,7 +13,6 @@ RSpec.describe TwilioVoice::Ai::Setup do
     create(:crm_ai_setting, :active, account: account)
     CrmAiAgentInbox.create!(crm_ai_agent: agent, inbox: channel.inbox)
     allow(CrmAiProviderKey).to receive(:for).with(account, 'openai').and_return(key)
-    channel.update!(ai_voice_settings: { enabled: true })
   end
 
   it 'answers with the agent linked to the inbox when everything is on' do
@@ -22,11 +21,19 @@ RSpec.describe TwilioVoice::Ai::Setup do
     expect([setup.api_key, setup.model, setup.voice, setup.language]).to eq(['fixture-openai-key', 'gpt-realtime-2.1-mini', 'marin', 'pt-BR'])
   end
 
-  it 'uses the agent chosen in the inbox' do
+  it 'uses the agent chosen in "Quem atende" of the inbox, the only place to choose it' do
     other = create(:crm_ai_agent, account: account, name: 'Bruno')
-    channel.update!(ai_voice_settings: { agent_id: other.id })
+    CrmAiAgentInbox.where(inbox_id: channel.inbox.id).delete_all
+    CrmAiAgentInbox.create!(crm_ai_agent: other, inbox: channel.inbox)
 
     expect(described_class.new(channel: channel.reload).agent).to eq(other)
+  end
+
+  it 'does not answer when "Quem atende" is "Nenhum", also with the old switch saved on' do
+    CrmAiAgentInbox.where(inbox_id: channel.inbox.id).delete_all
+    channel.update_columns(ai_voice_settings: { 'enabled' => true, 'agent_id' => agent.id }) # rubocop:disable Rails/SkipsModelValidations
+
+    expect(described_class.new(channel: channel.reload).problem).to eq('disabled')
   end
 
   it 'says why the AI does not answer' do

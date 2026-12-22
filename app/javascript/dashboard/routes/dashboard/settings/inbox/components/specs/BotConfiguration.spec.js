@@ -25,7 +25,7 @@ vi.mock(
     return {
       default: define({
         name: 'InboxAiAgents',
-        props: { inboxId: [Number, String], locked: Boolean },
+        props: { inboxId: [Number, String], locked: Boolean, voice: Boolean },
         emits: ['linkedCount', 'loaded'],
         setup(_, { expose, emit }) {
           expose({ unlinkAll: mocks.unlinkAll, reload: mocks.reload });
@@ -141,7 +141,7 @@ const buildStore = ({
 const mountTab = async options => {
   const { store, actions } = buildStore(options);
   const wrapper = mount(BotConfiguration, {
-    props: { inbox: { id: 7 } },
+    props: { inbox: options?.inbox || { id: 7 } },
     global: {
       plugins: [store],
       mocks: {
@@ -599,6 +599,56 @@ describe('Inbox automation mode (internal agents, external bot or none)', () => 
 
       expect(actions.turnOffAutomation).toHaveBeenCalled();
       expect(mocks.chatbotReload).toHaveBeenCalled();
+    });
+  });
+
+  describe('call inbox (Twilio)', () => {
+    const voiceInbox = { id: 7, channel_type: 'Channel::TwilioVoice' };
+
+    it('shows only the modes that answer calls, with the voice texts', async () => {
+      const { wrapper } = await mountTab({ inbox: voiceInbox, chatbots: true });
+
+      expect(modes(wrapper)).toEqual(['crm_ai_agents', 'none']);
+      expect(
+        wrapper.get('[data-testid="inbox-mode-crm_ai_agents"]').text()
+      ).toContain('CRM_AI_AGENTS.INBOX.MODE.VOICE.AI');
+      expect(wrapper.get('[data-testid="inbox-mode-none"]').text()).toContain(
+        'CRM_AI_AGENTS.INBOX.MODE.VOICE.NONE_HELP'
+      );
+      expect(
+        wrapper.find('[data-testid="inbox-mode-voice-note"]').exists()
+      ).toBe(true);
+      expect(agentsStub(wrapper).props('voice')).toBe(true);
+    });
+
+    it('keeps a mode that does not answer calls only while it is in use, to leave it', async () => {
+      const { wrapper } = await mountTab({
+        inbox: voiceInbox,
+        activeBot: { id: 9, name: 'Claude' },
+      });
+
+      expect(modes(wrapper)).toEqual(['crm_ai_agents', 'external_bot', 'none']);
+      expect(
+        wrapper.get('[data-testid="inbox-mode-external_bot"]').text()
+      ).toContain('CRM_AI_AGENTS.INBOX.MODE.VOICE.NOT_FOR_CALLS');
+    });
+
+    it('opens on the AI agent when the call inbox has one', async () => {
+      mocks.linked = 1;
+      const { wrapper } = await mountTab({ inbox: voiceInbox });
+
+      expect(checkedModes(wrapper)).toEqual(['crm_ai_agents']);
+      expect(agentsStub(wrapper).isVisible()).toBe(true);
+    });
+
+    it('keeps every mode and no voice note in other inboxes', async () => {
+      const { wrapper } = await mountTab({ chatbots: true });
+
+      expect(modes(wrapper)).toContain('chatbot');
+      expect(
+        wrapper.find('[data-testid="inbox-mode-voice-note"]').exists()
+      ).toBe(false);
+      expect(agentsStub(wrapper).props('voice')).toBe(false);
     });
   });
 });

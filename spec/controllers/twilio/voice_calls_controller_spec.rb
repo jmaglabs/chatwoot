@@ -247,7 +247,6 @@ RSpec.describe 'Twilio::VoiceCallsController', type: :request do
       create(:crm_ai_setting, :active, account: account)
       CrmAiAgentInbox.create!(crm_ai_agent: ai_agent, inbox: inbox)
       allow(CrmAiProviderKey).to receive(:for).and_return(instance_double(CrmAiProviderKey, api_key: 'fixture-openai-key', api_base_url: nil))
-      channel.update!(ai_voice_settings: { enabled: true })
     end
 
     it 'connects the call to the AI stream instead of ringing the agents' do
@@ -262,8 +261,8 @@ RSpec.describe 'Twilio::VoiceCallsController', type: :request do
       expect(call.details['ai']).to include('state' => 'answering', 'agent_id' => ai_agent.id, 'agent_name' => 'Sofia')
     end
 
-    it 'rings the agents as before while the AI is off' do
-      channel.update!(ai_voice_settings: { enabled: false })
+    it 'rings the agents as before when "Quem atende" is "Nenhum"' do
+      CrmAiAgentInbox.where(inbox_id: inbox.id).delete_all
       twilio_post(event_path('incoming'), params)
 
       expect(response.body).to include('<Conference')

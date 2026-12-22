@@ -1,9 +1,10 @@
-# "Atendimento por voz com IA" of one "Ligação (Twilio)" inbox (channel_twilio_voice.ai_voice_settings).
-# Off by default: the inbox rings the agents as before. On, an AI agent of the account answers
-# the call first (TwilioVoice::Ai::Setup) and passes it to the agents' queue when it must.
+# "Voz da IA" of one "Ligação (Twilio)" inbox (channel_twilio_voice.ai_voice_settings): how the AI talks on the phone.
+# Whether the AI answers, and which agent, is chosen only in "Quem atende" of the inbox (Channel::TwilioVoice#ai_voice_on?,
+# the crm_ai_agent_inboxes and crm_ai_router_inboxes links): no AI agent there, the call rings the team as before.
+# "enabled" and "agent_id" lived here until 20270217100000 moved them to "Quem atende"; they are dropped on read.
 #
 #   settings = TwilioVoice::Ai::Settings.new(channel.ai_voice_settings)
-#   settings.enabled? settings.agent_id settings.model settings.voice settings.greeting
+#   settings.model settings.voice settings.greeting
 #   settings.max_seconds settings.max_cost_cents
 #   settings.take_message?   # nobody picks up the call the AI passed on: the AI comes back to take a message
 #
@@ -17,7 +18,7 @@ class TwilioVoice::Ai::Settings
   MAX_COST_CENTS = (5..500)
   MAX_GREETING = 300
   DEFAULTS = {
-    'enabled' => false, 'agent_id' => nil, 'model' => MODELS.first, 'voice' => VOICES.first, 'greeting' => '',
+    'model' => MODELS.first, 'voice' => VOICES.first, 'greeting' => '',
     'max_seconds' => 300, 'max_cost_cents' => 50, 'take_message' => true
   }.freeze
   KEYS = DEFAULTS.keys.freeze
@@ -26,8 +27,6 @@ class TwilioVoice::Ai::Settings
     raw = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw.to_h
     raw = raw.stringify_keys.slice(*KEYS)
     DEFAULTS.merge(
-      'enabled' => ActiveModel::Type::Boolean.new.cast(raw['enabled']) == true,
-      'agent_id' => raw['agent_id'].presence&.to_i,
       'model' => MODELS.include?(raw['model']) ? raw['model'] : DEFAULTS['model'],
       'voice' => VOICES.include?(raw['voice']) ? raw['voice'] : DEFAULTS['voice'],
       'greeting' => raw['greeting'].to_s.squish.first(MAX_GREETING),
@@ -50,15 +49,11 @@ class TwilioVoice::Ai::Settings
     @values.dup
   end
 
-  def enabled?
-    @values['enabled']
-  end
-
   def take_message?
     @values['take_message']
   end
 
-  KEYS.excluding('enabled', 'take_message').each do |key|
+  KEYS.excluding('take_message').each do |key|
     define_method(key) { @values[key] }
   end
 end

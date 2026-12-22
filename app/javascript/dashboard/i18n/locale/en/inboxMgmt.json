@@ -2105,7 +2105,13 @@
       "CONNECTION": "Connection details",
       "CONNECTION_HELP": "Addresses, codes and keys that link this inbox to the channel.",
       "HEALTH": "Account health",
-      "SEND_GUARDS": "Safety brakes"
+      "SEND_GUARDS": "Safety brakes",
+      "BOTS_VOICE": "Who answers the calls",
+      "BOTS_VOICE_HELP": "Whether an AI agent answers the calls first, by voice, or they ring the team right away.",
+      "CALL_NUMBER": "Number",
+      "CALL_MENU": "Key menu",
+      "CALL_AI_VOICE": "AI voice",
+      "CALL_URLS": "URLs for Twilio"
     }
   }
 }
