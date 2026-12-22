@@ -1,13 +1,22 @@
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
-import { REPORTS_PERMISSIONS } from 'dashboard/constants/permissions';
+import {
+  ATTENDANCE_PERMISSIONS,
+  REPORTS_PERMISSIONS,
+} from 'dashboard/constants/permissions';
 import { ROUTES } from './helpers';
 
 // The Central answers with the agents of this version: the Analista reads the
-// reports and the Prospector creates leads, so the Central opens for
-// administrators and for roles with Relatórios or Editar contatos (the API
-// checks each agent again).
+// reports, the Prospector and the Organizador work on contacts and the
+// Supervisor reads the Fila, so the Central opens for administrators and for
+// roles with Relatórios, Editar contatos or Ver atendimento (the API checks
+// each agent again).
 const central = {
-  permissions: ['administrator', REPORTS_PERMISSIONS, 'contact_edit'],
+  permissions: [
+    'administrator',
+    REPORTS_PERMISSIONS,
+    'contact_edit',
+    ATTENDANCE_PERMISSIONS,
+  ],
   featureFlag: FEATURE_FLAGS.AI_AGENTS,
 };
 

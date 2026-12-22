@@ -105,12 +105,14 @@
       "WHO_OPTIONS": {
         "REPORT_MANAGE": "administrators and roles with Reports",
         "CONTACT_EDIT": "administrators and roles that edit contacts",
+        "CONTACT_VIEW_EDIT": "administrators and roles that see and edit contacts",
         "ATTENDANCE_VIEW": "administrators and roles that see Attendance",
         "ADMINISTRATOR": "administrators only"
       },
       "SAVE": "Save",
       "SAVED": "Agent saved.",
-      "COST": "Answers use the AI key of the account (Settings > AI agents) and count in the monthly AI usage limit."
+      "COST": "Answers use the AI key of the account (Settings > AI agents) and count in the monthly AI usage limit.",
+      "SUGGEST_ONLY": "Suggests only: lists what it found and opens the right screen; a person makes the changes."
     },
     "ACTIVITY": {
       "TITLE": "Activity log",
@@ -143,6 +145,9 @@
       "HIDE_LIST": "Hide list",
       "CREATED": "No new lead created. | 1 lead created. | {count} leads created.",
       "DECIDED_BY": "decided by {name}"
-    }
+    },
+    "EXAMPLE_SUPERVISOR": "Who is waiting in the queue right now?",
+    "EXAMPLE_ORGANIZER": "Are there duplicate contacts or stalled cards?",
+    "EXAMPLE_TRAINER": "What do customers ask the most?"
   }
 }

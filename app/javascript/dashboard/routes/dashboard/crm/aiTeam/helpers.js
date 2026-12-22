@@ -51,6 +51,7 @@ export const agentNameKey = kind => {
 const WHO = {
   report_manage: 'REPORT_MANAGE',
   contact_edit: 'CONTACT_EDIT',
+  'contact_view,contact_edit': 'CONTACT_VIEW_EDIT',
   attendance_view: 'ATTENDANCE_VIEW',
   administrator: 'ADMINISTRATOR',
 };
@@ -129,6 +130,19 @@ export const markDecision = (actions, activityId, decision) =>
 // One line of a company the Prospector found: phone, site and address.
 export const leadDetails = lead =>
   [lead?.phone, lead?.website, lead?.address].filter(Boolean).join(' · ');
+
+// The second line of an item of a list: its own detail (a conversation, a
+// contact, a card) or, for a company of the Prospector, phone, site and address.
+export const itemDetails = item => item?.detail || leadDetails(item);
+
+// The lists of an answer (the Organizador sends up to three), each with its
+// place among the buttons, so each opens on its own.
+export const listsOf = actions =>
+  (actions || []).flatMap((action, index) =>
+    action?.type === 'list' && Array.isArray(action.items)
+      ? [{ ...action, index }]
+      : []
+  );
 
 export const apiError = (error, fallback) =>
   error?.response?.data?.message || error?.response?.data?.error || fallback;

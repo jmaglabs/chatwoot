@@ -20,7 +20,8 @@ import {
   apiError,
   decisionOf,
   isKnownAction,
-  leadDetails,
+  itemDetails,
+  listsOf,
   markDecision,
   mergeMessages,
 } from '../helpers';
@@ -52,7 +53,7 @@ const question = ref('');
 const agentKind = ref('');
 const runningAction = ref('');
 const list = ref(null);
-// The messages whose "Ver lista" is open.
+// The lists open, by message and place of the list among its buttons.
 const openLists = ref({});
 
 const usableAgents = computed(() =>
@@ -71,12 +72,22 @@ const canAsk = computed(
     question.value.trim().length > 0 &&
     question.value.length <= MAX_LENGTH
 );
+// One example for each agent the person may ask, besides the Analista.
+const AGENT_EXAMPLES = {
+  supervisor: 'CRM_AI_TEAM.EXAMPLE_SUPERVISOR',
+  organizer: 'CRM_AI_TEAM.EXAMPLE_ORGANIZER',
+  trainer: 'CRM_AI_TEAM.EXAMPLE_TRAINER',
+};
 const examples = computed(() => [
   t('CRM_AI_TEAM.EXAMPLE_1'),
   t('CRM_AI_TEAM.EXAMPLE_2'),
   ...(usableAgents.value.includes('prospector')
     ? [t('CRM_AI_TEAM.EXAMPLE_PROSPECTOR')]
     : [t('CRM_AI_TEAM.EXAMPLE_3')]),
+  ...Object.keys(AGENT_EXAMPLES)
+    .filter(kind => usableAgents.value.includes(kind))
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    .map(kind => t(AGENT_EXAMPLES[kind])),
 ]);
 
 // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
@@ -88,8 +99,18 @@ const actionsOf = message => {
     .filter(isKnownAction)
     .filter(action => !(decided && DECISION_ACTIONS.includes(action.type)));
 };
-const listOf = message =>
-  (message.actions || []).find(action => action?.type === 'list')?.items || [];
+const listKey = (message, action) =>
+  `${message.id}-${(message.actions || []).indexOf(action)}`;
+// The lists of a message the person opened.
+const openListsOf = message =>
+  listsOf(message.actions).filter(
+    item => openLists.value[`${message.id}-${item.index}`] && item.items.length
+  );
+// An item with a screen (a conversation, a contact, a funnel) opens it.
+const openItem = item => {
+  if (item.route)
+    router.push(accountScopedRoute(item.route, item.params || {}));
+};
 const ACTION_ICONS = {
   schedule: 'i-lucide-calendar-clock',
   approve: 'i-lucide-check',
@@ -215,14 +236,14 @@ const decide = async (action, message) => {
 
 const runAction = async (action, message) => {
   if (action.type === 'link') {
-    router.push(accountScopedRoute(action.route, action.params || {}));
+    router.push(
+      accountScopedRoute(action.route, action.params || {}, action.query)
+    );
     return;
   }
   if (action.type === 'list') {
-    openLists.value = {
-      ...openLists.value,
-      [message.id]: !openLists.value[message.id],
-    };
+    const key = listKey(message, action);
+    openLists.value = { ...openLists.value, [key]: !openLists.value[key] };
     return;
   }
   if (DECISION_ACTIONS.includes(action.type)) {
@@ -374,7 +395,9 @@ onMounted(() => {
                 runningAction.startsWith(`${message.id}-`)
               "
               :aria-expanded="
-                action.type === 'list' ? Boolean(openLists[message.id]) : null
+                action.type === 'list'
+                  ? Boolean(openLists[listKey(message, action)])
+                  : null
               "
               :data-testid="`ai-team-action-${action.type}`"
               @click="runAction(action, message)"
@@ -394,24 +417,35 @@ onMounted(() => {
             </button>
           </div>
           <ul
-            v-if="openLists[message.id] && listOf(message).length"
+            v-for="shown in openListsOf(message)"
+            :key="`list-${shown.index}`"
             class="flex flex-col w-full max-w-[92%] min-w-0 gap-1 p-0 m-0 list-none rounded-xl outline outline-1 outline-n-weak bg-n-solid-1 divide-y divide-n-weak"
+            :aria-label="shown.label"
             data-testid="ai-team-lead-list"
           >
             <li
-              v-for="(lead, index) in listOf(message)"
-              :key="`${lead.phone || lead.name}-${index}`"
-              class="flex flex-col min-w-0 px-3 py-2 text-sm"
+              v-for="(item, index) in shown.items"
+              :key="`${item.phone || item.name}-${index}`"
+              class="min-w-0"
             >
-              <span class="font-medium break-words text-n-slate-12">
-                {{ lead.name }}
-              </span>
-              <span
-                v-if="leadDetails(lead)"
-                class="text-xs break-words text-n-slate-11 [overflow-wrap:anywhere]"
+              <component
+                :is="item.route ? 'button' : 'div'"
+                :type="item.route ? 'button' : undefined"
+                class="flex flex-col w-full min-w-0 px-3 py-2 text-sm text-start"
+                :class="{ 'hover:bg-n-alpha-2 rounded-xl': item.route }"
+                :data-testid="item.route ? 'ai-team-list-item' : undefined"
+                @click="openItem(item)"
               >
-                {{ leadDetails(lead) }}
-              </span>
+                <span class="font-medium break-words text-n-slate-12">
+                  {{ item.name }}
+                </span>
+                <span
+                  v-if="itemDetails(item)"
+                  class="text-xs break-words text-n-slate-11 [overflow-wrap:anywhere]"
+                >
+                  {{ itemDetails(item) }}
+                </span>
+              </component>
             </li>
           </ul>
         </div>
