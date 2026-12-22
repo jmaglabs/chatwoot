@@ -3,10 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
-import {
-  AiTeamSchedulesAPI,
-  AiTeamThreadsAPI,
-} from 'dashboard/api/crmAiTeam';
+import { AiTeamSchedulesAPI, AiTeamThreadsAPI } from 'dashboard/api/crmAiTeam';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';

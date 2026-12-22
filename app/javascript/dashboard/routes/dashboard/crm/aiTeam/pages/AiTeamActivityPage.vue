@@ -132,7 +132,9 @@ onMounted(() => load(1));
     </div>
     <div v-if="isLoading" class="flex justify-center py-10"><Spinner /></div>
     <div v-else-if="hasError" class="flex flex-col items-start gap-2">
-      <p class="m-0 text-sm text-n-ruby-11">{{ t('CRM_AI_TEAM.LOAD_ERROR') }}</p>
+      <p class="m-0 text-sm text-n-ruby-11">
+        {{ t('CRM_AI_TEAM.LOAD_ERROR') }}
+      </p>
       <Button
         size="sm"
         variant="faded"
@@ -163,7 +165,9 @@ onMounted(() => load(1));
             >
               {{ statusLabel(row.status) }}
             </span>
-            <span class="text-n-slate-11 ms-auto">{{ when(row.created_at) }}</span>
+            <span class="text-n-slate-11 ms-auto">{{
+              when(row.created_at)
+            }}</span>
           </div>
           <p class="m-0 text-sm break-words text-n-slate-12">
             {{ row.summary }}
