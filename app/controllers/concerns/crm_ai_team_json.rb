@@ -16,7 +16,8 @@ module CrmAiTeamJson
   def ai_team_agent_json(agent, account_user)
     kind = agent.kind
     info = Crm::AiTeam::Catalog.info(kind)
-    { kind: kind, enabled: agent.switched_on?, autonomy: agent.autonomy, daily_limit: agent.daily_limit,
+    { kind: kind, enabled: agent.switched_on?, autonomy: agent.autonomy, autonomies: Crm::AiTeam::Catalog.autonomies(kind),
+      daily_limit: agent.daily_limit,
       monthly_limit: agent.monthly_limit, business_hours_only: agent.business_hours_only,
       available: Crm::AiTeam::Catalog.available?(kind), acts: info[:acts], suggests: info[:suggests] == true,
       chat: Crm::AiTeam::Catalog.chat?(kind), instructions: Crm::AiTeam::Catalog.instructions?(kind),
@@ -60,10 +61,11 @@ module CrmAiTeamJson
     { query: activity.payload['query'], count: leads.size, leads: leads, approve_label: activity.payload['approve_label'] }.compact
   end
 
-  # notice: what was done, in words (the Qualificador), for the alert and the log.
+  # notice: what was done, in words (the Qualificador, the Criador de agentes), for the alert and the log.
+  # agent_id / link: the AI agent the Criador de agentes created or changed, and the button that opens it.
   def ai_team_result_json(activity)
     result = activity.result.to_h
     { created: result['created'], qualified: result['qualified'], queued: result['queued'], skipped: result['skipped'],
-      notice: result['notice'] }.compact.presence
+      notice: result['notice'], agent_id: result['agent_id'], link: result['link'] }.compact.presence
   end
 end

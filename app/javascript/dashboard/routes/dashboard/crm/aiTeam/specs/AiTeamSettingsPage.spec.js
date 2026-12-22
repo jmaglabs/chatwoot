@@ -244,6 +244,25 @@ describe('AiTeamSettingsPage', () => {
     expect(card(wrapper, 'qualifier').text()).toContain('Age com limite');
   });
 
+  it('offers the Criador de agentes only Só sugere and Age com limite', async () => {
+    withAgents([
+      agent('builder', {
+        available: true,
+        instructions: true,
+        permission: 'ai_agent_manage',
+        autonomies: ['suggest', 'limited'],
+      }),
+    ]);
+    const wrapper = await mountPage();
+    expect(card(wrapper, 'builder').text()).toContain('Criador de agentes');
+    const dialog = await openDetails(wrapper, 'builder');
+    expect(dialog.text()).toContain('funções com Agentes de IA');
+    expect(
+      dialog.findAll('input[type="radio"]').map(input => input.element.value)
+    ).toEqual(['suggest', 'limited']);
+    expect(dialog.text()).toContain('Salva sozinho só rascunhos');
+  });
+
   it('keeps the autonomy fixed while the agent is off', async () => {
     withAgents([qualifier({ enabled: false })]);
     const wrapper = await mountPage();

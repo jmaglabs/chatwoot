@@ -61,6 +61,10 @@
         "NAME": "Trainer",
         "DESCRIPTION": "Reads the conversations and suggests knowledge base items and quick replies."
       },
+      "BUILDER": {
+        "NAME": "Agent builder",
+        "DESCRIPTION": "Helps create attendance AI agents and adjust the existing ones. Everything becomes a proposal or a draft; turning on is always up to a person."
+      },
       "AUDITOR": {
         "NAME": "Auditor",
         "DESCRIPTION": "Rates the service once a day with the criteria an administrator writes and shows the scores in AI usage and audit."
@@ -104,6 +108,7 @@
       "SUGGEST_HELP": "Proposes each action and waits for a person to approve it.",
       "LIMITED": "Acts within limits",
       "LIMITED_HELP": "Acts alone up to the daily and monthly limits; above them, it only proposes.",
+      "LIMITED_HELP_BUILDER": "Saves on its own only drafts of existing agents, up to the daily and monthly limits. Creating and turning on still need a person.",
       "AUTO": "Automatic",
       "AUTO_HELP": "Acts alone, still within the limits.",
       "READ_ONLY": "Read only: answers questions and changes nothing.",
@@ -116,6 +121,7 @@
         "CONTACT_EDIT": "administrators and roles that edit contacts",
         "CONTACT_VIEW_EDIT": "administrators and roles that see and edit contacts",
         "ATTENDANCE_VIEW": "administrators and roles that see Attendance",
+        "AI_AGENT_MANAGE": "administrators and roles with AI agents",
         "ADMINISTRATOR": "administrators only"
       },
       "SAVE": "Save",
@@ -180,6 +186,12 @@
     },
     "EXAMPLE_SUPERVISOR": "Who is waiting in the queue right now?",
     "EXAMPLE_ORGANIZER": "Are there duplicate contacts or stalled cards?",
-    "EXAMPLE_TRAINER": "What do customers ask the most?"
+    "EXAMPLE_TRAINER": "What do customers ask the most?",
+    "EXAMPLE_BUILDER": "Create an attendance agent to answer questions about hours and events",
+    "CHANGES": {
+      "BEFORE": "Before:",
+      "AFTER": "After:",
+      "EMPTY": "Nothing changes."
+    }
   }
 }

@@ -464,4 +464,106 @@ describe('AiTeamChat', () => {
       });
     });
   });
+
+  describe('with the Criador de agentes', () => {
+    const builder = analyst({ kind: 'builder' });
+    const proposal = () => ({
+      id: 14,
+      messages: [
+        {
+          id: 5,
+          role: 'assistant',
+          agent_kind: 'builder',
+          status: 'ok',
+          content: 'Proposta de ajuste do agente [TESTE] Vendas',
+          actions: [
+            { type: 'approve', label: 'Salvar como rascunho', activity_id: 60 },
+            {
+              type: 'changes',
+              label: 'Ver mudanças',
+              items: [
+                {
+                  field: 'tone',
+                  label: 'Tom',
+                  before: 'Amigável',
+                  after: 'Formal',
+                },
+                {
+                  field: 'instructions',
+                  label: 'Instruções',
+                  before: 'Linha A\nLinha B',
+                  after: 'Linha A\nLinha C',
+                  lines: [
+                    { op: 'same', text: 'Linha A' },
+                    { op: 'removed', text: 'Linha B' },
+                    { op: 'added', text: 'Linha C' },
+                  ],
+                },
+              ],
+            },
+            { type: 'reject', label: 'Recusar', activity_id: 60 },
+          ],
+        },
+      ],
+    });
+
+    it('shows the example of the Criador', async () => {
+      const wrapper = await mountChat({}, [analyst(), builder]);
+      expect(wrapper.text()).toContain(
+        'Crie um agente de atendimento para tirar dúvidas sobre horários e eventos'
+      );
+    });
+
+    it('opens the changes before and after and links the agent once approved', async () => {
+      AiTeamThreadsAPI.show.mockResolvedValue({ data: proposal() });
+      AiTeamActivitiesAPI.approve.mockResolvedValue({
+        data: {
+          id: 60,
+          status: 'approved',
+          result: {
+            notice: 'Rascunho salvo.',
+            link: {
+              type: 'link',
+              label: 'Abrir o agente',
+              route: 'crm_ai_agents_edit',
+              params: { agentId: 7 },
+            },
+          },
+        },
+      });
+      const wrapper = await mountChat({ threadId: 14 }, [builder]);
+      expect(wrapper.find('[data-testid="ai-team-changes"]').exists()).toBe(
+        false
+      );
+
+      const toggle = wrapper.find('[data-testid="ai-team-action-changes"]');
+      await toggle.trigger('click');
+      expect(toggle.attributes('aria-expanded')).toBe('true');
+      const changes = wrapper.find('[data-testid="ai-team-changes"]');
+      const [tone] = changes.findAll('[data-testid="ai-team-change"]');
+      expect(tone.findAll('dd').map(dd => dd.text())).toEqual([
+        'Antes:Amigável',
+        'Depois:Formal',
+      ]);
+      expect(
+        changes.find('[data-testid="ai-team-line-removed"]').text()
+      ).toContain('Linha B');
+      expect(
+        changes.find('[data-testid="ai-team-line-added"]').text()
+      ).toContain('Linha C');
+
+      await wrapper
+        .find('[data-testid="ai-team-action-approve"]')
+        .trigger('click');
+      await flushPromises();
+      expect(alert).toHaveBeenCalledWith('Rascunho salvo.');
+      await wrapper
+        .find('[data-testid="ai-team-action-link"]')
+        .trigger('click');
+      expect(push).toHaveBeenCalledWith({
+        name: 'crm_ai_agents_edit',
+        params: { accountId: 2, agentId: 7 },
+      });
+    });
+  });
 });

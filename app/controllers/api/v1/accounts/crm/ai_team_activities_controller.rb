@@ -40,6 +40,8 @@ class Api::V1::Accounts::Crm::AiTeamActivitiesController < Api::V1::Accounts::Cr
     render json: { message: I18n.t('crm_ai_team.errors.not_allowed') }, status: :forbidden
   rescue Crm::AiTeam::Decision::AlreadyDecided
     render json: { message: I18n.t('crm_ai_team.errors.already_decided') }, status: :unprocessable_content
+  rescue Crm::AiTeam::Decision::Failed => e
+    render json: { message: e.message }, status: :unprocessable_content
   end
 
   def users_of(activities)

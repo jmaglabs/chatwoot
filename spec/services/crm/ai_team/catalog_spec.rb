@@ -11,14 +11,14 @@ RSpec.describe Crm::AiTeam::Catalog do
 
   it 'lists every agent and which are available in this version' do
     expect(described_class::AGENTS.keys).to eq(CrmAiTeamAgent::KINDS)
-    expect(described_class.available_kinds).to eq(%w[analyst prospector qualifier supervisor organizer trainer auditor])
+    expect(described_class.available_kinds).to eq(%w[analyst prospector qualifier supervisor organizer trainer builder auditor])
   end
 
   it 'keeps the Auditor out of the Central and lists who takes custom instructions' do
     expect(described_class.chat?('auditor')).to be(false)
     expect(described_class.chat?('analyst')).to be(true)
     expect(described_class.allowed?(account_user(agent), 'auditor')).to be(false)
-    expect(CrmAiTeamAgent::KINDS.select { |kind| described_class.instructions?(kind) }).to eq(%w[analyst qualifier auditor])
+    expect(CrmAiTeamAgent::KINDS.select { |kind| described_class.instructions?(kind) }).to eq(%w[analyst qualifier builder auditor])
   end
 
   it 'marks the Supervisor, the Organizador and the Treinador as suggest-only' do
@@ -65,11 +65,18 @@ RSpec.describe Crm::AiTeam::Catalog do
     expect(described_class.permission_label('qualifier')).to eq('contact_view,contact_edit')
   end
 
+  it 'keeps the Criador de agentes for the Agentes de IA permission, never fully alone' do
+    expect(described_class.allowed?(account_user(agent), 'builder')).to be(false)
+    expect(described_class.permission_label('builder')).to eq('ai_agent_manage')
+    expect(described_class.autonomies('builder')).to eq(%w[suggest limited])
+    expect(described_class.autonomies('prospector')).to eq(CrmAiTeamAgent::AUTONOMIES)
+  end
+
   it 'leaves out the agents switched off and the Auditor' do
     CrmAiAuditSetting.for!(account).update!(enabled: true)
-    expect(described_class.usable_kinds(account_user(admin))).to eq(%w[analyst prospector qualifier supervisor organizer trainer])
+    expect(described_class.usable_kinds(account_user(admin))).to eq(%w[analyst prospector qualifier supervisor organizer trainer builder])
 
     CrmAiTeamAgent.create!(account: account, kind: 'analyst', enabled: false)
-    expect(described_class.usable_kinds(account_user(admin))).to eq(%w[prospector qualifier supervisor organizer trainer])
+    expect(described_class.usable_kinds(account_user(admin))).to eq(%w[prospector qualifier supervisor organizer trainer builder])
   end
 end
