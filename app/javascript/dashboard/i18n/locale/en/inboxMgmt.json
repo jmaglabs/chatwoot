@@ -2179,7 +2179,10 @@
       "LAST_FAILURE": {
         "LABEL": "Last refused event",
         "NONE": "No refused event.",
-        "COUNT": "Refused since the last accepted one: {count}"
+        "COUNT": "Refused since the last accepted one: {count}",
+        "RECENT_COUNT": "Refusals in the last 24 h: {count}",
+        "RESOLVED": "Before the last accepted delivery – no problem now",
+        "INTERLEAVED": "Another Meta app also calls this address with another secret; messages arrive through the right app."
       },
       "FAILURE_REASONS": {
         "invalid_signature": "Invalid signature: the app secret does not match",

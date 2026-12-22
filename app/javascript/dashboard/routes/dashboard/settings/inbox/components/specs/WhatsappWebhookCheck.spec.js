@@ -216,6 +216,85 @@ describe('WhatsappWebhookCheck', () => {
     ).toContain('"count":42');
   });
 
+  it('shows an old refusal in neutral when an event was accepted after it', async () => {
+    const wrapper = await mountCheck({
+      ...base,
+      last_event: {
+        at: '2026-12-22T19:31:00Z',
+        field: 'messages',
+        signed: true,
+      },
+      last_failure: {
+        at: '2026-12-22T19:20:00Z',
+        reason: 'invalid_signature',
+        detail: 'secret_mismatch',
+        field: 'messages',
+        recent_count: 3,
+        status: 'resolved',
+      },
+    });
+
+    const reason = wrapper.get('[data-testid="webhook-check-failure-reason"]');
+    expect(reason.classes()).toContain('text-n-slate-11');
+    expect(reason.classes()).not.toContain('text-n-ruby-11');
+    expect(
+      wrapper.get('[data-testid="webhook-check-failure-note"]').text()
+    ).toBe(`${PREFIX}.LAST_FAILURE.RESOLVED`);
+    expect(
+      wrapper.get('[data-testid="webhook-check-failure-recent"]').text()
+    ).toContain('"count":3');
+    expect(
+      wrapper.find('[data-testid="webhook-check-failure-count"]').exists()
+    ).toBe(false);
+    expect(wrapper.get('[data-testid="webhook-check-state"]').text()).toContain(
+      `${PREFIX}.TIPS.WORKING`
+    );
+  });
+
+  it('keeps red and explains when another app keeps calling with another secret', async () => {
+    const wrapper = await mountCheck({
+      ...base,
+      last_failure: {
+        at: '2026-12-22T11:59:00Z',
+        reason: 'invalid_signature',
+        detail: 'secret_mismatch',
+        field: 'messages',
+        recent_count: 12,
+        status: 'interleaved',
+      },
+    });
+
+    const reason = wrapper.get('[data-testid="webhook-check-failure-reason"]');
+    expect(reason.classes()).toContain('text-n-ruby-11');
+    expect(
+      wrapper.get('[data-testid="webhook-check-failure-note"]').text()
+    ).toBe(`${PREFIX}.LAST_FAILURE.INTERLEAVED`);
+    const state = wrapper.get('[data-testid="webhook-check-state"]').text();
+    expect(state).toContain(`${PREFIX}.STATES.WORKING`);
+    expect(state).toContain(`${PREFIX}.LAST_FAILURE.INTERLEAVED`);
+  });
+
+  it('keeps red without a note when the refusal is the newest event', async () => {
+    const wrapper = await mountCheck({
+      ...base,
+      state: 'error',
+      last_failure: {
+        at: '2026-12-22T13:00:00Z',
+        reason: 'invalid_signature',
+        field: 'messages',
+        recent_count: 1,
+        status: 'current',
+      },
+    });
+
+    expect(
+      wrapper.get('[data-testid="webhook-check-failure-reason"]').classes()
+    ).toContain('text-n-ruby-11');
+    expect(
+      wrapper.find('[data-testid="webhook-check-failure-note"]').exists()
+    ).toBe(false);
+  });
+
   it('lists the apps of the WhatsApp account, which one is the inbox app and which points here', async () => {
     const wrapper = await mountCheck(base);
     InboxHealthAPI.getWebhookCheck.mockResolvedValue({

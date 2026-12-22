@@ -2179,7 +2179,10 @@
       "LAST_FAILURE": {
         "LABEL": "Último evento recusado",
         "NONE": "Nenhum evento recusado.",
-        "COUNT": "Recusados desde o último aceito: {count}"
+        "COUNT": "Recusados desde o último aceito: {count}",
+        "RECENT_COUNT": "Recusas nas últimas 24 h: {count}",
+        "RESOLVED": "Antes da última entrega aceita – sem problema agora",
+        "INTERLEAVED": "Outro app da Meta também chama este endereço com outra chave; as mensagens chegam pelo app certo."
       },
       "FAILURE_REASONS": {
         "invalid_signature": "Assinatura inválida: a chave secreta do app não confere",
