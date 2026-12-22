@@ -19,6 +19,10 @@ class Crm::Leads::CompanySearch
   MAX_PAGE = 10
   LEAD_FIELDS = Crm::AiTeam::Agents::Prospector::LEAD_FIELDS.map(&:to_s).freeze
   SIZES = { 'name' => 120, 'website' => 300, 'address' => 200, 'category' => 80 }.freeze
+  # Sites shared by many companies (social networks, link pages, WhatsApp links,
+  # short links): there the profile in the path tells one company from another.
+  SHARED_HOSTS = %w[instagram.com facebook.com fb.com linktr.ee wa.me whatsapp.com linkedin.com tiktok.com x.com twitter.com
+                    youtube.com google.com g.page goo.gl bit.ly].freeze
 
   # code: no_key, monthly_limit, query_too_short, too_many or one of Crm::Ai::WebSearch::Provider::CODES.
   class Error < StandardError
@@ -58,7 +62,7 @@ class Crm::Leads::CompanySearch
 
     leads = Array(leads).map { |lead| clean_lead(lead) }
     sites = existing_sites(leads.pluck('website'))
-    by_site, others = leads.each_with_index.partition { |lead, _| sites.include?(Crm::Ai::WebSearch.site_of(lead['website'])) }
+    by_site, others = leads.each_with_index.partition { |lead, _| sites.include?(site_key(lead['website'])) }
     result = create_others(query, others)
     by_site.each { |lead, index| skip(result, lead, index, 'existing') }
     result['skipped_leads'].sort_by! { |item| item['index'] }
@@ -120,22 +124,38 @@ class Crm::Leads::CompanySearch
   def status_of(phone, website, sites)
     return 'existing' if phone && Crm::AiTeam::Prospector::Phone.existing?(@account, phone)
     return 'blacklist' if phone && Crm::AiTeam::Prospector::Phone.blacklisted?(@account, phone)
-    return 'existing' if sites.include?(Crm::Ai::WebSearch.site_of(website))
+    return 'existing' if sites.include?(site_key(website))
 
     'new'
   end
 
-  # The sites (without www and the path) of these addresses that a contact of
-  # the account already has, in one query.
+  # The sites (see site_key) of these addresses that a contact of the account
+  # already has, in one query. The query may bring a few more; site_key decides.
   def existing_sites(websites)
-    sites = websites.filter_map { |website| Crm::Ai::WebSearch.site_of(website) }.uniq
+    sites = websites.filter_map { |website| site_key(website) }.uniq
     return Set.new if sites.empty?
 
-    pattern = "^(https?://)?(www\\.)?(#{sites.map { |site| Regexp.escape(site) }.join('|')})([/:?#]|$)"
+    pattern = "^(https?://)?([a-z0-9-]+\\.)*(#{sites.map { |site| Regexp.escape(site) }.join('|')})([/:?#]|$)"
     Contact.where(account_id: @account.id).where("contacts.additional_attributes->>'website' ~* ?", pattern)
            .pluck(Arel.sql("contacts.additional_attributes->>'website'"))
-           .filter_map { |website| Crm::Ai::WebSearch.site_of(website.match?(%r{\A[a-z]+://}i) ? website : "http://#{website}") }
+           .filter_map { |website| site_key(website) }
            .to_set
+  end
+
+  # What tells one company's site from another: the host without www
+  # (clinica.com.br), or on a shared host the host and the profile path
+  # (instagram.com/clinica-a). nil without a site or with only the shared host.
+  def site_key(url)
+    url = url.to_s.strip
+    uri = URI.parse(url.match?(%r{\A[a-z]+://}i) ? url : "http://#{url}")
+    host = uri.host.to_s.downcase.delete_prefix('www.').presence
+    shared = host && SHARED_HOSTS.find { |shared_host| host == shared_host || host.end_with?(".#{shared_host}") }
+    return host unless shared
+
+    path = uri.path.to_s.downcase.sub(%r{/+\z}, '').presence
+    path && "#{shared}#{path}"
+  rescue URI::InvalidURIError
+    nil
   end
 
   def clean_query(query)

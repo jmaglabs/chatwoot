@@ -81,6 +81,19 @@ RSpec.describe 'Leads > Buscar empresas API', type: :request do
                                                  source_id: agent.id)
     end
 
+    it 'tells apart companies on a shared site such as Instagram by the profile' do
+      create(:contact, account: account, additional_attributes: { 'website' => 'https://www.instagram.com/Clinica-A/' })
+      stub_places(place(1, phoneNumber: nil, website: 'https://instagram.com/clinica-b'),
+                  place(2, phoneNumber: nil, website: 'https://instagram.com/clinica-a?hl=pt'),
+                  place(3, phoneNumber: nil, website: 'https://m.instagram.com/clinica-a'),
+                  place(4, phoneNumber: nil, website: 'https://instagram.com/'))
+
+      search
+
+      expect(json['places'].pluck('name', 'status')).to eq([['[TESTE] Clínica 1', 'new'], ['[TESTE] Clínica 2', 'existing'],
+                                                            ['[TESTE] Clínica 3', 'existing'], ['[TESTE] Clínica 4', 'new']])
+    end
+
     it 'loads the next page and says when there may be more' do
       stub_places(*Array.new(10) { |index| place(index + 1) }, page: 2)
 
@@ -154,6 +167,18 @@ RSpec.describe 'Leads > Buscar empresas API', type: :request do
       expect(contact.additional_attributes['prospector']).to include('source' => 'Serper/Busca manual', 'query' => query)
       expect(CrmLeadMark.find_by(contact: contact))
         .to have_attributes(origin: 'prospector', origin_name: "Serper/Busca manual: #{query}", marked_by_id: agent.id)
+    end
+
+    it 'leaves out only the same profile of a shared site such as Instagram' do
+      create(:contact, account: account, additional_attributes: { 'website' => 'instagram.com/clinica-a' })
+
+      create_leads([lead(1, website: 'https://instagram.com/clinica-b'), lead(2, website: 'https://www.instagram.com/clinica-a/')])
+
+      expect(response).to have_http_status(:ok)
+      expect(json).to include('created' => 1, 'skipped' => include('existing' => 1))
+      expect(json['skipped_leads']).to eq([{ 'index' => 1, 'name' => '[TESTE] Clínica 2', 'reason' => 'existing' }])
+      expect(Contact.find_by(account: account, phone_number: '+5521966777001').additional_attributes['website'])
+        .to eq('https://instagram.com/clinica-b')
     end
 
     it 'creates nothing for more than 50 companies at a time' do
