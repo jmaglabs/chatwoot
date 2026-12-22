@@ -71,17 +71,19 @@ class Whatsapp::WebhookActivity
   end
 
   def log_refusal(switch)
-    now = Time.current
-    Redis::Alfred.with do |conn|
-      conn.pipelined do |pipeline|
-        pipeline.zadd(recent_key, now.to_f, "#{switch ? 's' : 'r'}:#{now.to_f}:#{SecureRandom.hex(4)}")
-        pipeline.zremrangebyscore(recent_key, '-inf', (now - RECENT_WINDOW).to_f)
-        pipeline.zremrangebyrank(recent_key, 0, -(MAX_RECENT + 1))
-        pipeline.expire(recent_key, RECENT_WINDOW.to_i + 1.hour.to_i)
-      end
-    end
+    now = Time.current.to_f
+    member = "#{switch ? 's' : 'r'}:#{now}:#{SecureRandom.hex(4)}"
+    Redis::Alfred.with { |conn| conn.pipelined { |pipeline| trim_recent(pipeline, now, member) } }
   rescue Redis::BaseError => e
     Rails.logger.warn("[WHATSAPP_WEBHOOK_ACTIVITY] could not write (#{e.class.name})")
+  end
+
+  def trim_recent(pipeline, now, member)
+    rkey = recent_key
+    pipeline.zadd(rkey, now, member)
+    pipeline.zremrangebyscore(rkey, '-inf', now - RECENT_WINDOW.to_i)
+    pipeline.zremrangebyrank(rkey, 0, -(MAX_RECENT + 1))
+    pipeline.expire(rkey, RECENT_WINDOW.to_i + 1.hour.to_i)
   end
 
   # recent_count: refusals in the last 24 hours (at least the last one when it is that recent).
