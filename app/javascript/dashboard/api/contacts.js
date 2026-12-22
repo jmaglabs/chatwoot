@@ -99,8 +99,8 @@ class ContactAPI extends ApiClient {
     });
   }
 
-  getLead(contactId) {
-    return axios.get(`${this.url}/${contactId}/crm_lead`);
+  getLead(contactId, params = {}) {
+    return axios.get(`${this.url}/${contactId}/crm_lead`, { params });
   }
 
   markAsLead(contactId) {

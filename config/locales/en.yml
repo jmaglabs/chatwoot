@@ -1342,6 +1342,10 @@ en:
       lost_reason_text_required: 'Write why the lead was lost.'
       lost_reason_text_too_long: 'The reason can have up to 255 characters.'
       not_a_lead: 'This contact is not marked as a lead.'
+      interest_too_long: 'The interest can have up to 255 characters.'
+      next_step_too_long: 'The next step can have up to 255 characters.'
+      estimated_value_invalid: 'Enter an estimated value between R$ 0 and R$ 1 billion.'
+      date_invalid: 'Enter a valid date.'
   whatsapp_business_profile:
     errors:
       not_cloud_inbox: 'The profile can only be edited here in WhatsApp Cloud API inboxes.'

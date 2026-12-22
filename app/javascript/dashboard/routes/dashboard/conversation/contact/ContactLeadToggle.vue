@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useLeadEditor } from 'dashboard/composables/useLeadEditor';
@@ -9,6 +9,8 @@ import ContactAPI from 'dashboard/api/contacts';
 import LeadPicker from 'dashboard/components-next/Contacts/Leads/LeadPicker.vue';
 import LostReasonDialog from 'dashboard/components-next/Contacts/Leads/LostReasonDialog.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
+import { LEAD_CHANGED_EVENT } from 'dashboard/components-next/Contacts/Leads/lead';
+import { emitter } from 'shared/helpers/mitt';
 import { formatDateTime } from '../../crm/funnels/helpers/time';
 
 // "Lead" mark of the contact, with its origin and date. Anyone who can edit
@@ -90,6 +92,9 @@ const outcome = computed(() => {
     : t('CRM_LEADS.CONTACT.CUSTOMER', values);
 });
 
+const announce = contactId =>
+  emitter.emit(LEAD_CHANGED_EVENT, { contactId, source: 'toggle' });
+
 const load = async () => {
   showHelp.value = false;
   mark.value = null;
@@ -113,6 +118,7 @@ const toggle = async value => {
       ? await ContactAPI.markAsLead(requestedId)
       : await ContactAPI.unmarkAsLead(requestedId);
     if (requestedId === props.contactId) mark.value = data;
+    announce(requestedId);
     useAlert(
       value ? t('CRM_LEADS.CONTACT.MARKED') : t('CRM_LEADS.CONTACT.REMOVED')
     );
@@ -127,9 +133,19 @@ const update = async changes => {
   const requestedId = props.contactId;
   const data = await changeLead({ id: requestedId }, changes);
   if (data && requestedId === props.contactId) mark.value = data;
+  if (data) announce(requestedId);
 };
 
 watch(() => props.contactId, load, { immediate: true });
+
+// The lead record on the contact page saves its own fields; reload so both match.
+const onLeadChanged = ({ contactId, source } = {}) => {
+  if (source !== 'toggle' && String(contactId) === String(props.contactId)) {
+    load();
+  }
+};
+onMounted(() => emitter.on(LEAD_CHANGED_EVENT, onLeadChanged));
+onBeforeUnmount(() => emitter.off(LEAD_CHANGED_EVENT, onLeadChanged));
 </script>
 
 <template>
