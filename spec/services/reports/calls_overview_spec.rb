@@ -99,5 +99,28 @@ RSpec.describe Reports::CallsOverview do
       expect(result[:totals]).to include(calls: 3, inbound: 2, outbound: 1, answered: 2, missed: 1, total_duration: 180)
       expect(result[:agents].find { |row| row[:name] == 'Ana' }).to include(calls: 2, answered: 2)
     end
+
+    it 'counts the calls of each path of keys of the menu' do
+      voice_inbox = create(:channel_twilio_voice, account: account).inbox
+      sales = [{ 'digit' => '1', 'label' => 'Vendas', 'menu_id' => 1 }]
+      menu_call = lambda do |status:, choices: nil, outcome: nil, answered: false|
+        create(:twilio_voice_call, inbox: voice_inbox, status: status, created_at: 1.day.ago, answered_at: answered ? 1.day.ago : nil,
+                                   details: { 'menu' => { 'choices' => choices, 'outcome' => outcome }.compact })
+      end
+      menu_call.call(status: 'completed', choices: sales, answered: true)
+      menu_call.call(status: 'missed', choices: sales)
+      menu_call.call(status: 'missed', choices: sales + [{ 'digit' => '2', 'label' => 'Recado' }], outcome: 'voicemail')
+      menu_call.call(status: 'completed', choices: [{ 'digit' => '3', 'label' => 'Plantão' }], outcome: 'forwarded', answered: true)
+      menu_call.call(status: 'missed')
+      create(:twilio_voice_call, inbox: voice_inbox, status: 'completed', created_at: 1.day.ago)
+
+      expect(overview[:menu_options]).to eq([
+                                              { path: '1 · Vendas', calls: 2, answered: 1, missed: 1, voicemail: 0, forwarded: 0 },
+                                              { path: '1 · Vendas › 2 · Recado', calls: 1, answered: 0, missed: 1, voicemail: 1,
+                                                forwarded: 0 },
+                                              { path: '3 · Plantão', calls: 1, answered: 1, missed: 0, voicemail: 0, forwarded: 1 },
+                                              { path: nil, calls: 1, answered: 0, missed: 1, voicemail: 0, forwarded: 0 }
+                                            ])
+    end
   end
 end

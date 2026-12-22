@@ -50,13 +50,21 @@ RSpec.describe Crm::AiTeam::Central do
     expect(CrmAiTeamMessage.count).to eq(0)
   end
 
+  # Every agent is available in this version, so these act as if the Organizador were not.
+  def without_organizer
+    stub_const('Crm::AiTeam::Catalog::AGENTS',
+               Crm::AiTeam::Catalog::AGENTS.merge('organizer' => Crm::AiTeam::Catalog::AGENTS['organizer'].merge(available: false)))
+  end
+
   it 'routes a question for an agent not in this version to the Analista' do
+    without_organizer
     central(admin).ask(thread_of(admin), 'Encontre contatos duplicados')
 
     expect(CrmAiTeamMessage.last.agent_kind).to eq('analyst')
   end
 
   it 'explains when the chosen agent is not available yet' do
+    without_organizer
     answer = central(admin).ask(thread_of(admin), 'Encontre contatos duplicados', agent_kind: 'organizer')
 
     expect(answer).to have_attributes(agent_kind: 'organizer', status: 'blocked', error_code: 'coming_soon')
@@ -111,6 +119,26 @@ RSpec.describe Crm::AiTeam::Central do
       answer = central(agent).ask(thread_of(agent), 'Ache 50 clínicas em Niterói')
 
       expect(answer).to have_attributes(agent_kind: 'prospector', status: 'ok')
+    end
+  end
+
+  describe 'with the suggest-only agents' do
+    it 'routes the questions to the Supervisor, the Organizador and the Treinador, which answer without AI' do
+      questions = { 'supervisor' => 'Quem está esperando na fila agora?', 'organizer' => 'Tem contatos duplicados ou cartões parados?',
+                    'trainer' => 'O que os clientes mais perguntam?' }
+
+      answers = questions.values.map { |question| central(admin).ask(thread_of(admin), question) }
+
+      expect(answers.map { |answer| [answer.agent_kind, answer.status] }).to eq(questions.keys.map { |kind| [kind, 'ok'] })
+      expect(CrmAiTeamActivity.where(kind: 'answer', status: 'done').pluck(:agent_kind)).to match_array(questions.keys)
+      expect(CrmAiUsage.count).to eq(0)
+      expect(analyst).not_to have_received(:answer)
+    end
+
+    it 'keeps the Treinador for administrators' do
+      answer = central(agent).ask(thread_of(agent), 'O que os clientes mais perguntam?', agent_kind: 'trainer')
+
+      expect(answer).to have_attributes(status: 'blocked', error_code: 'not_allowed')
     end
   end
 end

@@ -11,12 +11,16 @@
 #             the same split for received and made calls
 #   agents    per agent who took or made calls (first MAX_AGENTS by calls)
 #   daily     received, made and missed calls per day
+#   menu_options
+#             "Menu de atendimento" of the Twilio inboxes: received calls per path of keys ("1 · Vendas › 2 · Suporte",
+#             nil when the customer chose nothing), with answered, missed, voicemail and forwarded (first MAX_MENU_ROWS)
 #   ever      false when the account never had a call (the page explains how to
 #             turn calls on instead of showing zeros)
 class Reports::CallsOverview
   PERIODS = Reports::SalesOverview::PERIODS
   DEFAULT_PERIOD = Reports::SalesOverview::DEFAULT_PERIOD
   MAX_AGENTS = 20
+  MAX_MENU_ROWS = 20
   CALL_COLUMNS = %w[id account_id inbox_id agent_id direction status answered_at duration_seconds created_at].freeze
   ENDED_STATUSES = WhatsappVoiceCall::STATUSES - WhatsappVoiceCall::LIVE_STATUSES
 
@@ -36,7 +40,8 @@ class Reports::CallsOverview
       inbound: split(calls.inbound),
       outbound: split(calls.outbound),
       agents: agent_rows,
-      daily: daily
+      daily: daily,
+      menu_options: menu_options
     }
   end
 
@@ -108,6 +113,31 @@ class Reports::CallsOverview
     (first_day..@zone.today).map do |date|
       { date: date.iso8601, inbound: inbound.fetch(date, 0), outbound: outbound.fetch(date, 0), missed: missed.fetch(date, 0) }
     end
+  end
+
+  def menu_options
+    rows = menu_calls.pluck(Arel.sql("details->'menu'->'choices'"), Arel.sql("details->'menu'->>'outcome'"), :status, :answered_at)
+    grouped = rows.group_by { |choices, *| menu_path(choices) }
+    grouped.map { |path, calls| menu_row(path, calls) }
+           .sort_by { |row| [-row[:calls], row[:path] ? 0 : 1, row[:path].to_s.downcase] }.first(MAX_MENU_ROWS)
+  end
+
+  def menu_calls
+    TwilioVoiceCall.where(account_id: @account.id, direction: 'inbound', created_at: @since..).where("details ? 'menu'")
+  end
+
+  def menu_path(choices)
+    choices = choices.is_a?(String) ? JSON.parse(choices) : choices
+    return if choices.blank?
+
+    Array(choices).map { |choice| "#{choice['digit']} · #{choice['label']}" }.join(' › ')
+  end
+
+  def menu_row(path, calls)
+    outcomes = calls.map(&:second)
+    { path: path, calls: calls.size, answered: calls.count { |call| call.fourth.present? },
+      missed: calls.count { |call| call.third == 'missed' }, voicemail: outcomes.count('voicemail'),
+      forwarded: outcomes.count('forwarded') }
   end
 
   def day_of(column)

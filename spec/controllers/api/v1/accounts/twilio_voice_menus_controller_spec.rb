@@ -28,7 +28,7 @@ RSpec.describe 'Twilio voice menus API', type: :request do
     expect(response).to have_http_status(:ok)
     id = response.parsed_body['id']
     expect(response.parsed_body).to include('name' => '[TESTE] Principal', 'timeout_seconds' => 6, 'max_attempts' => 2, 'inboxes' => [])
-    expect(response.parsed_body['fallback']).to eq('action' => 'message', 'target_id' => nil, 'message' => 'Ligue mais tarde.')
+    expect(response.parsed_body['fallback']).to eq('action' => 'message', 'target_id' => nil, 'message' => 'Ligue mais tarde.', 'number' => '')
 
     patch "#{base_url}/#{id}", params: { twilio_voice_menu: { greeting: 'Novo texto.' } }, headers: admin.create_new_auth_token, as: :json
     expect(TwilioVoiceMenu.find(id).greeting).to eq('Novo texto.')
@@ -39,6 +39,38 @@ RSpec.describe 'Twilio voice menus API', type: :request do
     delete "#{base_url}/#{id}", headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:ok)
     expect(account.twilio_voice_menus.pluck(:name)).to eq(['[TESTE] Principal (copy)'])
+  end
+
+  it 'keeps the voicemail and forward keys, refusing a number without country code' do
+    options = [{ digit: '1', label: 'Recado', action: 'voicemail' },
+               { digit: '2', label: 'Plantão', action: 'forward', number: '11 99999-0000' }]
+    post base_url, params: { twilio_voice_menu: menu_params.merge(options: options) }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['codes']).to eq(['options.invalid_number'])
+
+    options[1][:number] = '+55 11 99999-0000'
+    post base_url, params: { twilio_voice_menu: menu_params.merge(options: options) }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['options'].pluck('action', 'number')).to eq([['voicemail', ''], ['forward', '+5511999990000']])
+  end
+
+  it 'attaches and removes an own recording of the greeting' do
+    menu = create(:twilio_voice_menu, account: account)
+    url = "#{base_url}/#{menu.id}/greeting_audio"
+    audio = Rack::Test::UploadedFile.new(StringIO.new('ID3 fake'), 'audio/mpeg', original_filename: 'saudacao.mp3')
+
+    post url, params: { audio: audio }, headers: agent.create_new_auth_token
+    expect(response).to have_http_status(:unauthorized)
+
+    text = Rack::Test::UploadedFile.new(StringIO.new('oi'), 'text/plain', original_filename: 'nota.txt')
+    post url, params: { audio: text }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['codes']).to eq(['greeting_audio.invalid_audio_type'])
+    expect(menu.reload.greeting_audio).not_to be_attached
+
+    post url, params: { audio: audio }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['greeting_audio']).to include('filename' => 'saudacao.mp3')
+    expect(menu.reload.greeting_audio).to be_attached
+
+    delete url, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['greeting_audio']).to be_nil
   end
 
   it 'answers codes the screen translates' do
@@ -83,7 +115,8 @@ RSpec.describe 'Twilio voice menus API', type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body['menu_settings']).to eq('menu_id' => menu.id, 'after_hours' => 'message', 'after_hours_menu_id' => nil,
-                                                        'after_hours_message' => 'Voltamos às 8h.')
+                                                        'after_hours_message' => 'Voltamos às 8h.', 'no_answer' => 'missed',
+                                                        'no_answer_message' => '')
     expect(channel.reload.menu.menu_id).to eq(menu.id)
   end
 

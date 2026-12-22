@@ -1194,6 +1194,93 @@ en:
         open_leads: 'Open Leads'
         open_inboxes: 'Open inboxes'
       opt_out_reason: 'Asked not to receive messages (first contact of the AI team)'
+    waited:
+      minutes:
+        zero: 'just now'
+        one: '1 min ago'
+        other: '%{count} min ago'
+      hours:
+        one: '1 h ago'
+        other: '%{count} h ago'
+      days:
+        one: '1 day ago'
+        other: '%{count} days ago'
+    supervisor:
+      queue_empty: '**Queue:** nobody is waiting for a person right now.'
+      queue:
+        one: '**Queue:** 1 conversation waiting for a person (%{handoffs} passed on by the AI, %{cases} with an open case).'
+        other: '**Queue:** %{count} conversations waiting for a person (%{handoffs} passed on by the AI, %{cases} with an open case).'
+      oldest: '- Waiting the longest: conversation #%{id}, %{wait}.'
+      late_none: '- **Late:** no customer waiting for more than %{hours} h.'
+      late:
+        one: '- **Late:** 1 conversation with a customer waiting for more than %{hours} h (%{very_late} for more than %{very_hours} h).'
+        other: '- **Late:** %{count} conversations with a customer waiting for more than %{hours} h (%{very_late} for more than %{very_hours} h).'
+      late_people: 'Most late: %{list}.'
+      ai_ok: '- **AI:** no failure in the last 24 h.'
+      ai_failures: '- **AI in the last 24 h:** %{handoffs} conversations passed on after a failure (%{reasons}) and %{errors} provider errors.'
+      followups: '- **Follow-ups:** %{late} late to go out and %{failed} failed in the last 24 h.'
+      next_step:
+        very_late: 'Next step: answer first who has waited more than a day; open the list below.'
+        queue: 'Next step: open the Queue and take the oldest conversations.'
+        late: 'Next step: open the Late tab and answer the customers who wait.'
+        ai: 'Next step: check the conversations the AI passed on and the AI setup.'
+        followups: 'Next step: open Follow-ups and check the ones that did not go out.'
+        all_good: 'Service is up to date right now.'
+      actions:
+        open_queue: 'Open the Queue'
+        open_late: 'Open Late'
+        open_followups: 'Open Follow-ups'
+        oldest: 'See who waits the longest'
+    organizer:
+      all_good: 'Nothing to tidy right now: no repeated contacts, no incomplete records and no cards stalled for %{days} days.'
+      title: '**What to tidy in the CRM**'
+      repeated_none: '- **Repeated:** no repeated contact found.'
+      repeated: '- **Repeated:** %{phones} groups with the same mobile (with and without the 9) and %{names} groups with the same full name, to check.'
+      incomplete_none: '- **Incomplete:** no incomplete record.'
+      incomplete: '- **Incomplete:** %{leads} leads without phone or e-mail and %{unnamed} contacts without a name.'
+      stalled_none: '- **Stalled:** no open card stalled for %{days} days or more.'
+      stalled:
+        one: '- **Stalled:** 1 open card without a stage change for %{days} days or more (the oldest changed %{oldest}).'
+        other: '- **Stalled:** %{count} open cards without a stage change for %{days} days or more (the oldest changed %{oldest}).'
+      safe: 'I only list and suggest: nothing was merged, deleted or moved.'
+      next_step:
+        phones: 'Next step: open the repeated ones and merge those that are the same person.'
+        stalled: 'Next step: open the stalled cards and move, win or lose each one.'
+        incomplete: 'Next step: complete the records with phone, e-mail or name.'
+        names: 'Next step: check whether the repeated names are the same person.'
+      no_name: '(no name)'
+      contacts:
+        one: '1 contact'
+        other: '%{count} contacts'
+      actions:
+        repeated: 'See repeated contacts'
+        incomplete: 'See incomplete records'
+        stalled: 'See stalled cards'
+        open_contacts: 'Open Contacts'
+    trainer:
+      none: 'No question repeated in %{min} conversations or more in the last %{days} days without a ready answer.'
+      title: '**Most frequent questions of the last %{days} days without a ready answer**'
+      question:
+        one: '%{number}. "%{example}" (1 conversation). Suggested canned response: /%{code}'
+        other: '%{number}. "%{example}" (%{count} conversations). Suggested canned response: /%{code}'
+      covered:
+        one: '- 1 frequent question already has a canned response or a knowledge base article.'
+        other: '- %{count} frequent questions already have a canned response or a knowledge base article.'
+      ai_could_not_help:
+        one: '- The AI passed 1 conversation to people because it could not answer in the last %{days} days.'
+        other: '- The AI passed %{count} conversations to people because it could not answer in the last %{days} days.'
+      pending_suggestions:
+        one: '- 1 suggestion of the daily learning waits for approval in the knowledge base.'
+        other: '- %{count} suggestions of the daily learning wait for approval in the knowledge base.'
+      next_step: 'Next step: create a canned response or an article for the first questions. I only suggest; nothing was created.'
+      next_step_none: 'Next step: review the knowledge base and the canned responses when new questions come.'
+      conversations:
+        one: '1 conversation'
+        other: '%{count} conversations'
+      actions:
+        open_canned: 'Open Canned responses'
+        open_knowledge: 'Open Knowledge base'
+        questions: 'See frequent questions'
   crm_ai_agents:
     errors:
       name_blank: 'Enter a name for the AI agent.'
@@ -1437,6 +1524,12 @@ en:
       goal_taken: 'There is already a goal for this seller, funnel and month.'
       funnel_not_found: 'Funnel not found.'
       user_not_in_account: 'This person is not part of the account.'
+  crm_lead_views:
+    errors:
+      name_blank: 'Give the view a name.'
+      name_too_long: 'The name of the view can have up to 60 characters.'
+      filters_invalid: 'The view has a filter that no longer exists.'
+      too_many: 'You can save up to %{count} views.'
   crm_leads:
     errors:
       name_blank: 'Enter a name for the rule.'

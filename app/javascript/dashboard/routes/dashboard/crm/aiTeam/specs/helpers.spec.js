@@ -3,8 +3,10 @@ import {
   decisionLabel,
   decisionOf,
   isKnownAction,
+  itemDetails,
   leadDetails,
   leadNote,
+  listsOf,
   markDecision,
   keyOf,
   mergeMessages,
@@ -25,6 +27,9 @@ describe('Equipe de IA helpers', () => {
   it('says who may ask an agent, administrators only when unknown', () => {
     expect(whoKey('report_manage')).toBe(
       'CRM_AI_TEAM.SETTINGS.WHO_OPTIONS.REPORT_MANAGE'
+    );
+    expect(whoKey('contact_view,contact_edit')).toBe(
+      'CRM_AI_TEAM.SETTINGS.WHO_OPTIONS.CONTACT_VIEW_EDIT'
     );
     expect(whoKey('anything')).toBe(
       'CRM_AI_TEAM.SETTINGS.WHO_OPTIONS.ADMINISTRATOR'
@@ -106,5 +111,29 @@ describe('Equipe de IA helpers', () => {
     expect(decisionLabel(actions, 'approved')).toBe('Enviado');
     expect(decisionLabel(actions, 'rejected')).toBe('');
     expect(decisionLabel(null, 'approved')).toBe('');
+  });
+
+  it('prefers the own detail of an item of a list', () => {
+    expect(itemDetails({ name: '#12', detail: 'Site · há 3 h' })).toBe(
+      'Site · há 3 h'
+    );
+    expect(itemDetails({ name: '[TESTE] A', phone: '+5521966777001' })).toBe(
+      '+5521966777001'
+    );
+    expect(itemDetails(null)).toBe('');
+  });
+
+  it('finds every list of an answer with its place among the buttons', () => {
+    const actions = [
+      { type: 'list', label: 'A', items: [] },
+      { type: 'link', label: 'B', route: 'x' },
+      { type: 'list', label: 'C', items: [{ name: 'c' }] },
+      { type: 'list', label: 'D' },
+    ];
+    expect(listsOf(actions).map(({ label, index }) => [label, index])).toEqual([
+      ['A', 0],
+      ['C', 2],
+    ]);
+    expect(listsOf(null)).toEqual([]);
   });
 });

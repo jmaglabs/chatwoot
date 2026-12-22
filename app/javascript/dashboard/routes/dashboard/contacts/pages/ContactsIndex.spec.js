@@ -519,6 +519,50 @@ describe('ContactsIndex', () => {
       expect(button('Customers').text()).toContain('3');
     });
 
+    it('filters by origin and next step from the address and shows the next step', async () => {
+      const late = contact(3, 'Bia', {
+        lead_mark: {
+          origin: 'prospector',
+          marked_at: '2026-12-16T12:00:00Z',
+          status: 'contacted',
+          next_step: 'Ligar de volta',
+          next_step_at: '2026-12-18T15:00:00Z',
+          next_step_overdue: true,
+        },
+      });
+      const list = vi
+        .spyOn(ContactAPI, 'list')
+        .mockResolvedValue(leadsAnswer([late], { open: 1, overdue: 1 }));
+      await visit('/leads?origin=prospector&next_step=someday');
+
+      expect(list.mock.calls[0][0]).toMatchObject({
+        lead_origin: 'prospector',
+      });
+      expect(list.mock.calls[0][0]).not.toHaveProperty('lead_next_step');
+      expect(wrapper.get('[data-testid="lead-next-step"]').text()).toContain(
+        'Ligar de volta'
+      );
+
+      await wrapper.get('[data-testid="lead-filter-overdue"]').trigger('click');
+      await flushPromises();
+      expect(router.currentRoute.value.query).toMatchObject({
+        origin: 'prospector',
+        next_step: 'overdue',
+      });
+      expect(list.mock.lastCall[0]).toMatchObject({
+        lead_origin: 'prospector',
+        lead_next_step: 'overdue',
+        page: 1,
+      });
+
+      await wrapper
+        .get('[data-testid="lead-filter-origin"] select')
+        .setValue('');
+      await flushPromises();
+      expect(router.currentRoute.value.query.origin).toBeUndefined();
+      expect(list.mock.lastCall[0]).not.toHaveProperty('lead_origin');
+    });
+
     it('searches only among the leads', async () => {
       const list = vi
         .spyOn(ContactAPI, 'list')

@@ -17,7 +17,9 @@
       "MARKED_AT": "Lead since {date}",
       "EMPTY": "No leads yet",
       "EMPTY_HINT": "A lead is a contact marked as a lead. Mark it on the contact or let the lead rules do it for you.",
-      "SORT_STATUS_CHANGED_AT": "Date the status changed"
+      "SORT_STATUS_CHANGED_AT": "Date the status changed",
+      "SORT_NEXT_STEP_AT": "Next step date",
+      "NEXT_STEP_OVERDUE": "Overdue since {date}"
     },
     "CONTACT": {
       "LABEL": "Lead",
@@ -287,6 +289,43 @@
       "CHANGE": "{field}: {from} → {to}",
       "BY_CARD": "By the card \"{title}\"",
       "BY_PERSON": "By {name}"
+    },
+    "FILTERS": {
+      "ORIGIN": {
+        "LABEL": "Lead origin",
+        "ALL": "All origins",
+        "RULE": "From rules",
+        "MANUAL": "Marked by hand",
+        "LEAD_SOURCE": "From lead sources",
+        "PROSPECTOR": "From prospecting"
+      },
+      "NEXT_STEP": {
+        "LABEL": "Next step",
+        "ALL": "Any next step",
+        "OVERDUE": "Next step overdue",
+        "SCHEDULED": "Next step scheduled",
+        "NONE": "No next step"
+      },
+      "OVERDUE_CHIP": "{count} lead with an overdue next step | {count} leads with an overdue next step"
+    },
+    "SAVED_VIEWS": {
+      "LABEL": "Saved views",
+      "PLACEHOLDER": "Saved views",
+      "SHARED_NAME": "{name} (team)",
+      "SAVE": "Save view",
+      "SAVE_TITLE": "Save view",
+      "SAVE_DESCRIPTION": "Keeps the tab, origin and next step chosen now, to open the same list in one click.",
+      "NAME": "Name",
+      "NAME_PLACEHOLDER": "E.g. Hot leads from prospecting",
+      "NAME_REQUIRED": "Give the view a name.",
+      "NAME_TOO_LONG": "Use up to {count} characters.",
+      "SHARE": "Share with the team",
+      "SAVED": "View saved",
+      "DELETED": "View deleted",
+      "DELETE": "Delete view",
+      "DELETE_TITLE": "Delete the view \"{name}\"?",
+      "DELETE_DESCRIPTION": "Only the view goes away. The leads stay the same.",
+      "ERROR": "Could not save the view. Try again."
     }
   }
 }

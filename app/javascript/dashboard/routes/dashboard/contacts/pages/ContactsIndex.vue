@@ -6,8 +6,12 @@ import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useLeadEditor } from 'dashboard/composables/useLeadEditor';
 import { useLeadMark } from 'dashboard/composables/useLeadMark';
 import { useListingPage } from 'dashboard/composables/listing/useListingPage';
-import { CONTACT_SITUATIONS } from 'dashboard/components-next/listing/situation';
 import {
+  CONTACT_SITUATIONS,
+  situationFromQuery,
+} from 'dashboard/components-next/listing/situation';
+import {
+  LEAD_ADDRESS_FILTERS,
   LEAD_TABS,
   leadTabFilters,
 } from 'dashboard/components-next/Contacts/Leads/lead';
@@ -18,6 +22,8 @@ import ContactsActiveFiltersPreview from 'dashboard/components-next/Contacts/Con
 import ContactsBulkActions from 'dashboard/components-next/Contacts/ContactsListing/ContactsBulkActions.vue';
 import ContactsListing from 'dashboard/components-next/Contacts/ContactsListing/ContactsListing.vue';
 import ContactEmptyState from 'dashboard/components-next/Contacts/EmptyState/ContactEmptyState.vue';
+import LeadFilters from 'dashboard/components-next/Contacts/Leads/LeadFilters.vue';
+import LeadSavedViews from 'dashboard/components-next/Contacts/Leads/LeadSavedViews.vue';
 import LeadTabs from 'dashboard/components-next/Contacts/Leads/LeadTabs.vue';
 import LostReasonDialog from 'dashboard/components-next/Contacts/Leads/LostReasonDialog.vue';
 import WonCardLeads from 'dashboard/components-next/Contacts/Leads/WonCardLeads.vue';
@@ -37,6 +43,7 @@ const PAGE = props.leadsView
       defaultSort: '-lead_marked_at',
       situations: LEAD_TABS,
       situationFilters: leadTabFilters,
+      addressFilters: LEAD_ADDRESS_FILTERS,
     }
   : {
       routeNames: [
@@ -79,11 +86,22 @@ const hasAppliedFilters = computed(() => appliedFilters.value.length > 0);
 
 const filtersOfSegment = () =>
   activeSegment.value ? { payload: activeSegment.value.query?.payload } : null;
+// Origin and next step of the leads page live in the address with the tab
+// (useListingView reads them into the view too).
+const leadFilters = () => {
+  const [origin, nextStep] = ['origin', 'next_step'].map(key =>
+    situationFromQuery(route.query[key], LEAD_ADDRESS_FILTERS[key])
+  );
+  return {
+    ...(origin && { lead_origin: origin }),
+    ...(nextStep && { lead_next_step: nextStep }),
+  };
+};
 const extraFilters = computed(() => {
   if (activeSegmentId.value) return filtersOfSegment();
   return {
     ...(activeLabel.value && { labels: [activeLabel.value] }),
-    ...(props.leadsView && { leads: true }),
+    ...(props.leadsView && { leads: true, ...leadFilters() }),
     ...(isAiBlockedView.value && { ai_blocked: true }),
     ...(hasAppliedFilters.value &&
       !activeLabel.value &&
@@ -137,7 +155,13 @@ const headerTitle = computed(() => {
 });
 
 const canClear = computed(() =>
-  Boolean(view.search || view.situation || hasAppliedFilters.value)
+  Boolean(
+    view.search ||
+      view.situation ||
+      view.origin ||
+      view.next_step ||
+      hasAppliedFilters.value
+  )
 );
 const emptyMessage = computed(() =>
   view.search
@@ -167,8 +191,17 @@ const clearFilters = () => {
 const clearEverything = () => {
   store.dispatch('contacts/clearContactFilters');
   searchText.value = '';
-  change({ search: '', situation: '' });
+  change({
+    search: '',
+    situation: '',
+    ...(props.leadsView && { origin: '', next_step: '' }),
+  });
 };
+const leadView = computed(() => ({
+  situation: view.situation,
+  origin: view.origin,
+  next_step: view.next_step,
+}));
 
 const { reasonDialogRef, changeLead } = useLeadEditor();
 const { valueText } = useLeadMark();
@@ -266,8 +299,20 @@ onMounted(checkSegment);
         :class="{ 'max-sm:hidden': selection.hasSelection }"
       >
         <LeadTabs v-model="situation" :counts="leadCounts" />
-        <WonCardLeads v-if="situation === 'customer'" />
+        <div class="flex flex-wrap items-center gap-2">
+          <WonCardLeads v-if="situation === 'customer'" />
+          <LeadSavedViews :current="leadView" @apply="change" />
+        </div>
       </div>
+      <LeadFilters
+        v-if="leadsView"
+        :origin="view.origin"
+        :next-step="view.next_step"
+        :overdue="leadCounts?.overdue || 0"
+        :class="{ 'max-sm:hidden': selection.hasSelection }"
+        @update:origin="change({ origin: $event })"
+        @update:next-step="change({ next_step: $event })"
+      />
       <ContactsActiveFiltersPreview
         v-if="(hasAppliedFilters && !activeLabel) || activeSegment"
         :active-segment="activeSegment"

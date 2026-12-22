@@ -7,7 +7,10 @@
 #   funnels   the same per funnel, with the cards of each stage right now and the
 #             stage conversion of Crm::Funnels::MetricsService (first MAX_FUNNELS)
 #   leads     contacts marked as lead in the period (still marked), by origin,
-#             by rule and by lead source, and how many have a card / a won card
+#             by rule and by lead source, how many have a card / a won card and
+#             how many became customers (also by origin); `pipeline` is about
+#             the open leads right now: next step overdue or missing, and the
+#             estimated value (all and the part expected to close in 30 days)
 #   ads       totals of Crm::Ads::Metrics for the period; nil when the account
 #             never received a click from an ad
 #   ad_spend  spend, sold value and return of the ads per currency, for
@@ -18,6 +21,7 @@ class Reports::SalesOverview
   DEFAULT_PERIOD = Crm::Funnels::MetricsService::DEFAULT_DAYS
   MAX_FUNNELS = 10
   MAX_ORIGINS = 20
+  PIPELINE_DAYS = 30
 
   def self.period(value)
     days = Integer(value, exception: false)
@@ -90,8 +94,31 @@ class Reports::SalesOverview
       with_deal: marks.where("EXISTS (#{tasks_of_mark_sql})").count,
       won: marks.where("EXISTS (#{tasks_of_mark_sql} AND #{won_stage_sql})").count,
       by_origin: CrmLeadMark::ORIGINS.index_with(0).merge(marks.group(:origin).count),
+      **lead_breakdowns,
+      **lead_customers,
+      pipeline: lead_pipeline
+    }
+  end
+
+  def lead_breakdowns
+    {
       by_rule: named_counts(marks.where(origin: 'rule').group(:rule_id).count, CrmLeadRule),
       by_source: named_counts(marks.where(origin: 'lead_source').group(:lead_source_id).count, CrmLeadSource)
+    }
+  end
+
+  def lead_customers
+    customers = marks.where(status: 'customer')
+    { customers: customers.count, customers_by_origin: CrmLeadMark::ORIGINS.index_with(0).merge(customers.group(:origin).count) }
+  end
+
+  def lead_pipeline
+    open = CrmLeadMark.where(account_id: @account.id, active: true).open_leads
+    today = Time.current.in_time_zone(@zone).to_date
+    {
+      open: open.count, overdue: open.next_step_overdue.count, without_next_step: open.where(next_step_at: nil).count,
+      estimated_cents: open.sum(:estimated_value_cents),
+      closing_cents: open.where(expected_close_on: today..(today + PIPELINE_DAYS)).sum(:estimated_value_cents)
     }
   end
 

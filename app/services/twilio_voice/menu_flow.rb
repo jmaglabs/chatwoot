@@ -3,17 +3,25 @@
 #   entry = TwilioVoice::MenuFlow.entry(channel)          # nil: no menu, the call goes on as before
 #   twiml = TwilioVoice::MenuFlow.new(call).start(entry)   # first greeting (or the after-hours message)
 #   twiml = TwilioVoice::MenuFlow.new(call).answer(step: 1, menu_id: 3, digits: '2')  # <Gather action>
+#   twiml = TwilioVoice::MenuFlow.new(call).forward_done(dial_status: 'completed', dial_duration: '42')  # <Dial action>
+#   twiml = TwilioVoice::MenuFlow.new(call).voicemail_done(seconds: '35')  # <Record action>
+#   TwilioVoice::MenuFlow.new(call).no_answer!  # RingTimeoutJob: nobody picked up, the customer leaves a message
 #
 # While the customer chooses, the call is in_progress with no agent and details['menu']['state'] = 'choosing'.
 # A key that rings people moves it to `ringing` (the usual queue, RingTimeoutJob and the missed-call notice);
 # a key for the AI hands it to "Atendimento por voz com IA" like a call without menu.
+# Voicemail ("recado"): the call stays in_progress with no agent (state 'voicemail') and ends as missed, so the team
+# sees it and the missed-call notice goes out; the recording arrives on the usual recording callback.
+# Forward: state 'forwarding' until the <Dial action>; answered there it counts as answered (outcome 'forwarded'),
+# otherwise as missed, or the customer leaves a message when the inbox wants it on no answer.
 #
 # Never a dead end: a team, person or menu deleted, nobody of the team with the inbox, the AI not ready or too many
 # steps (submenus in a circle) ring every agent of the inbox instead, with the reason in details['menu'].
 # Twilio retries a <Gather action> it got no answer for: each step is answered once and a retry gets the same TwiML,
 # so nothing rings or changes twice.
-class TwilioVoice::MenuFlow
+class TwilioVoice::MenuFlow # rubocop:disable Metrics/ClassLength
   MAX_STEPS = 15
+  ANSWERED_DIAL = %w[completed answered].freeze
 
   # store: false for an answer that only repeats or refuses, so the TwiML of the step stays the one to replay.
   Result = Struct.new(:twiml, :after, :store, keyword_init: true)
@@ -53,6 +61,47 @@ class TwilioVoice::MenuFlow
         choose(menu_id, digits.to_s.first(1))
       end
     end
+  end
+
+  # <Dial action> of a key that forwards to an external number. A retry gets the same TwiML.
+  def forward_done(dial_status:, dial_duration:)
+    locked do
+      if state['state'] != 'forwarding'
+        Result.new(twiml: current_twiml, store: false)
+      elsif ANSWERED_DIAL.include?(dial_status.to_s)
+        save_state('state' => 'ended', 'outcome' => 'forwarded', 'forward_seconds' => dial_duration.to_i)
+        @call.answered_at ||= dial_duration.to_i.seconds.ago
+        Result.new(twiml: TwilioVoice::Twiml.hangup, after: notify_updated)
+      else
+        save_state('forward_status' => dial_status.to_s.first(20))
+        nobody_answered('forward_unanswered')
+      end
+    end
+  end
+
+  # <Record action>: the message is over (or the customer pressed #). Only thanks and hangs up.
+  def voicemail_done(seconds:)
+    locked do
+      save_state('voicemail_seconds' => seconds.to_i) if state['state'] == 'voicemail' && seconds.to_i.positive?
+      Result.new(twiml: TwilioVoice::Twiml.say_and_hangup(phrase('voicemail_thanks'), locale), after: notify_updated)
+    end
+  end
+
+  # Nobody picked up a call routed by the menu and the inbox wants a message on no answer: the customer leaves the
+  # conference for the recording (REST update of the customer leg). True when the call was taken here.
+  def no_answer!
+    return false unless no_answer_voicemail? && @call.main_call_sid.present?
+
+    twiml = take_for_voicemail
+    return false unless twiml
+
+    @call.channel.rest_client.calls(@call.main_call_sid).update(twiml: twiml)
+    TwilioVoice::Notifier.new(@call).updated!
+    true
+  rescue Twilio::REST::TwilioError => e
+    Rails.logger.warn("[TWILIO_VOICE_MENU] voicemail redirect failed call_id=#{@call.id}: #{e.message}")
+    TwilioVoice::Notifier.new(@call).updated! if @call.finish!(status: 'missed')
+    true
   end
 
   # The TwiML of the step the customer is in, for a retried incoming webhook.
@@ -117,7 +166,7 @@ class TwilioVoice::MenuFlow
     apply(menu.fallback, menu)
   end
 
-  def apply(step, menu)
+  def apply(step, menu) # rubocop:disable Metrics/CyclomaticComplexity
     case step['action']
     when 'repeat' then gather(menu)
     when 'menu' then open_menu(step['target_id'])
@@ -125,8 +174,48 @@ class TwilioVoice::MenuFlow
     when 'team' then ring_team(step['target_id'])
     when 'agent' then ring_agent(step['target_id'])
     when 'ai' then hand_to_ai
+    when 'voicemail' then voicemail(step['message'])
+    when 'forward' then forward(step['number'])
     else ring(nil)
     end
+  end
+
+  def no_answer_voicemail?
+    @call.inbound? && @call.details['menu'].present? && @call.channel.menu.voicemail_on_no_answer?
+  end
+
+  # Locked: an agent may accept the call at the same moment.
+  def take_for_voicemail
+    @call.with_lock do
+      next unless @call.ringing? && @call.agent_id.nil? && @call.answered_at.blank?
+
+      result = voicemail(@call.channel.menu.no_answer_message, reason: 'no_answer')
+      save_state('last_twiml' => result.twiml)
+      @call.save!
+      result.twiml
+    end
+  end
+
+  def voicemail(prompt, reason: nil)
+    save_state('state' => 'voicemail', 'outcome' => 'voicemail', 'voicemail_at' => Time.current.to_i,
+               'voicemail_reason' => reason)
+    @call.status = 'in_progress'
+    Result.new(twiml: TwilioVoice::Twiml.voicemail(@call, prompt.presence || phrase('voicemail')), after: notify_updated)
+  end
+
+  def forward(number)
+    return ring(nil, reason: 'number_invalid') unless TwilioVoiceMenu::PHONE_NUMBER.match?(number.to_s)
+
+    save_state('state' => 'forwarding', 'outcome' => 'forwarding', 'routed_at' => Time.current.to_i, 'forward_number' => number)
+    Result.new(twiml: TwilioVoice::Twiml.forward(@call, number), after: notify_updated)
+  end
+
+  # A forward nobody answered: a message when the inbox wants it, else the usual "nobody can answer" (missed).
+  def nobody_answered(reason)
+    return voicemail(@call.channel.menu.no_answer_message, reason: reason) if @call.channel.menu.voicemail_on_no_answer?
+
+    save_state('state' => 'ended', 'outcome' => 'forward_missed')
+    Result.new(twiml: TwilioVoice::Twiml.unavailable(locale), after: notify_updated)
   end
 
   def open_menu(menu_id)

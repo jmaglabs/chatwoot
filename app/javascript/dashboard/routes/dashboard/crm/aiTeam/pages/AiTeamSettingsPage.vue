@@ -171,8 +171,16 @@ onMounted(load);
           {{ t('CRM_AI_TEAM.SETTINGS.WHO', { who: whoOf(agent) }) }}
         </p>
         <template v-if="agent.available">
-          <p v-if="!agent.acts" class="m-0 text-xs text-n-slate-11">
-            {{ t('CRM_AI_TEAM.SETTINGS.READ_ONLY') }}
+          <p
+            v-if="!agent.acts"
+            class="m-0 text-xs break-words text-n-slate-11"
+            :data-testid="`ai-team-read-only-${agent.kind}`"
+          >
+            {{
+              agent.suggests
+                ? t('CRM_AI_TEAM.SETTINGS.SUGGEST_ONLY')
+                : t('CRM_AI_TEAM.SETTINGS.READ_ONLY')
+            }}
           </p>
           <fieldset
             v-else
