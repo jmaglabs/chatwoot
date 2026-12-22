@@ -1,8 +1,9 @@
 # Inbox campaigns. A role with campaign_manage sees and sends only the
 # campaigns of the inboxes the person is in (administrators: all of them).
 class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
-  before_action :campaign, except: [:index, :create]
+  # Authorize first: someone without campaign_manage gets a 401, not a 404.
   before_action :check_authorization
+  before_action :campaign, except: [:index, :create]
   requires_account_module :campaigns
 
   def index

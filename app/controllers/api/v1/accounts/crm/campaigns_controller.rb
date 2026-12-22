@@ -112,7 +112,9 @@ class Api::V1::Accounts::Crm::CampaignsController < Api::V1::Accounts::Crm::Base
     raise Pundit::NotAuthorizedError if ids.empty? || (ids - Current.user.assigned_inboxes.pluck(:id)).any?
   end
 
+  # Someone without campaign_manage gets a 401 before the lookup, not a 404.
   def fetch_campaign
+    authorize CrmCampaign, "#{action_name}?"
     @campaign = account_campaigns.find(params[:id])
   end
 
