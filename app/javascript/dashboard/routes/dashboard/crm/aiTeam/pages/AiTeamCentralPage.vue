@@ -6,9 +6,8 @@ import { useAlert } from 'dashboard/composables';
 import { AiTeamSchedulesAPI, AiTeamThreadsAPI } from 'dashboard/api/crmAiTeam';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
-import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import AiTeamChat from '../components/AiTeamChat.vue';
-import AiTeamTabs from '../components/AiTeamTabs.vue';
+import AiTeamPageLayout from '../components/AiTeamPageLayout.vue';
 import { apiError, upsertThread } from '../helpers';
 
 // Central de IA: the chats of this person with the Equipe de IA and their
@@ -95,13 +94,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <CrmPageLayout
-    :title="t('CRM_AI_TEAM.TITLE')"
-    :description="t('CRM_AI_TEAM.DESCRIPTION')"
-  >
-    <template #tabs>
-      <AiTeamTabs />
-    </template>
+  <AiTeamPageLayout :intro="t('CRM_AI_TEAM.DESCRIPTION')">
     <div class="grid min-w-0 gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
       <aside class="flex flex-col min-w-0 gap-4">
         <section class="flex flex-col min-w-0 gap-2">
@@ -197,5 +190,5 @@ onMounted(() => {
         />
       </section>
     </div>
-  </CrmPageLayout>
+  </AiTeamPageLayout>
 </template>

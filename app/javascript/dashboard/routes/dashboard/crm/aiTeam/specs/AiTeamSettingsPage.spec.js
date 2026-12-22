@@ -157,6 +157,11 @@ describe('AiTeamSettingsPage', () => {
 
   it('shows short cards in order: switch, summary and details button', async () => {
     const wrapper = await mountPage();
+    // The header is the one of every tab; the text of Agentes is under it.
+    expect(wrapper.get('h1').text()).toBe('Equipe de IA');
+    expect(wrapper.get('[data-testid="ai-team-intro"]').text()).toContain(
+      'Ligue os agentes'
+    );
     const cards = wrapper.findAll('[data-testid^="ai-team-agent-"]');
     expect(cards.map(item => item.attributes('data-testid'))).toEqual([
       'ai-team-agent-analyst',
