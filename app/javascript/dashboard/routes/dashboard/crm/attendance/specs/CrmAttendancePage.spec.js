@@ -1379,6 +1379,11 @@ describe('Com a equipe', () => {
         assigned({
           id: 43,
           waiting_since: new Date(Date.now() - 30 * 3600000).toISOString(),
+          last_customer_message: {
+            content: '',
+            created_at: '2026-12-17T09:30:00Z',
+            sender_name: null,
+          },
         }),
         assigned({
           id: 44,
@@ -1433,6 +1438,11 @@ describe('Com a equipe', () => {
     expect(rows[0].find('[data-testid="attendance-preview"]').exists()).toBe(
       false
     );
+    // An attachment without text still says something.
+    await openDetails(rows[1]);
+    expect(
+      rows[1].get('[data-testid="attendance-last-customer"]').text()
+    ).toContain('CRM_ATTENDANCE.WHO.NO_TEXT');
   });
 
   it('filters by person, team and inbox through the address', async () => {

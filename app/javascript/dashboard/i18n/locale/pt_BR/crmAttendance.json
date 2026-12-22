@@ -91,7 +91,8 @@
         "CUSTOMER": "Aguardando cliente",
         "LATE": "Atrasada: esperando há {time}"
       },
-      "LAST_AGENT": "Última mensagem do atendente"
+      "LAST_AGENT": "Última mensagem do atendente",
+      "NO_TEXT": "Anexo ou mensagem sem texto"
     }
   },
   "CRM_CONTACT_OWNER": {

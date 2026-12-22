@@ -183,7 +183,7 @@ const describeMessage = (kind, title, message) => ({
   title: [title, message.sender_name, formatDate(message.created_at)]
     .filter(Boolean)
     .join(' · '),
-  content: message.content,
+  content: message.content || t('CRM_ATTENDANCE.WHO.NO_TEXT'),
 });
 const lastMessages = computed(() => {
   const list = [];
