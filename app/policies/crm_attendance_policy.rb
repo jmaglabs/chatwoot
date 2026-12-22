@@ -15,7 +15,7 @@ class CrmAttendancePolicy < ApplicationPolicy
   end
 
   def transfer?
-    return false unless index?
+    return false unless index? && account_user.allowed?('conversation_assign')
 
     account_user.administrator? || record.assignee_id == user.id
   end

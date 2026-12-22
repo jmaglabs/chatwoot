@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { FOLDER_ICONS, MAILBOX_FOLDERS, listRoute } from '../helpers/folders';
 
 const props = defineProps({
@@ -15,6 +16,7 @@ const props = defineProps({
 const emit = defineEmits(['navigate']);
 
 const { t } = useI18n();
+const { can } = usePolicy();
 
 // Which count each folder shows next to its name.
 const FOLDER_COUNTS = {
@@ -24,7 +26,9 @@ const FOLDER_COUNTS = {
 };
 
 const folders = computed(() =>
-  MAILBOX_FOLDERS.map(folder => ({
+  MAILBOX_FOLDERS.filter(
+    folder => folder !== 'drafts' || can('conversation_reply')
+  ).map(folder => ({
     folder,
     title: t(`WEBMAIL.FOLDERS.${folder.toUpperCase()}`),
     icon: FOLDER_ICONS[folder],

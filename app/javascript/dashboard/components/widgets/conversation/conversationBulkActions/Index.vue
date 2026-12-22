@@ -70,7 +70,7 @@ const {
   onExecuteMacro,
 } = useBulkActions();
 
-const { isFeatureFlagEnabled } = usePolicy();
+const { can, isFeatureFlagEnabled } = usePolicy();
 const isMacrosEnabled = computed(() =>
   isFeatureFlagEnabled(FEATURE_FLAGS.MACROS)
 );
@@ -188,24 +188,31 @@ onUnmounted(() => {
           />
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">
-          <BulkLabelActions @assign="onAssignLabels" />
           <BulkLabelActions
+            v-if="can('conversation_update')"
+            @assign="onAssignLabels"
+          />
+          <BulkLabelActions
+            v-if="can('conversation_update')"
             action="remove"
             :applied-labels="appliedLabelsForSelection"
             @remove="onRemoveLabels"
           />
           <BulkUpdateActions
+            v-if="can('conversation_update')"
             :show-resolve="!showResolvedAction"
             :show-reopen="!showOpenAction"
             :show-snooze="!showSnoozedAction"
             @update="onUpdateConversations"
           />
           <BulkAgentActions
+            v-if="can('conversation_assign')"
             :selected-inboxes="selectedInboxes"
             :conversation-count="conversations.length"
             @select="onAssignAgent"
           />
           <BulkTeamActions
+            v-if="can('conversation_assign')"
             :conversation-count="conversations.length"
             @select="onAssignTeam"
           />

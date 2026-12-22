@@ -1,6 +1,12 @@
 import { mount, RouterLinkStub } from '@vue/test-utils';
 import MailboxFolderNav from '../MailboxFolderNav.vue';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
+afterEach(() => denied.clear());
+
 const labels = [
   { id: 1, title: 'vip', color: '#ff0000', description: 'Clientes VIP' },
   { id: 2, title: 'cobranca', color: '#00ff00', description: '' },
@@ -27,6 +33,14 @@ const linkTo = (wrapper, dataTest) =>
     .props('to');
 
 describe('MailboxFolderNav', () => {
+  it('hides the drafts from a role that only reads', () => {
+    denied.add('conversation_reply');
+    const wrapper = mountNav();
+
+    expect(wrapper.find('[data-test="folder-drafts"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="folder-inbox"]').exists()).toBe(true);
+  });
+
   it('lists the mailbox folders in order', () => {
     const wrapper = mountNav();
     const folders = wrapper

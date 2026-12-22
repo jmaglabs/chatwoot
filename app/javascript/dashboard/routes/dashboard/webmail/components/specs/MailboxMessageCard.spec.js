@@ -2,6 +2,12 @@ import { mount } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import MailboxMessageCard from '../MailboxMessageCard.vue';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
+afterEach(() => denied.clear());
+
 withFullI18n('pt_BR');
 
 const thread = {
@@ -45,6 +51,17 @@ const mountCard = (props = {}) =>
 const find = (wrapper, dataTest) => wrapper.find(`[data-test="${dataTest}"]`);
 
 describe('MailboxMessageCard failed delivery', () => {
+  it('explains the failure without offering answers to a role that only reads', async () => {
+    denied.add('conversation_reply');
+    const wrapper = mountCard();
+    await find(wrapper, 'message-failed').trigger('click');
+
+    expect(find(wrapper, 'message-failure-title').exists()).toBe(true);
+    expect(find(wrapper, 'message-retry').exists()).toBe(false);
+    expect(find(wrapper, 'message-reply').exists()).toBe(false);
+    expect(find(wrapper, 'message-more').exists()).toBe(false);
+  });
+
   it('explains the reason on hover', () => {
     const badge = find(mountCard(), 'message-failed');
 

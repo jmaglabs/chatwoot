@@ -1,4 +1,6 @@
 class Api::V1::Accounts::Webmail::ComposeController < Api::V1::Accounts::Webmail::BaseController
+  before_action -> { require_permission!('conversation_reply') }
+
   def create
     return render_webmail_error(:missing_inbox) if params[:inbox_id].blank?
 

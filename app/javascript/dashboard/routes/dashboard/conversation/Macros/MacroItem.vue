@@ -1,10 +1,12 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { canRunMacro } from 'dashboard/helper/macroPermissions';
 
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import MacroPreview from './MacroPreview.vue';
 
-defineProps({
+const props = defineProps({
   macro: {
     type: Object,
     required: true,
@@ -17,6 +19,8 @@ defineProps({
 
 defineEmits(['execute']);
 
+const { can } = usePolicy();
+const canRun = computed(() => canRunMacro(props.macro, can));
 const showPreview = ref(false);
 
 const toggleMacroPreview = () => {
@@ -48,13 +52,17 @@ const closeMacroPreview = () => {
         @click="toggleMacroPreview"
       />
       <NextButton
-        v-tooltip.left-start="$t('MACROS.EXECUTE.BUTTON_TOOLTIP')"
+        v-tooltip.left-start="
+          canRun
+            ? $t('MACROS.EXECUTE.BUTTON_TOOLTIP')
+            : $t('MACROS.EXECUTE.NOT_ALLOWED')
+        "
         icon="i-lucide-play"
         slate
         faded
         xs
         :is-loading="isExecuting"
-        :disabled="isExecuting"
+        :disabled="isExecuting || !canRun"
         @click="$emit('execute')"
       />
     </div>

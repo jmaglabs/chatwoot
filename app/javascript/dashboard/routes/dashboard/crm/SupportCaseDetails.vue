@@ -28,6 +28,8 @@ const store = useStore();
 const { accountId, route, accountScopedRoute } = useAccount();
 const { can } = usePolicy();
 const item = ref(null);
+const canReply = computed(() => can('conversation_reply'));
+const canRetry = computed(() => canReply.value && item.value?.can_retry);
 const resolution = ref('');
 const loading = ref(false);
 const saving = ref(false);
@@ -245,11 +247,11 @@ const stopWaiting = () =>
           </p>
         </div>
         <div
-          v-if="item.can_retry || waitingOn === 'customer'"
+          v-if="canRetry || waitingOn === 'customer'"
           class="flex flex-wrap gap-2"
         >
           <Button
-            v-if="item.can_retry"
+            v-if="canRetry"
             data-testid="case-retry"
             :label="t('CRM_CASES.RETRY')"
             size="sm"
@@ -282,7 +284,9 @@ const stopWaiting = () =>
           {{ item.details }}
         </p>
       </CardLayout>
-      <CardLayout v-if="!item.pilot_origin && !item.resolved_at && !waitingOn">
+      <CardLayout
+        v-if="canReply && !item.pilot_origin && !item.resolved_at && !waitingOn"
+      >
         <CaseReplyForm
           :key="events.length"
           :block="item.delivery_block"

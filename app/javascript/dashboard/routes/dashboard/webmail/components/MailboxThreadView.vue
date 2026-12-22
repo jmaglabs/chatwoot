@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { vOnClickOutside } from '@vueuse/components';
 import { useAlert } from 'dashboard/composables';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import WebmailAPI from 'dashboard/api/webmail';
 import ConversationApi from 'dashboard/api/inbox/conversation';
 import MessageApi from 'dashboard/api/inbox/message';
@@ -57,6 +58,9 @@ const MOVE_ACTIONS = [
 ];
 
 const { t } = useI18n();
+const { can } = usePolicy();
+const canReply = computed(() => can('conversation_reply'));
+const canUpdate = computed(() => can('conversation_update'));
 const router = useRouter();
 const { isRunning, runAction } = useMailboxActions();
 
@@ -274,15 +278,16 @@ const restoreDraft = async draftId => {
 watch(
   () => [props.draftId, thread.value?.id],
   ([draftId, loadedThreadId]) => {
-    if (!draftId || !loadedThreadId) return;
+    if (!draftId || !loadedThreadId || !canReply.value) return;
     if (restoredDraftId.value === draftId) return;
     restoreDraft(draftId);
   },
   { immediate: true }
 );
 
+// Deleting for good is an administrator's, whom no role limits.
 const toolbarActions = computed(() =>
-  thread.value ? threadActions(thread.value) : []
+  thread.value && canUpdate.value ? threadActions(thread.value) : []
 );
 
 const deleteDialog = useTemplateRef('deleteDialog');
@@ -426,6 +431,7 @@ const bottomActions = [
           @click="markUnread"
         />
         <div
+          v-if="canUpdate"
           v-on-click-outside="() => (isLabelMenuOpen = false)"
           class="relative"
         >
@@ -599,7 +605,7 @@ const bottomActions = [
           @close="onComposerClose"
         />
         <div
-          v-else-if="replyTarget"
+          v-else-if="replyTarget && canReply"
           class="flex flex-wrap gap-2 pt-1"
           data-test="thread-reply-buttons"
         >

@@ -27,14 +27,15 @@ class CustomRole < ApplicationRecord
     'crm_view' => %w[crm_edit crm_delete crm_all_funnels]
   }.freeze
   PERMISSIONS = [
-    *CONVERSATION_LEVELS, 'conversation_delete', 'conversation_export', 'attendance_view', 'webmail_view',
-    'call_view', 'call_make', 'call_recording',
+    *CONVERSATION_LEVELS, 'conversation_reply', 'conversation_assign', 'conversation_update', 'conversation_delete',
+    'conversation_export', 'attendance_view', 'webmail_view', 'call_view', 'call_make', 'call_recording',
     'contact_view', 'contact_edit', *NEEDS['contact_view'],
     'crm_view', *NEEDS['crm_view'], 'report_manage'
   ].freeze
   # The access of the fixed Agent role.
   AGENT_PERMISSIONS = %w[
-    conversation_manage conversation_export attendance_view webmail_view call_view call_make call_recording
+    conversation_manage conversation_reply conversation_assign conversation_update conversation_export
+    attendance_view webmail_view call_view call_make call_recording
     contact_view contact_edit crm_view crm_edit crm_delete
   ].freeze
   MAX_PER_ACCOUNT = 50

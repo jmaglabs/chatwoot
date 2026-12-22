@@ -2,6 +2,7 @@ class Api::V1::Accounts::Webmail::ThreadsController < Api::V1::Accounts::Webmail
   MAX_THREAD_MESSAGES = 500
 
   before_action :set_thread, only: [:show, :destroy]
+  before_action -> { require_permission!('conversation_update') }, only: [:bulk], if: :changing_threads?
 
   def index
     scope = ::Webmail::ThreadQuery.new(
@@ -48,6 +49,11 @@ class Api::V1::Accounts::Webmail::ThreadsController < Api::V1::Accounts::Webmail
   end
 
   private
+
+  # Archive, spam, trash and labels change the thread for everyone.
+  def changing_threads?
+    %w[read unread star unstar].exclude?(requested_bulk_action.to_s)
+  end
 
   def set_thread
     @thread = webmail_access.find_thread!(params[:id])

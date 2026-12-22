@@ -16,6 +16,11 @@ class Api::V1::Accounts::BaseController < Api::BaseController
     raise Pundit::NotAuthorizedError unless Current.account_user&.allowed?(permission)
   end
 
+  # Same, for what the agent bots also do: they have no role in the account.
+  def require_team_permission!(permission)
+    require_permission!(permission) unless Current.user.is_a?(AgentBot)
+  end
+
   def validate_token_api_access
     return if Current.account.api_and_webhooks_enabled?
 

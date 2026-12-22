@@ -3,6 +3,8 @@ import { computed, ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useOrderedMacros } from 'dashboard/composables/useOrderedMacros';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { canRunMacro } from 'dashboard/helper/macroPermissions';
 import CaretAnchoredPicker from 'dashboard/components-next/preview-picker/CaretAnchoredPicker.vue';
 import MacroActionsPreview from './MacroActionsPreview.vue';
 
@@ -23,6 +25,8 @@ const store = useStore();
 const { t } = useI18n();
 
 const { orderedMacros } = useOrderedMacros();
+const { can } = usePolicy();
+
 const uiFlags = useMapGetter('macros/getUIFlags');
 
 // The trigger can already be followed by text, from a draft or a caret moved back onto it
@@ -32,7 +36,11 @@ const searchTerm = computed(() => searchQuery.value.trim().toLowerCase());
 
 const items = computed(() =>
   orderedMacros.value
-    .filter(macro => macro.name?.toLowerCase().includes(searchTerm.value))
+    .filter(
+      macro =>
+        canRunMacro(macro, can) &&
+        macro.name?.toLowerCase().includes(searchTerm.value)
+    )
     .map(macro => ({
       id: macro.id,
       macro,

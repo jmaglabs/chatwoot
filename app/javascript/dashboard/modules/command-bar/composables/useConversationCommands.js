@@ -127,7 +127,7 @@ export function useConversationCommands() {
   } = useConversationLabels();
   const { captainTasksEnabled } = useCaptain();
   const { agentsList } = useAgentsList();
-  const { checkPermissions, isFeatureFlagEnabled } = usePolicy();
+  const { can, checkPermissions, isFeatureFlagEnabled } = usePolicy();
   const { uiSettings, updateUISettings } = useUISettings();
 
   const currentChat = useMapGetter('getSelectedChat');
@@ -138,6 +138,7 @@ export function useConversationCommands() {
   const getDraftMessage = useMapGetter('draftMessages/get');
 
   const conversationId = computed(() => currentChat.value?.id);
+  const canUpdate = computed(() => can('conversation_update'));
   const draftMessage = computed(() =>
     getDraftMessage.value(`draft-${conversationId.value}-${replyMode.value}`)
   );
@@ -385,16 +386,22 @@ export function useConversationCommands() {
   const defaultCommands = computed(() => [
     ...localizeActions(
       [
-        ...statusCommands.value,
-        currentChat.value?.muted ? UNMUTE_ACTION : MUTE_ACTION,
-        SEND_TRANSCRIPT_ACTION,
+        ...(canUpdate.value
+          ? [
+              ...statusCommands.value,
+              currentChat.value?.muted ? UNMUTE_ACTION : MUTE_ACTION,
+            ]
+          : []),
+        ...(can('conversation_export') ? [SEND_TRANSCRIPT_ACTION] : []),
       ],
       t
     ),
-    ...assignAgentCommands.value,
-    ...assignTeamCommands.value,
-    ...labelCommands.value,
-    ...assignPriorityCommands.value,
+    ...(can('conversation_assign')
+      ? [...assignAgentCommands.value, ...assignTeamCommands.value]
+      : []),
+    ...(canUpdate.value
+      ? [...labelCommands.value, ...assignPriorityCommands.value]
+      : []),
     ...contactCommands.value,
     ...viewCommands.value,
     ...(captainTasksEnabled.value ? aiAssistCommands.value : []),
@@ -406,7 +413,9 @@ export function useConversationCommands() {
       isAConversationRoute(route.name, true, false) &&
       contextMenuChatId.value
     ) {
-      commands = localizeActions(SNOOZE_CONVERSATION_ACTIONS, t);
+      commands = canUpdate.value
+        ? localizeActions(SNOOZE_CONVERSATION_ACTIONS, t)
+        : [];
     } else if (
       conversationId.value &&
       (isAConversationRoute(route.name) || isAInboxViewRoute(route.name))
