@@ -95,6 +95,11 @@ pt_BR:
     support_case_stale:
       subject: 'Caso sem resposta na conversa #%{display_id}: %{title}'
       intro: 'Um caso da conversa #%{display_id} em %{inbox_name} ainda espera a equipe. O cliente aguarda a resposta.'
+    conversation_taken_over:
+      subject: '%{user_name} assumiu a sua conversa #%{display_id}'
+      greeting: 'Olá, %{agent}!'
+      intro: 'O cliente da conversa #%{display_id} em %{inbox_name} estava esperando resposta havia muito tempo, então %{user_name} assumiu a conversa. Ela não está mais atribuída a você.'
+      action: 'Abrir a conversa'
     voice_call_missed:
       subject: 'Ligação perdida #%{display_id} em %{inbox_name}'
       greeting: 'Olá, %{agent}!'
@@ -524,6 +529,7 @@ pt_BR:
       conversation_reminder: 'Lembrete da conversa #%{display_id}'
       support_case_opened: 'Novo caso na conversa #%{display_id}'
       support_case_stale: 'Caso sem resposta na conversa #%{display_id}'
+      conversation_taken_over: 'A conversa #%{display_id} foi assumida por outra pessoa'
     conversation_reminder:
       no_note: 'Retomar esta conversa'
     attachment: 'Anexo'
@@ -531,6 +537,10 @@ pt_BR:
   conversations:
     captain:
       handoff: 'Transferindo para que outro agente dê assistência.'
+    reply_rule:
+      unassigned: 'Ninguém está atribuído a esta conversa, então só a IA responde. Assuma a conversa para responder.'
+      assigned_to_other: 'Esta conversa está atribuída a %{name}. Peça a %{name} para transferir a conversa para você.'
+      assignee_change_refused: 'Esta conversa está atribuída a %{name}. Só %{name} ou um administrador pode passar a conversa adiante.'
     messages:
       instagram_story_content: '%{story_sender} mencionou você na conversa: '
       instagram_deleted_story_content: Este Story não está mais disponível.
@@ -580,6 +590,7 @@ pt_BR:
         removed: '%{user_name} removeu a prioridade'
       assignee:
         self_assigned: '%{user_name} atribuiu a si mesmo essa conversa'
+        idle_takeover: '%{user_name} assumiu a conversa de %{previous_name}: o cliente estava sem resposta havia %{minutes} min'
         assigned: 'Atribuído a %{assignee_name} por %{user_name}'
         removed: 'Conversa desatribuída por %{user_name}'
       team:
@@ -2826,6 +2837,7 @@ pt_BR:
         conversation_reminder: 'Um lembrete de conversa venceu'
         support_case_opened: 'A IA abre um caso para a equipe'
         support_case_stale: 'Um caso espera a equipe sem resposta'
+        conversation_taken_over: 'Um colega assume uma conversa do usuário depois do tempo sem resposta'
       push:
         real_push_warning: 'Isso envia uma notificação push real para cada dispositivo selecionado. Use somente ao diagnosticar um problema relatado.'
         title_label: 'Título'

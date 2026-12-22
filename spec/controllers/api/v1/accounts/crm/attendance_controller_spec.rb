@@ -560,6 +560,18 @@ RSpec.describe 'CRM attendance API', type: :request do
       expect(CrmAiHandoff.where(conversation: conversation)).to be_empty
     end
 
+    it 'takes it from someone else once the customer waited the idle time' do
+      account.update!(assignee_idle_minutes: 30)
+      conversation.update!(assignee: colleague, waiting_since: 45.minutes.ago)
+
+      post "#{path}/#{conversation.display_id}/take", headers: member.create_new_auth_token
+
+      expect(response).to have_http_status(:ok)
+      expect(conversation.reload.assignee).to eq(member)
+      expect(conversation.messages.activity.last.content).to include(member.name, colleague.name)
+      expect(colleague.notifications.last).to have_attributes(notification_type: 'conversation_taken_over')
+    end
+
     it 'hides conversations of other inboxes and accounts' do
       post "#{path}/#{conversation.display_id}/take", headers: outsider.create_new_auth_token
       expect(response).to have_http_status(:not_found)

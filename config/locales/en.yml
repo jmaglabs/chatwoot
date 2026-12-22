@@ -69,6 +69,11 @@ en:
     support_case_stale:
       subject: 'Case without news in conversation #%{display_id}: %{title}'
       intro: 'A case in conversation #%{display_id} in %{inbox_name} still waits for the team. The customer waits for the answer.'
+    conversation_taken_over:
+      subject: '%{user_name} took conversation #%{display_id} from you'
+      greeting: 'Hi %{agent},'
+      intro: 'The customer of conversation #%{display_id} in %{inbox_name} had waited too long for an answer, so %{user_name} took it. It is no longer assigned to you.'
+      action: 'Open the conversation'
     voice_call_missed:
       subject: 'Missed call #%{display_id} in %{inbox_name}'
       greeting: 'Hi %{agent},'
@@ -501,6 +506,7 @@ en:
       conversation_reminder: 'Reminder for conversation #%{display_id}'
       support_case_opened: 'New case in conversation #%{display_id}'
       support_case_stale: 'Case without news in conversation #%{display_id}'
+      conversation_taken_over: 'Conversation #%{display_id} was taken from you'
     conversation_reminder:
       no_note: 'Pick up this conversation again'
     attachment: 'Attachment'
@@ -508,6 +514,10 @@ en:
   conversations:
     captain:
       handoff: 'Transferring to another agent for further assistance.'
+    reply_rule:
+      unassigned: 'Nobody is assigned to this conversation, so only the AI answers. Take it to reply.'
+      assigned_to_other: 'This conversation is assigned to %{name}. Ask %{name} to transfer it to you.'
+      assignee_change_refused: 'This conversation is assigned to %{name}. Only %{name} or an administrator can pass it on.'
     messages:
       instagram_story_content: '%{story_sender} mentioned you in the story: '
       instagram_deleted_story_content: This story is no longer available.
@@ -557,6 +567,7 @@ en:
         removed: '%{user_name} removed the priority'
       assignee:
         self_assigned: '%{user_name} self-assigned this conversation'
+        idle_takeover: '%{user_name} took the conversation from %{previous_name}: the customer had waited %{minutes} min for an answer'
         assigned: 'Assigned to %{assignee_name} by %{user_name}'
         removed: 'Conversation unassigned by %{user_name}'
       team:
@@ -2743,6 +2754,7 @@ en:
         conversation_reminder: 'A conversation reminder is due'
         support_case_opened: 'The AI opens a case for the team'
         support_case_stale: 'A case waits for the team without news'
+        conversation_taken_over: 'A colleague takes a conversation of the user after the idle time'
       push:
         real_push_warning: 'This sends a real push to every selected device. Use only when diagnosing a reported issue.'
         title_label: 'Title'

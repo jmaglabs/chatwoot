@@ -10,7 +10,7 @@ class NotificationFinder
   REASON_TYPES = {
     'new_message' => %w[assigned_conversation_new_message participating_conversation_new_message],
     'new_conversation' => %w[conversation_creation],
-    'assignment' => %w[conversation_assignment],
+    'assignment' => %w[conversation_assignment conversation_taken_over],
     'mention' => %w[conversation_mention],
     'sla' => %w[sla_missed_first_response sla_missed_next_response sla_missed_resolution],
     'reminder' => %w[conversation_reminder],

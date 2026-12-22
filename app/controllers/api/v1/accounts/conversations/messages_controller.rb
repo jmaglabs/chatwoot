@@ -1,6 +1,7 @@
 class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::Conversations::BaseController
   before_action :ensure_api_inbox, only: :update
   before_action -> { require_team_permission!('conversation_reply') }, only: [:create, :destroy, :retry], unless: :private_note?
+  before_action :ensure_reply_allowed!, only: :create, if: :reply_to_customer?
 
   def index
     @messages = message_finder.perform
@@ -57,6 +58,30 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   end
 
   private
+
+  # "Só o atribuído responde" (Conversations::ReplyRule): only the people the
+  # conversation is assigned to answer the customer. The access token of an
+  # administrator (integrations such as n8n) is not held to it.
+  def ensure_reply_allowed!
+    return if admin_access_token?
+
+    rule = Conversations::ReplyRule.new(conversation: @conversation, user: Current.user)
+    refusal = rule.refusal
+    return if refusal.nil?
+
+    render json: { error: I18n.t("conversations.reply_rule.#{refusal}", name: @conversation.assignee&.name.to_s), reason: refusal },
+           status: :forbidden
+  end
+
+  # A public answer: an incoming message (API inboxes) is the customer's, and
+  # a type the builder does not know is refused by it.
+  def reply_to_customer?
+    !private_note? && ['', 'outgoing', 'template'].include?(params[:message_type].to_s)
+  end
+
+  def admin_access_token?
+    authenticate_by_access_token? && Current.account_user&.administrator?
+  end
 
   # Notes stay inside the team: who does not answer the customer can still write them.
   def private_note?

@@ -78,6 +78,21 @@
           "ERROR": "Falha ao atualizar as configurações de tradução"
         }
       },
+      "REPLY_RULE": {
+        "TITLE": "Só o atribuído responde",
+        "NOTE": "Só as pessoas atribuídas à conversa respondem ao cliente. Conversa sem ninguém atribuído é respondida só pela IA, até alguém assumir. Mensagens privadas continuam livres para todos.",
+        "IDLE": {
+          "LABEL": "Tempo sem resposta do atendente",
+          "HELP": "Depois desse tempo com o cliente esperando, qualquer pessoa pode assumir a conversa. O atendente anterior é avisado e o histórico da conversa mostra quem assumiu e por quê.",
+          "OFF": "Desligado",
+          "MINUTES": "{count} min",
+          "HOURS": "1 hora | {count} horas"
+        },
+        "API": {
+          "SUCCESS": "Salvo.",
+          "ERROR": "Não foi possível salvar. Tente de novo."
+        }
+      },
       "AUTO_RESOLVE": {
         "TITLE": "Resolver conversas automaticamente",
         "NOTE": "Essa configuração permitirá que você resolva automaticamente a conversa após um determinado período de inatividade.",

@@ -299,7 +299,7 @@
       },
       "CONVERSATION_WORKFLOW": {
         "TITLE": "Fluxo de conversa",
-        "DESCRIPTION": "O que é exigido antes de resolver uma conversa."
+        "DESCRIPTION": "Quem responde ao cliente e o que é exigido antes de resolver uma conversa."
       },
       "INBOXES": {
         "TITLE": "Conexões",
