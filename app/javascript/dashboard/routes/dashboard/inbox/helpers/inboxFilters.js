@@ -91,6 +91,13 @@ const matchesReasons = (notification, reasons) => {
   });
 };
 
+// Assigned to the user or answered by them in "Também atendem", the same rule
+// as the server (Conversation.answered_by), the Minhas tab and its counter.
+// The store camelizes the conversation, so co_assignees is coAssignees here.
+const isAnsweredByUser = (actor, currentUserId) =>
+  actor.meta?.assignee?.id === currentUserId ||
+  (actor.meta?.coAssignees || []).some(person => person.id === currentUserId);
+
 const matchesTab = (notification, tab, currentUserId) => {
   const actor = notification.primaryActor;
   switch (tab) {
@@ -101,7 +108,7 @@ const matchesTab = (notification, tab, currentUserId) => {
     case 'mentions':
       return notification.notificationType === 'conversation_mention';
     case 'assigned':
-      return !actor || actor.meta?.assignee?.id === currentUserId;
+      return !actor || isAnsweredByUser(actor, currentUserId);
     default:
       // "Não lidas" keeps what was read while open, like the old list did.
       return true;
