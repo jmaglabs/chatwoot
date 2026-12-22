@@ -1,5 +1,6 @@
 import { frontendURL } from '../../../helper/URLHelper';
 import BlacklistIndex from './pages/BlacklistIndex.vue';
+import CompanySearchIndex from './pages/CompanySearchIndex.vue';
 import ContactsIndex from './pages/ContactsIndex.vue';
 import LeadsIndex from './pages/LeadsIndex.vue';
 import ContactManageView from './pages/ContactManageView.vue';
@@ -57,6 +58,13 @@ export const routes = [
     path: frontendURL('accounts/:accountId/leads'),
     name: 'leads_dashboard_index',
     component: LeadsIndex,
+    meta: { ...commonMeta, featureFlag: FEATURE_FLAGS.CRM_LEADS },
+  },
+  {
+    // Search companies on Google Maps (Serper.dev) and turn them into leads.
+    path: frontendURL('accounts/:accountId/leads/company-search'),
+    name: 'leads_company_search',
+    component: CompanySearchIndex,
     meta: { ...commonMeta, featureFlag: FEATURE_FLAGS.CRM_LEADS },
   },
   {

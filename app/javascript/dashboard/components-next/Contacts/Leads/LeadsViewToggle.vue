@@ -1,26 +1,52 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
 import { useLeadsView } from 'dashboard/composables/useLeadsView';
 import Button from 'dashboard/components-next/button/Button.vue';
 
+// List, board, or the page to search companies and turn them into leads.
+const SEARCH_ROUTE = 'leads_company_search';
+
 const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
 const { isBoard, setView } = useLeadsView();
+
+const isSearch = computed(() => route?.name === SEARCH_ROUTE);
 
 const options = computed(() => [
   {
     key: 'list',
     icon: 'i-lucide-list',
     label: t('CRM_LEADS.VIEW.LIST'),
-    isActive: !isBoard.value,
+    isActive: !isSearch.value && !isBoard.value,
   },
   {
     key: 'board',
     icon: 'i-lucide-square-kanban',
     label: t('CRM_LEADS.VIEW.BOARD'),
-    isActive: isBoard.value,
+    isActive: !isSearch.value && isBoard.value,
+  },
+  {
+    key: 'search',
+    icon: 'i-lucide-building-2',
+    label: t('CRM_LEADS.VIEW.SEARCH'),
+    isActive: isSearch.value,
   },
 ]);
+
+const choose = key => {
+  const params = { accountId: route.params.accountId };
+  if (key === 'search') {
+    if (!isSearch.value) router.push({ name: SEARCH_ROUTE, params });
+    return;
+  }
+  setView(key);
+  if (isSearch.value) {
+    router.push({ name: 'leads_dashboard_index', params, query: { page: 1 } });
+  }
+};
 </script>
 
 <template>
@@ -41,7 +67,7 @@ const options = computed(() => [
       :aria-label="option.label"
       :aria-pressed="option.isActive"
       :data-testid="`leads-view-${option.key}`"
-      @click="setView(option.key)"
+      @click="choose(option.key)"
     />
   </div>
 </template>

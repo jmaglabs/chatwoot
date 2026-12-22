@@ -114,6 +114,7 @@ onMounted(load);
                 :provider="provider"
                 :role="role"
                 :encryption-missing="encryptionMissing"
+                on-integrations-page
                 @updated="applySettings"
               />
             </ul>
