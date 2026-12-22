@@ -24,6 +24,10 @@ module AccountSettingsSchema
         'case_reminder_enabled': { 'type': %w[boolean null] },
         'case_reminder_interval_hours': { 'type': %w[integer null], 'minimum': 1, 'maximum': 168 },
         'case_reminder_max': { 'type': %w[integer null], 'minimum': 1, 'maximum': 10 },
+        # Automatic temperature of the leads (Crm::Leads::Temperature). nil = on, 3 and 7 days.
+        'lead_temperature_auto': { 'type': %w[boolean null] },
+        'lead_temperature_hot_days': { 'type': %w[integer null], 'minimum': 1, 'maximum': 90 },
+        'lead_temperature_warm_days': { 'type': %w[integer null], 'minimum': 1, 'maximum': 180 },
         # Automatic retention (LGPD, Lgpd::Retention). nil = off, 24 months.
         'lgpd_retention_enabled': { 'type': %w[boolean null] },
         'lgpd_retention_months': { 'type': %w[integer null], 'minimum': 6, 'maximum': 120 },

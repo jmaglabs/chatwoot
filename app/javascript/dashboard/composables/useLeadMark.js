@@ -6,7 +6,8 @@ import {
 } from 'dashboard/components-next/Contacts/Leads/lead';
 
 // Readable texts of the "lead" mark of a contact: where it came from (a rule, a
-// lead source or someone of the team), its situation and its temperature.
+// lead source, the AI prospecting or someone of the team), its situation and its
+// temperature.
 export const useLeadMark = () => {
   const { t } = useI18n();
 
@@ -15,6 +16,11 @@ export const useLeadMark = () => {
       return name
         ? t('CRM_LEADS.ORIGIN.MANUAL_BY', { name })
         : t('CRM_LEADS.ORIGIN.MANUAL');
+    }
+    if (origin === 'prospector') {
+      return name
+        ? t('CRM_LEADS.ORIGIN.PROSPECTOR', { name })
+        : t('CRM_LEADS.ORIGIN.PROSPECTOR_NO_NAME');
     }
     if (origin === 'lead_source') {
       return name
@@ -30,6 +36,10 @@ export const useLeadMark = () => {
   const fieldText = field => t(`CRM_LEADS.${field.toUpperCase()}.LABEL`);
   const valueText = (field, value) =>
     t(`CRM_LEADS.${field.toUpperCase()}.${(value || 'none').toUpperCase()}`);
+
+  // Why the system changed a temperature by itself (Temperatura automática).
+  const autoReasonText = reason =>
+    t(`CRM_LEADS.TEMPERATURE.REASONS.${reason.toUpperCase()}`);
 
   const lostReasonText = (reason, text) =>
     reason === 'other' && text
@@ -48,5 +58,12 @@ export const useLeadMark = () => {
     }));
   };
 
-  return { originText, fieldText, valueText, lostReasonText, leadOptions };
+  return {
+    originText,
+    fieldText,
+    valueText,
+    lostReasonText,
+    autoReasonText,
+    leadOptions,
+  };
 };

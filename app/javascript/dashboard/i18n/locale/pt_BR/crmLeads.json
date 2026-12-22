@@ -7,7 +7,9 @@
       "LEAD_SOURCE": "Fonte de captação \"{name}\"",
       "LEAD_SOURCE_DELETED": "Fonte de captação excluída",
       "MANUAL_BY": "Marcado por {name}",
-      "MANUAL": "Marcado manualmente"
+      "MANUAL": "Marcado manualmente",
+      "PROSPECTOR": "Prospecção \"{name}\"",
+      "PROSPECTOR_NO_NAME": "Prospecção"
     },
     "LIST": {
       "TITLE": "Leads",
@@ -140,7 +142,13 @@
       "HOT": "Quente",
       "WARM": "Morno",
       "COLD": "Frio",
-      "NONE": "Sem definir"
+      "NONE": "Sem definir",
+      "AUTO": "definida automaticamente",
+      "REASONS": {
+        "AUTO_MESSAGE": "Automática: o contato mandou mensagem",
+        "AUTO_LEAD_SOURCE": "Automática: chegou por uma fonte de captação",
+        "AUTO_COOLING": "Automática: sem novidade do contato"
+      }
     },
     "LOST_REASON": {
       "PRICE": "Preço",
@@ -222,6 +230,22 @@
         "CARD": "Card no funil",
         "ACTIVE": "Ligada"
       }
+    },
+    "AUTO_TEMPERATURE": {
+      "BUTTON": "Temperatura automática",
+      "TITLE": "Temperatura automática dos leads",
+      "DESCRIPTION": "O sistema esquenta e esfria os leads sozinho, pela conversa com o contato.",
+      "ENABLED": "Ajustar a temperatura automaticamente",
+      "HOT_DAYS": "Quente vira morno depois de quantos dias sem novidade",
+      "WARM_DAYS": "Morno vira frio depois de mais quantos dias",
+      "HOT_ERROR": "Use um número de 1 a 90.",
+      "WARM_ERROR": "Use um número de 1 a 180.",
+      "HINT_HEAT": "Quando o contato manda mensagem ou chega por uma fonte de captação, o lead fica quente.",
+      "HINT_COOL": "Sem mensagem do contato, quente vira morno em {hot} dias e morno vira frio em mais {warm} dias.",
+      "HINT_KEEP": "Clientes e perdidos não mudam. Se alguém da equipe trocar a temperatura, a contagem recomeça dali.",
+      "SAVE": "Salvar",
+      "SAVED": "Temperatura automática salva.",
+      "ERROR": "Não foi possível salvar. Tente de novo."
     }
   }
 }

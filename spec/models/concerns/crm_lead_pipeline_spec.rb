@@ -21,6 +21,16 @@ RSpec.describe CrmLeadPipeline do
     )
   end
 
+  it 'tells a temperature set by the system from one set by a person and restarts the count' do
+    travel_to(2.days.ago) { mark.change_temperature!('hot', reason: 'auto_message', user: user) }
+    expect(mark.reload).to have_attributes(temperature_auto: true, temperature_clock: be_within(1.minute).of(2.days.ago))
+    expect(changes.last).to have_attributes(user_id: nil, reason: 'auto_message')
+
+    mark.change_temperature!('warm', user: user)
+    expect(mark.reload).to have_attributes(temperature_auto: false, temperature_clock: be_within(1.minute).of(Time.current))
+    expect(changes.last).to have_attributes(user_id: user.id, reason: nil)
+  end
+
   it 'asks for the reason of a loss and forgets it when the lead opens again' do
     expect { mark.change_status!('lost', user: user) }.to raise_error(ActiveRecord::RecordInvalid)
     expect { mark.reload.change_status!('lost', user: user, lost_reason: 'other') }.to raise_error(ActiveRecord::RecordInvalid)

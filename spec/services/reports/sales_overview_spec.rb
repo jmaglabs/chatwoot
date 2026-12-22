@@ -63,7 +63,7 @@ RSpec.describe Reports::SalesOverview do
 
     leads = overview(days: 30)[:leads]
 
-    expect(leads).to include(total: 4, with_deal: 2, won: 1, by_origin: { 'rule' => 2, 'manual' => 1, 'lead_source' => 1 })
+    expect(leads).to include(total: 4, with_deal: 2, won: 1, by_origin: { 'rule' => 2, 'manual' => 1, 'lead_source' => 1, 'prospector' => 0 })
     expect(leads[:by_rule]).to eq([{ id: rule.id, name: 'Anúncio do Instagram', count: 2 }])
     expect(leads[:by_source]).to eq([{ id: lead_source.id, name: 'Formulário do site', count: 1 }])
   end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_02_11_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_02_12_140000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2265,6 +2265,9 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_11_100000) do
     t.string "lost_reason", limit: 20
     t.string "lost_reason_text", limit: 255
     t.string "temperature", limit: 10
+    t.datetime "temperature_changed_at"
+    t.boolean "temperature_auto", default: false, null: false
+    t.datetime "last_contact_message_at"
     t.index ["account_id", "active", "marked_at"], name: "index_crm_lead_marks_on_account_id_and_active_and_marked_at"
     t.index ["account_id", "status", "status_changed_at"], name: "index_crm_lead_marks_on_account_status_and_date"
     t.index ["account_id", "unmarked_at"], name: "index_crm_lead_marks_on_account_id_and_unmarked_at"
@@ -2272,6 +2275,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_11_100000) do
     t.index ["lead_source_id"], name: "index_crm_lead_marks_on_lead_source_id"
     t.index ["rule_id"], name: "index_crm_lead_marks_on_rule_id"
     t.index ["status_task_id"], name: "index_crm_lead_marks_on_status_task_id"
+    t.index ["temperature", "temperature_changed_at"], name: "index_crm_lead_marks_on_temperature_and_date"
   end
 
   create_table "crm_lead_rules", force: :cascade do |t|

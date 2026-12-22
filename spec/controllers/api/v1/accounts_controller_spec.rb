@@ -660,6 +660,25 @@ RSpec.describe 'Accounts API', type: :request do
         expect(account.reload.settings['case_reminder_interval_hours']).to eq(6)
       end
 
+      it 'saves the automatic temperature of the leads and refuses values out of range' do
+        patch "/api/v1/accounts/#{account.id}",
+              params: { lead_temperature_auto: false, lead_temperature_hot_days: 2, lead_temperature_warm_days: 14 },
+              headers: admin.create_new_auth_token,
+              as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(account.reload.settings.slice('lead_temperature_auto', 'lead_temperature_hot_days', 'lead_temperature_warm_days'))
+          .to eq('lead_temperature_auto' => false, 'lead_temperature_hot_days' => 2, 'lead_temperature_warm_days' => 14)
+
+        patch "/api/v1/accounts/#{account.id}",
+              params: { lead_temperature_hot_days: 91 },
+              headers: admin.create_new_auth_token,
+              as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(account.reload.settings['lead_temperature_hot_days']).to eq(2)
+      end
+
       it 'updates onboarding step to invite_team if onboarding step is present in account custom attributes' do
         account.update(custom_attributes: { onboarding_step: 'account_update' })
         patch "/api/v1/accounts/#{account.id}",

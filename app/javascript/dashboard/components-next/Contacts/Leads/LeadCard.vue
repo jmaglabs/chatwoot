@@ -88,6 +88,7 @@ const move = status => {
       <LeadPicker
         field="temperature"
         :value="mark.temperature || ''"
+        :auto="!!mark.temperature && !!mark.temperatureAuto"
         :name="name"
         class="-ms-1"
         data-no-drag
