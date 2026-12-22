@@ -18,7 +18,7 @@ RSpec.describe CrmAiTeamAgent do
     agents = described_class.all_for(account)
 
     expect(agents.map(&:kind)).to eq(described_class::KINDS)
-    expect(agents.last.enabled).to be(false)
+    expect(agents.find { |agent| agent.kind == 'trainer' }.enabled).to be(false)
   end
 
   it 'validates the autonomy and the limits' do

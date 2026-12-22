@@ -79,7 +79,7 @@ RSpec.describe 'CRM AI team agents API', type: :request do
     end
 
     it 'is changed by administrators only, as the audit' do
-      role = create(:custom_role, account: account, permissions: %w[ai_agent_manage])
+      role = create(:custom_role, account: account, permissions: %w[conversation_manage ai_agent_manage])
       agent.account_users.find_by(account: account).update!(custom_role: role)
 
       patch "#{path}/auditor", params: { enabled: true }, headers: agent.create_new_auth_token, as: :json
