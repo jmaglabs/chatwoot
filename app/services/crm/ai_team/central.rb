@@ -9,8 +9,11 @@ class Crm::AiTeam::Central
   class InvalidQuestion < StandardError; end
 
   AGENTS = {
-    'analyst' => Crm::AiTeam::Agents::Analyst
+    'analyst' => Crm::AiTeam::Agents::Analyst,
+    'prospector' => Crm::AiTeam::Agents::Prospector
   }.freeze
+  # Buttons that decide a proposal: they carry the id of its log row.
+  DECISION_ACTIONS = %w[approve reject].freeze
 
   def initialize(account_user)
     @account_user = account_user
@@ -79,15 +82,22 @@ class Crm::AiTeam::Central
                                       actions: reply.actions, status: reply.status, error_code: reply.error_code&.to_s&.first(60),
                                       conversation_id: conversation&.id)
     thread.update!(last_message_at: message.created_at)
-    log(agent_kind, thread, reply, conversation, question) if agent_kind
+    link_decisions(message, log(agent_kind, thread, reply, conversation, question)) if agent_kind
     message
+  end
+
+  def link_decisions(message, activity)
+    actions = Array(message.actions).map { |action| action.to_h.deep_stringify_keys }
+    return if actions.none? { |action| DECISION_ACTIONS.include?(action['type']) }
+
+    message.update!(actions: actions.map { |action| DECISION_ACTIONS.include?(action['type']) ? action.merge('activity_id' => activity.id) : action })
   end
 
   def log(kind, thread, reply, conversation, question)
     CrmAiTeamActivity.create!(
       account: @account, agent_kind: kind, kind: reply.activity_kind || 'answer', user: @user, thread_id: thread.id,
       conversation_id: conversation&.id, status: reply.activity_status || activity_status(reply),
-      summary: question, payload: reply.payload.to_h.merge(error_code: reply.error_code&.to_s).compact
+      summary: question, payload: reply.payload.to_h.merge(error_code: reply.error_code&.to_s).compact, result: reply.result.to_h
     )
   end
 

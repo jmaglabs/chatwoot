@@ -83,6 +83,9 @@ json.web_search do
     json.key_hint key&.api_key_hint
     json.key_updated_at key&.api_key_updated_at&.iso8601
     json.enabled key.present? && key.enabled
+    # Searches that worked this month and the most the account allows (null: no limit).
+    json.monthly_limit key&.monthly_limit
+    json.searches_this_month key ? key.searches_this_month : 0
   end
 end
 

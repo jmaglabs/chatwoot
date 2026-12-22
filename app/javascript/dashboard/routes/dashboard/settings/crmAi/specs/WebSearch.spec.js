@@ -45,7 +45,7 @@ const withKey = (id, overrides = {}) =>
   });
 const webSearch = (providers = []) => ({
   max_per_conversation_limit: 50,
-  providers: ['tavily', 'firecrawl', 'brave', 'exa', 'serpapi'].map(
+  providers: ['tavily', 'firecrawl', 'brave', 'exa', 'serpapi', 'serper'].map(
     id => providers.find(item => item.id === id) || service(id)
   ),
 });
@@ -99,12 +99,19 @@ describe('web search of the account', () => {
     );
     expect(
       wrapper.findAll('[data-testid="ai-web-search-keys"] h4')
-    ).toHaveLength(5);
+    ).toHaveLength(6);
     expect(
       wrapper
         .findAll('[data-testid="ai-web-search-keys"] h4')
         .map(h => h.text())
-    ).toEqual(['Tavily', 'Firecrawl', 'Brave Search', 'Exa', 'SerpAPI']);
+    ).toEqual([
+      'Tavily',
+      'Firecrawl',
+      'Brave Search',
+      'Exa',
+      'SerpAPI',
+      'Serper.dev',
+    ]);
     // Only the empty choice: no service has a key on.
     expect(options(get(wrapper, 'ai-web-search-main'))).toEqual([
       { value: '', disabled: false },
@@ -314,6 +321,50 @@ describe('key card of one web search service', () => {
     expect(get(wrapper, 'ai-web-search-test-result').text()).toBe(
       `CRM_AI.PROVIDER.TEST_FAILED | ${text}`
     );
+  });
+
+  it('shows the searches of the month and saves the monthly limit of Serper', async () => {
+    CrmAiAPI.saveWebSearchKey.mockResolvedValue({ data: { ok: 1 } });
+    const wrapper = mountCard(
+      withKey('serper', { searches_this_month: 12, monthly_limit: 12 })
+    );
+    expect(has(wrapper, 'ai-web-search-serper-note')).toBe(true);
+    expect(get(wrapper, 'ai-web-search-usage').text()).toContain(
+      'CRM_AI.WEB_SEARCH.KEY.USAGE_OF | 12 | 12'
+    );
+    expect(get(wrapper, 'ai-web-search-usage').text()).toContain(
+      'CRM_AI.WEB_SEARCH.KEY.LIMIT_REACHED'
+    );
+
+    await input(wrapper, 'ai-web-search-limit-input').setValue('2.5');
+    await get(wrapper, 'ai-web-search-limit').trigger('submit');
+    await flushPromises();
+    expect(get(wrapper, 'ai-web-search-limit-error').text()).toBe(
+      'CRM_AI.WEB_SEARCH.KEY.LIMIT_INVALID'
+    );
+    expect(CrmAiAPI.saveWebSearchKey).not.toHaveBeenCalled();
+
+    await input(wrapper, 'ai-web-search-limit-input').setValue('300');
+    await get(wrapper, 'ai-web-search-limit').trigger('submit');
+    await flushPromises();
+    expect(CrmAiAPI.saveWebSearchKey).toHaveBeenCalledWith('serper', {
+      monthly_limit: 300,
+    });
+    expect(alert).toHaveBeenCalledWith('CRM_AI.WEB_SEARCH.KEY.LIMIT_SAVED');
+    expect(wrapper.emitted('updated')[0][0]).toEqual({ ok: 1 });
+
+    await input(wrapper, 'ai-web-search-limit-input').setValue('');
+    await get(wrapper, 'ai-web-search-limit').trigger('submit');
+    await flushPromises();
+    expect(CrmAiAPI.saveWebSearchKey).toHaveBeenLastCalledWith('serper', {
+      monthly_limit: '',
+    });
+  });
+
+  it('has no limit form and no Serper note without a key', () => {
+    const wrapper = mountCard(service('tavily'));
+    expect(has(wrapper, 'ai-web-search-limit')).toBe(false);
+    expect(has(wrapper, 'ai-web-search-serper-note')).toBe(false);
   });
 
   it('shows only the end of a saved key and turns the service on and off', async () => {

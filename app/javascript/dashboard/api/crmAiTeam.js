@@ -14,6 +14,15 @@ class CrmAiTeamAPI extends ApiClient {
     return axios.post(`${this.url}/${id}/ask`, data);
   }
 
+  // Activity log: a person approves or rejects a proposal of an agent.
+  approve(id) {
+    return axios.post(`${this.url}/${id}/approve`);
+  }
+
+  reject(id) {
+    return axios.post(`${this.url}/${id}/reject`);
+  }
+
   // Activity log: filters and page.
   list(params = {}) {
     return axios.get(this.url, { params });

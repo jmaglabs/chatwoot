@@ -132,4 +132,47 @@ RSpec.describe Crm::Ai::WebSearch::Provider do
       expect(stub).to have_been_requested
     end
   end
+
+  describe Crm::Ai::WebSearch::Serper do
+    subject(:service) { described_class.new(key) }
+
+    it 'searches Google results from Brazil with the key in the header' do
+      stub_request(:post, 'https://google.serper.dev/search')
+        .with(headers: { 'X-API-KEY' => key }, body: hash_including('q' => 'praia', 'gl' => 'br', 'hl' => 'pt-br'))
+        .to_return(status: 200, body: { organic: [{ title: 'Praia', link: 'https://p.example', snippet: 'Mar' }] }.to_json)
+
+      expect(service.search('praia', limit: 3).first).to have_attributes(url: 'https://p.example', snippet: 'Mar')
+    end
+
+    it 'reads companies of Google Maps and keeps only real web addresses' do
+      places = [{ title: ' [TESTE] Clínica Sorriso ', phoneNumber: '(21) 2222-3333', website: 'https://sorriso.example',
+                  address: 'Rua A, 1 - Niterói', category: 'Dentista', rating: 4.8, ratingCount: 31, cid: '123' },
+                { title: '[TESTE] Sem site', website: 'javascript:alert(1)' }, { title: '' }]
+      stub_request(:post, 'https://google.serper.dev/places')
+        .with(headers: { 'X-API-KEY' => key }, body: hash_including('q' => 'dentistas em Niterói', 'page' => 2))
+        .to_return(status: 200, body: { places: places }.to_json)
+
+      found = service.places('dentistas em Niterói', page: 2)
+
+      expect(found.size).to eq(2)
+      expect(found.first).to have_attributes(name: '[TESTE] Clínica Sorriso', phone: '(21) 2222-3333', website: 'https://sorriso.example',
+                                             category: 'Dentista', rating: 4.8, reviews: 31)
+      expect(found.last.website).to be_nil
+    end
+
+    it 'drops tracked Google links and unwraps a Google link that carries the site' do
+      places = [{ title: '[TESTE] Anúncio', website: 'https://www.google.com/goto?url=CAESXAHEIkXX' },
+                { title: '[TESTE] Com redirecionamento', website: 'https://www.google.com/url?q=https://sorriso.example/&sa=U' },
+                { title: '[TESTE] Volta ao Google', website: 'https://www.google.com.br/url?q=https://maps.google.com/x' }]
+      stub_request(:post, 'https://google.serper.dev/places').to_return(status: 200, body: { places: places }.to_json)
+
+      expect(service.places('dentistas').map(&:website)).to eq([nil, 'https://sorriso.example/', nil])
+    end
+
+    it 'tells when the plan has no credits left' do
+      stub_request(:post, 'https://google.serper.dev/search').to_return(status: 400, body: { message: 'Not enough credits' }.to_json)
+
+      expect(service.test_connection).to eq('no_credits')
+    end
+  end
 end
