@@ -1,6 +1,7 @@
 # Central de IA: questions the person asked to be answered again every day at
 # an hour ("Agendar todo dia às 8h"). Each person sees and changes only their
-# own; the agent must be one they may ask.
+# own; the agent must be one they may ask in the Central (never the Auditor,
+# which only rates the service once a day).
 class Api::V1::Accounts::Crm::AiTeamSchedulesController < Api::V1::Accounts::Crm::BaseController
   include CrmAiTeamJson
   requires_account_module :ai_agents
@@ -15,6 +16,7 @@ class Api::V1::Accounts::Crm::AiTeamSchedulesController < Api::V1::Accounts::Crm
 
   def create
     return render_not_allowed unless Crm::AiTeam::Catalog.allowed?(Current.account_user, params[:agent_kind].to_s)
+    return render_not_in_chat unless Crm::AiTeam::Catalog.chat?(params[:agent_kind].to_s)
 
     schedule = CrmAiTeamSchedule.new(account: Current.account, user: current_user, agent_kind: params[:agent_kind].to_s,
                                      prompt: params[:prompt].to_s.strip, hour: params[:hour].presence || 8, thread: own_thread)
@@ -57,5 +59,10 @@ class Api::V1::Accounts::Crm::AiTeamSchedulesController < Api::V1::Accounts::Crm
 
   def render_not_allowed
     render json: { message: I18n.t('crm_ai_team.errors.not_allowed') }, status: :forbidden
+  end
+
+  def render_not_in_chat
+    agent = I18n.t("crm_ai_team.agents.#{params[:agent_kind]}")
+    render json: { message: I18n.t('crm_ai_team.unusable.not_in_chat', agent: agent) }, status: :unprocessable_content
   end
 end
