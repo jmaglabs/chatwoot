@@ -641,10 +641,12 @@ describe('Sidebar sections', () => {
     const leads = groupNamed(wrapper, 'Leads').props('children');
     expect(leads.map(child => child.name)).toEqual([
       'All Leads',
+      'Company Search',
       'Lead Sources',
       'Lead Rules',
     ]);
-    expect(leads[2].activeOn).toContain('crm_lead_rule');
+    expect(leads[1].to.name).toBe('leads_company_search');
+    expect(leads[3].activeOn).toContain('crm_lead_rule');
     const reports = groupNamed(wrapper, 'Service Reports').props('children');
     expect(reports.map(child => child.to.name)).toEqual([
       'conversation_reports',

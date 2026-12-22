@@ -37,6 +37,9 @@ describe('LeadsViewToggle', () => {
 
     const search = wrapper.get('[data-testid="leads-view-search"]');
     expect(search.attributes('aria-label')).toBe('Buscar empresas');
+    // Written next to the icon, not only in a tooltip.
+    expect(search.text()).toBe('Buscar empresas');
+    expect(wrapper.get('[data-testid="leads-view-list"]').text()).toBe('');
     await search.trigger('click');
 
     expect(push).toHaveBeenCalledWith({

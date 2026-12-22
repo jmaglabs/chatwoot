@@ -6,6 +6,8 @@ import { useLeadsView } from 'dashboard/composables/useLeadsView';
 import Button from 'dashboard/components-next/button/Button.vue';
 
 // List, board, or the page to search companies and turn them into leads.
+// The search shows its name next to the icon: on a phone there is no tooltip,
+// and a building icon alone went unnoticed.
 const SEARCH_ROUTE = 'leads_company_search';
 
 const { t } = useI18n();
@@ -32,6 +34,7 @@ const options = computed(() => [
     key: 'search',
     icon: 'i-lucide-building-2',
     label: t('CRM_LEADS.VIEW.SEARCH'),
+    showLabel: true,
     isActive: isSearch.value,
   },
 ]);
@@ -59,6 +62,7 @@ const choose = key => {
       v-for="option in options"
       :key="option.key"
       :icon="option.icon"
+      :label="option.showLabel ? option.label : ''"
       :variant="option.isActive ? 'solid' : 'ghost'"
       :color="option.isActive ? 'blue' : 'slate'"
       size="xs"
@@ -67,6 +71,7 @@ const choose = key => {
       :aria-label="option.label"
       :aria-pressed="option.isActive"
       :data-testid="`leads-view-${option.key}`"
+      :class="{ 'shrink-0 whitespace-nowrap': option.showLabel }"
       @click="choose(option.key)"
     />
   </div>
