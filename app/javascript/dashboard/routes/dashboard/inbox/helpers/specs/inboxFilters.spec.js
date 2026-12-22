@@ -90,6 +90,19 @@ describe('matchesInboxView', () => {
     expect(matchesInboxView(email(), { tab: 'assigned' }, 7)).toBe(false);
   });
 
+  it('keeps conversations the user answers in Também atendem on the assigned tab', () => {
+    const coAnswered = email({
+      primaryActor: {
+        id: 11,
+        inboxId: 4,
+        channel: 'Channel::Email',
+        meta: { assignee: { id: 8 }, coAssignees: [{ id: 9 }, { id: 7 }] },
+      },
+    });
+    expect(matchesInboxView(coAnswered, { tab: 'assigned' }, 7)).toBe(true);
+    expect(matchesInboxView(coAnswered, { tab: 'assigned' }, 5)).toBe(false);
+  });
+
   it('keeps every mention on the Menções tab, even with reasons saved', () => {
     const mention = notification({ notificationType: 'conversation_mention' });
     expect(
