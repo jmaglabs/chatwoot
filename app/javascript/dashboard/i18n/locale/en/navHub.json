@@ -10,6 +10,11 @@
       "DESCRIPTION": "Everything about selling: funnels, contacts, leads and what prepares the sale.",
       "SEE_ALL": "See all in CRM"
     },
+    "MARKETING": {
+      "TITLE": "Marketing",
+      "DESCRIPTION": "Everything that brings people in: ads, Meta and Google Ads, campaigns, lead capture and content.",
+      "SEE_ALL": "See all in Marketing"
+    },
     "AI": {
       "TITLE": "AI agent",
       "DESCRIPTION": "Everything that defines who answers for you, and how to follow what it does.",
@@ -38,7 +43,10 @@
       "YOUR_ACCOUNT": "Your account",
       "YOUR_COMPANY": "Your company",
       "INTEGRATIONS": "Integrations",
-      "PRIVACY": "Privacy"
+      "PRIVACY": "Privacy",
+      "MARKETING_ADS": "Ads and conversions",
+      "MARKETING_CAMPAIGNS": "Campaigns",
+      "MARKETING_CAPTURE": "Lead capture and content"
     },
     "ITEMS": {
       "CONVERSATIONS": {
@@ -336,6 +344,10 @@
       "GOOGLE_ADS": {
         "TITLE": "Google Ads",
         "DESCRIPTION": "Google login and ad costs."
+      },
+      "HELP_CENTER": {
+        "TITLE": "Help Center",
+        "DESCRIPTION": "Public articles of your help portal, with categories and languages."
       }
     },
     "SIDEBAR": {

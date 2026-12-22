@@ -143,21 +143,37 @@
       "MODEL_ADDRESS_HELP": "The key of this provider uses its own address: type the model name as it appears there."
     },
     "AGENTLESS": {
-      "TITLE": "AI without an agent",
-      "DESCRIPTION": "For AI that runs where there is no AI agent: reply suggestion, summary and text improvement, label and priority, reading follow-up replies, self-learning and FAQ answers. Where there is an agent, its provider is used. Agents never use this choice.",
-      "OFF_OPTION": "Off",
-      "OFF": "Off: with no provider chosen, these features only run where there is an AI agent.",
-      "WITHOUT_KEY": "Provider without a key: these features are stopped. Add the {provider} key or choose another provider.",
+      "TITLE": "AI of the AI team and of features without an agent",
+      "DESCRIPTION": "Provider and model used by the AI team agents and by the features that run without an AI agent: reply suggestion, summary and text improvement, label and priority, reading follow-up replies, self-learning and FAQ answers. Where there is an AI agent, its provider is used: AI agents never use this choice.",
+      "OFF_OPTION": "No provider",
+      "OFF": "No provider chosen: features without an agent only run where there is an AI agent, and the AI team uses the provider of the first AI agent that has a key.",
+      "WITHOUT_KEY": "Provider without a key: features without an agent are stopped, and the AI team uses the provider of the first AI agent that has a key. Add the {provider} key or choose another provider.",
       "NEED_MODEL": "Choose the model.",
       "SAVE": "Save",
-      "SAVED": "AI without an agent saved."
+      "SAVED": "AI of the AI team and of features without an agent saved."
     },
     "SETTINGS_PAGE": {
       "TITLE": "AI settings",
-      "DESCRIPTION": "This account's general AI rules: the AI provider API keys, the defaults for new agents and web search. Each AI agent chooses its own provider and model among the keys added here. Without any key, AI stays off.",
+      "DESCRIPTION": "This account's general AI rules, split into tabs. Each AI agent chooses its own provider and model among the keys added in General. Without any key, AI stays off.",
       "COSTS": "The optional monthly limit and the costs are in",
       "COSTS_LINK": "AI agent › Costs and usage",
-      "SIDEBAR": "AI settings"
+      "SIDEBAR": "AI settings",
+      "TABS": {
+        "LABEL": "Parts of the AI settings",
+        "GENERAL": "General",
+        "AGENTS": "AI agents",
+        "TEAM": "AI team",
+        "WEB": "Web search",
+        "VOICE": "Voice"
+      },
+      "POINTERS": {
+        "AGENTS": "Each agent (its instructions, provider, voice and search) is set up in",
+        "AGENTS_LINK": "AI agent › AI agents",
+        "TEAM": "Turning the AI team agents on and off, their autonomy, fixed rules and instructions are in",
+        "TEAM_LINK": "AI team › Agents",
+        "VOICE": "The voices of audio replies are here. The AI that answers calls is chosen in each inbox, in",
+        "VOICE_LINK": "Settings › Inboxes"
+      }
     },
     "AGENT_DEFAULTS": {
       "TITLE": "Agent defaults",
@@ -239,6 +255,11 @@
         "NO_PAGE": "Could not read that page.",
         "UNSUPPORTED": "This service does not read pages.",
         "MONTHLY_LIMIT": "The monthly search limit was reached."
+      },
+      "ELSEWHERE": {
+        "TEXT": "The key is kept in one place, because the team searches with it too. To add, replace, turn on or limit it:",
+        "LINK": "Integrations › {provider}",
+        "NO_KEY": "No key"
       }
     },
     "VOICE": {

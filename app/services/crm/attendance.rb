@@ -14,8 +14,11 @@
 #   mine      - assigned to the person or answered by them next to the
 #               assignee ("Também atendem"), plus the AI alerts the person took
 #               (a handoff or a case "Assumir"), even of a closed conversation.
-#   team      - "Com a equipe": assigned to a person of the team, whoever it is
-#               (an assigned conversation is answered by people, not the AI).
+#   team      - "Com a equipe": with a person of the team, whoever it is: assigned
+#               to them, or taken by them through an AI alert without being
+#               assigned (a reply or "Assumir" acknowledges the handoff or the
+#               case; the card then says "Responsável" and the AI stays quiet).
+#               Such a conversation can be in the queue too, while it waits.
 #               Narrowed by person, team and inbox (filters).
 # Administrators see every inbox; agents see the inboxes they belong to, less
 # what their role does not open. The
@@ -72,6 +75,16 @@ class Crm::Attendance
       inboxes: named(@account.inboxes.where(id: all.select(:inbox_id))) }
   end
 
+  # Who took each of these unassigned conversations through an AI alert, for
+  # the "quem atende" block of its card: conversation id => { user:, at: }.
+  def takers(conversation_ids)
+    rows = taken_alerts.slice(*conversation_ids)
+    users = @account.users.where(id: rows.values.map(&:first)).index_by(&:id)
+    rows.each_with_object({}) do |(id, (person, at)), found|
+      found[id] = { user: users[person], at: at } if users[person]
+    end
+  end
+
   # The AI alerts still on each conversation, for its card: the last handoff
   # that keeps the AI paused and the cases not resolved yet.
   def alerts_for(conversation_ids)
@@ -94,33 +107,56 @@ class Crm::Attendance
   end
 
   def with_team(filters = {})
-    scope = active.where.not(assignee_id: nil)
-    TEAM_FILTERS.each { |key| scope = filter_team(scope, key, filters[key]) if filters[key].present? }
+    scope = active.where.not(assignee_id: nil).or(active.where(id: taken_people.keys))
+    scope = of_person(scope, filters[:assignee_id]) if filters[:assignee_id].present?
+    (TEAM_FILTERS - [:assignee_id]).each { |key| scope = scope.where(key => filters[key]) if filters[key].present? }
     scope
   end
 
-  # A person's conversations are the ones assigned to them and the ones they
-  # also answer ("Também atendem").
-  def filter_team(scope, key, value)
-    return scope.where(key => value) unless key == :assignee_id
+  # Assigned to the person, answered by them next to the assignee ("Também
+  # atendem"), or taken by them and assigned to nobody.
+  def of_person(scope, person_id)
+    taken = taken_people.select { |_id, person| person.to_s == person_id.to_s }.keys
+    answering = @account.conversations.answered_by(person_id).select(:id)
+    scope.where(id: answering).or(scope.where(id: taken))
+  end
 
-    scope.where(id: @account.conversations.answered_by(value).select(:id))
+  # Active conversations assigned to nobody that a person took through an AI
+  # alert: conversation id => [person id, when]. The newest taken handoff wins
+  # (the one the card shows), else the newest taken case.
+  def taken_alerts
+    @taken_alerts ||= begin
+      unassigned = active.where(assignee_id: nil).select(:id)
+      cases = unresolved_cases.acknowledged.where.not(acknowledged_by_id: nil).where(conversation_id: unassigned)
+      handoffs = paused_handoffs.where(status: 'acknowledged').where.not(acknowledged_by_id: nil).where(conversation_id: unassigned)
+      taken_by(cases).merge(taken_by(handoffs))
+    end
+  end
+
+  def taken_by(scope)
+    scope.reorder(:created_at, :id).pluck(:conversation_id, :acknowledged_by_id, :acknowledged_at)
+         .to_h { |id, person, at| [id, [person, at]] }
+  end
+
+  def taken_people
+    @taken_people ||= taken_alerts.transform_values(&:first)
   end
 
   # Most conversations first, then by name. A conversation counts for its
-  # assignee and for each person who also answers it.
+  # assignee and for each person who also answers it; one nobody is assigned
+  # to counts for the person who took it.
   def people_with_counts(scope)
     counts = person_counts(scope)
     people = @account.users.where(id: counts.keys).to_a.sort_by { |user| [-counts[user.id], user.name.to_s.downcase] }
     people.map { |user| { id: user.id, name: user.name, avatar_url: user.avatar_url, count: counts[user.id] } }
   end
 
+  # person id => how many conversations of the scope they have.
   def person_counts(scope)
-    counts = scope.group(:assignee_id).count
-    ConversationCoAssignee.where(conversation_id: scope.select(:id)).group(:user_id).count.each do |user_id, count|
-      counts[user_id] = counts.fetch(user_id, 0) + count
-    end
-    counts
+    taken = scope.where(assignee_id: nil).pluck(:id).filter_map { |id| taken_people[id] }.tally
+    counts = scope.where.not(assignee_id: nil).group(:assignee_id).count.merge(taken) { |_id, assigned, took| assigned + took }
+    also = ConversationCoAssignee.where(conversation_id: scope.select(:id)).group(:user_id).count
+    counts.merge(also) { |_id, own, answering| own + answering }
   end
 
   def named(scope)

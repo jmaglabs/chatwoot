@@ -21,7 +21,9 @@ vi.mock('vue-i18n', () => ({
   }),
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
-  useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
+  useAccount: () => ({
+    accountScopedRoute: (name, params, query) => ({ name, params, query }),
+  }),
 }));
 vi.mock('dashboard/api/crmAi', () => ({
   default: { getVoices: vi.fn(), voiceSample: vi.fn() },
@@ -51,7 +53,16 @@ const VOICES = [
 const mountField = (form, settings = aiSettings(), agentId = 7) =>
   mount(AiAgentVoiceReplies, {
     props: { modelValue: form, aiSettings: settings, agentId },
-    global: { stubs: { 'router-link': { template: '<a><slot /></a>' } } },
+    global: {
+      stubs: {
+        // The link says which tab of Configurações da IA it opens.
+        'router-link': {
+          props: ['to'],
+          template:
+            '<a :data-name="to.name" :data-tab="to.query?.tab"><slot /></a>',
+        },
+      },
+    },
   });
 const id = name => `[data-testid="${name}"]`;
 const has = (wrapper, name) => wrapper.find(id(name)).exists();
@@ -190,6 +201,12 @@ describe('Respostas em áudio of one agent', () => {
       'CRM_AI_AGENTS.VOICE.NO_PROVIDER'
     );
     expect(has(wrapper, 'ai-agent-voice-link')).toBe(true);
+    expect(
+      wrapper.get('[data-testid="ai-agent-voice-link"]').attributes()
+    ).toMatchObject({
+      'data-name': 'settings_ai',
+      'data-tab': 'voice',
+    });
     expect(has(wrapper, 'ai-agent-voice-provider')).toBe(false);
     expect(CrmAiAPI.getVoices).not.toHaveBeenCalled();
     expect(buildConfig({ ...form, name: 'Luna' }).voice_reply).toBe(

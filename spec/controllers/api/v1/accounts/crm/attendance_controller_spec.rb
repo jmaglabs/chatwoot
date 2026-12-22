@@ -204,6 +204,52 @@ RSpec.describe 'CRM attendance API', type: :request do
         expect(response.parsed_body['payload'].pluck('id')).to include(colleague_chat.display_id)
       end
 
+      # A person answered a conversation of a contact with the AI blocked without
+      # taking it: nobody is assigned, the handoff says who has it ("Responsável")
+      # and the customer wrote again, so it waits in the queue too.
+      def taken_without_assignee
+        conversation_in(ai_inbox).tap do |taken|
+          create(:crm_contact_ai_block, account: account, contact: taken.contact)
+          create(:message, conversation: taken, account: account, inbox: ai_inbox, message_type: :incoming, content: 'Oi')
+          travel(1.minute)
+          create(:message, conversation: taken, account: account, inbox: ai_inbox, message_type: :outgoing, sender: colleague, content: 'Olá')
+          travel(1.minute)
+          create(:message, conversation: taken, account: account, inbox: ai_inbox, message_type: :incoming, content: 'E aí?')
+        end
+      end
+
+      it 'lists a conversation a person took through an AI alert without being assigned' do
+        taken = taken_without_assignee
+        expect(CrmAiHandoff.find_by(conversation: taken)).to have_attributes(reason: 'manual', status: 'acknowledged', acknowledged_by: colleague)
+
+        get path, params: { tab: 'team' }, headers: admin.create_new_auth_token
+
+        body = response.parsed_body
+        expect(body['payload'].find { |item| item['id'] == taken.display_id })
+          .to include('assignee_id' => nil, 'taken_by_id' => colleague.id, 'taken_by_name' => colleague.name,
+                      'handoff' => include('reason' => 'manual', 'acknowledged_by_name' => colleague.name))
+        expect(body['meta']['counts']['team']).to eq(body['payload'].size)
+        expect(body['meta']['team']['agents'].pluck('name', 'count')).to eq([[colleague.name, 3], [member.name, 1]])
+
+        get path, params: { tab: 'team', assignee_id: colleague.id }, headers: admin.create_new_auth_token
+        expect(response.parsed_body['payload'].pluck('id')).to include(taken.display_id)
+        get path, params: { tab: 'team', assignee_id: member.id }, headers: admin.create_new_auth_token
+        expect(response.parsed_body['payload'].pluck('id')).not_to include(taken.display_id)
+      end
+
+      it 'keeps it in the queue and in Minhas of whoever took it, until it goes back to the AI' do
+        taken = taken_without_assignee
+
+        get path, headers: admin.create_new_auth_token
+        expect(response.parsed_body['payload'].find { |item| item['id'] == taken.display_id }).to include('taken_by_name' => colleague.name)
+        get path, params: { tab: 'mine' }, headers: colleague.create_new_auth_token
+        expect(response.parsed_body['payload'].pluck('id')).to include(taken.display_id)
+
+        CrmAiHandoff.find_by(conversation: taken).release!
+        get path, params: { tab: 'team' }, headers: admin.create_new_auth_token
+        expect(response.parsed_body['payload'].pluck('id')).not_to include(taken.display_id)
+      end
+
       it 'shows agents only the conversations their inboxes and role allow' do
         get path, params: { tab: 'team' }, headers: outsider.create_new_auth_token
 

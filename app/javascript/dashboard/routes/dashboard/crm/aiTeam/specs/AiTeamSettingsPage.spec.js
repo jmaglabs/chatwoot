@@ -78,8 +78,60 @@ vi.mock('../components/AiTeamTabs.vue', () => ({
   default: { template: '<nav />' },
 }));
 
+// The "Regras fixas" as Crm::AiTeam::Catalog.rules sends them.
+const RULES = {
+  analyst: [
+    'central_analyst',
+    'reads_only',
+    'totals_only',
+    'uses_ai',
+    'never_sends',
+    'who',
+  ],
+  prospector: [
+    'central_prospector',
+    'alone_prospector',
+    'serper',
+    'autonomies',
+    'never_sends',
+    'who',
+  ],
+  qualifier: [
+    'central_qualifier',
+    'alone_qualifier',
+    'uses_ai',
+    'autonomies',
+    'first_contact',
+    'who',
+  ],
+  supervisor: [
+    'central_supervisor',
+    'suggests_only',
+    'no_ai',
+    'never_sends',
+    'who',
+  ],
+  builder: [
+    'central_builder',
+    'alone_builder',
+    'uses_ai',
+    'autonomies',
+    'never_builder',
+    'who',
+  ],
+  auditor: [
+    'daily_audit',
+    'rates_only',
+    'auditor_learns',
+    'uses_ai',
+    'never_sends',
+    'admins_only',
+  ],
+};
+
 const agent = (kind, extra = {}) => ({
   kind,
+  rules: RULES[kind] || [],
   enabled: true,
   autonomy: 'suggest',
   daily_limit: null,
@@ -217,6 +269,63 @@ describe('AiTeamSettingsPage', () => {
     expect(dialog.text()).toContain('Cancelar');
     // Nothing changed yet: nothing to save.
     expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+  });
+
+  it('sums up the fixed rules of the agent before what can be edited', async () => {
+    const wrapper = await mountPage();
+    const dialog = await openDetails(wrapper, 'analyst');
+    const rules = dialog.get('[data-testid="ai-team-rules"]');
+    expect(rules.text()).toContain('O que este agente faz (regras fixas)');
+    expect(rules.text()).toContain('ninguém edita estas regras');
+    expect(
+      rules
+        .findAll('li')
+        .map(item =>
+          item.attributes('data-testid').replace('ai-team-rule-', '')
+        )
+    ).toEqual(RULES.analyst);
+    expect(rules.text()).toContain('nunca o texto das conversas');
+    expect(rules.text()).toContain('Nunca envia nada a clientes');
+    expect(dialog.get('[data-testid="ai-team-rule-who"]').text()).toBe(
+      'Quem pode pedir: administradores e funções com Relatórios.'
+    );
+    // The Instruções personalizadas come after and say they are the editable part.
+    const instructions = dialog.get(
+      '[data-testid="ai-team-instructions-analyst"]'
+    );
+    expect(instructions.text()).toContain('Você pode editar');
+    expect(dialog.html().indexOf('ai-team-rules')).toBeLessThan(
+      dialog.html().indexOf('ai-team-instructions-analyst')
+    );
+  });
+
+  it('lists the autonomies the agent may have and leaves out unknown rules', async () => {
+    withAgents([
+      agent('builder', {
+        available: true,
+        instructions: true,
+        permission: 'ai_agent_manage',
+        autonomies: ['suggest', 'limited'],
+        rules: [...RULES.builder, 'a_rule_of_a_newer_version'],
+      }),
+    ]);
+    const wrapper = await mountPage();
+    const dialog = await openDetails(wrapper, 'builder');
+    expect(dialog.get('[data-testid="ai-team-rule-autonomies"]').text()).toBe(
+      'Autonomias possíveis: Só sugere, Age com limite.'
+    );
+    expect(
+      dialog.get('[data-testid="ai-team-rule-never_builder"]').text()
+    ).toContain('nunca escreve a clientes');
+    expect(dialog.findAll('[data-testid^="ai-team-rule-"]')).toHaveLength(6);
+    expect(dialog.text()).not.toContain('A_RULE_OF_A_NEWER_VERSION');
+  });
+
+  it('shows no rules section when the API sends none', async () => {
+    withAgents([agent('analyst', { available: true, acts: false, rules: [] })]);
+    const wrapper = await mountPage();
+    const dialog = await openDetails(wrapper, 'analyst');
+    expect(dialog.find('[data-testid="ai-team-rules"]').exists()).toBe(false);
   });
 
   it('saves the autonomy and the limits only on Salvar, in one request', async () => {

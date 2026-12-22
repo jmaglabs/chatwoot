@@ -45,6 +45,7 @@ RSpec.describe 'CRM AI team agents API', type: :request do
     get path, headers: admin.create_new_auth_token
     builder = response.parsed_body['payload'].find { |row| row['kind'] == 'builder' }
     expect(builder).to include('autonomies' => %w[suggest limited], 'permission' => 'ai_agent_manage', 'acts' => true)
+    expect(builder['rules']).to eq(Crm::AiTeam::Catalog.rules('builder'))
 
     patch "#{path}/builder", params: { autonomy: 'auto' }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unprocessable_content)

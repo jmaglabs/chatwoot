@@ -10,13 +10,16 @@ import ProviderKeyCard from './ProviderKeyCard.vue';
 import VoiceSettings from './VoiceSettings.vue';
 import WebSearchSettings from './WebSearchSettings.vue';
 
-// Configurações da IA: the account's keys, one per provider, the AI that runs
-// without an agent, what new agents start with (they can change it), the
-// language and tone of every agent, the web search with its services and the
-// voices of the audio replies.
+// Configurações da IA, one tab at a time (the page loads the settings once):
+// general = the account's keys, one per provider; agents = what new agents
+// start with (they can change it) and the language and tone of every agent;
+// team = the AI of the Equipe de IA and of the features without an agent;
+// web = the web search with its services; voice = the voices of the audio
+// replies.
 const props = defineProps({
   // The initial setup shows only the keys.
   showAgentless: { type: Boolean, default: true },
+  tab: { type: String, default: 'general' },
 });
 const emit = defineEmits(['updated']);
 const { t } = useI18n();
@@ -30,6 +33,10 @@ const voice = ref({ providers: [] });
 
 const encryptionMissing = computed(
   () => settings.value.encryption_available === false
+);
+const showsTab = id => props.showAgentless && props.tab === id;
+const showsKeys = computed(
+  () => !props.showAgentless || props.tab === 'general'
 );
 
 // Every change answers with the whole page again (who uses each key, etc.).
@@ -89,8 +96,18 @@ onMounted(load);
     </div>
 
     <template v-else>
+      <p
+        v-if="encryptionMissing"
+        role="alert"
+        class="rounded-xl bg-n-amber-3 text-n-amber-11 px-4 py-3 text-body-main mb-0 break-words"
+        data-testid="ai-provider-encryption"
+      >
+        {{ t('CRM_AI.PROVIDER.ENCRYPTION_MISSING') }}
+      </p>
       <section
+        v-if="showsKeys"
         class="flex flex-col rounded-xl outline outline-1 -outline-offset-1 outline-n-weak"
+        data-testid="ai-provider-keys"
       >
         <div class="flex flex-col gap-3 p-4">
           <div class="flex flex-col gap-1 min-w-0">
@@ -109,14 +126,6 @@ onMounted(load);
           >
             {{ t('CRM_AI.PROVIDER.NOT_READY') }}
           </p>
-          <p
-            v-if="encryptionMissing"
-            role="alert"
-            class="rounded-xl bg-n-amber-3 text-n-amber-11 px-4 py-3 text-body-main mb-0 break-words"
-            data-testid="ai-provider-encryption"
-          >
-            {{ t('CRM_AI.PROVIDER.ENCRYPTION_MISSING') }}
-          </p>
         </div>
         <ul
           class="flex flex-col m-0 list-none border-t divide-y border-n-weak divide-n-weak"
@@ -130,29 +139,31 @@ onMounted(load);
           />
         </ul>
       </section>
-      <template v-if="props.showAgentless">
-        <AgentDefaults
-          :settings="settings"
-          :providers="providerStatus.providers"
-          @updated="applySettings"
-        />
-        <WebSearchSettings
-          :settings="settings"
-          :web-search="webSearch"
-          :encryption-missing="encryptionMissing"
-          @updated="applySettings"
-        />
-        <VoiceSettings
-          :voice="voice"
-          :encryption-missing="encryptionMissing"
-          @updated="applySettings"
-        />
-        <AgentlessAi
-          :settings="settings"
-          :providers="providerStatus.providers"
-          @updated="applySettings"
-        />
-      </template>
+      <AgentDefaults
+        v-if="showsTab('agents')"
+        :settings="settings"
+        :providers="providerStatus.providers"
+        @updated="applySettings"
+      />
+      <AgentlessAi
+        v-if="showsTab('team')"
+        :settings="settings"
+        :providers="providerStatus.providers"
+        @updated="applySettings"
+      />
+      <WebSearchSettings
+        v-if="showsTab('web')"
+        :settings="settings"
+        :web-search="webSearch"
+        :encryption-missing="encryptionMissing"
+        @updated="applySettings"
+      />
+      <VoiceSettings
+        v-if="showsTab('voice')"
+        :voice="voice"
+        :encryption-missing="encryptionMissing"
+        @updated="applySettings"
+      />
     </template>
   </div>
 </template>

@@ -158,7 +158,6 @@ class Conversation < ApplicationRecord
 
   before_save :ensure_snooze_until_reset
   before_save :set_status_changed_at
-  after_save :sync_co_assignees, if: :saved_change_to_assignee_id?
   before_create :determine_conversation_status
   before_create :ensure_waiting_since
   after_create :mark_contact_as_lead
@@ -167,6 +166,7 @@ class Conversation < ApplicationRecord
   after_create_commit :notify_conversation_creation
   after_create_commit :load_attributes_created_by_db_triggers
   before_destroy :set_unread_count_deletion_data
+  after_save :sync_co_assignees, if: :saved_change_to_assignee_id?
   after_destroy_commit :notify_conversation_deletion
 
   delegate :auto_resolve_after, to: :account

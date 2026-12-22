@@ -161,14 +161,15 @@ watch(
       >
         <InboxName v-if="showInboxName" :inbox="inbox" class="flex-1 min-w-0" />
         <div
-          class="flex items-baseline gap-2 flex-shrink-0"
+          class="flex items-baseline gap-2 min-w-0"
           :class="{
             'flex-1 justify-between': !showInboxName,
           }"
         >
           <span
             v-if="showAssignee && assignee.name"
-            class="text-n-slate-11 text-xs font-medium leading-3 py-0.5 px-0 inline-flex items-center gap-px truncate"
+            class="text-n-slate-11 text-xs font-medium leading-3 py-0.5 px-0 inline-flex items-center gap-px min-w-0"
+            :title="assignee.name"
           >
             <Icon
               :icon="isAIAssignee ? 'i-lucide-bot' : 'i-lucide-user-round'"

@@ -150,6 +150,7 @@ const onToggle = async person => {
         <MultiselectDropdownItems
           :options="options"
           :selected-items="coAssignees"
+          wrap-names
           :input-placeholder="
             $t('AGENT_MGMT.MULTI_SELECTOR.SEARCH.PLACEHOLDER.AGENT')
           "

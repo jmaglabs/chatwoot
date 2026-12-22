@@ -105,6 +105,12 @@ const buildRouter = () =>
         ['settings_integrations_webhook', 'webhook', adminOnly],
         ['meta_capi_settings', 'meta', adminOnly],
         ['google_ads_settings', 'google-ads', adminOnly],
+        ['portals_index', 'portals/:navigationPath', adminOnly],
+        [
+          'settings_whatsapp_flows',
+          'whatsapp-flows',
+          { ...adminOnly, featureFlag: 'whatsapp_flows' },
+        ],
         [
           'copilot_settings_index',
           'copilot',
@@ -245,11 +251,13 @@ describe('NavHub', () => {
     }
   );
 
-  it('opens Meta and Google Ads from the CRM hub and keeps Settings without repeats', async () => {
+  it('opens Meta and Google Ads from the Marketing hub and keeps Settings without repeats', async () => {
     const pathsOf = wrapper =>
       wrapper.findAll('a').map(a => a.attributes('href').split('/').pop());
+    const marketing = pathsOf(await mountHub({ hub: 'marketing' }));
+    expect(marketing).toEqual(expect.arrayContaining(['meta', 'google-ads']));
     const crm = pathsOf(await mountHub({ hub: 'crm' }));
-    expect(crm).toEqual(expect.arrayContaining(['meta', 'google-ads']));
+    expect(crm).not.toContain('meta');
 
     const settings = await mountHub({ hub: 'settings' });
     // Every other screen this router knows has its card in another menu.
@@ -257,6 +265,29 @@ describe('NavHub', () => {
     expect(settings.text()).toContain(en.NAV_HUB.SECTIONS.INTEGRATIONS);
     const agent = await mountHub({ hub: 'settings', isAdmin: false });
     expect(pathsOf(agent)).toEqual(['profile', 'api-reference']);
+  });
+
+  it('gathers marketing in its hub, only with what the person may open', async () => {
+    const hrefsOf = wrapper =>
+      wrapper.findAll('a').map(a => a.attributes('href'));
+    const admin = await mountHub({ hub: 'marketing' });
+    expect(admin.find('h1').text()).toBe(en.NAV_HUB.MARKETING.TITLE);
+    expect(admin.text()).toContain(en.NAV_HUB.SECTIONS.MARKETING_ADS);
+    expect(admin.text()).toContain(en.NAV_HUB.ITEMS.HELP_CENTER.DESCRIPTION);
+    expect(hrefsOf(admin)).toEqual([
+      '/app/accounts/7/meta',
+      '/app/accounts/7/google-ads',
+      '/app/accounts/7/templates',
+      '/app/accounts/7/portals/portals_articles_index',
+    ]);
+    const flows = await mountHub({
+      hub: 'marketing',
+      flags: ['whatsapp_flows'],
+    });
+    expect(hrefsOf(flows)).toContain('/app/accounts/7/whatsapp-flows');
+    const agent = await mountHub({ hub: 'marketing', isAdmin: false });
+    // No card: only the way back home of the empty page.
+    expect(hrefsOf(agent)).toEqual(['/app/accounts/7/dashboard']);
   });
 
   it('lists the follow-ups in the CRM hub, out of the AI hub', async () => {

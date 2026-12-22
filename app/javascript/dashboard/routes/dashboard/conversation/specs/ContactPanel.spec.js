@@ -131,7 +131,7 @@ describe('ContactPanel', () => {
     ).toEqual(INBOX);
   });
 
-  it('groups funnel, cases, follow-ups, seller and AI memory in one CRM section, open by default', async () => {
+  it('groups funnel, cases, follow-ups and AI memory in one CRM section, open by default', async () => {
     const wrapper = mountPanel();
     await nextTick();
     const section = crmSection(wrapper);
@@ -143,7 +143,6 @@ describe('ContactPanel', () => {
       'conversation-funnels-stub',
       'conversation-cases-stub',
       'conversation-followups-stub',
-      'contact-owner-stub',
       'contact-ai-memory-stub',
     ].map(tag => html.indexOf(`<${tag}`));
     expect(positions.every(position => position >= 0)).toBe(true);
@@ -151,9 +150,11 @@ describe('ContactPanel', () => {
     expect(
       section.findComponent({ name: 'ContactAiMemory' }).props('contactId')
     ).toBe(5);
-    expect(
-      section.findComponent({ name: 'ContactOwner' }).props('contactId')
-    ).toBe(5);
+    // The seller (contact owner) is no longer part of the conversation.
+    expect(section.findComponent({ name: 'ContactOwner' }).exists()).toBe(
+      false
+    );
+    expect(html).not.toContain('contact-owner');
   });
 
   it('remembers when the CRM section is closed', async () => {

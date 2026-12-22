@@ -27,7 +27,8 @@ const hub = computed(() =>
 );
 const hubKey = computed(() => hub.value.toUpperCase());
 
-const targetOf = item => accountScopedRoute(item.route, {}, item.query);
+const targetOf = item =>
+  accountScopedRoute(item.route, item.params || {}, item.query);
 
 // What the card is: a window (button), an address outside the app or a page.
 const cardElement = item => {

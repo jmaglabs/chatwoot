@@ -266,6 +266,7 @@ describe('Sidebar sections', () => {
       'CRM Ads',
       'Campaigns',
       'Portals',
+      'See all marketing',
     ]);
     expect(itemsOf(wrapper, 'ai')).toEqual([
       'CRM AI Team',
@@ -576,8 +577,15 @@ describe('Sidebar sections', () => {
     expect(settings).toContain('settings_teams_edit');
     // Webhooks left the menu (21/12): a card of the settings hub.
     expect(settings).toContain('settings_integrations_webhook');
-    expect(crm).toContain('meta_capi_settings');
-    expect(crm).toContain('google_ads_settings');
+    const marketing = groupNamed(wrapper, 'See all marketing').props(
+      'activeOn'
+    );
+    expect(marketing).toContain('meta_capi_settings');
+    expect(marketing).toContain('google_ads_settings');
+    expect(crm).not.toContain('meta_capi_settings');
+    ['crm_ads', 'crm_ad', 'campaigns_whatsapp_index', 'portals_index']
+      .concat(['settings_whatsapp_flows', 'settings_templates'])
+      .forEach(name => expect(marketing).not.toContain(name));
     expect(settings).not.toContain('settings_inbox_list');
     expect(settings).not.toContain('canned_list');
     // Labels belong to Atendimento: only one entry lights up.
