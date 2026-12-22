@@ -22,6 +22,14 @@ class InboxHealthAPI extends ApiClient {
     );
   }
 
+  // Conexão e segurança › Verificar webhook. live: true also asks Meta (read
+  // only, no message is sent).
+  getWebhookCheck(inboxId, { live = false } = {}) {
+    return axios.get(`${this.url}/${inboxId}/whatsapp_webhook_check`, {
+      params: live ? { live: true } : {},
+    });
+  }
+
   registerWebhook(inboxId) {
     return axios.post(`${this.url}/${inboxId}/register_webhook`);
   }

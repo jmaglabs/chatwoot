@@ -34,6 +34,7 @@ import CollaboratorsPage from './settingsPage/CollaboratorsPage.vue';
 import BotConfiguration from './components/BotConfiguration.vue';
 import AccountHealth from './components/AccountHealth.vue';
 import TwilioHealth from './components/TwilioHealth.vue';
+import WhatsappWebhookCheck from './components/WhatsappWebhookCheck.vue';
 import WhatsappManualMigrationDialog from './components/WhatsappManualMigrationDialog.vue';
 import WhatsappManualMigrationBanner from './components/WhatsappManualMigrationBanner.vue';
 import { FEATURE_FLAGS } from '../../../../featureFlags';
@@ -64,10 +65,11 @@ import { autoReplyDelivery } from './helpers/autoReplyDelivery';
 
 // Tabs merged into another one (21/12/2026): old address -> tab that has it
 // now. The old key is also the id of its section, so the page scrolls to it.
+// The WhatsApp account health moved to the "Perfil" tab on 22/12/2026.
 export const TAB_ALIASES = {
   'business-hours': 'auto-messages',
   'bot-configuration': 'collaborators',
-  'whatsapp-health': 'configuration',
+  'whatsapp-health': 'profile',
   'twilio-health': 'configuration',
   'crm-send-guards': 'configuration',
 };
@@ -109,6 +111,7 @@ export default {
     SelectInput,
     AccountHealth,
     TwilioHealth,
+    WhatsappWebhookCheck,
     WhatsappManualMigrationDialog,
     WhatsappManualMigrationBanner,
     Widget,
@@ -260,10 +263,19 @@ export default {
         this.isAWebWidgetInbox
       );
     },
+    // Health shown in "Conexão e segurança". The WhatsApp Cloud one is in the
+    // "Perfil" tab, with the business profile.
     healthSectionKey() {
-      if (this.shouldShowWhatsAppConfiguration) return 'whatsapp-health';
       if (this.shouldShowTwilioHealth) return 'twilio-health';
       return '';
+    },
+    // Business profile and account health of the number (WhatsApp Cloud).
+    showProfileTab() {
+      return !!this.isAWhatsAppCloudChannel;
+    },
+    // Conexão e segurança › Verificar webhook.
+    showWebhookCheck() {
+      return !!this.isAWhatsAppCloudChannel;
     },
     isTwilioVoiceInbox() {
       return this.inbox.channel_type === INBOX_TYPES.TWILIO_VOICE;
@@ -291,18 +303,19 @@ export default {
       }
       return '';
     },
-    // Few tabs with plain names (pedido 21/12/2026): Geral, Quem atende,
-    // Saudação e horários, Pesquisa de satisfação, [Formulário antes do chat],
-    // Conexão e segurança, [Ligações]. The tabs that were merged keep their
-    // address as a section of the new tab (TAB_ALIASES).
+    // Few tabs with plain names (pedido 21/12/2026): Geral, [Perfil], Quem
+    // atende, Saudação e horários, Pesquisa de satisfação, [Formulário antes
+    // do chat], Conexão e segurança, [Ligações]. The tabs that were merged
+    // keep their address as a section of the new tab (TAB_ALIASES).
     tabs() {
       const tab = (key, name) => ({ key, name: this.$t(name) });
       const tabs = [
         tab('inbox-settings', 'INBOX_MGMT.TABS.GENERAL'),
+        this.showProfileTab && tab('profile', 'INBOX_MGMT.TABS.PROFILE'),
         tab('collaborators', 'INBOX_MGMT.TABS.WHO_ANSWERS'),
         tab('auto-messages', 'INBOX_MGMT.TABS.GREETING_AND_HOURS'),
         tab('csat', 'INBOX_MGMT.TABS.SATISFACTION'),
-      ];
+      ].filter(Boolean);
       if (this.isAWebWidgetInbox) {
         tabs.push(tab('pre-chat-form', 'INBOX_MGMT.TABS.PRE_CHAT'));
       }
@@ -353,9 +366,16 @@ export default {
           sendsMessages && this.aiAgentsOn && section('ai', 'AI'),
         ].filter(Boolean);
       }
+      if (this.selectedTabKey === 'profile') {
+        return [
+          section('business-profile', 'BUSINESS_PROFILE'),
+          section('account-health', 'HEALTH'),
+        ];
+      }
       if (this.selectedTabKey === 'configuration') {
         return [
           this.showConnectionSection && section('connection', 'CONNECTION'),
+          this.showWebhookCheck && section('webhook-check', 'WEBHOOK_CHECK'),
           this.healthSectionKey && section(this.healthSectionKey, 'HEALTH'),
           section('crm-send-guards', 'SEND_GUARDS'),
         ].filter(Boolean);
@@ -370,6 +390,7 @@ export default {
       if (key === 'configuration' && !this.hasConnectionData) return null;
       const intro = {
         'inbox-settings': 'GENERAL',
+        profile: 'PROFILE',
         collaborators: 'WHO_ANSWERS',
         'auto-messages': 'GREETING_AND_HOURS',
         csat: 'SATISFACTION',
@@ -1651,6 +1672,18 @@ export default {
             <BotConfiguration :inbox="inbox" />
           </section>
         </div>
+        <div v-if="selectedTabKey === 'profile'" class="flex flex-col gap-10">
+          <section id="inbox-section-whatsapp-health" class="scroll-mt-4">
+            <AccountHealth
+              :inbox-id="inbox.id"
+              :health-data="healthData"
+              :health-error="healthError"
+              :is-embedded-signup="isEmbeddedSignupWhatsApp"
+              @go-to-configuration="goToWhatsAppConfiguration"
+              @business-profile-updated="updateBusinessProfile"
+            />
+          </section>
+        </div>
         <div
           v-if="selectedTabKey === 'configuration'"
           class="flex flex-col gap-10"
@@ -1677,18 +1710,11 @@ export default {
             <ConfigurationPage v-else :inbox="inbox" />
           </section>
           <section
-            v-if="healthSectionKey === 'whatsapp-health'"
-            id="inbox-section-whatsapp-health"
-            class="scroll-mt-4"
+            v-if="showWebhookCheck"
+            id="inbox-section-webhook-check"
+            class="mx-6 max-w-4xl scroll-mt-4"
           >
-            <AccountHealth
-              :inbox-id="inbox.id"
-              :health-data="healthData"
-              :health-error="healthError"
-              :is-embedded-signup="isEmbeddedSignupWhatsApp"
-              @go-to-configuration="goToWhatsAppConfiguration"
-              @business-profile-updated="updateBusinessProfile"
-            />
+            <WhatsappWebhookCheck :key="inbox.id" :inbox-id="inbox.id" />
           </section>
           <section
             v-if="healthSectionKey === 'twilio-health'"
