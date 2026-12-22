@@ -328,7 +328,9 @@ describe('key card of one web search service', () => {
     const wrapper = mountCard(
       withKey('serper', { searches_this_month: 12, monthly_limit: 12 })
     );
-    expect(has(wrapper, 'ai-web-search-serper-note')).toBe(true);
+    expect(get(wrapper, 'ai-web-search-serper-note').text()).toBe(
+      'CRM_AI.WEB_SEARCH.KEY.SERPER_NOTE'
+    );
     expect(get(wrapper, 'ai-web-search-usage').text()).toContain(
       'CRM_AI.WEB_SEARCH.KEY.USAGE_OF | 12 | 12'
     );

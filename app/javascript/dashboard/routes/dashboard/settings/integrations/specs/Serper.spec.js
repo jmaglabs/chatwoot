@@ -69,7 +69,10 @@ describe('Integrações > Serper.dev', () => {
     );
     const titles = wrapper.findAll('h4').map(h => h.text());
     expect(titles).toEqual(['Serper.dev']);
-    expect(has(wrapper, 'ai-web-search-serper-note')).toBe(true);
+    // On its own page the note does not send the person to this same page.
+    expect(
+      wrapper.get('[data-testid="ai-web-search-serper-note"]').text()
+    ).toBe('CRM_AI.WEB_SEARCH.KEY.SERPER_NOTE_HERE');
     expect(wrapper.text()).toContain('CRM_AI.WEB_SEARCH.KEY.USAGE_OF | 4 | 20');
     expect(wrapper.findAll('[data-testid="serper-uses"] li')).toHaveLength(3);
     expect(has(wrapper, 'serper-encryption')).toBe(false);
