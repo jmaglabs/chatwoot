@@ -31,14 +31,16 @@ module CrmAiTeamJson
   end
 
   def ai_team_activity_json(activity, users, conversations = {})
-    user = users[activity.user_id]
-    decider = users[activity.decided_by_id]
     { id: activity.id, agent_kind: activity.agent_kind, kind: activity.kind, status: activity.status, action: activity.action,
       summary: activity.summary, thread_id: activity.thread_id, conversation_id: activity.conversation_id,
       conversation_display_id: conversations[activity.conversation_id],
-      user: user && { id: user.id, name: user.available_name }, decided_by: decider && { id: decider.id, name: decider.available_name },
+      user: ai_team_person_json(users[activity.user_id]), decided_by: ai_team_person_json(users[activity.decided_by_id]),
       decided_at: activity.decided_at&.to_i, created_at: activity.created_at.to_i,
       proposal: ai_team_proposal_json(activity), result: ai_team_result_json(activity) }.merge(ai_team_instructions_json(activity))
+  end
+
+  def ai_team_person_json(user)
+    user && { id: user.id, name: user.available_name }
   end
 
   # A change of the Instruções personalizadas: the saved version ("" = back to the default).
