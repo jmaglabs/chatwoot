@@ -35,6 +35,12 @@
           }
         }
       },
+      "FUNCTION_KEYS": {
+        "TITLE": "Teclas de função",
+        "NOTE": "F1 a F10 fazem tarefas comuns da conversa (F1 mostra a lista). Nunca enviam mensagem. No Mac, pode ser preciso segurar fn.",
+        "LABEL": "Usar as teclas F1 a F10",
+        "UPDATE_SUCCESS": "Suas configurações foram atualizadas com sucesso"
+      },
       "INTERFACE_SECTION": {
         "TITLE": "Interface",
         "NOTE": "Personalize a aparência do seu painel do Chatwoot.",
@@ -1064,7 +1070,27 @@
       "GO_TO_SETTINGS": "Ir para Configurações",
       "SWITCH_TO_PRIVATE_NOTE": "Mudar para Nota Privada",
       "SWITCH_TO_REPLY": "Mudar para resposta",
-      "TOGGLE_SNOOZE_DROPDOWN": "Ativar/desativar soneca"
+      "TOGGLE_SNOOZE_DROPDOWN": "Ativar/desativar soneca",
+      "LEAVE_CONVERSATION": "Sair da conversa"
+    },
+    "FUNCTION_KEYS": {
+      "TITLE": "Teclas de função",
+      "MAC_NOTE": "No Mac, segure fn junto com a tecla F, ou ative \"Usar as teclas F1, F2 etc. como teclas de função padrão\" em Ajustes do Sistema > Teclado.",
+      "OFF_NOTE": "As teclas de função estão desligadas. Ligue em Perfil.",
+      "ESC_NOTE": "Fecha antes o que estiver aberto. Com o cursor na caixa de resposta, o 1º Esc sai da caixa e o 2º sai da conversa. O rascunho fica salvo.",
+      "ALREADY_YOURS": "Esta conversa já está com você",
+      "NO_UNREAD": "Nenhuma conversa não lida nesta lista",
+      "KEYS": {
+        "SHORTCUTS": "Ver os atalhos",
+        "ASSIGN_TO_ME": "Atribuir a mim",
+        "SEARCH": "Buscar",
+        "RESOLVE_OR_REOPEN": "Resolver ou reabrir",
+        "NEXT_UNREAD": "Próxima conversa não lida",
+        "TOGGLE_REPLY_MODE": "Alternar Responder / Mensagem privada",
+        "GIVE_BACK_TO_AI": "Devolver à IA",
+        "QUICK_REPLIES": "Respostas rápidas",
+        "CALL": "Ligar (abre o menu)"
+      }
     }
   },
   "ASSIGNMENT_POLICY": {

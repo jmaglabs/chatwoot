@@ -162,6 +162,25 @@ const editor = wrapper =>
   wrapper.findComponent({ name: 'WootMessageEditor' }).props();
 
 describe('ReplyBox', () => {
+  describe('leaving the conversation', () => {
+    it('keeps what was typed just before, within the autosave delay', async () => {
+      const { wrapper, store } = mountWith({
+        inbox: { channel_type: 'Channel::WebWidget' },
+      });
+      await flushPromises();
+      wrapper.vm.message = 'Olá';
+      await nextTick();
+      // Typed less than half a second later: the autosave has not run yet
+      wrapper.vm.message = 'Olá [TESTE], tudo bem?';
+      await nextTick();
+      wrapper.unmount();
+
+      expect(store.getters['draftMessages/get']('draft-1-REPLY')).toBe(
+        'Olá [TESTE], tudo bem?'
+      );
+    });
+  });
+
   describe('role that only reads', () => {
     it('opens in the private note, keeps it on the next conversation and never replies', async () => {
       denied.add('conversation_reply');

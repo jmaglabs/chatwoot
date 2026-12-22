@@ -5,6 +5,7 @@ export const KEYS = {
   SLASH: '/',
   UP: 'Up',
   DOWN: 'Down',
+  ESC: 'Esc',
 };
 
 export const SHORTCUT_KEYS = [

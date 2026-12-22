@@ -3,6 +3,7 @@ import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useEmitter } from 'dashboard/composables/emitter';
+import { useFunctionKeys } from 'dashboard/composables/useFunctionKeys';
 import { useStore } from 'dashboard/composables/store';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
@@ -122,6 +123,16 @@ const giveBack = async () => {
   await directDialog.value.give(target());
   isGivingBack.value = false;
 };
+
+// F8 does what the "Devolver à IA" button does, or opens the guidance when
+// the AI has a doubt (that button is the only way back then).
+const giveBackByKey = () => {
+  if (!handoff.value || !canGiveBack.value) return;
+  if (isBusy.value || isGivingBack.value) return;
+  if (hasDoubt.value) openGuidance();
+  else giveBack();
+};
+useFunctionKeys({ F8: giveBackByKey });
 
 const onHandoffUpdated = data => {
   const id = data?.handoff?.conversation_id;

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import { useElementSize, useMediaQuery } from '@vueuse/core';
 import BackButton from '../BackButton.vue';
@@ -25,6 +25,11 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { useFunctionKeys } from 'dashboard/composables/useFunctionKeys';
+import { useEscapeToLeaveConversation } from 'dashboard/composables/useEscapeToLeaveConversation';
+import { isAIAssigneeType } from 'dashboard/helper/agentHelper';
+import { isAConversationRoute } from 'dashboard/helper/routeHelpers';
 
 const props = defineProps({
   chat: {
@@ -59,6 +64,8 @@ const SLA_LABEL_WIDTH = 100;
 const { t } = useI18n();
 const store = useStore();
 const route = useRoute();
+const router = useRouter();
+const { can } = usePolicy();
 const conversationHeader = ref(null);
 const { width } = useElementSize(conversationHeader);
 const { isAnEmailChannel } = useInbox();
@@ -114,6 +121,52 @@ const backButtonUrl = computed(() => {
     customViewId,
   });
 });
+
+// Escape: back to the list, the same place as the back arrow on a phone.
+useEscapeToLeaveConversation(() => {
+  if (!isAConversationRoute(route.name)) return;
+  router.push(backButtonUrl.value);
+});
+
+// F2: "Assign to me", as in the conversation actions of the contact panel.
+const assignToMe = () => {
+  const chat = currentChat.value;
+  const me = store.getters.getCurrentUser;
+  if (!chat?.id || !me?.id) return;
+  const assignee = chat.meta?.assignee;
+  const assigneeType = chat.meta?.assignee_type || 'User';
+  const hasPerson = assignee && !isAIAssigneeType(assigneeType);
+  if (hasPerson && assignee.id === me.id) {
+    useAlert(t('KEYBOARD_SHORTCUTS.FUNCTION_KEYS.ALREADY_YOURS'));
+    return;
+  }
+  // Taking it from another person is passing it on: only who may assign.
+  if (hasPerson && !can('conversation_assign')) return;
+  const agent = {
+    account_id: me.account_id,
+    availability_status: me.availability_status,
+    available_name: me.available_name,
+    email: me.email,
+    id: me.id,
+    name: me.name,
+    role: me.role,
+    thumbnail: me.avatar_url,
+  };
+  store.dispatch('setCurrentChatAssignee', {
+    conversationId: chat.id,
+    assignee: agent,
+    assigneeType: 'User',
+  });
+  store
+    .dispatch('assignAgent', {
+      conversationId: chat.id,
+      agentId: me.id,
+      assigneeType: 'User',
+    })
+    .then(() => useAlert(t('CONVERSATION.CHANGE_AGENT')));
+};
+
+useFunctionKeys({ F2: assignToMe });
 
 const { isUnverifiedSession } = useSessionVerification(() => props.chat);
 

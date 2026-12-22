@@ -10,6 +10,7 @@ import {
 import { useEventListener } from '@vueuse/core';
 import { emitter } from 'shared/helpers/mitt';
 import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
+import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 
 const props = defineProps({
@@ -154,6 +155,20 @@ const toggleEditorExpand = () => {
   editorHeight.value = wasExpanded ? defaultHeight : target;
 };
 
+// Enlarged by the agent (the button or the drag), not by a long text: Escape
+// brings it back first, before it leaves the conversation.
+const isEnlarged = computed(
+  () => editorHeight.value > sizeBounds.value.default
+);
+useKeyboardEvents({
+  Escape: {
+    action: () => {
+      if (isEnlarged.value) resetEditorHeight();
+    },
+    allowOnFocusedInput: true,
+  },
+});
+
 const handleMessageSent = () => {
   clearTimeout(resetTimeoutId);
   resetTimeoutId = setTimeout(resetEditorHeight, RESET_DELAY_MS);
@@ -186,6 +201,7 @@ defineExpose({ toggleEditorExpand, resetEditorHeight });
   <div
     ref="wrapperRef"
     class="relative resizable-editor-wrapper"
+    :data-escape-closes="isEnlarged ? '' : undefined"
     :class="{
       'is-compact': isCompact,
       'is-compact-auto': isCompact && !isExpanded && !isResizing,

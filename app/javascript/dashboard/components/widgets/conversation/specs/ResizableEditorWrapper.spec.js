@@ -14,6 +14,11 @@ vi.mock('dashboard/composables/useNarrowTouchScreen', async () => {
   return { useNarrowTouchScreen: () => narrow };
 });
 
+const keyboardEvents = vi.hoisted(() => ({}));
+vi.mock('dashboard/composables/useKeyboardEvents', () => ({
+  useKeyboardEvents: events => Object.assign(keyboardEvents, events),
+}));
+
 const narrowTouch = useNarrowTouchScreen();
 
 const CONTAINER_HEIGHT = 800;
@@ -165,5 +170,41 @@ describe('ResizableEditorWrapper on a phone', () => {
     expect(wrapper.classes()).not.toContain('is-compact');
     expect(wrapper.classes()).not.toContain('is-compact-auto');
     wrapper.unmount();
+  });
+});
+
+describe('ResizableEditorWrapper and Escape', () => {
+  let wrapper;
+  const pressEscape = async () => {
+    keyboardEvents.Escape.action();
+    await nextTick();
+  };
+
+  beforeEach(() => {
+    wrapper = mountWrapper();
+  });
+  afterEach(() => {
+    wrapper.unmount();
+  });
+
+  it('works also with the cursor in the reply box', () => {
+    expect(keyboardEvents.Escape.allowOnFocusedInput).toBe(true);
+  });
+
+  it('brings an enlarged editor back first, and says it is open on top', async () => {
+    wrapper.vm.toggleEditorExpand();
+    await nextTick();
+    expect(editorHeight(wrapper)).toBeGreaterThan(DEFAULT_HEIGHT);
+    expect(wrapper.attributes('data-escape-closes')).toBe('');
+
+    await pressEscape();
+    expect(editorHeight(wrapper)).toBe(DEFAULT_HEIGHT);
+    expect(wrapper.attributes('data-escape-closes')).toBeUndefined();
+  });
+
+  it('leaves the editor of the default size alone', async () => {
+    await pressEscape();
+    expect(editorHeight(wrapper)).toBe(DEFAULT_HEIGHT);
+    expect(wrapper.attributes('data-escape-closes')).toBeUndefined();
   });
 });

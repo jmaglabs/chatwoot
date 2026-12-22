@@ -2,6 +2,11 @@
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDetectKeyboardLayout } from 'dashboard/composables/useDetectKeyboardLayout';
+import { useUISettings } from 'dashboard/composables/useUISettings';
+import {
+  FUNCTION_KEY_SHORTCUTS,
+  areFunctionKeysEnabled,
+} from 'dashboard/helper/functionKeys';
 import { SHORTCUT_KEYS, KEYS } from './constants';
 import {
   LAYOUT_QWERTZ,
@@ -13,7 +18,11 @@ defineProps({ show: Boolean });
 defineEmits(['close']);
 
 const { t } = useI18n();
+const { uiSettings } = useUISettings();
 const currentLayout = ref(null);
+const functionKeysEnabled = computed(() =>
+  areFunctionKeysEnabled(uiSettings.value)
+);
 
 const title = computed(
   () => item => t(`KEYBOARD_SHORTCUTS.TITLE.${item.label}`)
@@ -55,7 +64,61 @@ onMounted(async () => {
             </Hotkey>
           </div>
         </div>
+        <div class="flex justify-between items-center min-w-[25rem]">
+          <h5 class="text-sm text-n-slate-12">
+            {{ $t('KEYBOARD_SHORTCUTS.TITLE.LEAVE_CONVERSATION') }}
+          </h5>
+          <div class="flex items-center gap-2 mb-1 ml-2">
+            <Hotkey custom-class="min-h-[28px] min-w-[36px] key normal-case">
+              {{ KEYS.ESC }}
+            </Hotkey>
+          </div>
+        </div>
+        <p class="col-span-2 mb-0 text-xs text-n-slate-11">
+          {{ $t('KEYBOARD_SHORTCUTS.FUNCTION_KEYS.ESC_NOTE') }}
+        </p>
       </div>
+
+      <section
+        data-testid="function-key-shortcuts"
+        class="px-8 pt-2 pb-4"
+        aria-labelledby="function-keys-title"
+      >
+        <h4
+          id="function-keys-title"
+          class="mb-1 text-sm font-semibold text-n-slate-12"
+        >
+          {{ $t('KEYBOARD_SHORTCUTS.FUNCTION_KEYS.TITLE') }}
+        </h4>
+        <p class="mb-3 text-xs text-n-slate-11">
+          {{
+            functionKeysEnabled
+              ? $t('KEYBOARD_SHORTCUTS.FUNCTION_KEYS.MAC_NOTE')
+              : $t('KEYBOARD_SHORTCUTS.FUNCTION_KEYS.OFF_NOTE')
+          }}
+        </p>
+        <div
+          class="grid grid-cols-2 gap-x-5 gap-y-3"
+          :class="{ 'opacity-60': !functionKeysEnabled }"
+        >
+          <div
+            v-for="shortcut in FUNCTION_KEY_SHORTCUTS"
+            :key="shortcut.key"
+            class="flex justify-between items-center min-w-[25rem]"
+          >
+            <h5 class="text-sm text-n-slate-12">
+              {{
+                $t(`KEYBOARD_SHORTCUTS.FUNCTION_KEYS.KEYS.${shortcut.label}`)
+              }}
+            </h5>
+            <div class="flex items-center gap-2 mb-1 ml-2">
+              <Hotkey custom-class="min-h-[28px] min-w-[36px] key normal-case">
+                {{ shortcut.key }}
+              </Hotkey>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div class="grid grid-cols-2 px-8 pt-0 pb-8 gap-x-5 gap-y-3">
         <div

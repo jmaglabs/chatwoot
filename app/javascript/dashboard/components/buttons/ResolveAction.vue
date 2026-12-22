@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
+import { useFunctionKeys } from 'dashboard/composables/useFunctionKeys';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useConversationRequiredAttributes } from 'dashboard/composables/useConversationRequiredAttributes';
 
@@ -185,6 +186,14 @@ const keyboardEvents = {
 
 useKeyboardEvents(keyboardEvents);
 
+// F4: resolve an open conversation; reopen a resolved, pending or snoozed one.
+useFunctionKeys({
+  F4: () => {
+    if (isLoading.value) return;
+    if (isOpen.value) onCmdResolveConversation();
+    else onCmdOpenConversation();
+  },
+});
 useEmitter(CMD_REOPEN_CONVERSATION, onCmdOpenConversation);
 useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
 

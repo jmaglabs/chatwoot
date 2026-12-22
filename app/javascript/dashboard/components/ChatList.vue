@@ -47,6 +47,8 @@ import languages from 'dashboard/components/widgets/conversation/advancedFilterI
 import countries from 'shared/constants/countries';
 import { generateValuesForEditCustomViews } from 'dashboard/helper/customViewsHelper';
 import { useConversationRoutePath } from 'dashboard/composables/useConversationRoutePath';
+import { useFunctionKeys } from 'dashboard/composables/useFunctionKeys';
+import { nextUnreadConversationId } from 'dashboard/helper/functionKeys';
 import {
   getUserPermissions,
   filterItemsByPermission,
@@ -659,6 +661,22 @@ function resetAndFetchData() {
   }
   fetchConversations();
 }
+
+// F6 opens the next conversation of the list with unread messages.
+useFunctionKeys({
+  F6: () => {
+    const id = nextUnreadConversationId(
+      conversationList.value,
+      route.params.conversation_id
+    );
+    if (!id) {
+      useAlert(t('KEYBOARD_SHORTCUTS.FUNCTION_KEYS.NO_UNREAD'));
+      return;
+    }
+    if (String(id) === String(route.params.conversation_id)) return;
+    router.push(buildConversationPath(id));
+  },
+});
 
 // Leaving a contact's history lands on its latest conversation; the expanded list has no open thread.
 function resetFilters() {

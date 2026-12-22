@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccountModules } from 'dashboard/composables/useAccountModules';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { useFunctionKeys } from 'dashboard/composables/useFunctionKeys';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -91,6 +92,15 @@ const closeWithKeyboard = () => {
   close();
   focusButton();
 };
+
+// F10 only opens the menu: the call starts when the agent picks voice or video.
+useFunctionKeys({
+  F10: () => {
+    if (!can('call_make')) return;
+    isOpen.value = true;
+    focusButton();
+  },
+});
 
 const startCall = ({ action }) => {
   close();
