@@ -33,9 +33,14 @@ class NotificationSetting < ApplicationRecord
   has_flags EMAIL_NOTIFICATION_FLAGS.merge(column: 'email_flags').merge(DEFAULT_QUERY_SETTING)
   has_flags PUSH_NOTIFICATION_FLAGS.merge(column: 'push_flags').merge(DEFAULT_QUERY_SETTING)
 
-  # What a new member gets: assignment, plus the cases the AI opens for the team (Crm::SupportCases::NotifyTeamJob).
-  DEFAULT_EMAIL_FLAGS = %i[email_conversation_assignment email_support_case_opened email_support_case_stale].freeze
-  DEFAULT_PUSH_FLAGS = %i[push_conversation_assignment push_support_case_opened push_support_case_stale].freeze
+  # What a new member gets: assignment, a colleague taking their conversation ("Só o atribuído responde",
+  # Conversations::IdleTakeover), plus the cases the AI opens for the team (Crm::SupportCases::NotifyTeamJob).
+  DEFAULT_EMAIL_FLAGS = %i[
+    email_conversation_assignment email_conversation_taken_over email_support_case_opened email_support_case_stale
+  ].freeze
+  DEFAULT_PUSH_FLAGS = %i[
+    push_conversation_assignment push_conversation_taken_over push_support_case_opened push_support_case_stale
+  ].freeze
 
   # The member's setting in the account, created with the defaults when it is missing (old data, or a removal job
   # that ran after the user was added back). Nil when the user does not belong to the account any more.
