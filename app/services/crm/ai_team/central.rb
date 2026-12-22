@@ -11,6 +11,7 @@ class Crm::AiTeam::Central
   AGENTS = {
     'analyst' => Crm::AiTeam::Agents::Analyst,
     'prospector' => Crm::AiTeam::Agents::Prospector,
+    'qualifier' => Crm::AiTeam::Agents::Qualifier,
     'supervisor' => Crm::AiTeam::Agents::Supervisor,
     'organizer' => Crm::AiTeam::Agents::Organizer,
     'trainer' => Crm::AiTeam::Agents::Trainer

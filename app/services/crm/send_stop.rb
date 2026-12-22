@@ -29,9 +29,10 @@ module Crm::SendStop
     nil
   end
 
-  # Whether a queued message is marketing: from a funnel campaign, or from a follow-up it started.
+  # Whether a queued message is marketing: from a funnel campaign, the first contact of the
+  # Equipe de IA (Qualificador), or a follow-up a campaign started.
   def marketing?(source_type, source_id)
-    return true if source_type.to_s == CrmCampaign::OUTBOUND_SOURCE
+    return true if [CrmCampaign::OUTBOUND_SOURCE, 'ai_team'].include?(source_type.to_s)
 
     source_type.to_s == 'followup' && CrmFollowupRun.where(id: source_id).pick(:start_reason) == 'campaign'
   end

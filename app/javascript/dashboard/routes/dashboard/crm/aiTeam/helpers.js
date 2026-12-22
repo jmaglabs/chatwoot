@@ -109,6 +109,8 @@ export const isKnownAction = action => {
   if (action.type === 'link') return Boolean(action.route);
   if (action.type === 'schedule') return Boolean(action.prompt);
   if (action.type === 'list') return Array.isArray(action.items);
+  // A next request to an agent (e.g. "Preparar primeiro contato").
+  if (action.type === 'ask') return Boolean(action.prompt);
   if (DECISION_ACTIONS.includes(action.type))
     return Boolean(action.activity_id);
   return false;
@@ -127,10 +129,21 @@ export const markDecision = (actions, activityId, decision) =>
     action?.activity_id === activityId ? { ...action, decision } : action
   );
 
-// One line of a company the Prospector found: phone, site and address.
+// One line of a lead of a proposal: phone, site and address (the Prospector).
 export const leadDetails = lead =>
   [lead?.phone, lead?.website, lead?.address].filter(Boolean).join(' · ');
 
+// What the Qualificador found on a lead ("Nota 72/100 · Quente · ..."), or ''.
+export const leadNote = lead => lead?.note || '';
+
+// What the chat shows once a proposal is decided: the text the agent wrote
+// for that decision, else '' (the screen uses its own).
+export const decisionLabel = (actions, decision) => {
+  const type = decision === 'approved' ? 'approve' : 'reject';
+  return (
+    (actions || []).find(action => action?.type === type)?.done_label || ''
+  );
+};
 // The second line of an item of a list: its own detail (a conversation, a
 // contact, a card) or, for a company of the Prospector, phone, site and address.
 export const itemDetails = item => item?.detail || leadDetails(item);

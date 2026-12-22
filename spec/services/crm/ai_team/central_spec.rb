@@ -50,17 +50,25 @@ RSpec.describe Crm::AiTeam::Central do
     expect(CrmAiTeamMessage.count).to eq(0)
   end
 
+  # Every agent is available in this version, so these act as if the Organizador were not.
+  def without_organizer
+    stub_const('Crm::AiTeam::Catalog::AGENTS',
+               Crm::AiTeam::Catalog::AGENTS.merge('organizer' => Crm::AiTeam::Catalog::AGENTS['organizer'].merge(available: false)))
+  end
+
   it 'routes a question for an agent not in this version to the Analista' do
-    central(admin).ask(thread_of(admin), 'Qualifique os leads de ontem')
+    without_organizer
+    central(admin).ask(thread_of(admin), 'Encontre contatos duplicados')
 
     expect(CrmAiTeamMessage.last.agent_kind).to eq('analyst')
   end
 
   it 'explains when the chosen agent is not available yet' do
-    answer = central(admin).ask(thread_of(admin), 'Qualifique os leads', agent_kind: 'qualifier')
+    without_organizer
+    answer = central(admin).ask(thread_of(admin), 'Encontre contatos duplicados', agent_kind: 'organizer')
 
-    expect(answer).to have_attributes(agent_kind: 'qualifier', status: 'blocked', error_code: 'coming_soon')
-    expect(answer.content).to eq(I18n.t('crm_ai_team.unusable.coming_soon', agent: I18n.t('crm_ai_team.agents.qualifier')))
+    expect(answer).to have_attributes(agent_kind: 'organizer', status: 'blocked', error_code: 'coming_soon')
+    expect(answer.content).to eq(I18n.t('crm_ai_team.unusable.coming_soon', agent: I18n.t('crm_ai_team.agents.organizer')))
     expect(analyst).not_to have_received(:answer)
     expect(CrmAiTeamActivity.last.status).to eq('blocked')
   end

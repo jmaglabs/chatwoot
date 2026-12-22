@@ -1124,6 +1124,78 @@ en:
         provider_missing: 'No AI key is set up yet (Settings > AI agents), so I cannot answer here.'
         over_budget: 'The monthly AI limit of the account was reached, so I cannot answer here.'
         failed: 'The AI did not answer this time. Try again in a moment.'
+    qualifier:
+      scored:
+        one: '**I researched 1 lead** (public site and the AI of the account):'
+        other: '**I researched %{count} leads** (public site and the AI of the account):'
+      more:
+        one: '- …and 1 more (tap "See list").'
+        other: '- …and %{count} more (tap "See list").'
+      left:
+        one: '1 lead was left for the next request, to answer in time. Ask again to go on.'
+        other: '%{count} leads were left for the next request, to answer in time. Ask again to go on.'
+      failed:
+        one: 'The AI could not score 1 lead this time.'
+        other: 'The AI could not score %{count} leads this time.'
+      public_data: 'Only the public page of each site and the data already in the lead were read. Nothing was sent to anyone.'
+      score: 'Score %{score}/100'
+      no_site: 'site not read'
+      temperatures:
+        hot: 'Hot'
+        warm: 'Warm'
+        cold: 'Cold'
+      save_note:
+        one: 'Nothing was saved. Check it and tap "Save the score of 1 lead" to write it on the lead and set its temperature in Leads CRM.'
+        other: 'Nothing was saved. Check them and tap "Save the score of %{count} leads" to write it on the leads and set their temperature in Leads CRM.'
+      saved:
+        zero: 'No lead was saved (they were deleted in the meantime).'
+        one: 'Score saved on 1 lead, with its temperature in Leads CRM. Nothing was sent to anyone.'
+        other: 'Score saved on %{count} leads, with their temperature in Leads CRM. Nothing was sent to anyone.'
+      next_step: 'Next step: tap "Prepare the first contact" to choose who gets an approved WhatsApp template. Nothing goes out without your approval.'
+      none_to_qualify: 'Every lead is already qualified. To score them again, ask "Qualify 10 leads again".'
+      none_last_search: 'I found no lead of the last search of the Prospector still to qualify.'
+      first_contact:
+        prompt: 'Prepare the first contact with the hot and warm leads'
+        no_template: 'To make the first contact I need a WhatsApp template approved by Meta (official API) that offers a way out: a "Stop receiving" button or a line such as "Reply STOP to stop receiving". No template of the account has it, so I am not proposing any sending. Create one in the WhatsApp inbox and sync the templates.'
+        no_template_member: 'To make the first contact I need a WhatsApp template approved by Meta (official API) that offers a way out, in a WhatsApp inbox you are a member of. None of your inboxes has such a template. Ask an administrator to add you to the inbox or to create the template.'
+        not_allowed: 'The first contact sends messages to many people, so only an administrator or a role with "Create and send campaigns" may prepare and approve it. Ask an administrator. You can still qualify the leads.'
+        daily_limit: 'The daily limit of first contacts (%{limit}) was reached. Try again tomorrow or raise the daily limit of the Qualifier in Settings > AI team (at most 50).'
+        no_leads: 'No qualified lead can get a first contact now: they need a phone, no conversation yet and to be outside the Block list. Qualify more leads first.'
+        proposal:
+          one: '**First contact proposal**: send the template **%{template}** from the inbox %{inbox} to 1 lead. This is how it will look:'
+          other: '**First contact proposal**: send the template **%{template}** from the inbox %{inbox} to %{count} leads. This is how it will look:'
+        others: 'Other usable templates: %{list}. To use one, ask "Send the template NAME".'
+        rules: 'Nothing goes out without your approval, whatever the autonomy of the Qualifier. Left out: leads with a conversation, without a phone or in the Block list. Whoever answers "stop receiving" goes to the Block list.'
+        approve:
+          one: 'Send %{template} to 1 lead'
+          other: 'Send %{template} to %{count} leads'
+        queued:
+          zero: 'No message went out (the leads changed or the daily limit was reached). See the activity log.'
+          one: '1 first contact is in the send queue.'
+          other: '%{count} first contacts are in the send queue.'
+        template_gone: 'The template is no longer approved or no longer offers a way out. Nothing was sent.'
+        no_name: 'there'
+      decision:
+        saved: 'Approved: the scores were saved, without sending anything.'
+        not_saved: 'Discarded: nothing was saved.'
+        sent: 'Approved: the first contacts went to the send queue.'
+        not_sent: 'Discarded: nothing was sent.'
+      blocked:
+        provider_missing: 'To qualify leads I need the AI of the account: set up a key in Settings > AI agents.'
+        disabled: 'The AI of the account is switched off, so I cannot qualify leads now.'
+        over_budget: 'The monthly AI limit of the account was reached, so I cannot qualify leads now. An administrator can raise it in Settings > AI agents.'
+        failed: 'The AI did not answer this time. Try again in a moment.'
+      actions:
+        save:
+          one: 'Save the score of 1 lead'
+          other: 'Save the score of %{count} leads'
+        list: 'See list'
+        reject: 'Discard'
+        first_contact: 'Prepare the first contact'
+        open_settings: 'Open AI settings'
+        open_leads: 'Open Leads'
+        open_inboxes: 'Open inboxes'
+      opt_out_reason: 'Asked not to receive messages (first contact of the AI team)'
     waited:
       minutes:
         zero: 'just now'

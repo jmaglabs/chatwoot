@@ -6,6 +6,9 @@ class CrmSendStopListener < BaseListener
     message = event.data[:message]
     return unless customer_message?(message)
 
+    # A lead of the first contact of the Equipe de IA who does not want it goes to the Lista de bloqueio.
+    Crm::AiTeam::Qualifier::OptOut.check(message)
+
     keyword = CrmSendSetting.opt_out_keyword(message.account_id, message.content)
     return if keyword.nil?
 
