@@ -19,6 +19,9 @@ import LeadMarkInfo from 'dashboard/components-next/Contacts/ContactsCard/LeadMa
 import LeadNextStepInfo from 'dashboard/components-next/Contacts/Leads/LeadNextStepInfo.vue';
 import LeadPicker from 'dashboard/components-next/Contacts/Leads/LeadPicker.vue';
 import EditContactDialog from './EditContactDialog.vue';
+import ContactOtherNames from 'dashboard/components-next/Contacts/ContactNames/ContactOtherNames.vue';
+import InternalNameLock from 'dashboard/components-next/Contacts/ContactNames/InternalNameLock.vue';
+import { contactDisplayName } from 'dashboard/helper/contactNames';
 
 const props = defineProps({
   contacts: { type: Array, required: true },
@@ -166,7 +169,9 @@ const menuItems = computed(() => [
     : []),
 ]);
 
-const contactName = ({ name }) => name || t('LISTING.CONTACTS.UNNAMED');
+// Internal name, else name, else WhatsApp name, else phone.
+const contactName = contact =>
+  contactDisplayName(contact) || t('LISTING.CONTACTS.UNNAMED');
 const contactRoute = ({ id }) => ({
   name: DETAIL_ROUTES[route.name] || 'contacts_edit',
   params: {
@@ -236,12 +241,14 @@ const onMenu = (key, contact) => {
             class="shrink-0"
           />
           <div class="min-w-0">
+            <InternalNameLock :contact="row" class="me-1" />
             <router-link
               :to="contactRoute(row)"
               class="text-sm font-medium break-words text-n-slate-12 hover:text-n-blue-11"
             >
               {{ contactName(row) }}
             </router-link>
+            <ContactOtherNames :contact="row" />
             <span
               v-if="countryOf(row)"
               class="flex items-center gap-1.5 text-xs text-n-slate-11"

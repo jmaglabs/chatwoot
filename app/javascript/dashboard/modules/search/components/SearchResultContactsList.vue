@@ -3,6 +3,7 @@ import { useMapGetter } from 'dashboard/composables/store.js';
 
 import SearchResultSection from './SearchResultSection.vue';
 import SearchResultContactItem from './SearchResultContactItem.vue';
+import { contactDisplayName } from 'dashboard/helper/contactNames';
 
 defineProps({
   contacts: {
@@ -38,7 +39,8 @@ const accountId = useMapGetter('getCurrentAccountId');
       <li v-for="contact in contacts" :key="contact.id">
         <SearchResultContactItem
           :id="contact.id"
-          :name="contact.name"
+          :name="contactDisplayName(contact)"
+          :contact="contact"
           :email="contact.email"
           :phone="contact.phoneNumber"
           :additional-attributes="contact.additionalAttributes"

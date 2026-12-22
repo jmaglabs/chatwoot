@@ -32,7 +32,8 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
     render json: { error: 'Specify search string with parameter q' }, status: :unprocessable_entity if params[:q].blank? && return
 
     contacts = leads_or(Current.account.contacts).where(
-      'name ILIKE :search OR email ILIKE :search OR phone_number ILIKE :search OR contacts.identifier LIKE :search OR phone_number IN (:phones)',
+      "#{ContactListFinder::NAMES_SQL} OR email ILIKE :search OR phone_number ILIKE :search OR contacts.identifier LIKE :search " \
+      'OR phone_number IN (:phones)',
       search: "%#{params[:q].strip}%", phones: phone_lookup(params[:q].strip).phone_numbers
     )
     @contacts = fetch_contacts_with_has_more(contacts)
@@ -188,7 +189,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
   end
 
   def permitted_params
-    permitted_params = params.permit(:name, :identifier, :email, :phone_number, :avatar, :avatar_url, :blocked,
+    permitted_params = params.permit(:name, :internal_name, :identifier, :email, :phone_number, :avatar, :avatar_url, :blocked,
                                      additional_attributes: {}, custom_attributes: {})
     return permitted_params unless Current.account.feature_enabled?('companies') && params.key?(:company_id)
 

@@ -1,5 +1,5 @@
 import { nextTick } from 'vue';
-import { shallowMount } from '@vue/test-utils';
+import { flushPromises, shallowMount } from '@vue/test-utils';
 import ContactsForm from '../ContactsForm.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
@@ -87,5 +87,44 @@ describe('ContactsForm · social networks', () => {
     expect(wrapper.find('[data-testid="add-social-profile"]').exists()).toBe(
       false
     );
+  });
+});
+
+describe('ContactsForm · contact names', () => {
+  const named = {
+    ...contact,
+    internalName: '[TESTE] Cliente VIP',
+    whatsappName: '.perfil Fictício',
+  };
+
+  it('edits the internal name and only shows the WhatsApp name', async () => {
+    const wrapper = mountForm({ contactData: named, isDetailsView: true });
+    const internal = wrapper.findComponent(
+      '[data-testid="contact-internal-name"]'
+    );
+    const whatsapp = wrapper.findComponent(
+      '[data-testid="contact-whatsapp-name"]'
+    );
+
+    expect(internal.props('modelValue')).toBe('[TESTE] Cliente VIP');
+    expect(whatsapp.props('modelValue')).toBe('.perfil Fictício');
+    expect(whatsapp.props('disabled')).toBe(true);
+
+    internal.vm.$emit('update:modelValue', 'Outro nome');
+    await flushPromises();
+    const updates = wrapper.emitted('update') || [];
+    const last = updates[updates.length - 1]?.[0] || {};
+    expect(last.internalName).toBe('Outro nome');
+    expect(last).not.toHaveProperty('whatsappName');
+    wrapper.unmount();
+  });
+
+  it('hides the WhatsApp name when the person never set one', () => {
+    const wrapper = mountForm({ isDetailsView: true });
+
+    expect(wrapper.find('[data-testid="contact-whatsapp-name"]').exists()).toBe(
+      false
+    );
+    wrapper.unmount();
   });
 });

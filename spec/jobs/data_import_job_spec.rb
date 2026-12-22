@@ -197,6 +197,24 @@ RSpec.describe DataImportJob do
       end
     end
 
+    context 'when the data has the WhatsApp and internal names' do
+      let(:names_data) do
+        [
+          %w[name whatsapp_name internal_name email],
+          ['Volney Junqueira', '.volney', 'Cliente VIP', 'volney@example.com']
+        ]
+      end
+      let(:names_data_import) { create(:data_import, import_file: generate_csv_file(names_data)) }
+
+      it 'imports the internal name and ignores the WhatsApp name, which only comes from WhatsApp' do
+        described_class.perform_now(names_data_import)
+
+        contact = Contact.from_email('volney@example.com')
+        expect(contact).to have_attributes(name: 'Volney Junqueira', internal_name: 'Cliente VIP', whatsapp_name: nil)
+        expect(contact.custom_attributes).not_to include('whatsapp_name', 'internal_name')
+      end
+    end
+
     context 'when the data contains existing records' do
       let(:existing_data) do
         [

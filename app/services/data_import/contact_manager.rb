@@ -1,4 +1,8 @@
 class DataImport::ContactManager
+  # Columns saved on the contact itself; the others become custom attributes. The WhatsApp name
+  # is listed so an exported file can come back, but it is ignored: only WhatsApp sets it.
+  STANDARD_COLUMNS = %i[identifier email name phone_number internal_name whatsapp_name].freeze
+
   def initialize(account)
     @account = account
   end
@@ -60,9 +64,10 @@ class DataImport::ContactManager
 
   def update_contact_attributes(params, contact)
     contact.name = params[:name] if params[:name].present?
+    contact.internal_name = params[:internal_name] if params[:internal_name].present?
     contact.additional_attributes ||= {}
     contact.additional_attributes[:company_name] = params[:company_name] if params[:company_name].present?
     contact.additional_attributes[:city] = params[:city] if params[:city].present?
-    contact.assign_attributes(custom_attributes: contact.custom_attributes.merge(params.except(:identifier, :email, :name, :phone_number)))
+    contact.assign_attributes(custom_attributes: contact.custom_attributes.merge(params.except(*STANDARD_COLUMNS)))
   end
 end
