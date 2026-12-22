@@ -20,6 +20,8 @@ const props = defineProps({
   encryptionMissing: { type: Boolean, default: false },
   // Main or reserve of the account (a short tag on the card).
   role: { type: String, default: '' },
+  // On the Serper.dev page of Integrations the note does not point to itself.
+  onIntegrationsPage: { type: Boolean, default: false },
 });
 const emit = defineEmits(['updated']);
 const { t, locale } = useI18n();
@@ -257,7 +259,11 @@ const removeKey = async () => {
       class="text-label-small text-n-slate-11 mb-0 break-words"
       data-testid="ai-web-search-serper-note"
     >
-      {{ t('CRM_AI.WEB_SEARCH.KEY.SERPER_NOTE') }}
+      {{
+        onIntegrationsPage
+          ? t('CRM_AI.WEB_SEARCH.KEY.SERPER_NOTE_HERE')
+          : t('CRM_AI.WEB_SEARCH.KEY.SERPER_NOTE')
+      }}
     </p>
 
     <div

@@ -218,6 +218,7 @@
         "PLACEHOLDER": "Paste the {provider} API key here",
         "CONFIRM_REMOVE": "Remove the {provider} key? Agents stop using this service.",
         "SERPER_NOTE": "Also used by the Prospector of the AI Team to find companies on Google Maps. Each results page counts as one search and spends credits of your Serper plan. The same key is in Settings > Integrations > Serper.dev, where the team also searches.",
+        "SERPER_NOTE_HERE": "Also used by the Prospector of the AI Team to find companies on Google Maps. Each results page counts as one search and spends credits of your Serper plan.",
         "USAGE": "Searches this month: {count}",
         "USAGE_OF": "Searches this month: {count} of {limit}",
         "LIMIT_REACHED": "monthly limit reached; the service stays off until next month",

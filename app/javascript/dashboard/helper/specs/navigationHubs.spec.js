@@ -96,6 +96,20 @@ describe('navigationHubs', () => {
     expect(hubRouteNames('crm')).toContain('google_ads_settings');
   });
 
+  it('keeps Integrations lit on the Serper.dev, contact lookup and weather pages', () => {
+    const integrations = NAV_HUB_ITEMS.find(
+      item => item.key === 'INTEGRATIONS'
+    );
+    [
+      'settings_integrations_serper',
+      'settings_integrations_external_contact_lookup',
+      'settings_integrations_weather_forecast',
+    ].forEach(route => {
+      expect(integrations.activeOn).toContain(route);
+      expect(hubRouteNames('settings')).toContain(route);
+    });
+  });
+
   it('lists the follow-ups in the CRM hub, next to the reminders', () => {
     const [day, prep] = hubSections('crm');
     const dayKeys = day.items.map(i => i.key);
