@@ -11,6 +11,7 @@ import EditAgents from './Edit/EditAgents.vue';
 import FinishSetup from './FinishSetup.vue';
 import SettingsContent from '../Wrapper.vue';
 import SettingsWrapper from '../SettingsWrapper.vue';
+import { TEAM_PERMISSIONS } from 'dashboard/constants/permissions';
 
 export default {
   routes: [
@@ -30,7 +31,7 @@ export default {
           component: TeamsIndex,
           meta: {
             featureFlag: FEATURE_FLAGS.TEAM_MANAGEMENT,
-            permissions: ['administrator'],
+            permissions: ['administrator', TEAM_PERMISSIONS],
           },
         },
       ],
@@ -56,7 +57,7 @@ export default {
               component: CreateTeam,
               meta: {
                 featureFlag: FEATURE_FLAGS.TEAM_MANAGEMENT,
-                permissions: ['administrator'],
+                permissions: ['administrator', TEAM_PERMISSIONS],
               },
             },
             {
@@ -65,7 +66,7 @@ export default {
               component: FinishSetup,
               meta: {
                 featureFlag: FEATURE_FLAGS.TEAM_MANAGEMENT,
-                permissions: ['administrator'],
+                permissions: ['administrator', TEAM_PERMISSIONS],
               },
             },
             {
@@ -73,7 +74,7 @@ export default {
               name: 'settings_teams_add_agents',
               meta: {
                 featureFlag: FEATURE_FLAGS.TEAM_MANAGEMENT,
-                permissions: ['administrator'],
+                permissions: ['administrator', TEAM_PERMISSIONS],
               },
               component: AddAgents,
             },
@@ -89,7 +90,7 @@ export default {
               component: EditTeam,
               meta: {
                 featureFlag: FEATURE_FLAGS.TEAM_MANAGEMENT,
-                permissions: ['administrator'],
+                permissions: ['administrator', TEAM_PERMISSIONS],
               },
             },
             {
@@ -98,7 +99,7 @@ export default {
               component: EditAgents,
               meta: {
                 featureFlag: FEATURE_FLAGS.TEAM_MANAGEMENT,
-                permissions: ['administrator'],
+                permissions: ['administrator', TEAM_PERMISSIONS],
               },
             },
             {
@@ -106,7 +107,7 @@ export default {
               name: 'settings_teams_edit_finish',
               meta: {
                 featureFlag: FEATURE_FLAGS.TEAM_MANAGEMENT,
-                permissions: ['administrator'],
+                permissions: ['administrator', TEAM_PERMISSIONS],
               },
               component: FinishSetup,
             },

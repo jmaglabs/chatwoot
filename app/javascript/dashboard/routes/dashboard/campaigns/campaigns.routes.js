@@ -7,10 +7,11 @@ import WhatsAppCampaignsPage from './pages/WhatsAppCampaignsPage.vue';
 import WhatsAppCampaignFormPage from './pages/WhatsAppCampaignFormPage.vue';
 import WhatsAppCampaignAnalyticsPage from './pages/WhatsAppCampaignAnalyticsPage.vue';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { CAMPAIGN_PERMISSIONS } from 'dashboard/constants/permissions';
 
 const meta = {
   featureFlag: FEATURE_FLAGS.CAMPAIGNS,
-  permissions: ['administrator'],
+  permissions: ['administrator', CAMPAIGN_PERMISSIONS],
 };
 
 const campaignsRoutes = {

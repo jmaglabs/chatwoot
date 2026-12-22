@@ -2,7 +2,8 @@
 # month's usage summary: the optional monthly budget, self-learning and the
 # provider and model of AI that runs without an agent (agentless_*), what new agents
 # start with and the web search of the agents. The keys have their own endpoints
-# (AiProviderKeysController, AiWebSearchKeysController). Administrators only.
+# (AiProviderKeysController, AiWebSearchKeysController). Administrators change them;
+# the roles with ai_agent_manage read the summary for the AI agent form.
 class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::BaseController
   include CrmAiSettingsSummary
 
@@ -25,7 +26,7 @@ class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::Bas
   private
 
   def authorize_ai_settings
-    authorize CrmAiSetting, "#{action_name}?"
+    authorize CrmAiSetting, action_name == 'show' ? :summary? : :update?
   end
 
   def assign_budget

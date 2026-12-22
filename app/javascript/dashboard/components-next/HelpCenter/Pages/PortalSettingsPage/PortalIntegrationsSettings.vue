@@ -2,7 +2,7 @@
 import { computed, reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
-import { useAdmin } from 'dashboard/composables/useAdmin';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useBranding } from 'shared/composables/useBranding';
 
 import IntegrationCard from 'dashboard/components-next/integration-card/IntegrationCard.vue';
@@ -20,7 +20,7 @@ const emit = defineEmits(['updatePortalConfiguration']);
 const { t } = useI18n();
 const store = useStore();
 const uiFlagsIn = useMapGetter('portals/uiFlagsIn');
-const { isAdmin } = useAdmin();
+const { can } = usePolicy();
 const { replaceInstallationName } = useBranding();
 
 // Provider keys and formats, mirroring Portal::ANALYTICS_CONFIG_FORMATS. Admin-only
@@ -184,7 +184,7 @@ const handleSave = () => {
       />
     </IntegrationCard>
 
-    <template v-if="isAdmin">
+    <template v-if="can('knowledge_base_manage')">
       <IntegrationCard
         v-for="provider in ANALYTICS_PROVIDERS"
         :key="provider.key"

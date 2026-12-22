@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
-import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useConversationLabels } from 'dashboard/composables/useConversationLabels';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
@@ -24,7 +23,6 @@ const emit = defineEmits([
   'acceptAllSuggestions',
 ]);
 
-const { isAdmin } = useAdmin();
 const { can } = usePolicy();
 const canUpdate = computed(() => can('conversation_update'));
 const {
@@ -154,7 +152,7 @@ useKeyboardEvents({
             v-if="showSearchDropdownLabel"
             :account-labels="labelOptions"
             :selected-labels="savedLabels"
-            :allow-creation="isAdmin"
+            :allow-creation="can('label_manage')"
             @add="addLabelToConversation"
             @remove="removeLabelFromConversation"
           />

@@ -3,6 +3,12 @@ import { withFullI18n } from 'test-i18n';
 import CrmKnowledgeSuggestionsAPI from 'dashboard/api/crmKnowledgeSuggestions';
 import CrmKnowledgeSuggestions from '../components/CrmKnowledgeSuggestions.vue';
 
+const adminRole = vi.hoisted(() => ({ value: true }));
+vi.mock('dashboard/composables/useAdmin', async () => {
+  const { computed } = await import('vue');
+  return { useAdmin: () => ({ isAdmin: computed(() => adminRole.value) }) };
+});
+
 // Texts of the instruction suggestions in Brazilian Portuguese.
 withFullI18n('pt_BR');
 

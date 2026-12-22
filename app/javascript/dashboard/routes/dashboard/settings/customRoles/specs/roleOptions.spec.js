@@ -58,4 +58,29 @@ describe('roleOptions', () => {
       togglePermission(['crm_view', 'crm_edit', 'report_manage'], 'crm_view')
     ).toEqual(['report_manage']);
   });
+
+  it('drops campaigns without the contact list and automations without all conversations', () => {
+    expect(
+      togglePermission(
+        ['contact_view', 'campaign_manage', 'template_manage'],
+        'contact_view'
+      )
+    ).toEqual(['template_manage']);
+    expect(
+      setConversationLevel(
+        ['conversation_manage', 'automation_manage', 'label_manage'],
+        'conversation_participating_manage'
+      )
+    ).toEqual(['conversation_participating_manage', 'label_manage']);
+  });
+
+  it('keeps the new areas out of the fixed templates', () => {
+    const managed = ACTION_GROUPS.filter(({ key }) =>
+      ['CAMPAIGNS', 'KNOWLEDGE', 'AI', 'SETTINGS'].includes(key)
+    ).flatMap(group => group.actions);
+    expect(managed).toHaveLength(8);
+    ROLE_TEMPLATES.forEach(({ permissions }) =>
+      expect(permissions.filter(item => managed.includes(item))).toEqual([])
+    );
+  });
 });

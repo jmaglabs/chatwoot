@@ -5,6 +5,12 @@ import CrmAiAPI from 'dashboard/api/crmAi';
 import AiKnowledgePage from '../pages/AiKnowledgePage.vue';
 import AiActivityPage from '../pages/AiActivityPage.vue';
 
+const adminRole = vi.hoisted(() => ({ value: true }));
+vi.mock('dashboard/composables/useAdmin', async () => {
+  const { computed } = await import('vue');
+  return { useAdmin: () => ({ isAdmin: computed(() => adminRole.value) }) };
+});
+
 // Real messages: also proves the titles exist.
 withFullI18n();
 

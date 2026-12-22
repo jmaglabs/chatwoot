@@ -7,7 +7,6 @@ import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { useUISettings } from 'dashboard/composables/useUISettings';
-import { useAdmin } from 'dashboard/composables/useAdmin';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import CustomAttribute from 'dashboard/components/CustomAttribute.vue';
@@ -37,7 +36,6 @@ const getters = useStoreGetters();
 const route = useRoute();
 const { t } = useI18n();
 const { uiSettings, updateUISettings } = useUISettings();
-const { isAdmin } = useAdmin();
 const { can } = usePolicy();
 const canEdit = computed(() =>
   can(
@@ -327,7 +325,10 @@ const evenClass = [
       <p class="text-center">
         {{ t('CONVERSATION_CUSTOM_ATTRIBUTES.NO_RECORDS_FOUND') }}
       </p>
-      <router-link v-if="isAdmin" :to="{ name: 'attributes_list' }">
+      <router-link
+        v-if="can('custom_attribute_manage')"
+        :to="{ name: 'attributes_list' }"
+      >
         <NextButton
           faded
           xs

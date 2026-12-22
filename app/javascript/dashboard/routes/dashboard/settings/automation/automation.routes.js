@@ -2,6 +2,7 @@ import { FEATURE_FLAGS } from '../../../../featureFlags';
 import { frontendURL } from '../../../../helper/URLHelper';
 import SettingsWrapper from '../SettingsWrapper.vue';
 import Automation from './Index.vue';
+import { AUTOMATION_PERMISSIONS } from 'dashboard/constants/permissions';
 
 export default {
   routes: [
@@ -22,7 +23,7 @@ export default {
           meta: {
             reuseOnQueryChange: true,
             featureFlag: FEATURE_FLAGS.AUTOMATIONS,
-            permissions: ['administrator'],
+            permissions: ['administrator', AUTOMATION_PERMISSIONS],
           },
         },
       ],

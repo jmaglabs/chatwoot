@@ -1,11 +1,13 @@
-# Tools of other systems for the AI agents (Agente de IA > Ferramentas): administrators only.
+# Tools of other systems for the AI agents (Agente de IA > Ferramentas). The roles with
+# ai_agent_manage see them and choose them for an agent; only administrators create,
+# change, test or delete one, because a tool sends data to another system.
 class CrmAiToolPolicy < ApplicationPolicy
   def index?
-    administrator?
+    manager?
   end
 
   def show?
-    administrator?
+    manager?
   end
 
   def create?
@@ -32,5 +34,9 @@ class CrmAiToolPolicy < ApplicationPolicy
 
   def administrator?
     account_user.present? && account_user.administrator?
+  end
+
+  def manager?
+    account_user&.allowed?('ai_agent_manage') || false
   end
 end

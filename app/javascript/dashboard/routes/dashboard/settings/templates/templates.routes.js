@@ -3,6 +3,7 @@ import { frontendURL } from '../../../../helper/URLHelper';
 import SettingsWrapper from '../SettingsWrapper.vue';
 import Index from './Index.vue';
 import TemplateForm from './TemplateForm.vue';
+import { TEMPLATE_PERMISSIONS } from 'dashboard/constants/permissions';
 
 export default {
   routes: [
@@ -15,7 +16,7 @@ export default {
           name: 'settings_templates',
           component: Index,
           meta: {
-            permissions: ['administrator'],
+            permissions: ['administrator', TEMPLATE_PERMISSIONS],
           },
         },
       ],
@@ -31,7 +32,7 @@ export default {
           name: 'settings_templates_new',
           component: TemplateForm,
           meta: {
-            permissions: ['administrator'],
+            permissions: ['administrator', TEMPLATE_PERMISSIONS],
           },
         },
         {
@@ -39,7 +40,7 @@ export default {
           name: 'settings_templates_edit',
           component: TemplateForm,
           meta: {
-            permissions: ['administrator'],
+            permissions: ['administrator', TEMPLATE_PERMISSIONS],
           },
         },
       ],

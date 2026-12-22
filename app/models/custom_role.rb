@@ -18,19 +18,27 @@
 # A role the account creates for its team ("Funções"): what each person sees and does.
 # The person stays an agent (AccountUser#role) and the role narrows or widens that access
 # through AccountUser#allowed?. An area without permissions here follows the Agent access.
+# People, inboxes, integrations, the roles, the AI and account settings stay with administrators.
 class CustomRole < ApplicationRecord
   # Exactly one: which conversations of the person's inboxes they can open.
   CONVERSATION_LEVELS = %w[conversation_manage conversation_unassigned_manage conversation_participating_manage].freeze
   # These only make sense for who sees the area.
   NEEDS = {
-    'contact_view' => %w[contact_delete contact_import contact_export],
-    'crm_view' => %w[crm_edit crm_delete crm_all_funnels]
+    'contact_view' => %w[contact_delete contact_import contact_export campaign_manage],
+    'crm_view' => %w[crm_edit crm_delete crm_all_funnels],
+    # Automations run on every conversation of the account: only for who already sees all of them.
+    'conversation_manage' => %w[automation_manage]
   }.freeze
+  # Areas the fixed Agent role does not manage: a role grants them one by one.
+  MANAGE_PERMISSIONS = %w[
+    campaign_manage template_manage knowledge_base_manage ai_agent_manage
+    team_manage label_manage custom_attribute_manage automation_manage
+  ].freeze
   PERMISSIONS = [
     *CONVERSATION_LEVELS, 'conversation_reply', 'conversation_assign', 'conversation_update', 'conversation_delete',
     'conversation_export', 'attendance_view', 'webmail_view', 'call_view', 'call_make', 'call_recording',
-    'contact_view', 'contact_edit', *NEEDS['contact_view'],
-    'crm_view', *NEEDS['crm_view'], 'report_manage'
+    'contact_view', 'contact_edit', 'contact_delete', 'contact_import', 'contact_export',
+    'crm_view', 'crm_edit', 'crm_delete', 'crm_all_funnels', 'report_manage', *MANAGE_PERMISSIONS
   ].freeze
   # The access of the fixed Agent role.
   AGENT_PERMISSIONS = %w[

@@ -52,10 +52,22 @@ describe('AI agent routes', () => {
     const route = await open(path);
 
     expect(route.name).toBe(name);
+    // Also for the roles with ai_agent_manage.
     expect(route.meta).toEqual({
-      permissions: ['administrator'],
+      permissions: ['administrator', 'ai_agent_manage'],
       featureFlag: 'ai_agents',
     });
+  });
+
+  it.each([
+    ['ai-tools', 'crm_ai_tools_index'],
+    ['ai-tools/new', 'crm_ai_tools_new'],
+    ['setup', 'crm_setup'],
+  ])('keeps %s with administrators', async (path, name) => {
+    const route = await open(path);
+
+    expect(route.name).toBe(name);
+    expect(route.meta.permissions).toEqual(['administrator']);
   });
 
   it('opens Uso e auditoria da IA to attendants too, for their own summary', async () => {

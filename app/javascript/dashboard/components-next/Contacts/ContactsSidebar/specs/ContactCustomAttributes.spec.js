@@ -1,8 +1,9 @@
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { shallowMount } from '@vue/test-utils';
 import ContactCustomAttributes from '../ContactCustomAttributes.vue';
 
-const admin = vi.hoisted(() => ({ value: true }));
+// Who may create a field: administrators and the roles with custom_attribute_manage.
+const manager = vi.hoisted(() => ({ value: true }));
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 vi.mock('dashboard/composables/store', () => ({
@@ -12,10 +13,10 @@ vi.mock('dashboard/composables/useUISettings', () => ({
   useUISettings: () => ({ uiSettings: ref({}) }),
 }));
 vi.mock('dashboard/composables/usePolicy', () => ({
-  usePolicy: () => ({ can: () => true }),
-}));
-vi.mock('dashboard/composables/useAdmin', () => ({
-  useAdmin: () => ({ isAdmin: computed(() => admin.value) }),
+  usePolicy: () => ({
+    can: permission =>
+      permission !== 'custom_attribute_manage' || manager.value,
+  }),
 }));
 
 const mountAttributes = () =>
@@ -36,8 +37,8 @@ const mountAttributes = () =>
   });
 
 describe('ContactCustomAttributes · no attributes yet', () => {
-  it('says it in a short phrase and lets an admin create one', () => {
-    admin.value = true;
+  it('says it in a short phrase and lets who manages the fields create one', () => {
+    manager.value = true;
     const empty = mountAttributes().find(
       '[data-testid="contact-attributes-empty"]'
     );
@@ -52,7 +53,7 @@ describe('ContactCustomAttributes · no attributes yet', () => {
   });
 
   it('shows only the phrase to an agent', () => {
-    admin.value = false;
+    manager.value = false;
     const empty = mountAttributes().find(
       '[data-testid="contact-attributes-empty"]'
     );

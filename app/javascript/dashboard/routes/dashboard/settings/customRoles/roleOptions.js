@@ -6,7 +6,8 @@ import {
 // What a role can hold (CustomRole::PERMISSIONS on the server), by area of the form.
 // Of the conversation levels, a role has exactly one.
 export const CONVERSATION_LEVELS = CONVERSATION_PERMISSIONS;
-export const ACTION_GROUPS = [
+// The day-to-day of the team (the Supervisor template holds all of it).
+const ATTENDANCE_GROUPS = [
   {
     key: 'CONVERSATIONS',
     actions: [
@@ -36,6 +37,24 @@ export const ACTION_GROUPS = [
   },
   { key: 'REPORTS', actions: ['report_manage'] },
 ];
+// Areas the fixed Agent role does not manage (CustomRole::MANAGE_PERMISSIONS).
+// People, inboxes, integrations, roles, the AI settings and the account
+// settings stay with administrators.
+export const ACTION_GROUPS = [
+  ...ATTENDANCE_GROUPS,
+  { key: 'CAMPAIGNS', actions: ['campaign_manage', 'template_manage'] },
+  { key: 'KNOWLEDGE', actions: ['knowledge_base_manage'] },
+  { key: 'AI', actions: ['ai_agent_manage'] },
+  {
+    key: 'SETTINGS',
+    actions: [
+      'team_manage',
+      'label_manage',
+      'custom_attribute_manage',
+      'automation_manage',
+    ],
+  },
+];
 // Only for who sees the area (CustomRole::NEEDS on the server).
 const NEEDS = {
   contact_import: 'contact_view',
@@ -44,6 +63,9 @@ const NEEDS = {
   crm_edit: 'crm_view',
   crm_delete: 'crm_view',
   crm_all_funnels: 'crm_view',
+  campaign_manage: 'contact_view',
+  // Automations run on every conversation: only for who sees all of them.
+  automation_manage: 'conversation_manage',
 };
 
 export const NAME_LIMIT = 60;
@@ -84,7 +106,7 @@ export const ROLE_TEMPLATES = [
     key: 'SUPERVISOR',
     permissions: [
       'conversation_manage',
-      ...ACTION_GROUPS.flatMap(group => group.actions),
+      ...ATTENDANCE_GROUPS.flatMap(group => group.actions),
     ],
   },
 ];
@@ -100,7 +122,10 @@ export const togglePermission = (permissions, permission) => {
   return toggled.filter(item => !isOutOfReach(item, toggled));
 };
 
-export const setConversationLevel = (permissions, level) => [
-  level,
-  ...permissions.filter(item => !CONVERSATION_LEVELS.includes(item)),
-];
+export const setConversationLevel = (permissions, level) => {
+  const changed = [
+    level,
+    ...permissions.filter(item => !CONVERSATION_LEVELS.includes(item)),
+  ];
+  return changed.filter(item => !isOutOfReach(item, changed));
+};
