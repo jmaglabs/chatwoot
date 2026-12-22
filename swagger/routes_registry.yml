@@ -10,6 +10,10 @@ internal:
   - reason: 'Verificar webhook do WhatsApp: último evento recebido e conferência na Meta (só leitura), usado só pela aba Conexão e segurança da caixa.'
     routes:
       - GET /api/v1/accounts/:account_id/inboxes/:inbox_id/whatsapp_webhook_check
+  - reason: 'App da Meta (App ID) da caixa WhatsApp Cloud: ver, salvar e conferir a chave secreta do app, usado só pela aba Conexão e segurança da caixa.'
+    routes:
+      - GET /api/v1/accounts/:account_id/inboxes/:inbox_id/whatsapp_meta_app
+      - PATCH /api/v1/accounts/:account_id/inboxes/:inbox_id/whatsapp_meta_app
   - reason: 'Visões salvas da página Leads: listar, salvar, alterar e excluir, usados só pela própria página Leads.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/lead_views
