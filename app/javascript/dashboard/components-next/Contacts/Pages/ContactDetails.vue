@@ -18,6 +18,9 @@ import AnonymizeContactDialog from 'dashboard/components-next/Contacts/ContactsF
 import ContactMarks from 'dashboard/routes/dashboard/conversation/contact/ContactMarks.vue';
 import LeadRecord from 'dashboard/components-next/Contacts/Leads/LeadRecord.vue';
 import Policy from 'dashboard/components/policy.vue';
+import ContactOtherNames from 'dashboard/components-next/Contacts/ContactNames/ContactOtherNames.vue';
+import InternalNameLock from 'dashboard/components-next/Contacts/ContactNames/InternalNameLock.vue';
+import { contactDisplayName } from 'dashboard/helper/contactNames';
 
 const props = defineProps({
   selectedContact: {
@@ -85,6 +88,9 @@ const anonymizedAt = computed(() => {
     dateStyle: 'short',
   }).format(date);
 });
+
+// Internal name, else the name, else the WhatsApp name, else the phone.
+const displayName = computed(() => contactDisplayName(props.selectedContact));
 
 const avatarSrc = computed(() => {
   return avatarUrl.value ? avatarUrl.value : contactData.value?.thumbnail;
@@ -159,16 +165,18 @@ const handleAvatarDelete = async () => {
     <div class="flex flex-col items-start gap-3">
       <Avatar
         :src="avatarSrc || ''"
-        :name="selectedContact?.name || ''"
+        :name="selectedContact?.name || displayName"
         :size="72"
         :allow-upload="canEdit"
         @upload="handleAvatarUpload"
         @delete="handleAvatarDelete"
       />
       <div class="flex flex-col gap-1">
-        <h3 class="text-base font-medium text-n-slate-12">
-          {{ selectedContact?.name }}
+        <h3 class="text-base font-medium text-n-slate-12 break-words">
+          <InternalNameLock :contact="selectedContact" class="me-1" />
+          {{ displayName }}
         </h3>
+        <ContactOtherNames :contact="selectedContact" />
         <div class="flex flex-col gap-1.5">
           <span
             v-if="selectedContact?.identifier"

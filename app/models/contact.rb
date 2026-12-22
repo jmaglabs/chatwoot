@@ -12,6 +12,7 @@
 #  custom_attributes     :jsonb
 #  email                 :string
 #  identifier            :string
+#  internal_name         :string
 #  last_activity_at      :datetime
 #  last_name             :string           default("")
 #  location              :string           default("")
@@ -19,6 +20,7 @@
 #  name                  :string           default("")
 #  phone_number          :string
 #  verified_attributes   :jsonb            not null
+#  whatsapp_name         :string
 #  created_at            :datetime         not null
 #  updated_at            :datetime         not null
 #  account_id            :integer          not null
@@ -72,6 +74,7 @@ class Contact < ApplicationRecord
   include CrmLeadContact
   include ActivitySituation
   include BlacklistableContact
+  include ContactNames
 
   enum :contact_type, { visitor: 0, lead: 1, customer: 2 }
 

@@ -8,6 +8,8 @@ import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import CardLayout from 'dashboard/components-next/CardLayout.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Flag from 'dashboard/components-next/flag/Flag.vue';
+import ContactOtherNames from 'dashboard/components-next/Contacts/ContactNames/ContactOtherNames.vue';
+import InternalNameLock from 'dashboard/components-next/Contacts/ContactNames/InternalNameLock.vue';
 
 const props = defineProps({
   id: {
@@ -41,6 +43,11 @@ const props = defineProps({
   updatedAt: {
     type: Number,
     default: 0,
+  },
+  // The whole contact, for its other names (internal, WhatsApp).
+  contact: {
+    type: Object,
+    default: null,
   },
 });
 
@@ -103,8 +110,11 @@ const formattedLocation = computed(() => {
       />
       <div class="min-w-0 flex flex-col items-start gap-1.5 w-full">
         <div class="flex items-center min-w-0 justify-between gap-2 w-full">
-          <h5 class="text-sm font-medium truncate min-w-0 text-n-slate-12 py-1">
-            {{ name }}
+          <h5
+            class="flex items-center gap-1 text-sm font-medium min-w-0 text-n-slate-12 py-1"
+          >
+            <span class="truncate min-w-0">{{ name }}</span>
+            <InternalNameLock :contact="contact" />
           </h5>
           <span
             v-if="updatedAtTime"
@@ -117,6 +127,7 @@ const formattedLocation = computed(() => {
             {{ $t('SEARCH.UPDATED_AT', { time: updatedAtTime }) }}
           </span>
         </div>
+        <ContactOtherNames :contact="contact" class="-mt-1" />
         <div
           class="grid items-center gap-3 m-0 text-sm overflow-hidden min-w-0 grid-cols-[minmax(0,max-content)_auto_minmax(0,max-content)_auto_minmax(0,max-content)]"
         >

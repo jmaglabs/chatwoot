@@ -30,6 +30,8 @@ import { useFunctionKeys } from 'dashboard/composables/useFunctionKeys';
 import { useEscapeToLeaveConversation } from 'dashboard/composables/useEscapeToLeaveConversation';
 import { isAIAssigneeType } from 'dashboard/helper/agentHelper';
 import { isAConversationRoute } from 'dashboard/helper/routeHelpers';
+import InternalNameLock from 'dashboard/components-next/Contacts/ContactNames/InternalNameLock.vue';
+import { contactDisplayName } from 'dashboard/helper/contactNames';
 
 const props = defineProps({
   chat: {
@@ -179,6 +181,9 @@ const currentContact = computed(() =>
   store.getters['contacts/getContact'](props.chat.meta.sender.id)
 );
 
+// Internal name, else the name, else the WhatsApp name, else the phone.
+const contactName = computed(() => contactDisplayName(currentContact.value));
+
 const isSnoozed = computed(
   () => currentChat.value.status === wootConstants.STATUS_TYPE.SNOOZED
 );
@@ -247,7 +252,7 @@ const copyConversationId = async () => {
       @click="toggleContactPanel"
     >
       <Avatar
-        :name="currentContact.name"
+        :name="currentContact.name || contactName"
         :src="currentContact.thumbnail"
         :size="32"
         :status="currentContact.availability_status"
@@ -265,8 +270,9 @@ const copyConversationId = async () => {
           class="text-sm font-medium truncate leading-tight text-n-slate-12"
           data-testid="conversation-header-name"
         >
-          {{ currentContact.name }}
+          {{ contactName }}
         </span>
+        <InternalNameLock :contact="currentContact" />
         <UnverifiedVisitorBadge v-if="isUnverifiedSession" />
       </button>
       <span
@@ -328,7 +334,7 @@ const copyConversationId = async () => {
         class="me-2"
       />
       <Avatar
-        :name="currentContact.name"
+        :name="currentContact.name || contactName"
         :src="currentContact.thumbnail"
         :size="32"
         :status="currentContact.availability_status"
@@ -339,8 +345,9 @@ const copyConversationId = async () => {
           <span
             class="text-sm font-medium truncate leading-tight text-n-slate-12"
           >
-            {{ currentContact.name }}
+            {{ contactName }}
           </span>
+          <InternalNameLock :contact="currentContact" />
           <UnverifiedVisitorBadge v-if="isUnverifiedSession" />
         </div>
 

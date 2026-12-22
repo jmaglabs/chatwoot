@@ -28,6 +28,8 @@ const isSaving = computed(() => uiFlags.value.isUpdating);
 const open = async ({
   id,
   name,
+  internalName,
+  whatsappName,
   email,
   companyId,
   phoneNumber,
@@ -36,6 +38,8 @@ const open = async ({
   contact.value = {
     id,
     name,
+    internalName,
+    whatsappName,
     email,
     companyId,
     phoneNumber,

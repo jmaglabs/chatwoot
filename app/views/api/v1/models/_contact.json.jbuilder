@@ -3,6 +3,9 @@ json.availability_status resource.availability_status
 json.email resource.email
 json.id resource.id
 json.name resource.name
+# Dashboard only: the public and widget APIs have their own contact views.
+json.whatsapp_name resource.whatsapp_name
+json.internal_name resource.internal_name
 json.phone_number resource.phone_number
 json.blocked resource.blocked
 json.identifier resource.identifier

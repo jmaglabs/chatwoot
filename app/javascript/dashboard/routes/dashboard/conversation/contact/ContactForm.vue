@@ -49,6 +49,7 @@ export default {
       description: '',
       email: '',
       name: '',
+      internalName: '',
       phoneNumber: '',
       activeDialCode: '',
       avatarFile: null,
@@ -184,6 +185,7 @@ export default {
       const additionalAttributes = this.contact.additional_attributes || {};
 
       this.name = name || '';
+      this.internalName = this.contact.internal_name || '';
       this.email = emailAddress || '';
       this.phoneNumber = phoneNumber || '';
       this.companyName = additionalAttributes.company_name || '';
@@ -233,6 +235,7 @@ export default {
       const contactObject = {
         id: this.contact.id,
         name: this.name,
+        internal_name: this.internalName,
         email: this.email,
         phone_number: this.setPhoneNumber,
         additional_attributes: {
@@ -353,6 +356,37 @@ export default {
             @input="v$.name.$touch"
           />
         </label>
+
+        <label data-testid="contact-form-internal-name">
+          {{ $t('CONTACT_NAMES.FORM.INTERNAL.LABEL') }}
+          <input
+            v-model="internalName"
+            type="text"
+            :placeholder="$t('CONTACT_NAMES.FORM.INTERNAL.PLACEHOLDER')"
+          />
+          <span class="block -mt-2 mb-4 text-xs text-n-slate-11">
+            {{ $t('CONTACT_NAMES.FORM.INTERNAL.HELP') }}
+          </span>
+        </label>
+
+        <div
+          v-if="contact.whatsapp_name"
+          class="mb-4"
+          data-testid="contact-form-whatsapp-name"
+        >
+          <span class="block text-sm font-medium text-n-slate-12">
+            {{ $t('CONTACT_NAMES.FORM.WHATSAPP.LABEL') }}
+          </span>
+          <span
+            class="flex items-center gap-1 mt-1 text-sm text-n-slate-12 [overflow-wrap:anywhere]"
+          >
+            <span class="i-ri-whatsapp-line size-4 shrink-0 text-n-slate-10" />
+            {{ contact.whatsapp_name }}
+          </span>
+          <span class="block mt-1 text-xs text-n-slate-11">
+            {{ $t('CONTACT_NAMES.FORM.WHATSAPP.HELP') }}
+          </span>
+        </div>
 
         <label :class="{ error: v$.email.$error }">
           {{ $t('CONTACT_FORM.FORM.EMAIL_ADDRESS.LABEL') }}
