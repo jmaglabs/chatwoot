@@ -16,12 +16,6 @@ export function useSidebarKeyboardShortcuts(toggleShortcutModalFn) {
     }
   };
   const keyboardEvents = {
-    '$mod+Slash': {
-      action: () => toggleShortcutModalFn(true),
-    },
-    '$mod+Escape': {
-      action: () => toggleShortcutModalFn(false),
-    },
     'Alt+KeyC': {
       action: () => navigateToRoute('home'),
     },

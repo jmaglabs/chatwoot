@@ -26,7 +26,10 @@ vi.mock('tinykeys', () => ({
 }));
 
 import { useDetectKeyboardLayout } from 'dashboard/composables/useDetectKeyboardLayout';
-import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
+import {
+  useKeyboardEvents,
+  typesCharacter,
+} from 'dashboard/composables/useKeyboardEvents';
 import { LAYOUT_QWERTZ } from 'shared/helpers/KeyboardHelpers';
 
 const mount = async events => {
@@ -91,5 +94,47 @@ describe('useKeyboardEvents', () => {
     keybindings['Alt+KeyL']({ target: document.createElement('textarea') });
 
     expect(action).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips a shortcut that types a character while typing', async () => {
+    const action = vi.fn();
+    const keybindings = await mount({
+      'Alt+KeyM': { action, allowOnFocusedInput: true },
+    });
+    const target = document.createElement('textarea');
+
+    // ⌥ M on a Mac types "µ"; AltGr gives other characters on Windows
+    keybindings['Alt+KeyM']({ target, altKey: true, code: 'KeyM', key: 'µ' });
+    expect(action).not.toHaveBeenCalled();
+
+    keybindings['Alt+KeyM']({ target, altKey: true, code: 'KeyM', key: 'm' });
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('typesCharacter', () => {
+  it('tells a typed character from a shortcut', () => {
+    expect(typesCharacter({ altKey: true, code: 'KeyJ', key: '∆' })).toBe(true);
+    expect(typesCharacter({ altKey: true, code: 'KeyE', key: 'Dead' })).toBe(
+      true
+    );
+    expect(
+      typesCharacter({ altKey: true, ctrlKey: true, code: 'KeyA', key: 'á' })
+    ).toBe(true);
+    expect(typesCharacter({ altKey: true, code: 'KeyJ', key: 'j' })).toBe(
+      false
+    );
+    expect(typesCharacter({ altKey: true, code: 'KeyJ', key: 'J' })).toBe(
+      false
+    );
+    expect(
+      typesCharacter({ altKey: true, metaKey: true, code: 'KeyE', key: '´' })
+    ).toBe(false);
+    expect(typesCharacter({ altKey: false, code: 'KeyA', key: 'x' })).toBe(
+      false
+    );
+    expect(typesCharacter({ altKey: true, code: 'Digit1', key: '¡' })).toBe(
+      false
+    );
   });
 });

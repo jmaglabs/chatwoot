@@ -1,7 +1,6 @@
 <script>
 import { ref, computed } from 'vue';
 import { useElementSize } from '@vueuse/core';
-import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useCaptain } from 'dashboard/composables/useCaptain';
 import { useTrack } from 'dashboard/composables';
 import { useAccountModules } from 'dashboard/composables/useAccountModules';
@@ -130,18 +129,6 @@ export default {
     const handleClickOutside = () => {
       showCopilotMenu.value = false;
     };
-
-    const keyboardEvents = {
-      'Alt+KeyP': {
-        action: () => handleNoteClick(),
-        allowOnFocusedInput: false,
-      },
-      'Alt+KeyL': {
-        action: () => handleReplyClick(),
-        allowOnFocusedInput: false,
-      },
-    };
-    useKeyboardEvents(keyboardEvents);
 
     return {
       handleModeToggle,
