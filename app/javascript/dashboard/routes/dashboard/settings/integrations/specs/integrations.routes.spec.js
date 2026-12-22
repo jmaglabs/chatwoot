@@ -27,6 +27,7 @@ vi.mock('../Index.vue', () => ({ default: {} }));
 vi.mock('../Webhooks/Index.vue', () => ({ default: {} }));
 vi.mock('../DashboardApps/Index.vue', () => ({ default: {} }));
 vi.mock('../ApiMcp.vue', () => ({ default: {} }));
+vi.mock('../Serper.vue', () => ({ default: {} }));
 vi.mock('../Slack.vue', () => ({ default: {} }));
 vi.mock('../Stripe.vue', () => ({ default: {} }));
 vi.mock('../Linear.vue', () => ({ default: {} }));
@@ -76,6 +77,21 @@ describe('integration settings routes', () => {
       permissions: ['administrator'],
     });
     expect(weatherIndex).toBeLessThan(genericIndex);
+  });
+
+  it('serves the Serper.dev page to admins at its own address', () => {
+    const children = integrationsRoutes.routes.flatMap(
+      route => route.children || []
+    );
+    const route = children.find(
+      item => item.name === 'settings_integrations_serper'
+    );
+
+    expect(route.path).toBe('serper');
+    expect(route.meta).toEqual({
+      featureFlag: FEATURE_FLAGS.INTEGRATIONS,
+      permissions: ['administrator'],
+    });
   });
 
   it('serves the API e MCP page to admins at its own address', () => {

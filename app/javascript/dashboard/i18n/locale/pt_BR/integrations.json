@@ -280,6 +280,19 @@
     "LOADING": "Obtendo integrações",
     "SEARCH_PLACEHOLDER": "Pesquisar integrações...",
     "NO_RESULTS": "Nenhuma integração encontrada correspondente à sua busca",
+    "SERPER": {
+      "NAME": "Serper.dev",
+      "DESCRIPTION": "Busca no Google e no Google Maps para a equipe e para a IA: ache empresas, telefones, sites e endereços. Uma chave por conta, com limite mensal.",
+      "HEADER_DESCRIPTION": "Cole a chave do Serper.dev desta conta. Ela fica guardada criptografada e só aparece o final. O Serper dá créditos grátis para começar, em serper.dev.",
+      "LOADING": "Carregando o Serper.dev...",
+      "LOAD_ERROR": "Não foi possível carregar as configurações do Serper.dev.",
+      "RETRY": "Tentar de novo",
+      "USES": {
+        "TEAM": "A equipe usa esta chave para pesquisar empresas e contatos no Google e no Google Maps.",
+        "AI": "A IA usa a mesma chave: o Prospector da Equipe de IA e a pesquisa na web dos agentes de IA.",
+        "LIMIT": "Toda busca, de uma pessoa ou da IA, conta no mesmo limite mensal e gasta créditos do seu plano Serper."
+      }
+    },
     "API_MCP": {
       "NAME": "API e MCP",
       "DESCRIPTION": "Ligue outros sistemas e IAs, como Claude ou Codex, a esta conta: acessos MCP, token da API e a Referência da API.",
