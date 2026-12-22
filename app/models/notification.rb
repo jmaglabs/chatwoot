@@ -47,7 +47,8 @@ class Notification < ApplicationRecord
     voice_call_missed: 9,
     conversation_reminder: 10,
     support_case_opened: 11,
-    support_case_stale: 12
+    support_case_stale: 12,
+    conversation_taken_over: 13
   }.freeze
   CASE_TYPES = %w[support_case_opened support_case_stale].freeze
 
@@ -93,25 +94,13 @@ class Notification < ApplicationRecord
     }
   end
 
-  # rubocop:disable Metrics/MethodLength
   def push_message_title
-    notification_title_map = {
-      'conversation_creation' => 'notifications.notification_title.conversation_creation',
-      'conversation_assignment' => 'notifications.notification_title.conversation_assignment',
-      'assigned_conversation_new_message' => 'notifications.notification_title.assigned_conversation_new_message',
-      'participating_conversation_new_message' => 'notifications.notification_title.assigned_conversation_new_message',
-      'conversation_mention' => 'notifications.notification_title.conversation_mention',
-      'sla_missed_first_response' => 'notifications.notification_title.sla_missed_first_response',
-      'sla_missed_next_response' => 'notifications.notification_title.sla_missed_next_response',
-      'sla_missed_resolution' => 'notifications.notification_title.sla_missed_resolution',
-      'conversation_reminder' => 'notifications.notification_title.conversation_reminder',
-      'support_case_opened' => 'notifications.notification_title.support_case_opened',
-      'support_case_stale' => 'notifications.notification_title.support_case_stale',
-      'voice_call_missed' => 'notifications.notification_title.voice_call_missed'
-    }
+    # Every type has its title under notifications.notification_title; a new
+    # message where the person takes part reads like one in their own.
+    title_type = notification_type == 'participating_conversation_new_message' ? 'assigned_conversation_new_message' : notification_type
+    return '' unless NOTIFICATION_TYPES.key?(notification_type&.to_sym)
 
-    i18n_key = notification_title_map[notification_type]
-    return '' unless i18n_key
+    i18n_key = "notifications.notification_title.#{title_type}"
     return call_permission_title if secondary_actor.try(:call_permission_reply?)
 
     if %w[conversation_creation voice_call_missed].include?(notification_type)
@@ -120,7 +109,6 @@ class Notification < ApplicationRecord
       I18n.t(i18n_key, display_id: conversation.display_id)
     end
   end
-  # rubocop:enable Metrics/MethodLength
 
   def push_message_body
     case notification_type
@@ -128,7 +116,7 @@ class Notification < ApplicationRecord
       message_body(conversation.messages.first)
     when 'assigned_conversation_new_message', 'participating_conversation_new_message', 'conversation_mention'
       message_body(secondary_actor)
-    when 'conversation_assignment', 'sla_missed_next_response', 'sla_missed_resolution'
+    when 'conversation_assignment', 'sla_missed_next_response', 'sla_missed_resolution', 'conversation_taken_over'
       message_body(last_message)
     when 'conversation_reminder'
       reminder_body(secondary_actor)

@@ -307,7 +307,7 @@
       },
       "CONVERSATION_WORKFLOW": {
         "TITLE": "Conversation workflow",
-        "DESCRIPTION": "What is required before a conversation is resolved."
+        "DESCRIPTION": "Who answers the customer and what is required before a conversation is resolved."
       },
       "INBOXES": {
         "TITLE": "Connections",

@@ -70,6 +70,9 @@ const buildStore = ({
   lastEmail = null,
   typingUsers = [],
   aiActivity = null,
+  // "Só o atribuído responde" is on by default; the tests below that are not
+  // about it answer as if anyone could.
+  accountSettings = { reply_only_assignee: false },
 }) =>
   createStore({
     state: {
@@ -112,7 +115,7 @@ const buildStore = ({
       'draftMessages/get': s => key => s.drafts[key] || '',
       'draftMessages/getReplyEditorMode': s => s.replyEditorMode,
       'accounts/isFeatureEnabledonAccount': () => () => false,
-      'accounts/getAccount': () => () => ({}),
+      'accounts/getAccount': () => () => ({ settings: accountSettings }),
       'portals/allPortals': () => [],
       'integrations/getUIFlags': () => ({ isFetching: false }),
       'conversationTypingStatus/getUserList': () => () => typingUsers,
@@ -130,6 +133,7 @@ const mountWith = ({
   uiSettings,
   signature,
   lastEmail,
+  accountSettings,
 }) => {
   const store = buildStore({
     inbox,
@@ -141,6 +145,7 @@ const mountWith = ({
     uiSettings,
     signature,
     lastEmail,
+    accountSettings,
   });
   const wrapper = shallowMount(ReplyBox, {
     global: {
@@ -162,6 +167,45 @@ const editor = wrapper =>
   wrapper.findComponent({ name: 'WootMessageEditor' }).props();
 
 describe('ReplyBox', () => {
+  describe('only the assignee answers', () => {
+    const lock = wrapper =>
+      wrapper.findComponent({ name: 'ReplyAssignmentLock' });
+
+    it.each([
+      ['nobody has it', { assignee: null }],
+      ['a colleague has it', { assignee: { id: 3, name: 'Ana' } }],
+    ])('leaves only private notes when %s', async (_, meta) => {
+      const { wrapper } = mountWith({
+        inbox: { channel_type: 'Channel::WebWidget' },
+        chat: { meta: { sender: { id: 2 }, assignee_type: 'User', ...meta } },
+        accountSettings: {},
+      });
+      await flushPromises();
+
+      expect(lock(wrapper).exists()).toBe(true);
+      expect(topPanel(wrapper).mode).toBe(REPLY_EDITOR_MODES.NOTE);
+    });
+
+    it('answers the conversation of the person, and opens the reply once they take it', async () => {
+      const { wrapper, store } = mountWith({
+        inbox: { channel_type: 'Channel::WebWidget' },
+        chat: { meta: { sender: { id: 2 }, assignee: null } },
+        accountSettings: { reply_only_assignee: true },
+      });
+      await flushPromises();
+      expect(topPanel(wrapper).mode).toBe(REPLY_EDITOR_MODES.NOTE);
+
+      store.commit('selectChat', {
+        ...store.state.chat,
+        meta: { sender: { id: 2 }, assignee: { id: 7 }, assignee_type: 'User' },
+      });
+      await flushPromises();
+
+      expect(lock(wrapper).exists()).toBe(false);
+      expect(topPanel(wrapper).mode).toBe(REPLY_EDITOR_MODES.REPLY);
+    });
+  });
+
   describe('leaving the conversation', () => {
     it('keeps what was typed just before, within the autosave delay', async () => {
       const { wrapper, store } = mountWith({

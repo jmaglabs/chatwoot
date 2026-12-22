@@ -50,6 +50,10 @@ export const NOTIFICATION_TYPES = [
     label: 'PROFILE_SETTINGS.FORM.NOTIFICATIONS.TYPES.SUPPORT_CASE_STALE',
     value: 'support_case_stale',
   },
+  {
+    label: 'PROFILE_SETTINGS.FORM.NOTIFICATIONS.TYPES.CONVERSATION_TAKEN_OVER',
+    value: 'conversation_taken_over',
+  },
 ];
 
 export const EVENT_TYPES = {

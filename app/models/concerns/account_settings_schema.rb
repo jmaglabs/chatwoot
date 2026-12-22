@@ -28,6 +28,9 @@ module AccountSettingsSchema
         'lead_temperature_auto': { 'type': %w[boolean null] },
         'lead_temperature_hot_days': { 'type': %w[integer null], 'minimum': 1, 'maximum': 90 },
         'lead_temperature_warm_days': { 'type': %w[integer null], 'minimum': 1, 'maximum': 180 },
+        # Who answers the customer (Conversations::ReplyRule). nil = only the assignees; takeover after idle minutes off.
+        'reply_only_assignee': { 'type': %w[boolean null] },
+        'assignee_idle_minutes': { 'type': %w[integer null], 'enum': [15, 30, 60, 120, nil] },
         # Automatic retention (LGPD, Lgpd::Retention). nil = off, 24 months.
         'lgpd_retention_enabled': { 'type': %w[boolean null] },
         'lgpd_retention_months': { 'type': %w[integer null], 'minimum': 6, 'maximum': 120 },

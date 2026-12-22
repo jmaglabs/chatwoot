@@ -124,7 +124,7 @@
       },
       "SAVE": "Salvar",
       "SAVED": "Agente salvo.",
-      "COST": "As respostas usam a chave de IA da conta (Configurações > Agentes de IA) e contam no limite mensal de uso da IA.",
+      "COST": "As respostas usam o provedor de IA escolhido em Configurações da IA › Equipe de IA e contam no limite mensal de uso da IA.",
       "AUDITOR_SETUP": "Critérios e horário",
       "INSTRUCTIONS": "Instruções personalizadas",
       "INSTRUCTIONS_HELP": "Você pode editar: somam às regras fixas acima. Não mudam os limites, a Lista de bloqueio nem a aprovação humana. Cada versão salva fica no Registro de atividades.",

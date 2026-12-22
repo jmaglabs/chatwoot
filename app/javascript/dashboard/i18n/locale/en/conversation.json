@@ -102,6 +102,17 @@
     "API_HOURS_WINDOW": "You can only reply to this conversation within {hours} hours",
     "NOT_ASSIGNED_TO_YOU": "This conversation is not assigned to you. Would you like to assign this conversation to yourself?",
     "ASSIGN_TO_ME": "Assign to me",
+    "REPLY_RULE": {
+      "UNASSIGNED": "Nobody is assigned to this conversation, so only the AI answers. Take it to reply to the customer. Private notes stay free.",
+      "ASSIGNED": "{name} is handling this conversation. To reply, ask {name} to transfer it to you. Private notes stay free.",
+      "ASSIGNED_WITH_IDLE": "{name} is handling this conversation. To reply, ask {name} to transfer it to you, or take it if the customer waits {minutes} min without an answer.",
+      "IDLE": "The customer has waited more than {minutes} min for {name} to answer. You can take the conversation, and {name} gets a notice.",
+      "ADMIN": "{name} is handling this conversation. As an administrator, you can take it to reply; {name} will see it in the history.",
+      "TAKE": "Take",
+      "TAKE_OVER": "Take conversation",
+      "TAKEN": "The conversation is yours now.",
+      "TAKE_FAILED": "Could not take the conversation. Try again."
+    },
     "BOT_HANDOFF_MESSAGE": "This conversation is currently handled by {assigneeName}.",
     "BOT_HANDOFF_FALLBACK_ASSIGNEE": "an AI agent",
     "BOT_HANDOFF_ACTION": "Take over",

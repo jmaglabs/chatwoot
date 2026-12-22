@@ -168,7 +168,8 @@
         "VOICE_CALL_MISSED": "Send email notifications when a call to an inbox of yours is missed",
         "CONVERSATION_REMINDER": "Send email notifications when a reminder is due",
         "SUPPORT_CASE_OPENED": "Send email notifications when the AI opens a case for the team",
-        "SUPPORT_CASE_STALE": "Send email notifications when a case waits for the team without news"
+        "SUPPORT_CASE_STALE": "Send email notifications when a case waits for the team without news",
+        "CONVERSATION_TAKEN_OVER": "Send email notifications when a colleague takes a conversation of mine after the idle time"
       },
       "NOTIFICATIONS": {
         "TITLE": "Notification preferences",
@@ -187,7 +188,8 @@
           "VOICE_CALL_MISSED": "A call to an inbox of yours is missed",
           "CONVERSATION_REMINDER": "You have a reminder for a conversation",
           "SUPPORT_CASE_OPENED": "The AI opened a case for the team",
-          "SUPPORT_CASE_STALE": "A case waits for the team without news"
+          "SUPPORT_CASE_STALE": "A case waits for the team without news",
+          "CONVERSATION_TAKEN_OVER": "A colleague takes your conversation after the idle time"
         },
         "BROWSER_PERMISSION": "Enable push notifications for your browser so you’re able to receive them"
       },
@@ -211,7 +213,8 @@
         "VOICE_CALL_MISSED": "Send push notifications when a call to an inbox of yours is missed",
         "CONVERSATION_REMINDER": "Send push notifications when a reminder is due",
         "SUPPORT_CASE_OPENED": "Send push notifications when the AI opens a case for the team",
-        "SUPPORT_CASE_STALE": "Send push notifications when a case waits for the team without news"
+        "SUPPORT_CASE_STALE": "Send push notifications when a case waits for the team without news",
+        "CONVERSATION_TAKEN_OVER": "Send push notifications when a colleague takes a conversation of mine after the idle time"
       },
       "PROFILE_IMAGE": {
         "LABEL": "Profile Image"

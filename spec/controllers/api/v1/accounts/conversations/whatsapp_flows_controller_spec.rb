@@ -9,7 +9,7 @@ RSpec.describe 'Conversation WhatsApp Flows API', type: :request do
   end
   let(:inbox) { channel.inbox }
   let(:contact) { create(:contact, account: account) }
-  let(:conversation) { create(:conversation, account: account, inbox: inbox, contact: contact) }
+  let(:conversation) { create(:conversation, account: account, inbox: inbox, contact: contact, assignee: agent) }
   let(:url) { "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/whatsapp_flows" }
   let!(:flow) { create(:whatsapp_flow, inbox: inbox, name: 'Cadastro') }
 

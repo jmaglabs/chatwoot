@@ -1,30 +1,70 @@
 <script setup>
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import CrmAiProvider from './Provider.vue';
+import AiSettingsTabs from './AiSettingsTabs.vue';
+import { aiSettingsTab } from './helpers';
 import { ROUTES } from '../../crm/aiAgents/helpers';
+import { ROUTES as AI_TEAM_ROUTES } from '../../crm/aiTeam/helpers';
 
 // Configurações da IA (account admins only; in Settings and in the Agente de IA
-// menu). Each account brings its own key of each provider and of each web search
-// service; it also holds the defaults of the agents. The optional monthly limit and
-// the costs stay in Agente de IA > Custos e uso.
+// menu), in tabs (?tab=): Geral (the keys of the AI providers), Agentes de IA
+// (what new agents start with, language and tone), Equipe de IA (the AI of the
+// team and of the features without an agent), Pesquisa na web and Voz. Each
+// account brings its own keys. What has its own page is only linked: the
+// Serper key (Integrações), the agents themselves, the Equipe de IA agents,
+// the AI of the calls (each inbox) and the limit and costs (Custos e uso).
 const { t } = useI18n();
+const route = useRoute();
 const { accountScopedRoute } = useAccount();
+
+const activeTab = computed(() => aiSettingsTab(route.query));
+
+// Where the rest of each subject lives.
+const POINTERS = {
+  agents: { key: 'AGENTS', name: ROUTES.INDEX },
+  team: { key: 'TEAM', name: AI_TEAM_ROUTES.SETTINGS },
+  voice: { key: 'VOICE', name: 'settings_inbox_list' },
+};
+const pointer = computed(() => POINTERS[activeTab.value]);
 </script>
 
 <template>
   <SettingsLayout>
     <template #header>
-      <BaseSettingsHeader
-        :title="t('CRM_AI.SETTINGS_PAGE.TITLE')"
-        :description="t('CRM_AI.SETTINGS_PAGE.DESCRIPTION')"
-      />
+      <div class="flex flex-col w-full">
+        <BaseSettingsHeader
+          :title="t('CRM_AI.SETTINGS_PAGE.TITLE')"
+          :description="t('CRM_AI.SETTINGS_PAGE.DESCRIPTION')"
+        />
+        <AiSettingsTabs :active="activeTab" />
+      </div>
     </template>
     <template #body>
-      <div class="flex flex-col gap-6 max-w-3xl" data-testid="ai-settings-page">
-        <CrmAiProvider />
+      <div
+        class="flex flex-col gap-6 max-w-3xl min-w-0"
+        data-testid="ai-settings-page"
+        :data-tab="activeTab"
+      >
+        <CrmAiProvider :tab="activeTab" />
+        <p
+          v-if="pointer"
+          class="px-4 py-3 mb-0 rounded-xl text-body-main text-n-slate-12 bg-n-alpha-1 dark:bg-n-solid-1 break-words"
+          :data-testid="`ai-settings-pointer-${activeTab}`"
+        >
+          {{ t(`CRM_AI.SETTINGS_PAGE.POINTERS.${pointer.key}`) }}
+          <router-link
+            :to="accountScopedRoute(pointer.name)"
+            class="font-medium underline"
+            data-testid="ai-settings-pointer-link"
+          >
+            {{ t(`CRM_AI.SETTINGS_PAGE.POINTERS.${pointer.key}_LINK`) }}
+          </router-link>
+        </p>
         <p
           class="text-body-main text-n-slate-11 mb-0 pb-10 break-words"
           data-testid="ai-settings-costs"

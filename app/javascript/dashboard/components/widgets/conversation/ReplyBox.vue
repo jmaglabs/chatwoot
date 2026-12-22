@@ -23,6 +23,7 @@ import ArticleSearchPopover from 'dashboard/routes/dashboard/helpcenter/componen
 import CopilotEditorSection from './CopilotEditorSection.vue';
 import MessageSignatureMissingAlert from './MessageSignatureMissingAlert.vue';
 import ReplyBoxBanner from './ReplyBoxBanner.vue';
+import ReplyAssignmentLock from './ReplyAssignmentLock.vue';
 import ContactBlacklistNotice from 'dashboard/routes/dashboard/conversation/contact/ContactBlacklistNotice.vue';
 import QuotedEmailPreview from './QuotedEmailPreview.vue';
 import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
@@ -70,6 +71,7 @@ import ConversationResolveAttributesModal from 'dashboard/components-next/Conver
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { isFileTypeAllowedForChannel } from 'shared/helpers/FileHelper';
 import { isAIAssigneeType } from 'dashboard/helper/agentHelper';
+import { replyLockOf } from 'dashboard/helper/replyRule';
 
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
@@ -87,6 +89,7 @@ export default {
     AttachmentPreview,
     AudioRecorder,
     ReplyBoxBanner,
+    ReplyAssignmentLock,
     ContactBlacklistNotice,
     EmojiIconPicker,
     MessageSignatureMissingAlert,
@@ -122,9 +125,24 @@ export default {
     const copilot = useCopilotReply();
     const macroExecution = useMacroExecution();
     const { can } = usePolicy();
-    // Without it, the role reads the conversation and writes private notes only.
-    const canReplyToCustomer = computed(() => can('conversation_reply'));
     const selectedChat = useMapGetter('getSelectedChat');
+    const currentUserForRule = useMapGetter('getCurrentUser');
+    const currentAccountId = useMapGetter('getCurrentAccountId');
+    const getAccount = useMapGetter('accounts/getAccount');
+    // "Só o atribuído responde" (Conversations::ReplyRule): only the assignee
+    // answers the customer; ReplyAssignmentLock says why and offers "Assumir".
+    const isReplyLockedByAssignment = computed(
+      () =>
+        !!replyLockOf({
+          settings: getAccount.value(currentAccountId.value)?.settings,
+          chat: selectedChat.value,
+          userId: currentUserForRule.value?.id,
+        })
+    );
+    // Without it, the role reads the conversation and writes private notes only.
+    const canReplyToCustomer = computed(
+      () => can('conversation_reply') && !isReplyLockedByAssignment.value
+    );
     const { isBlacklisted: isContactBlacklisted } = useContactBlacklist(
       () => selectedChat.value?.meta?.sender?.id
     );
@@ -179,6 +197,7 @@ export default {
 
     return {
       canReplyToCustomer,
+      isReplyLockedByAssignment,
       isContactBlacklisted,
       uiSettings,
       isEditorHotKeyEnabled,
@@ -666,6 +685,18 @@ export default {
         }
       },
       immediate: true,
+    },
+    // Taking the conversation (or losing it) changes who answers: open the
+    // reply again when this person may answer, notes only when not.
+    canReplyToCustomer(canReply, couldReply) {
+      if (canReply === couldReply) return;
+      if (!canReply) {
+        this.replyType = REPLY_EDITOR_MODES.NOTE;
+        return;
+      }
+      if (this.isWithinMessagingWindow && !this.isInstagramReplyRestricted) {
+        this.replyType = REPLY_EDITOR_MODES.REPLY;
+      }
     },
     showWhatsappTemplates(isAvailable) {
       if (!isAvailable) this.hideWhatsappTemplatesModal();
@@ -1567,6 +1598,7 @@ export default {
     class="mx-2 mb-2"
     :message="$t('CONTACT_BLACKLIST.REPLY.LOCKED')"
   />
+  <ReplyAssignmentLock v-if="isReplyLockedByAssignment" />
   <ReplyBoxBanner :message="message" :is-on-private-note="isOnPrivateNote" />
   <div class="reply-box" :class="replyBoxClass">
     <ReplyTopPanel

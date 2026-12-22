@@ -25,7 +25,7 @@ export const REASON_TYPES = {
     'participating_conversation_new_message',
   ],
   new_conversation: ['conversation_creation'],
-  assignment: ['conversation_assignment'],
+  assignment: ['conversation_assignment', 'conversation_taken_over'],
   mention: ['conversation_mention'],
   sla: [
     'sla_missed_first_response',
@@ -142,6 +142,11 @@ const REASON_BADGES = {
   // While nobody took the case the card shows "Passada pela IA" (aiHandoff).
   support_case_opened: ['case', 'i-lucide-life-buoy', 'text-n-amber-11'],
   support_case_stale: ['case_stale', 'i-lucide-hourglass', 'text-n-amber-11'],
+  conversation_taken_over: [
+    'taken_over',
+    'i-lucide-user-round-x',
+    'text-n-amber-11',
+  ],
 };
 
 export const reasonBadgeOf = notification => {

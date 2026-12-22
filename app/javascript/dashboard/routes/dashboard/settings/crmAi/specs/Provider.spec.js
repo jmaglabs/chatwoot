@@ -62,9 +62,10 @@ const response = (providers = [OPENAI, ANTHROPIC, GEMINI], settings = {}) => ({
   },
 });
 
-const mountPage = async reply => {
+const mountPage = async (reply, tab) => {
   if (reply) CrmAiAPI.getSettings.mockResolvedValue(reply);
   const wrapper = mount(Provider, {
+    props: tab ? { tab } : {},
     global: { stubs: { Icon: true, Spinner: true } },
   });
   await flushPromises();
@@ -335,17 +336,67 @@ describe('AI settings keys', () => {
     });
   });
 
+  describe('one tab at a time', () => {
+    const sections = wrapper =>
+      [
+        'ai-provider-keys',
+        'ai-agent-defaults',
+        'ai-agentless',
+        'ai-web-search',
+        'ai-voice',
+      ].filter(testId => has(wrapper, testId));
+
+    it.each([
+      [undefined, ['ai-provider-keys']],
+      ['general', ['ai-provider-keys']],
+      ['agents', ['ai-agent-defaults']],
+      ['team', ['ai-agentless']],
+      ['web', ['ai-web-search']],
+      ['voice', ['ai-voice']],
+    ])('tab %s shows only its part', async (tab, expected) => {
+      const wrapper = await mountPage(response([withKey(OPENAI)]), tab);
+      expect(sections(wrapper)).toEqual(expected);
+    });
+
+    it('loads once and keeps what was saved in another tab', async () => {
+      CrmAiAPI.saveKey.mockResolvedValue(
+        response([withKey(OPENAI), withKey(ANTHROPIC)])
+      );
+      const wrapper = await mountPage(response([withKey(OPENAI), ANTHROPIC]));
+      await click(card(wrapper, 'anthropic'), 'ai-provider-add');
+      await input(wrapper, 'ai-provider-key').setValue('ficticia-1234');
+      await submit(wrapper);
+
+      await wrapper.setProps({ tab: 'team' });
+      expect(
+        get(wrapper, 'ai-agentless-provider')
+          .findAll('option')
+          .map(option => option.element.value)
+      ).toEqual(['', 'openai', 'anthropic']);
+      expect(CrmAiAPI.getSettings).toHaveBeenCalledTimes(1);
+    });
+
+    it('warns on every tab when encryption is not set up', async () => {
+      const wrapper = await mountPage(
+        response(undefined, { encryption_available: false }),
+        'voice'
+      );
+      expect(has(wrapper, 'ai-provider-encryption')).toBe(true);
+    });
+  });
+
   describe('inside the Configuração inicial', () => {
     it('shows only the keys and reports each answer of the API', async () => {
       CrmAiAPI.getSettings.mockResolvedValue(response([withKey(OPENAI)]));
       const wrapper = mount(Provider, {
-        props: { showAgentless: false },
+        props: { showAgentless: false, tab: 'team' },
         global: { stubs: { Icon: true, Spinner: true } },
       });
       await flushPromises();
 
       expect(has(wrapper, 'ai-provider-openai')).toBe(true);
       expect(wrapper.html()).not.toContain('ai-agentless');
+      expect(has(wrapper, 'ai-provider-keys')).toBe(true);
       const [[data]] = wrapper.emitted('updated');
       expect(data.provider_status.providers[0].key_present).toBe(true);
     });
@@ -353,7 +404,7 @@ describe('AI settings keys', () => {
 
   describe('features without an agent', () => {
     it('are off, with no fields, while there is no key', async () => {
-      const wrapper = await mountPage();
+      const wrapper = await mountPage(undefined, 'team');
 
       expect(has(wrapper, 'ai-agentless-off')).toBe(true);
       expect(has(wrapper, 'ai-agentless-provider')).toBe(false);
@@ -366,9 +417,10 @@ describe('AI settings keys', () => {
         response(providers, {
           agentless_provider: 'openai',
           agentless_model: 'gpt-6-sol',
-        })
+        }),
+        'team'
       );
-      const wrapper = await mountPage(response(providers));
+      const wrapper = await mountPage(response(providers), 'team');
 
       const provider = get(wrapper, 'ai-agentless-provider');
       expect(
@@ -399,7 +451,8 @@ describe('AI settings keys', () => {
         response([withKey(OPENAI)], {
           agentless_provider: 'openai',
           agentless_model: 'gpt-6-sol',
-        })
+        }),
+        'team'
       );
 
       await get(wrapper, 'ai-agentless-provider').setValue('');
@@ -417,7 +470,8 @@ describe('AI settings keys', () => {
         response([OPENAI, withKey(ANTHROPIC)], {
           agentless_provider: 'openai',
           agentless_model: 'gpt-6-sol',
-        })
+        }),
+        'team'
       );
 
       expect(get(wrapper, 'ai-agentless-without-key').text()).toBe(
@@ -425,23 +479,6 @@ describe('AI settings keys', () => {
       );
       expect(get(wrapper, 'ai-agentless-provider').element.value).toBe(
         'openai'
-      );
-    });
-
-    it('keep what was typed when a key is saved meanwhile', async () => {
-      CrmAiAPI.saveKey.mockResolvedValue(
-        response([withKey(OPENAI), withKey(ANTHROPIC)])
-      );
-      const wrapper = await mountPage(response([withKey(OPENAI), ANTHROPIC]));
-      await get(wrapper, 'ai-agentless-provider').setValue('openai');
-      await get(wrapper, 'ai-agentless-model').setValue('gpt-6-sol');
-
-      await click(card(wrapper, 'anthropic'), 'ai-provider-add');
-      await input(wrapper, 'ai-provider-key').setValue('ficticia-1234');
-      await submit(wrapper);
-
-      expect(get(wrapper, 'ai-agentless-model').element.value).toBe(
-        'gpt-6-sol'
       );
     });
   });

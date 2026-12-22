@@ -1,6 +1,9 @@
 class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::Conversations::BaseController
+  include ReplyRuleGuard
+
   before_action :ensure_api_inbox, only: :update
   before_action -> { require_team_permission!('conversation_reply') }, only: [:create, :destroy, :retry], unless: :private_note?
+  before_action :ensure_reply_allowed!, only: :create, if: :reply_to_customer?
 
   def index
     @messages = message_finder.perform
@@ -57,6 +60,12 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   end
 
   private
+
+  # A public answer: an incoming message (API inboxes) is the customer's, and
+  # a type the builder does not know is refused by it.
+  def reply_to_customer?
+    !private_note? && ['', 'outgoing', 'template'].include?(params[:message_type].to_s)
+  end
 
   # Notes stay inside the team: who does not answer the customer can still write them.
   def private_note?
