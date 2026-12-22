@@ -1,9 +1,16 @@
-import { shallowMount } from '@vue/test-utils';
+import { flushPromises, shallowMount } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import ConfigurationPage from '../ConfigurationPage.vue';
 import SmtpSettings from '../../SmtpSettings.vue';
 import WebhookUrlField from '../../components/WebhookUrlField.vue';
 import WhatsappSecretField from '../../components/WhatsappSecretField.vue';
+import WhatsappMetaAppField from '../../components/WhatsappMetaAppField.vue';
+import InboxHealthAPI from 'dashboard/api/inboxHealth';
+import { useAlert } from 'dashboard/composables';
+
+vi.mock('dashboard/api/inboxHealth', () => ({
+  default: { updateMetaApp: vi.fn() },
+}));
 
 vi.mock('dashboard/composables', () => ({
   useAlert: vi.fn(),
@@ -16,6 +23,10 @@ vi.mock('dashboard/composables/useWhatsappEmbeddedSignup', () => ({
 }));
 
 const routerPush = vi.fn();
+const storeActions = {
+  'inboxes/getItem': vi.fn(),
+  'inboxes/updateInbox': vi.fn(),
+};
 
 const mountComponent = inbox =>
   shallowMount(ConfigurationPage, {
@@ -26,10 +37,12 @@ const mountComponent = inbox =>
           getters: {
             'globalConfig/isOnChatwootCloud': () => true,
           },
+          actions: storeActions,
         }),
       ],
       mocks: {
-        $t: key => key,
+        $t: (key, values) =>
+          values ? `${key} ${JSON.stringify(values)}` : key,
         $route: { params: { accountId: '1' } },
         $router: { push: routerPush },
       },
@@ -39,6 +52,9 @@ const mountComponent = inbox =>
         },
         NextButton: {
           template: '<button><slot /></button>',
+        },
+        Banner: {
+          template: '<div><slot /></div>',
         },
         'woot-code': true,
         'woot-input': true,
@@ -259,5 +275,135 @@ describe('ConfigurationPage', () => {
     expect(wrapper.find('[data-test-id="inbox-flows-link"]').exists()).toBe(
       false
     );
+  });
+
+  describe('App ID and app secret of a manual WhatsApp Cloud inbox', () => {
+    const manualInbox = {
+      id: 6,
+      channel_type: 'Channel::Whatsapp',
+      provider: 'whatsapp_cloud',
+      app_secret_configured: true,
+      provider_config: { source: 'manual_setup_v2' },
+    };
+
+    const typeSecretAndSave = async (wrapper, appId) => {
+      wrapper
+        .findComponent(WhatsappMetaAppField)
+        .vm.$emit('update:modelValue', appId);
+      await wrapper.setData({ whatsAppAppSecret: 'fake-typed-secret' });
+      await wrapper.vm.updateWhatsAppAppSecret();
+      await flushPromises();
+    };
+
+    beforeEach(() => {
+      InboxHealthAPI.updateMetaApp.mockReset();
+      useAlert.mockReset();
+      storeActions['inboxes/getItem'].mockReset();
+      storeActions['inboxes/updateInbox'].mockReset();
+    });
+
+    it('shows the App ID field before the app secret', () => {
+      const wrapper = mountComponent(manualInbox);
+
+      expect(wrapper.findComponent(WhatsappMetaAppField).props('inboxId')).toBe(
+        6
+      );
+    });
+
+    it('does not show the App ID field for embedded signup inboxes', () => {
+      const wrapper = mountComponent({
+        ...manualInbox,
+        provider_config: { source: 'embedded_signup' },
+      });
+
+      expect(wrapper.findComponent(WhatsappMetaAppField).exists()).toBe(false);
+    });
+
+    it('saves the secret only after Meta confirms it belongs to the App ID', async () => {
+      InboxHealthAPI.updateMetaApp.mockResolvedValue({
+        data: { app_id: '3003', app_name: 'App QA', secret_matches: true },
+      });
+      const wrapper = mountComponent(manualInbox);
+
+      await typeSecretAndSave(wrapper, '3003');
+
+      expect(InboxHealthAPI.updateMetaApp).toHaveBeenCalledWith(6, {
+        app_id: '3003',
+        app_secret: 'fake-typed-secret',
+      });
+      expect(storeActions['inboxes/updateInbox']).not.toHaveBeenCalled();
+      expect(storeActions['inboxes/getItem']).toHaveBeenCalled();
+      expect(wrapper.vm.whatsAppAppSecret).toBe('');
+      expect(useAlert).toHaveBeenCalledWith(
+        'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_APP_SECRET_CHECKED {"app":"App QA (ID 3003)"}'
+      );
+    });
+
+    it('says the secret is not of the app, whose it is, and can use that app', async () => {
+      InboxHealthAPI.updateMetaApp.mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: {
+            error: 'secret_mismatch',
+            app: { id: '3003', name: 'App QA' },
+            owner: { id: '4004', name: 'Outro app' },
+          },
+        },
+      });
+      const wrapper = mountComponent(manualInbox);
+
+      await typeSecretAndSave(wrapper, '3003');
+
+      const banner = wrapper.get('[data-test-id="app-secret-mismatch"]');
+      expect(banner.text()).toContain(
+        'WHATSAPP_APP_SECRET_MISMATCH {"app":"App QA (ID 3003)"}'
+      );
+      expect(banner.text()).toContain(
+        'WHATSAPP_APP_SECRET_OWNER {"owner":"Outro app (ID 4004)"}'
+      );
+      expect(wrapper.vm.whatsAppAppSecret).toBe('fake-typed-secret');
+
+      InboxHealthAPI.updateMetaApp.mockResolvedValueOnce({
+        data: { app_id: '4004', app_name: 'Outro app', secret_matches: true },
+      });
+      await wrapper
+        .get('[data-testid="app-secret-use-owner"]')
+        .trigger('click');
+      await flushPromises();
+
+      expect(InboxHealthAPI.updateMetaApp).toHaveBeenLastCalledWith(6, {
+        app_id: '4004',
+        app_secret: 'fake-typed-secret',
+      });
+      expect(
+        wrapper.find('[data-test-id="app-secret-mismatch"]').exists()
+      ).toBe(false);
+    });
+
+    it('saves nothing and says so when Meta does not answer', async () => {
+      InboxHealthAPI.updateMetaApp.mockRejectedValueOnce({
+        response: { status: 503, data: { error: 'meta_unavailable' } },
+      });
+      const wrapper = mountComponent(manualInbox);
+
+      await typeSecretAndSave(wrapper, '3003');
+
+      expect(useAlert).toHaveBeenCalledWith(
+        'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_APP_SECRET_META_UNAVAILABLE'
+      );
+      expect(wrapper.vm.whatsAppAppSecret).toBe('fake-typed-secret');
+    });
+
+    it('saves the secret as before when no App ID is known', async () => {
+      const wrapper = mountComponent(manualInbox);
+
+      await typeSecretAndSave(wrapper, '');
+
+      expect(InboxHealthAPI.updateMetaApp).not.toHaveBeenCalled();
+      expect(storeActions['inboxes/updateInbox']).toHaveBeenCalled();
+      expect(
+        wrapper.find('[data-test-id="app-secret-needs-app-id"]').exists()
+      ).toBe(true);
+    });
   });
 });

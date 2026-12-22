@@ -1548,7 +1548,27 @@
         "COPY": "Copy",
         "COPIED": "Copied",
         "ERROR": "Could not load this value. Try again."
-      }
+      },
+      "WHATSAPP_META_APP_TITLE": "Meta app ID (App ID)",
+      "WHATSAPP_META_APP_SUBHEADER": "The Meta app that sends the events of this number (Meta for Developers › App settings › Basic). The app secret below must belong to this app.",
+      "WHATSAPP_META_APP_PLACEHOLDER": "E.g. 1234567890123456",
+      "WHATSAPP_META_APP_SAVE": "Save App ID",
+      "WHATSAPP_META_APP_FROM_TOKEN": "Read from the token of this inbox. Save it to keep it.",
+      "WHATSAPP_META_APP_SAVED": "Saved in this inbox.",
+      "WHATSAPP_META_APP_NAME": "App: {name}",
+      "WHATSAPP_META_APP_TOKEN_OTHER": "The token of this inbox belongs to the app {app}, not to the saved App ID.",
+      "WHATSAPP_META_APP_LOAD_ERROR": "Could not read the Meta app now. You can type the App ID.",
+      "WHATSAPP_META_APP_INVALID": "The App ID has only numbers.",
+      "WHATSAPP_META_APP_SAVE_SUCCESS": "App ID saved.",
+      "WHATSAPP_META_APP_SAVE_ERROR": "Could not save the App ID. Try again.",
+      "WHATSAPP_META_APP_SECRET_MATCHES": "The saved app secret belongs to this app.",
+      "WHATSAPP_META_APP_SECRET_NOT_MATCHES": "The saved app secret does not belong to this app. Save the right one below.",
+      "WHATSAPP_APP_SECRET_MISMATCH": "This app secret does not belong to the app {app}. Nothing was saved.",
+      "WHATSAPP_APP_SECRET_OWNER": "It belongs to the app {owner}, also subscribed to this WhatsApp account.",
+      "WHATSAPP_APP_SECRET_USE_OWNER": "Use the app {owner}",
+      "WHATSAPP_APP_SECRET_META_UNAVAILABLE": "Meta did not answer to check the secret. Nothing was saved; try again in a few moments.",
+      "WHATSAPP_APP_SECRET_CHECKED": "App secret checked and saved: it belongs to the app {app}.",
+      "WHATSAPP_APP_SECRET_NEEDS_APP_ID": "Fill in the App ID above to check the secret before saving."
     },
     "HELP_CENTER": {
       "LABEL": "Help Center",
@@ -2149,7 +2169,8 @@
       },
       "LAST_FAILURE": {
         "LABEL": "Last refused event",
-        "NONE": "No refused event."
+        "NONE": "No refused event.",
+        "COUNT": "Refused since the last accepted one: {count}"
       },
       "FAILURE_REASONS": {
         "invalid_signature": "Invalid signature: the app secret does not match",
@@ -2163,7 +2184,8 @@
         "app_secret_missing": "Save the app secret in Connection details so the events can be checked and processed.",
         "reauthorization_required": "Connect the number again with Meta (Connection details).",
         "inactive_number": "This number is turned off in this inbox, so its events are ignored.",
-        "inactive_account": "This account is turned off, so its events are ignored."
+        "inactive_account": "This account is turned off, so its events are ignored.",
+        "signature_missing": "The event arrived without the Meta signature. Check that only Meta calls the address above and click Test now."
       },
       "LEVELS": {
         "phone_number": "address of the number",
@@ -2177,29 +2199,52 @@
           "LABEL": "Webhook address at Meta",
           "ok": "Meta sends the events to this server ({level}).",
           "not_configured": "No webhook address at Meta. Register the address above in the Meta app (WhatsApp › Configuration), with the verify token from Connection details.",
-          "other_address": "Meta sends the events to another address ({level}): {url}. Replace it with the address above."
+          "other_address": "Meta sends the events to another address ({level}): {url}. Replace it with the address above.",
+          "other_app": "The token of this inbox does not show the webhook address, but events arrive here: some app of the WhatsApp account points to this server. See below which one."
         },
         "waba_subscription": {
           "LABEL": "App subscribed to the WhatsApp account",
           "ok": "Subscribed: {apps}.",
-          "not_subscribed": "No app is subscribed to this WhatsApp account, so Meta sends nothing. Connect the number again or subscribe the app to the account at Meta."
+          "not_subscribed": "No app is subscribed to this WhatsApp account, so Meta sends nothing. Connect the number again or subscribe the app to the account at Meta.",
+          "app_not_subscribed": "The app of this inbox ({app}) is not subscribed to this WhatsApp account. Subscribed: {apps}.",
+          "POINTING": "Points to this server: {apps}.",
+          "MARKERS": {
+            "saved": "app of this inbox",
+            "points_here": "points here",
+            "points_elsewhere": "points to another address",
+            "points_unknown": "address not visible"
+          }
         },
         "app_secret": {
           "LABEL": "App secret",
-          "ok": "The app secret saved in this inbox matches the app.",
-          "missing": "The inbox has no app secret yet. Without it the events cannot be checked.",
-          "mismatch": "The app secret saved in this inbox is not the one of the app of this connection, so Meta events are refused. Copy the right one from Meta for Developers › App settings › Basic and save it in Connection details.",
-          "app_unknown": "Could not find out which Meta app this connection uses."
+          "ok": "The app secret saved in this inbox belongs to the app {app}.",
+          "missing": "The inbox has no app secret of the app {app} yet. Without it the events cannot be checked.",
+          "mismatch": "The app secret saved in this inbox does not belong to the app {app}, so Meta events are refused. Copy the right one from Meta for Developers › App settings › Basic and save it in Connection details.",
+          "app_unknown": "Could not find out which Meta app this inbox uses. Fill in the App ID in Connection details.",
+          "OWNER": "The saved secret belongs to the app {owner}."
         },
         "app_fields": {
           "LABEL": "Webhook fields of the app",
           "ok": "The \"messages\" field is subscribed.",
           "missing_fields": "Missing field: {missing}. In Meta for Developers › WhatsApp › Configuration › Webhook fields, subscribe \"messages\".",
           "no_webhook": "The app has no WhatsApp webhook. In Meta for Developers › WhatsApp › Configuration, register the address above and subscribe \"messages\".",
-          "app_unknown": "Not checked: the app of this connection is unknown.",
+          "app_unknown": "Not checked: the App ID of this inbox is unknown.",
           "secret_missing": "Not checked: the inbox has no app secret.",
-          "secret_mismatch": "Not checked: the app secret does not match."
+          "secret_mismatch": "Not checked: the app secret does not match.",
+          "other_address": "The app webhook points to another address: {url}. Replace it with the address above."
         }
+      },
+      "WAIT": "Wait {seconds} s",
+      "TOO_MANY": "The test at Meta runs at most once every 30 seconds per inbox. Try again in {seconds} s.",
+      "APP": "Meta app checked: {app}.",
+      "APP_SOURCES": {
+        "saved": "saved in this inbox",
+        "token": "read from the token of this inbox",
+        "installation": "app of this installation"
+      },
+      "FAILURE_DETAILS": {
+        "secret_mismatch": "Signature does not match: wrong app secret",
+        "signature_missing": "Arrived without the Meta signature"
       }
     }
   }

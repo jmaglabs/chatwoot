@@ -30,6 +30,17 @@ class InboxHealthAPI extends ApiClient {
     });
   }
 
+  // Conexão e segurança › App ID da Meta. Never returns any secret.
+  getMetaApp(inboxId) {
+    return axios.get(`${this.url}/${inboxId}/whatsapp_meta_app`);
+  }
+
+  // { app_id, app_secret? }: the secret is saved only when Meta confirms it
+  // belongs to app_id (422 secret_mismatch otherwise).
+  updateMetaApp(inboxId, params) {
+    return axios.patch(`${this.url}/${inboxId}/whatsapp_meta_app`, params);
+  }
+
   registerWebhook(inboxId) {
     return axios.post(`${this.url}/${inboxId}/register_webhook`);
   }

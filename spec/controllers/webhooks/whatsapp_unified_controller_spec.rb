@@ -194,8 +194,18 @@ RSpec.describe 'Webhooks::WhatsappUnifiedController', type: :request do
 
         expect(response).to have_http_status(:unauthorized)
         expect(activity[:last_event]).to be_nil
-        expect(activity[:last_failure]).to include(reason: 'invalid_signature', field: 'messages')
+        expect(activity[:last_failure]).to include(reason: 'invalid_signature', field: 'messages', detail: 'secret_mismatch', count: 1)
         expect(activity.to_s).not_to include('segredo')
+        expect(activity.to_s).not_to include('sha256=invalid')
+      end
+
+      it 'tells when Meta sent no signature at all' do
+        body = payload_with({ id: 'waba-a', changes: [change_for(channel_a, field: 'messages')] }).to_json
+
+        post_unified(body)
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(activity[:last_failure]).to include(reason: 'invalid_signature', detail: 'signature_missing')
       end
     end
 

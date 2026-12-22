@@ -87,7 +87,16 @@ class Webhooks::WhatsappUnifiedController < ActionController::API
   end
 
   def note_refusal(part, reason)
-    Whatsapp::WebhookActivity.new(part.channel).record_refused(reason, part.field) if part.channel.present?
+    return if part.channel.blank?
+
+    detail = signature_refusal_detail if reason == 'invalid_signature'
+    Whatsapp::WebhookActivity.new(part.channel).record_refused(reason, part.field, detail: detail)
+  end
+
+  # Only which kind of mismatch, shown in "Verificar webhook"; neither the header nor any secret is kept.
+  def signature_refusal_detail
+    signature = request.headers[META_SIGNATURE_HEADER]
+    signature.to_s.start_with?(META_SIGNATURE_PREFIX) ? 'secret_mismatch' : 'signature_missing'
   end
 
   def accepted_webhooks

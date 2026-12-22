@@ -19,6 +19,8 @@ import WhatsappBusinessManagementToken from './WhatsappBusinessManagementToken.v
 import HmacSecretKey from './components/HmacSecretKey.vue';
 import WebhookUrlField from '../components/WebhookUrlField.vue';
 import WhatsappSecretField from '../components/WhatsappSecretField.vue';
+import WhatsappMetaAppField from '../components/WhatsappMetaAppField.vue';
+import InboxHealthAPI from 'dashboard/api/inboxHealth';
 import WahaConnection from '../channels/waha/WahaConnection.vue';
 import { WHATSAPP_WEB_PROVIDER_NAMES } from 'shared/constants/whatsappWeb';
 
@@ -27,6 +29,7 @@ export default {
     SettingsFieldSection,
     WebhookUrlField,
     WhatsappSecretField,
+    WhatsappMetaAppField,
     SettingsToggleSection,
     SettingsAccordion,
     ImapSettings,
@@ -55,6 +58,9 @@ export default {
       allowMobileWebview: false,
       whatsAppInboxAPIKey: '',
       whatsAppAppSecret: '',
+      metaAppId: '',
+      appSecretMismatch: null,
+      isSavingAppSecret: false,
       isSyncingTemplates: false,
       allowedDomains: '',
       isUpdatingAllowedDomains: false,
@@ -85,6 +91,12 @@ export default {
     maskedWhatsAppApiKey() {
       const lastDigits = this.inbox.api_key_last_digits;
       return lastDigits ? `••••••••${lastDigits}` : '••••••••';
+    },
+    appSecretMismatchApp() {
+      return this.appLabel(this.appSecretMismatch?.app);
+    },
+    appSecretMismatchOwner() {
+      return this.appLabel(this.appSecretMismatch?.owner);
     },
     isWhatsAppAppSecretMissing() {
       return !this.inbox.app_secret_configured;
@@ -208,7 +220,62 @@ export default {
         useAlert(this.$t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'));
       }
     },
+    appLabel(app) {
+      if (!app?.id) return '';
+      return app.name ? `${app.name} (ID ${app.id})` : `ID ${app.id}`;
+    },
+    // With an App ID the secret is saved only when Meta confirms it belongs to
+    // that app; without one it is saved as before (nothing to check against).
     async updateWhatsAppAppSecret() {
+      const appId = (this.metaAppId || '').trim();
+      if (!appId) {
+        await this.saveWhatsAppAppSecretUnchecked();
+        return;
+      }
+      this.isSavingAppSecret = true;
+      this.appSecretMismatch = null;
+      try {
+        const { data } = await InboxHealthAPI.updateMetaApp(this.inbox.id, {
+          app_id: appId,
+          app_secret: this.whatsAppAppSecret,
+        });
+        this.whatsAppAppSecret = '';
+        this.$refs.metaAppField?.apply?.(data);
+        await this.$store.dispatch('inboxes/getItem', this.inbox.id);
+        useAlert(
+          this.$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_APP_SECRET_CHECKED', {
+            app: this.appLabel({ id: data.app_id, name: data.app_name }),
+          })
+        );
+      } catch (error) {
+        const body = error?.response?.data || {};
+        if (body.error === 'secret_mismatch') {
+          this.appSecretMismatch = body;
+        } else if (body.error === 'meta_unavailable') {
+          useAlert(
+            this.$t(
+              'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_APP_SECRET_META_UNAVAILABLE'
+            )
+          );
+        } else if (body.error === 'invalid_app_id') {
+          useAlert(
+            this.$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_META_APP_INVALID')
+          );
+        } else {
+          useAlert(this.$t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'));
+        }
+      } finally {
+        this.isSavingAppSecret = false;
+      }
+    },
+    // The secret typed belongs to another app of the WhatsApp account: use it.
+    async useAppSecretOwner() {
+      const ownerId = this.appSecretMismatch?.owner?.id;
+      if (!ownerId) return;
+      this.metaAppId = ownerId;
+      await this.updateWhatsAppAppSecret();
+    },
+    async saveWhatsAppAppSecretUnchecked() {
       try {
         const payload = {
           id: this.inbox.id,
@@ -523,6 +590,20 @@ export default {
         </SettingsFieldSection>
         <SettingsFieldSection
           v-if="isManualWhatsAppCloud"
+          :label="$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_META_APP_TITLE')"
+          :help-text="
+            $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_META_APP_SUBHEADER')
+          "
+        >
+          <WhatsappMetaAppField
+            ref="metaAppField"
+            :key="inbox.id"
+            v-model="metaAppId"
+            :inbox-id="inbox.id"
+          />
+        </SettingsFieldSection>
+        <SettingsFieldSection
+          v-if="isManualWhatsAppCloud"
           :label="$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_APP_SECRET_TITLE')"
           :help-text="
             $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_APP_SECRET_SUBHEADER')
@@ -556,7 +637,9 @@ export default {
               "
             />
             <NextButton
-              :disabled="v$.whatsAppAppSecret.$invalid"
+              :disabled="v$.whatsAppAppSecret.$invalid || isSavingAppSecret"
+              :is-loading="isSavingAppSecret"
+              data-testid="whatsapp-app-secret-save"
               @click="updateWhatsAppAppSecret"
             >
               {{
@@ -564,6 +647,58 @@ export default {
               }}
             </NextButton>
           </div>
+          <p
+            v-if="!metaAppId"
+            class="mt-2 mb-0 text-label-small text-n-slate-11 break-words"
+            data-test-id="app-secret-needs-app-id"
+          >
+            {{
+              $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_APP_SECRET_NEEDS_APP_ID')
+            }}
+          </p>
+          <Banner
+            v-if="appSecretMismatch"
+            color="ruby"
+            class="mt-3"
+            data-test-id="app-secret-mismatch"
+          >
+            <div class="flex flex-col gap-2 min-w-0">
+              <span class="break-words">
+                {{
+                  $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_APP_SECRET_MISMATCH', {
+                    app: appSecretMismatchApp,
+                  })
+                }}
+              </span>
+              <template v-if="appSecretMismatchOwner">
+                <span class="break-words">
+                  {{
+                    $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_APP_SECRET_OWNER', {
+                      owner: appSecretMismatchOwner,
+                    })
+                  }}
+                </span>
+                <NextButton
+                  sm
+                  faded
+                  ruby
+                  class="self-start max-w-full !h-auto min-h-8 py-1.5"
+                  data-testid="app-secret-use-owner"
+                  :disabled="isSavingAppSecret"
+                  @click="useAppSecretOwner"
+                >
+                  <span class="whitespace-normal text-start break-words">
+                    {{
+                      $t(
+                        'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_APP_SECRET_USE_OWNER',
+                        { owner: appSecretMismatchOwner }
+                      )
+                    }}
+                  </span>
+                </NextButton>
+              </template>
+            </div>
+          </Banner>
         </SettingsFieldSection>
       </template>
       <WhatsappBusinessManagementToken
