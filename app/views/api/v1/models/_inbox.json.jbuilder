@@ -87,6 +87,7 @@ end
 json.medium resource.channel.try(:medium) if resource.twilio?
 if resource.twilio?
   json.content_templates resource.channel.try(:content_templates)
+  json.content_templates_last_updated resource.channel.try(:content_templates_last_updated)
   if Current.account_user&.administrator?
     json.auth_token resource.channel.try(:auth_token)
     json.account_sid resource.channel.try(:account_sid)
@@ -166,6 +167,7 @@ json.bot_name resource.channel.try(:bot_name) if resource.telegram?
 if resource.whatsapp?
   message_templates = resource.channel.try(:message_templates)
   json.message_templates message_templates.is_a?(Array) ? message_templates : []
+  json.message_templates_last_updated resource.channel.try(:message_templates_last_updated)
   # Flows deleted in Chatwoot: their templates (Flow button) leave the template pickers.
   if resource.channel.try(:provider) == 'whatsapp_cloud'
     json.removed_whatsapp_flow_ids WhatsappFlow.removed.where(inbox_id: resource.id).pluck(:flow_id)
