@@ -84,6 +84,8 @@ module Redis::RedisKeys
   WHATSAPP_CALLS_LAST_EVENT = 'WHATSAPP_CALLS_LAST_EVENT::%<channel_id>s'.freeze
   # Last webhook Meta delivered to a WhatsApp Cloud inbox and the last one refused (Conexão e segurança › Verificar webhook).
   WHATSAPP_WEBHOOK_ACTIVITY = 'WHATSAPP_WEBHOOK_ACTIVITY::%<channel_id>s'.freeze
+  # Holds back a new "Testar agora" of the same inbox for a few seconds (Meta query budget).
+  WHATSAPP_WEBHOOK_CHECK_LOCK = 'WHATSAPP_WEBHOOK_CHECK_LOCK::%<channel_id>s'.freeze
   # Holds back re-checking a token that cannot send through a Messaging account.
   WHATSAPP_MESSAGING_ACCOUNT_DENIED = 'WHATSAPP_MESSAGING_ACCOUNT_DENIED::%<channel_id>s::%<access_digest>s'.freeze
 

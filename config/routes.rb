@@ -555,6 +555,7 @@ Rails.application.routes.draw do
             end
             resource :whatsapp_secret, only: [:show], controller: 'inboxes/whatsapp_secrets'
             resource :whatsapp_webhook_check, only: [:show], controller: 'inboxes/whatsapp_webhook_checks'
+            resource :whatsapp_meta_app, only: [:show, :update], controller: 'inboxes/whatsapp_meta_apps'
             resource :twilio_voice_ai_test, only: [:create], controller: 'inboxes/twilio_voice_ai_tests' do
               post :finish
             end

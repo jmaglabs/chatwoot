@@ -29,4 +29,20 @@ describe Whatsapp::AppWebhookQueries do
 
     expect { api_client.fetch_app_subscriptions('3003', 'wrong') }.to raise_error(/App webhook subscriptions fetch failed: .*"code":190/)
   end
+
+  it 'confirms the app secret with the app token' do
+    stub_request(:get, 'https://graph.facebook.com/v22.0/3003')
+      .with(query: { fields: 'id,name', access_token: '3003|fake_secret' })
+      .to_return(status: 200, body: { id: '3003', name: 'App QA' }.to_json, headers: { 'Content-Type' => 'application/json' })
+
+    expect(api_client.fetch_app_with_secret('3003', 'fake_secret')).to eq('id' => '3003', 'name' => 'App QA')
+  end
+
+  it 'raises with the Meta error body when the secret is not the one of the app' do
+    stub_request(:get, 'https://graph.facebook.com/v22.0/3003')
+      .with(query: hash_including({}))
+      .to_return(status: 400, body: { error: { message: 'Invalid OAuth access token signature.', code: 190 } }.to_json)
+
+    expect { api_client.fetch_app_with_secret('3003', 'wrong') }.to raise_error(/App fetch with app token failed: .*"code":190/)
+  end
 end

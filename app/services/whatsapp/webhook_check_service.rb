@@ -3,9 +3,11 @@
 # perform(live: false) only reads what this server saw: the last webhook Meta delivered and the last one refused
 # (Whatsapp::WebhookActivity). perform(live: true) also asks Meta, read only, without sending any message:
 # - callback: where Meta sends the events of this number (number, WhatsApp account or app address);
-# - waba_subscription: whether an app is subscribed to the WhatsApp account (subscribed_apps);
-# - app_secret / app_fields: with the app token (app id + the inbox app secret), the fields of the app webhook.
-#   Meta refusing that token means the app secret saved in the inbox is not the one of the app.
+# - waba_subscription: which apps are subscribed to the WhatsApp account (subscribed_apps), which one points to
+#   this server and whether the App ID of the inbox is one of them;
+# - app_secret: whether the secret saved in the inbox belongs to the App ID (app token); when not, which subscribed
+#   app it belongs to;
+# - app_fields: with the app token, the webhook address and the fields of that app.
 #
 # Each check has a status: ok, warning, error or unknown (Meta did not answer). No token or secret is returned.
 class Whatsapp::WebhookCheckService
@@ -13,31 +15,59 @@ class Whatsapp::WebhookCheckService
   # A refusal older than this no longer makes the state "error" on its own.
   FAILURE_WINDOW = 7.days
   REQUIRED_FIELDS = %w[messages].freeze
-  # Meta codes for an app token that does not match the app (wrong secret).
-  APP_TOKEN_ERROR_CODES = [100, 101, 102, 190].freeze
+  MAX_APPS = 10
 
   def initialize(channel)
     @channel = channel
     @api_client = Whatsapp::FacebookApiClient.new(provider_config['api_key'])
+    @identity = Whatsapp::MetaAppIdentity.new(channel, api_client: @api_client)
   end
 
   def perform(live: false)
-    activity = Whatsapp::WebhookActivity.new(@channel).read
+    @activity = Whatsapp::WebhookActivity.new(@channel).read
     checks = live ? live_checks : []
-    {
-      state: state(activity, checks),
+    result = {
+      state: state(@activity, checks),
       checked_at: live ? Time.current.iso8601 : nil,
       callback_url: @channel.webhook_url,
-      last_event: activity[:last_event],
-      last_failure: activity[:last_failure],
+      last_event: @activity[:last_event],
+      last_failure: @activity[:last_failure],
       checks: checks
     }
+    live ? result.merge(app: @app.compact) : result
   end
 
   private
 
   def live_checks
-    [callback_check, subscription_check, *app_checks]
+    @app = @identity.current
+    @secret = @identity.app_secret
+    @secret_result = @identity.secret_check(@app[:id], @secret) if @app[:id] && @secret
+    @app[:name] ||= @secret_result&.dig(:name)
+    @subscription = load_subscription
+    [callback_check, subscription_check, app_secret_check, app_fields_check]
+  end
+
+  def secret_ok?
+    @secret_result&.dig(:matches) == true
+  end
+
+  # The app webhook (object whatsapp_business_account) of the App ID, only readable with its secret.
+  def load_subscription
+    return unless secret_ok?
+
+    data = @api_client.fetch_app_subscriptions(@app[:id], @secret).fetch('data', [])
+    data.find { |item| item['object'] == 'whatsapp_business_account' } || {}
+  rescue StandardError => e
+    e
+  end
+
+  def subscribed_apps
+    @subscribed_apps ||= @identity.subscribed_apps
+  end
+
+  def ours?(url)
+    url.present? && @channel.accepted_webhook_urls.include?(url)
   end
 
   def state(activity, checks)
@@ -71,12 +101,38 @@ class Whatsapp::WebhookCheckService
     configuration = @api_client.fetch_phone_number(provider_config['phone_number_id'], fields: 'webhook_configuration')
                                .fetch('webhook_configuration', {}) || {}
     level, url = effective_callback(configuration)
-    return check(:callback, 'error', reason: 'not_configured') if url.blank?
+    return callback_without_address if url.blank?
     return check(:callback, 'ok', level: level, url: url) if @channel.accepted_webhook_urls.include?(url)
 
     check(:callback, 'error', reason: 'other_address', level: level, url: url)
   rescue StandardError => e
     meta_failure(:callback, e)
+  end
+
+  # The token shows no address, yet the app webhook of the App ID or another subscribed app may point here.
+  def callback_without_address
+    return check(:callback, 'ok', level: 'application', url: @subscription['callback_url']) if subscription_points_here?
+
+    pointing = apps_pointing_here
+    return check(:callback, 'ok', level: 'whatsapp_business_account', url: @channel.webhook_url) if pointing.any?
+    return check(:callback, 'warning', reason: 'other_app') if events_arrive?
+
+    check(:callback, 'error', reason: 'not_configured')
+  end
+
+  def subscription_points_here?
+    @subscription.is_a?(Hash) && ours?(@subscription['callback_url'])
+  end
+
+  def apps_pointing_here
+    subscribed_apps.select { |app| ours?(app[:override_url]) }
+  rescue StandardError
+    []
+  end
+
+  # Meta reached this server lately, accepted or refused: some app points here.
+  def events_arrive?
+    [@activity[:last_event], @activity[:last_failure]].any? { |entry| recent?(entry, FAILURE_WINDOW) }
   end
 
   # The number address wins over the WhatsApp account one, which wins over the app one.
@@ -90,57 +146,77 @@ class Whatsapp::WebhookCheckService
   end
 
   def subscription_check
-    apps = @api_client.fetch_subscribed_apps(provider_config['business_account_id']).fetch('data', [])
-    names = apps.filter_map { |app| app.dig('whatsapp_business_api_data', 'name').presence }
+    apps = subscribed_apps
     return check(:waba_subscription, 'error', reason: 'not_subscribed') if apps.empty?
 
-    check(:waba_subscription, 'ok', apps: names.first(5))
+    listed = apps.first(MAX_APPS).map { |app| app_entry(app) }
+    details = subscription_details(listed)
+    return check(:waba_subscription, 'warning', reason: 'app_not_subscribed', **details) if saved_app_missing?(listed)
+
+    check(:waba_subscription, 'ok', **details)
   rescue StandardError => e
     meta_failure(:waba_subscription, e)
   end
 
-  def app_checks
-    app_id = token_app_id
-    return [check(:app_secret, 'unknown', reason: 'app_unknown'), check(:app_fields, 'unknown', reason: 'app_unknown')] if app_id.blank?
-
-    secret = app_secret
-    return [check(:app_secret, 'warning', reason: 'missing'), check(:app_fields, 'unknown', reason: 'secret_missing')] if secret.blank?
-
-    subscriptions = @api_client.fetch_app_subscriptions(app_id, secret).fetch('data', [])
-    [check(:app_secret, 'ok'), app_fields_check(subscriptions)]
-  rescue StandardError => e
-    return [check(:app_secret, 'error', reason: 'mismatch'), check(:app_fields, 'unknown', reason: 'secret_mismatch')] if app_token_refused?(e)
-
-    [meta_failure(:app_secret, e), check(:app_fields, 'unknown', reason: 'meta_error')]
+  def subscription_details(listed)
+    pointing = listed.select { |app| app[:points_here] == true }.pluck(:name).compact
+    { apps: listed, pointing: pointing.presence, app_id: @app[:id], app_name: @app[:name] }
   end
 
-  def app_fields_check(subscriptions)
-    subscription = subscriptions.find { |item| item['object'] == 'whatsapp_business_account' }
-    return check(:app_fields, 'error', reason: 'no_webhook', missing: REQUIRED_FIELDS) if subscription.blank?
-
-    fields = Array(subscription['fields']).filter_map { |field| field.is_a?(Hash) ? field['name'] : field }.uniq
-    missing = REQUIRED_FIELDS - fields
-    details = { fields: fields.first(30), callback_url: subscription['callback_url'], active: subscription['active'] != false }
-    return check(:app_fields, 'error', reason: 'missing_fields', missing: missing, **details) if missing.any?
-
-    check(:app_fields, 'ok', **details)
+  def saved_app_missing?(listed)
+    @app[:id].present? && listed.none? { |app| app[:saved] }
   end
 
-  def token_app_id
-    @api_client.fetch_token_app['id'].presence
+  # points_here: true or false when known (app webhook read with the secret, or a WhatsApp account override), nil otherwise.
+  def app_entry(app)
+    saved = app[:id].present? && app[:id] == @app[:id]
+    points = if app[:override_url].present? then ours?(app[:override_url])
+             elsif saved && @subscription.is_a?(Hash) then ours?(@subscription['callback_url'])
+             end
+    { id: app[:id], name: app[:name], saved: saved, points_here: points }
+  end
+
+  def app_secret_check
+    return check(:app_secret, 'unknown', reason: 'app_unknown') if @app[:id].blank?
+    return check(:app_secret, 'warning', reason: 'missing', **app_details) if @secret.blank?
+    return check(:app_secret, 'ok', **app_details) if secret_ok?
+    return check(:app_secret, 'unknown', reason: 'meta_error') if @secret_result[:matches].nil?
+
+    check(:app_secret, 'error', reason: 'mismatch', owner: secret_owner, **app_details)
+  end
+
+  def secret_owner
+    return if @identity.embedded?
+
+    @identity.secret_owner(@secret, subscribed_apps, except: @app[:id])
   rescue StandardError
     nil
   end
 
-  # Embedded signup inboxes use the app of this installation; manual ones the secret typed by the customer.
-  def app_secret
-    return GlobalConfigService.load('WHATSAPP_APP_SECRET', nil).presence if provider_config['source'] == 'embedded_signup'
-
-    provider_config['app_secret'].presence
+  def app_details
+    { app_id: @app[:id], app_name: @app[:name], app_source: @app[:source] }
   end
 
-  def app_token_refused?(error)
-    APP_TOKEN_ERROR_CODES.include?(meta_error(error)&.dig('code'))
+  def app_fields_check
+    return check(:app_fields, 'unknown', reason: 'app_unknown') if @app[:id].blank?
+    return check(:app_fields, 'unknown', reason: 'secret_missing') if @secret.blank?
+    return check(:app_fields, 'unknown', reason: secret_ok? ? 'meta_error' : 'secret_mismatch') if @subscription.nil?
+    return meta_failure(:app_fields, @subscription) if @subscription.is_a?(StandardError)
+
+    subscription_fields_check(@subscription)
+  end
+
+  def subscription_fields_check(subscription)
+    return check(:app_fields, 'error', reason: 'no_webhook', missing: REQUIRED_FIELDS, app_name: @app[:name]) if subscription.blank?
+
+    fields = Array(subscription['fields']).filter_map { |field| field.is_a?(Hash) ? field['name'] : field }.uniq
+    missing = REQUIRED_FIELDS - fields
+    details = { fields: fields.first(30), url: subscription['callback_url'], active: subscription['active'] != false,
+                app_name: @app[:name] }
+    return check(:app_fields, 'error', reason: 'other_address', **details) unless ours?(subscription['callback_url'])
+    return check(:app_fields, 'error', reason: 'missing_fields', missing: missing, **details) if missing.any?
+
+    check(:app_fields, 'ok', **details)
   end
 
   def meta_failure(key, error)
@@ -148,12 +224,8 @@ class Whatsapp::WebhookCheckService
     check(key, 'unknown', reason: 'meta_error', message: message.presence)
   end
 
-  # Only the error Meta returned in the body; the raw exception may carry the request address.
   def meta_error(error)
-    body = error.message.to_s[/\{.*\}/m]
-    body && JSON.parse(body)['error']
-  rescue JSON::ParserError
-    nil
+    Whatsapp::MetaAppIdentity.meta_error(error)
   end
 
   def check(key, status, **details)

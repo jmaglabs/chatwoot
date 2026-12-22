@@ -19,6 +19,23 @@ RSpec.describe Whatsapp::WebhookActivity do
     expect(Redis::Alfred.ttl(format(Redis::Alfred::WHATSAPP_WEBHOOK_ACTIVITY, channel_id: channel.id))).to be > 29.days.to_i
   end
 
+  it 'keeps why the signature did not match and how many refusals came since the last accepted webhook' do
+    activity.record_refused('invalid_signature', 'messages', detail: 'secret_mismatch')
+    activity.record_refused('invalid_signature', 'messages', detail: 'secret_mismatch')
+
+    expect(activity.read[:last_failure]).to include(detail: 'secret_mismatch', count: 2)
+
+    activity.record_accepted('messages')
+    activity.record_refused('invalid_signature', 'statuses', detail: 'signature_missing')
+    expect(activity.read[:last_failure]).to include(detail: 'signature_missing', count: 1)
+  end
+
+  it 'keeps only known details' do
+    activity.record_refused('invalid_signature', 'messages', detail: 'sha256=abc')
+
+    expect(activity.read[:last_failure]).not_to have_key(:detail)
+  end
+
   it 'ignores reasons that are not about this inbox' do
     activity.record_refused('unknown_number', 'messages')
 
