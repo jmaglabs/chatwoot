@@ -102,6 +102,7 @@ const channelKey = computed(() => {
     'Channel::Line': 'LINE',
     'Channel::Sms': 'SMS',
     'Channel::TwilioSms': 'SMS',
+    'Channel::TwilioVoice': 'TWILIO_VOICE',
     'Channel::Tiktok': 'TIKTOK',
     'Channel::TwitterProfile': 'TWITTER',
   };

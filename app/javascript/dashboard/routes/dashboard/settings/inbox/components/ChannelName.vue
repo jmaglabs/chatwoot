@@ -30,6 +30,7 @@ const i18nMap = {
   'Channel::Api': 'API',
   'Channel::Instagram': 'INSTAGRAM',
   'Channel::Tiktok': 'TIKTOK',
+  'Channel::TwilioVoice': 'TWILIO_VOICE',
 };
 
 const twilioChannelName = () => {
@@ -46,7 +47,8 @@ const readableChannelName = computed(() => {
   if (props.channelType === 'Channel::TwilioSms') {
     return twilioChannelName();
   }
-  return t(`INBOX_MGMT.CHANNELS.${i18nMap[props.channelType]}`);
+  // A type missing from the map shows a generic name, never a raw key.
+  return t(`INBOX_MGMT.CHANNELS.${i18nMap[props.channelType] || 'UNKNOWN'}`);
 });
 </script>
 
