@@ -17,7 +17,14 @@
 
 export const NAV_HUB_ROUTE = 'nav_hub';
 
-export const NAV_HUBS = ['service', 'crm', 'ai', 'analysis', 'settings'];
+export const NAV_HUBS = [
+  'service',
+  'crm',
+  'marketing',
+  'ai',
+  'analysis',
+  'settings',
+];
 
 export const NAV_HUB_ITEMS = [
   // Service
@@ -189,14 +196,6 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'crm',
     section: 'SALES_DAY',
-    key: 'ADS',
-    icon: 'i-lucide-badge-dollar-sign',
-    route: 'crm_ads',
-    activeOn: ['crm_ad'],
-  },
-  {
-    hub: 'crm',
-    section: 'SALES_DAY',
     key: 'COMPANIES',
     icon: 'i-lucide-building-2',
     route: 'companies_dashboard_index',
@@ -210,42 +209,6 @@ export const NAV_HUB_ITEMS = [
     key: 'BLACKLIST',
     icon: 'i-lucide-shield-ban',
     route: 'contacts_blacklist_index',
-  },
-  {
-    hub: 'crm',
-    section: 'SALES_DAY',
-    key: 'CAMPAIGNS',
-    icon: 'i-lucide-megaphone',
-    route: 'campaigns_whatsapp_index',
-    activeOn: [
-      'campaigns_whatsapp_new',
-      'campaigns_whatsapp_edit',
-      'campaigns_whatsapp_analytics',
-    ],
-  },
-  {
-    hub: 'crm',
-    section: 'SALES_DAY',
-    key: 'CAMPAIGNS_LIVE_CHAT',
-    icon: 'i-lucide-message-square-dot',
-    route: 'campaigns_livechat_index',
-  },
-  {
-    hub: 'crm',
-    section: 'SALES_DAY',
-    key: 'CAMPAIGNS_SMS',
-    icon: 'i-lucide-smartphone',
-    route: 'campaigns_sms_index',
-  },
-  {
-    // Administrators only (the route says so): one message or a follow-up
-    // for the cards of a funnel, started by hand.
-    hub: 'crm',
-    section: 'SALES_DAY',
-    key: 'CRM_CAMPAIGNS',
-    icon: 'i-lucide-send',
-    route: 'crm_campaigns',
-    activeOn: ['crm_campaign_new', 'crm_campaign', 'crm_campaign_edit'],
   },
   {
     hub: 'crm',
@@ -277,21 +240,6 @@ export const NAV_HUB_ITEMS = [
     route: 'crm_lead_rules',
   },
   {
-    // Token, ad costs and conversion events: what Anúncios and Campanhas read.
-    hub: 'crm',
-    section: 'SALES_PREP',
-    key: 'META_CAPI',
-    icon: 'i-lucide-target',
-    route: 'meta_capi_settings',
-  },
-  {
-    hub: 'crm',
-    section: 'SALES_PREP',
-    key: 'GOOGLE_ADS',
-    icon: 'i-lucide-badge-dollar-sign',
-    route: 'google_ads_settings',
-  },
-  {
     hub: 'crm',
     section: 'SALES_PREP',
     key: 'IMPORTS',
@@ -312,6 +260,100 @@ export const NAV_HUB_ITEMS = [
     key: 'CUSTOM_ATTRIBUTES',
     icon: 'i-lucide-code',
     route: 'attributes_list',
+  },
+
+  // Marketing: everything that brings people in, gathered in one page. Each
+  // card opens the screen that already exists; nothing is configured twice.
+  {
+    hub: 'marketing',
+    section: 'MARKETING_ADS',
+    key: 'ADS',
+    icon: 'i-lucide-badge-dollar-sign',
+    route: 'crm_ads',
+    activeOn: ['crm_ad'],
+  },
+  {
+    // Token, ad costs and conversion events: what Anúncios and Campanhas read.
+    hub: 'marketing',
+    section: 'MARKETING_ADS',
+    key: 'META_CAPI',
+    icon: 'i-lucide-target',
+    route: 'meta_capi_settings',
+  },
+  {
+    hub: 'marketing',
+    section: 'MARKETING_ADS',
+    key: 'GOOGLE_ADS',
+    icon: 'i-lucide-badge-dollar-sign',
+    route: 'google_ads_settings',
+  },
+  {
+    // Each campaign has its own report (analytics), lit by this card.
+    hub: 'marketing',
+    section: 'MARKETING_CAMPAIGNS',
+    key: 'CAMPAIGNS',
+    icon: 'i-lucide-megaphone',
+    route: 'campaigns_whatsapp_index',
+    activeOn: [
+      'campaigns_whatsapp_new',
+      'campaigns_whatsapp_edit',
+      'campaigns_whatsapp_analytics',
+    ],
+  },
+  {
+    hub: 'marketing',
+    section: 'MARKETING_CAMPAIGNS',
+    key: 'CAMPAIGNS_LIVE_CHAT',
+    icon: 'i-lucide-message-square-dot',
+    route: 'campaigns_livechat_index',
+  },
+  {
+    hub: 'marketing',
+    section: 'MARKETING_CAMPAIGNS',
+    key: 'CAMPAIGNS_SMS',
+    icon: 'i-lucide-smartphone',
+    route: 'campaigns_sms_index',
+  },
+  {
+    // Administrators only (the route says so): one message or a follow-up
+    // for the cards of a funnel, started by hand.
+    hub: 'marketing',
+    section: 'MARKETING_CAMPAIGNS',
+    key: 'CRM_CAMPAIGNS',
+    icon: 'i-lucide-send',
+    route: 'crm_campaigns',
+    activeOn: ['crm_campaign_new', 'crm_campaign', 'crm_campaign_edit'],
+  },
+  {
+    // Also in the service hub, which lights its screen.
+    hub: 'marketing',
+    section: 'MARKETING_CAMPAIGNS',
+    key: 'WHATSAPP_TEMPLATES',
+    icon: 'i-lucide-layout-template',
+    route: 'settings_templates',
+  },
+  {
+    // Also in the CRM hub (next to the lead rules), which lights its screen.
+    hub: 'marketing',
+    section: 'MARKETING_CAPTURE',
+    key: 'LEAD_SOURCES',
+    icon: 'i-lucide-radio-tower',
+    route: 'crm_lead_sources',
+  },
+  {
+    hub: 'marketing',
+    section: 'MARKETING_CAPTURE',
+    key: 'WHATSAPP_FLOWS',
+    icon: 'i-lucide-workflow',
+    route: 'settings_whatsapp_flows',
+  },
+  {
+    hub: 'marketing',
+    section: 'MARKETING_CAPTURE',
+    key: 'HELP_CENTER',
+    icon: 'i-lucide-library-big',
+    route: 'portals_index',
+    params: { navigationPath: 'portals_articles_index' },
   },
 
   // Equipe de IA: the Central de IA (also on the floating button of every
