@@ -221,6 +221,13 @@ onMounted(() => load(1));
             {{ row.summary }}
           </p>
           <p
+            v-if="row.kind === 'settings' && row.instructions"
+            class="p-2 m-0 text-xs whitespace-pre-wrap break-words rounded bg-n-alpha-1 text-n-slate-12"
+            data-testid="ai-team-activity-instructions"
+          >
+            {{ row.instructions }}
+          </p>
+          <p
             v-if="row.result?.notice"
             class="m-0 text-xs text-n-slate-11"
             data-testid="ai-team-activity-notice"

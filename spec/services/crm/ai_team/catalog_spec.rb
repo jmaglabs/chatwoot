@@ -11,7 +11,14 @@ RSpec.describe Crm::AiTeam::Catalog do
 
   it 'lists every agent and which are available in this version' do
     expect(described_class::AGENTS.keys).to eq(CrmAiTeamAgent::KINDS)
-    expect(described_class.available_kinds).to eq(%w[analyst prospector qualifier supervisor organizer trainer])
+    expect(described_class.available_kinds).to eq(%w[analyst prospector qualifier supervisor organizer trainer auditor])
+  end
+
+  it 'keeps the Auditor out of the Central and lists who takes custom instructions' do
+    expect(described_class.chat?('auditor')).to be(false)
+    expect(described_class.chat?('analyst')).to be(true)
+    expect(described_class.allowed?(account_user(agent), 'auditor')).to be(false)
+    expect(CrmAiTeamAgent::KINDS.select { |kind| described_class.instructions?(kind) }).to eq(%w[analyst qualifier auditor])
   end
 
   it 'marks the Supervisor, the Organizador and the Treinador as suggest-only' do
@@ -58,7 +65,8 @@ RSpec.describe Crm::AiTeam::Catalog do
     expect(described_class.permission_label('qualifier')).to eq('contact_view,contact_edit')
   end
 
-  it 'leaves out the agents switched off' do
+  it 'leaves out the agents switched off and the Auditor' do
+    CrmAiAuditSetting.for!(account).update!(enabled: true)
     expect(described_class.usable_kinds(account_user(admin))).to eq(%w[analyst prospector qualifier supervisor organizer trainer])
 
     CrmAiTeamAgent.create!(account: account, kind: 'analyst', enabled: false)

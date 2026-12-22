@@ -57,6 +57,10 @@
         "NAME": "Treinador",
         "DESCRIPTION": "Lê as conversas e sugere itens para a base de conhecimento e respostas rápidas."
       },
+      "AUDITOR": {
+        "NAME": "Auditor",
+        "DESCRIPTION": "Avalia o atendimento uma vez por dia com os critérios que um administrador escrever e mostra as notas em Uso e auditoria da IA."
+      },
       "ASSISTANT": {
         "NAME": "Assistente da conversa ({'@'}IA)"
       }
@@ -113,7 +117,17 @@
       "SAVE": "Salvar",
       "SAVED": "Agente salvo.",
       "COST": "As respostas usam a chave de IA da conta (Configurações > Agentes de IA) e contam no limite mensal de uso da IA.",
-      "SUGGEST_ONLY": "Só sugere: lista o que achou e abre a tela certa; quem muda é uma pessoa."
+      "SUGGEST_ONLY": "Só sugere: lista o que achou e abre a tela certa; quem muda é uma pessoa.",
+      "AUDITOR_NOTE": "Não responde na Central de IA e não muda nada: só avalia e dá notas. Ligar ou desligar aqui liga ou desliga a auditoria diária. Só administradores mudam o Auditor.",
+      "AUDITOR_SETUP": "Critérios e horário",
+      "INSTRUCTIONS": "Instruções personalizadas",
+      "INSTRUCTIONS_HELP": "Somam às regras do agente. Não mudam os limites, a Lista de bloqueio nem a aprovação humana. Cada versão salva fica no Registro de atividades.",
+      "INSTRUCTIONS_PLACEHOLDER": "Ex.: chame os clientes de \"associados\" e cite sempre o prazo de resposta.",
+      "INSTRUCTIONS_COUNT": "{count} de {max} caracteres",
+      "INSTRUCTIONS_TOO_LONG": "Texto acima do limite de {max} caracteres.",
+      "INSTRUCTIONS_SAVE": "Salvar instruções",
+      "INSTRUCTIONS_RESET": "Voltar ao padrão",
+      "INSTRUCTIONS_FIXED": "Segue regras fixas, sem usar a IA, então não tem instruções personalizadas."
     },
     "ACTIVITY": {
       "TITLE": "Registro de atividades",
@@ -130,7 +144,8 @@
         "PROPOSAL": "Proposta",
         "ACTION": "Ação",
         "NOTE": "Nota na conversa",
-        "SCHEDULE": "Agendamento"
+        "SCHEDULE": "Agendamento",
+        "SETTINGS": "Configuração"
       },
       "STATUSES": {
         "DONE": "Feito",

@@ -7,14 +7,19 @@
 # acts:       it proposes or runs actions (autonomy applies); false = read only.
 # suggests:   with acts false, it lists what to do and opens the screens, but
 #             changes nothing (the settings show "Só sugere" instead of the levels).
+# instructions: it writes with the AI, so the Instruções personalizadas of an
+#             administrator go into its prompt; the others follow fixed rules.
+# chat:       false = not asked in the Central de IA (the Auditor works on its
+#             own, once a day, with the criteria of the audit).
 module Crm::AiTeam::Catalog
   AGENTS = {
-    'analyst' => { permission: 'report_manage', available: true, acts: false },
+    'analyst' => { permission: 'report_manage', available: true, acts: false, instructions: true },
     'prospector' => { permission: 'contact_edit', available: true, acts: true },
-    'qualifier' => { permission: %w[contact_view contact_edit], available: true, acts: true },
+    'qualifier' => { permission: %w[contact_view contact_edit], available: true, acts: true, instructions: true },
     'supervisor' => { permission: 'attendance_view', available: true, acts: false, suggests: true },
     'organizer' => { permission: %w[contact_view contact_edit], available: true, acts: false, suggests: true },
-    'trainer' => { permission: 'administrator', available: true, acts: false, suggests: true }
+    'trainer' => { permission: 'administrator', available: true, acts: false, suggests: true },
+    'auditor' => { permission: 'administrator', available: true, acts: false, instructions: true, chat: false }
   }.freeze
 
   module_function
@@ -36,6 +41,15 @@ module Crm::AiTeam::Catalog
     AGENTS.select { |_kind, info| info[:available] }.keys
   end
 
+  # Whether the Central de IA asks it (all but the Auditor).
+  def chat?(kind)
+    AGENTS.key?(kind.to_s) && info(kind)[:chat] != false
+  end
+
+  def instructions?(kind)
+    AGENTS.dig(kind.to_s, :instructions) == true
+  end
+
   # Whether this person may ask the agent (whatever it is switched on or not).
   def allowed?(account_user, kind)
     return false if account_user.nil? || !AGENTS.key?(kind.to_s)
@@ -45,9 +59,10 @@ module Crm::AiTeam::Catalog
     permissions.exclude?('administrator') && permissions.all? { |permission| account_user.allowed?(permission) }
   end
 
-  # Agents this person can use now: in this version, switched on and allowed.
+  # Agents this person can ask now in the Central: in this version, switched
+  # on and allowed.
   def usable_kinds(account_user)
     agents = CrmAiTeamAgent.all_for(account_user.account).index_by(&:kind)
-    available_kinds.select { |kind| agents[kind].enabled? && allowed?(account_user, kind) }
+    available_kinds.select { |kind| chat?(kind) && agents[kind].enabled? && allowed?(account_user, kind) }
   end
 end

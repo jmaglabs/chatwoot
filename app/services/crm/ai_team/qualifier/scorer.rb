@@ -50,7 +50,8 @@ class Crm::AiTeam::Qualifier::Scorer
   def system_prompt
     company = Crm::Ai::CompanyFacts.new(@account).section ||
               "## Company\nNo description of the company yet: judge by how clear and active the lead is."
-    format(SYSTEM, language: language, company: company)
+    [format(SYSTEM, language: language, company: company),
+     CrmAiTeamAgent.instructions_section(@account, 'qualifier')].compact.join("\n")
   end
 
   def language

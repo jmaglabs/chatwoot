@@ -47,4 +47,81 @@ RSpec.describe 'CRM AI team agents API', type: :request do
     expect(response).to have_http_status(:unauthorized)
     expect(CrmAiTeamAgent.count).to eq(0)
   end
+
+  describe 'the Auditor' do
+    it 'shows the switch of the daily audit and stays out of the Central' do
+      get path, headers: admin.create_new_auth_token
+
+      auditor = response.parsed_body['payload'].find { |row| row['kind'] == 'auditor' }
+      expect(auditor).to include('enabled' => false, 'chat' => false, 'instructions' => true, 'acts' => false, 'allowed' => true)
+    end
+
+    it 'switches the daily audit on and off, keeping its criteria' do
+      patch "#{path}/auditor", params: { enabled: true }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['enabled']).to be(true)
+      expect(CrmAiAuditSetting.find_by(account: account).enabled).to be(true)
+      criteria = CrmAiAuditCriterion.where(account_id: account.id).pluck(:id)
+      expect(criteria.size).to eq(5)
+
+      patch "#{path}/auditor", params: { enabled: false }, headers: admin.create_new_auth_token, as: :json
+      expect(CrmAiAuditSetting.find_by(account: account).enabled).to be(false)
+      expect(CrmAiAuditCriterion.where(account_id: account.id).pluck(:id)).to eq(criteria)
+    end
+
+    it 'follows a switch made on the audit page' do
+      CrmAiAuditSetting.for!(account).update!(enabled: true)
+
+      get path, headers: admin.create_new_auth_token
+
+      expect(response.parsed_body['payload'].find { |row| row['kind'] == 'auditor' }['enabled']).to be(true)
+    end
+
+    it 'is changed by administrators only, as the audit' do
+      role = create(:custom_role, account: account, permissions: %w[ai_agent_manage])
+      agent.account_users.find_by(account: account).update!(custom_role: role)
+
+      patch "#{path}/auditor", params: { enabled: true }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(CrmAiAuditSetting.find_by(account: account)).to be_nil
+    end
+  end
+
+  describe 'custom instructions' do
+    it 'saves them, logs each version and goes back to the default' do
+      patch "#{path}/analyst", params: { custom_instructions: 'Compare sempre com a semana passada.' },
+                               headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('custom_instructions' => 'Compare sempre com a semana passada.', 'max_instructions' => 2_000)
+      activity = CrmAiTeamActivity.last
+      expect(activity).to have_attributes(agent_kind: 'analyst', kind: 'settings', status: 'done', user_id: admin.id,
+                                          summary: I18n.t('crm_ai_team.instructions.saved'))
+      expect(activity.payload['instructions']).to eq('Compare sempre com a semana passada.')
+
+      patch "#{path}/analyst", params: { custom_instructions: '' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(CrmAiTeamAgent.for(account, 'analyst').custom_instructions).to eq('')
+      expect(CrmAiTeamActivity.last).to have_attributes(kind: 'settings', summary: I18n.t('crm_ai_team.instructions.reset'))
+      expect(CrmAiTeamActivity.last.payload['instructions']).to eq('')
+    end
+
+    it 'does not log a save that leaves them the same' do
+      patch "#{path}/analyst", params: { enabled: false }, headers: admin.create_new_auth_token, as: :json
+
+      expect(CrmAiTeamActivity.count).to eq(0)
+    end
+
+    it 'refuses them for an agent of fixed rules and when too long' do
+      patch "#{path}/prospector", params: { custom_instructions: 'Só clínicas.' }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_team.errors.no_instructions'))
+
+      patch "#{path}/qualifier", params: { custom_instructions: 'x' * 2_001 }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(CrmAiTeamActivity.count).to eq(0)
+    end
+  end
 end

@@ -16,9 +16,11 @@ module CrmAiTeamJson
   def ai_team_agent_json(agent, account_user)
     kind = agent.kind
     info = Crm::AiTeam::Catalog.info(kind)
-    { kind: kind, enabled: agent.enabled, autonomy: agent.autonomy, daily_limit: agent.daily_limit,
+    { kind: kind, enabled: agent.switched_on?, autonomy: agent.autonomy, daily_limit: agent.daily_limit,
       monthly_limit: agent.monthly_limit, business_hours_only: agent.business_hours_only,
       available: Crm::AiTeam::Catalog.available?(kind), acts: info[:acts], suggests: info[:suggests] == true,
+      chat: Crm::AiTeam::Catalog.chat?(kind), instructions: Crm::AiTeam::Catalog.instructions?(kind),
+      custom_instructions: agent.custom_instructions.to_s, max_instructions: CrmAiTeamAgent::MAX_INSTRUCTIONS,
       permission: Crm::AiTeam::Catalog.permission_label(kind),
       allowed: Crm::AiTeam::Catalog.allowed?(account_user, kind) }
   end
@@ -36,7 +38,14 @@ module CrmAiTeamJson
       conversation_display_id: conversations[activity.conversation_id],
       user: user && { id: user.id, name: user.available_name }, decided_by: decider && { id: decider.id, name: decider.available_name },
       decided_at: activity.decided_at&.to_i, created_at: activity.created_at.to_i,
-      proposal: ai_team_proposal_json(activity), result: ai_team_result_json(activity) }
+      proposal: ai_team_proposal_json(activity), result: ai_team_result_json(activity) }.merge(ai_team_instructions_json(activity))
+  end
+
+  # A change of the Instruções personalizadas: the saved version ("" = back to the default).
+  def ai_team_instructions_json(activity)
+    return {} unless activity.kind == 'settings'
+
+    { instructions: activity.payload['instructions'].to_s }
   end
 
   # What a proposal offers (the companies the Prospector found, the leads the Qualificador scored or

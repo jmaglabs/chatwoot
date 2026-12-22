@@ -1037,9 +1037,11 @@ en:
       supervisor: 'Service supervisor'
       organizer: 'CRM organizer'
       trainer: 'Trainer'
+      auditor: 'Auditor'
       assistant: 'Conversation assistant'
     unusable:
       unknown_agent: 'This AI team agent does not exist.'
+      not_in_chat: '%{agent} is not asked in the AI Central: it rates the service once a day with the audit criteria. See its results in AI usage and audit.'
       coming_soon: '%{agent} is not available yet. For now you can ask the Analyst about the numbers of the account.'
       agent_off: '%{agent} is switched off for this account. An administrator can switch it on in Settings > AI team.'
       not_allowed: 'Your role does not allow you to ask %{agent}. Ask an administrator if you need it.'
@@ -1047,8 +1049,12 @@ en:
       question_blank: 'Write a question.'
       question_long: 'The question can have at most %{count} characters.'
       too_many_schedules: 'You can have at most %{count} daily schedules. Turn one off to add another.'
+      no_instructions: 'This agent follows fixed rules and does not use the AI, so it has no custom instructions.'
       not_allowed: 'Your role does not allow this.'
       already_decided: 'This proposal was already approved or discarded. Refresh the page.'
+    instructions:
+      saved: 'Custom instructions saved'
+      reset: 'Custom instructions back to the default (none)'
     actions:
       open_reports: 'Open reports'
       schedule_daily: 'Schedule every day at %{hour}:00'

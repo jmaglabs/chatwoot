@@ -36,7 +36,9 @@
 # answer, proposal or action of an agent.
 #   kind:   answer (it answered a question), proposal (it proposes an action
 #           a person approves), action (it acted alone, within its autonomy),
-#           note (@IA in a conversation), schedule (a daily report it delivered).
+#           note (@IA in a conversation), schedule (a daily report it delivered),
+#           settings (an administrator changed its Instruções personalizadas:
+#           payload instructions holds the saved version, "" = back to the default).
 #   status: done, proposed (waiting for a person), approved (a person approved
 #           and it ran), rejected, failed, blocked (the AI could not run).
 # payload holds what the action needs (ids, counts, the search that found the
@@ -45,7 +47,7 @@ class CrmAiTeamActivity < ApplicationRecord
   # "assistant" is the AI asked with @IA in a conversation: not one of the agents.
   ASSISTANT = 'assistant'.freeze
   AGENT_KINDS = (CrmAiTeamAgent::KINDS + [ASSISTANT]).freeze
-  KINDS = %w[answer proposal action note schedule].freeze
+  KINDS = %w[answer proposal action note schedule settings].freeze
   STATUSES = %w[done proposed approved rejected failed blocked].freeze
   # What counts against the daily and monthly limits of an agent: actions that ran.
   COUNTED_STATUSES = %w[done approved].freeze

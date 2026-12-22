@@ -73,6 +73,14 @@ RSpec.describe Crm::AiTeam::Central do
     expect(CrmAiTeamActivity.last.status).to eq('blocked')
   end
 
+  it 'explains that the Auditor is not asked in the Central' do
+    answer = central(admin).ask(thread_of(admin), 'Audite o atendimento de ontem', agent_kind: 'auditor')
+
+    expect(answer).to have_attributes(agent_kind: 'auditor', status: 'blocked', error_code: 'not_in_chat')
+    expect(answer.content).to eq(I18n.t('crm_ai_team.unusable.not_in_chat', agent: I18n.t('crm_ai_team.agents.auditor')))
+    expect(analyst).not_to have_received(:answer)
+  end
+
   it 'follows the role of the person and the switch of the agent' do
     answer = central(agent).ask(thread_of(agent), 'Quantas conversas?', agent_kind: 'analyst')
     expect(answer).to have_attributes(status: 'blocked', error_code: 'not_allowed')
