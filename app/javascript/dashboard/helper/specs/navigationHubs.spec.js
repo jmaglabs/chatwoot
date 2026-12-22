@@ -33,6 +33,7 @@ describe('navigationHubs', () => {
       'SALES_PREP',
     ]);
     expect(hubSections('ai').map(s => s.section)).toEqual([
+      'AI_TEAM',
       'AI_BUILD',
       'AI_WATCH',
     ]);

@@ -1,0 +1,377 @@
+<script setup>
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+import { useAlert } from 'dashboard/composables';
+import { useAccount } from 'dashboard/composables/useAccount';
+import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
+import {
+  AiTeamAgentsAPI,
+  AiTeamSchedulesAPI,
+  AiTeamThreadsAPI,
+} from 'dashboard/api/crmAiTeam';
+import Button from 'dashboard/components-next/button/Button.vue';
+import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import {
+  AGENT_KINDS,
+  agentNameKey,
+  apiError,
+  isKnownAction,
+  mergeMessages,
+} from '../helpers';
+
+// One chat of the Central de IA: the messages, the buttons of each answer and
+// the box to ask. Used by the Central page and by the floating panel.
+const props = defineProps({
+  // null: a new chat, created on the first question.
+  threadId: { type: Number, default: null },
+  compact: { type: Boolean, default: false },
+});
+const emit = defineEmits(['thread', 'scheduled']);
+
+const { t } = useI18n();
+const router = useRouter();
+const { accountScopedRoute } = useAccount();
+const { formatMessage } = useMessageFormatter();
+
+const MAX_LENGTH = 2000;
+
+const agents = ref([]);
+const aiReady = ref(true);
+const messages = ref([]);
+const isLoading = ref(false);
+const hasError = ref(false);
+const isAsking = ref(false);
+const question = ref('');
+// '' = Automático: the Central picks the agent by the words of the question.
+const agentKind = ref('');
+const runningAction = ref('');
+const list = ref(null);
+
+const usableAgents = computed(() =>
+  AGENT_KINDS.map(kind => agents.value.find(agent => agent.kind === kind))
+    .filter(agent => agent?.available && agent.enabled && agent.allowed)
+    .map(agent => agent.kind)
+);
+const agentsLoaded = ref(false);
+const hasNoAgent = computed(
+  () => agentsLoaded.value && usableAgents.value.length === 0
+);
+const canAsk = computed(
+  () =>
+    !isAsking.value &&
+    !hasNoAgent.value &&
+    question.value.trim().length > 0 &&
+    question.value.length <= MAX_LENGTH
+);
+const examples = computed(() => [
+  t('CRM_AI_TEAM.EXAMPLE_1'),
+  t('CRM_AI_TEAM.EXAMPLE_2'),
+  t('CRM_AI_TEAM.EXAMPLE_3'),
+]);
+
+// eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+const agentName = kind => (agentNameKey(kind) ? t(agentNameKey(kind)) : '');
+const actionsOf = message => (message.actions || []).filter(isKnownAction);
+const html = content => formatMessage(content || '', false, false);
+
+const scrollToEnd = async () => {
+  await nextTick();
+  if (list.value) list.value.scrollTop = list.value.scrollHeight;
+};
+
+const loadAgents = async () => {
+  try {
+    const { data } = await AiTeamAgentsAPI.get();
+    agents.value = data.payload || [];
+    aiReady.value = data.ai_ready !== false;
+  } catch (error) {
+    agents.value = [];
+  } finally {
+    agentsLoaded.value = true;
+  }
+};
+
+// Only the latest load may change the screen (switching chats quickly).
+let lastLoad = 0;
+// The chat just created by the first question: it is already on the screen.
+let createdId = null;
+const loadThread = async () => {
+  lastLoad += 1;
+  const request = lastLoad;
+  hasError.value = false;
+  if (props.threadId && props.threadId === createdId) {
+    createdId = null;
+    return;
+  }
+  if (!props.threadId) {
+    messages.value = [];
+    return;
+  }
+  isLoading.value = true;
+  try {
+    const { data } = await AiTeamThreadsAPI.show(props.threadId);
+    if (request !== lastLoad) return;
+    messages.value = data.messages || [];
+    scrollToEnd();
+  } catch (error) {
+    if (request === lastLoad) hasError.value = true;
+  } finally {
+    if (request === lastLoad) isLoading.value = false;
+  }
+};
+
+const ask = async text => {
+  const content = (text ?? question.value).trim();
+  if (!content || isAsking.value || hasNoAgent.value) return;
+  isAsking.value = true;
+  // Shown at once; the API answers with the saved question and the answer.
+  const pending = { id: `pending-${Date.now()}`, role: 'user', content };
+  messages.value = [...messages.value, pending];
+  question.value = '';
+  scrollToEnd();
+  const payload = { content, agent_kind: agentKind.value || undefined };
+  try {
+    const { data } = props.threadId
+      ? await AiTeamThreadsAPI.ask(props.threadId, payload)
+      : await AiTeamThreadsAPI.create(payload);
+    // A new chat: the parent switches to it, which must not reload it.
+    if (!props.threadId) createdId = data.id;
+    messages.value = mergeMessages(
+      messages.value.filter(message => message.id !== pending.id),
+      data.messages || []
+    );
+    emit('thread', data);
+  } catch (error) {
+    messages.value = messages.value.filter(m => m.id !== pending.id);
+    question.value = content;
+    useAlert(apiError(error, t('CRM_AI_TEAM.GENERIC_ERROR')));
+  } finally {
+    isAsking.value = false;
+    scrollToEnd();
+  }
+};
+
+const onKeydown = event => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    ask();
+  }
+};
+
+const runAction = async (action, message) => {
+  if (action.type === 'link') {
+    router.push(accountScopedRoute(action.route, action.params || {}));
+    return;
+  }
+  const key = `${message.id}-${action.type}`;
+  runningAction.value = key;
+  try {
+    const { data } = await AiTeamSchedulesAPI.create({
+      agent_kind: action.agent_kind,
+      prompt: action.prompt,
+      hour: action.hour,
+      thread_id: props.threadId || undefined,
+    });
+    useAlert(t('CRM_AI_TEAM.ACTIONS.SCHEDULED', { hour: data.hour }));
+    emit('scheduled', data);
+  } catch (error) {
+    useAlert(apiError(error, t('CRM_AI_TEAM.ACTIONS.SCHEDULE_ERROR')));
+  } finally {
+    runningAction.value = '';
+  }
+};
+
+watch(() => props.threadId, loadThread);
+
+onMounted(() => {
+  loadAgents();
+  loadThread();
+});
+</script>
+
+<template>
+  <div class="flex flex-col h-full min-h-0 min-w-0" data-testid="ai-team-chat">
+    <div
+      ref="list"
+      class="flex flex-col flex-1 min-h-0 gap-3 overflow-y-auto"
+      :class="compact ? 'p-3' : 'p-4'"
+    >
+      <div v-if="isLoading" class="flex justify-center py-6">
+        <Spinner />
+      </div>
+      <div
+        v-else-if="hasError"
+        class="flex flex-col items-start gap-2 text-sm text-n-ruby-11"
+      >
+        {{ t('CRM_AI_TEAM.LOAD_ERROR') }}
+        <Button
+          size="sm"
+          variant="faded"
+          color="slate"
+          :label="t('CRM_AI_TEAM.RETRY')"
+          @click="loadThread"
+        />
+      </div>
+      <template v-else>
+        <div
+          v-if="!messages.length"
+          class="flex flex-col gap-3 text-sm text-n-slate-11"
+          data-testid="ai-team-welcome"
+        >
+          <p class="m-0 text-n-slate-12">{{ t('CRM_AI_TEAM.WELCOME') }}</p>
+          <p
+            v-if="hasNoAgent"
+            class="m-0 p-3 rounded-lg bg-n-amber-2 text-n-amber-11"
+            data-testid="ai-team-no-agents"
+          >
+            {{ t('CRM_AI_TEAM.NO_AGENTS') }}
+          </p>
+          <template v-else>
+            <p class="m-0">{{ t('CRM_AI_TEAM.EXAMPLES') }}</p>
+            <div class="flex flex-col items-start gap-2">
+              <button
+                v-for="example in examples"
+                :key="example"
+                type="button"
+                class="max-w-full px-3 py-1.5 text-start break-words rounded-lg border border-n-weak bg-n-solid-2 text-n-slate-12 hover:bg-n-alpha-2"
+                :disabled="isAsking"
+                @click="ask(example)"
+              >
+                {{ example }}
+              </button>
+            </div>
+          </template>
+          <p class="m-0 text-xs">{{ t('CRM_AI_TEAM.NOTE_HINT') }}</p>
+        </div>
+        <div
+          v-for="message in messages"
+          :key="message.id"
+          class="flex flex-col min-w-0 gap-1"
+          :class="message.role === 'user' ? 'items-end' : 'items-start'"
+          :data-testid="`ai-team-message-${message.role}`"
+        >
+          <span
+            v-if="message.role !== 'user' && agentName(message.agent_kind)"
+            class="text-xs text-n-slate-11"
+          >
+            {{ agentName(message.agent_kind) }}
+            <template v-if="message.status === 'blocked'">
+              · {{ t('CRM_AI_TEAM.ANSWER_LIMITED') }}
+            </template>
+          </span>
+          <div
+            class="max-w-[92%] min-w-0 px-3 py-2 text-sm break-words rounded-xl [&_p]:m-0 [&_p+p]:mt-2 [&_ul]:my-1 [&_ul]:ps-4 [&_ul]:list-disc [&_ol]:my-1 [&_ol]:ps-4 [&_ol]:list-decimal"
+            :class="
+              message.role === 'user'
+                ? 'bg-n-brand text-white'
+                : message.status === 'error'
+                  ? 'bg-n-ruby-2 text-n-ruby-11'
+                  : 'bg-n-solid-2 text-n-slate-12 outline outline-1 outline-n-weak'
+            "
+          >
+            <div v-dompurify-html="html(message.content)" />
+          </div>
+          <div
+            v-if="actionsOf(message).length"
+            class="flex flex-wrap max-w-full gap-2"
+          >
+            <button
+              v-for="action in actionsOf(message)"
+              :key="`${action.type}-${action.label}`"
+              type="button"
+              class="flex items-center max-w-full gap-1.5 px-2.5 py-1 text-sm text-start break-words rounded-lg bg-n-blue-3 text-n-blue-11 hover:bg-n-blue-4 disabled:opacity-60"
+              :disabled="runningAction === `${message.id}-${action.type}`"
+              :data-testid="`ai-team-action-${action.type}`"
+              @click="runAction(action, message)"
+            >
+              <Spinner
+                v-if="runningAction === `${message.id}-${action.type}`"
+                :size="14"
+                class="shrink-0"
+              />
+              <span
+                v-else
+                class="size-3.5 shrink-0"
+                :class="
+                  action.type === 'schedule'
+                    ? 'i-lucide-calendar-clock'
+                    : 'i-lucide-arrow-up-right'
+                "
+                aria-hidden="true"
+              />
+              <span class="min-w-0">{{ action.label }}</span>
+            </button>
+          </div>
+        </div>
+        <div
+          v-if="isAsking"
+          class="flex items-center gap-2 text-sm text-n-slate-11"
+          data-testid="ai-team-thinking"
+        >
+          <Spinner :size="16" />
+          {{ t('CRM_AI_TEAM.THINKING') }}
+        </div>
+      </template>
+    </div>
+
+    <div
+      class="flex flex-col gap-2 border-t border-n-weak"
+      :class="compact ? 'p-3' : 'p-4'"
+    >
+      <p
+        v-if="!aiReady"
+        class="m-0 text-xs text-n-amber-11"
+        data-testid="ai-team-not-ready"
+      >
+        {{ t('CRM_AI_TEAM.AI_NOT_READY') }}
+      </p>
+      <div
+        v-if="usableAgents.length > 1"
+        class="flex flex-wrap gap-1.5"
+        role="radiogroup"
+        :aria-label="t('CRM_AI_TEAM.AGENT')"
+      >
+        <button
+          v-for="kind in ['', ...usableAgents]"
+          :key="kind || 'auto'"
+          type="button"
+          role="radio"
+          :aria-checked="agentKind === kind"
+          :title="kind ? '' : t('CRM_AI_TEAM.AUTO_HELP')"
+          class="px-2.5 py-1 text-xs rounded-full border"
+          :class="
+            agentKind === kind
+              ? 'border-n-brand bg-n-brand/10 text-n-blue-11'
+              : 'border-n-weak text-n-slate-11 hover:text-n-slate-12'
+          "
+          @click="agentKind = kind"
+        >
+          {{ kind ? agentName(kind) : t('CRM_AI_TEAM.AUTO') }}
+        </button>
+      </div>
+      <div class="flex items-end gap-2">
+        <textarea
+          v-model="question"
+          rows="2"
+          :maxlength="MAX_LENGTH"
+          :disabled="hasNoAgent"
+          :placeholder="t('CRM_AI_TEAM.PLACEHOLDER')"
+          :aria-label="t('CRM_AI_TEAM.PLACEHOLDER')"
+          class="flex-1 min-w-0 !mb-0 px-3 py-2 text-sm resize-none rounded-lg border border-n-weak bg-n-solid-1 text-n-slate-12 placeholder:text-n-slate-10 focus:outline-none focus:border-n-brand"
+          data-testid="ai-team-input"
+          @keydown="onKeydown"
+        />
+        <Button
+          icon="i-lucide-send-horizontal"
+          :aria-label="t('CRM_AI_TEAM.SEND')"
+          :title="t('CRM_AI_TEAM.SEND')"
+          :disabled="!canAsk"
+          :is-loading="isAsking"
+          data-testid="ai-team-send"
+          @click="ask()"
+        />
+      </div>
+    </div>
+  </div>
+</template>

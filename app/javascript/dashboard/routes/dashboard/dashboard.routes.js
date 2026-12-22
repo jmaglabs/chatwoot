@@ -19,6 +19,7 @@ import OnboardingInboxSetup from './onboarding/InboxSetup.vue';
 import { routes as supportCaseRoutes } from './crm/supportCaseRoutes';
 import { routes as funnelRoutes } from './crm/funnels/funnel.routes';
 import { routes as aiAgentRoutes } from './crm/aiAgents/aiAgents.routes';
+import { routes as aiTeamRoutes } from './crm/aiTeam/aiTeam.routes';
 import { routes as crmAlertRoutes } from './crm/alerts/alerts.routes';
 import { routes as crmAttendanceRoutes } from './crm/attendance/attendance.routes';
 import { routes as crmActivityRoutes } from './crm/activity/activity.routes';
@@ -54,6 +55,7 @@ export default {
         ...supportCaseRoutes,
         ...funnelRoutes,
         ...aiAgentRoutes,
+        ...aiTeamRoutes,
         ...crmAlertRoutes,
         ...crmAttendanceRoutes,
         ...crmActivityRoutes,

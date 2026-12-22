@@ -313,6 +313,29 @@ export const NAV_HUB_ITEMS = [
     route: 'attributes_list',
   },
 
+  // Equipe de IA: the Central de IA (also on the floating button of every
+  // screen), its agents (administrators) and the activity log.
+  {
+    hub: 'ai',
+    section: 'AI_TEAM',
+    key: 'AI_TEAM',
+    icon: 'i-lucide-sparkles',
+    route: 'crm_ai_team',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_TEAM',
+    key: 'AI_TEAM_SETTINGS',
+    icon: 'i-lucide-users-round',
+    route: 'crm_ai_team_settings',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_TEAM',
+    key: 'AI_TEAM_ACTIVITY',
+    icon: 'i-lucide-list-checks',
+    route: 'crm_ai_team_activity',
+  },
   // AI agents
   {
     hub: 'ai',

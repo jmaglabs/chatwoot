@@ -44,7 +44,8 @@
       "VOICE_CALL": "Calls answered by the AI",
       "VOICE_CALL_TEST": "Voice tests in the browser",
       "VOICE_REPLY": "Audio replies",
-      "VOICE_SAMPLE": "Voice samples"
+      "VOICE_SAMPLE": "Voice samples",
+      "AI_TEAM": "AI team"
     },
     "USAGE": {
       "TITLE": "Recent usage",
