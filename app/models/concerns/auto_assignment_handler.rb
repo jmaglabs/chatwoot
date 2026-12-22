@@ -5,6 +5,9 @@ module AutoAssignmentHandler
   included do
     before_save :run_legacy_auto_assignment, unless: :new_record?
     after_save :run_auto_assignment
+    # Set for one save that opens a conversation a person just answered (Conversations::OpenOnHumanReply):
+    # it is with that person, so the automatic assignment does not give it to someone else.
+    attr_accessor :skip_auto_assignment
   end
 
   private
@@ -56,6 +59,7 @@ module AutoAssignmentHandler
   end
 
   def should_run_auto_assignment?
+    return false if skip_auto_assignment
     return false unless inbox.enable_auto_assignment?
     # Assignment V2: Resolved/snoozed conversations still have an assignee, so bypass the
     # assignee-blank check below. The AssignmentJob needs to run to rebalance assignments.

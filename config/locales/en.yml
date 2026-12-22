@@ -1107,6 +1107,9 @@ en:
     guidance:
       note: "Guidance for the AI, by %{name}:\n\n%{text}"
       knowledge_title: 'Team guidance: %{text}'
+    activity:
+      # Conversation activity when resolving gives a conversation a person had back to the AI (Crm::AiAgents::BackOnResolve).
+      given_back_on_resolve: 'Given back to the AI on resolve'
     transfer:
       note: 'The AI agent %{from} passed this conversation to the AI agent %{to}. Summary: %{summary}'
     actions:

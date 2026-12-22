@@ -509,22 +509,30 @@ class Message < ApplicationRecord
     conversation.snoozed? || (conversation.pending? && no_bot_answers?)
   end
 
+  # Pending means "with the bot or the AI": what a person of the team sends to the
+  # customer (text, attachment, location, contact, template, macro) opens it. What
+  # the AI or a bot sends keeps it pending (they are not human responses), and so
+  # does a macro that waits for silence while the AI is in charge (it does not
+  # take over from the AI either, CrmAiAgentListener#human_takeover).
   def mark_pending_conversation_as_open_for_human_response
-    return unless captain_pending_conversation?
+    return unless conversation.pending?
     return unless human_response?
     return if private?
+    return if macro_sent_while_ai_in_charge?
 
-    conversation.open!
+    Conversations::OpenOnHumanReply.new(conversation).perform
   end
 
-  def captain_pending_conversation?
-    false
+  def macro_sent_while_ai_in_charge?
+    MacroRun.sent?(self) && conversation.assignee_id.nil? && !CrmAiHandoff.paused_for?(conversation) &&
+      CrmAiAgent.for_conversation(conversation).present?
   end
 
   def reopen_resolved_conversation
     # mark resolved bot conversation as pending to be reopened by bot processor service
     if conversation.inbox.active_bot? && !no_bot_answers?
-      conversation.pending!
+      # Also gives back to the AI a conversation a person had (Crm::AiAgents::BackOnResolve).
+      Crm::AiAgents::BackOnResolve.reopen(conversation)
     elsif conversation.inbox.api?
       Current.executed_by = sender if reopened_by_contact?
       conversation.open!
