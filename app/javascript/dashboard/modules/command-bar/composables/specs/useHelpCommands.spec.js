@@ -40,9 +40,17 @@ describe('useHelpCommands', () => {
         parent: 'keyboard_shortcuts',
         prefix: '?',
         searchFromRoot: false,
-        title: 'KEYBOARD_SHORTCUTS.TITLE.OPEN_CONVERSATION',
+        title: 'KEYBOARD_SHORTCUTS.TITLE.LEAVE_CONVERSATION',
       })
     );
-    expect(shortcuts[0].shortcut.map(keys => keys.at(-1))).toEqual(['J', 'K']);
+    expect(shortcuts[0].shortcut).toEqual([['⎋']]);
+    expect(page.shortcut).toEqual(['F1']);
+    const previousOrNext = shortcuts.find(
+      ({ id }) => id === 'shortcut-PREVIOUS_OR_NEXT_CONVERSATION'
+    );
+    expect(previousOrNext.shortcut.map(keys => keys.at(-1))).toEqual([
+      'J',
+      'K',
+    ]);
   });
 });

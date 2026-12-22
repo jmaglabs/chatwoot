@@ -17,7 +17,6 @@ import {
 // composable
 import { useTrack } from 'dashboard/composables';
 import { useCampaignHistory } from 'dashboard/composables/useCampaignHistory';
-import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useFunctionKeys } from 'dashboard/composables/useFunctionKeys';
 import { useSnakeCase } from 'dashboard/composables/useTransformKeys';
 import { CONTACT_CONVERSATION_NAVIGATION } from 'dashboard/composables/useContactConversationNavigation';
@@ -154,14 +153,6 @@ export default {
       revealReplyBox(REPLY_EDITOR_MODES.REPLY);
       replyBoxRef.value?.openTemplatePicker();
     };
-    const revealOnShortcut = {
-      action: () => revealReplyBox(),
-      allowOnFocusedInput: false,
-    };
-    useKeyboardEvents({
-      'Alt+KeyP': revealOnShortcut,
-      'Alt+KeyL': revealOnShortcut,
-    });
     // F7 swaps "Responder" and "Mensagem privada"; F9 types the "/" of the
     // quick replies. Neither sends anything.
     const showReplyMode = mode => {
@@ -175,7 +166,12 @@ export default {
     };
     const toggleReplyMode = () => {
       const replyBox = replyBoxRef.value;
-      if (!replyBox?.canSendPublicReply) return;
+      if (!replyBox) return;
+      // Without public replies, F7 still opens the private note.
+      if (!replyBox.canSendPublicReply) {
+        showReplyMode(REPLY_EDITOR_MODES.NOTE);
+        return;
+      }
       showReplyMode(
         replyBox.isOnPrivateNote
           ? REPLY_EDITOR_MODES.REPLY

@@ -1,6 +1,6 @@
 import { computed } from 'vue';
 
-function isMacOS() {
+export function isMacOS() {
   // Check modern userAgentData API first
   if (navigator.userAgentData?.platform) {
     return navigator.userAgentData.platform === 'macOS';

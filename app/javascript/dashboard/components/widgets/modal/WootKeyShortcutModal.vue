@@ -1,17 +1,15 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useDetectKeyboardLayout } from 'dashboard/composables/useDetectKeyboardLayout';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { isMacOS } from 'dashboard/composables/utils/useKbd';
+import { areFunctionKeysEnabled } from 'dashboard/helper/functionKeys';
 import {
-  FUNCTION_KEY_SHORTCUTS,
-  areFunctionKeysEnabled,
-} from 'dashboard/helper/functionKeys';
-import { SHORTCUT_KEYS, KEYS } from './constants';
-import {
-  LAYOUT_QWERTZ,
-  keysToModifyInQWERTZ,
-} from 'shared/helpers/KeyboardHelpers';
+  PLATFORMS,
+  SHORTCUT_KEYS,
+  SHORTCUT_SECTIONS,
+  keyName,
+} from './constants';
 import Hotkey from 'dashboard/components/base/Hotkey.vue';
 
 defineProps({ show: Boolean });
@@ -19,29 +17,21 @@ defineEmits(['close']);
 
 const { t } = useI18n();
 const { uiSettings } = useUISettings();
-const currentLayout = ref(null);
+
+// Shows the keys of the computer in use; the person can switch to see the
+// other one (e.g. Mac at home, Windows at work).
+const platform = ref(isMacOS() ? PLATFORMS.MAC : PLATFORMS.WINDOWS);
+const platformOptions = [PLATFORMS.WINDOWS, PLATFORMS.MAC];
+const isMac = computed(() => platform.value === PLATFORMS.MAC);
+
 const functionKeysEnabled = computed(() =>
   areFunctionKeysEnabled(uiSettings.value)
 );
 
-const title = computed(
-  () => item => t(`KEYBOARD_SHORTCUTS.TITLE.${item.label}`)
-);
-
-// Added this function to check if the keySet needs a shift key
-// This is used to display the shift key in the modal
-// If the current layout is QWERTZ and the keySet contains a key that needs a shift key
-// If layout is QWERTZ then we add the Shift+keysToModify to fix an known issue
-// https://github.com/chatwoot/chatwoot/issues/9492
-const needsShiftKey = computed(
-  () => keySet =>
-    currentLayout.value === LAYOUT_QWERTZ &&
-    keySet.some(key => keysToModifyInQWERTZ.has(key))
-);
-
-onMounted(async () => {
-  currentLayout.value = await useDetectKeyboardLayout();
-});
+const sections = SHORTCUT_SECTIONS.map(id => ({
+  id,
+  shortcuts: SHORTCUT_KEYS.filter(shortcut => shortcut.section === id),
+}));
 </script>
 
 <template>
@@ -50,109 +40,112 @@ onMounted(async () => {
       <woot-modal-header
         :header-title="$t('SIDEBAR_ITEMS.KEYBOARD_SHORTCUTS')"
       />
-      <div class="grid grid-cols-2 px-8 pt-0 pb-4 mt-6 gap-x-5 gap-y-3">
-        <div class="flex justify-between items-center min-w-[25rem]">
-          <h5 class="text-sm text-n-slate-12">
-            {{ $t('KEYBOARD_SHORTCUTS.TOGGLE_MODAL') }}
-          </h5>
-          <div class="flex items-center gap-2 mb-1 ml-2">
-            <Hotkey custom-class="min-h-[28px] min-w-[60px] normal-case key">
-              {{ KEYS.WIN }}
-            </Hotkey>
-            <Hotkey custom-class="min-h-[28px] min-w-[36px] key">
-              {{ KEYS.SLASH }}
-            </Hotkey>
-          </div>
-        </div>
-        <div class="flex justify-between items-center min-w-[25rem]">
-          <h5 class="text-sm text-n-slate-12">
-            {{ $t('KEYBOARD_SHORTCUTS.TITLE.LEAVE_CONVERSATION') }}
-          </h5>
-          <div class="flex items-center gap-2 mb-1 ml-2">
-            <Hotkey custom-class="min-h-[28px] min-w-[36px] key normal-case">
-              {{ KEYS.ESC }}
-            </Hotkey>
-          </div>
-        </div>
-        <p class="col-span-2 mb-0 text-xs text-n-slate-11">
-          {{ $t('KEYBOARD_SHORTCUTS.FUNCTION_KEYS.ESC_NOTE') }}
-        </p>
-      </div>
-
-      <section
-        data-testid="function-key-shortcuts"
-        class="px-8 pt-2 pb-4"
-        aria-labelledby="function-keys-title"
-      >
-        <h4
-          id="function-keys-title"
-          class="mb-1 text-sm font-semibold text-n-slate-12"
-        >
-          {{ $t('KEYBOARD_SHORTCUTS.FUNCTION_KEYS.TITLE') }}
-        </h4>
-        <p class="mb-3 text-xs text-n-slate-11">
-          {{
-            functionKeysEnabled
-              ? $t('KEYBOARD_SHORTCUTS.FUNCTION_KEYS.MAC_NOTE')
-              : $t('KEYBOARD_SHORTCUTS.FUNCTION_KEYS.OFF_NOTE')
-          }}
-        </p>
-        <div
-          class="grid grid-cols-2 gap-x-5 gap-y-3"
-          :class="{ 'opacity-60': !functionKeysEnabled }"
-        >
+      <div class="flex flex-col gap-6 px-5 pb-8 mt-4 sm:px-8">
+        <div class="flex flex-col gap-3">
           <div
-            v-for="shortcut in FUNCTION_KEY_SHORTCUTS"
-            :key="shortcut.key"
-            class="flex justify-between items-center min-w-[25rem]"
+            class="flex flex-wrap items-center gap-2"
+            role="group"
+            :aria-label="t('KEYBOARD_SHORTCUTS.PLATFORM.LABEL')"
           >
-            <h5 class="text-sm text-n-slate-12">
-              {{
-                $t(`KEYBOARD_SHORTCUTS.FUNCTION_KEYS.KEYS.${shortcut.label}`)
-              }}
-            </h5>
-            <div class="flex items-center gap-2 mb-1 ml-2">
-              <Hotkey custom-class="min-h-[28px] min-w-[36px] key normal-case">
-                {{ shortcut.key }}
-              </Hotkey>
+            <span class="text-xs text-n-slate-11">
+              {{ t('KEYBOARD_SHORTCUTS.PLATFORM.LABEL') }}
+            </span>
+            <div class="inline-flex p-0.5 rounded-lg bg-n-alpha-2">
+              <button
+                v-for="option in platformOptions"
+                :key="option"
+                type="button"
+                :data-testid="`platform-${option}`"
+                :aria-pressed="platform === option"
+                class="px-3 py-1 text-xs font-medium rounded-md transition-colors"
+                :class="
+                  platform === option
+                    ? 'bg-n-solid-1 text-n-slate-12 shadow-sm'
+                    : 'text-n-slate-11 hover:text-n-slate-12'
+                "
+                @click="platform = option"
+              >
+                {{ t(`KEYBOARD_SHORTCUTS.PLATFORM.${option.toUpperCase()}`) }}
+              </button>
             </div>
           </div>
-        </div>
-      </section>
-
-      <div class="grid grid-cols-2 px-8 pt-0 pb-8 gap-x-5 gap-y-3">
-        <div
-          v-for="shortcut in SHORTCUT_KEYS"
-          :key="shortcut.id"
-          class="flex justify-between items-center min-w-[25rem]"
-        >
-          <h5 class="text-sm text-n-slate-12 min-w-[36px]">
-            {{ title(shortcut) }}
-          </h5>
-          <div class="flex items-center gap-2 mb-1 ml-2">
-            <template v-if="needsShiftKey(shortcut.keySet)">
-              <Hotkey custom-class="min-h-[28px] min-w-[36px] key">
-                {{ KEYS.SHIFT }}
-              </Hotkey>
-            </template>
-
-            <template v-for="(key, index) in shortcut.displayKeys" :key="index">
-              <template v-if="key !== KEYS.SLASH">
-                <Hotkey
-                  custom-class="min-h-[28px] min-w-[36px] key normal-case"
-                >
-                  {{ key }}
-                </Hotkey>
-              </template>
-              <span
-                v-else
-                class="flex items-center text-sm font-semibold text-n-slate-12"
-              >
-                {{ key }}
-              </span>
-            </template>
+          <div
+            data-testid="shortcuts-intro"
+            class="flex flex-col gap-1 text-xs leading-5 text-n-slate-11"
+          >
+            <p class="mb-0">
+              {{
+                isMac
+                  ? t('KEYBOARD_SHORTCUTS.INTRO.MAC')
+                  : t('KEYBOARD_SHORTCUTS.INTRO.WINDOWS')
+              }}
+            </p>
+            <p class="mb-0">{{ t('KEYBOARD_SHORTCUTS.INTRO.TYPING') }}</p>
+            <p
+              v-if="!functionKeysEnabled"
+              data-testid="function-keys-off"
+              class="mb-0 text-n-amber-11"
+            >
+              {{ t('KEYBOARD_SHORTCUTS.FUNCTION_KEYS.OFF_NOTE') }}
+            </p>
           </div>
         </div>
+
+        <section
+          v-for="section in sections"
+          :key="section.id"
+          :data-testid="`shortcuts-${section.id}`"
+          :aria-labelledby="`shortcuts-title-${section.id}`"
+        >
+          <h4
+            :id="`shortcuts-title-${section.id}`"
+            class="mb-3 text-sm font-semibold text-n-slate-12"
+          >
+            {{ t(`KEYBOARD_SHORTCUTS.SECTIONS.${section.id}`) }}
+          </h4>
+          <ul class="grid grid-cols-1 p-0 m-0 list-none md:grid-cols-2 gap-x-8">
+            <li
+              v-for="shortcut in section.shortcuts"
+              :key="shortcut.id"
+              :data-testid="`shortcut-${shortcut.id}`"
+              class="flex items-start justify-between min-w-0 gap-3 py-2 border-b border-n-weak"
+              :class="{
+                'opacity-60': shortcut.functionKey && !functionKeysEnabled,
+              }"
+            >
+              <div class="min-w-0">
+                <p class="mb-0 text-sm break-words text-n-slate-12">
+                  {{ t(`KEYBOARD_SHORTCUTS.TITLE.${shortcut.label}`) }}
+                </p>
+                <p
+                  v-if="shortcut.hint"
+                  class="mt-0.5 mb-0 text-xs leading-5 text-n-slate-11"
+                >
+                  {{ t(`KEYBOARD_SHORTCUTS.HINTS.${shortcut.hint}`) }}
+                </p>
+              </div>
+              <div
+                class="flex flex-wrap items-center justify-end flex-shrink-0 gap-1"
+              >
+                <template
+                  v-for="(combo, index) in shortcut.combos"
+                  :key="index"
+                >
+                  <span v-if="index > 0" class="text-xs text-n-slate-11">
+                    {{ t('KEYBOARD_SHORTCUTS.OR') }}
+                  </span>
+                  <Hotkey
+                    v-for="key in combo"
+                    :key="key"
+                    custom-class="min-h-[24px] min-w-[28px] key normal-case"
+                  >
+                    {{ keyName(key, platform) }}
+                  </Hotkey>
+                </template>
+              </div>
+            </li>
+          </ul>
+        </section>
       </div>
     </div>
   </woot-modal>
@@ -160,6 +153,6 @@ onMounted(async () => {
 
 <style scoped>
 .key {
-  @apply py-2 px-2.5 font-semibold text-xs text-n-slate-12 bg-n-slate-4 dark:bg-n-slate-2 shadow border-b-2 rtl:border-l-2 ltr:border-r-2 border-n-strong;
+  @apply py-1.5 px-2 font-semibold text-xs text-n-slate-12 bg-n-slate-4 dark:bg-n-slate-2 shadow border-b-2 rtl:border-l-2 ltr:border-r-2 border-n-strong;
 }
 </style>

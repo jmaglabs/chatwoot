@@ -124,12 +124,12 @@ describe('useConversationCommands', () => {
     });
   });
 
-  it('should show the resolve shortcut', () => {
+  it('should show F4 as the resolve shortcut', () => {
     const { conversationCommands } = useConversationCommands();
     const resolve = conversationCommands.value.find(
       action => action.id === 'resolve_conversation'
     );
-    expect(resolve.shortcut).toHaveLength(2);
+    expect(resolve.shortcut).toEqual(['F4']);
   });
 
   it('should offer to open the contact of the conversation', () => {
