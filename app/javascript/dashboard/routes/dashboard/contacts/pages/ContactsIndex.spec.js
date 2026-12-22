@@ -52,6 +52,7 @@ const ROUTES = [
     ContactsIndex,
   ],
   ['/leads', 'leads_dashboard_index', LeadsIndex],
+  ['/contacts/ai-blocked', 'contacts_dashboard_ai_blocked', ContactsIndex],
   ['/contacts/:contactId', 'contacts_edit', { template: '<div />' }],
   [
     '/contacts/labels/:label/:contactId',
@@ -70,8 +71,11 @@ describe('ContactsIndex', () => {
   let router;
 
   const visit = async (address, { permissions = ['administrator'] } = {}) => {
+    const checkPermissions = wanted =>
+      wanted.some(permission => permissions.includes(permission));
     usePolicy.mockReturnValue({
       can: permission => isAllowed(permission, permissions),
+      shouldShow: (_, wanted) => checkPermissions(wanted),
     });
     router = createRouter({ history: createMemoryHistory(), routes: ROUTES });
     const store = createStore({
@@ -121,6 +125,11 @@ describe('ContactsIndex', () => {
     wrapper.findComponent({ name: 'ContactListHeaderWrapper' });
   const button = text =>
     wrapper.findAll('button').find(item => item.text().includes(text));
+  const started = () =>
+    wrapper
+      .findComponent(ContactsIndex)
+      .findComponent({ ref: 'operationRef' })
+      .emitted('started');
   const mark = async (index, checked = true) => {
     await wrapper.findAll('input[type="checkbox"]')[index].setValue(checked);
   };
@@ -310,9 +319,6 @@ describe('ContactsIndex', () => {
   });
 
   describe('marked rows', () => {
-    const started = () =>
-      wrapper.findComponent({ ref: 'operationRef' }).emitted('started');
-
     it('keeps the marks from page to page and deletes only those', async () => {
       vi.spyOn(ContactAPI, 'list')
         .mockResolvedValueOnce(answer([contact(1, 'Ana')], 30))
@@ -326,6 +332,25 @@ describe('ContactsIndex', () => {
       expect(wrapper.text()).toContain('2 selected');
       await button('Delete').trigger('click');
       expect(started()[0]).toEqual([{ action: 'delete', ids: [1, 2] }]);
+    });
+
+    it('lists only the contacts with the AI blocked, also for the bulk actions', async () => {
+      const list = vi
+        .spyOn(ContactAPI, 'list')
+        .mockResolvedValue(answer([contact(1, 'Ana')], 30));
+      await visit('/contacts/ai-blocked');
+
+      expect(list.mock.calls[0][0]).toMatchObject({
+        ai_blocked: true,
+        page: 1,
+      });
+      expect(header().props('headerTitle')).toBe(
+        'Contacts with the AI blocked'
+      );
+      await mark(0);
+      await button('Select all 30 in this filter').trigger('click');
+      await button('Delete').trigger('click');
+      expect(started()[0][0].filters).toEqual({ ai_blocked: true });
     });
 
     it('sends the filters, not the ids, for everything in the filter', async () => {
@@ -359,7 +384,7 @@ describe('ContactsIndex', () => {
   });
 
   describe('leads', () => {
-    it('lists only leads, the newest marks first', async () => {
+    it('lists only the open leads, the newest marks first', async () => {
       const list = vi
         .spyOn(ContactAPI, 'list')
         .mockResolvedValue(matchingContacts);
@@ -367,6 +392,7 @@ describe('ContactsIndex', () => {
 
       expect(list.mock.calls[0][0]).toEqual({
         leads: true,
+        lead_status: 'open',
         page: 1,
         per_page: 25,
         sort: '-lead_marked_at',
@@ -376,6 +402,121 @@ describe('ContactsIndex', () => {
         headerTitle: 'Leads',
         isLeadsView: true,
       });
+    });
+
+    const lead = (id, name) =>
+      contact(id, name, {
+        lead_mark: {
+          origin: 'manual',
+          marked_at: '2026-12-16T12:00:00Z',
+          status: 'new',
+        },
+      });
+    const leadsAnswer = (payload, counts = {}) => ({
+      data: {
+        payload,
+        meta: { count: payload.length, current_page: 1, lead_counts: counts },
+      },
+    });
+    const option = text =>
+      [...document.querySelectorAll('[role="menu"] button')].find(item =>
+        item.textContent.includes(text)
+      );
+    const choose = async (testId, text) => {
+      await wrapper.get(`[data-testid="${testId}"]`).trigger('click');
+      await flushPromises();
+      option(text).click();
+      await flushPromises();
+    };
+
+    it('shows the counts and filters by temperature and by situation', async () => {
+      const list = vi
+        .spyOn(ContactAPI, 'list')
+        .mockResolvedValue(
+          leadsAnswer([lead(1, 'Ana')], { open: 1234, hot: 7, customer: 5 })
+        );
+      await visit('/leads');
+      expect(button('Open').text()).toContain('1,234');
+
+      await button('Hot').trigger('click');
+      await flushPromises();
+      expect(list.mock.lastCall[0]).toMatchObject({
+        lead_status: 'open',
+        lead_temperature: 'hot',
+      });
+
+      await button('Customers').trigger('click');
+      await flushPromises();
+      expect(list.mock.lastCall[0]).toMatchObject({ lead_status: 'customer' });
+      expect(list.mock.lastCall[0]).not.toHaveProperty('lead_temperature');
+    });
+
+    it('shows the open value with the currency and the owner', async () => {
+      const row = lead(1, 'Ana');
+      row.lead_mark.open_value_cents = 189000;
+      row.lead_mark.owner = { id: 3, available_name: 'Bia Souza' };
+      vi.spyOn(ContactAPI, 'list').mockResolvedValue(leadsAnswer([row]));
+      await visit('/leads');
+
+      expect(wrapper.get('tbody tr').text()).toMatch(/R\$\s?1,890\.00/);
+      expect(wrapper.get('tbody tr').text()).toContain('Bia Souza');
+    });
+
+    it('changes the situation of a lead on its row and loads the list again', async () => {
+      const list = vi
+        .spyOn(ContactAPI, 'list')
+        .mockResolvedValue(leadsAnswer([lead(1, 'Ana')]));
+      const update = vi
+        .spyOn(ContactAPI, 'updateLead')
+        .mockResolvedValue({ data: { status: 'qualified' } });
+      await visit('/leads');
+      await choose('lead-status-picker', 'Qualified');
+
+      expect(update).toHaveBeenCalledWith(1, { status: 'qualified' });
+      expect(list).toHaveBeenCalledTimes(2);
+    });
+
+    it('changes the temperature of the marked leads together', async () => {
+      vi.spyOn(ContactAPI, 'list').mockResolvedValue(
+        leadsAnswer([lead(1, 'Ana'), lead(2, 'Bia')])
+      );
+      await visit('/leads');
+      await mark(1);
+      await mark(2);
+      await choose('bulk-lead-temperature', 'Not set');
+
+      expect(started()[0]).toEqual([
+        {
+          action: 'set_lead_temperature',
+          labels: undefined,
+          values: { value: '' },
+          valueName: 'Not set',
+          ids: [1, 2],
+        },
+      ]);
+    });
+
+    it('only shows the situation and temperature to who cannot edit contacts', async () => {
+      vi.spyOn(ContactAPI, 'list').mockResolvedValue(
+        leadsAnswer([lead(1, 'Ana')])
+      );
+      await visit('/leads', {
+        permissions: ['contact_view', 'contact_export'],
+      });
+      await mark(1);
+
+      expect(wrapper.get('tbody tr').text()).toContain('New');
+      expect(wrapper.find('[data-testid$="-picker"]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid^="bulk-lead-"]').exists()).toBe(false);
+    });
+
+    it('still offers the tabs when every lead is already a customer', async () => {
+      vi.spyOn(ContactAPI, 'list').mockResolvedValue(
+        leadsAnswer([], { open: 0, customer: 3, lost: 0 })
+      );
+      await visit('/leads');
+      expect(wrapper.text()).not.toContain('No leads yet');
+      expect(button('Customers').text()).toContain('3');
     });
 
     it('searches only among the leads', async () => {

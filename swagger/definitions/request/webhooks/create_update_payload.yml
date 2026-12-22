@@ -18,6 +18,7 @@ properties:
           'conversation_updated',
           'message_created',
           'message_updated',
+          'message_reaction_updated',
           'contact_created',
           'contact_updated',
           'webwidget_triggered',
@@ -26,6 +27,7 @@ properties:
           'article_created',
           'article_updated',
           'article_deleted',
+          'crm_lead_updated',
         ]
     description: The events you want to subscribe to.
     example:

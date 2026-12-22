@@ -1,12 +1,15 @@
-# The contacts of a list, from its tab, search, labels, saved filter and situation,
-# all together. The pages and "select everything in this filter" use the same one,
-# so the total on screen and the selected items always match.
+# The contacts of a list, from its tab, search, labels, saved filter and situation
+# (and the status and temperature, on the leads page), all together. The pages and
+# "select everything in this filter" use the same one, so the total on screen and
+# the selected items always match.
 class ContactListFinder
   SEARCH_SQL = <<~SQL.squish.freeze
     contacts.name ILIKE :search OR contacts.email ILIKE :search OR
     contacts.phone_number ILIKE :search OR contacts.identifier LIKE :search OR
     contacts.phone_number IN (:phones)
   SQL
+  LEAD_STATUSES = (CrmLeadMark::STATUSES + ['open']).freeze
+  LEAD_TEMPERATURES = (CrmLeadMark::TEMPERATURES + ['none']).freeze
 
   def initialize(account, user, params)
     @account = account
@@ -15,29 +18,78 @@ class ContactListFinder
   end
 
   def perform
+    contacts = matching_contacts
+    return contacts unless leads? && (lead_status.present? || lead_temperature.present?)
+
+    contacts.where(id: lead_marks.select(:contact_id))
+  end
+
+  # Totals for the tabs of the leads page: the same search and filters, whatever
+  # the status and temperature chosen. A temperature counts only the open leads.
+  def lead_counts
+    marks = CrmLeadMark.active.where(contact_id: matching_contacts.reorder(nil).select(Contact.arel_table[:id]))
+    rows = marks.group(:status, :temperature).count
+    open_rows = rows.select { |(status, _), _| CrmLeadMark::OPEN_STATUSES.include?(status) }
+    by_temperature = CrmLeadMark::TEMPERATURES.index_with { |name| open_rows.sum { |(_, temperature), count| temperature == name ? count : 0 } }
+    { open: open_rows.values.sum, **by_temperature.symbolize_keys, customer: total_of(rows, 'customer'), lost: total_of(rows, 'lost') }
+  end
+
+  private
+
+  def total_of(rows, status)
+    rows.sum { |(row_status, _), count| row_status == status ? count : 0 }
+  end
+
+  def lead_status
+    checked(:lead_status, LEAD_STATUSES)
+  end
+
+  def lead_temperature
+    checked(:lead_temperature, LEAD_TEMPERATURES)
+  end
+
+  def checked(key, allowed)
+    value = @params[key].to_s
+    raise ActivitySituation::UnknownSituation, "Unknown #{key}: #{value}" unless value.empty? || allowed.include?(value)
+
+    value
+  end
+
+  def lead_marks
+    marks = CrmLeadMark.active
+    marks = marks.where(status: lead_status == 'open' ? CrmLeadMark::OPEN_STATUSES : lead_status) if lead_status.present?
+    marks = marks.where(temperature: lead_temperature == 'none' ? nil : lead_temperature) if lead_temperature.present?
+    marks
+  end
+
+  def matching_contacts
     contacts = @params[:payload].present? ? filtered_contacts : base_contacts
     contacts = contacts.tagged_with(@params[:labels], any: true) if @params[:labels].present?
     contacts = contacts.where(SEARCH_SQL, search: "%#{search}%", phones: searched_phones) if search.present?
     contacts = contacts.in_situation(situation, online_ids: online_ids) if situation.present?
+    contacts = contacts.where(id: CrmContactAiBlock.where(account_id: @account.id).select(:contact_id)) if ai_blocked?
     contacts
   end
-
-  private
 
   def filtered_contacts
     Contacts::FilterService.new(@account, @user, @params, base_relation: base_contacts).perform(count: false)[:contacts]
   end
 
-  # The search and "online now" also reach visitors without e-mail, phone or identifier.
+  # The search, "online now" and "IA bloqueada" also reach visitors without e-mail, phone or identifier.
   def base_contacts
     return @account.contacts.marked_as_lead if leads?
-    return @account.contacts if search.present? || situation == 'online'
+    return @account.contacts if search.present? || situation == 'online' || ai_blocked?
 
     @account.contacts.resolved_contacts(use_crm_v2: @account.feature_enabled?('crm_v2'))
   end
 
   def leads?
     ActiveModel::Type::Boolean.new.cast(@params[:leads])
+  end
+
+  # Only the contacts the AI never answers (CrmContactAiBlock).
+  def ai_blocked?
+    ActiveModel::Type::Boolean.new.cast(@params[:ai_blocked])
   end
 
   def search

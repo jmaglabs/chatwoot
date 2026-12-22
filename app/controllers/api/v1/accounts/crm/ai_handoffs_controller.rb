@@ -128,6 +128,7 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
   def give_back_refusal(conversation)
     return if !guidance? && authenticate_by_access_token?
     return 'handoff_released' if @handoff.reload.status == 'released'
+    return CrmContactAiBlock::CODE if Crm::AiAgents.contact_ai_blocked?(conversation)
 
     'guidance_needed' if !guidance? && Crm::AiAgents::GiveBack.needs_guidance?(conversation)
   end

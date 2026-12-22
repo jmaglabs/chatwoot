@@ -71,6 +71,100 @@ RSpec.describe 'Twilio voice calls API', type: :request do
     end
   end
 
+  # Discador: a Brazilian number typed without the country code is called with +55.
+  describe 'GET preflight with a number typed without +55' do
+    def preflight_number(to, inbox_id: inbox.id)
+      get "#{base_url}/preflight", params: { inbox_id: inbox_id, to: to }, headers: agent.create_new_auth_token
+      response.parsed_body['number']
+    end
+
+    it 'adds +55 to a mobile or landline number with a valid area code' do
+      expect(preflight_number('+21999598465')).to eq('+5521999598465')
+      expect(preflight_number('(21) 3333-4444')).to eq('+552133334444')
+      expect(preflight_number('+5521999598465')).to eq('+5521999598465')
+    end
+
+    it 'keeps international numbers and numbers that are not Brazilian' do
+      expect(preflight_number('+14155550123')).to eq('+14155550123')
+      expect(preflight_number('+447911123456')).to eq('+447911123456')
+      expect(preflight_number('+20999598465')).to eq('+20999598465')
+    end
+
+    it 'adds nothing on an inbox outside Brazil' do
+      us_channel = create(:channel_twilio_voice, account: account, phone_number: '+14155550000')
+      create(:inbox_member, inbox: us_channel.inbox, user: agent)
+
+      expect(preflight_number('+21999598465', inbox_id: us_channel.inbox.id)).to eq('+21999598465')
+    end
+  end
+
+  # A call the browser lost before it reached Twilio, or whose final callback did not arrive,
+  # must not block the agent forever. A real call keeps blocking.
+  describe 'an outbound call left behind' do
+    let(:headers) { agent.create_new_auth_token }
+
+    def left_call(**attributes)
+      create(:twilio_voice_call, inbox: inbox, direction: 'outbound', agent: agent, to_number: '+5511911110000', **attributes)
+    end
+
+    def preflight_live_call
+      get "#{base_url}/preflight", params: { inbox_id: inbox.id, to: '+5511911112222' }, headers: headers
+      response.parsed_body['live_call']
+    end
+
+    it 'frees the agent from a call that never reached Twilio' do
+      call = left_call(status: 'dialing', provider_call_id: "pending-#{SecureRandom.uuid}", created_at: 2.minutes.ago)
+
+      expect(preflight_live_call).to be_nil
+      expect(call.reload).to have_attributes(status: 'failed', ended_at: be_present)
+
+      post base_url, params: { inbox_id: inbox.id, to: '+5511911112222' }, headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'still blocks while a new call is reaching Twilio' do
+      call = left_call(status: 'dialing', provider_call_id: "pending-#{SecureRandom.uuid}", created_at: 5.seconds.ago)
+
+      expect(preflight_live_call).to include('id' => call.id)
+      expect(call.reload.status).to eq('dialing')
+    end
+
+    it 'closes a call that Twilio already ended' do
+      call = left_call(status: 'in_progress', provider_call_id: 'CAended', answered_at: 1.minute.ago)
+      stub_request(:get, "#{twilio_calls_url}/CAended.json").to_return(status: 200, body: { sid: 'CAended', status: 'completed' }.to_json)
+
+      expect(preflight_live_call).to be_nil
+      expect(call.reload).to have_attributes(status: 'completed', twilio_status: 'completed')
+    end
+
+    it 'keeps blocking on a call still going on at Twilio' do
+      call = left_call(status: 'in_progress', provider_call_id: 'CAup', answered_at: 1.minute.ago)
+      stub_request(:get, "#{twilio_calls_url}/CAup.json").to_return(status: 200, body: { sid: 'CAup', status: 'in-progress' }.to_json)
+
+      expect(preflight_live_call).to include('id' => call.id)
+      expect(call.reload.status).to eq('in_progress')
+    end
+
+    it 'keeps blocking when Twilio cannot be checked' do
+      call = left_call(status: 'dialing', provider_call_id: 'CAunknown', created_at: 2.minutes.ago)
+      stub_request(:get, "#{twilio_calls_url}/CAunknown.json").to_return(status: 500, body: { message: 'down' }.to_json)
+
+      expect(preflight_live_call).to include('id' => call.id)
+
+      post base_url, params: { inbox_id: inbox.id, to: '+5511911112222' }, headers: headers, as: :json
+      expect(response.parsed_body['error']).to eq('call_in_progress')
+      expect(call.reload.status).to eq('dialing')
+    end
+
+    it 'keeps blocking when Twilio times out' do
+      call = left_call(status: 'in_progress', provider_call_id: 'CAslow', answered_at: 1.minute.ago)
+      stub_request(:get, "#{twilio_calls_url}/CAslow.json").to_timeout
+
+      expect(preflight_live_call).to include('id' => call.id)
+      expect(call.reload.status).to eq('in_progress')
+    end
+  end
+
   # Settings > Roles: the calls follow the conversations the person opens.
   describe 'an agent whose role opens only their own conversations' do
     let(:contact) { create(:contact, account: account, phone_number: '+5511987654321') }
@@ -186,6 +280,16 @@ RSpec.describe 'Twilio voice calls API', type: :request do
 
       expect(response).to have_http_status(:not_found)
     end
+
+    it 'is only for the people a key of the menu rings' do
+      call.update!(details: { 'menu' => { 'state' => 'routed', 'ring_user_ids' => [other_agent.id] } })
+
+      post "#{base_url}/#{call.id}/accept", headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:conflict)
+
+      post "#{base_url}/#{call.id}/accept", headers: other_agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:ok)
+    end
   end
 
   describe 'GET index' do
@@ -199,6 +303,17 @@ RSpec.describe 'Twilio voice calls API', type: :request do
 
       get base_url, params: { ringing: 1 }, headers: agent.create_new_auth_token
       expect(response.parsed_body['payload'].pluck('id')).to eq([ringing.id])
+    end
+
+    it 'shows a call a key of the menu rings for a team or a person only to them' do
+      only_other = create(:twilio_voice_call, inbox: inbox, details: { 'menu' => { 'ring_user_ids' => [other_agent.id] } })
+      everyone = create(:twilio_voice_call, inbox: inbox, details: { 'menu' => { 'ring_user_ids' => nil } })
+
+      get base_url, params: { ringing: 1 }, headers: agent.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to eq([everyone.id])
+
+      get base_url, params: { ringing: 1 }, headers: other_agent.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to eq([everyone.id, only_other.id])
     end
   end
 

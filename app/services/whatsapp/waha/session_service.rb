@@ -2,7 +2,7 @@
 # connection status, reconnect, logout and removal.
 class Whatsapp::Waha::SessionService
   # message.any carries incoming messages and the ones typed on the phone, so "message" is not needed.
-  WEBHOOK_EVENTS = %w[message.any message.ack message.edited message.revoked session.status].freeze
+  WEBHOOK_EVENTS = %w[message.any message.reaction message.ack message.edited message.revoked session.status].freeze
   # Updating a session restarts it in WAHA: no new try for a while, and no disconnection email.
   WEBHOOK_SYNC_INTERVAL = 10.minutes
   WEBHOOK_SYNC_GRACE = 2.minutes

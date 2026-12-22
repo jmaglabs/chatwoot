@@ -34,6 +34,7 @@ vi.mock('../Notion.vue', () => ({ default: {} }));
 vi.mock('../Shopify.vue', () => ({ default: {} }));
 vi.mock('../GoogleTranslate.vue', () => ({ default: {} }));
 vi.mock('../ExternalContactLookup.vue', () => ({ default: {} }));
+vi.mock('../WeatherForecast.vue', () => ({ default: {} }));
 
 describe('integration settings routes', () => {
   beforeEach(() => {
@@ -56,6 +57,25 @@ describe('integration settings routes', () => {
     expect(children[lookupIndex].path).toBe('external_contact_lookup');
     expect(children[lookupIndex].meta.permissions).toEqual(['administrator']);
     expect(lookupIndex).toBeLessThan(genericIndex);
+  });
+
+  it('serves the weather forecast page to admins before the generic hook page', () => {
+    const children = integrationsRoutes.routes.flatMap(
+      route => route.children || []
+    );
+    const weatherIndex = children.findIndex(
+      route => route.name === 'settings_integrations_weather_forecast'
+    );
+    const genericIndex = children.findIndex(
+      route => route.name === 'settings_applications_integration'
+    );
+
+    expect(children[weatherIndex].path).toBe('weather_forecast');
+    expect(children[weatherIndex].meta).toEqual({
+      featureFlag: FEATURE_FLAGS.INTEGRATIONS,
+      permissions: ['administrator'],
+    });
+    expect(weatherIndex).toBeLessThan(genericIndex);
   });
 
   it('serves the API e MCP page to admins at its own address', () => {

@@ -18,6 +18,12 @@
           "PLACEHOLDER": "Enter a name for your macro",
           "ERROR": "Name is required for creating a macro"
         },
+        "SHORT_CODE": {
+          "LABEL": "Shortcut",
+          "PLACEHOLDER": "e.g. close",
+          "HELP": "Optional. In a conversation, type / and the shortcut to run this macro.",
+          "ERROR": "The shortcut needs at least 2 characters."
+        },
         "ACTIONS": {
           "LABEL": "Actions"
         }

@@ -342,6 +342,11 @@ en:
       invalid_credentials: 'This Google Cloud key is not working. Check the project ID and key file and try again.'
     leadsquared:
       invalid_endpoint_url: 'Endpoint URL must be a LeadSquared API URL.'
+    weather_forecast:
+      city_required: 'Search and pick a city before turning the forecast on.'
+      query_too_short: 'Type at least 2 letters of the city name.'
+      busy: 'Another search has just run. Wait a second and try again.'
+      unavailable: 'The city search is not answering right now. Try again in a few minutes.'
     external_contact_lookup:
       encryption_unavailable: 'This server has no encryption keys configured, so the access token cannot be stored safely. Ask the server administrator to set the ACTIVE_RECORD_ENCRYPTION keys.'
       invalid_system_name: 'Enter the system name (up to 60 characters).'
@@ -613,6 +618,10 @@ en:
     online:
       delete: '%{contact_name} is Online, please try again later'
   integration_apps:
+    weather_forecast:
+      name: 'Weather forecast'
+      short_description: 'Weather for today and the next 7 days in the Overview.'
+      description: 'Shows the weather of the company city (today and the next 7 days) at the top of the Overview, next to a welcome message. Free, no key: forecast by MET Norway, city search by OpenStreetMap.'
     external_contact_lookup:
       name: 'External contact lookup'
       short_description: 'Show who the contact is in your own system, next to the conversation.'
@@ -1042,6 +1051,7 @@ en:
       routing_description_long: 'The "when to call this agent" text can have up to 500 characters.'
       route_invalid: 'Choose other AI agents of this account to receive the conversation.'
       handoff_released: 'This conversation was already given back to the AI.'
+      contact_ai_blocked: 'The AI is blocked for this contact, so the conversation stays with the team. Turn off "Block AI" in the contact to give it back.'
       guidance_blank: 'Write what the AI should know or do.'
       guidance_needed: 'The AI has a doubt in this conversation. Give it back with guidance.'
       guidance_short: 'Write at least %{min} characters so the AI knows what to do.'
@@ -1268,6 +1278,12 @@ en:
       target_inbox_not_supported: 'This inbox cannot open a conversation without a message. Choose an API, website, email, WhatsApp or SMS inbox.'
       assignee_not_allowed: 'This agent cannot be responsible for cards in this funnel.'
       contact_not_in_account: 'The contact does not belong to this account.'
+      status_invalid: 'Choose a status from the list.'
+      temperature_invalid: 'Choose a temperature from the list.'
+      lost_reason_required: 'Choose why the lead was lost.'
+      lost_reason_text_required: 'Write why the lead was lost.'
+      lost_reason_text_too_long: 'The reason can have up to 255 characters.'
+      not_a_lead: 'This contact is not marked as a lead.'
   whatsapp_business_profile:
     errors:
       not_cloud_inbox: 'The profile can only be edited here in WhatsApp Cloud API inboxes.'
@@ -1327,6 +1343,20 @@ en:
       code_expiration: 'The code expiry must be between %{min} and %{max} minutes.'
       call_permission_category: 'The call permission request is only for Marketing or Utility templates.'
       call_permission_header: 'With the call permission request, use no header or a text header without variables.'
+  message_reactions:
+    errors:
+      unsupported: 'This channel does not take reactions.'
+      not_incoming: 'You can only react to messages the customer sent.'
+      deleted: 'This message was deleted, so it takes no reactions.'
+      too_old: 'WhatsApp only takes reactions to messages from the last %{days} days.'
+      window_closed: 'The 24-hour window is closed. You can react again when the customer sends a new message.'
+      message_unavailable: 'The reaction did not reach the customer: the message is more than 30 days old, was deleted or is no longer in the conversation.'
+      invalid_emoji: 'Choose a single emoji to react.'
+      emoji_not_taken: 'This channel does not take this emoji as a reaction. Choose another one.'
+      phone_disconnected: 'Could not send the reaction. Check that the WhatsApp of this inbox is connected and try again.'
+      disconnected: 'The connection with %{channel} has expired. Reconnect the inbox in Settings › Inboxes and try again.'
+      refused: '%{channel} did not take the reaction. The message may have been deleted by the customer.'
+      no_answer: '%{channel} did not answer. Try to react again in a moment.'
   whatsapp_meta_errors:
     token_expired: 'The Meta connection of the %{inbox} inbox has expired. Paste a permanent token in Channels › Connections › %{inbox} › Configuration.'
     token_expired_embedded: 'The Meta connection of the %{inbox} inbox has expired. Reconnect it in Channels › Connections › %{inbox}.'
@@ -1481,6 +1511,7 @@ en:
       account_paused: 'The automatic messages of the account are paused.'
       contact_opted_out: 'The customer asked not to receive automatic messages. Reply in the conversation.'
       contact_blacklisted: 'The contact is in the blacklist: nothing can be sent to this person.'
+      contact_ai_blocked: 'The AI is blocked for this contact. Reply in the conversation.'
       contact_blocked: 'The contact is blocked.'
       inbox_disconnected: 'The inbox is disconnected. Connect it again and retry.'
       inbox_missing: 'The channel of this inbox no longer exists.'
@@ -1493,6 +1524,9 @@ en:
     errors:
       ai_only: 'Only the AI agent opens cases. To ask the team for help, use an alert.'
   macros:
+    short_code:
+      too_short: 'The shortcut needs at least %{count} characters.'
+      taken: 'Another macro of this account already uses this shortcut.'
     silence:
       duration:
         minutes:

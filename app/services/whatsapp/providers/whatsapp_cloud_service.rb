@@ -1,5 +1,6 @@
 class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseService
   include Whatsapp::Providers::WhatsappCloudInteractive
+  include Whatsapp::Providers::WhatsappCloudReaction
   include Whatsapp::Providers::WhatsappCloudTyping
 
   def send_message(phone_number, message)
@@ -7,10 +8,13 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
 
     flow = Whatsapp::Flows::InteractivePayload.new(whatsapp_channel, message)
     payment = Whatsapp::PaymentRequests::OrderDetailsPayload.new(message)
+    shared = Whatsapp::SharedAttachmentsPayload.new(message)
     if flow.flow_message?
       send_flow_message(phone_number, message, flow)
     elsif payment.applicable?
       send_interactive_payload(phone_number, message, payment.payload)
+    elsif shared.applicable?
+      send_typed_payload(phone_number, message, shared.payload)
     elsif message.attachments.present?
       send_attachment_message(phone_number, message)
     elsif message.content_type == 'input_select'

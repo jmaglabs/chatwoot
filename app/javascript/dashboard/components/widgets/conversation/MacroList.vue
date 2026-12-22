@@ -3,10 +3,10 @@ import { computed, ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useOrderedMacros } from 'dashboard/composables/useOrderedMacros';
-import { useMacros } from 'dashboard/composables/useMacros';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { canRunMacro } from 'dashboard/helper/macroPermissions';
 import CaretAnchoredPicker from 'dashboard/components-next/preview-picker/CaretAnchoredPicker.vue';
+import MacroActionsPreview from './MacroActionsPreview.vue';
 
 const props = defineProps({
   caretPosition: {
@@ -25,7 +25,6 @@ const store = useStore();
 const { t } = useI18n();
 
 const { orderedMacros } = useOrderedMacros();
-const { resolveMacroActions } = useMacros();
 const { can } = usePolicy();
 
 const uiFlags = useMapGetter('macros/getUIFlags');
@@ -73,29 +72,7 @@ onMounted(() => {
     @remove-trigger="emit('removeTrigger')"
   >
     <template #preview="{ item }">
-      <div v-if="item" class="px-4 py-3">
-        <div
-          v-for="(action, index) in resolveMacroActions(item.macro)"
-          :key="index"
-          class="relative flex flex-col pb-2 group ps-4 last:pb-0 gap-0.5"
-        >
-          <span
-            class="absolute top-1 -bottom-1 w-px start-[3.5px] bg-n-slate-6 group-last:hidden"
-          />
-          <span
-            class="absolute border-2 rounded-full top-1 start-0 size-2 bg-n-solid-1 border-n-weak dark:border-n-slate-6"
-          />
-          <span class="text-xs text-n-slate-10">
-            {{ t(`MACROS.ACTIONS.${action.actionName}`) }}
-          </span>
-          <span
-            v-if="action.actionValue"
-            class="text-sm break-words text-n-slate-12"
-          >
-            {{ action.actionValue }}
-          </span>
-        </div>
-      </div>
+      <MacroActionsPreview v-if="item" :macro="item.macro" />
     </template>
   </CaretAnchoredPicker>
 </template>

@@ -38,6 +38,7 @@ const props = defineProps({
   hasAppliedFilters: { type: Boolean, default: false },
   isLabelView: { type: Boolean, default: false },
   isLeadsView: { type: Boolean, default: false },
+  isBoardView: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -322,6 +323,7 @@ usePageCommands(() => [
     :is-segments-view="hasActiveSegments"
     :is-label-view="isLabelView"
     :is-leads-view="isLeadsView"
+    :is-board-view="isBoardView"
     :has-active-filters="hasAppliedFilters"
     :button-label="t('CONTACTS_LAYOUT.HEADER.MESSAGE_BUTTON')"
     @search="emit('search', $event)"

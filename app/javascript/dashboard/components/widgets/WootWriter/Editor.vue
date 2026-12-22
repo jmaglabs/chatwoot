@@ -1043,9 +1043,11 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, content => {
       :search-key="cannedSearchKey"
       :variables="variables"
       :schema="editorSchema"
+      :include-macros="enableMacros"
       @close="dismissCannedResponses"
       @remove-trigger="removeSuggestionTrigger"
       @replace="onSelectCannedResponse"
+      @select-macro="onSelectMacro"
     />
     <VariableList
       v-if="shouldShowVariables"

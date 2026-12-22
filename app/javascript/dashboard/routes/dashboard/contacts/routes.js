@@ -35,6 +35,13 @@ export const routes = [
         meta: commonMeta,
       },
       {
+        // Quick filter of the list: the contacts the AI never answers.
+        path: 'ai-blocked',
+        name: 'contacts_dashboard_ai_blocked',
+        component: ContactsIndex,
+        meta: commonMeta,
+      },
+      {
         path: 'active',
         name: 'contacts_dashboard_active',
         // Old page, now a quick filter of the list.

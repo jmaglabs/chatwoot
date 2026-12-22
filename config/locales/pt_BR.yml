@@ -365,6 +365,11 @@ pt_BR:
       invalid_credentials: 'Esta chave do Google Cloud não está funcionando. Verifique o ID do projeto e o arquivo da chave e tente novamente.'
     leadsquared:
       invalid_endpoint_url: 'A URL do endpoint deve ser uma URL da API do LeadSquared.'
+    weather_forecast:
+      city_required: 'Busque e escolha uma cidade antes de ligar a previsão.'
+      query_too_short: 'Digite pelo menos 2 letras do nome da cidade.'
+      busy: 'Outra busca acabou de ser feita. Espere um segundo e tente de novo.'
+      unavailable: 'A busca de cidades não está respondendo agora. Tente de novo em alguns minutos.'
     external_contact_lookup:
       encryption_unavailable: 'Este servidor não tem as chaves de criptografia configuradas, então o token de acesso não pode ser guardado com segurança. Peça a quem administra o servidor para definir as chaves ACTIVE_RECORD_ENCRYPTION.'
       invalid_system_name: 'Informe o nome do sistema (até 60 caracteres).'
@@ -636,6 +641,10 @@ pt_BR:
     online:
       delete: '%{contact_name} está Online, por favor, tente novamente mais tarde'
   integration_apps:
+    weather_forecast:
+      name: 'Previsão do tempo'
+      short_description: 'Tempo de hoje e dos próximos 7 dias na Visão geral.'
+      description: 'Mostra o tempo da cidade da empresa (hoje e os próximos 7 dias) no topo da Visão geral, junto com uma mensagem de boas-vindas. Grátis e sem chave: previsão do MET Norway (instituto de meteorologia da Noruega) e busca de cidades do OpenStreetMap.'
     external_contact_lookup:
       name: 'Consulta de contato externo'
       short_description: 'Mostra quem é o contato no seu próprio sistema, ao lado da conversa.'
@@ -1065,6 +1074,7 @@ pt_BR:
       routing_description_long: 'O texto de quando chamar este agente pode ter até 500 caracteres.'
       route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'
       handoff_released: 'Esta conversa já foi devolvida à IA.'
+      contact_ai_blocked: 'A IA está bloqueada para este contato, então a conversa fica com a equipe. Desligue "Bloquear IA" no contato para devolver.'
       guidance_blank: 'Escreva o que a IA deve saber ou fazer.'
       guidance_needed: 'A IA está com uma dúvida nesta conversa. Devolva com orientação.'
       guidance_short: 'Escreva pelo menos %{min} caracteres para a IA saber o que fazer.'
@@ -1291,6 +1301,12 @@ pt_BR:
       target_inbox_not_supported: 'Esta caixa de entrada não abre conversa sem mensagem. Escolha uma caixa de API, site, e-mail, WhatsApp ou SMS.'
       assignee_not_allowed: 'Este agente não pode ser responsável por cards deste funil.'
       contact_not_in_account: 'O contato não é desta conta.'
+      status_invalid: 'Escolha uma situação da lista.'
+      temperature_invalid: 'Escolha uma temperatura da lista.'
+      lost_reason_required: 'Escolha o motivo da perda.'
+      lost_reason_text_required: 'Escreva o motivo da perda.'
+      lost_reason_text_too_long: 'O motivo pode ter até 255 caracteres.'
+      not_a_lead: 'Este contato não está marcado como lead.'
   whatsapp_business_profile:
     errors:
       not_cloud_inbox: 'O perfil só pode ser editado aqui em caixas do WhatsApp Oficial.'
@@ -1350,6 +1366,20 @@ pt_BR:
       code_expiration: 'A validade do código precisa ficar entre %{min} e %{max} minutos.'
       call_permission_category: 'O pedido de permissão de ligação é só para modelos de Marketing ou Utilidade.'
       call_permission_header: 'Com o pedido de permissão de ligação, use cabeçalho nenhum ou de texto sem variáveis.'
+  message_reactions:
+    errors:
+      unsupported: 'Este canal não aceita reações.'
+      not_incoming: 'Só dá para reagir às mensagens que o cliente enviou.'
+      deleted: 'Esta mensagem foi apagada e não aceita reações.'
+      too_old: 'O WhatsApp só aceita reações em mensagens dos últimos %{days} dias.'
+      window_closed: 'A janela de 24 horas está fechada. Você pode reagir de novo quando o cliente mandar uma mensagem.'
+      message_unavailable: 'A reação não chegou ao cliente: a mensagem tem mais de 30 dias, foi apagada ou não está mais na conversa.'
+      invalid_emoji: 'Escolha um único emoji para reagir.'
+      emoji_not_taken: 'Este canal não aceita esse emoji como reação. Escolha outro.'
+      phone_disconnected: 'A reação não foi enviada. Confira se o WhatsApp desta caixa está conectado e tente de novo.'
+      disconnected: 'A conexão com o %{channel} expirou. Reconecte a caixa em Configurações › Caixas e tente de novo.'
+      refused: 'O %{channel} não aceitou a reação. A mensagem pode ter sido apagada pelo cliente.'
+      no_answer: 'O %{channel} não respondeu. Tente reagir de novo em instantes.'
   whatsapp_meta_errors:
     token_expired: 'A conexão com a Meta expirou na caixa %{inbox}. Cole um token permanente em Canais › Conexões › %{inbox} › Configuração.'
     token_expired_embedded: 'A conexão com a Meta expirou na caixa %{inbox}. Reconecte em Canais › Conexões › %{inbox}.'
@@ -1504,6 +1534,7 @@ pt_BR:
       account_paused: 'Os envios automáticos da conta estão pausados.'
       contact_opted_out: 'O cliente pediu para não receber mensagens automáticas. Responda pela conversa.'
       contact_blacklisted: 'O contato está na blacklist: nada pode ser enviado para esta pessoa.'
+      contact_ai_blocked: 'A IA está bloqueada para este contato. Responda pela conversa.'
       contact_blocked: 'O contato está bloqueado.'
       inbox_disconnected: 'A caixa está desconectada. Conecte de novo e tente outra vez.'
       inbox_missing: 'O canal desta caixa não existe mais.'
@@ -1516,6 +1547,9 @@ pt_BR:
     errors:
       ai_only: 'Só o agente de IA abre casos. Para pedir ajuda da equipe, use um alerta.'
   macros:
+    short_code:
+      too_short: 'O atalho precisa ter pelo menos %{count} caracteres.'
+      taken: 'Outra macro desta conta já usa este atalho.'
     silence:
       duration:
         minutes:

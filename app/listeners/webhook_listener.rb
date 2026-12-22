@@ -42,6 +42,12 @@ class WebhookListener < BaseListener
     deliver_webhook_payloads(payload, inbox)
   end
 
+  # Only the account webhooks that turned this event on.
+  def message_reaction_updated(event)
+    message, account = extract_message_and_account(event)
+    deliver_account_webhooks(MessageReactions::WebhookPayload.new(message: message, change: event.data[:change]).perform, account)
+  end
+
   def webwidget_triggered(event)
     contact_inbox = event.data[:contact_inbox]
     inbox = contact_inbox.inbox
@@ -117,6 +123,11 @@ class WebhookListener < BaseListener
     task = event.data[:task]
     payload = Crm::Funnels::TaskWebhookPayload.new(task: task, event: __method__.to_s, previous_stage: event.data[:previous_stage]).perform
     deliver_account_webhooks(payload, task.account)
+  end
+
+  def crm_lead_updated(event)
+    change = event.data[:lead_change]
+    deliver_account_webhooks(Crm::Leads::WebhookPayload.new(change).perform, change.account)
   end
 
   def conversation_typing_on(event)

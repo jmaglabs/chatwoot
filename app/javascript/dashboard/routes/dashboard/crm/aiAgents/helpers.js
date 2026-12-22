@@ -148,7 +148,8 @@ const CHANNEL_NAMES = {
   'Channel::Line': 'LINE',
   'Channel::Email': 'Email',
   'Channel::Sms': 'SMS',
-  'Channel::TiktokChannel': 'TikTok',
+  'Channel::Tiktok': 'TikTok',
+  'Channel::TwilioVoice': 'Ligações (Twilio)',
 };
 
 export const channelName = channelType =>

@@ -61,9 +61,31 @@ class Api::V1::Accounts::BulkOperationsController < Api::V1::Accounts::BaseContr
     action.end_with?('_labels')
   end
 
-  # The person saw this exact quantity in the confirmation.
+  def lead_action?
+    BulkOperations::ItemAction::LEAD_ACTIONS.include?(action)
+  end
+
+  # What a lead action writes: the status or temperature, and why it was lost.
+  def lead_values
+    params.permit(:value, :lost_reason, :lost_reason_text).to_h.transform_values(&:to_s)
+  end
+
+  def problem_with_lead_action
+    return :unknown_action unless AccountModules.enabled?(Current.account, 'crm_leads')
+
+    sample = CrmLeadMark.new(status: 'new')
+    if action == 'set_lead_status'
+      sample.assign_attributes(status: lead_values['value'], **lead_values.slice('lost_reason', 'lost_reason_text'))
+    else
+      sample.temperature = lead_values['value'].presence
+    end
+    sample.validate
+    :invalid_lead_value if sample.errors.attribute_names.intersect?(%i[status temperature lost_reason lost_reason_text])
+  end
+
+  # Before a deletion, the person saw this exact quantity in the confirmation.
   def confirmed?(selection)
-    params[:confirm_count].to_s == selection.count.to_s
+    action != 'delete' || params[:confirm_count].to_s == selection.count.to_s
   end
 
   def selected_ids
@@ -81,13 +103,15 @@ class Api::V1::Accounts::BulkOperationsController < Api::V1::Accounts::BaseContr
   def problem_with(selection)
     return :unknown_action unless ACTIONS.fetch(selection.type).include?(action)
     return :empty_selection if selection.count.zero?
-    return :labels_missing if labels_action? && labels.empty?
+    return problem_with_lead_action if lead_action?
+    return :wrong_count unless confirmed?(selection)
 
-    :wrong_count if action == 'delete' && !confirmed?(selection)
+    :labels_missing if labels_action? && labels.empty?
   end
 
   def run(selection)
-    operation = BulkOperations::Operation.create!(account: Current.account, user: Current.user, selection: selection, action: action, labels: labels)
+    operation = BulkOperations::Operation.create!(account: Current.account, user: Current.user, selection: selection, action: action,
+                                                  labels: labels, lead_values: lead_values)
     BulkOperations::ProcessJob.perform_later(Current.account, operation.id)
     render_operation(operation)
   end

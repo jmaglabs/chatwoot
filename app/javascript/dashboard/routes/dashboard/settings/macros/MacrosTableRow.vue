@@ -53,6 +53,12 @@ const editTooltip = computed(() =>
         <span class="text-body-main text-n-slate-12 truncate block">
           {{ macro.name }}
         </span>
+        <span
+          v-if="macro.short_code"
+          class="text-label-small text-n-slate-11 break-words block"
+        >
+          {{ `/${macro.short_code}` }}
+        </span>
       </BaseTableCell>
 
       <BaseTableCell class="max-w-0">

@@ -21,12 +21,14 @@ properties:
         "contact_updated",
         "message_created",
         "message_updated",
+        "message_reaction_updated",
         "webwidget_triggered",
         "conversation_typing_on",
         "conversation_typing_off",
         "article_created",
         "article_updated",
-        "article_deleted"
+        "article_deleted",
+        "crm_lead_updated"
       ]
     description: The list of subscribed events
   secret:

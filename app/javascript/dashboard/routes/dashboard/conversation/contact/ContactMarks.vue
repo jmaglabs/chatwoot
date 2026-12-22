@@ -3,12 +3,13 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import AccordionItem from 'dashboard/components/Accordion/AccordionItem.vue';
+import ContactAiBlockToggle from './ContactAiBlockToggle.vue';
 import ContactBlacklistToggle from './ContactBlacklistToggle.vue';
 import ContactLeadToggle from './ContactLeadToggle.vue';
 import ContactOptOutToggle from './ContactOptOutToggle.vue';
 import ContactMarksSummary from './ContactMarksSummary.vue';
 
-// The contact's on/off marks (lead, no automated messages, blacklist) on the contact
+// The contact's on/off marks (lead, no automated messages, AI blocked, blacklist) on the contact
 // page, as the same section used in the conversation panel: title, border,
 // and the tags of the active marks while it is closed. Open or closed is
 // remembered with the same setting as the panel.
@@ -47,6 +48,7 @@ const OPEN_KEY = 'is_contact_marks_open';
           :contact-id="contactId"
         />
         <ContactOptOutToggle :contact-id="contactId" />
+        <ContactAiBlockToggle :contact-id="contactId" />
         <ContactBlacklistToggle :contact-id="contactId" />
       </div>
     </AccordionItem>

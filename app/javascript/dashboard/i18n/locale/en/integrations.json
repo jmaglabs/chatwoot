@@ -333,6 +333,7 @@
             "CONVERSATION_UPDATED": "Conversation Updated",
             "MESSAGE_CREATED": "Message created",
             "MESSAGE_UPDATED": "Message updated",
+            "MESSAGE_REACTION_UPDATED": "Emoji reaction on a message (added, changed or removed)",
             "WEBWIDGET_TRIGGERED": "Live chat widget opened by the user",
             "CONTACT_CREATED": "Contact created",
             "CONTACT_UPDATED": "Contact updated",
@@ -343,7 +344,8 @@
             "ARTICLE_UPDATED": "Help center article updated",
             "ARTICLE_DELETED": "Help center article deleted",
             "CRM_TASK_CREATED": "Funnel task created",
-            "CRM_TASK_STAGE_CHANGED": "Funnel task moved to another stage"
+            "CRM_TASK_STAGE_CHANGED": "Funnel task moved to another stage",
+            "CRM_LEAD_UPDATED": "Lead updated"
           }
         },
         "NAME": {

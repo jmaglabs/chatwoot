@@ -2,11 +2,9 @@
 import { computed, ref } from 'vue';
 import { useElementSize } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { usePolicy } from 'dashboard/composables/usePolicy';
-import { useTwilioDialer } from 'dashboard/composables/useTwilioDialer';
-import { useTwilioVoiceOrigins } from 'dashboard/composables/useTwilioVoiceCall';
 import { formatCallDuration } from 'dashboard/composables/useWhatsappVoiceCall';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 
@@ -16,8 +14,8 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import CallCaptures from 'dashboard/components-next/message/bubbles/CallCaptures.vue';
 import ListingTable from 'dashboard/components-next/listing/ListingTable.vue';
 import RowMenu from 'dashboard/components-next/listing/RowMenu.vue';
-import { CALL_CONVERSATION_ROUTE } from 'dashboard/routes/dashboard/conversation/helpers/channelHome';
 import { CALL_SITUATION_STYLES } from '../callSituation';
+import { useCallBack } from '../useCallBack';
 import CallLogCaptures from './CallLogCaptures.vue';
 import CallLogCards from './CallLogCards.vue';
 
@@ -42,6 +40,7 @@ const inDays = computed(
 
 const { t } = useI18n();
 const { can } = usePolicy();
+const route = useRoute();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
 const exactTimestamp = useExactTimestamp();
@@ -94,14 +93,15 @@ const numberOf = call => {
   return number === nameOf(call) ? '' : number;
 };
 
-// A phone call opens inside "Ligações": its conversation is in no list of "Conversas".
-const conversationRoute = ({ conversation_id: id, source }) =>
-  id
-    ? accountScopedRoute(
-        source === 'twilio' ? CALL_CONVERSATION_ROUTE : 'inbox_conversation',
-        { conversation_id: id }
-      )
+// A phone call (Twilio) opens its own window on this page (`call` in the address),
+// never a conversation: there is nothing to answer. The others open their conversation.
+const rowRoute = ({ call_id: callId, conversation_id: id, source }) => {
+  if (source === 'twilio')
+    return { query: { ...route.query, call: String(callId) } };
+  return id
+    ? accountScopedRoute('inbox_conversation', { conversation_id: id })
     : null;
+};
 
 const kindOf = ({ source, direction }) =>
   source === 'video' ? 'VIDEO' : direction.toUpperCase();
@@ -118,15 +118,7 @@ const openCaptures = ({ id }, kind) => {
   opened.value = { id: kind ? id : null, kind };
 };
 
-// "Ligar de volta": phone calls only, from the inbox of the call. The Discador
-// opens with both filled in; the person decides to dial.
-const { canOpenDialer, openDialer } = useTwilioDialer();
-const { origins } = useTwilioVoiceOrigins();
-const canCallBack = ({ source, number, inbox }) =>
-  source === 'twilio' &&
-  canOpenDialer.value &&
-  /^\+?\d{8,}$/.test(number || '') &&
-  origins.value.some(({ id }) => id === inbox?.id);
+const { canCallBack, callBack } = useCallBack();
 
 const menuItems = call =>
   [
@@ -135,11 +127,17 @@ const menuItems = call =>
       label: t('CALL_LOG.MENU.CALL_BACK'),
       icon: 'i-lucide-phone',
     },
-    call.conversation_id && {
-      key: 'conversation',
-      label: t('CALL_LOG.MENU.CONVERSATION'),
-      icon: 'i-lucide-message-circle',
+    call.source === 'twilio' && {
+      key: 'details',
+      label: t('CALL_LOG.MENU.DETAILS'),
+      icon: 'i-lucide-file-text',
     },
+    call.source !== 'twilio' &&
+      call.conversation_id && {
+        key: 'conversation',
+        label: t('CALL_LOG.MENU.CONVERSATION'),
+        icon: 'i-lucide-message-circle',
+      },
     call.contact && {
       key: 'contact',
       label: t('CALL_LOG.MENU.CONTACT'),
@@ -149,13 +147,13 @@ const menuItems = call =>
 
 const onMenu = (key, call) => {
   if (key === 'call_back') {
-    openDialer({ inboxId: call.inbox.id, number: call.number });
+    callBack(call);
     return;
   }
   router.push(
     key === 'contact'
       ? accountScopedRoute('contacts_edit', { contactId: call.contact.id })
-      : conversationRoute(call)
+      : rowRoute(call)
   );
 };
 </script>
@@ -169,7 +167,7 @@ const onMenu = (key, call) => {
       :is-open="isOpen"
       :opened-kind="opened.kind"
       :row-name="nameOf"
-      :row-route="conversationRoute"
+      :row-route="rowRoute"
       :kind-of="kindOf"
       :kind-icons="KIND_ICONS"
       :menu-items="menuItems"
@@ -188,7 +186,7 @@ const onMenu = (key, call) => {
       :columns="columns"
       :rows="calls"
       :row-name="nameOf"
-      :row-route="conversationRoute"
+      :row-route="rowRoute"
       :caption="t('CALL_LOG.CAPTION')"
       :is-selectable="false"
       :has-details="isOpen"
@@ -209,8 +207,8 @@ const onMenu = (key, call) => {
           />
           <div class="flex flex-col min-w-0">
             <router-link
-              v-if="row.conversation_id"
-              :to="conversationRoute(row)"
+              v-if="rowRoute(row)"
+              :to="rowRoute(row)"
               class="text-sm font-medium [overflow-wrap:anywhere] text-n-slate-12 hover:text-n-blue-11"
             >
               {{ nameOf(row) }}
@@ -264,6 +262,13 @@ const onMenu = (key, call) => {
           </span>
           <span v-if="row.agent" class="text-xs [overflow-wrap:anywhere]">
             {{ t('CALL_LOG.ROW.AGENT', { name: row.agent.name }) }}
+          </span>
+          <span
+            v-if="row.menu_choice"
+            class="text-xs [overflow-wrap:anywhere]"
+            data-test-id="call-log-menu-choice"
+          >
+            {{ t('CALL_MENUS.CALL.CHOSE', { choice: row.menu_choice }) }}
           </span>
         </div>
       </template>

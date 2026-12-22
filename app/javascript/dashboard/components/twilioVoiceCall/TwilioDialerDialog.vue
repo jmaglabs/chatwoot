@@ -1,5 +1,13 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onLongPress } from '@vueuse/core';
 import { debounce } from '@chatwoot/utils';
@@ -26,6 +34,8 @@ const { state: callState, dial } = useTwilioVoiceCall();
 const { origins, loadOrigins } = useTwilioVoiceOrigins();
 
 const CHECK_DELAY = 400;
+// While a call elsewhere blocks this one, the window checks again by itself.
+const REFRESH_EVERY = 5000;
 const MIN_DIGITS = 8;
 const MAX_DIGITS = 20;
 
@@ -44,12 +54,28 @@ const preflight = ref(null);
 const checking = ref(false);
 const checkFailed = ref(false);
 const dialError = ref('');
+const isOpen = ref(false);
+const ending = ref(false);
+const endFailed = ref(false);
 
 const selectedOrigin = computed(() =>
   origins.value.find(origin => origin.id === originId.value)
 );
 const isComplete = computed(() => digits.value.length >= MIN_DIGITS);
-const busy = computed(() => !!callState.active || !!preflight.value?.live_call);
+// A call of this agent that is not in this tab (another tab or device), or one the server still
+// counts as live. The agent sees with whom and can end it here.
+const otherCall = computed(
+  () => (!callState.active && preflight.value?.live_call) || null
+);
+const busy = computed(() => !!callState.active || !!otherCall.value);
+const otherCallName = computed(
+  () => otherCall.value?.contact?.name || otherCall.value?.to_number || ''
+);
+// The server completes the number (a Brazilian one without +55): the agent sees what is called.
+const finalNumber = computed(() => {
+  const number = preflight.value?.number;
+  return number && number !== `+${digits.value}` ? number : '';
+});
 
 const blockedText = computed(() => {
   const reason = preflight.value?.blocked_reason;
@@ -61,6 +87,11 @@ const blockedText = computed(() => {
 });
 const warning = computed(() => {
   if (blockedText.value) return blockedText.value;
+  if (endFailed.value) return t('TWILIO_VOICE_CALL.DIALER.END_OTHER_ERROR');
+  if (otherCall.value && otherCallName.value)
+    return t('TWILIO_VOICE_CALL.DIALER.CALL_IN_PROGRESS_WITH', {
+      name: otherCallName.value,
+    });
   if (busy.value) return t('TWILIO_VOICE_CALL.OUTBOUND.CALL_IN_PROGRESS');
   if (checkFailed.value) return t('TWILIO_VOICE_CALL.OUTBOUND.LOAD_ERROR');
   return dialError.value
@@ -80,8 +111,9 @@ const originLabel = ({ name, phone_number: phone }) =>
   onlyDigits(name) === onlyDigits(phone) ? phone : `${name} (${phone})`;
 
 // Only the answer for the number and inbox of now counts.
+// A quiet check (refresh) keeps what is on the screen when it fails.
 let lastCheck = 0;
-const runCheck = async () => {
+const runCheck = async ({ quiet = false } = {}) => {
   lastCheck += 1;
   const check = lastCheck;
   try {
@@ -91,7 +123,7 @@ const runCheck = async () => {
     });
     if (check === lastCheck) preflight.value = data;
   } catch {
-    if (check === lastCheck) checkFailed.value = true;
+    if (check === lastCheck && !quiet) checkFailed.value = true;
   } finally {
     if (check === lastCheck) checking.value = false;
   }
@@ -104,8 +136,58 @@ const checkNumber = () => {
   lastCheck += 1;
   preflight.value = null;
   checkFailed.value = false;
+  endFailed.value = false;
   checking.value = isComplete.value && !!originId.value;
   if (checking.value) scheduleCheck();
+};
+
+// Checks the line again without clearing the screen.
+const refresh = () => {
+  if (!isOpen.value || checking.value || !isComplete.value || !originId.value)
+    return Promise.resolve();
+  return runCheck({ quiet: true });
+};
+
+let refreshTimer = null;
+const stopRefresh = () => {
+  clearInterval(refreshTimer);
+  refreshTimer = null;
+};
+watch(
+  () => isOpen.value && !!otherCall.value,
+  waiting => {
+    stopRefresh();
+    if (waiting) refreshTimer = setInterval(refresh, REFRESH_EVERY);
+  }
+);
+onBeforeUnmount(stopRefresh);
+
+// The call of this tab ended: the line may be free now.
+watch(
+  () => !!callState.active,
+  (active, wasActive) => {
+    if (wasActive && !active) refresh();
+  }
+);
+
+watch(otherCall, call => {
+  if (!call) endFailed.value = false;
+});
+
+// "Encerrar ligação": ends at the server the call that blocks this one.
+const endOtherCall = async () => {
+  const callId = otherCall.value?.id;
+  if (!callId || ending.value) return;
+  ending.value = true;
+  endFailed.value = false;
+  try {
+    await TwilioVoiceCallsAPI.hangup(callId);
+    await runCheck({ quiet: true });
+  } catch {
+    endFailed.value = true;
+  } finally {
+    ending.value = false;
+  }
 };
 
 watch([digits, originId], () => {
@@ -140,6 +222,7 @@ const show = async ({ inboxId, number } = {}) => {
   if (number) digits.value = onlyDigits(number);
   pickOrigin(inboxId);
   dialogRef.value?.open();
+  isOpen.value = true;
   // The state of the line changes while the window is closed.
   checkNumber();
   await loadOrigins({ force: true });
@@ -161,6 +244,7 @@ const startCall = async () => {
   const to = preflight.value.number || `+${digits.value}`;
   lastDialed.value = digits.value;
   dialogRef.value?.close();
+  isOpen.value = false;
   const isCalling = await dial({
     inboxId,
     to,
@@ -182,6 +266,7 @@ watch(
 const followRequest = () => {
   if (!isDialerOn.value) {
     dialogRef.value?.close();
+    isOpen.value = false;
   } else if (dialerRequest.value) {
     show(dialerRequest.value);
     dialerRequest.value = null;
@@ -200,6 +285,7 @@ onMounted(() => {
     overflow-y-auto
     :title="t('TWILIO_VOICE_CALL.DIALER.TITLE')"
     @confirm="startCall"
+    @close="isOpen = false"
   >
     <div class="flex flex-col gap-3 min-w-0" data-test-id="twilio-dialer">
       <p
@@ -305,10 +391,29 @@ onMounted(() => {
             <template v-else-if="checking">
               {{ t('TWILIO_VOICE_CALL.OUTBOUND.LOADING') }}
             </template>
+            <template v-else-if="finalNumber">
+              {{
+                t('TWILIO_VOICE_CALL.DIALER.WILL_CALL', { number: finalNumber })
+              }}
+            </template>
             <template v-else>
               {{ t('TWILIO_VOICE_CALL.DIALER.NUMBER_HELP') }}
             </template>
           </p>
+          <NextButton
+            v-if="otherCall"
+            type="button"
+            icon="i-ph-phone-x"
+            color="ruby"
+            size="sm"
+            variant="faded"
+            class="self-start"
+            :label="t('TWILIO_VOICE_CALL.DIALER.END_OTHER')"
+            :is-loading="ending"
+            data-test-id="twilio-dialer-end-other"
+            @mousedown.prevent
+            @click="endOtherCall"
+          />
         </div>
 
         <!-- Keeps the cursor in the number: Enter calls instead of repeating a key. -->

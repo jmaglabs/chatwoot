@@ -55,9 +55,11 @@
     },
     "MORE": "Mais ações",
     "CARD": {
+      "WITH_TEAM": "Com a equipe",
       "DETAILS": "Ver detalhes",
       "CASES": "Caso | {n} casos",
       "CASES_TITLE": "Caso | Casos",
+      "AI_BLOCKED": "IA bloqueada para este contato",
       "LAST_MESSAGE": "Última mensagem do cliente",
       "SUMMARY": "Resumo da IA"
     }

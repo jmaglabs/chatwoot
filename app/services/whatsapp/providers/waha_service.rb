@@ -8,11 +8,27 @@ class Whatsapp::Providers::WahaService < Whatsapp::Providers::BaseService
   def send_message(source_id, message)
     @message = message
     chat_id = Whatsapp::Waha::ChatId.for_source_id(source_id)
-    if message.attachments.present?
+    shared = SharedAttachments::Outgoing.for(message)
+    if shared
+      send_shared(chat_id, message, shared)
+    elsif message.attachments.present?
       send_attachments(chat_id, message)
     else
       deliver(:text, base_payload(chat_id, message).merge(text: text_content(message)))
     end
+  end
+
+  def supports_reactions?
+    true
+  end
+
+  # emoji nil removes the reaction. Returns the short id: its echo may write the rest in another way.
+  def send_reaction(source_id, reacted_message_id, emoji)
+    response = client.react(session_name, reacted_message_id, emoji.to_s)
+    Whatsapp::Waha::ChatId.short_id(message_id(response, Whatsapp::Waha::ChatId.for_source_id(source_id)))
+  rescue Whatsapp::Waha::Client::Error => e
+    Rails.logger.warn("[WAHA] Reaction not sent for channel #{whatsapp_channel.id}: #{e.message}")
+    raise MessageReactions::Refused, I18n.t('message_reactions.errors.phone_disconnected')
   end
 
   # WhatsApp Web sessions have no Meta templates.
@@ -48,6 +64,17 @@ class Whatsapp::Providers::WahaService < Whatsapp::Providers::BaseService
   end
 
   private
+
+  # WAHA has a title, but no address, so both go in it.
+  def send_shared(chat_id, message, shared)
+    payload = base_payload(chat_id, message)
+    if shared.location?
+      title = [shared.name, shared.address].compact.join(', ').presence || shared.title
+      deliver(:location, payload.merge(latitude: shared.latitude, longitude: shared.longitude, title: title))
+    else
+      deliver(:contact_vcard, payload.merge(contacts: [{ vcard: shared.vcard }]))
+    end
+  end
 
   # Chatwoot sends one attachment per message for WhatsApp; the caption goes with the first file.
   def send_attachments(chat_id, message)

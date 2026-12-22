@@ -88,6 +88,56 @@ RSpec.describe Whatsapp::Qr::Evolution::Adapter do
 
       expect(read).to have_been_requested
     end
+
+    describe 'location and contact' do
+      let(:message) { create(:message, account: channel.account, inbox: channel.inbox, message_type: :outgoing, content: nil) }
+
+      def shared(attributes)
+        message.attachments.create!(account_id: channel.account_id, **attributes)
+        SharedAttachments::Outgoing.for(message.reload)
+      end
+
+      it 'sends the location with its name and address' do
+        send = stub_request(:post, evolution("/message/sendLocation/#{instance}"))
+               .with(body: { number: '5511977776666', latitude: -23.5505, longitude: -46.6333, name: 'Loja', address: 'Praça da Sé' }.to_json)
+               .to_return(qr_json({ key: { id: 'LOC1' } }, status: 201))
+
+        place = shared(file_type: :location, coordinates_lat: -23.5505, coordinates_long: -46.6333,
+                       meta: { 'name' => 'Loja', 'address' => 'Praça da Sé' })
+        expect(adapter.send_location('5511977776666', place)).to eq('LOC1')
+        expect(send).to have_been_requested
+      end
+
+      it 'sends coordinates only' do
+        send = stub_request(:post, evolution("/message/sendLocation/#{instance}"))
+               .with(body: { number: '5511977776666', latitude: -23.5505, longitude: -46.6333, name: '', address: '' }.to_json)
+               .to_return(qr_json({ key: { id: 'LOC1' } }, status: 201))
+
+        adapter.send_location('5511977776666', shared(file_type: :location, coordinates_lat: -23.5505, coordinates_long: -46.6333))
+        expect(send).to have_been_requested
+      end
+
+      it 'sends the contact with only what the agent marked' do
+        send = stub_request(:post, evolution("/message/sendContact/#{instance}"))
+               .with(body: { number: '5511977776666', contact: [{ fullName: 'Maria', phoneNumber: '+5511988887777' }] }.to_json)
+               .to_return(qr_json({ key: { id: 'LOC1' } }, status: 201))
+
+        adapter.send_contact('5511977776666', shared(file_type: :contact, fallback_title: '+5511988887777', meta: { 'firstName' => 'Maria' }))
+        expect(send).to have_been_requested
+      end
+
+      it 'sends the email, the company and the known WhatsApp number' do
+        send = stub_request(:post, evolution("/message/sendContact/#{instance}"))
+               .with(body: { number: '5511977776666', contact: [{ fullName: 'Maria Souza Lima', wuid: '551188887777', phoneNumber: '+5511988887777',
+                                                                  organization: 'Padaria Exemplo', email: 'maria@example.com' }] }.to_json)
+               .to_return(qr_json({ key: { id: 'LOC1' } }, status: 201))
+
+        card = { 'firstName' => 'Maria', 'lastName' => 'Souza Lima', 'waId' => '551188887777', 'email' => 'maria@example.com',
+                 'company' => 'Padaria Exemplo' }
+        adapter.send_contact('5511977776666', shared(file_type: :contact, fallback_title: '+5511988887777', meta: card))
+        expect(send).to have_been_requested
+      end
+    end
   end
 
   describe 'webhooks' do
@@ -129,7 +179,7 @@ RSpec.describe Whatsapp::Qr::Evolution::Adapter do
       expect(event.dig('media', 'ref', 'key', 'id')).to eq('IMG1')
     end
 
-    it 'skips groups and reactions' do
+    it 'skips groups and a reaction without its message' do
       group = { 'event' => 'messages.upsert', 'data' => { 'key' => { 'id' => 'G1', 'remoteJid' => '120363000000000000@g.us' },
                                                           'message' => { 'conversation' => 'x' } } }
       reaction = { 'event' => 'messages.upsert', 'data' => { 'key' => { 'id' => 'R1', 'remoteJid' => '5511977776666@s.whatsapp.net' },
@@ -164,5 +214,32 @@ RSpec.describe Whatsapp::Qr::Evolution::Adapter do
     stub_request(:get, evolution('/instance/fetchInstances')).to_return(qr_json([{}, {}, {}]))
 
     expect(described_class.test_connection(settings)).to eq(I18n.t('super_admin.whatsapp_qr.test.instances', count: 3))
+  end
+
+  describe 'reactions' do
+    it 'reacts to a message of the customer and removes the reaction' do
+      key = { id: 'MSG1', remoteJid: '5511977776666@s.whatsapp.net', fromMe: false }
+      react = stub_request(:post, evolution("/message/sendReaction/#{instance}")).with(body: { key: key, reaction: '👍' }.to_json)
+                                                                                 .to_return(qr_json({ key: { id: 'R1' } }, status: 201))
+      remove = stub_request(:post, evolution("/message/sendReaction/#{instance}")).with(body: { key: key, reaction: '' }.to_json)
+                                                                                  .to_return(qr_json({ key: { id: 'R2' } }, status: 201))
+
+      expect(adapter.send_reaction('5511977776666', 'MSG1', '👍')).to eq('R1')
+      expect(adapter.send_reaction('5511977776666', 'MSG1', nil)).to eq('R2')
+      expect([react, remove]).to all(have_been_requested.once)
+    end
+
+    it 'reads the ones it receives' do
+      payload = lambda do |text|
+        { 'event' => 'messages.upsert',
+          'data' => { 'key' => { 'id' => 'R1', 'remoteJid' => '5511977776666@s.whatsapp.net', 'fromMe' => false },
+                      'messageType' => 'reactionMessage', 'messageTimestamp' => 1_766_300_000,
+                      'message' => { 'reactionMessage' => { 'text' => text, 'key' => { 'id' => 'SENT1', 'fromMe' => true } } } } }
+      end
+      event = { 'type' => 'reaction', 'id' => 'R1', 'message_id' => 'SENT1', 'from_me' => false, 'emoji' => '❤️', 'reacted_at' => 1_766_300_000 }
+
+      expect(adapter.events(payload.call('❤️'))).to eq([event])
+      expect(adapter.events(payload.call(''))).to eq([event.merge('emoji' => nil)])
+    end
   end
 end

@@ -22,6 +22,8 @@ class Channel::Telegram < ApplicationRecord
 
   self.table_name = 'channel_telegram'
   EDITABLE_ATTRS = [:bot_token].freeze
+  # Telegram leaves the reactions out unless the bot asks, and then only sends what is in the list.
+  WEBHOOK_UPDATES = %w[message edited_message callback_query business_message edited_business_message message_reaction].freeze
 
   before_validation :ensure_valid_bot_token, on: :create
   validates :bot_token, presence: true, uniqueness: true
@@ -37,7 +39,7 @@ class Channel::Telegram < ApplicationRecord
 
   def send_message_on_telegram(message)
     message_id = send_message(message) if message.outgoing_content.present?
-    message_id = Telegram::SendAttachmentsService.new(message: message).perform if message.attachments.present?
+    message_id = send_attachments_on_telegram(message) if message.attachments.present?
     message_id
   end
 
@@ -80,7 +82,26 @@ class Channel::Telegram < ApplicationRecord
     message.content_attributes['in_reply_to_external_id']
   end
 
+  def supports_reactions?
+    true
+  end
+
+  def reaction_emojis
+    Telegram::SendReactionService::EMOJIS
+  end
+
+  def send_reaction(chat_id, message_id, emoji)
+    Telegram::SendReactionService.new(channel: self).perform(chat_id, message_id, emoji)
+  end
+
   private
+
+  def send_attachments_on_telegram(message)
+    shared = SharedAttachments::Outgoing.for(message)
+    return Telegram::SendSharedAttachmentService.new(message: message, shared: shared).perform if shared
+
+    Telegram::SendAttachmentsService.new(message: message).perform
+  end
 
   def ensure_valid_bot_token
     response = HTTParty.get("#{telegram_api_url}/getMe")
@@ -96,7 +117,8 @@ class Channel::Telegram < ApplicationRecord
     HTTParty.post("#{telegram_api_url}/deleteWebhook")
     response = HTTParty.post("#{telegram_api_url}/setWebhook",
                              body: {
-                               url: "#{ENV.fetch('FRONTEND_URL', nil)}/webhooks/telegram/#{bot_token}"
+                               url: "#{ENV.fetch('FRONTEND_URL', nil)}/webhooks/telegram/#{bot_token}",
+                               allowed_updates: WEBHOOK_UPDATES.to_json
                              })
     errors.add(:bot_token, 'error setting up the webook') unless response.success?
   end

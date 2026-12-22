@@ -69,6 +69,20 @@ class CallLogFinder
     @params[:page].to_i.clamp(1, MAX_PAGE)
   end
 
+  # One phone call for the panel of "Ligações" (CallLogsController#twilio_call), with the same visibility as the list:
+  # by its id, or the call of a conversation (the one of message_id, else the latest).
+  def twilio_call(id: nil, conversation_id: nil, message_id: nil)
+    calls = TwilioVoiceCall.where(account_id: @account.id)
+    calls = calls.where(conversation_id: open_conversations.select(:id)) unless administrator?
+    return calls.find_by(id: id) if id.present?
+
+    conversation = @account.conversations.find_by(display_id: conversation_id) if conversation_id.present?
+    return if conversation.nil?
+
+    calls = calls.where(conversation_id: conversation.id)
+    (message_id.present? && calls.find_by(message_id: message_id)) || calls.order(id: :desc).first
+  end
+
   # The calls of the page as [source, id], in order.
   def keys
     filtered.order(Arel.sql(sort_sql)).limit(PER_PAGE).offset((page - 1) * PER_PAGE).pluck(:source, :id)

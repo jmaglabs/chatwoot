@@ -6,7 +6,7 @@ import TwilioDialerDialog from './TwilioDialerDialog.vue';
 
 // No real call: the API and the call composable are fakes.
 vi.mock('dashboard/api/twilioVoiceCalls', () => ({
-  default: { preflight: vi.fn() },
+  default: { preflight: vi.fn(), hangup: vi.fn() },
 }));
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -55,7 +55,7 @@ const open = vi.fn();
 const close = vi.fn();
 // The real one needs a browser <dialog>. Enter in a field submits its form.
 const Dialog = {
-  emits: ['confirm'],
+  emits: ['confirm', 'close'],
   data: () => ({ isOpen: false }),
   methods: {
     open() {
@@ -65,6 +65,7 @@ const Dialog = {
     close() {
       close();
       this.isOpen = false;
+      this.$emit('close');
     },
   },
   template: `<form @submit.prevent="$emit('confirm')">
@@ -104,7 +105,11 @@ describe('TwilioDialerDialog', () => {
     mockOrigins.value = ORIGINS;
     mockLoadOrigins.mockResolvedValue();
     mockDial.mockResolvedValue(true);
-    TwilioVoiceCallsAPI.preflight.mockResolvedValue(allowed);
+    // The server answers with the number it would call.
+    TwilioVoiceCallsAPI.preflight.mockImplementation(async ({ to }) => ({
+      data: { ...allowed.data, number: to },
+    }));
+    TwilioVoiceCallsAPI.hangup.mockResolvedValue({ data: {} });
     mountDialog();
   });
   afterEach(() => wrapper.unmount());
@@ -211,6 +216,94 @@ describe('TwilioDialerDialog', () => {
     expect(status()).toBe('TWILIO_VOICE_CALL.OUTBOUND.CALL_IN_PROGRESS');
     await call();
     expect(mockDial).not.toHaveBeenCalled();
+  });
+
+  describe('a call of the agent that is not in this tab', () => {
+    // Fictitious contact and number.
+    const liveCall = {
+      id: 31,
+      status: 'dialing',
+      to_number: '+5511900000099',
+      contact: { name: 'Contato Teste' },
+    };
+    const lineBusy = { data: { ...allowed.data, live_call: liveCall } };
+
+    afterEach(() => vi.useRealTimers());
+
+    it('says with whom and ends it with "Encerrar ligação"', async () => {
+      TwilioVoiceCallsAPI.preflight.mockResolvedValue(lineBusy);
+      await ask({ number: '5511977776666' });
+      expect(status()).toBe(
+        'TWILIO_VOICE_CALL.DIALER.CALL_IN_PROGRESS_WITH {"name":"Contato Teste"}'
+      );
+      expect(find('twilio-dialer-call').attributes('disabled')).toBeDefined();
+
+      TwilioVoiceCallsAPI.preflight.mockResolvedValue(allowed);
+      await find('twilio-dialer-end-other').trigger('click');
+      await flushPromises();
+      expect(TwilioVoiceCallsAPI.hangup).toHaveBeenCalledWith(31);
+      expect(find('twilio-dialer-end-other').exists()).toBe(false);
+      expect(status()).toBe('TWILIO_VOICE_CALL.DIALER.NUMBER_HELP');
+      await call();
+      expect(mockDial).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps blocking and says so when the call cannot be ended', async () => {
+      TwilioVoiceCallsAPI.preflight.mockResolvedValue(lineBusy);
+      TwilioVoiceCallsAPI.hangup.mockRejectedValue(new Error('offline'));
+      await ask({ number: '5511977776666' });
+      await find('twilio-dialer-end-other').trigger('click');
+      await flushPromises();
+      expect(status()).toBe('TWILIO_VOICE_CALL.DIALER.END_OTHER_ERROR');
+      await call();
+      expect(mockDial).not.toHaveBeenCalled();
+    });
+
+    it('frees the button by itself when that call ends', async () => {
+      vi.useFakeTimers();
+      TwilioVoiceCallsAPI.preflight.mockResolvedValue(lineBusy);
+      await ask({ number: '5511977776666' });
+      expect(find('twilio-dialer-end-other').exists()).toBe(true);
+
+      TwilioVoiceCallsAPI.preflight.mockResolvedValue(allowed);
+      await vi.advanceTimersByTimeAsync(5000);
+      await flushPromises();
+      expect(find('twilio-dialer-end-other').exists()).toBe(false);
+      expect(find('twilio-dialer-call').attributes('disabled')).toBeUndefined();
+
+      // Closed, it stops asking.
+      find('twilio-dialer-close').trigger('click');
+      TwilioVoiceCallsAPI.preflight.mockClear();
+      await vi.advanceTimersByTimeAsync(20000);
+      expect(TwilioVoiceCallsAPI.preflight).not.toHaveBeenCalled();
+    });
+
+    it('checks again when the call of this tab ends', async () => {
+      mockState.active = { phase: 'in_call' };
+      TwilioVoiceCallsAPI.preflight.mockResolvedValue(lineBusy);
+      await ask({ number: '5511977776666' });
+      expect(status()).toBe('TWILIO_VOICE_CALL.OUTBOUND.CALL_IN_PROGRESS');
+      expect(find('twilio-dialer-end-other').exists()).toBe(false);
+
+      TwilioVoiceCallsAPI.preflight.mockResolvedValue(allowed);
+      mockState.active = null;
+      await flushPromises();
+      expect(status()).toBe('TWILIO_VOICE_CALL.DIALER.NUMBER_HELP');
+    });
+  });
+
+  it('shows the number that will be called when the server adds +55', async () => {
+    TwilioVoiceCallsAPI.preflight.mockResolvedValue({
+      data: { ...allowed.data, number: '+5521999990000' },
+    });
+    await ask({ number: '21999990000' });
+    expect(status()).toBe(
+      'TWILIO_VOICE_CALL.DIALER.WILL_CALL {"number":"+5521999990000"}'
+    );
+    await call();
+    expect(mockDial).toHaveBeenCalledWith(
+      expect.objectContaining({ to: '+5521999990000' })
+    );
   });
 
   it('checks again when the first check failed', async () => {

@@ -151,7 +151,9 @@ class Attachment < ApplicationRecord
       coordinates_lat: coordinates_lat,
       coordinates_long: coordinates_long,
       fallback_title: fallback_title,
-      data_url: external_url
+      data_url: external_url,
+      # Name and address of the place, kept apart when the location was sent from the reply box.
+      meta: (meta || {}).slice('name', 'address')
     }
   end
 

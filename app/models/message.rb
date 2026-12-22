@@ -45,6 +45,7 @@ class Message < ApplicationRecord
   include Liquidable
   include MessageAdLink
   include MessageAdThumbnail
+  include MessageReactable
   include MessageStatusTracking
   include MessageTemplatePreview
   NUMBER_OF_PERMITTED_ATTACHMENTS = 15
@@ -168,7 +169,7 @@ class Message < ApplicationRecord
   # A user sender reads its account user only for the current account.
   def self.payload_preloads
     sender_preloads = [:account, (:account_users if Current.account), { avatar_attachment: :blob }].compact
-    [:inbox, { attachments: { file_attachment: :blob }, sender: sender_preloads }]
+    [:inbox, { reactions: :user, attachments: { file_attachment: :blob }, sender: sender_preloads }]
   end
   private_class_method :payload_preloads
 
@@ -185,6 +186,7 @@ class Message < ApplicationRecord
     )
     data[:echo_id] = echo_id if echo_id.present?
     data[:attachments] = attachments.map(&:push_event_data) if attachments.present?
+    data[:reactions] = reactions_data
     data.merge!(template_preview_data)
     merge_sender_attributes(data)
   end
@@ -502,7 +504,7 @@ class Message < ApplicationRecord
     @reopened_conversation = conversation.open? || conversation.pending?
   end
 
-  # Pending means "with the bot", and no bot answers who is in the blacklist.
+  # Pending means "with the bot", and no bot answers who is in the blacklist (nor the AI a contact with the AI blocked).
   def waiting_for_customer?
     conversation.snoozed? || (conversation.pending? && no_bot_answers?)
   end
@@ -531,9 +533,10 @@ class Message < ApplicationRecord
     end
   end
 
-  # What someone in the blacklist writes goes straight to the team.
+  # What someone in the blacklist writes goes straight to the team, and so does
+  # a contact with the AI blocked when only the AI answers in the inbox.
   def no_bot_answers?
-    ContactBlacklist.blocked?(conversation.contact)
+    !conversation.inbox.bot_answers?(conversation.contact)
   end
 
   def reopened_by_contact?

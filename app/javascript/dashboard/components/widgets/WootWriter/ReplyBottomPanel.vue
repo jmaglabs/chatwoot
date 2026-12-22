@@ -9,6 +9,8 @@ import inboxMixin from 'shared/mixins/inboxMixin';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { getAllowedFileTypesByChannel } from '@chatwoot/utils';
 import RequestContactInfoButton from '../RequestContactInfoButton.vue';
+import ShareMenuItems from '../conversation/SharedAttachments/ShareMenuItems.vue';
+import { shareKindsFor } from '../conversation/SharedAttachments/helpers';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { mapGetters } from 'vuex';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -19,6 +21,7 @@ export default {
     NextButton,
     FileUpload,
     RequestContactInfoButton,
+    ShareMenuItems,
   },
   mixins: [inboxMixin],
   props: {
@@ -133,6 +136,8 @@ export default {
     'requestContactInfoTemplate',
     'selectWhatsappFlow',
     'requestPayment',
+    'shareLocation',
+    'shareContact',
   ],
   setup(props) {
     const { setSignatureFlagForInbox, fetchSignatureFlagFromUISettings } =
@@ -141,6 +146,7 @@ export default {
 
     const uploadRef = ref(false);
     const isToolsMenuOpen = ref(false);
+    const isAttachMenuOpen = ref(false);
 
     const keyboardEvents = {
       '$mod+Alt+KeyA': {
@@ -168,6 +174,7 @@ export default {
       fetchSignatureFlagFromUISettings,
       uploadRef,
       isToolsMenuOpen,
+      isAttachMenuOpen,
       isModuleOn,
       FEATURE_FLAGS,
     };
@@ -185,6 +192,24 @@ export default {
     showAttachButton() {
       if (this.isEditorDisabled) return false;
       return this.showFileUpload || this.isNote;
+    },
+    // Location and contact, in the inboxes that send them as such.
+    showShareItems() {
+      return !this.isNote && shareKindsFor(this.inbox).length > 0;
+    },
+    uploadProps() {
+      return {
+        inputId: 'conversationAttachment',
+        size: 4096 * 4096,
+        accept: this.allowedFileTypes,
+        multiple: this.enableMultipleFileUpload,
+        drop: this.enableDragAndDrop,
+        dropDirectory: false,
+        data: {
+          direct_upload_url: '/rails/active_storage/direct_uploads',
+          direct_upload: true,
+        },
+      };
     },
     showAudioRecorderButton() {
       if (this.isEditorDisabled) return false;
@@ -272,15 +297,22 @@ export default {
     closeToolsMenu() {
       this.isToolsMenuOpen = false;
     },
-    // A row of the "+" menu runs its action and closes the menu.
+    closeAttachMenu() {
+      this.isAttachMenuOpen = false;
+    },
+    // A row of a menu runs its action and closes the menu.
     runTool(action) {
       this.closeToolsMenu();
+      this.closeAttachMenu();
       action();
     },
     onAttachRowClick() {
       // The label of the upload opens the file picker by itself; the menu
       // only closes after the click reached it.
-      this.$nextTick(this.closeToolsMenu);
+      this.$nextTick(() => {
+        this.closeToolsMenu();
+        this.closeAttachMenu();
+      });
     },
   },
 };
@@ -355,23 +387,21 @@ export default {
         <FileUpload
           v-if="showAttachButton"
           ref="uploadRef"
-          input-id="conversationAttachment"
           class="reply-tools-menu-item"
-          :size="4096 * 4096"
-          :accept="allowedFileTypes"
-          :multiple="enableMultipleFileUpload"
-          :drop="enableDragAndDrop"
-          :drop-directory="false"
-          :data="{
-            direct_upload_url: '/rails/active_storage/direct_uploads',
-            direct_upload: true,
-          }"
+          v-bind="uploadProps"
           @input-file="onFileUpload"
           @click="onAttachRowClick"
         >
           <span class="i-ph-paperclip size-4 shrink-0" aria-hidden="true" />
           {{ $t('CONVERSATION.REPLYBOX.TIP_ATTACH_ICON') }}
         </FileUpload>
+        <ShareMenuItems
+          v-if="showShareItems"
+          :inbox="inbox"
+          :disabled="isEditorDisabled"
+          @location="runTool(() => $emit('shareLocation'))"
+          @contact="runTool(() => $emit('shareContact'))"
+        />
         <button
           v-if="showAudioRecorderButton && !isRecordingAudio"
           type="button"
@@ -496,20 +526,56 @@ export default {
         sm
         @click="toggleEmojiPicker"
       />
+      <div
+        v-if="showShareItems"
+        v-on-clickaway="closeAttachMenu"
+        class="relative"
+        @keydown.esc="closeAttachMenu"
+      >
+        <NextButton
+          v-tooltip.top-end="$t('SHARE_IN_CHAT.MENU')"
+          icon="i-ph-paperclip"
+          slate
+          faded
+          sm
+          :aria-label="$t('SHARE_IN_CHAT.MENU')"
+          :aria-expanded="isAttachMenuOpen"
+          aria-haspopup="menu"
+          data-testid="attach-menu-button"
+          @click="isAttachMenuOpen = !isAttachMenuOpen"
+        />
+        <!-- v-show: the upload stays mounted for drag and drop and the
+        attachment shortcut while the menu is closed. -->
+        <div
+          v-show="isAttachMenuOpen"
+          role="menu"
+          data-testid="attach-menu"
+          class="absolute bottom-full mb-2 ltr:left-0 rtl:right-0 z-50 flex flex-col w-max min-w-[11rem] max-w-[calc(100vw-2rem)] p-1 rounded-xl border border-n-weak bg-n-alpha-3 backdrop-blur-[100px] shadow-lg"
+        >
+          <FileUpload
+            v-if="showAttachButton"
+            ref="uploadRef"
+            class="reply-tools-menu-item"
+            v-bind="uploadProps"
+            @input-file="onFileUpload"
+            @click="onAttachRowClick"
+          >
+            <span class="i-lucide-file size-4 shrink-0" aria-hidden="true" />
+            {{ $t('SHARE_IN_CHAT.FILE') }}
+          </FileUpload>
+          <ShareMenuItems
+            :inbox="inbox"
+            :disabled="isEditorDisabled"
+            @location="runTool(() => $emit('shareLocation'))"
+            @contact="runTool(() => $emit('shareContact'))"
+          />
+        </div>
+      </div>
       <FileUpload
-        v-if="showAttachButton"
+        v-else-if="showAttachButton"
         ref="uploadRef"
         v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_ATTACH_ICON')"
-        input-id="conversationAttachment"
-        :size="4096 * 4096"
-        :accept="allowedFileTypes"
-        :multiple="enableMultipleFileUpload"
-        :drop="enableDragAndDrop"
-        :drop-directory="false"
-        :data="{
-          direct_upload_url: '/rails/active_storage/direct_uploads',
-          direct_upload: true,
-        }"
+        v-bind="uploadProps"
         @input-file="onFileUpload"
       >
         <NextButton
@@ -653,8 +719,8 @@ export default {
   @apply flex flex-shrink-0;
 }
 
-// Rows of the "+" menu of the phone reply box (also used by
-// RequestContactInfoButton as-menu-item).
+// Rows of the "+" menu of the phone reply box and of the attachment menu (also
+// used by RequestContactInfoButton as-menu-item and ShareMenuItems).
 :deep(.reply-tools-menu-item) {
   @apply flex items-center gap-3 w-full min-h-10 px-3 py-2 rounded-lg text-sm text-start text-n-slate-12 cursor-pointer select-none;
 

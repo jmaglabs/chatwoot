@@ -259,6 +259,17 @@ describe('CrmAttendancePage', () => {
     expect(wrapper.find('[data-testid="tab-mine"]').text()).toContain('99+');
   });
 
+  it('marks the card of a contact with the AI blocked', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([row({ contact_ai_blocked: true }), row({ id: 43 })])
+    );
+    const wrapper = await mountPage();
+
+    const badges = wrapper.findAll('[data-testid="attendance-ai-blocked"]');
+    expect(badges).toHaveLength(1);
+    expect(badges[0].text()).toBe('CRM_ATTENDANCE.CARD.AI_BLOCKED');
+  });
+
   it('opens on the queue with the counts of each tab', async () => {
     CrmAttendanceAPI.list.mockResolvedValue(
       listResponse([row({ ai_paused_reason: 'customer_asked' })])
@@ -619,6 +630,39 @@ describe('Atendimento with the AI alerts merged in', () => {
     );
     // Nobody assigned is what one expects of the Fila.
     expect(card.text()).not.toContain('UNASSIGNED');
+  });
+
+  it('says the AI passed it on only when it did', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        alertCard({ cases: [] }),
+        alertCard({
+          id: 43,
+          cases: [],
+          ai_paused_reason: 'manual',
+          handoff: handoff({
+            reason: 'manual',
+            status: 'acknowledged',
+            acknowledged_by_name: 'Ana',
+          }),
+        }),
+      ])
+    );
+    const wrapper = await mountPage();
+    const cards = wrapper.findAll('[data-testid="attendance-row"]');
+    const badge = card =>
+      card
+        .findAll('[data-testid="attendance-type-handoff"]')
+        .map(i => i.text());
+    expect(badge(cards[0])).toEqual(['CRM_ALERTS.TYPES.HANDOFF']);
+    expect(badge(cards[1])).toEqual(['CRM_ATTENDANCE.CARD.WITH_TEAM']);
+
+    await openDetails(cards[0]);
+    await openDetails(cards[1]);
+    const passed = card =>
+      card.get('[data-testid="attendance-ai-passed"]').text();
+    expect(passed(cards[0])).toContain('CRM_ATTENDANCE.AI_PASSED');
+    expect(passed(cards[1])).toBe('CRM_AI_AGENTS.REASONS.MANUAL');
   });
 
   it('keeps everything else under Ver detalhes', async () => {
@@ -1137,6 +1181,41 @@ describe('Atendimento filters', () => {
 
     expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
     expect(CrmAttendanceAPI.list).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('Atendimento when a conversation changes status', () => {
+  it('drops the conversation that was resolved, with one load for several', async () => {
+    vi.useFakeTimers();
+    const wrapper = await mountPage();
+    expect(wrapper.findAll('[data-testid="attendance-row"]')).toHaveLength(1);
+
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([], { queue: 0, automatic: 2, mine: 3 })
+    );
+    [42, 43, 44].forEach(id =>
+      emitter.emit(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, {
+        id,
+        status: 'resolved',
+      })
+    );
+    await vi.advanceTimersByTimeAsync(1000);
+    await flushPromises();
+
+    expect(CrmAttendanceAPI.list).toHaveBeenCalledTimes(2);
+    expect(wrapper.findAll('[data-testid="attendance-row"]')).toHaveLength(0);
+    expect(wrapper.get('[data-testid="tab-queue"]').text()).not.toContain('1');
+  });
+
+  it('loads nothing after the page is closed', async () => {
+    vi.useFakeTimers();
+    const wrapper = await mountPage();
+    emitter.emit(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, { id: 42 });
+    mounted.splice(mounted.indexOf(wrapper), 1);
+    wrapper.unmount();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(CrmAttendanceAPI.list).toHaveBeenCalledTimes(1);
   });
 });
 

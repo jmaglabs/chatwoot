@@ -6,8 +6,17 @@ module InboxBotStatus
   # A bot whose account module is off (agent_bots, ai_agents, chatbots) does not answer,
   # so new conversations start open for the team.
   def active_bot?
-    (agent_bot_active? && AccountModules.enabled?(account, 'agent_bots')) || dialogflow_active? ||
-      (crm_ai_agent_active? && AccountModules.enabled?(account, 'ai_agents')) || chatbot_active?
+    non_ai_bot_active? || (crm_ai_agent_active? && AccountModules.enabled?(account, 'ai_agents'))
+  end
+
+  # Whether a bot answers this contact here: nothing answers who is in the
+  # blacklist, and the AI agents do not answer a contact with the AI blocked
+  # (CrmContactAiBlock); a chatbot or an external bot still does.
+  def bot_answers?(contact)
+    return false if ContactBlacklist.blocked?(contact)
+    return active_bot? unless CrmContactAiBlock.blocked?(contact)
+
+    non_ai_bot_active?
   end
 
   # A published chatbot answers here (and the account has the module).
@@ -63,6 +72,11 @@ module InboxBotStatus
   end
 
   private
+
+  # Agent Bot, Dialogflow or a published chatbot: they follow fixed rules, not the AI.
+  def non_ai_bot_active?
+    (agent_bot_active? && AccountModules.enabled?(account, 'agent_bots')) || dialogflow_active? || chatbot_active?
+  end
 
   def internal_provider_name
     return I18n.t('errors.inboxes.crm_ai_agents_provider') if crm_ai_agents_linked?

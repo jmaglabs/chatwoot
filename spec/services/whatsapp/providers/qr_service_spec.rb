@@ -56,6 +56,21 @@ RSpec.describe Whatsapp::Providers::QrService do
     expect(send).to have_been_requested
   end
 
+  it 'sends a location and a contact as such, and marks the message failed when the provider refuses' do
+    build_message(message_type: :incoming, source_id: 'IN1')
+    stub_read
+    location = stub_request(:post, qr_url('uazapi', '/send/location')).to_return(qr_json({ messageid: 'LOC1' }))
+    stub_request(:post, qr_url('uazapi', '/send/contact')).to_return(qr_json({ error: 'not connected' }, status: 500))
+    place, card = Array.new(2) { build_message(content: nil) }
+    place.attachments.create!(account_id: channel.account_id, file_type: :location, coordinates_lat: -23.5, coordinates_long: -46.6)
+    card.attachments.create!(account_id: channel.account_id, file_type: :contact, fallback_title: '+5511988887777', meta: { firstName: 'Maria' })
+
+    expect(service.send_message(chat, place.reload)).to eq('LOC1')
+    expect(location).to have_been_requested
+    expect(service.send_message(chat, card.reload)).to be_nil
+    expect(card.reload).to have_attributes(status: 'failed', external_error: include('not connected'))
+  end
+
   it 'sends audio as a voice note without a caption' do
     message = build_message(content: 'ignored')
     message.attachments.create!(account_id: channel.account_id, file_type: :audio,

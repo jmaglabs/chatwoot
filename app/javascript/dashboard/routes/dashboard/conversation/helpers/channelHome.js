@@ -7,7 +7,8 @@ import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.route
 import { inboxChannel } from 'dashboard/routes/dashboard/callLog/useCallLogFilters';
 
 // Some inboxes have a page of their own and stay out of "Conversas": emails live in
-// the Webmail and phone calls ("Ligação (Twilio)") in "Ligações".
+// the Webmail and phone calls ("Ligação (Twilio)") in "Ligações". The old address of
+// the conversation of a call (/calls/conversations/:id) only leads to that window.
 export const CALL_CONVERSATION_ROUTE = 'call_conversation';
 
 // The address of the list itself, not of a conversation opened from it.
@@ -17,14 +18,19 @@ export const isCallLogPath = path =>
 export const livesInConversations = inbox =>
   ![INBOX_TYPES.EMAIL, INBOX_TYPES.TWILIO_VOICE].includes(inbox?.channel_type);
 
+// A phone call never opens as a conversation: there is nothing to answer. The
+// conversation of a call opens the window of the call over "Ligações".
 export const callConversationRoute = ({
   accountId,
   conversationId,
   messageId,
 }) => ({
-  name: CALL_CONVERSATION_ROUTE,
-  params: { accountId, conversation_id: String(conversationId) },
-  query: messageId ? { messageId: String(messageId) } : {},
+  name: CALL_LOG_ROUTE,
+  params: { accountId },
+  query: {
+    conversation: String(conversationId),
+    ...(messageId ? { messageId: String(messageId) } : {}),
+  },
 });
 
 // Page of an inbox that is not in "Conversas", or null.

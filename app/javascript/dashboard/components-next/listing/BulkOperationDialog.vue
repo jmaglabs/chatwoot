@@ -11,7 +11,8 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 
 // Takes one action over many rows from the confirmation to the result:
-// start({ action, ids | filters, labels, name }).
+// start({ action, ids | filters, labels, values, valueName, name }). `values` go to the
+// server as they are and `valueName` is what the person reads.
 const props = defineProps({
   type: { type: String, required: true }, // Contact or Company
 });
@@ -63,7 +64,8 @@ const title = computed(() => {
 const details = computed(() => {
   if (!isDelete.value) {
     const labels = (request.value.labels || []).join(', ');
-    return [t(`${actionKey.value}.DETAIL`, { labels })];
+    const { valueName } = request.value;
+    return [t(`${actionKey.value}.DETAIL`, { labels, value: valueName })];
   }
   const related =
     selection.value?.conversationsCount ?? selection.value?.contactsCount ?? 0;
@@ -160,6 +162,7 @@ const send = async () => {
     const started = await run({
       action: request.value.action,
       labels: request.value.labels,
+      values: request.value.values,
       confirmCount: isDelete.value ? count.value : undefined,
       onFinish: finish,
       onLost: lose,
@@ -196,7 +199,9 @@ const start = async options => {
   phase.value = 'preparing';
 
   const mustConfirm =
-    ['delete', 'block', 'unblock'].includes(options.action) ||
+    ['delete', 'block', 'unblock', 'ai_block', 'ai_unblock'].includes(
+      options.action
+    ) ||
     (options.filters && options.action !== 'export');
   if (mustConfirm) openDialog();
 

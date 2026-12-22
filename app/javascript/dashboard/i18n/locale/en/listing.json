@@ -70,7 +70,11 @@
         "COMPANY": "Company",
         "LABELS": "Labels",
         "LAST_ACTIVITY": "Last activity",
-        "LEAD_MARK": "Lead since"
+        "LEAD_MARK": "Lead since",
+        "LEAD_STATUS": "Status",
+        "LEAD_TEMPERATURE": "Temperature",
+        "LEAD_OWNER": "Owner",
+        "OPEN_VALUE": "Open value"
       },
       "MENU": {
         "VIEW": "View contact",
@@ -110,6 +114,8 @@
       "EXPORT": "Export",
       "BLOCK": "Block",
       "UNBLOCK": "Unblock",
+      "AI_BLOCK": "Block AI",
+      "AI_UNBLOCK": "Allow AI",
       "DELETE": "Delete"
     },
     "OPERATION": {
@@ -126,7 +132,8 @@
         "ONLINE": "{count} is online now. Try again later. | {count} are online now. Try again later.",
         "NOT_FOUND": "{count} no longer existed. | {count} no longer existed.",
         "INVALID": "{count} has invalid data in the record. | {count} have invalid data in the record.",
-        "ERROR": "{count} failed because of an internal error. | {count} failed because of an internal error."
+        "ERROR": "{count} failed because of an internal error. | {count} failed because of an internal error.",
+        "NOT_A_LEAD": "{count} is not a lead. | {count} are not leads."
       },
       "ERRORS": {
         "SELECTION_EXPIRED": "The selection expired. Select the items again.",
@@ -136,7 +143,8 @@
         "FORBIDDEN": "You do not have permission to do this.",
         "EXPORT_BUSY": "There are exports in progress. Wait for one to finish.",
         "RESULT_LOST": "We could not find out the result. Check the list before you try again.",
-        "UNKNOWN": "Could not finish. Try again."
+        "UNKNOWN": "Could not finish. Try again.",
+        "INVALID_LEAD_VALUE": "This change is not valid for leads. Try again."
       },
       "CONTACT": {
         "DELETE": {
@@ -163,6 +171,20 @@
           "DONE": "{count} contact unblocked | {count} contacts unblocked",
           "DETAIL": "Their new conversations arrive open and notify the team again."
         },
+        "AI_BLOCK": {
+          "TITLE": "Block the AI for {count} contact? | Block the AI for {count} contacts?",
+          "CONFIRM": "Block AI",
+          "WORKING": "Blocking the AI",
+          "DONE": "AI blocked for {count} contact | AI blocked for {count} contacts",
+          "DETAIL": "The AI stops answering them in every inbox and their conversations go to the team. Reply suggestions, summary and transcription keep working."
+        },
+        "AI_UNBLOCK": {
+          "TITLE": "Allow the AI for {count} contact? | Allow the AI for {count} contacts?",
+          "CONFIRM": "Allow AI",
+          "WORKING": "Allowing the AI",
+          "DONE": "AI allowed for {count} contact | AI allowed for {count} contacts",
+          "DETAIL": "The AI agents of each inbox can answer them again."
+        },
         "ADD_LABELS": {
           "TITLE": "Add label to {count} contact? | Add label to {count} contacts?",
           "CONFIRM": "Add label",
@@ -180,6 +202,20 @@
         "EXPORT": {
           "DONE": "Export of {count} contact started | Export of {count} contacts started",
           "LINK": "View exports"
+        },
+        "SET_LEAD_STATUS": {
+          "TITLE": "Change the status of {count} lead? | Change the status of {count} leads?",
+          "CONFIRM": "Change status",
+          "WORKING": "Changing the status",
+          "DONE": "Status changed for {count} lead | Status changed for {count} leads",
+          "DETAIL": "New status: {value}"
+        },
+        "SET_LEAD_TEMPERATURE": {
+          "TITLE": "Change the temperature of {count} lead? | Change the temperature of {count} leads?",
+          "CONFIRM": "Change temperature",
+          "WORKING": "Changing the temperature",
+          "DONE": "Temperature changed for {count} lead | Temperature changed for {count} leads",
+          "DETAIL": "New temperature: {value}"
         }
       },
       "COMPANY": {

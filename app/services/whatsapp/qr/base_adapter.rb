@@ -9,6 +9,7 @@
 #     'media' => { 'kind', 'mimetype', 'filename', 'ref' }, 'location' => { 'latitude', 'longitude', 'name' },
 #     'vcards' => [] }
 #   { 'type' => 'status', 'ids' => [], 'status' => 'sent' | 'delivered' | 'read' | 'failed', 'error' }
+#   { 'type' => 'reaction', 'id', 'message_id', 'from_me', 'emoji' (nil: removed), 'reacted_at' => seconds }
 #   { 'type' => 'connection', 'status', 'me_phone', 'me_name' }
 # 'chat' is the contact: phone digits, or "<digits>@lid" while WhatsApp hides the phone.
 class Whatsapp::Qr::BaseAdapter
@@ -82,6 +83,25 @@ class Whatsapp::Qr::BaseAdapter
     raise NotImplementedError
   end
 
+  # location and contact: a SharedAttachments::Outgoing.
+  def send_location(chat, location)
+    raise NotImplementedError
+  end
+
+  def send_contact(chat, contact)
+    raise NotImplementedError
+  end
+
+  # emoji nil removes the reaction. Returns the id of the reaction, when the provider gives one.
+  def send_reaction(chat, message_id, emoji)
+    raise NotImplementedError
+  end
+
+  # How old a message can be to take a reaction.
+  def reaction_max_age
+    30.days
+  end
+
   # Marks the contact's message as read (blue ticks on the contact's phone).
   def mark_read(chat, message_id)
     raise NotImplementedError
@@ -107,6 +127,12 @@ class Whatsapp::Qr::BaseAdapter
   end
 
   private
+
+  # The time of a provider, in seconds or milliseconds.
+  def seconds(time)
+    time = time.to_i
+    time > 100_000_000_000 ? time / 1000 : time
+  end
 
   def instance
     channel.provider_config['instance'].to_s

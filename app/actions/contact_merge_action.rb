@@ -16,6 +16,7 @@ class ContactMergeAction
       merge_calls
       merge_blacklist
       merge_crm_opt_out
+      merge_crm_ai_block
       merge_whatsapp_marketing_preferences
       merge_crm_lead_mark
       merge_crm_ads_and_deals
@@ -68,16 +69,27 @@ class ContactMergeAction
     CrmContactOptOut.where(contact_id: @mergee_contact.id).update(contact_id: @base_contact.id)
   end
 
+  # The AI keeps away from the merged contact when it was blocked for either one.
+  def merge_crm_ai_block
+    return if CrmContactAiBlock.blocked?(@base_contact)
+
+    CrmContactAiBlock.where(contact_id: @mergee_contact.id).update(contact_id: @base_contact.id)
+  end
+
   # Same for what the customer chose on WhatsApp about marketing messages.
   def merge_whatsapp_marketing_preferences
     WhatsappMarketingPreference.merge!(from: @mergee_contact, into: @base_contact)
   end
 
-  # The base contact keeps its own mark (or its "not a lead" choice).
+  # The base contact keeps its own mark (or its "not a lead" choice), and the
+  # history of both leads stays together.
   def merge_crm_lead_mark
-    return if CrmLeadMark.exists?(contact_id: @base_contact.id)
+    CrmLeadChange.where(contact_id: @mergee_contact.id).update(contact_id: @base_contact.id)
+    base_mark = CrmLeadMark.find_by(contact_id: @base_contact.id)
+    mergee_mark = CrmLeadMark.find_by(contact_id: @mergee_contact.id)
+    return if mergee_mark.nil?
 
-    CrmLeadMark.where(contact_id: @mergee_contact.id).update(contact_id: @base_contact.id)
+    base_mark ? base_mark.absorb!(mergee_mark) : mergee_mark.update!(contact_id: @base_contact.id)
   end
 
   # The ads report links a sale to the ad its contact clicked, so both follow

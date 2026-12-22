@@ -5,6 +5,7 @@
 #  id            :bigint           not null, primary key
 #  actions       :jsonb            not null
 #  name          :string           not null
+#  short_code    :string
 #  visibility    :integer          default("personal")
 #  created_at    :datetime         not null
 #  updated_at    :datetime         not null
@@ -14,7 +15,8 @@
 #
 # Indexes
 #
-#  index_macros_on_account_id  (account_id)
+#  index_macros_on_account_id                 (account_id)
+#  index_macros_on_account_id_and_short_code  (account_id, lower((short_code)::text)) UNIQUE WHERE (short_code IS NOT NULL)
 #
 class Macro < ApplicationRecord
   audited associated_with: :account, redacted: %i[actions]
@@ -30,8 +32,13 @@ class Macro < ApplicationRecord
 
   enum :visibility, { personal: 0, global: 1 }
 
+  # Same format as a canned response shortcut. Optional; a canned response may share it.
+  SHORT_CODE_MIN_LENGTH = 2
+
+  before_validation :normalize_short_code
   validate :json_actions_format
   validate :silence_steps_format
+  validate :short_code_format, if: -> { short_code.present? }
 
   ACTIONS_ATTRS = %w[send_message add_label assign_team assign_agent mute_conversation change_status remove_label remove_assigned_agent
                      remove_assigned_team resolve_conversation snooze_conversation change_priority send_email_transcript
@@ -85,6 +92,18 @@ class Macro < ApplicationRecord
   end
 
   private
+
+  def normalize_short_code
+    self.short_code = short_code.to_s.strip.presence
+  end
+
+  def short_code_format
+    if short_code.length < SHORT_CODE_MIN_LENGTH
+      errors.add(:short_code, I18n.t('macros.short_code.too_short', count: SHORT_CODE_MIN_LENGTH))
+    elsif Macro.where(account_id: account_id).where.not(id: id).exists?(['lower(short_code) = ?', short_code.downcase])
+      errors.add(:short_code, I18n.t('macros.short_code.taken'))
+    end
+  end
 
   def json_actions_format
     return if actions.blank?

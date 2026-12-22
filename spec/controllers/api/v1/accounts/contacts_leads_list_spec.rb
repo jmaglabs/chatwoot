@@ -47,6 +47,51 @@ RSpec.describe 'Leads list', type: :request do
     expect(response.parsed_body['payload'].first['lead_mark']).to be_present
   end
 
+  describe 'status and temperature' do
+    before do
+      newer.crm_lead_mark.change_temperature!('hot')
+      older.crm_lead_mark.change_status!('customer')
+    end
+
+    def json
+      response.parsed_body
+    end
+
+    def list(**params)
+      get path, params: { leads: true, sort: 'name', **params }, headers: headers
+      json['payload']&.pluck('id')
+    end
+
+    it 'narrows the list and counts every tab with the same search' do
+      expect(list(lead_status: 'open')).to eq([newer.id])
+      expect(json['meta']).to include(
+        'count' => 1, 'lead_counts' => { 'open' => 1, 'hot' => 1, 'warm' => 0, 'cold' => 0, 'customer' => 1, 'lost' => 0 }
+      )
+      expect(list(lead_status: 'customer')).to eq([older.id])
+      expect(list(lead_status: 'open', lead_temperature: 'none')).to be_empty
+      list(q: 'caio')
+      expect(json.dig('meta', 'lead_counts')).to include('open' => 0, 'customer' => 1)
+    end
+
+    it 'refuses values that do not exist' do
+      list(lead_status: 'maybe')
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it 'shows the owner and adds up only the open cards of the funnels the person can see' do
+      CrmContactOwner.create!(account: account, contact: newer, user: agent)
+      mine = create(:crm_funnel, :with_stages, account: account)
+      create(:crm_funnel_member, funnel: mine, user: agent)
+      create(:crm_task, funnel: mine, contact: newer, value_cents: 1500)
+      create(:crm_task, funnel: mine, stage: mine.stages.lost.first, contact: newer, value_cents: 700)
+      create(:crm_task, funnel: create(:crm_funnel, :with_stages, account: account), contact: newer, value_cents: 90_000)
+
+      list(lead_temperature: 'hot')
+      expect(json['payload'].first['lead_mark']).to include('status' => 'new', 'temperature' => 'hot', 'open_value_cents' => 1500,
+                                                            'owner' => { 'id' => agent.id, 'available_name' => agent.available_name })
+    end
+  end
+
   it 'keeps the contacts list as it was' do
     get path, params: { sort: 'name' }, headers: headers
 

@@ -30,9 +30,13 @@ const senderName = computed(() => {
 
 <template>
   <BaseBubble class="overflow-hidden p-3" data-bubble-name="attachment">
-    <div class="grid gap-4 min-w-64">
+    <!-- 7.5rem: avatar, margins and padding around the bubble on a phone. -->
+    <div class="grid gap-4 min-w-[min(16rem,calc(100vw-7.5rem))]">
       <div class="grid gap-3">
+        <!-- A preview of the attachment (the map of a location) takes the place of the icon. -->
+        <slot name="media" />
         <div
+          v-if="!$slots.media"
           class="size-8 rounded-lg grid place-content-center"
           :class="iconBgColor"
         >
@@ -41,7 +45,10 @@ const senderName = computed(() => {
           </slot>
         </div>
         <div class="space-y-1 overflow-hidden">
-          <div v-if="senderName" class="text-n-slate-12 text-sm truncate">
+          <div
+            v-if="senderName"
+            class="text-n-slate-12 text-sm line-clamp-2 break-words"
+          >
             {{
               t(senderTranslationKey, {
                 sender: senderName,

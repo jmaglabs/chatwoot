@@ -11,6 +11,7 @@
 #  recording_enabled :boolean          default(FALSE), not null
 #  ring_seconds      :integer          default(25), not null
 #  ai_voice_settings :jsonb            default({}), not null
+#  menu_settings     :jsonb            default({}), not null
 #  twiml_app_sid     :string           not null
 #  webhook_token     :string           not null
 #  created_at        :datetime         not null
@@ -34,6 +35,8 @@
 #                   sign the agents' access tokens and call the REST API (transfer, hang-up, recordings)
 #   twiml_app_sid   TwiML App whose Voice URL points to /twilio/voice/outbound
 # ai_voice_settings: "Atendimento por voz com IA" (TwilioVoice::Ai::Settings), off by default.
+# menu_settings: "Menu de atendimento" by keys (TwilioVoice::MenuSettings, TwilioVoiceMenu), off by default; with a menu
+# on, the menu answers first and the AI only talks when a key sends the call to it.
 # auth_token and api_key_secret are encrypted with Active Record encryption. Without the
 # ACTIVE_RECORD_ENCRYPTION_* keys the inbox cannot be created: secrets are never stored in plain text.
 class Channel::TwilioVoice < ApplicationRecord
@@ -47,7 +50,8 @@ class Channel::TwilioVoice < ApplicationRecord
   SID_FORMATS = { account_sid: /\AAC[0-9a-f]{32}\z/i, api_key_sid: /\ASK[0-9a-f]{32}\z/i, twiml_app_sid: /\AAP[0-9a-f]{32}\z/i }.freeze
 
   EDITABLE_ATTRS = [:phone_number, :account_sid, :auth_token, :api_key_sid, :api_key_secret, :twiml_app_sid,
-                    :recording_enabled, :ring_seconds, { ai_voice_settings: TwilioVoice::Ai::Settings::KEYS }].freeze
+                    :recording_enabled, :ring_seconds, { ai_voice_settings: TwilioVoice::Ai::Settings::KEYS },
+                    { menu_settings: TwilioVoice::MenuSettings::KEYS }].freeze
 
   encrypts :auth_token
   encrypts :api_key_secret
@@ -59,6 +63,7 @@ class Channel::TwilioVoice < ApplicationRecord
   validates :webhook_token, presence: true, uniqueness: true
   validate :sid_formats
   validate :ai_voice_agent_of_account
+  validate :menus_of_account
 
   before_validation :normalize_fields
   before_validation :ensure_webhook_token, on: :create
@@ -75,6 +80,19 @@ class Channel::TwilioVoice < ApplicationRecord
 
   def ai_voice
     TwilioVoice::Ai::Settings.new(ai_voice_settings)
+  end
+
+  def menu_settings=(value)
+    value = value.respond_to?(:to_unsafe_h) ? value.to_unsafe_h : value.to_h
+    super(TwilioVoice::MenuSettings.normalize(self[:menu_settings].to_h.merge(value.stringify_keys)))
+  end
+
+  def menu
+    TwilioVoice::MenuSettings.new(menu_settings)
+  end
+
+  def menu_ids
+    menu.menu_ids
   end
 
   # Where Twilio opens the audio WebSocket of a call the AI answers (TwilioVoice::Ai::StreamEndpoint).
@@ -101,8 +119,10 @@ class Channel::TwilioVoice < ApplicationRecord
   end
 
   # REST client authenticated with the API key, never with the account's auth token.
-  def rest_client
-    Twilio::REST::Client.new(api_key_sid, api_key_secret, account_sid)
+  # `timeout` (seconds) for quick checks that must not hold a request; nil keeps the gem's default.
+  def rest_client(timeout: nil)
+    http_client = Twilio::HTTP::Client.new(timeout: timeout) if timeout
+    Twilio::REST::Client.new(api_key_sid, api_key_secret, account_sid, nil, http_client)
   end
 
   # Identity of an agent in the access token; the outbound webhook trusts only this (From = client:<identity>).
@@ -127,9 +147,11 @@ class Channel::TwilioVoice < ApplicationRecord
     }
   end
 
-  def callback_url(action, call = nil)
+  # extra: more query values of the step, such as the menu and step of a <Gather> (signed by Twilio with the URL).
+  def callback_url(action, call = nil, **extra)
     base = "#{ENV.fetch('FRONTEND_URL', '').chomp('/')}/twilio/voice/#{webhook_token}/#{action}"
-    call ? "#{base}?call_id=#{call.id}" : base
+    query = (call ? { call_id: call.id } : {}).merge(extra)
+    query.empty? ? base : "#{base}?#{URI.encode_www_form(query)}"
   end
 
   # Access token of the Voice JS SDK, signed with the API key secret. Outgoing only: the browser never
@@ -163,6 +185,14 @@ class Channel::TwilioVoice < ApplicationRecord
     return if agent_id.nil? || CrmAiAgent.exists?(id: agent_id, account_id: account_id)
 
     errors.add(:ai_voice_settings, :invalid)
+  end
+
+  # The menus must be of this account; "message" after hours needs the message.
+  def menus_of_account
+    ids = menu_ids
+    errors.add(:menu_settings, :invalid) if ids.any? && TwilioVoiceMenu.where(id: ids, account_id: account_id).count != ids.uniq.size
+    after_hours_missing = { 'menu' => menu.after_hours_menu_id.nil?, 'message' => menu.after_hours_message.blank? }[menu.after_hours]
+    errors.add(:menu_settings, :invalid) if menu.enabled? && after_hours_missing
   end
 
   def sid_formats

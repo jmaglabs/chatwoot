@@ -16,6 +16,7 @@ const SUPPORTED_WEBHOOK_EVENTS = [
   'conversation_updated',
   'message_created',
   'message_updated',
+  'message_reaction_updated',
   'webwidget_triggered',
   'contact_created',
   'contact_updated',
@@ -26,6 +27,7 @@ const SUPPORTED_WEBHOOK_EVENTS = [
   'article_deleted',
   'crm_task_created',
   'crm_task_stage_changed',
+  'crm_lead_updated',
 ];
 
 // Same limits as the Webhook model.

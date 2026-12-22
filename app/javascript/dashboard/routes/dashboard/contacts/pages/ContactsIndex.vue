@@ -3,8 +3,14 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
+import { useLeadEditor } from 'dashboard/composables/useLeadEditor';
+import { useLeadMark } from 'dashboard/composables/useLeadMark';
 import { useListingPage } from 'dashboard/composables/listing/useListingPage';
 import { CONTACT_SITUATIONS } from 'dashboard/components-next/listing/situation';
+import {
+  LEAD_TABS,
+  leadTabFilters,
+} from 'dashboard/components-next/Contacts/Leads/lead';
 import filterQueryGenerator from 'dashboard/helper/filterQueryGenerator';
 
 import ContactListHeaderWrapper from 'dashboard/components-next/Contacts/ContactsHeader/ContactListHeaderWrapper.vue';
@@ -12,6 +18,9 @@ import ContactsActiveFiltersPreview from 'dashboard/components-next/Contacts/Con
 import ContactsBulkActions from 'dashboard/components-next/Contacts/ContactsListing/ContactsBulkActions.vue';
 import ContactsListing from 'dashboard/components-next/Contacts/ContactsListing/ContactsListing.vue';
 import ContactEmptyState from 'dashboard/components-next/Contacts/EmptyState/ContactEmptyState.vue';
+import LeadTabs from 'dashboard/components-next/Contacts/Leads/LeadTabs.vue';
+import LostReasonDialog from 'dashboard/components-next/Contacts/Leads/LostReasonDialog.vue';
+import WonCardLeads from 'dashboard/components-next/Contacts/Leads/WonCardLeads.vue';
 import BulkOperationDialog from 'dashboard/components-next/listing/BulkOperationDialog.vue';
 import ListingLayout from 'dashboard/components-next/listing/ListingLayout.vue';
 import CrmEmptyState from '../../crm/components/CrmEmptyState.vue';
@@ -26,16 +35,20 @@ const PAGE = props.leadsView
       routeNames: ['leads_dashboard_index'],
       sortSetting: 'leads_sort_by',
       defaultSort: '-lead_marked_at',
+      situations: LEAD_TABS,
+      situationFilters: leadTabFilters,
     }
   : {
       routeNames: [
         'contacts_dashboard_index',
         'contacts_dashboard_segments_index',
         'contacts_dashboard_labels_index',
+        'contacts_dashboard_ai_blocked',
       ],
       sortSetting: 'contacts_sort_by',
       // Backed by index_contacts_on_account_id_and_last_activity_at
       defaultSort: '-last_activity_at',
+      situations: CONTACT_SITUATIONS,
     };
 
 const store = useStore();
@@ -54,6 +67,10 @@ const total = computed(() => Number(meta.value?.count) || 0);
 
 const activeLabel = computed(() => route.params.label || '');
 const activeSegmentId = computed(() => route.params.segmentId || '');
+// "IA bloqueada" in the sidebar: only the contacts the AI never answers.
+const isAiBlockedView = computed(
+  () => route.name === 'contacts_dashboard_ai_blocked'
+);
 const activeSegment = computed(() =>
   segments.value.find(({ id }) => id === Number(activeSegmentId.value))
 );
@@ -67,6 +84,7 @@ const extraFilters = computed(() => {
   return {
     ...(activeLabel.value && { labels: [activeLabel.value] }),
     ...(props.leadsView && { leads: true }),
+    ...(isAiBlockedView.value && { ai_blocked: true }),
     ...(hasAppliedFilters.value &&
       !activeLabel.value &&
       filterQueryGenerator(appliedFilters.value)),
@@ -91,7 +109,6 @@ const {
   reload,
 } = useListingPage({
   ...PAGE,
-  situations: CONTACT_SITUATIONS,
   rows: contacts,
   total,
   extraFilters,
@@ -115,6 +132,7 @@ const headerTitle = computed(() => {
   if (activeLabel.value) return `#${activeLabel.value}`;
   if (view.search) return t('CONTACTS_LAYOUT.HEADER.SEARCH_TITLE');
   if (props.leadsView) return t('CRM_LEADS.LIST.TITLE');
+  if (isAiBlockedView.value) return t('CONTACT_AI_BLOCK.LIST_TITLE');
   return t('CONTACTS_LAYOUT.HEADER.TITLE');
 });
 
@@ -126,8 +144,20 @@ const emptyMessage = computed(() =>
     ? t('CONTACTS_LAYOUT.EMPTY_STATE.SEARCH_EMPTY_STATE_TITLE')
     : t('CONTACTS_LAYOUT.EMPTY_STATE.LIST_EMPTY_STATE_TITLE')
 );
+// The leads page opens with the open ones: customers and lost leads may still exist.
+const leadCounts = computed(() => meta.value?.leadCounts);
+const hasOtherLeads = computed(
+  () =>
+    props.leadsView &&
+    Boolean(leadCounts.value?.customer || leadCounts.value?.lost)
+);
 const hasNothingYet = computed(
-  () => !canClear.value && !activeSegmentId.value && !activeLabel.value
+  () =>
+    !canClear.value &&
+    !activeSegmentId.value &&
+    !activeLabel.value &&
+    !isAiBlockedView.value &&
+    !hasOtherLeads.value
 );
 
 const clearFilters = () => {
@@ -140,8 +170,28 @@ const clearEverything = () => {
   change({ search: '', situation: '' });
 };
 
-const runOnSelection = ({ action, labels }) =>
-  operationRef.value.start({ action, labels, ...selectionTarget() });
+const { reasonDialogRef, changeLead } = useLeadEditor();
+const { valueText } = useLeadMark();
+
+const leadValues = async ({ field, value }) => {
+  const reason = value === 'lost' ? await reasonDialogRef.value.ask() : {};
+  return (
+    reason && {
+      values: { value: value === 'none' ? '' : value, ...reason },
+      valueName: valueText(field, value),
+    }
+  );
+};
+const runOnSelection = async ({ action, labels, ...lead }) => {
+  const target = selectionTarget();
+  const values = lead.field ? await leadValues(lead) : {};
+  if (values) {
+    operationRef.value.start({ action, labels, ...values, ...target });
+  }
+};
+const changeLeadOf = async (contact, changes) => {
+  if (await changeLead(contact, changes)) reload();
+};
 const deleteOne = ({ id, name }) =>
   operationRef.value.start({
     action: 'delete',
@@ -175,7 +225,7 @@ onMounted(checkSegment);
     v-model:page="page"
     v-model:situation="situation"
     type="CONTACT"
-    :situations="CONTACT_SITUATIONS"
+    :situations="leadsView ? [] : CONTACT_SITUATIONS"
     :selection="selection"
     :total="total"
     :items-per-page="rowsPerPage"
@@ -210,6 +260,14 @@ onMounted(checkSegment);
     </template>
 
     <template #filters>
+      <div
+        v-if="leadsView"
+        class="flex flex-wrap items-center justify-between gap-2"
+        :class="{ 'max-sm:hidden': selection.hasSelection }"
+      >
+        <LeadTabs v-model="situation" :counts="leadCounts" />
+        <WonCardLeads v-if="situation === 'customer'" />
+      </div>
       <ContactsActiveFiltersPreview
         v-if="(hasAppliedFilters && !activeLabel) || activeSegment"
         :active-segment="activeSegment"
@@ -220,6 +278,7 @@ onMounted(checkSegment);
 
     <template #bulk-actions>
       <ContactsBulkActions
+        :is-leads-view="leadsView"
         :disabled="operationRef?.isBusy"
         @run="runOnSelection"
       />
@@ -238,6 +297,7 @@ onMounted(checkSegment);
       @toggle-page="selection.togglePage"
       @update:sort="setSort"
       @delete="deleteOne"
+      @change-lead="changeLeadOf"
     />
 
     <template v-if="hasNothingYet" #empty>
@@ -263,4 +323,5 @@ onMounted(checkSegment);
     @accepted="selection.clear"
     @finished="reload"
   />
+  <LostReasonDialog v-if="leadsView" ref="reasonDialogRef" />
 </template>

@@ -84,6 +84,56 @@ RSpec.describe Whatsapp::Qr::Uazapi::Adapter do
 
       expect(read).to have_been_requested
     end
+
+    describe 'location and contact' do
+      let(:message) { create(:message, account: channel.account, inbox: channel.inbox, message_type: :outgoing, content: nil) }
+
+      def shared(attributes)
+        message.attachments.create!(account_id: channel.account_id, **attributes)
+        SharedAttachments::Outgoing.for(message.reload)
+      end
+
+      it 'sends the location with its name and address' do
+        send = stub_request(:post, uazapi('/send/location'))
+               .with(body: { number: '5511977776666', name: 'Loja', address: 'Praça da Sé', latitude: -23.5505, longitude: -46.6333 }.to_json)
+               .to_return(qr_json({ messageid: 'LOC1' }))
+
+        place = shared(file_type: :location, coordinates_lat: -23.5505, coordinates_long: -46.6333,
+                       meta: { 'name' => 'Loja', 'address' => 'Praça da Sé' })
+        expect(adapter.send_location('5511977776666', place)).to eq('LOC1')
+        expect(send).to have_been_requested
+      end
+
+      it 'sends coordinates only' do
+        send = stub_request(:post, uazapi('/send/location'))
+               .with(body: { number: '5511977776666', latitude: -23.5505, longitude: -46.6333 }.to_json)
+               .to_return(qr_json({ messageid: 'LOC1' }))
+
+        adapter.send_location('5511977776666', shared(file_type: :location, coordinates_lat: -23.5505, coordinates_long: -46.6333))
+        expect(send).to have_been_requested
+      end
+
+      it 'sends the contact with only what the agent marked' do
+        send = stub_request(:post, uazapi('/send/contact'))
+               .with(body: { number: '5511977776666', fullName: 'Maria', phoneNumber: '5511988887777' }.to_json)
+               .to_return(qr_json({ messageid: 'LOC1' }))
+
+        adapter.send_contact('5511977776666', shared(file_type: :contact, fallback_title: '+5511988887777', meta: { 'firstName' => 'Maria' }))
+        expect(send).to have_been_requested
+      end
+
+      it 'sends the email and the company' do
+        send = stub_request(:post, uazapi('/send/contact'))
+               .with(body: { number: '5511977776666', fullName: 'Maria Souza Lima', phoneNumber: '5511988887777', organization: 'Padaria Exemplo',
+                             email: 'maria@example.com' }.to_json)
+               .to_return(qr_json({ messageid: 'LOC1' }))
+
+        card = { 'firstName' => 'Maria', 'lastName' => 'Souza Lima', 'waId' => '551188887777', 'email' => 'maria@example.com',
+                 'company' => 'Padaria Exemplo' }
+        adapter.send_contact('5511977776666', shared(file_type: :contact, fallback_title: '+5511988887777', meta: card))
+        expect(send).to have_been_requested
+      end
+    end
   end
 
   describe 'webhooks' do
@@ -161,5 +211,31 @@ RSpec.describe Whatsapp::Qr::Uazapi::Adapter do
 
     expect(described_class.test_connection(Whatsapp::Qr::Settings.for('uazapi')))
       .to eq(I18n.t('super_admin.whatsapp_qr.test.instances', count: 1))
+  end
+
+  describe 'reactions' do
+    it 'reacts to a message of the customer, of up to 7 days, and removes the reaction' do
+      react = stub_request(:post, uazapi('/message/react')).with(headers: token_header, body: { id: 'MSG1', text: '👍' }.to_json)
+                                                           .to_return(qr_json({ id: '5511988887777:R1', messageid: 'R1' }))
+      remove = stub_request(:post, uazapi('/message/react')).with(body: { id: 'MSG1', text: '' }.to_json)
+                                                            .to_return(qr_json({ id: '5511988887777:R2' }))
+
+      expect(adapter.send_reaction('5511977776666', 'MSG1', '👍')).to eq('R1')
+      expect(adapter.send_reaction('5511977776666', 'MSG1', nil)).to eq('R2')
+      expect([react, remove]).to all(have_been_requested.once)
+      expect(adapter.reaction_max_age).to eq(7.days)
+    end
+
+    it 'reads the ones it receives, but not the echo of the ones sent from here' do
+      message = { 'messageType' => 'ReactionMessage', 'messageid' => 'R1', 'chatid' => '5511977776666@s.whatsapp.net', 'fromMe' => false,
+                  'reaction' => '5511988887777:SENT1', 'text' => '🙏', 'messageTimestamp' => 1_766_300_000_123 }
+      events = ->(extra) { adapter.events('EventType' => 'messages', 'message' => message.merge(extra)) }
+      event = { 'type' => 'reaction', 'id' => 'R1', 'message_id' => 'SENT1', 'from_me' => false, 'emoji' => '🙏', 'reacted_at' => 1_766_300_000 }
+
+      expect(events.call({})).to eq([event])
+      expect(events.call('text' => '')).to eq([event.merge('emoji' => nil)])
+      expect(events.call('reaction' => '', 'content' => { 'key' => { 'ID' => 'SENT1' } })).to eq([event])
+      expect(events.call('fromMe' => true, 'wasSentByApi' => true)).to eq([])
+    end
   end
 end

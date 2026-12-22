@@ -131,8 +131,14 @@ describe('navigationHubs', () => {
       'CONVERSATION_WORKFLOW',
       'AGENT_ASSIGNMENT',
       'WHATSAPP_TEMPLATES',
+      'CALL_MENUS',
     ]);
     const routes = hubRouteNames('service');
+    // The call menus (URA) live here only: no sidebar item, no settings card.
+    ['settings_call_menus', 'settings_call_menus_edit'].forEach(route => {
+      expect(routes).toContain(route);
+      expect(hubRouteNames('settings')).not.toContain(route);
+    });
     ['macros_wrapper', 'macros_new', 'macros_edit', 'canned_list'].forEach(
       route => {
         expect(routes).toContain(route);

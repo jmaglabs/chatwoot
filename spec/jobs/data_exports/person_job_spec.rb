@@ -62,6 +62,18 @@ RSpec.describe DataExports::PersonJob do
     expect(summary.downcase).not_to include('translation missing')
   end
 
+  it 'includes the reactions on each message, of the person and of the company' do
+    liked = message('Obrigada')
+    create(:message_reaction, message: liked, side: :customer, emoji: '🙏')
+    create(:message_reaction, message: liked, side: :business, emoji: '👍', user: admin)
+    removed = message('Até logo')
+    create(:message_reaction, message: removed, side: :customer, emoji: nil)
+
+    rows = data['conversations'].sole['messages']
+    expect(rows.first['reactions'].map { |row| row.values_at('author', 'emoji') }).to contain_exactly(%w[person 🙏], %w[company 👍])
+    expect(rows.last).not_to have_key('reactions')
+  end
+
   it 'never includes data of another person or another account', :aggregate_failures do
     message('Minha mensagem')
     other = create(:contact, account: account, name: 'Caio Fictício', email: 'caio@example.com')
@@ -158,7 +170,7 @@ RSpec.describe DataExports::PersonJob do
     before do
       message('Nota da equipe', message_type: :outgoing, private: true, sender: admin)
       CrmContactOwner.create!(account: account, contact: contact, user: admin)
-      create(:crm_lead_mark, account: account, contact: contact)
+      create(:crm_lead_mark, account: account, contact: contact).change_temperature!('hot')
       create(:crm_lead_source_event, lead_source: create(:crm_lead_source, account: account), contact: contact,
                                      payload_excerpt: { 'name' => 'Ana', 'secret' => 'nao-sai' })
       ad = CrmAd.create!(account: account, source_id: 'anuncio-1', headline: 'Anúncio fictício', first_seen_at: 1.day.ago,

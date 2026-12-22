@@ -17,6 +17,7 @@ import { escapeHtml } from 'shared/helpers/HTMLSanitizer';
 import FileIcon from 'dashboard/components-next/icon/FileIcon.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import CaretAnchoredPicker from 'dashboard/components-next/preview-picker/CaretAnchoredPicker.vue';
+import MacroActionsPreview from './MacroActionsPreview.vue';
 
 const props = defineProps({
   caretPosition: {
@@ -35,9 +36,15 @@ const props = defineProps({
     type: Object,
     default: null,
   },
+  // Macros with a shortcut come after the responses, under their own heading.
+  // Choosing one runs it, like the "#" picker; it never pastes text.
+  includeMacros: {
+    type: Boolean,
+    default: false,
+  },
 });
 
-const emit = defineEmits(['replace', 'close', 'removeTrigger']);
+const emit = defineEmits(['replace', 'selectMacro', 'close', 'removeTrigger']);
 
 // Characters kept before the match when a snippet has to skip ahead
 const SNIPPET_LEAD = 24;
@@ -51,6 +58,9 @@ const { getPlainText, formatMessage, normalizeForSearch, highlightContent } =
 
 const cannedResponses = useMapGetter('getCannedResponses');
 const uiFlags = useMapGetter('getUIFlags');
+// Only the macros this person may run: the list already leaves out the private ones of others
+const macros = useMapGetter('macros/getMacros');
+const macroUIFlags = useMapGetter('macros/getUIFlags');
 // The trigger can already be followed by text, from a draft or a caret moved back onto it
 const searchQuery = ref(props.searchKey);
 
@@ -133,15 +143,41 @@ const groupedRecords = computed(() => [
   ...filteredRecords.value.filter(record => !record.isPersonal),
 ]);
 
-const exactMatchIndex = computed(() => {
-  const term = normalizedTerm.value.toLowerCase();
-  const index = groupedRecords.value.findIndex(
-    record => record.searchShortCode.toLowerCase() === term
-  );
-  return Math.max(index, 0);
+const macroRecords = computed(() => {
+  if (!props.includeMacros) return [];
+
+  return (macros.value ?? [])
+    .filter(macro => macro.short_code)
+    .map(macro => ({
+      macro,
+      shortCode: macro.short_code,
+      searchShortCode: normalizeForSearch(macro.short_code),
+      searchText: normalizeForSearch(macro.name || ''),
+    }));
 });
 
-const items = computed(() =>
+const filteredMacros = computed(() => {
+  if (!searchTerm.value) return macroRecords.value;
+
+  return picoSearch(macroRecords.value, normalizedTerm.value, [
+    { name: 'searchShortCode', weight: 1 },
+    'searchText',
+  ]);
+});
+
+const macroItems = computed(() =>
+  filteredMacros.value.map(record => ({
+    id: `macro-${record.macro.id}`,
+    macro: record.macro,
+    searchShortCode: record.searchShortCode,
+    group: t('CONVERSATION.PICKER.MACRO.GROUP'),
+    label: `/${record.shortCode}`,
+    title: highlightMatches(`/${record.shortCode}`),
+    subtitle: highlightMatches(record.macro.name || ''),
+  }))
+);
+
+const responseItems = computed(() =>
   groupedRecords.value.map(record => ({
     id: record.id,
     content: record.content,
@@ -153,12 +189,32 @@ const items = computed(() =>
     label: `/${record.shortCode}`,
     title: highlightMatches(`/${record.shortCode}`),
     subtitle: highlightMatches(buildSnippet(record.plainText)),
+    searchShortCode: record.searchShortCode,
   }))
 );
 
-const onSelect = item => emit('replace', item.content, item.files);
+// A response and a macro may share a shortcut: both are listed, the response first
+const items = computed(() => [...responseItems.value, ...macroItems.value]);
 
-onMounted(() => store.dispatch('getCannedResponse'));
+const exactMatchIndex = computed(() => {
+  const term = normalizedTerm.value.toLowerCase();
+  const index = items.value.findIndex(
+    item => item.searchShortCode.toLowerCase() === term
+  );
+  return Math.max(index, 0);
+});
+
+const onSelect = item => {
+  if (item.macro) emit('selectMacro', item.macro);
+  else emit('replace', item.content, item.files);
+};
+
+onMounted(() => {
+  store.dispatch('getCannedResponse');
+  if (props.includeMacros && !macros.value?.length) {
+    store.dispatch('macros/get');
+  }
+});
 </script>
 
 <template>
@@ -168,7 +224,7 @@ onMounted(() => store.dispatch('getCannedResponse'));
     :items="items"
     :default-selected-index="exactMatchIndex"
     :search-placeholder="t('COMBOBOX.SEARCH_PLACEHOLDER')"
-    :is-loading="uiFlags.fetchingList"
+    :is-loading="uiFlags.fetchingList || Boolean(macroUIFlags?.isFetching)"
     :empty-label="
       searchTerm
         ? t('COMBOBOX.EMPTY_SEARCH_RESULTS', { searchTerm })
@@ -178,20 +234,29 @@ onMounted(() => store.dispatch('getCannedResponse'));
     @close="emit('close')"
     @remove-trigger="emit('removeTrigger')"
   >
+    <template #leading="{ item }">
+      <Icon
+        v-if="item.macro"
+        icon="i-lucide-zap"
+        class="flex-shrink-0 size-3.5 text-n-slate-11"
+      />
+    </template>
     <template #trailing="{ item }">
       <Icon
-        v-if="item.previewFiles.some(file => !file.isBlocked)"
+        v-if="item.previewFiles?.some(file => !file.isBlocked)"
         icon="i-lucide-paperclip"
         class="flex-shrink-0 size-3.5 ms-auto text-n-slate-10"
       />
     </template>
     <template #preview="{ item, isStacked }">
+      <MacroActionsPreview v-if="item?.macro" :macro="item.macro" />
       <div
+        v-else
         v-dompurify-html="formatMessage(resolveContent(item?.content || ''))"
         class="px-4 py-3 prose prose-bubble !max-w-none prose-a:text-n-brand"
       />
       <ul
-        v-if="item?.previewFiles.length"
+        v-if="!item?.macro && item?.previewFiles.length"
         class="sticky bottom-0 flex gap-1.5 px-4 py-2 m-0 list-none bg-n-alpha-3 backdrop-blur-sm"
         :class="
           isStacked

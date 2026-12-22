@@ -55,6 +55,7 @@ export const CODES_TO_SOLVE = [
 export const CODES_TO_EXPLAIN = [
   'conversation_missing',
   'human_took_over',
+  'contact_ai_blocked',
   'conversation_closed',
   'ai_turned_off',
   'newer_message',

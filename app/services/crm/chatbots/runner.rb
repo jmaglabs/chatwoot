@@ -163,7 +163,7 @@ class Crm::Chatbots::Runner
 
   def ai_available?
     AccountModules.enabled?(@run.account, 'ai_agents') && Crm::AiAgents.active_for_inbox?(conversation.inbox) &&
-      !CrmAiHandoff.paused_for?(conversation)
+      !CrmAiHandoff.paused_for?(conversation) && !Crm::AiAgents.contact_ai_blocked?(conversation)
   end
 
   # The AI agents answer the customer's last message and go on from there.

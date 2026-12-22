@@ -2,14 +2,18 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useLeadEditor } from 'dashboard/composables/useLeadEditor';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useLeadMark } from 'dashboard/composables/useLeadMark';
 import ContactAPI from 'dashboard/api/contacts';
+import LeadPicker from 'dashboard/components-next/Contacts/Leads/LeadPicker.vue';
+import LostReasonDialog from 'dashboard/components-next/Contacts/Leads/LostReasonDialog.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { formatDateTime } from '../../crm/funnels/helpers/time';
 
 // "Lead" mark of the contact, with its origin and date. Anyone who can edit
 // contacts can turn it on or off; the rules never mark again someone turned off by hand.
+// A lead also shows its situation and temperature, to change right here.
 const props = defineProps({
   contactId: {
     type: [Number, String],
@@ -18,8 +22,13 @@ const props = defineProps({
 });
 
 const { t, locale } = useI18n();
-const { originText } = useLeadMark();
+const { originText, lostReasonText, fieldText } = useLeadMark();
 const { can } = usePolicy();
+const {
+  reasonDialogRef,
+  isSaving: isSavingChange,
+  changeLead,
+} = useLeadEditor();
 
 const mark = ref(null);
 const loadFailed = ref(false);
@@ -27,7 +36,11 @@ const isSaving = ref(false);
 
 const isLead = computed(() => !!mark.value?.lead);
 const isLocked = computed(
-  () => isSaving.value || !mark.value || !can('contact_edit')
+  () =>
+    isSaving.value ||
+    isSavingChange.value ||
+    !mark.value ||
+    !can('contact_edit')
 );
 
 // Hidden behind an info button (tap or hover), so the panel stays short.
@@ -53,6 +66,28 @@ const details = computed(() => {
   return data.unmarked_by_name
     ? t('CRM_LEADS.CONTACT.UNMARKED_BY', { name: data.unmarked_by_name, date })
     : t('CRM_LEADS.CONTACT.UNMARKED', { date });
+});
+
+// When it became a customer or was lost, by whom and why.
+const outcome = computed(() => {
+  const data = mark.value;
+  if (!data?.lead || !['customer', 'lost'].includes(data.status)) return '';
+  const values = {
+    date: formatDateTime(locale.value, data.status_changed_at),
+    name: data.status_changed_by_name,
+  };
+  if (data.status === 'lost') {
+    const reason = lostReasonText(data.lost_reason, data.lost_reason_text);
+    return values.name
+      ? t('CRM_LEADS.CONTACT.LOST_BY', { ...values, reason })
+      : t('CRM_LEADS.CONTACT.LOST', { ...values, reason });
+  }
+  if (data.status_from_card) {
+    return t('CRM_LEADS.CONTACT.CUSTOMER_FROM_CARD', values);
+  }
+  return values.name
+    ? t('CRM_LEADS.CONTACT.CUSTOMER_BY', values)
+    : t('CRM_LEADS.CONTACT.CUSTOMER', values);
 });
 
 const load = async () => {
@@ -86,6 +121,12 @@ const toggle = async value => {
   } finally {
     isSaving.value = false;
   }
+};
+
+const update = async changes => {
+  const requestedId = props.contactId;
+  const data = await changeLead({ id: requestedId }, changes);
+  if (data && requestedId === props.contactId) mark.value = data;
 };
 
 watch(() => props.contactId, load, { immediate: true });
@@ -147,5 +188,30 @@ watch(() => props.contactId, load, { immediate: true });
     >
       {{ details }}
     </p>
+    <dl v-if="isLead" class="flex flex-col m-0 mt-1">
+      <div
+        v-for="field in ['status', 'temperature']"
+        :key="field"
+        class="flex items-center justify-between gap-2"
+      >
+        <dt class="text-sm text-n-slate-11">{{ fieldText(field) }}</dt>
+        <dd class="m-0 -me-1">
+          <LeadPicker
+            :field="field"
+            :value="mark[field] || ''"
+            :disabled="isLocked"
+            @select="update({ [field]: $event })"
+          />
+        </dd>
+      </div>
+    </dl>
+    <p
+      v-if="outcome"
+      class="text-xs mb-0 text-n-slate-11 break-words"
+      data-testid="contact-lead-outcome"
+    >
+      {{ outcome }}
+    </p>
+    <LostReasonDialog ref="reasonDialogRef" />
   </div>
 </template>

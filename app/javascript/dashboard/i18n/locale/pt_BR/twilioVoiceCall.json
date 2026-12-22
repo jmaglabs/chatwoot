@@ -16,7 +16,7 @@
     "KEYPAD": "Teclado",
     "HIDE_KEYPAD": "Esconder teclado",
     "END": "Encerrar",
-    "OPEN_CONVERSATION": "Abrir conversa",
+    "OPEN_DETAILS": "Ver detalhes",
     "ERRORS": {
       "MIC_BLOCKED": "Permita o microfone no navegador para fazer e atender ligações.",
       "MIC_MISSING": "Nenhum microfone encontrado neste aparelho.",
@@ -174,7 +174,11 @@
       "PLUS": "+",
       "BACKSPACE": "Apagar",
       "RULES": "Usa o seu microfone. O cliente vê o número da caixa.",
-      "CLOSE": "Fechar"
+      "CLOSE": "Fechar",
+      "CALL_IN_PROGRESS_WITH": "Você já está em uma ligação com {name}. Encerre antes de fazer outra.",
+      "END_OTHER": "Encerrar ligação",
+      "END_OTHER_ERROR": "Não foi possível encerrar a ligação. Tente de novo.",
+      "WILL_CALL": "Vamos ligar para {number}."
     },
     "AI": {
       "TITLE": "Atendimento por voz com IA",

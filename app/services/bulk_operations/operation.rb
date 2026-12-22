@@ -6,9 +6,9 @@ class BulkOperations::Operation
 
   attr_reader :id
 
-  def self.create!(account:, user:, selection:, action:, labels: [])
+  def self.create!(account:, user:, selection:, action:, **values)
     operation = new(account, SecureRandom.uuid)
-    operation.start(user: user, selection: selection, action: action, labels: labels)
+    operation.start(user: user, selection: selection, action: action, **values)
     operation
   end
 
@@ -22,9 +22,9 @@ class BulkOperations::Operation
     @id = id
   end
 
-  def start(user:, selection:, action:, labels:)
+  def start(user:, selection:, action:, labels: [], lead_values: {})
     attributes = { user_id: user.id, type: selection.type, action: action, labels: labels.to_json,
-                   total: selection.count, processed: 0, succeeded: 0 }
+                   lead_values: lead_values.to_json, total: selection.count, processed: 0, succeeded: 0 }
     Redis::Alfred.with do |conn|
       conn.multi do |transaction|
         selection.item_ids.each_slice(1000) { |ids| transaction.rpush(items_key, ids) }
@@ -51,6 +51,7 @@ class BulkOperations::Operation
   def type = state['type']
   def action = state['action']
   def labels = JSON.parse(state['labels'])
+  def lead_values = JSON.parse(state['lead_values'] || '{}').symbolize_keys
   def total = state['total'].to_i
   def processed = state['processed'].to_i
   def succeeded = state['succeeded'].to_i

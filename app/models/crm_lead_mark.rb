@@ -2,25 +2,35 @@
 #
 # Table name: crm_lead_marks
 #
-#  id             :bigint           not null, primary key
-#  active         :boolean          default(TRUE), not null
-#  marked_at      :datetime         not null
-#  origin         :string(20)       not null
-#  origin_name    :string(120)
-#  unmarked_at    :datetime
-#  created_at     :datetime         not null
-#  updated_at     :datetime         not null
-#  account_id     :bigint           not null
-#  contact_id     :bigint           not null
-#  lead_source_id :bigint
-#  marked_by_id   :bigint
-#  rule_id        :bigint
-#  unmarked_by_id :bigint
+#  id                   :bigint           not null, primary key
+#  active               :boolean          default(TRUE), not null
+#  lost_reason          :string(20)
+#  lost_reason_text     :string(255)
+#  marked_at            :datetime         not null
+#  origin               :string(20)       not null
+#  origin_name          :string(120)
+#  previous_status      :string(20)
+#  status               :string(20)       default("new"), not null
+#  status_changed_at    :datetime
+#  temperature          :string(10)
+#  unmarked_at          :datetime
+#  created_at           :datetime         not null
+#  updated_at           :datetime         not null
+#  account_id           :bigint           not null
+#  contact_id           :bigint           not null
+#  lead_source_id       :bigint
+#  marked_by_id         :bigint
+#  rule_id              :bigint
+#  status_changed_by_id :bigint
+#  status_task_id       :bigint
+#  unmarked_by_id       :bigint
 #
 # Indexes
 #
 #  index_crm_lead_marks_on_account_id_and_active_and_marked_at  (account_id,active,marked_at)
+#  index_crm_lead_marks_on_account_status_and_date              (account_id,status,status_changed_at)
 #  index_crm_lead_marks_on_contact_id                           (contact_id) UNIQUE
+#  index_crm_lead_marks_on_status_task_id                       (status_task_id)
 #
 # The "lead" mark of a contact, with where it came from. There is no separate
 # lead record: no contact, no lead. An inactive mark is a contact someone
@@ -31,6 +41,8 @@
 #   CrmLeadMark.mark_manually!(contact, user)
 #   CrmLeadMark.unmark!(contact, user)
 class CrmLeadMark < ApplicationRecord
+  include CrmLeadPipeline
+
   ORIGINS = %w[rule manual lead_source].freeze
 
   belongs_to :account
@@ -84,8 +96,11 @@ class CrmLeadMark < ApplicationRecord
       mark = create_or_find_by!(contact_id: contact.id) do |record|
         record.assign_attributes(manual_attributes(contact, user))
       end
-      mark.update!(manual_attributes(contact, user)) unless mark.active
-      mark
+      return mark if mark.active
+
+      mark.update!(manual_attributes(contact, user))
+      # Marking a lost lead again is reopening it.
+      mark.lost? ? mark.change_status!('new', user: user) : mark
     end
 
     # Does nothing when the contact is not a lead.

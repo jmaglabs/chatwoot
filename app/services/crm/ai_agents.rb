@@ -25,6 +25,11 @@ module Crm::AiAgents
     CrmAiAgent.active_for(inbox).present?
   end
 
+  # The team marked the contact of this conversation so that the AI never answers it (CrmContactAiBlock).
+  def self.contact_ai_blocked?(conversation)
+    conversation.present? && CrmContactAiBlock.blocked?(conversation.contact_id)
+  end
+
   # AI rows of a conversation, answers and handoff messages (sent or still
   # waiting count as answered).
   def self.outbound_rows(conversation)
@@ -59,10 +64,12 @@ module Crm::AiAgents
 
   # Why a queued AI answer must not go out any more, or nil: a person is
   # assigned, the AI was paused (handoff or human reply), the conversation was
-  # closed or the inbox has no AI agent any more since the answer was queued.
+  # closed, the AI was blocked for the contact or the inbox has no AI agent any
+  # more since the answer was queued.
   def self.delivery_skip_reason(conversation)
     return HUMAN_TOOK_OVER if conversation.assignee_id.present? || CrmAiHandoff.paused_for?(conversation)
     return 'conversation_closed' if conversation.resolved? || conversation.snoozed?
+    return CrmContactAiBlock::CODE if contact_ai_blocked?(conversation)
 
     TURNED_OFF unless active_for_inbox?(conversation.inbox)
   end

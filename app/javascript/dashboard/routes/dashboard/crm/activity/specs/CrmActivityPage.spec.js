@@ -246,6 +246,36 @@ describe('CrmActivityPage', () => {
     expect(source.text()).toContain('Fonte de captação excluída');
   });
 
+  it('says what changed in the lead, why and by which card', async () => {
+    CrmActivityAPI.list.mockResolvedValue(
+      answer([
+        event('lead_status_changed', 'leads', {
+          contact_id: 9,
+          contact_name: 'Bia',
+          from: 'qualified',
+          to: 'lost',
+          reason: 'price',
+          task_title: 'Proposta ACME',
+        }),
+        event('lead_temperature_changed', 'leads', {
+          contact_id: 9,
+          contact_name: 'Bia',
+          from: null,
+          to: 'hot',
+        }),
+      ])
+    );
+    const wrapper = mountPage();
+    await flushPromises();
+
+    const [status, temperature] = rows(wrapper);
+    expect(status.text()).toContain('Bia mudou de situação');
+    expect(status.text()).toContain(
+      'Qualificado → Perdido · Preço · pelo card Proposta ACME'
+    );
+    expect(temperature.text()).toContain('Sem definir → Quente');
+  });
+
   it('ignores the answer of a tab that is no longer selected', async () => {
     let answerOld;
     CrmActivityAPI.list
