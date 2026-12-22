@@ -27,8 +27,19 @@ class BulkActionsJob < ApplicationJob
     records.each do |conversation|
       bulk_add_labels(conversation)
       bulk_snoozed_until(conversation)
-      conversation.update(params) if params
+      fields = allowed_fields(conversation, params)
+      conversation.update(fields) if fields
     end
+  end
+
+  # "Só o atribuído responde": a colleague's conversation keeps its assignee
+  # unless the user may pass it on (Conversations::ReplyRule). Taking it after
+  # the idle time is done in the conversation, where the takeover is noted.
+  def allowed_fields(conversation, params)
+    return params unless params&.key?(:assignee_id)
+    return params if Conversations::ReplyRule.new(conversation: conversation, user: @user).can_change_assignee?(nil)
+
+    params.except(:assignee_id)
   end
 
   def bulk_remove_labels

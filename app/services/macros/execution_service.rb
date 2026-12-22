@@ -4,6 +4,9 @@ class Macros::ExecutionService < ActionService
     @macro = macro
     @account = macro.account
     @user = user
+    # Who could answer when the macro started keeps answering in its later
+    # steps, as in "pass it on and say goodbye".
+    @could_reply = Conversations::ReplyRule.new(conversation: conversation, user: user).can_reply?
     Current.user = user
   end
 
@@ -26,7 +29,21 @@ class Macros::ExecutionService < ActionService
 
   def assign_agent(agent_ids)
     agent_ids = agent_ids.map { |id| id == 'self' ? @user.id : id }
+    rule = reply_rule
+    target = agent_ids[0] == 'nil' ? nil : agent_ids[0]
+    return skip_for_reply_rule unless rule.can_change_assignee?(target)
+
+    takeover = rule.idle_takeover?(target) && { previous: @conversation.assignee, waiting_since: @conversation.waiting_since }
     super(agent_ids)
+    return unless takeover
+
+    Conversations::IdleTakeover.new(conversation: @conversation, user: @user, **takeover).record
+  end
+
+  def remove_assigned_agent(params)
+    return skip_for_reply_rule unless reply_rule.can_change_assignee?(nil)
+
+    super
   end
 
   def add_private_note(message)
@@ -41,6 +58,7 @@ class Macros::ExecutionService < ActionService
 
   def send_message(message)
     return if conversation_a_tweet?
+    return skip_for_reply_rule unless @could_reply || reply_rule.can_reply?
 
     params = { content: message[0], private: false }.merge(run_mark)
 
@@ -55,12 +73,35 @@ class Macros::ExecutionService < ActionService
     blobs = @macro.files.blobs.where(id: blob_ids)
 
     return if blobs.blank?
+    return skip_for_reply_rule unless @could_reply || reply_rule.can_reply?
 
     params = { content: nil, private: false, attachments: blobs }.merge(run_mark)
 
     # Added reload here to ensure conversation us persistent with the latest updates
     mb = Messages::MessageBuilder.new(@user, @conversation.reload, params)
     mb.perform
+  end
+
+  # "Só o atribuído responde": a macro does for the person who runs it only what
+  # they could do by hand. In a conversation they cannot answer (or pass on),
+  # the step is skipped and the conversation says so, once per macro.
+  def reply_rule
+    Conversations::ReplyRule.new(conversation: @conversation.reload, user: @user)
+  end
+
+  def skip_for_reply_rule
+    return if @reply_rule_noted
+
+    @reply_rule_noted = true
+    @conversation.messages.create!(account_id: @conversation.account_id, inbox_id: @conversation.inbox_id,
+                                   message_type: :activity, content: reply_rule_note)
+  end
+
+  def reply_rule_note
+    locale = @account.locale.presence
+    locale = I18n.default_locale unless locale && I18n.available_locales.map(&:to_s).include?(locale.to_s)
+    name = @macro.respond_to?(:macro_name) ? @macro.macro_name : @macro.name
+    I18n.with_locale(locale) { I18n.t('conversations.activity.macro.reply_refused', macro: name, user_name: @user.name) }
   end
 
   # A macro that waits for the customer's silence says so in its messages: the

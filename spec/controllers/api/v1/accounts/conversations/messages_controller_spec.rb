@@ -57,6 +57,8 @@ RSpec.describe 'Conversation Messages API', type: :request do
 
       before do
         create(:inbox_member, inbox: conversation.inbox, user: agent)
+        # "Só o atribuído responde" (Conversations::ReplyRule): the agent has the conversation.
+        conversation.update!(assignee: agent)
       end
 
       it 'creates a new outgoing message' do

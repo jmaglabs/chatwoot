@@ -1,8 +1,11 @@
 # "Enviar Flow" in a conversation of a WhatsApp Cloud API inbox. Anyone who can
 # reply to the conversation can send one of its published Flows.
 class Api::V1::Accounts::Conversations::WhatsappFlowsController < Api::V1::Accounts::Conversations::BaseController
+  include ReplyRuleGuard
+
   requires_account_module :whatsapp_flows
   before_action -> { require_permission!('conversation_reply') }, only: [:create]
+  before_action :ensure_reply_allowed!, only: [:create]
   rescue_from Whatsapp::Flows::SendService::Error do |error|
     render json: { error: error.message }, status: :unprocessable_entity
   end

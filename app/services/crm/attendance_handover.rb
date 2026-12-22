@@ -1,5 +1,8 @@
 # Passes a conversation to people from the Atendimento page.
-#   take!     ("Assumir") assigns it to the person, unless someone else has it.
+#   take!     ("Assumir") assigns it to the person, unless someone else has it
+#             (or has it while the customer waits longer than the account's
+#             assignee_idle_minutes: then it is taken from them, see
+#             Conversations::IdleTakeover).
 #   transfer! ("Transferir") passes it to another agent or to a team (the team
 #             then sees it in the queue, or Chatwoot assigns someone of the
 #             team when it auto-assigns, never the person transferring), with
@@ -26,11 +29,15 @@ class Crm::AttendanceHandover
 
   def take!
     @conversation.with_lock do
-      raise Error, :already_taken if @conversation.assignee_id.present? && @conversation.assignee_id != @user.id
+      previous = @conversation.assignee
+      waiting_since = @conversation.waiting_since
+      takeover = Conversations::ReplyRule.new(conversation: @conversation, user: @user).idle_takeover?(@user.id)
+      raise Error, :already_taken if @conversation.assignee_id.present? && @conversation.assignee_id != @user.id && !takeover
       raise Error, :not_assignable unless assignable?(@user)
 
       @conversation.update!(assignee: @user, status: :open)
       pause_ai
+      Conversations::IdleTakeover.new(conversation: @conversation, user: @user, previous: previous, waiting_since: waiting_since).record if takeover
     end
   end
 

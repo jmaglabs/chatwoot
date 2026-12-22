@@ -1,0 +1,66 @@
+import { isAIAssigneeType } from 'dashboard/helper/agentHelper';
+
+// Same rule as Conversations::ReplyRule on the server: with "Só o atribuído
+// responde" (account setting reply_only_assignee, on unless turned off) only
+// the person the conversation is assigned to answers the customer. Private
+// notes stay free.
+export const IDLE_CHOICES = [15, 30, 60, 120];
+
+export const isReplyRuleOn = settings =>
+  settings?.reply_only_assignee !== false;
+
+// Minutes the customer waits before others can take the conversation; null = off.
+export const idleMinutesOf = settings => {
+  const minutes = Number(settings?.assignee_idle_minutes);
+  return IDLE_CHOICES.includes(minutes) ? minutes : null;
+};
+
+const personAssigneeOf = chat => {
+  const assignee = chat?.meta?.assignee;
+  if (!assignee || isAIAssigneeType(chat?.meta?.assignee_type)) return null;
+  return assignee;
+};
+
+// Why this person cannot answer the customer, or null when they can.
+//   reason      'unassigned' (only the AI answers) or 'assigned_to_other'
+//   assigneeName who has it
+//   isIdle      the customer waited longer than the account allows
+//   canTake     a button takes it for this person (nobody has it, the idle
+//               time passed, or an administrator, who can always pass it on)
+//   idleMinutes the idle time of the account, null when off
+export const replyLockOf = ({
+  settings,
+  chat,
+  userId,
+  isAdmin = false,
+  now = Date.now(),
+}) => {
+  if (!chat || !isReplyRuleOn(settings)) return null;
+
+  const assignee = personAssigneeOf(chat);
+  if (assignee && assignee.id === userId) return null;
+
+  const idleMinutes = idleMinutesOf(settings);
+  if (!assignee) {
+    return {
+      reason: 'unassigned',
+      assigneeName: '',
+      isIdle: false,
+      canTake: true,
+      idleMinutes,
+    };
+  }
+
+  const waitingSince = Number(chat.waiting_since) || 0;
+  const isIdle =
+    !!idleMinutes &&
+    waitingSince > 0 &&
+    now / 1000 - waitingSince >= idleMinutes * 60;
+  return {
+    reason: 'assigned_to_other',
+    assigneeName: assignee.name || '',
+    isIdle,
+    canTake: isAdmin || isIdle,
+    idleMinutes,
+  };
+};

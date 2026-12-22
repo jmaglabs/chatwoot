@@ -41,7 +41,8 @@
       "VOICE_CALL_MISSED": "Chamada perdida",
       "CONVERSATION_REMINDER": "Você tem um lembrete em uma conversa",
       "SUPPORT_CASE_OPENED": "A IA abriu um caso para a equipe",
-      "SUPPORT_CASE_STALE": "Um caso espera a equipe sem resposta"
+      "SUPPORT_CASE_STALE": "Um caso espera a equipe sem resposta",
+      "CONVERSATION_TAKEN_OVER": "Um colega assumiu a sua conversa depois do tempo sem resposta"
     },
     "TYPES_NEXT": {
       "CONVERSATION_MENTION": "Mencionado",
@@ -56,6 +57,7 @@
       "CONVERSATION_REMINDER": "Lembrete",
       "SUPPORT_CASE_OPENED": "Novo caso",
       "SUPPORT_CASE_STALE": "Caso sem resposta",
+      "CONVERSATION_TAKEN_OVER": "Assumida por outra pessoa",
       "SNOOZED_UNTIL": "Adiado para {time}",
       "SNOOZED_ENDS": "Adiamento encerrado"
     },
@@ -296,7 +298,8 @@
       "CALL": "Chamada perdida",
       "REMINDER": "Lembrete",
       "CASE": "Caso da IA",
-      "CASE_STALE": "Caso sem resposta"
+      "CASE_STALE": "Caso sem resposta",
+      "TAKEN_OVER": "Assumida por outra pessoa"
     },
     "BULK": {
       "SELECTED": "{count} selecionadas",

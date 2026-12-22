@@ -17,4 +17,5 @@ export const NOTIFICATION_TYPES_MAPPING = {
   CONVERSATION_REMINDER: ['i-lucide-alarm-clock', 'text-n-slate-11'],
   SUPPORT_CASE_OPENED: ['i-lucide-life-buoy', 'text-n-amber-11'],
   SUPPORT_CASE_STALE: ['i-lucide-hourglass', 'text-n-amber-11'],
+  CONVERSATION_TAKEN_OVER: ['i-lucide-user-round-x', 'text-n-amber-11'],
 };

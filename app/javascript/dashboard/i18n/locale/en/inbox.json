@@ -41,7 +41,8 @@
       "VOICE_CALL_MISSED": "Missed call",
       "CONVERSATION_REMINDER": "You have a reminder for a conversation",
       "SUPPORT_CASE_OPENED": "The AI opened a case for the team",
-      "SUPPORT_CASE_STALE": "A case waits for the team without news"
+      "SUPPORT_CASE_STALE": "A case waits for the team without news",
+      "CONVERSATION_TAKEN_OVER": "A colleague took your conversation after the idle time"
     },
     "TYPES_NEXT": {
       "CONVERSATION_MENTION": "Mentioned",
@@ -56,6 +57,7 @@
       "CONVERSATION_REMINDER": "Reminder",
       "SUPPORT_CASE_OPENED": "New case",
       "SUPPORT_CASE_STALE": "Case without news",
+      "CONVERSATION_TAKEN_OVER": "Taken from you",
       "SNOOZED_UNTIL": "Snoozed for {time}",
       "SNOOZED_ENDS": "Snooze ended"
     },
@@ -296,7 +298,8 @@
       "CALL": "Missed call",
       "REMINDER": "Reminder",
       "CASE": "Case from the AI",
-      "CASE_STALE": "Case without news"
+      "CASE_STALE": "Case without news",
+      "TAKEN_OVER": "Taken from you"
     },
     "BULK": {
       "SELECTED": "{count} selected",

@@ -78,6 +78,21 @@
           "ERROR": "Failed to update translation settings"
         }
       },
+      "REPLY_RULE": {
+        "TITLE": "Only the assignee replies",
+        "NOTE": "Only the people a conversation is assigned to answer the customer. A conversation nobody has is answered only by the AI until someone takes it. Private notes stay free for everyone.",
+        "IDLE": {
+          "LABEL": "Time without an answer from the assignee",
+          "HELP": "After this time with the customer waiting, anyone can take the conversation. The previous assignee is notified and the conversation history says who took it and why.",
+          "OFF": "Off",
+          "MINUTES": "{count} min",
+          "HOURS": "1 hour | {count} hours"
+        },
+        "API": {
+          "SUCCESS": "Saved.",
+          "ERROR": "Could not save. Try again."
+        }
+      },
       "AUTO_RESOLVE": {
         "TITLE": "Auto-resolve conversations",
         "NOTE": "This configuration would allow you to automatically resolve the conversation after a certain period of inactivity.",
