@@ -219,6 +219,16 @@ RSpec.describe NotificationFinder do
       expect(ids_for(assigned_to_me: 'true')).to contain_exactly(mention_notification.id)
     end
 
+    it 'also keeps conversations the user answers in Também atendem' do
+      colleague = create(:user, account: account)
+      create(:inbox_member, user: colleague, inbox: email_inbox)
+      create(:inbox_member, user: user, inbox: email_inbox)
+      email_conversation.update!(assignee: colleague)
+      email_conversation.conversation_co_assignees.create!(user: user)
+
+      expect(ids_for(assigned_to_me: 'true')).to contain_exactly(mention_notification.id, email_notification.id)
+    end
+
     it 'combines the filters with the read status' do
       email_notification.update!(read_at: Time.current)
 
