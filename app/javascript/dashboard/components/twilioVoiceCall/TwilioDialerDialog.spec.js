@@ -400,6 +400,53 @@ describe('TwilioDialerDialog', () => {
       expect(countryPicked()).toBe('PT');
     });
 
+    it('shows the real code of countries the list writes with an area code', async () => {
+      await ask();
+      expect(optionText('DO')).toMatch(/\(\+1\)$/);
+      expect(optionText('KY')).toMatch(/\(\+1\)$/);
+      expect(optionText('KZ')).toMatch(/\(\+7\)$/);
+      await pickCountry('JM');
+      expect(find('twilio-dialer-dial-code').text()).toBe('+1');
+    });
+
+    it.each([
+      ['+18092345678', 'DO', '8092345678'],
+      ['+18765230123', 'JM', '8765230123'],
+      ['+17872345678', 'PR', '7872345678'],
+      ['+77710009998', 'KZ', '7710009998'],
+      ['+13459491234', 'KY', '3459491234'],
+    ])('keeps the area code of %s pasted with +', async (pasted, id, rest) => {
+      await ask();
+      await typeNumber(pasted);
+      expect(countryPicked()).toBe(id);
+      expect(numberTyped()).toBe(rest);
+      expect(TwilioVoiceCallsAPI.preflight).toHaveBeenLastCalledWith({
+        inboxId: 3,
+        to: pasted,
+      });
+    });
+
+    it('keeps a + typed by hand until the code names a country', async () => {
+      await ask();
+      await typeNumber('+');
+      await typeNumber('+4');
+      expect(numberTyped()).toBe('+4');
+      await typeNumber('+44');
+      expect(countryPicked()).toBe('GB');
+      expect(numberTyped()).toBe('');
+      await typeNumber('+3');
+      expect(numberTyped()).toBe('+3');
+      await find('twilio-dialpad-5').trigger('click');
+      await find('twilio-dialpad-1').trigger('click');
+      expect(countryPicked()).toBe('PT');
+      expect(numberTyped()).toBe('');
+      await typeNumber('+3');
+      await find('twilio-dialer-backspace').trigger('click');
+      expect(numberTyped()).toBe('+');
+      await find('twilio-dialer-backspace').trigger('click');
+      expect(numberTyped()).toBe('');
+    });
+
     it('opens with the country of a full number to call back', async () => {
       await ask({ number: '+351912345678' });
       expect(countryPicked()).toBe('PT');

@@ -1,4 +1,7 @@
-import parsePhoneNumber, { getExampleNumber } from 'libphonenumber-js';
+import parsePhoneNumber, {
+  getCountryCallingCode,
+  getExampleNumber,
+} from 'libphonenumber-js';
 import examples from 'libphonenumber-js/mobile/examples';
 import countries from 'shared/constants/countries.js';
 
@@ -25,7 +28,16 @@ const onlyDigits = value => String(value || '').replace(/\D/g, '');
 
 export const countryById = id => countries.find(country => country.id === id);
 
-export const dialDigitsOf = id => onlyDigits(countryById(id)?.dial_code);
+// The real calling code of the country. The shared list writes some with the
+// area code inside (Dominican Republic "+1849", Kazakhstan "+77", Cayman
+// "+345"); the phone rules (libphonenumber) know the code alone ("1", "7").
+export const dialDigitsOf = id => {
+  try {
+    return getCountryCallingCode(id);
+  } catch {
+    return onlyDigits(countryById(id)?.dial_code);
+  }
+};
 
 // "pt_BR" (vue-i18n) → "pt-BR" (Intl); an unknown one falls back to English.
 const intlLocale = locale => {
@@ -57,7 +69,7 @@ export const countryOptions = screenLocale => {
     .map(country => ({
       id: country.id,
       emoji: country.emoji,
-      dialCode: country.dial_code,
+      dialCode: `+${dialDigitsOf(country.id)}`,
       name: nameOf(country),
     }))
     .sort((a, b) => a.name.localeCompare(b.name, locale));
@@ -74,16 +86,16 @@ const parse = (value, countryId) => {
 // The country of a full number (+...), or of the longest dial code it starts with.
 const countryOfCode = digits => {
   const owners = countries.filter(country =>
-    digits.startsWith(onlyDigits(country.dial_code))
+    digits.startsWith(dialDigitsOf(country.id))
   );
   if (!owners.length) return null;
   const longest = Math.max(
-    ...owners.map(country => onlyDigits(country.dial_code).length)
+    ...owners.map(country => dialDigitsOf(country.id).length)
   );
   const code = digits.slice(0, longest);
   return (
     countryById(MAIN_COUNTRY_OF_CODE[code]) ||
-    owners.find(country => onlyDigits(country.dial_code) === code)
+    owners.find(country => dialDigitsOf(country.id) === code)
   );
 };
 
@@ -95,11 +107,10 @@ export const splitInternational = value => {
   const country =
     (parsed?.country && countryById(parsed.country)) || countryOfCode(digits);
   if (!country) return null;
-  const code = onlyDigits(country.dial_code);
+  // The phone rules know where the code ends: "+1 809…" (Dominican Republic)
+  // keeps its 809, "+7 771…" (Kazakhstan) its 771.
   const national =
-    parsed?.nationalNumber && `${parsed.countryCallingCode}` === code
-      ? parsed.nationalNumber
-      : digits.slice(code.length);
+    parsed?.nationalNumber || digits.slice(dialDigitsOf(country.id).length);
   return { countryId: country.id, national };
 };
 

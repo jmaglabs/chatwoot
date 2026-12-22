@@ -60,6 +60,8 @@ const originId = ref(null);
 // the window or a call that fails does not lose what was typed.
 const digits = ref('');
 const countryId = ref(DEFAULT_COUNTRY);
+// A code typed by hand after a + ("+4"), until it names a country ("+44").
+const codeTyped = ref('');
 // Picked by the person (or by a number with +): a change of inbox keeps it.
 const countryChosen = ref(false);
 const lastDialed = ref('');
@@ -234,8 +236,25 @@ const setInternational = value => {
   if (!split) return false;
   countryId.value = split.countryId;
   countryChosen.value = true;
+  codeTyped.value = '';
   digits.value = onlyDigits(split.national);
   return true;
+};
+
+// What the field shows: the code being typed, or the number.
+const shownNumber = computed(() => codeTyped.value || digits.value);
+
+const applyTyped = value => {
+  const typed = String(value).trim();
+  if (typed.startsWith('+')) {
+    if (setInternational(typed)) return;
+    // No code has fewer digits than this: wait for the next one.
+    codeTyped.value = `+${onlyDigits(typed).slice(0, 3)}`;
+    digits.value = '';
+    return;
+  }
+  codeTyped.value = '';
+  digits.value = onlyDigits(typed);
 };
 
 watch([digits, originId, countryId], () => {
@@ -244,18 +263,14 @@ watch([digits, originId, countryId], () => {
 });
 
 const onInput = ({ target }) => {
-  if (!(target.value.trim().startsWith('+') && setInternational(target.value)))
-    digits.value = onlyDigits(target.value);
-  // What was typed may leave the number as it was: letters, spaces, the +.
-  if (target.value !== digits.value) target.value = digits.value;
+  applyTyped(target.value);
+  // What was typed may leave the field as it was: letters, spaces.
+  if (target.value !== shownNumber.value) target.value = shownNumber.value;
 };
-const pressKey = key => {
-  digits.value = onlyDigits(`${digits.value}${key}`);
-};
-const backspace = () => {
-  digits.value = digits.value.slice(0, -1);
-};
+const pressKey = key => applyTyped(`${shownNumber.value}${key}`);
+const backspace = () => applyTyped(shownNumber.value.slice(0, -1));
 const clearNumber = () => {
+  codeTyped.value = '';
   digits.value = '';
 };
 // Holding it clears everything, as on a phone.
@@ -269,11 +284,12 @@ const pickOrigin = inboxId => {
 
 const show = async ({ inboxId, number } = {}) => {
   pickOrigin(inboxId);
-  if (
-    number &&
-    !(String(number).trim().startsWith('+') && setInternational(number))
-  )
-    digits.value = onlyDigits(nationalOf(number, countryId.value));
+  if (number) {
+    codeTyped.value = '';
+    const isFull = String(number).trim().startsWith('+');
+    if (!(isFull && setInternational(number)))
+      digits.value = onlyDigits(nationalOf(number, countryId.value));
+  }
   dialogRef.value?.open();
   isOpen.value = true;
   // The state of the line changes while the window is closed.
@@ -439,7 +455,7 @@ onMounted(() => {
               <input
                 id="twilio-dialer-number"
                 ref="numberInput"
-                :value="digits"
+                :value="shownNumber"
                 type="tel"
                 inputmode="tel"
                 autocomplete="off"
@@ -450,7 +466,7 @@ onMounted(() => {
                 @input="onInput"
               />
               <NextButton
-                v-if="digits"
+                v-if="shownNumber"
                 ref="backspaceButton"
                 type="button"
                 icon="i-lucide-delete"
