@@ -46,6 +46,15 @@ RSpec.describe Crm::AiTeam::Agents::Qualifier do
       expect(client).to have_received(:chat).with(hash_including(prompt: include('Implantes em Niterói'))).once
     end
 
+    it 'adds the custom instructions of an administrator to the scoring' do
+      CrmAiTeamAgent.create!(account: account, kind: 'qualifier', custom_instructions: 'Clínicas sem site valem menos.')
+      lead('[TESTE] Clínica Sorriso', website: 'clinica.example', origin: 'prospector')
+
+      answer('Qualifique 10 leads novos')
+
+      expect(client).to have_received(:chat).with(hash_including(system: include('Clínicas sem site valem menos.'))).at_least(:once)
+    end
+
     it 'saves alone on "Automático" within the limits and offers the first contact' do
       CrmAiTeamAgent.create!(account: account, kind: 'qualifier', autonomy: 'auto', daily_limit: 5, monthly_limit: 10)
       found = lead('[TESTE] Clínica Sorriso', website: 'clinica.example')

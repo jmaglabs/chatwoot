@@ -69,6 +69,7 @@ class Crm::AiTeam::Central
 
   def unusable_reason(kind)
     return 'unknown_agent' unless CrmAiTeamAgent::KINDS.include?(kind)
+    return 'not_in_chat' unless Crm::AiTeam::Catalog.chat?(kind)
     return 'coming_soon' unless Crm::AiTeam::Catalog.available?(kind) && AGENTS.key?(kind)
     return 'agent_off' unless CrmAiTeamAgent.for(@account, kind).enabled?
 

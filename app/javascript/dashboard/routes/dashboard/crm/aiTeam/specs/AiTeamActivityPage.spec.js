@@ -112,6 +112,26 @@ describe('AiTeamActivityPage', () => {
     expect(byTestId(wrapper, 'ai-team-activity-list').exists()).toBe(false);
   });
 
+  it('shows the saved version of the Instruções personalizadas', async () => {
+    const wrapper = await mountPage([
+      proposalRow({
+        agent_kind: 'auditor',
+        kind: 'settings',
+        status: 'done',
+        summary: 'Instruções personalizadas salvas',
+        instructions: '[TESTE] Avalie a cordialidade com rigor.',
+        proposal: null,
+      }),
+    ]);
+    const row = byTestId(wrapper, 'ai-team-activity');
+    expect(row.text()).toContain('Auditor');
+    expect(row.text()).toContain('Configuração');
+    expect(byTestId(wrapper, 'ai-team-activity-instructions').text()).toBe(
+      '[TESTE] Avalie a cordialidade com rigor.'
+    );
+    expect(byTestId(wrapper, 'ai-team-activity-approve').exists()).toBe(false);
+  });
+
   it('uses the button and the notice of the Qualificador', async () => {
     const row = proposalRow({
       agent_kind: 'qualifier',

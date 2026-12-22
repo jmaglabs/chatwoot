@@ -60,7 +60,13 @@ const openLists = ref({});
 
 const usableAgents = computed(() =>
   AGENT_KINDS.map(kind => agents.value.find(agent => agent.kind === kind))
-    .filter(agent => agent?.available && agent.enabled && agent.allowed)
+    .filter(
+      agent =>
+        agent?.available &&
+        agent.chat !== false &&
+        agent.enabled &&
+        agent.allowed
+    )
     .map(agent => agent.kind)
 );
 const agentsLoaded = ref(false);

@@ -1,5 +1,6 @@
 import {
   agentNameKey,
+  auditorSetupRoute,
   decisionLabel,
   decisionOf,
   isKnownAction,
@@ -20,6 +21,11 @@ describe('Equipe de IA helpers', () => {
     expect(agentNameKey('analyst')).toBe('CRM_AI_TEAM.AGENTS.ANALYST.NAME');
     expect(agentNameKey('assistant')).toBe('CRM_AI_TEAM.AGENTS.ASSISTANT.NAME');
     expect(agentNameKey('hacker')).toBe('');
+    expect(agentNameKey('auditor')).toBe('CRM_AI_TEAM.AGENTS.AUDITOR.NAME');
+    expect(auditorSetupRoute()).toEqual({
+      name: 'crm_ai_team_settings',
+      query: { configurar: 'auditor' },
+    });
     expect(keyOf('done', ['done'])).toBe('DONE');
     expect(keyOf('other', ['done'])).toBe('');
   });

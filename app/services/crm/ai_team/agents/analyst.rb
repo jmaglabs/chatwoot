@@ -55,7 +55,8 @@ class Crm::AiTeam::Agents::Analyst
   end
 
   def system_prompt(data, period)
-    format(SYSTEM, language: language, period: period.label, timezone: data.dig(:period, :timezone), data: data.to_json)
+    [format(SYSTEM, language: language, period: period.label, timezone: data.dig(:period, :timezone), data: data.to_json),
+     CrmAiTeamAgent.instructions_section(@account, KIND)].compact.join("\n")
   end
 
   def language

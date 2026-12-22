@@ -73,7 +73,7 @@ class Crm::Ai::DailyAudit
   end
 
   def prompt
-    @prompt ||= Crm::Ai::AuditPrompt.new(criteria)
+    @prompt ||= Crm::Ai::AuditPrompt.new(criteria, instructions: CrmAiTeamAgent.instructions_section(@account, CrmAiTeamAgent::AUDITOR))
   end
 
   def rules

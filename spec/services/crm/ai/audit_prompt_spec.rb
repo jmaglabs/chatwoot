@@ -44,4 +44,12 @@ RSpec.describe Crm::Ai::AuditPrompt do
     expect(prompt.parse('not json')).to be_nil
     expect(prompt.parse({ scores: { '999' => 5 } }.to_json)).to be_nil
   end
+
+  it 'adds the instructions of the Auditor before the safety rules' do
+    text = described_class.new(criteria, instructions: "## Extra instructions\nSeja rigoroso com o tempo de resposta.").system(subject_row)
+
+    expect(text).to include('Seja rigoroso com o tempo de resposta.')
+    expect(text.index('Seja rigoroso')).to be < text.index('Never write names')
+    expect(prompt.system(subject_row)).not_to include('Extra instructions')
+  end
 end

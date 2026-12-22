@@ -1,15 +1,20 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { AiTeamAgentsAPI } from 'dashboard/api/crmAiTeam';
+import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
+import AiAuditSetupDialog from '../../aiAgents/components/AiAuditSetupDialog.vue';
+import AiTeamInstructions from '../components/AiTeamInstructions.vue';
 import AiTeamTabs from '../components/AiTeamTabs.vue';
 import {
   AGENT_KINDS,
+  AUDITOR_SETUP_QUERY,
   AUTONOMIES,
   agentNameKey,
   apiError,
@@ -20,7 +25,13 @@ import {
 // Agentes da Equipe de IA (administrators): switch each agent on or off and
 // choose how far it may act alone. Everything starts on "Só sugere". Agents
 // that are not in this version show as "Em breve".
+// The Auditor is the daily audit: its switch is the audit's and its button
+// opens the criteria and the schedule (?configurar=auditor, so the old
+// "Configurar auditoria" links open it too). Only administrators change it.
+// The agents that use the AI have Instruções personalizadas.
 const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
 
 const agents = ref([]);
 const aiReady = ref(true);
@@ -52,19 +63,24 @@ const whoOf = agent => t(whoKey(agent.permission));
 
 const isDirty = kind => Object.keys(drafts[kind] || {}).length > 0;
 
-const load = async () => {
-  isLoading.value = true;
+// quiet: refresh the cards without the spinner (after the audit dialog).
+const load = async ({ quiet = false } = {}) => {
+  if (!quiet) isLoading.value = true;
   hasError.value = false;
   try {
     const { data } = await AiTeamAgentsAPI.get();
     agents.value = data.payload || [];
     aiReady.value = data.ai_ready !== false;
   } catch (error) {
-    hasError.value = true;
+    if (!quiet) hasError.value = true;
   } finally {
     isLoading.value = false;
   }
 };
+
+const isAuditor = agent => agent.kind === 'auditor';
+// The Auditor is for administrators only (the API says so in allowed).
+const canChange = agent => !isAuditor(agent) || agent.allowed;
 
 const replace = agent => {
   agents.value = agents.value.map(item =>
@@ -91,6 +107,53 @@ const toggle = agent => save(agent.kind, { enabled: !agent.enabled });
 
 const change = (kind, field, value) => {
   drafts[kind] = { ...(drafts[kind] || {}), [field]: value };
+};
+
+// Critérios e horário of the Auditor: the dialog of the audit.
+const setup = ref(null);
+const setupError = ref(false);
+const setupDialog = ref(null);
+const loadSetup = async () => {
+  setupError.value = false;
+  try {
+    const { data } = await CrmAiAuditAPI.show();
+    setup.value = data;
+  } catch (error) {
+    setupError.value = true;
+  }
+};
+const isConfiguring = computed(
+  () => route.query?.configurar === AUDITOR_SETUP_QUERY
+);
+const openSetup = () => {
+  if (!isConfiguring.value) {
+    router.push({ query: { ...route.query, configurar: AUDITOR_SETUP_QUERY } });
+  }
+};
+// Closing it (Fechar, Esc, a click outside) takes ?configurar= off and reads
+// the Auditor again: its switch may have changed in the dialog.
+const onSetupClosed = () => {
+  if (isConfiguring.value) {
+    router.replace({ query: { ...route.query, configurar: undefined } });
+  }
+  load({ quiet: true });
+};
+const auditor = computed(() =>
+  agents.value.find(agent => agent.kind === 'auditor')
+);
+watch(
+  () => isConfiguring.value && Boolean(auditor.value?.allowed),
+  async (open, wasOpen) => {
+    if (open) loadSetup();
+    await nextTick();
+    if (open) setupDialog.value?.open();
+    else if (wasOpen) setupDialog.value?.close();
+  },
+  { immediate: true }
+);
+const onSetupSaved = data => {
+  setup.value = data;
+  load({ quiet: true });
 };
 
 const limitValue = value => {
@@ -159,7 +222,7 @@ onMounted(load);
           <Switch
             v-if="agent.available"
             :model-value="agent.enabled"
-            :disabled="saving === agent.kind"
+            :disabled="saving === agent.kind || !canChange(agent)"
             :aria-label="
               t('CRM_AI_TEAM.SETTINGS.SWITCH', { name: nameOf(agent.kind) })
             "
@@ -167,12 +230,36 @@ onMounted(load);
             @update:model-value="toggle(agent)"
           />
         </div>
-        <p class="m-0 text-xs break-words text-n-slate-11">
+        <p
+          v-if="agent.chat !== false"
+          class="m-0 text-xs break-words text-n-slate-11"
+        >
           {{ t('CRM_AI_TEAM.SETTINGS.WHO', { who: whoOf(agent) }) }}
         </p>
         <template v-if="agent.available">
+          <div
+            v-if="isAuditor(agent)"
+            class="flex flex-col items-start min-w-0 gap-2"
+          >
+            <p
+              class="m-0 text-xs break-words text-n-slate-11"
+              data-testid="ai-team-auditor-note"
+            >
+              {{ t('CRM_AI_TEAM.SETTINGS.AUDITOR_NOTE') }}
+            </p>
+            <Button
+              v-if="canChange(agent)"
+              size="sm"
+              variant="faded"
+              type="button"
+              icon="i-lucide-settings-2"
+              data-testid="ai-team-auditor-setup"
+              :label="t('CRM_AI_TEAM.SETTINGS.AUDITOR_SETUP')"
+              @click="openSetup"
+            />
+          </div>
           <p
-            v-if="!agent.acts"
+            v-else-if="!agent.acts"
             class="m-0 text-xs break-words text-n-slate-11"
             :data-testid="`ai-team-read-only-${agent.kind}`"
           >
@@ -274,8 +361,30 @@ onMounted(load);
               @click="save(agent.kind, drafts[agent.kind])"
             />
           </fieldset>
+          <AiTeamInstructions
+            v-if="agent.instructions"
+            :agent="agent"
+            :disabled="!canChange(agent)"
+            @saved="replace"
+          />
+          <p
+            v-else
+            class="m-0 text-xs break-words text-n-slate-11"
+            :data-testid="`ai-team-instructions-fixed-${agent.kind}`"
+          >
+            {{ t('CRM_AI_TEAM.SETTINGS.INSTRUCTIONS_FIXED') }}
+          </p>
         </template>
       </li>
     </ul>
+    <AiAuditSetupDialog
+      ref="setupDialog"
+      :setup="setup"
+      :error="setupError"
+      @retry="loadSetup"
+      @changed="loadSetup"
+      @saved="onSetupSaved"
+      @close="onSetupClosed"
+    />
   </CrmPageLayout>
 </template>

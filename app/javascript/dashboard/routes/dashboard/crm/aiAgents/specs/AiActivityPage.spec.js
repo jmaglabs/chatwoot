@@ -10,7 +10,7 @@ withFullI18n();
 // The route is shared: an old page left mounted would react to it.
 enableAutoUnmount(afterEach);
 
-const mocks = vi.hoisted(() => ({ role: 'administrator', dialog: [] }));
+const mocks = vi.hoisted(() => ({ role: 'administrator' }));
 const route = reactive({ name: 'crm_ai_activity', query: {} });
 const router = { replace: vi.fn(), push: vi.fn() };
 
@@ -53,23 +53,6 @@ vi.mock('../components/AiAuditConversations.vue', () => ({
       '<section data-testid="conversations-stub"><button data-testid="conversations-configure" @click="$emit(\'configure\')" /></section>',
   },
 }));
-// The real dialog uses <dialog>.showModal(): the stub says when it opens.
-vi.mock('../components/AiAuditSetupDialog.vue', () => ({
-  default: {
-    props: { setup: Object, error: Boolean },
-    emits: ['close', 'retry', 'changed', 'saved'],
-    methods: {
-      open() {
-        mocks.dialog.push('open');
-      },
-      close() {
-        mocks.dialog.push('close');
-      },
-    },
-    template:
-      '<section data-testid="setup-dialog-stub" :data-ready="String(Boolean(setup))" :data-error="String(error)"><button data-testid="setup-close" @click="$emit(\'close\')" /><button data-testid="setup-retry" @click="$emit(\'retry\')" /></section>',
-  },
-}));
 vi.mock('../../attendance/AttendanceHistory.vue', () => ({
   default: {
     props: { type: String, conversationId: String, isAdmin: Boolean },
@@ -97,6 +80,10 @@ const selected = buttons => buttons.map(tab => tab.attributes('aria-selected'));
 const shows = (wrapper, name) =>
   wrapper.find(`[data-testid="${name}"]`).exists();
 const help = wrapper => wrapper.get('[data-testid="activity-tab-help"]').text();
+const AUDITOR = {
+  name: 'crm_ai_team_settings',
+  query: { configurar: 'auditor' },
+};
 const CLEARED = {
   dia: undefined,
   type: undefined,
@@ -116,7 +103,6 @@ const CLEARED = {
 describe('AI usage and audit page', () => {
   beforeEach(() => {
     mocks.role = 'administrator';
-    mocks.dialog = [];
     route.name = 'crm_ai_activity';
     route.query = {};
     router.replace.mockClear();
@@ -163,55 +149,28 @@ describe('AI usage and audit page', () => {
     expect(shows(wrapper, 'audit-off-notice')).toBe(true);
   });
 
-  it('opens the audit setup in a dialog, from the button and the address', async () => {
+  it('sends Configurar auditoria to the Auditor, from the button and the notice', async () => {
     route.query = { aba: 'resumo' };
     const wrapper = await mountPage();
-    expect(mocks.dialog).toEqual([]);
 
     await wrapper.get('[data-testid="audit-configure"]').trigger('click');
-    expect(router.push).toHaveBeenCalledWith({
-      query: { aba: 'resumo', configurar: '1' },
-    });
-    // The off notice opens it too.
+    expect(router.push).toHaveBeenCalledWith(AUDITOR);
+    // The off notice goes there too.
     router.push.mockClear();
     await wrapper
       .get('[data-testid="audit-off-notice"] button')
       .trigger('click');
-    expect(router.push).toHaveBeenCalledWith({
-      query: { aba: 'resumo', configurar: '1' },
-    });
-
-    route.query = { aba: 'resumo', configurar: '1' };
-    await flushPromises();
-    expect(mocks.dialog.at(-1)).toBe('open');
-    const dialog = wrapper.get('[data-testid="setup-dialog-stub"]');
-    expect(dialog.attributes('data-ready')).toBe('true');
-
-    // Closing it takes ?configurar= off the address.
-    await wrapper.get('[data-testid="setup-close"]').trigger('click');
-    expect(router.replace).toHaveBeenLastCalledWith({
-      query: { aba: 'resumo', configurar: undefined },
-    });
+    expect(router.push).toHaveBeenCalledWith(AUDITOR);
   });
 
-  it('loads the setup for the dialog on any tab, and retries', async () => {
-    CrmAiAuditAPI.show.mockRejectedValueOnce(new Error('offline'));
+  it('sends the old ?configurar=1 address to the Auditor', async () => {
     route.query = { aba: 'custos', configurar: '1' };
     const wrapper = await mountPage();
 
-    expect(CrmAiAuditAPI.show).toHaveBeenCalledTimes(1);
-    expect(mocks.dialog).toEqual(['open']);
-    const dialog = wrapper.get('[data-testid="setup-dialog-stub"]');
-    expect(dialog.attributes('data-error')).toBe('true');
+    expect(router.replace).toHaveBeenCalledWith(AUDITOR);
+    expect(CrmAiAuditAPI.show).not.toHaveBeenCalled();
     // The off notice is for the audit tabs only.
     expect(shows(wrapper, 'audit-off-notice')).toBe(false);
-
-    await wrapper.get('[data-testid="setup-retry"]').trigger('click');
-    await flushPromises();
-    expect(CrmAiAuditAPI.show).toHaveBeenCalledTimes(2);
-    expect(
-      wrapper.get('[data-testid="setup-dialog-stub"]').attributes('data-ready')
-    ).toBe('true');
   });
 
   it('does not load the audit setup on the runs or the costs', async () => {
@@ -231,7 +190,7 @@ describe('AI usage and audit page', () => {
     expect(CrmAiAuditAPI.show).not.toHaveBeenCalled();
   });
 
-  it('lists the conversations of the audit, and their dialog link opens the setup', async () => {
+  it('lists the conversations of the audit, and their dialog link opens the Auditor', async () => {
     route.query = { aba: 'conversas' };
     const wrapper = await mountPage();
 
@@ -241,9 +200,7 @@ describe('AI usage and audit page', () => {
     await wrapper
       .get('[data-testid="conversations-configure"]')
       .trigger('click');
-    expect(router.push).toHaveBeenCalledWith({
-      query: { aba: 'conversas', configurar: '1' },
-    });
+    expect(router.push).toHaveBeenCalledWith(AUDITOR);
   });
 
   it('shows the runs of messages or the background work, by the Show filter', async () => {
@@ -393,7 +350,6 @@ describe('AI usage and audit page', () => {
       expect(shows(wrapper, 'runs-stub')).toBe(false);
       expect(shows(wrapper, 'costs-stub')).toBe(false);
       expect(shows(wrapper, 'conversations-stub')).toBe(false);
-      expect(shows(wrapper, 'setup-dialog-stub')).toBe(false);
       expect(shows(wrapper, 'audit-configure')).toBe(false);
       expect(shows(wrapper, 'history-stub')).toBe(false);
       expect(CrmAiAuditAPI.show).not.toHaveBeenCalled();
