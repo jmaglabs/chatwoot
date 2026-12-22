@@ -11,13 +11,16 @@
 class Crm::AiTeam::Decision
   class NotAllowed < StandardError; end
   class AlreadyDecided < StandardError; end
+  # The approved action cannot run now (the message says why); the proposal still waits.
+  class Failed < StandardError; end
 
   # What approving each agent's proposal does (with the person who approved).
   RUNNERS = {
     'prospector' => lambda { |activity, _user|
       Crm::AiTeam::Prospector::Leads.new(activity.account, query: activity.payload['query'], leads: activity.payload['leads']).create
     },
-    'qualifier' => ->(activity, user) { Crm::AiTeam::Qualifier::Approval.run(activity, user) }
+    'qualifier' => ->(activity, user) { Crm::AiTeam::Qualifier::Approval.run(activity, user) },
+    'builder' => ->(activity, user) { Crm::AiTeam::Builder::Approval.run(activity, user) }
   }.freeze
 
   def initialize(activity, account_user)

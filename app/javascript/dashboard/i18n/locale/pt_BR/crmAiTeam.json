@@ -61,6 +61,10 @@
         "NAME": "Treinador",
         "DESCRIPTION": "Lê as conversas e sugere itens para a base de conhecimento e respostas rápidas."
       },
+      "BUILDER": {
+        "NAME": "Criador de agentes",
+        "DESCRIPTION": "Ajuda a criar agentes de IA de atendimento e a ajustar os que já existem. Tudo vira proposta ou rascunho; ativar é sempre de uma pessoa."
+      },
       "AUDITOR": {
         "NAME": "Auditor",
         "DESCRIPTION": "Avalia o atendimento uma vez por dia com os critérios que um administrador escrever e mostra as notas em Uso e auditoria da IA."
@@ -104,6 +108,7 @@
       "SUGGEST_HELP": "Propõe cada ação e espera a aprovação de uma pessoa.",
       "LIMITED": "Age com limite",
       "LIMITED_HELP": "Age sozinho até os limites do dia e do mês; acima deles, só propõe.",
+      "LIMITED_HELP_BUILDER": "Salva sozinho só rascunhos de agentes que já existem, até os limites do dia e do mês. Criar e ativar continuam pedindo uma pessoa.",
       "AUTO": "Automático",
       "AUTO_HELP": "Age sozinho, ainda dentro dos limites.",
       "READ_ONLY": "Só leitura: responde perguntas e não muda nada.",
@@ -116,6 +121,7 @@
         "CONTACT_EDIT": "administradores e funções que editam contatos",
         "CONTACT_VIEW_EDIT": "administradores e funções que veem e editam contatos",
         "ATTENDANCE_VIEW": "administradores e funções que veem o Atendimento",
+        "AI_AGENT_MANAGE": "administradores e funções com Agentes de IA",
         "ADMINISTRATOR": "só administradores"
       },
       "SAVE": "Salvar",
@@ -180,6 +186,12 @@
     },
     "EXAMPLE_SUPERVISOR": "Quem está esperando na fila agora?",
     "EXAMPLE_ORGANIZER": "Tem contatos duplicados ou cartões parados?",
-    "EXAMPLE_TRAINER": "O que os clientes mais perguntam?"
+    "EXAMPLE_TRAINER": "O que os clientes mais perguntam?",
+    "EXAMPLE_BUILDER": "Crie um agente de atendimento para tirar dúvidas sobre horários e eventos",
+    "CHANGES": {
+      "BEFORE": "Antes:",
+      "AFTER": "Depois:",
+      "EMPTY": "Nada muda."
+    }
   }
 }

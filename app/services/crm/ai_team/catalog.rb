@@ -11,6 +11,8 @@
 #             administrator go into its prompt; the others follow fixed rules.
 # chat:       false = not asked in the Central de IA (the Auditor works on its
 #             own, once a day, with the criteria of the audit).
+# autonomies: the levels it may have (all of CrmAiTeamAgent::AUTONOMIES when
+#             left out); the Criador de agentes never goes past "Age com limite".
 module Crm::AiTeam::Catalog
   AGENTS = {
     'analyst' => { permission: 'report_manage', available: true, acts: false, instructions: true },
@@ -19,6 +21,7 @@ module Crm::AiTeam::Catalog
     'supervisor' => { permission: 'attendance_view', available: true, acts: false, suggests: true },
     'organizer' => { permission: %w[contact_view contact_edit], available: true, acts: false, suggests: true },
     'trainer' => { permission: 'administrator', available: true, acts: false, suggests: true },
+    'builder' => { permission: 'ai_agent_manage', available: true, acts: true, instructions: true, autonomies: %w[suggest limited] },
     'auditor' => { permission: 'administrator', available: true, acts: false, instructions: true, chat: false }
   }.freeze
 
@@ -44,6 +47,10 @@ module Crm::AiTeam::Catalog
   # Whether the Central de IA asks it (all but the Auditor).
   def chat?(kind)
     AGENTS.key?(kind.to_s) && info(kind)[:chat] != false
+  end
+
+  def autonomies(kind)
+    AGENTS.dig(kind.to_s, :autonomies) || CrmAiTeamAgent::AUTONOMIES
   end
 
   def instructions?(kind)

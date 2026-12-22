@@ -40,7 +40,7 @@
 # (CrmAiAuditSetting#enabled), not the enabled column (see #switched_on?).
 class CrmAiTeamAgent < ApplicationRecord
   # The order of the screens. Who may ask each one is in Crm::AiTeam::Catalog.
-  KINDS = %w[analyst prospector qualifier supervisor organizer trainer auditor].freeze
+  KINDS = %w[analyst prospector qualifier supervisor organizer trainer builder auditor].freeze
   AUDITOR = 'auditor'.freeze
   AUTONOMIES = %w[suggest limited auto].freeze
   MAX_DAILY_LIMIT = 1_000
@@ -57,6 +57,7 @@ class CrmAiTeamAgent < ApplicationRecord
   validates :daily_limit, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_DAILY_LIMIT }
   validates :monthly_limit, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_MONTHLY_LIMIT }
   validates :custom_instructions, length: { maximum: MAX_INSTRUCTIONS }
+  validate :autonomy_of_kind
 
   before_validation { self.custom_instructions = custom_instructions.to_s.strip.gsub(/\r\n?/, "\n") }
 
@@ -94,5 +95,15 @@ class CrmAiTeamAgent < ApplicationRecord
   # On or off: for the Auditor, the switch of the daily audit.
   def switched_on?
     auditor? ? CrmAiAuditSetting.for(account).enabled? : enabled?
+  end
+
+  private
+
+  # Some agents never act fully alone (the Criador de agentes stops at "Age com limite").
+  def autonomy_of_kind
+    return unless KINDS.include?(kind) && AUTONOMIES.include?(autonomy)
+    return if Crm::AiTeam::Catalog.autonomies(kind).include?(autonomy)
+
+    errors.add(:base, I18n.t('crm_ai_team.errors.autonomy_not_allowed'))
   end
 end

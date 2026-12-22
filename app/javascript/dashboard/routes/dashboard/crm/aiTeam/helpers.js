@@ -24,6 +24,7 @@ export const AGENT_KINDS = [
   'supervisor',
   'organizer',
   'trainer',
+  'builder',
   'auditor',
 ];
 
@@ -50,7 +51,7 @@ export const ACTIVITY_STATUSES = [
 export const keyOf = (value, known) =>
   known.includes(value) ? String(value).toUpperCase() : '';
 
-// Name of an agent: the seven of the team plus the @IA assistant.
+// Name of an agent: the agents of the team plus the @IA assistant.
 export const agentNameKey = kind => {
   if (kind === 'assistant') return 'CRM_AI_TEAM.AGENTS.ASSISTANT.NAME';
   const key = keyOf(kind, AGENT_KINDS);
@@ -63,6 +64,7 @@ const WHO = {
   contact_edit: 'CONTACT_EDIT',
   'contact_view,contact_edit': 'CONTACT_VIEW_EDIT',
   attendance_view: 'ATTENDANCE_VIEW',
+  ai_agent_manage: 'AI_AGENT_MANAGE',
   administrator: 'ADMINISTRATOR',
 };
 export const whoKey = permission =>
@@ -119,6 +121,8 @@ export const isKnownAction = action => {
   if (action.type === 'link') return Boolean(action.route);
   if (action.type === 'schedule') return Boolean(action.prompt);
   if (action.type === 'list') return Array.isArray(action.items);
+  // The fields of an AI agent the Criador de agentes proposes, before and after.
+  if (action.type === 'changes') return Array.isArray(action.items);
   // A next request to an agent (e.g. "Preparar primeiro contato").
   if (action.type === 'ask') return Boolean(action.prompt);
   if (DECISION_ACTIONS.includes(action.type))
