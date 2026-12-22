@@ -30,6 +30,16 @@ RSpec.describe Notification::InboxSummaryService do
     expect(summary[:assigned_to_me]).to eq(1)
   end
 
+  it 'also counts the conversations the user answers in Também atendem' do
+    colleague = create(:user, account: account)
+    create(:inbox_member, user: colleague, inbox: email_inbox)
+    create(:inbox_member, user: user, inbox: email_inbox)
+    email_conversation.update!(assignee: colleague)
+    email_conversation.conversation_co_assignees.create!(user: user)
+
+    expect(summary[:assigned_to_me]).to eq(2)
+  end
+
   it 'groups the conversations waiting for a reply by how long they wait' do
     chat_conversation.update_columns(waiting_since: 30.minutes.ago) # rubocop:disable Rails/SkipsModelValidations
     email_conversation.update_columns(waiting_since: 2.days.ago) # rubocop:disable Rails/SkipsModelValidations
