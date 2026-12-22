@@ -4,9 +4,14 @@
 #
 #  id                   :bigint           not null, primary key
 #  active               :boolean          default(TRUE), not null
+#  estimated_value_cents :bigint
+#  expected_close_on    :date
+#  interest             :string(255)
 #  lost_reason          :string(20)
 #  lost_reason_text     :string(255)
 #  marked_at            :datetime         not null
+#  next_step            :string(255)
+#  next_step_at         :datetime
 #  origin               :string(20)       not null
 #  origin_name          :string(120)
 #  previous_status      :string(20)
@@ -30,6 +35,7 @@
 #
 # Indexes
 #
+#  index_crm_lead_marks_on_account_and_next_step                (account_id,next_step_at)
 #  index_crm_lead_marks_on_account_id_and_active_and_marked_at  (account_id,active,marked_at)
 #  index_crm_lead_marks_on_account_status_and_date              (account_id,status,status_changed_at)
 #  index_crm_lead_marks_on_contact_id                           (contact_id) UNIQUE
@@ -47,6 +53,7 @@
 #   CrmLeadMark.unmark!(contact, user)
 class CrmLeadMark < ApplicationRecord
   include CrmLeadPipeline
+  include CrmLeadRecord
 
   ORIGINS = %w[rule manual lead_source prospector].freeze
 

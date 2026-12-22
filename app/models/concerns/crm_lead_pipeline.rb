@@ -85,8 +85,7 @@ module CrmLeadPipeline
 
   # Merging contacts: a customer stays a customer and a known temperature is kept.
   def absorb!(other)
-    assign_attributes(other.slice(:temperature, :temperature_changed_at, :temperature_auto)) if temperature.nil?
-    self.last_contact_message_at = [last_contact_message_at, other.last_contact_message_at].compact.max
+    absorb_details(other)
     if active && other.active && other.customer? && !customer?
       assign_attributes(other.slice(:status, :status_changed_at, :status_changed_by_id, :status_task_id, :previous_status))
     end
@@ -94,6 +93,13 @@ module CrmLeadPipeline
   end
 
   private
+
+  # Temperature, last message and the empty fields of the record (CrmLeadRecord).
+  def absorb_details(other)
+    assign_attributes(other.slice(:temperature, :temperature_changed_at, :temperature_auto)) if temperature.nil?
+    self.last_contact_message_at = [last_contact_message_at, other.last_contact_message_at].compact.max
+    CrmLeadRecord::RECORD_FIELDS.each { |field| self[field] = other[field] if self[field].nil? }
+  end
 
   # A lead that was lost and became a customer keeps the reason, so undoing the
   # conversion gives back the lead as it was.

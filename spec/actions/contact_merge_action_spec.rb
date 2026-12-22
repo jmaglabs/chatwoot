@@ -109,6 +109,16 @@ describe ContactMergeAction do
         expect(base_mark.reload).to have_attributes(status: 'customer', status_changed_at: mergee_mark.status_changed_at, temperature: 'hot')
         expect(CrmLeadChange.where(contact_id: base_contact.id).pluck(:to_value)).to contain_exactly('hot', 'customer')
       end
+
+      it 'fills the empty fields of the record with the other one, keeping what the base already had' do
+        base_mark = create(:crm_lead_mark, account: account, contact: base_contact, interest: 'Plano mensal')
+        create(:crm_lead_mark, account: account, contact: mergee_contact, interest: 'Plano anual', next_step: 'Ligar',
+                               estimated_value_cents: 9900)
+
+        contact_merge
+
+        expect(base_mark.reload).to have_attributes(interest: 'Plano mensal', next_step: 'Ligar', estimated_value_cents: 9900)
+      end
     end
 
     it 'moves the ad clicks and the deals to the base contact' do

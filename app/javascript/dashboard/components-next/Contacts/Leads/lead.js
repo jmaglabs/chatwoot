@@ -59,3 +59,7 @@ export const LEAD_TAB_FILTERS = {
 };
 export const LEAD_TABS = Object.keys(LEAD_TAB_FILTERS);
 export const leadTabFilters = tab => LEAD_TAB_FILTERS[tab || 'open'];
+
+// Sent on the emitter when a lead changes on screen ({ contactId, source }),
+// so the Lead switch and the lead record show the same thing.
+export const LEAD_CHANGED_EVENT = 'crm-lead-changed';
