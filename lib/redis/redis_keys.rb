@@ -82,6 +82,8 @@ module Redis::RedisKeys
   WHATSAPP_CALL_TERMINATE_TOMBSTONE = 'WHATSAPP_CALL_TERMINATE_TOMBSTONE::%<call_id>s'.freeze
   # Time of the last `calls` webhook of a WhatsApp Cloud inbox (shown on the Ligações tab).
   WHATSAPP_CALLS_LAST_EVENT = 'WHATSAPP_CALLS_LAST_EVENT::%<channel_id>s'.freeze
+  # Last webhook Meta delivered to a WhatsApp Cloud inbox and the last one refused (Conexão e segurança › Verificar webhook).
+  WHATSAPP_WEBHOOK_ACTIVITY = 'WHATSAPP_WEBHOOK_ACTIVITY::%<channel_id>s'.freeze
   # Holds back re-checking a token that cannot send through a Messaging account.
   WHATSAPP_MESSAGING_ACCOUNT_DENIED = 'WHATSAPP_MESSAGING_ACCOUNT_DENIED::%<channel_id>s::%<access_digest>s'.freeze
 

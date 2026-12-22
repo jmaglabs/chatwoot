@@ -183,79 +183,18 @@ describe('AccountHealth', () => {
     expect(wrapper.text()).toContain('The connection needs to be refreshed');
     expect(wrapper.text()).not.toContain('Stale Business Name');
   });
-  describe('webhook URL', () => {
-    const single = 'https://chat.example.test/webhooks/whatsapp';
-    const legacy = 'https://chat.example.test/webhooks/whatsapp/+5521000000001';
-    const health = configured => ({
-      webhook_configuration: { application: configured },
-      expected_webhook_url: single,
-      accepted_webhook_urls: [single],
+
+  // The webhook moved to Conexão e segurança › Verificar webhook (22/12/2026).
+  it('leaves the webhook to the connection tab and marks its sections for the links on top', () => {
+    const wrapper = mountComponent({
+      verified_name: 'Business',
+      business_profile: { about: 'Hi' },
+      webhook_configuration: { application: 'https://other.example.test' },
+      expected_webhook_url: 'https://chat.example.test/webhooks/whatsapp',
     });
 
-    it('treats the single URL as configured', () => {
-      const wrapper = mountComponent(health(single));
-
-      expect(wrapper.text()).toContain(
-        'INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.CONFIGURED_SUCCESS'
-      );
-      expect(wrapper.text()).not.toContain(
-        'INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.URL_MISMATCH'
-      );
-    });
-
-    it.each([legacy, 'https://other.example.test/hook'])(
-      'flags %s and shows the single one as expected',
-      configured => {
-        const wrapper = mountComponent(health(configured));
-
-        expect(wrapper.text()).toContain(
-          'INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.URL_MISMATCH'
-        );
-        expect(wrapper.text()).toContain(single);
-      }
-    );
-
-    describe('guidance', () => {
-      const GUIDANCE = 'INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.GUIDANCE';
-      const other = 'https://other.example.test/hook';
-      const mountWith = webhookConfiguration =>
-        mountComponent({
-          ...health(undefined),
-          webhook_configuration: webhookConfiguration,
-        });
-
-      it.each([
-        ['NOT_CONFIGURED', {}],
-        ['URL_MISMATCH', { application: other }],
-        ['OWN_ADDRESS', { phone_number: other, application: single }],
-        [
-          'OWN_ADDRESS',
-          { whatsapp_business_account: other, application: single },
-        ],
-      ])(
-        'shows %s and only leads to the configuration tab',
-        async (key, configuration) => {
-          const wrapper = mountWith(configuration);
-          expect(wrapper.text()).toContain(`${GUIDANCE}.${key}`);
-
-          const buttons = wrapper
-            .findAllComponents(ButtonV4)
-            .filter(button => !button.props('icon'));
-          expect(buttons).toHaveLength(2);
-          await buttons[1].trigger('click');
-
-          expect(wrapper.emitted('goToConfiguration')).toHaveLength(1);
-        }
-      );
-
-      it('shows nothing to do once the webhook is configured', () => {
-        const wrapper = mountWith({ application: single });
-
-        expect(wrapper.text()).not.toContain(GUIDANCE);
-        expect(wrapper.text()).not.toContain(
-          'INBOX_MGMT.ACCOUNT_HEALTH.ERRORS.GO_TO_CONFIGURATION'
-        );
-      });
-    });
+    expect(wrapper.text()).not.toContain('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK');
+    expect(wrapper.find('#inbox-section-business-profile').exists()).toBe(true);
+    expect(wrapper.findAll('#inbox-section-account-health')).toHaveLength(1);
   });
 });
