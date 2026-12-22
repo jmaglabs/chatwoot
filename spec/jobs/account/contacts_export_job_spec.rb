@@ -134,6 +134,19 @@ RSpec.describe Account::ContactsExportJob do
       ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
     end
 
+    it 'exports the WhatsApp and internal names by default' do
+      create(:contact, account: account, name: 'Volney', whatsapp_name: '.volney Junqueira', internal_name: 'Cliente VIP',
+                       email: 'names@text.example')
+
+      described_class.perform_now(account.id, user.id, [], {})
+
+      csv_content = account.contacts_export.download.force_encoding('UTF-8').delete_prefix("\xEF\xBB\xBF")
+      csv_data = CSV.parse(csv_content, headers: true)
+      expect(csv_data.headers).to eq(%w[id name whatsapp_name internal_name email phone_number labels])
+      row = csv_data.find { |r| r['email'] == 'names@text.example' }
+      expect(row.to_h).to include('whatsapp_name' => '.volney Junqueira', 'internal_name' => 'Cliente VIP')
+    end
+
     it 'prepends UTF-8 BOM to the exported CSV for spreadsheet compatibility' do
       described_class.perform_now(account.id, user.id, [], {})
 

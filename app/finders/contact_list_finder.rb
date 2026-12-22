@@ -3,8 +3,10 @@
 # "select everything in this filter" use the same one, so the total on screen and
 # the selected items always match.
 class ContactListFinder
+  # The three names of a contact: the person's, the WhatsApp profile's and the team's.
+  NAMES_SQL = 'contacts.name ILIKE :search OR contacts.whatsapp_name ILIKE :search OR contacts.internal_name ILIKE :search'.freeze
   SEARCH_SQL = <<~SQL.squish.freeze
-    contacts.name ILIKE :search OR contacts.email ILIKE :search OR
+    #{NAMES_SQL} OR contacts.email ILIKE :search OR
     contacts.phone_number ILIKE :search OR contacts.identifier LIKE :search OR
     contacts.phone_number IN (:phones)
   SQL

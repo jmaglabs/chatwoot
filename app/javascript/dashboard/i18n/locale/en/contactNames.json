@@ -1,0 +1,20 @@
+{
+  "CONTACT_NAMES": {
+    "HINTS": {
+      "INTERNAL": "Internal name: only the team sees it",
+      "NAME": "Contact name",
+      "WHATSAPP": "WhatsApp name: set by the person"
+    },
+    "FORM": {
+      "INTERNAL": {
+        "LABEL": "Internal name",
+        "PLACEHOLDER": "E.g.: José – VIP customer downtown",
+        "HELP": "Only the team sees it. It never goes to the customer nor into messages."
+      },
+      "WHATSAPP": {
+        "LABEL": "WhatsApp name",
+        "HELP": "Set by the person on WhatsApp. It updates with each message and cannot be edited."
+      }
+    }
+  }
+}

@@ -186,3 +186,32 @@ describe('ConversationCard', () => {
     );
   });
 });
+
+describe('ConversationCard · contact names', () => {
+  beforeEach(() => {
+    store = buildStore();
+  });
+
+  it('shows the internal name first, with a lock', () => {
+    const wrapper = mountComponent(
+      {},
+      { name: 'Jane Doe', internal_name: '[TESTE] VIP', whatsapp_name: 'Jane' }
+    );
+
+    expect(wrapper.find('h4').text()).toContain('[TESTE] VIP');
+    expect(wrapper.findComponent({ name: 'InternalNameLock' }).exists()).toBe(
+      true
+    );
+  });
+
+  it('falls back to the WhatsApp name, then to the phone', () => {
+    const byWhatsapp = mountComponent({}, { name: '', whatsapp_name: 'Jane' });
+    const byPhone = mountComponent(
+      {},
+      { name: '', phone_number: '+5511900000000' }
+    );
+
+    expect(byWhatsapp.find('h4').text()).toContain('Jane');
+    expect(byPhone.find('h4').text()).toContain('+5511900000000');
+  });
+});

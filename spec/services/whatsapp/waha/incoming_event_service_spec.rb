@@ -36,6 +36,16 @@ RSpec.describe Whatsapp::Waha::IncomingEventService do
       expect(Message.with_ad_referral.count).to eq(1)
     end
 
+    it 'keeps the push name apart and leaves the name the team gave the contact' do
+      perform(message_event({}))
+      contact = inbox.messages.last.sender
+      contact.update!(name: 'Maria Real')
+
+      perform(message_event('id' => "false_#{contact_chat}_MSG2", '_data' => { 'notifyName' => 'Mari' }))
+
+      expect(contact.reload).to have_attributes(name: 'Maria Real', whatsapp_name: 'Mari')
+    end
+
     it 'does not create the same message twice' do
       perform(message_event({}))
 

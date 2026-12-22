@@ -122,7 +122,8 @@ class ActionCableListener < BaseListener
 
   def contact_updated(event)
     contact, account = extract_contact_and_account(event)
-    broadcast(account, Contacts::Audience.tokens(account), CONTACT_UPDATED, contact.push_event_data.merge(situations: contact.situations))
+    broadcast(account, Contacts::Audience.tokens(account), CONTACT_UPDATED,
+              contact.push_event_data.merge(situations: contact.situations, **contact.agent_names_data))
   end
 
   def contact_merged(event)

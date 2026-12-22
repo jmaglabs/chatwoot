@@ -232,6 +232,10 @@ class Whatsapp::IncomingMessageBaseService
   def update_contact_with_profile_name(contact_params)
     profile_name = contact_params.dig(:profile, :name)
     return if profile_name.blank?
+
+    # The profile name is kept apart on every message; the contact's own name is only filled in
+    # while it is still the phone number.
+    @contact.remember_whatsapp_name!(profile_name)
     return if @contact.name == profile_name
 
     # Only update if current name exactly matches a phone number candidate

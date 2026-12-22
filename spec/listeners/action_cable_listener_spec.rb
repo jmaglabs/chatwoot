@@ -313,6 +313,14 @@ describe ActionCableListener do
     it 'sends the situation for each presence of a contact that is not blocked' do
       expect_sent_situations(online: 'online', offline: 'active')
     end
+
+    it 'sends the WhatsApp and internal names to the agents, so an edit shows everywhere' do
+      contact.update!(whatsapp_name: 'Nome no Zap', internal_name: 'Cliente VIP')
+
+      expect(ActionCableBroadcastJob).to receive(:perform_later)
+        .with(["account_#{account.id}"], 'contact.updated', hash_including(whatsapp_name: 'Nome no Zap', internal_name: 'Cliente VIP'))
+      listener.contact_updated(Events::Base.new(:'contact.updated', Time.zone.now, contact: contact))
+    end
   end
 
   describe '#contact_deleted' do

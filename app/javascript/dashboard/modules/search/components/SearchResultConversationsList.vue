@@ -4,6 +4,7 @@ import { useMapGetter } from 'dashboard/composables/store.js';
 
 import SearchResultSection from './SearchResultSection.vue';
 import SearchResultConversationItem from './SearchResultConversationItem.vue';
+import { contactDisplayName } from 'dashboard/helper/contactNames';
 
 const props = defineProps({
   conversations: {
@@ -49,7 +50,7 @@ const conversationsWithSubject = computed(() => {
       >
         <SearchResultConversationItem
           :id="conversation.id"
-          :name="conversation.contact.name"
+          :name="contactDisplayName(conversation.contact)"
           :email="conversation.contact.email"
           :account-id="accountId"
           :inbox="conversation.inbox"

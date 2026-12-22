@@ -33,7 +33,7 @@ class SearchService
   def filter_conversations
     conversations_query = accessible_conversations
                           .joins('INNER JOIN contacts ON conversations.contact_id = contacts.id')
-                          .where("cast(conversations.display_id as text) ILIKE :search OR contacts.name ILIKE :search OR contacts.email
+                          .where("cast(conversations.display_id as text) ILIKE :search OR #{ContactListFinder::NAMES_SQL} OR contacts.email
                             ILIKE :search OR contacts.phone_number ILIKE :search OR contacts.identifier ILIKE :search
                             OR conversations.additional_attributes->>'mail_subject' ILIKE :search", search: "%#{search_query}%")
 
@@ -188,7 +188,7 @@ class SearchService
     return @contacts = current_account.contacts.none.page(params[:page]) unless account_user.allowed?('contact_view')
 
     contacts_query = current_account.contacts.where(
-      "name ILIKE :search OR email ILIKE :search OR phone_number
+      "#{ContactListFinder::NAMES_SQL} OR email ILIKE :search OR phone_number
       ILIKE :search OR identifier ILIKE :search", search: "%#{search_query}%"
     )
 
