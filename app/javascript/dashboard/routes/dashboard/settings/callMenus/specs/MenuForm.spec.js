@@ -5,9 +5,10 @@ import TwilioVoiceMenusAPI from 'dashboard/api/twilioVoiceMenus';
 import MenuForm from '../MenuForm.vue';
 
 const push = vi.fn();
+const replace = vi.fn();
 vi.mock('vue-router', () => ({
   useRoute: vi.fn(),
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, replace }),
 }));
 vi.mock('dashboard/components/widgets/BackButton.vue', () => ({
   default: { template: '<div />' },
@@ -30,7 +31,13 @@ vi.mock('dashboard/composables/useAccount', () => ({
   }),
 }));
 vi.mock('dashboard/api/twilioVoiceMenus', () => ({
-  default: { get: vi.fn(), createMenu: vi.fn(), updateMenu: vi.fn() },
+  default: {
+    get: vi.fn(),
+    createMenu: vi.fn(),
+    updateMenu: vi.fn(),
+    attachGreetingAudio: vi.fn(),
+    removeGreetingAudio: vi.fn(),
+  },
 }));
 
 const saved = {
@@ -109,9 +116,15 @@ describe('MenuForm', () => {
             action: 'menu',
             target_id: 5,
             message: '',
+            number: '',
           },
         ],
-        fallback: { action: 'inbox', target_id: null, message: '' },
+        fallback: {
+          action: 'inbox',
+          target_id: null,
+          message: '',
+          number: '',
+        },
       })
     );
     expect(alert).toHaveBeenCalledWith('CALL_MENUS.FORM.CREATED');
@@ -165,6 +178,131 @@ describe('MenuForm', () => {
     expect(wrapper.findAll('[data-test-id="call-menu-option"]')).toHaveLength(
       1
     );
+  });
+
+  const fillNew = async wrapper => {
+    await wrapper.find('#call-menu-name').setValue('[TESTE] Novo');
+    await wrapper.find('#call-menu-greeting').setValue('Digite 1.');
+    await wrapper.find('[id$="-label"]').setValue('Fora');
+    const [, fallbackAction] = wrapper.findAll(
+      '[data-test-id="call-menu-step-action"]'
+    );
+    await fallbackAction.setValue('inbox');
+  };
+  const pickFile = async (wrapper, file) => {
+    const input = byTest(wrapper, 'call-menu-audio-input');
+    Object.defineProperty(input.element, 'files', {
+      value: [file],
+      configurable: true,
+    });
+    await input.trigger('change');
+  };
+  const audio = (type = 'audio/mpeg', size = 1000) => {
+    const file = new File(['x'], '[TESTE] saudacao.mp3', { type });
+    Object.defineProperty(file, 'size', { value: size });
+    return file;
+  };
+
+  it('forwards to an external number, with the cost warning', async () => {
+    const wrapper = await load();
+    await fillNew(wrapper);
+    await byTest(wrapper, 'call-menu-step-action').setValue('forward');
+    expect(byTest(wrapper, 'call-menu-step-forward-cost').exists()).toBe(true);
+    const number = wrapper.find('[id$="-number"]');
+    await number.setValue('11 99999-0000');
+
+    await submit(wrapper);
+    expect(TwilioVoiceMenusAPI.createMenu).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain('CALL_MENUS.ERRORS.NUMBER');
+
+    await number.setValue('+55 (11) 99999-0000');
+    await submit(wrapper);
+    expect(TwilioVoiceMenusAPI.createMenu).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: [
+          expect.objectContaining({
+            action: 'forward',
+            number: '+5511999990000',
+            message: '',
+          }),
+        ],
+      })
+    );
+  });
+
+  it('uploads the own recording after creating the menu', async () => {
+    TwilioVoiceMenusAPI.createMenu.mockResolvedValue({ data: { id: 9 } });
+    TwilioVoiceMenusAPI.attachGreetingAudio.mockResolvedValue({ data: {} });
+    const wrapper = await load();
+    await fillNew(wrapper);
+    await byTest(wrapper, 'call-menu-step-action').setValue('voicemail');
+
+    await pickFile(wrapper, audio('image/png'));
+    expect(byTest(wrapper, 'call-menu-audio-error').text()).toBe(
+      'CALL_MENUS.ERRORS.AUDIO_TYPE'
+    );
+    await pickFile(wrapper, audio('audio/mpeg', 6 * 1024 * 1024));
+    expect(byTest(wrapper, 'call-menu-audio-error').text()).toBe(
+      'CALL_MENUS.ERRORS.AUDIO_SIZE'
+    );
+    const file = audio();
+    await pickFile(wrapper, file);
+    expect(byTest(wrapper, 'call-menu-audio-error').exists()).toBe(false);
+    expect(byTest(wrapper, 'call-menu-audio-name').exists()).toBe(true);
+
+    await submit(wrapper);
+    expect(TwilioVoiceMenusAPI.attachGreetingAudio).toHaveBeenCalledWith(
+      9,
+      file
+    );
+    expect(push).toHaveBeenCalled();
+  });
+
+  it('stays on the saved menu when the recording fails', async () => {
+    TwilioVoiceMenusAPI.createMenu.mockResolvedValue({ data: { id: 9 } });
+    TwilioVoiceMenusAPI.attachGreetingAudio.mockRejectedValue({
+      response: { data: { codes: ['greeting_audio.audio_too_large'] } },
+    });
+    const wrapper = await load();
+    await fillNew(wrapper);
+    await byTest(wrapper, 'call-menu-step-action').setValue('inbox');
+    await pickFile(wrapper, audio());
+
+    await submit(wrapper);
+    expect(alert).toHaveBeenCalledWith('CALL_MENUS.FORM.GREETING_AUDIO_ERROR');
+    expect(replace).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'settings_call_menus_edit',
+        params: { menuId: 9 },
+      })
+    );
+    expect(push).not.toHaveBeenCalled();
+    expect(byTest(wrapper, 'call-menu-audio-error').text()).toBe(
+      'CALL_MENUS.ERRORS.AUDIO_SIZE'
+    );
+  });
+
+  it('removes the saved recording on save', async () => {
+    TwilioVoiceMenusAPI.get.mockResolvedValue({
+      data: {
+        payload: [
+          {
+            ...saved,
+            greeting_audio: { filename: 'a.mp3', byte_size: 10, url: '/a' },
+          },
+          other,
+        ],
+      },
+    });
+    TwilioVoiceMenusAPI.removeGreetingAudio.mockResolvedValue({ data: {} });
+    const wrapper = await load({ menuId: '4' });
+    expect(byTest(wrapper, 'call-menu-audio-name').exists()).toBe(true);
+    await byTest(wrapper, 'call-menu-audio-remove').trigger('click');
+    expect(byTest(wrapper, 'call-menu-audio-removing').exists()).toBe(true);
+
+    await submit(wrapper);
+    expect(TwilioVoiceMenusAPI.removeGreetingAudio).toHaveBeenCalledWith(4);
+    expect(TwilioVoiceMenusAPI.attachGreetingAudio).not.toHaveBeenCalled();
   });
 
   it('says when the menu no longer exists', async () => {

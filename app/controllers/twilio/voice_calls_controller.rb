@@ -9,14 +9,16 @@
 #   POST /twilio/voice/:webhook_token/conference    conference events of a received or transferred call
 #   POST /twilio/voice/:webhook_token/recording     recording ready
 #   POST /twilio/voice/:webhook_token/menu          <Gather action> of the "Menu de atendimento" (TwilioVoice::MenuFlow)
+#   POST /twilio/voice/:webhook_token/forward_done  <Dial action> of a menu key that forwards to an external number
+#   POST /twilio/voice/:webhook_token/voicemail_done <Record action> of a message left in the menu
 #   POST /twilio/voice/:webhook_token/ai_done       <Connect action> of a call the AI answered (TwilioVoice::Ai::Done)
 #   GET  /twilio/voice/:webhook_token/media_stream  its audio WebSocket: TwilioVoice::Ai::StreamEndpoint, not this controller
 class Twilio::VoiceCallsController < ApplicationController
   include TwilioWebhookVerification
 
-  CALL_EVENTS = %w[status dial_complete conference recording ai_done menu].freeze
+  CALL_EVENTS = %w[status dial_complete conference recording ai_done menu forward_done voicemail_done].freeze
   # Events whose answer is the next TwiML of the call.
-  TWIML_EVENTS = %w[ai_done menu].freeze
+  TWIML_EVENTS = %w[ai_done menu forward_done voicemail_done].freeze
 
   before_action :find_target
   before_action :verify_request!
@@ -47,9 +49,13 @@ class Twilio::VoiceCallsController < ApplicationController
   private
 
   def twiml_answer
-    return TwilioVoice::Ai::Done.new(@call).perform if params[:event] == 'ai_done'
-
-    TwilioVoice::MenuFlow.new(@call).answer(step: params[:step], menu_id: params[:menu_id], digits: request.request_parameters['Digits'])
+    flow = TwilioVoice::MenuFlow.new(@call)
+    case params[:event]
+    when 'ai_done' then TwilioVoice::Ai::Done.new(@call).perform
+    when 'forward_done' then flow.forward_done(dial_status: twilio_params['DialCallStatus'], dial_duration: twilio_params['DialCallDuration'])
+    when 'voicemail_done' then flow.voicemail_done(seconds: twilio_params['RecordingDuration'])
+    else flow.answer(step: params[:step], menu_id: params[:menu_id], digits: request.request_parameters['Digits'])
+    end
   end
 
   def find_target

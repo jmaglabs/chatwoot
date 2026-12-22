@@ -21,9 +21,10 @@ RSpec.describe TwilioVoiceMenu do
                                                 { digit: '1', label: 'Fim', action: 'message', message: ' Até  logo ' }])
 
     expect(menu.name).to eq('Principal')
-    expect(menu.options).to eq([{ 'digit' => '1', 'label' => 'Fim', 'action' => 'message', 'target_id' => nil, 'message' => 'Até logo' },
-                                { 'digit' => '2', 'label' => 'Suporte', 'action' => 'inbox', 'target_id' => nil, 'message' => '' }])
-    expect(menu.fallback).to eq('action' => 'inbox', 'target_id' => nil, 'message' => '')
+    expect(menu.options).to eq([{ 'digit' => '1', 'label' => 'Fim', 'action' => 'message', 'target_id' => nil, 'message' => 'Até logo',
+                                  'number' => '' },
+                                { 'digit' => '2', 'label' => 'Suporte', 'action' => 'inbox', 'target_id' => nil, 'message' => '', 'number' => '' }])
+    expect(menu.fallback).to eq('action' => 'inbox', 'target_id' => nil, 'message' => '', 'number' => '')
   end
 
   it 'refuses wrong keys, repeated keys, empty labels and unknown actions' do
@@ -54,6 +55,34 @@ RSpec.describe TwilioVoiceMenu do
 
   it 'needs the message of a message key' do
     expect(codes(build_menu(options: [{ digit: '1', label: 'A', action: 'message', message: ' ' }]))).to include('options.blank_message')
+  end
+
+  it 'needs a number with country code for a forward key, and keeps the optional prompt of a voicemail key' do
+    expect(codes(build_menu(options: [{ digit: '1', label: 'A', action: 'forward', number: '11 99999-0000' }])))
+      .to include('options.invalid_number')
+
+    menu = create(:twilio_voice_menu, account: account,
+                                      options: [{ digit: '1', label: 'A', action: 'forward', number: '+55 (11) 99999-0000', message: 'x' },
+                                                { digit: '2', label: 'B', action: 'voicemail', message: ' Fale  agora ' }])
+    expect(menu.options.pluck('number', 'message')).to eq([['+5511999990000', ''], ['', 'Fale agora']])
+    expect(codes(build_menu(fallback: { action: 'voicemail' }))).to be_empty
+  end
+
+  it 'accepts only an mp3 or wav recording of the greeting' do
+    menu = build_menu
+    menu.greeting_audio.attach(io: StringIO.new('x'), filename: 'a.pdf', content_type: 'application/pdf')
+
+    expect(codes(menu)).to include('greeting_audio.invalid_audio_type')
+  end
+
+  it 'duplicates the recording of the greeting as its own file' do
+    menu = create(:twilio_voice_menu, account: account, name: 'Principal')
+    menu.greeting_audio.attach(io: StringIO.new('ID3 fake'), filename: 'saudacao.mp3', content_type: 'audio/mpeg')
+
+    copy = menu.duplicate!('(cópia)')
+
+    expect(copy.greeting_audio.filename.to_s).to eq('saudacao.mp3')
+    expect(copy.greeting_audio.blob_id).not_to eq(menu.greeting_audio.blob_id)
   end
 
   it 'duplicates with a free name' do

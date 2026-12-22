@@ -24,6 +24,8 @@ internal:
       - PATCH /api/v1/accounts/:account_id/twilio_voice_menus/:id
       - DELETE /api/v1/accounts/:account_id/twilio_voice_menus/:id
       - POST /api/v1/accounts/:account_id/twilio_voice_menus/:id/duplicate
+      - POST /api/v1/accounts/:account_id/twilio_voice_menus/:id/greeting_audio
+      - DELETE /api/v1/accounts/:account_id/twilio_voice_menus/:id/greeting_audio
   - reason: 'Detalhe de uma ligação de telefone (Twilio) para o painel da tela Ligações; a lista pública já está em /call_logs.'
     routes:
       - GET /api/v1/accounts/:account_id/call_logs/twilio_call
