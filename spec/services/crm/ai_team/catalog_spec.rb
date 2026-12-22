@@ -9,9 +9,15 @@ RSpec.describe Crm::AiTeam::Catalog do
     user.account_users.find_by(account: account)
   end
 
-  it 'lists every agent and only the Analista and the Prospector as available in this version' do
+  it 'lists every agent and which are available in this version' do
     expect(described_class::AGENTS.keys).to eq(CrmAiTeamAgent::KINDS)
-    expect(described_class.available_kinds).to eq(%w[analyst prospector])
+    expect(described_class.available_kinds).to eq(%w[analyst prospector supervisor organizer trainer])
+  end
+
+  it 'marks the Supervisor, the Organizador and the Treinador as suggest-only' do
+    %w[supervisor organizer trainer].each do |kind|
+      expect(described_class::AGENTS[kind]).to include(available: true, acts: false, suggests: true)
+    end
   end
 
   it 'lets administrators ask every agent' do
@@ -32,10 +38,20 @@ RSpec.describe Crm::AiTeam::Catalog do
     expect(described_class.allowed?(nil, 'analyst')).to be(false)
   end
 
+  it 'asks the Organizador for seeing and editing contacts' do
+    role = create(:custom_role, account: account, permissions: %w[conversation_manage contact_edit])
+    account_user(agent).update!(custom_role: role)
+    expect(described_class.allowed?(account_user(agent).reload, 'organizer')).to be(false)
+
+    role.update!(permissions: %w[conversation_manage contact_view contact_edit])
+    expect(described_class.allowed?(account_user(agent).reload, 'organizer')).to be(true)
+    expect(described_class.permission_label('organizer')).to eq('contact_view,contact_edit')
+  end
+
   it 'leaves out the agents switched off' do
-    expect(described_class.usable_kinds(account_user(admin))).to eq(%w[analyst prospector])
+    expect(described_class.usable_kinds(account_user(admin))).to eq(%w[analyst prospector supervisor organizer trainer])
 
     CrmAiTeamAgent.create!(account: account, kind: 'analyst', enabled: false)
-    expect(described_class.usable_kinds(account_user(admin))).to eq(['prospector'])
+    expect(described_class.usable_kinds(account_user(admin))).to eq(%w[prospector supervisor organizer trainer])
   end
 end

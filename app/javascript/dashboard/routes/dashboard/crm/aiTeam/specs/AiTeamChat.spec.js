@@ -16,9 +16,10 @@ const { alert } = vi.hoisted(() => ({ alert: vi.fn() }));
 vi.mock('dashboard/composables', () => ({ useAlert: alert }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
-    accountScopedRoute: (name, params = {}) => ({
+    accountScopedRoute: (name, params = {}, query = undefined) => ({
       name,
       params: { accountId: 2, ...params },
+      ...(query ? { query } : {}),
     }),
   }),
 }));
@@ -160,6 +161,107 @@ describe('AiTeamChat', () => {
       true
     );
     expect(wrapper.find('textarea').attributes('disabled')).toBeDefined();
+  });
+
+  it('shows one example for each agent the person may ask', async () => {
+    const wrapper = await mountChat({}, [
+      analyst(),
+      analyst({ kind: 'supervisor' }),
+      analyst({ kind: 'trainer', allowed: false }),
+      analyst({ kind: 'organizer' }),
+    ]);
+    const texts = wrapper
+      .findAll('[data-testid="ai-team-welcome"] button')
+      .map(button => button.text());
+    expect(texts).toContain('Quem está esperando na fila agora?');
+    expect(texts).toContain('Tem contatos duplicados ou cartões parados?');
+    expect(texts).not.toContain('O que os clientes mais perguntam?');
+  });
+
+  describe('with an answer of the Organizador', () => {
+    // Fictional records only.
+    const tidy = () => ({
+      id: 13,
+      messages: [
+        {
+          id: 4,
+          role: 'assistant',
+          agent_kind: 'organizer',
+          status: 'ok',
+          content: 'O que arrumar no CRM',
+          actions: [
+            {
+              type: 'list',
+              label: 'Ver contatos repetidos',
+              items: [
+                {
+                  name: '[TESTE] Ana · [TESTE] Ana Souza',
+                  detail: '2 contatos · +5521966777001',
+                  route: 'contacts_edit',
+                  params: { contactId: 7 },
+                },
+              ],
+            },
+            {
+              type: 'list',
+              label: 'Ver cartões parados',
+              items: [{ name: '[TESTE] Proposta', detail: 'Vendas › Novo' }],
+            },
+            {
+              type: 'link',
+              label: 'Abrir a Fila',
+              route: 'crm_attendance',
+              query: { tab: 'queue' },
+            },
+          ],
+        },
+      ],
+    });
+
+    it('opens each list on its own and the screen of an item', async () => {
+      AiTeamThreadsAPI.show.mockResolvedValue({ data: tidy() });
+      const wrapper = await mountChat({ threadId: 13 }, [
+        analyst({ kind: 'organizer' }),
+      ]);
+      const lists = wrapper.findAll('[data-testid="ai-team-action-list"]');
+      expect(lists).toHaveLength(2);
+
+      await lists[1].trigger('click');
+      let shown = wrapper.findAll('[data-testid="ai-team-lead-list"]');
+      expect(shown).toHaveLength(1);
+      expect(shown[0].text()).toContain('[TESTE] Proposta');
+      expect(shown[0].text()).toContain('Vendas › Novo');
+      // Without a screen the item is only text.
+      expect(shown[0].find('[data-testid="ai-team-list-item"]').exists()).toBe(
+        false
+      );
+      expect(lists[1].attributes('aria-expanded')).toBe('true');
+      expect(lists[0].attributes('aria-expanded')).toBe('false');
+
+      await lists[0].trigger('click');
+      shown = wrapper.findAll('[data-testid="ai-team-lead-list"]');
+      expect(shown).toHaveLength(2);
+      await shown[0].find('[data-testid="ai-team-list-item"]').trigger('click');
+      expect(push).toHaveBeenCalledWith({
+        name: 'contacts_edit',
+        params: { accountId: 2, contactId: 7 },
+      });
+    });
+
+    it('opens a link with its query', async () => {
+      AiTeamThreadsAPI.show.mockResolvedValue({ data: tidy() });
+      const wrapper = await mountChat({ threadId: 13 }, [
+        analyst({ kind: 'organizer' }),
+      ]);
+      await wrapper
+        .find('[data-testid="ai-team-action-link"]')
+        .trigger('click');
+      expect(push).toHaveBeenCalledWith({
+        name: 'crm_attendance',
+        params: { accountId: 2 },
+        query: { tab: 'queue' },
+      });
+    });
   });
 
   describe('with a proposal of the Prospector', () => {

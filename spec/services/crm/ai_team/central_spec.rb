@@ -113,4 +113,24 @@ RSpec.describe Crm::AiTeam::Central do
       expect(answer).to have_attributes(agent_kind: 'prospector', status: 'ok')
     end
   end
+
+  describe 'with the suggest-only agents' do
+    it 'routes the questions to the Supervisor, the Organizador and the Treinador, which answer without AI' do
+      questions = { 'supervisor' => 'Quem está esperando na fila agora?', 'organizer' => 'Tem contatos duplicados ou cartões parados?',
+                    'trainer' => 'O que os clientes mais perguntam?' }
+
+      answers = questions.values.map { |question| central(admin).ask(thread_of(admin), question) }
+
+      expect(answers.map { |answer| [answer.agent_kind, answer.status] }).to eq(questions.keys.map { |kind| [kind, 'ok'] })
+      expect(CrmAiTeamActivity.where(kind: 'answer', status: 'done').pluck(:agent_kind)).to match_array(questions.keys)
+      expect(CrmAiUsage.count).to eq(0)
+      expect(analyst).not_to have_received(:answer)
+    end
+
+    it 'keeps the Treinador for administrators' do
+      answer = central(agent).ask(thread_of(agent), 'O que os clientes mais perguntam?', agent_kind: 'trainer')
+
+      expect(answer).to have_attributes(status: 'blocked', error_code: 'not_allowed')
+    end
+  end
 end

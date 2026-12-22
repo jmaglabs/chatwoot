@@ -46,6 +46,12 @@ describe('AiTeamSettingsPage', () => {
             acts: false,
             permission: 'report_manage',
           }),
+          agent('supervisor', {
+            available: true,
+            acts: false,
+            suggests: true,
+            permission: 'attendance_view',
+          }),
         ],
       },
     });
@@ -58,11 +64,16 @@ describe('AiTeamSettingsPage', () => {
     expect(cards.map(card => card.attributes('data-testid'))).toEqual([
       'ai-team-agent-analyst',
       'ai-team-agent-prospector',
+      'ai-team-agent-supervisor',
     ]);
     expect(cards[0].text()).toContain('Só leitura');
     expect(cards[0].text()).toContain('funções com Relatórios');
     expect(cards[1].text()).toContain('Em breve');
     expect(cards[1].find('[role="switch"]').exists()).toBe(false);
+    // Suggest-only: no autonomy to choose, a person makes the changes.
+    expect(cards[2].text()).toContain('Só sugere');
+    expect(cards[2].text()).not.toContain('Só leitura');
+    expect(cards[2].find('fieldset').exists()).toBe(false);
   });
 
   it('switches an agent off at once', async () => {
