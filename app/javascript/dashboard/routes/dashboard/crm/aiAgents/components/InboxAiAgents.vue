@@ -15,9 +15,12 @@ import { LIMITS, ROUTES, apiErrorMessage, validReplyLimit } from '../helpers';
 // WhatsApp Cloud API and WAHA inboxes can also show "typing…" to the customer
 // while the AI prepares the answer (off by default).
 // While the inbox uses an external bot the list is locked (one mode per inbox).
+// voice: a "Ligação (Twilio)" inbox, where the agent talks on the phone; the
+// reply limit and "typing…" are for messages, so they do not show.
 const props = defineProps({
   inboxId: { type: [Number, String], required: true },
   locked: { type: Boolean, default: false },
+  voice: { type: Boolean, default: false },
 });
 const emit = defineEmits(['linkedCount', 'loaded']);
 
@@ -262,7 +265,7 @@ onMounted(load);
         </li>
       </ul>
       <form
-        v-if="options.length"
+        v-if="options.length && !voice"
         data-testid="inbox-ai-reply-limit-form"
         class="flex flex-col gap-1"
         novalidate
@@ -301,7 +304,7 @@ onMounted(load);
         </p>
       </form>
       <label
-        v-if="options.length && typingSupported"
+        v-if="options.length && typingSupported && !voice"
         data-testid="inbox-ai-typing-indicator"
         class="flex items-start gap-3 mb-0 text-sm cursor-pointer text-n-slate-12"
       >

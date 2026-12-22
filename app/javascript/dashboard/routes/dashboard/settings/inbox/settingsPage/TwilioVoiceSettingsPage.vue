@@ -15,11 +15,14 @@ import {
   twilioVoiceFormFromInbox,
 } from 'dashboard/components/twilioVoiceCall/twilioVoiceForm';
 
-// "Ligação (Twilio)" tab of an inbox: credentials, ring time, recording, the URLs to
-// paste in the Twilio console and "Atendimento por voz com IA". Secrets are never shown: blank keeps the stored value.
+// "Ligações" tab of a Twilio inbox, only phone and voice settings, in this order:
+// number, account and recording; key menu; AI voice (greeting, voice, limits);
+// the URLs to paste in the Twilio console. Who answers (AI agent or the team)
+// is chosen in the "Quem atende" tab. Secrets are never shown: blank keeps the stored value.
 const props = defineProps({
   inbox: { type: Object, required: true },
 });
+const emit = defineEmits(['openWhoAnswers']);
 
 const { t } = useI18n();
 const store = useStore();
@@ -63,41 +66,53 @@ const save = async () => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-8 py-6">
-    <section class="flex flex-col gap-3">
+  <div class="flex flex-col gap-10 py-6">
+    <section id="inbox-section-twilio-number" class="scroll-mt-4">
+      <form
+        class="flex flex-col gap-4"
+        data-test-id="twilio-voice-settings-form"
+        @submit.prevent="save"
+      >
+        <h3 class="text-base font-medium text-n-slate-12">
+          {{ t('TWILIO_VOICE_CALL.CHANNEL.CREDENTIALS') }}
+        </h3>
+        <TwilioVoiceFields
+          v-model="form"
+          :errors="errors"
+          :creating="false"
+          :disabled="saving"
+        />
+        <NextButton
+          type="submit"
+          class="self-start"
+          :label="t('TWILIO_VOICE_CALL.CHANNEL.SAVE')"
+          :is-loading="saving"
+          :disabled="saving"
+          data-test-id="twilio-voice-save"
+        />
+      </form>
+    </section>
+
+    <!-- The menu comes before the AI voice: with a menu on, the menu answers first and the AI only through a key. -->
+    <section id="inbox-section-twilio-menu" class="scroll-mt-4">
+      <TwilioVoiceMenuSettings :inbox="inbox" />
+    </section>
+
+    <section id="inbox-section-twilio-ai-voice" class="scroll-mt-4">
+      <TwilioVoiceAiSettings
+        :inbox="inbox"
+        @open-who-answers="emit('openWhoAnswers')"
+      />
+    </section>
+
+    <section
+      id="inbox-section-twilio-urls"
+      class="flex flex-col gap-3 scroll-mt-4"
+    >
       <h3 class="text-base font-medium text-n-slate-12">
         {{ t('TWILIO_VOICE_CALL.CHANNEL.WEBHOOKS.TITLE') }}
       </h3>
       <TwilioVoiceWebhookUrls :urls="inbox.twilio_voice_webhook_urls" />
     </section>
-
-    <form
-      class="flex flex-col gap-4"
-      data-test-id="twilio-voice-settings-form"
-      @submit.prevent="save"
-    >
-      <h3 class="text-base font-medium text-n-slate-12">
-        {{ t('TWILIO_VOICE_CALL.CHANNEL.CREDENTIALS') }}
-      </h3>
-      <TwilioVoiceFields
-        v-model="form"
-        :errors="errors"
-        :creating="false"
-        :disabled="saving"
-      />
-      <NextButton
-        type="submit"
-        class="self-start"
-        :label="t('TWILIO_VOICE_CALL.CHANNEL.SAVE')"
-        :is-loading="saving"
-        :disabled="saving"
-        data-test-id="twilio-voice-save"
-      />
-    </form>
-
-    <!-- The menu comes before the AI: with a menu on, the menu answers first and the AI only through a key. -->
-    <TwilioVoiceMenuSettings :inbox="inbox" />
-
-    <TwilioVoiceAiSettings :inbox="inbox" />
   </div>
 </template>

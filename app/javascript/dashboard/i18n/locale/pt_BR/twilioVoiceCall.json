@@ -148,7 +148,7 @@
       "HIDE_SECRET": "Esconder",
       "SUBMIT": "Criar caixa de ligação",
       "CREATE_ERROR": "Não foi possível criar a caixa. Confira os dados.",
-      "CREDENTIALS": "Credenciais e opções",
+      "CREDENTIALS": "Número, conta e gravação",
       "SAVE": "Salvar",
       "SAVED": "Caixa de ligação salva",
       "SAVE_ERROR": "Não foi possível salvar. Confira os dados.",
@@ -180,16 +180,14 @@
       "WILL_CALL": "Vamos ligar para {number}."
     },
     "AI": {
-      "TITLE": "Atendimento por voz com IA",
-      "DESCRIPTION": "O agente de IA atende as ligações desta caixa primeiro, em voz, com a base de conhecimento dele. Quando o cliente pede uma pessoa, ou a IA não sabe responder, a ligação toca para a equipe como hoje.",
-      "ENABLED": {
-        "LABEL": "IA atende as ligações",
-        "HELP": "Desligado, a ligação toca direto para a equipe."
-      },
-      "AGENT": {
-        "LABEL": "Agente de IA",
-        "LINKED": "O agente ligado a esta caixa",
-        "HELP": "Usa as instruções, os horários e a base de conhecimento do agente. Fora do horário dele, a ligação toca para a equipe."
+      "TITLE": "Voz da IA",
+      "DESCRIPTION": "Como a IA fala quando atende as ligações desta caixa: mensagem de abertura, voz e limites.",
+      "WHO": {
+        "CHOSEN": "Quem atende as ligações: {name}. A IA atende primeiro e passa para a equipe quando precisa.",
+        "NONE": "Nenhum agente de IA atende as ligações desta caixa: elas tocam direto para a equipe. Para a IA atender, escolha o agente em Quem atende.",
+        "UNKNOWN": "O agente de IA que atende as ligações é escolhido na aba Quem atende.",
+        "CHANGE": "Mudar em Quem atende",
+        "CHOOSE": "Escolher em Quem atende"
       },
       "GREETING": {
         "LABEL": "Mensagem de abertura",
@@ -214,7 +212,7 @@
       "RECORDING": "O idioma é o da IA da conta. Com a gravação de ligações ligada nesta caixa, a parte com a IA também é gravada. A transcrição e o resumo ficam numa nota privada da conversa.",
       "TEST": {
         "TITLE": "Testar no navegador",
-        "HELP": "Converse com a IA pelo microfone do computador, com as configurações salvas, mesmo com o atendimento desligado. O custo do teste aparece em Uso da IA.",
+        "HELP": "Converse com a IA pelo microfone do computador, com as configurações salvas, mesmo antes de escolher o agente para as ligações. O custo do teste aparece em Uso da IA.",
         "START": "Começar teste",
         "STOP": "Encerrar teste",
         "CONNECTING": "Conectando…",
@@ -227,15 +225,15 @@
         "ERROR": "Não foi possível começar o teste. Tente de novo.",
         "ERRORS": {
           "AI_OFF": "Ligue a IA em Ver tudo em IA › Configurações da IA para testar.",
-          "NO_AGENT": "Escolha um agente de IA ativo para esta caixa.",
+          "NO_AGENT": "Escolha um agente de IA ativo em Quem atende.",
           "NO_KEY": "Cadastre a chave própria da OpenAI da conta para testar.",
           "CUSTOM_ENDPOINT": "A voz com IA funciona só com o endereço padrão da OpenAI.",
           "OVER_BUDGET": "O limite mensal da IA não cobre o custo máximo de uma ligação.",
           "MICROPHONE": "Não foi possível usar o microfone. Libere o acesso no navegador."
         }
       },
-      "SAVE": "Salvar atendimento por IA",
-      "SAVED": "Atendimento por voz com IA salvo",
+      "SAVE": "Salvar voz da IA",
+      "SAVED": "Voz da IA salva",
       "SAVE_ERROR": "Não foi possível salvar. Confira os dados."
     }
   }

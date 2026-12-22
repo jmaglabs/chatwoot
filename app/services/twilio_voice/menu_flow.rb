@@ -292,7 +292,7 @@ class TwilioVoice::MenuFlow # rubocop:disable Metrics/ClassLength
     return ring(nil, reason: CrmContactAiBlock::CODE) if CrmContactAiBlock.blocked?(@call.contact_id)
 
     setup = TwilioVoice::Ai::Setup.new(channel: @call.channel, conversation: @call.conversation)
-    unless setup.settings.enabled? && setup.problem.nil?
+    unless @call.channel.ai_voice_on? && setup.problem.nil?
       Rails.logger.info("[TWILIO_VOICE_MENU] AI not ready call_id=#{@call.id} code=#{setup.problem || 'off'}")
       return ring(nil, reason: 'ai_unavailable')
     end

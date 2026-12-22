@@ -5,10 +5,8 @@ import {
 } from './twilioVoiceAiForm';
 
 describe('twilioVoiceAiForm', () => {
-  it('starts off, with the default voice and limits, for an inbox without settings', () => {
+  it('starts with the default voice and limits, for an inbox without settings', () => {
     expect(aiVoiceFormFromInbox({})).toEqual({
-      enabled: false,
-      agent_id: null,
       voice: 'marin',
       greeting: '',
       max_minutes: 5,
@@ -35,9 +33,8 @@ describe('twilioVoiceAiForm', () => {
       max_cost: 1.2,
       take_message: false,
     });
+    // The old switch and agent are never sent back: "Quem atende" has them.
     expect(aiVoiceSettingsParams({ ...form, greeting: '  Oi  ' })).toEqual({
-      enabled: true,
-      agent_id: 7,
       voice: 'cedar',
       greeting: 'Oi',
       max_seconds: 600,
