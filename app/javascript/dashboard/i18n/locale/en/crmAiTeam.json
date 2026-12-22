@@ -26,6 +26,7 @@
     "EXAMPLE_1": "How was customer service this week?",
     "EXAMPLE_2": "How many new leads did we have last month?",
     "EXAMPLE_3": "Summary of yesterday with the next step",
+    "EXAMPLE_QUALIFIER": "Qualify the leads of the last search",
     "EXAMPLE_PROSPECTOR": "Find 20 dental clinics in Niterói with website and phone",
     "AI_NOT_READY": "The AI of the account has no key yet: the Analyst answers with the main numbers only.",
     "NOTE_HINT": "Inside a conversation, write {'@'}IA in a private note (e.g. {'@'}IA summarize and suggest the next step). The answer comes as another note, for the team only.",

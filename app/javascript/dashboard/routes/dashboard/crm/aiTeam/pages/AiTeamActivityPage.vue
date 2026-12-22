@@ -17,6 +17,7 @@ import {
   apiError,
   keyOf,
   leadDetails,
+  leadNote,
 } from '../helpers';
 
 // Registro de atividades: everything the Equipe de IA answered, did or
@@ -88,6 +89,14 @@ const conversationRoute = row =>
     : null;
 
 const leadsOf = row => row.proposal?.leads || [];
+// The agent may name its approve button ("Enviar boas_vindas para 12 leads").
+const approveLabel = row =>
+  row.proposal?.approve_label ||
+  t(
+    'CRM_AI_TEAM.ACTIVITY.CREATE',
+    { count: leadsOf(row).length },
+    leadsOf(row).length
+  );
 const canDecide = row => row.status === 'proposed' && leadsOf(row).length > 0;
 const toggleList = row => {
   openLists.value = { ...openLists.value, [row.id]: !openLists.value[row.id] };
@@ -101,9 +110,15 @@ const decide = async (row, approve) => {
       : await AiTeamActivitiesAPI.reject(row.id);
     rows.value = rows.value.map(item => (item.id === row.id ? data : item));
     const created = data.result?.created ?? 0;
+    const notice = data.result?.notice;
     useAlert(
       approve
-        ? t('CRM_AI_TEAM.DECISION.APPROVED_ALERT', { count: created }, created)
+        ? notice ||
+            t(
+              'CRM_AI_TEAM.DECISION.APPROVED_ALERT',
+              { count: created },
+              created
+            )
         : t('CRM_AI_TEAM.DECISION.REJECTED_ALERT')
     );
   } catch (error) {
@@ -206,7 +221,14 @@ onMounted(() => load(1));
             {{ row.summary }}
           </p>
           <p
-            v-if="row.result?.created !== undefined"
+            v-if="row.result?.notice"
+            class="m-0 text-xs text-n-slate-11"
+            data-testid="ai-team-activity-notice"
+          >
+            {{ row.result.notice }}
+          </p>
+          <p
+            v-else-if="row.result?.created !== undefined"
             class="m-0 text-xs text-n-slate-11"
             data-testid="ai-team-activity-created"
           >
@@ -226,18 +248,19 @@ onMounted(() => load(1));
               <Button
                 size="sm"
                 icon="i-lucide-check"
-                :label="
-                  t(
-                    'CRM_AI_TEAM.ACTIVITY.CREATE',
-                    { count: leadsOf(row).length },
-                    leadsOf(row).length
-                  )
-                "
                 :is-loading="deciding === row.id"
                 :disabled="deciding !== null"
+                class="!h-auto min-h-8 max-w-full py-1.5"
                 data-testid="ai-team-activity-approve"
                 @click="decide(row, true)"
-              />
+              >
+                <!-- The label may name a long template: wrap it, never cut it. -->
+                <span
+                  class="min-w-0 text-start break-words [overflow-wrap:anywhere]"
+                >
+                  {{ approveLabel(row) }}
+                </span>
+              </Button>
               <Button
                 size="sm"
                 variant="faded"
@@ -276,6 +299,12 @@ onMounted(() => load(1));
             >
               <span class="font-medium break-words text-n-slate-12">
                 {{ lead.name }}
+              </span>
+              <span
+                v-if="leadNote(lead)"
+                class="text-xs break-words text-n-slate-12 [overflow-wrap:anywhere]"
+              >
+                {{ leadNote(lead) }}
               </span>
               <span
                 v-if="leadDetails(lead)"

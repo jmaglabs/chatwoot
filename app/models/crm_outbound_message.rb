@@ -42,7 +42,7 @@
 # turn in the inbox queue. Rows are written by Crm::Outbound.enqueue and
 # delivered by Crm::OutboundDeliveryJob.
 class CrmOutboundMessage < ApplicationRecord
-  SOURCE_TYPES = %w[followup ai_agent ai_handoff ai_router ai_closed ai_case campaign lead_source chatbot test].freeze
+  SOURCE_TYPES = %w[followup ai_agent ai_handoff ai_router ai_closed ai_case campaign lead_source chatbot test ai_team].freeze
 
   belongs_to :account
   belongs_to :inbox

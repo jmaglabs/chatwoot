@@ -1147,6 +1147,78 @@ pt_BR:
         provider_missing: 'Ainda não há chave de IA configurada (Configurações > Agentes de IA), então não consigo responder aqui.'
         over_budget: 'O limite mensal de IA da conta foi atingido, então não consigo responder aqui.'
         failed: 'A IA não respondeu desta vez. Tente de novo daqui a pouco.'
+    qualifier:
+      scored:
+        one: '**Pesquisei 1 lead** (site público e a IA da conta):'
+        other: '**Pesquisei %{count} leads** (site público e a IA da conta):'
+      more:
+        one: '- …e mais 1 (toque em "Ver lista").'
+        other: '- …e mais %{count} (toque em "Ver lista").'
+      left:
+        one: '1 lead ficou para o próximo pedido, para responder a tempo. Peça de novo para continuar.'
+        other: '%{count} leads ficaram para o próximo pedido, para responder a tempo. Peça de novo para continuar.'
+      failed:
+        one: 'A IA não conseguiu dar nota a 1 lead desta vez.'
+        other: 'A IA não conseguiu dar nota a %{count} leads desta vez.'
+      public_data: 'Só li a página pública de cada site e os dados que já estavam no lead. Nada foi enviado a ninguém.'
+      score: 'Nota %{score}/100'
+      no_site: 'site não lido'
+      temperatures:
+        hot: 'Quente'
+        warm: 'Morno'
+        cold: 'Frio'
+      save_note:
+        one: 'Nada foi salvo. Confira e toque em "Salvar a nota de 1 lead" para gravar no lead e ajustar a temperatura em Leads CRM.'
+        other: 'Nada foi salvo. Confira e toque em "Salvar a nota de %{count} leads" para gravar nos leads e ajustar a temperatura em Leads CRM.'
+      saved:
+        zero: 'Nenhum lead foi salvo (foram apagados nesse meio-tempo).'
+        one: 'Nota salva em 1 lead, com a temperatura em Leads CRM. Nada foi enviado a ninguém.'
+        other: 'Nota salva em %{count} leads, com a temperatura em Leads CRM. Nada foi enviado a ninguém.'
+      next_step: 'Próximo passo: toque em "Preparar primeiro contato" para escolher quem recebe um modelo aprovado de WhatsApp. Nada sai sem a sua aprovação.'
+      none_to_qualify: 'Todos os leads já estão qualificados. Para dar nota de novo, peça "Qualifique 10 leads de novo".'
+      none_last_search: 'Não achei nenhum lead da última busca do Prospector ainda por qualificar.'
+      first_contact:
+        prompt: 'Prepare o primeiro contato com os leads quentes e mornos'
+        no_template: 'Para fazer o primeiro contato preciso de um modelo de WhatsApp aprovado pela Meta (API oficial) que ofereça saída: um botão "Não quero receber" ou uma linha como "Responda SAIR para não receber mais". Nenhum modelo da conta tem isso, então não vou propor envio. Crie um na caixa de WhatsApp e sincronize os modelos.'
+        no_template_member: 'Para fazer o primeiro contato preciso de um modelo de WhatsApp aprovado pela Meta (API oficial) que ofereça saída, numa caixa de WhatsApp em que você é membro. Nenhuma das suas caixas tem um modelo assim. Peça a um administrador para incluir você na caixa ou criar o modelo.'
+        not_allowed: 'O primeiro contato envia mensagens em massa, então só um administrador ou uma função com "Criar e enviar campanhas" pode preparar e aprovar. Peça a um administrador. Qualificar os leads você continua podendo.'
+        daily_limit: 'O limite diário de primeiros contatos (%{limit}) foi atingido. Tente amanhã ou aumente o limite diário do Qualificador em Configurações > Equipe de IA (no máximo 50).'
+        no_leads: 'Nenhum lead qualificado pode receber o primeiro contato agora: é preciso ter telefone, nenhuma conversa ainda e estar fora da Lista de bloqueio. Qualifique mais leads antes.'
+        proposal:
+          one: '**Proposta de primeiro contato**: enviar o modelo **%{template}** pela caixa %{inbox} para 1 lead. Fica assim:'
+          other: '**Proposta de primeiro contato**: enviar o modelo **%{template}** pela caixa %{inbox} para %{count} leads. Fica assim:'
+        others: 'Outros modelos que servem: %{list}. Para usar um, peça "Enviar o modelo NOME".'
+        rules: 'Nada sai sem a sua aprovação, seja qual for a autonomia do Qualificador. Ficam de fora: leads com conversa, sem telefone ou na Lista de bloqueio. Quem responder "não quero receber" vai para a Lista de bloqueio.'
+        approve:
+          one: 'Enviar %{template} para 1 lead'
+          other: 'Enviar %{template} para %{count} leads'
+        queued:
+          zero: 'Nenhuma mensagem saiu (os leads mudaram ou o limite diário foi atingido). Veja o Registro de atividades.'
+          one: '1 primeiro contato está na fila de envio.'
+          other: '%{count} primeiros contatos estão na fila de envio.'
+        template_gone: 'O modelo não está mais aprovado ou não oferece mais saída. Nada foi enviado.'
+        no_name: 'tudo bem'
+      decision:
+        saved: 'Aprovado: as notas foram salvas, sem enviar nada.'
+        not_saved: 'Recusado: nada foi salvo.'
+        sent: 'Aprovado: os primeiros contatos foram para a fila de envio.'
+        not_sent: 'Recusado: nada foi enviado.'
+      blocked:
+        provider_missing: 'Para qualificar leads preciso da IA da conta: configure uma chave em Configurações > Agentes de IA.'
+        disabled: 'A IA da conta está desligada, então não consigo qualificar leads agora.'
+        over_budget: 'O limite mensal de IA da conta foi atingido, então não consigo qualificar leads agora. Um administrador pode aumentá-lo em Configurações > Agentes de IA.'
+        failed: 'A IA não respondeu desta vez. Tente de novo daqui a pouco.'
+      actions:
+        save:
+          one: 'Salvar a nota de 1 lead'
+          other: 'Salvar a nota de %{count} leads'
+        list: 'Ver lista'
+        reject: 'Recusar'
+        first_contact: 'Preparar primeiro contato'
+        open_settings: 'Abrir configurações da IA'
+        open_leads: 'Abrir Leads'
+        open_inboxes: 'Abrir caixas de entrada'
+      opt_out_reason: 'Pediu para não receber mensagens (primeiro contato da Equipe de IA)'
     waited:
       minutes:
         zero: 'agora'

@@ -61,7 +61,8 @@ module AccountModules
     'ai_closed' => 'ai_agents',
     'ai_case' => 'ai_agents',
     'lead_source' => 'crm_leads',
-    'chatbot' => 'chatbots'
+    'chatbot' => 'chatbots',
+    'ai_team' => 'ai_agents'
   }.freeze
 
   module_function
