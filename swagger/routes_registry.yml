@@ -26,6 +26,10 @@ internal:
   - reason: 'Abrir link curto do Google Maps: usado só pela janela Enviar localização da conversa.'
     routes:
       - POST /api/v1/accounts/:account_id/conversations/:conversation_id/shared_attachment/map_link
+  - reason: 'Também atendem: ver e mudar as pessoas que respondem a conversa junto com o atribuído, usados só pela barra lateral da conversa.'
+    routes:
+      - GET /api/v1/accounts/:account_id/conversations/:conversation_id/co_assignees
+      - PATCH /api/v1/accounts/:account_id/conversations/:conversation_id/co_assignees
   - reason: 'Menus de atendimento (URA) das ligações Twilio: criar, editar, duplicar e excluir, usados só pela tela Ver tudo em Atendimento > Menus de atendimento, só por administradores.'
     routes:
       - GET /api/v1/accounts/:account_id/twilio_voice_menus

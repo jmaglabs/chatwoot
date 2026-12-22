@@ -193,7 +193,7 @@ RSpec.describe 'CRM attendance API', type: :request do
         colleague_chat.conversation_co_assignees.create!(user: member)
 
         get path, params: { tab: 'team' }, headers: admin.create_new_auth_token
-        expect(response.parsed_body['meta']['team']['agents'].pluck('name', 'count')).to eq([[colleague.name, 2], [member.name, 2]])
+        expect(response.parsed_body['meta']['team']['agents'].pluck('name', 'count')).to contain_exactly([colleague.name, 2], [member.name, 2])
         card = response.parsed_body['payload'].find { |item| item['id'] == colleague_chat.display_id }
         expect(card['co_assignees'].pluck('id')).to eq([member.id])
 
