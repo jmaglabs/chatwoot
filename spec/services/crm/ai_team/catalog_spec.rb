@@ -1,0 +1,41 @@
+require 'rails_helper'
+
+RSpec.describe Crm::AiTeam::Catalog do
+  let(:account) { create(:account) }
+  let(:admin) { create(:user, account: account, role: :administrator) }
+  let(:agent) { create(:user, account: account, role: :agent) }
+
+  def account_user(user)
+    user.account_users.find_by(account: account)
+  end
+
+  it 'lists every agent and only the Analista as available in this version' do
+    expect(described_class::AGENTS.keys).to eq(CrmAiTeamAgent::KINDS)
+    expect(described_class.available_kinds).to eq(['analyst'])
+  end
+
+  it 'lets administrators ask every agent' do
+    expect(CrmAiTeamAgent::KINDS.map { |kind| described_class.allowed?(account_user(admin), kind) }).to all(be(true))
+  end
+
+  it 'follows the role of the person' do
+    expect(described_class.allowed?(account_user(agent), 'trainer')).to be(false)
+    expect(described_class.allowed?(account_user(agent), 'analyst')).to eq(account_user(agent).allowed?('report_manage'))
+
+    role = create(:custom_role, account: account, permissions: %w[conversation_manage report_manage])
+    account_user(agent).update!(custom_role: role)
+    expect(described_class.allowed?(account_user(agent).reload, 'analyst')).to be(true)
+    expect(described_class.allowed?(account_user(agent), 'prospector')).to be(false)
+
+    role.update!(permissions: %w[conversation_manage])
+    expect(described_class.allowed?(account_user(agent).reload, 'analyst')).to be(false)
+    expect(described_class.allowed?(nil, 'analyst')).to be(false)
+  end
+
+  it 'leaves out the agents switched off' do
+    expect(described_class.usable_kinds(account_user(admin))).to eq(['analyst'])
+
+    CrmAiTeamAgent.create!(account: account, kind: 'analyst', enabled: false)
+    expect(described_class.usable_kinds(account_user(admin))).to eq([])
+  end
+end

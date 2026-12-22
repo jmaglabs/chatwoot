@@ -58,6 +58,10 @@ import {
   ACTIVITY_TABS as AI_ACTIVITY_TABS,
 } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
 import {
+  AI_TEAM_ROUTE_NAMES,
+  ROUTES as AI_TEAM_ROUTES,
+} from 'dashboard/routes/dashboard/crm/aiTeam/helpers';
+import {
   FOLLOWUP_ROUTE_NAMES,
   ROUTES as FOLLOWUP_ROUTES,
 } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
@@ -892,6 +896,14 @@ const sectionEntries = computed(() => ({
   // auditoria and Configurações da IA live only on "Ver tudo em IA", which
   // lights up on their screens.
   ai: [
+    // Equipe de IA: who may open the Central sees it (its route decides).
+    {
+      name: 'CRM AI Team',
+      label: t('CRM_AI_TEAM.SIDEBAR'),
+      icon: 'i-lucide-sparkles',
+      to: accountScopedRoute(AI_TEAM_ROUTES.CENTRAL),
+      activeOn: AI_TEAM_ROUTE_NAMES,
+    },
     ...onlyIf(isAdmin.value, [
       {
         name: 'CRM AI Agents',

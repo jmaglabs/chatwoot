@@ -30,6 +30,7 @@
       "SERVICE_SETUP": "Set up the service",
       "SALES_DAY": "The daily sale",
       "SALES_PREP": "Prepare the sale",
+      "AI_TEAM": "AI team",
       "AI_BUILD": "Build the agent",
       "AI_WATCH": "Follow the agent",
       "PERIOD_NUMBERS": "Numbers of the period",
@@ -135,6 +136,18 @@
       "CUSTOM_ATTRIBUTES": {
         "TITLE": "Custom attributes",
         "DESCRIPTION": "Extra fields your business needs on contacts and conversations."
+      },
+      "AI_TEAM": {
+        "TITLE": "AI center",
+        "DESCRIPTION": "Talk to the AI team: numbers, reports and, soon, prospecting and CRM cleanup."
+      },
+      "AI_TEAM_SETTINGS": {
+        "TITLE": "AI team agents",
+        "DESCRIPTION": "Switch each agent on and choose if it only suggests, acts within limits or is automatic."
+      },
+      "AI_TEAM_ACTIVITY": {
+        "TITLE": "AI team activity log",
+        "DESCRIPTION": "Everything the agents answered, did or proposed, and who asked."
       },
       "AI_AGENTS": {
         "TITLE": "AI agents",
