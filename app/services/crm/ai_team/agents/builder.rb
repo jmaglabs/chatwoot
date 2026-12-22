@@ -25,7 +25,10 @@ class Crm::AiTeam::Agents::Builder
   KIND = 'builder'.freeze
   MAX_TOKENS = 3_000
   MAX_AGENTS = 100
-  SHOWN_TEXT = 280
+
+  # What one adjustment changes: the agent, the answer of the AI, the checked
+  # fields, the lines before and after and what an approval saves.
+  Change = Struct.new(:target, :data, :proposal, :items, :payload)
 
   def initialize(account:, user:)
     @account = account
@@ -76,7 +79,7 @@ class Crm::AiTeam::Agents::Builder
 
   def respond(data)
     case data['mode']
-    when 'create' then propose_create(data)
+    when 'create' then create_refusal || propose_create(data)
     when 'adjust' then adjust(data)
     else reply(data['question'].to_s.strip.first(2_000).presence || t('ask_more'))
     end
@@ -84,41 +87,35 @@ class Crm::AiTeam::Agents::Builder
 
   # --- Create ---------------------------------------------------------------
 
-  def propose_create(data)
+  # Why no agent can be proposed now, or nil.
+  def create_refusal
     return reply(t('too_many', count: MAX_AGENTS)) if CrmAiAgent.where(account_id: @account.id).count >= MAX_AGENTS
-    return reply(t('no_provider'), actions: [settings_link]) if @context.ready_providers.empty?
 
-    proposal = Crm::AiTeam::Builder::Proposal.for_new(@account, @context, data['agent'].is_a?(Hash) ? data['agent'] : {})
+    reply(t('no_provider'), actions: [settings_link]) if @context.ready_providers.empty?
+  end
+
+  def propose_create(data)
+    proposal = Crm::AiTeam::Builder::Proposal.for_new(@account, @context, hash_of(data['agent']))
     return reply(t('invalid', errors: proposal.errors.to_sentence)) unless proposal.valid?
 
     inbox_ids = suggested_inboxes(data['agent'])
     items = Crm::AiTeam::Builder::Changes.new(@account, nil, proposal.config).items
+    create_reply(text.create(data, proposal, inbox_ids, items), proposal.config, inbox_ids, items)
+  end
+
+  def create_reply(content, config, inbox_ids, items)
     label = t('actions.create')
     Crm::AiTeam::Reply.new(
-      content: create_text(data, proposal, inbox_ids, items),
-      actions: [{ type: 'approve', label: label, done_label: t('decision.created') },
-                { type: 'changes', label: t('actions.view_proposal'), items: items },
-                { type: 'reject', label: t('actions.reject'), done_label: t('decision.not_created') }],
+      content: content,
+      actions: [decision('approve', label, 'created'), changes_action('view_proposal', items),
+                decision('reject', t('actions.reject'), 'not_created')],
       activity_kind: 'proposal', activity_status: 'proposed',
-      payload: { action: 'create', approve_label: label, agent_name: proposal.config['name'], config: proposal.config,
-                 inbox_ids: inbox_ids }
+      payload: { action: 'create', approve_label: label, agent_name: config['name'], config: config, inbox_ids: inbox_ids }
     )
   end
 
   def suggested_inboxes(raw)
-    ids = raw.is_a?(Hash) ? Array(raw['inbox_ids']).map(&:to_i) : []
-    @account.inboxes.where(id: ids).order(:id).ids
-  end
-
-  def create_text(data, proposal, inbox_ids, items)
-    lines = [t('create.title', name: markdown_safe(proposal.config['name']))]
-    lines << markdown_safe(data['summary'].to_s.squish.first(400)) if data['summary'].present?
-    lines << items.map { |item| "- **#{item['label']}**: #{markdown_safe(short(item['after']))}" }.join("\n")
-    names = @context.inbox_names(inbox_ids)
-    lines << t('create.inboxes', list: names.map { |name| markdown_safe(name) }.join(', ')) if names.any?
-    lines << t('dropped', list: dropped_labels(proposal)) if proposal.dropped.any?
-    lines << t('create.rules')
-    lines.join("\n\n")
+    @account.inboxes.where(id: Array(hash_of(raw)['inbox_ids']).map(&:to_i)).order(:id).ids
   end
 
   # --- Adjust ---------------------------------------------------------------
@@ -127,87 +124,85 @@ class Crm::AiTeam::Agents::Builder
     target = @context.target
     return which_agent if target.nil?
 
-    proposal = Crm::AiTeam::Builder::Proposal.for_change(@account, @context, target, data['changes'].is_a?(Hash) ? data['changes'] : {})
+    proposal = Crm::AiTeam::Builder::Proposal.for_change(@account, @context, target, hash_of(data['changes']))
     return reply(t('invalid', errors: proposal.errors.to_sentence)) unless proposal.valid?
-    return reply(t('adjust.nothing', name: markdown_safe(target.name))) if proposal.config.empty?
+    return reply(t('adjust.nothing', name: text.safe(target.name))) if proposal.config.empty?
 
+    change = change_of(target, data, proposal)
+    acts_alone? ? save_now(change) : propose_adjust(change)
+  end
+
+  def change_of(target, data, proposal)
     items = Crm::AiTeam::Builder::Changes.new(@account, @context.base_config, proposal.config).items
     payload = { action: 'adjust', agent_id: target.id, agent_name: target.name, changes: proposal.config,
                 revision: Crm::AiAgents::Versions.revision(target) }
-    acts_alone? ? save_now(target, data, proposal, items, payload) : propose_adjust(target, data, proposal, items, payload)
+    Change.new(target, data, proposal, items, payload)
   end
 
   def which_agent
-    names = @context.agents.first(20).map { |item| markdown_safe(item.name) }
+    names = @context.agents.first(20).map { |item| text.safe(item.name) }
     return reply(t('adjust.no_agents')) if names.empty?
 
     reply(t('adjust.which', list: names.join(', ')))
   end
 
-  def propose_adjust(target, data, proposal, items, payload)
+  def propose_adjust(change)
     label = t('actions.save_draft')
     Crm::AiTeam::Reply.new(
-      content: adjust_text(target, data, proposal, items, t('adjust.rules')),
-      actions: [{ type: 'approve', label: label, done_label: t('decision.drafted') },
-                { type: 'changes', label: t('actions.view_changes'), items: items },
-                agent_link(target),
-                { type: 'reject', label: t('actions.reject'), done_label: t('decision.not_drafted') }],
-      activity_kind: 'proposal', activity_status: 'proposed', payload: payload.merge(approve_label: label)
+      content: text.adjust(change, t('adjust.rules')),
+      actions: [decision('approve', label, 'drafted'), changes_action('view_changes', change.items),
+                agent_link(change.target), decision('reject', t('actions.reject'), 'not_drafted')],
+      activity_kind: 'proposal', activity_status: 'proposed', payload: change.payload.merge(approve_label: label)
     )
   end
 
   # "Age com limite": the draft is saved now (it never answers customers until a person publishes it).
-  def save_now(target, data, proposal, items, payload)
-    result = Crm::AiTeam::Builder::Approval.adjust(@account, payload.stringify_keys, @user)
+  def save_now(change)
+    result = Crm::AiTeam::Builder::Approval.adjust(@account, change.payload.stringify_keys, @user)
     Crm::AiTeam::Reply.new(
-      content: adjust_text(target, data, proposal, items, result['notice']),
-      actions: [{ type: 'changes', label: t('actions.view_changes'), items: items }, agent_link(target)],
-      activity_kind: 'action', activity_status: 'done', payload: payload, result: result
+      content: text.adjust(change, result['notice']),
+      actions: [changes_action('view_changes', change.items), agent_link(change.target)],
+      activity_kind: 'action', activity_status: 'done', payload: change.payload, result: result
     )
   rescue Crm::AiTeam::Decision::Failed
-    propose_adjust(target, data, proposal, items, payload)
-  end
-
-  def adjust_text(target, data, proposal, items, closing)
-    lines = [t('adjust.title', name: markdown_safe(target.name))]
-    lines << markdown_safe(data['summary'].to_s.squish.first(400)) if data['summary'].present?
-    lines << items.map { |item| "- **#{item['label']}**: #{change_line(item)}" }.join("\n")
-    lines << t('adjust.over_draft') if @context.draft?
-    lines << t('dropped', list: dropped_labels(proposal)) if proposal.dropped.any?
-    lines << closing
-    lines.join("\n\n")
-  end
-
-  def change_line(item)
-    return t('adjust.instructions_changed', added: count(item, 'added'), removed: count(item, 'removed')) if item['lines']
-
-    "#{markdown_safe(short(item['before'].presence || t('empty')))} → #{markdown_safe(short(item['after'].presence || t('empty')))}"
-  end
-
-  def count(item, op)
-    item['lines'].count { |line| line['op'] == op }
+    propose_adjust(change)
   end
 
   # Autonomy: "Só sugere" always proposes; "Age com limite" saves the draft alone within the limits.
   def acts_alone?
-    return false if agent.suggest_only? || !agent.enabled? || !Crm::AiTeam::Catalog.autonomies(KIND).include?(agent.autonomy)
-    return false if agent.business_hours_only && !Crm::AiTeam.business_hours?(@account)
+    return false unless may_act?
 
-    today = Time.current.in_time_zone(Crm::AiTeam.timezone(@account)).beginning_of_day
     done = CrmAiTeamActivity.where(account_id: @account.id, agent_kind: KIND).counted_actions
     done.where(created_at: today..).count < agent.daily_limit &&
       done.where(created_at: Crm::Ai::Budget.new(@account).month_range.first..).count < agent.monthly_limit
   end
 
-  # --- Shared ---------------------------------------------------------------
+  def may_act?
+    return false if agent.suggest_only? || !agent.enabled? || Crm::AiTeam::Catalog.autonomies(KIND).exclude?(agent.autonomy)
 
-  def dropped_labels(proposal)
-    proposal.dropped.map { |field| field.start_with?('knowledge') ? 'knowledge_scope' : field }.uniq
-            .map { |field| t("fields.#{field}", default: field) }.join(', ')
+    !agent.business_hours_only || Crm::AiTeam.business_hours?(@account)
   end
 
-  def short(text)
-    text.to_s.squish.truncate(SHOWN_TEXT)
+  def today
+    Time.current.in_time_zone(Crm::AiTeam.timezone(@account)).beginning_of_day
+  end
+
+  # --- Shared ---------------------------------------------------------------
+
+  def text
+    @text ||= Crm::AiTeam::Builder::Text.new(@context)
+  end
+
+  def hash_of(value)
+    value.is_a?(Hash) ? value : {}
+  end
+
+  def decision(type, label, done)
+    { type: type, label: label, done_label: t("decision.#{done}") }
+  end
+
+  def changes_action(label, items)
+    { type: 'changes', label: t("actions.#{label}"), items: items }
   end
 
   def agent_link(target)
@@ -226,11 +221,6 @@ class Crm::AiTeam::Agents::Builder
     key = %w[provider_missing disabled over_budget].include?(reason.to_s) ? reason.to_s : 'failed'
     Crm::AiTeam::Reply.new(content: t("blocked.#{key}"), status: status, error_code: reason.to_s,
                            actions: key == 'failed' ? [] : [settings_link])
-  end
-
-  # Names and texts come from the AI and from people: never let them become links or formatting.
-  def markdown_safe(text)
-    text.to_s.gsub(/[\\`*_\[\]<>|#]/) { |char| "\\#{char}" }
   end
 
   def t(key, **)

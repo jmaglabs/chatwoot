@@ -12,6 +12,9 @@ class Crm::AiTeam::Builder::Proposal
                   'out_of_hours_message' => CrmAiAgentHours::MAX_OUT_OF_HOURS_MESSAGE }.freeze
   # A field the checks refuse is dropped, but never these: without them there is no agent.
   REQUIRED = %w[name provider model].freeze
+  CLEANERS = { 'capabilities' => :clean_capabilities, 'provider' => :clean_provider, 'model' => :clean_model,
+               'schedule' => :clean_schedule, 'handoff_team_id' => :clean_team }.freeze
+  ALL_KNOWLEDGE = { 'knowledge_scope' => 'all', 'knowledge_item_ids' => [], 'knowledge_file_ids' => [] }.freeze
 
   attr_reader :config, :dropped, :errors
 
@@ -66,23 +69,32 @@ class Crm::AiTeam::Builder::Proposal
   private
 
   def clean
-    @raw.each_with_object({}) do |(field, value), config|
+    config = @raw.each_with_object({}) do |(field, value), kept|
       cleaned = clean_field(field, value)
-      cleaned == :drop ? @dropped << field : config[field] = cleaned
-    end.then { |config| knowledge(config) }
+      cleaned == :drop ? @dropped << field : kept[field] = cleaned
+    end
+    knowledge(config)
   end
 
   def clean_field(field, value)
     return clean_text(field, value) if TEXT_LIMITS.key?(field)
 
-    case field
-    when 'capabilities' then (Array(value).map(&:to_s) & CrmAiAgent::CAPABILITIES) | ['handoff']
-    when 'provider' then @context.ready_providers.include?(value.to_s.downcase) ? value.to_s.downcase : :drop
-    when 'model' then value.to_s.strip.match?(Crm::Ai::AccountProvider::MODEL_FORMAT) ? value.to_s.strip : :drop
-    when 'schedule' then clean_schedule(value)
-    when 'handoff_team_id' then clean_team(value)
-    else value
-    end
+    CLEANERS.key?(field) ? send(CLEANERS[field], value) : value
+  end
+
+  # The tools of other systems, web search and voice are never set here.
+  def clean_capabilities(value)
+    (Array(value).map(&:to_s) & CrmAiAgent::CAPABILITIES) | ['handoff']
+  end
+
+  def clean_provider(value)
+    provider = value.to_s.downcase
+    @context.ready_providers.include?(provider) ? provider : :drop
+  end
+
+  def clean_model(value)
+    model = value.to_s.strip
+    model.match?(Crm::Ai::AccountProvider::MODEL_FORMAT) ? model : :drop
   end
 
   def clean_text(field, value)
@@ -113,11 +125,16 @@ class Crm::AiTeam::Builder::Proposal
     scope = config.delete('knowledge_scope')
     return config if scope.nil? && ids.nil?
 
-    ids = CrmKnowledgeItem.where(account_id: @account.id, active: true, crm_ai_agent_id: [nil, @agent&.id], id: Array(ids).map(&:to_i))
-                          .order(:id).ids
-    selected = scope.to_s == 'selected' && ids.any?
-    config.merge('knowledge_scope' => selected ? 'selected' : 'all', 'knowledge_item_ids' => selected ? ids : [],
-                 'knowledge_file_ids' => selected ? Array(@context.base_config.to_h['knowledge_file_ids']) : [])
+    ids = known_items(ids)
+    return config.merge(ALL_KNOWLEDGE.deep_dup) unless scope.to_s == 'selected' && ids.any?
+
+    config.merge('knowledge_scope' => 'selected', 'knowledge_item_ids' => ids,
+                 'knowledge_file_ids' => Array(@context.base_config.to_h['knowledge_file_ids']))
+  end
+
+  def known_items(ids)
+    CrmKnowledgeItem.where(account_id: @account.id, active: true, crm_ai_agent_id: [nil, @agent&.id], id: Array(ids).map(&:to_i))
+                    .order(:id).ids
   end
 
   # A new agent needs a provider with a key and a model of it.

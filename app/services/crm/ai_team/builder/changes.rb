@@ -22,19 +22,24 @@ class Crm::AiTeam::Builder::Changes
   end
 
   def items
-    ORDER.filter_map do |field|
-      before = @before && text(field, @before)
-      after = text(field, @after)
-      next if @before && before == after
-      next if @before.nil? && after.blank?
-
-      item = { 'field' => field, 'label' => t("fields.#{field}"), 'before' => before, 'after' => after }.compact
-      item['lines'] = lines(before.to_s, after.to_s) if field == 'instructions' && @before
-      item
-    end
+    ORDER.filter_map { |field| item(field) }
   end
 
   private
+
+  # nil when the field does not change (or is empty in a new agent).
+  def item(field)
+    before = @before && text(field, @before)
+    after = text(field, @after)
+    return if @before ? before == after : after.blank?
+
+    { 'field' => field, 'label' => t("fields.#{field}"), 'before' => before, 'after' => after,
+      'lines' => instruction_lines(field, before, after) }.compact
+  end
+
+  def instruction_lines(field, before, after)
+    lines(before.to_s, after.to_s) if field == 'instructions' && @before
+  end
 
   def text(field, config)
     value = config[field]
@@ -82,33 +87,40 @@ class Crm::AiTeam::Builder::Changes
     old.map { |line| { 'op' => 'removed', 'text' => line } } + new.map { |line| { 'op' => 'added', 'text' => line } }
   end
 
+  # table[i][j]: the longest common subsequence of old[i..] and new[j..].
   def common_lengths(old, new)
     table = Array.new(old.size + 1) { Array.new(new.size + 1, 0) }
-    (old.size - 1).downto(0) do |i|
-      (new.size - 1).downto(0) do |j|
-        table[i][j] = old[i] == new[j] ? table[i + 1][j + 1] + 1 : [table[i + 1][j], table[i][j + 1]].max
-      end
-    end
+    (old.size - 1).downto(0) { |index| fill_row(table, index, old[index], new) }
     table
+  end
+
+  def fill_row(table, index, line, new)
+    row = table[index]
+    below = table[index + 1]
+    (new.size - 1).downto(0) do |col|
+      row[col] = line == new[col] ? below[col + 1] + 1 : [below[col], row[col + 1]].max
+    end
   end
 
   def walk(old, new, table)
     result = []
     i = j = 0
     while i < old.size || j < new.size
-      if i < old.size && j < new.size && old[i] == new[j]
-        result << { 'op' => 'same', 'text' => old[i] }
-        i += 1
-        j += 1
-      elsif i < old.size && (j >= new.size || table[i + 1][j] >= table[i][j + 1])
-        result << { 'op' => 'removed', 'text' => old[i] }
-        i += 1
-      else
-        result << { 'op' => 'added', 'text' => new[j] }
-        j += 1
-      end
+      op = step(old, new, table, i, j)
+      result << { 'op' => op, 'text' => op == 'added' ? new[j] : old[i] }
+      i += 1 unless op == 'added'
+      j += 1 unless op == 'removed'
     end
     result
+  end
+
+  # On a tie the removed line comes before the added one.
+  def step(old, new, table, row, col)
+    return 'added' if row >= old.size
+    return 'removed' if col >= new.size
+    return 'same' if old[row] == new[col]
+
+    table[row + 1][col] >= table[row][col + 1] ? 'removed' : 'added'
   end
 
   def t(key, **)

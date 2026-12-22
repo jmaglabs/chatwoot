@@ -15,16 +15,12 @@ class Crm::AiTeam::Builder::Context
   FIELDS = %w[name instructions routing_description handoff_message capabilities knowledge_scope knowledge_item_ids
               provider model schedule out_of_hours_message handoff_team_id].freeze
 
-  attr_reader :target
+  attr_accessor :target
 
   # texts: the messages of the person, oldest first, the question last.
   def initialize(account, texts)
     @account = account
     @target = pick_target(Array(texts).map(&:to_s))
-  end
-
-  def target=(agent)
-    @target = agent
   end
 
   def agents
