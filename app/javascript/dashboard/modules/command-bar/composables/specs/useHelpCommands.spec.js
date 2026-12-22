@@ -1,16 +1,27 @@
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
+import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useHelpCommands } from '../useHelpCommands';
 import { SHORTCUT_KEYS } from 'dashboard/components/widgets/modal/constants';
 
 vi.mock('vue-i18n');
 vi.mock('dashboard/composables/store');
+vi.mock('dashboard/composables/useUISettings');
 
 describe('useHelpCommands', () => {
   let customBranded;
+  let uiSettings;
 
   beforeEach(() => {
     customBranded = false;
+    uiSettings = {};
+    useUISettings.mockReturnValue({
+      uiSettings: {
+        get value() {
+          return uiSettings;
+        },
+      },
+    });
     useI18n.mockReturnValue({ t: key => key });
     useMapGetter.mockImplementation(() => ({
       get value() {
@@ -52,5 +63,20 @@ describe('useHelpCommands', () => {
       'J',
       'K',
     ]);
+  });
+
+  it('hides F1 and the F key shortcuts when the F keys are off', () => {
+    uiSettings = { function_keys_disabled: true };
+    const { helpCommands } = useHelpCommands();
+    const [, page, ...shortcuts] = helpCommands.value;
+
+    expect(page.shortcut).toBeUndefined();
+    expect(shortcuts).toHaveLength(
+      SHORTCUT_KEYS.filter(({ functionKey }) => !functionKey).length
+    );
+    expect(shortcuts.flatMap(({ shortcut }) => shortcut.flat())).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/^F\d/)])
+    );
+    expect(shortcuts.map(({ id }) => id)).toContain('shortcut-COMMAND_MENU');
   });
 });

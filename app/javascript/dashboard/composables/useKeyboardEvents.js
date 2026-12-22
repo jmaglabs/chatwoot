@@ -1,10 +1,7 @@
 import {
   isActiveElementTypeable,
   isEscape,
-  keysToModifyInQWERTZ,
-  LAYOUT_QWERTZ,
 } from 'shared/helpers/KeyboardHelpers';
-import { useDetectKeyboardLayout } from 'dashboard/composables/useDetectKeyboardLayout';
 import { createKeybindingsHandler } from 'tinykeys';
 import { onUnmounted, onMounted } from 'vue';
 
@@ -62,24 +59,15 @@ const keydownWrapper = handler => {
 };
 
 /**
- * Wraps all provided keyboard events in handlers that respect the current keyboard layout.
+ * Wraps all provided keyboard events in handlers that skip key presses made
+ * while typing (unless the handler allows it).
  * @param {Object} events - The object containing event names and their handlers.
- * @returns {Object} - The object with event names possibly modified based on the keyboard layout and wrapped handlers.
+ * @returns {Object} - The object with the same event names and wrapped handlers.
  */
-async function wrapEventsInKeybindingsHandler(events) {
+function wrapEventsInKeybindingsHandler(events) {
   const wrappedEvents = {};
-  const currentLayout = await useDetectKeyboardLayout();
-
-  Object.keys(events).forEach(originalEventName => {
-    const modifiedEventName =
-      currentLayout === LAYOUT_QWERTZ &&
-      keysToModifyInQWERTZ.has(originalEventName)
-        ? `Shift+${originalEventName}`
-        : originalEventName;
-
-    wrappedEvents[modifiedEventName] = keydownWrapper(
-      events[originalEventName]
-    );
+  Object.keys(events).forEach(eventName => {
+    wrappedEvents[eventName] = keydownWrapper(events[eventName]);
   });
   return wrappedEvents;
 }
@@ -91,9 +79,9 @@ async function wrapEventsInKeybindingsHandler(events) {
 export async function useKeyboardEvents(keyboardEvents) {
   let abortController = new AbortController();
 
-  onMounted(async () => {
+  onMounted(() => {
     if (!keyboardEvents) return;
-    const wrappedEvents = await wrapEventsInKeybindingsHandler(keyboardEvents);
+    const wrappedEvents = wrapEventsInKeybindingsHandler(keyboardEvents);
     const keydownHandler = createKeybindingsHandler(wrappedEvents);
 
     document.addEventListener('keydown', keydownHandler, {

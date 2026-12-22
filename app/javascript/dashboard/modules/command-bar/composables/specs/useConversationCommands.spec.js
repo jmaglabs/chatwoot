@@ -132,6 +132,21 @@ describe('useConversationCommands', () => {
     expect(resolve.shortcut).toEqual(['F4']);
   });
 
+  it('shows no shortcut on resolve when the F keys are off', () => {
+    useUISettings.mockReturnValue({
+      uiSettings: {
+        value: { is_contact_sidebar_open: true, function_keys_disabled: true },
+      },
+      updateUISettings: vi.fn(),
+    });
+    const { conversationCommands } = useConversationCommands();
+    const resolve = conversationCommands.value.find(
+      action => action.id === 'resolve_conversation'
+    );
+    expect(resolve).toBeDefined();
+    expect(resolve.shortcut).toBeFalsy();
+  });
+
   it('should offer to open the contact of the conversation', () => {
     const { conversationCommands } = useConversationCommands();
     const viewContact = conversationCommands.value.find(

@@ -75,7 +75,28 @@ export default {
       displayName: '',
       email: '',
       messageSignature: '',
-      hotKeys: [
+      notificationPermissions: [...ROLES, ...CONVERSATION_PERMISSIONS],
+      audioNotificationPermissions: [...ROLES, ...CONVERSATION_PERMISSIONS],
+    };
+  },
+  computed: {
+    ...mapGetters({
+      currentUser: 'getCurrentUser',
+      currentUserId: 'getCurrentUserID',
+      globalConfig: 'globalConfig/get',
+      isOnChatwootCloud: 'globalConfig/isOnChatwootCloud',
+    }),
+    apiAndWebhooksEnabled() {
+      if (!this.isOnChatwootCloud) return true;
+
+      return this.currentUser.accounts.some(
+        account => account.api_and_webhooks
+      );
+    },
+    // Computed, so the texts follow the language of the interface even when it
+    // changes after the page opens.
+    hotKeys() {
+      return [
         {
           key: 'enter',
           title: this.$t(
@@ -99,24 +120,7 @@ export default {
           darkImage:
             '/assets/images/dashboard/profile/hot-key-ctrl-enter-dark.svg',
         },
-      ],
-      notificationPermissions: [...ROLES, ...CONVERSATION_PERMISSIONS],
-      audioNotificationPermissions: [...ROLES, ...CONVERSATION_PERMISSIONS],
-    };
-  },
-  computed: {
-    ...mapGetters({
-      currentUser: 'getCurrentUser',
-      currentUserId: 'getCurrentUserID',
-      globalConfig: 'globalConfig/get',
-      isOnChatwootCloud: 'globalConfig/isOnChatwootCloud',
-    }),
-    apiAndWebhooksEnabled() {
-      if (!this.isOnChatwootCloud) return true;
-
-      return this.currentUser.accounts.some(
-        account => account.api_and_webhooks
-      );
+      ];
     },
     accessTokenDescription() {
       if (!this.apiAndWebhooksEnabled) {
@@ -212,9 +216,6 @@ export default {
       }
     },
     toggleHotKey(key) {
-      this.hotKeys = this.hotKeys.map(hotKey =>
-        hotKey.key === key ? { ...hotKey, active: !hotKey.active } : hotKey
-      );
       this.updateUISettings({ editor_message_key: key });
       useAlert(this.$t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.UPDATE_SUCCESS'));
     },

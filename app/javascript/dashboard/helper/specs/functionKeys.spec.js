@@ -2,6 +2,7 @@ import {
   FUNCTION_KEYS,
   FUNCTION_KEY_SHORTCUTS,
   areFunctionKeysEnabled,
+  isFunctionKeyBinding,
   hasOpenOverlay,
   isPlainEscape,
   isTypeableElement,
@@ -37,6 +38,15 @@ describe('functionKeys', () => {
     expect(areFunctionKeysEnabled(undefined)).toBe(true);
     expect(areFunctionKeysEnabled({ function_keys_disabled: true })).toBe(
       false
+    );
+  });
+
+  it('tells F1 to F12 apart from other shortcuts', () => {
+    ['F1', 'F4', 'F10', 'F12'].forEach(binding =>
+      expect(isFunctionKeyBinding(binding)).toBe(true)
+    );
+    ['F0', 'F13', 'Alt+KeyF', '$mod+KeyK', undefined].forEach(binding =>
+      expect(isFunctionKeyBinding(binding)).toBe(false)
     );
   });
 

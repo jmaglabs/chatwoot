@@ -14,10 +14,6 @@ vi.mock('vue', async importOriginal => ({
   ),
 }));
 
-vi.mock('dashboard/composables/useDetectKeyboardLayout', () => ({
-  useDetectKeyboardLayout: vi.fn(() => Promise.resolve('QWERTY')),
-}));
-
 vi.mock('tinykeys', () => ({
   createKeybindingsHandler: vi.fn(keybindings => {
     keyboardEventsMock.registeredKeybindings = keybindings;
@@ -25,12 +21,10 @@ vi.mock('tinykeys', () => ({
   }),
 }));
 
-import { useDetectKeyboardLayout } from 'dashboard/composables/useDetectKeyboardLayout';
 import {
   useKeyboardEvents,
   typesCharacter,
 } from 'dashboard/composables/useKeyboardEvents';
-import { LAYOUT_QWERTZ } from 'shared/helpers/KeyboardHelpers';
 
 const mount = async events => {
   useKeyboardEvents(events);
@@ -64,14 +58,6 @@ describe('useKeyboardEvents', () => {
 
     keyboardEventsMock.unmountedCallbacks[0]();
     expect(signal.aborted).toBe(true);
-  });
-
-  it('prefixes Shift on QWERTZ layouts for the affected keys', async () => {
-    useDetectKeyboardLayout.mockResolvedValueOnce(LAYOUT_QWERTZ);
-
-    const keybindings = await mount({ 'Alt+KeyL': () => {} });
-
-    expect(Object.keys(keybindings)).toEqual(['Shift+Alt+KeyL']);
   });
 
   it('ignores shortcuts on focused typeable elements by default', async () => {

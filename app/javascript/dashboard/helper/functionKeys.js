@@ -26,6 +26,10 @@ export const FUNCTION_KEYS_DISABLED_SETTING = 'function_keys_disabled';
 export const areFunctionKeysEnabled = uiSettings =>
   !uiSettings?.[FUNCTION_KEYS_DISABLED_SETTING];
 
+// F1 to F12, as written in the shortcut of a command.
+export const isFunctionKeyBinding = binding =>
+  typeof binding === 'string' && /^F([1-9]|1[0-2])$/.test(binding);
+
 // What is open on top of the page and closes on its own with Escape: windows,
 // menus, lists of options, the emoji picker and the enlarged reply editor.
 const OVERLAY_SELECTOR = [

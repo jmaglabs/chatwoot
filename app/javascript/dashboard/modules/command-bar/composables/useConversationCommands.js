@@ -8,6 +8,10 @@ import { useConversationLabels } from 'dashboard/composables/useConversationLabe
 import { useCaptain } from 'dashboard/composables/useCaptain';
 import { useAgentsList } from 'dashboard/composables/useAgentsList';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import {
+  areFunctionKeysEnabled,
+  isFunctionKeyBinding,
+} from 'dashboard/helper/functionKeys';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { ROLES, CONTACT_PERMISSIONS } from 'dashboard/constants/permissions';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
@@ -157,7 +161,15 @@ export function useConversationCommands() {
   const statusCommands = computed(() => {
     const { status } = currentChat.value ?? {};
     if (status === wootConstants.STATUS_TYPE.OPEN) {
-      return [...OPEN_CONVERSATION_ACTIONS, ...SNOOZE_CONVERSATION_ACTIONS];
+      // With the F keys off in Profile, F4 does nothing, so it is not shown.
+      const openActions = areFunctionKeysEnabled(uiSettings.value)
+        ? OPEN_CONVERSATION_ACTIONS
+        : OPEN_CONVERSATION_ACTIONS.map(action =>
+            isFunctionKeyBinding(action.shortcut)
+              ? { ...action, shortcut: undefined }
+              : action
+          );
+      return [...openActions, ...SNOOZE_CONVERSATION_ACTIONS];
     }
     if (
       status === wootConstants.STATUS_TYPE.RESOLVED ||
