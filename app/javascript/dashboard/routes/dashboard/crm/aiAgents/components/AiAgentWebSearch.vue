@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import { providerName } from '../../../settings/crmAi/helpers';
 import {
   AI_SETTINGS_ROUTE,
@@ -20,6 +21,9 @@ const form = defineModel({ type: Object, required: true });
 
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
+// The AI settings stay with administrators: the roles with ai_agent_manage
+// see the warning without the link.
+const { isAdmin } = useAdmin();
 
 const CHOICE_KEYS = { account: 'ACCOUNT', on: 'ON', off: 'OFF' };
 
@@ -144,6 +148,7 @@ const accountServiceLabel = computed(() =>
         }}
       </p>
       <router-link
+        v-if="isAdmin"
         data-testid="ai-agent-web-search-link"
         :to="accountScopedRoute(AI_SETTINGS_ROUTE)"
         class="font-medium underline text-n-amber-12"

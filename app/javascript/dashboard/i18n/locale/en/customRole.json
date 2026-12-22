@@ -8,7 +8,7 @@
     "NO_RESULTS": "No roles found for your search",
     "EMPTY": "No roles created yet. Until then, the team uses the fixed roles above.",
     "PEOPLE": "No one uses it | {n} person uses it | {n} people use it",
-    "OTHER_AREAS": "For now, a role controls conversations, Webmail, calls, contacts, the CRM and reports. In the other areas (campaigns, knowledge base, AI agents and settings), the person has the same access as the fixed Agent role.",
+    "OTHER_AREAS": "People, inboxes, integrations, roles, the AI settings and the account settings stay with administrators. In the areas not listed here, the person has the same access as the fixed Agent role.",
     "FIXED": {
       "BADGE": "Fixed",
       "ADMINISTRATOR": {
@@ -43,7 +43,15 @@
       "WEBMAIL_VIEW": "Use the Webmail",
       "CALL_VIEW": "Open the Calls page",
       "CALL_MAKE": "Make calls",
-      "CALL_RECORDING": "Hear recordings and read transcripts"
+      "CALL_RECORDING": "Hear recordings and read transcripts",
+      "CAMPAIGN_MANAGE": "Create and send campaigns",
+      "TEMPLATE_MANAGE": "Manage WhatsApp templates",
+      "KNOWLEDGE_BASE_MANAGE": "Manage the help center",
+      "AI_AGENT_MANAGE": "Manage AI agents, routers and chatbots",
+      "TEAM_MANAGE": "Manage teams",
+      "LABEL_MANAGE": "Manage labels",
+      "CUSTOM_ATTRIBUTE_MANAGE": "Manage custom attributes",
+      "AUTOMATION_MANAGE": "Manage automations"
     },
     "HINTS": {
       "CONVERSATION_MANAGE": "Sees any conversation of their inboxes, including those of colleagues.",
@@ -68,7 +76,15 @@
       "WEBMAIL_VIEW": "Reads, answers and sends the emails of their email inboxes. Without it, does not see or receive any email conversation.",
       "CALL_VIEW": "Shows the calls of the conversations the person can open, with who answered and how long they took.",
       "CALL_MAKE": "Calls by phone, WhatsApp or video. Without it, still answers the calls they receive.",
-      "CALL_RECORDING": "In the conversation and in the Calls page. The notes the AI writes after answering a call still show in the conversation."
+      "CALL_RECORDING": "In the conversation and in the Calls page. The notes the AI writes after answering a call still show in the conversation.",
+      "CAMPAIGN_MANAGE": "Creates, edits and sends campaigns to many customers at once, only in the inboxes they are in and the funnels they see. Needs to see the contact list.",
+      "TEMPLATE_MANAGE": "Creates, edits and syncs the WhatsApp templates of the inboxes they are in.",
+      "KNOWLEDGE_BASE_MANAGE": "Creates and edits portals, categories and articles of the help center.",
+      "AI_AGENT_MANAGE": "Creates and edits AI agents, routers and chatbots, the knowledge they read and the AI team, and chooses who answers in their inboxes. AI keys, tools and costs stay with administrators.",
+      "TEAM_MANAGE": "Creates teams and chooses who is in each one.",
+      "LABEL_MANAGE": "Creates, edits and deletes the labels of the account.",
+      "CUSTOM_ATTRIBUTE_MANAGE": "Creates, edits and deletes the extra fields of conversations and contacts.",
+      "AUTOMATION_MANAGE": "Creates and edits automations, only with actions the role allows. Webhooks stay with administrators. Needs to see all conversations of their inboxes."
     },
     "TEMPLATES": {
       "TITLE": "Start from a template",
@@ -108,6 +124,10 @@
       "CONTACTS": "Contacts and companies",
       "CRM": "CRM",
       "REPORTS": "Reports",
+      "CAMPAIGNS": "Campaigns and templates",
+      "KNOWLEDGE": "Knowledge base",
+      "AI": "AI agents",
+      "SETTINGS": "Team settings",
       "ERROR_MESSAGE": "Could not save the role. Try again."
     },
     "ADD": {

@@ -1,4 +1,5 @@
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { AI_AGENT_PERMISSIONS } from 'dashboard/constants/permissions';
 import {
   ACTIVITY_TABS,
   KNOWLEDGE_TABS,
@@ -12,6 +13,14 @@ import {
 
 const administrators = {
   permissions: ['administrator'],
+  featureFlag: FEATURE_FLAGS.AI_AGENTS,
+};
+
+// The agents, routers, knowledge and memory also open for the roles with
+// ai_agent_manage. The tools page stays with administrators, like the AI
+// settings: a tool sends data to other systems (an agent form only lists them).
+const managers = {
+  permissions: ['administrator', AI_AGENT_PERMISSIONS],
   featureFlag: FEATURE_FLAGS.AI_AGENTS,
 };
 
@@ -83,38 +92,38 @@ export const routes = [
   {
     path: 'ai-agents',
     name: ROUTES.INDEX,
-    meta: administrators,
+    meta: managers,
     beforeEnter: redirectOldTab,
     component: () => import('./pages/AiAgentsIndexPage.vue'),
   },
   {
     path: 'ai-agents/new',
     name: ROUTES.NEW,
-    meta: administrators,
+    meta: managers,
     component: () => import('./pages/AiAgentFormPage.vue'),
   },
   {
     path: 'ai-agents/:agentId(\\d+)',
     name: ROUTES.EDIT,
-    meta: administrators,
+    meta: managers,
     component: () => import('./pages/AiAgentFormPage.vue'),
   },
   {
     path: 'ai-routers',
     name: ROUTES.ROUTERS,
-    meta: administrators,
+    meta: managers,
     component: () => import('./pages/AiRoutersIndexPage.vue'),
   },
   {
     path: 'ai-routers/new',
     name: ROUTES.ROUTER_NEW,
-    meta: administrators,
+    meta: managers,
     component: () => import('./pages/AiRouterFormPage.vue'),
   },
   {
     path: 'ai-routers/:routerId(\\d+)',
     name: ROUTES.ROUTER_EDIT,
-    meta: administrators,
+    meta: managers,
     component: () => import('./pages/AiRouterFormPage.vue'),
   },
   {
@@ -138,7 +147,7 @@ export const routes = [
   {
     path: 'ai-knowledge',
     name: ROUTES.KNOWLEDGE,
-    meta: administrators,
+    meta: managers,
     beforeEnter: keepKnowledgeTab,
     component: () => import('./pages/AiKnowledgePage.vue'),
   },
@@ -146,7 +155,7 @@ export const routes = [
     // The company memory had its own page: it is a tab of the knowledge page now.
     path: 'ai-memory',
     name: ROUTES.MEMORY,
-    meta: administrators,
+    meta: managers,
     redirect: to => ({
       name: ROUTES.KNOWLEDGE,
       params: to.params,

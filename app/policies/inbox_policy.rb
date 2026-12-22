@@ -38,8 +38,19 @@ class InboxPolicy < ApplicationPolicy
     true
   end
 
+  # Campaigns of an inbox the person is in.
   def campaigns?
-    @account_user.administrator?
+    @account_user.allowed?('campaign_manage') && show?
+  end
+
+  # WhatsApp templates of an inbox the person is in.
+  def manage_templates?
+    @account_user.allowed?('template_manage') && show?
+  end
+
+  # Who answers in the inbox (an AI agent or router), for an inbox the person is in.
+  def ai_agents?
+    @account_user.allowed?('ai_agent_manage') && show?
   end
 
   def create?
@@ -63,7 +74,7 @@ class InboxPolicy < ApplicationPolicy
   end
 
   def sync_templates?
-    @account_user.administrator?
+    manage_templates?
   end
 
   def whatsapp_business_management_token?

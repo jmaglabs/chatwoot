@@ -1,41 +1,42 @@
 # Funnel campaigns send messages or start follow-ups for many customers at
-# once: administrators only, for every action (agents get a 401).
+# once: administrators and the roles with campaign_manage, for every action
+# (the others get a 401). A role reaches only the funnels it sees (the controller).
 class CrmCampaignPolicy < ApplicationPolicy
   def index?
-    administrator?
+    manager?
   end
 
   def show?
-    administrator?
+    manager?
   end
 
   def create?
-    administrator?
+    manager?
   end
 
   def update?
-    administrator?
+    manager?
   end
 
   def destroy?
-    administrator?
+    manager?
   end
 
   def preview?
-    administrator?
+    manager?
   end
 
   def start?
-    administrator?
+    manager?
   end
 
   def cancel?
-    administrator?
+    manager?
   end
 
   private
 
-  def administrator?
-    account_user.present? && account_user.administrator?
+  def manager?
+    account_user&.allowed?('campaign_manage') || false
   end
 end

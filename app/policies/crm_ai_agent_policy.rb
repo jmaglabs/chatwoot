@@ -1,28 +1,28 @@
-# AI agents: administrators only.
+# AI agents (also routers and chatbots): administrators and the roles with ai_agent_manage.
 class CrmAiAgentPolicy < ApplicationPolicy
   def index?
-    administrator?
+    manager?
   end
 
   def show?
-    administrator?
+    manager?
   end
 
   def create?
-    administrator?
+    manager?
   end
 
   def update?
-    administrator?
+    manager?
   end
 
   def destroy?
-    administrator?
+    manager?
   end
 
   private
 
-  def administrator?
-    account_user.present? && account_user.administrator?
+  def manager?
+    account_user&.allowed?('ai_agent_manage') || false
   end
 end

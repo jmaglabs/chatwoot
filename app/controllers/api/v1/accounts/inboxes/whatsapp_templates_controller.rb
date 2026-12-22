@@ -1,5 +1,5 @@
 # "Novo modelo" of Settings › WhatsApp templates (JMAG Labs fork): creates, edits and deletes message templates of
-# a WhatsApp Cloud API inbox at Meta. Administrators only.
+# a WhatsApp Cloud API inbox at Meta. Administrators and the roles with template_manage, in the inboxes they are in.
 #
 #   POST   /api/v1/accounts/:account_id/inboxes/:inbox_id/whatsapp_templates       create (multipart when a sample goes)
 #   PATCH  /api/v1/accounts/:account_id/inboxes/:inbox_id/whatsapp_templates/:id   edit (approved, rejected or paused)
@@ -66,7 +66,7 @@ class Api::V1::Accounts::Inboxes::WhatsappTemplatesController < Api::V1::Account
 
   def fetch_inbox
     @inbox = Current.account.inboxes.find(params[:inbox_id])
-    authorize @inbox, :update?
+    authorize @inbox, :manage_templates?
     @channel = @inbox.channel
     return if @channel.is_a?(Channel::Whatsapp) && @channel.provider == 'whatsapp_cloud'
 

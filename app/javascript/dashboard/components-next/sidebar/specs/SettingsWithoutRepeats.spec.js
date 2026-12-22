@@ -58,6 +58,16 @@ const ROLES = {
   agent: ['agent'],
   'a reports role': ['report_manage', 'custom_role'],
   'a contacts role': ['contact_view', 'custom_role'],
+  'a settings and AI role': [
+    'campaign_manage',
+    'template_manage',
+    'ai_agent_manage',
+    'team_manage',
+    'label_manage',
+    'custom_attribute_manage',
+    'automation_manage',
+    'custom_role',
+  ],
 };
 
 const policyOf = (role, off) => (flag, permissions, installationTypes) =>
@@ -105,7 +115,11 @@ const SidebarGroupStub = {
 
 const mountAs = async (role, off) => {
   const allows = policyOf(role, off);
-  usePolicy.mockReturnValue({ shouldShow: allows });
+  usePolicy.mockReturnValue({
+    shouldShow: allows,
+    can: permission =>
+      role === 'administrator' || ROLES[role].includes(permission),
+  });
   useUISettings.mockReturnValue({
     uiSettings: ref({}),
     updateUISettings: vi.fn(),

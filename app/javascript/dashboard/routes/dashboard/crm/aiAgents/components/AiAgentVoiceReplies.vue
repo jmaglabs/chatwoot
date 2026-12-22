@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import { providerName, voiceErrorLabel } from '../../../settings/crmAi/helpers';
 import {
@@ -26,6 +27,9 @@ const form = defineModel({ type: Object, required: true });
 
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
+// The AI settings stay with administrators: the roles with ai_agent_manage
+// see the warning without the link.
+const { isAdmin } = useAdmin();
 
 const MODE_TEXTS = {
   off: () => t('CRM_AI_AGENTS.VOICE.MODES.OFF'),
@@ -261,6 +265,7 @@ const playSample = async () => {
         }}
       </p>
       <router-link
+        v-if="isAdmin"
         data-testid="ai-agent-voice-link"
         :to="accountScopedRoute(AI_SETTINGS_ROUTE)"
         class="font-medium underline text-n-amber-12"
