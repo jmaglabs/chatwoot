@@ -1,7 +1,8 @@
 # Wires CRM AI agents to conversation events: customer messages schedule an
 # answer, a human public reply takes the conversation over (pausing the AI, or
 # attending the open alert of a handoff), and resolving a conversation gives it
-# back to the AI for the next contact (starting from the beginning again).
+# back to the AI for the next contact (starting from the beginning again; see
+# Crm::AiAgents::BackOnResolve for when it does not).
 # What a macro that waits for silence sends does not take over from the AI: when
 # the customer answers, the macro stops and the AI goes on.
 class CrmAiAgentListener < BaseListener
@@ -28,7 +29,7 @@ class CrmAiAgentListener < BaseListener
 
   def conversation_resolved(event)
     conversation = extract_conversation_and_account(event)[0]
-    CrmAiHandoff.paused.where(conversation_id: conversation.id).find_each(&:release!)
+    Crm::AiAgents::BackOnResolve.resolved(conversation)
     CrmAiConversationAgent.where(conversation_id: conversation.id).delete_all
   rescue StandardError => e
     report(e)
