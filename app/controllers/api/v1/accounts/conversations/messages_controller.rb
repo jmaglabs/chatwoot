@@ -60,7 +60,9 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
 
   # Notes stay inside the team: who does not answer the customer can still write them.
   def private_note?
-    action_name == 'create' ? ActiveModel::Type::Boolean.new.cast(params[:private]) : message.private?
+    return ActiveModel::Type::Boolean.new.cast(params[:private]) if action_name == 'create'
+
+    @conversation.messages.find_by(id: permitted_params[:id])&.private? || false
   end
 
   def translation_provider
