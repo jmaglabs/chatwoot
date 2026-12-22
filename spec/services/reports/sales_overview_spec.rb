@@ -86,7 +86,8 @@ RSpec.describe Reports::SalesOverview do
   end
 
   it 'gives the spend of the ads only when the money was asked for' do
-    create(:crm_ad_spend, ad_account: create(:crm_ad_account, account: account), spend: 50)
+    create(:crm_ad_spend, ad_account: create(:crm_ad_account, account: account), spend: 50,
+                          date: Time.current.in_time_zone('America/Sao_Paulo').to_date)
 
     expect(overview[:ad_spend]).to eq([])
     expect(overview(with_money: true)[:ad_spend]).to eq([{ spend: 50.0, revenue: 0.0, return: 0.0, sales: 0, currency: 'BRL' }])
