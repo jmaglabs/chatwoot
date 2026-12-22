@@ -14,4 +14,8 @@ RSpec.describe Lgpd::Coverage do
     expect(ruled - linked_tables).to be_empty
     expect(described_class::RULES.values).to all(be_present)
   end
+
+  it 'describes only real tables in the list of tables without a link' do
+    expect(described_class::UNLINKED.keys - connection.tables).to be_empty
+  end
 end

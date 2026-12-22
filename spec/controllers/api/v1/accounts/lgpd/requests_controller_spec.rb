@@ -32,6 +32,25 @@ RSpec.describe 'LGPD requests API', type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  it 'accepts the other requests of Art. 18 and counts the days in the time zone of the person', :aggregate_failures do
+    travel_to Time.zone.parse('2026-12-21 01:30:00 UTC') do # 20/12 22:30 in Brasília
+      %w[confirmation sharing_info consent_revocation].each do |kind|
+        post url, params: { lgpd_request: { kind: kind, received_on: '2026-12-20' } }, headers: admin.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:created)
+      end
+
+      get url, params: { timezone: 'America/Sao_Paulo' }, headers: admin.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('days_left')).to all(eq(15))
+
+      get url, headers: admin.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('days_left')).to all(eq(14))
+
+      account.update!(reporting_timezone: 'America/Sao_Paulo')
+      get url, params: { timezone: 'Not/AZone' }, headers: admin.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('days_left')).to all(eq(15))
+    end
+  end
+
   it 'is for administrators only' do
     get url, headers: create(:user, account: account, role: :agent).create_new_auth_token
 

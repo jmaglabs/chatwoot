@@ -67,8 +67,18 @@ module Lgpd::Coverage
     'crm_chatbot_runs' => 'Estado mascarado.',
     'platform_email_deliveries' => KEPT,
     'conversation_exports' => 'PDF da conversa apagado.',
+    'crm_ai_team_activities' => 'Atividades da Equipe de IA ligadas à conversa ou com dado da pessoa: resumo e dados mascarados.',
+    'crm_ai_team_messages' => 'Conversa com a Equipe de IA ligada à conversa ou com dado da pessoa: texto mascarado.',
     'crm_ai_audit_reviews' => 'Resumo, sugestão, trecho e dados da ligação mascarados; as notas da avaliação ficam.',
     'lgpd_anonymizations' => 'O próprio registro da anonimização: quem, quando, motivo e quantidades.',
     'lgpd_requests' => 'Registro do pedido do titular: fica, para provar o atendimento.'
+  }.freeze
+
+  # Tables without a link to the contact that may still carry personal data.
+  UNLINKED = {
+    'inbound_webhook_deliveries' => 'Registros de webhook recebidos (30 dias): mascarados quando trazem telefone, e-mail, ID do canal ou ' \
+                                    'identificador da pessoa.',
+    'outbound_webhook_deliveries' => 'Registros de webhook enviados pela conta (30 dias): mascarados do mesmo jeito.',
+    'notifications' => 'Notificações das conversas da pessoa: dados extras (meta) mascarados; o texto vem da mensagem já mascarada.'
   }.freeze
 end

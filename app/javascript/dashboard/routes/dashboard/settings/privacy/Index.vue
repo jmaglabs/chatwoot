@@ -11,6 +11,17 @@ import RetentionSection from './RetentionSection.vue';
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
 
+// One line for each kind of request (Art. 18), in the order of the law.
+const HOWTO_KEYS = [
+  'CONFIRMATION',
+  'ACCESS',
+  'CORRECTION',
+  'ANONYMIZATION',
+  'DELETION',
+  'SHARING',
+  'REVOCATION',
+];
+
 const OUTSIDE_KEYS = [
   'TWILIO',
   'WHATSAPP',
@@ -42,9 +53,9 @@ const OUTSIDE_KEYS = [
           <ul
             class="m-0 flex list-disc flex-col gap-1 ps-4 text-body-main text-n-slate-11"
           >
-            <li>{{ t('LGPD.HOWTO.ACCESS') }}</li>
-            <li>{{ t('LGPD.HOWTO.CORRECTION') }}</li>
-            <li>{{ t('LGPD.HOWTO.ANONYMIZATION') }}</li>
+            <li v-for="key in HOWTO_KEYS" :key="key">
+              {{ t(`LGPD.HOWTO.${key}`) }}
+            </li>
           </ul>
           <router-link
             :to="

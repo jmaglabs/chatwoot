@@ -75,6 +75,17 @@ const lastActivityAt = computed(() =>
   timeAgo(contactData.value?.lastActivityAt)
 );
 
+// Set by the LGPD anonymization: the action cannot run twice.
+const anonymizedAt = computed(() => {
+  const value =
+    props.selectedContact?.additionalAttributes?.lgpdAnonymizedAt || '';
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat(resolvedLocale.value, {
+    dateStyle: 'short',
+  }).format(date);
+});
+
 const avatarSrc = computed(() => {
   return avatarUrl.value ? avatarUrl.value : contactData.value?.thumbnail;
 });
@@ -261,11 +272,19 @@ const handleAvatarDelete = async () => {
           <h6 class="text-base font-medium text-n-slate-12">
             {{ t('LGPD.ANONYMIZE.TITLE') }}
           </h6>
-          <span class="text-sm text-n-slate-11">
+          <span
+            v-if="anonymizedAt"
+            class="text-sm text-n-slate-11"
+            data-testid="contact-anonymized-at"
+          >
+            {{ t('LGPD.ANONYMIZE.ANONYMIZED_ON', { date: anonymizedAt }) }}
+          </span>
+          <span v-else class="text-sm text-n-slate-11">
             {{ t('LGPD.ANONYMIZE.DESCRIPTION') }}
           </span>
         </div>
         <Button
+          v-if="!anonymizedAt"
           :label="t('LGPD.ANONYMIZE.BUTTON')"
           icon="i-lucide-user-x"
           ruby
@@ -279,7 +298,7 @@ const handleAvatarDelete = async () => {
         :contact-id="selectedContact.id"
       />
       <AnonymizeContactDialog
-        v-if="selectedContact?.id"
+        v-if="selectedContact?.id && !anonymizedAt"
         ref="anonymizeContactDialogRef"
         :contact-id="selectedContact.id"
       />

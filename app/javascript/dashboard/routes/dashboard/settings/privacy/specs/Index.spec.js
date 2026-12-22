@@ -136,6 +136,55 @@ describe('Privacidade (LGPD) page', () => {
     expect(rows[2].text()).toContain('Encerrado em');
   });
 
+  it('links the contact of a request while it still has its data', async () => {
+    LgpdAPI.getRequests.mockResolvedValue({
+      data: {
+        payload: [
+          request({ id: 2, contact: { id: 9, name: 'Ana Teste' } }),
+          request({ id: 3, contact: { id: 7, name: 'X', anonymized: true } }),
+          request({ id: 4, contact: { id: 8, name: null } }),
+        ],
+        open_count: 3,
+        overdue_count: 0,
+      },
+    });
+    const wrapper = await mountPage();
+    const links = wrapper
+      .findAllComponents(RouterLinkStub)
+      .filter(link => link.props('to')?.name === 'contacts_edit');
+
+    expect(links).toHaveLength(1);
+    expect(links[0].props('to')).toEqual({
+      name: 'contacts_edit',
+      params: { contactId: 9 },
+      query: undefined,
+    });
+    const rows = wrapper.findAll('[data-testid="lgpd-request-row"]');
+    expect(rows[1].text()).toContain('Contato #7 (anonimizado)');
+    expect(rows[2].text()).toContain('Contato #8 (apagado)');
+  });
+
+  it('offers every kind of request of Art. 18 and explains each one', async () => {
+    const wrapper = await mountPage();
+    const howto = byTestId(wrapper, 'lgpd-howto').findAll('li');
+
+    expect(howto).toHaveLength(7);
+    expect(byTestId(wrapper, 'lgpd-howto').text()).toContain(
+      'Não enviar mensagens automáticas'
+    );
+    await byTestId(wrapper, 'lgpd-request-new').trigger('click');
+    const kinds = byTestId(wrapper, 'lgpd-request-form').text();
+    [
+      'Confirmação de que há dados',
+      'Acesso aos dados',
+      'Correção',
+      'Exclusão ou anonimização',
+      'Portabilidade',
+      'Com quem os dados são compartilhados',
+      'Revogação do consentimento ou oposição',
+    ].forEach(label => expect(kinds).toContain(label));
+  });
+
   it('creates a request linked to a contact found by search', async () => {
     vi.useFakeTimers();
     ContactAPI.search.mockResolvedValue({

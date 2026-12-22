@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LgpdAPI from 'dashboard/api/lgpd';
+import { useAccount } from 'dashboard/composables/useAccount';
 import { formatDay } from './formatDate';
 
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -10,6 +11,13 @@ import RequestDialog from './RequestDialog.vue';
 
 // Requests of the data subject with the 15-day deadline (LGPD, Art. 19).
 const { t, locale } = useI18n();
+const { accountScopedRoute } = useAccount();
+
+// Link to the contact while it still has its data (not anonymized, not deleted).
+const contactRoute = request =>
+  request.contact?.name && !request.contact.anonymized
+    ? accountScopedRoute('contacts_edit', { contactId: request.contact.id })
+    : null;
 
 const isLoading = ref(true);
 const loadFailed = ref(false);
@@ -70,7 +78,7 @@ onMounted(load);
     data-testid="lgpd-requests"
   >
     <div class="flex flex-wrap items-start justify-between gap-3">
-      <div class="flex min-w-0 flex-1 flex-col gap-1">
+      <div class="flex min-w-[14rem] flex-1 flex-col gap-1">
         <h3 class="mb-0 text-heading-2 text-n-slate-12">
           {{ t('LGPD.REQUESTS.TITLE') }}
         </h3>
@@ -131,16 +139,25 @@ onMounted(load);
               }}
               <template v-if="request.contact">
                 ·
-                {{
-                  request.contact.anonymized
-                    ? t('LGPD.REQUESTS.CONTACT_ANONYMIZED', {
-                        id: request.contact.id,
-                      })
-                    : request.contact.name ||
-                      t('LGPD.REQUESTS.CONTACT_MISSING', {
-                        id: request.contact.id,
-                      })
-                }}
+                <router-link
+                  v-if="contactRoute(request)"
+                  :to="contactRoute(request)"
+                  class="text-n-blue-11"
+                  data-testid="lgpd-request-contact-link"
+                >
+                  {{ request.contact.name }}
+                </router-link>
+                <template v-else>
+                  {{
+                    request.contact.anonymized
+                      ? t('LGPD.REQUESTS.CONTACT_ANONYMIZED', {
+                          id: request.contact.id,
+                        })
+                      : t('LGPD.REQUESTS.CONTACT_MISSING', {
+                          id: request.contact.id,
+                        })
+                  }}
+                </template>
               </template>
             </span>
             <span
