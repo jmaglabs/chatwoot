@@ -1466,6 +1466,15 @@
       "WHATSAPP_TEMPLATES_SYNC_SUBHEADER": "Manually sync message templates from WhatsApp to update your available templates.",
       "WHATSAPP_TEMPLATES_SYNC_BUTTON": "Sync Templates",
       "WHATSAPP_TEMPLATES_SYNC_SUCCESS": "Templates sync initiated successfully. It may take a couple of minutes to update.",
+      "WHATSAPP_TEMPLATES_SYNC_ERROR": "Could not sync the templates: {reason}",
+      "WHATSAPP_TEMPLATES_SYNC_REASONS": {
+        "NOT_ALLOWED": "you do not have permission to manage the templates of this inbox.",
+        "NOT_FOUND": "this inbox was not found.",
+        "NOT_WHATSAPP": "templates only exist in WhatsApp inboxes.",
+        "NO_CONNECTION": "no connection to the server. Check your internet and try again.",
+        "SERVER": "the server could not start the sync. Try again in a few minutes."
+      },
+      "WHATSAPP_TEMPLATES_LAST_SYNC": "Last sync attempt: {date}",
       "WHATSAPP_MANUAL_MIGRATION": {
         "BANNER": {
           "TITLE": "Manual setup recommended",

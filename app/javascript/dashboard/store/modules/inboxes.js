@@ -335,12 +335,9 @@ export const actions = {
       throw new Error(error);
     }
   },
+  // Keeps the server answer (status and reason) for the screen.
   syncTemplates: async (_, inboxId) => {
-    try {
-      await InboxesAPI.syncTemplates(inboxId);
-    } catch (error) {
-      throw new Error(error);
-    }
+    await InboxesAPI.syncTemplates(inboxId);
   },
   createCSATTemplate: async (_, { inboxId, template }) => {
     const response = await InboxesAPI.createCSATTemplate(inboxId, template);

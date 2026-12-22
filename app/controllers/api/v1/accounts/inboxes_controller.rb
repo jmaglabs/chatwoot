@@ -97,6 +97,9 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
     authorize @inbox, :show?
   end
 
+  # Actions on one inbox check that inbox: rules such as sync_templates? and campaigns? ask whether the person is in it.
+  def check_authorization = super(@inbox || Inbox)
+
   def fetch_agent_bot
     @agent_bot = AgentBot.accessible_to(Current.account).without_crm_ai_agents.find(params[:agent_bot]) if params[:agent_bot]
   end
