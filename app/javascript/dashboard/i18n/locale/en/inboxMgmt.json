@@ -2008,7 +2008,9 @@
       "API": "API Channel",
       "INSTAGRAM": "Instagram",
       "TIKTOK": "TikTok",
-      "VOICE": "Voice"
+      "VOICE": "Voice",
+      "TWILIO_VOICE": "Calls (Twilio)",
+      "UNKNOWN": "Channel"
     },
     "WHATSAPP_QR": {
       "DESCRIPTION": {

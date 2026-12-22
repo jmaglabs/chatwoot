@@ -116,6 +116,19 @@ describe('MessageDetailsDialog', () => {
     expect(wrapper.text()).toContain('CRM follow-up');
   });
 
+  it('names a phone call inbox (Twilio) by its channel', async () => {
+    MessageDetailsAPI.get.mockResolvedValue({
+      data: {
+        ...failed,
+        channel: { type: 'Channel::TwilioVoice', inbox_id: 4 },
+      },
+    });
+    const wrapper = await renderDialog();
+
+    expect(wrapper.text()).toContain('Calls (Twilio)');
+    expect(wrapper.text()).not.toContain('TwilioVoice');
+  });
+
   it('marks steps without a saved time as not recorded', async () => {
     const wrapper = await renderDialog();
     const steps = byTestId(wrapper, 'message-details-timeline').findAll('li');
