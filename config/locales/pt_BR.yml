@@ -1043,6 +1043,61 @@ pt_BR:
       name_blank: 'Dê um nome ao acesso, por exemplo Claude.'
       name_long: 'O nome pode ter até 60 caracteres.'
       too_many: 'A conta pode ter até %{max} acessos. Revogue um que você não usa mais.'
+  crm_ai_team:
+    periods:
+      yesterday: 'ontem'
+      today: 'hoje'
+      this_week: 'esta semana'
+      last_7_days: 'os últimos 7 dias'
+      this_month: 'este mês'
+      last_month: 'o mês passado'
+      last_90_days: 'os últimos 90 dias'
+      last_30_days: 'os últimos 30 dias'
+    agents:
+      analyst: 'Analista'
+      prospector: 'Prospector'
+      qualifier: 'Qualificador'
+      supervisor: 'Supervisor do atendimento'
+      organizer: 'Organizador do CRM'
+      trainer: 'Treinador'
+      assistant: 'Assistente da conversa'
+    unusable:
+      unknown_agent: 'Este agente da Equipe de IA não existe.'
+      coming_soon: '%{agent} ainda não está disponível. Por enquanto, pergunte ao Analista sobre os números da conta.'
+      agent_off: '%{agent} está desligado nesta conta. Um administrador pode ligar em Configurações > Equipe de IA.'
+      not_allowed: 'Sua função não permite perguntar ao %{agent}. Peça a um administrador, se precisar.'
+    errors:
+      question_blank: 'Escreva uma pergunta.'
+      question_long: 'A pergunta pode ter no máximo %{count} caracteres.'
+      too_many_schedules: 'Você pode ter no máximo %{count} agendamentos diários. Desligue um para criar outro.'
+      not_allowed: 'Sua função não permite isso.'
+    actions:
+      open_reports: 'Abrir relatórios'
+      schedule_daily: 'Agendar todo dia às %{hour}h'
+    schedule:
+      header: 'Agendamento diário (%{hour}h)'
+    analyst:
+      fallback:
+        title: '**Números principais de %{period}**'
+        conversations: '- Conversas: **%{created}** novas (período anterior: %{previous}), **%{resolved}** resolvidas'
+        open_now: '- Agora: %{open} abertas, %{pending} pendentes, %{unassigned} abertas sem ninguém atribuído'
+        messages: '- Mensagens: %{received} recebidas, %{sent} enviadas'
+        first_response: '- Primeira resposta média: %{minutes} min'
+        leads: '- Leads: %{new} novos, %{customers} viraram clientes, %{lost} perdidos'
+        ai: '- Agentes de IA: %{turns} respostas, %{handoffs} conversas passadas para pessoas'
+        why:
+          disabled: 'A IA da conta está desligada, então estes são os números sem análise escrita.'
+          provider_missing: 'Ainda não há chave de IA configurada (Configurações > Agentes de IA), então estes são os números sem análise escrita.'
+          over_budget: 'O limite mensal de IA da conta foi atingido, então estes são os números sem análise escrita.'
+          failed: 'A IA não respondeu desta vez, então estes são os números sem análise escrita. Tente de novo daqui a pouco.'
+    note:
+      default_question: 'Resuma esta conversa e sugira o próximo passo.'
+      header: '🤖 **Equipe de IA** (pedido de %{name}, só a equipe vê esta nota)'
+      blocked:
+        disabled: 'A IA da conta está desligada, então não consigo responder aqui.'
+        provider_missing: 'Ainda não há chave de IA configurada (Configurações > Agentes de IA), então não consigo responder aqui.'
+        over_budget: 'O limite mensal de IA da conta foi atingido, então não consigo responder aqui.'
+        failed: 'A IA não respondeu desta vez. Tente de novo daqui a pouco.'
   crm_ai_agents:
     errors:
       name_blank: 'Informe um nome para o agente de IA.'
@@ -1310,6 +1365,10 @@ pt_BR:
       lost_reason_text_required: 'Escreva o motivo da perda.'
       lost_reason_text_too_long: 'O motivo pode ter até 255 caracteres.'
       not_a_lead: 'Este contato não está marcado como lead.'
+      interest_too_long: 'O interesse pode ter até 255 caracteres.'
+      next_step_too_long: 'O próximo passo pode ter até 255 caracteres.'
+      estimated_value_invalid: 'Informe um valor estimado entre R$ 0 e R$ 1 bilhão.'
+      date_invalid: 'Informe uma data válida.'
   whatsapp_business_profile:
     errors:
       not_cloud_inbox: 'O perfil só pode ser editado aqui em caixas do WhatsApp Oficial.'

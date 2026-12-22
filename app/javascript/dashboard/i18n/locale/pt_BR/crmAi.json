@@ -44,7 +44,8 @@
       "VOICE_CALL": "Ligações atendidas pela IA",
       "VOICE_CALL_TEST": "Testes de voz no navegador",
       "VOICE_REPLY": "Respostas em áudio",
-      "VOICE_SAMPLE": "Exemplos de voz"
+      "VOICE_SAMPLE": "Exemplos de voz",
+      "AI_TEAM": "Equipe de IA"
     },
     "USAGE": {
       "TITLE": "Uso recente",

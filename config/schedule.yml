@@ -32,6 +32,13 @@ remind_stale_support_cases_job:
   class: 'Crm::SupportCases::RemindStaleJob'
   queue: scheduled_jobs
 
+# executed every hour
+# hot and warm leads with no news cool down one step (Temperatura automática)
+crm_leads_cool_temperature_job:
+  cron: '41 * * * *'
+  class: 'Crm::Leads::CoolTemperatureJob'
+  queue: scheduled_jobs
+
 # executed At every minute..
 trigger_conversation_reminders_job:
   cron: '* * * * *'
@@ -248,4 +255,11 @@ database_backup_restore_check_job:
 lgpd_retention_job:
   cron: '40 7 * * *'
   class: 'Lgpd::RetentionJob'
+  queue: scheduled_jobs
+
+# executed every hour at minute 7
+# answers again the daily questions scheduled in the Central de IA (Equipe de IA)
+crm_ai_team_schedule_job:
+  cron: '7 * * * *'
+  class: 'Crm::AiTeam::ScheduleJob'
   queue: scheduled_jobs

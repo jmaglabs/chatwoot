@@ -260,6 +260,7 @@ const onMenu = (key, contact) => {
         <LeadPicker
           field="temperature"
           :value="row.leadMark?.temperature || ''"
+          :auto="!!row.leadMark?.temperature && !!row.leadMark?.temperatureAuto"
           :name="contactName(row)"
           @select="emit('changeLead', row, { temperature: $event })"
         />

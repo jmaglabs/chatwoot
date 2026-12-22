@@ -30,6 +30,7 @@
       "SERVICE_SETUP": "Configurar o atendimento",
       "SALES_DAY": "O dia a dia da venda",
       "SALES_PREP": "Preparar a venda",
+      "AI_TEAM": "Equipe de IA",
       "AI_BUILD": "Montar o agente",
       "AI_WATCH": "Acompanhar o agente",
       "PERIOD_NUMBERS": "Os números do período",
@@ -135,6 +136,18 @@
       "CUSTOM_ATTRIBUTES": {
         "TITLE": "Atributos personalizados",
         "DESCRIPTION": "Campos extras que o seu negócio precisa em contatos e conversas."
+      },
+      "AI_TEAM": {
+        "TITLE": "Central de IA",
+        "DESCRIPTION": "Converse com a Equipe de IA: números, relatórios e, em breve, prospecção e organização do CRM."
+      },
+      "AI_TEAM_SETTINGS": {
+        "TITLE": "Agentes da Equipe de IA",
+        "DESCRIPTION": "Ligue cada agente e escolha se ele só sugere, age com limite ou é automático."
+      },
+      "AI_TEAM_ACTIVITY": {
+        "TITLE": "Registro de atividades da Equipe de IA",
+        "DESCRIPTION": "Tudo o que os agentes responderam, fizeram ou propuseram, e quem pediu."
       },
       "AI_AGENTS": {
         "TITLE": "Agentes de IA",

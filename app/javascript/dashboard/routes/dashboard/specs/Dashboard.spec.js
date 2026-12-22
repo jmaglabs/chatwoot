@@ -64,6 +64,7 @@ describe('Dashboard', () => {
           NextSidebar: true,
           MobileSidebarLauncher: true,
           CopilotLauncher: true,
+          AiTeamLauncher: true,
           CopilotContainer: true,
           AddAccountModal: true,
           WootKeyShortcutModal: true,

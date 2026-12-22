@@ -42,6 +42,15 @@ RSpec.describe CrmLeadMark do
     end
   end
 
+  describe '.mark_by_prospector!' do
+    it 'marks a contact found by the AI prospecting, with the name of the search, only once' do
+      mark = described_class.mark_by_prospector!(contact, "  Dentistas   em\nCampinas ")
+
+      expect(mark).to have_attributes(origin: 'prospector', origin_label: 'Dentistas em Campinas', status: 'new', temperature: nil)
+      expect(described_class.mark_by_prospector!(contact, 'Outra busca')).to be_nil
+    end
+  end
+
   describe '.mark_manually!' do
     it 'marks, and marks again who was unmarked' do
       described_class.mark_by_rule!(contact, rule)

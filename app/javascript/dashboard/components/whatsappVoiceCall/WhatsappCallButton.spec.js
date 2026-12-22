@@ -3,6 +3,8 @@ import { reactive } from 'vue';
 import WhatsappCallButton from './WhatsappCallButton.vue';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
 import { useAlert } from 'dashboard/composables';
+import ptBR from 'dashboard/i18n/locale/pt_BR/whatsappVoiceCall.json';
+import en from 'dashboard/i18n/locale/en/whatsappVoiceCall.json';
 
 const mockState = reactive({ active: null });
 const mockDial = vi.fn();
@@ -558,5 +560,23 @@ describe('WhatsappCallButton', () => {
         'WHATSAPP_VOICE_CALL.OUTBOUND.BLOCKED.template_not_found'
       );
     });
+  });
+});
+
+// The notice must say that a single approved template is enough.
+describe('WhatsappCallButton missing template notice', () => {
+  it('says one template is enough, in pt-BR and en', () => {
+    const pt = ptBR.WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST;
+    const english = en.WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST;
+
+    expect(pt.NO_TEMPLATE_TITLE).toBe(
+      'Basta um modelo aprovado para pedir permissão'
+    );
+    expect(pt.NO_TEMPLATE_TEXT).toContain('Basta um modelo');
+    expect(pt.NO_TEMPLATE_TITLE).not.toContain('Falta');
+    expect(english.NO_TEMPLATE_TITLE).toBe(
+      'One approved template is enough to ask for permission'
+    );
+    expect(english.NO_TEMPLATE_TEXT).toContain('One template is enough');
   });
 });

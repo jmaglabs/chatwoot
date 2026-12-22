@@ -1,0 +1,134 @@
+{
+  "CRM_AI_TEAM": {
+    "SIDEBAR": "Equipe de IA",
+    "TITLE": "Central de IA",
+    "DESCRIPTION": "Converse com a Equipe de IA: peça números e relatórios da conta. Nada é enviado a clientes.",
+    "TABS": {
+      "CENTRAL": "Central",
+      "SETTINGS": "Agentes",
+      "ACTIVITY": "Registro de atividades"
+    },
+    "NEW_CHAT": "Nova conversa",
+    "CHATS": "Conversas",
+    "NO_CHATS": "Nenhuma conversa ainda.",
+    "UNTITLED": "Nova conversa",
+    "LOAD_ERROR": "Não foi possível carregar. Tente de novo.",
+    "RETRY": "Tentar de novo",
+    "GENERIC_ERROR": "Algo deu errado. Tente de novo.",
+    "PLACEHOLDER": "Pergunte algo, por exemplo: quantas conversas tivemos esta semana?",
+    "SEND": "Enviar",
+    "THINKING": "Pensando…",
+    "AGENT": "Agente",
+    "AUTO": "Automático",
+    "AUTO_HELP": "Escolhe o agente pelas palavras da pergunta.",
+    "WELCOME": "Olá! Sou a Equipe de IA. Pergunte sobre os números da conta ou peça um relatório.",
+    "EXAMPLES": "Experimente:",
+    "EXAMPLE_1": "Como foi o atendimento esta semana?",
+    "EXAMPLE_2": "Quantos leads novos tivemos no mês passado?",
+    "EXAMPLE_3": "Resumo de ontem com o próximo passo",
+    "AI_NOT_READY": "A IA da conta ainda não tem chave configurada: o Analista responde só com os números principais.",
+    "NOTE_HINT": "Dentro de uma conversa, escreva {'@'}IA numa nota privada (ex.: {'@'}IA resume e sugere o próximo passo). A resposta chega como outra nota, só para a equipe.",
+    "NO_AGENTS": "Sua função ainda não permite usar nenhum agente da Equipe de IA. Peça a um administrador, se precisar.",
+    "ANSWER_LIMITED": "Resposta sem análise da IA",
+    "AGENTS": {
+      "ANALYST": {
+        "NAME": "Analista",
+        "DESCRIPTION": "Responde perguntas sobre os números e escreve relatórios. Só lê, nunca muda nada."
+      },
+      "PROSPECTOR": {
+        "NAME": "Prospector",
+        "DESCRIPTION": "Encontra empresas do seu cliente ideal (segmento, cidade, porte) e prepara os leads."
+      },
+      "QUALIFIER": {
+        "NAME": "Qualificador",
+        "DESCRIPTION": "Completa os dados do lead, dá uma nota e prepara o primeiro contato."
+      },
+      "SUPERVISOR": {
+        "NAME": "Supervisor do atendimento",
+        "DESCRIPTION": "Olha a fila, clientes esperando e follow-ups atrasados e sugere o que fazer."
+      },
+      "ORGANIZER": {
+        "NAME": "Organizador do CRM",
+        "DESCRIPTION": "Encontra contatos duplicados, cadastros incompletos e cartões parados."
+      },
+      "TRAINER": {
+        "NAME": "Treinador",
+        "DESCRIPTION": "Lê as conversas e sugere itens para a base de conhecimento e respostas rápidas."
+      },
+      "ASSISTANT": {
+        "NAME": "Assistente da conversa ({'@'}IA)"
+      }
+    },
+    "ACTIONS": {
+      "SCHEDULED": "Agendado: todo dia às {hour}h, nesta conversa.",
+      "SCHEDULE_ERROR": "Não foi possível agendar."
+    },
+    "SCHEDULES": {
+      "TITLE": "Agendamentos",
+      "EMPTY": "Nenhum agendamento. Use o botão Agendar numa resposta.",
+      "AT": "Todo dia às {hour}h",
+      "SWITCH": "Ligar ou desligar o agendamento: {prompt}",
+      "REMOVE": "Remover agendamento",
+      "REMOVED": "Agendamento removido."
+    },
+    "LAUNCHER": {
+      "OPEN": "Abrir a Equipe de IA",
+      "CLOSE": "Fechar",
+      "OPEN_CENTRAL": "Abrir a Central"
+    },
+    "SETTINGS": {
+      "TITLE": "Agentes da Equipe de IA",
+      "DESCRIPTION": "Ligue os agentes e escolha até onde cada um pode agir sozinho. Tudo começa em Só sugere: uma pessoa aprova cada ação.",
+      "COMING_SOON": "Em breve",
+      "OFF": "Desligado",
+      "SWITCH": "Ligar ou desligar {name}",
+      "AUTONOMY": "Autonomia",
+      "SUGGEST": "Só sugere",
+      "SUGGEST_HELP": "Propõe cada ação e espera a aprovação de uma pessoa.",
+      "LIMITED": "Age com limite",
+      "LIMITED_HELP": "Age sozinho até os limites do dia e do mês; acima deles, só propõe.",
+      "AUTO": "Automático",
+      "AUTO_HELP": "Age sozinho, ainda dentro dos limites.",
+      "READ_ONLY": "Só leitura: responde perguntas e não muda nada.",
+      "DAILY_LIMIT": "Limite por dia",
+      "MONTHLY_LIMIT": "Limite por mês",
+      "BUSINESS_HOURS": "Agir sozinho só em horário comercial (seg. a sex., das 8h às 18h)",
+      "WHO": "Quem pode pedir: {who}",
+      "WHO_OPTIONS": {
+        "REPORT_MANAGE": "administradores e funções com Relatórios",
+        "CONTACT_EDIT": "administradores e funções que editam contatos",
+        "ATTENDANCE_VIEW": "administradores e funções que veem o Atendimento",
+        "ADMINISTRATOR": "só administradores"
+      },
+      "SAVE": "Salvar",
+      "SAVED": "Agente salvo.",
+      "COST": "As respostas usam a chave de IA da conta (Configurações > Agentes de IA) e contam no limite mensal de uso da IA."
+    },
+    "ACTIVITY": {
+      "TITLE": "Registro de atividades",
+      "DESCRIPTION": "Tudo o que a Equipe de IA respondeu, fez ou propôs. Administradores veem a conta toda; os demais, o que pediram.",
+      "EMPTY": "Nada registrado ainda.",
+      "LOAD_MORE": "Carregar mais",
+      "FILTER_AGENT": "Agente",
+      "FILTER_STATUS": "Situação",
+      "ALL": "Todos",
+      "BY": "pedido de {name}",
+      "OPEN_CONVERSATION": "Abrir conversa",
+      "KINDS": {
+        "ANSWER": "Resposta",
+        "PROPOSAL": "Proposta",
+        "ACTION": "Ação",
+        "NOTE": "Nota na conversa",
+        "SCHEDULE": "Agendamento"
+      },
+      "STATUSES": {
+        "DONE": "Feito",
+        "PROPOSED": "Aguardando aprovação",
+        "APPROVED": "Aprovado",
+        "REJECTED": "Recusado",
+        "FAILED": "Falhou",
+        "BLOCKED": "Sem análise da IA"
+      }
+    }
+  }
+}

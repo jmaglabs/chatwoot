@@ -66,11 +66,15 @@ describe('#ContactsAPI', () => {
 
     it('reads, marks and unmarks the lead of a contact', () => {
       contactAPI.getLead(1);
+      contactAPI.getLead(1, { details: true });
       contactAPI.markAsLead(1);
       contactAPI.unmarkAsLead(1);
 
       const url = '/api/v1/contacts/1/crm_lead';
-      expect(axiosMock.get).toHaveBeenCalledWith(url);
+      expect(axiosMock.get).toHaveBeenCalledWith(url, { params: {} });
+      expect(axiosMock.get).toHaveBeenCalledWith(url, {
+        params: { details: true },
+      });
       expect(axiosMock.post).toHaveBeenCalledWith(url);
       expect(axiosMock.delete).toHaveBeenCalledWith(url);
     });

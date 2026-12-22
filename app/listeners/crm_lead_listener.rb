@@ -1,11 +1,15 @@
-# Hands what just happened to the lead rules of the account ("Regras de lead").
+# Hands what just happened to the lead rules of the account ("Regras de lead")
+# and to the automatic temperature of its leads.
 class CrmLeadListener < BaseListener
   def message_created(event)
     message = event.data[:message]
     return unless message.incoming? && !message.private?
 
     contact = message.sender.is_a?(Contact) ? message.sender : message.conversation&.contact
-    Crm::Leads::RuleEngine.new(contact).message_received(message) if contact
+    return if contact.nil?
+
+    Crm::Leads::RuleEngine.new(contact).message_received(message)
+    Crm::Leads::Temperature.message_received(contact, message)
   end
 
   def contact_updated(event)
@@ -27,6 +31,7 @@ class CrmLeadListener < BaseListener
     return if event.data[:test] || event.data[:contact].nil?
 
     Crm::Leads::RuleEngine.new(event.data[:contact]).lead_received(event.data[:lead_source])
+    Crm::Leads::Temperature.lead_received(event.data[:contact])
   end
 
   def crm_task_created(event)

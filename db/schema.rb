@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_02_12_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_02_14_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1763,6 +1763,80 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_12_100000) do
     t.index ["account_id"], name: "index_crm_ai_settings_on_account_id", unique: true
   end
 
+  create_table "crm_ai_team_activities", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "agent_kind", limit: 20, null: false
+    t.string "kind", limit: 20, null: false
+    t.string "status", limit: 20, null: false
+    t.string "action", limit: 40
+    t.string "summary", limit: 500, default: "", null: false
+    t.jsonb "payload", default: {}, null: false
+    t.jsonb "result", default: {}, null: false
+    t.bigint "user_id"
+    t.bigint "decided_by_id"
+    t.datetime "decided_at"
+    t.bigint "thread_id"
+    t.bigint "conversation_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "agent_kind", "created_at"], name: "index_crm_ai_team_activities_on_agent_and_date"
+    t.index ["account_id", "created_at"], name: "index_crm_ai_team_activities_on_account_id_and_created_at"
+    t.index ["account_id", "status", "created_at"], name: "idx_on_account_id_status_created_at_28b8cb3e65"
+  end
+
+  create_table "crm_ai_team_agents", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "kind", limit: 20, null: false
+    t.boolean "enabled", default: true, null: false
+    t.string "autonomy", limit: 20, default: "suggest", null: false
+    t.integer "daily_limit", default: 20, null: false
+    t.integer "monthly_limit", default: 300, null: false
+    t.boolean "business_hours_only", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "kind"], name: "index_crm_ai_team_agents_on_account_id_and_kind", unique: true
+  end
+
+  create_table "crm_ai_team_messages", force: :cascade do |t|
+    t.bigint "thread_id", null: false
+    t.bigint "account_id", null: false
+    t.string "role", limit: 12, null: false
+    t.string "agent_kind", limit: 20
+    t.text "content", default: "", null: false
+    t.jsonb "actions", default: [], null: false
+    t.string "status", limit: 20, default: "ok", null: false
+    t.string "error_code", limit: 60
+    t.bigint "conversation_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["thread_id", "id"], name: "index_crm_ai_team_messages_on_thread_id_and_id"
+  end
+
+  create_table "crm_ai_team_schedules", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "thread_id"
+    t.string "agent_kind", limit: 20, null: false
+    t.string "prompt", limit: 500, null: false
+    t.integer "hour", default: 8, null: false
+    t.boolean "enabled", default: true, null: false
+    t.date "last_run_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "user_id"], name: "index_crm_ai_team_schedules_on_account_id_and_user_id"
+    t.index ["enabled", "hour"], name: "index_crm_ai_team_schedules_on_enabled_and_hour"
+  end
+
+  create_table "crm_ai_team_threads", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "user_id", null: false
+    t.string "title", limit: 120
+    t.datetime "last_message_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "user_id", "last_message_at"], name: "index_crm_ai_team_threads_on_owner_and_last"
+  end
+
   create_table "crm_ai_tools", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "kind", limit: 10, default: "http", null: false
@@ -2265,13 +2339,23 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_12_100000) do
     t.string "lost_reason", limit: 20
     t.string "lost_reason_text", limit: 255
     t.string "temperature", limit: 10
+    t.datetime "temperature_changed_at"
+    t.boolean "temperature_auto", default: false, null: false
+    t.datetime "last_contact_message_at"
+    t.string "interest", limit: 255
+    t.bigint "estimated_value_cents"
+    t.string "next_step", limit: 255
+    t.datetime "next_step_at"
+    t.date "expected_close_on"
     t.index ["account_id", "active", "marked_at"], name: "index_crm_lead_marks_on_account_id_and_active_and_marked_at"
+    t.index ["account_id", "next_step_at"], name: "index_crm_lead_marks_on_account_and_next_step"
     t.index ["account_id", "status", "status_changed_at"], name: "index_crm_lead_marks_on_account_status_and_date"
     t.index ["account_id", "unmarked_at"], name: "index_crm_lead_marks_on_account_id_and_unmarked_at"
     t.index ["contact_id"], name: "index_crm_lead_marks_on_contact_id", unique: true
     t.index ["lead_source_id"], name: "index_crm_lead_marks_on_lead_source_id"
     t.index ["rule_id"], name: "index_crm_lead_marks_on_rule_id"
     t.index ["status_task_id"], name: "index_crm_lead_marks_on_status_task_id"
+    t.index ["temperature", "temperature_changed_at"], name: "index_crm_lead_marks_on_temperature_and_date"
   end
 
   create_table "crm_lead_rules", force: :cascade do |t|
@@ -3721,6 +3805,17 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_12_100000) do
   add_foreign_key "crm_ai_runs", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_runs", "crm_ai_agents", on_delete: :nullify
   add_foreign_key "crm_ai_settings", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_team_activities", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_team_activities", "users", column: "decided_by_id", on_delete: :nullify
+  add_foreign_key "crm_ai_team_activities", "users", on_delete: :nullify
+  add_foreign_key "crm_ai_team_agents", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_team_messages", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_team_messages", "crm_ai_team_threads", column: "thread_id", on_delete: :cascade
+  add_foreign_key "crm_ai_team_schedules", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_team_schedules", "crm_ai_team_threads", column: "thread_id", on_delete: :nullify
+  add_foreign_key "crm_ai_team_schedules", "users", on_delete: :cascade
+  add_foreign_key "crm_ai_team_threads", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_team_threads", "users", on_delete: :cascade
   add_foreign_key "crm_ai_tools", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_usages", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_voice_keys", "accounts", on_delete: :cascade

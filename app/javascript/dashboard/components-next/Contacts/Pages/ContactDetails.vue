@@ -16,6 +16,7 @@ import ConfirmContactDeleteDialog from 'dashboard/components-next/Contacts/Conta
 import ExportPersonDataDialog from 'dashboard/components-next/Contacts/ContactsForm/ExportPersonDataDialog.vue';
 import AnonymizeContactDialog from 'dashboard/components-next/Contacts/ContactsForm/AnonymizeContactDialog.vue';
 import ContactMarks from 'dashboard/routes/dashboard/conversation/contact/ContactMarks.vue';
+import LeadRecord from 'dashboard/components-next/Contacts/Leads/LeadRecord.vue';
 import Policy from 'dashboard/components/policy.vue';
 
 const props = defineProps({
@@ -213,6 +214,7 @@ const handleAvatarDelete = async () => {
         :contact-id="selectedContact.id"
         class="max-w-md"
       />
+      <LeadRecord v-if="selectedContact?.id" :contact-id="selectedContact.id" />
     </div>
     <div class="flex flex-col items-start gap-6">
       <ContactsForm

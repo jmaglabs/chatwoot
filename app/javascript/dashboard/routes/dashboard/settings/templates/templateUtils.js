@@ -113,10 +113,12 @@ export const formatTemplateLanguage = language => {
   return `${displayName} (${locale})`;
 };
 
-export const formatTemplateDate = value => {
+// Uses the app language (e.g. pt_BR), not the browser one, so the date matches the screen.
+export const formatTemplateDate = (value, locale) => {
   if (!value) return '—';
 
-  return new Intl.DateTimeFormat(undefined, {
+  const appLocale = locale ? locale.replace('_', '-') : undefined;
+  return new Intl.DateTimeFormat(appLocale, {
     dateStyle: 'medium',
   }).format(new Date(value));
 };

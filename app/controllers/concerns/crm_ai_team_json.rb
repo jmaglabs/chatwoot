@@ -1,0 +1,39 @@
+# JSON of the Equipe de IA screens (Central de IA, settings, activity log).
+module CrmAiTeamJson
+  private
+
+  def ai_team_thread_json(thread, messages: nil)
+    json = { id: thread.id, title: thread.title, last_message_at: thread.last_message_at&.to_i, created_at: thread.created_at.to_i }
+    json[:messages] = messages.map { |message| ai_team_message_json(message) } if messages
+    json
+  end
+
+  def ai_team_message_json(message)
+    { id: message.id, role: message.role, agent_kind: message.agent_kind, content: message.content, actions: message.actions || [],
+      status: message.status, error_code: message.error_code, created_at: message.created_at.to_i }
+  end
+
+  def ai_team_agent_json(agent, account_user)
+    kind = agent.kind
+    info = Crm::AiTeam::Catalog.info(kind)
+    { kind: kind, enabled: agent.enabled, autonomy: agent.autonomy, daily_limit: agent.daily_limit,
+      monthly_limit: agent.monthly_limit, business_hours_only: agent.business_hours_only,
+      available: Crm::AiTeam::Catalog.available?(kind), acts: info[:acts], permission: info[:permission],
+      allowed: Crm::AiTeam::Catalog.allowed?(account_user, kind) }
+  end
+
+  def ai_team_schedule_json(schedule)
+    { id: schedule.id, agent_kind: schedule.agent_kind, prompt: schedule.prompt, hour: schedule.hour, enabled: schedule.enabled,
+      thread_id: schedule.thread_id, last_run_on: schedule.last_run_on&.iso8601 }
+  end
+
+  def ai_team_activity_json(activity, users, conversations = {})
+    user = users[activity.user_id]
+    decider = users[activity.decided_by_id]
+    { id: activity.id, agent_kind: activity.agent_kind, kind: activity.kind, status: activity.status, action: activity.action,
+      summary: activity.summary, thread_id: activity.thread_id, conversation_id: activity.conversation_id,
+      conversation_display_id: conversations[activity.conversation_id],
+      user: user && { id: user.id, name: user.available_name }, decided_by: decider && { id: decider.id, name: decider.available_name },
+      decided_at: activity.decided_at&.to_i, created_at: activity.created_at.to_i }
+  end
+end

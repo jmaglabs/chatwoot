@@ -1,0 +1,20 @@
+# Which agent of the Equipe de IA a question is for, when the person did not
+# pick one ("Automático"): by its words, without an AI call. Anything else
+# goes to the Analista, the read-only agent.
+module Crm::AiTeam::Router
+  RULES = [
+    ['prospector',
+     /prospec|\b(ache|achar|encontr\w*|busc\w*|procur\w*|list\w*)\b.*\b(empresas?|cl[ií]nicas?|lojas?|restaurantes?|neg[oó]cios?|leads? novos?)\b/i],
+    ['qualifier', /qualifi[cq]|enriquec|primeiro contato|\bnota (do|dos|de) leads?\b|temperatura (do|dos) leads?/i],
+    ['supervisor', /\bfila\b|esperando|aguardando|sem resposta|atrasad|distribu|sobrecarreg|\bsla\b/i],
+    ['organizer', /duplicad|repetid|incomplet|cadastros?|parad[oa]s?|organiz|limp(ar|eza)|juntar contatos/i],
+    ['trainer', /treina|base de conhecimento|conhecimento|respostas? r[aá]pidas?|n[aã]o soube|aprender/i]
+  ].freeze
+  DEFAULT = 'analyst'.freeze
+
+  module_function
+
+  def pick(text)
+    RULES.find { |_kind, pattern| pattern.match?(text.to_s) }&.first || DEFAULT
+  end
+end

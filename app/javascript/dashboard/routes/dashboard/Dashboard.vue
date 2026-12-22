@@ -20,6 +20,7 @@ import CopilotContainer from 'dashboard/components/copilot/CopilotContainer.vue'
 
 import MobileSidebarLauncher from 'dashboard/components-next/sidebar/MobileSidebarLauncher.vue';
 import ModuleUnavailable from './moduleUnavailable/ModuleUnavailable.vue';
+import AiTeamLauncher from './crm/aiTeam/components/AiTeamLauncher.vue';
 import { unavailableRouteModule } from 'dashboard/helper/accountModules';
 
 export default {
@@ -32,6 +33,7 @@ export default {
     CopilotContainer,
     MobileSidebarLauncher,
     ModuleUnavailable,
+    AiTeamLauncher,
   },
   setup() {
     const { uiSettings, updateUISettings } = useUISettings();
@@ -130,6 +132,7 @@ export default {
       <ModuleUnavailable v-if="unavailableModule" :module="unavailableModule" />
       <router-view v-else />
       <CopilotLauncher />
+      <AiTeamLauncher />
       <MobileSidebarLauncher
         :is-mobile-sidebar-open="isMobileSidebarOpen"
         @toggle="toggleMobileSidebar"

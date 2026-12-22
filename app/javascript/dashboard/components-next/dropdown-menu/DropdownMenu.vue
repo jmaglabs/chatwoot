@@ -40,6 +40,11 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // Long labels (e-mails, phone numbers) wrap instead of being cut on narrow screens.
+  wrapLabels: {
+    type: Boolean,
+    default: false,
+  },
   disableLocalFiltering: {
     type: Boolean,
     default: false,
@@ -183,8 +188,10 @@ onMounted(() => {
             v-for="(item, itemIndex) in section.items"
             :key="item.value || itemIndex"
             type="button"
-            class="inline-flex items-center justify-start w-full h-8 min-w-0 gap-2 px-2 py-1.5 transition-all duration-200 ease-in-out border-0 rounded-lg z-60 hover:bg-n-alpha-1 dark:hover:bg-n-alpha-2 disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-50"
+            class="inline-flex items-center justify-start w-full min-w-0 gap-2 px-2 py-1.5 transition-all duration-200 ease-in-out border-0 rounded-lg z-60 hover:bg-n-alpha-1 dark:hover:bg-n-alpha-2 disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-50"
             :class="{
+              'h-8': !wrapLabels,
+              'min-h-8 text-start': wrapLabels,
               'bg-n-alpha-1 dark:bg-n-solid-active': item.isSelected,
               'text-n-ruby-11': item.action === 'delete',
               'text-n-slate-12': item.action !== 'delete',
@@ -217,8 +224,11 @@ onMounted(() => {
             <slot name="label" :item="item">
               <span
                 v-if="item.label"
-                class="min-w-0 text-sm font-420 truncate"
-                :class="labelClass"
+                class="min-w-0 text-sm font-420"
+                :class="[
+                  wrapLabels ? '[overflow-wrap:anywhere]' : 'truncate',
+                  labelClass,
+                ]"
               >
                 {{ item.label }}
               </span>
@@ -239,8 +249,10 @@ onMounted(() => {
           v-for="(item, index) in filteredMenuItems"
           :key="index"
           type="button"
-          class="inline-flex items-center justify-start w-full h-8 min-w-0 gap-2 px-2 py-1.5 transition-all duration-200 ease-in-out border-0 rounded-lg z-60 hover:bg-n-alpha-1 dark:hover:bg-n-alpha-2 disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-50"
+          class="inline-flex items-center justify-start w-full min-w-0 gap-2 px-2 py-1.5 transition-all duration-200 ease-in-out border-0 rounded-lg z-60 hover:bg-n-alpha-1 dark:hover:bg-n-alpha-2 disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-50"
           :class="{
+            'h-8': !wrapLabels,
+            'min-h-8 text-start': wrapLabels,
             'bg-n-alpha-1 dark:bg-n-solid-active': item.isSelected,
             'text-n-ruby-11': item.action === 'delete',
             'text-n-slate-12': item.action !== 'delete',
@@ -273,8 +285,11 @@ onMounted(() => {
           <slot name="label" :item="item">
             <span
               v-if="item.label"
-              class="min-w-0 text-sm font-420 truncate"
-              :class="labelClass"
+              class="min-w-0 text-sm font-420"
+              :class="[
+                wrapLabels ? '[overflow-wrap:anywhere]' : 'truncate',
+                labelClass,
+              ]"
             >
               {{ item.label }}
             </span>
