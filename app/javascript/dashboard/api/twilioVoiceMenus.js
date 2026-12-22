@@ -18,6 +18,17 @@ class TwilioVoiceMenusAPI extends ApiClient {
   duplicate(id) {
     return axios.post(`${this.url}/${id}/duplicate`);
   }
+
+  // Own recording of the greeting (mp3 or wav up to 5 MB), played instead of the text.
+  attachGreetingAudio(id, file) {
+    const data = new FormData();
+    data.append('audio', file);
+    return axios.post(`${this.url}/${id}/greeting_audio`, data);
+  }
+
+  removeGreetingAudio(id) {
+    return axios.delete(`${this.url}/${id}/greeting_audio`);
+  }
 }
 
 export default new TwilioVoiceMenusAPI();

@@ -98,6 +98,8 @@ describe('TwilioVoiceMenuSettings', () => {
           after_hours: 'menu',
           after_hours_menu_id: 2,
           after_hours_message: '',
+          no_answer: 'missed',
+          no_answer_message: '',
         },
       },
     });
@@ -118,7 +120,32 @@ describe('TwilioVoiceMenuSettings', () => {
       after_hours: 'message',
       after_hours_menu_id: null,
       after_hours_message: 'Fechado',
+      no_answer: 'missed',
+      no_answer_message: '',
     });
+  });
+
+  it('records a voicemail when nobody answers', async () => {
+    const wrapper = await load(inbox({ menu_id: 1 }));
+    const missed = byTest(wrapper, 'twilio-voice-menu-no-answer-missed');
+    expect(missed.element.checked).toBe(true);
+    expect(byTest(wrapper, 'twilio-voice-menu-no-answer-text').exists()).toBe(
+      false
+    );
+    await byTest(wrapper, 'twilio-voice-menu-no-answer-voicemail').setValue(
+      true
+    );
+    await wrapper.find('textarea').setValue('  Deixe o recado  ');
+    await save(wrapper);
+    expect(dispatch.mock.calls[0][1].channel.menu_settings).toMatchObject({
+      no_answer: 'voicemail',
+      no_answer_message: 'Deixe o recado',
+    });
+  });
+
+  it('hides the no-answer choice while the menu is off', async () => {
+    const wrapper = await load(inbox());
+    expect(byTest(wrapper, 'twilio-voice-menu-no-answer').exists()).toBe(false);
   });
 
   it('turns the menu off', async () => {

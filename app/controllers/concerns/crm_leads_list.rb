@@ -1,7 +1,7 @@
 # Leads page: `leads=true` on the contacts lists (index, search and filter)
 # keeps only the contacts marked as leads and adds the mark, the owner and the
-# value of the open cards to each one. lead_status and lead_temperature narrow the
-# list (ContactListFinder).
+# value of the open cards to each one. lead_status, lead_temperature, lead_origin
+# and lead_next_step narrow the list (ContactListFinder).
 module CrmLeadsList
   extend ActiveSupport::Concern
 
@@ -9,6 +9,7 @@ module CrmLeadsList
     before_action :set_leads_view
     sort_on :lead_marked_at, internal_name: :order_on_lead_marked_at, type: :scope, scope_params: [:direction]
     sort_on :lead_status_changed_at, internal_name: :order_on_lead_status_changed_at, type: :scope, scope_params: [:direction]
+    sort_on :lead_next_step_at, internal_name: :order_on_lead_next_step_at, type: :scope, scope_params: [:direction]
     helper_method :lead_list_details
   end
 
