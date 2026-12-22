@@ -3,6 +3,10 @@
     "SIDEBAR": "AI team",
     "TITLE": "AI center",
     "DESCRIPTION": "Chat with the AI Team: ask for numbers, reports and companies to prospect. Nothing is sent to customers.",
+    "HEADER": {
+      "TITLE": "AI team",
+      "DESCRIPTION": "Chat with the AI, switch the agents on and see everything they did."
+    },
     "TABS": {
       "CENTRAL": "Center",
       "SETTINGS": "Agents",
