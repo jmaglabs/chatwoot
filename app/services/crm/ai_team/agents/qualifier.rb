@@ -14,7 +14,9 @@
 # First contact: ALWAYS a proposal a person approves, whatever the autonomy
 # ("Enviar o modelo X para 12 leads"), with an approved template that offers a
 # way out, to at most the daily limit (Crm::AiTeam::Qualifier::FirstContact).
-# Nothing is ever sent without that tap, and never an email.
+# Nothing is ever sent without that tap, and never an email. Only an
+# administrator or a role with campaign_manage may ask for it, with the
+# templates of the inboxes they are a member of.
 class Crm::AiTeam::Agents::Qualifier
   KIND = 'qualifier'.freeze
   # The Central answers while the person waits: past this, the rest waits for another request.
@@ -159,18 +161,23 @@ class Crm::AiTeam::Agents::Qualifier
   # --- First contact --------------------------------------------------------
 
   def first_contact
-    templates = Crm::AiTeam::Qualifier::Templates.usable(@account)
-    return reply(t('first_contact.no_template'), actions: [inboxes_link]) if templates.empty?
+    return reply(t('first_contact.not_allowed')) unless Crm::AiTeam::Qualifier::FirstContact.allowed?(account_user)
 
-    first_contact = Crm::AiTeam::Qualifier::FirstContact.new(@account)
-    room = first_contact.remaining_today
-    return reply(t('first_contact.daily_limit', limit: first_contact.daily_limit)) if room.zero?
+    templates = Crm::AiTeam::Qualifier::Templates.usable(@account, account_user)
+    return no_template if templates.empty?
 
-    leads = first_contact.candidates(temperatures: @request.temperatures, limit: [@request.count, room].min)
+    sender = Crm::AiTeam::Qualifier::FirstContact.new(@account)
+    return reply(t('first_contact.daily_limit', limit: sender.daily_limit)) if sender.remaining_today.zero?
+
+    leads = contact_candidates(sender)
     return reply(t('first_contact.no_leads')) if leads.empty?
 
     propose_contact(Crm::AiTeam::Qualifier::Templates.pick(templates, @text), templates,
                     leads.map { |lead| lead.merge('note' => note_of(lead, lead['summary'])) })
+  end
+
+  def contact_candidates(sender)
+    sender.candidates(temperatures: @request.temperatures, limit: [@request.count, sender.remaining_today].min)
   end
 
   def propose_contact(template, templates, leads)
@@ -193,6 +200,16 @@ class Crm::AiTeam::Agents::Qualifier
     lines << t('first_contact.others', list: others.map { |name| markdown_safe(name) }.join(', ')) if others.any?
     lines << t('first_contact.rules')
     lines.join("\n\n")
+  end
+
+  # Without a usable template: none in the account, or none in the inboxes of the person.
+  def no_template
+    key = account_user.administrator? ? 'no_template' : 'no_template_member'
+    reply(t("first_contact.#{key}"), actions: [inboxes_link])
+  end
+
+  def account_user
+    @account_user ||= @account.account_users.find_by(user_id: @user&.id)
   end
 
   def first_contact_action

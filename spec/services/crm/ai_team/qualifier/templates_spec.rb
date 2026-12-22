@@ -3,6 +3,8 @@ require 'rails_helper'
 RSpec.describe Crm::AiTeam::Qualifier::Templates do
   let(:account) { create(:account) }
   let(:channel) { create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false) }
+  let(:admin) { create(:user, account: account, role: :administrator).account_users.find_by(account: account) }
+  let(:agent) { create(:user, account: account, role: :agent).account_users.find_by(account: account) }
 
   def template(name, body, status: 'APPROVED', category: 'MARKETING', **parts)
     buttons, header, footer = parts.values_at(:buttons, :header, :footer)
@@ -30,20 +32,31 @@ RSpec.describe Crm::AiTeam::Qualifier::Templates do
   end
 
   it 'keeps only approved templates with a way out and at most the name of the lead to fill' do
-    usable = described_class.usable(account)
+    usable = described_class.usable(account, admin)
 
     expect(usable.pluck('name')).to eq(%w[com_botao com_rodape])
     expect(usable.first).to include('inbox_id' => channel.inbox.id, 'language' => 'pt_BR', 'variable' => '1', 'category' => 'MARKETING')
   end
 
+  it 'gives someone who is not an administrator only the templates of their inboxes' do
+    expect(described_class.usable(account, agent)).to eq([])
+    expect(described_class.current(account, agent, channel.inbox.id, 'com_botao', 'pt_BR')).to be_nil
+    expect(described_class.usable(account, nil)).to eq([])
+
+    create(:inbox_member, user: agent.user, inbox: channel.inbox)
+
+    expect(described_class.usable(account, agent).pluck('name')).to eq(%w[com_botao com_rodape])
+    expect(described_class.current(account, agent, channel.inbox.id, 'com_botao', 'pt_BR')).to include('name' => 'com_botao')
+  end
+
   it 'leaves out the inboxes without Meta templates' do
     channel.update_columns(provider: 'waha') # rubocop:disable Rails/SkipsModelValidations
 
-    expect(described_class.usable(account)).to eq([])
+    expect(described_class.usable(account, admin)).to eq([])
   end
 
   it 'fills the name of the lead in the text and in what WhatsApp gets' do
-    usable = described_class.usable(account).first
+    usable = described_class.usable(account, admin).first
 
     expect(described_class.text_for(usable, 'Clínica Sorriso')).to eq('Olá Clínica Sorriso! Vimos sua empresa no Google.')
     expect(described_class.params_for(usable, 'Clínica Sorriso'))
@@ -53,7 +66,7 @@ RSpec.describe Crm::AiTeam::Qualifier::Templates do
   end
 
   it 'picks the template named in the request' do
-    usable = described_class.usable(account)
+    usable = described_class.usable(account, admin)
 
     expect(described_class.pick(usable, 'Enviar o modelo com_rodape')['name']).to eq('com_rodape')
     expect(described_class.pick(usable, 'Primeiro contato')['name']).to eq('com_botao')

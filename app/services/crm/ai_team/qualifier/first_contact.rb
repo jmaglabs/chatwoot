@@ -3,6 +3,10 @@
 # autonomy of the agent, and only with a template of
 # Crm::AiTeam::Qualifier::Templates (approved by Meta, with a way out).
 #
+# Who may ask and approve it: an administrator, or a role ("Funções") with
+# campaign_manage, the same rule of the campaigns; and only with templates of
+# the inboxes the person is a member of (Templates.inboxes).
+#
 # Who gets it: qualified leads (hot and warm, unless asked otherwise) with a
 # phone, never contacted, without a conversation, outside the Lista de
 # bloqueio and without an opt-out. At most the daily limit of the agent
@@ -20,6 +24,11 @@ class Crm::AiTeam::Qualifier::FirstContact
   SOURCE_TYPE = 'ai_team'.freeze
   MAX_DAILY = 50
   DEFAULT_TEMPERATURES = %w[hot warm].freeze
+  PERMISSION = 'campaign_manage'.freeze
+
+  def self.allowed?(account_user)
+    account_user.present? && account_user.allowed?(PERMISSION)
+  end
 
   def initialize(account)
     @account = account
@@ -51,10 +60,8 @@ class Crm::AiTeam::Qualifier::FirstContact
 
   def send!(template, leads, sender:)
     @skipped = Hash.new(0)
-    return { 'queued' => 0, 'skipped' => { 'paused' => leads.size } } if CrmSendSetting.paused?(@account.id)
-
-    inbox = @account.inboxes.find_by(id: template['inbox_id'])
-    return { 'queued' => 0, 'skipped' => { 'template' => leads.size } } if inbox.nil?
+    inbox, reason = sending_inbox(template, sender)
+    return { 'queued' => 0, 'skipped' => { reason => leads.size } } if reason
 
     room = remaining_today
     conversations = Array(leads).filter_map do |lead|
@@ -68,6 +75,18 @@ class Crm::AiTeam::Qualifier::FirstContact
   end
 
   private
+
+  # The inbox of the template, or why nothing goes out: the account paused the sending, the person
+  # lost campaign_manage or is not a member of the inbox (any more).
+  def sending_inbox(template, sender)
+    return [nil, 'paused'] if CrmSendSetting.paused?(@account.id)
+
+    account_user = @account.account_users.find_by(user_id: sender&.id)
+    return [nil, 'not_allowed'] unless self.class.allowed?(account_user)
+
+    inbox = Crm::AiTeam::Qualifier::Templates.inboxes(@account, account_user).find_by(id: template['inbox_id'])
+    inbox ? [inbox, nil] : [nil, 'template']
+  end
 
   def scope
     Contact.where(account_id: @account.id, contact_type: :lead).where.not(phone_number: [nil, ''])

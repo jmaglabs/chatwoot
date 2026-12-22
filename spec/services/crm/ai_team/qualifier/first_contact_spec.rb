@@ -39,6 +39,33 @@ RSpec.describe Crm::AiTeam::Qualifier::FirstContact do
   describe '#send!' do
     let!(:hot) { lead('[TESTE] Clínica Sorriso', score: 90, temperature: 'hot', phone: '+5521966777002') }
 
+    def account_user_of(person)
+      person.account_users.find_by(account: account)
+    end
+
+    it 'sends nothing for someone without the permission of the campaigns, even a member of the inbox' do
+      agent = create(:user, account: account, role: :agent)
+      create(:inbox_member, user: agent, inbox: channel.inbox)
+
+      expect(first_contact.send!(template, [{ 'contact_id' => hot.id }], sender: agent))
+        .to eq('queued' => 0, 'skipped' => { 'not_allowed' => 1 })
+      expect(CrmOutboundMessage.count).to eq(0)
+    end
+
+    it 'sends nothing from an inbox the person with campaign_manage is not a member of' do
+      agent = create(:user, account: account, role: :agent)
+      role = create(:custom_role, account: account, permissions: %w[conversation_manage contact_view contact_edit])
+      role.update_columns(permissions: role.permissions + %w[campaign_manage]) # rubocop:disable Rails/SkipsModelValidations
+      account_user_of(agent).update!(custom_role: role)
+
+      expect(first_contact.send!(template, [{ 'contact_id' => hot.id }], sender: agent))
+        .to eq('queued' => 0, 'skipped' => { 'template' => 1 })
+
+      create(:inbox_member, user: agent, inbox: channel.inbox)
+
+      expect(first_contact.send!(template, [{ 'contact_id' => hot.id }], sender: agent)).to include('queued' => 1)
+    end
+
     it 'opens the conversation, queues the template and marks the lead as contacted' do
       result = first_contact.send!(template, [{ 'contact_id' => hot.id }], sender: user)
 

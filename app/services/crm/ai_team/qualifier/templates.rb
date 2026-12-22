@@ -4,8 +4,10 @@
 # one value in the text (filled with the name of the lead). And always with a
 # way out: a quick reply button or a line saying how to stop receiving
 # ("Não quero receber", "Responda SAIR"...). Without it, nothing is proposed.
+# Someone who is not an administrator only gets the templates of the inboxes
+# they are a member of (the same reach of the campaigns).
 #
-#   Crm::AiTeam::Qualifier::Templates.usable(account)
+#   Crm::AiTeam::Qualifier::Templates.usable(account, account_user)
 #   # => [{ 'inbox_id' => 3, 'inbox_name' => 'WhatsApp', 'name' => 'primeiro_contato', 'language' => 'pt_BR',
 #   #       'body' => 'Olá {{1}}! ...', 'variable' => '1' }]
 module Crm::AiTeam::Qualifier::Templates
@@ -19,13 +21,21 @@ module Crm::AiTeam::Qualifier::Templates
 
   module_function
 
-  def usable(account)
-    account.inboxes.where(channel_type: 'Channel::Whatsapp').includes(:channel).flat_map do |inbox|
+  def usable(account, account_user)
+    inboxes(account, account_user).where(channel_type: 'Channel::Whatsapp').includes(:channel).flat_map do |inbox|
       channel = inbox.channel
       next [] unless PROVIDERS.include?(channel.provider)
 
       Array(channel.message_templates).filter_map { |template| entry(inbox, template) }
     end
+  end
+
+  # The inboxes the person may send from: all of them for an administrator, else the ones they are a member of.
+  def inboxes(account, account_user)
+    return account.inboxes.none if account_user.nil?
+    return account.inboxes if account_user.administrator?
+
+    account.inboxes.where(id: InboxMember.where(user_id: account_user.user_id).select(:inbox_id))
   end
 
   # The one asked by name ("Enviar o modelo primeiro_contato"), else the first.
@@ -35,8 +45,8 @@ module Crm::AiTeam::Qualifier::Templates
   end
 
   # The template again at the moment of sending: still approved and still usable.
-  def current(account, inbox_id, name, language)
-    usable(account).find do |template|
+  def current(account, account_user, inbox_id, name, language)
+    usable(account, account_user).find do |template|
       template['inbox_id'] == inbox_id && template['name'] == name && template['language'] == language
     end
   end

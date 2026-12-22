@@ -1180,6 +1180,8 @@ pt_BR:
       first_contact:
         prompt: 'Prepare o primeiro contato com os leads quentes e mornos'
         no_template: 'Para fazer o primeiro contato preciso de um modelo de WhatsApp aprovado pela Meta (API oficial) que ofereça saída: um botão "Não quero receber" ou uma linha como "Responda SAIR para não receber mais". Nenhum modelo da conta tem isso, então não vou propor envio. Crie um na caixa de WhatsApp e sincronize os modelos.'
+        no_template_member: 'Para fazer o primeiro contato preciso de um modelo de WhatsApp aprovado pela Meta (API oficial) que ofereça saída, numa caixa de WhatsApp em que você é membro. Nenhuma das suas caixas tem um modelo assim. Peça a um administrador para incluir você na caixa ou criar o modelo.'
+        not_allowed: 'O primeiro contato envia mensagens em massa, então só um administrador ou uma função com "Criar e enviar campanhas" pode preparar e aprovar. Peça a um administrador. Qualificar os leads você continua podendo.'
         daily_limit: 'O limite diário de primeiros contatos (%{limit}) foi atingido. Tente amanhã ou aumente o limite diário do Qualificador em Configurações > Equipe de IA (no máximo 50).'
         no_leads: 'Nenhum lead qualificado pode receber o primeiro contato agora: é preciso ter telefone, nenhuma conversa ainda e estar fora da Lista de bloqueio. Qualifique mais leads antes.'
         proposal:

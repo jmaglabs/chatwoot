@@ -111,6 +111,46 @@ RSpec.describe Crm::AiTeam::Agents::Qualifier do
       expect(reply.actions.first).to include(route: 'settings_inbox_list')
     end
 
+    context 'when the person is not an administrator' do
+      let(:user) { create(:user, account: account, role: :agent) }
+      let(:template) do
+        { 'name' => 'primeiro_contato', 'language' => 'pt_BR', 'status' => 'APPROVED', 'category' => 'MARKETING',
+          'components' => [{ 'type' => 'BODY', 'text' => 'Olá {{1}}!' }] + buttons }
+      end
+
+      def give_role(permissions)
+        role = create(:custom_role, account: account, permissions: %w[conversation_manage contact_view contact_edit])
+        role.update_columns(permissions: permissions) # rubocop:disable Rails/SkipsModelValidations
+        user.account_users.find_by(account: account).update!(custom_role: role)
+      end
+
+      before do
+        whatsapp_with([template])
+        create(:inbox_member, user: user, inbox: Inbox.find_by!(account: account))
+        lead('[TESTE] Quente', :phone => '+5521966777001', 'qualifier' => { 'score' => 90, 'temperature' => 'hot' })
+      end
+
+      it 'does not prepare it for an agent nor for a role that only sees and edits contacts' do
+        expect(answer('Prepare o primeiro contato').content).to eq(I18n.t('crm_ai_team.qualifier.first_contact.not_allowed'))
+
+        give_role(%w[conversation_manage contact_view contact_edit])
+
+        reply = answer('Prepare o primeiro contato')
+        expect(reply.content).to eq(I18n.t('crm_ai_team.qualifier.first_contact.not_allowed'))
+        expect(reply.activity_kind).to be_nil
+      end
+
+      it 'prepares it for a role with campaign_manage, only with the templates of their inboxes' do
+        give_role(%w[conversation_manage contact_view contact_edit campaign_manage])
+
+        expect(answer('Prepare o primeiro contato').payload[:template]).to include('name' => 'primeiro_contato')
+
+        InboxMember.where(user: user).delete_all
+
+        expect(answer('Prepare o primeiro contato').content).to eq(I18n.t('crm_ai_team.qualifier.first_contact.no_template_member'))
+      end
+    end
+
     it 'always proposes, even on "Automático", and sends nothing before the approval' do
       CrmAiTeamAgent.create!(account: account, kind: 'qualifier', autonomy: 'auto')
       whatsapp_with([{ 'name' => 'primeiro_contato', 'language' => 'pt_BR', 'status' => 'APPROVED', 'category' => 'MARKETING',

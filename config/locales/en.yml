@@ -1157,6 +1157,8 @@ en:
       first_contact:
         prompt: 'Prepare the first contact with the hot and warm leads'
         no_template: 'To make the first contact I need a WhatsApp template approved by Meta (official API) that offers a way out: a "Stop receiving" button or a line such as "Reply STOP to stop receiving". No template of the account has it, so I am not proposing any sending. Create one in the WhatsApp inbox and sync the templates.'
+        no_template_member: 'To make the first contact I need a WhatsApp template approved by Meta (official API) that offers a way out, in a WhatsApp inbox you are a member of. None of your inboxes has such a template. Ask an administrator to add you to the inbox or to create the template.'
+        not_allowed: 'The first contact sends messages to many people, so only an administrator or a role with "Create and send campaigns" may prepare and approve it. Ask an administrator. You can still qualify the leads.'
         daily_limit: 'The daily limit of first contacts (%{limit}) was reached. Try again tomorrow or raise the daily limit of the Qualifier in Settings > AI team (at most 50).'
         no_leads: 'No qualified lead can get a first contact now: they need a phone, no conversation yet and to be outside the Block list. Qualify more leads first.'
         proposal:
