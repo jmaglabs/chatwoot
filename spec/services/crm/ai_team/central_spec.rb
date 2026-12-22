@@ -51,16 +51,16 @@ RSpec.describe Crm::AiTeam::Central do
   end
 
   it 'routes a question for an agent not in this version to the Analista' do
-    central(admin).ask(thread_of(admin), 'Ache 50 clínicas em Niterói')
+    central(admin).ask(thread_of(admin), 'Qualifique os leads de ontem')
 
     expect(CrmAiTeamMessage.last.agent_kind).to eq('analyst')
   end
 
   it 'explains when the chosen agent is not available yet' do
-    answer = central(admin).ask(thread_of(admin), 'Ache 50 clínicas', agent_kind: 'prospector')
+    answer = central(admin).ask(thread_of(admin), 'Qualifique os leads', agent_kind: 'qualifier')
 
-    expect(answer).to have_attributes(agent_kind: 'prospector', status: 'blocked', error_code: 'coming_soon')
-    expect(answer.content).to eq(I18n.t('crm_ai_team.unusable.coming_soon', agent: I18n.t('crm_ai_team.agents.prospector')))
+    expect(answer).to have_attributes(agent_kind: 'qualifier', status: 'blocked', error_code: 'coming_soon')
+    expect(answer.content).to eq(I18n.t('crm_ai_team.unusable.coming_soon', agent: I18n.t('crm_ai_team.agents.qualifier')))
     expect(analyst).not_to have_received(:answer)
     expect(CrmAiTeamActivity.last.status).to eq('blocked')
   end
@@ -82,5 +82,55 @@ RSpec.describe Crm::AiTeam::Central do
 
     expect(answer).to have_attributes(status: 'blocked', error_code: 'provider_missing')
     expect(CrmAiTeamActivity.last).to have_attributes(status: 'blocked', payload: { 'error_code' => 'provider_missing' })
+  end
+
+  describe 'with the Prospector' do
+    let(:prospector) { instance_double(Crm::AiTeam::Agents::Prospector) }
+    let(:proposal) do
+      Crm::AiTeam::Reply.new(content: 'Encontrei 2', activity_kind: 'proposal', activity_status: 'proposed',
+                             payload: { query: 'clínicas', leads: [{ name: '[TESTE] A' }] },
+                             actions: [{ type: 'approve', label: 'Criar os 2 leads' }, { type: 'list', label: 'Ver lista', items: [] },
+                                       { type: 'reject', label: 'Descartar' }])
+    end
+
+    before do
+      allow(Crm::AiTeam::Agents::Prospector).to receive(:new).and_return(prospector)
+      allow(prospector).to receive(:answer).and_return(proposal)
+    end
+
+    it 'sends a search for companies to it and links the buttons to the proposal in the log' do
+      answer = central(admin).ask(thread_of(admin), 'Ache 50 clínicas em Niterói')
+
+      activity = CrmAiTeamActivity.last
+      expect(activity).to have_attributes(agent_kind: 'prospector', kind: 'proposal', status: 'proposed')
+      expect(answer.reload.actions.map { |action| [action['type'], action['activity_id']] })
+        .to eq([['approve', activity.id], ['list', nil], ['reject', activity.id]])
+    end
+
+    it 'lets a person with Editar contatos ask it' do
+      answer = central(agent).ask(thread_of(agent), 'Ache 50 clínicas em Niterói')
+
+      expect(answer).to have_attributes(agent_kind: 'prospector', status: 'ok')
+    end
+  end
+
+  describe 'with the suggest-only agents' do
+    it 'routes the questions to the Supervisor, the Organizador and the Treinador, which answer without AI' do
+      questions = { 'supervisor' => 'Quem está esperando na fila agora?', 'organizer' => 'Tem contatos duplicados ou cartões parados?',
+                    'trainer' => 'O que os clientes mais perguntam?' }
+
+      answers = questions.values.map { |question| central(admin).ask(thread_of(admin), question) }
+
+      expect(answers.map { |answer| [answer.agent_kind, answer.status] }).to eq(questions.keys.map { |kind| [kind, 'ok'] })
+      expect(CrmAiTeamActivity.where(kind: 'answer', status: 'done').pluck(:agent_kind)).to match_array(questions.keys)
+      expect(CrmAiUsage.count).to eq(0)
+      expect(analyst).not_to have_received(:answer)
+    end
+
+    it 'keeps the Treinador for administrators' do
+      answer = central(agent).ask(thread_of(agent), 'O que os clientes mais perguntam?', agent_kind: 'trainer')
+
+      expect(answer).to have_attributes(status: 'blocked', error_code: 'not_allowed')
+    end
   end
 end

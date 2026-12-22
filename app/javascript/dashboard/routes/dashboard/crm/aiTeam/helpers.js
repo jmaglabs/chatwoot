@@ -51,6 +51,7 @@ export const agentNameKey = kind => {
 const WHO = {
   report_manage: 'REPORT_MANAGE',
   contact_edit: 'CONTACT_EDIT',
+  'contact_view,contact_edit': 'CONTACT_VIEW_EDIT',
   attendance_view: 'ATTENDANCE_VIEW',
   administrator: 'ADMINISTRATOR',
 };
@@ -99,11 +100,49 @@ export const mergeMessages = (current, incoming) => {
   return [...current, ...incoming.filter(message => !ids.has(message.id))];
 };
 
+// The buttons that decide a proposal of an agent (e.g. "Criar os 12 leads").
+export const DECISION_ACTIONS = ['approve', 'reject'];
+
 // A button of an answer the screen knows how to run.
-export const isKnownAction = action =>
-  Boolean(action) &&
-  ((action.type === 'link' && Boolean(action.route)) ||
-    (action.type === 'schedule' && Boolean(action.prompt)));
+export const isKnownAction = action => {
+  if (!action) return false;
+  if (action.type === 'link') return Boolean(action.route);
+  if (action.type === 'schedule') return Boolean(action.prompt);
+  if (action.type === 'list') return Array.isArray(action.items);
+  if (DECISION_ACTIONS.includes(action.type))
+    return Boolean(action.activity_id);
+  return false;
+};
+
+// The decision already taken on the proposal of a message ('approved',
+// 'rejected' or '' while it waits).
+export const decisionOf = actions =>
+  (actions || []).find(
+    action => DECISION_ACTIONS.includes(action?.type) && action.decision
+  )?.decision || '';
+
+// Marks the decision on the buttons of a proposal, as the API saves them.
+export const markDecision = (actions, activityId, decision) =>
+  (actions || []).map(action =>
+    action?.activity_id === activityId ? { ...action, decision } : action
+  );
+
+// One line of a company the Prospector found: phone, site and address.
+export const leadDetails = lead =>
+  [lead?.phone, lead?.website, lead?.address].filter(Boolean).join(' · ');
+
+// The second line of an item of a list: its own detail (a conversation, a
+// contact, a card) or, for a company of the Prospector, phone, site and address.
+export const itemDetails = item => item?.detail || leadDetails(item);
+
+// The lists of an answer (the Organizador sends up to three), each with its
+// place among the buttons, so each opens on its own.
+export const listsOf = actions =>
+  (actions || []).flatMap((action, index) =>
+    action?.type === 'list' && Array.isArray(action.items)
+      ? [{ ...action, index }]
+      : []
+  );
 
 export const apiError = (error, fallback) =>
   error?.response?.data?.message || error?.response?.data?.error || fallback;

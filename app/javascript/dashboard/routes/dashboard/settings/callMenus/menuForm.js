@@ -9,10 +9,23 @@ export const ACTIONS = [
   'ai',
   'menu',
   'message',
+  'voicemail',
+  'forward',
   'repeat',
 ];
 export const FALLBACK_ACTIONS = ACTIONS.filter(action => action !== 'repeat');
 export const TARGET_ACTIONS = ['team', 'agent', 'menu'];
+export const MESSAGE_ACTIONS = ['message', 'voicemail'];
+// Same rule as TwilioVoiceMenu::PHONE_NUMBER: "+", country code and number, 8 to 15 digits.
+export const PHONE_NUMBER = /^\+[1-9]\d{7,14}$/;
+export const AUDIO_TYPES = [
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/wave',
+];
+export const MAX_AUDIO_MB = 5;
 export const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 export const MAX_STEPS = 15;
 
@@ -40,7 +53,23 @@ export const emptyOption = digit => ({
   action: '',
   target_id: '',
   message: '',
+  number: '',
 });
+
+// "+55 (11) 99999-0000" -> "+5511999990000", like the server; without "+" it stays as typed and fails.
+export const normalizeNumber = value => {
+  const text = String(value || '').trim();
+  return text.startsWith('+')
+    ? `+${text.replace(/\D/g, '')}`
+    : text.replace(/\s/g, '');
+};
+
+export const audioProblem = file => {
+  if (!file) return null;
+  if (!AUDIO_TYPES.includes(file.type)) return 'AUDIO_TYPE';
+  if (file.size > MAX_AUDIO_MB * 1024 * 1024) return 'AUDIO_SIZE';
+  return null;
+};
 
 // The first free key, in the order of a phone keypad.
 export const nextDigit = options =>
@@ -53,13 +82,15 @@ export const emptyForm = () => ({
   timeout_seconds: 5,
   max_attempts: 3,
   options: [emptyOption('1')],
-  fallback: { action: '', target_id: '', message: '' },
+  fallback: { action: '', target_id: '', message: '', number: '' },
+  greeting_audio: null,
 });
 
 const stepFrom = step => ({
   action: step?.action || '',
   target_id: step?.target_id ?? '',
   message: step?.message || '',
+  number: step?.number || '',
 });
 
 export const formFromMenu = menu => ({
@@ -74,6 +105,7 @@ export const formFromMenu = menu => ({
     ...stepFrom(option),
   })),
   fallback: stepFrom(menu.fallback),
+  greeting_audio: menu.greeting_audio || null,
 });
 
 const stepPayload = step => ({
@@ -82,7 +114,8 @@ const stepPayload = step => ({
     TARGET_ACTIONS.includes(step.action) && step.target_id !== ''
       ? Number(step.target_id)
       : null,
-  message: step.action === 'message' ? step.message.trim() : '',
+  message: MESSAGE_ACTIONS.includes(step.action) ? step.message.trim() : '',
+  number: step.action === 'forward' ? normalizeNumber(step.number) : '',
 });
 
 export const buildPayload = form => ({
@@ -110,6 +143,11 @@ const stepErrors = (step, prefix, allowed) => {
     return { [`${prefix}.target_id`]: `TARGET_${step.action.toUpperCase()}` };
   if (step.action === 'message' && !step.message.trim())
     return { [`${prefix}.message`]: 'MESSAGE' };
+  if (
+    step.action === 'forward' &&
+    !PHONE_NUMBER.test(normalizeNumber(step.number))
+  )
+    return { [`${prefix}.number`]: 'NUMBER' };
   return {};
 };
 
@@ -151,7 +189,15 @@ export const SERVER_ERRORS = {
   'fallback.invalid_team': 'TARGET_GONE',
   'fallback.invalid_agent': 'TARGET_GONE',
   'fallback.invalid_menu': 'TARGET_GONE',
+  'options.invalid_number': 'NUMBER',
+  'fallback.invalid_number': 'NUMBER',
+  'greeting_audio.invalid_audio_type': 'AUDIO_TYPE',
+  'greeting_audio.audio_too_large': 'AUDIO_SIZE',
 };
+
+// Any forward key: the screen warns that Twilio charges the minutes of the call to the external number.
+export const forwardsOut = form =>
+  [...form.options, form.fallback].some(step => step.action === 'forward');
 
 export const serverErrorCode = codes =>
   (codes || []).map(code => SERVER_ERRORS[code]).find(Boolean) || null;
@@ -161,7 +207,13 @@ export const serverErrorCode = codes =>
 
 const menuLines = (menu, prefix) => [
   ...(prefix ? [{ kind: 'menu', key: prefix, params: {} }] : []),
-  { kind: 'menu', key: 'SAYS', params: { text: menu.greeting } },
+  menu.greeting_audio
+    ? {
+        kind: 'menu',
+        key: 'PLAYS',
+        params: { name: menu.greeting_audio.filename || '' },
+      }
+    : { kind: 'menu', key: 'SAYS', params: { text: menu.greeting } },
 ];
 
 export const startSimulation = menu => ({
@@ -228,6 +280,18 @@ const apply = (state, step, ctx) => {
   }
   if (action === 'ai')
     return end(state, { kind: 'result', key: 'AI', params: {} });
+  if (action === 'voicemail')
+    return end(state, {
+      kind: 'result',
+      key: step.message ? 'VOICEMAIL_SAYS' : 'VOICEMAIL',
+      params: { text: step.message },
+    });
+  if (action === 'forward') {
+    const number = normalizeNumber(step.number);
+    return PHONE_NUMBER.test(number)
+      ? end(state, { kind: 'result', key: 'FORWARD', params: { number } })
+      : ringInbox(state);
+  }
   return ringInbox(state);
 };
 

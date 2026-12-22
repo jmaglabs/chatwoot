@@ -74,7 +74,8 @@
         "LEAD_STATUS": "Situação",
         "LEAD_TEMPERATURE": "Temperatura",
         "LEAD_OWNER": "Responsável",
-        "OPEN_VALUE": "Valor em aberto"
+        "OPEN_VALUE": "Valor em aberto",
+        "LEAD_NEXT_STEP": "Próximo passo"
       },
       "MENU": {
         "VIEW": "Ver contato",

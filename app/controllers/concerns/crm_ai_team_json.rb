@@ -18,7 +18,8 @@ module CrmAiTeamJson
     info = Crm::AiTeam::Catalog.info(kind)
     { kind: kind, enabled: agent.enabled, autonomy: agent.autonomy, daily_limit: agent.daily_limit,
       monthly_limit: agent.monthly_limit, business_hours_only: agent.business_hours_only,
-      available: Crm::AiTeam::Catalog.available?(kind), acts: info[:acts], permission: info[:permission],
+      available: Crm::AiTeam::Catalog.available?(kind), acts: info[:acts], suggests: info[:suggests] == true,
+      permission: Crm::AiTeam::Catalog.permission_label(kind),
       allowed: Crm::AiTeam::Catalog.allowed?(account_user, kind) }
   end
 
@@ -34,6 +35,20 @@ module CrmAiTeamJson
       summary: activity.summary, thread_id: activity.thread_id, conversation_id: activity.conversation_id,
       conversation_display_id: conversations[activity.conversation_id],
       user: user && { id: user.id, name: user.available_name }, decided_by: decider && { id: decider.id, name: decider.available_name },
-      decided_at: activity.decided_at&.to_i, created_at: activity.created_at.to_i }
+      decided_at: activity.decided_at&.to_i, created_at: activity.created_at.to_i,
+      proposal: ai_team_proposal_json(activity), result: ai_team_result_json(activity) }
+  end
+
+  # What a proposal offers (the companies the Prospector found), for the buttons of the log.
+  def ai_team_proposal_json(activity)
+    leads = activity.payload['leads']
+    return unless activity.kind.in?(%w[proposal action]) && leads.is_a?(Array)
+
+    { query: activity.payload['query'], count: leads.size, leads: leads }
+  end
+
+  def ai_team_result_json(activity)
+    result = activity.result.to_h
+    { created: result['created'], skipped: result['skipped'] }.compact.presence
   end
 end

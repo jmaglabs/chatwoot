@@ -15,7 +15,8 @@ module Crm::Ai::WebSearch
     'firecrawl' => 'Crm::Ai::WebSearch::Firecrawl',
     'brave' => 'Crm::Ai::WebSearch::Brave',
     'exa' => 'Crm::Ai::WebSearch::Exa',
-    'serpapi' => 'Crm::Ai::WebSearch::Serpapi'
+    'serpapi' => 'Crm::Ai::WebSearch::Serpapi',
+    'serper' => 'Crm::Ai::WebSearch::Serper'
   }.freeze
   PROVIDER_IDS = PROVIDERS.keys.freeze
   # What an agent says: follow the account default, yes or no.

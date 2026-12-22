@@ -6,6 +6,7 @@ import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import {
+  AiTeamActivitiesAPI,
   AiTeamAgentsAPI,
   AiTeamSchedulesAPI,
   AiTeamThreadsAPI,
@@ -14,9 +15,14 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import {
   AGENT_KINDS,
+  DECISION_ACTIONS,
   agentNameKey,
   apiError,
+  decisionOf,
   isKnownAction,
+  itemDetails,
+  listsOf,
+  markDecision,
   mergeMessages,
 } from '../helpers';
 
@@ -47,6 +53,8 @@ const question = ref('');
 const agentKind = ref('');
 const runningAction = ref('');
 const list = ref(null);
+// The lists open, by message and place of the list among its buttons.
+const openLists = ref({});
 
 const usableAgents = computed(() =>
   AGENT_KINDS.map(kind => agents.value.find(agent => agent.kind === kind))
@@ -64,15 +72,57 @@ const canAsk = computed(
     question.value.trim().length > 0 &&
     question.value.length <= MAX_LENGTH
 );
+// One example for each agent the person may ask, besides the Analista.
+const AGENT_EXAMPLES = {
+  supervisor: 'CRM_AI_TEAM.EXAMPLE_SUPERVISOR',
+  organizer: 'CRM_AI_TEAM.EXAMPLE_ORGANIZER',
+  trainer: 'CRM_AI_TEAM.EXAMPLE_TRAINER',
+};
 const examples = computed(() => [
   t('CRM_AI_TEAM.EXAMPLE_1'),
   t('CRM_AI_TEAM.EXAMPLE_2'),
-  t('CRM_AI_TEAM.EXAMPLE_3'),
+  ...(usableAgents.value.includes('prospector')
+    ? [t('CRM_AI_TEAM.EXAMPLE_PROSPECTOR')]
+    : [t('CRM_AI_TEAM.EXAMPLE_3')]),
+  ...Object.keys(AGENT_EXAMPLES)
+    .filter(kind => usableAgents.value.includes(kind))
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    .map(kind => t(AGENT_EXAMPLES[kind])),
 ]);
 
 // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
 const agentName = kind => (agentNameKey(kind) ? t(agentNameKey(kind)) : '');
-const actionsOf = message => (message.actions || []).filter(isKnownAction);
+// Once a proposal is decided, its approve and reject buttons give way to the decision.
+const actionsOf = message => {
+  const decided = Boolean(decisionOf(message.actions));
+  return (message.actions || [])
+    .filter(isKnownAction)
+    .filter(action => !(decided && DECISION_ACTIONS.includes(action.type)));
+};
+const listKey = (message, action) =>
+  `${message.id}-${(message.actions || []).indexOf(action)}`;
+// The lists of a message the person opened.
+const openListsOf = message =>
+  listsOf(message.actions).filter(
+    item => openLists.value[`${message.id}-${item.index}`] && item.items.length
+  );
+// An item with a screen (a conversation, a contact, a funnel) opens it.
+const openItem = item => {
+  if (item.route)
+    router.push(accountScopedRoute(item.route, item.params || {}));
+};
+const ACTION_ICONS = {
+  schedule: 'i-lucide-calendar-clock',
+  approve: 'i-lucide-check',
+  reject: 'i-lucide-x',
+  list: 'i-lucide-list',
+};
+const actionIcon = action =>
+  ACTION_ICONS[action.type] || 'i-lucide-arrow-up-right';
+const actionClass = action =>
+  action.type === 'reject'
+    ? 'bg-n-alpha-2 text-n-slate-12 hover:bg-n-alpha-3'
+    : 'bg-n-blue-3 text-n-blue-11 hover:bg-n-blue-4';
 const html = content => formatMessage(content || '', false, false);
 
 const scrollToEnd = async () => {
@@ -159,9 +209,45 @@ const onKeydown = event => {
   }
 };
 
+const decide = async (action, message) => {
+  const approve = action.type === 'approve';
+  runningAction.value = `${message.id}-${action.type}`;
+  try {
+    const { data } = approve
+      ? await AiTeamActivitiesAPI.approve(action.activity_id)
+      : await AiTeamActivitiesAPI.reject(action.activity_id);
+    message.actions = markDecision(
+      message.actions,
+      action.activity_id,
+      data.status
+    );
+    const created = data.result?.created ?? 0;
+    useAlert(
+      approve
+        ? t('CRM_AI_TEAM.DECISION.APPROVED_ALERT', { count: created }, created)
+        : t('CRM_AI_TEAM.DECISION.REJECTED_ALERT')
+    );
+  } catch (error) {
+    useAlert(apiError(error, t('CRM_AI_TEAM.DECISION.ERROR')));
+  } finally {
+    runningAction.value = '';
+  }
+};
+
 const runAction = async (action, message) => {
   if (action.type === 'link') {
-    router.push(accountScopedRoute(action.route, action.params || {}));
+    router.push(
+      accountScopedRoute(action.route, action.params || {}, action.query)
+    );
+    return;
+  }
+  if (action.type === 'list') {
+    const key = listKey(message, action);
+    openLists.value = { ...openLists.value, [key]: !openLists.value[key] };
+    return;
+  }
+  if (DECISION_ACTIONS.includes(action.type)) {
+    await decide(action, message);
     return;
   }
   const key = `${message.id}-${action.type}`;
@@ -272,6 +358,28 @@ onMounted(() => {
           >
             <div v-dompurify-html="html(message.content)" />
           </div>
+          <p
+            v-if="decisionOf(message.actions)"
+            class="m-0 flex items-center gap-1.5 text-xs text-n-slate-11"
+            :data-testid="`ai-team-decision-${decisionOf(message.actions)}`"
+          >
+            <span
+              class="size-3.5 shrink-0"
+              :class="
+                decisionOf(message.actions) === 'approved'
+                  ? 'i-lucide-circle-check text-n-teal-11'
+                  : 'i-lucide-circle-x'
+              "
+              aria-hidden="true"
+            />
+            <span class="min-w-0 break-words">
+              {{
+                decisionOf(message.actions) === 'approved'
+                  ? t('CRM_AI_TEAM.DECISION.APPROVED')
+                  : t('CRM_AI_TEAM.DECISION.REJECTED')
+              }}
+            </span>
+          </p>
           <div
             v-if="actionsOf(message).length"
             class="flex flex-wrap max-w-full gap-2"
@@ -280,8 +388,17 @@ onMounted(() => {
               v-for="action in actionsOf(message)"
               :key="`${action.type}-${action.label}`"
               type="button"
-              class="flex items-center max-w-full gap-1.5 px-2.5 py-1 text-sm text-start break-words rounded-lg bg-n-blue-3 text-n-blue-11 hover:bg-n-blue-4 disabled:opacity-60"
-              :disabled="runningAction === `${message.id}-${action.type}`"
+              class="flex items-center max-w-full gap-1.5 px-2.5 py-1 text-sm text-start break-words rounded-lg disabled:opacity-60"
+              :class="actionClass(action)"
+              :disabled="
+                Boolean(runningAction) &&
+                runningAction.startsWith(`${message.id}-`)
+              "
+              :aria-expanded="
+                action.type === 'list'
+                  ? Boolean(openLists[listKey(message, action)])
+                  : null
+              "
               :data-testid="`ai-team-action-${action.type}`"
               @click="runAction(action, message)"
             >
@@ -293,16 +410,44 @@ onMounted(() => {
               <span
                 v-else
                 class="size-3.5 shrink-0"
-                :class="
-                  action.type === 'schedule'
-                    ? 'i-lucide-calendar-clock'
-                    : 'i-lucide-arrow-up-right'
-                "
+                :class="actionIcon(action)"
                 aria-hidden="true"
               />
               <span class="min-w-0">{{ action.label }}</span>
             </button>
           </div>
+          <ul
+            v-for="shown in openListsOf(message)"
+            :key="`list-${shown.index}`"
+            class="flex flex-col w-full max-w-[92%] min-w-0 gap-1 p-0 m-0 list-none rounded-xl outline outline-1 outline-n-weak bg-n-solid-1 divide-y divide-n-weak"
+            :aria-label="shown.label"
+            data-testid="ai-team-lead-list"
+          >
+            <li
+              v-for="(item, index) in shown.items"
+              :key="`${item.phone || item.name}-${index}`"
+              class="min-w-0"
+            >
+              <component
+                :is="item.route ? 'button' : 'div'"
+                :type="item.route ? 'button' : undefined"
+                class="flex flex-col w-full min-w-0 px-3 py-2 text-sm text-start"
+                :class="{ 'hover:bg-n-alpha-2 rounded-xl': item.route }"
+                :data-testid="item.route ? 'ai-team-list-item' : undefined"
+                @click="openItem(item)"
+              >
+                <span class="font-medium break-words text-n-slate-12">
+                  {{ item.name }}
+                </span>
+                <span
+                  v-if="itemDetails(item)"
+                  class="text-xs break-words text-n-slate-11 [overflow-wrap:anywhere]"
+                >
+                  {{ itemDetails(item) }}
+                </span>
+              </component>
+            </li>
+          </ul>
         </div>
         <div
           v-if="isAsking"

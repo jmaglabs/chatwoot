@@ -65,7 +65,8 @@ RSpec.describe 'Leads list', type: :request do
     it 'narrows the list and counts every tab with the same search' do
       expect(list(lead_status: 'open')).to eq([newer.id])
       expect(json['meta']).to include(
-        'count' => 1, 'lead_counts' => { 'open' => 1, 'hot' => 1, 'warm' => 0, 'cold' => 0, 'customer' => 1, 'lost' => 0 }
+        'count' => 1, 'lead_counts' => { 'open' => 1, 'hot' => 1, 'warm' => 0, 'cold' => 0, 'customer' => 1, 'lost' => 0,
+                                         'overdue' => 0 }
       )
       expect(list(lead_status: 'customer')).to eq([older.id])
       expect(list(lead_status: 'open', lead_temperature: 'none')).to be_empty
@@ -76,6 +77,34 @@ RSpec.describe 'Leads list', type: :request do
     it 'refuses values that do not exist' do
       list(lead_status: 'maybe')
       expect(response).to have_http_status(:unprocessable_entity)
+      list(lead_origin: 'fax')
+      expect(response).to have_http_status(:unprocessable_entity)
+      list(lead_next_step: 'someday')
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    context 'with next steps' do
+      let!(:scheduled) { create(:contact, account: account, name: 'Fábio Lead') }
+
+      before do
+        newer.crm_lead_mark.update!(next_step_at: 1.day.ago)
+        older.crm_lead_mark.update!(next_step_at: 2.days.ago)
+        create(:crm_lead_mark, account: account, contact: scheduled, origin: 'prospector', next_step_at: 1.day.from_now)
+      end
+
+      it 'narrows by next step and counts the late open leads' do
+        expect(list(lead_next_step: 'overdue')).to eq([newer.id])
+        expect(json.dig('meta', 'lead_counts')).to include('open' => 1, 'overdue' => 1)
+        expect(list(lead_next_step: 'scheduled')).to eq([scheduled.id])
+        expect(list(lead_next_step: 'none')).to be_empty
+      end
+
+      it 'narrows by origin and sorts by the next step' do
+        expect(list(lead_origin: 'prospector')).to eq([scheduled.id])
+        expect(json.dig('meta', 'lead_counts')).to include('open' => 1, 'overdue' => 0, 'customer' => 0)
+        expect(list(lead_origin: 'rule', lead_next_step: 'overdue')).to eq([newer.id])
+        expect(list(sort: 'lead_next_step_at')).to eq([older.id, newer.id, scheduled.id])
+      end
     end
 
     it 'shows the owner and adds up only the open cards of the funnels the person can see' do

@@ -160,6 +160,49 @@ describe('Sales report', () => {
     expect(leads.text()).toContain('Formulário do site');
   });
 
+  it('shows who became a customer and the open leads now', async () => {
+    SalesReportsAPI.get.mockResolvedValue({
+      data: report({
+        leads: {
+          ...report().leads,
+          by_origin: { rule: 5, manual: 1, lead_source: 1, prospector: 1 },
+          customers: 2,
+          customers_by_origin: { rule: 1, prospector: 1 },
+          pipeline: {
+            open: 6,
+            overdue: 2,
+            without_next_step: 3,
+            estimated_cents: 1250000,
+            closing_cents: 500000,
+          },
+        },
+      }),
+    });
+    const wrapper = mountPage();
+    await flushPromises();
+
+    const stat = key => wrapper.get(`[data-testid="stat-${key}"]`).text();
+    expect(stat('leads_customers')).toContain('2');
+    expect(stat('leads_customers')).toContain('25% dos leads');
+    expect(stat('origin_prospector')).toContain('1 virou cliente');
+    expect(stat('origin_manual')).not.toContain('cliente');
+    expect(stat('pipeline_overdue')).toContain('2');
+    expect(stat('pipeline_without_next_step')).toContain('3');
+    expect(stat('pipeline_estimated')).toContain('12.500,00');
+    expect(stat('pipeline_closing')).toContain('5.000,00');
+  });
+
+  it('works with an older answer without customers nor open leads', async () => {
+    SalesReportsAPI.get.mockResolvedValue({ data: report() });
+    const wrapper = mountPage();
+    await flushPromises();
+
+    expect(
+      wrapper.get('[data-testid="stat-leads_customers"]').text()
+    ).toContain('0');
+    expect(wrapper.find('[data-testid="sales-pipeline"]').exists()).toBe(false);
+  });
+
   it('explains how the ads fill up when there is no click yet', async () => {
     SalesReportsAPI.get.mockResolvedValue({ data: report() });
     const wrapper = mountPage();

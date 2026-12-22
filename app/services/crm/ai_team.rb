@@ -49,4 +49,15 @@ module Crm::AiTeam
     local = now.in_time_zone(timezone(account))
     local.on_weekday? && local.hour >= 8 && local.hour < 18
   end
+
+  # How long ago, short: "há 35 min", "há 3 h", "há 2 dias". nil without a time.
+  def waited(time, now: Time.current)
+    return if time.nil?
+
+    minutes = [((now - time) / 60).floor, 0].max
+    return I18n.t('crm_ai_team.waited.minutes', count: minutes) if minutes < 60
+    return I18n.t('crm_ai_team.waited.hours', count: minutes / 60) if minutes < 48 * 60
+
+    I18n.t('crm_ai_team.waited.days', count: minutes / (24 * 60))
+  end
 end
