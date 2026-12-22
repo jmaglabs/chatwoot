@@ -7,8 +7,7 @@ import { AiTeamActivitiesAPI } from 'dashboard/api/crmAiTeam';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import CrmPageLayout from '../../components/CrmPageLayout.vue';
-import AiTeamTabs from '../components/AiTeamTabs.vue';
+import AiTeamPageLayout from '../components/AiTeamPageLayout.vue';
 import {
   ACTIVITY_KINDS,
   ACTIVITY_STATUSES,
@@ -161,13 +160,7 @@ onMounted(() => load(1));
 </script>
 
 <template>
-  <CrmPageLayout
-    :title="t('CRM_AI_TEAM.ACTIVITY.TITLE')"
-    :description="t('CRM_AI_TEAM.ACTIVITY.DESCRIPTION')"
-  >
-    <template #tabs>
-      <AiTeamTabs />
-    </template>
+  <AiTeamPageLayout :intro="t('CRM_AI_TEAM.ACTIVITY.DESCRIPTION')">
     <div class="flex flex-wrap items-end gap-3">
       <label class="flex flex-col gap-1 text-xs text-n-slate-11">
         {{ t('CRM_AI_TEAM.ACTIVITY.FILTER_AGENT') }}
@@ -356,5 +349,5 @@ onMounted(() => load(1));
         @click="load(nextPage)"
       />
     </template>
-  </CrmPageLayout>
+  </AiTeamPageLayout>
 </template>

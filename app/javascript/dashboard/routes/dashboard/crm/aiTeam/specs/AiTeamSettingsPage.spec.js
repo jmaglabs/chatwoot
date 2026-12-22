@@ -43,19 +43,24 @@ vi.mock('dashboard/components-next/dialog/Dialog.vue', () => ({
         this.$emit('close');
       },
     },
-    template: `<section v-if="isOpen" data-testid="dialog"><h2>{{ title }}</h2><p>{{ description }}</p><slot /><button data-testid="dialog-cancel" @click="close">{{ cancelButtonLabel }}</button><button v-if="showConfirmButton" data-testid="dialog-save" :disabled="disableConfirmButton" @click="$emit('confirm')">{{ confirmButtonLabel }}</button></section>`,
+    // Like the real one, a form: sending it is the Salvar.
+    template: `<form v-if="isOpen" data-testid="dialog" @submit.prevent="$emit('confirm')"><h2>{{ title }}</h2><p>{{ description }}</p><slot /><button type="button" data-testid="dialog-cancel" @click="close">{{ cancelButtonLabel }}</button><button v-if="showConfirmButton" type="button" data-testid="dialog-save" :disabled="disableConfirmButton" @click="$emit('confirm')">{{ confirmButtonLabel }}</button></form>`,
   },
 }));
 // The criteria and the schedule save on their own (their own specs).
 vi.mock('../../aiAgents/components/AiAuditCriteria.vue', () => ({
-  default: { props: ['criteria'], template: '<div data-testid="criteria" />' },
+  default: {
+    props: ['criteria'],
+    template:
+      '<div data-testid="criteria"><form data-testid="criterion-form" @submit.prevent><input data-testid="criterion-name" /></form></div>',
+  },
 }));
 vi.mock('../../aiAgents/components/AiAuditSettings.vue', () => ({
   default: {
     props: ['data'],
     emits: ['saved'],
     template:
-      '<button data-testid="setup-saved" @click="$emit(\'saved\', { setting: { enabled: true }, criteria: [] })" />',
+      '<div><input data-testid="setup-limit" /><button type="button" data-testid="setup-saved" @click="$emit(\'saved\', { setting: { enabled: true }, criteria: [] })" /></div>',
   },
 }));
 
@@ -157,6 +162,11 @@ describe('AiTeamSettingsPage', () => {
 
   it('shows short cards in order: switch, summary and details button', async () => {
     const wrapper = await mountPage();
+    // The header is the one of every tab; the text of Agentes is under it.
+    expect(wrapper.get('h1').text()).toBe('Equipe de IA');
+    expect(wrapper.get('[data-testid="ai-team-intro"]').text()).toContain(
+      'Ligue os agentes'
+    );
     const cards = wrapper.findAll('[data-testid^="ai-team-agent-"]');
     expect(cards.map(item => item.attributes('data-testid'))).toEqual([
       'ai-team-agent-analyst',
@@ -405,6 +415,44 @@ describe('AiTeamSettingsPage', () => {
       query: { configurar: undefined },
     });
     expect(AiTeamAgentsAPI.get).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not send the instructions from the Critérios e horário', async () => {
+    withAgents([auditor({ custom_instructions: '[TESTE] instrução' })]);
+    route.query = { configurar: 'auditor' };
+    const wrapper = await mountPage();
+    const dialog = wrapper.get('[data-testid="dialog"]');
+    await dialog.get('textarea').setValue('[TESTE] instrução x');
+    expect(saveButton(wrapper).attributes('disabled')).toBeUndefined();
+
+    const enter = selector => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      });
+      dialog.get(selector).element.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    // Enter in a field of the schedule does not send the dialog form.
+    expect(enter('[data-testid="setup-limit"]')).toBe(true);
+    // A criterion being written keeps its Enter, and its submit stays there.
+    expect(enter('[data-testid="criterion-name"]')).toBe(false);
+    expect(enter('textarea')).toBe(false);
+    await dialog.get('[data-testid="criterion-form"]').trigger('submit');
+    await flushPromises();
+    expect(AiTeamAgentsAPI.update).not.toHaveBeenCalled();
+    expect(mocks.dialog).toEqual(['open']);
+
+    // The Salvar of the footer still saves the instructions.
+    AiTeamAgentsAPI.update.mockResolvedValue({
+      data: auditor({ custom_instructions: '[TESTE] instrução x' }),
+    });
+    await dialog.trigger('submit');
+    await flushPromises();
+    expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('auditor', {
+      custom_instructions: '[TESTE] instrução x',
+    });
   });
 
   it('lets only administrators change the Auditor', async () => {

@@ -7,9 +7,8 @@ import { AiTeamAgentsAPI } from 'dashboard/api/crmAiTeam';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
-import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import AiTeamAgentDialog from '../components/AiTeamAgentDialog.vue';
-import AiTeamTabs from '../components/AiTeamTabs.vue';
+import AiTeamPageLayout from '../components/AiTeamPageLayout.vue';
 import {
   AGENT_KINDS,
   AUDITOR_SETUP_QUERY,
@@ -168,13 +167,7 @@ onMounted(load);
 </script>
 
 <template>
-  <CrmPageLayout
-    :title="t('CRM_AI_TEAM.SETTINGS.TITLE')"
-    :description="t('CRM_AI_TEAM.SETTINGS.DESCRIPTION')"
-  >
-    <template #tabs>
-      <AiTeamTabs />
-    </template>
+  <AiTeamPageLayout :intro="t('CRM_AI_TEAM.SETTINGS.DESCRIPTION')">
     <p class="m-0 text-sm text-n-slate-11">
       {{ t('CRM_AI_TEAM.SETTINGS.COST') }}
     </p>
@@ -275,5 +268,5 @@ onMounted(load);
       @setup-saved="load({ quiet: true })"
       @close="onClosed"
     />
-  </CrmPageLayout>
+  </AiTeamPageLayout>
 </template>

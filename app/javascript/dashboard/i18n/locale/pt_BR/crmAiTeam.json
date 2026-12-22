@@ -3,6 +3,10 @@
     "SIDEBAR": "Equipe de IA",
     "TITLE": "Central de IA",
     "DESCRIPTION": "Converse com a Equipe de IA: peça números, relatórios e empresas para prospectar. Nada é enviado a clientes.",
+    "HEADER": {
+      "TITLE": "Equipe de IA",
+      "DESCRIPTION": "Converse com a IA, ligue os agentes e veja tudo o que eles fizeram."
+    },
     "TABS": {
       "CENTRAL": "Central",
       "SETTINGS": "Agentes",

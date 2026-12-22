@@ -8,6 +8,9 @@ defineProps({
   description: { type: String, default: '' },
   backUrl: { type: [String, Object], default: '' },
   backLabel: { type: String, default: '' },
+  // Keeps room for the scrollbar even when the page does not scroll, so pages
+  // shown one after the other (tabs) keep the same width.
+  stableScrollbar: { type: Boolean, default: false },
 });
 </script>
 
@@ -15,6 +18,7 @@ defineProps({
   <!-- On phones the floating menu button covers the last 72px of the screen. -->
   <div
     class="flex flex-col w-full h-full min-w-0 m-0 pb-24 md:pb-8 pt-4 px-4 sm:px-6 overflow-auto bg-n-surface-1"
+    :class="{ '[scrollbar-gutter:stable]': stableScrollbar }"
   >
     <div class="flex flex-col w-full max-w-5xl gap-4 mx-auto font-inter">
       <!-- Same look as the native BackButton, but as a link to a fixed route. -->
