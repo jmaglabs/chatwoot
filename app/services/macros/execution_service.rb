@@ -40,6 +40,12 @@ class Macros::ExecutionService < ActionService
     Conversations::IdleTakeover.new(conversation: @conversation, user: @user, **takeover).record
   end
 
+  def remove_assigned_agent(params)
+    return skip_for_reply_rule unless reply_rule.can_change_assignee?(nil)
+
+    super
+  end
+
   def add_private_note(message)
     return if conversation_a_tweet?
 

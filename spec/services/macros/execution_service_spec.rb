@@ -151,6 +151,18 @@ RSpec.describe Macros::ExecutionService, type: :service do
       expect(colleague.notifications.last).to have_attributes(notification_type: 'conversation_taken_over')
     end
 
+    it "does not unassign a colleague's conversation" do
+      allow(macro).to receive(:actions).and_return([{ action_name: 'remove_assigned_agent', action_params: nil }])
+      service.perform
+
+      expect(conversation.reload.assignee).to eq(colleague)
+      expect(conversation.messages.activity.where('content LIKE ?', "%#{macro.name}%").count).to eq(1)
+
+      conversation.update!(assignee: user)
+      described_class.new(macro, conversation, user).perform
+      expect(conversation.reload.assignee).to be_nil
+    end
+
     it 'says goodbye after passing on a conversation the person had' do
       conversation.update!(assignee: user)
       allow(macro).to receive(:actions).and_return([{ action_name: 'assign_agent', action_params: [colleague.id] },
