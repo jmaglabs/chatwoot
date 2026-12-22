@@ -105,13 +105,14 @@ class CrmLeadMark < ApplicationRecord
     end
 
     # A lead found by the AI prospecting (Agentes de IA), with the name of the
-    # search it came from. It starts as "new" and without temperature.
-    def mark_by_prospector!(contact, name)
+    # search it came from. It starts as "new" and without temperature. user: the
+    # person who created it from Leads > Buscar empresas (nil for the AI).
+    def mark_by_prospector!(contact, name, user: nil)
       return if exists?(contact_id: contact.id)
 
       mark = create_or_find_by!(contact_id: contact.id) do |record|
         record.assign_attributes(account_id: contact.account_id, marked_at: Time.current, origin: 'prospector',
-                                 origin_name: name.to_s.squish.truncate(120).presence)
+                                 origin_name: name.to_s.squish.truncate(120).presence, marked_by: user_record(user))
       end
       mark if mark.previously_new_record?
     end

@@ -13,6 +13,10 @@ internal:
       - POST /api/v1/accounts/:account_id/crm/lead_views
       - PATCH /api/v1/accounts/:account_id/crm/lead_views/:id
       - DELETE /api/v1/accounts/:account_id/crm/lead_views/:id
+  - reason: 'Leads > Buscar empresas: buscar empresas no Google Maps com a chave do Serper.dev da conta e criar leads das escolhidas, usados só pela própria aba Buscar empresas.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/company_search
+      - POST /api/v1/accounts/:account_id/crm/company_search/leads
   - reason: 'Previsão do tempo: cidade da conta, busca de cidades e previsão do cartão da Visão geral, usados só pelas telas Configurações > Integrações > Previsão do tempo e Visão geral.'
     routes:
       - GET /api/v1/accounts/:account_id/integrations/weather_forecast

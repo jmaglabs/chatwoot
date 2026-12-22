@@ -183,7 +183,8 @@
     "VIEW": {
       "LABEL": "How to show the leads",
       "LIST": "Show as a list",
-      "BOARD": "Show as a board"
+      "BOARD": "Show as a board",
+      "SEARCH": "Search companies"
     },
     "BULK": {
       "STATUS": "Status",
@@ -326,6 +327,46 @@
       "DELETE_TITLE": "Delete the view \"{name}\"?",
       "DELETE_DESCRIPTION": "Only the view goes away. The leads stay the same.",
       "ERROR": "Could not save the view. Try again."
+    },
+    "COMPANY_SEARCH": {
+      "TITLE": "Search companies",
+      "DESCRIPTION": "Find companies on Google Maps and turn them into leads. Public data, no AI.",
+      "LABEL": "What to search and where",
+      "PLACEHOLDER": "E.g. dental clinics in Niterói",
+      "SEARCH": "Search",
+      "USAGE": "{used} of {limit} searches this month",
+      "USAGE_NO_LIMIT": "{used} searches this month",
+      "START": "Type what you are looking for and where.",
+      "START_HINT": "Each search uses one search of the Serper.dev plan of the account.",
+      "EMPTY": "No companies found for this search.",
+      "ERROR": "Could not search now. Try again.",
+      "NO_KEY": {
+        "TITLE": "Connect Serper.dev to search companies",
+        "ADMIN": "Paste the account key in Settings > Integrations > Serper.dev.",
+        "AGENT": "Ask an administrator to connect Serper.dev in Settings > Integrations > Serper.dev.",
+        "OPEN": "Open Serper.dev"
+      },
+      "SELECT_ALL": "Select all",
+      "SELECT": "Select {name}",
+      "CREATE": "Create lead",
+      "CREATE_FOR": "Create lead: {name}",
+      "CREATE_SELECTED": "Create {count} lead | Create {count} leads",
+      "LOAD_MORE": "Load more",
+      "REVIEWS": "{rating} ({count} review) | {rating} ({count} reviews)",
+      "STATUS": {
+        "EXISTING": "Already a contact",
+        "BLACKLIST": "On the blacklist",
+        "CREATED": "Lead created"
+      },
+      "CREATED": "{count} lead created. | {count} leads created.",
+      "NONE_CREATED": "No lead was created.",
+      "SKIPPED": "Left out: {list}.",
+      "SKIP_REASON": {
+        "EXISTING": "already a contact",
+        "BLACKLIST": "on the blacklist",
+        "INVALID": "invalid data"
+      },
+      "CREATE_ERROR": "Could not create the leads. Try again."
     }
   }
 }

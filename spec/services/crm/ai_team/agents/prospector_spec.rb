@@ -106,6 +106,15 @@ RSpec.describe Crm::AiTeam::Agents::Prospector do
       expect(Message.count).to eq(0)
     end
 
+    it 'does not count in its limits the leads a person created in Leads > Buscar empresas' do
+      CrmAiTeamAgent.create!(account: account, kind: 'prospector', autonomy: 'auto', daily_limit: 2)
+      manual_leads = [{ name: '[TESTE] Outra', phone: '+5521966777090' }]
+      Crm::AiTeam::Prospector::Leads.new(account, query: 'dentistas', leads: manual_leads, origin: 'Serper/Busca manual', user: user).create
+      stub_places(place(1), place(2))
+
+      expect(answer).to have_attributes(activity_kind: 'action', activity_status: 'done')
+    end
+
     it 'proposes instead when the leads would pass the daily limit' do
       CrmAiTeamAgent.create!(account: account, kind: 'prospector', autonomy: 'auto', daily_limit: 1)
       stub_places(place(1), place(2))
