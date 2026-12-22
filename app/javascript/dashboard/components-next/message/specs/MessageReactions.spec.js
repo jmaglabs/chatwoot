@@ -7,14 +7,18 @@ import { MESSAGE_TYPES } from '../constants';
 
 withFullI18n('pt_BR');
 
-const { useAlert, dispatch, inbox, chat } = vi.hoisted(() => ({
+const { useAlert, dispatch, inbox, chat, denied } = vi.hoisted(() => ({
   useAlert: vi.fn(),
   dispatch: vi.fn(),
   inbox: {},
   chat: { additional_attributes: {} },
+  denied: new Set(),
 }));
 
 vi.mock('dashboard/composables', () => ({ useTrack: vi.fn(), useAlert }));
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch }),
   useStoreGetters: () => ({}),
@@ -85,6 +89,7 @@ describe('Message reactions', () => {
     inbox.supports_message_reactions = true;
     inbox.message_reaction_limits = { max_age_days: 30, emojis: null };
     chat.additional_attributes = {};
+    denied.clear();
   });
   afterEach(() => wrapper?.unmount());
 
@@ -203,6 +208,12 @@ describe('Message reactions', () => {
 
   it('does not offer it in a chat of a Telegram business account', () => {
     chat.additional_attributes = { business_connection_id: 'b1' };
+    render();
+    expect(find('react-button').exists()).toBe(false);
+  });
+
+  it('does not offer it to a role that can not answer the customer', () => {
+    denied.add('conversation_reply');
     render();
     expect(find('react-button').exists()).toBe(false);
   });

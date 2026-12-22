@@ -5,6 +5,12 @@ import MessageApi from 'dashboard/api/inbox/message';
 import { useAlert } from 'dashboard/composables';
 import MailboxThreadView from '../MailboxThreadView.vue';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
+afterEach(() => denied.clear());
+
 const { router } = vi.hoisted(() => ({
   router: { push: vi.fn(), replace: vi.fn() },
 }));
@@ -583,6 +589,27 @@ describe('MailboxThreadView', () => {
       const wrapper = await mountView();
 
       expect(find(wrapper, 'thread-reply-buttons').exists()).toBe(false);
+    });
+  });
+
+  describe('with a limited role', () => {
+    it('offers no answer to a role that only reads', async () => {
+      denied.add('conversation_reply');
+      const wrapper = await mountView();
+
+      expect(find(wrapper, 'thread-reply-buttons').exists()).toBe(false);
+      expect(find(wrapper, 'thread-labels').exists()).toBe(true);
+    });
+
+    it('leaves only what is personal without permission to change', async () => {
+      denied.add('conversation_update');
+      const wrapper = await mountView();
+
+      expect(wrapper.findAll('[data-test^="thread-action-"]')).toHaveLength(0);
+      expect(find(wrapper, 'thread-labels').exists()).toBe(false);
+      expect(find(wrapper, 'thread-unread').exists()).toBe(true);
+      expect(find(wrapper, 'thread-star').exists()).toBe(true);
+      expect(find(wrapper, 'thread-reply-buttons').exists()).toBe(true);
     });
   });
 });

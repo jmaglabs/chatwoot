@@ -2,6 +2,7 @@
 # Whoever can open the conversation can reply to it, and so react.
 class Api::V1::Accounts::Conversations::MessageReactionsController < Api::V1::Accounts::Conversations::BaseController
   before_action :require_staff!
+  before_action -> { require_permission!('conversation_reply') }
 
   rescue_from MessageReactions::Refused do |error|
     render json: { error: error.message }, status: :unprocessable_entity

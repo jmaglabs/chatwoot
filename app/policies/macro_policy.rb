@@ -24,7 +24,12 @@ class MacroPolicy < ApplicationPolicy
   end
 
   def execute?
-    @record.global? || author?
+    show? && allows_actions?(@record.actions)
+  end
+
+  # A macro does not do for the person what their role does not let them do.
+  def allows_actions?(actions)
+    Macro.permissions_for(actions).all? { |permission| @account_user.allowed?(permission) }
   end
 
   private

@@ -4,6 +4,12 @@ import { withFullI18n } from 'test-i18n';
 import Message from '../Message.vue';
 import { MESSAGE_TYPES } from '../constants';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
+afterEach(() => denied.clear());
+
 withFullI18n('pt_BR');
 
 const translation = ref(null);

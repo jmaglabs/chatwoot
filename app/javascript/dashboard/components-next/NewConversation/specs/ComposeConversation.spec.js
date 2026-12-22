@@ -4,6 +4,12 @@ import ComposeConversation from '../ComposeConversation.vue';
 import ComposeNewConversationForm from '../components/ComposeNewConversationForm.vue';
 import Popover from 'dashboard/components-next/popover/Popover.vue';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
+afterEach(() => denied.clear());
+
 const { dispatch, getterValues } = vi.hoisted(() => ({
   dispatch: vi.fn(),
   getterValues: {
@@ -108,5 +114,12 @@ describe('ComposeConversation', () => {
       expect(form.props('isLoading')).toBe(true);
       expect(ContactAPI.search).not.toHaveBeenCalled();
     });
+  });
+
+  it('is not there for a role that only reads', () => {
+    denied.add('conversation_reply');
+    const wrapper = shallowMount(ComposeConversation);
+
+    expect(wrapper.findComponent(Popover).exists()).toBe(false);
   });
 });

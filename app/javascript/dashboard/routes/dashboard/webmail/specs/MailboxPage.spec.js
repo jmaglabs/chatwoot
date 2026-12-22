@@ -12,6 +12,12 @@ import MailboxPage from '../MailboxPage.vue';
 import MailboxFolderNav from '../components/MailboxFolderNav.vue';
 import { getStoredInboxId, storeInboxId } from '../helpers/selectedAccount';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
+afterEach(() => denied.clear());
+
 const { router, state, store, getters, stubs } = vi.hoisted(() => {
   const stub = (name, props, emits) => ({
     name,
@@ -738,5 +744,25 @@ describe('MailboxPage', () => {
         wrapper.findComponent(stubs.MailboxThreadView).props('refreshToken')
       ).toBe(0);
     });
+  });
+
+  it('has no compose button for a role that only reads', async () => {
+    denied.add('conversation_reply');
+    const wrapper = await mountPage();
+
+    expect(wrapper.findAll('[data-test*="compose"]')).toHaveLength(0);
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: 'webmail_compose' },
+    { name: 'webmail_folder', params: { folder: 'drafts' } },
+  ])('sends a role that only reads from $name to the inbox', async route => {
+    denied.add('conversation_reply');
+    await mountPage(route);
+
+    expect(router.replace).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'webmail_dashboard' })
+    );
   });
 });

@@ -133,7 +133,8 @@ class Macros::Runner
     account_user = @run.account.account_users.find_by(user_id: @run.user_id) if @run.user_id
     return false if account_user.nil?
 
-    ConversationPolicy.new({ user: @run.user, account: @run.account, account_user: account_user }, @conversation).show?
+    context = { user: @run.user, account: @run.account, account_user: account_user }
+    ConversationPolicy.new(context, @conversation).show? && MacroPolicy.new(context, @run.macro).allows_actions?(@run.actions.drop(@run.cursor))
   end
 
   def lose_access

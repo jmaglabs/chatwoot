@@ -3,6 +3,7 @@ import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onClickOutside } from '@vueuse/core';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { CASE_ROUTE } from '../supportCaseRoutes';
 
@@ -38,6 +39,7 @@ const props = defineProps({
 const emit = defineEmits(['take', 'giveBack', 'guide', 'transfer', 'remind']);
 
 const { t, locale } = useI18n();
+const { can } = usePolicy();
 const { accountScopedRoute } = useAccount();
 const isMenuOpen = ref(false);
 const areDetailsOpen = ref(false);
@@ -217,9 +219,15 @@ const takeTarget = computed(() => {
   return null;
 });
 
-// What "Devolver com orientação" answers: the handoff, else a case that can.
+// What "Devolver com orientação" answers: the handoff, else a case that can. The
+// first passes the conversation on; the second answers the customer.
 const guideTarget = computed(() => {
-  if (handoff.value) return { kind: 'handoff', alert: handoff.value };
+  if (handoff.value) {
+    return can('conversation_assign')
+      ? { kind: 'handoff', alert: handoff.value }
+      : null;
+  }
+  if (!can('conversation_reply')) return null;
   const guidable = cases.value.find(canGuideCase);
   return guidable ? { kind: 'case', alert: guidable } : null;
 });

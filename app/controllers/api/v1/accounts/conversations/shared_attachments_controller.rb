@@ -1,6 +1,7 @@
 # "Localização" and "Contato" of the reply box. Anyone who can reply to the
 # conversation can send a location; a contact also asks to see the contacts.
 class Api::V1::Accounts::Conversations::SharedAttachmentsController < Api::V1::Accounts::Conversations::BaseController
+  before_action -> { require_team_permission!('conversation_reply') }, only: [:location, :contacts]
   rescue_from SharedAttachments::Error do |error|
     render json: { error: error.message }, status: :unprocessable_entity
   end

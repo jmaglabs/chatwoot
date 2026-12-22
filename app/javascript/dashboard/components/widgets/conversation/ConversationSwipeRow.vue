@@ -1,6 +1,6 @@
 <script setup>
 // Touch swipe for one row of the conversation list (phones and tablets only).
-// Swipe left shows "More", "Delete" (admins) and "Resolve"/"Reopen".
+// Swipe left shows "More" and, if the role allows, "Delete" and "Resolve"/"Reopen".
 // Swipe right shows "Read"/"Unread"; a long swipe right runs it at once.
 // Vertical scroll stays with the browser (touch-action: pan-y) and a touch
 // that starts at the left edge is left to the iPhone back gesture.
@@ -14,6 +14,7 @@ const props = defineProps({
   isResolved: { type: Boolean, default: false },
   hasUnread: { type: Boolean, default: false },
   canDelete: { type: Boolean, default: false },
+  canUpdate: { type: Boolean, default: true },
 });
 
 const emit = defineEmits([
@@ -34,7 +35,9 @@ const rootRef = ref(null);
 const offset = ref(0);
 const dragging = ref(false);
 
-const leftWidth = computed(() => BUTTON_WIDTH * (props.canDelete ? 3 : 2));
+const leftWidth = computed(
+  () => BUTTON_WIDTH * (1 + Number(props.canDelete) + Number(props.canUpdate))
+);
 const rightWidth = BUTTON_WIDTH + 8;
 const isOpen = computed(() => offset.value !== 0);
 const showLeftActions = computed(() => offset.value < 0);
@@ -291,6 +294,7 @@ defineExpose({ close, offset });
         <span>{{ $t('CONVERSATION.SWIPE_ACTIONS.DELETE') }}</span>
       </button>
       <button
+        v-if="canUpdate"
         type="button"
         data-swipe-action="toggle-status"
         class="swipe-action flex-1"
