@@ -844,7 +844,8 @@
       "GREETING_AND_HOURS": "Greeting and hours",
       "SATISFACTION": "Satisfaction survey",
       "PRE_CHAT": "Pre-chat form",
-      "CONNECTION": "Connection and safety"
+      "CONNECTION": "Connection and safety",
+      "PROFILE": "Profile"
     },
     "CALL_SETTINGS": {
       "SAVE": "Save changes",
@@ -2090,7 +2091,8 @@
       "SATISFACTION": "Ask the customer, at the end of the conversation, how the service was.",
       "PRE_CHAT": "Details the visitor fills in before starting a conversation on the website.",
       "CONNECTION": "Technical details of the connection, account status and limits that protect the number.",
-      "CALLS": "How this inbox receives and makes calls."
+      "CALLS": "How this inbox receives and makes calls.",
+      "PROFILE": "WhatsApp business profile and the status of the account and the number at Meta."
     },
     "TAB_SECTIONS": {
       "IN_THIS_TAB": "In this tab:",
@@ -2111,7 +2113,94 @@
       "CALL_NUMBER": "Number",
       "CALL_MENU": "Key menu",
       "CALL_AI_VOICE": "AI voice",
-      "CALL_URLS": "URLs for Twilio"
+      "CALL_URLS": "URLs for Twilio",
+      "BUSINESS_PROFILE": "Business profile",
+      "WEBHOOK_CHECK": "Check webhook"
+    },
+    "WEBHOOK_CHECK": {
+      "TITLE": "Check webhook",
+      "DESCRIPTION": "Whether Meta is delivering the messages and events of this number to this server.",
+      "TEST_NOW": "Test now",
+      "TESTING": "Testing…",
+      "TEST_NOTE": "Test now checks the setup at Meta without sending any message.",
+      "CHECKED_AT": "Checked at Meta on {time}.",
+      "LOADING": "Loading…",
+      "LOAD_ERROR": "Could not load the webhook check. Reload the page and try again.",
+      "TEST_ERROR": "Could not test now. Try again in a few moments.",
+      "COPY": "Copy address",
+      "COPIED": "Address copied",
+      "CALLBACK_URL": "Address Meta must call",
+      "STATES": {
+        "WORKING": "Working",
+        "NO_RECENT_EVENTS": "No recent events",
+        "ERROR": "With error"
+      },
+      "TIPS": {
+        "WORKING": "All good: Meta is delivering the events of this number.",
+        "NO_RECENT_EVENTS": "No event from Meta in the last 24 hours. If the number got messages in that time, click Test now to find the cause.",
+        "ERROR": "Something blocked the last events. Click Test now to see what to fix.",
+        "FIX_BELOW": "Fix what is marked below and click Test now again."
+      },
+      "LAST_EVENT": {
+        "LABEL": "Last event received",
+        "NONE": "No event in the last 30 days.",
+        "OK": "Accepted ({field})",
+        "UNSIGNED": "Accepted without checking the signature ({field}): the inbox has no app secret yet"
+      },
+      "LAST_FAILURE": {
+        "LABEL": "Last refused event",
+        "NONE": "No refused event."
+      },
+      "FAILURE_REASONS": {
+        "invalid_signature": "Invalid signature: the app secret does not match",
+        "app_secret_missing": "The inbox has no app secret",
+        "reauthorization_required": "The connection must be authorized again",
+        "inactive_number": "Number turned off in this inbox",
+        "inactive_account": "Account turned off"
+      },
+      "FAILURE_TIPS": {
+        "invalid_signature": "Meta is sending events, but the signature does not match: the app secret saved in this inbox is not the one of the Meta app. Copy it from Meta for Developers › App settings › Basic and save it in Connection details.",
+        "app_secret_missing": "Save the app secret in Connection details so the events can be checked and processed.",
+        "reauthorization_required": "Connect the number again with Meta (Connection details).",
+        "inactive_number": "This number is turned off in this inbox, so its events are ignored.",
+        "inactive_account": "This account is turned off, so its events are ignored."
+      },
+      "LEVELS": {
+        "phone_number": "address of the number",
+        "whatsapp_business_account": "address of the WhatsApp account",
+        "application": "address of the app"
+      },
+      "META_ERROR": "Meta did not answer now. Try again in a few moments.",
+      "META_ERROR_WITH_MESSAGE": "Meta did not answer now ({message}). Try again in a few moments.",
+      "CHECKS": {
+        "callback": {
+          "LABEL": "Webhook address at Meta",
+          "ok": "Meta sends the events to this server ({level}).",
+          "not_configured": "No webhook address at Meta. Register the address above in the Meta app (WhatsApp › Configuration), with the verify token from Connection details.",
+          "other_address": "Meta sends the events to another address ({level}): {url}. Replace it with the address above."
+        },
+        "waba_subscription": {
+          "LABEL": "App subscribed to the WhatsApp account",
+          "ok": "Subscribed: {apps}.",
+          "not_subscribed": "No app is subscribed to this WhatsApp account, so Meta sends nothing. Connect the number again or subscribe the app to the account at Meta."
+        },
+        "app_secret": {
+          "LABEL": "App secret",
+          "ok": "The app secret saved in this inbox matches the app.",
+          "missing": "The inbox has no app secret yet. Without it the events cannot be checked.",
+          "mismatch": "The app secret saved in this inbox is not the one of the app of this connection, so Meta events are refused. Copy the right one from Meta for Developers › App settings › Basic and save it in Connection details.",
+          "app_unknown": "Could not find out which Meta app this connection uses."
+        },
+        "app_fields": {
+          "LABEL": "Webhook fields of the app",
+          "ok": "The \"messages\" field is subscribed.",
+          "missing_fields": "Missing field: {missing}. In Meta for Developers › WhatsApp › Configuration › Webhook fields, subscribe \"messages\".",
+          "no_webhook": "The app has no WhatsApp webhook. In Meta for Developers › WhatsApp › Configuration, register the address above and subscribe \"messages\".",
+          "app_unknown": "Not checked: the app of this connection is unknown.",
+          "secret_missing": "Not checked: the inbox has no app secret.",
+          "secret_mismatch": "Not checked: the app secret does not match."
+        }
+      }
     }
   }
 }

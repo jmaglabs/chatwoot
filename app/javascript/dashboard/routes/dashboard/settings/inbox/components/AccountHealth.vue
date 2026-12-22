@@ -1,14 +1,12 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { useLocale } from 'shared/composables/useLocale';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 
 import ButtonV4 from 'next/button/Button.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import { useAlert } from 'dashboard/composables';
 import WhatsappAccountNotices from './WhatsappAccountNotices.vue';
 import WhatsappBusinessProfileDialog from './WhatsappBusinessProfileDialog.vue';
 
@@ -438,52 +436,8 @@ const getModeStatusTextColor = mode => MODE_COLORS[mode] || 'text-n-slate-12';
 
 const getStatusTextColor = status => STATUS_COLORS[status] || 'text-n-slate-12';
 
-const showWebhookSection = computed(
-  () => props.healthData?.webhook_configuration !== undefined
-);
-
-// Phone-level override takes precedence over WABA-level (application), so prefer it.
-const webhookUrl = computed(
-  () =>
-    props.healthData?.webhook_configuration?.phone_number ||
-    props.healthData?.webhook_configuration?.whatsapp_business_account ||
-    props.healthData?.webhook_configuration?.application
-);
-
-const webhookConfigured = computed(() => !!webhookUrl.value);
-
-// The URL Meta must call: the single one for WhatsApp Cloud, the per-number one for 360dialog.
-const webhookUrlMismatch = computed(() => {
-  if (!webhookConfigured.value) return false;
-  const accepted = props.healthData?.accepted_webhook_urls;
-  if (Array.isArray(accepted) && accepted.length) {
-    return !accepted.includes(webhookUrl.value);
-  }
-  return webhookUrl.value !== props.healthData?.expected_webhook_url;
-});
-
-// Whoever owns the Meta app registers the URL there, so the card only says what is missing.
-// A number or WABA address wins over the app one: changing the app URL would not fix it.
-const webhookGuidance = computed(() => {
-  if (!webhookConfigured.value) {
-    return t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.GUIDANCE.NOT_CONFIGURED');
-  }
-  if (!webhookUrlMismatch.value) return '';
-
-  const { phone_number: phoneUrl, whatsapp_business_account: accountUrl } =
-    props.healthData.webhook_configuration;
-  return phoneUrl || accountUrl
-    ? t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.GUIDANCE.OWN_ADDRESS')
-    : t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.GUIDANCE.URL_MISMATCH');
-});
-
 const handleGoToConfiguration = () => {
   emit('goToConfiguration');
-};
-
-const handleCopyWebhookUrl = async url => {
-  await copyTextToClipboard(url);
-  useAlert(t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.COPY_SUCCESS'));
 };
 </script>
 
@@ -507,7 +461,7 @@ const handleCopyWebhookUrl = async url => {
           sm
           solid
           blue
-          class="flex-shrink-0"
+          class="flex-shrink-0 max-w-full !h-auto min-h-8 py-1.5 whitespace-normal text-center"
           @click="handleGoToSettings"
         >
           {{ t('INBOX_MGMT.ACCOUNT_HEALTH.GO_TO_SETTINGS') }}
@@ -521,7 +475,11 @@ const handleCopyWebhookUrl = async url => {
       />
 
       <div v-if="healthData && !errorState" class="space-y-6">
-        <section v-if="businessProfile">
+        <section
+          v-if="businessProfile"
+          id="inbox-section-business-profile"
+          class="scroll-mt-4"
+        >
           <div class="flex gap-3 justify-between items-center mb-3">
             <h3 class="text-heading-4 text-n-slate-12">
               {{ t('INBOX_MGMT.ACCOUNT_HEALTH.SECTIONS.BUSINESS_PROFILE') }}
@@ -549,7 +507,7 @@ const handleCopyWebhookUrl = async url => {
           </div>
           <div class="space-y-4">
             <div
-              class="flex items-center gap-4 p-4 rounded-lg border border-n-weak bg-n-solid-1"
+              class="flex flex-col items-start gap-4 p-4 rounded-lg border border-n-weak bg-n-solid-1 xs:flex-row xs:items-center"
             >
               <Avatar
                 :src="businessProfile.profile_picture_url"
@@ -620,7 +578,12 @@ const handleCopyWebhookUrl = async url => {
           </div>
         </section>
 
-        <section v-for="section in healthSections" :key="section.key">
+        <section
+          v-for="(section, index) in healthSections"
+          :id="index === 0 ? 'inbox-section-account-health' : undefined"
+          :key="section.key"
+          class="scroll-mt-4"
+        >
           <h3 class="mb-3 text-heading-4 text-n-slate-12">
             {{ section.title }}
           </h3>
@@ -682,101 +645,6 @@ const handleCopyWebhookUrl = async url => {
             </div>
           </div>
         </section>
-
-        <!-- Webhook configuration card -->
-        <div
-          v-if="showWebhookSection"
-          class="flex flex-col gap-2 p-4 rounded-lg border border-n-weak bg-n-solid-1"
-        >
-          <div class="flex gap-2 items-center">
-            <span class="text-body-main font-medium text-n-slate-11">
-              {{ t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.TITLE') }}
-            </span>
-            <Icon
-              v-tooltip.top="t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.DESCRIPTION')"
-              icon="i-lucide-info"
-              class="flex-shrink-0 w-4 h-4 cursor-help text-n-slate-9"
-            />
-          </div>
-          <div class="flex items-center">
-            <span
-              v-if="webhookConfigured && !webhookUrlMismatch"
-              class="inline-flex items-center gap-1.5 px-2 py-0.5 min-h-6 text-label-small rounded-md bg-n-alpha-2 text-n-teal-11"
-            >
-              <Icon icon="i-lucide-check-circle" class="w-3.5 h-3.5" />
-              {{ t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.CONFIGURED_SUCCESS') }}
-            </span>
-            <span
-              v-else
-              class="inline-flex items-center gap-1.5 px-2 py-0.5 min-h-6 text-label-small rounded-md bg-n-alpha-2 text-n-amber-11"
-            >
-              <Icon icon="i-lucide-alert-triangle" class="w-3.5 h-3.5" />
-              {{
-                webhookUrlMismatch
-                  ? t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.URL_MISMATCH')
-                  : t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.ACTION_REQUIRED')
-              }}
-            </span>
-          </div>
-          <p
-            v-if="webhookGuidance"
-            class="max-w-3xl text-label-small text-n-slate-11"
-          >
-            {{ webhookGuidance }}
-          </p>
-          <div v-if="webhookConfigured" class="pt-1 space-y-2">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="flex-shrink-0 text-label-small text-n-slate-10">
-                {{ t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.CONFIGURED_URL') }}
-              </span>
-              <span
-                class="flex-1 min-w-0 font-mono text-label-small break-all text-n-slate-12"
-              >
-                {{ webhookUrl }}
-              </span>
-              <ButtonV4
-                v-tooltip.top="t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.COPY_URL')"
-                type="button"
-                ghost
-                sm
-                slate
-                icon="i-lucide-copy"
-                class="flex-shrink-0"
-                :aria-label="t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.COPY_URL')"
-                @click="handleCopyWebhookUrl(webhookUrl)"
-              />
-            </div>
-            <div
-              v-if="webhookUrlMismatch"
-              class="flex items-center gap-3 min-w-0"
-            >
-              <span class="flex-shrink-0 text-label-small text-n-slate-10">
-                {{ t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.EXPECTED_URL') }}
-              </span>
-              <span
-                class="flex-1 min-w-0 font-mono text-label-small break-all text-n-slate-12"
-              >
-                {{ healthData.expected_webhook_url }}
-              </span>
-              <ButtonV4
-                v-tooltip.top="t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.COPY_URL')"
-                type="button"
-                ghost
-                sm
-                slate
-                icon="i-lucide-copy"
-                class="flex-shrink-0"
-                :aria-label="t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.COPY_URL')"
-                @click="handleCopyWebhookUrl(healthData.expected_webhook_url)"
-              />
-            </div>
-          </div>
-          <div v-if="webhookGuidance" class="pt-1">
-            <ButtonV4 sm faded slate @click="handleGoToConfiguration">
-              {{ t('INBOX_MGMT.ACCOUNT_HEALTH.ERRORS.GO_TO_CONFIGURATION') }}
-            </ButtonV4>
-          </div>
-        </div>
       </div>
 
       <div v-else-if="errorState" class="pt-2">

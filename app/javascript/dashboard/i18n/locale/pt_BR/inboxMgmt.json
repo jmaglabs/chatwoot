@@ -844,7 +844,8 @@
       "GREETING_AND_HOURS": "Saudação e horários",
       "SATISFACTION": "Pesquisa de satisfação",
       "PRE_CHAT": "Formulário antes do chat",
-      "CONNECTION": "Conexão e segurança"
+      "CONNECTION": "Conexão e segurança",
+      "PROFILE": "Perfil"
     },
     "CALL_SETTINGS": {
       "SAVE": "Salvar Alterações",
@@ -2090,7 +2091,8 @@
       "SATISFACTION": "Pergunte ao cliente, no fim da conversa, o que achou do atendimento.",
       "PRE_CHAT": "Dados que o visitante preenche antes de começar a conversa no site.",
       "CONNECTION": "Dados técnicos da conexão, situação da conta e limites que protegem o número.",
-      "CALLS": "Como esta caixa recebe e faz ligações."
+      "CALLS": "Como esta caixa recebe e faz ligações.",
+      "PROFILE": "Perfil comercial do WhatsApp e a situação da conta e do número na Meta."
     },
     "TAB_SECTIONS": {
       "IN_THIS_TAB": "Nesta aba:",
@@ -2111,7 +2113,94 @@
       "CALL_NUMBER": "Número",
       "CALL_MENU": "Menu por teclas",
       "CALL_AI_VOICE": "Voz da IA",
-      "CALL_URLS": "URLs para a Twilio"
+      "CALL_URLS": "URLs para a Twilio",
+      "BUSINESS_PROFILE": "Perfil comercial",
+      "WEBHOOK_CHECK": "Verificar webhook"
+    },
+    "WEBHOOK_CHECK": {
+      "TITLE": "Verificar webhook",
+      "DESCRIPTION": "Se a Meta está entregando as mensagens e os eventos deste número para este servidor.",
+      "TEST_NOW": "Testar agora",
+      "TESTING": "Testando…",
+      "TEST_NOTE": "Testar agora confere a configuração na Meta sem enviar mensagem.",
+      "CHECKED_AT": "Conferido na Meta em {time}.",
+      "LOADING": "Carregando…",
+      "LOAD_ERROR": "Não deu para carregar a verificação do webhook. Recarregue a página e tente de novo.",
+      "TEST_ERROR": "Não deu para testar agora. Tente de novo em instantes.",
+      "COPY": "Copiar endereço",
+      "COPIED": "Endereço copiado",
+      "CALLBACK_URL": "Endereço que a Meta deve chamar",
+      "STATES": {
+        "WORKING": "Funcionando",
+        "NO_RECENT_EVENTS": "Sem eventos recentes",
+        "ERROR": "Com erro"
+      },
+      "TIPS": {
+        "WORKING": "Tudo certo: a Meta está entregando os eventos deste número.",
+        "NO_RECENT_EVENTS": "Nenhum evento da Meta nas últimas 24 horas. Se o número recebeu mensagens nesse tempo, clique em Testar agora para achar a causa.",
+        "ERROR": "Algo barrou os últimos eventos. Clique em Testar agora para ver o que corrigir.",
+        "FIX_BELOW": "Corrija o que está marcado abaixo e clique em Testar agora de novo."
+      },
+      "LAST_EVENT": {
+        "LABEL": "Último evento recebido",
+        "NONE": "Nenhum evento nos últimos 30 dias.",
+        "OK": "Aceito ({field})",
+        "UNSIGNED": "Aceito sem conferir a assinatura ({field}): a caixa ainda não tem a chave secreta do app"
+      },
+      "LAST_FAILURE": {
+        "LABEL": "Último evento recusado",
+        "NONE": "Nenhum evento recusado."
+      },
+      "FAILURE_REASONS": {
+        "invalid_signature": "Assinatura inválida: a chave secreta do app não confere",
+        "app_secret_missing": "A caixa não tem a chave secreta do app",
+        "reauthorization_required": "A conexão precisa ser autorizada de novo",
+        "inactive_number": "Número desligado nesta caixa",
+        "inactive_account": "Conta desligada"
+      },
+      "FAILURE_TIPS": {
+        "invalid_signature": "A Meta está enviando eventos, mas a assinatura não confere: a chave secreta do app salva nesta caixa não é a do app da Meta. Copie em Meta for Developers › Configurações do app › Básico e salve em Dados da conexão.",
+        "app_secret_missing": "Salve a chave secreta do app em Dados da conexão para os eventos serem conferidos e processados.",
+        "reauthorization_required": "Conecte o número de novo com a Meta (Dados da conexão).",
+        "inactive_number": "Este número está desligado nesta caixa, então os eventos dele são ignorados.",
+        "inactive_account": "Esta conta está desligada, então os eventos dela são ignorados."
+      },
+      "LEVELS": {
+        "phone_number": "endereço do número",
+        "whatsapp_business_account": "endereço da conta do WhatsApp",
+        "application": "endereço do app"
+      },
+      "META_ERROR": "A Meta não respondeu agora. Tente de novo em instantes.",
+      "META_ERROR_WITH_MESSAGE": "A Meta não respondeu agora ({message}). Tente de novo em instantes.",
+      "CHECKS": {
+        "callback": {
+          "LABEL": "Endereço do webhook na Meta",
+          "ok": "A Meta envia os eventos para este servidor ({level}).",
+          "not_configured": "Nenhum endereço de webhook na Meta. Cadastre o endereço acima no app da Meta (WhatsApp › Configuração), com o token de verificação de Dados da conexão.",
+          "other_address": "A Meta envia os eventos para outro endereço ({level}): {url}. Troque pelo endereço acima."
+        },
+        "waba_subscription": {
+          "LABEL": "App inscrito na conta do WhatsApp",
+          "ok": "Inscrito: {apps}.",
+          "not_subscribed": "Nenhum app está inscrito nesta conta do WhatsApp, então a Meta não envia nada. Conecte o número de novo ou inscreva o app na conta pela Meta."
+        },
+        "app_secret": {
+          "LABEL": "Chave secreta do app",
+          "ok": "A chave secreta salva nesta caixa confere com o app.",
+          "missing": "A caixa ainda não tem a chave secreta do app. Sem ela, os eventos não podem ser conferidos.",
+          "mismatch": "A chave secreta salva nesta caixa não é a do app desta conexão, então os eventos da Meta são recusados. Copie a certa em Meta for Developers › Configurações do app › Básico e salve em Dados da conexão.",
+          "app_unknown": "Não deu para saber qual app da Meta esta conexão usa."
+        },
+        "app_fields": {
+          "LABEL": "Campos do webhook do app",
+          "ok": "O campo \"messages\" está inscrito.",
+          "missing_fields": "Falta o campo: {missing}. Em Meta for Developers › WhatsApp › Configuração › Campos do webhook, inscreva \"messages\".",
+          "no_webhook": "O app não tem webhook do WhatsApp. Em Meta for Developers › WhatsApp › Configuração, cadastre o endereço acima e inscreva \"messages\".",
+          "app_unknown": "Não conferido: o app desta conexão é desconhecido.",
+          "secret_missing": "Não conferido: a caixa não tem a chave secreta do app.",
+          "secret_mismatch": "Não conferido: a chave secreta do app não confere."
+        }
+      }
     }
   }
 }

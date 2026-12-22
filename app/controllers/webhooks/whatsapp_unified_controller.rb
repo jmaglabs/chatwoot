@@ -11,6 +11,8 @@
 # - The exception is a copy: another Meta app subscribed to the same WhatsApp account sends the same events with
 #   its own signature. When this inbox already accepted the same content with a valid signature, the answer is 200
 #   and nothing is processed (Whatsapp::AcceptedWebhookRegistry).
+# - The time of the last accepted and of the last refused webhook of each inbox is kept for the
+#   "Verificar webhook" check of the inbox settings (Whatsapp::WebhookActivity).
 # - Template, account, limit and marketing choice events (Webhooks::WhatsappAccountEventsJob) always need a
 #   signature: an inbox without an app secret ignores them.
 class Webhooks::WhatsappUnifiedController < ActionController::API
@@ -47,7 +49,7 @@ class Webhooks::WhatsappUnifiedController < ActionController::API
     signed = routable.select { |part| signature_accepted?(part.channel) }
     return answer_without_signature(routable) if signed.empty?
 
-    (routable - signed).each { |part| log_part('rejected: invalid signature', part) }
+    (routable - signed).each { |part| refuse(part, 'invalid_signature') }
     signed.each { |part| accept(part) }
     head :ok
   end
@@ -65,6 +67,7 @@ class Webhooks::WhatsappUnifiedController < ActionController::API
       return acknowledge('repeated_from_other_app')
     end
 
+    parts.each { |part| note_refusal(part, 'invalid_signature') unless accepted_webhooks.accepted?(part) }
     InboundWebhooks::Reason.note(request.env, 'invalid_app_signature')
     head :unauthorized
   end
@@ -73,7 +76,18 @@ class Webhooks::WhatsappUnifiedController < ActionController::API
   # without an app secret never vouches for a later copy.
   def accept(part)
     enqueue(part)
-    accepted_webhooks.remember(part) if signature_valid?(part.channel)
+    signed = signature_valid?(part.channel)
+    accepted_webhooks.remember(part) if signed
+    Whatsapp::WebhookActivity.new(part.channel).record_accepted(part.field, signed: signed)
+  end
+
+  def refuse(part, reason)
+    log_part("rejected: #{reason.tr('_', ' ')}", part)
+    note_refusal(part, reason)
+  end
+
+  def note_refusal(part, reason)
+    Whatsapp::WebhookActivity.new(part.channel).record_refused(reason, part.field) if part.channel.present?
   end
 
   def accepted_webhooks
@@ -84,7 +98,10 @@ class Webhooks::WhatsappUnifiedController < ActionController::API
     Whatsapp::UnifiedWebhookRouter.new(meta_payload).parts.select do |part|
       reason = ignore_reason(part.channel) || connection_ignore_reason(part)
       @ignore_reason ||= reason
-      log_part("ignored: #{reason.tr('_', ' ')}", part) if reason
+      if reason
+        log_part("ignored: #{reason.tr('_', ' ')}", part)
+        note_refusal(part, reason)
+      end
       reason.nil?
     end
   end

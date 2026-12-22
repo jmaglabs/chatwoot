@@ -172,6 +172,33 @@ RSpec.describe 'Webhooks::WhatsappUnifiedController', type: :request do
       expect(Webhooks::WhatsappEventsJob).not_to have_received(:perform_later)
     end
 
+    describe 'activity for the Verificar webhook check' do
+      let(:activity) { Whatsapp::WebhookActivity.new(channel_a).read }
+
+      before { Redis::Alfred.delete(format(Redis::Alfred::WHATSAPP_WEBHOOK_ACTIVITY, channel_id: channel_a.id)) }
+
+      it 'remembers the last accepted webhook of the inbox' do
+        body = payload_with({ id: 'waba-a', changes: [change_for(channel_a, field: 'messages')] }).to_json
+
+        post_unified(body, signature: signature_for(body, secret_a))
+
+        expect(activity[:last_event]).to include(field: 'messages', signed: true)
+        expect(activity[:last_failure]).to be_nil
+      end
+
+      it 'remembers a refused webhook with an invalid signature, without the content' do
+        value = { messages: [{ id: 'wamid.x', text: { body: 'segredo' } }] }
+        body = payload_with({ id: 'waba-a', changes: [change_for(channel_a, value: value)] }).to_json
+
+        post_unified(body, signature: 'sha256=invalid')
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(activity[:last_event]).to be_nil
+        expect(activity[:last_failure]).to include(reason: 'invalid_signature', field: 'messages')
+        expect(activity.to_s).not_to include('segredo')
+      end
+    end
+
     # Two Meta apps subscribed to the same WhatsApp account: both send every event, each with its own signature.
     describe 'copy sent by another Meta app' do
       let(:change) { change_for(channel_a, value: { messages: [{ id: 'wamid.copy', type: 'text', text: { body: 'Olá, ação' } }] }) }

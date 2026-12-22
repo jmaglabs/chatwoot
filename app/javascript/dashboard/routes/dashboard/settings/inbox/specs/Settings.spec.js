@@ -122,11 +122,51 @@ describe('Inbox Settings', () => {
   });
 
   it('names the last tab "Conexão e segurança" when the channel has connection data', () => {
-    const withHealth = tabContext({ healthSectionKey: 'whatsapp-health' });
+    const withHealth = tabContext({ healthSectionKey: 'twilio-health' });
     expect(withHealth.tabs.at(-1)).toEqual({
       key: 'configuration',
       name: 'INBOX_MGMT.TABS.CONNECTION',
     });
+  });
+
+  it('adds the "Perfil" tab after Geral only on WhatsApp Cloud inboxes', () => {
+    const cloud = { isAWhatsAppCloudChannel: true };
+    const context = tabContext(cloud);
+    context.showProfileTab = Settings.computed.showProfileTab.call(context);
+    context.tabs = Settings.computed.tabs.call(context);
+
+    expect(keysOf(context).slice(0, 2)).toEqual(['inbox-settings', 'profile']);
+    expect(context.tabs[1].name).toBe('INBOX_MGMT.TABS.PROFILE');
+    expect(keysOf(tabContext())).not.toContain('profile');
+
+    context.selectedTabKey = 'profile';
+    expect(Settings.computed.tabSections.call(context)).toEqual([
+      {
+        id: 'business-profile',
+        label: 'INBOX_MGMT.TAB_SECTIONS.BUSINESS_PROFILE',
+      },
+      { id: 'account-health', label: 'INBOX_MGMT.TAB_SECTIONS.HEALTH' },
+    ]);
+    context.selectedTabIndex = 1;
+    expect(Settings.computed.tabIntro.call(context)).toEqual({
+      title: 'INBOX_MGMT.TABS.PROFILE',
+      description: 'INBOX_MGMT.TAB_INTRO.PROFILE',
+    });
+  });
+
+  it('keeps the WhatsApp Cloud health out of "Conexão e segurança" and adds Verificar webhook there', () => {
+    const context = tabContext({
+      isAWhatsAppCloudChannel: true,
+      shouldShowWhatsAppConfiguration: true,
+      showConnectionSection: true,
+    });
+    context.healthSectionKey = Settings.computed.healthSectionKey.call(context);
+    context.showWebhookCheck = Settings.computed.showWebhookCheck.call(context);
+    context.selectedTabKey = 'configuration';
+
+    expect(
+      Settings.computed.tabSections.call(context).map(item => item.id)
+    ).toEqual(['connection', 'webhook-check', 'crm-send-guards']);
   });
 
   it('adds the pre-chat form on the website chat and the calls tab where there are calls', () => {
@@ -275,7 +315,7 @@ describe('Inbox Settings', () => {
       expect(TAB_ALIASES).toEqual({
         'business-hours': 'auto-messages',
         'bot-configuration': 'collaborators',
-        'whatsapp-health': 'configuration',
+        'whatsapp-health': 'profile',
         'twilio-health': 'configuration',
         'crm-send-guards': 'configuration',
       });
