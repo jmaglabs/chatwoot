@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils';
+import { enableAutoUnmount, shallowMount } from '@vue/test-utils';
 import { nextTick, ref } from 'vue';
 import ConversationHeader from '../ConversationHeader.vue';
 import ConversationCallMenu from '../ConversationCallMenu.vue';
@@ -8,6 +8,10 @@ const mockWidth = ref(0);
 const mockOneLine = ref(false);
 const mockChat = ref({});
 let mockRouteName = 'inbox_conversation';
+const mockPush = vi.fn();
+const mockDispatch = vi.fn(() => Promise.resolve());
+const mockCan = vi.fn(() => true);
+const me = { id: 7, account_id: 1, name: 'Agente [TESTE]' };
 
 vi.mock('@vueuse/core', async importOriginal => ({
   ...(await importOriginal()),
@@ -23,6 +27,7 @@ vi.mock('../MoreActions.vue', () => ({
 }));
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: {}, name: mockRouteName }),
+  useRouter: () => ({ push: mockPush }),
 }));
 vi.mock('vuex', async importOriginal => ({
   ...(await importOriginal()),
@@ -33,7 +38,9 @@ vi.mock('vuex', async importOriginal => ({
       'contacts/getContact': () => ({ name: 'Cliente Fictícia' }),
       'inboxes/getInbox': () => ({ id: 3 }),
       'inboxes/getInboxes': [{ id: 3 }],
+      getCurrentUser: me,
     },
+    dispatch: mockDispatch,
   }),
 }));
 vi.mock('dashboard/composables/useInbox', () => ({
@@ -45,9 +52,19 @@ vi.mock('dashboard/composables/useSessionVerification', () => ({
 vi.mock('dashboard/composables/useNarrowTouchScreen', () => ({
   useNarrowTouchScreen: () => ref(false),
 }));
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: mockCan }),
+}));
+vi.mock('dashboard/composables', async importOriginal => ({
+  ...(await importOriginal()),
+  useAlert: vi.fn(),
+}));
 vi.mock('dashboard/composables/useUISettings', () => ({
   useUISettings: () => ({ uiSettings: ref({}), updateUISettings: vi.fn() }),
 }));
+
+// A header left on the page would also take the keys of the next test
+enableAutoUnmount(afterEach);
 
 const mountHeader = async ({ width, oneLine = false, chat = {} }) => {
   mockWidth.value = width;
@@ -142,5 +159,90 @@ describe('ConversationHeader way back', () => {
     expect(
       backUrl({ name: 'inbox_conversation', from: '/app/accounts/1/calls' })
     ).toBe('/app/accounts/1/dashboard');
+  });
+});
+
+describe('ConversationHeader keys', () => {
+  const press = (key, target = document.body) =>
+    target.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    );
+  const mountWith = (meta = {}) => {
+    mockWidth.value = 700;
+    mockChat.value = {
+      id: 42,
+      status: 'open',
+      meta: { sender: { id: 5 }, ...meta },
+    };
+    return shallowMount(ConversationHeader, {
+      props: { chat: mockChat.value },
+      global: { mocks: { $t: key => key } },
+      attachTo: document.body,
+    });
+  };
+  let wrapper;
+
+  beforeEach(() => {
+    mockPush.mockClear();
+    mockDispatch.mockClear();
+    mockCan.mockReturnValue(true);
+  });
+  afterEach(() => {
+    document.body.innerHTML = '';
+    mockRouteName = 'inbox_conversation';
+  });
+
+  it('goes back to the list on Escape', () => {
+    wrapper = mountWith();
+    press('Escape');
+    expect(mockPush).toHaveBeenCalledWith('/app/accounts/1/dashboard');
+  });
+
+  it('stays while the cursor is in the reply box', () => {
+    wrapper = mountWith();
+    document.body.insertAdjacentHTML('beforeend', '<textarea></textarea>');
+    const field = document.querySelector('textarea');
+    field.focus();
+    press('Escape', field);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('stays out of pages that are not a conversation', () => {
+    mockRouteName = 'search';
+    wrapper = mountWith();
+    press('Escape');
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('assigns the conversation to me on F2', () => {
+    wrapper = mountWith();
+    press('F2');
+    expect(mockDispatch).toHaveBeenCalledWith('assignAgent', {
+      conversationId: 42,
+      agentId: 7,
+      assigneeType: 'User',
+    });
+  });
+
+  it('takes it from the AI, but from a person only with the right to assign', () => {
+    wrapper = mountWith({ assignee: { id: 3 }, assignee_type: 'AiAgent' });
+    mockCan.mockReturnValue(false);
+    press('F2');
+    expect(mockDispatch).toHaveBeenCalledWith(
+      'assignAgent',
+      expect.objectContaining({ agentId: 7 })
+    );
+    wrapper.unmount();
+    mockDispatch.mockClear();
+
+    wrapper = mountWith({ assignee: { id: 3 }, assignee_type: 'User' });
+    press('F2');
+    expect(mockDispatch).not.toHaveBeenCalled();
+  });
+
+  it('does nothing on F2 when the conversation is already mine', () => {
+    wrapper = mountWith({ assignee: { id: 7 }, assignee_type: 'User' });
+    press('F2');
+    expect(mockDispatch).not.toHaveBeenCalled();
   });
 });

@@ -724,6 +724,13 @@ export default {
     );
     emitter.on(BUS_EVENTS.ATTACH_CANNED_FILES, this.attachCannedFiles);
   },
+  beforeUnmount() {
+    // Leaving the conversation (Escape, the back button) keeps what was typed,
+    // also within the half second before the autosave.
+    if (this.draftConversationId) {
+      this.saveDraft(this.draftConversationId, this.draftReplyMode);
+    }
+  },
   unmounted() {
     document.removeEventListener('paste', this.onPaste);
     emitter.off(BUS_EVENTS.TOGGLE_REPLY_TO_MESSAGE, this.onReplyToMessage);

@@ -1,4 +1,5 @@
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
+import { useFunctionKeys } from 'dashboard/composables/useFunctionKeys';
 import { useRoute, useRouter } from 'vue-router';
 
 export function useSidebarKeyboardShortcuts(toggleShortcutModalFn) {
@@ -34,6 +35,11 @@ export function useSidebarKeyboardShortcuts(toggleShortcutModalFn) {
       action: () => navigateToRoute('agent_list'),
     },
   };
+
+  useFunctionKeys({
+    F1: () => toggleShortcutModalFn(true),
+    F3: () => navigateToRoute('search'),
+  });
 
   return useKeyboardEvents(keyboardEvents);
 }

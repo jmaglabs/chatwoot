@@ -1,13 +1,18 @@
-import { flushPromises, shallowMount } from '@vue/test-utils';
+import {
+  enableAutoUnmount,
+  flushPromises,
+  shallowMount,
+} from '@vue/test-utils';
 import { createStore } from 'vuex';
 import { ref } from 'vue';
 import ChatList from '../ChatList.vue';
 import ConversationList from '../ConversationList.vue';
 
+const mockPush = vi.hoisted(() => vi.fn());
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
   useRoute: () => ({ name: 'home', params: { accountId: 1 }, query: {} }),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: mockPush, replace: vi.fn() }),
 }));
 vi.mock('dashboard/composables/useUISettings', () => ({
   useUISettings: () => ({ uiSettings: ref({}) }),
@@ -41,7 +46,10 @@ const chat = (id, channel) => ({
 
 const FOLDER = { id: 9, name: 'Pasta', query: { payload: [] } };
 
-const listedIds = async (chats, props = {}) => {
+// A list left on the page would also take F6 in the next test
+enableAutoUnmount(afterEach);
+
+const mountList = async (chats, props = {}) => {
   const byFilter = () => chats;
   const store = createStore({
     getters: {
@@ -85,6 +93,11 @@ const listedIds = async (chats, props = {}) => {
     global: { plugins: [store], mocks: { $t: key => key } },
   });
   await flushPromises();
+  return wrapper;
+};
+
+const listedIds = async (chats, props = {}) => {
+  const wrapper = await mountList(chats, props);
   return wrapper
     .findComponent(ConversationList)
     .props('conversationList')
@@ -116,5 +129,34 @@ describe('ChatList', () => {
     expect(await listedIds(chats, { conversationType: 'webmail' })).toEqual([
       3,
     ]);
+  });
+});
+
+describe('ChatList and the F6 key', () => {
+  const pressF6 = () =>
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'F6',
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+
+  beforeEach(() => mockPush.mockClear());
+
+  it('opens the next conversation with unread messages', async () => {
+    const read = { ...chat(1, 'Channel::Whatsapp'), unread_count: 0 };
+    await mountList([read, chat(4, 'Channel::WebWidget')]);
+    pressF6();
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush.mock.calls[0][0]).toMatch(/conversations\/4$/);
+  });
+
+  it('stays when nothing is unread', async () => {
+    await mountList([{ ...chat(1, 'Channel::Whatsapp'), unread_count: 0 }]);
+    pressF6();
+
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

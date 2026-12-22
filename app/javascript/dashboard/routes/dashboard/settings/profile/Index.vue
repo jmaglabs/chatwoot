@@ -23,6 +23,11 @@ import MfaSettingsCard from './MfaSettingsCard.vue';
 import ActiveSessions from './ActiveSessions.vue';
 import Policy from 'dashboard/components/policy.vue';
 import RadioCard from 'dashboard/components-next/radioCard/RadioCard.vue';
+import ToggleSwitch from 'dashboard/components-next/switch/Switch.vue';
+import {
+  FUNCTION_KEYS_DISABLED_SETTING,
+  areFunctionKeysEnabled,
+} from 'dashboard/helper/functionKeys';
 import {
   ROLES,
   CONVERSATION_PERMISSIONS,
@@ -38,6 +43,7 @@ export default {
     Policy,
     UserBasicDetails,
     RadioCard,
+    ToggleSwitch,
     ChangePassword,
     NotificationPreferences,
     AudioNotifications,
@@ -47,13 +53,15 @@ export default {
     BaseSettingsHeader,
   },
   setup() {
-    const { isEditorHotKeyEnabled, updateUISettings } = useUISettings();
+    const { uiSettings, isEditorHotKeyEnabled, updateUISettings } =
+      useUISettings();
     const { currentFontSize, updateFontSize } = useFontSize();
     const { replaceInstallationName } = useBranding();
 
     return {
       currentFontSize,
       updateFontSize,
+      uiSettings,
       isEditorHotKeyEnabled,
       updateUISettings,
       replaceInstallationName,
@@ -118,6 +126,9 @@ export default {
       return this.replaceInstallationName(
         this.$t('PROFILE_SETTINGS.FORM.ACCESS_TOKEN.NOTE')
       );
+    },
+    functionKeysEnabled() {
+      return areFunctionKeysEnabled(this.uiSettings);
     },
     isMfaEnabled() {
       return parseBoolean(window.chatwootConfig?.isMfaEnabled);
@@ -206,6 +217,12 @@ export default {
       );
       this.updateUISettings({ editor_message_key: key });
       useAlert(this.$t('PROFILE_SETTINGS.FORM.SEND_MESSAGE.UPDATE_SUCCESS'));
+    },
+    toggleFunctionKeys() {
+      this.updateUISettings({
+        [FUNCTION_KEYS_DISABLED_SETTING]: this.functionKeysEnabled,
+      });
+      useAlert(this.$t('PROFILE_SETTINGS.FORM.FUNCTION_KEYS.UPDATE_SUCCESS'));
     },
     async onCopyToken(value) {
       if (!this.apiAndWebhooksEnabled) return;
@@ -312,6 +329,28 @@ export default {
             class="hidden object-cover w-full dark:block"
           />
         </RadioCard>
+      </div>
+    </SectionLayout>
+    <SectionLayout
+      with-border
+      :title="$t('PROFILE_SETTINGS.FORM.FUNCTION_KEYS.TITLE')"
+      :description="$t('PROFILE_SETTINGS.FORM.FUNCTION_KEYS.NOTE')"
+    >
+      <div
+        data-testid="function-keys-setting"
+        class="flex items-center justify-between gap-4"
+      >
+        <span
+          id="function-keys-setting-label"
+          class="text-body-main text-n-slate-12"
+        >
+          {{ $t('PROFILE_SETTINGS.FORM.FUNCTION_KEYS.LABEL') }}
+        </span>
+        <ToggleSwitch
+          :model-value="functionKeysEnabled"
+          aria-labelledby="function-keys-setting-label"
+          @update:model-value="toggleFunctionKeys"
+        />
       </div>
     </SectionLayout>
     <SectionLayout

@@ -35,6 +35,12 @@
           }
         }
       },
+      "FUNCTION_KEYS": {
+        "TITLE": "Function keys",
+        "NOTE": "F1 to F10 do common tasks of the conversation (F1 shows the list). They never send a message. On a Mac you may need to hold fn.",
+        "LABEL": "Use the keys F1 to F10",
+        "UPDATE_SUCCESS": "Your settings have been updated successfully"
+      },
       "INTERFACE_SECTION": {
         "TITLE": "Interface",
         "NOTE": "Customize the look and feel of your Chatwoot dashboard.",
@@ -1061,7 +1067,27 @@
       "GO_TO_SETTINGS": "Go to Settings",
       "SWITCH_TO_PRIVATE_NOTE": "Switch to Private Note",
       "SWITCH_TO_REPLY": "Switch to Reply",
-      "TOGGLE_SNOOZE_DROPDOWN": "Toggle snooze dropdown"
+      "TOGGLE_SNOOZE_DROPDOWN": "Toggle snooze dropdown",
+      "LEAVE_CONVERSATION": "Leave the conversation"
+    },
+    "FUNCTION_KEYS": {
+      "TITLE": "Function keys",
+      "MAC_NOTE": "On a Mac, hold fn with the F key, or turn on \"Use F1, F2, etc. keys as standard function keys\" in System Settings > Keyboard.",
+      "OFF_NOTE": "The function keys are turned off. Turn them on in Profile settings.",
+      "ESC_NOTE": "Closes what is open first. With the cursor in the reply box, the first Esc leaves the box and the next one leaves the conversation. The draft stays.",
+      "ALREADY_YOURS": "This conversation is already assigned to you",
+      "NO_UNREAD": "No unread conversations in this list",
+      "KEYS": {
+        "SHORTCUTS": "View the shortcuts",
+        "ASSIGN_TO_ME": "Assign to me",
+        "SEARCH": "Search",
+        "RESOLVE_OR_REOPEN": "Resolve or reopen",
+        "NEXT_UNREAD": "Next unread conversation",
+        "TOGGLE_REPLY_MODE": "Switch Reply / Private note",
+        "GIVE_BACK_TO_AI": "Give back to the AI",
+        "QUICK_REPLIES": "Canned responses",
+        "CALL": "Call (opens the menu)"
+      }
     }
   },
   "ASSIGNMENT_POLICY": {
