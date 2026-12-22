@@ -175,7 +175,7 @@ RSpec.describe 'Leads > Buscar empresas API', type: :request do
 
   describe 'permissions' do
     it 'lets who only sees contacts search, but not create leads' do
-      use_role(agent, %w[contact_view])
+      use_role(agent, %w[conversation_participating_manage contact_view])
 
       get path, headers: agent.create_new_auth_token, as: :json
       expect(response).to have_http_status(:ok)
