@@ -57,6 +57,7 @@
       "TELEGRAM": "Telegram",
       "LINE": "LINE",
       "SMS": "SMS",
+      "TWILIO_VOICE": "Ligações (Twilio)",
       "TIKTOK": "TikTok",
       "TWITTER": "X (Twitter)"
     },
