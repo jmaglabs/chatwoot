@@ -22,7 +22,9 @@ vi.mock('vue-i18n', () => ({
   }),
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
-  useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
+  useAccount: () => ({
+    accountScopedRoute: (name, params, query) => ({ name, params, query }),
+  }),
 }));
 
 // Fictional data only.
@@ -56,7 +58,16 @@ const aiSettings = ({
 const mountField = (form, settings = aiSettings()) =>
   mount(AiAgentWebSearch, {
     props: { modelValue: form, aiSettings: settings },
-    global: { stubs: { 'router-link': { template: '<a><slot /></a>' } } },
+    global: {
+      stubs: {
+        // The link says which tab of Configurações da IA it opens.
+        'router-link': {
+          props: ['to'],
+          template:
+            '<a :data-name="to.name" :data-tab="to.query?.tab"><slot /></a>',
+        },
+      },
+    },
   });
 const has = (wrapper, testId) =>
   wrapper.find(`[data-testid="${testId}"]`).exists();
@@ -138,6 +149,12 @@ describe('web search of one agent', () => {
       wrapper.get('[data-testid="ai-agent-web-search-problem"]').text()
     ).toContain('CRM_AI_AGENTS.WEB_SEARCH.ACCOUNT_OFF');
     expect(has(wrapper, 'ai-agent-web-search-link')).toBe(true);
+    expect(
+      wrapper.get('[data-testid="ai-agent-web-search-link"]').attributes()
+    ).toMatchObject({
+      'data-name': 'settings_ai',
+      'data-tab': 'web',
+    });
   });
 
   it('warns when no service has a key on', () => {

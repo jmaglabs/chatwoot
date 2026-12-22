@@ -11,8 +11,8 @@ import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 // Integrações > Serper.dev: the account's Serper key (Google results and Google
 // Maps places), its monthly search limit and the searches of this month. One
 // key per account, kept encrypted; the same key serves the team and the AI
-// (Prospector and web search of the agents). It is the same record shown in
-// Configurações da IA > Integrações de pesquisa na web.
+// (Prospector and web search of the agents). This is the only place to manage
+// it: Configurações da IA > Pesquisa na web only links here.
 const PROVIDER = 'serper';
 const { t } = useI18n();
 

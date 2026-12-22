@@ -1,4 +1,4 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils';
 import AgentDefaults from '../AgentDefaults.vue';
 import WebSearchSettings from '../WebSearchSettings.vue';
 import WebSearchKeyCard from '../WebSearchKeyCard.vue';
@@ -15,6 +15,11 @@ vi.mock('vue-i18n', () => ({
   }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: alert }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    accountScopedRoute: (name, params, query) => ({ name, params, query }),
+  }),
+}));
 vi.mock('dashboard/api/crmAi', () => ({
   default: {
     updateSettings: vi.fn(),
@@ -78,7 +83,9 @@ const mountSettings = (settings = {}, providers = []) =>
       settings: { ...SETTINGS, ...settings },
       webSearch: webSearch(providers),
     },
-    global: { stubs: { Icon: true, Spinner: true } },
+    global: {
+      stubs: { Icon: true, Spinner: true, RouterLink: RouterLinkStub },
+    },
   });
 const mountCard = (provider, props = {}) =>
   mount(WebSearchKeyCard, {
@@ -116,6 +123,42 @@ describe('web search of the account', () => {
     expect(options(get(wrapper, 'ai-web-search-main'))).toEqual([
       { value: '', disabled: false },
     ]);
+  });
+
+  it('only links the Serper key, which is managed in Integrações', () => {
+    const wrapper = mountSettings({ web_search_provider: 'serper' }, [
+      withKey('serper'),
+    ]);
+    // No second key card: the key is added, replaced and limited in one place.
+    expect(has(wrapper, 'ai-web-search-serper')).toBe(false);
+    expect(wrapper.findAllComponents(WebSearchKeyCard)).toHaveLength(5);
+    const row = get(wrapper, 'ai-web-search-elsewhere-serper');
+    expect(get(row, 'ai-web-search-elsewhere-state').text()).toBe(
+      'CRM_AI.WEB_SEARCH.KEY.ON'
+    );
+    expect(get(row, 'ai-web-search-role').text()).toBe(
+      'CRM_AI.WEB_SEARCH.MAIN_TAG'
+    );
+    expect(row.findComponent(RouterLinkStub).props('to')).toMatchObject({
+      name: 'settings_integrations_serper',
+    });
+    expect(row.findAll('input, button')).toHaveLength(0);
+    // Serper stays a choice of main or reserve service.
+    expect(
+      options(get(wrapper, 'ai-web-search-main')).map(item => item.value)
+    ).toEqual(['', 'serper']);
+  });
+
+  it('says when the linked Serper key is missing or off', () => {
+    expect(get(mountSettings(), 'ai-web-search-elsewhere-state').text()).toBe(
+      'CRM_AI.WEB_SEARCH.ELSEWHERE.NO_KEY'
+    );
+    expect(
+      get(
+        mountSettings({}, [withKey('serper', { enabled: false })]),
+        'ai-web-search-elsewhere-state'
+      ).text()
+    ).toBe('CRM_AI.WEB_SEARCH.KEY.OFF');
   });
 
   it('says which services are ready and tags the main and the reserve', () => {
