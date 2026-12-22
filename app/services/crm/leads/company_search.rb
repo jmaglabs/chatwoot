@@ -149,13 +149,20 @@ class Crm::Leads::CompanySearch
     url = url.to_s.strip
     uri = URI.parse(url.match?(%r{\A[a-z]+://}i) ? url : "http://#{url}")
     host = uri.host.to_s.downcase.delete_prefix('www.').presence
-    shared = host && SHARED_HOSTS.find { |shared_host| host == shared_host || host.end_with?(".#{shared_host}") }
+    shared = shared_host(host)
     return host unless shared
 
     path = uri.path.to_s.downcase.sub(%r{/+\z}, '').presence
     path && "#{shared}#{path}"
   rescue URI::InvalidURIError
     nil
+  end
+
+  # m.facebook.com and facebook.com are the same shared site.
+  def shared_host(host)
+    return if host.nil?
+
+    SHARED_HOSTS.find { |shared| host == shared || host.end_with?(".#{shared}") }
   end
 
   def clean_query(query)
