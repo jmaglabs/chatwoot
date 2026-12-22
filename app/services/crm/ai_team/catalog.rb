@@ -5,14 +5,16 @@
 # available:  the agent is already part of this version; the others show on the
 #             settings screen as "Em breve" and the Central does not route to them.
 # acts:       it proposes or runs actions (autonomy applies); false = read only.
+# suggests:   with acts false, it lists what to do and opens the screens, but
+#             changes nothing (the settings show "Só sugere" instead of the levels).
 module Crm::AiTeam::Catalog
   AGENTS = {
     'analyst' => { permission: 'report_manage', available: true, acts: false },
     'prospector' => { permission: 'contact_edit', available: true, acts: true },
     'qualifier' => { permission: 'contact_edit', available: false, acts: true },
-    'supervisor' => { permission: 'attendance_view', available: false, acts: true },
-    'organizer' => { permission: 'contact_edit', available: false, acts: true },
-    'trainer' => { permission: 'administrator', available: false, acts: true }
+    'supervisor' => { permission: 'attendance_view', available: true, acts: false, suggests: true },
+    'organizer' => { permission: 'contact_edit', available: true, acts: false, suggests: true },
+    'trainer' => { permission: 'administrator', available: true, acts: false, suggests: true }
   }.freeze
 
   module_function

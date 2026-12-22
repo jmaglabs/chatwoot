@@ -7,6 +7,8 @@ RSpec.describe Crm::AiTeam::Router do
     expect(described_class.pick('Quem está esperando na fila?')).to eq('supervisor')
     expect(described_class.pick('Tem contatos duplicados?')).to eq('organizer')
     expect(described_class.pick('O que a IA não soube responder?')).to eq('trainer')
+    expect(described_class.pick('O que os clientes mais perguntam?')).to eq('trainer')
+    expect(described_class.pick('Quais as dúvidas mais frequentes?')).to eq('trainer')
   end
 
   it 'sends anything else to the Analista' do

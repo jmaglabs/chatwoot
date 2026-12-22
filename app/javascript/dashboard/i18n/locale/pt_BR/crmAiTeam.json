@@ -110,7 +110,8 @@
       },
       "SAVE": "Salvar",
       "SAVED": "Agente salvo.",
-      "COST": "As respostas usam a chave de IA da conta (Configurações > Agentes de IA) e contam no limite mensal de uso da IA."
+      "COST": "As respostas usam a chave de IA da conta (Configurações > Agentes de IA) e contam no limite mensal de uso da IA.",
+      "SUGGEST_ONLY": "Só sugere: lista o que achou e abre a tela certa; quem muda é uma pessoa."
     },
     "ACTIVITY": {
       "TITLE": "Registro de atividades",
@@ -143,6 +144,9 @@
       "HIDE_LIST": "Esconder lista",
       "CREATED": "Nenhum lead novo criado. | 1 lead criado. | {count} leads criados.",
       "DECIDED_BY": "decidido por {name}"
-    }
+    },
+    "EXAMPLE_SUPERVISOR": "Quem está esperando na fila agora?",
+    "EXAMPLE_ORGANIZER": "Tem contatos duplicados ou cartões parados?",
+    "EXAMPLE_TRAINER": "O que os clientes mais perguntam?"
   }
 }

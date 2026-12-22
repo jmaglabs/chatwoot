@@ -8,7 +8,8 @@ module Crm::AiTeam::Router
     ['qualifier', /qualifi[cq]|enriquec|primeiro contato|\bnota (do|dos|de) leads?\b|temperatura (do|dos) leads?/i],
     ['supervisor', /\bfila\b|esperando|aguardando|sem resposta|atrasad|distribu|sobrecarreg|\bsla\b/i],
     ['organizer', /duplicad|repetid|incomplet|cadastros?|parad[oa]s?|organiz|limp(ar|eza)|juntar contatos/i],
-    ['trainer', /treina|base de conhecimento|conhecimento|respostas? r[aá]pidas?|n[aã]o soube|aprender/i]
+    ['trainer', /treina|conhecimento|respostas?\ r[aá]pidas?|n[aã]o\ soube|aprender|\bfaq\b|mais\ perguntam|
+                 (perguntas?|d[uú]vidas?)\ (mais\ )?(frequentes|comuns)/ix]
   ].freeze
   DEFAULT = 'analyst'.freeze
 

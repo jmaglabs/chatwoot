@@ -2,7 +2,9 @@ import {
   agentNameKey,
   decisionOf,
   isKnownAction,
+  itemDetails,
   leadDetails,
+  listsOf,
   markDecision,
   keyOf,
   mergeMessages,
@@ -86,5 +88,29 @@ describe('Equipe de IA helpers', () => {
       })
     ).toBe('+5521966777001 · Rua A, 1');
     expect(leadDetails({})).toBe('');
+  });
+
+  it('prefers the own detail of an item of a list', () => {
+    expect(itemDetails({ name: '#12', detail: 'Site · há 3 h' })).toBe(
+      'Site · há 3 h'
+    );
+    expect(itemDetails({ name: '[TESTE] A', phone: '+5521966777001' })).toBe(
+      '+5521966777001'
+    );
+    expect(itemDetails(null)).toBe('');
+  });
+
+  it('finds every list of an answer with its place among the buttons', () => {
+    const actions = [
+      { type: 'list', label: 'A', items: [] },
+      { type: 'link', label: 'B', route: 'x' },
+      { type: 'list', label: 'C', items: [{ name: 'c' }] },
+      { type: 'list', label: 'D' },
+    ];
+    expect(listsOf(actions).map(({ label, index }) => [label, index])).toEqual([
+      ['A', 0],
+      ['C', 2],
+    ]);
+    expect(listsOf(null)).toEqual([]);
   });
 });

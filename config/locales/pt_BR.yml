@@ -1147,6 +1147,93 @@ pt_BR:
         provider_missing: 'Ainda não há chave de IA configurada (Configurações > Agentes de IA), então não consigo responder aqui.'
         over_budget: 'O limite mensal de IA da conta foi atingido, então não consigo responder aqui.'
         failed: 'A IA não respondeu desta vez. Tente de novo daqui a pouco.'
+    waited:
+      minutes:
+        zero: 'agora'
+        one: 'há 1 min'
+        other: 'há %{count} min'
+      hours:
+        one: 'há 1 h'
+        other: 'há %{count} h'
+      days:
+        one: 'há 1 dia'
+        other: 'há %{count} dias'
+    supervisor:
+      queue_empty: '**Fila:** ninguém esperando uma pessoa agora.'
+      queue:
+        one: '**Fila:** 1 conversa esperando uma pessoa (%{handoffs} passadas pela IA, %{cases} com caso aberto).'
+        other: '**Fila:** %{count} conversas esperando uma pessoa (%{handoffs} passadas pela IA, %{cases} com caso aberto).'
+      oldest: '- Quem espera há mais tempo: conversa #%{id}, %{wait}.'
+      late_none: '- **Atrasadas:** nenhum cliente esperando há mais de %{hours} h.'
+      late:
+        one: '- **Atrasadas:** 1 conversa com cliente esperando há mais de %{hours} h (%{very_late} há mais de %{very_hours} h).'
+        other: '- **Atrasadas:** %{count} conversas com cliente esperando há mais de %{hours} h (%{very_late} há mais de %{very_hours} h).'
+      late_people: 'Com mais atrasadas: %{list}.'
+      ai_ok: '- **IA:** nenhuma falha nas últimas 24 h.'
+      ai_failures: '- **IA nas últimas 24 h:** %{handoffs} conversas passadas por falha (%{reasons}) e %{errors} erros do provedor.'
+      followups: '- **Follow-ups:** %{late} atrasados para sair e %{failed} com falha nas últimas 24 h.'
+      next_step:
+        very_late: 'Próximo passo: responda primeiro quem espera há mais de um dia; abra a lista abaixo.'
+        queue: 'Próximo passo: abra a Fila e assuma as conversas mais antigas.'
+        late: 'Próximo passo: abra a aba Atrasadas e responda os clientes que esperam.'
+        ai: 'Próximo passo: confira as conversas que a IA passou e a configuração da IA.'
+        followups: 'Próximo passo: abra os Follow-ups e veja os que não saíram.'
+        all_good: 'Tudo em dia no atendimento agora.'
+      actions:
+        open_queue: 'Abrir a Fila'
+        open_late: 'Abrir Atrasadas'
+        open_followups: 'Abrir Follow-ups'
+        oldest: 'Ver quem espera há mais tempo'
+    organizer:
+      all_good: 'Nada para arrumar agora: sem contatos repetidos, sem cadastros incompletos e sem cartões parados há %{days} dias.'
+      title: '**O que arrumar no CRM**'
+      repeated_none: '- **Repetidos:** nenhum contato repetido encontrado.'
+      repeated: '- **Repetidos:** %{phones} grupos com o mesmo celular (com e sem o 9) e %{names} grupos com o mesmo nome completo, para conferir.'
+      incomplete_none: '- **Incompletos:** nenhum cadastro incompleto.'
+      incomplete: '- **Incompletos:** %{leads} leads sem telefone nem e-mail e %{unnamed} contatos sem nome.'
+      stalled_none: '- **Parados:** nenhum cartão aberto parado há %{days} dias ou mais.'
+      stalled:
+        one: '- **Parados:** 1 cartão aberto sem mudar de etapa há %{days} dias ou mais (o mais antigo mudou %{oldest}).'
+        other: '- **Parados:** %{count} cartões abertos sem mudar de etapa há %{days} dias ou mais (o mais antigo mudou %{oldest}).'
+      safe: 'Só listo e sugiro: nada foi mesclado, apagado ou movido.'
+      next_step:
+        phones: 'Próximo passo: abra os repetidos e mescle os que forem a mesma pessoa.'
+        stalled: 'Próximo passo: abra os cartões parados e mova, ganhe ou perca cada um.'
+        incomplete: 'Próximo passo: complete os cadastros com telefone, e-mail ou nome.'
+        names: 'Próximo passo: confira se os nomes repetidos são a mesma pessoa.'
+      no_name: '(sem nome)'
+      contacts:
+        one: '1 contato'
+        other: '%{count} contatos'
+      actions:
+        repeated: 'Ver contatos repetidos'
+        incomplete: 'Ver cadastros incompletos'
+        stalled: 'Ver cartões parados'
+        open_contacts: 'Abrir Contatos'
+    trainer:
+      none: 'Nenhuma pergunta se repetiu em %{min} conversas ou mais nos últimos %{days} dias sem resposta pronta.'
+      title: '**Perguntas mais frequentes dos últimos %{days} dias sem resposta pronta**'
+      question:
+        one: '%{number}. "%{example}" (1 conversa). Sugestão de resposta rápida: /%{code}'
+        other: '%{number}. "%{example}" (%{count} conversas). Sugestão de resposta rápida: /%{code}'
+      covered:
+        one: '- 1 pergunta frequente já tem resposta rápida ou artigo na Base de conhecimento.'
+        other: '- %{count} perguntas frequentes já têm resposta rápida ou artigo na Base de conhecimento.'
+      ai_could_not_help:
+        one: '- A IA passou 1 conversa para pessoas por não saber responder nos últimos %{days} dias.'
+        other: '- A IA passou %{count} conversas para pessoas por não saber responder nos últimos %{days} dias.'
+      pending_suggestions:
+        one: '- 1 sugestão do aprendizado diário espera aprovação na Base de conhecimento.'
+        other: '- %{count} sugestões do aprendizado diário esperam aprovação na Base de conhecimento.'
+      next_step: 'Próximo passo: crie uma resposta rápida ou um artigo para as primeiras perguntas. Eu só sugiro; nada foi criado.'
+      next_step_none: 'Próximo passo: revise a Base de conhecimento e as Respostas rápidas quando houver perguntas novas.'
+      conversations:
+        one: '1 conversa'
+        other: '%{count} conversas'
+      actions:
+        open_canned: 'Abrir Respostas rápidas'
+        open_knowledge: 'Abrir Base de conhecimento'
+        questions: 'Ver perguntas frequentes'
   crm_ai_agents:
     errors:
       name_blank: 'Informe um nome para o agente de IA.'
