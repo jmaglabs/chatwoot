@@ -43,7 +43,6 @@ import ConversationFunnels from 'dashboard/routes/dashboard/crm/funnels/componen
 import ConversationFollowups from 'dashboard/routes/dashboard/crm/followups/components/ConversationFollowups.vue';
 import ConversationCases from 'dashboard/routes/dashboard/crm/components/ConversationCases.vue';
 import ContactAiMemory from 'dashboard/routes/dashboard/crm/components/ContactAiMemory.vue';
-import ContactOwner from 'dashboard/routes/dashboard/crm/components/ContactOwner.vue';
 
 const props = defineProps({
   conversationId: {
@@ -314,11 +313,6 @@ onMounted(() => {
                 <ConversationFollowups
                   v-if="isModuleOn(FEATURE_FLAGS.CRM_FOLLOWUPS)"
                   :conversation-id="conversationId"
-                  class="p-3"
-                />
-                <ContactOwner
-                  v-if="contactId"
-                  :contact-id="contactId"
                   class="p-3"
                 />
                 <ContactAiMemory

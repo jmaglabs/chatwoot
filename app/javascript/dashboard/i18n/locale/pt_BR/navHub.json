@@ -10,6 +10,11 @@
       "DESCRIPTION": "Tudo da venda: funis, contatos, leads e o que prepara a venda.",
       "SEE_ALL": "Ver tudo em CRM"
     },
+    "MARKETING": {
+      "TITLE": "Marketing",
+      "DESCRIPTION": "Tudo o que traz gente: anúncios, Meta e Google Ads, campanhas, captação e conteúdo.",
+      "SEE_ALL": "Ver tudo em Marketing"
+    },
     "AI": {
       "TITLE": "Agente de IA",
       "DESCRIPTION": "Tudo que define quem atende por você, e como acompanhar o que ele faz.",
@@ -38,7 +43,10 @@
       "YOUR_ACCOUNT": "Sua conta",
       "YOUR_COMPANY": "Sua empresa",
       "INTEGRATIONS": "Integrações",
-      "PRIVACY": "Privacidade"
+      "PRIVACY": "Privacidade",
+      "MARKETING_ADS": "Anúncios e conversões",
+      "MARKETING_CAMPAIGNS": "Campanhas",
+      "MARKETING_CAPTURE": "Captação e conteúdo"
     },
     "ITEMS": {
       "CONVERSATIONS": {
@@ -336,6 +344,10 @@
       "GOOGLE_ADS": {
         "TITLE": "Google Ads",
         "DESCRIPTION": "Login do Google e gasto dos anúncios."
+      },
+      "HELP_CENTER": {
+        "TITLE": "Central de Ajuda",
+        "DESCRIPTION": "Artigos públicos do seu portal de ajuda, com categorias e idiomas."
       }
     },
     "SIDEBAR": {

@@ -156,17 +156,6 @@ const keyboardEvents = {
     action: () => arrowDownButtonRef.value?.$el.click(),
     allowOnFocusedInput: true,
   },
-  'Alt+KeyE': {
-    action: async event => {
-      // Chrome on Windows treats Alt+E as a legacy shortcut for its own
-      // menu (Alt+E / Alt+F both open "Customize and control Google
-      // Chrome"). Without preventDefault, our resolve action still runs,
-      // but Chrome's menu also opens on top of it.
-      if (!canUpdate.value) return;
-      event.preventDefault();
-      onCmdResolveConversation();
-    },
-  },
   '$mod+Alt+KeyE': {
     action: async event => {
       if (!canUpdate.value) return;

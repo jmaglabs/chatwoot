@@ -1,12 +1,6 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useKbd } from 'dashboard/composables/utils/useKbd';
-import { useDetectKeyboardLayout } from 'dashboard/composables/useDetectKeyboardLayout';
-import {
-  LAYOUT_QWERTZ,
-  keysToModifyInQWERTZ,
-} from 'shared/helpers/KeyboardHelpers';
 import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -29,19 +23,6 @@ const props = defineProps({
 const emit = defineEmits(['open', 'goToLatest']);
 
 const { t } = useI18n();
-const keyboardLayout = ref(null);
-
-onMounted(async () => {
-  keyboardLayout.value = await useDetectKeyboardLayout();
-});
-
-// useKeyboardEvents adds Shift to these bindings on QWERTZ
-const shortcutFor = (binding, key) => {
-  const needsShift =
-    keyboardLayout.value === LAYOUT_QWERTZ && keysToModifyInQWERTZ.has(binding);
-  return useKbd([...(needsShift ? ['shift'] : []), 'alt', key]).value;
-};
-
 const actions = computed(() => [
   ...(props.canReply
     ? [
@@ -49,7 +30,6 @@ const actions = computed(() => [
           mode: REPLY_EDITOR_MODES.REPLY,
           icon: 'i-lucide-reply',
           label: props.replyLabel,
-          shortcut: shortcutFor('Alt+KeyL', 'l'),
         },
       ]
     : []),
@@ -57,7 +37,6 @@ const actions = computed(() => [
     mode: REPLY_EDITOR_MODES.NOTE,
     icon: 'i-lucide-lock',
     label: t('CONVERSATION.REPLYBOX.PRIVATE_NOTE'),
-    shortcut: shortcutFor('Alt+KeyP', 'p'),
   },
 ]);
 </script>
@@ -75,11 +54,6 @@ const actions = computed(() => [
     >
       <Icon :icon="action.icon" class="flex-shrink-0 size-4" />
       <span class="min-w-0 truncate">{{ action.label }}</span>
-      <kbd
-        class="flex-shrink-0 px-1 text-xs font-sans tracking-wide border rounded border-n-strong text-n-slate-11"
-      >
-        {{ action.shortcut }}
-      </kbd>
     </button>
     <NextButton
       v-if="hasLatest"

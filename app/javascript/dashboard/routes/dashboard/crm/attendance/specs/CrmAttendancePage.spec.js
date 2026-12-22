@@ -1445,6 +1445,53 @@ describe('Com a equipe', () => {
     ).toContain('CRM_ATTENDANCE.WHO.NO_TEXT');
   });
 
+  // A person answered without taking the conversation (nobody assigned): the
+  // handoff and the list say who has it, so the card shows "quem atende" too.
+  it('shows who took a conversation through an AI alert without being assigned', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(
+      teamResponse([
+        row({
+          id: 547,
+          contact_ai_blocked: true,
+          ai_paused_reason: 'manual',
+          taken_by_id: 5,
+          taken_by_name: 'Bruno',
+          taken_by_avatar_url: 'https://example.test/bruno.png',
+          taken_at: '2026-12-17T09:00:00Z',
+          last_customer_message: {
+            content: 'E aí?',
+            created_at: '2026-12-17T09:30:00Z',
+            sender_name: null,
+          },
+          handoff: handoff({
+            reason: 'manual',
+            status: 'acknowledged',
+            acknowledged_by_name: 'Bruno',
+            acknowledged_at: '2026-12-17T09:00:00Z',
+            pending_question: null,
+          }),
+        }),
+      ])
+    );
+    const wrapper = await mountPage();
+    const card = wrapper.get('[data-testid="attendance-row"]');
+    const who = card.get('[data-testid="attendance-who"]');
+    expect(who.get('[data-testid="attendance-who-name"]').text()).toBe('Bruno');
+    expect(who.get('[data-testid="attendance-who-since"]').text()).toBe(
+      'CRM_ATTENDANCE.WHO.TOOK'
+    );
+    expect(card.get('[data-testid="attendance-place"]').text()).not.toMatch(
+      /LATE.ASSIGNEE|Site/
+    );
+    // Still assigned to nobody: someone can take it.
+    expect(card.find('[data-testid="attendance-take"]').exists()).toBe(true);
+
+    await openDetails(card);
+    expect(
+      card.get('[data-testid="attendance-last-customer"]').text()
+    ).toContain('E aí?');
+  });
+
   it('filters by person, team and inbox through the address', async () => {
     CrmAttendanceAPI.list.mockResolvedValue(teamResponse([assigned()]));
     const wrapper = await mountPage();

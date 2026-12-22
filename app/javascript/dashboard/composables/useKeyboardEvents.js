@@ -9,6 +9,22 @@ import { createKeybindingsHandler } from 'tinykeys';
 import { onUnmounted, onMounted } from 'vue';
 
 /**
+ * Tells if an Alt (Option) key press types a character instead of being a
+ * shortcut: AltGr on Windows (Ctrl+Alt+A gives "á" on some layouts) and ⌥ on a
+ * Mac (⌥ M gives "µ"). The typed character differs from the letter key.
+ * @param {KeyboardEvent} e - The event object.
+ * @returns {boolean} - True if the key press types a character.
+ */
+export const typesCharacter = e =>
+  !!e.altKey &&
+  !e.metaKey &&
+  /^Key[A-Z]$/.test(e.code || '') &&
+  typeof e.key === 'string' &&
+  (e.key === 'Dead' ||
+    (e.key.length === 1 &&
+      e.key.toLowerCase() !== e.code.slice(3).toLowerCase()));
+
+/**
  * Determines if the keyboard event should be ignored based on the element type and handler settings.
  * @param {Event} e - The event object.
  * @param {Object|Function} handler - The handler configuration or function.
@@ -23,7 +39,8 @@ const shouldIgnoreEvent = (e, handler) => {
     if (isEscape(e)) {
       e.target.blur();
     }
-    return !allowOnFocusedInput;
+    // While typing, a key press that writes a character is not a shortcut.
+    return !allowOnFocusedInput || typesCharacter(e);
   }
   return false;
 };

@@ -1055,42 +1055,53 @@
     }
   },
   "KEYBOARD_SHORTCUTS": {
-    "TOGGLE_MODAL": "Alternar Modal",
     "TITLE": {
-      "OPEN_CONVERSATION": "Abrir conversa",
-      "RESOLVE_AND_NEXT": "Resolver e ir para o próximo",
-      "NAVIGATE_DROPDOWN": "Navegar pelos itens suspensos",
-      "RESOLVE_CONVERSATION": "Resolver Conversa",
-      "GO_TO_CONVERSATION_DASHBOARD": "Ir para Painel de Conversação",
-      "ADD_ATTACHMENT": "Adicionar anexo",
-      "GO_TO_CONTACTS_DASHBOARD": "Ir para Painel de Contatos",
-      "TOGGLE_SIDEBAR": "Alternar barra lateral",
-      "GO_TO_REPORTS_SIDEBAR": "Ir para a barra lateral de Relatórios",
-      "MOVE_TO_NEXT_TAB": "Mover para a próxima aba da lista de conversas",
+      "LEAVE_CONVERSATION": "Sair da conversa",
+      "ASSIGN_TO_ME": "Atribuir a mim",
+      "RESOLVE_OR_REOPEN": "Resolver ou reabrir",
+      "RESOLVE_AND_NEXT": "Resolver e abrir a próxima",
+      "NEXT_UNREAD": "Próxima conversa não lida",
+      "PREVIOUS_OR_NEXT_CONVERSATION": "Conversa anterior / próxima da lista",
+      "SNOOZE": "Adiar (abre as opções)",
+      "GIVE_BACK_TO_AI": "Devolver à IA",
+      "CALL": "Ligar (só abre o menu)",
+      "TOGGLE_REPLY_MODE": "Alternar Responder / Mensagem privada",
+      "QUICK_REPLIES": "Respostas rápidas",
+      "ADD_ATTACHMENT": "Anexar arquivo",
+      "SHORTCUTS": "Ver os atalhos",
+      "SEARCH": "Buscar conversas, contatos e mensagens",
+      "COMMAND_MENU": "Menu de comandos (ir para telas e ações)",
+      "NEXT_TAB": "Próxima aba da lista de conversas",
+      "GO_TO_CONVERSATIONS": "Ir para Conversas",
+      "GO_TO_CONTACTS": "Ir para Contatos",
+      "GO_TO_REPORTS": "Ir para Relatórios",
       "GO_TO_SETTINGS": "Ir para Configurações",
-      "SWITCH_TO_PRIVATE_NOTE": "Mudar para Nota Privada",
-      "SWITCH_TO_REPLY": "Mudar para resposta",
-      "TOGGLE_SNOOZE_DROPDOWN": "Ativar/desativar soneca",
-      "LEAVE_CONVERSATION": "Sair da conversa"
+      "TOGGLE_CONTACT_PANEL": "Mostrar ou ocultar o painel do contato",
+      "MOVE_IN_LISTS": "Andar pelas opções de menus e listas"
     },
+    "SECTIONS": {
+      "CONVERSATION": "Conversa",
+      "REPLY": "Resposta",
+      "NAVIGATION": "Navegação"
+    },
+    "PLATFORM": {
+      "LABEL": "Teclado",
+      "WINDOWS": "Windows",
+      "MAC": "Mac"
+    },
+    "INTRO": {
+      "WINDOWS": "No Windows, use Ctrl e Alt. As teclas F funcionam direto; em alguns notebooks é preciso segurar Fn junto (ou ligar o Fn Lock, muitas vezes com Fn + Esc).",
+      "MAC": "No Mac, ⌘ é a tecla Command e ⌥ é a Option. Para as teclas F, segure fn junto com a tecla, ou ative \"Usar as teclas F1, F2 etc. como teclas de função padrão\" em Ajustes do Sistema > Teclado.",
+      "TYPING": "As teclas F e o Esc funcionam mesmo com o cursor na caixa de resposta; os outros atalhos, em geral, pedem um Esc antes. F5, F11 e F12 continuam com o navegador."
+    },
+    "HINTS": {
+      "LEAVE_CONVERSATION": "O 1º Esc fecha o que estiver aberto ou sai da caixa de texto; o próximo sai da conversa. O rascunho fica salvo."
+    },
+    "OR": "ou",
     "FUNCTION_KEYS": {
-      "TITLE": "Teclas de função",
-      "MAC_NOTE": "No Mac, segure fn junto com a tecla F, ou ative \"Usar as teclas F1, F2 etc. como teclas de função padrão\" em Ajustes do Sistema > Teclado.",
-      "OFF_NOTE": "As teclas de função estão desligadas. Ligue em Perfil.",
-      "ESC_NOTE": "Fecha antes o que estiver aberto. Com o cursor na caixa de resposta, o 1º Esc sai da caixa e o 2º sai da conversa. O rascunho fica salvo.",
+      "OFF_NOTE": "As teclas F estão desligadas. Ligue em Perfil.",
       "ALREADY_YOURS": "Esta conversa já está com você",
-      "NO_UNREAD": "Nenhuma conversa não lida nesta lista",
-      "KEYS": {
-        "SHORTCUTS": "Ver os atalhos",
-        "ASSIGN_TO_ME": "Atribuir a mim",
-        "SEARCH": "Buscar",
-        "RESOLVE_OR_REOPEN": "Resolver ou reabrir",
-        "NEXT_UNREAD": "Próxima conversa não lida",
-        "TOGGLE_REPLY_MODE": "Alternar Responder / Mensagem privada",
-        "GIVE_BACK_TO_AI": "Devolver à IA",
-        "QUICK_REPLIES": "Respostas rápidas",
-        "CALL": "Ligar (abre o menu)"
-      }
+      "NO_UNREAD": "Nenhuma conversa não lida nesta lista"
     }
   },
   "ASSIGNMENT_POLICY": {

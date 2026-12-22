@@ -763,14 +763,6 @@ async function pasteInlineImageFromClipboard() {
 }
 
 useKeyboardEvents({
-  'Alt+KeyP': {
-    action: focusEditorInputField,
-    allowOnFocusedInput: false,
-  },
-  'Alt+KeyL': {
-    action: focusEditorInputField,
-    allowOnFocusedInput: false,
-  },
   '$mod+Shift+KeyV': {
     action: pasteInlineImageFromClipboard,
     allowOnFocusedInput: true,

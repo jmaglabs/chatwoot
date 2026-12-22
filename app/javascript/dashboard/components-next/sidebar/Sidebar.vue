@@ -1077,6 +1077,7 @@ const sectionEntries = computed(() => ({
 const SECTION_HUBS = {
   service: 'service',
   crm: 'crm',
+  marketing: 'marketing',
   ai: 'ai',
   analysis: 'analysis',
 };
@@ -1127,7 +1128,7 @@ const hasOpenCard = hub =>
       item.route &&
       !item.agentsWhenShared &&
       router.hasRoute(item.route) &&
-      isAllowed(accountScopedRoute(item.route))
+      isAllowed(accountScopedRoute(item.route, item.params))
   );
 
 // A section lists only the entries this person and account may open. It shows
