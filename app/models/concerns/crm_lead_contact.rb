@@ -10,6 +10,7 @@ module CrmLeadContact
     scope :marked_as_lead, -> { where(id: CrmLeadMark.active.select(:contact_id)) }
     scope :order_on_lead_marked_at, ->(direction) { order_on_lead_date(:marked_at, direction) }
     scope :order_on_lead_status_changed_at, ->(direction) { order_on_lead_date(:status_changed_at, direction) }
+    scope :order_on_lead_next_step_at, ->(direction) { order_on_lead_date(:next_step_at, direction) }
   end
 
   class_methods do

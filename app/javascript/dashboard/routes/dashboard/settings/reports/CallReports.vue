@@ -166,6 +166,27 @@ const agentRows = computed(() =>
   }))
 );
 
+// Twilio calls with a call menu, by path of keys ("1 · Vendas › 2 · Suporte"). Voicemail and forwarded only show
+// up when some path has one, so a menu without them does not show columns of zeros.
+const MENU_METRICS = ['calls', 'answered', 'missed', 'voicemail', 'forwarded'];
+const menuRows = computed(() => {
+  const rows = report.value?.menu_options || [];
+  const metrics = MENU_METRICS.filter(
+    metric =>
+      !['voicemail', 'forwarded'].includes(metric) ||
+      rows.some(row => row[metric])
+  );
+  return rows.map(row => ({
+    key: row.path || '',
+    title: row.path || t('CALL_MENUS.REPORT.NO_CHOICE'),
+    metrics: metrics.map(metric => ({
+      key: metric,
+      label: t(`CALL_MENUS.REPORT.${metric.toUpperCase()}`),
+      value: row[metric],
+    })),
+  }));
+});
+
 const linkClass =
   'self-center text-sm font-medium no-underline text-n-blue-11 hover:underline';
 
@@ -258,6 +279,13 @@ watch([accountId, days], load, { immediate: true });
             ? t('REPORT_SECTIONS.CALLS.AGENTS.NOTE')
             : ''
         "
+      />
+      <ReportBreakdownList
+        v-if="menuRows.length"
+        :title="t('CALL_MENUS.REPORT.TITLE')"
+        :rows="menuRows"
+        :note="t('CALL_MENUS.REPORT.NOTE')"
+        data-testid="calls-menu-options"
       />
     </template>
 

@@ -3,6 +3,14 @@
 class TwilioVoice::Notifier
   RINGING_EVENT = 'twilio_voice_call.ringing'.freeze
   UPDATED_EVENT = 'twilio_voice_call.updated'.freeze
+  # Outcome of the menu => [log key while the call is live, after it ended].
+  MENU_LOG_KEYS = {
+    'message' => %w[menu_message_in_progress menu_message_completed],
+    'after_hours' => %w[menu_after_hours_in_progress menu_after_hours],
+    'forwarding' => %w[menu_forwarding menu_forward_missed],
+    'forward_missed' => %w[menu_forwarding menu_forward_missed],
+    'forwarded' => %w[menu_forwarding menu_forwarded]
+  }.freeze
 
   def initialize(call)
     @call = call
@@ -48,7 +56,8 @@ class TwilioVoice::Notifier
     choice ? "#{text} · #{I18n.t('twilio_voice_calls.menu.chose', choice: choice)}" : text
   end
 
-  # "Menu de atendimento": still choosing, answered by a message of the menu, or the after-hours message.
+  # "Menu de atendimento": still choosing, answered by a message of the menu, the after-hours message, a message left
+  # in the voicemail, or a forward to an external number.
   def menu_text
     key = menu_log_key
     I18n.t("twilio_voice_calls.log.#{key}", **log_params) if key
@@ -57,10 +66,21 @@ class TwilioVoice::Notifier
   def menu_log_key
     return 'menu_choosing' if @call.in_menu?
 
-    case @call.details.dig('menu', 'outcome')
-    when 'message' then @call.live? ? 'menu_message_in_progress' : 'menu_message_completed'
-    when 'after_hours' then @call.live? ? 'menu_after_hours_in_progress' : 'menu_after_hours'
-    end
+    outcome = @call.details.dig('menu', 'outcome')
+    return voicemail_log_key if outcome == 'voicemail'
+
+    live, ended = MENU_LOG_KEYS[outcome]
+    @call.live? ? live : ended
+  end
+
+  def voicemail_log_key
+    return 'menu_voicemail_in_progress' if @call.live?
+
+    voicemail_seconds.positive? || @call.recording_sids.any? ? 'menu_voicemail_left' : 'menu_voicemail_missed'
+  end
+
+  def voicemail_seconds
+    @call.details.dig('menu', 'voicemail_seconds').to_i.nonzero? || @call.recording_duration.to_i
   end
 
   # Answered by the AI with no agent: "Ligação em andamento · atendida pela IA (Sofia)"; a transfer nobody answered
@@ -136,7 +156,8 @@ class TwilioVoice::Notifier
   def log_params
     { duration: format_duration(@call.duration_seconds), agent: agent_name(handoffs.first&.dig('from') || @call.agent_id),
       number: @call.outbound? ? @call.to_number : @call.from_number,
-      error: @call.error_message.presence || @call.error_code.to_s }
+      error: @call.error_message.presence || @call.error_code.to_s,
+      forward: @call.details.dig('menu', 'forward_number').presence || '-', voicemail: format_duration(voicemail_seconds) }
   end
 
   def format_duration(seconds)

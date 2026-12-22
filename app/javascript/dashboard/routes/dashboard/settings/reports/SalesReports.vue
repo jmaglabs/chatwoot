@@ -17,6 +17,7 @@ import {
   formatReturn,
 } from '../../crm/ads/helpers';
 import { ROUTES as FUNNEL_ROUTES } from '../../crm/funnels/helpers/constants';
+import { formatCents } from '../../crm/goals/helpers';
 import ReportHeader from './components/ReportHeader.vue';
 import ReportStatCards from './components/sections/ReportStatCards.vue';
 import ReportBreakdownList from './components/sections/ReportBreakdownList.vue';
@@ -117,9 +118,20 @@ const shareHint = part => {
   return rate ? t('REPORT_SECTIONS.SALES.LEADS.SHARE', { rate }) : '';
 };
 
+const customersHint = count =>
+  count
+    ? t('REPORT_SECTIONS.SALES.LEADS.ORIGIN_CUSTOMERS', { count }, count)
+    : '';
+const originCard = (key, origin) => ({
+  key: `origin_${key}`,
+  label: t(`REPORT_SECTIONS.SALES.LEADS.ORIGIN_${key.toUpperCase()}`),
+  value: leads.value.by_origin[origin] || 0,
+  hint: customersHint(leads.value.customers_by_origin?.[origin]),
+});
+
 const leadCards = computed(() => {
   if (!leads.value) return [];
-  const { total, with_deal: withDeal, won, by_origin: origin } = leads.value;
+  const { total, with_deal: withDeal, won, customers = 0 } = leads.value;
   return [
     {
       key: 'leads_total',
@@ -140,19 +152,51 @@ const leadCards = computed(() => {
       hint: shareHint(won),
     },
     {
-      key: 'origin_rule',
-      label: t('REPORT_SECTIONS.SALES.LEADS.ORIGIN_RULE'),
-      value: origin.rule || 0,
+      key: 'leads_customers',
+      label: t('REPORT_SECTIONS.SALES.LEADS.CUSTOMERS'),
+      value: customers,
+      hint: shareHint(customers),
+    },
+    originCard('rule', 'rule'),
+    originCard('source', 'lead_source'),
+    originCard('manual', 'manual'),
+    originCard('prospector', 'prospector'),
+  ];
+});
+
+// The open leads now, whatever the period: what is late and what may close.
+const pipelineCards = computed(() => {
+  const pipeline = leads.value?.pipeline;
+  if (!pipeline) return [];
+  const money = cents => formatCents(cents || 0, locale.value);
+  return [
+    {
+      key: 'pipeline_open',
+      label: t('REPORT_SECTIONS.SALES.PIPELINE.OPEN'),
+      value: pipeline.open,
     },
     {
-      key: 'origin_source',
-      label: t('REPORT_SECTIONS.SALES.LEADS.ORIGIN_SOURCE'),
-      value: origin.lead_source || 0,
+      key: 'pipeline_overdue',
+      label: t('REPORT_SECTIONS.SALES.PIPELINE.OVERDUE'),
+      value: pipeline.overdue,
+      hint: t('REPORT_SECTIONS.SALES.PIPELINE.OVERDUE_HINT'),
     },
     {
-      key: 'origin_manual',
-      label: t('REPORT_SECTIONS.SALES.LEADS.ORIGIN_MANUAL'),
-      value: origin.manual || 0,
+      key: 'pipeline_without_next_step',
+      label: t('REPORT_SECTIONS.SALES.PIPELINE.WITHOUT_NEXT_STEP'),
+      value: pipeline.without_next_step,
+    },
+    {
+      key: 'pipeline_estimated',
+      label: t('REPORT_SECTIONS.SALES.PIPELINE.ESTIMATED'),
+      value: money(pipeline.estimated_cents),
+      hint: t('REPORT_SECTIONS.SALES.PIPELINE.ESTIMATED_HINT'),
+    },
+    {
+      key: 'pipeline_closing',
+      label: t('REPORT_SECTIONS.SALES.PIPELINE.CLOSING'),
+      value: money(pipeline.closing_cents),
+      hint: t('REPORT_SECTIONS.SALES.PIPELINE.CLOSING_HINT'),
     },
   ];
 });
@@ -356,6 +400,17 @@ watch([accountId, days], load, { immediate: true });
           </RouterLink>
         </div>
         <ReportStatCards :cards="leadCards" />
+        <template v-if="pipelineCards.length">
+          <h3
+            class="mt-2 mb-0 text-base font-medium break-words text-n-slate-12"
+          >
+            {{ t('REPORT_SECTIONS.SALES.PIPELINE.TITLE') }}
+          </h3>
+          <ReportStatCards
+            :cards="pipelineCards"
+            data-testid="sales-pipeline"
+          />
+        </template>
         <ReportBreakdownList
           :title="t('REPORT_SECTIONS.SALES.LEADS.BY_RULE')"
           :rows="ruleRows"

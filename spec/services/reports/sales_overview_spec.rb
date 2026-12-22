@@ -68,6 +68,20 @@ RSpec.describe Reports::SalesOverview do
     expect(leads[:by_source]).to eq([{ id: lead_source.id, name: 'Formulário do site', count: 1 }])
   end
 
+  it 'counts who became a customer, by origin, and the next steps and value of the open leads' do
+    customer = create(:crm_lead_mark, account: account, origin: 'prospector', marked_at: 1.day.ago)
+    customer.change_status!('customer')
+    lead('manual', next_step_at: 1.hour.ago, estimated_value_cents: 10_000, expected_close_on: Date.current + 10)
+    lead('rule', rule: rule, next_step_at: 1.day.from_now, estimated_value_cents: 5_000, expected_close_on: Date.current + 90)
+    lead('manual', marked_at: 60.days.ago, estimated_value_cents: 2_000)
+
+    leads = overview(days: 30)[:leads]
+
+    expect(leads).to include(customers: 1)
+    expect(leads[:customers_by_origin]).to include('prospector' => 1, 'manual' => 0)
+    expect(leads[:pipeline]).to eq(open: 3, overdue: 1, without_next_step: 1, estimated_cents: 17_000, closing_cents: 10_000)
+  end
+
   it 'keeps the leads of a deleted rule without a name' do
     lead('rule', rule_id: nil, origin_name: 'Regra antiga')
 

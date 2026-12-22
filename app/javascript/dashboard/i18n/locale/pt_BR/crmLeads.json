@@ -17,7 +17,9 @@
       "MARKED_AT": "Lead desde {date}",
       "EMPTY": "Nenhum lead ainda",
       "EMPTY_HINT": "Um lead é um contato marcado como lead. Marque pela ficha do contato ou deixe as regras de lead marcarem sozinhas.",
-      "SORT_STATUS_CHANGED_AT": "Data em que mudou de situação"
+      "SORT_STATUS_CHANGED_AT": "Data em que mudou de situação",
+      "SORT_NEXT_STEP_AT": "Data do próximo passo",
+      "NEXT_STEP_OVERDUE": "Atrasado desde {date}"
     },
     "CONTACT": {
       "LABEL": "Lead",
@@ -286,6 +288,43 @@
       "CHANGE": "{field}: {from} → {to}",
       "BY_CARD": "Pelo cartão \"{title}\"",
       "BY_PERSON": "Por {name}"
+    },
+    "FILTERS": {
+      "ORIGIN": {
+        "LABEL": "Origem do lead",
+        "ALL": "Todas as origens",
+        "RULE": "De regras",
+        "MANUAL": "Marcados à mão",
+        "LEAD_SOURCE": "De fontes de leads",
+        "PROSPECTOR": "De prospecção"
+      },
+      "NEXT_STEP": {
+        "LABEL": "Próximo passo",
+        "ALL": "Qualquer próximo passo",
+        "OVERDUE": "Próximo passo atrasado",
+        "SCHEDULED": "Próximo passo agendado",
+        "NONE": "Sem próximo passo"
+      },
+      "OVERDUE_CHIP": "{count} lead com próximo passo atrasado | {count} leads com próximo passo atrasado"
+    },
+    "SAVED_VIEWS": {
+      "LABEL": "Visões salvas",
+      "PLACEHOLDER": "Visões salvas",
+      "SHARED_NAME": "{name} (equipe)",
+      "SAVE": "Salvar visão",
+      "SAVE_TITLE": "Salvar visão",
+      "SAVE_DESCRIPTION": "Guarda a aba, a origem e o próximo passo escolhidos agora, para abrir a mesma lista com um clique.",
+      "NAME": "Nome",
+      "NAME_PLACEHOLDER": "Ex.: Quentes da prospecção",
+      "NAME_REQUIRED": "Dê um nome para a visão.",
+      "NAME_TOO_LONG": "Use até {count} caracteres.",
+      "SHARE": "Compartilhar com a equipe",
+      "SAVED": "Visão salva",
+      "DELETED": "Visão excluída",
+      "DELETE": "Excluir visão",
+      "DELETE_TITLE": "Excluir a visão \"{name}\"?",
+      "DELETE_DESCRIPTION": "Só a visão sai da lista. Os leads continuam iguais.",
+      "ERROR": "Não foi possível salvar a visão. Tente de novo."
     }
   }
 }

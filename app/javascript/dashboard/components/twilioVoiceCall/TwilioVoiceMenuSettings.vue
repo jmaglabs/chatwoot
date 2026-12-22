@@ -10,12 +10,14 @@ import TwilioVoiceMenusAPI from 'dashboard/api/twilioVoiceMenus';
 
 // "Menu de atendimento" of a "Ligação (Twilio)" inbox (TwilioVoice::MenuSettings on the server). Off by default;
 // when on, the menu answers first and the AI only comes in through a key. Outside the inbox working hours it can use
-// the same menu, another menu or say a message and hang up.
+// the same menu, another menu or say a message and hang up. When nobody on the team answers, the call is missed (the
+// missed call notice goes out) or the customer records a voicemail, which still ends as missed with the notice.
 const props = defineProps({
   inbox: { type: Object, required: true },
 });
 
 const AFTER_HOURS = ['same', 'menu', 'message'];
+const NO_ANSWER = ['missed', 'voicemail'];
 const MAX_MESSAGE = 500;
 
 const { t } = useI18n();
@@ -31,6 +33,10 @@ const formFromInbox = inbox => {
       : 'same',
     after_hours_menu_id: settings.after_hours_menu_id ?? '',
     after_hours_message: settings.after_hours_message || '',
+    no_answer: NO_ANSWER.includes(settings.no_answer)
+      ? settings.no_answer
+      : 'missed',
+    no_answer_message: settings.no_answer_message || '',
   };
 };
 
@@ -85,6 +91,11 @@ const params = () => ({
   after_hours_message:
     form.value.after_hours === 'message'
       ? form.value.after_hours_message.trim()
+      : '',
+  no_answer: form.value.no_answer,
+  no_answer_message:
+    form.value.no_answer === 'voicemail'
+      ? form.value.no_answer_message.trim()
       : '',
 });
 
@@ -247,6 +258,56 @@ onMounted(loadMenus);
         <!-- The note goes below, not in TextArea's message line: that line is cut on phones. -->
         <p class="mb-0 text-xs break-words text-n-slate-11">
           {{ t('CALL_MENUS.INBOX.AFTER_HOURS_MESSAGE_NOTE') }}
+        </p>
+      </div>
+    </fieldset>
+
+    <fieldset
+      v-if="enabled"
+      class="flex flex-col min-w-0 gap-2"
+      data-test-id="twilio-voice-menu-no-answer"
+    >
+      <legend class="mb-1 text-sm font-medium text-n-slate-12">
+        {{ t('CALL_MENUS.INBOX.NO_ANSWER') }}
+      </legend>
+      <p class="mb-0 text-sm break-words text-n-slate-11">
+        {{ t('CALL_MENUS.INBOX.NO_ANSWER_HELP') }}
+      </p>
+      <label
+        v-for="mode in NO_ANSWER"
+        :key="mode"
+        class="flex items-center gap-2 mb-0 text-sm cursor-pointer text-n-slate-12"
+      >
+        <input
+          v-model="form.no_answer"
+          type="radio"
+          name="twilio-voice-menu-no-answer"
+          class="!mb-0 shrink-0"
+          :value="mode"
+          :disabled="saving"
+          :data-test-id="`twilio-voice-menu-no-answer-${mode}`"
+        />
+        <span class="min-w-0 break-words">
+          {{ t(`CALL_MENUS.INBOX.NO_ANSWER_OPTIONS.${mode}`) }}
+        </span>
+      </label>
+
+      <div
+        v-if="form.no_answer === 'voicemail'"
+        class="flex flex-col gap-1 mt-2"
+      >
+        <TextArea
+          v-model="form.no_answer_message"
+          :label="t('CALL_MENUS.INBOX.NO_ANSWER_MESSAGE')"
+          :placeholder="t('CALL_MENUS.INBOX.NO_ANSWER_MESSAGE_PLACEHOLDER')"
+          :max-length="MAX_MESSAGE"
+          show-character-count
+          auto-height
+          :disabled="saving"
+          data-test-id="twilio-voice-menu-no-answer-text"
+        />
+        <p class="mb-0 text-xs break-words text-n-slate-11">
+          {{ t('CALL_MENUS.INBOX.NO_ANSWER_NOTE') }}
         </p>
       </div>
     </fieldset>

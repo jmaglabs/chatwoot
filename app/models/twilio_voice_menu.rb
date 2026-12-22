@@ -38,10 +38,14 @@
 #   ai       passes the call to "Atendimento por voz com IA" of the inbox, when it is ready
 #   menu     opens another menu
 #   message  says a message and hangs up
+#   voicemail  the customer leaves a recorded message (optional `message` is said before the beep); the call counts as
+#              missed so the team calls back, and the recording plays in the call like any other
+#   forward  calls an external `number` (E.164) with the inbox number as caller ID; Twilio charges those minutes
 #   repeat   plays this menu again
 # A target that is gone at call time (team, person or menu deleted) never drops the call: it rings the inbox.
+# greeting_audio: an own recording (mp3/wav) played instead of the greeting text, which stays as its transcript.
 class TwilioVoiceMenu < ApplicationRecord
-  ACTIONS = %w[inbox team agent ai menu message repeat].freeze
+  ACTIONS = %w[inbox team agent ai menu message voicemail forward repeat].freeze
   FALLBACK_ACTIONS = (ACTIONS - %w[repeat]).freeze
   TARGET_ACTIONS = %w[team agent menu].freeze
   DIGITS = ('0'..'9').to_a.freeze
@@ -50,9 +54,14 @@ class TwilioVoiceMenu < ApplicationRecord
   MAX_GREETING = 1000
   MAX_LABEL = 40
   MAX_MESSAGE = 500
-  DEFAULT_FALLBACK = { 'action' => 'inbox', 'target_id' => nil, 'message' => '' }.freeze
+  MESSAGE_ACTIONS = %w[message voicemail].freeze
+  PHONE_NUMBER = /\A\+[1-9]\d{7,14}\z/
+  AUDIO_TYPES = %w[audio/mpeg audio/mp3 audio/wav audio/x-wav audio/wave].freeze
+  MAX_AUDIO_BYTES = 5.megabytes
+  DEFAULT_FALLBACK = { 'action' => 'inbox', 'target_id' => nil, 'message' => '', 'number' => '' }.freeze
 
   belongs_to :account
+  has_one_attached :greeting_audio
 
   validates :name, presence: true, length: { maximum: 60 }, uniqueness: { scope: :account_id, case_sensitive: false }
   validates :greeting, presence: true, length: { maximum: MAX_GREETING }
@@ -60,6 +69,7 @@ class TwilioVoiceMenu < ApplicationRecord
   validates :max_attempts, inclusion: { in: MAX_ATTEMPTS }
   validate :options_valid
   validate :fallback_valid
+  validate :greeting_audio_valid
 
   before_validation :normalize_fields
   before_destroy :release_inboxes
@@ -72,8 +82,29 @@ class TwilioVoiceMenu < ApplicationRecord
   # A copy with "(cópia)" in the name, never saved over another menu.
   def duplicate!(suffix)
     name = unique_copy_name(suffix)
-    self.class.create!(account: account, name: name, greeting: greeting, timeout_seconds: timeout_seconds,
-                       max_attempts: max_attempts, options: options.deep_dup, fallback: fallback.deep_dup)
+    copy = self.class.new(account: account, name: name, greeting: greeting, timeout_seconds: timeout_seconds,
+                          max_attempts: max_attempts, options: options.deep_dup, fallback: fallback.deep_dup)
+    # Its own file: removing the audio of one menu never takes it from the other.
+    if greeting_audio.attached?
+      copy.greeting_audio.attach(io: StringIO.new(greeting_audio.download), filename: greeting_audio.filename.to_s,
+                                 content_type: greeting_audio.content_type)
+    end
+    copy.save!
+    copy
+  end
+
+  # Public link Twilio fetches for <Play>; nil without an own recording.
+  def greeting_audio_url
+    return unless greeting_audio.attached?
+
+    ActiveStorage::Current.url_options = Rails.application.routes.default_url_options if ActiveStorage::Current.url_options.blank?
+    greeting_audio.blob.url
+  end
+
+  def greeting_audio_payload
+    return unless greeting_audio.attached?
+
+    { filename: greeting_audio.filename.to_s, byte_size: greeting_audio.byte_size }
   end
 
   # Inboxes that answer with this menu, during or after the working hours.
@@ -95,8 +126,15 @@ class TwilioVoiceMenu < ApplicationRecord
     {
       'action' => action.presence_in(allowed) || action.presence,
       'target_id' => TARGET_ACTIONS.include?(action) ? raw['target_id'].presence&.to_i : nil,
-      'message' => action == 'message' ? raw['message'].to_s.squish.first(MAX_MESSAGE) : ''
+      'message' => MESSAGE_ACTIONS.include?(action) ? raw['message'].to_s.squish.first(MAX_MESSAGE) : '',
+      'number' => action == 'forward' ? normalize_number(raw['number']) : ''
     }
+  end
+
+  # "+55 (11) 99999-0000" -> "+5511999990000"; without "+" it is kept as typed and fails the validation.
+  def self.normalize_number(value)
+    value = value.to_s.strip
+    value.start_with?('+') ? "+#{value.delete('^0-9')}" : value.delete(' ')
   end
 
   private
@@ -149,10 +187,26 @@ class TwilioVoiceMenu < ApplicationRecord
 
   def step_valid(attr, step, allowed)
     return errors.add(attr, :invalid, message: 'invalid_action') unless allowed.include?(step['action'])
-    return errors.add(attr, :invalid, message: 'blank_message') if step['action'] == 'message' && step['message'].blank?
+
+    problem = content_problem(step)
+    return errors.add(attr, :invalid, message: problem) if problem
     return unless TARGET_ACTIONS.include?(step['action'])
 
     errors.add(attr, :invalid, message: "invalid_#{step['action']}") unless target_of_account?(step['action'], step['target_id'])
+  end
+
+  def content_problem(step)
+    case step['action']
+    when 'message' then 'blank_message' if step['message'].blank?
+    when 'forward' then 'invalid_number' unless PHONE_NUMBER.match?(step['number'].to_s)
+    end
+  end
+
+  def greeting_audio_valid
+    return unless greeting_audio.attached?
+
+    errors.add(:greeting_audio, :invalid, message: 'invalid_audio_type') unless AUDIO_TYPES.include?(greeting_audio.content_type)
+    errors.add(:greeting_audio, :invalid, message: 'audio_too_large') if greeting_audio.byte_size > MAX_AUDIO_BYTES
   end
 
   def target_of_account?(action, target_id)

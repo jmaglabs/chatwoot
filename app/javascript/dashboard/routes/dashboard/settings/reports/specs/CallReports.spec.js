@@ -191,4 +191,47 @@ describe('Calls report', () => {
     await flushPromises();
     expect(wrapper.find('[data-testid="stat-calls"]').exists()).toBe(true);
   });
+
+  it('counts the calls of each path of the call menu', async () => {
+    CallReportsAPI.get.mockResolvedValue({
+      data: report({
+        menu_options: [
+          {
+            path: '1 · Vendas',
+            calls: 4,
+            answered: 3,
+            missed: 1,
+            voicemail: 1,
+            forwarded: 0,
+          },
+          {
+            path: null,
+            calls: 1,
+            answered: 0,
+            missed: 1,
+            voicemail: 0,
+            forwarded: 0,
+          },
+        ],
+      }),
+    });
+    const wrapper = mountPage();
+    await flushPromises();
+    const section = wrapper.find('[data-testid="calls-menu-options"]');
+    expect(section.text()).toContain('Por opção do menu');
+    const rows = section.findAll('[data-testid="breakdown-row"]');
+    expect(rows[0].text()).toContain('1 · Vendas');
+    expect(rows[0].text()).toContain('Recados');
+    expect(rows[0].text()).not.toContain('Encaminhadas');
+    expect(rows[1].text()).toContain('Sem escolha');
+  });
+
+  it('has no menu section without calls through a menu', async () => {
+    CallReportsAPI.get.mockResolvedValue({ data: report() });
+    const wrapper = mountPage();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="calls-menu-options"]').exists()).toBe(
+      false
+    );
+  });
 });
