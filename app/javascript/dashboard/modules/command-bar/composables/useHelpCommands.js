@@ -29,7 +29,7 @@ export function useHelpCommands() {
         title: t('COMMAND_BAR.COMMANDS.KEYBOARD_SHORTCUTS'),
         section,
         icon: 'i-lucide-keyboard',
-        shortcut: shortcutKeys('$mod+Slash'),
+        shortcut: shortcutKeys('F1'),
         page: true,
       },
       ...SHORTCUT_KEYS.map(shortcut => ({

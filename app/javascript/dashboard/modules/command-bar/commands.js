@@ -19,7 +19,12 @@ const SECTION_CONVERSATION = 'COMMAND_BAR.SECTIONS.CONVERSATION';
 export const ICON_SNOOZE = 'i-lucide-alarm-clock';
 export const SNOOZE_CONVERSATION_PAGE = 'snooze_conversation';
 
-const KEY_LABELS = { Slash: '/', ArrowUp: '↑', ArrowDown: '↓' };
+const KEY_LABELS = {
+  Slash: '/',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  Escape: 'Esc',
+};
 
 export const shortcutKeys = binding =>
   useKbd(
@@ -91,7 +96,7 @@ export const OPEN_CONVERSATION_ACTIONS = [
     title: 'COMMAND_BAR.COMMANDS.RESOLVE_CONVERSATION',
     section: SECTION_CONVERSATION,
     icon: 'i-lucide-circle-check',
-    shortcut: 'Alt+KeyE',
+    shortcut: 'F4',
     run: () => emitter.emit(CMD_RESOLVE_CONVERSATION),
   },
 ];
