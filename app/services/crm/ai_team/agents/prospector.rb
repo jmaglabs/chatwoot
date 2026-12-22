@@ -1,7 +1,7 @@
 # Prospector: finds companies that match what the person asked ("Ache 50
 # clínicas odontológicas em Niterói com site e telefone") in Google Maps,
-# through the Serper.dev key of the account (Configurações da IA >
-# Integrações de pesquisa na web). No AI call: the words are read by
+# through the Serper.dev key of the account (Configurações >
+# Integrações > Serper.dev, also in Configurações da IA). No AI call: the words are read by
 # Crm::AiTeam::Prospector::Request.
 #
 # It never sends anything to anyone. On "Só sugere" (the default) it proposes

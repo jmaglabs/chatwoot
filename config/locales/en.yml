@@ -1085,10 +1085,10 @@ en:
           one: '1 repeated'
           other: '%{count} repeated'
       blocked:
-        no_key: 'To search companies, paste the Serper.dev key of the account in Settings > AI settings > Web search integrations. Serper gives free credits to start.'
-        monthly_limit: 'The monthly search limit of Serper.dev for this account was reached. An administrator can raise it in Settings > AI settings > Web search integrations.'
+        no_key: 'To search companies, paste the Serper.dev key of the account in Settings > Integrations > Serper.dev. Serper gives free credits to start.'
+        monthly_limit: 'The monthly search limit of Serper.dev for this account was reached. An administrator can raise it in Settings > Integrations > Serper.dev.'
         need_words: 'Tell me what to look for and where, for example: "Find 30 dental clinics in Niterói with website and phone".'
-        invalid_key: 'Serper.dev did not accept the key of the account. An administrator can check it in Settings > AI settings > Web search integrations.'
+        invalid_key: 'Serper.dev did not accept the key of the account. An administrator can check it in Settings > Integrations > Serper.dev.'
         no_credits: 'The Serper.dev plan of the account has no credits left. Add credits at serper.dev and try again.'
         rate_limited: 'Serper.dev asked to wait a little. Try again in a minute.'
         failed: 'Serper.dev did not answer this time. Try again in a few minutes.'
