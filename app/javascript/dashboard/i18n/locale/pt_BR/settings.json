@@ -327,6 +327,7 @@
     }
   },
   "SIDEBAR": {
+    "SEARCH": "Buscar...",
     "WEBMAIL": "Webmail",
     "NO_ITEMS": "Nenhum item",
     "CURRENTLY_VIEWING_ACCOUNT": "Visualização atual:",
