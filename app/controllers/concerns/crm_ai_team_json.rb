@@ -22,7 +22,7 @@ module CrmAiTeamJson
       available: Crm::AiTeam::Catalog.available?(kind), acts: info[:acts], suggests: info[:suggests] == true,
       chat: Crm::AiTeam::Catalog.chat?(kind), instructions: Crm::AiTeam::Catalog.instructions?(kind),
       custom_instructions: agent.custom_instructions.to_s, max_instructions: CrmAiTeamAgent::MAX_INSTRUCTIONS,
-      permission: Crm::AiTeam::Catalog.permission_label(kind),
+      permission: Crm::AiTeam::Catalog.permission_label(kind), rules: Crm::AiTeam::Catalog.rules(kind),
       allowed: Crm::AiTeam::Catalog.allowed?(account_user, kind) }
   end
 

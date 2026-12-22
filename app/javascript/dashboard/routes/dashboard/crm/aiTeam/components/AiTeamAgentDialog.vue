@@ -30,7 +30,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['saved', 'setupSaved', 'close']);
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const dialog = ref(null);
 
 const FIELDS = [
@@ -79,6 +79,21 @@ const autonomies = computed(() =>
     ? AUTONOMIES.filter(value => props.agent.autonomies.includes(value))
     : AUTONOMIES
 );
+
+// The "Regras fixas" come from the API (Crm::AiTeam::Catalog.rules), one key
+// per rule; a rule without a text here is left out instead of showing its key.
+const ruleKey = rule => `CRM_AI_TEAM.RULES.${rule.toUpperCase()}`;
+const rules = computed(() =>
+  (props.agent?.rules || []).filter(rule => te(ruleKey(rule)))
+);
+const ruleText = rule => {
+  const params = {
+    who: who.value,
+    list: autonomies.value.map(autonomyLabel).join(', '),
+  };
+  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+  return t(ruleKey(rule), params);
+};
 
 const reset = () => {
   const agent = props.agent || {};
@@ -205,32 +220,32 @@ defineExpose({
       class="flex flex-col min-w-0 gap-5"
       :data-testid="`ai-team-agent-dialog-${agent.kind}`"
     >
-      <p
-        v-if="agent.chat !== false"
-        class="m-0 text-sm break-words text-n-slate-11"
+      <section
+        v-if="rules.length"
+        class="flex flex-col min-w-0 gap-2"
+        data-testid="ai-team-rules"
       >
-        {{ t('CRM_AI_TEAM.SETTINGS.WHO', { who }) }}
-      </p>
-      <p
-        v-if="isAuditor"
-        class="m-0 text-sm break-words text-n-slate-11"
-        data-testid="ai-team-auditor-note"
-      >
-        {{ t('CRM_AI_TEAM.SETTINGS.AUDITOR_NOTE') }}
-      </p>
-      <p
-        v-else-if="!acts"
-        class="m-0 text-sm break-words text-n-slate-11"
-        :data-testid="`ai-team-read-only-${agent.kind}`"
-      >
-        {{
-          agent.suggests
-            ? t('CRM_AI_TEAM.SETTINGS.SUGGEST_ONLY')
-            : t('CRM_AI_TEAM.SETTINGS.READ_ONLY')
-        }}
-      </p>
+        <div class="flex flex-col gap-0.5">
+          <h4 class="m-0 text-sm font-medium text-n-slate-12">
+            {{ t('CRM_AI_TEAM.RULES.TITLE') }}
+          </h4>
+          <p class="m-0 text-xs break-words text-n-slate-11">
+            {{ t('CRM_AI_TEAM.RULES.HELP') }}
+          </p>
+        </div>
+        <ul class="flex flex-col min-w-0 gap-1.5 m-0 ps-5 list-disc">
+          <li
+            v-for="rule in rules"
+            :key="rule"
+            class="text-sm break-words text-n-slate-12"
+            :data-testid="`ai-team-rule-${rule}`"
+          >
+            {{ ruleText(rule) }}
+          </li>
+        </ul>
+      </section>
       <fieldset
-        v-else
+        v-if="acts"
         class="flex flex-col min-w-0 gap-3 p-0 m-0 border-0"
         :disabled="!agent.enabled || !canChange"
       >
