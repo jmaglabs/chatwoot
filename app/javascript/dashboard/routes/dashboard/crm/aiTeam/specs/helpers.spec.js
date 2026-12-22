@@ -26,6 +26,9 @@ describe('Equipe de IA helpers', () => {
     expect(whoKey('report_manage')).toBe(
       'CRM_AI_TEAM.SETTINGS.WHO_OPTIONS.REPORT_MANAGE'
     );
+    expect(whoKey('contact_view,contact_edit')).toBe(
+      'CRM_AI_TEAM.SETTINGS.WHO_OPTIONS.CONTACT_VIEW_EDIT'
+    );
     expect(whoKey('anything')).toBe(
       'CRM_AI_TEAM.SETTINGS.WHO_OPTIONS.ADMINISTRATOR'
     );

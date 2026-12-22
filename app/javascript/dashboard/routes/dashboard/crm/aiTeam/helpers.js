@@ -51,6 +51,7 @@ export const agentNameKey = kind => {
 const WHO = {
   report_manage: 'REPORT_MANAGE',
   contact_edit: 'CONTACT_EDIT',
+  'contact_view,contact_edit': 'CONTACT_VIEW_EDIT',
   attendance_view: 'ATTENDANCE_VIEW',
   administrator: 'ADMINISTRATOR',
 };

@@ -38,6 +38,16 @@ RSpec.describe Crm::AiTeam::Catalog do
     expect(described_class.allowed?(nil, 'analyst')).to be(false)
   end
 
+  it 'asks the Organizador for seeing and editing contacts' do
+    role = create(:custom_role, account: account, permissions: %w[conversation_manage contact_edit])
+    account_user(agent).update!(custom_role: role)
+    expect(described_class.allowed?(account_user(agent).reload, 'organizer')).to be(false)
+
+    role.update!(permissions: %w[conversation_manage contact_view contact_edit])
+    expect(described_class.allowed?(account_user(agent).reload, 'organizer')).to be(true)
+    expect(described_class.permission_label('organizer')).to eq('contact_view,contact_edit')
+  end
+
   it 'leaves out the agents switched off' do
     expect(described_class.usable_kinds(account_user(admin))).to eq(%w[analyst prospector supervisor organizer trainer])
 

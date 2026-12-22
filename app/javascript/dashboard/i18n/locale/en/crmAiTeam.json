@@ -105,6 +105,7 @@
       "WHO_OPTIONS": {
         "REPORT_MANAGE": "administrators and roles with Reports",
         "CONTACT_EDIT": "administrators and roles that edit contacts",
+        "CONTACT_VIEW_EDIT": "administrators and roles that see and edit contacts",
         "ATTENDANCE_VIEW": "administrators and roles that see Attendance",
         "ADMINISTRATOR": "administrators only"
       },

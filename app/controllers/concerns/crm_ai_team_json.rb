@@ -18,7 +18,8 @@ module CrmAiTeamJson
     info = Crm::AiTeam::Catalog.info(kind)
     { kind: kind, enabled: agent.enabled, autonomy: agent.autonomy, daily_limit: agent.daily_limit,
       monthly_limit: agent.monthly_limit, business_hours_only: agent.business_hours_only,
-      available: Crm::AiTeam::Catalog.available?(kind), acts: info[:acts], suggests: info[:suggests] == true, permission: info[:permission],
+      available: Crm::AiTeam::Catalog.available?(kind), acts: info[:acts], suggests: info[:suggests] == true,
+      permission: Crm::AiTeam::Catalog.permission_label(kind),
       allowed: Crm::AiTeam::Catalog.allowed?(account_user, kind) }
   end
 

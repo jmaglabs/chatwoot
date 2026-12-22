@@ -105,6 +105,7 @@
       "WHO_OPTIONS": {
         "REPORT_MANAGE": "administradores e funções com Relatórios",
         "CONTACT_EDIT": "administradores e funções que editam contatos",
+        "CONTACT_VIEW_EDIT": "administradores e funções que veem e editam contatos",
         "ATTENDANCE_VIEW": "administradores e funções que veem o Atendimento",
         "ADMINISTRATOR": "só administradores"
       },
