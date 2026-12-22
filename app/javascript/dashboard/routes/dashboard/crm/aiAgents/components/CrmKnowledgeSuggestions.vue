@@ -13,10 +13,6 @@ import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { apiErrorMessage } from '../helpers';
 
-// Turning self-learning on or off changes the AI settings: administrators
-// only. The roles with ai_agent_manage review the suggestions.
-const { isAdmin } = useAdmin();
-
 // Self-learning queue of the "Base de conhecimento" tab. Once a day the AI
 // reads resolved conversations and suggests articles, notes about the contact
 // and facts about the company, and reads the conversations an AI agent passed to a person to
@@ -24,6 +20,10 @@ const { isAdmin } = useAdmin();
 // base, the memories or the agent before an administrator approves it
 // here.
 const emit = defineEmits(['approved']);
+
+// Turning self-learning on or off changes the AI settings: administrators
+// only. The roles with ai_agent_manage review the suggestions.
+const { isAdmin } = useAdmin();
 
 const { t, locale } = useI18n();
 const { accountScopedRoute } = useAccount();

@@ -4,6 +4,7 @@ class Api::V1::Accounts::AutomationRulesController < Api::V1::Accounts::BaseCont
   before_action :check_authorization
   before_action :fetch_automation_rule, only: [:show, :update, :destroy, :clone]
   before_action -> { ensure_actions_allowed!(@automation_rule&.actions) }, only: [:update, :destroy]
+  before_action -> { ensure_actions_allowed!(params[:actions]) if params[:actions] }, only: [:create, :update]
   before_action :ensure_execution_delay_allowed, only: [:create, :update]
 
   def index
@@ -16,7 +17,6 @@ class Api::V1::Accounts::AutomationRulesController < Api::V1::Accounts::BaseCont
     blobs, actions, error = validate_and_prepare_attachments(params[:actions])
     return render_could_not_create_error(error) if error
 
-    ensure_actions_allowed!(actions)
     @automation_rule = Current.account.automation_rules.new(automation_rules_permit)
     @automation_rule.actions = actions
     @automation_rule.conditions = params[:conditions]
@@ -30,8 +30,6 @@ class Api::V1::Accounts::AutomationRulesController < Api::V1::Accounts::BaseCont
   def update
     blobs, actions, error = validate_and_prepare_attachments(params[:actions], @automation_rule)
     return render_could_not_create_error(error) if error
-
-    ensure_actions_allowed!(actions) if params[:actions]
 
     ActiveRecord::Base.transaction do
       @automation_rule.assign_attributes(automation_rules_permit)
