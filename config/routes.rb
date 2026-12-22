@@ -652,6 +652,10 @@ Rails.application.routes.draw do
               post :auth
               get :customer
             end
+            resource :weather_forecast, controller: 'weather_forecast', only: [:show, :update] do
+              get :cities
+              get :forecast
+            end
             resource :external_contact_lookup, controller: 'external_contact_lookup', only: [:show, :update] do
               post :regenerate_token
               post :test

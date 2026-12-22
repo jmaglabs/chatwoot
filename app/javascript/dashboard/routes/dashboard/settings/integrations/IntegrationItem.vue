@@ -53,7 +53,7 @@ const integrationStatusColor = computed(() =>
   props.enabled ? 'teal' : 'slate'
 );
 
-const SVG_LOGOS = ['stripe', 'external_contact_lookup'];
+const SVG_LOGOS = ['stripe', 'external_contact_lookup', 'weather_forecast'];
 const isSvgLogo = computed(() => SVG_LOGOS.includes(props.id));
 const logoExtension = computed(() => (isSvgLogo.value ? 'svg' : 'png'));
 

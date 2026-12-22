@@ -342,6 +342,11 @@ en:
       invalid_credentials: 'This Google Cloud key is not working. Check the project ID and key file and try again.'
     leadsquared:
       invalid_endpoint_url: 'Endpoint URL must be a LeadSquared API URL.'
+    weather_forecast:
+      city_required: 'Search and pick a city before turning the forecast on.'
+      query_too_short: 'Type at least 2 letters of the city name.'
+      busy: 'Another search has just run. Wait a second and try again.'
+      unavailable: 'The city search is not answering right now. Try again in a few minutes.'
     external_contact_lookup:
       encryption_unavailable: 'This server has no encryption keys configured, so the access token cannot be stored safely. Ask the server administrator to set the ACTIVE_RECORD_ENCRYPTION keys.'
       invalid_system_name: 'Enter the system name (up to 60 characters).'
@@ -613,6 +618,10 @@ en:
     online:
       delete: '%{contact_name} is Online, please try again later'
   integration_apps:
+    weather_forecast:
+      name: 'Weather forecast'
+      short_description: 'Weather for today and the next 7 days in the Overview.'
+      description: 'Shows the weather of the company city (today and the next 7 days) at the top of the Overview, next to a welcome message. Free, no key: forecast by MET Norway, city search by OpenStreetMap.'
     external_contact_lookup:
       name: 'External contact lookup'
       short_description: 'Show who the contact is in your own system, next to the conversation.'

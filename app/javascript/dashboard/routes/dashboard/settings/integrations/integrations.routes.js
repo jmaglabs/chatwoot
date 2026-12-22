@@ -14,6 +14,7 @@ import Notion from './Notion.vue';
 import Shopify from './Shopify.vue';
 import GoogleTranslate from './GoogleTranslate.vue';
 import ExternalContactLookup from './ExternalContactLookup.vue';
+import WeatherForecast from './WeatherForecast.vue';
 
 export const redirectShopifyIfUnavailable = async (to, _from, next) => {
   const accountId = Number(to.params.accountId);
@@ -153,6 +154,16 @@ export default {
           component: ExternalContactLookup,
           meta: {
             featureFlag: FEATURE_FLAGS.EXTERNAL_CONTACT_LOOKUP,
+            permissions: ['administrator'],
+          },
+        },
+        {
+          // "Previsão do tempo" of the Visão geral (MET Norway, via the server).
+          path: 'weather_forecast',
+          name: 'settings_integrations_weather_forecast',
+          component: WeatherForecast,
+          meta: {
+            featureFlag: FEATURE_FLAGS.INTEGRATIONS,
             permissions: ['administrator'],
           },
         },
