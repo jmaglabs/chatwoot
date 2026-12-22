@@ -19,6 +19,10 @@ vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
   },
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: alert }));
+// The temperature settings have their own spec; here they only take space.
+vi.mock('../components/leadRules/LeadTemperatureSettings.vue', () => ({
+  default: { name: 'LeadTemperatureSettings', template: '<div />' },
+}));
 vi.mock('dashboard/api/crmLeadRules', () => ({
   default: { get: vi.fn(), update: vi.fn() },
 }));

@@ -18,6 +18,7 @@ import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { apiErrorMessage } from '../composables/useFunnelBoard';
 import { useLeadRuleText } from '../composables/useLeadRuleText';
 import { ROUTES } from '../helpers/constants';
+import LeadTemperatureSettings from '../components/leadRules/LeadTemperatureSettings.vue';
 
 // Lead rules of the account (administrators). Each one opens its own screen.
 const { t } = useI18n();
@@ -84,6 +85,7 @@ onMounted(load);
     :back-label="t('CRM_LEADS.RULES.BACK')"
   >
     <template #actions>
+      <LeadTemperatureSettings />
       <Button
         :label="t('CRM_LEADS.RULES.CREATE')"
         icon="i-lucide-plus"

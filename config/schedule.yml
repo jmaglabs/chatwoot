@@ -32,6 +32,13 @@ remind_stale_support_cases_job:
   class: 'Crm::SupportCases::RemindStaleJob'
   queue: scheduled_jobs
 
+# executed every hour
+# hot and warm leads with no news cool down one step (Temperatura automática)
+crm_leads_cool_temperature_job:
+  cron: '41 * * * *'
+  class: 'Crm::Leads::CoolTemperatureJob'
+  queue: scheduled_jobs
+
 # executed At every minute..
 trigger_conversation_reminders_job:
   cron: '* * * * *'

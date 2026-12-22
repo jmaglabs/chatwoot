@@ -5,6 +5,7 @@
 #   mark.change_status!('lost', user: user, lost_reason: 'other', lost_reason_text: 'Mudou de cidade')
 #   mark.change_status!('customer', user: user, task: card)   # done by a card, undone with it
 #   mark.change_temperature!('hot', user: user)               # nil clears it
+#   mark.change_temperature!('warm', reason: 'auto_cooling')  # set by the system (Crm::Leads::Temperature)
 module CrmLeadPipeline
   extend ActiveSupport::Concern
 
@@ -62,21 +63,30 @@ module CrmLeadPipeline
     change_status!(previous_status || 'new', user: user, lost_reason: lost_reason, lost_reason_text: lost_reason_text)
   end
 
-  def change_temperature!(new_temperature, user: nil)
+  # A reason means the system chose it (Crm::Leads::Temperature). Any change,
+  # by a person or by the system, starts the count to cool down again.
+  def change_temperature!(new_temperature, user: nil, reason: nil)
     new_temperature = new_temperature.presence
     with_lock do
       next if temperature == new_temperature
 
       previous = temperature
-      update!(temperature: new_temperature)
-      log_change!('temperature', previous, new_temperature, user: user)
+      update!(temperature: new_temperature, temperature_changed_at: Time.current, temperature_auto: reason.present?)
+      log_change!('temperature', previous, new_temperature, user: (user unless reason), reason: reason)
     end
     self
   end
 
+  # Since when the lead has had no news: the last message of the contact or the
+  # last change of temperature, whichever came later.
+  def temperature_clock
+    [temperature_changed_at, last_contact_message_at].compact.max || updated_at
+  end
+
   # Merging contacts: a customer stays a customer and a known temperature is kept.
   def absorb!(other)
-    self.temperature ||= other.temperature
+    assign_attributes(other.slice(:temperature, :temperature_changed_at, :temperature_auto)) if temperature.nil?
+    self.last_contact_message_at = [last_contact_message_at, other.last_contact_message_at].compact.max
     if active && other.active && other.customer? && !customer?
       assign_attributes(other.slice(:status, :status_changed_at, :status_changed_by_id, :status_task_id, :previous_status))
     end

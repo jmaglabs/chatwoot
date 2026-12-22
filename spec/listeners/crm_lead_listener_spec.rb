@@ -159,6 +159,24 @@ describe CrmLeadListener do
     end
   end
 
+  describe 'automatic temperature' do
+    it 'makes a lead hot when the contact writes, right after a rule marks it' do
+      create(:crm_lead_rule, account: account, condition_type: 'first_message', keyword: 'oi')
+
+      receive_message
+
+      expect(mark).to have_attributes(temperature: 'hot', temperature_auto: true, last_contact_message_at: be_present)
+    end
+
+    it 'leaves an outgoing message out' do
+      lead = create(:crm_lead_mark, account: account, contact: contact)
+      message = create(:message, account: account, conversation: conversation, inbox: conversation.inbox, message_type: :outgoing)
+      listener.message_created(event('message.created', message: message))
+
+      expect(lead.reload.temperature).to be_nil
+    end
+  end
+
   describe 'lead source' do
     let(:source) { create(:crm_lead_source, :active, account: account, name: 'Site') }
     let(:funnel) { create(:crm_funnel, :with_stages, account: account) }
@@ -175,10 +193,10 @@ describe CrmLeadListener do
       expect(mark).to have_attributes(origin: 'lead_source', lead_source_id: source.id, rule_id: rule.id, origin_name: 'Site')
     end
 
-    it 'marks the contact even when no rule acts on the source' do
+    it 'marks the contact even when no rule acts on the source, and makes it hot' do
       receive_lead(source)
 
-      expect(mark).to have_attributes(origin: 'lead_source', lead_source_id: source.id, rule_id: nil)
+      expect(mark).to have_attributes(origin: 'lead_source', lead_source_id: source.id, rule_id: nil, temperature: 'hot')
     end
 
     it 'ignores test leads and keeps an earlier mark' do
