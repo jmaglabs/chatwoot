@@ -63,7 +63,7 @@ RSpec.describe Reports::SalesOverview do
 
     leads = overview(days: 30)[:leads]
 
-    expect(leads).to include(total: 4, with_deal: 2, won: 1, by_origin: { 'rule' => 2, 'manual' => 1, 'lead_source' => 1 })
+    expect(leads).to include(total: 4, with_deal: 2, won: 1, by_origin: { 'rule' => 2, 'manual' => 1, 'lead_source' => 1, 'prospector' => 0 })
     expect(leads[:by_rule]).to eq([{ id: rule.id, name: 'Anúncio do Instagram', count: 2 }])
     expect(leads[:by_source]).to eq([{ id: lead_source.id, name: 'Formulário do site', count: 1 }])
   end
@@ -86,7 +86,8 @@ RSpec.describe Reports::SalesOverview do
   end
 
   it 'gives the spend of the ads only when the money was asked for' do
-    create(:crm_ad_spend, ad_account: create(:crm_ad_account, account: account), spend: 50)
+    create(:crm_ad_spend, ad_account: create(:crm_ad_account, account: account), spend: 50,
+                          date: Time.current.in_time_zone('America/Sao_Paulo').to_date)
 
     expect(overview[:ad_spend]).to eq([])
     expect(overview(with_money: true)[:ad_spend]).to eq([{ spend: 50.0, revenue: 0.0, return: 0.0, sales: 0, currency: 'BRL' }])

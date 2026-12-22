@@ -4,6 +4,10 @@ import Message from '../Message.vue';
 import TextBubble from '../bubbles/Text/Index.vue';
 import { CONTENT_TYPES, MESSAGE_TYPES } from '../constants';
 
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: () => true }),
+}));
+
 vi.mock('dashboard/composables', () => ({ useTrack: vi.fn() }));
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => ref(() => ({})),

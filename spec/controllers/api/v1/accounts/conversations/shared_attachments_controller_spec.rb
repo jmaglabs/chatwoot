@@ -179,7 +179,7 @@ RSpec.describe 'Conversation shared attachment API', type: :request do
     end
 
     it 'refuses who cannot see the contacts, who still can send a location' do
-      role = create(:custom_role, account: account, permissions: ['conversation_manage'])
+      role = create(:custom_role, account: account, permissions: %w[conversation_manage conversation_reply])
       agent.account_users.find_by(account: account).update!(custom_role: role)
 
       post "#{url}/contacts", params: { contact_ids: [maria.id] }, headers: headers, as: :json

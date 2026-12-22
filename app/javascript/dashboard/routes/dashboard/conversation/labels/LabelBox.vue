@@ -1,8 +1,9 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useConversationLabels } from 'dashboard/composables/useConversationLabels';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import Spinner from 'shared/components/Spinner.vue';
 import LabelDropdown from 'shared/components/ui/label/LabelDropdown.vue';
@@ -24,6 +25,8 @@ const emit = defineEmits([
 ]);
 
 const { isAdmin } = useAdmin();
+const { can } = usePolicy();
+const canUpdate = computed(() => can('conversation_update'));
 const {
   savedLabels,
   activeLabels,
@@ -47,6 +50,7 @@ const closeDropdownLabel = () => {
 useKeyboardEvents({
   KeyL: {
     action: e => {
+      if (!canUpdate.value) return;
       e.preventDefault();
       toggleLabels();
     },
@@ -73,7 +77,7 @@ useKeyboardEvents({
         class="label-wrap flex flex-wrap"
         @keyup.esc="closeDropdownLabel"
       >
-        <AddLabel @add="toggleLabels" />
+        <AddLabel v-if="canUpdate" @add="toggleLabels" />
         <TransitionGroup
           enter-active-class="animate-pop-in"
           leave-active-class="transition duration-150 ease-in absolute"
@@ -85,7 +89,7 @@ useKeyboardEvents({
             :key="label.id"
             :title="label.title"
             :description="label.description"
-            show-close
+            :show-close="canUpdate"
             :color="label.color"
             variant="smooth"
             class="max-w-[calc(100%-0.5rem)]"

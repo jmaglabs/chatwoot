@@ -1,4 +1,10 @@
 module ConversationCustomAttributesConcern
+  extend ActiveSupport::Concern
+
+  included do
+    before_action -> { require_team_permission!('conversation_update') }, only: [:custom_attributes, :destroy_custom_attributes]
+  end
+
   def custom_attributes
     attributes = params.permit(custom_attributes: {})[:custom_attributes]
     # When `merge` is truthy, only the keys sent are updated and the rest are kept, matching the contacts endpoint.

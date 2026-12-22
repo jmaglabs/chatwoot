@@ -10,6 +10,12 @@ import { useAlert } from 'dashboard/composables';
 import { ROUTES } from '../helpers/constants';
 import FollowupQueuePage from './FollowupQueuePage.vue';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
+afterEach(() => denied.clear());
+
 const push = vi.fn();
 const isAdmin = ref(true);
 
@@ -113,6 +119,22 @@ describe('FollowupQueuePage', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.clearAllMocks();
+  });
+
+  it('lets a role that only reads pause and cancel, not resume', async () => {
+    denied.add('conversation_reply');
+    CrmFollowupsAPI.getQueue.mockResolvedValue(
+      respondWith([
+        buildRun(),
+        buildRun({ id: 91, paused_at: '2026-12-17T12:00:00Z' }),
+      ])
+    );
+    const [running, paused] = rows(await mountPage());
+
+    expect(running.find('[data-test="pause-run"]').exists()).toBe(true);
+    expect(paused.find('[data-test="resume-run"]').exists()).toBe(false);
+    expect(paused.find('[data-test="pause-run"]').exists()).toBe(false);
+    expect(paused.find('[data-test="cancel-run"]').exists()).toBe(true);
   });
 
   it('lists contact, flow, current step, what comes next and situation', async () => {

@@ -6,6 +6,11 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   include ConversationAssignmentTargetsConcern
 
   before_action :conversation, except: [:index, :meta, :search, :create, :filter]
+  before_action -> { require_team_permission!('conversation_reply') }, only: [:create]
+  before_action -> { require_team_permission!('conversation_assign') }, only: [:create], if: :assigning_to_others?
+  before_action -> { require_team_permission!('conversation_update') },
+                only: [:update, :mute, :unmute, :toggle_status, :toggle_priority]
+  before_action -> { require_permission!('conversation_export') }, only: [:transcript]
   rescue_from Conversations::ListScope::InvalidFilters, with: ->(error) { render_could_not_create_error(error.message) }
   before_action :validate_assignment_targets, :inbox, :contact, :contact_inbox, only: [:create]
 
@@ -143,6 +148,10 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   end
 
   private
+
+  def assigning_to_others?
+    params[:team_id].present? || [nil, Current.user.id].exclude?(params[:assignee_id].presence&.to_i)
+  end
 
   def transcript_to_blacklist?
     ContactBlacklist.blocked_emails(@conversation.account, [params[:email]]).any?

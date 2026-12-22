@@ -7,7 +7,9 @@
       "LEAD_SOURCE": "Lead source \"{name}\"",
       "LEAD_SOURCE_DELETED": "Deleted lead source",
       "MANUAL_BY": "Marked by {name}",
-      "MANUAL": "Marked by hand"
+      "MANUAL": "Marked by hand",
+      "PROSPECTOR": "Prospecting \"{name}\"",
+      "PROSPECTOR_NO_NAME": "Prospecting"
     },
     "LIST": {
       "TITLE": "Leads",
@@ -140,7 +142,13 @@
       "HOT": "Hot",
       "WARM": "Warm",
       "COLD": "Cold",
-      "NONE": "Not set"
+      "NONE": "Not set",
+      "AUTO": "set automatically",
+      "REASONS": {
+        "AUTO_MESSAGE": "Automatic: the contact sent a message",
+        "AUTO_LEAD_SOURCE": "Automatic: came through a lead source",
+        "AUTO_COOLING": "Automatic: no news from the contact"
+      }
     },
     "LOST_REASON": {
       "PRICE": "Price",
@@ -222,6 +230,62 @@
         "CARD": "Funnel card",
         "ACTIVE": "On"
       }
+    },
+    "AUTO_TEMPERATURE": {
+      "BUTTON": "Automatic temperature",
+      "TITLE": "Automatic temperature of leads",
+      "DESCRIPTION": "The system warms up and cools down leads by itself, based on the conversation with the contact.",
+      "ENABLED": "Set the temperature automatically",
+      "HOT_DAYS": "Hot becomes warm after how many days without news",
+      "WARM_DAYS": "Warm becomes cold after how many more days",
+      "HOT_ERROR": "Use a number from 1 to 90.",
+      "WARM_ERROR": "Use a number from 1 to 180.",
+      "HINT_HEAT": "When the contact sends a message or arrives through a lead source, the lead becomes hot.",
+      "HINT_COOL": "Without a message from the contact, hot becomes warm in {hot} days and warm becomes cold in {warm} more days.",
+      "HINT_KEEP": "Customers and lost leads do not change. If someone on the team changes the temperature, the count starts again from there.",
+      "SAVE": "Save",
+      "SAVED": "Automatic temperature saved.",
+      "ERROR": "Could not save. Try again."
+    },
+    "RECORD": {
+      "TITLE": "Lead record",
+      "DESCRIPTION": "What the team knows about this lead: where they came from, what they want, the next step and their deals.",
+      "LOAD_ERROR": "Could not load the lead record.",
+      "RETRY": "Try again",
+      "ORIGIN": "Origin",
+      "SINCE": "Lead since",
+      "OWNER": "Owner",
+      "NO_OWNER": "No owner",
+      "LAST_MESSAGE": "Last message from the contact",
+      "NO_MESSAGE": "No message yet",
+      "OPEN_VALUE": "In open deals",
+      "WON_VALUE": "Won",
+      "QUALIFICATION": "Qualification and next step",
+      "INTEREST": "Interest",
+      "INTEREST_PLACEHOLDER": "E.g. annual plan for 5 users",
+      "ESTIMATED_VALUE": "Estimated value",
+      "VALUE_PLACEHOLDER": "0,00",
+      "VALUE_INVALID": "Enter a value between 0 and 1 billion.",
+      "EXPECTED_CLOSE": "Expected close",
+      "NEXT_STEP": "Next step",
+      "NEXT_STEP_PLACEHOLDER": "E.g. send the proposal",
+      "NEXT_STEP_AT": "Next step date",
+      "OVERDUE": "The date of the next step has passed.",
+      "TEXT_TOO_LONG": "Use up to 255 characters.",
+      "SAVE": "Save record",
+      "SAVED": "Lead record saved.",
+      "CARDS": "Deals in the funnels",
+      "NO_CARDS": "No deal in the funnels yet.",
+      "CARD_KIND": {
+        "OPEN": "Open",
+        "WON": "Won",
+        "LOST": "Lost"
+      },
+      "HISTORY": "History",
+      "NO_HISTORY": "No change yet.",
+      "CHANGE": "{field}: {from} → {to}",
+      "BY_CARD": "By the card \"{title}\"",
+      "BY_PERSON": "By {name}"
     }
   }
 }

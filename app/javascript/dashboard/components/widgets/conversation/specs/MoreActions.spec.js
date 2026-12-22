@@ -22,8 +22,14 @@ vi.mock('@vueuse/core', () => ({
 }));
 
 const canExport = vi.hoisted(() => ({ value: true }));
+const denied = vi.hoisted(() => new Set());
+afterEach(() => denied.clear());
 vi.mock('dashboard/composables/usePolicy', () => ({
-  usePolicy: () => ({ can: () => canExport.value }),
+  usePolicy: () => ({
+    can: permission =>
+      !denied.has(permission) &&
+      (permission !== 'conversation_export' || canExport.value),
+  }),
 }));
 
 vi.mock('dashboard/composables', () => ({
@@ -249,5 +255,19 @@ describe('MoreActions on a phone', () => {
     await openMenu(wrapper);
 
     expect(wrapper.find('[data-action="contact_panel"]').exists()).toBe(false);
+  });
+});
+
+describe('MoreActions with a limited role', () => {
+  it('hides mute and the transcript', async () => {
+    denied.add('conversation_update').add('conversation_export');
+    const wrapper = mountMoreActions({});
+    await openMenu(wrapper);
+
+    expect(wrapper.find('[data-action="mute"]').exists()).toBe(false);
+    expect(wrapper.find('[data-action="send_transcript"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-action="auto_translate"]').exists()).toBe(true);
   });
 });

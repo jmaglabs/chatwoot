@@ -88,6 +88,7 @@
     "EXECUTE": {
       "BUTTON_TOOLTIP": "Executar",
       "PREVIEW": "Pré-visualizar Macro",
+      "NOT_ALLOWED": "Sua função não permite as ações desta macro.",
       "EXECUTED_SUCCESSFULLY": "Macro executada com sucesso",
       "EXECUTED_WITHOUT_RESOLVING": "Macro executada. A conversa não foi resolvida porque faltam atributos obrigatórios.",
       "WAITING": "Macro iniciada. Os próximos passos rodam se o cliente ficar em silêncio por {duration}.",

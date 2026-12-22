@@ -139,7 +139,25 @@ describe('Answering a case', () => {
   };
   const option = (wrapper, value) => wrapper.get(`input[value="${value}"]`);
 
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    vi.clearAllMocks();
+    denied.clear();
+  });
+
+  it('hides the answer and the new attempt from a role that only reads', async () => {
+    denied.add('conversation_reply');
+    const open = await show({ status: 'open' });
+    expect(open.find('input[type="radio"]').exists()).toBe(false);
+    open.unmount();
+
+    const failed = await show({
+      status: 'open',
+      attention: 'not_sent',
+      can_retry: true,
+    });
+    expect(failed.find('[data-testid="case-retry"]').exists()).toBe(false);
+    failed.unmount();
+  });
 
   it('sends the answer once and shows that the AI is telling the customer', async () => {
     let finish;

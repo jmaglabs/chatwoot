@@ -5,6 +5,7 @@ import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useBulkActions } from 'dashboard/composables/chatlist/useBulkActions';
 import { useOrderedMacros } from 'dashboard/composables/useOrderedMacros';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { canRunMacro } from 'dashboard/helper/macroPermissions';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { emitter } from 'shared/helpers/mitt';
 
@@ -58,8 +59,11 @@ export function useBulkActionCommands() {
   const { t } = useI18n();
   const route = useRoute();
   const store = useStore();
-  const { isFeatureFlagEnabled } = usePolicy();
+  const { can, isFeatureFlagEnabled } = usePolicy();
   const { orderedMacros } = useOrderedMacros();
+  const runnableMacros = computed(() =>
+    orderedMacros.value.filter(macro => canRunMacro(macro, can))
+  );
   const {
     onAssignAgent,
     onAssignTeamsForBulk,
@@ -209,12 +213,12 @@ export function useBulkActionCommands() {
   ]);
 
   const macroCommands = computed(() =>
-    isMacrosEnabled() && orderedMacros.value.length
+    isMacrosEnabled() && runnableMacros.value.length
       ? page(
           'bulk_execute_macro',
           'COMMAND_BAR.COMMANDS.EXECUTE_A_MACRO',
           ICON_MACRO,
-          orderedMacros.value.map(macro => ({
+          runnableMacros.value.map(macro => ({
             id: `bulk-macro-${macro.id}`,
             title: macro.name,
             section: section(),
@@ -225,23 +229,28 @@ export function useBulkActionCommands() {
       : []
   );
 
+  const statusCommands = computed(() => [
+    ...localizeActions(BULK_ACTIONS, t),
+    {
+      id: 'bulk_action_pending_conversation',
+      title: t('CONVERSATION.CARD_CONTEXT_MENU.PENDING'),
+      section: section(),
+      icon: 'i-lucide-clock',
+      run: () => onUpdateConversations('pending', null),
+    },
+  ]);
+
   const bulkActionCommands = computed(() => {
     // The selection outlives the list when the user navigates away from it.
     if (!selectedConversations.value.length) return [];
     if (!isAConversationRoute(route.name, true)) return [];
 
     return [
-      ...localizeActions(BULK_ACTIONS, t),
-      {
-        id: 'bulk_action_pending_conversation',
-        title: t('CONVERSATION.CARD_CONTEXT_MENU.PENDING'),
-        section: section(),
-        icon: 'i-lucide-clock',
-        run: () => onUpdateConversations('pending', null),
-      },
-      ...agentCommands.value,
-      ...teamCommands.value,
-      ...labelCommands.value,
+      ...(can('conversation_update') ? statusCommands.value : []),
+      ...(can('conversation_assign')
+        ? [...agentCommands.value, ...teamCommands.value]
+        : []),
+      ...(can('conversation_update') ? labelCommands.value : []),
       ...macroCommands.value,
     ].map(command => ({ ...command, scopes: SCOPES }));
   });

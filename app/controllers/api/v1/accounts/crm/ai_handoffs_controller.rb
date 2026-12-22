@@ -56,6 +56,7 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
   def resolve
     @handoff = visible_handoffs.find(params[:id])
     authorize @handoff, :resolve?
+    require_permission!('conversation_assign')
     return render_guidance_problem if guidance_problem
 
     refusal = give_back_to_ai

@@ -8,12 +8,14 @@ import RowMenu from 'dashboard/components-next/listing/RowMenu.vue';
 import LeadBadge from './LeadBadge.vue';
 
 // The badge of a lead as a button: opens the other situations or temperatures.
-// Who cannot edit contacts sees only the badge.
+// Who cannot edit contacts sees only the badge. A temperature set by the system
+// (Temperatura automática) shows a small wand and says so to screen readers.
 const props = defineProps({
   field: { type: String, required: true }, // status or temperature
   value: { type: String, default: '' },
   name: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
+  auto: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['select']);
@@ -29,6 +31,7 @@ const label = computed(() =>
       field: fieldText(props.field),
       value: valueText(props.field, props.value || 'none'),
     }),
+    props.auto ? t('CRM_LEADS.TEMPERATURE.AUTO') : '',
     props.name,
   ]
     .filter(Boolean)
@@ -54,8 +57,26 @@ const select = key => {
   >
     <template #trigger>
       <LeadBadge :field="field" :value="value" />
+      <span
+        v-if="auto"
+        class="i-lucide-wand-sparkles size-3 shrink-0 text-n-slate-10"
+        data-testid="lead-temperature-auto"
+        aria-hidden="true"
+      />
       <Icon icon="i-lucide-chevron-down" class="size-3 shrink-0" />
     </template>
   </RowMenu>
-  <LeadBadge v-else :field="field" :value="value" />
+  <span
+    v-else
+    class="inline-flex items-center gap-1"
+    :title="auto ? t('CRM_LEADS.TEMPERATURE.AUTO') : undefined"
+  >
+    <LeadBadge :field="field" :value="value" />
+    <span
+      v-if="auto"
+      class="i-lucide-wand-sparkles size-3 shrink-0 text-n-slate-10"
+      data-testid="lead-temperature-auto"
+      aria-hidden="true"
+    />
+  </span>
 </template>

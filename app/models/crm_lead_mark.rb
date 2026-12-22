@@ -4,15 +4,23 @@
 #
 #  id                   :bigint           not null, primary key
 #  active               :boolean          default(TRUE), not null
+#  estimated_value_cents :bigint
+#  expected_close_on    :date
+#  interest             :string(255)
 #  lost_reason          :string(20)
 #  lost_reason_text     :string(255)
 #  marked_at            :datetime         not null
+#  next_step            :string(255)
+#  next_step_at         :datetime
 #  origin               :string(20)       not null
 #  origin_name          :string(120)
 #  previous_status      :string(20)
 #  status               :string(20)       default("new"), not null
 #  status_changed_at    :datetime
+#  last_contact_message_at :datetime
 #  temperature          :string(10)
+#  temperature_auto     :boolean          default(FALSE), not null
+#  temperature_changed_at :datetime
 #  unmarked_at          :datetime
 #  created_at           :datetime         not null
 #  updated_at           :datetime         not null
@@ -27,10 +35,12 @@
 #
 # Indexes
 #
+#  index_crm_lead_marks_on_account_and_next_step                (account_id,next_step_at)
 #  index_crm_lead_marks_on_account_id_and_active_and_marked_at  (account_id,active,marked_at)
 #  index_crm_lead_marks_on_account_status_and_date              (account_id,status,status_changed_at)
 #  index_crm_lead_marks_on_contact_id                           (contact_id) UNIQUE
 #  index_crm_lead_marks_on_status_task_id                       (status_task_id)
+#  index_crm_lead_marks_on_temperature_and_date                 (temperature,temperature_changed_at)
 #
 # The "lead" mark of a contact, with where it came from. There is no separate
 # lead record: no contact, no lead. An inactive mark is a contact someone
@@ -39,11 +49,13 @@
 #   CrmLeadMark.mark_by_rule!(contact, rule)   # => mark, or nil when it already had one
 #   CrmLeadMark.mark_by_lead_source!(contact, source, rule: rule)
 #   CrmLeadMark.mark_manually!(contact, user)
+#   CrmLeadMark.mark_by_prospector!(contact, 'Dentistas em Campinas')
 #   CrmLeadMark.unmark!(contact, user)
 class CrmLeadMark < ApplicationRecord
   include CrmLeadPipeline
+  include CrmLeadRecord
 
-  ORIGINS = %w[rule manual lead_source].freeze
+  ORIGINS = %w[rule manual lead_source prospector].freeze
 
   belongs_to :account
   belongs_to :contact, inverse_of: :crm_lead_mark
@@ -90,6 +102,18 @@ class CrmLeadMark < ApplicationRecord
       headline = ad_headline.to_s.squish.presence if rule.condition_type == 'whatsapp_ad'
       name = [(source || rule).name, headline].compact.join(' · ').truncate(120)
       { origin: source ? 'lead_source' : 'rule', origin_name: name, rule_id: rule.id, lead_source_id: source&.id }
+    end
+
+    # A lead found by the AI prospecting (Agentes de IA), with the name of the
+    # search it came from. It starts as "new" and without temperature.
+    def mark_by_prospector!(contact, name)
+      return if exists?(contact_id: contact.id)
+
+      mark = create_or_find_by!(contact_id: contact.id) do |record|
+        record.assign_attributes(account_id: contact.account_id, marked_at: Time.current, origin: 'prospector',
+                                 origin_name: name.to_s.squish.truncate(120).presence)
+      end
+      mark if mark.previously_new_record?
     end
 
     def mark_manually!(contact, user)

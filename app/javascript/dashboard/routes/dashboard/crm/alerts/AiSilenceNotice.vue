@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useStore } from 'dashboard/composables/store';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
@@ -24,6 +25,9 @@ const props = defineProps({
 });
 
 const { t } = useI18n();
+const { can } = usePolicy();
+// Giving it back passes the conversation to the AI.
+const canGiveBack = computed(() => can('conversation_assign'));
 const store = useStore();
 const guidanceDialog = useTemplateRef('guidanceDialog');
 const directDialog = useTemplateRef('directDialog');
@@ -197,7 +201,7 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
           @click="attend"
         />
         <Button
-          v-if="!hasDoubt"
+          v-if="canGiveBack && !hasDoubt"
           data-testid="ai-silence-give-back"
           ghost
           slate
@@ -210,6 +214,7 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
           @click="giveBack"
         />
         <Button
+          v-if="canGiveBack"
           data-testid="ai-silence-guide"
           ghost
           slate

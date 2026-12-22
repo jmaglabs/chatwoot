@@ -5,6 +5,12 @@ import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
 import AiSilenceNotice from '../AiSilenceNotice.vue';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
+afterEach(() => denied.clear());
+
 const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
   dispatch: vi.fn(),
@@ -83,6 +89,21 @@ describe('Aviso de IA em silêncio na conversa', () => {
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
       data: { payload: [handoff()] },
     });
+  });
+
+  it('only offers to attend to a role that cannot pass conversations on', async () => {
+    denied.add('conversation_assign');
+    const wrapper = await mountNotice();
+
+    expect(wrapper.find('[data-testid="ai-silence-attend"]').exists()).toBe(
+      true
+    );
+    expect(wrapper.find('[data-testid="ai-silence-give-back"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="ai-silence-guide"]').exists()).toBe(
+      false
+    );
   });
 
   it('shows when the AI passed the conversation to people', async () => {

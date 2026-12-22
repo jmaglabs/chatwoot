@@ -276,6 +276,37 @@ describe('CrmActivityPage', () => {
     expect(temperature.text()).toContain('Sem definir → Quente');
   });
 
+  it('says when the system changed the temperature, and why', async () => {
+    CrmActivityAPI.list.mockResolvedValue(
+      answer([
+        event('lead_temperature_changed', 'leads', {
+          contact_id: 9,
+          contact_name: 'Bia',
+          from: 'hot',
+          to: 'warm',
+          reason: 'auto_cooling',
+        }),
+        event('lead_temperature_changed', 'leads', {
+          contact_id: 9,
+          contact_name: 'Bia',
+          from: 'cold',
+          to: 'hot',
+          reason: 'auto_message',
+        }),
+      ])
+    );
+    const wrapper = mountPage();
+    await flushPromises();
+
+    const [cooled, heated] = rows(wrapper);
+    expect(cooled.text()).toContain(
+      'Quente → Morno · Automática: sem novidade do contato'
+    );
+    expect(heated.text()).toContain(
+      'Frio → Quente · Automática: o contato mandou mensagem'
+    );
+  });
+
   it('ignores the answer of a tab that is no longer selected', async () => {
     let answerOld;
     CrmActivityAPI.list

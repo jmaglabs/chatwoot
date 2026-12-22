@@ -16,7 +16,7 @@ import { ROUTES as FUNNEL_ROUTES } from '../funnels/helpers/constants';
 // place where something can be done.
 const { t, te, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
-const { originText, valueText, lostReasonText } = useLeadMark();
+const { originText, valueText, lostReasonText, autoReasonText } = useLeadMark();
 
 const TABS = ['', 'tasks', 'ai', 'leads', 'followups'];
 const SEPARATOR = ' · ';
@@ -89,7 +89,9 @@ const leadChange = (field, data) => [
     from: valueText(field, data.from),
     to: valueText(field, data.to),
   }),
-  data.reason ? lostReasonText(data.reason, data.reason_text) : null,
+  data.reason?.startsWith('auto_')
+    ? autoReasonText(data.reason)
+    : data.reason && lostReasonText(data.reason, data.reason_text),
   data.task_title
     ? t('CRM_ACTIVITY.LEAD_FROM_CARD', { title: data.task_title })
     : null,

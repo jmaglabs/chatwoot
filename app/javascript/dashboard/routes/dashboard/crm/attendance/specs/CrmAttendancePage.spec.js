@@ -9,6 +9,12 @@ import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAttendancePage from '../CrmAttendancePage.vue';
 import CrmTransferDialog from '../CrmTransferDialog.vue';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
+afterEach(() => denied.clear());
+
 const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
   push: vi.fn(),
@@ -758,6 +764,30 @@ describe('Atendimento with the AI alerts merged in', () => {
       card.get('[data-testid="attendance-guide"]').attributes('data-kind')
     ).toBe('handoff');
     expect(card.text()).not.toContain('CRM_ALERTS.GIVE_BACK');
+  });
+
+  it('only offers Assumir to a role that cannot pass conversations on', async () => {
+    denied.add('conversation_assign');
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([alertCard({ assignee_id: 7 })])
+    );
+    const wrapper = await mountPage();
+    const card = wrapper.get('[data-testid="attendance-row"]');
+
+    expect(actionIds(card)).toEqual(['attendance-take']);
+    expect(card.text()).not.toContain('CRM_ATTENDANCE.TRANSFER');
+  });
+
+  it('does not offer to answer a case to a role that only reads', async () => {
+    denied.add('conversation_reply');
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([alertCard({ handoff: null })])
+    );
+    const wrapper = await mountPage();
+
+    expect(wrapper.find('[data-testid="attendance-guide"]').exists()).toBe(
+      false
+    );
   });
 
   it('gives it back at once when the AI has no doubt, with the guidance in the "…" menu', async () => {

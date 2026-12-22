@@ -2,6 +2,9 @@
 // (CustomRole::AGENT_PERMISSIONS on the server).
 export const AGENT_PERMISSIONS = [
   'conversation_manage',
+  'conversation_reply',
+  'conversation_assign',
+  'conversation_update',
   'conversation_export',
   'attendance_view',
   'webmail_view',

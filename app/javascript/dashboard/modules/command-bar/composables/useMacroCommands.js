@@ -5,6 +5,7 @@ import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useMacroExecution } from 'dashboard/composables/useMacroExecution';
 import { useOrderedMacros } from 'dashboard/composables/useOrderedMacros';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { canRunMacro } from 'dashboard/helper/macroPermissions';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import {
   isAConversationRoute,
@@ -22,7 +23,10 @@ export function useMacroCommands() {
   const { orderedMacros } = useOrderedMacros();
   const { execute, submitPendingAttributes, dismissPendingAttributes } =
     useMacroExecution();
-  const { isFeatureFlagEnabled } = usePolicy();
+  const { can, isFeatureFlagEnabled } = usePolicy();
+  const runnableMacros = computed(() =>
+    orderedMacros.value.filter(macro => canRunMacro(macro, can))
+  );
 
   const currentChat = useMapGetter('getSelectedChat');
   const pendingAttributes = ref(null);
@@ -42,7 +46,7 @@ export function useMacroCommands() {
   );
 
   const macroCommands = computed(() => {
-    if (!isMacrosAvailable.value || !orderedMacros.value.length) return [];
+    if (!isMacrosAvailable.value || !runnableMacros.value.length) return [];
 
     return [
       {
@@ -53,7 +57,7 @@ export function useMacroCommands() {
         scopes: SCOPES,
         page: true,
       },
-      ...orderedMacros.value.map(macro => ({
+      ...runnableMacros.value.map(macro => ({
         id: `macro-${macro.id}`,
         title: macro.name,
         parent: 'execute_a_macro',

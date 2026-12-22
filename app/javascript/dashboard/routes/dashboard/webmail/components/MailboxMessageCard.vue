@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { vOnClickOutside } from '@vueuse/components';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
@@ -40,6 +41,8 @@ const props = defineProps({
 const emit = defineEmits(['toggle', 'reply', 'retry']);
 
 const { t, locale } = useI18n();
+const { can } = usePolicy();
+const canReply = computed(() => can('conversation_reply'));
 
 const isNote = computed(() => isPrivateNote(props.message));
 const isFailed = computed(() => isFailedMessage(props.message));
@@ -282,7 +285,10 @@ const reply = mode => {
         >
           {{ fullDate }}
         </time>
-        <div v-if="!isNote" class="flex flex-shrink-0 items-center gap-0.5">
+        <div
+          v-if="!isNote && canReply"
+          class="flex flex-shrink-0 items-center gap-0.5"
+        >
           <Button
             type="button"
             icon="i-lucide-reply"
@@ -349,7 +355,7 @@ const reply = mode => {
             {{ deliveryError }}
           </code>
         </details>
-        <div>
+        <div v-if="canReply">
           <Button
             type="button"
             icon="i-lucide-refresh-cw"

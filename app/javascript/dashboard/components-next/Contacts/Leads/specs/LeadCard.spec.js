@@ -25,9 +25,9 @@ const LEAD = {
   },
 };
 
-const mountCard = () =>
+const mountCard = (lead = LEAD) =>
   mount(LeadCard, {
-    props: { lead: LEAD },
+    props: { lead },
     global: {
       stubs: {
         RouterLink: { template: '<a><slot /></a>' },
@@ -56,5 +56,21 @@ describe('LeadCard', () => {
     const wrapper = mountCard();
     expect(wrapper.find(move).exists()).toBe(false);
     expect(wrapper.text()).toContain('Hot');
+  });
+
+  it('marks a temperature set by the system, for editors and readers', () => {
+    const auto = '[data-testid="lead-temperature-auto"]';
+    expect(mountCard().find(auto).exists()).toBe(false);
+
+    const lead = {
+      ...LEAD,
+      leadMark: { ...LEAD.leadMark, temperatureAuto: true },
+    };
+    expect(mountCard(lead).find(auto).exists()).toBe(true);
+
+    permission.canEdit = false;
+    const wrapper = mountCard(lead);
+    expect(wrapper.find(auto).exists()).toBe(true);
+    expect(wrapper.html()).toContain('set automatically');
   });
 });
