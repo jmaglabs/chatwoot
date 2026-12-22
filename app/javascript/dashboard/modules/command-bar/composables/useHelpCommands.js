@@ -1,6 +1,11 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
+import { useUISettings } from 'dashboard/composables/useUISettings';
+import {
+  areFunctionKeysEnabled,
+  FUNCTION_KEYS,
+} from 'dashboard/helper/functionKeys';
 import { SHORTCUT_KEYS } from 'dashboard/components/widgets/modal/constants';
 import { shortcutKeys } from 'dashboard/modules/command-bar/commands';
 
@@ -9,9 +14,16 @@ const DOCS_URL = 'https://www.chatwoot.com/hc/user-guide/en';
 export function useHelpCommands() {
   const { t } = useI18n();
   const isCustomBranded = useMapGetter('globalConfig/isACustomBrandedInstance');
+  const { uiSettings } = useUISettings();
 
   const helpCommands = computed(() => {
     const section = t('COMMAND_BAR.SECTIONS.HELP');
+    // With the F keys off in Profile, they do nothing: F1 is not shown and
+    // the F key shortcuts leave the list.
+    const functionKeysOn = areFunctionKeysEnabled(uiSettings.value);
+    const shortcuts = functionKeysOn
+      ? SHORTCUT_KEYS
+      : SHORTCUT_KEYS.filter(shortcut => !shortcut.functionKey);
     return [
       ...(isCustomBranded.value
         ? []
@@ -29,10 +41,12 @@ export function useHelpCommands() {
         title: t('COMMAND_BAR.COMMANDS.KEYBOARD_SHORTCUTS'),
         section,
         icon: 'i-lucide-keyboard',
-        shortcut: shortcutKeys('F1'),
+        shortcut: functionKeysOn
+          ? shortcutKeys(FUNCTION_KEYS.SHORTCUTS)
+          : undefined,
         page: true,
       },
-      ...SHORTCUT_KEYS.map(shortcut => ({
+      ...shortcuts.map(shortcut => ({
         id: `shortcut-${shortcut.label}`,
         title: t(`KEYBOARD_SHORTCUTS.TITLE.${shortcut.label}`),
         parent: 'keyboard_shortcuts',
