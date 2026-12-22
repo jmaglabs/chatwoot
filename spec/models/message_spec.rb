@@ -325,8 +325,15 @@ RSpec.describe Message do
   describe '#mark_pending_conversation_as_open_for_human_response' do
     let(:conversation) { create(:conversation, status: :pending) }
 
-    it 'does not mark the conversation open when pending is used without captain' do
+    # More cases (attachment, location, contact, macro, AI) in spec/services/conversations/open_on_human_reply_spec.rb.
+    it 'marks the conversation open when a person of the team answers it' do
       create(:message, message_type: :outgoing, conversation: conversation)
+      expect(conversation.reload.open?).to be true
+    end
+
+    it 'keeps the conversation pending for a private note or a bot message' do
+      create(:message, message_type: :outgoing, conversation: conversation, private: true)
+      create(:message, message_type: :outgoing, conversation: conversation, sender: create(:agent_bot))
       expect(conversation.reload.pending?).to be true
     end
   end
