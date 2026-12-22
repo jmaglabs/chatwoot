@@ -6,6 +6,7 @@
     "TABS": {
       "QUEUE": "Fila",
       "AUTOMATIC": "Com a IA",
+      "TEAM": "Com a equipe",
       "MINE": "Minhas",
       "LATE": "Atrasadas"
     },
@@ -16,6 +17,8 @@
     "EMPTY": {
       "QUEUE": "Ninguém está esperando uma pessoa e a IA não passou nada para a equipe.",
       "AUTOMATIC": "Nenhuma conversa está sendo respondida por uma IA agora.",
+      "TEAM": "Nenhuma conversa aberta está com uma pessoa da equipe.",
+      "TEAM_FILTERED": "Nenhuma conversa com a equipe nesses filtros.",
       "MINE": "Nenhuma conversa aberta está com você.",
       "LATE": "Nenhuma conversa passou do tempo de espera.",
       "HISTORY": "Nada encerrado ainda."
@@ -62,6 +65,33 @@
       "AI_BLOCKED": "IA bloqueada para este contato",
       "LAST_MESSAGE": "Última mensagem do cliente",
       "SUMMARY": "Resumo da IA"
+    },
+    "FILTERS": {
+      "ASSIGNEE": "Atendente",
+      "TEAM": "Time",
+      "INBOX": "Caixa",
+      "ALL_PEOPLE": "Todos",
+      "ALL_TEAMS": "Todos",
+      "ALL_INBOXES": "Todas",
+      "CLEAR": "Limpar filtros"
+    },
+    "SUMMARY": {
+      "LABEL": "Com cada pessoa agora:",
+      "PERSON": "{name}: {n} conversa | {name}: {n} conversas"
+    },
+    "WHO": {
+      "SINCE": "Desde {date}",
+      "SINCE_BY": "Desde {date}, por {name}",
+      "TOOK": "Assumiu em {date}",
+      "MINUTES": "{n} min",
+      "HOURS": "{n} h",
+      "DAYS": "{n} dia | {n} dias",
+      "STATUS": {
+        "AGENT": "Aguardando atendente há {time}",
+        "CUSTOMER": "Aguardando cliente",
+        "LATE": "Atrasada: esperando há {time}"
+      },
+      "LAST_AGENT": "Última mensagem do atendente"
     }
   },
   "CRM_CONTACT_OWNER": {

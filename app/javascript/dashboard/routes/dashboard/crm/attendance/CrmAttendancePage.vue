@@ -33,6 +33,8 @@ import GiveBackDirectDialog from '../alerts/GiveBackDirectDialog.vue';
 import GiveBackGuidanceDialog from '../alerts/GiveBackGuidanceDialog.vue';
 import CrmTransferDialog from './CrmTransferDialog.vue';
 import AttendanceCard from './AttendanceCard.vue';
+import AttendanceFilterSelect from './AttendanceFilterSelect.vue';
+import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import ReminderDialog from 'dashboard/components-next/ConversationReminders/ReminderDialog.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
 import { CASE_ROUTE } from '../supportCaseRoutes';
@@ -44,13 +46,21 @@ import { historyLocation } from './attendance.routes';
 //   cases nobody took) merged into the conversation card, once per
 //   conversation. Administrators also see the AI spending alerts on top.
 // - "Com a IA": being answered by an AI.
+// - "Com a equipe": every conversation a person has (whoever it is, within what
+//   the role sees), by person, team and inbox (?assignee_id, ?team_id,
+//   ?inbox_id), with how many each person has on top.
 // - "Minhas": assigned to me, or with an AI alert I took.
 // - "Atrasadas" (the old Radar de respostas): customers waiting 4, 24 or 48 h.
 // The Histórico (handoffs given back to the AI, resolved cases) moved to Uso e
 // auditoria da IA > Auditoria > Histórico; ?tab=history opens it there.
 // Old /crm/alerts and /crm/radar links redirect here with ?tab= (and ?type=,
 // ?conversation=), so the bell and notifications keep working.
-const TABS = ['queue', 'automatic', 'mine', 'late'];
+const TABS = ['queue', 'automatic', 'team', 'mine', 'late'];
+const TEAM_FILTERS = ['assignee_id', 'team_id', 'inbox_id'];
+const NO_TEAM_SUMMARY = { agents: [], teams: [], inboxes: [] };
+const NO_TEAM_QUERY = Object.fromEntries(
+  TEAM_FILTERS.map(key => [key, undefined])
+);
 const LATE_HOURS = [4, 24, 48];
 const REFRESH_MS = 30000;
 
@@ -67,6 +77,10 @@ const tabIndex = key => Math.max(TABS.indexOf(key), 0);
 const activeIndex = ref(tabIndex(route?.query?.tab));
 const typeFilter = ref(route?.query?.type || 'all');
 const conversationFilter = ref(route?.query?.conversation || null);
+const teamFiltersOf = query =>
+  Object.fromEntries(TEAM_FILTERS.map(key => [key, query?.[key] || '']));
+const teamFilters = ref(teamFiltersOf(route?.query));
+const teamSummary = ref(NO_TEAM_SUMMARY);
 const lateHours = ref(24);
 const reminderConversation = ref(null);
 const conversations = ref([]);
@@ -85,6 +99,10 @@ const directDialog = useTemplateRef('directDialog');
 
 const activeTab = computed(() => TABS[activeIndex.value]);
 const isLate = computed(() => activeTab.value === 'late');
+const isTeam = computed(() => activeTab.value === 'team');
+const hasTeamFilter = computed(
+  () => isTeam.value && TEAM_FILTERS.some(key => teamFilters.value[key])
+);
 
 // Only the Fila has a type filter.
 const typeOptions = computed(() => {
@@ -113,8 +131,10 @@ const tabs = computed(() =>
 );
 
 const emptyTitle = computed(() =>
-  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-  t(`CRM_ATTENDANCE.EMPTY.${activeTab.value.toUpperCase()}`)
+  hasTeamFilter.value
+    ? t('CRM_ATTENDANCE.EMPTY.TEAM_FILTERED')
+    : // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+      t(`CRM_ATTENDANCE.EMPTY.${activeTab.value.toUpperCase()}`)
 );
 
 const lateOptions = computed(() =>
@@ -184,11 +204,17 @@ const fetchPage = async nextPage => {
   if (activeType.value !== 'all') params.type = activeType.value;
   if (conversationFilter.value)
     params.conversationId = conversationFilter.value;
+  if (isTeam.value) {
+    params.assigneeId = teamFilters.value.assignee_id;
+    params.teamId = teamFilters.value.team_id;
+    params.inboxId = teamFilters.value.inbox_id;
+  }
   const { data } = await CrmAttendanceAPI.list(params);
   const payload = data.payload || [];
   return {
     payload,
     counts: data.meta?.counts,
+    team: data.meta?.team,
     more: payload.length === (data.meta?.per_page || 25),
   };
 };
@@ -207,6 +233,7 @@ const load = async ({ quiet = false, more = false } = {}) => {
     ]);
     if (request !== lastRequest) return;
     if (result.counts) counts.value = result.counts;
+    if (!more) teamSummary.value = result.team || NO_TEAM_SUMMARY;
     conversations.value = more
       ? [...conversations.value, ...result.payload]
       : result.payload;
@@ -337,11 +364,52 @@ const selectTab = tab => {
   if (index === activeIndex.value) return;
   activeIndex.value = index;
   typeFilter.value = 'all';
+  teamFilters.value = teamFiltersOf({});
   replaceQuery({
     tab: index === 0 ? undefined : tab.key,
     type: undefined,
+    ...NO_TEAM_QUERY,
   });
 };
+
+// Com a equipe: one filter at a time, '' for all. A person chip picks (or, when
+// it is the one picked, clears) the person.
+const selectTeamFilter = (key, value) => {
+  teamFilters.value = {
+    ...teamFilters.value,
+    [key]: value ? String(value) : '',
+  };
+  replaceQuery({ [key]: value ? String(value) : undefined });
+};
+const togglePerson = agent =>
+  selectTeamFilter(
+    'assignee_id',
+    teamFilters.value.assignee_id === String(agent.id) ? '' : agent.id
+  );
+const clearTeamFilters = () => {
+  teamFilters.value = teamFiltersOf({});
+  replaceQuery(NO_TEAM_QUERY);
+};
+const teamFilterFields = computed(() => [
+  {
+    key: 'assignee_id',
+    label: t('CRM_ATTENDANCE.FILTERS.ASSIGNEE'),
+    all: t('CRM_ATTENDANCE.FILTERS.ALL_PEOPLE'),
+    options: teamSummary.value.agents,
+  },
+  {
+    key: 'team_id',
+    label: t('CRM_ATTENDANCE.FILTERS.TEAM'),
+    all: t('CRM_ATTENDANCE.FILTERS.ALL_TEAMS'),
+    options: teamSummary.value.teams,
+  },
+  {
+    key: 'inbox_id',
+    label: t('CRM_ATTENDANCE.FILTERS.INBOX'),
+    all: t('CRM_ATTENDANCE.FILTERS.ALL_INBOXES'),
+    options: teamSummary.value.inboxes,
+  },
+]);
 
 const selectType = type => {
   typeFilter.value = type;
@@ -356,7 +424,12 @@ const clearConversation = () => {
 // A link to another view of this page (the bell, a notification) changes the
 // address without opening the page again.
 watch(
-  () => [route?.query?.tab, route?.query?.type, route?.query?.conversation],
+  () => [
+    route?.query?.tab,
+    route?.query?.type,
+    route?.query?.conversation,
+    ...TEAM_FILTERS.map(key => route?.query?.[key]),
+  ],
   ([tab, type, conversation]) => {
     // A link to the old Histórico tab while this page is open (the route
     // guard only runs on entry).
@@ -367,6 +440,9 @@ watch(
     activeIndex.value = tabIndex(tab);
     typeFilter.value = type || 'all';
     conversationFilter.value = conversation || null;
+    const filters = teamFiltersOf(route?.query);
+    if (TEAM_FILTERS.some(key => filters[key] !== teamFilters.value[key]))
+      teamFilters.value = filters;
   }
 );
 
@@ -393,7 +469,14 @@ onBeforeUnmount(() => {
 });
 
 watch(
-  [activeIndex, lateHours, activeType, conversationFilter, () => isAdmin.value],
+  [
+    activeIndex,
+    lateHours,
+    activeType,
+    conversationFilter,
+    teamFilters,
+    () => isAdmin.value,
+  ],
   () => load(),
   { immediate: true }
 );
@@ -493,6 +576,92 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
         type="button"
         @click="selectLateHours(option.hours)"
       />
+    </div>
+    <!-- Com a equipe: who has how many now (a chip filters by that person), and
+         the person, team and inbox pickers. -->
+    <div
+      v-if="isTeam"
+      data-testid="attendance-team-filters"
+      class="flex flex-col min-w-0 gap-2"
+    >
+      <div class="flex flex-wrap items-center max-w-full min-w-0 gap-2">
+        <AttendanceFilterSelect
+          v-for="field in teamFilterFields"
+          :key="field.key"
+          :data-testid="`attendance-filter-${field.key}`"
+          :label="field.label"
+          :all-label="field.all"
+          :value="teamFilters[field.key]"
+          :options="field.options"
+          @change="value => selectTeamFilter(field.key, value)"
+        />
+        <Button
+          v-if="hasTeamFilter"
+          data-testid="attendance-clear-filters"
+          :label="t('CRM_ATTENDANCE.FILTERS.CLEAR')"
+          icon="i-lucide-x"
+          variant="ghost"
+          color="slate"
+          size="sm"
+          type="button"
+          @click="clearTeamFilters"
+        />
+      </div>
+      <div
+        v-if="teamSummary.agents.length"
+        data-testid="attendance-team-summary"
+        class="flex flex-wrap items-center min-w-0 gap-2"
+      >
+        <span class="text-xs text-n-slate-11">
+          {{ t('CRM_ATTENDANCE.SUMMARY.LABEL') }}
+        </span>
+        <button
+          v-for="agent in teamSummary.agents"
+          :key="agent.id"
+          type="button"
+          data-testid="attendance-team-person"
+          :aria-pressed="
+            teamFilters.assignee_id === String(agent.id) ? 'true' : 'false'
+          "
+          :title="
+            t(
+              'CRM_ATTENDANCE.SUMMARY.PERSON',
+              {
+                name: agent.name,
+                n: agent.count,
+              },
+              agent.count
+            )
+          "
+          class="inline-flex items-center max-w-full min-w-0 gap-1.5 py-0.5 ps-0.5 pe-2 text-xs rounded-xl outline outline-1 focus-visible:outline-2 focus-visible:outline-n-brand"
+          :class="
+            teamFilters.assignee_id === String(agent.id)
+              ? 'bg-n-blue-3 text-n-blue-11 outline-n-blue-7'
+              : 'bg-n-alpha-2 text-n-slate-12 outline-n-weak hover:bg-n-alpha-3'
+          "
+          @click="togglePerson(agent)"
+        >
+          <Avatar
+            :src="agent.avatar_url || ''"
+            :name="agent.name || ''"
+            :size="20"
+            rounded-full
+            class="shrink-0"
+          />
+          <span
+            data-testid="attendance-team-person-name"
+            class="min-w-0 break-words text-start"
+          >
+            {{ agent.name }}
+          </span>
+          <span
+            data-testid="attendance-team-person-count"
+            class="font-medium shrink-0"
+          >
+            {{ agent.count }}
+          </span>
+        </button>
+      </div>
     </div>
     <div v-if="isLoading" class="flex justify-center py-10">
       <Spinner />

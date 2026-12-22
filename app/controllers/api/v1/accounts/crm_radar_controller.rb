@@ -9,8 +9,9 @@ class Api::V1::Accounts::CrmRadarController < Api::V1::Accounts::BaseController
     hours = Integer(params[:hours], exception: false)
     hours = 24 unless WAIT_HOURS.include?(hours)
     @conversations = permitted_conversations.where(status: [:open, :pending], waiting_since: ..hours.hours.ago)
-                                            .includes(:contact, :assignee)
+                                            .includes(:contact, :assignee, :inbox, :team)
                                             .order(:waiting_since, :id).page(params[:page]).per(25)
+    @who = Crm::AttendanceWho.new(Current.account, @conversations.to_a).details
   end
 
   private

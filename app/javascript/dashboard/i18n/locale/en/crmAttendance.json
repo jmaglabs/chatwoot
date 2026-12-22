@@ -6,6 +6,7 @@
     "TABS": {
       "QUEUE": "Queue",
       "AUTOMATIC": "With the AI",
+      "TEAM": "With the team",
       "MINE": "Mine",
       "LATE": "Late"
     },
@@ -16,6 +17,8 @@
     "EMPTY": {
       "QUEUE": "Nobody is waiting for a person and the AI passed nothing to the team.",
       "AUTOMATIC": "No conversation is being answered by an AI right now.",
+      "TEAM": "No open conversation is with a person of the team.",
+      "TEAM_FILTERED": "No conversation with the team matches these filters.",
       "MINE": "No open conversation is assigned to you.",
       "LATE": "No conversation is past the wait time.",
       "HISTORY": "Nothing closed yet."
@@ -62,6 +65,33 @@
       "AI_BLOCKED": "AI blocked for this contact",
       "LAST_MESSAGE": "Last customer message",
       "SUMMARY": "AI summary"
+    },
+    "FILTERS": {
+      "ASSIGNEE": "Agent",
+      "TEAM": "Team",
+      "INBOX": "Inbox",
+      "ALL_PEOPLE": "All",
+      "ALL_TEAMS": "All",
+      "ALL_INBOXES": "All",
+      "CLEAR": "Clear filters"
+    },
+    "SUMMARY": {
+      "LABEL": "With each person now:",
+      "PERSON": "{name}: {n} conversation | {name}: {n} conversations"
+    },
+    "WHO": {
+      "SINCE": "Since {date}",
+      "SINCE_BY": "Since {date}, by {name}",
+      "TOOK": "Took it on {date}",
+      "MINUTES": "{n} min",
+      "HOURS": "{n} h",
+      "DAYS": "{n} day | {n} days",
+      "STATUS": {
+        "AGENT": "Waiting for the agent for {time}",
+        "CUSTOMER": "Waiting for the customer",
+        "LATE": "Late: waiting for {time}"
+      },
+      "LAST_AGENT": "Agent's last message"
     }
   },
   "CRM_CONTACT_OWNER": {
