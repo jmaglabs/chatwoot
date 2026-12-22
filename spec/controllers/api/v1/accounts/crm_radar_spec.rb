@@ -13,6 +13,7 @@ RSpec.describe 'CRM response radar', type: :request do
     overdue = create(:conversation, account: account, inbox: oldest.inbox, status: :pending, assignee: agent)
     fresh = create(:conversation, account: account, inbox: oldest.inbox)
     hidden = create(:conversation, account: account)
+    create(:message, conversation: overdue, account: account, inbox: overdue.inbox, message_type: :outgoing, sender: agent, content: 'Vou ver')
     [oldest, overdue, fresh, hidden].zip([35, 28, 2, 40]).each do |conversation, hours|
       conversation.update!(waiting_since: hours.hours.ago)
     end
@@ -23,7 +24,10 @@ RSpec.describe 'CRM response radar', type: :request do
     payload = response.parsed_body.fetch('payload')
     expect(payload.pluck('id')).to eq([oldest.display_id, overdue.display_id])
     expect(payload.first).to include('inbox_id' => oldest.inbox_id, 'assignee_id' => nil)
-    expect(payload.second).to include('assignee_id' => agent.id, 'assignee_name' => agent.name)
+    expect(payload.second).to include('assignee_id' => agent.id, 'assignee_name' => agent.name, 'inbox_name' => oldest.inbox.name)
+    # The same "quem atende" fields as the other Atendimento tabs.
+    expect(payload.second['last_agent_message']).to include('content' => 'Vou ver', 'sender_name' => agent.name)
+    expect(payload.second).to include('assigned_by_name' => nil, 'last_customer_message' => nil)
   end
 
   it 'shows administrators every inbox and honours the 4 h choice' do

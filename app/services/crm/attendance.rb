@@ -13,6 +13,9 @@
 #               nor an open one of a contact with the AI blocked.
 #   mine      - assigned to the person, plus the AI alerts the person took
 #               (a handoff or a case "Assumir"), even of a closed conversation.
+#   team      - "Com a equipe": assigned to a person of the team, whoever it is
+#               (an assigned conversation is answered by people, not the AI).
+#               Narrowed by person, team and inbox (filters).
 # Administrators see every inbox; agents see the inboxes they belong to, less
 # what their role does not open. The
 # alerts follow Crm::AiAlertScope and only count with their module on.
@@ -26,7 +29,8 @@
 #   case    - the AI opened a case
 #   waiting - waiting for a person, without an AI alert
 class Crm::Attendance
-  TABS = %w[queue automatic mine].freeze
+  TABS = %w[queue automatic mine team].freeze
+  TEAM_FILTERS = %i[assignee_id team_id inbox_id].freeze
   QUEUE_TYPES = %w[handoff case waiting].freeze
   ACTIVE_STATUSES = %w[open pending].freeze
 
@@ -48,13 +52,23 @@ class Crm::Attendance
     TABS.index_with { |tab| conversations(tab).count }
   end
 
-  def conversations(tab, type: nil)
-    active = Conversations::ChannelRule.without_phone(visible.where(status: ACTIVE_STATUSES), @account)
+  def conversations(tab, type: nil, filters: {})
     case tab
     when 'mine' then active.where(assignee_id: @user.id).or(visible.where(id: taken_alert_conversation_ids))
+    when 'team' then with_team(filters)
     when 'automatic' then automatic(active.where(assignee_id: nil)).where.not(id: open_alert_conversation_ids)
     else queue_of(active.where(assignee_id: nil), type)
     end
+  end
+
+  # "Com a equipe" by person, for the summary on top and the filters: who has
+  # how many (with the team and inbox filters, not the person one), and the
+  # teams and inboxes of those conversations.
+  def team_summary(filters = {})
+    all = with_team
+    { agents: people_with_counts(with_team(filters.except(:assignee_id))),
+      teams: named(@account.teams.where(id: all.where.not(team_id: nil).select(:team_id))),
+      inboxes: named(@account.inboxes.where(id: all.select(:inbox_id))) }
   end
 
   # The AI alerts still on each conversation, for its card: the last handoff
@@ -73,6 +87,27 @@ class Crm::Attendance
   end
 
   private
+
+  def active
+    Conversations::ChannelRule.without_phone(visible.where(status: ACTIVE_STATUSES), @account)
+  end
+
+  def with_team(filters = {})
+    scope = active.where.not(assignee_id: nil)
+    TEAM_FILTERS.each { |key| scope = scope.where(key => filters[key]) if filters[key].present? }
+    scope
+  end
+
+  # Most conversations first, then by name.
+  def people_with_counts(scope)
+    counts = scope.group(:assignee_id).count
+    people = @account.users.where(id: counts.keys).to_a.sort_by { |user| [-counts[user.id], user.name.to_s.downcase] }
+    people.map { |user| { id: user.id, name: user.name, avatar_url: user.avatar_url, count: counts[user.id] } }
+  end
+
+  def named(scope)
+    scope.order(:name).map { |item| { id: item.id, name: item.name } }
+  end
 
   def alert_scope
     @alert_scope ||= Crm::AiAlertScope.new(@account, @user)

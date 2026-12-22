@@ -6,6 +6,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { CASE_ROUTE } from '../supportCaseRoutes';
+import AttendanceWho from './AttendanceWho.vue';
 
 // One conversation of Atendimento, with the AI alerts on it merged in: the
 // handoff that keeps the AI quiet ("Passou para a equipe", or "Com a equipe" when
@@ -15,6 +16,9 @@ import { CASE_ROUTE } from '../supportCaseRoutes';
 // Closed, the card has three lines: who, what they need, and where and since
 // when. Why the AI passed it on, its summary, the last message, the owner of the
 // contact and the cases are under "Ver detalhes".
+// A conversation a person has also shows "quem atende" (AttendanceWho): the
+// person, team and inbox, since when and where it stands; the last message of
+// each side goes under "Ver detalhes".
 //
 // Actions, from the most to the least used:
 // - "Assumir": takes the open handoff (and the conversation), else the open
@@ -162,6 +166,48 @@ const mainText = computed(() => {
     : null;
 });
 
+// Someone of the team has it: the "quem atende" block says who, where and since
+// when, so the place line drops them.
+const hasWho = computed(() =>
+  Boolean(props.item.assignee_id && props.item.assignee_name)
+);
+const agentMessage = computed(() =>
+  hasWho.value ? props.item.last_agent_message || null : null
+);
+const customerMessage = computed(() =>
+  hasWho.value ? props.item.last_customer_message || null : null
+);
+// The last message of the person and of the customer, for "Ver detalhes".
+const describeMessage = (kind, title, message) => ({
+  kind,
+  title: [title, message.sender_name, formatDate(message.created_at)]
+    .filter(Boolean)
+    .join(' · '),
+  content: message.content || t('CRM_ATTENDANCE.WHO.NO_TEXT'),
+});
+const lastMessages = computed(() => {
+  const list = [];
+  if (agentMessage.value) {
+    list.push(
+      describeMessage(
+        'agent',
+        t('CRM_ATTENDANCE.WHO.LAST_AGENT'),
+        agentMessage.value
+      )
+    );
+  }
+  if (customerMessage.value) {
+    list.push(
+      describeMessage(
+        'customer',
+        t('CRM_ATTENDANCE.CARD.LAST_MESSAGE'),
+        customerMessage.value
+      )
+    );
+  }
+  return list;
+});
+
 const person = computed(
   () => props.item.assignee_name || handoff.value?.acknowledged_by_name || ''
 );
@@ -177,10 +223,10 @@ const personLine = computed(() => {
 
 const placeLine = computed(() =>
   [
-    props.item.inbox_name,
-    props.item.team_name,
+    hasWho.value ? '' : props.item.inbox_name,
+    hasWho.value ? '' : props.item.team_name,
     isLate.value ? '' : timeLine.value,
-    personLine.value,
+    hasWho.value ? '' : personLine.value,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -193,8 +239,11 @@ const ownerLine = computed(() => {
     : t('CRM_ATTENDANCE.OWNER', { name: props.item.contact_owner_name });
 });
 
+// The customer's last message with its time replaces the plain preview.
 const hiddenPreview = computed(() =>
-  mainText.value?.kind === 'preview' ? '' : props.item.preview || ''
+  mainText.value?.kind === 'preview' || customerMessage.value
+    ? ''
+    : props.item.preview || ''
 );
 
 const hasDetails = computed(() =>
@@ -203,6 +252,8 @@ const hasDetails = computed(() =>
       cases.value.length ||
       passedReason.value ||
       hiddenPreview.value ||
+      agentMessage.value ||
+      customerMessage.value ||
       ownerLine.value
   )
 );
@@ -333,6 +384,12 @@ const guide = () => {
       >
         {{ mainText.text }}
       </p>
+      <AttendanceWho
+        v-if="hasWho"
+        :item="item"
+        :show-status="!isLate"
+        :format-date="formatDate"
+      />
       <div
         class="flex flex-wrap items-center min-w-0 text-xs gap-x-2 text-n-slate-11"
       >
@@ -407,6 +464,17 @@ const guide = () => {
           <span data-testid="attendance-preview" class="break-words">
             {{ hiddenPreview }}
           </span>
+        </p>
+        <p
+          v-for="message in lastMessages"
+          :key="message.kind"
+          :data-testid="`attendance-last-${message.kind}`"
+          class="flex flex-col min-w-0 gap-0.5 mb-0"
+        >
+          <span class="text-xs break-words text-n-slate-11">
+            {{ message.title }}
+          </span>
+          <span class="break-words">{{ message.content }}</span>
         </p>
         <p v-if="handoff?.summary" class="flex flex-col min-w-0 gap-0.5 mb-0">
           <span class="text-xs text-n-slate-11">

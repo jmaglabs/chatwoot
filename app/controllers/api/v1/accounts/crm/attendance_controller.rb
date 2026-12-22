@@ -1,10 +1,13 @@
 # Atendimento: tabs Fila (waiting for a person, with the AI alerts nobody took),
-# Com a IA (an AI answers) and Minhas (assigned to me, with the alerts I took),
+# Com a IA (an AI answers), Com a equipe (assigned to anyone of the team) and
+# Minhas (assigned to me, with the alerts I took),
 # with "Assumir" and "Transferir". Each conversation comes once, with its AI
 # alerts (handoff and cases) on it. Conversations are addressed by their display
 # id, as in the rest of the dashboard.
 #
-# index params: tab; type (queue only: handoff, case or waiting); conversation_id
+# index params: tab; type (queue only: handoff, case or waiting); assignee_id,
+# team_id and inbox_id (Com a equipe only, which also sends meta.team: who has
+# how many, and its teams and inboxes for the filters); conversation_id
 # (display id): that conversation alone, whatever its tab, for links from a
 # conversation or an old Central de alertas address.
 class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::BaseController
@@ -18,14 +21,10 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
     @tab = Crm::Attendance::TABS.include?(params[:tab]) ? params[:tab] : 'queue'
     @type = queue_type
     @counts = attendance.counts
+    @team_summary = attendance.team_summary(team_filters) if @tab == 'team'
     @page = [params[:page].to_i, 1].max
     @conversations = page_of(listed)
-    @previews = previews
-    @owners = owners
-    @ai_blocked_contact_ids = ai_blocked_contact_ids
-    @paused_reasons = paused_reasons
-    @alerts = attendance.alerts_for(@conversations.map(&:id))
-    @needs_guidance_ids = needs_guidance_ids
+    load_card_details
   end
 
   def take
@@ -50,6 +49,17 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
 
   private
 
+  # What each card of the page shows besides the conversation itself.
+  def load_card_details
+    @previews = previews
+    @who = Crm::AttendanceWho.new(Current.account, @conversations).details
+    @owners = owners
+    @ai_blocked_contact_ids = ai_blocked_contact_ids
+    @paused_reasons = paused_reasons
+    @alerts = attendance.alerts_for(@conversations.map(&:id))
+    @needs_guidance_ids = needs_guidance_ids
+  end
+
   def attendance
     @attendance ||= Crm::Attendance.new(account: Current.account, user: current_user, administrator: Current.account_user.administrator?)
   end
@@ -57,6 +67,13 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
   # The type filter only narrows the queue.
   def queue_type
     @tab == 'queue' && Crm::Attendance::QUEUE_TYPES.include?(params[:type]) ? params[:type] : nil
+  end
+
+  # Only "Com a equipe" filters by person, team and inbox.
+  def team_filters
+    return {} unless @tab == 'team'
+
+    Crm::Attendance::TEAM_FILTERS.index_with { |key| params[key].presence }.compact
   end
 
   def paused_reasons
@@ -71,7 +88,7 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
   def listed
     return attendance.visible.where(display_id: params[:conversation_id]) if params[:conversation_id].present?
 
-    attendance.conversations(@tab, type: @type)
+    attendance.conversations(@tab, type: @type, filters: team_filters)
   end
 
   def fetch_conversation

@@ -60,7 +60,7 @@ RSpec.describe 'CRM attendance API', type: :request do
 
       expect(response).to have_http_status(:ok)
       body = response.parsed_body
-      expect(body['meta']).to include('tab' => 'queue', 'counts' => { 'queue' => 2, 'automatic' => 2, 'mine' => 1 })
+      expect(body['meta']).to include('tab' => 'queue', 'counts' => { 'queue' => 2, 'automatic' => 2, 'mine' => 1, 'team' => 2 })
       expect(body['payload'].pluck('id')).to eq([handed_off.display_id, waiting.display_id])
       expect(body['payload'].first['ai_paused_reason']).to eq('customer_asked')
       expect(body['payload'].last).to include('preview' => 'Quero um orçamento', 'ai_paused_reason' => nil)
@@ -93,7 +93,7 @@ RSpec.describe 'CRM attendance API', type: :request do
       get path, headers: member.create_new_auth_token
 
       body = response.parsed_body
-      expect(body['meta']['counts']).to eq('queue' => 4, 'automatic' => 1, 'mine' => 1)
+      expect(body['meta']['counts']).to eq('queue' => 4, 'automatic' => 1, 'mine' => 1, 'team' => 2)
       expect(body['payload'].pluck('id')).to include(with_ai.display_id, pending_ai.display_id)
       get path, params: { tab: 'automatic' }, headers: member.create_new_auth_token
       expect(response.parsed_body['payload'].pluck('id')).to eq([with_bot.display_id])
@@ -154,10 +154,84 @@ RSpec.describe 'CRM attendance API', type: :request do
       expect(response.parsed_body['payload'].find { |row| row['id'] == waiting.display_id }['contact_owned_by_me']).to be(true)
     end
 
+    # rubocop:disable RSpec/MultipleMemoizedHelpers
+    describe 'Com a equipe' do
+      # Chatwoot drops an assignee who is not of the conversation's team.
+      let(:sales) { create(:team, account: account, name: 'Vendas').tap { |team| create(:team_member, team: team, user: colleague) } }
+      let!(:colleague_chat) { conversation_in(ai_inbox, assignee: colleague, team: sales, waiting_since: 30.minutes.ago) }
+
+      it 'lists every assigned conversation, with who has how many and the filters' do
+        get path, params: { tab: 'team' }, headers: admin.create_new_auth_token
+
+        body = response.parsed_body
+        assigned_ids = Conversation.where(account: account, status: %i[open pending]).where.not(assignee_id: nil).map(&:display_id)
+        expect(body['payload'].pluck('id')).to match_array(assigned_ids)
+        expect(body['meta']['counts']['team']).to eq(assigned_ids.size)
+        expect(body['meta']['team']['agents'].pluck('name', 'count')).to eq([[colleague.name, 2], [member.name, 1]])
+        expect(body['meta']['team']['teams']).to eq([{ 'id' => sales.id, 'name' => 'vendas' }])
+        expect(body['meta']['team']['inboxes'].pluck('id')).to contain_exactly(ai_inbox.id, people_inbox.id)
+      end
+
+      it 'filters by person, team and inbox' do
+        get path, params: { tab: 'team', assignee_id: colleague.id }, headers: admin.create_new_auth_token
+        expect(response.parsed_body['payload'].pluck('assignee_id').uniq).to eq([colleague.id])
+
+        get path, params: { tab: 'team', team_id: sales.id }, headers: admin.create_new_auth_token
+        expect(response.parsed_body['payload'].pluck('id')).to eq([colleague_chat.display_id])
+        # The summary keeps every person of the other filters.
+        expect(response.parsed_body['meta']['team']['agents'].pluck('id')).to eq([colleague.id])
+
+        get path, params: { tab: 'team', inbox_id: ai_inbox.id, assignee_id: member.id }, headers: admin.create_new_auth_token
+        expect(response.parsed_body['payload']).to be_empty
+
+        # The other tabs ignore them.
+        get path, params: { tab: 'mine', team_id: sales.id }, headers: member.create_new_auth_token
+        expect(response.parsed_body['payload'].pluck('id')).to eq([mine.display_id])
+      end
+
+      it 'shows agents only the conversations their inboxes and role allow' do
+        get path, params: { tab: 'team' }, headers: outsider.create_new_auth_token
+
+        expect(response.parsed_body['payload']).to be_empty
+        expect(response.parsed_body['meta']['team']).to eq('agents' => [], 'teams' => [], 'inboxes' => [])
+      end
+
+      it 'tells who gave the conversation, since when, and the last message of each side' do
+        # The notes are in the account language; the English ones still count.
+        account.update!(locale: 'pt_BR')
+        travel_to(1.hour.ago) do
+          create(:message, conversation: colleague_chat, account: account, inbox: ai_inbox, message_type: :activity,
+                           content: "Atribuído a #{colleague.name} por #{admin.name}")
+        end
+        create(:message, conversation: colleague_chat, account: account, inbox: ai_inbox, message_type: :activity,
+                         content: "Atribuído a #{member.name} por #{admin.name}")
+        create(:message, conversation: colleague_chat, account: account, inbox: ai_inbox, message_type: :outgoing, sender: colleague,
+                         content: 'Já vejo isso')
+        create(:message, conversation: colleague_chat, account: account, inbox: ai_inbox, message_type: :outgoing, sender: colleague,
+                         content: 'Nota interna', private: true)
+        create(:message, conversation: colleague_chat, account: account, inbox: ai_inbox, message_type: :incoming, content: 'Obrigado')
+        create(:message, conversation: mine, account: account, inbox: people_inbox, message_type: :activity,
+                         content: "#{member.name} self-assigned this conversation")
+
+        get path, params: { tab: 'team' }, headers: admin.create_new_auth_token
+
+        rows = response.parsed_body['payload'].index_by { |row| row['id'] }
+        chat = rows[colleague_chat.display_id]
+        expect(chat).to include('assignee_name' => colleague.name, 'team_name' => 'vendas', 'assigned_by_name' => admin.name)
+        expect(Time.zone.parse(chat['assigned_at'])).to be_within(2.minutes).of(1.hour.ago)
+        expect(chat['last_agent_message']).to include('content' => 'Já vejo isso', 'sender_name' => colleague.name)
+        expect(chat['last_customer_message']).to include('content' => 'Obrigado')
+        expect(rows[mine.display_id]).to include('assigned_by_name' => member.name)
+        expect(rows.values.find { |row| row['assignee_id'] == colleague.id && row['id'] != colleague_chat.display_id })
+          .to include('assigned_at' => nil, 'assigned_by_name' => nil, 'last_agent_message' => nil)
+      end
+    end
+    # rubocop:enable RSpec/MultipleMemoizedHelpers
+
     it 'shows agents only the inboxes they belong to' do
       get path, headers: outsider.create_new_auth_token
 
-      expect(response.parsed_body['meta']['counts']).to eq('queue' => 0, 'automatic' => 0, 'mine' => 0)
+      expect(response.parsed_body['meta']['counts']).to eq('queue' => 0, 'automatic' => 0, 'mine' => 0, 'team' => 0)
       expect(response.parsed_body['payload']).to be_empty
     end
 
@@ -194,7 +268,7 @@ RSpec.describe 'CRM attendance API', type: :request do
         ids = body['payload'].pluck('id')
         expect(ids).to contain_exactly(handed_off.display_id, waiting.display_id, with_ai.display_id, assigned.display_id)
         expect(ids.uniq.size).to eq(ids.size)
-        expect(body['meta']['counts']).to eq('queue' => 4, 'automatic' => 1, 'mine' => 1)
+        expect(body['meta']['counts']).to eq('queue' => 4, 'automatic' => 1, 'mine' => 1, 'team' => 3)
 
         get path, params: { tab: 'automatic' }, headers: member.create_new_auth_token
         expect(response.parsed_body['payload'].pluck('id')).to eq([with_bot.display_id])
