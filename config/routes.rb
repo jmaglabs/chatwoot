@@ -238,6 +238,7 @@ Rails.application.routes.draw do
               end
             end
             resource :won_card_leads, only: [:show, :create]
+            resources :lead_views, only: [:index, :create, :update, :destroy]
             resources :funnels, only: [:index, :show, :create, :update, :destroy] do
               resources :stages, only: [:index, :create, :update, :destroy] do
                 post :reorder, on: :collection

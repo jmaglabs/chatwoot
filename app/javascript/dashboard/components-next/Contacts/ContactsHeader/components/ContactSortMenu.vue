@@ -34,6 +34,10 @@ const sortMenus = [
           label: t('CRM_LEADS.LIST.SORT_STATUS_CHANGED_AT'),
           value: 'lead_status_changed_at',
         },
+        {
+          label: t('CRM_LEADS.LIST.SORT_NEXT_STEP_AT'),
+          value: 'lead_next_step_at',
+        },
       ]
     : []),
   {

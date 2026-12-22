@@ -63,3 +63,32 @@ export const leadTabFilters = tab => LEAD_TAB_FILTERS[tab || 'open'];
 // Sent on the emitter when a lead changes on screen ({ contactId, source }),
 // so the Lead switch and the lead record show the same thing.
 export const LEAD_CHANGED_EVENT = 'crm-lead-changed';
+
+// Filters of the leads list besides the tab (app/finders/contact_list_finder.rb).
+// In the address they are "origin" and "next_step".
+export const LEAD_ORIGINS = ['rule', 'manual', 'lead_source', 'prospector'];
+export const LEAD_NEXT_STEPS = ['overdue', 'scheduled', 'none'];
+export const LEAD_ADDRESS_FILTERS = {
+  origin: LEAD_ORIGINS,
+  next_step: LEAD_NEXT_STEPS,
+};
+
+// What a saved view keeps (app/models/crm_lead_view.rb). The open tab is the
+// one without a tab, so it is not kept.
+export const leadViewFilters = ({ situation, origin, next_step: nextStep }) =>
+  Object.fromEntries(
+    Object.entries({
+      tab: situation === 'open' ? '' : situation,
+      lead_origin: origin,
+      lead_next_step: nextStep,
+    }).filter(([, value]) => value)
+  );
+export const leadViewOf = (filters = {}) => ({
+  situation: filters.tab || '',
+  origin: filters.lead_origin || '',
+  next_step: filters.lead_next_step || '',
+});
+export const isSameLeadView = (one, other) => {
+  const keys = new Set([...Object.keys(one), ...Object.keys(other)]);
+  return [...keys].every(key => (one[key] || '') === (other[key] || ''));
+};

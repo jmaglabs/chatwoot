@@ -127,7 +127,21 @@
         "REMOVED_SOURCE": "Removed source",
         "EMPTY_RULE": "No leads came from rules in this period.",
         "EMPTY_SOURCE": "No leads came from sources in this period.",
-        "OPEN_LEADS": "Open Leads"
+        "OPEN_LEADS": "Open Leads",
+        "CUSTOMERS": "Became customers",
+        "ORIGIN_PROSPECTOR": "From prospecting",
+        "ORIGIN_CUSTOMERS": "{count} became a customer | {count} became customers"
+      },
+      "PIPELINE": {
+        "TITLE": "Open leads now",
+        "OPEN": "Open leads",
+        "OVERDUE": "Next step overdue",
+        "OVERDUE_HINT": "need a contact",
+        "WITHOUT_NEXT_STEP": "No next step",
+        "ESTIMATED": "Estimated value",
+        "ESTIMATED_HINT": "sum of the estimated value in the record",
+        "CLOSING": "Closing in 30 days",
+        "CLOSING_HINT": "by the expected close date"
       },
       "ADS": {
         "TITLE": "Ads",

@@ -21,12 +21,15 @@ const parseSort = sort => ({
  * @param {string[]} options.situations - Situations that the list can filter by.
  * @param {string} options.sortSetting - User setting that keeps the order.
  * @param {string} options.defaultSort - "-" in front means descending.
+ * @param {Object<string, string[]>} [options.addressFilters] - More filters kept in the
+ *   address, each with the values it accepts (others read as empty).
  */
 export function useListingView({
   routeNames,
   situations,
   sortSetting,
   defaultSort,
+  addressFilters = {},
 }) {
   const route = useRoute();
   const router = useRouter();
@@ -37,6 +40,12 @@ export function useListingView({
     page: Math.max(Number.parseInt(route.query.page, 10) || 1, 1),
     search: route.query.search || '',
     situation: situationFromQuery(route.query.situation, situations),
+    ...Object.fromEntries(
+      Object.entries(addressFilters).map(([key, values]) => [
+        key,
+        situationFromQuery(route.query[key], values),
+      ])
+    ),
   });
 
   const view = reactive(fromAddress());

@@ -1286,6 +1286,12 @@ pt_BR:
       goal_taken: 'Já existe uma meta para este vendedor, funil e mês.'
       funnel_not_found: 'Funil não encontrado.'
       user_not_in_account: 'Esta pessoa não faz parte da conta.'
+  crm_lead_views:
+    errors:
+      name_blank: 'Dê um nome para a visão.'
+      name_too_long: 'O nome da visão pode ter até 60 caracteres.'
+      filters_invalid: 'A visão tem um filtro que não existe mais.'
+      too_many: 'Você pode salvar até %{count} visões.'
   crm_leads:
     errors:
       name_blank: 'Informe um nome para a regra.'

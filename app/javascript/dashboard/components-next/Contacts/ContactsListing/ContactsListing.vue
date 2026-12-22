@@ -16,6 +16,7 @@ import RowLabels from 'dashboard/components-next/listing/RowLabels.vue';
 import RowMenu from 'dashboard/components-next/listing/RowMenu.vue';
 import SituationBadge from 'dashboard/components-next/listing/SituationBadge.vue';
 import LeadMarkInfo from 'dashboard/components-next/Contacts/ContactsCard/LeadMarkInfo.vue';
+import LeadNextStepInfo from 'dashboard/components-next/Contacts/Leads/LeadNextStepInfo.vue';
 import LeadPicker from 'dashboard/components-next/Contacts/Leads/LeadPicker.vue';
 import EditContactDialog from './EditContactDialog.vue';
 
@@ -109,6 +110,12 @@ const leadColumns = () => [
     width: 'min-w-24',
     showLabel: true,
     isEmpty: ({ leadMark }) => !leadMark?.owner,
+  }),
+  column('leadNextStep', 'LEAD_NEXT_STEP', {
+    sortKey: 'lead_next_step_at',
+    width: 'min-w-32',
+    showLabel: true,
+    isEmpty: ({ leadMark }) => !leadMark?.nextStep && !leadMark?.nextStepAt,
   }),
   column('leadMark', 'LEAD_MARK', {
     sortKey: 'lead_marked_at',
@@ -267,6 +274,9 @@ const onMenu = (key, contact) => {
       </template>
       <template #cell-leadOwner="{ row }">
         <span class="break-words">{{ row.leadMark.owner.availableName }}</span>
+      </template>
+      <template #cell-leadNextStep="{ row }">
+        <LeadNextStepInfo :lead-mark="row.leadMark" />
       </template>
       <template #cell-openValue="{ row }">
         <span class="whitespace-nowrap tabular-nums">
