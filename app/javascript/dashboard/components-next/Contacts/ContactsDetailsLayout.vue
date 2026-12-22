@@ -11,6 +11,7 @@ import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.v
 import Breadcrumb from 'dashboard/components-next/breadcrumb/Breadcrumb.vue';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 import ContactBlacklistNotice from 'dashboard/routes/dashboard/conversation/contact/ContactBlacklistNotice.vue';
+import { contactDisplayName } from 'dashboard/helper/contactNames';
 
 const props = defineProps({
   selectedContact: {
@@ -36,7 +37,7 @@ const contactId = computed(() => route.params.contactId);
 const { isBlacklisted } = useContactBlacklist(contactId);
 
 const selectedContactName = computed(() => {
-  return props.selectedContact?.name;
+  return contactDisplayName(props.selectedContact);
 });
 
 const breadcrumbItems = computed(() => {

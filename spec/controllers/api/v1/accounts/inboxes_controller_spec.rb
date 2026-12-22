@@ -2010,6 +2010,34 @@ RSpec.describe 'Inboxes API', type: :request do
       end
     end
 
+    # The rule checks the inbox itself, not the Inbox class (admins got 401 on 22/12/2026).
+    context 'when it is an agent whose role manages templates' do
+      let(:role) { create(:custom_role, account: account, permissions: CustomRole::AGENT_PERMISSIONS + ['template_manage']) }
+
+      before { agent.account_users.find_by(account: account).update!(custom_role: role) }
+
+      it 'syncs the templates of an inbox the agent is in' do
+        create(:inbox_member, user: agent, inbox: whatsapp_inbox)
+        expect(Channels::Whatsapp::TemplatesSyncJob).to receive(:perform_later).with(whatsapp_channel)
+
+        post "/api/v1/accounts/#{account.id}/inboxes/#{whatsapp_inbox.id}/sync_templates",
+             headers: agent.create_new_auth_token,
+             as: :json
+
+        expect(response).to have_http_status(:success)
+      end
+
+      it 'refuses an inbox the agent is not in' do
+        expect(Channels::Whatsapp::TemplatesSyncJob).not_to receive(:perform_later)
+
+        post "/api/v1/accounts/#{account.id}/inboxes/#{whatsapp_inbox.id}/sync_templates",
+             headers: agent.create_new_auth_token,
+             as: :json
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
     context 'when it is an authenticated administrator' do
       context 'with WhatsApp inbox' do
         it 'successfully initiates template sync' do

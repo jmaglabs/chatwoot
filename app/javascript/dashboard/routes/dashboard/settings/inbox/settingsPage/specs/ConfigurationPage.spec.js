@@ -1,12 +1,12 @@
-import { flushPromises, shallowMount } from '@vue/test-utils';
+import { shallowMount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import { useAlert } from 'dashboard/composables';
 import ConfigurationPage from '../ConfigurationPage.vue';
 import SmtpSettings from '../../SmtpSettings.vue';
 import WebhookUrlField from '../../components/WebhookUrlField.vue';
 import WhatsappSecretField from '../../components/WhatsappSecretField.vue';
 import WhatsappMetaAppField from '../../components/WhatsappMetaAppField.vue';
 import InboxHealthAPI from 'dashboard/api/inboxHealth';
-import { useAlert } from 'dashboard/composables';
 
 vi.mock('dashboard/api/inboxHealth', () => ({
   default: { updateMetaApp: vi.fn() },
@@ -404,6 +404,113 @@ describe('ConfigurationPage', () => {
       expect(
         wrapper.find('[data-test-id="app-secret-needs-app-id"]').exists()
       ).toBe(true);
+    });
+  });
+
+  describe('template sync', () => {
+    const whatsappInbox = {
+      id: 7,
+      channel_type: 'Channel::Whatsapp',
+      provider: 'whatsapp_cloud',
+      provider_config: { source: 'manual_setup_v2', webhook_verify_token: 'x' },
+    };
+
+    const mountWithSync = (inbox, syncTemplates) =>
+      shallowMount(ConfigurationPage, {
+        props: { inbox },
+        global: {
+          plugins: [
+            createStore({
+              getters: { 'globalConfig/isOnChatwootCloud': () => true },
+              modules: {
+                inboxes: {
+                  namespaced: true,
+                  actions: { syncTemplates },
+                },
+              },
+            }),
+          ],
+          mocks: {
+            $t: (key, params) =>
+              params ? `${key} ${JSON.stringify(params)}` : key,
+            $route: { params: { accountId: '1' } },
+            $router: { push: routerPush },
+          },
+          stubs: {
+            SettingsFieldSection: { template: '<section><slot /></section>' },
+            NextButton: { template: '<button><slot /></button>' },
+            'woot-code': true,
+            'woot-input': true,
+            WhatsappBusinessManagementToken: true,
+          },
+        },
+      });
+
+    beforeEach(() => useAlert.mockClear());
+
+    it.each([
+      [401, 'NOT_ALLOWED'],
+      [403, 'NOT_ALLOWED'],
+      [404, 'NOT_FOUND'],
+      [422, 'NOT_WHATSAPP'],
+      [500, 'SERVER'],
+    ])('says why the sync failed (HTTP %s)', async (status, reason) => {
+      const wrapper = mountWithSync(whatsappInbox, () =>
+        Promise.reject(Object.assign(new Error('x'), { response: { status } }))
+      );
+
+      await wrapper.vm.syncTemplates();
+      await flushPromises();
+
+      const [message] = useAlert.mock.calls[0];
+      expect(message).toContain(
+        'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_SYNC_ERROR'
+      );
+      expect(message).toContain(
+        `INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_SYNC_REASONS.${reason}`
+      );
+      expect(wrapper.vm.isSyncingTemplates).toBe(false);
+    });
+
+    it('says the connection failed when there is no server answer', async () => {
+      const wrapper = mountWithSync(whatsappInbox, () =>
+        Promise.reject(new Error('Network Error'))
+      );
+
+      await wrapper.vm.syncTemplates();
+
+      expect(useAlert.mock.calls[0][0]).toContain('REASONS.NO_CONNECTION');
+    });
+
+    it('confirms when the sync starts', async () => {
+      const wrapper = mountWithSync(whatsappInbox, () => Promise.resolve());
+
+      await wrapper.vm.syncTemplates();
+
+      expect(useAlert).toHaveBeenCalledWith(
+        'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_SYNC_SUCCESS'
+      );
+    });
+
+    it('shows the last sync attempt and hides it when there is none', () => {
+      const withDate = mountWithSync(
+        {
+          ...whatsappInbox,
+          message_templates_last_updated: '2026-12-22T19:29:34Z',
+        },
+        vi.fn()
+      );
+      const line = withDate.find('[data-test-id="templates-last-sync"]');
+      expect(line.exists()).toBe(true);
+      expect(line.text()).toContain(
+        'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_LAST_SYNC'
+      );
+      expect(line.text()).toContain('2026');
+
+      const withoutDate = mountWithSync(whatsappInbox, vi.fn());
+      expect(
+        withoutDate.find('[data-test-id="templates-last-sync"]').exists()
+      ).toBe(false);
     });
   });
 });

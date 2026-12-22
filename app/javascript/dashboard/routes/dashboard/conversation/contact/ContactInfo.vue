@@ -20,9 +20,11 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import InlineInput from 'dashboard/components-next/inline-input/InlineInput.vue';
 import Flag from 'dashboard/components-next/flag/Flag.vue';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
+import ContactOtherNames from 'dashboard/components-next/Contacts/ContactNames/ContactOtherNames.vue';
 
 export default {
   components: {
+    ContactOtherNames,
     NextButton,
     ContactInfoRow,
     ViewAllConversations,
@@ -328,6 +330,12 @@ export default {
               @click="startEditingName"
             />
           </div>
+          <ContactOtherNames
+            v-if="showAvatar"
+            :contact="contact"
+            with-internal
+            class="mb-0.5"
+          />
           <p
             v-if="inbox && inbox.id"
             :title="inbox.name"

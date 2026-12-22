@@ -1,6 +1,8 @@
 json.email contact.email
 json.id contact.id
 json.name contact.name
+json.whatsapp_name contact.whatsapp_name
+json.internal_name contact.internal_name
 json.phone_number contact.phone_number
 json.identifier contact.identifier
 json.additional_attributes contact.additional_attributes

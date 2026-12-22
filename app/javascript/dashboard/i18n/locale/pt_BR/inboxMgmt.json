@@ -1466,6 +1466,15 @@
       "WHATSAPP_TEMPLATES_SYNC_SUBHEADER": "Sincronize manualmente os modelos de mensagens do WhatsApp para atualizar seus modelos disponíveis.",
       "WHATSAPP_TEMPLATES_SYNC_BUTTON": "Sincronizar Modelos",
       "WHATSAPP_TEMPLATES_SYNC_SUCCESS": "Sincronização de modelos iniciada com sucesso. Pode demorar alguns minutos para atualizar.",
+      "WHATSAPP_TEMPLATES_SYNC_ERROR": "Não foi possível sincronizar os modelos: {reason}",
+      "WHATSAPP_TEMPLATES_SYNC_REASONS": {
+        "NOT_ALLOWED": "você não tem permissão para gerenciar os modelos desta caixa.",
+        "NOT_FOUND": "esta caixa de entrada não foi encontrada.",
+        "NOT_WHATSAPP": "modelos só existem em caixas do WhatsApp.",
+        "NO_CONNECTION": "sem conexão com o servidor. Confira sua internet e tente de novo.",
+        "SERVER": "o servidor não conseguiu iniciar a sincronização. Tente de novo em alguns minutos."
+      },
+      "WHATSAPP_TEMPLATES_LAST_SYNC": "Última tentativa de sincronização: {date}",
       "WHATSAPP_MANUAL_MIGRATION": {
         "BANNER": {
           "TITLE": "Configuração manual recomendada",

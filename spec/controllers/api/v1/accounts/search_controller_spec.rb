@@ -103,6 +103,19 @@ RSpec.describe 'Search', type: :request do
         expect(contact_result).not_to have_key(:created_at)
       end
 
+      it 'finds a contact by its internal name and returns the three names' do
+        create(:contact, account: account, name: 'Pessoa', phone_number: '+5511900000099',
+                         whatsapp_name: '.pessoa', internal_name: 'Cliente VIP centro')
+
+        get "/api/v1/accounts/#{account.id}/search/contacts",
+            headers: agent.create_new_auth_token,
+            params: { q: 'vip centro' },
+            as: :json
+
+        contact_result = JSON.parse(response.body, symbolize_names: true)[:payload][:contacts].first
+        expect(contact_result).to include(name: 'Pessoa', whatsapp_name: '.pessoa', internal_name: 'Cliente VIP centro')
+      end
+
       context 'with advanced_search feature enabled', :opensearch do
         before do
           account.enable_features!('advanced_search')

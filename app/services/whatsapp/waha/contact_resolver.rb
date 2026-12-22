@@ -61,9 +61,13 @@ class Whatsapp::Waha::ContactResolver
     nil
   end
 
-  # Replaces placeholder names (the phone or the lid) once the contact's push name is known.
+  # Keeps the push name and replaces placeholder names (the phone or the lid) once it is known.
   def update_contact_name(contact)
-    return if @push_name.blank? || contact.name == @push_name
+    return if @push_name.blank?
+
+    # The push name is kept apart on every message; the contact's own name only replaces a placeholder.
+    contact.remember_whatsapp_name!(@push_name)
+    return if contact.name == @push_name
     return unless contact.name.blank? || contact.name == contact.phone_number || contact.name == @chat_id.split('@').first
 
     contact.update!(name: @push_name)

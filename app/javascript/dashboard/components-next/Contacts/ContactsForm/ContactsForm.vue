@@ -73,6 +73,7 @@ const SOCIAL_NAMES = {
 const defaultState = {
   id: 0,
   name: '',
+  internalName: '',
   email: '',
   companyId: '',
   firstName: '',
@@ -98,6 +99,8 @@ const defaultState = {
 };
 
 const state = reactive({ ...defaultState });
+// Set by the person on WhatsApp: shown, never sent back.
+const whatsappNameShown = ref('');
 
 const validationRules = {
   firstName: { required },
@@ -129,6 +132,8 @@ const prepareStateBasedOnProps = () => {
   const {
     id,
     name = '',
+    internalName = '',
+    whatsappName = '',
     email: emailAddress,
     phoneNumber,
     companyId = '',
@@ -152,9 +157,11 @@ const prepareStateBasedOnProps = () => {
     socialProfiles?.whatsapp || socialWhatsappUserName || ''
   );
 
+  whatsappNameShown.value = whatsappName || '';
   Object.assign(state, {
     id,
     name,
+    internalName: internalName || '',
     companyId: companyId || '',
     firstName,
     lastName,
@@ -321,6 +328,7 @@ const resetValidation = () => {
 
 const resetForm = () => {
   Object.assign(state, defaultState);
+  whatsappNameShown.value = '';
 };
 
 watch(
@@ -400,6 +408,33 @@ defineExpose({
                 v$[getValidationKey(item.key)].$touch()
             "
           />
+          <!-- The other two names, beside the person's name. -->
+          <template v-if="item.key === 'LAST_NAME'">
+            <Input
+              v-model="state.internalName"
+              :label="t('CONTACT_NAMES.FORM.INTERNAL.LABEL')"
+              :placeholder="t('CONTACT_NAMES.FORM.INTERNAL.PLACEHOLDER')"
+              :message="t('CONTACT_NAMES.FORM.INTERNAL.HELP')"
+              :custom-input-class="`h-8 !pt-1 !pb-1 ${
+                !isDetailsView
+                  ? '[&:not(.error,.focus)]:!outline-transparent'
+                  : ''
+              }`"
+              class="w-full"
+              data-testid="contact-internal-name"
+              @update:model-value="emitContactUpdate"
+            />
+            <Input
+              v-if="whatsappNameShown"
+              :model-value="whatsappNameShown"
+              :label="t('CONTACT_NAMES.FORM.WHATSAPP.LABEL')"
+              :message="t('CONTACT_NAMES.FORM.WHATSAPP.HELP')"
+              custom-input-class="h-8 !pt-1 !pb-1"
+              class="w-full"
+              disabled
+              data-testid="contact-whatsapp-name"
+            />
+          </template>
         </template>
       </div>
     </div>

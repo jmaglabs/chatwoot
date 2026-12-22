@@ -499,6 +499,34 @@ describe Whatsapp::IncomingMessageService do
       end
     end
 
+    context 'when the contact sets a name on the WhatsApp profile' do
+      let(:params) do
+        {
+          'contacts' => [{ 'profile' => { 'name' => '.volney Junqueira' }, 'wa_id' => '2423423243' }],
+          'messages' => [{ 'from' => '2423423243', 'id' => 'SDFADSf23sfasdafasdfa', 'text' => { 'body' => 'Olá' },
+                           'timestamp' => '1633034394', 'type' => 'text' }]
+        }.with_indifferent_access
+      end
+
+      it 'keeps the profile name apart and does not replace the name the team gave the contact' do
+        contact = create(:contact, account: whatsapp_channel.inbox.account, name: 'Volney Junqueira', phone_number: '+2423423243')
+        create(:contact_inbox, inbox: whatsapp_channel.inbox, contact: contact, source_id: '2423423243')
+
+        described_class.new(inbox: whatsapp_channel.inbox, params: params).perform
+
+        expect(contact.reload).to have_attributes(name: 'Volney Junqueira', whatsapp_name: '.volney Junqueira')
+      end
+
+      it 'follows the profile name when the person changes it' do
+        described_class.new(inbox: whatsapp_channel.inbox, params: params).perform
+        params[:contacts].first[:profile][:name] = 'Volney J.'
+        params[:messages].first[:id] = 'SECOND'
+        described_class.new(inbox: whatsapp_channel.inbox, params: params).perform
+
+        expect(Contact.last).to have_attributes(name: '.volney Junqueira', whatsapp_name: 'Volney J.')
+      end
+    end
+
     # ref: https://github.com/chatwoot/chatwoot/issues/3795#issuecomment-1018057318
     context 'when valid template button message params' do
       it 'creates appropriate conversations, message and contacts' do

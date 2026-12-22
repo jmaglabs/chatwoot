@@ -356,6 +356,17 @@ RSpec.describe 'Contacts API', type: :request do
         expect(response.body).not_to include(contact1.email)
       end
 
+      it 'matches the contact by the WhatsApp name or the internal name' do
+        contact1.update!(whatsapp_name: '.volney Junqueira', internal_name: 'Cliente VIP centro')
+
+        %w[volney vip].each do |query|
+          get "/api/v1/accounts/#{account.id}/contacts/search", params: { q: query }, headers: admin.create_new_auth_token, as: :json
+
+          expect(response.body).to include(contact1.email)
+          expect(response.body).not_to include(contact2.email)
+        end
+      end
+
       it 'matches the resolved contact respecting the identifier character casing' do
         contact_normal = create(:contact, name: 'testcontact', account: account, identifier: 'testidentifer')
         contact_special = create(:contact, name: 'testcontact', account: account, identifier: 'TestIdentifier')
@@ -693,6 +704,19 @@ RSpec.describe 'Contacts API', type: :request do
         # custom attributes are merged properly without overwriting existing ones
         expect(contact.custom_attributes).to eq({ 'test' => 'new test', 'test1' => 'test1', 'test2' => 'test2' })
         expect(contact.additional_attributes).to eq({ 'attr1' => 'attr1', 'attr2' => 'new attr2', 'attr3' => 'attr3' })
+      end
+
+      it 'saves the internal name but never the WhatsApp name, which only comes from WhatsApp' do
+        contact.update!(whatsapp_name: 'Nome no Zap')
+
+        patch "/api/v1/accounts/#{account.id}/contacts/#{contact.id}",
+              headers: admin.create_new_auth_token,
+              params: { internal_name: 'Cliente VIP', whatsapp_name: 'Outro' },
+              as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(contact.reload).to have_attributes(internal_name: 'Cliente VIP', whatsapp_name: 'Nome no Zap')
+        expect(response.parsed_body['payload']).to include('internal_name' => 'Cliente VIP', 'whatsapp_name' => 'Nome no Zap')
       end
 
       it 'prevents the update of contact of another account' do

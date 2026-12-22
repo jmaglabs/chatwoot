@@ -12,6 +12,8 @@ import SLACardLabel from 'dashboard/components-next/Conversation/Sla/SLACardLabe
 import CardStatusIcon from './CardStatusIcon.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import InternalNameLock from 'dashboard/components-next/Contacts/ContactNames/InternalNameLock.vue';
+import { contactDisplayName } from 'dashboard/helper/contactNames';
 
 const props = defineProps({
   chat: { type: Object, required: true },
@@ -33,6 +35,10 @@ const emit = defineEmits([
   'click',
   'contextmenu',
 ]);
+
+// Internal name, else the name, else the WhatsApp name, else the phone.
+const contactName = computed(() => contactDisplayName(props.currentContact));
+
 const CONVERSATION_FIRST_ORDER = {
   id: 'order-1 max-lg:w-auto',
   avatar: 'order-2',
@@ -206,7 +212,8 @@ const selectedModel = computed({
         class="text-heading-3 my-0 capitalize truncate text-n-slate-12 font-medium w-32 flex-shrink-0"
         :class="orderClass('name')"
       >
-        {{ currentContact.name }}
+        <InternalNameLock :contact="currentContact" class="ltr:mr-1 rtl:ml-1" />
+        {{ contactName }}
       </h4>
 
       <CardContent

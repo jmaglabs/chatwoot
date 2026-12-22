@@ -25,6 +25,20 @@ describe SearchService do
     Current.account = nil
   end
 
+  describe 'contact names' do
+    let(:params) { { q: 'Bruxo' } }
+
+    it 'finds the contact and its conversations by the internal or the WhatsApp name' do
+      harry.update!(internal_name: 'Bruxo VIP')
+      results = described_class.new(current_user: user, current_account: account, params: params, search_type: 'all').perform
+      expect(results[:conversations]).to include(conversation)
+
+      harry.update!(internal_name: nil, whatsapp_name: 'O Bruxo')
+      results = described_class.new(current_user: user, current_account: account, params: params, search_type: 'Conversation').perform
+      expect(results[:conversations]).to include(conversation)
+    end
+  end
+
   describe '#perform' do
     context 'when search types' do
       let(:params) { { q: 'Potter' } }

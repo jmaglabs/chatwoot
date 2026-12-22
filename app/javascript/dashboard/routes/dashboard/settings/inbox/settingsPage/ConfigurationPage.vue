@@ -104,6 +104,21 @@ export default {
     showWhatsAppReconfigure() {
       return this.isEmbeddedSignupWhatsApp;
     },
+    // Last time the templates were fetched from WhatsApp (or Twilio).
+    templatesLastSyncText() {
+      const value =
+        this.inbox.message_templates_last_updated ||
+        this.inbox.content_templates_last_updated;
+      if (!value) return '';
+      const locale = (this.$i18n?.locale || '').replace('_', '-') || undefined;
+      const date = new Intl.DateTimeFormat(locale, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(new Date(value));
+      return this.$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_LAST_SYNC', {
+        date,
+      });
+    },
   },
   watch: {
     inbox() {
@@ -325,10 +340,41 @@ export default {
           this.$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_SYNC_SUCCESS')
         );
       } catch (error) {
-        useAlert(this.$t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'));
+        useAlert(
+          this.$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_SYNC_ERROR', {
+            reason: this.templatesSyncErrorReason(error),
+          })
+        );
       } finally {
         this.isSyncingTemplates = false;
       }
+    },
+    // Why the sync was refused, in the person's language.
+    templatesSyncErrorReason(error) {
+      const status = error?.response?.status;
+      if (status === 401 || status === 403) {
+        return this.$t(
+          'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_SYNC_REASONS.NOT_ALLOWED'
+        );
+      }
+      if (status === 404) {
+        return this.$t(
+          'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_SYNC_REASONS.NOT_FOUND'
+        );
+      }
+      if (status === 422) {
+        return this.$t(
+          'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_SYNC_REASONS.NOT_WHATSAPP'
+        );
+      }
+      if (!error?.response) {
+        return this.$t(
+          'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_SYNC_REASONS.NO_CONNECTION'
+        );
+      }
+      return this.$t(
+        'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_SYNC_REASONS.SERVER'
+      );
     },
   },
 };
@@ -352,6 +398,13 @@ export default {
       <NextButton :disabled="isSyncingTemplates" @click="syncTemplates">
         {{ $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_SYNC_BUTTON') }}
       </NextButton>
+      <p
+        v-if="templatesLastSyncText"
+        class="mt-2 mb-0 text-xs text-n-slate-11"
+        data-test-id="templates-last-sync"
+      >
+        {{ templatesLastSyncText }}
+      </p>
     </SettingsFieldSection>
   </div>
 
@@ -718,6 +771,13 @@ export default {
         <NextButton :disabled="isSyncingTemplates" @click="syncTemplates">
           {{ $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_SYNC_BUTTON') }}
         </NextButton>
+        <p
+          v-if="templatesLastSyncText"
+          class="mt-2 mb-0 text-xs text-n-slate-11"
+          data-test-id="templates-last-sync"
+        >
+          {{ templatesLastSyncText }}
+        </p>
       </SettingsFieldSection>
       <SettingsFieldSection
         v-if="inbox.provider === 'whatsapp_cloud'"

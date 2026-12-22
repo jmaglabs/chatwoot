@@ -13,6 +13,8 @@ import SLACardLabel from './components/SLACardLabel.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { aiActivityText } from 'dashboard/helper/conversationLiveStatus';
+import InternalNameLock from 'dashboard/components-next/Contacts/ContactNames/InternalNameLock.vue';
+import { contactDisplayName } from 'dashboard/helper/contactNames';
 
 const props = defineProps({
   chat: { type: Object, required: true },
@@ -33,6 +35,9 @@ const emit = defineEmits([
   'selectConversation',
   'deSelectConversation',
 ]);
+
+// Internal name, else the name, else the WhatsApp name, else the phone.
+const contactName = computed(() => contactDisplayName(props.currentContact));
 
 const hovered = ref(false);
 
@@ -131,7 +136,7 @@ watch(
     >
       <Avatar
         v-if="!hideThumbnail"
-        :name="currentContact.name"
+        :name="currentContact.name || contactName"
         :src="currentContact.thumbnail"
         :size="32"
         :status="currentContact.availability_status"
@@ -195,7 +200,8 @@ watch(
         class="conversation--user text-sm my-0 mx-2 capitalize pt-0.5 text-ellipsis overflow-hidden whitespace-nowrap flex-1 min-w-0 ltr:pr-16 rtl:pl-16 text-n-slate-12"
         :class="hasUnread ? 'font-semibold' : 'font-medium'"
       >
-        {{ currentContact.name }}
+        <InternalNameLock :contact="currentContact" class="ltr:mr-1 rtl:ml-1" />
+        {{ contactName }}
       </h4>
       <p
         v-if="aiActivityLine"

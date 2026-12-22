@@ -28,6 +28,16 @@ RSpec.describe Whatsapp::Qr::IncomingEventService do
       expect(message.conversation.contact_inbox.source_id).to eq('5511977776666')
     end
 
+    it 'keeps the push name apart and leaves the name the team gave the contact' do
+      perform(message_event)
+      contact = inbox.messages.last.sender
+      contact.update!(name: 'Cliente Real')
+
+      perform(message_event('id' => 'MSG2', 'push_name' => 'Apelido no Zap'))
+
+      expect(contact.reload).to have_attributes(name: 'Cliente Real', whatsapp_name: 'Apelido no Zap')
+    end
+
     it 'does not create the same message twice' do
       perform(message_event)
 
