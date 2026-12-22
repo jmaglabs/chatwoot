@@ -510,6 +510,7 @@ RSpec.describe 'Api::V1::Accounts::MacrosController', type: :request do
 
       context 'when execute the macro' do
         it 'send the message with sender' do
+          conversation.update!(assignee: administrator)
           expect(conversation.messages).to be_empty
 
           perform_enqueued_jobs do

@@ -542,6 +542,7 @@ en:
         continued: 'Macro "%{macro}" went on: the customer stayed silent for %{duration}'
         window_closed: 'Macro "%{macro}" did not send its message: the time to reply to the customer is over'
         access_lost: 'Macro "%{macro}" stopped: who started it no longer has access to this conversation'
+        reply_refused: 'Macro "%{macro}" skipped what %{user_name} cannot do here: only the person assigned answers this conversation'
       captain:
         resolved: 'Conversation was marked resolved by %{user_name} due to inactivity'
         resolved_with_reason: 'Conversation was marked resolved by %{user_name} (%{reason})'

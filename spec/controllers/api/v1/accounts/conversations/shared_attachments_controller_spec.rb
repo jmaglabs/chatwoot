@@ -7,7 +7,7 @@ RSpec.describe 'Conversation shared attachment API', type: :request do
     create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false)
   end
   let(:inbox) { channel.inbox }
-  let(:conversation) { create(:conversation, account: account, inbox: inbox, contact: create(:contact, account: account)) }
+  let(:conversation) { create(:conversation, account: account, inbox: inbox, contact: create(:contact, account: account), assignee: agent) }
   let(:url) { "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/shared_attachment" }
   let(:window_message) { conversation.messages.incoming.first }
   let(:headers) { agent.create_new_auth_token }

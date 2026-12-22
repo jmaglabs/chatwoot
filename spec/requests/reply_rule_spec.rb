@@ -64,6 +64,52 @@ RSpec.describe 'Who answers the customer', type: :request do
     end
   end
 
+  # Flows, payment requests, contact info requests, location and contact
+  # cards also reach the customer in the name of a person (ReplyRuleGuard).
+  describe 'every other way of sending to the customer' do
+    let(:channel) do
+      create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false)
+    end
+    let(:inbox) { channel.inbox }
+    let(:flow) { create(:whatsapp_flow, inbox: inbox, name: 'Cadastro [TESTE]') }
+    let(:sends) do
+      [['whatsapp_flows', { whatsapp_flow_id: flow.id, body: 'Preencha [TESTE]' }],
+       ['payment_request', { amount_cents: 100, description: 'Mensalidade [TESTE]', payment_link: 'https://pagamento.example.com/teste' }],
+       ['contact_info_request', {}],
+       ['shared_attachment/location', { latitude: -23.5505, longitude: -46.6333 }],
+       ['shared_attachment/contacts', { contact_ids: [conversation.contact_id] }]]
+    end
+
+    before do
+      create(:message, account: account, inbox: inbox, conversation: conversation, sender: conversation.contact, message_type: :incoming)
+    end
+
+    def send_each(user, headers: user.create_new_auth_token)
+      sends.map do |path, params|
+        post "#{base}/#{path}", params: params, headers: headers, as: :json
+        [path, response.status, response.parsed_body.is_a?(Hash) ? response.parsed_body['reason'] : nil]
+      end
+    end
+
+    it 'refuses them all until the person takes the conversation' do
+      expect(send_each(agent)).to all(satisfy { |_, status, reason| status == 403 && reason == 'unassigned' })
+      conversation.update!(assignee: colleague)
+      expect(send_each(admin)).to all(satisfy { |_, status, reason| status == 403 && reason == 'assigned_to_other' })
+      expect(conversation.messages.outgoing).to be_empty
+
+      conversation.update!(assignee: agent)
+      expect(send_each(agent)).to all(satisfy { |_, status, _| status != 403 })
+      expect(conversation.messages.outgoing).not_to be_empty
+    end
+
+    it 'does not hold an administrator token nor a setting turned off' do
+      expect(send_each(admin, headers: { api_access_token: admin.access_token.token })).to all(satisfy { |_, status, _| status != 403 })
+
+      account.update!(reply_only_assignee: false)
+      expect(send_each(agent)).to all(satisfy { |_, status, _| status != 403 })
+    end
+  end
+
   describe 'passing the conversation on' do
     before { conversation.update!(assignee: colleague) }
 

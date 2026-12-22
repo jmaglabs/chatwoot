@@ -2,8 +2,8 @@ require 'rails_helper'
 
 RSpec.describe Macros::ExecutionService, type: :service do
   let(:account) { create(:account) }
-  let(:conversation) { create(:conversation, account: account) }
   let(:user) { create(:user, account: account) }
+  let(:conversation) { create(:conversation, account: account, assignee: user) }
   let(:macro) { create(:macro, account: account) }
   let(:service) { described_class.new(macro, conversation, user) }
 
@@ -112,6 +112,60 @@ RSpec.describe Macros::ExecutionService, type: :service do
           service.send(:add_private_note, ['Test private note'])
         end.not_to change(Message, :count)
       end
+    end
+  end
+
+  # "Só o atribuído responde": a macro does only what the person could do by hand.
+  describe 'who answers the customer' do
+    let(:colleague) { create(:user, account: account) }
+    let(:conversation) { create(:conversation, account: account, assignee: colleague) }
+
+    before do
+      create(:inbox_member, user: colleague, inbox: conversation.inbox)
+      allow(macro).to receive(:actions).and_return([
+                                                     { action_name: 'add_private_note', action_params: ['Nota [TESTE]'] },
+                                                     { action_name: 'send_message', action_params: ['Oi [TESTE]'] },
+                                                     { action_name: 'assign_agent', action_params: ['self'] },
+                                                     { action_name: 'add_label', action_params: ['teste'] }
+                                                   ])
+    end
+
+    it "skips what reaches the customer or takes a colleague's conversation, once noted" do
+      service.perform
+
+      expect(conversation.messages.outgoing.where(private: false)).to be_empty
+      expect(conversation.messages.where(private: true).count).to eq(1)
+      expect(conversation.reload).to have_attributes(assignee: colleague, label_list: ['teste'])
+      expect(conversation.messages.activity.where('content LIKE ?', "%#{macro.name}%").count).to eq(1)
+    end
+
+    it 'takes an idle conversation for the person, noted and told to the colleague' do
+      account.update!(assignee_idle_minutes: 15)
+      conversation.update!(waiting_since: 20.minutes.ago)
+      allow(macro).to receive(:actions).and_return([{ action_name: 'assign_agent', action_params: ['self'] },
+                                                    { action_name: 'send_message', action_params: ['Oi [TESTE]'] }])
+      service.perform
+
+      expect(conversation.reload.assignee).to eq(user)
+      expect(conversation.messages.outgoing.count).to eq(1)
+      expect(colleague.notifications.last).to have_attributes(notification_type: 'conversation_taken_over')
+    end
+
+    it 'says goodbye after passing on a conversation the person had' do
+      conversation.update!(assignee: user)
+      allow(macro).to receive(:actions).and_return([{ action_name: 'assign_agent', action_params: [colleague.id] },
+                                                    { action_name: 'send_message', action_params: ['Tchau [TESTE]'] }])
+      service.perform
+
+      expect(conversation.reload.assignee).to eq(colleague)
+      expect(conversation.messages.outgoing.where(private: false).pluck(:content)).to eq(['Tchau [TESTE]'])
+    end
+
+    it 'sends as before with the setting off' do
+      account.update!(reply_only_assignee: false)
+      service.perform
+
+      expect(conversation.messages.outgoing.where(private: false).count).to eq(1)
     end
   end
 

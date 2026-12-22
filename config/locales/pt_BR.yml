@@ -565,6 +565,7 @@ pt_BR:
         continued: 'A macro "%{macro}" continuou: o cliente ficou em silêncio por %{duration}'
         window_closed: 'A macro "%{macro}" não enviou a mensagem: o prazo para responder ao cliente acabou'
         access_lost: 'A macro "%{macro}" parou: quem iniciou não tem mais acesso a esta conversa'
+        reply_refused: 'A macro "%{macro}" pulou o que %{user_name} não pode fazer aqui: só a pessoa atribuída responde esta conversa'
       captain:
         resolved: 'A conversa foi marcada como resolvida por %{user_name} por inatividade'
         resolved_with_reason: 'A conversa foi marcada como resolvida por %{user_name} (%{reason})'
