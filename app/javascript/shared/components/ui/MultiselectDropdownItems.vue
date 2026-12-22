@@ -41,6 +41,11 @@ export default {
       type: Boolean,
       default: false,
     },
+    // Long names wrap instead of ending in "…" (people lists on a phone).
+    wrapNames: {
+      type: Boolean,
+      default: false,
+    },
   },
   emits: ['select'],
 
@@ -112,13 +117,19 @@ export default {
               trailing-icon
               :icon="isActive(option) ? 'i-lucide-check' : ''"
               class="w-full !px-2.5"
+              :class="{ '!h-auto min-h-8 !py-1.5': wrapNames }"
               @click="() => onclick(option)"
             >
               <div
                 class="flex items-center justify-between w-full min-w-0 gap-2"
               >
                 <span
-                  class="my-0 overflow-hidden text-sm leading-4 whitespace-nowrap text-ellipsis"
+                  class="my-0 text-sm leading-4"
+                  :class="
+                    wrapNames
+                      ? 'min-w-0 break-words whitespace-normal text-start'
+                      : 'overflow-hidden whitespace-nowrap text-ellipsis'
+                  "
                   :title="option.name"
                 >
                   {{ option.name }}

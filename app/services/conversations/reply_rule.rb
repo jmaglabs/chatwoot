@@ -2,8 +2,10 @@
 # reply_only_assignee, on unless an administrator turns it off).
 #   - Nobody assigned: only the AI (and automations) answer, until a person
 #     takes the conversation ("Assumir").
-#   - Someone assigned: only that person answers. To let someone else answer,
-#     the assignee or an administrator passes the conversation on.
+#   - Someone assigned: only that person, and the people who also answer it
+#     ("Também atendem", ConversationCoAssignee), answer. To let someone else
+#     answer, one of them or an administrator passes the conversation on or
+#     adds that person.
 #   - assignee_idle_minutes (15, 30, 60 or 120; off when blank): once the
 #     customer has waited that long for an answer, anyone who can take
 #     conversations takes it for themselves (Conversations::IdleTakeover).
@@ -44,8 +46,16 @@ class Conversations::ReplyRule
     @conversation.assignee_id.present? ? :assigned_to_other : :unassigned
   end
 
+  # The assignee or a person who also answers it ("Também atendem"); both
+  # answer the customer and pass the conversation on.
   def assignee?
-    @user.is_a?(User) && @conversation.assignee_id == @user.id
+    return false unless @user.is_a?(User) && @conversation.assignee_id.present?
+
+    @conversation.assignee_id == @user.id || co_assignee?
+  end
+
+  def co_assignee?
+    ConversationCoAssignee.exists?(conversation_id: @conversation.id, user_id: @user.id)
   end
 
   # The assignee changes only through the assignee or an administrator, or

@@ -164,7 +164,7 @@
       "MENU": "Menu",
       "OFF": "Off",
       "ORDER_ON": "With the menu on, the menu answers first. The AI only comes in when the customer presses the \"Pass to the AI\" key.",
-      "ORDER_OFF": "Without a menu, calls work as today: the AI answers if it is on; otherwise the team rings.",
+      "ORDER_OFF": "Without a menu, calls work as today: the AI agent answers if there is one in Who answers; otherwise the team rings.",
       "AFTER_HOURS": "Outside working hours",
       "AFTER_HOURS_HELP": "Uses this inbox's working hours.",
       "AFTER_HOURS_OFF": "This inbox's working hours are off, so this choice does not apply yet.",

@@ -80,6 +80,7 @@
       "PERSON": "{name}: {n} conversation | {name}: {n} conversations"
     },
     "WHO": {
+      "ALSO": "Also answering: {names}",
       "SINCE": "Since {date}",
       "SINCE_BY": "Since {date}, by {name}",
       "TOOK": "Took it on {date}",

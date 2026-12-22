@@ -49,6 +49,7 @@ import { generateValuesForEditCustomViews } from 'dashboard/helper/customViewsHe
 import { useConversationRoutePath } from 'dashboard/composables/useConversationRoutePath';
 import { useFunctionKeys } from 'dashboard/composables/useFunctionKeys';
 import { nextUnreadConversationId } from 'dashboard/helper/functionKeys';
+import { isAnsweredBy } from 'dashboard/helper/replyRule';
 import {
   getUserPermissions,
   filterItemsByPermission,
@@ -334,9 +335,7 @@ const pageTitle = computed(() => {
 
 function filterByAssigneeTab(conversations) {
   if (activeAssigneeTab.value === wootConstants.ASSIGNEE_TYPE.ME) {
-    return conversations.filter(
-      c => c.meta?.assignee?.id === currentUser.value?.id
-    );
+    return conversations.filter(c => isAnsweredBy(c, currentUser.value?.id));
   }
   if (activeAssigneeTab.value === wootConstants.ASSIGNEE_TYPE.UNASSIGNED) {
     return conversations.filter(c => !c.meta?.assignee);

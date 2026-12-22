@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 
 // "Quem atende" on a card of Atendimento, for a conversation a person has:
-// - who (photo and name), the team and the inbox;
+// - who (photo and name), the people who also answer it, the team and
+//   the inbox;
 // - since when it is with that person, and who gave it to them (the activity
 //   note of the assignment; nothing when there is none);
 // - where it stands: waiting for the person (and for how long), waiting for
@@ -20,6 +21,14 @@ const { t } = useI18n();
 
 const LATE_HOURS = 24;
 const MINUTE = 60000;
+
+const alsoLine = computed(() => {
+  const names = (props.item.co_assignees || [])
+    .map(person => person.name)
+    .filter(Boolean);
+  if (!names.length) return '';
+  return t('CRM_ATTENDANCE.WHO.ALSO', { names: names.join(', ') });
+});
 
 const place = computed(() =>
   [props.item.team_name, props.item.inbox_name].filter(Boolean).join(' · ')
@@ -85,6 +94,13 @@ const STATUS_CLASSES = {
       >
         {{ item.assignee_name }}
       </span>
+    </span>
+    <span
+      v-if="alsoLine"
+      data-testid="attendance-who-also"
+      class="min-w-0 break-words"
+    >
+      {{ alsoLine }}
     </span>
     <span
       v-if="place"

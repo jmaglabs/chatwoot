@@ -47,6 +47,14 @@ RSpec.describe 'Access of a custom role', type: :request do
       expect(response.parsed_body['payload']['conversations'].pluck('id')).to eq([mine.display_id])
     end
 
+    it 'opens and answers a conversation the person also answers ("Também atendem")' do
+      of_colleague.conversation_co_assignees.create!(user: agent)
+
+      expect(listed_ids).to contain_exactly(mine.display_id, of_colleague.display_id)
+      expect(api(:get, "conversations/#{of_colleague.display_id}")).to have_http_status(:success)
+      expect(api(:post, "conversations/#{of_colleague.display_id}/messages", content: 'oi [TESTE]')).to have_http_status(:success)
+    end
+
     it 'does not find the messages of the others' do
       [mine, of_colleague].each { |conversation| create(:message, conversation: conversation, account: account, inbox: inbox, content: 'segredo') }
 

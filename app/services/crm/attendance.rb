@@ -11,7 +11,8 @@
 #               inbox, or another bot (Chatwoot keeps bot conversations pending).
 #               Never one with an AI alert to take: that one is in the queue,
 #               nor an open one of a contact with the AI blocked.
-#   mine      - assigned to the person, plus the AI alerts the person took
+#   mine      - assigned to the person or answered by them next to the
+#               assignee ("Também atendem"), plus the AI alerts the person took
 #               (a handoff or a case "Assumir"), even of a closed conversation.
 #   team      - "Com a equipe": with a person of the team, whoever it is: assigned
 #               to them, or taken by them through an AI alert without being
@@ -57,7 +58,7 @@ class Crm::Attendance
 
   def conversations(tab, type: nil, filters: {})
     case tab
-    when 'mine' then active.where(assignee_id: @user.id).or(visible.where(id: taken_alert_conversation_ids))
+    when 'mine' then active.answered_by(@user).or(visible.where(id: taken_alert_conversation_ids))
     when 'team' then with_team(filters)
     when 'automatic' then automatic(active.where(assignee_id: nil)).where.not(id: open_alert_conversation_ids)
     else queue_of(active.where(assignee_id: nil), type)
@@ -112,10 +113,12 @@ class Crm::Attendance
     scope
   end
 
-  # Assigned to the person, or taken by them and assigned to nobody.
+  # Assigned to the person, answered by them next to the assignee ("Também
+  # atendem"), or taken by them and assigned to nobody.
   def of_person(scope, person_id)
     taken = taken_people.select { |_id, person| person.to_s == person_id.to_s }.keys
-    scope.where(assignee_id: person_id).or(scope.where(id: taken))
+    answering = @account.conversations.answered_by(person_id).select(:id)
+    scope.where(id: answering).or(scope.where(id: taken))
   end
 
   # Active conversations assigned to nobody that a person took through an AI
@@ -139,7 +142,8 @@ class Crm::Attendance
     @taken_people ||= taken_alerts.transform_values(&:first)
   end
 
-  # Most conversations first, then by name; a conversation nobody is assigned
+  # Most conversations first, then by name. A conversation counts for its
+  # assignee and for each person who also answers it; one nobody is assigned
   # to counts for the person who took it.
   def people_with_counts(scope)
     counts = person_counts(scope)
@@ -150,7 +154,9 @@ class Crm::Attendance
   # person id => how many conversations of the scope they have.
   def person_counts(scope)
     taken = scope.where(assignee_id: nil).pluck(:id).filter_map { |id| taken_people[id] }.tally
-    scope.where.not(assignee_id: nil).group(:assignee_id).count.merge(taken) { |_id, assigned, took| assigned + took }
+    counts = scope.where.not(assignee_id: nil).group(:assignee_id).count.merge(taken) { |_id, assigned, took| assigned + took }
+    also = ConversationCoAssignee.where(conversation_id: scope.select(:id)).group(:user_id).count
+    counts.merge(also) { |_id, own, answering| own + answering }
   end
 
   def named(scope)

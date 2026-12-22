@@ -189,6 +189,21 @@ RSpec.describe 'CRM attendance API', type: :request do
         expect(response.parsed_body['payload'].pluck('id')).to eq([mine.display_id])
       end
 
+      it 'counts a conversation for each person who also answers it ("Também atendem")' do
+        colleague_chat.conversation_co_assignees.create!(user: member)
+
+        get path, params: { tab: 'team' }, headers: admin.create_new_auth_token
+        expect(response.parsed_body['meta']['team']['agents'].pluck('name', 'count')).to contain_exactly([colleague.name, 2], [member.name, 2])
+        card = response.parsed_body['payload'].find { |item| item['id'] == colleague_chat.display_id }
+        expect(card['co_assignees'].pluck('id')).to eq([member.id])
+
+        get path, params: { tab: 'team', assignee_id: member.id }, headers: admin.create_new_auth_token
+        expect(response.parsed_body['payload'].pluck('id')).to include(colleague_chat.display_id)
+
+        get path, params: { tab: 'mine' }, headers: member.create_new_auth_token
+        expect(response.parsed_body['payload'].pluck('id')).to include(colleague_chat.display_id)
+      end
+
       # A person answered a conversation of a contact with the AI blocked without
       # taking it: nobody is assigned, the handoff says who has it ("Responsável")
       # and the customer wrote again, so it waits in the queue too.

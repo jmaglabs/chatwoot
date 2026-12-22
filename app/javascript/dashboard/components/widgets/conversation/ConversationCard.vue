@@ -58,6 +58,14 @@ const isAIAssignee = computed(() =>
   ['AgentBot', 'Captain::Assistant'].includes(props.chat?.meta?.assignee_type)
 );
 
+// "Também atendem": the people who answer next to the assigned agent.
+const coAssignees = computed(() =>
+  isAIAssignee.value ? [] : props.chat?.meta?.co_assignees || []
+);
+const coAssigneeNames = computed(() =>
+  coAssignees.value.map(person => person.name).join(', ')
+);
+
 const hasSlaPolicyId = computed(
   () => props.chat?.applied_sla?.id && !props.currentContact?.blocked
 );
@@ -153,20 +161,29 @@ watch(
       >
         <InboxName v-if="showInboxName" :inbox="inbox" class="flex-1 min-w-0" />
         <div
-          class="flex items-baseline gap-2 flex-shrink-0"
+          class="flex items-baseline gap-2 min-w-0"
           :class="{
             'flex-1 justify-between': !showInboxName,
           }"
         >
           <span
             v-if="showAssignee && assignee.name"
-            class="text-n-slate-11 text-xs font-medium leading-3 py-0.5 px-0 inline-flex items-center gap-px truncate"
+            class="text-n-slate-11 text-xs font-medium leading-3 py-0.5 px-0 inline-flex items-center gap-px min-w-0"
+            :title="assignee.name"
           >
             <Icon
               :icon="isAIAssignee ? 'i-lucide-bot' : 'i-lucide-user-round'"
               class="size-3 text-n-slate-11 flex-shrink-0"
             />
             <span class="truncate">{{ assignee.name }}</span>
+            <span
+              v-if="coAssignees.length"
+              data-testid="card-co-assignees"
+              class="flex-shrink-0 ltr:ml-0.5 rtl:mr-0.5"
+              :title="coAssigneeNames"
+            >
+              +{{ coAssignees.length }}
+            </span>
           </span>
           <CardPriorityIcon
             :priority="chat.priority"

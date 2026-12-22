@@ -105,8 +105,8 @@
     "ASSIGN_TO_ME": "Atribuir a mim",
     "REPLY_RULE": {
       "UNASSIGNED": "Ninguém está atribuído a esta conversa, então só a IA responde. Assuma a conversa para responder ao cliente. Mensagens privadas continuam livres.",
-      "ASSIGNED": "{name} está atendendo esta conversa. Para responder, peça a {name} para transferir a conversa para você. Mensagens privadas continuam livres.",
-      "ASSIGNED_WITH_IDLE": "{name} está atendendo esta conversa. Para responder, peça a {name} para transferir a conversa para você, ou assuma se o cliente ficar {minutes} min sem resposta.",
+      "ASSIGNED": "{name} está atendendo esta conversa. Para responder, peça a {name} para transferir a conversa para você ou para adicionar você em \"Também atendem\". Mensagens privadas continuam livres.",
+      "ASSIGNED_WITH_IDLE": "{name} está atendendo esta conversa. Para responder, peça a {name} para transferir a conversa para você ou para adicionar você em \"Também atendem\", ou assuma se o cliente ficar {minutes} min sem resposta.",
       "IDLE": "O cliente está há mais de {minutes} min esperando resposta de {name}. Você pode assumir a conversa, e {name} recebe um aviso.",
       "ADMIN": "{name} está atendendo esta conversa. Como administrador, você pode assumir para responder; {name} verá isso no histórico.",
       "TAKE": "Assumir",
@@ -650,6 +650,15 @@
   },
   "CONVERSATION_SIDEBAR": {
     "ASSIGNEE_LABEL": "Agente atribuído",
+    "CO_ASSIGNEES": {
+      "LABEL": "Também atendem",
+      "EMPTY": "Só o agente atribuído responde.",
+      "ADD": "Adicionar",
+      "EDIT": "Alterar",
+      "HINT": "Escolha quem também responde ao cliente",
+      "SAVED": "Pessoas que atendem esta conversa atualizadas.",
+      "FAILED": "Não foi possível atualizar quem atende esta conversa. Tente de novo."
+    },
     "SELF_ASSIGN": "Atribuir a mim",
     "TEAM_LABEL": "Time atribuído",
     "SELECT": {

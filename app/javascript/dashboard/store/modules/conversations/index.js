@@ -170,7 +170,21 @@ export const mutations = {
       const inferredAssigneeType = assignee ? 'User' : null;
       chat.meta.assignee_type =
         assigneeType === undefined ? inferredAssigneeType : assigneeType;
+      // Like the server: the new assignee leaves "Também atendem", and with
+      // no person assigned nobody else answers.
+      const isPerson = assignee && chat.meta.assignee_type === 'User';
+      chat.meta.co_assignees = isPerson
+        ? (chat.meta.co_assignees || []).filter(p => p.id !== assignee.id)
+        : [];
     }
+  },
+
+  [types.SET_CONVERSATION_CO_ASSIGNEES](
+    _state,
+    { conversationId, coAssignees }
+  ) {
+    const chat = getConversationById(_state)(conversationId);
+    if (chat) chat.meta.co_assignees = coAssignees;
   },
 
   [types.ASSIGN_TEAM](_state, { team, conversationId }) {

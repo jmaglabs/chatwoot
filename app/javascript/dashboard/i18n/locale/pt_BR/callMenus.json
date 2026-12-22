@@ -164,7 +164,7 @@
       "MENU": "Menu",
       "OFF": "Desligado",
       "ORDER_ON": "Com o menu ligado, o menu atende primeiro. A IA só entra quando o cliente aperta a tecla \"Passar para a IA\".",
-      "ORDER_OFF": "Sem menu, a ligação segue como hoje: a IA atende se estiver ligada; senão, toca para a equipe.",
+      "ORDER_OFF": "Sem menu, a ligação segue como hoje: o agente de IA atende se houver um em Quem atende; senão, toca para a equipe.",
       "AFTER_HOURS": "Fora do horário de atendimento",
       "AFTER_HOURS_HELP": "Usa o horário de atendimento desta caixa.",
       "AFTER_HOURS_OFF": "O horário de atendimento desta caixa está desligado, então esta escolha ainda não vale.",

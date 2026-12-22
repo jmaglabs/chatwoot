@@ -6,6 +6,7 @@ json.inbox_name conversation.inbox&.name
 json.assignee_id conversation.assignee_id
 json.assignee_name conversation.assignee&.name
 json.assignee_avatar_url conversation.assignee&.avatar_url
+json.co_assignees(conversation.co_assignees.map { |user| { id: user.id, name: user.name, avatar_url: user.avatar_url } })
 json.team_id conversation.team_id
 json.team_name conversation.team&.name
 json.waiting_since conversation.waiting_since&.iso8601

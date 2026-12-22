@@ -81,6 +81,13 @@ class ConversationApi extends ApiClient {
     });
   }
 
+  // "Também atendem": who answers the conversation next to its assignee.
+  updateCoAssignees({ conversationId, userIds }) {
+    return axios.patch(`${this.url}/${conversationId}/co_assignees`, {
+      user_ids: userIds,
+    });
+  }
+
   assignTeam({ conversationId, teamId }) {
     const params = { team_id: teamId };
     return axios.post(`${this.url}/${conversationId}/assignments`, params);
