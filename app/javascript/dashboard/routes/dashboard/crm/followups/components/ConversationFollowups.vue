@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import CrmFollowupsAPI from 'dashboard/api/crmFollowups';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -21,6 +22,7 @@ const props = defineProps({
 });
 
 const { t } = useI18n();
+const { can } = usePolicy();
 
 const runs = ref([]);
 const flows = ref([]);
@@ -216,7 +218,7 @@ watch(
         {{ t('CRM_FOLLOWUPS.PANEL.NO_FLOWS') }}
       </p>
       <form
-        v-else-if="flowOptions.length"
+        v-else-if="flowOptions.length && can('conversation_reply')"
         class="flex flex-col gap-2"
         @submit.prevent="startFlow"
       >

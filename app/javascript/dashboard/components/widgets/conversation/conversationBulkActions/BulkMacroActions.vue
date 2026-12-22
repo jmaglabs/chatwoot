@@ -5,6 +5,8 @@ import { useToggle } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useOrderedMacros } from 'dashboard/composables/useOrderedMacros';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { canRunMacro } from 'dashboard/helper/macroPermissions';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
@@ -26,6 +28,7 @@ const [showDropdown, toggleDropdown] = useToggle(false);
 const selectedMacro = ref(null);
 
 const { orderedMacros } = useOrderedMacros();
+const { can } = usePolicy();
 const macrosUiFlags = useMapGetter('macros/getUIFlags');
 
 const isExecuting = computed(() => macrosUiFlags.value.isExecuting);
@@ -34,12 +37,14 @@ const isLoading = computed(
 );
 
 const macroMenuItems = computed(() =>
-  orderedMacros.value.map(macro => ({
-    action: 'select',
-    value: macro.id,
-    label: macro.name,
-    isSelected: selectedMacro.value?.id === macro.id,
-  }))
+  orderedMacros.value
+    .filter(macro => canRunMacro(macro, can))
+    .map(macro => ({
+      action: 'select',
+      value: macro.id,
+      label: macro.name,
+      isSelected: selectedMacro.value?.id === macro.id,
+    }))
 );
 
 const handleToggleDropdown = () => {

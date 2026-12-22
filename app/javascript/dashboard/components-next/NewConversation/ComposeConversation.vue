@@ -2,6 +2,7 @@
 import { reactive, ref, computed, onMounted, watch } from 'vue';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useRoute } from 'vue-router';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAlert } from 'dashboard/composables';
@@ -37,6 +38,7 @@ const emit = defineEmits(['close']);
 const searchContacts = createContactSearcher();
 const store = useStore();
 const { t } = useI18n();
+const { can } = usePolicy();
 const route = useRoute();
 
 const { fetchSignatureFlagFromUISettings } = useUISettings();
@@ -257,6 +259,7 @@ onMounted(() => resetContacts());
 
 <template>
   <Popover
+    v-if="can('conversation_reply')"
     ref="popoverRef"
     :align="align"
     :show-content-border="false"
