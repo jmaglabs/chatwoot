@@ -39,6 +39,13 @@ const systemItems = computed(() => [
     description: t('INTEGRATION_SETTINGS.API_MCP.DESCRIPTION'),
     to: accountScopedRoute('settings_integrations_api_mcp'),
   },
+  {
+    id: 'serper',
+    icon: 'i-lucide-search',
+    name: t('INTEGRATION_SETTINGS.SERPER.NAME'),
+    description: t('INTEGRATION_SETTINGS.SERPER.DESCRIPTION'),
+    to: accountScopedRoute('settings_integrations_serper'),
+  },
 ]);
 
 const filteredIntegrationList = computed(() => {

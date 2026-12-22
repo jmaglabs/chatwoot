@@ -15,6 +15,7 @@ import Shopify from './Shopify.vue';
 import GoogleTranslate from './GoogleTranslate.vue';
 import ExternalContactLookup from './ExternalContactLookup.vue';
 import WeatherForecast from './WeatherForecast.vue';
+import Serper from './Serper.vue';
 
 export const redirectShopifyIfUnavailable = async (to, _from, next) => {
   const accountId = Number(to.params.accountId);
@@ -70,6 +71,16 @@ export default {
           path: 'api-mcp',
           component: ApiMcp,
           name: 'settings_integrations_api_mcp',
+          meta: {
+            featureFlag: FEATURE_FLAGS.INTEGRATIONS,
+            permissions: ['administrator'],
+          },
+        },
+        {
+          // Serper.dev key of the account: the team and the AI search with it.
+          path: 'serper',
+          component: Serper,
+          name: 'settings_integrations_serper',
           meta: {
             featureFlag: FEATURE_FLAGS.INTEGRATIONS,
             permissions: ['administrator'],

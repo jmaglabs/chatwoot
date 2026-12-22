@@ -280,6 +280,19 @@
     "LOADING": "Fetching integrations",
     "SEARCH_PLACEHOLDER": "Search integrations...",
     "NO_RESULTS": "No integrations found matching your search",
+    "SERPER": {
+      "NAME": "Serper.dev",
+      "DESCRIPTION": "Google and Google Maps search for the team and the AI: find companies, phones, sites and addresses. One key per account, with a monthly limit.",
+      "HEADER_DESCRIPTION": "Paste the Serper.dev key of this account. It is kept encrypted and only its ending is shown. Serper gives free credits to start at serper.dev.",
+      "LOADING": "Loading Serper.dev...",
+      "LOAD_ERROR": "Could not load the Serper.dev settings.",
+      "RETRY": "Try again",
+      "USES": {
+        "TEAM": "The team uses this key to search companies and contacts on Google and Google Maps.",
+        "AI": "The AI uses the same key: the Prospector of the AI Team and the web search of the AI agents.",
+        "LIMIT": "Every search, by a person or by the AI, counts in the same monthly limit and spends credits of your Serper plan."
+      }
+    },
     "API_MCP": {
       "NAME": "API and MCP",
       "DESCRIPTION": "Connect other systems and AIs, like Claude or Codex, to this account: MCP accesses, the API token and the API reference.",

@@ -217,7 +217,7 @@
         "SEARCH_ONLY": "Só pesquisa",
         "PLACEHOLDER": "Cole aqui a API key do {provider}",
         "CONFIRM_REMOVE": "Remover a key do {provider}? Os agentes deixam de usar este serviço.",
-        "SERPER_NOTE": "Usado também pelo Prospector da Equipe de IA para achar empresas no Google Maps. Cada página de resultados conta como uma busca e gasta créditos do seu plano Serper.",
+        "SERPER_NOTE": "Usado também pelo Prospector da Equipe de IA para achar empresas no Google Maps. Cada página de resultados conta como uma busca e gasta créditos do seu plano Serper. A mesma chave fica em Configurações > Integrações > Serper.dev, onde a equipe também pesquisa.",
         "USAGE": "Buscas este mês: {count}",
         "USAGE_OF": "Buscas este mês: {count} de {limit}",
         "LIMIT_REACHED": "limite do mês atingido; o serviço fica parado até o mês que vem",

@@ -45,7 +45,7 @@ describe('Integrations list', () => {
     });
   });
 
-  it('shows API e MCP first, with an icon and its own page', () => {
+  it('shows API e MCP and Serper.dev first, with an icon and its own page', () => {
     const wrapper = mount(Index, {
       global: {
         stubs: { RouterLink: RouterLinkStub, Button: true, Label: true },
@@ -53,16 +53,25 @@ describe('Integrations list', () => {
     });
 
     const cards = wrapper.findAll('.text-heading-3').map(card => card.text());
-    expect(cards).toEqual(['INTEGRATION_SETTINGS.API_MCP.NAME', 'Webhooks']);
+    expect(cards).toEqual([
+      'INTEGRATION_SETTINGS.API_MCP.NAME',
+      'INTEGRATION_SETTINGS.SERPER.NAME',
+      'Webhooks',
+    ]);
     const links = wrapper.findAllComponents(RouterLinkStub);
     expect(links[0].props('to')).toEqual({
       name: 'settings_integrations_api_mcp',
       params: { accountId: 1 },
     });
-    expect(links[1].props('to')).toBe(
+    expect(links[1].props('to')).toEqual({
+      name: 'settings_integrations_serper',
+      params: { accountId: 1 },
+    });
+    expect(links[2].props('to')).toBe(
       '/app/accounts/1/settings/integrations/webhook'
     );
     expect(wrapper.find('.i-lucide-bot').exists()).toBe(true);
+    expect(wrapper.find('.i-lucide-search').exists()).toBe(true);
     expect(mocks.dispatch).toHaveBeenCalledWith('integrations/get');
   });
 });

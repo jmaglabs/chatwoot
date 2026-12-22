@@ -1108,10 +1108,10 @@ pt_BR:
           one: '1 repetida'
           other: '%{count} repetidas'
       blocked:
-        no_key: 'Para buscar empresas, cole a chave do Serper.dev da conta em Configurações > Configurações da IA > Integrações de pesquisa na web. O Serper dá créditos grátis para começar.'
-        monthly_limit: 'O limite mensal de buscas do Serper.dev desta conta foi atingido. Um administrador pode aumentar em Configurações > Configurações da IA > Integrações de pesquisa na web.'
+        no_key: 'Para buscar empresas, cole a chave do Serper.dev da conta em Configurações > Integrações > Serper.dev. O Serper dá créditos grátis para começar.'
+        monthly_limit: 'O limite mensal de buscas do Serper.dev desta conta foi atingido. Um administrador pode aumentar em Configurações > Integrações > Serper.dev.'
         need_words: 'Diga o que procurar e onde, por exemplo: "Ache 30 clínicas odontológicas em Niterói com site e telefone".'
-        invalid_key: 'O Serper.dev não aceitou a chave da conta. Um administrador pode conferir em Configurações > Configurações da IA > Integrações de pesquisa na web.'
+        invalid_key: 'O Serper.dev não aceitou a chave da conta. Um administrador pode conferir em Configurações > Integrações > Serper.dev.'
         no_credits: 'O plano do Serper.dev da conta ficou sem créditos. Adicione créditos em serper.dev e tente de novo.'
         rate_limited: 'O Serper.dev pediu para esperar um pouco. Tente de novo em um minuto.'
         failed: 'O Serper.dev não respondeu desta vez. Tente de novo em alguns minutos.'
