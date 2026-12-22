@@ -1,4 +1,5 @@
-// "Atendimento por voz com IA" form of a "Ligação (Twilio)" inbox.
+// "Voz da IA" form of a "Ligação (Twilio)" inbox. Who answers (the AI agent, on or off) is chosen only in
+// "Quem atende", so it is not here.
 // Same lists and ranges the server keeps (TwilioVoice::Ai::Settings): minutes and US dollars here,
 // seconds and cents there.
 export const AI_VOICE_VOICES = [
@@ -23,8 +24,6 @@ export const AI_VOICE_LIMITS = {
 };
 
 const DEFAULTS = {
-  enabled: false,
-  agent_id: null,
   voice: AI_VOICE_VOICES[0],
   greeting: '',
   max_seconds: 300,
@@ -35,8 +34,6 @@ const DEFAULTS = {
 export const aiVoiceFormFromInbox = inbox => {
   const settings = { ...DEFAULTS, ...(inbox?.ai_voice_settings || {}) };
   return {
-    enabled: !!settings.enabled,
-    agent_id: settings.agent_id ?? null,
     voice: AI_VOICE_VOICES.includes(settings.voice)
       ? settings.voice
       : DEFAULTS.voice,
@@ -75,8 +72,6 @@ export const aiVoiceFormErrors = form => {
 };
 
 export const aiVoiceSettingsParams = form => ({
-  enabled: !!form.enabled,
-  agent_id: form.agent_id || null,
   voice: form.voice,
   greeting: String(form.greeting || '').trim(),
   max_seconds: Number(form.max_minutes) * 60,

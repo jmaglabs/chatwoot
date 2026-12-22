@@ -143,21 +143,37 @@
       "MODEL_ADDRESS_HELP": "A key deste provedor usa um endereço próprio: escreva o nome do modelo como ele aparece lá."
     },
     "AGENTLESS": {
-      "TITLE": "Funções sem agente",
-      "DESCRIPTION": "Para a IA que roda onde não há agente de IA: sugestão de resposta, resumo e melhoria de texto, etiqueta e prioridade, leitura de respostas dos follow-ups, autoaprendizado e resposta de FAQ. Onde há um agente, vale o provedor dele. Os agentes nunca usam esta escolha.",
-      "OFF_OPTION": "Desligadas",
-      "OFF": "Desligadas: sem provedor escolhido, estas funções só rodam onde há um agente de IA.",
-      "WITHOUT_KEY": "Provedor sem key: estas funções estão paradas. Cadastre a key do provedor {provider} ou escolha outro.",
+      "TITLE": "IA da Equipe de IA e das funções sem agente",
+      "DESCRIPTION": "Provedor e modelo usados pelos agentes da Equipe de IA e pelas funções que rodam sem agente de IA: sugestão de resposta, resumo e melhoria de texto, etiqueta e prioridade, leitura de respostas dos follow-ups, autoaprendizado e resposta de FAQ. Onde há um agente de IA, vale o provedor dele: os agentes de IA nunca usam esta escolha.",
+      "OFF_OPTION": "Nenhum provedor",
+      "OFF": "Nenhum provedor escolhido: as funções sem agente só rodam onde há um agente de IA, e a Equipe de IA usa o provedor do primeiro agente de IA que tem key.",
+      "WITHOUT_KEY": "Provedor sem key: as funções sem agente estão paradas, e a Equipe de IA usa o provedor do primeiro agente de IA que tem key. Cadastre a key do provedor {provider} ou escolha outro.",
       "NEED_MODEL": "Escolha o modelo.",
       "SAVE": "Salvar",
-      "SAVED": "Funções sem agente salvas."
+      "SAVED": "IA da Equipe de IA e das funções sem agente salva."
     },
     "SETTINGS_PAGE": {
       "TITLE": "Configurações da IA",
-      "DESCRIPTION": "As regras gerais de IA desta conta: as API keys dos provedores de IA, o padrão dos novos agentes e a pesquisa na web. Cada agente de IA escolhe o provedor e o modelo dele entre as keys cadastradas aqui. Sem nenhuma key, a IA fica desligada.",
+      "DESCRIPTION": "As regras gerais de IA desta conta, separadas em abas. Cada agente de IA escolhe o provedor e o modelo dele entre as keys cadastradas em Geral. Sem nenhuma key, a IA fica desligada.",
       "COSTS": "O limite mensal (opcional) e os custos ficam em",
       "COSTS_LINK": "Agente de IA › Custos e uso",
-      "SIDEBAR": "Configurações da IA"
+      "SIDEBAR": "Configurações da IA",
+      "TABS": {
+        "LABEL": "Partes das configurações da IA",
+        "GENERAL": "Geral",
+        "AGENTS": "Agentes de IA",
+        "TEAM": "Equipe de IA",
+        "WEB": "Pesquisa na web",
+        "VOICE": "Voz"
+      },
+      "POINTERS": {
+        "AGENTS": "Cada agente (instruções, provedor, voz e pesquisa dele) é configurado em",
+        "AGENTS_LINK": "Agente de IA › Agentes de IA",
+        "TEAM": "Ligar e desligar os agentes da Equipe de IA, a autonomia, as regras fixas e as instruções ficam em",
+        "TEAM_LINK": "Equipe de IA › Agentes",
+        "VOICE": "Aqui ficam as vozes das respostas em áudio. A IA que atende as ligações é escolhida em cada caixa de entrada, em",
+        "VOICE_LINK": "Configurações › Caixas de entrada"
+      }
     },
     "AGENT_DEFAULTS": {
       "TITLE": "Padrão dos agentes",
@@ -239,6 +255,11 @@
         "NO_PAGE": "Não foi possível ler essa página.",
         "UNSUPPORTED": "Este serviço não lê páginas.",
         "MONTHLY_LIMIT": "O limite de buscas do mês foi atingido."
+      },
+      "ELSEWHERE": {
+        "TEXT": "A key fica num lugar só, porque a equipe também pesquisa com ela. Para cadastrar, trocar, ligar ou pôr limite:",
+        "LINK": "Integrações › {provider}",
+        "NO_KEY": "Sem key"
       }
     },
     "VOICE": {

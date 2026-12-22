@@ -274,6 +274,13 @@
           "CONFIRM": "Turn off",
           "DONE": "Done. Only your team answers in this inbox now.",
           "ERROR": "Could not turn it off. Try again."
+        },
+        "VOICE": {
+          "AI": "AI agent answers the calls",
+          "AI_HELP": "The AI answers first, by voice, with the instructions and knowledge base of the agent. When the customer asks for a person, the call rings the team. Opening message and voice are in the Calls tab.",
+          "NONE_HELP": "The call rings the team right away.",
+          "NOT_FOR_CALLS": "Does not answer calls. Choose another option for this inbox.",
+          "NOTE": "External bots and menu chatbots do not answer calls, so they are not listed here. For a key menu, use the Calls tab."
         }
       }
     },

@@ -267,7 +267,7 @@ const playSample = async () => {
       <router-link
         v-if="isAdmin"
         data-testid="ai-agent-voice-link"
-        :to="accountScopedRoute(AI_SETTINGS_ROUTE)"
+        :to="accountScopedRoute(AI_SETTINGS_ROUTE, {}, { tab: 'voice' })"
         class="font-medium underline text-n-amber-12"
       >
         {{ t('CRM_AI_AGENTS.VOICE.LINK') }}

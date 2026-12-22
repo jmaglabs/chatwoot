@@ -265,6 +265,9 @@ export default {
       if (this.shouldShowTwilioHealth) return 'twilio-health';
       return '';
     },
+    isTwilioVoiceInbox() {
+      return this.inbox.channel_type === INBOX_TYPES.TWILIO_VOICE;
+    },
     showBotSection() {
       return (
         this.isModuleOn(FEATURE_FLAGS.AI_AGENTS) ||
@@ -326,8 +329,20 @@ export default {
       if (this.selectedTabKey === 'collaborators') {
         return [
           section('collaborators', 'TEAM'),
-          this.showBotSection && section('bot-configuration', 'BOTS'),
+          this.showBotSection &&
+            section(
+              'bot-configuration',
+              this.isTwilioVoiceInbox ? 'BOTS_VOICE' : 'BOTS'
+            ),
         ].filter(Boolean);
+      }
+      if (this.selectedTabKey === 'twilio-voice') {
+        return [
+          section('twilio-number', 'CALL_NUMBER'),
+          section('twilio-menu', 'CALL_MENU'),
+          section('twilio-ai-voice', 'CALL_AI_VOICE'),
+          section('twilio-urls', 'CALL_URLS'),
+        ];
       }
       if (this.selectedTabKey === 'auto-messages') {
         const sendsMessages = autoReplyDelivery(this.inbox) !== 'VOICE';
@@ -1615,10 +1630,22 @@ export default {
           >
             <div class="flex flex-col gap-1 mx-6 max-w-4xl">
               <h3 class="text-heading-2 text-n-slate-12">
-                {{ $t('INBOX_MGMT.TAB_SECTIONS.BOTS') }}
+                {{
+                  $t(
+                    isTwilioVoiceInbox
+                      ? 'INBOX_MGMT.TAB_SECTIONS.BOTS_VOICE'
+                      : 'INBOX_MGMT.TAB_SECTIONS.BOTS'
+                  )
+                }}
               </h3>
               <p class="text-body-main text-n-slate-11 mb-0">
-                {{ $t('INBOX_MGMT.TAB_SECTIONS.BOTS_HELP') }}
+                {{
+                  $t(
+                    isTwilioVoiceInbox
+                      ? 'INBOX_MGMT.TAB_SECTIONS.BOTS_VOICE_HELP'
+                      : 'INBOX_MGMT.TAB_SECTIONS.BOTS_HELP'
+                  )
+                }}
               </p>
             </div>
             <BotConfiguration :inbox="inbox" />
@@ -1691,7 +1718,11 @@ export default {
           />
         </div>
         <div v-if="selectedTabKey === 'twilio-voice'" class="mx-6 max-w-4xl">
-          <TwilioVoiceSettingsPage :key="inbox.id" :inbox="inbox" />
+          <TwilioVoiceSettingsPage
+            :key="inbox.id"
+            :inbox="inbox"
+            @open-who-answers="openTab('collaborators', 'bot-configuration')"
+          />
         </div>
         <div v-if="selectedTabKey === 'csat'">
           <CustomerSatisfactionPage :inbox="inbox" />

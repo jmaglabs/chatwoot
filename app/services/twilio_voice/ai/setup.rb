@@ -7,10 +7,9 @@
 #   setup.instructions / setup.tools / setup.api_key / setup.model / setup.voice / setup.greeting
 #
 # The AI answers only when every one of these holds; otherwise the call rings the agents as before:
-#   - "Atendimento por voz com IA" is on in the inbox (TwilioVoice::Ai::Settings);
+#   - "Quem atende" of the inbox has an AI agent or a router (Channel::TwilioVoice#ai_voice_on?);
 #   - the AI of the account is on (Configurações > Inteligência artificial and the AI agents module);
-#   - an AI agent answers it: the one chosen in the inbox, else the agent linked to the inbox, turned on
-#     and in its hours;
+#   - that agent (with a router, the one it starts with) is turned on and in its hours;
 #   - the account has its own OpenAI key, on the standard address (the voice runs on OpenAI Realtime);
 #   - the monthly AI budget, when there is one, still fits the cost limit of one call;
 #   - the conversation of the caller is not already with people (open AI handoff), like the text agent.
@@ -70,7 +69,7 @@ class TwilioVoice::Ai::Setup
   end
 
   def problem # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
-    return 'disabled' unless settings.enabled? || test?
+    return 'disabled' unless channel.ai_voice_on? || test?
     # Only people talk to a contact with the AI blocked (CrmContactAiBlock), also when taking a message.
     return CrmContactAiBlock::CODE if !test? && Crm::AiAgents.contact_ai_blocked?(conversation)
     return 'ai_off' unless ai_on?
@@ -87,8 +86,7 @@ class TwilioVoice::Ai::Setup
   def agent
     return @agent if defined?(@agent)
 
-    chosen = settings.agent_id && CrmAiAgent.find_by(id: settings.agent_id, account_id: account.id)
-    chosen ||= CrmAiAgent.active_for(channel.inbox) if settings.agent_id.nil?
+    chosen = CrmAiAgent.active_for(channel.inbox)
     @agent = chosen&.enabled? ? chosen : nil
   end
 

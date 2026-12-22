@@ -148,7 +148,7 @@
       "HIDE_SECRET": "Hide",
       "SUBMIT": "Create call inbox",
       "CREATE_ERROR": "Could not create the inbox. Check the details.",
-      "CREDENTIALS": "Credentials and options",
+      "CREDENTIALS": "Number, account and recording",
       "SAVE": "Save",
       "SAVED": "Call inbox saved",
       "SAVE_ERROR": "Could not save. Check the details.",
@@ -180,16 +180,14 @@
       "WILL_CALL": "We will call {number}."
     },
     "AI": {
-      "TITLE": "AI voice answering",
-      "DESCRIPTION": "The AI agent answers the calls of this inbox first, by voice, with its knowledge base. When the customer asks for a person, or the AI cannot answer, the call rings the team as it does today.",
-      "ENABLED": {
-        "LABEL": "AI answers the calls",
-        "HELP": "Off, the call rings the team right away."
-      },
-      "AGENT": {
-        "LABEL": "AI agent",
-        "LINKED": "The agent linked to this inbox",
-        "HELP": "Uses the agent's instructions, hours and knowledge base. Outside its hours, the call rings the team."
+      "TITLE": "AI voice",
+      "DESCRIPTION": "How the AI talks when it answers the calls of this inbox: opening message, voice and limits.",
+      "WHO": {
+        "CHOSEN": "Who answers the calls: {name}. The AI answers first and passes the call to the team when needed.",
+        "NONE": "No AI agent answers the calls of this inbox: they ring the team right away. For the AI to answer, choose the agent in Who answers.",
+        "UNKNOWN": "The AI agent that answers the calls is chosen in the Who answers tab.",
+        "CHANGE": "Change in Who answers",
+        "CHOOSE": "Choose in Who answers"
       },
       "GREETING": {
         "LABEL": "Opening message",
@@ -214,7 +212,7 @@
       "RECORDING": "The language is the one of the account AI. With call recording on in this inbox, the part with the AI is recorded too. The transcript and the summary go to a private note of the conversation.",
       "TEST": {
         "TITLE": "Test in the browser",
-        "HELP": "Talk to the AI with the computer microphone, with the saved settings, even while it is off. The cost of the test shows in AI usage.",
+        "HELP": "Talk to the AI with the computer microphone, with the saved settings, even before choosing the agent for the calls. The cost of the test shows in AI usage.",
         "START": "Start test",
         "STOP": "End test",
         "CONNECTING": "Connecting…",
@@ -227,15 +225,15 @@
         "ERROR": "The test could not start. Try again.",
         "ERRORS": {
           "AI_OFF": "Turn the AI on in See all in AI › AI settings to test.",
-          "NO_AGENT": "Choose an active AI agent for this inbox.",
+          "NO_AGENT": "Choose an active AI agent in Who answers.",
           "NO_KEY": "Add the account's own OpenAI key to test.",
           "CUSTOM_ENDPOINT": "Voice AI works only with the standard OpenAI address.",
           "OVER_BUDGET": "The monthly AI limit does not cover the maximum cost of one call.",
           "MICROPHONE": "The microphone could not be used. Allow access in the browser."
         }
       },
-      "SAVE": "Save AI answering",
-      "SAVED": "AI voice answering saved",
+      "SAVE": "Save AI voice",
+      "SAVED": "AI voice saved",
       "SAVE_ERROR": "Could not save. Check the data."
     }
   }

@@ -46,8 +46,7 @@ class TwilioVoice::Ai::Message
   end
 
   def inbox_wants_it?
-    settings = @call.channel.ai_voice
-    settings.enabled? && settings.take_message?
+    @call.channel.ai_voice_on? && @call.channel.ai_voice.take_message?
   end
 
   # Locked: an agent may accept the call at the same moment.

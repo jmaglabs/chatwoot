@@ -39,7 +39,7 @@ RSpec.describe TwilioVoice::Ai::Bridge do
     create(:crm_ai_setting, :active, account: account)
     CrmAiAgentInbox.create!(crm_ai_agent: agent, inbox: channel.inbox)
     allow(CrmAiProviderKey).to receive(:for).and_return(instance_double(CrmAiProviderKey, api_key: 'fixture-openai-key', api_base_url: nil))
-    channel.update!(ai_voice_settings: { enabled: true, greeting: 'Olá!' })
+    channel.update!(ai_voice_settings: { greeting: 'Olá!' })
   end
 
   # Twilio side: the client handshake is read here (Puma reads it in production) and becomes the Rack env.

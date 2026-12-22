@@ -124,7 +124,7 @@
       },
       "SAVE": "Save",
       "SAVED": "Agent saved.",
-      "COST": "Answers use the AI key of the account (Settings > AI agents) and count in the monthly AI usage limit.",
+      "COST": "Answers use the AI provider chosen in AI settings › AI team and count in the monthly AI usage limit.",
       "AUDITOR_SETUP": "Criteria and schedule",
       "INSTRUCTIONS": "Custom instructions",
       "INSTRUCTIONS_HELP": "You can edit them: they add to the fixed rules above. They do not change the limits, the Block list or the human approval. Each saved version stays in the Activity log.",

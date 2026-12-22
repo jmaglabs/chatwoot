@@ -150,7 +150,7 @@ const accountServiceLabel = computed(() =>
       <router-link
         v-if="isAdmin"
         data-testid="ai-agent-web-search-link"
-        :to="accountScopedRoute(AI_SETTINGS_ROUTE)"
+        :to="accountScopedRoute(AI_SETTINGS_ROUTE, {}, { tab: 'web' })"
         class="font-medium underline text-n-amber-12"
       >
         {{ t('CRM_AI_AGENTS.WEB_SEARCH.LINK') }}

@@ -10,6 +10,7 @@ import InboxAiAgents from 'dashboard/routes/dashboard/crm/aiAgents/components/In
 import InboxChatbots from 'dashboard/routes/dashboard/crm/chatbots/components/InboxChatbots.vue';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { isAccountModuleOff } from 'dashboard/helper/accountModules';
+import { INBOX_TYPES } from 'dashboard/helper/inbox';
 
 const MODES = {
   INTERNAL: 'crm_ai_agents',
@@ -30,6 +31,10 @@ const CHATBOT_MODES = [MODES.CHATBOT, MODES.CHATBOT_AI];
 // mode does not use must be removed before it can be set. "None" asks first and
 // then turns off what is connected. Agents, chatbots and bots only count once
 // connected: until then the inbox is still on "None".
+// A "Ligação (Twilio)" inbox offers only what answers a call: an AI agent (or
+// router) that talks by voice, or "None", where the call rings the team. This
+// is the only place to choose it (the Calls tab has just the voice settings).
+// An external bot or chatbot connected before still shows, to be removed.
 export default {
   components: {
     ConfirmDialog,
@@ -90,6 +95,9 @@ export default {
         FEATURE_FLAGS.AGENT_BOTS
       );
     },
+    isVoiceInbox() {
+      return this.inbox?.channel_type === INBOX_TYPES.TWILIO_VOICE;
+    },
     currentInboxId() {
       return this.inbox?.id || this.$route.params.inboxId;
     },
@@ -123,6 +131,7 @@ export default {
       return null;
     },
     options() {
+      if (this.isVoiceInbox) return this.voiceOptions;
       const chatbotModes = [
         MODES.CHATBOT,
         ...(this.aiAgentsEnabled ? [MODES.CHATBOT_AI] : []),
@@ -133,6 +142,19 @@ export default {
           ? [MODES.EXTERNAL]
           : []),
         ...(this.chatbotsEnabled ? chatbotModes : []),
+        MODES.NONE,
+      ];
+    },
+    // Modes that do not answer calls show only while in use, to leave them.
+    voiceOptions() {
+      const inUse = [MODES.EXTERNAL, MODES.CHATBOT, MODES.CHATBOT_AI].includes(
+        this.currentMode
+      )
+        ? [this.currentMode]
+        : [];
+      return [
+        ...(this.aiAgentsEnabled ? [MODES.INTERNAL] : []),
+        ...inUse,
         MODES.NONE,
       ];
     },
@@ -343,6 +365,9 @@ export default {
       }
     },
     modeLabel(option) {
+      if (this.isVoiceInbox && option === MODES.INTERNAL) {
+        return this.$t('CRM_AI_AGENTS.INBOX.MODE.VOICE.AI');
+      }
       return {
         [MODES.INTERNAL]: this.$t('CRM_AI_AGENTS.INBOX.MODE.CRM_AI_AGENTS'),
         [MODES.EXTERNAL]: this.$t('CRM_AI_AGENTS.INBOX.MODE.EXTERNAL_BOT'),
@@ -352,6 +377,15 @@ export default {
       }[option];
     },
     modeHelp(option) {
+      if (this.isVoiceInbox) {
+        if (option === MODES.INTERNAL) {
+          return this.$t('CRM_AI_AGENTS.INBOX.MODE.VOICE.AI_HELP');
+        }
+        if (option === MODES.NONE) {
+          return this.$t('CRM_AI_AGENTS.INBOX.MODE.VOICE.NONE_HELP');
+        }
+        return this.$t('CRM_AI_AGENTS.INBOX.MODE.VOICE.NOT_FOR_CALLS');
+      }
       return {
         [MODES.INTERNAL]: this.$t(
           'CRM_AI_AGENTS.INBOX.MODE.CRM_AI_AGENTS_HELP'
@@ -407,6 +441,13 @@ export default {
           <span class="text-xs text-n-slate-11">{{ modeHelp(option) }}</span>
         </span>
       </label>
+      <p
+        v-if="isVoiceInbox"
+        data-testid="inbox-mode-voice-note"
+        class="mb-0 text-sm text-n-slate-11 break-words"
+      >
+        {{ $t('CRM_AI_AGENTS.INBOX.MODE.VOICE.NOTE') }}
+      </p>
       <p
         v-if="isLoaded && loadFailed"
         role="alert"
@@ -514,6 +555,7 @@ export default {
       ref="internalAgents"
       :inbox-id="currentInboxId"
       :locked="externalInUse"
+      :voice="isVoiceInbox"
       @linked-count="onLinkedCount"
       @loaded="onAgentsLoaded"
     />

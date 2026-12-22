@@ -34,7 +34,8 @@
 #   api_key_sid/api_key_secret
 #                   sign the agents' access tokens and call the REST API (transfer, hang-up, recordings)
 #   twiml_app_sid   TwiML App whose Voice URL points to /twilio/voice/outbound
-# ai_voice_settings: "Atendimento por voz com IA" (TwilioVoice::Ai::Settings), off by default.
+# ai_voice_settings: "Voz da IA" (TwilioVoice::Ai::Settings): opening message, voice and limits. Whether the AI answers
+# is chosen only in "Quem atende" of the inbox (#ai_voice_on?).
 # menu_settings: "Menu de atendimento" by keys (TwilioVoice::MenuSettings, TwilioVoiceMenu), off by default; with a menu
 # on, the menu answers first and the AI only talks when a key sends the call to it.
 # auth_token and api_key_secret are encrypted with Active Record encryption. Without the
@@ -62,7 +63,6 @@ class Channel::TwilioVoice < ApplicationRecord
   validates :ring_seconds, inclusion: { in: RING_SECONDS }
   validates :webhook_token, presence: true, uniqueness: true
   validate :sid_formats
-  validate :ai_voice_agent_of_account
   validate :menus_of_account
 
   before_validation :normalize_fields
@@ -72,7 +72,7 @@ class Channel::TwilioVoice < ApplicationRecord
     'Twilio Voice'
   end
 
-  # A partial save (only `enabled`, say) keeps the other values.
+  # A partial save (only `voice`, say) keeps the other values.
   def ai_voice_settings=(value)
     value = value.respond_to?(:to_unsafe_h) ? value.to_unsafe_h : value.to_h
     super(TwilioVoice::Ai::Settings.normalize(self[:ai_voice_settings].to_h.merge(value.stringify_keys)))
@@ -80,6 +80,14 @@ class Channel::TwilioVoice < ApplicationRecord
 
   def ai_voice
     TwilioVoice::Ai::Settings.new(ai_voice_settings)
+  end
+
+  # The AI answers the calls when "Quem atende" of the inbox has an AI agent or a router (the only switch; "Nenhum"
+  # rings the team). TwilioVoice::Ai::Setup#problem still says why it cannot answer now (agent off, out of hours...).
+  def ai_voice_on?
+    return false if inbox.nil? || inbox.external_bot_active?
+
+    CrmAiAgentInbox.exists?(inbox_id: inbox.id) || CrmAiRouterInbox.exists?(inbox_id: inbox.id)
   end
 
   def menu_settings=(value)
@@ -177,14 +185,6 @@ class Channel::TwilioVoice < ApplicationRecord
 
   def ensure_webhook_token
     self.webhook_token ||= SecureRandom.urlsafe_base64(24)
-  end
-
-  # The chosen AI agent must be of this account; turned on without one, the agent linked to the inbox answers.
-  def ai_voice_agent_of_account
-    agent_id = ai_voice.agent_id
-    return if agent_id.nil? || CrmAiAgent.exists?(id: agent_id, account_id: account_id)
-
-    errors.add(:ai_voice_settings, :invalid)
   end
 
   # The menus must be of this account; "message" after hours needs the message.

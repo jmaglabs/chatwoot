@@ -3,9 +3,10 @@ import SettingsWrapper from '../SettingsWrapper.vue';
 import AiSettingsPage from './AiSettingsPage.vue';
 import { AI_SETTINGS_ROUTE, ROUTES } from '../../crm/aiAgents/helpers';
 
-// Settings > Inteligência artificial: the account's own AI provider key, model
-// and address, plus the optional OpenRouter key. Every AI feature reads only
-// this; there is no instance-wide key.
+// Settings > Configurações da IA, in tabs (?tab=): the account's own AI provider
+// keys, the defaults of the agents, the AI of the Equipe de IA, the web search
+// and the voices. Every AI feature reads only this; there is no instance-wide
+// key.
 //
 // The account AI budget and costs live in Agente de IA > Custos e uso. The old
 // Settings address still works and lands there.
@@ -20,7 +21,13 @@ export default {
           path: '',
           name: AI_SETTINGS_ROUTE,
           component: AiSettingsPage,
-          meta: { permissions: ['administrator'] },
+          // The tabs live in ?tab=: changing tab keeps the page (no reload)
+          // and the scrollbar keeps its place, so the header does not move.
+          meta: {
+            permissions: ['administrator'],
+            reuseOnQueryChange: true,
+            stableScrollbar: true,
+          },
         },
       ],
     },

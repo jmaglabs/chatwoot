@@ -246,7 +246,6 @@ RSpec.describe 'Twilio::VoiceCallsController menu', type: :request do
       create(:crm_ai_setting, :active, account: account)
       CrmAiAgentInbox.create!(crm_ai_agent: ai_agent, inbox: inbox)
       allow(CrmAiProviderKey).to receive(:for).and_return(instance_double(CrmAiProviderKey, api_key: 'fixture-openai-key', api_base_url: nil))
-      channel.update!(ai_voice_settings: { enabled: true })
     end
 
     it 'answers with the menu first and passes the call to the AI only through the key' do
