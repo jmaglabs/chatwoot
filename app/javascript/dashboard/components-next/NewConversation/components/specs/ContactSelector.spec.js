@@ -197,4 +197,17 @@ describe('ContactSelector', () => {
     expect(wrapper.text()).toContain('+55 21 90000-0000');
     expect(wrapper.text()).not.toContain('+5521900000000');
   });
+
+  it('shows a long selected name whole, wrapping instead of cutting', () => {
+    const longName = 'Maria Aparecida dos Santos Oliveira Pereira da Silva';
+    const wrapper = mountSelector({
+      selectedContact: { ...maria, name: longName },
+    });
+
+    const label = wrapper.find('[data-test-id="selected-contact-label"]');
+    expect(label.text()).toContain(longName);
+    expect(label.text()).toContain('maria@example.com');
+    expect(label.classes()).not.toContain('truncate');
+    expect(label.classes()).toContain('[overflow-wrap:anywhere]');
+  });
 });
