@@ -170,10 +170,12 @@ class NotificationFinder
     ActiveSupport::TimeZone[params[:timezone].to_s] || Time.zone
   end
 
+  # The conversations the user answers: as the assignee or in "Também
+  # atendem", the same rule as the Minhas tab and its counter.
   def filter_assigned_to_me
     return unless ActiveModel::Type::Boolean.new.cast(params[:assigned_to_me])
 
-    @notifications = conversation_notifications(account_conversation_ids.where(assignee_id: current_user.id))
+    @notifications = conversation_notifications(account_conversation_ids.answered_by(current_user))
   end
 
   def type_included?(type)
