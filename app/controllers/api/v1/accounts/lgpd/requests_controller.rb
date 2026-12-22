@@ -1,5 +1,6 @@
-# Requests of the data subject (LGPD): access, correction, anonymization and
-# portability, with the 15-day deadline. Administrators only. No delete: the
+# Requests of the data subject (LGPD, Art. 18), with the 15-day deadline
+# counted in the day of the person who looks (?timezone=America/Sao_Paulo),
+# else in the reporting time zone of the account. Administrators only. No delete: the
 # record proves that the request was answered.
 class Api::V1::Accounts::Lgpd::RequestsController < Api::V1::Accounts::BaseController
   LIMIT = 200
@@ -10,7 +11,7 @@ class Api::V1::Accounts::Lgpd::RequestsController < Api::V1::Accounts::BaseContr
   def index
     scope = LgpdRequest.where(account_id: Current.account.id).includes(:created_by)
     scope = scope.where(status: LgpdRequest::OPEN_STATUSES) if params[:status] == 'open'
-    today = Time.zone.today
+    today = local_today
     render json: { payload: scope.ordered.limit(LIMIT).map { |item| item.as_payload(today) },
                    open_count: LgpdRequest.where(account_id: Current.account.id, status: LgpdRequest::OPEN_STATUSES).count,
                    overdue_count: LgpdRequest.where(account_id: Current.account.id, status: LgpdRequest::OPEN_STATUSES)
@@ -19,7 +20,7 @@ class Api::V1::Accounts::Lgpd::RequestsController < Api::V1::Accounts::BaseContr
 
   def create
     @request = LgpdRequest.new(request_params.merge(account_id: Current.account.id, created_by: Current.user))
-    @request.received_on ||= Time.zone.today
+    @request.received_on ||= local_today
     save_and_render(:created)
   end
 
@@ -29,6 +30,12 @@ class Api::V1::Accounts::Lgpd::RequestsController < Api::V1::Accounts::BaseContr
   end
 
   private
+
+  def local_today
+    zone = ActiveSupport::TimeZone[params[:timezone].to_s] if params[:timezone].present?
+    zone ||= ActiveSupport::TimeZone[Current.account.reporting_timezone.to_s] if Current.account.reporting_timezone.present?
+    (zone || Time.zone).today
+  end
 
   def fetch_request
     @request = LgpdRequest.find_by!(account_id: Current.account.id, id: params[:id])

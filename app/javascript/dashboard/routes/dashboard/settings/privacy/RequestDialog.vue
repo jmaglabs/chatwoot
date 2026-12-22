@@ -14,7 +14,16 @@ import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 // chosen only when the request is created.
 const emit = defineEmits(['saved']);
 
-const KINDS = ['access', 'correction', 'anonymization', 'portability'];
+// The rights of Art. 18 of the LGPD, in the order of the law.
+const KINDS = [
+  'confirmation',
+  'access',
+  'correction',
+  'anonymization',
+  'portability',
+  'sharing_info',
+  'consent_revocation',
+];
 const STATUSES = ['open', 'in_progress', 'done', 'refused'];
 const MAX_NOTES = 1000;
 const SEARCH_DELAY = 300;

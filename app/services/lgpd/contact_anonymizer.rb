@@ -11,6 +11,9 @@
 # - Scheduled work for the person (follow-ups, queued messages, campaigns,
 #   reminders) is cancelled.
 # - Counts, times, ratings, stages and values stay, so the reports do not change.
+# - Webhook audit logs (kept 30 days, not linked by contact) that carry the
+#   person's phone, e-mail, channel ID or identifier are masked too, and so is
+#   the meta of the notifications of the person's conversations.
 #
 # Every write skips callbacks (update_columns/update_all): no webhook or
 # integration receives the old values. The profile changes last, so a run cut
@@ -20,6 +23,10 @@
 class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
   BATCH_SIZE = 200
   DROPPED_CONVERSATION_KEYS = %w[browser referer browser_language].freeze
+  # Webhook audit logs expire in 30 days (one more day of margin).
+  LOG_WINDOW = 31.days
+  # Shorter values match too much text to look for them in the logs.
+  MIN_SEARCH_TERM = 6
 
   attr_reader :counts
 
@@ -27,7 +34,9 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
     @contact = contact
     @account = contact.account
     @counts = Hash.new(0)
-    @masker = Lgpd::TextMasker.new(**known_values, locale: locale)
+    known = known_values
+    @masker = Lgpd::TextMasker.new(**known, locale: locale)
+    @search_terms = search_terms(known)
   end
 
   def perform
@@ -37,6 +46,7 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
       anonymize_conversations
       anonymize_records
       anonymize_calls
+      anonymize_logs
       delete_copies
       anonymize_profile
     end
@@ -58,6 +68,14 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
       identifiers: [@contact.identifier] }
   end
 
+  # Exact values of the person to find the log rows: phone (with and without
+  # +), e-mail, channel IDs and identifier. Names are left out: too common.
+  def search_terms(known)
+    phones = known[:phones].compact_blank.flat_map { |phone| [phone.to_s, phone.to_s.delete('+')] }
+    (phones + known[:emails] + known[:identifiers] + @contact.contact_inboxes.pluck(:source_id))
+      .compact_blank.map(&:to_s).uniq.select { |term| term.length >= MIN_SEARCH_TERM }
+  end
+
   def conversation_ids
     @conversation_ids ||= Conversation.where(account_id: @account.id, contact_id: @contact.id).pluck(:id)
   end
@@ -76,20 +94,26 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
     scope.where(contact_id: @contact.id).or(scope.where(conversation_id: conversation_ids))
   end
 
-  # Text columns masked row by row, without callbacks.
-  def mask_rows(scope, columns, counter = nil)
+  # Text columns masked row by row, without callbacks. `limits` keeps a
+  # string column inside its size (the markers can be longer than the data).
+  def mask_rows(scope, columns, counter = nil, limits: {})
     scope.in_batches(of: BATCH_SIZE) do |batch|
       batch.each do |row|
-        changes = columns.each_with_object({}) do |column, result|
-          value = row[column]
-          masked = @masker.mask(value)
-          result[column] = masked if masked != value
-        end
+        changes = masked_columns(row, columns, limits)
         next if changes.empty?
 
         row.update_columns(changes)
         @counts[counter] += 1 if counter
       end
+    end
+  end
+
+  def masked_columns(row, columns, limits)
+    columns.each_with_object({}) do |column, result|
+      value = row[column]
+      masked = @masker.mask(value)
+      masked = masked.truncate(limits[column]) if limits[column] && masked.is_a?(String)
+      result[column] = masked if masked != value
     end
   end
 
@@ -173,6 +197,23 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
     mask_rows(owned(CrmKnowledgeSuggestion), %w[title content], 'other_records')
     mask_rows(in_conversations(CrmOutboundMessage), %w[content payload], 'other_records')
     mask_rows(in_conversations(CrmAiAuditReview), %w[summary improvement excerpt call_data], 'other_records')
+    anonymize_ai_team
+  end
+
+  # Equipe de IA: what the agents did and the chat with the team. Linked by
+  # conversation, or by the person's exact values in the text.
+  def anonymize_ai_team
+    activities = account_text_matches(CrmAiTeamActivity, %w[summary payload result])
+    mask_rows(activities, %w[summary payload result], 'other_records', limits: { 'summary' => CrmAiTeamActivity::SUMMARY_LENGTH })
+    mask_rows(account_text_matches(CrmAiTeamMessage, %w[content actions]), %w[content actions], 'other_records')
+  end
+
+  def account_text_matches(model, columns)
+    scope = model.where(account_id: @account.id)
+    linked = scope.where(conversation_id: conversation_ids)
+    return linked if @search_terms.empty?
+
+    linked.or(scope.where(text_condition(columns), patterns: search_patterns))
   end
 
   # Form answers, IP and ad click codes: they point to the person.
@@ -213,6 +254,30 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
     call.purge_captures! if call.capture_states.any? || call.recording.attached? || call.transcript.attached?
     call.update_columns(sdp_offer: nil, sdp_answer: nil, details: @masker.mask(call.reload.details))
     @counts['calls'] += 1
+  end
+
+  # Webhook audit logs and notifications. The inbound logs have no account:
+  # only the rows with one of the person's exact values are touched.
+  def anonymize_logs
+    unless @search_terms.empty?
+      mask_rows(log_matches(InboundWebhookDelivery.all, %w[request_data response_data]), %w[request_data response_data], 'logs')
+      mask_rows(log_matches(OutboundWebhookDelivery.where(account_id: @account.id), %w[request_data attempts_data]),
+                %w[request_data attempts_data], 'logs')
+    end
+    mask_rows(Notification.where(account_id: @account.id, primary_actor_type: 'Conversation', primary_actor_id: conversation_ids)
+                          .where.not(meta: {}), %w[meta], 'logs')
+  end
+
+  def log_matches(scope, columns)
+    scope.where(created_at: LOG_WINDOW.ago..).where(text_condition(columns), patterns: search_patterns)
+  end
+
+  def search_patterns
+    @search_patterns ||= @search_terms.map { |term| "%#{ActiveRecord::Base.sanitize_sql_like(term)}%" }
+  end
+
+  def text_condition(columns)
+    "(#{columns.map { |column| "#{column}::text LIKE ANY (ARRAY[:patterns])" }.join(' OR ')})"
   end
 
   # PDF of a conversation and ZIP of the person's data: copies, deleted now.

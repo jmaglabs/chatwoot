@@ -1,5 +1,6 @@
-# A request of the data subject (LGPD, Art. 18 and 19): access, correction,
-# anonymization or portability. The full answer is due in 15 days (Art. 19, II).
+# A request of the data subject (LGPD, Art. 18 and 19): confirmation that data
+# exists, access, correction, anonymization or deletion, portability, who the
+# data is shared with, and revocation of consent (or opposition). The full answer is due in 15 days (Art. 19, II).
 # Only administrators see and edit (LgpdPolicy). `notes` is for the team's
 # control (how the person asked, what was done), not for documents.
 # == Schema Information
@@ -31,7 +32,7 @@
 #  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
 #
 class LgpdRequest < ApplicationRecord
-  KINDS = %w[access correction anonymization portability].freeze
+  KINDS = %w[confirmation access correction anonymization portability sharing_info consent_revocation].freeze
   STATUSES = %w[open in_progress done refused].freeze
   OPEN_STATUSES = %w[open in_progress].freeze
   DEADLINE_DAYS = 15
