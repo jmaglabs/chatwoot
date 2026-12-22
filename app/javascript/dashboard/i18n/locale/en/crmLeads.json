@@ -149,7 +149,8 @@
       "REASONS": {
         "AUTO_MESSAGE": "Automatic: the contact sent a message",
         "AUTO_LEAD_SOURCE": "Automatic: came through a lead source",
-        "AUTO_COOLING": "Automatic: no news from the contact"
+        "AUTO_COOLING": "Automatic: no news from the contact",
+        "AI_QUALIFIER": "Automatic: score of the AI Qualifier"
       }
     },
     "LOST_REASON": {

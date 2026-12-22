@@ -111,4 +111,36 @@ describe('AiTeamActivityPage', () => {
     expect(byTestId(wrapper, 'ai-team-activity-approve').exists()).toBe(false);
     expect(byTestId(wrapper, 'ai-team-activity-list').exists()).toBe(false);
   });
+
+  it('uses the button and the notice of the Qualificador', async () => {
+    const row = proposalRow({
+      agent_kind: 'qualifier',
+      proposal: {
+        approve_label: 'Enviar primeiro_contato para 1 lead',
+        leads: [{ name: '[TESTE] Clínica 1', note: 'Nota 81/100 · Quente' }],
+      },
+    });
+    AiTeamActivitiesAPI.approve.mockResolvedValue({
+      data: {
+        ...row,
+        status: 'approved',
+        result: { queued: 1, notice: '1 primeiro contato na fila.' },
+      },
+    });
+    const wrapper = await mountPage([row]);
+    expect(byTestId(wrapper, 'ai-team-activity-approve').text()).toBe(
+      'Enviar primeiro_contato para 1 lead'
+    );
+
+    await byTestId(wrapper, 'ai-team-activity-list').trigger('click');
+    expect(wrapper.text()).toContain('Nota 81/100 · Quente');
+
+    await byTestId(wrapper, 'ai-team-activity-approve').trigger('click');
+    await flushPromises();
+    expect(alert).toHaveBeenCalledWith('1 primeiro contato na fila.');
+    expect(byTestId(wrapper, 'ai-team-activity-notice').text()).toBe(
+      '1 primeiro contato na fila.'
+    );
+    expect(byTestId(wrapper, 'ai-team-activity-created').exists()).toBe(false);
+  });
 });

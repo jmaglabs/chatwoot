@@ -1,9 +1,11 @@
 import {
   agentNameKey,
+  decisionLabel,
   decisionOf,
   isKnownAction,
   itemDetails,
   leadDetails,
+  leadNote,
   listsOf,
   markDecision,
   keyOf,
@@ -67,6 +69,10 @@ describe('Equipe de IA helpers', () => {
     expect(isKnownAction({ type: 'approve', activity_id: 4 })).toBe(true);
     expect(isKnownAction({ type: 'approve' })).toBe(false);
     expect(isKnownAction({ type: 'reject', activity_id: 4 })).toBe(true);
+    expect(isKnownAction({ type: 'ask', prompt: 'Primeiro contato' })).toBe(
+      true
+    );
+    expect(isKnownAction({ type: 'ask' })).toBe(false);
   });
 
   it('reads and marks the decision of a proposal', () => {
@@ -91,6 +97,20 @@ describe('Equipe de IA helpers', () => {
       })
     ).toBe('+5521966777001 · Rua A, 1');
     expect(leadDetails({})).toBe('');
+  });
+
+  it('shows the note of a qualified lead and the text of a decision', () => {
+    expect(leadNote({ note: 'Nota 81/100 · Quente' })).toBe(
+      'Nota 81/100 · Quente'
+    );
+    expect(leadNote({ name: '[TESTE] Clínica' })).toBe('');
+    const actions = [
+      { type: 'approve', done_label: 'Enviado', activity_id: 4 },
+      { type: 'reject', activity_id: 4 },
+    ];
+    expect(decisionLabel(actions, 'approved')).toBe('Enviado');
+    expect(decisionLabel(actions, 'rejected')).toBe('');
+    expect(decisionLabel(null, 'approved')).toBe('');
   });
 
   it('prefers the own detail of an item of a list', () => {

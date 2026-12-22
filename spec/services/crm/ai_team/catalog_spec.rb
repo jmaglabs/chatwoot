@@ -11,7 +11,7 @@ RSpec.describe Crm::AiTeam::Catalog do
 
   it 'lists every agent and which are available in this version' do
     expect(described_class::AGENTS.keys).to eq(CrmAiTeamAgent::KINDS)
-    expect(described_class.available_kinds).to eq(%w[analyst prospector supervisor organizer trainer])
+    expect(described_class.available_kinds).to eq(%w[analyst prospector qualifier supervisor organizer trainer])
   end
 
   it 'marks the Supervisor, the Organizador and the Treinador as suggest-only' do
@@ -48,10 +48,20 @@ RSpec.describe Crm::AiTeam::Catalog do
     expect(described_class.permission_label('organizer')).to eq('contact_view,contact_edit')
   end
 
+  it 'asks the Qualificador for seeing and editing contacts, as it lists names and phones of leads' do
+    role = create(:custom_role, account: account, permissions: %w[conversation_manage contact_edit])
+    account_user(agent).update!(custom_role: role)
+    expect(described_class.allowed?(account_user(agent).reload, 'qualifier')).to be(false)
+
+    role.update!(permissions: %w[conversation_manage contact_view contact_edit])
+    expect(described_class.allowed?(account_user(agent).reload, 'qualifier')).to be(true)
+    expect(described_class.permission_label('qualifier')).to eq('contact_view,contact_edit')
+  end
+
   it 'leaves out the agents switched off' do
-    expect(described_class.usable_kinds(account_user(admin))).to eq(%w[analyst prospector supervisor organizer trainer])
+    expect(described_class.usable_kinds(account_user(admin))).to eq(%w[analyst prospector qualifier supervisor organizer trainer])
 
     CrmAiTeamAgent.create!(account: account, kind: 'analyst', enabled: false)
-    expect(described_class.usable_kinds(account_user(admin))).to eq(%w[prospector supervisor organizer trainer])
+    expect(described_class.usable_kinds(account_user(admin))).to eq(%w[prospector qualifier supervisor organizer trainer])
   end
 end

@@ -5,7 +5,7 @@ module Crm::AiTeam::Router
   RULES = [
     ['prospector',
      /prospec|\b(ache|achar|encontr\w*|busc\w*|procur\w*|list\w*)\b.*\b(empresas?|cl[ií]nicas?|lojas?|restaurantes?|neg[oó]cios?|leads? novos?)\b/i],
-    ['qualifier', /qualifi[cq]|enriquec|primeiro contato|\bnota (do|dos|de) leads?\b|temperatura (do|dos) leads?/i],
+    ['qualifier', /qualifi[cq]|qualify|enriquec|primeiro contato|first contact|\bnota (do|dos|de) leads?\b|temperatura (do|dos) leads?/i],
     ['supervisor', /\bfila\b|esperando|aguardando|sem resposta|atrasad|distribu|sobrecarreg|\bsla\b/i],
     ['organizer', /duplicad|repetid|incomplet|cadastros?|parad[oa]s?|organiz|limp(ar|eza)|juntar contatos/i],
     ['trainer', /treina|conhecimento|respostas?\ r[aá]pidas?|n[aã]o\ soube|aprender|\bfaq\b|mais\ perguntam|

@@ -42,6 +42,7 @@ const SOURCES = [
   'campaign',
   'lead_source',
   'test',
+  'ai_team',
 ];
 const ERROR_CODES = [
   'conversation_missing',
