@@ -2,7 +2,7 @@
   "CRM_AI_TEAM": {
     "SIDEBAR": "Equipe de IA",
     "TITLE": "Central de IA",
-    "DESCRIPTION": "Converse com a Equipe de IA: peça números e relatórios da conta. Nada é enviado a clientes.",
+    "DESCRIPTION": "Converse com a Equipe de IA: peça números, relatórios e empresas para prospectar. Nada é enviado a clientes.",
     "TABS": {
       "CENTRAL": "Central",
       "SETTINGS": "Agentes",
@@ -21,11 +21,12 @@
     "AGENT": "Agente",
     "AUTO": "Automático",
     "AUTO_HELP": "Escolhe o agente pelas palavras da pergunta.",
-    "WELCOME": "Olá! Sou a Equipe de IA. Pergunte sobre os números da conta ou peça um relatório.",
+    "WELCOME": "Olá! Sou a Equipe de IA. Pergunte sobre os números da conta, peça um relatório ou empresas do seu cliente ideal.",
     "EXAMPLES": "Experimente:",
     "EXAMPLE_1": "Como foi o atendimento esta semana?",
     "EXAMPLE_2": "Quantos leads novos tivemos no mês passado?",
     "EXAMPLE_3": "Resumo de ontem com o próximo passo",
+    "EXAMPLE_PROSPECTOR": "Ache 20 clínicas odontológicas em Niterói com site e telefone",
     "AI_NOT_READY": "A IA da conta ainda não tem chave configurada: o Analista responde só com os números principais.",
     "NOTE_HINT": "Dentro de uma conversa, escreva {'@'}IA numa nota privada (ex.: {'@'}IA resume e sugere o próximo passo). A resposta chega como outra nota, só para a equipe.",
     "NO_AGENTS": "Sua função ainda não permite usar nenhum agente da Equipe de IA. Peça a um administrador, se precisar.",
@@ -62,6 +63,13 @@
     "ACTIONS": {
       "SCHEDULED": "Agendado: todo dia às {hour}h, nesta conversa.",
       "SCHEDULE_ERROR": "Não foi possível agendar."
+    },
+    "DECISION": {
+      "APPROVED": "Aprovado: os leads foram criados em Leads, sem enviar nada.",
+      "REJECTED": "Recusado: nada foi criado.",
+      "APPROVED_ALERT": "Nenhum lead novo (todos já estavam nos contatos ou na Lista de bloqueio). | 1 lead criado em Leads. | {count} leads criados em Leads.",
+      "REJECTED_ALERT": "Proposta recusada.",
+      "ERROR": "Não foi possível concluir. Tente de novo."
     },
     "SCHEDULES": {
       "TITLE": "Agendamentos",
@@ -106,7 +114,7 @@
     },
     "ACTIVITY": {
       "TITLE": "Registro de atividades",
-      "DESCRIPTION": "Tudo o que a Equipe de IA respondeu, fez ou propôs. Administradores veem a conta toda; os demais, o que pediram.",
+      "DESCRIPTION": "Tudo o que a Equipe de IA respondeu, fez ou propôs. Administradores veem a conta toda; os demais, o que pediram. As propostas que esperam uma pessoa podem ser aprovadas aqui.",
       "EMPTY": "Nada registrado ainda.",
       "LOAD_MORE": "Carregar mais",
       "FILTER_AGENT": "Agente",
@@ -128,7 +136,13 @@
         "REJECTED": "Recusado",
         "FAILED": "Falhou",
         "BLOCKED": "Sem análise da IA"
-      }
+      },
+      "CREATE": "Criar 1 lead | Criar os {count} leads",
+      "REJECT": "Recusar",
+      "SHOW_LIST": "Ver lista ({count})",
+      "HIDE_LIST": "Esconder lista",
+      "CREATED": "Nenhum lead novo criado. | 1 lead criado. | {count} leads criados.",
+      "DECIDED_BY": "decidido por {name}"
     }
   }
 }

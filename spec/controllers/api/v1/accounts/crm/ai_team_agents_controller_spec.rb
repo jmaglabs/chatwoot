@@ -14,7 +14,8 @@ RSpec.describe 'CRM AI team agents API', type: :request do
     expect(payload.pluck('kind')).to eq(CrmAiTeamAgent::KINDS)
     expect(payload.first).to include('kind' => 'analyst', 'enabled' => true, 'autonomy' => 'suggest', 'available' => true,
                                      'allowed' => false, 'acts' => false)
-    expect(payload.second).to include('kind' => 'prospector', 'available' => false)
+    expect(payload.second).to include('kind' => 'prospector', 'available' => true)
+    expect(payload.third).to include('kind' => 'qualifier', 'available' => false)
     expect(response.parsed_body).to have_key('ai_ready')
   end
 

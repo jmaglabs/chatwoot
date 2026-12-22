@@ -45,4 +45,39 @@ RSpec.describe CrmAiWebSearchKey do
 
     expect(described_class.usable_providers(account)).to eq(%w[firecrawl serpapi])
   end
+
+  describe 'monthly search limit' do
+    let(:key) { create(:crm_ai_web_search_key, account: account, provider: 'serper', monthly_limit: 2) }
+
+    def record_search(status: 'ok', provider: 'serper', at: Time.current)
+      create(:crm_ai_usage, account: account, feature: 'web_search', provider: provider, status: status, created_at: at)
+    end
+
+    it 'accepts no limit or a positive whole number' do
+      expect(build(:crm_ai_web_search_key, account: account, monthly_limit: nil)).to be_valid
+      expect(build(:crm_ai_web_search_key, account: account, monthly_limit: 0)).not_to be_valid
+      expect(build(:crm_ai_web_search_key, account: account, monthly_limit: 2.5)).not_to be_valid
+      expect(build(:crm_ai_web_search_key, account: account, monthly_limit: 10_000_000)).not_to be_valid
+    end
+
+    it 'counts only the searches of this service that worked this month' do
+      record_search
+      record_search(status: 'error')
+      record_search(provider: 'tavily')
+      record_search(at: 2.months.ago)
+
+      expect(key.searches_this_month).to eq(1)
+      expect(key.monthly_limit_reached?).to be(false)
+
+      record_search
+      expect(key.monthly_limit_reached?).to be(true)
+    end
+
+    it 'never stops a key without a limit' do
+      key.update!(monthly_limit: nil)
+      3.times { record_search }
+
+      expect(key.monthly_limit_reached?).to be(false)
+    end
+  end
 end

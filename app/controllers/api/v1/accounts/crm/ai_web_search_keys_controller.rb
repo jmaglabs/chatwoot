@@ -1,6 +1,6 @@
 # The account's key of one web search service (:provider is the slug, e.g. "tavily"). Administrators only.
 # The key is write-only: only its last characters come back, and it is never logged.
-#   PUT    /crm/ai_web_search_keys/:provider                  { crm_ai_web_search_key: { api_key, enabled } }
+#   PUT    /crm/ai_web_search_keys/:provider                  { crm_ai_web_search_key: { api_key, enabled, monthly_limit } }
 #   DELETE /crm/ai_web_search_keys/:provider
 #   POST   /crm/ai_web_search_keys/:provider/test_connection  { api_key } optional: tests a key typed and not saved yet;
 #                                                             the smallest call, not recorded as usage
@@ -17,6 +17,8 @@ class Api::V1::Accounts::Crm::AiWebSearchKeysController < Api::V1::Accounts::Crm
     # A blank key field keeps the saved key; removing it has its own action.
     key.api_key = key_params[:api_key] if key_params[:api_key].present?
     key.enabled = ActiveModel::Type::Boolean.new.cast(key_params[:enabled]) if key_params.key?(:enabled)
+    # Empty: no monthly limit.
+    key.monthly_limit = key_params[:monthly_limit].presence if key_params.key?(:monthly_limit)
     key.save!
     render_summary
   end
@@ -61,6 +63,6 @@ class Api::V1::Accounts::Crm::AiWebSearchKeysController < Api::V1::Accounts::Crm
   end
 
   def key_params
-    @key_params ||= params.fetch(:crm_ai_web_search_key, {}).permit(:api_key, :enabled)
+    @key_params ||= params.fetch(:crm_ai_web_search_key, {}).permit(:api_key, :enabled, :monthly_limit)
   end
 end

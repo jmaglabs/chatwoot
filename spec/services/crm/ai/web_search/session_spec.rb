@@ -42,6 +42,16 @@ RSpec.describe Crm::Ai::WebSearch::Session do
     end
   end
 
+  it 'skips a key that reached its monthly search limit' do
+    create(:crm_ai_web_search_key, account: account, provider: 'serper', monthly_limit: 1)
+    create(:crm_ai_usage, account: account, feature: 'web_search', provider: 'serper', status: 'ok')
+
+    expect(session.tools).to be_empty
+
+    create(:crm_ai_web_search_key, account: account, provider: 'tavily')
+    expect(session.tools).not_to be_empty
+  end
+
   context 'with a Tavily key' do
     before { create(:crm_ai_web_search_key, account: account, provider: 'tavily') }
 

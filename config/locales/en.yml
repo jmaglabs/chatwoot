@@ -1048,9 +1048,58 @@ en:
       question_long: 'The question can have at most %{count} characters.'
       too_many_schedules: 'You can have at most %{count} daily schedules. Turn one off to add another.'
       not_allowed: 'Your role does not allow this.'
+      already_decided: 'This proposal was already approved or discarded. Refresh the page.'
     actions:
       open_reports: 'Open reports'
       schedule_daily: 'Schedule every day at %{hour}:00'
+    prospector:
+      found:
+        one: '**I found 1 company** for "%{query}" on Google Maps:'
+        other: '**I found %{count} companies** for "%{query}" on Google Maps:'
+      more:
+        one: '- …and 1 more (tap "See list").'
+        other: '- …and %{count} more (tap "See list").'
+      public_data: 'Only public company data shown by Google Maps. Each lead keeps the origin "Serper/Prospector" and the search that found it.'
+      proposal_note:
+        one: 'Nothing was created or sent. Check it and tap "Create 1 lead" to add it to Leads CRM.'
+        other: 'Nothing was created or sent. Check them and tap "Create the %{count} leads" to add them to Leads CRM.'
+      created_alone:
+        one: 'Following its autonomy, the Prospector created 1 lead in Leads CRM. Nothing was sent to anyone.'
+        other: 'Following its autonomy, the Prospector created %{count} leads in Leads CRM. Nothing was sent to anyone.'
+      none: 'I found no new company for "%{query}" on Google Maps. Try other words or another city.'
+      skipped:
+        title: 'Left out: %{list}.'
+        existing:
+          one: '1 already in your contacts'
+          other: '%{count} already in your contacts'
+        blacklist:
+          one: '1 in the block list'
+          other: '%{count} in the block list'
+        no_phone:
+          one: '1 without a phone'
+          other: '%{count} without a phone'
+        no_site:
+          one: '1 without a website'
+          other: '%{count} without a website'
+        repeated:
+          one: '1 repeated'
+          other: '%{count} repeated'
+      blocked:
+        no_key: 'To search companies, paste the Serper.dev key of the account in Settings > AI settings > Web search integrations. Serper gives free credits to start.'
+        monthly_limit: 'The monthly search limit of Serper.dev for this account was reached. An administrator can raise it in Settings > AI settings > Web search integrations.'
+        need_words: 'Tell me what to look for and where, for example: "Find 30 dental clinics in Niterói with website and phone".'
+        invalid_key: 'Serper.dev did not accept the key of the account. An administrator can check it in Settings > AI settings > Web search integrations.'
+        no_credits: 'The Serper.dev plan of the account has no credits left. Add credits at serper.dev and try again.'
+        rate_limited: 'Serper.dev asked to wait a little. Try again in a minute.'
+        failed: 'Serper.dev did not answer this time. Try again in a few minutes.'
+      actions:
+        create:
+          one: 'Create 1 lead'
+          other: 'Create the %{count} leads'
+        list: 'See list'
+        reject: 'Discard'
+        open_settings: 'Open AI settings'
+        open_leads: 'Open Leads'
     schedule:
       header: 'Daily schedule (%{hour}:00)'
     analyst:

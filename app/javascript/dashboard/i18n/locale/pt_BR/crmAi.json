@@ -216,7 +216,16 @@
         "READS_PAGES": "Pesquisa e lê páginas",
         "SEARCH_ONLY": "Só pesquisa",
         "PLACEHOLDER": "Cole aqui a API key do {provider}",
-        "CONFIRM_REMOVE": "Remover a key do {provider}? Os agentes deixam de usar este serviço."
+        "CONFIRM_REMOVE": "Remover a key do {provider}? Os agentes deixam de usar este serviço.",
+        "SERPER_NOTE": "Usado também pelo Prospector da Equipe de IA para achar empresas no Google Maps. Cada página de resultados conta como uma busca e gasta créditos do seu plano Serper.",
+        "USAGE": "Buscas este mês: {count}",
+        "USAGE_OF": "Buscas este mês: {count} de {limit}",
+        "LIMIT_REACHED": "limite do mês atingido; o serviço fica parado até o mês que vem",
+        "LIMIT": "Limite de buscas por mês",
+        "LIMIT_PLACEHOLDER": "Vazio = sem limite",
+        "LIMIT_SAVE": "Salvar limite",
+        "LIMIT_SAVED": "Limite de buscas salvo.",
+        "LIMIT_INVALID": "Use um número inteiro maior que zero, ou deixe vazio para não ter limite."
       },
       "ERRORS": {
         "NO_KEY": "Cole a API key antes de testar.",
@@ -227,7 +236,8 @@
         "UNAVAILABLE": "O serviço está fora do ar agora.",
         "BAD_ANSWER": "O serviço respondeu algo inesperado.",
         "NO_PAGE": "Não foi possível ler essa página.",
-        "UNSUPPORTED": "Este serviço não lê páginas."
+        "UNSUPPORTED": "Este serviço não lê páginas.",
+        "MONTHLY_LIMIT": "O limite de buscas do mês foi atingido."
       }
     },
     "VOICE": {

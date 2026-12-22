@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import {
+  AiTeamActivitiesAPI,
   AiTeamAgentsAPI,
   AiTeamSchedulesAPI,
   AiTeamThreadsAPI,
@@ -11,7 +12,8 @@ withFullI18n('pt_BR');
 
 const push = vi.fn();
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
-vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+const { alert } = vi.hoisted(() => ({ alert: vi.fn() }));
+vi.mock('dashboard/composables', () => ({ useAlert: alert }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     accountScopedRoute: (name, params = {}) => ({
@@ -24,6 +26,7 @@ vi.mock('dashboard/api/crmAiTeam', () => ({
   AiTeamAgentsAPI: { get: vi.fn() },
   AiTeamThreadsAPI: { show: vi.fn(), create: vi.fn(), ask: vi.fn() },
   AiTeamSchedulesAPI: { create: vi.fn() },
+  AiTeamActivitiesAPI: { approve: vi.fn(), reject: vi.fn() },
 }));
 
 const analyst = (extra = {}) => ({
@@ -157,5 +160,107 @@ describe('AiTeamChat', () => {
       true
     );
     expect(wrapper.find('textarea').attributes('disabled')).toBeDefined();
+  });
+
+  describe('with a proposal of the Prospector', () => {
+    // Fictional companies only.
+    const proposal = () => ({
+      id: 12,
+      messages: [
+        {
+          id: 3,
+          role: 'assistant',
+          agent_kind: 'prospector',
+          status: 'ok',
+          content: 'Achei 2 empresas',
+          actions: [
+            { type: 'approve', label: 'Criar os 2 leads', activity_id: 40 },
+            {
+              type: 'list',
+              label: 'Ver lista',
+              items: [
+                {
+                  name: '[TESTE] Clínica 1',
+                  phone: '+5521966777001',
+                  website: 'https://clinica1.example',
+                },
+                { name: '[TESTE] Clínica 2' },
+              ],
+            },
+            { type: 'reject', label: 'Recusar', activity_id: 40 },
+          ],
+        },
+      ],
+    });
+    const prospector = analyst({ kind: 'prospector' });
+
+    it('opens the list and creates the leads only when the person approves', async () => {
+      AiTeamThreadsAPI.show.mockResolvedValue({ data: proposal() });
+      AiTeamActivitiesAPI.approve.mockResolvedValue({
+        data: { id: 40, status: 'approved', result: { created: 2 } },
+      });
+      const wrapper = await mountChat({ threadId: 12 }, [prospector]);
+      expect(wrapper.find('[data-testid="ai-team-lead-list"]').exists()).toBe(
+        false
+      );
+
+      await wrapper
+        .find('[data-testid="ai-team-action-list"]')
+        .trigger('click');
+      const leads = wrapper.find('[data-testid="ai-team-lead-list"]');
+      expect(leads.text()).toContain('[TESTE] Clínica 1');
+      expect(leads.text()).toContain(
+        '+5521966777001 · https://clinica1.example'
+      );
+      expect(AiTeamActivitiesAPI.approve).not.toHaveBeenCalled();
+
+      await wrapper
+        .find('[data-testid="ai-team-action-approve"]')
+        .trigger('click');
+      await flushPromises();
+      expect(AiTeamActivitiesAPI.approve).toHaveBeenCalledWith(40);
+      expect(alert).toHaveBeenCalledWith('2 leads criados em Leads.');
+      expect(
+        wrapper.find('[data-testid="ai-team-decision-approved"]').exists()
+      ).toBe(true);
+      expect(
+        wrapper.findAll('[data-testid^="ai-team-action-"]').map(b => b.text())
+      ).toEqual(['Ver lista']);
+    });
+
+    it('rejects without creating and shows a decision already taken', async () => {
+      AiTeamThreadsAPI.show.mockResolvedValue({ data: proposal() });
+      AiTeamActivitiesAPI.reject.mockResolvedValue({
+        data: { id: 40, status: 'rejected' },
+      });
+      const wrapper = await mountChat({ threadId: 12 }, [prospector]);
+
+      await wrapper
+        .find('[data-testid="ai-team-action-reject"]')
+        .trigger('click');
+      await flushPromises();
+      expect(AiTeamActivitiesAPI.reject).toHaveBeenCalledWith(40);
+      expect(AiTeamActivitiesAPI.approve).not.toHaveBeenCalled();
+      expect(
+        wrapper.find('[data-testid="ai-team-decision-rejected"]').exists()
+      ).toBe(true);
+    });
+
+    it('shows the API error when the proposal was already decided', async () => {
+      AiTeamThreadsAPI.show.mockResolvedValue({ data: proposal() });
+      AiTeamActivitiesAPI.approve.mockRejectedValue({
+        response: { data: { message: 'Esta proposta já foi decidida.' } },
+      });
+      const wrapper = await mountChat({ threadId: 12 }, [prospector]);
+
+      await wrapper
+        .find('[data-testid="ai-team-action-approve"]')
+        .trigger('click');
+      await flushPromises();
+      expect(alert).toHaveBeenCalledWith('Esta proposta já foi decidida.');
+      expect(
+        wrapper.findAll('[data-testid="ai-team-action-approve"]')
+      ).toHaveLength(1);
+    });
   });
 });

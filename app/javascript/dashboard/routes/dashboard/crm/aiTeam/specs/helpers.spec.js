@@ -1,6 +1,9 @@
 import {
   agentNameKey,
+  decisionOf,
   isKnownAction,
+  leadDetails,
+  markDecision,
   keyOf,
   mergeMessages,
   sortThreads,
@@ -54,5 +57,34 @@ describe('Equipe de IA helpers', () => {
     expect(isKnownAction({ type: 'link' })).toBe(false);
     expect(isKnownAction({ type: 'send_whatsapp' })).toBe(false);
     expect(isKnownAction(null)).toBe(false);
+    expect(isKnownAction({ type: 'list', items: [] })).toBe(true);
+    expect(isKnownAction({ type: 'list' })).toBe(false);
+    expect(isKnownAction({ type: 'approve', activity_id: 4 })).toBe(true);
+    expect(isKnownAction({ type: 'approve' })).toBe(false);
+    expect(isKnownAction({ type: 'reject', activity_id: 4 })).toBe(true);
+  });
+
+  it('reads and marks the decision of a proposal', () => {
+    const actions = [
+      { type: 'approve', activity_id: 4 },
+      { type: 'list', items: [] },
+      { type: 'reject', activity_id: 4 },
+    ];
+    expect(decisionOf(actions)).toBe('');
+    const marked = markDecision(actions, 4, 'approved');
+    expect(decisionOf(marked)).toBe('approved');
+    expect(marked[1]).toEqual({ type: 'list', items: [] });
+    expect(decisionOf(markDecision(actions, 9, 'rejected'))).toBe('');
+  });
+
+  it('writes the details of a company found without empty parts', () => {
+    expect(
+      leadDetails({
+        name: '[TESTE] Clínica',
+        phone: '+5521966777001',
+        address: 'Rua A, 1',
+      })
+    ).toBe('+5521966777001 · Rua A, 1');
+    expect(leadDetails({})).toBe('');
   });
 });

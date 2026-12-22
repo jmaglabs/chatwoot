@@ -7,6 +7,7 @@
 #  api_key_hint       :string(8)
 #  api_key_updated_at :datetime
 #  enabled            :boolean          default(TRUE), not null
+#  monthly_limit      :integer
 #  provider           :string(20)       not null
 #  created_at         :datetime         not null
 #  updated_at         :datetime         not null
@@ -14,12 +15,14 @@
 #
 # The account's key of one web search service (Configurações da IA > Integrações
 # de pesquisa na web), encrypted like the AI keys. Turned off, it stays saved and
-# no agent uses it. Only the last characters ever come back.
+# no agent uses it. Only the last characters ever come back. monthly_limit: the
+# most searches per month (account time zone); empty means no limit.
 class CrmAiWebSearchKey < ApplicationRecord
   MIN_API_KEY_LENGTH = 8
   MAX_API_KEY_LENGTH = 500
   HINT_LENGTH = 4
-  AUDITED_ATTRIBUTES = %w[provider api_key_hint api_key_updated_at enabled].freeze
+  MAX_MONTHLY_LIMIT = 1_000_000
+  AUDITED_ATTRIBUTES = %w[provider api_key_hint api_key_updated_at enabled monthly_limit].freeze
 
   belongs_to :account
 
@@ -32,6 +35,7 @@ class CrmAiWebSearchKey < ApplicationRecord
   validates :api_key, presence: { message: ->(*) { CrmAiSetting.error_text(:api_key_blank) } }
   validates :api_key, length: { in: MIN_API_KEY_LENGTH..MAX_API_KEY_LENGTH, message: ->(*) { CrmAiSetting.error_text(:web_search_api_key_invalid) } },
                       format: { without: /\s/, message: ->(*) { CrmAiSetting.error_text(:web_search_api_key_invalid) } }, allow_blank: true
+  validates :monthly_limit, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_MONTHLY_LIMIT }, allow_nil: true
   validate :api_key_needs_encryption
 
   before_validation :normalize
@@ -47,6 +51,17 @@ class CrmAiWebSearchKey < ApplicationRecord
   def self.usable_providers(account)
     ids = usable.where(account_id: account.id).pluck(:provider)
     Crm::Ai::WebSearch::PROVIDER_IDS & ids
+  end
+
+  # Searches that worked this month (the ones the service charges), from the
+  # usage rows of Custos e execuções.
+  def searches_this_month
+    CrmAiUsage.where(account_id: account_id, feature: Crm::Ai::WebSearch::FEATURE, provider: provider, status: 'ok')
+              .created_between(Crm::Ai::Budget.new(account).month_range).count
+  end
+
+  def monthly_limit_reached?
+    monthly_limit.present? && searches_this_month >= monthly_limit
   end
 
   private

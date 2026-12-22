@@ -41,4 +41,46 @@ RSpec.describe 'CRM AI team activities API', type: :request do
 
     expect(response.parsed_body['payload'].first['conversation_display_id']).to eq(conversation.display_id)
   end
+
+  describe 'approve and reject' do
+    let(:proposal) do
+      activity(agent, agent_kind: 'prospector', kind: 'proposal', status: 'proposed',
+                      payload: { query: 'clínicas', leads: [{ name: '[TESTE] Clínica', phone: '+5521966777001' }] })
+    end
+
+    it 'creates the leads of a proposal for who asked it, once' do
+      post "#{path}/#{proposal.id}/approve", headers: agent.create_new_auth_token
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('status' => 'approved', 'result' => { 'created' => 1, 'skipped' => {} })
+      expect(response.parsed_body['decided_by']).to eq('id' => agent.id, 'name' => agent.available_name)
+      expect(Contact.find_by(account: account, phone_number: '+5521966777001')).to be_lead
+
+      post "#{path}/#{proposal.id}/approve", headers: agent.create_new_auth_token
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_team.errors.already_decided'))
+    end
+
+    it 'lets an administrator discard a proposal of someone else' do
+      post "#{path}/#{proposal.id}/reject", headers: admin.create_new_auth_token
+
+      expect(response.parsed_body['status']).to eq('rejected')
+      expect(Contact.where(account: account).count).to eq(0)
+    end
+
+    it 'hides the proposals of others from who is not an administrator' do
+      other = create(:user, account: account, role: :agent)
+
+      post "#{path}/#{proposal.id}/approve", headers: other.create_new_auth_token
+
+      expect(response).to have_http_status(:not_found)
+      expect(proposal.reload.status).to eq('proposed')
+    end
+
+    it 'does not run an answer as if it were a proposal' do
+      post "#{path}/#{activity(admin).id}/approve", headers: admin.create_new_auth_token
+
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
 end

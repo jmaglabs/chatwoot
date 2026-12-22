@@ -1,6 +1,10 @@
 # Registro de atividades da Equipe de IA: everything the agents answered, did
 # or proposed. Administrators see the whole account; the others what they
 # asked. Filters: agent_kind, status. 50 per page, newest first.
+#
+#   POST /crm/ai_team_activities/:id/approve   runs a proposal (e.g. creates the leads of the Prospector)
+#   POST /crm/ai_team_activities/:id/reject    discards it
+# See Crm::AiTeam::Decision for who may decide.
 class Api::V1::Accounts::Crm::AiTeamActivitiesController < Api::V1::Accounts::Crm::BaseController
   include CrmAiTeamJson
   requires_account_module :ai_agents
@@ -17,7 +21,26 @@ class Api::V1::Accounts::Crm::AiTeamActivitiesController < Api::V1::Accounts::Cr
                    next_page: rows.size > PER_PAGE ? page + 1 : nil }
   end
 
+  def approve
+    decide(:approve!)
+  end
+
+  def reject
+    decide(:reject!)
+  end
+
   private
+
+  def decide(decision)
+    authorize CrmAiTeamAgent, :index?
+    activity = scope.find(params[:id])
+    Crm::AiTeam::Decision.new(activity, Current.account_user).public_send(decision)
+    render json: ai_team_activity_json(activity, users_of([activity]), display_ids_of([activity]))
+  rescue Crm::AiTeam::Decision::NotAllowed
+    render json: { message: I18n.t('crm_ai_team.errors.not_allowed') }, status: :forbidden
+  rescue Crm::AiTeam::Decision::AlreadyDecided
+    render json: { message: I18n.t('crm_ai_team.errors.already_decided') }, status: :unprocessable_content
+  end
 
   def users_of(activities)
     User.where(id: activities.flat_map { |activity| [activity.user_id, activity.decided_by_id] }.compact.uniq).index_by(&:id)
@@ -31,6 +54,8 @@ class Api::V1::Accounts::Crm::AiTeamActivitiesController < Api::V1::Accounts::Cr
 
   def scope
     rows = CrmAiTeamActivity.where(account_id: Current.account.id)
+    return rows if action_name != 'index' && Current.account_user.administrator?
+
     rows = rows.where(user_id: current_user.id) unless Current.account_user.administrator?
     rows = rows.where(agent_kind: params[:agent_kind]) if params[:agent_kind].present?
     rows = rows.where(status: params[:status]) if params[:status].present?

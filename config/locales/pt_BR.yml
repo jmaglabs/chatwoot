@@ -1071,9 +1071,58 @@ pt_BR:
       question_long: 'A pergunta pode ter no máximo %{count} caracteres.'
       too_many_schedules: 'Você pode ter no máximo %{count} agendamentos diários. Desligue um para criar outro.'
       not_allowed: 'Sua função não permite isso.'
+      already_decided: 'Esta proposta já foi aprovada ou descartada. Atualize a página.'
     actions:
       open_reports: 'Abrir relatórios'
       schedule_daily: 'Agendar todo dia às %{hour}h'
+    prospector:
+      found:
+        one: '**Encontrei 1 empresa** para "%{query}" no Google Maps:'
+        other: '**Encontrei %{count} empresas** para "%{query}" no Google Maps:'
+      more:
+        one: '- …e mais 1 (toque em "Ver lista").'
+        other: '- …e mais %{count} (toque em "Ver lista").'
+      public_data: 'Só dados públicos de empresas, mostrados pelo Google Maps. Cada lead guarda a origem "Serper/Prospector" e a busca que o encontrou.'
+      proposal_note:
+        one: 'Nada foi criado nem enviado. Confira e toque em "Criar 1 lead" para levar ao Leads CRM.'
+        other: 'Nada foi criado nem enviado. Confira e toque em "Criar os %{count} leads" para levar ao Leads CRM.'
+      created_alone:
+        one: 'Pela autonomia dele, o Prospector criou 1 lead no Leads CRM. Nada foi enviado a ninguém.'
+        other: 'Pela autonomia dele, o Prospector criou %{count} leads no Leads CRM. Nada foi enviado a ninguém.'
+      none: 'Não encontrei nenhuma empresa nova para "%{query}" no Google Maps. Tente outras palavras ou outra cidade.'
+      skipped:
+        title: 'Deixei de fora: %{list}.'
+        existing:
+          one: '1 que já está nos contatos'
+          other: '%{count} que já estão nos contatos'
+        blacklist:
+          one: '1 na lista de bloqueio'
+          other: '%{count} na lista de bloqueio'
+        no_phone:
+          one: '1 sem telefone'
+          other: '%{count} sem telefone'
+        no_site:
+          one: '1 sem site'
+          other: '%{count} sem site'
+        repeated:
+          one: '1 repetida'
+          other: '%{count} repetidas'
+      blocked:
+        no_key: 'Para buscar empresas, cole a chave do Serper.dev da conta em Configurações > Configurações da IA > Integrações de pesquisa na web. O Serper dá créditos grátis para começar.'
+        monthly_limit: 'O limite mensal de buscas do Serper.dev desta conta foi atingido. Um administrador pode aumentar em Configurações > Configurações da IA > Integrações de pesquisa na web.'
+        need_words: 'Diga o que procurar e onde, por exemplo: "Ache 30 clínicas odontológicas em Niterói com site e telefone".'
+        invalid_key: 'O Serper.dev não aceitou a chave da conta. Um administrador pode conferir em Configurações > Configurações da IA > Integrações de pesquisa na web.'
+        no_credits: 'O plano do Serper.dev da conta ficou sem créditos. Adicione créditos em serper.dev e tente de novo.'
+        rate_limited: 'O Serper.dev pediu para esperar um pouco. Tente de novo em um minuto.'
+        failed: 'O Serper.dev não respondeu desta vez. Tente de novo em alguns minutos.'
+      actions:
+        create:
+          one: 'Criar 1 lead'
+          other: 'Criar os %{count} leads'
+        list: 'Ver lista'
+        reject: 'Descartar'
+        open_settings: 'Abrir Configurações da IA'
+        open_leads: 'Abrir Leads'
     schedule:
       header: 'Agendamento diário (%{hour}h)'
     analyst:
