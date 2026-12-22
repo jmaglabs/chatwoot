@@ -7,6 +7,12 @@
 # `*` stands for any text and is only for whole areas (no verb). Everything else is one exact route per line.
 
 internal:
+  - reason: 'Visões salvas da página Leads: listar, salvar, alterar e excluir, usados só pela própria página Leads.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/lead_views
+      - POST /api/v1/accounts/:account_id/crm/lead_views
+      - PATCH /api/v1/accounts/:account_id/crm/lead_views/:id
+      - DELETE /api/v1/accounts/:account_id/crm/lead_views/:id
   - reason: 'Previsão do tempo: cidade da conta, busca de cidades e previsão do cartão da Visão geral, usados só pelas telas Configurações > Integrações > Previsão do tempo e Visão geral.'
     routes:
       - GET /api/v1/accounts/:account_id/integrations/weather_forecast
