@@ -108,8 +108,8 @@ RSpec.describe Crm::AiTeam::Agents::Prospector do
 
     it 'does not count in its limits the leads a person created in Leads > Buscar empresas' do
       CrmAiTeamAgent.create!(account: account, kind: 'prospector', autonomy: 'auto', daily_limit: 2)
-      Crm::AiTeam::Prospector::Leads.new(account, query: 'dentistas', leads: [{ name: '[TESTE] Outra', phone: '+5521966777090' }],
-                                         origin: 'Serper/Busca manual', user: user).create
+      manual_leads = [{ name: '[TESTE] Outra', phone: '+5521966777090' }]
+      Crm::AiTeam::Prospector::Leads.new(account, query: 'dentistas', leads: manual_leads, origin: 'Serper/Busca manual', user: user).create
       stub_places(place(1), place(2))
 
       expect(answer).to have_attributes(activity_kind: 'action', activity_status: 'done')
