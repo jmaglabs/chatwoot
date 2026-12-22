@@ -1318,6 +1318,12 @@ en:
       goal_taken: 'There is already a goal for this seller, funnel and month.'
       funnel_not_found: 'Funnel not found.'
       user_not_in_account: 'This person is not part of the account.'
+  crm_lead_views:
+    errors:
+      name_blank: 'Give the view a name.'
+      name_too_long: 'The name of the view can have up to 60 characters.'
+      filters_invalid: 'The view has a filter that no longer exists.'
+      too_many: 'You can save up to %{count} views.'
   crm_leads:
     errors:
       name_blank: 'Enter a name for the rule.'

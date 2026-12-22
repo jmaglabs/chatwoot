@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_02_14_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_02_14_140000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2428,6 +2428,18 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_14_100000) do
     t.index ["token"], name: "index_crm_lead_sources_on_token", unique: true
   end
 
+  create_table "crm_lead_views", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "user_id", null: false
+    t.string "name", limit: 60, null: false
+    t.jsonb "filters", default: {}, null: false
+    t.boolean "shared", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "shared"], name: "index_crm_lead_views_on_account_id_and_shared"
+    t.index ["account_id", "user_id"], name: "index_crm_lead_views_on_account_id_and_user_id"
+  end
+
   create_table "crm_meta_connections", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.boolean "enabled", default: false, null: false
@@ -3939,6 +3951,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_14_100000) do
   add_foreign_key "crm_lead_sources", "crm_lead_rules", column: "converted_rule_id", on_delete: :nullify
   add_foreign_key "crm_lead_sources", "inboxes", on_delete: :nullify
   add_foreign_key "crm_lead_sources", "users", column: "default_assignee_id", on_delete: :nullify
+  add_foreign_key "crm_lead_views", "accounts", on_delete: :cascade
+  add_foreign_key "crm_lead_views", "users", on_delete: :cascade
   add_foreign_key "crm_meta_connections", "accounts", on_delete: :cascade
   add_foreign_key "crm_meta_connections", "users", column: "terms_accepted_by_id", on_delete: :nullify
   add_foreign_key "crm_meta_datasets", "accounts", on_delete: :cascade

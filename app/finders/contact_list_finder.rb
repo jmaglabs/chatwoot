@@ -10,6 +10,7 @@ class ContactListFinder
   SQL
   LEAD_STATUSES = (CrmLeadMark::STATUSES + ['open']).freeze
   LEAD_TEMPERATURES = (CrmLeadMark::TEMPERATURES + ['none']).freeze
+  LEAD_NEXT_STEPS = %w[overdue scheduled none].freeze
 
   def initialize(account, user, params)
     @account = account
@@ -19,19 +20,21 @@ class ContactListFinder
 
   def perform
     contacts = matching_contacts
-    return contacts unless leads? && (lead_status.present? || lead_temperature.present?)
+    return contacts unless leads? && [lead_status, lead_temperature, lead_origin, lead_next_step].any?(&:present?)
 
     contacts.where(id: lead_marks.select(:contact_id))
   end
 
-  # Totals for the tabs of the leads page: the same search and filters, whatever
-  # the status and temperature chosen. A temperature counts only the open leads.
+  # Totals for the tabs of the leads page: the same search, origin and next step,
+  # whatever the status and temperature chosen. A temperature counts only the
+  # open leads; `overdue` counts the open leads whose next step date has passed.
   def lead_counts
-    marks = CrmLeadMark.active.where(contact_id: matching_contacts.reorder(nil).select(Contact.arel_table[:id]))
-    rows = marks.group(:status, :temperature).count
+    marks = by_origin(CrmLeadMark.active.where(contact_id: matching_contacts.reorder(nil).select(Contact.arel_table[:id])))
+    rows = by_next_step(marks).group(:status, :temperature).count
     open_rows = rows.select { |(status, _), _| CrmLeadMark::OPEN_STATUSES.include?(status) }
     by_temperature = CrmLeadMark::TEMPERATURES.index_with { |name| open_rows.sum { |(_, temperature), count| temperature == name ? count : 0 } }
-    { open: open_rows.values.sum, **by_temperature.symbolize_keys, customer: total_of(rows, 'customer'), lost: total_of(rows, 'lost') }
+    { open: open_rows.values.sum, **by_temperature.symbolize_keys, customer: total_of(rows, 'customer'), lost: total_of(rows, 'lost'),
+      overdue: marks.next_step_overdue.count }
   end
 
   private
@@ -48,6 +51,14 @@ class ContactListFinder
     checked(:lead_temperature, LEAD_TEMPERATURES)
   end
 
+  def lead_origin
+    checked(:lead_origin, CrmLeadMark::ORIGINS)
+  end
+
+  def lead_next_step
+    checked(:lead_next_step, LEAD_NEXT_STEPS)
+  end
+
   def checked(key, allowed)
     value = @params[key].to_s
     raise ActivitySituation::UnknownSituation, "Unknown #{key}: #{value}" unless value.empty? || allowed.include?(value)
@@ -59,7 +70,22 @@ class ContactListFinder
     marks = CrmLeadMark.active
     marks = marks.where(status: lead_status == 'open' ? CrmLeadMark::OPEN_STATUSES : lead_status) if lead_status.present?
     marks = marks.where(temperature: lead_temperature == 'none' ? nil : lead_temperature) if lead_temperature.present?
-    marks
+    by_next_step(by_origin(marks))
+  end
+
+  def by_origin(marks)
+    lead_origin.present? ? marks.where(origin: lead_origin) : marks
+  end
+
+  # A next step "overdue" or "scheduled" is about the open leads (a customer or
+  # a lost lead has nothing left to do); "none" is any lead without a date.
+  def by_next_step(marks)
+    case lead_next_step
+    when 'overdue' then marks.next_step_overdue
+    when 'scheduled' then marks.open_leads.where(next_step_at: Time.current..)
+    when 'none' then marks.where(next_step_at: nil)
+    else marks
+    end
   end
 
   def matching_contacts
