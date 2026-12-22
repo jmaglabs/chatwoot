@@ -365,6 +365,11 @@ pt_BR:
       invalid_credentials: 'Esta chave do Google Cloud não está funcionando. Verifique o ID do projeto e o arquivo da chave e tente novamente.'
     leadsquared:
       invalid_endpoint_url: 'A URL do endpoint deve ser uma URL da API do LeadSquared.'
+    weather_forecast:
+      city_required: 'Busque e escolha uma cidade antes de ligar a previsão.'
+      query_too_short: 'Digite pelo menos 2 letras do nome da cidade.'
+      busy: 'Outra busca acabou de ser feita. Espere um segundo e tente de novo.'
+      unavailable: 'A busca de cidades não está respondendo agora. Tente de novo em alguns minutos.'
     external_contact_lookup:
       encryption_unavailable: 'Este servidor não tem as chaves de criptografia configuradas, então o token de acesso não pode ser guardado com segurança. Peça a quem administra o servidor para definir as chaves ACTIVE_RECORD_ENCRYPTION.'
       invalid_system_name: 'Informe o nome do sistema (até 60 caracteres).'
@@ -636,6 +641,10 @@ pt_BR:
     online:
       delete: '%{contact_name} está Online, por favor, tente novamente mais tarde'
   integration_apps:
+    weather_forecast:
+      name: 'Previsão do tempo'
+      short_description: 'Tempo de hoje e dos próximos 7 dias na Visão geral.'
+      description: 'Mostra o tempo da cidade da empresa (hoje e os próximos 7 dias) no topo da Visão geral, junto com uma mensagem de boas-vindas. Grátis e sem chave: previsão do MET Norway (instituto de meteorologia da Noruega) e busca de cidades do OpenStreetMap.'
     external_contact_lookup:
       name: 'Consulta de contato externo'
       short_description: 'Mostra quem é o contato no seu próprio sistema, ao lado da conversa.'

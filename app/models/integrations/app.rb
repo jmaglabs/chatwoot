@@ -93,7 +93,7 @@ class Integrations::App
       account.webhooks.exists?
     when 'dashboard_apps'
       account.dashboard_apps.exists?
-    when 'shopify', 'stripe'
+    when 'shopify', 'stripe', 'weather_forecast'
       account.hooks.exists?(app_id: id, status: :enabled)
     when 'external_contact_lookup'
       Integrations::ExternalContactLookup.available? && account.hooks.exists?(app_id: id, status: :enabled)

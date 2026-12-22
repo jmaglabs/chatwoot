@@ -42,6 +42,30 @@ external_contact_lookup:
       'required': ['system_name', 'endpoint_url'],
       'additionalProperties': false,
     }
+weather_forecast:
+  id: weather_forecast
+  logo: weather_forecast.svg
+  i18n_key: weather_forecast
+  hook_type: account
+  allow_multiple_hooks: false
+  # Managed only by its own admin endpoint (city search with Nominatim, forecast with MET Norway).
+  visible_properties: ['city_name', 'region', 'country', 'country_code', 'timezone']
+  settings_json_schema:
+    {
+      'type': 'object',
+      'properties':
+        {
+          'city_name': { 'type': 'string', 'maxLength': 80 },
+          'region': { 'type': 'string', 'maxLength': 80 },
+          'country': { 'type': 'string', 'maxLength': 80 },
+          'country_code': { 'type': 'string', 'maxLength': 2 },
+          'latitude': { 'type': 'number', 'minimum': -90, 'maximum': 90 },
+          'longitude': { 'type': 'number', 'minimum': -180, 'maximum': 180 },
+          'timezone': { 'type': 'string', 'maxLength': 64 },
+        },
+      'required': ['city_name', 'latitude', 'longitude', 'timezone'],
+      'additionalProperties': false,
+    }
 stripe:
   id: stripe
   logo: stripe.svg
