@@ -8,6 +8,14 @@ export const ROUTES = {
 
 export const AI_TEAM_ROUTE_NAMES = Object.values(ROUTES);
 
+// The Auditor owns the audit: its criteria and schedule open in a dialog on
+// its card (?configurar=auditor). The old "Configurar auditoria" links come here.
+export const AUDITOR_SETUP_QUERY = 'auditor';
+export const auditorSetupRoute = () => ({
+  name: ROUTES.SETTINGS,
+  query: { configurar: AUDITOR_SETUP_QUERY },
+});
+
 // The order of the agents on every screen.
 export const AGENT_KINDS = [
   'analyst',
@@ -16,6 +24,7 @@ export const AGENT_KINDS = [
   'supervisor',
   'organizer',
   'trainer',
+  'auditor',
 ];
 
 export const AUTONOMIES = ['suggest', 'limited', 'auto'];
@@ -26,6 +35,7 @@ export const ACTIVITY_KINDS = [
   'action',
   'note',
   'schedule',
+  'settings',
 ];
 export const ACTIVITY_STATUSES = [
   'done',
@@ -40,7 +50,7 @@ export const ACTIVITY_STATUSES = [
 export const keyOf = (value, known) =>
   known.includes(value) ? String(value).toUpperCase() : '';
 
-// Name of an agent: the six of the team plus the @IA assistant.
+// Name of an agent: the seven of the team plus the @IA assistant.
 export const agentNameKey = kind => {
   if (kind === 'assistant') return 'CRM_AI_TEAM.AGENTS.ASSISTANT.NAME';
   const key = keyOf(kind, AGENT_KINDS);

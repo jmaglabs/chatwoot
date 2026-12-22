@@ -34,6 +34,18 @@ RSpec.describe Crm::AiTeam::Agents::Analyst do
       end
     end
 
+    it 'adds the custom instructions of an administrator after its rules' do
+      CrmAiTeamAgent.create!(account: account, kind: 'analyst', custom_instructions: 'Compare sempre com a semana passada.')
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: 'ok', usage: nil))
+
+      analyst.answer('Quantas conversas hoje?')
+
+      expect(client).to have_received(:chat) do |system:, **|
+        expect(system).to include('Extra instructions of the company', 'Compare sempre com a semana passada.')
+        expect(system.index('Compare sempre')).to be > system.index('Never invent a number')
+      end
+    end
+
     it 'falls back to the numbers when the call fails' do
       allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('timeout', usage: nil))
 

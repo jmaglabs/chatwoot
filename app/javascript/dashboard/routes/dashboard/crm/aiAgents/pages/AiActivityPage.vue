@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -11,7 +11,6 @@ import AiAuditConversations from '../components/AiAuditConversations.vue';
 import AiAuditEvolution from '../components/AiAuditEvolution.vue';
 import AiAuditMySummary from '../components/AiAuditMySummary.vue';
 import AiAuditReport from '../components/AiAuditReport.vue';
-import AiAuditSetupDialog from '../components/AiAuditSetupDialog.vue';
 import AiBackgroundRunsList from '../components/AiBackgroundRunsList.vue';
 import AiPageTabs from '../components/AiPageTabs.vue';
 import AiRunsList from '../components/AiRunsList.vue';
@@ -28,6 +27,7 @@ import {
   runView,
 } from '../helpers';
 import { HISTORY_TYPES } from '../audit';
+import { auditorSetupRoute } from '../../aiTeam/helpers';
 
 // Agente de IA > Uso e auditoria da IA. One page, one row of tabs:
 // - Resumo do dia: the audit report of a day (?dia=) and the evolution of
@@ -40,8 +40,9 @@ import { HISTORY_TYPES } from '../audit';
 // - Histórico: what the AI passed to the team and is over (it came from
 //   Atendimento, with its Tipo filter and ?conversation=).
 // - Custos: what the AI spent and the optional monthly limit.
-// "Configurar auditoria" opens the criteria and how the daily audit runs in a
-// dialog (?configurar=1, so a link opens it too).
+// "Configurar auditoria" is a shortcut to the Auditor (Equipe de IA >
+// Agentes), who owns the criteria and how the daily audit runs; the old
+// address ?configurar=1 goes there too.
 // Every tab is for administrators. An attendant sees only their own audit
 // summary, when the administrator shares it (otherwise a notice says so).
 const { t } = useI18n();
@@ -156,48 +157,28 @@ watch(
   { immediate: true }
 );
 
-// Audit settings and criteria: loaded when a tab of the audit opens (or the
-// dialog), again after each change.
+// Audit settings: loaded when a tab of the audit opens, to say when it is off.
 const AUDIT_KEYS = [ACTIVITY_TABS.SUMMARY, ACTIVITY_TABS.CONVERSATIONS];
 const setup = ref(null);
-const setupError = ref(false);
 const loadSetup = async () => {
-  setupError.value = false;
   try {
     const { data } = await CrmAiAuditAPI.show();
     setup.value = data;
   } catch (error) {
-    setupError.value = true;
+    setup.value = null;
   }
 };
 
-const setupDialog = ref(null);
-const isConfiguring = computed(() => route.query.configurar === '1');
-const openSetup = () => {
-  if (!isConfiguring.value) {
-    router.push({ query: { ...route.query, configurar: '1' } });
-  }
-};
-// Closing the dialog (Fechar, Esc, a click outside) takes ?configurar= off.
-const onSetupClosed = () => {
-  if (isConfiguring.value) {
-    router.replace({ query: { ...route.query, configurar: undefined } });
-  }
-};
+const openSetup = () => router.push(auditorSetupRoute());
 watch(
-  () => isAdmin.value && isConfiguring.value,
-  async (open, wasOpen) => {
-    await nextTick();
-    if (open) setupDialog.value?.open();
-    // Only a dialog that was open closes (a closed one has nothing to close).
-    else if (wasOpen) setupDialog.value?.close();
+  () => isAdmin.value && route.query.configurar === '1',
+  open => {
+    if (open) router.replace(auditorSetupRoute());
   },
   { immediate: true }
 );
 watch(
-  () =>
-    isAdmin.value &&
-    (AUDIT_KEYS.includes(activeKey.value) || isConfiguring.value),
+  () => isAdmin.value && AUDIT_KEYS.includes(activeKey.value),
   open => {
     if (open && !setup.value) loadSetup();
   },
@@ -362,15 +343,6 @@ useEmitter(BUS_EVENTS.CRM_AI_BUDGET_ALERT_UPDATED, refreshHistory);
         is-admin
       />
     </template>
-    <AiAuditSetupDialog
-      ref="setupDialog"
-      :setup="setup"
-      :error="setupError"
-      @retry="loadSetup"
-      @changed="loadSetup"
-      @saved="data => (setup = data)"
-      @close="onSetupClosed"
-    />
   </CrmPageLayout>
   <CrmPageLayout
     v-else

@@ -1060,9 +1060,11 @@ pt_BR:
       supervisor: 'Supervisor do atendimento'
       organizer: 'Organizador do CRM'
       trainer: 'Treinador'
+      auditor: 'Auditor'
       assistant: 'Assistente da conversa'
     unusable:
       unknown_agent: 'Este agente da Equipe de IA não existe.'
+      not_in_chat: '%{agent} não responde na Central de IA: ele avalia o atendimento uma vez por dia com os critérios da auditoria. Veja o resultado em Uso e auditoria da IA.'
       coming_soon: '%{agent} ainda não está disponível. Por enquanto, pergunte ao Analista sobre os números da conta.'
       agent_off: '%{agent} está desligado nesta conta. Um administrador pode ligar em Configurações > Equipe de IA.'
       not_allowed: 'Sua função não permite perguntar ao %{agent}. Peça a um administrador, se precisar.'
@@ -1070,8 +1072,12 @@ pt_BR:
       question_blank: 'Escreva uma pergunta.'
       question_long: 'A pergunta pode ter no máximo %{count} caracteres.'
       too_many_schedules: 'Você pode ter no máximo %{count} agendamentos diários. Desligue um para criar outro.'
+      no_instructions: 'Este agente segue regras fixas e não usa a IA, então não tem instruções personalizadas.'
       not_allowed: 'Sua função não permite isso.'
       already_decided: 'Esta proposta já foi aprovada ou descartada. Atualize a página.'
+    instructions:
+      saved: 'Instruções personalizadas salvas'
+      reset: 'Instruções personalizadas voltaram ao padrão (nenhuma)'
     actions:
       open_reports: 'Abrir relatórios'
       schedule_daily: 'Agendar todo dia às %{hour}h'

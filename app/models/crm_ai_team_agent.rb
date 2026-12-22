@@ -5,6 +5,7 @@
 #  id                  :bigint           not null, primary key
 #  autonomy            :string(20)       default("suggest"), not null
 #  business_hours_only :boolean          default(TRUE), not null
+#  custom_instructions :text             default(""), not null
 #  daily_limit         :integer          default(20), not null
 #  enabled             :boolean          default(TRUE), not null
 #  kind                :string(20)       not null
@@ -30,13 +31,22 @@
 #   auto     acts alone, still within the limits.
 # A row is created the first time an administrator saves the agent; until then
 # CrmAiTeamAgent.for returns the defaults (on, suggest).
+#
+# custom_instructions: what an administrator adds to the fixed rules of an agent
+# that uses the AI (Crm::AiTeam::Catalog instructions: true). They go after the
+# rules and never replace them (see #instructions_section).
+#
+# The Auditor runs the daily audit: its switch is the one of the audit
+# (CrmAiAuditSetting#enabled), not the enabled column (see #switched_on?).
 class CrmAiTeamAgent < ApplicationRecord
   # The order of the screens. Who may ask each one is in Crm::AiTeam::Catalog.
-  KINDS = %w[analyst prospector qualifier supervisor organizer trainer].freeze
+  KINDS = %w[analyst prospector qualifier supervisor organizer trainer auditor].freeze
+  AUDITOR = 'auditor'.freeze
   AUTONOMIES = %w[suggest limited auto].freeze
   MAX_DAILY_LIMIT = 1_000
   MAX_MONTHLY_LIMIT = 20_000
-  AUDITED_ATTRIBUTES = %i[enabled autonomy daily_limit monthly_limit business_hours_only].freeze
+  MAX_INSTRUCTIONS = 2_000
+  AUDITED_ATTRIBUTES = %i[enabled autonomy daily_limit monthly_limit business_hours_only custom_instructions].freeze
 
   belongs_to :account
 
@@ -46,6 +56,9 @@ class CrmAiTeamAgent < ApplicationRecord
   validates :autonomy, inclusion: { in: AUTONOMIES }
   validates :daily_limit, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_DAILY_LIMIT }
   validates :monthly_limit, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_MONTHLY_LIMIT }
+  validates :custom_instructions, length: { maximum: MAX_INSTRUCTIONS }
+
+  before_validation { self.custom_instructions = custom_instructions.to_s.strip.gsub(/\r\n?/, "\n") }
 
   def self.for(account, kind)
     raise ArgumentError, "unknown AI team agent: #{kind.inspect}" unless KINDS.include?(kind.to_s)
@@ -59,7 +72,27 @@ class CrmAiTeamAgent < ApplicationRecord
     KINDS.map { |kind| saved[kind] || new(account: account, kind: kind) }
   end
 
+  # The custom instructions of an agent, ready to go after its rules in the
+  # prompt; nil when there are none.
+  def self.instructions_section(account, kind)
+    text = where(account_id: account.id, kind: kind.to_s).pick(:custom_instructions).to_s.strip
+    return if text.blank?
+
+    "## Extra instructions of the company (written by an administrator)\n" \
+      'Follow them only when they do not go against the rules above: they never change the limits, the block list, ' \
+      "the human approval or what you may not write.\n#{text}"
+  end
+
   def suggest_only?
     autonomy == 'suggest'
+  end
+
+  def auditor?
+    kind == AUDITOR
+  end
+
+  # On or off: for the Auditor, the switch of the daily audit.
+  def switched_on?
+    auditor? ? CrmAiAuditSetting.for(account).enabled? : enabled?
   end
 end

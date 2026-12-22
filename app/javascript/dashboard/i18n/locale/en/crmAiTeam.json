@@ -57,6 +57,10 @@
         "NAME": "Trainer",
         "DESCRIPTION": "Reads the conversations and suggests knowledge base items and quick replies."
       },
+      "AUDITOR": {
+        "NAME": "Auditor",
+        "DESCRIPTION": "Rates the service once a day with the criteria an administrator writes and shows the scores in AI usage and audit."
+      },
       "ASSISTANT": {
         "NAME": "Conversation assistant ({'@'}IA)"
       }
@@ -113,7 +117,17 @@
       "SAVE": "Save",
       "SAVED": "Agent saved.",
       "COST": "Answers use the AI key of the account (Settings > AI agents) and count in the monthly AI usage limit.",
-      "SUGGEST_ONLY": "Suggests only: lists what it found and opens the right screen; a person makes the changes."
+      "SUGGEST_ONLY": "Suggests only: lists what it found and opens the right screen; a person makes the changes.",
+      "AUDITOR_NOTE": "It does not answer in the AI Central and changes nothing: it only rates. Switching it here switches the daily audit. Only administrators change the Auditor.",
+      "AUDITOR_SETUP": "Criteria and schedule",
+      "INSTRUCTIONS": "Custom instructions",
+      "INSTRUCTIONS_HELP": "Added to the rules of the agent. They do not change the limits, the Block list or the human approval. Each saved version stays in the Activity log.",
+      "INSTRUCTIONS_PLACEHOLDER": "E.g.: call the customers \"members\" and always mention the reply time.",
+      "INSTRUCTIONS_COUNT": "{count} of {max} characters",
+      "INSTRUCTIONS_TOO_LONG": "Text above the limit of {max} characters.",
+      "INSTRUCTIONS_SAVE": "Save instructions",
+      "INSTRUCTIONS_RESET": "Back to default",
+      "INSTRUCTIONS_FIXED": "It follows fixed rules without the AI, so it has no custom instructions."
     },
     "ACTIVITY": {
       "TITLE": "Activity log",
@@ -130,7 +144,8 @@
         "PROPOSAL": "Proposal",
         "ACTION": "Action",
         "NOTE": "Note in the conversation",
-        "SCHEDULE": "Schedule"
+        "SCHEDULE": "Schedule",
+        "SETTINGS": "Settings"
       },
       "STATUSES": {
         "DONE": "Done",

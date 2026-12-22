@@ -35,6 +35,14 @@ RSpec.describe 'CRM AI team schedules API', type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  it 'never schedules the Auditor, which is not asked in the Central' do
+    post path, params: { agent_kind: 'auditor', prompt: 'Avalie ontem' }, headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.parsed_body['message']).to include('Auditor')
+    expect(CrmAiTeamSchedule.count).to eq(0)
+  end
+
   it 'limits the schedules of each person' do
     CrmAiTeamSchedule::MAX_PER_USER.times { |i| CrmAiTeamSchedule.create!(account: account, user: admin, agent_kind: 'analyst', prompt: "P#{i}") }
 

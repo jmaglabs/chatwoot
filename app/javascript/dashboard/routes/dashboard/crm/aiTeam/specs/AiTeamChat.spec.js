@@ -178,6 +178,15 @@ describe('AiTeamChat', () => {
     expect(texts).not.toContain('O que os clientes mais perguntam?');
   });
 
+  it('never offers the Auditor, who does not answer in the chat', async () => {
+    const wrapper = await mountChat({}, [
+      analyst({ kind: 'auditor', chat: false }),
+    ]);
+    expect(wrapper.find('[data-testid="ai-team-no-agents"]').exists()).toBe(
+      true
+    );
+  });
+
   describe('with an answer of the Organizador', () => {
     // Fictional records only.
     const tidy = () => ({
