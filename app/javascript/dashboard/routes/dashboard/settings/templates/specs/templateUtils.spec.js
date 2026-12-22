@@ -1,5 +1,5 @@
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
-import { groupTemplates } from '../templateUtils';
+import { formatTemplateDate, groupTemplates } from '../templateUtils';
 
 const whatsappInbox = ({
   id,
@@ -142,5 +142,19 @@ describe('#groupTemplates', () => {
       '[{"type":"BODY","text":"First body"}]',
       '[{"type":"BODY","text":"Second body"}]',
     ]);
+  });
+});
+
+describe('formatTemplateDate', () => {
+  // The "Last sync attempt" date follows the app language, not the browser one.
+  it('writes the date in the app language', () => {
+    const date = '2026-12-21T15:00:00Z';
+
+    expect(formatTemplateDate(date, 'pt_BR')).toBe('21 de dez. de 2026');
+    expect(formatTemplateDate(date, 'en')).toBe('Dec 21, 2026');
+  });
+
+  it('shows a dash without a date', () => {
+    expect(formatTemplateDate(null, 'pt_BR')).toBe('—');
   });
 });

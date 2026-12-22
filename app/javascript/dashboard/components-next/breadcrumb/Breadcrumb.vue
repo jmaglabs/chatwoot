@@ -23,7 +23,7 @@ const onClick = (item, index) => {
 <template>
   <nav
     :aria-label="t('BREADCRUMB.ARIA_LABEL')"
-    class="flex items-center h-8 min-w-0"
+    class="flex items-center min-h-8 min-w-0"
   >
     <ol class="flex items-center mb-0 min-w-0">
       <li
@@ -48,17 +48,17 @@ const onClick = (item, index) => {
         </button>
 
         <!-- The last breadcrumb item is plain text -->
-        <span
-          v-else
-          class="inline-flex items-center gap-1 text-sm truncate min-w-0"
-        >
+        <span v-else class="inline-flex items-center gap-1 text-sm min-w-0">
           <EmojiIcon
             v-if="item.emoji"
             :value="item.emoji"
             :color="item.iconColor"
             class="flex-shrink-0 size-4"
           />
-          <span class="truncate text-n-slate-12">{{ item.label }}</span>
+          <!-- The current page name wraps instead of being cut on narrow screens. -->
+          <span class="min-w-0 text-n-slate-12 [overflow-wrap:anywhere]">
+            {{ item.label }}
+          </span>
         </span>
       </li>
     </ol>

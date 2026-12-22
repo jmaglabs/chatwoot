@@ -54,17 +54,17 @@ const targetInboxLabel = computed(() => {
 
 <template>
   <div
-    class="flex items-center flex-1 w-full gap-3 px-4 py-3 overflow-y-visible"
+    class="relative flex flex-wrap items-center flex-1 w-full gap-x-3 gap-y-1 px-4 py-3 overflow-y-visible"
   >
     <label class="mb-0.5 text-sm font-medium text-n-slate-11 whitespace-nowrap">
       {{ t('COMPOSE_NEW_CONVERSATION.FORM.INBOX_SELECTOR.LABEL') }}
     </label>
     <div
       v-if="targetInbox"
-      class="flex items-center gap-1.5 rounded-md bg-n-alpha-2 truncate h-7 min-w-0"
+      class="flex items-center gap-1.5 rounded-md bg-n-alpha-2 min-h-7 py-0.5 min-w-0"
       :class="removable ? 'ltr:pl-3 rtl:pr-3 ltr:pr-1 rtl:pl-1' : 'px-3'"
     >
-      <span class="text-sm truncate text-n-slate-12">
+      <span class="min-w-0 text-sm text-n-slate-12 [overflow-wrap:anywhere]">
         {{ targetInboxLabel }}
       </span>
       <Button
@@ -80,7 +80,7 @@ const targetInboxLabel = computed(() => {
     <div
       v-else
       v-on-click-outside="() => emit('toggleDropdown', false)"
-      class="relative flex items-center h-7"
+      class="flex items-center h-7"
     >
       <Spinner v-if="isFetchingInboxes" :size="16" />
       <Button
@@ -96,7 +96,8 @@ const targetInboxLabel = computed(() => {
       <DropdownMenu
         v-if="contactableInboxesList?.length > 0 && showInboxesDropdown"
         :menu-items="contactableInboxesList"
-        class="ltr:left-0 rtl:right-0 z-[100] top-8 max-h-56 w-fit max-w-sm dark:!outline-n-slate-5"
+        wrap-labels
+        class="ltr:left-4 rtl:right-4 z-[100] top-full -mt-2 max-h-56 w-fit max-w-[min(24rem,calc(100%-2rem))] dark:!outline-n-slate-5"
         @action="emit('handleInboxAction', $event)"
       />
     </div>
