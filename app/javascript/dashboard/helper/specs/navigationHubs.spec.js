@@ -10,7 +10,15 @@ import ptBR from '../../i18n/locale/pt_BR/navHub.json';
 
 describe('navigationHubs', () => {
   it('only accepts the known hubs', () => {
-    expect(NAV_HUBS).toEqual(['service', 'crm', 'ai', 'analysis', 'settings']);
+    expect(NAV_HUBS).toEqual([
+      'service',
+      'crm',
+      'marketing',
+      'ai',
+      'analysis',
+      'settings',
+    ]);
+    expect(isNavHub('marketing')).toBe(true);
     expect(isNavHub('crm')).toBe(true);
     expect(isNavHub('service')).toBe(true);
     expect(isNavHub('billing')).toBe(false);
@@ -74,11 +82,33 @@ describe('navigationHubs', () => {
     ]);
   });
 
-  it('prepares the sale with Meta and Google Ads, next to the lead rules', () => {
-    const prep = hubSections('crm').find(s => s.section === 'SALES_PREP');
-    const keys = prep.items.map(i => i.key);
-    expect(keys.indexOf('META_CAPI')).toBe(keys.indexOf('LEAD_RULES') + 1);
-    expect(keys.indexOf('GOOGLE_ADS')).toBe(keys.indexOf('META_CAPI') + 1);
+  it('gathers ads, Meta, Google Ads, campaigns and lead capture in Marketing', () => {
+    expect(
+      hubSections('marketing').map(({ section, items }) => [
+        section,
+        items.map(i => i.key),
+      ])
+    ).toEqual([
+      ['MARKETING_ADS', ['ADS', 'META_CAPI', 'GOOGLE_ADS']],
+      [
+        'MARKETING_CAMPAIGNS',
+        [
+          'CAMPAIGNS',
+          'CAMPAIGNS_LIVE_CHAT',
+          'CAMPAIGNS_SMS',
+          'CRM_CAMPAIGNS',
+          'WHATSAPP_TEMPLATES',
+        ],
+      ],
+      ['MARKETING_CAPTURE', ['LEAD_SOURCES', 'WHATSAPP_FLOWS', 'HELP_CENTER']],
+    ]);
+    // Out of the CRM hub, which keeps the sale (the lead sources stay next to
+    // the lead rules, like in the Leads menu).
+    const crm = NAV_HUB_ITEMS.filter(i => i.hub === 'crm').map(i => i.key);
+    ['ADS', 'META_CAPI', 'GOOGLE_ADS', 'CAMPAIGNS', 'CRM_CAMPAIGNS'].forEach(
+      key => expect(crm).not.toContain(key)
+    );
+    expect(crm).toContain('LEAD_SOURCES');
   });
 
   it('lists the routes of a hub, with their detail pages', () => {
@@ -92,8 +122,19 @@ describe('navigationHubs', () => {
     expect(hubRouteNames('settings')).toContain(
       'settings_integrations_webhook'
     );
-    expect(hubRouteNames('crm')).toContain('meta_capi_settings');
-    expect(hubRouteNames('crm')).toContain('google_ads_settings');
+    expect(hubRouteNames('marketing')).toEqual(
+      expect.arrayContaining([
+        'meta_capi_settings',
+        'google_ads_settings',
+        'crm_ad',
+        'campaigns_whatsapp_analytics',
+        'portals_index',
+        'settings_whatsapp_flows',
+      ])
+    );
+    // Listed in two hubs, lit by the first one only.
+    expect(hubRouteNames('marketing')).not.toContain('settings_templates');
+    expect(hubRouteNames('marketing')).not.toContain('crm_lead_sources');
   });
 
   it('keeps Integrations lit on the Serper.dev, contact lookup and weather pages', () => {
