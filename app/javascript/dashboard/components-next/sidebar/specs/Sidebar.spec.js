@@ -44,6 +44,9 @@ const ROUTES = {
   crm_attendance: EVERYONE,
   twilio_dialer: EVERYONE,
   call_log: EVERYONE,
+  crm_ai_team: REPORTS,
+  crm_ai_team_settings: ADMIN,
+  crm_ai_team_activity: REPORTS,
   crm_ai_agents_index: ADMIN,
   crm_ai_routers_index: ADMIN,
   crm_ai_tools_index: ADMIN,
@@ -85,6 +88,9 @@ const FLAGS = {
   inbox_view: 'inbox_hub',
   webmail_dashboard: 'webmail',
   twilio_dialer: 'channel_twilio',
+  crm_ai_team: 'ai_agents',
+  crm_ai_team_settings: 'ai_agents',
+  crm_ai_team_activity: 'ai_agents',
   crm_ai_agents_index: 'ai_agents',
   crm_ai_routers_index: 'ai_agents',
   crm_ai_tools_index: 'ai_agents',
@@ -261,6 +267,7 @@ describe('Sidebar sections', () => {
       'Portals',
     ]);
     expect(itemsOf(wrapper, 'ai')).toEqual([
+      'CRM AI Team',
       'CRM AI Agents',
       'CRM AI Routers',
       'CRM Chatbots',

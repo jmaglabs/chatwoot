@@ -49,7 +49,7 @@ const PENDING_REFRESH_MS = 30 * 1000;
 const store = useStore();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const inboxes = useMapGetter('inboxes/getInboxes');
 const templates = ref([]);
@@ -428,7 +428,7 @@ onBeforeUnmount(stopRefresh);
           <span class="text-xs text-n-slate-10">
             {{
               $t('WHATSAPP_TEMPLATE_MGMT.LAST_SYNC_ATTEMPT', {
-                date: formatTemplateDate(lastSyncAttemptAt),
+                date: formatTemplateDate(lastSyncAttemptAt, locale),
               })
             }}
           </span>

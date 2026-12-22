@@ -1020,6 +1020,61 @@ en:
       name_blank: 'Enter a name for the access, for example Claude.'
       name_long: 'The name can have up to 60 characters.'
       too_many: 'An account can have up to %{max} accesses. Revoke one you no longer use.'
+  crm_ai_team:
+    periods:
+      yesterday: 'yesterday'
+      today: 'today'
+      this_week: 'this week'
+      last_7_days: 'the last 7 days'
+      this_month: 'this month'
+      last_month: 'last month'
+      last_90_days: 'the last 90 days'
+      last_30_days: 'the last 30 days'
+    agents:
+      analyst: 'Analyst'
+      prospector: 'Prospector'
+      qualifier: 'Qualifier'
+      supervisor: 'Service supervisor'
+      organizer: 'CRM organizer'
+      trainer: 'Trainer'
+      assistant: 'Conversation assistant'
+    unusable:
+      unknown_agent: 'This AI team agent does not exist.'
+      coming_soon: '%{agent} is not available yet. For now you can ask the Analyst about the numbers of the account.'
+      agent_off: '%{agent} is switched off for this account. An administrator can switch it on in Settings > AI team.'
+      not_allowed: 'Your role does not allow you to ask %{agent}. Ask an administrator if you need it.'
+    errors:
+      question_blank: 'Write a question.'
+      question_long: 'The question can have at most %{count} characters.'
+      too_many_schedules: 'You can have at most %{count} daily schedules. Turn one off to add another.'
+      not_allowed: 'Your role does not allow this.'
+    actions:
+      open_reports: 'Open reports'
+      schedule_daily: 'Schedule every day at %{hour}:00'
+    schedule:
+      header: 'Daily schedule (%{hour}:00)'
+    analyst:
+      fallback:
+        title: '**Main numbers for %{period}**'
+        conversations: '- Conversations: **%{created}** new (previous period: %{previous}), **%{resolved}** resolved'
+        open_now: '- Now: %{open} open, %{pending} pending, %{unassigned} open without anyone assigned'
+        messages: '- Messages: %{received} received, %{sent} sent'
+        first_response: '- Average first response: %{minutes} min'
+        leads: '- Leads: %{new} new, %{customers} became customers, %{lost} lost'
+        ai: '- AI agents: %{turns} answers, %{handoffs} conversations passed to people'
+        why:
+          disabled: 'The AI of the account is switched off, so these are the numbers without a written analysis.'
+          provider_missing: 'No AI key is set up yet (Settings > AI agents), so these are the numbers without a written analysis.'
+          over_budget: 'The monthly AI limit of the account was reached, so these are the numbers without a written analysis.'
+          failed: 'The AI did not answer this time, so these are the numbers without a written analysis. Try again in a moment.'
+    note:
+      default_question: 'Summarize this conversation and suggest the next step.'
+      header: '🤖 **AI team** (asked by %{name}, only the team sees this note)'
+      blocked:
+        disabled: 'The AI of the account is switched off, so I cannot answer here.'
+        provider_missing: 'No AI key is set up yet (Settings > AI agents), so I cannot answer here.'
+        over_budget: 'The monthly AI limit of the account was reached, so I cannot answer here.'
+        failed: 'The AI did not answer this time. Try again in a moment.'
   crm_ai_agents:
     errors:
       name_blank: 'Enter a name for the AI agent.'
@@ -1263,6 +1318,12 @@ en:
       goal_taken: 'There is already a goal for this seller, funnel and month.'
       funnel_not_found: 'Funnel not found.'
       user_not_in_account: 'This person is not part of the account.'
+  crm_lead_views:
+    errors:
+      name_blank: 'Give the view a name.'
+      name_too_long: 'The name of the view can have up to 60 characters.'
+      filters_invalid: 'The view has a filter that no longer exists.'
+      too_many: 'You can save up to %{count} views.'
   crm_leads:
     errors:
       name_blank: 'Enter a name for the rule.'

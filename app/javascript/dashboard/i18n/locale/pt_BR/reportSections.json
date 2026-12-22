@@ -127,7 +127,21 @@
         "REMOVED_SOURCE": "Fonte removida",
         "EMPTY_RULE": "Nenhum lead veio de regras neste período.",
         "EMPTY_SOURCE": "Nenhum lead veio de fontes neste período.",
-        "OPEN_LEADS": "Abrir Leads"
+        "OPEN_LEADS": "Abrir Leads",
+        "CUSTOMERS": "Viraram clientes",
+        "ORIGIN_PROSPECTOR": "De prospecção",
+        "ORIGIN_CUSTOMERS": "{count} virou cliente | {count} viraram clientes"
+      },
+      "PIPELINE": {
+        "TITLE": "Leads abertos agora",
+        "OPEN": "Leads abertos",
+        "OVERDUE": "Próximo passo atrasado",
+        "OVERDUE_HINT": "precisam de contato",
+        "WITHOUT_NEXT_STEP": "Sem próximo passo",
+        "ESTIMATED": "Valor estimado",
+        "ESTIMATED_HINT": "soma do valor estimado na ficha",
+        "CLOSING": "Fecham em 30 dias",
+        "CLOSING_HINT": "pela previsão de fechamento"
       },
       "ADS": {
         "TITLE": "Anúncios",

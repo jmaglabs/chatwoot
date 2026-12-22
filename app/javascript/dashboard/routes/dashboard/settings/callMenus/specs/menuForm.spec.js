@@ -1,10 +1,13 @@
 import {
+  audioProblem,
   buildPayload,
   emptyForm,
   emptyOption,
   formFromMenu,
+  forwardsOut,
   MAX_STEPS,
   nextDigit,
+  normalizeNumber,
   pressKey,
   serverErrorCode,
   startSimulation,
@@ -71,10 +74,52 @@ describe('menuForm', () => {
           action: 'team',
           target_id: 7,
           message: '',
+          number: '',
         },
       ],
-      fallback: { action: 'inbox', target_id: null, message: '' },
+      fallback: { action: 'inbox', target_id: null, message: '', number: '' },
     });
+  });
+
+  it('checks the external number and keeps the voicemail prompt', () => {
+    const form = validForm();
+    const forward = option('2', 'forward', { number: '11 99999-0000' });
+    const voicemail = option('3', 'voicemail', { message: ' Deixe o recado ' });
+    form.options.push(forward, voicemail);
+    expect(validateForm(form)).toEqual({
+      [`options.${forward.key}.number`]: 'NUMBER',
+    });
+    expect(forwardsOut(form)).toBe(true);
+
+    forward.number = '+55 (11) 99999-0000';
+    expect(validateForm(form)).toEqual({});
+    const [, sentForward, sentVoicemail] = buildPayload(form).options;
+    expect(sentForward).toMatchObject({
+      action: 'forward',
+      number: '+5511999990000',
+      message: '',
+    });
+    expect(sentVoicemail).toMatchObject({
+      action: 'voicemail',
+      message: 'Deixe o recado',
+      number: '',
+    });
+    expect(forwardsOut(validForm())).toBe(false);
+  });
+
+  it('normalizes numbers like the server', () => {
+    expect(normalizeNumber(' +1 (415) 555-0100 ')).toBe('+14155550100');
+    expect(normalizeNumber('011 9999')).toBe('0119999');
+  });
+
+  it('accepts only mp3 or wav up to 5 MB', () => {
+    const file = (type, size) => ({ type, size });
+    expect(audioProblem(file('audio/mpeg', 1000))).toBeNull();
+    expect(audioProblem(file('audio/wav', 1000))).toBeNull();
+    expect(audioProblem(file('video/mp4', 1000))).toBe('AUDIO_TYPE');
+    expect(audioProblem(file('audio/mpeg', 6 * 1024 * 1024))).toBe(
+      'AUDIO_SIZE'
+    );
   });
 
   it('names each wrong field', () => {
@@ -125,6 +170,7 @@ describe('menuForm', () => {
   it('maps the server codes', () => {
     expect(serverErrorCode(['name.taken'])).toBe('NAME_TAKEN');
     expect(serverErrorCode(['options.invalid_team'])).toBe('TARGET_GONE');
+    expect(serverErrorCode(['fallback.invalid_number'])).toBe('NUMBER');
     expect(serverErrorCode(['unknown'])).toBeNull();
   });
 });
@@ -198,6 +244,35 @@ describe('menu simulator', () => {
     expect(pressKey(startSimulation(main), '2', ctx).lines.at(-1).key).toBe(
       'RINGS_INBOX_TARGET_MISSING'
     );
+  });
+
+  it('plays the own recording, records a voicemail and forwards', () => {
+    const main = menu(
+      1,
+      [
+        { digit: '1', label: 'Recado', action: 'voicemail', message: '' },
+        {
+          digit: '2',
+          label: 'Fora',
+          action: 'forward',
+          number: '+5511999990000',
+        },
+        { digit: '3', label: 'Ruim', action: 'forward', number: '119' },
+      ],
+      { greeting_audio: { filename: 'saudacao.mp3' } }
+    );
+    const ctx = ctxFor([main]);
+    const start = startSimulation(main);
+    expect(start.lines[0]).toMatchObject({
+      key: 'PLAYS',
+      params: { name: 'saudacao.mp3' },
+    });
+    expect(pressKey(start, '1', ctx).lines.at(-1).key).toBe('VOICEMAIL');
+    expect(pressKey(start, '2', ctx).lines.at(-1)).toMatchObject({
+      key: 'FORWARD',
+      params: { number: '+5511999990000' },
+    });
+    expect(pressKey(start, '3', ctx).lines.at(-1).key).toBe('RINGS_INBOX');
   });
 
   it('ignores keys after the end', () => {

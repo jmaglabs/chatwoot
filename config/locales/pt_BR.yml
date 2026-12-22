@@ -1043,6 +1043,61 @@ pt_BR:
       name_blank: 'Dê um nome ao acesso, por exemplo Claude.'
       name_long: 'O nome pode ter até 60 caracteres.'
       too_many: 'A conta pode ter até %{max} acessos. Revogue um que você não usa mais.'
+  crm_ai_team:
+    periods:
+      yesterday: 'ontem'
+      today: 'hoje'
+      this_week: 'esta semana'
+      last_7_days: 'os últimos 7 dias'
+      this_month: 'este mês'
+      last_month: 'o mês passado'
+      last_90_days: 'os últimos 90 dias'
+      last_30_days: 'os últimos 30 dias'
+    agents:
+      analyst: 'Analista'
+      prospector: 'Prospector'
+      qualifier: 'Qualificador'
+      supervisor: 'Supervisor do atendimento'
+      organizer: 'Organizador do CRM'
+      trainer: 'Treinador'
+      assistant: 'Assistente da conversa'
+    unusable:
+      unknown_agent: 'Este agente da Equipe de IA não existe.'
+      coming_soon: '%{agent} ainda não está disponível. Por enquanto, pergunte ao Analista sobre os números da conta.'
+      agent_off: '%{agent} está desligado nesta conta. Um administrador pode ligar em Configurações > Equipe de IA.'
+      not_allowed: 'Sua função não permite perguntar ao %{agent}. Peça a um administrador, se precisar.'
+    errors:
+      question_blank: 'Escreva uma pergunta.'
+      question_long: 'A pergunta pode ter no máximo %{count} caracteres.'
+      too_many_schedules: 'Você pode ter no máximo %{count} agendamentos diários. Desligue um para criar outro.'
+      not_allowed: 'Sua função não permite isso.'
+    actions:
+      open_reports: 'Abrir relatórios'
+      schedule_daily: 'Agendar todo dia às %{hour}h'
+    schedule:
+      header: 'Agendamento diário (%{hour}h)'
+    analyst:
+      fallback:
+        title: '**Números principais de %{period}**'
+        conversations: '- Conversas: **%{created}** novas (período anterior: %{previous}), **%{resolved}** resolvidas'
+        open_now: '- Agora: %{open} abertas, %{pending} pendentes, %{unassigned} abertas sem ninguém atribuído'
+        messages: '- Mensagens: %{received} recebidas, %{sent} enviadas'
+        first_response: '- Primeira resposta média: %{minutes} min'
+        leads: '- Leads: %{new} novos, %{customers} viraram clientes, %{lost} perdidos'
+        ai: '- Agentes de IA: %{turns} respostas, %{handoffs} conversas passadas para pessoas'
+        why:
+          disabled: 'A IA da conta está desligada, então estes são os números sem análise escrita.'
+          provider_missing: 'Ainda não há chave de IA configurada (Configurações > Agentes de IA), então estes são os números sem análise escrita.'
+          over_budget: 'O limite mensal de IA da conta foi atingido, então estes são os números sem análise escrita.'
+          failed: 'A IA não respondeu desta vez, então estes são os números sem análise escrita. Tente de novo daqui a pouco.'
+    note:
+      default_question: 'Resuma esta conversa e sugira o próximo passo.'
+      header: '🤖 **Equipe de IA** (pedido de %{name}, só a equipe vê esta nota)'
+      blocked:
+        disabled: 'A IA da conta está desligada, então não consigo responder aqui.'
+        provider_missing: 'Ainda não há chave de IA configurada (Configurações > Agentes de IA), então não consigo responder aqui.'
+        over_budget: 'O limite mensal de IA da conta foi atingido, então não consigo responder aqui.'
+        failed: 'A IA não respondeu desta vez. Tente de novo daqui a pouco.'
   crm_ai_agents:
     errors:
       name_blank: 'Informe um nome para o agente de IA.'
@@ -1286,6 +1341,12 @@ pt_BR:
       goal_taken: 'Já existe uma meta para este vendedor, funil e mês.'
       funnel_not_found: 'Funil não encontrado.'
       user_not_in_account: 'Esta pessoa não faz parte da conta.'
+  crm_lead_views:
+    errors:
+      name_blank: 'Dê um nome para a visão.'
+      name_too_long: 'O nome da visão pode ter até 60 caracteres.'
+      filters_invalid: 'A visão tem um filtro que não existe mais.'
+      too_many: 'Você pode salvar até %{count} visões.'
   crm_leads:
     errors:
       name_blank: 'Informe um nome para a regra.'
