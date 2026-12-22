@@ -141,6 +141,24 @@ RSpec.describe Attachment do
       end
     end
 
+    context 'when attachment is a location' do
+      it 'sends only the name and the address of the place' do
+        attachment = message.attachments.create!(
+          account_id: message.account_id, file_type: :location, coordinates_lat: -23.5, coordinates_long: -46.6,
+          fallback_title: 'Padaria, Rua A', meta: { name: 'Padaria', address: 'Rua A', other: 'x' }
+        )
+        expect(attachment.push_event_data).to include(
+          coordinates_lat: -23.5, coordinates_long: -46.6, fallback_title: 'Padaria, Rua A',
+          meta: { 'name' => 'Padaria', 'address' => 'Rua A' }
+        )
+      end
+
+      it 'sends an empty meta for a location that came from a channel' do
+        attachment = message.attachments.create!(account_id: message.account_id, file_type: :location, coordinates_lat: 1, coordinates_long: 2)
+        expect(attachment.push_event_data[:meta]).to eq({})
+      end
+    end
+
     context 'when meta is used with other file types' do
       let(:image_attachment) do
         attachment = message.attachments.new(
