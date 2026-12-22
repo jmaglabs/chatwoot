@@ -23,12 +23,22 @@ import {
   useTwilioVoiceOrigins,
 } from 'dashboard/composables/useTwilioVoiceCall';
 import TwilioDialpad from './TwilioDialpad.vue';
+import {
+  DEFAULT_COUNTRY,
+  countryOfNumber,
+  countryOptions,
+  dialDigitsOf,
+  exampleNumber,
+  fullNumber,
+  nationalOf,
+  splitInternational,
+} from './dialerCountries';
 
 // Discador: the agent types any number and calls it from one of their
 // "Ligação (Twilio)" inboxes. The server decides caller ID, rules and
 // permissions (preflight); the browser only picks inbox and number. The call
 // goes on in TwilioVoiceCallWidget and is listed in Ligações.
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { isDialerOn } = useTwilioDialer();
 const { state: callState, dial } = useTwilioVoiceCall();
 const { origins, loadOrigins } = useTwilioVoiceOrigins();
@@ -45,10 +55,15 @@ const backspaceButton = useTemplateRef('backspaceButton');
 
 const originsLoaded = ref(false);
 const originId = ref(null);
-// Digits only: every number is international, so the + is fixed on the screen.
-// It stays here until somebody answers, so closing the window or a call that
-// fails does not lose what was typed.
+// The number without the country code, digits only; the code comes from the
+// country picked beside it. It stays here until somebody answers, so closing
+// the window or a call that fails does not lose what was typed.
 const digits = ref('');
+const countryId = ref(DEFAULT_COUNTRY);
+// A code typed by hand after a + ("+4"), until it names a country ("+44").
+const codeTyped = ref('');
+// Picked by the person (or by a number with +): a change of inbox keeps it.
+const countryChosen = ref(false);
 const lastDialed = ref('');
 const preflight = ref(null);
 const checking = ref(false);
@@ -61,7 +76,16 @@ const endFailed = ref(false);
 const selectedOrigin = computed(() =>
   origins.value.find(origin => origin.id === originId.value)
 );
-const isComplete = computed(() => digits.value.length >= MIN_DIGITS);
+const countries = computed(() => countryOptions(locale?.value));
+const country = computed(() =>
+  countries.value.find(option => option.id === countryId.value)
+);
+const placeholder = computed(() => exampleNumber(countryId.value));
+// The number that is checked and called: code + number, as E.164.
+const typedNumber = computed(() => fullNumber(digits.value, countryId.value));
+const isComplete = computed(
+  () => typedNumber.value.replace(/\D/g, '').length >= MIN_DIGITS
+);
 // A call of this agent that is not in this tab (another tab or device), or one the server still
 // counts as live. The agent sees with whom and can end it here.
 const otherCall = computed(
@@ -71,10 +95,12 @@ const busy = computed(() => !!callState.active || !!otherCall.value);
 const otherCallName = computed(
   () => otherCall.value?.contact?.name || otherCall.value?.to_number || ''
 );
-// The server completes the number (a Brazilian one without +55): the agent sees what is called.
+// When the number called is not just code + what was typed (a trunk 0, or the
+// code typed again), the agent sees what is called.
 const finalNumber = computed(() => {
   const number = preflight.value?.number;
-  return number && number !== `+${digits.value}` ? number : '';
+  const asTyped = `+${dialDigitsOf(countryId.value)}${digits.value}`;
+  return number && number !== asTyped ? number : '';
 });
 
 const blockedText = computed(() => {
@@ -119,7 +145,7 @@ const runCheck = async ({ quiet = false } = {}) => {
   try {
     const { data } = await TwilioVoiceCallsAPI.preflight({
       inboxId: originId.value,
-      to: `+${digits.value}`,
+      to: typedNumber.value,
     });
     if (check === lastCheck) preflight.value = data;
   } catch {
@@ -190,23 +216,61 @@ const endOtherCall = async () => {
   }
 };
 
-watch([digits, originId], () => {
+// Without a choice, the country is the one of the inbox that calls.
+watch(
+  () => countryOfNumber(selectedOrigin.value?.phone_number),
+  id => {
+    if (!countryChosen.value) countryId.value = id || DEFAULT_COUNTRY;
+  },
+  { immediate: true }
+);
+
+const pickCountry = ({ target }) => {
+  countryId.value = target.value;
+  countryChosen.value = true;
+};
+
+// A full number (+...) also sets the country.
+const setInternational = value => {
+  const split = splitInternational(value);
+  if (!split) return false;
+  countryId.value = split.countryId;
+  countryChosen.value = true;
+  codeTyped.value = '';
+  digits.value = onlyDigits(split.national);
+  return true;
+};
+
+// What the field shows: the code being typed, or the number.
+const shownNumber = computed(() => codeTyped.value || digits.value);
+
+const applyTyped = value => {
+  const typed = String(value).trim();
+  if (typed.startsWith('+')) {
+    if (setInternational(typed)) return;
+    // No code has fewer digits than this: wait for the next one.
+    codeTyped.value = `+${onlyDigits(typed).slice(0, 3)}`;
+    digits.value = '';
+    return;
+  }
+  codeTyped.value = '';
+  digits.value = onlyDigits(typed);
+};
+
+watch([digits, originId, countryId], () => {
   dialError.value = '';
   checkNumber();
 });
 
 const onInput = ({ target }) => {
-  digits.value = onlyDigits(target.value);
-  // What was typed may leave the number as it was: letters, spaces, the +.
-  if (target.value !== digits.value) target.value = digits.value;
+  applyTyped(target.value);
+  // What was typed may leave the field as it was: letters, spaces.
+  if (target.value !== shownNumber.value) target.value = shownNumber.value;
 };
-const pressKey = key => {
-  digits.value = onlyDigits(`${digits.value}${key}`);
-};
-const backspace = () => {
-  digits.value = digits.value.slice(0, -1);
-};
+const pressKey = key => applyTyped(`${shownNumber.value}${key}`);
+const backspace = () => applyTyped(shownNumber.value.slice(0, -1));
 const clearNumber = () => {
+  codeTyped.value = '';
   digits.value = '';
 };
 // Holding it clears everything, as on a phone.
@@ -219,8 +283,13 @@ const pickOrigin = inboxId => {
 };
 
 const show = async ({ inboxId, number } = {}) => {
-  if (number) digits.value = onlyDigits(number);
   pickOrigin(inboxId);
+  if (number) {
+    codeTyped.value = '';
+    const isFull = String(number).trim().startsWith('+');
+    if (!(isFull && setInternational(number)))
+      digits.value = onlyDigits(nationalOf(number, countryId.value));
+  }
   dialogRef.value?.open();
   isOpen.value = true;
   // The state of the line changes while the window is closed.
@@ -241,7 +310,7 @@ const startCall = async () => {
   }
   if (!canCall.value) return;
   const inboxId = originId.value;
-  const to = preflight.value.number || `+${digits.value}`;
+  const to = preflight.value.number || typedNumber.value;
   lastDialed.value = digits.value;
   dialogRef.value?.close();
   isOpen.value = false;
@@ -343,41 +412,75 @@ onMounted(() => {
           >
             {{ t('TWILIO_VOICE_CALL.DIALER.NUMBER') }}
           </label>
-          <div class="relative flex items-center">
-            <span
-              aria-hidden="true"
-              class="absolute text-lg pointer-events-none start-3 text-n-slate-11"
+          <div class="flex items-stretch min-w-0 gap-1.5">
+            <!-- The native select opens the system list (with search by typing on a
+                 computer); over it, only the flag and the code fit on a phone. -->
+            <div
+              class="relative flex items-center gap-1 px-2 rounded-lg shrink-0 outline outline-1 outline-offset-[-1px] outline-n-weak bg-n-alpha-black2 hover:outline-n-slate-6 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-n-brand"
+              data-test-id="twilio-dialer-country-chip"
             >
-              {{ t('TWILIO_VOICE_CALL.DIALER.PLUS') }}
-            </span>
-            <input
-              id="twilio-dialer-number"
-              ref="numberInput"
-              :value="digits"
-              type="tel"
-              inputmode="tel"
-              autocomplete="off"
-              aria-describedby="twilio-dialer-status"
-              :placeholder="t('TWILIO_VOICE_CALL.DIALER.NUMBER_PLACEHOLDER')"
-              class="!mb-0 w-full !ps-7 !pe-11 !text-lg tabular-nums"
-              data-test-id="twilio-dialer-number"
-              @input="onInput"
-            />
-            <NextButton
-              v-if="digits"
-              ref="backspaceButton"
-              type="button"
-              icon="i-lucide-delete"
-              :aria-label="t('TWILIO_VOICE_CALL.DIALER.BACKSPACE')"
-              :title="t('TWILIO_VOICE_CALL.DIALER.BACKSPACE')"
-              color="slate"
-              size="sm"
-              variant="ghost"
-              class="absolute end-1"
-              data-test-id="twilio-dialer-backspace"
-              @mousedown.prevent
-              @click="backspace"
-            />
+              <span aria-hidden="true" class="text-lg leading-none">
+                {{ country?.emoji }}
+              </span>
+              <span
+                aria-hidden="true"
+                class="text-base tabular-nums text-n-slate-12"
+                data-test-id="twilio-dialer-dial-code"
+              >
+                {{ country?.dialCode }}
+              </span>
+              <span
+                aria-hidden="true"
+                class="i-lucide-chevron-down size-3 text-n-slate-11"
+              />
+              <select
+                id="twilio-dialer-country"
+                :value="countryId"
+                :aria-label="t('TWILIO_VOICE_CALL.DIALER.COUNTRY')"
+                :title="t('TWILIO_VOICE_CALL.DIALER.COUNTRY')"
+                class="absolute inset-0 !mb-0 !h-full w-full cursor-pointer opacity-0"
+                data-test-id="twilio-dialer-country"
+                @change="pickCountry"
+              >
+                <option
+                  v-for="option in countries"
+                  :key="option.id"
+                  :value="option.id"
+                >
+                  {{ `${option.emoji} ${option.name} (${option.dialCode})` }}
+                </option>
+              </select>
+            </div>
+            <div class="relative flex items-center flex-1 min-w-0">
+              <input
+                id="twilio-dialer-number"
+                ref="numberInput"
+                :value="shownNumber"
+                type="tel"
+                inputmode="tel"
+                autocomplete="off"
+                aria-describedby="twilio-dialer-status"
+                :placeholder="placeholder"
+                class="!mb-0 w-full !ps-2.5 !pe-9 !text-lg tabular-nums"
+                data-test-id="twilio-dialer-number"
+                @input="onInput"
+              />
+              <NextButton
+                v-if="shownNumber"
+                ref="backspaceButton"
+                type="button"
+                icon="i-lucide-delete"
+                :aria-label="t('TWILIO_VOICE_CALL.DIALER.BACKSPACE')"
+                :title="t('TWILIO_VOICE_CALL.DIALER.BACKSPACE')"
+                color="slate"
+                size="sm"
+                variant="ghost"
+                class="absolute end-1"
+                data-test-id="twilio-dialer-backspace"
+                @mousedown.prevent
+                @click="backspace"
+              />
+            </div>
           </div>
           <!-- One line for the help and for everything the check answers. -->
           <p
