@@ -16,12 +16,18 @@ RSpec.describe Crm::AiTeam::Router do
   end
 
   it 'picks the Criador de agentes for creating or adjusting an AI agent' do
-    expect(described_class.pick('Crie um agente para tirar dúvidas de preço')).to eq('builder')
-    expect(described_class.pick('Ajuste o agente Vendas para ser mais formal')).to eq('builder')
-    expect(described_class.pick('Quero um novo agente de IA')).to eq('builder')
-    expect(described_class.pick('Deixe o agente Vendas mais formal')).to eq('builder')
-    expect(described_class.pick('Quantas conversas cada agente atendeu?')).to eq('analyst')
-    expect(described_class.pick('Monte um relatório por agente')).to eq('analyst')
+    ['Crie um agente para tirar dúvidas de preço', 'Ajuste o agente de atendimento Vendas para ser mais formal',
+     'Quero um novo agente de IA', 'Deixe o agente de IA Vendas mais formal', 'Improve the AI agent Sales'].each do |text|
+      expect(described_class.pick(text)).to eq('builder'), text
+    end
+  end
+
+  it 'keeps questions about the people who attend with the Analista' do
+    ['Quantas conversas cada agente atendeu?', 'Monte um relatório por agente', 'Qual o melhor agente da semana?',
+     'Melhore o tempo de resposta dos agentes', 'Crie um relatório das conversas de cada agente',
+     'Quantos agentes de IA responderam hoje?'].each do |text|
+      expect(described_class.pick(text)).to eq('analyst'), text
+    end
   end
 
   it 'sends anything else to the Analista' do
