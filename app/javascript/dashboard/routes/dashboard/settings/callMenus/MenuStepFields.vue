@@ -2,11 +2,13 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import FieldError from '../templates/components/FieldError.vue';
 import { ACTIONS, FALLBACK_ACTIONS, LIMITS } from './menuForm';
 
-// "What happens" of a key or of the fallback: the action and, when it needs one, the team, person, menu or message.
+// "What happens" of a key or of the fallback: the action and, when it needs one, the team, person, menu, message
+// (also the optional prompt of a voicemail) or external number (with the cost warning).
 // Nothing comes chosen; changing the action clears the target.
 const props = defineProps({
   step: { type: Object, required: true },
@@ -48,6 +50,7 @@ const setAction = action => emit('change', { action, target_id: '' });
 const setTarget = value =>
   emit('change', { target_id: value === '' ? '' : Number(value) });
 const setMessage = message => emit('change', { message });
+const setNumber = number => emit('change', { number });
 </script>
 
 <template>
@@ -137,6 +140,50 @@ const setMessage = message => emit('change', { message });
         :message-type="error('message') ? 'error' : 'info'"
         @update:model-value="setMessage"
       />
+    </div>
+
+    <div v-if="step.action === 'voicemail'" class="flex flex-col gap-1.5">
+      <TextArea
+        :id="`${idPrefix}-voicemail`"
+        :model-value="step.message"
+        :label="t('CALL_MENUS.FORM.VOICEMAIL_PROMPT')"
+        :placeholder="t('CALL_MENUS.FORM.VOICEMAIL_PLACEHOLDER')"
+        :max-length="LIMITS.message"
+        show-character-count
+        auto-height
+        @update:model-value="setMessage"
+      />
+      <p
+        class="mb-0 text-xs break-words text-n-slate-11"
+        data-test-id="call-menu-step-voicemail-help"
+      >
+        {{ t('CALL_MENUS.FORM.VOICEMAIL_HELP') }}
+      </p>
+    </div>
+
+    <div
+      v-if="step.action === 'forward'"
+      class="flex flex-col gap-1.5"
+      :data-has-error="!!error('number')"
+    >
+      <Input
+        :id="`${idPrefix}-number`"
+        :model-value="step.number"
+        type="tel"
+        inputmode="tel"
+        autocomplete="off"
+        :label="t('CALL_MENUS.FORM.NUMBER')"
+        :placeholder="t('CALL_MENUS.FORM.NUMBER_PLACEHOLDER')"
+        :message="error('number')"
+        :message-type="error('number') ? 'error' : 'info'"
+        @update:model-value="setNumber"
+      />
+      <p
+        class="p-2 mb-0 text-xs break-words rounded-lg bg-n-amber-3 text-n-amber-11"
+        data-test-id="call-menu-step-forward-cost"
+      >
+        {{ t('CALL_MENUS.FORM.FORWARD_COST') }}
+      </p>
     </div>
   </div>
 </template>

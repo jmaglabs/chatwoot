@@ -77,7 +77,21 @@
       "CREATED": "Menu created.",
       "SAVED": "Menu saved.",
       "SAVE_ERROR": "Could not save the menu.",
-      "FIX_ERRORS": "Fix the marked fields."
+      "FIX_ERRORS": "Fix the marked fields.",
+      "GREETING_AUDIO": "Own recording (optional)",
+      "GREETING_AUDIO_HELP": "MP3 or WAV file up to {max} MB. With a recording, it plays instead of the text; the greeting text stays as a backup.",
+      "GREETING_AUDIO_PICK": "Choose file",
+      "GREETING_AUDIO_REMOVE": "Remove recording",
+      "GREETING_AUDIO_CURRENT": "Current recording: {name}",
+      "GREETING_AUDIO_PENDING": "Will be uploaded on save: {name}",
+      "GREETING_AUDIO_REMOVING": "The recording will be removed on save.",
+      "GREETING_AUDIO_ERROR": "The menu was saved, but the recording was not uploaded. Try again.",
+      "VOICEMAIL_PROMPT": "Message before the voicemail (optional)",
+      "VOICEMAIL_PLACEHOLDER": "E.g.: Please leave a message after the tone.",
+      "VOICEMAIL_HELP": "The customer records up to 2 minutes after the tone. The voicemail stays in the call, and the missed call notice is sent.",
+      "NUMBER": "External number",
+      "NUMBER_PLACEHOLDER": "+1 415 555 0100",
+      "FORWARD_COST": "Cost: Twilio charges every minute of the call forwarded to this number, on top of the incoming call. If nobody answers, the missed call notice applies."
     },
     "ACTIONS": {
       "inbox": "Ring the whole inbox",
@@ -86,7 +100,9 @@
       "ai": "Pass to the AI",
       "menu": "Open another menu",
       "message": "Say a message and hang up",
-      "repeat": "Repeat the menu"
+      "repeat": "Repeat the menu",
+      "voicemail": "Record a voicemail",
+      "forward": "Forward to an external number"
     },
     "ERRORS": {
       "NAME": "Give the menu a name (up to {max} characters).",
@@ -103,7 +119,10 @@
       "TARGET_AGENT": "Choose the person.",
       "TARGET_MENU": "Choose the menu.",
       "TARGET_GONE": "A chosen team, person or menu no longer exists. Choose another one.",
-      "MESSAGE": "Write the message."
+      "MESSAGE": "Write the message.",
+      "NUMBER": "Use the number with + and the country code, e.g.: +14155550100.",
+      "AUDIO_TYPE": "Use an MP3 or WAV file.",
+      "AUDIO_SIZE": "The file can be up to {max} MB."
     },
     "SIMULATOR": {
       "TITLE": "Preview",
@@ -132,7 +151,11 @@
         "RINGS_INBOX": "Rings everyone in the inbox.",
         "RINGS_INBOX_TOO_MANY_STEPS": "Too many menus in a row: the whole inbox rings so the customer is not stuck.",
         "RINGS_INBOX_MENU_MISSING": "The chosen menu does not exist: the whole inbox rings.",
-        "RINGS_INBOX_TARGET_MISSING": "The chosen team or person does not exist: the whole inbox rings."
+        "RINGS_INBOX_TARGET_MISSING": "The chosen team or person does not exist: the whole inbox rings.",
+        "PLAYS": "Plays the recording \"{name}\".",
+        "VOICEMAIL": "Says \"Please leave a message after the tone\" and records the voicemail.",
+        "VOICEMAIL_SAYS": "Says \"{text}\" and records the voicemail.",
+        "FORWARD": "Forwards to {number} (Twilio charges the minutes)."
       }
     },
     "INBOX": {
@@ -155,6 +178,15 @@
       "AFTER_HOURS_MESSAGE": "After-hours message",
       "AFTER_HOURS_MESSAGE_PLACEHOLDER": "E.g. We are open Monday to Friday, 8am to 6pm.",
       "AFTER_HOURS_MESSAGE_NOTE": "The call is marked as missed and the missed-call notice is sent.",
+      "NO_ANSWER": "If nobody answers",
+      "NO_ANSWER_HELP": "When the call rings to the end and nobody on the team picks up.",
+      "NO_ANSWER_OPTIONS": {
+        "missed": "Missed call, with the missed call notice",
+        "voicemail": "Record a voicemail"
+      },
+      "NO_ANSWER_MESSAGE": "Message before the voicemail (optional)",
+      "NO_ANSWER_MESSAGE_PLACEHOLDER": "E.g.: Nobody can answer right now. Please leave a message after the tone.",
+      "NO_ANSWER_NOTE": "The customer records up to 2 minutes. The voicemail stays in the call, and the missed call notice is still sent.",
       "MANAGE": "Manage menus",
       "NO_MENUS": "No menus yet.",
       "SAVE": "Save inbox menu",
@@ -167,6 +199,16 @@
     },
     "CALL": {
       "CHOSE": "Chose {choice}"
+    },
+    "REPORT": {
+      "TITLE": "By menu option",
+      "NO_CHOICE": "No choice",
+      "CALLS": "Calls",
+      "ANSWERED": "Answered",
+      "MISSED": "Missed",
+      "VOICEMAIL": "Voicemails",
+      "FORWARDED": "Forwarded",
+      "NOTE": "Incoming calls with a call menu, by path of keys. Shows the 20 paths with the most calls."
     }
   }
 }

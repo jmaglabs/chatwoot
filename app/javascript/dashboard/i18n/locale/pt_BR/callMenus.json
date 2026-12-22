@@ -77,7 +77,21 @@
       "CREATED": "Menu criado.",
       "SAVED": "Menu salvo.",
       "SAVE_ERROR": "Não foi possível salvar o menu.",
-      "FIX_ERRORS": "Corrija os campos marcados."
+      "FIX_ERRORS": "Corrija os campos marcados.",
+      "GREETING_AUDIO": "Gravação própria (opcional)",
+      "GREETING_AUDIO_HELP": "Arquivo MP3 ou WAV de até {max} MB. Com gravação, ela toca no lugar do texto; o texto da saudação continua valendo como reserva.",
+      "GREETING_AUDIO_PICK": "Escolher arquivo",
+      "GREETING_AUDIO_REMOVE": "Remover gravação",
+      "GREETING_AUDIO_CURRENT": "Gravação atual: {name}",
+      "GREETING_AUDIO_PENDING": "Será enviada ao salvar: {name}",
+      "GREETING_AUDIO_REMOVING": "A gravação será removida ao salvar.",
+      "GREETING_AUDIO_ERROR": "O menu foi salvo, mas a gravação não foi enviada. Tente de novo.",
+      "VOICEMAIL_PROMPT": "Mensagem antes do recado (opcional)",
+      "VOICEMAIL_PLACEHOLDER": "Ex.: Deixe seu recado depois do sinal.",
+      "VOICEMAIL_HELP": "O cliente grava até 2 minutos depois do sinal. O recado fica na ligação, e o aviso de ligação perdida é enviado.",
+      "NUMBER": "Número externo",
+      "NUMBER_PLACEHOLDER": "+55 11 99999-0000",
+      "FORWARD_COST": "Custo: a Twilio cobra cada minuto da ligação encaminhada para este número, além da ligação recebida. Se ninguém atender, vale o aviso de ligação perdida."
     },
     "ACTIONS": {
       "inbox": "Tocar para a caixa inteira",
@@ -86,7 +100,9 @@
       "ai": "Passar para a IA",
       "menu": "Abrir outro menu",
       "message": "Dizer uma mensagem e desligar",
-      "repeat": "Repetir o menu"
+      "repeat": "Repetir o menu",
+      "voicemail": "Gravar um recado",
+      "forward": "Encaminhar para um número externo"
     },
     "ERRORS": {
       "NAME": "Dê um nome ao menu (até {max} caracteres).",
@@ -103,7 +119,10 @@
       "TARGET_AGENT": "Escolha a pessoa.",
       "TARGET_MENU": "Escolha o menu.",
       "TARGET_GONE": "Uma equipe, pessoa ou menu escolhido não existe mais. Escolha outro.",
-      "MESSAGE": "Escreva a mensagem."
+      "MESSAGE": "Escreva a mensagem.",
+      "NUMBER": "Use o número com + e o código do país, ex.: +5511999990000.",
+      "AUDIO_TYPE": "Use um arquivo MP3 ou WAV.",
+      "AUDIO_SIZE": "O arquivo pode ter até {max} MB."
     },
     "SIMULATOR": {
       "TITLE": "Prévia",
@@ -132,7 +151,11 @@
         "RINGS_INBOX": "Toca para todas as pessoas da caixa.",
         "RINGS_INBOX_TOO_MANY_STEPS": "Menus demais em sequência: toca para a caixa inteira para o cliente não ficar preso.",
         "RINGS_INBOX_MENU_MISSING": "O menu escolhido não existe: toca para a caixa inteira.",
-        "RINGS_INBOX_TARGET_MISSING": "A equipe ou pessoa escolhida não existe: toca para a caixa inteira."
+        "RINGS_INBOX_TARGET_MISSING": "A equipe ou pessoa escolhida não existe: toca para a caixa inteira.",
+        "PLAYS": "Toca a gravação \"{name}\".",
+        "VOICEMAIL": "Diz \"Deixe seu recado após o sinal\" e grava o recado.",
+        "VOICEMAIL_SAYS": "Diz \"{text}\" e grava o recado.",
+        "FORWARD": "Encaminha para {number} (a Twilio cobra os minutos)."
       }
     },
     "INBOX": {
@@ -155,6 +178,15 @@
       "AFTER_HOURS_MESSAGE": "Mensagem fora do horário",
       "AFTER_HOURS_MESSAGE_PLACEHOLDER": "Ex.: Nosso horário é de segunda a sexta, das 8h às 18h.",
       "AFTER_HOURS_MESSAGE_NOTE": "A ligação fica como perdida, e o aviso de ligação perdida é enviado.",
+      "NO_ANSWER": "Se ninguém atender",
+      "NO_ANSWER_HELP": "Quando a ligação toca até o fim e ninguém da equipe atende.",
+      "NO_ANSWER_OPTIONS": {
+        "missed": "Ligação perdida, com o aviso de ligação perdida",
+        "voicemail": "Gravar um recado"
+      },
+      "NO_ANSWER_MESSAGE": "Mensagem antes do recado (opcional)",
+      "NO_ANSWER_MESSAGE_PLACEHOLDER": "Ex.: Ninguém pode atender agora. Deixe seu recado depois do sinal.",
+      "NO_ANSWER_NOTE": "O cliente grava até 2 minutos. O recado fica na ligação, e o aviso de ligação perdida continua sendo enviado.",
       "MANAGE": "Gerenciar menus",
       "NO_MENUS": "Nenhum menu cadastrado ainda.",
       "SAVE": "Salvar menu da caixa",
@@ -167,6 +199,16 @@
     },
     "CALL": {
       "CHOSE": "Escolheu {choice}"
+    },
+    "REPORT": {
+      "TITLE": "Por opção do menu",
+      "NO_CHOICE": "Sem escolha",
+      "CALLS": "Ligações",
+      "ANSWERED": "Atendidas",
+      "MISSED": "Perdidas",
+      "VOICEMAIL": "Recados",
+      "FORWARDED": "Encaminhadas",
+      "NOTE": "Ligações recebidas com menu de atendimento, pelo caminho de teclas. Mostra os 20 caminhos com mais ligações."
     }
   }
 }

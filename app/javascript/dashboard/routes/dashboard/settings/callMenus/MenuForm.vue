@@ -17,6 +17,8 @@ import MenuSimulator from './MenuSimulator.vue';
 import {
   DIGITS,
   LIMITS,
+  MAX_AUDIO_MB,
+  audioProblem,
   buildPayload,
   emptyForm,
   emptyOption,
@@ -49,11 +51,17 @@ const notFound = ref(false);
 const isSaving = ref(false);
 const showErrors = ref(false);
 const serverCode = ref(null);
+// Own recording of the greeting: picked here, uploaded after the menu is saved (it needs the menu id).
+const audioInput = ref(null);
+const audioFile = ref(null);
+const removeAudio = ref(false);
+const audioCode = ref(null);
 
 const PARAMS = {
   NAME: { max: LIMITS.name },
   TIMEOUT: { min: LIMITS.minTimeout, max: LIMITS.maxTimeout },
   ATTEMPTS: { min: LIMITS.minAttempts, max: LIMITS.maxAttempts },
+  AUDIO_SIZE: { max: MAX_AUDIO_MB },
 };
 const errorText = code =>
   code ? t(`CALL_MENUS.ERRORS.${code}`, PARAMS[code] || {}) : '';
@@ -111,11 +119,51 @@ const removeOption = key => {
   form.options = form.options.filter(option => option.key !== key);
 };
 
+const currentAudio = computed(() =>
+  removeAudio.value ? null : form.greeting_audio
+);
+const audioError = computed(() =>
+  audioCode.value
+    ? t(`CALL_MENUS.ERRORS.${audioCode.value}`, PARAMS[audioCode.value] || {})
+    : ''
+);
+const pickAudio = event => {
+  const [file] = event.target.files || [];
+  event.target.value = '';
+  if (!file) return;
+  audioCode.value = audioProblem(file);
+  if (audioCode.value) return;
+  audioFile.value = file;
+  removeAudio.value = false;
+};
+const dropAudio = () => {
+  audioCode.value = null;
+  if (audioFile.value) audioFile.value = null;
+  else removeAudio.value = true;
+};
+
 // The menu as the server would play it: what the preview walks through, even before saving.
 const draftMenu = computed(() => ({
   id: menuId.value,
   ...buildPayload(form),
+  greeting_audio: audioFile.value
+    ? { filename: audioFile.value.name }
+    : currentAudio.value,
 }));
+
+// After the menu is saved: send the new recording or remove the old one. False when that failed.
+const saveAudio = async id => {
+  try {
+    if (audioFile.value)
+      await TwilioVoiceMenusAPI.attachGreetingAudio(id, audioFile.value);
+    else if (removeAudio.value && form.greeting_audio)
+      await TwilioVoiceMenusAPI.removeGreetingAudio(id);
+    return true;
+  } catch (error) {
+    audioCode.value = serverErrorCode(error?.response?.data?.codes) || null;
+    return false;
+  }
+};
 
 const load = async () => {
   isLoading.value = true;
@@ -159,9 +207,20 @@ const submit = async () => {
   isSaving.value = true;
   try {
     const payload = buildPayload(form);
-    if (editing.value)
-      await TwilioVoiceMenusAPI.updateMenu(menuId.value, payload);
-    else await TwilioVoiceMenusAPI.createMenu(payload);
+    const { data } = editing.value
+      ? await TwilioVoiceMenusAPI.updateMenu(menuId.value, payload)
+      : await TwilioVoiceMenusAPI.createMenu(payload);
+    const id = data?.id ?? menuId.value;
+    if (!(await saveAudio(id))) {
+      // The menu is saved; keep the admin here (on the edit screen) to try the recording again.
+      useAlert(t('CALL_MENUS.FORM.GREETING_AUDIO_ERROR'));
+      if (!editing.value && id)
+        router.replace({
+          name: 'settings_call_menus_edit',
+          params: { ...route.params, menuId: id },
+        });
+      return;
+    }
     useAlert(
       t(editing.value ? 'CALL_MENUS.FORM.SAVED' : 'CALL_MENUS.FORM.CREATED')
     );
@@ -252,6 +311,88 @@ onMounted(load);
           <!-- Help below the field, not in TextArea's message line: that line is cut on phones. -->
           <p class="mb-0 text-xs break-words text-n-slate-11">
             {{ t('CALL_MENUS.FORM.GREETING_HELP') }}
+          </p>
+        </div>
+
+        <div
+          class="flex flex-col min-w-0 gap-1.5"
+          data-test-id="call-menu-audio"
+        >
+          <span class="text-sm font-medium text-n-slate-12">
+            {{ t('CALL_MENUS.FORM.GREETING_AUDIO') }}
+          </span>
+          <p class="mb-0 text-xs break-words text-n-slate-11">
+            {{
+              t('CALL_MENUS.FORM.GREETING_AUDIO_HELP', { max: MAX_AUDIO_MB })
+            }}
+          </p>
+          <p
+            v-if="audioFile || currentAudio"
+            class="mb-0 text-sm break-words text-n-slate-12"
+            data-test-id="call-menu-audio-name"
+          >
+            {{
+              audioFile
+                ? t('CALL_MENUS.FORM.GREETING_AUDIO_PENDING', {
+                    name: audioFile.name,
+                  })
+                : t('CALL_MENUS.FORM.GREETING_AUDIO_CURRENT', {
+                    name: currentAudio.filename,
+                  })
+            }}
+          </p>
+          <p
+            v-else-if="removeAudio"
+            class="mb-0 text-sm break-words text-n-amber-11"
+            data-test-id="call-menu-audio-removing"
+          >
+            {{ t('CALL_MENUS.FORM.GREETING_AUDIO_REMOVING') }}
+          </p>
+          <audio
+            v-if="!audioFile && currentAudio?.url"
+            :src="currentAudio.url"
+            controls
+            preload="none"
+            class="w-full max-w-sm"
+          />
+          <div class="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              faded
+              slate
+              sm
+              icon="i-lucide-file-audio"
+              :label="t('CALL_MENUS.FORM.GREETING_AUDIO_PICK')"
+              data-test-id="call-menu-audio-pick"
+              @click="audioInput.click()"
+            />
+            <Button
+              v-if="audioFile || currentAudio"
+              type="button"
+              faded
+              ruby
+              sm
+              icon="i-lucide-trash-2"
+              :label="t('CALL_MENUS.FORM.GREETING_AUDIO_REMOVE')"
+              data-test-id="call-menu-audio-remove"
+              @click="dropAudio"
+            />
+          </div>
+          <input
+            ref="audioInput"
+            type="file"
+            accept="audio/mpeg,audio/wav,.mp3,.wav"
+            class="sr-only"
+            data-test-id="call-menu-audio-input"
+            @change="pickAudio"
+          />
+          <p
+            v-if="audioError"
+            class="mb-0 text-sm break-words text-n-ruby-11"
+            role="alert"
+            data-test-id="call-menu-audio-error"
+          >
+            {{ audioError }}
           </p>
         </div>
 

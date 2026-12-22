@@ -47,8 +47,8 @@ class TwilioVoice::StatusUpdate
     when 'participant-join'
       agent_joined if @params['CallSid'].present? && @params['CallSid'] != @call.customer_call_sid
     when 'conference-end'
-      # The AI took the customer out of the waiting conference to take a message (TwilioVoice::Ai::Message).
-      finish('completed', nil) unless taking_message?
+      # The AI (TwilioVoice::Ai::Message) or the voicemail of the menu took the customer out of the waiting conference.
+      finish('completed', nil) unless moved_out_of_conference?
     end
   end
 
@@ -66,6 +66,10 @@ class TwilioVoice::StatusUpdate
 
   def taking_message?
     @call.agent_id.nil? && @call.details.dig('ai', 'mode') == TwilioVoice::Ai::Setup::MESSAGE_MODE
+  end
+
+  def moved_out_of_conference?
+    taking_message? || (@call.agent_id.nil? && @call.details.dig('menu', 'state') == 'voicemail')
   end
 
   def old_browser_leg?
