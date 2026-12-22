@@ -1,10 +1,10 @@
-# Files of the knowledge base: administrators only, like the articles.
+# Files of the knowledge base: the same people as the articles.
 class CrmKnowledgeFilePolicy < CrmKnowledgeItemPolicy
   def show?
-    administrator?
+    manager?
   end
 
   def download?
-    administrator?
+    manager?
   end
 end

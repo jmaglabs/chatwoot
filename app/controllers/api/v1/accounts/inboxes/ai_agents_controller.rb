@@ -1,6 +1,6 @@
 # Who answers in an inbox, one AI agent or one router, and after how many
 # answers a conversation goes to a person. Takes effect right away.
-# Administrators only.
+# Administrators and the roles with ai_agent_manage, in the inboxes they are in.
 #
 #   PATCH answered_by: { type: 'agent' or 'router', id: } or null for nobody; it
 #         takes the place of who answered before
@@ -31,7 +31,7 @@ class Api::V1::Accounts::Inboxes::AiAgentsController < Api::V1::Accounts::BaseCo
 
   def fetch_inbox
     @inbox = Current.account.inboxes.find(params[:inbox_id])
-    authorize @inbox, :set_agent_bot?
+    authorize @inbox, :ai_agents?
   end
 
   def save_typing_indicator

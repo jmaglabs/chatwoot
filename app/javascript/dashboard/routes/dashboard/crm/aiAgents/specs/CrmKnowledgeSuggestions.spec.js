@@ -3,6 +3,12 @@ import CrmAiAPI from 'dashboard/api/crmAi';
 import CrmKnowledgeSuggestionsAPI from 'dashboard/api/crmKnowledgeSuggestions';
 import CrmKnowledgeSuggestions from '../components/CrmKnowledgeSuggestions.vue';
 
+const adminRole = vi.hoisted(() => ({ value: true }));
+vi.mock('dashboard/composables/useAdmin', async () => {
+  const { computed } = await import('vue');
+  return { useAdmin: () => ({ isAdmin: computed(() => adminRole.value) }) };
+});
+
 const mocks = vi.hoisted(() => ({ alert: vi.fn() }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
@@ -56,6 +62,7 @@ const listResponse = (payload, history = [], enabled = true) => ({
 describe('CrmKnowledgeSuggestions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    adminRole.value = true;
     CrmKnowledgeSuggestionsAPI.get.mockResolvedValue(
       listResponse([
         suggestion(),
@@ -227,6 +234,16 @@ describe('CrmKnowledgeSuggestions', () => {
     expect(wrapper.find('[data-testid="suggestions-empty"]').text()).toBe(
       'CRM_KNOWLEDGE_SUGGESTIONS.EMPTY_ON'
     );
+  });
+
+  it('keeps the learning switch with administrators', async () => {
+    adminRole.value = false;
+    const wrapper = await mountQueue();
+
+    const toggle = wrapper.find('[data-testid="suggestions-toggle"]');
+    expect(toggle.attributes('disabled')).toBeDefined();
+    await toggle.trigger('click');
+    expect(CrmAiAPI.updateSettings).not.toHaveBeenCalled();
   });
 
   it('offers a retry when the queue cannot load', async () => {

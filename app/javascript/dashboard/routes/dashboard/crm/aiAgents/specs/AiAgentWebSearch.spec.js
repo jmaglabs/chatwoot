@@ -9,6 +9,12 @@ import {
 } from '../helpers';
 import { toolStepText } from '../tools';
 
+const adminRole = vi.hoisted(() => ({ value: true }));
+vi.mock('dashboard/composables/useAdmin', async () => {
+  const { computed } = await import('vue');
+  return { useAdmin: () => ({ isAdmin: computed(() => adminRole.value) }) };
+});
+
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
     t: (key, params) =>

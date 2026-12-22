@@ -1,19 +1,23 @@
+# Inbox campaigns. A role with campaign_manage sees and sends only the
+# campaigns of the inboxes the person is in (administrators: all of them).
 class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
   before_action :campaign, except: [:index, :create]
   before_action :check_authorization
   requires_account_module :campaigns
 
   def index
-    @campaigns = Current.account.campaigns
+    @campaigns = account_campaigns
   end
 
   def show; end
 
   def create
+    ensure_inbox_in_reach!(campaign_params[:inbox_id])
     @campaign = Current.account.campaigns.create!(campaign_params)
   end
 
   def update
+    ensure_inbox_in_reach!(campaign_params[:inbox_id]) if campaign_params.key?(:inbox_id)
     @campaign.with_lock do
       if @campaign.one_off? && !@campaign.active?
         render json: { error: 'The campaign has already started' }, status: :unprocessable_entity
@@ -31,7 +35,18 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
   private
 
   def campaign
-    @campaign ||= Current.account.campaigns.find_by!(display_id: params[:id])
+    @campaign ||= account_campaigns.find_by!(display_id: params[:id])
+  end
+
+  def account_campaigns
+    return Current.account.campaigns if Current.account_user.administrator?
+
+    Current.account.campaigns.where(inbox_id: Current.user.assigned_inboxes.select(:id))
+  end
+
+  def ensure_inbox_in_reach!(inbox_id)
+    return if Current.account_user.administrator?
+    raise Pundit::NotAuthorizedError unless Current.user.assigned_inboxes.exists?(id: inbox_id)
   end
 
   def campaign_params

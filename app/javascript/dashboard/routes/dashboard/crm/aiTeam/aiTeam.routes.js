@@ -1,5 +1,8 @@
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
-import { REPORTS_PERMISSIONS } from 'dashboard/constants/permissions';
+import {
+  AI_AGENT_PERMISSIONS,
+  REPORTS_PERMISSIONS,
+} from 'dashboard/constants/permissions';
 import { ROUTES } from './helpers';
 
 // The Central answers with the agents of this version. The Analista is the
@@ -18,11 +21,12 @@ export const routes = [
     component: () => import('./pages/AiTeamCentralPage.vue'),
   },
   {
-    // Switch the agents on and off and choose their autonomy.
+    // Switch the agents on and off and choose their autonomy (administrators
+    // and the roles with ai_agent_manage).
     path: 'ai-team/settings',
     name: ROUTES.SETTINGS,
     meta: {
-      permissions: ['administrator'],
+      permissions: ['administrator', AI_AGENT_PERMISSIONS],
       featureFlag: FEATURE_FLAGS.AI_AGENTS,
     },
     component: () => import('./pages/AiTeamSettingsPage.vue'),

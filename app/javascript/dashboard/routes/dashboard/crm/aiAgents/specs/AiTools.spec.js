@@ -5,6 +5,12 @@ import AiAgentTools from '../components/AiAgentTools.vue';
 import AiToolFormPage from '../pages/AiToolFormPage.vue';
 import AiToolsIndexPage from '../pages/AiToolsIndexPage.vue';
 
+const adminRole = vi.hoisted(() => ({ value: true }));
+vi.mock('dashboard/composables/useAdmin', async () => {
+  const { computed } = await import('vue');
+  return { useAdmin: () => ({ isAdmin: computed(() => adminRole.value) }) };
+});
+
 const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
   replace: vi.fn(),

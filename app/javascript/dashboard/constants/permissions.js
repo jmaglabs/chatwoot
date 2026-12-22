@@ -55,6 +55,22 @@ export const REPORTS_PERMISSIONS = 'report_manage';
 
 export const PORTAL_PERMISSIONS = 'knowledge_base_manage';
 
+// Areas the fixed Agent role does not manage: a role grants them one by one
+// (CustomRole::MANAGE_PERMISSIONS on the server).
+export const CAMPAIGN_PERMISSIONS = 'campaign_manage';
+
+export const TEMPLATE_PERMISSIONS = 'template_manage';
+
+export const AI_AGENT_PERMISSIONS = 'ai_agent_manage';
+
+export const TEAM_PERMISSIONS = 'team_manage';
+
+export const LABEL_PERMISSIONS = 'label_manage';
+
+export const CUSTOM_ATTRIBUTE_PERMISSIONS = 'custom_attribute_manage';
+
+export const AUTOMATION_PERMISSIONS = 'automation_manage';
+
 export const ASSIGNEE_TYPE_TAB_PERMISSIONS = {
   me: {
     count: 'mineCount',

@@ -904,7 +904,8 @@ const sectionEntries = computed(() => ({
       to: accountScopedRoute(AI_TEAM_ROUTES.CENTRAL),
       activeOn: AI_TEAM_ROUTE_NAMES,
     },
-    ...onlyIf(isAdmin.value, [
+    // Administrators and the roles with ai_agent_manage.
+    ...onlyIf(can('ai_agent_manage'), [
       {
         name: 'CRM AI Agents',
         label: t('CRM_AI_AGENTS.SIDEBAR'),

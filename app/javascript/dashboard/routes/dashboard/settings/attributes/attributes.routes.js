@@ -2,6 +2,7 @@ import { FEATURE_FLAGS } from '../../../../featureFlags';
 import { frontendURL } from '../../../../helper/URLHelper';
 import SettingsWrapper from '../SettingsWrapper.vue';
 import AttributesHome from './Index.vue';
+import { CUSTOM_ATTRIBUTE_PERMISSIONS } from 'dashboard/constants/permissions';
 
 export default {
   routes: [
@@ -21,7 +22,7 @@ export default {
           component: AttributesHome,
           meta: {
             featureFlag: FEATURE_FLAGS.CUSTOM_ATTRIBUTES,
-            permissions: ['administrator'],
+            permissions: ['administrator', CUSTOM_ATTRIBUTE_PERMISSIONS],
           },
         },
       ],

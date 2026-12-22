@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import CrmKnowledgeSuggestionsAPI from 'dashboard/api/crmKnowledgeSuggestions';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -11,6 +12,10 @@ import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { apiErrorMessage } from '../helpers';
+
+// Turning self-learning on or off changes the AI settings: administrators
+// only. The roles with ai_agent_manage review the suggestions.
+const { isAdmin } = useAdmin();
 
 // Self-learning queue of the "Base de conhecimento" tab. Once a day the AI
 // reads resolved conversations and suggests articles, notes about the contact
@@ -271,7 +276,7 @@ onMounted(load);
         v-if="!isLoading && !hasError"
         :model-value="enabled"
         class="mt-1"
-        :disabled="isToggling"
+        :disabled="isToggling || !isAdmin"
         :aria-label="t('CRM_KNOWLEDGE_SUGGESTIONS.TITLE')"
         :title="t('CRM_KNOWLEDGE_SUGGESTIONS.TITLE')"
         data-testid="suggestions-toggle"

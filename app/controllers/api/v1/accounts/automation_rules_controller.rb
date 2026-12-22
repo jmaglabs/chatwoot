@@ -3,6 +3,7 @@ class Api::V1::Accounts::AutomationRulesController < Api::V1::Accounts::BaseCont
 
   before_action :check_authorization
   before_action :fetch_automation_rule, only: [:show, :update, :destroy, :clone]
+  before_action -> { ensure_actions_allowed!(@automation_rule&.actions) }, only: [:update, :destroy]
   before_action :ensure_execution_delay_allowed, only: [:create, :update]
 
   def index
@@ -15,6 +16,7 @@ class Api::V1::Accounts::AutomationRulesController < Api::V1::Accounts::BaseCont
     blobs, actions, error = validate_and_prepare_attachments(params[:actions])
     return render_could_not_create_error(error) if error
 
+    ensure_actions_allowed!(actions)
     @automation_rule = Current.account.automation_rules.new(automation_rules_permit)
     @automation_rule.actions = actions
     @automation_rule.conditions = params[:conditions]
@@ -28,6 +30,8 @@ class Api::V1::Accounts::AutomationRulesController < Api::V1::Accounts::BaseCont
   def update
     blobs, actions, error = validate_and_prepare_attachments(params[:actions], @automation_rule)
     return render_could_not_create_error(error) if error
+
+    ensure_actions_allowed!(actions) if params[:actions]
 
     ActiveRecord::Base.transaction do
       @automation_rule.assign_attributes(automation_rules_permit)
@@ -48,6 +52,7 @@ class Api::V1::Accounts::AutomationRulesController < Api::V1::Accounts::BaseCont
 
   def clone
     automation_rule = Current.account.automation_rules.find_by(id: params[:automation_rule_id])
+    ensure_actions_allowed!(automation_rule&.actions)
     # Dropping the delay here would clone a paused wait into a rule that fires instantly on the
     # next matching event, so refuse rather than rewrite what the rule means.
     return render_delayed_automations_error if automation_rule.execution_delay.present? && !delayed_automations_enabled?
@@ -57,6 +62,11 @@ class Api::V1::Accounts::AutomationRulesController < Api::V1::Accounts::BaseCont
   end
 
   private
+
+  # What the rule does must be what the role of the person lets them do (AutomationRulePolicy).
+  def ensure_actions_allowed!(actions)
+    raise Pundit::NotAuthorizedError unless policy(AutomationRule).allows_actions?(actions)
+  end
 
   def automation_rules_permit
     permitted_attributes = [:name, :description, :event_name, :active]

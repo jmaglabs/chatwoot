@@ -3,7 +3,6 @@ import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
-import { useAdmin } from 'dashboard/composables/useAdmin';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -20,7 +19,6 @@ const props = defineProps({
 const { t } = useI18n();
 
 const { uiSettings } = useUISettings();
-const { isAdmin } = useAdmin();
 const { can } = usePolicy();
 
 const searchQuery = ref('');
@@ -174,7 +172,7 @@ const hasNoUsedAttributes = computed(() => usedAttributes.value.length === 0);
       {{ t('CONTACTS_LAYOUT.SIDEBAR.ATTRIBUTES.EMPTY_STATE_SHORT') }}
     </p>
     <router-link
-      v-if="isAdmin"
+      v-if="can('custom_attribute_manage')"
       v-slot="{ navigate }"
       :to="{ name: 'attributes_list' }"
       custom

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -23,6 +24,9 @@ import { MCP_ROUTE, ROUTES, apiErrorMessage, channelName } from '../helpers';
 const { t } = useI18n();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
+// The setup guide and the access for an external AI (MCP) stay with
+// administrators.
+const { isAdmin } = useAdmin();
 
 const agents = ref([]);
 const isLoading = ref(true);
@@ -120,6 +124,7 @@ onMounted(load);
   >
     <template #actions>
       <Button
+        v-if="isAdmin"
         data-testid="ai-agent-setup"
         :label="t('CRM_SETUP.OPEN')"
         icon="i-lucide-list-checks"
@@ -292,6 +297,7 @@ onMounted(load);
         </ul>
       </section>
       <p
+        v-if="isAdmin"
         data-testid="ai-mcp-hint"
         class="mt-4 mb-0 text-sm break-words text-n-slate-11"
       >

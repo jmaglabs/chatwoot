@@ -1,20 +1,20 @@
-# Self-learning queue of the CRM AI: administrators only, like the knowledge base.
+# Self-learning queue of the CRM AI: administrators and the roles with ai_agent_manage, like the knowledge base.
 class CrmKnowledgeSuggestionPolicy < ApplicationPolicy
   def index?
-    administrator?
+    manager?
   end
 
   def approve?
-    administrator?
+    manager?
   end
 
   def reject?
-    administrator?
+    manager?
   end
 
   private
 
-  def administrator?
-    account_user.present? && account_user.administrator?
+  def manager?
+    account_user&.allowed?('ai_agent_manage') || false
   end
 end

@@ -40,6 +40,18 @@ RSpec.describe CustomRole do
       expect(custom_role.permissions).to eq(%w[conversation_manage report_manage])
     end
 
+    it 'drops campaigns without the contact list and automations without every conversation' do
+      custom_role = role(permissions: %w[conversation_participating_manage campaign_manage automation_manage label_manage])
+      custom_role.validate
+
+      expect(custom_role.permissions).to eq(%w[conversation_participating_manage label_manage])
+    end
+
+    it 'keeps the areas the fixed Agent role does not manage out of it' do
+      expect(CustomRole::AGENT_PERMISSIONS & CustomRole::MANAGE_PERMISSIONS).to be_empty
+      expect(CustomRole::PERMISSIONS).to include(*CustomRole::MANAGE_PERMISSIONS)
+    end
+
     it 'stops at the limit of roles of the account' do
       stub_const('CustomRole::MAX_PER_ACCOUNT', 1)
       create(:custom_role, account: account)

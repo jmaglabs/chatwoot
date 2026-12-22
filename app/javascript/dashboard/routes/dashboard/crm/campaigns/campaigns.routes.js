@@ -1,10 +1,12 @@
 import { ROUTES } from './helpers/constants';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { CAMPAIGN_PERMISSIONS } from 'dashboard/constants/permissions';
 
-// Funnel campaigns send to many customers at once: administrators only.
+// Funnel campaigns send to many customers at once: administrators and the
+// roles with campaign_manage (only on the funnels they see).
 const administrators = {
   featureFlag: FEATURE_FLAGS.CRM_CAMPAIGNS,
-  permissions: ['administrator'],
+  permissions: ['administrator', CAMPAIGN_PERMISSIONS],
 };
 
 export const routes = [

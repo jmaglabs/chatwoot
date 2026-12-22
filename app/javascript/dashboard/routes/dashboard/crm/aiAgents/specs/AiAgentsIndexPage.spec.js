@@ -4,6 +4,12 @@ import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import AiAgentsIndexPage from '../pages/AiAgentsIndexPage.vue';
 
+const adminRole = vi.hoisted(() => ({ value: true }));
+vi.mock('dashboard/composables/useAdmin', async () => {
+  const { computed } = await import('vue');
+  return { useAdmin: () => ({ isAdmin: computed(() => adminRole.value) }) };
+});
+
 const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
   push: vi.fn(),
@@ -65,6 +71,7 @@ const mountPage = async () => {
 describe('AI agents list', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    adminRole.value = true;
     CrmAiAgentsAPI.get.mockResolvedValue({
       data: {
         payload: [
@@ -267,6 +274,18 @@ describe('AI agents list', () => {
       params: undefined,
       query: undefined,
     });
+  });
+
+  it('hides the setup and MCP links from a role that only manages agents', async () => {
+    adminRole.value = false;
+    CrmAiAgentsAPI.get.mockResolvedValue({
+      data: { payload: [agent({ has_draft: true, draft_by_mcp: 'Claude' })] },
+    });
+    const wrapper = await mountPage();
+
+    expect(wrapper.findAll('[data-testid="ai-agent-row"]')).toHaveLength(1);
+    expect(wrapper.find('[data-testid="ai-agent-setup"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="ai-mcp-hint"]').exists()).toBe(false);
   });
 
   it('opens the Configuração inicial again', async () => {

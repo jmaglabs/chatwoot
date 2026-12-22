@@ -1,9 +1,10 @@
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { AI_AGENT_PERMISSIONS } from 'dashboard/constants/permissions';
 import { ROUTES } from './helpers/constants';
 
-// Chatbots are set up by administrators only.
+// Chatbots are set up by administrators and the roles with ai_agent_manage.
 const meta = {
-  permissions: ['administrator'],
+  permissions: ['administrator', AI_AGENT_PERMISSIONS],
   featureFlag: FEATURE_FLAGS.CHATBOTS,
 };
 

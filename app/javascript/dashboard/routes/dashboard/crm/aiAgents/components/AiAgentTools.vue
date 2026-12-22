@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import CrmAiToolsAPI from 'dashboard/api/crmAiTools';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -18,6 +19,8 @@ const form = defineModel({ type: Object, required: true });
 
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
+// The tools page stays with administrators (a tool sends data to other systems).
+const { isAdmin } = useAdmin();
 
 const tools = ref([]);
 const isLoading = ref(true);
@@ -152,6 +155,7 @@ onMounted(load);
       {{ t('CRM_AI_TOOLS.AGENT.LIMIT', { max: MAX_AGENT_TOOLS }) }}
     </p>
     <router-link
+      v-if="isAdmin"
       data-testid="ai-agent-tools-manage"
       :to="accountScopedRoute(ROUTES.TOOLS)"
       class="text-sm text-n-brand hover:underline w-fit"

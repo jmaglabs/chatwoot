@@ -1,5 +1,8 @@
-# Funnel campaigns ("Campanhas do funil"), administrators only. A campaign is a
-# draft until the administrator starts it (POST start); only drafts change.
+# Funnel campaigns ("Campanhas do funil"), for administrators and the roles with
+# campaign_manage. A role reaches only the campaigns and audiences of the funnels it
+# sees (CrmFunnelPolicy::Scope), and sends only through the inboxes the person is in.
+# A campaign is a draft until someone starts it
+# (POST start); only drafts change.
 # Campaigns of other accounts are a 404.
 class Api::V1::Accounts::Crm::CampaignsController < Api::V1::Accounts::Crm::BaseController
   LIST_LIMIT = 100
@@ -50,13 +53,14 @@ class Api::V1::Accounts::Crm::CampaignsController < Api::V1::Accounts::Crm::Base
   # Who the audience reaches right now. Saves nothing.
   def preview
     authorize CrmCampaign
-    @audience = Crm::Campaigns::Audience.new(Current.account, params[:audience])
+    @audience = Crm::Campaigns::Audience.new(Current.account, audience_in_reach(params[:audience]))
     key = @audience.error
     render_campaign_error(key) if key
   end
 
   def start
     authorize @campaign
+    ensure_sendable!
     Crm::Campaigns::Launcher.new(@campaign, user: current_user).start!
     render_details
   rescue Crm::Campaigns::Launcher::Refused => e
@@ -74,7 +78,38 @@ class Api::V1::Accounts::Crm::CampaignsController < Api::V1::Accounts::Crm::Base
   private
 
   def account_campaigns
-    CrmCampaign.where(account_id: Current.account.id)
+    campaigns = CrmCampaign.where(account_id: Current.account.id)
+    return campaigns if Current.account_user.administrator?
+
+    campaigns.where("(crm_campaigns.audience->>'funnel_id')::bigint IN (?)", funnel_ids_in_reach)
+  end
+
+  def funnel_ids_in_reach
+    @funnel_ids_in_reach ||= policy_scope(CrmFunnel).where(account_id: Current.account.id).pluck(:id)
+  end
+
+  # Administrators: the audience as sent. A role: a funnel it sees and only the inboxes the
+  # person is in (all of them when none is chosen).
+  def audience_in_reach(raw)
+    return raw if Current.account_user.administrator?
+
+    audience = Crm::Campaigns::Audience.normalize(raw)
+    raise Pundit::NotAuthorizedError unless funnel_ids_in_reach.include?(audience['funnel_id'])
+
+    mine = Current.user.assigned_inboxes.pluck(:id)
+    chosen = audience['inbox_ids'].presence || mine
+    raise Pundit::NotAuthorizedError if chosen.empty? || (chosen - mine).any?
+
+    audience.merge('inbox_ids' => chosen)
+  end
+
+  # A role starts only a campaign limited to inboxes the person is in (a draft of an
+  # administrator without inboxes reaches all of them).
+  def ensure_sendable!
+    return if Current.account_user.administrator?
+
+    ids = Array(@campaign.audience['inbox_ids'])
+    raise Pundit::NotAuthorizedError if ids.empty? || (ids - Current.user.assigned_inboxes.pluck(:id)).any?
   end
 
   def fetch_campaign
@@ -82,10 +117,12 @@ class Api::V1::Accounts::Crm::CampaignsController < Api::V1::Accounts::Crm::Base
   end
 
   def campaign_params
-    permitted = params.permit(:name, :kind, :content, :followup_flow_id).to_h
-    raw = params.to_unsafe_h
-    permitted[:audience] = raw[:audience].is_a?(Hash) ? raw[:audience] : {} if raw.key?(:audience)
-    permitted
+    @campaign_params ||= begin
+      permitted = params.permit(:name, :kind, :content, :followup_flow_id).to_h
+      raw = params.to_unsafe_h
+      permitted[:audience] = audience_in_reach(raw[:audience].is_a?(Hash) ? raw[:audience] : {}) if raw.key?(:audience)
+      permitted
+    end
   end
 
   def render_details(status: :ok)
