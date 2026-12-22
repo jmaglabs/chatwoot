@@ -202,18 +202,22 @@ const handlePhoneKeydown = event => {
 
       <div
         v-if="isCreatingContact"
-        class="flex items-center gap-1.5 rounded-md bg-n-alpha-2 px-3 min-h-7 min-w-0"
+        class="flex items-center gap-1.5 rounded-md bg-n-alpha-2 px-3 py-0.5 min-h-7 min-w-0"
       >
-        <span class="text-sm truncate text-n-slate-12">
+        <span class="min-w-0 text-sm text-n-slate-12 [overflow-wrap:anywhere]">
           {{ t(`${i18nPrefix}.CONTACT_CREATING`) }}
         </span>
       </div>
       <div
         v-else-if="selectedContact"
-        class="flex items-center gap-1.5 rounded-md bg-n-alpha-2 min-h-7 min-w-0"
+        class="flex items-center gap-1.5 rounded-md bg-n-alpha-2 py-0.5 min-h-7 min-w-0"
         :class="!contactId ? 'ltr:pl-3 rtl:pr-3 ltr:pr-1 rtl:pl-1' : 'px-3'"
       >
-        <span class="text-sm truncate text-n-slate-12">
+        <!-- Long names and e-mails wrap instead of being cut on narrow screens. -->
+        <span
+          class="min-w-0 text-sm text-n-slate-12 [overflow-wrap:anywhere]"
+          data-test-id="selected-contact-label"
+        >
           {{
             isCreatingContact
               ? t(`${i18nPrefix}.CONTACT_CREATING`)
@@ -227,6 +231,7 @@ const handlePhoneKeydown = event => {
           color="slate"
           :disabled="contactId"
           size="xs"
+          class="shrink-0"
           @click="emit('clearSelectedContact')"
         />
       </div>
