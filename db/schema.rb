@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_02_12_140000) do
+ActiveRecord::Schema[7.1].define(version: 2027_02_13_140000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2268,7 +2268,13 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_12_140000) do
     t.datetime "temperature_changed_at"
     t.boolean "temperature_auto", default: false, null: false
     t.datetime "last_contact_message_at"
+    t.string "interest", limit: 255
+    t.bigint "estimated_value_cents"
+    t.string "next_step", limit: 255
+    t.datetime "next_step_at"
+    t.date "expected_close_on"
     t.index ["account_id", "active", "marked_at"], name: "index_crm_lead_marks_on_account_id_and_active_and_marked_at"
+    t.index ["account_id", "next_step_at"], name: "index_crm_lead_marks_on_account_and_next_step"
     t.index ["account_id", "status", "status_changed_at"], name: "index_crm_lead_marks_on_account_status_and_date"
     t.index ["account_id", "unmarked_at"], name: "index_crm_lead_marks_on_account_id_and_unmarked_at"
     t.index ["contact_id"], name: "index_crm_lead_marks_on_contact_id", unique: true

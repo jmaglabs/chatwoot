@@ -246,6 +246,46 @@
       "SAVE": "Save",
       "SAVED": "Automatic temperature saved.",
       "ERROR": "Could not save. Try again."
+    },
+    "RECORD": {
+      "TITLE": "Lead record",
+      "DESCRIPTION": "What the team knows about this lead: where they came from, what they want, the next step and their deals.",
+      "LOAD_ERROR": "Could not load the lead record.",
+      "RETRY": "Try again",
+      "ORIGIN": "Origin",
+      "SINCE": "Lead since",
+      "OWNER": "Owner",
+      "NO_OWNER": "No owner",
+      "LAST_MESSAGE": "Last message from the contact",
+      "NO_MESSAGE": "No message yet",
+      "OPEN_VALUE": "In open deals",
+      "WON_VALUE": "Won",
+      "QUALIFICATION": "Qualification and next step",
+      "INTEREST": "Interest",
+      "INTEREST_PLACEHOLDER": "E.g. annual plan for 5 users",
+      "ESTIMATED_VALUE": "Estimated value",
+      "VALUE_PLACEHOLDER": "0,00",
+      "VALUE_INVALID": "Enter a value between 0 and 1 billion.",
+      "EXPECTED_CLOSE": "Expected close",
+      "NEXT_STEP": "Next step",
+      "NEXT_STEP_PLACEHOLDER": "E.g. send the proposal",
+      "NEXT_STEP_AT": "Next step date",
+      "OVERDUE": "The date of the next step has passed.",
+      "TEXT_TOO_LONG": "Use up to 255 characters.",
+      "SAVE": "Save record",
+      "SAVED": "Lead record saved.",
+      "CARDS": "Deals in the funnels",
+      "NO_CARDS": "No deal in the funnels yet.",
+      "CARD_KIND": {
+        "OPEN": "Open",
+        "WON": "Won",
+        "LOST": "Lost"
+      },
+      "HISTORY": "History",
+      "NO_HISTORY": "No change yet.",
+      "CHANGE": "{field}: {from} → {to}",
+      "BY_CARD": "By the card \"{title}\"",
+      "BY_PERSON": "By {name}"
     }
   }
 }
