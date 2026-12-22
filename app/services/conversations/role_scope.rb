@@ -1,7 +1,8 @@
 # Which conversations the role of a person lets them open, on top of the inbox rules:
 #   conversation_manage                every conversation of their inboxes (also the fixed Agent)
 #   conversation_unassigned_manage     the ones without a person, plus their own
-#   conversation_participating_manage  only their own: assigned to them or where they take part
+#   conversation_participating_manage  only their own: assigned to them, answered by them next to the
+#                                      assignee ("Também atendem") or where they take part
 # Email conversations also need webmail_view: they live in the Webmail (Conversations::ChannelRule).
 class Conversations::RoleScope
   ALL = 'conversation_manage'.freeze
@@ -26,8 +27,7 @@ class Conversations::RoleScope
     return conversations unless restricted?
 
     table = Conversation.arel_table
-    taking_part = ConversationParticipant.where(account_id: account_user.account_id, user_id: account_user.user_id).select(:conversation_id)
-    visible = table[:assignee_id].eq(account_user.user_id).or(table[:id].in(taking_part.arel))
+    visible = table[:assignee_id].eq(account_user.user_id).or(table[:id].in(taking_part.arel)).or(table[:id].in(answering.arel))
     visible = visible.or(table[:assignee_id].eq(nil)) if unassigned?
     conversations.where(visible)
   end
@@ -37,7 +37,7 @@ class Conversations::RoleScope
     return true if !restricted? || conversation.assignee_id == account_user.user_id
     return true if unassigned? && conversation.assignee_id.nil?
 
-    conversation.conversation_participants.exists?(user_id: account_user.user_id)
+    own?(conversation)
   end
 
   # Calls (WhatsappVoiceCall, TwilioVoiceCall) of the conversations they open, plus the ones they are in
@@ -62,6 +62,24 @@ class Conversations::RoleScope
   private
 
   attr_reader :account_user
+
+  def person
+    { account_id: account_user.account_id, user_id: account_user.user_id }
+  end
+
+  # The conversations the person takes part in.
+  def taking_part
+    ConversationParticipant.where(person).select(:conversation_id)
+  end
+
+  # The conversations the person also answers next to the assignee ("Também atendem").
+  def answering
+    ConversationCoAssignee.where(person).select(:conversation_id)
+  end
+
+  def own?(conversation)
+    taking_part.exists?(conversation_id: conversation.id) || answering.exists?(conversation_id: conversation.id)
+  end
 
   # Only the emails: the conversation of a call follows the rules of its inbox.
   def without_email(conversations)

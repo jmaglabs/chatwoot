@@ -153,4 +153,36 @@ describe('ConversationCard', () => {
       ).toBe(false);
     });
   });
+
+  it('shows how many people also answer next to the assignee', () => {
+    const wrapper = mountComponent(
+      {
+        meta: {
+          assignee_type: 'User',
+          co_assignees: [
+            { id: 2, name: 'Bia' },
+            { id: 3, name: 'Caio' },
+          ],
+        },
+      },
+      {},
+      { showAssignee: true, assignee: { id: 1, name: 'Ana' } }
+    );
+
+    const more = wrapper.get('[data-testid="card-co-assignees"]');
+    expect(more.text()).toBe('+2');
+    expect(more.attributes('title')).toBe('Bia, Caio');
+  });
+
+  it('shows no extra count without people who also answer', () => {
+    const wrapper = mountComponent(
+      { meta: { assignee_type: 'User' } },
+      {},
+      { showAssignee: true, assignee: { id: 1, name: 'Ana' } }
+    );
+
+    expect(wrapper.find('[data-testid="card-co-assignees"]').exists()).toBe(
+      false
+    );
+  });
 });

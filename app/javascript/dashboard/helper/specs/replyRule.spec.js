@@ -1,4 +1,10 @@
-import { idleMinutesOf, isReplyRuleOn, replyLockOf } from '../replyRule';
+import {
+  coAssigneesOf,
+  idleMinutesOf,
+  isAnsweredBy,
+  isReplyRuleOn,
+  replyLockOf,
+} from '../replyRule';
 
 const NOW = Date.UTC(2026, 11, 22, 12, 0, 0);
 const chatOf = (assignee, extra = {}) => ({
@@ -89,5 +95,37 @@ describe('replyRule', () => {
       now: NOW,
     });
     expect(answered).toMatchObject({ isIdle: false, canTake: false });
+  });
+
+  it('counts the people of "Também atendem" as answering the conversation', () => {
+    const chat = chatOf(
+      { id: 3, name: 'Ana' },
+      {
+        meta: {
+          assignee: { id: 3, name: 'Ana' },
+          assignee_type: 'User',
+          co_assignees: [{ id: 7, name: 'Eu' }],
+        },
+      }
+    );
+    expect(coAssigneesOf(chat)).toEqual([{ id: 7, name: 'Eu' }]);
+    expect(coAssigneesOf({ meta: {} })).toEqual([]);
+    expect(isAnsweredBy(chat, 3)).toBe(true);
+    expect(isAnsweredBy(chat, 7)).toBe(true);
+    expect(isAnsweredBy(chat, 9)).toBe(false);
+    expect(replyLockOf({ settings: {}, chat, userId: 7 })).toBeNull();
+    expect(replyLockOf({ settings: {}, chat, userId: 9 })).toMatchObject({
+      reason: 'assigned_to_other',
+      assigneeName: 'Ana',
+    });
+  });
+
+  it('does not count an AI assignee as the person answering', () => {
+    const chat = {
+      id: 1,
+      meta: { assignee: { id: 7, name: 'Bot' }, assignee_type: 'AgentBot' },
+    };
+    expect(isAnsweredBy(chat, 7)).toBe(false);
+    expect(isAnsweredBy(null, 7)).toBe(false);
   });
 });

@@ -96,6 +96,11 @@ class Conversation < ApplicationRecord
   scope :unassigned, -> { where(assignee_id: nil, assignee_agent_bot_id: nil) }
   scope :assigned, -> { where.not(assignee_id: nil).or(where.not(assignee_agent_bot_id: nil)) }
   scope :assigned_to, ->(agent) { where(assignee_id: agent.id) }
+  # Assigned to the person or answered by them next to the assignee ("Também atendem").
+  scope :answered_by, lambda { |agent|
+    user_id = agent.is_a?(User) ? agent.id : agent.to_i
+    where(assignee_id: user_id).or(where(id: ConversationCoAssignee.where(user_id: user_id).select(:conversation_id)))
+  }
   scope :sort_on_unread, lambda { |_direction|
     order(unread_messages_count_arel.desc).sort_on_last_activity_at('desc')
   }
@@ -139,6 +144,8 @@ class Conversation < ApplicationRecord
   has_many :messages, dependent: :destroy_async, autosave: true
   has_one :csat_survey_response, dependent: :destroy_async
   has_many :conversation_participants, dependent: :destroy_async
+  has_many :conversation_co_assignees, dependent: :delete_all
+  has_many :co_assignees, through: :conversation_co_assignees, source: :user
   has_many :notifications, as: :primary_actor, dependent: :destroy_async
   has_many :attachments, through: :messages
   has_many :reporting_events, dependent: :destroy_async
@@ -159,6 +166,7 @@ class Conversation < ApplicationRecord
   after_create_commit :notify_conversation_creation
   after_create_commit :load_attributes_created_by_db_triggers
   before_destroy :set_unread_count_deletion_data
+  after_save :sync_co_assignees, if: :saved_change_to_assignee_id?
   after_destroy_commit :notify_conversation_deletion
 
   delegate :auto_resolve_after, to: :account
@@ -328,6 +336,13 @@ class Conversation < ApplicationRecord
 
   def validate_additional_attributes
     self.additional_attributes = {} unless additional_attributes.is_a?(Hash)
+  end
+
+  # The new assignee leaves "Também atendem"; with nobody assigned, nobody else answers either.
+  def sync_co_assignees
+    scope = conversation_co_assignees
+    scope = scope.where(user_id: assignee_id) if assignee_id.present?
+    scope.delete_all
   end
 
   def clear_invalid_ai_assignee

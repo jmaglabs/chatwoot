@@ -113,7 +113,7 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
             else
               scope.order(last_activity_at: :desc, id: :desc)
             end
-    scope.includes(:inbox, :contact, :assignee, :team).offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
+    scope.includes(:inbox, :contact, :assignee, :team, :co_assignees).offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
   end
 
   # Last customer message of each listed conversation, in one query.

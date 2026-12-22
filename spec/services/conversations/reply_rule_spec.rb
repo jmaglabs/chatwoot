@@ -26,6 +26,15 @@ RSpec.describe Conversations::ReplyRule do
       expect(rule(colleague).can_reply?).to be(true)
     end
 
+    it 'lets the people who also answer it answer, and pass it on' do
+      conversation.update!(assignee: colleague)
+      create(:inbox_member, inbox: conversation.inbox, user: agent)
+      conversation.conversation_co_assignees.create!(user: agent)
+
+      expect(rule.can_reply?).to be(true)
+      expect(rule.can_change_assignee?(admin.id)).to be(true)
+    end
+
     it 'lets everyone answer when the administrator turns it off' do
       account.update!(reply_only_assignee: false)
 

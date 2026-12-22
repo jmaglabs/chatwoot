@@ -16,7 +16,8 @@ RSpec.describe Conversations::EventDataPresenter do
           assignee_type: conversation.assignee_type,
           team: conversation.team&.push_event_data,
           hmac_verified: conversation.contact_inbox.hmac_verified,
-          participant_ids: []
+          participant_ids: [],
+          co_assignees: []
         },
         id: conversation.display_id,
         messages: [],

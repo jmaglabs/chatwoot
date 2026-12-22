@@ -15,6 +15,7 @@ import {
   CONVERSATION_EVENTS,
 } from 'dashboard/helper/AnalyticsHelper/events';
 import ContactDetailsItem from './ContactDetailsItem.vue';
+import ConversationCoAssignees from './ConversationCoAssignees.vue';
 import MultiselectDropdown from 'shared/components/ui/MultiselectDropdown.vue';
 import ConversationLabels from './labels/LabelBox.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -335,6 +336,7 @@ const rejectSuggestedLabel = ({ title }) => {
         "
         @select="onClickAssignAgent"
       />
+      <ConversationCoAssignees />
     </div>
     <div>
       <ContactDetailsItem

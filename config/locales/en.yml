@@ -514,9 +514,13 @@ en:
   conversations:
     captain:
       handoff: 'Transferring to another agent for further assistance.'
+    co_assignees:
+      needs_assignee: 'Assign the conversation to a person first. Then others can answer it too.'
+      change_refused: 'This conversation is assigned to %{name}. Only the people answering it or an administrator can change who answers.'
+      invalid_people: 'Only agents of this inbox can answer this conversation.'
     reply_rule:
       unassigned: 'Nobody is assigned to this conversation, so only the AI answers. Take it to reply.'
-      assigned_to_other: 'This conversation is assigned to %{name}. Ask %{name} to transfer it to you.'
+      assigned_to_other: 'This conversation is assigned to %{name}. Ask %{name} to transfer it to you or to add you to "Also answering".'
       assignee_change_refused: 'This conversation is assigned to %{name}. Only %{name} or an administrator can pass it on.'
     messages:
       instagram_story_content: '%{story_sender} mentioned you in the story: '
@@ -543,6 +547,10 @@ en:
         window_closed: 'Macro "%{macro}" did not send its message: the time to reply to the customer is over'
         access_lost: 'Macro "%{macro}" stopped: who started it no longer has access to this conversation'
         reply_refused: 'Macro "%{macro}" skipped what %{user_name} cannot do here: only the person assigned answers this conversation'
+      co_assignees:
+        added: '%{user_name} added %{names} to answer this conversation too'
+        removed: '%{user_name} removed %{names} from the people answering this conversation'
+        someone: 'Someone'
       captain:
         resolved: 'Conversation was marked resolved by %{user_name} due to inactivity'
         resolved_with_reason: 'Conversation was marked resolved by %{user_name} (%{reason})'

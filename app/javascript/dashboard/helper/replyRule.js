@@ -15,6 +15,19 @@ export const idleMinutesOf = settings => {
   return IDLE_CHOICES.includes(minutes) ? minutes : null;
 };
 
+// The people who also answer the conversation next to its assignee
+// ("Também atendem", meta.co_assignees).
+export const coAssigneesOf = chat => chat?.meta?.co_assignees || [];
+
+// Assigned to the person or answered by them next to the assignee.
+export const isAnsweredBy = (chat, userId) => {
+  if (!chat || !userId) return false;
+  const assignee = chat.meta?.assignee;
+  const isPerson = !isAIAssigneeType(chat.meta?.assignee_type);
+  if (assignee && isPerson && assignee.id === userId) return true;
+  return coAssigneesOf(chat).some(person => person.id === userId);
+};
+
 const personAssigneeOf = chat => {
   const assignee = chat?.meta?.assignee;
   if (!assignee || isAIAssigneeType(chat?.meta?.assignee_type)) return null;
@@ -38,7 +51,7 @@ export const replyLockOf = ({
   if (!chat || !isReplyRuleOn(settings)) return null;
 
   const assignee = personAssigneeOf(chat);
-  if (assignee && assignee.id === userId) return null;
+  if (assignee && isAnsweredBy(chat, userId)) return null;
 
   const idleMinutes = idleMinutesOf(settings);
   if (!assignee) {

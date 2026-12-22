@@ -28,6 +28,25 @@ RSpec.describe NotificationSetting do
       expect(setting.selected_push_flags).to match_array(described_class::DEFAULT_PUSH_FLAGS)
     end
 
+    it 'tells a new member when a colleague takes their conversation' do
+      user.notification_settings.where(account_id: account.id).destroy_all
+
+      setting = described_class.for_member(user, account)
+
+      expect(setting.email_conversation_taken_over).to be(true)
+      expect(setting.push_conversation_taken_over).to be(true)
+    end
+
+    it 'keeps the bit the migration turns on for the existing members' do
+      require Rails.root.join('db/migrate/20270218110000_turn_on_conversation_taken_over_notifications.rb')
+      setting = described_class.new(email_flags: 0, push_flags: 0)
+      setting.selected_email_flags = [:email_conversation_taken_over]
+      setting.selected_push_flags = [:push_conversation_taken_over]
+
+      expect(setting.email_flags).to eq(TurnOnConversationTakenOverNotifications::TAKEN_OVER_BIT)
+      expect(setting.push_flags).to eq(TurnOnConversationTakenOverNotifications::TAKEN_OVER_BIT)
+    end
+
     it 'creates nothing for a user outside the account' do
       outsider = create(:user)
 
