@@ -33,6 +33,10 @@ RSpec.describe 'Conversation actions of a custom role', type: :request do
       expect_refused([:post, "#{path}/messages", { content: 'oi' }], [:post, "#{path}/messages", { content: 'oi', private: 'false' }],
                      [:post, "#{path}/messages/#{message.id}/retry"], [:delete, "#{path}/messages/#{message.id}"],
                      [:post, "#{path}/payment_request", { amount_cents: 100 }], [:post, "#{path}/contact_info_request"],
+                     [:post, "#{path}/shared_attachment/location", { latitude: -23.5, longitude: -46.6 }],
+                     [:post, "#{path}/shared_attachment/contacts", { contact_ids: [conversation.contact_id] }],
+                     [:post, "#{path}/messages/#{message.id}/reaction", { emoji: '👍' }],
+                     [:delete, "#{path}/messages/#{message.id}/reaction"],
                      [:post, 'conversations', { inbox_id: inbox.id, contact_id: conversation.contact_id }])
       expect(conversation.messages.outgoing.pluck(:id)).to eq([message.id])
       expect(message.reload.content_attributes['deleted']).to be_nil

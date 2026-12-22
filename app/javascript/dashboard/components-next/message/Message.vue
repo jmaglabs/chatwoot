@@ -415,6 +415,7 @@ const currentChat = useMapGetter('getSelectedChat');
 // Whoever is in the blacklist receives nothing, not even a reaction.
 const canReact = computed(
   () =>
+    can('conversation_reply') &&
     canReactTo(props, inbox.value, currentChat.value) &&
     !isKnownBlacklisted(props.sender?.id)
 );
