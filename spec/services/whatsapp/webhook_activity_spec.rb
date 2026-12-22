@@ -4,7 +4,10 @@ RSpec.describe Whatsapp::WebhookActivity do
   let(:channel) { create(:channel_whatsapp, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false) }
   let(:activity) { described_class.new(channel) }
 
-  before { Redis::Alfred.delete(format(Redis::Alfred::WHATSAPP_WEBHOOK_ACTIVITY, channel_id: channel.id)) }
+  before do
+    Redis::Alfred.delete(format(Redis::Alfred::WHATSAPP_WEBHOOK_ACTIVITY, channel_id: channel.id))
+    Redis::Alfred.delete(format(Redis::Alfred::WHATSAPP_WEBHOOK_REFUSALS, channel_id: channel.id))
+  end
 
   it 'starts empty' do
     expect(activity.read).to eq(last_event: nil, last_failure: nil)
@@ -28,6 +31,60 @@ RSpec.describe Whatsapp::WebhookActivity do
     activity.record_accepted('messages')
     activity.record_refused('invalid_signature', 'statuses', detail: 'signature_missing')
     expect(activity.read[:last_failure]).to include(detail: 'signature_missing', count: 1)
+  end
+
+  describe 'status of the last refusal' do
+    it 'is current while nothing was accepted after it' do
+      activity.record_accepted('messages')
+      travel 1.minute do
+        activity.record_refused('invalid_signature', 'messages', detail: 'secret_mismatch')
+        expect(activity.read[:last_failure]).to include(status: 'current', recent_count: 1)
+      end
+    end
+
+    it 'is resolved when a webhook was accepted after it (secret fixed)' do
+      activity.record_accepted('messages')
+      travel 1.minute do
+        3.times { activity.record_refused('invalid_signature', 'messages', detail: 'secret_mismatch') }
+      end
+      travel 2.minutes do
+        activity.record_accepted('messages')
+        expect(activity.read[:last_failure]).to include(status: 'resolved', recent_count: 3)
+      end
+    end
+
+    it 'is interleaved when refusals keep coming between accepted webhooks (another app, another secret)' do
+      3.times do |index|
+        travel((index * 2).minutes) do
+          activity.record_accepted('messages')
+          activity.record_refused('invalid_signature', 'messages', detail: 'secret_mismatch')
+        end
+      end
+      travel 7.minutes do
+        activity.record_accepted('statuses')
+        expect(activity.read[:last_failure]).to include(status: 'interleaved', recent_count: 3)
+      end
+    end
+
+    it 'counts only the refusals of the last 24 hours and is resolved again once they stop' do
+      2.times do |index|
+        travel((index * 2).minutes) do
+          activity.record_accepted('messages')
+          activity.record_refused('invalid_signature', 'messages')
+        end
+      end
+      travel 25.hours do
+        activity.record_accepted('messages')
+        expect(activity.read[:last_failure]).to include(status: 'resolved', recent_count: 0)
+      end
+    end
+
+    it 'counts a recent refusal saved before the 24-hour log existed' do
+      activity.record_refused('invalid_signature', 'messages')
+      Redis::Alfred.delete(format(Redis::Alfred::WHATSAPP_WEBHOOK_REFUSALS, channel_id: channel.id))
+
+      expect(activity.read[:last_failure]).to include(status: 'current', recent_count: 1)
+    end
   end
 
   it 'keeps only known details' do

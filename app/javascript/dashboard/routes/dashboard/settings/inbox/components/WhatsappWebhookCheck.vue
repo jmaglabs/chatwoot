@@ -132,6 +132,20 @@ const failureReason = failure => {
   return te(key) ? t(key) : failure.reason;
 };
 
+// current: nothing accepted after the refusal; interleaved: refusals keep
+// coming between accepted events (another Meta app calls this address with
+// another secret); resolved: an accepted event came after it (no problem now).
+// Older servers send no status: treat it as current.
+const failureStatus = computed(() => {
+  const failure = result.value?.last_failure;
+  if (!failure) return null;
+  return ['current', 'interleaved', 'resolved'].includes(failure.status)
+    ? failure.status
+    : 'current';
+});
+
+const failureResolved = computed(() => failureStatus.value === 'resolved');
+
 const hasChecks = computed(() => Boolean(result.value?.checks?.length));
 const failedCheck = computed(() =>
   result.value?.checks?.find(check => check.status === 'error')
@@ -142,6 +156,9 @@ const tip = computed(() => {
   const current = result.value;
   if (!current) return '';
   if (current.state !== 'error') {
+    if (failureStatus.value === 'interleaved') {
+      return t(`${PREFIX}.LAST_FAILURE.INTERLEAVED`);
+    }
     return t(`${PREFIX}.TIPS.${STATES[current.state]?.key || 'WORKING'}`);
   }
   if (failedCheck.value) return t(`${PREFIX}.TIPS.FIX_BELOW`);
@@ -367,11 +384,43 @@ const copyCallbackUrl = async () => {
             <span class="text-label text-n-slate-12">
               {{ formatDateTime(result.last_failure.at) }}
             </span>
-            <span class="text-label-small text-n-ruby-11 break-words">
+            <span
+              class="text-label-small break-words"
+              :class="failureResolved ? 'text-n-slate-11' : 'text-n-ruby-11'"
+              data-testid="webhook-check-failure-reason"
+              :data-status="failureStatus"
+            >
               {{ failureReason(result.last_failure) }}
             </span>
             <span
-              v-if="result.last_failure.count > 1"
+              v-if="failureResolved"
+              class="text-label-small text-n-slate-11 break-words"
+              data-testid="webhook-check-failure-note"
+            >
+              {{ t(`${PREFIX}.LAST_FAILURE.RESOLVED`) }}
+            </span>
+            <span
+              v-else-if="failureStatus === 'interleaved'"
+              class="text-label-small text-n-ruby-11 break-words"
+              data-testid="webhook-check-failure-note"
+            >
+              {{ t(`${PREFIX}.LAST_FAILURE.INTERLEAVED`) }}
+            </span>
+            <span
+              v-if="result.last_failure.recent_count > 0"
+              class="text-label-small text-n-slate-11 break-words"
+              data-testid="webhook-check-failure-recent"
+            >
+              {{
+                t(`${PREFIX}.LAST_FAILURE.RECENT_COUNT`, {
+                  count: result.last_failure.recent_count,
+                })
+              }}
+            </span>
+            <span
+              v-if="
+                failureStatus === 'current' && result.last_failure.count > 1
+              "
               class="text-label-small text-n-slate-11 break-words"
               data-testid="webhook-check-failure-count"
             >
