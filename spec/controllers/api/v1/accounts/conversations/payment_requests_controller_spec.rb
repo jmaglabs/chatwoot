@@ -9,7 +9,7 @@ RSpec.describe 'Conversation payment request API', type: :request do
   end
   let(:inbox) { channel.inbox }
   let(:contact) { create(:contact, account: account) }
-  let(:conversation) { create(:conversation, account: account, inbox: inbox, contact: contact) }
+  let(:conversation) { create(:conversation, account: account, inbox: inbox, contact: contact, assignee: agent) }
   let(:url) { "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/payment_request" }
   let(:params) do
     { amount_cents: 60_000, description: 'Mensalidade de julho', due_date: 3.days.from_now.to_date.iso8601,
@@ -126,7 +126,7 @@ RSpec.describe 'Conversation payment request API', type: :request do
   it 'sends formatted text on other channels' do
     api_inbox = create(:inbox, account: account)
     create(:inbox_member, inbox: api_inbox, user: agent)
-    other = create(:conversation, account: account, inbox: api_inbox, contact: contact)
+    other = create(:conversation, account: account, inbox: api_inbox, contact: contact, assignee: agent)
     other_url = "/api/v1/accounts/#{account.id}/conversations/#{other.display_id}/payment_request"
     dynamic = build_pix_code(url: 'pix.example.com/qr/v2/abc123')
 

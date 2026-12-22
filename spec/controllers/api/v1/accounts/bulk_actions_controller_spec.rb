@@ -147,6 +147,8 @@ RSpec.describe 'Api::V1::Accounts::BulkActionsController', type: :request do
       end
 
       it 'Bulk remove assignee id from conversations' do
+        # Taking a colleague's conversation away is for administrators (Conversations::ReplyRule).
+        agent.account_users.find_by(account: account).update!(role: :administrator)
         Conversation.first.update(assignee_id: agent_1.id)
         Conversation.second.update(assignee_id: agent_2.id)
         params = { type: 'Conversation', fields: { assignee_id: nil }, ids: Conversation.first(3).pluck(:display_id) }
@@ -166,6 +168,20 @@ RSpec.describe 'Api::V1::Accounts::BulkActionsController', type: :request do
         expect(Conversation.first.assignee_id).to be_nil
         expect(Conversation.second.assignee_id).to be_nil
         expect(Conversation.first.status).to eq('open')
+      end
+
+      it 'keeps the colleagues of an agent assigned' do
+        Conversation.first.update(assignee_id: agent_1.id)
+        Conversation.second.update(assignee_id: agent.id)
+        params = { type: 'Conversation', fields: { assignee_id: nil }, ids: Conversation.first(2).pluck(:display_id) }
+
+        perform_enqueued_jobs do
+          post "/api/v1/accounts/#{account.id}/bulk_actions", headers: agent.create_new_auth_token, params: params
+          expect(response).to have_http_status(:success)
+        end
+
+        expect(Conversation.first.assignee_id).to eq(agent_1.id)
+        expect(Conversation.second.assignee_id).to be_nil
       end
 
       it 'Do not bulk update status to nil' do

@@ -103,6 +103,17 @@
     "API_HOURS_WINDOW": "Você só pode responder a esta conversa em {hours} horas",
     "NOT_ASSIGNED_TO_YOU": "Esta conversa não está atribuída a você. Gostaria de atribuir esta conversa a você mesmo?",
     "ASSIGN_TO_ME": "Atribuir a mim",
+    "REPLY_RULE": {
+      "UNASSIGNED": "Ninguém está atribuído a esta conversa, então só a IA responde. Assuma a conversa para responder ao cliente. Mensagens privadas continuam livres.",
+      "ASSIGNED": "{name} está atendendo esta conversa. Para responder, peça a {name} para transferir a conversa para você. Mensagens privadas continuam livres.",
+      "ASSIGNED_WITH_IDLE": "{name} está atendendo esta conversa. Para responder, peça a {name} para transferir a conversa para você, ou assuma se o cliente ficar {minutes} min sem resposta.",
+      "IDLE": "O cliente está há mais de {minutes} min esperando resposta de {name}. Você pode assumir a conversa, e {name} recebe um aviso.",
+      "ADMIN": "{name} está atendendo esta conversa. Como administrador, você pode assumir para responder; {name} verá isso no histórico.",
+      "TAKE": "Assumir",
+      "TAKE_OVER": "Assumir conversa",
+      "TAKEN": "A conversa agora é sua.",
+      "TAKE_FAILED": "Não foi possível assumir a conversa. Tente de novo."
+    },
     "BOT_HANDOFF_MESSAGE": "Esta conversa está sendo atendida por {assigneeName}.",
     "BOT_HANDOFF_FALLBACK_ASSIGNEE": "um agente de IA",
     "BOT_HANDOFF_ACTION": "Assumir atendimento",

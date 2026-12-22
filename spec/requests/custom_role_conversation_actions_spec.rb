@@ -51,7 +51,11 @@ RSpec.describe 'Conversation actions of a custom role', type: :request do
     context 'with the permission' do
       let(:permissions) { %w[conversation_manage conversation_reply contact_view] }
 
-      it 'answers' do
+      it 'answers once the conversation is theirs' do
+        # Only the assignee answers the customer (Conversations::ReplyRule).
+        expect(api(:post, "#{path}/messages", content: 'oi')).to have_http_status(:forbidden)
+
+        conversation.update!(assignee: agent)
         expect(api(:post, "#{path}/messages", content: 'oi')).to have_http_status(:success)
       end
 

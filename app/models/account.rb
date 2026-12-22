@@ -65,6 +65,8 @@ class Account < ApplicationRecord
   store_accessor :settings, :bots_read_private_notes
   # Reminders of a stalled support case (Crm::SupportCases.reminder_settings).
   store_accessor :settings, :case_reminder_enabled, :case_reminder_interval_hours, :case_reminder_max
+  # Who answers the customer (Conversations::ReplyRule). nil = only the assignees, no takeover after idle time.
+  store_accessor :settings, :reply_only_assignee, :assignee_idle_minutes
   # Automatic retention (LGPD, Lgpd::Retention). nil = off, 24 months.
   store_accessor :settings, :lgpd_retention_enabled, :lgpd_retention_months
   # Automatic temperature of the leads (Crm::Leads::Temperature.settings).
