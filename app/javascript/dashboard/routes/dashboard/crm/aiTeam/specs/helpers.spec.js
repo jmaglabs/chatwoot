@@ -37,6 +37,9 @@ describe('Equipe de IA helpers', () => {
     expect(whoKey('contact_view,contact_edit')).toBe(
       'CRM_AI_TEAM.SETTINGS.WHO_OPTIONS.CONTACT_VIEW_EDIT'
     );
+    expect(whoKey('ai_agent_manage')).toBe(
+      'CRM_AI_TEAM.SETTINGS.WHO_OPTIONS.AI_AGENT_MANAGE'
+    );
     expect(whoKey('anything')).toBe(
       'CRM_AI_TEAM.SETTINGS.WHO_OPTIONS.ADMINISTRATOR'
     );
@@ -72,6 +75,8 @@ describe('Equipe de IA helpers', () => {
     expect(isKnownAction(null)).toBe(false);
     expect(isKnownAction({ type: 'list', items: [] })).toBe(true);
     expect(isKnownAction({ type: 'list' })).toBe(false);
+    expect(isKnownAction({ type: 'changes', items: [] })).toBe(true);
+    expect(isKnownAction({ type: 'changes' })).toBe(false);
     expect(isKnownAction({ type: 'approve', activity_id: 4 })).toBe(true);
     expect(isKnownAction({ type: 'approve' })).toBe(false);
     expect(isKnownAction({ type: 'reject', activity_id: 4 })).toBe(true);

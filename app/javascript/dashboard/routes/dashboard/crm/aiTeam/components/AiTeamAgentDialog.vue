@@ -67,9 +67,18 @@ const description = computed(() =>
 const who = computed(() => t(whoKey(props.agent?.permission)));
 // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
 const autonomyLabel = value => t(`CRM_AI_TEAM.SETTINGS.${value.toUpperCase()}`);
+// The Criador de agentes, when it acts alone, only saves drafts of AI agents.
 const autonomyHelp = value =>
-  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-  t(`CRM_AI_TEAM.SETTINGS.${value.toUpperCase()}_HELP`);
+  value === 'limited' && kind.value === 'builder'
+    ? t('CRM_AI_TEAM.SETTINGS.LIMITED_HELP_BUILDER')
+    : // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+      t(`CRM_AI_TEAM.SETTINGS.${value.toUpperCase()}_HELP`);
+// Some agents never act on their own (e.g. the Criador de agentes).
+const autonomies = computed(() =>
+  Array.isArray(props.agent?.autonomies) && props.agent.autonomies.length
+    ? AUTONOMIES.filter(value => props.agent.autonomies.includes(value))
+    : AUTONOMIES
+);
 
 const reset = () => {
   const agent = props.agent || {};
@@ -236,7 +245,7 @@ defineExpose({
           {{ t('CRM_AI_TEAM.SETTINGS.AUTONOMY_OFF') }}
         </p>
         <label
-          v-for="value in AUTONOMIES"
+          v-for="value in autonomies"
           :key="value"
           class="flex items-start gap-2 text-sm text-n-slate-12"
         >

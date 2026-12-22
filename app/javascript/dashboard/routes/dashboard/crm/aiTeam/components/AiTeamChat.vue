@@ -86,6 +86,7 @@ const AGENT_EXAMPLES = {
   supervisor: 'CRM_AI_TEAM.EXAMPLE_SUPERVISOR',
   organizer: 'CRM_AI_TEAM.EXAMPLE_ORGANIZER',
   trainer: 'CRM_AI_TEAM.EXAMPLE_TRAINER',
+  builder: 'CRM_AI_TEAM.EXAMPLE_BUILDER',
 };
 const examples = computed(() => [
   t('CRM_AI_TEAM.EXAMPLE_1'),
@@ -115,6 +116,25 @@ const openListsOf = message =>
   listsOf(message.actions).filter(
     item => openLists.value[`${message.id}-${item.index}`] && item.items.length
   );
+// The proposals of the Criador de agentes the person opened: each field of the
+// AI agent, before and after (the instructions line by line).
+const openChangesOf = message =>
+  (message.actions || []).flatMap((action, index) =>
+    action?.type === 'changes' &&
+    Array.isArray(action.items) &&
+    openLists.value[`${message.id}-${index}`]
+      ? [{ ...action, index }]
+      : []
+  );
+const LINE_CLASSES = {
+  added: 'bg-n-teal-2 text-n-teal-11',
+  removed: 'bg-n-ruby-2 text-n-ruby-11 line-through',
+  same: 'text-n-slate-11',
+};
+const LINE_MARKS = { added: '+', removed: '−', same: ' ' };
+const lineClass = line => LINE_CLASSES[line?.op] || LINE_CLASSES.same;
+const lineMark = line => LINE_MARKS[line?.op] || ' ';
+const TOGGLES = ['list', 'changes'];
 // An item with a screen (a conversation, a contact, a funnel) opens it.
 const openItem = item => {
   if (item.route)
@@ -126,6 +146,7 @@ const ACTION_ICONS = {
   reject: 'i-lucide-x',
   list: 'i-lucide-list',
   ask: 'i-lucide-sparkles',
+  changes: 'i-lucide-file-diff',
 };
 const actionIcon = action =>
   ACTION_ICONS[action.type] || 'i-lucide-arrow-up-right';
@@ -241,6 +262,10 @@ const decide = async (action, message) => {
       action.activity_id,
       data.status
     );
+    // The Criador de agentes gives the screen of the AI agent it created or changed.
+    const link = data.result?.link;
+    if (approve && isKnownAction(link))
+      message.actions = [...message.actions, link];
     const created = data.result?.created ?? 0;
     // The agent says what was done (e.g. "8 primeiros contatos na fila").
     const notice = data.result?.notice;
@@ -268,7 +293,7 @@ const runAction = async (action, message) => {
     );
     return;
   }
-  if (action.type === 'list') {
+  if (TOGGLES.includes(action.type)) {
     const key = listKey(message, action);
     openLists.value = { ...openLists.value, [key]: !openLists.value[key] };
     return;
@@ -422,7 +447,7 @@ onMounted(() => {
                 runningAction.startsWith(`${message.id}-`)
               "
               :aria-expanded="
-                action.type === 'list'
+                TOGGLES.includes(action.type)
                   ? Boolean(openLists[listKey(message, action)])
                   : null
               "
@@ -482,6 +507,72 @@ onMounted(() => {
               </component>
             </li>
           </ul>
+          <dl
+            v-for="shown in openChangesOf(message)"
+            :key="`changes-${shown.index}`"
+            class="flex flex-col w-full max-w-[92%] min-w-0 p-0 m-0 rounded-xl outline outline-1 outline-n-weak bg-n-solid-1 divide-y divide-n-weak"
+            :aria-label="shown.label"
+            data-testid="ai-team-changes"
+          >
+            <div
+              v-if="!shown.items.length"
+              class="px-3 py-2 text-sm text-n-slate-11"
+            >
+              {{ t('CRM_AI_TEAM.CHANGES.EMPTY') }}
+            </div>
+            <div
+              v-for="item in shown.items"
+              :key="item.field"
+              class="flex flex-col min-w-0 gap-1 px-3 py-2 text-sm"
+              data-testid="ai-team-change"
+            >
+              <dt class="font-medium break-words text-n-slate-12">
+                {{ item.label }}
+              </dt>
+              <dd
+                v-if="Array.isArray(item.lines)"
+                class="flex flex-col min-w-0 m-0 overflow-hidden text-xs rounded-lg"
+              >
+                <span
+                  v-for="(line, index) in item.lines"
+                  :key="`${item.field}-${index}`"
+                  class="flex min-w-0 gap-1.5 px-2 py-0.5 break-words [overflow-wrap:anywhere]"
+                  :class="lineClass(line)"
+                  :data-testid="`ai-team-line-${line.op}`"
+                >
+                  <span class="shrink-0" aria-hidden="true">
+                    {{ lineMark(line) }}
+                  </span>
+                  <span class="min-w-0 whitespace-pre-wrap">{{
+                    line.text || ' '
+                  }}</span>
+                </span>
+              </dd>
+              <template v-else>
+                <dd
+                  v-if="item.before"
+                  class="flex flex-wrap min-w-0 m-0 text-xs break-words gap-x-1 text-n-slate-11 [overflow-wrap:anywhere]"
+                >
+                  <span class="font-medium">
+                    {{ t('CRM_AI_TEAM.CHANGES.BEFORE') }}
+                  </span>
+                  <span class="line-through whitespace-pre-wrap">{{
+                    item.before
+                  }}</span>
+                </dd>
+                <dd
+                  class="flex flex-wrap min-w-0 m-0 text-xs break-words gap-x-1 text-n-slate-12 [overflow-wrap:anywhere]"
+                >
+                  <span v-if="item.before" class="font-medium">
+                    {{ t('CRM_AI_TEAM.CHANGES.AFTER') }}
+                  </span>
+                  <span class="whitespace-pre-wrap">{{
+                    item.after || '—'
+                  }}</span>
+                </dd>
+              </template>
+            </div>
+          </dl>
         </div>
         <div
           v-if="isAsking"

@@ -41,6 +41,19 @@ RSpec.describe 'CRM AI team agents API', type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  it 'keeps the Criador de agentes at most on "Age com limite"' do
+    get path, headers: admin.create_new_auth_token
+    builder = response.parsed_body['payload'].find { |row| row['kind'] == 'builder' }
+    expect(builder).to include('autonomies' => %w[suggest limited], 'permission' => 'ai_agent_manage', 'acts' => true)
+
+    patch "#{path}/builder", params: { autonomy: 'auto' }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_team.errors.autonomy_not_allowed'))
+
+    patch "#{path}/builder", params: { autonomy: 'limited' }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['autonomy']).to eq('limited')
+  end
+
   it 'is changed by administrators only' do
     patch "#{path}/analyst", params: { enabled: false }, headers: agent.create_new_auth_token, as: :json
 
