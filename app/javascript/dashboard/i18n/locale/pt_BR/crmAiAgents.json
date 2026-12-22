@@ -274,6 +274,13 @@
           "CONFIRM": "Desligar",
           "DONE": "Pronto. Agora só a sua equipe atende nesta caixa.",
           "ERROR": "Não foi possível desligar. Tente de novo."
+        },
+        "VOICE": {
+          "AI": "Agente de IA atende as ligações",
+          "AI_HELP": "A IA atende primeiro, em voz, com as instruções e a base de conhecimento do agente. Quando o cliente pede uma pessoa, a ligação toca para a equipe. Mensagem de abertura e voz ficam na aba Ligações.",
+          "NONE_HELP": "A ligação toca direto para a equipe.",
+          "NOT_FOR_CALLS": "Não atende ligações. Escolha outra opção para esta caixa.",
+          "NOTE": "Robô externo e chatbot de menus não atendem ligações, por isso não aparecem aqui. Para um menu por teclas, use a aba Ligações."
         }
       }
     },

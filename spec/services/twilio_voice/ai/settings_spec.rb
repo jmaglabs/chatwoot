@@ -3,10 +3,9 @@ require 'rails_helper'
 RSpec.describe TwilioVoice::Ai::Settings do
   include_context 'with Twilio voice encryption'
 
-  it 'starts off, with the defaults' do
+  it 'starts with the defaults' do
     settings = described_class.new({})
 
-    expect(settings).not_to be_enabled
     expect(settings.to_h).to eq(described_class::DEFAULTS)
   end
 
@@ -14,7 +13,7 @@ RSpec.describe TwilioVoice::Ai::Settings do
     settings = described_class.new('enabled' => 'true', 'model' => 'gpt-unknown', 'voice' => 'robot', 'max_seconds' => '5000',
                                    'max_cost_cents' => 'x', 'greeting' => "  Olá,\n tudo bem?  ", 'agent_id' => '7', 'other' => 1)
 
-    expect(settings.to_h).to eq('enabled' => true, 'agent_id' => 7, 'model' => 'gpt-realtime-2.1-mini', 'voice' => 'marin',
+    expect(settings.to_h).to eq('model' => 'gpt-realtime-2.1-mini', 'voice' => 'marin',
                                 'greeting' => 'Olá, tudo bem?', 'max_seconds' => 300, 'max_cost_cents' => 50,
                                 'take_message' => true)
   end
@@ -30,17 +29,32 @@ RSpec.describe TwilioVoice::Ai::Settings do
 
     it 'keeps the other values on a partial save' do
       channel.update!(ai_voice_settings: { voice: 'cedar', max_seconds: 120 })
-      channel.update!(ai_voice_settings: { enabled: true })
+      channel.update!(ai_voice_settings: { greeting: 'Olá!' })
 
-      expect(channel.reload.ai_voice_settings).to include('enabled' => true, 'voice' => 'cedar', 'max_seconds' => 120)
+      expect(channel.reload.ai_voice_settings).to include('greeting' => 'Olá!', 'voice' => 'cedar', 'max_seconds' => 120)
     end
 
-    it 'refuses an AI agent of another account' do
-      other_agent = create(:crm_ai_agent)
-      channel.ai_voice_settings = { agent_id: other_agent.id }
+    it 'drops the old switch and agent: who answers is chosen only in "Quem atende"' do
+      channel.update!(ai_voice_settings: { enabled: true, agent_id: create(:crm_ai_agent).id, voice: 'cedar' })
 
-      expect(channel).not_to be_valid
-      expect(channel.errors[:ai_voice_settings]).to be_present
+      expect(channel.reload.ai_voice_settings.keys).not_to include('enabled', 'agent_id')
+      expect(channel.ai_voice_settings['voice']).to eq('cedar')
+      expect(channel).not_to be_ai_voice_on
+    end
+
+    it 'is on when "Quem atende" has an AI agent or a router, and off with an external bot' do
+      inbox = channel.inbox
+      CrmAiAgentInbox.create!(crm_ai_agent: create(:crm_ai_agent, account: channel.account), inbox: inbox)
+      expect(channel.reload).to be_ai_voice_on
+
+      CrmAiAgentInbox.where(inbox_id: inbox.id).delete_all
+      expect(channel.reload).not_to be_ai_voice_on
+
+      CrmAiRouterInbox.create!(crm_ai_router: create(:crm_ai_router, account: channel.account), inbox: inbox)
+      expect(channel.reload).to be_ai_voice_on
+
+      allow(channel.inbox).to receive(:external_bot_active?).and_return(true)
+      expect(channel).not_to be_ai_voice_on
     end
 
     it 'gives Twilio the WebSocket address of the inbox' do

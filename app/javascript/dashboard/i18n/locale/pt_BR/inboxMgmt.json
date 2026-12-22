@@ -2105,7 +2105,13 @@
       "CONNECTION": "Dados da conexão",
       "CONNECTION_HELP": "Endereços, códigos e chaves que ligam esta caixa ao canal.",
       "HEALTH": "Saúde da conta",
-      "SEND_GUARDS": "Freios de segurança"
+      "SEND_GUARDS": "Freios de segurança",
+      "BOTS_VOICE": "Quem atende as ligações",
+      "BOTS_VOICE_HELP": "Se um agente de IA atende as ligações primeiro, em voz, ou se elas tocam direto para a equipe.",
+      "CALL_NUMBER": "Número",
+      "CALL_MENU": "Menu por teclas",
+      "CALL_AI_VOICE": "Voz da IA",
+      "CALL_URLS": "URLs para a Twilio"
     }
   }
 }

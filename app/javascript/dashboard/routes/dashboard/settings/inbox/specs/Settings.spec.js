@@ -94,6 +94,8 @@ describe('Inbox Settings', () => {
     context.hasConnectionData =
       Settings.computed.hasConnectionData.call(context);
     context.showBotSection = Settings.computed.showBotSection.call(context);
+    context.isTwilioVoiceInbox =
+      Settings.computed.isTwilioVoiceInbox.call(context);
     context.tabs = Settings.computed.tabs.call(context);
     context.selectedTabKey = context.tabs[context.selectedTabIndex]?.key;
     return context;
@@ -167,6 +169,29 @@ describe('Inbox Settings', () => {
         healthSectionKey: 'twilio-health',
       })
     ).toEqual(['connection', 'twilio-health', 'crm-send-guards']);
+  });
+
+  it('names the bots section "who answers the calls" in a call inbox and lists the calls tab sections', () => {
+    const voice = { inbox: { channel_type: 'Channel::TwilioVoice' } };
+    const sectionsOf = (key, overrides) => {
+      const context = tabContext(overrides);
+      context.selectedTabKey = key;
+      return Settings.computed.tabSections.call(context);
+    };
+
+    expect(sectionsOf('collaborators', voice)[1]).toEqual({
+      id: 'bot-configuration',
+      label: 'INBOX_MGMT.TAB_SECTIONS.BOTS_VOICE',
+    });
+    expect(sectionsOf('collaborators')[1].label).toBe(
+      'INBOX_MGMT.TAB_SECTIONS.BOTS'
+    );
+    expect(sectionsOf('twilio-voice', voice)).toEqual([
+      { id: 'twilio-number', label: 'INBOX_MGMT.TAB_SECTIONS.CALL_NUMBER' },
+      { id: 'twilio-menu', label: 'INBOX_MGMT.TAB_SECTIONS.CALL_MENU' },
+      { id: 'twilio-ai-voice', label: 'INBOX_MGMT.TAB_SECTIONS.CALL_AI_VOICE' },
+      { id: 'twilio-urls', label: 'INBOX_MGMT.TAB_SECTIONS.CALL_URLS' },
+    ]);
   });
 
   it('shows a title and a short description on top of each tab', () => {

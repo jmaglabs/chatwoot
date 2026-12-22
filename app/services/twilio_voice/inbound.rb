@@ -97,7 +97,7 @@ class TwilioVoice::Inbound
   end
 
   def ai_ready?(setup)
-    return false unless setup.settings.enabled?
+    return false unless @channel.ai_voice_on?
 
     problem = setup.problem
     Rails.logger.info("[TWILIO_VOICE_AI] not answering channel_id=#{@channel.id} code=#{problem}") if problem

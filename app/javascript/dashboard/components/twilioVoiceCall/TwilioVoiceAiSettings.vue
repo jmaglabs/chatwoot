@@ -7,7 +7,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import NextInput from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
-import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
+import InboxesAPI from 'dashboard/api/inboxes';
 import TwilioVoiceAiBrowserTest from './TwilioVoiceAiBrowserTest.vue';
 import {
   AI_VOICE_LIMITS,
@@ -17,17 +17,21 @@ import {
   aiVoiceSettingsParams,
 } from './twilioVoiceAiForm';
 
-// "Atendimento por voz com IA" of a "Ligação (Twilio)" inbox (TwilioVoice::Ai::Settings on the server):
-// the AI agent of the account answers the calls first and passes them to the team when needed. Off by default.
+// "Voz da IA" of a "Ligação (Twilio)" inbox (TwilioVoice::Ai::Settings on the server): how the AI talks on the
+// phone. Whether it answers, and which agent, is chosen only in "Quem atende" (BotConfiguration): this form only
+// shows who that is, with a link there, and never a second switch or agent picker. The link emits openWhoAnswers:
+// the settings page is the same route for every tab, so the page switches the tab itself.
 const props = defineProps({
   inbox: { type: Object, required: true },
 });
+const emit = defineEmits(['openWhoAnswers']);
 
 const { t } = useI18n();
 const store = useStore();
 
 const form = ref(aiVoiceFormFromInbox(props.inbox));
-const agents = ref([]);
+// { name } of the agent or router of "Quem atende", null for "Nenhum", undefined while unknown.
+const answeredBy = ref(undefined);
 const saving = ref(false);
 const touched = ref(false);
 
@@ -46,12 +50,17 @@ const errors = computed(() =>
 const fieldClass =
   'w-full px-3 py-2 text-sm border rounded-lg bg-n-alpha-black2 border-n-weak text-n-slate-12 focus:outline-none focus:border-n-brand';
 
-const loadAgents = async () => {
+// The AI agents module off, or no access: only says where it is chosen.
+const loadWhoAnswers = async () => {
   try {
-    const { data } = await CrmAiAgentsAPI.get();
-    agents.value = data.payload || [];
+    const { data } = await InboxesAPI.getAiAgents(props.inbox.id);
+    const { answered_by: chosen, agents = [], routers = [] } = data.payload;
+    const list = chosen?.type === 'router' ? routers : agents;
+    answeredBy.value = chosen
+      ? list.find(item => item.id === chosen.id) || { name: '' }
+      : null;
   } catch (error) {
-    agents.value = [];
+    answeredBy.value = undefined;
   }
 };
 
@@ -74,7 +83,7 @@ const save = async () => {
   }
 };
 
-onMounted(loadAgents);
+onMounted(loadWhoAnswers);
 </script>
 
 <template>
@@ -93,42 +102,38 @@ onMounted(loadAgents);
     </div>
 
     <div
-      class="flex items-start justify-between gap-4 rounded-xl border border-n-weak p-4"
+      data-test-id="twilio-voice-ai-who"
+      class="flex flex-wrap items-center gap-3 p-3 text-sm rounded-xl"
+      :class="
+        answeredBy === null
+          ? 'bg-n-amber-3 text-n-amber-12'
+          : 'bg-n-alpha-black2 text-n-slate-12'
+      "
     >
-      <div class="flex flex-col gap-1 min-w-0">
-        <span class="text-sm font-medium text-n-slate-12">
-          {{ t('TWILIO_VOICE_CALL.AI.ENABLED.LABEL') }}
-        </span>
-        <span class="text-sm text-n-slate-11 break-words">
-          {{ t('TWILIO_VOICE_CALL.AI.ENABLED.HELP') }}
-        </span>
-      </div>
-      <Switch
-        v-model="form.enabled"
-        :disabled="saving"
-        data-test-id="twilio-voice-ai-enabled"
-      />
-    </div>
-
-    <label class="flex flex-col gap-1 text-sm text-n-slate-12">
-      {{ t('TWILIO_VOICE_CALL.AI.AGENT.LABEL') }}
-      <select
-        v-model="form.agent_id"
-        :class="fieldClass"
-        :disabled="saving"
-        data-test-id="twilio-voice-ai-agent"
-      >
-        <option :value="null">
-          {{ t('TWILIO_VOICE_CALL.AI.AGENT.LINKED') }}
-        </option>
-        <option v-for="agent in agents" :key="agent.id" :value="agent.id">
-          {{ agent.name }}
-        </option>
-      </select>
-      <span class="text-label-small text-n-slate-11 break-words">
-        {{ t('TWILIO_VOICE_CALL.AI.AGENT.HELP') }}
+      <span class="flex-1 min-w-48 break-words">
+        <template v-if="answeredBy">
+          {{ t('TWILIO_VOICE_CALL.AI.WHO.CHOSEN', { name: answeredBy.name }) }}
+        </template>
+        <template v-else-if="answeredBy === null">
+          {{ t('TWILIO_VOICE_CALL.AI.WHO.NONE') }}
+        </template>
+        <template v-else>
+          {{ t('TWILIO_VOICE_CALL.AI.WHO.UNKNOWN') }}
+        </template>
       </span>
-    </label>
+      <button
+        type="button"
+        data-test-id="twilio-voice-ai-who-link"
+        class="text-sm font-medium underline shrink-0"
+        @click="emit('openWhoAnswers')"
+      >
+        {{
+          answeredBy === null
+            ? t('TWILIO_VOICE_CALL.AI.WHO.CHOOSE')
+            : t('TWILIO_VOICE_CALL.AI.WHO.CHANGE')
+        }}
+      </button>
+    </div>
 
     <TextArea
       id="twilio-voice-ai-greeting"
