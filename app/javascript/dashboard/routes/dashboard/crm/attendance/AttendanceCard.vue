@@ -167,9 +167,27 @@ const mainText = computed(() => {
 });
 
 // Someone of the team has it: the "quem atende" block says who, where and since
-// when, so the place line drops them.
-const hasWho = computed(() =>
+// when, so the place line drops them. Nobody assigned but a person took it
+// through an AI alert (taken_by_*): that person, since they took it.
+const isAssigned = computed(() =>
   Boolean(props.item.assignee_id && props.item.assignee_name)
+);
+const isTaken = computed(() =>
+  Boolean(
+    !isAssigned.value && props.item.taken_by_id && props.item.taken_by_name
+  )
+);
+const hasWho = computed(() => isAssigned.value || isTaken.value);
+const whoItem = computed(() =>
+  isTaken.value
+    ? {
+        ...props.item,
+        assignee_name: props.item.taken_by_name,
+        assignee_avatar_url: props.item.taken_by_avatar_url,
+        assigned_at: props.item.taken_at,
+        assigned_by_name: props.item.taken_by_name,
+      }
+    : props.item
 );
 const agentMessage = computed(() =>
   hasWho.value ? props.item.last_agent_message || null : null
@@ -209,7 +227,11 @@ const lastMessages = computed(() => {
 });
 
 const person = computed(
-  () => props.item.assignee_name || handoff.value?.acknowledged_by_name || ''
+  () =>
+    props.item.assignee_name ||
+    props.item.taken_by_name ||
+    handoff.value?.acknowledged_by_name ||
+    ''
 );
 // Nobody assigned is what one expects of the Fila, so only the other tabs say it.
 const personLine = computed(() => {
@@ -386,7 +408,7 @@ const guide = () => {
       </p>
       <AttendanceWho
         v-if="hasWho"
-        :item="item"
+        :item="whoItem"
         :show-status="!isLate"
         :format-date="formatDate"
       />
