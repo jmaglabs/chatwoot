@@ -26,6 +26,7 @@
     "EXAMPLE_1": "Como foi o atendimento esta semana?",
     "EXAMPLE_2": "Quantos leads novos tivemos no mês passado?",
     "EXAMPLE_3": "Resumo de ontem com o próximo passo",
+    "EXAMPLE_QUALIFIER": "Qualifique os leads da última busca",
     "EXAMPLE_PROSPECTOR": "Ache 20 clínicas odontológicas em Niterói com site e telefone",
     "AI_NOT_READY": "A IA da conta ainda não tem chave configurada: o Analista responde só com os números principais.",
     "NOTE_HINT": "Dentro de uma conversa, escreva {'@'}IA numa nota privada (ex.: {'@'}IA resume e sugere o próximo passo). A resposta chega como outra nota, só para a equipe.",

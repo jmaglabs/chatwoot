@@ -80,7 +80,8 @@
       "AI_CASE": "Resposta de um caso, escrita pela IA",
       "CAMPAIGN": "Campanha",
       "LEAD_SOURCE": "Fonte de captação",
-      "TEST": "Envio de teste"
+      "TEST": "Envio de teste",
+      "AI_TEAM": "Primeiro contato da Equipe de IA (aprovado por uma pessoa)"
     },
     "TIMELINE": {
       "CREATED": "Criada / na fila",

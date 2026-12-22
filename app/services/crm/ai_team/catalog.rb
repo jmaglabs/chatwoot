@@ -9,7 +9,7 @@ module Crm::AiTeam::Catalog
   AGENTS = {
     'analyst' => { permission: 'report_manage', available: true, acts: false },
     'prospector' => { permission: 'contact_edit', available: true, acts: true },
-    'qualifier' => { permission: 'contact_edit', available: false, acts: true },
+    'qualifier' => { permission: 'contact_edit', available: true, acts: true },
     'supervisor' => { permission: 'attendance_view', available: false, acts: true },
     'organizer' => { permission: 'contact_edit', available: false, acts: true },
     'trainer' => { permission: 'administrator', available: false, acts: true }

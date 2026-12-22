@@ -263,4 +263,94 @@ describe('AiTeamChat', () => {
       ).toHaveLength(1);
     });
   });
+
+  describe('with the Qualificador', () => {
+    // Fictional leads only.
+    const qualified = () => ({
+      id: 13,
+      messages: [
+        {
+          id: 4,
+          role: 'assistant',
+          agent_kind: 'qualifier',
+          status: 'ok',
+          content: 'Pronto para o primeiro contato',
+          actions: [
+            {
+              type: 'approve',
+              label: 'Enviar primeiro_contato para 1 lead',
+              done_label: 'Primeiro contato aprovado',
+              activity_id: 41,
+            },
+            {
+              type: 'list',
+              label: 'Ver leads',
+              items: [
+                {
+                  name: '[TESTE] Clínica 1',
+                  phone: '+5521966777001',
+                  note: 'Nota 81/100 · Quente',
+                },
+              ],
+            },
+            { type: 'reject', label: 'Recusar', activity_id: 41 },
+            {
+              type: 'ask',
+              label: 'Preparar primeiro contato',
+              prompt: 'Prepare o primeiro contato com os leads quentes',
+              agent_kind: 'qualifier',
+            },
+          ],
+        },
+      ],
+    });
+    const qualifier = analyst({ kind: 'qualifier' });
+
+    it('suggests a request for it when it can be asked', async () => {
+      const wrapper = await mountChat({}, [analyst(), qualifier]);
+
+      expect(wrapper.text()).toContain('Qualifique os leads da última busca');
+    });
+
+    it('shows the note, says what was done and keeps the text of the decision', async () => {
+      AiTeamThreadsAPI.show.mockResolvedValue({ data: qualified() });
+      AiTeamActivitiesAPI.approve.mockResolvedValue({
+        data: {
+          id: 41,
+          status: 'approved',
+          result: { queued: 1, notice: '1 primeiro contato na fila.' },
+        },
+      });
+      const wrapper = await mountChat({ threadId: 13 }, [qualifier]);
+
+      await wrapper
+        .find('[data-testid="ai-team-action-list"]')
+        .trigger('click');
+      expect(wrapper.find('[data-testid="ai-team-lead-note"]').text()).toBe(
+        'Nota 81/100 · Quente'
+      );
+
+      await wrapper
+        .find('[data-testid="ai-team-action-approve"]')
+        .trigger('click');
+      await flushPromises();
+      expect(alert).toHaveBeenCalledWith('1 primeiro contato na fila.');
+      expect(
+        wrapper.find('[data-testid="ai-team-decision-approved"]').text()
+      ).toContain('Primeiro contato aprovado');
+    });
+
+    it('asks the Qualificador from its button', async () => {
+      AiTeamThreadsAPI.show.mockResolvedValue({ data: qualified() });
+      AiTeamThreadsAPI.ask.mockResolvedValue({ data: qualified() });
+      const wrapper = await mountChat({ threadId: 13 }, [qualifier]);
+
+      await wrapper.find('[data-testid="ai-team-action-ask"]').trigger('click');
+      await flushPromises();
+      expect(AiTeamThreadsAPI.ask).toHaveBeenCalledWith(13, {
+        content: 'Prepare o primeiro contato com os leads quentes',
+        agent_kind: 'qualifier',
+      });
+    });
+  });
 });

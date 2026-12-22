@@ -93,6 +93,7 @@
         "CAMPAIGN": "Campanha",
         "LEAD_SOURCE": "Fonte de leads",
         "TEST": "Teste",
+        "AI_TEAM": "Primeiro contato da Equipe de IA",
         "OTHER": "Outra"
       },
       "ERROR_CODE": {

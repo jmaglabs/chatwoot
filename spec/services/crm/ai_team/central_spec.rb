@@ -51,16 +51,16 @@ RSpec.describe Crm::AiTeam::Central do
   end
 
   it 'routes a question for an agent not in this version to the Analista' do
-    central(admin).ask(thread_of(admin), 'Qualifique os leads de ontem')
+    central(admin).ask(thread_of(admin), 'Encontre contatos duplicados')
 
     expect(CrmAiTeamMessage.last.agent_kind).to eq('analyst')
   end
 
   it 'explains when the chosen agent is not available yet' do
-    answer = central(admin).ask(thread_of(admin), 'Qualifique os leads', agent_kind: 'qualifier')
+    answer = central(admin).ask(thread_of(admin), 'Encontre contatos duplicados', agent_kind: 'organizer')
 
-    expect(answer).to have_attributes(agent_kind: 'qualifier', status: 'blocked', error_code: 'coming_soon')
-    expect(answer.content).to eq(I18n.t('crm_ai_team.unusable.coming_soon', agent: I18n.t('crm_ai_team.agents.qualifier')))
+    expect(answer).to have_attributes(agent_kind: 'organizer', status: 'blocked', error_code: 'coming_soon')
+    expect(answer.content).to eq(I18n.t('crm_ai_team.unusable.coming_soon', agent: I18n.t('crm_ai_team.agents.organizer')))
     expect(analyst).not_to have_received(:answer)
     expect(CrmAiTeamActivity.last.status).to eq('blocked')
   end

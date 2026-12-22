@@ -18,9 +18,11 @@ import {
   DECISION_ACTIONS,
   agentNameKey,
   apiError,
+  decisionLabel,
   decisionOf,
   isKnownAction,
   leadDetails,
+  leadNote,
   markDecision,
   mergeMessages,
 } from '../helpers';
@@ -77,6 +79,9 @@ const examples = computed(() => [
   ...(usableAgents.value.includes('prospector')
     ? [t('CRM_AI_TEAM.EXAMPLE_PROSPECTOR')]
     : [t('CRM_AI_TEAM.EXAMPLE_3')]),
+  ...(usableAgents.value.includes('qualifier')
+    ? [t('CRM_AI_TEAM.EXAMPLE_QUALIFIER')]
+    : []),
 ]);
 
 // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
@@ -95,6 +100,7 @@ const ACTION_ICONS = {
   approve: 'i-lucide-check',
   reject: 'i-lucide-x',
   list: 'i-lucide-list',
+  ask: 'i-lucide-sparkles',
 };
 const actionIcon = action =>
   ACTION_ICONS[action.type] || 'i-lucide-arrow-up-right';
@@ -103,6 +109,15 @@ const actionClass = action =>
     ? 'bg-n-alpha-2 text-n-slate-12 hover:bg-n-alpha-3'
     : 'bg-n-blue-3 text-n-blue-11 hover:bg-n-blue-4';
 const html = content => formatMessage(content || '', false, false);
+const decisionText = message => {
+  const decision = decisionOf(message.actions);
+  return (
+    decisionLabel(message.actions, decision) ||
+    (decision === 'approved'
+      ? t('CRM_AI_TEAM.DECISION.APPROVED')
+      : t('CRM_AI_TEAM.DECISION.REJECTED'))
+  );
+};
 
 const scrollToEnd = async () => {
   await nextTick();
@@ -150,7 +165,8 @@ const loadThread = async () => {
   }
 };
 
-const ask = async text => {
+// kind: the agent a button asks (e.g. "Preparar primeiro contato"); else the one chosen.
+const ask = async (text, kind) => {
   const content = (text ?? question.value).trim();
   if (!content || isAsking.value || hasNoAgent.value) return;
   isAsking.value = true;
@@ -159,7 +175,7 @@ const ask = async text => {
   messages.value = [...messages.value, pending];
   question.value = '';
   scrollToEnd();
-  const payload = { content, agent_kind: agentKind.value || undefined };
+  const payload = { content, agent_kind: kind || agentKind.value || undefined };
   try {
     const { data } = props.threadId
       ? await AiTeamThreadsAPI.ask(props.threadId, payload)
@@ -201,9 +217,16 @@ const decide = async (action, message) => {
       data.status
     );
     const created = data.result?.created ?? 0;
+    // The agent says what was done (e.g. "8 primeiros contatos na fila").
+    const notice = data.result?.notice;
     useAlert(
       approve
-        ? t('CRM_AI_TEAM.DECISION.APPROVED_ALERT', { count: created }, created)
+        ? notice ||
+            t(
+              'CRM_AI_TEAM.DECISION.APPROVED_ALERT',
+              { count: created },
+              created
+            )
         : t('CRM_AI_TEAM.DECISION.REJECTED_ALERT')
     );
   } catch (error) {
@@ -227,6 +250,10 @@ const runAction = async (action, message) => {
   }
   if (DECISION_ACTIONS.includes(action.type)) {
     await decide(action, message);
+    return;
+  }
+  if (action.type === 'ask') {
+    await ask(action.prompt, action.agent_kind);
     return;
   }
   const key = `${message.id}-${action.type}`;
@@ -352,11 +379,7 @@ onMounted(() => {
               aria-hidden="true"
             />
             <span class="min-w-0 break-words">
-              {{
-                decisionOf(message.actions) === 'approved'
-                  ? t('CRM_AI_TEAM.DECISION.APPROVED')
-                  : t('CRM_AI_TEAM.DECISION.REJECTED')
-              }}
+              {{ decisionText(message) }}
             </span>
           </p>
           <div
@@ -405,6 +428,13 @@ onMounted(() => {
             >
               <span class="font-medium break-words text-n-slate-12">
                 {{ lead.name }}
+              </span>
+              <span
+                v-if="leadNote(lead)"
+                class="text-xs break-words text-n-slate-12 [overflow-wrap:anywhere]"
+                data-testid="ai-team-lead-note"
+              >
+                {{ leadNote(lead) }}
               </span>
               <span
                 v-if="leadDetails(lead)"

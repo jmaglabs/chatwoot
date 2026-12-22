@@ -147,7 +147,8 @@
       "REASONS": {
         "AUTO_MESSAGE": "Automática: o contato mandou mensagem",
         "AUTO_LEAD_SOURCE": "Automática: chegou por uma fonte de captação",
-        "AUTO_COOLING": "Automática: sem novidade do contato"
+        "AUTO_COOLING": "Automática: sem novidade do contato",
+        "AI_QUALIFIER": "Automática: nota do Qualificador de IA"
       }
     },
     "LOST_REASON": {

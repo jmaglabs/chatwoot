@@ -38,16 +38,20 @@ module CrmAiTeamJson
       proposal: ai_team_proposal_json(activity), result: ai_team_result_json(activity) }
   end
 
-  # What a proposal offers (the companies the Prospector found), for the buttons of the log.
+  # What a proposal offers (the companies the Prospector found, the leads the Qualificador scored or
+  # will contact), for the buttons of the log. approve_label: the text of the approve button, when the
+  # agent wrote one.
   def ai_team_proposal_json(activity)
     leads = activity.payload['leads']
     return unless activity.kind.in?(%w[proposal action]) && leads.is_a?(Array)
 
-    { query: activity.payload['query'], count: leads.size, leads: leads }
+    { query: activity.payload['query'], count: leads.size, leads: leads, approve_label: activity.payload['approve_label'] }.compact
   end
 
+  # notice: what was done, in words (the Qualificador), for the alert and the log.
   def ai_team_result_json(activity)
     result = activity.result.to_h
-    { created: result['created'], skipped: result['skipped'] }.compact.presence
+    { created: result['created'], qualified: result['qualified'], queued: result['queued'], skipped: result['skipped'],
+      notice: result['notice'] }.compact.presence
   end
 end

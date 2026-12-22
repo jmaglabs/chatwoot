@@ -11,11 +11,12 @@ class Crm::AiTeam::Decision
   class NotAllowed < StandardError; end
   class AlreadyDecided < StandardError; end
 
-  # What approving each agent's proposal does.
+  # What approving each agent's proposal does (with the person who approved).
   RUNNERS = {
-    'prospector' => lambda { |activity|
+    'prospector' => lambda { |activity, _user|
       Crm::AiTeam::Prospector::Leads.new(activity.account, query: activity.payload['query'], leads: activity.payload['leads']).create
-    }
+    },
+    'qualifier' => ->(activity, user) { Crm::AiTeam::Qualifier::Approval.run(activity, user) }
   }.freeze
 
   def initialize(activity, account_user)
@@ -24,7 +25,7 @@ class Crm::AiTeam::Decision
   end
 
   def approve!
-    decide('approved') { RUNNERS.fetch(@activity.agent_kind).call(@activity) }
+    decide('approved') { RUNNERS.fetch(@activity.agent_kind).call(@activity, @account_user.user) }
   end
 
   def reject!

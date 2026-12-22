@@ -10,7 +10,8 @@ class Crm::AiTeam::Central
 
   AGENTS = {
     'analyst' => Crm::AiTeam::Agents::Analyst,
-    'prospector' => Crm::AiTeam::Agents::Prospector
+    'prospector' => Crm::AiTeam::Agents::Prospector,
+    'qualifier' => Crm::AiTeam::Agents::Qualifier
   }.freeze
   # Buttons that decide a proposal: they carry the id of its log row.
   DECISION_ACTIONS = %w[approve reject].freeze

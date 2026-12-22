@@ -93,6 +93,7 @@
         "CAMPAIGN": "Campaign",
         "LEAD_SOURCE": "Lead source",
         "TEST": "Test",
+        "AI_TEAM": "First contact of the AI team",
         "OTHER": "Other"
       },
       "ERROR_CODE": {
