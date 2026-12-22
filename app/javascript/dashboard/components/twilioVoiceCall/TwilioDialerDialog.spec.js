@@ -8,11 +8,15 @@ import TwilioDialerDialog from './TwilioDialerDialog.vue';
 vi.mock('dashboard/api/twilioVoiceCalls', () => ({
   default: { preflight: vi.fn(), hangup: vi.fn() },
 }));
-vi.mock('vue-i18n', () => ({
-  useI18n: () => ({
-    t: (key, params) => (params ? `${key} ${JSON.stringify(params)}` : key),
-  }),
-}));
+vi.mock('vue-i18n', async () => {
+  const { ref: vueRef } = await import('vue');
+  return {
+    useI18n: () => ({
+      t: (key, params) => (params ? `${key} ${JSON.stringify(params)}` : key),
+      locale: vueRef('pt_BR'),
+    }),
+  };
+});
 vi.mock('dashboard/composables/store', async () => {
   const { ref: vueRef } = await import('vue');
   return { useMapGetter: () => vueRef([]) };
@@ -78,6 +82,11 @@ describe('TwilioDialerDialog', () => {
   const find = id => wrapper.find(`[data-test-id="${id}"]`);
   const isOpen = () => find('twilio-dialer').exists();
   const numberTyped = () => find('twilio-dialer-number').element.value;
+  const countryPicked = () => find('twilio-dialer-country').element.value;
+  const pickCountry = async id => {
+    await find('twilio-dialer-country').setValue(id);
+    await flushPromises();
+  };
   const status = () => find('twilio-dialer-status').text();
   const ask = async request => {
     openTwilioDialer(request);
@@ -166,11 +175,12 @@ describe('TwilioDialerDialog', () => {
 
   it('types with the keypad, checks the number and calls from the chosen inbox', async () => {
     await ask();
-    // The + is fixed: a pasted number keeps only its digits.
+    // A pasted number with + sets the country and keeps the rest.
     await typeNumber('+55 (11) 97777-6666');
-    expect(numberTyped()).toBe('5511977776666');
+    expect(countryPicked()).toBe('BR');
+    expect(numberTyped()).toBe('11977776666');
     await find('twilio-dialpad-1').trigger('click');
-    expect(numberTyped()).toBe('55119777766661');
+    expect(numberTyped()).toBe('119777766661');
     await find('twilio-dialer-backspace').trigger('click');
     await flushPromises();
     expect(TwilioVoiceCallsAPI.preflight).toHaveBeenLastCalledWith({
@@ -191,7 +201,8 @@ describe('TwilioDialerDialog', () => {
 
   it('opens filled in to call back, without dialing', async () => {
     await ask({ inboxId: 4, number: '+5511977776666' });
-    expect(numberTyped()).toBe('5511977776666');
+    expect(countryPicked()).toBe('BR');
+    expect(numberTyped()).toBe('11977776666');
     expect(find('twilio-dialer-origin').element.value).toBe('4');
     expect(mockDial).not.toHaveBeenCalled();
   });
@@ -292,18 +303,108 @@ describe('TwilioDialerDialog', () => {
     });
   });
 
-  it('shows the number that will be called when the server adds +55', async () => {
-    TwilioVoiceCallsAPI.preflight.mockResolvedValue({
-      data: { ...allowed.data, number: '+5521999990000' },
-    });
+  it('puts the code of the country in front of the number', async () => {
     await ask({ number: '21999990000' });
-    expect(status()).toBe(
-      'TWILIO_VOICE_CALL.DIALER.WILL_CALL {"number":"+5521999990000"}'
-    );
+    expect(countryPicked()).toBe('BR');
+    expect(TwilioVoiceCallsAPI.preflight).toHaveBeenLastCalledWith({
+      inboxId: 3,
+      to: '+5521999990000',
+    });
+    expect(status()).toBe('TWILIO_VOICE_CALL.DIALER.NUMBER_HELP');
     await call();
     expect(mockDial).toHaveBeenCalledWith(
       expect.objectContaining({ to: '+5521999990000' })
     );
+  });
+
+  it('does not call +55 55 when the code is typed again, and says what it calls', async () => {
+    await ask();
+    await typeNumber('5511977776666');
+    expect(TwilioVoiceCallsAPI.preflight).toHaveBeenLastCalledWith({
+      inboxId: 3,
+      to: '+5511977776666',
+    });
+    expect(status()).toBe(
+      'TWILIO_VOICE_CALL.DIALER.WILL_CALL {"number":"+5511977776666"}'
+    );
+  });
+
+  describe('the country', () => {
+    const optionText = id =>
+      find('twilio-dialer-country').find(`option[value="${id}"]`).text();
+
+    it('lists every country with its flag, name and code', async () => {
+      await ask();
+      const options = find('twilio-dialer-country').findAll('option');
+      expect(options.length).toBeGreaterThan(200);
+      expect(optionText('BR')).toBe('🇧🇷 Brasil (+55)');
+      expect(optionText('PT')).toBe('🇵🇹 Portugal (+351)');
+      expect(find('twilio-dialer-country-chip').text()).toContain('🇧🇷');
+      expect(find('twilio-dialer-dial-code').text()).toBe('+55');
+      expect(find('twilio-dialer-number').attributes('placeholder')).toMatch(
+        /^\d{10,11}$/
+      );
+    });
+
+    it('calls with the code of the country picked', async () => {
+      await ask();
+      await pickCountry('PT');
+      expect(find('twilio-dialer-dial-code').text()).toBe('+351');
+      await typeNumber('912345678');
+      expect(TwilioVoiceCallsAPI.preflight).toHaveBeenLastCalledWith({
+        inboxId: 3,
+        to: '+351912345678',
+      });
+      expect(status()).toBe('TWILIO_VOICE_CALL.DIALER.NUMBER_HELP');
+      await call();
+      expect(mockDial).toHaveBeenCalledWith(
+        expect.objectContaining({ to: '+351912345678' })
+      );
+    });
+
+    it('checks the number again when the country changes', async () => {
+      await ask({ number: '2125550100' });
+      await pickCountry('US');
+      expect(TwilioVoiceCallsAPI.preflight).toHaveBeenLastCalledWith({
+        inboxId: 3,
+        to: '+12125550100',
+      });
+    });
+
+    it('drops the trunk 0 the country writes in front', async () => {
+      await ask();
+      await pickCountry('GB');
+      await typeNumber('07911123456');
+      expect(TwilioVoiceCallsAPI.preflight).toHaveBeenLastCalledWith({
+        inboxId: 3,
+        to: '+447911123456',
+      });
+      expect(status()).toBe(
+        'TWILIO_VOICE_CALL.DIALER.WILL_CALL {"number":"+447911123456"}'
+      );
+    });
+
+    it('starts with the country of the inbox and keeps the one picked', async () => {
+      mockOrigins.value = [
+        { id: 5, name: 'EUA', phone_number: '+12125550199' },
+        ORIGINS[0],
+      ];
+      await ask();
+      expect(countryPicked()).toBe('US');
+      await find('twilio-dialer-origin').setValue(3);
+      await flushPromises();
+      expect(countryPicked()).toBe('BR');
+      await pickCountry('PT');
+      await find('twilio-dialer-origin').setValue(5);
+      await flushPromises();
+      expect(countryPicked()).toBe('PT');
+    });
+
+    it('opens with the country of a full number to call back', async () => {
+      await ask({ number: '+351912345678' });
+      expect(countryPicked()).toBe('PT');
+      expect(numberTyped()).toBe('912345678');
+    });
   });
 
   it('checks again when the first check failed', async () => {
@@ -326,8 +427,8 @@ describe('TwilioDialerDialog', () => {
         answerFirst = resolve;
       })
     );
-    await typeNumber('5511977776666');
-    await typeNumber('5511977776667');
+    await typeNumber('11977776666');
+    await typeNumber('11977776667');
     answerFirst({ data: { blocked_reason: 'outside_hours' } });
     await flushPromises();
     expect(status()).toBe('TWILIO_VOICE_CALL.DIALER.NUMBER_HELP');
@@ -341,10 +442,10 @@ describe('TwilioDialerDialog', () => {
     });
     await call();
     expect(open).toHaveBeenCalledTimes(2);
-    expect(numberTyped()).toBe('5511977776666');
+    expect(numberTyped()).toBe('11977776666');
     expect(find('twilio-dialer-origin').element.value).toBe('4');
     expect(status()).toBe('TWILIO_VOICE_CALL.ERRORS.MIC_BLOCKED');
-    await typeNumber('5511977776667');
+    await typeNumber('11977776667');
     expect(status()).toBe('TWILIO_VOICE_CALL.DIALER.NUMBER_HELP');
   });
 
@@ -355,7 +456,7 @@ describe('TwilioDialerDialog', () => {
     await flushPromises();
     mockState.active = null;
     await ask();
-    expect(numberTyped()).toBe('5511977776666');
+    expect(numberTyped()).toBe('11977776666');
 
     await call();
     mockState.active = { phase: 'in_call' };
