@@ -104,8 +104,8 @@
     "ASSIGN_TO_ME": "Assign to me",
     "REPLY_RULE": {
       "UNASSIGNED": "Nobody is assigned to this conversation, so only the AI answers. Take it to reply to the customer. Private notes stay free.",
-      "ASSIGNED": "{name} is handling this conversation. To reply, ask {name} to transfer it to you. Private notes stay free.",
-      "ASSIGNED_WITH_IDLE": "{name} is handling this conversation. To reply, ask {name} to transfer it to you, or take it if the customer waits {minutes} min without an answer.",
+      "ASSIGNED": "{name} is handling this conversation. To reply, ask {name} to transfer it to you or to add you to \"Also answering\". Private notes stay free.",
+      "ASSIGNED_WITH_IDLE": "{name} is handling this conversation. To reply, ask {name} to transfer it to you or to add you to \"Also answering\", or take it if the customer waits {minutes} min without an answer.",
       "IDLE": "The customer has waited more than {minutes} min for {name} to answer. You can take the conversation, and {name} gets a notice.",
       "ADMIN": "{name} is handling this conversation. As an administrator, you can take it to reply; {name} will see it in the history.",
       "TAKE": "Take",
@@ -649,6 +649,15 @@
   },
   "CONVERSATION_SIDEBAR": {
     "ASSIGNEE_LABEL": "Assigned Agent",
+    "CO_ASSIGNEES": {
+      "LABEL": "Also answering",
+      "EMPTY": "Only the assigned agent answers.",
+      "ADD": "Add",
+      "EDIT": "Change",
+      "HINT": "Choose who also answers the customer",
+      "SAVED": "People answering this conversation updated.",
+      "FAILED": "Could not update who answers this conversation. Try again."
+    },
     "SELF_ASSIGN": "Assign to me",
     "TEAM_LABEL": "Assigned Team",
     "SELECT": {

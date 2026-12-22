@@ -330,6 +330,19 @@ const actions = {
     }
   },
 
+  // Errors go back to the screen, which says why (only the assignee, etc.).
+  updateCoAssignees: async ({ commit }, { conversationId, userIds }) => {
+    const { data } = await ConversationApi.updateCoAssignees({
+      conversationId,
+      userIds,
+    });
+    commit(types.SET_CONVERSATION_CO_ASSIGNEES, {
+      conversationId,
+      coAssignees: data,
+    });
+    return data;
+  },
+
   setCurrentChatAssignee(
     { commit },
     { conversationId, assignee, assigneeType }

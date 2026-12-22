@@ -101,7 +101,7 @@ class ConversationFinder
   def filter_by_assignee_type
     case @assignee_type
     when 'me'
-      @conversations = @conversations.assigned_to(current_user)
+      @conversations = @conversations.answered_by(current_user)
     when 'unassigned'
       @conversations = @conversations.unassigned
     when 'assigned'
@@ -165,7 +165,7 @@ class ConversationFinder
     return legacy_count_for_all_conversations if @conversations.limit_value || @conversations.offset_value || @conversations.eager_loading?
 
     counts = @conversations.unscope(:order).pick(
-      Arel.sql("COUNT(*) FILTER (WHERE assignee_id = #{current_user.id})"),
+      Arel.sql("COUNT(*) FILTER (WHERE #{answered_by_condition})"),
       Arel.sql('COUNT(*) FILTER (WHERE assignee_id IS NULL AND assignee_agent_bot_id IS NULL)'),
       Arel.sql('COUNT(*)')
     )
@@ -174,10 +174,17 @@ class ConversationFinder
 
   def legacy_count_for_all_conversations
     [
-      @conversations.assigned_to(current_user).count,
+      @conversations.answered_by(current_user).count,
       @conversations.unassigned.count,
       @conversations.count
     ]
+  end
+
+  # Assigned to the person or answered by them next to the assignee ("Também atendem").
+  def answered_by_condition
+    user_id = current_user.id.to_i
+    "conversations.assignee_id = #{user_id} OR conversations.id IN " \
+      "(SELECT conversation_id FROM conversation_co_assignees WHERE user_id = #{user_id})"
   end
 
   def current_page
@@ -188,7 +195,10 @@ class ConversationFinder
     @conversations.includes(
       :taggings, :team, { contact_inbox: :whatsapp_service_window },
       { assignee: { avatar_attachment: [:blob] } }, { contact: { avatar_attachment: [:blob] } }
-    ).preload(:conversation_participants, inbox: :channel, ai_assignee: { avatar_attachment: [:blob] })
+    ).preload(
+      :conversation_participants, { co_assignees: { avatar_attachment: [:blob] } },
+      inbox: :channel, ai_assignee: { avatar_attachment: [:blob] }
+    )
   end
 
   def conversations

@@ -10,12 +10,12 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_02_16_100000) do
+ActiveRecord::Schema[8.0].define(version: 2027_02_18_100000) do
   # These extensions should be enabled to support this database
+  enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
   enable_extension "pgcrypto"
-  enable_extension "plpgsql"
   enable_extension "vector"
 
   create_table "access_tokens", force: :cascade do |t|
@@ -536,8 +536,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_16_100000) do
     t.integer "status", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["account_id"], name: "index_captain_faq_suggestions_on_account_id"
     t.index ["account_id", "assistant_id", "status", "language"], name: "idx_cap_faq_suggestions_on_account_assistant_status_language"
+    t.index ["account_id"], name: "index_captain_faq_suggestions_on_account_id"
     t.index ["assistant_id"], name: "index_captain_faq_suggestions_on_assistant_id"
     t.index ["embedding"], name: "vector_idx_captain_faq_suggestions_embedding", opclass: :vector_cosine_ops, using: :ivfflat
   end
@@ -840,8 +840,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_16_100000) do
     t.jsonb "phone_number_health", default: {}, null: false
     t.datetime "phone_number_health_checked_at"
     t.string "phone_number_health_error", limit: 500
-    t.index ["phone_number_health_checked_at"], name: "index_channel_whatsapp_on_phone_number_health_checked_at"
     t.index ["phone_number"], name: "index_channel_whatsapp_on_phone_number", unique: true
+    t.index ["phone_number_health_checked_at"], name: "index_channel_whatsapp_on_phone_number_health_checked_at"
   end
 
   create_table "companies", force: :cascade do |t|
@@ -898,8 +898,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_16_100000) do
     t.datetime "updated_at", null: false
     t.boolean "hmac_verified", default: false
     t.string "pubsub_token"
-    t.index ["contact_id"], name: "index_contact_inboxes_on_contact_id"
     t.index ["contact_id", "inbox_id"], name: "index_contact_inboxes_on_contact_id_and_inbox_id"
+    t.index ["contact_id"], name: "index_contact_inboxes_on_contact_id"
     t.index ["inbox_id", "source_id"], name: "index_contact_inboxes_on_inbox_id_and_source_id", unique: true
     t.index ["inbox_id"], name: "index_contact_inboxes_on_inbox_id"
     t.index ["pubsub_token"], name: "index_contact_inboxes_on_pubsub_token", unique: true
@@ -937,6 +937,18 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_16_100000) do
     t.index ["identifier", "account_id"], name: "uniq_identifier_per_account_contact", unique: true
     t.index ["name", "email", "phone_number", "identifier"], name: "index_contacts_on_name_email_phone_number_identifier", opclass: :gin_trgm_ops, using: :gin
     t.index ["phone_number", "account_id"], name: "index_contacts_on_phone_number_and_account_id"
+  end
+
+  create_table "conversation_co_assignees", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "user_id"], name: "index_conversation_co_assignees_on_account_id_and_user_id"
+    t.index ["conversation_id", "user_id"], name: "index_conversation_co_assignees_on_conversation_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_conversation_co_assignees_on_user_id"
   end
 
   create_table "conversation_exports", force: :cascade do |t|
@@ -1288,7 +1300,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_16_100000) do
     t.index ["copilot_tool_call_id"], name: "index_copilot_runs_on_copilot_tool_call_id", unique: true
     t.index ["source_run_id"], name: "index_copilot_runs_on_source_run_id"
     t.index ["status"], name: "index_copilot_runs_awaiting_approval", where: "((status)::text = 'awaiting_approval'::text)"
-    t.index ["status"], name: "index_copilot_runs_claimable", where: "((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]))"
+    t.index ["status"], name: "index_copilot_runs_claimable", where: "((status)::text = ANY (ARRAY[('queued'::character varying)::text, ('running'::character varying)::text]))"
     t.index ["user_id"], name: "index_copilot_runs_on_user_id"
   end
 
@@ -2720,8 +2732,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_16_100000) do
     t.jsonb "metadata", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["data_import_id", "id"], name: "index_pending_data_import_items", where: "(status = 0)"
     t.index ["chatwoot_record_type", "chatwoot_record_id"], name: "idx_data_import_items_on_record"
+    t.index ["data_import_id", "id"], name: "index_pending_data_import_items", where: "(status = 0)"
     t.index ["data_import_id", "source_object_type", "source_object_id"], name: "idx_data_import_items_on_import_and_source", unique: true
     t.index ["data_import_id"], name: "index_data_import_items_on_data_import_id"
     t.index ["source_provider", "source_object_type", "source_object_id"], name: "idx_data_import_items_on_source"
@@ -2779,10 +2791,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_16_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "inbox_id"
-    t.index ["account_id", "name", "template_type", "locale"], name: "index_email_templates_on_account_scope", unique: true, where: "(account_id IS NOT NULL) AND (inbox_id IS NULL)"
+    t.index ["account_id", "name", "template_type", "locale"], name: "index_email_templates_on_account_scope", unique: true, where: "((account_id IS NOT NULL) AND (inbox_id IS NULL))"
     t.index ["inbox_id", "name", "template_type", "locale"], name: "index_email_templates_on_inbox_scope", unique: true, where: "(inbox_id IS NOT NULL)"
     t.index ["inbox_id"], name: "index_email_templates_on_inbox_id"
-    t.index ["name", "template_type", "locale"], name: "index_email_templates_on_installation_scope", unique: true, where: "(account_id IS NULL) AND (inbox_id IS NULL)"
+    t.index ["name", "template_type", "locale"], name: "index_email_templates_on_installation_scope", unique: true, where: "((account_id IS NULL) AND (inbox_id IS NULL))"
   end
 
   create_table "folders", force: :cascade do |t|
@@ -3790,18 +3802,18 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_16_100000) do
   add_foreign_key "crm_ai_agent_versions", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_agent_versions", "crm_ai_mcp_accesses", column: "mcp_access_id", on_delete: :nullify
   add_foreign_key "crm_ai_agent_versions", "users", on_delete: :nullify
-  add_foreign_key "crm_ai_background_runs", "accounts", on_delete: :cascade
-  add_foreign_key "crm_ai_budget_alerts", "accounts", on_delete: :cascade
-  add_foreign_key "crm_ai_budget_alerts", "users", column: "acknowledged_by_id", on_delete: :nullify
-  add_foreign_key "crm_ai_conversation_agents", "accounts", on_delete: :cascade
-  add_foreign_key "crm_ai_conversation_agents", "conversations", on_delete: :cascade
-  add_foreign_key "crm_ai_conversation_agents", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_agents", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_agents", "crm_ai_mcp_accesses", column: "draft_mcp_access_id", on_delete: :nullify
   add_foreign_key "crm_ai_agents", "users", column: "draft_saved_by_id", on_delete: :nullify
   add_foreign_key "crm_ai_audit_criteria", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_audit_reviews", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_audit_settings", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_background_runs", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_budget_alerts", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_budget_alerts", "users", column: "acknowledged_by_id", on_delete: :nullify
+  add_foreign_key "crm_ai_conversation_agents", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_conversation_agents", "conversations", on_delete: :cascade
+  add_foreign_key "crm_ai_conversation_agents", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_conversation_agents", "crm_ai_router_intents", on_delete: :nullify
   add_foreign_key "crm_ai_handoffs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade
@@ -3938,8 +3950,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_16_100000) do
   add_foreign_key "crm_lead_rules", "crm_funnel_stages", column: "stage_id", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "crm_funnels", column: "funnel_id", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "crm_lead_sources", column: "lead_source_id", on_delete: :nullify
-  add_foreign_key "crm_lead_rules", "inboxes", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "inboxes", column: "target_inbox_id", on_delete: :nullify
+  add_foreign_key "crm_lead_rules", "inboxes", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "labels", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "users", column: "assignee_id", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "whatsapp_flows", on_delete: :nullify

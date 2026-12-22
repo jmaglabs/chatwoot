@@ -22,6 +22,7 @@ import {
   getUserRole,
 } from '../../../helper/permissionsHelper';
 import camelcaseKeys from 'camelcase-keys';
+import { isAnsweredBy } from 'dashboard/helper/replyRule';
 
 const languageName = code =>
   languages.find(language => language.id === languageCode(code))?.name || code;
@@ -110,8 +111,7 @@ const getters = {
     const currentUserID = rootGetters.getCurrentUser?.id;
 
     return _state.allConversations.filter(conversation => {
-      const { assignee } = conversation.meta;
-      const isAssignedToMe = assignee && assignee.id === currentUserID;
+      const isAssignedToMe = isAnsweredBy(conversation, currentUserID);
       const shouldFilter = applyPageFilters(conversation, activeFilters);
       const isChatMine = isAssignedToMe && shouldFilter;
 

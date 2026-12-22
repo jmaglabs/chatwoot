@@ -11,7 +11,8 @@
 #               inbox, or another bot (Chatwoot keeps bot conversations pending).
 #               Never one with an AI alert to take: that one is in the queue,
 #               nor an open one of a contact with the AI blocked.
-#   mine      - assigned to the person, plus the AI alerts the person took
+#   mine      - assigned to the person or answered by them next to the
+#               assignee ("Também atendem"), plus the AI alerts the person took
 #               (a handoff or a case "Assumir"), even of a closed conversation.
 #   team      - "Com a equipe": assigned to a person of the team, whoever it is
 #               (an assigned conversation is answered by people, not the AI).
@@ -54,7 +55,7 @@ class Crm::Attendance
 
   def conversations(tab, type: nil, filters: {})
     case tab
-    when 'mine' then active.where(assignee_id: @user.id).or(visible.where(id: taken_alert_conversation_ids))
+    when 'mine' then active.answered_by(@user).or(visible.where(id: taken_alert_conversation_ids))
     when 'team' then with_team(filters)
     when 'automatic' then automatic(active.where(assignee_id: nil)).where.not(id: open_alert_conversation_ids)
     else queue_of(active.where(assignee_id: nil), type)
@@ -94,15 +95,32 @@ class Crm::Attendance
 
   def with_team(filters = {})
     scope = active.where.not(assignee_id: nil)
-    TEAM_FILTERS.each { |key| scope = scope.where(key => filters[key]) if filters[key].present? }
+    TEAM_FILTERS.each { |key| scope = filter_team(scope, key, filters[key]) if filters[key].present? }
     scope
   end
 
-  # Most conversations first, then by name.
+  # A person's conversations are the ones assigned to them and the ones they
+  # also answer ("Também atendem").
+  def filter_team(scope, key, value)
+    return scope.where(key => value) unless key == :assignee_id
+
+    scope.where(id: @account.conversations.answered_by(value).select(:id))
+  end
+
+  # Most conversations first, then by name. A conversation counts for its
+  # assignee and for each person who also answers it.
   def people_with_counts(scope)
-    counts = scope.group(:assignee_id).count
+    counts = person_counts(scope)
     people = @account.users.where(id: counts.keys).to_a.sort_by { |user| [-counts[user.id], user.name.to_s.downcase] }
     people.map { |user| { id: user.id, name: user.name, avatar_url: user.avatar_url, count: counts[user.id] } }
+  end
+
+  def person_counts(scope)
+    counts = scope.group(:assignee_id).count
+    ConversationCoAssignee.where(conversation_id: scope.select(:id)).group(:user_id).count.each do |user_id, count|
+      counts[user_id] = counts.fetch(user_id, 0) + count
+    end
+    counts
   end
 
   def named(scope)

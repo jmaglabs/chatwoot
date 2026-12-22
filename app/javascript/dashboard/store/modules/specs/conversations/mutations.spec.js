@@ -796,7 +796,50 @@ describe('#mutations', () => {
     });
   });
 
+  describe('#SET_CONVERSATION_CO_ASSIGNEES', () => {
+    it('keeps the people who also answer the conversation', () => {
+      const state = { allConversations: [{ id: 1, meta: {} }] };
+      mutations[types.SET_CONVERSATION_CO_ASSIGNEES](state, {
+        conversationId: 1,
+        coAssignees: [{ id: 3, name: 'Bia' }],
+      });
+      expect(state.allConversations[0].meta.co_assignees).toEqual([
+        { id: 3, name: 'Bia' },
+      ]);
+    });
+  });
+
   describe('#ASSIGN_AGENT', () => {
+    it('takes the new assignee out of "Também atendem"', () => {
+      const state = {
+        allConversations: [
+          {
+            id: 1,
+            meta: { co_assignees: [{ id: 2 }, { id: 3 }] },
+          },
+        ],
+      };
+
+      mutations[types.ASSIGN_AGENT](state, {
+        conversationId: 1,
+        assignee: { id: 2, name: 'Ana' },
+        assigneeType: 'User',
+      });
+      expect(state.allConversations[0].meta.co_assignees).toEqual([{ id: 3 }]);
+    });
+
+    it('clears "Também atendem" when no person is assigned', () => {
+      const state = {
+        allConversations: [{ id: 1, meta: { co_assignees: [{ id: 3 }] } }],
+      };
+
+      mutations[types.ASSIGN_AGENT](state, {
+        conversationId: 1,
+        assignee: null,
+      });
+      expect(state.allConversations[0].meta.co_assignees).toEqual([]);
+    });
+
     it('should assign agent to the correct conversation by ID', () => {
       const assignee = { id: 1, name: 'Agent' };
       const state = {

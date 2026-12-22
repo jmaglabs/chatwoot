@@ -58,6 +58,14 @@ const isAIAssignee = computed(() =>
   ['AgentBot', 'Captain::Assistant'].includes(props.chat?.meta?.assignee_type)
 );
 
+// "Também atendem": the people who answer next to the assigned agent.
+const coAssignees = computed(() =>
+  isAIAssignee.value ? [] : props.chat?.meta?.co_assignees || []
+);
+const coAssigneeNames = computed(() =>
+  coAssignees.value.map(person => person.name).join(', ')
+);
+
 const hasSlaPolicyId = computed(
   () => props.chat?.applied_sla?.id && !props.currentContact?.blocked
 );
@@ -167,6 +175,14 @@ watch(
               class="size-3 text-n-slate-11 flex-shrink-0"
             />
             <span class="truncate">{{ assignee.name }}</span>
+            <span
+              v-if="coAssignees.length"
+              data-testid="card-co-assignees"
+              class="flex-shrink-0 ltr:ml-0.5 rtl:mr-0.5"
+              :title="coAssigneeNames"
+            >
+              +{{ coAssignees.length }}
+            </span>
           </span>
           <CardPriorityIcon
             :priority="chat.priority"

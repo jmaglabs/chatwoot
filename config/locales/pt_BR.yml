@@ -537,9 +537,13 @@ pt_BR:
   conversations:
     captain:
       handoff: 'Transferindo para que outro agente dê assistência.'
+    co_assignees:
+      needs_assignee: 'Atribua a conversa a uma pessoa primeiro. Depois outras pessoas também podem atender.'
+      change_refused: 'Esta conversa está atribuída a %{name}. Só quem atende a conversa ou um administrador muda quem atende.'
+      invalid_people: 'Só agentes desta caixa de entrada podem atender esta conversa.'
     reply_rule:
       unassigned: 'Ninguém está atribuído a esta conversa, então só a IA responde. Assuma a conversa para responder.'
-      assigned_to_other: 'Esta conversa está atribuída a %{name}. Peça a %{name} para transferir a conversa para você.'
+      assigned_to_other: 'Esta conversa está atribuída a %{name}. Peça a %{name} para transferir a conversa para você ou para adicionar você em "Também atendem".'
       assignee_change_refused: 'Esta conversa está atribuída a %{name}. Só %{name} ou um administrador pode passar a conversa adiante.'
     messages:
       instagram_story_content: '%{story_sender} mencionou você na conversa: '
@@ -566,6 +570,10 @@ pt_BR:
         window_closed: 'A macro "%{macro}" não enviou a mensagem: o prazo para responder ao cliente acabou'
         access_lost: 'A macro "%{macro}" parou: quem iniciou não tem mais acesso a esta conversa'
         reply_refused: 'A macro "%{macro}" pulou o que %{user_name} não pode fazer aqui: só a pessoa atribuída responde esta conversa'
+      co_assignees:
+        added: '%{user_name} adicionou %{names} para também atender esta conversa'
+        removed: '%{user_name} tirou %{names} de quem atende esta conversa'
+        someone: 'Alguém'
       captain:
         resolved: 'A conversa foi marcada como resolvida por %{user_name} por inatividade'
         resolved_with_reason: 'A conversa foi marcada como resolvida por %{user_name} (%{reason})'
