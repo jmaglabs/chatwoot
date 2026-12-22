@@ -29,4 +29,37 @@ describe('InboxSelector', () => {
     expect(wrapper.text()).toContain('Support (support@example.com)');
     expect(wrapper.findComponent(Button).exists()).toBe(false);
   });
+
+  // 320 px: a long inbox name or e-mail wraps instead of being cut.
+  it('shows the whole selected inbox label on narrow screens', () => {
+    const wrapper = mountSelector({
+      targetInbox: {
+        ...targetInbox,
+        email: 'atendimento.filial.exemplo.sul@suporte-exemplo.com.br',
+      },
+    });
+    const label = wrapper.find('span.text-sm');
+
+    expect(label.text()).toContain(
+      'atendimento.filial.exemplo.sul@suporte-exemplo.com.br'
+    );
+    expect(label.classes()).not.toContain('truncate');
+    expect(label.classes()).toContain('[overflow-wrap:anywhere]');
+  });
+
+  it('opens an inbox list that fits the screen and wraps long labels', () => {
+    const wrapper = mountSelector({
+      targetInbox: null,
+      selectedContact: { id: 1 },
+      showInboxesDropdown: true,
+      contactableInboxesList: [
+        { label: 'Support (support@example.com)', action: 'inbox', value: 1 },
+      ],
+    });
+    const menu = wrapper.findComponent({ name: 'DropdownMenu' });
+
+    expect(menu.props('wrapLabels')).toBe(true);
+    expect(menu.classes()).toContain('max-w-[min(24rem,calc(100%-2rem))]');
+    expect(menu.classes()).not.toContain('max-w-sm');
+  });
 });

@@ -114,6 +114,7 @@ const closeMobileSidebar = () => {
           >
             <Breadcrumb
               :items="breadcrumbItems"
+              class="max-w-full"
               @click="handleBreadcrumbClick"
             />
             <div class="flex items-center gap-2">
