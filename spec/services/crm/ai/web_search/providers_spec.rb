@@ -160,6 +160,15 @@ RSpec.describe Crm::Ai::WebSearch::Provider do
       expect(found.last.website).to be_nil
     end
 
+    it 'drops tracked Google links and unwraps a Google link that carries the site' do
+      places = [{ title: '[TESTE] Anúncio', website: 'https://www.google.com/goto?url=CAESXAHEIkXX' },
+                { title: '[TESTE] Com redirecionamento', website: 'https://www.google.com/url?q=https://sorriso.example/&sa=U' },
+                { title: '[TESTE] Volta ao Google', website: 'https://www.google.com.br/url?q=https://maps.google.com/x' }]
+      stub_request(:post, 'https://google.serper.dev/places').to_return(status: 200, body: { places: places }.to_json)
+
+      expect(service.places('dentistas').map(&:website)).to eq([nil, 'https://sorriso.example/', nil])
+    end
+
     it 'tells when the plan has no credits left' do
       stub_request(:post, 'https://google.serper.dev/search').to_return(status: 400, body: { message: 'Not enough credits' }.to_json)
 

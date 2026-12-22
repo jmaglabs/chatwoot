@@ -41,9 +41,21 @@ class Crm::Ai::WebSearch::Serper < Crm::Ai::WebSearch::Provider
     text.to_s.squish.first(size).presence
   end
 
+  # Google Maps often gives its own tracked link (google.com/goto?url=<code>, the
+  # click of an ad) instead of the site of the company. That code hides the
+  # address and opening it counts as a click, so such a link means no site.
+  # A google.com/url?q=<address> link carries the address and is unwrapped.
   def web_address(url)
     url = url.to_s.strip
-    url.match?(%r{\Ahttps?://}i) ? url.first(300) : nil
+    return unless url.match?(%r{\Ahttps?://}i)
+
+    uri = URI.parse(url)
+    return url.first(300) unless uri.host.to_s.match?(/(\A|\.)google\.[a-z.]+\z/i)
+
+    target = URI.decode_www_form(uri.query.to_s).to_h['q'] if uri.path == '/url'
+    web_address(target) if target.present? && !target.match?(%r{\Ahttps?://([^/]*\.)?google\.}i)
+  rescue URI::InvalidURIError, ArgumentError
+    nil
   end
 
   # Serper answers a plan without credits with 400 "Not enough credits".
