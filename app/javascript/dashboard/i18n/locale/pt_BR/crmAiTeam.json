@@ -125,9 +125,21 @@
       "INSTRUCTIONS_PLACEHOLDER": "Ex.: chame os clientes de \"associados\" e cite sempre o prazo de resposta.",
       "INSTRUCTIONS_COUNT": "{count} de {max} caracteres",
       "INSTRUCTIONS_TOO_LONG": "Texto acima do limite de {max} caracteres.",
-      "INSTRUCTIONS_SAVE": "Salvar instruções",
       "INSTRUCTIONS_RESET": "Voltar ao padrão",
-      "INSTRUCTIONS_FIXED": "Segue regras fixas, sem usar a IA, então não tem instruções personalizadas."
+      "INSTRUCTIONS_FIXED": "Segue regras fixas, sem usar a IA, então não tem instruções personalizadas.",
+      "CANCEL": "Cancelar",
+      "CLOSE": "Fechar",
+      "DETAILS_EDIT": "Ver detalhes e editar",
+      "DETAILS": "Ver detalhes",
+      "AUTONOMY_OFF": "Ligue o agente no cartão para mudar a autonomia.",
+      "AUDITOR_SETUP_HELP": "Os critérios e o horário são salvos pelos botões desta parte. O Salvar do rodapé salva as instruções.",
+      "SUMMARY": {
+        "AUDITS": "Só avalia",
+        "READ_ONLY": "Só leitura",
+        "FIXED": "Regras fixas",
+        "CUSTOM": "Com instruções personalizadas",
+        "NO_CUSTOM": "Sem instruções personalizadas"
+      }
     },
     "ACTIVITY": {
       "TITLE": "Registro de atividades",

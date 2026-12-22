@@ -18,21 +18,44 @@ vi.mock('vue-router', async importOriginal => ({
   useRouter: () => router,
 }));
 vi.mock('dashboard/api/crmAiAudit', () => ({ default: { show: vi.fn() } }));
-// The real dialog uses <dialog>.showModal(): the stub says when it opens.
-vi.mock('../../aiAgents/components/AiAuditSetupDialog.vue', () => ({
+// The real dialog uses <dialog>.showModal(): the stub keeps its slot and its
+// buttons, and says when it opens and closes.
+vi.mock('dashboard/components-next/dialog/Dialog.vue', () => ({
   default: {
-    props: { setup: Object, error: Boolean },
-    emits: ['close', 'retry', 'changed', 'saved'],
+    props: [
+      'title',
+      'description',
+      'showConfirmButton',
+      'confirmButtonLabel',
+      'cancelButtonLabel',
+      'disableConfirmButton',
+    ],
+    emits: ['confirm', 'close'],
+    data: () => ({ isOpen: false }),
     methods: {
       open() {
+        this.isOpen = true;
         mocks.dialog.push('open');
       },
       close() {
+        this.isOpen = false;
         mocks.dialog.push('close');
+        this.$emit('close');
       },
     },
+    template: `<section v-if="isOpen" data-testid="dialog"><h2>{{ title }}</h2><p>{{ description }}</p><slot /><button data-testid="dialog-cancel" @click="close">{{ cancelButtonLabel }}</button><button v-if="showConfirmButton" data-testid="dialog-save" :disabled="disableConfirmButton" @click="$emit('confirm')">{{ confirmButtonLabel }}</button></section>`,
+  },
+}));
+// The criteria and the schedule save on their own (their own specs).
+vi.mock('../../aiAgents/components/AiAuditCriteria.vue', () => ({
+  default: { props: ['criteria'], template: '<div data-testid="criteria" />' },
+}));
+vi.mock('../../aiAgents/components/AiAuditSettings.vue', () => ({
+  default: {
+    props: ['data'],
+    emits: ['saved'],
     template:
-      '<section data-testid="setup-dialog-stub" :data-ready="String(Boolean(setup))"><button data-testid="setup-close" @click="$emit(\'close\')" /><button data-testid="setup-saved" @click="$emit(\'saved\', { setting: { enabled: true } })" /></section>',
+      '<button data-testid="setup-saved" @click="$emit(\'saved\', { setting: { enabled: true }, criteria: [] })" />',
   },
 }));
 
@@ -107,6 +130,20 @@ const mountPage = async () => {
   return wrapper;
 };
 
+const qualifier = (extra = {}) =>
+  agent('qualifier', {
+    available: true,
+    instructions: true,
+    permission: 'contact_view,contact_edit',
+    ...extra,
+  });
+const openDetails = async (wrapper, kind) => {
+  await wrapper.get(`[data-testid="ai-team-open-${kind}"]`).trigger('click');
+  await flushPromises();
+  return wrapper.get('[data-testid="dialog"]');
+};
+const saveButton = wrapper => wrapper.get('[data-testid="dialog-save"]');
+
 describe('AiTeamSettingsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -118,7 +155,7 @@ describe('AiTeamSettingsPage', () => {
     });
   });
 
-  it('lists the agents in order, the next ones as coming soon', async () => {
+  it('shows short cards in order: switch, summary and details button', async () => {
     const wrapper = await mountPage();
     const cards = wrapper.findAll('[data-testid^="ai-team-agent-"]');
     expect(cards.map(item => item.attributes('data-testid'))).toEqual([
@@ -126,14 +163,22 @@ describe('AiTeamSettingsPage', () => {
       'ai-team-agent-prospector',
       'ai-team-agent-supervisor',
     ]);
-    expect(cards[0].text()).toContain('Só leitura');
-    expect(cards[0].text()).toContain('funções com Relatórios');
-    expect(cards[1].text()).toContain('Em breve');
-    expect(cards[1].find('[role="switch"]').exists()).toBe(false);
-    // Suggest-only: no autonomy to choose, a person makes the changes.
-    expect(cards[2].text()).toContain('Só sugere');
-    expect(cards[2].text()).not.toContain('Só leitura');
-    expect(cards[2].find('fieldset').exists()).toBe(false);
+    const [analyst, prospector, supervisor] = cards;
+    expect(analyst.text()).toContain('Só leitura');
+    expect(analyst.text()).toContain('Sem instruções personalizadas');
+    expect(analyst.text()).toContain('Ver detalhes e editar');
+    expect(prospector.text()).toContain('Em breve');
+    expect(prospector.find('[role="switch"]').exists()).toBe(false);
+    expect(shows(wrapper, 'ai-team-open-prospector')).toBe(false);
+    expect(supervisor.text()).toContain('Só sugere');
+    expect(supervisor.text()).toContain('Regras fixas');
+    // Nothing to edit: the details only.
+    expect(supervisor.text()).toContain('Ver detalhes');
+    expect(supervisor.text()).not.toContain('Ver detalhes e editar');
+    // The editing is in the dialog, not on the cards.
+    expect(wrapper.find('textarea').exists()).toBe(false);
+    expect(wrapper.find('fieldset').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Quem pode pedir');
   });
 
   it('switches an agent off at once', async () => {
@@ -141,16 +186,161 @@ describe('AiTeamSettingsPage', () => {
       data: agent('analyst', { available: true, acts: false, enabled: false }),
     });
     const wrapper = await mountPage();
-    await wrapper
-      .find('[data-testid="ai-team-agent-analyst"] [role="switch"]')
-      .trigger('click');
+    await card(wrapper, 'analyst').get('[role="switch"]').trigger('click');
     await flushPromises();
     expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('analyst', {
       enabled: false,
     });
   });
 
-  it('shows the Auditor last, with the audit switch and its criteria button', async () => {
+  it('opens the details of an agent in a dialog', async () => {
+    const wrapper = await mountPage();
+    const dialog = await openDetails(wrapper, 'analyst');
+    expect(mocks.dialog).toEqual(['open']);
+    expect(dialog.text()).toContain('Analista');
+    expect(dialog.text()).toContain('Responde perguntas sobre os números');
+    expect(dialog.text()).toContain('Quem pode pedir');
+    expect(dialog.text()).toContain('funções com Relatórios');
+    expect(dialog.text()).toContain('Só leitura: responde perguntas');
+    expect(dialog.text()).toContain('Lista de bloqueio');
+    expect(dialog.find('textarea').exists()).toBe(true);
+    expect(dialog.text()).toContain('Cancelar');
+    // Nothing changed yet: nothing to save.
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+  });
+
+  it('saves the autonomy and the limits only on Salvar, in one request', async () => {
+    withAgents([qualifier()]);
+    AiTeamAgentsAPI.update.mockResolvedValue({
+      data: qualifier({ autonomy: 'limited', daily_limit: 5 }),
+    });
+    const wrapper = await mountPage();
+    expect(card(wrapper, 'qualifier').text()).toContain('Só sugere');
+    const dialog = await openDetails(wrapper, 'qualifier');
+    // Only suggesting: no limits to fill.
+    expect(shows(wrapper, 'ai-team-daily-limit')).toBe(false);
+    await dialog.get('input[value="limited"]').setValue(true);
+    await dialog.get('[data-testid="ai-team-daily-limit"]').setValue('5');
+    expect(AiTeamAgentsAPI.update).not.toHaveBeenCalled();
+
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(AiTeamAgentsAPI.update).toHaveBeenCalledTimes(1);
+    expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('qualifier', {
+      autonomy: 'limited',
+      daily_limit: 5,
+    });
+    expect(shows(wrapper, 'dialog')).toBe(false);
+    expect(card(wrapper, 'qualifier').text()).toContain('Age com limite');
+  });
+
+  it('keeps the autonomy fixed while the agent is off', async () => {
+    withAgents([qualifier({ enabled: false })]);
+    const wrapper = await mountPage();
+    const dialog = await openDetails(wrapper, 'qualifier');
+    expect(dialog.get('fieldset').attributes('disabled')).toBeDefined();
+    expect(dialog.text()).toContain('Ligue o agente no cartão');
+  });
+
+  it('drops the changes on Cancelar', async () => {
+    withAgents([qualifier({ custom_instructions: '[TESTE] Salvo.' })]);
+    const wrapper = await mountPage();
+    let dialog = await openDetails(wrapper, 'qualifier');
+    await dialog.get('textarea').setValue('[TESTE] Não salvo.');
+    await wrapper.get('[data-testid="dialog-cancel"]').trigger('click');
+    await flushPromises();
+    expect(AiTeamAgentsAPI.update).not.toHaveBeenCalled();
+    expect(shows(wrapper, 'dialog')).toBe(false);
+
+    dialog = await openDetails(wrapper, 'qualifier');
+    expect(dialog.get('textarea').element.value).toBe('[TESTE] Salvo.');
+  });
+
+  it('saves the Instruções personalizadas', async () => {
+    AiTeamAgentsAPI.update.mockResolvedValue({
+      data: agent('analyst', {
+        available: true,
+        acts: false,
+        instructions: true,
+        custom_instructions: '[TESTE] Responda em tópicos.',
+      }),
+    });
+    const wrapper = await mountPage();
+    const dialog = await openDetails(wrapper, 'analyst');
+    expect(shows(wrapper, 'ai-team-instructions-reset')).toBe(false);
+    await dialog.get('textarea').setValue('  [TESTE] Responda em tópicos.  ');
+    expect(
+      dialog.get('[data-testid="ai-team-instructions-count"]').text()
+    ).toBe('28 de 2000 caracteres');
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('analyst', {
+      custom_instructions: '  [TESTE] Responda em tópicos.  ',
+    });
+    expect(card(wrapper, 'analyst').text()).toContain(
+      'Com instruções personalizadas'
+    );
+  });
+
+  it('goes back to the default with an empty text', async () => {
+    withAgents([
+      qualifier({ custom_instructions: '[TESTE] Dê nota alta a clínicas.' }),
+    ]);
+    AiTeamAgentsAPI.update.mockResolvedValue({ data: qualifier() });
+    const wrapper = await mountPage();
+    const dialog = await openDetails(wrapper, 'qualifier');
+    expect(dialog.get('textarea').element.value).toBe(
+      '[TESTE] Dê nota alta a clínicas.'
+    );
+    await dialog
+      .get('[data-testid="ai-team-instructions-reset"]')
+      .trigger('click');
+    expect(dialog.get('textarea').element.value).toBe('');
+    expect(AiTeamAgentsAPI.update).not.toHaveBeenCalled();
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('qualifier', {
+      custom_instructions: '',
+    });
+    expect(card(wrapper, 'qualifier').text()).toContain(
+      'Sem instruções personalizadas'
+    );
+  });
+
+  it('does not save a text over the limit', async () => {
+    const wrapper = await mountPage();
+    const dialog = await openDetails(wrapper, 'analyst');
+    await dialog.get('textarea').setValue('a'.repeat(2001));
+    expect(
+      dialog.get('[data-testid="ai-team-instructions-count"]').text()
+    ).toBe('Texto acima do limite de 2000 caracteres.');
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+  });
+
+  it('keeps the dialog open when the save fails', async () => {
+    AiTeamAgentsAPI.update.mockRejectedValue(new Error('offline'));
+    const wrapper = await mountPage();
+    const dialog = await openDetails(wrapper, 'analyst');
+    await dialog.get('textarea').setValue('[TESTE] Texto.');
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(shows(wrapper, 'dialog')).toBe(true);
+    expect(dialog.get('textarea').element.value).toBe('[TESTE] Texto.');
+  });
+
+  it('says the agents with fixed rules have no instructions', async () => {
+    const wrapper = await mountPage();
+    const dialog = await openDetails(wrapper, 'supervisor');
+    expect(
+      dialog.get('[data-testid="ai-team-instructions-fixed-supervisor"]').text()
+    ).toContain('regras fixas');
+    expect(dialog.text()).toContain('Só sugere: lista o que achou');
+    expect(dialog.find('textarea').exists()).toBe(false);
+    expect(shows(wrapper, 'dialog-save')).toBe(false);
+    expect(wrapper.get('[data-testid="dialog-cancel"]').text()).toBe('Fechar');
+  });
+
+  it('shows the Auditor last and opens it through the address', async () => {
     withAgents([...AGENTS(), auditor()]);
     const wrapper = await mountPage();
     const cards = wrapper.findAll('[data-testid^="ai-team-agent-"]');
@@ -158,14 +348,11 @@ describe('AiTeamSettingsPage', () => {
       'ai-team-agent-auditor'
     );
     const box = card(wrapper, 'auditor');
-    expect(box.text()).toContain('Auditor');
-    expect(box.text()).toContain('liga ou desliga a auditoria diária');
-    // Not asked in the Central: no "Quem pode pedir", no autonomy.
-    expect(box.text()).not.toContain('Quem pode pedir');
-    expect(box.find('fieldset').exists()).toBe(false);
+    expect(box.text()).toContain('Só avalia');
+    expect(box.text()).toContain('Sem instruções personalizadas');
     expect(box.get('[role="switch"]').attributes('aria-checked')).toBe('false');
 
-    await box.get('[data-testid="ai-team-auditor-setup"]').trigger('click');
+    await box.get('[data-testid="ai-team-open-auditor"]').trigger('click');
     expect(router.push).toHaveBeenCalledWith({
       query: { configurar: 'auditor' },
     });
@@ -187,17 +374,23 @@ describe('AiTeamSettingsPage', () => {
     ).toBe('true');
   });
 
-  it('opens the criteria and schedule from the address and reads the Auditor again on close', async () => {
+  it('has the criteria and schedule inside the Auditor dialog', async () => {
     withAgents([auditor()]);
     route.query = { configurar: 'auditor' };
     const wrapper = await mountPage();
-    expect(CrmAiAuditAPI.show).toHaveBeenCalledTimes(1);
     expect(mocks.dialog).toEqual(['open']);
-    expect(
-      wrapper.get('[data-testid="setup-dialog-stub"]').attributes('data-ready')
-    ).toBe('true');
+    expect(CrmAiAuditAPI.show).toHaveBeenCalledTimes(1);
+    const dialog = wrapper.get('[data-testid="dialog"]');
+    expect(dialog.text()).toContain('Auditor');
+    expect(dialog.text()).toContain('liga ou desliga a auditoria diária');
+    // Not asked in the Central: no "Quem pode pedir", no autonomy.
+    expect(dialog.text()).not.toContain('Quem pode pedir');
+    expect(dialog.find('fieldset').exists()).toBe(false);
+    const setup = dialog.get('[data-testid="ai-team-auditor-setup"]');
+    expect(setup.text()).toContain('Critérios e horário');
+    expect(setup.find('[data-testid="criteria"]').exists()).toBe(true);
 
-    // The switch inside the dialog is the same: the card follows it.
+    // The switch inside the schedule is the same: the card follows it.
     withAgents([auditor({ enabled: true })]);
     await wrapper.get('[data-testid="setup-saved"]').trigger('click');
     await flushPromises();
@@ -206,7 +399,7 @@ describe('AiTeamSettingsPage', () => {
       card(wrapper, 'auditor').get('[role="switch"]').attributes('aria-checked')
     ).toBe('true');
 
-    await wrapper.get('[data-testid="setup-close"]').trigger('click');
+    await wrapper.get('[data-testid="dialog-cancel"]').trigger('click');
     await flushPromises();
     expect(router.replace).toHaveBeenCalledWith({
       query: { configurar: undefined },
@@ -220,90 +413,14 @@ describe('AiTeamSettingsPage', () => {
     const wrapper = await mountPage();
     const box = card(wrapper, 'auditor');
     expect(box.get('[role="switch"]').attributes('disabled')).toBeDefined();
-    expect(shows(wrapper, 'ai-team-auditor-setup')).toBe(false);
-    expect(box.get('textarea').attributes('disabled')).toBeDefined();
     expect(mocks.dialog).toEqual([]);
+    expect(box.text()).not.toContain('Ver detalhes e editar');
+
+    const dialog = await openDetails(wrapper, 'auditor');
+    expect(router.push).not.toHaveBeenCalled();
+    expect(dialog.get('textarea').attributes('disabled')).toBeDefined();
+    expect(shows(wrapper, 'ai-team-auditor-setup')).toBe(false);
+    expect(shows(wrapper, 'dialog-save')).toBe(false);
     expect(CrmAiAuditAPI.show).not.toHaveBeenCalled();
-  });
-
-  it('saves the Instruções personalizadas', async () => {
-    AiTeamAgentsAPI.update.mockResolvedValue({
-      data: agent('analyst', {
-        available: true,
-        acts: false,
-        instructions: true,
-        custom_instructions: '[TESTE] Responda em tópicos.',
-      }),
-    });
-    const wrapper = await mountPage();
-    const box = card(wrapper, 'analyst');
-    expect(box.text()).toContain('Instruções personalizadas');
-    expect(box.text()).toContain('Lista de bloqueio');
-    expect(shows(wrapper, 'ai-team-instructions-save')).toBe(false);
-    expect(shows(wrapper, 'ai-team-instructions-reset')).toBe(false);
-
-    await box.get('textarea').setValue('  [TESTE] Responda em tópicos.  ');
-    expect(box.get('[data-testid="ai-team-instructions-count"]').text()).toBe(
-      '28 de 2000 caracteres'
-    );
-    await box.get('[data-testid="ai-team-instructions-save"]').trigger('click');
-    await flushPromises();
-    expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('analyst', {
-      custom_instructions: '  [TESTE] Responda em tópicos.  ',
-    });
-    // Saved: the button goes away and "Voltar ao padrão" shows.
-    expect(shows(wrapper, 'ai-team-instructions-save')).toBe(false);
-    expect(shows(wrapper, 'ai-team-instructions-reset')).toBe(true);
-  });
-
-  it('goes back to the default with an empty text', async () => {
-    withAgents([
-      agent('qualifier', {
-        available: true,
-        instructions: true,
-        custom_instructions: '[TESTE] Dê nota alta a clínicas.',
-      }),
-    ]);
-    AiTeamAgentsAPI.update.mockResolvedValue({
-      data: agent('qualifier', { available: true, instructions: true }),
-    });
-    const wrapper = await mountPage();
-    const box = card(wrapper, 'qualifier');
-    expect(box.get('textarea').element.value).toBe(
-      '[TESTE] Dê nota alta a clínicas.'
-    );
-    await box
-      .get('[data-testid="ai-team-instructions-reset"]')
-      .trigger('click');
-    await flushPromises();
-    expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('qualifier', {
-      custom_instructions: '',
-    });
-    expect(box.get('textarea').element.value).toBe('');
-    expect(shows(wrapper, 'ai-team-instructions-reset')).toBe(false);
-  });
-
-  it('does not save a text over the limit', async () => {
-    const wrapper = await mountPage();
-    const box = card(wrapper, 'analyst');
-    await box.get('textarea').setValue('a'.repeat(2001));
-    expect(box.get('[data-testid="ai-team-instructions-count"]').text()).toBe(
-      'Texto acima do limite de 2000 caracteres.'
-    );
-    expect(
-      box
-        .get('[data-testid="ai-team-instructions-save"]')
-        .attributes('disabled')
-    ).toBeDefined();
-  });
-
-  it('says the agents with fixed rules have no instructions', async () => {
-    const wrapper = await mountPage();
-    expect(
-      card(wrapper, 'supervisor')
-        .get('[data-testid="ai-team-instructions-fixed-supervisor"]')
-        .text()
-    ).toContain('regras fixas');
-    expect(card(wrapper, 'supervisor').find('textarea').exists()).toBe(false);
   });
 });

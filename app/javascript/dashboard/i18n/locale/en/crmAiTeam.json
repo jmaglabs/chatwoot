@@ -125,9 +125,21 @@
       "INSTRUCTIONS_PLACEHOLDER": "E.g.: call the customers \"members\" and always mention the reply time.",
       "INSTRUCTIONS_COUNT": "{count} of {max} characters",
       "INSTRUCTIONS_TOO_LONG": "Text above the limit of {max} characters.",
-      "INSTRUCTIONS_SAVE": "Save instructions",
       "INSTRUCTIONS_RESET": "Back to default",
-      "INSTRUCTIONS_FIXED": "It follows fixed rules without the AI, so it has no custom instructions."
+      "INSTRUCTIONS_FIXED": "It follows fixed rules without the AI, so it has no custom instructions.",
+      "CANCEL": "Cancel",
+      "CLOSE": "Close",
+      "DETAILS_EDIT": "See details and edit",
+      "DETAILS": "See details",
+      "AUTONOMY_OFF": "Switch the agent on in its card to change the autonomy.",
+      "AUDITOR_SETUP_HELP": "The criteria and the schedule are saved by the buttons of this part. Save at the bottom saves the instructions.",
+      "SUMMARY": {
+        "AUDITS": "Only rates",
+        "READ_ONLY": "Read only",
+        "FIXED": "Fixed rules",
+        "CUSTOM": "With custom instructions",
+        "NO_CUSTOM": "No custom instructions"
+      }
     },
     "ACTIVITY": {
       "TITLE": "Activity log",
