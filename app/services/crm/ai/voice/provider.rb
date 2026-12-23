@@ -35,6 +35,16 @@ class Crm::Ai::Voice::Provider
     raise NotImplementedError
   end
 
+  # Every model of the service, for its prices on the screen.
+  def self.models
+    [model]
+  end
+
+  # The model that reads with this voice of the agent.
+  def self.model_for(_voice)
+    model
+  end
+
   # Whether the speed of the agent changes the reading.
   def self.speed?
     true

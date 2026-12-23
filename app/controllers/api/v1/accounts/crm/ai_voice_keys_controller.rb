@@ -1,4 +1,4 @@
-# The account's key of one voice service (:provider is the slug: elevenlabs, inworld or deepgram).
+# The account's key of one voice service (:provider is the slug: elevenlabs, inworld, deepgram or openrouter).
 # Administrators only. The key is write-only: only its last characters come back, and it is
 # never logged.
 #   PUT    /crm/ai_voice_keys/:provider                  { crm_ai_voice_key: { api_key, enabled } }

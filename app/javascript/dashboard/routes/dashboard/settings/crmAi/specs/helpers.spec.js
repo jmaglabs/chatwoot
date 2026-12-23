@@ -83,6 +83,7 @@ describe('CRM AI money helpers', () => {
 describe('providerName', () => {
   it('names the known providers and shows others as they come', () => {
     expect(providerName('openai')).toBe('OpenAI');
+    expect(providerName('openrouter')).toBe('OpenRouter');
     expect(providerName('outro')).toBe('outro');
     expect(providerName(null)).toBe('');
   });

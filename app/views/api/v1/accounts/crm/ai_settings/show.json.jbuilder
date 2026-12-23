@@ -91,7 +91,7 @@ end
 
 # Voices of the Respostas em áudio: never the keys. Each service has a key of its own;
 # ready: an agent can speak with it now. price_per_thousand: USD per 1.000 characters
-# read; default_voice: null when the agent must choose one; speed: the speed setting works.
+# read (price_per_thousand_max: the dearest model, when the service has several); default_voice: null when the agent must choose one; speed: the speed setting works.
 json.voice do
   json.providers Crm::Ai::Voice::PROVIDER_IDS do |slug|
     key = @voice_keys[slug]
@@ -103,6 +103,7 @@ json.voice do
     json.enabled key.present? && key.enabled
     json.ready @voice_ready.include?(slug)
     json.price_per_thousand Crm::Ai::Voice.price_per_thousand(slug)
+    json.price_per_thousand_max Crm::Ai::Voice.max_price_per_thousand(slug)
     json.default_voice service.default_voice
     json.speed service.speed?
   end

@@ -13,7 +13,7 @@
 #  account_id         :bigint           not null
 #
 # The account's key of one voice service (Configurações da IA > Vozes), encrypted
-# like the AI keys: ElevenLabs, Inworld or Deepgram. Turned off, it stays saved and no agent speaks with it. Only the last
+# like the AI keys: ElevenLabs, Inworld, Deepgram or OpenRouter. Turned off, it stays saved and no agent speaks with it. Only the last
 # characters ever come back.
 class CrmAiVoiceKey < ApplicationRecord
   MIN_API_KEY_LENGTH = 8
