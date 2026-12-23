@@ -11,38 +11,33 @@ import {
 // Card of the Click to WhatsApp ad (or post) the customer answered, shown at
 // the top of the bubble of the message of the click. The data is the
 // `referral` that the WhatsApp Cloud API, Twilio and WAHA put in the message
-// content attributes, or the tracked link of a Google ad. There is no player: the card opens the ad.
+// content attributes, or the tracked link of a Google ad. A neutral surface
+// with a small "Ad · Instagram" tag, the picture (it opens the ad), the
+// headline, up to three lines of the text and "See ad details", which opens
+// the Ad section of the message details.
 const props = defineProps({
   referral: { type: Object, required: true },
+  canShowDetails: { type: Boolean, default: false },
 });
+
+const emit = defineEmits(['openDetails']);
 
 const { t } = useI18n();
 const hasMediaError = ref(false);
 
 const sourceUrl = computed(() => safeAdUrl(props.referral.sourceUrl));
 const platform = computed(() => referralPlatform(props.referral));
+const isPost = computed(() => referralKind(props.referral) === 'POST');
 
-const FACEBOOK_LOOK = {
-  icon: 'i-ri-facebook-circle-fill',
-  card: 'border-l-n-blue-9 bg-n-blue-2',
-  hover: 'hover:bg-n-blue-3',
-  title: 'text-n-blue-11',
+const PLATFORM_ICONS = {
+  INSTAGRAM: 'i-ri-instagram-fill text-n-ruby-10',
+  FACEBOOK: 'i-ri-facebook-circle-fill text-n-blue-10',
+  GOOGLE: 'i-ri-google-fill text-n-teal-10',
 };
-const LOOKS = {
-  INSTAGRAM: {
-    icon: 'i-ri-instagram-fill',
-    card: 'border-l-n-ruby-9 bg-n-ruby-2',
-    hover: 'hover:bg-n-ruby-3',
-    title: 'text-n-ruby-11',
-  },
-  GOOGLE: {
-    icon: 'i-ri-google-fill',
-    card: 'border-l-n-teal-9 bg-n-teal-2',
-    hover: 'hover:bg-n-teal-3',
-    title: 'text-n-teal-11',
-  },
-};
-const look = computed(() => LOOKS[platform.value] || FACEBOOK_LOOK);
+const platformIcon = computed(
+  () => PLATFORM_ICONS[platform.value] || 'i-lucide-megaphone text-n-slate-11'
+);
+
 const isVideo = computed(
   () =>
     props.referral.mediaType === 'video' ||
@@ -71,9 +66,17 @@ const platformName = computed(() => {
   }
   return '';
 });
+// "Ad · Instagram": short tag at the top of the card.
+const badge = computed(() => {
+  const kind = isPost.value
+    ? t('CONVERSATION.WHATSAPP_REFERRAL.POST')
+    : t('CONVERSATION.WHATSAPP_REFERRAL.AD');
+  return platformName.value ? `${kind} · ${platformName.value}` : kind;
+});
+// Full sentence for the tooltip and screen readers.
 const title = computed(() => {
   const name = platformName.value;
-  if (referralKind(props.referral) === 'POST') {
+  if (isPost.value) {
     return name
       ? t('CONVERSATION.WHATSAPP_REFERRAL.REPLIED_POST_ON', { platform: name })
       : t('CONVERSATION.WHATSAPP_REFERRAL.REPLIED_POST');
@@ -82,6 +85,31 @@ const title = computed(() => {
     ? t('CONVERSATION.WHATSAPP_REFERRAL.REPLIED_AD_ON', { platform: name })
     : t('CONVERSATION.WHATSAPP_REFERRAL.REPLIED_AD');
 });
+
+// Line breaks of the ad become spaces, so the three lines carry text and not
+// half-empty bullet lines.
+const bodyText = computed(() =>
+  String(props.referral.body || '')
+    .replace(/\s*\n+\s*/g, ' ')
+    .trim()
+);
+
+const detailsLabel = computed(() =>
+  isPost.value
+    ? t('CONVERSATION.WHATSAPP_REFERRAL.POST_DETAILS')
+    : t('CONVERSATION.WHATSAPP_REFERRAL.AD_DETAILS')
+);
+
+const mediaLinkAttrs = computed(() =>
+  sourceUrl.value
+    ? {
+        href: sourceUrl.value,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        title: t('CONVERSATION.WHATSAPP_REFERRAL.OPEN'),
+      }
+    : {}
+);
 
 watch(
   () => props.referral,
@@ -92,70 +120,96 @@ watch(
 </script>
 
 <template>
-  <component
-    :is="sourceUrl ? 'a' : 'div'"
-    :href="sourceUrl || undefined"
-    :target="sourceUrl ? '_blank' : undefined"
-    :rel="sourceUrl ? 'noopener noreferrer' : undefined"
-    :title="sourceUrl ? t('CONVERSATION.WHATSAPP_REFERRAL.OPEN') : undefined"
-    class="block mb-2 overflow-hidden no-underline border-l-[3px] rounded-lg w-80 max-w-full text-n-slate-12 hover:no-underline"
-    :class="[look.card, sourceUrl && ['cursor-pointer', look.hover]]"
+  <div
+    class="mb-3 overflow-hidden border rounded-lg w-80 max-w-full border-n-weak bg-n-solid-1 text-n-slate-12"
     data-testid="whatsapp-referral"
     @click.stop
   >
     <div class="flex flex-col gap-2 p-2.5">
-      <div
-        class="flex items-start gap-1.5 text-xs font-semibold leading-4 tracking-wide uppercase"
-        :class="look.title"
+      <span
+        class="inline-flex items-center self-start max-w-full gap-1.5 px-1.5 py-0.5 text-xs font-medium leading-4 rounded-md bg-n-alpha-2 text-n-slate-11"
+        :title="title"
+        :aria-label="title"
         data-testid="whatsapp-referral-title"
       >
-        <Icon :icon="look.icon" class="size-4 shrink-0" />
-        <span class="min-w-0 break-words">{{ title }}</span>
+        <Icon :icon="platformIcon" class="size-3.5 shrink-0" />
+        <span class="min-w-0 break-words">{{ badge }}</span>
+      </span>
+      <div
+        v-if="imageUrl && hasMediaError"
+        class="flex flex-col items-center justify-center w-full h-24 gap-1 text-xs rounded-md bg-n-alpha-2 text-n-slate-11"
+        data-testid="whatsapp-referral-media-empty"
+      >
+        <Icon icon="i-lucide-image-off" class="size-5" />
+        <span>{{ t('CONVERSATION.WHATSAPP_REFERRAL.MEDIA_UNAVAILABLE') }}</span>
       </div>
-      <div v-if="imageUrl" class="relative overflow-hidden rounded-md">
-        <div
-          v-if="hasMediaError"
-          class="flex flex-col items-center justify-center w-full h-24 gap-1 text-xs bg-n-alpha-2 text-n-slate-11"
-          data-testid="whatsapp-referral-media-empty"
+      <component
+        :is="sourceUrl ? 'a' : 'div'"
+        v-else-if="imageUrl"
+        v-bind="mediaLinkAttrs"
+        class="relative block overflow-hidden rounded-md bg-n-alpha-2"
+        data-testid="whatsapp-referral-media"
+      >
+        <img
+          :src="imageUrl"
+          :alt="referral.headline || title"
+          class="block object-contain w-full h-auto max-h-56"
+          loading="lazy"
+          @error="hasMediaError = true"
+        />
+        <span
+          v-if="isVideo"
+          class="absolute inset-0 flex items-center justify-center pointer-events-none"
+          data-testid="whatsapp-referral-play"
         >
-          <Icon icon="i-lucide-image-off" class="size-5" />
-          <span>{{
-            t('CONVERSATION.WHATSAPP_REFERRAL.MEDIA_UNAVAILABLE')
-          }}</span>
-        </div>
-        <template v-else>
-          <img
-            :src="imageUrl"
-            :alt="referral.headline || title"
-            class="block object-cover w-full max-h-40 bg-n-alpha-2"
-            loading="lazy"
-            @error="hasMediaError = true"
-          />
-          <div
-            v-if="isVideo"
-            class="absolute inset-0 flex items-center justify-center pointer-events-none"
-            data-testid="whatsapp-referral-play"
+          <span
+            class="flex items-center justify-center rounded-full size-10 bg-[rgba(0,0,0,0.55)]"
           >
-            <div
-              class="flex items-center justify-center rounded-full size-11 bg-n-alpha-black2"
-            >
-              <Icon icon="i-lucide-play" class="text-white size-5 ms-0.5" />
-            </div>
-          </div>
-        </template>
-      </div>
+            <Icon icon="i-lucide-play" class="text-white size-5 ms-0.5" />
+          </span>
+        </span>
+      </component>
       <p
         v-if="referral.headline"
-        class="mb-0 font-bold break-words text-n-slate-12"
+        class="mb-0 text-sm font-semibold leading-5 break-words line-clamp-2 text-n-slate-12"
+        data-testid="whatsapp-referral-headline"
       >
         {{ referral.headline }}
       </p>
       <p
-        v-if="referral.body"
-        class="mb-0 whitespace-pre-line break-words line-clamp-3 text-n-slate-11"
+        v-if="bodyText"
+        class="mb-0 text-sm leading-5 break-words line-clamp-3 text-n-slate-11"
+        :title="referral.body"
+        data-testid="whatsapp-referral-body"
       >
-        {{ referral.body }}
+        {{ bodyText }}
       </p>
     </div>
-  </component>
+    <div
+      v-if="canShowDetails || sourceUrl"
+      class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2.5 py-1.5 border-t border-n-weak"
+    >
+      <button
+        v-if="canShowDetails"
+        type="button"
+        class="inline-flex items-center min-w-0 gap-1 p-0 text-xs font-medium bg-transparent border-0 cursor-pointer text-n-slate-11 hover:text-n-slate-12 hover:underline"
+        data-testid="whatsapp-referral-details"
+        @click.stop="emit('openDetails')"
+      >
+        <Icon icon="i-lucide-info" class="size-3.5 shrink-0" />
+        <span class="min-w-0 break-words text-start">{{ detailsLabel }}</span>
+      </button>
+      <a
+        v-if="sourceUrl"
+        :href="sourceUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-1 text-xs font-medium no-underline shrink-0 text-n-slate-11 hover:text-n-slate-12 hover:underline"
+        data-testid="whatsapp-referral-open"
+      >
+        <span>{{ t('CONVERSATION.WHATSAPP_REFERRAL.OPEN_SHORT') }}</span>
+        <Icon icon="i-lucide-external-link" class="size-3.5 shrink-0" />
+      </a>
+    </div>
+  </div>
 </template>

@@ -1,10 +1,11 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 
 import MessageMeta from '../MessageMeta.vue';
 import CaptainGenerationDetails from '../CaptainGenerationDetails.vue';
 import TranslationToggle from '../TranslationToggle.vue';
 import WhatsappReferral from './Text/WhatsappReferral.vue';
+import MessageDetailsDialog from '../MessageDetailsDialog.vue';
 
 import { emitter } from 'shared/helpers/mitt';
 import { useMessageContext } from '../provider.js';
@@ -12,7 +13,7 @@ import { useI18n } from 'vue-i18n';
 
 import MessageFormatter from 'shared/helpers/MessageFormatter.js';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
-import { MESSAGE_VARIANTS, ORIENTATION } from '../constants';
+import { MESSAGE_STATUS, MESSAGE_VARIANTS, ORIENTATION } from '../constants';
 
 const props = defineProps({
   hideMeta: { type: Boolean, default: false },
@@ -24,6 +25,8 @@ const {
   inReplyTo,
   shouldGroupWithNext,
   id,
+  conversationId,
+  status,
   isCaptainMessage,
   showingOriginal,
   contentAttributes,
@@ -97,6 +100,19 @@ const adReferral = computed(() =>
     : null
 );
 
+// "See ad details" on the ad card opens the message details, where the Ad
+// section comes first and open. Mounted only on demand.
+const canShowAdDetails = computed(
+  () => !!conversationId?.value && status?.value !== MESSAGE_STATUS.PROGRESS
+);
+const showAdDetails = ref(false);
+const adDetailsDialog = ref(null);
+const openAdDetails = async () => {
+  showAdDetails.value = true;
+  await nextTick();
+  adDetailsDialog.value?.open();
+};
+
 const shouldShowMeta = computed(
   () =>
     !props.hideMeta &&
@@ -142,7 +158,19 @@ const replyToPreview = computed(() => {
         class="prose prose-bubble line-clamp-2"
       />
     </div>
-    <WhatsappReferral v-if="adReferral" :referral="adReferral" />
+    <WhatsappReferral
+      v-if="adReferral"
+      :referral="adReferral"
+      :can-show-details="canShowAdDetails"
+      @open-details="openAdDetails"
+    />
+    <MessageDetailsDialog
+      v-if="showAdDetails"
+      ref="adDetailsDialog"
+      :conversation-id="conversationId"
+      :message-id="id"
+      @close="showAdDetails = false"
+    />
     <slot />
     <template v-if="shouldShowMeta">
       <CaptainGenerationDetails

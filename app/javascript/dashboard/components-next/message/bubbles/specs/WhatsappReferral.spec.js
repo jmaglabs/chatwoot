@@ -14,6 +14,11 @@ const i18n = createI18n({
     en: {
       CONVERSATION: {
         WHATSAPP_REFERRAL: {
+          AD: 'Ad',
+          POST: 'Post',
+          AD_DETAILS: 'See ad details',
+          POST_DETAILS: 'See post details',
+          OPEN_SHORT: 'Open ad',
           REPLIED_AD: 'Replied to an ad',
           REPLIED_AD_ON: 'Replied to an ad on {platform}',
           REPLIED_POST: 'Replied to a post',
@@ -31,9 +36,9 @@ const i18n = createI18n({
   },
 });
 
-const mountCard = referral =>
+const mountCard = (referral, props = {}) =>
   mount(WhatsappReferral, {
-    props: { referral },
+    props: { referral, ...props },
     global: { plugins: [i18n], stubs: { Icon: true } },
   });
 
@@ -76,13 +81,17 @@ describe('WhatsappReferral', () => {
       imageUrl: 'https://cdn.example.com/a.jpg',
     });
 
-    const card = find(wrapper, 'whatsapp-referral');
-    expect(card.element.tagName).toBe('A');
-    expect(card.attributes('href')).toBe('https://fb.me/anuncio-teste');
-    expect(card.attributes('rel')).toContain('noopener');
-    expect(find(wrapper, 'whatsapp-referral-title').text()).toBe(
-      'Replied to an ad on Facebook'
-    );
+    const media = find(wrapper, 'whatsapp-referral-media');
+    expect(media.element.tagName).toBe('A');
+    expect(media.attributes('href')).toBe('https://fb.me/anuncio-teste');
+    expect(media.attributes('target')).toBe('_blank');
+    expect(media.attributes('rel')).toContain('noopener');
+    const badge = find(wrapper, 'whatsapp-referral-title');
+    expect(badge.text()).toBe('Ad · Facebook');
+    expect(badge.attributes('title')).toBe('Replied to an ad on Facebook');
+    const open = find(wrapper, 'whatsapp-referral-open');
+    expect(open.attributes('href')).toBe('https://fb.me/anuncio-teste');
+    expect(open.attributes('target')).toBe('_blank');
     expect(wrapper.find('img').attributes('src')).toBe(
       'https://cdn.example.com/a.jpg'
     );
@@ -98,11 +107,9 @@ describe('WhatsappReferral', () => {
       headline: 'Campanha de teste',
     });
 
-    expect(find(wrapper, 'whatsapp-referral').element.tagName).toBe('DIV');
-    expect(find(wrapper, 'whatsapp-referral-title').text()).toBe(
-      'Replied to an ad on Google'
-    );
-    expect(wrapper.find('[icon="i-ri-google-fill"]').exists()).toBe(true);
+    expect(find(wrapper, 'whatsapp-referral-open').exists()).toBe(false);
+    expect(find(wrapper, 'whatsapp-referral-title').text()).toBe('Ad · Google');
+    expect(wrapper.find('[icon^="i-ri-google-fill"]').exists()).toBe(true);
     expect(wrapper.text()).toContain('Campanha de teste');
   });
 
@@ -117,7 +124,7 @@ describe('WhatsappReferral', () => {
     });
 
     expect(find(wrapper, 'whatsapp-referral-title').text()).toBe(
-      'Replied to an ad on Instagram'
+      'Ad · Instagram'
     );
     expect(wrapper.find('img').attributes('src')).toBe(
       'https://chat.example.com/rails/active_storage/x'
@@ -133,10 +140,10 @@ describe('WhatsappReferral', () => {
       imageUrl: 'https://cdn.example.com/expirado.jpg',
     });
 
-    expect(find(wrapper, 'whatsapp-referral').element.tagName).toBe('DIV');
-    expect(find(wrapper, 'whatsapp-referral-title').text()).toBe(
-      'Replied to an ad'
+    expect(find(wrapper, 'whatsapp-referral-media').element.tagName).toBe(
+      'DIV'
     );
+    expect(find(wrapper, 'whatsapp-referral-title').text()).toBe('Ad');
     await wrapper.find('img').trigger('error');
 
     expect(find(wrapper, 'whatsapp-referral-media-empty').text()).toBe(
@@ -152,11 +159,34 @@ describe('WhatsappReferral', () => {
       videoUrl: 'https://www.facebook.com/reel/teste',
     });
 
-    expect(find(wrapper, 'whatsapp-referral-title').text()).toBe(
-      'Replied to a post'
-    );
+    expect(find(wrapper, 'whatsapp-referral-title').text()).toBe('Post');
     expect(wrapper.find('img').exists()).toBe(false);
     expect(find(wrapper, 'whatsapp-referral-media-empty').exists()).toBe(false);
     expect(wrapper.find('video').exists()).toBe(false);
+  });
+
+  it('joins the lines of the text and keeps the details action discreet', async () => {
+    const wrapper = mountCard(
+      {
+        sourceType: 'ad',
+        sourceUrl: 'https://www.instagram.com/p/teste',
+        body: 'Primeira linha\n\n• Item um\n• Item dois',
+      },
+      { canShowDetails: true }
+    );
+
+    expect(find(wrapper, 'whatsapp-referral-body').text()).toBe(
+      'Primeira linha • Item um • Item dois'
+    );
+    const details = find(wrapper, 'whatsapp-referral-details');
+    expect(details.text()).toBe('See ad details');
+    await details.trigger('click');
+    expect(wrapper.emitted('openDetails')).toHaveLength(1);
+  });
+
+  it('hides the details action when it cannot open', () => {
+    const wrapper = mountCard({ sourceType: 'post', body: 'Post fictício' });
+
+    expect(find(wrapper, 'whatsapp-referral-details').exists()).toBe(false);
   });
 });
