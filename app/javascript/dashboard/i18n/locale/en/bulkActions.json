@@ -52,17 +52,20 @@
       "TOOLTIP": "Select/clear all conversations",
       "LABEL": "Select all",
       "VISIBLE_SELECTED": "The visible conversation is selected. | All {n} visible conversations are selected.",
-      "SELECT_WHOLE_LIST": "Select all {count} in {list}",
-      "SELECT_WHOLE_LIST_NO_COUNT": "Select all conversations in {list}",
-      "WHOLE_LIST_SELECTED": "The conversation in {list} is selected. | All {n} conversations in {list} are selected.",
-      "TRUNCATED": "The first {limit} of {count} conversations in {list} are selected (limit per action).",
+      "SELECT_WHOLE_LIST": "Select all {count} {list}",
+      "SELECT_WHOLE_LIST_NO_COUNT": "Select all conversations {list}",
+      "WHOLE_LIST_SELECTED": "The conversation {list} is selected. | All {n} conversations {list} are selected.",
+      "TRUNCATED": "The first {limit} of {count} conversations {list} are selected (limit per action).",
+      "IN_LIST": "in {name}",
+      "IN_FILTER": "in this filter",
       "LOADING": "Selecting all…",
       "FAILED": "Could not select all conversations. Please try again."
     },
     "PROGRESS": "Applying… {done} of {total}",
     "CONFIRM": {
       "TITLE": "Apply to {n} conversations?",
-      "DESCRIPTION": "{action}: this applies to all {n} selected conversations, including the ones not shown on the screen.",
+      "DESCRIPTION": "{action}: this applies to all {n} selected conversations.",
+      "DESCRIPTION_OFF_SCREEN": "{action}: this applies to all {n} selected conversations, including the ones not shown on the screen.",
       "CONFIRM": "Apply to {n}"
     }
   }

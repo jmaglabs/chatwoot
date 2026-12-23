@@ -15,7 +15,6 @@ import SaveCustomView from 'next/filter/SaveCustomView.vue';
 import ChatTypeTabs from './widgets/ChatTypeTabs.vue';
 import DeleteCustomViews from 'dashboard/routes/dashboard/customviews/DeleteCustomViews.vue';
 import ConversationBulkActions from './widgets/conversation/conversationBulkActions/Index.vue';
-import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import ConversationApi from 'dashboard/api/inbox/conversation';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
@@ -76,7 +75,7 @@ const props = defineProps({
 
 const emit = defineEmits(['conversationLoad']);
 const { uiSettings } = useUISettings();
-const { t } = useI18n();
+const { t, te } = useI18n();
 const router = useRouter();
 const route = useRoute();
 const store = useStore();
@@ -452,8 +451,25 @@ const canSelectWholeList = computed(
     listTotal.value > conversationList.value.length
 );
 
+// A filter has no name: one status filter reads as that status ("Resolvidas"); any
+// other filter gets an empty name, and the bar says "deste filtro".
+const statusFilterName = computed(() => {
+  const [filter, ...rest] = appliedFilters.value;
+  if (!filter || rest.length || filter.attributeKey !== 'status') return '';
+  if (filter.filterOperator !== 'equal_to') return '';
+  const values = []
+    .concat(filter.values ?? [])
+    .map(value => value?.id ?? value);
+  const keys = values.map(
+    value => `CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${value}.TEXT`
+  );
+  if (!keys.length || !keys.every(key => te(key))) return '';
+  return keys.map(key => t(key)).join(', ');
+});
+
 const listName = computed(() => {
-  if (hasAppliedFiltersOrActiveFolders.value) return pageTitle.value;
+  if (hasActiveFolders.value) return activeFolder.value.name;
+  if (hasAppliedFilters.value) return statusFilterName.value;
   const tabName = assigneeTabItems.value.find(
     item => item.key === activeAssigneeTab.value
   )?.name;
@@ -510,17 +526,11 @@ watch(
   }
 );
 
-// The box above the list: marks the loaded conversations, or clears any selection.
-const headerChecked = computed(() => allVisibleSelected.value);
-const headerIndeterminate = computed(
-  () => selectedConversations.value.length > 0 && !headerChecked.value
-);
-
-function onHeaderSelectionChange(event) {
-  const select = selectedConversations.value.length === 0;
-  selectAllConversations(select, conversationList);
-  if (event?.target) event.target.checked = select;
-}
+// Selected conversations that are not in the loaded list (whole-list selection).
+const offScreenSelectedCount = computed(() => {
+  const loaded = new Set(conversationList.value.map(item => item.id));
+  return selectedConversations.value.filter(id => !loaded.has(id)).length;
+});
 
 const uniqueInboxes = computed(() => {
   return [...new Set(selectedInboxes.value)];
@@ -1177,27 +1187,6 @@ watch(appliedFilters, () => resetBulkActions());
       is-compact
       @chat-tab-change="updateAssigneeTab"
     />
-    <!-- Own row: next to the tabs there is no room left on a narrow list. -->
-    <div
-      v-if="conversationList.length"
-      class="flex items-center px-4 h-8 flex-shrink-0 border-b border-n-weak"
-    >
-      <label
-        v-tooltip.top="$t('BULK_ACTION.SELECT_ALL.TOOLTIP')"
-        class="flex items-center gap-2 cursor-pointer min-w-0 text-xs text-n-slate-11"
-        data-testid="chat-list-select-all"
-      >
-        <Checkbox
-          class="flex-shrink-0"
-          :model-value="headerChecked"
-          :indeterminate="headerIndeterminate"
-          :label="$t('BULK_ACTION.SELECT_ALL.TOOLTIP')"
-          @change="onHeaderSelectionChange"
-        />
-        <span class="truncate">{{ $t('BULK_ACTION.SELECT_ALL.LABEL') }}</span>
-      </label>
-    </div>
-
     <p
       v-if="!chatListLoading && !conversationList.length"
       class="flex overflow-auto justify-center items-center p-4"
@@ -1212,6 +1201,7 @@ watch(appliedFilters, () => resetBulkActions());
       :show-resolved-action="allSelectedConversationsStatus('resolved')"
       :show-snoozed-action="allSelectedConversationsStatus('snoozed')"
       :visible-count="selectedConversations.length"
+      :off-screen-count="offScreenSelectedCount"
       :list-total="listTotal"
       :list-name="listName"
       :can-select-whole-list="canSelectWholeList"
