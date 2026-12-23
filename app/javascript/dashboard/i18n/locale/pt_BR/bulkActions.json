@@ -52,17 +52,20 @@
       "TOOLTIP": "Selecionar/limpar todas as conversas",
       "LABEL": "Selecionar todas",
       "VISIBLE_SELECTED": "A conversa visível está selecionada. | As {n} conversas visíveis estão selecionadas.",
-      "SELECT_WHOLE_LIST": "Selecionar todas as {count} de {list}",
-      "SELECT_WHOLE_LIST_NO_COUNT": "Selecionar todas as conversas de {list}",
-      "WHOLE_LIST_SELECTED": "A conversa de {list} está selecionada. | Todas as {n} conversas de {list} estão selecionadas.",
-      "TRUNCATED": "As primeiras {limit} de {count} conversas de {list} estão selecionadas (limite por vez).",
+      "SELECT_WHOLE_LIST": "Selecionar todas as {count} {list}",
+      "SELECT_WHOLE_LIST_NO_COUNT": "Selecionar todas as conversas {list}",
+      "WHOLE_LIST_SELECTED": "A conversa {list} está selecionada. | Todas as {n} conversas {list} estão selecionadas.",
+      "TRUNCATED": "As primeiras {limit} de {count} conversas {list} estão selecionadas (limite por vez).",
+      "IN_LIST": "de {name}",
+      "IN_FILTER": "deste filtro",
       "LOADING": "Selecionando todas…",
       "FAILED": "Não foi possível selecionar todas as conversas. Tente de novo."
     },
     "PROGRESS": "Aplicando… {done} de {total}",
     "CONFIRM": {
       "TITLE": "Aplicar em {n} conversas?",
-      "DESCRIPTION": "{action}: vale para todas as {n} conversas selecionadas, inclusive as que não aparecem na tela.",
+      "DESCRIPTION": "{action}: vale para todas as {n} conversas selecionadas.",
+      "DESCRIPTION_OFF_SCREEN": "{action}: vale para todas as {n} conversas selecionadas, inclusive as que não aparecem na tela.",
       "CONFIRM": "Aplicar em {n}"
     }
   }

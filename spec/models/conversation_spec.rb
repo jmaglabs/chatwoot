@@ -5,6 +5,10 @@ require Rails.root.join 'spec/models/concerns/assignment_handler_shared.rb'
 require Rails.root.join 'spec/models/concerns/auto_assignment_handler_shared.rb'
 
 RSpec.describe Conversation do
+  def label_i18n(change_type, user_name, labels)
+    { activity_translation: { key: "labels.#{change_type}", params: { user_name: user_name, labels: labels.join(', ') } } }
+  end
+
   after do
     Current.user = nil
     Current.account = nil
@@ -292,7 +296,8 @@ RSpec.describe Conversation do
       expect(Conversations::ActivityMessageJob)
         .to(have_been_enqueued.at_least(:once)
         .with(conversation, { account_id: conversation.account_id, inbox_id: conversation.inbox_id, message_type: :activity,
-                              content: "#{old_assignee.name} added #{label.title}" }))
+                              content: "#{old_assignee.name} added #{label.title}",
+                              content_attributes: label_i18n('added', old_assignee.name, [label.title]) }))
       expect(Conversations::ActivityMessageJob)
         .to(have_been_enqueued.at_least(:once)
         .with(conversation, { account_id: conversation.account_id, inbox_id: conversation.inbox_id, message_type: :activity,
@@ -367,7 +372,8 @@ RSpec.describe Conversation do
       expect { conversation.update_labels(labels) }
         .to have_enqueued_job(Conversations::ActivityMessageJob)
         .with(conversation, { account_id: conversation.account_id, inbox_id: conversation.inbox_id, message_type: :activity,
-                              content: "#{agent.name} added #{labels.join(', ')}"  })
+                              content: "#{agent.name} added #{labels.join(', ')}",
+                              content_attributes: label_i18n('added', agent.name, labels) })
 
       expect(conversation.label_list).to match_array(labels)
     end
@@ -377,7 +383,8 @@ RSpec.describe Conversation do
       expect { conversation.update_labels(labels) }
         .to have_enqueued_job(Conversations::ActivityMessageJob)
         .with(conversation, { account_id: conversation.account_id, inbox_id: conversation.inbox_id, message_type: :activity,
-                              content: "#{agent.name} added #{labels.join(', ')}"  })
+                              content: "#{agent.name} added #{labels.join(', ')}",
+                              content_attributes: label_i18n('added', agent.name, labels) })
       expect(conversation.label_list).to match_array(labels)
 
       updated_labels = [second_label, third_label].map(&:title)
@@ -387,11 +394,13 @@ RSpec.describe Conversation do
       expect(Conversations::ActivityMessageJob)
         .to(have_been_enqueued.at_least(:once)
         .with(conversation, { account_id: conversation.account_id, inbox_id: conversation.inbox_id,
-                              message_type: :activity, content: "#{agent.name} added #{updated_labels.join(', ')}" }))
+                              message_type: :activity, content: "#{agent.name} added #{updated_labels.join(', ')}",
+                              content_attributes: label_i18n('added', agent.name, updated_labels) }))
       expect(Conversations::ActivityMessageJob)
         .to(have_been_enqueued.at_least(:once)
         .with(conversation, { account_id: conversation.account_id, inbox_id: conversation.inbox_id,
-                              message_type: :activity, content: "#{agent.name} removed #{labels.join(', ')}" }))
+                              message_type: :activity, content: "#{agent.name} removed #{labels.join(', ')}",
+                              content_attributes: label_i18n('removed', agent.name, labels) }))
     end
   end
 

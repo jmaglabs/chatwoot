@@ -1,5 +1,9 @@
 {
   "CONVERSATION": {
+    "ACTIVITY_I18N": {
+      "LABELS_ADDED": "{userName} adicionou {labels}",
+      "LABELS_REMOVED": "{userName} removeu {labels}"
+    },
     "LIVE_STATUS": {
       "AI": {
         "READING": "IA lendo a conversa…",
