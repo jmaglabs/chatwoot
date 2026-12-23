@@ -5,7 +5,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   include ConversationCustomAttributesConcern
   include ConversationAssignmentTargetsConcern
 
-  before_action :conversation, except: [:index, :meta, :search, :create, :filter]
+  before_action :conversation, except: [:index, :meta, :search, :create, :filter, :selection, :filter_selection]
   before_action -> { require_team_permission!('conversation_reply') }, only: [:create]
   before_action -> { require_team_permission!('conversation_assign') }, only: [:create], if: :assigning_to_others?
   before_action -> { require_team_permission!('conversation_update') },
@@ -25,6 +25,11 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   def meta
     result = conversation_finder.perform_meta_only
     @conversations_count = result[:count]
+  end
+
+  # "Selecionar todas": the ids of the whole list, not only the loaded pages.
+  def selection
+    render json: { payload: conversation_finder.perform_selection }
   end
 
   def search
@@ -63,6 +68,15 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     result = ::Conversations::FilterService.new(params.permit!, current_user, current_account).perform
     @conversations = Conversations::MessageSummaryLoader.new(result[:conversations]).perform
     @conversations_count = result[:count]
+  rescue CustomExceptions::CustomFilter::InvalidAttribute,
+         CustomExceptions::CustomFilter::InvalidOperator,
+         CustomExceptions::CustomFilter::InvalidQueryOperator,
+         CustomExceptions::CustomFilter::InvalidValue => e
+    render_could_not_create_error(e.message)
+  end
+
+  def filter_selection
+    render json: { payload: ::Conversations::FilterService.new(params.permit!, current_user, current_account).perform_selection }
   rescue CustomExceptions::CustomFilter::InvalidAttribute,
          CustomExceptions::CustomFilter::InvalidOperator,
          CustomExceptions::CustomFilter::InvalidQueryOperator,

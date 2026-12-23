@@ -15,6 +15,8 @@ import SaveCustomView from 'next/filter/SaveCustomView.vue';
 import ChatTypeTabs from './widgets/ChatTypeTabs.vue';
 import DeleteCustomViews from 'dashboard/routes/dashboard/customviews/DeleteCustomViews.vue';
 import ConversationBulkActions from './widgets/conversation/conversationBulkActions/Index.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import ConversationApi from 'dashboard/api/inbox/conversation';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 
@@ -132,6 +134,7 @@ const {
   selectConversation,
   deSelectConversation,
   selectAllConversations,
+  selectWholeList,
   resetBulkActions,
   isConversationSelected,
   onAssignAgent,
@@ -403,14 +406,89 @@ const showEndOfListMessage = computed(() => {
   );
 });
 
+const selectedIdSet = useMapGetter('bulkActions/getSelectedConversationIdSet');
+const wholeListSelection = useMapGetter('bulkActions/getWholeList');
+
 const allConversationsSelected = computed(() => {
+  if (wholeListSelection.value) return true;
   return (
+    conversationList.value.length > 0 &&
     conversationList.value.length === selectedConversations.value.length &&
-    conversationList.value.every(el =>
-      selectedConversations.value.includes(el.id)
-    )
+    conversationList.value.every(el => selectedIdSet.value.has(el.id))
   );
 });
+
+// "Selecionar todas": the list can have more conversations than the loaded pages.
+const listTotal = computed(() => {
+  if (hasAppliedFiltersOrActiveFolders.value) {
+    return conversationStats.value.allCount || 0;
+  }
+  return (
+    assigneeTabItems.value.find(item => item.key === activeAssigneeTab.value)
+      ?.count || 0
+  );
+});
+
+const canSelectWholeList = computed(
+  () =>
+    !hasCurrentPageEndReached.value ||
+    listTotal.value > conversationList.value.length
+);
+
+const listName = computed(() => {
+  if (hasAppliedFiltersOrActiveFolders.value) return pageTitle.value;
+  const tabName = assigneeTabItems.value.find(
+    item => item.key === activeAssigneeTab.value
+  )?.name;
+  if (!tabName) return pageTitle.value;
+  if (pageTitle.value === t('CHAT_LIST.TAB_HEADING')) return tabName;
+  return `${pageTitle.value} · ${tabName}`;
+});
+
+const isSelectingWholeList = ref(false);
+
+async function onSelectWholeList() {
+  if (isSelectingWholeList.value) return;
+  isSelectingWholeList.value = true;
+  try {
+    let response;
+    if (!hasAppliedFiltersOrActiveFolders.value) {
+      response = await ConversationApi.selection(conversationFilters.value);
+    } else {
+      const queryData = hasActiveFolders.value
+        ? activeFolder.value.query
+        : filterQueryGenerator(useSnakeCase(appliedFilters.value));
+      response = await ConversationApi.filterSelection({
+        queryData,
+        ...listScope.value,
+      });
+    }
+    const {
+      ids,
+      inbox_ids: inboxIds,
+      count,
+      truncated,
+      limit,
+    } = response.data.payload;
+    selectWholeList({ ids, inboxIds, count, truncated, limit });
+  } catch (error) {
+    useAlert(t('BULK_ACTION.SELECT_ALL.FAILED'));
+  } finally {
+    isSelectingWholeList.value = false;
+  }
+}
+
+// The box above the list: marks the loaded conversations, or clears any selection.
+const headerChecked = computed(() => allConversationsSelected.value);
+const headerIndeterminate = computed(
+  () => selectedConversations.value.length > 0 && !headerChecked.value
+);
+
+function onHeaderSelectionChange(event) {
+  const select = selectedConversations.value.length === 0;
+  selectAllConversations(select, conversationList);
+  if (event?.target) event.target.checked = select;
+}
 
 const uniqueInboxes = computed(() => {
   return [...new Set(selectedInboxes.value)];
@@ -1057,13 +1135,40 @@ watch(appliedFilters, () => resetBulkActions());
       @close="onCloseDeleteFoldersModal"
     />
 
-    <ChatTypeTabs
-      v-if="!hasAppliedFiltersOrActiveFolders"
-      :items="assigneeTabItems"
-      :active-tab="activeAssigneeTab"
-      is-compact
-      @chat-tab-change="updateAssigneeTab"
-    />
+    <div
+      v-if="!hasAppliedFiltersOrActiveFolders || conversationList.length"
+      class="flex items-center min-w-0"
+    >
+      <label
+        v-if="conversationList.length"
+        v-tooltip.top="$t('BULK_ACTION.SELECT_ALL.TOOLTIP')"
+        class="flex items-center gap-2 ps-4 pe-1 h-9 cursor-pointer flex-shrink-0"
+        :class="{ '-mt-1': !hasAppliedFiltersOrActiveFolders }"
+        data-testid="chat-list-select-all"
+      >
+        <Checkbox
+          :model-value="headerChecked"
+          :indeterminate="headerIndeterminate"
+          :label="$t('BULK_ACTION.SELECT_ALL.TOOLTIP')"
+          @change="onHeaderSelectionChange"
+        />
+        <span
+          v-if="hasAppliedFiltersOrActiveFolders"
+          class="text-sm text-n-slate-11"
+        >
+          {{ $t('BULK_ACTION.SELECT_ALL.LABEL') }}
+        </span>
+      </label>
+      <ChatTypeTabs
+        v-if="!hasAppliedFiltersOrActiveFolders"
+        class="flex-1 min-w-0"
+        :class="{ '!ps-1': conversationList.length }"
+        :items="assigneeTabItems"
+        :active-tab="activeAssigneeTab"
+        is-compact
+        @chat-tab-change="updateAssigneeTab"
+      />
+    </div>
 
     <p
       v-if="!chatListLoading && !conversationList.length"
@@ -1078,8 +1183,14 @@ watch(appliedFilters, () => resetBulkActions());
       :show-open-action="allSelectedConversationsStatus('open')"
       :show-resolved-action="allSelectedConversationsStatus('resolved')"
       :show-snoozed-action="allSelectedConversationsStatus('snoozed')"
+      :visible-count="conversationList.length"
+      :list-total="listTotal"
+      :list-name="listName"
+      :can-select-whole-list="canSelectWholeList"
+      :is-selecting-whole-list="isSelectingWholeList"
       :class="isOnExpandedLayout && 'sm:!w-[24rem] !w-full'"
       @select-all-conversations="toggleSelectAll"
+      @select-whole-list="onSelectWholeList"
     />
     <ConversationList
       :conversation-list="conversationList"
@@ -1091,6 +1202,7 @@ watch(appliedFilters, () => resetBulkActions());
       :conversation-type="conversationType"
       :show-assignee="showAssigneeInConversationCard"
       :is-on-expanded-layout="isOnExpandedLayout"
+      :has-bulk-bar="selectedConversations.length > 0"
       @load-more="loadMoreConversations"
     />
     <Dialog

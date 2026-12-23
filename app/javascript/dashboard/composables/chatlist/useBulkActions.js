@@ -7,6 +7,7 @@ import { useConversationRequiredAttributes } from 'dashboard/composables/useConv
 import { resolvesConversation } from 'dashboard/composables/useMacroExecution';
 import { CONVERSATION_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import wootConstants from 'dashboard/constants/globals';
+import { chunkIds } from 'dashboard/store/modules/bulkActions';
 
 export function useBulkActions() {
   const store = useStore();
@@ -15,6 +16,9 @@ export function useBulkActions() {
 
   const selectedConversations = useMapGetter(
     'bulkActions/getSelectedConversationIds'
+  );
+  const selectedIdSet = useMapGetter(
+    'bulkActions/getSelectedConversationIdSet'
   );
   const selectedInboxes = ref([]);
 
@@ -54,8 +58,19 @@ export function useBulkActions() {
     }
   }
 
+  // "Selecionar todas": every conversation of the list, also the pages not loaded yet.
+  function selectWholeList({ ids, inboxIds, count, truncated, limit }) {
+    store.dispatch('bulkActions/selectWholeList', {
+      ids,
+      count,
+      truncated,
+      limit,
+    });
+    selectedInboxes.value = [...inboxIds];
+  }
+
   function isConversationSelected(id) {
-    return selectedConversations.value.includes(id);
+    return selectedIdSet.value.has(id);
   }
 
   // Same method used in context menu, conversationId being passed from there.
@@ -235,10 +250,15 @@ export function useBulkActions() {
       });
 
     try {
-      await store.dispatch('macros/execute', {
-        macroId: macro.id,
-        conversationIds,
-      });
+      // A big selection runs the macro in parts, like the other bulk actions.
+      // eslint-disable-next-line no-restricted-syntax
+      for (const part of chunkIds(conversationIds)) {
+        // eslint-disable-next-line no-await-in-loop
+        await store.dispatch('macros/execute', {
+          macroId: macro.id,
+          conversationIds: part,
+        });
+      }
       useTrack(CONVERSATION_EVENTS.EXECUTED_A_MACRO);
       store.dispatch('bulkActions/clearSelectedConversationIds');
       useAlert(
@@ -261,6 +281,7 @@ export function useBulkActions() {
     selectConversation,
     deSelectConversation,
     selectAllConversations,
+    selectWholeList,
     resetBulkActions,
     isConversationSelected,
     onAssignAgent,

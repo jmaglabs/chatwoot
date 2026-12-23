@@ -45,6 +45,12 @@ RSpec.describe 'Access of a custom role', type: :request do
 
       api(:get, 'search/conversations', q: 'Ana')
       expect(response.parsed_body['payload']['conversations'].pluck('id')).to eq([mine.display_id])
+
+      api(:get, 'conversations/selection', assignee_type: 'all', status: 'all')
+      expect(response.parsed_body['payload']).to include('ids' => [mine.display_id], 'count' => 1)
+
+      api(:post, 'conversations/filter_selection', payload: [filter])
+      expect(response.parsed_body['payload']).to include('ids' => [mine.display_id], 'count' => 1)
     end
 
     it 'opens and answers a conversation the person also answers ("Também atendem")' do

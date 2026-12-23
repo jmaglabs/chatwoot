@@ -54,6 +54,13 @@ class ConversationFinder
     }
   end
 
+  # Every conversation of the list, for "Selecionar todas" (Conversations::SelectionIds).
+  def perform_selection
+    set_up
+    filter_by_assignee_type
+    Conversations::SelectionIds.new(@conversations).perform
+  end
+
   private
 
   def set_up
