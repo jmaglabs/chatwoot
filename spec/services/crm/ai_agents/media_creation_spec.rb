@@ -120,5 +120,25 @@ RSpec.describe Crm::AiAgents::MediaCreation do
       expect(session.create_video('outro', nil)).to include(error: 'too_many')
       expect(creator).to have_received(:submit_video).once
     end
+
+    it 'counts a video that may have been charged even when it failed' do
+      create(:crm_ai_usage, account: account, feature: 'video_creation', status: 'error', error_code: 'media_timeout',
+                            cost_cents: 150, conversation_id: conversation.id)
+      allow(creator).to receive(:submit_video)
+
+      expect(session.create_video('um pôr do sol', nil)).to include(error: 'too_many')
+      expect(creator).not_to have_received(:submit_video)
+    end
+
+    it 'does not count a failure that cost nothing' do
+      create(:crm_ai_usage, account: account, feature: 'video_creation', status: 'error', error_code: 'media_no_credits',
+                            cost_cents: 0, conversation_id: conversation.id)
+      allow(creator).to receive(:submit_video).and_return(
+        Crm::Ai::MediaCreation::Creator::Outcome.new(code: 'media_no_credits', blob: nil, job_id: nil, usage: usage)
+      )
+
+      session.create_video('um pôr do sol', nil)
+      expect(creator).to have_received(:submit_video).once
+    end
   end
 end
