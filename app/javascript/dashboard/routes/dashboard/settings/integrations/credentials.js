@@ -8,25 +8,75 @@ import { providerName } from '../crmAi/helpers';
 //
 // The keys stay where they always were (crm_ai_provider_keys,
 // crm_ai_voice_keys and crm_ai_web_search_keys, encrypted); only the screen
-// moved. The credentials of an inbox (WhatsApp token, Twilio, Meta app secret
-// and App ID) stay in the inbox: they belong to a channel, not to the account.
+// moved. The ads connections (the Meta token and the Google Ads login) live
+// here too; their ad accounts, inboxes and terms stay on their own pages. The
+// credentials of an inbox (WhatsApp token, Twilio, Meta app secret and App ID)
+// stay in the inbox: they belong to a channel, not to the account.
 
 export const CREDENTIAL_ROUTE = 'settings_integrations_credential';
 
-// In the order of the Integrações page. Each group reads its list of the CRM
-// AI settings endpoint.
+// In the order of the Integrações page. The first three read their list of the
+// CRM AI settings endpoint; ads reads the list adsCredentials builds.
 export const CREDENTIAL_GROUPS = [
   { id: 'ai', icon: 'i-lucide-sparkles', list: data => data?.provider_status },
   { id: 'voice', icon: 'i-lucide-audio-lines', list: data => data?.voice },
   { id: 'web_search', icon: 'i-lucide-globe', list: data => data?.web_search },
+  { id: 'ads', icon: 'i-lucide-megaphone', list: data => data?.ads },
 ];
 
 // Groups of the Integrações page: the keys above, then the rest.
-export const INTEGRATION_GROUPS = ['ai', 'voice', 'web_search', 'other'];
+export const INTEGRATION_GROUPS = ['ai', 'voice', 'web_search', 'ads', 'other'];
 
 // A key whose page already existed in Integrações before this place.
 const OWN_PAGES = { serper: 'settings_integrations_serper' };
-const ICONS = { serper: 'i-lucide-search' };
+const ICONS = {
+  serper: 'i-lucide-search',
+  meta: 'i-lucide-target',
+  google_ads: 'i-lucide-badge-dollar-sign',
+};
+const NAMES = { meta: 'Meta', google_ads: 'Google Ads' };
+export const serviceName = id => NAMES[id] || providerName(id);
+
+// The pages that keep the rest of each ads connection (ad accounts, inboxes,
+// terms), linked from its card.
+export const ADS_PAGES = {
+  meta: 'meta_capi_settings',
+  google_ads: 'google_ads_settings',
+};
+
+const REFUSED_TOKEN = ['invalid', 'missing_permission'];
+
+// How Meta sees the saved token. Without the Conversions API module (only the
+// ad costs), its permissions do not matter.
+export const metaTokenStatus = settings => {
+  const status = settings?.token_status || 'missing';
+  const adsOnly = !settings?.module_enabled && !!settings?.ads;
+  return adsOnly && status === 'missing_permission' ? 'ok' : status;
+};
+
+// The ads group in the shape of the other groups, from the Meta connection and
+// the Google Ads login settings (either can be missing: not loaded or off).
+export const adsCredentials = ({ meta, google } = {}) => {
+  const providers = [];
+  if (meta) {
+    providers.push({
+      id: 'meta',
+      key_present: !!meta.token_configured,
+      key_hint: meta.token_hint || null,
+      refused: REFUSED_TOKEN.includes(metaTokenStatus(meta)),
+    });
+  }
+  if (google) {
+    providers.push({
+      id: 'google_ads',
+      // A login with Google, not a key: no end of key to show.
+      login: true,
+      key_present: !!google.connected,
+      refused: google.token_status === 'invalid',
+    });
+  }
+  return { ads: { providers } };
+};
 
 export const credentialGroup = id =>
   CREDENTIAL_GROUPS.find(group => group.id === id) || null;
@@ -39,9 +89,11 @@ export const credentialRoute = (group, service) =>
     : { name: CREDENTIAL_ROUTE, params: { group, service } };
 
 // configured: a key is saved; off: saved but turned off (voice and web search
-// keys can be turned off and stay saved).
+// keys can be turned off and stay saved); refused: saved, but the service
+// refuses it (ads).
 export const credentialState = provider => {
   if (!provider?.key_present) return 'missing';
+  if (provider.refused) return 'refused';
   if (provider.enabled === false) return 'off';
   return 'configured';
 };
@@ -54,10 +106,11 @@ export const credentialItems = (data, groupId) => {
   return providers.map(provider => ({
     id: provider.id,
     group: groupId,
-    name: providerName(provider.id),
+    name: serviceName(provider.id),
     icon: ICONS[provider.id] || group.icon,
     state: credentialState(provider),
-    hint: provider.key_present ? provider.key_hint : null,
+    login: !!provider.login,
+    hint: (provider.key_present && provider.key_hint) || null,
   }));
 };
 

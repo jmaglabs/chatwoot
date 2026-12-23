@@ -111,6 +111,8 @@ describe('integration settings routes', () => {
     expect(route.meta).toEqual({
       featureFlag: FEATURE_FLAGS.INTEGRATIONS,
       permissions: ['administrator'],
+      // Google comes back with ?result=: the card must read it, not remount.
+      reuseOnQueryChange: true,
     });
     expect(
       route.props({ params: { group: 'voice', service: 'elevenlabs' } })

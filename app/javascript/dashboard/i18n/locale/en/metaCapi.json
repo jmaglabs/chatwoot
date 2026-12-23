@@ -31,6 +31,7 @@
     "TOKEN": {
       "TITLE": "Connection",
       "DESCRIPTION": "Access token of a system user of your Business Manager. It is stored encrypted and never shown again on this screen.",
+      "MOVED": "The access token is saved, checked, replaced and removed in Integrations.",
       "LABEL": "Access token",
       "PLACEHOLDER": "Paste the token here",
       "SAVE": "Save token",

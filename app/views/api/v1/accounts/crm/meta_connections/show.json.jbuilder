@@ -1,4 +1,5 @@
-# Never include the token itself: only whether one is saved.
+# Never include the token itself: only whether one is saved and its last
+# characters, as the other keys of the account show (Integrações).
 connection = @connection
 datasets = CrmMetaDataset.where(account_id: connection.account_id).index_by(&:inbox_id)
 whatsapp_inboxes = Current.account.inboxes.where(channel_type: 'Channel::Whatsapp').includes(:channel).order(:name)
@@ -8,6 +9,7 @@ json.enabled connection.enabled
 json.ready connection.ready?
 json.graph_version MetaCapi::Client::GRAPH_VERSION
 json.token_configured connection.token_configured?
+json.token_hint connection.token_configured? ? connection.access_token.last(4) : nil
 json.token_status connection.token_status
 json.token_error connection.token_error
 json.token_checked_at connection.token_checked_at&.iso8601

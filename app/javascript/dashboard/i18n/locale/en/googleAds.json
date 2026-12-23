@@ -17,6 +17,7 @@
     "LOGIN": {
       "TITLE": "Connection",
       "DESCRIPTION": "Sign in with a Google login that has access to your ad accounts. \"Read only\" access in Google Ads is enough.",
+      "MOVED": "The Google login is connected and disconnected in Integrations.",
       "NOT_CONFIGURED": "The Google app of this installation is missing. Whoever runs the system fills in the client ID and secret in Super Admin › Google.",
       "CALLBACK": "Return address to register in Google Cloud: {url}",
       "CONNECTED_BY": "Connected by {name} on {date}.",
