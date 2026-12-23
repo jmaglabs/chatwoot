@@ -164,7 +164,23 @@
       "WEB_READ": "Leu a página {query} com {provider}",
       "WEB_READ_BY": "{agent} leu a página {query} com {provider}",
       "WEB_FAILED": "{text}, sem sucesso: {reason}",
-      "WEB_LIMIT": "Pesquisa na web não feita: a conversa chegou ao limite de pesquisas."
+      "WEB_LIMIT": "Pesquisa na web não feita: a conversa chegou ao limite de pesquisas.",
+      "IMAGE": "Criou uma imagem com {model}",
+      "IMAGE_BY": "{agent} criou uma imagem com {model}",
+      "VIDEO": "Pediu um vídeo a {model}; ele chega na conversa em alguns minutos",
+      "VIDEO_BY": "{agent} pediu um vídeo a {model}; ele chega na conversa em alguns minutos",
+      "IMAGE_FAILED": "Tentou criar uma imagem, sem sucesso: {reason}",
+      "VIDEO_FAILED": "Tentou pedir um vídeo, sem sucesso: {reason}",
+      "IMAGE_SIMULATED": "Criaria uma imagem (no teste, nada é criado nem cobrado)",
+      "VIDEO_SIMULATED": "Pediria um vídeo (no teste, nada é criado nem cobrado)",
+      "MEDIA_LIMIT": "Não criou: a conversa chegou ao limite de imagens ou vídeos.",
+      "MEDIA_ERRORS": {
+        "NO_CREDITS": "a conta da OpenRouter está sem crédito",
+        "UNAUTHORIZED": "a OpenRouter recusou a chave",
+        "BUDGET": "o limite de gasto do mês foi atingido",
+        "MODEL": "o modelo escolhido não está mais disponível",
+        "OTHER": "a OpenRouter não conseguiu criar"
+      }
     },
     "MCP": {
       "TITLE": "Ferramentas do servidor",

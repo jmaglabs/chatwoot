@@ -164,7 +164,23 @@
       "WEB_READ": "Read the page {query} with {provider}",
       "WEB_READ_BY": "{agent} read the page {query} with {provider}",
       "WEB_FAILED": "{text}, without success: {reason}",
-      "WEB_LIMIT": "Web search not done: the conversation reached the search limit."
+      "WEB_LIMIT": "Web search not done: the conversation reached the search limit.",
+      "IMAGE": "Created an image with {model}",
+      "IMAGE_BY": "{agent} created an image with {model}",
+      "VIDEO": "Asked {model} for a video; it arrives in the conversation in a few minutes",
+      "VIDEO_BY": "{agent} asked {model} for a video; it arrives in the conversation in a few minutes",
+      "IMAGE_FAILED": "Tried to create an image, without success: {reason}",
+      "VIDEO_FAILED": "Tried to ask for a video, without success: {reason}",
+      "IMAGE_SIMULATED": "Would create an image (in a test, nothing is created or charged)",
+      "VIDEO_SIMULATED": "Would ask for a video (in a test, nothing is created or charged)",
+      "MEDIA_LIMIT": "Not created: the conversation reached the limit of images or videos.",
+      "MEDIA_ERRORS": {
+        "NO_CREDITS": "the OpenRouter account has no credits",
+        "UNAUTHORIZED": "OpenRouter refused the key",
+        "BUDGET": "the monthly spending limit was reached",
+        "MODEL": "the chosen model is no longer available",
+        "OTHER": "OpenRouter could not create it"
+      }
     },
     "MCP": {
       "TITLE": "Tools of the server",

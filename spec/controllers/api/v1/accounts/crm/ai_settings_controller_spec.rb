@@ -46,6 +46,7 @@ RSpec.describe 'CRM AI settings API', type: :request do
       create(:crm_ai_agent, account: account, name: 'Sol', voice_reply: 'when_audio', voice_provider: 'openrouter',
                             voice_id: 'eleven-v3--sarah')
       create(:crm_ai_agent, account: account, name: 'Mudo', voice_reply: 'off', voice_provider: 'openrouter')
+      create(:crm_ai_agent, account: account, name: 'Arte', media_creation: 'images', image_model: 'acme/pintor')
 
       get path, headers: admin.create_new_auth_token
 
@@ -54,7 +55,8 @@ RSpec.describe 'CRM AI settings API', type: :request do
       expect(status).to include('configured' => true, 'agentless_ready' => true)
       expect(openrouter).to include('key_present' => true, 'key_hint' => 'WXYZ', 'enabled' => true, 'catalog' => true, 'models' => [],
                                     'default_model' => 'openai/gpt-6-luna', 'agentless' => true,
-                                    'agents' => [include('name' => 'Luna')], 'voice_agents' => [include('name' => 'Sol')])
+                                    'agents' => [include('name' => 'Luna')], 'voice_agents' => [include('name' => 'Sol')],
+                                    'media_agents' => [include('name' => 'Arte')])
       expect(response.body).not_to include('fixture-openrouter-key')
 
       key.update!(enabled: false)

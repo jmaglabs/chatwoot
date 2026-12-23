@@ -56,6 +56,9 @@ const usedBy = computed(() => {
   (props.provider.voice_agents || []).forEach(agent =>
     names.push(t('CRM_AI.OPENROUTER.VOICE_OF', { name: agent.name }))
   );
+  (props.provider.media_agents || []).forEach(agent =>
+    names.push(t('CRM_AI.OPENROUTER.MEDIA_OF', { name: agent.name }))
+  );
   return names.join(', ');
 });
 const removeText = computed(() => {

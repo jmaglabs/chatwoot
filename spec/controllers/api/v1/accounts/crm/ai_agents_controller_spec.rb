@@ -152,6 +152,21 @@ RSpec.describe 'CRM AI agents API', type: :request do
     expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.schedule_invalid'))
   end
 
+  it 'saves Imagens e vídeos, off by default, with the OpenRouter model of each' do
+    post path, params: { name: 'Arte', **choice }, headers: admin.create_new_auth_token, as: :json
+    created = response.parsed_body['payload']
+    expect(created).to include('media_creation' => 'off', 'image_model' => nil, 'video_model' => nil)
+
+    patch "#{path}/#{created['id']}", params: { media_creation: 'images_and_videos', image_model: 'acme/pintor', video_model: 'acme/filme' },
+                                      headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload']).to include('media_creation' => 'images_and_videos', 'image_model' => 'acme/pintor',
+                                                       'video_model' => 'acme/filme')
+
+    patch "#{path}/#{created['id']}", params: { media_creation: 'images', image_model: '' }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['message']).to include(I18n.t('crm_ai_agents.errors.image_model_blank'))
+  end
+
   it 'rejects invalid data with a readable message' do
     post path, params: { name: '', knowledge_scope: 'selected' }, headers: admin.create_new_auth_token, as: :json
 

@@ -45,7 +45,9 @@
       "VOICE_CALL_TEST": "Testes de voz no navegador",
       "VOICE_REPLY": "Respostas em áudio",
       "VOICE_SAMPLE": "Exemplos de voz",
-      "AI_TEAM": "Equipe de IA"
+      "AI_TEAM": "Equipe de IA",
+      "IMAGE_CREATION": "Imagens criadas pela IA",
+      "VIDEO_CREATION": "Vídeos criados pela IA"
     },
     "USAGE": {
       "TITLE": "Uso recente",
@@ -285,7 +287,7 @@
           "ELEVENLABS": "Crie a key no painel da ElevenLabs, em API Keys.",
           "INWORLD": "No portal da Inworld, em API Keys, copie a key no formato Basic (Base64).",
           "DEEPGRAM": "No console da Deepgram, em API Keys, crie uma key e copie.",
-          "OPENROUTER": "Em openrouter.ai, em Keys, crie uma key e copie. A mesma key serve para os modelos de IA, a leitura de imagens, a transcrição de áudios e as vozes ElevenLabs."
+          "OPENROUTER": "Em openrouter.ai, em Keys, crie uma key e copie. A mesma key serve para os modelos de IA, a leitura de imagens, a transcrição de áudios, as vozes ElevenLabs e a criação de imagens e vídeos."
         }
       },
       "ERRORS": {
@@ -301,8 +303,9 @@
       }
     },
     "OPENROUTER": {
-      "UNLOCKS": "Uma key para tudo: modelos de IA dos agentes e da Equipe de IA, funções de IA da conta, leitura de imagens, transcrição de áudios e vozes ElevenLabs. O custo aparece em Custos e uso.",
+      "UNLOCKS": "Uma key para tudo: modelos de IA dos agentes e da Equipe de IA, funções de IA da conta, leitura de imagens, transcrição de áudios, vozes ElevenLabs e criação de imagens e vídeos pelos agentes. O custo aparece em Custos e uso.",
       "VOICE_OF": "{name} (voz)",
+      "MEDIA_OF": "{name} (imagens e vídeos)",
       "OFF": "Desligada: nada usa a OpenRouter (agentes, funções de IA, áudios e vozes) até você ligar de novo.",
       "CONFIRM_REMOVE": "Remover a key da OpenRouter? Tudo que usa a OpenRouter para até você cadastrar a key de novo.",
       "CONFIRM_REMOVE_USED": "Remover a key da OpenRouter? Param de usar a OpenRouter até você cadastrar a key de novo: {names}. Nada muda sozinho para outro provedor."

@@ -21,7 +21,8 @@
 #
 # It also brings the web search of the agent (Crm::Ai::WebSearch::Session), whose
 # steps go to the same results ({ tool:, web: true, provider:, query:, status:, latency_ms: })
-# and whose failures never stop the answer.
+# and whose failures never stop the answer, and the images and videos it may
+# create (Crm::AiAgents::MediaCreation), with steps { tool:, media: true, status:, model:, latency_ms: }.
 class Crm::AiTools::Toolbox
   # Same questions as Crm::Ai::Result and Crm::AiAgents::Media::Problem: nothing the model wrote is used.
   Failure = Struct.new(:tool_name) do
@@ -53,7 +54,7 @@ class Crm::AiTools::Toolbox
   FAILED_INSTRUCTION = 'The other system did not answer. Do not guess, do not try again and do not mention technical details: ' \
                        'call the handoff tool so a person takes over.'.freeze
 
-  attr_reader :results
+  attr_reader :results, :media
 
   # activity: Crm::AiAgents::Activity, so the team sees which tool the AI is using.
   def initialize(agent:, conversation: nil, source_id: nil, test: false, activity: nil)
@@ -67,10 +68,12 @@ class Crm::AiTools::Toolbox
     @failed = false
     @lock = Mutex.new
     @web = Crm::Ai::WebSearch::Session.new(agent: agent, conversation: conversation, toolbox: self, activity: activity)
+    @media = Crm::AiAgents::MediaCreation.new(agent: agent, conversation: conversation, source_id: source_id, toolbox: self,
+                                              activity: activity, test: test)
   end
 
   def tools
-    @tools ||= other_system_tools + @web.tools
+    @tools ||= other_system_tools + @web.tools + @media.tools
   end
 
   def other_system_tools
@@ -97,13 +100,13 @@ class Crm::AiTools::Toolbox
     run.tools(@agent, results)
   end
 
-  # A step of the web search (Crm::Ai::WebSearch::Session).
+  # A step of the web search (Crm::Ai::WebSearch::Session) or of an image or video (Crm::AiAgents::MediaCreation).
   def add_result(result)
     @results << result
   end
 
   def prompt_section
-    [other_systems_section, @web.prompt_section].compact.join("\n\n").presence
+    [other_systems_section, @web.prompt_section, @media.prompt_section].compact.join("\n\n").presence
   end
 
   # Called by Crm::AiTools::HttpTool#execute while the model writes. Returns what the model reads.

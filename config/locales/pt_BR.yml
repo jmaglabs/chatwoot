@@ -1463,6 +1463,10 @@ pt_BR:
       voice_provider_invalid: 'Escolha ElevenLabs, Inworld, Deepgram ou OpenRouter como serviço de voz.'
       voice_invalid: 'Escolha uma das vozes da lista.'
       voice_speed_invalid: 'A velocidade da voz precisa ficar entre 0,7 e 1,2.'
+      media_creation_invalid: 'Escolha se o agente cria imagens: Não, Imagens ou Imagens e vídeos.'
+      image_model_blank: 'Escolha o modelo que cria as imagens.'
+      video_model_blank: 'Escolha o modelo que cria os vídeos.'
+      media_model_invalid: 'Escolha um dos modelos da OpenRouter na lista.'
     voice:
       # Read aloud by the "Ouvir exemplo" button of Respostas em áudio.
       sample_text: 'Olá! Esta é a voz que vou usar para responder você em áudio. Posso ajudar em mais alguma coisa?'
@@ -1470,6 +1474,13 @@ pt_BR:
         female: 'voz feminina'
         male: 'voz masculina'
         neutral: 'voz neutra'
+    media_creation:
+      # Mostrado enquanto o agente cria uma imagem ou um vídeo com a OpenRouter (Crm::AiAgents::MediaCreation).
+      activity_image: 'Criando imagem'
+      activity_video: 'Criando vídeo'
+      # Notas privadas do Crm::AiAgents::VideoCreationJob.
+      video_not_sent: 'O vídeo criado pela IA não foi enviado: uma pessoa assumiu a conversa, ela foi fechada ou a IA foi desligada para ela.'
+      video_failed: 'A IA não conseguiu criar o vídeo que o cliente pediu. Responda o cliente, se for preciso.'
     away:
       # When the team returns, in the inbox time zone (Saudação e ausência).
       until: '%{date} às %{time}'

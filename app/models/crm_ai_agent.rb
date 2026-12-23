@@ -78,6 +78,7 @@ class CrmAiAgent < ApplicationRecord
   include CrmAiAgentTools
   include CrmAiAgentWebSearch
   include CrmAiAgentVoice
+  include CrmAiAgentMediaCreation
 
   before_save :sync_agent_bot
   before_destroy :release_own_knowledge_items
@@ -181,9 +182,7 @@ class CrmAiAgent < ApplicationRecord
     Inbox.where(id: crm_ai_agent_inboxes.select(:inbox_id)).or(Inbox.where(id: routed)).order(:id)
   end
 
-  def whole_base?
-    knowledge_scope == 'all'
-  end
+  def whole_base? = knowledge_scope == 'all'
 
   def reads_media?
     hear_audio? || see_images?

@@ -51,7 +51,7 @@ json.blocked_reason @blocked_reason&.to_s
 # Never the keys: only whether there is one, its last characters and who uses it.
 # OpenRouter: one key for chat, photos, audios and voices (its voice key); enabled: its
 # switch, which turns all of it on or off; catalog: its models come from GET /crm/ai_models;
-# voice_agents: the agents that speak with its voices.
+# voice_agents: the agents that speak with its voices; media_agents: the agents that create images and videos.
 json.provider_status do
   json.configured @ready_providers.any?
   json.agentless_ready @ready_providers.include?(@setting.agentless_provider) && @setting.agentless_model.present?
@@ -78,6 +78,10 @@ json.provider_status do
     next unless openrouter
 
     json.voice_agents @openrouter_voice_agents do |agent|
+      json.id agent.id
+      json.name agent.name
+    end
+    json.media_agents @openrouter_media_agents do |agent|
       json.id agent.id
       json.name agent.name
     end

@@ -37,6 +37,12 @@ module CrmAiSettingsSummary
                                     .order(:name, :id).select(:id, :name, :provider).group_by(&:provider)
     @openrouter_voice_agents = CrmAiAgent.where(account_id: Current.account.id, voice_provider: Crm::Ai::AccountProvider::OPENROUTER)
                                          .where.not(voice_reply: 'off').order(:name, :id).select(:id, :name)
+    load_media_agents
+  end
+
+  def load_media_agents
+    @openrouter_media_agents = CrmAiAgent.where(account_id: Current.account.id).where.not(media_creation: 'off')
+                                         .order(:name, :id).select(:id, :name)
   end
 
   def load_web_search
