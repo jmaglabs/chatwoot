@@ -125,7 +125,7 @@ RSpec.describe InboxHistoryImport::Importer do
       expect(photo.status).to eq('read')
       expect(photo.content_attributes['in_reply_to']).to eq(imported.second.id)
       expect(photo.attachments.first.file).to be_attached
-      expect(photo.attachments.first.meta).to eq('import_external_id' => 'a1', 'import_file_id' => 'f1')
+      expect(photo.attachments.first.meta).to eq('import_external_id' => 'a1', 'import_file_id' => 'f1', 'import_origin' => 'exportacao')
     end
 
     it 'keeps notes, templates and the name of agents missing here' do
@@ -225,7 +225,15 @@ RSpec.describe InboxHistoryImport::Importer do
 
     expect { stats = import(dry_run: true) }.not_to(change { counts + [Label.count] })
     expect(stats).to include(conversations_created: 2, messages_created: 8, attachments_imported: 2, attachments_unavailable: 1,
-                             contacts_created: 2, conversations_skipped_invalid_phone: 1, notes_created: 1, activities_created: 1)
+                             contacts_created: 2, conversations_skipped_invalid_phone: 1, notes_created: 1, activities_created: 1,
+                             assignee_notes_created: 1, labels_added: 2)
+  end
+
+  it 'counts a new customer once in a dry run, as the real run does' do
+    conversations[1]['contato']['telefone'] = '+552187650001' # c1's customer, without the ninth digit
+
+    expect(import(dry_run: true)).to include(contacts_created: 1, contacts_reused: 1)
+    expect(import).to include(contacts_created: 1, contacts_reused: 1)
   end
 
   describe 'checking the totals' do
@@ -286,5 +294,126 @@ RSpec.describe InboxHistoryImport::Importer do
     expect(account.conversations.pluck(:id)).to eq([other.id])
     expect(account.contacts.pluck(:id)).to eq([other.contact_id])
     expect(Attachment.count).to eq(0)
+  end
+
+  # The "old install" is a fictitious inbox of this test database, read through the same connection
+  # (the test transaction); its bucket is a stubbed S3 client. No real database or bucket.
+  describe 'files from the old Chatwoot install' do # rubocop:disable RSpec/MultipleMemoizedHelpers
+    let(:old_inbox) { create(:inbox, account: create(:account)) }
+    let(:old_message) { create(:message, account: old_inbox.account, inbox: old_inbox) }
+    let(:avatar) { Rails.root.join('spec/assets/avatar.png') }
+    let!(:old_attachment) do
+      old_message.attachments.new(account_id: old_message.account_id, file_type: :image).tap do |item|
+        item.file.attach(io: File.open(avatar, 'rb'), filename: 'antiga.png', content_type: 'image/png')
+        item.save!
+        item.file.blob.update_columns(service_name: 's3_compatible') # rubocop:disable Rails/SkipsModelValidations -- as in the old install
+      end
+    end
+    let(:s3) { Aws::S3::Client.new(stub_responses: true) }
+    let(:legacy) do
+      InboxHistoryImport::LegacyChatwoot.new(inbox_ids: [old_inbox.id], s3_client: s3, bucket: 'balde-antigo-teste',
+                                             connection: ActiveRecord::Base.connection.raw_connection)
+    end
+    let(:lost) { inbox.messages.where("additional_attributes -> 'import' ->> 'external_id' = 'm6'").first }
+
+    before do
+      messages[5]['origem_chatwoot'] = { 'caixa' => old_inbox.id, 'conversa' => old_message.conversation_id, 'mensagem' => old_message.id }
+      s3.stub_responses(:get_object, { body: File.binread(avatar) })
+    end
+
+    it 'copies the file the export lacks into the current storage, once' do
+      stats = import(legacy: legacy)
+
+      expect(stats).to include(legacy_attachments_imported: 1, attachments_unavailable: 0, attachments_imported: 1, legacy_attachments_not_found: 0)
+      copy = lost.attachments.sole
+      expect(copy.meta).to eq('import_external_id' => 'a2', 'import_file_id' => "chatwoot-blob:#{old_attachment.file.blob.id}",
+                              'import_origin' => 'chatwoot_antigo', 'legacy_attachment_id' => old_attachment.id)
+      expect(copy.file.blob).not_to eq(old_attachment.file.blob)
+      expect(copy.file.blob.service_name).to eq(ActiveStorage::Blob.service.name.to_s)
+      expect(copy.file.blob.checksum).to eq(old_attachment.file.blob.checksum)
+      expect(lost.content).to be_nil
+      expect(lost.additional_attributes['import']).not_to have_key('unavailable_attachments')
+    end
+
+    it 'downloads from the old bucket once, also when it runs twice' do
+      import(legacy: legacy)
+
+      expect(import(batch: 'teste-2', legacy: legacy)).to include(legacy_attachments_skipped: 1, legacy_attachments_imported: 0)
+      expect(lost.attachments.count).to eq(1)
+      expect(s3.api_requests.map { |request| request[:params] })
+        .to contain_exactly(include(bucket: 'balde-antigo-teste', key: old_attachment.file.blob.key))
+    end
+
+    it 'recovers the file of a message imported before, removing its notice' do
+      import
+      expect(lost.content).to eq(format(described_class::UNAVAILABLE_ATTACHMENT, name: 'perdida.jpg'))
+
+      expect(import(batch: 'teste-2', legacy: legacy)).to include(legacy_attachments_imported: 1)
+      expect(lost.reload.content).to be_nil
+      expect(lost.additional_attributes['import']).not_to have_key('unavailable_attachments')
+      expect(lost.attachments.sole.meta['import_origin']).to eq('chatwoot_antigo')
+    end
+
+    it 'keeps the notice when the old bucket no longer has the file' do
+      s3.stub_responses(:get_object, 'NoSuchKey')
+
+      expect(import(legacy: legacy)).to include(legacy_attachments_unavailable: 1, legacy_attachments_imported: 0)
+      expect(lost.attachments).to be_empty
+      expect(lost.content).to eq(format(described_class::UNAVAILABLE_ATTACHMENT, name: 'perdida.jpg'))
+      expect(lost.additional_attributes.dig('import', 'unavailable_attachments')).to eq([{ 'name' => 'perdida.jpg',
+                                                                                           'reason' => 'nao_copiado_na_importacao' }])
+    end
+
+    it 'refuses a file that does not match the checksum of the old install' do
+      s3.stub_responses(:get_object, { body: 'outro conteúdo' })
+
+      expect(import(legacy: legacy)).to include(legacy_attachments_failed: 1)
+      expect(lost.attachments).to be_empty
+      expect(lost.content).to eq(format(described_class::UNAVAILABLE_ATTACHMENT, name: 'perdida.jpg'))
+    end
+
+    it 'reads only the allowed old inboxes' do
+      other = InboxHistoryImport::LegacyChatwoot.new(inbox_ids: [old_inbox.id + 1000], s3_client: s3, bucket: 'balde-antigo-teste',
+                                                     connection: ActiveRecord::Base.connection.raw_connection)
+
+      expect(import(legacy: other)).to include(legacy_attachments_not_found: 1, attachments_unavailable: 1)
+      expect(s3.api_requests).to be_empty
+    end
+
+    it 'only counts in a dry run' do
+      stats = nil
+
+      expect { stats = import(dry_run: true, legacy: legacy) }.not_to(change { counts })
+      expect(stats).to include(legacy_attachments_imported: 1, attachments_unavailable: 0)
+      expect(s3.api_requests).to be_empty
+    end
+
+    it 'checks the files of the batch in the current storage, by origin' do
+      import(legacy: legacy)
+
+      check = InboxHistoryImport::FilesCheck.new(account: account, batch: 'teste-1').perform
+      expect(check).to include('anexos' => 3, 'no_armazenamento' => 3, 'arquivos_distintos' => 2, 'avisos_de_anexo_indisponivel' => 0,
+                               'por_origem' => { 'exportacao' => 2, 'chatwoot_antigo' => 1 }, 'confere' => true)
+
+      blob = lost.attachments.sole.file.blob
+      blob.service.delete(blob.key)
+      missing = InboxHistoryImport::FilesCheck.new(account: account, batch: 'teste-1').perform
+      expect(missing).to include('objeto_ausente' => [lost.attachments.sole.id], 'confere' => false)
+      expect(InboxHistoryImport::FilesCheck.new(account: account, batch: 'teste-1', require_remote: true).perform['confere']).to be(false)
+    end
+
+    it 'opens its own connection read only and needs every setting' do
+      config = ActiveRecord::Base.connection_db_config.configuration_hash
+      own = InboxHistoryImport::LegacyChatwoot.new(database: config[:database], inbox_ids: [old_inbox.id], s3_client: s3, bucket: 'b')
+
+      expect(own.files_for('caixa' => old_inbox.id, 'mensagem' => -1)).to eq([])
+      expect(own.files_for('caixa' => old_inbox.id, 'mensagem' => 999_999_999)).to eq([])
+      expect(own.send(:connection).exec('SHOW transaction_read_only').getvalue(0, 0)).to eq('on')
+      own.close
+      expect(InboxHistoryImport::LegacyChatwoot.from_env({})).to be_nil
+      expect do
+        InboxHistoryImport::LegacyChatwoot.from_env('LEGACY_CHATWOOT_DATABASE' => 'antigo')
+      end.to raise_error(ArgumentError, /LEGACY_STORAGE_BUCKET/)
+    end
   end
 end

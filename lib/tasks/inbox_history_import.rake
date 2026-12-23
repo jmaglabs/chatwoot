@@ -5,6 +5,10 @@
 #   ACCOUNT_ID=3 INBOX_ID=15 BATCH=uucab-3390-1 LIMIT=20 \
 #     INBOX_HISTORY_API_URL=https://... INBOX_HISTORY_API_TOKEN=... bundle exec rake inbox_history:import
 #   (without FILE the read-only API is used; the number asked is the one of the inbox)
+#   Files the export no longer has, from the old Chatwoot install (copied to the current storage):
+#     LEGACY_CHATWOOT_DATABASE=chatwoot LEGACY_CHATWOOT_INBOX_IDS=48 LEGACY_STORAGE_BUCKET=... LEGACY_STORAGE_ENDPOINT=...
+#     LEGACY_STORAGE_REGION=... LEGACY_STORAGE_ACCESS_KEY_ID=... LEGACY_STORAGE_SECRET_ACCESS_KEY=... (with the import above)
+#   ACCOUNT_ID=3 BATCH=uucab-3390-1 bundle exec rake inbox_history:files_check
 #   ACCOUNT_ID=2 BATCH=teste-1 bundle exec rake inbox_history:rollback_plan
 #   ACCOUNT_ID=2 BATCH=teste-1 CONFIRM=desfazer bundle exec rake inbox_history:rollback
 namespace :inbox_history do # rubocop:disable Metrics/BlockLength
@@ -20,15 +24,24 @@ namespace :inbox_history do # rubocop:disable Metrics/BlockLength
                  phone_number: inbox.channel.try(:phone_number), since: ENV['SINCE'].presence
                )
              end
+    legacy = InboxHistoryImport::LegacyChatwoot.from_env
     importer = InboxHistoryImport::Importer.new(
       account: account, inbox: inbox, source: source, batch: ENV.fetch('BATCH'),
       dry_run: ActiveModel::Type::Boolean.new.cast(ENV.fetch('DRY_RUN', 'false')),
-      limit: ENV['LIMIT'].presence, open_as: ENV.fetch('OPEN_AS', 'resolved')
+      limit: ENV['LIMIT'].presence, open_as: ENV.fetch('OPEN_AS', 'resolved'), legacy: legacy
     )
     totals = source.totals # counted before the run: an inbox in use can grow while it runs
     stats = importer.perform
-    puts({ dry_run: ENV.fetch('DRY_RUN', 'false'), source_totals: totals, stats: stats,
-           check: importer.reconciliation(totals), unmatched_agents: importer.unmatched_agents.to_a }.to_json)
+    puts({ dry_run: ENV.fetch('DRY_RUN', 'false'), source_totals: totals, stats: stats, files_by_origin: importer.attachments_by_origin,
+           legacy_chatwoot: legacy.present?, check: importer.reconciliation(totals), unmatched_agents: importer.unmatched_agents.to_a }.to_json)
+  ensure
+    legacy&.close
+  end
+
+  desc 'Check that every file of one batch is in the current storage, by origin'
+  task files_check: :environment do
+    account = Account.find(ENV.fetch('ACCOUNT_ID'))
+    puts InboxHistoryImport::FilesCheck.new(account: account, batch: ENV.fetch('BATCH')).perform.to_json
   end
 
   desc 'Show what a rollback of one batch would remove'

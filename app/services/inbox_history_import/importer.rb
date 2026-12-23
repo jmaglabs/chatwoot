@@ -1,4 +1,4 @@
-# rubocop:disable Metrics/ClassLength, Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity, Metrics/ParameterLists, Rails/SkipsModelValidations
+# rubocop:disable Metrics/ClassLength, Metrics/MethodLength, Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity, Metrics/ParameterLists, Rails/SkipsModelValidations
 # Imports the history of one phone number of an external inbox into one Chatwoot inbox.
 #
 # Safety rules (docs/inbox-history-import.md):
@@ -22,6 +22,8 @@ class InboxHistoryImport::Importer
     conversations_failed conversations_skipped_invalid_phone open_in_source contacts_created contacts_reused
     messages_created messages_skipped messages_left_out notes_created activities_created assignee_notes_created
     attachments_imported attachments_reused attachments_skipped attachments_unavailable attachments_failed labels_added
+    legacy_attachments_imported legacy_attachments_reused legacy_attachments_skipped legacy_attachments_unavailable
+    legacy_attachments_failed legacy_attachments_not_found
   ].freeze
   # Counted inside the write transaction: put back when it rolls back, so the counts match the database.
   TRANSACTION_STATS = %i[
@@ -33,7 +35,8 @@ class InboxHistoryImport::Importer
 
   attr_reader :stats, :unmatched_agents
 
-  def initialize(account:, inbox:, source:, batch:, dry_run: false, limit: nil, open_as: 'resolved', logger: Rails.logger)
+  # legacy: an InboxHistoryImport::LegacyChatwoot, to recover from the old install the files the export no longer has.
+  def initialize(account:, inbox:, source:, batch:, dry_run: false, limit: nil, open_as: 'resolved', legacy: nil, logger: Rails.logger)
     raise ArgumentError, 'a caixa não é desta conta' unless inbox.account_id == account.id
     raise ArgumentError, "open_as deve ser #{OPEN_AS.join(' ou ')}" unless OPEN_AS.include?(open_as.to_s)
     raise ArgumentError, 'batch obrigatório (letras, números, - e _)' unless batch.to_s.match?(/\A[\w-]{3,64}\z/)
@@ -52,8 +55,10 @@ class InboxHistoryImport::Importer
     @read = SOURCE_KEYS.index_with(0)
     @read_ids = Set.new
     @handled_ids = Set.new
+    @legacy = legacy
+    @legacy_checked = Set.new
     @contacts = InboxHistoryImport::ContactResolver.new(account: account, inbox: inbox, batch: @batch, dry_run: dry_run)
-    @attachments = InboxHistoryImport::AttachmentImporter.new(source: source, account_id: account.id, logger: logger)
+    @attachments = InboxHistoryImport::AttachmentImporter.new(source: source, account_id: account.id, legacy: legacy, logger: logger)
   end
 
   def perform
@@ -88,6 +93,15 @@ class InboxHistoryImport::Importer
     }
   end
 
+  # Files stored (or already there) by origin: the export itself or the old Chatwoot install.
+  def attachments_by_origin
+    stored = %w[imported reused skipped]
+    {
+      InboxHistoryImport::AttachmentImporter::ORIGIN_EXPORT => stored.sum { |result| @stats[:"attachments_#{result}"] },
+      InboxHistoryImport::AttachmentImporter::ORIGIN_LEGACY => stored.sum { |result| @stats[:"legacy_attachments_#{result}"] }
+    }
+  end
+
   private
 
   def check_phone_number!
@@ -106,6 +120,7 @@ class InboxHistoryImport::Importer
     return skip_invalid_phone(data, messages) unless data.dig(:contact, :phone_valid)
 
     @stats[:open_in_source] += 1 if data[:status] != :resolved
+    match_legacy_files(messages) if @legacy
 
     contact = @contacts.resolve(data[:contact])
     @stats[contact.created ? :contacts_created : :contacts_reused] += 1
@@ -186,8 +201,49 @@ class InboxHistoryImport::Importer
     @stats[:activities_created] += pending.count { |message| message[:direction] == :activity }
     attachments = pending.flat_map { |message| message[:attachments] }
     @stats[:attachments_imported] += attachments.count { |attachment| attachment[:available] }
-    @stats[:attachments_unavailable] += attachments.count { |attachment| !attachment[:available] }
-    note_unmatched_assignee(data) if conversation.nil?
+    @stats[:legacy_attachments_imported] += attachments.count { |attachment| !attachment[:available] && attachment[:legacy] }
+    @stats[:attachments_unavailable] += attachments.count { |attachment| missing?(attachment) }
+    @stats[:labels_added] += (data[:labels] - (conversation&.label_list || [])).size
+    return unless conversation.nil?
+
+    note_unmatched_assignee(data)
+    @stats[:assignee_notes_created] += 1 if data[:assignee].present? && !find_agent(data[:assignee])
+  end
+
+  # A file the export no longer has, of a message that came from the old Chatwoot install: the same
+  # file of the old message (same name; else the same position when both have the same number of
+  # files; else the only one left).
+  def match_legacy_files(messages)
+    messages.each do |message|
+      missing = message[:attachments].reject { |attachment| attachment[:available] }
+      next if missing.empty?
+
+      files = message[:origin] ? @legacy.files_for(message[:origin]) : []
+      pair_legacy_files(message[:attachments], missing, files) if files.any?
+      missing.each do |attachment|
+        @stats[:legacy_attachments_not_found] += 1 if attachment[:legacy].nil? && @legacy_checked.add?(attachment[:external_id])
+      end
+    end
+  end
+
+  def pair_legacy_files(all, missing, files)
+    free = files.dup
+    missing.each do |attachment|
+      file = attachment[:filename].present? && free.find { |item| item.filename == attachment[:filename] }
+      attachment[:legacy] = free.delete(file) if file
+    end
+    if files.size == all.size
+      all.each_with_index do |attachment, index|
+        attachment[:legacy] = free.delete(files[index]) if missing.include?(attachment) && attachment[:legacy].nil? && free.include?(files[index])
+      end
+    end
+    left = missing.select { |attachment| attachment[:legacy].nil? }
+    left.first[:legacy] = free.first if left.size == 1 && free.size == 1
+  end
+
+  # Not in the export and not recoverable from the old install.
+  def missing?(attachment)
+    !attachment[:available] && attachment[:legacy].nil?
   end
 
   # The conversation imported before, or the live conversation of the same contact that already has
@@ -275,11 +331,10 @@ class InboxHistoryImport::Importer
     }
   end
 
-  def message_content(message)
+  def message_content(message, missing = message[:attachments].select { |attachment| missing?(attachment) })
     return message[:content] if message[:content].present?
     return message[:template][:text] if message.dig(:template, :text).present?
 
-    missing = message[:attachments].reject { |attachment| attachment[:available] }
     return if missing.empty? || missing.size < message[:attachments].size
 
     format(UNAVAILABLE_ATTACHMENT, name: missing.map { |attachment| attachment[:filename] || message[:kind] }.join(', '))
@@ -290,12 +345,8 @@ class InboxHistoryImport::Importer
     import['author_name'] = message.dig(:author, :name) if message[:direction] == :outgoing && sender.nil? && message[:author]
     import['kind'] = message[:kind] unless message[:kind] == 'texto'
     import['origem_chatwoot'] = message[:origin] if message[:origin]
-    unavailable = message[:attachments].reject { |attachment| attachment[:available] }
-    if unavailable.any?
-      import['unavailable_attachments'] = unavailable.map do |item|
-        { 'name' => item[:filename], 'reason' => item[:reason] }.compact
-      end
-    end
+    unavailable = unavailable_list(message[:attachments].select { |attachment| missing?(attachment) })
+    import['unavailable_attachments'] = unavailable if unavailable.any?
     attrs = { 'import' => import }
     template = message[:template]
     if template
@@ -303,6 +354,10 @@ class InboxHistoryImport::Importer
         { 'name' => template[:name], 'language' => template[:language], 'processed_params' => template[:params] }.compact
     end
     attrs
+  end
+
+  def unavailable_list(attachments)
+    attachments.map { |item| { 'name' => item[:filename], 'reason' => item[:reason] }.compact }
   end
 
   def message_sender(message, contact)
@@ -390,10 +445,27 @@ class InboxHistoryImport::Importer
       next unless record
 
       message[:attachments].each do |attachment|
-        result = attachment[:available] ? @attachments.import(record, attachment, message[:kind]) : :unavailable
-        @stats[:"attachments_#{result}"] += 1
+        result = missing?(attachment) ? :unavailable : @attachments.import(record, attachment, message[:kind])
+        prefix = attachment[:available] || attachment[:legacy].nil? ? 'attachments' : 'legacy_attachments'
+        @stats[:"#{prefix}_#{result}"] += 1
       end
+      refresh_unavailable(record, message) if @legacy && !message[:attachments].all? { |attachment| attachment[:available] }
     end
+  end
+
+  # After the old install was asked: the notice of the message lists only the files still missing (a file
+  # recovered later leaves the list; one that could not be copied enters it).
+  def refresh_unavailable(record, message)
+    stored = record.attachments.reload.filter_map { |item| item.meta&.dig('import_external_id') }.to_set
+    missing = message[:attachments].reject { |attachment| attachment[:available] || stored.include?(attachment[:external_id]) }
+    import = (record.additional_attributes || {}).fetch('import', {}).dup
+    list = unavailable_list(missing)
+    list.any? ? import['unavailable_attachments'] = list : import.delete('unavailable_attachments')
+    changes = {}
+    changes[:additional_attributes] = record.additional_attributes.merge('import' => import) if import != record.additional_attributes['import']
+    content = message_content(message, missing)
+    changes[:content] = content if content != record.content
+    record.update_columns(changes) if changes.any?
   end
 
   def find_agent(person)
@@ -425,4 +497,4 @@ class InboxHistoryImport::Importer
     @logger.public_send(level, "[inbox_history_import] lote #{@batch}: #{text}")
   end
 end
-# rubocop:enable Metrics/ClassLength, Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity, Metrics/ParameterLists, Rails/SkipsModelValidations
+# rubocop:enable Metrics/ClassLength, Metrics/MethodLength, Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity, Metrics/ParameterLists, Rails/SkipsModelValidations
