@@ -1,5 +1,6 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils';
 import VoiceSettings from '../VoiceSettings.vue';
+import VoiceKeyCard from '../VoiceKeyCard.vue';
 import { voiceErrorLabel } from '../helpers';
 import CrmAiAPI from 'dashboard/api/crmAi';
 
@@ -13,6 +14,11 @@ vi.mock('vue-i18n', () => ({
   }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: alert }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    accountScopedRoute: (name, params, query) => ({ name, params, query }),
+  }),
+}));
 vi.mock('dashboard/api/crmAi', () => ({
   default: {
     saveVoiceKey: vi.fn(),
@@ -36,8 +42,21 @@ const service = (id, price, overrides = {}) => ({
 const elevenlabs = (overrides = {}) => service('elevenlabs', 0.08, overrides);
 const inworld = (overrides = {}) => service('inworld', 0.02, overrides);
 const deepgram = (overrides = {}) => service('deepgram', 0.045, overrides);
-const mountSettings = (providers = [elevenlabs(), inworld(), deepgram()]) =>
-  mount(VoiceSettings, { props: { voice: { providers } } });
+const ALL = () => [elevenlabs(), inworld(), deepgram()];
+const mountSettings = (providers = ALL()) =>
+  mount(VoiceSettings, {
+    props: { voice: { providers } },
+    global: { stubs: { RouterLink: RouterLinkStub } },
+  });
+// The key form of one service now lives in Integrações (Credential.vue).
+const mountCards = (providers = ALL()) =>
+  mount({
+    components: { VoiceKeyCard },
+    emits: ['updated'],
+    setup: () => ({ providers }),
+    template:
+      '<ul><VoiceKeyCard v-for="p in providers" :key="p.id" :provider="p" @updated="d => $emit(\'updated\', d)" /></ul>',
+  });
 const get = (wrapper, testId) => wrapper.get(`[data-testid="${testId}"]`);
 const has = (wrapper, testId) =>
   wrapper.find(`[data-testid="${testId}"]`).exists();
@@ -46,21 +65,24 @@ const card = (wrapper, id) => get(wrapper, `ai-voice-${id}`);
 describe('Configurações da IA > Vozes', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('says no voice is ready, with a card and the price of each service and no OpenAI', () => {
+  it('says no voice is ready and only links each service to Integrações', () => {
     const wrapper = mountSettings();
     expect(get(wrapper, 'ai-voice-status').text()).toBe(
       'CRM_AI.VOICE.STATUS_NONE'
     );
     expect(
-      ['elevenlabs', 'inworld', 'deepgram'].map(id =>
-        card(wrapper, id).get('[data-testid="ai-voice-price"]').text()
-      )
-    ).toEqual([
-      'CRM_AI.VOICE.PRICE | 0,08',
-      'CRM_AI.VOICE.PRICE | 0,02',
-      'CRM_AI.VOICE.PRICE | 0,045',
-    ]);
-    expect(has(wrapper, 'ai-voice-openai')).toBe(false);
+      wrapper
+        .findAll('[data-testid="credential-status-link"]')
+        .map(link => link.findComponent(RouterLinkStub).props('to'))
+    ).toEqual(
+      ['elevenlabs', 'inworld', 'deepgram'].map(id => ({
+        name: 'settings_integrations_credential',
+        params: { group: 'voice', service: id },
+        query: undefined,
+      }))
+    );
+    expect(wrapper.findAllComponents(VoiceKeyCard)).toHaveLength(0);
+    expect(wrapper.findAll('input, button')).toHaveLength(0);
     expect(wrapper.text()).not.toContain('OPENAI');
   });
 
@@ -76,20 +98,43 @@ describe('Configurações da IA > Vozes', () => {
       deepgram({
         key_present: true,
         key_hint: '1111',
-        enabled: true,
-        ready: true,
+        enabled: false,
       }),
     ]);
     expect(get(wrapper, 'ai-voice-status').text()).toBe(
-      'CRM_AI.VOICE.STATUS_READY | Inworld, Deepgram'
+      'CRM_AI.VOICE.STATUS_READY | Inworld'
     );
-    expect(card(wrapper, 'inworld').text()).toContain('0000');
-    expect(card(wrapper, 'deepgram').text()).toContain('1111');
+    expect(get(wrapper, 'credential-status-inworld').text()).toContain(
+      'INTEGRATION_SETTINGS.CREDENTIALS.NOTICE.CONFIGURED | 0000'
+    );
+    expect(get(wrapper, 'credential-status-deepgram').text()).toContain(
+      'INTEGRATION_SETTINGS.CREDENTIALS.NOTICE.OFF | 1111'
+    );
+    expect(
+      get(wrapper, 'credential-status-elevenlabs').attributes('data-state')
+    ).toBe('missing');
     expect(wrapper.text()).not.toContain(FAKE_KEY);
+  });
+});
+
+describe('key card of one voice service', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('shows the price of each service', () => {
+    const wrapper = mountCards();
+    expect(
+      ['elevenlabs', 'inworld', 'deepgram'].map(id =>
+        card(wrapper, id).get('[data-testid="ai-voice-price"]').text()
+      )
+    ).toEqual([
+      'CRM_AI.VOICE.PRICE | 0,08',
+      'CRM_AI.VOICE.PRICE | 0,02',
+      'CRM_AI.VOICE.PRICE | 0,045',
+    ]);
   });
 
   it('says where to create the key of each service', async () => {
-    const wrapper = mountSettings();
+    const wrapper = mountCards();
     await card(wrapper, 'inworld')
       .get('[data-testid="ai-voice-add"]')
       .trigger('click');
@@ -106,7 +151,7 @@ describe('Configurações da IA > Vozes', () => {
 
   it('saves the Deepgram key in its own card', async () => {
     CrmAiAPI.saveVoiceKey.mockResolvedValue({ data: { voice: {} } });
-    const wrapper = mountSettings();
+    const wrapper = mountCards();
     const deepgramCard = card(wrapper, 'deepgram');
     await deepgramCard.get('[data-testid="ai-voice-add"]').trigger('click');
     await deepgramCard
@@ -124,7 +169,7 @@ describe('Configurações da IA > Vozes', () => {
   it('saves the ElevenLabs key and passes the new settings on, never showing it', async () => {
     const answer = { voice: { providers: [elevenlabs({ ready: true })] } };
     CrmAiAPI.saveVoiceKey.mockResolvedValue({ data: answer });
-    const wrapper = mountSettings();
+    const wrapper = mountCards();
     await get(wrapper, 'ai-voice-add').trigger('click');
     await wrapper.get('input[data-testid="ai-voice-key"]').setValue(FAKE_KEY);
     await get(wrapper, 'ai-voice-form').trigger('submit');
@@ -142,7 +187,7 @@ describe('Configurações da IA > Vozes', () => {
     CrmAiAPI.testVoiceConnection.mockResolvedValue({
       data: { ok: false, error_code: 'invalid_key' },
     });
-    const wrapper = mountSettings();
+    const wrapper = mountCards();
     await get(wrapper, 'ai-voice-add').trigger('click');
     await wrapper.get('input[data-testid="ai-voice-key"]').setValue(FAKE_KEY);
     await get(wrapper, 'ai-voice-test').trigger('click');

@@ -16,6 +16,8 @@ import GoogleTranslate from './GoogleTranslate.vue';
 import ExternalContactLookup from './ExternalContactLookup.vue';
 import WeatherForecast from './WeatherForecast.vue';
 import Serper from './Serper.vue';
+import Credential from './Credential.vue';
+import { CREDENTIAL_ROUTE } from './credentials';
 
 export const redirectShopifyIfUnavailable = async (to, _from, next) => {
   const accountId = Number(to.params.accountId);
@@ -85,6 +87,21 @@ export default {
             featureFlag: FEATURE_FLAGS.INTEGRATIONS,
             permissions: ['administrator'],
           },
+        },
+        {
+          // One key of the account (AI provider, voice or web search): the
+          // only place to save, test, replace or remove it (credentials.js).
+          path: 'keys/:group/:service',
+          component: Credential,
+          name: CREDENTIAL_ROUTE,
+          meta: {
+            featureFlag: FEATURE_FLAGS.INTEGRATIONS,
+            permissions: ['administrator'],
+          },
+          props: route => ({
+            group: route.params.group,
+            service: route.params.service,
+          }),
         },
         {
           path: 'webhook',

@@ -1,4 +1,4 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils';
 import Provider from '../Provider.vue';
 import CrmAiAPI from 'dashboard/api/crmAi';
 
@@ -12,6 +12,11 @@ vi.mock('vue-i18n', () => ({
   }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: alert }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    accountScopedRoute: (name, params) => ({ name, params }),
+  }),
+}));
 vi.mock('dashboard/api/crmAi', () => ({
   default: {
     getSettings: vi.fn(),
@@ -66,7 +71,9 @@ const mountPage = async (reply, tab) => {
   if (reply) CrmAiAPI.getSettings.mockResolvedValue(reply);
   const wrapper = mount(Provider, {
     props: tab ? { tab } : {},
-    global: { stubs: { Icon: true, Spinner: true } },
+    global: {
+      stubs: { Icon: true, Spinner: true, RouterLink: RouterLinkStub },
+    },
   });
   await flushPromises();
   return wrapper;
@@ -75,10 +82,6 @@ const mountPage = async (reply, tab) => {
 const get = (wrapper, testId) => wrapper.get(`[data-testid="${testId}"]`);
 const has = (wrapper, testId) =>
   wrapper.find(`[data-testid="${testId}"]`).exists();
-const card = (wrapper, id) => get(wrapper, `ai-provider-${id}`);
-// Input repeats its data-testid on the wrapper and on the native field.
-const input = (wrapper, testId) =>
-  wrapper.get(`input[data-testid="${testId}"]`);
 const submit = async (wrapper, testId = 'ai-provider-form') => {
   await get(wrapper, testId).trigger('submit');
   await flushPromises();
@@ -94,8 +97,8 @@ describe('AI settings keys', () => {
     CrmAiAPI.getSettings.mockResolvedValue(response());
   });
 
-  describe('keys of each provider', () => {
-    it('asks for the first key and offers every provider, with no account provider', async () => {
+  describe('status of the keys', () => {
+    it('asks for the first key in Integrações, with no form here', async () => {
       const wrapper = await mountPage();
 
       expect(get(wrapper, 'ai-provider-not-ready').text()).toBe(
@@ -106,222 +109,48 @@ describe('AI settings keys', () => {
         'Anthropic',
         'Gemini',
       ]);
-      expect(wrapper.findAll('[data-testid="ai-provider-add"]')).toHaveLength(
-        3
+      const links = wrapper.findAllComponents(RouterLinkStub);
+      expect(links.map(link => link.props('to'))).toEqual(
+        ['openai', 'anthropic', 'gemini'].map(service => ({
+          name: 'settings_integrations_credential',
+          params: { group: 'ai', service },
+        }))
       );
-      expect(has(wrapper, 'ai-provider-form')).toBe(false);
-      expect(wrapper.find('[data-testid="ai-agentless"] select').exists()).toBe(
-        false
+      expect(
+        wrapper
+          .findAll('[data-testid="credential-status-link"]')
+          .map(link => link.text())
+      ).toEqual(Array(3).fill('INTEGRATION_SETTINGS.CREDENTIALS.TAKE_ME'));
+      expect(get(wrapper, 'ai-provider-keys').findAll('input, button')).toEqual(
+        []
       );
+      expect(has(wrapper, 'ai-provider-add')).toBe(false);
     });
 
-    it('saves the key of one provider and then shows only its masked end', async () => {
-      CrmAiAPI.saveKey.mockResolvedValue(
-        response([OPENAI, withKey(ANTHROPIC), GEMINI])
+    it('shows only the provider and the end of each saved key', async () => {
+      const wrapper = await mountPage(
+        response([withKey(OPENAI), ANTHROPIC, withKey(GEMINI)])
       );
-      const wrapper = await mountPage();
-      const anthropic = card(wrapper, 'anthropic');
 
-      await click(anthropic, 'ai-provider-add');
-      expect(input(anthropic, 'ai-provider-key').attributes('type')).toBe(
-        'password'
-      );
-      await submit(anthropic);
-      expect(get(anthropic, 'ai-provider-error').text()).toBe(
-        'CRM_AI.PROVIDER.NEED_KEY'
-      );
-      expect(CrmAiAPI.saveKey).not.toHaveBeenCalled();
-
-      await input(anthropic, 'ai-provider-key').setValue(
-        '  sk-ficticia-f4k3  '
-      );
-      await submit(anthropic);
-
-      expect(CrmAiAPI.saveKey).toHaveBeenCalledWith('anthropic', {
-        api_key: 'sk-ficticia-f4k3',
-        api_base_url: null,
-      });
-      expect(alert).toHaveBeenCalledWith('CRM_AI.PROVIDER.SAVED');
-      expect(has(wrapper, 'ai-provider-form')).toBe(false);
       expect(has(wrapper, 'ai-provider-not-ready')).toBe(false);
       expect(
-        get(card(wrapper, 'anthropic'), 'ai-provider-saved-key').text()
-      ).toContain('CRM_AI.PROVIDER.SAVED_KEY | f4k3');
-      expect(has(card(wrapper, 'openai'), 'ai-provider-add')).toBe(true);
-      expect(wrapper.html()).not.toContain('sk-ficticia');
+        get(wrapper, 'credential-status-openai').attributes('data-state')
+      ).toBe('configured');
+      expect(get(wrapper, 'credential-status-openai').text()).toContain(
+        'INTEGRATION_SETTINGS.CREDENTIALS.NOTICE.CONFIGURED | f4k3'
+      );
+      expect(get(wrapper, 'credential-status-anthropic').text()).toContain(
+        'INTEGRATION_SETTINGS.CREDENTIALS.STATE.MISSING'
+      );
+      expect(get(wrapper, 'credential-status-gemini').text()).toContain('f4k3');
+      expect(wrapper.text()).not.toContain('sk-');
     });
 
-    it('shows several keys, with date, address and who uses each one', async () => {
-      const wrapper = await mountPage(
-        response([
-          withKey(OPENAI, {
-            agentless: true,
-            agents: [
-              { id: 1, name: 'Luna' },
-              { id: 2, name: 'Sol' },
-            ],
-          }),
-          withKey(ANTHROPIC, { api_base_url: 'https://llm.exemplo.test/v1' }),
-          GEMINI,
-        ])
-      );
-
-      const openai = card(wrapper, 'openai');
-      expect(openai.text()).toContain('17/12/2026');
-      expect(get(openai, 'ai-provider-used-by').text()).toBe(
-        'CRM_AI.PROVIDER.USED_BY | Luna, Sol, CRM_AI.AGENTLESS.TITLE'
-      );
-      expect(has(openai, 'ai-provider-address')).toBe(false);
-
-      const anthropic = card(wrapper, 'anthropic');
-      expect(get(anthropic, 'ai-provider-address').text()).toContain(
-        'https://llm.exemplo.test/v1'
-      );
-      expect(get(anthropic, 'ai-provider-used-by').text()).toBe(
-        'CRM_AI.PROVIDER.NOT_USED'
-      );
-      expect(has(card(wrapper, 'gemini'), 'ai-provider-saved-key')).toBe(false);
-    });
-
-    it('says who stopped when the provider in use has no key', async () => {
-      const wrapper = await mountPage(
-        response([
-          { ...OPENAI, agents: [{ id: 1, name: 'Luna' }] },
-          withKey(ANTHROPIC),
-        ])
-      );
-
-      expect(get(wrapper, 'ai-provider-stopped').text()).toBe(
-        'CRM_AI.PROVIDER.WITHOUT_KEY_USED | Luna'
-      );
-    });
-
-    it('replaces the key, or changes only the address and keeps the key', async () => {
-      const used = withKey(OPENAI, { agents: [{ id: 1, name: 'Luna' }] });
-      CrmAiAPI.saveKey.mockResolvedValue(response([used]));
-      const wrapper = await mountPage(response([used]));
-
-      await click(wrapper, 'ai-provider-replace');
-      expect(input(wrapper, 'ai-provider-key').element.value).toBe('');
-      expect(has(wrapper, 'ai-provider-address-changed')).toBe(false);
-      await input(wrapper, 'ai-provider-base-url').setValue(
-        ' https://llm.exemplo.test/v1 '
-      );
-      expect(get(wrapper, 'ai-provider-address-changed').text()).toContain(
-        'Luna'
-      );
-      await submit(wrapper);
-      expect(CrmAiAPI.saveKey).toHaveBeenLastCalledWith('openai', {
-        api_base_url: 'https://llm.exemplo.test/v1',
-      });
-
-      await click(wrapper, 'ai-provider-replace');
-      await input(wrapper, 'ai-provider-key').setValue('sk-outra-ficticia');
-      await submit(wrapper);
-      expect(CrmAiAPI.saveKey).toHaveBeenLastCalledWith('openai', {
-        api_key: 'sk-outra-ficticia',
-        api_base_url: null,
-      });
-    });
-
-    it('forgets what was typed when cancelled', async () => {
-      const wrapper = await mountPage(response([withKey(OPENAI)]));
-
-      await click(wrapper, 'ai-provider-replace');
-      await input(wrapper, 'ai-provider-key').setValue('sk-ficticia');
-      await click(wrapper, 'ai-provider-cancel');
-      expect(has(wrapper, 'ai-provider-form')).toBe(false);
-
-      await click(wrapper, 'ai-provider-replace');
-      expect(input(wrapper, 'ai-provider-key').element.value).toBe('');
-    });
-
-    it.each([
-      [{ data: { ok: true } }, 'CRM_AI.PROVIDER.TEST_OK', 'text-n-teal-11'],
-      [
-        { data: { ok: false, error_code: 'unauthorized' } },
-        'CRM_AI.PROVIDER.TEST_FAILED | CRM_AI.USAGE.ERROR_CODE.UNAUTHORIZED',
-        'text-n-ruby-11',
-      ],
-      [null, 'CRM_AI.PROVIDER.TEST_ERROR', 'text-n-ruby-11'],
-    ])(
-      'tests the connection of one provider (%#)',
-      async (reply, text, css) => {
-        if (reply) CrmAiAPI.testConnection.mockResolvedValue(reply);
-        else CrmAiAPI.testConnection.mockRejectedValue(new Error('offline'));
-        const wrapper = await mountPage(
-          response([withKey(OPENAI), withKey(GEMINI)])
-        );
-
-        await click(card(wrapper, 'gemini'), 'ai-provider-test');
-
-        expect(CrmAiAPI.testConnection).toHaveBeenCalledWith('gemini');
-        const result = get(card(wrapper, 'gemini'), 'ai-provider-test-result');
-        expect(result.text()).toBe(text);
-        expect(result.classes()).toContain(css);
-        expect(has(card(wrapper, 'openai'), 'ai-provider-test-result')).toBe(
-          false
-        );
-      }
-    );
-
-    it('removes a key only after a confirmation that names who uses it', async () => {
-      const agents = [{ id: 1, name: 'Luna' }];
-      CrmAiAPI.removeKey.mockResolvedValue(response([{ ...OPENAI, agents }]));
-      const wrapper = await mountPage(
-        response([withKey(OPENAI, { agents, agentless: true })])
-      );
-
-      await click(wrapper, 'ai-provider-remove');
-      expect(get(wrapper, 'ai-provider-confirm-remove').text()).toContain(
-        'CRM_AI.PROVIDER.CONFIRM_REMOVE_USED | OpenAI | Luna, CRM_AI.AGENTLESS.TITLE'
-      );
-      await click(wrapper, 'ai-provider-remove-no');
-      expect(CrmAiAPI.removeKey).not.toHaveBeenCalled();
-
-      await click(wrapper, 'ai-provider-remove');
-      await click(wrapper, 'ai-provider-remove-yes');
-
-      expect(CrmAiAPI.removeKey).toHaveBeenCalledWith('openai');
-      expect(alert).toHaveBeenCalledWith('CRM_AI.PROVIDER.REMOVED');
-      expect(has(wrapper, 'ai-provider-confirm-remove')).toBe(false);
-      expect(has(wrapper, 'ai-provider-stopped')).toBe(true);
-      expect(has(wrapper, 'ai-provider-not-ready')).toBe(true);
-    });
-
-    it('confirms with no names when nobody uses the key', async () => {
-      const wrapper = await mountPage(response([withKey(OPENAI)]));
-
-      await click(wrapper, 'ai-provider-remove');
-
-      expect(get(wrapper, 'ai-provider-confirm-remove').text()).toContain(
-        'CRM_AI.PROVIDER.CONFIRM_REMOVE | OpenAI'
-      );
-    });
-
-    it('warns and blocks new keys when encryption is not set up', async () => {
+    it('still warns when encryption is not set up', async () => {
       const wrapper = await mountPage(
         response([OPENAI], { encryption_available: false })
       );
-
       expect(has(wrapper, 'ai-provider-encryption')).toBe(true);
-      expect(get(wrapper, 'ai-provider-add').element.disabled).toBe(true);
-    });
-
-    it('shows the server message when saving fails', async () => {
-      CrmAiAPI.saveKey.mockRejectedValue({
-        response: { data: { message: 'Endereço inválido' } },
-      });
-      const wrapper = await mountPage(response([OPENAI]));
-
-      await click(wrapper, 'ai-provider-add');
-      await input(wrapper, 'ai-provider-key').setValue('ficticia-1234');
-      await submit(wrapper);
-
-      expect(get(wrapper, 'ai-provider-error').text()).toBe(
-        'Endereço inválido'
-      );
-      expect(has(wrapper, 'ai-provider-form')).toBe(true);
     });
 
     it('offers a retry when the settings fail to load', async () => {
@@ -332,7 +161,7 @@ describe('AI settings keys', () => {
       await click(wrapper, 'ai-provider-retry');
 
       expect(CrmAiAPI.getSettings).toHaveBeenCalledTimes(2);
-      expect(has(wrapper, 'ai-provider-openai')).toBe(true);
+      expect(has(wrapper, 'credential-status-openai')).toBe(true);
     });
   });
 
@@ -358,14 +187,10 @@ describe('AI settings keys', () => {
       expect(sections(wrapper)).toEqual(expected);
     });
 
-    it('loads once and keeps what was saved in another tab', async () => {
-      CrmAiAPI.saveKey.mockResolvedValue(
+    it('loads once and keeps the keys when the tab changes', async () => {
+      const wrapper = await mountPage(
         response([withKey(OPENAI), withKey(ANTHROPIC)])
       );
-      const wrapper = await mountPage(response([withKey(OPENAI), ANTHROPIC]));
-      await click(card(wrapper, 'anthropic'), 'ai-provider-add');
-      await input(wrapper, 'ai-provider-key').setValue('ficticia-1234');
-      await submit(wrapper);
 
       await wrapper.setProps({ tab: 'team' });
       expect(
@@ -390,11 +215,13 @@ describe('AI settings keys', () => {
       CrmAiAPI.getSettings.mockResolvedValue(response([withKey(OPENAI)]));
       const wrapper = mount(Provider, {
         props: { showAgentless: false, tab: 'team' },
-        global: { stubs: { Icon: true, Spinner: true } },
+        global: {
+          stubs: { Icon: true, Spinner: true, RouterLink: RouterLinkStub },
+        },
       });
       await flushPromises();
 
-      expect(has(wrapper, 'ai-provider-openai')).toBe(true);
+      expect(has(wrapper, 'credential-status-openai')).toBe(true);
       expect(wrapper.html()).not.toContain('ai-agentless');
       expect(has(wrapper, 'ai-provider-keys')).toBe(true);
       const [[data]] = wrapper.emitted('updated');

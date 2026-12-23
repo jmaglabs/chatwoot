@@ -28,6 +28,7 @@ vi.mock('../Webhooks/Index.vue', () => ({ default: {} }));
 vi.mock('../DashboardApps/Index.vue', () => ({ default: {} }));
 vi.mock('../ApiMcp.vue', () => ({ default: {} }));
 vi.mock('../Serper.vue', () => ({ default: {} }));
+vi.mock('../Credential.vue', () => ({ default: {} }));
 vi.mock('../Slack.vue', () => ({ default: {} }));
 vi.mock('../Stripe.vue', () => ({ default: {} }));
 vi.mock('../Linear.vue', () => ({ default: {} }));
@@ -92,6 +93,29 @@ describe('integration settings routes', () => {
       featureFlag: FEATURE_FLAGS.INTEGRATIONS,
       permissions: ['administrator'],
     });
+  });
+
+  it('serves the key of each account service to admins, before the generic hook page', () => {
+    const children = integrationsRoutes.routes.flatMap(
+      route => route.children || []
+    );
+    const index = children.findIndex(
+      item => item.name === 'settings_integrations_credential'
+    );
+    const genericIndex = children.findIndex(
+      route => route.name === 'settings_applications_integration'
+    );
+    const route = children[index];
+
+    expect(route.path).toBe('keys/:group/:service');
+    expect(route.meta).toEqual({
+      featureFlag: FEATURE_FLAGS.INTEGRATIONS,
+      permissions: ['administrator'],
+    });
+    expect(
+      route.props({ params: { group: 'voice', service: 'elevenlabs' } })
+    ).toEqual({ group: 'voice', service: 'elevenlabs' });
+    expect(index).toBeLessThan(genericIndex);
   });
 
   it('serves the API e MCP page to admins at its own address', () => {
