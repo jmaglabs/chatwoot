@@ -747,11 +747,19 @@
       "STATE": {
         "CONFIGURED": "Configurado",
         "OFF": "Desligado",
-        "MISSING": "Não configurado"
+        "MISSING": "Não configurado",
+        "REFUSED": "Recusado"
       },
       "NOTICE": {
         "CONFIGURED": "Configurado · key ••••{hint}",
-        "OFF": "Configurado, mas desligado · key ••••{hint}"
+        "OFF": "Configurado, mas desligado · key ••••{hint}",
+        "REFUSED": "Configurado, mas recusado pelo serviço · key ••••{hint}",
+        "NO_HINT_CONFIGURED": "Configurado",
+        "NO_HINT_OFF": "Configurado, mas desligado",
+        "NO_HINT_REFUSED": "Configurado, mas recusado pelo serviço",
+        "LOGIN_CONFIGURED": "Conectado",
+        "LOGIN_OFF": "Conectado, mas desligado",
+        "LOGIN_REFUSED": "Conectado, mas o acesso foi recusado"
       },
       "INBOX_NOTE": "As credenciais de cada caixa de entrada (token do WhatsApp, Twilio, App ID e segredo do app da Meta, e-mail) continuam na própria caixa, em",
       "INBOX_LINK": "Configurações › Caixas de entrada",
@@ -777,9 +785,19 @@
           "REST": "Ligar a pesquisa, o serviço principal e o reserva e o limite por conversa ficam em",
           "REST_LINK": "Configurações da IA › Pesquisa na web"
         },
+        "ADS": {
+          "TITLE": "Anúncios",
+          "CARD": "Conexão com a {provider} para o custo dos anúncios, as campanhas e as conversões.",
+          "PAGE": "A conexão com a {provider} desta conta. O acesso fica guardado criptografado e nunca aparece inteiro.",
+          "REST": "As contas de anúncio e as outras configurações da {provider} ficam em",
+          "REST_LINK": "Configurações › {provider}"
+        },
         "OTHER": {
           "TITLE": "Outras integrações"
         }
+      },
+      "ADS": {
+        "TOKEN_HINT": "Token salvo: ••••{hint}"
       }
     }
   },

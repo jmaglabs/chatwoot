@@ -13,19 +13,22 @@ import { frontendURL } from 'dashboard/helper/URLHelper';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { picoSearch } from '@chatwoot/pico-search';
 import CrmAiAPI from 'dashboard/api/crmAi';
+import MetaCapiAPI from 'dashboard/api/metaCapi';
+import GoogleAdsAPI from 'dashboard/api/googleAds';
 import IntegrationItem from './IntegrationItem.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import {
   INTEGRATION_GROUPS,
+  adsCredentials,
   credentialItems,
   credentialRoute,
 } from './credentials';
 
 // Integrações, grouped by kind: the keys of the account (IA, Voz, Pesquisa na
-// web), each with its status and its own page, then the other integrations.
-// The address can open on a group (#ai, #voice, #web_search), as the other
-// pages do when they send the admin here. The credentials of an inbox stay in
+// web, Anúncios), each with its status and its own page, then the other
+// integrations. The address can open on a group (#ai, #voice, #web_search,
+// #ads), as the other pages do when they send the admin here. The credentials of an inbox stay in
 // the inbox; a note at the end points there.
 const store = useStore();
 const getters = useStoreGetters();
@@ -58,12 +61,40 @@ const loadAiSettings = async () => {
   }
 };
 
+// The ads connections: the Meta token and, with the Ads module, the Google
+// Ads login. Each one stays out when it fails to load.
+const adsData = ref(adsCredentials());
+
+const settingsOrNull = async request => {
+  try {
+    const { data } = await request();
+    return data;
+  } catch (_) {
+    return null;
+  }
+};
+
+const loadAdsSettings = async () => {
+  const googleOn = !isModuleOn || isModuleOn(FEATURE_FLAGS.CRM_ADS);
+  const [meta, google] = await Promise.all([
+    settingsOrNull(() => MetaCapiAPI.getSettings()),
+    googleOn ? settingsOrNull(() => GoogleAdsAPI.getSettings()) : null,
+  ]);
+  adsData.value = adsCredentials({ meta, google });
+};
+
 const STATES = {
   configured: { label: 'CONFIGURED', color: 'teal' },
   off: { label: 'OFF', color: 'amber' },
+  refused: { label: 'REFUSED', color: 'ruby' },
   missing: { label: 'MISSING', color: 'slate' },
 };
-const GROUP_KEYS = { ai: 'AI', voice: 'VOICE', web_search: 'WEB_SEARCH' };
+const GROUP_KEYS = {
+  ai: 'AI',
+  voice: 'VOICE',
+  web_search: 'WEB_SEARCH',
+  ads: 'ADS',
+};
 
 const credentialCard = item => {
   const target = credentialRoute(item.group, item.id);
@@ -91,6 +122,9 @@ const serperCard = () => ({
 });
 
 const keyCards = groupId => {
+  if (groupId === 'ads') {
+    return credentialItems(adsData.value, 'ads').map(credentialCard);
+  }
   if (!aiSettings.value) {
     return groupId === 'web_search' ? [serperCard()] : [];
   }
@@ -116,6 +150,7 @@ const GROUP_TITLES = {
   ai: 'INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.AI.TITLE',
   voice: 'INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.VOICE.TITLE',
   web_search: 'INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.WEB_SEARCH.TITLE',
+  ads: 'INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.ADS.TITLE',
   other: 'INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.OTHER.TITLE',
 };
 
@@ -150,7 +185,7 @@ const scrollToGroup = async () => {
 
 onMounted(async () => {
   store.dispatch('integrations/get');
-  await loadAiSettings();
+  await Promise.all([loadAiSettings(), loadAdsSettings()]);
   scrollToGroup();
 });
 

@@ -89,14 +89,18 @@ export default {
           },
         },
         {
-          // One key of the account (AI provider, voice or web search): the
-          // only place to save, test, replace or remove it (credentials.js).
+          // One key of the account (AI provider, voice, web search or ads
+          // connection): the only place to save, test, replace or remove it
+          // (credentials.js).
           path: 'keys/:group/:service',
           component: Credential,
           name: CREDENTIAL_ROUTE,
           meta: {
             featureFlag: FEATURE_FLAGS.INTEGRATIONS,
             permissions: ['administrator'],
+            // The Google Ads card clears ?result= and keeps showing how the
+            // login ended.
+            reuseOnQueryChange: true,
           },
           props: route => ({
             group: route.params.group,

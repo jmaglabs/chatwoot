@@ -25,7 +25,8 @@ RSpec.describe 'CRM Meta Conversions API settings', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).to include('module_enabled' => true, 'enabled' => false, 'ready' => false,
-                                              'token_configured' => false, 'token_status' => 'missing', 'terms_accepted' => false)
+                                              'token_configured' => false, 'token_hint' => nil, 'token_status' => 'missing',
+                                              'terms_accepted' => false)
       expect(response.parsed_body['inboxes']).to contain_exactly(include('id' => inbox.id, 'waba_id' => '123456789',
                                                                          'unsupported_reason' => nil, 'dataset_id' => nil))
       expect(CrmMetaConnection.count).to eq(0)
@@ -48,6 +49,14 @@ RSpec.describe 'CRM Meta Conversions API settings', type: :request do
       expect(response.parsed_body['token_configured']).to be(true)
       expect(response.body).not_to include('EAAtesttoken123')
       expect(response.parsed_body).not_to have_key('access_token')
+    end
+
+    it 'shows only the last characters of the token' do
+      create(:crm_meta_connection, :configured, account: account)
+
+      get url, headers: admin.create_new_auth_token, as: :json
+
+      expect(response.parsed_body['token_hint']).to eq('n123')
     end
 
     it 'is only for administrators of the account' do
@@ -92,7 +101,8 @@ RSpec.describe 'CRM Meta Conversions API settings', type: :request do
 
       patch url, params: { meta_connection: { remove_token: true } }, headers: admin.create_new_auth_token, as: :json
 
-      expect(response.parsed_body).to include('token_configured' => false, 'token_status' => 'missing', 'enabled' => false)
+      expect(response.parsed_body).to include('token_configured' => false, 'token_hint' => nil, 'token_status' => 'missing',
+                                              'enabled' => false)
     end
 
     it 'is only for administrators' do

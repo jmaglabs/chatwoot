@@ -2,6 +2,8 @@ import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils';
 import { ref } from 'vue';
 import Index from '../Index.vue';
 import CrmAiAPI from 'dashboard/api/crmAi';
+import MetaCapiAPI from 'dashboard/api/metaCapi';
+import GoogleAdsAPI from 'dashboard/api/googleAds';
 
 const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
@@ -23,6 +25,12 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ hash: mocks.hash }),
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
+vi.mock('dashboard/api/metaCapi', () => ({
+  default: { getSettings: vi.fn() },
+}));
+vi.mock('dashboard/api/googleAds', () => ({
+  default: { getSettings: vi.fn() },
+}));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     accountId: ref(1),
@@ -117,6 +125,9 @@ describe('Integrations list', () => {
     mocks.aiOn = true;
     mocks.hash = '';
     CrmAiAPI.getSettings.mockResolvedValue({ data: AI_SETTINGS });
+    // Ads off by default (no answer): the existing groups stay as they were.
+    MetaCapiAPI.getSettings.mockRejectedValue(new Error('off'));
+    GoogleAdsAPI.getSettings.mockRejectedValue(new Error('off'));
     mocks.records.splice(0, mocks.records.length, {
       id: 'webhook',
       name: 'Webhooks',
@@ -254,5 +265,62 @@ describe('Integrations list', () => {
     await mountPage();
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
     spy.mockRestore();
+  });
+
+  describe('ads', () => {
+    it('shows the Meta token and the Google login with their status', async () => {
+      MetaCapiAPI.getSettings.mockResolvedValue({
+        data: {
+          module_enabled: true,
+          token_configured: true,
+          token_hint: 'f4k3',
+          token_status: 'invalid',
+        },
+      });
+      GoogleAdsAPI.getSettings.mockResolvedValue({
+        data: { connected: true, token_status: 'ok' },
+      });
+      const wrapper = await mountPage();
+
+      expect(groupIds(wrapper)).toEqual([
+        'ai',
+        'voice',
+        'web_search',
+        'ads',
+        'other',
+      ]);
+      const ads = wrapper.get('[data-testid="integrations-group-ads"]');
+      expect(ads.findAll('.text-heading-3').map(card => card.text())).toEqual([
+        'Meta',
+        'Google Ads',
+      ]);
+      expect(ads.findAll('.status').map(status => status.text())).toEqual([
+        'INTEGRATION_SETTINGS.CREDENTIALS.STATE.REFUSED',
+        'INTEGRATION_SETTINGS.CREDENTIALS.STATE.CONFIGURED',
+      ]);
+      expect(cardLink(wrapper, 'meta')).toEqual({
+        name: 'settings_integrations_credential',
+        params: { accountId: 1, group: 'ads', service: 'meta' },
+      });
+      expect(cardLink(wrapper, 'google_ads')).toEqual({
+        name: 'settings_integrations_credential',
+        params: { accountId: 1, group: 'ads', service: 'google_ads' },
+      });
+      expect(wrapper.html()).not.toContain('f4k3');
+    });
+
+    it('does not ask Google without the Ads module', async () => {
+      mocks.aiOn = false;
+      MetaCapiAPI.getSettings.mockResolvedValue({
+        data: { module_enabled: true, token_configured: false },
+      });
+      const wrapper = await mountPage();
+
+      expect(GoogleAdsAPI.getSettings).not.toHaveBeenCalled();
+      const ads = wrapper.get('[data-testid="integrations-group-ads"]');
+      expect(ads.findAll('.text-heading-3').map(card => card.text())).toEqual([
+        'Meta',
+      ]);
+    });
   });
 });

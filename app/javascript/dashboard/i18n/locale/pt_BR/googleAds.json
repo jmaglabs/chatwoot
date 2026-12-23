@@ -17,6 +17,7 @@
     "LOGIN": {
       "TITLE": "Conexão",
       "DESCRIPTION": "Entre com um login do Google que tenha acesso às suas contas de anúncios. Acesso \"Somente leitura\" no Google Ads já basta.",
+      "MOVED": "O login com o Google é conectado e desconectado em Integrações.",
       "NOT_CONFIGURED": "Falta o app do Google desta instalação. Quem cuida do sistema preenche o ID e o segredo do cliente em Super Admin › Google.",
       "CALLBACK": "Endereço de retorno para cadastrar no Google Cloud: {url}",
       "CONNECTED_BY": "Conectado por {name} em {date}.",

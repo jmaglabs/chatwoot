@@ -2,7 +2,10 @@ import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils';
 import Credential from '../Credential.vue';
 import CrmAiAPI from 'dashboard/api/crmAi';
 
-const { alert } = vi.hoisted(() => ({ alert: vi.fn() }));
+const { alert, adsOn } = vi.hoisted(() => ({
+  alert: vi.fn(),
+  adsOn: { value: true },
+}));
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -15,7 +18,17 @@ vi.mock('dashboard/composables', () => ({ useAlert: alert }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     accountScopedRoute: (name, params, query) => ({ name, params, query }),
+    isModuleOn: () => adsOn.value,
   }),
+}));
+vi.mock('../MetaTokenCard.vue', () => ({
+  default: { name: 'MetaTokenCard', template: '<section class="meta-card" />' },
+}));
+vi.mock('../GoogleLoginCard.vue', () => ({
+  default: {
+    name: 'GoogleLoginCard',
+    template: '<section class="google-card" />',
+  },
 }));
 vi.mock('dashboard/api/crmAi', () => ({
   default: {
@@ -380,6 +393,54 @@ describe('Integrações > key of one service', () => {
         'Endereço inválido'
       );
       expect(has(wrapper, 'ai-provider-form')).toBe(true);
+    });
+  });
+
+  describe('the ads connections', () => {
+    beforeEach(() => {
+      adsOn.value = true;
+    });
+
+    it('shows the Meta token card without loading the AI keys', async () => {
+      const wrapper = await mountPage(null, { group: 'ads', service: 'meta' });
+
+      expect(CrmAiAPI.getSettings).not.toHaveBeenCalled();
+      expect(wrapper.find('.meta-card').exists()).toBe(true);
+      expect(wrapper.find('.google-card').exists()).toBe(false);
+      expect(settingsLink(wrapper).props('to')).toMatchObject({
+        name: 'meta_capi_settings',
+      });
+    });
+
+    it('shows the Google login card and where its ad accounts are', async () => {
+      const wrapper = await mountPage(null, {
+        group: 'ads',
+        service: 'google_ads',
+      });
+
+      expect(wrapper.find('.google-card').exists()).toBe(true);
+      expect(settingsLink(wrapper).props('to')).toMatchObject({
+        name: 'google_ads_settings',
+      });
+    });
+
+    it('does not offer the Google login with the Ads module off', async () => {
+      adsOn.value = false;
+      const wrapper = await mountPage(null, {
+        group: 'ads',
+        service: 'google_ads',
+      });
+
+      expect(wrapper.find('.google-card').exists()).toBe(false);
+      expect(has(wrapper, 'credential-unknown')).toBe(true);
+    });
+
+    it('does not know other ads services', async () => {
+      const wrapper = await mountPage(null, {
+        group: 'ads',
+        service: 'tiktok',
+      });
+      expect(has(wrapper, 'credential-unknown')).toBe(true);
     });
   });
 });

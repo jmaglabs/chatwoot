@@ -9,11 +9,14 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
-import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import AdAccounts from './components/AdAccounts.vue';
 import SendHistory from './components/SendHistory.vue';
+import CredentialStatusList from '../integrations/CredentialStatusList.vue';
+import { adsCredentials, metaTokenStatus } from '../integrations/credentials';
 
+// The access token is saved, checked, replaced and removed in Integrações >
+// Anúncios > Meta; this page only says whether it is there.
 const REFUSED_STATUSES = ['invalid', 'missing_permission'];
 
 const { t, locale } = useI18n();
@@ -23,10 +26,6 @@ const loadFailed = ref(false);
 const settings = ref(null);
 const busy = ref('');
 const errors = reactive({});
-
-const newToken = ref('');
-const replacingToken = ref(false);
-const removeDialog = ref(null);
 
 const testCode = ref('');
 const testMode = ref(false);
@@ -60,23 +59,12 @@ const testInboxOptions = computed(() =>
 const capiOn = computed(() => !!settings.value?.module_enabled);
 const adsOnly = computed(() => !capiOn.value && !!settings.value?.ads);
 // Without the Conversions API, its permissions do not matter for the token.
-const tokenStatus = computed(() => {
-  const status = settings.value?.token_status || 'missing';
-  return adsOnly.value && status === 'missing_permission' ? 'ok' : status;
-});
+const tokenStatus = computed(() => metaTokenStatus(settings.value));
 const tokenRefused = computed(() =>
   REFUSED_STATUSES.includes(tokenStatus.value)
 );
-const permissions = computed(() =>
-  [
-    ...(adsOnly.value ? [] : settings.value?.required_permissions || []),
-    settings.value?.ads?.required_permission,
-  ]
-    .filter(Boolean)
-    .join(', ')
-);
-const showTokenInput = computed(
-  () => !settings.value?.token_configured || replacingToken.value
+const tokenCredential = computed(() =>
+  adsCredentials({ meta: settings.value })
 );
 const termsOutdated = computed(
   () => !settings.value?.terms_accepted && !!settings.value?.terms_accepted_at
@@ -102,10 +90,6 @@ const lastSentText = computed(() =>
     : t('META_CAPI.STATUS.NEVER_SENT')
 );
 const alertInfo = computed(() => settings.value?.alert || null);
-
-const tokenStatusText = computed(() =>
-  t(`META_CAPI.TOKEN.STATUSES.${tokenStatus.value}`)
-);
 
 const acceptedText = computed(() => {
   const data = settings.value;
@@ -180,32 +164,6 @@ const run = async (key, request, successMessage) => {
 
 const toggleEnabled = value =>
   run('status', () => MetaCapiAPI.updateSettings({ enabled: value }));
-
-const saveToken = async () => {
-  const token = newToken.value.trim();
-  if (!token) return;
-  const saved = await run('token', () => MetaCapiAPI.updateSettings({ token }));
-  if (saved) {
-    newToken.value = '';
-    replacingToken.value = false;
-  }
-};
-
-const cancelReplace = () => {
-  newToken.value = '';
-  replacingToken.value = false;
-};
-
-const checkToken = () => run('token', () => MetaCapiAPI.checkToken());
-
-const confirmRemoveToken = async () => {
-  const removed = await run(
-    'token',
-    () => MetaCapiAPI.updateSettings({ remove_token: true }),
-    t('META_CAPI.TOKEN.REMOVED')
-  );
-  if (removed) removeDialog.value?.close();
-};
 
 const saveInbox = inbox =>
   run(
@@ -407,111 +365,20 @@ onMounted(loadSettings);
             </p>
           </section>
 
-          <!-- Connection -->
+          <!-- Connection: only the status; the token lives in Integrações -->
           <section
-            class="flex flex-col gap-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4"
+            class="flex flex-col rounded-xl outline outline-1 -outline-offset-1 outline-n-weak min-w-0"
             data-testid="meta-token"
           >
-            <div class="flex flex-col gap-1">
-              <h3 class="text-heading-2 text-n-slate-12 mb-0">
+            <div class="flex flex-col gap-1 px-4 pt-4 min-w-0">
+              <h3 class="text-heading-2 text-n-slate-12 mb-0 break-words">
                 {{ t('META_CAPI.TOKEN.TITLE') }}
               </h3>
-              <p class="text-body-main text-n-slate-11 mb-0">
-                {{ t('META_CAPI.TOKEN.DESCRIPTION') }}
+              <p class="text-body-main text-n-slate-11 mb-0 break-words">
+                {{ t('META_CAPI.TOKEN.MOVED') }}
               </p>
             </div>
-            <div class="flex flex-col gap-1 text-body-main">
-              <span
-                :class="tokenRefused ? 'text-n-ruby-11' : 'text-n-slate-12'"
-                data-testid="meta-token-status"
-              >
-                {{ tokenStatusText }}
-              </span>
-              <span
-                v-if="settings.token_error && tokenStatus !== 'ok'"
-                class="text-n-slate-11 break-words"
-                data-testid="meta-token-error"
-              >
-                {{ settings.token_error }}
-              </span>
-              <span v-if="settings.token_checked_at" class="text-n-slate-11">
-                {{
-                  t('META_CAPI.TOKEN.CHECKED_AT', {
-                    date: formatDate(settings.token_checked_at),
-                  })
-                }}
-              </span>
-              <span class="text-label-small text-n-slate-11 break-words">
-                {{ t('META_CAPI.TOKEN.PERMISSIONS', { list: permissions }) }}
-              </span>
-            </div>
-
-            <form
-              v-if="showTokenInput"
-              class="flex flex-col gap-2"
-              data-testid="meta-token-form"
-              @submit.prevent="saveToken"
-            >
-              <Input
-                v-model="newToken"
-                type="password"
-                autocomplete="off"
-                data-testid="meta-token-input"
-                :label="t('META_CAPI.TOKEN.LABEL')"
-                :placeholder="t('META_CAPI.TOKEN.PLACEHOLDER')"
-              />
-              <div class="flex flex-wrap gap-2">
-                <NextButton
-                  type="submit"
-                  data-testid="meta-token-save"
-                  :label="t('META_CAPI.TOKEN.SAVE')"
-                  :is-loading="busy === 'token'"
-                  :disabled="!newToken.trim() || !!busy"
-                />
-                <NextButton
-                  v-if="replacingToken"
-                  type="button"
-                  :label="t('META_CAPI.TOKEN.CANCEL')"
-                  slate
-                  ghost
-                  @click="cancelReplace"
-                />
-              </div>
-            </form>
-            <div v-else class="flex flex-wrap gap-2">
-              <NextButton
-                data-testid="meta-token-check"
-                :label="t('META_CAPI.TOKEN.CHECK')"
-                slate
-                faded
-                :is-loading="busy === 'token'"
-                :disabled="!!busy"
-                @click="checkToken"
-              />
-              <NextButton
-                data-testid="meta-token-replace"
-                :label="t('META_CAPI.TOKEN.REPLACE')"
-                slate
-                ghost
-                @click="replacingToken = true"
-              />
-              <NextButton
-                data-testid="meta-token-remove"
-                :label="t('META_CAPI.TOKEN.REMOVE')"
-                ruby
-                ghost
-                :disabled="!!busy"
-                @click="removeDialog?.open()"
-              />
-            </div>
-            <p
-              v-if="errors.token"
-              role="alert"
-              class="text-body-main text-n-ruby-11 mb-0"
-              data-testid="meta-token-save-error"
-            >
-              {{ errors.token }}
-            </p>
+            <CredentialStatusList :data="tokenCredential" group="ads" />
           </section>
 
           <AdAccounts
@@ -841,16 +708,6 @@ onMounted(loadSettings);
           <SendHistory v-if="!adsOnly" :events="settings.events || []" />
         </template>
       </div>
-
-      <Dialog
-        ref="removeDialog"
-        :title="t('META_CAPI.TOKEN.REMOVE_TITLE')"
-        :description="t('META_CAPI.TOKEN.REMOVE_DESCRIPTION')"
-        :confirm-button-label="t('META_CAPI.TOKEN.REMOVE_CONFIRM')"
-        :is-loading="busy === 'token'"
-        data-testid="meta-remove-dialog"
-        @confirm="confirmRemoveToken"
-      />
     </template>
   </SettingsLayout>
 </template>
