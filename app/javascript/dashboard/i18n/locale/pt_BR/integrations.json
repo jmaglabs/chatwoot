@@ -798,6 +798,12 @@
       },
       "ADS": {
         "TOKEN_HINT": "Token salvo: ••••{hint}"
+      },
+      "SERVICES": {
+        "OPENROUTER": {
+          "CARD": "Uma key para centenas de modelos de IA, leitura de imagens, transcrição de áudios e vozes ElevenLabs.",
+          "PAGE": "A key da OpenRouter desta conta, usada em todo lugar: agentes de IA, Equipe de IA, funções de IA, imagens, áudios e vozes. Fica guardada criptografada e só aparece o final."
+        }
       }
     }
   },

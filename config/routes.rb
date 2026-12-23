@@ -132,6 +132,7 @@ Rails.application.routes.draw do
             resources :ai_voices, only: [:index] do
               post :sample, on: :collection
             end
+            resources :ai_models, only: [:index]
             resources :ai_usages, only: [:index]
             resources :ai_background_runs, only: [:index]
             resource :ai_audit, only: [:show, :update] do

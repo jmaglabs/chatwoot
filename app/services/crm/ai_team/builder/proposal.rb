@@ -94,7 +94,7 @@ class Crm::AiTeam::Builder::Proposal
 
   def clean_model(value)
     model = value.to_s.strip
-    model.match?(Crm::Ai::AccountProvider::MODEL_FORMAT) ? model : :drop
+    Crm::Ai::AccountProvider.model_format?(model) ? model : :drop
   end
 
   def clean_text(field, value)

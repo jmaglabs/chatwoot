@@ -9,6 +9,7 @@ class InboxHistoryImport::ContactResolver
     @inbox = inbox
     @batch = batch
     @dry_run = dry_run
+    @planned = Set.new
   end
 
   def self.e164(phone)
@@ -20,13 +21,20 @@ class InboxHistoryImport::ContactResolver
     "+#{digits}" if digits.length.between?(8, 15)
   end
 
+  # The same customer with and without the Brazilian ninth digit.
+  def self.lookup_key(phone)
+    phone.sub(/\A\+55(\d{2})9(\d{8})\z/, '+55\\1\\2')
+  end
+
   def resolve(data)
     phone = self.class.e164(data[:phone])
     raise ArgumentError, 'contato sem telefone válido' if phone.nil?
 
     contact = Contacts::PhoneLookupService.new(account: @account, phone_number: phone).perform
     created = contact.nil?
-    return Result.new(contact: contact, contact_inbox: nil, created: created) if @dry_run
+    # A dry run creates nothing, so the next conversation of the same customer would not find the
+    # contact: count it once, as the real run does.
+    return Result.new(contact: contact, contact_inbox: nil, created: created && @planned.add?(self.class.lookup_key(phone)).present?) if @dry_run
 
     contact ||= insert_contact(data, phone)
     Result.new(contact: contact, contact_inbox: contact_inbox_for(contact), created: created)

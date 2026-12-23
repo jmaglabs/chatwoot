@@ -29,6 +29,14 @@ export const INTEGRATION_GROUPS = ['ai', 'voice', 'web_search', 'ads', 'other'];
 
 // A key whose page already existed in Integrações before this place.
 const OWN_PAGES = { serper: 'settings_integrations_serper' };
+
+// A key that serves more than one group has one card, in its main group:
+// OpenRouter (the AI models, images, audios and voices) lives in IA. Its key
+// stays where it was saved (crm_ai_voice_keys); in Voz it shows only on the
+// AI settings, linking to the same page.
+const SHARED_KEYS = { voice: { openrouter: 'ai' } };
+export const sharedGroup = (group, service) =>
+  SHARED_KEYS[group]?.[service] || null;
 const ICONS = {
   serper: 'i-lucide-search',
   meta: 'i-lucide-target',
@@ -86,7 +94,10 @@ export const credentialGroup = id =>
 export const credentialRoute = (group, service) =>
   OWN_PAGES[service]
     ? { name: OWN_PAGES[service], params: {} }
-    : { name: CREDENTIAL_ROUTE, params: { group, service } };
+    : {
+        name: CREDENTIAL_ROUTE,
+        params: { group: sharedGroup(group, service) || group, service },
+      };
 
 // configured: a key is saved; off: saved but turned off (voice and web search
 // keys can be turned off and stay saved); refused: saved, but the service

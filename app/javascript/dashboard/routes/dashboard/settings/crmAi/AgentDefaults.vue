@@ -5,6 +5,7 @@ import { useAlert } from 'dashboard/composables';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import AiProviderModelFields from '../../crm/aiAgents/components/AiProviderModelFields.vue';
+import { providerReady } from './helpers';
 
 // Configurações da IA > Padrões dos agentes: the provider and model a new agent
 // starts with (it can change them), and the language and tone of every agent.
@@ -56,9 +57,7 @@ watch(
   { immediate: true }
 );
 
-const hasAnyKey = computed(() =>
-  props.providers.some(item => item.key_present)
-);
+const hasAnyKey = computed(() => props.providers.some(providerReady));
 
 const save = async () => {
   if (isSaving.value) return;

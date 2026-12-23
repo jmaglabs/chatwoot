@@ -30,10 +30,39 @@ RSpec.describe 'CRM AI settings API', type: :request do
       get path, headers: admin.create_new_auth_token
 
       providers = response.parsed_body['provider_status']['providers']
-      expect(providers.pluck('id')).to eq(%w[openai anthropic gemini])
-      expect(providers.pluck('takes_audio')).to eq([true, false, true])
+      expect(providers.pluck('id')).to eq(%w[openai anthropic gemini openrouter])
+      expect(providers.pluck('takes_audio')).to eq([true, false, true, true])
+      expect(providers.pluck('catalog')).to eq([false, false, false, true])
       expect(providers).to all(include('models_without_audio' => be_an(Array), 'models_without_images' => be_an(Array)))
       expect(providers).to all(include('key_present' => false, 'key_hint' => nil, 'agents' => [], 'agentless' => false))
+    end
+
+    it 'shows the one OpenRouter key, its switch and everything that uses it, never the key' do
+      setting = create(:crm_ai_setting, :active, account: account, agentless_provider: nil)
+      key = create(:crm_ai_voice_key, account: account, provider: 'openrouter', api_key: 'fixture-openrouter-key-WXYZ')
+      setting.update!(agentless_provider: 'openrouter', agentless_model: 'acme/luna-mini')
+      allow(Crm::Ai::OpenrouterCatalog).to receive(:find).and_return(nil)
+      create(:crm_ai_agent, account: account, name: 'Luna', provider: 'openrouter', model: 'acme/luna-mini')
+      create(:crm_ai_agent, account: account, name: 'Sol', voice_reply: 'when_audio', voice_provider: 'openrouter',
+                            voice_id: 'eleven-v3--sarah')
+      create(:crm_ai_agent, account: account, name: 'Mudo', voice_reply: 'off', voice_provider: 'openrouter')
+
+      get path, headers: admin.create_new_auth_token
+
+      status = response.parsed_body['provider_status']
+      openrouter = status['providers'].find { |item| item['id'] == 'openrouter' }
+      expect(status).to include('configured' => true, 'agentless_ready' => true)
+      expect(openrouter).to include('key_present' => true, 'key_hint' => 'WXYZ', 'enabled' => true, 'catalog' => true, 'models' => [],
+                                    'default_model' => 'openai/gpt-6-luna', 'agentless' => true,
+                                    'agents' => [include('name' => 'Luna')], 'voice_agents' => [include('name' => 'Sol')])
+      expect(response.body).not_to include('fixture-openrouter-key')
+
+      key.update!(enabled: false)
+      get path, headers: admin.create_new_auth_token
+
+      status = response.parsed_body['provider_status']
+      expect(status).to include('configured' => false, 'agentless_ready' => false)
+      expect(status['providers'].find { |item| item['id'] == 'openrouter' }).to include('key_present' => true, 'enabled' => false)
     end
 
     it 'ignores a platform key: only the account key counts' do

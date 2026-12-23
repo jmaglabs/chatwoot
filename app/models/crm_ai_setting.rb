@@ -103,7 +103,7 @@ class CrmAiSetting < ApplicationRecord
   validates :alert_threshold_percent,
             numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 100,
                             message: ->(*) { error_text(:threshold_invalid) } }
-  validates :provider, inclusion: { in: Crm::Ai::AccountProvider::PROVIDERS, message: ->(*) { error_text(:provider_invalid) } },
+  validates :provider, inclusion: { in: Crm::Ai::AccountProvider::KEY_PROVIDERS, message: ->(*) { error_text(:provider_invalid) } },
                        allow_nil: true
   validates :model, format: { with: Crm::Ai::AccountProvider::MODEL_FORMAT, message: ->(*) { error_text(:model_invalid) } }, allow_nil: true
   validates :api_key, length: { in: MIN_API_KEY_LENGTH..MAX_API_KEY_LENGTH, message: ->(*) { error_text(:api_key_invalid) } },

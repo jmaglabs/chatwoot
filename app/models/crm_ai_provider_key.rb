@@ -29,7 +29,7 @@ class CrmAiProviderKey < ApplicationRecord
 
   audited associated_with: :account, only: AUDITED_ATTRIBUTES.map(&:to_sym), on: %i[create update destroy]
 
-  validates :provider, inclusion: { in: Crm::Ai::AccountProvider::PROVIDERS, message: ->(*) { CrmAiSetting.error_text(:provider_invalid) } },
+  validates :provider, inclusion: { in: Crm::Ai::AccountProvider::KEY_PROVIDERS, message: ->(*) { CrmAiSetting.error_text(:provider_invalid) } },
                        uniqueness: { scope: :account_id }
   validates :api_key, presence: { message: ->(*) { CrmAiSetting.error_text(:api_key_blank) } }
   validates :api_key, length: { in: MIN_API_KEY_LENGTH..MAX_API_KEY_LENGTH, message: ->(*) { CrmAiSetting.error_text(:api_key_invalid) } },

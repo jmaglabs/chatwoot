@@ -19,7 +19,7 @@
 class Crm::Ai::SetupAssistant
   FEATURE = 'setup_assistant'.freeze
   # Cheapest first.
-  PREFERENCE = %w[gemini anthropic openai].freeze
+  PREFERENCE = %w[gemini anthropic openai openrouter].freeze
   ROLES = %w[assistant user].freeze
   MAX_TURNS = 12
   MESSAGE_CHARS = 2_000

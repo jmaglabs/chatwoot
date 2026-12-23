@@ -15,7 +15,12 @@ RSpec.describe Crm::Ai::Transcriber do
   let(:bodies) { [] }
 
   before do
-    create(:crm_ai_provider_key, account: account, provider: provider)
+    # OpenRouter's one key is kept with the voice keys.
+    if provider == 'openrouter'
+      create(:crm_ai_voice_key, account: account, provider: provider, api_key: 'fixture-openrouter-key')
+    else
+      create(:crm_ai_provider_key, account: account, provider: provider)
+    end
     create(:crm_ai_setting, :active, account: account)
   end
 
@@ -104,6 +109,41 @@ RSpec.describe Crm::Ai::Transcriber do
       stub_answer(gemini_url, answer("[No speech]\n"))
 
       expect(transcribe).to have_attributes(ok?: true, content: '')
+    end
+  end
+
+  context 'with OpenRouter' do
+    let(:provider) { 'openrouter' }
+    let(:model) { 'acme/luna-mini' }
+    let(:openrouter_url) { 'https://openrouter.ai/api/v1/audio/transcriptions' }
+
+    before { stub_openrouter_models(openrouter_model('acme/luna-mini')) }
+
+    it 'transcribes with the OpenAI model through OpenRouter, charged per minute, with no prompt' do
+      stub_answer(openrouter_url, { text: ' Quero um orçamento. ', usage: { seconds: 2 } })
+
+      result = transcribe
+
+      expect(result).to have_attributes(ok?: true, content: 'Quero um orçamento.')
+      expect(result.usage).to have_attributes(provider: 'openrouter', model: 'openai/gpt-transcribe', status: 'ok')
+      expect(result.usage.cost_cents).to be_within(0.002).of(0.015)
+      body = JSON.parse(bodies.sole)
+      expect(body).to include('model' => 'openai/gpt-transcribe', 'input_audio' => include('data' => Base64.strict_encode64(audio.bytes)))
+      expect(body.keys).not_to include('prompt', 'language')
+      expect(a_request(:post, openrouter_url).with(headers: { 'Authorization' => 'Bearer fixture-openrouter-key' })).to have_been_made
+    end
+
+    it 'says that it does not take this format either' do
+      file = Crm::Ai::AudioFile.new(file_fixture('audio/tone.aac').binread)
+
+      expect { transcribe(file) }.to raise_error(Crm::Ai::MediaError, 'audio_format')
+    end
+
+    it 'stops when its key is turned off' do
+      CrmAiVoiceKey.sole.update!(enabled: false)
+
+      expect(transcribe).to have_attributes(ok?: false)
+      expect(a_request(:post, openrouter_url)).not_to have_been_made
     end
   end
 

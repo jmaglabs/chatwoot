@@ -29,6 +29,11 @@ export const WEB_SEARCH_PROVIDERS = [
 
 export const providerName = id => PROVIDER_NAMES[id] || id || '';
 
+// An AI provider of provider_status that can run now: its key is saved and, for
+// OpenRouter (one key for everything, with an on/off switch), turned on.
+export const providerReady = item =>
+  Boolean(item?.key_present) && item.enabled !== false;
+
 // Tabs of Configurações da IA, in the address as ?tab=. The first one opens
 // when the address has no tab or an unknown one.
 export const AI_SETTINGS_TABS = ['general', 'agents', 'team', 'web', 'voice'];
