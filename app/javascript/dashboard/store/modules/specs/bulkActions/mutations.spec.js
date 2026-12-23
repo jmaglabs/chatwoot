@@ -23,6 +23,22 @@ describe('#mutations', () => {
       expect(state.selectedConversationIds).toEqual([2, 3]);
     });
   });
+  describe('#wholeList', () => {
+    it('forgets the whole list when one is left out or all are cleared', () => {
+      const state = {
+        selectedConversationIds: [1, 2, 3],
+        wholeList: null,
+      };
+      mutations[types.SET_BULK_WHOLE_LIST](state, { count: 3 });
+      expect(state.wholeList).toEqual({ count: 3 });
+      mutations[types.REMOVE_SELECTED_CONVERSATION_IDS](state, 1);
+      expect(state.wholeList).toBeNull();
+      mutations[types.SET_BULK_WHOLE_LIST](state, { count: 2 });
+      mutations[types.CLEAR_SELECTED_CONVERSATION_IDS](state);
+      expect(state.wholeList).toBeNull();
+      expect(state.selectedConversationIds).toEqual([]);
+    });
+  });
   describe('#clearSelectedConversationIds', () => {
     it('clear selected conversation ids', () => {
       const state = { selectedConversationIds: [1, 2, 3] };

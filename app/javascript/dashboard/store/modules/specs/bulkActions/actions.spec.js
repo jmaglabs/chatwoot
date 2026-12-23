@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { actions } from '../../bulkActions';
+import { actions, BULK_BATCH_SIZE } from '../../bulkActions';
 import * as types from '../../../mutation-types';
 import payload from './fixtures';
 const commit = vi.fn();
@@ -22,6 +22,59 @@ describe('#actions', () => {
       expect(commit.mock.calls).toEqual([
         [types.default.SET_BULK_ACTIONS_FLAG, { isUpdating: true }],
         [types.default.SET_BULK_ACTIONS_FLAG, { isUpdating: false }],
+      ]);
+    });
+  });
+  describe('#process in parts', () => {
+    it('sends a big selection in parts and shows how far it got', async () => {
+      axios.post.mockResolvedValue({ data: {} });
+      axios.post.mockClear();
+      const ids = Array.from(
+        { length: BULK_BATCH_SIZE * 2 + 3 },
+        (_, i) => i + 1
+      );
+      await actions.process(
+        { commit },
+        { type: 'Conversation', ids, fields: { status: 'resolved' } }
+      );
+      expect(axios.post).toHaveBeenCalledTimes(3);
+      expect(axios.post.mock.calls[2][1]).toEqual({
+        type: 'Conversation',
+        ids: [ids.length - 2, ids.length - 1, ids.length],
+        fields: { status: 'resolved' },
+      });
+      expect(commit.mock.calls).toEqual([
+        [types.default.SET_BULK_ACTIONS_FLAG, { isUpdating: true }],
+        [types.default.SET_BULK_PROGRESS, { done: 0, total: ids.length }],
+        [
+          types.default.SET_BULK_PROGRESS,
+          { done: BULK_BATCH_SIZE, total: ids.length },
+        ],
+        [
+          types.default.SET_BULK_PROGRESS,
+          { done: BULK_BATCH_SIZE * 2, total: ids.length },
+        ],
+        [
+          types.default.SET_BULK_PROGRESS,
+          { done: ids.length, total: ids.length },
+        ],
+        [types.default.SET_BULK_ACTIONS_FLAG, { isUpdating: false }],
+        [types.default.SET_BULK_PROGRESS, null],
+      ]);
+    });
+  });
+  describe('#selectWholeList', () => {
+    it('selects the ids of the whole list and keeps its size', async () => {
+      await actions.selectWholeList(
+        { commit },
+        { ids: [4, 5], count: 2, truncated: false, limit: 10000 }
+      );
+      expect(commit.mock.calls).toEqual([
+        [types.default.SET_SELECTED_CONVERSATION_IDS, [4, 5]],
+        [
+          types.default.SET_BULK_WHOLE_LIST,
+          { count: 2, truncated: false, limit: 10000 },
+        ],
       ]);
     });
   });

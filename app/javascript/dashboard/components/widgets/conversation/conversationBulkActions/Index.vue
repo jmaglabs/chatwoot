@@ -16,6 +16,7 @@ import {
 } from 'dashboard/helper/commandbar/events';
 
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import BulkAgentActions from './BulkAgentActions.vue';
 import BulkUpdateActions from './BulkUpdateActions.vue';
@@ -49,9 +50,33 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // "Selecionar todas", Gmail style: how many are loaded and how many the list has.
+  visibleCount: {
+    type: Number,
+    default: 0,
+  },
+  listTotal: {
+    type: Number,
+    default: 0,
+  },
+  listName: {
+    type: String,
+    default: '',
+  },
+  canSelectWholeList: {
+    type: Boolean,
+    default: false,
+  },
+  isSelectingWholeList: {
+    type: Boolean,
+    default: false,
+  },
 });
 
-const emit = defineEmits(['selectAllConversations']);
+const emit = defineEmits(['selectAllConversations', 'selectWholeList']);
+
+// From this many conversations on, a status or label change asks first.
+const CONFIRM_FROM = 25;
 
 defineOptions({
   inheritAttrs: false,
@@ -61,7 +86,6 @@ const attrs = useAttrs();
 const { t } = useI18n();
 
 const {
-  selectedConversations,
   onAssignAgent,
   onAssignLabels,
   onRemoveLabels,
@@ -75,22 +99,134 @@ const isMacrosEnabled = computed(() =>
   isFeatureFlagEnabled(FEATURE_FLAGS.MACROS)
 );
 
-const getConversationById = useMapGetter('getConversationById');
+const allConversationsInStore = useMapGetter('getAllConversations');
+const selectedIdSet = useMapGetter('bulkActions/getSelectedConversationIdSet');
+const wholeList = useMapGetter('bulkActions/getWholeList');
+const progress = useMapGetter('bulkActions/getProgress');
 
+// Only the loaded conversations have their labels here; one pass over them, not one per selected id.
 const appliedLabelsForSelection = computed(() => {
   const applied = new Set();
-  selectedConversations.value.forEach(id => {
-    const conversation = getConversationById.value(id);
-    (conversation?.labels || []).forEach(label => applied.add(label));
+  (allConversationsInStore.value || []).forEach(conversation => {
+    if (!selectedIdSet.value.has(conversation.id)) return;
+    (conversation.labels || []).forEach(label => applied.add(label));
   });
   return Array.from(applied);
 });
 
-const selectedLabel = computed(() =>
-  t('BULK_ACTION.CONVERSATIONS_SELECTED', {
-    conversationCount: props.conversations.length,
+const selectedCount = computed(() => props.conversations.length);
+
+const selectedLabel = computed(() => {
+  if (progress.value) {
+    return t('BULK_ACTION.PROGRESS', progress.value);
+  }
+  return t(
+    'BULK_ACTION.CONVERSATIONS_SELECTED',
+    { n: selectedCount.value, conversationCount: selectedCount.value },
+    selectedCount.value
+  );
+});
+
+// Gmail style: first the loaded ones, then a link for the whole list.
+const selectionNotice = computed(() => {
+  const list = props.listName;
+  if (wholeList.value) {
+    const { count, truncated, limit } = wholeList.value;
+    if (truncated) {
+      return {
+        text: t('BULK_ACTION.SELECT_ALL.TRUNCATED', { limit, count, list }),
+      };
+    }
+    return {
+      text: t(
+        'BULK_ACTION.SELECT_ALL.WHOLE_LIST_SELECTED',
+        { n: count, list },
+        count
+      ),
+    };
+  }
+  if (!props.allConversationsSelected || !props.canSelectWholeList) return null;
+  const visible = props.visibleCount;
+  let link = t('BULK_ACTION.SELECT_ALL.SELECT_WHOLE_LIST_NO_COUNT', { list });
+  if (props.isSelectingWholeList) {
+    link = t('BULK_ACTION.SELECT_ALL.LOADING');
+  } else if (props.listTotal > visible) {
+    link = t('BULK_ACTION.SELECT_ALL.SELECT_WHOLE_LIST', {
+      count: props.listTotal,
+      list,
+    });
+  }
+  return {
+    text: t('BULK_ACTION.SELECT_ALL.VISIBLE_SELECTED', { n: visible }, visible),
+    link,
+  };
+});
+
+const isBusy = computed(() => Boolean(progress.value));
+
+// A big change shows the number of conversations and waits for a yes.
+const confirmDialogRef = ref(null);
+const pendingAction = ref(null);
+
+const needsConfirmation = computed(
+  () => Boolean(wholeList.value) || selectedCount.value >= CONFIRM_FROM
+);
+
+const confirmTitle = computed(() =>
+  t('BULK_ACTION.CONFIRM.TITLE', { n: selectedCount.value })
+);
+const confirmDescription = computed(() =>
+  t('BULK_ACTION.CONFIRM.DESCRIPTION', {
+    n: selectedCount.value,
+    action: pendingAction.value?.name || '',
   })
 );
+const confirmLabel = computed(() =>
+  t('BULK_ACTION.CONFIRM.CONFIRM', { n: selectedCount.value })
+);
+
+function confirmFirst(name, run) {
+  if (!needsConfirmation.value) {
+    run();
+    return;
+  }
+  pendingAction.value = { name, run };
+  confirmDialogRef.value?.open();
+}
+
+function onConfirmAction() {
+  const action = pendingAction.value;
+  pendingAction.value = null;
+  confirmDialogRef.value?.close();
+  action?.run();
+}
+
+const STATUS_ACTION_NAMES = {
+  resolved: 'CONVERSATION.HEADER.RESOLVE_ACTION',
+  open: 'CONVERSATION.HEADER.REOPEN_ACTION',
+  snoozed: 'BULK_ACTION.UPDATE.SNOOZE_UNTIL',
+};
+
+function updateConversations(status, snoozedUntil) {
+  confirmFirst(
+    t(STATUS_ACTION_NAMES[status] || 'BULK_ACTION.UPDATE.CHANGE_STATUS'),
+    () => onUpdateConversations(status, snoozedUntil)
+  );
+}
+
+function assignLabels(labels) {
+  confirmFirst(
+    `${t('BULK_ACTION.LABELS.ASSIGN_LABELS')}: ${labels.join(', ')}`,
+    () => onAssignLabels(labels)
+  );
+}
+
+function removeLabels(labels) {
+  confirmFirst(
+    `${t('BULK_ACTION.LABELS.REMOVE_LABELS')}: ${labels.join(', ')}`,
+    () => onRemoveLabels(labels)
+  );
+}
 
 const showCustomTimeSnoozeModal = ref(false);
 
@@ -98,24 +234,24 @@ function onCmdSnoozeConversation(snoozeType) {
   if (snoozeType === wootConstants.SNOOZE_OPTIONS.UNTIL_CUSTOM_TIME) {
     showCustomTimeSnoozeModal.value = true;
   } else if (typeof snoozeType === 'number') {
-    onUpdateConversations('snoozed', snoozeType);
+    updateConversations('snoozed', snoozeType);
   } else {
-    onUpdateConversations('snoozed', findSnoozeTime(snoozeType) || null);
+    updateConversations('snoozed', findSnoozeTime(snoozeType) || null);
   }
 }
 
 function onCmdReopenConversation() {
-  onUpdateConversations('open', null);
+  updateConversations('open', null);
 }
 
 function onCmdResolveConversation() {
-  onUpdateConversations('resolved', null);
+  updateConversations('resolved', null);
 }
 
 function customSnoozeTime(customSnoozedTime) {
   showCustomTimeSnoozeModal.value = false;
   if (customSnoozedTime) {
-    onUpdateConversations('snoozed', getUnixTime(customSnoozedTime));
+    updateConversations('snoozed', getUnixTime(customSnoozedTime));
   }
 }
 
@@ -157,53 +293,74 @@ onUnmounted(() => {
       v-if="conversations.length > 0"
       v-bind="attrs"
       class="px-2 absolute bottom-20 sm:bottom-4 left-1/2 -translate-x-1/2 z-30 w-full origin-bottom"
+      data-testid="bulk-action-bar"
     >
       <div
-        v-if="allConversationsSelected"
-        class="bg-n-amber-2 outline -outline-offset-1 outline-1 outline-n-amber-5 rounded-lg text-sm mb-2 py-1.5 px-2 text-n-amber-text"
+        v-if="selectionNotice"
+        class="bg-n-amber-2 outline -outline-offset-1 outline-1 outline-n-amber-5 rounded-lg text-sm mb-2 py-1.5 px-2 text-n-amber-text break-words"
+        data-testid="bulk-selection-notice"
       >
-        {{ $t('BULK_ACTION.ALL_CONVERSATIONS_SELECTED_ALERT') }}
+        <span>{{ selectionNotice.text }}</span>
+        <button
+          v-if="selectionNotice.link"
+          type="button"
+          class="ms-1 font-medium underline text-n-blue-11 disabled:opacity-60 disabled:cursor-wait text-start"
+          :disabled="isSelectingWholeList"
+          data-testid="bulk-select-whole-list"
+          @click="emit('selectWholeList')"
+        >
+          {{ selectionNotice.link }}
+        </button>
       </div>
       <div
-        class="flex items-center justify-between gap-2 p-2 bg-n-button-color outline outline-1 -outline-offset-1 rounded-[10px] outline-n-weak shadow-[0_0_12px_0_rgba(27,40,59,0.08)]"
+        class="flex flex-col gap-1.5 p-2 bg-n-button-color outline outline-1 -outline-offset-1 rounded-[10px] outline-n-weak shadow-[0_0_12px_0_rgba(27,40,59,0.08)]"
       >
-        <div class="ms-0.5 flex items-center gap-1 min-w-0">
+        <div class="ms-0.5 flex items-center justify-between gap-2 min-w-0">
           <label class="cursor-pointer flex items-center gap-1.5 min-w-0">
             <Checkbox
               v-model="allSelected"
               :indeterminate="!allConversationsSelected"
+              :label="$t('BULK_ACTION.SELECT_ALL.TOOLTIP')"
+              :disabled="isBusy"
               class="flex-shrink-0"
             />
-            <span :title="selectedLabel" class="cursor-pointer truncate">
+            <span
+              class="cursor-pointer text-sm font-medium text-n-slate-12 break-words"
+              data-testid="bulk-selected-label"
+              aria-live="polite"
+            >
               {{ selectedLabel }}
             </span>
           </label>
-          <div class="w-px h-3 bg-n-weak rounded-lg ms-1 flex-shrink-0" />
           <NextButton
             :label="$t('BULK_ACTION.CLEAR_SELECTION')"
             ghost
             class="!text-n-blue-11 !px-1 !h-6 flex-shrink-0"
             sm
+            :disabled="isBusy"
             @click="allSelected = false"
           />
         </div>
-        <div class="flex items-center gap-2 flex-shrink-0">
+        <div
+          class="flex flex-wrap items-center justify-end gap-1 border-t border-n-weak pt-1.5"
+          :class="{ 'opacity-50 pointer-events-none': isBusy }"
+        >
           <BulkLabelActions
             v-if="can('conversation_update')"
-            @assign="onAssignLabels"
+            @assign="assignLabels"
           />
           <BulkLabelActions
             v-if="can('conversation_update')"
             action="remove"
             :applied-labels="appliedLabelsForSelection"
-            @remove="onRemoveLabels"
+            @remove="removeLabels"
           />
           <BulkUpdateActions
             v-if="can('conversation_update')"
             :show-resolve="!showResolvedAction"
             :show-reopen="!showOpenAction"
             :show-snooze="!showSnoozedAction"
-            @update="onUpdateConversations"
+            @update="updateConversations"
           />
           <BulkAgentActions
             v-if="can('conversation_assign')"
@@ -234,4 +391,13 @@ onUnmounted(() => {
       @choose-time="customSnoozeTime"
     />
   </woot-modal>
+  <Dialog
+    ref="confirmDialogRef"
+    type="alert"
+    :title="confirmTitle"
+    :description="confirmDescription"
+    :confirm-button-label="confirmLabel"
+    @confirm="onConfirmAction"
+    @close="pendingAction = null"
+  />
 </template>

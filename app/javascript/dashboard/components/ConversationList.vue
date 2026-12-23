@@ -23,6 +23,8 @@ const props = defineProps({
   conversationType: { type: String, default: '' },
   showAssignee: { type: Boolean, default: false },
   isOnExpandedLayout: { type: Boolean, default: false },
+  // The bulk action bar floats over the end of the list; room below lets the last ones scroll above it.
+  hasBulkBar: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['loadMore']);
@@ -99,6 +101,12 @@ defineExpose({ conversationListRef });
       v-else
       :options="intersectionObserverOptions"
       @observed="loadMoreConversations"
+    />
+    <div
+      v-if="hasBulkBar"
+      class="h-52 sm:h-36 flex-shrink-0"
+      aria-hidden="true"
+      data-testid="bulk-bar-spacer"
     />
   </div>
 </template>
