@@ -251,8 +251,44 @@ const webStepText = (t, step) => {
     : text;
 };
 
+// An image or a video the agent created (Crm::AiAgents::MediaCreation): the
+// model, the result and the time; never the prompt or the file.
+const MEDIA_ERRORS = {
+  media_no_credits: 'NO_CREDITS',
+  media_unauthorized: 'UNAUTHORIZED',
+  over_budget: 'BUDGET',
+  video_model_unavailable: 'MODEL',
+};
+const mediaStepText = (t, step) => {
+  const video = step.tool === 'create_video';
+  if (step.status === 'limit') return t('CRM_AI_TOOLS.RUN.MEDIA_LIMIT');
+  if (step.status === 'simulated') {
+    return video
+      ? t('CRM_AI_TOOLS.RUN.VIDEO_SIMULATED')
+      : t('CRM_AI_TOOLS.RUN.IMAGE_SIMULATED');
+  }
+  let text;
+  if (step.status === 'ok') {
+    const values = { agent: step.agent, model: step.model || '' };
+    const kind = video ? 'VIDEO' : 'IMAGE';
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    text = t(`CRM_AI_TOOLS.RUN.${kind}${step.agent ? '_BY' : ''}`, values);
+  } else {
+    const code = MEDIA_ERRORS[step.error_code] || 'OTHER';
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    const reason = t(`CRM_AI_TOOLS.RUN.MEDIA_ERRORS.${code}`);
+    text = video
+      ? t('CRM_AI_TOOLS.RUN.VIDEO_FAILED', { reason })
+      : t('CRM_AI_TOOLS.RUN.IMAGE_FAILED', { reason });
+  }
+  return Number.isFinite(step.latency_ms)
+    ? `${text} (${step.latency_ms} ms)`
+    : text;
+};
+
 export const toolStepText = (t, step) => {
   if (step.web) return webStepText(t, step);
+  if (step.media) return mediaStepText(t, step);
   const values = {
     agent: step.agent,
     tool: step.tool,

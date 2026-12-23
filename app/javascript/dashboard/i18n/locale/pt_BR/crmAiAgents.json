@@ -502,6 +502,31 @@
       "SAMPLE_SAVE_FIRST": "Salve o agente para ouvir um exemplo.",
       "SAMPLE_ERROR": "Não foi possível gerar o exemplo. {reason}",
       "SAMPLE_PLAYER": "Exemplo da voz"
+    },
+    "MEDIA_CREATION": {
+      "TITLE": "Imagens e vídeos",
+      "HELP": "O agente cria uma imagem ou um vídeo quando o cliente pede e manda na conversa. Usa a chave da OpenRouter, e o custo de cada um aparece em Uso da IA.",
+      "MODES": {
+        "OFF": "Não cria imagens nem vídeos",
+        "IMAGES": "Cria imagens",
+        "IMAGES_AND_VIDEOS": "Cria imagens e vídeos"
+      },
+      "IMAGE_MODEL": "Modelo de imagem",
+      "VIDEO_MODEL": "Modelo de vídeo",
+      "CHOOSE_MODEL": "Escolha um modelo",
+      "MODEL_REQUIRED": "Escolha o modelo para poder salvar.",
+      "SAVED_MODEL": "{model} (fora da lista da OpenRouter)",
+      "LOADING": "Carregando os modelos da OpenRouter…",
+      "LOAD_ERROR": "Não foi possível carregar os modelos da OpenRouter.",
+      "RETRY": "Tentar de novo",
+      "VIDEO_PRICE": "{name} · US$ {price} por segundo",
+      "IMAGE_COST": "A OpenRouter não informa o preço da imagem antes. O custo real de cada imagem aparece em Uso da IA.",
+      "VIDEO_COST": "Vídeo de {seconds} s: cerca de US$ {cost}.",
+      "VIDEO_COST_RANGE": "Vídeo de {seconds} s: de US$ {cost} a US$ {max}, conforme a qualidade.",
+      "VIDEO_WARNING": "Vídeo é pago, mais caro que imagem e leva alguns minutos para ficar pronto. O agente avisa o cliente e manda o vídeo quando ele chegar.",
+      "LIMITS": "Limites: 1 imagem por resposta, 5 imagens e 1 vídeo por conversa. No Testar, nada é criado nem cobrado.",
+      "NO_KEY": "Para criar imagens e vídeos, cadastre e ligue a chave da OpenRouter em Integrações. Sem ela, o agente responde só em texto.",
+      "LINK": "Abrir Integrações"
     }
   },
   "CRM_ALERTS": {

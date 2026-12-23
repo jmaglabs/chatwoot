@@ -15,11 +15,22 @@ RSpec.describe InboxHistoryImport::Sources::Api do
                         clock: -> { now[0] })
   end
   let(:headers) { { 'Content-Type' => 'application/json' } }
+  let(:agent) { 'ChatwootImportador/1.0' }
+  let(:pdf) { { status: 200, body: '%PDF-1.4 teste', headers: { 'Content-Type' => 'application/pdf' } } }
 
   before do
     allow(Resolv).to receive(:getaddresses).and_call_original
     allow(Resolv).to receive(:getaddresses).with('v3.example.com').and_return(['93.184.216.34'])
   end
+
+  # The firewall of the source blocks the whole address for 30 minutes on a call with the default agent of
+  # an HTTP library or with none: every call of every example here must carry the agent of the importer.
+  # rubocop:disable RSpec/ExpectInHook -- the check must run after every example of the file
+  after do
+    agents = WebMock::RequestRegistry.instance.requested_signatures.hash.keys.map { |request| request.headers.to_h['User-Agent'] }
+    expect(agents).to all(eq(agent))
+  end
+  # rubocop:enable RSpec/ExpectInHook
 
   def stub_json(path, body, query: hash_including({}))
     stub_request(:get, "#{base}#{path}").with(query: query, headers: { 'Authorization' => 'Bearer token-teste' })
@@ -58,6 +69,62 @@ RSpec.describe InboxHistoryImport::Sources::Api do
 
     expect(api.totals).to eq('mensagens' => 1)
     expect(waits).to eq([7])
+  end
+
+  it 'sends its own User-Agent on every call, the signed download included, and no token in the download' do
+    stub_request(:get, "#{base}/totais").with(query: hash_including({}), headers: { 'User-Agent' => agent })
+                                        .to_return(status: 200, body: { mensagens: 1 }.to_json, headers: headers)
+    stub_request(:get, "#{base}/anexos/1000005/link").with(headers: { 'User-Agent' => agent })
+                                                     .to_return(status: 200, body: example['GET /anexos/1000005/link'].to_json, headers: headers)
+    download = stub_request(:get, %r{\A#{base}/arquivo/EXEMPLO}o).with(headers: { 'User-Agent' => agent }).to_return(pdf)
+
+    api.totals
+    api.open_attachment({ external_id: '1000005' }) { nil }
+
+    expect(described_class::USER_AGENT).to eq(agent)
+    expect(download).to have_been_made.once
+    expect(a_request(:get, %r{/arquivo/}).with { |request| request.headers.key?('Authorization') }).not_to have_been_made
+  end
+
+  it 'waits what Retry-After asks on a 429 of the download' do
+    stub_json('/anexos/1000005/link', example['GET /anexos/1000005/link'])
+    stub_request(:get, %r{\A#{base}/arquivo/EXEMPLO}o).to_return({ status: 429, headers: { 'Retry-After' => '9' } }, pdf)
+
+    body = nil
+    api.open_attachment({ external_id: '1000005' }) { |io, _type, _name| body = io.read }
+
+    expect(body).to eq('%PDF-1.4 teste')
+    expect(waits).to eq([9])
+  end
+
+  it 'reads Retry-After given as an HTTP date' do
+    stub_request(:get, "#{base}/totais").with(query: hash_including({}))
+                                        .to_return({ status: 429, headers: { 'Retry-After' => (now[0] + 30).httpdate } },
+                                                   { status: 200, body: { mensagens: 1 }.to_json, headers: headers })
+
+    api.totals
+
+    expect(waits).to eq([30])
+  end
+
+  it 'tries a download that answers 502 again and gives up on that attachment only when it repeats' do
+    stub_json('/anexos/1000005/link', example['GET /anexos/1000005/link'])
+    stub_request(:get, %r{\A#{base}/arquivo/EXEMPLO}o).to_return(status: 502, body: { error: 'arquivo_nao_entregue' }.to_json)
+
+    expect { api.open_attachment({ external_id: '1000005' }) { nil } }
+      .to raise_error(SafeFetch::HttpError) { |error| expect(error.status).to eq(502) }
+    expect(a_request(:get, %r{/arquivo/EXEMPLO})).to have_been_made.times(described_class::DOWNLOAD_ATTEMPTS)
+    expect(waits).to eq([2, 4])
+  end
+
+  it 'downloads a file after a single 502' do
+    stub_json('/anexos/1000005/link', example['GET /anexos/1000005/link'])
+    stub_request(:get, %r{\A#{base}/arquivo/EXEMPLO}o).to_return({ status: 502 }, pdf)
+
+    body = nil
+    api.open_attachment({ external_id: '1000005' }) { |io, _type, _name| body = io.read }
+
+    expect(body).to eq('%PDF-1.4 teste')
   end
 
   it 'keeps under 60 calls a minute' do
@@ -116,8 +183,22 @@ RSpec.describe InboxHistoryImport::Sources::Api do
     check = importer.reconciliation(api.totals)
     expect(check['origem_x_lido'].values).to all(satisfy { |item| item['origem'] == item['lido'] })
     expect(check['lido_x_tratado']['confere']).to be(true)
-    pdf = channel.inbox.messages.find_by!(source_id: 'wamid.FICTICIO5').attachments.first
-    expect(pdf.file_type).to eq('file')
-    expect(pdf.file.download).to eq('%PDF-1.4 teste')
+    stored = channel.inbox.messages.find_by!(source_id: 'wamid.FICTICIO5').attachments.first
+    expect(stored.file_type).to eq('file')
+    expect(stored.file.download).to eq('%PDF-1.4 teste')
+  end
+
+  it 'counts a file that keeps answering 502 as a failed attachment and imports the rest' do
+    stub_example
+    stub_request(:get, %r{\A#{base}/arquivo/EXEMPLO}o).to_return(status: 502, body: { error: 'arquivo_nao_entregue' }.to_json)
+    account = create(:account)
+    channel = create(:channel_whatsapp, account: account, phone_number: '+552100000001', provider: 'whatsapp_cloud',
+                                        sync_templates: false, validate_provider_config: false)
+
+    stats = InboxHistoryImport::Importer.new(account: account, inbox: channel.inbox, source: api, batch: 'exemplo-502').perform
+
+    expect(stats).to include(conversations_created: 2, messages_created: 8, attachments_imported: 0, attachments_failed: 1,
+                             attachments_unavailable: 1, conversations_failed: 0)
+    expect(channel.inbox.messages.find_by!(source_id: 'wamid.FICTICIO5').attachments).to be_empty
   end
 end

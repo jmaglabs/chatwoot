@@ -6,7 +6,13 @@ import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
 import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
 import { useMapGetter } from 'dashboard/composables/store';
 import { providerName } from '../../settings/crmAi/helpers';
-import { FILTER_LISTS, endsNextDay, isWholeDay } from './helpers';
+import {
+  FILTER_LISTS,
+  createsImages,
+  createsVideos,
+  endsNextDay,
+  isWholeDay,
+} from './helpers';
 
 // The configuration of an agent in words: the names of its fields and what each
 // one holds, for the history and for the comparison of a draft.
@@ -56,6 +62,9 @@ export const useAgentConfigText = agents => {
     voice_provider: () => t('CRM_AI_AGENTS.VOICE.PROVIDER'),
     voice_id: () => t('CRM_AI_AGENTS.VOICE.VOICE'),
     voice_speed: () => t('CRM_AI_AGENTS.VOICE.SPEED'),
+    media_creation: () => t('CRM_AI_AGENTS.MEDIA_CREATION.TITLE'),
+    image_model: () => t('CRM_AI_AGENTS.MEDIA_CREATION.IMAGE_MODEL'),
+    video_model: () => t('CRM_AI_AGENTS.MEDIA_CREATION.VIDEO_MODEL'),
     route_agent_ids: () => t('CRM_AI_AGENTS.FORM.ROUTES'),
     capabilities: () => t('CRM_AI_AGENTS.FORM.CAPABILITIES'),
     tool_choices: () => t('CRM_AI_TOOLS.AGENT.TITLE'),
@@ -152,6 +161,12 @@ export const useAgentConfigText = agents => {
     when_audio: () => t('CRM_AI_AGENTS.VOICE.MODES.WHEN_AUDIO'),
     always: () => t('CRM_AI_AGENTS.VOICE.MODES.ALWAYS'),
   };
+  const MEDIA_TEXT = {
+    off: () => t('CRM_AI_AGENTS.MEDIA_CREATION.MODES.OFF'),
+    images: () => t('CRM_AI_AGENTS.MEDIA_CREATION.MODES.IMAGES'),
+    images_and_videos: () =>
+      t('CRM_AI_AGENTS.MEDIA_CREATION.MODES.IMAGES_AND_VIDEOS'),
+  };
   const speedText = value =>
     !value || Number(value) === 1
       ? t('CRM_AI_AGENTS.VOICE.SPEED_NORMAL')
@@ -184,6 +199,7 @@ export const useAgentConfigText = agents => {
     voice_reply: value => VOICE_TEXT[value || 'off']?.() || value,
     voice_provider: value => value && providerName(value),
     voice_speed: speedText,
+    media_creation: value => MEDIA_TEXT[value || 'off']?.() || value,
     handoff_team_id: id => id && nameIn(teams.value, id),
     handoff_assignee_id: id => id && nameIn(people.value, id),
   };
@@ -196,6 +212,9 @@ export const useAgentConfigText = agents => {
     if (['voice_provider', 'voice_id', 'voice_speed'].includes(field)) {
       return Boolean(config.voice_reply) && config.voice_reply !== 'off';
     }
+    // Each model only matters when the agent creates that kind.
+    if (field === 'image_model') return createsImages(config.media_creation);
+    if (field === 'video_model') return createsVideos(config.media_creation);
     // Only with a schedule: an agent that always answers is never closed.
     if (field === 'closed_on_holidays' || field === 'out_of_hours_message') {
       return Array.isArray(config.schedule);

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_02_22_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_02_23_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1528,6 +1528,9 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_22_100000) do
     t.string "voice_provider", limit: 20
     t.string "voice_id", limit: 120
     t.decimal "voice_speed", precision: 3, scale: 2
+    t.string "media_creation", limit: 20, default: "off", null: false
+    t.string "image_model", limit: 120
+    t.string "video_model", limit: 120
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
   end
 

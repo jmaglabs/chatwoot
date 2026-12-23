@@ -157,6 +157,9 @@ const ALWAYS = {
   voice_provider: null,
   voice_id: null,
   voice_speed: null,
+  media_creation: 'off',
+  image_model: null,
+  video_model: null,
 };
 
 const lunaConfig = {

@@ -29,7 +29,8 @@
 #
 # An agent may also read the audios and see the photos of the customer (Crm::AiAgents::Media).
 # When it cannot, a person takes over: the agent never guesses what is in them. It may
-# answer with a voice message (Crm::AiAgents::VoiceReply).
+# answer with a voice message (Crm::AiAgents::VoiceReply), and send an image or a
+# video it created (Crm::AiAgents::MediaCreation) when the administrator allowed it.
 #
 # An agent answers only the new conversations that pass its filters
 # (Crm::AiAgents::EntryFilter) and only in its hours: out of them the message is
@@ -131,7 +132,7 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
       action_calls = result.tool_calls if result.ok?
       next_agent = handle_result(agent, result, transfers)
     end
-    voice.discard
+    discard_unsent(voice)
     # Card, case and follow-up writes run outside the conversation lock, only
     # when this answer was the one accounted.
     apply_actions(agent, action_calls) if action_calls.any?
@@ -281,13 +282,23 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
     @run.handoff(agent, reason)
   end
 
-  # As a voice message when the answer was read aloud, else in text.
+  # The image the agent created goes first; then the answer, as a voice message when it was read aloud, else in text.
   def deliver(agent, content)
-    rows = @voice&.deliver(content) ||
-           Crm::AiAgents.send_to_customer(agent: agent, conversation: @conversation, content: content, source_message_id: @message.id)
+    rows = created_images + Array(@voice&.deliver(content) ||
+           Crm::AiAgents.send_to_customer(agent: agent, conversation: @conversation, content: content, source_message_id: @message.id))
     @run.replied(agent)
     @replied = true
     activity(agent).typing_until!(Array(rows).select(&:queued?).filter_map(&:scheduled_at).max)
+  end
+
+  def created_images
+    @toolbox&.media&.deliver || []
+  end
+
+  # The audio read aloud and the image created for an answer that did not go out are thrown away.
+  def discard_unsent(voice)
+    voice.discard
+    @toolbox&.media&.discard
   end
 
   def activity(agent)

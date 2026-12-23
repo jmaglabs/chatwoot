@@ -41,6 +41,8 @@ const FEATURE_LABELS = {
   voice_reply: () => t('CRM_AI.FEATURES.VOICE_REPLY'),
   voice_sample: () => t('CRM_AI.FEATURES.VOICE_SAMPLE'),
   ai_team: () => t('CRM_AI.FEATURES.AI_TEAM'),
+  image_creation: () => t('CRM_AI.FEATURES.IMAGE_CREATION'),
+  video_creation: () => t('CRM_AI.FEATURES.VIDEO_CREATION'),
 };
 const STATUS_LABELS = {
   pending: () => t('CRM_AI.USAGE.STATUS.PENDING'),

@@ -89,8 +89,10 @@ class CrmAiAPI extends ApiClient {
 
   // The chat models of OpenRouter with their prices (USD per 1M tokens): a public
   // list, no key and no cost. { models: [{ id, name, input_price, output_price, ... }], error_code }
-  getModels(provider) {
-    return axios.get(`${this.url}/ai_models`, { params: { provider } });
+  // kind: '' (chat), 'image' or 'video' (Imagens e vídeos of the AI agents).
+  getModels(provider, kind = '') {
+    const params = kind ? { provider, kind } : { provider };
+    return axios.get(`${this.url}/ai_models`, { params });
   }
 
   getUsages(params = {}) {
