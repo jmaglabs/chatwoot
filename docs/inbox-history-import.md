@@ -15,11 +15,12 @@ Traz para uma caixa do WhatsApp no Chatwoot as conversas antigas de outro sistem
 |---|---|
 | Contato | Procurado pelo telefone (E.164, com e sem o nono dígito). Se não existe, é criado como lead. Contato com `telefone_valido: false` fica de fora e é contado em `conversations_skipped_invalid_phone`. |
 | Conversa | Resolvida. Com `OPEN_AS=keep`, mantém a situação de origem (`aberta`, `pendente`, `adiada`). No primeiro uso real, fique no padrão: conversa aberta pode disparar fluxo de IA ou de seguimento. A data de criação é a da primeira mensagem, quando ela é anterior. |
+| Bloquear IA | Por padrão (`AI_BLOCK=none`), o contato importado fica como qualquer outro: se o cliente escrever de novo, a IA pode responder. Com `AI_BLOCK=created`, os contatos criados pela importação ganham "Bloquear IA" (contado em `contacts_ai_blocked`). Contato que já existia nunca muda. Desfazer o lote tira o bloqueio junto com o contato. |
 | Atendente | Procurado pelo e-mail e, se não houver, pelo nome (só quando há um único). Sem usuário correspondente: a conversa fica sem atendente e ganha uma nota privada com o nome. |
 | Mensagem | Data e status de entrega da origem. `evento` vira mensagem de atividade. `nota` ou `privada` vira nota privada. `modelo` guarda nome, idioma e parâmetros em `template_params`. O tipo de origem fica em `import.kind`. |
 | Anúncio | `referral` vai em `content_attributes.referral` da primeira mensagem do cliente, que é o formato que o cartão de anúncio já lê. |
 | Resposta | `responde_a` vira `in_reply_to` quando a mensagem citada está na conversa. |
-| Anexo | Vai para o armazenamento de sempre (S3). O mesmo `arquivo_id` é baixado uma vez só. Arquivo indisponível na origem não é baixado: a mensagem guarda nome e motivo em `import.unavailable_attachments` e, sem texto, mostra um aviso. |
+| Anexo | Vai para o armazenamento de sempre (S3). O mesmo `arquivo_id` é baixado uma vez só. Arquivo indisponível na origem pode vir do Chatwoot antigo (seção abaixo). Se não vier, a mensagem guarda nome e motivo em `import.unavailable_attachments` e, sem texto, mostra um aviso. Cada anexo guarda a origem em `meta.import_origin`: `exportacao` ou `chatwoot_antigo`. |
 | Etiqueta | Criada na conta se ainda não existe, em minúsculas. |
 | Origem Chatwoot | `origem_chatwoot` fica em `import.origem_chatwoot`, para conferência. |
 
@@ -27,6 +28,29 @@ Traz para uma caixa do WhatsApp no Chatwoot as conversas antigas de outro sistem
 
 - **API só leitura** (padrão). Contrato: `GET /totais?numero=`, `GET /conversas?numero=&desde=&cursor=&limite=`, `GET /conversas/:id/mensagens?cursor=&limite=` e `GET /anexos/:id/link`. O link do anexo vale 15 minutos e é pedido de novo se expirar. O importador fica abaixo de 60 chamadas por minuto e 3.000 por hora, e espera o `Retry-After` de um 429. Roda no servidor do Chatwoot: os dados vão direto da API para o banco, sem arquivo intermediário.
 - **Arquivo JSON** (`FILE=`). Só para testes com dados fictícios. O exemplo do contrato está em `spec/fixtures/files/inbox_history_import/api_example.json`.
+
+## Arquivos do Chatwoot antigo
+
+Quando a exportação não tem o arquivo, mas a mensagem traz `origem_chatwoot.mensagem`, o arquivo pode vir da instalação antiga do Chatwoot:
+
+1. O banco antigo é lido só para consulta (sessão `READ ONLY`, no mesmo servidor Postgres). A consulta só aceita as caixas antigas de `LEGACY_CHATWOOT_INBOX_IDS`.
+2. O arquivo é baixado do bucket antigo e conferido pelo checksum salvo lá.
+3. Uma cópia é gravada no armazenamento atual (nosso S3). Nenhum anexo importado aponta para o bucket antigo.
+
+Regras:
+- Se a exportação tem o arquivo, vale o da exportação. O antigo só entra no lugar de um arquivo indisponível.
+- O arquivo antigo é ligado ao da exportação pelo nome. Se não houver nome igual, vale a mesma posição, quando os dois têm o mesmo número de arquivos.
+- O mesmo arquivo antigo é baixado uma vez só (`meta.import_file_id` = `chatwoot-blob:<id>`).
+- Pode rodar depois de uma importação já feita: o arquivo recuperado entra na mensagem e o aviso sai dela.
+- Arquivo que o bucket antigo não tem continua com o aviso e é contado em `legacy_attachments_unavailable`.
+
+Variáveis (só no ambiente, nunca no log):
+- `LEGACY_CHATWOOT_DATABASE`: nome do banco antigo.
+- `LEGACY_CHATWOOT_INBOX_IDS`: caixas antigas permitidas, por exemplo `48`.
+- `LEGACY_STORAGE_BUCKET`, `LEGACY_STORAGE_ENDPOINT` e `LEGACY_STORAGE_REGION`.
+- `LEGACY_STORAGE_ACCESS_KEY_ID` e `LEGACY_STORAGE_SECRET_ACCESS_KEY`: basta uma chave só de leitura.
+
+Contagens: `legacy_attachments_imported`, `_reused`, `_skipped`, `_unavailable`, `_failed` e `legacy_attachments_not_found` (sem arquivo correspondente no banco antigo). A saída traz `files_by_origin` com o total por origem.
 
 ## Comandos
 
@@ -41,6 +65,9 @@ ACCOUNT_ID=2 INBOX_ID=10 BATCH=lote-a LIMIT=20 bundle exec rake inbox_history:im
 
 # 3. O resto (o que já entrou é pulado)
 ACCOUNT_ID=2 INBOX_ID=10 BATCH=lote-a bundle exec rake inbox_history:import
+
+# 4. Conferir os arquivos do lote no armazenamento atual
+ACCOUNT_ID=2 BATCH=lote-a bundle exec rake inbox_history:files_check
 
 # Desfazer um lote
 ACCOUNT_ID=2 BATCH=lote-a bundle exec rake inbox_history:rollback_plan
@@ -57,6 +84,14 @@ Confira:
 - `check.origem_x_lido`: cada total da origem (`mensagens`, `notas`, `eventos`, `anexos`, `anexos_indisponiveis`) contra o que foi lido. Cada mensagem conta uma vez, mesmo que a conversa apareça de novo. `anexos` e `anexos_indisponiveis` contam mensagens, não arquivos: como cada arquivo é baixado uma vez só, `attachments_imported` + `attachments_reused` pode ser menor. Numa caixa em uso, a origem cresce durante a importação; com `LIMIT` ou `SINCE`, a diferença é esperada.
 - `check.lido_x_tratado.confere` deve ser `true`. É a soma das mensagens gravadas, das que já estavam e das deixadas de fora (`messages_left_out`, de contato sem telefone válido). Uma conversa que falhou não entra nessa soma.
 - `conversations_failed` e `attachments_failed` devem ser 0.
+
+`files_check` pergunta ao armazenamento por cada arquivo do lote. Confira:
+- `por_origem`: anexos por origem (`exportacao` e `chatwoot_antigo`);
+- `no_armazenamento` deve ser igual a `anexos`;
+- `sem_arquivo`, `outro_servico` e `objeto_ausente` devem vir vazios (são ids de anexo);
+- `arquivos_distintos`: o mesmo arquivo em várias mensagens conta uma vez;
+- `avisos_de_anexo_indisponivel`: os arquivos que ficaram sem cópia;
+- `confere` deve ser `true`. Em produção, ele também exige que o armazenamento seja o S3, não o disco.
 
 A nota "Atendente no sistema de origem" é contada em `assignee_notes_created`, fora de `notes_created`, porque não existe na origem.
 
