@@ -13,6 +13,9 @@
 # - The log has ids and counts only, never texts, names or phone numbers of customers.
 class InboxHistoryImport::Importer
   OPEN_AS = %w[resolved keep].freeze
+  # AI_BLOCK: 'none' (default) keeps imported contacts as any other contact; 'created' marks "Bloquear IA"
+  # on the contacts the import creates. Contacts that already existed are never changed.
+  AI_BLOCK = %w[none created].freeze
   UNMATCHED_ASSIGNEE_NOTE = 'Histórico importado. Atendente no sistema de origem: %<name>s (sem usuário correspondente nesta conta).'.freeze
   UNAVAILABLE_ATTACHMENT = '[Anexo não disponível no histórico importado: %<name>s]'.freeze
   # The original id of an imported message, searchable in SQL.
@@ -23,7 +26,7 @@ class InboxHistoryImport::Importer
     messages_created messages_skipped messages_left_out notes_created activities_created assignee_notes_created
     attachments_imported attachments_reused attachments_skipped attachments_unavailable attachments_failed labels_added
     legacy_attachments_imported legacy_attachments_reused legacy_attachments_skipped legacy_attachments_unavailable
-    legacy_attachments_failed legacy_attachments_not_found
+    legacy_attachments_failed legacy_attachments_not_found contacts_ai_blocked
   ].freeze
   # Counted inside the write transaction: put back when it rolls back, so the counts match the database.
   TRANSACTION_STATS = %i[
@@ -36,9 +39,11 @@ class InboxHistoryImport::Importer
   attr_reader :stats, :unmatched_agents
 
   # legacy: an InboxHistoryImport::LegacyChatwoot, to recover from the old install the files the export no longer has.
-  def initialize(account:, inbox:, source:, batch:, dry_run: false, limit: nil, open_as: 'resolved', legacy: nil, logger: Rails.logger)
+  def initialize(account:, inbox:, source:, batch:, dry_run: false, limit: nil, open_as: 'resolved', legacy: nil, ai_block: 'none',
+                 logger: Rails.logger)
     raise ArgumentError, 'a caixa não é desta conta' unless inbox.account_id == account.id
     raise ArgumentError, "open_as deve ser #{OPEN_AS.join(' ou ')}" unless OPEN_AS.include?(open_as.to_s)
+    raise ArgumentError, "ai_block deve ser #{AI_BLOCK.join(' ou ')}" unless AI_BLOCK.include?(ai_block.to_s)
     raise ArgumentError, 'batch obrigatório (letras, números, - e _)' unless batch.to_s.match?(/\A[\w-]{3,64}\z/)
 
     @account = account
@@ -48,6 +53,7 @@ class InboxHistoryImport::Importer
     @dry_run = dry_run
     @limit = limit&.to_i
     @open_as = open_as.to_s
+    @ai_block = ai_block.to_s
     @logger = logger
     @stats = STAT_KEYS.index_with(0)
     @unmatched_agents = Set.new
@@ -124,6 +130,7 @@ class InboxHistoryImport::Importer
 
     contact = @contacts.resolve(data[:contact])
     @stats[contact.created ? :contacts_created : :contacts_reused] += 1
+    block_ai(contact) if contact.created && @ai_block == 'created'
     @dry_run ? count_dry_run(data, messages, contact.contact) : write(data, messages, contact)
     mark_handled(messages)
   rescue ArgumentError, ActiveRecord::ActiveRecordError => e
@@ -208,6 +215,18 @@ class InboxHistoryImport::Importer
 
     note_unmatched_assignee(data)
     @stats[:assignee_notes_created] += 1 if data[:assignee].present? && !find_agent(data[:assignee])
+  end
+
+  # Without callbacks: no event or release job runs for history (a new contact has no AI conversation to release).
+  # Undoing the batch removes the block with the contact (foreign key cascade).
+  def block_ai(contact)
+    @stats[:contacts_ai_blocked] += 1
+    return if @dry_run
+
+    CrmContactAiBlock.insert_all( # rubocop:disable Rails/SkipsModelValidations
+      [{ account_id: @account.id, contact_id: contact.contact.id, created_at: Time.current, updated_at: Time.current }],
+      unique_by: %i[account_id contact_id]
+    )
   end
 
   # A file the export no longer has, of a message that came from the old Chatwoot install: the same

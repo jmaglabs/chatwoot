@@ -28,7 +28,7 @@ namespace :inbox_history do # rubocop:disable Metrics/BlockLength
     importer = InboxHistoryImport::Importer.new(
       account: account, inbox: inbox, source: source, batch: ENV.fetch('BATCH'),
       dry_run: ActiveModel::Type::Boolean.new.cast(ENV.fetch('DRY_RUN', 'false')),
-      limit: ENV['LIMIT'].presence, open_as: ENV.fetch('OPEN_AS', 'resolved'), legacy: legacy
+      limit: ENV['LIMIT'].presence, open_as: ENV.fetch('OPEN_AS', 'resolved'), legacy: legacy, ai_block: ENV.fetch('AI_BLOCK', 'none')
     )
     totals = source.totals # counted before the run: an inbox in use can grow while it runs
     stats = importer.perform

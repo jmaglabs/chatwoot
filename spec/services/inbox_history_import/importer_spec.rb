@@ -229,6 +229,27 @@ RSpec.describe InboxHistoryImport::Importer do
                              assignee_notes_created: 1, labels_added: 2)
   end
 
+  it 'leaves "Bloquear IA" off by default and marks only the contacts it creates with AI_BLOCK created' do
+    existing = create(:contact, account: account, phone_number: '+5521987650002')
+
+    expect(import).to include(contacts_ai_blocked: 0)
+    expect(CrmContactAiBlock.count).to eq(0)
+
+    stats = import(batch: 'teste-2', ai_block: 'created') # nothing new: the contacts already exist now
+    expect(stats).to include(contacts_ai_blocked: 0)
+
+    InboxHistoryImport::Rollback.new(account: account, batch: 'teste-1').perform!
+    expect(import(batch: 'teste-3', ai_block: 'created', dry_run: true)).to include(contacts_ai_blocked: 1)
+    expect(import(batch: 'teste-3', ai_block: 'created')).to include(contacts_ai_blocked: 1, contacts_created: 1)
+    expect(CrmContactAiBlock.pluck(:contact_id)).to eq([inbox.conversations.find_by!(identifier: 'inbox_history_import:c1').contact_id])
+    expect(CrmContactAiBlock.blocked?(existing)).to be(false)
+  end
+
+  it 'refuses an unknown AI_BLOCK' do
+    expect { described_class.new(account: account, inbox: inbox, source: source, batch: 'teste-4', ai_block: 'all') }
+      .to raise_error(ArgumentError, /ai_block/)
+  end
+
   it 'counts a new customer once in a dry run, as the real run does' do
     conversations[1]['contato']['telefone'] = '+552187650001' # c1's customer, without the ninth digit
 

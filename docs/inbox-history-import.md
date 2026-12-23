@@ -15,6 +15,7 @@ Traz para uma caixa do WhatsApp no Chatwoot as conversas antigas de outro sistem
 |---|---|
 | Contato | Procurado pelo telefone (E.164, com e sem o nono dígito). Se não existe, é criado como lead. Contato com `telefone_valido: false` fica de fora e é contado em `conversations_skipped_invalid_phone`. |
 | Conversa | Resolvida. Com `OPEN_AS=keep`, mantém a situação de origem (`aberta`, `pendente`, `adiada`). No primeiro uso real, fique no padrão: conversa aberta pode disparar fluxo de IA ou de seguimento. A data de criação é a da primeira mensagem, quando ela é anterior. |
+| Bloquear IA | Por padrão (`AI_BLOCK=none`), o contato importado fica como qualquer outro: se o cliente escrever de novo, a IA pode responder. Com `AI_BLOCK=created`, os contatos criados pela importação ganham "Bloquear IA" (contado em `contacts_ai_blocked`). Contato que já existia nunca muda. Desfazer o lote tira o bloqueio junto com o contato. |
 | Atendente | Procurado pelo e-mail e, se não houver, pelo nome (só quando há um único). Sem usuário correspondente: a conversa fica sem atendente e ganha uma nota privada com o nome. |
 | Mensagem | Data e status de entrega da origem. `evento` vira mensagem de atividade. `nota` ou `privada` vira nota privada. `modelo` guarda nome, idioma e parâmetros em `template_params`. O tipo de origem fica em `import.kind`. |
 | Anúncio | `referral` vai em `content_attributes.referral` da primeira mensagem do cliente, que é o formato que o cartão de anúncio já lê. |
