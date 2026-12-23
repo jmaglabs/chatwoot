@@ -36965,6 +36965,93 @@
                           }
                         }
                       }
+                    },
+                    "ad": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Anúncio ou publicação que trouxe a mensagem (referral da Meta, Twilio, WAHA ou link rastreado do Google). Nulo quando a mensagem não veio de anúncio. Campanha e conjunto só aparecem quando a sincronização de gastos já salvou; sem valores de gasto.",
+                      "properties": {
+                        "platform": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Rede do anúncio (instagram, facebook ou google)",
+                          "example": "instagram"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "ad (anúncio) ou post (publicação)",
+                          "example": "ad"
+                        },
+                        "source_id": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "ID do anúncio na plataforma",
+                          "example": "120000000000000001"
+                        },
+                        "ctwa_clid": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "ID do clique no anúncio (Click to WhatsApp)",
+                          "example": "ARexemplo"
+                        },
+                        "headline": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Título do anúncio"
+                        },
+                        "body": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Texto do anúncio"
+                        },
+                        "media_type": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Tipo de mídia (image ou video)",
+                          "example": "video"
+                        },
+                        "picture_url": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Miniatura ou imagem do anúncio (https)"
+                        },
+                        "video_url": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Link do vídeo do anúncio, quando a Meta envia"
+                        },
+                        "source_url": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Link do anúncio ou da publicação"
+                        },
+                        "ad_name": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Nome do anúncio"
+                        },
+                        "campaign_name": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Nome da campanha"
+                        },
+                        "campaign_id": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "ID da campanha"
+                        },
+                        "adset_name": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Nome do conjunto de anúncios"
+                        },
+                        "adset_id": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "ID do conjunto de anúncios (ou grupo de anúncios do Google)"
+                        }
+                      }
                     }
                   }
                 }
