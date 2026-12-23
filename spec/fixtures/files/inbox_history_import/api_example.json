@@ -1,0 +1,328 @@
+{
+  "_aviso": "Dados inventados (exemplo do contrato da API de exportação). Nenhuma pessoa, telefone ou texto real.",
+  "GET /totais": {
+    "numero": "+552100000001",
+    "contatos": 2,
+    "conversas": 2,
+    "mensagens": 8,
+    "notas": 1,
+    "eventos": 1,
+    "anexos": 1,
+    "anexos_indisponiveis": 1,
+    "excluidos_privacidade": 0,
+    "contado_em": "2026-12-23T13:29:00-03:00"
+  },
+  "GET /conversas": {
+    "itens": [
+      {
+        "id": 900001,
+        "numero": "+552100000001",
+        "situacao": "aberta",
+        "atendente": {
+          "nome": "Atendente Exemplo",
+          "email": "atendente@example.com"
+        },
+        "resolvida_por": null,
+        "etiquetas": [
+          "exemplo"
+        ],
+        "criada_em": "2026-12-01T09:00:00-03:00",
+        "criada_em_deduzida": false,
+        "ultima_atividade_em": "2026-12-01T09:12:00-03:00",
+        "resolvida_em": null,
+        "contato": {
+          "id": 800001,
+          "nome": "Cliente Fictício Um",
+          "telefone": "+5521900000001",
+          "telefone_valido": true,
+          "email": null
+        },
+        "referral": {
+          "source_type": "ad",
+          "source_id": "000000000000001",
+          "source_url": "https://example.com/anuncio",
+          "headline": "Anúncio de exemplo",
+          "body": "Texto do anúncio de exemplo",
+          "media_type": "image",
+          "ctwa_clid": "clid-ficticio"
+        },
+        "origem_chatwoot": []
+      },
+      {
+        "id": 900002,
+        "numero": "+552100000001",
+        "situacao": "resolvida",
+        "atendente": null,
+        "resolvida_por": null,
+        "etiquetas": [],
+        "criada_em": "2026-01-10T14:00:00-03:00",
+        "criada_em_deduzida": true,
+        "ultima_atividade_em": "2026-01-10T14:05:00-03:00",
+        "resolvida_em": "2026-01-10T14:05:00-03:00",
+        "contato": {
+          "id": 800002,
+          "nome": "Cliente Fictício Dois",
+          "telefone": "+5521900000002",
+          "telefone_valido": true,
+          "email": null
+        },
+        "referral": null,
+        "origem_chatwoot": [
+          {
+            "caixa": 48,
+            "conversa": 700001,
+            "contato": 600001
+          }
+        ]
+      }
+    ],
+    "proximo_cursor": null
+  },
+  "GET /conversas/900001/mensagens": {
+    "itens": [
+      {
+        "id": 1000001,
+        "wamid": "wamid.FICTICIO1",
+        "direcao": "entrada",
+        "privada": false,
+        "autor": {
+          "tipo": "cliente",
+          "nome": "Cliente Fictício Um",
+          "email": null
+        },
+        "tipo": "texto",
+        "texto": "Olá, vi o anúncio.",
+        "data": "2026-12-01T09:00:00-03:00",
+        "entrega": null,
+        "entregue_em": null,
+        "lida_em": null,
+        "responde_a": null,
+        "referral": {
+          "source_type": "ad",
+          "source_id": "000000000000001",
+          "source_url": "https://example.com/anuncio",
+          "headline": "Anúncio de exemplo",
+          "body": "Texto do anúncio de exemplo",
+          "media_type": "image",
+          "ctwa_clid": "clid-ficticio"
+        },
+        "modelo": null,
+        "anexos": [],
+        "origem_chatwoot": null
+      },
+      {
+        "id": 1000002,
+        "wamid": null,
+        "direcao": "saida",
+        "privada": false,
+        "autor": {
+          "tipo": "sistema",
+          "nome": null,
+          "email": null
+        },
+        "tipo": "evento",
+        "texto": "Conversa atribuída a Atendente Exemplo",
+        "data": "2026-12-01T09:01:00-03:00",
+        "entrega": null,
+        "entregue_em": null,
+        "lida_em": null,
+        "responde_a": null,
+        "referral": null,
+        "modelo": null,
+        "anexos": [],
+        "origem_chatwoot": null
+      },
+      {
+        "id": 1000003,
+        "wamid": "wamid.FICTICIO3",
+        "direcao": "saida",
+        "privada": false,
+        "autor": {
+          "tipo": "atendente",
+          "nome": "Atendente Exemplo",
+          "email": "atendente@example.com"
+        },
+        "tipo": "texto",
+        "texto": "Bom dia! Como posso ajudar?",
+        "data": "2026-12-01T09:02:00-03:00",
+        "entrega": "lida",
+        "entregue_em": "2026-12-01T09:02:02-03:00",
+        "lida_em": "2026-12-01T09:03:00-03:00",
+        "responde_a": {
+          "id": 1000001,
+          "wamid": "wamid.FICTICIO1"
+        },
+        "referral": null,
+        "modelo": null,
+        "anexos": [],
+        "origem_chatwoot": null
+      },
+      {
+        "id": 1000004,
+        "wamid": null,
+        "direcao": "saida",
+        "privada": true,
+        "autor": {
+          "tipo": "atendente",
+          "nome": "Atendente Exemplo",
+          "email": "atendente@example.com"
+        },
+        "tipo": "texto",
+        "texto": "Nota interna de exemplo.",
+        "data": "2026-12-01T09:05:00-03:00",
+        "entrega": null,
+        "entregue_em": null,
+        "lida_em": null,
+        "responde_a": null,
+        "referral": null,
+        "modelo": null,
+        "anexos": [],
+        "origem_chatwoot": null
+      },
+      {
+        "id": 1000005,
+        "wamid": "wamid.FICTICIO5",
+        "direcao": "entrada",
+        "privada": false,
+        "autor": {
+          "tipo": "cliente",
+          "nome": "Cliente Fictício Um",
+          "email": null
+        },
+        "tipo": "documento",
+        "texto": "Segue o arquivo",
+        "data": "2026-12-01T09:08:00-03:00",
+        "entrega": null,
+        "entregue_em": null,
+        "lida_em": null,
+        "responde_a": null,
+        "referral": null,
+        "modelo": null,
+        "anexos": [
+          {
+            "id": 1000005,
+            "arquivo_id": 500001,
+            "nome": "exemplo.pdf",
+            "mime": "application/pdf",
+            "tamanho": 12345,
+            "disponivel": true,
+            "motivo": null
+          }
+        ],
+        "origem_chatwoot": null
+      },
+      {
+        "id": 1000006,
+        "wamid": "wamid.FICTICIO6",
+        "direcao": "saida",
+        "privada": false,
+        "autor": {
+          "tipo": "automatico",
+          "nome": null,
+          "email": null
+        },
+        "tipo": "modelo",
+        "texto": "Olá, Cliente Fictício Um. Este é um aviso de exemplo.",
+        "data": "2026-12-01T09:12:00-03:00",
+        "entrega": "entregue",
+        "entregue_em": "2026-12-01T09:12:03-03:00",
+        "lida_em": null,
+        "responde_a": null,
+        "referral": null,
+        "modelo": {
+          "nome": "aviso_exemplo",
+          "idioma": "pt_BR",
+          "idioma_deduzido": false,
+          "parametros": [
+            {
+              "componente": "body",
+              "tipo": "text",
+              "nome": null,
+              "valor": "Cliente Fictício Um"
+            }
+          ],
+          "texto_final": "Olá, Cliente Fictício Um. Este é um aviso de exemplo."
+        },
+        "anexos": [],
+        "origem_chatwoot": null
+      }
+    ],
+    "proximo_cursor": null
+  },
+  "GET /conversas/900002/mensagens": {
+    "itens": [
+      {
+        "id": 1000010,
+        "wamid": null,
+        "direcao": "entrada",
+        "privada": false,
+        "autor": {
+          "tipo": "cliente",
+          "nome": "Cliente Fictício Dois",
+          "email": null
+        },
+        "tipo": "imagem",
+        "texto": null,
+        "data": "2026-01-10T14:00:00-03:00",
+        "entrega": null,
+        "entregue_em": null,
+        "lida_em": null,
+        "responde_a": null,
+        "referral": null,
+        "modelo": null,
+        "anexos": [
+          {
+            "id": 1000010,
+            "arquivo_id": null,
+            "nome": "foto-exemplo.jpg",
+            "mime": "image/jpeg",
+            "tamanho": null,
+            "disponivel": false,
+            "motivo": "nao_copiado_na_importacao"
+          }
+        ],
+        "origem_chatwoot": {
+          "caixa": 48,
+          "conversa": 700001,
+          "mensagem": 710001
+        }
+      },
+      {
+        "id": 1000011,
+        "wamid": null,
+        "direcao": "saida",
+        "privada": false,
+        "autor": {
+          "tipo": "atendente",
+          "nome": "Atendente Antigo Exemplo",
+          "email": null
+        },
+        "tipo": "texto",
+        "texto": "Recebido, obrigado!",
+        "data": "2026-01-10T14:05:00-03:00",
+        "entrega": "enviada",
+        "entregue_em": null,
+        "lida_em": null,
+        "responde_a": null,
+        "referral": null,
+        "modelo": null,
+        "anexos": [],
+        "origem_chatwoot": {
+          "caixa": 48,
+          "conversa": 700001,
+          "mensagem": 710002
+        }
+      }
+    ],
+    "proximo_cursor": null
+  },
+  "GET /anexos/1000005/link": {
+    "url": "https://v3.example.com/api/v1/exportacao/inbox/arquivo/EXEMPLO?e=0&s=EXEMPLO",
+    "expira_em": "2026-12-01T09:30:00-03:00"
+  },
+  "GET /anexos/1000010/link (arquivo que não existe)": {
+    "_http": 404,
+    "error": "anexo_indisponivel",
+    "motivo": "nao_copiado_na_importacao"
+  }
+}
