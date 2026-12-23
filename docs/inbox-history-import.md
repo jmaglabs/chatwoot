@@ -26,7 +26,9 @@ Traz para uma caixa do WhatsApp no Chatwoot as conversas antigas de outro sistem
 
 ## Fontes
 
-- **API só leitura** (padrão). Contrato: `GET /totais?numero=`, `GET /conversas?numero=&desde=&cursor=&limite=`, `GET /conversas/:id/mensagens?cursor=&limite=` e `GET /anexos/:id/link`. O link do anexo vale 15 minutos e é pedido de novo se expirar. O importador fica abaixo de 60 chamadas por minuto e 3.000 por hora, e espera o `Retry-After` de um 429. Roda no servidor do Chatwoot: os dados vão direto da API para o banco, sem arquivo intermediário.
+- **API só leitura** (padrão). Contrato: `GET /totais?numero=`, `GET /conversas?numero=&desde=&cursor=&limite=`, `GET /conversas/:id/mensagens?cursor=&limite=` e `GET /anexos/:id/link`. O link do anexo vale 15 minutos e é pedido de novo se expirar. O importador fica abaixo de 60 chamadas por minuto e 3.000 por hora (downloads incluídos) e espera o `Retry-After` de um 429, em segundos ou data, também no download. Os `X-RateLimit-*` mostram outro limite e não são usados para esperar.
+
+  **User-Agent obrigatório:** toda chamada, inclusive o download do link assinado, vai com `User-Agent: ChatwootImportador/1.0` (fixo no código, coberto por teste). Com o padrão do curl ou de uma biblioteca HTTP, ou vazio, o firewall do site bloqueia o endereço do servidor por 30 minutos no site inteiro, e os outros serviços que saem por ele param junto, inclusive a telefonia da UUCAB. Teste manual com curl a partir do servidor: sempre com `-A 'ChatwootImportador/1.0'`. Roda no servidor do Chatwoot: os dados vão direto da API para o banco, sem arquivo intermediário.
 - **Arquivo JSON** (`FILE=`). Só para testes com dados fictícios. O exemplo do contrato está em `spec/fixtures/files/inbox_history_import/api_example.json`.
 
 ## Arquivos do Chatwoot antigo
@@ -95,7 +97,7 @@ Confira:
 
 A nota "Atendente no sistema de origem" é contada em `assignee_notes_created`, fora de `notes_created`, porque não existe na origem.
 
-Anexo: só um 404 com `{"error":"anexo_indisponivel"}` vira aviso sem arquivo. Outro 404, como `nao_encontrado`, conta como falha. Um 401, 403 ou 410 no download pede um link novo uma vez.
+Anexo: só um 404 com `{"error":"anexo_indisponivel"}` vira aviso sem arquivo. Outro 404, como `nao_encontrado`, conta como falha. Um 401, 403 ou 410 no download pede um link novo uma vez. Um 502 (`arquivo_nao_entregue`) ou outro 5xx no download é tentado mais 2 vezes (espera de 2 e 4 s); se repetir, só esse anexo conta como falha (`attachments_failed`) e a importação segue. O arquivo pode ter sido apagado na origem; rodar o mesmo lote de novo tenta só os anexos que faltam.
 
 ## Limites conhecidos
 
