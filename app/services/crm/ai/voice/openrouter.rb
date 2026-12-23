@@ -81,7 +81,7 @@ class Crm::Ai::Voice::Openrouter < Crm::Ai::Voice::Provider
   def voice_names(item)
     speech = Array(item&.dig('output_modalities')).find { |modality| modality.is_a?(Hash) && modality['type'] == 'speech' }
     values = speech&.dig('supported_parameters', 'voice', 'values')
-    Array(values).map(&:to_s).select { |name| VOICE_NAME_FORMAT.match?(name) }.uniq
+    Array(values).map(&:to_s).grep(VOICE_NAME_FORMAT).uniq
   end
 
   def key_header
