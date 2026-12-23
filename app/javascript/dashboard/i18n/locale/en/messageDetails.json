@@ -2,18 +2,26 @@
   "MESSAGE_DETAILS": {
     "MENU": "View message details",
     "TITLE": "Message details",
+    "SUBTITLE": "Status, origin and history of this message",
     "CLOSE": "Close",
     "LOADING": "Loading details…",
     "LOAD_ERROR": "Could not load the details of this message. Try again.",
     "NOT_RECORDED": "Not recorded",
+    "EMPTY": "—",
     "COPY": "Copy",
     "COPIED": "Copied to the clipboard",
+    "SHOW_FULL_ID": "Show the full ID",
+    "SHOW_SHORT_ID": "Shorten the ID",
+    "EXPAND_SECTION": "Open the {section} section",
+    "COLLAPSE_SECTION": "Collapse the {section} section",
     "SECTIONS": {
       "STATUS": "Current status",
       "IDS": "Identification",
       "ORIGIN": "Channel and author",
       "TIMELINE": "Dates",
-      "READ_BY": "Read by teammates"
+      "READ_BY": "Read by teammates",
+      "AD": "Ad",
+      "POST": "Post"
     },
     "STATUS": {
       "SENDING": "Sending",
@@ -93,6 +101,44 @@
       "EDITED": "Edited",
       "DELETED": "Deleted"
     },
-    "READ_BY_HINT": "First time each teammate opened the conversation after this message."
+    "READ_BY_HINT": "First time each teammate opened the conversation after this message.",
+    "AD": {
+      "TITLE_ON": "Came from an ad on {platform}",
+      "TITLE": "Came from an ad",
+      "POST_TITLE_ON": "Came from a post on {platform}",
+      "POST_TITLE": "Came from a post",
+      "OPEN": "Open the ad",
+      "OPEN_POST": "Open the post",
+      "OPEN_VIDEO": "Open the ad video",
+      "NO_HEADLINE": "Ad without a title",
+      "MEDIA_UNAVAILABLE": "Preview unavailable",
+      "NO_CAMPAIGN_HINT": "Campaign and ad set show up once the spend of the ad account has been synced.",
+      "FIELDS": {
+        "PLATFORM": "Placement network",
+        "KIND": "Source type",
+        "MEDIA_TYPE": "Media type",
+        "CAMPAIGN": "Campaign",
+        "ADSET": "Ad set",
+        "AD_NAME": "Ad name",
+        "AD_ID": "Ad ID",
+        "CLICK_ID": "Click ID (ctwa_clid)",
+        "URL": "Ad URL",
+        "BODY": "Ad text",
+        "ID": "ID {id}"
+      },
+      "KINDS": {
+        "AD": "Ad",
+        "POST": "Post"
+      },
+      "MEDIA_TYPES": {
+        "IMAGE": "Image",
+        "VIDEO": "Video"
+      },
+      "PLATFORMS": {
+        "INSTAGRAM": "Instagram",
+        "FACEBOOK": "Facebook",
+        "GOOGLE": "Google"
+      }
+    }
   }
 }

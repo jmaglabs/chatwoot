@@ -66,6 +66,30 @@ const received = {
   ],
 };
 
+// A made-up Instagram ad with a video, its campaign already synced.
+const fromAd = {
+  ...received,
+  id: 503,
+  source_id: 'wamid.HBgNNTUyMjk4ODE5MzA3NRUCABIYIEFDQ0RFQTESTE==',
+  ad: {
+    platform: 'instagram',
+    kind: 'ad',
+    source_id: '120000000000000001',
+    ctwa_clid: 'ARTESTE_clid_0000000000000000000000000000000000_fim',
+    headline: '[TESTE] Fale pelo Zap',
+    body: '[TESTE] Linha 1\nLinha 2',
+    media_type: 'video',
+    picture_url: 'https://example.com/thumb.jpg',
+    video_url: 'https://example.com/video.mp4',
+    source_url: 'https://www.instagram.com/p/TESTE123/',
+    ad_name: '[TESTE] Anúncio',
+    campaign_name: '[TESTE] Campanha',
+    campaign_id: '7001',
+    adset_name: '[TESTE] Conjunto',
+    adset_id: '8001',
+  },
+};
+
 const mounted = [];
 const renderDialog = async () => {
   const wrapper = mount(MessageDetailsDialog, {
@@ -190,6 +214,124 @@ describe('MessageDetailsDialog', () => {
 
     expect(copyTextToClipboard).toHaveBeenCalledWith('wamid.FAKE123');
     expect(useAlert).toHaveBeenCalledWith('Copied to the clipboard');
+  });
+
+  it('shows the ad behind the message, open, with the technical ids closed', async () => {
+    MessageDetailsAPI.get.mockResolvedValue({ data: fromAd });
+    const wrapper = await renderDialog();
+    const section = byTestId(wrapper, 'message-details-ad-section');
+
+    expect(section.attributes('data-open')).toBe('true');
+    expect(section.text()).toContain('Came from an ad on Instagram');
+    expect(byTestId(wrapper, 'message-details-ad-headline').text()).toBe(
+      '[TESTE] Fale pelo Zap'
+    );
+    expect(byTestId(wrapper, 'message-details-ad-body').text()).toBe(
+      '[TESTE] Linha 1\nLinha 2'
+    );
+    expect(section.text()).toContain('Video');
+    expect(byTestId(wrapper, 'message-details-ad-play').exists()).toBe(true);
+    expect(
+      byTestId(wrapper, 'message-details-ad-preview').attributes('href')
+    ).toBe('https://example.com/video.mp4');
+    expect(
+      byTestId(wrapper, 'message-details-ad-url').attributes()
+    ).toMatchObject({
+      href: 'https://www.instagram.com/p/TESTE123/',
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    });
+    expect(byTestId(wrapper, 'message-details-ad-campaign').text()).toContain(
+      '[TESTE] Campanha'
+    );
+    expect(byTestId(wrapper, 'message-details-ad-campaign').text()).toContain(
+      'ID 7001'
+    );
+    expect(byTestId(wrapper, 'message-details-ad-adset').text()).toContain(
+      '[TESTE] Conjunto'
+    );
+    expect(byTestId(wrapper, 'message-details-ad-no-campaign').exists()).toBe(
+      false
+    );
+    expect(
+      byTestId(wrapper, 'message-details-ids-section').attributes('data-open')
+    ).toBe('false');
+  });
+
+  it('shortens long ids, opens them on click and copies the full value', async () => {
+    MessageDetailsAPI.get.mockResolvedValue({ data: fromAd });
+    const wrapper = await renderDialog();
+    const clid = byTestId(wrapper, 'message-details-ad-clid');
+
+    expect(clid.text()).toBe('ARTESTE_clid_0…0000_fim');
+    await clid.trigger('click');
+    expect(clid.text()).toBe(fromAd.ad.ctwa_clid);
+
+    await byTestId(wrapper, 'copy-ad-clid').trigger('click');
+    await byTestId(wrapper, 'copy-ad-id').trigger('click');
+    await flushPromises();
+
+    expect(copyTextToClipboard).toHaveBeenCalledWith(fromAd.ad.ctwa_clid);
+    expect(copyTextToClipboard).toHaveBeenCalledWith('120000000000000001');
+  });
+
+  it('shows a dash and a hint when the campaign was not synced', async () => {
+    MessageDetailsAPI.get.mockResolvedValue({
+      data: {
+        ...fromAd,
+        ad: {
+          ...fromAd.ad,
+          platform: null,
+          media_type: null,
+          picture_url: null,
+          video_url: null,
+          source_url: null,
+          ad_name: null,
+          campaign_name: null,
+          campaign_id: null,
+          adset_name: null,
+          adset_id: null,
+        },
+      },
+    });
+    const wrapper = await renderDialog();
+
+    expect(wrapper.text()).toContain('Came from an ad');
+    expect(byTestId(wrapper, 'message-details-ad-campaign').text()).toContain(
+      '—'
+    );
+    expect(byTestId(wrapper, 'message-details-ad-no-campaign').exists()).toBe(
+      true
+    );
+    expect(byTestId(wrapper, 'message-details-ad-preview').exists()).toBe(
+      false
+    );
+    expect(byTestId(wrapper, 'message-details-ad-url').exists()).toBe(false);
+  });
+
+  it('has no ad section for other messages and keeps the ids open', async () => {
+    const wrapper = await renderDialog();
+
+    expect(byTestId(wrapper, 'message-details-ad-section').exists()).toBe(
+      false
+    );
+    expect(
+      byTestId(wrapper, 'message-details-ids-section').attributes('data-open')
+    ).toBe('true');
+  });
+
+  it('closes and opens a section from its header', async () => {
+    const wrapper = await renderDialog();
+    const toggle = byTestId(wrapper, 'message-details-timeline-section-toggle');
+
+    expect(toggle.attributes('aria-expanded')).toBe('true');
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-expanded')).toBe('false');
+    expect(
+      byTestId(wrapper, 'message-details-timeline-section').attributes(
+        'data-open'
+      )
+    ).toBe('false');
   });
 
   it('shows an error when the details cannot be loaded', async () => {

@@ -1,5 +1,6 @@
 # "Ver detalhes da mensagem": junta o que o Chatwoot sabe de uma mensagem
-# (situação, ids, canal, autor e datas) para o modal do painel.
+# (situação, ids, canal, autor, datas e o anúncio de origem) para o modal do
+# painel.
 #
 # Só usa dados que já existem. Marco que a mensagem já passou mas cujo horário
 # não foi guardado volta com `at: nil` (o painel mostra "não registrado"); marco
@@ -28,7 +29,8 @@ class Messages::DetailsBuilder
       timeline: timeline,
       edited: edited?,
       deleted: deleted?,
-      read_by: read_by
+      read_by: read_by,
+      ad: ad
     }
   end
 
@@ -38,6 +40,10 @@ class Messages::DetailsBuilder
 
   def attrs
     @attrs ||= (message.content_attributes || {}).stringify_keys
+  end
+
+  def ad
+    Messages::AdDetails.new(message).perform
   end
 
   def outgoing?

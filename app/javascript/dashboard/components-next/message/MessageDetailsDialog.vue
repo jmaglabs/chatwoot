@@ -1,15 +1,17 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useAlert } from 'dashboard/composables';
-import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import MessageDetailsAPI from 'dashboard/api/messageDetails';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import MessageDetailsSection from './details/MessageDetailsSection.vue';
+import MessageDetailsRow from './details/MessageDetailsRow.vue';
+import MessageDetailsAd from './details/MessageDetailsAd.vue';
 
 // "Ver detalhes da mensagem": current status (with the platform's error when
-// it failed), ids, channel, author and the dates the server knows. A step the
+// it failed), the ad behind the message (when it came from one), channel,
+// author, the dates the server knows and the technical ids, in sections that
+// open and close. A step the
 // message went through without a saved time shows "Not recorded"; steps that
 // did not happen are not listed. "Read by teammates" lists the first time each
 // agent of the account opened the conversation after the message.
@@ -161,6 +163,14 @@ const timeline = computed(() =>
   }))
 );
 
+// The ad section is open by default; with it, the technical ids start closed.
+const hasAd = computed(() => !!details.value?.ad);
+const adSectionTitle = computed(() =>
+  details.value?.ad?.kind === 'post'
+    ? t('MESSAGE_DETAILS.SECTIONS.POST')
+    : t('MESSAGE_DETAILS.SECTIONS.AD')
+);
+
 const readBy = computed(() =>
   (details.value?.read_by || []).map(reader => ({
     ...reader,
@@ -184,15 +194,6 @@ async function load() {
   }
 }
 
-async function copy(value) {
-  try {
-    await copyTextToClipboard(String(value));
-    useAlert(t('MESSAGE_DETAILS.COPIED'));
-  } catch {
-    // The value stays visible in the dialog.
-  }
-}
-
 function open() {
   details.value = null;
   dialogRef.value?.open();
@@ -206,9 +207,10 @@ defineExpose({ open });
   <Dialog
     ref="dialogRef"
     :title="t('MESSAGE_DETAILS.TITLE')"
+    :description="t('MESSAGE_DETAILS.SUBTITLE')"
     :cancel-button-label="t('MESSAGE_DETAILS.CLOSE')"
     :show-confirm-button="false"
-    width="lg"
+    width="xl"
     overflow-y-auto
     @close="emit('close')"
   >
@@ -220,24 +222,32 @@ defineExpose({ open });
     </p>
     <div
       v-else-if="details"
-      class="flex flex-col min-w-0 gap-4"
+      class="flex flex-col min-w-0 gap-3"
       data-test-id="message-details"
     >
-      <section class="flex flex-col gap-2">
-        <h4 class="m-0 text-xs font-medium uppercase text-n-slate-11">
-          {{ t('MESSAGE_DETAILS.SECTIONS.STATUS') }}
-        </h4>
-        <span
-          class="inline-flex items-center self-start gap-1.5 px-2 py-1 text-sm font-medium rounded-md"
-          :class="statusStyle.class"
-          data-test-id="message-details-status"
-        >
-          <Icon :icon="statusStyle.icon" class="flex-shrink-0 size-4" />
-          {{ statusLabel }}
-        </span>
+      <div class="flex flex-col min-w-0 gap-2">
+        <div class="flex flex-wrap items-center min-w-0 gap-x-3 gap-y-1.5">
+          <span
+            class="inline-flex items-center gap-1.5 px-2 py-1 text-sm font-medium rounded-md"
+            :class="statusStyle.class"
+            data-test-id="message-details-status"
+          >
+            <Icon :icon="statusStyle.icon" class="flex-shrink-0 size-4" />
+            {{ statusLabel }}
+          </span>
+          <span
+            class="min-w-0 text-sm break-words text-n-slate-11"
+            data-test-id="message-details-summary"
+          >
+            {{ channelLabel }}
+            <template v-if="details.channel?.inbox_name">
+              · {{ details.channel.inbox_name }}
+            </template>
+          </span>
+        </div>
         <div
           v-if="details.external_error"
-          class="flex flex-col gap-1 p-2 text-sm rounded-md bg-n-ruby-2 text-n-ruby-11"
+          class="flex flex-col gap-1 p-2.5 text-sm rounded-lg bg-n-ruby-2 text-n-ruby-11"
           data-test-id="message-details-error"
         >
           <span class="text-xs font-medium">
@@ -245,123 +255,57 @@ defineExpose({ open });
           </span>
           <span class="break-words">{{ details.external_error }}</span>
         </div>
-      </section>
+      </div>
 
-      <section class="flex flex-col gap-2">
-        <h4 class="m-0 text-xs font-medium uppercase text-n-slate-11">
-          {{ t('MESSAGE_DETAILS.SECTIONS.IDS') }}
-        </h4>
-        <dl class="flex flex-col gap-2 m-0">
-          <div class="flex items-start justify-between min-w-0 gap-2">
-            <div class="flex flex-col min-w-0">
-              <dt class="text-xs text-n-slate-11">
-                {{ t('MESSAGE_DETAILS.FIELDS.CHATWOOT_ID') }}
-              </dt>
-              <dd class="m-0 text-sm [overflow-wrap:anywhere] text-n-slate-12">
-                <code data-test-id="message-details-id">{{ details.id }}</code>
-              </dd>
-            </div>
-            <Button
-              v-tooltip="t('MESSAGE_DETAILS.COPY')"
-              :aria-label="t('MESSAGE_DETAILS.COPY')"
-              xs
-              ghost
-              slate
-              type="button"
-              icon="i-lucide-copy"
-              class="flex-shrink-0"
-              data-test-id="copy-chatwoot-id"
-              @click="copy(details.id)"
-            />
-          </div>
-          <div
-            v-if="details.source_id"
-            class="flex items-start justify-between min-w-0 gap-2"
-          >
-            <div class="flex flex-col min-w-0">
-              <dt class="text-xs text-n-slate-11">
-                {{ t('MESSAGE_DETAILS.FIELDS.PLATFORM_ID') }}
-              </dt>
-              <dd class="m-0 text-sm [overflow-wrap:anywhere] text-n-slate-12">
-                <code data-test-id="message-details-source-id">
-                  {{ details.source_id }}
-                </code>
-              </dd>
-              <dd class="m-0 text-xs text-n-slate-10">
-                {{ platformIdHint }}
-              </dd>
-            </div>
-            <Button
-              v-tooltip="t('MESSAGE_DETAILS.COPY')"
-              :aria-label="t('MESSAGE_DETAILS.COPY')"
-              xs
-              ghost
-              slate
-              type="button"
-              icon="i-lucide-copy"
-              class="flex-shrink-0"
-              data-test-id="copy-source-id"
-              @click="copy(details.source_id)"
-            />
-          </div>
+      <MessageDetailsSection
+        v-if="hasAd"
+        :title="adSectionTitle"
+        icon="i-lucide-megaphone"
+        test-id="message-details-ad-section"
+      >
+        <MessageDetailsAd :ad="details.ad" />
+      </MessageDetailsSection>
+
+      <MessageDetailsSection
+        :title="t('MESSAGE_DETAILS.SECTIONS.ORIGIN')"
+        icon="i-lucide-inbox"
+        test-id="message-details-origin-section"
+      >
+        <dl class="flex flex-col gap-2.5 m-0">
+          <MessageDetailsRow
+            :label="t('MESSAGE_DETAILS.FIELDS.CHANNEL')"
+            :value="channelLabel"
+          />
+          <MessageDetailsRow
+            :label="t('MESSAGE_DETAILS.FIELDS.INBOX')"
+            :value="details.channel?.inbox_name"
+          />
+          <MessageDetailsRow
+            :label="t('MESSAGE_DETAILS.FIELDS.AUTHOR')"
+            :value="authorLabel"
+            test-id="message-details-author"
+          />
+          <MessageDetailsRow
+            v-if="viaLabel"
+            :label="t('MESSAGE_DETAILS.FIELDS.VIA')"
+            :value="viaLabel"
+          />
         </dl>
-      </section>
+      </MessageDetailsSection>
 
-      <section class="flex flex-col gap-2">
-        <h4 class="m-0 text-xs font-medium uppercase text-n-slate-11">
-          {{ t('MESSAGE_DETAILS.SECTIONS.ORIGIN') }}
-        </h4>
-        <dl class="grid grid-cols-1 gap-2 m-0 sm:grid-cols-2">
-          <div class="flex flex-col min-w-0">
-            <dt class="text-xs text-n-slate-11">
-              {{ t('MESSAGE_DETAILS.FIELDS.CHANNEL') }}
-            </dt>
-            <dd class="m-0 text-sm break-words text-n-slate-12">
-              {{ channelLabel }}
-            </dd>
-          </div>
-          <div class="flex flex-col min-w-0">
-            <dt class="text-xs text-n-slate-11">
-              {{ t('MESSAGE_DETAILS.FIELDS.INBOX') }}
-            </dt>
-            <dd class="m-0 text-sm break-words text-n-slate-12">
-              {{ details.channel?.inbox_name }}
-            </dd>
-          </div>
-          <div class="flex flex-col min-w-0">
-            <dt class="text-xs text-n-slate-11">
-              {{ t('MESSAGE_DETAILS.FIELDS.AUTHOR') }}
-            </dt>
-            <dd
-              class="m-0 text-sm break-words text-n-slate-12"
-              data-test-id="message-details-author"
-            >
-              {{ authorLabel }}
-            </dd>
-          </div>
-          <div v-if="viaLabel" class="flex flex-col min-w-0">
-            <dt class="text-xs text-n-slate-11">
-              {{ t('MESSAGE_DETAILS.FIELDS.VIA') }}
-            </dt>
-            <dd class="m-0 text-sm break-words text-n-slate-12">
-              {{ viaLabel }}
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <section class="flex flex-col gap-2">
-        <h4 class="m-0 text-xs font-medium uppercase text-n-slate-11">
-          {{ t('MESSAGE_DETAILS.SECTIONS.TIMELINE') }}
-        </h4>
+      <MessageDetailsSection
+        :title="t('MESSAGE_DETAILS.SECTIONS.TIMELINE')"
+        icon="i-lucide-calendar-clock"
+        test-id="message-details-timeline-section"
+      >
         <ol
-          class="flex flex-col gap-0 p-0 m-0 list-none border rounded-lg border-n-weak"
+          class="flex flex-col gap-0 p-0 m-0 list-none"
           data-test-id="message-details-timeline"
         >
           <li
             v-for="step in timeline"
             :key="step.key"
-            class="flex items-center gap-3 px-3 py-2 border-b border-n-weak last:border-b-0"
+            class="flex items-center gap-3 py-2 border-b border-n-weak last:border-b-0 first:pt-0 last:pb-0"
           >
             <Icon
               :icon="step.icon"
@@ -380,30 +324,32 @@ defineExpose({ open });
             </div>
           </li>
         </ol>
-      </section>
+      </MessageDetailsSection>
 
-      <section
+      <MessageDetailsSection
         v-if="Array.isArray(details.read_by)"
-        class="flex flex-col gap-2"
-        data-test-id="message-details-read-by"
+        :title="t('MESSAGE_DETAILS.SECTIONS.READ_BY')"
+        icon="i-lucide-user-check"
+        test-id="message-details-read-by"
       >
-        <h4 class="m-0 text-xs font-medium uppercase text-n-slate-11">
-          {{ t('MESSAGE_DETAILS.SECTIONS.READ_BY') }}
-        </h4>
+        <template v-if="readBy.length" #badge>
+          <span
+            class="px-1.5 text-xs font-medium rounded-md tabular-nums bg-n-alpha-2 text-n-slate-11"
+          >
+            {{ readBy.length }}
+          </span>
+        </template>
         <p class="m-0 text-xs text-n-slate-10">
           {{ t('MESSAGE_DETAILS.READ_BY_HINT') }}
         </p>
-        <ul
-          v-if="readBy.length"
-          class="flex flex-col gap-0 p-0 m-0 list-none border rounded-lg border-n-weak"
-        >
+        <ul v-if="readBy.length" class="flex flex-col gap-0 p-0 m-0 list-none">
           <li
             v-for="reader in readBy"
             :key="reader.id"
-            class="flex items-center gap-3 px-3 py-2 border-b border-n-weak last:border-b-0"
+            class="flex items-center gap-3 py-2 border-b border-n-weak last:border-b-0 last:pb-0"
           >
             <Icon
-              icon="i-lucide-user-check"
+              icon="i-lucide-user"
               class="flex-shrink-0 size-4 text-n-slate-11"
             />
             <div
@@ -421,7 +367,33 @@ defineExpose({ open });
         <p v-else class="m-0 text-sm italic text-n-slate-10">
           {{ t('MESSAGE_DETAILS.NOT_RECORDED') }}
         </p>
-      </section>
+      </MessageDetailsSection>
+
+      <MessageDetailsSection
+        :title="t('MESSAGE_DETAILS.SECTIONS.IDS')"
+        icon="i-lucide-fingerprint"
+        :default-open="!hasAd"
+        test-id="message-details-ids-section"
+      >
+        <dl class="flex flex-col gap-2.5 m-0">
+          <MessageDetailsRow
+            :label="t('MESSAGE_DETAILS.FIELDS.CHATWOOT_ID')"
+            :value="details.id"
+            copy
+            test-id="message-details-id"
+            copy-test-id="copy-chatwoot-id"
+          />
+          <MessageDetailsRow
+            v-if="details.source_id"
+            :label="t('MESSAGE_DETAILS.FIELDS.PLATFORM_ID')"
+            :value="details.source_id"
+            :hint="platformIdHint"
+            copy
+            test-id="message-details-source-id"
+            copy-test-id="copy-source-id"
+          />
+        </dl>
+      </MessageDetailsSection>
     </div>
   </Dialog>
 </template>
