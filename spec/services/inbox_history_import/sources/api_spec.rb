@@ -1,0 +1,123 @@
+require 'rails_helper'
+
+# The fixture is the fictitious example of the API contract (no real person, phone or text).
+RSpec.describe InboxHistoryImport::Sources::Api do
+  let(:base) { 'https://v3.example.com/api/v1/exportacao/inbox' }
+  let(:example) { JSON.parse(Rails.root.join('spec/fixtures/files/inbox_history_import/api_example.json').read) }
+  let(:waits) { [] }
+  let(:now) { [Time.zone.parse('2026-12-23T12:00:00Z')] }
+  let(:api) do
+    described_class.new(base_url: base, token: 'token-teste', phone_number: '+552100000001',
+                        sleeper: lambda { |seconds|
+                          waits << seconds
+                          now[0] += seconds
+                        },
+                        clock: -> { now[0] })
+  end
+  let(:headers) { { 'Content-Type' => 'application/json' } }
+
+  before do
+    allow(Resolv).to receive(:getaddresses).and_call_original
+    allow(Resolv).to receive(:getaddresses).with('v3.example.com').and_return(['93.184.216.34'])
+  end
+
+  def stub_json(path, body, query: hash_including({}))
+    stub_request(:get, "#{base}#{path}").with(query: query, headers: { 'Authorization' => 'Bearer token-teste' })
+                                        .to_return(status: 200, body: body.to_json, headers: headers)
+  end
+
+  def stub_example
+    stub_json('/totais', example['GET /totais'], query: { numero: '+552100000001' })
+    stub_json('/conversas', example['GET /conversas'], query: { numero: '+552100000001', limite: '50' })
+    %w[900001 900002].each { |id| stub_json("/conversas/#{id}/mensagens", example["GET /conversas/#{id}/mensagens"]) }
+    stub_json('/anexos/1000005/link', example['GET /anexos/1000005/link'])
+    stub_request(:get, %r{\A#{base}/arquivo/EXEMPLO}o).to_return(status: 200, body: '%PDF-1.4 teste',
+                                                                 headers: { 'Content-Type' => 'application/pdf' })
+  end
+
+  it 'reads totals, conversations and messages through the cursors' do
+    first_page = { 'itens' => example['GET /conversas']['itens'].take(1), 'proximo_cursor' => 'c2' }
+    last_page = { 'itens' => example['GET /conversas']['itens'].drop(1), 'proximo_cursor' => nil }
+    stub_json('/conversas', first_page, query: { numero: '+552100000001', limite: '50' })
+    stub_json('/conversas', last_page, query: { numero: '+552100000001', limite: '50', cursor: 'c2' })
+    stub_json('/totais', example['GET /totais'], query: { numero: '+552100000001' })
+    stub_json('/conversas/900001/mensagens', example['GET /conversas/900001/mensagens'])
+
+    ids = []
+    api.each_conversation { |item| ids << item['id'] }
+
+    expect(ids).to eq([900_001, 900_002])
+    expect(api.totals['mensagens']).to eq(8)
+    expect(api.messages(900_001).size).to eq(6)
+  end
+
+  it 'waits what Retry-After asks on 429' do
+    stub_request(:get, "#{base}/totais").with(query: hash_including({}))
+                                        .to_return({ status: 429, headers: { 'Retry-After' => '7' } },
+                                                   { status: 200, body: { mensagens: 1 }.to_json, headers: headers })
+
+    expect(api.totals).to eq('mensagens' => 1)
+    expect(waits).to eq([7])
+  end
+
+  it 'keeps under 60 calls a minute' do
+    stub_json('/totais', { mensagens: 1 })
+
+    61.times { api.send(:get_json, '/totais') }
+
+    expect(waits.size).to eq(1)
+    expect(waits.first).to be_within(0.01).of(60)
+  end
+
+  it 'asks a new link when the signed one has expired' do
+    stub_json('/anexos/1000005/link', example['GET /anexos/1000005/link'])
+    stub_request(:get, %r{\A#{base}/arquivo/EXEMPLO}o)
+      .to_return({ status: 403 }, { status: 200, body: '%PDF-1.4 teste', headers: { 'Content-Type' => 'application/pdf' } })
+
+    body = nil
+    api.open_attachment({ external_id: '1000005', filename: 'exemplo.pdf' }) { |io, _type, _name| body = io.read }
+
+    expect(body).to eq('%PDF-1.4 teste')
+    expect(a_request(:get, "#{base}/anexos/1000005/link")).to have_been_made.twice
+  end
+
+  it 'reports a file the source no longer has' do
+    body = example.values.last.except('_http') # _http is a note of the example, not part of the answer
+    stub_request(:get, "#{base}/anexos/1000010/link").to_return(status: 404, body: body.to_json, headers: headers)
+
+    expect { api.open_attachment({ external_id: '1000010' }) { nil } }.to raise_error(InboxHistoryImport::AttachmentUnavailable)
+  end
+
+  it 'asks a new link when the download answers 401 and refuses an id of another number' do
+    stub_json('/anexos/1000005/link', example['GET /anexos/1000005/link'])
+    stub_request(:get, %r{\A#{base}/arquivo/EXEMPLO}o)
+      .to_return({ status: 401 }, { status: 200, body: '%PDF-1.4 teste', headers: { 'Content-Type' => 'application/pdf' } })
+    stub_request(:get, "#{base}/anexos/999/link").to_return(status: 404, body: { error: 'nao_encontrado' }.to_json, headers: headers)
+
+    body = nil
+    api.open_attachment({ external_id: '1000005' }) { |io, _type, _name| body = io.read }
+
+    expect(body).to eq('%PDF-1.4 teste')
+    expect { api.open_attachment({ external_id: '999' }) { nil } }.to raise_error(SafeFetch::HttpError)
+  end
+
+  it 'imports the example of the contract into a WhatsApp inbox' do
+    stub_example
+    account = create(:account)
+    create(:user, account: account, email: 'atendente@example.com', name: 'Atendente Exemplo')
+    channel = create(:channel_whatsapp, account: account, phone_number: '+552100000001', provider: 'whatsapp_cloud',
+                                        sync_templates: false, validate_provider_config: false)
+
+    importer = InboxHistoryImport::Importer.new(account: account, inbox: channel.inbox, source: api, batch: 'exemplo-1')
+    stats = importer.perform
+
+    expect(stats).to include(conversations_created: 2, messages_created: 8, notes_created: 1, activities_created: 1,
+                             attachments_imported: 1, attachments_unavailable: 1, conversations_failed: 0)
+    check = importer.reconciliation(api.totals)
+    expect(check['origem_x_lido'].values).to all(satisfy { |item| item['origem'] == item['lido'] })
+    expect(check['lido_x_tratado']['confere']).to be(true)
+    pdf = channel.inbox.messages.find_by!(source_id: 'wamid.FICTICIO5').attachments.first
+    expect(pdf.file_type).to eq('file')
+    expect(pdf.file.download).to eq('%PDF-1.4 teste')
+  end
+end
