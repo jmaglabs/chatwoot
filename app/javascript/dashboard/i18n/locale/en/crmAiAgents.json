@@ -502,6 +502,31 @@
       "SAMPLE_SAVE_FIRST": "Save the agent to play a sample.",
       "SAMPLE_ERROR": "Could not create the sample. {reason}",
       "SAMPLE_PLAYER": "Voice sample"
+    },
+    "MEDIA_CREATION": {
+      "TITLE": "Images and videos",
+      "HELP": "The agent creates an image or a video when the customer asks and sends it in the conversation. It uses the OpenRouter key, and the cost of each one shows in AI usage.",
+      "MODES": {
+        "OFF": "Does not create images or videos",
+        "IMAGES": "Creates images",
+        "IMAGES_AND_VIDEOS": "Creates images and videos"
+      },
+      "IMAGE_MODEL": "Image model",
+      "VIDEO_MODEL": "Video model",
+      "CHOOSE_MODEL": "Choose a model",
+      "MODEL_REQUIRED": "Choose the model to be able to save.",
+      "SAVED_MODEL": "{model} (not in the OpenRouter list)",
+      "LOADING": "Loading the OpenRouter models…",
+      "LOAD_ERROR": "Could not load the OpenRouter models.",
+      "RETRY": "Try again",
+      "VIDEO_PRICE": "{name} · US$ {price} per second",
+      "IMAGE_COST": "OpenRouter does not tell the image price beforehand. The real cost of each image shows in AI usage.",
+      "VIDEO_COST": "{seconds} s video: about US$ {cost}.",
+      "VIDEO_COST_RANGE": "{seconds} s video: from US$ {cost} to US$ {max}, depending on the quality.",
+      "VIDEO_WARNING": "Video is paid, costs more than an image and takes a few minutes to be ready. The agent tells the customer and sends the video when it arrives.",
+      "LIMITS": "Limits: 1 image per answer, 5 images and 1 video per conversation. In Test, nothing is created or charged.",
+      "NO_KEY": "To create images and videos, add and turn on the OpenRouter key in Integrations. Without it, the agent answers in text only.",
+      "LINK": "Open Integrations"
     }
   },
   "CRM_ALERTS": {

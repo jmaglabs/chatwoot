@@ -801,7 +801,7 @@
       },
       "SERVICES": {
         "OPENROUTER": {
-          "CARD": "One key for hundreds of AI models, image reading, audio transcription and ElevenLabs voices.",
+          "CARD": "One key for hundreds of AI models, image reading, audio transcription, ElevenLabs voices and image and video creation.",
           "PAGE": "The OpenRouter key of this account, used everywhere: AI agents, AI team, AI features, images, audios and voices. It is stored encrypted and only its end is shown."
         }
       }

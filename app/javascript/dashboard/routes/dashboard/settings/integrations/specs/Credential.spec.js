@@ -442,25 +442,26 @@ describe('Integrações > key of one service', () => {
       });
     });
 
-    it('names everything that uses the key: agents, AI without agents and voices', async () => {
+    it('names everything that uses the key: agents, AI without agents, voices, images and videos', async () => {
       const wrapper = await mountPage(
         withOpenrouter({
           enabled: true,
           agentless: true,
           agents: [{ id: 1, name: 'Luna' }],
           voice_agents: [{ id: 2, name: 'Sol' }],
+          media_agents: [{ id: 3, name: 'Arte' }],
         }),
         { service: 'openrouter' }
       );
 
       expect(get(wrapper, 'ai-voice-used-by').text()).toBe(
-        'CRM_AI.PROVIDER.USED_BY | Luna, CRM_AI.AGENTLESS.TITLE, CRM_AI.OPENROUTER.VOICE_OF | Sol'
+        'CRM_AI.PROVIDER.USED_BY | Luna, CRM_AI.AGENTLESS.TITLE, CRM_AI.OPENROUTER.VOICE_OF | Sol, CRM_AI.OPENROUTER.MEDIA_OF | Arte'
       );
       expect(has(wrapper, 'ai-voice-off')).toBe(false);
 
       await click(wrapper, 'ai-voice-remove');
       expect(get(wrapper, 'ai-voice-confirm-remove').text()).toContain(
-        'CRM_AI.OPENROUTER.CONFIRM_REMOVE_USED | Luna, CRM_AI.AGENTLESS.TITLE, CRM_AI.OPENROUTER.VOICE_OF | Sol'
+        'CRM_AI.OPENROUTER.CONFIRM_REMOVE_USED | Luna, CRM_AI.AGENTLESS.TITLE, CRM_AI.OPENROUTER.VOICE_OF | Sol, CRM_AI.OPENROUTER.MEDIA_OF | Arte'
       );
     });
 

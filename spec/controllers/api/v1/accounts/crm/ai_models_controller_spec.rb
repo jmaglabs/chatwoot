@@ -37,10 +37,29 @@ RSpec.describe 'CRM AI models API', type: :request do
     expect(response.parsed_body).to eq('models' => [], 'error_code' => 'unavailable')
   end
 
-  it 'answers not found for another provider' do
+  it 'answers not found for another provider or kind' do
     get path, params: { provider: 'openai' }, headers: admin.create_new_auth_token
-
     expect(response).to have_http_status(:not_found)
+
+    get path, params: { provider: 'openrouter', kind: 'music' }, headers: admin.create_new_auth_token
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it 'lists the models that create images and videos, the videos with their price per second, without a key' do
+    images = stub_request(:get, 'https://openrouter.ai/api/v1/images/models')
+             .to_return(status: 200, body: { data: [{ id: 'acme/pintor', name: 'Acme Pintor', supported_parameters: %w[aspect_ratio] }] }.to_json)
+    stub_request(:get, 'https://openrouter.ai/api/v1/videos/models')
+      .to_return(status: 200, body: { data: [{ id: 'acme/filme', name: 'Acme Filme', supported_durations: [4, 8],
+                                               supported_aspect_ratios: ['16:9'], pricing_skus: { duration_seconds: '0.25' } }] }.to_json)
+
+    get path, params: { provider: 'openrouter', kind: 'image' }, headers: admin.create_new_auth_token
+    expect(response.parsed_body).to eq('models' => [{ 'id' => 'acme/pintor', 'name' => 'Acme Pintor', 'shapes' => %w[square landscape portrait],
+                                                      'output_format' => false }], 'error_code' => nil)
+    expect(images.with { |req| !req.headers.key?('Authorization') }).to have_been_made.once
+
+    get path, params: { provider: 'openrouter', kind: 'video' }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['models']).to eq([{ 'id' => 'acme/filme', 'name' => 'Acme Filme', 'shapes' => ['landscape'], 'durations' => [4, 8],
+                                                    'price_per_second' => 0.25, 'max_price_per_second' => 0.25 }])
   end
 
   it 'is for administrators of the account, with the module on' do

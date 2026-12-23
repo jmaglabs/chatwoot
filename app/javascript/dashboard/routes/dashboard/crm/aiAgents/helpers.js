@@ -46,6 +46,13 @@ export const WEB_SEARCH_CHOICES = ['account', 'on', 'off'];
 // or always. Speed 1 is saved as null (normal).
 export const VOICE_MODES = ['off', 'when_audio', 'always'];
 export const VOICE_SPEEDS = [0.7, 0.8, 0.9, 1, 1.1, 1.2];
+
+// Imagens e vídeos (Crm::Ai::MediaCreation): off by default; each mode needs
+// its OpenRouter model.
+export const MEDIA_MODES = ['off', 'images', 'images_and_videos'];
+export const createsImages = mode =>
+  ['images', 'images_and_videos'].includes(mode);
+export const createsVideos = mode => mode === 'images_and_videos';
 // One voice service of the CRM AI settings endpoint: its default voice (null:
 // the agent must choose one) and whether it has a speed setting.
 export const voiceProviderInfo = (aiSettings, id) =>
@@ -225,6 +232,9 @@ export const emptyAgent = () => ({
   voice_provider: '',
   voice_id: '',
   voice_speed: 1,
+  media_creation: 'off',
+  image_model: '',
+  video_model: '',
 });
 
 export const formFromAgent = agent => ({
@@ -279,6 +289,15 @@ const voiceChoice = form => {
   };
 };
 
+// The models stay saved when it is turned off, like the voice.
+const mediaChoice = form => ({
+  media_creation: MEDIA_MODES.includes(form.media_creation)
+    ? form.media_creation
+    : 'off',
+  image_model: (form.image_model || '').trim() || null,
+  video_model: (form.video_model || '').trim() || null,
+});
+
 // What a draft, a version and a test hold. The on/off switch is not part of it,
 // and the inboxes and the reply limit are in the settings of each inbox.
 export const buildConfig = form => ({
@@ -311,6 +330,7 @@ export const buildConfig = form => ({
     : 'account',
   web_search_provider: form.web_search_provider || null,
   ...voiceChoice(form),
+  ...mediaChoice(form),
 });
 
 // A new agent starts with the provider and model the account chose as

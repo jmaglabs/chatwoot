@@ -45,7 +45,9 @@
       "VOICE_CALL_TEST": "Voice tests in the browser",
       "VOICE_REPLY": "Audio replies",
       "VOICE_SAMPLE": "Voice samples",
-      "AI_TEAM": "AI team"
+      "AI_TEAM": "AI team",
+      "IMAGE_CREATION": "Images created by AI",
+      "VIDEO_CREATION": "Videos created by AI"
     },
     "USAGE": {
       "TITLE": "Recent usage",
@@ -285,7 +287,7 @@
           "ELEVENLABS": "Create the key in the ElevenLabs dashboard, under API Keys.",
           "INWORLD": "In the Inworld portal, under API Keys, copy the key in the Basic (Base64) format.",
           "DEEPGRAM": "In the Deepgram console, under API Keys, create a key and copy it.",
-          "OPENROUTER": "On openrouter.ai, under Keys, create a key and copy it. The same key serves the AI models, image reading, audio transcription and the ElevenLabs voices."
+          "OPENROUTER": "On openrouter.ai, under Keys, create a key and copy it. The same key serves the AI models, image reading, audio transcription, the ElevenLabs voices and image and video creation."
         }
       },
       "ERRORS": {
@@ -301,8 +303,9 @@
       }
     },
     "OPENROUTER": {
-      "UNLOCKS": "One key for everything: AI models of the agents and the AI team, the account's AI features, image reading, audio transcription and ElevenLabs voices. The cost shows in Costs and usage.",
+      "UNLOCKS": "One key for everything: AI models of the agents and the AI team, the account's AI features, image reading, audio transcription, ElevenLabs voices and image and video creation by the agents. The cost shows in Costs and usage.",
       "VOICE_OF": "{name} (voice)",
+      "MEDIA_OF": "{name} (images and videos)",
       "OFF": "Turned off: nothing uses OpenRouter (agents, AI features, audios and voices) until you turn it on again.",
       "CONFIRM_REMOVE": "Remove the OpenRouter key? Everything that uses OpenRouter stops until you add the key again.",
       "CONFIRM_REMOVE_USED": "Remove the OpenRouter key? These stop using OpenRouter until you add the key again: {names}. Nothing moves to another provider on its own."

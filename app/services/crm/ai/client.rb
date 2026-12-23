@@ -31,7 +31,7 @@ class Crm::Ai::Client
   ROLES = %w[system user assistant].freeze
   # What answers, routes or reads the customer on its own. Help for the team
   # (reply suggestion, summary, transcription, label suggestion...) is not here.
-  CUSTOMER_FEATURES = %w[agent router faq_answer classify_reply voice_reply voice_call web_search].freeze
+  CUSTOMER_FEATURES = %w[agent router faq_answer classify_reply voice_reply voice_call web_search image_creation video_creation].freeze
   BLOCKED_STATUSES = {
     disabled: 'blocked_disabled', over_budget: 'blocked_budget', provider_missing: 'blocked_provider'
   }.freeze

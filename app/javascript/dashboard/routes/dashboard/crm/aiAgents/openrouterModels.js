@@ -16,9 +16,25 @@ export const loadOpenrouterModels = () => {
   return loading;
 };
 
+// The OpenRouter models that create images or videos ('image' or 'video'),
+// read once per page like the chat models.
+const mediaLoading = {};
+export const loadOpenrouterMediaModels = kind => {
+  mediaLoading[kind] =
+    mediaLoading[kind] ||
+    CrmAiAPI.getModels('openrouter', kind)
+      .then(({ data }) => (Array.isArray(data?.models) ? data.models : []))
+      .catch(error => {
+        delete mediaLoading[kind];
+        throw error;
+      });
+  return mediaLoading[kind];
+};
+
 // For the specs.
 export const forgetOpenrouterModels = () => {
   loading = null;
+  Object.keys(mediaLoading).forEach(kind => delete mediaLoading[kind]);
 };
 
 // "gpt luna" finds "openai/gpt-6-luna": every word in the id or the name.

@@ -35,6 +35,10 @@ json.voice_reply agent.voice_reply
 json.voice_provider agent.voice_provider
 json.voice_id agent.voice_id
 json.voice_speed agent.voice_speed&.to_f
+# Imagens e vídeos: off, images or images_and_videos, with the OpenRouter models (Crm::Ai::MediaCreation).
+json.media_creation agent.media_creation
+json.image_model agent.image_model
+json.video_model agent.video_model
 json.agent_bot_id agent.agent_bot_id
 json.inboxes agent.inboxes.sort_by(&:id) do |inbox|
   json.id inbox.id
