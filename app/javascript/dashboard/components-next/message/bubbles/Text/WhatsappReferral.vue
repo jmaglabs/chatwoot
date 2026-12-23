@@ -11,10 +11,14 @@ import {
 // Card of the Click to WhatsApp ad (or post) the customer answered, shown at
 // the top of the bubble of the message of the click. The data is the
 // `referral` that the WhatsApp Cloud API, Twilio and WAHA put in the message
-// content attributes, or the tracked link of a Google ad. A neutral surface
-// with a small "Ad · Instagram" tag, the picture (it opens the ad), the
-// headline, up to three lines of the text and "See ad details", which opens
-// the Ad section of the message details.
+// content attributes, or the tracked link of a Google ad. A neutral surface as
+// wide as the bubble: the picture across the whole card in its own shape (it
+// opens the ad; a tall one is cut in the middle to a square), a small "Ad · Instagram"
+// tag, the headline, up to three lines of the text and "See ad details",
+// which opens the Ad section of the message details. For the width of the
+// bubble the card counts as 20rem (contain-intrinsic-inline-size), so a long
+// ad text does not stretch the bubble and a short customer text does not
+// squeeze the card; on a narrow screen it shrinks with the bubble.
 const props = defineProps({
   referral: { type: Object, required: true },
   canShowDetails: { type: Boolean, default: false },
@@ -121,10 +125,36 @@ watch(
 
 <template>
   <div
-    class="mb-3 overflow-hidden border rounded-lg w-80 max-w-full border-n-weak bg-n-solid-1 text-n-slate-12"
+    class="mb-3 overflow-hidden border rounded-lg w-full [contain:inline-size] [contain-intrinsic-inline-size:20rem] border-n-weak bg-n-solid-1 text-n-slate-12"
     data-testid="whatsapp-referral"
     @click.stop
   >
+    <component
+      :is="sourceUrl ? 'a' : 'div'"
+      v-if="imageUrl && !hasMediaError"
+      v-bind="mediaLinkAttrs"
+      class="relative block w-full bg-n-alpha-2 [container-type:inline-size]"
+      data-testid="whatsapp-referral-media"
+    >
+      <img
+        :src="imageUrl"
+        :alt="referral.headline || title"
+        class="block object-cover w-full h-auto max-h-[100cqw]"
+        loading="lazy"
+        @error="hasMediaError = true"
+      />
+      <span
+        v-if="isVideo"
+        class="absolute inset-0 flex items-center justify-center pointer-events-none"
+        data-testid="whatsapp-referral-play"
+      >
+        <span
+          class="flex items-center justify-center rounded-full size-10 bg-[rgba(0,0,0,0.55)]"
+        >
+          <Icon icon="i-lucide-play" class="text-white size-5 ms-0.5" />
+        </span>
+      </span>
+    </component>
     <div class="flex flex-col gap-2 p-2.5">
       <span
         class="inline-flex items-center self-start max-w-full gap-1.5 px-1.5 py-0.5 text-xs font-medium leading-4 rounded-md bg-n-alpha-2 text-n-slate-11"
@@ -135,40 +165,16 @@ watch(
         <Icon :icon="platformIcon" class="size-3.5 shrink-0" />
         <span class="min-w-0 break-words">{{ badge }}</span>
       </span>
-      <div
+      <p
         v-if="imageUrl && hasMediaError"
-        class="flex flex-col items-center justify-center w-full h-24 gap-1 text-xs rounded-md bg-n-alpha-2 text-n-slate-11"
+        class="flex items-center gap-1.5 mb-0 text-xs text-n-slate-11"
         data-testid="whatsapp-referral-media-empty"
       >
-        <Icon icon="i-lucide-image-off" class="size-5" />
-        <span>{{ t('CONVERSATION.WHATSAPP_REFERRAL.MEDIA_UNAVAILABLE') }}</span>
-      </div>
-      <component
-        :is="sourceUrl ? 'a' : 'div'"
-        v-else-if="imageUrl"
-        v-bind="mediaLinkAttrs"
-        class="relative block overflow-hidden rounded-md bg-n-alpha-2"
-        data-testid="whatsapp-referral-media"
-      >
-        <img
-          :src="imageUrl"
-          :alt="referral.headline || title"
-          class="block object-contain w-full h-auto max-h-56"
-          loading="lazy"
-          @error="hasMediaError = true"
-        />
-        <span
-          v-if="isVideo"
-          class="absolute inset-0 flex items-center justify-center pointer-events-none"
-          data-testid="whatsapp-referral-play"
-        >
-          <span
-            class="flex items-center justify-center rounded-full size-10 bg-[rgba(0,0,0,0.55)]"
-          >
-            <Icon icon="i-lucide-play" class="text-white size-5 ms-0.5" />
-          </span>
+        <Icon icon="i-lucide-image-off" class="size-3.5 shrink-0" />
+        <span class="min-w-0 break-words">
+          {{ t('CONVERSATION.WHATSAPP_REFERRAL.MEDIA_UNAVAILABLE') }}
         </span>
-      </component>
+      </p>
       <p
         v-if="referral.headline"
         class="mb-0 text-sm font-semibold leading-5 break-words line-clamp-2 text-n-slate-12"
