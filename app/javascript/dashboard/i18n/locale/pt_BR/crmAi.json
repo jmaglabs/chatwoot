@@ -140,7 +140,21 @@
       "MODEL_PLACEHOLDER": "Escolha o modelo",
       "MODEL_HELP": "Modelos maiores costumam responder melhor e custar mais.",
       "MODEL_ADDRESS_PLACEHOLDER": "Nome do modelo",
-      "MODEL_ADDRESS_HELP": "A key deste provedor usa um endereço próprio: escreva o nome do modelo como ele aparece lá."
+      "MODEL_ADDRESS_HELP": "A key deste provedor usa um endereço próprio: escreva o nome do modelo como ele aparece lá.",
+      "OPENROUTER": {
+        "HELP": "A OpenRouter dá acesso a centenas de modelos com a mesma key. Preço em dólar por 1 milhão de tokens: entrada é o que o agente lê, saída é o que ele escreve.",
+        "LOADING": "Carregando os modelos da OpenRouter…",
+        "LOAD_ERROR": "Não foi possível carregar a lista de modelos da OpenRouter agora. Escreva o ID do modelo como aparece em openrouter.ai/models.",
+        "ID_PLACEHOLDER": "Ex.: openai/gpt-6-luna",
+        "SEARCH": "Buscar modelo",
+        "SEARCH_PLACEHOLDER": "Buscar (ex.: claude, gemini)",
+        "PRICE": "Entrada {input} · Saída {output} por 1 milhão de tokens",
+        "FREE": "grátis",
+        "IMAGES": "lê imagens",
+        "NO_TOOLS": "sem ferramentas",
+        "NO_MATCH": "Nenhum modelo encontrado. Tente outra busca.",
+        "MORE": "Mostrando {shown} de {total} modelos. Refine a busca para ver outros."
+      }
     },
     "AGENTLESS": {
       "TITLE": "IA da Equipe de IA e das funções sem agente",
@@ -271,7 +285,7 @@
           "ELEVENLABS": "Crie a key no painel da ElevenLabs, em API Keys.",
           "INWORLD": "No portal da Inworld, em API Keys, copie a key no formato Basic (Base64).",
           "DEEPGRAM": "No console da Deepgram, em API Keys, crie uma key e copie.",
-          "OPENROUTER": "Em openrouter.ai, em Keys, crie uma key e copie. A mesma key lê com as vozes ElevenLabs da OpenRouter."
+          "OPENROUTER": "Em openrouter.ai, em Keys, crie uma key e copie. A mesma key serve para os modelos de IA, a leitura de imagens, a transcrição de áudios e as vozes ElevenLabs."
         }
       },
       "ERRORS": {
@@ -285,6 +299,13 @@
         "AUDIO_FORMAT": "O serviço de voz não devolveu um áudio válido.",
         "VOICE_INVALID": "Escolha uma voz e uma velocidade da lista."
       }
+    },
+    "OPENROUTER": {
+      "UNLOCKS": "Uma key para tudo: modelos de IA dos agentes e da Equipe de IA, funções de IA da conta, leitura de imagens, transcrição de áudios e vozes ElevenLabs. O custo aparece em Custos e uso.",
+      "VOICE_OF": "{name} (voz)",
+      "OFF": "Desligada: nada usa a OpenRouter (agentes, funções de IA, áudios e vozes) até você ligar de novo.",
+      "CONFIRM_REMOVE": "Remover a key da OpenRouter? Tudo que usa a OpenRouter para até você cadastrar a key de novo.",
+      "CONFIRM_REMOVE_USED": "Remover a key da OpenRouter? Param de usar a OpenRouter até você cadastrar a key de novo: {names}. Nada muda sozinho para outro provedor."
     }
   }
 }

@@ -1,7 +1,8 @@
 # Checks a provider and model chosen for an AI agent or for AI without an agent:
 # both are required, the account must have a key of that provider, and the model
 # must not belong to another one (it would fail on every reply). A key with its
-# own API address may serve any model, so there only the format is checked.
+# own API address may serve any model, so there only the format is checked. An
+# OpenRouter model is "maker/model" and needs the OpenRouter key turned on.
 #
 #   Crm::Ai::ProviderChoice.new(account, 'openai', 'gpt-6-luna').errors # => { provider: :provider_without_key }
 class Crm::Ai::ProviderChoice
@@ -27,7 +28,7 @@ class Crm::Ai::ProviderChoice
 
   def model_error
     return :model_blank if @model.blank?
-    return :model_invalid unless @model.match?(Crm::Ai::AccountProvider::MODEL_FORMAT)
+    return :model_invalid unless Crm::Ai::AccountProvider.valid_model?(@provider, @model)
 
     :model_of_other_provider if key && key.api_base_url.blank? && other_provider?
   end
@@ -40,6 +41,6 @@ class Crm::Ai::ProviderChoice
   def key
     return @key if defined?(@key)
 
-    @key = @account && CrmAiProviderKey.for(@account, @provider)
+    @key = @account && Crm::Ai::AccountProvider.key_for(@account, @provider)
   end
 end

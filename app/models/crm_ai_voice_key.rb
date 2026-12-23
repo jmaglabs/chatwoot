@@ -15,6 +15,9 @@
 # The account's key of one voice service (Configurações da IA > Vozes), encrypted
 # like the AI keys: ElevenLabs, Inworld, Deepgram or OpenRouter. Turned off, it stays saved and no agent speaks with it. Only the last
 # characters ever come back.
+#
+# The OpenRouter key is also the AI provider key of OpenRouter (Crm::Ai::AccountProvider.key_for):
+# chat, photos and audios. Turned off, none of it runs.
 class CrmAiVoiceKey < ApplicationRecord
   MIN_API_KEY_LENGTH = 8
   MAX_API_KEY_LENGTH = 500
@@ -41,6 +44,11 @@ class CrmAiVoiceKey < ApplicationRecord
 
   def self.for(account, provider)
     find_by(account_id: account.id, provider: provider) if provider.present?
+  end
+
+  # Same shape as CrmAiProviderKey: OpenRouter always goes to its own address.
+  def api_base_url
+    nil
   end
 
   private

@@ -1,18 +1,28 @@
 # The AI provider of one call: the provider and model chosen for an AI agent, or
 # for AI without an agent ("Funções sem agente" in Configurações > Inteligência
 # artificial), with the account's own key of that provider and its optional API
-# address (CrmAiProviderKey). There is no default provider, no platform (Super
+# address (CrmAiProviderKey). OpenRouter has one key for everything, saved where it
+# was first saved (CrmAiVoiceKey, Integrações > OpenRouter): chat, photos, audios and
+# voices; its switch turns all of it on or off. There is no default provider, no platform (Super
 # Admin) key and no environment fallback: without a choice or without its key, AI
 # makes no calls, and never moves to another provider. The key never leaves this class.
 class Crm::Ai::AccountProvider
-  PROVIDERS = %w[openai anthropic gemini].freeze
+  PROVIDERS = %w[openai anthropic gemini openrouter].freeze
+  # Providers whose key is a CrmAiProviderKey; OpenRouter's is a CrmAiVoiceKey.
+  KEY_PROVIDERS = %w[openai anthropic gemini].freeze
+  OPENROUTER = 'openrouter'.freeze
   # The provider of a blank crm_ai_settings.provider, from before CrmAiProviderKey.
   DEFAULT_PROVIDER = 'openai'.freeze
   MODEL_FORMAT = /\A[a-zA-Z0-9][a-zA-Z0-9._:-]{0,119}\z/
+  # An OpenRouter model is "maker/model", e.g. "openai/gpt-6-luna" or "~anthropic/claude-haiku-latest".
+  OPENROUTER_MODEL_FORMAT = %r{\A~?[a-z0-9][a-z0-9._-]{0,39}/[a-zA-Z0-9][a-zA-Z0-9._:-]{0,77}\z}
   # The model suggested on the screens and used to test a key (OpenAI: the app default in config/llm.yml).
-  DEFAULT_MODELS = { 'anthropic' => 'claude-haiku-4-5', 'gemini' => 'gemini-3.5-flash-lite' }.freeze
+  DEFAULT_MODELS = { 'anthropic' => 'claude-haiku-4-5', 'gemini' => 'gemini-3.5-flash-lite', 'openrouter' => 'openai/gpt-6-luna' }.freeze
   CONNECTION_TEST_PROMPT = 'Reply with OK.'.freeze
   CONNECTION_TEST_TOKENS = 16
+  # The OpenRouter key test (Crm::Ai::Voice::Provider codes) in the codes of Crm::Ai::Errors.
+  OPENROUTER_TEST_CODES = { 'invalid_key' => 'unauthorized', 'no_credits' => 'payment_required', 'rate_limited' => 'rate_limited',
+                            'timeout' => 'timeout' }.freeze
 
   # Raised before a call when the saved API address now points to an internal network.
   class EndpointBlocked < RubyLLM::ConfigurationError; end
@@ -43,9 +53,27 @@ class Crm::Ai::AccountProvider
       CrmAiAgent.where(account_id: account.id, provider: providers).where.not(model: nil).exists?
     end
 
-    # Providers the account has a key of.
+    # Providers the account has a key of (OpenRouter: a key that is turned on).
     def ready_providers(account)
-      CrmAiProviderKey.where(account_id: account.id, provider: PROVIDERS).pluck(:provider)
+      providers = CrmAiProviderKey.where(account_id: account.id, provider: KEY_PROVIDERS).pluck(:provider)
+      providers << OPENROUTER if CrmAiVoiceKey.usable.exists?(account_id: account.id, provider: OPENROUTER)
+      providers
+    end
+
+    # The saved key of a provider (api_key and api_base_url), or nil. OpenRouter's only while it is turned on.
+    def key_for(account, provider)
+      return CrmAiVoiceKey.usable.find_by(account_id: account.id, provider: OPENROUTER) if provider == OPENROUTER
+
+      CrmAiProviderKey.for(account, provider) if KEY_PROVIDERS.include?(provider)
+    end
+
+    def valid_model?(provider, model)
+      model.to_s.match?(provider == OPENROUTER ? OPENROUTER_MODEL_FORMAT : MODEL_FORMAT)
+    end
+
+    # A model id of any provider, before the provider is known.
+    def model_format?(model)
+      model.to_s.match?(MODEL_FORMAT) || model.to_s.match?(OPENROUTER_MODEL_FORMAT)
     end
 
     def default_model_for(slug)
@@ -101,8 +129,11 @@ class Crm::Ai::AccountProvider
   end
 
   # Smallest possible call with the saved key. Returns nil when it worked, or the
-  # error code (Crm::Ai::Errors) when it did not. Not recorded as usage.
+  # error code (Crm::Ai::Errors) when it did not. Not recorded as usage. OpenRouter
+  # reads the key itself, which costs nothing.
   def test_connection
+    return openrouter_test if provider == OPENROUTER
+
     llm = chat
     return 'provider_missing' if llm.nil?
 
@@ -116,10 +147,17 @@ class Crm::Ai::AccountProvider
 
   private
 
+  def openrouter_test
+    return 'provider_missing' unless configured?
+
+    code = Crm::Ai::Voice::Openrouter.new(key.api_key).test_connection
+    code && OPENROUTER_TEST_CODES.fetch(code, 'provider_unavailable')
+  end
+
   def key
     return @key if defined?(@key)
 
-    @key = provider && CrmAiProviderKey.for(@account, provider)
+    @key = provider && self.class.key_for(@account, provider)
   end
 
   def configure(config)

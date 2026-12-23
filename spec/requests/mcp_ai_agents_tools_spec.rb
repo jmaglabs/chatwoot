@@ -46,7 +46,8 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
 
       expect(options['providers'].select { |provider| provider['has_key'] }.pluck('provider')).to eq(['openai'])
       expect(options['providers']).to match([hash_including('takes_audio' => true, 'models' => be_present),
-                                             hash_including('takes_audio' => false), hash_including('takes_audio' => true)])
+                                             hash_including('takes_audio' => false), hash_including('takes_audio' => true),
+                                             hash_including('provider' => 'openrouter', 'has_key' => false, 'models' => [])])
       expect(options['teams']).to eq([{ 'id' => team.id, 'name' => 'vendas' }])
       expect(options['inboxes']).to eq([{ 'id' => inbox.id, 'name' => 'WhatsApp Loja', 'channel_type' => 'Channel::WebWidget', 'ai_reply_limit' => 20,
                                           'ai_agent_ids' => [agent.id], 'ai_router_id' => nil }])
@@ -54,6 +55,16 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
       expect(options['limits']).to include('instructions' => CrmAiAgent::MAX_INSTRUCTIONS, 'article_content' => 4000)
       key = CrmAiProviderKey.find_by(account: account)
       expect(response.body).not_to include(key.api_key, 'email', access.created_by.email)
+    end
+
+    it 'lists the OpenRouter models once the account has its one key, never the key' do
+      create(:crm_ai_voice_key, account: account, provider: 'openrouter', api_key: 'fixture-openrouter-key')
+      stub_openrouter_models(openrouter_model('acme/luna-mini'), openrouter_model('acme/sol'))
+
+      openrouter = data(call_tool('list_options'))['providers'].find { |provider| provider['provider'] == 'openrouter' }
+
+      expect(openrouter).to include('has_key' => true, 'models' => %w[acme/luna-mini acme/sol], 'takes_audio' => true)
+      expect(response.body).not_to include('fixture-openrouter-key')
     end
 
     it 'shows the routers and which inboxes they answer, only to read' do

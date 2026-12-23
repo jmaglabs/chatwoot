@@ -1,3 +1,5 @@
+import { providerReady } from '../../settings/crmAi/helpers';
+
 export const ROUTES = {
   INDEX: 'crm_ai_agents_index',
   NEW: 'crm_ai_agents_new',
@@ -318,7 +320,7 @@ export const withAgentDefaults = (form, aiSettings) => {
   const provider = settings?.default_agent_provider;
   if (form.provider || !provider || !settings.default_agent_model) return form;
   const hasKey = (aiSettings.provider_status?.providers || []).some(
-    item => item.id === provider && item.key_present
+    item => item.id === provider && providerReady(item)
   );
   if (!hasKey) return form;
   return { ...form, provider, model: settings.default_agent_model };
@@ -354,7 +356,7 @@ export const validReplyLimit = value => {
 
 const providersWithKey = data =>
   (data?.provider_status?.providers || [])
-    .filter(item => item.key_present)
+    .filter(providerReady)
     .map(item => item.id);
 
 // What is missing in the provider and model of an agent: 'NO_KEY', 'PROVIDER',
@@ -371,15 +373,22 @@ export const providerChoiceProblem = (form, saved, data) => {
 };
 
 // Options turned on that the provider or the model of the agent is known to
-// refuse. providers: the ones of the CRM AI settings endpoint.
-export const refusedMedia = (form, providers) => {
+// refuse. providers: the ones of the CRM AI settings endpoint. catalogModels:
+// the list of OpenRouter models (openrouterModels.js), for a provider with a
+// catalog; a model out of the list is not refused (unknown).
+export const refusedMedia = (form, providers, catalogModels = []) => {
   const provider = (providers || []).find(item => item.id === form.provider);
   if (!provider) return [];
-  const isListed = list => (list || []).includes((form.model || '').trim());
+  const model = (form.model || '').trim();
+  const isListed = list => (list || []).includes(model);
+  const listed = provider.catalog
+    ? (catalogModels || []).find(item => item.id === model)
+    : null;
   const refuses = {
     hear_audio:
       provider.takes_audio === false || isListed(provider.models_without_audio),
-    see_images: isListed(provider.models_without_images),
+    see_images:
+      isListed(provider.models_without_images) || listed?.images === false,
   };
   return Object.keys(refuses).filter(field => form[field] && refuses[field]);
 };

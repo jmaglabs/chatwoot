@@ -14,6 +14,7 @@ import AiAgentTools from './AiAgentTools.vue';
 import AiAgentWebSearch from './AiAgentWebSearch.vue';
 import AiProviderModelFields from './AiProviderModelFields.vue';
 import AiSetupNotice from './AiSetupNotice.vue';
+import { providerReady } from '../../../settings/crmAi/helpers';
 import {
   CAPABILITIES,
   FIXED_CAPABILITIES,
@@ -52,7 +53,7 @@ const isProviderWithoutKey = computed(() =>
     providers.value &&
       form.value.provider &&
       !providers.value.some(
-        item => item.id === form.value.provider && item.key_present
+        item => item.id === form.value.provider && providerReady(item)
       )
   )
 );

@@ -1,13 +1,15 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { providerName } from '../../../settings/crmAi/helpers';
+import OpenrouterModelPicker from './OpenrouterModelPicker.vue';
+import { providerName, providerReady } from '../../../settings/crmAi/helpers';
 
 // Provider and model of one AI agent, or of the AI that runs without an agent.
 // Only providers with a key saved in Settings > Inteligência artificial are
 // offered. A saved provider whose key was removed stays on screen, marked, and
 // is never swapped for another one. A key with its own API address may serve
-// any model, so there the name is typed.
+// any model, so there the name is typed. OpenRouter has hundreds of models: a
+// search with the price of each one (OpenrouterModelPicker).
 const props = defineProps({
   // Providers of the CRM AI settings endpoint, or null while they load.
   providers: { type: Array, default: null },
@@ -20,9 +22,7 @@ const provider = defineModel('provider', { type: String, default: '' });
 const model = defineModel('model', { type: String, default: '' });
 const { t } = useI18n();
 
-const usable = computed(() =>
-  (props.providers || []).filter(item => item.key_present)
-);
+const usable = computed(() => (props.providers || []).filter(providerReady));
 const current = computed(() =>
   usable.value.find(item => item.id === provider.value)
 );
@@ -52,6 +52,14 @@ const models = computed(() =>
   [...new Set([model.value, ...(current.value?.models || [])])].filter(Boolean)
 );
 const hasOwnAddress = computed(() => Boolean(current.value?.api_base_url));
+const hasCatalog = computed(() => Boolean(current.value?.catalog));
+
+const helpText = computed(() => {
+  if (hasCatalog.value) return t('CRM_AI.CHOICE.OPENROUTER.HELP');
+  return hasOwnAddress.value
+    ? t('CRM_AI.CHOICE.MODEL_ADDRESS_HELP')
+    : t('CRM_AI.CHOICE.MODEL_HELP');
+});
 
 // A model belongs to its provider: changing the provider clears it.
 const setProvider = event => {
@@ -85,8 +93,14 @@ const setProvider = event => {
         </option>
       </select>
     </label>
+    <OpenrouterModelPicker
+      v-if="hasCatalog"
+      v-model="model"
+      :test-prefix="testPrefix"
+      :field-class="fieldClass"
+    />
     <label
-      v-if="provider || !offLabel"
+      v-else-if="provider || !offLabel"
       class="flex flex-col min-w-0 gap-1 text-sm text-n-slate-12"
     >
       {{ t('CRM_AI.CHOICE.MODEL') }}
@@ -121,11 +135,7 @@ const setProvider = event => {
       v-if="provider && current"
       class="mb-0 text-xs break-words sm:col-span-2 text-n-slate-11"
     >
-      {{
-        hasOwnAddress
-          ? t('CRM_AI.CHOICE.MODEL_ADDRESS_HELP')
-          : t('CRM_AI.CHOICE.MODEL_HELP')
-      }}
+      {{ helpText }}
     </p>
   </div>
 </template>

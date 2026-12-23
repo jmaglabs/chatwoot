@@ -19,10 +19,12 @@ import {
   credentialGroup,
   findCredential,
   serviceName,
+  sharedGroup,
 } from './credentials';
 
 // Integrações > one key of the account (an AI provider, a voice service or a
-// web search service): the key form, Testar conexão, Trocar, Remover and who
+// web search service; OpenRouter, one key for its models, images, audios and
+// voices, has its page in IA and uses the voice key card): the key form, Testar conexão, Trocar, Remover and who
 // uses it, with the same cards and endpoints the AI settings had. This is the
 // only place to manage these keys; the other pages show the status and link
 // here. Serper.dev keeps its own page (Serper.vue). The ads connections (the
@@ -40,15 +42,22 @@ const loadFailed = ref(false);
 const data = ref(null);
 
 const isAds = computed(() => props.group === 'ads');
+// A key of more than one group (OpenRouter) has one page, in its main group.
+const pageGroup = computed(
+  () => sharedGroup(props.group, props.service) || props.group
+);
+const isOpenrouter = computed(
+  () => pageGroup.value === 'ai' && props.service === 'openrouter'
+);
 // Google Ads exists only with the Ads module, as its own page.
 const adsServiceOn = computed(() => {
   if (!ADS_PAGES[props.service]) return false;
   if (props.service !== 'google_ads' || !isModuleOn) return true;
   return isModuleOn(FEATURE_FLAGS.CRM_ADS);
 });
-const knownGroup = computed(() => Boolean(credentialGroup(props.group)));
+const knownGroup = computed(() => Boolean(credentialGroup(pageGroup.value)));
 const provider = computed(() =>
-  findCredential(data.value, props.group, props.service)
+  findCredential(data.value, pageGroup.value, props.service)
 );
 const name = computed(() => serviceName(props.service));
 const encryptionMissing = computed(
@@ -68,11 +77,13 @@ const GROUP_KEYS = {
   web_search: 'WEB_SEARCH',
   ads: 'ADS',
 };
-const groupKey = computed(() => GROUP_KEYS[props.group] || 'AI');
+const groupKey = computed(() => GROUP_KEYS[pageGroup.value] || 'AI');
 const description = computed(() =>
-  t(`INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.${groupKey.value}.PAGE`, {
-    provider: name.value,
-  })
+  isOpenrouter.value
+    ? t('INTEGRATION_SETTINGS.CREDENTIALS.SERVICES.OPENROUTER.PAGE')
+    : t(`INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.${groupKey.value}.PAGE`, {
+        provider: name.value,
+      })
 );
 // Where the settings that are not the key live (the agents choose the rest).
 const SETTINGS_TABS = { ai: 'agents', voice: 'voice', web_search: 'web' };
@@ -83,7 +94,7 @@ const settingsLink = computed(() =>
         AI_SETTINGS_ROUTE,
         {},
         {
-          tab: SETTINGS_TABS[props.group],
+          tab: SETTINGS_TABS[pageGroup.value],
         }
       )
 );
@@ -216,14 +227,21 @@ onMounted(() => {
             class="flex flex-col rounded-xl outline outline-1 -outline-offset-1 outline-n-weak min-w-0"
           >
             <ul class="flex flex-col m-0 list-none">
+              <VoiceKeyCard
+                v-if="isOpenrouter"
+                :provider="provider"
+                :encryption-missing="encryptionMissing"
+                everywhere
+                @updated="applySettings"
+              />
               <ProviderKeyCard
-                v-if="group === 'ai'"
+                v-else-if="pageGroup === 'ai'"
                 :provider="provider"
                 :encryption-missing="encryptionMissing"
                 @updated="applySettings"
               />
               <VoiceKeyCard
-                v-else-if="group === 'voice'"
+                v-else-if="pageGroup === 'voice'"
                 :provider="provider"
                 :encryption-missing="encryptionMissing"
                 @updated="applySettings"

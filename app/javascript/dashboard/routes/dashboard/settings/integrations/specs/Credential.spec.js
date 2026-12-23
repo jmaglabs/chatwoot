@@ -396,6 +396,113 @@ describe('Integrações > key of one service', () => {
     });
   });
 
+  describe('the OpenRouter key, the same for everything', () => {
+    // Fictional data only: an invented key end, no service is called.
+    const OPENROUTER = {
+      ...withoutKey('openrouter', []),
+      catalog: true,
+      enabled: false,
+      voice_agents: [],
+    };
+    const VOICE_OPENROUTER = {
+      id: 'openrouter',
+      key_present: true,
+      enabled: true,
+    };
+    const withOpenrouter = (overrides = {}) => {
+      const reply = response([OPENAI, withKey(OPENROUTER, overrides)]);
+      reply.data.voice.providers.push(VOICE_OPENROUTER);
+      return reply;
+    };
+
+    it('has one page, in IA, also when opened from Voz', async () => {
+      const fromAi = await mountPage(withOpenrouter({ enabled: true }), {
+        service: 'openrouter',
+      });
+      const fromVoice = await mountPage(withOpenrouter({ enabled: true }), {
+        group: 'voice',
+        service: 'openrouter',
+      });
+
+      [fromAi, fromVoice].forEach(wrapper => {
+        expect(wrapper.find('header p').text()).toBe(
+          'INTEGRATION_SETTINGS.CREDENTIALS.SERVICES.OPENROUTER.PAGE'
+        );
+        expect(wrapper.findAll('li h4').map(item => item.text())).toEqual([
+          'OpenRouter',
+        ]);
+        expect(has(wrapper, 'ai-voice-openrouter')).toBe(true);
+        expect(get(wrapper, 'ai-voice-unlocks').text()).toBe(
+          'CRM_AI.OPENROUTER.UNLOCKS'
+        );
+        expect(has(wrapper, 'ai-voice-price')).toBe(false);
+        expect(settingsLink(wrapper).props('to').query).toEqual({
+          tab: 'agents',
+        });
+      });
+    });
+
+    it('names everything that uses the key: agents, AI without agents and voices', async () => {
+      const wrapper = await mountPage(
+        withOpenrouter({
+          enabled: true,
+          agentless: true,
+          agents: [{ id: 1, name: 'Luna' }],
+          voice_agents: [{ id: 2, name: 'Sol' }],
+        }),
+        { service: 'openrouter' }
+      );
+
+      expect(get(wrapper, 'ai-voice-used-by').text()).toBe(
+        'CRM_AI.PROVIDER.USED_BY | Luna, CRM_AI.AGENTLESS.TITLE, CRM_AI.OPENROUTER.VOICE_OF | Sol'
+      );
+      expect(has(wrapper, 'ai-voice-off')).toBe(false);
+
+      await click(wrapper, 'ai-voice-remove');
+      expect(get(wrapper, 'ai-voice-confirm-remove').text()).toContain(
+        'CRM_AI.OPENROUTER.CONFIRM_REMOVE_USED | Luna, CRM_AI.AGENTLESS.TITLE, CRM_AI.OPENROUTER.VOICE_OF | Sol'
+      );
+    });
+
+    it('says when nothing uses it, and what stops when it is off', async () => {
+      const wrapper = await mountPage(withOpenrouter(), {
+        service: 'openrouter',
+      });
+
+      expect(get(wrapper, 'ai-voice-used-by').text()).toBe(
+        'CRM_AI.PROVIDER.NOT_USED'
+      );
+      expect(get(wrapper, 'ai-voice-off').text()).toBe('CRM_AI.OPENROUTER.OFF');
+      await click(wrapper, 'ai-voice-remove');
+      expect(get(wrapper, 'ai-voice-confirm-remove').text()).toContain(
+        'CRM_AI.OPENROUTER.CONFIRM_REMOVE'
+      );
+    });
+
+    it('saves, turns on and removes the key in the one place it is kept', async () => {
+      CrmAiAPI.saveVoiceKey.mockResolvedValue(
+        withOpenrouter({ enabled: true })
+      );
+      CrmAiAPI.removeVoiceKey.mockResolvedValue(response([OPENAI, OPENROUTER]));
+      const wrapper = await mountPage(withOpenrouter(), {
+        service: 'openrouter',
+      });
+
+      await wrapper.get('button[role="switch"]').trigger('click');
+      await flushPromises();
+      expect(CrmAiAPI.saveVoiceKey).toHaveBeenCalledWith('openrouter', {
+        enabled: true,
+      });
+      expect(has(wrapper, 'ai-voice-off')).toBe(false);
+
+      await click(wrapper, 'ai-voice-remove');
+      await click(wrapper, 'ai-voice-remove-yes');
+      expect(CrmAiAPI.removeVoiceKey).toHaveBeenCalledWith('openrouter');
+      expect(CrmAiAPI.removeKey).not.toHaveBeenCalled();
+      expect(has(wrapper, 'ai-voice-add')).toBe(true);
+    });
+  });
+
   describe('the ads connections', () => {
     beforeEach(() => {
       adsOn.value = true;

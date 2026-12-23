@@ -172,6 +172,49 @@ describe('Integrations list', () => {
     expect(wrapper.html()).not.toContain('f4k3');
   });
 
+  it('shows OpenRouter once, in IA, with what its one key unlocks', async () => {
+    // Fictional data only: an invented key end.
+    const openrouter = { key_present: true, key_hint: '2222', enabled: true };
+    CrmAiAPI.getSettings.mockResolvedValue({
+      data: {
+        ...AI_SETTINGS,
+        provider_status: {
+          providers: [
+            ...AI_SETTINGS.provider_status.providers,
+            key('openrouter', openrouter),
+          ],
+        },
+        voice: {
+          providers: [
+            ...AI_SETTINGS.voice.providers,
+            key('openrouter', openrouter),
+          ],
+        },
+      },
+    });
+    const wrapper = await mountPage();
+
+    const cards = wrapper.findAll(
+      '[data-testid="integration-card-openrouter"]'
+    );
+    expect(cards).toHaveLength(1);
+    const ai = wrapper.get('[data-testid="integrations-group-ai"]');
+    expect(
+      ai.find('[data-testid="integration-card-openrouter"]').exists()
+    ).toBe(true);
+    expect(cards[0].text()).toContain(
+      'INTEGRATION_SETTINGS.CREDENTIALS.SERVICES.OPENROUTER.CARD'
+    );
+    expect(cards[0].find('.status').text()).toBe(
+      'INTEGRATION_SETTINGS.CREDENTIALS.STATE.CONFIGURED'
+    );
+    expect(cardLink(wrapper, 'openrouter')).toEqual({
+      name: 'settings_integrations_credential',
+      params: { accountId: 1, group: 'ai', service: 'openrouter' },
+    });
+    expect(wrapper.html()).not.toContain('2222');
+  });
+
   it('keeps Serper.dev on its own page, with its status', async () => {
     const wrapper = await mountPage();
     const serper = wrapper.get('[data-testid="integration-card-serper"]');

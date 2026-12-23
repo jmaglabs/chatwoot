@@ -5,7 +5,7 @@ import { useAlert } from 'dashboard/composables';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import AiProviderModelFields from '../../crm/aiAgents/components/AiProviderModelFields.vue';
-import { providerName } from './helpers';
+import { providerName, providerReady } from './helpers';
 
 // Provider and model of the AI that runs where there is no AI agent. It is not
 // a default of the agents: they never use it. No provider means these features
@@ -35,14 +35,12 @@ watch(
   { immediate: true }
 );
 
-const hasAnyKey = computed(() =>
-  props.providers.some(item => item.key_present)
-);
+const hasAnyKey = computed(() => props.providers.some(providerReady));
 const savedWithoutKey = computed(
   () =>
     Boolean(savedProvider.value) &&
     !props.providers.some(
-      item => item.id === savedProvider.value && item.key_present
+      item => item.id === savedProvider.value && providerReady(item)
     )
 );
 
