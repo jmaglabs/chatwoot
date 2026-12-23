@@ -125,40 +125,43 @@ describe('web search of the account', () => {
     ]);
   });
 
-  it('only links the Serper key, which is managed in Integrações', () => {
+  it('only shows whether each service has a key, linking to Integrações', () => {
     const wrapper = mountSettings({ web_search_provider: 'serper' }, [
       withKey('serper'),
+      withKey('exa', { enabled: false, key_hint: '1111' }),
     ]);
-    // No second key card: the key is added, replaced and limited in one place.
-    expect(has(wrapper, 'ai-web-search-serper')).toBe(false);
-    expect(wrapper.findAllComponents(WebSearchKeyCard)).toHaveLength(5);
-    const row = get(wrapper, 'ai-web-search-elsewhere-serper');
-    expect(get(row, 'ai-web-search-elsewhere-state').text()).toBe(
-      'CRM_AI.WEB_SEARCH.KEY.ON'
+    // No key form here: keys are added, replaced and removed in Integrações.
+    expect(wrapper.findAllComponents(WebSearchKeyCard)).toHaveLength(0);
+    const keys = get(wrapper, 'ai-web-search-keys');
+    expect(keys.findAll('input, button')).toHaveLength(0);
+    const serper = get(keys, 'credential-status-serper');
+    expect(serper.attributes('data-state')).toBe('configured');
+    expect(get(serper, 'credential-status-text').text()).toBe(
+      'INTEGRATION_SETTINGS.CREDENTIALS.NOTICE.CONFIGURED | 0000'
     );
-    expect(get(row, 'ai-web-search-role').text()).toBe(
+    expect(get(serper, 'credential-status-tag').text()).toBe(
       'CRM_AI.WEB_SEARCH.MAIN_TAG'
     );
-    expect(row.findComponent(RouterLinkStub).props('to')).toMatchObject({
+    // Serper.dev keeps its own page; the others open their card.
+    expect(serper.findComponent(RouterLinkStub).props('to')).toMatchObject({
       name: 'settings_integrations_serper',
     });
-    expect(row.findAll('input, button')).toHaveLength(0);
+    const exa = get(keys, 'credential-status-exa');
+    expect(exa.attributes('data-state')).toBe('off');
+    expect(exa.findComponent(RouterLinkStub).props('to')).toMatchObject({
+      name: 'settings_integrations_credential',
+      params: { group: 'web_search', service: 'exa' },
+    });
+    const tavily = get(keys, 'credential-status-tavily');
+    expect(tavily.attributes('data-state')).toBe('missing');
+    expect(get(tavily, 'credential-status-link').text()).toContain(
+      'INTEGRATION_SETTINGS.CREDENTIALS.TAKE_ME'
+    );
+    expect(wrapper.html()).not.toContain(FAKE_KEY);
     // Serper stays a choice of main or reserve service.
     expect(
       options(get(wrapper, 'ai-web-search-main')).map(item => item.value)
     ).toEqual(['', 'serper']);
-  });
-
-  it('says when the linked Serper key is missing or off', () => {
-    expect(get(mountSettings(), 'ai-web-search-elsewhere-state').text()).toBe(
-      'CRM_AI.WEB_SEARCH.ELSEWHERE.NO_KEY'
-    );
-    expect(
-      get(
-        mountSettings({}, [withKey('serper', { enabled: false })]),
-        'ai-web-search-elsewhere-state'
-      ).text()
-    ).toBe('CRM_AI.WEB_SEARCH.KEY.OFF');
   });
 
   it('says which services are ready and tags the main and the reserve', () => {
@@ -173,10 +176,16 @@ describe('web search of the account', () => {
       'CRM_AI.WEB_SEARCH.STATUS_READY | Tavily, Firecrawl'
     );
     expect(
-      get(get(wrapper, 'ai-web-search-tavily'), 'ai-web-search-role').text()
+      get(
+        get(wrapper, 'credential-status-tavily'),
+        'credential-status-tag'
+      ).text()
     ).toBe('CRM_AI.WEB_SEARCH.MAIN_TAG');
     expect(
-      get(get(wrapper, 'ai-web-search-firecrawl'), 'ai-web-search-role').text()
+      get(
+        get(wrapper, 'credential-status-firecrawl'),
+        'credential-status-tag'
+      ).text()
     ).toBe('CRM_AI.WEB_SEARCH.FALLBACK_TAG');
     // The reserve never offers the main one.
     expect(

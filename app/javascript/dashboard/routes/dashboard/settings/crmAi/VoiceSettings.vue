@@ -1,18 +1,17 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import VoiceKeyCard from './VoiceKeyCard.vue';
+import CredentialStatusList from '../integrations/CredentialStatusList.vue';
 import { providerName } from './helpers';
 
 // Configurações da IA > Vozes das respostas em áudio: which voice services the
-// agents can speak with, one card per service with its own key and its price.
-// Each agent chooses the mode and the voice.
+// agents can speak with. The keys are kept in Integrações: here each service
+// only shows whether it has one, with a link there. Each agent chooses the
+// mode and the voice.
 const props = defineProps({
   // voice of the CRM AI settings endpoint.
   voice: { type: Object, required: true },
-  encryptionMissing: { type: Boolean, default: false },
 });
-const emit = defineEmits(['updated']);
 const { t } = useI18n();
 
 const providers = computed(() => props.voice.providers || []);
@@ -52,17 +51,11 @@ const ready = computed(() => providers.value.filter(item => item.ready));
         }}
       </p>
     </div>
-    <ul
-      class="flex flex-col m-0 list-none border-t divide-y border-n-weak divide-n-weak"
+    <CredentialStatusList
+      class="border-t border-n-weak"
+      group="voice"
+      :data="{ voice }"
       data-testid="ai-voice-keys"
-    >
-      <VoiceKeyCard
-        v-for="provider in providers"
-        :key="provider.id"
-        :provider="provider"
-        :encryption-missing="encryptionMissing"
-        @updated="data => emit('updated', data)"
-      />
-    </ul>
+    />
   </section>
 </template>

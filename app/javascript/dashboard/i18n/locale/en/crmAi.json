@@ -98,8 +98,8 @@
     },
     "PROVIDER": {
       "TITLE": "Provider API keys",
-      "DESCRIPTION": "Add the key of each provider you use. Only providers with a key show up in the AI agents, and each agent chooses its own. The cost is charged directly to your provider account.",
-      "NOT_READY": "Add the key of a provider to use AI. Until then no AI call is made.",
+      "DESCRIPTION": "The keys are kept in Integrations. Here you only see which providers have one. Only providers with a key show up in the AI agents, and each agent chooses its own. The cost is charged directly to your provider account.",
+      "NOT_READY": "Add the key of a provider in Integrations to use AI. Until then no AI call is made.",
       "ENCRYPTION_MISSING": "This server cannot store API keys yet: encryption is not configured (ACTIVE_RECORD_ENCRYPTION variables). Ask whoever runs the server.",
       "WITHOUT_KEY_USED": "No key. AI is stopped for: {names}.",
       "ADD": "Add key",
@@ -154,7 +154,7 @@
     },
     "SETTINGS_PAGE": {
       "TITLE": "AI settings",
-      "DESCRIPTION": "This account's general AI rules, split into tabs. Each AI agent chooses its own provider and model among the keys added in General. Without any key, AI stays off.",
+      "DESCRIPTION": "This account's general AI rules, split into tabs. Each AI agent chooses its own provider and model among the keys kept in Integrations. Without any key, AI stays off.",
       "COSTS": "The optional monthly limit and the costs are in",
       "COSTS_LINK": "AI agent › Costs and usage",
       "SIDEBAR": "AI settings",
@@ -204,7 +204,7 @@
       "TITLE": "Web search",
       "DESCRIPTION": "Lets AI agents look things up on the internet when the answer is not in the instructions or knowledge. Each lookup shows in Costs and runs.",
       "STATUS_OFF": "Web search is off for the whole account.",
-      "STATUS_NO_KEY": "No search service is on. Add a service key below so agents can search.",
+      "STATUS_NO_KEY": "No search service is on. Add a service key in Integrations so agents can search.",
       "STATUS_READY": "Ready to use with: {providers}.",
       "ALLOWED": "Allow web search in this account",
       "ALLOWED_HELP": "When off, no agent searches the web, not even the ones set to \"Yes\".",
@@ -221,7 +221,7 @@
       "SAVE": "Save web search",
       "SAVED": "Web search saved.",
       "KEYS_TITLE": "Web search integrations",
-      "KEYS_DESCRIPTION": "Paste the API key of the service you use. It is stored encrypted and only its end is shown.",
+      "KEYS_DESCRIPTION": "The keys are kept in Integrations, together with the other keys of the account. Here you only see which services have one.",
       "MAIN_TAG": "Main",
       "FALLBACK_TAG": "Backup",
       "KEY": {
@@ -255,17 +255,12 @@
         "NO_PAGE": "Could not read that page.",
         "UNSUPPORTED": "This service does not read pages.",
         "MONTHLY_LIMIT": "The monthly search limit was reached."
-      },
-      "ELSEWHERE": {
-        "TEXT": "The key is kept in one place, because the team searches with it too. To add, replace, turn on or limit it:",
-        "LINK": "Integrations › {provider}",
-        "NO_KEY": "No key"
       }
     },
     "VOICE": {
       "TITLE": "Voices of audio replies",
       "DESCRIPTION": "AI agents can reply in audio with a voice of one of these services. The mode and the voice are in the configuration of each agent. Each audio is charged by the service and shows in Costs and usage.",
-      "STATUS_NONE": "No voice service is ready. Add the key of one of these services below.",
+      "STATUS_NONE": "No voice service is ready. Add the key of one of these services in Integrations.",
       "STATUS_READY": "Ready to use with: {providers}.",
       "PRICE": "Charged per character read: about US$ {price} per 1,000 characters.",
       "KEY": {

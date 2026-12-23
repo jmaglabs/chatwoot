@@ -648,6 +648,7 @@ export const NAV_HUB_ITEMS = [
       'settings_integrations_stripe',
       'settings_integrations_google_translate',
       'settings_integrations_serper',
+      'settings_integrations_credential',
       'settings_integrations_external_contact_lookup',
       'settings_integrations_weather_forecast',
     ],

@@ -5,25 +5,21 @@ import { useAlert } from 'dashboard/composables';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
-import WebSearchKeyCard from './WebSearchKeyCard.vue';
-import { useAccount } from 'dashboard/composables/useAccount';
-import { providerName, WEB_SEARCH_KEYS_ELSEWHERE } from './helpers';
+import CredentialStatusList from '../integrations/CredentialStatusList.vue';
+import { providerName } from './helpers';
 
 // Configurações da IA > Pesquisa na web: the account switch (off = no agent
 // searches), what agents on "Usar padrão da conta" do, the limit per
-// conversation and the main and reserve services, plus one card per service
-// (Integrações de pesquisa na web). Each agent can still say yes or no. A
-// service whose key has its own page (Serper.dev, in Integrações) stays a
-// choice here, but its key is only linked, so it is managed in one place.
+// conversation and the main and reserve services. Each agent can still say
+// yes or no. The keys of the services are kept in Integrações: here each one
+// only shows whether it has a key, with a link there.
 const props = defineProps({
   settings: { type: Object, required: true },
   // web_search of the CRM AI settings endpoint.
   webSearch: { type: Object, required: true },
-  encryptionMissing: { type: Boolean, default: false },
 });
 const emit = defineEmits(['updated']);
 const { t } = useI18n();
-const { accountScopedRoute } = useAccount();
 
 const FIELD_CLASS =
   'w-full !mb-0 px-3 py-2 text-sm border rounded-lg bg-n-alpha-black2 border-n-weak text-n-slate-12 focus:outline-none focus:border-n-brand';
@@ -60,20 +56,6 @@ watch(
 );
 
 const providers = computed(() => props.webSearch.providers || []);
-const keyCards = computed(() =>
-  providers.value.filter(item => !WEB_SEARCH_KEYS_ELSEWHERE[item.id])
-);
-const keysElsewhere = computed(() =>
-  providers.value
-    .filter(item => WEB_SEARCH_KEYS_ELSEWHERE[item.id])
-    .map(item => ({ ...item, routeName: WEB_SEARCH_KEYS_ELSEWHERE[item.id] }))
-);
-const elsewhereState = item => {
-  if (!item.key_present) return t('CRM_AI.WEB_SEARCH.ELSEWHERE.NO_KEY');
-  return item.enabled
-    ? t('CRM_AI.WEB_SEARCH.KEY.ON')
-    : t('CRM_AI.WEB_SEARCH.KEY.OFF');
-};
 const maxLimit = computed(
   () => props.webSearch.max_per_conversation_limit || 50
 );
@@ -106,17 +88,15 @@ const fallbackOptions = computed(() =>
   )
 );
 
-const roleOf = id => {
-  if (id === props.settings.web_search_provider) return 'main';
-  if (id === props.settings.web_search_fallback_provider) return 'fallback';
-  return '';
-};
-const roleLabel = id => {
-  const role = roleOf(id);
-  if (role === 'main') return t('CRM_AI.WEB_SEARCH.MAIN_TAG');
-  if (role === 'fallback') return t('CRM_AI.WEB_SEARCH.FALLBACK_TAG');
-  return '';
-};
+// Principal and Reserva tags next to the services in the list of keys.
+const roleTags = computed(() => {
+  const tags = {};
+  const { web_search_provider: main, web_search_fallback_provider: fallback } =
+    props.settings;
+  if (fallback) tags[fallback] = t('CRM_AI.WEB_SEARCH.FALLBACK_TAG');
+  if (main) tags[main] = t('CRM_AI.WEB_SEARCH.MAIN_TAG');
+  return tags;
+});
 
 const status = computed(() => {
   if (!props.settings.web_search_allowed) return 'off';
@@ -332,59 +312,11 @@ const save = async () => {
         {{ t('CRM_AI.WEB_SEARCH.KEYS_DESCRIPTION') }}
       </p>
     </div>
-    <ul
-      class="flex flex-col m-0 list-none divide-y divide-n-weak"
+    <CredentialStatusList
+      group="web_search"
+      :data="{ web_search: webSearch }"
+      :tags="roleTags"
       data-testid="ai-web-search-keys"
-    >
-      <WebSearchKeyCard
-        v-for="provider in keyCards"
-        :key="provider.id"
-        :provider="provider"
-        :role="roleOf(provider.id)"
-        :encryption-missing="encryptionMissing"
-        @updated="data => emit('updated', data)"
-      />
-      <li
-        v-for="item in keysElsewhere"
-        :key="item.id"
-        class="flex flex-col gap-2 p-4 min-w-0"
-        :data-testid="`ai-web-search-elsewhere-${item.id}`"
-      >
-        <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
-          <div class="flex flex-wrap items-center gap-2 min-w-0">
-            <h4 class="text-heading-3 text-n-slate-12 mb-0 break-words">
-              {{ providerName(item.id) }}
-            </h4>
-            <span
-              v-if="roleLabel(item.id)"
-              class="inline-flex rounded-md px-2 py-0.5 text-label-small bg-n-brand/10 text-n-blue-11 whitespace-nowrap"
-              data-testid="ai-web-search-role"
-            >
-              {{ roleLabel(item.id) }}
-            </span>
-          </div>
-          <span
-            class="text-body-main text-n-slate-12 break-words"
-            data-testid="ai-web-search-elsewhere-state"
-          >
-            {{ elsewhereState(item) }}
-          </span>
-        </div>
-        <p class="text-label-small text-n-slate-11 mb-0 break-words">
-          {{ t('CRM_AI.WEB_SEARCH.ELSEWHERE.TEXT') }}
-          <router-link
-            :to="accountScopedRoute(item.routeName)"
-            class="font-medium underline"
-            data-testid="ai-web-search-elsewhere-link"
-          >
-            {{
-              t('CRM_AI.WEB_SEARCH.ELSEWHERE.LINK', {
-                provider: providerName(item.id),
-              })
-            }}
-          </router-link>
-        </p>
-      </li>
-    </ul>
+    />
   </section>
 </template>

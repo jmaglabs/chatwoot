@@ -1,8 +1,8 @@
 <script setup>
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useBranding } from 'shared/composables/useBranding';
 import { useAccount } from 'dashboard/composables/useAccount';
 import {
@@ -10,11 +10,23 @@ import {
   recordCommands,
 } from 'dashboard/modules/command-bar/composables/usePageCommands';
 import { frontendURL } from 'dashboard/helper/URLHelper';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { picoSearch } from '@chatwoot/pico-search';
+import CrmAiAPI from 'dashboard/api/crmAi';
 import IntegrationItem from './IntegrationItem.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
+import {
+  INTEGRATION_GROUPS,
+  credentialItems,
+  credentialRoute,
+} from './credentials';
 
+// Integrações, grouped by kind: the keys of the account (IA, Voz, Pesquisa na
+// web), each with its status and its own page, then the other integrations.
+// The address can open on a group (#ai, #voice, #web_search), as the other
+// pages do when they send the admin here. The credentials of an inbox stay in
+// the inbox; a note at the end points there.
 const store = useStore();
 const getters = useStoreGetters();
 const { replaceInstallationName } = useBranding();
@@ -27,11 +39,69 @@ const integrationList = computed(
 );
 
 const { t } = useI18n();
+const route = useRoute();
 const router = useRouter();
-const { accountId, accountScopedRoute } = useAccount();
+const { accountId, accountScopedRoute, isModuleOn } = useAccount();
 
-// Pages of this system shown first, next to the apps from the server.
-const systemItems = computed(() => [
+// The CRM AI settings, only for the status of each key. Without the AI module
+// (or when they fail to load) the key groups stay out, except Serper.dev,
+// which the team also uses.
+const aiSettings = ref(null);
+
+const loadAiSettings = async () => {
+  if (isModuleOn && !isModuleOn(FEATURE_FLAGS.AI_AGENTS)) return;
+  try {
+    const { data } = await CrmAiAPI.getSettings();
+    aiSettings.value = data;
+  } catch (_) {
+    aiSettings.value = null;
+  }
+};
+
+const STATES = {
+  configured: { label: 'CONFIGURED', color: 'teal' },
+  off: { label: 'OFF', color: 'amber' },
+  missing: { label: 'MISSING', color: 'slate' },
+};
+const GROUP_KEYS = { ai: 'AI', voice: 'VOICE', web_search: 'WEB_SEARCH' };
+
+const credentialCard = item => {
+  const target = credentialRoute(item.group, item.id);
+  const state = STATES[item.state];
+  return {
+    id: item.id,
+    icon: item.icon,
+    name: item.name,
+    description: t(
+      `INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.${GROUP_KEYS[item.group]}.CARD`,
+      { provider: item.name }
+    ),
+    statusLabel: t(`INTEGRATION_SETTINGS.CREDENTIALS.STATE.${state.label}`),
+    statusColor: state.color,
+    to: accountScopedRoute(target.name, target.params),
+  };
+};
+
+const serperCard = () => ({
+  id: 'serper',
+  icon: 'i-lucide-search',
+  name: t('INTEGRATION_SETTINGS.SERPER.NAME'),
+  description: t('INTEGRATION_SETTINGS.SERPER.DESCRIPTION'),
+  to: accountScopedRoute('settings_integrations_serper'),
+});
+
+const keyCards = groupId => {
+  if (!aiSettings.value) {
+    return groupId === 'web_search' ? [serperCard()] : [];
+  }
+  return credentialItems(aiSettings.value, groupId).map(item =>
+    item.id === 'serper'
+      ? { ...credentialCard(item), ...serperCard() }
+      : credentialCard(item)
+  );
+};
+
+const otherCards = computed(() => [
   {
     id: 'api_mcp',
     icon: 'i-lucide-bot',
@@ -39,24 +109,49 @@ const systemItems = computed(() => [
     description: t('INTEGRATION_SETTINGS.API_MCP.DESCRIPTION'),
     to: accountScopedRoute('settings_integrations_api_mcp'),
   },
-  {
-    id: 'serper',
-    icon: 'i-lucide-search',
-    name: t('INTEGRATION_SETTINGS.SERPER.NAME'),
-    description: t('INTEGRATION_SETTINGS.SERPER.DESCRIPTION'),
-    to: accountScopedRoute('settings_integrations_serper'),
-  },
+  ...integrationList.value,
 ]);
 
-const filteredIntegrationList = computed(() => {
-  const items = [...systemItems.value, ...integrationList.value];
+const GROUP_TITLES = {
+  ai: 'INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.AI.TITLE',
+  voice: 'INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.VOICE.TITLE',
+  web_search: 'INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.WEB_SEARCH.TITLE',
+  other: 'INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.OTHER.TITLE',
+};
+
+const groups = computed(() =>
+  INTEGRATION_GROUPS.map(id => ({
+    id,
+    title: t(GROUP_TITLES[id]),
+    items: id === 'other' ? otherCards.value : keyCards(id),
+  }))
+);
+
+const visibleGroups = computed(() => {
   const query = searchQuery.value.trim();
-  if (!query) return items;
-  return picoSearch(items, query, ['name', 'description']);
+  return groups.value
+    .map(group => ({
+      ...group,
+      items: query
+        ? picoSearch(group.items, query, ['name', 'description'])
+        : group.items,
+    }))
+    .filter(group => group.items.length);
 });
 
-onMounted(() => {
+const scrollToGroup = async () => {
+  const id = String(route?.hash || '').replace('#', '');
+  if (!INTEGRATION_GROUPS.includes(id)) return;
+  await nextTick();
+  document
+    .getElementById(`integrations-group-${id}`)
+    ?.scrollIntoView?.({ block: 'start' });
+};
+
+onMounted(async () => {
   store.dispatch('integrations/get');
+  await loadAiSettings();
+  scrollToGroup();
 });
 
 usePageCommands(() =>
@@ -96,26 +191,51 @@ usePageCommands(() =>
     <template #body>
       <div class="flex-grow flex-shrink overflow-auto">
         <span
-          v-if="!filteredIntegrationList.length && searchQuery"
+          v-if="!visibleGroups.length && searchQuery"
           class="flex-1 flex items-center justify-center py-20 text-center text-body-main !text-base text-n-slate-11"
         >
           {{ $t('INTEGRATION_SETTINGS.NO_RESULTS') }}
         </span>
-        <div
-          v-else
-          class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
-        >
-          <IntegrationItem
-            v-for="item in filteredIntegrationList"
-            :id="item.id"
-            :key="item.id"
-            :logo="item.logo"
-            :name="item.name"
-            :description="item.description"
-            :enabled="item.enabled"
-            :icon="item.icon"
-            :to="item.to"
-          />
+        <div v-else class="flex flex-col gap-8 pb-10 min-w-0">
+          <section
+            v-for="group in visibleGroups"
+            :id="`integrations-group-${group.id}`"
+            :key="group.id"
+            class="flex flex-col gap-3 min-w-0 scroll-mt-4"
+            :data-testid="`integrations-group-${group.id}`"
+          >
+            <h2 class="mb-0 text-heading-2 text-n-slate-12 break-words">
+              {{ group.title }}
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <IntegrationItem
+                v-for="item in group.items"
+                :id="item.id"
+                :key="item.id"
+                :name="item.name"
+                :description="item.description"
+                :enabled="item.enabled"
+                :icon="item.icon"
+                :to="item.to"
+                :status-label="item.statusLabel"
+                :status-color="item.statusColor"
+              />
+            </div>
+          </section>
+          <p
+            v-if="!searchQuery"
+            class="px-4 py-3 mb-0 rounded-xl text-body-main text-n-slate-12 bg-n-alpha-1 dark:bg-n-solid-1 break-words"
+            data-testid="integrations-inbox-note"
+          >
+            {{ $t('INTEGRATION_SETTINGS.CREDENTIALS.INBOX_NOTE') }}
+            <router-link
+              :to="accountScopedRoute('settings_inbox_list')"
+              class="font-medium underline"
+              data-testid="integrations-inbox-link"
+            >
+              {{ $t('INTEGRATION_SETTINGS.CREDENTIALS.INBOX_LINK') }}
+            </router-link>
+          </p>
         </div>
       </div>
     </template>

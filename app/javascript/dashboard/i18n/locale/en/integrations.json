@@ -738,6 +738,49 @@
         "CONFIRM": "Yes, delete",
         "CANCEL": "Cancel"
       }
+    },
+    "CREDENTIALS": {
+      "LOADING": "Loading the integration...",
+      "LOAD_ERROR": "Could not load this integration.",
+      "UNKNOWN": "This integration does not exist in this account.",
+      "TAKE_ME": "Take me there",
+      "STATE": {
+        "CONFIGURED": "Configured",
+        "OFF": "Turned off",
+        "MISSING": "Not configured"
+      },
+      "NOTICE": {
+        "CONFIGURED": "Configured · key ••••{hint}",
+        "OFF": "Configured, turned off · key ••••{hint}"
+      },
+      "INBOX_NOTE": "The credentials of each inbox (WhatsApp token, Twilio, Meta app ID and app secret, email) stay in the inbox itself, in",
+      "INBOX_LINK": "Settings › Inboxes",
+      "GROUPS": {
+        "AI": {
+          "TITLE": "AI",
+          "CARD": "{provider} API key for the AI agents and the account's AI features.",
+          "PAGE": "The {provider} API key of this account. It is stored encrypted and only its end is shown.",
+          "REST": "The provider and model of each agent, and the AI of the AI team, are in",
+          "REST_LINK": "AI settings"
+        },
+        "VOICE": {
+          "TITLE": "Voice",
+          "CARD": "{provider} key for the audio replies of the AI agents.",
+          "PAGE": "The {provider} key for the voices of audio replies. It is stored encrypted and only its end is shown.",
+          "REST": "Which voice each agent uses is in the agent's configuration. The summary of the voices is in",
+          "REST_LINK": "AI settings › Voice"
+        },
+        "WEB_SEARCH": {
+          "TITLE": "Web search",
+          "CARD": "{provider} key so the AI agents can search the internet.",
+          "PAGE": "The {provider} key for web searches. It is stored encrypted and only its end is shown.",
+          "REST": "Turning web search on, the main and reserve services and the limit per conversation are in",
+          "REST_LINK": "AI settings › Web search"
+        },
+        "OTHER": {
+          "TITLE": "Other integrations"
+        }
+      }
     }
   },
   "CAPTAIN": {
