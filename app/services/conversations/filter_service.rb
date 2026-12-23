@@ -23,6 +23,12 @@ class Conversations::FilterService < FilterService
     }
   end
 
+  # Every conversation that matches the filter, for "Selecionar todas".
+  def perform_selection
+    validate_query_operator
+    Conversations::SelectionIds.new(query_builder(@filters['conversations'])).perform
+  end
+
   def base_relation
     # :messages is not preloaded. Conversations::MessageSummaryLoader loads the messages the list payload shows.
     conversations = @account.conversations.includes(

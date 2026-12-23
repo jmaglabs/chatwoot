@@ -15,6 +15,8 @@ import SaveCustomView from 'next/filter/SaveCustomView.vue';
 import ChatTypeTabs from './widgets/ChatTypeTabs.vue';
 import DeleteCustomViews from 'dashboard/routes/dashboard/customviews/DeleteCustomViews.vue';
 import ConversationBulkActions from './widgets/conversation/conversationBulkActions/Index.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import ConversationApi from 'dashboard/api/inbox/conversation';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 
@@ -132,6 +134,7 @@ const {
   selectConversation,
   deSelectConversation,
   selectAllConversations,
+  selectWholeList,
   resetBulkActions,
   isConversationSelected,
   onAssignAgent,
@@ -403,14 +406,121 @@ const showEndOfListMessage = computed(() => {
   );
 });
 
+const selectedIdSet = useMapGetter('bulkActions/getSelectedConversationIdSet');
+const wholeListSelection = useMapGetter('bulkActions/getWholeList');
+
 const allConversationsSelected = computed(() => {
+  if (wholeListSelection.value) return true;
   return (
+    conversationList.value.length > 0 &&
     conversationList.value.length === selectedConversations.value.length &&
-    conversationList.value.every(el =>
-      selectedConversations.value.includes(el.id)
-    )
+    conversationList.value.every(el => selectedIdSet.value.has(el.id))
   );
 });
+
+// A conversation arriving live must not undo "all visible selected": the
+// selection keeps what the user chose (not the newcomer), and the link to the
+// whole list stays. Unchecking any conversation or clearing ends it.
+const visibleSelectionKept = ref(false);
+watch(allConversationsSelected, selected => {
+  if (selected) visibleSelectionKept.value = true;
+});
+watch(
+  () => selectedConversations.value.length,
+  (length, previous) => {
+    if (length === 0 || length < previous) visibleSelectionKept.value = false;
+  }
+);
+const allVisibleSelected = computed(
+  () => allConversationsSelected.value || visibleSelectionKept.value
+);
+
+// "Selecionar todas": the list can have more conversations than the loaded pages.
+const listTotal = computed(() => {
+  if (hasAppliedFiltersOrActiveFolders.value) {
+    return conversationStats.value.allCount || 0;
+  }
+  return (
+    assigneeTabItems.value.find(item => item.key === activeAssigneeTab.value)
+      ?.count || 0
+  );
+});
+
+const canSelectWholeList = computed(
+  () =>
+    !hasCurrentPageEndReached.value ||
+    listTotal.value > conversationList.value.length
+);
+
+const listName = computed(() => {
+  if (hasAppliedFiltersOrActiveFolders.value) return pageTitle.value;
+  const tabName = assigneeTabItems.value.find(
+    item => item.key === activeAssigneeTab.value
+  )?.name;
+  if (!tabName) return pageTitle.value;
+  if (pageTitle.value === t('CHAT_LIST.TAB_HEADING')) return tabName;
+  return `${pageTitle.value} · ${tabName}`;
+});
+
+const isSelectingWholeList = ref(false);
+
+// With every loaded conversation selected, the next page joins the selection,
+// so "all visible selected" (and the link to select the whole list) holds while scrolling.
+const extendSelectionOnLoad = ref(false);
+
+async function onSelectWholeList() {
+  if (isSelectingWholeList.value) return;
+  isSelectingWholeList.value = true;
+  try {
+    let response;
+    if (!hasAppliedFiltersOrActiveFolders.value) {
+      response = await ConversationApi.selection(conversationFilters.value);
+    } else {
+      const queryData = hasActiveFolders.value
+        ? activeFolder.value.query
+        : filterQueryGenerator(useSnakeCase(appliedFilters.value));
+      response = await ConversationApi.filterSelection({
+        queryData,
+        ...listScope.value,
+      });
+    }
+    const {
+      ids,
+      inbox_ids: inboxIds,
+      count,
+      truncated,
+      limit,
+    } = response.data.payload;
+    selectWholeList({ ids, inboxIds, count, truncated, limit });
+  } catch (error) {
+    useAlert(t('BULK_ACTION.SELECT_ALL.FAILED'));
+  } finally {
+    isSelectingWholeList.value = false;
+  }
+}
+
+watch(
+  () => conversationList.value.length,
+  (length, previous) => {
+    if (!extendSelectionOnLoad.value || length <= previous) return;
+    extendSelectionOnLoad.value = false;
+    if (selectedConversations.value.length > 0 && !wholeListSelection.value) {
+      selectAllConversations(true, conversationList);
+    }
+  }
+);
+
+// The box above the list: marks the loaded conversations, or clears any selection.
+const headerChecked = computed(() => allVisibleSelected.value);
+const headerIndeterminate = computed(
+  () => selectedConversations.value.length > 0 && !headerChecked.value
+);
+
+function onHeaderSelectionChange(event) {
+  const select = selectedConversations.value.length === 0;
+  selectAllConversations(select, conversationList);
+  if (event?.target) event.target.checked = select;
+}
 
 const uniqueInboxes = computed(() => {
   return [...new Set(selectedInboxes.value)];
@@ -702,6 +812,8 @@ function loadMoreConversations() {
   if (hasCurrentPageEndReached.value || chatListLoading.value) {
     return;
   }
+  extendSelectionOnLoad.value =
+    allVisibleSelected.value && !wholeListSelection.value;
 
   if (!hasAppliedFiltersOrActiveFolders.value) {
     fetchConversations();
@@ -1010,8 +1122,9 @@ watch(appliedFilters, () => resetBulkActions());
 </script>
 
 <template>
+  <!-- min-w-0: on a 320 px phone the tabs must scroll inside the list, not widen it past the screen. -->
   <div
-    class="flex flex-col flex-shrink-0 conversations-list-wrap bg-n-surface-1 relative"
+    class="flex flex-col flex-shrink-0 min-w-0 conversations-list-wrap bg-n-surface-1 relative"
     :class="[
       { hidden: !showConversationList },
       isOnExpandedLayout ? 'basis-full' : 'w-[340px] 2xl:w-[412px]',
@@ -1064,6 +1177,26 @@ watch(appliedFilters, () => resetBulkActions());
       is-compact
       @chat-tab-change="updateAssigneeTab"
     />
+    <!-- Own row: next to the tabs there is no room left on a narrow list. -->
+    <div
+      v-if="conversationList.length"
+      class="flex items-center px-4 h-8 flex-shrink-0 border-b border-n-weak"
+    >
+      <label
+        v-tooltip.top="$t('BULK_ACTION.SELECT_ALL.TOOLTIP')"
+        class="flex items-center gap-2 cursor-pointer min-w-0 text-xs text-n-slate-11"
+        data-testid="chat-list-select-all"
+      >
+        <Checkbox
+          class="flex-shrink-0"
+          :model-value="headerChecked"
+          :indeterminate="headerIndeterminate"
+          :label="$t('BULK_ACTION.SELECT_ALL.TOOLTIP')"
+          @change="onHeaderSelectionChange"
+        />
+        <span class="truncate">{{ $t('BULK_ACTION.SELECT_ALL.LABEL') }}</span>
+      </label>
+    </div>
 
     <p
       v-if="!chatListLoading && !conversationList.length"
@@ -1073,13 +1206,19 @@ watch(appliedFilters, () => resetBulkActions());
     </p>
     <ConversationBulkActions
       :conversations="selectedConversations"
-      :all-conversations-selected="allConversationsSelected"
+      :all-conversations-selected="allVisibleSelected"
       :selected-inboxes="uniqueInboxes"
       :show-open-action="allSelectedConversationsStatus('open')"
       :show-resolved-action="allSelectedConversationsStatus('resolved')"
       :show-snoozed-action="allSelectedConversationsStatus('snoozed')"
+      :visible-count="selectedConversations.length"
+      :list-total="listTotal"
+      :list-name="listName"
+      :can-select-whole-list="canSelectWholeList"
+      :is-selecting-whole-list="isSelectingWholeList"
       :class="isOnExpandedLayout && 'sm:!w-[24rem] !w-full'"
       @select-all-conversations="toggleSelectAll"
+      @select-whole-list="onSelectWholeList"
     />
     <ConversationList
       :conversation-list="conversationList"
@@ -1091,6 +1230,7 @@ watch(appliedFilters, () => resetBulkActions());
       :conversation-type="conversationType"
       :show-assignee="showAssigneeInConversationCard"
       :is-on-expanded-layout="isOnExpandedLayout"
+      :has-bulk-bar="selectedConversations.length > 0"
       @load-more="loadMoreConversations"
     />
     <Dialog

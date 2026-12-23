@@ -52,6 +52,40 @@ class ConversationApi extends ApiClient {
     });
   }
 
+  // "Selecionar todas": the ids of the whole list, not only the loaded pages.
+  selection({
+    inboxId,
+    status,
+    assigneeType,
+    labels,
+    teamId,
+    conversationType,
+    channelScope,
+    unreadOnly,
+  }) {
+    return axios.get(`${this.url}/selection`, {
+      params: {
+        inbox_id: inboxId,
+        team_id: teamId,
+        status,
+        assignee_type: assigneeType,
+        labels,
+        conversation_type: conversationType,
+        ...(channelScope && { channel_scope: channelScope }),
+        ...(unreadOnly && { unread_only: true }),
+      },
+    });
+  }
+
+  filterSelection(payload) {
+    return axios.post(`${this.url}/filter_selection`, payload.queryData, {
+      params: {
+        ...(payload.channelScope && { channel_scope: payload.channelScope }),
+        ...(payload.unreadOnly && { unread_only: true }),
+      },
+    });
+  }
+
   search({ q }) {
     return axios.get(`${this.url}/search`, {
       params: {
