@@ -1,6 +1,6 @@
 # Voices of the Respostas em áudio of the AI agents (Agente de IA > Configuração). Administrators only.
 #   GET  /crm/ai_voices?provider=elevenlabs   the voices of the service with the key of the account
-#                                             (elevenlabs, inworld or deepgram)
+#                                             (elevenlabs, inworld, deepgram or openrouter)
 #                                             (a list that costs nothing; kept for a few minutes)
 #   POST /crm/ai_voices/sample                { agent_id, voice_provider, voice_id, voice_speed }
 #        reads a short sample aloud: a paid call, only when the administrator asks, recorded as

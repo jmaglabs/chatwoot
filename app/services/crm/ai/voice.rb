@@ -2,8 +2,8 @@
 #
 # An agent may answer with a voice message when the customer sent an audio
 # ('when_audio') or always ('always'), with a voice of a service the account
-# has a key of (CrmAiVoiceKey, Configurações da IA > Vozes): ElevenLabs,
-# Inworld or Deepgram. The text stays in the conversation for the team
+# has a key of (CrmAiVoiceKey, Integrações > Voz): ElevenLabs, Inworld,
+# Deepgram or the ElevenLabs voices of OpenRouter. The text stays in the conversation for the team
 # (Crm::AiAgents::VoiceReply).
 #
 # A new service: one class in voice/ with #speak, #voices and #test_connection
@@ -14,7 +14,8 @@ module Crm::Ai::Voice
   PROVIDERS = {
     'elevenlabs' => 'Crm::Ai::Voice::Elevenlabs',
     'inworld' => 'Crm::Ai::Voice::Inworld',
-    'deepgram' => 'Crm::Ai::Voice::Deepgram'
+    'deepgram' => 'Crm::Ai::Voice::Deepgram',
+    'openrouter' => 'Crm::Ai::Voice::Openrouter'
   }.freeze
   PROVIDER_IDS = PROVIDERS.keys.freeze
   # Every service keeps its key in Configurações da IA > Vozes.
@@ -47,10 +48,28 @@ module Crm::Ai::Voice
     CrmAiVoiceKey.usable.find_by(account_id: account.id, provider: provider.to_s)&.api_key
   end
 
-  # USD per 1.000 characters read, as the screen shows it.
+  # USD per 1.000 characters read, as the screen shows it. A service with
+  # several models (OpenRouter) gives its cheapest one here and the dearest in
+  # .max_price_per_thousand.
   def self.price_per_thousand(provider)
-    model = provider_class(provider)&.model
-    Crm::Ai::Pricing::VOICE[model]&.then { |per_million| (per_million.to_d / 1000).to_f }
+    prices_per_thousand(provider).min
+  end
+
+  def self.max_price_per_thousand(provider)
+    prices_per_thousand(provider).max
+  end
+
+  def self.prices_per_thousand(provider)
+    Array(provider_class(provider)&.models).filter_map { |model| price_per_thousand_of(model) }
+  end
+
+  def self.price_per_thousand_of(model)
+    Crm::Ai::Pricing::VOICE[model.to_s]&.then { |per_million| (per_million.to_d / 1000).to_f }
+  end
+
+  # The model that reads with this voice, saved in the usage row and priced.
+  def self.model_for(provider, voice_id)
+    provider_class(provider)&.model_for(voice_id)
   end
 
   # The service with the key of the account, or nil.

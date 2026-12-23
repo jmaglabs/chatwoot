@@ -60,7 +60,7 @@ class Crm::Ai::Voice::Speaker < Crm::Ai::Client
   end
 
   def voice_model
-    Crm::Ai::Voice.provider_class(@voice_provider)&.model
+    Crm::Ai::Voice.model_for(@voice_provider, @voice_id)
   end
 
   def usage_identity

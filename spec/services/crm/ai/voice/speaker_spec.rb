@@ -71,6 +71,22 @@ RSpec.describe Crm::Ai::Voice::Speaker do
     expect(result.usage.cost_cents).to be_within(0.0001).of(14 * 45.0 / 1_000_000 * 100)
   end
 
+  it 'reads with the ElevenLabs voices of OpenRouter in MP3, priced by the model of the voice' do
+    create(:crm_ai_voice_key, account: account, provider: 'openrouter', api_key: 'fixture-openrouter-voice-key')
+    agent.update!(voice_provider: 'openrouter', voice_id: 'eleven-v3--sarah', voice_speed: 0.9)
+    mp3 = "ID3#{'a' * 40}".b
+    stub_request(:post, 'https://openrouter.ai/api/v1/audio/speech')
+      .with(headers: { 'Authorization' => 'Bearer fixture-openrouter-voice-key' },
+            body: { model: 'elevenlabs/eleven-v3', input: 'Olá, tudo bem?', voice: 'sarah', response_format: 'mp3', speed: 0.9 }.to_json)
+      .to_return(status: 200, body: mp3)
+
+    result = speak
+
+    expect(result).to have_attributes(ok?: true, audio: mp3, content_type: 'audio/mpeg', voice_note?: false, filename: 'resposta.mp3')
+    expect(result.usage).to have_attributes(provider: 'openrouter', model: 'elevenlabs/eleven-v3', input_tokens: 14)
+    expect(result.usage.cost_cents).to be_within(0.0001).of(14 * 80.0 / 1_000_000 * 100)
+  end
+
   it 'is blocked without a key of the voice service and calls nothing' do
     result = speak
 

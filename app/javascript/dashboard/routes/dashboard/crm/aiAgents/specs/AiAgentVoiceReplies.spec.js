@@ -18,6 +18,7 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({
     t: (key, params) =>
       [key, ...Object.values(params || {})].filter(Boolean).join(' | '),
+    locale: { value: 'pt_BR' },
   }),
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
@@ -185,6 +186,76 @@ describe('Respostas em áudio of one agent', () => {
     expect(has(wrapper, 'ai-agent-voice-speed')).toBe(false);
     expect(form.voice_speed).toBe(null);
     expect(form.voice_id).toBe('voz-ficticia-1');
+  });
+
+  it('groups the OpenRouter voices by model, with the price, and hides the speed of v4', async () => {
+    CrmAiAPI.getVoices.mockResolvedValue({
+      data: {
+        error_code: null,
+        voices: [
+          {
+            id: 'eleven-v4-turbo--george',
+            name: 'George',
+            description: 'Eleven v4 Turbo',
+            group: 'Eleven v4 Turbo',
+            price_per_thousand: 0.04,
+            speed: false,
+          },
+          {
+            id: 'eleven-v3--sarah',
+            name: 'Sarah',
+            description: 'Eleven v3',
+            group: 'Eleven v3',
+            price_per_thousand: 0.08,
+            speed: true,
+          },
+        ],
+      },
+    });
+    const form = {
+      ...emptyAgent(),
+      voice_reply: 'always',
+      voice_provider: 'openrouter',
+      voice_id: 'eleven-v3--sarah',
+      voice_speed: 1.1,
+    };
+    const wrapper = mountField(form, aiSettings([voiceService('openrouter')]));
+    await flushPromises();
+
+    expect(CrmAiAPI.getVoices).toHaveBeenCalledWith('openrouter');
+    const groups = wrapper.findAll(id('ai-agent-voice-group'));
+    expect(groups.map(group => group.attributes('label'))).toEqual([
+      'CRM_AI_AGENTS.VOICE.VOICE_GROUP | Eleven v4 Turbo | 0,04',
+      'CRM_AI_AGENTS.VOICE.VOICE_GROUP | Eleven v3 | 0,08',
+    ]);
+    expect(optionValues(groups[0])).toEqual(['eleven-v4-turbo--george']);
+    expect(wrapper.get(id('ai-agent-voice-chosen')).text()).toBe(
+      'Sarah · CRM_AI_AGENTS.VOICE.VOICE_GROUP | Eleven v3 | 0,08'
+    );
+    expect(wrapper.get(id('ai-agent-voice-mp3')).text()).toBe(
+      'CRM_AI_AGENTS.VOICE.MP3_NOTE'
+    );
+    expect(has(wrapper, 'ai-agent-voice-speed')).toBe(true);
+
+    await wrapper
+      .get(id('ai-agent-voice-id'))
+      .setValue('eleven-v4-turbo--george');
+    expect(has(wrapper, 'ai-agent-voice-speed')).toBe(false);
+  });
+
+  it('keeps the voices of a service with one model out of groups', async () => {
+    const form = {
+      ...emptyAgent(),
+      voice_reply: 'always',
+      voice_provider: 'elevenlabs',
+    };
+    const wrapper = mountField(form);
+    await flushPromises();
+    expect(has(wrapper, 'ai-agent-voice-group')).toBe(false);
+    expect(has(wrapper, 'ai-agent-voice-mp3')).toBe(false);
+    expect(optionValues(wrapper.get(id('ai-agent-voice-id')))).toContain(
+      'voz-ficticia-2'
+    );
   });
 
   it('warns with a link when no service has a key, and still lets it be saved', async () => {
