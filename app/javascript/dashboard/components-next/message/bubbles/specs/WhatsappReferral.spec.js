@@ -149,6 +149,30 @@ describe('WhatsappReferral', () => {
     expect(find(wrapper, 'whatsapp-referral-media-empty').text()).toBe(
       'Ad media unavailable'
     );
+    // Only a line of text: no empty box where the picture was.
+    expect(find(wrapper, 'whatsapp-referral-media').exists()).toBe(false);
+    expect(wrapper.find('img').exists()).toBe(false);
+  });
+
+  it('puts the picture across the whole card, as wide as the bubble', () => {
+    const wrapper = mountCard({
+      sourceType: 'ad',
+      sourceUrl: 'https://www.instagram.com/p/teste',
+      mediaType: 'video',
+      thumbnailUrl: 'https://cdn.example.com/vertical.jpg',
+    });
+
+    const card = wrapper.find('[data-testid="whatsapp-referral"]');
+    expect(card.classes()).toContain('w-full');
+    expect(card.classes()).not.toContain('w-80');
+    const media = find(wrapper, 'whatsapp-referral-media');
+    expect(card.element.firstElementChild).toBe(media.element);
+    expect(media.classes()).toContain('w-full');
+    const img = wrapper.find('img');
+    expect(img.classes()).toEqual(
+      expect.arrayContaining(['w-full', 'h-auto', 'object-cover'])
+    );
+    expect(img.classes()).not.toContain('object-contain');
   });
 
   it('names posts and leaves out the media box without media', () => {
