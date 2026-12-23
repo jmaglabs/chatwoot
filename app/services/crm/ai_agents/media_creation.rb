@@ -129,7 +129,9 @@ class Crm::AiAgents::MediaCreation
                    else
                      [Crm::Ai::MediaCreation::VIDEO_FEATURE, Crm::Ai::MediaCreation::MAX_VIDEOS_PER_CONVERSATION]
                    end
-    CrmAiUsage.where(account_id: @agent.account_id, conversation_id: @conversation.id, feature: feature, status: %w[ok pending]).count < max
+    used = CrmAiUsage.where(account_id: @agent.account_id, conversation_id: @conversation.id, feature: feature)
+    # A failure with cost (e.g. a video that timed out) may have been charged, so it counts too.
+    used.where(status: %w[ok pending]).or(used.where(status: 'error').where('cost_cents > 0')).count < max
   end
 
   def limit(kind)
