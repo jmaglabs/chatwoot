@@ -423,6 +423,16 @@ RSpec.describe InboxHistoryImport::Importer do
       expect(InboxHistoryImport::FilesCheck.new(account: account, batch: 'teste-1', require_remote: true).perform['confere']).to be(false)
     end
 
+    it 'needs the bucket in production, also when the disk service class is not loaded' do
+      expect(InboxHistoryImport::FilesCheck.new(account: account, batch: 'nenhum', require_remote: true).perform['confere']).to be(false)
+
+      hide_const('ActiveStorage::Service::DiskService')
+      bucket = instance_double(ActiveStorage::Service, name: :amazon)
+      allow(ActiveStorage::Blob).to receive(:service).and_return(bucket)
+      expect(InboxHistoryImport::FilesCheck.new(account: account, batch: 'nenhum', require_remote: true).perform)
+        .to include('servico' => 'amazon', 'anexos' => 0, 'confere' => true)
+    end
+
     it 'opens its own connection read only and needs every setting' do
       config = ActiveRecord::Base.connection_db_config.configuration_hash
       own = InboxHistoryImport::LegacyChatwoot.new(database: config[:database], inbox_ids: [old_inbox.id], s3_client: s3, bucket: 'b')

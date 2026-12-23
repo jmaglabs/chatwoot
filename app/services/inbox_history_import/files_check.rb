@@ -40,8 +40,9 @@ class InboxHistoryImport::FilesCheck
   end
 
   # Disk storage keeps files on one machine: in production the files must be in the bucket.
+  # By name: production with S3 never loads the disk service class.
   def remote?
-    !service.is_a?(ActiveStorage::Service::DiskService)
+    service.class.name != 'ActiveStorage::Service::DiskService'
   end
 
   def service
