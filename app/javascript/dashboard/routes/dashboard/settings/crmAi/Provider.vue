@@ -6,12 +6,13 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import AgentlessAi from './AgentlessAi.vue';
 import AgentDefaults from './AgentDefaults.vue';
-import ProviderKeyCard from './ProviderKeyCard.vue';
+import CredentialStatusList from '../integrations/CredentialStatusList.vue';
 import VoiceSettings from './VoiceSettings.vue';
 import WebSearchSettings from './WebSearchSettings.vue';
 
 // Configurações da IA, one tab at a time (the page loads the settings once):
-// general = the account's keys, one per provider; agents = what new agents
+// general = whether each provider has a key (the keys are kept in
+// Integrações, which this tab links to); agents = what new agents
 // start with (they can change it) and the language and tone of every agent;
 // team = the AI of the Equipe de IA and of the features without an agent;
 // web = the web search with its services; voice = the voices of the audio
@@ -127,17 +128,11 @@ onMounted(load);
             {{ t('CRM_AI.PROVIDER.NOT_READY') }}
           </p>
         </div>
-        <ul
-          class="flex flex-col m-0 list-none border-t divide-y border-n-weak divide-n-weak"
-        >
-          <ProviderKeyCard
-            v-for="provider in providerStatus.providers"
-            :key="provider.id"
-            :provider="provider"
-            :encryption-missing="encryptionMissing"
-            @updated="applySettings"
-          />
-        </ul>
+        <CredentialStatusList
+          class="border-t border-n-weak"
+          group="ai"
+          :data="{ provider_status: providerStatus }"
+        />
       </section>
       <AgentDefaults
         v-if="showsTab('agents')"
@@ -155,15 +150,9 @@ onMounted(load);
         v-if="showsTab('web')"
         :settings="settings"
         :web-search="webSearch"
-        :encryption-missing="encryptionMissing"
         @updated="applySettings"
       />
-      <VoiceSettings
-        v-if="showsTab('voice')"
-        :voice="voice"
-        :encryption-missing="encryptionMissing"
-        @updated="applySettings"
-      />
+      <VoiceSettings v-if="showsTab('voice')" :voice="voice" />
     </template>
   </div>
 </template>

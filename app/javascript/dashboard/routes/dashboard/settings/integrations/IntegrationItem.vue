@@ -35,6 +35,16 @@ const props = defineProps({
     type: Object,
     default: null,
   },
+  // A key of the account (credentials.js): Configurado or Não configurado,
+  // in place of the on/off of the apps.
+  statusLabel: {
+    type: String,
+    default: '',
+  },
+  statusColor: {
+    type: String,
+    default: 'slate',
+  },
 });
 
 const getters = useStoreGetters();
@@ -43,15 +53,17 @@ const accountId = getters.getCurrentAccountId;
 const { t } = useI18n();
 const { replaceInstallationName } = useBranding();
 
-const integrationStatus = computed(() =>
-  props.enabled
+const integrationStatus = computed(() => {
+  if (props.statusLabel) return props.statusLabel;
+  return props.enabled
     ? t('INTEGRATION_APPS.STATUS.ENABLED')
-    : t('INTEGRATION_APPS.STATUS.DISABLED')
-);
+    : t('INTEGRATION_APPS.STATUS.DISABLED');
+});
 
-const integrationStatusColor = computed(() =>
-  props.enabled ? 'teal' : 'slate'
-);
+const integrationStatusColor = computed(() => {
+  if (props.statusLabel) return props.statusColor;
+  return props.enabled ? 'teal' : 'slate';
+});
 
 const SVG_LOGOS = ['stripe', 'external_contact_lookup', 'weather_forecast'];
 const isSvgLogo = computed(() => SVG_LOGOS.includes(props.id));
@@ -66,7 +78,8 @@ const actionURL = computed(
 
 <template>
   <div
-    class="flex flex-col flex-1 p-4 m-px outline outline-n-container outline-1 bg-n-card rounded-xl"
+    class="flex flex-col flex-1 p-4 m-px outline outline-n-container outline-1 bg-n-card rounded-xl min-w-0"
+    :data-testid="`integration-card-${id}`"
   >
     <div class="flex items-start justify-between">
       <div
@@ -94,7 +107,7 @@ const actionURL = computed(
         />
       </div>
       <Label
-        v-if="!icon"
+        v-if="!icon || statusLabel"
         :label="integrationStatus"
         :color="integrationStatusColor"
         compact
@@ -102,10 +115,12 @@ const actionURL = computed(
     </div>
     <div class="flex flex-col m-0 flex-1">
       <div
-        class="font-medium mb-2 text-n-slate-12 flex justify-between items-center"
+        class="font-medium mb-2 text-n-slate-12 flex justify-between items-center gap-2 min-w-0"
       >
-        <span class="text-heading-3 text-n-slate-12">{{ name }}</span>
-        <router-link :to="actionURL">
+        <span class="text-heading-3 text-n-slate-12 min-w-0 break-words">
+          {{ name }}
+        </span>
+        <router-link :to="actionURL" class="flex-shrink-0">
           <Button
             :label="$t('INTEGRATION_APPS.CONFIGURE')"
             icon="i-woot-settings"

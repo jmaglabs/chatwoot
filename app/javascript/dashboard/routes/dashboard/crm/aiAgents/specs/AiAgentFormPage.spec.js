@@ -381,7 +381,8 @@ describe('AI agent form', () => {
     expect(notices).toHaveLength(1);
     expect(notices[0].text()).toContain('CRM_AI_AGENTS.SETUP.NO_KEY');
     expect(notices[0].findComponent(RouterLinkStub).props('to')).toMatchObject({
-      name: 'settings_ai',
+      name: 'settings_applications',
+      hash: '#ai',
     });
     expect(wrapper.find('[data-testid="ai-agent-provider"]').exists()).toBe(
       false

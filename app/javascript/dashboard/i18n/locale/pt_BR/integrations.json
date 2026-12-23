@@ -738,6 +738,49 @@
         "CONFIRM": "Sim, excluir",
         "CANCEL": "Cancelar"
       }
+    },
+    "CREDENTIALS": {
+      "LOADING": "Carregando a integração...",
+      "LOAD_ERROR": "Não foi possível carregar esta integração.",
+      "UNKNOWN": "Esta integração não existe nesta conta.",
+      "TAKE_ME": "Leve-me até lá",
+      "STATE": {
+        "CONFIGURED": "Configurado",
+        "OFF": "Desligado",
+        "MISSING": "Não configurado"
+      },
+      "NOTICE": {
+        "CONFIGURED": "Configurado · key ••••{hint}",
+        "OFF": "Configurado, mas desligado · key ••••{hint}"
+      },
+      "INBOX_NOTE": "As credenciais de cada caixa de entrada (token do WhatsApp, Twilio, App ID e segredo do app da Meta, e-mail) continuam na própria caixa, em",
+      "INBOX_LINK": "Configurações › Caixas de entrada",
+      "GROUPS": {
+        "AI": {
+          "TITLE": "IA",
+          "CARD": "API key do {provider} para os agentes de IA e as funções de IA da conta.",
+          "PAGE": "A API key do {provider} desta conta. Fica guardada criptografada e só aparece o final.",
+          "REST": "O provedor e o modelo de cada agente, e a IA da Equipe de IA, ficam em",
+          "REST_LINK": "Configurações da IA"
+        },
+        "VOICE": {
+          "TITLE": "Voz",
+          "CARD": "Key do {provider} para as respostas em áudio dos agentes de IA.",
+          "PAGE": "A key do {provider} para as vozes das respostas em áudio. Fica guardada criptografada e só aparece o final.",
+          "REST": "A voz de cada agente fica na configuração do agente. O resumo das vozes fica em",
+          "REST_LINK": "Configurações da IA › Voz"
+        },
+        "WEB_SEARCH": {
+          "TITLE": "Pesquisa na web",
+          "CARD": "Key do {provider} para os agentes de IA pesquisarem na internet.",
+          "PAGE": "A key do {provider} para as pesquisas na web. Fica guardada criptografada e só aparece o final.",
+          "REST": "Ligar a pesquisa, o serviço principal e o reserva e o limite por conversa ficam em",
+          "REST_LINK": "Configurações da IA › Pesquisa na web"
+        },
+        "OTHER": {
+          "TITLE": "Outras integrações"
+        }
+      }
     }
   },
   "CAPTAIN": {

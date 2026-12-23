@@ -98,8 +98,8 @@
     },
     "PROVIDER": {
       "TITLE": "API keys dos provedores",
-      "DESCRIPTION": "Cadastre a key de cada provedor que você usa. Só os provedores com key aparecem nos agentes de IA, e cada agente escolhe o seu. O custo é cobrado direto na sua conta do provedor.",
-      "NOT_READY": "Cadastre a key de um provedor para usar a IA. Até lá nenhuma chamada de IA é feita.",
+      "DESCRIPTION": "As keys ficam guardadas em Integrações. Aqui só aparece quais provedores têm key. Só os provedores com key aparecem nos agentes de IA, e cada agente escolhe o seu. O custo é cobrado direto na sua conta do provedor.",
+      "NOT_READY": "Cadastre em Integrações a key de um provedor para usar a IA. Até lá nenhuma chamada de IA é feita.",
       "ENCRYPTION_MISSING": "Este servidor ainda não consegue guardar API keys: falta configurar a criptografia (variáveis ACTIVE_RECORD_ENCRYPTION). Fale com quem cuida do servidor.",
       "WITHOUT_KEY_USED": "Sem key. A IA está parada para: {names}.",
       "ADD": "Cadastrar key",
@@ -154,7 +154,7 @@
     },
     "SETTINGS_PAGE": {
       "TITLE": "Configurações da IA",
-      "DESCRIPTION": "As regras gerais de IA desta conta, separadas em abas. Cada agente de IA escolhe o provedor e o modelo dele entre as keys cadastradas em Geral. Sem nenhuma key, a IA fica desligada.",
+      "DESCRIPTION": "As regras gerais de IA desta conta, separadas em abas. Cada agente de IA escolhe o provedor e o modelo dele entre as keys guardadas em Integrações. Sem nenhuma key, a IA fica desligada.",
       "COSTS": "O limite mensal (opcional) e os custos ficam em",
       "COSTS_LINK": "Agente de IA › Custos e uso",
       "SIDEBAR": "Configurações da IA",
@@ -204,7 +204,7 @@
       "TITLE": "Pesquisa na web",
       "DESCRIPTION": "Deixa os agentes de IA consultarem a internet quando a resposta não está nas instruções nem no conhecimento. Cada consulta aparece em Custos e execuções.",
       "STATUS_OFF": "A pesquisa na web está desligada para toda a conta.",
-      "STATUS_NO_KEY": "Nenhum serviço de pesquisa ligado. Cadastre a key de um serviço abaixo para os agentes poderem pesquisar.",
+      "STATUS_NO_KEY": "Nenhum serviço de pesquisa ligado. Cadastre em Integrações a key de um serviço para os agentes poderem pesquisar.",
       "STATUS_READY": "Pronta para usar com: {providers}.",
       "ALLOWED": "Permitir pesquisa na web nesta conta",
       "ALLOWED_HELP": "Quando desligado, nenhum agente pesquisa na web, mesmo os que estão com \"Sim\".",
@@ -221,7 +221,7 @@
       "SAVE": "Salvar pesquisa na web",
       "SAVED": "Pesquisa na web salva.",
       "KEYS_TITLE": "Integrações de pesquisa na web",
-      "KEYS_DESCRIPTION": "Cole a API key do serviço que você usa. Ela fica guardada criptografada e só aparece o final.",
+      "KEYS_DESCRIPTION": "As keys ficam guardadas em Integrações, junto com as outras keys da conta. Aqui só aparece quais serviços têm key.",
       "MAIN_TAG": "Principal",
       "FALLBACK_TAG": "Reserva",
       "KEY": {
@@ -255,17 +255,12 @@
         "NO_PAGE": "Não foi possível ler essa página.",
         "UNSUPPORTED": "Este serviço não lê páginas.",
         "MONTHLY_LIMIT": "O limite de buscas do mês foi atingido."
-      },
-      "ELSEWHERE": {
-        "TEXT": "A key fica num lugar só, porque a equipe também pesquisa com ela. Para cadastrar, trocar, ligar ou pôr limite:",
-        "LINK": "Integrações › {provider}",
-        "NO_KEY": "Sem key"
       }
     },
     "VOICE": {
       "TITLE": "Vozes das respostas em áudio",
       "DESCRIPTION": "Os agentes de IA podem responder em áudio com a voz de um destes serviços. O modo e a voz ficam na configuração de cada agente. Cada áudio é cobrado pelo serviço e aparece em Custos e uso.",
-      "STATUS_NONE": "Nenhum serviço de voz pronto. Cadastre abaixo a key de um destes serviços.",
+      "STATUS_NONE": "Nenhum serviço de voz pronto. Cadastre em Integrações a key de um destes serviços.",
       "STATUS_READY": "Pronto para usar com: {providers}.",
       "PRICE": "Cobrado por caractere lido: cerca de US$ {price} a cada 1.000 caracteres.",
       "KEY": {

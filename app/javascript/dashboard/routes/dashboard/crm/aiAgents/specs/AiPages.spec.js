@@ -90,8 +90,11 @@ describe.each([
 
     const warnings = wrapper.findAll('[role="status"]');
     expect(warnings).toHaveLength(1);
-    expect(warnings[0].findComponent(RouterLinkStub).props('to')).toEqual({
-      name: 'settings_ai',
-    });
+    expect(warnings[0].findComponent(RouterLinkStub).props('to')).toMatchObject(
+      {
+        name: 'settings_applications',
+        hash: '#ai',
+      }
+    );
   });
 });

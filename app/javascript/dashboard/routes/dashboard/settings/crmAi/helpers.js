@@ -34,12 +34,6 @@ export const AI_SETTINGS_TABS = ['general', 'agents', 'team', 'web', 'voice'];
 export const aiSettingsTab = query =>
   AI_SETTINGS_TABS.includes(query?.tab) ? query.tab : AI_SETTINGS_TABS[0];
 
-// Web search services whose key has its own page (Integrações): the AI
-// settings only point there, so the key is managed in one place.
-export const WEB_SEARCH_KEYS_ELSEWHERE = {
-  serper: 'settings_integrations_serper',
-};
-
 // Money helpers. The funnels and goals screens use the ones in reais; the cost and
 // the limit of the AI are in US dollars (formatUsd, parseUsdToCents). The API speaks cents.
 

@@ -3,10 +3,9 @@ import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import { AI_SETTINGS_ROUTE } from '../helpers';
 
-// Why AI agents cannot answer. NO_KEY has a button to Settings > Inteligência
-// artificial; DISABLED is AI paused for the account by support (no button).
+// Why AI agents cannot answer. NO_KEY has a button to the AI keys in
+// Integrações, where the account keeps them; DISABLED is AI paused for the account by support (no button).
 defineProps({
   problem: {
     type: String,
@@ -19,6 +18,10 @@ const { accountScopedRoute } = useAccount();
 // The AI settings stay with administrators: the roles with ai_agent_manage
 // see the warning without the link.
 const { isAdmin } = useAdmin();
+const keysRoute = {
+  ...accountScopedRoute('settings_applications'),
+  hash: '#ai',
+};
 </script>
 
 <template>
@@ -39,7 +42,7 @@ const { isAdmin } = useAdmin();
       <router-link
         v-if="isAdmin && problem === 'NO_KEY'"
         data-testid="ai-setup-link"
-        :to="accountScopedRoute(AI_SETTINGS_ROUTE)"
+        :to="keysRoute"
         class="inline-flex items-center px-3 py-1.5 font-medium rounded-lg bg-n-brand text-white hover:no-underline hover:brightness-110"
       >
         {{ t('CRM_AI_AGENTS.SETUP.LINK') }}

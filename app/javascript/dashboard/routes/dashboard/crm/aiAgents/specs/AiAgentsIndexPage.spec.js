@@ -204,7 +204,7 @@ describe('AI agents list', () => {
     expect(wrapper.findAll('[data-testid="ai-agent-new"]')).toHaveLength(1);
   });
 
-  it('asks for the account API key and links to Settings > Inteligência artificial', async () => {
+  it('asks for the account API key and links to the AI keys in Integrações', async () => {
     CrmAiAPI.getSettings.mockResolvedValue({
       data: {
         settings: { enabled: true, monthly_budget_cents: null },
@@ -216,8 +216,9 @@ describe('AI agents list', () => {
 
     expect(warning.text()).toContain('CRM_AI_AGENTS.SETUP.NO_KEY');
     expect(warning.text()).not.toContain('administrador da plataforma');
-    expect(warning.findComponent(RouterLinkStub).props('to')).toEqual({
-      name: 'settings_ai',
+    expect(warning.findComponent(RouterLinkStub).props('to')).toMatchObject({
+      name: 'settings_applications',
+      hash: '#ai',
     });
   });
 
