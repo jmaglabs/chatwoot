@@ -9,10 +9,11 @@ const PROVIDER_NAMES = {
   exa: 'Exa',
   serpapi: 'SerpAPI',
   serper: 'Serper.dev',
-  // Voice services (Configurações da IA > Vozes das respostas em áudio).
+  // Voice services (Integrações > Voz).
   elevenlabs: 'ElevenLabs',
   inworld: 'Inworld',
   deepgram: 'Deepgram',
+  openrouter: 'OpenRouter',
 };
 
 // A new web search service: its name above, a class in app/services/crm/ai/web_search

@@ -4,7 +4,11 @@ import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import CrmAiAPI from 'dashboard/api/crmAi';
-import { providerName, voiceErrorLabel } from '../../../settings/crmAi/helpers';
+import {
+  localeTag,
+  providerName,
+  voiceErrorLabel,
+} from '../../../settings/crmAi/helpers';
 import {
   AI_SETTINGS_ROUTE,
   VOICE_MODES,
@@ -25,7 +29,7 @@ const props = defineProps({
 });
 const form = defineModel({ type: Object, required: true });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
 // The AI settings stay with administrators: the roles with ai_agent_manage
 // see the warning without the link.
@@ -46,8 +50,6 @@ const providerInfo = computed(() =>
   voiceProviderInfo(props.aiSettings, provider.value)
 );
 const defaultVoice = computed(() => providerInfo.value?.default_voice || null);
-// A service without a speed setting reads at its own pace.
-const hasSpeed = computed(() => providerInfo.value?.speed !== false);
 
 // A saved service that lost its key stays visible, marked, so nothing changes
 // without the person seeing it.
@@ -86,6 +88,34 @@ const voicesError = ref({});
 const pickFirstVoice = ref(false);
 
 const voiceList = computed(() => voices.value[provider.value] || []);
+// A service with several models (OpenRouter) sends each voice with its model
+// (group) and price: the select shows one group per model, with its price.
+const formatPrice = price =>
+  new Intl.NumberFormat(localeTag(locale.value), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 3,
+  }).format(price);
+const groupLabel = voice => {
+  const price = Number(voice.price_per_thousand);
+  if (!voice.price_per_thousand || Number.isNaN(price)) return voice.group;
+  return t('CRM_AI_AGENTS.VOICE.VOICE_GROUP', {
+    model: voice.group,
+    price: formatPrice(price),
+  });
+};
+const voiceGroups = computed(() => {
+  const groups = [];
+  voiceList.value.forEach(voice => {
+    const key = voice.group || '';
+    let group = groups.find(item => item.key === key);
+    if (!group) {
+      group = { key, label: key ? groupLabel(voice) : '', voices: [] };
+      groups.push(group);
+    }
+    group.voices.push(voice);
+  });
+  return groups;
+});
 const loadState = computed(() => voicesState.value[provider.value] || 'idle');
 
 const pickVoice = () => {
@@ -137,12 +167,6 @@ watch(isOn, on => {
   }
 });
 
-const onProviderChange = () => {
-  form.value.voice_id = '';
-  if (!hasSpeed.value) form.value.voice_speed = null;
-  pickFirstVoice.value = true;
-};
-
 const savedVoiceMissing = computed(
   () =>
     form.value.voice_id &&
@@ -154,9 +178,22 @@ const savedVoiceMissing = computed(
 const chosenVoice = computed(() =>
   voiceList.value.find(item => item.id === form.value.voice_id)
 );
+// A service or a model without a speed setting reads at its own pace.
+const hasSpeed = computed(
+  () =>
+    providerInfo.value?.speed !== false && chosenVoice.value?.speed !== false
+);
+
+const onProviderChange = () => {
+  form.value.voice_id = '';
+  if (!hasSpeed.value) form.value.voice_speed = null;
+  pickFirstVoice.value = true;
+};
+
 const chosenVoiceText = computed(() => {
   const voice = chosenVoice.value;
   if (!voice) return '';
+  if (voice.group) return `${voice.name} · ${groupLabel(voice)}`;
   return voice.description
     ? `${voice.name} · ${voice.description}`
     : voice.name;
@@ -322,13 +359,30 @@ const playSample = async () => {
                 t('CRM_AI_AGENTS.VOICE.SAVED_VOICE', { voice: form.voice_id })
               }}
             </option>
-            <option
-              v-for="voice in voiceList"
-              :key="voice.id"
-              :value="voice.id"
-            >
-              {{ voice.name }}
-            </option>
+            <template v-for="group in voiceGroups" :key="group.key">
+              <optgroup
+                v-if="group.key"
+                :label="group.label"
+                data-testid="ai-agent-voice-group"
+              >
+                <option
+                  v-for="voice in group.voices"
+                  :key="voice.id"
+                  :value="voice.id"
+                >
+                  {{ voice.name }}
+                </option>
+              </optgroup>
+              <template v-else>
+                <option
+                  v-for="voice in group.voices"
+                  :key="voice.id"
+                  :value="voice.id"
+                >
+                  {{ voice.name }}
+                </option>
+              </template>
+            </template>
           </select>
         </label>
         <p
@@ -443,6 +497,13 @@ const playSample = async () => {
     >
       <li class="break-words">{{ t('CRM_AI_AGENTS.VOICE.CHANNELS') }}</li>
       <li class="break-words">{{ t('CRM_AI_AGENTS.VOICE.COST') }}</li>
+      <li
+        v-if="provider === 'openrouter'"
+        class="break-words"
+        data-testid="ai-agent-voice-mp3"
+      >
+        {{ t('CRM_AI_AGENTS.VOICE.MP3_NOTE') }}
+      </li>
     </ul>
   </section>
 </template>

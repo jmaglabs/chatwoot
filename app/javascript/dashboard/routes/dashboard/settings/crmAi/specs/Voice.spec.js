@@ -149,6 +149,23 @@ describe('key card of one voice service', () => {
     ).toBe('CRM_AI.VOICE.KEY.WHERE.DEEPGRAM');
   });
 
+  it('shows the price range and where to create the key of OpenRouter', async () => {
+    const wrapper = mountCards([
+      service('openrouter', 0.04, { price_per_thousand_max: 0.08 }),
+    ]);
+    expect(
+      card(wrapper, 'openrouter').get('[data-testid="ai-voice-price"]').text()
+    ).toBe('CRM_AI.VOICE.PRICE_RANGE | 0,04 | 0,08');
+    await card(wrapper, 'openrouter')
+      .get('[data-testid="ai-voice-add"]')
+      .trigger('click');
+    expect(
+      card(wrapper, 'openrouter')
+        .get('[data-testid="ai-voice-key-where"]')
+        .text()
+    ).toBe('CRM_AI.VOICE.KEY.WHERE.OPENROUTER');
+  });
+
   it('saves the Deepgram key in its own card', async () => {
     CrmAiAPI.saveVoiceKey.mockResolvedValue({ data: { voice: {} } });
     const wrapper = mountCards();

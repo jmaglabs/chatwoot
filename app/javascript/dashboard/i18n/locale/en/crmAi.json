@@ -263,13 +263,15 @@
       "STATUS_NONE": "No voice service is ready. Add the key of one of these services in Integrations.",
       "STATUS_READY": "Ready to use with: {providers}.",
       "PRICE": "Charged per character read: about US$ {price} per 1,000 characters.",
+      "PRICE_RANGE": "Charged per character read: from US$ {min} to US$ {max} per 1,000 characters, depending on the model chosen in the agent.",
       "KEY": {
         "PLACEHOLDER": "Paste the {provider} API key here",
         "CONFIRM_REMOVE": "Remove the {provider} key? Agents that use this voice will reply in text.",
         "WHERE": {
           "ELEVENLABS": "Create the key in the ElevenLabs dashboard, under API Keys.",
           "INWORLD": "In the Inworld portal, under API Keys, copy the key in the Basic (Base64) format.",
-          "DEEPGRAM": "In the Deepgram console, under API Keys, create a key and copy it."
+          "DEEPGRAM": "In the Deepgram console, under API Keys, create a key and copy it.",
+          "OPENROUTER": "On openrouter.ai, under Keys, create a key and copy it. The same key reads with the ElevenLabs voices of OpenRouter."
         }
       },
       "ERRORS": {

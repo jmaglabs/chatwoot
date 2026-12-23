@@ -35,8 +35,22 @@ RSpec.describe Crm::Ai::Voice do
   describe '.price_per_thousand' do
     it 'gives the price of each service per 1.000 characters' do
       expect(described_class::PROVIDER_IDS.index_with { |id| described_class.price_per_thousand(id) })
-        .to eq('elevenlabs' => 0.08, 'inworld' => 0.02, 'deepgram' => 0.045)
+        .to eq('elevenlabs' => 0.08, 'inworld' => 0.02, 'deepgram' => 0.045, 'openrouter' => 0.04)
       expect(described_class.price_per_thousand('openai')).to be_nil
+    end
+
+    it 'gives the dearest model of a service with several, and the same price for one model' do
+      expect(described_class.max_price_per_thousand('openrouter')).to eq(0.08)
+      expect(described_class.max_price_per_thousand('elevenlabs')).to eq(0.08)
+      expect(described_class.max_price_per_thousand('openai')).to be_nil
+    end
+  end
+
+  describe '.model_for' do
+    it 'gives the OpenRouter model of the voice, and the fixed model of the other services' do
+      expect(described_class.model_for('openrouter', 'eleven-v3--sarah')).to eq('elevenlabs/eleven-v3')
+      expect(described_class.model_for('openrouter', 'eleven-x--sarah')).to be_nil
+      expect(described_class.model_for('elevenlabs', 'voz123')).to eq('eleven_multilingual_v2')
     end
   end
 
@@ -125,6 +139,78 @@ RSpec.describe Crm::Ai::Voice do
                                                                 .to_return(status: 200, body: '{"projects":[]}')
 
       expect(client.test_connection).to be_nil
+    end
+  end
+
+  describe Crm::Ai::Voice::Openrouter do
+    let(:client) { described_class.new('fixture-openrouter-voice-key') }
+    let(:speech_url) { 'https://openrouter.ai/api/v1/audio/speech' }
+    let(:mp3) { "ID3#{'a' * 40}".b }
+
+    # The shape of GET /api/v1/audio/speech/models (OpenRouter, 23/12/2026), cut down.
+    def speech_model(id, voices, speed: true)
+      parameters = { voice: { type: 'enum', values: voices }, response_format: { type: 'enum', values: %w[mp3 pcm] } }
+      parameters[:speed] = { type: 'range', min: 0.7, max: 1.2 } if speed
+      { id: id, name: "ElevenLabs: #{id}", output_modalities: [{ type: 'speech', supported_parameters: parameters }] }
+    end
+
+    it 'lists the premade voices of each model of the public list, with the model and its price' do
+      stub_request(:get, 'https://openrouter.ai/api/v1/audio/speech/models')
+        .to_return(status: 200, body: { data: [speech_model('elevenlabs/eleven-v4-turbo', %w[george sarah], speed: false),
+                                               speech_model('elevenlabs/eleven-v3', %w[sarah ../x]),
+                                               speech_model('elevenlabs/eleven-flash-v2', %w[adam]),
+                                               speech_model('openai/gpt-4o-mini-tts', %w[alloy])] }.to_json)
+
+      expect(client.voices.map(&:to_h)).to eq(
+        [{ id: 'eleven-v4-turbo--george', name: 'George', description: 'Eleven v4 Turbo', group: 'Eleven v4 Turbo',
+           price_per_thousand: 0.04, speed: false },
+         { id: 'eleven-v4-turbo--sarah', name: 'Sarah', description: 'Eleven v4 Turbo', group: 'Eleven v4 Turbo',
+           price_per_thousand: 0.04, speed: false },
+         { id: 'eleven-v3--sarah', name: 'Sarah', description: 'Eleven v3', group: 'Eleven v3', price_per_thousand: 0.08, speed: true }]
+      )
+      expect(a_request(:get, 'https://openrouter.ai/api/v1/audio/speech/models').with(headers: { 'Authorization' => /.+/ }))
+        .not_to have_been_made
+    end
+
+    it 'tests the key by reading it, which costs nothing' do
+      stub_request(:get, 'https://openrouter.ai/api/v1/key')
+        .with(headers: { 'Authorization' => 'Bearer fixture-openrouter-voice-key' })
+        .to_return(status: 200, body: { data: { label: 'fixture' } }.to_json)
+
+      expect(client.test_connection).to be_nil
+    end
+
+    it 'says the key is wrong' do
+      stub_request(:get, 'https://openrouter.ai/api/v1/key').to_return(status: 401, body: '{}')
+
+      expect(client.test_connection).to eq('invalid_key')
+    end
+
+    it 'reads in MP3 with the model and the voice, without a speed the model does not have' do
+      request = stub_request(:post, speech_url)
+                .with(headers: { 'Authorization' => 'Bearer fixture-openrouter-voice-key' },
+                      body: { model: 'elevenlabs/eleven-v4-turbo', input: 'Oi', voice: 'george', response_format: 'mp3' }.to_json)
+                .to_return(status: 200, body: mp3)
+
+      expect(client.speak('Oi', voice: 'eleven-v4-turbo--george', speed: 1.1)).to eq(mp3)
+      expect(request).to have_been_requested.once
+    end
+
+    it 'sends the speed to a model that has it' do
+      request = stub_request(:post, speech_url)
+                .with(body: hash_including('model' => 'elevenlabs/eleven-v3', 'voice' => 'sarah', 'speed' => 0.9))
+                .to_return(status: 200, body: mp3)
+
+      client.speak('Oi', voice: 'eleven-v3--sarah', speed: BigDecimal('0.9'))
+      expect(request).to have_been_requested.once
+    end
+
+    it 'refuses a voice outside the list and maps no credits' do
+      expect { client.speak('Oi', voice: 'eleven-x--george', speed: 1) }.to raise_error(Crm::Ai::Voice::Provider::Error, 'bad_answer')
+      expect { client.speak('Oi', voice: 'eleven-v3--../x', speed: 1) }.to raise_error(Crm::Ai::Voice::Provider::Error, 'bad_answer')
+      stub_request(:post, speech_url).to_return(status: 402, body: '{}')
+
+      expect { client.speak('Oi', voice: 'eleven-v3--sarah', speed: 1) }.to raise_error(Crm::Ai::Voice::Provider::Error, 'no_credits')
     end
   end
 end

@@ -38,8 +38,14 @@ module Crm::Ai::Pricing
   AUDIO_PER_MINUTE = { 'gpt-transcribe' => 0.0045 }.freeze
   # Voices (Respostas em áudio): USD per 1M characters of text, by the pay-as-you-go
   # list of each service (12/2026): ElevenLabs, Inworld On-Demand and Deepgram Flux TTS.
+  # The ElevenLabs models of OpenRouter by its models API (pricing.prompt per character, 23/12/2026).
   # gpt-4o-mini-tts stays for the usage rows from before OpenAI left the voices.
-  VOICE = { 'eleven_multilingual_v2' => 80.00, 'inworld-tts-2' => 20.00, 'flux-tts' => 45.00, 'gpt-4o-mini-tts' => 15.00 }.freeze
+  VOICE = {
+    'eleven_multilingual_v2' => 80.00, 'inworld-tts-2' => 20.00, 'flux-tts' => 45.00, 'gpt-4o-mini-tts' => 15.00,
+    'elevenlabs/eleven-v4-turbo' => 40.00, 'elevenlabs/eleven-v4' => 80.00, 'elevenlabs/eleven-v3-conversational' => 40.00,
+    'elevenlabs/eleven-v3' => 80.00, 'elevenlabs/eleven-flash-v2.5' => 40.00, 'elevenlabs/eleven-turbo-v2.5' => 40.00,
+    'elevenlabs/eleven-multilingual-v2' => 80.00
+  }.freeze
   UNKNOWN_VOICE_PRICE = 80.00
   UNKNOWN_MODEL_PRICE = [10.00, 50.00].freeze
   TOKENS_PER_UNIT = 1_000_000

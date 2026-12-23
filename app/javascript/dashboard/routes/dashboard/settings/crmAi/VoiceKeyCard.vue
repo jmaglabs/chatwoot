@@ -38,18 +38,28 @@ const WHERE_TEXTS = {
   elevenlabs: () => t('CRM_AI.VOICE.KEY.WHERE.ELEVENLABS'),
   inworld: () => t('CRM_AI.VOICE.KEY.WHERE.INWORLD'),
   deepgram: () => t('CRM_AI.VOICE.KEY.WHERE.DEEPGRAM'),
+  openrouter: () => t('CRM_AI.VOICE.KEY.WHERE.OPENROUTER'),
 };
 const whereText = computed(() => WHERE_TEXTS[props.provider.id]?.() || '');
 
 // Price of the service per 1.000 characters read, in US dollars (from the API).
-const priceText = computed(() => {
-  const price = Number(props.provider.price_per_thousand);
-  if (!props.provider.price_per_thousand || Number.isNaN(price)) return '';
-  const value = new Intl.NumberFormat(localeTag(locale.value), {
+// A service with models of different prices (OpenRouter) shows the range.
+const formatPrice = price =>
+  new Intl.NumberFormat(localeTag(locale.value), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 3,
   }).format(price);
-  return t('CRM_AI.VOICE.PRICE', { price: value });
+const priceText = computed(() => {
+  const price = Number(props.provider.price_per_thousand);
+  if (!props.provider.price_per_thousand || Number.isNaN(price)) return '';
+  const max = Number(props.provider.price_per_thousand_max);
+  if (max > price) {
+    return t('CRM_AI.VOICE.PRICE_RANGE', {
+      min: formatPrice(price),
+      max: formatPrice(max),
+    });
+  }
+  return t('CRM_AI.VOICE.PRICE', { price: formatPrice(price) });
 });
 
 const keyDate = computed(() => {

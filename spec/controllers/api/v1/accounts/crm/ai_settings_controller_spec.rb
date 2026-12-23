@@ -175,7 +175,10 @@ RSpec.describe 'CRM AI settings API', type: :request do
                 headers: admin.create_new_auth_token, as: :json
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).not_to include('openrouter')
+    expect(response.body).not_to include('openrouter_api_key', 'fixture-openrouter-key', 'fixture-other-router-key')
+    # The voice key of OpenRouter (Integrações > Voz) is another one: the old key does not fill it.
+    expect(response.parsed_body['voice']['providers'].find { |item| item['id'] == 'openrouter' })
+      .to include('key_present' => false, 'ready' => false)
     expect(CrmAiSetting.sole.openrouter_api_key).to eq('fixture-openrouter-key')
   end
 
