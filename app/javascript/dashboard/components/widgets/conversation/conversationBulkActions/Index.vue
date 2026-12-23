@@ -169,7 +169,7 @@ const confirmDialogRef = ref(null);
 const pendingAction = ref(null);
 
 const needsConfirmation = computed(
-  () => Boolean(wholeList.value) || selectedCount.value > CONFIRM_FROM
+  () => Boolean(wholeList.value) || selectedCount.value >= CONFIRM_FROM
 );
 
 const confirmTitle = computed(() =>

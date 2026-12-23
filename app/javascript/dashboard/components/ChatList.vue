@@ -418,6 +418,23 @@ const allConversationsSelected = computed(() => {
   );
 });
 
+// A conversation arriving live must not undo "all visible selected": the
+// selection keeps what the user chose (not the newcomer), and the link to the
+// whole list stays. Unchecking any conversation or clearing ends it.
+const visibleSelectionKept = ref(false);
+watch(allConversationsSelected, selected => {
+  if (selected) visibleSelectionKept.value = true;
+});
+watch(
+  () => selectedConversations.value.length,
+  (length, previous) => {
+    if (length === 0 || length < previous) visibleSelectionKept.value = false;
+  }
+);
+const allVisibleSelected = computed(
+  () => allConversationsSelected.value || visibleSelectionKept.value
+);
+
 // "Selecionar todas": the list can have more conversations than the loaded pages.
 const listTotal = computed(() => {
   if (hasAppliedFiltersOrActiveFolders.value) {
@@ -446,6 +463,10 @@ const listName = computed(() => {
 });
 
 const isSelectingWholeList = ref(false);
+
+// With every loaded conversation selected, the next page joins the selection,
+// so "all visible selected" (and the link to select the whole list) holds while scrolling.
+const extendSelectionOnLoad = ref(false);
 
 async function onSelectWholeList() {
   if (isSelectingWholeList.value) return;
@@ -478,8 +499,19 @@ async function onSelectWholeList() {
   }
 }
 
+watch(
+  () => conversationList.value.length,
+  (length, previous) => {
+    if (!extendSelectionOnLoad.value || length <= previous) return;
+    extendSelectionOnLoad.value = false;
+    if (selectedConversations.value.length > 0 && !wholeListSelection.value) {
+      selectAllConversations(true, conversationList);
+    }
+  }
+);
+
 // The box above the list: marks the loaded conversations, or clears any selection.
-const headerChecked = computed(() => allConversationsSelected.value);
+const headerChecked = computed(() => allVisibleSelected.value);
 const headerIndeterminate = computed(
   () => selectedConversations.value.length > 0 && !headerChecked.value
 );
@@ -780,6 +812,8 @@ function loadMoreConversations() {
   if (hasCurrentPageEndReached.value || chatListLoading.value) {
     return;
   }
+  extendSelectionOnLoad.value =
+    allVisibleSelected.value && !wholeListSelection.value;
 
   if (!hasAppliedFiltersOrActiveFolders.value) {
     fetchConversations();
@@ -1088,8 +1122,9 @@ watch(appliedFilters, () => resetBulkActions());
 </script>
 
 <template>
+  <!-- min-w-0: on a 320 px phone the tabs must scroll inside the list, not widen it past the screen. -->
   <div
-    class="flex flex-col flex-shrink-0 conversations-list-wrap bg-n-surface-1 relative"
+    class="flex flex-col flex-shrink-0 min-w-0 conversations-list-wrap bg-n-surface-1 relative"
     :class="[
       { hidden: !showConversationList },
       isOnExpandedLayout ? 'basis-full' : 'w-[340px] 2xl:w-[412px]',
@@ -1135,39 +1170,32 @@ watch(appliedFilters, () => resetBulkActions());
       @close="onCloseDeleteFoldersModal"
     />
 
+    <ChatTypeTabs
+      v-if="!hasAppliedFiltersOrActiveFolders"
+      :items="assigneeTabItems"
+      :active-tab="activeAssigneeTab"
+      is-compact
+      @chat-tab-change="updateAssigneeTab"
+    />
+    <!-- Own row: next to the tabs there is no room left on a narrow list. -->
     <div
-      v-if="!hasAppliedFiltersOrActiveFolders || conversationList.length"
-      class="flex items-center min-w-0"
+      v-if="conversationList.length"
+      class="flex items-center px-4 h-8 flex-shrink-0 border-b border-n-weak"
     >
       <label
-        v-if="conversationList.length"
         v-tooltip.top="$t('BULK_ACTION.SELECT_ALL.TOOLTIP')"
-        class="flex items-center gap-2 ps-4 pe-1 h-9 cursor-pointer flex-shrink-0"
-        :class="{ '-mt-1': !hasAppliedFiltersOrActiveFolders }"
+        class="flex items-center gap-2 cursor-pointer min-w-0 text-xs text-n-slate-11"
         data-testid="chat-list-select-all"
       >
         <Checkbox
+          class="flex-shrink-0"
           :model-value="headerChecked"
           :indeterminate="headerIndeterminate"
           :label="$t('BULK_ACTION.SELECT_ALL.TOOLTIP')"
           @change="onHeaderSelectionChange"
         />
-        <span
-          v-if="hasAppliedFiltersOrActiveFolders"
-          class="text-sm text-n-slate-11"
-        >
-          {{ $t('BULK_ACTION.SELECT_ALL.LABEL') }}
-        </span>
+        <span class="truncate">{{ $t('BULK_ACTION.SELECT_ALL.LABEL') }}</span>
       </label>
-      <ChatTypeTabs
-        v-if="!hasAppliedFiltersOrActiveFolders"
-        class="flex-1 min-w-0"
-        :class="{ '!ps-1': conversationList.length }"
-        :items="assigneeTabItems"
-        :active-tab="activeAssigneeTab"
-        is-compact
-        @chat-tab-change="updateAssigneeTab"
-      />
     </div>
 
     <p
@@ -1178,12 +1206,12 @@ watch(appliedFilters, () => resetBulkActions());
     </p>
     <ConversationBulkActions
       :conversations="selectedConversations"
-      :all-conversations-selected="allConversationsSelected"
+      :all-conversations-selected="allVisibleSelected"
       :selected-inboxes="uniqueInboxes"
       :show-open-action="allSelectedConversationsStatus('open')"
       :show-resolved-action="allSelectedConversationsStatus('resolved')"
       :show-snoozed-action="allSelectedConversationsStatus('snoozed')"
-      :visible-count="conversationList.length"
+      :visible-count="selectedConversations.length"
       :list-total="listTotal"
       :list-name="listName"
       :can-select-whole-list="canSelectWholeList"
