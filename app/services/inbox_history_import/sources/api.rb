@@ -5,13 +5,21 @@
 # export file is kept anywhere. The token comes from the environment and never goes to the log.
 #
 # Limits of the API: 60 calls a minute and 3,000 an hour (429 with Retry-After above that). The source
-# keeps under both and waits what Retry-After asks.
+# keeps under both (downloads included) and waits what Retry-After asks, in the API and in the downloads.
+#
+# Every call, the signed download included, carries USER_AGENT: the firewall of the site blocks for 30
+# minutes, on the whole site, an address that calls with the default agent of an HTTP library or with
+# none, and the other services of that address (the phone system of the customer among them) stop too.
 class InboxHistoryImport::Sources::Api
+  USER_AGENT = 'ChatwootImportador/1.0'.freeze
   PER_MINUTE = 60
   PER_HOUR = 3000
   CONVERSATIONS_PAGE = 50
   MESSAGES_PAGE = 200
   MAX_ATTEMPTS = 5
+  # A download that keeps answering 5xx (502 arquivo_nao_entregue: the file may be gone from the storage
+  # of the source) fails only that attachment after these attempts; the import goes on.
+  DOWNLOAD_ATTEMPTS = 3
   # A signed attachment link that answers one of these has expired: ask a new one once.
   EXPIRED_LINK = [401, 403, 410].freeze
   # The 404 body of a file the source no longer has. Any other 404 (e.g. nao_encontrado, an id that is
@@ -54,8 +62,7 @@ class InboxHistoryImport::Sources::Api
     renewed = false
     begin
       link = attachment_link(attachment[:external_id])
-      throttle!
-      SafeFetch.fetch(link['url'], validate_content_type: false) do |result|
+      download(link['url']) do |result|
         yield result.tempfile, result.content_type, attachment[:filename] || result.filename
       end
     rescue SafeFetch::HttpError => e
@@ -83,6 +90,32 @@ class InboxHistoryImport::Sources::Api
     JSON.parse(error.response_body.to_s)['error'] == UNAVAILABLE_ERROR
   rescue JSON::ParserError, TypeError
     false
+  end
+
+  # The signed link goes as it came, with no Authorization (the signature is in the address).
+  def download(url, &)
+    attempts = 0
+    begin
+      attempts += 1
+      throttle!
+      SafeFetch.fetch(url, validate_content_type: false, headers: { 'User-Agent' => USER_AGENT }, &)
+    rescue SafeFetch::HttpError => e
+      raise unless retry_download?(e, attempts)
+
+      @sleeper.call(retry_after(e) || (2**attempts))
+      retry
+    rescue SafeFetch::FetchError
+      raise unless attempts < DOWNLOAD_ATTEMPTS
+
+      @sleeper.call(2**attempts)
+      retry
+    end
+  end
+
+  def retry_download?(error, attempts)
+    return attempts < MAX_ATTEMPTS if error.status == 429
+
+    error.status.to_i >= 500 && attempts < DOWNLOAD_ATTEMPTS
   end
 
   def paginate(path, params, &)
@@ -117,15 +150,26 @@ class InboxHistoryImport::Sources::Api
   def fetch_json(path, params)
     url = "#{@base_url}#{path}"
     url = "#{url}?#{params.to_query}" if params.present?
-    SafeFetch.fetch(url, validate_content_type: false, headers: { 'Authorization' => "Bearer #{@token}", 'Accept' => 'application/json' },
-                         sensitive_headers: %w[authorization]) do |result|
+    headers = { 'Authorization' => "Bearer #{@token}", 'Accept' => 'application/json', 'User-Agent' => USER_AGENT }
+    SafeFetch.fetch(url, validate_content_type: false, headers: headers, sensitive_headers: %w[authorization]) do |result|
       JSON.parse(result.tempfile.read)
     end
   end
 
+  # Seconds or an HTTP date. The X-RateLimit-* headers show another limit (the general one per address)
+  # and are not used to wait.
   def retry_after(error)
-    value = Array(error.response_headers&.dig('retry-after')).first
-    value.to_s.match?(/\A\d+\z/) ? value.to_i.clamp(1, 3600) : nil
+    value = Array(error.response_headers&.dig('retry-after')).first.to_s.strip
+    seconds = value.match?(/\A\d+\z/) ? value.to_i : http_date_wait(value)
+    seconds&.clamp(1, 3600)
+  end
+
+  def http_date_wait(value)
+    return if value.empty?
+
+    (Time.httpdate(value) - @clock.call).ceil
+  rescue ArgumentError
+    nil
   end
 
   # Keeps under 60 calls in any minute and 3,000 in any hour.
