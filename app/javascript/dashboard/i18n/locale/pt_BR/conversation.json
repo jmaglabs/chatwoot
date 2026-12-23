@@ -189,7 +189,11 @@
         "GOOGLE": "Google"
       },
       "MEDIA_UNAVAILABLE": "Mídia do anúncio indisponível",
-      "OPEN": "Abrir o anúncio"
+      "OPEN": "Abrir o anúncio",
+      "OPEN_SHORT": "Abrir anúncio",
+      "POST": "Publicação",
+      "AD_DETAILS": "Ver detalhes do anúncio",
+      "POST_DETAILS": "Ver detalhes da publicação"
     },
     "SUCCESS_DELETE_MESSAGE": "Mensagem excluída com sucesso",
     "FAIL_DELETE_MESSSAGE": "Não foi possível excluir a mensagem! Tente novamente",

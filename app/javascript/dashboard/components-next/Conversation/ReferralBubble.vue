@@ -78,15 +78,13 @@ watch(
   <li class="px-4 pt-3 pb-1 list-none" data-clarity-mask="True">
     <div class="flex justify-start">
       <div
-        class="w-full max-w-md overflow-hidden border border-dashed rounded-xl rounded-bl-sm bg-n-alpha-1 border-n-amber-7"
+        class="w-full max-w-md overflow-hidden border rounded-xl rounded-bl-sm bg-n-solid-1 border-n-weak"
       >
-        <div
-          class="flex items-center gap-2 px-3 py-2 bg-n-amber-3 border-b border-n-amber-7/40"
-        >
+        <div class="px-3 pt-3">
           <span
-            class="i-lucide-megaphone size-4 text-n-amber-11 flex-shrink-0"
-          />
-          <span class="text-xs font-medium text-n-amber-12">
+            class="inline-flex items-center gap-1.5 px-1.5 py-0.5 text-xs font-medium leading-4 rounded-md bg-n-alpha-2 text-n-slate-11"
+          >
+            <span class="i-lucide-megaphone size-3.5 flex-shrink-0" />
             {{ adLabel }}
           </span>
         </div>
@@ -96,10 +94,10 @@ watch(
           :href="sourceUrl || undefined"
           target="_blank"
           rel="noopener noreferrer"
-          class="block relative bg-n-slate-3"
+          class="block relative mx-3 mt-2 overflow-hidden rounded-md bg-n-alpha-2"
         >
           <img
-            class="block w-full max-h-72 object-cover"
+            class="block w-full h-auto max-h-72 object-contain"
             :src="mediaThumbnail"
             :alt="headline"
             @error="handleMediaError"
@@ -109,7 +107,7 @@ watch(
             class="absolute inset-0 flex items-center justify-center pointer-events-none"
           >
             <span
-              class="size-12 rounded-full bg-black/50 flex items-center justify-center"
+              class="size-10 rounded-full bg-[rgba(0,0,0,0.55)] flex items-center justify-center"
             >
               <span class="i-lucide-play size-6 text-white" />
             </span>
@@ -119,13 +117,13 @@ watch(
         <div class="p-3 space-y-1.5">
           <h4
             v-if="headline"
-            class="text-sm font-semibold text-n-slate-12 leading-tight"
+            class="text-sm font-semibold text-n-slate-12 leading-tight break-words line-clamp-2"
           >
             {{ headline }}
           </h4>
           <p
             v-if="body"
-            class="text-sm text-n-slate-11 leading-snug line-clamp-3"
+            class="text-sm text-n-slate-11 leading-snug line-clamp-3 break-words"
           >
             {{ body }}
           </p>
@@ -134,7 +132,7 @@ watch(
             :href="sourceUrl"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 mt-1 text-xs font-medium text-n-amber-11 hover:text-n-amber-12 hover:underline"
+            class="inline-flex items-center gap-1 mt-1 text-xs font-medium text-n-slate-11 hover:text-n-slate-12 hover:underline"
           >
             <span class="i-lucide-external-link size-3" />
             {{ t('CONVERSATION.REFERRAL.VIEW_AD') }}
@@ -143,7 +141,7 @@ watch(
 
         <div
           v-if="welcomeText"
-          class="px-3 pb-3 pt-1 text-xs text-n-slate-10 border-t border-n-amber-7/30 mt-0"
+          class="px-3 py-2 text-xs text-n-slate-10 border-t border-n-weak mt-0"
         >
           <span class="font-medium text-n-slate-11">
             {{ t('CONVERSATION.REFERRAL.WELCOME_MESSAGE_LABEL') }}

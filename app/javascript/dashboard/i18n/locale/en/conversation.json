@@ -188,7 +188,11 @@
         "GOOGLE": "Google"
       },
       "MEDIA_UNAVAILABLE": "Ad media unavailable",
-      "OPEN": "Open the ad"
+      "OPEN": "Open the ad",
+      "OPEN_SHORT": "Open ad",
+      "POST": "Post",
+      "AD_DETAILS": "See ad details",
+      "POST_DETAILS": "See post details"
     },
     "SUCCESS_DELETE_MESSAGE": "Message deleted successfully",
     "FAIL_DELETE_MESSSAGE": "Couldn't delete message! Try again",

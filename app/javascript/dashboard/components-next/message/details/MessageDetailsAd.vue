@@ -23,28 +23,13 @@ watch(
   }
 );
 
+// Same neutral badge as the ad card in the bubble: only the icon has color.
 const LOOKS = {
-  instagram: {
-    icon: 'i-ri-instagram-fill',
-    accent: 'text-n-ruby-11',
-    chip: 'bg-n-ruby-3 text-n-ruby-11',
-  },
-  facebook: {
-    icon: 'i-ri-facebook-circle-fill',
-    accent: 'text-n-blue-11',
-    chip: 'bg-n-blue-3 text-n-blue-11',
-  },
-  google: {
-    icon: 'i-ri-google-fill',
-    accent: 'text-n-teal-11',
-    chip: 'bg-n-teal-3 text-n-teal-11',
-  },
+  instagram: { icon: 'i-ri-instagram-fill text-n-ruby-10' },
+  facebook: { icon: 'i-ri-facebook-circle-fill text-n-blue-10' },
+  google: { icon: 'i-ri-google-fill text-n-teal-10' },
 };
-const DEFAULT_LOOK = {
-  icon: 'i-lucide-megaphone',
-  accent: 'text-n-slate-11',
-  chip: 'bg-n-slate-3 text-n-slate-12',
-};
+const DEFAULT_LOOK = { icon: 'i-lucide-megaphone text-n-slate-11' };
 
 const look = computed(() => LOOKS[props.ad.platform] || DEFAULT_LOOK);
 const isPost = computed(() => props.ad.kind === 'post');
@@ -124,7 +109,7 @@ const hasCampaign = computed(
           v-if="pictureUrl && !hasMediaError"
           :src="pictureUrl"
           :alt="ad.headline || title"
-          class="block object-cover w-full h-full"
+          class="block object-contain w-full h-full"
           loading="lazy"
           @error="hasMediaError = true"
         />
@@ -144,7 +129,7 @@ const hasCampaign = computed(
           data-test-id="message-details-ad-play"
         >
           <div
-            class="flex items-center justify-center rounded-full size-10 bg-n-alpha-black2"
+            class="flex items-center justify-center rounded-full size-10 bg-[rgba(0,0,0,0.55)]"
           >
             <Icon icon="i-lucide-play" class="text-white size-5 ms-0.5" />
           </div>
@@ -154,8 +139,7 @@ const hasCampaign = computed(
       <div class="flex flex-col flex-1 min-w-0 gap-2">
         <div class="flex flex-wrap items-center gap-1.5">
           <span
-            class="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded-md"
-            :class="look.chip"
+            class="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded-md bg-n-alpha-2 text-n-slate-11"
           >
             <Icon :icon="look.icon" class="flex-shrink-0 size-3.5" />
             {{ title }}
@@ -183,8 +167,7 @@ const hasCampaign = computed(
           :href="sourceUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center self-start gap-1 text-sm font-medium hover:underline"
-          :class="look.accent"
+          class="inline-flex items-center self-start gap-1 text-sm font-medium text-n-slate-12 hover:underline"
           data-test-id="message-details-ad-open"
         >
           {{
