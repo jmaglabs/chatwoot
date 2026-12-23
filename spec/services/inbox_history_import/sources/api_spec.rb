@@ -82,9 +82,23 @@ RSpec.describe InboxHistoryImport::Sources::Api do
   end
 
   it 'reports a file the source no longer has' do
-    stub_request(:get, "#{base}/anexos/1000010/link").to_return(status: 404, body: example.values.last.to_json, headers: headers)
+    body = example.values.last.except('_http') # _http is a note of the example, not part of the answer
+    stub_request(:get, "#{base}/anexos/1000010/link").to_return(status: 404, body: body.to_json, headers: headers)
 
     expect { api.open_attachment({ external_id: '1000010' }) { nil } }.to raise_error(InboxHistoryImport::AttachmentUnavailable)
+  end
+
+  it 'asks a new link when the download answers 401 and refuses an id of another number' do
+    stub_json('/anexos/1000005/link', example['GET /anexos/1000005/link'])
+    stub_request(:get, %r{\A#{base}/arquivo/EXEMPLO}o)
+      .to_return({ status: 401 }, { status: 200, body: '%PDF-1.4 teste', headers: { 'Content-Type' => 'application/pdf' } })
+    stub_request(:get, "#{base}/anexos/999/link").to_return(status: 404, body: { error: 'nao_encontrado' }.to_json, headers: headers)
+
+    body = nil
+    api.open_attachment({ external_id: '1000005' }) { |io, _type, _name| body = io.read }
+
+    expect(body).to eq('%PDF-1.4 teste')
+    expect { api.open_attachment({ external_id: '999' }) { nil } }.to raise_error(SafeFetch::HttpError)
   end
 
   it 'imports the example of the contract into a WhatsApp inbox' do
@@ -94,11 +108,14 @@ RSpec.describe InboxHistoryImport::Sources::Api do
     channel = create(:channel_whatsapp, account: account, phone_number: '+552100000001', provider: 'whatsapp_cloud',
                                         sync_templates: false, validate_provider_config: false)
 
-    stats = InboxHistoryImport::Importer.new(account: account, inbox: channel.inbox, source: api, batch: 'exemplo-1').perform
+    importer = InboxHistoryImport::Importer.new(account: account, inbox: channel.inbox, source: api, batch: 'exemplo-1')
+    stats = importer.perform
 
     expect(stats).to include(conversations_created: 2, messages_created: 8, notes_created: 1, activities_created: 1,
                              attachments_imported: 1, attachments_unavailable: 1, conversations_failed: 0)
-    expect(api.totals).to include('conversas' => 2, 'mensagens' => 8, 'anexos' => 1, 'anexos_indisponiveis' => 1)
+    check = importer.reconciliation(api.totals)
+    expect(check['origem_x_lido'].values).to all(satisfy { |item| item['origem'] == item['lido'] })
+    expect(check['lido_x_tratado']['confere']).to be(true)
     pdf = channel.inbox.messages.find_by!(source_id: 'wamid.FICTICIO5').attachments.first
     expect(pdf.file_type).to eq('file')
     expect(pdf.file.download).to eq('%PDF-1.4 teste')

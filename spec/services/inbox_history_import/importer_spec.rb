@@ -88,7 +88,8 @@ RSpec.describe InboxHistoryImport::Importer do
 
     it 'counts what it wrote and leaves out the contact without a valid phone' do
       expect(stats).to include(conversations_seen: 3, conversations_created: 2, conversations_skipped_invalid_phone: 1,
-                               contacts_created: 2, messages_created: 8, notes_created: 2, activities_created: 1,
+                               contacts_created: 2, messages_created: 8, notes_created: 1, assignee_notes_created: 1,
+                               activities_created: 1, messages_left_out: 1,
                                attachments_imported: 1, attachments_reused: 1, attachments_unavailable: 1, attachments_failed: 0,
                                conversations_failed: 0, open_in_source: 1)
       expect(inbox.conversations.find_by(identifier: 'inbox_history_import:c3')).to be_nil
@@ -224,7 +225,31 @@ RSpec.describe InboxHistoryImport::Importer do
 
     expect { stats = import(dry_run: true) }.not_to(change { counts + [Label.count] })
     expect(stats).to include(conversations_created: 2, messages_created: 8, attachments_imported: 2, attachments_unavailable: 1,
-                             contacts_created: 2, conversations_skipped_invalid_phone: 1)
+                             contacts_created: 2, conversations_skipped_invalid_phone: 1, notes_created: 1, activities_created: 1)
+  end
+
+  describe 'checking the totals' do
+    let(:importer) { described_class.new(account: account, inbox: inbox, source: source, batch: 'teste-1') }
+
+    it 'compares what it read with the source totals and what it handled' do
+      importer.perform
+      check = importer.reconciliation(source.totals)
+
+      expect(check['origem_x_lido']['mensagens']).to eq('origem' => 9, 'lido' => 9)
+      expect(check['origem_x_lido'].transform_values { |item| item['lido'] })
+        .to eq('mensagens' => 9, 'notas' => 1, 'eventos' => 1, 'anexos' => 2, 'anexos_indisponiveis' => 1)
+      expect(check['lido_x_tratado']).to eq('mensagens_lidas' => 9, 'gravadas_puladas_ou_fora' => 9, 'confere' => true)
+    end
+
+    it 'shows the messages of a conversation that failed, with counts that match the database' do
+      allow(Label).to receive(:find_or_create_by!).and_raise(ActiveRecord::ActiveRecordError)
+
+      stats = importer.perform
+
+      expect(stats).to include(conversations_failed: 1, conversations_created: 1, messages_created: 2, notes_created: 0)
+      expect(inbox.messages.count).to eq(2)
+      expect(importer.reconciliation(source.totals)['lido_x_tratado']).to include('gravadas_puladas_ou_fora' => 3, 'confere' => false)
+    end
   end
 
   it 'stops at LIMIT conversations' do
@@ -235,8 +260,12 @@ RSpec.describe InboxHistoryImport::Importer do
     allow(source).to receive(:each_conversation).and_yield(conversations[0].except('mensagens'))
                                                 .and_yield(conversations[0].except('mensagens'))
 
-    expect(import).to include(conversations_seen: 1, conversations_revisited: 1, conversations_created: 1, conversations_unchanged: 1)
+    importer = described_class.new(account: account, inbox: inbox, source: source, batch: 'teste-1')
+
+    expect(importer.perform).to include(conversations_seen: 1, conversations_revisited: 1, conversations_created: 1,
+                                        conversations_unchanged: 1, messages_created: 6, messages_skipped: 6)
     expect(inbox.conversations.count).to eq(1)
+    expect(importer.reconciliation({})['lido_x_tratado']).to include('mensagens_lidas' => 6, 'confere' => true)
   end
 
   it 'refuses an export of another number' do

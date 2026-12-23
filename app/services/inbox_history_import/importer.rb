@@ -20,9 +20,16 @@ class InboxHistoryImport::Importer
   STAT_KEYS = %i[
     conversations_seen conversations_revisited conversations_created conversations_merged conversations_unchanged
     conversations_failed conversations_skipped_invalid_phone open_in_source contacts_created contacts_reused
-    messages_created messages_skipped notes_created activities_created
+    messages_created messages_skipped messages_left_out notes_created activities_created assignee_notes_created
     attachments_imported attachments_reused attachments_skipped attachments_unavailable attachments_failed labels_added
   ].freeze
+  # Counted inside the write transaction: put back when it rolls back, so the counts match the database.
+  TRANSACTION_STATS = %i[
+    conversations_created conversations_merged conversations_unchanged messages_created messages_skipped notes_created
+    activities_created assignee_notes_created labels_added
+  ].freeze
+  # What the source read, counted once per message id, to compare with GET /totais (same names).
+  SOURCE_KEYS = %w[mensagens notas eventos anexos anexos_indisponiveis].freeze
 
   attr_reader :stats, :unmatched_agents
 
@@ -42,6 +49,9 @@ class InboxHistoryImport::Importer
     @stats = STAT_KEYS.index_with(0)
     @unmatched_agents = Set.new
     @seen = Set.new
+    @read = SOURCE_KEYS.index_with(0)
+    @read_ids = Set.new
+    @handled_ids = Set.new
     @contacts = InboxHistoryImport::ContactResolver.new(account: account, inbox: inbox, batch: @batch, dry_run: dry_run)
     @attachments = InboxHistoryImport::AttachmentImporter.new(source: source, account_id: account.id, logger: logger)
   end
@@ -66,6 +76,18 @@ class InboxHistoryImport::Importer
     @stats
   end
 
+  # Source totals against what was read, and read against what was written, already there or left out
+  # (a message of a failed conversation is in none of these, so the check shows it).
+  # The totals are counted when the import starts: an inbox still in use can grow during the run.
+  def reconciliation(totals)
+    totals = totals.to_h.stringify_keys
+    {
+      'origem_x_lido' => SOURCE_KEYS.index_with { |key| { 'origem' => totals[key], 'lido' => @read[key] } },
+      'lido_x_tratado' => { 'mensagens_lidas' => @read['mensagens'], 'gravadas_puladas_ou_fora' => @handled_ids.size,
+                            'confere' => @handled_ids.size == @read['mensagens'] }
+    }
+  end
+
   private
 
   def check_phone_number!
@@ -78,39 +100,69 @@ class InboxHistoryImport::Importer
 
   def import_conversation(raw)
     data = InboxHistoryImport::RecordMapper.conversation(raw)
-    return skip_invalid_phone(data) unless data.dig(:contact, :phone_valid)
-
     messages = @source.messages(data[:external_id]).map { |item| InboxHistoryImport::RecordMapper.message(item) }
     messages.sort_by! { |message| [message[:created_at], message[:external_id]] }
+    count_read(messages)
+    return skip_invalid_phone(data, messages) unless data.dig(:contact, :phone_valid)
+
     @stats[:open_in_source] += 1 if data[:status] != :resolved
 
     contact = @contacts.resolve(data[:contact])
     @stats[contact.created ? :contacts_created : :contacts_reused] += 1
     @dry_run ? count_dry_run(data, messages, contact.contact) : write(data, messages, contact)
+    mark_handled(messages)
   rescue ArgumentError, ActiveRecord::ActiveRecordError => e
     @stats[:conversations_failed] += 1
     log("conversa #{raw.to_h.stringify_keys['id']} falhou: #{e.class}: #{e.message.truncate(120)}", :warn)
   end
 
   # Without a valid phone there is no WhatsApp contact to join: left out and reported by id.
-  def skip_invalid_phone(data)
+  def skip_invalid_phone(data, messages)
     @stats[:conversations_skipped_invalid_phone] += 1
+    @stats[:messages_left_out] += messages.size
+    mark_handled(messages)
     log("conversa #{data[:external_id]} sem telefone válido: fora da importação", :warn)
   end
 
   def write(data, messages, contact)
-    conversation, new_messages = ActiveRecord::Base.transaction do
+    conversation, new_messages = in_transaction do
       conversation = existing_conversation(data, messages, contact.contact)
       track_conversation(conversation, messages)
       referral = conversation ? nil : data[:referral]
       conversation ||= insert_conversation(data, messages, contact)
       pending = pending_messages(conversation, messages)
       insert_messages(conversation, pending, contact.contact, referral)
+      @stats[:messages_skipped] += messages.size - pending.size
       add_labels(conversation, data[:labels])
       [conversation, pending]
     end
     refresh_activity(conversation) if new_messages.any?
     import_attachments(conversation, messages)
+  end
+
+  # A conversation listed again brings its old messages again: each message id counts once.
+  def count_read(messages)
+    messages.each do |message|
+      next unless @read_ids.add?(message[:external_id])
+
+      @read['mensagens'] += 1
+      @read['notas'] += 1 if message[:private]
+      @read['eventos'] += 1 if message[:direction] == :activity
+      @read['anexos'] += 1 if message[:attachments].any? { |attachment| attachment[:available] }
+      @read['anexos_indisponiveis'] += 1 if message[:attachments].any? { |attachment| !attachment[:available] }
+    end
+  end
+
+  def mark_handled(messages)
+    messages.each { |message| @handled_ids << message[:external_id] }
+  end
+
+  def in_transaction(&)
+    before = @stats.slice(*TRANSACTION_STATS)
+    ActiveRecord::Base.transaction(&)
+  rescue StandardError
+    @stats.merge!(before)
+    raise
   end
 
   def track_conversation(conversation, messages)
@@ -130,6 +182,8 @@ class InboxHistoryImport::Importer
     @stats[key] += 1
     @stats[:messages_created] += pending.size
     @stats[:messages_skipped] += messages.size - pending.size
+    @stats[:notes_created] += pending.count { |message| message[:private] }
+    @stats[:activities_created] += pending.count { |message| message[:direction] == :activity }
     attachments = pending.flat_map { |message| message[:attachments] }
     @stats[:attachments_imported] += attachments.count { |attachment| attachment[:available] }
     @stats[:attachments_unavailable] += attachments.count { |attachment| !attachment[:available] }
@@ -294,7 +348,7 @@ class InboxHistoryImport::Importer
                           content_attributes: {}, additional_attributes: { 'import' => marker("atendente:#{data[:external_id]}") },
                           created_at: at, updated_at: at
                         }])
-    @stats[:notes_created] += 1
+    @stats[:assignee_notes_created] += 1
   end
 
   def note_unmatched_assignee(data)

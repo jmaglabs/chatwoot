@@ -25,9 +25,10 @@ namespace :inbox_history do # rubocop:disable Metrics/BlockLength
       dry_run: ActiveModel::Type::Boolean.new.cast(ENV.fetch('DRY_RUN', 'false')),
       limit: ENV['LIMIT'].presence, open_as: ENV.fetch('OPEN_AS', 'resolved')
     )
+    totals = source.totals # counted before the run: an inbox in use can grow while it runs
     stats = importer.perform
-    puts({ dry_run: ENV.fetch('DRY_RUN', 'false'), source_totals: source.totals, stats: stats,
-           unmatched_agents: importer.unmatched_agents.to_a }.to_json)
+    puts({ dry_run: ENV.fetch('DRY_RUN', 'false'), source_totals: totals, stats: stats,
+           check: importer.reconciliation(totals), unmatched_agents: importer.unmatched_agents.to_a }.to_json)
   end
 
   desc 'Show what a rollback of one batch would remove'

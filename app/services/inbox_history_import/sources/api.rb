@@ -14,6 +14,9 @@ class InboxHistoryImport::Sources::Api
   MAX_ATTEMPTS = 5
   # A signed attachment link that answers one of these has expired: ask a new one once.
   EXPIRED_LINK = [401, 403, 410].freeze
+  # The 404 body of a file the source no longer has. Any other 404 (e.g. nao_encontrado, an id that is
+  # not of this number) is an error and counts as a failed attachment.
+  UNAVAILABLE_ERROR = 'anexo_indisponivel'.freeze
 
   attr_reader :phone_number
 
@@ -56,7 +59,7 @@ class InboxHistoryImport::Sources::Api
         yield result.tempfile, result.content_type, attachment[:filename] || result.filename
       end
     rescue SafeFetch::HttpError => e
-      raise InboxHistoryImport::AttachmentUnavailable if e.status == 404
+      raise InboxHistoryImport::AttachmentUnavailable if unavailable?(e)
       raise unless EXPIRED_LINK.include?(e.status) && !renewed
 
       renewed = true
@@ -69,9 +72,17 @@ class InboxHistoryImport::Sources::Api
   def attachment_link(id)
     get_json("/anexos/#{ERB::Util.url_encode(id.to_s)}/link")
   rescue SafeFetch::HttpError => e
-    raise InboxHistoryImport::AttachmentUnavailable if e.status == 404
+    raise InboxHistoryImport::AttachmentUnavailable if unavailable?(e)
 
     raise
+  end
+
+  def unavailable?(error)
+    return false unless error.status == 404
+
+    JSON.parse(error.response_body.to_s)['error'] == UNAVAILABLE_ERROR
+  rescue JSON::ParserError, TypeError
+    false
   end
 
   def paginate(path, params, &)
