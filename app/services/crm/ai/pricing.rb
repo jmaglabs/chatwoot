@@ -7,7 +7,8 @@
 #
 # Unknown model: priced as UNKNOWN_MODEL_PRICE, the most expensive common tier,
 # so an estimate errs on the side of spending less than the budget.
-# There is no instance-wide AI setting: prices come only from this table.
+# There is no instance-wide AI setting: prices come only from this table, and for
+# OpenRouter ("maker/model") from its public list of models (Crm::Ai::OpenrouterCatalog).
 module Crm::Ai::Pricing
   # Marks the rows saved in dollars (crm_ai_usages, crm_ai_runs and crm_ai_settings).
   CURRENCY = 'USD'.freeze
@@ -35,7 +36,8 @@ module Crm::Ai::Pricing
   # Models that charge the audio they receive apart from the text: USD per 1M input tokens.
   AUDIO_INPUT = { 'gemini-2.5-flash' => 1.00, 'gemini-2.5-flash-lite' => 0.30, 'gemini-3.1-flash-lite' => 0.50 }.freeze
   # Models that charge a transcription by the length of the audio: USD per minute.
-  AUDIO_PER_MINUTE = { 'gpt-transcribe' => 0.0045 }.freeze
+  # openai/gpt-transcribe through OpenRouter: 0.000075 per second in its models API (23/12/2026).
+  AUDIO_PER_MINUTE = { 'gpt-transcribe' => 0.0045, 'openai/gpt-transcribe' => 0.0045 }.freeze
   # Voices (Respostas em áudio): USD per 1M characters of text, by the pay-as-you-go
   # list of each service (12/2026): ElevenLabs, Inworld On-Demand and Deepgram Flux TTS.
   # The ElevenLabs models of OpenRouter by its models API (pricing.prompt per character, 23/12/2026).
@@ -51,24 +53,29 @@ module Crm::Ai::Pricing
   TOKENS_PER_UNIT = 1_000_000
 
   class << self
-    # Known model ids of a provider, for the settings screen.
+    # Known model ids of a provider (OpenRouter: its list, newest first).
     def models_for(provider)
+      return Crm::Ai::OpenrouterCatalog.ids if provider.to_s == Crm::Ai::AccountProvider::OPENROUTER
+
       MODELS.fetch(provider.to_s, {}).keys
     end
 
     # [input, output] USD per 1M tokens.
     def price_for(model)
       name = model.to_s
-      table_price(name) || UNKNOWN_MODEL_PRICE
+      table_price(name) || openrouter_price(name) || UNKNOWN_MODEL_PRICE
     end
 
     def known?(model)
       name = model.to_s
-      table_price(name).present?
+      (table_price(name) || openrouter_price(name)).present?
     end
 
     # Provider that offers this model, or nil when the model is not in the list.
+    # Every "maker/model" is OpenRouter's.
     def provider_of(model)
+      return Crm::Ai::AccountProvider::OPENROUTER if openrouter_id?(model.to_s)
+
       base = base_name(model.to_s)
       MODELS.find { |_provider, models| models.key?(base) }&.first
     end
@@ -98,6 +105,16 @@ module Crm::Ai::Pricing
     end
 
     private
+
+    def openrouter_id?(name)
+      name.include?('/') && name.match?(Crm::Ai::AccountProvider::OPENROUTER_MODEL_FORMAT)
+    end
+
+    def openrouter_price(name)
+      return unless openrouter_id?(name)
+
+      Crm::Ai::OpenrouterCatalog.find(name)&.then { |model| [model.input_price, model.output_price] }
+    end
 
     def table_price(name)
       MODELS.values.reduce(:merge)[base_name(name)]

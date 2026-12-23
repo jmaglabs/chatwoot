@@ -17,6 +17,7 @@ import AiRouterTest from '../components/AiRouterTest.vue';
 import AiSetupNotice from '../components/AiSetupNotice.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
+import { providerReady } from '../../../settings/crmAi/helpers';
 import {
   ROUTES,
   apiErrorMessage,
@@ -70,7 +71,7 @@ const isProviderWithoutKey = computed(() =>
     providers.value &&
       form.value.provider &&
       !providers.value.some(
-        item => item.id === form.value.provider && item.key_present
+        item => item.id === form.value.provider && providerReady(item)
       )
   )
 );

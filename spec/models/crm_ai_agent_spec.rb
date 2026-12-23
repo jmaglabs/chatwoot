@@ -99,7 +99,7 @@ RSpec.describe CrmAiAgent do
     end
 
     it 'can be any provider the account has a key of' do
-      Crm::Ai::AccountProvider::PROVIDERS.each do |provider|
+      Crm::Ai::AccountProvider::KEY_PROVIDERS.each do |provider|
         create(:crm_ai_provider_key, account: account, provider: provider) unless provider == 'openai'
         agent = build(:crm_ai_agent, account: account, provider: " #{provider} ", model: " #{Crm::Ai::AccountProvider.default_model_for(provider)} ")
 
@@ -107,6 +107,21 @@ RSpec.describe CrmAiAgent do
         expect(agent.provider).to eq(provider)
         expect(Crm::Ai::AccountProvider.for_agent(agent)).to be_configured
       end
+    end
+
+    it 'can be OpenRouter, with its one key turned on and a "maker/model" model' do
+      allow(Crm::Ai::OpenrouterCatalog).to receive(:find).and_return(nil)
+      key = create(:crm_ai_voice_key, account: account, provider: 'openrouter', api_key: 'fixture-openrouter-key')
+      agent = build(:crm_ai_agent, account: account, provider: 'openrouter', model: 'acme/luna-mini')
+
+      expect(agent).to be_valid
+      expect(Crm::Ai::AccountProvider.for_agent(agent)).to be_configured
+      expect(build(:crm_ai_agent, account: account, provider: 'openrouter', model: 'gpt-6-luna')).not_to be_valid
+
+      key.update!(enabled: false)
+      expect(agent).not_to be_valid
+      expect(agent.errors[:provider]).to eq([I18n.t('crm_ai_agents.errors.provider_without_key')])
+      expect(Crm::Ai::AccountProvider.for_agent(agent)).not_to be_configured
     end
 
     it 'cannot be a provider without a key in this account' do

@@ -24,9 +24,22 @@ RSpec.describe Crm::Ai::ProviderChoice do
   it 'refuses an unknown provider and a model that is not a name or belongs to another provider' do
     create(:crm_ai_provider_key, account: account)
 
-    expect(errors('openrouter', 'gpt-6-luna')).to eq(provider: :provider_invalid)
+    expect(errors('mistral', 'gpt-6-luna')).to eq(provider: :provider_invalid)
     expect(errors('openai', 'bad model!')).to eq(model: :model_invalid)
     expect(errors('openai', 'claude-haiku-4-5')).to eq(model: :model_of_other_provider)
+  end
+
+  it 'takes an OpenRouter "maker/model" only with its one key turned on' do
+    expect(errors('openrouter', 'acme/luna-mini')).to eq(provider: :provider_without_key)
+
+    key = create(:crm_ai_voice_key, account: account, provider: 'openrouter', api_key: 'fixture-openrouter-key')
+    expect(errors('openrouter', 'acme/luna-mini')).to be_empty
+    expect(errors('openrouter', '~acme/luna-latest')).to be_empty
+    expect(errors('openrouter', 'gpt-6-luna')).to eq(model: :model_invalid)
+    expect(errors('openai', 'acme/luna-mini')).to include(model: :model_invalid)
+
+    key.update!(enabled: false)
+    expect(errors('openrouter', 'acme/luna-mini')).to eq(provider: :provider_without_key)
   end
 
   it 'accepts any model when the key has its own API address' do

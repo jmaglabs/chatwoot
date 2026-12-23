@@ -49,14 +49,20 @@ end
 json.blocked_reason @blocked_reason&.to_s
 
 # Never the keys: only whether there is one, its last characters and who uses it.
+# OpenRouter: one key for chat, photos, audios and voices (its voice key); enabled: its
+# switch, which turns all of it on or off; catalog: its models come from GET /crm/ai_models;
+# voice_agents: the agents that speak with its voices.
 json.provider_status do
-  json.configured @provider_keys.any?
-  json.agentless_ready @provider_keys.key?(@setting.agentless_provider) && @setting.agentless_model.present?
+  json.configured @ready_providers.any?
+  json.agentless_ready @ready_providers.include?(@setting.agentless_provider) && @setting.agentless_model.present?
   json.providers Crm::Ai::AccountProvider::PROVIDERS do |slug|
-    key = @provider_keys[slug]
+    openrouter = slug == Crm::Ai::AccountProvider::OPENROUTER
+    key = openrouter ? @voice_keys[slug] : @provider_keys[slug]
     json.id slug
     json.default_model Crm::Ai::AccountProvider.default_model_for(slug)
-    json.models Crm::Ai::Pricing.models_for(slug)
+    json.models openrouter ? [] : Crm::Ai::Pricing.models_for(slug)
+    json.catalog openrouter
+    json.enabled key.present? && (!openrouter || key.enabled)
     json.takes_audio Crm::Ai::ModelOptions.takes_audio?(slug)
     json.models_without_audio Crm::Ai::ModelOptions.models_without('audio', slug)
     json.models_without_images Crm::Ai::ModelOptions.models_without('image', slug)
@@ -66,6 +72,12 @@ json.provider_status do
     json.api_base_url key&.api_base_url
     json.agentless @setting.agentless_provider == slug
     json.agents @agents_by_provider.fetch(slug, []) do |agent|
+      json.id agent.id
+      json.name agent.name
+    end
+    next unless openrouter
+
+    json.voice_agents @openrouter_voice_agents do |agent|
       json.id agent.id
       json.name agent.name
     end

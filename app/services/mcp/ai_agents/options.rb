@@ -18,8 +18,15 @@ class Mcp::AiAgents::Options
     ready = Crm::Ai::AccountProvider.ready_providers(@account)
     Crm::Ai::AccountProvider::PROVIDERS.map do |provider|
       { provider: provider, has_key: ready.include?(provider), suggested_model: Crm::Ai::AccountProvider.default_model_for(provider),
-        models: Crm::Ai::Pricing.models_for(provider), takes_audio: Crm::Ai::ModelOptions.takes_audio?(provider) }
+        models: models_for(provider, ready), takes_audio: Crm::Ai::ModelOptions.takes_audio?(provider) }
     end
+  end
+
+  # OpenRouter has hundreds of models in a list read from its site: listed only when the account has its key.
+  def models_for(provider, ready)
+    return [] if provider == Crm::Ai::AccountProvider::OPENROUTER && ready.exclude?(provider)
+
+    Crm::Ai::Pricing.models_for(provider)
   end
 
   # works: false when the administrator of the platform turned that part off for the account.

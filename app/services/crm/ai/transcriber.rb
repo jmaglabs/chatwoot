@@ -4,12 +4,15 @@
 #   result.ok? ? result.content : (result.blocked_reason || result.error_code)
 #
 # The same checks and the same usage row of every AI call (Crm::Ai::Client). With
-# OpenAI the transcription model does it, charged per minute; with Gemini, the
+# OpenAI the transcription model does it, charged per minute; with OpenRouter, the
+# same OpenAI model through it (POST /audio/transcriptions, no prompt:
+# https://openrouter.ai/docs/guides/overview/multimodal/stt); with Gemini, the
 # model of the agent. An audio without speech gives an empty text. Raises
 # Crm::Ai::MediaError when the provider does not take audio or this format.
 class Crm::Ai::Transcriber < Crm::Ai::Client
   FEATURE = 'audio_transcription'.freeze
   OPENAI_MODEL = 'gpt-transcribe'.freeze
+  OPENROUTER_MODEL = 'openai/gpt-transcribe'.freeze
   # A short audio is easily heard in another language. Only a hint, and only for accounts in one of these.
   LANGUAGES = %w[pt es en].freeze
   NO_SPEECH = '[no speech]'.freeze
@@ -38,7 +41,7 @@ class Crm::Ai::Transcriber < Crm::Ai::Client
 
   def check_accepted!(audio)
     raise Crm::Ai::MediaError, 'audio_not_accepted' if provider.configured? && provider.options.hears_audio? == false
-    raise Crm::Ai::MediaError, 'audio_format' if openai? && OPENAI_REFUSES.include?(audio.format)
+    raise Crm::Ai::MediaError, 'audio_format' if (openai? || openrouter?) && OPENAI_REFUSES.include?(audio.format)
   end
 
   def transcribe(audio, reservation)
@@ -54,7 +57,14 @@ class Crm::Ai::Transcriber < Crm::Ai::Client
   end
 
   def request
-    { model: model, provider: provider.provider.to_sym, assume_model_exists: true, **(openai? ? language_hint : { prompt: GEMINI_PROMPT }) }
+    { model: model, provider: provider.provider.to_sym, assume_model_exists: true, **request_hint }
+  end
+
+  # OpenRouter takes one language or none: none, so it hears the language spoken.
+  def request_hint
+    return {} if openrouter?
+
+    openai? ? language_hint : { prompt: GEMINI_PROMPT }
   end
 
   def language_hint
@@ -70,8 +80,15 @@ class Crm::Ai::Transcriber < Crm::Ai::Client
     provider.provider == 'openai'
   end
 
+  def openrouter?
+    provider.provider == Crm::Ai::AccountProvider::OPENROUTER
+  end
+
   def model
-    openai? ? OPENAI_MODEL : provider.model
+    return OPENAI_MODEL if openai?
+    return OPENROUTER_MODEL if openrouter?
+
+    provider.model
   end
 
   def usage_identity

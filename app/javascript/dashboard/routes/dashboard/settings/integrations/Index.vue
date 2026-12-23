@@ -23,6 +23,7 @@ import {
   adsCredentials,
   credentialItems,
   credentialRoute,
+  sharedGroup,
 } from './credentials';
 
 // Integrações, grouped by kind: the keys of the account (IA, Voz, Pesquisa na
@@ -96,6 +97,9 @@ const GROUP_KEYS = {
   ads: 'ADS',
 };
 
+// A service with a text of its own (it serves more than one group).
+const SERVICE_TEXTS = { openrouter: 'OPENROUTER' };
+
 const credentialCard = item => {
   const target = credentialRoute(item.group, item.id);
   const state = STATES[item.state];
@@ -103,10 +107,14 @@ const credentialCard = item => {
     id: item.id,
     icon: item.icon,
     name: item.name,
-    description: t(
-      `INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.${GROUP_KEYS[item.group]}.CARD`,
-      { provider: item.name }
-    ),
+    description: SERVICE_TEXTS[item.id]
+      ? t(
+          `INTEGRATION_SETTINGS.CREDENTIALS.SERVICES.${SERVICE_TEXTS[item.id]}.CARD`
+        )
+      : t(
+          `INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.${GROUP_KEYS[item.group]}.CARD`,
+          { provider: item.name }
+        ),
     statusLabel: t(`INTEGRATION_SETTINGS.CREDENTIALS.STATE.${state.label}`),
     statusColor: state.color,
     to: accountScopedRoute(target.name, target.params),
@@ -128,11 +136,14 @@ const keyCards = groupId => {
   if (!aiSettings.value) {
     return groupId === 'web_search' ? [serperCard()] : [];
   }
-  return credentialItems(aiSettings.value, groupId).map(item =>
-    item.id === 'serper'
-      ? { ...credentialCard(item), ...serperCard() }
-      : credentialCard(item)
-  );
+  // One card per key: a shared key only in its main group.
+  return credentialItems(aiSettings.value, groupId)
+    .filter(item => !sharedGroup(groupId, item.id))
+    .map(item =>
+      item.id === 'serper'
+        ? { ...credentialCard(item), ...serperCard() }
+        : credentialCard(item)
+    );
 };
 
 const otherCards = computed(() => [

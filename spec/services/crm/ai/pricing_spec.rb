@@ -8,6 +8,32 @@ RSpec.describe Crm::Ai::Pricing do
     expect(described_class.models_for('custom')).to eq([])
   end
 
+  context 'with OpenRouter' do
+    around do |example|
+      WebMock.disable_net_connect!
+      example.run
+    ensure
+      WebMock.disable_net_connect!(allow_localhost: true)
+    end
+
+    before { stub_openrouter_models(openrouter_model('acme/luna-mini'), openrouter_model('acme/sol', prompt: '0.000003', completion: '0.000015')) }
+
+    it 'prices a "maker/model" by the list of OpenRouter' do
+      expect(described_class.models_for('openrouter')).to eq(%w[acme/luna-mini acme/sol])
+      expect(described_class.price_for('acme/sol')).to eq([3, 15])
+      expect(described_class.known?('acme/luna-mini')).to be(true)
+      expect(described_class.cost_cents(model: 'acme/luna-mini', input_tokens: 1_200, output_tokens: 300)).to eq(BigDecimal('0.027'))
+    end
+
+    it 'prices a model out of the list as the most expensive, and the transcription by the minute' do
+      expect(described_class.price_for('acme/gone')).to eq(described_class::UNKNOWN_MODEL_PRICE)
+      expect(described_class.known?('acme/gone')).to be(false)
+      expect(described_class.provider_of('acme/gone')).to eq('openrouter')
+      expect(described_class.audio_cost_cents(model: 'openai/gpt-transcribe', seconds: 60, input_tokens: 0, output_tokens: 0))
+        .to eq(BigDecimal('0.45'))
+    end
+  end
+
   it 'converts tokens into US dollar cents with six decimals' do
     # gpt-6-luna: USD 0.10 in / 0.50 out per 1M tokens.
     cost = described_class.cost_cents(model: 'gpt-6-luna', input_tokens: 1_200, output_tokens: 300)

@@ -1,8 +1,9 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import { refusedMedia } from '../helpers';
+import { loadOpenrouterModels } from '../openrouterModels';
 
 // What an AI agent reads besides text. A provider or model that does not take
 // it is no reason to refuse: the customer goes to a person, and the screen says so.
@@ -26,7 +27,29 @@ const OPTIONS = {
     refused: () => t('CRM_AI_AGENTS.MEDIA.PHOTO_REFUSED'),
   },
 };
-const refused = computed(() => refusedMedia(form.value, props.providers));
+// The OpenRouter list says which model reads photos. Read once per page.
+const catalogModels = ref([]);
+const catalogProvider = computed(() =>
+  (props.providers || []).find(
+    item => item.id === form.value.provider && item.catalog
+  )
+);
+watch(
+  catalogProvider,
+  provider => {
+    if (!provider || catalogModels.value.length) return;
+    loadOpenrouterModels()
+      .then(models => {
+        catalogModels.value = models;
+      })
+      .catch(() => {});
+  },
+  { immediate: true }
+);
+
+const refused = computed(() =>
+  refusedMedia(form.value, props.providers, catalogModels.value)
+);
 </script>
 
 <template>

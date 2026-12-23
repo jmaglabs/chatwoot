@@ -8,6 +8,7 @@ import {
   credentialRoute,
   credentialState,
   findCredential,
+  sharedGroup,
 } from '../credentials';
 
 const data = {
@@ -40,6 +41,14 @@ describe('credentials', () => {
       name: CREDENTIAL_ROUTE,
       params: { group: 'ai', service: 'openai' },
     });
+    // OpenRouter serves IA and Voz with one key: one page, in IA.
+    expect(credentialRoute('voice', 'openrouter')).toEqual({
+      name: CREDENTIAL_ROUTE,
+      params: { group: 'ai', service: 'openrouter' },
+    });
+    expect(sharedGroup('voice', 'openrouter')).toBe('ai');
+    expect(sharedGroup('ai', 'openrouter')).toBeNull();
+    expect(sharedGroup('voice', 'elevenlabs')).toBeNull();
     expect(credentialRoute('web_search', 'serper')).toEqual({
       name: 'settings_integrations_serper',
       params: {},

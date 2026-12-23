@@ -39,7 +39,8 @@ class Api::V1::Accounts::Crm::AiProviderKeysController < Api::V1::Accounts::Crm:
 
   def fetch_provider
     @provider = params[:provider].to_s
-    raise ActiveRecord::RecordNotFound unless Crm::Ai::AccountProvider::PROVIDERS.include?(@provider)
+    # OpenRouter's key is saved in Integrações > OpenRouter (ai_voice_keys).
+    raise ActiveRecord::RecordNotFound unless Crm::Ai::AccountProvider::KEY_PROVIDERS.include?(@provider)
   end
 
   def provider_key

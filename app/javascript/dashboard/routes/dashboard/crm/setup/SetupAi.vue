@@ -11,6 +11,7 @@ import {
   formatUsd,
   parseUsdToCents,
   providerName,
+  providerReady,
 } from 'dashboard/routes/dashboard/settings/crmAi/helpers';
 
 // Step 2: the provider keys (the same cards as Configurações › Inteligência
@@ -29,7 +30,7 @@ const loaded = ref(false);
 const onProviderUpdated = data => {
   const settings = data?.settings || {};
   readyProviders.value = (data?.provider_status?.providers || [])
-    .filter(provider => provider.key_present)
+    .filter(providerReady)
     .map(provider => provider.id);
   budgetCents.value = settings.monthly_budget_cents ?? null;
   threshold.value = Number(settings.alert_threshold_percent ?? 80);

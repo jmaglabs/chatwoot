@@ -1,6 +1,14 @@
 import { mount } from '@vue/test-utils';
 import AiProviderModelFields from '../components/AiProviderModelFields.vue';
 
+vi.mock('../components/OpenrouterModelPicker.vue', () => ({
+  default: {
+    name: 'OpenrouterModelPicker',
+    props: ['modelValue', 'testPrefix'],
+    template: '<div class="openrouter-picker">{{ modelValue }}</div>',
+  },
+}));
+
 const providers = [
   {
     id: 'openai',
@@ -100,5 +108,41 @@ describe('AI provider and model fields', () => {
     expect(provider(wrapper).get('option').text()).toBe('Desligadas');
     expect(provider(wrapper).get('option').element.disabled).toBe(false);
     expect(wrapper.find('[data-testid="ai-agent-model"]').exists()).toBe(false);
+  });
+
+  describe('OpenRouter', () => {
+    const openrouter = {
+      id: 'openrouter',
+      key_present: true,
+      enabled: true,
+      catalog: true,
+      models: [],
+    };
+
+    it('offers its catalog with a search instead of a short list', async () => {
+      const wrapper = mountFields({ providers: [...providers, openrouter] });
+
+      expect(options(provider(wrapper))).toContain('openrouter');
+      await provider(wrapper).setValue('openrouter');
+
+      const picker = wrapper.findComponent({ name: 'OpenrouterModelPicker' });
+      expect(picker.exists()).toBe(true);
+      expect(wrapper.find('[data-testid="ai-agent-model"]').exists()).toBe(
+        false
+      );
+      expect(wrapper.text()).toContain('CRM_AI.CHOICE.OPENROUTER.HELP');
+
+      picker.vm.$emit('update:modelValue', 'acme/luna-mini');
+      await wrapper.vm.$nextTick();
+      expect(wrapper.props('model')).toBe('acme/luna-mini');
+    });
+
+    it('is not offered while its key is turned off', () => {
+      const wrapper = mountFields({
+        providers: [...providers, { ...openrouter, enabled: false }],
+      });
+
+      expect(options(provider(wrapper))).not.toContain('openrouter');
+    });
   });
 });

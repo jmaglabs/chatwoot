@@ -29,10 +29,14 @@ module CrmAiSettingsSummary
     @cost_by_feature = month_usages.group(:feature).sum(:cost_cents)
   end
 
+  # OpenRouter's key is its voice key (one key for everything): it comes in load_voice.
   def load_providers
     @provider_keys = CrmAiProviderKey.where(account_id: Current.account.id).index_by(&:provider)
+    @ready_providers = Crm::Ai::AccountProvider.ready_providers(Current.account)
     @agents_by_provider = CrmAiAgent.where(account_id: Current.account.id).where.not(provider: nil)
                                     .order(:name, :id).select(:id, :name, :provider).group_by(&:provider)
+    @openrouter_voice_agents = CrmAiAgent.where(account_id: Current.account.id, voice_provider: Crm::Ai::AccountProvider::OPENROUTER)
+                                         .where.not(voice_reply: 'off').order(:name, :id).select(:id, :name)
   end
 
   def load_web_search

@@ -76,7 +76,7 @@ class Crm::AiTeam::Builder::Context
   def providers
     ready_providers.map do |provider|
       { provider: provider, default_model: Crm::Ai::AccountProvider.default_model_for(provider),
-        models: Crm::Ai::Pricing::MODELS.fetch(provider, {}).keys.first(20) }
+        models: Crm::Ai::Pricing.models_for(provider).first(20) }
     end
   end
 

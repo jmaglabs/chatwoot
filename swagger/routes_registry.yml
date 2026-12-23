@@ -101,6 +101,9 @@ internal:
     routes:
       - GET /api/v1/accounts/:account_id/crm/ai_voices
       - POST /api/v1/accounts/:account_id/crm/ai_voices/sample
+  - reason: 'Modelos da OpenRouter com preço, para escolher o modelo dos agentes de IA, roteadores e IA sem agente; lista pública lida pelo servidor, sem key, só por administradores.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/ai_models
   - reason: 'Execuções da IA em segundo plano: usadas só pela tela Agente de IA > Custos e execuções, só por administradores; só contagens e códigos.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/ai_background_runs

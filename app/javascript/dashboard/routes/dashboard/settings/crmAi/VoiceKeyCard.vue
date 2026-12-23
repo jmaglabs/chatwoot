@@ -12,10 +12,15 @@ import { localeTag, providerName, voiceErrorLabel } from './helpers';
 // key is write-only: once saved only its last 4 characters come back. Turned off,
 // the key stays saved and the agents reply in text. "Testar conexão" works with
 // the key typed (before saving) or with the saved one, and costs nothing.
+// everywhere: the OpenRouter card of the AI providers, the same key, which also
+// serves the agents, the AI without agents, photos and audios: says what it
+// unlocks and who uses it, with no voice price.
 const props = defineProps({
-  // One item of voice.providers of the CRM AI settings endpoint.
+  // One item of voice.providers (or, everywhere, of provider_status.providers)
+  // of the CRM AI settings endpoint.
   provider: { type: Object, required: true },
   encryptionMissing: { type: Boolean, default: false },
+  everywhere: { type: Boolean, default: false },
 });
 const emit = defineEmits(['updated']);
 const { t, locale } = useI18n();
@@ -42,6 +47,26 @@ const WHERE_TEXTS = {
 };
 const whereText = computed(() => WHERE_TEXTS[props.provider.id]?.() || '');
 
+// Everything that stops if the key goes: agents, the AI without agents and the
+// agents that speak with its voices.
+const usedBy = computed(() => {
+  if (!props.everywhere) return '';
+  const names = (props.provider.agents || []).map(agent => agent.name);
+  if (props.provider.agentless) names.push(t('CRM_AI.AGENTLESS.TITLE'));
+  (props.provider.voice_agents || []).forEach(agent =>
+    names.push(t('CRM_AI.OPENROUTER.VOICE_OF', { name: agent.name }))
+  );
+  return names.join(', ');
+});
+const removeText = computed(() => {
+  if (!props.everywhere) {
+    return t('CRM_AI.VOICE.KEY.CONFIRM_REMOVE', { provider: name.value });
+  }
+  return usedBy.value
+    ? t('CRM_AI.OPENROUTER.CONFIRM_REMOVE_USED', { names: usedBy.value })
+    : t('CRM_AI.OPENROUTER.CONFIRM_REMOVE');
+});
+
 // Price of the service per 1.000 characters read, in US dollars (from the API).
 // A service with models of different prices (OpenRouter) shows the range.
 const formatPrice = price =>
@@ -50,6 +75,7 @@ const formatPrice = price =>
     maximumFractionDigits: 3,
   }).format(price);
 const priceText = computed(() => {
+  if (props.everywhere) return '';
   const price = Number(props.provider.price_per_thousand);
   if (!props.provider.price_per_thousand || Number.isNaN(price)) return '';
   const max = Number(props.provider.price_per_thousand_max);
@@ -211,6 +237,14 @@ const removeKey = async () => {
     </div>
 
     <p
+      v-if="everywhere"
+      class="text-body-main text-n-slate-11 mb-0 break-words"
+      data-testid="ai-voice-unlocks"
+    >
+      {{ t('CRM_AI.OPENROUTER.UNLOCKS') }}
+    </p>
+
+    <p
       v-if="priceText"
       class="text-label-small text-n-slate-11 mb-0 break-words"
       data-testid="ai-voice-price"
@@ -229,7 +263,26 @@ const removeKey = async () => {
       <span v-if="keyDate" class="text-label-small text-n-slate-11 break-words">
         {{ t('CRM_AI.PROVIDER.SAVED_KEY_DATE', { date: keyDate }) }}
       </span>
+      <span
+        v-if="everywhere"
+        class="text-label-small text-n-slate-11 break-words"
+        data-testid="ai-voice-used-by"
+      >
+        {{
+          usedBy
+            ? t('CRM_AI.PROVIDER.USED_BY', { names: usedBy })
+            : t('CRM_AI.PROVIDER.NOT_USED')
+        }}
+      </span>
     </div>
+
+    <p
+      v-if="everywhere && hasKey && !provider.enabled"
+      class="rounded-xl bg-n-amber-3 text-n-amber-11 px-4 py-3 text-body-main mb-0 break-words"
+      data-testid="ai-voice-off"
+    >
+      {{ t('CRM_AI.OPENROUTER.OFF') }}
+    </p>
 
     <form
       v-if="isEditing"
@@ -307,7 +360,7 @@ const removeKey = async () => {
       data-testid="ai-voice-confirm-remove"
     >
       <p class="text-body-main text-n-slate-12 mb-0 break-words">
-        {{ t('CRM_AI.VOICE.KEY.CONFIRM_REMOVE', { provider: name }) }}
+        {{ removeText }}
       </p>
       <div class="flex flex-wrap gap-2">
         <NextButton
