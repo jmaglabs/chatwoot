@@ -72,6 +72,17 @@ RSpec.describe Messages::DetailsBuilder do
     expect(result[:timeline]).to eq([{ key: 'received', at: message.created_at.to_i }])
   end
 
+  it 'shows the ad behind a message that came from one, and nothing for other messages' do
+    referral = { 'source_id' => '120000000000000009', 'source_type' => 'ad', 'headline' => '[TESTE] Anúncio',
+                 'source_url' => 'https://www.facebook.com/teste', 'ctwa_clid' => 'ARTESTE' }
+    from_ad = create(:message, account: account, inbox: whatsapp_inbox, conversation: conversation, message_type: :incoming,
+                               content_attributes: { referral: referral })
+
+    expect(details(from_ad)[:ad]).to include(platform: 'facebook', kind: 'ad', source_id: '120000000000000009',
+                                             headline: '[TESTE] Anúncio', ctwa_clid: 'ARTESTE')
+    expect(details(outgoing)[:ad]).to be_nil
+  end
+
   it 'treats private notes as notes' do
     result = details(outgoing(private: true))
 

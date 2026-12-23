@@ -2,18 +2,26 @@
   "MESSAGE_DETAILS": {
     "MENU": "Ver detalhes da mensagem",
     "TITLE": "Detalhes da mensagem",
+    "SUBTITLE": "Situação, origem e histórico desta mensagem",
     "CLOSE": "Fechar",
     "LOADING": "Carregando os detalhes…",
     "LOAD_ERROR": "Não foi possível carregar os detalhes desta mensagem. Tente de novo.",
     "NOT_RECORDED": "Não registrado",
+    "EMPTY": "—",
     "COPY": "Copiar",
     "COPIED": "Copiado para a área de transferência",
+    "SHOW_FULL_ID": "Mostrar o ID completo",
+    "SHOW_SHORT_ID": "Encurtar o ID",
+    "EXPAND_SECTION": "Abrir a seção {section}",
+    "COLLAPSE_SECTION": "Recolher a seção {section}",
     "SECTIONS": {
       "STATUS": "Situação atual",
       "IDS": "Identificação",
       "ORIGIN": "Canal e autor",
       "TIMELINE": "Datas",
-      "READ_BY": "Lida por colaboradores"
+      "READ_BY": "Lida por colaboradores",
+      "AD": "Anúncio",
+      "POST": "Publicação"
     },
     "STATUS": {
       "SENDING": "Enviando",
@@ -93,6 +101,44 @@
       "EDITED": "Editada",
       "DELETED": "Apagada"
     },
-    "READ_BY_HINT": "Primeira vez que cada colaborador abriu a conversa depois desta mensagem."
+    "READ_BY_HINT": "Primeira vez que cada colaborador abriu a conversa depois desta mensagem.",
+    "AD": {
+      "TITLE_ON": "Veio de um anúncio no {platform}",
+      "TITLE": "Veio de um anúncio",
+      "POST_TITLE_ON": "Veio de uma publicação no {platform}",
+      "POST_TITLE": "Veio de uma publicação",
+      "OPEN": "Abrir o anúncio",
+      "OPEN_POST": "Abrir a publicação",
+      "OPEN_VIDEO": "Abrir o vídeo do anúncio",
+      "NO_HEADLINE": "Anúncio sem título",
+      "MEDIA_UNAVAILABLE": "Prévia indisponível",
+      "NO_CAMPAIGN_HINT": "Campanha e conjunto aparecem depois que os gastos da conta de anúncios forem sincronizados.",
+      "FIELDS": {
+        "PLATFORM": "Rede de veiculação",
+        "KIND": "Tipo de origem",
+        "MEDIA_TYPE": "Tipo de mídia",
+        "CAMPAIGN": "Campanha",
+        "ADSET": "Conjunto de anúncios",
+        "AD_NAME": "Nome do anúncio",
+        "AD_ID": "ID do anúncio",
+        "CLICK_ID": "ID do clique (ctwa_clid)",
+        "URL": "URL do anúncio",
+        "BODY": "Texto do anúncio",
+        "ID": "ID {id}"
+      },
+      "KINDS": {
+        "AD": "Anúncio",
+        "POST": "Publicação"
+      },
+      "MEDIA_TYPES": {
+        "IMAGE": "Imagem",
+        "VIDEO": "Vídeo"
+      },
+      "PLATFORMS": {
+        "INSTAGRAM": "Instagram",
+        "FACEBOOK": "Facebook",
+        "GOOGLE": "Google"
+      }
+    }
   }
 }
