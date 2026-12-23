@@ -55,10 +55,16 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
+  // Selected conversations that are not loaded in the list.
+  offScreenCount: {
+    type: Number,
+    default: 0,
+  },
   listTotal: {
     type: Number,
     default: 0,
   },
+  // Tab, inbox, folder or status name; empty for any other filter ("deste filtro").
   listName: {
     type: String,
     default: '',
@@ -127,9 +133,12 @@ const selectedLabel = computed(() => {
   );
 });
 
-// Gmail style: first the loaded ones, then a link for the whole list.
+// Gmail style, inside the bar: "Selecionar todas" marks the loaded ones, then a
+// link selects the whole list.
 const selectionNotice = computed(() => {
-  const list = props.listName;
+  const list = props.listName
+    ? t('BULK_ACTION.SELECT_ALL.IN_LIST', { name: props.listName })
+    : t('BULK_ACTION.SELECT_ALL.IN_FILTER');
   if (wholeList.value) {
     const { count, truncated, limit } = wholeList.value;
     if (truncated) {
@@ -145,7 +154,10 @@ const selectionNotice = computed(() => {
       ),
     };
   }
-  if (!props.allConversationsSelected || !props.canSelectWholeList) return null;
+  if (!props.allConversationsSelected) {
+    return { selectVisible: t('BULK_ACTION.SELECT_ALL.LABEL') };
+  }
+  if (!props.canSelectWholeList) return null;
   const visible = props.visibleCount;
   let link = t('BULK_ACTION.SELECT_ALL.SELECT_WHOLE_LIST_NO_COUNT', { list });
   if (props.isSelectingWholeList) {
@@ -176,10 +188,15 @@ const confirmTitle = computed(() =>
   t('BULK_ACTION.CONFIRM.TITLE', { n: selectedCount.value })
 );
 const confirmDescription = computed(() =>
-  t('BULK_ACTION.CONFIRM.DESCRIPTION', {
-    n: selectedCount.value,
-    action: pendingAction.value?.name || '',
-  })
+  t(
+    props.offScreenCount > 0
+      ? 'BULK_ACTION.CONFIRM.DESCRIPTION_OFF_SCREEN'
+      : 'BULK_ACTION.CONFIRM.DESCRIPTION',
+    {
+      n: selectedCount.value,
+      action: pendingAction.value?.name || '',
+    }
+  )
 );
 const confirmLabel = computed(() =>
   t('BULK_ACTION.CONFIRM.CONFIRM', { n: selectedCount.value })
@@ -296,23 +313,6 @@ onUnmounted(() => {
       data-testid="bulk-action-bar"
     >
       <div
-        v-if="selectionNotice"
-        class="bg-n-amber-2 outline -outline-offset-1 outline-1 outline-n-amber-5 rounded-lg text-sm mb-2 py-1.5 px-2 text-n-amber-text break-words"
-        data-testid="bulk-selection-notice"
-      >
-        <span>{{ selectionNotice.text }}</span>
-        <button
-          v-if="selectionNotice.link"
-          type="button"
-          class="ms-1 font-medium underline text-n-blue-11 disabled:opacity-60 disabled:cursor-wait text-start"
-          :disabled="isSelectingWholeList"
-          data-testid="bulk-select-whole-list"
-          @click="emit('selectWholeList')"
-        >
-          {{ selectionNotice.link }}
-        </button>
-      </div>
-      <div
         class="flex flex-col gap-1.5 p-2 bg-n-button-color outline outline-1 -outline-offset-1 rounded-[10px] outline-n-weak shadow-[0_0_12px_0_rgba(27,40,59,0.08)]"
       >
         <div class="ms-0.5 flex items-center justify-between gap-2 min-w-0">
@@ -340,6 +340,36 @@ onUnmounted(() => {
             :disabled="isBusy"
             @click="allSelected = false"
           />
+        </div>
+        <div
+          v-if="selectionNotice"
+          class="ms-0.5 text-xs text-n-slate-11 break-words"
+          data-testid="bulk-selection-notice"
+        >
+          <button
+            v-if="selectionNotice.selectVisible"
+            v-tooltip.top="$t('BULK_ACTION.SELECT_ALL.TOOLTIP')"
+            type="button"
+            class="p-0 font-medium text-n-blue-11 hover:underline disabled:opacity-60 text-start"
+            :disabled="isBusy"
+            data-testid="bulk-select-visible"
+            @click="allSelected = true"
+          >
+            {{ selectionNotice.selectVisible }}
+          </button>
+          <template v-else>
+            <span class="block">{{ selectionNotice.text }}</span>
+            <button
+              v-if="selectionNotice.link"
+              type="button"
+              class="block p-0 mt-0.5 font-medium underline text-n-blue-11 disabled:opacity-60 disabled:cursor-wait text-start"
+              :disabled="isSelectingWholeList || isBusy"
+              data-testid="bulk-select-whole-list"
+              @click="emit('selectWholeList')"
+            >
+              {{ selectionNotice.link }}
+            </button>
+          </template>
         </div>
         <div
           class="flex flex-wrap items-center justify-end gap-1 border-t border-n-weak pt-1.5"

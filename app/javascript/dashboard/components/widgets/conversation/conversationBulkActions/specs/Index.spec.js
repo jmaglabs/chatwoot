@@ -34,7 +34,7 @@ const DialogStub = {
   emits: ['confirm', 'close'],
   methods: { open: dialogOpen, close: vi.fn() },
   template:
-    '<div data-testid="confirm-dialog">{{ title }}<button data-testid="confirm" @click="$emit(\'confirm\')" /></div>',
+    '<div data-testid="confirm-dialog">{{ title }} {{ description }}<button data-testid="confirm" @click="$emit(\'confirm\')" /></div>',
 };
 const UpdateStub = {
   name: 'BulkUpdateActions',
@@ -50,6 +50,7 @@ const mountBar = (props = {}) =>
   mount(BulkActions, {
     props,
     global: {
+      directives: { tooltip: {} },
       stubs: {
         Dialog: DialogStub,
         BulkUpdateActions: UpdateStub,
@@ -106,6 +107,59 @@ describe('conversation bulk action bar', () => {
     expect(link.text()).toContain('Não atribuídas');
     await link.trigger('click');
     expect(wrapper.emitted('selectWholeList')).toHaveLength(1);
+  });
+
+  it('offers "Selecionar todas" inside the bar while only some are selected', async () => {
+    const wrapper = mountBar({ conversations: conversationsWith(1) });
+
+    const selectVisible = byTestId(wrapper, 'bulk-select-visible');
+    expect(selectVisible.text()).toBe('Selecionar todas');
+    await selectVisible.trigger('click');
+    expect(wrapper.emitted('selectAllConversations')).toEqual([[true]]);
+  });
+
+  it('shows no selection notice when every conversation of the list is selected', () => {
+    const wrapper = mountBar({
+      conversations: conversationsWith(3),
+      allConversationsSelected: true,
+      visibleCount: 3,
+      listTotal: 3,
+      listName: 'Não atribuídas',
+    });
+
+    expect(byTestId(wrapper, 'bulk-selection-notice').exists()).toBe(false);
+  });
+
+  it('names a filter as "deste filtro" instead of a generic title', () => {
+    const wrapper = mountBar({
+      conversations: conversationsWith(25),
+      allConversationsSelected: true,
+      canSelectWholeList: true,
+      visibleCount: 25,
+      listTotal: 40,
+      listName: '',
+    });
+
+    expect(byTestId(wrapper, 'bulk-select-whole-list').text()).toBe(
+      'Selecionar todas as 40 deste filtro'
+    );
+  });
+
+  it('only mentions conversations off the screen when there are some', async () => {
+    const onScreen = mountBar({ conversations: conversationsWith(26) });
+    await byTestId(onScreen, 'resolve').trigger('click');
+    expect(byTestId(onScreen, 'confirm-dialog').text()).not.toContain(
+      'não aparecem na tela'
+    );
+
+    const offScreen = mountBar({
+      conversations: conversationsWith(272),
+      offScreenCount: 247,
+    });
+    await byTestId(offScreen, 'resolve').trigger('click');
+    expect(byTestId(offScreen, 'confirm-dialog').text()).toContain(
+      'inclusive as que não aparecem na tela'
+    );
   });
 
   it('applies a small change at once', async () => {
