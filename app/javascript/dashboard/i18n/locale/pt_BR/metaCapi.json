@@ -31,6 +31,7 @@
     "TOKEN": {
       "TITLE": "Conexão",
       "DESCRIPTION": "Token de acesso de um usuário do sistema do seu Gerenciador de Negócios. Ele fica guardado com criptografia e nunca aparece de novo nesta tela.",
+      "MOVED": "O token de acesso é salvo, verificado, trocado e removido em Integrações.",
       "LABEL": "Token de acesso",
       "PLACEHOLDER": "Cole o token aqui",
       "SAVE": "Salvar token",

@@ -1,5 +1,8 @@
 import {
   CREDENTIAL_ROUTE,
+  adsCredentials,
+  metaTokenStatus,
+  serviceName,
   credentialGroup,
   credentialItems,
   credentialRoute,
@@ -82,5 +85,83 @@ describe('credentials', () => {
     });
     expect(findCredential(data, 'voice', 'openai')).toBeNull();
     expect(findCredential(data, 'meta', 'openai')).toBeNull();
+  });
+
+  describe('ads', () => {
+    const meta = (overrides = {}) => ({
+      module_enabled: true,
+      token_configured: true,
+      token_hint: 'f4k3',
+      token_status: 'ok',
+      ...overrides,
+    });
+
+    it('turns the Meta token and the Google login into one group', () => {
+      const ads = adsCredentials({
+        meta: meta(),
+        google: { connected: true, token_status: 'ok' },
+      });
+      expect(credentialItems(ads, 'ads')).toEqual([
+        expect.objectContaining({
+          id: 'meta',
+          name: 'Meta',
+          state: 'configured',
+          hint: 'f4k3',
+          login: false,
+        }),
+        expect.objectContaining({
+          id: 'google_ads',
+          name: 'Google Ads',
+          state: 'configured',
+          hint: null,
+          login: true,
+        }),
+      ]);
+    });
+
+    it('leaves out what was not loaded', () => {
+      expect(adsCredentials().ads.providers).toEqual([]);
+      expect(
+        adsCredentials({ meta: meta({ token_configured: false }) }).ads
+          .providers
+      ).toEqual([expect.objectContaining({ id: 'meta', key_present: false })]);
+    });
+
+    it('marks a token or a login refused by the service', () => {
+      const ads = adsCredentials({
+        meta: meta({ token_status: 'invalid' }),
+        google: { connected: true, token_status: 'invalid' },
+      });
+      expect(credentialItems(ads, 'ads').map(item => item.state)).toEqual([
+        'refused',
+        'refused',
+      ]);
+      expect(credentialState({ key_present: false, refused: true })).toBe(
+        'missing'
+      );
+    });
+
+    it('counts the Meta token as fine for the ads alone', () => {
+      const adsOnly = meta({
+        module_enabled: false,
+        token_status: 'missing_permission',
+        ads: { accounts: [] },
+      });
+      expect(metaTokenStatus(adsOnly)).toBe('ok');
+      expect(metaTokenStatus({ ...adsOnly, module_enabled: true })).toBe(
+        'missing_permission'
+      );
+      expect(metaTokenStatus(null)).toBe('missing');
+    });
+
+    it('opens the card of each ads service and names it', () => {
+      expect(credentialGroup('ads').id).toBe('ads');
+      expect(credentialRoute('ads', 'meta')).toEqual({
+        name: CREDENTIAL_ROUTE,
+        params: { group: 'ads', service: 'meta' },
+      });
+      expect(serviceName('google_ads')).toBe('Google Ads');
+      expect(serviceName('openai')).toBe('OpenAI');
+    });
   });
 });

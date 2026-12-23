@@ -4,11 +4,11 @@ import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { credentialItems, credentialRoute } from './credentials';
 
-// The keys of one group (ai, voice, web_search) on a page that used to keep
-// them: read only, each with Configurado (and the end of the key) or Não
+// The keys of one group (ai, voice, web_search, ads) on a page that used to
+// keep them: read only, each with Configurado (and the end of the key) or Não
 // configurado, and "Leve-me até lá", which opens its card in Integrações.
 const props = defineProps({
-  // The CRM AI settings endpoint answer.
+  // The CRM AI settings endpoint answer, or adsCredentials() for ads.
   data: { type: Object, required: true },
   group: { type: String, required: true },
   // Optional short tag per service id (e.g. Principal, Reserva).
@@ -24,15 +24,35 @@ const items = computed(() =>
   })
 );
 
+const NOTICES = {
+  configured: 'CONFIGURED',
+  off: 'OFF',
+  refused: 'REFUSED',
+};
+
+// A login (Google Ads) has no key: only connected or refused. A key saved
+// without its end (older Meta answers) shows only its state.
 const stateText = item => {
   if (item.state === 'missing') {
     return t('INTEGRATION_SETTINGS.CREDENTIALS.STATE.MISSING');
   }
-  const key =
-    item.state === 'off'
-      ? 'INTEGRATION_SETTINGS.CREDENTIALS.NOTICE.OFF'
-      : 'INTEGRATION_SETTINGS.CREDENTIALS.NOTICE.CONFIGURED';
-  return t(key, { hint: item.hint || '' });
+  const notice = NOTICES[item.state] || NOTICES.configured;
+  if (item.login) {
+    return t(`INTEGRATION_SETTINGS.CREDENTIALS.NOTICE.LOGIN_${notice}`);
+  }
+  if (!item.hint) {
+    return t(`INTEGRATION_SETTINGS.CREDENTIALS.NOTICE.NO_HINT_${notice}`);
+  }
+  return t(`INTEGRATION_SETTINGS.CREDENTIALS.NOTICE.${notice}`, {
+    hint: item.hint,
+  });
+};
+
+const STATE_COLORS = {
+  configured: 'text-n-teal-11',
+  off: 'text-n-amber-11',
+  refused: 'text-n-ruby-11',
+  missing: 'text-n-slate-11',
 };
 </script>
 
@@ -63,13 +83,7 @@ const stateText = item => {
         </div>
         <span
           class="text-body-main break-words"
-          :class="
-            item.state === 'configured'
-              ? 'text-n-teal-11'
-              : item.state === 'off'
-                ? 'text-n-amber-11'
-                : 'text-n-slate-11'
-          "
+          :class="STATE_COLORS[item.state] || STATE_COLORS.missing"
           data-testid="credential-status-text"
         >
           {{ stateText(item) }}

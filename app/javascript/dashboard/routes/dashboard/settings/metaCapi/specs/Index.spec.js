@@ -1,10 +1,15 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils';
 import MetaCapiPage from '../Index.vue';
 import MetaCapiAPI from 'dashboard/api/metaCapi';
 
 const { alert } = vi.hoisted(() => ({ alert: vi.fn() }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: alert }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    accountScopedRoute: (name, params, query) => ({ name, params, query }),
+  }),
+}));
 vi.mock('dashboard/api/metaCapi', () => ({
   default: {
     getSettings: vi.fn(),
@@ -101,7 +106,9 @@ const configured = (overrides = {}) =>
 
 const mountPage = async () => {
   const wrapper = mount(MetaCapiPage, {
-    global: { stubs: { Spinner: true, Icon: true } },
+    global: {
+      stubs: { Spinner: true, Icon: true, RouterLink: RouterLinkStub },
+    },
     attachTo: document.body,
   });
   await flushPromises();
@@ -144,29 +151,52 @@ describe('Meta CAPI settings page', () => {
     wrapper.unmount();
   });
 
-  it('saves the token without keeping it on screen', async () => {
+  it('shows the token only as a status that takes to Integrações', async () => {
     MetaCapiAPI.getSettings.mockResolvedValue({ data: settingsData() });
-    MetaCapiAPI.updateSettings.mockResolvedValue({
-      data: settingsData({ token_configured: true, token_status: 'ok' }),
+    const wrapper = await mountPage();
+
+    const row = byTestId(wrapper, 'credential-status-meta');
+    expect(row.attributes('data-state')).toBe('missing');
+    expect(row.findComponent(RouterLinkStub).props('to')).toMatchObject({
+      name: 'settings_integrations_credential',
+      params: { group: 'ads', service: 'meta' },
+    });
+    expect(byTestId(wrapper, 'meta-token').text()).toContain(
+      'META_CAPI.TOKEN.MOVED'
+    );
+    [
+      'meta-token-input',
+      'meta-token-form',
+      'meta-token-check',
+      'meta-token-replace',
+      'meta-token-remove',
+    ].forEach(id =>
+      expect(wrapper.find(`[data-testid="${id}"]`).exists()).toBe(false)
+    );
+    wrapper.unmount();
+  });
+
+  it('shows a saved token as configured with only its end', async () => {
+    MetaCapiAPI.getSettings.mockResolvedValue({
+      data: configured({ token_hint: 'f4k3' }),
     });
     const wrapper = await mountPage();
 
-    const input = wrapper.get('input[data-testid="meta-token-input"]');
-    expect(input.attributes('type')).toBe('password');
-    await input.setValue('  EAAsecret  ');
-    await byTestId(wrapper, 'meta-token-form').trigger('submit');
-    await flushPromises();
+    const row = byTestId(wrapper, 'credential-status-meta');
+    expect(row.attributes('data-state')).toBe('configured');
+    expect(MetaCapiAPI.updateSettings).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
 
-    expect(MetaCapiAPI.updateSettings).toHaveBeenCalledWith({
-      token: 'EAAsecret',
+  it('shows a token refused by Meta', async () => {
+    MetaCapiAPI.getSettings.mockResolvedValue({
+      data: configured({ token_status: 'invalid' }),
     });
-    expect(wrapper.find('[data-testid="meta-token-input"]').exists()).toBe(
-      false
-    );
-    expect(wrapper.html()).not.toContain('EAAsecret');
-    expect(byTestId(wrapper, 'meta-token-status').text()).toBe(
-      'META_CAPI.TOKEN.STATUSES.ok'
-    );
+    const wrapper = await mountPage();
+
+    expect(
+      byTestId(wrapper, 'credential-status-meta').attributes('data-state')
+    ).toBe('refused');
     wrapper.unmount();
   });
 
@@ -253,23 +283,6 @@ describe('Meta CAPI settings page', () => {
     wrapper.unmount();
   });
 
-  it('asks before removing the token', async () => {
-    MetaCapiAPI.getSettings.mockResolvedValue({ data: configured() });
-    MetaCapiAPI.updateSettings.mockResolvedValue({ data: settingsData() });
-    const wrapper = await mountPage();
-
-    await byTestId(wrapper, 'meta-token-remove').trigger('click');
-    expect(MetaCapiAPI.updateSettings).not.toHaveBeenCalled();
-    await wrapper.get('.dialog-confirm').trigger('click');
-    await flushPromises();
-
-    expect(MetaCapiAPI.updateSettings).toHaveBeenCalledWith({
-      remove_token: true,
-    });
-    expect(alert).toHaveBeenCalledWith('META_CAPI.TOKEN.REMOVED');
-    wrapper.unmount();
-  });
-
   it('shows the open alert and the last day summary', async () => {
     MetaCapiAPI.getSettings.mockResolvedValue({
       data: configured({
@@ -352,10 +365,11 @@ describe('Meta CAPI settings page', () => {
         expect(shown(wrapper, id)).toBe(false)
       );
       // The token is fine for the ads: it lacks only what the Conversions API needs.
-      expect(wrapper.find('[data-testid="meta-token-status"]').text()).toBe(
-        'META_CAPI.TOKEN.STATUSES.ok'
-      );
-      expect(shown(wrapper, 'meta-token-error')).toBe(false);
+      expect(
+        wrapper
+          .get('[data-testid="credential-status-meta"]')
+          .attributes('data-state')
+      ).toBe('configured');
     });
   });
 });

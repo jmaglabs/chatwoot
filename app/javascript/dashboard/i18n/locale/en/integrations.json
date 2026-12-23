@@ -747,11 +747,19 @@
       "STATE": {
         "CONFIGURED": "Configured",
         "OFF": "Turned off",
-        "MISSING": "Not configured"
+        "MISSING": "Not configured",
+        "REFUSED": "Refused"
       },
       "NOTICE": {
         "CONFIGURED": "Configured · key ••••{hint}",
-        "OFF": "Configured, turned off · key ••••{hint}"
+        "OFF": "Configured, turned off · key ••••{hint}",
+        "REFUSED": "Configured, but refused by the service · key ••••{hint}",
+        "NO_HINT_CONFIGURED": "Configured",
+        "NO_HINT_OFF": "Configured, turned off",
+        "NO_HINT_REFUSED": "Configured, but refused by the service",
+        "LOGIN_CONFIGURED": "Connected",
+        "LOGIN_OFF": "Connected, turned off",
+        "LOGIN_REFUSED": "Connected, but the access was refused"
       },
       "INBOX_NOTE": "The credentials of each inbox (WhatsApp token, Twilio, Meta app ID and app secret, email) stay in the inbox itself, in",
       "INBOX_LINK": "Settings › Inboxes",
@@ -777,9 +785,19 @@
           "REST": "Turning web search on, the main and reserve services and the limit per conversation are in",
           "REST_LINK": "AI settings › Web search"
         },
+        "ADS": {
+          "TITLE": "Ads",
+          "CARD": "{provider} connection for the ads costs, the campaigns and the conversions.",
+          "PAGE": "The {provider} connection of this account. Access is stored encrypted and never shown in full.",
+          "REST": "The ad accounts and the other {provider} settings are in",
+          "REST_LINK": "Settings › {provider}"
+        },
         "OTHER": {
           "TITLE": "Other integrations"
         }
+      },
+      "ADS": {
+        "TOKEN_HINT": "Saved token: ••••{hint}"
       }
     }
   },

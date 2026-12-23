@@ -3,38 +3,54 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ProviderKeyCard from '../crmAi/ProviderKeyCard.vue';
 import VoiceKeyCard from '../crmAi/VoiceKeyCard.vue';
 import WebSearchKeyCard from '../crmAi/WebSearchKeyCard.vue';
-import { providerName } from '../crmAi/helpers';
 import { AI_SETTINGS_ROUTE } from '../../crm/aiAgents/helpers';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
-import { credentialGroup, findCredential } from './credentials';
+import MetaTokenCard from './MetaTokenCard.vue';
+import GoogleLoginCard from './GoogleLoginCard.vue';
+import {
+  ADS_PAGES,
+  credentialGroup,
+  findCredential,
+  serviceName,
+} from './credentials';
 
 // Integrações > one key of the account (an AI provider, a voice service or a
 // web search service): the key form, Testar conexão, Trocar, Remover and who
 // uses it, with the same cards and endpoints the AI settings had. This is the
 // only place to manage these keys; the other pages show the status and link
-// here. Serper.dev keeps its own page (Serper.vue).
+// here. Serper.dev keeps its own page (Serper.vue). The ads connections (the
+// Meta token and the Google Ads login) have their own cards, which load what
+// they need.
 const props = defineProps({
   group: { type: String, required: true },
   service: { type: String, required: true },
 });
 const { t } = useI18n();
-const { accountScopedRoute } = useAccount();
+const { accountScopedRoute, isModuleOn } = useAccount();
 
 const isLoading = ref(true);
 const loadFailed = ref(false);
 const data = ref(null);
 
+const isAds = computed(() => props.group === 'ads');
+// Google Ads exists only with the Ads module, as its own page.
+const adsServiceOn = computed(() => {
+  if (!ADS_PAGES[props.service]) return false;
+  if (props.service !== 'google_ads' || !isModuleOn) return true;
+  return isModuleOn(FEATURE_FLAGS.CRM_ADS);
+});
 const knownGroup = computed(() => Boolean(credentialGroup(props.group)));
 const provider = computed(() =>
   findCredential(data.value, props.group, props.service)
 );
-const name = computed(() => providerName(props.service));
+const name = computed(() => serviceName(props.service));
 const encryptionMissing = computed(
   () => data.value?.settings?.encryption_available === false
 );
@@ -46,7 +62,12 @@ const role = computed(() => {
   return '';
 });
 
-const GROUP_KEYS = { ai: 'AI', voice: 'VOICE', web_search: 'WEB_SEARCH' };
+const GROUP_KEYS = {
+  ai: 'AI',
+  voice: 'VOICE',
+  web_search: 'WEB_SEARCH',
+  ads: 'ADS',
+};
 const groupKey = computed(() => GROUP_KEYS[props.group] || 'AI');
 const description = computed(() =>
   t(`INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.${groupKey.value}.PAGE`, {
@@ -56,7 +77,15 @@ const description = computed(() =>
 // Where the settings that are not the key live (the agents choose the rest).
 const SETTINGS_TABS = { ai: 'agents', voice: 'voice', web_search: 'web' };
 const settingsLink = computed(() =>
-  accountScopedRoute(AI_SETTINGS_ROUTE, {}, { tab: SETTINGS_TABS[props.group] })
+  isAds.value
+    ? accountScopedRoute(ADS_PAGES[props.service])
+    : accountScopedRoute(
+        AI_SETTINGS_ROUTE,
+        {},
+        {
+          tab: SETTINGS_TABS[props.group],
+        }
+      )
 );
 
 const applySettings = next => {
@@ -76,7 +105,13 @@ const load = async () => {
   }
 };
 
-onMounted(load);
+onMounted(() => {
+  if (isAds.value) {
+    isLoading.value = false;
+    return;
+  }
+  load();
+});
 </script>
 
 <template>
@@ -95,8 +130,44 @@ onMounted(load);
         :data-group="group"
         :data-service="service"
       >
+        <template v-if="isAds">
+          <p
+            v-if="!adsServiceOn"
+            role="alert"
+            class="rounded-xl bg-n-amber-3 text-n-amber-11 px-4 py-3 text-body-main mb-0 break-words"
+            data-testid="credential-unknown"
+          >
+            {{ t('INTEGRATION_SETTINGS.CREDENTIALS.UNKNOWN') }}
+          </p>
+          <template v-else>
+            <MetaTokenCard v-if="service === 'meta'" />
+            <GoogleLoginCard v-else />
+            <p
+              class="mb-0 text-body-main text-n-slate-11 break-words"
+              data-testid="credential-settings-note"
+            >
+              {{
+                t('INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.ADS.REST', {
+                  provider: name,
+                })
+              }}
+              <router-link
+                :to="settingsLink"
+                class="font-medium underline"
+                data-testid="credential-settings-link"
+              >
+                {{
+                  t('INTEGRATION_SETTINGS.CREDENTIALS.GROUPS.ADS.REST_LINK', {
+                    provider: name,
+                  })
+                }}
+              </router-link>
+            </p>
+          </template>
+        </template>
+
         <div
-          v-if="isLoading"
+          v-else-if="isLoading"
           class="flex items-center gap-2 text-n-slate-11 text-body-main"
           data-testid="credential-loading"
         >
