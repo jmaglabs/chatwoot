@@ -167,6 +167,26 @@ RSpec.describe 'CRM AI agents API', type: :request do
     expect(response.parsed_body['message']).to include(I18n.t('crm_ai_agents.errors.image_model_blank'))
   end
 
+  it 'refuses in the language of the person, not in the default one' do
+    admin.update!(ui_settings: { 'locale' => 'pt_BR' })
+    agent = create(:crm_ai_agent, account: account)
+
+    patch "#{path}/#{agent.id}", params: { media_creation: 'images', image_model: '' }, headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.image_model_blank', locale: :pt_BR))
+    expect(response.parsed_body['message']).not_to eq(I18n.t('crm_ai_agents.errors.image_model_blank', locale: :en))
+  end
+
+  it 'refuses in the language of the account when the person has none' do
+    account.update!(locale: 'pt_BR')
+    agent = create(:crm_ai_agent, account: account)
+
+    patch "#{path}/#{agent.id}", params: { media_creation: 'images', image_model: '' }, headers: admin.create_new_auth_token, as: :json
+
+    expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.image_model_blank', locale: :pt_BR))
+  end
+
   it 'rejects invalid data with a readable message' do
     post path, params: { name: '', knowledge_scope: 'selected' }, headers: admin.create_new_auth_token, as: :json
 
