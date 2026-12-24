@@ -97,7 +97,13 @@ Confira:
 
 A nota "Atendente no sistema de origem" é contada em `assignee_notes_created`, fora de `notes_created`, porque não existe na origem.
 
-Anexo: só um 404 com `{"error":"anexo_indisponivel"}` vira aviso sem arquivo. Outro 404, como `nao_encontrado`, conta como falha. Um 401, 403 ou 410 no download pede um link novo uma vez. Um 502 (`arquivo_nao_entregue`) ou outro 5xx no download é tentado mais 2 vezes (espera de 2 e 4 s); se repetir, só esse anexo conta como falha (`attachments_failed`) e a importação segue. O arquivo pode ter sido apagado na origem; rodar o mesmo lote de novo tenta só os anexos que faltam.
+Anexo: só um 404 com `{"error":"anexo_indisponivel"}` vira aviso sem arquivo.
+
+Recusa da origem: um 400, ou um 404 que não seja `anexo_indisponivel` (por exemplo `nao_encontrado`), em qualquer chamada ou download, para a importação inteira (`SourceRefused`). Nada é tentado de novo nem marcado como indisponível. É o que a origem responde quando o número sai da lista que ela exporta. A tarefa imprime `{"parado":true,"motivo":…,"stats":…}` e termina com erro. O que já foi gravado fica; avise a origem e, quando ela liberar o número, rode o mesmo lote de novo (ele pula o que já existe).
+
+Espera: cada chamada à API espera até 90 s pela resposta, porque só a contagem de `/totais` pode passar de 12 s num número grande.
+
+Download: um 401, 403 ou 410 no download pede um link novo uma vez. Um 502 (`arquivo_nao_entregue`) ou outro 5xx no download é tentado mais 2 vezes (espera de 2 e 4 s); se repetir, só esse anexo conta como falha (`attachments_failed`) e a importação segue. O arquivo pode ter sido apagado na origem; rodar o mesmo lote de novo tenta só os anexos que faltam.
 
 ## Limites conhecidos
 

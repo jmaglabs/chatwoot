@@ -22,9 +22,14 @@ class InboxHistoryImport::Sources::Api
   DOWNLOAD_ATTEMPTS = 3
   # A signed attachment link that answers one of these has expired: ask a new one once.
   EXPIRED_LINK = [401, 403, 410].freeze
-  # The 404 body of a file the source no longer has. Any other 404 (e.g. nao_encontrado, an id that is
-  # not of this number) is an error and counts as a failed attachment.
+  # The 404 body of a file the source no longer has.
   UNAVAILABLE_ERROR = 'anexo_indisponivel'.freeze
+  # A 400, or any other 404 (nao_encontrado, an id or a signed link of a number the source no longer
+  # exports), on any call or download stops the whole run with SourceRefused: nothing is retried and
+  # nothing is marked unavailable. The source must be told before the run starts again.
+  REFUSED = [400, 404].freeze
+  # The count of /totais alone can take more than 12 s on a number with 140,000 messages.
+  JSON_READ_TIMEOUT = 90
 
   attr_reader :phone_number
 
@@ -67,6 +72,9 @@ class InboxHistoryImport::Sources::Api
       end
     rescue SafeFetch::HttpError => e
       raise InboxHistoryImport::AttachmentUnavailable if unavailable?(e)
+
+      refuse!(e, 'arquivo') if REFUSED.include?(e.status)
+
       raise unless EXPIRED_LINK.include?(e.status) && !renewed
 
       renewed = true
@@ -82,6 +90,11 @@ class InboxHistoryImport::Sources::Api
     raise InboxHistoryImport::AttachmentUnavailable if unavailable?(e)
 
     raise
+  end
+
+  def refuse!(error, what)
+    raise InboxHistoryImport::SourceRefused,
+          "a exportação recusou #{what} (HTTP #{error.status}): pare e avise a origem; o número pode ter saído da lista"
   end
 
   def unavailable?(error)
@@ -135,7 +148,7 @@ class InboxHistoryImport::Sources::Api
       throttle!
       fetch_json(path, params)
     rescue SafeFetch::HttpError => e
-      raise unless attempts < MAX_ATTEMPTS && (e.status == 429 || e.status >= 500)
+      raise unless retry_json?(e, path, attempts)
 
       @sleeper.call(retry_after(e) || (2**attempts))
       retry
@@ -147,11 +160,19 @@ class InboxHistoryImport::Sources::Api
     end
   end
 
+  # 429 and 5xx are tried again; a refusal stops the run (an anexo_indisponivel goes up as it is).
+  def retry_json?(error, path, attempts)
+    refuse!(error, path.split('/')[1]) if REFUSED.include?(error.status) && !unavailable?(error)
+
+    attempts < MAX_ATTEMPTS && (error.status == 429 || error.status >= 500)
+  end
+
   def fetch_json(path, params)
     url = "#{@base_url}#{path}"
     url = "#{url}?#{params.to_query}" if params.present?
     headers = { 'Authorization' => "Bearer #{@token}", 'Accept' => 'application/json', 'User-Agent' => USER_AGENT }
-    SafeFetch.fetch(url, validate_content_type: false, headers: headers, sensitive_headers: %w[authorization]) do |result|
+    SafeFetch.fetch(url, validate_content_type: false, headers: headers, sensitive_headers: %w[authorization],
+                         read_timeout: JSON_READ_TIMEOUT) do |result|
       JSON.parse(result.tempfile.read)
     end
   end
