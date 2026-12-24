@@ -165,7 +165,43 @@ RSpec.describe InboxHistoryImport::Sources::Api do
     api.open_attachment({ external_id: '1000005' }) { |io, _type, _name| body = io.read }
 
     expect(body).to eq('%PDF-1.4 teste')
-    expect { api.open_attachment({ external_id: '999' }) { nil } }.to raise_error(SafeFetch::HttpError)
+    expect { api.open_attachment({ external_id: '999' }) { nil } }.to raise_error(InboxHistoryImport::SourceRefused, /HTTP 404/)
+  end
+
+  # A number that leaves the list of the source answers 400 on totais/conversas and 404 on everything
+  # else, signed links included: stop, do not retry, do not mark anything unavailable.
+  it 'stops on a 400 of the totals and of the conversations without retrying' do
+    stub_request(:get, "#{base}/totais").with(query: hash_including({})).to_return(status: 400, body: { error: 'numero_invalido' }.to_json)
+    stub_request(:get, "#{base}/conversas").with(query: hash_including({})).to_return(status: 400, body: '{}')
+
+    expect { api.totals }.to raise_error(InboxHistoryImport::SourceRefused, /HTTP 400/)
+    expect { api.each_conversation { nil } }.to raise_error(InboxHistoryImport::SourceRefused)
+    expect(a_request(:get, "#{base}/totais").with(query: hash_including({}))).to have_been_made.once
+    expect(waits).to be_empty
+  end
+
+  it 'stops on a 404 of the messages' do
+    stub_request(:get, "#{base}/conversas/900001/mensagens").with(query: hash_including({}))
+                                                            .to_return(status: 404, body: { error: 'nao_encontrado' }.to_json)
+
+    expect { api.messages('900001') }.to raise_error(InboxHistoryImport::SourceRefused)
+  end
+
+  it 'stops on a 400 or 404 of the download, also after a new link' do
+    stub_json('/anexos/1000005/link', example['GET /anexos/1000005/link'])
+    stub_request(:get, %r{\A#{base}/arquivo/EXEMPLO}o).to_return({ status: 404 }, { status: 403 }, { status: 400 })
+
+    expect { api.open_attachment({ external_id: '1000005' }) { nil } }.to raise_error(InboxHistoryImport::SourceRefused, /HTTP 404/)
+    expect { api.open_attachment({ external_id: '1000005' }) { nil } }.to raise_error(InboxHistoryImport::SourceRefused, /HTTP 400/)
+  end
+
+  it 'waits up to 90 seconds for an answer of the API' do
+    stub_json('/totais', example['GET /totais'], query: { numero: '+552100000001' })
+    allow(SafeFetch).to receive(:fetch).and_call_original
+
+    api.totals
+
+    expect(SafeFetch).to have_received(:fetch).with(anything, hash_including(read_timeout: 90))
   end
 
   it 'imports the example of the contract into a WhatsApp inbox' do
@@ -200,5 +236,17 @@ RSpec.describe InboxHistoryImport::Sources::Api do
     expect(stats).to include(conversations_created: 2, messages_created: 8, attachments_imported: 0, attachments_failed: 1,
                              attachments_unavailable: 1, conversations_failed: 0)
     expect(channel.inbox.messages.find_by!(source_id: 'wamid.FICTICIO5').attachments).to be_empty
+  end
+
+  it 'stops the whole run when the download of a file is refused, instead of counting it as failed' do
+    stub_example
+    stub_request(:get, %r{\A#{base}/arquivo/EXEMPLO}o).to_return(status: 404, body: { error: 'nao_encontrado' }.to_json)
+    account = create(:account)
+    channel = create(:channel_whatsapp, account: account, phone_number: '+552100000001', provider: 'whatsapp_cloud',
+                                        sync_templates: false, validate_provider_config: false)
+    importer = InboxHistoryImport::Importer.new(account: account, inbox: channel.inbox, source: api, batch: 'exemplo-404')
+
+    expect { importer.perform }.to raise_error(InboxHistoryImport::SourceRefused)
+    expect(importer.stats).to include(attachments_imported: 0, attachments_failed: 0)
   end
 end

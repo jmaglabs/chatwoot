@@ -30,8 +30,14 @@ namespace :inbox_history do # rubocop:disable Metrics/BlockLength
       dry_run: ActiveModel::Type::Boolean.new.cast(ENV.fetch('DRY_RUN', 'false')),
       limit: ENV['LIMIT'].presence, open_as: ENV.fetch('OPEN_AS', 'resolved'), legacy: legacy, ai_block: ENV.fetch('AI_BLOCK', 'none')
     )
-    totals = source.totals # counted before the run: an inbox in use can grow while it runs
-    stats = importer.perform
+    begin
+      totals = source.totals # counted before the run: an inbox in use can grow while it runs
+      stats = importer.perform
+    rescue InboxHistoryImport::SourceRefused => e
+      # What was written stays (a run again skips it); the summary goes out and the task fails.
+      puts({ parado: true, motivo: e.message, stats: importer.stats }.to_json)
+      abort 'Importação parada: a exportação recusou o número. Avise a origem antes de rodar de novo.'
+    end
     puts({ dry_run: ENV.fetch('DRY_RUN', 'false'), source_totals: totals, stats: stats, files_by_origin: importer.attachments_by_origin,
            legacy_chatwoot: legacy.present?, check: importer.reconciliation(totals), unmatched_agents: importer.unmatched_agents.to_a }.to_json)
   ensure

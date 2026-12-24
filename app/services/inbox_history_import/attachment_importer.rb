@@ -30,6 +30,8 @@ class InboxHistoryImport::AttachmentImporter
     :imported
   rescue InboxHistoryImport::AttachmentUnavailable
     :unavailable
+  rescue InboxHistoryImport::SourceRefused
+    raise # the whole run stops: see Sources::Api::REFUSED
   rescue StandardError => e
     # Ids and error class only: no content, names or links go to the log.
     @logger.warn("[inbox_history_import] anexo #{attachment[:external_id]} da mensagem #{message.id} falhou: #{e.class}")

@@ -6,4 +6,8 @@ module InboxHistoryImport
 
   # The source no longer has the file (deleted or never copied): the message keeps a placeholder text.
   class AttachmentUnavailable < StandardError; end
+
+  # The export refused the number (400, or a 404 that is not anexo_indisponivel): the number may have left
+  # the list of the source. The whole run stops, nothing is marked unavailable, and the source must be told.
+  class SourceRefused < StandardError; end
 end
