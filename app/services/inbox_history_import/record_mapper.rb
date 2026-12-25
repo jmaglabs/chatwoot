@@ -8,11 +8,14 @@ module InboxHistoryImport::RecordMapper
   FILE_TYPES = { 'imagem' => :image, 'figurinha' => :image, 'audio' => :audio, 'video' => :video }.freeze
   # Event lines of the old inbox ("Conversa atribuída a ...") become activity messages, as in Chatwoot.
   ACTIVITY_KINDS = %w[evento].freeze
+  # PostgreSQL text and jsonb do not take the NUL character: a "\u0000" in any text of the export (message,
+  # name, file name) made the whole conversation fail. It carries nothing to read, so it is dropped.
+  NUL = "\u0000".freeze
 
   module_function
 
   def conversation(raw)
-    raw = raw.to_h.deep_stringify_keys
+    raw = without_nul(raw.to_h.deep_stringify_keys)
     {
       external_id: required(raw['id'], 'conversa.id'),
       status: STATUSES.fetch(raw['situacao'].to_s.downcase, :resolved),
@@ -31,7 +34,7 @@ module InboxHistoryImport::RecordMapper
   end
 
   def message(raw)
-    raw = raw.to_h.deep_stringify_keys
+    raw = without_nul(raw.to_h.deep_stringify_keys)
     private_note = ActiveModel::Type::Boolean.new.cast(raw['privada']) || raw['direcao'].to_s == 'nota'
     kind = raw['tipo'].to_s.downcase.presence || 'texto'
     {
@@ -138,6 +141,15 @@ module InboxHistoryImport::RecordMapper
     return if value.blank?
 
     Time.zone.parse(value.to_s) || raise(ArgumentError, "data inválida: #{value.to_s.truncate(40)}")
+  end
+
+  def without_nul(value)
+    case value
+    when String then value.include?(NUL) ? value.delete(NUL) : value
+    when Hash then value.transform_values { |item| without_nul(item) }
+    when Array then value.map { |item| without_nul(item) }
+    else value
+    end
   end
 
   def hash_or_nil(value)
