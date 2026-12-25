@@ -602,10 +602,14 @@ defineExpose({
             </p>
             <p class="m-0 text-xs break-words text-n-slate-11">
               {{
-                t('CRM_AI_TEAM.CURATOR.DAILY_COST_BASIS', {
-                  count: daily.conversations_per_day,
-                  per: money(daily.per_conversation_cents),
-                })
+                t(
+                  'CRM_AI_TEAM.CURATOR.DAILY_COST_BASIS',
+                  {
+                    count: daily.conversations_per_day,
+                    per: money(daily.per_conversation_cents),
+                  },
+                  daily.conversations_per_day
+                )
               }}
             </p>
             <p
@@ -614,11 +618,15 @@ defineExpose({
             >
               {{
                 daily.last_round
-                  ? t('CRM_AI_TEAM.CURATOR.LAST_ROUND', {
-                      amount: money(daily.last_round.cost_cents),
-                      count: daily.last_round.conversations,
-                      date: roundDate(daily.last_round.finished_at),
-                    })
+                  ? t(
+                      'CRM_AI_TEAM.CURATOR.LAST_ROUND',
+                      {
+                        amount: money(daily.last_round.cost_cents),
+                        count: daily.last_round.conversations,
+                        date: roundDate(daily.last_round.finished_at),
+                      },
+                      daily.last_round.conversations
+                    )
                   : t('CRM_AI_TEAM.CURATOR.NO_ROUND')
               }}
             </p>

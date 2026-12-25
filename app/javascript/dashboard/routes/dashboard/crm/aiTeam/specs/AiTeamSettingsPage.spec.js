@@ -814,6 +814,40 @@ describe('AiTeamSettingsPage', () => {
     );
   });
 
+  it('counts one conversation a day in the singular and names the two parts', async () => {
+    withAgents([
+      curator({
+        learning: {
+          ...curator().learning,
+          daily_limit: 1,
+          daily: {
+            average_per_day: 1,
+            conversations_per_day: 1,
+            per_conversation_cents: 0.06,
+            daily_cents: 0.06,
+            monthly_cents: 1.79,
+            last_round: {
+              cost_cents: 0.06,
+              conversations: 1,
+              finished_at: '2026-12-25T03:10:00Z',
+              stopped: null,
+            },
+          },
+        },
+      }),
+    ]);
+    route.query = { configurar: 'curator' };
+    const wrapper = await mountPage();
+    const cost = wrapper
+      .get('[data-testid="ai-team-curator-daily-cost"]')
+      .text();
+    expect(cost).toContain('Considera 1 conversa por dia');
+    expect(cost).toContain('mesmo com Aprender e Avaliar ligados');
+    expect(cost).toContain('1 conversa lida');
+    expect(wrapper.text()).toContain('Todo dia, até 1 conversa');
+    expect(wrapper.text()).not.toMatch(/\b1 conversas/);
+  });
+
   it('turns a saved limit into all the conversations of the day', async () => {
     withAgents([curator()]);
     route.query = { configurar: 'curator' };
