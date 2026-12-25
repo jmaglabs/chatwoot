@@ -1080,7 +1080,7 @@ pt_BR:
       supervisor: 'Supervisor do atendimento'
       organizer: 'Organizador do CRM'
       trainer: 'Treinador'
-      curator: 'Curador de conhecimento'
+      curator: 'Curador e Auditor'
       builder: 'Criador de agentes'
       auditor: 'Auditor'
       assistant: 'Assistente da conversa'
@@ -1373,7 +1373,7 @@ pt_BR:
         skipped:
           queue_full: 'Não li nada: a fila de sugestões está cheia. Revise algumas em Conhecimento da IA e peça de novo.'
           budget: 'Não li nada: o limite mensal da IA desta conta acabou.'
-          'off': 'Não li nada: o Curador de conhecimento ou a IA da conta foi desligado.'
+          'off': 'Não li nada: o Curador e Auditor (parte Aprender) ou a IA da conta foi desligado.'
           nothing_new: 'Não li nada: as conversas já tinham sido lidas ou não tinham texto.'
           blocked: 'Não li nada: a IA desta conta não pôde ser usada agora (desligada ou sem chave).'
       stopped:

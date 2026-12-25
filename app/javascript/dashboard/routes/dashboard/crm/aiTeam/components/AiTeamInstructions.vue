@@ -12,6 +12,8 @@ const props = defineProps({
   kind: { type: String, required: true },
   max: { type: Number, default: 2000 },
   disabled: { type: Boolean, default: false },
+  // The title of the field ('' for "Instruções personalizadas").
+  label: { type: String, default: '' },
 });
 const text = defineModel({ type: String, default: '' });
 
@@ -29,7 +31,7 @@ const fieldId = computed(() => `ai-team-instructions-${props.kind}`);
     :data-testid="`ai-team-instructions-${kind}`"
   >
     <label :for="fieldId" class="text-sm font-medium text-n-slate-12">
-      {{ t('CRM_AI_TEAM.SETTINGS.INSTRUCTIONS') }}
+      {{ label || t('CRM_AI_TEAM.SETTINGS.INSTRUCTIONS') }}
     </label>
     <p class="m-0 text-xs break-words text-n-slate-11">
       {{ t('CRM_AI_TEAM.SETTINGS.INSTRUCTIONS_HELP') }}

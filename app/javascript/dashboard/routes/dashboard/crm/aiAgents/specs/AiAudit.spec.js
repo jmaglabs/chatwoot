@@ -366,6 +366,22 @@ describe('audit settings', () => {
     expect(mocks.alert).toHaveBeenCalledWith('Audit saved.');
   });
 
+  it('takes the daily limit of the Curador e Auditor instead of its own', async () => {
+    CrmAiAuditAPI.update.mockResolvedValue({ data: setup() });
+    const wrapper = await mountIt(AiAuditSettings, {
+      data: setup(),
+      dailyLimit: 120,
+    });
+    expect(wrapper.find('[data-testid="audit-daily-limit"]').exists()).toBe(
+      false
+    );
+    await wrapper.get('[data-testid="audit-settings-save"]').trigger('click');
+    await flushPromises();
+    expect(CrmAiAuditAPI.update).toHaveBeenCalledWith(
+      expect.objectContaining({ daily_limit: 120 })
+    );
+  });
+
   it('does not turn on without an active criterion or with a bad limit', async () => {
     const wrapper = await mountIt(AiAuditSettings, {
       data: setup({ criteria: [criterion({ active: false })] }),

@@ -62,8 +62,8 @@
         "DESCRIPTION": "Lê as conversas e sugere itens para a base de conhecimento e respostas rápidas."
       },
       "CURATOR": {
-        "NAME": "Curador de conhecimento",
-        "DESCRIPTION": "Lê as conversas, uma vez por dia ou quando você pede, e sugere artigos, notas sobre o contato e fatos da empresa para um administrador aprovar."
+        "NAME": "Curador e Auditor",
+        "DESCRIPTION": "Lê cada conversa uma vez, todo dia ou quando você pede, e faz duas coisas: sugere artigos, notas sobre o contato e fatos da empresa para um administrador aprovar (Aprender) e dá notas ao atendimento com os critérios de um administrador (Avaliar)."
       },
       "BUILDER": {
         "NAME": "Criador de agentes",
@@ -170,11 +170,12 @@
       "HIDES_DATA": "Mostra frases de clientes só de perguntas repetidas em várias conversas, com números e e-mails escondidos.",
       "AUDITOR_LEARNS": "Um erro de um agente de IA vira sugestão de instrução: a IA só aprende o que um administrador aprovar.",
       "CURATOR_READS": "Lê só as conversas que mudaram desde a última leitura, uma vez por dia (até o limite diário) ou só quando você pede. As conversas importadas entram só quando você pede. Pede confirmação antes de uma leitura acima do valor que você definiu.",
+      "CURATOR_AUDITS": "Com Avaliar ligado, a mesma leitura também dá notas ao atendimento com os critérios de um administrador: cada conversa é lida uma vez, e as notas aparecem em Uso e auditoria da IA.",
       "ALONE_PROSPECTOR": "Em Só sugere, propõe a lista e uma pessoa cria os leads. Em Age com limite ou Automático, cria os leads sozinho até os limites do dia e do mês.",
       "ALONE_QUALIFIER": "Dá nota e temperatura aos leads. Em Só sugere, uma pessoa aprova antes de salvar; em Age com limite ou Automático, salva sozinho até os limites do dia e do mês.",
       "ALONE_BUILDER": "Criar um agente é sempre uma proposta que uma pessoa aprova, e ele nasce desligado e sem caixas. Ajustes vão só para o rascunho; publicar e ligar são sempre de uma pessoa.",
       "USES_AI": "Usa a IA da conta. As Instruções personalizadas somam a estas regras, sem trocá-las.",
-      "USES_AI_BUDGET": "Usa a IA da conta e o limite mensal de Uso e auditoria da IA: quando o limite acaba, para e continua na próxima vez.",
+      "USES_AI_BUDGET": "Usa a IA da conta e o limite mensal de Uso e auditoria da IA: quando o limite acaba, para e continua na próxima vez. As instruções de cada parte somam a estas regras, sem trocá-las.",
       "NO_AI": "Não usa a IA: conta e lista direto nos dados da conta.",
       "SERPER": "Busca no Google Maps pela chave Serper.dev da conta, sem usar a IA; empresas que já estão nos contatos ou na Lista de bloqueio ficam de fora.",
       "AUTONOMIES": "Autonomias possíveis: {list}.",
@@ -228,8 +229,8 @@
       "EMPTY": "Nada muda."
     },
     "CURATOR": {
-      "ANALYZE": "Analisar conversas recentes",
-      "ANALYZE_HELP": "Escolha o período e a caixa. O Curador lê só as conversas com resposta da equipe que mudaram desde a última leitura.",
+      "ANALYZE": "Analisar conversas",
+      "ANALYZE_HELP": "Escolha o período e a caixa. Lê só as conversas com resposta da equipe que mudaram desde a última leitura.",
       "PERIOD": "Período",
       "INBOX": "Caixa de entrada",
       "ALL_INBOXES": "Todas as caixas",
@@ -250,7 +251,7 @@
       "RUNNING_ALREADY": "Já há uma leitura em andamento. Espere ela terminar.",
       "NOTHING_NEW": "Nenhuma conversa nova para ler neste período e caixa.",
       "QUEUE_FULL": "Há sugestões demais esperando revisão. Aprove ou rejeite algumas antes de pedir outra leitura.",
-      "OFF": "O Curador está desligado. Ligue no cartão dele, em Equipe de IA › Agentes, para ler as conversas.",
+      "OFF": "A parte Aprender está desligada. Ligue no cartão do Curador e Auditor, em Equipe de IA › Agentes, para ler as conversas.",
       "BLOCKED": {
         "BUDGET": "O limite mensal de IA acabou. Aumente em Uso e auditoria da IA ou espere o próximo mês.",
         "DISABLED": "A IA do CRM está pausada.",
@@ -271,12 +272,23 @@
       "DAILY_HELP": "Lê sozinho uma vez por dia as conversas que mudaram, até o limite abaixo. As importadas ficam para quando você pedir.",
       "ON_DEMAND": "Só quando eu pedir",
       "ON_DEMAND_HELP": "Não lê sozinho: só lê quando você pede aqui ou na Central de IA.",
-      "DAILY_LIMIT": "Conversas por dia",
+      "DAILY_LIMIT": "Conversas por dia (aprender e avaliar)",
       "CONFIRM_ABOVE": "Pedir confirmação acima de (US$)",
       "INVALID": "Use de 1 a {max} conversas por dia e um valor em US$ válido.",
       "PENDING": "{count} sugestões esperando revisão (máximo {max}).",
       "SUMMARY_DAILY": "Todo dia, até {count} conversas",
-      "SUMMARY_ON_DEMAND": "Só quando pedir"
+      "SUMMARY_ON_DEMAND": "Só quando pedir",
+      "LEARN": "Aprender",
+      "EVALUATE": "Avaliar",
+      "LEARN_SWITCH": "Ligar ou desligar Aprender (sugestões de conhecimento)",
+      "EVALUATE_SWITCH": "Ligar ou desligar Avaliar (notas do atendimento)",
+      "LEARN_HELP": "Sugere artigos, notas sobre o contato e fatos da empresa. Nada passa a valer sem a aprovação de um administrador.",
+      "EVALUATE_HELP": "Dá notas ao atendimento na mesma leitura, com os critérios abaixo. As notas aparecem em Uso e auditoria da IA.",
+      "LEARN_INSTRUCTIONS": "Instruções para aprender",
+      "EVALUATE_INSTRUCTIONS": "Instruções para avaliar",
+      "EVALUATE_OFF": "Avaliar está desligado: a leitura só sugere conhecimento. Ligue a chave Avaliar no cartão (precisa de pelo menos um critério ativo).",
+      "AUDITS_INCLUDED": "Inclui as notas do atendimento (Avaliar ligado).",
+      "DAILY_SHARED": "O mesmo número vale para aprender e para avaliar."
     }
   }
 }

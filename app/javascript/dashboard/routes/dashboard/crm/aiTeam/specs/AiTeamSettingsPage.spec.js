@@ -57,14 +57,14 @@ vi.mock('../../aiAgents/components/AiAuditCriteria.vue', () => ({
 }));
 vi.mock('../../aiAgents/components/AiAuditSettings.vue', () => ({
   default: {
-    props: ['data'],
+    props: ['data', 'dailyLimit'],
     emits: ['saved'],
     template:
-      '<div><input data-testid="setup-limit" /><button type="button" data-testid="setup-saved" @click="$emit(\'saved\', { setting: { enabled: true }, criteria: [] })" /></div>',
+      '<div data-testid="setup-settings" :data-daily-limit="String(dailyLimit)"><input data-testid="setup-limit" /><button type="button" data-testid="setup-saved" @click="$emit(\'saved\', { setting: { enabled: true }, criteria: [] })" /></div>',
   },
 }));
 
-// "Analisar conversas recentes" has its own spec.
+// "Analisar conversas" has its own spec.
 vi.mock('../components/AiTeamCuratorAnalyze.vue', () => ({
   default: {
     props: ['enabled'],
@@ -642,7 +642,7 @@ describe('AiTeamSettingsPage', () => {
     withAgents([...AGENTS(), curator()]);
     const wrapper = await mountPage();
     const box = card(wrapper, 'curator');
-    expect(box.text()).toContain('Curador de conhecimento');
+    expect(box.text()).toContain('Curador e Auditor');
     expect(box.text()).toContain('Só sugere');
     expect(box.text()).toContain('Todo dia, até 10 conversas');
     expect(box.text()).toContain('Ver detalhes e editar');
@@ -723,7 +723,7 @@ describe('AiTeamSettingsPage', () => {
     route.query = { configurar: 'curator' };
     const wrapper = await mountPage();
     expect(wrapper.get('[data-testid="ai-team-curator-off"]').text()).toContain(
-      'O Curador está desligado'
+      'A parte Aprender está desligada'
     );
   });
 
@@ -740,5 +740,121 @@ describe('AiTeamSettingsPage', () => {
     expect(router.push).not.toHaveBeenCalled();
     expect(shows(wrapper, 'ai-team-curator-setup')).toBe(false);
     expect(shows(wrapper, 'dialog-save')).toBe(false);
+  });
+
+  describe('the Curador e Auditor (one card for both)', () => {
+    const merged = (extra = {}) =>
+      auditor({ merged_into: 'curator', ...extra });
+    const withBoth = (curatorExtra = {}, auditorExtra = {}) =>
+      withAgents([
+        curator({ instructions: true, ...curatorExtra }),
+        merged(auditorExtra),
+      ]);
+
+    it('shows one card with a switch for Aprender and one for Avaliar', async () => {
+      withBoth({}, { enabled: false });
+      const wrapper = await mountPage();
+      expect(shows(wrapper, 'ai-team-agent-auditor')).toBe(false);
+      const box = card(wrapper, 'curator');
+      expect(box.text()).toContain('Curador e Auditor');
+      expect(box.findAll('[role="switch"]')).toHaveLength(2);
+      expect(box.get('[data-testid="ai-team-part-curator"]').text()).toContain(
+        'Aprender'
+      );
+      expect(box.get('[data-testid="ai-team-part-auditor"]').text()).toContain(
+        'Avaliar'
+      );
+      expect(box.text()).toContain('Todo dia, até 10 conversas');
+      expect(box.text()).toContain('Analisar conversas');
+    });
+
+    it('switches Avaliar (the audit) on from the card', async () => {
+      withBoth({}, { enabled: false });
+      AiTeamAgentsAPI.update.mockResolvedValue({
+        data: merged({ enabled: true }),
+      });
+      const wrapper = await mountPage();
+      await card(wrapper, 'curator')
+        .get('[data-testid="ai-team-part-auditor"] [role="switch"]')
+        .trigger('click');
+      await flushPromises();
+      expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('auditor', {
+        enabled: true,
+      });
+      expect(
+        card(wrapper, 'curator')
+          .get('[data-testid="ai-team-part-auditor"] [role="switch"]')
+          .attributes('aria-checked')
+      ).toBe('true');
+    });
+
+    it('opens the old "Configurar auditoria" address in its dialog', async () => {
+      withBoth({}, { enabled: false });
+      route.query = { configurar: 'auditor' };
+      const wrapper = await mountPage();
+      expect(mocks.dialog).toEqual(['open']);
+      const dialog = wrapper.get('[data-testid="dialog"]');
+      expect(dialog.text()).toContain('Curador e Auditor');
+      expect(shows(wrapper, 'ai-team-learn')).toBe(true);
+      expect(shows(wrapper, 'ai-team-evaluate')).toBe(true);
+      expect(dialog.text()).toContain('Instruções para aprender');
+      expect(dialog.text()).toContain('Instruções para avaliar');
+      expect(
+        dialog.get('[data-testid="ai-team-evaluate-off"]').text()
+      ).toContain('Avaliar está desligado');
+      expect(CrmAiAuditAPI.show).toHaveBeenCalled();
+      // The audit takes the number of conversations of the card.
+      expect(
+        dialog.get('[data-testid="setup-settings"]').attributes()
+      ).toMatchObject({ 'data-daily-limit': '10' });
+    });
+
+    it('saves each part on its own agent', async () => {
+      withBoth({}, { custom_instructions: 'Antes' });
+      route.query = { configurar: 'curator' };
+      AiTeamAgentsAPI.update.mockImplementation(kind =>
+        Promise.resolve({
+          data: kind === 'auditor' ? merged() : curator({ instructions: true }),
+        })
+      );
+      const wrapper = await mountPage();
+      const dialog = wrapper.get('[data-testid="dialog"]');
+      await dialog
+        .get('[data-testid="ai-team-curator-daily-limit"]')
+        .setValue(20);
+      await dialog
+        .get('#ai-team-instructions-curator')
+        .setValue('Aprenda os preços');
+      await dialog
+        .get('#ai-team-instructions-auditor')
+        .setValue('  Cite o protocolo  ');
+      await saveButton(wrapper).trigger('click');
+      await flushPromises();
+      expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('curator', {
+        custom_instructions: 'Aprenda os preços',
+        learning_daily_limit: 20,
+      });
+      expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('auditor', {
+        custom_instructions: 'Cite o protocolo',
+      });
+      expect(mocks.dialog).toEqual(['open', 'close']);
+    });
+
+    it('saves only the Avaliar instructions when only they change', async () => {
+      withBoth();
+      route.query = { configurar: 'curator' };
+      AiTeamAgentsAPI.update.mockResolvedValue({ data: merged() });
+      const wrapper = await mountPage();
+      expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+      await wrapper
+        .get('#ai-team-instructions-auditor')
+        .setValue('Cite o protocolo');
+      await saveButton(wrapper).trigger('click');
+      await flushPromises();
+      expect(AiTeamAgentsAPI.update).toHaveBeenCalledTimes(1);
+      expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('auditor', {
+        custom_instructions: 'Cite o protocolo',
+      });
+    });
   });
 });

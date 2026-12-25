@@ -8,17 +8,20 @@ export const ROUTES = {
 
 export const AI_TEAM_ROUTE_NAMES = Object.values(ROUTES);
 
-// The Auditor owns the audit: its criteria and schedule open in a dialog on
-// its card (?configurar=auditor). The old "Configurar auditoria" links come here.
+// The Auditor owns the audit. It is the "Avaliar" part of the Curador e
+// Auditor: its criteria and schedule open in that agent's dialog
+// (?configurar=auditor opens it too, so the old "Configurar auditoria" links
+// still work).
 export const AUDITOR_SETUP_QUERY = 'auditor';
 export const auditorSetupRoute = () => ({
   name: ROUTES.SETTINGS,
   query: { configurar: AUDITOR_SETUP_QUERY },
 });
 
-// The Curador de conhecimento owns "Aprender com as conversas": its switch,
-// how often it reads and "Analisar conversas recentes" open in its dialog
-// (?configurar=curator), e.g. from the suggestions of the Base de conhecimento.
+// The Curador e Auditor reads each conversation once for both parts: Aprender
+// (knowledge suggestions) and Avaliar (the Auditor). Its switches, how often
+// it reads and "Analisar conversas" open in its dialog (?configurar=curator),
+// e.g. from the suggestions of the Base de conhecimento.
 export const CURATOR_SETUP_QUERY = 'curator';
 // The agents whose dialog opens through the address.
 export const SETUP_QUERIES = [AUDITOR_SETUP_QUERY, CURATOR_SETUP_QUERY];

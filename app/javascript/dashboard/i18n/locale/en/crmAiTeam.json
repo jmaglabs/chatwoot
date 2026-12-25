@@ -62,8 +62,8 @@
         "DESCRIPTION": "Reads the conversations and suggests knowledge base items and quick replies."
       },
       "CURATOR": {
-        "NAME": "Knowledge curator",
-        "DESCRIPTION": "Reads conversations, once a day or when you ask, and suggests articles, contact notes and company facts for an administrator to approve."
+        "NAME": "Curator and auditor",
+        "DESCRIPTION": "Reads each conversation once, every day or when you ask, and does two things: suggests articles, contact notes and company facts for an administrator to approve (Learn) and rates the service with an administrator’s criteria (Evaluate)."
       },
       "BUILDER": {
         "NAME": "Agent builder",
@@ -170,11 +170,12 @@
       "HIDES_DATA": "It shows customer sentences only for questions repeated in several conversations, with numbers and e-mails hidden.",
       "AUDITOR_LEARNS": "A mistake of an AI agent becomes an instruction suggestion: the AI learns only what an administrator approves.",
       "CURATOR_READS": "Reads only the conversations that changed since its last reading, once a day (up to the daily limit) or only when you ask. Imported conversations are read only when you ask. Asks for a confirmation before a reading above the amount you set.",
+      "CURATOR_AUDITS": "With Evaluate on, the same reading also rates the service with an administrator’s criteria: each conversation is read once, and the ratings show in AI usage and audit.",
       "ALONE_PROSPECTOR": "On Suggest only, it proposes the list and a person creates the leads. On Acts within limits or Automatic, it creates the leads alone up to the daily and monthly limits.",
       "ALONE_QUALIFIER": "It scores leads and sets their temperature. On Suggest only, a person approves before saving; on Acts within limits or Automatic, it saves alone up to the daily and monthly limits.",
       "ALONE_BUILDER": "Creating an agent is always a proposal a person approves, and the agent starts switched off and without inboxes. Adjustments go only to the draft; publishing and switching on are always done by a person.",
       "USES_AI": "It uses the AI of the account. The Custom instructions add to these rules and never replace them.",
-      "USES_AI_BUDGET": "Uses the account AI and the monthly limit of AI usage and audit: when the limit runs out, it stops and goes on next time.",
+      "USES_AI_BUDGET": "Uses the account AI and the monthly limit of AI usage and audit: when the limit runs out, it stops and goes on next time. The instructions of each part add to these rules without replacing them.",
       "NO_AI": "It does not use the AI: it counts and lists straight from the data of the account.",
       "SERPER": "It searches Google Maps with the Serper.dev key of the account, without the AI; companies already in the contacts or in the Block list are left out.",
       "AUTONOMIES": "Possible autonomy: {list}.",
@@ -228,8 +229,8 @@
       "EMPTY": "Nothing changes."
     },
     "CURATOR": {
-      "ANALYZE": "Analyze recent conversations",
-      "ANALYZE_HELP": "Pick the period and the inbox. The Curator reads only conversations answered by your team that changed since its last reading.",
+      "ANALYZE": "Analyze conversations",
+      "ANALYZE_HELP": "Pick the period and the inbox. It reads only conversations with a team reply that changed since the last reading.",
       "PERIOD": "Period",
       "INBOX": "Inbox",
       "ALL_INBOXES": "All inboxes",
@@ -250,7 +251,7 @@
       "RUNNING_ALREADY": "A reading is already running. Wait for it to finish.",
       "NOTHING_NEW": "No new conversations to read in this period and inbox.",
       "QUEUE_FULL": "Too many suggestions are waiting for review. Approve or reject some before asking for another reading.",
-      "OFF": "The Curator is off. Turn it on in its card, in AI team › Agents, to read conversations.",
+      "OFF": "The Learn part is off. Turn it on in the Curator and auditor card, under AI team › Agents, to read conversations.",
       "BLOCKED": {
         "BUDGET": "The monthly AI limit ran out. Raise it in AI usage and audit or wait for next month.",
         "DISABLED": "The CRM AI is paused.",
@@ -271,12 +272,23 @@
       "DAILY_HELP": "Reads on its own once a day the conversations that changed, up to the limit below. Imported ones wait until you ask.",
       "ON_DEMAND": "Only when I ask",
       "ON_DEMAND_HELP": "Does not read on its own: only when you ask here or in the AI Central.",
-      "DAILY_LIMIT": "Conversations per day",
+      "DAILY_LIMIT": "Conversations per day (learn and evaluate)",
       "CONFIRM_ABOVE": "Ask for confirmation above (US$)",
       "INVALID": "Use 1 to {max} conversations per day and a valid US$ amount.",
       "PENDING": "{count} suggestions waiting for review (up to {max}).",
       "SUMMARY_DAILY": "Every day, up to {count} conversations",
-      "SUMMARY_ON_DEMAND": "Only when asked"
+      "SUMMARY_ON_DEMAND": "Only when asked",
+      "LEARN": "Learn",
+      "EVALUATE": "Evaluate",
+      "LEARN_SWITCH": "Turn Learn on or off (knowledge suggestions)",
+      "EVALUATE_SWITCH": "Turn Evaluate on or off (service ratings)",
+      "LEARN_HELP": "Suggests articles, contact notes and company facts. Nothing takes effect without an administrator’s approval.",
+      "EVALUATE_HELP": "Rates the service in the same reading, with the criteria below. The ratings show in AI usage and audit.",
+      "LEARN_INSTRUCTIONS": "Instructions to learn",
+      "EVALUATE_INSTRUCTIONS": "Instructions to evaluate",
+      "EVALUATE_OFF": "Evaluate is off: the reading only suggests knowledge. Turn on the Evaluate switch on the card (it needs at least one active criterion).",
+      "AUDITS_INCLUDED": "Includes the service ratings (Evaluate on).",
+      "DAILY_SHARED": "The same number applies to learning and to evaluating."
     }
   }
 }

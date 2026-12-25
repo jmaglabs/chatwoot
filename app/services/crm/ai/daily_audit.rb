@@ -18,6 +18,11 @@
 # too, rates just those conversations and is limited by their number instead
 # of the daily limit. A review marked to be rated again is rated again; when
 # the new rating fails, the old one stays, still marked.
+#
+# Curador e Auditor: with "Aprender com as conversas" on too, a conversation
+# the Curador still has to read (Crm::Ai::SelfLearning#wants?) is read once for
+# both parts: the same call also suggests knowledge (Crm::Ai::CuratorAuditPrompt),
+# and the Curador does not read it again until it changes.
 class Crm::Ai::DailyAudit
   FEATURE = 'daily_audit'.freeze
   MAX_TOKENS = 700
@@ -44,6 +49,16 @@ class Crm::Ai::DailyAudit
     rate_all(subjects.conversations) && rate_all(subjects.calls)
     @run&.assign_attributes(items_processed: @run.items_processed + @saved, items_created: @run.items_created + @suggested)
     @saved
+  end
+
+  # Saves the rating of a reading of the Curador that also rated
+  # (Crm::Ai::AuditPart): the review and, for a mistake of an AI agent, its
+  # instruction suggestion. Returns the suggestions created (0 or 1).
+  def keep(subject, result, run: nil)
+    @run = run
+    @saved = @suggested = 0
+    store(subject, result) if result.ok?
+    @suggested
   end
 
   # Whether the run stopped before the end (nothing to rate with, a blocked
@@ -103,10 +118,12 @@ class Crm::Ai::DailyAudit
     return false if @calls >= limit
 
     @calls += 1
-    result = ask(subject)
+    learning = learning_for(subject)
+    result = ask(subject, learning)
     return false if result.account_blocked?
 
     store(subject, result) unless result.blocked?
+    learn(subject, result) if learning
     true
   end
 
@@ -114,11 +131,29 @@ class Crm::Ai::DailyAudit
     @only ? @only.size : setting.daily_limit
   end
 
-  def ask(subject)
+  def ask(subject, learning)
+    system = learning ? Crm::Ai::CuratorAuditPrompt.new(learning: learning, audit: prompt).text(subject) : prompt.system(subject)
     Crm::Ai::Client.new(account: @account, feature: FEATURE, source: subject.record, conversation: subject.conversation,
                         agent: subject.crm_ai_agent)
-                   .chat(prompt: prompt.prompt(subject), system: prompt.system(subject), temperature: TEMPERATURE,
-                         max_tokens: MAX_TOKENS)
+                   .chat(prompt: prompt.prompt(subject), system: system, temperature: TEMPERATURE,
+                         max_tokens: learning ? Crm::Ai::CuratorAuditPrompt::MAX_TOKENS : MAX_TOKENS)
+  end
+
+  def learner
+    @learner ||= Crm::Ai::SelfLearning.new(@account, now: @now)
+  end
+
+  # The prompt of the Curador when it still has to read this conversation (nil: rate only).
+  def learning_for(subject)
+    return unless subject.channel == 'conversation' && learner.wants?(subject.conversation)
+
+    learner.prompt_for(subject.conversation)
+  end
+
+  def learn(subject, result)
+    return unless result.ok?
+
+    @suggested += learner.absorb(subject.conversation, result.content, run: @run)
   end
 
   def store(subject, result)

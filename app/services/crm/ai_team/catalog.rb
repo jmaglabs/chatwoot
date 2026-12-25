@@ -15,7 +15,10 @@
 #             left out); the Criador de agentes never goes past "Age com limite".
 # rules:     what only its code says, for the "Regras fixas" of its details
 #             (see .rules, which adds what the flags above say).
-# ai:         the rule about the AI when it has no instructions ('no_ai' when left out).
+# ai:         the rule about the AI ('uses_ai' with instructions, else 'no_ai', when left out).
+# merged_into: shown inside the card of another agent: the Auditor is the
+#             "Avaliar" part of the Curador e Auditor (one reading for both);
+#             its row keeps its switch and its Instruções personalizadas.
 # never:      what it never does ('never_sends' when left out).
 module Crm::AiTeam::Catalog
   AGENTS = {
@@ -26,12 +29,12 @@ module Crm::AiTeam::Catalog
     'supervisor' => { permission: 'attendance_view', available: true, acts: false, suggests: true },
     'organizer' => { permission: %w[contact_view contact_edit], available: true, acts: false, suggests: true },
     'trainer' => { permission: 'administrator', available: true, acts: false, suggests: true, rules: %w[hides_data] },
-    'curator' => { permission: 'administrator', available: true, acts: false, suggests: true,
-                   rules: %w[curator_reads], ai: 'uses_ai_budget' },
+    'curator' => { permission: 'administrator', available: true, acts: false, suggests: true, instructions: true,
+                   rules: %w[curator_reads curator_audits auditor_learns], ai: 'uses_ai_budget' },
     'builder' => { permission: 'ai_agent_manage', available: true, acts: true, instructions: true, autonomies: %w[suggest limited],
                    rules: %w[alone_builder], never: 'never_builder' },
     'auditor' => { permission: 'administrator', available: true, acts: false, instructions: true, chat: false,
-                   rules: %w[auditor_learns] }
+                   rules: %w[auditor_learns], merged_into: 'curator' }
   }.freeze
 
   module_function
@@ -93,7 +96,12 @@ module Crm::AiTeam::Catalog
   end
 
   def ai_rule(kind)
-    instructions?(kind) ? 'uses_ai' : info(kind)[:ai] || 'no_ai'
+    info(kind)[:ai] || (instructions?(kind) ? 'uses_ai' : 'no_ai')
+  end
+
+  # The agent whose card shows this one (nil: its own card).
+  def merged_into(kind)
+    AGENTS.dig(kind.to_s, :merged_into)
   end
 
   # Nil for the ones that act: their own rule (alone_...) says how far they go.

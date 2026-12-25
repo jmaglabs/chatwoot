@@ -1057,7 +1057,7 @@ en:
       supervisor: 'Service supervisor'
       organizer: 'CRM organizer'
       trainer: 'Trainer'
-      curator: 'Knowledge curator'
+      curator: 'Curator and auditor'
       builder: 'Agent builder'
       auditor: 'Auditor'
       assistant: 'Conversation assistant'
@@ -1350,7 +1350,7 @@ en:
         skipped:
           queue_full: 'I read nothing: the suggestion queue is full. Review some in AI knowledge and ask again.'
           budget: 'I read nothing: the monthly AI limit of this account is used up.'
-          'off': 'I read nothing: the Knowledge curator or the AI of the account was turned off.'
+          'off': 'I read nothing: the Curator and auditor (Learn part) or the AI of the account was turned off.'
           nothing_new: 'I read nothing: the conversations were already read or had no text.'
           blocked: 'I read nothing: the AI of this account could not be used now (off or without a key).'
       stopped:

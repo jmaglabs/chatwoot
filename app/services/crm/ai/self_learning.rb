@@ -20,7 +20,14 @@
 # its AI agent, or "Funções sem agente": one without a key is skipped.
 # A conversation read is remembered (CrmAiLearningRead) and not read again until it changes.
 # Imported conversations (InboxHistoryImport) count: their replies may have no sender.
+#
+# Curador e Auditor: with the audit on too (Crm::Ai::AuditPart), a conversation
+# the audit would rate is rated in the same call (Crm::Ai::CuratorAuditPrompt),
+# and the daily audit, reading first, also learns here (Crm::Ai::SelfLearningAudit):
+# each conversation is read once for both parts.
 class Crm::Ai::SelfLearning
+  include Crm::Ai::SelfLearningAudit
+
   FEATURE = 'self_learning'.freeze
   FIRST_LOOKBACK = 1.day
   HISTORY_LIMIT = 30
@@ -85,7 +92,7 @@ class Crm::Ai::SelfLearning
     return Outcome.new(:skipped, 0, result.problem) unless result.ok? || result.error_code == 'empty_conversation'
 
     remember(conversation)
-    Outcome.new(:ok, result.ok? ? store(conversation, result.content) : 0, nil)
+    Outcome.new(:ok, result.ok? ? store(conversation, result.content) + rate(result) : 0, nil)
   end
 
   private
@@ -103,7 +110,7 @@ class Crm::Ai::SelfLearning
 
       read += 1
       remember(conversation) if result.ok? || result.error_code == 'empty_conversation'
-      created += store(conversation, result.content) if result.ok?
+      created += store(conversation, result.content) + rate(result) if result.ok?
     end
     [read, created, @now]
   end
@@ -163,18 +170,16 @@ class Crm::Ai::SelfLearning
   end
 
   def analyze(conversation)
+    @audit_target = nil
     messages = history(conversation)
     return Crm::Ai::Result.failure('empty_conversation', usage: nil) if messages.empty?
 
     @conversation_resolved = conversation.resolved?
     load_known_memories(conversation)
+    @audit_target = audit.for(conversation)
 
     Crm::Ai::Client.new(account: @account, feature: FEATURE, conversation: conversation)
-                   .chat(prompt: transcript(messages), system: prompt.text, temperature: TEMPERATURE, max_tokens: MAX_TOKENS)
-  end
-
-  def prompt
-    Crm::Ai::SelfLearningPrompt.new(titles: known_titles, facts: known_facts, memories: @known_memories)
+                   .chat(prompt: transcript(messages), **call_options)
   end
 
   def history(conversation)
@@ -185,7 +190,7 @@ class Crm::Ai::SelfLearning
 
   def transcript(messages)
     lines = messages.map do |message|
-      "#{message.incoming? ? 'Customer' : 'Agent'}: #{message.content.to_s.truncate(MESSAGE_CHARS)}"
+      "#{speaker(message)}: #{message.content.to_s.truncate(MESSAGE_CHARS)}"
     end
     "#{transcript_title}:\n#{lines.join("\n")}"
   end
