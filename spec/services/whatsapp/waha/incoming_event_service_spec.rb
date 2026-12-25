@@ -52,8 +52,8 @@ RSpec.describe Whatsapp::Waha::IncomingEventService do
       expect { perform(message_event({})) }.not_to change(Message, :count)
     end
 
-    it 'ignores groups, status and broadcasts' do
-      expect { perform(message_event('from' => '120363000000000000@g.us')) }.not_to change(Message, :count)
+    it 'ignores channels, status and broadcasts' do
+      expect { perform(message_event('from' => '120363000000000001@newsletter')) }.not_to change(Message, :count)
       expect { perform(message_event('from' => 'status@broadcast', 'id' => 'x2')) }.not_to change(Message, :count)
     end
 
@@ -210,6 +210,86 @@ RSpec.describe Whatsapp::Waha::IncomingEventService do
       perform(message_event('id' => 'false_x_MSG6', 'body' => 'Resposta', 'replyTo' => { 'id' => 'MSG1' }))
 
       expect(inbox.messages.last.content_attributes).to include('in_reply_to' => quoted.id, 'in_reply_to_external_id' => quoted.source_id)
+    end
+  end
+
+  describe 'groups' do
+    let(:group_chat) { '120363000000000000@g.us' }
+    let(:member_chat) { '5511955554444@c.us' }
+
+    def group_event(payload = {})
+      message_event({ 'id' => "false_#{group_chat}_GRP1_#{member_chat}", 'from' => group_chat, 'participant' => member_chat,
+                      'body' => 'Bom dia, grupo!', '_data' => { 'notifyName' => 'Joana Teste' } }.merge(payload))
+    end
+
+    def stub_group(subject)
+      stub_request(:get, waha_url("/api/#{session}/groups/#{ERB::Util.url_encode(group_chat)}"))
+        .to_return(status: 200, body: { id: group_chat, subject: subject }.to_json, headers: waha_json_headers)
+    end
+
+    it 'turns a group into one group conversation named after the group, with who wrote each message' do
+      stub_group('[TESTE] Grupo Vendas')
+
+      perform(group_event)
+      perform(group_event('id' => "false_#{group_chat}_GRP2_5511933332222@c.us", 'participant' => '5511933332222@c.us',
+                          'body' => 'Oi!', '_data' => { 'notifyName' => 'Pedro Teste' }))
+
+      conversation = inbox.conversations.sole
+      expect(conversation).to have_attributes(group_chat: true, status: 'open')
+      expect(conversation.contact_inbox.source_id).to eq(group_chat)
+      expect(conversation.contact).to have_attributes(name: '[TESTE] Grupo Vendas', phone_number: nil)
+      expect(conversation.contact.additional_attributes).to include('whatsapp_group' => true)
+      senders = conversation.messages.order(:id).map { |message| message.content_attributes['group_sender'] }
+      expect(senders).to eq([{ 'name' => 'Joana Teste', 'phone' => '+5511955554444' }, { 'name' => 'Pedro Teste', 'phone' => '+5511933332222' }])
+      expect(Contact.where(phone_number: %w[+5511955554444 +5511933332222])).to be_empty
+    end
+
+    it 'keeps the group number as the name while WAHA cannot tell the name, and renames it later' do
+      stub_request(:get, waha_url("/api/#{session}/groups/#{ERB::Util.url_encode(group_chat)}")).to_return(status: 500, body: '{}')
+
+      perform(group_event)
+      contact = inbox.conversations.sole.contact
+      expect(contact.name).to eq('120363000000000000')
+
+      perform({ 'event' => 'group.v2.update', 'session' => session, 'payload' => { 'group' => { 'id' => group_chat, 'subject' => 'Novo nome' } } })
+      expect(contact.reload.name).to eq('Novo nome')
+    end
+
+    it 'resolves the phone of a member who writes from a lid, once' do
+      stub_group('Grupo')
+      lid = '187654321098799@lid'
+      lid_request = stub_request(:get, waha_url("/api/#{session}/lids/#{ERB::Util.url_encode(lid)}"))
+                    .to_return(status: 200, body: { lid: lid, pn: '5511922221111@c.us' }.to_json, headers: waha_json_headers)
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+
+      perform(group_event('participant' => lid, 'id' => 'false_g_L1'))
+      perform(group_event('participant' => lid, 'id' => 'false_g_L2'))
+
+      expect(lid_request).to have_been_requested.once
+      expect(inbox.messages.order(:id).last.content_attributes['group_sender']).to eq('name' => 'Joana Teste', 'phone' => '+5511922221111')
+    end
+
+    it 'mirrors a group message typed on the phone as outgoing, in the GOWS and WEBJS shapes' do
+      stub_group('Grupo')
+      perform(group_event)
+
+      perform(message_event('id' => 'true_g_PHONE1', 'fromMe' => true, 'source' => 'app', 'from' => group_chat, 'to' => nil,
+                            'participant' => '5511988887777@c.us', 'body' => 'Do celular'))
+      perform(message_event('id' => 'true_g_PHONE2', 'fromMe' => true, 'source' => 'app', 'from' => '5511988887777@c.us',
+                            'to' => group_chat, 'body' => 'Do celular 2'))
+
+      messages = inbox.conversations.sole.messages.order(:id)
+      expect(messages.map(&:message_type)).to eq(%w[incoming outgoing outgoing])
+      expect(messages.last.content_attributes).not_to have_key('group_sender')
+    end
+
+    it 'leaves the AI out of a group conversation' do
+      stub_group('Grupo')
+      perform(group_event)
+
+      conversation = inbox.conversations.sole
+      expect(Crm::AiAgents.contact_ai_blocked?(conversation)).to be true
+      expect(conversation.status).to eq('open')
     end
   end
 

@@ -1,5 +1,7 @@
 class CrmFunnelListener < BaseListener
+  # WhatsApp groups never get funnel cards.
   def conversation_created(event)
+    return if event.data[:conversation]&.group_chat?
     return unless funnels_on?(event.data[:conversation])
 
     automation.conversation_created(event.data[:conversation])
@@ -31,6 +33,7 @@ class CrmFunnelListener < BaseListener
   def message_created(event)
     message = event.data[:message]
     return unless message&.incoming? && !message.private?
+    return if message.conversation&.group_chat?
 
     skip = event.data[:reopened_conversation] ? Crm::Funnels::EventRouter::REOPEN_EVENT : nil
     route_event(:customer_replied, message.conversation, unless_routed: skip)

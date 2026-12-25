@@ -77,6 +77,11 @@ class Whatsapp::Waha::Client
     get("/api/#{escape(name)}/lids/#{escape(lid)}")
   end
 
+  # Group info (GET /api/{session}/groups/{id}); the fields depend on the engine.
+  def group(name, group_id)
+    get("/api/#{escape(name)}/groups/#{escape(group_id)}")
+  end
+
   # kind: :text, :image, :file, :voice, :video, :location or :contact_vcard (POST /api/sendText, /api/sendImage...)
   def send_message(kind, payload)
     post("/api/send#{kind.to_s.camelize}", payload, timeout: SEND_TIMEOUT)

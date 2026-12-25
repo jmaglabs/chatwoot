@@ -68,6 +68,10 @@ ACCOUNT_ID=2 INBOX_ID=10 BATCH=lote-a LIMIT=20 bundle exec rake inbox_history:im
 # 3. O resto (o que já entrou é pulado)
 ACCOUNT_ID=2 INBOX_ID=10 BATCH=lote-a bundle exec rake inbox_history:import
 
+# 3a. Só algumas conversas de novo, pelo id da origem (ex.: as que falharam). As outras são puladas sem leitura
+#     das mensagens; a listagem da origem é lida inteira. Com CONVERSAS, origem_x_lido não fecha com os totais.
+ACCOUNT_ID=2 INBOX_ID=10 BATCH=lote-a CONVERSAS=c7,c9 bundle exec rake inbox_history:import
+
 # 4. Conferir os arquivos do lote no armazenamento atual
 ACCOUNT_ID=2 BATCH=lote-a bundle exec rake inbox_history:files_check
 
@@ -83,6 +87,7 @@ A saída é um JSON com:
 - `unmatched_agents`: os atendentes sem usuário na conta.
 
 Confira:
+- Texto com o caractere NUL (`\u0000`) da origem: o importador tira esse caractere, que o PostgreSQL não aceita. Antes, a conversa inteira falhava com "string contains null byte".
 - `check.origem_x_lido`: cada total da origem (`mensagens`, `notas`, `eventos`, `anexos`, `anexos_indisponiveis`) contra o que foi lido. Cada mensagem conta uma vez, mesmo que a conversa apareça de novo. `anexos` e `anexos_indisponiveis` contam mensagens, não arquivos: como cada arquivo é baixado uma vez só, `attachments_imported` + `attachments_reused` pode ser menor. Numa caixa em uso, a origem cresce durante a importação; com `LIMIT` ou `SINCE`, a diferença é esperada.
 - `check.lido_x_tratado.confere` deve ser `true`. É a soma das mensagens gravadas, das que já estavam e das deixadas de fora (`messages_left_out`, de contato sem telefone válido). Uma conversa que falhou não entra nessa soma.
 - `conversations_failed` e `attachments_failed` devem ser 0.

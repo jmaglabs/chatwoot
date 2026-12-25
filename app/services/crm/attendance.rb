@@ -54,8 +54,10 @@ class Crm::Attendance
     @administrator = administrator
   end
 
+  # WhatsApp groups stay out of the Atendimento: the AI never answers them
+  # and they have a list of their own ("Grupos").
   def visible
-    scope = @account.conversations
+    scope = @account.conversations.where(group_chat: false)
     return scope if @administrator
 
     inboxes = @user.inboxes.where(account_id: @account.id).select(:id)

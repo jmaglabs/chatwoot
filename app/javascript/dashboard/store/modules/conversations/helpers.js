@@ -81,6 +81,18 @@ export const filterByWhatsappWindow = (
     ? isWindowEndingSoon(messagingWindow) && shouldFilter
     : shouldFilter;
 
+// WhatsApp groups live in their own list (Grupos); mentions and "Participando" show them too.
+const LISTS_WITH_GROUPS = ['groups', 'mention', 'participating'];
+export const filterByGroupChat = (
+  shouldFilter,
+  conversationType,
+  groupChat
+) => {
+  if (conversationType === 'groups') return !!groupChat && shouldFilter;
+  if (LISTS_WITH_GROUPS.includes(conversationType)) return shouldFilter;
+  return !groupChat && shouldFilter;
+};
+
 export const applyPageFilters = (conversation, filters) => {
   const { inboxId, status, labels = [], teamId, conversationType } = filters;
   const {
@@ -91,6 +103,7 @@ export const applyPageFilters = (conversation, filters) => {
     first_reply_created_at: firstReplyOn,
     waiting_since: waitingSince,
     messaging_window: messagingWindow,
+    group_chat: groupChat,
   } = conversation;
   const team = meta.team || {};
   const { id: chatTeamId } = team;
@@ -110,6 +123,7 @@ export const applyPageFilters = (conversation, filters) => {
     conversationType,
     messagingWindow
   );
+  shouldFilter = filterByGroupChat(shouldFilter, conversationType, groupChat);
 
   return shouldFilter;
 };

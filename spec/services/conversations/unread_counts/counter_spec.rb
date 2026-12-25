@@ -65,7 +65,8 @@ RSpec.describe Conversations::UnreadCounts::Counter do
       all_count: 1,
       inboxes: { visible_inbox.id.to_s => 1 },
       labels: { label.id.to_s => 1 },
-      teams: { visible_team.id.to_s => 1 }
+      teams: { visible_team.id.to_s => 1 },
+      groups_count: 0
     )
   end
 
@@ -80,7 +81,8 @@ RSpec.describe Conversations::UnreadCounts::Counter do
       all_count: 1,
       inboxes: { visible_inbox.id.to_s => 1, email_inbox.id.to_s => 1 },
       labels: { label.id.to_s => 1 },
-      teams: { visible_team.id.to_s => 1 }
+      teams: { visible_team.id.to_s => 1 },
+      groups_count: 0
     )
   end
 
@@ -98,7 +100,8 @@ RSpec.describe Conversations::UnreadCounts::Counter do
           all_count: 1,
           inboxes: { visible_inbox.id.to_s => 1 },
           labels: { label.id.to_s => 1 },
-          teams: { visible_team.id.to_s => 1 }
+          teams: { visible_team.id.to_s => 1 },
+          groups_count: 0
         )
       end
     end
@@ -114,7 +117,8 @@ RSpec.describe Conversations::UnreadCounts::Counter do
       all_count: 2,
       inboxes: { visible_inbox.id.to_s => 1, hidden_inbox.id.to_s => 1 },
       labels: { label.id.to_s => 2 },
-      teams: { visible_team.id.to_s => 2 }
+      teams: { visible_team.id.to_s => 2 },
+      groups_count: 0
     )
   end
 
@@ -127,8 +131,32 @@ RSpec.describe Conversations::UnreadCounts::Counter do
       all_count: 1,
       inboxes: { visible_inbox.id.to_s => 1 },
       labels: {},
-      teams: { visible_team.id.to_s => 1 }
+      teams: { visible_team.id.to_s => 1 },
+      groups_count: 0
     )
+  end
+
+  describe 'WhatsApp groups' do
+    def unread_group(inbox)
+      create_unread_conversation(account: account, inbox: inbox).tap { |conversation| conversation.update!(group_chat: true) }
+    end
+
+    it 'counts them apart, out of the totals, inboxes, labels and teams' do
+      create_unread_conversation(account: account, inbox: visible_inbox)
+      unread_group(visible_inbox)
+      unread_group(hidden_inbox)
+
+      expect(described_class.new(account: account, user: agent).perform).to eq(
+        all_count: 1, inboxes: { visible_inbox.id.to_s => 1 }, labels: {}, teams: {}, groups_count: 1
+      )
+      expect(described_class.new(account: account, user: admin).perform).to include(all_count: 1, groups_count: 2)
+    end
+
+    it 'stops counting a group once it is read' do
+      unread_group(visible_inbox).update!(agent_last_seen_at: Time.current)
+
+      expect(described_class.new(account: account, user: agent).perform[:groups_count]).to eq(0)
+    end
   end
 
   describe 'a role that limits the conversations' do
@@ -151,7 +179,8 @@ RSpec.describe Conversations::UnreadCounts::Counter do
         all_count: 2,
         inboxes: { visible_inbox.id.to_s => 2 },
         labels: { label.id.to_s => 2 },
-        teams: { visible_team.id.to_s => 2 }
+        teams: { visible_team.id.to_s => 2 },
+        groups_count: 0
       )
     end
 

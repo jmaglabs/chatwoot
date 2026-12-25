@@ -282,6 +282,9 @@ const participatingUnreadCount = useMapGetter(
 const unattendedUnreadCount = useMapGetter(
   'conversationUnreadCounts/getUnattendedUnreadCount'
 );
+const groupsUnreadCount = useMapGetter(
+  'conversationUnreadCounts/getGroupsUnreadCount'
+);
 const getFolderUnreadCount = useMapGetter(
   'conversationUnreadCounts/getFolderUnreadCount'
 );
@@ -469,6 +472,15 @@ const seeAllEntry = (hub, claimed) => ({
   activeOn: hubRouteNames(hub).filter(name => !claimed.has(name)),
 });
 
+const hasGroupsList = computed(
+  () =>
+    groupsUnreadCount.value > 0 ||
+    inboxes.value.some(
+      inbox =>
+        inbox.channel_type === INBOX_TYPES.WHATSAPP && inbox.provider === 'waha'
+    )
+);
+
 const routeNamesOf = entries =>
   entries.flatMap(entry => [
     entry.to?.name,
@@ -531,6 +543,19 @@ const sectionEntries = computed(() => ({
             : 0,
           to: accountScopedRoute('conversation_unattended'),
         },
+        // WhatsApp groups come only through WAHA, so the item waits for a WAHA inbox.
+        ...(hasGroupsList.value
+          ? [
+              {
+                name: 'Groups',
+                label: t('SIDEBAR.GROUP_CONVERSATIONS'),
+                icon: 'i-lucide-users-round',
+                badgeCount: groupsUnreadCount.value,
+                activeOn: ['conversation_through_groups'],
+                to: accountScopedRoute('conversation_groups'),
+              },
+            ]
+          : []),
         {
           name: 'Folders',
           label: t('SIDEBAR.CUSTOM_VIEWS_FOLDER'),

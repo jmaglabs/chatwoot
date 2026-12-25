@@ -11,6 +11,7 @@ import {
   isOnUnattendedView,
   isOnWebmailView,
   isOnWhatsappWindowView,
+  isOnGroupsView,
   isOnCallsView,
   isOnFoldersView,
 } from 'dashboard/store/modules/conversations/helpers/actionHelpers';
@@ -40,6 +41,8 @@ export function useConversationRoutePath() {
       conversationType = wootConstants.CONVERSATION_TYPE.WEBMAIL;
     } else if (isOnWhatsappWindowView({ route: { name } })) {
       conversationType = wootConstants.CONVERSATION_TYPE.WHATSAPP_WINDOW;
+    } else if (isOnGroupsView({ route: { name } })) {
+      conversationType = wootConstants.CONVERSATION_TYPE.GROUPS;
     }
 
     const isOnFolder = isOnFoldersView({ route: { name } });
@@ -75,6 +78,8 @@ export function useConversationRoutePath() {
       conversationType = CONVERSATION_TYPE.WEBMAIL;
     } else if (isOnWhatsappWindowView({ route: { name } })) {
       conversationType = CONVERSATION_TYPE.WHATSAPP_WINDOW;
+    } else if (isOnGroupsView({ route: { name } })) {
+      conversationType = CONVERSATION_TYPE.GROUPS;
     } else if (isOnCallsView({ route: { name } })) {
       conversationType = CONVERSATION_TYPE.CALLS;
     }

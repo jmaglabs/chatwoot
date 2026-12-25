@@ -3,10 +3,12 @@
 # - message.edited / message.revoked: see Whatsapp::Waha::MessageUpdateService;
 # - message.reaction: see MessageReactions::IncomingService;
 # - message.ack: delivery and read receipts of messages sent from Chatwoot;
-# - session.status: connection state of the inbox.
+# - session.status: connection state of the inbox;
+# - group.v2.join / group.v2.update: name of a WhatsApp group (Whatsapp::Waha::GroupResolver).
 class Whatsapp::Waha::IncomingEventService
   MESSAGE_EVENTS = %w[message message.any].freeze
   UPDATE_EVENTS = %w[message.edited message.revoked].freeze
+  GROUP_EVENTS = %w[group.v2.join group.v2.update].freeze
   # https://waha.devlike.pro/docs/how-to/events/#messageack
   ACK_STATUSES = { -1 => :failed, 1 => :sent, 2 => :delivered, 3 => :read, 4 => :read }.freeze
 
@@ -15,6 +17,10 @@ class Whatsapp::Waha::IncomingEventService
   def self.chat_id_for(event)
     payload = event.is_a?(Hash) ? event['payload'] : nil
     return unless payload.is_a?(Hash)
+
+    # In a group, "from" or "to" (by engine, and when the message is ours) holds the group; the person goes in "participant".
+    group = [payload['from'], payload['to']].find { |id| Whatsapp::Waha::ChatId.group?(id) }
+    return group if group
 
     return payload['from'] unless payload['fromMe']
 
@@ -35,6 +41,7 @@ class Whatsapp::Waha::IncomingEventService
     when 'message.reaction' then process_reaction
     when 'message.ack' then process_ack
     when 'session.status' then channel.waha_session_service.apply_status!(payload['status'].to_s, event['me'])
+    when *GROUP_EVENTS then Whatsapp::Waha::GroupResolver.rename(channel, payload['group'])
     end
   end
 

@@ -6,7 +6,7 @@ class Conversations::EventDataPresenter < SimpleDelegator
       channel: inbox.try(:channel_type),
       contact_inbox: contact_inbox,
       id: display_id,
-      inbox_id: inbox_id,
+      inbox_id: inbox_id, group_chat: group_chat,
       messages: push_messages,
       labels: label_list,
       meta: push_meta,

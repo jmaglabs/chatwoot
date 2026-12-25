@@ -32,6 +32,16 @@ describe('#URL Helpers', () => {
     );
   });
 
+  it('keeps the links of the WhatsApp groups in their own list', () => {
+    const scope = { accountId: 1, conversationType: 'groups' };
+    expect(conversationListPageURL(scope)).toBe(
+      '/app/accounts/1/groups/conversations'
+    );
+    expect(conversationUrl({ ...scope, id: 2 })).toBe(
+      'accounts/1/groups/conversations/2'
+    );
+  });
+
   describe('conversationListPageURL', () => {
     it('should return url to dashboard', () => {
       expect(conversationListPageURL({ accountId: 1 })).toBe(

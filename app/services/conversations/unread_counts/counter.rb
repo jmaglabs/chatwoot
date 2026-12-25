@@ -27,7 +27,8 @@ class Conversations::UnreadCounts::Counter
       all_count: inbox_counts.except(*email_inbox_ids.map(&:to_s)).values.sum,
       inboxes: inbox_counts,
       labels: unread_label_counts,
-      teams: unread_team_counts
+      teams: unread_team_counts,
+      groups_count: unread_groups_count
     }.then { |counts| with_filtered_counts(counts) }
   end
 
@@ -102,8 +103,18 @@ class Conversations::UnreadCounts::Counter
       all_count: channels.size,
       inboxes: tally(memberships.pluck(:inbox_id)),
       labels: tally(channels.pluck(:label_ids).flatten, only: sidebar_label_ids),
-      teams: tally(channels.pluck(:team_id), only: visible_team_ids)
+      teams: tally(channels.pluck(:team_id), only: visible_team_ids),
+      groups_count: unread_groups_count
     }
+  end
+
+  # WhatsApp groups stay out of the cache: few conversations, read straight from the database.
+  def unread_groups_count
+    return 0 unless account.conversations.exists?(group_chat: true)
+
+    unread = ::Conversations::UnreadCounts::Builder.new(account).unread_conversations(group_chat: true).where(inbox_id: channel_inbox_ids)
+    unread = Conversations::RoleScope.new(account_user).apply(unread) if permission_mode == :limited
+    unread.unscope(:order).count
   end
 
   def limited_memberships
@@ -180,7 +191,7 @@ class Conversations::UnreadCounts::Counter
   end
 
   def empty_counts
-    { all_count: 0, inboxes: {}, labels: {}, teams: {} }
+    { all_count: 0, inboxes: {}, labels: {}, teams: {}, groups_count: 0 }
   end
 
   def store

@@ -64,12 +64,14 @@ describe('#getters', () => {
       mentionsCount: 1,
       participatingCount: 2,
       unattendedCount: 3,
+      groupsCount: 5,
       folders: { 8: 4 },
     };
 
     expect(getters.getMentionsUnreadCount(state)).toBe(1);
     expect(getters.getParticipatingUnreadCount(state)).toBe(2);
     expect(getters.getUnattendedUnreadCount(state)).toBe(3);
+    expect(getters.getGroupsUnreadCount(state)).toBe(5);
     expect(getters.getFolderUnreadCount(state)(8)).toBe(4);
     expect(getters.getFolderUnreadCount(state)('8')).toBe(4);
     expect(getters.getFolderUnreadCount(state)(9)).toBe(0);

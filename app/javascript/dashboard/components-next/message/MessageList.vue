@@ -130,8 +130,16 @@ const fetchReplyMessage = async (messageId, conversationId) => {
  * @param {Object} next - Next message, absent at a campaign entry or the end
  * @returns {Boolean} - Whether the message should be grouped with next
  */
+// In a WhatsApp group every member writes through the same contact (the group).
+const groupMemberOf = message => {
+  const { name = '', phone = '' } =
+    message.contentAttributes?.groupSender || {};
+  return `${phone}|${name}`;
+};
+
 const shouldGroupWithNext = (current, next) => {
   if (!next || next.status === 'failed') return false;
+  if (groupMemberOf(current) !== groupMemberOf(next)) return false;
 
   const nextSenderId = next.senderId ?? next.sender?.id;
   const currentSenderId = current.senderId ?? current.sender?.id;

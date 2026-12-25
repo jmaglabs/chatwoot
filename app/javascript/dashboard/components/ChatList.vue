@@ -268,7 +268,7 @@ const isWebmail = computed(
 );
 
 // Email conversations belong to the Webmail: every other list (all,
-// mentions, participating, unattended, WhatsApp window, inbox, label, team, folders, filters)
+// mentions, participating, unattended, WhatsApp window, groups, inbox, label, team, folders, filters)
 // shows only channel conversations. The server applies the same rule.
 const listScope = computed(() => ({
   channelScope: isWebmail.value ? 'email' : 'non_email',
@@ -301,6 +301,15 @@ const isWhatsappWindow = computed(
     props.conversationType === wootConstants.CONVERSATION_TYPE.WHATSAPP_WINDOW
 );
 
+const isGroups = computed(
+  () => props.conversationType === wootConstants.CONVERSATION_TYPE.GROUPS
+);
+
+// Nobody owns a WhatsApp group, so its list starts with the open ones of everybody, like the window one.
+const startsOnAllOpen = computed(
+  () => isWhatsappWindow.value || isGroups.value
+);
+
 const pageTitle = computed(() => {
   if (isWebmail.value) return t('SIDEBAR.WEBMAIL');
   if (hasAppliedFilters.value) {
@@ -328,6 +337,9 @@ const pageTitle = computed(() => {
   }
   if (isWhatsappWindow.value) {
     return t('CHAT_LIST.WHATSAPP_WINDOW_HEADING');
+  }
+  if (isGroups.value) {
+    return t('CHAT_LIST.GROUPS_HEADING');
   }
   if (hasActiveFolders.value) {
     return activeFolder.value.name;
@@ -1037,7 +1049,7 @@ useEmitter(CMD_MARK_UNREAD, markAsUnread);
 function initializeConversationList() {
   store.dispatch('setChatListFilters', conversationFilters.value);
   setFiltersFromUISettings();
-  if (isWhatsappWindow.value) showAllOpenConversations();
+  if (startsOnAllOpen.value) showAllOpenConversations();
   store.dispatch('setChatStatusFilter', activeStatus.value);
   store.dispatch('setChatSortFilter', activeSortBy.value);
   if (!applyRouteFilters()) resetAndFetchData();
@@ -1094,7 +1106,7 @@ provide('isConversationSelected', isConversationSelected);
 provide('deleteConversation', handleDelete);
 
 // Before the watchers that fetch. Any other list goes back to the tab and the status of the person.
-watch(isWhatsappWindow, isOn => {
+watch(startsOnAllOpen, isOn => {
   setFiltersFromUISettings();
   if (isOn) showAllOpenConversations();
   else activeAssigneeTab.value = assigneeTabBefore;

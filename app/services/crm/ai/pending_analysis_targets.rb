@@ -64,7 +64,7 @@ class Crm::Ai::PendingAnalysisTargets
   def scope
     return selected if @display_ids
 
-    list = Conversations::ChannelRule.without_phone(@account.conversations.where(status: @statuses), @account)
+    list = Conversations::ChannelRule.without_phone(@account.conversations.where(status: @statuses, group_chat: false), @account)
     list = list.where(inbox_id: @inbox_ids) if @inbox_ids.any?
     list = list.where(last_activity_at: range) if range
     list = list.where.not(id: up_to_date) unless @again
@@ -97,7 +97,7 @@ class Crm::Ai::PendingAnalysisTargets
   private
 
   def selected
-    @account.conversations.where(display_id: @display_ids)
+    @account.conversations.where(display_id: @display_ids, group_chat: false)
   end
 
   def range

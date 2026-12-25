@@ -242,6 +242,29 @@ export default {
       }),
     },
     {
+      path: frontendURL('accounts/:accountId/groups/conversations'),
+      name: 'conversation_groups',
+      meta: {
+        permissions: CONVERSATION_PERMISSIONS,
+      },
+      component: ConversationView,
+      props: () => ({ conversationType: 'groups' }),
+    },
+    {
+      path: frontendURL(
+        'accounts/:accountId/groups/conversations/:conversationId'
+      ),
+      name: 'conversation_through_groups',
+      meta: {
+        permissions: CONVERSATION_PERMISSIONS,
+      },
+      component: ConversationView,
+      props: route => ({
+        conversationId: route.params.conversationId,
+        conversationType: 'groups',
+      }),
+    },
+    {
       path: frontendURL('accounts/:accountId/whatsapp-window/conversations'),
       name: 'conversation_whatsapp_window',
       meta: {

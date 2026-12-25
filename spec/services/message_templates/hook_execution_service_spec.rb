@@ -22,6 +22,20 @@ describe MessageTemplates::HookExecutionService do
     end
   end
 
+  context 'when the conversation is a WhatsApp group' do
+    it 'sends no greeting or email collect' do
+      conversation = create(:conversation, contact: create(:contact, email: nil), group_chat: true)
+      conversation.inbox.update(greeting_enabled: true, greeting_message: '[TESTE] Olá', enable_email_collect: true)
+      allow(MessageTemplates::Template::Greeting).to receive(:new)
+      allow(MessageTemplates::Template::EmailCollect).to receive(:new)
+
+      create(:message, conversation: conversation, account: conversation.account)
+
+      expect(MessageTemplates::Template::Greeting).not_to have_received(:new)
+      expect(MessageTemplates::Template::EmailCollect).not_to have_received(:new)
+    end
+  end
+
   context 'when Greeting Message' do
     it 'doesnot calls ::MessageTemplates::Template::Greeting if greeting_message is empty' do
       contact = create(:contact, email: nil)

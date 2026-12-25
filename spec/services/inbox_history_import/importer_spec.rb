@@ -257,6 +257,34 @@ RSpec.describe InboxHistoryImport::Importer do
     expect(import).to include(contacts_created: 1, contacts_reused: 1)
   end
 
+  it 'drops the NUL character the database does not take, instead of failing the conversation' do
+    messages[0]['texto'] = "Olá,\u0000 vim pelo anúncio"
+    messages[0]['referral'] = referral.merge('body' => "Texto\u0000 do anúncio")
+    messages[2]['anexos'][0]['nome'] = "foto\u0000.png"
+    conversations[0]['contato']['nome'] = "[TESTE]\u0000 Cliente"
+
+    expect(import).to include(conversations_created: 2, conversations_failed: 0)
+    first = inbox.conversations.find_by!(identifier: 'inbox_history_import:c1').messages
+                 .find { |message| message.additional_attributes.dig('import', 'external_id') == 'm1' }
+    expect(first.content).to eq('Olá, vim pelo anúncio')
+    expect(first.content_attributes['referral']['body']).to eq('Texto do anúncio')
+    expect(Contact.find_by(phone_number: '+5521987650001').name).to eq('[TESTE] Cliente')
+  end
+
+  it 'imports again only the conversations asked for' do
+    stats = import(only: [' c2', ''])
+
+    expect(stats).to include(conversations_seen: 1, conversations_created: 1, conversations_failed: 0)
+    expect(inbox.conversations.pluck(:identifier)).to eq(['inbox_history_import:c2'])
+  end
+
+  it 'refuses a list of conversations with no id, instead of importing all or none' do
+    [[], [''], [' ', '  ']].each do |only|
+      expect { import(only: only) }.to raise_error(ArgumentError, /only sem nenhum id/)
+    end
+    expect(inbox.conversations.count).to eq(0)
+  end
+
   describe 'checking the totals' do
     let(:importer) { described_class.new(account: account, inbox: inbox, source: source, batch: 'teste-1') }
 
