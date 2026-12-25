@@ -16,6 +16,13 @@ RSpec.describe Crm::Ai::SelfLearningTargets do
     expect(targets.count).to eq(2)
   end
 
+  it 'leaves out WhatsApp groups' do
+    kept = learning_conversation(account, at: 2.hours.ago, inbox: inbox)
+    learning_conversation(account, at: 1.hour.ago, inbox: inbox).update_columns(group_chat: true) # rubocop:disable Rails/SkipsModelValidations
+
+    expect(described_class.new(account).ids).to eq([kept.id])
+  end
+
   it 'keeps to the period and the inbox' do
     recent = learning_conversation(account, at: 1.day.ago, inbox: inbox)
     learning_conversation(account, at: 40.days.ago, inbox: inbox)

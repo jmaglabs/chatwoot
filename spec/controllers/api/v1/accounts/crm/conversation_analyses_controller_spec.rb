@@ -73,6 +73,18 @@ RSpec.describe 'CRM conversation analyses API', type: :request do
     expect(response).to have_http_status(:unauthorized)
   end
 
+  it 'never counts or analyses a WhatsApp group' do
+    conversation_in(inbox)
+    group = conversation_in(inbox)
+    group.update_columns(group_chat: true) # rubocop:disable Rails/SkipsModelValidations
+
+    get "#{path}/estimate", headers: admin.create_new_auth_token
+    expect(response.parsed_body['count']).to eq(1)
+
+    get "#{path}/estimate", params: { ids: [group.display_id] }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['count']).to eq(0)
+  end
+
   it 'leaves out the ones already analysed unless asked to analyse again' do
     done = conversation_in(inbox)
     conversation_in(inbox)

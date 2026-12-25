@@ -47,8 +47,8 @@ class Crm::Ai::SelfLearningTargets
   private
 
   def scope
-    rows = @account.conversations.where(Crm::Ai::SelfLearning.human_replies(@account)
-                                                              .where('messages.conversation_id = conversations.id').arel.exists)
+    rows = @account.conversations.where(group_chat: false)
+    rows = rows.where(Crm::Ai::SelfLearning.human_replies(@account).where('messages.conversation_id = conversations.id').arel.exists)
     rows = rows.where(last_activity_at: @range) if @range
     rows = rows.where(inbox_id: @inbox_id) if @inbox_id
     rows.where.not(read_since_last_activity.arel.exists).where.not(suggested_since_last_activity.arel.exists)
