@@ -6,15 +6,21 @@ class Api::V1::Accounts::CrmRadarController < Api::V1::Accounts::BaseController
 
     authorize Conversation, :index?, policy_class: CrmAttendancePolicy
 
-    hours = Integer(params[:hours], exception: false)
-    hours = 24 unless WAIT_HOURS.include?(hours)
-    @conversations = permitted_conversations.where(status: [:open, :pending], waiting_since: ..hours.hours.ago)
-                                            .includes(:contact, :assignee, :inbox, :team)
-                                            .order(:waiting_since, :id).page(params[:page]).per(25)
+    @conversations = late_conversations.includes(:contact, :assignee, :inbox, :team)
+                                       .order(:waiting_since, :id).page(params[:page]).per(25)
     @who = Crm::AttendanceWho.new(Current.account, @conversations.to_a).details
   end
 
   private
+
+  # Waiting longer than the chosen hours, with the same search as the other
+  # tabs of Atendimento (?q=).
+  def late_conversations
+    hours = Integer(params[:hours], exception: false)
+    hours = 24 unless WAIT_HOURS.include?(hours)
+    late = permitted_conversations.where(status: [:open, :pending], waiting_since: ..hours.hours.ago)
+    Crm::AttendanceSearch.new(Current.account, params[:q]).apply(late)
+  end
 
   def permitted_conversations
     Conversations::PermissionFilterService.new(Current.account.conversations, current_user, Current.account).perform

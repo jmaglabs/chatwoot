@@ -5,13 +5,23 @@ import ApiClient from './ApiClient';
 // answered by an AI or assigned to me, with "Assumir" and "Transferir".
 // type narrows the queue (handoff, case, waiting); conversationId shows that
 // conversation alone, whatever the tab. assigneeId, teamId and inboxId narrow
-// "Com a equipe" (tab team).
+// "Com a equipe" (tab team). q searches every tab (name, phone, #number or the
+// customer's last message).
 class CrmAttendanceAPI extends ApiClient {
   constructor() {
     super('crm/attendance', { accountScoped: true });
   }
 
-  list({ tab, page = 1, type, conversationId, assigneeId, teamId, inboxId }) {
+  list({
+    tab,
+    page = 1,
+    type,
+    conversationId,
+    assigneeId,
+    teamId,
+    inboxId,
+    q,
+  }) {
     return axios.get(this.url, {
       params: {
         tab,
@@ -21,6 +31,7 @@ class CrmAttendanceAPI extends ApiClient {
         assignee_id: assigneeId || undefined,
         team_id: teamId || undefined,
         inbox_id: inboxId || undefined,
+        q: q || undefined,
       },
     });
   }

@@ -32,6 +32,10 @@
 #   handoff - the AI passed the conversation to people
 #   case    - the AI opened a case
 #   waiting - waiting for a person, without an AI alert
+# The queue lists those alerts first (open_alert_ids): the AI asked for help, so
+# they never sink below older conversations on a later page.
+#
+# Every tab and count can be narrowed by a search (query, Crm::AttendanceSearch).
 class Crm::Attendance
   TABS = %w[queue automatic mine team].freeze
   TEAM_FILTERS = %i[assignee_id team_id inbox_id].freeze
@@ -52,17 +56,29 @@ class Crm::Attendance
     Conversations::RoleScope.for(@account, @user).apply(scope.where(inbox_id: inboxes))
   end
 
-  def counts
-    TABS.index_with { |tab| conversations(tab).count }
+  def counts(query: nil)
+    TABS.index_with { |tab| conversations(tab, query: query).count }
   end
 
-  def conversations(tab, type: nil, filters: {})
-    case tab
-    when 'mine' then active.answered_by(@user).or(visible.where(id: taken_alert_conversation_ids))
-    when 'team' then with_team(filters)
-    when 'automatic' then automatic(active.where(assignee_id: nil)).where.not(id: open_alert_conversation_ids)
-    else queue_of(active.where(assignee_id: nil), type)
-    end
+  # How many of the queue are of each kind, for the type filter.
+  def queue_type_counts(query: nil)
+    QUEUE_TYPES.index_with { |type| conversations('queue', type: type, query: query).count }
+  end
+
+  def conversations(tab, type: nil, filters: {}, query: nil)
+    scope = case tab
+            when 'mine' then active.answered_by(@user).or(visible.where(id: taken_alert_conversation_ids))
+            when 'team' then with_team(filters)
+            when 'automatic' then automatic(active.where(assignee_id: nil)).where.not(id: open_alert_conversation_ids)
+            else queue_of(active.where(assignee_id: nil), type)
+            end
+    Crm::AttendanceSearch.new(@account, query).apply(scope)
+  end
+
+  # Conversations with an AI alert nobody took yet: a handoff still open, or a
+  # case new or asking for attention again.
+  def open_alert_ids
+    open_alert_conversation_ids
   end
 
   # "Com a equipe" by person, for the summary on top and the filters: who has

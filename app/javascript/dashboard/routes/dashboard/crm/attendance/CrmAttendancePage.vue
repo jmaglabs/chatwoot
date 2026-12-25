@@ -55,6 +55,10 @@ import { historyLocation } from './attendance.routes';
 // auditoria da IA > Auditoria > Histórico; ?tab=history opens it there.
 // Old /crm/alerts and /crm/radar links redirect here with ?tab= (and ?type=,
 // ?conversation=), so the bell and notifications keep working.
+// The Fila lists first what the AI asked help with (handoffs and cases nobody
+// took), and the type picker says how many of each kind it has.
+// Search (?q=): name, phone, conversation number or the customer's last
+// message, in the server over every tab; the tab counts say where the matches are.
 const TABS = ['queue', 'automatic', 'team', 'mine', 'late'];
 const TEAM_FILTERS = ['assignee_id', 'team_id', 'inbox_id'];
 const NO_TEAM_SUMMARY = { agents: [], teams: [], inboxes: [] };
@@ -63,6 +67,7 @@ const NO_TEAM_QUERY = Object.fromEntries(
 );
 const LATE_HOURS = [4, 24, 48];
 const REFRESH_MS = 30000;
+const SEARCH_WAIT_MS = 350;
 
 const { t } = useI18n();
 const { can } = usePolicy();
@@ -77,6 +82,10 @@ const tabIndex = key => Math.max(TABS.indexOf(key), 0);
 const activeIndex = ref(tabIndex(route?.query?.tab));
 const typeFilter = ref(route?.query?.type || 'all');
 const conversationFilter = ref(route?.query?.conversation || null);
+// What is typed, and what the list was asked for (after a short pause).
+const searchText = ref(route?.query?.q || '');
+const searchQuery = ref(searchText.value.trim());
+const typeCounts = ref({});
 const teamFiltersOf = query =>
   Object.fromEntries(TEAM_FILTERS.map(key => [key, query?.[key] || '']));
 const teamFilters = ref(teamFiltersOf(route?.query));
@@ -113,12 +122,17 @@ const typeOptions = computed(() => {
 const activeType = computed(() =>
   typeOptions.value.includes(typeFilter.value) ? typeFilter.value : 'all'
 );
+// "Passou para a equipe (1)": how many of the Fila are of each kind.
 const typeLabels = computed(() =>
-  typeOptions.value.map(type => ({
-    type,
+  typeOptions.value.map(type => {
     // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-    label: t(`CRM_ALERTS.FILTER.${type.toUpperCase()}`),
-  }))
+    const label = t(`CRM_ALERTS.FILTER.${type.toUpperCase()}`);
+    const count = typeCounts.value[type];
+    return {
+      type,
+      label: Number.isInteger(count) ? `${label} (${count})` : label,
+    };
+  })
 );
 
 const tabs = computed(() =>
@@ -130,12 +144,19 @@ const tabs = computed(() =>
   }))
 );
 
-const emptyTitle = computed(() =>
-  hasTeamFilter.value
+const emptyTitle = computed(() => {
+  if (searchQuery.value) {
+    return t('CRM_ATTENDANCE.SEARCH.EMPTY', { query: searchQuery.value });
+  }
+  return hasTeamFilter.value
     ? t('CRM_ATTENDANCE.EMPTY.TEAM_FILTERED')
     : // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-      t(`CRM_ATTENDANCE.EMPTY.${activeTab.value.toUpperCase()}`)
-);
+      t(`CRM_ATTENDANCE.EMPTY.${activeTab.value.toUpperCase()}`);
+});
+const emptyHint = computed(() => {
+  if (searchQuery.value) return t('CRM_ATTENDANCE.SEARCH.EMPTY_HINT');
+  return isLate.value ? t('CRM_RADAR.EMPTY_HINT') : '';
+});
 
 const lateOptions = computed(() =>
   LATE_HOURS.map(hours => ({
@@ -150,6 +171,7 @@ const showsBudget = computed(
     isAdmin.value &&
     activeTab.value === 'queue' &&
     !conversationFilter.value &&
+    !searchQuery.value &&
     ['all', 'budget'].includes(activeType.value)
 );
 const onlyBudget = computed(
@@ -190,6 +212,7 @@ const fetchPage = async nextPage => {
     const { data } = await CrmRadarAPI.list({
       hours: lateHours.value,
       page: nextPage,
+      ...(searchQuery.value ? { q: searchQuery.value } : {}),
     });
     return {
       payload: (data.payload || []).map(item => ({
@@ -204,6 +227,7 @@ const fetchPage = async nextPage => {
   if (activeType.value !== 'all') params.type = activeType.value;
   if (conversationFilter.value)
     params.conversationId = conversationFilter.value;
+  else if (searchQuery.value) params.q = searchQuery.value;
   if (isTeam.value) {
     params.assigneeId = teamFilters.value.assignee_id;
     params.teamId = teamFilters.value.team_id;
@@ -214,6 +238,7 @@ const fetchPage = async nextPage => {
   return {
     payload,
     counts: data.meta?.counts,
+    typeCounts: data.meta?.type_counts,
     team: data.meta?.team,
     more: payload.length === (data.meta?.per_page || 25),
   };
@@ -233,6 +258,7 @@ const load = async ({ quiet = false, more = false } = {}) => {
     ]);
     if (request !== lastRequest) return;
     if (result.counts) counts.value = result.counts;
+    if (!more && !isLate.value) typeCounts.value = result.typeCounts || {};
     if (!more) teamSummary.value = result.team || NO_TEAM_SUMMARY;
     conversations.value = more
       ? [...conversations.value, ...result.payload]
@@ -411,6 +437,25 @@ const teamFilterFields = computed(() => [
   },
 ]);
 
+let searchTimer = null;
+const applySearch = () => {
+  clearTimeout(searchTimer);
+  searchTimer = null;
+  const query = searchText.value.trim();
+  if (query === searchQuery.value) return;
+  searchQuery.value = query;
+  replaceQuery({ q: query || undefined });
+};
+const typeSearch = value => {
+  searchText.value = value;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(applySearch, SEARCH_WAIT_MS);
+};
+const clearSearch = () => {
+  searchText.value = '';
+  applySearch();
+};
+
 const selectType = type => {
   typeFilter.value = type;
   replaceQuery({ type: type === 'all' ? undefined : type });
@@ -428,9 +473,10 @@ watch(
     route?.query?.tab,
     route?.query?.type,
     route?.query?.conversation,
+    route?.query?.q,
     ...TEAM_FILTERS.map(key => route?.query?.[key]),
   ],
-  ([tab, type, conversation]) => {
+  ([tab, type, conversation, q]) => {
     // A link to the old Histórico tab while this page is open (the route
     // guard only runs on entry).
     if (tab === 'history') {
@@ -440,6 +486,11 @@ watch(
     activeIndex.value = tabIndex(tab);
     typeFilter.value = type || 'all';
     conversationFilter.value = conversation || null;
+    // A search typed and not sent yet stays as it is.
+    if (!searchTimer && (q || '') !== searchQuery.value) {
+      searchQuery.value = q || '';
+      searchText.value = q || '';
+    }
     const filters = teamFiltersOf(route?.query);
     if (TEAM_FILTERS.some(key => filters[key] !== teamFilters.value[key]))
       teamFilters.value = filters;
@@ -465,6 +516,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearInterval(timer);
   clearTimeout(statusTimer);
+  clearTimeout(searchTimer);
   window.removeEventListener('focus', refresh);
 });
 
@@ -474,6 +526,7 @@ watch(
     lateHours,
     activeType,
     conversationFilter,
+    searchQuery,
     teamFilters,
     () => isAdmin.value,
   ],
@@ -556,6 +609,54 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
           :icon-on-phone="typeOptions.length > 0"
         />
       </div>
+    </div>
+
+    <!-- Search over every tab, in the server: the tab counts say where the
+         matches are. A link to one conversation shows it alone instead. -->
+    <div
+      v-if="!conversationFilter"
+      class="flex flex-col min-w-0 gap-1"
+      data-testid="attendance-search"
+    >
+      <label
+        class="flex items-center w-full max-w-md min-w-0 gap-2 px-3 mb-0 rounded-lg h-9 bg-n-alpha-1 outline outline-1 -outline-offset-1 outline-n-weak focus-within:outline-n-brand"
+      >
+        <span
+          aria-hidden="true"
+          class="i-lucide-search size-4 shrink-0 text-n-slate-10"
+        />
+        <span class="sr-only">{{ t('CRM_ATTENDANCE.SEARCH.LABEL') }}</span>
+        <input
+          data-testid="attendance-search-input"
+          type="search"
+          enterkeyhint="search"
+          autocomplete="off"
+          :value="searchText"
+          :placeholder="t('CRM_ATTENDANCE.SEARCH.PLACEHOLDER')"
+          class="reset-base flex-1 w-full min-w-0 !h-auto !p-0 !mb-0 text-sm bg-transparent border-0 outline-none text-n-slate-12 placeholder:text-n-slate-10 [&::-webkit-search-cancel-button]:hidden"
+          @input="typeSearch($event.target.value)"
+          @keydown.enter.prevent="applySearch"
+          @keydown.esc="clearSearch"
+        />
+        <button
+          v-if="searchText"
+          type="button"
+          data-testid="attendance-search-clear"
+          :aria-label="t('CRM_ATTENDANCE.SEARCH.CLEAR')"
+          :title="t('CRM_ATTENDANCE.SEARCH.CLEAR')"
+          class="inline-flex items-center justify-center p-0 rounded size-6 shrink-0 text-n-slate-11 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+          @click="clearSearch"
+        >
+          <span aria-hidden="true" class="i-lucide-x size-4" />
+        </button>
+      </label>
+      <p
+        v-if="searchQuery"
+        data-testid="attendance-search-hint"
+        class="mb-0 text-xs break-words text-n-slate-11"
+      >
+        {{ t('CRM_ATTENDANCE.SEARCH.HINT') }}
+      </p>
     </div>
 
     <div
@@ -686,7 +787,7 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
       data-testid="attendance-empty"
       :icon="isLate ? 'i-lucide-radar' : 'i-lucide-headset'"
       :title="emptyTitle"
-      :hint="isLate ? t('CRM_RADAR.EMPTY_HINT') : ''"
+      :hint="emptyHint"
     />
     <div v-else class="flex flex-col gap-3">
       <ul
