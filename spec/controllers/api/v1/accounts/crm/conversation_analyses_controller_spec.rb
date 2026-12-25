@@ -1,0 +1,139 @@
+require 'rails_helper'
+
+# Every AI call is a stub: no provider is called.
+RSpec.describe 'CRM conversation analyses API', type: :request do
+  include ActiveJob::TestHelper
+
+  let(:account) { create(:account) }
+  let(:admin) { create(:user, account: account, role: :administrator) }
+  let(:agent) { create(:user, account: account, role: :agent) }
+  let(:inbox) { create(:inbox, account: account) }
+  let(:other_inbox) { create(:inbox, account: account) }
+  let(:path) { "/api/v1/accounts/#{account.id}/crm/conversation_analyses" }
+  let(:client) { instance_double(Crm::Ai::Client) }
+
+  include_context 'with CRM AI account key encryption'
+
+  before do
+    create(:crm_ai_setting, :active, :with_api_key, account: account)
+    create(:inbox_member, inbox: inbox, user: agent)
+    allow(Crm::Ai::Client).to receive_messages(new: client, account_blocked_reason: nil)
+    allow(client).to receive(:chat)
+      .and_return(Crm::Ai::Result.success(content: '{"situation":"needs_reply","reason":"Sem resposta.","next_step":"Responder."}',
+                                          usage: nil))
+  end
+
+  def conversation_in(target_inbox, status: :open, text: 'Oi, tudo bem?', at: 1.hour.ago)
+    conversation = create(:conversation, account: account, inbox: target_inbox)
+    create(:message, conversation: conversation, account: account, inbox: target_inbox, content: text, created_at: at)
+    # A customer message reopens a resolved conversation: the status comes after it.
+    conversation.update_columns(last_activity_at: at, status: Conversation.statuses[status]) # rubocop:disable Rails/SkipsModelValidations
+    conversation
+  end
+
+  it 'analyses one conversation for an administrator and shows it to whoever sees the conversation' do
+    conversation = conversation_in(inbox)
+
+    post "#{path}/#{conversation.display_id}/analyze", headers: agent.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unauthorized)
+
+    post "#{path}/#{conversation.display_id}/analyze", headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['analysis']).to include('situation' => 'needs_reply', 'next_step' => 'Responder.', 'changed_since' => false)
+
+    get "#{path}/#{conversation.display_id}", headers: agent.create_new_auth_token
+    expect(response.parsed_body).to include('can_analyze' => false)
+    expect(response.parsed_body['analysis']['reason']).to eq('Sem resposta.')
+
+    hidden = conversation_in(other_inbox)
+    get "#{path}/#{hidden.display_id}", headers: agent.create_new_auth_token
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it 'estimates how many and the cost per AI choice, by inbox, period and status' do
+    conversation_in(inbox)
+    conversation_in(inbox, status: :resolved)
+    conversation_in(other_inbox, text: 'x' * 900)
+    conversation_in(inbox, at: 40.days.ago)
+
+    get "#{path}/estimate", params: { inbox_ids: [inbox.id], since: 7.days.ago.to_date.iso8601 }, headers: admin.create_new_auth_token
+    body = response.parsed_body
+    expect(body).to include('count' => 1, 'queued' => 1, 'limit' => 3000, 'running' => false, 'blocked_reason' => nil)
+    option = body['options'].first
+    expect(option).to include('provider' => 'openai', 'model' => 'gpt-6-luna', 'default' => true)
+    expect(option['total_cents']).to be > 0
+
+    get "#{path}/estimate", headers: admin.create_new_auth_token
+    expect(response.parsed_body['count']).to eq(3)
+    expect(response.parsed_body['options'].first['total_cents']).to be > option['total_cents']
+
+    get "#{path}/estimate", params: { since: 'ontem' }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['error']).to eq('invalid_period')
+    get "#{path}/estimate", headers: agent.create_new_auth_token
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  it 'leaves out the ones already analysed unless asked to analyse again' do
+    done = conversation_in(inbox)
+    conversation_in(inbox)
+    post "#{path}/#{done.display_id}/analyze", headers: admin.create_new_auth_token, as: :json
+
+    get "#{path}/estimate", headers: admin.create_new_auth_token
+    expect(response.parsed_body['count']).to eq(1)
+    get "#{path}/estimate", params: { again: true }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['count']).to eq(2)
+
+    create(:message, conversation: done, account: account, inbox: inbox, content: 'Alguém?')
+    get "#{path}/estimate", headers: admin.create_new_auth_token
+    expect(response.parsed_body['count']).to eq(2)
+  end
+
+  it 'queues the chosen ones, one run at a time' do
+    first = conversation_in(inbox)
+    second = conversation_in(other_inbox)
+
+    post "#{path}/analyze_many", params: { ids: [first.display_id, second.display_id] }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['queued']).to eq(2)
+    expect(response.parsed_body['run']).to include('status' => 'running', 'total' => 2, 'processed' => 0)
+    expect(enqueued_jobs.pluck('job_class')).to include('Crm::Ai::PendingAnalysisJob')
+
+    post "#{path}/analyze_many", params: { ids: [first.display_id] }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:conflict)
+
+    get "#{path}/#{first.display_id}", headers: admin.create_new_auth_token
+    expect(response.parsed_body['queued']).to be(true)
+  end
+
+  it 'cancels the running run' do
+    conversation = conversation_in(inbox)
+    post "#{path}/analyze_many", params: { ids: [conversation.display_id] }, headers: admin.create_new_auth_token, as: :json
+
+    post "#{path}/cancel", headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['run']).to include('cancelled' => true)
+    expect(response.parsed_body['run']['status']).not_to eq('running')
+    get "#{path}/progress", headers: admin.create_new_auth_token
+    expect(response.parsed_body['run']['cancelled']).to be(true)
+    expect(CrmAiConversationAnalysis.where.not(queued_run_id: nil)).to be_empty
+  end
+
+  it 'refuses a model the account cannot use and an empty selection' do
+    conversation = conversation_in(inbox)
+    post "#{path}/analyze_many", params: { ids: [conversation.display_id], provider: 'anthropic', model: 'claude-opus-4-7' },
+                                 headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['error']).to eq('no_model')
+
+    post "#{path}/analyze_many", params: { ids: [999_999] }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['error']).to eq('nothing_to_analyze')
+  end
+
+  it 'lists the AI choices and the inboxes' do
+    inbox
+    get "#{path}/choices", headers: admin.create_new_auth_token
+    body = response.parsed_body
+    expect(body['models'].first).to include('provider' => 'openai', 'model' => 'gpt-6-luna', 'default' => true)
+    expect(body['inboxes'].pluck('id')).to include(inbox.id)
+    expect(body['statuses']).to eq(%w[open pending snoozed])
+    expect(body['run']).to be_nil
+  end
+end

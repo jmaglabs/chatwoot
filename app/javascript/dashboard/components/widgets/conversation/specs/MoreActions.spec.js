@@ -2,6 +2,8 @@ import { ref } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import { useAlert } from 'dashboard/composables';
 import { createStore } from 'vuex';
+import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import MoreActions from '../MoreActions.vue';
 
 vi.mock('vue-i18n', () => ({
@@ -70,11 +72,13 @@ const mountMoreActions = ({
   setAutoTranslate = vi.fn(),
   updateUISettings = vi.fn(),
   props = {},
+  role = 'agent',
 }) => {
   const store = createStore({
     getters: {
       getUISettings: () => ({ is_contact_sidebar_open: false }),
       getCurrentAccountId: () => 1,
+      getCurrentRole: () => role,
       'accounts/isFeatureEnabledonAccount': () => () => false,
       getSelectedChat: () => ({ id: 1, status: 'open', muted: false }),
       getAutoTranslate: () => ({
@@ -269,5 +273,31 @@ describe('MoreActions with a limited role', () => {
       false
     );
     expect(wrapper.find('[data-action="auto_translate"]').exists()).toBe(true);
+  });
+});
+
+describe('MoreActions "Analisar com IA"', () => {
+  it('is only for administrators', async () => {
+    const wrapper = mountMoreActions({ autoTranslate: { enabled: false } });
+    await openMenu(wrapper);
+
+    expect(wrapper.find('[data-action="ai_analysis"]').exists()).toBe(false);
+  });
+
+  it('asks the analysis strip to analyse this conversation', async () => {
+    const requested = vi.fn();
+    emitter.on(BUS_EVENTS.CRM_PENDING_ANALYSIS_REQUESTED, requested);
+    const wrapper = mountMoreActions({
+      autoTranslate: { enabled: false },
+      role: 'administrator',
+    });
+    await openMenu(wrapper);
+
+    const item = wrapper.find('[data-action="ai_analysis"]');
+    expect(item.text()).toBe('CRM_PENDING_ANALYSIS.ANALYZE');
+    await item.trigger('click');
+
+    expect(requested).toHaveBeenCalledWith(1);
+    emitter.off(BUS_EVENTS.CRM_PENDING_ANALYSIS_REQUESTED, requested);
   });
 });

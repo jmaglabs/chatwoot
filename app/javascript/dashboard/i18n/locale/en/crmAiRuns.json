@@ -407,6 +407,7 @@
       "SETUP_ASSISTANT": "Initial setup",
       "TEST": "Agent tests",
       "LGPD_RETENTION": "Automatic retention (LGPD)",
+      "PENDING_ANALYSIS": "Pending analysis of conversations",
       "OTHER": "Other AI work ({kind})"
     },
     "SUMMARY": {
@@ -417,6 +418,7 @@
       "AUDITED": "Rated {n} conversations | Rated {n} conversation | Rated {n} conversations",
       "SEARCHED": "Made {n} web searches | Made {n} web search | Made {n} web searches",
       "ANONYMIZED": "Anonymized no contacts | Anonymized {n} idle contact | Anonymized {n} idle contacts",
+      "ANALYSED": "Analysed {n} conversations | Analysed {n} conversation | Analysed {n} conversations",
       "ITEMS": "{n} items | {n} item | {n} items"
     },
     "GROUPED": {
@@ -427,6 +429,7 @@
       "TEST": "Agent tests: {n} calls | Agent tests: {n} call | Agent tests: {n} calls",
       "SELF_LEARNING": "Read {n} conversations for learnings | Read {n} conversation for learnings | Read {n} conversations for learnings",
       "INSTRUCTION_COACH": "Reviewed {n} conversations the AI could not solve | Reviewed {n} conversation the AI could not solve | Reviewed {n} conversations the AI could not solve",
+      "PENDING_ANALYSIS": "Analysed {n} conversations one at a time | Analysed {n} conversation | Analysed {n} conversations one at a time",
       "OTHER": "{n} calls | {n} call | {n} calls",
       "WHEN": "{day}, from {first} to {last}",
       "NOTE": "Sum of the day's calls, made one at a time."
@@ -447,6 +450,7 @@
       "LIMIT_REACHED": "The daily item limit was reached.",
       "AUDIT_OFF": "The daily audit is off.",
       "NO_CRITERIA": "The audit has no active criteria yet.",
+      "RATE_LIMITED": "The AI provider asked to slow down too many times. Run it again later.",
       "OTHER": "Reason: {reason}"
     },
     "FAILED_CALLS": "{n} calls failed | {n} call failed | {n} calls failed",

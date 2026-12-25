@@ -19,6 +19,7 @@ json.payload @conversations do |conversation|
   json.taken_at taker&.dig(:at)&.iso8601
   json.preview @previews[conversation.id]
   json.ai_paused_reason @paused_reasons[conversation.id]
+  json.ai_analysis @analyses[conversation.id]
   owner = @owners[conversation.contact_id]
   json.contact_owner_id owner&.id
   json.contact_owner_name owner&.name
