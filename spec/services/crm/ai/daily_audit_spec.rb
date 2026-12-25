@@ -108,6 +108,36 @@ RSpec.describe Crm::Ai::DailyAudit do
     expect(described_class.new(account, date: date).perform).to eq(0)
   end
 
+  it 'reads every conversation of the day in batches, going on from where the last batch stopped' do
+    5.times { conversation_with(sender: attendant) }
+    setting.update!(daily_limit: nil)
+    allow(client).to receive(:chat).and_return(answer)
+    run = CrmAiBackgroundRun.create!(account: account, kind: 'daily_audit', status: 'running', started_at: Time.current)
+
+    batches = Array.new(3) do
+      audit = described_class.new(account, date: date)
+      [audit.perform(run: run, batch: 2), audit.more?]
+    end
+
+    expect(batches).to eq([[2, true], [2, true], [1, false]])
+    expect(CrmAiAuditReview.count).to eq(5)
+    expect(run).to have_attributes(items_processed: 5)
+  end
+
+  it 'keeps a chosen daily limit across the batches of one daily run' do
+    3.times { conversation_with(sender: attendant) }
+    setting.update!(daily_limit: 2)
+    allow(client).to receive(:chat).and_return(answer)
+    run = CrmAiBackgroundRun.create!(account: account, kind: 'daily_audit', status: 'running', started_at: Time.current)
+    # The AI call of the first batch, linked to the run.
+    create(:crm_ai_usage, account: account, feature: 'daily_audit', background_run_id: run.id)
+
+    audit = described_class.new(account, date: date)
+
+    expect(audit.perform(run: run, batch: 2)).to eq(1)
+    expect([audit.more?, audit.stopped?]).to eq([false, true])
+  end
+
   it 'saves an error when the answer cannot be read and stops when the account is blocked' do
     conversation_with(sender: attendant)
     conversation_with(sender: attendant)

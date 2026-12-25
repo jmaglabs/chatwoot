@@ -1,5 +1,6 @@
 # Daily audit of one account and one day (see Crm::Ai::DailyAudit), shown as
-# one row in Uso da IA > Em segundo plano with its AI calls.
+# one row in Uso da IA > Em segundo plano with its AI calls. It reads in
+# batches (Crm::Ai::DailyReadingJob) until the day is rated.
 class Crm::Ai::DailyAuditAccountJob < ApplicationJob
   queue_as :low
 
@@ -7,8 +8,6 @@ class Crm::Ai::DailyAuditAccountJob < ApplicationJob
     account = Account.find_by(id: account_id)
     return unless account && AccountModules.enabled?(account, 'ai_agents')
 
-    CrmAiBackgroundRun.track(account: account, kind: Crm::Ai::DailyAudit::FEATURE) do |run|
-      Crm::Ai::DailyAudit.new(account, date: Date.iso8601(date)).perform(run: run)
-    end
+    Crm::Ai::DailyReadingJob.start!(account, Crm::Ai::DailyAudit::FEATURE, date: Date.iso8601(date))
   end
 end

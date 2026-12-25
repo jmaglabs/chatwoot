@@ -13,6 +13,7 @@ import AiTeamInstructions from './AiTeamInstructions.vue';
 import AiTeamCuratorAnalyze from './AiTeamCuratorAnalyze.vue';
 import {
   centsToInput,
+  formatUsd,
   parseMoneyToCents,
 } from '../../../settings/crmAi/helpers';
 import {
@@ -32,7 +33,8 @@ import {
 // criteria are a list with their own buttons, so they save on their own.
 // The Curador e Auditor (the Curador, with the Auditor as its partner) has
 // two parts. Aprender: how often it reads, how many conversations a day (for
-// both parts) and from what amount a request asks for a confirmation, its
+// both parts: all of the day, the default, or at most N), the cost of a day
+// (estimated, and the last daily round) and from what amount a request asks for a confirmation, its
 // instructions and "Analisar conversas", with its own button. Avaliar: the
 // instructions of the Auditor and its Critérios e horário. Salvar sends the
 // changes of each agent to its own row.
@@ -136,7 +138,9 @@ const reset = () => {
     custom_instructions: agent.custom_instructions || '',
     partner_instructions: props.partner?.custom_instructions || '',
     learning_schedule: agent.learning?.schedule || 'daily',
-    learning_daily_limit: agent.learning?.daily_limit ?? 10,
+    // No saved limit reads all the conversations of the day.
+    learning_all: agent.learning?.daily_limit == null,
+    learning_daily_limit: agent.learning?.daily_limit ?? 100,
     learning_confirm: centsToInput(
       agent.learning?.confirm_cents ?? 100,
       locale.value
@@ -170,14 +174,12 @@ const learningInvalid = computed(() => {
   if (!hasLearning.value) return false;
   const limit = Number(form.learning_daily_limit);
   const cents = confirmCents.value;
-  return (
-    !Number.isInteger(limit) ||
-    limit < 1 ||
-    limit > (learning.value.max_daily_limit || 200) ||
-    cents === null ||
-    !Number.isFinite(cents) ||
-    cents < 0
-  );
+  const badLimit =
+    !form.learning_all &&
+    (!Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > (learning.value.max_daily_limit || 100000));
+  return badLimit || cents === null || !Number.isFinite(cents) || cents < 0;
 });
 const learningChanges = computed(() => {
   if (!hasLearning.value || learningInvalid.value) return {};
@@ -187,8 +189,8 @@ const learningChanges = computed(() => {
       ['learning_schedule', form.learning_schedule, saved.schedule],
       [
         'learning_daily_limit',
-        Number(form.learning_daily_limit),
-        saved.daily_limit,
+        form.learning_all ? null : Number(form.learning_daily_limit),
+        saved.daily_limit ?? null,
       ],
       ['learning_confirm_cents', confirmCents.value, saved.confirm_cents],
     ]
@@ -221,6 +223,15 @@ const tooLong = computed(
     (partnerInstructions.value &&
       longer(form.partner_instructions, partnerMax.value))
 );
+
+// What a day of reading costs: the estimate (the account's average, up to the
+// limit) and the last daily round, as the API sends them.
+const daily = computed(() => learning.value?.daily || null);
+const money = cents => formatUsd(cents, locale.value);
+const roundDate = value =>
+  value
+    ? new Date(value).toLocaleDateString(locale.value.replace('_', '-'))
+    : '';
 
 const limitValue = value => {
   if (value === '' || value === null || value === undefined) return null;
@@ -483,22 +494,61 @@ defineExpose({
               </span>
             </span>
           </label>
-          <div class="grid grid-cols-1 gap-3 xs:grid-cols-2">
-            <label class="flex flex-col min-w-0 gap-1 text-xs text-n-slate-11">
+          <fieldset
+            class="flex flex-col min-w-0 gap-2 p-0 m-0 border-0"
+            :disabled="form.learning_schedule !== 'daily'"
+            data-testid="ai-team-curator-daily-mode"
+          >
+            <legend class="mb-1 text-xs text-n-slate-11 break-words">
               {{ t('CRM_AI_TEAM.CURATOR.DAILY_LIMIT') }}
+            </legend>
+            <label class="flex items-start gap-2 text-sm text-n-slate-12">
               <input
-                v-model.number="form.learning_daily_limit"
-                type="number"
-                min="1"
-                :max="learning.max_daily_limit"
-                class="!mb-0"
-                :disabled="form.learning_schedule !== 'daily'"
-                data-testid="ai-team-curator-daily-limit"
+                v-model="form.learning_all"
+                type="radio"
+                class="mt-1"
+                name="learning-daily-mode"
+                :value="true"
+                data-testid="ai-team-curator-daily-all"
               />
-              <span v-if="hasPartner" class="break-words">
-                {{ t('CRM_AI_TEAM.CURATOR.DAILY_SHARED') }}
+              <span class="min-w-0 break-words">
+                {{ t('CRM_AI_TEAM.CURATOR.DAILY_ALL') }}
               </span>
             </label>
+            <label
+              class="flex flex-wrap items-center gap-2 text-sm text-n-slate-12"
+            >
+              <input
+                v-model="form.learning_all"
+                type="radio"
+                name="learning-daily-mode"
+                :value="false"
+                data-testid="ai-team-curator-daily-max"
+              />
+              <span class="break-words">
+                {{ t('CRM_AI_TEAM.CURATOR.DAILY_MAX') }}
+              </span>
+              <span class="inline-flex items-center gap-2">
+                <input
+                  v-model.number="form.learning_daily_limit"
+                  type="number"
+                  min="1"
+                  :max="learning.max_daily_limit"
+                  class="!mb-0 !w-20"
+                  :aria-label="t('CRM_AI_TEAM.CURATOR.DAILY_MAX_FIELD')"
+                  :disabled="form.learning_all"
+                  data-testid="ai-team-curator-daily-limit"
+                />
+                <span class="break-words">
+                  {{ t('CRM_AI_TEAM.CURATOR.DAILY_MAX_SUFFIX') }}
+                </span>
+              </span>
+            </label>
+            <span v-if="hasPartner" class="text-xs break-words text-n-slate-11">
+              {{ t('CRM_AI_TEAM.CURATOR.DAILY_SHARED') }}
+            </span>
+          </fieldset>
+          <div class="grid grid-cols-1 gap-3 xs:grid-cols-2">
             <label class="flex flex-col min-w-0 gap-1 text-xs text-n-slate-11">
               {{ t('CRM_AI_TEAM.CURATOR.CONFIRM_ABOVE') }}
               <input
@@ -522,6 +572,42 @@ defineExpose({
               })
             }}
           </p>
+          <div
+            v-if="daily && form.learning_schedule === 'daily'"
+            class="flex flex-col min-w-0 gap-1 p-3 rounded-lg bg-n-alpha-2"
+            data-testid="ai-team-curator-daily-cost"
+          >
+            <p class="m-0 text-sm font-medium break-words text-n-slate-12">
+              {{
+                t('CRM_AI_TEAM.CURATOR.DAILY_COST', {
+                  amount: money(daily.daily_cents),
+                  month: money(daily.monthly_cents),
+                })
+              }}
+            </p>
+            <p class="m-0 text-xs break-words text-n-slate-11">
+              {{
+                t('CRM_AI_TEAM.CURATOR.DAILY_COST_BASIS', {
+                  count: daily.conversations_per_day,
+                  per: money(daily.per_conversation_cents),
+                })
+              }}
+            </p>
+            <p
+              class="m-0 text-xs break-words text-n-slate-11"
+              data-testid="ai-team-curator-last-round"
+            >
+              {{
+                daily.last_round
+                  ? t('CRM_AI_TEAM.CURATOR.LAST_ROUND', {
+                      amount: money(daily.last_round.cost_cents),
+                      count: daily.last_round.conversations,
+                      date: roundDate(daily.last_round.finished_at),
+                    })
+                  : t('CRM_AI_TEAM.CURATOR.NO_ROUND')
+              }}
+            </p>
+          </div>
           <p class="m-0 text-xs break-words text-n-slate-11">
             {{
               t('CRM_AI_TEAM.CURATOR.PENDING', {
@@ -605,7 +691,8 @@ defineExpose({
           <AiAuditCriteria :criteria="setup.criteria" @changed="loadSetup" />
           <AiAuditSettings
             :data="setup"
-            :daily-limit="hasPartner ? learning?.daily_limit || null : null"
+            :limit-from-curator="hasPartner"
+            :daily-limit="hasPartner ? (learning?.daily_limit ?? null) : null"
             @saved="onSetupSaved"
           />
         </template>

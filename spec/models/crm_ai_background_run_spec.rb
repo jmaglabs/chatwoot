@@ -60,9 +60,12 @@ RSpec.describe CrmAiBackgroundRun do
 
   it 'shows a run cut short long ago as an error' do
     stuck = create(:crm_ai_background_run, account: account, status: 'running', started_at: 7.hours.ago, finished_at: nil)
+    stuck.update_columns(updated_at: 7.hours.ago) # rubocop:disable Rails/SkipsModelValidations
     working = create(:crm_ai_background_run, account: account, status: 'running', started_at: 1.minute.ago, finished_at: nil)
+    # A long reading in batches saves each batch: it is still going.
+    long = create(:crm_ai_background_run, account: account, status: 'running', started_at: 7.hours.ago, finished_at: nil)
 
-    expect([stuck.display_status, working.display_status]).to eq(%w[error running])
+    expect([stuck.display_status, working.display_status, long.display_status]).to eq(%w[error running running])
     expect(stuck.duration_seconds).to be_nil
   end
 

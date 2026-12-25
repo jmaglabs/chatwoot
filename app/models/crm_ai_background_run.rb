@@ -19,7 +19,8 @@ class CrmAiBackgroundRun < ApplicationRecord
   STATUSES = %w[running ok error skipped].freeze
   KIND_FORMAT = /\A[a-z][a-z0-9_]{0,39}\z/
   CODE_FORMAT = /\A[a-z][a-z0-9_]{0,59}\z/
-  # A running row older than this was cut short (deploy, crash): shown as error.
+  # A running row not saved for this long was cut short (deploy, crash): shown as
+  # error. A run in batches saves after each one, so a long one stays running.
   STALE_AFTER = 6.hours
   THREAD_KEY = :crm_ai_background_run_id
 
@@ -40,18 +41,24 @@ class CrmAiBackgroundRun < ApplicationRecord
 
   def self.track(account:, kind:, run: nil)
     run ||= create!(account: account, kind: kind, status: 'running', started_at: Time.current)
-    previous = Thread.current[THREAD_KEY]
-    Thread.current[THREAD_KEY] = run.id
     begin
-      result = yield run
+      result = within(run) { yield run }
     rescue StandardError => e
       run.finish!(error: e)
       raise
-    ensure
-      Thread.current[THREAD_KEY] = previous
     end
     run.finish!
     result
+  end
+
+  # The AI calls made in the block are linked to the run, which stays running
+  # (a run in batches, finished by its last batch).
+  def self.within(run)
+    previous = Thread.current[THREAD_KEY]
+    Thread.current[THREAD_KEY] = run.id
+    yield
+  ensure
+    Thread.current[THREAD_KEY] = previous
   end
 
   def skip!(reason)
@@ -77,7 +84,7 @@ class CrmAiBackgroundRun < ApplicationRecord
   end
 
   def display_status
-    status == 'running' && started_at < STALE_AFTER.ago ? 'error' : status
+    status == 'running' && (updated_at || started_at) < STALE_AFTER.ago ? 'error' : status
   end
 
   private

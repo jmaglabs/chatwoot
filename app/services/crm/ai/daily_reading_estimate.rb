@@ -1,0 +1,51 @@
+# The cost of the daily reading of the Curador e Auditor, for its card, in US
+# dollar cents: how many conversations a day it reads (the average of the last
+# 30 days, in the account's time zone: conversations with a reply of a person,
+# once a day each; up to the daily limit, when there is one) times the cost of
+# reading one (Crm::Ai::SelfLearningEstimate). An estimate only.
+# last_round is what the last daily round really cost: the daily runs of the
+# Curador and of the audit started that day (also listed in Uso da IA).
+class Crm::Ai::DailyReadingEstimate
+  DAYS = 30
+  MONTH_DAYS = 30
+
+  def initialize(account, settings = CrmAiSetting.for(account))
+    @account = account
+    @settings = settings
+  end
+
+  def payload
+    average = average_per_day
+    count = [average, @settings.learning_daily_limit].compact.min
+    per_conversation = Crm::Ai::SelfLearningEstimate.new(@account).per_conversation_cents
+    { average_per_day: average, conversations_per_day: count, per_conversation_cents: per_conversation.round(4),
+      daily_cents: (per_conversation * count).round(4), monthly_cents: (per_conversation * count * MONTH_DAYS).round(2),
+      last_round: last_round }
+  end
+
+  def average_per_day
+    day = "DATE(messages.created_at AT TIME ZONE 'UTC' AT TIME ZONE #{Message.connection.quote(timezone)})"
+    pairs = Crm::Ai::SelfLearning.human_replies(@account, imported: false)
+                                 .joins(:conversation).where(conversations: { group_chat: false })
+                                 .where(created_at: DAYS.days.ago..).unscope(:order)
+                                 .select(Arel.sql("DISTINCT messages.conversation_id, #{day}"))
+    (Message.unscoped.from(pairs, :pairs).count / DAYS.to_f).ceil
+  end
+
+  private
+
+  def last_round
+    runs = CrmAiBackgroundRun.where(account_id: @account.id, kind: Crm::Ai::DailyReadingJob::KINDS)
+                             .where.not(finished_at: nil).where("details ? 'daily'")
+    latest = runs.maximum(:started_at)
+    return if latest.nil?
+
+    round = runs.where(started_at: (latest - 1.day)..latest)
+    { cost_cents: round.sum(:cost_cents).to_f.round(4), conversations: round.where(kind: Crm::Ai::SelfLearning::FEATURE).sum(:items_processed),
+      reviews: round.where(kind: Crm::Ai::DailyAudit::FEATURE).sum(:items_processed), finished_at: round.maximum(:finished_at) }
+  end
+
+  def timezone
+    ActiveSupport::TimeZone[Crm::Ai::Budget.timezone_for(@account)].tzinfo.name
+  end
+end

@@ -12,10 +12,13 @@
 # puts it in the knowledge base, in the company memory or in the contact's memory.
 #
 #   Crm::Ai::SelfLearning.new(account).perform # => suggestions created (daily run)
+#   Crm::Ai::SelfLearning.new(account, now: run_start).perform(run: run, batch: 10) # one batch
 #   Crm::Ai::SelfLearning.new(account).learn(conversation) # => one conversation, on demand
 #
-# The daily run is off unless the Curador is on and on "Uma vez por dia"; it reads the
-# resolved conversations since the last run, up to the daily limit of the account.
+# The daily run is off unless the Curador is on and on "Uma vez por dia"; it reads every
+# conversation with activity since the last run ("Todas as conversas do dia"), or up to
+# the daily limit the administrator chose. With batch:, it reads that many and says
+# whether more are left (more?): Crm::Ai::SelfLearningBatchJob goes on from there.
 # Calls go through Crm::Ai::Client (feature 'self_learning'), so the AI switch, budget and
 # provider checks apply; a blocked call stops the run and the next one
 # continues from the same conversation. Each conversation uses the provider of
@@ -29,6 +32,7 @@
 # each conversation is read once for both parts.
 class Crm::Ai::SelfLearning
   include Crm::Ai::SelfLearningAudit
+  include Crm::Ai::SelfLearningBatch
   include Crm::Ai::SelfLearningTeam
 
   FEATURE = 'self_learning'.freeze
@@ -53,6 +57,7 @@ class Crm::Ai::SelfLearning
   def initialize(account, now: Time.current)
     @account = account
     @now = now
+    @more = false
   end
 
   # Outcome of learn: :ok (read), :skipped (not read, try the next one) or :stop
@@ -72,15 +77,17 @@ class Crm::Ai::SelfLearning
   end
 
   # run (CrmAiBackgroundRun, optional) gets the counts shown in Uso da IA >
-  # Em segundo plano: conversations read and suggestions of each kind.
-  def perform(run: nil)
+  # Em segundo plano: conversations read and suggestions of each kind, added
+  # batch after batch. A daily limit counts what the run already read.
+  def perform(run: nil, batch: nil)
     @run = run
+    @batch = batch
     reason = skip_reason
     return 0.tap { @run&.skip!(reason) } if reason
 
     read, created, cursor = read_candidates
     settings.update!(self_learning_checked_until: next_cursor(cursor))
-    @run&.assign_attributes(items_processed: read, items_created: created)
+    @run&.assign_attributes(items_processed: @run.items_processed + read, items_created: @run.items_created + created)
     created
   end
 
@@ -91,7 +98,7 @@ class Crm::Ai::SelfLearning
 
     result = analyze(conversation)
     return Outcome.new(:stop, 0, result.problem) if result.account_blocked?
-    return Outcome.new(:skipped, 0, result.problem) unless result.ok? || result.error_code == 'empty_conversation'
+    return Outcome.new(:skipped, 0, result.problem) unless read?(result)
 
     remember(conversation)
     Outcome.new(:ok, result.ok? ? store(conversation, result.content) + rate(result) : 0, nil)
@@ -106,12 +113,14 @@ class Crm::Ai::SelfLearning
   # [conversations read, suggestions created, where the next run starts].
   def read_candidates
     read = created = 0
+    return [0, 0, since] if take&.<= 0
+
     candidates.each do |conversation|
       result = next_result(conversation, read)
       return [read, created, conversation.updated_at - 1.second] if result.nil?
 
       read += 1
-      remember(conversation) if result.ok? || result.error_code == 'empty_conversation'
+      remember(conversation) if read?(result)
       created += store(conversation, result.content) + rate(result) if result.ok?
     end
     [read, created, @now]
@@ -136,18 +145,25 @@ class Crm::Ai::SelfLearning
     Crm::Ai::Client.account_blocked_reason(@account)&.to_s
   end
 
-  # Resolved conversations with at least one public reply written by a
-  # person since the last run, oldest first, skipping the ones that already
-  # gave a suggestion (instruction suggestions, from Crm::Ai::InstructionCoach,
-  # do not count) and the ones read since their last activity.
+  def since
+    @since ||= settings.self_learning_checked_until || (@now - FIRST_LOOKBACK)
+  end
+
+  # Conversations (open or resolved) with at least one public reply written
+  # by a person, changed since the last run, oldest first, skipping the ones
+  # that already gave a suggestion (instruction suggestions, from
+  # Crm::Ai::InstructionCoach, do not count) and the ones read since their
+  # last activity: a run cut short goes on from where it was.
   def candidates
-    since = settings.self_learning_checked_until || (@now - FIRST_LOOKBACK)
-    @candidates ||= @account.conversations.resolved.where(group_chat: false)
-                            .where(updated_at: since..@now)
-                            .where(id: self.class.human_replies(@account, imported: false).select(:conversation_id))
-                            .where.not(id: suggested_conversation_ids)
-                            .where.not(id: CrmAiLearningRead.unchanged_conversation_ids(@account))
-                            .reorder(:updated_at, :id).limit(daily_limit).to_a
+    @candidates ||= begin
+      scope = @account.conversations.where(group_chat: false)
+                      .where(updated_at: since..@now)
+                      .where(id: self.class.human_replies(@account, imported: false).select(:conversation_id))
+                      .where.not(id: suggested_conversation_ids)
+                      .where.not(id: CrmAiLearningRead.unchanged_conversation_ids(@account))
+                      .reorder(:updated_at, :id)
+      (take ? scope.limit(take) : scope).to_a
+    end
   end
 
   def suggested_conversation_ids
@@ -155,19 +171,13 @@ class Crm::Ai::SelfLearning
                           .select(:source_conversation_id)
   end
 
-  def daily_limit
-    settings.learning_daily_limit
-  end
-
-  # A full batch means there may be more: the next run starts after the last one.
-  def next_cursor(cursor)
-    return cursor if cursor < @now
-    return candidates.last.updated_at if candidates.size >= daily_limit
-
-    @now
+  # Read, with an answer or with nothing to read: not read again until it changes.
+  def read?(result)
+    result.ok? || result.error_code == 'empty_conversation'
   end
 
   def remember(conversation)
+    @remembered = @remembered.to_i + 1
     CrmAiLearningRead.mark!(conversation, last_message_id: conversation.messages.maximum(:id))
   end
 

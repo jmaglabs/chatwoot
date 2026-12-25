@@ -69,17 +69,68 @@ RSpec.describe Crm::Ai::SelfLearning do
     expect(client).not_to have_received(:chat)
   end
 
-  it 'reads only resolved conversations with a reply written by a person, once' do
+  it 'reads the conversations of the day with a reply written by a person, open or resolved, once' do
     resolved_conversation(human_reply: false)
     open_conversation = resolved_conversation
     open_conversation.update_columns(status: Conversation.statuses[:open]) # rubocop:disable Rails/SkipsModelValidations
     done = resolved_conversation
     create(:crm_knowledge_suggestion, account: account, source_conversation: done)
-    allow(client).to receive(:chat)
+    allow(client).to receive(:chat).and_return(answer)
 
     described_class.new(account, now: now).perform
+    described_class.new(account, now: now + 1.minute).perform
 
-    expect(client).not_to have_received(:chat)
+    expect(client).to have_received(:chat).once
+    expect(Crm::Ai::Client).to have_received(:new).with(account: account, feature: 'self_learning', conversation: open_conversation)
+  end
+
+  it 'reads all the conversations of the day in batches when there is no daily limit' do
+    setting.update!(self_learning_daily_limit: nil)
+    conversations = Array.new(5) { |index| resolved_conversation(at: now - (5 - index).minutes) }
+    allow(client).to receive(:chat).and_return(answer)
+    run = CrmAiBackgroundRun.create!(account: account, kind: 'self_learning', status: 'running', started_at: now)
+
+    rounds = 0
+    loop do
+      rounds += 1
+      reader = described_class.new(account, now: now)
+      reader.perform(run: run, batch: 2)
+      break unless reader.more?
+    end
+
+    expect(rounds).to eq(3)
+    expect(run.items_processed).to eq(5)
+    expect(CrmAiLearningRead.where(conversation_id: conversations.map(&:id)).count).to eq(5)
+    expect(setting.reload.self_learning_checked_until).to eq(now)
+  end
+
+  it 'stops a run at the daily limit chosen, counting the batches already read' do
+    setting.update!(self_learning_daily_limit: 3)
+    Array.new(5) { |index| resolved_conversation(at: now - (5 - index).minutes) }
+    allow(client).to receive(:chat).and_return(answer)
+    run = CrmAiBackgroundRun.create!(account: account, kind: 'self_learning', status: 'running', started_at: now)
+
+    first = described_class.new(account, now: now)
+    first.perform(run: run, batch: 2)
+    second = described_class.new(account, now: now)
+    second.perform(run: run, batch: 2)
+
+    expect([first.more?, second.more?]).to eq([true, false])
+    expect(run.items_processed).to eq(3)
+    expect(client).to have_received(:chat).exactly(3).times
+  end
+
+  it 'does not loop on a batch whose conversations all failed' do
+    setting.update!(self_learning_daily_limit: nil)
+    Array.new(2) { resolved_conversation(at: now - 3.hours) }
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('provider_error', usage: nil))
+    run = CrmAiBackgroundRun.create!(account: account, kind: 'self_learning', status: 'running', started_at: now)
+    setting.update!(self_learning_checked_until: now - 3.hours)
+
+    reader = described_class.new(account, now: now)
+    reader.perform(run: run, batch: 2)
+
+    expect(reader).not_to be_more
   end
 
   it 'never reads a WhatsApp group' do

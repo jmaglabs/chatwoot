@@ -718,6 +718,72 @@ describe('AiTeamSettingsPage', () => {
     expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
   });
 
+  it('reads all the conversations of the day unless a limit is chosen', async () => {
+    const daily = {
+      average_per_day: 120,
+      conversations_per_day: 120,
+      per_conversation_cents: 1.24,
+      daily_cents: 148.8,
+      monthly_cents: 4464,
+      last_round: {
+        cost_cents: 150.2,
+        conversations: 118,
+        reviews: 0,
+        finished_at: '2026-12-25T03:10:00Z',
+      },
+    };
+    withAgents([
+      curator({
+        learning: { ...curator().learning, daily_limit: null, daily },
+      }),
+    ]);
+    route.query = { configurar: 'curator' };
+    AiTeamAgentsAPI.update.mockResolvedValue({ data: curator() });
+    const wrapper = await mountPage();
+    const dialog = wrapper.get('[data-testid="dialog"]');
+    const field = () =>
+      dialog.get('[data-testid="ai-team-curator-daily-limit"]');
+    expect(
+      dialog.get('[data-testid="ai-team-curator-daily-all"]').element.checked
+    ).toBe(true);
+    expect(field().attributes('disabled')).toBeDefined();
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+    const cost = dialog
+      .get('[data-testid="ai-team-curator-daily-cost"]')
+      .text();
+    expect(cost).toContain('120');
+    expect(cost).toContain('118');
+
+    await dialog
+      .get('[data-testid="ai-team-curator-daily-max"]')
+      .setValue(true);
+    await field().setValue(30);
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('curator', {
+      learning_daily_limit: 30,
+    });
+  });
+
+  it('turns a saved limit into all the conversations of the day', async () => {
+    withAgents([curator()]);
+    route.query = { configurar: 'curator' };
+    AiTeamAgentsAPI.update.mockResolvedValue({ data: curator() });
+    const wrapper = await mountPage();
+    const dialog = wrapper.get('[data-testid="dialog"]');
+    expect(
+      dialog.get('[data-testid="ai-team-curator-daily-max"]').element.checked
+    ).toBe(true);
+    await dialog
+      .get('[data-testid="ai-team-curator-daily-all"]')
+      .setValue(true);
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('curator', {
+      learning_daily_limit: null,
+    });
+  });
+
   it('warns in the dialog when the Curador is off', async () => {
     withAgents([curator({ enabled: false })]);
     route.query = { configurar: 'curator' };

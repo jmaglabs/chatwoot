@@ -99,8 +99,11 @@ const partSwitchLabel = agent =>
 const instructionsSummary = agent => {
   // The Curador: how often it reads instead of its (fixed) instructions.
   if (isCurator(agent) && agent.learning) {
-    return agent.learning.schedule === 'on_demand'
-      ? t('CRM_AI_TEAM.CURATOR.SUMMARY_ON_DEMAND')
+    if (agent.learning.schedule === 'on_demand') {
+      return t('CRM_AI_TEAM.CURATOR.SUMMARY_ON_DEMAND');
+    }
+    return agent.learning.daily_limit == null
+      ? t('CRM_AI_TEAM.CURATOR.SUMMARY_DAILY_ALL')
       : t('CRM_AI_TEAM.CURATOR.SUMMARY_DAILY', {
           count: agent.learning.daily_limit,
         });

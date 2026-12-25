@@ -63,7 +63,8 @@ module CrmAiTeamJson
                   pending: CrmKnowledgeSuggestion.where(account_id: agent.account_id).pending.count,
                   max_pending: CrmKnowledgeSuggestion::MAX_PENDING,
                   running: Crm::Ai::SelfLearningRequest.running?(agent.account),
-                  last_run: Crm::Ai::SelfLearningRequest.run_json(Crm::Ai::SelfLearningRequest.latest(agent.account)) } }
+                  last_run: Crm::Ai::SelfLearningRequest.run_json(Crm::Ai::SelfLearningRequest.latest(agent.account)),
+                  daily: Crm::Ai::DailyReadingEstimate.new(agent.account, settings).payload } }
   end
 
   def ai_team_schedule_json(schedule)

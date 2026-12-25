@@ -22,8 +22,6 @@ class Crm::Ai::AuditSubjects
   MISSED_STATUSES = %w[missed rejected].freeze
   HISTORY_LIMIT = 40
   MESSAGE_CHARS = 600
-  MAX_CONVERSATIONS = 500
-  MAX_CALLS = 200
 
   def initialize(account, setting, date, only: nil, follow_setting: false)
     @account = account
@@ -37,19 +35,20 @@ class Crm::Ai::AuditSubjects
     @range ||= ActiveSupport::TimeZone[Crm::Ai::Budget.timezone_for(@account)].local(@date.year, @date.month, @date.day).all_day
   end
 
-  # Lazy: the audit stops reading at its daily limit.
+  # Lazy and without a ceiling: the audit stops at its batch or its daily limit,
+  # and the next batch starts again from what has no review yet.
   def conversations
     scope = @account.conversations.where(id: day_replies.select(:conversation_id))
                     .where.not(id: reviewed_ids(Conversation.name))
     scope = scope.where(id: @only) if @only
     scope = scope.where(inbox_id: @setting.inbox_ids) if !picked? && @setting.inbox_ids.present?
-    scope.reorder(:id).limit(MAX_CONVERSATIONS).each.lazy.filter_map { |conversation| conversation_subject(conversation) }
+    scope.find_each.lazy.filter_map { |conversation| conversation_subject(conversation) }
   end
 
   def calls
     return [] unless @only.nil? && @setting.include_calls? && @setting.rates_humans?
 
-    CALL_MODELS.flat_map { |model| day_calls(model).to_a }.first(MAX_CALLS).map { |call| call_subject(call) }
+    CALL_MODELS.lazy.flat_map { |model| day_calls(model).find_each.lazy }.map { |call| call_subject(call) }
   end
 
   private
@@ -115,7 +114,7 @@ class Crm::Ai::AuditSubjects
     scope = model.where(account_id: @account.id, created_at: range).where.not(status: model::LIVE_STATUSES)
                  .where.not(id: reviewed_ids(model.name))
     scope = scope.where(inbox_id: @setting.inbox_ids) if @setting.inbox_ids.present?
-    scope.order(:id).limit(MAX_CALLS)
+    scope
   end
 
   def call_subject(call)

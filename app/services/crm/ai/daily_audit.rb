@@ -8,10 +8,13 @@
 #   Crm::Ai::DailyAudit.new(account, date: Date.yesterday).perform # => reviews saved
 #
 # Off unless the account turned the audit on. Calls go through Crm::Ai::Client
-# (feature 'daily_audit'), so the AI switch, budget and provider checks apply,
-# and at most daily_limit conversations or transcripts are read a day. A call
+# (feature 'daily_audit'), so the AI switch, budget and provider checks apply.
+# Every conversation and transcript of the day is read ("Todas as conversas do
+# dia"), or at most daily_limit when the administrator chose a limit. A call
 # without a transcript costs nothing: only its data is saved. A blocked account
 # stops the run; the next run of the same day continues where it stopped.
+# With batch:, at most that many are read and more? says whether the day has
+# more (Crm::Ai::DailyReadingJob goes on from there: what was rated is skipped).
 #
 # only: conversation ids an administrator asked to rate now (Auditoria da IA >
 # Conversas, see Crm::Ai::AuditConversationsJob). It runs with the audit off
@@ -35,13 +38,15 @@ class Crm::Ai::DailyAudit
     @date = date
     @now = now
     @only = only&.map(&:to_i)
+    @more = false
   end
 
   # run (CrmAiBackgroundRun, optional) gets the counts shown in Uso da IA >
   # Em segundo plano: what was rated and the suggestions created (added to
   # what the run already counted, so one run may rate several days).
-  def perform(run: nil)
+  def perform(run: nil, batch: nil)
     @run = run
+    @batch = batch
     @calls = @saved = @suggested = 0
     reason = skip_reason
     return 0.tap { stop!(reason) } if reason
@@ -65,6 +70,11 @@ class Crm::Ai::DailyAudit
   # account or the limit): a run of several days stops too.
   def stopped?
     @stopped == true
+  end
+
+  # After a batch: whether the day still has conversations or calls to rate.
+  def more?
+    @more
   end
 
   private
@@ -102,12 +112,12 @@ class Crm::Ai::DailyAudit
     Crm::Ai::Client.account_blocked_reason(@account)&.to_s
   end
 
-  # false when the run stopped (daily limit or a blocked account).
+  # false when the run stopped (daily limit or a blocked account) or the batch is done.
   def rate_all(list)
     list.each do |subject|
       next if rate(subject)
 
-      @stopped = true
+      @stopped = true unless @more
       return false
     end
     true
@@ -115,7 +125,7 @@ class Crm::Ai::DailyAudit
 
   def rate(subject)
     return save_call_data(subject) if subject.lines.blank?
-    return false if @calls >= limit
+    return false unless room?
 
     @calls += 1
     learning = learning_for(subject)
@@ -127,8 +137,29 @@ class Crm::Ai::DailyAudit
     true
   end
 
+  # false at the end of the batch (the next one goes on from this subject) or at the daily limit.
+  def room?
+    return pause if @batch && @calls >= @batch
+
+    !(limit && @calls + earlier_calls >= limit)
+  end
+
+  # The batch is done: the next one goes on from this subject.
+  def pause
+    @more = true
+    false
+  end
+
+  # nil: every conversation of the day.
   def limit
     @only ? @only.size : setting.daily_limit
+  end
+
+  # The AI calls of the earlier batches of this daily run (they count for its daily limit).
+  def earlier_calls
+    return 0 if @only || @run.nil? || !@run.persisted?
+
+    @earlier_calls ||= @run.usages.where.not(status: CrmAiUsage::BLOCKED_STATUSES).count
   end
 
   def ask(subject, learning)
