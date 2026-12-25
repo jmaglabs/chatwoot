@@ -306,10 +306,10 @@
         "ERROR": "A rodada terminou com erro, e podem ter ficado conversas do dia sem ler."
       },
       "DAILY_COST": "Custo estimado: cerca de {amount} por dia ({month} por mês)",
-      "DAILY_COST_BASIS": "Média de {count} conversas por dia nos últimos 30 dias, cerca de {per} cada. Cada conversa é lida uma vez por dia, mesmo com as três partes ligadas.",
-      "LAST_ROUND": "Última rodada diária: {amount}, {count} conversas lidas ({date})",
+      "DAILY_COST_BASIS": "Considera 0 conversas por dia (média dos últimos 30 dias, até o limite escolhido), cerca de {per} cada. Cada conversa é lida uma vez por dia, mesmo com Aprender e Avaliar ligados. | Considera 1 conversa por dia (média dos últimos 30 dias, até o limite escolhido), cerca de {per} cada. Cada conversa é lida uma vez por dia, mesmo com Aprender e Avaliar ligados. | Considera {count} conversas por dia (média dos últimos 30 dias, até o limite escolhido), cerca de {per} cada. Cada conversa é lida uma vez por dia, mesmo com Aprender e Avaliar ligados.",
+      "LAST_ROUND": "Última rodada diária: {amount}, 0 conversas lidas ({date}) | Última rodada diária: {amount}, 1 conversa lida ({date}) | Última rodada diária: {amount}, {count} conversas lidas ({date})",
       "NO_ROUND": "Ainda não houve rodada diária.",
-      "SUMMARY_DAILY": "Todo dia, até {count} conversas",
+      "SUMMARY_DAILY": "Todo dia, até {count} conversas | Todo dia, até 1 conversa | Todo dia, até {count} conversas",
       "SUMMARY_DAILY_ALL": "Todo dia, todas as conversas do dia",
       "SUMMARY_ON_DEMAND": "Só quando pedir",
       "LEARN": "Aprender",

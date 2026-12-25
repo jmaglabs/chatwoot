@@ -306,10 +306,10 @@
         "ERROR": "The round ended with an error, and conversations of the day may have been left out."
       },
       "DAILY_COST": "Estimated cost: about {amount} a day ({month} a month)",
-      "DAILY_COST_BASIS": "Average of {count} conversations a day in the last 30 days, at about {per} each. Each conversation is read once a day, even with the three parts on.",
-      "LAST_ROUND": "Last daily round: {amount}, {count} conversations read ({date})",
+      "DAILY_COST_BASIS": "Assumes 0 conversations a day (average of the last 30 days, up to the chosen limit), at about {per} each. Each conversation is read once a day, even with both Learn and Evaluate on. | Assumes 1 conversation a day (average of the last 30 days, up to the chosen limit), at about {per} each. Each conversation is read once a day, even with both Learn and Evaluate on. | Assumes {count} conversations a day (average of the last 30 days, up to the chosen limit), at about {per} each. Each conversation is read once a day, even with both Learn and Evaluate on.",
+      "LAST_ROUND": "Last daily round: {amount}, 0 conversations read ({date}) | Last daily round: {amount}, 1 conversation read ({date}) | Last daily round: {amount}, {count} conversations read ({date})",
       "NO_ROUND": "No daily round yet.",
-      "SUMMARY_DAILY": "Every day, up to {count} conversations",
+      "SUMMARY_DAILY": "Every day, up to {count} conversations | Every day, up to 1 conversation | Every day, up to {count} conversations",
       "SUMMARY_DAILY_ALL": "Every day, all the conversations of the day",
       "SUMMARY_ON_DEMAND": "Only when asked",
       "LEARN": "Learn",
