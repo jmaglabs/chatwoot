@@ -116,6 +116,13 @@ RSpec.describe InboxHistoryImport::Importer do
       expect(first.source_id).to eq('wamid.TESTE1')
     end
 
+    it 'counts each ad conversation on the ads page with the original date' do
+      first = imported.first
+      expect(CrmAdClick.find_by(message_id: first.id)).to have_attributes(contact_id: conversation.contact_id, clicked_at: first.created_at)
+      expect(CrmAd.find_by(account_id: account.id, source_id: '120000000000').clicks_count).to eq(2)
+      expect(stats).to include(ad_messages: 2, ad_clicks_created: 2, ads_created: 1, ad_failed: 0)
+    end
+
     it 'writes events as activity and the agent reply with status, quote and file' do
       event = imported[1]
       photo = imported[2]
