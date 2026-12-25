@@ -27,12 +27,13 @@ RSpec.describe Crm::AiTeam::Catalog do
     expect(CrmAiTeamAgent::KINDS.filter_map { |kind| described_class.merged_into(kind) }).to eq(%w[curator curator])
   end
 
-  it 'lets the Treinador answer in the Central as the Curador, with no switch of its own' do
+  it 'lets the Treinador answer in the Central as the Curador' do
     expect(described_class.chat?('trainer')).to be(false)
-    expect(described_class.chat_host('trainer')).to eq('curator')
-    expect(described_class.chat_host('analyst')).to eq('analyst')
-    expect(described_class.chat_parts('curator')).to eq(%w[trainer])
-    expect(described_class.chat_parts('analyst')).to eq([])
+    expect(%w[trainer analyst].map { |kind| described_class.chat_host(kind) }).to eq(%w[curator analyst])
+    expect(%w[curator analyst].map { |kind| described_class.chat_parts(kind) }).to eq([%w[trainer], []])
+  end
+
+  it 'gives the Treinador no switch of its own' do
     expect(described_class.answers?('trainer')).to be(true)
     expect(described_class.answers?('auditor')).to be(false)
     expect(CrmAiTeamAgent::KINDS.reject { |kind| described_class.own_switch?(kind) }).to eq(%w[trainer])
