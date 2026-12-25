@@ -239,10 +239,7 @@ const save = async () => {
     return;
   isSaving.value = true;
   try {
-    const { data } = await AiTeamAgentsAPI.update(
-      kind.value,
-      allChanges.value
-    );
+    const { data } = await AiTeamAgentsAPI.update(kind.value, allChanges.value);
     emit('saved', data);
     useAlert(t('CRM_AI_TEAM.SETTINGS.SAVED'));
     dialog.value?.close();

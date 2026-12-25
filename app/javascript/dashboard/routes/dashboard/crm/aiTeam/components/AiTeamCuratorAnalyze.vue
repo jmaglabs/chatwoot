@@ -97,7 +97,8 @@ const load = async ({ quiet = false } = {}) => {
     if (request !== lastLoad) return;
     data.value = payload;
     // While a reading runs, its progress is read again.
-    if (payload.running) timer = setTimeout(() => load({ quiet: true }), POLL_MS);
+    if (payload.running)
+      timer = setTimeout(() => load({ quiet: true }), POLL_MS);
   } catch (error) {
     if (request === lastLoad && !quiet) hasError.value = true;
   } finally {
@@ -133,7 +134,11 @@ const start = async () => {
     });
     confirming.value = false;
     useAlert(
-      t('CRM_AI_TEAM.CURATOR.STARTED', { count: payload.queued }, payload.queued)
+      t(
+        'CRM_AI_TEAM.CURATOR.STARTED',
+        { count: payload.queued },
+        payload.queued
+      )
     );
     emit('started', payload);
     load({ quiet: true });
@@ -154,9 +159,7 @@ const start = async () => {
   }
 };
 
-const suggestionsRoute = computed(() =>
-  accountScopedRoute('crm_ai_knowledge')
-);
+const suggestionsRoute = computed(() => accountScopedRoute('crm_ai_knowledge'));
 
 load();
 onBeforeUnmount(stopPolling);
