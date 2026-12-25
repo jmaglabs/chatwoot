@@ -33,17 +33,16 @@ RSpec.describe Crm::AiTeam::Agents::Curator do
   end
 
   it 'starts a cheap reading at once, in the background, and says the cost' do
-    conversation = learning_conversation(account, at: 1.day.ago, inbox: sales)
+    learning_conversation(account, at: 1.day.ago, inbox: sales)
 
     reply = nil
-    expect { reply = ask('Analise as conversas recentes') }.to have_enqueued_job(Crm::Ai::SelfLearningRequestJob)
+    expect { reply = ask('Analise as conversas recentes') }.to have_enqueued_job(Crm::Ai::DailyReadingJob)
 
     run = CrmAiBackgroundRun.last
     expect(reply.content).to include('Comecei a ler 1 conversa (os últimos 7 dias)')
-    expect(reply.content).to include('US$ 0,01').and include('Eu só sugiro')
+    expect(reply.content).to include('US$ 0,01').and include('eu paro sozinho').and include('Eu só sugiro')
     expect(reply.actions.first).to include(type: 'learning_run', run_id: run.id, state: 'running')
     expect(reply.payload).to include(run_id: run.id, count: 1)
-    expect(enqueued_jobs.last['arguments'].last).to eq([conversation.id])
   end
 
   it 'proposes a reading above the amount of confirmation and starts it when approved' do
@@ -67,22 +66,36 @@ RSpec.describe Crm::AiTeam::Agents::Curator do
     learning_conversation(account, at: 1.day.ago, inbox: sales)
     setting.update!(self_learning_confirm_cents: 0)
     activity = CrmAiTeamActivity.find(central_ask('Analise as conversas recentes').actions.first['activity_id'])
-    Crm::Ai::SelfLearningRequest.start!(account, [1])
+    Crm::Ai::SelfLearningRequest.start!(account, Crm::Ai::SelfLearningTargets.new(account))
 
     decision = Crm::AiTeam::Decision.new(activity, admin.account_users.find_by(account: account))
     expect { Crm::AiTeam.in_account_language(account) { decision.approve! } }
       .to raise_error(Crm::AiTeam::Decision::Failed, /leitura em andamento/)
   end
 
-  it 'reads the whole history, a year, and an inbox by number' do
-    old = learning_conversation(account, at: 200.days.ago, inbox: sales)
+  it 'does not read the whole history or a year, and says how to ask for a period' do
+    learning_conversation(account, at: 200.days.ago, inbox: sales)
+
+    ['Aprenda com todo o histórico', 'Leia todas as conversas', 'Aprenda com as conversas do último ano'].each do |text|
+      expect(ask(text).content).to include('Não leio o histórico inteiro de uma vez'), text
+    end
+    expect(CrmAiBackgroundRun.count).to eq(0)
+  end
+
+  it 'reads all the conversations of a period, and an inbox by number' do
+    learning_conversation(account, at: 20.days.ago, inbox: sales)
 
     expect(ask('Analise as conversas recentes').content).to include('Não há conversas novas')
-    expect(ask('Aprenda com as conversas do último ano').content).to include('os últimos 365 dias')
-    CrmAiBackgroundRun.delete_all
-    reply = ask("Aprenda com todo o histórico da caixa #{sales.id}")
-    expect(reply.content).to include('(todo o histórico, caixa [TESTE] Vendas)')
-    expect(enqueued_jobs.last['arguments'].last).to eq([old.id])
+    reply = ask("Leia todas as conversas dos últimos 30 dias da caixa #{sales.id}")
+    expect(reply.content).to include('Comecei a ler 1 conversa').and include('caixa [TESTE] Vendas)')
+    expect(CrmAiBackgroundRun.last.details).to include('inbox_id' => sales.id, 'requested' => 1)
+  end
+
+  it 'says when the daily round is the one reading' do
+    learning_conversation(account, at: 1.day.ago, inbox: sales)
+    Crm::Ai::DailyReadingJob.start!(account, 'self_learning')
+
+    expect(ask('Analise as conversas recentes').content).to include('A rodada diária está lendo')
   end
 
   it 'lists the inboxes when the one named does not exist' do
@@ -97,8 +110,8 @@ RSpec.describe Crm::AiTeam::Agents::Curator do
     allow(Crm::Ai::Client).to receive(:account_blocked_reason).and_return(:over_budget)
     expect(ask('Analise as conversas recentes')).to have_attributes(status: 'blocked', error_code: 'over_budget')
 
-    Crm::Ai::SelfLearningRequest.start!(account, [1, 2])
-    expect(ask('Analise as conversas recentes').content).to include('Já estou lendo conversas (0 de 2)')
+    Crm::Ai::SelfLearningRequest.start!(account, Crm::Ai::SelfLearningTargets.new(account))
+    expect(ask('Analise as conversas recentes').content).to include('Já estou lendo conversas (0 de 1)')
   end
 
   it 'tells how it is going' do

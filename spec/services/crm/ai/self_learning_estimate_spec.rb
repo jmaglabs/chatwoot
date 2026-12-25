@@ -12,7 +12,7 @@ RSpec.describe Crm::Ai::SelfLearningEstimate do
 
     payload = described_class.new(account).payload(100)
 
-    expect(payload).to include(count: 100, basis: 'history', per_conversation_cents: 0.3, total_cents: 30.0, confirm_cents: 100,
+    expect(payload).to include(count: 100, basis: 'history', per_conversation_cents: 0.3, total_cents: 30.0, cap_cents: 39.0, confirm_cents: 100,
                                needs_confirmation: false, over_budget: false)
     expect(payload[:remaining_cents]).to be_within(0.01).of(10_000 - 18.6) # what the four calls spent this month
   end

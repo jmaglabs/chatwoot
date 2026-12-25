@@ -22,6 +22,16 @@ class CrmAiBackgroundRun < ApplicationRecord
   # A running row not saved for this long was cut short (deploy, crash): shown as
   # error. A run in batches saves after each one, so a long one stays running.
   STALE_AFTER = 6.hours
+  # Why a run ended early (stopped_code) and what it saved (error: its status; stop!: these details).
+  STOPPED = {
+    'error' => [],
+    'budget' => %w[stopped_over_budget stopped_blocked_budget],
+    'disabled' => %w[stopped_disabled stopped_blocked_disabled],
+    'provider' => %w[stopped_provider_missing stopped_blocked_provider],
+    'cost_cap' => %w[stopped_cost_cap],
+    'off' => %w[stopped_off],
+    'daily_limit' => %w[stopped_daily_limit]
+  }.freeze
   THREAD_KEY = :crm_ai_background_run_id
 
   belongs_to :account
@@ -71,6 +81,13 @@ class CrmAiBackgroundRun < ApplicationRecord
     reason = reason.to_s.presence || 'blocked'
     skip!(reason) if items_processed.zero? && reason != 'daily_limit'
     details.merge!('stopped' => 1, "stopped_#{reason}" => 1)
+  end
+
+  # The reason the screens show for a run that ended early (nil: it did all).
+  def stopped_code
+    return 'error' if display_status == 'error'
+
+    STOPPED.find { |_code, keys| keys.intersect?(details.keys) }&.first
   end
 
   # Detail counters (integers only), e.g. add_detail(:knowledge, 2).

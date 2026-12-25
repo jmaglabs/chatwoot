@@ -17,53 +17,72 @@ RSpec.describe 'CRM knowledge learning API', type: :request do
     allow(Crm::Ai::Pricing).to receive(:cost_cents).and_return(0.5)
   end
 
-  it 'estimates a reading of the period and inbox' do
+  def estimate(**params)
+    get path, params: params, headers: admin.create_new_auth_token
+    response.parsed_body
+  end
+
+  def start(**params)
+    post path, params: { period: '7', confirmed: true }.merge(params), headers: admin.create_new_auth_token, as: :json
+    response.parsed_body
+  end
+
+  it 'estimates a reading of the period and inbox, the last 30 days by default' do
     learning_conversation(account, at: 1.day.ago, inbox: inbox)
+    learning_conversation(account, at: 20.days.ago, inbox: inbox)
     learning_conversation(account, at: 60.days.ago, inbox: inbox)
 
-    get path, params: { period: '7', inbox_id: inbox.id }, headers: admin.create_new_auth_token
-
+    expect(estimate(period: '7', inbox_id: inbox.id)).to include('count' => 1, 'available' => 1, 'total_cents' => 0.5, 'cap_cents' => 0.65,
+                                                                 'enabled' => true, 'running' => false)
     expect(response).to have_http_status(:ok)
-    expect(response.parsed_body).to include('count' => 1, 'available' => 1, 'total_cents' => 0.5, 'needs_confirmation' => false,
-                                            'enabled' => true, 'running' => false, 'limit' => 500)
+    expect(estimate['count']).to eq(2)
+    expect(estimate(period: '90')['count']).to eq(3)
+    expect(estimate(period: '90', max: 2)).to include('count' => 2, 'available' => 3, 'total_cents' => 1.0)
+    expect(estimate(period: 'custom', from: 65.days.ago.to_date.iso8601, to: 50.days.ago.to_date.iso8601)['count']).to eq(1)
+    expect(CrmAiBackgroundRun.count).to eq(0)
+  end
 
-    get path, params: { period: 'all' }, headers: admin.create_new_auth_token
-    expect(response.parsed_body['count']).to eq(2)
-
-    get path, params: { inbox_id: 0 }, headers: admin.create_new_auth_token
-    expect(response.parsed_body).to eq('error' => 'inbox_not_found')
+  it 'refuses a period, a maximum or an inbox that is not valid' do
+    expect(estimate(period: 'all')).to eq('error' => 'invalid_period')
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(estimate(period: 'custom', from: '2026-12-10')).to eq('error' => 'invalid_period')
+    expect(estimate(max: '0')).to eq('error' => 'invalid_max')
+    expect(estimate(max: '1.5')).to eq('error' => 'invalid_max')
+    expect(estimate(inbox_id: 0)).to eq('error' => 'inbox_not_found')
+    expect(estimate(inbox_id: create(:inbox).id)).to eq('error' => 'inbox_not_found')
   end
 
   it 'starts a reading and logs who asked, once at a time' do
-    conversation = learning_conversation(account, at: 1.day.ago, inbox: inbox)
+    learning_conversation(account, at: 1.day.ago, inbox: inbox)
 
-    expect { post path, params: { period: '7' }, headers: admin.create_new_auth_token, as: :json }
-      .to have_enqueued_job(Crm::Ai::SelfLearningRequestJob)
+    expect { start }.to have_enqueued_job(Crm::Ai::DailyReadingJob)
 
     expect(response).to have_http_status(:ok)
     run = CrmAiBackgroundRun.last
     expect(response.parsed_body).to include('queued' => 1, 'run_id' => run.id)
-    expect(enqueued_jobs.last['arguments'].last).to eq([conversation.id])
+    expect(run.details).to include('on_demand' => 1, 'requested' => 1, 'cap_cents' => 0.65)
     expect(CrmAiTeamActivity.last).to have_attributes(agent_kind: 'curator', user_id: admin.id)
 
-    post path, params: { period: '7' }, headers: admin.create_new_auth_token, as: :json
+    expect(start).to include('error' => 'running', 'running' => true)
     expect(response).to have_http_status(:conflict)
-    expect(response.parsed_body).to include('error' => 'running', 'running' => true)
   end
 
-  it 'needs a confirmation above the amount the account chose' do
-    3.times { learning_conversation(account, at: 1.day.ago, inbox: inbox) }
-    setting.update!(self_learning_confirm_cents: 1)
+  it 'never starts without a confirmation, whatever the cost' do
+    learning_conversation(account, at: 1.day.ago, inbox: inbox)
 
-    post path, params: { period: '7' }, headers: admin.create_new_auth_token, as: :json
+    expect(start(confirmed: nil)).to include('error' => 'confirmation_required', 'count' => 1, 'total_cents' => 0.5)
     expect(response).to have_http_status(:unprocessable_content)
-    expect(response.parsed_body).to include('error' => 'confirmation_required', 'needs_confirmation' => true)
-
-    post path, params: { period: '7', confirmed: true }, headers: admin.create_new_auth_token, as: :json
-    expect(response.parsed_body['queued']).to eq(3)
+    expect(CrmAiBackgroundRun.count).to eq(0)
   end
 
-  it 'refuses to start when off, with nothing new, with a full queue or the AI blocked' do
+  it 'asks again when the cost went up after the person saw it' do
+    3.times { learning_conversation(account, at: 1.day.ago, inbox: inbox) }
+
+    expect(start(confirmed_cents: 1.0)).to include('error' => 'confirmation_required', 'total_cents' => 1.5)
+    expect(start(confirmed_cents: 1.5)['queued']).to eq(3)
+  end
+
+  it 'refuses to start when off, with nothing new or the AI blocked' do
     post path, params: { period: '7' }, headers: admin.create_new_auth_token, as: :json
     expect(response.parsed_body['error']).to eq('nothing_new')
 

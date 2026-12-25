@@ -880,7 +880,7 @@ describe('AiTeamSettingsPage', () => {
         'Avaliar'
       );
       expect(box.text()).toContain('Todo dia, até 10 conversas');
-      expect(box.text()).toContain('Analisar conversas');
+      expect(box.text()).toContain('Analisar um período');
     });
 
     it('keeps the Treinador inside the same card, with no switch of its own', async () => {

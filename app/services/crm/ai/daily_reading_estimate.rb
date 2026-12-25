@@ -9,13 +9,6 @@
 class Crm::Ai::DailyReadingEstimate
   DAYS = 30
   MONTH_DAYS = 30
-  # The code the card shows and what a stopped run saved (CrmAiBackgroundRun#stop!).
-  STOPPED = {
-    'budget' => %w[stopped_over_budget stopped_blocked_budget],
-    'disabled' => %w[stopped_disabled stopped_blocked_disabled],
-    'provider' => %w[stopped_provider_missing stopped_blocked_provider],
-    'daily_limit' => %w[stopped_daily_limit]
-  }.freeze
 
   def initialize(account, settings = CrmAiSetting.for(account))
     @account = account
@@ -61,10 +54,8 @@ class Crm::Ai::DailyReadingEstimate
 
   # Why the round ended before the whole day was read (nil: it read it all).
   def stopped(round)
-    return 'error' if round.any? { |run| run.status == 'error' }
-
-    details = round.flat_map { |run| run.details.keys }
-    STOPPED.find { |_code, keys| keys.intersect?(details) }&.first
+    codes = round.map(&:stopped_code)
+    CrmAiBackgroundRun::STOPPED.keys.find { |code| codes.include?(code) }
   end
 
   def timezone

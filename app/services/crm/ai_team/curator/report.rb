@@ -44,7 +44,7 @@ class Crm::AiTeam::Curator::Report
 
   def content
     lines = [headline]
-    lines << t("stopped.#{stopped}") if stopped
+    lines << t("stopped.#{stopped}", cap: money(@run.details['cap_cents'])) if stopped
     lines << t('cost', amount: money(@run.cost_cents)) if @run.cost_cents.to_f.positive?
     lines << t('only_suggests')
     lines.join("\n\n")
@@ -61,20 +61,20 @@ class Crm::AiTeam::Curator::Report
     t("counts.#{key}", count: count)
   end
 
-  # Why the reading stopped before the end: 'budget' or 'blocked'.
+  # Why the reading stopped before the end: 'budget', 'cost_cap', 'off' or 'blocked'.
   def stopped
     return if @run.status == 'skipped'
 
     details = @run.details.to_h
     return unless details['stopped']
 
-    details['stopped_over_budget'] ? 'budget' : 'blocked'
+    %w[budget cost_cap off].find { |code| code == @run.stopped_code } || 'blocked'
   end
 
   def skip_key
     case @run.skip_reason
     when 'over_budget', 'blocked_budget' then 'budget'
-    when 'off' then 'off'
+    when 'off', 'cost_cap' then @run.skip_reason
     when 'nothing_new' then 'nothing_new'
     else 'blocked'
     end

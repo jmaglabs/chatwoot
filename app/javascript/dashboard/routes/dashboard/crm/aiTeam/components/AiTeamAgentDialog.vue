@@ -36,7 +36,7 @@ import {
 // two parts. Aprender: how often it reads, how many conversations a day (for
 // both parts: all of the day, the default, or at most N), the cost of a day
 // (estimated, and the last daily round) and from what amount a request asks for a confirmation, its
-// instructions and "Analisar conversas", with its own button. Avaliar: the
+// instructions and "Analisar um período", with its own button. Avaliar: the
 // instructions of the Auditor and its Critérios e horário. Salvar sends the
 // changes of each agent to its own row.
 const props = defineProps({
@@ -59,7 +59,7 @@ const FIELDS = [
 ];
 const form = reactive({});
 const isSaving = ref(false);
-// "Analisar conversas recentes" reads its estimate each time the dialog opens
+// "Analisar um período" reads its estimate each time the dialog opens
 // and stops reading its progress when it closes.
 const isOpen = ref(false);
 

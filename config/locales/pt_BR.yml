@@ -1350,13 +1350,15 @@ pt_BR:
       where_inbox: '(%{period}, caixa %{inbox})'
       nothing_new: 'Não há conversas novas para ler %{where}: as que têm resposta de uma pessoa já foram lidas e não mudaram desde então.'
       running: 'Já estou lendo conversas (%{read} de %{requested}). Aviso aqui quando terminar.'
+      running_daily: 'A rodada diária está lendo conversas agora. Peça de novo quando ela terminar.'
+      whole_history: 'Não leio o histórico inteiro de uma vez. Peça um período, por exemplo "analise as conversas dos últimos 30 dias", ou escolha as datas em Equipe de IA > Curador, Auditor e Treinador > Analisar um período.'
+      cap: 'Se o custo chegar a %{cap}, eu paro sozinho.'
       blocked:
         budget: 'Não posso ler agora: o limite mensal da IA desta conta acabou. Um administrador pode aumentar em Configurações > Inteligência artificial.'
         'off': 'Não posso ler agora: a IA desta conta está desligada ou sem chave. Veja em Configurações > Inteligência artificial.'
       started:
         one: '**Comecei a ler 1 conversa %{where}** (custo estimado: %{amount}). Aviso aqui quando terminar.'
         other: '**Comecei a ler %{count} conversas %{where}** (custo estimado: %{amount}). Aviso aqui quando terminar.'
-      more: 'Nesta leitura vão as %{count} mais recentes. Depois, peça de novo para ler as outras %{left}.'
       proposal:
         found:
           one: '**Encontrei 1 conversa para ler %{where}.**'
@@ -1381,10 +1383,13 @@ pt_BR:
         skipped:
           budget: 'Não li nada: o limite mensal da IA desta conta acabou.'
           'off': 'Não li nada: o Curador, Auditor e Treinador (parte Aprender) ou a IA da conta foi desligado.'
+          cost_cap: 'Não li nada: o custo chegou ao teto antes da primeira conversa pronta.'
           nothing_new: 'Não li nada: as conversas já tinham sido lidas ou não tinham texto.'
           blocked: 'Não li nada: a IA desta conta não pôde ser usada agora (desligada ou sem chave).'
       stopped:
         budget: 'Parei antes do fim: o limite mensal da IA acabou.'
+        cost_cap: 'Parei antes do fim: o custo chegou ao teto de %{cap}, 30% acima da estimativa. Para ler o resto, peça de novo.'
+        'off': 'Parei antes do fim: a parte Aprender foi desligada.'
         blocked: 'Parei antes do fim: a IA da conta não pôde mais ser usada.'
       cost: 'Custo desta leitura: %{amount}.'
       counts:
@@ -1395,9 +1400,6 @@ pt_BR:
           zero: 'nenhuma sugestão'
           one: '1 sugestão'
           other: '%{count} sugestões'
-      periods:
-        all: 'todo o histórico'
-        last_365_days: 'os últimos 365 dias'
       inbox_not_found: 'Não achei essa caixa. Diga o nome ou o número de uma destas:'
       actions:
         open_suggestions: 'Ver sugestões'
