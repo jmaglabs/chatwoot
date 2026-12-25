@@ -26,9 +26,23 @@ class Crm::Ai::PendingAnalysisJob < ApplicationJob
     choice = Crm::Ai::AccountProvider.new(run.account, provider: provider, model: model)
     outcome, reason = analyse(run, rows, choice, User.find_by(id: user_id))
     continue(run, outcome, reason, [run_id, provider, model, user_id])
+  rescue StandardError => e
+    # An unexpected error ends the run as an error at once, instead of leaving
+    # it running (and blocking a new one) until it goes stale.
+    fail_run(run, e)
+    raise
   end
 
   private
+
+  def fail_run(run, error)
+    return if run.nil?
+
+    run.reload
+    Crm::Ai::PendingAnalysisRun.stop!(run, error: error) if run.status == 'running'
+  rescue StandardError
+    nil
+  end
 
   def analyse(run, rows, choice, user)
     counts = Hash.new(0)

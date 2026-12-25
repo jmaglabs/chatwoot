@@ -24,11 +24,16 @@ class Crm::Ai::PendingAnalysisRun
       current(account) || CrmAiBackgroundRun.where(account_id: account.id, kind: KIND, started_at: 1.day.ago..).order(id: :desc).first
     end
 
+    # nil when a run is already going: the account row is locked, so two
+    # clicks at the same time never start two runs.
     def start!(account, conversation_ids, choice:, user:)
-      run = CrmAiBackgroundRun.create!(account: account, kind: KIND, status: 'running', started_at: Time.current,
-                                       details: { 'total' => conversation_ids.size })
-      queue(account, run, conversation_ids)
-      Crm::Ai::PendingAnalysisJob.perform_later(run.id, choice.provider, choice.model, user&.id)
+      run = account.with_lock do
+        next if current(account)
+
+        CrmAiBackgroundRun.create!(account: account, kind: KIND, status: 'running', started_at: Time.current,
+                                   details: { 'total' => conversation_ids.size }).tap { |created| queue(account, created, conversation_ids) }
+      end
+      Crm::Ai::PendingAnalysisJob.perform_later(run.id, choice.provider, choice.model, user&.id) if run
       run
     end
 
@@ -43,10 +48,10 @@ class Crm::Ai::PendingAnalysisRun
     end
 
     # Ends the run: what is still queued stays as it was.
-    def stop!(run, reason = nil)
+    def stop!(run, reason = nil, error: nil)
       CrmAiConversationAnalysis.where(queued_run_id: run.id).update_all(queued_run_id: nil) # rubocop:disable Rails/SkipsModelValidations
       run.skip!(reason) if reason
-      run.finish!
+      run.finish!(error: error)
     end
 
     def payload(run)

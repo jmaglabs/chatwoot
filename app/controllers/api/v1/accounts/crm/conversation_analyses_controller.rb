@@ -61,7 +61,10 @@ class Api::V1::Accounts::Crm::ConversationAnalysesController < Api::V1::Accounts
     error = start_error(targets, choice)
     return render_error(error) if error
 
+    # nil when another click started a run at the same time.
     run = Crm::Ai::PendingAnalysisRun.start!(Current.account, targets.ids, choice: choice, user: current_user)
+    return render json: { error: 'running' }, status: :conflict if run.nil?
+
     render json: { queued: targets.ids.size, run: Crm::Ai::PendingAnalysisRun.payload(run) }
   end
 

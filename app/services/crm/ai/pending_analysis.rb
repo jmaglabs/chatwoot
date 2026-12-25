@@ -10,6 +10,9 @@
 # replacing the one before. A failed call keeps the result before and saves its
 # error code; a blocked call (AI off, monthly limit, no key) saves nothing.
 # The answer is masked (e-mails, documents, phone numbers).
+# Like the summary, it is help for the team, not a reply to the customer, so it
+# is not in Crm::Ai::Client::CUSTOMER_FEATURES and also reads conversations of
+# contacts with the AI blocked (that block stops the AI from talking to them).
 #
 #   Crm::Ai::PendingAnalysis.new(conversation, provider: choice, user: admin).perform # => Crm::Ai::Result
 class Crm::Ai::PendingAnalysis

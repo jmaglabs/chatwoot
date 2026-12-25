@@ -80,4 +80,21 @@ RSpec.describe Crm::Ai::PendingAnalysisJob do
     expect(run.status).not_to eq('running')
     expect(CrmAiConversationAnalysis.where.not(queued_run_id: nil)).to be_empty
   end
+
+  it 'starts only one run at a time per account' do
+    run = start
+
+    expect(start).to be_nil
+    expect(CrmAiBackgroundRun.where(account: account, kind: 'pending_analysis').pluck(:id)).to eq([run.id])
+  end
+
+  it 'ends the run as an error on an unexpected error, so a new one can start' do
+    allow(client).to receive(:chat).and_raise(ArgumentError, 'boom')
+    run = start
+
+    expect { work_off(1) }.to raise_error(ArgumentError)
+    expect(run.reload).to have_attributes(status: 'error', error_code: 'internal')
+    expect(CrmAiConversationAnalysis.where.not(queued_run_id: nil)).to be_empty
+    expect(Crm::Ai::PendingAnalysisRun.current(account)).to be_nil
+  end
 end
