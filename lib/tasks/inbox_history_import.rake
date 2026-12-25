@@ -5,7 +5,8 @@
 #   ACCOUNT_ID=3 INBOX_ID=15 BATCH=uucab-3390-1 LIMIT=20 \
 #     INBOX_HISTORY_API_URL=https://... INBOX_HISTORY_API_TOKEN=... bundle exec rake inbox_history:import
 #   (without FILE the read-only API is used; the number asked is the one of the inbox)
-#   CONVERSAS=9631,5972 imports only these source conversations again (the others are passed over)
+#   CONVERSAS=9631,5972 imports only these source conversations again (the others are passed over);
+#   CONVERSAS with no id ("," or " , ") stops with an error instead of importing all or none
 #   Files the export no longer has, from the old Chatwoot install (copied to the current storage):
 #     LEGACY_CHATWOOT_DATABASE=chatwoot LEGACY_CHATWOOT_INBOX_IDS=48 LEGACY_STORAGE_BUCKET=... LEGACY_STORAGE_ENDPOINT=...
 #     LEGACY_STORAGE_REGION=... LEGACY_STORAGE_ACCESS_KEY_ID=... LEGACY_STORAGE_SECRET_ACCESS_KEY=... (with the import above)

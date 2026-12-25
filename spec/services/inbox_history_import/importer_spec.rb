@@ -278,6 +278,13 @@ RSpec.describe InboxHistoryImport::Importer do
     expect(inbox.conversations.pluck(:identifier)).to eq(['inbox_history_import:c2'])
   end
 
+  it 'refuses a list of conversations with no id, instead of importing all or none' do
+    [[], [''], [' ', '  ']].each do |only|
+      expect { import(only: only) }.to raise_error(ArgumentError, /only sem nenhum id/)
+    end
+    expect(inbox.conversations.count).to eq(0)
+  end
+
   describe 'checking the totals' do
     let(:importer) { described_class.new(account: account, inbox: inbox, source: source, batch: 'teste-1') }
 

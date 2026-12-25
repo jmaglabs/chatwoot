@@ -39,13 +39,15 @@ class InboxHistoryImport::Importer
   attr_reader :stats, :unmatched_agents
 
   # legacy: an InboxHistoryImport::LegacyChatwoot, to recover from the old install the files the export no longer has.
-  # only: ids of the source conversations to import again (others are passed over); nil imports all.
+  # only: ids of the source conversations to import again (others are passed over); nil imports all, a list with
+  # no id is refused (so a filter typed wrong never turns into importing everything or nothing).
   def initialize(account:, inbox:, source:, batch:, dry_run: false, limit: nil, open_as: 'resolved', legacy: nil, ai_block: 'none',
                  only: nil, logger: Rails.logger)
     raise ArgumentError, 'a caixa não é desta conta' unless inbox.account_id == account.id
     raise ArgumentError, "open_as deve ser #{OPEN_AS.join(' ou ')}" unless OPEN_AS.include?(open_as.to_s)
     raise ArgumentError, "ai_block deve ser #{AI_BLOCK.join(' ou ')}" unless AI_BLOCK.include?(ai_block.to_s)
     raise ArgumentError, 'batch obrigatório (letras, números, - e _)' unless batch.to_s.match?(/\A[\w-]{3,64}\z/)
+    raise ArgumentError, 'only sem nenhum id de conversa' if !only.nil? && Array(only).map { |id| id.to_s.strip }.all?(&:blank?)
 
     @account = account
     @inbox = inbox
@@ -53,7 +55,7 @@ class InboxHistoryImport::Importer
     @batch = batch.to_s
     @dry_run = dry_run
     @limit = limit&.to_i
-    @only = only.presence && Set.new(Array(only).map { |id| id.to_s.strip }.compact_blank)
+    @only = only && Set.new(Array(only).map { |id| id.to_s.strip }.compact_blank)
     @open_as = open_as.to_s
     @ai_block = ai_block.to_s
     @logger = logger
