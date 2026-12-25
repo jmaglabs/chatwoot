@@ -40,6 +40,29 @@ RSpec.describe Crm::Ai::SelfLearningJob do
     expect { Crm::Ai::SelfLearningAccountJob.perform_now(account.id) }.not_to have_enqueued_job(Crm::Ai::DailyReadingJob)
   end
 
+  it 'leaves the reading to the daily round of the audit, which also learns' do
+    account = create(:account)
+    create(:crm_ai_setting, :active, account: account, self_learning_enabled: true)
+    CrmAiAuditSetting.for!(account).update!(enabled: true)
+    coach = instance_double(Crm::Ai::InstructionCoach, perform: 0)
+    allow(Crm::Ai::InstructionCoach).to receive(:new).with(account).and_return(coach)
+
+    expect { Crm::Ai::SelfLearningAccountJob.perform_now(account.id) }.not_to have_enqueued_job(Crm::Ai::DailyReadingJob)
+    expect(coach).to have_received(:perform).once
+  end
+
+  it 'still starts the reading when the review fails' do
+    account = create(:account)
+    create(:crm_ai_setting, :active, account: account, self_learning_enabled: true)
+    coach = instance_double(Crm::Ai::InstructionCoach)
+    allow(coach).to receive(:perform).and_raise(StandardError, 'boom')
+    allow(Crm::Ai::InstructionCoach).to receive(:new).with(account).and_return(coach)
+
+    expect do
+      expect { Crm::Ai::SelfLearningAccountJob.perform_now(account.id) }.to raise_error(StandardError, 'boom')
+    end.to have_enqueued_job(Crm::Ai::DailyReadingJob).exactly(:once)
+  end
+
   it 'skips the account when the AI agents module is off' do
     account = create(:account)
     account.disable_features!('ai_agents')

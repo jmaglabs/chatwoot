@@ -4,7 +4,8 @@
 #   GET  /crm/knowledge_learning   ?period=7|30|90|custom&from=&to=&inbox_id=&max=
 #   POST /crm/knowledge_learning   { period, from, to, inbox_id, max, confirmed, confirmed_cents }
 # from and to (YYYY-MM-DD, both included) go with custom; max reads at most that
-# many, the newest first. A reading always needs confirmed: true, after the
+# many, the newest first (blank: all of them; not sent: the one limit saved on
+# the card, CrmAiSetting#learning_daily_limit). A reading always needs confirmed: true, after the
 # person saw the cost; confirmed_cents is the cost they saw: when it went up
 # meanwhile, the screen shows the new one and asks again. One reading at a time
 # per account; it runs in the background (Crm::Ai::DailyReadingJob) and only
@@ -40,7 +41,11 @@ class Api::V1::Accounts::Crm::KnowledgeLearningsController < Api::V1::Accounts::
     return render json: { error: error }, status: :unprocessable_content if error
 
     @targets = Crm::Ai::SelfLearningTargets.new(Current.account, range: range, inbox_id: params[:inbox_id].presence,
-                                                                 limit: params[:max].presence&.to_i)
+                                                                 limit: limit)
+  end
+
+  def limit
+    params.key?(:max) ? params[:max].presence&.to_i : settings.learning_daily_limit
   end
 
   def params_error

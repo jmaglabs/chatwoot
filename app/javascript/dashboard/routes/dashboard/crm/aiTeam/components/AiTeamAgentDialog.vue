@@ -32,13 +32,15 @@ import {
 // (the API puts each saved change in the Registro de atividades); Cancelar
 // drops the changes. The Auditor also has its Critérios e horário here: the
 // criteria are a list with their own buttons, so they save on their own.
-// The Curador e Auditor (the Curador, with the Auditor as its partner) has
-// two parts. Aprender: how often it reads, how many conversations a day (for
-// both parts: all of the day, the default, or at most N), the cost of a day
-// (estimated, and the last daily round) and from what amount a request asks for a confirmation, its
-// instructions and "Analisar um período", with its own button. Avaliar: the
-// instructions of the Auditor and its Critérios e horário. Salvar sends the
-// changes of each agent to its own row.
+// The Curador e Auditor (the Curador, with the Auditor as its partner) starts
+// with "Leitura das conversas", the one place that says how much it reads:
+// when, one limit for everything (all the conversations, the default, or at
+// most N in each reading), from what amount a request asks for a confirmation,
+// the cost of a day (estimated, and the last daily round) and "Analisar um
+// período", with its own button and the same limit. Each conversation is read
+// once and used by the two parts below. Aprender: its instructions. Avaliar:
+// the instructions of the Auditor and its Critérios e horário. Salvar sends
+// the changes of each agent to its own row.
 const props = defineProps({
   agent: { type: Object, default: null },
   // The agent shown inside this one (the Auditor in the Curador), or null.
@@ -140,7 +142,7 @@ const reset = () => {
     custom_instructions: agent.custom_instructions || '',
     partner_instructions: props.partner?.custom_instructions || '',
     learning_schedule: agent.learning?.schedule || 'daily',
-    // No saved limit reads all the conversations of the day.
+    // No saved limit reads all the conversations.
     learning_all: agent.learning?.daily_limit == null,
     learning_daily_limit: agent.learning?.daily_limit ?? 100,
     learning_confirm: centsToInput(
@@ -172,16 +174,23 @@ const changes = computed(() => {
 });
 // The Curador: its reading settings, in the names of the API.
 const confirmCents = computed(() => parseMoneyToCents(form.learning_confirm));
+// The one limit of the readings, as the form has it now (null: no limit).
+const readingLimit = computed(() =>
+  form.learning_all ? null : Number(form.learning_daily_limit)
+);
+const limitValid = computed(
+  () =>
+    readingLimit.value === null ||
+    (Number.isInteger(readingLimit.value) &&
+      readingLimit.value >= 1 &&
+      readingLimit.value <= (learning.value?.max_daily_limit || 100000))
+);
 const learningInvalid = computed(() => {
   if (!hasLearning.value) return false;
-  const limit = Number(form.learning_daily_limit);
   const cents = confirmCents.value;
-  const badLimit =
-    !form.learning_all &&
-    (!Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > (learning.value.max_daily_limit || 100000));
-  return badLimit || cents === null || !Number.isFinite(cents) || cents < 0;
+  return (
+    !limitValid.value || cents === null || !Number.isFinite(cents) || cents < 0
+  );
 });
 const learningChanges = computed(() => {
   if (!hasLearning.value || learningInvalid.value) return {};
@@ -189,11 +198,7 @@ const learningChanges = computed(() => {
   return Object.fromEntries(
     [
       ['learning_schedule', form.learning_schedule, saved.schedule],
-      [
-        'learning_daily_limit',
-        form.learning_all ? null : Number(form.learning_daily_limit),
-        saved.daily_limit ?? null,
-      ],
+      ['learning_daily_limit', readingLimit.value, saved.daily_limit ?? null],
       ['learning_confirm_cents', confirmCents.value, saved.confirm_cents],
     ]
       .filter(([, value, before]) => value !== before)
@@ -229,6 +234,18 @@ const tooLong = computed(
 // What a day of reading costs: the estimate (the account's average, up to the
 // limit) and the last daily round, as the API sends them.
 const daily = computed(() => learning.value?.daily || null);
+const showsDailyCost = computed(
+  () =>
+    hasLearning.value &&
+    Boolean(daily.value) &&
+    form.learning_schedule === 'daily'
+);
+// Avaliar rates every day while it is on, even with Aprender only on request.
+const onDemandHelp = computed(() =>
+  hasPartner.value && props.partner.enabled
+    ? t('CRM_AI_TEAM.CURATOR.ON_DEMAND_HELP_EVALUATE')
+    : t('CRM_AI_TEAM.CURATOR.ON_DEMAND_HELP')
+);
 // Why the last round left conversations of the day out, or '' when it read all.
 const STOPPED_KEYS = {
   unauthorized: 'CRM_AI_TEAM.CURATOR.STOPPED.UNAUTHORIZED',
@@ -458,27 +475,18 @@ defineExpose({
         class="flex flex-col min-w-0 gap-4"
         data-testid="ai-team-curator-setup"
       >
-        <div
-          v-if="hasPartner"
-          class="flex flex-col gap-1"
-          data-testid="ai-team-learn"
-        >
+        <div class="flex flex-col gap-1" data-testid="ai-team-curator-reading">
           <h4 class="m-0 text-sm font-medium text-n-slate-12">
-            {{ t('CRM_AI_TEAM.CURATOR.LEARN') }}
+            {{ t('CRM_AI_TEAM.CURATOR.READING') }}
           </h4>
           <p class="m-0 text-xs break-words text-n-slate-11">
-            {{ t('CRM_AI_TEAM.CURATOR.LEARN_HELP') }}
+            {{
+              hasPartner
+                ? t('CRM_AI_TEAM.CURATOR.READING_HELP')
+                : t('CRM_AI_TEAM.CURATOR.READING_HELP_LEARN')
+            }}
           </p>
         </div>
-        <p
-          v-if="!agent.enabled"
-          class="m-0 p-3 text-sm break-words rounded-lg bg-n-amber-2 text-n-amber-11"
-          data-testid="ai-team-curator-off"
-        >
-          {{ t('CRM_AI_TEAM.CURATOR.OFF') }}
-        </p>
-        <AiTeamCuratorAnalyze v-if="isOpen" :enabled="agent.enabled" />
-        <div class="border-t border-n-weak" aria-hidden="true" />
         <fieldset class="flex flex-col min-w-0 gap-3 p-0 m-0 border-0">
           <legend class="mb-1 text-sm font-medium text-n-slate-12">
             {{ t('CRM_AI_TEAM.CURATOR.SCHEDULE') }}
@@ -506,17 +514,18 @@ defineExpose({
                 {{
                   value === 'daily'
                     ? t('CRM_AI_TEAM.CURATOR.DAILY_HELP')
-                    : t('CRM_AI_TEAM.CURATOR.ON_DEMAND_HELP')
+                    : onDemandHelp
                 }}
               </span>
             </span>
           </label>
           <fieldset
             class="flex flex-col min-w-0 gap-2 p-0 m-0 border-0"
-            :disabled="form.learning_schedule !== 'daily'"
             data-testid="ai-team-curator-daily-mode"
           >
-            <legend class="mb-1 text-xs text-n-slate-11 break-words">
+            <legend
+              class="mb-1 text-sm font-medium break-words text-n-slate-12"
+            >
               {{ t('CRM_AI_TEAM.CURATOR.DAILY_LIMIT') }}
             </legend>
             <label class="flex items-start gap-2 text-sm text-n-slate-12">
@@ -561,7 +570,10 @@ defineExpose({
                 </span>
               </span>
             </label>
-            <span v-if="hasPartner" class="text-xs break-words text-n-slate-11">
+            <span
+              class="text-xs break-words text-n-slate-11"
+              data-testid="ai-team-curator-limit-help"
+            >
               {{ t('CRM_AI_TEAM.CURATOR.DAILY_SHARED') }}
             </span>
           </fieldset>
@@ -590,7 +602,7 @@ defineExpose({
             }}
           </p>
           <div
-            v-if="daily && form.learning_schedule === 'daily'"
+            v-if="showsDailyCost"
             class="flex flex-col min-w-0 gap-1 p-3 rounded-lg bg-n-alpha-2"
             data-testid="ai-team-curator-daily-cost"
           >
@@ -663,6 +675,35 @@ defineExpose({
             </router-link>
           </p>
         </fieldset>
+        <div class="border-t border-n-weak" aria-hidden="true" />
+        <AiTeamCuratorAnalyze
+          v-if="isOpen"
+          :enabled="agent.enabled"
+          :limit="readingLimit"
+          :limit-valid="limitValid"
+        />
+      </section>
+      <section
+        v-if="hasLearning && canChange && (hasPartner || !agent.enabled)"
+        class="flex flex-col min-w-0 gap-4"
+        :class="hasPartner ? 'pt-5 border-t border-n-weak' : ''"
+        data-testid="ai-team-learn"
+      >
+        <div v-if="hasPartner" class="flex flex-col gap-1">
+          <h4 class="m-0 text-sm font-medium text-n-slate-12">
+            {{ t('CRM_AI_TEAM.CURATOR.LEARN') }}
+          </h4>
+          <p class="m-0 text-xs break-words text-n-slate-11">
+            {{ t('CRM_AI_TEAM.CURATOR.LEARN_HELP') }}
+          </p>
+        </div>
+        <p
+          v-if="!agent.enabled"
+          class="m-0 p-3 text-sm break-words rounded-lg bg-n-amber-2 text-n-amber-11"
+          data-testid="ai-team-curator-off"
+        >
+          {{ t('CRM_AI_TEAM.CURATOR.OFF') }}
+        </p>
       </section>
       <AiTeamInstructions
         v-if="hasInstructions"
@@ -737,8 +778,7 @@ defineExpose({
           <AiAuditCriteria :criteria="setup.criteria" @changed="loadSetup" />
           <AiAuditSettings
             :data="setup"
-            :limit-from-curator="hasPartner"
-            :daily-limit="hasPartner ? (learning?.daily_limit ?? null) : null"
+            :show-estimate="!showsDailyCost"
             @saved="onSetupSaved"
           />
         </template>

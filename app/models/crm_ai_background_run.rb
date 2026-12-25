@@ -99,6 +99,11 @@ class CrmAiBackgroundRun < ApplicationRecord
     details[key.to_s] = details[key.to_s].to_i + amount.to_i
   end
 
+  # Conversations and calls the audit rated in this run (the others were only read).
+  def rated_count
+    details['conversations'].to_i + details['calls'].to_i
+  end
+
   def finish!(error: nil)
     count_calls
     assign_attributes(finished_at: Time.current, status: final_status(error))

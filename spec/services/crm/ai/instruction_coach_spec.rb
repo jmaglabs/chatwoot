@@ -67,6 +67,31 @@ RSpec.describe Crm::Ai::InstructionCoach do
     expect(call[:system]).to include("## Company memory\n", '- Trocas só na loja.')
   end
 
+  it 'does not read again what the audit rated as answered by the AI after the handoff' do
+    read = handoff
+    before = handoff
+    { read => now - 2.hours, before => now - 2.days }.each do |item, at|
+      create(:crm_ai_audit_review, account: account, subject: item.conversation, conversation: item.conversation, handled_by: 'ai',
+                                   status: 'rated', updated_at: at)
+    end
+    allow(client).to receive(:chat).and_return(answer(nil))
+
+    coach.perform
+
+    expect(client).to have_received(:chat).once
+    expect(Crm::Ai::Client).to have_received(:new).with(hash_including(conversation: before.conversation))
+  end
+
+  it 'reviews at most the one limit of conversations' do
+    3.times { handoff }
+    setting.update!(self_learning_daily_limit: 2)
+    allow(client).to receive(:chat).and_return(answer(nil))
+
+    coach.perform
+
+    expect(client).to have_received(:chat).twice
+  end
+
   it 'does nothing while self-learning is off or the CRM AI is blocked' do
     handoff
     allow(client).to receive(:chat)

@@ -10,18 +10,17 @@ module Crm::Ai::SelfLearningBatch
 
   private
 
-  # nil: every conversation of the day ("Todas as conversas do dia").
-  def daily_limit
-    settings.learning_daily_limit
+  # What the one limit still lets this run read, before this batch
+  # (Crm::Ai::DailyLimit); nil: every conversation of the day.
+  def left
+    return @left if defined?(@left)
+
+    @left = Crm::Ai::DailyLimit.new(@account, run: @run).left
   end
 
-  # How many this call reads: the batch, without passing the daily limit
-  # (what the run already read counts); nil reads them all.
+  # How many this call reads: the batch, without passing the limit; nil reads them all.
   def take
-    return @take if defined?(@take)
-
-    left = daily_limit && (daily_limit - @run&.items_processed.to_i)
-    @take = [@batch, left].compact.min
+    [@batch, left].compact.min
   end
 
   # A full batch means there may be more: the next batch (or, at the daily
@@ -39,13 +38,12 @@ module Crm::Ai::SelfLearningBatch
   def batch_with_room?
     return false unless @batch.present? && take == @batch
 
-    daily_limit.nil? || daily_limit - @run&.items_processed.to_i > take
+    left.nil? || left > take
   end
 
   # The limit the administrator chose left conversations of the day out: the card says so.
   def limit_cuts?
-    daily_limit.present? && daily_limit - @run&.items_processed.to_i <= take &&
-      candidate_scope.where.not(id: candidates.map(&:id)).exists?
+    left.present? && left <= take && candidate_scope.where.not(id: candidates.map(&:id)).exists?
   end
 
   # A batch that could not read any conversation (errors) and would start

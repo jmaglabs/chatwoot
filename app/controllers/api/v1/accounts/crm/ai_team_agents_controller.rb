@@ -7,9 +7,9 @@
 # The Curador de conhecimento is "Aprender com as conversas": its switch and
 # learning_schedule, learning_daily_limit and learning_confirm_cents are saved
 # in CrmAiSetting (self_learning_*), by administrators. The two are one card,
-# the Curador e Auditor: its "Conversas por dia" (learning_daily_limit) is also
-# the daily limit of the audit, so one number reads both parts. An empty
-# learning_daily_limit (null or "") means all the conversations of the day.
+# the Curador e Auditor, with one limit of conversations for everything it reads
+# (learning_daily_limit, see Crm::Ai::DailyLimit). An empty one (null or "")
+# means all the conversations.
 # A change of the Instruções personalizadas is logged in the Registro de
 # atividades with the saved text (its version).
 class Api::V1::Accounts::Crm::AiTeamAgentsController < Api::V1::Accounts::Crm::BaseController
@@ -65,19 +65,12 @@ class Api::V1::Accounts::Crm::AiTeamAgentsController < Api::V1::Accounts::Crm::B
     settings.self_learning_enabled = agent.enabled if agent_params.key?(:enabled)
     learning_params.each { |name, value| settings[name] = value }
     settings.save! if settings.changed? || settings.new_record?
-    save_audit_limit(settings.self_learning_daily_limit) if params.key?(:learning_daily_limit)
-  end
-
-  # The audit, once set up, reads the same number of conversations a day.
-  def save_audit_limit(limit)
-    audit = CrmAiAuditSetting.for(Current.account)
-    audit.update!(daily_limit: limit) if audit.persisted? && audit.daily_limit != limit
   end
 
   LEARNING_PARAMS = { learning_schedule: :self_learning_schedule, learning_daily_limit: :self_learning_daily_limit,
                       learning_confirm_cents: :self_learning_confirm_cents }.freeze
 
-  # Only the fields sent; a sent learning_daily_limit may be empty (all the conversations of the day).
+  # Only the fields sent; a sent learning_daily_limit may be empty (all the conversations).
   def learning_params
     LEARNING_PARAMS.filter_map do |param, column|
       next unless params.key?(param)
