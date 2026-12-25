@@ -2,11 +2,14 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import BulkActions from '../Index.vue';
 
-const { onUpdateConversations, getters, dialogOpen } = vi.hoisted(() => ({
-  onUpdateConversations: vi.fn(),
-  getters: {},
-  dialogOpen: vi.fn(),
-}));
+const { onUpdateConversations, getters, dialogOpen, analysisOpen } = vi.hoisted(
+  () => ({
+    onUpdateConversations: vi.fn(),
+    getters: {},
+    dialogOpen: vi.fn(),
+    analysisOpen: vi.fn(),
+  })
+);
 
 vi.mock('dashboard/composables/chatlist/useBulkActions.js', () => ({
   useBulkActions: () => ({
@@ -58,6 +61,11 @@ const mountBar = (props = {}) =>
         BulkAgentActions: true,
         BulkTeamActions: true,
         BulkMacroActions: true,
+        PendingAnalysisDialog: {
+          name: 'PendingAnalysisDialog',
+          methods: { open: analysisOpen },
+          template: '<div data-testid="analysis-dialog" />',
+        },
         CustomSnoozeModal: true,
         'woot-modal': true,
       },
@@ -74,6 +82,7 @@ describe('conversation bulk action bar', () => {
       'bulkActions/getSelectedConversationIdSet': new Set(),
       'bulkActions/getWholeList': null,
       'bulkActions/getProgress': null,
+      getCurrentRole: 'agent',
     });
   });
 
@@ -187,5 +196,16 @@ describe('conversation bulk action bar', () => {
     await byTestId(wrapper, 'confirm').trigger('click');
     await flushPromises();
     expect(onUpdateConversations).toHaveBeenCalledWith('resolved', null);
+  });
+
+  it('lets only administrators send the selected ones to the AI analysis', async () => {
+    const agent = mountBar({ conversations: [4, 5] });
+    expect(byTestId(agent, 'bulk-ai-analysis').exists()).toBe(false);
+
+    getters.getCurrentRole = 'administrator';
+    const wrapper = mountBar({ conversations: [4, 5] });
+    await byTestId(wrapper, 'bulk-ai-analysis').trigger('click');
+
+    expect(analysisOpen).toHaveBeenCalledWith({ ids: [4, 5] });
   });
 });

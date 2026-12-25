@@ -8,6 +8,7 @@
       "AUTOMATIC": "Com a IA",
       "TEAM": "Com a equipe",
       "MINE": "Minhas",
+      "PENDING": "Pendências",
       "LATE": "Atrasadas"
     },
     "TABS_SCROLL": {
@@ -20,6 +21,7 @@
       "TEAM": "Nenhuma conversa aberta está com uma pessoa da equipe.",
       "TEAM_FILTERED": "Nenhuma conversa com a equipe nesses filtros.",
       "MINE": "Nenhuma conversa aberta está com você.",
+      "PENDING": "Pela última análise da IA, nenhuma conversa aberta precisa de resposta ou tem promessa da equipe em aberto.",
       "LATE": "Nenhuma conversa passou do tempo de espera.",
       "HISTORY": "Nada encerrado ainda."
     },
@@ -105,6 +107,83 @@
       "HINT": "Buscando em todas as abas. O número de cada aba mostra quantas conversas encontrou.",
       "EMPTY": "Nenhuma conversa nesta aba para “{query}”.",
       "EMPTY_HINT": "Veja as outras abas ou busque por outra palavra, telefone ou número da conversa."
+    }
+  },
+  "CRM_PENDING_ANALYSIS": {
+    "TITLE": "Análise da IA",
+    "SITUATIONS": {
+      "NEEDS_REPLY": "Precisa de resposta",
+      "TEAM_PROMISE": "Promessa em aberto",
+      "WAITING_CUSTOMER": "Aguardando o cliente",
+      "RESOLVED": "Resolvida",
+      "NO_ACTION": "Sem ação"
+    },
+    "FILTER": {
+      "LABEL": "Situação:",
+      "ALL": "Todas"
+    },
+    "NEXT_STEP": "Próximo passo:",
+    "ANALYZED_AT": "Analisada em {date}",
+    "CHANGED": "Mudou depois da análise",
+    "QUEUED": "Na fila da análise",
+    "FAILED": "A última análise falhou: {reason}",
+    "ANALYZE": "Analisar com IA",
+    "ANALYZE_AGAIN": "Analisar de novo",
+    "ANALYZING": "A IA está lendo a conversa…",
+    "DONE": "Análise pronta.",
+    "SHOW_MORE": "Ver próximo passo",
+    "SHOW_LESS": "Ver menos",
+    "NEVER_SENDS": "A IA só lê as conversas: não manda mensagem ao cliente e não muda o status.",
+    "DIALOG": {
+      "TITLE": "Analisar conversas com IA",
+      "TITLE_SELECTED": "Analisar {n} conversas selecionadas",
+      "DESCRIPTION": "A IA lê cada conversa e diz o que falta: precisa de resposta, promessa em aberto, aguardando o cliente, resolvida ou sem ação.",
+      "INBOXES": "Caixas",
+      "INBOXES_HINT": "Nenhuma marcada: todas as caixas.",
+      "SINCE": "Atividade desde",
+      "UNTIL": "Até",
+      "STATUSES": "Status da conversa",
+      "STATUS": {
+        "OPEN": "Abertas",
+        "PENDING": "Pendentes",
+        "SNOOZED": "Adiadas"
+      },
+      "AGAIN": "Analisar de novo as que já foram analisadas",
+      "AGAIN_HINT": "Desmarcado, a IA pula as que não tiveram mensagem nova desde a última análise.",
+      "MODEL": "Modelo de IA e custo estimado",
+      "MODEL_OPTION": "{cost} · {model}",
+      "ESTIMATING": "Calculando…",
+      "COUNT": "Nenhuma conversa para analisar | {n} conversa para analisar | {n} conversas para analisar",
+      "NONE": "Nenhuma conversa para analisar com essas escolhas.",
+      "LIMIT": "{count} conversas se encaixam. Por vez, a IA analisa as {limit} com atividade mais recente; rode de novo para o resto.",
+      "COST": "Custo estimado: {cost}",
+      "COST_HINT": "Estimativa pelo tamanho das conversas. O valor real aparece em Uso e auditoria da IA.",
+      "REMAINING": "Disponível no limite do mês: {amount}",
+      "OVER_REMAINING": "O custo estimado passa do que resta no limite do mês ({amount}). A análise para quando o limite acabar.",
+      "CONFIRM": "Analisar",
+      "CANCEL": "Cancelar",
+      "STARTED": "Análise iniciada. | A IA vai analisar {n} conversa. | A IA vai analisar {n} conversas."
+    },
+    "PROGRESS": {
+      "LABEL": "Andamento da análise",
+      "RUNNING": "A IA está analisando as conversas: {done} de {total}",
+      "DONE": "Análise concluída: {analysed} de {total} conversas analisadas.",
+      "CANCELLED": "Análise cancelada: {done} de {total} conversas lidas.",
+      "STOPPED": "Análise parada em {done} de {total}: {reason}",
+      "ERROR": "A análise parou sem terminar. Rode de novo para o resto.",
+      "FAILED": "{n} com erro",
+      "COST": "Custo: {cost}",
+      "CANCEL": "Cancelar",
+      "DISMISS": "Fechar"
+    },
+    "ERRORS": {
+      "NO_MODEL": "Nenhum modelo de IA configurado. Configure em Configurações > IA.",
+      "NOTHING": "Nenhuma conversa para analisar.",
+      "RUNNING": "Já há uma análise em andamento. Espere terminar ou cancele.",
+      "INVALID_PERIOD": "Período inválido: a data inicial vem depois da final.",
+      "NO_MESSAGES": "A conversa ainda não tem mensagens para ler.",
+      "INVALID_ANSWER": "A IA respondeu fora do formato. Tente de novo.",
+      "GENERIC": "Não foi possível analisar. Tente de novo."
     }
   },
   "CRM_CONTACT_OWNER": {

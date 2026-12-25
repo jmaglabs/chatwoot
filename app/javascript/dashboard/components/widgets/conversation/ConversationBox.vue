@@ -2,12 +2,14 @@
 import { ref } from 'vue';
 import { mapGetters } from 'vuex';
 import ConversationHeader from './ConversationHeader.vue';
+import ConversationAiAnalysis from './ConversationAiAnalysis.vue';
 import DashboardAppFrame from '../DashboardApp/Frame.vue';
 import EmptyState from './EmptyState/EmptyState.vue';
 import MessagesView from './MessagesView.vue';
 
 export default {
   components: {
+    ConversationAiAnalysis,
     ConversationHeader,
     DashboardAppFrame,
     EmptyState,
@@ -117,6 +119,10 @@ export default {
         'border-b border-b-n-weak !pt-2': !dashboardApps.length,
       }"
       @pick-template="pickTemplate"
+    />
+    <ConversationAiAnalysis
+      v-if="currentChat.id"
+      :conversation-id="currentChat.id"
     />
     <woot-tabs
       v-if="dashboardApps.length && currentChat.id"

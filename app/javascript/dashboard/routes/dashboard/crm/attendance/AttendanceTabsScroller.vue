@@ -37,8 +37,11 @@ const scrollStep = direction => {
 
 // The row keeps its width when the tabs grow (counts load after the first
 // paint), so the tabs themselves are watched too, or the arrow never shows.
+// Growing tabs can push the active one out of view (a later tab such as
+// Pendências), so it is brought back; scrolling by hand resizes nothing.
 const tabsRow = computed(() => scroller.value?.firstElementChild || null);
-useResizeObserver([scroller, tabsRow], update);
+useResizeObserver(scroller, update);
+useResizeObserver(tabsRow, showActive);
 onMounted(() => nextTick(showActive));
 watch(
   () => props.activeIndex,

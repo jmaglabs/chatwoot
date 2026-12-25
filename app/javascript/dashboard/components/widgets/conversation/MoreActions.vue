@@ -6,6 +6,7 @@ import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { emitter } from 'shared/helpers/mitt';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { useAccountModules } from 'dashboard/composables/useAccountModules';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useUISettings } from 'dashboard/composables/useUISettings';
@@ -37,6 +38,9 @@ const store = useStore();
 const { t } = useI18n();
 const { isModuleOn } = useAccountModules();
 const { can } = usePolicy();
+const isAdmin = computed(
+  () => store.getters.getCurrentRole === 'administrator'
+);
 
 const [showEmailActionsModal, toggleEmailModal] = useToggle(false);
 const [showActionsDropdown, toggleDropdown] = useToggle(false);
@@ -143,6 +147,17 @@ const actionMenuItems = computed(() => {
     );
   }
 
+  // What is left to do here, read by the AI (administrators); the result shows
+  // under the header (ConversationAiAnalysis).
+  if (isAdmin.value && isModuleOn(FEATURE_FLAGS.AI_AGENTS)) {
+    items.push({
+      icon: 'i-lucide-sparkles',
+      label: t('CRM_PENDING_ANALYSIS.ANALYZE'),
+      action: 'ai_analysis',
+      value: 'ai_analysis',
+    });
+  }
+
   const { enabled, disabledInConversation, language } = autoTranslate.value;
   if (enabled) {
     items.push({
@@ -189,6 +204,11 @@ const handleActionClick = ({ action }) => {
     toggleEmailModal();
   } else if (action === 'auto_translate') {
     toggleAutoTranslate();
+  } else if (action === 'ai_analysis') {
+    emitter.emit(
+      BUS_EVENTS.CRM_PENDING_ANALYSIS_REQUESTED,
+      currentChat.value.id
+    );
   } else if (action === 'export_pdf') {
     exportDialogRef.value?.open();
   } else if (action === 'view_exports') {

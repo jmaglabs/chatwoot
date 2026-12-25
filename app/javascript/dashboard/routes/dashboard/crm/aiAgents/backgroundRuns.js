@@ -18,6 +18,7 @@ const KIND_NAMES = {
   setup_assistant: t => t('CRM_AI_BACKGROUND.KINDS.SETUP_ASSISTANT'),
   test: t => t('CRM_AI_BACKGROUND.KINDS.TEST'),
   lgpd_retention: t => t('CRM_AI_BACKGROUND.KINDS.LGPD_RETENTION'),
+  pending_analysis: t => t('CRM_AI_BACKGROUND.KINDS.PENDING_ANALYSIS'),
 };
 
 export const kindName = (t, kind) =>
@@ -37,6 +38,8 @@ const RUN_SUMMARIES = {
     plural(t, 'CRM_AI_BACKGROUND.SUMMARY.SEARCHED', row.items_processed),
   lgpd_retention: (t, row) =>
     plural(t, 'CRM_AI_BACKGROUND.SUMMARY.ANONYMIZED', row.items_processed),
+  pending_analysis: (t, row) =>
+    plural(t, 'CRM_AI_BACKGROUND.SUMMARY.ANALYSED', row.items_processed),
 };
 
 // Calls made one at a time, summed per day.
@@ -48,6 +51,7 @@ const GROUPED_SUMMARIES = {
   test: 'CRM_AI_BACKGROUND.GROUPED.TEST',
   self_learning: 'CRM_AI_BACKGROUND.GROUPED.SELF_LEARNING',
   instruction_coach: 'CRM_AI_BACKGROUND.GROUPED.INSTRUCTION_COACH',
+  pending_analysis: 'CRM_AI_BACKGROUND.GROUPED.PENDING_ANALYSIS',
 };
 
 export const rowSummary = (t, row) => {
@@ -79,6 +83,7 @@ const SKIP_REASONS = {
   limit_reached: t => t('CRM_AI_BACKGROUND.SKIP.LIMIT_REACHED'),
   audit_off: t => t('CRM_AI_BACKGROUND.SKIP.AUDIT_OFF'),
   no_criteria: t => t('CRM_AI_BACKGROUND.SKIP.NO_CRITERIA'),
+  rate_limited: t => t('CRM_AI_BACKGROUND.SKIP.RATE_LIMITED'),
 };
 
 export const skipText = (t, reason) =>
