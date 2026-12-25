@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useAccount } from 'dashboard/composables/useAccount';
 import { AiTeamAgentsAPI } from 'dashboard/api/crmAiTeam';
 import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -46,6 +47,7 @@ const props = defineProps({
 const emit = defineEmits(['saved', 'setupSaved', 'close']);
 
 const { t, te, locale } = useI18n();
+const { accountScopedRoute } = useAccount();
 const dialog = ref(null);
 
 const FIELDS = [
@@ -227,6 +229,19 @@ const tooLong = computed(
 // What a day of reading costs: the estimate (the account's average, up to the
 // limit) and the last daily round, as the API sends them.
 const daily = computed(() => learning.value?.daily || null);
+// Why the last round left conversations of the day out, or '' when it read all.
+const STOPPED_KEYS = {
+  budget: 'CRM_AI_TEAM.CURATOR.STOPPED.BUDGET',
+  disabled: 'CRM_AI_TEAM.CURATOR.STOPPED.DISABLED',
+  provider: 'CRM_AI_TEAM.CURATOR.STOPPED.PROVIDER',
+  daily_limit: 'CRM_AI_TEAM.CURATOR.STOPPED.DAILY_LIMIT',
+  error: 'CRM_AI_TEAM.CURATOR.STOPPED.ERROR',
+};
+const roundStopped = computed(() => {
+  const key = STOPPED_KEYS[daily.value?.last_round?.stopped];
+  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+  return key ? t(key) : '';
+});
 const money = cents => formatUsd(cents, locale.value);
 const roundDate = value =>
   value
@@ -607,14 +622,35 @@ defineExpose({
                   : t('CRM_AI_TEAM.CURATOR.NO_ROUND')
               }}
             </p>
+            <p
+              v-if="roundStopped"
+              role="status"
+              class="px-2 py-1.5 m-0 text-xs break-words rounded-md bg-n-amber-2 text-n-amber-11"
+              data-testid="ai-team-curator-round-stopped"
+            >
+              {{ roundStopped }}
+            </p>
           </div>
-          <p class="m-0 text-xs break-words text-n-slate-11">
-            {{
-              t('CRM_AI_TEAM.CURATOR.PENDING', {
-                count: learning.pending,
-                max: learning.max_pending,
-              })
-            }}
+          <p
+            class="flex flex-wrap gap-x-2 gap-y-1 m-0 text-xs break-words text-n-slate-11"
+            data-testid="ai-team-curator-pending"
+          >
+            <span>
+              {{
+                t(
+                  'CRM_AI_TEAM.CURATOR.PENDING',
+                  { count: learning.pending },
+                  learning.pending
+                )
+              }}
+            </span>
+            <router-link
+              v-if="learning.pending"
+              :to="accountScopedRoute('crm_ai_knowledge')"
+              class="text-n-blue-11 hover:underline"
+            >
+              {{ t('CRM_AI_TEAM.CURATOR.SEE_SUGGESTIONS') }}
+            </router-link>
           </p>
         </fieldset>
       </section>

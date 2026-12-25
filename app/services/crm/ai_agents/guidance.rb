@@ -71,10 +71,7 @@ class Crm::AiAgents::Guidance
                                    additional_attributes: { ATTRIBUTE => @text })
   end
 
-  # 'suggested' or why it was not: the queue of suggestions is full.
   def suggest_knowledge
-    return 'queue_full' if CrmKnowledgeSuggestion.queue_full?(@conversation.account)
-
     CrmKnowledgeSuggestion.create!(account_id: @conversation.account_id, kind: 'knowledge', title: title,
                                    content: @text.first(CrmKnowledgeItem::MAX_CONTENT), source_conversation: @conversation,
                                    contact: nil)

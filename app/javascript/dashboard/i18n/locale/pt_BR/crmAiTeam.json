@@ -169,7 +169,7 @@
       "TOTALS_ONLY": "Lê só os números da conta (totais), nunca o texto das conversas.",
       "HIDES_DATA": "Mostra frases de clientes só de perguntas repetidas em várias conversas, com números e e-mails escondidos.",
       "AUDITOR_LEARNS": "Um erro de um agente de IA vira sugestão de instrução: a IA só aprende o que um administrador aprovar.",
-      "CURATOR_READS": "Lê só as conversas que mudaram desde a última leitura, uma vez por dia (até o limite diário) ou só quando você pede. As conversas importadas entram só quando você pede. Pede confirmação antes de uma leitura acima do valor que você definiu.",
+      "CURATOR_READS": "Lê só as conversas que mudaram desde a última leitura, uma vez por dia (todas as conversas do dia ou até o limite que você escolher) ou só quando você pede. As conversas importadas entram só quando você pede. Pede confirmação antes de uma leitura acima do valor que você definiu.",
       "CURATOR_AUDITS": "Com Avaliar ligado, a mesma leitura também dá notas ao atendimento com os critérios de um administrador: cada conversa é lida uma vez, e as notas aparecem em Uso e auditoria da IA.",
       "CURATOR_TRAINS": "Também faz o que o Treinador fazia: lista as perguntas que os clientes mais repetem e que ainda não têm resposta rápida nem artigo, sem chamar a IA. Para isso, Aprender precisa estar ligado.",
       "ALONE_PROSPECTOR": "Em Só sugere, propõe a lista e uma pessoa cria os leads. Em Age com limite ou Automático, cria os leads sozinho até os limites do dia e do mês.",
@@ -251,7 +251,6 @@
       "DONE": "Leitura concluída",
       "RUNNING_ALREADY": "Já há uma leitura em andamento. Espere ela terminar.",
       "NOTHING_NEW": "Nenhuma conversa nova para ler neste período e caixa.",
-      "QUEUE_FULL": "Há sugestões demais esperando revisão. Aprove ou rejeite algumas antes de pedir outra leitura.",
       "OFF": "A parte Aprender está desligada. Ligue no cartão do Curador, Auditor e Treinador, em Equipe de IA › Agentes, para ler as conversas.",
       "BLOCKED": {
         "BUDGET": "O limite mensal de IA acabou. Aumente em Uso e auditoria da IA ou espere o próximo mês.",
@@ -280,7 +279,14 @@
       "DAILY_MAX_FIELD": "Máximo de conversas por dia",
       "CONFIRM_ABOVE": "Pedir confirmação acima de (US$)",
       "INVALID": "Use de 1 a {max} conversas por dia e um valor em US$ válido.",
-      "PENDING": "{count} sugestões esperando revisão (máximo {max}).",
+      "PENDING": "Nenhuma sugestão esperando revisão. | 1 sugestão esperando revisão. | {count} sugestões esperando revisão.",
+      "STOPPED": {
+        "BUDGET": "A rodada parou antes do fim: o limite mensal de IA acabou. Ela continua de onde parou quando o limite aumentar ou o mês virar.",
+        "DISABLED": "A rodada parou antes do fim: a IA do CRM está desligada.",
+        "PROVIDER": "A rodada parou antes do fim: falta a API key da IA.",
+        "DAILY_LIMIT": "A rodada chegou ao limite que você escolheu e sobraram conversas do dia. Para ler todas, escolha “Todas as conversas do dia”.",
+        "ERROR": "A rodada terminou com erro, e podem ter ficado conversas do dia sem ler."
+      },
       "DAILY_COST": "Custo estimado: cerca de {amount} por dia ({month} por mês)",
       "DAILY_COST_BASIS": "Média de {count} conversas por dia nos últimos 30 dias, cerca de {per} cada. Cada conversa é lida uma vez por dia, mesmo com as três partes ligadas.",
       "LAST_ROUND": "Última rodada diária: {amount}, {count} conversas lidas ({date})",

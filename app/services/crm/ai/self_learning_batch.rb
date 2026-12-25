@@ -31,6 +31,7 @@ module Crm::Ai::SelfLearningBatch
     return @now if take.nil? || candidates.size < take
 
     @more = batch_with_room? && !stuck?
+    @stopped = 'daily_limit' if limit_cuts?
     candidates.last.updated_at
   end
 
@@ -39,6 +40,12 @@ module Crm::Ai::SelfLearningBatch
     return false unless @batch.present? && take == @batch
 
     daily_limit.nil? || daily_limit - @run&.items_processed.to_i > take
+  end
+
+  # The limit the administrator chose left conversations of the day out: the card says so.
+  def limit_cuts?
+    daily_limit.present? && daily_limit - @run&.items_processed.to_i <= take &&
+      candidate_scope.where.not(id: candidates.map(&:id)).exists?
   end
 
   # A batch that could not read any conversation (errors) and would start

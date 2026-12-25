@@ -113,7 +113,7 @@ RSpec.describe 'CRM AI team agents API', type: :request do
       curator = response.parsed_body['payload'].find { |row| row['kind'] == 'curator' }
       expect(curator).to include('enabled' => true, 'allowed' => true, 'acts' => false)
       expect(curator['learning']).to include('schedule' => 'daily', 'daily_limit' => nil, 'confirm_cents' => 100, 'pending' => 1,
-                                             'max_pending' => CrmKnowledgeSuggestion::MAX_PENDING, 'running' => false)
+                                             'running' => false)
       expect(curator['learning']['daily']).to include('average_per_day' => 0, 'daily_cents' => 0.0, 'last_round' => nil)
     end
 

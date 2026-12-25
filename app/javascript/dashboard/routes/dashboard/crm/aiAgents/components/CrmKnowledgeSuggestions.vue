@@ -9,6 +9,9 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import CrmSuggestionsBulkBar from './CrmSuggestionsBulkBar.vue';
+import { useSuggestionsBulkReview } from '../composables/useSuggestionsBulkReview';
 import { apiErrorMessage } from '../helpers';
 import {
   ROUTES as AI_TEAM_ROUTES,
@@ -20,7 +23,8 @@ import {
 // and suggests articles, notes about the contact and facts about the company;
 // the conversations an AI agent passed to a person give text for that agent's
 // instructions. Nothing reaches the knowledge base, the memories or the agent
-// before a person approves it here.
+// before a person approves it here, one by one or several at once
+// (CrmSuggestionsBulkBar). The queue has no ceiling, so it comes in pages.
 const emit = defineEmits(['approved']);
 
 // The switch, how often it reads and "Analisar conversas recentes" are on the
@@ -60,6 +64,9 @@ const editingId = ref(null);
 const form = reactive({ title: '', content: '' });
 // { id, action } of the suggestion being approved or rejected.
 const busy = ref(null);
+// How many wait in all, with the ones not loaded yet.
+const total = ref(0);
+const isLoadingMore = ref(false);
 
 const enabled = computed(() => !!meta.value.self_learning_enabled);
 // On but the CRM AI is off, without budget or without a key: nothing runs.
@@ -162,12 +169,85 @@ const load = async ({ quiet = false } = {}) => {
     suggestions.value = data.payload || [];
     history.value = data.history || [];
     meta.value = { ...DEFAULT_META, ...(data.meta || {}) };
+    total.value = data.meta?.pending ?? suggestions.value.length;
   } catch (error) {
     if (!quiet) hasError.value = true;
   } finally {
     isLoading.value = false;
   }
 };
+
+const hasMore = computed(() => total.value > suggestions.value.length);
+
+const loadMore = async () => {
+  const last = suggestions.value.at(-1);
+  if (!last) {
+    await load({ quiet: true });
+    return;
+  }
+  if (isLoadingMore.value) return;
+  isLoadingMore.value = true;
+  try {
+    const { data } = await CrmKnowledgeSuggestionsAPI.getMore(last.id);
+    const known = new Set(suggestions.value.map(row => row.id));
+    const next = (data.payload || []).filter(row => !known.has(row.id));
+    suggestions.value = [...suggestions.value, ...next];
+    // Nothing older: the count goes back to what is shown.
+    total.value = next.length
+      ? (data.meta?.pending ?? total.value)
+      : suggestions.value.length;
+  } catch (error) {
+    useAlert(apiErrorMessage(error, t('CRM_KNOWLEDGE_SUGGESTIONS.LOAD_ERROR')));
+  } finally {
+    isLoadingMore.value = false;
+  }
+};
+
+const removeRows = ids => {
+  const gone = new Set(ids);
+  suggestions.value = suggestions.value.filter(row => !gone.has(row.id));
+};
+
+// After each block of a bulk review: what was reviewed goes to the history and
+// what left the queue goes away; what failed stays, with the reason.
+const onBulkReviewed = data => {
+  const reviewed = data.payload || [];
+  const gone = (data.failed || []).filter(row => row.gone).map(row => row.id);
+  removeRows([...reviewed.map(row => row.id), ...gone]);
+  history.value = [...reviewed, ...history.value];
+  total.value = data.meta?.pending ?? suggestions.value.length;
+  (data.knowledge_items || []).forEach(item => emit('approved', item));
+};
+
+const bulk = useSuggestionsBulkReview({
+  suggestions,
+  onReviewed: onBulkReviewed,
+});
+
+const reviewSelected = async action => {
+  const result = await bulk.run(action);
+  if (!result) return;
+  const plural = (key, count) => (count ? t(key, { count }, count) : '');
+  const messages = [
+    action === 'approve'
+      ? plural('CRM_KNOWLEDGE_SUGGESTIONS.BULK.APPROVED', result.reviewed)
+      : plural('CRM_KNOWLEDGE_SUGGESTIONS.BULK.REJECTED', result.reviewed),
+    plural('CRM_KNOWLEDGE_SUGGESTIONS.BULK.FAILED', result.failed),
+    plural('CRM_KNOWLEDGE_SUGGESTIONS.BULK.GONE', result.gone),
+    result.error
+      ? apiErrorMessage(
+          result.error,
+          t('CRM_KNOWLEDGE_SUGGESTIONS.GENERIC_ERROR')
+        )
+      : '',
+  ];
+  useAlert(messages.filter(Boolean).join(' '));
+  // The page is done and older ones wait: shows them.
+  if (!suggestions.value.length && total.value) load({ quiet: true });
+};
+
+const rowName = suggestion =>
+  suggestion.title || String(suggestion.content || '').slice(0, 60);
 
 const conversationRoute = suggestion =>
   accountScopedRoute('inbox_conversation', {
@@ -183,6 +263,8 @@ const formatDate = timestamp =>
     : '';
 
 const openEdit = suggestion => {
+  // Edited alone: a bulk approval would drop what is typed.
+  bulk.toggle(suggestion.id, false);
   editingId.value = suggestion.id;
   form.title = suggestion.title || '';
   form.content = suggestion.content;
@@ -195,7 +277,8 @@ const closeEdit = () => {
 };
 
 const moveToHistory = reviewed => {
-  suggestions.value = suggestions.value.filter(row => row.id !== reviewed.id);
+  removeRows([reviewed.id]);
+  total.value = Math.max(total.value - 1, suggestions.value.length);
   history.value = [reviewed, ...history.value];
 };
 
@@ -209,7 +292,7 @@ const isStale = error => {
 };
 
 const review = async (suggestion, action) => {
-  if (busy.value) return;
+  if (busy.value || bulk.progress.value) return;
   const edited = action === 'approve' && editingId.value === suggestion.id;
   if (edited && !canApproveEdited.value) return;
   busy.value = { id: suggestion.id, action };
@@ -240,9 +323,7 @@ const review = async (suggestion, action) => {
     );
     if (isStale(error)) {
       if (editingId.value === suggestion.id) closeEdit();
-      suggestions.value = suggestions.value.filter(
-        row => row.id !== suggestion.id
-      );
+      removeRows([suggestion.id]);
       load({ quiet: true });
     }
   } finally {
@@ -345,8 +426,18 @@ onMounted(load);
             : t('CRM_KNOWLEDGE_SUGGESTIONS.EMPTY_OFF')
         }}
       </p>
+      <CrmSuggestionsBulkBar
+        v-if="suggestions.length"
+        :total="total"
+        :selected-count="bulk.selected.value.length"
+        :all-selected="bulk.allSelected.value"
+        :progress="bulk.progress.value"
+        :disabled="!!busy"
+        @toggle-all="bulk.toggleAll"
+        @review="reviewSelected"
+      />
       <ul
-        v-else
+        v-if="suggestions.length"
         class="flex flex-col m-0 list-none border divide-y rounded-lg border-n-weak divide-n-weak"
       >
         <li
@@ -408,85 +499,107 @@ onMounted(load);
             </div>
           </form>
           <template v-else>
-            <div class="flex flex-col min-w-0 gap-1">
-              <span
-                v-if="isMemory(suggestion)"
-                class="self-start px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
-                data-testid="suggestion-memory-badge"
-              >
-                {{
-                  t('CRM_KNOWLEDGE_SUGGESTIONS.MEMORY_FOR', {
-                    name:
-                      suggestion.contact_name ||
-                      t('CRM_KNOWLEDGE_SUGGESTIONS.NO_NAME'),
+            <div class="flex items-start min-w-0 gap-3">
+              <Checkbox
+                class="mt-0.5 shrink-0"
+                data-testid="suggestion-select"
+                :model-value="bulk.isSelected(suggestion.id)"
+                :disabled="!!bulk.progress.value"
+                :label="
+                  t('CRM_KNOWLEDGE_SUGGESTIONS.BULK.SELECT_ONE', {
+                    name: rowName(suggestion),
                   })
-                }}
-              </span>
-              <span
-                v-else-if="isCompany(suggestion)"
-                class="self-start px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
-                data-testid="suggestion-company-badge"
-              >
-                {{ t('CRM_KNOWLEDGE_SUGGESTIONS.COMPANY_BADGE') }}
-              </span>
-              <span
-                v-else-if="isInstruction(suggestion)"
-                class="self-start max-w-full px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
-                data-testid="suggestion-instruction-badge"
-              >
-                {{
-                  t('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_FOR', {
-                    name: agentName(suggestion),
-                  })
-                }}
-              </span>
-              <span
-                v-else-if="isReply(suggestion)"
-                class="self-start px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
-                data-testid="suggestion-reply-badge"
-              >
-                {{ t('CRM_KNOWLEDGE_SUGGESTIONS.REPLY_BADGE') }}
-              </span>
-              <span
-                v-if="!isUntitled(suggestion)"
-                class="text-sm font-medium break-words text-n-slate-12"
-              >
-                {{
-                  isReply(suggestion)
-                    ? `/${suggestion.title}`
-                    : suggestion.title
-                }}
-              </span>
-              <span
-                v-if="isInstruction(suggestion)"
-                class="text-xs break-words text-n-slate-10"
-              >
-                {{ t('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_ADDS') }}
-              </span>
-              <span
-                class="text-xs break-words whitespace-pre-line text-n-slate-11"
-                data-testid="suggestion-content-text"
-              >
-                {{ suggestion.content }}
-              </span>
-              <span class="text-xs break-words text-n-slate-10">
-                <router-link
-                  v-if="suggestion.conversation_display_id"
-                  :to="conversationRoute(suggestion)"
-                  data-testid="suggestion-conversation"
-                  class="text-n-blue-11 hover:underline"
+                "
+                @update:model-value="bulk.toggle(suggestion.id, $event)"
+              />
+              <div class="flex flex-col flex-1 min-w-0 gap-1">
+                <span
+                  v-if="isMemory(suggestion)"
+                  class="self-start px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
+                  data-testid="suggestion-memory-badge"
                 >
                   {{
-                    t('CRM_KNOWLEDGE_SUGGESTIONS.FROM_CONVERSATION', {
-                      id: suggestion.conversation_display_id,
+                    t('CRM_KNOWLEDGE_SUGGESTIONS.MEMORY_FOR', {
+                      name:
+                        suggestion.contact_name ||
+                        t('CRM_KNOWLEDGE_SUGGESTIONS.NO_NAME'),
                     })
                   }}
-                </router-link>
-                <template v-else>
-                  {{ t('CRM_KNOWLEDGE_SUGGESTIONS.NO_CONVERSATION') }}
-                </template>
-                · {{ formatDate(suggestion.created_at) }}
-              </span>
+                </span>
+                <span
+                  v-else-if="isCompany(suggestion)"
+                  class="self-start px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
+                  data-testid="suggestion-company-badge"
+                >
+                  {{ t('CRM_KNOWLEDGE_SUGGESTIONS.COMPANY_BADGE') }}
+                </span>
+                <span
+                  v-else-if="isInstruction(suggestion)"
+                  class="self-start max-w-full px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
+                  data-testid="suggestion-instruction-badge"
+                >
+                  {{
+                    t('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_FOR', {
+                      name: agentName(suggestion),
+                    })
+                  }}
+                </span>
+                <span
+                  v-else-if="isReply(suggestion)"
+                  class="self-start px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
+                  data-testid="suggestion-reply-badge"
+                >
+                  {{ t('CRM_KNOWLEDGE_SUGGESTIONS.REPLY_BADGE') }}
+                </span>
+                <span
+                  v-if="!isUntitled(suggestion)"
+                  class="text-sm font-medium break-words text-n-slate-12"
+                >
+                  {{
+                    isReply(suggestion)
+                      ? `/${suggestion.title}`
+                      : suggestion.title
+                  }}
+                </span>
+                <span
+                  v-if="isInstruction(suggestion)"
+                  class="text-xs break-words text-n-slate-10"
+                >
+                  {{ t('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_ADDS') }}
+                </span>
+                <span
+                  class="text-xs break-words whitespace-pre-line text-n-slate-11"
+                  data-testid="suggestion-content-text"
+                >
+                  {{ suggestion.content }}
+                </span>
+                <span class="text-xs break-words text-n-slate-10">
+                  <router-link
+                    v-if="suggestion.conversation_display_id"
+                    :to="conversationRoute(suggestion)"
+                    data-testid="suggestion-conversation"
+                    class="text-n-blue-11 hover:underline"
+                  >
+                    {{
+                      t('CRM_KNOWLEDGE_SUGGESTIONS.FROM_CONVERSATION', {
+                        id: suggestion.conversation_display_id,
+                      })
+                    }}
+                  </router-link>
+                  <template v-else>
+                    {{ t('CRM_KNOWLEDGE_SUGGESTIONS.NO_CONVERSATION') }}
+                  </template>
+                  · {{ formatDate(suggestion.created_at) }}
+                </span>
+                <span
+                  v-if="bulk.failures.value[suggestion.id]"
+                  role="status"
+                  class="text-xs break-words text-n-ruby-11"
+                  data-testid="suggestion-failure"
+                >
+                  {{ bulk.failures.value[suggestion.id] }}
+                </span>
+              </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <Button
@@ -495,7 +608,7 @@ onMounted(load);
                 icon="i-lucide-check"
                 size="xs"
                 type="button"
-                :disabled="!!busy"
+                :disabled="!!busy || !!bulk.progress.value"
                 :is-loading="isBusy(suggestion, 'approve')"
                 @click="review(suggestion, 'approve')"
               />
@@ -507,7 +620,7 @@ onMounted(load);
                 color="slate"
                 size="xs"
                 type="button"
-                :disabled="!!busy"
+                :disabled="!!busy || !!bulk.progress.value"
                 @click="openEdit(suggestion)"
               />
               <Button
@@ -518,7 +631,7 @@ onMounted(load);
                 color="slate"
                 size="xs"
                 type="button"
-                :disabled="!!busy"
+                :disabled="!!busy || !!bulk.progress.value"
                 :is-loading="isBusy(suggestion, 'reject')"
                 @click="review(suggestion, 'reject')"
               />
@@ -526,6 +639,19 @@ onMounted(load);
           </template>
         </li>
       </ul>
+      <Button
+        v-if="hasMore"
+        data-testid="suggestions-more"
+        :label="t('CRM_KNOWLEDGE_SUGGESTIONS.LOAD_MORE')"
+        variant="faded"
+        color="slate"
+        size="xs"
+        type="button"
+        class="self-start"
+        :disabled="!!busy || !!bulk.progress.value"
+        :is-loading="isLoadingMore"
+        @click="loadMore"
+      />
 
       <div v-if="history.length" class="flex flex-col gap-2">
         <Button

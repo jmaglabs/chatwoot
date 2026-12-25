@@ -18,7 +18,7 @@
 # The daily run is off unless the Curador is on and on "Uma vez por dia"; it reads every
 # conversation with activity since the last run ("Todas as conversas do dia"), or up to
 # the daily limit the administrator chose. With batch:, it reads that many and says
-# whether more are left (more?): Crm::Ai::SelfLearningBatchJob goes on from there.
+# whether more are left (more?): Crm::Ai::DailyReadingJob goes on from there.
 # Calls go through Crm::Ai::Client (feature 'self_learning'), so the AI switch, budget and
 # provider checks apply; a blocked call stops the run and the next one
 # continues from the same conversation. Each conversation uses the provider of
@@ -61,7 +61,7 @@ class Crm::Ai::SelfLearning
   end
 
   # Outcome of learn: :ok (read), :skipped (not read, try the next one) or :stop
-  # (the account cannot call the AI now, or the suggestion queue is full).
+  # (the account cannot call the AI now).
   Outcome = Struct.new(:status, :created, :reason)
 
   # Replies written by a person: by a user, or imported from another system without a sender.
@@ -83,19 +83,18 @@ class Crm::Ai::SelfLearning
     @run = run
     @batch = batch
     reason = skip_reason
-    return 0.tap { @run&.skip!(reason) } if reason
+    return 0.tap { @run&.stop!(reason) } if reason
 
     read, created, cursor = read_candidates
     settings.update!(self_learning_checked_until: next_cursor(cursor))
     @run&.assign_attributes(items_processed: @run.items_processed + read, items_created: @run.items_created + created)
+    @run&.stop!(@stopped) if @stopped
     created
   end
 
   # Reads one conversation now (a request to the Curador), whatever the schedule.
   def learn(conversation, run: nil)
     @run = run
-    return Outcome.new(:stop, 0, 'queue_full') if CrmKnowledgeSuggestion.queue_full?(@account)
-
     result = analyze(conversation)
     return Outcome.new(:stop, 0, result.problem) if result.account_blocked?
     return Outcome.new(:skipped, 0, result.problem) unless read?(result)
@@ -116,7 +115,7 @@ class Crm::Ai::SelfLearning
     return [0, 0, since] if take&.<= 0
 
     candidates.each do |conversation|
-      result = next_result(conversation, read)
+      result = next_result(conversation)
       return [read, created, conversation.updated_at - 1.second] if result.nil?
 
       read += 1
@@ -126,15 +125,13 @@ class Crm::Ai::SelfLearning
     [read, created, @now]
   end
 
-  # nil stops the run (a full queue or a blocked account); the next run
-  # resumes from this conversation.
-  def next_result(conversation, read)
-    if CrmKnowledgeSuggestion.queue_full?(@account)
-      @run&.skip!('queue_full') if read.zero?
-      return
-    end
+  # nil stops the run (a blocked account); the next run resumes from this conversation.
+  def next_result(conversation)
     result = analyze(conversation)
-    result unless result.account_blocked?
+    return result unless result.account_blocked?
+
+    @stopped = result.problem
+    nil
   end
 
   # Why the daily run cannot start (nil: it can): learning off or only on demand, or the AI
@@ -155,15 +152,16 @@ class Crm::Ai::SelfLearning
   # Crm::Ai::InstructionCoach, do not count) and the ones read since their
   # last activity: a run cut short goes on from where it was.
   def candidates
-    @candidates ||= begin
-      scope = @account.conversations.where(group_chat: false)
-                      .where(updated_at: since..@now)
-                      .where(id: self.class.human_replies(@account, imported: false).select(:conversation_id))
-                      .where.not(id: suggested_conversation_ids)
-                      .where.not(id: CrmAiLearningRead.unchanged_conversation_ids(@account))
-                      .reorder(:updated_at, :id)
-      (take ? scope.limit(take) : scope).to_a
-    end
+    @candidates ||= (take ? candidate_scope.limit(take) : candidate_scope).to_a
+  end
+
+  def candidate_scope
+    @account.conversations.where(group_chat: false)
+            .where(updated_at: since..@now)
+            .where(id: self.class.human_replies(@account, imported: false).select(:conversation_id))
+            .where.not(id: suggested_conversation_ids)
+            .where.not(id: CrmAiLearningRead.unchanged_conversation_ids(@account))
+            .reorder(:updated_at, :id)
   end
 
   def suggested_conversation_ids

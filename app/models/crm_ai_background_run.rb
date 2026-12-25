@@ -65,6 +65,14 @@ class CrmAiBackgroundRun < ApplicationRecord
     self.skip_reason = reason.to_s
   end
 
+  # Stopped before the end, and why ('daily_limit', 'over_budget', ...): a run
+  # that read nothing is a skipped run, except at a limit an administrator chose.
+  def stop!(reason)
+    reason = reason.to_s.presence || 'blocked'
+    skip!(reason) if items_processed.zero? && reason != 'daily_limit'
+    details.merge!('stopped' => 1, "stopped_#{reason}" => 1)
+  end
+
   # Detail counters (integers only), e.g. add_detail(:knowledge, 2).
   def add_detail(key, amount = 1)
     details[key.to_s] = details[key.to_s].to_i + amount.to_i

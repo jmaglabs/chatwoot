@@ -14,7 +14,8 @@
 # without a transcript costs nothing: only its data is saved. A blocked account
 # stops the run; the next run of the same day continues where it stopped.
 # With batch:, at most that many are read and more? says whether the day has
-# more (Crm::Ai::DailyReadingJob goes on from there: what was rated is skipped).
+# more (Crm::Ai::DailyReadingJob goes on after the last one tried, kept in the
+# run, so one that could not be rated is not tried again in every batch).
 #
 # only: conversation ids an administrator asked to rate now (Auditoria da IA >
 # Conversas, see Crm::Ai::AuditConversationsJob). It runs with the audit off
@@ -53,6 +54,7 @@ class Crm::Ai::DailyAudit
 
     rate_all(subjects.conversations) && rate_all(subjects.calls)
     @run&.assign_attributes(items_processed: @run.items_processed + @saved, items_created: @run.items_created + @suggested)
+    stop!(@stop_reason) if @stop_reason
     @saved
   end
 
@@ -79,10 +81,10 @@ class Crm::Ai::DailyAudit
 
   private
 
-  # A run that already rated other days is not a skipped run.
+  # A run that already rated something is not a skipped run.
   def stop!(reason)
     @stopped = true
-    @run.skip!(reason) if @run&.items_processed&.zero?
+    @run&.stop!(reason)
   end
 
   def setting
@@ -94,7 +96,18 @@ class Crm::Ai::DailyAudit
   end
 
   def subjects
-    @subjects ||= Crm::Ai::AuditSubjects.new(@account, setting, @date, only: @only)
+    @subjects ||= Crm::Ai::AuditSubjects.new(@account, setting, @date, only: @only).after(tried)
+  end
+
+  # The last id of each type the earlier batches of this run tried.
+  def tried
+    return {} unless @batch && @run
+
+    @run.details.filter_map { |key, id| [key.delete_prefix('after_'), id] if key.start_with?('after_') }.to_h
+  end
+
+  def remember_tried(subject)
+    @run.details["after_#{subject.record.class.name}"] = subject.record.id if @batch && @run
   end
 
   def prompt
@@ -115,10 +128,9 @@ class Crm::Ai::DailyAudit
   # false when the run stopped (daily limit or a blocked account) or the batch is done.
   def rate_all(list)
     list.each do |subject|
-      next if rate(subject)
+      return false unless rate(subject)
 
-      @stopped = true unless @more
-      return false
+      remember_tried(subject)
     end
     true
   end
@@ -130,7 +142,7 @@ class Crm::Ai::DailyAudit
     @calls += 1
     learning = learning_for(subject)
     result = ask(subject, learning)
-    return false if result.account_blocked?
+    return halt(result.problem) if result.account_blocked?
 
     store(subject, result) unless result.blocked?
     learn(subject, result) if learning
@@ -141,7 +153,13 @@ class Crm::Ai::DailyAudit
   def room?
     return pause if @batch && @calls >= @batch
 
-    !(limit && @calls + earlier_calls >= limit)
+    limit && @calls + earlier_calls >= limit ? halt('daily_limit') : true
+  end
+
+  # Conversations are left and this run goes no further.
+  def halt(reason)
+    @stop_reason = reason
+    false
   end
 
   # The batch is done: the next one goes on from this subject.

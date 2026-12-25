@@ -31220,10 +31220,21 @@
         ],
         "operationId": "listar-sugestoes-da-base",
         "summary": "Listar sugestões",
-        "description": "O que a IA encontrou nas conversas e espera a aprovação de um administrador. `history` traz as 30 últimas decisões.",
+        "description": "O que a IA encontrou nas conversas e espera a aprovação de um administrador, 50 por vez, da mais nova para a mais antiga. `meta.pending` diz quantas esperam ao todo. `history` traz as 30 últimas decisões.",
         "x-new": true,
         "x-permission": "administrator",
         "x-module": "ai_agents",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "ID da última sugestão da página anterior, para trazer as seguintes",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
         "security": [
           {
             "userBearerAuth": []

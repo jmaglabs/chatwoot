@@ -76,16 +76,14 @@ RSpec.describe Crm::Ai::SelfLearningRequestJob do
     expect(run.reload.items_processed).to eq(0)
   end
 
-  it 'stops at a full queue of suggestions and says why' do
-    conversation = learning_conversation(account)
-    allow(CrmKnowledgeSuggestion).to receive(:queue_full?).and_return(true)
-    allow(client).to receive(:chat)
-    run = ask([conversation.id])
+  it 'keeps what it read when the AI is blocked in the middle, and says why it stopped' do
+    conversations = [learning_conversation(account, at: 1.hour.ago), learning_conversation(account, at: 2.hours.ago)]
+    allow(client).to receive(:chat).and_return(answer, Crm::Ai::Result.blocked(:over_budget, usage: nil))
+    run = ask(conversations.map(&:id))
 
-    described_class.perform_now(account.id, run.id, [conversation.id])
+    described_class.perform_now(account.id, run.id, conversations.map(&:id))
 
-    expect(run.reload).to have_attributes(status: 'skipped', skip_reason: 'queue_full')
-    expect(reports.sole.content).to include('a fila de sugestões está cheia')
+    expect(run.reload).to have_attributes(items_processed: 1, details: include('stopped' => 1, 'stopped_over_budget' => 1))
   end
 
   it 'reads nothing when the Curador was switched off meanwhile' do

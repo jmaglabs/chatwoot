@@ -49,17 +49,49 @@ RSpec.describe Crm::Ai::DailyReadingEstimate do
     expect(described_class.new(account, setting).payload).to include(average_per_day: 2, conversations_per_day: 1, daily_cents: 0.5)
   end
 
-  it 'shows what the last daily round really cost' do
-    learning = background_run('self_learning', started_at: 3.hours.ago, cost_cents: 2, items_processed: 5)
-    background_run('daily_audit', started_at: 1.hour.ago, cost_cents: 1.5, items_processed: 3)
-    background_run('self_learning', started_at: 3.days.ago, cost_cents: 9, items_processed: 40)
-    background_run('self_learning', started_at: 2.hours.ago, cost_cents: 7, items_processed: 1, details: {})
-    create(:crm_ai_background_run, account: account, kind: 'daily_audit', status: 'running', started_at: 1.minute.ago, finished_at: nil,
-                                   details: { 'daily' => 1 })
+  describe 'the last daily round' do
+    let(:round) { described_class.new(account, setting).payload[:last_round] }
 
-    round = described_class.new(account, setting).payload[:last_round]
+    def read(run, *conversations, status: 'ok')
+      conversations.each do |conversation|
+        create(:crm_ai_usage, account: account, feature: run.kind, background_run_id: run.id, conversation: conversation, status: status)
+      end
+    end
 
-    expect(round).to include(cost_cents: 3.5, conversations: 5, reviews: 3)
-    expect(round[:finished_at]).to be > learning.finished_at
+    it 'shows what it really cost and counts once a conversation both parts read' do
+      both, learned, failed = create_list(:conversation, 3, account: account)
+      learning = background_run('self_learning', started_at: 3.hours.ago, cost_cents: 2, items_processed: 2)
+      audit = background_run('daily_audit', started_at: 1.hour.ago, cost_cents: 1.5, items_processed: 3)
+      read(learning, both, learned)
+      read(audit, both)
+      read(audit, failed, status: 'error')
+
+      expect(round).to include(cost_cents: 3.5, conversations: 2, reviews: 3, stopped: nil)
+      expect(round[:finished_at]).to be > learning.finished_at
+    end
+
+    it 'leaves out yesterday, what an administrator asked for and what is still running' do
+      background_run('self_learning', started_at: 3.hours.ago, cost_cents: 2, items_processed: 5)
+      background_run('self_learning', started_at: 20.hours.ago, cost_cents: 9, items_processed: 40)
+      background_run('daily_audit', started_at: 30.hours.ago, cost_cents: 8, items_processed: 40)
+      background_run('self_learning', started_at: 2.hours.ago, cost_cents: 7, items_processed: 1, details: {})
+      create(:crm_ai_background_run, account: account, kind: 'daily_audit', status: 'running', started_at: 1.minute.ago, finished_at: nil,
+                                     details: { 'daily' => 1 })
+
+      expect(round).to include(cost_cents: 2.0, reviews: 0)
+    end
+
+    it 'says why it stopped before the end' do
+      run = background_run('daily_audit', started_at: 1.hour.ago, cost_cents: 1, items_processed: 3,
+                                          details: { 'daily' => 1, 'stopped' => 1, 'stopped_daily_limit' => 1 })
+      expect(round[:stopped]).to eq('daily_limit')
+
+      background_run('self_learning', started_at: 2.hours.ago, cost_cents: 1, items_processed: 3,
+                                      details: { 'daily' => 1, 'stopped' => 1, 'stopped_over_budget' => 1 })
+      expect(described_class.new(account, setting).payload[:last_round][:stopped]).to eq('budget')
+
+      run.update!(status: 'error')
+      expect(described_class.new(account, setting).payload[:last_round][:stopped]).to eq('error')
+    end
   end
 end

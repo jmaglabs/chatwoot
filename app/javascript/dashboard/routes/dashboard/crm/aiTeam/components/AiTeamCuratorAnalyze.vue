@@ -62,7 +62,6 @@ const reason = computed(() => {
   if (!props.enabled) return t('CRM_AI_TEAM.CURATOR.OFF');
   if (running.value) return '';
   if (data.value.blocked_reason) return blockedText(data.value.blocked_reason);
-  if (data.value.queue_full) return t('CRM_AI_TEAM.CURATOR.QUEUE_FULL');
   if (!count.value) return t('CRM_AI_TEAM.CURATOR.NOTHING_NEW');
   return '';
 });
@@ -116,7 +115,6 @@ const ERRORS = {
   off: 'CRM_AI_TEAM.CURATOR.OFF',
   running: 'CRM_AI_TEAM.CURATOR.RUNNING_ALREADY',
   nothing_new: 'CRM_AI_TEAM.CURATOR.NOTHING_NEW',
-  queue_full: 'CRM_AI_TEAM.CURATOR.QUEUE_FULL',
   confirmation_required: 'CRM_AI_TEAM.CURATOR.CONFIRM_NEEDED',
 };
 

@@ -1,8 +1,7 @@
 # What approving a proposal of the Curador de conhecimento does
 # (Crm::AiTeam::Decision): reads now the conversations of the period and inbox
 # it proposed, as they are now (the ones read meanwhile are left out). It
-# cannot start while another reading runs, with the queue of suggestions full
-# or with the AI of the account blocked: then it raises Decision::Failed and the
+# cannot start while another reading runs or with the AI of the account blocked: then it raises Decision::Failed and the
 # proposal waits. The answer in the chat gets the progress button
 # ({ type: 'learning_run' }) and, at the end, the result (Curator::Report).
 module Crm::AiTeam::Curator::Approval
@@ -25,7 +24,6 @@ module Crm::AiTeam::Curator::Approval
 
   def check!(account)
     fail!('running') if Crm::Ai::SelfLearningRequest.running?(account)
-    fail!('queue_full', max: CrmKnowledgeSuggestion::MAX_PENDING) if CrmKnowledgeSuggestion.queue_full?(account)
     fail!('blocked') if Crm::Ai::Client.account_blocked_reason(account)
   end
 

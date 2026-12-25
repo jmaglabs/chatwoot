@@ -242,6 +242,7 @@ Rails.application.routes.draw do
             resource :contact_owner, only: [:show, :update, :destroy]
             resource :knowledge_learning, only: [:show, :create]
             resources :knowledge_suggestions, only: [:index] do
+              post :bulk_review, on: :collection
               member do
                 post :approve
                 post :reject

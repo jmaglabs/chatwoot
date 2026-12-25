@@ -40,7 +40,6 @@ const estimate = (extra = {}) => ({
   enabled: true,
   running: false,
   blocked_reason: null,
-  queue_full: false,
   last_run: null,
   ...extra,
 });
@@ -180,13 +179,6 @@ describe('AiTeamCuratorAnalyze', () => {
     wrapper = await mountAnalyze();
     expect(startButton(wrapper).attributes('disabled')).toBeDefined();
     expect(wrapper.text()).toContain('Nenhuma conversa nova');
-
-    CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
-      data: estimate({ queue_full: true }),
-    });
-    wrapper = await mountAnalyze();
-    expect(startButton(wrapper).attributes('disabled')).toBeDefined();
-    expect(wrapper.text()).toContain('sugestões demais');
   });
 
   it('shows the reading that runs and reads its progress again', async () => {

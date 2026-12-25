@@ -25,7 +25,7 @@ RSpec.describe 'CRM knowledge learning API', type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body).to include('count' => 1, 'available' => 1, 'total_cents' => 0.5, 'needs_confirmation' => false,
-                                            'enabled' => true, 'running' => false, 'queue_full' => false, 'limit' => 500)
+                                            'enabled' => true, 'running' => false, 'limit' => 500)
 
     get path, params: { period: 'all' }, headers: admin.create_new_auth_token
     expect(response.parsed_body['count']).to eq(2)
@@ -71,10 +71,6 @@ RSpec.describe 'CRM knowledge learning API', type: :request do
     allow(Crm::Ai::Client).to receive(:account_blocked_reason).and_return(:over_budget)
     post path, params: { period: '7' }, headers: admin.create_new_auth_token, as: :json
     expect(response.parsed_body).to include('error' => 'over_budget', 'blocked_reason' => 'over_budget')
-
-    allow(CrmKnowledgeSuggestion).to receive(:queue_full?).and_return(true)
-    post path, params: { period: '7' }, headers: admin.create_new_auth_token, as: :json
-    expect(response.parsed_body['error']).to eq('queue_full')
 
     setting.update!(self_learning_enabled: false)
     post path, params: { period: '7' }, headers: admin.create_new_auth_token, as: :json

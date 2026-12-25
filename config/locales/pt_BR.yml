@@ -986,6 +986,8 @@ pt_BR:
       file_empty: 'O arquivo está vazio. Confira e envie de novo.'
       file_mismatch: 'O conteúdo não combina com o nome do arquivo. Abra no programa original, salve como PDF, .docx, .xlsx, .csv, .txt ou .md e envie de novo.'
       already_reviewed: 'Esta sugestão já foi revisada.'
+      not_found: 'Esta sugestão não está mais na fila.'
+      bulk_invalid: 'Escolha se quer aprovar ou rejeitar, e de 1 a %{max} sugestões por vez.'
       instruction_title_blank: 'Informe um motivo curto para a mudança.'
       instruction_content_blank: 'Escreva o texto a adicionar às instruções.'
       instruction_content_long: 'O texto a adicionar pode ter até 1.000 caracteres.'
@@ -1348,7 +1350,6 @@ pt_BR:
       where_inbox: '(%{period}, caixa %{inbox})'
       nothing_new: 'Não há conversas novas para ler %{where}: as que têm resposta de uma pessoa já foram lidas e não mudaram desde então.'
       running: 'Já estou lendo conversas (%{read} de %{requested}). Aviso aqui quando terminar.'
-      queue_full: 'Já há %{max} sugestões esperando revisão. Aprove ou descarte algumas em Conhecimento da IA e peça de novo.'
       blocked:
         budget: 'Não posso ler agora: o limite mensal da IA desta conta acabou. Um administrador pode aumentar em Configurações > Inteligência artificial.'
         'off': 'Não posso ler agora: a IA desta conta está desligada ou sem chave. Veja em Configurações > Inteligência artificial.'
@@ -1378,13 +1379,11 @@ pt_BR:
         done: '**Pronto: li %{read} e criei %{created}.**'
         error: 'Não consegui terminar a leitura por um erro. Li %{read} antes de parar. Peça de novo daqui a pouco.'
         skipped:
-          queue_full: 'Não li nada: a fila de sugestões está cheia. Revise algumas em Conhecimento da IA e peça de novo.'
           budget: 'Não li nada: o limite mensal da IA desta conta acabou.'
           'off': 'Não li nada: o Curador, Auditor e Treinador (parte Aprender) ou a IA da conta foi desligado.'
           nothing_new: 'Não li nada: as conversas já tinham sido lidas ou não tinham texto.'
           blocked: 'Não li nada: a IA desta conta não pôde ser usada agora (desligada ou sem chave).'
       stopped:
-        queue_full: 'Parei antes do fim: já há %{max} sugestões esperando revisão. Revise algumas e peça de novo para continuar.'
         budget: 'Parei antes do fim: o limite mensal da IA acabou.'
         blocked: 'Parei antes do fim: a IA da conta não pôde mais ser usada.'
       cost: 'Custo desta leitura: %{amount}.'
@@ -1420,7 +1419,6 @@ pt_BR:
           other: 'Comecei a ler %{count} conversas. Aviso na Central quando terminar.'
         failed:
           running: 'Já há uma leitura em andamento. Espere ela terminar e tente de novo.'
-          queue_full: 'Já há %{max} sugestões esperando revisão. Revise algumas em Conhecimento da IA e tente de novo.'
           blocked: 'A IA desta conta não pode ser usada agora (desligada, sem chave ou sem limite mensal).'
           nothing_new: 'Essas conversas já foram lidas desde a proposta. Não há nada novo para ler.'
     builder:

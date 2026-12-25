@@ -43,7 +43,6 @@ class Api::V1::Accounts::Crm::KnowledgeLearningsController < Api::V1::Accounts::
     @payload ||= Crm::Ai::SelfLearningEstimate.new(Current.account).payload(@targets.ids.size).merge(
       available: @targets.count, limit: Crm::Ai::SelfLearningTargets::MAX_PER_RUN, enabled: settings.self_learning_enabled?,
       running: Crm::Ai::SelfLearningRequest.running?(Current.account), blocked_reason: blocked_reason,
-      queue_full: CrmKnowledgeSuggestion.queue_full?(Current.account),
       last_run: Crm::Ai::SelfLearningRequest.run_json(Crm::Ai::SelfLearningRequest.latest(Current.account))
     )
   end
@@ -52,7 +51,6 @@ class Api::V1::Accounts::Crm::KnowledgeLearningsController < Api::V1::Accounts::
     return 'off' unless settings.self_learning_enabled?
     return 'running' if payload[:running]
     return 'nothing_new' if @targets.ids.empty?
-    return 'queue_full' if payload[:queue_full]
 
     blocked_reason || ('confirmation_required' if unconfirmed?)
   end

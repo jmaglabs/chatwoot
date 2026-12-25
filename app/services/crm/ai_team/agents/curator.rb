@@ -69,14 +69,9 @@ class Crm::AiTeam::Agents::Curator
   def problem_reply
     running = Crm::Ai::SelfLearningRequest.running(@account).order(:id).last
     return reply(t('running', read: running.items_processed, requested: running.details.to_h['requested'].to_i)) if running
-    return reply(t('queue_full', max: CrmKnowledgeSuggestion::MAX_PENDING), actions: [link_to_suggestions]) if queue_full?
 
     blocked = Crm::Ai::Client.account_blocked_reason(@account)
     reply(t(blocked.to_s == 'over_budget' ? 'blocked.budget' : 'blocked.off'), status: 'blocked', error_code: blocked.to_s) if blocked
-  end
-
-  def queue_full?
-    CrmKnowledgeSuggestion.queue_full?(@account)
   end
 
   def start_reply(targets, estimate, where)

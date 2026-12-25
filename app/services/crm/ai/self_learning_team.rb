@@ -10,7 +10,7 @@ module Crm::Ai::SelfLearningTeam
   MAX_FACTS = 1
   MAX_REPLIES = 1
   REPLY_CHARS = 500
-  # The latest shortcuts listed in the prompt; the check looks at all of them.
+  # The latest shortcuts (saved and waiting) listed in the prompt; the check looks at all of them.
   KNOWN_CODES = 100
 
   private
@@ -33,7 +33,7 @@ module Crm::Ai::SelfLearningTeam
 
   def known_codes
     @known_codes ||= CannedResponse.where(account_id: @account.id).order(id: :desc).limit(KNOWN_CODES).pluck(:short_code) +
-                     CrmKnowledgeSuggestion.where(account_id: @account.id).canned_replies.pending.pluck(:title)
+                     CrmKnowledgeSuggestion.where(account_id: @account.id).canned_replies.pending.recent_first.limit(KNOWN_CODES).pluck(:title)
   end
 
   def store_replies(conversation, replies)
