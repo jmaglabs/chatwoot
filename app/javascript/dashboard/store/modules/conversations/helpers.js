@@ -81,6 +81,36 @@ export const filterByWhatsappWindow = (
     ? isWindowEndingSoon(messagingWindow) && shouldFilter
     : shouldFilter;
 
+// Newest non-activity message: the one of the list payload or one that came
+// in real time (messages of the store).
+export const latestNonActivityMessage = ({
+  messages = [],
+  last_non_activity_message: fromList,
+} = {}) =>
+  [...messages, fromList]
+    .filter(
+      message => message && message.message_type !== MESSAGE_TYPE.ACTIVITY
+    )
+    .reduce(
+      (latest, message) =>
+        !latest || message.created_at >= latest.created_at ? message : latest,
+      null
+    );
+
+// "Aguardando resposta": the last public message is from the customer
+// (Conversations::WaitingForReply). A private note on top hides the public
+// one, so the server's answer stands until the next public message.
+export const filterByWaiting = (
+  shouldFilter,
+  conversationType,
+  lastMessage
+) => {
+  if (conversationType !== 'waiting') return shouldFilter;
+  if (!lastMessage) return false;
+  if (lastMessage.private) return shouldFilter;
+  return lastMessage.message_type === MESSAGE_TYPE.INCOMING && shouldFilter;
+};
+
 // WhatsApp groups live in their own list (Grupos); mentions and "Participando" show them too.
 const LISTS_WITH_GROUPS = ['groups', 'mention', 'participating'];
 export const filterByGroupChat = (
@@ -122,6 +152,13 @@ export const applyPageFilters = (conversation, filters) => {
     shouldFilter,
     conversationType,
     messagingWindow
+  );
+  shouldFilter = filterByWaiting(
+    shouldFilter,
+    conversationType,
+    conversationType === 'waiting'
+      ? latestNonActivityMessage(conversation)
+      : null
   );
   shouldFilter = filterByGroupChat(shouldFilter, conversationType, groupChat);
 

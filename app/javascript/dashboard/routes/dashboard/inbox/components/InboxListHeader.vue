@@ -15,6 +15,7 @@ const props = defineProps({
   unreadCount: { type: Number, default: 0 },
   inboxes: { type: Array, default: () => [] },
   inboxId: { type: Number, default: null },
+  tab: { type: String, default: 'all' },
   reasons: { type: Array, default: () => [] },
   showReasons: { type: Boolean, default: true },
   isSelecting: { type: Boolean, default: false },
@@ -25,6 +26,7 @@ const emit = defineEmits([
   'filter',
   'update:inboxId',
   'update:reasons',
+  'update:tab',
   'clearFilters',
   'toggleSelection',
 ]);
@@ -37,7 +39,10 @@ const showInboxOptionMenu = ref(false);
 const showFilterMenu = ref(false);
 
 const activeFilterCount = computed(
-  () => (props.inboxId ? 1 : 0) + props.reasons.length
+  () =>
+    (props.inboxId ? 1 : 0) +
+    (props.tab && props.tab !== 'all' ? 1 : 0) +
+    props.reasons.length
 );
 
 const filterLabel = computed(() =>
@@ -139,10 +144,12 @@ const onFilterChange = option => {
           class="absolute mt-1 top-full ltr:right-0 rtl:left-0"
           :inboxes="inboxes"
           :inbox-id="inboxId"
+          :tab="tab"
           :reasons="reasons"
           :show-reasons="showReasons"
           @update:inbox-id="emit('update:inboxId', $event)"
           @update:reasons="emit('update:reasons', $event)"
+          @update:tab="emit('update:tab', $event)"
           @clear="emit('clearFilters')"
         />
       </div>

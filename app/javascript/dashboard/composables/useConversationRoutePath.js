@@ -11,6 +11,7 @@ import {
   isOnUnattendedView,
   isOnWebmailView,
   isOnWhatsappWindowView,
+  isOnWaitingView,
   isOnGroupsView,
   isOnCallsView,
   isOnFoldersView,
@@ -43,6 +44,8 @@ export function useConversationRoutePath() {
       conversationType = wootConstants.CONVERSATION_TYPE.WHATSAPP_WINDOW;
     } else if (isOnGroupsView({ route: { name } })) {
       conversationType = wootConstants.CONVERSATION_TYPE.GROUPS;
+    } else if (isOnWaitingView({ route: { name } })) {
+      conversationType = wootConstants.CONVERSATION_TYPE.WAITING;
     }
 
     const isOnFolder = isOnFoldersView({ route: { name } });
@@ -82,6 +85,8 @@ export function useConversationRoutePath() {
       conversationType = CONVERSATION_TYPE.GROUPS;
     } else if (isOnCallsView({ route: { name } })) {
       conversationType = CONVERSATION_TYPE.CALLS;
+    } else if (isOnWaitingView({ route: { name } })) {
+      conversationType = CONVERSATION_TYPE.WAITING;
     }
 
     const isOnFolder = isOnFoldersView({ route: { name } });

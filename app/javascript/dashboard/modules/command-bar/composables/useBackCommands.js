@@ -13,6 +13,7 @@ const AREA_LABELS = {
   participating: 'SIDEBAR.CONVERSATIONS',
   unattended: 'SIDEBAR.CONVERSATIONS',
   'whatsapp-window': 'SIDEBAR.CONVERSATIONS',
+  waiting: 'SIDEBAR.CONVERSATIONS',
   groups: 'SIDEBAR.CONVERSATIONS',
   custom_view: 'SIDEBAR.CONVERSATIONS',
   'inbox-view': 'SIDEBAR.INBOX',

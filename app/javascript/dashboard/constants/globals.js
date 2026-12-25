@@ -18,6 +18,7 @@ export default {
     UNATTENDED: 'unattended',
     WEBMAIL: 'webmail',
     WHATSAPP_WINDOW: 'whatsapp_window',
+    WAITING: 'waiting',
     GROUPS: 'groups',
     CALLS: 'calls',
   },
