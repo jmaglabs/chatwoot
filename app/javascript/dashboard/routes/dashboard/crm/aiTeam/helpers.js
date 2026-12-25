@@ -20,7 +20,7 @@ export const auditorSetupRoute = () => ({
 
 // The Curador e Auditor reads each conversation once for both parts: Aprender
 // (knowledge suggestions) and Avaliar (the Auditor). Its switches, how often
-// it reads and "Analisar conversas" open in its dialog (?configurar=curator),
+// it reads and "Analisar um período" open in its dialog (?configurar=curator),
 // e.g. from the suggestions of the Base de conhecimento.
 export const CURATOR_SETUP_QUERY = 'curator';
 // The agents whose dialog opens through the address.

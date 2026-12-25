@@ -108,6 +108,87 @@ RSpec.describe Crm::Ai::DailyAudit do
     expect(described_class.new(account, date: date).perform).to eq(0)
   end
 
+  it 'reads every conversation of the day in batches, going on from where the last batch stopped' do
+    5.times { conversation_with(sender: attendant) }
+    setting.update!(daily_limit: nil)
+    allow(client).to receive(:chat).and_return(answer)
+    run = CrmAiBackgroundRun.create!(account: account, kind: 'daily_audit', status: 'running', started_at: Time.current)
+
+    batches = Array.new(3) do
+      audit = described_class.new(account, date: date)
+      [audit.perform(run: run, batch: 2), audit.more?]
+    end
+
+    expect(batches).to eq([[2, true], [2, true], [1, false]])
+    expect(CrmAiAuditReview.count).to eq(5)
+    expect(run).to have_attributes(items_processed: 5)
+  end
+
+  it 'keeps a chosen daily limit across the batches of one daily run' do
+    3.times { conversation_with(sender: attendant) }
+    setting.update!(daily_limit: 2)
+    allow(client).to receive(:chat).and_return(answer)
+    run = CrmAiBackgroundRun.create!(account: account, kind: 'daily_audit', status: 'running', started_at: Time.current)
+    # The AI call of the first batch, linked to the run.
+    create(:crm_ai_usage, account: account, feature: 'daily_audit', background_run_id: run.id)
+
+    audit = described_class.new(account, date: date)
+
+    expect(audit.perform(run: run, batch: 2)).to eq(1)
+    expect([audit.more?, audit.stopped?]).to eq([false, true])
+    expect(run).to have_attributes(items_processed: 1, skip_reason: nil, details: include('stopped' => 1, 'stopped_daily_limit' => 1))
+  end
+
+  describe 'in batches, with what cannot be rated' do
+    let(:run) { CrmAiBackgroundRun.create!(account: account, kind: 'daily_audit', status: 'running', started_at: Time.current) }
+
+    before { setting.update!(daily_limit: nil) }
+
+    # The batches until the day is done, each one a new reader (as the job does), with a ceiling against a loop.
+    def read_batches(size: 10, ceiling: 6)
+      (1..ceiling).find do
+        audit = described_class.new(account, date: date)
+        audit.perform(run: run, batch: size)
+        run.save!
+        run.reload
+        !audit.more?
+      end
+    end
+
+    it 'tries once each conversation whose agent has no key and still reads the others' do
+      12.times { conversation_with(sender: attendant) }
+      last = conversation_with(sender: attendant)
+      no_key = Crm::Ai::Result.blocked(:provider_missing, usage: nil)
+      allow(client).to receive(:chat).and_return(*Array.new(12) { no_key }, answer)
+
+      expect(read_batches).to eq(2)
+      expect(client).to have_received(:chat).exactly(13).times
+      expect(CrmAiAuditReview.sole.subject).to eq(last)
+      expect(run.details).to include('after_Conversation' => last.id, 'conversations' => 1)
+    end
+
+    it 'tries once a marked review whose new rating fails, keeping the old one' do
+      marked = conversation_with(sender: attendant)
+      others = Array.new(3) { conversation_with(sender: attendant) }
+      review = create(:crm_ai_audit_review, account: account, subject: marked, conversation: marked, report_date: date, status: 'rated',
+                                            score: 9, reaudit_requested_at: Time.current)
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: 'sem json', usage: nil), answer)
+
+      expect(read_batches(size: 2)).to eq(2)
+      expect(client).to have_received(:chat).exactly(4).times
+      expect(review.reload).to have_attributes(status: 'rated', score: 9, reaudit_requested_at: be_present)
+      expect(CrmAiAuditReview.where(subject: others).pluck(:status)).to all(eq('rated'))
+    end
+
+    it 'is not a skipped run when a block stops it after some ratings' do
+      3.times { conversation_with(sender: attendant) }
+      allow(client).to receive(:chat).and_return(answer, answer, Crm::Ai::Result.blocked(:over_budget, usage: nil))
+
+      expect(read_batches).to eq(1)
+      expect(run).to have_attributes(items_processed: 2, skip_reason: nil, details: include('stopped_over_budget' => 1))
+    end
+  end
+
   it 'saves an error when the answer cannot be read and stops when the account is blocked' do
     conversation_with(sender: attendant)
     conversation_with(sender: attendant)

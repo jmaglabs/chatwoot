@@ -112,8 +112,9 @@ RSpec.describe 'CRM AI team agents API', type: :request do
 
       curator = response.parsed_body['payload'].find { |row| row['kind'] == 'curator' }
       expect(curator).to include('enabled' => true, 'allowed' => true, 'acts' => false)
-      expect(curator['learning']).to include('schedule' => 'daily', 'daily_limit' => 10, 'confirm_cents' => 100, 'pending' => 1,
-                                             'max_pending' => CrmKnowledgeSuggestion::MAX_PENDING, 'running' => false)
+      expect(curator['learning']).to include('schedule' => 'daily', 'daily_limit' => nil, 'confirm_cents' => 100, 'pending' => 1,
+                                             'running' => false)
+      expect(curator['learning']['daily']).to include('average_per_day' => 0, 'daily_cents' => 0.0, 'last_round' => nil)
     end
 
     it 'switches the learning and saves its pace, keeping the pending suggestions' do
@@ -162,9 +163,23 @@ RSpec.describe 'CRM AI team agents API', type: :request do
       expect(response).to have_http_status(:ok)
       expect(audit.reload.daily_limit).to eq(200)
 
-      patch "#{path}/curator", params: { learning_daily_limit: 201 }, headers: admin.create_new_auth_token, as: :json
+      patch "#{path}/curator", params: { learning_daily_limit: 100_001 }, headers: admin.create_new_auth_token, as: :json
       expect(response).to have_http_status(:unprocessable_content)
       expect(audit.reload.daily_limit).to eq(200)
+    end
+
+    it 'reads all the conversations of the day when the limit is left empty' do
+      setting = create(:crm_ai_setting, :active, account: account, self_learning_daily_limit: 150)
+      audit = CrmAiAuditSetting.for!(account)
+      audit.update!(daily_limit: 150)
+
+      patch "#{path}/curator", params: { learning_daily_limit: '' }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:ok)
+      expect([setting.reload.self_learning_daily_limit, audit.reload.daily_limit]).to eq([nil, nil])
+
+      # Another change leaves the choice as it is.
+      patch "#{path}/curator", params: { learning_confirm_cents: 300 }, headers: admin.create_new_auth_token, as: :json
+      expect(setting.reload).to have_attributes(self_learning_daily_limit: nil, self_learning_confirm_cents: 300)
     end
 
     it 'is changed by administrators only' do

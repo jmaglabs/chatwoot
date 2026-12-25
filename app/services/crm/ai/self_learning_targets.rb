@@ -1,42 +1,64 @@
 # The conversations a request to the Curador de conhecimento would read: with a
 # reply written by a person (also imported ones, see Crm::Ai::SelfLearning.human_replies),
-# with activity in the period (nil: the whole history) and, optionally, of one inbox.
+# with the last activity in the period (nil: any time) and, optionally, of one inbox.
 # Left out: the ones read since their last activity (CrmAiLearningRead) and, from
 # before that table, the ones whose suggestion is newer than their last activity.
-# The newest first, at most MAX_PER_RUN in one request.
+# The newest first; limit: at most that many (nil: all of the period).
 #
-#   targets = Crm::Ai::SelfLearningTargets.new(account, range: 7.days.ago..Time.current, inbox_id: 15)
-#   targets.count # => 120
-#   targets.ids   # => [981, 975, ...]
+#   targets = Crm::Ai::SelfLearningTargets.new(account, range: 7.days.ago..Time.current, inbox_id: 15, limit: 100)
+#   targets.count # => 120, all of the period
+#   targets.size  # => 100, how many one request reads
+#   targets.batch(10, after: [last_activity_at, id]) # => the next 10 conversations
 class Crm::Ai::SelfLearningTargets
-  MAX_PER_RUN = 500
-  # Periods of the screen (days back from today; 'all': the whole history).
-  PERIODS = %w[7 30 90 365 all].freeze
+  # Periods of the card (days back from today); 'custom' has a first and a last day.
+  DAYS = %w[7 30 90].freeze
+  CUSTOM = 'custom'.freeze
+  DEFAULT_PERIOD = '30'.freeze
 
   attr_reader :range, :inbox_id
 
-  # The period of the screen in the account time zone (nil: the whole history).
-  def self.range_for(period, account, now: Time.current)
-    return if period.to_s == 'all'
-
-    days = PERIODS.include?(period.to_s) ? period.to_i : 7
+  # The period of the card in the account time zone; nil when it is not valid
+  # (another period, or dates missing, inverted or in the future).
+  def self.range_for(period, account, from: nil, to: nil, now: Time.current)
     local = now.in_time_zone(Crm::AiTeam.timezone(account))
-    (local.beginning_of_day - (days - 1).days)..local
+    return custom_range(local, from, to) if period.to_s == CUSTOM
+    return unless DAYS.include?(period.to_s)
+
+    (local.beginning_of_day - (period.to_i - 1).days)..local
   end
 
-  def initialize(account, range: nil, inbox_id: nil)
+  def self.custom_range(local, from, to)
+    first = Date.iso8601(from.to_s)
+    last = Date.iso8601(to.to_s)
+    return if first > last || first > local.to_date
+
+    first.in_time_zone(local.time_zone)..[last.in_time_zone(local.time_zone).end_of_day, local].min
+  rescue Date::Error
+    nil
+  end
+  private_class_method :custom_range
+
+  def initialize(account, range: nil, inbox_id: nil, limit: nil)
     @account = account
     @range = range
     @inbox_id = inbox_id.presence&.to_i
+    @limit = limit
   end
 
   def count
     @count ||= scope.count
   end
 
-  # The ones one request reads, the newest first.
-  def ids
-    @ids ||= scope.reorder(last_activity_at: :desc, id: :desc).limit(MAX_PER_RUN).pluck(:id)
+  # How many one request reads.
+  def size
+    [count, @limit].compact.min
+  end
+
+  # The next ones to read, the newest first; after: the last one tried ([last_activity_at, id]).
+  def batch(amount, after: nil)
+    rows = scope
+    rows = rows.where('(conversations.last_activity_at, conversations.id) < (?, ?)', *after) if after
+    rows.reorder(last_activity_at: :desc, id: :desc).limit(amount).to_a
   end
 
   # Still worth reading (nothing new since the last read).

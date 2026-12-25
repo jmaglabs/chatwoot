@@ -19,7 +19,6 @@ class CrmKnowledgeSuggestion < ApplicationRecord
 
   KINDS = %w[knowledge contact_memory company_memory instruction canned_response].freeze
   STATUSES = %w[pending approved rejected].freeze
-  MAX_PENDING = 50
   MAX_INSTRUCTION = 1_000
 
   belongs_to :account
@@ -48,10 +47,6 @@ class CrmKnowledgeSuggestion < ApplicationRecord
   scope :company_memories, -> { where(kind: 'company_memory') }
   scope :instructions, -> { where(kind: 'instruction') }
   scope :canned_replies, -> { where(kind: 'canned_response') }
-
-  def self.queue_full?(account)
-    where(account_id: account.id).pending.count >= MAX_PENDING
-  end
 
   def self.error_text(key, **)
     I18n.t("crm_knowledge.errors.#{key}", **)

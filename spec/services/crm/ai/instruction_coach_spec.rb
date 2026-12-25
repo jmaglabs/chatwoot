@@ -165,15 +165,6 @@ RSpec.describe Crm::Ai::InstructionCoach do
     expect(Crm::Ai::Client).to have_received(:new).with(hash_including(source: oldest))
   end
 
-  it 'stops at a full queue' do
-    stub_const('CrmKnowledgeSuggestion::MAX_PENDING', 1)
-    2.times { |index| handoff(at: now - 1.day + index.minutes) }
-    allow(client).to receive(:chat).and_return(answer(rule))
-
-    expect(coach.perform).to eq(1)
-    expect(client).to have_received(:chat).once
-  end
-
   it 'stops when a call is blocked' do
     2.times { |index| handoff(at: now - 1.day + index.minutes) }
     allow(client).to receive(:chat).and_return(Crm::Ai::Result.blocked(:over_budget, usage: nil))

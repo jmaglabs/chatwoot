@@ -986,6 +986,8 @@ pt_BR:
       file_empty: 'O arquivo está vazio. Confira e envie de novo.'
       file_mismatch: 'O conteúdo não combina com o nome do arquivo. Abra no programa original, salve como PDF, .docx, .xlsx, .csv, .txt ou .md e envie de novo.'
       already_reviewed: 'Esta sugestão já foi revisada.'
+      not_found: 'Esta sugestão não está mais na fila.'
+      bulk_invalid: 'Escolha se quer aprovar ou rejeitar, e de 1 a %{max} sugestões por vez.'
       instruction_title_blank: 'Informe um motivo curto para a mudança.'
       instruction_content_blank: 'Escreva o texto a adicionar às instruções.'
       instruction_content_long: 'O texto a adicionar pode ter até 1.000 caracteres.'
@@ -1348,14 +1350,15 @@ pt_BR:
       where_inbox: '(%{period}, caixa %{inbox})'
       nothing_new: 'Não há conversas novas para ler %{where}: as que têm resposta de uma pessoa já foram lidas e não mudaram desde então.'
       running: 'Já estou lendo conversas (%{read} de %{requested}). Aviso aqui quando terminar.'
-      queue_full: 'Já há %{max} sugestões esperando revisão. Aprove ou descarte algumas em Conhecimento da IA e peça de novo.'
+      running_daily: 'A rodada diária está lendo conversas agora. Peça de novo quando ela terminar.'
+      whole_history: 'Não leio o histórico inteiro de uma vez. Peça um período, por exemplo "analise as conversas dos últimos 30 dias", ou escolha as datas em Equipe de IA > Curador, Auditor e Treinador > Analisar um período.'
+      cap: 'Se o custo chegar a %{cap}, eu paro sozinho.'
       blocked:
         budget: 'Não posso ler agora: o limite mensal da IA desta conta acabou. Um administrador pode aumentar em Configurações > Inteligência artificial.'
         'off': 'Não posso ler agora: a IA desta conta está desligada ou sem chave. Veja em Configurações > Inteligência artificial.'
       started:
         one: '**Comecei a ler 1 conversa %{where}** (custo estimado: %{amount}). Aviso aqui quando terminar.'
         other: '**Comecei a ler %{count} conversas %{where}** (custo estimado: %{amount}). Aviso aqui quando terminar.'
-      more: 'Nesta leitura vão as %{count} mais recentes. Depois, peça de novo para ler as outras %{left}.'
       proposal:
         found:
           one: '**Encontrei 1 conversa para ler %{where}.**'
@@ -1369,7 +1372,8 @@ pt_BR:
           zero: 'Nenhuma sugestão espera revisão em Conhecimento da IA.'
           one: '1 sugestão espera revisão em Conhecimento da IA.'
           other: '%{count} sugestões esperam revisão em Conhecimento da IA.'
-        daily: 'Leio sozinho uma vez por dia até %{count} conversas resolvidas.'
+        daily: 'Leio sozinho uma vez por dia até %{count} conversas do dia.'
+        daily_all: 'Leio sozinho uma vez por dia todas as conversas do dia.'
         on_demand: 'Leio conversas só quando um administrador pede.'
         last_run: 'Última leitura pedida (%{when}): %{read}, %{created}.'
         how_to_ask: 'Para eu ler agora, peça por exemplo: "analise as conversas recentes" ou "aprenda com as conversas desta semana da caixa Vendas".'
@@ -1377,14 +1381,15 @@ pt_BR:
         done: '**Pronto: li %{read} e criei %{created}.**'
         error: 'Não consegui terminar a leitura por um erro. Li %{read} antes de parar. Peça de novo daqui a pouco.'
         skipped:
-          queue_full: 'Não li nada: a fila de sugestões está cheia. Revise algumas em Conhecimento da IA e peça de novo.'
           budget: 'Não li nada: o limite mensal da IA desta conta acabou.'
           'off': 'Não li nada: o Curador, Auditor e Treinador (parte Aprender) ou a IA da conta foi desligado.'
+          cost_cap: 'Não li nada: o custo chegou ao teto antes da primeira conversa pronta.'
           nothing_new: 'Não li nada: as conversas já tinham sido lidas ou não tinham texto.'
           blocked: 'Não li nada: a IA desta conta não pôde ser usada agora (desligada ou sem chave).'
       stopped:
-        queue_full: 'Parei antes do fim: já há %{max} sugestões esperando revisão. Revise algumas e peça de novo para continuar.'
         budget: 'Parei antes do fim: o limite mensal da IA acabou.'
+        cost_cap: 'Parei antes do fim: o custo chegou ao teto de %{cap}, 30% acima da estimativa. Para ler o resto, peça de novo.'
+        'off': 'Parei antes do fim: a parte Aprender foi desligada.'
         blocked: 'Parei antes do fim: a IA da conta não pôde mais ser usada.'
       cost: 'Custo desta leitura: %{amount}.'
       counts:
@@ -1395,9 +1400,6 @@ pt_BR:
           zero: 'nenhuma sugestão'
           one: '1 sugestão'
           other: '%{count} sugestões'
-      periods:
-        all: 'todo o histórico'
-        last_365_days: 'os últimos 365 dias'
       inbox_not_found: 'Não achei essa caixa. Diga o nome ou o número de uma destas:'
       actions:
         open_suggestions: 'Ver sugestões'
@@ -1419,7 +1421,6 @@ pt_BR:
           other: 'Comecei a ler %{count} conversas. Aviso na Central quando terminar.'
         failed:
           running: 'Já há uma leitura em andamento. Espere ela terminar e tente de novo.'
-          queue_full: 'Já há %{max} sugestões esperando revisão. Revise algumas em Conhecimento da IA e tente de novo.'
           blocked: 'A IA desta conta não pode ser usada agora (desligada, sem chave ou sem limite mensal).'
           nothing_new: 'Essas conversas já foram lidas desde a proposta. Não há nada novo para ler.'
     builder:
@@ -1691,7 +1692,7 @@ pt_BR:
       voice_provider_invalid: 'Escolha um serviço de voz da lista.'
       web_search_max_invalid: 'O limite de pesquisas na web por conversa precisa ficar entre 1 e 50.'
       learning_schedule_invalid: 'Escolha "Uma vez por dia" ou "Só quando eu pedir".'
-      learning_daily_limit_invalid: 'O número de conversas por dia precisa ficar entre 1 e %{max}.'
+      learning_daily_limit_invalid: 'O número de conversas por dia precisa ser inteiro e maior que 0, ou escolha todas as conversas do dia.'
       learning_confirm_invalid: 'O valor que pede confirmação precisa ficar entre US$ 0 e US$ 1.000.'
       language_invalid: 'Escolha um dos idiomas da lista.'
       tone_invalid: 'Escolha um dos tons da lista.'

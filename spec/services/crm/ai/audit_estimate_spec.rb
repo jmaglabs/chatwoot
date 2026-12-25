@@ -18,6 +18,16 @@ RSpec.describe Crm::Ai::AuditEstimate do
     expect(payload[:monthly_cents]).to eq((payload[:per_review_cents] * 30).round(2))
   end
 
+  it 'counts every conversation of the day when there is no daily limit' do
+    9.times { create(:message, account: account, conversation: create(:conversation, account: account), message_type: :outgoing, sender: attendant) }
+    setting.update!(daily_limit: nil)
+
+    payload = described_class.new(account, setting).payload
+
+    expect(payload).to include(reviews_per_day: 2, max_daily_cents: nil)
+    expect(payload[:daily_cents]).to eq((payload[:per_review_cents] * 2).round(4))
+  end
+
   it 'uses the average cost of past audit calls when there are some' do
     create(:crm_ai_usage, account: account, feature: 'daily_audit', status: 'ok', cost_cents: 0.5)
     create(:crm_ai_usage, account: account, feature: 'daily_audit', status: 'ok', cost_cents: 1.5)

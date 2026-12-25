@@ -10,7 +10,7 @@
 # Runs with the self-learning job and under the same switch (off unless the
 # account turned self-learning on). Calls go through Crm::Ai::Client (feature
 # 'instruction_coach'), so the AI switch, budget and provider checks apply; a
-# blocked call or a full queue stops the run. A handoff the AI already
+# blocked call stops the run. A handoff the AI already
 # answered for (usage row 'ok') is not read again, and a conversation gives
 # at most one instruction suggestion.
 class Crm::Ai::InstructionCoach
@@ -53,11 +53,11 @@ class Crm::Ai::InstructionCoach
 
   private
 
-  # One handoff; false stops the run (enough calls, a full queue or a
-  # blocked call). Skips without a call when the agent's provider has no key, the
+  # One handoff; false stops the run (enough calls or a blocked
+  # call). Skips without a call when the agent's provider has no key, the
   # conversation has no text or the agent's instructions have no room for more.
   def review(handoff)
-    return false if @calls >= MAX_PER_RUN || CrmKnowledgeSuggestion.queue_full?(@account)
+    return false if @calls >= MAX_PER_RUN
 
     room = usable_room(handoff.crm_ai_agent)
     messages = history(handoff.conversation)

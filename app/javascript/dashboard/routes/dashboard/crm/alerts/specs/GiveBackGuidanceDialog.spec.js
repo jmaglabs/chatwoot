@@ -222,7 +222,7 @@ describe('Devolver à IA com orientação', () => {
 
   it('answers a case with the guidance, once per click', async () => {
     SupportCasesAPI.reply.mockResolvedValue({
-      data: { id: 7, guidance: { knowledge: 'queue_full' } },
+      data: { id: 7, guidance: { knowledge: 'suggested' } },
     });
     const wrapper = await mountDialog({
       kind: 'case',
@@ -250,7 +250,7 @@ describe('Devolver à IA com orientação', () => {
     expect(params.request_token).toBeTruthy();
     expect(CrmAiAgentsAPI.resolveHandoff).not.toHaveBeenCalled();
     expect(mocks.alert).toHaveBeenCalledWith(
-      'CRM_AI_AGENTS.GUIDANCE.DONE_CASE CRM_AI_AGENTS.GUIDANCE.QUEUE_FULL'
+      'CRM_AI_AGENTS.GUIDANCE.DONE_CASE CRM_AI_AGENTS.GUIDANCE.SUGGESTED'
     );
   });
 

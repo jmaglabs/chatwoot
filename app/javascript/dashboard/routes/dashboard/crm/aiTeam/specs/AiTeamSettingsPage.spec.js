@@ -1,4 +1,9 @@
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import {
+  enableAutoUnmount,
+  flushPromises,
+  mount,
+  RouterLinkStub,
+} from '@vue/test-utils';
 import { reactive } from 'vue';
 import { withFullI18n } from 'test-i18n';
 import { AiTeamAgentsAPI } from 'dashboard/api/crmAiTeam';
@@ -16,6 +21,9 @@ vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
   useRoute: () => route,
   useRouter: () => router,
+}));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
 }));
 vi.mock('dashboard/api/crmAiAudit', () => ({ default: { show: vi.fn() } }));
 // The real dialog uses <dialog>.showModal(): the stub keeps its slot and its
@@ -189,7 +197,6 @@ const curator = (extra = {}) =>
       max_daily_limit: 100,
       confirm_cents: 100,
       pending: 3,
-      max_pending: 50,
       running: false,
       last_run: null,
     },
@@ -220,7 +227,9 @@ const withAgents = list =>
   });
 
 const mountPage = async () => {
-  const wrapper = mount(AiTeamSettingsPage);
+  const wrapper = mount(AiTeamSettingsPage, {
+    global: { stubs: { RouterLink: RouterLinkStub } },
+  });
   await flushPromises();
   return wrapper;
 };
@@ -718,6 +727,112 @@ describe('AiTeamSettingsPage', () => {
     expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
   });
 
+  it('reads all the conversations of the day unless a limit is chosen', async () => {
+    const daily = {
+      average_per_day: 120,
+      conversations_per_day: 120,
+      per_conversation_cents: 1.24,
+      daily_cents: 148.8,
+      monthly_cents: 4464,
+      last_round: {
+        cost_cents: 150.2,
+        conversations: 118,
+        reviews: 0,
+        finished_at: '2026-12-25T03:10:00Z',
+      },
+    };
+    withAgents([
+      curator({
+        learning: { ...curator().learning, daily_limit: null, daily },
+      }),
+    ]);
+    route.query = { configurar: 'curator' };
+    AiTeamAgentsAPI.update.mockResolvedValue({ data: curator() });
+    const wrapper = await mountPage();
+    const dialog = wrapper.get('[data-testid="dialog"]');
+    const field = () =>
+      dialog.get('[data-testid="ai-team-curator-daily-limit"]');
+    expect(
+      dialog.get('[data-testid="ai-team-curator-daily-all"]').element.checked
+    ).toBe(true);
+    expect(field().attributes('disabled')).toBeDefined();
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+    const cost = dialog
+      .get('[data-testid="ai-team-curator-daily-cost"]')
+      .text();
+    expect(cost).toContain('120');
+    expect(cost).toContain('118');
+
+    await dialog
+      .get('[data-testid="ai-team-curator-daily-max"]')
+      .setValue(true);
+    await field().setValue(30);
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('curator', {
+      learning_daily_limit: 30,
+    });
+  });
+
+  it('says when the last round left conversations out and how many suggestions wait', async () => {
+    const withRound = (stopped, pending) =>
+      curator({
+        learning: {
+          ...curator().learning,
+          pending,
+          daily: {
+            average_per_day: 120,
+            conversations_per_day: 10,
+            per_conversation_cents: 1,
+            daily_cents: 10,
+            monthly_cents: 300,
+            last_round: {
+              cost_cents: 10,
+              conversations: 10,
+              finished_at: '2026-12-25T03:10:00Z',
+              stopped,
+            },
+          },
+        },
+      });
+    withAgents([withRound('daily_limit', 87)]);
+    route.query = { configurar: 'curator' };
+    let wrapper = await mountPage();
+    expect(
+      wrapper.get('[data-testid="ai-team-curator-round-stopped"]').text()
+    ).toContain('sobraram conversas do dia');
+    const pending = wrapper.get('[data-testid="ai-team-curator-pending"]');
+    expect(pending.text()).toContain('87 sugestões esperando revisão.');
+    expect(pending.text()).toContain('Ver sugestões');
+
+    wrapper.unmount();
+    withAgents([withRound(null, 0)]);
+    wrapper = await mountPage();
+    expect(shows(wrapper, 'ai-team-curator-round-stopped')).toBe(false);
+    expect(wrapper.get('[data-testid="ai-team-curator-pending"]').text()).toBe(
+      'Nenhuma sugestão esperando revisão.'
+    );
+  });
+
+  it('turns a saved limit into all the conversations of the day', async () => {
+    withAgents([curator()]);
+    route.query = { configurar: 'curator' };
+    AiTeamAgentsAPI.update.mockResolvedValue({ data: curator() });
+    const wrapper = await mountPage();
+    const dialog = wrapper.get('[data-testid="dialog"]');
+    expect(
+      dialog.get('[data-testid="ai-team-curator-daily-max"]').element.checked
+    ).toBe(true);
+    await dialog
+      .get('[data-testid="ai-team-curator-daily-all"]')
+      .setValue(true);
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('curator', {
+      learning_daily_limit: null,
+    });
+  });
+
   it('warns in the dialog when the Curador is off', async () => {
     withAgents([curator({ enabled: false })]);
     route.query = { configurar: 'curator' };
@@ -765,7 +880,7 @@ describe('AiTeamSettingsPage', () => {
         'Avaliar'
       );
       expect(box.text()).toContain('Todo dia, até 10 conversas');
-      expect(box.text()).toContain('Analisar conversas');
+      expect(box.text()).toContain('Analisar um período');
     });
 
     it('keeps the Treinador inside the same card, with no switch of its own', async () => {

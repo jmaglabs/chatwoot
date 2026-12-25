@@ -4,7 +4,7 @@ json.payload do
   json.customer_waiting Crm::AiAgents::GiveBack.customer_waiting?(@handoff.conversation)
   # false: nothing answers on its own in the inbox any more.
   json.ai_active @handoff.conversation.inbox.active_bot?
-  # Only after a give back with guidance. knowledge: 'suggested', 'queue_full' or nil.
+  # Only after a give back with guidance. knowledge: 'suggested' or nil.
   if @guidance
     json.guidance do
       json.note_id @guidance.note.id

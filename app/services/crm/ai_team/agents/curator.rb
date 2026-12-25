@@ -6,17 +6,19 @@
 # administrator in Conhecimento da IA.
 #
 # A request reads the conversations with a reply of a person in the period
-# (the last 7 days when the question has none; "todo o histórico" = all) and,
+# (the last 7 days when the question has none; never the whole history) and,
 # when the question names one, of one inbox. Up to the amount the account
 # chose (Equipe de IA > Curador) it starts at once; above it, or above what is
 # left of the monthly limit of the AI, it proposes and waits for a confirmation
-# (Crm::AiTeam::Curator::Approval). A question about how it is going shows the
+# (Crm::AiTeam::Curator::Approval). It stops by itself when it costs 30% more
+# than the estimate. A question about how it is going shows the
 # suggestions waiting and the last reading.
 class Crm::AiTeam::Agents::Curator
   include Crm::AiTeam::Curator::Text
 
   KIND = 'curator'.freeze
   # Accented letters are not word characters for \b: the words are bounded by letters instead.
+  # The whole history or a year: not read at once, the card has a period of the person's choice.
   ALL = /(?<![[:alpha:]])(tud[oa]|tod[oa]s?\s+(as\s+conversas|o\s+hist[oó]rico)|desde\s+o\s+in[ií]cio|
          hist[oó]rico\s+(todo|inteiro|completo)|all\s+(the\s+)?(conversations|history)|whole\s+history|everything)(?![[:alpha:]])/ix
   YEAR = /(?<![[:alpha:]])(365\s+dias|(um|1|[uú]ltimo)\s+ano|12\s+meses|last\s+year|365\s+days)(?![[:alpha:]])/i
@@ -40,10 +42,12 @@ class Crm::AiTeam::Agents::Curator
     inbox = inbox_in(question)
     return inbox_not_found_reply if inbox == :not_found
 
+    return reply(t('whole_history')) if whole_history?(question)
+
     request_reply(Request.new(question, inbox, period_in(question)))
   end
 
-  # What one question asks: the period (range nil = the whole history) and the inbox.
+  # What one question asks: the period and the inbox.
   Request = Struct.new(:question, :inbox, :period) do
     def range = period.first
     def label = period.last
@@ -59,7 +63,7 @@ class Crm::AiTeam::Agents::Curator
     problem = problem_reply
     return problem if problem
 
-    estimate = Crm::Ai::SelfLearningEstimate.new(@account).payload(targets.ids.size)
+    estimate = Crm::Ai::SelfLearningEstimate.new(@account).payload(targets.size)
     return proposal_reply(request, targets, estimate, where) if estimate[:needs_confirmation]
 
     start_reply(targets, estimate, where)
@@ -68,29 +72,24 @@ class Crm::AiTeam::Agents::Curator
   # Why a reading cannot start now (nil: it can).
   def problem_reply
     running = Crm::Ai::SelfLearningRequest.running(@account).order(:id).last
-    return reply(t('running', read: running.items_processed, requested: running.details.to_h['requested'].to_i)) if running
-    return reply(t('queue_full', max: CrmKnowledgeSuggestion::MAX_PENDING), actions: [link_to_suggestions]) if queue_full?
+    return reply(running_text(running)) if running
 
     blocked = Crm::Ai::Client.account_blocked_reason(@account)
     reply(t(blocked.to_s == 'over_budget' ? 'blocked.budget' : 'blocked.off'), status: 'blocked', error_code: blocked.to_s) if blocked
   end
 
-  def queue_full?
-    CrmKnowledgeSuggestion.queue_full?(@account)
-  end
-
   def start_reply(targets, estimate, where)
-    run = Crm::Ai::SelfLearningRequest.start!(@account, targets.ids, user: @user)
-    lines = [t('started', count: targets.ids.size, where: where, amount: money(estimate[:total_cents])), more_text(targets),
-             t('only_suggests')].compact
+    run = Crm::Ai::SelfLearningRequest.start!(@account, targets, user: @user)
+    lines = [t('started', count: targets.size, where: where, amount: money(estimate[:total_cents])),
+             t('cap', cap: money(estimate[:cap_cents])), t('only_suggests')]
     reply(lines.join("\n\n"), actions: [learning_run_action(run), link_to_suggestions],
-                              payload: { run_id: run.id, count: targets.ids.size, total_cents: estimate[:total_cents] })
+                              payload: { run_id: run.id, count: targets.size, total_cents: estimate[:total_cents] })
   rescue Crm::Ai::SelfLearningRequest::Busy
     problem_reply
   end
 
   def proposal_reply(request, targets, estimate, where)
-    count = targets.ids.size
+    count = targets.size
     label = t('actions.read', count: count, amount: money(estimate[:total_cents]))
     reply(proposal_text(targets, estimate, where).join("\n\n"),
           actions: [decision('approve', label, 'started'), decision('reject', t('actions.not_now'), 'not_started')],
@@ -99,12 +98,12 @@ class Crm::AiTeam::Agents::Curator
   end
 
   def proposal_text(targets, estimate, where)
-    count = targets.ids.size
+    count = targets.size
     lines = [t('proposal.found', count: count, where: where),
              t('proposal.cost', amount: money(estimate[:total_cents]), each: money(estimate[:per_conversation_cents]))]
     lines << t('proposal.over_budget', remaining: money(estimate[:remaining_cents])) if estimate[:over_budget]
     lines << t('proposal.above_limit', limit: money(estimate[:confirm_cents])) unless estimate[:over_budget]
-    lines + [more_text(targets), t('only_suggests'), t('proposal.confirm')].compact
+    lines + [t('cap', cap: money(estimate[:cap_cents])), t('only_suggests'), t('proposal.confirm')]
   end
 
   def proposal_payload(request, count, estimate)
@@ -113,37 +112,49 @@ class Crm::AiTeam::Agents::Curator
       inbox_id: request.inbox&.id, period_label: request.label, count: count, total_cents: estimate[:total_cents] }
   end
 
-  # More than one reading holds: the newest go now.
-  def more_text(targets)
-    return if targets.count <= targets.ids.size
-
-    t('more', count: targets.ids.size, left: targets.count - targets.ids.size)
-  end
-
   def status_reply
     pending = CrmKnowledgeSuggestion.where(account_id: @account.id).pending.count
     settings = CrmAiSetting.for(@account)
     lines = [t('status.pending', count: pending)]
-    lines << t(settings.learning_on_demand? ? 'status.on_demand' : 'status.daily', count: settings.learning_daily_limit)
+    lines << daily_text(settings)
     lines << last_run_text
     lines << t('status.how_to_ask')
     reply(lines.compact.join("\n\n"), actions: [link_to_suggestions])
   end
 
+  def daily_text(settings)
+    return t('status.on_demand') if settings.learning_on_demand?
+
+    limit = settings.learning_daily_limit
+    limit ? t('status.daily', count: limit) : t('status.daily_all')
+  end
+
   def last_run_text
     run = Crm::Ai::SelfLearningRequest.latest(@account)
     return if run.nil?
-    return t('running', read: run.items_processed, requested: run.details.to_h['requested'].to_i) if run.display_status == 'running'
+    return running_text(run) if run.display_status == 'running'
 
     t('status.last_run', read: t('counts.read', count: run.items_processed), created: t('counts.created', count: run.items_created),
                          when: Crm::AiTeam.waited(run.finished_at || run.started_at))
   end
 
-  def period_in(question)
-    return [nil, t('periods.all')] if ALL.match?(question)
-    return [Crm::Ai::SelfLearningTargets.range_for('365', @account), t('periods.last_365_days')] if YEAR.match?(question)
+  # The daily reading has no total to show.
+  def running_text(run)
+    requested = run.details.to_h['requested'].to_i
+    requested.positive? ? t('running', read: run.items_processed, requested: requested) : t('running_daily')
+  end
 
-    key = Crm::AiTeam::Period::PATTERNS.find { |_key, pattern| pattern.match?(question.to_s) }&.first || 'last_7_days'
+  # "todas as conversas" with a period ("dos últimos 30 dias") is a request of that period.
+  def whole_history?(question)
+    YEAR.match?(question) || (ALL.match?(question) && period_key(question).nil?)
+  end
+
+  def period_key(question)
+    Crm::AiTeam::Period::PATTERNS.find { |_key, pattern| pattern.match?(question.to_s) }&.first
+  end
+
+  def period_in(question)
+    key = period_key(question) || 'last_7_days'
     period = Crm::AiTeam::Period.new(key, @account)
     [period.range, period.label]
   end

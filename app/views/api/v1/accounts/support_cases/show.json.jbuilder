@@ -14,7 +14,7 @@ json.events do
     json.user_name event.user&.name
   end
 end
-# Only after an answer kept as guidance. knowledge: 'suggested', 'queue_full' or nil.
+# Only after an answer kept as guidance. knowledge: 'suggested' or nil.
 if @guidance
   json.guidance do
     json.note_id @guidance.note.id

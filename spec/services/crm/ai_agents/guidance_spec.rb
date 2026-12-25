@@ -48,16 +48,6 @@ RSpec.describe Crm::AiAgents::Guidance do
     expect(CrmKnowledgeItem.count).to eq(0)
   end
 
-  it 'says when the suggestion queue is full and still leaves the note' do
-    allow(CrmKnowledgeSuggestion).to receive(:queue_full?).and_return(true)
-
-    result = guide('Prazo: 5 dias úteis.', save_to_knowledge: true).perform
-
-    expect(result.knowledge).to eq('queue_full')
-    expect(result.note).to be_persisted
-    expect(CrmKnowledgeSuggestion.count).to eq(0)
-  end
-
   it 'checks the size of the text' do
     expect(described_class.problem(' ')).to eq('guidance_blank')
     expect(described_class.problem('a' * 2001)).to eq('guidance_long')
