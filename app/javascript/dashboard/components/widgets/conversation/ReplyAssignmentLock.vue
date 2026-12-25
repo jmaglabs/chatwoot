@@ -59,7 +59,10 @@ const message = computed(() => {
     minutes: current.idleMinutes,
   };
   if (current.reason === 'unassigned') {
-    return t('CONVERSATION.REPLY_RULE.UNASSIGNED');
+    // The AI never answers a WhatsApp group, so "only the AI answers" is wrong there.
+    return currentChat.value?.group_chat
+      ? t('CONVERSATION.REPLY_RULE.UNASSIGNED_GROUP')
+      : t('CONVERSATION.REPLY_RULE.UNASSIGNED');
   }
   if (current.isIdle) return t('CONVERSATION.REPLY_RULE.IDLE', params);
   if (current.canTake) return t('CONVERSATION.REPLY_RULE.ADMIN', params);

@@ -106,8 +106,10 @@
     "API_HOURS_WINDOW": "You can only reply to this conversation within {hours} hours",
     "NOT_ASSIGNED_TO_YOU": "This conversation is not assigned to you. Would you like to assign this conversation to yourself?",
     "ASSIGN_TO_ME": "Assign to me",
+    "GROUP_AI_OFF": "WhatsApp group: the AI is off here and never answers groups. Only your team replies.",
     "REPLY_RULE": {
       "UNASSIGNED": "Nobody is assigned to this conversation, so only the AI answers. Take it to reply to the customer. Private notes stay free.",
+      "UNASSIGNED_GROUP": "WhatsApp group: the AI is off and never answers groups. Take the conversation to reply in the group. Private notes stay free.",
       "ASSIGNED": "{name} is handling this conversation. To reply, ask {name} to transfer it to you or to add you to \"Also answering\". Private notes stay free.",
       "ASSIGNED_WITH_IDLE": "{name} is handling this conversation. To reply, ask {name} to transfer it to you or to add you to \"Also answering\", or take it if the customer waits {minutes} min without an answer.",
       "IDLE": "The customer has waited more than {minutes} min for {name} to answer. You can take the conversation, and {name} gets a notice.",
