@@ -257,7 +257,7 @@ RSpec.describe Crm::Ai::SelfLearning do
       expect(run.skip_reason).to eq('off')
     end
 
-    it 'learns from replies imported from another system' do
+    it 'leaves replies imported from another system to a reading asked for' do
       conversation = resolved_conversation(human_reply: false)
       reply = build(:message, conversation: conversation, account: account, inbox: conversation.inbox, message_type: :outgoing,
                               content: '[TESTE] Trocamos em até 30 dias.', additional_attributes: { 'import' => { 'source' => 'teste' } })
@@ -267,7 +267,8 @@ RSpec.describe Crm::Ai::SelfLearning do
 
       described_class.new(account, now: now).perform
 
-      expect(client).to have_received(:chat).once
+      expect(client).not_to have_received(:chat)
+      expect(Crm::Ai::SelfLearningTargets.new(account)).to include(conversation.id)
     end
   end
 end

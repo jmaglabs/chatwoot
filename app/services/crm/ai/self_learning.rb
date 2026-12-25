@@ -51,9 +51,14 @@ class Crm::Ai::SelfLearning
   Outcome = Struct.new(:status, :created, :reason)
 
   # Replies written by a person: by a user, or imported from another system without a sender.
-  def self.human_replies(account)
-    Message.where(account_id: account.id, message_type: :outgoing, private: false)
-           .where("messages.sender_type = 'User' OR (messages.sender_type IS NULL AND " \
+  # The daily reading leaves the imported ones out (imported: false): a whole imported
+  # history would take every daily slot and spend on old talks no one asked to read.
+  # They are read only when an administrator asks the Curador for a reading.
+  def self.human_replies(account, imported: true)
+    replies = Message.where(account_id: account.id, message_type: :outgoing, private: false)
+    return replies.where(sender_type: 'User') unless imported
+
+    replies.where("messages.sender_type = 'User' OR (messages.sender_type IS NULL AND " \
                   "messages.additional_attributes -> 'import' IS NOT NULL)")
   end
 
@@ -130,7 +135,7 @@ class Crm::Ai::SelfLearning
     since = settings.self_learning_checked_until || (@now - FIRST_LOOKBACK)
     @candidates ||= @account.conversations.resolved
                             .where(updated_at: since..@now)
-                            .where(id: self.class.human_replies(@account).select(:conversation_id))
+                            .where(id: self.class.human_replies(@account, imported: false).select(:conversation_id))
                             .where.not(id: suggested_conversation_ids)
                             .where.not(id: CrmAiLearningRead.unchanged_conversation_ids(@account))
                             .reorder(:updated_at, :id).limit(daily_limit).to_a
