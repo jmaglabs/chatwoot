@@ -82,7 +82,7 @@ namespace :inbox_history do # rubocop:disable Metrics/BlockLength
                                                     token: ENV.fetch('INBOX_HISTORY_API_TOKEN'), phone_number: phone)
              end
     puts InboxHistoryImport::UnreadSync.new(account: account, inbox: inbox, source: source, apply: ENV['APLICAR'] == '1').perform.to_json
-  rescue InboxHistoryImport::SourceRefused => e
+  rescue InboxHistoryImport::SourceRefused, InboxHistoryImport::Sources::UnreadFile::Invalid => e
     abort "Conferência de não lidas parada: #{e.message}"
   end
 

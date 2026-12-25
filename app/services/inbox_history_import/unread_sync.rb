@@ -8,17 +8,25 @@
 #
 # Left as it is, and listed:
 # - falta_copiar: the first unread message is not here yet (it came after the copy): import again, then sync;
-# - respondidas_aqui: an agent already answered here after the first unread message (the source does not know).
+# - respondidas_aqui: an agent already answered here after the first unread message (the source does not know);
+# - lidas_aqui: an agent opened, resolved or moved the conversation here after a sync (seen time or status is no
+#   longer the one the sync put). The source still lists it, but a later run never undoes what the agent did.
 #
 # Only update_all: no callback, notification, automation, webhook or message to the customer. The first sync
-# keeps in the import marker what it changed (status and seen times before), so it can be undone by hand.
+# keeps in the import marker what it changed (status and seen times before) and every sync what it put, so it
+# can be undone by hand. The unread counts of the menus (inbox, label, team, filters) are a Redis cache, so the
+# changed conversations go through Conversations::UnreadCounts::Notifier, as an update by an agent would.
 # Dry by default. The result has ids of the source only, never names, phones or texts.
 class InboxHistoryImport::UnreadSync
   VISIBLE = %w[open pending].freeze
   # Ids listed in the result, at most (the counts are always whole).
   MAX_IDS = 300
   ONE_MICROSECOND = Rational(1, 1_000_000)
-  LISTS = %w[ausentes falta_copiar respondidas_aqui divergentes].freeze
+  # Unread in the source and not shown as such here: nothing is lost only when these are empty.
+  LOST = %w[ausentes falta_copiar divergentes].freeze
+  # Handled by an agent here: listed, left as they are.
+  HANDLED_HERE = %w[respondidas_aqui lidas_aqui].freeze
+  LISTS = (LOST + HANDLED_HERE).freeze
 
   def initialize(account:, inbox:, source:, apply: false)
     @account = account
@@ -34,7 +42,8 @@ class InboxHistoryImport::UnreadSync
     @source.each_unread { |item| sync(item) }
     @result['chatwoot_depois'] = unread_conversations.count unless dry?
     @result['so_no_chatwoot'] = source_ids(unread_conversations.where.not(id: @synced.to_a))
-    @result['nada_perdido'] = LISTS.all? { |list| @result[list].empty? } && @result['a_corrigir'].zero?
+    @result['nada_perdido'] = LOST.all? { |list| @result[list].empty? } && @result['a_corrigir'].zero?
+    invalidate_filtered_counts if @counts_changed
     @result
   end
 
@@ -61,6 +70,8 @@ class InboxHistoryImport::UnreadSync
     return add('ausentes', external_id) if conversation.nil?
 
     @synced << conversation.id
+    return add('lidas_aqui', external_id) if changed_here?(conversation)
+
     first = first_unread(conversation, count, item['primeira_nao_lida_id'])
     return add('falta_copiar', external_id) if first.nil?
     return add('respondidas_aqui', external_id) if answered_here?(conversation, first)
@@ -75,10 +86,16 @@ class InboxHistoryImport::UnreadSync
 
     fix_seen = unread_now != unread_after
     reopen = VISIBLE.exclude?(conversation.status)
-    return @result['ja_certas'] += 1 unless fix_seen || reopen
+    return already_right(conversation, count) unless fix_seen || reopen
 
     count_change(conversation, fix_seen, reopen)
     update(conversation, count, fix_seen && seen_at, reopen) unless dry?
+  end
+
+  # Still keeps what is there now as what the sync put, so a later read here is seen as one.
+  def already_right(conversation, count)
+    @result['ja_certas'] += 1
+    update(conversation, count, nil, false) unless dry? || marked?(conversation, count)
   end
 
   def count_change(conversation, fix_seen, reopen)
@@ -104,8 +121,27 @@ class InboxHistoryImport::UnreadSync
            .where("NOT (COALESCE(additional_attributes, '{}'::jsonb) ? 'import')").exists?
   end
 
+  # Seen time or status is no longer what the last sync put: an agent did something here.
+  def changed_here?(conversation)
+    put = marker(conversation)['posto']
+    put.present? && put != state(conversation)
+  end
+
+  def marked?(conversation, count)
+    marker(conversation)['posto'].present? && marker(conversation)['v3'] == count
+  end
+
+  def marker(conversation)
+    conversation.additional_attributes&.dig('import', 'nao_lidas') || {}
+  end
+
+  def state(conversation)
+    { 'status' => conversation.status, 'agent_last_seen_at' => conversation.agent_last_seen_at&.iso8601(6) }
+  end
+
   def update(conversation, count, seen_at, reopen)
-    changes = { additional_attributes: marked(conversation, count) }
+    before = state(conversation).merge('assignee_last_seen_at' => conversation.assignee_last_seen_at&.iso8601(6))
+    changes = {}
     if seen_at
       changes[:agent_last_seen_at] = seen_at
       changes[:assignee_last_seen_at] = seen_at if conversation.assignee_id
@@ -114,18 +150,31 @@ class InboxHistoryImport::UnreadSync
       changes[:status] = Conversation.statuses[:open]
       changes[:snoozed_until] = nil
     end
-    Conversation.where(id: conversation.id).update_all(changes) # rubocop:disable Rails/SkipsModelValidations
+    scope = Conversation.where(id: conversation.id)
+    scope.update_all(changes) if changes.present? # rubocop:disable Rails/SkipsModelValidations
+    conversation.reload
+    scope.update_all(additional_attributes: marked(conversation, count, before)) # rubocop:disable Rails/SkipsModelValidations
+    refresh_counts(conversation) if changes.present?
   end
 
-  def marked(conversation, count)
+  # 'posto' is read back from the database, so the next run compares like with like.
+  def marked(conversation, count, before)
     attributes = (conversation.additional_attributes || {}).deep_dup
     import = attributes['import'] ||= {}
-    before = import.dig('nao_lidas', 'antes') || {
-      'status' => conversation.status, 'agent_last_seen_at' => conversation.agent_last_seen_at&.iso8601(6),
-      'assignee_last_seen_at' => conversation.assignee_last_seen_at&.iso8601(6)
-    }
-    import['nao_lidas'] = { 'v3' => count, 'em' => Time.current.iso8601, 'antes' => before }
+    first_before = import.dig('nao_lidas', 'antes') || before
+    import['nao_lidas'] = { 'v3' => count, 'em' => Time.current.iso8601, 'antes' => first_before, 'posto' => state(conversation) }
     attributes
+  end
+
+  # Same path as an update by an agent: the cached counts of the menus move and open screens are told to fetch
+  # them again (ActionCable to agents only).
+  def refresh_counts(conversation)
+    ::Conversations::UnreadCounts::Notifier.new(conversation).perform
+    @counts_changed = true
+  end
+
+  def invalidate_filtered_counts
+    ::Conversations::UnreadCounts::FilteredCountInvalidator.new(@account).conversation_changed!
   end
 
   def add(list, value)

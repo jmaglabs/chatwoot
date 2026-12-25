@@ -108,7 +108,11 @@ Confira:
 
 `unread_sync` (passo 5) lê `GET /nao_lidas` da origem: as conversas com mensagem do cliente não lida e quantas. A importação marca toda conversa como vista quando a copia, então sem este passo nada aparece como não lido. O Chatwoot conta como não lida cada mensagem recebida depois do "visto por último" do atendente. Este passo põe esse horário logo antes da primeira não lida: a que a origem indica pelo id, ou, sem id, a de número `nao_lidas` contando do fim. Conversa resolvida ou adiada volta a aberta, para aparecer na lista do atendente.
 
-Sem `APLICAR=1`, só mostra. Ele muda só com `update_all`: sem notificação, automação, webhook ou mensagem ao cliente. Na primeira vez, guarda em `additional_attributes.import.nao_lidas.antes` o status e os horários anteriores. Rodar de novo não muda o que já está certo.
+Sem `APLICAR=1`, só mostra. Ele muda só com `update_all`: sem notificação, automação, webhook ou mensagem ao cliente. Na primeira vez, guarda em `additional_attributes.import.nao_lidas.antes` o status e os horários anteriores; a cada vez, guarda em `posto` o status e o "visto por último" que deixou. Rodar de novo não muda o que já está certo e nunca desfaz o que um atendente fez aqui depois: se ele abriu, resolveu ou adiou a conversa, ela vai para `lidas_aqui` e fica como está.
+
+Os números de não lidas do menu (caixa, etiqueta, equipe e filtros) vêm de um cache no Redis. Cada conversa alterada passa pelo mesmo caminho de uma alteração feita por um atendente (`Conversations::UnreadCounts::Notifier`), e os filtros são invalidados no fim. Assim o menu já mostra o número novo, sem esperar o cache vencer.
+
+No arquivo (`NAO_LIDAS_FILE`), a linha do número tem de vir inteira: `proximo_cursor` vazio e `total_conversas` igual ao número de itens. Se não vier, o passo para antes de mudar qualquer coisa.
 
 Confira:
 - `v3_conversas` e `v3_mensagens`: o que a origem tem como não lido;
@@ -116,10 +120,11 @@ Confira:
 - `ausentes`: não lidas na origem que não estão nesta caixa (ids da origem);
 - `falta_copiar`: a primeira não lida ainda não está aqui (chegou depois da cópia). Importe de novo e rode outra vez;
 - `respondidas_aqui`: um atendente já respondeu aqui depois da primeira não lida. A origem não sabe disso, então a conversa fica como está;
+- `lidas_aqui`: depois de um passo anterior, um atendente abriu, resolveu ou adiou a conversa aqui. Ela fica como está;
 - `divergentes`: a contagem daqui não bate com a da origem. Por exemplo, a origem conta reação, clique em botão e ligação como não lidas;
 - `so_no_chatwoot`: não lidas só aqui, por exemplo com mensagem nova depois da troca de número. Ficam como estão;
 - `reabertas`: quantas voltaram a aberta, por status anterior;
-- `nada_perdido` deve ser `true` depois do `APLICAR=1`.
+- `nada_perdido` deve ser `true` depois do `APLICAR=1`. Ele só olha `ausentes`, `falta_copiar`, `divergentes` e o que falta corrigir. `respondidas_aqui` e `lidas_aqui` já foram tratadas por um atendente aqui.
 
 A tela mostra no máximo 10 por conversa; o passo compara o número inteiro. Rode no fim de cada caixa e de novo na passada final.
 

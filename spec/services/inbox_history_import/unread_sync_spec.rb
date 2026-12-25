@@ -102,6 +102,7 @@ RSpec.describe InboxHistoryImport::UnreadSync do
     result = sync(apply: true)
 
     expect(result).to include('falta_copiar' => ['c1'], 'respondidas_aqui' => ['c2'], 'nada_perdido' => false)
+    expect(result.values_at('ausentes', 'divergentes')).to all(be_empty)
     expect([late.reload.status, answered.reload.status]).to eq(%w[resolved resolved])
     expect(answered.agent_last_seen_at).to eq(imported_at)
   end
@@ -125,6 +126,72 @@ RSpec.describe InboxHistoryImport::UnreadSync do
     expect(conversation.reload.attributes.slice('status', 'agent_last_seen_at', 'additional_attributes')).to eq(first)
   end
 
+  it 'never undoes on a later run what an agent did here: read, resolved or snoozed' do
+    read = imported('c1', incoming: three)
+    resolved = imported('c2', incoming: three)
+    untouched = imported('c3', incoming: three)
+    items << { 'conversa_id' => 'c1', 'nao_lidas' => 2, 'primeira_nao_lida_id' => 'm2' } <<
+      { 'conversa_id' => 'c2', 'nao_lidas' => 2, 'primeira_nao_lida_id' => 'm2' } <<
+      { 'conversa_id' => 'c3', 'nao_lidas' => 2, 'primeira_nao_lida_id' => 'm2' }
+    sync(apply: true)
+    read.update_columns(agent_last_seen_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+    resolved.update_columns(status: Conversation.statuses[:resolved]) # rubocop:disable Rails/SkipsModelValidations
+    after_agent = [read, resolved, untouched].map { |conversation| conversation.reload.attributes }
+
+    result = sync(apply: true)
+
+    expect(result).to include('lidas_aqui' => %w[c1 c2], 'ja_certas' => 1, 'visto_ajustado' => 0, 'reabertas' => {},
+                              'nada_perdido' => true)
+    expect([read, resolved, untouched].map { |conversation| conversation.reload.attributes }).to eq(after_agent)
+    expect(sync(apply: false)).to include('lidas_aqui' => %w[c1 c2], 'a_corrigir' => 0)
+  end
+
+  it 'marks what is already right, so a later read here is seen as one' do
+    conversation = imported('c1', status: :open, incoming: three)
+    conversation.update_columns(agent_last_seen_at: Time.zone.parse('2026-12-20T10:01:00Z')) # rubocop:disable Rails/SkipsModelValidations
+    items << { 'conversa_id' => 'c1', 'nao_lidas' => 2, 'primeira_nao_lida_id' => 'm2' }
+
+    expect(sync(apply: true)).to include('ja_certas' => 1, 'visto_ajustado' => 0)
+    conversation.update_columns(agent_last_seen_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+
+    expect(sync(apply: true)).to include('lidas_aqui' => ['c1'], 'ja_certas' => 0)
+    expect(conversation.reload.unread_incoming_messages.size).to eq(0)
+  end
+
+  it 'moves the cached counts of the menus only for the conversations it changed' do
+    changed = imported('c1', incoming: three)
+    right = imported('c2', status: :open, incoming: three)
+    right.update_columns(agent_last_seen_at: Time.zone.parse('2026-12-20T10:01:00Z')) # rubocop:disable Rails/SkipsModelValidations
+    items << { 'conversa_id' => 'c1', 'nao_lidas' => 2, 'primeira_nao_lida_id' => 'm2' } <<
+      { 'conversa_id' => 'c2', 'nao_lidas' => 2, 'primeira_nao_lida_id' => 'm2' }
+    allow(Conversations::UnreadCounts::Notifier).to receive(:new).and_call_original
+    allow(Conversations::UnreadCounts::FilteredCountInvalidator).to receive(:new).and_call_original
+
+    sync(apply: false)
+    expect(Conversations::UnreadCounts::Notifier).not_to have_received(:new)
+
+    sync(apply: true)
+    expect(Conversations::UnreadCounts::Notifier).to have_received(:new).once
+    expect(Conversations::UnreadCounts::Notifier).to have_received(:new).with(have_attributes(id: changed.id, status: 'open'))
+    expect(Conversations::UnreadCounts::FilteredCountInvalidator).to have_received(:new).with(account).once
+
+    sync(apply: true)
+    expect(Conversations::UnreadCounts::Notifier).to have_received(:new).once
+  end
+
+  it 'puts an opened conversation in the cached unread count of its inbox' do
+    account.enable_features!('conversation_unread_counts')
+    Conversations::UnreadCounts::Store.mark_base_ready!(account.id)
+    conversation = imported('c1', incoming: three)
+    items << { 'conversa_id' => 'c1', 'nao_lidas' => 2, 'primeira_nao_lida_id' => 'm2' }
+    key = Conversations::UnreadCounts::Store.inbox_key(account.id, inbox.id)
+
+    expect { sync(apply: true) }.to change { Conversations::UnreadCounts::Store.counts_for_keys([key])[key] }.from(0).to(1)
+    expect(Conversations::UnreadCounts::Store.memberships_for_keys([key], conversation.id)).to eq(key => true)
+  ensure
+    Conversations::UnreadCounts::Store.clear_account!(account.id)
+  end
+
   it 'never touches a conversation of another inbox' do
     other = create(:conversation, account: account, inbox: create(:inbox, account: account))
     other.update_columns(identifier: "#{InboxHistoryImport::SOURCE}:c1", status: Conversation.statuses[:resolved]) # rubocop:disable Rails/SkipsModelValidations
@@ -138,7 +205,7 @@ RSpec.describe InboxHistoryImport::UnreadSync do
     conversation = imported('c1', incoming: three)
     file = Tempfile.new(['nao_lidas', '.jsonl'])
     file.write([{ 'numero' => '+5521900000099', 'itens' => [] },
-                { 'numero' => inbox.channel.try(:phone_number) || '+5521900000001',
+                { 'numero' => inbox.channel.try(:phone_number) || '+5521900000001', 'total_conversas' => 1, 'proximo_cursor' => nil,
                   'itens' => [{ 'conversa_id' => 'c1', 'nao_lidas' => 2, 'primeira_nao_lida_id' => 'm2' }] }].map(&:to_json).join("\n"))
     file.flush
     phone = inbox.channel.try(:phone_number) || '+5521900000001'
@@ -152,5 +219,35 @@ RSpec.describe InboxHistoryImport::UnreadSync do
       .to raise_error(ArgumentError, /fora do arquivo/)
   ensure
     file&.close!
+  end
+
+  describe 'a cut line in the file of the source' do
+    let(:phone) { '+5521900000001' }
+    let(:item) { { 'conversa_id' => 'c1', 'nao_lidas' => 2, 'primeira_nao_lida_id' => 'm2' } }
+
+    def file_with(line)
+      file = Tempfile.new(['nao_lidas', '.jsonl'])
+      file.write({ 'numero' => phone, 'itens' => [item] }.merge(line).to_json)
+      file.flush
+      file
+    end
+
+    [
+      [{ 'total_conversas' => 1, 'proximo_cursor' => 'abc' }, /proximo_cursor/],
+      [{ 'total_conversas' => 2, 'proximo_cursor' => nil }, /total_conversas 2, itens 1/],
+      [{ 'proximo_cursor' => nil }, /total_conversas nil/]
+    ].each do |line, message|
+      it "stops before any change (#{line.to_json})" do
+        conversation = imported('c1', incoming: three)
+        file = file_with(line)
+        source = InboxHistoryImport::Sources::UnreadFile.new(file.path, phone)
+
+        expect { described_class.new(account: account, inbox: inbox, source: source, apply: true).perform }
+          .to raise_error(InboxHistoryImport::Sources::UnreadFile::Invalid, message)
+        expect(conversation.reload).to have_attributes(status: 'resolved', agent_last_seen_at: imported_at)
+      ensure
+        file&.close!
+      end
+    end
   end
 end
