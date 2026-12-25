@@ -332,6 +332,28 @@ RSpec.describe Crm::Ai::Client do
       end
     end
 
+    # A 403 may be about the text of one conversation (a content filter), so the next call may work.
+    { RubyLLM::UnauthorizedError.new('fixture') => true, RubyLLM::PaymentRequiredError.new('fixture') => true,
+      RubyLLM::RateLimitError.new('insufficient_quota') => true, RubyLLM::RateLimitError.new('fixture') => false,
+      RubyLLM::ForbiddenError.new('Your input was flagged') => false, Faraday::TimeoutError.new('fixture') => false }.each do |error, refused|
+      it "#{refused ? 'ends' : 'does not end'} a reading of many conversations after #{error.class} (#{error.message})" do
+        allow(llm).to receive(:ask).and_raise(error)
+        result = client.chat(prompt: 'Oi')
+
+        expect(result.refused?).to be(refused)
+        expect(result.stops_reading?(account)).to be(refused)
+      end
+    end
+
+    it 'goes on with the other provider of the account when one refuses its key' do
+      create(:crm_ai_provider_key, account: account, provider: 'anthropic')
+      allow(llm).to receive(:ask).and_raise(RubyLLM::UnauthorizedError.new('fixture'))
+      result = client.chat(prompt: 'Oi')
+
+      expect(result).to be_refused
+      expect(result.stops_reading?(account)).to be(false)
+    end
+
     it 'records a configuration failure when the provider cannot build a chat' do
       allow(Crm::Ai::AccountProvider).to receive(:new).and_wrap_original do |original, *args, **options|
         original.call(*args, **options).tap { |provider| allow(provider).to receive(:chat).and_return(nil) }

@@ -165,6 +165,14 @@ RSpec.describe Crm::Ai::InstructionCoach do
     expect(Crm::Ai::Client).to have_received(:new).with(hash_including(source: oldest))
   end
 
+  it 'stops at the first call the provider refuses' do
+    2.times { |index| handoff(at: now - 1.day + index.minutes) }
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('unauthorized', usage: nil, refused: true))
+
+    expect(coach.perform).to eq(0)
+    expect(client).to have_received(:chat).once
+  end
+
   it 'stops when a call is blocked' do
     2.times { |index| handoff(at: now - 1.day + index.minutes) }
     allow(client).to receive(:chat).and_return(Crm::Ai::Result.blocked(:over_budget, usage: nil))

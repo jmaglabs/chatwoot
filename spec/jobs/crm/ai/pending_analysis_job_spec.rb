@@ -57,6 +57,16 @@ RSpec.describe Crm::Ai::PendingAnalysisJob do
     expect(CrmAiConversationAnalysis.where.not(queued_run_id: nil)).to be_empty
   end
 
+  it 'stops at the first call the provider refuses' do
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('unauthorized', usage: nil, refused: true))
+    run = start
+    work_off
+
+    expect(client).to have_received(:chat).once
+    expect(run.reload).to have_attributes(status: 'skipped', skip_reason: 'unauthorized', items_processed: 0)
+    expect(CrmAiConversationAnalysis.where.not(queued_run_id: nil)).to be_empty
+  end
+
   it 'reads a conversation again later when the provider asks to slow down' do
     allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('rate_limited', usage: nil), answer)
     run = start

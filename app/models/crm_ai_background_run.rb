@@ -24,6 +24,8 @@ class CrmAiBackgroundRun < ApplicationRecord
   STALE_AFTER = 6.hours
   # Why a run ended early (stopped_code) and what it saved (error: its status; stop!: these details).
   STOPPED = {
+    'unauthorized' => %w[stopped_unauthorized],
+    'payment_required' => %w[stopped_payment_required],
     'error' => [],
     'budget' => %w[stopped_over_budget stopped_blocked_budget],
     'disabled' => %w[stopped_disabled stopped_blocked_disabled],
@@ -76,18 +78,20 @@ class CrmAiBackgroundRun < ApplicationRecord
   end
 
   # Stopped before the end, and why ('daily_limit', 'over_budget', ...): a run
-  # that read nothing is a skipped run, except at a limit an administrator chose.
+  # that read nothing is a skipped run, except at a limit an administrator chose
+  # and when the provider refused the only call (an error, with its code).
   def stop!(reason)
     reason = reason.to_s.presence || 'blocked'
-    skip!(reason) if items_processed.zero? && reason != 'daily_limit'
+    skip!(reason) unless items_processed.positive? || reason == 'daily_limit' || Crm::Ai::Errors::REFUSED.include?(reason)
     details.merge!('stopped' => 1, "stopped_#{reason}" => 1)
   end
 
   # The reason the screens show for a run that ended early (nil: it did all).
   def stopped_code
-    return 'error' if display_status == 'error'
+    code = STOPPED.find { |_code, keys| keys.intersect?(details.keys) }&.first
+    return code if display_status != 'error' || Crm::Ai::Errors::REFUSED.include?(code)
 
-    STOPPED.find { |_code, keys| keys.intersect?(details.keys) }&.first
+    Crm::Ai::Errors::REFUSED.include?(error_code) ? error_code : 'error'
   end
 
   # Detail counters (integers only), e.g. add_detail(:knowledge, 2).

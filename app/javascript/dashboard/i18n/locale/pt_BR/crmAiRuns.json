@@ -441,6 +441,8 @@
       "RUNNING": "Trabalhando"
     },
     "SKIP": {
+      "UNAUTHORIZED": "O provedor de IA recusou a key desta conta.",
+      "PAYMENT_REQUIRED": "A conta no provedor de IA está sem crédito.",
       "OFF": "O aprendizado diário está desligado.",
       "NOTHING_NEW": "Não havia nada novo para ler.",
       "QUEUE_FULL": "Já há 50 sugestões esperando revisão. Aprove ou descarte algumas em Conhecimento da IA.",

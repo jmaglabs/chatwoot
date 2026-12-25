@@ -142,7 +142,7 @@ class Crm::Ai::Client
     Rails.logger.warn("CRM AI #{feature} call failed for account #{account.id}: #{Crm::Ai::Errors.log_detail(e)}")
     usage = record_usage('error', llm: current_llm.call, error_code: Crm::Ai::Errors.code_for(e), latency_ms: elapsed_ms(started),
                                   reservation: reservation)
-    Crm::Ai::Result.failure(usage.error_code, usage: usage)
+    Crm::Ai::Result.failure(usage.error_code, usage: usage, refused: Crm::Ai::Errors.refused?(e))
   rescue StandardError
     release(reservation)
     raise

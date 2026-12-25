@@ -275,6 +275,8 @@
       "LAST_READING": "Última leitura pedida: {read} de {requested} conversas, {amount} ({date}) | Última leitura pedida: {read} de {requested} conversa, {amount} ({date}) | Última leitura pedida: {read} de {requested} conversas, {amount} ({date})",
       "SKIPPED": "1 conversa não pôde ser lida. | 1 conversa não pôde ser lida. | {count} conversas não puderam ser lidas.",
       "READING_STOPPED": {
+        "UNAUTHORIZED": "A leitura parou: o provedor de IA recusou a key desta conta. Cadastre uma key válida em Configurações > Integrações antes de analisar de novo.",
+        "PAYMENT_REQUIRED": "A leitura parou: a conta no provedor de IA está sem crédito. Coloque crédito no site do provedor antes de analisar de novo.",
         "COST_CAP": "Parou antes do fim: o custo chegou ao teto de {cap}. Para ler o resto, analise o período de novo.",
         "BUDGET": "Parou antes do fim: o limite mensal de IA acabou. Para ler o resto, analise o período de novo quando o limite aumentar ou o mês virar.",
         "DISABLED": "Parou antes do fim: a IA do CRM está desligada.",
@@ -299,6 +301,8 @@
       "INVALID": "Use de 1 a {max} conversas por dia e um valor em US$ válido.",
       "PENDING": "Nenhuma sugestão esperando revisão. | 1 sugestão esperando revisão. | {count} sugestões esperando revisão.",
       "STOPPED": {
+        "UNAUTHORIZED": "A rodada parou: o provedor de IA recusou a key desta conta. Cadastre uma key válida em Configurações > Integrações.",
+        "PAYMENT_REQUIRED": "A rodada parou: a conta no provedor de IA está sem crédito. Coloque crédito no site do provedor.",
         "BUDGET": "A rodada parou antes do fim: o limite mensal de IA acabou. Ela continua de onde parou quando o limite aumentar ou o mês virar.",
         "DISABLED": "A rodada parou antes do fim: a IA do CRM está desligada.",
         "PROVIDER": "A rodada parou antes do fim: falta a API key da IA.",
