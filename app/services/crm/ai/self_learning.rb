@@ -133,7 +133,7 @@ class Crm::Ai::SelfLearning
   # do not count) and the ones read since their last activity.
   def candidates
     since = settings.self_learning_checked_until || (@now - FIRST_LOOKBACK)
-    @candidates ||= @account.conversations.resolved
+    @candidates ||= @account.conversations.resolved.where(group_chat: false)
                             .where(updated_at: since..@now)
                             .where(id: self.class.human_replies(@account, imported: false).select(:conversation_id))
                             .where.not(id: suggested_conversation_ids)

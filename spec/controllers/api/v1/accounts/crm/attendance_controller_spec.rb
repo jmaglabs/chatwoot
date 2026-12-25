@@ -72,6 +72,21 @@ RSpec.describe 'CRM attendance API', type: :request do
       expect(response.parsed_body['payload'].pluck('id')).to eq([mine.display_id])
     end
 
+    it 'keeps WhatsApp groups out of every tab and count', :aggregate_failures do
+      group = conversation_in(people_inbox, waiting_since: 4.hours.ago, group_chat: true)
+      ai_group = conversation_in(ai_inbox, group_chat: true)
+
+      get path, headers: member.create_new_auth_token
+
+      body = response.parsed_body
+      expect(body['meta']['counts']).to eq('queue' => 2, 'automatic' => 2, 'mine' => 1, 'team' => 2, 'pending' => 0)
+      expect(body['payload'].pluck('id')).not_to include(group.display_id, ai_group.display_id)
+      get path, params: { tab: 'automatic' }, headers: member.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).not_to include(ai_group.display_id)
+      get path, params: { conversation_id: group.display_id }, headers: admin.create_new_auth_token
+      expect(response.parsed_body['payload']).to be_empty
+    end
+
     it 'leaves an open conversation in the queue when an external bot holds the inbox' do
       opened = conversation_in(ai_inbox).tap { |conversation| conversation.update!(status: :open) }
       get path, params: { tab: 'automatic' }, headers: admin.create_new_auth_token

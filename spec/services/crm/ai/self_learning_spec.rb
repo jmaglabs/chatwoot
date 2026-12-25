@@ -82,6 +82,15 @@ RSpec.describe Crm::Ai::SelfLearning do
     expect(client).not_to have_received(:chat)
   end
 
+  it 'never reads a WhatsApp group' do
+    resolved_conversation.update_columns(group_chat: true) # rubocop:disable Rails/SkipsModelValidations
+    allow(client).to receive(:chat)
+
+    described_class.new(account, now: now).perform
+
+    expect(client).not_to have_received(:chat)
+  end
+
   it 'drops personal data, duplicates and answers that are not JSON' do
     create(:crm_knowledge_item, account: account, title: 'Horário')
     resolved_conversation

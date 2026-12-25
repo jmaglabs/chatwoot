@@ -3,7 +3,7 @@
 class CrmLeadListener < BaseListener
   def message_created(event)
     message = event.data[:message]
-    return unless message.incoming? && !message.private?
+    return unless lead_message?(message)
 
     contact = message.sender.is_a?(Contact) ? message.sender : message.conversation&.contact
     return if contact.nil?
@@ -59,5 +59,10 @@ class CrmLeadListener < BaseListener
     return [] if removed.any? && Label.where(account_id: record.account_id, title: removed).count < removed.size
 
     current - previous
+  end
+
+  # A WhatsApp group is not a lead.
+  def lead_message?(message)
+    message.incoming? && !message.private? && !message.conversation&.group_chat?
   end
 end

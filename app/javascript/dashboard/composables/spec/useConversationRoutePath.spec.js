@@ -96,6 +96,18 @@ describe('useConversationRoutePath', () => {
       );
     });
 
+    it('keeps the WhatsApp groups context', () => {
+      mockRoute.name = 'conversation_through_groups';
+      const { buildConversationPath, buildConversationListPath } =
+        useConversationRoutePath();
+      expect(buildConversationPath(5)).toBe(
+        '/app/accounts/1/groups/conversations/5'
+      );
+      expect(buildConversationListPath()).toBe(
+        '/app/accounts/1/groups/conversations'
+      );
+    });
+
     it('goes back from a call to "Ligações" and opens the others in their own place', () => {
       mockRoute.name = 'call_conversation';
       const { buildConversationPath, buildConversationListPath } =

@@ -330,7 +330,10 @@ class Conversation < ApplicationRecord
     self.waiting_since = created_at
   end
 
+  # A WhatsApp group is not a lead.
   def mark_contact_as_lead
+    return if group_chat?
+
     contact.update(contact_type: :lead) if contact.visitor?
   end
 
@@ -355,7 +358,8 @@ class Conversation < ApplicationRecord
     return handle_campaign_status if campaign.present?
 
     # No bot answers who is in the blacklist, nor the AI a contact with the AI blocked: the team sees the conversation.
-    set_active_bot_conversation if inbox.bot_answers?(contact)
+    # Nor a WhatsApp group: bots and the AI never answer there by themselves.
+    set_active_bot_conversation if !group_chat? && inbox.bot_answers?(contact)
   end
 
   def handle_campaign_status

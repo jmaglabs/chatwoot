@@ -19,6 +19,7 @@ class AutomationRuleListener < BaseListener
     message = event.data[:message]
 
     return if ignore_message_created_event?(event)
+    return if message.conversation&.group_chat?
 
     account = message.try(:account)
     changed_attributes = event.data[:changed_attributes]
@@ -36,8 +37,13 @@ class AutomationRuleListener < BaseListener
 
   private
 
+  # Automation rules are written for customer conversations: WhatsApp groups stay out.
+  def skip_conversation_event?(event)
+    performed_by_automation?(event) || event.data[:conversation]&.group_chat?
+  end
+
   def process_conversation_event(event, event_name)
-    return if performed_by_automation?(event)
+    return if skip_conversation_event?(event)
 
     auto_reply_skip_events = %w[conversation_created conversation_opened]
     return if auto_reply_skip_events.include?(event_name) && ignore_auto_reply_event?(event)

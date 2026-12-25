@@ -327,6 +327,37 @@ describe ConversationFinder do
       end
     end
 
+    context 'with WhatsApp groups' do
+      let!(:group) { create(:conversation, account: account, inbox: inbox, group_chat: true) }
+
+      def finder_ids(extra = {})
+        described_class.new(user_1, { status: 'open', assignee_type: 'all' }.merge(extra)).perform[:conversations].map(&:id)
+      end
+
+      it 'lists them only in Grupos' do
+        expect(finder_ids(conversation_type: 'groups')).to contain_exactly(group.id)
+        expect(finder_ids).not_to include(group.id)
+        expect(finder_ids(inbox_id: inbox.id)).not_to include(group.id)
+        expect(finder_ids(conversation_type: 'unattended')).not_to include(group.id)
+      end
+
+      it 'keeps them in the Grupos count and out of the Todas count' do
+        groups_meta = described_class.new(user_1, { status: 'open', assignee_type: 'all', conversation_type: 'groups' }).perform_meta_only
+        all_meta = described_class.new(user_1, { status: 'open', assignee_type: 'all' }).perform_meta_only
+
+        expect(groups_meta[:count][:all_count]).to eq(1)
+        expect(all_meta[:count][:all_count]).to eq(4)
+      end
+
+      it 'still shows them where the person is mentioned or takes part' do
+        create(:mention, account: account, conversation: group, user: user_1)
+        create(:conversation_participant, account: account, conversation: group, user: user_1)
+
+        expect(finder_ids(conversation_type: 'mention')).to contain_exactly(group.id)
+        expect(finder_ids(conversation_type: 'participating')).to contain_exactly(group.id)
+      end
+    end
+
     context 'with participating' do
       let(:params) { { status: 'open', assignee_type: 'all', conversation_type: 'participating' } }
 

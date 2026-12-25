@@ -2,7 +2,11 @@
 # connection status, reconnect, logout and removal.
 class Whatsapp::Waha::SessionService
   # message.any carries incoming messages and the ones typed on the phone, so "message" is not needed.
-  WEBHOOK_EVENTS = %w[message.any message.reaction message.ack message.edited message.revoked session.status].freeze
+  # group.v2.join and group.v2.update carry the name of a WhatsApp group.
+  WEBHOOK_EVENTS = %w[message.any message.reaction message.ack message.edited message.revoked session.status
+                      group.v2.join group.v2.update].freeze
+  # Groups come in (each one becomes a group conversation); channels, status and broadcast lists do not.
+  IGNORED_CHATS = { status: true, groups: false, channels: true, broadcast: true }.freeze
   # Updating a session restarts it in WAHA: no new try for a while, and no disconnection email.
   WEBHOOK_SYNC_INTERVAL = 10.minutes
   WEBHOOK_SYNC_GRACE = 2.minutes
@@ -100,7 +104,7 @@ class Whatsapp::Waha::SessionService
     return false unless config.is_a?(Hash) && ENV.fetch('FRONTEND_URL', '').present?
 
     ours = Array(config['webhooks']).find { |hook| hook.is_a?(Hash) && hook['url'] == webhook_url }
-    ours.nil? || (WEBHOOK_EVENTS - Array(ours['events'])).any?
+    ours.nil? || (WEBHOOK_EVENTS - Array(ours['events'])).any? || ignores_groups?(config)
   end
 
   def webhook_url
@@ -108,6 +112,12 @@ class Whatsapp::Waha::SessionService
   end
 
   private
+
+  # Sessions created before groups came in still have "ignore groups" on.
+  def ignores_groups?(config)
+    ignore = config['ignore']
+    ignore.is_a?(Hash) && ignore['groups'] == true
+  end
 
   def client
     @client ||= Whatsapp::Waha::Client.new
@@ -127,7 +137,7 @@ class Whatsapp::Waha::SessionService
   def session_config
     {
       metadata: { 'chatwoot.channel_id' => channel.id.to_s, 'chatwoot.account_id' => channel.account_id.to_s },
-      ignore: { status: true, groups: true, channels: true, broadcast: true },
+      ignore: IGNORED_CHATS,
       webhooks: [
         {
           url: webhook_url,

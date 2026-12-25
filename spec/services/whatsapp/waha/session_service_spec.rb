@@ -27,10 +27,11 @@ RSpec.describe Whatsapp::Waha::SessionService do
         webhook = body['config']['webhooks'].first
         body['start'] == true &&
           webhook['url'] == "https://chat.example.test/webhooks/waha/#{channel.provider_config['webhook_token']}" &&
-          webhook['events'] == %w[message.any message.reaction message.ack message.edited message.revoked session.status] &&
+          webhook['events'] == %w[message.any message.reaction message.ack message.edited message.revoked session.status
+                                  group.v2.join group.v2.update] &&
           webhook['hmac'] == { 'key' => channel.provider_config['hmac_key'] } &&
           webhook['retries']['attempts'] == 6 &&
-          body['config']['ignore']['groups'] == true
+          body['config']['ignore']['groups'] == false && body['config']['ignore']['channels'] == true
       end).to have_been_requested
     end
 
@@ -95,6 +96,14 @@ RSpec.describe Whatsapp::Waha::SessionService do
 
     it 'schedules a sync when the session points to another Chatwoot URL' do
       stub_session('WORKING', hook(described_class::WEBHOOK_EVENTS, 'https://old.example.test/webhooks/waha/x'))
+
+      expect { service.state }.to have_enqueued_job(Whatsapp::Waha::WebhookSyncJob)
+    end
+
+    it 'schedules a sync when the session still ignores groups' do
+      outdated = hook(described_class::WEBHOOK_EVENTS)
+      outdated[:config][:ignore] = { status: true, groups: true }
+      stub_session('WORKING', outdated)
 
       expect { service.state }.to have_enqueued_job(Whatsapp::Waha::WebhookSyncJob)
     end

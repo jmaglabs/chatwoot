@@ -38,6 +38,8 @@ export const conversationUrl = ({
     url = `accounts/${accountId}/webmail/conversations/${id}`;
   } else if (conversationType === 'whatsapp_window') {
     url = `accounts/${accountId}/whatsapp-window/conversations/${id}`;
+  } else if (conversationType === 'groups') {
+    url = `accounts/${accountId}/groups/conversations/${id}`;
   }
   return url;
 };
@@ -66,6 +68,7 @@ export const conversationListPageURL = ({
       unattended: 'unattended/conversations',
       webmail: 'webmail',
       whatsapp_window: 'whatsapp-window/conversations',
+      groups: 'groups/conversations',
       calls: 'calls',
     };
     url = `accounts/${accountId}/${urlMap[conversationType]}`;

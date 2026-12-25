@@ -550,6 +550,12 @@ function handleReplyTo() {
   emitter.emit(BUS_EVENTS.TOGGLE_REPLY_TO_MESSAGE, props);
 }
 
+// Who wrote in a WhatsApp group: the conversation contact is the group itself.
+const groupSenderLabel = computed(() => {
+  const { name, phone } = props.contentAttributes?.groupSender || {};
+  return [name, phone].filter(Boolean).join(' · ');
+});
+
 const avatarInfo = computed(() => {
   if (props.contentAttributes?.externalEcho) {
     const { name, avatar_url, channel_type, medium } = inbox.value;
@@ -677,9 +683,17 @@ provideMessageContext({
           'ltr:ml-8 rtl:mr-8 justify-end': orientation === ORIENTATION.RIGHT,
           'ltr:mr-8 rtl:ml-8': orientation === ORIENTATION.LEFT,
           'flex-col items-start gap-2': isForwardedEmail,
+          'flex-col items-start gap-1': groupSenderLabel,
         }"
         @contextmenu="openContextMenu($event)"
       >
+        <span
+          v-if="groupSenderLabel"
+          class="max-w-full text-xs font-medium break-words text-n-slate-11"
+          :title="groupSenderLabel"
+        >
+          {{ groupSenderLabel }}
+        </span>
         <ForwardedEmailBanner v-if="isForwardedEmail" />
         <Component :is="componentToRender" />
         <MessageReactions

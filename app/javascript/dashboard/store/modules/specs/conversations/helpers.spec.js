@@ -237,3 +237,29 @@ describe('last message sorting', () => {
     ).toEqual(expected);
   });
 });
+
+describe('#applyPageFilters with WhatsApp groups', () => {
+  const group = {
+    id: 1,
+    status: 'open',
+    meta: {},
+    labels: [],
+    group_chat: true,
+  };
+  const chat = { ...group, id: 2, group_chat: false };
+  const shows = (conversation, conversationType) =>
+    applyPageFilters(conversation, { status: 'open', conversationType });
+
+  it('keeps the groups only in their own list', () => {
+    expect(shows(group, 'groups')).toBe(true);
+    expect(shows(chat, 'groups')).toBe(false);
+    expect(shows(group, undefined)).toBe(false);
+    expect(shows(chat, undefined)).toBe(true);
+    expect(shows(group, 'unattended')).toBe(false);
+  });
+
+  it('still shows them where the person is mentioned or takes part', () => {
+    expect(shows(group, 'mention')).toBe(true);
+    expect(shows(group, 'participating')).toBe(true);
+  });
+});

@@ -12,6 +12,7 @@ describe('#mutations', () => {
         mentionsCount: 0,
         participatingCount: 0,
         unattendedCount: 0,
+        groupsCount: 0,
         folders: {},
       };
 
@@ -33,6 +34,7 @@ describe('#mutations', () => {
         mentions_count: '8',
         participating_count: 9,
         unattended_count: 0,
+        groups_count: '2',
         folders: {
           10: '11',
           12: -1,
@@ -47,6 +49,7 @@ describe('#mutations', () => {
         mentionsCount: 8,
         participatingCount: 9,
         unattendedCount: 0,
+        groupsCount: 2,
         folders: { 10: 11 },
       });
     });
@@ -60,6 +63,7 @@ describe('#mutations', () => {
         mentionsCount: 8,
         participatingCount: 9,
         unattendedCount: 10,
+        groupsCount: 3,
         folders: { 11: 12 },
       };
 
@@ -73,6 +77,7 @@ describe('#mutations', () => {
         mentionsCount: 0,
         participatingCount: 0,
         unattendedCount: 0,
+        groupsCount: 0,
         folders: {},
       });
     });
