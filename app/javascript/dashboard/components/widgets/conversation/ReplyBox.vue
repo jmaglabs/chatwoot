@@ -24,6 +24,7 @@ import CopilotEditorSection from './CopilotEditorSection.vue';
 import MessageSignatureMissingAlert from './MessageSignatureMissingAlert.vue';
 import ReplyBoxBanner from './ReplyBoxBanner.vue';
 import ReplyAssignmentLock from './ReplyAssignmentLock.vue';
+import GroupChatAiNotice from './GroupChatAiNotice.vue';
 import ContactBlacklistNotice from 'dashboard/routes/dashboard/conversation/contact/ContactBlacklistNotice.vue';
 import QuotedEmailPreview from './QuotedEmailPreview.vue';
 import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
@@ -90,6 +91,7 @@ export default {
     AudioRecorder,
     ReplyBoxBanner,
     ReplyAssignmentLock,
+    GroupChatAiNotice,
     ContactBlacklistNotice,
     EmojiIconPicker,
     MessageSignatureMissingAlert,
@@ -1599,6 +1601,9 @@ export default {
     :message="$t('CONTACT_BLACKLIST.REPLY.LOCKED')"
   />
   <ReplyAssignmentLock v-if="isReplyLockedByAssignment" />
+  <GroupChatAiNotice
+    v-if="currentChat?.group_chat && !isReplyLockedByAssignment"
+  />
   <ReplyBoxBanner :message="message" :is-on-private-note="isOnPrivateNote" />
   <div class="reply-box" :class="replyBoxClass">
     <ReplyTopPanel

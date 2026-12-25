@@ -107,8 +107,10 @@
     "API_HOURS_WINDOW": "Você só pode responder a esta conversa em {hours} horas",
     "NOT_ASSIGNED_TO_YOU": "Esta conversa não está atribuída a você. Gostaria de atribuir esta conversa a você mesmo?",
     "ASSIGN_TO_ME": "Atribuir a mim",
+    "GROUP_AI_OFF": "Grupo do WhatsApp: a IA está desligada aqui e nunca responde grupos. Só a equipe responde.",
     "REPLY_RULE": {
       "UNASSIGNED": "Ninguém está atribuído a esta conversa, então só a IA responde. Assuma a conversa para responder ao cliente. Mensagens privadas continuam livres.",
+      "UNASSIGNED_GROUP": "Grupo do WhatsApp: a IA está desligada e nunca responde grupos. Assuma a conversa para responder no grupo. Mensagens privadas continuam livres.",
       "ASSIGNED": "{name} está atendendo esta conversa. Para responder, peça a {name} para transferir a conversa para você ou para adicionar você em \"Também atendem\". Mensagens privadas continuam livres.",
       "ASSIGNED_WITH_IDLE": "{name} está atendendo esta conversa. Para responder, peça a {name} para transferir a conversa para você ou para adicionar você em \"Também atendem\", ou assuma se o cliente ficar {minutes} min sem resposta.",
       "IDLE": "O cliente está há mais de {minutes} min esperando resposta de {name}. Você pode assumir a conversa, e {name} recebe um aviso.",
