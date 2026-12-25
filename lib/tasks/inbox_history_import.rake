@@ -11,6 +11,9 @@
 #     LEGACY_CHATWOOT_DATABASE=chatwoot LEGACY_CHATWOOT_INBOX_IDS=48 LEGACY_STORAGE_BUCKET=... LEGACY_STORAGE_ENDPOINT=...
 #     LEGACY_STORAGE_REGION=... LEGACY_STORAGE_ACCESS_KEY_ID=... LEGACY_STORAGE_SECRET_ACCESS_KEY=... (with the import above)
 #   ACCOUNT_ID=3 BATCH=uucab-3390-1 bundle exec rake inbox_history:files_check
+#   ACCOUNT_ID=3 INBOX_ID=17 INBOX_HISTORY_API_URL=... INBOX_HISTORY_API_TOKEN=... bundle exec rake inbox_history:unread_sync
+#     (compares the conversations unread in the source with the ones unread here; APLICAR=1 fixes them;
+#      NAO_LIDAS_FILE=tmp/nao_lidas.jsonl reads the list from a file of the source, one JSON line per number)
 #   ACCOUNT_ID=2 BATCH=teste-1 bundle exec rake inbox_history:rollback_plan
 #   ACCOUNT_ID=2 BATCH=teste-1 CONFIRM=desfazer bundle exec rake inbox_history:rollback
 #   Pace of the API, shared by the running imports and changed without restarting them (InboxHistoryImport::Pace):
@@ -65,6 +68,22 @@ namespace :inbox_history do # rubocop:disable Metrics/BlockLength
   task files_check: :environment do
     account = Account.find(ENV.fetch('ACCOUNT_ID'))
     puts InboxHistoryImport::FilesCheck.new(account: account, batch: ENV.fetch('BATCH')).perform.to_json
+  end
+
+  desc 'Compare the conversations unread in the source with the ones unread here (APLICAR=1 fixes them)'
+  task unread_sync: :environment do
+    account = Account.find(ENV.fetch('ACCOUNT_ID'))
+    inbox = account.inboxes.find(ENV.fetch('INBOX_ID'))
+    phone = inbox.channel.try(:phone_number)
+    source = if ENV['NAO_LIDAS_FILE'].present?
+               InboxHistoryImport::Sources::UnreadFile.new(ENV.fetch('NAO_LIDAS_FILE'), phone)
+             else
+               InboxHistoryImport::Sources::Api.new(base_url: ENV.fetch('INBOX_HISTORY_API_URL'),
+                                                    token: ENV.fetch('INBOX_HISTORY_API_TOKEN'), phone_number: phone)
+             end
+    puts InboxHistoryImport::UnreadSync.new(account: account, inbox: inbox, source: source, apply: ENV['APLICAR'] == '1').perform.to_json
+  rescue InboxHistoryImport::SourceRefused => e
+    abort "Conferência de não lidas parada: #{e.message}"
   end
 
   desc 'Show what a rollback of one batch would remove'

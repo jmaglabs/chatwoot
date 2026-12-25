@@ -75,6 +75,12 @@ ACCOUNT_ID=2 INBOX_ID=10 BATCH=lote-a CONVERSAS=c7,c9 bundle exec rake inbox_his
 # 4. Conferir os arquivos do lote no armazenamento atual
 ACCOUNT_ID=2 BATCH=lote-a bundle exec rake inbox_history:files_check
 
+# 5. Não lidas: comparar com a origem (só mostra) e depois corrigir
+ACCOUNT_ID=2 INBOX_ID=10 bundle exec rake inbox_history:unread_sync
+ACCOUNT_ID=2 INBOX_ID=10 APLICAR=1 bundle exec rake inbox_history:unread_sync
+#    ou pela lista em arquivo da origem (uma linha JSON por número; fica só no servidor do Chatwoot)
+ACCOUNT_ID=2 INBOX_ID=10 NAO_LIDAS_FILE=tmp/nao_lidas.jsonl bundle exec rake inbox_history:unread_sync
+
 # Desfazer um lote
 ACCOUNT_ID=2 BATCH=lote-a bundle exec rake inbox_history:rollback_plan
 ACCOUNT_ID=2 BATCH=lote-a CONFIRM=desfazer bundle exec rake inbox_history:rollback
@@ -99,6 +105,23 @@ Confira:
 - `arquivos_distintos`: o mesmo arquivo em várias mensagens conta uma vez;
 - `avisos_de_anexo_indisponivel`: os arquivos que ficaram sem cópia;
 - `confere` deve ser `true`. Em produção, ele também exige que o armazenamento seja o S3, não o disco.
+
+`unread_sync` (passo 5) lê `GET /nao_lidas` da origem: as conversas com mensagem do cliente não lida e quantas. A importação marca toda conversa como vista quando a copia, então sem este passo nada aparece como não lido. O Chatwoot conta como não lida cada mensagem recebida depois do "visto por último" do atendente. Este passo põe esse horário logo antes da primeira não lida: a que a origem indica pelo id, ou, sem id, a de número `nao_lidas` contando do fim. Conversa resolvida ou adiada volta a aberta, para aparecer na lista do atendente.
+
+Sem `APLICAR=1`, só mostra. Ele muda só com `update_all`: sem notificação, automação, webhook ou mensagem ao cliente. Na primeira vez, guarda em `additional_attributes.import.nao_lidas.antes` o status e os horários anteriores. Rodar de novo não muda o que já está certo.
+
+Confira:
+- `v3_conversas` e `v3_mensagens`: o que a origem tem como não lido;
+- `chatwoot_antes` e `chatwoot_depois`: conversas não lidas aqui;
+- `ausentes`: não lidas na origem que não estão nesta caixa (ids da origem);
+- `falta_copiar`: a primeira não lida ainda não está aqui (chegou depois da cópia). Importe de novo e rode outra vez;
+- `respondidas_aqui`: um atendente já respondeu aqui depois da primeira não lida. A origem não sabe disso, então a conversa fica como está;
+- `divergentes`: a contagem daqui não bate com a da origem. Por exemplo, a origem conta reação, clique em botão e ligação como não lidas;
+- `so_no_chatwoot`: não lidas só aqui, por exemplo com mensagem nova depois da troca de número. Ficam como estão;
+- `reabertas`: quantas voltaram a aberta, por status anterior;
+- `nada_perdido` deve ser `true` depois do `APLICAR=1`.
+
+A tela mostra no máximo 10 por conversa; o passo compara o número inteiro. Rode no fim de cada caixa e de novo na passada final.
 
 A nota "Atendente no sistema de origem" é contada em `assignee_notes_created`, fora de `notes_created`, porque não existe na origem.
 

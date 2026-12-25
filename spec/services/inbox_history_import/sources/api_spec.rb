@@ -277,4 +277,16 @@ RSpec.describe InboxHistoryImport::Sources::Api do
     expect { importer.perform }.to raise_error(InboxHistoryImport::SourceRefused)
     expect(importer.stats).to include(attachments_imported: 0, attachments_failed: 0)
   end
+
+  it 'lists the unread conversations of the number through the cursors, ids and counts only' do
+    first_page = { 'itens' => [{ 'conversa_id' => 900_001, 'nao_lidas' => 2, 'primeira_nao_lida_id' => 'm9' }], 'proximo_cursor' => 'n2' }
+    last_page = { 'itens' => [{ 'conversa_id' => 900_002, 'nao_lidas' => 1, 'primeira_nao_lida_id' => nil }], 'proximo_cursor' => nil }
+    stub_json('/nao_lidas', first_page, query: { numero: '+552100000001', limite: '200' })
+    stub_json('/nao_lidas', last_page, query: { numero: '+552100000001', limite: '200', cursor: 'n2' })
+
+    items = []
+    api.each_unread { |item| items << item }
+
+    expect(items.pluck('conversa_id', 'nao_lidas')).to eq([[900_001, 2], [900_002, 1]])
+  end
 end
