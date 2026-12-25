@@ -16,13 +16,21 @@ class InboxHistoryImport::Importer
   # AI_BLOCK: 'none' (default) keeps imported contacts as any other contact; 'created' marks "Bloquear IA"
   # on the contacts the import creates. Contacts that already existed are never changed.
   AI_BLOCK = %w[none created].freeze
+  # INVALID_PHONE: 'skip' (default) leaves out a conversation whose contact has no valid phone; 'import' brings it
+  # with a contact without phone, in the blacklist (ContactBlacklist: nothing is ever sent to it, by hand, automation,
+  # AI, CSAT or call) and a private note saying so. No phone is ever made up.
+  INVALID_PHONE = %w[skip import].freeze
+  INVALID_PHONE_NOTE = 'Contato sem telefone válido na origem (identificador original: %<phone>s). ' \
+                       'Responder por aqui não chega ao cliente: o contato está na blacklist e nada é enviado a ele.'.freeze
+  INVALID_PHONE_REASON = 'Histórico importado sem telefone válido na origem: nada pode ser enviado a este contato.'.freeze
   UNMATCHED_ASSIGNEE_NOTE = 'Histórico importado. Atendente no sistema de origem: %<name>s (sem usuário correspondente nesta conta).'.freeze
   UNAVAILABLE_ATTACHMENT = '[Anexo não disponível no histórico importado: %<name>s]'.freeze
   # The original id of an imported message, searchable in SQL.
   EXTERNAL_ID_SQL = "additional_attributes -> 'import' ->> 'external_id'".freeze
   STAT_KEYS = %i[
     conversations_seen conversations_revisited conversations_created conversations_merged conversations_unchanged
-    conversations_failed conversations_skipped_invalid_phone open_in_source contacts_created contacts_reused
+    conversations_failed conversations_skipped_invalid_phone conversations_invalid_phone_imported invalid_phone_notes_created
+    contacts_blacklisted open_in_source contacts_created contacts_reused
     messages_created messages_skipped messages_left_out notes_created activities_created assignee_notes_created
     attachments_imported attachments_reused attachments_skipped attachments_unavailable attachments_failed labels_added
     legacy_attachments_imported legacy_attachments_reused legacy_attachments_skipped legacy_attachments_unavailable
@@ -31,7 +39,7 @@ class InboxHistoryImport::Importer
   # Counted inside the write transaction: put back when it rolls back, so the counts match the database.
   TRANSACTION_STATS = %i[
     conversations_created conversations_merged conversations_unchanged messages_created messages_skipped notes_created
-    activities_created assignee_notes_created labels_added
+    activities_created assignee_notes_created labels_added invalid_phone_notes_created contacts_blacklisted
   ].freeze
   # What the source read, counted once per message id, to compare with GET /totais (same names).
   SOURCE_KEYS = %w[mensagens notas eventos anexos anexos_indisponiveis].freeze
@@ -42,10 +50,11 @@ class InboxHistoryImport::Importer
   # only: ids of the source conversations to import again (others are passed over); nil imports all, a list with
   # no id is refused (so a filter typed wrong never turns into importing everything or nothing).
   def initialize(account:, inbox:, source:, batch:, dry_run: false, limit: nil, open_as: 'resolved', legacy: nil, ai_block: 'none',
-                 only: nil, logger: Rails.logger)
+                 only: nil, invalid_phone: 'skip', logger: Rails.logger)
     raise ArgumentError, 'a caixa não é desta conta' unless inbox.account_id == account.id
     raise ArgumentError, "open_as deve ser #{OPEN_AS.join(' ou ')}" unless OPEN_AS.include?(open_as.to_s)
     raise ArgumentError, "ai_block deve ser #{AI_BLOCK.join(' ou ')}" unless AI_BLOCK.include?(ai_block.to_s)
+    raise ArgumentError, "invalid_phone deve ser #{INVALID_PHONE.join(' ou ')}" unless INVALID_PHONE.include?(invalid_phone.to_s)
     raise ArgumentError, 'batch obrigatório (letras, números, - e _)' unless batch.to_s.match?(/\A[\w-]{3,64}\z/)
     raise ArgumentError, 'only sem nenhum id de conversa' if !only.nil? && Array(only).map { |id| id.to_s.strip }.all?(&:blank?)
 
@@ -58,6 +67,7 @@ class InboxHistoryImport::Importer
     @only = only && Set.new(Array(only).map { |id| id.to_s.strip }.compact_blank)
     @open_as = open_as.to_s
     @ai_block = ai_block.to_s
+    @invalid_phone = invalid_phone.to_s
     @logger = logger
     @stats = STAT_KEYS.index_with(0)
     @unmatched_agents = Set.new
@@ -129,19 +139,33 @@ class InboxHistoryImport::Importer
     messages = @source.messages(data[:external_id]).map { |item| InboxHistoryImport::RecordMapper.message(item) }
     messages.sort_by! { |message| [message[:created_at], message[:external_id]] }
     count_read(messages)
-    return skip_invalid_phone(data, messages) unless data.dig(:contact, :phone_valid)
+    without_phone = without_phone?(data)
+    return skip_invalid_phone(data, messages) if without_phone && @invalid_phone == 'skip'
 
     @stats[:open_in_source] += 1 if data[:status] != :resolved
+    @stats[:conversations_invalid_phone_imported] += 1 if without_phone
     match_legacy_files(messages) if @legacy
 
-    contact = @contacts.resolve(data[:contact])
+    contact = without_phone ? @contacts.resolve_without_phone(data[:contact], data[:external_id]) : @contacts.resolve(data[:contact])
     @stats[contact.created ? :contacts_created : :contacts_reused] += 1
     block_ai(contact) if contact.created && @ai_block == 'created'
-    @dry_run ? count_dry_run(data, messages, contact.contact) : write(data, messages, contact)
+    if @dry_run
+      count_dry_run(data, messages, contact.contact, without_phone: without_phone)
+    else
+      write(data, messages, contact, without_phone: without_phone)
+    end
     mark_handled(messages)
   rescue ArgumentError, ActiveRecord::ActiveRecordError => e
     @stats[:conversations_failed] += 1
     log("conversa #{raw.to_h.stringify_keys['id']} falhou: #{e.class}: #{e.message.truncate(120)}", :warn)
+  end
+
+  # The source says the phone is not valid, or it is not a phone at all. With INVALID_PHONE=skip only the first
+  # case is left out (the second fails, as before).
+  def without_phone?(data)
+    return !data.dig(:contact, :phone_valid) if @invalid_phone == 'skip'
+
+    !data.dig(:contact, :phone_valid) || InboxHistoryImport::ContactResolver.e164(data.dig(:contact, :phone)).nil?
   end
 
   # Without a valid phone there is no WhatsApp contact to join: left out and reported by id.
@@ -152,12 +176,13 @@ class InboxHistoryImport::Importer
     log("conversa #{data[:external_id]} sem telefone válido: fora da importação", :warn)
   end
 
-  def write(data, messages, contact)
+  def write(data, messages, contact, without_phone:)
     conversation, new_messages = in_transaction do
       conversation = existing_conversation(data, messages, contact.contact)
       track_conversation(conversation, messages)
       referral = conversation ? nil : data[:referral]
       conversation ||= insert_conversation(data, messages, contact)
+      mark_without_phone(conversation, data, contact.contact) if without_phone
       pending = pending_messages(conversation, messages)
       insert_messages(conversation, pending, contact.contact, referral)
       @stats[:messages_skipped] += messages.size - pending.size
@@ -199,8 +224,12 @@ class InboxHistoryImport::Importer
     @stats[pending_messages(conversation, messages).any? ? :conversations_merged : :conversations_unchanged] += 1
   end
 
-  def count_dry_run(data, messages, contact)
+  def count_dry_run(data, messages, contact, without_phone:)
     conversation = contact && existing_conversation(data, messages, contact)
+    if without_phone
+      @stats[:contacts_blacklisted] += 1 unless contact && ContactBlacklist.blocked?(contact)
+      @stats[:invalid_phone_notes_created] += 1 unless conversation && invalid_phone_note?(conversation, data)
+    end
     pending = conversation ? pending_messages(conversation, messages) : messages
     key = if conversation.nil? then :conversations_created
           elsif pending.any? then :conversations_merged
@@ -221,6 +250,36 @@ class InboxHistoryImport::Importer
 
     note_unmatched_assignee(data)
     @stats[:assignee_notes_created] += 1 if data[:assignee].present? && !find_agent(data[:assignee])
+  end
+
+  # The contact goes into the blacklist before anything else can touch the conversation, and the team reads why in
+  # a private note at the start of it. Both only once (a run again finds them).
+  def mark_without_phone(conversation, data, contact)
+    unless ContactBlacklist.blocked?(contact)
+      ContactBlacklist.add!(contact, reason: INVALID_PHONE_REASON)
+      @stats[:contacts_blacklisted] += 1
+    end
+    return if invalid_phone_note?(conversation, data)
+
+    at = conversation.created_at
+    note = {
+      account_id: @account.id, inbox_id: @inbox.id, conversation_id: conversation.id,
+      message_type: Message.message_types[:outgoing], content_type: Message.content_types[:text], private: true,
+      content: format(INVALID_PHONE_NOTE, phone: data.dig(:contact, :phone).presence || 'vazio'),
+      status: Message.statuses[:sent], external_source_ids: { 'inbox_history_import' => invalid_phone_note_id(data) },
+      content_attributes: {}, additional_attributes: { 'import' => marker(invalid_phone_note_id(data)) },
+      created_at: at, updated_at: at
+    }
+    Message.insert_all!([note])
+    @stats[:invalid_phone_notes_created] += 1
+  end
+
+  def invalid_phone_note?(conversation, data)
+    Message.unscoped.where(conversation_id: conversation.id).exists?(["#{EXTERNAL_ID_SQL} = ?", invalid_phone_note_id(data)])
+  end
+
+  def invalid_phone_note_id(data)
+    "telefone_invalido:#{data[:external_id]}"
   end
 
   # Without callbacks: no event or release job runs for history (a new contact has no AI conversation to release).
