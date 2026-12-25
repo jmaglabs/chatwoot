@@ -968,6 +968,12 @@ en:
       instruction_content_long: 'The text to add can have up to 1,000 characters.'
       instructions_full: "The agent's instructions would pass the limit of 8,000 characters. Shorten the text or the agent's instructions."
       agent_invalid: 'Choose an AI agent of this account.'
+      reply_code_blank: 'Enter the shortcut of the canned response.'
+      reply_code_long: 'The shortcut can have up to %{max} characters.'
+      reply_code_format: 'Use only letters, numbers, - and _ in the shortcut, without spaces.'
+      reply_code_taken: 'A canned response with the shortcut /%{code} already exists. Change the shortcut.'
+      reply_blank: 'Write the text of the canned response.'
+      reply_long: 'The canned response can have up to %{max} characters.'
   crm_contact_memories:
     errors:
       content_blank: 'Write the note.'
@@ -1057,7 +1063,7 @@ en:
       supervisor: 'Service supervisor'
       organizer: 'CRM organizer'
       trainer: 'Trainer'
-      curator: 'Curator and auditor'
+      curator: 'Curator, auditor and trainer'
       builder: 'Agent builder'
       auditor: 'Auditor'
       assistant: 'Conversation assistant'
@@ -1350,7 +1356,7 @@ en:
         skipped:
           queue_full: 'I read nothing: the suggestion queue is full. Review some in AI knowledge and ask again.'
           budget: 'I read nothing: the monthly AI limit of this account is used up.'
-          'off': 'I read nothing: the Curator and auditor (Learn part) or the AI of the account was turned off.'
+          'off': 'I read nothing: the Curator, auditor and trainer (Learn part) or the AI of the account was turned off.'
           nothing_new: 'I read nothing: the conversations were already read or had no text.'
           blocked: 'I read nothing: the AI of this account could not be used now (off or without a key).'
       stopped:

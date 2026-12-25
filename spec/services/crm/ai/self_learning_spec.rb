@@ -6,9 +6,9 @@ RSpec.describe Crm::Ai::SelfLearning do
   let(:client) { instance_double(Crm::Ai::Client) }
   let!(:setting) { create(:crm_ai_setting, :active, account: account, self_learning_enabled: true) }
 
-  def answer(*items, memories: [], company: [])
+  def answer(*items, memories: [], company: [], replies: [])
     texts = { company: company, memories: memories }.transform_values { |list| list.map { |text| { content: text } } }
-    Crm::Ai::Result.success(content: { items: items, **texts }.to_json, usage: nil)
+    Crm::Ai::Result.success(content: { items: items, **texts, replies: replies }.to_json, usage: nil)
   end
 
   def resolved_conversation(at: now - 2.hours, human_reply: true)
@@ -208,6 +208,39 @@ RSpec.describe Crm::Ai::SelfLearning do
     stub_const('CrmCompanyMemory::MAX_PER_ACCOUNT', 2)
     allow(client).to receive(:chat).and_return(answer(company: ['Atendemos das 9h às 18h.']))
     expect(described_class.new(account, now: now).perform).to eq(0)
+  end
+
+  it 'suggests one resposta rápida, never saved alone, with a clean shortcut' do
+    conversation = resolved_conversation
+    create(:canned_response, account: account, short_code: 'pix', content: 'Nossa chave é o CNPJ.')
+    call = nil
+    allow(client).to receive(:chat) do |**args|
+      call = args
+      answer(replies: [{ code: '/Horário de Funcionamento', content: 'Atendemos das 9h às 18h.' }, { code: 'outra', content: 'Texto.' }])
+    end
+    run = CrmAiBackgroundRun.new(account: account, kind: 'self_learning', started_at: now)
+
+    expect(described_class.new(account, now: now).perform(run: run)).to eq(1)
+
+    expect(CrmKnowledgeSuggestion.last).to have_attributes(kind: 'canned_response', title: 'horario_de_funcionamento', status: 'pending',
+                                                           content: 'Atendemos das 9h às 18h.', source_conversation: conversation)
+    expect(CannedResponse.count).to eq(1)
+    expect(run.details).to eq('canned_response' => 1)
+    expect(call[:system]).to include("## Already canned responses (shortcuts)\n- pix")
+    expect(call[:system]).to include('"replies"')
+  end
+
+  it 'drops respostas rápidas already made, waiting, with personal data or too short a shortcut' do
+    create(:canned_response, account: account, short_code: 'Pix', content: 'Nossa chave é o CNPJ.')
+    create(:crm_knowledge_suggestion, :canned_response, account: account, title: 'horario')
+    [{ code: 'pix', content: 'Outro texto.' }, { code: 'novo', content: 'Nossa chave é o CNPJ.' }, { code: 'HORARIO', content: 'Das 9h.' },
+     { code: 'contato', content: 'Fale com ana@cliente.com' }, { code: 'whats', content: 'Chame no 11987654321.' },
+     { code: '/', content: 'Sem atalho.' }].each do |reply|
+      allow(client).to receive(:chat).and_return(answer(replies: [reply]))
+      resolved_conversation
+      expect(described_class.new(account, now: now).perform).to eq(0), reply.inspect
+      setting.update!(self_learning_checked_until: nil)
+    end
   end
 
   it 'drops phone numbers in notes but keeps amounts and dates' do

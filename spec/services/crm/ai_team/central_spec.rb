@@ -131,6 +131,8 @@ RSpec.describe Crm::AiTeam::Central do
   end
 
   describe 'with the suggest-only agents' do
+    before { CrmAiSetting.for(account).update!(self_learning_enabled: true) }
+
     it 'routes the questions to the Supervisor, the Organizador and the Treinador, which answer without AI' do
       questions = { 'supervisor' => 'Quem está esperando na fila agora?', 'organizer' => 'Tem contatos duplicados ou cartões parados?',
                     'trainer' => 'O que os clientes mais perguntam?' }
@@ -147,6 +149,40 @@ RSpec.describe Crm::AiTeam::Central do
       answer = central(agent).ask(thread_of(agent), 'O que os clientes mais perguntam?', agent_kind: 'trainer')
 
       expect(answer).to have_attributes(status: 'blocked', error_code: 'not_allowed')
+    end
+  end
+
+  describe 'with the Treinador inside the Curador, Auditor e Treinador' do
+    let(:curator_name) { I18n.t('crm_ai_team.agents.curator') }
+
+    it 'answers the questions of the Treinador when the Curador is chosen, without AI' do
+      CrmAiSetting.for(account).update!(self_learning_enabled: true)
+
+      answer = central(admin).ask(thread_of(admin), 'O que os clientes mais perguntam?', agent_kind: 'curator')
+
+      expect(answer).to have_attributes(agent_kind: 'trainer', status: 'ok')
+      expect(CrmAiUsage.count).to eq(0)
+    end
+
+    it 'keeps answering an old chat or schedule of the Treinador while Aprender is on' do
+      CrmAiSetting.for(account).update!(self_learning_enabled: true)
+
+      answer = central(admin).ask(thread_of(admin), 'Resumo da semana', agent_kind: 'trainer')
+
+      expect(answer).to have_attributes(agent_kind: 'trainer', status: 'ok')
+    end
+
+    it 'follows the switch Aprender and names the agent it is part of' do
+      answer = central(admin).ask(thread_of(admin), 'O que os clientes mais perguntam?', agent_kind: 'trainer')
+
+      expect(answer).to have_attributes(agent_kind: 'trainer', status: 'blocked', error_code: 'agent_off')
+      expect(answer.content).to eq(I18n.t('crm_ai_team.unusable.agent_off', agent: curator_name))
+    end
+
+    it 'sends the words of the Treinador to the Analista when Aprender is off' do
+      central(admin).ask(thread_of(admin), 'O que os clientes mais perguntam?')
+
+      expect(CrmAiTeamMessage.last.agent_kind).to eq('analyst')
     end
   end
 end

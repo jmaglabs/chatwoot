@@ -17,8 +17,14 @@
 #             (see .rules, which adds what the flags above say).
 # ai:         the rule about the AI ('uses_ai' with instructions, else 'no_ai', when left out).
 # merged_into: shown inside the card of another agent: the Auditor is the
-#             "Avaliar" part of the Curador e Auditor (one reading for both);
-#             its row keeps its switch and its Instruções personalizadas.
+#             "Avaliar" part of the Curador, Auditor e Treinador (one reading for
+#             both); its row keeps its switch and its Instruções personalizadas.
+#             The Treinador is the report of the questions customers repeat, in
+#             the Central (answers_as).
+# answers_as: a part with no chat of its own that still answers in the Central,
+#             as the agent it is merged into: picked by its words or by old
+#             chats and schedules, it needs that agent on and allowed.
+# switch:     false = no switch of its own (the one of answers_as counts).
 # never:      what it never does ('never_sends' when left out).
 module Crm::AiTeam::Catalog
   AGENTS = {
@@ -28,9 +34,10 @@ module Crm::AiTeam::Catalog
                      rules: %w[alone_qualifier], never: 'first_contact' },
     'supervisor' => { permission: 'attendance_view', available: true, acts: false, suggests: true },
     'organizer' => { permission: %w[contact_view contact_edit], available: true, acts: false, suggests: true },
-    'trainer' => { permission: 'administrator', available: true, acts: false, suggests: true, rules: %w[hides_data] },
+    'trainer' => { permission: 'administrator', available: true, acts: false, suggests: true, chat: false, rules: %w[hides_data],
+                   merged_into: 'curator', answers_as: 'curator', switch: false },
     'curator' => { permission: 'administrator', available: true, acts: false, suggests: true, instructions: true,
-                   rules: %w[curator_reads curator_audits auditor_learns], ai: 'uses_ai_budget' },
+                   rules: %w[curator_reads curator_audits auditor_learns curator_trains hides_data], ai: 'uses_ai_budget' },
     'builder' => { permission: 'ai_agent_manage', available: true, acts: true, instructions: true, autonomies: %w[suggest limited],
                    rules: %w[alone_builder], never: 'never_builder' },
     'auditor' => { permission: 'administrator', available: true, acts: false, instructions: true, chat: false,
@@ -91,8 +98,8 @@ module Crm::AiTeam::Catalog
   # screens, so the summary follows these flags when they change.
   def rules(kind)
     agent = info(kind)
-    [chat?(kind) ? "central_#{kind}" : 'daily_audit', mode_rule(agent), *agent[:rules], ai_rule(kind),
-     ('autonomies' if agent[:acts]), agent[:never] || 'never_sends', chat?(kind) ? 'who' : 'admins_only'].compact
+    [answers?(kind) ? "central_#{kind}" : 'daily_audit', mode_rule(agent), *agent[:rules], ai_rule(kind),
+     ('autonomies' if agent[:acts]), agent[:never] || 'never_sends', answers?(kind) ? 'who' : 'admins_only'].compact
   end
 
   def ai_rule(kind)
@@ -102,6 +109,25 @@ module Crm::AiTeam::Catalog
   # The agent whose card shows this one (nil: its own card).
   def merged_into(kind)
     AGENTS.dig(kind.to_s, :merged_into)
+  end
+
+  # The agent that answers for this one in the Central (itself when it has its own chat).
+  def chat_host(kind)
+    AGENTS.dig(kind.to_s, :answers_as) || kind.to_s
+  end
+
+  # The parts that answer as this agent in the Central ('curator' => ['trainer']).
+  def chat_parts(kind)
+    AGENTS.select { |_part, info| info[:answers_as] == kind.to_s }.keys
+  end
+
+  # Whether a question may go to it in the Central: its own chat or the one it answers as.
+  def answers?(kind)
+    chat?(chat_host(kind))
+  end
+
+  def own_switch?(kind)
+    AGENTS.dig(kind.to_s, :switch) != false
   end
 
   # Nil for the ones that act: their own rule (alone_...) says how far they go.

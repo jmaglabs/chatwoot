@@ -112,12 +112,14 @@ class Conversation < ApplicationRecord
   scope :resolvable_not_waiting, lambda { |auto_resolve_after|
     return none if auto_resolve_after.to_i.zero?
 
-    open.where('last_activity_at < ? AND waiting_since IS NULL', Time.now.utc - auto_resolve_after.minutes)
+    cutoff = Time.now.utc - auto_resolve_after.minutes
+    open.where('last_activity_at < ? AND waiting_since IS NULL', cutoff).without_messages_since(cutoff)
   }
   scope :resolvable_all, lambda { |auto_resolve_after|
     return none if auto_resolve_after.to_i.zero?
 
-    open.where('last_activity_at < ?', Time.now.utc - auto_resolve_after.minutes)
+    cutoff = Time.now.utc - auto_resolve_after.minutes
+    open.where('last_activity_at < ?', cutoff).without_messages_since(cutoff)
   }
 
   scope :last_user_message_at, lambda {
