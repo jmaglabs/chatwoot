@@ -51,7 +51,9 @@ const number = value =>
   Number(value || 0).toLocaleString(locale.value.replace('_', '-'));
 const periodLabel = value =>
   // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-  t(`CRM_AI_TEAM.CURATOR.PERIODS.${value === CUSTOM ? 'CUSTOM' : `DAYS_${value}`}`);
+  t(
+    `CRM_AI_TEAM.CURATOR.PERIODS.${value === CUSTOM ? 'CUSTOM' : `DAYS_${value}`}`
+  );
 
 const lastRun = computed(() => data.value?.last_run || null);
 const running = computed(() => Boolean(data.value?.running));
@@ -172,9 +174,7 @@ const load = async ({ quiet = false } = {}) => {
     hasError.value = false;
   }
   try {
-    const { data: payload } = await CrmKnowledgeLearningAPI.estimate(
-      params()
-    );
+    const { data: payload } = await CrmKnowledgeLearningAPI.estimate(params());
     if (request !== lastLoad) return;
     data.value = payload;
     // While a reading runs, its progress is read again.
@@ -407,14 +407,24 @@ onBeforeUnmount(() => {
           </dt>
           <dd class="m-0 break-words text-n-slate-12">
             {{
-              t('CRM_AI_TEAM.CURATOR.CONVERSATIONS', { count: number(total) }, total)
+              t(
+                'CRM_AI_TEAM.CURATOR.CONVERSATIONS',
+                { count: number(total) },
+                total
+              )
             }}
             <span
               v-if="total > count"
               class="block text-xs text-n-slate-11"
               data-testid="ai-team-curator-will-read"
             >
-              {{ t('CRM_AI_TEAM.CURATOR.WILL_READ', { count: number(count) }, count) }}
+              {{
+                t(
+                  'CRM_AI_TEAM.CURATOR.WILL_READ',
+                  { count: number(count) },
+                  count
+                )
+              }}
             </span>
           </dd>
         </div>
