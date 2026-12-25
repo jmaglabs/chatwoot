@@ -327,6 +327,31 @@ describe ConversationFinder do
       end
     end
 
+    context 'with waiting' do
+      let(:params) { { status: 'open', assignee_type: 'all', conversation_type: 'waiting' } }
+
+      def conversation_with(*types)
+        create(:conversation, account: account, inbox: inbox).tap do |conversation|
+          types.each_with_index do |type, index|
+            note = type == :note
+            create(:message, account: account, inbox: inbox, conversation: conversation, message_type: note ? :outgoing : type,
+                             private: note, created_at: (10 - index).minutes.ago)
+          end
+        end
+      end
+
+      it 'returns the conversations whose last public message is from the customer' do
+        waiting = conversation_with(:incoming, :outgoing, :incoming, :activity)
+        noted = conversation_with(:incoming, :note)
+        conversation_with(:incoming, :outgoing)
+        conversation_with(:template)
+
+        result = conversation_finder.perform
+        expect(result[:conversations].map(&:id)).to contain_exactly(waiting.id, noted.id)
+        expect(result[:count][:all_count]).to eq(2)
+      end
+    end
+
     context 'with WhatsApp groups' do
       let!(:group) { create(:conversation, account: account, inbox: inbox, group_chat: true) }
 

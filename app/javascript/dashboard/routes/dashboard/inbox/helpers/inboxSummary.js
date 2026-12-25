@@ -4,6 +4,10 @@
 // only filter row of the page: no card marked means "Tudo".
 // Cards with `page` count something that lives on another page (conversations,
 // alerts, calls, AI runs) and open that page with the same filter instead.
+// Não lidas, Conversas, Aguardando resposta and Atribuídas a mim count the
+// conversations themselves (imported ones and the ones of the team included),
+// not the notifications of the person: they open the Conversas page and show
+// even before the numbers arrive (alwaysShown).
 
 import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.routes';
 import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
@@ -14,15 +18,16 @@ import { DEFAULT_INBOX_TAB } from './inboxFilters';
 // The default view: every notification, no card marked.
 export const ALL_VIEW = Object.freeze({ tab: DEFAULT_INBOX_TAB, reasons: [] });
 
-// unreadOnly: the number counts only unread notifications (the click still
-// opens the whole list), so the card has to say "não lidas".
+// unreadOnly: the number counts only what is unread (conversations or
+// notifications), so the card has to say "não lidas".
 export const SUMMARY_TILES = [
   {
     key: 'unread',
     unreadOnly: true,
     icon: 'i-lucide-circle-dot',
     color: 'text-n-blue-11',
-    view: { tab: 'unread', reasons: [] },
+    alwaysShown: true,
+    page: { name: 'home', query: { summary: 'unread' } },
     count: summary => summary?.unread?.total,
   },
   {
@@ -30,7 +35,8 @@ export const SUMMARY_TILES = [
     unreadOnly: true,
     icon: 'i-lucide-messages-square',
     color: 'text-n-teal-11',
-    view: { tab: 'conversations', reasons: [] },
+    alwaysShown: true,
+    page: { name: 'home', query: { summary: 'unread' } },
     count: summary => summary?.unread?.conversations,
   },
   {
@@ -53,14 +59,16 @@ export const SUMMARY_TILES = [
     key: 'waiting',
     icon: 'i-lucide-hourglass',
     color: 'text-n-amber-11',
-    view: { tab: 'all', reasons: ['waiting'] },
+    alwaysShown: true,
+    page: { name: 'conversation_waiting' },
     count: summary => summary?.waiting?.count,
   },
   {
     key: 'assigned',
     icon: 'i-lucide-user-check',
     color: 'text-n-slate-11',
-    view: { tab: 'assigned', reasons: [] },
+    alwaysShown: true,
+    page: { name: 'home', query: { summary: 'mine' } },
     count: summary => summary?.assigned_to_me,
   },
   {
@@ -118,7 +126,8 @@ const webmailTile = (tile, unread) => ({
 // cannot open or a feature that is off: that card stays out.
 export const summaryTiles = ({ summary = null, webmailUnread = null } = {}) =>
   SUMMARY_TILES.filter(
-    tile => !tile.page || typeof tile.count(summary) === 'number'
+    tile =>
+      !tile.page || tile.alwaysShown || typeof tile.count(summary) === 'number'
   ).map(tile =>
     tile.key === 'emails' && webmailUnread !== null
       ? webmailTile(tile, webmailUnread)

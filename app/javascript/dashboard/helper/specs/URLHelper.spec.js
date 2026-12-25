@@ -32,6 +32,16 @@ describe('#URL Helpers', () => {
     );
   });
 
+  it('keeps the links of "Aguardando resposta" in their own list', () => {
+    const scope = { accountId: 1, conversationType: 'waiting' };
+    expect(conversationListPageURL(scope)).toBe(
+      '/app/accounts/1/waiting/conversations'
+    );
+    expect(conversationUrl({ ...scope, id: 2 })).toBe(
+      'accounts/1/waiting/conversations/2'
+    );
+  });
+
   it('keeps the links of the WhatsApp groups in their own list', () => {
     const scope = { accountId: 1, conversationType: 'groups' };
     expect(conversationListPageURL(scope)).toBe(

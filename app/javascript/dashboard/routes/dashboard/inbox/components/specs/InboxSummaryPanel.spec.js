@@ -39,6 +39,11 @@ const mountPanel = async (props = {}) => {
 };
 
 const tile = (wrapper, key) => wrapper.get(`[data-summary-tile="${key}"]`);
+const linkOf = (wrapper, key) =>
+  wrapper
+    .findAllComponents(RouterLinkStub)
+    .find(link => link.attributes('data-summary-tile') === key)
+    ?.props('to');
 
 describe('InboxSummaryPanel', () => {
   beforeEach(() => {
@@ -62,13 +67,38 @@ describe('InboxSummaryPanel', () => {
   it('opens the list with the filter of the card', async () => {
     const wrapper = await mountPanel();
 
-    await tile(wrapper, 'waiting').trigger('click');
+    await tile(wrapper, 'followups').trigger('click');
     await tile(wrapper, 'emails').trigger('click');
 
     expect(wrapper.emitted('select')).toEqual([
-      [{ tab: 'all', reasons: ['waiting'] }],
+      [{ tab: 'all', reasons: ['followup_today'] }],
       [{ tab: 'emails', reasons: [] }],
     ]);
+  });
+
+  it('opens the Conversas page from the cards that count conversations', async () => {
+    const wrapper = await mountPanel();
+
+    expect(linkOf(wrapper, 'unread')).toEqual({
+      name: 'home',
+      query: { summary: 'unread' },
+    });
+    expect(linkOf(wrapper, 'conversations')).toEqual({
+      name: 'home',
+      query: { summary: 'unread' },
+    });
+    expect(linkOf(wrapper, 'waiting')).toEqual({
+      name: 'conversation_waiting',
+    });
+    expect(linkOf(wrapper, 'assigned')).toEqual({
+      name: 'home',
+      query: { summary: 'mine' },
+    });
+    expect(tile(wrapper, 'waiting').attributes('aria-label')).toBe(
+      'Aguardando resposta: 2, mais antiga: 3 h. Abrir a página'
+    );
+    await tile(wrapper, 'waiting').trigger('click');
+    expect(wrapper.emitted('select')).toBeUndefined();
   });
 
   it('links the cards of other pages to the page already filtered', async () => {
@@ -76,9 +106,12 @@ describe('InboxSummaryPanel', () => {
       data: { ...SUMMARY, missed_calls: 3, ai_failures: 0 },
     });
     const wrapper = await mountPanel();
-    const links = wrapper.findAllComponents(RouterLinkStub);
 
-    expect(links.map(link => link.props('to'))).toEqual([
+    expect(
+      ['ai_alerts', 'missed_calls', 'ai_failures'].map(key =>
+        linkOf(wrapper, key)
+      )
+    ).toEqual([
       { name: 'crm_attendance' },
       { name: 'call_log', query: { situation: 'unreturned', period: 'week' } },
       { name: 'crm_ai_runs', query: { failures: '1' } },
@@ -103,7 +136,7 @@ describe('InboxSummaryPanel', () => {
     expect(card.attributes('aria-label')).toBe(
       'Janela do WhatsApp: 2, fecham em até 1 h. Abrir a página'
     );
-    expect(wrapper.findAllComponents(RouterLinkStub)[0].props('to')).toEqual({
+    expect(linkOf(wrapper, 'whatsapp_window')).toEqual({
       name: 'conversation_whatsapp_window',
     });
   });
@@ -147,7 +180,7 @@ describe('InboxSummaryPanel', () => {
 
     expect(emails.text()).toContain('120');
     expect(emails.text()).toContain('não lidos no Webmail');
-    expect(wrapper.findAllComponents(RouterLinkStub)[0].props('to')).toEqual({
+    expect(linkOf(wrapper, 'emails')).toEqual({
       name: 'webmail_dashboard',
     });
   });
@@ -159,10 +192,13 @@ describe('InboxSummaryPanel', () => {
       expect(wrapper.get(`[data-summary-hint="${key}"]`).text()).toBe(
         'não lidas'
       );
-      expect(tile(wrapper, key).attributes('aria-label')).toContain(
-        ', não lidas. Mostrar na lista'
-      );
     });
+    expect(tile(wrapper, 'conversations').attributes('aria-label')).toContain(
+      ', não lidas. Abrir a página'
+    );
+    expect(tile(wrapper, 'mentions').attributes('aria-label')).toContain(
+      ', não lidas. Mostrar na lista'
+    );
     expect(wrapper.get('[data-summary-hint="emails"]').text()).toBe(
       'avisos não lidos'
     );
@@ -172,23 +208,23 @@ describe('InboxSummaryPanel', () => {
 
   it('marks the card of the filter in use', async () => {
     const wrapper = await mountPanel({
-      view: { tab: 'all', reasons: ['waiting'], inboxId: null },
+      view: { tab: 'all', reasons: ['followup_today'], inboxId: null },
     });
 
-    expect(tile(wrapper, 'waiting').attributes('aria-pressed')).toBe('true');
-    expect(tile(wrapper, 'unread').attributes('aria-pressed')).toBe('false');
+    expect(tile(wrapper, 'followups').attributes('aria-pressed')).toBe('true');
+    expect(tile(wrapper, 'emails').attributes('aria-pressed')).toBe('false');
   });
 
   it('goes back to "Tudo" from the marked card or the header', async () => {
     const wrapper = await mountPanel({
-      view: { tab: 'conversations', reasons: [], inboxId: null },
+      view: { tab: 'mentions', reasons: [], inboxId: null },
     });
 
-    expect(tile(wrapper, 'conversations').attributes('aria-label')).toContain(
+    expect(tile(wrapper, 'mentions').attributes('aria-label')).toContain(
       'ative de novo para mostrar tudo'
     );
     expect(wrapper.find('[data-view-all]').exists()).toBe(false);
-    await tile(wrapper, 'conversations').trigger('click');
+    await tile(wrapper, 'mentions').trigger('click');
     await wrapper.get('[data-show-all]').trigger('click');
 
     expect(wrapper.emitted('select')).toEqual([

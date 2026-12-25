@@ -59,6 +59,38 @@ describe('SUMMARY_TILES', () => {
   });
 });
 
+describe('cards that count conversations', () => {
+  // Notification::InboxSummaryService counts them with ConversationFinder, so
+  // imported conversations and the ones of colleagues show up too.
+  it('open the Conversas page with the same filter', () => {
+    expect(
+      ['unread', 'conversations', 'waiting', 'assigned'].map(
+        key => tile(key).page
+      )
+    ).toEqual([
+      { name: 'home', query: { summary: 'unread' } },
+      { name: 'home', query: { summary: 'unread' } },
+      { name: 'conversation_waiting' },
+      { name: 'home', query: { summary: 'mine' } },
+    ]);
+  });
+
+  it('show before the numbers arrive and never mark as the filter in use', () => {
+    expect(summaryTiles().map(item => item.key)).toEqual([
+      'unread',
+      'conversations',
+      'emails',
+      'mentions',
+      'waiting',
+      'assigned',
+      'followups',
+    ]);
+    ['unread', 'conversations', 'assigned'].forEach(key =>
+      expect(isTileActive(tile(key), { tab: key, reasons: [] })).toBe(false)
+    );
+  });
+});
+
 describe('cards of other pages', () => {
   const keys = tiles => tiles.map(item => item.key);
   const others = [
@@ -91,7 +123,9 @@ describe('cards of other pages', () => {
           },
         })
       )
-    ).toEqual(keys(SUMMARY_TILES.filter(item => !item.page)));
+    ).toEqual(
+      keys(SUMMARY_TILES.filter(item => !item.page || item.alwaysShown))
+    );
     expect(summaryTiles()).toHaveLength(7);
   });
 
@@ -116,7 +150,10 @@ describe('cards of other pages', () => {
 describe('isTileActive', () => {
   it('marks the card while the list shows exactly its filter', () => {
     expect(
-      isTileActive(tile('waiting'), { tab: 'all', reasons: ['waiting'] })
+      isTileActive(tile('followups'), {
+        tab: 'all',
+        reasons: ['followup_today'],
+      })
     ).toBe(true);
     expect(isTileActive(tile('emails'), { tab: 'emails', reasons: [] })).toBe(
       true
@@ -125,9 +162,9 @@ describe('isTileActive', () => {
 
   it('stops marking it when another filter joins in', () => {
     expect(
-      isTileActive(tile('waiting'), {
+      isTileActive(tile('followups'), {
         tab: 'all',
-        reasons: ['waiting', 'mention'],
+        reasons: ['followup_today', 'mention'],
       })
     ).toBe(false);
     expect(
@@ -152,9 +189,15 @@ describe('the cards as the only filter row', () => {
     expect(isAllView({ tab: 'all', reasons: [], inboxId: 2 })).toBe(false);
   });
 
-  it('has a card for every filter the old tabs offered', () => {
-    ['conversations', 'emails', 'mentions', 'assigned', 'unread'].forEach(tab =>
+  it('has a card for the E-mails and Menções lists', () => {
+    ['emails', 'mentions'].forEach(tab =>
       expect(activeTileOf({ tab, reasons: [] })?.view.tab).toBe(tab)
+    );
+  });
+
+  it('leaves the other lists to the Filtrar menu', () => {
+    ['conversations', 'assigned', 'unread'].forEach(tab =>
+      expect(activeTileOf({ tab, reasons: [] })).toBeNull()
     );
   });
 
@@ -165,8 +208,8 @@ describe('the cards as the only filter row', () => {
       ALL_VIEW
     );
     expect(
-      tileClickView(tile('waiting'), { tab: 'emails', reasons: [] })
-    ).toEqual({ tab: 'all', reasons: ['waiting'] });
+      tileClickView(tile('followups'), { tab: 'emails', reasons: [] })
+    ).toEqual({ tab: 'all', reasons: ['followup_today'] });
   });
 });
 

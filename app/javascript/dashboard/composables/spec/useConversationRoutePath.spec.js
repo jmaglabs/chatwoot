@@ -96,6 +96,18 @@ describe('useConversationRoutePath', () => {
       );
     });
 
+    it('keeps the "Aguardando resposta" context', () => {
+      mockRoute.name = 'conversation_through_waiting';
+      const { buildConversationPath, buildConversationListPath } =
+        useConversationRoutePath();
+      expect(buildConversationPath(5)).toBe(
+        '/app/accounts/1/waiting/conversations/5'
+      );
+      expect(buildConversationListPath()).toBe(
+        '/app/accounts/1/waiting/conversations'
+      );
+    });
+
     it('keeps the WhatsApp groups context', () => {
       mockRoute.name = 'conversation_through_groups';
       const { buildConversationPath, buildConversationListPath } =

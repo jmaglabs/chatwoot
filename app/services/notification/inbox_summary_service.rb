@@ -1,7 +1,13 @@
 # Numbers of the panel at the top of the Caixa de Entrada, for the current
-# user in one account. Every number uses the same NotificationFinder filter
-# that the list applies when its card is clicked, so the card and the
-# filtered list always agree. Snoozed notifications stay out, as in the list.
+# user in one account. Each card uses the filter of the list it opens, so the
+# card and the list always agree:
+# - Conversas, Aguardando resposta and Atribuídas a mim count conversations
+#   (ConversationFinder, the conversations the person can see), not
+#   notifications: imported threads, and those of colleagues, create no
+#   notification for the person but still need someone.
+# - E-mails, Menções and Follow-ups count the person's notifications
+#   (NotificationFinder); snoozed ones stay out, as in the list.
+# - Não lidas adds up Conversas, E-mails and Menções.
 # The cards that open another page are in Notification::InboxSummaryCards.
 class Notification::InboxSummaryService
   WAITING_BUCKETS = [
@@ -20,7 +26,7 @@ class Notification::InboxSummaryService
   def perform
     {
       unread: unread_summary,
-      assigned_to_me: conversation_count(assigned_to_me: true),
+      assigned_to_me: conversations(status: 'open').answered_by(user).count,
       waiting: waiting_summary,
       followups_today: conversation_count(reasons: ['followup_today']),
       volume: { last_24h: volume(:hour, 24.hours), last_7d: volume(:day, 7.days) },
@@ -32,18 +38,21 @@ class Notification::InboxSummaryService
 
   attr_reader :user, :account
 
+  # Conversas: a customer message after the last time the team saw the
+  # thread, in any status (the list opens with "Todas" and "Não lidas").
   def unread_summary
-    {
-      total: finder({}).unread_count,
-      conversations: finder(channel: 'conversation').count,
+    counts = {
+      conversations: conversations(status: 'all', unread_only: 'true').count,
       emails: finder(channel: 'email').count,
       mentions: finder(reasons: ['mention']).count
     }
+    { total: counts.values.sum, **counts }
   end
 
+  # Open conversations whose last public message is from the customer.
   def waiting_summary
     now = Time.current
-    since = Conversation.where(account_id: account.id, id: finder_with_read(reasons: ['waiting']).conversation_ids).pluck(:waiting_since)
+    since = Conversations::WaitingForReply.since(conversations(status: 'open', conversation_type: 'waiting'))
     ages = since.map { |time| now - time }
     {
       count: since.size,
@@ -71,6 +80,16 @@ class Notification::InboxSummaryService
 
   def finder(filters)
     NotificationFinder.new(user, account, filters.merge(timezone: @timezone).with_indifferent_access)
+  end
+
+  # The conversations of a list of the Conversas page, before its assignee
+  # tab: what the person can see, chat channels only, no WhatsApp groups.
+  def conversations(params)
+    previous_account = Current.account
+    Current.account = account
+    ConversationFinder.new(user, params.with_indifferent_access).perform_scope.unscope(:order)
+  ensure
+    Current.account = previous_account
   end
 
   def finder_with_read(filters)

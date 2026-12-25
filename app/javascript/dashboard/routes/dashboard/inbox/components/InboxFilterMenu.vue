@@ -1,7 +1,11 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { INBOX_REASONS } from '../helpers/inboxFilters';
+import {
+  DEFAULT_INBOX_TAB,
+  INBOX_REASONS,
+  INBOX_TABS,
+} from '../helpers/inboxFilters';
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
@@ -10,12 +14,20 @@ import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 const props = defineProps({
   inboxes: { type: Array, default: () => [] },
   inboxId: { type: Number, default: null },
+  // Which notifications the list shows (Tudo, Não lidas, Conversas...). Some
+  // cards of the Resumo open the Conversas page instead, so the views live here.
+  tab: { type: String, default: DEFAULT_INBOX_TAB },
   reasons: { type: Array, default: () => [] },
   // The Menções tab already means one reason: no other reason applies there.
   showReasons: { type: Boolean, default: true },
 });
 
-const emit = defineEmits(['update:inboxId', 'update:reasons', 'clear']);
+const emit = defineEmits([
+  'update:inboxId',
+  'update:reasons',
+  'update:tab',
+  'clear',
+]);
 
 const { t } = useI18n();
 
@@ -27,7 +39,21 @@ const reasonOptions = computed(() =>
   }))
 );
 
-const hasFilters = computed(() => !!props.inboxId || props.reasons.length > 0);
+const tabOptions = computed(() =>
+  INBOX_TABS.map(({ key, icon }) => ({
+    key,
+    icon,
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    label: t(`INBOX.TABS.${key.toUpperCase()}`),
+  }))
+);
+
+const hasFilters = computed(
+  () =>
+    !!props.inboxId ||
+    props.tab !== DEFAULT_INBOX_TAB ||
+    props.reasons.length > 0
+);
 
 const toggleReason = key => {
   const reasons = props.reasons.includes(key)
@@ -58,6 +84,31 @@ const selectInbox = id => {
         {{ $t('INBOX.FILTERS.CLEAR') }}
       </button>
     </div>
+    <section class="flex flex-col py-1.5">
+      <span class="px-3 py-1 text-xs font-medium text-n-slate-11">
+        {{ $t('INBOX.FILTERS.SHOW') }}
+      </span>
+      <button
+        v-for="option in tabOptions"
+        :key="option.key"
+        type="button"
+        class="flex items-center gap-2 px-3 py-1.5 text-sm text-start hover:bg-n-alpha-2"
+        :class="
+          tab === option.key ? 'text-n-slate-12 font-medium' : 'text-n-slate-11'
+        "
+        :aria-pressed="tab === option.key"
+        :data-tab="option.key"
+        @click="emit('update:tab', option.key)"
+      >
+        <Icon :icon="option.icon" class="flex-shrink-0 size-4" />
+        <span class="flex-1 min-w-0 break-words">{{ option.label }}</span>
+        <Icon
+          v-if="tab === option.key"
+          icon="i-lucide-check"
+          class="flex-shrink-0 size-4 text-n-blue-11"
+        />
+      </button>
+    </section>
     <section class="flex flex-col py-1.5">
       <span class="px-3 py-1 text-xs font-medium text-n-slate-11">
         {{ $t('INBOX.FILTERS.INBOX') }}
