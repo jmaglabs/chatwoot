@@ -63,7 +63,8 @@ const FIELDS = {
   from: undefined,
   to: undefined,
   inbox_id: undefined,
-  max: undefined,
+  // No limit: all the conversations of the period.
+  max: '',
 };
 
 describe('AiTeamCuratorAnalyze', () => {
@@ -156,27 +157,38 @@ describe('AiTeamCuratorAnalyze', () => {
     expect(startButton(wrapper).attributes('disabled')).toBeUndefined();
   });
 
-  it('reads at most the number the person typed, and says so', async () => {
+  it('reads up to the one limit above, and says so', async () => {
     vi.useFakeTimers();
-    const wrapper = await mountAnalyze();
-    await field(wrapper, 'max').setValue('0');
-    await vi.advanceTimersByTimeAsync(600);
-    expect(field(wrapper, 'fields').text()).toContain('número inteiro');
-
     CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
       data: estimate({ count: 5, available: 12 }),
     });
-    await field(wrapper, 'max').setValue('5');
+    const wrapper = await mountAnalyze({ enabled: true, limit: 5 });
+    expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenLastCalledWith({
+      ...FIELDS,
+      max: 5,
+    });
+    expect(wrapper.find('input[type="number"]').exists()).toBe(false);
+    expect(field(wrapper, 'estimate').text()).toContain('12 conversas');
+    expect(field(wrapper, 'will-read').text()).toBe(
+      'Vai ler as 5 mais recentes, pelo limite acima.'
+    );
+
+    // Typing another limit counts again, with what is on the screen.
+    await wrapper.setProps({ limit: 8 });
     expect(field(wrapper, 'counting').text()).toBe('Contando as conversas');
     await vi.advanceTimersByTimeAsync(600);
     await flushPromises();
     expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenLastCalledWith({
       ...FIELDS,
-      max: 5,
+      max: 8,
     });
-    expect(field(wrapper, 'estimate').text()).toContain('12 conversas');
-    expect(field(wrapper, 'will-read').text()).toBe(
-      'Vai ler as 5 mais recentes.'
+
+    await wrapper.setProps({ limitValid: false });
+    await vi.advanceTimersByTimeAsync(600);
+    expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenCalledTimes(2);
+    expect(field(wrapper, 'fields').text()).toContain('limite');
+    expect(wrapper.find('[data-testid="ai-team-curator-start"]').exists()).toBe(
+      false
     );
   });
 

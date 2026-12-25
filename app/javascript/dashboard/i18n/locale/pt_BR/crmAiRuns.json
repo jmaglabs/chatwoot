@@ -398,7 +398,7 @@
     "KINDS": {
       "SELF_LEARNING": "Leitura das conversas para aprendizados",
       "INSTRUCTION_COACH": "Revisão do que a IA não resolveu",
-      "DAILY_AUDIT": "Auditoria dos atendimentos",
+      "DAILY_AUDIT": "Leitura do dia: avaliar e aprender",
       "AUDIT_ON_DEMAND": "Auditoria por período",
       "WEB_SEARCH": "Buscas na web",
       "CONVERSATION_CLASSIFIER": "Etiqueta e prioridade das conversas",

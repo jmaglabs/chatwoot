@@ -398,7 +398,7 @@
     "KINDS": {
       "SELF_LEARNING": "Reading conversations for learnings",
       "INSTRUCTION_COACH": "Review of what the AI could not solve",
-      "DAILY_AUDIT": "Service audit",
+      "DAILY_AUDIT": "Reading of the day: rate and learn",
       "AUDIT_ON_DEMAND": "Audit of a period",
       "WEB_SEARCH": "Web searches",
       "CONVERSATION_CLASSIFIER": "Conversation label and priority",

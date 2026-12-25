@@ -65,19 +65,19 @@ vi.mock('../../aiAgents/components/AiAuditCriteria.vue', () => ({
 }));
 vi.mock('../../aiAgents/components/AiAuditSettings.vue', () => ({
   default: {
-    props: ['data', 'dailyLimit'],
+    props: ['data', 'showEstimate'],
     emits: ['saved'],
     template:
-      '<div data-testid="setup-settings" :data-daily-limit="String(dailyLimit)"><input data-testid="setup-limit" /><button type="button" data-testid="setup-saved" @click="$emit(\'saved\', { setting: { enabled: true }, criteria: [] })" /></div>',
+      '<div data-testid="setup-settings" :data-estimate="String(showEstimate)"><input data-testid="setup-limit" /><button type="button" data-testid="setup-saved" @click="$emit(\'saved\', { setting: { enabled: true }, criteria: [] })" /></div>',
   },
 }));
 
 // "Analisar conversas" has its own spec.
 vi.mock('../components/AiTeamCuratorAnalyze.vue', () => ({
   default: {
-    props: ['enabled'],
+    props: ['enabled', 'limit', 'limitValid'],
     template:
-      '<div data-testid="curator-analyze" :data-enabled="String(enabled)" />',
+      '<div data-testid="curator-analyze" :data-enabled="String(enabled)" :data-limit="String(limit)" :data-limit-valid="String(limitValid)" />',
   },
 }));
 
@@ -715,7 +715,43 @@ describe('AiTeamSettingsPage', () => {
     });
   });
 
-  it('does not save a daily limit out of range', async () => {
+  it('has one limit for everything it reads, also for the analysis of a period', async () => {
+    withAgents([curator()]);
+    route.query = { configurar: 'curator' };
+    const wrapper = await mountPage();
+    const dialog = wrapper.get('[data-testid="dialog"]');
+    const analyze = () =>
+      dialog.get('[data-testid="curator-analyze"]').attributes();
+    expect(dialog.findAll('input[type="number"]')).toHaveLength(1);
+    expect(
+      dialog.get('[data-testid="ai-team-curator-limit-help"]').text()
+    ).toContain('Vale para tudo');
+    expect(analyze()).toMatchObject({ 'data-limit': '10' });
+
+    const limit = dialog.get('[data-testid="ai-team-curator-daily-limit"]');
+    await limit.setValue('40');
+    expect(analyze()).toMatchObject({
+      'data-limit': '40',
+      'data-limit-valid': 'true',
+    });
+    await limit.setValue('500');
+    expect(analyze()).toMatchObject({ 'data-limit-valid': 'false' });
+
+    // It also counts when it reads only on request.
+    await dialog
+      .get('[data-testid="ai-team-curator-schedule-on_demand"]')
+      .setValue(true);
+    expect(limit.attributes('disabled')).toBeUndefined();
+    await dialog
+      .get('[data-testid="ai-team-curator-daily-all"]')
+      .setValue(true);
+    expect(analyze()).toMatchObject({
+      'data-limit': 'null',
+      'data-limit-valid': 'true',
+    });
+  });
+
+  it('does not save a limit out of range', async () => {
     withAgents([curator()]);
     route.query = { configurar: 'curator' };
     const wrapper = await mountPage();
@@ -981,10 +1017,6 @@ describe('AiTeamSettingsPage', () => {
         dialog.get('[data-testid="ai-team-evaluate-off"]').text()
       ).toContain('Avaliar está desligado');
       expect(CrmAiAuditAPI.show).toHaveBeenCalled();
-      // The audit takes the number of conversations of the card.
-      expect(
-        dialog.get('[data-testid="setup-settings"]').attributes()
-      ).toMatchObject({ 'data-daily-limit': '10' });
     });
 
     it('saves each part on its own agent', async () => {

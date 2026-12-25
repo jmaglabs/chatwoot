@@ -11,25 +11,16 @@ import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { formatUsd } from '../../../settings/crmAi/helpers';
 import { ACTIVITY_TABS, ROUTES, RUN_VIEWS, formatDate } from '../helpers';
 import { skipText } from '../backgroundRuns';
-import {
-  AUDIENCES,
-  AUDIT_LIMITS,
-  FIELD_CLASS,
-  settingParams,
-  validDailyLimit,
-  validRunAt,
-} from '../audit';
+import { AUDIENCES, FIELD_CLASS, settingParams, validRunAt } from '../audit';
 
 // How the daily audit runs: on or off, at what time, which inboxes, whose
-// service (people, AI or both), calls, the daily limit and whether each
-// attendant sees their own summary. Shows what it may cost before it is on.
-// The daily limit is "Todas as conversas do dia" (no limit, the default) or at
-// most N a day. Inside the Curador e Auditor it is the Curador's (one choice
-// for both parts): limitFromCurator hides it and saves dailyLimit (null = all).
+// service (people, AI or both), calls and whether each attendant sees their
+// own summary. How many conversations it reads is the one limit of the Curador
+// e Auditor ("Leitura das conversas"), so it is not here. showEstimate: what it
+// may cost, off when the cost of the daily reading is already on the screen.
 const props = defineProps({
   data: { type: Object, required: true },
-  limitFromCurator: { type: Boolean, default: false },
-  dailyLimit: { type: Number, default: null },
+  showEstimate: { type: Boolean, default: true },
 });
 const emit = defineEmits(['saved']);
 
@@ -40,11 +31,6 @@ const inboxes = useMapGetter('inboxes/getInboxes');
 const form = reactive({});
 const isSaving = ref(false);
 
-// null: all the conversations of the day; the field keeps a number to start from.
-const applyLimit = limit => {
-  form.daily_all = limit == null;
-  form.daily_limit = limit ?? 100;
-};
 const reset = () => {
   const setting = props.data.setting || {};
   Object.assign(form, {
@@ -55,30 +41,16 @@ const reset = () => {
     include_calls: setting.include_calls !== false,
     share_with_agents: Boolean(setting.share_with_agents),
   });
-  applyLimit(props.limitFromCurator ? props.dailyLimit : setting.daily_limit);
 };
 watch(() => props.data, reset, { immediate: true });
-watch(
-  () => props.dailyLimit,
-  limit => {
-    if (props.limitFromCurator) applyLimit(limit);
-  }
-);
 
 const activeCriteria = computed(
   () => (props.data.criteria || []).filter(criterion => criterion.active).length
 );
 const runAtValid = computed(() => validRunAt(form.run_at));
-const limitValid = computed(
-  () => form.daily_all || validDailyLimit(form.daily_limit)
-);
 const needsCriteria = computed(() => form.enabled && !activeCriteria.value);
 const canSave = computed(
-  () =>
-    runAtValid.value &&
-    limitValid.value &&
-    !needsCriteria.value &&
-    !isSaving.value
+  () => runAtValid.value && !needsCriteria.value && !isSaving.value
 );
 
 const audienceLabel = audience =>
@@ -226,69 +198,6 @@ const save = async () => {
           }}
         </span>
       </label>
-      <fieldset
-        v-if="!limitFromCurator"
-        class="flex flex-col min-w-0 gap-2 p-0 m-0 border-0"
-        data-testid="audit-daily-mode"
-      >
-        <legend class="mb-1 text-sm text-n-slate-12">
-          {{ t('CRM_AI_AUDIT.SETTINGS.DAILY_LIMIT') }}
-        </legend>
-        <label class="flex items-start gap-2 text-sm text-n-slate-12">
-          <input
-            v-model="form.daily_all"
-            type="radio"
-            class="mt-1"
-            name="audit-daily-mode"
-            :value="true"
-            data-testid="audit-daily-all"
-          />
-          <span class="min-w-0 break-words">
-            {{ t('CRM_AI_AUDIT.SETTINGS.DAILY_ALL') }}
-          </span>
-        </label>
-        <label
-          class="flex flex-wrap items-center gap-2 text-sm text-n-slate-12"
-        >
-          <input
-            v-model="form.daily_all"
-            type="radio"
-            name="audit-daily-mode"
-            :value="false"
-            data-testid="audit-daily-max"
-          />
-          <span class="break-words">
-            {{ t('CRM_AI_AUDIT.SETTINGS.DAILY_MAX') }}
-          </span>
-          <span class="inline-flex items-center gap-2">
-            <input
-              v-model.number="form.daily_limit"
-              type="number"
-              min="1"
-              :max="AUDIT_LIMITS.DAILY_LIMIT"
-              :aria-label="t('CRM_AI_AUDIT.SETTINGS.DAILY_MAX_FIELD')"
-              :disabled="form.daily_all"
-              data-testid="audit-daily-limit"
-              :class="FIELD_CLASS"
-              class="!mb-0 !w-20"
-            />
-            <span class="break-words">
-              {{ t('CRM_AI_AUDIT.SETTINGS.DAILY_MAX_SUFFIX') }}
-            </span>
-          </span>
-        </label>
-        <span
-          v-if="!limitValid"
-          role="alert"
-          class="text-xs break-words text-n-ruby-11"
-        >
-          {{
-            t('CRM_AI_AUDIT.SETTINGS.DAILY_LIMIT_HELP', {
-              max: AUDIT_LIMITS.DAILY_LIMIT,
-            })
-          }}
-        </span>
-      </fieldset>
     </div>
 
     <fieldset class="flex flex-col min-w-0 gap-2 m-0 p-0 border-0">
@@ -378,6 +287,7 @@ const save = async () => {
     </div>
 
     <div
+      v-if="showEstimate"
       class="flex flex-col gap-1 p-3 rounded-lg bg-n-alpha-1"
       data-testid="audit-estimate"
     >

@@ -5,7 +5,8 @@
 # reading one (Crm::Ai::SelfLearningEstimate). An estimate only.
 # last_round is what the last daily round really cost: the last daily run of the
 # Curador and of the audit, within a day of each other (also listed in Uso da
-# IA), how many conversations they read and why they stopped early, if they did.
+# IA), how many conversations they read, how many were rated and why they
+# stopped early, if they did. With the audit on, one run does it all.
 class Crm::Ai::DailyReadingEstimate
   DAYS = 30
   MONTH_DAYS = 30
@@ -48,7 +49,7 @@ class Crm::Ai::DailyReadingEstimate
   def round_json(round)
     read = CrmAiUsage.where(account_id: @account.id, background_run_id: round.map(&:id), status: 'ok')
     { cost_cents: round.sum { |run| run.cost_cents.to_f }.round(4), conversations: read.distinct.count(:conversation_id),
-      reviews: round.select { |run| run.kind == Crm::Ai::DailyAudit::FEATURE }.sum(&:items_processed),
+      reviews: round.sum(&:rated_count),
       finished_at: round.map(&:finished_at).max, stopped: stopped(round) }
   end
 

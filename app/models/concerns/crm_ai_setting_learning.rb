@@ -1,15 +1,16 @@
 # "Aprender com as conversas" in CrmAiSetting (self_learning_*), owned by the
 # Curador de conhecimento of the Equipe de IA: its switch, its schedule, the
-# conversations of the daily run and the estimate above which a request asks for
+# one limit of conversations of a reading and the estimate above which a request asks for
 # a confirmation (see Crm::Ai::SelfLearning and Crm::Ai::SelfLearningEstimate).
-# The daily run reads every conversation of the day ("Todas as conversas do dia",
-# self_learning_daily_limit nil) unless the administrator chose "No máximo N por dia".
+# A reading takes every conversation ("Todas as conversas", self_learning_daily_limit
+# nil) unless the administrator chose "No máximo N por leitura". The limit is one
+# for everything: learning, the daily audit (Crm::Ai::DailyLimit) and a period a
+# person asks for (Crm::Ai::SelfLearningTargets).
 module CrmAiSettingLearning
   extend ActiveSupport::Concern
 
   # The Curador de conhecimento: 'daily' reads once a day; 'on_demand' only when asked.
   LEARNING_SCHEDULES = %w[daily on_demand].freeze
-  # The same as the daily audit (CrmAiAuditSetting::MAX_DAILY_LIMIT): one number reads both parts.
   # Only a guard against a typo: the administrator decides the limit, or none.
   MAX_LEARNING_DAILY_LIMIT = 100_000
   MAX_LEARNING_CONFIRM_CENTS = 100_000
@@ -37,7 +38,7 @@ module CrmAiSettingLearning
     learning_columns? && self_learning_schedule == 'on_demand'
   end
 
-  # Conversations read by the daily run: nil reads all of the day (10 before the column existed).
+  # The most conversations one reading takes: nil reads them all (10 before the column existed).
   def learning_daily_limit
     learning_columns? ? self_learning_daily_limit : 10
   end

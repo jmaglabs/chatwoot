@@ -9,7 +9,6 @@ export const AUDIT_LIMITS = {
   NAME: 80,
   DESCRIPTION: 300,
   CRITERIA: 15,
-  DAILY_LIMIT: 100000,
 };
 export const WEIGHTS = [1, 2, 3, 4, 5];
 export const SCALES = ['score', 'yes_no'];
@@ -52,26 +51,15 @@ export const dayText = (date, locale, options = { dateStyle: 'short' }) =>
       }).format(new Date(`${date}T12:00:00Z`))
     : '';
 
-// What the settings form sends: inbox ids as numbers, a whole daily limit
-// (null with daily_all: all the conversations of the day).
+// What the settings form sends: inbox ids as numbers.
 export const settingParams = form => ({
   enabled: Boolean(form.enabled),
   audience: AUDIENCES.includes(form.audience) ? form.audience : 'both',
   run_at: form.run_at,
-  daily_limit: form.daily_all ? null : Number(form.daily_limit),
   include_calls: Boolean(form.include_calls),
   share_with_agents: Boolean(form.share_with_agents),
   inbox_ids: [...(form.inbox_ids || [])].map(Number).sort((a, b) => a - b),
 });
-
-export const validDailyLimit = value => {
-  const number = Number(value);
-  return (
-    Number.isInteger(number) &&
-    number >= 1 &&
-    number <= AUDIT_LIMITS.DAILY_LIMIT
-  );
-};
 
 export const validRunAt = value =>
   /^([01]\d|2[0-3]):[0-5]\d$/.test(value || '');

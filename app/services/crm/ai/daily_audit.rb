@@ -10,7 +10,7 @@
 # Off unless the account turned the audit on. Calls go through Crm::Ai::Client
 # (feature 'daily_audit'), so the AI switch, budget and provider checks apply.
 # Every conversation and transcript of the day is read ("Todas as conversas do
-# dia"), or at most daily_limit when the administrator chose a limit. A call
+# dia"), or up to the one limit of the Curador e Auditor (Crm::Ai::DailyLimit). A call
 # without a transcript costs nothing: only its data is saved. A blocked account
 # (or a key its provider refuses) stops the run; the next run of the same day continues where it stopped.
 # With batch:, at most that many are read and more? says whether the day has
@@ -26,7 +26,8 @@
 # Curador e Auditor: with "Aprender com as conversas" on too, a conversation
 # the Curador still has to read (Crm::Ai::SelfLearning#wants?) is read once for
 # both parts: the same call also suggests knowledge (Crm::Ai::CuratorAuditPrompt),
-# and the Curador does not read it again until it changes.
+# and the Curador does not read it again until it changes. The daily run then
+# goes on with what is left to learn (Crm::Ai::DailyRound).
 class Crm::Ai::DailyAudit
   FEATURE = 'daily_audit'.freeze
   MAX_TOKENS = 700
@@ -74,6 +75,11 @@ class Crm::Ai::DailyAudit
     @stopped == true
   end
 
+  # Nothing to rate with: the audit is off or has no criteria.
+  def idle?
+    idle_reason.present?
+  end
+
   # After a batch: whether the day still has conversations or calls to rate.
   def more?
     @more
@@ -119,10 +125,13 @@ class Crm::Ai::DailyAudit
   end
 
   def skip_reason
-    return 'audit_off' unless @only || (setting.persisted? && setting.enabled?)
-    return 'no_criteria' if criteria.empty?
+    idle_reason || Crm::Ai::Client.account_blocked_reason(@account)&.to_s
+  end
 
-    Crm::Ai::Client.account_blocked_reason(@account)&.to_s
+  def idle_reason
+    return 'audit_off' unless @only || (setting.persisted? && setting.enabled?)
+
+    'no_criteria' if criteria.empty?
   end
 
   # false when the run stopped (daily limit or a blocked account) or the batch is done.
@@ -153,7 +162,7 @@ class Crm::Ai::DailyAudit
   def room?
     return pause if @batch && @calls >= @batch
 
-    limit && @calls + earlier_calls >= limit ? halt('daily_limit') : true
+    limit && @calls >= limit ? halt('daily_limit') : true
   end
 
   # Conversations are left and this run goes no further.
@@ -168,16 +177,11 @@ class Crm::Ai::DailyAudit
     false
   end
 
-  # nil: every conversation of the day.
+  # How many this batch may read (what the run read before it counts); nil: every conversation of the day.
   def limit
-    @only ? @only.size : setting.daily_limit
-  end
+    return @limit if defined?(@limit)
 
-  # The AI calls of the earlier batches of this daily run (they count for its daily limit).
-  def earlier_calls
-    return 0 if @only || @run.nil? || !@run.persisted?
-
-    @earlier_calls ||= @run.usages.where.not(status: CrmAiUsage::BLOCKED_STATUSES).count
+    @limit = @only ? @only.size : Crm::Ai::DailyLimit.new(@account, run: @run).left
   end
 
   def ask(subject, learning)

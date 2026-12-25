@@ -42,6 +42,16 @@ RSpec.describe 'CRM knowledge learning API', type: :request do
     expect(CrmAiBackgroundRun.count).to eq(0)
   end
 
+  it 'uses the one limit saved on the card unless the screen sends another or none' do
+    3.times { learning_conversation(account, at: 1.day.ago, inbox: inbox) }
+    setting.update!(self_learning_daily_limit: 2)
+
+    expect(estimate).to include('count' => 2, 'available' => 3)
+    expect(estimate(max: 1)).to include('count' => 1, 'available' => 3)
+    expect(estimate(max: '')).to include('count' => 3, 'available' => 3)
+    expect(start(max: '')['queued']).to eq(3)
+  end
+
   it 'refuses a period, a maximum or an inbox that is not valid' do
     expect(estimate(period: 'all')).to eq('error' => 'invalid_period')
     expect(response).to have_http_status(:unprocessable_content)
