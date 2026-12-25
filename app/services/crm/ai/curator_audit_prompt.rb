@@ -3,13 +3,13 @@
 # to rate its service (Crm::Ai::AuditPrompt) in a single call. The answer is
 # one flat JSON with the keys of both, so each part reads it with its own
 # parser (Crm::Ai::SelfLearningAnswer.parse and Crm::Ai::AuditPrompt#parse):
-#   {"items":[...],"company":[...],"memories":[...],
+#   {"items":[...],"company":[...],"memories":[...],"replies":[...],
 #    "scores":{...},"summary":"...","improvement":"...","excerpt":"...","rule":null}
 #
 #   Crm::Ai::CuratorAuditPrompt.new(learning: learning_prompt, audit: audit_prompt).text(subject)
 class Crm::Ai::CuratorAuditPrompt
   # Enough for the suggestions and the rating.
-  MAX_TOKENS = 1_200
+  MAX_TOKENS = 1_350
   TEMPERATURE = 0.1
 
   def initialize(learning:, audit:)

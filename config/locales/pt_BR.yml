@@ -991,6 +991,12 @@ pt_BR:
       instruction_content_long: 'O texto a adicionar pode ter até 1.000 caracteres.'
       instructions_full: 'As instruções do agente passariam do limite de 8.000 caracteres. Encurte o texto ou as instruções do agente.'
       agent_invalid: 'Escolha um agente de IA desta conta.'
+      reply_code_blank: 'Informe o atalho da resposta rápida.'
+      reply_code_long: 'O atalho pode ter até %{max} caracteres.'
+      reply_code_format: 'Use no atalho só letras, números, - e _, sem espaços.'
+      reply_code_taken: 'Já existe uma resposta rápida com o atalho /%{code}. Troque o atalho.'
+      reply_blank: 'Escreva o texto da resposta rápida.'
+      reply_long: 'A resposta rápida pode ter até %{max} caracteres.'
   crm_contact_memories:
     errors:
       content_blank: 'Escreva a nota.'
@@ -1080,7 +1086,7 @@ pt_BR:
       supervisor: 'Supervisor do atendimento'
       organizer: 'Organizador do CRM'
       trainer: 'Treinador'
-      curator: 'Curador e Auditor'
+      curator: 'Curador, Auditor e Treinador'
       builder: 'Criador de agentes'
       auditor: 'Auditor'
       assistant: 'Assistente da conversa'
@@ -1373,7 +1379,7 @@ pt_BR:
         skipped:
           queue_full: 'Não li nada: a fila de sugestões está cheia. Revise algumas em Conhecimento da IA e peça de novo.'
           budget: 'Não li nada: o limite mensal da IA desta conta acabou.'
-          'off': 'Não li nada: o Curador e Auditor (parte Aprender) ou a IA da conta foi desligado.'
+          'off': 'Não li nada: o Curador, Auditor e Treinador (parte Aprender) ou a IA da conta foi desligado.'
           nothing_new: 'Não li nada: as conversas já tinham sido lidas ou não tinham texto.'
           blocked: 'Não li nada: a IA desta conta não pôde ser usada agora (desligada ou sem chave).'
       stopped:

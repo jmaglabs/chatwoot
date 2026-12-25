@@ -63,9 +63,13 @@ export const keyOf = (value, known) =>
   known.includes(value) ? String(value).toUpperCase() : '';
 
 // Name of an agent: the agents of the team plus the @IA assistant.
+// Parts that answer in the Central as another agent: the Treinador is part of
+// the Curador, Auditor e Treinador, so its old chats and logs show that name.
+export const CHAT_HOSTS = { trainer: 'curator' };
+
 export const agentNameKey = kind => {
   if (kind === 'assistant') return 'CRM_AI_TEAM.AGENTS.ASSISTANT.NAME';
-  const key = keyOf(kind, AGENT_KINDS);
+  const key = keyOf(CHAT_HOSTS[kind] || kind, AGENT_KINDS);
   return key ? `CRM_AI_TEAM.AGENTS.${key}.NAME` : '';
 };
 

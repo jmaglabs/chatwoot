@@ -241,6 +241,41 @@ describe('#mutations', () => {
       expect(emitter.emit).toHaveBeenCalledWith('SCROLL_TO_MESSAGE');
     });
 
+    it('keeps the card time on a private note or an activity message', () => {
+      const state = {
+        allConversations: [{ id: 1, messages: [], timestamp: 1602256000 }],
+        selectedChatId: -1,
+      };
+      mutations[types.ADD_MESSAGE](state, {
+        id: 10,
+        conversation_id: 1,
+        content: 'Nota',
+        private: true,
+        message_type: 1,
+        created_at: 1602256100,
+      });
+      mutations[types.ADD_MESSAGE](state, {
+        id: 11,
+        conversation_id: 1,
+        content: 'Conversa resolvida',
+        private: false,
+        message_type: 2,
+        created_at: 1602256200,
+      });
+      expect(state.allConversations[0].timestamp).toBe(1602256000);
+      expect(state.allConversations[0].messages).toHaveLength(2);
+
+      mutations[types.ADD_MESSAGE](state, {
+        id: 12,
+        conversation_id: 1,
+        content: 'Template',
+        private: false,
+        message_type: 3,
+        created_at: 1602256300,
+      });
+      expect(state.allConversations[0].timestamp).toBe(1602256300);
+    });
+
     it('update message if it exist in the store', () => {
       global.bus = { $emit: vi.fn() };
       const state = {

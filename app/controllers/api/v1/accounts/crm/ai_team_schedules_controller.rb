@@ -16,8 +16,8 @@ class Api::V1::Accounts::Crm::AiTeamSchedulesController < Api::V1::Accounts::Crm
 
   def create
     kind = params[:agent_kind].to_s
-    return render_not_allowed unless Crm::AiTeam::Catalog.allowed?(Current.account_user, kind)
-    return render_not_in_chat(kind) unless Crm::AiTeam::Catalog.chat?(kind)
+    return render_not_allowed unless Crm::AiTeam::Catalog.allowed?(Current.account_user, Crm::AiTeam::Catalog.chat_host(kind))
+    return render_not_in_chat(kind) unless Crm::AiTeam::Catalog.answers?(kind)
 
     schedule = CrmAiTeamSchedule.new(account: Current.account, user: current_user, agent_kind: kind,
                                      prompt: params[:prompt].to_s.strip, hour: params[:hour].presence || 8, thread: own_thread)

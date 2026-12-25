@@ -169,4 +169,51 @@ RSpec.describe CrmKnowledgeSuggestion do
       expect(described_class.count).to eq(1)
     end
   end
+
+  describe 'resposta rápida suggestions' do
+    let(:reply) { create(:crm_knowledge_suggestion, :canned_response, account: account, title: '/horario', content: 'Das 9h às 18h.') }
+
+    it 'becomes a resposta rápida of the team, with the edited text, only when approved' do
+      expect(reply.title).to eq('horario')
+      expect(CannedResponse.count).to eq(0)
+
+      created = reply.approve!(user: admin, title: 'horario_loja', content: 'De segunda a sexta, das 9h às 18h.')
+
+      expect(created).to have_attributes(account_id: account.id, short_code: 'horario_loja', content: 'De segunda a sexta, das 9h às 18h.')
+      expect(reply.reload).to have_attributes(status: 'approved', canned_response_id: created.id, title: 'horario_loja',
+                                              reviewed_by_id: admin.id)
+      expect(described_class.canned_replies).to eq([reply])
+    end
+
+    it 'needs a free shortcut of letters, digits, - and _ and the text size' do
+      reply
+      create(:canned_response, account: account, short_code: 'Horario')
+
+      expect(reply).not_to be_valid
+      expect(reply.errors[:title]).to include(I18n.t('crm_knowledge.errors.reply_code_taken', code: 'horario'))
+      expect(build(:crm_knowledge_suggestion, :canned_response, account: account, title: 'com espaço')).not_to be_valid
+      expect(build(:crm_knowledge_suggestion, :canned_response, account: account, title: 'a' * 31)).not_to be_valid
+      expect(build(:crm_knowledge_suggestion, :canned_response, account: account, title: ' ')).not_to be_valid
+      expect(build(:crm_knowledge_suggestion, :canned_response, account: account, content: 'a' * 1_001)).not_to be_valid
+      expect(build(:crm_knowledge_suggestion, :canned_response, account: create(:account), title: 'horario')).to be_valid
+    end
+
+    it 'stays pending when the edited shortcut is taken, and keeps its history once approved' do
+      reply
+      create(:canned_response, account: account, short_code: 'ocupado')
+
+      expect { reply.approve!(user: admin, title: 'ocupado') }.to raise_error(ActiveRecord::RecordInvalid)
+      expect(reply.reload).to have_attributes(status: 'pending', title: 'horario')
+
+      reply.approve!(user: admin)
+      expect(reply.reload).to be_valid
+    end
+
+    it 'keeps the history when the resposta rápida is deleted' do
+      created = reply.approve!(user: admin)
+      created.destroy!
+
+      expect(reply.reload).to have_attributes(status: 'approved', canned_response_id: nil, title: 'horario')
+    end
+  end
 end

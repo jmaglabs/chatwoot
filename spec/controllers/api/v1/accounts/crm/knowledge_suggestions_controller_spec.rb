@@ -83,6 +83,30 @@ RSpec.describe 'CRM self-learning queue API', type: :request do
     expect(response.parsed_body['company_memory']).to eq('id' => CrmCompanyMemory.last.id, 'content' => fact.content)
   end
 
+  it 'approves a resposta rápida for the whole team' do
+    reply = create(:crm_knowledge_suggestion, :canned_response, account: account, title: 'horario', source_conversation: conversation)
+    get path, headers: admin.create_new_auth_token
+    expect(response.parsed_body['payload'].first).to include('kind' => 'canned_response', 'title' => 'horario')
+    expect(response.parsed_body['meta']).to include('max_reply_code' => 30, 'max_reply' => 1_000)
+
+    post "#{path}/#{reply.id}/approve", params: { title: 'horario_loja' }, headers: admin.create_new_auth_token, as: :json
+
+    created = CannedResponse.last
+    expect(response.parsed_body['canned_response']).to eq('id' => created.id, 'short_code' => 'horario_loja', 'content' => reply.content)
+    expect(created).to have_attributes(account_id: account.id, short_code: 'horario_loja')
+  end
+
+  it 'explains when the shortcut of the resposta rápida is taken' do
+    create(:canned_response, account: account, short_code: 'ocupado')
+    reply = create(:crm_knowledge_suggestion, :canned_response, account: account, title: 'horario')
+
+    post "#{path}/#{reply.id}/approve", params: { title: 'ocupado' }, headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include(I18n.t('crm_knowledge.errors.reply_code_taken', code: 'ocupado'))
+    expect(reply.reload.status).to eq('pending')
+  end
+
   describe 'instruction suggestions' do
     let(:ai_agent) { create(:crm_ai_agent, account: account, name: 'Vendas', instructions: 'Seja cordial.') }
     let!(:instruction) do

@@ -62,8 +62,8 @@
         "DESCRIPTION": "Reads the conversations and suggests knowledge base items and quick replies."
       },
       "CURATOR": {
-        "NAME": "Curator and auditor",
-        "DESCRIPTION": "Reads each conversation once, every day or when you ask, and does two things: suggests articles, contact notes and company facts for an administrator to approve (Learn) and rates the service with an administrator’s criteria (Evaluate)."
+        "NAME": "Curator, auditor and trainer",
+        "DESCRIPTION": "Reads each conversation once, every day or when you ask, and does two things: suggests articles, canned responses, notes about the contact and company facts for an administrator to approve (Learn) and rates the service with an administrator's criteria (Evaluate). In the Central, it also shows what customers ask the most."
       },
       "BUILDER": {
         "NAME": "Agent builder",
@@ -160,7 +160,7 @@
       "CENTRAL_SUPERVISOR": "Answers in the Central when you pick the Supervisor, and in Automatic when the question is about the queue, customers waiting or delays.",
       "CENTRAL_ORGANIZER": "Answers in the Central when you pick the Organizer, and in Automatic when the question is about repeated contacts, incomplete records or stalled cards.",
       "CENTRAL_TRAINER": "Answers in the Central when you pick the Trainer, and in Automatic when the question is about training, the knowledge base, quick replies or what customers ask most.",
-      "CENTRAL_CURATOR": "Answers in the Central when you pick the Curator, and in Automatic when the question asks to analyze or learn from conversations.",
+      "CENTRAL_CURATOR": "Answers in the Central when you choose the Curator, auditor and trainer, and in Automatic when the question asks to analyze or learn from the conversations, or is about training, the knowledge base, canned responses or what customers ask the most.",
       "CENTRAL_BUILDER": "Answers in the Central when you pick the Agent builder, and in Automatic when the question is about creating or adjusting an AI or attendance agent.",
       "DAILY_AUDIT": "It does not answer in the Central: it runs on its own once a day and rates the conversations and calls of the day with the criteria of an administrator.",
       "READS_ONLY": "Read only: answers questions and changes nothing.",
@@ -171,6 +171,7 @@
       "AUDITOR_LEARNS": "A mistake of an AI agent becomes an instruction suggestion: the AI learns only what an administrator approves.",
       "CURATOR_READS": "Reads only the conversations that changed since its last reading, once a day (up to the daily limit) or only when you ask. Imported conversations are read only when you ask. Asks for a confirmation before a reading above the amount you set.",
       "CURATOR_AUDITS": "With Evaluate on, the same reading also rates the service with an administrator’s criteria: each conversation is read once, and the ratings show in AI usage and audit.",
+      "CURATOR_TRAINS": "Also does what the Trainer did: lists the questions customers repeat the most that have no canned response or article yet, without calling the AI. For that, Learn must be on.",
       "ALONE_PROSPECTOR": "On Suggest only, it proposes the list and a person creates the leads. On Acts within limits or Automatic, it creates the leads alone up to the daily and monthly limits.",
       "ALONE_QUALIFIER": "It scores leads and sets their temperature. On Suggest only, a person approves before saving; on Acts within limits or Automatic, it saves alone up to the daily and monthly limits.",
       "ALONE_BUILDER": "Creating an agent is always a proposal a person approves, and the agent starts switched off and without inboxes. Adjustments go only to the draft; publishing and switching on are always done by a person.",
@@ -251,7 +252,7 @@
       "RUNNING_ALREADY": "A reading is already running. Wait for it to finish.",
       "NOTHING_NEW": "No new conversations to read in this period and inbox.",
       "QUEUE_FULL": "Too many suggestions are waiting for review. Approve or reject some before asking for another reading.",
-      "OFF": "The Learn part is off. Turn it on in the Curator and auditor card, under AI team › Agents, to read conversations.",
+      "OFF": "The Learn part is off. Turn it on in the Curator, auditor and trainer card, under AI team › Agents, to read conversations.",
       "BLOCKED": {
         "BUDGET": "The monthly AI limit ran out. Raise it in AI usage and audit or wait for next month.",
         "DISABLED": "The CRM AI is paused.",

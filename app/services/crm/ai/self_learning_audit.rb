@@ -52,7 +52,8 @@ module Crm::Ai::SelfLearningAudit
   end
 
   def prompt
-    Crm::Ai::SelfLearningPrompt.new(titles: known_titles, facts: known_facts, memories: @known_memories, instructions: instructions)
+    Crm::Ai::SelfLearningPrompt.new(titles: known_titles, facts: known_facts, memories: @known_memories, replies: known_codes,
+                                    instructions: instructions)
   end
 
   # The Instruções personalizadas of the Curador e Auditor for learning.
