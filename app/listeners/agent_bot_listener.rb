@@ -65,8 +65,10 @@ class AgentBotListener < BaseListener
   private
 
   # Robots module off for the account: no bot receives events.
+  # Bots never answer a WhatsApp group.
   def agent_bots_for(inbox, conversation = nil)
     return [] unless AccountModules.enabled?(inbox.account, 'agent_bots')
+    return [] if conversation&.group_chat?
 
     bots = [active_inbox_agent_bot(inbox)]
     bots << conversation.ai_assignee if conversation&.assignee_type == 'AgentBot'

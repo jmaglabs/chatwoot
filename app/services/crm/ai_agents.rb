@@ -26,8 +26,9 @@ module Crm::AiAgents
   end
 
   # The team marked the contact of this conversation so that the AI never answers it (CrmContactAiBlock).
+  # A WhatsApp group counts the same: the AI never answers a group by itself.
   def self.contact_ai_blocked?(conversation)
-    conversation.present? && CrmContactAiBlock.blocked?(conversation.contact_id)
+    conversation.present? && (conversation.group_chat? || CrmContactAiBlock.blocked?(conversation.contact_id))
   end
 
   # AI rows of a conversation, answers and handoff messages (sent or still

@@ -2,6 +2,8 @@ class ConversationFinder
   attr_reader :current_user, :current_account, :params
 
   DEFAULT_STATUS = 'open'.freeze
+  # WhatsApp groups live in their own list (Grupos); only these other lists also show them.
+  GROUP_LISTS = %w[groups mention participating].freeze
   # assumptions
   # inbox_id if not given, take from all conversations, else specific to inbox
   # assignee_type if not given, take 'all'
@@ -102,7 +104,15 @@ class ConversationFinder
       current_account
     ).perform
     filter_by_conversation_type if params[:conversation_type]
+    filter_by_group_chat
     @conversations
+  end
+
+  def filter_by_group_chat
+    return @conversations = @conversations.where(group_chat: true) if params[:conversation_type] == 'groups'
+    return if GROUP_LISTS.include?(params[:conversation_type])
+
+    @conversations = @conversations.where(group_chat: false)
   end
 
   def filter_by_assignee_type

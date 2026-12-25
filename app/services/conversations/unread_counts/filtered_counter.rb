@@ -99,7 +99,7 @@ class Conversations::UnreadCounts::FilteredCounter
     {
       mentions_count: count_relation(mentioned_unread_conversations),
       participating_count: count_relation(participating_unread_conversations),
-      unattended_count: count_relation(unread_open_accessible_conversations.unattended)
+      unattended_count: count_relation(unread_open_accessible_conversations.unattended.where(group_chat: false))
     }
   end
 

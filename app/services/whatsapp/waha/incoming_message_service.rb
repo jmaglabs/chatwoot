@@ -1,6 +1,7 @@
 # Creates Chatwoot messages from WAHA "message"/"message.any" events: messages from contacts, and
 # messages typed on the linked phone (fromMe with source "app"), which show up as outgoing with the
 # external_echo flag: they already left the phone, so they are never sent again.
+# A WhatsApp group is one conversation flagged group_chat; each message keeps who wrote it (group_sender).
 class Whatsapp::Waha::IncomingMessageService
   MAX_MEDIA_SIZE = 100.megabytes
 
@@ -17,7 +18,7 @@ class Whatsapp::Waha::IncomingMessageService
     return if @inbox.messages.exists?(source_id: message_id)
     return unless Whatsapp::MessageDedupLock.new("waha:#{channel.id}:#{message_id}").acquire!
 
-    @contact_inbox = Whatsapp::Waha::ContactResolver.new(channel: channel, chat_id: chat_id, push_name: push_name).perform
+    @contact_inbox = resolve_contact_inbox
     @contact = @contact_inbox.contact
     @conversation = find_conversation || create_conversation
     create_message
@@ -27,6 +28,21 @@ class Whatsapp::Waha::IncomingMessageService
 
   def payload
     @payload ||= event['payload'].is_a?(Hash) ? event['payload'] : {}
+  end
+
+  def group?
+    Whatsapp::Waha::ChatId.group?(chat_id)
+  end
+
+  def group_resolver
+    @group_resolver ||= Whatsapp::Waha::GroupResolver.new(channel: channel, group_id: chat_id)
+  end
+
+  # The push name of a group message is the member's, never the group's.
+  def resolve_contact_inbox
+    return group_resolver.perform if group?
+
+    Whatsapp::Waha::ContactResolver.new(channel: channel, chat_id: chat_id, push_name: push_name).perform
   end
 
   def from_me?
@@ -60,8 +76,10 @@ class Whatsapp::Waha::IncomingMessageService
       %w[protocol revoked reaction].include?(raw['type'].to_s)
   end
 
-  # Groups, channels, status updates and broadcasts are not conversations with a contact.
+  # Channels, status updates and broadcasts are not conversations with a contact; groups are (group?).
   def ignored_chat?
+    return false if group?
+
     Whatsapp::Waha::ChatId.ignored?(chat_id) || payload['participant'].present?
   end
 
@@ -94,7 +112,8 @@ class Whatsapp::Waha::IncomingMessageService
   end
 
   def create_conversation
-    ::Conversation.create!(account_id: @inbox.account_id, inbox_id: @inbox.id, contact_id: @contact.id, contact_inbox_id: @contact_inbox.id)
+    ::Conversation.create!(account_id: @inbox.account_id, inbox_id: @inbox.id, contact_id: @contact.id, contact_inbox_id: @contact_inbox.id,
+                           group_chat: group?)
   end
 
   def create_message
@@ -118,6 +137,8 @@ class Whatsapp::Waha::IncomingMessageService
 
   def content_attributes
     attributes = from_me? ? { external_echo: true } : { referral: Whatsapp::Waha::AdReferral.from(payload) }.compact
+    attributes[:group_sender] = group_resolver.sender(payload).presence if group? && !from_me?
+    attributes.compact!
     reply = replied_message
     if reply
       attributes[:in_reply_to] = reply.id

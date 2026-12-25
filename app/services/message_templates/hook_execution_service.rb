@@ -7,6 +7,8 @@ class MessageTemplates::HookExecutionService
     # A call is not a chat message; greetings, out-of-office and bot replies would reach the caller as SMS.
     return if message.voice_call?
     return if ContactBlacklist.blocked?(contact)
+    # Greeting, away and email collect messages are for customers, never for a WhatsApp group.
+    return if conversation.group_chat?
 
     trigger_templates
   end

@@ -38,6 +38,9 @@ export const isOnWhatsappWindowView = ({ route: { name: routeName } }) => {
   return WHATSAPP_WINDOW_ROUTES.includes(routeName);
 };
 
+export const isOnGroupsView = ({ route: { name: routeName } }) =>
+  ['conversation_groups', 'conversation_through_groups'].includes(routeName);
+
 export const isOnParticipatingView = ({ route: { name: routeName } }) => {
   const PARTICIPATING_ROUTES = [
     'conversation_participating',

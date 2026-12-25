@@ -11,6 +11,8 @@ class Conversations::UnreadCounts::Notifier
   def perform
     return false unless conversation.account.feature_enabled?('conversation_unread_counts')
     return dispatch_unread_count_changed if ::Conversations::UnreadCounts::Refresher.new(conversation, changed_attributes: changed_attributes).perform
+    # The Grupos count comes from the database, so any change may move it.
+    return dispatch_unread_count_changed if conversation.group_chat?
     return false unless conversation.account.feature_enabled?(filtered_count_feature_flag)
 
     dispatch_unread_count_changed

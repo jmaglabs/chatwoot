@@ -200,6 +200,7 @@ describe('isAConversationRoute', () => {
     expect(isAConversationRoute('conversation_whatsapp_window', true)).toBe(
       true
     );
+    expect(isAConversationRoute('conversation_groups', true)).toBe(true);
     expect(isAConversationRoute('inbox_dashboard', true)).toBe(true);
     expect(isAConversationRoute('label_conversations', true)).toBe(true);
     expect(isAConversationRoute('team_conversations', true)).toBe(true);
@@ -254,6 +255,9 @@ describe('getConversationDashboardRoute', () => {
     expect(
       getConversationDashboardRoute('conversation_through_whatsapp_window')
     ).toEqual('conversation_whatsapp_window');
+    expect(
+      getConversationDashboardRoute('conversation_through_groups')
+    ).toEqual('conversation_groups');
     expect(getConversationDashboardRoute('call_conversation')).toEqual(
       'call_log'
     );

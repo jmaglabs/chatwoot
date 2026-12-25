@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_02_25_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_02_26_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1213,8 +1213,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_25_100000) do
     t.string "ai_assignee_type"
     t.datetime "status_changed_at"
     t.datetime "last_message_at"
+    t.boolean "group_chat", default: false, null: false
     t.index ["account_id", "display_id"], name: "index_conversations_on_account_id_and_display_id", unique: true
     t.index ["account_id", "id"], name: "index_conversations_on_id_and_account_id"
+    t.index ["account_id", "inbox_id"], name: "index_conversations_on_group_chat", where: "group_chat"
     t.index ["account_id", "inbox_id", "status", "assignee_id"], name: "conv_acid_inbid_stat_asgnid_idx"
     t.index ["account_id", "last_message_at", "display_id"], name: "index_conversations_on_account_newest_message", order: { last_message_at: "DESC NULLS LAST", display_id: :desc }
     t.index ["account_id", "last_message_at", "display_id"], name: "index_conversations_on_account_oldest_message"

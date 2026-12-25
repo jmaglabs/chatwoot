@@ -2,10 +2,13 @@
 # "5511999999999:12@s.whatsapp.net", "true_5511999999999@c.us_3EB0ABC".
 module Whatsapp::Waha::ChatId
   PHONE_SUFFIXES = %w[@c.us @s.whatsapp.net].freeze
-  IGNORED_SUFFIXES = %w[@g.us @newsletter @broadcast].freeze
+  GROUP_SUFFIX = '@g.us'.freeze
+  IGNORED_SUFFIXES = [GROUP_SUFFIX, '@newsletter', '@broadcast'].freeze
   # Contact inbox source ids of WAHA inboxes: the phone digits, like every WhatsApp inbox, or the
   # lid while WhatsApp hides the phone of the contact.
   LID_SOURCE_ID_REGEX = /\A\d{1,25}@lid\z/
+  # Groups keep their WAHA id as the source id: "120363000000000000@g.us" or the older "<phone>-<time>@g.us".
+  GROUP_SOURCE_ID_REGEX = /\A\d{1,25}(?:-\d{1,15})?@g\.us\z/
 
   module_function
 
@@ -25,13 +28,24 @@ module Whatsapp::Waha::ChatId
     LID_SOURCE_ID_REGEX.match?(value.to_s)
   end
 
+  def group_source_id?(value)
+    GROUP_SOURCE_ID_REGEX.match?(value.to_s)
+  end
+
   # WAHA chat id of a contact inbox source id: phone digits become "<digits>@c.us".
   def for_source_id(source_id)
     value = source_id.to_s.delete('+')
     value.match?(/\A\d+\z/) ? "#{value}@c.us" : value
   end
 
+  # WhatsApp groups ("<id>@g.us") come in as group conversations of their own (Whatsapp::Waha::GroupResolver).
+  def group?(id)
+    value = id.to_s
+    value.end_with?(GROUP_SUFFIX) && value.length > GROUP_SUFFIX.length
+  end
+
   # Groups, channels, status updates and broadcast lists are not conversations with a contact.
+  # WAHA brings groups in (group?); channels, status updates and broadcast lists stay out.
   def ignored?(id)
     value = id.to_s
     value.blank? || IGNORED_SUFFIXES.any? { |suffix| value.end_with?(suffix) }
