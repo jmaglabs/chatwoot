@@ -21,7 +21,7 @@ class Crm::Ai::SelfLearningPrompt
   def text
     [
       'You help a company keep the knowledge base of its customer service AI.',
-      'Read the finished conversation and find facts about the company that the agent told the customer and that ' \
+      'Read the conversation and find facts about the company that the agent told the customer and that ' \
       'would help answer other customers: prices, delivery times, policies, opening hours, procedures.',
       'Items never include anything about this customer: names, phone numbers, e-mails, addresses, documents, ' \
       'order numbers.',

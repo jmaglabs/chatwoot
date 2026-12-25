@@ -1,5 +1,4 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
-import CrmAiAPI from 'dashboard/api/crmAi';
 import CrmKnowledgeSuggestionsAPI from 'dashboard/api/crmKnowledgeSuggestions';
 import CrmKnowledgeSuggestions from '../components/CrmKnowledgeSuggestions.vue';
 
@@ -14,11 +13,9 @@ const mocks = vi.hoisted(() => ({ alert: vi.fn() }));
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
-    accountScopedRoute: (name, params) => ({ name, params }),
+    accountScopedRoute: (name, params, query) =>
+      query ? { name, params, query } : { name, params },
   }),
-}));
-vi.mock('dashboard/api/crmAi', () => ({
-  default: { updateSettings: vi.fn() },
 }));
 vi.mock('dashboard/api/crmKnowledgeSuggestions', () => ({
   default: { get: vi.fn(), approve: vi.fn(), reject: vi.fn() },
@@ -75,7 +72,7 @@ describe('CrmKnowledgeSuggestions', () => {
     const wrapper = await mountQueue();
 
     expect(rows(wrapper)).toHaveLength(2);
-    const link = wrapper.findComponent(RouterLinkStub);
+    const link = rows(wrapper)[0].findComponent(RouterLinkStub);
     expect(link.props('to')).toEqual({
       name: 'inbox_conversation',
       params: { conversation_id: 42 },
@@ -84,10 +81,8 @@ describe('CrmKnowledgeSuggestions', () => {
       'CRM_KNOWLEDGE_SUGGESTIONS.NO_CONVERSATION'
     );
     expect(
-      wrapper
-        .find('[data-testid="suggestions-toggle"]')
-        .attributes('aria-checked')
-    ).toBe('true');
+      wrapper.find('[data-testid="suggestions-curator"]').text()
+    ).toContain('CRM_KNOWLEDGE_SUGGESTIONS.CURATOR_ON');
   });
 
   it('approves as it is and hands the new article to the base', async () => {
@@ -202,48 +197,40 @@ describe('CrmKnowledgeSuggestions', () => {
     const note = wrapper.find('[data-testid="suggestions-blocked"]');
     expect(note.text()).toBe('CRM_KNOWLEDGE_SUGGESTIONS.AI_BLOCKED');
     expect(note.classes()).toContain('text-n-amber-11');
-
-    CrmAiAPI.updateSettings.mockResolvedValue({
-      data: { settings: { self_learning_enabled: false } },
-    });
-    await wrapper.find('[data-testid="suggestions-toggle"]').trigger('click');
-    await flushPromises();
-    expect(wrapper.find('[data-testid="suggestions-blocked"]').exists()).toBe(
-      false
-    );
   });
 
-  it('turns learning on through the AI settings', async () => {
+  it('leaves the switch to the Curador and links administrators to its card', async () => {
     CrmKnowledgeSuggestionsAPI.get.mockResolvedValue(
       listResponse([], [], false)
     );
-    CrmAiAPI.updateSettings.mockResolvedValue({
-      data: { settings: { self_learning_enabled: true } },
-    });
     const wrapper = await mountQueue();
 
+    expect(wrapper.find('[data-testid="suggestions-toggle"]').exists()).toBe(
+      false
+    );
     expect(wrapper.find('[data-testid="suggestions-empty"]').text()).toBe(
       'CRM_KNOWLEDGE_SUGGESTIONS.EMPTY_OFF'
     );
-    await wrapper.find('[data-testid="suggestions-toggle"]').trigger('click');
-    await flushPromises();
-
-    expect(CrmAiAPI.updateSettings).toHaveBeenCalledWith({
-      self_learning_enabled: true,
+    expect(
+      wrapper.find('[data-testid="suggestions-curator"]').text()
+    ).toContain('CRM_KNOWLEDGE_SUGGESTIONS.CURATOR_OFF');
+    const link = wrapper
+      .find('[data-testid="suggestions-curator"]')
+      .findComponent(RouterLinkStub);
+    expect(link.props('to')).toEqual({
+      name: 'crm_ai_team_settings',
+      params: {},
+      query: { configurar: 'curator' },
     });
-    expect(wrapper.find('[data-testid="suggestions-empty"]').text()).toBe(
-      'CRM_KNOWLEDGE_SUGGESTIONS.EMPTY_ON'
-    );
   });
 
-  it('keeps the learning switch with administrators', async () => {
+  it('shows the Curador without the link to other roles', async () => {
     adminRole.value = false;
     const wrapper = await mountQueue();
 
-    const toggle = wrapper.find('[data-testid="suggestions-toggle"]');
-    expect(toggle.attributes('disabled')).toBeDefined();
-    await toggle.trigger('click');
-    expect(CrmAiAPI.updateSettings).not.toHaveBeenCalled();
+    const curator = wrapper.find('[data-testid="suggestions-curator"]');
+    expect(curator.text()).toContain('CRM_KNOWLEDGE_SUGGESTIONS.CURATOR_LINK');
+    expect(curator.findComponent(RouterLinkStub).exists()).toBe(false);
   });
 
   it('offers a retry when the queue cannot load', async () => {

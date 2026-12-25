@@ -1,10 +1,14 @@
 import {
+  AGENT_KINDS,
+  addLearningRun,
   agentNameKey,
   auditorSetupRoute,
   decisionLabel,
   decisionOf,
   isKnownAction,
+  isLearning,
   itemDetails,
+  learningRunsOf,
   leadDetails,
   leadNote,
   listsOf,
@@ -146,5 +150,27 @@ describe('Equipe de IA helpers', () => {
       ['C', 2],
     ]);
     expect(listsOf(null)).toEqual([]);
+  });
+
+  it('follows the readings of the Curador de conhecimento', () => {
+    expect(AGENT_KINDS).toContain('curator');
+    expect(agentNameKey('curator')).toBe('CRM_AI_TEAM.AGENTS.CURATOR.NAME');
+    const actions = [
+      { type: 'link', route: 'crm_ai_knowledge' },
+      { type: 'learning_run', run_id: 4, state: 'running' },
+      { type: 'learning_run' },
+    ];
+    expect(learningRunsOf(actions)).toEqual([actions[1]]);
+    // A reading is shown on its own, never as a button.
+    expect(isKnownAction(actions[1])).toBe(false);
+    expect(isLearning([{ actions }])).toBe(true);
+    expect(isLearning([{ actions: [{ ...actions[1], state: 'done' }] }])).toBe(
+      false
+    );
+    expect(addLearningRun([], 7)).toEqual([
+      { type: 'learning_run', run_id: 7, state: 'running' },
+    ]);
+    expect(addLearningRun(actions, 4)).toBe(actions);
+    expect(addLearningRun(actions, null)).toBe(actions);
   });
 });

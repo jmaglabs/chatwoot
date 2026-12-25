@@ -240,6 +240,7 @@ Rails.application.routes.draw do
             resources :contact_memories, only: [:index, :create, :update, :destroy]
             resources :company_memories, only: [:index, :create, :update, :destroy]
             resource :contact_owner, only: [:show, :update, :destroy]
+            resource :knowledge_learning, only: [:show, :create]
             resources :knowledge_suggestions, only: [:index] do
               member do
                 post :approve

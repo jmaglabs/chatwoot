@@ -64,6 +64,15 @@ vi.mock('../../aiAgents/components/AiAuditSettings.vue', () => ({
   },
 }));
 
+// "Analisar conversas recentes" has its own spec.
+vi.mock('../components/AiTeamCuratorAnalyze.vue', () => ({
+  default: {
+    props: ['enabled'],
+    template:
+      '<div data-testid="curator-analyze" :data-enabled="String(enabled)" />',
+  },
+}));
+
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/api/crmAiTeam', () => ({
   AiTeamAgentsAPI: { get: vi.fn(), update: vi.fn() },
@@ -119,6 +128,14 @@ const RULES = {
     'never_builder',
     'who',
   ],
+  curator: [
+    'central_curator',
+    'suggests_only',
+    'curator_reads',
+    'uses_ai_budget',
+    'never_sends',
+    'who',
+  ],
   auditor: [
     'daily_audit',
     'rates_only',
@@ -155,6 +172,27 @@ const auditor = (extra = {}) =>
     enabled: false,
     instructions: true,
     permission: 'administrator',
+    ...extra,
+  });
+
+const curator = (extra = {}) =>
+  agent('curator', {
+    available: true,
+    acts: false,
+    suggests: true,
+    enabled: true,
+    permission: 'administrator',
+    learning: {
+      schedule: 'daily',
+      schedules: ['daily', 'on_demand'],
+      daily_limit: 10,
+      max_daily_limit: 100,
+      confirm_cents: 100,
+      pending: 3,
+      max_pending: 50,
+      running: false,
+      last_run: null,
+    },
     ...extra,
   });
 
@@ -598,5 +636,109 @@ describe('AiTeamSettingsPage', () => {
     expect(shows(wrapper, 'ai-team-auditor-setup')).toBe(false);
     expect(shows(wrapper, 'dialog-save')).toBe(false);
     expect(CrmAiAuditAPI.show).not.toHaveBeenCalled();
+  });
+
+  it('shows the Curador with how often it reads and opens it through the address', async () => {
+    withAgents([...AGENTS(), curator()]);
+    const wrapper = await mountPage();
+    const box = card(wrapper, 'curator');
+    expect(box.text()).toContain('Curador de conhecimento');
+    expect(box.text()).toContain('Só sugere');
+    expect(box.text()).toContain('Todo dia, até 10 conversas');
+    expect(box.text()).toContain('Ver detalhes e editar');
+
+    await box
+      .get('[data-testid="ai-team-curator-analyze-open"]')
+      .trigger('click');
+    expect(router.push).toHaveBeenCalledWith({
+      query: { configurar: 'curator' },
+    });
+    await box.get('[data-testid="ai-team-open-curator"]').trigger('click');
+    expect(router.push).toHaveBeenCalledTimes(2);
+  });
+
+  it('turns "Aprender com as conversas" on from the switch of the Curador', async () => {
+    withAgents([curator({ enabled: false })]);
+    AiTeamAgentsAPI.update.mockResolvedValue({
+      data: curator({ enabled: true }),
+    });
+    const wrapper = await mountPage();
+    await card(wrapper, 'curator').get('[role="switch"]').trigger('click');
+    await flushPromises();
+    expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('curator', {
+      enabled: true,
+    });
+  });
+
+  it('has the analysis, the rules and the reading settings in the Curador dialog', async () => {
+    withAgents([curator()]);
+    route.query = { configurar: 'curator' };
+    AiTeamAgentsAPI.update.mockResolvedValue({
+      data: curator({
+        learning: { ...curator().learning, schedule: 'on_demand' },
+      }),
+    });
+    const wrapper = await mountPage();
+    expect(mocks.dialog).toEqual(['open']);
+    const dialog = wrapper.get('[data-testid="dialog"]');
+    expect(
+      dialog.get('[data-testid="curator-analyze"]').attributes()
+    ).toMatchObject({ 'data-enabled': 'true' });
+    expect(dialog.text()).toContain('Lê só as conversas que mudaram');
+    expect(dialog.text()).toContain('3 sugestões esperando revisão');
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+
+    await dialog
+      .get('[data-testid="ai-team-curator-schedule-on_demand"]')
+      .setValue(true);
+    await dialog
+      .get('[data-testid="ai-team-curator-confirm-cents"]')
+      .setValue('2,50');
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('curator', {
+      learning_schedule: 'on_demand',
+      learning_confirm_cents: 250,
+    });
+    // Closing takes ?configurar= off and reads the cards again.
+    expect(router.replace).toHaveBeenCalledWith({
+      query: { configurar: undefined },
+    });
+  });
+
+  it('does not save a daily limit out of range', async () => {
+    withAgents([curator()]);
+    route.query = { configurar: 'curator' };
+    const wrapper = await mountPage();
+    const dialog = wrapper.get('[data-testid="dialog"]');
+    await dialog
+      .get('[data-testid="ai-team-curator-daily-limit"]')
+      .setValue('500');
+    expect(shows(wrapper, 'ai-team-curator-invalid')).toBe(true);
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+  });
+
+  it('warns in the dialog when the Curador is off', async () => {
+    withAgents([curator({ enabled: false })]);
+    route.query = { configurar: 'curator' };
+    const wrapper = await mountPage();
+    expect(wrapper.get('[data-testid="ai-team-curator-off"]').text()).toContain(
+      'O Curador está desligado'
+    );
+  });
+
+  it('lets only administrators change the Curador', async () => {
+    withAgents([curator({ allowed: false })]);
+    route.query = { configurar: 'curator' };
+    const wrapper = await mountPage();
+    const box = card(wrapper, 'curator');
+    expect(mocks.dialog).toEqual([]);
+    expect(box.get('[role="switch"]').attributes('disabled')).toBeDefined();
+    expect(shows(wrapper, 'ai-team-curator-analyze-open')).toBe(false);
+
+    await openDetails(wrapper, 'curator');
+    expect(router.push).not.toHaveBeenCalled();
+    expect(shows(wrapper, 'ai-team-curator-setup')).toBe(false);
+    expect(shows(wrapper, 'dialog-save')).toBe(false);
   });
 });

@@ -1,5 +1,12 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
@@ -16,12 +23,15 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import {
   AGENT_KINDS,
   DECISION_ACTIONS,
+  addLearningRun,
   agentNameKey,
   apiError,
   decisionLabel,
   decisionOf,
   isKnownAction,
+  isLearning,
   itemDetails,
+  learningRunsOf,
   leadNote,
   listsOf,
   markDecision,
@@ -87,6 +97,7 @@ const AGENT_EXAMPLES = {
   organizer: 'CRM_AI_TEAM.EXAMPLE_ORGANIZER',
   trainer: 'CRM_AI_TEAM.EXAMPLE_TRAINER',
   builder: 'CRM_AI_TEAM.EXAMPLE_BUILDER',
+  curator: 'CRM_AI_TEAM.EXAMPLE_CURATOR',
 };
 const examples = computed(() => [
   t('CRM_AI_TEAM.EXAMPLE_1'),
@@ -165,6 +176,16 @@ const decisionText = message => {
   );
 };
 
+// A reading of the Curador de conhecimento: how far it got, or that it ended
+// (its result comes as a new message of the Curador).
+const learningText = run =>
+  run.state === 'running'
+    ? t('CRM_AI_TEAM.CURATOR.PROGRESS', {
+        read: run.read || 0,
+        requested: run.requested || 0,
+      })
+    : t('CRM_AI_TEAM.CURATOR.DONE');
+
 const scrollToEnd = async () => {
   await nextTick();
   if (list.value) list.value.scrollTop = list.value.scrollHeight;
@@ -186,10 +207,45 @@ const loadAgents = async () => {
 let lastLoad = 0;
 // The chat just created by the first question: it is already on the screen.
 let createdId = null;
+// While a reading of the Curador runs, the chat is read again every few
+// seconds, until its result arrives.
+const POLL_MS = 10000;
+let pollTimer = null;
+const stopPolling = () => {
+  if (pollTimer) clearTimeout(pollTimer);
+  pollTimer = null;
+};
+const refresh = async () => {
+  pollTimer = null;
+  const id = props.threadId;
+  if (!id) return;
+  try {
+    const { data } = await AiTeamThreadsAPI.show(id);
+    if (id !== props.threadId || isAsking.value) return;
+    const before = messages.value.length;
+    messages.value = (data.messages || []).map(message => {
+      const current = messages.value.find(item => item.id === message.id);
+      return current ? Object.assign(current, message) : message;
+    });
+    if (messages.value.length > before) scrollToEnd();
+  } catch (error) {
+    // Tries again on the next round.
+  }
+  // eslint-disable-next-line no-use-before-define
+  schedulePoll();
+};
+function schedulePoll() {
+  stopPolling();
+  if (isLearning(messages.value)) {
+    pollTimer = setTimeout(refresh, POLL_MS);
+  }
+}
+
 const loadThread = async () => {
   lastLoad += 1;
   const request = lastLoad;
   hasError.value = false;
+  stopPolling();
   if (props.threadId && props.threadId === createdId) {
     createdId = null;
     return;
@@ -204,6 +260,7 @@ const loadThread = async () => {
     if (request !== lastLoad) return;
     messages.value = data.messages || [];
     scrollToEnd();
+    schedulePoll();
   } catch (error) {
     if (request === lastLoad) hasError.value = true;
   } finally {
@@ -233,6 +290,7 @@ const ask = async (text, kind) => {
       data.messages || []
     );
     emit('thread', data);
+    schedulePoll();
   } catch (error) {
     messages.value = messages.value.filter(m => m.id !== pending.id);
     question.value = content;
@@ -266,6 +324,10 @@ const decide = async (action, message) => {
     const link = data.result?.link;
     if (approve && isKnownAction(link))
       message.actions = [...message.actions, link];
+    // The Curador de conhecimento started the reading: its progress shows here.
+    if (approve && data.result?.run_id)
+      message.actions = addLearningRun(message.actions, data.result.run_id);
+    schedulePoll();
     const created = data.result?.created ?? 0;
     // The agent says what was done (e.g. "8 primeiros contatos na fila").
     const notice = data.result?.notice;
@@ -330,6 +392,7 @@ onMounted(() => {
   loadAgents();
   loadThread();
 });
+onBeforeUnmount(stopPolling);
 </script>
 
 <template>
@@ -431,6 +494,25 @@ onMounted(() => {
             <span class="min-w-0 break-words">
               {{ decisionText(message) }}
             </span>
+          </p>
+          <p
+            v-for="run in learningRunsOf(message.actions)"
+            :key="`learning-${run.run_id}`"
+            role="status"
+            class="m-0 flex items-center gap-1.5 text-xs text-n-slate-11"
+            :data-testid="`ai-team-learning-${run.state}`"
+          >
+            <Spinner
+              v-if="run.state === 'running'"
+              :size="14"
+              class="shrink-0"
+            />
+            <span
+              v-else
+              class="size-3.5 shrink-0 i-lucide-circle-check text-n-teal-11"
+              aria-hidden="true"
+            />
+            <span class="min-w-0 break-words">{{ learningText(run) }}</span>
           </p>
           <div
             v-if="actionsOf(message).length"

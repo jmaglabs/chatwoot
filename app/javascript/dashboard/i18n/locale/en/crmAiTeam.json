@@ -61,6 +61,10 @@
         "NAME": "Trainer",
         "DESCRIPTION": "Reads the conversations and suggests knowledge base items and quick replies."
       },
+      "CURATOR": {
+        "NAME": "Knowledge curator",
+        "DESCRIPTION": "Reads conversations, once a day or when you ask, and suggests articles, contact notes and company facts for an administrator to approve."
+      },
       "BUILDER": {
         "NAME": "Agent builder",
         "DESCRIPTION": "Helps create attendance AI agents and adjust the existing ones. Everything becomes a proposal or a draft; turning on is always up to a person."
@@ -156,6 +160,7 @@
       "CENTRAL_SUPERVISOR": "Answers in the Central when you pick the Supervisor, and in Automatic when the question is about the queue, customers waiting or delays.",
       "CENTRAL_ORGANIZER": "Answers in the Central when you pick the Organizer, and in Automatic when the question is about repeated contacts, incomplete records or stalled cards.",
       "CENTRAL_TRAINER": "Answers in the Central when you pick the Trainer, and in Automatic when the question is about training, the knowledge base, quick replies or what customers ask most.",
+      "CENTRAL_CURATOR": "Answers in the Central when you pick the Curator, and in Automatic when the question asks to analyze or learn from conversations.",
       "CENTRAL_BUILDER": "Answers in the Central when you pick the Agent builder, and in Automatic when the question is about creating or adjusting an AI or attendance agent.",
       "DAILY_AUDIT": "It does not answer in the Central: it runs on its own once a day and rates the conversations and calls of the day with the criteria of an administrator.",
       "READS_ONLY": "Read only: answers questions and changes nothing.",
@@ -164,10 +169,12 @@
       "TOTALS_ONLY": "It reads only the numbers of the account (totals), never the text of the conversations.",
       "HIDES_DATA": "It shows customer sentences only for questions repeated in several conversations, with numbers and e-mails hidden.",
       "AUDITOR_LEARNS": "A mistake of an AI agent becomes an instruction suggestion: the AI learns only what an administrator approves.",
+      "CURATOR_READS": "Reads only the conversations that changed since its last reading, once a day (up to the daily limit) or only when you ask. Imported conversations are read only when you ask. Asks for a confirmation before a reading above the amount you set.",
       "ALONE_PROSPECTOR": "On Suggest only, it proposes the list and a person creates the leads. On Acts within limits or Automatic, it creates the leads alone up to the daily and monthly limits.",
       "ALONE_QUALIFIER": "It scores leads and sets their temperature. On Suggest only, a person approves before saving; on Acts within limits or Automatic, it saves alone up to the daily and monthly limits.",
       "ALONE_BUILDER": "Creating an agent is always a proposal a person approves, and the agent starts switched off and without inboxes. Adjustments go only to the draft; publishing and switching on are always done by a person.",
       "USES_AI": "It uses the AI of the account. The Custom instructions add to these rules and never replace them.",
+      "USES_AI_BUDGET": "Uses the account AI and the monthly limit of AI usage and audit: when the limit runs out, it stops and goes on next time.",
       "NO_AI": "It does not use the AI: it counts and lists straight from the data of the account.",
       "SERPER": "It searches Google Maps with the Serper.dev key of the account, without the AI; companies already in the contacts or in the Block list are left out.",
       "AUTONOMIES": "Possible autonomy: {list}.",
@@ -213,11 +220,63 @@
     "EXAMPLE_SUPERVISOR": "Who is waiting in the queue right now?",
     "EXAMPLE_ORGANIZER": "Are there duplicate contacts or stalled cards?",
     "EXAMPLE_TRAINER": "What do customers ask the most?",
+    "EXAMPLE_CURATOR": "Analyze this week's conversations",
     "EXAMPLE_BUILDER": "Create an attendance agent to answer questions about hours and events",
     "CHANGES": {
       "BEFORE": "Before:",
       "AFTER": "After:",
       "EMPTY": "Nothing changes."
+    },
+    "CURATOR": {
+      "ANALYZE": "Analyze recent conversations",
+      "ANALYZE_HELP": "Pick the period and the inbox. The Curator reads only conversations answered by your team that changed since its last reading.",
+      "PERIOD": "Period",
+      "INBOX": "Inbox",
+      "ALL_INBOXES": "All inboxes",
+      "PERIODS": {
+        "DAYS_7": "Last 7 days",
+        "DAYS_30": "Last 30 days",
+        "DAYS_90": "Last 90 days",
+        "DAYS_365": "Last year",
+        "ALL": "All history"
+      },
+      "TO_READ": "Conversations to read",
+      "CONVERSATIONS": "No new conversations | 1 conversation | {count} conversations",
+      "MORE": "{count} more are left for the next request.",
+      "COST": "Estimated cost",
+      "PER_CONVERSATION": "About {amount} per conversation",
+      "PROGRESS": "Reading conversations: {read} of {requested}",
+      "DONE": "Reading finished",
+      "RUNNING_ALREADY": "A reading is already running. Wait for it to finish.",
+      "NOTHING_NEW": "No new conversations to read in this period and inbox.",
+      "QUEUE_FULL": "Too many suggestions are waiting for review. Approve or reject some before asking for another reading.",
+      "OFF": "The Curator is off. Turn it on in its card, in AI team › Agents, to read conversations.",
+      "BLOCKED": {
+        "BUDGET": "The monthly AI limit ran out. Raise it in AI usage and audit or wait for next month.",
+        "DISABLED": "The CRM AI is paused.",
+        "PROVIDER": "The AI API key is missing. Set it in AI settings.",
+        "OTHER": "The account AI cannot be used right now."
+      },
+      "CONFIRM": "This reading should cost about {amount}, above the confirmation amount ({limit}). Continue?",
+      "CONFIRM_BUDGET": "This reading should cost about {amount}, and {left} is left in this month's limit. It stops when the limit runs out. Continue?",
+      "CONFIRM_NEEDED": "Confirm the cost to start the reading.",
+      "CONFIRM_START": "Confirm and analyze",
+      "CONFIRM_BACK": "Back",
+      "STARTED": "Reading started. | Reading of 1 conversation started. | Reading of {count} conversations started.",
+      "SEE_SUGGESTIONS": "See suggestions",
+      "ONLY_SUGGESTS": "Suggests only: nothing is used until a person approves it.",
+      "LOAD_ERROR": "Could not calculate the estimate.",
+      "SCHEDULE": "When to read",
+      "DAILY": "Every day",
+      "DAILY_HELP": "Reads on its own once a day the conversations that changed, up to the limit below. Imported ones wait until you ask.",
+      "ON_DEMAND": "Only when I ask",
+      "ON_DEMAND_HELP": "Does not read on its own: only when you ask here or in the AI Central.",
+      "DAILY_LIMIT": "Conversations per day",
+      "CONFIRM_ABOVE": "Ask for confirmation above (US$)",
+      "INVALID": "Use 1 to {max} conversations per day and a valid US$ amount.",
+      "PENDING": "{count} suggestions waiting for review (up to {max}).",
+      "SUMMARY_DAILY": "Every day, up to {count} conversations",
+      "SUMMARY_ON_DEMAND": "Only when asked"
     }
   }
 }
