@@ -1,6 +1,7 @@
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useEventListener } from '@vueuse/core';
 import { useStore } from 'dashboard/composables/store';
 import { useAlert, useTrack } from 'dashboard/composables';
 import { INBOX_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
@@ -71,6 +72,13 @@ const toggleFilterMenu = () => {
   if (!showFilterMenu.value) placeFilterPanel();
   showFilterMenu.value = !showFilterMenu.value;
 };
+
+// Turning the phone moves the button while the panel is open.
+useEventListener(window, 'resize', async () => {
+  if (!showFilterMenu.value) return;
+  await nextTick();
+  placeFilterPanel();
+});
 
 const filterMenuPosition = computed(() =>
   filterOpensToEnd.value ? 'ltr:left-0 rtl:right-0' : 'ltr:right-0 rtl:left-0'

@@ -441,6 +441,8 @@
       "RUNNING": "Working"
     },
     "SKIP": {
+      "UNAUTHORIZED": "The AI provider refused the key of this account.",
+      "PAYMENT_REQUIRED": "The account at the AI provider has no credit.",
       "OFF": "The daily learning is off.",
       "NOTHING_NEW": "There was nothing new to read.",
       "QUEUE_FULL": "50 suggestions are already waiting for review. Approve or discard some in AI knowledge.",

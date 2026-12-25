@@ -24,6 +24,13 @@ RSpec.describe Crm::Ai::SelfLearningPeriod do
     end
   end
 
+  # The provider refuses the call (nothing is charged), linked to the run as Crm::Ai::Client does.
+  def refusal(code = 'unauthorized')
+    create(:crm_ai_usage, account: account, feature: 'self_learning', status: 'error', error_code: code, cost_cents: 0,
+                          background_run_id: CrmAiBackgroundRun.current_id)
+    Crm::Ai::Result.failure(code, usage: nil, refused: true)
+  end
+
   def ask(range: 30.days.ago..Time.current, **)
     run = Crm::Ai::SelfLearningRequest.start!(account, Crm::Ai::SelfLearningTargets.new(account, range: range, **), user: admin)
     thread.messages.create!(account_id: account.id, role: 'assistant', agent_kind: 'curator', content: 'Comecei',
@@ -178,6 +185,37 @@ RSpec.describe Crm::Ai::SelfLearningPeriod do
 
     expect(run).to have_attributes(items_processed: 1, stopped_code: 'budget', details: include('stopped_over_budget' => 1))
     expect(read_ids.size).to eq(1)
+  end
+
+  it 'stops at the first call the provider refuses, counts no conversation and says what to do' do
+    5.times { |index| learning_conversation(account, at: (index + 1).hours.ago, inbox: inbox) }
+    allow(client).to receive(:chat) { refusal }
+    run = read_all(ask)
+
+    expect(client).to have_received(:chat).once
+    expect(run).to have_attributes(status: 'error', error_code: 'unauthorized', skip_reason: nil, items_processed: 0)
+    expect(run.details).not_to include('skipped', 'cursor_id')
+    expect(Crm::Ai::SelfLearningRequest.run_json(run)).to include(stopped: 'unauthorized', skipped: 0)
+    expect(reports.sole.content).to include('recusou a key desta conta', 'Configurações > Integrações')
+    expect(reports.sole.content).not_to include('daqui a pouco')
+    expect(read_ids).to be_empty
+  end
+
+  it 'keeps what it read when the credit at the provider ends in the middle' do
+    3.times { |index| learning_conversation(account, at: (index + 1).hours.ago, inbox: inbox) }
+    calls = 0
+    allow(client).to receive(:chat) do
+      calls += 1
+      next refusal('payment_required') if calls > 1
+
+      create(:crm_ai_usage, account: account, feature: 'self_learning', background_run_id: CrmAiBackgroundRun.current_id)
+      answer
+    end
+    run = read_all(ask)
+
+    expect(client).to have_received(:chat).twice
+    expect(run).to have_attributes(status: 'ok', items_processed: 1, stopped_code: 'payment_required')
+    expect(reports.sole.content).to include('li 1 conversa', 'Parei antes do fim: a conta no provedor de IA está sem crédito')
   end
 
   it 'reads nothing when the Curador was switched off meanwhile' do
