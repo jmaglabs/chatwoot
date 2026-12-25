@@ -6,6 +6,9 @@
 class Crm::Ai::SelfLearningAccountJob < ApplicationJob
   queue_as :low
 
+  # One reading a day: a review that failed runs again, its reading does not.
+  SAME_DAY = 12.hours
+
   def perform(account_id)
     account = Account.find_by(id: account_id)
     return unless account && AccountModules.enabled?(account, 'ai_agents')
@@ -29,8 +32,12 @@ class Crm::Ai::SelfLearningAccountJob < ApplicationJob
   def start_reading(account)
     kind = Crm::Ai::SelfLearning::FEATURE
     return if CrmAiSetting.for(account).learning_on_demand? || Crm::Ai::DailyRound.reads?(account)
-    return if Crm::Ai::DailyReadingJob.running?(account, kind)
+    return if Crm::Ai::DailyReadingJob.running?(account, kind) || read_today?(account, kind)
 
     Crm::Ai::DailyReadingJob.start!(account, kind)
+  end
+
+  def read_today?(account, kind)
+    CrmAiBackgroundRun.where(account_id: account.id, kind: kind, started_at: SAME_DAY.ago..).exists?(["details ? 'daily'"])
   end
 end

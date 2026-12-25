@@ -6,9 +6,11 @@
 #
 #   Crm::Ai::DailyLimit.new(account, run: run).left # => 40, or nil with no limit
 class Crm::Ai::DailyLimit
-  # The review of the day (Crm::Ai::InstructionCoach) runs once a day, at the
-  # same time: a shorter window never counts the one of the day before.
-  REVIEW_WINDOW = 20.hours
+  # Only the latest review (Crm::Ai::InstructionCoach, once a day) counts, with
+  # its tries (a review that failed runs again within minutes): whatever the
+  # time of the reading, exactly one review comes before it.
+  REVIEW_WINDOW = 24.hours
+  REVIEW_TRIES = 1.hour
 
   def initialize(account, run: nil)
     @account = account
@@ -28,18 +30,24 @@ class Crm::Ai::DailyLimit
 
   private
 
-  # What the run already read. A run of the audit counts its AI calls: what it
-  # saves without a call (a phone call without a transcript) is not a reading.
+  # What the run already read: its AI calls, saved one by one, so a batch cut
+  # short by a deploy counts too (items_processed is saved after the batch).
+  # In the audit, what is saved without a call (a phone call without a
+  # transcript) is not a reading.
   def read
     return 0 if @run.nil?
-    return @run.items_processed unless @run.kind == Crm::Ai::DailyAudit::FEATURE
 
-    @run.persisted? ? calls(background_run_id: @run.id) : 0
+    read = @run.persisted? ? calls(background_run_id: @run.id) : 0
+    @run.kind == Crm::Ai::DailyAudit::FEATURE ? read : [read, @run.items_processed].max
   end
 
   def reviewed
     since = (@run&.started_at || Time.current) - REVIEW_WINDOW
-    calls(feature: Crm::Ai::InstructionCoach::FEATURE, created_at: since..)
+    reviews = CrmAiBackgroundRun.where(account_id: @account.id, kind: Crm::Ai::InstructionCoach::FEATURE)
+    latest = reviews.where(started_at: since..).maximum(:started_at)
+    return 0 if latest.nil?
+
+    calls(background_run_id: reviews.where(started_at: (latest - REVIEW_TRIES)..).select(:id))
   end
 
   # Blocked calls (AI off, monthly limit, no key) read nothing.

@@ -61,6 +61,12 @@ RSpec.describe Crm::Ai::SelfLearningJob do
     expect do
       expect { Crm::Ai::SelfLearningAccountJob.perform_now(account.id) }.to raise_error(StandardError, 'boom')
     end.to have_enqueued_job(Crm::Ai::DailyReadingJob).exactly(:once)
+
+    # Sidekiq tries the review again after the reading ended: the day was already read.
+    CrmAiBackgroundRun.find_by!(account: account, kind: 'self_learning').finish!
+    expect do
+      expect { Crm::Ai::SelfLearningAccountJob.perform_now(account.id) }.to raise_error(StandardError, 'boom')
+    end.not_to have_enqueued_job(Crm::Ai::DailyReadingJob)
   end
 
   it 'skips the account when the AI agents module is off' do

@@ -286,7 +286,7 @@
       "ONLY_SUGGESTS": "Só sugere: nada passa a valer sem a aprovação de uma pessoa.",
       "LOAD_ERROR": "Não foi possível calcular a estimativa.",
       "READING": "Leitura das conversas",
-      "READING_HELP": "Cada conversa é lida uma vez, e a mesma leitura serve para aprender e para avaliar.",
+      "READING_HELP": "Cada conversa é lida uma vez, e a mesma leitura serve para aprender e para avaliar. Se o limite não der para tudo, avaliar vem primeiro.",
       "READING_HELP_LEARN": "Quando ler as conversas e quantas, em cada leitura.",
       "SCHEDULE": "Quando ler",
       "DAILY": "Todo dia",

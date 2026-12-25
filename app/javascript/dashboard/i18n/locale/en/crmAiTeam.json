@@ -286,7 +286,7 @@
       "ONLY_SUGGESTS": "Suggests only: nothing is used until a person approves it.",
       "LOAD_ERROR": "Could not calculate the estimate.",
       "READING": "Reading conversations",
-      "READING_HELP": "Each conversation is read once, and the same reading is used to learn and to evaluate.",
+      "READING_HELP": "Each conversation is read once, and the same reading is used to learn and to evaluate. If the limit does not cover everything, evaluating comes first.",
       "READING_HELP_LEARN": "When to read the conversations and how many, in each reading.",
       "SCHEDULE": "When to read",
       "DAILY": "Every day",
