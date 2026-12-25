@@ -221,8 +221,14 @@ const onBulkReviewed = data => {
 
 const bulk = useSuggestionsBulkReview({
   suggestions,
+  editingId,
   onReviewed: onBulkReviewed,
 });
+
+// The page is done and older ones wait: shows them.
+const refill = () => {
+  if (!suggestions.value.length && total.value) load({ quiet: true });
+};
 
 const reviewSelected = async action => {
   const result = await bulk.run(action);
@@ -242,8 +248,7 @@ const reviewSelected = async action => {
       : '',
   ];
   useAlert(messages.filter(Boolean).join(' '));
-  // The page is done and older ones wait: shows them.
-  if (!suggestions.value.length && total.value) load({ quiet: true });
+  refill();
 };
 
 const rowName = suggestion =>
@@ -317,6 +322,7 @@ const review = async (suggestion, action) => {
       useAlert(t('CRM_KNOWLEDGE_SUGGESTIONS.REJECTED'));
     }
     if (editingId.value === suggestion.id) closeEdit();
+    refill();
   } catch (error) {
     useAlert(
       apiErrorMessage(error, t('CRM_KNOWLEDGE_SUGGESTIONS.GENERIC_ERROR'))
@@ -416,7 +422,7 @@ onMounted(load);
     </div>
     <template v-else>
       <p
-        v-if="!suggestions.length"
+        v-if="!suggestions.length && !hasMore"
         data-testid="suggestions-empty"
         class="mb-0 text-xs break-words text-n-slate-11"
       >
@@ -432,7 +438,7 @@ onMounted(load);
         :selected-count="bulk.selected.value.length"
         :all-selected="bulk.allSelected.value"
         :progress="bulk.progress.value"
-        :disabled="!!busy"
+        :disabled="!!busy || !bulk.selectable.value.length"
         @toggle-all="bulk.toggleAll"
         @review="reviewSelected"
       />

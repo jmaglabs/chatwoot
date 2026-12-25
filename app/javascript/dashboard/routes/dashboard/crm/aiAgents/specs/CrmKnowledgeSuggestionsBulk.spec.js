@@ -219,4 +219,65 @@ describe('CrmKnowledgeSuggestions, several at once (pt-BR)', () => {
     expect(CrmKnowledgeSuggestionsAPI.get).toHaveBeenCalledTimes(2);
     expect(rows(wrapper)).toHaveLength(2);
   });
+
+  it('leaves the one being edited out of "select all", with what was typed', async () => {
+    CrmKnowledgeSuggestionsAPI.bulkReview.mockResolvedValue(
+      answer(reviewed([3, 1]), 1)
+    );
+    const wrapper = await mountQueue();
+    await check(wrapper, 1);
+    await wrapper
+      .findAll('[data-testid="suggestion-edit"]')[1]
+      .trigger('click');
+    const field = () => wrapper.get('[data-testid="suggestion-form"] textarea');
+    await field().setValue('Texto digitado pela pessoa.');
+    await checkAll(wrapper);
+    expect(find(wrapper, 'suggestions-bulk-actions').text()).toContain(
+      '2 selecionadas'
+    );
+    await confirm(wrapper, 'approve');
+
+    expect(CrmKnowledgeSuggestionsAPI.bulkReview.mock.calls).toEqual([
+      ['approve', [3, 1]],
+    ]);
+    expect(rows(wrapper)).toHaveLength(1);
+    expect(field().element.value).toBe('Texto digitado pela pessoa.');
+    // Only the edited one is left: nothing to select.
+    expect(
+      wrapper.get('[data-testid="suggestions-select-all"] input').element
+        .disabled
+    ).toBe(true);
+  });
+
+  it.each(['approve', 'reject'])(
+    'shows the next page after the last one shown goes alone (%s)',
+    async action => {
+      queue([5], 3);
+      CrmKnowledgeSuggestionsAPI[action].mockResolvedValue({
+        data: { payload: reviewed([5])[0] },
+      });
+      const wrapper = await mountQueue();
+      let finish;
+      CrmKnowledgeSuggestionsAPI.get.mockReturnValue(
+        new Promise(resolve => {
+          finish = resolve;
+        })
+      );
+      await find(wrapper, `suggestion-${action}`).trigger('click');
+      await flushPromises();
+      expect(CrmKnowledgeSuggestionsAPI.get).toHaveBeenCalledTimes(2);
+      expect(find(wrapper, 'suggestions-empty').exists()).toBe(false);
+
+      finish({
+        data: {
+          payload: suggestions([4, 3]),
+          history: reviewed([5]),
+          meta: { pending: 2 },
+        },
+      });
+      await flushPromises();
+      expect(rows(wrapper)).toHaveLength(2);
+      expect(find(wrapper, 'suggestions-more').exists()).toBe(false);
+    }
+  );
 });

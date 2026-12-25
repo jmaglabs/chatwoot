@@ -7,8 +7,13 @@ export const BULK_BLOCK = 25;
 
 // Several suggestions of the queue approved or rejected at once, as they are.
 // onReviewed gets the answer of each block, so what was done is kept even when
-// a later block fails.
-export function useSuggestionsBulkReview({ suggestions, onReviewed }) {
+// a later block fails. The one open for editing (editingId) stays out: approving
+// it as it is would drop what the person typed.
+export function useSuggestionsBulkReview({
+  suggestions,
+  editingId,
+  onReviewed,
+}) {
   const chosen = ref(new Set());
   // Why a suggestion could not be reviewed, by id.
   const failures = ref({});
@@ -16,13 +21,16 @@ export function useSuggestionsBulkReview({ suggestions, onReviewed }) {
   const progress = ref(null);
 
   // Only what is still in the list, in its order.
+  const selectable = computed(() =>
+    suggestions.value.map(row => row.id).filter(id => id !== editingId.value)
+  );
   const selected = computed(() =>
-    suggestions.value.map(row => row.id).filter(id => chosen.value.has(id))
+    selectable.value.filter(id => chosen.value.has(id))
   );
   const allSelected = computed(
     () =>
-      suggestions.value.length > 0 &&
-      selected.value.length === suggestions.value.length
+      selectable.value.length > 0 &&
+      selected.value.length === selectable.value.length
   );
   const isSelected = id => chosen.value.has(id);
 
@@ -33,7 +41,7 @@ export function useSuggestionsBulkReview({ suggestions, onReviewed }) {
     chosen.value = next;
   };
   const toggleAll = value => {
-    chosen.value = new Set(value ? suggestions.value.map(row => row.id) : []);
+    chosen.value = new Set(value ? selectable.value : []);
   };
 
   // => { reviewed, failed, gone, error } (counts; error: the request that broke).
@@ -75,6 +83,7 @@ export function useSuggestionsBulkReview({ suggestions, onReviewed }) {
   };
 
   return {
+    selectable,
     selected,
     allSelected,
     isSelected,
