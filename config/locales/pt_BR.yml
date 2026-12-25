@@ -1380,6 +1380,8 @@ pt_BR:
       report:
         done: '**Pronto: li %{read} e criei %{created}.**'
         error: 'Não consegui terminar a leitura por um erro. Li %{read} antes de parar. Peça de novo daqui a pouco.'
+        unauthorized: 'Não li nada: o provedor de IA recusou a key desta conta. Cadastre uma key válida em Configurações > Integrações e depois peça de novo.'
+        payment_required: 'Não li nada: a conta no provedor de IA está sem crédito. Coloque crédito no site do provedor e depois peça de novo.'
         skipped:
           budget: 'Não li nada: o limite mensal da IA desta conta acabou.'
           'off': 'Não li nada: o Curador, Auditor e Treinador (parte Aprender) ou a IA da conta foi desligado.'
@@ -1391,6 +1393,8 @@ pt_BR:
         cost_cap: 'Parei antes do fim: o custo chegou ao teto de %{cap}, 30% acima da estimativa. Para ler o resto, peça de novo.'
         'off': 'Parei antes do fim: a parte Aprender foi desligada.'
         blocked: 'Parei antes do fim: a IA da conta não pôde mais ser usada.'
+        unauthorized: 'Parei antes do fim: o provedor de IA recusou a key desta conta. Cadastre uma key válida em Configurações > Integrações e depois peça de novo.'
+        payment_required: 'Parei antes do fim: a conta no provedor de IA está sem crédito. Coloque crédito no site do provedor e depois peça de novo.'
       cost: 'Custo desta leitura: %{amount}.'
       counts:
         read:

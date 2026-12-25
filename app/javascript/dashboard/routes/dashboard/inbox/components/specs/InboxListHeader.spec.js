@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import InboxListHeader from '../InboxListHeader.vue';
 
@@ -98,5 +98,30 @@ describe('InboxListHeader filter panel', () => {
     expect(menu.classes()).toContain('ltr:left-0');
     // 44 - 20 = 24 and 24 + 288 = 312: inside 8..312.
     expect(menu.element.style.transform).toBe('translateX(-20px)');
+  });
+
+  it('follows the button when the phone turns with the panel open', async () => {
+    const wrapper = mountHeader();
+    const menu = await openFilterMenu(wrapper, {
+      viewport: 375,
+      button: { left: 279, right: 367 },
+    });
+    expect(menu.classes()).toContain('ltr:right-0');
+
+    // Same panel at 320 px: the button wraps to 44..132.
+    window.innerWidth = 320;
+    placeFilterButton(wrapper, { left: 44, right: 132 });
+    window.dispatchEvent(new Event('resize'));
+    await flushPromises();
+    expect(menu.classes()).toContain('ltr:left-0');
+    expect(menu.element.style.transform).toBe('translateX(-20px)');
+
+    // And back.
+    window.innerWidth = 375;
+    placeFilterButton(wrapper, { left: 279, right: 367 });
+    window.dispatchEvent(new Event('resize'));
+    await flushPromises();
+    expect(menu.classes()).toContain('ltr:right-0');
+    expect(menu.element.style.transform).toBe('');
   });
 });

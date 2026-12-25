@@ -51,6 +51,7 @@ class Crm::AiTeam::Curator::Report
   end
 
   def headline
+    return t("report.#{refused}") if @run.status == 'error' && refused
     return t('report.error', read: count_text(:read, @run.items_processed)) if @run.status == 'error'
     return t("report.skipped.#{skip_key}") if @run.status == 'skipped'
 
@@ -61,14 +62,23 @@ class Crm::AiTeam::Curator::Report
     t("counts.#{key}", count: count)
   end
 
-  # Why the reading stopped before the end: 'budget', 'cost_cap', 'off' or 'blocked'.
+  # The provider refused the key ('unauthorized') or has no credit ('payment_required'), or nil.
+  def refused
+    @run.stopped_code if Crm::Ai::Errors::REFUSED.include?(@run.stopped_code)
+  end
+
+  def headline_says_why?
+    @run.status == 'skipped' || (@run.status == 'error' && refused.present?)
+  end
+
+  # Why the reading stopped before the end: 'budget', 'cost_cap', 'off', 'blocked' or a refusal.
   def stopped
-    return if @run.status == 'skipped'
+    return if headline_says_why?
 
     details = @run.details.to_h
     return unless details['stopped']
 
-    %w[budget cost_cap off].find { |code| code == @run.stopped_code } || 'blocked'
+    refused || %w[budget cost_cap off].find { |code| code == @run.stopped_code } || 'blocked'
   end
 
   def skip_key

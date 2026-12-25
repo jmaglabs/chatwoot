@@ -84,6 +84,8 @@ const SKIP_REASONS = {
   audit_off: t => t('CRM_AI_BACKGROUND.SKIP.AUDIT_OFF'),
   no_criteria: t => t('CRM_AI_BACKGROUND.SKIP.NO_CRITERIA'),
   rate_limited: t => t('CRM_AI_BACKGROUND.SKIP.RATE_LIMITED'),
+  unauthorized: t => t('CRM_AI_BACKGROUND.SKIP.UNAUTHORIZED'),
+  payment_required: t => t('CRM_AI_BACKGROUND.SKIP.PAYMENT_REQUIRED'),
 };
 
 export const skipText = (t, reason) =>

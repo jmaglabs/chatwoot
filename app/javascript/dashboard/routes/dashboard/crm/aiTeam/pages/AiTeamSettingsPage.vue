@@ -104,9 +104,11 @@ const instructionsSummary = agent => {
     }
     return agent.learning.daily_limit == null
       ? t('CRM_AI_TEAM.CURATOR.SUMMARY_DAILY_ALL')
-      : t('CRM_AI_TEAM.CURATOR.SUMMARY_DAILY', {
-          count: agent.learning.daily_limit,
-        });
+      : t(
+          'CRM_AI_TEAM.CURATOR.SUMMARY_DAILY',
+          { count: agent.learning.daily_limit },
+          agent.learning.daily_limit
+        );
   }
   if (!agent.instructions) return t('CRM_AI_TEAM.SETTINGS.SUMMARY.FIXED');
   return agent.custom_instructions

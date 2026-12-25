@@ -61,7 +61,7 @@ class Crm::Ai::SelfLearning
   end
 
   # Outcome of learn: :ok (read), :skipped (not read, try the next one) or :stop
-  # (the account cannot call the AI now).
+  # (the account cannot call the AI now: blocked, or its provider refused the key).
   Outcome = Struct.new(:status, :created, :reason)
 
   # Replies written by a person: by a user, or imported from another system without a sender.
@@ -96,7 +96,7 @@ class Crm::Ai::SelfLearning
   def learn(conversation, run: nil)
     @run = run
     result = analyze(conversation)
-    return Outcome.new(:stop, 0, result.problem) if result.account_blocked?
+    return Outcome.new(:stop, 0, result.problem) if result.stops_reading?(@account)
     return Outcome.new(:skipped, 0, result.problem) unless read?(result)
 
     remember(conversation)
@@ -125,10 +125,10 @@ class Crm::Ai::SelfLearning
     [read, created, @now]
   end
 
-  # nil stops the run (a blocked account); the next run resumes from this conversation.
+  # nil stops the run (a blocked account, a refused key); the next run resumes from this conversation.
   def next_result(conversation)
     result = analyze(conversation)
-    return result unless result.account_blocked?
+    return result unless result.stops_reading?(@account)
 
     @stopped = result.problem
     nil

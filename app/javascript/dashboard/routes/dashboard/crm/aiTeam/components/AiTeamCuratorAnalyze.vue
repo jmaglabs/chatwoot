@@ -98,19 +98,25 @@ const lastReadingText = computed(() => {
   const run = lastReading.value;
   if (!run) return '';
   const at = run.finished_at || run.started_at;
-  return t('CRM_AI_TEAM.CURATOR.LAST_READING', {
-    read: number(run.read),
-    requested: number(run.requested),
-    amount: money(run.cost_cents),
-    date: at
-      ? new Intl.DateTimeFormat(locale.value.replace('_', '-'), {
-          dateStyle: 'short',
-          timeStyle: 'short',
-        }).format(new Date(at * 1000))
-      : '',
-  });
+  return t(
+    'CRM_AI_TEAM.CURATOR.LAST_READING',
+    {
+      read: number(run.read),
+      requested: number(run.requested),
+      amount: money(run.cost_cents),
+      date: at
+        ? new Intl.DateTimeFormat(locale.value.replace('_', '-'), {
+            dateStyle: 'short',
+            timeStyle: 'short',
+          }).format(new Date(at * 1000))
+        : '',
+    },
+    Number(run.requested) || 0
+  );
 });
 const STOPPED = {
+  unauthorized: 'CRM_AI_TEAM.CURATOR.READING_STOPPED.UNAUTHORIZED',
+  payment_required: 'CRM_AI_TEAM.CURATOR.READING_STOPPED.PAYMENT_REQUIRED',
   cost_cap: 'CRM_AI_TEAM.CURATOR.READING_STOPPED.COST_CAP',
   budget: 'CRM_AI_TEAM.CURATOR.READING_STOPPED.BUDGET',
   disabled: 'CRM_AI_TEAM.CURATOR.READING_STOPPED.DISABLED',

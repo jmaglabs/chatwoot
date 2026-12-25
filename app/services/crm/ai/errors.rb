@@ -36,6 +36,15 @@ module Crm::Ai::Errors
     CODES.find { |klass, _code| error.is_a?(klass) }&.last || 'provider_error'
   end
 
+  # Codes of a provider that refuses the account, not one call: a wrong key or no credit.
+  REFUSED = %w[unauthorized payment_required].freeze
+
+  # The next call would be refused too. A 403 does not count: it may be about the text of
+  # one conversation (a content filter of OpenRouter, for example).
+  def self.refused?(error)
+    !error.is_a?(RubyLLM::ForbiddenError) && REFUSED.include?(code_for(error))
+  end
+
   # For the log: the error class and, from OpenAI, the code and the parameter it
   # refused. Never the message, which may repeat what was sent.
   def self.log_detail(error)

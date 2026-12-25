@@ -53,8 +53,8 @@ class Crm::Ai::InstructionCoach
 
   private
 
-  # One handoff; false stops the run (enough calls or a blocked
-  # call). Skips without a call when the agent's provider has no key, the
+  # One handoff; false stops the run (enough calls, a blocked
+  # call or a key the provider refuses). Skips without a call when the agent's provider has no key, the
   # conversation has no text or the agent's instructions have no room for more.
   def review(handoff)
     return false if @calls >= MAX_PER_RUN
@@ -66,7 +66,7 @@ class Crm::Ai::InstructionCoach
     @calls += 1
     result = analyze(handoff, messages, room)
     @created += 1 if result.ok? && store(handoff, result.content, room)
-    !result.blocked?
+    !(result.blocked? || result.stops_reading?(@account))
   end
 
   def usable_room(agent)

@@ -15,11 +15,12 @@ class Crm::Ai::Result
     new(status: :blocked, blocked_reason: reason, usage: usage)
   end
 
-  def self.failure(error_code, usage:)
-    new(status: :error, error_code: error_code, usage: usage)
+  # refused: the provider refused the account itself (see Crm::Ai::Errors.refused?).
+  def self.failure(error_code, usage:, refused: false)
+    new(status: :error, error_code: error_code, usage: usage, refused: refused)
   end
 
-  # details: content:, tool_calls:, blocked_reason:, error_code:
+  # details: content:, tool_calls:, blocked_reason:, error_code:, refused:
   def initialize(status:, usage: nil, **details)
     @status = status
     @usage = usage
@@ -27,6 +28,7 @@ class Crm::Ai::Result
     @tool_calls = details.fetch(:tool_calls, [])
     @blocked_reason = details[:blocked_reason]
     @error_code = details[:error_code]
+    @refused = details.fetch(:refused, false)
   end
 
   def ok?
@@ -40,6 +42,17 @@ class Crm::Ai::Result
   # Blocked for every call of the account (AI off, budget), not only for a provider without a key.
   def account_blocked?
     blocked? && blocked_reason != :provider_missing
+  end
+
+  # The provider refused the key, or the account there has no credit.
+  def refused?
+    @refused
+  end
+
+  # A reading of many conversations ends here: every other call would end the same way. An
+  # account with another provider goes on, for the AI agents that use that one.
+  def stops_reading?(account)
+    account_blocked? || (refused? && Crm::Ai::AccountProvider.ready_providers(account).size < 2)
   end
 
   # Why there is no answer, or nil.

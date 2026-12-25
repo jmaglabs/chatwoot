@@ -135,6 +135,14 @@ describe('PendingAnalysisProgress', () => {
     ).toBe(false);
   });
 
+  it('says that the provider refused the key', async () => {
+    CrmConversationAnalysesAPI.progress.mockResolvedValue({
+      data: { run: run({ status: 'skipped', skip_reason: 'unauthorized' }) },
+    });
+
+    expect(text(await mountProgress())).toContain('key');
+  });
+
   it('tracks a run started in the dialog', async () => {
     const wrapper = await mountProgress();
 

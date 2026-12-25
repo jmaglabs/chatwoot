@@ -179,6 +179,19 @@ RSpec.describe Crm::Ai::SelfLearning do
     expect(setting.reload.self_learning_checked_until).to be < blocked_at
   end
 
+  it 'stops at the first call the provider refuses and starts there next time' do
+    first = resolved_conversation(at: now - 3.hours)
+    resolved_conversation(at: now - 1.hour)
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('unauthorized', usage: nil, refused: true))
+    run = CrmAiBackgroundRun.new(account: account, kind: 'self_learning', started_at: now)
+
+    described_class.new(account, now: now).perform(run: run)
+
+    expect(client).to have_received(:chat).once
+    expect(run).to have_attributes(items_processed: 0, skip_reason: nil, stopped_code: 'unauthorized')
+    expect(setting.reload.self_learning_checked_until).to be < first.updated_at
+  end
+
   it 'skips a conversation whose provider has no key and goes on with the others' do
     resolved_conversation(at: now - 3.hours)
     ready = resolved_conversation(at: now - 1.hour)
