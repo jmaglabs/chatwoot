@@ -12,12 +12,12 @@ module Crm::AiTeam::Curator::Approval
   def run(activity, user)
     account = activity.account
     check!(account)
-    ids = targets(account, activity.payload.to_h).ids
-    fail!('nothing_new') if ids.empty?
+    targets = targets(account, activity.payload.to_h)
+    fail!('nothing_new') if targets.count.zero?
 
-    run = Crm::Ai::SelfLearningRequest.start!(account, ids, user: user)
+    run = Crm::Ai::SelfLearningRequest.start!(account, targets, user: user)
     add_progress(activity, run)
-    { 'queued' => ids.size, 'run_id' => run.id, 'notice' => t('approval.started', count: ids.size), 'link' => link_to_suggestions }
+    { 'queued' => targets.size, 'run_id' => run.id, 'notice' => t('approval.started', count: targets.size), 'link' => link_to_suggestions }
   rescue Crm::Ai::SelfLearningRequest::Busy
     fail!('running')
   end
@@ -27,8 +27,9 @@ module Crm::AiTeam::Curator::Approval
     fail!('blocked') if Crm::Ai::Client.account_blocked_reason(account)
   end
 
+  # Never more conversations than the person approved.
   def targets(account, payload)
-    Crm::Ai::SelfLearningTargets.new(account, range: range_of(payload), inbox_id: payload['inbox_id'])
+    Crm::Ai::SelfLearningTargets.new(account, range: range_of(payload), inbox_id: payload['inbox_id'], limit: payload['count'])
   end
 
   def range_of(payload)

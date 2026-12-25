@@ -28,7 +28,7 @@ import {
 // Central, with no switch of its own: own_switch false), which say
 // merged_into: 'curator'. One reading of a conversation does both parts.
 // The card has a switch for each part, how often it reads and
-// "Analisar conversas"; its dialog (?configurar=curator, and
+// "Analisar um período"; its dialog (?configurar=curator, and
 // ?configurar=auditor for the old "Configurar auditoria" links) has the
 // settings, the criteria and the instructions of each part. Only
 // administrators change them.

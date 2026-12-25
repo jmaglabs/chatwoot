@@ -29,10 +29,10 @@ vi.mock('dashboard/api/crmKnowledgeLearning', () => ({
 const estimate = (extra = {}) => ({
   count: 12,
   available: 12,
-  limit: 500,
   basis: 'history',
   per_conversation_cents: 0.25,
   total_cents: 3,
+  cap_cents: 3.9,
   remaining_cents: 900,
   confirm_cents: 100,
   needs_confirmation: false,
@@ -56,6 +56,15 @@ const mountAnalyze = async (props = { enabled: true }) => {
 const plain = element => element.text().replace(/\u00a0/g, ' ');
 const startButton = wrapper =>
   wrapper.get('[data-testid="ai-team-curator-start"]');
+const field = (wrapper, name) =>
+  wrapper.get(`[data-testid="ai-team-curator-${name}"]`);
+const FIELDS = {
+  period: '30',
+  from: undefined,
+  to: undefined,
+  inbox_id: undefined,
+  max: undefined,
+};
 
 describe('AiTeamCuratorAnalyze', () => {
   beforeEach(() => {
@@ -66,10 +75,7 @@ describe('AiTeamCuratorAnalyze', () => {
 
   it('shows how many conversations it would read and the estimated cost', async () => {
     const wrapper = await mountAnalyze();
-    expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenCalledWith({
-      period: '7',
-      inbox_id: undefined,
-    });
+    expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenCalledWith(FIELDS);
     const box = wrapper.get('[data-testid="ai-team-curator-estimate"]');
     expect(box.text()).toContain('12 conversas');
     expect(plain(box)).toContain('US$ 0,03');
@@ -95,59 +101,140 @@ describe('AiTeamCuratorAnalyze', () => {
     ).toContain('Inclui as notas do atendimento');
   });
 
-  it('reads the estimate again for another period and inbox', async () => {
+  it('has the last 30 days chosen, and counts again for another period and inbox', async () => {
     const wrapper = await mountAnalyze();
-    await wrapper.get('[data-testid="ai-team-curator-period"]').setValue('30');
+    expect(field(wrapper, 'period').element.value).toBe('30');
+    expect(
+      field(wrapper, 'period')
+        .findAll('option')
+        .map(option => option.text())
+    ).toEqual([
+      'Últimos 7 dias',
+      'Últimos 30 dias',
+      'Últimos 90 dias',
+      'Período personalizado',
+    ]);
+
+    await field(wrapper, 'period').setValue('90');
     await flushPromises();
-    await wrapper.get('[data-testid="ai-team-curator-inbox"]').setValue('4');
+    await field(wrapper, 'inbox').setValue('4');
     await flushPromises();
     expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenLastCalledWith({
-      period: '30',
+      ...FIELDS,
+      period: '90',
       inbox_id: '4',
     });
     expect(wrapper.text()).toContain('[TESTE] Suporte');
-    expect(wrapper.text()).toContain('Todo o histórico');
   });
 
-  it('starts a reading under the confirmation amount at once', async () => {
+  it('waits for the two dates of a custom period, and refuses inverted ones', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 25, 12) });
+    const wrapper = await mountAnalyze();
+    await field(wrapper, 'period').setValue('custom');
+    await field(wrapper, 'from').setValue('2026-12-10');
+    await vi.advanceTimersByTimeAsync(600);
+    expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenCalledTimes(1);
+    expect(field(wrapper, 'fields').text()).toContain('Escolha as duas datas');
+    expect(wrapper.find('[data-testid="ai-team-curator-start"]').exists()).toBe(
+      false
+    );
+
+    await field(wrapper, 'to').setValue('2026-12-01');
+    await vi.advanceTimersByTimeAsync(600);
+    expect(field(wrapper, 'fields').text()).toContain('Confira as datas');
+    expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenCalledTimes(1);
+
+    await field(wrapper, 'to').setValue('2026-12-20');
+    await vi.advanceTimersByTimeAsync(600);
+    await flushPromises();
+    expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenLastCalledWith({
+      ...FIELDS,
+      period: 'custom',
+      from: '2026-12-10',
+      to: '2026-12-20',
+    });
+    expect(startButton(wrapper).attributes('disabled')).toBeUndefined();
+  });
+
+  it('reads at most the number the person typed, and says so', async () => {
+    vi.useFakeTimers();
+    const wrapper = await mountAnalyze();
+    await field(wrapper, 'max').setValue('0');
+    await vi.advanceTimersByTimeAsync(600);
+    expect(field(wrapper, 'fields').text()).toContain('número inteiro');
+
+    CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
+      data: estimate({ count: 5, available: 12 }),
+    });
+    await field(wrapper, 'max').setValue('5');
+    expect(field(wrapper, 'counting').text()).toBe('Contando as conversas');
+    await vi.advanceTimersByTimeAsync(600);
+    await flushPromises();
+    expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenLastCalledWith({
+      ...FIELDS,
+      max: 5,
+    });
+    expect(field(wrapper, 'estimate').text()).toContain('12 conversas');
+    expect(field(wrapper, 'will-read').text()).toBe(
+      'Vai ler as 5 mais recentes.'
+    );
+  });
+
+  it('never starts before the person confirms the number and the cost', async () => {
     CrmKnowledgeLearningAPI.start.mockResolvedValue({
       data: estimate({ queued: 12, run_id: 5 }),
     });
     const wrapper = await mountAnalyze();
     await startButton(wrapper).trigger('click');
+    expect(CrmKnowledgeLearningAPI.start).not.toHaveBeenCalled();
+    const confirm = field(wrapper, 'confirm');
+    expect(plain(confirm)).toContain(
+      'Ler 12 conversas por cerca de US$ 0,03? A leitura para sozinha se o custo chegar a US$ 0,039 (30% acima).'
+    );
+
+    await field(wrapper, 'confirm-start').trigger('click');
     await flushPromises();
     expect(CrmKnowledgeLearningAPI.start).toHaveBeenCalledWith({
-      period: '7',
-      inbox_id: undefined,
-      confirmed: undefined,
+      ...FIELDS,
+      confirmed: true,
+      confirmed_cents: 3,
     });
     expect(alert).toHaveBeenCalledWith('Leitura de 12 conversas começou.');
     expect(wrapper.emitted('started')[0][0]).toMatchObject({ run_id: 5 });
   });
 
-  it('asks for a confirmation above the amount of the account', async () => {
-    CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
-      data: estimate({ total_cents: 250, needs_confirmation: true }),
-    });
-    CrmKnowledgeLearningAPI.start.mockResolvedValue({
-      data: estimate({ queued: 12, run_id: 6 }),
+  it('asks again with the new amount when the cost went up', async () => {
+    CrmKnowledgeLearningAPI.start.mockRejectedValue({
+      response: {
+        status: 422,
+        data: estimate({
+          error: 'confirmation_required',
+          count: 20,
+          available: 20,
+          total_cents: 500,
+        }),
+      },
     });
     const wrapper = await mountAnalyze();
     await startButton(wrapper).trigger('click');
-    expect(CrmKnowledgeLearningAPI.start).not.toHaveBeenCalled();
-    const confirm = wrapper.get('[data-testid="ai-team-curator-confirm"]');
-    expect(plain(confirm)).toContain('US$ 2,50');
-    expect(plain(confirm)).toContain('US$ 1,00');
-
-    await wrapper
-      .get('[data-testid="ai-team-curator-confirm-start"]')
-      .trigger('click');
+    await field(wrapper, 'confirm-start').trigger('click');
     await flushPromises();
-    expect(CrmKnowledgeLearningAPI.start).toHaveBeenCalledWith({
-      period: '7',
-      inbox_id: undefined,
-      confirmed: true,
-    });
+    expect(alert).toHaveBeenCalledWith(
+      'O custo mudou. Confira o novo valor e confirme.'
+    );
+    expect(plain(field(wrapper, 'confirm'))).toContain(
+      'Ler 20 conversas por cerca de US$ 5,00'
+    );
+  });
+
+  it('closes the question when the fields change', async () => {
+    const wrapper = await mountAnalyze();
+    await startButton(wrapper).trigger('click');
+    await field(wrapper, 'period').setValue('7');
+    await flushPromises();
+    expect(
+      wrapper.find('[data-testid="ai-team-curator-confirm"]').exists()
+    ).toBe(false);
   });
 
   it('says what is left of the monthly limit when the reading goes over it', async () => {
@@ -155,18 +242,54 @@ describe('AiTeamCuratorAnalyze', () => {
       data: estimate({
         total_cents: 500,
         remaining_cents: 120,
-        needs_confirmation: true,
         over_budget: true,
       }),
     });
     const wrapper = await mountAnalyze();
     await startButton(wrapper).trigger('click');
-    expect(
-      plain(wrapper.get('[data-testid="ai-team-curator-confirm"]'))
-    ).toContain('restam US$ 1,20');
+    expect(plain(field(wrapper, 'confirm'))).toContain('Restam US$ 1,20');
   });
 
-  it('cannot start while off, with nothing new or with the queue full', async () => {
+  it('shows the last reading, and why it stopped before the end', async () => {
+    CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
+      data: estimate({
+        last_run: {
+          id: 5,
+          status: 'ok',
+          read: 80,
+          requested: 100,
+          skipped: 2,
+          stopped: 'cost_cap',
+          cost_cents: 131,
+          cap_cents: 130,
+          finished_at: 1798200000,
+        },
+      }),
+    });
+    const last = field(await mountAnalyze(), 'last');
+    expect(plain(last)).toContain(
+      'Última leitura pedida: 80 de 100 conversas, US$ 1,31'
+    );
+    expect(plain(last)).toContain('o custo chegou ao teto de US$ 1,30');
+    expect(last.text()).toContain('2 conversas não puderam ser lidas.');
+  });
+
+  it('says when it is the daily round that runs', async () => {
+    CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
+      data: estimate({
+        running: true,
+        last_run: { id: 5, status: 'ok', read: 4, requested: 4 },
+      }),
+    });
+    const wrapper = await mountAnalyze();
+    expect(field(wrapper, 'running').text()).toContain(
+      'A rodada diária está lendo'
+    );
+    expect(field(wrapper, 'period').attributes('disabled')).toBeDefined();
+    wrapper.unmount();
+  });
+
+  it('cannot start while off, or with nothing new', async () => {
     let wrapper = await mountAnalyze({ enabled: false });
     expect(startButton(wrapper).attributes('disabled')).toBeDefined();
     expect(
@@ -212,6 +335,7 @@ describe('AiTeamCuratorAnalyze', () => {
     });
     const wrapper = await mountAnalyze();
     await startButton(wrapper).trigger('click');
+    await field(wrapper, 'confirm-start').trigger('click');
     await flushPromises();
     expect(alert).toHaveBeenCalledWith(
       'Já há uma leitura em andamento. Espere ela terminar.'

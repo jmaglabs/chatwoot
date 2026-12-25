@@ -1327,13 +1327,15 @@ en:
       where_inbox: '(%{period}, inbox %{inbox})'
       nothing_new: 'There are no new conversations to read %{where}: the ones with a reply from a person were already read and did not change since.'
       running: 'I am already reading conversations (%{read} of %{requested}). I will tell you here when I finish.'
+      running_daily: 'The daily round is reading conversations now. Ask again when it ends.'
+      whole_history: 'I do not read the whole history at once. Ask for a period, for example "analyze the conversations of the last 30 days", or pick the dates in AI team > Curator, auditor and trainer > Analyze a period.'
+      cap: 'If the cost reaches %{cap}, I stop by myself.'
       blocked:
         budget: 'I cannot read now: the monthly AI limit of this account is used up. An administrator can raise it in Settings > Artificial intelligence.'
         'off': 'I cannot read now: the AI of this account is off or has no key. See Settings > Artificial intelligence.'
       started:
         one: '**I started reading 1 conversation %{where}** (estimated cost: %{amount}). I will tell you here when I finish.'
         other: '**I started reading %{count} conversations %{where}** (estimated cost: %{amount}). I will tell you here when I finish.'
-      more: 'This reading takes the %{count} most recent. Then ask again to read the other %{left}.'
       proposal:
         found:
           one: '**I found 1 conversation to read %{where}.**'
@@ -1358,10 +1360,13 @@ en:
         skipped:
           budget: 'I read nothing: the monthly AI limit of this account is used up.'
           'off': 'I read nothing: the Curator, auditor and trainer (Learn part) or the AI of the account was turned off.'
+          cost_cap: 'I read nothing: the cost reached the ceiling before the first conversation was done.'
           nothing_new: 'I read nothing: the conversations were already read or had no text.'
           blocked: 'I read nothing: the AI of this account could not be used now (off or without a key).'
       stopped:
         budget: 'I stopped before the end: the monthly AI limit is used up.'
+        cost_cap: 'I stopped before the end: the cost reached the ceiling of %{cap}, 30% above the estimate. Ask again to read the rest.'
+        'off': 'I stopped before the end: the Learn part was turned off.'
         blocked: 'I stopped before the end: the AI of the account could no longer be used.'
       cost: 'Cost of this reading: %{amount}.'
       counts:
@@ -1372,9 +1377,6 @@ en:
           zero: 'no suggestion'
           one: '1 suggestion'
           other: '%{count} suggestions'
-      periods:
-        all: 'the whole history'
-        last_365_days: 'the last 365 days'
       inbox_not_found: 'I did not find that inbox. Say the name or the number of one of these:'
       actions:
         open_suggestions: 'See suggestions'

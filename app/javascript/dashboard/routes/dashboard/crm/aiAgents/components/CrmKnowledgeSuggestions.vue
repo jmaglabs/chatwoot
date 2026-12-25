@@ -27,7 +27,7 @@ import {
 // (CrmSuggestionsBulkBar). The queue has no ceiling, so it comes in pages.
 const emit = defineEmits(['approved']);
 
-// The switch, how often it reads and "Analisar conversas recentes" are on the
+// The switch, how often it reads and "Analisar um período" are on the
 // card of the Curador (administrators); the roles with ai_agent_manage review
 // the suggestions here.
 const { isAdmin } = useAdmin();

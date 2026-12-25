@@ -11,26 +11,33 @@ import { formatUsd } from '../../../settings/crmAi/helpers';
 import { FIELD_CLASS } from '../../aiAgents/audit';
 import { apiError } from '../helpers';
 
-// "Analisar conversas" of the Curador e Auditor: the period and
-// the inbox, how many conversations it would read (only the ones that changed
-// since its last reading) and the estimated cost. Above the amount of the
-// account (or above what is left of the monthly limit) it asks for a
-// confirmation first. The reading runs in the background; this shows how far
-// it got and the result goes to the suggestions of the Base de conhecimento
-// (and, with Avaliar on, the ratings to Uso e auditoria da IA: audits).
+// "Analisar um período" of the Curador, Auditor e Treinador: a reading apart
+// from the daily round, of the last days or of two dates, of one inbox and with
+// a maximum if the person wants. It shows how many conversations the period has
+// (only the ones that changed since their last reading) and the estimated cost,
+// and always asks for a confirmation before it reads. The reading runs in the
+// background; this shows how far it got, and why it stopped when it did. Its
+// result goes to the suggestions of the Base de conhecimento (and, with Avaliar
+// on, the ratings to Uso e auditoria da IA: audits).
 const props = defineProps({
   enabled: { type: Boolean, default: false },
 });
 const emit = defineEmits(['started']);
 
-const PERIODS = ['7', '30', '90', '365', 'all'];
+const CUSTOM = 'custom';
+const PERIODS = ['7', '30', '90', CUSTOM];
 const POLL_MS = 10000;
+// While the person types the maximum or a date, the estimate waits.
+const TYPING_MS = 500;
 
 const { t, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
 const inboxes = useMapGetter('inboxes/getInboxes');
 
-const period = ref('7');
+const period = ref('30');
+const from = ref('');
+const to = ref('');
+const max = ref('');
 const inboxId = ref('');
 const data = ref(null);
 const isLoading = ref(false);
@@ -39,14 +46,82 @@ const isStarting = ref(false);
 const confirming = ref(false);
 
 const money = cents => formatUsd(cents, locale.value);
+// 2951 -> "2.951"
+const number = value =>
+  Number(value || 0).toLocaleString(locale.value.replace('_', '-'));
 const periodLabel = value =>
   // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-  t(`CRM_AI_TEAM.CURATOR.PERIODS.${value === 'all' ? 'ALL' : `DAYS_${value}`}`);
+  t(`CRM_AI_TEAM.CURATOR.PERIODS.${value === CUSTOM ? 'CUSTOM' : `DAYS_${value}`}`);
 
 const lastRun = computed(() => data.value?.last_run || null);
 const running = computed(() => Boolean(data.value?.running));
 const count = computed(() => Number(data.value?.count || 0));
 const available = computed(() => Number(data.value?.available || 0));
+const total = computed(() => available.value || count.value);
+
+// The dates of the person's calendar, as the date fields give them (YYYY-MM-DD).
+const pad = value => String(value).padStart(2, '0');
+const today = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+};
+const isCustom = computed(() => period.value === CUSTOM);
+const maxText = computed(() => String(max.value ?? '').trim());
+
+// What is missing or wrong in the fields, as a text ('' when they are fine).
+const fieldsProblem = computed(() => {
+  if (isCustom.value && !(from.value && to.value))
+    return t('CRM_AI_TEAM.CURATOR.PICK_DATES');
+  if (isCustom.value && (from.value > to.value || from.value > today()))
+    return t('CRM_AI_TEAM.CURATOR.INVALID_PERIOD');
+  if (maxText.value && !/^[1-9]\d{0,6}$/.test(maxText.value))
+    return t('CRM_AI_TEAM.CURATOR.INVALID_MAX');
+  return '';
+});
+const params = () => ({
+  period: period.value,
+  from: isCustom.value ? from.value : undefined,
+  to: isCustom.value ? to.value : undefined,
+  inbox_id: inboxId.value || undefined,
+  max: maxText.value ? Number(maxText.value) : undefined,
+});
+
+// The running reading may be the daily round, which has no total to show.
+const askedIsRunning = computed(() => lastRun.value?.status === 'running');
+// The last reading a person asked for, once it ended.
+const lastReading = computed(() =>
+  lastRun.value && !askedIsRunning.value ? lastRun.value : null
+);
+const lastReadingText = computed(() => {
+  const run = lastReading.value;
+  if (!run) return '';
+  const at = run.finished_at || run.started_at;
+  return t('CRM_AI_TEAM.CURATOR.LAST_READING', {
+    read: number(run.read),
+    requested: number(run.requested),
+    amount: money(run.cost_cents),
+    date: at
+      ? new Intl.DateTimeFormat(locale.value.replace('_', '-'), {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        }).format(new Date(at * 1000))
+      : '',
+  });
+});
+const STOPPED = {
+  cost_cap: 'CRM_AI_TEAM.CURATOR.READING_STOPPED.COST_CAP',
+  budget: 'CRM_AI_TEAM.CURATOR.READING_STOPPED.BUDGET',
+  disabled: 'CRM_AI_TEAM.CURATOR.READING_STOPPED.DISABLED',
+  provider: 'CRM_AI_TEAM.CURATOR.READING_STOPPED.PROVIDER',
+  off: 'CRM_AI_TEAM.CURATOR.READING_STOPPED.OFF',
+  error: 'CRM_AI_TEAM.CURATOR.READING_STOPPED.ERROR',
+};
+const stoppedText = computed(() => {
+  const key = STOPPED[lastReading.value?.stopped];
+  if (!key) return '';
+  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+  return t(key, { cap: money(lastReading.value.cap_cents) });
+});
 
 // Why a reading cannot start now, as a text ('' when it can).
 const BLOCKED = {
@@ -74,6 +149,8 @@ const canStart = computed(
     !isLoading.value
 );
 
+const isLocked = computed(() => isStarting.value || running.value);
+
 let timer = null;
 const stopPolling = () => {
   if (timer) clearTimeout(timer);
@@ -85,15 +162,19 @@ const load = async ({ quiet = false } = {}) => {
   lastLoad += 1;
   const request = lastLoad;
   stopPolling();
+  // Nothing to count until the fields are complete.
+  if (fieldsProblem.value) {
+    isLoading.value = false;
+    return;
+  }
   if (!quiet) {
     isLoading.value = true;
     hasError.value = false;
   }
   try {
-    const { data: payload } = await CrmKnowledgeLearningAPI.estimate({
-      period: period.value,
-      inbox_id: inboxId.value || undefined,
-    });
+    const { data: payload } = await CrmKnowledgeLearningAPI.estimate(
+      params()
+    );
     if (request !== lastLoad) return;
     data.value = payload;
     // While a reading runs, its progress is read again.
@@ -106,36 +187,50 @@ const load = async ({ quiet = false } = {}) => {
   }
 };
 
-watch([period, inboxId], () => {
+let typing = null;
+const stopTyping = () => {
+  if (typing) clearTimeout(typing);
+  typing = null;
+};
+const changed = wait => {
+  stopTyping();
   confirming.value = false;
-  load();
-});
+  // The numbers on the screen are no longer the ones of the fields.
+  isLoading.value = !fieldsProblem.value;
+  if (wait) typing = setTimeout(load, wait);
+  else load();
+};
+watch([period, inboxId], () => changed(0));
+watch([from, to, max], () => changed(TYPING_MS));
 
 const ERRORS = {
   off: 'CRM_AI_TEAM.CURATOR.OFF',
   running: 'CRM_AI_TEAM.CURATOR.RUNNING_ALREADY',
   nothing_new: 'CRM_AI_TEAM.CURATOR.NOTHING_NEW',
   confirmation_required: 'CRM_AI_TEAM.CURATOR.CONFIRM_NEEDED',
+  invalid_period: 'CRM_AI_TEAM.CURATOR.INVALID_PERIOD',
+  invalid_max: 'CRM_AI_TEAM.CURATOR.INVALID_MAX',
 };
 
 const start = async () => {
   if (!canStart.value) return;
-  if (data.value.needs_confirmation && !confirming.value) {
+  // Always: the person sees the cost before anything is read.
+  if (!confirming.value) {
     confirming.value = true;
     return;
   }
   isStarting.value = true;
   try {
     const { data: payload } = await CrmKnowledgeLearningAPI.start({
-      period: period.value,
-      inbox_id: inboxId.value || undefined,
-      confirmed: confirming.value || undefined,
+      ...params(),
+      confirmed: true,
+      confirmed_cents: data.value.total_cents,
     });
     confirming.value = false;
     useAlert(
       t(
         'CRM_AI_TEAM.CURATOR.STARTED',
-        { count: payload.queued },
+        { count: number(payload.queued) },
         payload.queued
       )
     );
@@ -143,7 +238,8 @@ const start = async () => {
     load({ quiet: true });
   } catch (error) {
     const code = error?.response?.data?.error;
-    if (code === 'confirmation_required') confirming.value = true;
+    // With a new cost the question stays open, now with the new amount.
+    confirming.value = code === 'confirmation_required';
     useAlert(
       ERRORS[code]
         ? // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
@@ -161,7 +257,10 @@ const start = async () => {
 const suggestionsRoute = computed(() => accountScopedRoute('crm_ai_knowledge'));
 
 load();
-onBeforeUnmount(stopPolling);
+onBeforeUnmount(() => {
+  stopPolling();
+  stopTyping();
+});
 </script>
 
 <template>
@@ -184,7 +283,7 @@ onBeforeUnmount(stopPolling);
           v-model="period"
           :class="FIELD_CLASS"
           data-testid="ai-team-curator-period"
-          :disabled="isStarting"
+          :disabled="isLocked"
         >
           <option v-for="value in PERIODS" :key="value" :value="value">
             {{ periodLabel(value) }}
@@ -197,7 +296,7 @@ onBeforeUnmount(stopPolling);
           v-model="inboxId"
           :class="FIELD_CLASS"
           data-testid="ai-team-curator-inbox"
-          :disabled="isStarting"
+          :disabled="isLocked"
         >
           <option value="">{{ t('CRM_AI_TEAM.CURATOR.ALL_INBOXES') }}</option>
           <option
@@ -209,11 +308,65 @@ onBeforeUnmount(stopPolling);
           </option>
         </select>
       </label>
+      <template v-if="isCustom">
+        <label class="flex flex-col min-w-0 gap-1 text-xs text-n-slate-11">
+          {{ t('CRM_AI_TEAM.CURATOR.FROM') }}
+          <input
+            v-model="from"
+            type="date"
+            :max="to || today()"
+            :class="FIELD_CLASS"
+            class="!mb-0"
+            data-testid="ai-team-curator-from"
+            :disabled="isLocked"
+          />
+        </label>
+        <label class="flex flex-col min-w-0 gap-1 text-xs text-n-slate-11">
+          {{ t('CRM_AI_TEAM.CURATOR.TO') }}
+          <input
+            v-model="to"
+            type="date"
+            :min="from || undefined"
+            :max="today()"
+            :class="FIELD_CLASS"
+            class="!mb-0"
+            data-testid="ai-team-curator-to"
+            :disabled="isLocked"
+          />
+        </label>
+      </template>
+      <label class="flex flex-col min-w-0 gap-1 text-xs text-n-slate-11">
+        {{ t('CRM_AI_TEAM.CURATOR.MAX') }}
+        <input
+          v-model="max"
+          type="text"
+          inputmode="numeric"
+          :placeholder="t('CRM_AI_TEAM.CURATOR.MAX_PLACEHOLDER')"
+          :class="FIELD_CLASS"
+          class="!mb-0"
+          data-testid="ai-team-curator-max"
+          :disabled="isLocked"
+        />
+      </label>
     </div>
 
-    <div v-if="isLoading && !data" class="flex justify-center py-3">
-      <Spinner />
-    </div>
+    <p
+      v-if="fieldsProblem"
+      role="status"
+      class="m-0 text-xs break-words text-n-amber-11"
+      data-testid="ai-team-curator-fields"
+    >
+      {{ fieldsProblem }}
+    </p>
+    <p
+      v-else-if="isLoading"
+      role="status"
+      class="flex items-center gap-2 m-0 text-sm break-words text-n-slate-11"
+      data-testid="ai-team-curator-counting"
+    >
+      <Spinner :size="14" class="shrink-0" />
+      {{ t('CRM_AI_TEAM.CURATOR.COUNTING') }}
+    </p>
     <div v-else-if="hasError" class="flex flex-col items-start gap-2">
       <p role="alert" class="m-0 text-sm break-words text-n-ruby-11">
         {{ t('CRM_AI_TEAM.CURATOR.LOAD_ERROR') }}
@@ -223,22 +376,24 @@ onBeforeUnmount(stopPolling);
         variant="faded"
         size="sm"
         type="button"
-        @click="load"
+        @click="load()"
       />
     </div>
     <template v-else-if="data">
       <p
-        v-if="running && lastRun"
+        v-if="running"
         role="status"
         class="flex items-center gap-2 m-0 text-sm break-words text-n-slate-12"
         data-testid="ai-team-curator-running"
       >
         <Spinner :size="14" class="shrink-0" />
         {{
-          t('CRM_AI_TEAM.CURATOR.PROGRESS', {
-            read: lastRun.read || 0,
-            requested: lastRun.requested || 0,
-          })
+          askedIsRunning
+            ? t('CRM_AI_TEAM.CURATOR.PROGRESS', {
+                read: number(lastRun.read),
+                requested: number(lastRun.requested),
+              })
+            : t('CRM_AI_TEAM.CURATOR.RUNNING_DAILY')
         }}
       </p>
       <dl
@@ -251,12 +406,15 @@ onBeforeUnmount(stopPolling);
             {{ t('CRM_AI_TEAM.CURATOR.TO_READ') }}
           </dt>
           <dd class="m-0 break-words text-n-slate-12">
-            {{ t('CRM_AI_TEAM.CURATOR.CONVERSATIONS', { count }, count) }}
+            {{
+              t('CRM_AI_TEAM.CURATOR.CONVERSATIONS', { count: number(total) }, total)
+            }}
             <span
-              v-if="available > count"
+              v-if="total > count"
               class="block text-xs text-n-slate-11"
+              data-testid="ai-team-curator-will-read"
             >
-              {{ t('CRM_AI_TEAM.CURATOR.MORE', { count: available - count }) }}
+              {{ t('CRM_AI_TEAM.CURATOR.WILL_READ', { count: number(count) }, count) }}
             </span>
           </dd>
         </div>
@@ -302,15 +460,22 @@ onBeforeUnmount(stopPolling);
       >
         <p class="m-0 break-words">
           {{
-            data.over_budget
-              ? t('CRM_AI_TEAM.CURATOR.CONFIRM_BUDGET', {
-                  amount: money(data.total_cents),
-                  left: money(data.remaining_cents),
-                })
-              : t('CRM_AI_TEAM.CURATOR.CONFIRM', {
-                  amount: money(data.total_cents),
-                  limit: money(data.confirm_cents),
-                })
+            t(
+              'CRM_AI_TEAM.CURATOR.CONFIRM',
+              {
+                count: number(count),
+                amount: money(data.total_cents),
+                cap: money(data.cap_cents),
+              },
+              count
+            )
+          }}
+        </p>
+        <p v-if="data.over_budget" class="m-0 break-words">
+          {{
+            t('CRM_AI_TEAM.CURATOR.CONFIRM_BUDGET', {
+              left: money(data.remaining_cents),
+            })
           }}
         </p>
         <div class="flex flex-wrap gap-2">
@@ -350,6 +515,25 @@ onBeforeUnmount(stopPolling);
         >
           {{ t('CRM_AI_TEAM.CURATOR.SEE_SUGGESTIONS') }}
         </router-link>
+      </div>
+      <div
+        v-if="lastReading"
+        class="flex flex-col gap-0.5 text-xs text-n-slate-11"
+        data-testid="ai-team-curator-last"
+      >
+        <p class="m-0 break-words">{{ lastReadingText }}</p>
+        <p v-if="stoppedText" class="m-0 break-words text-n-amber-11">
+          {{ stoppedText }}
+        </p>
+        <p v-if="lastReading.skipped" class="m-0 break-words">
+          {{
+            t(
+              'CRM_AI_TEAM.CURATOR.SKIPPED',
+              { count: number(lastReading.skipped) },
+              lastReading.skipped
+            )
+          }}
+        </p>
       </div>
       <p class="m-0 text-xs break-words text-n-slate-11">
         {{ t('CRM_AI_TEAM.CURATOR.ONLY_SUGGESTS') }}
