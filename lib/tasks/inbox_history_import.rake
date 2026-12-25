@@ -16,6 +16,10 @@
 #   ACCOUNT_ID=3 INBOX_ID=17 INBOX_HISTORY_API_URL=... INBOX_HISTORY_API_TOKEN=... bundle exec rake inbox_history:unread_sync
 #     (compares the conversations unread in the source with the ones unread here; APLICAR=1 fixes them;
 #      NAO_LIDAS_FILE=tmp/nao_lidas.jsonl reads the list from a file of the source, one JSON line per number)
+#   ACCOUNT_ID=3 INBOX_ID=15 bundle exec rake inbox_history:ad_clicks
+#     (imported messages that came from an ad and are not on the ads page yet; APLICAR=1 counts the clicks with the
+#      original date, keeps the ad picture when the Meta link still works and marks the lead of the WhatsApp ad rule.
+#      Without INBOX_ID, the whole account. The import itself does this at the end of each run.)
 #   ACCOUNT_ID=2 BATCH=teste-1 bundle exec rake inbox_history:rollback_plan
 #   ACCOUNT_ID=2 BATCH=teste-1 CONFIRM=desfazer bundle exec rake inbox_history:rollback
 #   Pace of the API, shared by the running imports and changed without restarting them (InboxHistoryImport::Pace):
@@ -64,6 +68,14 @@ namespace :inbox_history do # rubocop:disable Metrics/BlockLength
     pace.update!(per_minute: ENV['POR_MIN'].presence, per_hour: ENV['POR_HORA'].presence, per_day: ENV['POR_DIA'].presence,
                  download_per_minute: ENV['DOWNLOAD_POR_MIN'].presence)
     puts pace.status.to_json
+  end
+
+  desc 'Imported messages that came from an ad: count (default) or put them on the ads page (APLICAR=1)'
+  task ad_clicks: :environment do
+    account = Account.find(ENV.fetch('ACCOUNT_ID'))
+    inbox = ENV['INBOX_ID'].present? ? account.inboxes.find(ENV.fetch('INBOX_ID')) : nil
+    apply = ENV['APLICAR'] == '1'
+    puts({ aplicar: apply, stats: InboxHistoryImport::AdClicks.new(account: account, inbox: inbox, apply: apply).perform }.to_json)
   end
 
   desc 'Check that every file of one batch is in the current storage, by origin'
