@@ -34,23 +34,23 @@ const mountHeader = () =>
     },
   });
 
-// Places the Filtros button: right edge of its wrapper at `right` px.
-const placeFilterButton = (wrapper, right) => {
+// Places the Filtros button wrapper between `left` and `right` px.
+const placeFilterButton = (wrapper, { left, right }) => {
   const anchor = wrapper.get('[data-test="inbox-filter-button"]').element
     .parentElement;
   anchor.getBoundingClientRect = () => ({
-    left: right - 80,
+    left,
     right,
     top: 0,
     bottom: 24,
-    width: 80,
+    width: right - left,
     height: 24,
   });
 };
 
-const openFilterMenu = async (wrapper, { viewport, buttonRight }) => {
+const openFilterMenu = async (wrapper, { viewport, button }) => {
   window.innerWidth = viewport;
-  placeFilterButton(wrapper, buttonRight);
+  placeFilterButton(wrapper, button);
   await wrapper.get('[data-test="inbox-filter-button"]').trigger('click');
   return wrapper.get('[data-test="filter-menu"]');
 };
@@ -67,21 +67,36 @@ describe('InboxListHeader filter panel', () => {
     const wrapper = mountHeader();
     const menu = await openFilterMenu(wrapper, {
       viewport: 1024,
-      buttonRight: 400,
+      button: { left: 320, right: 400 },
     });
 
     expect(menu.classes()).toContain('ltr:right-0');
     expect(menu.classes()).not.toContain('ltr:left-0');
+    expect(menu.element.style.transform).toBe('');
   });
 
-  it('opens toward the end at 320 px, so it stays on screen', async () => {
+  it('opens toward the end at 375 px when it fits there', async () => {
     const wrapper = mountHeader();
     const menu = await openFilterMenu(wrapper, {
-      viewport: 320,
-      buttonRight: 120,
+      viewport: 375,
+      button: { left: 44, right: 132 },
     });
 
     expect(menu.classes()).toContain('ltr:left-0');
-    expect(menu.classes()).not.toContain('ltr:right-0');
+    expect(menu.element.style.transform).toBe('');
+  });
+
+  it('slides back inside the screen at 320 px when no side fits', async () => {
+    // Real layout at 320 px: button 44..132, panel 288 px wide.
+    // Start side: -156..132; end side: 44..332. Both leave the screen.
+    const wrapper = mountHeader();
+    const menu = await openFilterMenu(wrapper, {
+      viewport: 320,
+      button: { left: 44, right: 132 },
+    });
+
+    expect(menu.classes()).toContain('ltr:left-0');
+    // 44 - 20 = 24 and 24 + 288 = 312: inside 8..312.
+    expect(menu.element.style.transform).toBe('translateX(-20px)');
   });
 });
