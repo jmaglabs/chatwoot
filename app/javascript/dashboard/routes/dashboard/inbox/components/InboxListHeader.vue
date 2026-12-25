@@ -37,6 +37,50 @@ const store = useStore();
 const showInboxDisplayMenu = ref(false);
 const showInboxOptionMenu = ref(false);
 const showFilterMenu = ref(false);
+const filterAnchor = ref(null);
+// The filter panel opens toward the inline start of its button. On narrow
+// screens (320 px) the header wraps and the button sits near the start edge,
+// so the panel would leave the screen. Then it opens toward the end and, if
+// it still does not fit, slides back inside the screen.
+const filterOpensToEnd = ref(false);
+const filterPanelShift = ref(0);
+// Same width as the panel: w-72 (288 px), capped at max-w-[calc(100vw-2rem)].
+const FILTER_PANEL_WIDTH = 288;
+const SCREEN_MARGIN = 8;
+
+const placeFilterPanel = () => {
+  filterOpensToEnd.value = false;
+  filterPanelShift.value = 0;
+  const anchor = filterAnchor.value;
+  if (!anchor) return;
+  const rect = anchor.getBoundingClientRect();
+  const viewport = window.innerWidth;
+  const width = Math.min(FILTER_PANEL_WIDTH, viewport - 32);
+  const isRtl = window.getComputedStyle(anchor).direction === 'rtl';
+  const minLeft = SCREEN_MARGIN;
+  const maxLeft = viewport - SCREEN_MARGIN - width;
+  const startLeft = isRtl ? rect.left : rect.right - width;
+  if (startLeft >= minLeft && startLeft <= maxLeft) return;
+  const endLeft = isRtl ? rect.right - width : rect.left;
+  const left = Math.min(Math.max(endLeft, minLeft), maxLeft);
+  filterOpensToEnd.value = true;
+  filterPanelShift.value = Math.round(left - endLeft);
+};
+
+const toggleFilterMenu = () => {
+  if (!showFilterMenu.value) placeFilterPanel();
+  showFilterMenu.value = !showFilterMenu.value;
+};
+
+const filterMenuPosition = computed(() =>
+  filterOpensToEnd.value ? 'ltr:left-0 rtl:right-0' : 'ltr:right-0 rtl:left-0'
+);
+
+const filterMenuStyle = computed(() =>
+  filterPanelShift.value
+    ? { transform: `translateX(${filterPanelShift.value}px)` }
+    : {}
+);
 
 const activeFilterCount = computed(
   () =>
@@ -128,7 +172,7 @@ const onFilterChange = option => {
         data-test="inbox-select-button"
         @click="emit('toggleSelection')"
       />
-      <div class="relative">
+      <div ref="filterAnchor" class="relative">
         <NextButton
           :label="filterLabel"
           icon="i-lucide-list-filter"
@@ -136,12 +180,14 @@ const onFilterChange = option => {
           xs
           :variant="showFilterMenu || activeFilterCount ? 'faded' : 'ghost'"
           data-test="inbox-filter-button"
-          @click="showFilterMenu = !showFilterMenu"
+          @click="toggleFilterMenu"
         />
         <InboxFilterMenu
           v-if="showFilterMenu"
           v-on-clickaway="() => (showFilterMenu = false)"
-          class="absolute mt-1 top-full ltr:right-0 rtl:left-0"
+          class="absolute mt-1 top-full"
+          :class="filterMenuPosition"
+          :style="filterMenuStyle"
           :inboxes="inboxes"
           :inbox-id="inboxId"
           :tab="tab"
