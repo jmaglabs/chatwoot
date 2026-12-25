@@ -70,8 +70,9 @@ class InboxHistoryImport::AdClicks
     @stats[:ads_created] += CrmAd.where(account_id: @account.id).count - ads_before
     click = CrmAdClick.find_by(message_id: message.id)
     @stats[click ? :ad_clicks_created : :ad_clicks_already] += 1
-    store_picture(message)
+    # The lead first: a picture that fails to be kept (storage) must not cost the lead.
     mark_lead(message, click) if click
+    store_picture(message)
   end
 
   # The copy of the picture, as Messages::AdThumbnailJob keeps it, without saving the message through callbacks.

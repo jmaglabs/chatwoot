@@ -124,6 +124,17 @@ RSpec.describe InboxHistoryImport::AdClicks do
     expect(CrmAdClick.where(message_id: [live.id, other.id])).to be_empty
   end
 
+  it 'keeps the click and the lead when the picture cannot be stored' do
+    allow(ActiveStorage::Blob).to receive(:create_and_upload!).and_raise(Aws::S3::Errors::ServiceError.new(nil, '[TESTE]'))
+    message = imported
+
+    stats = run
+
+    expect(CrmAdClick.where(message_id: message.id)).to exist
+    expect(CrmLeadMark.where(contact_id: conversation.contact_id)).to exist
+    expect(stats).to include(ad_clicks_created: 1, leads_marked: 1, ad_failed: 1)
+  end
+
   it 'leaves posts out of the ads, keeping their card' do
     post = imported(referral.merge('source_type' => 'post', 'ctwa_clid' => nil))
 
