@@ -197,6 +197,18 @@ Rails.application.routes.draw do
               get :progress, on: :collection
             end
             resource :ai_evolution, only: [:show], controller: 'ai_evolution'
+            resources :conversation_analyses, only: [:show] do
+              collection do
+                get :choices
+                get :estimate
+                post :analyze_many
+                get :progress
+                post :cancel
+              end
+              member do
+                post :analyze
+              end
+            end
             resources :attendance, only: [:index], controller: 'attendance' do
               member do
                 post :take

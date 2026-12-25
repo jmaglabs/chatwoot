@@ -1635,6 +1635,25 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_25_100000) do
     t.index ["crm_ai_router_intent_id"], name: "index_crm_ai_conversation_agents_on_crm_ai_router_intent_id"
   end
 
+  create_table "crm_ai_conversation_analyses", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.string "situation", limit: 20
+    t.string "reason", limit: 300
+    t.string "next_step", limit: 400
+    t.datetime "analyzed_at"
+    t.bigint "last_message_id"
+    t.string "model", limit: 120
+    t.bigint "analyzed_by_id"
+    t.string "error_code", limit: 60
+    t.bigint "queued_run_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "situation"], name: "index_crm_ai_conversation_analyses_on_situation"
+    t.index ["conversation_id"], name: "index_crm_ai_conversation_analyses_on_conversation_id", unique: true
+    t.index ["queued_run_id"], name: "index_crm_ai_conversation_analyses_on_queued_run", where: "(queued_run_id IS NOT NULL)"
+  end
+
   create_table "crm_ai_handoffs", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "conversation_id", null: false
@@ -3827,6 +3846,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_25_100000) do
   add_foreign_key "crm_ai_conversation_agents", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_conversation_agents", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_conversation_agents", "crm_ai_agents", on_delete: :cascade
+  add_foreign_key "crm_ai_conversation_analyses", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_conversation_analyses", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_agents", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_agents", "crm_ai_mcp_accesses", column: "draft_mcp_access_id", on_delete: :nullify
   add_foreign_key "crm_ai_agents", "users", column: "draft_saved_by_id", on_delete: :nullify

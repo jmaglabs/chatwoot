@@ -407,6 +407,7 @@
       "SETUP_ASSISTANT": "Configuração inicial",
       "TEST": "Testes de agentes",
       "LGPD_RETENTION": "Retenção automática (LGPD)",
+      "PENDING_ANALYSIS": "Análise de pendências das conversas",
       "OTHER": "Outro trabalho da IA ({kind})"
     },
     "SUMMARY": {
@@ -417,6 +418,7 @@
       "AUDITED": "Avaliou {n} atendimentos | Avaliou {n} atendimento | Avaliou {n} atendimentos",
       "SEARCHED": "Fez {n} buscas na web | Fez {n} busca na web | Fez {n} buscas na web",
       "ANONYMIZED": "Não anonimizou contatos | Anonimizou {n} contato parado | Anonimizou {n} contatos parados",
+      "ANALYSED": "Analisou {n} conversas | Analisou {n} conversa | Analisou {n} conversas",
       "ITEMS": "{n} itens | {n} item | {n} itens"
     },
     "GROUPED": {
@@ -427,6 +429,7 @@
       "TEST": "Testes de agentes: {n} chamadas | Testes de agentes: {n} chamada | Testes de agentes: {n} chamadas",
       "SELF_LEARNING": "Leu {n} conversas para aprendizados | Leu {n} conversa para aprendizados | Leu {n} conversas para aprendizados",
       "INSTRUCTION_COACH": "Revisou {n} conversas que a IA não resolveu | Revisou {n} conversa que a IA não resolveu | Revisou {n} conversas que a IA não resolveu",
+      "PENDING_ANALYSIS": "Analisou {n} conversas uma a uma | Analisou {n} conversa | Analisou {n} conversas uma a uma",
       "OTHER": "{n} chamadas | {n} chamada | {n} chamadas",
       "WHEN": "{day}, das {first} às {last}",
       "NOTE": "Soma das chamadas do dia, feitas uma a uma."
@@ -447,6 +450,7 @@
       "LIMIT_REACHED": "O limite de itens por dia foi atingido.",
       "AUDIT_OFF": "A auditoria diária está desligada.",
       "NO_CRITERIA": "A auditoria ainda não tem critérios ativos.",
+      "RATE_LIMITED": "O provedor da IA pediu muitas vezes para ir mais devagar. Rode de novo mais tarde.",
       "OTHER": "Motivo: {reason}"
     },
     "FAILED_CALLS": "{n} chamadas com erro | {n} chamada com erro | {n} chamadas com erro",

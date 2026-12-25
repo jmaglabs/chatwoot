@@ -15,6 +15,8 @@ import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAccountModules } from 'dashboard/composables/useAccountModules';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAttendanceAPI from 'dashboard/api/crmAttendance';
@@ -34,6 +36,9 @@ import GiveBackGuidanceDialog from '../alerts/GiveBackGuidanceDialog.vue';
 import CrmTransferDialog from './CrmTransferDialog.vue';
 import AttendanceCard from './AttendanceCard.vue';
 import AttendanceFilterSelect from './AttendanceFilterSelect.vue';
+import PendingAnalysisDialog from './PendingAnalysisDialog.vue';
+import PendingAnalysisProgress from './PendingAnalysisProgress.vue';
+import { PENDING_SITUATIONS, situationLabel } from './pendingAnalysis';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import ReminderDialog from 'dashboard/components-next/ConversationReminders/ReminderDialog.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
@@ -50,6 +55,11 @@ import { historyLocation } from './attendance.routes';
 //   the role sees), by person, team and inbox (?assignee_id, ?team_id,
 //   ?inbox_id), with how many each person has on top.
 // - "Minhas": assigned to me, or with an AI alert I took.
+// - "Pendências" (with the AI module): what the last AI analysis says still
+//   needs the team (an answer, or something the team promised), the ones that
+//   need an answer first, with a situation filter. Administrators have
+//   "Analisar com IA" (inboxes and period, with the cost before a yes) and see
+//   how far the run is, with "Cancelar".
 // - "Atrasadas" (the old Radar de respostas): customers waiting 4, 24 or 48 h.
 // The Histórico (handoffs given back to the AI, resolved cases) moved to Uso e
 // auditoria da IA > Auditoria > Histórico; ?tab=history opens it there.
@@ -59,7 +69,7 @@ import { historyLocation } from './attendance.routes';
 // took), and the type picker says how many of each kind it has.
 // Search (?q=): name, phone, conversation number or the customer's last
 // message, in the server over every tab; the tab counts say where the matches are.
-const TABS = ['queue', 'automatic', 'team', 'mine', 'late'];
+const TABS = ['queue', 'automatic', 'team', 'mine', 'pending', 'late'];
 const TEAM_FILTERS = ['assignee_id', 'team_id', 'inbox_id'];
 const NO_TEAM_SUMMARY = { agents: [], teams: [], inboxes: [] };
 const NO_TEAM_QUERY = Object.fromEntries(
@@ -77,8 +87,14 @@ const store = useStore();
 const { isAdmin } = useAdmin();
 const { accountScopedRoute } = useAccount();
 const currentUserId = useMapGetter('getCurrentUserID');
+const { isModuleOn } = useAccountModules();
 
-const tabIndex = key => Math.max(TABS.indexOf(key), 0);
+// Pendências comes from the AI: without the module the tab is not there.
+const hasAi = computed(() => isModuleOn(FEATURE_FLAGS.AI_AGENTS));
+const tabKeys = computed(() =>
+  TABS.filter(key => key !== 'pending' || hasAi.value)
+);
+const tabIndex = key => Math.max(tabKeys.value.indexOf(key), 0);
 const activeIndex = ref(tabIndex(route?.query?.tab));
 const typeFilter = ref(route?.query?.type || 'all');
 const conversationFilter = ref(route?.query?.conversation || null);
@@ -105,16 +121,20 @@ const transferDialog = useTemplateRef('transferDialog');
 const reminderDialog = useTemplateRef('reminderDialog');
 const guidanceDialog = useTemplateRef('guidanceDialog');
 const directDialog = useTemplateRef('directDialog');
+const analysisDialog = useTemplateRef('analysisDialog');
+const analysisProgress = useTemplateRef('analysisProgress');
 
-const activeTab = computed(() => TABS[activeIndex.value]);
+const activeTab = computed(() => tabKeys.value[activeIndex.value]);
+const canAnalyze = computed(() => isAdmin.value && hasAi.value);
 const isLate = computed(() => activeTab.value === 'late');
 const isTeam = computed(() => activeTab.value === 'team');
 const hasTeamFilter = computed(
   () => isTeam.value && TEAM_FILTERS.some(key => teamFilters.value[key])
 );
 
-// Only the Fila has a type filter.
+// The Fila has a type filter; Pendências a situation filter.
 const typeOptions = computed(() => {
+  if (activeTab.value === 'pending') return ['all', ...PENDING_SITUATIONS];
   if (activeTab.value !== 'queue') return [];
   const budget = isAdmin.value ? ['budget'] : [];
   return ['all', 'handoff', 'case', 'waiting', ...budget];
@@ -122,11 +142,17 @@ const typeOptions = computed(() => {
 const activeType = computed(() =>
   typeOptions.value.includes(typeFilter.value) ? typeFilter.value : 'all'
 );
+const isPending = computed(() => activeTab.value === 'pending');
+const typeLabel = type => {
+  if (isPending.value && type !== 'all') return situationLabel(t, type);
+  if (isPending.value) return t('CRM_PENDING_ANALYSIS.FILTER.ALL');
+  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+  return t(`CRM_ALERTS.FILTER.${type.toUpperCase()}`);
+};
 // "Passou para a equipe (1)": how many of the Fila are of each kind.
 const typeLabels = computed(() =>
   typeOptions.value.map(type => {
-    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-    const label = t(`CRM_ALERTS.FILTER.${type.toUpperCase()}`);
+    const label = typeLabel(type);
     const count = typeCounts.value[type];
     return {
       type,
@@ -136,7 +162,7 @@ const typeLabels = computed(() =>
 );
 
 const tabs = computed(() =>
-  TABS.map(key => ({
+  tabKeys.value.map(key => ({
     key,
     // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
     label: t(`CRM_ATTENDANCE.TABS.${key.toUpperCase()}`),
@@ -386,7 +412,7 @@ const replaceQuery = changes => {
 };
 
 const selectTab = tab => {
-  const index = TABS.indexOf(tab.key);
+  const index = tabKeys.value.indexOf(tab.key);
   if (index === activeIndex.value) return;
   activeIndex.value = index;
   typeFilter.value = 'all';
@@ -461,6 +487,9 @@ const selectType = type => {
   replaceQuery({ type: type === 'all' ? undefined : type });
 };
 
+const openAnalysis = () => analysisDialog.value?.open();
+const analysisStarted = run => analysisProgress.value?.track(run);
+
 const clearConversation = () => {
   conversationFilter.value = null;
   replaceQuery({ conversation: undefined });
@@ -496,6 +525,11 @@ watch(
       teamFilters.value = filters;
   }
 );
+
+// The account (and its modules) can load after the page.
+watch(hasAi, () => {
+  activeIndex.value = tabIndex(route?.query?.tab);
+});
 
 // A conversation resolved (by a person, a macro...), opened or snoozed leaves or
 // enters the lists. Several at once, such as a bulk action, load only once.
@@ -568,7 +602,13 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
           v-if="typeOptions.length"
           class="relative inline-flex items-center h-8 max-w-full min-w-0 gap-1 mb-0 text-sm rounded-lg ps-3 bg-n-alpha-2 text-n-slate-11 hover:bg-n-alpha-3 focus-within:outline focus-within:outline-1 focus-within:outline-n-brand"
         >
-          <span class="shrink-0">{{ t('CRM_ALERTS.FILTER.TYPE') }}</span>
+          <span class="shrink-0">
+            {{
+              isPending
+                ? t('CRM_PENDING_ANALYSIS.FILTER.LABEL')
+                : t('CRM_ALERTS.FILTER.TYPE')
+            }}
+          </span>
           <!-- The global select style draws its own arrow and border; this
                one sits inside the pill, with the chevron icon below. -->
           <select
@@ -604,12 +644,29 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
           type="button"
           @click="clearConversation"
         />
+        <Button
+          v-if="canAnalyze"
+          data-testid="attendance-analyze"
+          :label="t('CRM_PENDING_ANALYSIS.ANALYZE')"
+          icon="i-lucide-sparkles"
+          variant="faded"
+          color="slate"
+          size="sm"
+          type="button"
+          class="shrink-0"
+          @click="openAnalysis"
+        />
         <CaseReminderSettings
           v-if="isAdmin"
           :icon-on-phone="typeOptions.length > 0"
         />
       </div>
     </div>
+    <PendingAnalysisProgress
+      v-if="canAnalyze"
+      ref="analysisProgress"
+      @finished="load({ quiet: true })"
+    />
 
     <!-- Search over every tab, in the server: the tab counts say where the
          matches are. A link to one conversation shows it alone instead. -->
@@ -856,6 +913,11 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
       ref="guidanceDialog"
       @done="refreshAlerts"
       @failed="refreshAlerts"
+    />
+    <PendingAnalysisDialog
+      v-if="canAnalyze"
+      ref="analysisDialog"
+      @started="analysisStarted"
     />
     <GiveBackDirectDialog
       ref="directDialog"

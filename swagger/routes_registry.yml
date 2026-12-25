@@ -79,6 +79,15 @@ internal:
     routes:
       - GET /api/v1/accounts/:account_id/crm/knowledge_learning
       - POST /api/v1/accounts/:account_id/crm/knowledge_learning
+  - reason: 'Análise de pendências da IA: ver a análise de uma conversa e, só para administradores, escolher conversas, estimar o custo, analisar, acompanhar e cancelar; usados só pela aba Pendências do Atendimento, pela barra de seleção e pela conversa.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/conversation_analyses/:id
+      - POST /api/v1/accounts/:account_id/crm/conversation_analyses/:id/analyze
+      - GET /api/v1/accounts/:account_id/crm/conversation_analyses/choices
+      - GET /api/v1/accounts/:account_id/crm/conversation_analyses/estimate
+      - POST /api/v1/accounts/:account_id/crm/conversation_analyses/analyze_many
+      - GET /api/v1/accounts/:account_id/crm/conversation_analyses/progress
+      - POST /api/v1/accounts/:account_id/crm/conversation_analyses/cancel
   - reason: 'Roteador da IA: usado só pela tela Agente de IA > Roteadores.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/ai_routers

@@ -7,6 +7,7 @@ import { findSnoozeTime } from 'dashboard/helper/snoozeHelpers';
 import { emitter } from 'shared/helpers/mitt';
 import { useBulkActions } from 'dashboard/composables/chatlist/useBulkActions.js';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { useAccountModules } from 'dashboard/composables/useAccountModules';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import wootConstants from 'dashboard/constants/globals';
 import {
@@ -24,6 +25,7 @@ import BulkLabelActions from './BulkLabelActions.vue';
 import BulkTeamActions from './BulkTeamActions.vue';
 import BulkMacroActions from './BulkMacroActions.vue';
 import CustomSnoozeModal from 'dashboard/components/CustomSnoozeModal.vue';
+import PendingAnalysisDialog from 'dashboard/routes/dashboard/crm/attendance/PendingAnalysisDialog.vue';
 
 const props = defineProps({
   conversations: {
@@ -104,6 +106,19 @@ const { can, isFeatureFlagEnabled } = usePolicy();
 const isMacrosEnabled = computed(() =>
   isFeatureFlagEnabled(FEATURE_FLAGS.MACROS)
 );
+const currentRole = useMapGetter('getCurrentRole');
+const isAdmin = computed(() => currentRole.value === 'administrator');
+const { isModuleOn } = useAccountModules();
+
+// "Analisar com IA" (administrators): what is left to do in the selected ones.
+// The dialog shows how many and the cost before a yes; nothing is sent to the
+// customers and the conversations stay as they are.
+const canAnalyze = computed(
+  () => isAdmin.value && isModuleOn(FEATURE_FLAGS.AI_AGENTS)
+);
+const analysisDialogRef = ref(null);
+const openAnalysis = () =>
+  analysisDialogRef.value?.open({ ids: props.conversations });
 
 const allConversationsInStore = useMapGetter('getAllConversations');
 const selectedIdSet = useMapGetter('bulkActions/getSelectedConversationIdSet');
@@ -408,6 +423,17 @@ onUnmounted(() => {
             :conversation-count="conversations.length"
             @execute="onExecuteMacro"
           />
+          <NextButton
+            v-if="canAnalyze"
+            v-tooltip="$t('CRM_PENDING_ANALYSIS.ANALYZE')"
+            :aria-label="$t('CRM_PENDING_ANALYSIS.ANALYZE')"
+            data-testid="bulk-ai-analysis"
+            icon="i-lucide-sparkles"
+            slate
+            xs
+            ghost
+            @click="openAnalysis"
+          />
         </div>
       </div>
     </div>
@@ -421,6 +447,7 @@ onUnmounted(() => {
       @choose-time="customSnoozeTime"
     />
   </woot-modal>
+  <PendingAnalysisDialog v-if="canAnalyze" ref="analysisDialogRef" />
   <Dialog
     ref="confirmDialogRef"
     type="alert"
