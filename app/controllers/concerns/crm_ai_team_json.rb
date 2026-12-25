@@ -4,13 +4,36 @@ module CrmAiTeamJson
 
   def ai_team_thread_json(thread, messages: nil)
     json = { id: thread.id, title: thread.title, last_message_at: thread.last_message_at&.to_i, created_at: thread.created_at.to_i }
-    json[:messages] = messages.map { |message| ai_team_message_json(message) } if messages
+    if messages
+      runs = ai_team_learning_runs(messages)
+      json[:messages] = messages.map { |message| ai_team_message_json(message, runs) }
+    end
     json
   end
 
-  def ai_team_message_json(message)
-    { id: message.id, role: message.role, agent_kind: message.agent_kind, content: message.content, actions: message.actions || [],
-      status: message.status, error_code: message.error_code, created_at: message.created_at.to_i }
+  def ai_team_message_json(message, runs = {})
+    { id: message.id, role: message.role, agent_kind: message.agent_kind, content: message.content,
+      actions: ai_team_actions_json(message.actions || [], runs), status: message.status, error_code: message.error_code,
+      created_at: message.created_at.to_i }
+  end
+
+  # A reading of the Curador de conhecimento shows how far it got (read of requested) while it runs.
+  def ai_team_actions_json(actions, runs)
+    actions.map do |action|
+      run = action.is_a?(Hash) && action['type'] == 'learning_run' ? runs[action['run_id']] : nil
+      next action if run.nil?
+
+      action.merge('state' => run.display_status == 'running' ? action['state'] : 'done',
+                   'read' => run.items_processed, 'requested' => run.details.to_h['requested'].to_i)
+    end
+  end
+
+  def ai_team_learning_runs(messages)
+    ids = messages.flat_map { |message| Array(message.actions) }
+                  .filter_map { |action| action['run_id'] if action.is_a?(Hash) && action['type'] == 'learning_run' }
+    return {} if ids.empty?
+
+    CrmAiBackgroundRun.where(id: ids.uniq, account_id: messages.first.account_id).index_by(&:id)
   end
 
   def ai_team_agent_json(agent, account_user)
@@ -23,7 +46,23 @@ module CrmAiTeamJson
       chat: Crm::AiTeam::Catalog.chat?(kind), instructions: Crm::AiTeam::Catalog.instructions?(kind),
       custom_instructions: agent.custom_instructions.to_s, max_instructions: CrmAiTeamAgent::MAX_INSTRUCTIONS,
       permission: Crm::AiTeam::Catalog.permission_label(kind), rules: Crm::AiTeam::Catalog.rules(kind),
-      allowed: Crm::AiTeam::Catalog.allowed?(account_user, kind) }
+      allowed: Crm::AiTeam::Catalog.allowed?(account_user, kind) }.merge(ai_team_learning_json(agent))
+  end
+
+  # The Curador de conhecimento: how often it reads, how much, from what amount a request
+  # asks for a confirmation, what waits for review and its last reading.
+  def ai_team_learning_json(agent)
+    return {} unless agent.curator?
+
+    settings = CrmAiSetting.for(agent.account)
+    { learning: { schedule: settings.learning_columns? ? settings.self_learning_schedule : 'daily',
+                  schedules: CrmAiSetting::LEARNING_SCHEDULES, daily_limit: settings.learning_daily_limit,
+                  max_daily_limit: CrmAiSetting::MAX_LEARNING_DAILY_LIMIT,
+                  confirm_cents: settings.learning_columns? ? settings.self_learning_confirm_cents : 100,
+                  pending: CrmKnowledgeSuggestion.where(account_id: agent.account_id).pending.count,
+                  max_pending: CrmKnowledgeSuggestion::MAX_PENDING,
+                  running: Crm::Ai::SelfLearningRequest.running?(agent.account),
+                  last_run: Crm::Ai::SelfLearningRequest.run_json(Crm::Ai::SelfLearningRequest.latest(agent.account)) } }
   end
 
   def ai_team_schedule_json(schedule)
@@ -63,9 +102,10 @@ module CrmAiTeamJson
 
   # notice: what was done, in words (the Qualificador, the Criador de agentes), for the alert and the log.
   # agent_id / link: the AI agent the Criador de agentes created or changed, and the button that opens it.
+  # run_id: the reading the Curador de conhecimento started.
   def ai_team_result_json(activity)
     result = activity.result.to_h
     { created: result['created'], qualified: result['qualified'], queued: result['queued'], skipped: result['skipped'],
-      notice: result['notice'], agent_id: result['agent_id'], link: result['link'] }.compact.presence
+      notice: result['notice'], agent_id: result['agent_id'], link: result['link'], run_id: result['run_id'] }.compact.presence
   end
 end

@@ -10,6 +10,11 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import AiAuditCriteria from '../../aiAgents/components/AiAuditCriteria.vue';
 import AiAuditSettings from '../../aiAgents/components/AiAuditSettings.vue';
 import AiTeamInstructions from './AiTeamInstructions.vue';
+import AiTeamCuratorAnalyze from './AiTeamCuratorAnalyze.vue';
+import {
+  centsToInput,
+  parseMoneyToCents,
+} from '../../../settings/crmAi/helpers';
 import {
   AGENT_KINDS,
   AUTONOMIES,
@@ -25,12 +30,15 @@ import {
 // (the API puts each saved change in the Registro de atividades); Cancelar
 // drops the changes. The Auditor also has its Critérios e horário here: the
 // criteria are a list with their own buttons, so they save on their own.
+// The Curador de conhecimento has how often it reads, how many conversations
+// a day and from what amount a request asks for a confirmation (saved with
+// Salvar), and "Analisar conversas recentes", with its own button.
 const props = defineProps({
   agent: { type: Object, default: null },
 });
 const emit = defineEmits(['saved', 'setupSaved', 'close']);
 
-const { t, te } = useI18n();
+const { t, te, locale } = useI18n();
 const dialog = ref(null);
 
 const FIELDS = [
@@ -42,18 +50,28 @@ const FIELDS = [
 ];
 const form = reactive({});
 const isSaving = ref(false);
+// "Analisar conversas recentes" reads its estimate each time the dialog opens
+// and stops reading its progress when it closes.
+const isOpen = ref(false);
 
 const kind = computed(() => props.agent?.kind || '');
 const upper = computed(() => keyOf(kind.value, AGENT_KINDS));
 const isAuditor = computed(() => kind.value === 'auditor');
-// The Auditor is for administrators only (the API says so in allowed).
+const isCurator = computed(() => kind.value === 'curator');
+// The Auditor and the Curador are for administrators only (the API says so in allowed).
 const canChange = computed(
-  () => Boolean(props.agent) && (!isAuditor.value || props.agent.allowed)
+  () =>
+    Boolean(props.agent) &&
+    (!(isAuditor.value || isCurator.value) || props.agent.allowed)
 );
+const learning = computed(() => props.agent?.learning || null);
+const hasLearning = computed(() => isCurator.value && Boolean(learning.value));
 const acts = computed(() => Boolean(props.agent?.acts));
 const hasInstructions = computed(() => Boolean(props.agent?.instructions));
 const editable = computed(
-  () => canChange.value && (acts.value || hasInstructions.value)
+  () =>
+    canChange.value &&
+    (acts.value || hasInstructions.value || hasLearning.value)
 );
 const max = computed(() => props.agent?.max_instructions || 2000);
 
@@ -103,6 +121,12 @@ const reset = () => {
     monthly_limit: agent.monthly_limit ?? null,
     business_hours_only: Boolean(agent.business_hours_only),
     custom_instructions: agent.custom_instructions || '',
+    learning_schedule: agent.learning?.schedule || 'daily',
+    learning_daily_limit: agent.learning?.daily_limit ?? 10,
+    learning_confirm: centsToInput(
+      agent.learning?.confirm_cents ?? 100,
+      locale.value
+    ),
   });
 };
 
@@ -126,7 +150,43 @@ const changes = computed(() => {
     fields.filter(differs).map(field => [field, form[field]])
   );
 });
-const isDirty = computed(() => Object.keys(changes.value).length > 0);
+// The Curador: its reading settings, in the names of the API.
+const confirmCents = computed(() => parseMoneyToCents(form.learning_confirm));
+const learningInvalid = computed(() => {
+  if (!hasLearning.value) return false;
+  const limit = Number(form.learning_daily_limit);
+  const cents = confirmCents.value;
+  return (
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > (learning.value.max_daily_limit || 100) ||
+    cents === null ||
+    !Number.isFinite(cents) ||
+    cents < 0
+  );
+});
+const learningChanges = computed(() => {
+  if (!hasLearning.value || learningInvalid.value) return {};
+  const saved = learning.value;
+  return Object.fromEntries(
+    [
+      ['learning_schedule', form.learning_schedule, saved.schedule],
+      [
+        'learning_daily_limit',
+        Number(form.learning_daily_limit),
+        saved.daily_limit,
+      ],
+      ['learning_confirm_cents', confirmCents.value, saved.confirm_cents],
+    ]
+      .filter(([, value, before]) => value !== before)
+      .map(([field, value]) => [field, value])
+  );
+});
+const allChanges = computed(() => ({
+  ...changes.value,
+  ...learningChanges.value,
+}));
+const isDirty = computed(() => Object.keys(allChanges.value).length > 0);
 const tooLong = computed(
   () =>
     hasInstructions.value &&
@@ -169,11 +229,20 @@ const keepEnterInSetup = event => {
 };
 
 const save = async () => {
-  if (!editable.value || !isDirty.value || tooLong.value || isSaving.value)
+  if (
+    !editable.value ||
+    !isDirty.value ||
+    tooLong.value ||
+    learningInvalid.value ||
+    isSaving.value
+  )
     return;
   isSaving.value = true;
   try {
-    const { data } = await AiTeamAgentsAPI.update(kind.value, changes.value);
+    const { data } = await AiTeamAgentsAPI.update(
+      kind.value,
+      allChanges.value
+    );
     emit('saved', data);
     useAlert(t('CRM_AI_TEAM.SETTINGS.SAVED'));
     dialog.value?.close();
@@ -190,6 +259,7 @@ defineExpose({
     reset();
     setup.value = null;
     if (isAuditor.value && canChange.value) loadSetup();
+    isOpen.value = true;
     dialog.value?.open();
   },
   close: () => dialog.value?.close(),
@@ -210,10 +280,13 @@ defineExpose({
         ? t('CRM_AI_TEAM.SETTINGS.CANCEL')
         : t('CRM_AI_TEAM.SETTINGS.CLOSE')
     "
-    :disable-confirm-button="!isDirty || tooLong"
+    :disable-confirm-button="!isDirty || tooLong || learningInvalid"
     :is-loading="isSaving"
     @confirm="save"
-    @close="emit('close')"
+    @close="
+      isOpen = false;
+      emit('close');
+    "
   >
     <div
       v-if="agent"
@@ -315,6 +388,98 @@ defineExpose({
           </label>
         </template>
       </fieldset>
+      <section
+        v-if="hasLearning && canChange"
+        class="flex flex-col min-w-0 gap-4"
+        data-testid="ai-team-curator-setup"
+      >
+        <p
+          v-if="!agent.enabled"
+          class="m-0 p-3 text-sm break-words rounded-lg bg-n-amber-2 text-n-amber-11"
+          data-testid="ai-team-curator-off"
+        >
+          {{ t('CRM_AI_TEAM.CURATOR.OFF') }}
+        </p>
+        <AiTeamCuratorAnalyze v-if="isOpen" :enabled="agent.enabled" />
+        <div class="border-t border-n-weak" aria-hidden="true" />
+        <fieldset class="flex flex-col min-w-0 gap-3 p-0 m-0 border-0">
+          <legend class="mb-1 text-sm font-medium text-n-slate-12">
+            {{ t('CRM_AI_TEAM.CURATOR.SCHEDULE') }}
+          </legend>
+          <label
+            v-for="value in learning.schedules"
+            :key="value"
+            class="flex items-start gap-2 text-sm text-n-slate-12"
+          >
+            <input
+              v-model="form.learning_schedule"
+              type="radio"
+              class="mt-1"
+              name="learning-schedule"
+              :value="value"
+              :data-testid="`ai-team-curator-schedule-${value}`"
+            />
+            <span class="flex flex-col min-w-0 break-words">
+              {{
+                value === 'daily'
+                  ? t('CRM_AI_TEAM.CURATOR.DAILY')
+                  : t('CRM_AI_TEAM.CURATOR.ON_DEMAND')
+              }}
+              <span class="text-xs text-n-slate-11">
+                {{
+                  value === 'daily'
+                    ? t('CRM_AI_TEAM.CURATOR.DAILY_HELP')
+                    : t('CRM_AI_TEAM.CURATOR.ON_DEMAND_HELP')
+                }}
+              </span>
+            </span>
+          </label>
+          <div class="grid grid-cols-1 gap-3 xs:grid-cols-2">
+            <label class="flex flex-col min-w-0 gap-1 text-xs text-n-slate-11">
+              {{ t('CRM_AI_TEAM.CURATOR.DAILY_LIMIT') }}
+              <input
+                v-model.number="form.learning_daily_limit"
+                type="number"
+                min="1"
+                :max="learning.max_daily_limit"
+                class="!mb-0"
+                :disabled="form.learning_schedule !== 'daily'"
+                data-testid="ai-team-curator-daily-limit"
+              />
+            </label>
+            <label class="flex flex-col min-w-0 gap-1 text-xs text-n-slate-11">
+              {{ t('CRM_AI_TEAM.CURATOR.CONFIRM_ABOVE') }}
+              <input
+                v-model="form.learning_confirm"
+                type="text"
+                inputmode="decimal"
+                class="!mb-0"
+                data-testid="ai-team-curator-confirm-cents"
+              />
+            </label>
+          </div>
+          <p
+            v-if="learningInvalid"
+            role="alert"
+            class="m-0 text-xs break-words text-n-ruby-11"
+            data-testid="ai-team-curator-invalid"
+          >
+            {{
+              t('CRM_AI_TEAM.CURATOR.INVALID', {
+                max: learning.max_daily_limit,
+              })
+            }}
+          </p>
+          <p class="m-0 text-xs break-words text-n-slate-11">
+            {{
+              t('CRM_AI_TEAM.CURATOR.PENDING', {
+                count: learning.pending,
+                max: learning.max_pending,
+              })
+            }}
+          </p>
+        </fieldset>
+      </section>
       <AiTeamInstructions
         v-if="hasInstructions"
         v-model="form.custom_instructions"

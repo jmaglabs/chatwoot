@@ -61,6 +61,10 @@
         "NAME": "Treinador",
         "DESCRIPTION": "Lê as conversas e sugere itens para a base de conhecimento e respostas rápidas."
       },
+      "CURATOR": {
+        "NAME": "Curador de conhecimento",
+        "DESCRIPTION": "Lê as conversas, uma vez por dia ou quando você pede, e sugere artigos, notas sobre o contato e fatos da empresa para um administrador aprovar."
+      },
       "BUILDER": {
         "NAME": "Criador de agentes",
         "DESCRIPTION": "Ajuda a criar agentes de IA de atendimento e a ajustar os que já existem. Tudo vira proposta ou rascunho; ativar é sempre de uma pessoa."
@@ -156,6 +160,7 @@
       "CENTRAL_SUPERVISOR": "Responde na Central quando você escolhe o Supervisor, e no Automático quando a pergunta fala da fila, de clientes esperando ou de atrasos.",
       "CENTRAL_ORGANIZER": "Responde na Central quando você escolhe o Organizador, e no Automático quando a pergunta fala de contatos repetidos, cadastros incompletos ou cartões parados.",
       "CENTRAL_TRAINER": "Responde na Central quando você escolhe o Treinador, e no Automático quando a pergunta fala de treinar, base de conhecimento, respostas rápidas ou do que os clientes mais perguntam.",
+      "CENTRAL_CURATOR": "Responde na Central quando você escolhe o Curador, e no Automático quando a pergunta pede para analisar ou aprender com as conversas.",
       "CENTRAL_BUILDER": "Responde na Central quando você escolhe o Criador de agentes, e no Automático quando a pergunta fala em criar ou ajustar um agente de IA ou de atendimento.",
       "DAILY_AUDIT": "Não responde na Central: roda sozinho uma vez por dia e avalia as conversas e ligações do dia com os critérios de um administrador.",
       "READS_ONLY": "Só leitura: responde perguntas e não muda nada.",
@@ -164,10 +169,12 @@
       "TOTALS_ONLY": "Lê só os números da conta (totais), nunca o texto das conversas.",
       "HIDES_DATA": "Mostra frases de clientes só de perguntas repetidas em várias conversas, com números e e-mails escondidos.",
       "AUDITOR_LEARNS": "Um erro de um agente de IA vira sugestão de instrução: a IA só aprende o que um administrador aprovar.",
+      "CURATOR_READS": "Lê só as conversas que mudaram desde a última leitura, inclusive as importadas, uma vez por dia (até o limite diário) ou só quando você pede. Pede confirmação antes de uma leitura acima do valor que você definiu.",
       "ALONE_PROSPECTOR": "Em Só sugere, propõe a lista e uma pessoa cria os leads. Em Age com limite ou Automático, cria os leads sozinho até os limites do dia e do mês.",
       "ALONE_QUALIFIER": "Dá nota e temperatura aos leads. Em Só sugere, uma pessoa aprova antes de salvar; em Age com limite ou Automático, salva sozinho até os limites do dia e do mês.",
       "ALONE_BUILDER": "Criar um agente é sempre uma proposta que uma pessoa aprova, e ele nasce desligado e sem caixas. Ajustes vão só para o rascunho; publicar e ligar são sempre de uma pessoa.",
       "USES_AI": "Usa a IA da conta. As Instruções personalizadas somam a estas regras, sem trocá-las.",
+      "USES_AI_BUDGET": "Usa a IA da conta e o limite mensal de Uso e auditoria da IA: quando o limite acaba, para e continua na próxima vez.",
       "NO_AI": "Não usa a IA: conta e lista direto nos dados da conta.",
       "SERPER": "Busca no Google Maps pela chave Serper.dev da conta, sem usar a IA; empresas que já estão nos contatos ou na Lista de bloqueio ficam de fora.",
       "AUTONOMIES": "Autonomias possíveis: {list}.",
@@ -213,11 +220,63 @@
     "EXAMPLE_SUPERVISOR": "Quem está esperando na fila agora?",
     "EXAMPLE_ORGANIZER": "Tem contatos duplicados ou cartões parados?",
     "EXAMPLE_TRAINER": "O que os clientes mais perguntam?",
+    "EXAMPLE_CURATOR": "Analise as conversas desta semana",
     "EXAMPLE_BUILDER": "Crie um agente de atendimento para tirar dúvidas sobre horários e eventos",
     "CHANGES": {
       "BEFORE": "Antes:",
       "AFTER": "Depois:",
       "EMPTY": "Nada muda."
+    },
+    "CURATOR": {
+      "ANALYZE": "Analisar conversas recentes",
+      "ANALYZE_HELP": "Escolha o período e a caixa. O Curador lê só as conversas com resposta da equipe que mudaram desde a última leitura.",
+      "PERIOD": "Período",
+      "INBOX": "Caixa de entrada",
+      "ALL_INBOXES": "Todas as caixas",
+      "PERIODS": {
+        "DAYS_7": "Últimos 7 dias",
+        "DAYS_30": "Últimos 30 dias",
+        "DAYS_90": "Últimos 90 dias",
+        "DAYS_365": "Último ano",
+        "ALL": "Todo o histórico"
+      },
+      "TO_READ": "Conversas para ler",
+      "CONVERSATIONS": "Nenhuma conversa nova | 1 conversa | {count} conversas",
+      "MORE": "Mais {count} ficam para o próximo pedido.",
+      "COST": "Custo estimado",
+      "PER_CONVERSATION": "Cerca de {amount} por conversa",
+      "PROGRESS": "Lendo as conversas: {read} de {requested}",
+      "DONE": "Leitura concluída",
+      "RUNNING_ALREADY": "Já há uma leitura em andamento. Espere ela terminar.",
+      "NOTHING_NEW": "Nenhuma conversa nova para ler neste período e caixa.",
+      "QUEUE_FULL": "Há sugestões demais esperando revisão. Aprove ou rejeite algumas antes de pedir outra leitura.",
+      "OFF": "O Curador está desligado. Ligue no cartão dele, em Equipe de IA › Agentes, para ler as conversas.",
+      "BLOCKED": {
+        "BUDGET": "O limite mensal de IA acabou. Aumente em Uso e auditoria da IA ou espere o próximo mês.",
+        "DISABLED": "A IA do CRM está pausada.",
+        "PROVIDER": "Falta a API key da IA. Configure em Configurações da IA.",
+        "OTHER": "A IA da conta não pode ser usada agora."
+      },
+      "CONFIRM": "Esta leitura deve custar cerca de {amount}, acima do valor de confirmação ({limit}). Quer continuar?",
+      "CONFIRM_BUDGET": "Esta leitura deve custar cerca de {amount}, e restam {left} no limite do mês. Ela para quando o limite acabar. Quer continuar?",
+      "CONFIRM_NEEDED": "Confirme o custo para começar a leitura.",
+      "CONFIRM_START": "Confirmar e analisar",
+      "CONFIRM_BACK": "Voltar",
+      "STARTED": "Leitura começou. | Leitura de 1 conversa começou. | Leitura de {count} conversas começou.",
+      "SEE_SUGGESTIONS": "Ver sugestões",
+      "ONLY_SUGGESTS": "Só sugere: nada passa a valer sem a aprovação de uma pessoa.",
+      "LOAD_ERROR": "Não foi possível calcular a estimativa.",
+      "SCHEDULE": "Quando ler",
+      "DAILY": "Todo dia",
+      "DAILY_HELP": "Lê sozinho uma vez por dia as conversas que mudaram, até o limite abaixo.",
+      "ON_DEMAND": "Só quando eu pedir",
+      "ON_DEMAND_HELP": "Não lê sozinho: só lê quando você pede aqui ou na Central de IA.",
+      "DAILY_LIMIT": "Conversas por dia",
+      "CONFIRM_ABOVE": "Pedir confirmação acima de (US$)",
+      "INVALID": "Use de 1 a {max} conversas por dia e um valor em US$ válido.",
+      "PENDING": "{count} sugestões esperando revisão (máximo {max}).",
+      "SUMMARY_DAILY": "Todo dia, até {count} conversas",
+      "SUMMARY_ON_DEMAND": "Só quando pedir"
     }
   }
 }

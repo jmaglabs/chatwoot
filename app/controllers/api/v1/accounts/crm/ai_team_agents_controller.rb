@@ -4,6 +4,9 @@
 #
 # The Auditor is the daily audit: its switch is the one of the audit
 # (CrmAiAuditSetting), and only administrators change it, as the audit.
+# The Curador de conhecimento is "Aprender com as conversas": its switch and
+# learning_schedule, learning_daily_limit and learning_confirm_cents are saved
+# in CrmAiSetting (self_learning_*), by administrators.
 # A change of the Instruções personalizadas is logged in the Registro de
 # atividades with the saved text (its version).
 class Api::V1::Accounts::Crm::AiTeamAgentsController < Api::V1::Accounts::Crm::BaseController
@@ -22,7 +25,7 @@ class Api::V1::Accounts::Crm::AiTeamAgentsController < Api::V1::Accounts::Crm::B
     return head :not_found unless CrmAiTeamAgent::KINDS.include?(params[:id])
 
     agent = CrmAiTeamAgent.for(Current.account, params[:id])
-    authorize CrmAiSetting, :update? if agent.auditor?
+    authorize CrmAiSetting, :update? if agent.auditor? || agent.curator?
     return render_error(I18n.t('crm_ai_team.errors.no_instructions')) if instructions_refused?(agent)
 
     save(agent)
@@ -40,15 +43,30 @@ class Api::V1::Accounts::Crm::AiTeamAgentsController < Api::V1::Accounts::Crm::B
     render json: ai_team_agent_json(agent, Current.account_user)
   end
 
-  # The Auditor's switch is the switch of the daily audit (the column follows it).
+  # The Auditor's switch is the switch of the daily audit (the column follows it);
+  # the Curador's is the one of "Aprender com as conversas", with its settings.
   def save_agent(agent)
     CrmAiTeamAgent.transaction do
       agent.save!
       CrmAiAuditSetting.for!(Current.account).update!(enabled: agent.enabled) if agent.auditor? && agent_params.key?(:enabled)
+      save_learning(agent) if agent.curator?
     end
     true
-  rescue ActiveRecord::RecordInvalid
+  rescue ActiveRecord::RecordInvalid => e
+    e.record.errors.each { |error| agent.errors.add(:base, error.message) } unless e.record == agent
     false
+  end
+
+  def save_learning(agent)
+    settings = CrmAiSetting.for(Current.account)
+    settings.self_learning_enabled = agent.enabled if agent_params.key?(:enabled)
+    learning_params.each { |name, value| settings[name] = value }
+    settings.save! if settings.changed? || settings.new_record?
+  end
+
+  def learning_params
+    { self_learning_schedule: params[:learning_schedule], self_learning_daily_limit: params[:learning_daily_limit],
+      self_learning_confirm_cents: params[:learning_confirm_cents] }.compact
   end
 
   def instructions_refused?(agent)

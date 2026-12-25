@@ -14,6 +14,11 @@ module Crm::AiTeam::Router
     ['qualifier', /qualifi[cq]|qualify|enriquec|primeiro contato|first contact|\bnota (do|dos|de) leads?\b|temperatura (do|dos) leads?/i],
     ['supervisor', /\bfila\b|esperando|aguardando|sem resposta|atrasad|distribu|sobrecarreg|\bsla\b/i],
     ['organizer', /duplicad|repetid|incomplet|cadastros?|parad[oa]s?|organiz|limp(ar|eza)|juntar contatos/i],
+    # Reading conversations to learn (Curador de conhecimento): "analise as conversas recentes",
+    # "aprenda com as conversas desta semana", "leia as conversas da caixa Vendas", "curador".
+    ['curator', /\bcurador|\bcurator\b|(?<![[:alpha:]])(aprend[[:alpha:]]*|ler|leia|l[eê]|estud[[:alpha:]]*|learn|read)\s
+                 (com\s|das\s|nas\s|from\s|the\s)?.{0,20}\bconversas?\b|an[aá]lis[[:alpha:]]*\s+(as\s+)?conversas\s+recentes|
+                 novos?\s+conhecimentos?|\banaly[sz]e\s+(the\s+)?recent\s+conversations\b/ix],
     ['trainer', /treina|conhecimento|respostas?\ r[aá]pidas?|n[aã]o\ soube|aprender|\bfaq\b|mais\ perguntam|
                  (perguntas?|d[uú]vidas?)\ (mais\ )?(frequentes|comuns)/ix]
   ].freeze

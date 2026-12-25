@@ -37,11 +37,14 @@
 # rules and never replace them (see #instructions_section).
 #
 # The Auditor runs the daily audit: its switch is the one of the audit
-# (CrmAiAuditSetting#enabled), not the enabled column (see #switched_on?).
+# (CrmAiAuditSetting#enabled), not the enabled column (see #switched_on?). The
+# Curador de conhecimento owns "Aprender com as conversas": its switch is
+# CrmAiSetting#self_learning_enabled, off until an administrator turns it on.
 class CrmAiTeamAgent < ApplicationRecord
   # The order of the screens. Who may ask each one is in Crm::AiTeam::Catalog.
-  KINDS = %w[analyst prospector qualifier supervisor organizer trainer builder auditor].freeze
+  KINDS = %w[analyst prospector qualifier supervisor organizer trainer curator builder auditor].freeze
   AUDITOR = 'auditor'.freeze
+  CURATOR = 'curator'.freeze
   AUTONOMIES = %w[suggest limited auto].freeze
   MAX_DAILY_LIMIT = 1_000
   MAX_MONTHLY_LIMIT = 20_000
@@ -92,9 +95,16 @@ class CrmAiTeamAgent < ApplicationRecord
     kind == AUDITOR
   end
 
-  # On or off: for the Auditor, the switch of the daily audit.
+  def curator?
+    kind == CURATOR
+  end
+
+  # On or off: for the Auditor, the switch of the daily audit; for the Curador, the one of "Aprender com as conversas".
   def switched_on?
-    auditor? ? CrmAiAuditSetting.for(account).enabled? : enabled?
+    return CrmAiAuditSetting.for(account).enabled? if auditor?
+    return CrmAiSetting.for(account).self_learning_enabled? if curator?
+
+    enabled?
   end
 
   private

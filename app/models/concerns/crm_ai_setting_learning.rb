@@ -1,0 +1,45 @@
+# "Aprender com as conversas" in CrmAiSetting (self_learning_*), owned by the
+# Curador de conhecimento of the Equipe de IA: its switch, its schedule, the
+# conversations of the daily run and the estimate above which a request asks for
+# a confirmation (see Crm::Ai::SelfLearning and Crm::Ai::SelfLearningEstimate).
+module CrmAiSettingLearning
+  extend ActiveSupport::Concern
+
+  # The Curador de conhecimento: 'daily' reads once a day; 'on_demand' only when asked.
+  LEARNING_SCHEDULES = %w[daily on_demand].freeze
+  MAX_LEARNING_DAILY_LIMIT = 100
+  MAX_LEARNING_CONFIRM_CENTS = 100_000
+
+  included do
+    validates :self_learning_schedule, inclusion: { in: LEARNING_SCHEDULES, message: ->(*) { error_text(:learning_schedule_invalid) } },
+                                       if: :learning_columns?
+    validates :self_learning_daily_limit,
+              numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: MAX_LEARNING_DAILY_LIMIT,
+                              message: ->(*) { error_text(:learning_daily_limit_invalid, max: MAX_LEARNING_DAILY_LIMIT) } },
+              if: :learning_columns?
+    validates :self_learning_confirm_cents,
+              numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_LEARNING_CONFIRM_CENTS,
+                              message: ->(*) { error_text(:learning_confirm_invalid) } },
+              if: :learning_columns?
+  end
+
+  # The daily run of "Aprender com as conversas" (the Curador de conhecimento on and on "Uma vez por dia").
+  def daily_learning?
+    self_learning_enabled? && !learning_on_demand?
+  end
+
+  # The Curador reads only when an administrator asks.
+  def learning_on_demand?
+    learning_columns? && self_learning_schedule == 'on_demand'
+  end
+
+  # Conversations read by the daily run (10 before the column existed).
+  def learning_daily_limit
+    learning_columns? ? self_learning_daily_limit : 10
+  end
+
+  # Older data migrations save this model before these columns exist.
+  def learning_columns?
+    has_attribute?(:self_learning_schedule)
+  end
+end

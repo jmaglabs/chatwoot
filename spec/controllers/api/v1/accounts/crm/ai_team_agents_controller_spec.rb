@@ -103,6 +103,48 @@ RSpec.describe 'CRM AI team agents API', type: :request do
     end
   end
 
+  describe 'the Curador de conhecimento' do
+    it 'follows "Aprender com as conversas" and shows its pace' do
+      create(:crm_ai_setting, :active, account: account, self_learning_enabled: true)
+      create(:crm_knowledge_suggestion, account: account)
+
+      get path, headers: admin.create_new_auth_token
+
+      curator = response.parsed_body['payload'].find { |row| row['kind'] == 'curator' }
+      expect(curator).to include('enabled' => true, 'allowed' => true, 'acts' => false)
+      expect(curator['learning']).to include('schedule' => 'daily', 'daily_limit' => 10, 'confirm_cents' => 100, 'pending' => 1,
+                                             'max_pending' => CrmKnowledgeSuggestion::MAX_PENDING, 'running' => false)
+    end
+
+    it 'switches the learning and saves its pace, keeping the pending suggestions' do
+      setting = create(:crm_ai_setting, :active, account: account)
+      suggestion = create(:crm_knowledge_suggestion, account: account)
+
+      patch "#{path}/curator", params: { enabled: true, learning_schedule: 'on_demand', learning_daily_limit: 25,
+                                         learning_confirm_cents: 250 },
+                               headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(setting.reload).to have_attributes(self_learning_enabled: true, self_learning_schedule: 'on_demand',
+                                                self_learning_daily_limit: 25, self_learning_confirm_cents: 250)
+
+      patch "#{path}/curator", params: { enabled: false }, headers: admin.create_new_auth_token, as: :json
+      expect(setting.reload.self_learning_enabled).to be(false)
+      expect(suggestion.reload.status).to eq('pending')
+
+      patch "#{path}/curator", params: { learning_daily_limit: 0 }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(setting.reload.self_learning_daily_limit).to eq(25)
+    end
+
+    it 'is changed by administrators only' do
+      patch "#{path}/curator", params: { enabled: true }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(CrmAiSetting.find_by(account: account)&.self_learning_enabled).to be_falsey
+    end
+  end
+
   describe 'custom instructions' do
     it 'saves them, logs each version and goes back to the default' do
       patch "#{path}/analyst", params: { custom_instructions: 'Compare sempre com a semana passada.' },

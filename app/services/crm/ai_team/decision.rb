@@ -20,7 +20,8 @@ class Crm::AiTeam::Decision
       Crm::AiTeam::Prospector::Leads.new(activity.account, query: activity.payload['query'], leads: activity.payload['leads']).create
     },
     'qualifier' => ->(activity, user) { Crm::AiTeam::Qualifier::Approval.run(activity, user) },
-    'builder' => ->(activity, user) { Crm::AiTeam::Builder::Approval.run(activity, user) }
+    'builder' => ->(activity, user) { Crm::AiTeam::Builder::Approval.run(activity, user) },
+    'curator' => ->(activity, user) { Crm::AiTeam::Curator::Approval.run(activity, user) }
   }.freeze
 
   def initialize(activity, account_user)
@@ -57,7 +58,7 @@ class Crm::AiTeam::Decision
   end
 
   def agent_allowed?(kind)
-    return false unless Crm::AiTeam::Catalog.allowed?(@account_user, kind) && CrmAiTeamAgent.for(@activity.account, kind).enabled?
+    return false unless Crm::AiTeam::Catalog.allowed?(@account_user, kind) && CrmAiTeamAgent.for(@activity.account, kind).switched_on?
 
     !first_contact? || Crm::AiTeam::Qualifier::FirstContact.allowed?(@account_user)
   end

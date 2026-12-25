@@ -18,6 +18,15 @@ RSpec.describe 'CRM self-learning queue API', type: :request do
     expect(response.parsed_body['meta']).to include('self_learning_enabled' => false, 'ai_blocked' => 'provider_missing')
   end
 
+  it 'names the contact of a note by its phone when its name is a raw WhatsApp id' do
+    contact = create(:contact, account: account, name: '5521999990000@c.us', phone_number: nil)
+    create(:crm_knowledge_suggestion, :contact_memory, account: account, contact: contact)
+
+    get path, headers: admin.create_new_auth_token
+
+    expect(response.parsed_body['payload'].pluck('contact_name')).to include('(21) 99999-0000')
+  end
+
   it 'approves with the edited text and moves it to the history' do
     post "#{path}/#{suggestion.id}/approve", params: { content: 'Até 30 dias com a nota.' }, headers: admin.create_new_auth_token, as: :json
 

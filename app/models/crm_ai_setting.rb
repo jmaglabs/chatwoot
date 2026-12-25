@@ -22,7 +22,10 @@
 #  openrouter_api_key_updated_at :datetime
 #  provider                :string(20)
 #  self_learning_checked_until :datetime
+#  self_learning_confirm_cents :integer      default(100), not null
+#  self_learning_daily_limit :integer        default(10), not null
 #  self_learning_enabled   :boolean          default(FALSE), not null
+#  self_learning_schedule  :string(20)       default("daily"), not null
 #  threshold_alerted_at    :datetime
 #  web_search_allowed      :boolean          default(TRUE), not null
 #  web_search_default      :boolean          default(FALSE), not null
@@ -49,10 +52,16 @@
 #   turns it off for every agent; web_search_default is what an agent on "Usar padrão da conta"
 #   does; the provider and the fallback are used in this order.
 #
+# self_learning_*: "Aprender com as conversas", owned by the Curador de conhecimento
+# of the Equipe de IA (its switch, its schedule, the conversations of the daily run and
+# the estimate above which a request asks for a confirmation; see Crm::Ai::SelfLearning).
+#
 # provider, model, api_key* and api_base_url kept the only key of the account before
 # CrmAiProviderKey, which still writes them so the previous image works after a rollback.
 # Nothing reads them to make a call.
 class CrmAiSetting < ApplicationRecord
+  include CrmAiSettingLearning
+
   # US dollar cents.
   MAX_BUDGET_CENTS = 100_000_000
   MIN_API_KEY_LENGTH = 12
