@@ -30,11 +30,16 @@ import {
 // (the API puts each saved change in the Registro de atividades); Cancelar
 // drops the changes. The Auditor also has its Critérios e horário here: the
 // criteria are a list with their own buttons, so they save on their own.
-// The Curador de conhecimento has how often it reads, how many conversations
-// a day and from what amount a request asks for a confirmation (saved with
-// Salvar), and "Analisar conversas recentes", with its own button.
+// The Curador e Auditor (the Curador, with the Auditor as its partner) has
+// two parts. Aprender: how often it reads, how many conversations a day (for
+// both parts) and from what amount a request asks for a confirmation, its
+// instructions and "Analisar conversas", with its own button. Avaliar: the
+// instructions of the Auditor and its Critérios e horário. Salvar sends the
+// changes of each agent to its own row.
 const props = defineProps({
   agent: { type: Object, default: null },
+  // The agent shown inside this one (the Auditor in the Curador), or null.
+  partner: { type: Object, default: null },
 });
 const emit = defineEmits(['saved', 'setupSaved', 'close']);
 
@@ -63,6 +68,14 @@ const canChange = computed(
   () =>
     Boolean(props.agent) &&
     (!(isAuditor.value || isCurator.value) || props.agent.allowed)
+);
+const hasPartner = computed(() => isCurator.value && Boolean(props.partner));
+const partnerInstructions = computed(
+  () => hasPartner.value && Boolean(props.partner.instructions)
+);
+// The Critérios e horário of the audit: the Auditor's, or the Avaliar part.
+const showsSetup = computed(
+  () => (isAuditor.value || hasPartner.value) && canChange.value
 );
 const learning = computed(() => props.agent?.learning || null);
 const hasLearning = computed(() => isCurator.value && Boolean(learning.value));
@@ -121,6 +134,7 @@ const reset = () => {
     monthly_limit: agent.monthly_limit ?? null,
     business_hours_only: Boolean(agent.business_hours_only),
     custom_instructions: agent.custom_instructions || '',
+    partner_instructions: props.partner?.custom_instructions || '',
     learning_schedule: agent.learning?.schedule || 'daily',
     learning_daily_limit: agent.learning?.daily_limit ?? 10,
     learning_confirm: centsToInput(
@@ -159,7 +173,7 @@ const learningInvalid = computed(() => {
   return (
     !Number.isInteger(limit) ||
     limit < 1 ||
-    limit > (learning.value.max_daily_limit || 100) ||
+    limit > (learning.value.max_daily_limit || 200) ||
     cents === null ||
     !Number.isFinite(cents) ||
     cents < 0
@@ -186,11 +200,26 @@ const allChanges = computed(() => ({
   ...changes.value,
   ...learningChanges.value,
 }));
-const isDirty = computed(() => Object.keys(allChanges.value).length > 0);
+// The instructions of the Avaliar part, saved on the Auditor.
+const partnerText = computed(() =>
+  String(form.partner_instructions || '').trim()
+);
+const partnerChanged = computed(
+  () =>
+    partnerInstructions.value &&
+    partnerText.value !== (props.partner.custom_instructions || '')
+);
+const partnerMax = computed(() => props.partner?.max_instructions || 2000);
+const isDirty = computed(
+  () => Object.keys(allChanges.value).length > 0 || partnerChanged.value
+);
+const longer = (text, limit) =>
+  Array.from(String(text || '').trim()).length > limit;
 const tooLong = computed(
   () =>
-    hasInstructions.value &&
-    Array.from(String(form.custom_instructions || '').trim()).length > max.value
+    (hasInstructions.value && longer(form.custom_instructions, max.value)) ||
+    (partnerInstructions.value &&
+      longer(form.partner_instructions, partnerMax.value))
 );
 
 const limitValue = value => {
@@ -239,8 +268,19 @@ const save = async () => {
     return;
   isSaving.value = true;
   try {
-    const { data } = await AiTeamAgentsAPI.update(kind.value, allChanges.value);
-    emit('saved', data);
+    if (Object.keys(allChanges.value).length) {
+      const { data } = await AiTeamAgentsAPI.update(
+        kind.value,
+        allChanges.value
+      );
+      emit('saved', data);
+    }
+    if (partnerChanged.value) {
+      const { data } = await AiTeamAgentsAPI.update(props.partner.kind, {
+        custom_instructions: partnerText.value,
+      });
+      emit('saved', data);
+    }
     useAlert(t('CRM_AI_TEAM.SETTINGS.SAVED'));
     dialog.value?.close();
   } catch (error) {
@@ -255,7 +295,7 @@ defineExpose({
   open: () => {
     reset();
     setup.value = null;
-    if (isAuditor.value && canChange.value) loadSetup();
+    if (showsSetup.value) loadSetup();
     isOpen.value = true;
     dialog.value?.open();
   },
@@ -266,7 +306,7 @@ defineExpose({
 <template>
   <Dialog
     ref="dialog"
-    :width="isAuditor ? '3xl' : '2xl'"
+    :width="isAuditor || hasPartner ? '3xl' : '2xl'"
     overflow-y-auto
     :title="name"
     :description="description"
@@ -390,6 +430,18 @@ defineExpose({
         class="flex flex-col min-w-0 gap-4"
         data-testid="ai-team-curator-setup"
       >
+        <div
+          v-if="hasPartner"
+          class="flex flex-col gap-1"
+          data-testid="ai-team-learn"
+        >
+          <h4 class="m-0 text-sm font-medium text-n-slate-12">
+            {{ t('CRM_AI_TEAM.CURATOR.LEARN') }}
+          </h4>
+          <p class="m-0 text-xs break-words text-n-slate-11">
+            {{ t('CRM_AI_TEAM.CURATOR.LEARN_HELP') }}
+          </p>
+        </div>
         <p
           v-if="!agent.enabled"
           class="m-0 p-3 text-sm break-words rounded-lg bg-n-amber-2 text-n-amber-11"
@@ -443,6 +495,9 @@ defineExpose({
                 :disabled="form.learning_schedule !== 'daily'"
                 data-testid="ai-team-curator-daily-limit"
               />
+              <span v-if="hasPartner" class="break-words">
+                {{ t('CRM_AI_TEAM.CURATOR.DAILY_SHARED') }}
+              </span>
             </label>
             <label class="flex flex-col min-w-0 gap-1 text-xs text-n-slate-11">
               {{ t('CRM_AI_TEAM.CURATOR.CONFIRM_ABOVE') }}
@@ -483,6 +538,7 @@ defineExpose({
         :kind="agent.kind"
         :max="max"
         :disabled="!canChange"
+        :label="hasPartner ? t('CRM_AI_TEAM.CURATOR.LEARN_INSTRUCTIONS') : ''"
       />
       <p
         v-else
@@ -492,12 +548,36 @@ defineExpose({
         {{ t('CRM_AI_TEAM.SETTINGS.INSTRUCTIONS_FIXED') }}
       </p>
       <section
-        v-if="isAuditor && canChange"
+        v-if="showsSetup"
         class="flex flex-col min-w-0 gap-4 pt-5 border-t border-n-weak"
         data-testid="ai-team-auditor-setup"
         @keydown.enter="keepEnterInSetup"
         @submit.stop
       >
+        <template v-if="hasPartner">
+          <div class="flex flex-col gap-1" data-testid="ai-team-evaluate">
+            <h4 class="m-0 text-sm font-medium text-n-slate-12">
+              {{ t('CRM_AI_TEAM.CURATOR.EVALUATE') }}
+            </h4>
+            <p class="m-0 text-xs break-words text-n-slate-11">
+              {{ t('CRM_AI_TEAM.CURATOR.EVALUATE_HELP') }}
+            </p>
+          </div>
+          <p
+            v-if="!partner.enabled"
+            class="m-0 p-3 text-sm break-words rounded-lg bg-n-amber-2 text-n-amber-11"
+            data-testid="ai-team-evaluate-off"
+          >
+            {{ t('CRM_AI_TEAM.CURATOR.EVALUATE_OFF') }}
+          </p>
+          <AiTeamInstructions
+            v-if="partnerInstructions"
+            v-model="form.partner_instructions"
+            :kind="partner.kind"
+            :max="partnerMax"
+            :label="t('CRM_AI_TEAM.CURATOR.EVALUATE_INSTRUCTIONS')"
+          />
+        </template>
         <div class="flex flex-col gap-1">
           <h4 class="m-0 text-sm font-medium text-n-slate-12">
             {{ t('CRM_AI_TEAM.SETTINGS.AUDITOR_SETUP') }}
@@ -523,7 +603,11 @@ defineExpose({
         </div>
         <template v-else>
           <AiAuditCriteria :criteria="setup.criteria" @changed="loadSetup" />
-          <AiAuditSettings :data="setup" @saved="onSetupSaved" />
+          <AiAuditSettings
+            :data="setup"
+            :daily-limit="hasPartner ? learning?.daily_limit || null : null"
+            @saved="onSetupSaved"
+          />
         </template>
       </section>
     </div>

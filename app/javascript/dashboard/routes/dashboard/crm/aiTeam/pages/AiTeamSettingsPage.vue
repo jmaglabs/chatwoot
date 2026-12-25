@@ -22,13 +22,14 @@ import {
 // Instruções personalizadas, and "Ver detalhes e editar", which opens the
 // agent's dialog: everything else is edited there and waits for Salvar.
 // Agents that are not in this version show as "Em breve".
-// The Auditor's switch is the daily audit's; its dialog has the criteria and
-// the schedule too (?configurar=auditor, so the old "Configurar auditoria"
-// links open it). Only administrators change it.
-// The Curador de conhecimento is "Aprender com as conversas": its switch,
-// how often it reads and "Analisar conversas recentes" (also a button on its
-// card) are in its dialog (?configurar=curator, the link of the suggestions of
-// the Base de conhecimento). Only administrators change it too.
+// The Curador e Auditor is one card for two agents of the API: the Curador
+// (Aprender: knowledge suggestions) and the Auditor (Avaliar: the daily
+// audit), which says merged_into: 'curator'. One reading of a conversation
+// does both. The card has a switch for each part, how often it reads and
+// "Analisar conversas"; its dialog (?configurar=curator, and
+// ?configurar=auditor for the old "Configurar auditoria" links) has the
+// settings, the criteria and the instructions of each part. Only
+// administrators change them.
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -39,11 +40,18 @@ const isLoading = ref(true);
 const hasError = ref(false);
 const saving = ref('');
 
+// The agents shown inside the card of another one have no card.
 const sorted = computed(() =>
   AGENT_KINDS.map(kind =>
     agents.value.find(agent => agent.kind === kind)
-  ).filter(Boolean)
+  ).filter(agent => agent && !agent.merged_into)
 );
+// The agent shown inside this card (the Auditor in the Curador's), or null.
+const partnerOf = agent =>
+  agents.value.find(item => item.merged_into === agent?.kind) || null;
+// The card that shows an agent: its own or the one it is merged into.
+const hostKind = kind =>
+  agents.value.find(agent => agent.kind === kind)?.merged_into || kind;
 
 const upper = kind => keyOf(kind, AGENT_KINDS);
 // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
@@ -73,6 +81,16 @@ const autonomySummary = agent => {
     ? t('CRM_AI_TEAM.SETTINGS.SUGGEST')
     : t('CRM_AI_TEAM.SETTINGS.SUMMARY.READ_ONLY');
 };
+// The two parts of the Curador e Auditor, on its card.
+const partLabel = agent =>
+  isAuditor(agent)
+    ? t('CRM_AI_TEAM.CURATOR.EVALUATE')
+    : t('CRM_AI_TEAM.CURATOR.LEARN');
+const partSwitchLabel = agent =>
+  isAuditor(agent)
+    ? t('CRM_AI_TEAM.CURATOR.EVALUATE_SWITCH')
+    : t('CRM_AI_TEAM.CURATOR.LEARN_SWITCH');
+
 const instructionsSummary = agent => {
   // The Curador: how often it reads instead of its (fixed) instructions.
   if (isCurator(agent) && agent.learning) {
@@ -132,8 +150,9 @@ const isOpen = ref(false);
 const currentAgent = computed(() =>
   agents.value.find(agent => agent.kind === current.value)
 );
+const currentPartner = computed(() => partnerOf(currentAgent.value));
 const openDialog = async kind => {
-  current.value = kind;
+  current.value = hostKind(kind);
   await nextTick();
   isOpen.value = true;
   dialog.value?.open();
@@ -149,7 +168,7 @@ const configured = computed(() =>
 // The Auditor and the Curador of an administrator open through the address.
 const openAgent = agent => {
   if (opensByAddress(agent) && agent.allowed) {
-    if (configuring.value !== agent.kind) {
+    if (hostKind(configuring.value) !== agent.kind) {
       router.push({ query: { ...route.query, configurar: agent.kind } });
     }
     return;
@@ -170,7 +189,7 @@ watch(
 // the switch, a reading the last run).
 const onClosed = () => {
   isOpen.value = false;
-  if (SETUP_QUERIES.includes(current.value)) {
+  if (SETUP_QUERIES.includes(current.value) || currentPartner.value) {
     if (configuring.value) {
       router.replace({ query: { ...route.query, configurar: undefined } });
     }
@@ -230,7 +249,7 @@ onMounted(load);
             </p>
           </div>
           <Switch
-            v-if="agent.available"
+            v-if="agent.available && !partnerOf(agent)"
             :model-value="agent.enabled"
             :disabled="saving === agent.kind || !canChange(agent)"
             :aria-label="
@@ -241,6 +260,28 @@ onMounted(load);
           />
         </div>
         <template v-if="agent.available">
+          <ul
+            v-if="partnerOf(agent)"
+            class="flex flex-wrap min-w-0 gap-x-6 gap-y-2 p-0 m-0 list-none"
+            :data-testid="`ai-team-parts-${agent.kind}`"
+          >
+            <li
+              v-for="part in [agent, partnerOf(agent)]"
+              :key="part.kind"
+              class="flex items-center min-w-0 gap-2"
+              :data-testid="`ai-team-part-${part.kind}`"
+            >
+              <Switch
+                :model-value="part.enabled"
+                :disabled="saving === part.kind || !canChange(part)"
+                :aria-label="partSwitchLabel(part)"
+                @update:model-value="toggle(part)"
+              />
+              <span class="text-sm break-words text-n-slate-12">
+                {{ partLabel(part) }}
+              </span>
+            </li>
+          </ul>
           <ul
             class="flex flex-wrap min-w-0 gap-2 p-0 m-0 list-none"
             :data-testid="`ai-team-summary-${agent.kind}`"
@@ -292,6 +333,7 @@ onMounted(load);
     <AiTeamAgentDialog
       ref="dialog"
       :agent="currentAgent"
+      :partner="currentPartner"
       @saved="replace"
       @setup-saved="load({ quiet: true })"
       @close="onClosed"

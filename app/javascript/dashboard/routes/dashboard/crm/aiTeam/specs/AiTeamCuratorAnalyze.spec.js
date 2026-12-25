@@ -81,6 +81,21 @@ describe('AiTeamCuratorAnalyze', () => {
     });
   });
 
+  it('says when the same reading also rates the service', async () => {
+    const wrapper = await mountAnalyze();
+    expect(
+      wrapper.find('[data-testid="ai-team-curator-audits"]').exists()
+    ).toBe(false);
+
+    CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
+      data: estimate({ audits: true }),
+    });
+    const rating = await mountAnalyze();
+    expect(
+      rating.get('[data-testid="ai-team-curator-audits"]').text()
+    ).toContain('Inclui as notas do atendimento');
+  });
+
   it('reads the estimate again for another period and inbox', async () => {
     const wrapper = await mountAnalyze();
     await wrapper.get('[data-testid="ai-team-curator-period"]').setValue('30');
@@ -157,7 +172,7 @@ describe('AiTeamCuratorAnalyze', () => {
     expect(startButton(wrapper).attributes('disabled')).toBeDefined();
     expect(
       wrapper.get('[data-testid="ai-team-curator-reason"]').text()
-    ).toContain('O Curador está desligado');
+    ).toContain('A parte Aprender está desligada');
 
     CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
       data: estimate({ count: 0, available: 0 }),

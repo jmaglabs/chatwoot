@@ -18,7 +18,12 @@ RSpec.describe Crm::AiTeam::Catalog do
     expect(described_class.chat?('auditor')).to be(false)
     expect(described_class.chat?('analyst')).to be(true)
     expect(described_class.allowed?(account_user(agent), 'auditor')).to be(false)
-    expect(CrmAiTeamAgent::KINDS.select { |kind| described_class.instructions?(kind) }).to eq(%w[analyst qualifier builder auditor])
+    expect(CrmAiTeamAgent::KINDS.select { |kind| described_class.instructions?(kind) }).to eq(%w[analyst qualifier curator builder auditor])
+  end
+
+  it 'shows the Auditor inside the card of the Curador (Curador e Auditor)' do
+    expect(described_class.merged_into('auditor')).to eq('curator')
+    expect(CrmAiTeamAgent::KINDS.filter_map { |kind| described_class.merged_into(kind) }).to eq(%w[curator])
   end
 
   it 'marks the Supervisor, the Organizador, the Treinador and the Curador as suggest-only' do
@@ -92,7 +97,7 @@ RSpec.describe Crm::AiTeam::Catalog do
         'supervisor' => %w[central_supervisor suggests_only no_ai never_sends who],
         'organizer' => %w[central_organizer suggests_only no_ai never_sends who],
         'trainer' => %w[central_trainer suggests_only hides_data no_ai never_sends who],
-        'curator' => %w[central_curator suggests_only curator_reads uses_ai_budget never_sends who],
+        'curator' => %w[central_curator suggests_only curator_reads curator_audits auditor_learns uses_ai_budget never_sends who],
         'builder' => %w[central_builder alone_builder uses_ai autonomies never_builder who],
         'auditor' => %w[daily_audit rates_only auditor_learns uses_ai never_sends admins_only]
       )
@@ -101,9 +106,9 @@ RSpec.describe Crm::AiTeam::Catalog do
     it 'follows the flags: autonomy only for the ones that act, the AI only with instructions' do
       CrmAiTeamAgent::KINDS.each do |kind|
         rules = described_class.rules(kind)
-        expect(rules.size).to be_between(3, 6)
+        expect(rules.size).to be_between(3, 8)
         expect(rules.include?('autonomies')).to eq(described_class.info(kind)[:acts])
-        expect(rules.include?('uses_ai')).to eq(described_class.instructions?(kind))
+        expect(rules.intersect?(%w[uses_ai uses_ai_budget])).to eq(described_class.instructions?(kind))
         expect(rules.include?('who')).to eq(described_class.chat?(kind))
       end
     end

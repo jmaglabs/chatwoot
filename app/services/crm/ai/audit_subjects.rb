@@ -11,7 +11,9 @@
 #
 # only: conversation ids an administrator picked (Auditoria da IA > Conversas):
 # just those conversations, whatever the inboxes and the audience chosen for
-# the daily audit, and no calls.
+# the daily audit, and no calls. With follow_setting (a reading of the Curador
+# e Auditor that also rates, see Crm::Ai::AuditPart), only those conversations
+# but still in the chosen inboxes and audience.
 class Crm::Ai::AuditSubjects
   Subject = Struct.new(:record, :channel, :handled_by, :agent_id, :crm_ai_agent, :conversation, :lines, :call_data,
                        keyword_init: true)
@@ -23,11 +25,12 @@ class Crm::Ai::AuditSubjects
   MAX_CONVERSATIONS = 500
   MAX_CALLS = 200
 
-  def initialize(account, setting, date, only: nil)
+  def initialize(account, setting, date, only: nil, follow_setting: false)
     @account = account
     @setting = setting
     @date = date
     @only = only
+    @follow_setting = follow_setting
   end
 
   def range
@@ -39,7 +42,7 @@ class Crm::Ai::AuditSubjects
     scope = @account.conversations.where(id: day_replies.select(:conversation_id))
                     .where.not(id: reviewed_ids(Conversation.name))
     scope = scope.where(id: @only) if @only
-    scope = scope.where(inbox_id: @setting.inbox_ids) if @only.nil? && @setting.inbox_ids.present?
+    scope = scope.where(inbox_id: @setting.inbox_ids) if !picked? && @setting.inbox_ids.present?
     scope.reorder(:id).limit(MAX_CONVERSATIONS).each.lazy.filter_map { |conversation| conversation_subject(conversation) }
   end
 
@@ -50,6 +53,11 @@ class Crm::Ai::AuditSubjects
   end
 
   private
+
+  # Conversations an administrator picked, whatever the inboxes and the audience.
+  def picked?
+    !@only.nil? && !@follow_setting
+  end
 
   def day_replies
     Message.where(account_id: @account.id, message_type: :outgoing, private: false, created_at: range,
@@ -70,14 +78,14 @@ class Crm::Ai::AuditSubjects
   end
 
   def human_subject(conversation, messages, human)
-    return unless @only || @setting.rates_humans?
+    return unless picked? || @setting.rates_humans?
 
     Subject.new(record: conversation, channel: 'conversation', handled_by: 'human', agent_id: human.sender_id,
                 conversation: conversation, lines: lines(messages))
   end
 
   def ai_subject(conversation, messages, replies)
-    return unless @only || @setting.rates_ai?
+    return unless picked? || @setting.rates_ai?
 
     bot = replies.find { |message| message.sender_type == 'AgentBot' }
     agent = bot && CrmAiAgent.find_by(account_id: @account.id, agent_bot_id: bot.sender_id)
