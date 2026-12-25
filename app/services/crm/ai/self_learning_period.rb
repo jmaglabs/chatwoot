@@ -12,7 +12,6 @@ class Crm::Ai::SelfLearningPeriod
   def initialize(run)
     @run = run
     @account = run.account
-    @details = run.details
     @more = false
   end
 
@@ -32,6 +31,12 @@ class Crm::Ai::SelfLearningPeriod
 
   private
 
+  # Always from the run: save! replaces the Hash, and a copy kept here would lose
+  # the cursor from the second conversation on.
+  def details
+    @run.details
+  end
+
   # false: the reading stops here.
   def read(conversation)
     return stop('cost_cap') if over_cap?
@@ -45,8 +50,8 @@ class Crm::Ai::SelfLearningPeriod
     else
       @run.add_detail(:skipped)
     end
-    @details['cursor_at'] = conversation.last_activity_at.iso8601(6)
-    @details['cursor_id'] = conversation.id
+    details['cursor_at'] = conversation.last_activity_at.iso8601(6)
+    details['cursor_id'] = conversation.id
     # Saved as it goes, so the card shows the progress and a cut loses nothing.
     @run.save!
   end
@@ -57,16 +62,16 @@ class Crm::Ai::SelfLearningPeriod
   end
 
   def left
-    @details['requested'].to_i - @run.items_processed - @details['skipped'].to_i
+    details['requested'].to_i - @run.items_processed - details['skipped'].to_i
   end
 
   def over_cap?
-    cap = @details['cap_cents'].to_f
+    cap = details['cap_cents'].to_f
     cap.positive? && @run.usages.sum(:cost_cents).to_f >= cap
   end
 
   def cursor
-    [Time.zone.parse(@details['cursor_at']), @details['cursor_id']] if @details['cursor_at']
+    [Time.zone.parse(details['cursor_at']), details['cursor_id']] if details['cursor_at']
   end
 
   def learning
@@ -74,11 +79,11 @@ class Crm::Ai::SelfLearningPeriod
   end
 
   def targets
-    Crm::Ai::SelfLearningTargets.new(@account, range: range, inbox_id: @details['inbox_id'])
+    Crm::Ai::SelfLearningTargets.new(@account, range: range, inbox_id: details['inbox_id'])
   end
 
   def range
-    since = @details['since'] && Time.zone.parse(@details['since'])
-    Range.new(since, Time.zone.parse(@details['until']), @details['exclude_end'].present?)
+    since = details['since'] && Time.zone.parse(details['since'])
+    Range.new(since, Time.zone.parse(details['until']), details['exclude_end'].present?)
   end
 end

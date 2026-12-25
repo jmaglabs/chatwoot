@@ -329,6 +329,26 @@ describe('AiTeamCuratorAnalyze', () => {
     wrapper.unmount();
   });
 
+  it('keeps reading the progress after a check that failed', async () => {
+    vi.useFakeTimers();
+    const lastRun = { id: 5, status: 'running', read: 4, requested: 12 };
+    CrmKnowledgeLearningAPI.estimate
+      .mockResolvedValueOnce({
+        data: estimate({ running: true, last_run: lastRun }),
+      })
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce({
+        data: estimate({ running: true, last_run: { ...lastRun, read: 9 } }),
+      });
+    const wrapper = await mountAnalyze();
+
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(wrapper.text()).toContain('Lendo as conversas: 4 de 12');
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(wrapper.text()).toContain('Lendo as conversas: 9 de 12');
+    wrapper.unmount();
+  });
+
   it('says why the API refused the reading', async () => {
     CrmKnowledgeLearningAPI.start.mockRejectedValue({
       response: { status: 409, data: { error: 'running' } },

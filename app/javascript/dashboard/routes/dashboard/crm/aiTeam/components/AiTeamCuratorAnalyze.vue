@@ -181,7 +181,10 @@ const load = async ({ quiet = false } = {}) => {
     if (payload.running)
       timer = setTimeout(() => load({ quiet: true }), POLL_MS);
   } catch (error) {
-    if (request === lastLoad && !quiet) hasError.value = true;
+    if (request !== lastLoad) return;
+    // One failed progress check must not leave the card on "reading" forever.
+    if (quiet) timer = setTimeout(() => load({ quiet: true }), POLL_MS);
+    else hasError.value = true;
   } finally {
     if (request === lastLoad) isLoading.value = false;
   }

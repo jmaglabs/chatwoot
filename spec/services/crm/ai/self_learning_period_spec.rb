@@ -142,6 +142,23 @@ RSpec.describe Crm::Ai::SelfLearningPeriod do
     expect(client).to have_received(:chat).twice
   end
 
+  it 'tries each conversation once when the AI fails in the middle of a batch' do
+    stub_const("#{job}::BATCH", 3)
+    conversations = Array.new(7) { |index| learning_conversation(account, at: (index + 1).days.ago, inbox: inbox) }
+    allow(client).to receive(:chat).and_return(answer, Crm::Ai::Result.failure(:timeout, usage: nil), answer)
+    run = ask
+
+    [2, 5].each do |last|
+      job.perform_now(run.id, 1)
+      expect(run.reload.details['cursor_id']).to eq(conversations[last].id)
+    end
+    read_all(run)
+
+    expect(client).to have_received(:chat).exactly(7).times
+    expect(run).to have_attributes(status: 'ok', items_processed: 6, details: include('skipped' => 1))
+    expect(read_ids).to match_array(conversations.map(&:id) - [conversations[1].id])
+  end
+
   it 'stops by itself when it spent 30% more than the estimate' do
     allow(Crm::Ai::Pricing).to receive(:cost_cents).and_return(1)
     10.times { |index| learning_conversation(account, at: (index + 1).hours.ago, inbox: inbox) }
