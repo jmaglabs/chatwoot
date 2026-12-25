@@ -93,6 +93,7 @@ export const CONVERSATION_ROUTES = [
   'conversation_through_mentions',
   'conversation_through_unattended',
   'conversation_through_whatsapp_window',
+  'conversation_through_waiting',
   'conversation_through_groups',
   'conversation_through_participating',
   'call_conversation',

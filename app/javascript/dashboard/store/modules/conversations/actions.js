@@ -12,6 +12,7 @@ import {
   isOnParticipatingView,
   isOnUnattendedView,
   isOnWhatsappWindowView,
+  isOnWaitingView,
   isOnFoldersView,
 } from './helpers/actionHelpers';
 import messageReadActions from './actions/messageReadActions';
@@ -559,6 +560,7 @@ const actions = {
       !isOnParticipatingView(rootState) &&
       !isOnUnattendedView(rootState) &&
       !isOnWhatsappWindowView(rootState) &&
+      !isOnWaitingView(rootState) &&
       isMatchingInboxFilter
     ) {
       commit(types.ADD_CONVERSATION, conversation);

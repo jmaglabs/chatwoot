@@ -56,6 +56,11 @@ class ConversationFinder
     }
   end
 
+  # Every conversation of the list before the assignee tab, unpaginated (set_up
+  # returns it): the Visão geral counts its cards with it, so a card and the
+  # list it opens agree.
+  def perform_scope = set_up
+
   # Every conversation of the list, for "Selecionar todas" (Conversations::SelectionIds).
   def perform_selection
     set_up
@@ -135,10 +140,10 @@ class ConversationFinder
     when 'participating'
       participant_conversation_ids = ConversationParticipant.where(account_id: current_account.id, user_id: current_user.id).select(:conversation_id)
       @conversations = @conversations.where(id: participant_conversation_ids)
-    when 'unattended'
-      @conversations = @conversations.unattended
+    when 'unattended' then @conversations = @conversations.unattended
     when 'whatsapp_window'
       @conversations = Whatsapp::ServiceWindow::EndingSoon.new(current_account).among(@conversations)
+    when 'waiting' then @conversations = Conversations::WaitingForReply.apply(@conversations)
     end
     @conversations
   end

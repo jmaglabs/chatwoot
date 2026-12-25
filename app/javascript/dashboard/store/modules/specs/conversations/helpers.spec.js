@@ -6,6 +6,8 @@ import {
   filterByTeam,
   filterByLabel,
   filterByUnattended,
+  filterByWaiting,
+  latestNonActivityMessage,
 } from '../../conversations/helpers';
 
 const conversationList = [
@@ -216,6 +218,72 @@ describe('#applyPageFilters with the WhatsApp window', () => {
         { status: 'open' }
       )
     ).toBe(true);
+  });
+});
+
+describe('the "Aguardando resposta" list', () => {
+  const INCOMING = 0;
+  const OUTGOING = 1;
+  const ACTIVITY = 2;
+  const message = (type, at, extra = {}) => ({
+    message_type: type,
+    created_at: at,
+    ...extra,
+  });
+  const shows = conversation =>
+    applyPageFilters(
+      { id: 1, status: 'open', meta: {}, labels: [], ...conversation },
+      { conversationType: 'waiting', status: 'open' }
+    );
+
+  it('keeps a conversation whose last message is from the customer', () => {
+    expect(shows({ last_non_activity_message: message(INCOMING, 10) })).toBe(
+      true
+    );
+    expect(
+      shows({
+        messages: [message(INCOMING, 10), message(ACTIVITY, 20)],
+        last_non_activity_message: message(INCOMING, 10),
+      })
+    ).toBe(true);
+  });
+
+  it('drops it once the team replies or it closes', () => {
+    expect(
+      shows({
+        messages: [message(INCOMING, 10), message(OUTGOING, 20)],
+        last_non_activity_message: message(INCOMING, 10),
+      })
+    ).toBe(false);
+    expect(
+      shows({
+        status: 'resolved',
+        last_non_activity_message: message(INCOMING, 10),
+      })
+    ).toBe(false);
+    expect(shows({})).toBe(false);
+  });
+
+  it('lets a private note keep the answer of the server', () => {
+    const note = message(OUTGOING, 20, { private: true });
+    expect(filterByWaiting(true, 'waiting', note)).toBe(true);
+    expect(filterByWaiting(false, 'waiting', note)).toBe(false);
+  });
+
+  it('does not touch the other lists', () => {
+    expect(filterByWaiting(true, 'mention', null)).toBe(true);
+    expect(filterByWaiting(false, undefined, message(INCOMING, 1))).toBe(false);
+  });
+
+  it('takes the newest message that is not an activity', () => {
+    const reply = message(OUTGOING, 30);
+    expect(
+      latestNonActivityMessage({
+        messages: [message(INCOMING, 10), reply, message(ACTIVITY, 40)],
+        last_non_activity_message: message(INCOMING, 20),
+      })
+    ).toBe(reply);
+    expect(latestNonActivityMessage({})).toBeNull();
   });
 });
 

@@ -505,11 +505,14 @@ const sectionEntries = computed(() => ({
           icon: 'i-lucide-inbox',
           // The server already leaves emails and phone calls out of this number.
           badgeCount: allUnreadCount.value,
-          // The list of the WhatsApp window has no item of its own: the overview opens it.
+          // The lists of the WhatsApp window and "Aguardando resposta" have no
+          // item of their own: the overview opens them.
           activeOn: [
             'inbox_conversation',
             'conversation_whatsapp_window',
             'conversation_through_whatsapp_window',
+            'conversation_waiting',
+            'conversation_through_waiting',
           ],
           to: accountScopedRoute('home'),
         },

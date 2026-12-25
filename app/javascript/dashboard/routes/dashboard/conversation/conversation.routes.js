@@ -288,6 +288,29 @@ export default {
       }),
     },
     {
+      path: frontendURL('accounts/:accountId/waiting/conversations'),
+      name: 'conversation_waiting',
+      meta: {
+        permissions: CONVERSATION_PERMISSIONS,
+      },
+      component: ConversationView,
+      props: () => ({ conversationType: 'waiting' }),
+    },
+    {
+      path: frontendURL(
+        'accounts/:accountId/waiting/conversations/:conversationId'
+      ),
+      name: 'conversation_through_waiting',
+      meta: {
+        permissions: CONVERSATION_PERMISSIONS,
+      },
+      component: ConversationView,
+      props: route => ({
+        conversationId: route.params.conversationId,
+        conversationType: 'waiting',
+      }),
+    },
+    {
       path: frontendURL('accounts/:accountId/participating/conversations'),
       name: 'conversation_participating',
       meta: {

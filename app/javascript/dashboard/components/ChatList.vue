@@ -305,9 +305,14 @@ const isGroups = computed(
   () => props.conversationType === wootConstants.CONVERSATION_TYPE.GROUPS
 );
 
+const isWaiting = computed(
+  () => props.conversationType === wootConstants.CONVERSATION_TYPE.WAITING
+);
+
 // Nobody owns a WhatsApp group, so its list starts with the open ones of everybody, like the window one.
+// "Aguardando resposta" too: its card in the Visão geral counts everybody's open conversations.
 const startsOnAllOpen = computed(
-  () => isWhatsappWindow.value || isGroups.value
+  () => isWhatsappWindow.value || isGroups.value || isWaiting.value
 );
 
 const pageTitle = computed(() => {
@@ -340,6 +345,9 @@ const pageTitle = computed(() => {
   }
   if (isGroups.value) {
     return t('CHAT_LIST.GROUPS_HEADING');
+  }
+  if (isWaiting.value) {
+    return t('CHAT_LIST.WAITING_HEADING');
   }
   if (hasActiveFolders.value) {
     return activeFolder.value.name;
@@ -567,6 +575,27 @@ function showAllOpenConversations() {
   if (assigneeTabItems.value.some(({ key }) => key === ALL)) {
     activeAssigneeTab.value = ALL;
   }
+}
+
+// Cards of the Visão geral open this list with ?summary=: "unread" shows every
+// unread conversation the person can see, in any status, and "mine" the open
+// ones they answer (Minhas), the same conversations the card counted.
+const SUMMARY_VIEWS = {
+  unread: { status: 'all', tab: 'all', unread: true },
+  mine: { status: 'open', tab: 'me', unread: false },
+};
+function applySummaryView() {
+  const { summary, ...query } = route.query;
+  const view = SUMMARY_VIEWS[summary];
+  if (!view) return false;
+
+  router.replace({ query });
+  activeStatus.value = view.status;
+  unreadOnly.value = view.unread;
+  if (assigneeTabItems.value.some(({ key }) => key === view.tab)) {
+    activeAssigneeTab.value = view.tab;
+  }
+  return true;
 }
 
 function emitConversationLoaded() {
@@ -1050,6 +1079,7 @@ function initializeConversationList() {
   store.dispatch('setChatListFilters', conversationFilters.value);
   setFiltersFromUISettings();
   if (startsOnAllOpen.value) showAllOpenConversations();
+  applySummaryView();
   store.dispatch('setChatStatusFilter', activeStatus.value);
   store.dispatch('setChatSortFilter', activeSortBy.value);
   if (!applyRouteFilters()) resetAndFetchData();
@@ -1104,6 +1134,16 @@ provide('markAsRead', markAsRead);
 provide('assignPriority', assignPriority);
 provide('isConversationSelected', isConversationSelected);
 provide('deleteConversation', handleDelete);
+
+// A card of the Visão geral can open this list while it is already on screen.
+watch(
+  () => route.query.summary,
+  summary => {
+    if (!summary || !applySummaryView()) return;
+    store.dispatch('setChatStatusFilter', activeStatus.value);
+    resetAndFetchData();
+  }
+);
 
 // Before the watchers that fetch. Any other list goes back to the tab and the status of the person.
 watch(startsOnAllOpen, isOn => {

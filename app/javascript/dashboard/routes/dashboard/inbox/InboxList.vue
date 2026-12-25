@@ -384,6 +384,12 @@ const setInboxFilter = id => {
   fetchNotifications();
 };
 
+const setTabFilter = key => {
+  tab.value = key;
+  saveView();
+  fetchNotifications();
+};
+
 const setReasonsFilter = list => {
   reasons.value = list;
   fetchNotifications();
@@ -601,6 +607,7 @@ onUnmounted(() => {
         :unread-count="meta.unreadCount || 0"
         :inboxes="inboxes"
         :inbox-id="inboxId"
+        :tab="tab"
         :reasons="activeReasons"
         :show-reasons="showReasons"
         :is-selecting="isSelecting"
@@ -608,6 +615,7 @@ onUnmounted(() => {
         @toggle-selection="toggleSelectionMode"
         @update:inbox-id="setInboxFilter"
         @update:reasons="setReasonsFilter"
+        @update:tab="setTabFilter"
         @clear-filters="clearFilters"
       />
       <div
