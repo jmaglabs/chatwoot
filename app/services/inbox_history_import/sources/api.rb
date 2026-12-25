@@ -4,16 +4,16 @@
 # Runs on the Chatwoot server, so customer data goes straight from the API to the database and no
 # export file is kept anywhere. The token comes from the environment and never goes to the log.
 #
-# Limits of the API: 60 calls a minute and 3,000 an hour (429 with Retry-After above that). The source
-# keeps under both (downloads included) and waits what Retry-After asks, in the API and in the downloads.
+# Limits of the API: 60 calls a minute and 3,000 an hour by default (429 with Retry-After above that). The
+# limits are parameters, shared by the processes that use the same key and changed while the import runs
+# (InboxHistoryImport::Pace). The source keeps under them and waits what Retry-After asks, in the API and in
+# the downloads.
 #
 # Every call, the signed download included, carries USER_AGENT: the firewall of the site blocks for 30
 # minutes, on the whole site, an address that calls with the default agent of an HTTP library or with
 # none, and the other services of that address (the phone system of the customer among them) stop too.
 class InboxHistoryImport::Sources::Api
   USER_AGENT = 'ChatwootImportador/1.0'.freeze
-  PER_MINUTE = 60
-  PER_HOUR = 3000
   CONVERSATIONS_PAGE = 50
   MESSAGES_PAGE = 200
   MAX_ATTEMPTS = 5
@@ -34,7 +34,7 @@ class InboxHistoryImport::Sources::Api
   attr_reader :phone_number
 
   def initialize(base_url:, token:, phone_number:, since: nil, # rubocop:disable Metrics/ParameterLists
-                 sleeper: ->(seconds) { sleep(seconds) }, clock: -> { Time.current })
+                 sleeper: ->(seconds) { sleep(seconds) }, clock: -> { Time.current }, pace: nil)
     raise ArgumentError, 'endereço da API precisa ser https' unless base_url.to_s.start_with?('https://') || Rails.env.test?
     raise ArgumentError, 'token da API vazio' if token.blank?
 
@@ -44,7 +44,7 @@ class InboxHistoryImport::Sources::Api
     @since = since
     @sleeper = sleeper
     @clock = clock
-    @calls = []
+    @pace = pace || InboxHistoryImport::Pace.new(clock: clock, sleeper: sleeper)
   end
 
   def totals
@@ -110,7 +110,7 @@ class InboxHistoryImport::Sources::Api
     attempts = 0
     begin
       attempts += 1
-      throttle!
+      @pace.throttle!(:download)
       SafeFetch.fetch(url, validate_content_type: false, headers: { 'User-Agent' => USER_AGENT }, &)
     rescue SafeFetch::HttpError => e
       raise unless retry_download?(e, attempts)
@@ -145,9 +145,10 @@ class InboxHistoryImport::Sources::Api
     attempts = 0
     begin
       attempts += 1
-      throttle!
-      fetch_json(path, params)
+      @pace.throttle!
+      timed_fetch_json(path, params)
     rescue SafeFetch::HttpError => e
+      @pace.degrade!("HTTP #{e.status}") if e.status.to_i >= 500
       raise unless retry_json?(e, path, attempts)
 
       @sleeper.call(retry_after(e) || (2**attempts))
@@ -165,6 +166,14 @@ class InboxHistoryImport::Sources::Api
     refuse!(error, path.split('/')[1]) if REFUSED.include?(error.status) && !unavailable?(error)
 
     attempts < MAX_ATTEMPTS && (error.status == 429 || error.status >= 500)
+  end
+
+  # The count of /totais is slow by nature and does not count as a slow answer.
+  def timed_fetch_json(path, params)
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    result = fetch_json(path, params)
+    @pace.answered_in(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) unless path == '/totais'
+    result
   end
 
   def fetch_json(path, params)
@@ -191,24 +200,5 @@ class InboxHistoryImport::Sources::Api
     (Time.httpdate(value) - @clock.call).ceil
   rescue ArgumentError
     nil
-  end
-
-  # Keeps under 60 calls in any minute and 3,000 in any hour.
-  def throttle!
-    now = @clock.call
-    @calls.reject! { |at| at <= now - 1.hour }
-    wait = [window_wait(now, 1.minute, PER_MINUTE), window_wait(now, 1.hour, PER_HOUR)].max
-    if wait.positive?
-      @sleeper.call(wait)
-      now = @clock.call
-    end
-    @calls << now
-  end
-
-  def window_wait(now, window, limit)
-    recent = @calls.select { |at| at > now - window }
-    return 0 if recent.size < limit
-
-    (recent[-limit] + window - now).to_f.ceil(2)
   end
 end
