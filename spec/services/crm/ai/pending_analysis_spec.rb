@@ -76,4 +76,41 @@ RSpec.describe Crm::Ai::PendingAnalysis do
     message('Alguém?')
     expect(row.summary(newest.call)[:changed_since]).to be(true)
   end
+
+  it 'saves a long next step (up to its own limit, not the 255 of other texts) and room for the answer' do
+    message('Preciso da segunda via do boleto e do contrato.')
+    long = Crm::Ai::Result.success(content: { situation: 'needs_reply', reason: 'r' * 400, next_step: 'p' * 500 }.to_json, usage: nil)
+    sent = nil
+    allow(client).to receive(:chat) { |**request| sent = request }.and_return(long)
+
+    expect(described_class.new(conversation, provider: choice).perform).to be_ok
+    row = CrmAiConversationAnalysis.find_by!(conversation_id: conversation.id)
+    expect(row).to have_attributes(situation: 'needs_reply', error_code: nil)
+    expect(row.reason.length).to eq(CrmAiConversationAnalysis::REASON_CHARS)
+    expect(row.next_step.length).to eq(CrmAiConversationAnalysis::NEXT_STEP_CHARS)
+    expect(sent[:max_tokens]).to eq(1_000)
+  end
+
+  it 'fails only this conversation when the answer cannot be saved' do
+    message('Oi')
+    allow(client).to receive(:chat).and_return(answer)
+    allow_any_instance_of(CrmAiConversationAnalysis).to receive(:update!).and_wrap_original do |original, **attrs| # rubocop:disable RSpec/AnyInstance
+      raise ActiveRecord::RecordInvalid, CrmAiConversationAnalysis.new if attrs.key?(:situation)
+
+      original.call(**attrs)
+    end
+
+    expect { described_class.new(conversation, provider: choice).perform }.not_to raise_error
+    row = CrmAiConversationAnalysis.find_by(conversation_id: conversation.id)
+    expect(row).to have_attributes(situation: nil, error_code: 'invalid_answer')
+  end
+
+  it 'writes in Brazilian Portuguese in an account in Portuguese, also for a conversation with only a photo' do
+    account.update!(locale: 'pt_BR')
+    message(nil)
+    expect(described_class.new(conversation, provider: choice).system).to include('in Brazilian Portuguese, also when')
+
+    account.update!(locale: 'en')
+    expect(described_class.new(conversation.reload, provider: choice).system).to include('in the language of the conversation')
+  end
 end

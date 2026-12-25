@@ -26,6 +26,11 @@ class CrmAiConversationAnalysis < ApplicationRecord
   belongs_to :analyzed_by, class_name: 'User', optional: true
 
   validates :situation, inclusion: { in: SITUATIONS }, allow_nil: true
+  # Own limits (the columns take them): without these ApplicationRecord caps
+  # every string at 255 characters, and a longer next step from the AI ended
+  # the whole run with an error.
+  validates :reason, length: { maximum: REASON_CHARS }
+  validates :next_step, length: { maximum: NEXT_STEP_CHARS }
   validates :conversation_id, uniqueness: true
 
   scope :analyzed, -> { where.not(situation: nil) }
