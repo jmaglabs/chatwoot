@@ -137,12 +137,13 @@ RSpec.describe 'CRM AI team agents API', type: :request do
       expect(setting.reload.self_learning_daily_limit).to eq(25)
     end
 
-    it 'shows the Auditor inside its card and takes instructions for learning' do
+    it 'shows the Auditor and the Treinador inside its card and takes instructions for learning' do
       get path, headers: admin.create_new_auth_token
 
       rows = response.parsed_body['payload'].index_by { |row| row['kind'] }
-      expect(rows['auditor']['merged_into']).to eq('curator')
-      expect(rows['curator']).to include('merged_into' => nil, 'instructions' => true)
+      expect(rows['auditor']).to include('merged_into' => 'curator', 'own_switch' => true)
+      expect(rows['trainer']).to include('merged_into' => 'curator', 'own_switch' => false, 'chat' => false)
+      expect(rows['curator']).to include('merged_into' => nil, 'instructions' => true, 'own_switch' => true)
 
       patch "#{path}/curator", params: { custom_instructions: 'Aprenda os preços.' }, headers: admin.create_new_auth_token, as: :json
       expect(response).to have_http_status(:ok)

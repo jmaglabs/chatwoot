@@ -43,6 +43,15 @@ RSpec.describe 'CRM AI team schedules API', type: :request do
     expect(CrmAiTeamSchedule.count).to eq(0)
   end
 
+  it 'schedules the Treinador, part of the Curador, Auditor e Treinador, for administrators only' do
+    post path, params: { agent_kind: 'trainer', prompt: 'O que os clientes mais perguntam?' }, headers: agent.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:forbidden)
+
+    post path, params: { agent_kind: 'trainer', prompt: 'O que os clientes mais perguntam?' }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(CrmAiTeamSchedule.last).to have_attributes(agent_kind: 'trainer', user_id: admin.id)
+  end
+
   it 'limits the schedules of each person' do
     CrmAiTeamSchedule::MAX_PER_USER.times { |i| CrmAiTeamSchedule.create!(account: account, user: admin, agent_kind: 'analyst', prompt: "P#{i}") }
 

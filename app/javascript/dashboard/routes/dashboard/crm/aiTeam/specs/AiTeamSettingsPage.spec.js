@@ -642,7 +642,7 @@ describe('AiTeamSettingsPage', () => {
     withAgents([...AGENTS(), curator()]);
     const wrapper = await mountPage();
     const box = card(wrapper, 'curator');
-    expect(box.text()).toContain('Curador e Auditor');
+    expect(box.text()).toContain('Curador, Auditor e Treinador');
     expect(box.text()).toContain('Só sugere');
     expect(box.text()).toContain('Todo dia, até 10 conversas');
     expect(box.text()).toContain('Ver detalhes e editar');
@@ -756,7 +756,7 @@ describe('AiTeamSettingsPage', () => {
       const wrapper = await mountPage();
       expect(shows(wrapper, 'ai-team-agent-auditor')).toBe(false);
       const box = card(wrapper, 'curator');
-      expect(box.text()).toContain('Curador e Auditor');
+      expect(box.text()).toContain('Curador, Auditor e Treinador');
       expect(box.findAll('[role="switch"]')).toHaveLength(2);
       expect(box.get('[data-testid="ai-team-part-curator"]').text()).toContain(
         'Aprender'
@@ -766,6 +766,28 @@ describe('AiTeamSettingsPage', () => {
       );
       expect(box.text()).toContain('Todo dia, até 10 conversas');
       expect(box.text()).toContain('Analisar conversas');
+    });
+
+    it('keeps the Treinador inside the same card, with no switch of its own', async () => {
+      withAgents([
+        curator({ instructions: true }),
+        merged(),
+        agent('trainer', {
+          available: true,
+          acts: false,
+          suggests: true,
+          chat: false,
+          permission: 'administrator',
+          merged_into: 'curator',
+          own_switch: false,
+        }),
+      ]);
+      const wrapper = await mountPage();
+      expect(shows(wrapper, 'ai-team-agent-trainer')).toBe(false);
+      expect(shows(wrapper, 'ai-team-part-trainer')).toBe(false);
+      const box = card(wrapper, 'curator');
+      expect(box.findAll('[role="switch"]')).toHaveLength(2);
+      expect(box.text()).toContain('respostas rápidas');
     });
 
     it('switches Avaliar (the audit) on from the card', async () => {
@@ -794,7 +816,7 @@ describe('AiTeamSettingsPage', () => {
       const wrapper = await mountPage();
       expect(mocks.dialog).toEqual(['open']);
       const dialog = wrapper.get('[data-testid="dialog"]');
-      expect(dialog.text()).toContain('Curador e Auditor');
+      expect(dialog.text()).toContain('Curador, Auditor e Treinador');
       expect(shows(wrapper, 'ai-team-learn')).toBe(true);
       expect(shows(wrapper, 'ai-team-evaluate')).toBe(true);
       expect(dialog.text()).toContain('Instruções para aprender');

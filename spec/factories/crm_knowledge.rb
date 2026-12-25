@@ -59,6 +59,12 @@ FactoryBot.define do
       content { 'Atendemos de segunda a sexta, das 9h às 18h.' }
     end
 
+    trait :canned_response do
+      kind { 'canned_response' }
+      sequence(:title) { |n| "horario_#{n}" }
+      content { 'Atendemos de segunda a sexta, das 9h às 18h.' }
+    end
+
     trait :instruction do
       kind { 'instruction' }
       title { 'Pedidos de troca' }

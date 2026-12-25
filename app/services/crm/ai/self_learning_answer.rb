@@ -1,10 +1,11 @@
 # The answer of the AI to Crm::Ai::SelfLearning, cleaned: at most a title and a
-# text per knowledge item, short facts of the company and notes about the
-# contact. Anything with personal data (e-mail, CPF/CNPJ; phones in facts and
-# notes) is dropped; an answer that is not JSON gives nothing.
+# text per knowledge item, short facts of the company, notes about the
+# contact and respostas rápidas (a shortcut of letters, digits, - and _, and
+# the text). Anything with personal data (e-mail, CPF/CNPJ; phones in facts,
+# notes and replies) is dropped; an answer that is not JSON gives nothing.
 #
 #   Crm::Ai::SelfLearningAnswer.parse('{"items":[{"title":"Trocas","content":"Até 30 dias."}]}')
-#   # => { items: [{ title: 'Trocas', content: 'Até 30 dias.' }], company: [], memories: [] }
+#   # => { items: [{ title: 'Trocas', content: 'Até 30 dias.' }], company: [], memories: [], replies: [] }
 module Crm::Ai::SelfLearningAnswer
   LEARNING = Crm::Ai::SelfLearning
 
@@ -14,11 +15,33 @@ module Crm::Ai::SelfLearningAnswer
     json = content.to_s[/\{.*\}/m]
     data = json ? JSON.parse(json) : {}
     data = {} unless data.is_a?(Hash)
-    { items: Array(data['items']).filter_map { |item| clean(item) },
-      company: Array(data['company']).filter_map { |fact| clean_memory(fact) },
-      memories: Array(data['memories']).filter_map { |memory| clean_memory(memory) } }
+    { items: list(data, 'items') { |item| clean(item) },
+      company: list(data, 'company') { |fact| clean_memory(fact) },
+      memories: list(data, 'memories') { |memory| clean_memory(memory) },
+      replies: list(data, 'replies') { |reply| clean_reply(reply) } }
   rescue JSON::ParserError
-    { items: [], company: [], memories: [] }
+    { items: [], company: [], memories: [], replies: [] }
+  end
+
+  def list(data, key, &)
+    Array(data[key]).filter_map(&)
+  end
+
+  # "/Horário de Funcionamento" => "horario_de_funcionamento".
+  def clean_reply(reply)
+    return unless reply.is_a?(Hash)
+
+    code = reply_code(reply['code'])
+    content = reply['content'].to_s.strip.truncate(LEARNING::REPLY_CHARS, omission: '')
+    return if code.length < 2 || content.blank?
+    return if LEARNING::PERSONAL_DATA.match?(content) || LEARNING::PHONE.match?(content)
+
+    { code: code, content: content }
+  end
+
+  def reply_code(text)
+    code = I18n.transliterate(text.to_s).downcase.gsub(/[^a-z0-9_-]+/, '_').gsub(/\A[_-]+|[_-]+\z/, '')
+    code.first(CrmKnowledgeSuggestion::MAX_REPLY_CODE)
   end
 
   def clean_memory(memory)

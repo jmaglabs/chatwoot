@@ -47,7 +47,7 @@ RSpec.describe 'Curador e Auditor: one reading for both parts' do # rubocop:disa
     expect(Crm::Ai::SelfLearning.new(account, now: now).perform).to eq(1)
 
     expect(client).to have_received(:chat).once
-    expect(client).to have_received(:chat).with(hash_including(system: include('# Job 1: knowledge', '# Job 2: audit'),
+    expect(client).to have_received(:chat).with(hash_including(system: include('# Job 1: knowledge', '"replies"', '# Job 2: audit'),
                                                                prompt: include('Human agent: [TESTE] Trocamos'),
                                                                max_tokens: Crm::Ai::CuratorAuditPrompt::MAX_TOKENS))
     expect(CrmKnowledgeSuggestion.sole).to have_attributes(title: 'Trocas', status: 'pending', source_conversation: conversation)

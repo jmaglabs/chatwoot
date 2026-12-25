@@ -45,6 +45,8 @@ const DEFAULT_META = {
   max_memory: 500,
   max_company_memory: 300,
   max_instruction: 1000,
+  max_reply_code: 30,
+  max_reply: 1000,
   ai_blocked: null,
 };
 
@@ -67,16 +69,24 @@ const isCompany = suggestion => suggestion.kind === 'company_memory';
 // Notes and facts are one text, without a title.
 const isUntitled = suggestion => isMemory(suggestion) || isCompany(suggestion);
 const isInstruction = suggestion => suggestion.kind === 'instruction';
+// A resposta rápida: the title is its shortcut, shown with the "/".
+const isReply = suggestion => suggestion.kind === 'canned_response';
 const agentName = suggestion =>
   suggestion.crm_ai_agent?.name || t('CRM_KNOWLEDGE_SUGGESTIONS.NO_AGENT');
 const editingUntitled = computed(() => {
   const editing = suggestions.value.find(row => row.id === editingId.value);
   return !!editing && isUntitled(editing);
 });
-const titleLabel = suggestion =>
-  isInstruction(suggestion)
-    ? t('CRM_KNOWLEDGE_SUGGESTIONS.REASON_LABEL')
-    : t('CRM_KNOWLEDGE.TITLE_LABEL');
+const titleLabel = suggestion => {
+  if (isInstruction(suggestion)) {
+    return t('CRM_KNOWLEDGE_SUGGESTIONS.REASON_LABEL');
+  }
+  if (isReply(suggestion))
+    return t('CRM_KNOWLEDGE_SUGGESTIONS.REPLY_CODE_LABEL');
+  return t('CRM_KNOWLEDGE.TITLE_LABEL');
+};
+const titleMax = suggestion =>
+  isReply(suggestion) ? meta.value.max_reply_code : meta.value.max_title;
 const contentLabel = suggestion => {
   if (isMemory(suggestion)) return t('CRM_KNOWLEDGE_SUGGESTIONS.NOTE_LABEL');
   if (isCompany(suggestion))
@@ -84,12 +94,14 @@ const contentLabel = suggestion => {
   if (isInstruction(suggestion)) {
     return t('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_LABEL');
   }
+  if (isReply(suggestion)) return t('CRM_KNOWLEDGE_SUGGESTIONS.REPLY_LABEL');
   return t('CRM_KNOWLEDGE.CONTENT_LABEL');
 };
 const contentMax = suggestion => {
   if (isMemory(suggestion)) return meta.value.max_memory;
   if (isCompany(suggestion)) return meta.value.max_company_memory;
   if (isInstruction(suggestion)) return meta.value.max_instruction;
+  if (isReply(suggestion)) return meta.value.max_reply;
   return meta.value.max_content;
 };
 const approvedMessage = suggestion => {
@@ -103,6 +115,9 @@ const approvedMessage = suggestion => {
     return t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED_INSTRUCTION', {
       name: agentName(suggestion),
     });
+  }
+  if (isReply(suggestion)) {
+    return t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED_REPLY');
   }
   return t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED');
 };
@@ -123,6 +138,9 @@ const historyTitle = item => {
       name: agentName(item),
       title: item.title,
     });
+  }
+  if (isReply(item)) {
+    return t('CRM_KNOWLEDGE_SUGGESTIONS.REPLY_HISTORY', { code: item.title });
   }
   return item.title;
 };
@@ -357,7 +375,7 @@ onMounted(load);
               v-if="!isUntitled(suggestion)"
               v-model="form.title"
               :label="titleLabel(suggestion)"
-              :maxlength="meta.max_title"
+              :maxlength="titleMax(suggestion)"
               data-testid="suggestion-title"
             />
             <TextArea
@@ -423,10 +441,21 @@ onMounted(load);
                 }}
               </span>
               <span
+                v-else-if="isReply(suggestion)"
+                class="self-start px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
+                data-testid="suggestion-reply-badge"
+              >
+                {{ t('CRM_KNOWLEDGE_SUGGESTIONS.REPLY_BADGE') }}
+              </span>
+              <span
                 v-if="!isUntitled(suggestion)"
                 class="text-sm font-medium break-words text-n-slate-12"
               >
-                {{ suggestion.title }}
+                {{
+                  isReply(suggestion)
+                    ? `/${suggestion.title}`
+                    : suggestion.title
+                }}
               </span>
               <span
                 v-if="isInstruction(suggestion)"

@@ -1,6 +1,6 @@
 # Registro de atividades da Equipe de IA: everything the agents answered, did
 # or proposed. Administrators see the whole account; the others what they
-# asked. Filters: agent_kind, status. 50 per page, newest first.
+# asked. Filters: agent_kind (with the parts that answer as it), status. 50 per page, newest first.
 #
 #   POST /crm/ai_team_activities/:id/approve   runs a proposal (e.g. creates the leads of the Prospector)
 #   POST /crm/ai_team_activities/:id/reject    discards it
@@ -59,8 +59,14 @@ class Api::V1::Accounts::Crm::AiTeamActivitiesController < Api::V1::Accounts::Cr
     return rows if action_name != 'index' && Current.account_user.administrator?
 
     rows = rows.where(user_id: current_user.id) unless Current.account_user.administrator?
-    rows = rows.where(agent_kind: params[:agent_kind]) if params[:agent_kind].present?
+    rows = rows.where(agent_kind: agent_kinds) if params[:agent_kind].present?
     rows = rows.where(status: params[:status]) if params[:status].present?
     rows
+  end
+
+  # An agent with its parts that answer as it (the Curador with the Treinador).
+  def agent_kinds
+    kind = params[:agent_kind].to_s
+    [kind, *Crm::AiTeam::Catalog.chat_parts(kind)]
   end
 end

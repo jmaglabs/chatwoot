@@ -90,14 +90,14 @@ const canAsk = computed(
     question.value.trim().length > 0 &&
     question.value.length <= MAX_LENGTH
 );
-// One example for each agent the person may ask, besides the Analista.
+// Examples for each agent the person may ask, besides the Analista (the
+// Curador also answers what the Treinador answered).
 const AGENT_EXAMPLES = {
-  qualifier: 'CRM_AI_TEAM.EXAMPLE_QUALIFIER',
-  supervisor: 'CRM_AI_TEAM.EXAMPLE_SUPERVISOR',
-  organizer: 'CRM_AI_TEAM.EXAMPLE_ORGANIZER',
-  trainer: 'CRM_AI_TEAM.EXAMPLE_TRAINER',
-  builder: 'CRM_AI_TEAM.EXAMPLE_BUILDER',
-  curator: 'CRM_AI_TEAM.EXAMPLE_CURATOR',
+  qualifier: ['CRM_AI_TEAM.EXAMPLE_QUALIFIER'],
+  supervisor: ['CRM_AI_TEAM.EXAMPLE_SUPERVISOR'],
+  organizer: ['CRM_AI_TEAM.EXAMPLE_ORGANIZER'],
+  builder: ['CRM_AI_TEAM.EXAMPLE_BUILDER'],
+  curator: ['CRM_AI_TEAM.EXAMPLE_TRAINER', 'CRM_AI_TEAM.EXAMPLE_CURATOR'],
 };
 const examples = computed(() => [
   t('CRM_AI_TEAM.EXAMPLE_1'),
@@ -108,7 +108,7 @@ const examples = computed(() => [
   ...Object.keys(AGENT_EXAMPLES)
     .filter(kind => usableAgents.value.includes(kind))
     // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-    .map(kind => t(AGENT_EXAMPLES[kind])),
+    .flatMap(kind => AGENT_EXAMPLES[kind].map(key => t(key))),
 ]);
 
 // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys

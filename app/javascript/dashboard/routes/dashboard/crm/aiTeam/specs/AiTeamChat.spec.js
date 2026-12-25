@@ -178,6 +178,21 @@ describe('AiTeamChat', () => {
     expect(texts).not.toContain('O que os clientes mais perguntam?');
   });
 
+  it('offers the questions of the Treinador with the Curador, Auditor e Treinador', async () => {
+    const wrapper = await mountChat({}, [
+      analyst(),
+      analyst({ kind: 'curator' }),
+      analyst({ kind: 'trainer', chat: false, own_switch: false }),
+    ]);
+    const texts = wrapper
+      .findAll('[data-testid="ai-team-welcome"] button')
+      .map(button => button.text());
+    expect(texts).toContain('O que os clientes mais perguntam?');
+    expect(
+      texts.filter(text => text === 'O que os clientes mais perguntam?')
+    ).toHaveLength(1);
+  });
+
   it('never offers the Auditor, who does not answer in the chat', async () => {
     const wrapper = await mountChat({}, [
       analyst({ kind: 'auditor', chat: false }),

@@ -24,6 +24,18 @@ RSpec.describe 'CRM AI team activities API', type: :request do
     expect(response.parsed_body['payload'].pluck('id')).to eq([theirs.id])
   end
 
+  it 'shows the answers of the Treinador under the Curador, Auditor e Treinador' do
+    trainer = activity(admin, agent_kind: 'trainer')
+    curator = activity(admin, agent_kind: 'curator')
+    activity(admin)
+
+    get path, params: { agent_kind: 'curator' }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['payload'].pluck('id')).to eq([curator.id, trainer.id])
+
+    get path, params: { agent_kind: 'trainer' }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['payload'].pluck('id')).to eq([trainer.id])
+  end
+
   it 'shows the others only what they asked' do
     activity(admin)
     theirs = activity(agent)
