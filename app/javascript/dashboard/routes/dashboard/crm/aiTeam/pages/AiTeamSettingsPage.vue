@@ -22,10 +22,12 @@ import {
 // Instruções personalizadas, and "Ver detalhes e editar", which opens the
 // agent's dialog: everything else is edited there and waits for Salvar.
 // Agents that are not in this version show as "Em breve".
-// The Curador e Auditor is one card for two agents of the API: the Curador
-// (Aprender: knowledge suggestions) and the Auditor (Avaliar: the daily
-// audit), which says merged_into: 'curator'. One reading of a conversation
-// does both. The card has a switch for each part, how often it reads and
+// The Curador, Auditor e Treinador is one card for three agents of the API:
+// the Curador (Aprender: knowledge suggestions), the Auditor (Avaliar: the
+// daily audit) and the Treinador (the report of what customers repeat, in the
+// Central, with no switch of its own: own_switch false), which say
+// merged_into: 'curator'. One reading of a conversation does both parts.
+// The card has a switch for each part, how often it reads and
 // "Analisar conversas"; its dialog (?configurar=curator, and
 // ?configurar=auditor for the old "Configurar auditoria" links) has the
 // settings, the criteria and the instructions of each part. Only
@@ -46,9 +48,12 @@ const sorted = computed(() =>
     agents.value.find(agent => agent.kind === kind)
   ).filter(agent => agent && !agent.merged_into)
 );
-// The agent shown inside this card (the Auditor in the Curador's), or null.
+// The part with its own switch shown inside this card (the Auditor in the
+// Curador's), or null.
 const partnerOf = agent =>
-  agents.value.find(item => item.merged_into === agent?.kind) || null;
+  agents.value.find(
+    item => item.merged_into === agent?.kind && item.own_switch !== false
+  ) || null;
 // The card that shows an agent: its own or the one it is merged into.
 const hostKind = kind =>
   agents.value.find(agent => agent.kind === kind)?.merged_into || kind;

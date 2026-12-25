@@ -12,6 +12,7 @@ import {
   ACTIVITY_KINDS,
   ACTIVITY_STATUSES,
   AGENT_KINDS,
+  CHAT_HOSTS,
   agentNameKey,
   apiError,
   keyOf,
@@ -61,10 +62,13 @@ const STATUS_COLORS = {
 
 const agentOptions = computed(() => [
   { value: ALL, label: t('CRM_AI_TEAM.ACTIVITY.ALL') },
-  ...[...AGENT_KINDS, 'assistant'].map(kind => ({
-    value: kind,
-    label: agentName(kind),
-  })),
+  // The Treinador shows with the Curador (the filter brings both).
+  ...[...AGENT_KINDS, 'assistant']
+    .filter(kind => !CHAT_HOSTS[kind])
+    .map(kind => ({
+      value: kind,
+      label: agentName(kind),
+    })),
 ]);
 const statusOptions = computed(() => [
   { value: ALL, label: t('CRM_AI_TEAM.ACTIVITY.ALL') },

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_02_26_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_02_27_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2350,6 +2350,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_26_100000) do
     t.datetime "updated_at", null: false
     t.bigint "crm_ai_agent_id"
     t.bigint "company_memory_id"
+    t.integer "canned_response_id"
     t.index ["account_id", "status", "created_at"], name: "index_crm_knowledge_suggestions_on_account_status_created"
     t.index ["contact_id"], name: "index_crm_knowledge_suggestions_on_contact_id"
     t.index ["crm_ai_agent_id"], name: "index_crm_knowledge_suggestions_on_crm_ai_agent_id"
@@ -3971,6 +3972,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_26_100000) do
   add_foreign_key "crm_knowledge_items", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "users", column: "updated_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_suggestions", "accounts", on_delete: :cascade
+  add_foreign_key "crm_knowledge_suggestions", "canned_responses", on_delete: :nullify
   add_foreign_key "crm_knowledge_suggestions", "contacts", on_delete: :cascade
   add_foreign_key "crm_knowledge_suggestions", "conversations", column: "source_conversation_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_suggestions", "crm_ai_agents", on_delete: :cascade

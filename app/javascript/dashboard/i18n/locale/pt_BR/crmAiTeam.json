@@ -62,8 +62,8 @@
         "DESCRIPTION": "Lê as conversas e sugere itens para a base de conhecimento e respostas rápidas."
       },
       "CURATOR": {
-        "NAME": "Curador e Auditor",
-        "DESCRIPTION": "Lê cada conversa uma vez, todo dia ou quando você pede, e faz duas coisas: sugere artigos, notas sobre o contato e fatos da empresa para um administrador aprovar (Aprender) e dá notas ao atendimento com os critérios de um administrador (Avaliar)."
+        "NAME": "Curador, Auditor e Treinador",
+        "DESCRIPTION": "Lê cada conversa uma vez, todo dia ou quando você pede, e faz duas coisas: sugere artigos, respostas rápidas, notas sobre o contato e fatos da empresa para um administrador aprovar (Aprender) e dá notas ao atendimento com os critérios de um administrador (Avaliar). Na Central, também mostra o que os clientes mais perguntam."
       },
       "BUILDER": {
         "NAME": "Criador de agentes",
@@ -160,7 +160,7 @@
       "CENTRAL_SUPERVISOR": "Responde na Central quando você escolhe o Supervisor, e no Automático quando a pergunta fala da fila, de clientes esperando ou de atrasos.",
       "CENTRAL_ORGANIZER": "Responde na Central quando você escolhe o Organizador, e no Automático quando a pergunta fala de contatos repetidos, cadastros incompletos ou cartões parados.",
       "CENTRAL_TRAINER": "Responde na Central quando você escolhe o Treinador, e no Automático quando a pergunta fala de treinar, base de conhecimento, respostas rápidas ou do que os clientes mais perguntam.",
-      "CENTRAL_CURATOR": "Responde na Central quando você escolhe o Curador, e no Automático quando a pergunta pede para analisar ou aprender com as conversas.",
+      "CENTRAL_CURATOR": "Responde na Central quando você escolhe o Curador, Auditor e Treinador, e no Automático quando a pergunta pede para analisar ou aprender com as conversas, ou fala de treinar, base de conhecimento, respostas rápidas ou do que os clientes mais perguntam.",
       "CENTRAL_BUILDER": "Responde na Central quando você escolhe o Criador de agentes, e no Automático quando a pergunta fala em criar ou ajustar um agente de IA ou de atendimento.",
       "DAILY_AUDIT": "Não responde na Central: roda sozinho uma vez por dia e avalia as conversas e ligações do dia com os critérios de um administrador.",
       "READS_ONLY": "Só leitura: responde perguntas e não muda nada.",
@@ -171,6 +171,7 @@
       "AUDITOR_LEARNS": "Um erro de um agente de IA vira sugestão de instrução: a IA só aprende o que um administrador aprovar.",
       "CURATOR_READS": "Lê só as conversas que mudaram desde a última leitura, uma vez por dia (até o limite diário) ou só quando você pede. As conversas importadas entram só quando você pede. Pede confirmação antes de uma leitura acima do valor que você definiu.",
       "CURATOR_AUDITS": "Com Avaliar ligado, a mesma leitura também dá notas ao atendimento com os critérios de um administrador: cada conversa é lida uma vez, e as notas aparecem em Uso e auditoria da IA.",
+      "CURATOR_TRAINS": "Também faz o que o Treinador fazia: lista as perguntas que os clientes mais repetem e que ainda não têm resposta rápida nem artigo, sem chamar a IA. Para isso, Aprender precisa estar ligado.",
       "ALONE_PROSPECTOR": "Em Só sugere, propõe a lista e uma pessoa cria os leads. Em Age com limite ou Automático, cria os leads sozinho até os limites do dia e do mês.",
       "ALONE_QUALIFIER": "Dá nota e temperatura aos leads. Em Só sugere, uma pessoa aprova antes de salvar; em Age com limite ou Automático, salva sozinho até os limites do dia e do mês.",
       "ALONE_BUILDER": "Criar um agente é sempre uma proposta que uma pessoa aprova, e ele nasce desligado e sem caixas. Ajustes vão só para o rascunho; publicar e ligar são sempre de uma pessoa.",
@@ -251,7 +252,7 @@
       "RUNNING_ALREADY": "Já há uma leitura em andamento. Espere ela terminar.",
       "NOTHING_NEW": "Nenhuma conversa nova para ler neste período e caixa.",
       "QUEUE_FULL": "Há sugestões demais esperando revisão. Aprove ou rejeite algumas antes de pedir outra leitura.",
-      "OFF": "A parte Aprender está desligada. Ligue no cartão do Curador e Auditor, em Equipe de IA › Agentes, para ler as conversas.",
+      "OFF": "A parte Aprender está desligada. Ligue no cartão do Curador, Auditor e Treinador, em Equipe de IA › Agentes, para ler as conversas.",
       "BLOCKED": {
         "BUDGET": "O limite mensal de IA acabou. Aumente em Uso e auditoria da IA ou espere o próximo mês.",
         "DISABLED": "A IA do CRM está pausada.",

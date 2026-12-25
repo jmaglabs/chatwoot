@@ -5,7 +5,9 @@
 #   - short facts every answer needs (opening hours, address, how the company
 #     speaks) that the company memory does not have yet;
 #   - lasting notes about that contact (preferences, interests) that the
-#     contact's memory does not have yet.
+#     contact's memory does not have yet;
+#   - a reply the team writes again and again, for a resposta rápida
+#     (Crm::Ai::SelfLearningTeam).
 # Each one becomes a pending CrmKnowledgeSuggestion: only an administrator
 # puts it in the knowledge base, in the company memory or in the contact's memory.
 #
@@ -27,6 +29,7 @@
 # each conversation is read once for both parts.
 class Crm::Ai::SelfLearning
   include Crm::Ai::SelfLearningAudit
+  include Crm::Ai::SelfLearningTeam
 
   FEATURE = 'self_learning'.freeze
   FIRST_LOOKBACK = 1.day
@@ -34,12 +37,11 @@ class Crm::Ai::SelfLearning
   MESSAGE_CHARS = 1_000
   MAX_ITEMS = 2
   MAX_MEMORIES = 2
-  MAX_FACTS = 1
   MEMORY_CHARS = 300
   TITLE_CHARS = 100
   CONTENT_CHARS = 800
   KNOWN_TITLES = 150
-  MAX_TOKENS = 800
+  MAX_TOKENS = 950
   TEMPERATURE = 0.2
   # Personal data never becomes company knowledge: e-mail addresses and
   # Brazilian CPF/CNPJ numbers drop the item even if the model kept them.
@@ -215,12 +217,6 @@ class Crm::Ai::SelfLearning
     scope.where(scope.arel_table[:title].lower.eq(title.downcase)).exists?
   end
 
-  # The company memory plus what waits for review.
-  def known_facts
-    @known_facts ||= CrmCompanyMemory.where(account_id: @account.id).oldest_first.pluck(:content) +
-                     CrmKnowledgeSuggestion.where(account_id: @account.id).company_memories.pending.pluck(:content)
-  end
-
   # Notes of the conversation's contact plus its pending suggestions; nil
   # when there is no contact or the contact has no room for more notes.
   def load_known_memories(conversation)
@@ -236,7 +232,8 @@ class Crm::Ai::SelfLearning
 
   def store(conversation, content)
     data = Crm::Ai::SelfLearningAnswer.parse(content)
-    store_items(conversation, data[:items]) + store_facts(conversation, data[:company]) + store_memories(conversation, data[:memories])
+    store_items(conversation, data[:items]) + store_facts(conversation, data[:company]) +
+      store_memories(conversation, data[:memories]) + store_replies(conversation, data[:replies])
   end
 
   def store_items(conversation, items)
@@ -246,16 +243,6 @@ class Crm::Ai::SelfLearning
       known_titles << item[:title]
       @run&.add_detail(:knowledge)
       CrmKnowledgeSuggestion.create!(account: @account, source_conversation: conversation, **item)
-    end
-  end
-
-  def store_facts(conversation, facts)
-    facts.first(MAX_FACTS).count do |fact|
-      next false if known_facts.size >= CrmCompanyMemory::MAX_PER_ACCOUNT || known_facts.any? { |known| known.casecmp?(fact) }
-
-      known_facts << fact
-      @run&.add_detail(:company_memory)
-      CrmKnowledgeSuggestion.create!(account: @account, kind: 'company_memory', source_conversation: conversation, content: fact)
     end
   end
 

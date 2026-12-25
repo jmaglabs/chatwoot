@@ -7,9 +7,10 @@
 # Configurações > Inteligência artificial still stops the reading.
 # With the audit on (Curador e Auditor), each reading also rates: the criteria
 # go into the prompt and the rating into the answer (audits: true).
+# The sample includes the resposta rápida (its rule and shortcuts in, one reply out).
 class Crm::Ai::SelfLearningEstimate
-  SAMPLE_INPUT_TOKENS = 3_500
-  SAMPLE_OUTPUT_TOKENS = 400
+  SAMPLE_INPUT_TOKENS = 3_650
+  SAMPLE_OUTPUT_TOKENS = 460
   AUDIT_INPUT_TOKENS = 500
   AUDIT_OUTPUT_TOKENS = 200
   HISTORY = 30.days

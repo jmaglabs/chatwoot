@@ -9,10 +9,15 @@
 #     AI agent, found in a conversation the agent could not solve; title is
 #     the short reason, content the text to add. Approving appends the text
 #     to the agent's instructions. Deleted with the agent.
+#   - kind 'canned_response': a reply the team writes again and again; title
+#     is the shortcut (without the "/"), content the text. Approving creates
+#     the resposta rápida (CannedResponse), shared with the whole team.
 # All may be approved with edited text; rejecting keeps them in the history
 # only. Nothing reaches the AI before an administrator approves it.
 class CrmKnowledgeSuggestion < ApplicationRecord
-  KINDS = %w[knowledge contact_memory company_memory instruction].freeze
+  include CrmKnowledgeSuggestionReply
+
+  KINDS = %w[knowledge contact_memory company_memory instruction canned_response].freeze
   STATUSES = %w[pending approved rejected].freeze
   MAX_PENDING = 50
   MAX_INSTRUCTION = 1_000
@@ -24,6 +29,7 @@ class CrmKnowledgeSuggestion < ApplicationRecord
   belongs_to :contact_memory, class_name: 'CrmContactMemory', optional: true
   belongs_to :company_memory, class_name: 'CrmCompanyMemory', optional: true
   belongs_to :crm_ai_agent, optional: true
+  belongs_to :canned_response, optional: true
   belongs_to :reviewed_by, class_name: 'User', optional: true
 
   before_validation :strip_text
@@ -41,13 +47,14 @@ class CrmKnowledgeSuggestion < ApplicationRecord
   scope :contact_memories, -> { where(kind: 'contact_memory') }
   scope :company_memories, -> { where(kind: 'company_memory') }
   scope :instructions, -> { where(kind: 'instruction') }
+  scope :canned_replies, -> { where(kind: 'canned_response') }
 
   def self.queue_full?(account)
     where(account_id: account.id).pending.count >= MAX_PENDING
   end
 
-  def self.error_text(key)
-    I18n.t("crm_knowledge.errors.#{key}")
+  def self.error_text(key, **)
+    I18n.t("crm_knowledge.errors.#{key}", **)
   end
 
   def pending?
@@ -76,6 +83,7 @@ class CrmKnowledgeSuggestion < ApplicationRecord
       lock!
       ensure_pending!
       next approve_instruction!(user, title, content) if instruction_kind?
+      next approve_reply!(user, title, content) if canned_response_kind?
 
       text = content.presence || self.content
       record = create_record!(user, title.presence || self.title, text)
@@ -159,6 +167,7 @@ class CrmKnowledgeSuggestion < ApplicationRecord
 
   def strip_text
     self.title = title.to_s.strip.presence
+    self.title = title&.delete_prefix('/')&.strip.presence if canned_response_kind?
     self.content = content.to_s.strip
   end
 
@@ -170,6 +179,8 @@ class CrmKnowledgeSuggestion < ApplicationRecord
       memory_text_limits(CrmCompanyMemory)
     elsif instruction_kind?
       instruction_text_limits
+    elsif canned_response_kind?
+      reply_text_limits
     else
       knowledge_text_limits
     end

@@ -2,6 +2,11 @@
 # chats. Picks the agent (the one chosen, else by the words of the question),
 # checks that it is in this version, switched on and allowed by the role of
 # the person, runs it, saves both messages and logs the answer.
+# A part merged into another agent (the Treinador, in the Curador, Auditor e
+# Treinador) answers with its own code but as that agent: its switch, who may
+# ask it and its name in the answer. A question to the Curador about what the
+# customers repeat goes to that part too; the answer keeps the kind of the part,
+# so a schedule made from it asks the same thing again.
 #
 #   Crm::AiTeam::Central.new(account_user).ask(thread, 'Quantas conversas hoje?', agent_kind: nil)
 #   # => the CrmAiTeamMessage of the answer
@@ -53,13 +58,20 @@ class Crm::AiTeam::Central
   # one picked by the words, when it is not in this version or not usable for
   # this person, gives way to the Analista.
   def pick(text, chosen)
-    return chosen if chosen.present?
+    return part_of(chosen, text) if chosen.present?
 
     kind = Crm::AiTeam::Router.pick(text)
     usable = Crm::AiTeam::Catalog.usable_kinds(@account_user)
-    return kind if usable.include?(kind)
+    return kind if usable.include?(Crm::AiTeam::Catalog.chat_host(kind))
 
     usable.include?(Crm::AiTeam::Router::DEFAULT) ? Crm::AiTeam::Router::DEFAULT : kind
+  end
+
+  # The part of the chosen agent the words of the question are for (the Treinador
+  # in the Curador), else the chosen one.
+  def part_of(chosen, text)
+    kind = Crm::AiTeam::Router.pick(text)
+    Crm::AiTeam::Catalog.chat_parts(chosen).include?(kind) ? kind : chosen
   end
 
   def reply_for(kind, text, history)
@@ -69,17 +81,20 @@ class Crm::AiTeam::Central
     AGENTS.fetch(kind).new(account: @account, user: @user).answer(text, history: history)
   end
 
+  # A part answers with the switch and the permission of the agent it answers as.
   def unusable_reason(kind)
     return 'unknown_agent' unless CrmAiTeamAgent::KINDS.include?(kind)
-    return 'not_in_chat' unless Crm::AiTeam::Catalog.chat?(kind)
-    return 'coming_soon' unless Crm::AiTeam::Catalog.available?(kind) && AGENTS.key?(kind)
-    return 'agent_off' unless CrmAiTeamAgent.for(@account, kind).switched_on?
 
-    'not_allowed' unless Crm::AiTeam::Catalog.allowed?(@account_user, kind)
+    host = Crm::AiTeam::Catalog.chat_host(kind)
+    return 'not_in_chat' unless Crm::AiTeam::Catalog.chat?(host)
+    return 'coming_soon' unless Crm::AiTeam::Catalog.available?(host) && AGENTS.key?(kind)
+    return 'agent_off' unless CrmAiTeamAgent.for(@account, host).switched_on?
+
+    'not_allowed' unless Crm::AiTeam::Catalog.allowed?(@account_user, host)
   end
 
   def unusable_text(kind, reason)
-    name = CrmAiTeamAgent::KINDS.include?(kind) ? I18n.t("crm_ai_team.agents.#{kind}") : kind.to_s
+    name = CrmAiTeamAgent::KINDS.include?(kind) ? I18n.t("crm_ai_team.agents.#{Crm::AiTeam::Catalog.chat_host(kind)}") : kind.to_s
     I18n.t("crm_ai_team.unusable.#{reason}", agent: name)
   end
 

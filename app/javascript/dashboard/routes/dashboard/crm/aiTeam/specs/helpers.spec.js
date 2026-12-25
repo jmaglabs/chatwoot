@@ -26,6 +26,8 @@ describe('Equipe de IA helpers', () => {
     expect(agentNameKey('assistant')).toBe('CRM_AI_TEAM.AGENTS.ASSISTANT.NAME');
     expect(agentNameKey('hacker')).toBe('');
     expect(agentNameKey('auditor')).toBe('CRM_AI_TEAM.AGENTS.AUDITOR.NAME');
+    // The Treinador answers as the Curador, Auditor e Treinador.
+    expect(agentNameKey('trainer')).toBe('CRM_AI_TEAM.AGENTS.CURATOR.NAME');
     expect(auditorSetupRoute()).toEqual({
       name: 'crm_ai_team_settings',
       query: { configurar: 'auditor' },
