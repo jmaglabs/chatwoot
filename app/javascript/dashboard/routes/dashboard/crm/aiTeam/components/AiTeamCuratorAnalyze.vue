@@ -281,6 +281,7 @@ onBeforeUnmount(() => {
         {{ t('CRM_AI_TEAM.CURATOR.PERIOD') }}
         <select
           v-model="period"
+          class="ltr:pr-6 rtl:pl-6"
           :class="FIELD_CLASS"
           data-testid="ai-team-curator-period"
           :disabled="isLocked"
@@ -294,6 +295,7 @@ onBeforeUnmount(() => {
         {{ t('CRM_AI_TEAM.CURATOR.INBOX') }}
         <select
           v-model="inboxId"
+          class="ltr:pr-6 rtl:pl-6"
           :class="FIELD_CLASS"
           data-testid="ai-team-curator-inbox"
           :disabled="isLocked"
