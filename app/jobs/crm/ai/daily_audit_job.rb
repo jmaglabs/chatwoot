@@ -1,11 +1,14 @@
 # Runs every 15 minutes (config/schedule.yml). Queues the daily audit of each
 # account that turned it on (and has the CRM AI and the AI agents module on)
 # once its local time passes the chosen time of the day. The day is claimed
-# before the job is queued, so each day runs once.
+# before the job is queued, so each day runs once. It also wakes the daily
+# readings a deploy cut short.
 class Crm::Ai::DailyAuditJob < ApplicationJob
   queue_as :scheduled_jobs
 
   def perform
+    # A daily reading cut short by a deploy goes on (see Crm::Ai::DailyReadingJob).
+    Crm::Ai::DailyReadingJob.resume_stalled
     due_settings.each do |setting|
       account = setting.account
       date = setting.report_date_at(local_time(account))

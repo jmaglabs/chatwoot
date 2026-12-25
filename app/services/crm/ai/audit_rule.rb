@@ -1,8 +1,7 @@
 # A mistake of an AI agent found by the daily audit becomes a pending
 # CrmKnowledgeSuggestion of kind 'instruction' for that agent: only an
 # administrator adds it to the agent's instructions (Agente de IA >
-# Conhecimento > Sugestões). Skipped when the queue is full, the agent's
-# instructions have no room or the same text already waits for review.
+# Conhecimento > Sugestões). Skipped when the agent's instructions have no room or the same text already waits for review.
 class Crm::Ai::AuditRule
   # The text added on approval keeps a blank line before it.
   SEPARATOR_CHARS = 2
@@ -15,7 +14,7 @@ class Crm::Ai::AuditRule
 
   def suggest(subject, rule)
     agent = subject.crm_ai_agent
-    return false if agent.nil? || rule.nil? || CrmKnowledgeSuggestion.queue_full?(@account)
+    return false if agent.nil? || rule.nil?
 
     room = room_for(agent)
     content = rule[:content].truncate(room, omission: '')

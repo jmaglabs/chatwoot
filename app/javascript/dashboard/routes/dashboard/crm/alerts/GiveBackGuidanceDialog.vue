@@ -83,7 +83,6 @@ const doneMessage = data => {
 const knowledgeMessage = data => {
   const knowledge = (data?.payload || data)?.guidance?.knowledge;
   if (knowledge === 'suggested') return t('CRM_AI_AGENTS.GUIDANCE.SUGGESTED');
-  if (knowledge === 'queue_full') return t('CRM_AI_AGENTS.GUIDANCE.QUEUE_FULL');
   return '';
 };
 

@@ -1,8 +1,7 @@
 # What approving a proposal of the Curador de conhecimento does
 # (Crm::AiTeam::Decision): reads now the conversations of the period and inbox
 # it proposed, as they are now (the ones read meanwhile are left out). It
-# cannot start while another reading runs, with the queue of suggestions full
-# or with the AI of the account blocked: then it raises Decision::Failed and the
+# cannot start while another reading runs or with the AI of the account blocked: then it raises Decision::Failed and the
 # proposal waits. The answer in the chat gets the progress button
 # ({ type: 'learning_run' }) and, at the end, the result (Curator::Report).
 module Crm::AiTeam::Curator::Approval
@@ -13,24 +12,24 @@ module Crm::AiTeam::Curator::Approval
   def run(activity, user)
     account = activity.account
     check!(account)
-    ids = targets(account, activity.payload.to_h).ids
-    fail!('nothing_new') if ids.empty?
+    targets = targets(account, activity.payload.to_h)
+    fail!('nothing_new') if targets.count.zero?
 
-    run = Crm::Ai::SelfLearningRequest.start!(account, ids, user: user)
+    run = Crm::Ai::SelfLearningRequest.start!(account, targets, user: user)
     add_progress(activity, run)
-    { 'queued' => ids.size, 'run_id' => run.id, 'notice' => t('approval.started', count: ids.size), 'link' => link_to_suggestions }
+    { 'queued' => targets.size, 'run_id' => run.id, 'notice' => t('approval.started', count: targets.size), 'link' => link_to_suggestions }
   rescue Crm::Ai::SelfLearningRequest::Busy
     fail!('running')
   end
 
   def check!(account)
     fail!('running') if Crm::Ai::SelfLearningRequest.running?(account)
-    fail!('queue_full', max: CrmKnowledgeSuggestion::MAX_PENDING) if CrmKnowledgeSuggestion.queue_full?(account)
     fail!('blocked') if Crm::Ai::Client.account_blocked_reason(account)
   end
 
+  # Never more conversations than the person approved.
   def targets(account, payload)
-    Crm::Ai::SelfLearningTargets.new(account, range: range_of(payload), inbox_id: payload['inbox_id'])
+    Crm::Ai::SelfLearningTargets.new(account, range: range_of(payload), inbox_id: payload['inbox_id'], limit: payload['count'])
   end
 
   def range_of(payload)

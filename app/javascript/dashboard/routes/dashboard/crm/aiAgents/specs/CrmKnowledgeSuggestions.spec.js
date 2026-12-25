@@ -41,7 +41,9 @@ const reviewed = (overrides = {}) =>
 
 const mountQueue = async () => {
   const wrapper = mount(CrmKnowledgeSuggestions, {
-    global: { stubs: { Spinner: true, RouterLink: RouterLinkStub } },
+    global: {
+      stubs: { Spinner: true, Dialog: true, RouterLink: RouterLinkStub },
+    },
   });
   await flushPromises();
   return wrapper;

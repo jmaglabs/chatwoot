@@ -6,7 +6,7 @@ RSpec.describe CrmAiAuditSetting do
   it 'starts off and saves the example criteria once' do
     setting = described_class.for!(account)
 
-    expect(setting).to have_attributes(enabled: false, audience: 'both', run_at: '23:00', daily_limit: 30, share_with_agents: false)
+    expect(setting).to have_attributes(enabled: false, audience: 'both', run_at: '23:00', daily_limit: nil, share_with_agents: false)
     expect(CrmAiAuditCriterion.where(account_id: account.id).ordered.pluck(:name)).to eq(
       ['Cordialidade', 'Tempo de resposta', 'Resolveu o problema', 'Seguiu o roteiro', 'Ofereceu o próximo passo']
     )

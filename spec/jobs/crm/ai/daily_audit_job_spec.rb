@@ -24,14 +24,22 @@ RSpec.describe Crm::Ai::DailyAuditJob do
     expect(due.reload.last_run_on).to eq(Date.new(2026, 12, 20))
   end
 
-  it 'runs the audit of the day as a background run' do
+  it 'starts the audit of the day as a background run read in batches' do
     account = create(:account)
-    audit = instance_double(Crm::Ai::DailyAudit, perform: 0)
-    allow(Crm::Ai::DailyAudit).to receive(:new).with(account, date: Date.new(2026, 12, 20)).and_return(audit)
 
-    Crm::Ai::DailyAuditAccountJob.perform_now(account.id, '2026-12-20')
+    expect { Crm::Ai::DailyAuditAccountJob.perform_now(account.id, '2026-12-20') }.to have_enqueued_job(Crm::Ai::DailyReadingJob)
 
-    expect(audit).to have_received(:perform).with(run: an_instance_of(CrmAiBackgroundRun))
-    expect(CrmAiBackgroundRun.sole).to have_attributes(kind: 'daily_audit', account: account)
+    run = CrmAiBackgroundRun.sole
+    expect(run).to have_attributes(kind: 'daily_audit', account: account, status: 'running')
+    expect(run.details).to include('daily' => 1, 'date' => '2026-12-20')
+    expect(Crm::Ai::DailyReadingJob).to have_been_enqueued.with(run.id, 1)
+  end
+
+  it 'wakes the daily readings a deploy cut short' do
+    allow(Crm::Ai::DailyReadingJob).to receive(:resume_stalled)
+
+    described_class.perform_now
+
+    expect(Crm::Ai::DailyReadingJob).to have_received(:resume_stalled)
   end
 end

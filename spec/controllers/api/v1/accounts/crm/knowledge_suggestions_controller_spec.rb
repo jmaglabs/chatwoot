@@ -18,6 +18,82 @@ RSpec.describe 'CRM self-learning queue API', type: :request do
     expect(response.parsed_body['meta']).to include('self_learning_enabled' => false, 'ai_blocked' => 'provider_missing')
   end
 
+  it 'lists a page of the queue, the newest first, and goes on before the last one' do
+    stub_const('Api::V1::Accounts::Crm::KnowledgeSuggestionsController::PAGE', 2)
+    newer = create_list(:crm_knowledge_suggestion, 2, account: account)
+
+    get path, headers: admin.create_new_auth_token
+    expect(response.parsed_body['payload'].pluck('id')).to eq(newer.map(&:id).reverse)
+    expect(response.parsed_body['meta']).to include('pending' => 3, 'page' => 2, 'bulk_limit' => 50)
+
+    get path, params: { before: newer.first.id }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['payload'].pluck('id')).to eq([suggestion.id])
+  end
+
+  describe 'several at once' do
+    let(:bulk_path) { "#{path}/bulk_review" }
+
+    def review(ids, review: 'approve', user: admin)
+      post bulk_path, params: { review: review, ids: ids }, headers: user.create_new_auth_token, as: :json
+    end
+
+    it 'approves them as they are' do
+      note = create(:crm_knowledge_suggestion, :contact_memory, account: account, contact: conversation.contact)
+
+      review([suggestion.id, note.id])
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['payload'].pluck('id', 'status')).to eq([[suggestion.id, 'approved'], [note.id, 'approved']])
+      expect(response.parsed_body['knowledge_items'].pluck('title')).to eq(['Trocas'])
+      expect(response.parsed_body).to include('failed' => [], 'meta' => { 'pending' => 0 })
+      expect(CrmContactMemory.count).to eq(1)
+      expect(suggestion.reload.reviewed_by).to eq(admin)
+    end
+
+    it 'rejects them, creating nothing' do
+      other = create(:crm_knowledge_suggestion, account: account)
+
+      review([suggestion.id, other.id], review: 'reject')
+
+      expect(CrmKnowledgeSuggestion.where(account: account).pluck(:status)).to eq(%w[rejected rejected])
+      expect(CrmKnowledgeItem.count).to eq(0)
+    end
+
+    it 'goes on when one cannot be reviewed, and says why' do
+      full = create(:crm_ai_agent, account: account, instructions: 'x' * CrmAiAgent::MAX_INSTRUCTIONS)
+      instruction = create(:crm_knowledge_suggestion, :instruction, account: account, crm_ai_agent: full)
+      reviewed = create(:crm_knowledge_suggestion, account: account).tap { |item| item.reject!(user: admin) }
+      foreign = create(:crm_knowledge_suggestion)
+
+      review([instruction.id, reviewed.id, foreign.id, suggestion.id])
+
+      expect(response.parsed_body['payload'].pluck('id')).to eq([suggestion.id])
+      expect(response.parsed_body['failed']).to eq(
+        [{ 'id' => instruction.id, 'message' => I18n.t('crm_knowledge.errors.instructions_full'), 'gone' => false },
+         { 'id' => reviewed.id, 'message' => I18n.t('crm_knowledge.errors.already_reviewed'), 'gone' => true },
+         { 'id' => foreign.id, 'message' => I18n.t('crm_knowledge.errors.not_found'), 'gone' => true }]
+      )
+      expect(response.parsed_body['meta']).to eq('pending' => 1)
+      expect([instruction.reload.status, foreign.reload.status]).to eq(%w[pending pending])
+    end
+
+    it 'refuses another review, an empty list and more than the limit' do
+      [[[suggestion.id], 'delete'], [[], 'approve'], [(1..51).to_a, 'reject']].each do |ids, kind|
+        review(ids, review: kind)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body['message']).to eq(I18n.t('crm_knowledge.errors.bulk_invalid', max: 50))
+      end
+      expect(suggestion.reload.status).to eq('pending')
+    end
+
+    it 'is for administrators only' do
+      review([suggestion.id], user: agent_user)
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(suggestion.reload.status).to eq('pending')
+    end
+  end
+
   it 'names the contact of a note by its phone when its name is a raw WhatsApp id' do
     contact = create(:contact, account: account, name: '5521999990000@c.us', phone_number: nil)
     create(:crm_knowledge_suggestion, :contact_memory, account: account, contact: contact)

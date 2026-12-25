@@ -7,6 +7,7 @@
 # Configurações > Inteligência artificial still stops the reading.
 # With the audit on (Curador e Auditor), each reading also rates: the criteria
 # go into the prompt and the rating into the answer (audits: true).
+# A reading of a period stops when it spent cap_cents: CAP times the estimate.
 # The sample includes the resposta rápida (its rule and shortcuts in, one reply out).
 class Crm::Ai::SelfLearningEstimate
   SAMPLE_INPUT_TOKENS = 3_650
@@ -14,6 +15,7 @@ class Crm::Ai::SelfLearningEstimate
   AUDIT_INPUT_TOKENS = 500
   AUDIT_OUTPUT_TOKENS = 200
   HISTORY = 30.days
+  CAP = 1.3
 
   def initialize(account)
     @account = account
@@ -24,7 +26,7 @@ class Crm::Ai::SelfLearningEstimate
     total = (per_conversation * count).round(4)
     remaining = Crm::Ai::Budget.new(@account).remaining_cents&.to_f
     { count: count, basis: history_cents ? 'history' : 'price', per_conversation_cents: per_conversation.round(4),
-      total_cents: total, remaining_cents: remaining, confirm_cents: confirm_cents,
+      total_cents: total, cap_cents: (total * CAP).round(4), remaining_cents: remaining, confirm_cents: confirm_cents,
       needs_confirmation: total > confirm_cents || (!remaining.nil? && total > remaining),
       over_budget: !remaining.nil? && total > remaining, audits: audits? }
   end

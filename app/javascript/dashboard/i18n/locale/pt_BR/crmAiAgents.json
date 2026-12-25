@@ -45,7 +45,6 @@
       "DONE_CASE": "A IA vai passar a sua orientação ao cliente.",
       "DONE_NO_AI": "Orientação guardada na conversa. Esta caixa está sem IA, então a conversa continua com a equipe.",
       "SUGGESTED": "A orientação foi para aprovação em \"Aprender com as conversas\".",
-      "QUEUE_FULL": "A fila de sugestões está cheia: a orientação não foi para a Base de conhecimento.",
       "ERROR": "Não foi possível devolver à IA. Tente de novo."
     },
     "GIVE_BACK": {
