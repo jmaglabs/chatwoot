@@ -124,6 +124,16 @@ RSpec.describe InboxHistoryImport::AdClicks do
     expect(CrmAdClick.where(message_id: [live.id, other.id])).to be_empty
   end
 
+  it 'leaves posts out of the ads, keeping their card' do
+    post = imported(referral.merge('source_type' => 'post', 'ctwa_clid' => nil))
+
+    stats = run
+
+    expect(stats).to include(ad_messages: 0, ad_posts_left_out: 1, leads_marked: 0)
+    expect(CrmAdClick.count).to eq(0)
+    expect(post.reload.content_attributes['referral']['source_type']).to eq('post')
+  end
+
   it 'does nothing when the ads module is off' do
     account.disable_features!('crm_ads')
     imported

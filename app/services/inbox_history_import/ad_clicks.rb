@@ -8,11 +8,14 @@
 #   click, as "apply to old contacts" does (Crm::Leads::ExistingContacts): no funnel card, no conversation.
 # Nothing is sent and no conversation changes (status, unread, assignee, last activity): the message and the
 # picture are written without callbacks or touches. Safe to run again: a message with a click is passed over.
+# A referral of a post (source_type "post", a boosted or organic publication) is not an ad: it keeps its card on the
+# message but gets no click, picture or lead here; it is only counted (ad_posts_left_out).
 # rubocop:disable Rails/SkipsModelValidations -- writes without callbacks on purpose, see above
 class InboxHistoryImport::AdClicks
   IMPORTED_SQL = "messages.additional_attributes -> 'import' IS NOT NULL".freeze
+  SOURCE_TYPE_SQL = "(messages.content_attributes #>> '{}')::jsonb #>> '{referral,source_type}'".freeze
   STAT_KEYS = %i[ad_messages ad_clicks_created ad_clicks_already ads_created ad_pictures_stored ad_pictures_reused
-                 ad_pictures_missing leads_marked ad_failed].freeze
+                 ad_pictures_missing leads_marked ad_failed ad_posts_left_out].freeze
 
   attr_reader :stats
 
@@ -29,6 +32,7 @@ class InboxHistoryImport::AdClicks
   def perform
     return @stats unless AccountModules.enabled?(@account, 'crm_ads')
 
+    @stats[:ad_posts_left_out] = imported.where("#{SOURCE_TYPE_SQL} = 'post'").count
     # Newest first: the newest picture that still downloads becomes the picture of an ad that has none.
     pending.order(created_at: :desc, id: :desc).each do |message|
       @stats[:ad_messages] += 1
@@ -40,10 +44,14 @@ class InboxHistoryImport::AdClicks
 
   private
 
-  def pending
+  def imported
     scope = Message.incoming.with_ad_referral.where(account_id: @account.id).where(IMPORTED_SQL)
-    scope = scope.where(inbox_id: @inbox.id) if @inbox
-    scope.where.not(id: CrmAdClick.where(account_id: @account.id).where.not(message_id: nil).select(:message_id))
+    @inbox ? scope.where(inbox_id: @inbox.id) : scope
+  end
+
+  def pending
+    imported.where("#{SOURCE_TYPE_SQL} IS DISTINCT FROM 'post'")
+            .where.not(id: CrmAdClick.where(account_id: @account.id).where.not(message_id: nil).select(:message_id))
   end
 
   # One message that fails is logged by id and counted; the others go on.
