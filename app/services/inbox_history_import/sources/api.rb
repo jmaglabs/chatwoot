@@ -1,6 +1,7 @@
 # Reads the export through the read-only API of the old inbox (contract in docs/inbox-history-import.md):
 #   GET /totais?numero=            GET /conversas?numero=&desde=&cursor=&limite=
 #   GET /conversas/:id/mensagens?cursor=&limite=      GET /anexos/:id/link -> { url, expira_em }
+#   GET /nao_lidas?numero=&cursor=&limite=   (conversations with unread customer messages: ids and counts only)
 # Runs on the Chatwoot server, so customer data goes straight from the API to the database and no
 # export file is kept anywhere. The token comes from the environment and never goes to the log.
 #
@@ -16,6 +17,7 @@ class InboxHistoryImport::Sources::Api
   USER_AGENT = 'ChatwootImportador/1.0'.freeze
   CONVERSATIONS_PAGE = 50
   MESSAGES_PAGE = 200
+  UNREAD_PAGE = 200
   MAX_ATTEMPTS = 5
   # A download that keeps answering 5xx (502 arquivo_nao_entregue: the file may be gone from the storage
   # of the source) fails only that attachment after these attempts; the import goes on.
@@ -61,6 +63,11 @@ class InboxHistoryImport::Sources::Api
     [].tap do |items|
       paginate("/conversas/#{ERB::Util.url_encode(conversation_id.to_s)}/mensagens", limite: MESSAGES_PAGE) { |item| items << item }
     end
+  end
+
+  # Conversations an agent has not read in the source: { conversa_id, nao_lidas, primeira_nao_lida_id, situacao }.
+  def each_unread(&)
+    paginate('/nao_lidas', { numero: @phone_number, limite: UNREAD_PAGE }, &)
   end
 
   def open_attachment(attachment, &)
