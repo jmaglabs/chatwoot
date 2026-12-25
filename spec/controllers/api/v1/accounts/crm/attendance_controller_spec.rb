@@ -371,6 +371,29 @@ RSpec.describe 'CRM attendance API', type: :request do
         expect(response.parsed_body['payload'].pluck('id')).to include(with_ai.display_id)
       end
 
+      # The AI asked for help in a conversation that waits less than a full page
+      # of older ones: it used to be on page 2, out of sight.
+      it 'lists the alerts nobody took first, ahead of a full page of older conversations', :aggregate_failures do
+        create_list(:conversation, 25, account: account, inbox: people_inbox, assignee: nil, status: :open, waiting_since: 2.days.ago)
+        quiet = conversation_in(ai_inbox, waiting_since: 1.minute.ago)
+        create(:crm_ai_handoff, account: account, conversation: quiet, crm_ai_agent: ai_agent, reason: 'requested_by_ai',
+                                pending_question: '[TESTE] Poderiam mandar a fatura do mês?')
+        with_case = conversation_in(people_inbox, waiting_since: 5.minutes.ago).tap { |conversation| ai_case(conversation) }
+
+        get path, headers: admin.create_new_auth_token
+
+        body = response.parsed_body
+        expect(body['payload'].size).to eq(25)
+        expect(body['payload'].first(3).pluck('id')).to contain_exactly(handed_off.display_id, with_case.display_id, quiet.display_id)
+        expect(body['payload'].first(3)).to all(satisfy { |row| row['handoff'].present? || row['cases'].present? })
+        expect(body['payload'].fourth['handoff']).to be_nil
+        expect(body['meta']['type_counts']).to eq('handoff' => 2, 'case' => 1, 'waiting' => 26)
+        expect(body['meta']['counts']['queue']).to eq(29)
+
+        get path, params: { tab: 'mine' }, headers: admin.create_new_auth_token
+        expect(response.parsed_body['meta']).not_to have_key('type_counts')
+      end
+
       it 'shows one kind of the queue at a time' do
         ai_case(with_ai)
 
@@ -580,6 +603,65 @@ RSpec.describe 'CRM attendance API', type: :request do
         expect(queries.call).to eq(1)
       end
     end
+
+    # rubocop:disable RSpec/MultipleMemoizedHelpers
+    describe 'search (q)' do
+      let(:joana) { create(:contact, account: account, name: '[TESTE] Joana Exemplo', phone_number: '+5511900004321') }
+      let!(:found) { conversation_in(ai_inbox, contact: joana, waiting_since: 1.hour.ago) }
+
+      before do
+        create(:message, conversation: waiting, account: account, inbox: people_inbox, message_type: :incoming, content: 'Quero a chave Pix')
+        create(:message, conversation: waiting, account: account, inbox: people_inbox, message_type: :outgoing, content: 'Fatura enviada')
+        create(:message, conversation: mine, account: account, inbox: people_inbox, message_type: :incoming, content: 'fatura de dezembro')
+        create(:message, conversation: mine, account: account, inbox: people_inbox, message_type: :incoming, content: 'Obrigado')
+        create(:crm_ai_handoff, account: account, conversation: found, crm_ai_agent: ai_agent, reason: 'requested_by_ai')
+      end
+
+      def search(text, **params)
+        get path, params: { q: text, **params }, headers: member.create_new_auth_token
+        response.parsed_body
+      end
+
+      it 'finds by name, phone in any format and conversation number', :aggregate_failures do
+        expect(search('joana')['payload'].pluck('id')).to eq([found.display_id])
+        expect(search('(11) 90000-4321')['payload'].pluck('id')).to eq([found.display_id])
+        expect(search("##{found.display_id}")['payload'].pluck('id')).to eq([found.display_id])
+        expect(search(found.display_id.to_s)['payload'].pluck('id')).to include(found.display_id)
+        expect(search('#999999')['payload']).to be_empty
+      end
+
+      it "finds by the customer's last message only, and counts the matches of every tab", :aggregate_failures do
+        body = search('pix')
+        expect(body['payload'].pluck('id')).to eq([waiting.display_id])
+        expect(body['meta']).to include('query' => 'pix')
+        expect(body['meta']['counts']).to eq('queue' => 1, 'automatic' => 0, 'mine' => 0, 'team' => 0)
+
+        # Ours ("Fatura enviada") and an older message of the customer do not count.
+        body = search('fatura')
+        expect(body['payload']).to be_empty
+        expect(body['meta']['counts']).to eq('queue' => 0, 'automatic' => 0, 'mine' => 0, 'team' => 0)
+
+        body = search('obrigado', tab: 'mine')
+        expect(body['payload'].pluck('id')).to eq([mine.display_id])
+        expect(body['meta']['counts']).to include('mine' => 1, 'team' => 1, 'queue' => 0)
+      end
+
+      it 'narrows the type counts too, and treats the text as plain text', :aggregate_failures do
+        expect(search('joana')['meta']['type_counts']).to eq('handoff' => 1, 'case' => 0, 'waiting' => 0)
+        expect(search('100%_')['payload']).to be_empty
+        expect(search('   ')['meta']['query']).to be_nil
+      end
+
+      it 'searches only what the person can see' do
+        get path, params: { q: 'joana' }, headers: outsider.create_new_auth_token
+        expect(response.parsed_body['payload']).to be_empty
+      end
+
+      it 'leaves the search out of a link to one conversation' do
+        expect(search('nada disso', conversation_id: found.display_id)['payload'].pluck('id')).to eq([found.display_id])
+      end
+    end
+    # rubocop:enable RSpec/MultipleMemoizedHelpers
 
     it 'needs a signed-in user of the account' do
       get path

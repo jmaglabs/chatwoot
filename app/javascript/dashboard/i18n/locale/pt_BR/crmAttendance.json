@@ -64,7 +64,10 @@
       "CASES_TITLE": "Caso | Casos",
       "AI_BLOCKED": "IA bloqueada para este contato",
       "LAST_MESSAGE": "Última mensagem do cliente",
-      "SUMMARY": "Resumo da IA"
+      "SUMMARY": "Resumo da IA",
+      "AI_ASKED_HELP": "IA pediu ajuda",
+      "AI_ASKED_HELP_REASON": "IA pediu ajuda · {reason}",
+      "AI_OPENED_CASES": "IA abriu um caso | IA abriu {n} casos"
     },
     "FILTERS": {
       "ASSIGNEE": "Atendente",
@@ -94,6 +97,14 @@
       },
       "LAST_AGENT": "Última mensagem do atendente",
       "NO_TEXT": "Anexo ou mensagem sem texto"
+    },
+    "SEARCH": {
+      "LABEL": "Buscar conversas",
+      "PLACEHOLDER": "Nome, telefone, # ou mensagem",
+      "CLEAR": "Limpar busca",
+      "HINT": "Buscando em todas as abas. O número de cada aba mostra quantas conversas encontrou.",
+      "EMPTY": "Nenhuma conversa nesta aba para “{query}”.",
+      "EMPTY_HINT": "Veja as outras abas ou busque por outra palavra, telefone ou número da conversa."
     }
   },
   "CRM_CONTACT_OWNER": {

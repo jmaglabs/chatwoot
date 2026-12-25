@@ -622,8 +622,9 @@ describe('Atendimento with the AI alerts merged in', () => {
     expect(card.find('[data-testid="attendance-type-handoff"]').exists()).toBe(
       true
     );
+    // Open cases are the AI asking for help: they stand out.
     expect(card.get('[data-testid="attendance-type-case"]').text()).toBe(
-      'CRM_ATTENDANCE.CARD.CASES'
+      'CRM_ATTENDANCE.CARD.AI_OPENED_CASES'
     );
     expect(card.get('[data-testid="attendance-main"]').text()).toBe(
       'Tem o tamanho G?'
@@ -663,7 +664,11 @@ describe('Atendimento with the AI alerts merged in', () => {
       card
         .findAll('[data-testid="attendance-type-handoff"]')
         .map(i => i.text());
-    expect(badge(cards[0])).toEqual(['CRM_ALERTS.TYPES.HANDOFF']);
+    expect(badge(cards[0])).toEqual([
+      'CRM_ATTENDANCE.CARD.AI_ASKED_HELP_REASON',
+    ]);
+    expect(cards[0].attributes('data-help')).toBe('true');
+    expect(cards[1].attributes('data-help')).toBe('false');
     expect(badge(cards[1])).toEqual(['CRM_ATTENDANCE.CARD.WITH_TEAM']);
 
     await openDetails(cards[0]);
@@ -1598,6 +1603,163 @@ describe('Com a equipe', () => {
     );
     expect(rows[0].find('[data-testid="attendance-take"]').exists()).toBe(
       false
+    );
+  });
+});
+
+describe('Atendimento: the AI asking for help stands out', () => {
+  it('says the AI asked for help, without a reason when it gave none', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        row({
+          ai_paused_reason: 'requested_by_ai',
+          handoff: handoff({ reason: 'requested_by_ai' }),
+        }),
+      ])
+    );
+    const wrapper = await mountPage();
+    const card = wrapper.get('[data-testid="attendance-row"]');
+
+    expect(card.attributes('data-help')).toBe('true');
+    expect(card.get('[data-testid="attendance-type-handoff"]').text()).toBe(
+      'CRM_ATTENDANCE.CARD.AI_ASKED_HELP'
+    );
+    // The same buttons as the conversation: Assumir and Devolver com orientação.
+    const ids = card
+      .findAll('[data-testid="attendance-actions"] button')
+      .map(button => button.attributes('data-testid'));
+    expect(ids).toEqual(
+      expect.arrayContaining(['attendance-take', 'attendance-guide'])
+    );
+  });
+
+  it('counts each type of the Fila in the Tipo filter', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue({
+      data: {
+        meta: {
+          counts: { queue: 31, automatic: 4, mine: 0 },
+          type_counts: { handoff: 1, case: 0, waiting: 30 },
+          per_page: 25,
+          page: 1,
+        },
+        payload: [row()],
+      },
+    });
+    const wrapper = await mountPage();
+
+    const labels = wrapper
+      .findAll('[data-testid="attendance-type-filter"] option')
+      .map(option => option.text());
+    expect(labels).toEqual([
+      expect.not.stringContaining('('),
+      expect.stringContaining('(1)'),
+      expect.stringContaining('(0)'),
+      expect.stringContaining('(30)'),
+    ]);
+  });
+});
+
+describe('Atendimento search', () => {
+  const input = wrapper =>
+    wrapper.get('[data-testid="attendance-search-input"]');
+
+  it('searches on the server a moment after typing, in every tab', async () => {
+    vi.useFakeTimers();
+    const wrapper = await mountPage();
+    expect(
+      wrapper.find('[data-testid="attendance-search-hint"]').exists()
+    ).toBe(false);
+
+    await input(wrapper).setValue('Joana');
+    expect(CrmAttendanceAPI.list).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(400);
+    await flushPromises();
+
+    expect(mocks.replace).toHaveBeenLastCalledWith({ query: { q: 'Joana' } });
+    expect(CrmAttendanceAPI.list).toHaveBeenLastCalledWith({
+      tab: 'queue',
+      page: 1,
+      q: 'Joana',
+    });
+    expect(
+      wrapper.find('[data-testid="attendance-search-hint"]').exists()
+    ).toBe(true);
+
+    await wrapper.get('[data-testid="tab-mine"]').trigger('click');
+    await flushPromises();
+    expect(CrmAttendanceAPI.list).toHaveBeenLastCalledWith({
+      tab: 'mine',
+      page: 1,
+      q: 'Joana',
+    });
+  });
+
+  it('searches at once on Enter and clears with the button', async () => {
+    const wrapper = await mountPage();
+
+    await input(wrapper).setValue('  #4242 ');
+    await input(wrapper).trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+    expect(CrmAttendanceAPI.list).toHaveBeenLastCalledWith({
+      tab: 'queue',
+      page: 1,
+      q: '#4242',
+    });
+
+    await wrapper
+      .get('[data-testid="attendance-search-clear"]')
+      .trigger('click');
+    await flushPromises();
+    expect(mocks.route.query).toEqual({});
+    expect(CrmAttendanceAPI.list).toHaveBeenLastCalledWith({
+      tab: 'queue',
+      page: 1,
+    });
+    expect(input(wrapper).element.value).toBe('');
+    expect(
+      wrapper.find('[data-testid="attendance-search-clear"]').exists()
+    ).toBe(false);
+  });
+
+  it('opens with the search of the address and says when nothing matched', async () => {
+    mocks.route.query = { q: '1190000' };
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([], { queue: 0, automatic: 0, mine: 0 })
+    );
+    const wrapper = await mountPage();
+
+    expect(CrmAttendanceAPI.list).toHaveBeenCalledWith({
+      tab: 'queue',
+      page: 1,
+      q: '1190000',
+    });
+    expect(input(wrapper).element.value).toBe('1190000');
+    expect(wrapper.get('[data-testid="attendance-empty"]').text()).toContain(
+      'CRM_ATTENDANCE.SEARCH.EMPTY'
+    );
+  });
+
+  it('searches the late conversations too', async () => {
+    CrmRadarAPI.list.mockResolvedValue({
+      data: { payload: [], next_page: null },
+    });
+    mocks.route.query = { tab: 'late', q: 'Maria' };
+    await mountPage();
+
+    expect(CrmRadarAPI.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: 'Maria' })
+    );
+  });
+
+  it('steps aside while one conversation is open from a link', async () => {
+    mocks.route.query = { type: 'case', conversation: '50', q: 'Maria' };
+    const wrapper = await mountPage();
+
+    expect(wrapper.find('[data-testid="attendance-search"]').exists()).toBe(
+      false
+    );
+    expect(CrmAttendanceAPI.list).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ q: expect.anything() })
     );
   });
 });

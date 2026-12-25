@@ -64,7 +64,10 @@
       "CASES_TITLE": "Case | Cases",
       "AI_BLOCKED": "AI blocked for this contact",
       "LAST_MESSAGE": "Last customer message",
-      "SUMMARY": "AI summary"
+      "SUMMARY": "AI summary",
+      "AI_ASKED_HELP": "AI asked for help",
+      "AI_ASKED_HELP_REASON": "AI asked for help · {reason}",
+      "AI_OPENED_CASES": "AI opened a case | AI opened {n} cases"
     },
     "FILTERS": {
       "ASSIGNEE": "Agent",
@@ -94,6 +97,14 @@
       },
       "LAST_AGENT": "Agent's last message",
       "NO_TEXT": "Attachment or message without text"
+    },
+    "SEARCH": {
+      "LABEL": "Search conversations",
+      "PLACEHOLDER": "Name, phone, # or message",
+      "CLEAR": "Clear search",
+      "HINT": "Searching every tab. The number on each tab shows how many conversations it found.",
+      "EMPTY": "No conversation in this tab for “{query}”.",
+      "EMPTY_HINT": "Check the other tabs or search for another word, phone or conversation number."
     }
   },
   "CRM_CONTACT_OWNER": {
