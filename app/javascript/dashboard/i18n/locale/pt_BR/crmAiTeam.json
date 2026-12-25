@@ -272,7 +272,7 @@
       "CONFIRM_BACK": "Voltar",
       "STARTED": "Leitura começou. | Leitura de 1 conversa começou. | Leitura de {count} conversas começou.",
       "DONE": "Leitura concluída",
-      "LAST_READING": "Última leitura pedida: {read} de {requested} conversas, {amount} ({date})",
+      "LAST_READING": "Última leitura pedida: {read} de {requested} conversas, {amount} ({date}) | Última leitura pedida: {read} de {requested} conversa, {amount} ({date}) | Última leitura pedida: {read} de {requested} conversas, {amount} ({date})",
       "SKIPPED": "1 conversa não pôde ser lida. | 1 conversa não pôde ser lida. | {count} conversas não puderam ser lidas.",
       "READING_STOPPED": {
         "COST_CAP": "Parou antes do fim: o custo chegou ao teto de {cap}. Para ler o resto, analise o período de novo.",

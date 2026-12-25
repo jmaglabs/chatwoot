@@ -272,7 +272,7 @@
       "CONFIRM_BACK": "Back",
       "STARTED": "Reading started. | Reading of 1 conversation started. | Reading of {count} conversations started.",
       "DONE": "Reading finished",
-      "LAST_READING": "Last reading asked: {read} of {requested} conversations, {amount} ({date})",
+      "LAST_READING": "Last reading asked: {read} of {requested} conversations, {amount} ({date}) | Last reading asked: {read} of {requested} conversation, {amount} ({date}) | Last reading asked: {read} of {requested} conversations, {amount} ({date})",
       "SKIPPED": "1 conversation could not be read. | 1 conversation could not be read. | {count} conversations could not be read.",
       "READING_STOPPED": {
         "COST_CAP": "It stopped before the end: the cost reached the ceiling of {cap}. To read the rest, analyze the period again.",
