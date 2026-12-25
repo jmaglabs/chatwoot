@@ -41,6 +41,8 @@ class InboxHistoryImport::Rollback
 
   def delete_unused_contacts
     ids = batch_contacts.where.not(id: @account.conversations.select(:contact_id)).pluck(:id)
+    # The blacklist entry of a contact without phone (INVALID_PHONE=import) goes with it: it blocked only that contact.
+    ContactBlacklistEntry.where(account_id: @account.id, contact_id: ids, reason: InboxHistoryImport::Importer::INVALID_PHONE_REASON).delete_all
     ContactInbox.where(contact_id: ids).delete_all
     Contact.where(id: ids).delete_all
   end

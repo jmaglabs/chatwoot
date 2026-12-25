@@ -285,6 +285,80 @@ RSpec.describe InboxHistoryImport::Importer do
     expect(inbox.conversations.count).to eq(0)
   end
 
+  describe 'with INVALID_PHONE=import' do
+    let(:without_phone) { inbox.conversations.find_by!(identifier: 'inbox_history_import:c3') }
+
+    it 'brings the conversation with a contact without phone, in the blacklist, and a note for the team' do
+      stats = import(invalid_phone: 'import')
+
+      expect(stats).to include(conversations_created: 3, conversations_skipped_invalid_phone: 0, conversations_invalid_phone_imported: 1,
+                               contacts_blacklisted: 1, invalid_phone_notes_created: 1, messages_left_out: 0, conversations_failed: 0)
+      contact = without_phone.contact
+      expect(contact).to have_attributes(phone_number: nil, name: '[TESTE] Sem telefone')
+      expect(contact.additional_attributes['import']).to include('telefone_original' => '123', 'telefone_invalido' => true,
+                                                                 'contato_sem_telefone' => 'k3', 'batch' => 'teste-1')
+      expect(without_phone.contact_inbox.source_id).to eq('sem-telefone:k3')
+      expect([contact, inbox.conversations.find_by!(identifier: 'inbox_history_import:c1').contact].map { |c| ContactBlacklist.blocked?(c) })
+        .to eq([true, false])
+      note, message = without_phone.messages.reorder(:created_at, :id).to_a
+      expect(note).to have_attributes(private: true, content: format(described_class::INVALID_PHONE_NOTE, phone: '123'))
+      expect(message).to have_attributes(content: 'Oi', message_type: 'incoming', sender: contact)
+    end
+
+    it 'lets nothing be sent to that contact' do
+      import(invalid_phone: 'import')
+
+      reply = without_phone.messages.new(account: account, inbox: inbox, message_type: :outgoing, content: 'Resposta de teste')
+      expect(reply).not_to be_valid
+      expect(reply.errors[:base].join).to include('blacklist')
+      expect(without_phone.messages.new(account: account, inbox: inbox, message_type: :outgoing, private: true, content: 'Nota')).to be_valid
+      expect(inbox.bot_answers?(without_phone.contact)).to be(false)
+    end
+
+    it 'writes nothing the second time and only counts in a dry run' do
+      expect { import(invalid_phone: 'import', dry_run: true) }.not_to(change { counts + [ContactBlacklistEntry.count] })
+      expect(import(invalid_phone: 'import', dry_run: true)).to include(conversations_invalid_phone_imported: 1, contacts_blacklisted: 1,
+                                                                        invalid_phone_notes_created: 1, contacts_created: 3)
+      import(invalid_phone: 'import')
+
+      expect { import(invalid_phone: 'import') }.not_to(change { counts + [ContactBlacklistEntry.count] })
+      expect(import(invalid_phone: 'import', dry_run: true)).to include(contacts_blacklisted: 0, invalid_phone_notes_created: 0,
+                                                                        contacts_created: 0, conversations_unchanged: 3)
+    end
+
+    it 'reuses the contact of another conversation of the same person and never takes a phone it cannot read' do
+      conversations << { 'id' => 'c4', 'contato' => { 'id' => 'k3', 'nome' => '[TESTE] Sem telefone', 'telefone' => '123',
+                                                      'telefone_valido' => false },
+                         'mensagens' => [{ 'id' => 'x2', 'direcao' => 'entrada', 'texto' => 'De novo', 'data' => '2026-12-05T08:00:00-03:00' }] }
+      conversations << { 'id' => 'c5', 'contato' => { 'id' => nil, 'nome' => nil, 'telefone' => 'abc', 'telefone_valido' => true },
+                         'mensagens' => [{ 'id' => 'x3', 'direcao' => 'entrada', 'texto' => 'Oi', 'data' => '2026-12-06T08:00:00-03:00' }] }
+
+      expect(import(invalid_phone: 'import')).to include(conversations_invalid_phone_imported: 3, contacts_created: 4, contacts_reused: 1,
+                                                         contacts_blacklisted: 2, conversations_failed: 0)
+      expect(inbox.conversations.find_by!(identifier: 'inbox_history_import:c4').contact_id).to eq(without_phone.contact_id)
+      other = inbox.conversations.find_by!(identifier: 'inbox_history_import:c5').contact
+      expect(other).to have_attributes(phone_number: nil, name: 'Sem telefone válido (origem conversa-c5)')
+      expect(ContactBlacklist.blocked?(other)).to be(true)
+    end
+
+    it 'keeps leaving them out by default and refuses an unknown value' do
+      expect(import).to include(conversations_skipped_invalid_phone: 1, conversations_invalid_phone_imported: 0)
+      expect(ContactBlacklistEntry.count).to eq(0)
+      expect { import(invalid_phone: 'all') }.to raise_error(ArgumentError, /invalid_phone/)
+    end
+
+    it 'is undone by batch with its blacklist entry' do
+      import(invalid_phone: 'import')
+
+      InboxHistoryImport::Rollback.new(account: account, batch: 'teste-1').perform!
+
+      expect(account.conversations.count).to eq(0)
+      expect(account.contacts.count).to eq(0)
+      expect(ContactBlacklistEntry.count).to eq(0)
+      expect(ContactBlacklistIdentity.count).to eq(0)
+    end
+  end
+
   describe 'checking the totals' do
     let(:importer) { described_class.new(account: account, inbox: inbox, source: source, batch: 'teste-1') }
 

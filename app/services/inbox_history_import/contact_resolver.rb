@@ -3,6 +3,9 @@
 # webhook or automation runs for history.
 class InboxHistoryImport::ContactResolver
   Result = Struct.new(:contact, :contact_inbox, :created, keyword_init: true)
+  # Name of a contact without phone whose source has no name either.
+  NO_PHONE_NAME = 'Sem telefone válido (origem %<key>s)'.freeze
+  NO_PHONE_KEY_SQL = "additional_attributes -> 'import' ->> 'contato_sem_telefone'".freeze
 
   def initialize(account:, inbox:, batch:, dry_run: false)
     @account = account
@@ -40,7 +43,39 @@ class InboxHistoryImport::ContactResolver
     Result.new(contact: contact, contact_inbox: contact_inbox_for(contact), created: created)
   end
 
+  # A contact the source has without a valid phone: found again by its id in the source (or by the conversation
+  # when the source has no contact id), never by phone, and no phone is made up. The original identifier stays in
+  # additional_attributes['import']['telefone_original'] for the team to find the person.
+  def resolve_without_phone(data, conversation_external_id)
+    key = data[:external_id].presence || "conversa-#{conversation_external_id}"
+    contact = @account.contacts.where("#{NO_PHONE_KEY_SQL} = ?", key).order(:id).first
+    created = contact.nil?
+    return Result.new(contact: contact, contact_inbox: nil, created: created && @planned.add?("sem-telefone:#{key}").present?) if @dry_run
+
+    contact ||= insert_contact_without_phone(data, key)
+    Result.new(contact: contact, contact_inbox: contact_inbox_without_phone(contact, key), created: created)
+  end
+
   private
+
+  def insert_contact_without_phone(data, key)
+    now = Time.current
+    import = import_marker(data[:external_id]).merge('contato_sem_telefone' => key, 'telefone_invalido' => true,
+                                                     'telefone_original' => data[:phone]).compact
+    id = Contact.insert_all!( # rubocop:disable Rails/SkipsModelValidations -- no callbacks: no contact_created webhook for history
+      [{ account_id: @account.id, name: data[:name].presence || format(NO_PHONE_NAME, key: key), contact_type: Contact.contact_types[:lead],
+         additional_attributes: { 'import' => import }, created_at: now, updated_at: now }],
+      returning: [:id]
+    ).first['id']
+    Contact.find(id)
+  end
+
+  # The conversation needs a contact inbox. Its source id is not a phone (the channel refuses it), so it can never be
+  # taken for a WhatsApp number: nothing could be sent to it even outside the blacklist.
+  def contact_inbox_without_phone(contact, key)
+    ContactInbox.find_by(contact_id: contact.id, inbox_id: @inbox.id) ||
+      ContactInbox.new(contact: contact, inbox: @inbox, source_id: "sem-telefone:#{key}").tap { |record| record.save!(validate: false) }
+  end
 
   def insert_contact(data, phone)
     now = Time.current
