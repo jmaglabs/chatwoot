@@ -13,10 +13,10 @@ Traz para uma caixa do WhatsApp no Chatwoot as conversas antigas de outro sistem
 
 | Origem | No Chatwoot |
 |---|---|
-| Contato | Procurado pelo telefone (E.164, com e sem o nono dígito). Se não existe, é criado como lead. Contato com `telefone_valido: false` fica de fora e é contado em `conversations_skipped_invalid_phone`. Com `INVALID_PHONE=import`, essas conversas entram (e também as de telefone que não vira E.164): o contato é criado sem telefone (nenhum número é inventado), com o identificador original em `additional_attributes.import.telefone_original`, entra na blacklist (nada é enviado a ele: resposta, automação, IA, CSAT ou ligação) e a conversa ganha uma nota privada avisando. Contados em `conversations_invalid_phone_imported`, `contacts_blacklisted` e `invalid_phone_notes_created`. |
+| Contato | Procurado pelo telefone (E.164, com e sem o nono dígito). Se não existe, é criado como lead. Contato com `telefone_valido: false` fica de fora e é contado em `conversations_skipped_invalid_phone`. Com `INVALID_PHONE=import`, essas conversas entram (e também as de telefone que não vira E.164): o contato é criado sem telefone (nenhum número é inventado), com o identificador original em `additional_attributes.import.telefone_original`, entra na blacklist (nada é enviado a ele: resposta, automação, IA, CSAT ou ligação), com o motivo na própria blacklist. A conversa não ganha nota. Contados em `conversations_invalid_phone_imported` e `contacts_blacklisted`. |
 | Conversa | Resolvida. Com `OPEN_AS=keep`, mantém a situação de origem (`aberta`, `pendente`, `adiada`). No primeiro uso real, fique no padrão: conversa aberta pode disparar fluxo de IA ou de seguimento. A data de criação é a da primeira mensagem, quando ela é anterior. |
 | Bloquear IA | Por padrão (`AI_BLOCK=none`), o contato importado fica como qualquer outro: se o cliente escrever de novo, a IA pode responder. Com `AI_BLOCK=created`, os contatos criados pela importação ganham "Bloquear IA" (contado em `contacts_ai_blocked`). Contato que já existia nunca muda. Desfazer o lote tira o bloqueio junto com o contato. |
-| Atendente | Procurado pelo e-mail e, se não houver, pelo nome (só quando há um único). Sem usuário correspondente: a conversa fica sem atendente e ganha uma nota privada com o nome. |
+| Atendente | Procurado pelo e-mail e, se não houver, pelo nome (só quando há um único). Sem usuário correspondente: a conversa fica sem atendente e o nome vai em `additional_attributes.import.atendente_origem` (sem nota). Contado em `assignees_unmatched`. |
 | Mensagem | Data e status de entrega da origem. `evento` vira mensagem de atividade. `nota` ou `privada` vira nota privada. `modelo` guarda nome, idioma e parâmetros em `template_params`. O tipo de origem fica em `import.kind`. |
 | Anúncio | `referral` vai em `content_attributes.referral` da primeira mensagem do cliente, que é o formato que o cartão de anúncio já lê. |
 | Resposta | `responde_a` vira `in_reply_to` quando a mensagem citada está na conversa. |
@@ -128,7 +128,7 @@ Confira:
 
 A tela mostra no máximo 10 por conversa; o passo compara o número inteiro. Rode no fim de cada caixa e de novo na passada final.
 
-A nota "Atendente no sistema de origem" é contada em `assignee_notes_created`, fora de `notes_created`, porque não existe na origem.
+A importação nunca cria nota própria na conversa (pedido do usuário, 25/12/2026). `notes_created` conta só as notas que vieram da origem. O que a equipe precisa saber fica em atributos do contato ou da conversa.
 
 Anexo: só um 404 com `{"error":"anexo_indisponivel"}` vira aviso sem arquivo.
 

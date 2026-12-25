@@ -8,7 +8,7 @@
 #   CONVERSAS=9631,5972 imports only these source conversations again (the others are passed over);
 #   CONVERSAS with no id ("," or " , ") stops with an error instead of importing all or none
 #   INVALID_PHONE=import brings the conversations whose contact has no valid phone (default skip leaves them out):
-#   contact without phone, in the blacklist (nothing is ever sent to it) and a private note saying so
+#   contact without phone, in the blacklist (nothing is ever sent to it), without any note in the conversation
 #   Files the export no longer has, from the old Chatwoot install (copied to the current storage):
 #     LEGACY_CHATWOOT_DATABASE=chatwoot LEGACY_CHATWOOT_INBOX_IDS=48 LEGACY_STORAGE_BUCKET=... LEGACY_STORAGE_ENDPOINT=...
 #     LEGACY_STORAGE_REGION=... LEGACY_STORAGE_ACCESS_KEY_ID=... LEGACY_STORAGE_SECRET_ACCESS_KEY=... (with the import above)

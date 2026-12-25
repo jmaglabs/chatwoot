@@ -88,28 +88,28 @@ RSpec.describe InboxHistoryImport::Importer do
 
     it 'counts what it wrote and leaves out the contact without a valid phone' do
       expect(stats).to include(conversations_seen: 3, conversations_created: 2, conversations_skipped_invalid_phone: 1,
-                               contacts_created: 2, messages_created: 8, notes_created: 1, assignee_notes_created: 1,
+                               contacts_created: 2, messages_created: 8, notes_created: 1, assignees_unmatched: 1,
                                activities_created: 1, messages_left_out: 1,
                                attachments_imported: 1, attachments_reused: 1, attachments_unavailable: 1, attachments_failed: 0,
                                conversations_failed: 0, open_in_source: 1)
       expect(inbox.conversations.find_by(identifier: 'inbox_history_import:c3')).to be_nil
     end
 
-    it 'keeps the order and dates, with a note for the agent missing here' do
+    it 'keeps the order and dates, and keeps the agent missing here only as an attribute, without a note' do
       expect(imported.map(&:content)).to eq([
-                                              format(described_class::UNMATCHED_ASSIGNEE_NOTE, name: 'Fulano Sem Conta'),
                                               'Olá, vim pelo anúncio', 'Conversa atribuída a Fulano Sem Conta', 'Bom dia! Segue a foto',
                                               'Nota interna de teste', 'Olá Cliente, podemos continuar?',
                                               format(described_class::UNAVAILABLE_ATTACHMENT, name: 'perdida.jpg')
                                             ])
-      expect(imported.first.private).to be(true)
-      expect(imported.second.created_at).to eq(Time.zone.parse('2026-12-01T13:00:00Z'))
+      expect(conversation.additional_attributes.dig('import', 'atendente_origem')).to eq('Fulano Sem Conta')
+      expect(conversation.messages.where(private: true).pluck(:content)).to eq(['Nota interna de teste'])
+      expect(imported.first.created_at).to eq(Time.zone.parse('2026-12-01T13:00:00Z'))
       expect(conversation.created_at).to eq(Time.zone.parse('2026-12-01T13:00:00Z'))
       expect(conversation.last_activity_at).to eq(Time.zone.parse('2026-12-02T12:30:00Z'))
     end
 
     it 'keeps the customer message with the ad and the WhatsApp id' do
-      first = imported.second
+      first = imported.first
       expect(first).to be_incoming
       expect(first.sender).to eq(conversation.contact)
       expect(first.content_attributes['referral']).to eq(referral)
@@ -117,20 +117,20 @@ RSpec.describe InboxHistoryImport::Importer do
     end
 
     it 'writes events as activity and the agent reply with status, quote and file' do
-      event = imported[2]
-      photo = imported[3]
+      event = imported[1]
+      photo = imported[2]
       expect(event).to be_activity
       expect(event.sender).to be_nil
       expect(photo.sender).to eq(agent)
       expect(photo.status).to eq('read')
-      expect(photo.content_attributes['in_reply_to']).to eq(imported.second.id)
+      expect(photo.content_attributes['in_reply_to']).to eq(imported.first.id)
       expect(photo.attachments.first.file).to be_attached
       expect(photo.attachments.first.meta).to eq('import_external_id' => 'a1', 'import_file_id' => 'f1', 'import_origin' => 'exportacao')
     end
 
     it 'keeps notes, templates and the name of agents missing here' do
-      note = imported[4]
-      template = imported[5]
+      note = imported[3]
+      template = imported[4]
       expect(note.private).to be(true)
       expect(note.sender).to be_nil
       expect(note.additional_attributes.dig('import', 'author_name')).to eq('Fulano Sem Conta')
@@ -170,7 +170,7 @@ RSpec.describe InboxHistoryImport::Importer do
       expect(second).to be_resolved
       expect(second.contact.phone_number).to eq('+5521987650002')
       expect(second.messages.reorder(:id).first.content_attributes['referral']).to eq(referral)
-      expect(second.messages.reorder(:id).last.attachments.first.file.blob).to eq(imported[3].attachments.first.file.blob)
+      expect(second.messages.reorder(:id).last.attachments.first.file.blob).to eq(imported[2].attachments.first.file.blob)
     end
   end
 
@@ -226,7 +226,7 @@ RSpec.describe InboxHistoryImport::Importer do
     expect { stats = import(dry_run: true) }.not_to(change { counts + [Label.count] })
     expect(stats).to include(conversations_created: 2, messages_created: 8, attachments_imported: 2, attachments_unavailable: 1,
                              contacts_created: 2, conversations_skipped_invalid_phone: 1, notes_created: 1, activities_created: 1,
-                             assignee_notes_created: 1, labels_added: 2)
+                             assignees_unmatched: 1, labels_added: 2)
   end
 
   it 'leaves "Bloquear IA" off by default and marks only the contacts it creates with AI_BLOCK created' do
@@ -288,11 +288,11 @@ RSpec.describe InboxHistoryImport::Importer do
   describe 'with INVALID_PHONE=import' do
     let(:without_phone) { inbox.conversations.find_by!(identifier: 'inbox_history_import:c3') }
 
-    it 'brings the conversation with a contact without phone, in the blacklist, and a note for the team' do
+    it 'brings the conversation with a contact without phone, in the blacklist, without any note of its own' do
       stats = import(invalid_phone: 'import')
 
       expect(stats).to include(conversations_created: 3, conversations_skipped_invalid_phone: 0, conversations_invalid_phone_imported: 1,
-                               contacts_blacklisted: 1, invalid_phone_notes_created: 1, messages_left_out: 0, conversations_failed: 0)
+                               contacts_blacklisted: 1, messages_left_out: 0, conversations_failed: 0)
       contact = without_phone.contact
       expect(contact).to have_attributes(phone_number: nil, name: '[TESTE] Sem telefone')
       expect(contact.additional_attributes['import']).to include('telefone_original' => '123', 'telefone_invalido' => true,
@@ -300,8 +300,8 @@ RSpec.describe InboxHistoryImport::Importer do
       expect(without_phone.contact_inbox.source_id).to eq('sem-telefone:k3')
       expect([contact, inbox.conversations.find_by!(identifier: 'inbox_history_import:c1').contact].map { |c| ContactBlacklist.blocked?(c) })
         .to eq([true, false])
-      note, message = without_phone.messages.reorder(:created_at, :id).to_a
-      expect(note).to have_attributes(private: true, content: format(described_class::INVALID_PHONE_NOTE, phone: '123'))
+      expect(without_phone.messages.where(private: true)).to be_empty
+      message = without_phone.messages.sole
       expect(message).to have_attributes(content: 'Oi', message_type: 'incoming', sender: contact)
     end
 
@@ -318,11 +318,11 @@ RSpec.describe InboxHistoryImport::Importer do
     it 'writes nothing the second time and only counts in a dry run' do
       expect { import(invalid_phone: 'import', dry_run: true) }.not_to(change { counts + [ContactBlacklistEntry.count] })
       expect(import(invalid_phone: 'import', dry_run: true)).to include(conversations_invalid_phone_imported: 1, contacts_blacklisted: 1,
-                                                                        invalid_phone_notes_created: 1, contacts_created: 3)
+                                                                        contacts_created: 3)
       import(invalid_phone: 'import')
 
       expect { import(invalid_phone: 'import') }.not_to(change { counts + [ContactBlacklistEntry.count] })
-      expect(import(invalid_phone: 'import', dry_run: true)).to include(contacts_blacklisted: 0, invalid_phone_notes_created: 0,
+      expect(import(invalid_phone: 'import', dry_run: true)).to include(contacts_blacklisted: 0,
                                                                         contacts_created: 0, conversations_unchanged: 3)
     end
 
@@ -410,7 +410,7 @@ RSpec.describe InboxHistoryImport::Importer do
     import
 
     plan = InboxHistoryImport::Rollback.new(account: account, batch: 'teste-1').plan
-    expect(plan).to eq(conversations: 2, messages: 9, attachments: 2, contacts: 2)
+    expect(plan).to eq(conversations: 2, messages: 8, attachments: 2, contacts: 2)
 
     InboxHistoryImport::Rollback.new(account: account, batch: 'teste-1').perform!
 

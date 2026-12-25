@@ -18,20 +18,19 @@ class InboxHistoryImport::Importer
   AI_BLOCK = %w[none created].freeze
   # INVALID_PHONE: 'skip' (default) leaves out a conversation whose contact has no valid phone; 'import' brings it
   # with a contact without phone, in the blacklist (ContactBlacklist: nothing is ever sent to it, by hand, automation,
-  # AI, CSAT or call) and a private note saying so. No phone is ever made up.
+  # AI, CSAT or call). The original identifier stays in the contact's import attributes. No phone is ever made up.
+  # The import never writes a note of its own into a conversation (user, 25/12/2026): what the team needs goes in
+  # attributes (contact, conversation), not in messages.
   INVALID_PHONE = %w[skip import].freeze
-  INVALID_PHONE_NOTE = 'Contato sem telefone válido na origem (identificador original: %<phone>s). ' \
-                       'Responder por aqui não chega ao cliente: o contato está na blacklist e nada é enviado a ele.'.freeze
   INVALID_PHONE_REASON = 'Histórico importado sem telefone válido na origem: nada pode ser enviado a este contato.'.freeze
-  UNMATCHED_ASSIGNEE_NOTE = 'Histórico importado. Atendente no sistema de origem: %<name>s (sem usuário correspondente nesta conta).'.freeze
   UNAVAILABLE_ATTACHMENT = '[Anexo não disponível no histórico importado: %<name>s]'.freeze
   # The original id of an imported message, searchable in SQL.
   EXTERNAL_ID_SQL = "additional_attributes -> 'import' ->> 'external_id'".freeze
   STAT_KEYS = %i[
     conversations_seen conversations_revisited conversations_created conversations_merged conversations_unchanged
-    conversations_failed conversations_skipped_invalid_phone conversations_invalid_phone_imported invalid_phone_notes_created
+    conversations_failed conversations_skipped_invalid_phone conversations_invalid_phone_imported
     contacts_blacklisted open_in_source contacts_created contacts_reused
-    messages_created messages_skipped messages_left_out notes_created activities_created assignee_notes_created
+    messages_created messages_skipped messages_left_out notes_created activities_created assignees_unmatched
     attachments_imported attachments_reused attachments_skipped attachments_unavailable attachments_failed labels_added
     legacy_attachments_imported legacy_attachments_reused legacy_attachments_skipped legacy_attachments_unavailable
     legacy_attachments_failed legacy_attachments_not_found contacts_ai_blocked
@@ -39,7 +38,7 @@ class InboxHistoryImport::Importer
   # Counted inside the write transaction: put back when it rolls back, so the counts match the database.
   TRANSACTION_STATS = %i[
     conversations_created conversations_merged conversations_unchanged messages_created messages_skipped notes_created
-    activities_created assignee_notes_created labels_added invalid_phone_notes_created contacts_blacklisted
+    activities_created assignees_unmatched labels_added contacts_blacklisted
   ].freeze
   # What the source read, counted once per message id, to compare with GET /totais (same names).
   SOURCE_KEYS = %w[mensagens notas eventos anexos anexos_indisponiveis].freeze
@@ -182,7 +181,7 @@ class InboxHistoryImport::Importer
       track_conversation(conversation, messages)
       referral = conversation ? nil : data[:referral]
       conversation ||= insert_conversation(data, messages, contact)
-      mark_without_phone(conversation, data, contact.contact) if without_phone
+      mark_without_phone(contact.contact) if without_phone
       pending = pending_messages(conversation, messages)
       insert_messages(conversation, pending, contact.contact, referral)
       @stats[:messages_skipped] += messages.size - pending.size
@@ -226,10 +225,7 @@ class InboxHistoryImport::Importer
 
   def count_dry_run(data, messages, contact, without_phone:)
     conversation = contact && existing_conversation(data, messages, contact)
-    if without_phone
-      @stats[:contacts_blacklisted] += 1 unless contact && ContactBlacklist.blocked?(contact)
-      @stats[:invalid_phone_notes_created] += 1 unless conversation && invalid_phone_note?(conversation, data)
-    end
+    @stats[:contacts_blacklisted] += 1 if without_phone && !(contact && ContactBlacklist.blocked?(contact))
     pending = conversation ? pending_messages(conversation, messages) : messages
     key = if conversation.nil? then :conversations_created
           elsif pending.any? then :conversations_merged
@@ -248,38 +244,16 @@ class InboxHistoryImport::Importer
     @stats[:labels_added] += (data[:labels] - (conversation&.label_list || [])).size
     return unless conversation.nil?
 
-    note_unmatched_assignee(data)
-    @stats[:assignee_notes_created] += 1 if data[:assignee].present? && !find_agent(data[:assignee])
+    @stats[:assignees_unmatched] += 1 if note_unmatched_assignee(data)
   end
 
-  # The contact goes into the blacklist before anything else can touch the conversation, and the team reads why in
-  # a private note at the start of it. Both only once (a run again finds them).
-  def mark_without_phone(conversation, data, contact)
-    unless ContactBlacklist.blocked?(contact)
-      ContactBlacklist.add!(contact, reason: INVALID_PHONE_REASON)
-      @stats[:contacts_blacklisted] += 1
-    end
-    return if invalid_phone_note?(conversation, data)
+  # The contact goes into the blacklist before anything else can touch the conversation; the reason stays in the
+  # blacklist entry, without a note in the conversation. Only once (a run again finds it).
+  def mark_without_phone(contact)
+    return if ContactBlacklist.blocked?(contact)
 
-    at = conversation.created_at
-    note = {
-      account_id: @account.id, inbox_id: @inbox.id, conversation_id: conversation.id,
-      message_type: Message.message_types[:outgoing], content_type: Message.content_types[:text], private: true,
-      content: format(INVALID_PHONE_NOTE, phone: data.dig(:contact, :phone).presence || 'vazio'),
-      status: Message.statuses[:sent], external_source_ids: { 'inbox_history_import' => invalid_phone_note_id(data) },
-      content_attributes: {}, additional_attributes: { 'import' => marker(invalid_phone_note_id(data)) },
-      created_at: at, updated_at: at
-    }
-    Message.insert_all!([note])
-    @stats[:invalid_phone_notes_created] += 1
-  end
-
-  def invalid_phone_note?(conversation, data)
-    Message.unscoped.where(conversation_id: conversation.id).exists?(["#{EXTERNAL_ID_SQL} = ?", invalid_phone_note_id(data)])
-  end
-
-  def invalid_phone_note_id(data)
-    "telefone_invalido:#{data[:external_id]}"
+    ContactBlacklist.add!(contact, reason: INVALID_PHONE_REASON)
+    @stats[:contacts_blacklisted] += 1
   end
 
   # Without callbacks: no event or release job runs for history (a new contact has no AI conversation to release).
@@ -363,18 +337,21 @@ class InboxHistoryImport::Importer
       created_at: first_at, updated_at: Time.current, last_activity_at: last_at,
       agent_last_seen_at: Time.current, assignee_last_seen_at: assignee && Time.current, contact_last_seen_at: last_at,
       status_changed_at: data[:resolved_at] || last_at, first_reply_created_at: first_reply_at(messages),
-      additional_attributes: { 'import' => conversation_marker(data) },
+      additional_attributes: { 'import' => conversation_marker(data, assignee) },
       custom_attributes: {}
     }
     id = Conversation.insert_all!([attrs], returning: %w[id]).rows.first.first
     @stats[:conversations_created] += 1
-    Conversation.find(id).tap { |conversation| insert_assignee_note(conversation, data, assignee, first_at) }
+    @stats[:assignees_unmatched] += 1 if note_unmatched_assignee(data)
+    Conversation.find(id)
   end
 
-  def conversation_marker(data)
+  # An assignee without a user in this account stays only here, as 'atendente_origem' (no note in the conversation).
+  def conversation_marker(data, assignee)
     marker(data[:external_id]).merge(
       'original_status' => data[:original_status], 'origem_chatwoot' => data[:origin],
-      'created_at_guessed' => (true if data[:created_at_guessed])
+      'created_at_guessed' => (true if data[:created_at_guessed]),
+      'atendente_origem' => (assignee_name(data) unless assignee)
     ).compact
   end
 
@@ -474,26 +451,16 @@ class InboxHistoryImport::Importer
       (reference[:wamid] && scope.where(source_id: reference[:wamid]).pick(:id))
   end
 
-  def insert_assignee_note(conversation, data, assignee, at)
-    return if assignee || data[:assignee].blank?
+  # True when the source assignee has no user in this account (kept in unmatched_agents for the report).
+  def note_unmatched_assignee(data)
+    return false if data[:assignee].blank? || find_agent(data[:assignee])
 
-    note_unmatched_assignee(data)
-    name = data.dig(:assignee, :name) || data.dig(:assignee, :email)
-    Message.insert_all!([{
-                          account_id: @account.id, inbox_id: @inbox.id, conversation_id: conversation.id,
-                          message_type: Message.message_types[:outgoing], content_type: Message.content_types[:text], private: true,
-                          content: format(UNMATCHED_ASSIGNEE_NOTE, name: name),
-                          status: Message.statuses[:sent], external_source_ids: { 'inbox_history_import' => "atendente:#{data[:external_id]}" },
-                          content_attributes: {}, additional_attributes: { 'import' => marker("atendente:#{data[:external_id]}") },
-                          created_at: at, updated_at: at
-                        }])
-    @stats[:assignee_notes_created] += 1
+    @unmatched_agents << assignee_name(data)
+    true
   end
 
-  def note_unmatched_assignee(data)
-    return if data[:assignee].blank? || find_agent(data[:assignee])
-
-    @unmatched_agents << (data.dig(:assignee, :name) || data.dig(:assignee, :email))
+  def assignee_name(data)
+    data.dig(:assignee, :name) || data.dig(:assignee, :email)
   end
 
   def add_labels(conversation, titles)
