@@ -206,6 +206,46 @@ describe('ReplyBox', () => {
     });
   });
 
+  describe('WhatsApp group', () => {
+    const notice = wrapper =>
+      wrapper.findComponent({ name: 'GroupChatAiNotice' });
+    const lock = wrapper =>
+      wrapper.findComponent({ name: 'ReplyAssignmentLock' });
+
+    it('says the AI is off when the person can answer the group', async () => {
+      const { wrapper } = mountWith({
+        inbox: { channel_type: 'Channel::Whatsapp' },
+        chat: { group_chat: true, meta: { sender: { id: 2 }, assignee: null } },
+      });
+      await flushPromises();
+
+      expect(notice(wrapper).exists()).toBe(true);
+      expect(lock(wrapper).exists()).toBe(false);
+    });
+
+    it('leaves the group text to the lock when the person cannot answer', async () => {
+      const { wrapper } = mountWith({
+        inbox: { channel_type: 'Channel::Whatsapp' },
+        chat: { group_chat: true, meta: { sender: { id: 2 }, assignee: null } },
+        accountSettings: {},
+      });
+      await flushPromises();
+
+      expect(lock(wrapper).exists()).toBe(true);
+      expect(notice(wrapper).exists()).toBe(false);
+    });
+
+    it('shows nothing about groups in a one-to-one conversation', async () => {
+      const { wrapper } = mountWith({
+        inbox: { channel_type: 'Channel::Whatsapp' },
+        chat: { meta: { sender: { id: 2 }, assignee: null } },
+      });
+      await flushPromises();
+
+      expect(notice(wrapper).exists()).toBe(false);
+    });
+  });
+
   describe('leaving the conversation', () => {
     it('keeps what was typed just before, within the autosave delay', async () => {
       const { wrapper, store } = mountWith({

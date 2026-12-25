@@ -73,6 +73,17 @@ describe('ReplyAssignmentLock', () => {
     expect(useAlert).toHaveBeenCalledWith('CONVERSATION.REPLY_RULE.TAKEN');
   });
 
+  it('says the AI is off in a WhatsApp group nobody has', () => {
+    const { wrapper } = mountLock({
+      chat: chatOf(null, { group_chat: true }),
+    });
+
+    expect(lockBox(wrapper).text()).toContain(
+      'CONVERSATION.REPLY_RULE.UNASSIGNED_GROUP'
+    );
+    expect(takeButton(wrapper).exists()).toBe(true);
+  });
+
   it("says who has a colleague's conversation, without a button before the idle time", () => {
     const { wrapper } = mountLock({
       chat: chatOf({ id: 3, name: 'Ana' }, { waiting_since: NOW / 1000 - 60 }),
