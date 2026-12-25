@@ -4,6 +4,8 @@ json.meta do
   json.page @page
   json.per_page Api::V1::Accounts::Crm::AttendanceController::PER_PAGE
   json.counts @counts
+  json.query @query
+  json.type_counts @type_counts if @type_counts
   json.team @team_summary if @team_summary
 end
 json.payload @conversations do |conversation|

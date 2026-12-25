@@ -10,7 +10,12 @@
 # team_id and inbox_id (Com a equipe only, which also sends meta.team: who has
 # how many, and its teams and inboxes for the filters); conversation_id
 # (display id): that conversation alone, whatever its tab, for links from a
-# conversation or an old Central de alertas address.
+# conversation or an old Central de alertas address; q: search by contact name,
+# email or phone, conversation number or the customer's last message, over every
+# tab (the counts say where the matches are).
+#
+# The queue lists the AI alerts nobody took first (the AI asked for help), then
+# who waits longest; meta.type_counts says how many of each kind it has.
 class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::BaseController
   PER_PAGE = 25
   PREVIEW_CHARS = 140
@@ -21,7 +26,9 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
     authorize Conversation, :index?, policy_class: CrmAttendancePolicy
     @tab = Crm::Attendance::TABS.include?(params[:tab]) ? params[:tab] : 'queue'
     @type = queue_type
-    @counts = attendance.counts
+    @query = search_query
+    @counts = attendance.counts(query: @query)
+    @type_counts = attendance.queue_type_counts(query: @query) if @tab == 'queue'
     @team_summary = attendance.team_summary(team_filters) if @tab == 'team'
     @page = [params[:page].to_i, 1].max
     @conversations = page_of(listed)
@@ -71,6 +78,11 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
     @tab == 'queue' && Crm::Attendance::QUEUE_TYPES.include?(params[:type]) ? params[:type] : nil
   end
 
+  # A link to one conversation shows it alone, whatever the search says.
+  def search_query
+    params[:conversation_id].present? ? nil : Crm::AttendanceSearch.new(Current.account, params[:q]).text
+  end
+
   # Only "Com a equipe" filters by person, team and inbox.
   def team_filters
     return {} unless @tab == 'team'
@@ -90,7 +102,7 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
   def listed
     return attendance.visible.where(display_id: params[:conversation_id]) if params[:conversation_id].present?
 
-    attendance.conversations(@tab, type: @type, filters: team_filters)
+    attendance.conversations(@tab, type: @type, filters: team_filters, query: @query)
   end
 
   def fetch_conversation
@@ -105,15 +117,21 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
     render json: { message: e.message, error: e.key }, status: :unprocessable_content
   end
 
-  # The queue shows who waits longest first; the other tabs the latest activity.
+  # The queue shows the AI alerts nobody took first, then who waits longest; the
+  # other tabs the latest activity.
   def page_of(scope)
     table = Conversation.arel_table
     scope = if @tab == 'queue'
-              scope.order(table[:waiting_since].asc.nulls_last, table[:id].asc)
+              scope.order(alerts_first, table[:waiting_since].asc.nulls_last, table[:id].asc)
             else
               scope.order(last_activity_at: :desc, id: :desc)
             end
     scope.includes(:inbox, :contact, :assignee, :team, :co_assignees).offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
+  end
+
+  def alerts_first
+    ids = attendance.open_alert_ids.presence || [0]
+    Arel.sql(Conversation.sanitize_sql_array(['CASE WHEN conversations.id IN (?) THEN 0 ELSE 1 END', ids]))
   end
 
   # Last customer message of each listed conversation, in one query.

@@ -42,6 +42,17 @@ RSpec.describe 'CRM response radar', type: :request do
     expect(response.parsed_body.fetch('payload')).to be_empty
   end
 
+  it 'searches like the other tabs of Atendimento' do
+    admin = create(:user, account: account, role: :administrator)
+    contact = create(:contact, account: account, name: '[TESTE] Cliente Atrasado')
+    late = create(:conversation, account: account, contact: contact)
+    other = create(:conversation, account: account)
+    [late, other].each { |conversation| conversation.update!(waiting_since: 30.hours.ago) }
+
+    get url, params: { hours: 24, q: 'atrasado' }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body.fetch('payload').pluck('id')).to eq([late.display_id])
+  end
+
   it 'refuses visitors and people of another account' do
     create(:conversation, account: account).update!(waiting_since: 30.hours.ago)
     stranger = create(:user, account: create(:account), role: :administrator)

@@ -101,6 +101,21 @@ const pauseReason = computed(
 );
 // A person took the conversation: the AI passed nothing on.
 const isManual = computed(() => pauseReason.value === 'manual');
+// The AI asked for help and nobody took it yet: the card stands out, with the
+// short reason (none when it is just that the AI could not help).
+const asksHelp = computed(
+  () => handoff.value?.status === 'open' && !isManual.value
+);
+const helpLabel = computed(() => {
+  const reason = handoff.value?.reason;
+  if (!reason || reason === 'requested_by_ai') {
+    return t('CRM_ATTENDANCE.CARD.AI_ASKED_HELP');
+  }
+  return t('CRM_ATTENDANCE.CARD.AI_ASKED_HELP_REASON', {
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    reason: t(`CRM_AI_AGENTS.REASONS.${reason.toUpperCase()}`),
+  });
+});
 const passedReason = computed(() => {
   if (!pauseReason.value) return '';
   // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
@@ -146,6 +161,10 @@ const canGuideCase = item => !item.waiting_on && !item.pilot_origin;
 
 const openCase = computed(() =>
   cases.value.find(item => item.status === 'open')
+);
+// Cases nobody took yet (or that ask for attention again) stand out too.
+const openCaseCount = computed(
+  () => cases.value.filter(item => item.status === 'open').length
 );
 
 // The one text of the closed card: what the AI could not answer, else the title
@@ -358,6 +377,7 @@ const guide = () => {
   <li
     data-testid="attendance-row"
     :data-alert="handoff || cases.length ? 'true' : 'false'"
+    :data-help="asksHelp || openCaseCount ? 'true' : 'false'"
     class="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:gap-4"
   >
     <div class="flex flex-col flex-1 w-full min-w-0 gap-1">
@@ -373,7 +393,19 @@ const guide = () => {
           </span>
         </router-link>
         <span
-          v-if="handoff"
+          v-if="asksHelp"
+          data-testid="attendance-type-handoff"
+          data-help="true"
+          class="inline-flex items-center max-w-full min-w-0 gap-1 px-1.5 py-0.5 text-xs font-medium rounded-md bg-n-amber-3 text-n-amber-11"
+        >
+          <span
+            aria-hidden="true"
+            class="i-lucide-life-buoy size-3.5 shrink-0"
+          />
+          <span class="min-w-0 break-words">{{ helpLabel }}</span>
+        </span>
+        <span
+          v-else-if="handoff"
           data-testid="attendance-type-handoff"
           class="px-1.5 py-0.5 text-xs rounded-md bg-n-slate-3 text-n-slate-11"
         >
@@ -384,7 +416,21 @@ const guide = () => {
           }}
         </span>
         <span
-          v-if="cases.length"
+          v-if="openCaseCount"
+          data-testid="attendance-type-case"
+          data-help="true"
+          class="inline-flex items-center max-w-full min-w-0 gap-1 px-1.5 py-0.5 text-xs font-medium rounded-md bg-n-amber-3 text-n-amber-11"
+        >
+          <span
+            aria-hidden="true"
+            class="i-lucide-clipboard-list size-3.5 shrink-0"
+          />
+          <span class="min-w-0 break-words">
+            {{ t('CRM_ATTENDANCE.CARD.AI_OPENED_CASES', openCaseCount) }}
+          </span>
+        </span>
+        <span
+          v-else-if="cases.length"
           data-testid="attendance-type-case"
           class="px-1.5 py-0.5 text-xs rounded-md bg-n-slate-3 text-n-slate-11"
         >
