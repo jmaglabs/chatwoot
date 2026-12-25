@@ -1,7 +1,8 @@
 # Auditoria da IA of one account (Agente de IA > Auditoria da IA): whether the
 # daily audit runs, which inboxes and who it rates (people, the AI or both),
-# the local time of the day it runs, how many conversations and calls the AI
-# may read a day (daily_limit nil: all of the day), and whether each attendant sees their own summary. Off by
+# the local time of the day it runs and whether each attendant sees their own
+# summary. How many conversations it may read is the one limit of the Curador e
+# Auditor (Crm::Ai::DailyLimit); the daily_limit column is no longer used. Off by
 # default. Administrators only.
 #
 #   CrmAiAuditSetting.for(account)   # saved row or a new one with the defaults
@@ -9,8 +10,6 @@
 class CrmAiAuditSetting < ApplicationRecord
   AUDIENCES = %w[both humans ai].freeze
   RUN_AT_FORMAT = /\A([01]\d|2[0-3]):[0-5]\d\z/
-  # Only a guard against a typo, as CrmAiSettingLearning::MAX_LEARNING_DAILY_LIMIT.
-  MAX_DAILY_LIMIT = 100_000
   # Before noon the audit rates the day before (a run at 00:30 rates the whole previous day).
   NOON = '12:00'.freeze
 
@@ -19,7 +18,6 @@ class CrmAiAuditSetting < ApplicationRecord
   validates :account_id, uniqueness: true
   validates :audience, inclusion: { in: AUDIENCES }
   validates :run_at, format: { with: RUN_AT_FORMAT }
-  validates :daily_limit, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_DAILY_LIMIT }, allow_nil: true
   validate :inboxes_of_account
 
   def self.for(account)

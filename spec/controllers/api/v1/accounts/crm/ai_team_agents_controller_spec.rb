@@ -151,31 +151,27 @@ RSpec.describe 'CRM AI team agents API', type: :request do
       expect(CrmAiTeamAgent.for(account, 'curator').custom_instructions).to eq('Aprenda os preços.')
     end
 
-    it 'reads the same number of conversations a day for learning and rating' do
+    it 'has one limit for everything it reads, saved only once' do
       setting = create(:crm_ai_setting, :active, account: account)
+      audit = CrmAiAuditSetting.for!(account)
 
       patch "#{path}/curator", params: { learning_daily_limit: 150 }, headers: admin.create_new_auth_token, as: :json
-      expect(setting.reload.self_learning_daily_limit).to eq(150)
-      expect(CrmAiAuditSetting.where(account_id: account.id)).not_to exist
-
-      audit = CrmAiAuditSetting.for!(account)
-      patch "#{path}/curator", params: { learning_daily_limit: 200 }, headers: admin.create_new_auth_token, as: :json
       expect(response).to have_http_status(:ok)
-      expect(audit.reload.daily_limit).to eq(200)
+      expect(setting.reload.self_learning_daily_limit).to eq(150)
+      expect(Crm::Ai::DailyLimit.new(account).left).to eq(150)
+      expect(audit.reload.daily_limit).to be_nil
 
       patch "#{path}/curator", params: { learning_daily_limit: 100_001 }, headers: admin.create_new_auth_token, as: :json
       expect(response).to have_http_status(:unprocessable_content)
-      expect(audit.reload.daily_limit).to eq(200)
+      expect(setting.reload.self_learning_daily_limit).to eq(150)
     end
 
-    it 'reads all the conversations of the day when the limit is left empty' do
+    it 'reads all the conversations when the limit is left empty' do
       setting = create(:crm_ai_setting, :active, account: account, self_learning_daily_limit: 150)
-      audit = CrmAiAuditSetting.for!(account)
-      audit.update!(daily_limit: 150)
 
       patch "#{path}/curator", params: { learning_daily_limit: '' }, headers: admin.create_new_auth_token, as: :json
       expect(response).to have_http_status(:ok)
-      expect([setting.reload.self_learning_daily_limit, audit.reload.daily_limit]).to eq([nil, nil])
+      expect(setting.reload.self_learning_daily_limit).to be_nil
 
       # Another change leaves the choice as it is.
       patch "#{path}/curator", params: { learning_confirm_cents: 300 }, headers: admin.create_new_auth_token, as: :json

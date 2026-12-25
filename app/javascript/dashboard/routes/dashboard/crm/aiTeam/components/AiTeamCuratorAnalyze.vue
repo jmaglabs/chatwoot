@@ -12,8 +12,9 @@ import { FIELD_CLASS } from '../../aiAgents/audit';
 import { apiError } from '../helpers';
 
 // "Analisar um período" of the Curador, Auditor e Treinador: a reading apart
-// from the daily round, of the last days or of two dates, of one inbox and with
-// a maximum if the person wants. It shows how many conversations the period has
+// from the daily round, of the last days or of two dates and of one inbox, up
+// to the one limit of conversations of the dialog (limit, as the form has it
+// now; null: all of them). It shows how many conversations the period has
 // (only the ones that changed since their last reading) and the estimated cost,
 // and always asks for a confirmation before it reads. The reading runs in the
 // background; this shows how far it got, and why it stopped when it did. Its
@@ -21,13 +22,15 @@ import { apiError } from '../helpers';
 // on, the ratings to Uso e auditoria da IA: audits).
 const props = defineProps({
   enabled: { type: Boolean, default: false },
+  limit: { type: Number, default: null },
+  limitValid: { type: Boolean, default: true },
 });
 const emit = defineEmits(['started']);
 
 const CUSTOM = 'custom';
 const PERIODS = ['7', '30', '90', CUSTOM];
 const POLL_MS = 10000;
-// While the person types the maximum or a date, the estimate waits.
+// While the person types the limit or a date, the estimate waits.
 const TYPING_MS = 500;
 
 const { t, locale } = useI18n();
@@ -37,7 +40,6 @@ const inboxes = useMapGetter('inboxes/getInboxes');
 const period = ref('30');
 const from = ref('');
 const to = ref('');
-const max = ref('');
 const inboxId = ref('');
 const data = ref(null);
 const isLoading = ref(false);
@@ -68,7 +70,6 @@ const today = () => {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 };
 const isCustom = computed(() => period.value === CUSTOM);
-const maxText = computed(() => String(max.value ?? '').trim());
 
 // What is missing or wrong in the fields, as a text ('' when they are fine).
 const fieldsProblem = computed(() => {
@@ -76,8 +77,7 @@ const fieldsProblem = computed(() => {
     return t('CRM_AI_TEAM.CURATOR.PICK_DATES');
   if (isCustom.value && (from.value > to.value || from.value > today()))
     return t('CRM_AI_TEAM.CURATOR.INVALID_PERIOD');
-  if (maxText.value && !/^[1-9]\d{0,6}$/.test(maxText.value))
-    return t('CRM_AI_TEAM.CURATOR.INVALID_MAX');
+  if (!props.limitValid) return t('CRM_AI_TEAM.CURATOR.INVALID_MAX');
   return '';
 });
 const params = () => ({
@@ -85,7 +85,8 @@ const params = () => ({
   from: isCustom.value ? from.value : undefined,
   to: isCustom.value ? to.value : undefined,
   inbox_id: inboxId.value || undefined,
-  max: maxText.value ? Number(maxText.value) : undefined,
+  // Blank reads them all; without it the API would use the saved limit.
+  max: props.limit ?? '',
 });
 
 // The running reading may be the daily round, which has no total to show.
@@ -210,7 +211,9 @@ const changed = wait => {
   else load();
 };
 watch([period, inboxId], () => changed(0));
-watch([from, to, max], () => changed(TYPING_MS));
+watch([from, to, () => props.limit, () => props.limitValid], () =>
+  changed(TYPING_MS)
+);
 
 const ERRORS = {
   off: 'CRM_AI_TEAM.CURATOR.OFF',
@@ -346,19 +349,6 @@ onBeforeUnmount(() => {
           />
         </label>
       </template>
-      <label class="flex flex-col min-w-0 gap-1 text-xs text-n-slate-11">
-        {{ t('CRM_AI_TEAM.CURATOR.MAX') }}
-        <input
-          v-model="max"
-          type="text"
-          inputmode="numeric"
-          :placeholder="t('CRM_AI_TEAM.CURATOR.MAX_PLACEHOLDER')"
-          :class="FIELD_CLASS"
-          class="!mb-0"
-          data-testid="ai-team-curator-max"
-          :disabled="isLocked"
-        />
-      </label>
     </div>
 
     <p

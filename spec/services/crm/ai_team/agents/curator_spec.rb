@@ -62,6 +62,23 @@ RSpec.describe Crm::AiTeam::Agents::Curator do
     expect(message.reload.actions.last).to include('type' => 'learning_run', 'run_id' => result['run_id'], 'state' => 'running')
   end
 
+  it 'reads up to the one limit of the card and says so' do
+    3.times { learning_conversation(account, at: 1.day.ago, inbox: sales) }
+    setting.update!(self_learning_daily_limit: 2)
+
+    reply = ask('Analise as conversas recentes')
+    expect(reply.payload).to include(count: 2)
+    expect(reply.content).to include('O período tem 3 conversas. Leio as 2 mais recentes')
+    CrmAiBackgroundRun.sole.finish!
+
+    setting.update!(self_learning_confirm_cents: 0)
+    message = central_ask('Analise as conversas recentes')
+    expect(message.content).to include('O período tem 3 conversas. Leio as 2 mais recentes')
+    activity = CrmAiTeamActivity.find(message.actions.first['activity_id'])
+    result = Crm::AiTeam::Decision.new(activity, admin.account_users.find_by(account: account)).approve!.result
+    expect(result).to include('queued' => 2)
+  end
+
   it 'does not approve while another reading runs' do
     learning_conversation(account, at: 1.day.ago, inbox: sales)
     setting.update!(self_learning_confirm_cents: 0)

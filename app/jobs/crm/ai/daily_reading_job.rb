@@ -1,6 +1,6 @@
-# One batch of a reading of the Curador e Auditor: the daily audit
-# (Crm::Ai::DailyAudit, kind 'daily_audit'), the daily reading of the Curador
-# (Crm::Ai::SelfLearning, kind 'self_learning') or a period a person asked for
+# One batch of a reading of the Curador e Auditor: the daily round that rates
+# and learns (Crm::Ai::DailyRound, kind 'daily_audit'), the daily reading of the
+# Curador with the audit off (Crm::Ai::SelfLearning, kind 'self_learning') or a period a person asked for
 # (Crm::Ai::SelfLearningPeriod, detail on_demand). Reads BATCH conversations,
 # saves the counts and queues itself again after a pause until all is read,
 # so "Todas as conversas do dia" has no fixed ceiling and a day with thousands
@@ -111,7 +111,7 @@ class Crm::Ai::DailyReadingJob < ApplicationJob
     now = Time.zone.parse(run.details['until'])
     return Crm::Ai::SelfLearning.new(run.account, now: now) if run.kind == Crm::Ai::SelfLearning::FEATURE
 
-    Crm::Ai::DailyAudit.new(run.account, date: Date.iso8601(run.details['date']), now: now)
+    Crm::Ai::DailyRound.new(run.account, date: Date.iso8601(run.details['date']), now: now)
   end
 
   def stop(run)

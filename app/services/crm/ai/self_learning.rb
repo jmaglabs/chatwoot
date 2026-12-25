@@ -78,7 +78,7 @@ class Crm::Ai::SelfLearning
 
   # run (CrmAiBackgroundRun, optional) gets the counts shown in Uso da IA >
   # Em segundo plano: conversations read and suggestions of each kind, added
-  # batch after batch. A daily limit counts what the run already read.
+  # batch after batch. The limit counts what the run already read.
   def perform(run: nil, batch: nil)
     @run = run
     @batch = batch
@@ -112,7 +112,7 @@ class Crm::Ai::SelfLearning
   # [conversations read, suggestions created, where the next run starts].
   def read_candidates
     read = created = 0
-    return [0, 0, since] if take&.<= 0
+    return nothing_left if take&.zero?
 
     candidates.each do |conversation|
       result = next_result(conversation)
@@ -123,6 +123,12 @@ class Crm::Ai::SelfLearning
       created += store(conversation, result.content) + rate(result) if result.ok?
     end
     [read, created, @now]
+  end
+
+  # The limit was used up before (rating, with the audit on): the next run starts from the same point.
+  def nothing_left
+    @stopped = 'daily_limit' if candidate_scope.exists?
+    [0, 0, since]
   end
 
   # nil stops the run (a blocked account, a refused key); the next run resumes from this conversation.
