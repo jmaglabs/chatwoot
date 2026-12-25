@@ -1,0 +1,63 @@
+# The audit part of a reading of the Curador e Auditor (Crm::Ai::SelfLearning):
+# when the audit is on and has criteria, a conversation the Curador reads is
+# rated in the same call, on the latest day before today with a public reply of
+# a person or of an AI agent. Today is left to the daily audit, which rates the
+# whole day. Only what the daily audit would rate (its inboxes and who it rates)
+# and not rated on that day yet (Crm::Ai::AuditSubjects), so nothing is rated twice.
+#
+#   part = Crm::Ai::AuditPart.new(account)
+#   target = part.for(conversation)          # => nil, or a Target (subject and day)
+#   part.keep(target, result, run: run)      # => instruction suggestions created (0 or 1)
+class Crm::Ai::AuditPart
+  Target = Struct.new(:subject, :date)
+
+  def initialize(account, now: Time.current)
+    @account = account
+    @now = now
+  end
+
+  def on?
+    return @on if defined?(@on)
+
+    @on = setting.persisted? && setting.enabled? && criteria.any?
+  end
+
+  def prompt
+    @prompt ||= Crm::Ai::AuditPrompt.new(criteria, instructions: CrmAiTeamAgent.instructions_section(@account, CrmAiTeamAgent::AUDITOR))
+  end
+
+  def for(conversation)
+    return unless on?
+
+    date = last_reply_date(conversation)
+    return if date.nil?
+
+    subject = Crm::Ai::AuditSubjects.new(@account, setting, date, only: [conversation.id], follow_setting: true).conversations.first
+    Target.new(subject, date) if subject&.lines.present?
+  end
+
+  def keep(target, result, run: nil)
+    Crm::Ai::DailyAudit.new(@account, date: target.date, now: @now).keep(target.subject, result, run: run)
+  end
+
+  private
+
+  def setting
+    @setting ||= CrmAiAuditSetting.for(@account)
+  end
+
+  def criteria
+    @criteria ||= CrmAiAuditCriterion.where(account_id: @account.id).active.ordered.to_a
+  end
+
+  def zone
+    @zone ||= ActiveSupport::TimeZone[Crm::Ai::Budget.timezone_for(@account)]
+  end
+
+  def last_reply_date(conversation)
+    today = @now.in_time_zone(zone).beginning_of_day
+    Message.where(account_id: @account.id, conversation_id: conversation.id, message_type: :outgoing, private: false,
+                  sender_type: %w[User AgentBot], created_at: ...today)
+           .maximum(:created_at)&.in_time_zone(zone)&.to_date
+  end
+end

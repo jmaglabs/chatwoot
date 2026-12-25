@@ -23,6 +23,14 @@ RSpec.describe Crm::Ai::SelfLearningEstimate do
     expect(described_class.new(account).payload(4)).to include(basis: 'price', per_conversation_cents: 0.25, total_cents: 1.0)
   end
 
+  it 'adds the rating when the same reading also rates the service (Avaliar on)' do
+    allow(Crm::Ai::Pricing).to receive(:cost_cents).and_return(0.25)
+    expect(described_class.new(account).payload(4)).to include(audits: false, per_conversation_cents: 0.25)
+
+    CrmAiAuditSetting.for!(account).update!(enabled: true)
+    expect(described_class.new(account).payload(4)).to include(audits: true, per_conversation_cents: 0.5, total_cents: 2.0)
+  end
+
   it 'asks for a confirmation above the amount the account chose or above what is left of the monthly limit' do
     create(:crm_ai_usage, account: account, feature: 'self_learning', cost_cents: 2)
 

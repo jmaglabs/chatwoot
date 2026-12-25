@@ -103,7 +103,7 @@ RSpec.describe 'CRM AI team agents API', type: :request do
     end
   end
 
-  describe 'the Curador de conhecimento' do
+  describe 'the Curador e Auditor' do
     it 'follows "Aprender com as conversas" and shows its pace' do
       create(:crm_ai_setting, :active, account: account, self_learning_enabled: true)
       create(:crm_knowledge_suggestion, account: account)
@@ -135,6 +135,35 @@ RSpec.describe 'CRM AI team agents API', type: :request do
       patch "#{path}/curator", params: { learning_daily_limit: 0 }, headers: admin.create_new_auth_token, as: :json
       expect(response).to have_http_status(:unprocessable_content)
       expect(setting.reload.self_learning_daily_limit).to eq(25)
+    end
+
+    it 'shows the Auditor inside its card and takes instructions for learning' do
+      get path, headers: admin.create_new_auth_token
+
+      rows = response.parsed_body['payload'].index_by { |row| row['kind'] }
+      expect(rows['auditor']['merged_into']).to eq('curator')
+      expect(rows['curator']).to include('merged_into' => nil, 'instructions' => true)
+
+      patch "#{path}/curator", params: { custom_instructions: 'Aprenda os preços.' }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(CrmAiTeamAgent.for(account, 'curator').custom_instructions).to eq('Aprenda os preços.')
+    end
+
+    it 'reads the same number of conversations a day for learning and rating' do
+      setting = create(:crm_ai_setting, :active, account: account)
+
+      patch "#{path}/curator", params: { learning_daily_limit: 150 }, headers: admin.create_new_auth_token, as: :json
+      expect(setting.reload.self_learning_daily_limit).to eq(150)
+      expect(CrmAiAuditSetting.where(account_id: account.id)).not_to exist
+
+      audit = CrmAiAuditSetting.for!(account)
+      patch "#{path}/curator", params: { learning_daily_limit: 200 }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(audit.reload.daily_limit).to eq(200)
+
+      patch "#{path}/curator", params: { learning_daily_limit: 201 }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(audit.reload.daily_limit).to eq(200)
     end
 
     it 'is changed by administrators only' do

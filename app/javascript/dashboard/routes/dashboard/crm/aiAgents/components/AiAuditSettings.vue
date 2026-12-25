@@ -23,8 +23,11 @@ import {
 // How the daily audit runs: on or off, at what time, which inboxes, whose
 // service (people, AI or both), calls, the daily limit and whether each
 // attendant sees their own summary. Shows what it may cost before it is on.
+// Inside the Curador e Auditor the daily limit is the Curador's (one number
+// for both parts): dailyLimit hides the field and saves that number.
 const props = defineProps({
   data: { type: Object, required: true },
+  dailyLimit: { type: Number, default: null },
 });
 const emit = defineEmits(['saved']);
 
@@ -43,11 +46,17 @@ const reset = () => {
     audience: setting.audience || 'both',
     inbox_ids: [...(setting.inbox_ids || [])].map(Number),
     include_calls: setting.include_calls !== false,
-    daily_limit: setting.daily_limit || 50,
+    daily_limit: props.dailyLimit || setting.daily_limit || 50,
     share_with_agents: Boolean(setting.share_with_agents),
   });
 };
 watch(() => props.data, reset, { immediate: true });
+watch(
+  () => props.dailyLimit,
+  limit => {
+    if (limit) form.daily_limit = limit;
+  }
+);
 
 const activeCriteria = computed(
   () => (props.data.criteria || []).filter(criterion => criterion.active).length
@@ -206,7 +215,10 @@ const save = async () => {
           }}
         </span>
       </label>
-      <label class="flex flex-col min-w-0 gap-1 text-sm text-n-slate-12">
+      <label
+        v-if="!dailyLimit"
+        class="flex flex-col min-w-0 gap-1 text-sm text-n-slate-12"
+      >
         {{ t('CRM_AI_AUDIT.SETTINGS.DAILY_LIMIT') }}
         <input
           v-model.number="form.daily_limit"

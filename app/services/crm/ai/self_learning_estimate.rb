@@ -5,9 +5,13 @@
 # the account chose (self_learning_confirm_cents), or above what is left of the
 # monthly limit, needs a confirmation. An estimate only: the monthly limit of
 # Configurações > Inteligência artificial still stops the reading.
+# With the audit on (Curador e Auditor), each reading also rates: the criteria
+# go into the prompt and the rating into the answer (audits: true).
 class Crm::Ai::SelfLearningEstimate
   SAMPLE_INPUT_TOKENS = 3_500
   SAMPLE_OUTPUT_TOKENS = 400
+  AUDIT_INPUT_TOKENS = 500
+  AUDIT_OUTPUT_TOKENS = 200
   HISTORY = 30.days
 
   def initialize(account)
@@ -21,15 +25,24 @@ class Crm::Ai::SelfLearningEstimate
     { count: count, basis: history_cents ? 'history' : 'price', per_conversation_cents: per_conversation.round(4),
       total_cents: total, remaining_cents: remaining, confirm_cents: confirm_cents,
       needs_confirmation: total > confirm_cents || (!remaining.nil? && total > remaining),
-      over_budget: !remaining.nil? && total > remaining }
+      over_budget: !remaining.nil? && total > remaining, audits: audits? }
   end
 
   def per_conversation_cents
-    (history_cents || Crm::Ai::Pricing.cost_cents(model: model, input_tokens: SAMPLE_INPUT_TOKENS,
-                                                  output_tokens: SAMPLE_OUTPUT_TOKENS)).to_f
+    (history_cents || price(SAMPLE_INPUT_TOKENS, SAMPLE_OUTPUT_TOKENS)).to_f + (audits? ? price(AUDIT_INPUT_TOKENS, AUDIT_OUTPUT_TOKENS).to_f : 0)
   end
 
   private
+
+  def audits?
+    return @audits if defined?(@audits)
+
+    @audits = Crm::Ai::AuditPart.new(@account).on?
+  end
+
+  def price(input, output)
+    Crm::Ai::Pricing.cost_cents(model: model, input_tokens: input, output_tokens: output)
+  end
 
   def confirm_cents
     settings = CrmAiSetting.for(@account)

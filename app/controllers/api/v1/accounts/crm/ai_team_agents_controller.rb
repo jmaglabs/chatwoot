@@ -6,7 +6,9 @@
 # (CrmAiAuditSetting), and only administrators change it, as the audit.
 # The Curador de conhecimento is "Aprender com as conversas": its switch and
 # learning_schedule, learning_daily_limit and learning_confirm_cents are saved
-# in CrmAiSetting (self_learning_*), by administrators.
+# in CrmAiSetting (self_learning_*), by administrators. The two are one card,
+# the Curador e Auditor: its "Conversas por dia" (learning_daily_limit) is also
+# the daily limit of the audit, so one number reads both parts.
 # A change of the Instruções personalizadas is logged in the Registro de
 # atividades with the saved text (its version).
 class Api::V1::Accounts::Crm::AiTeamAgentsController < Api::V1::Accounts::Crm::BaseController
@@ -62,6 +64,13 @@ class Api::V1::Accounts::Crm::AiTeamAgentsController < Api::V1::Accounts::Crm::B
     settings.self_learning_enabled = agent.enabled if agent_params.key?(:enabled)
     learning_params.each { |name, value| settings[name] = value }
     settings.save! if settings.changed? || settings.new_record?
+    save_audit_limit(settings.self_learning_daily_limit) if params.key?(:learning_daily_limit)
+  end
+
+  # The audit, once set up, reads the same number of conversations a day.
+  def save_audit_limit(limit)
+    audit = CrmAiAuditSetting.for(Current.account)
+    audit.update!(daily_limit: limit) if audit.persisted? && audit.daily_limit != limit
   end
 
   def learning_params

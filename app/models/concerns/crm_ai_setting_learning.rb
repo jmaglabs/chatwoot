@@ -7,7 +7,8 @@ module CrmAiSettingLearning
 
   # The Curador de conhecimento: 'daily' reads once a day; 'on_demand' only when asked.
   LEARNING_SCHEDULES = %w[daily on_demand].freeze
-  MAX_LEARNING_DAILY_LIMIT = 100
+  # The same as the daily audit (CrmAiAuditSetting::MAX_DAILY_LIMIT): one number reads both parts.
+  MAX_LEARNING_DAILY_LIMIT = 200
   MAX_LEARNING_CONFIRM_CENTS = 100_000
 
   included do

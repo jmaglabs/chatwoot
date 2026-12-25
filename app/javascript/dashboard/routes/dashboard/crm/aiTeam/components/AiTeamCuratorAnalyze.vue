@@ -11,12 +11,13 @@ import { formatUsd } from '../../../settings/crmAi/helpers';
 import { FIELD_CLASS } from '../../aiAgents/audit';
 import { apiError } from '../helpers';
 
-// "Analisar conversas recentes" of the Curador de conhecimento: the period and
+// "Analisar conversas" of the Curador e Auditor: the period and
 // the inbox, how many conversations it would read (only the ones that changed
 // since its last reading) and the estimated cost. Above the amount of the
 // account (or above what is left of the monthly limit) it asks for a
 // confirmation first. The reading runs in the background; this shows how far
-// it got and the result goes to the suggestions of the Base de conhecimento.
+// it got and the result goes to the suggestions of the Base de conhecimento
+// (and, with Avaliar on, the ratings to Uso e auditoria da IA: audits).
 const props = defineProps({
   enabled: { type: Boolean, default: false },
 });
@@ -280,6 +281,13 @@ onBeforeUnmount(stopPolling);
           </dd>
         </div>
       </dl>
+      <p
+        v-if="data.audits"
+        class="m-0 text-xs break-words text-n-slate-11"
+        data-testid="ai-team-curator-audits"
+      >
+        {{ t('CRM_AI_TEAM.CURATOR.AUDITS_INCLUDED') }}
+      </p>
       <p
         v-if="reason"
         role="status"
