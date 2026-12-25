@@ -12,7 +12,7 @@
 # Every conversation and transcript of the day is read ("Todas as conversas do
 # dia"), or at most daily_limit when the administrator chose a limit. A call
 # without a transcript costs nothing: only its data is saved. A blocked account
-# stops the run; the next run of the same day continues where it stopped.
+# (or a key its provider refuses) stops the run; the next run of the same day continues where it stopped.
 # With batch:, at most that many are read and more? says whether the day has
 # more (Crm::Ai::DailyReadingJob goes on after the last one tried, kept in the
 # run, so one that could not be rated is not tried again in every batch).
@@ -142,7 +142,7 @@ class Crm::Ai::DailyAudit
     @calls += 1
     learning = learning_for(subject)
     result = ask(subject, learning)
-    return halt(result.problem) if result.account_blocked?
+    return halt(result.problem) if result.stops_reading?(@account)
 
     store(subject, result) unless result.blocked?
     learn(subject, result) if learning

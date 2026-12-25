@@ -200,6 +200,17 @@ RSpec.describe Crm::Ai::DailyAudit do
     expect(CrmAiAuditReview.pluck(:status)).to eq(['error'])
   end
 
+  it 'stops at the first call the provider refuses, without a review with an error for each conversation' do
+    2.times { conversation_with(sender: attendant) }
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('unauthorized', usage: nil, refused: true))
+    run = CrmAiBackgroundRun.new(account: account, kind: 'daily_audit', started_at: Time.current)
+
+    expect(described_class.new(account, date: date).perform(run: run)).to eq(0)
+    expect(client).to have_received(:chat).once
+    expect(run).to have_attributes(stopped_code: 'unauthorized', skip_reason: nil)
+    expect(CrmAiAuditReview.count).to eq(0)
+  end
+
   it 'does not start when it is off, has no criteria or the AI is blocked' do
     conversation_with(sender: attendant)
     run = CrmAiBackgroundRun.new(account: account, kind: 'daily_audit', started_at: Time.current)

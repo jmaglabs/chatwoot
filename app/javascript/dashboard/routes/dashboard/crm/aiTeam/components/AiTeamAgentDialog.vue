@@ -231,6 +231,8 @@ const tooLong = computed(
 const daily = computed(() => learning.value?.daily || null);
 // Why the last round left conversations of the day out, or '' when it read all.
 const STOPPED_KEYS = {
+  unauthorized: 'CRM_AI_TEAM.CURATOR.STOPPED.UNAUTHORIZED',
+  payment_required: 'CRM_AI_TEAM.CURATOR.STOPPED.PAYMENT_REQUIRED',
   budget: 'CRM_AI_TEAM.CURATOR.STOPPED.BUDGET',
   disabled: 'CRM_AI_TEAM.CURATOR.STOPPED.DISABLED',
   provider: 'CRM_AI_TEAM.CURATOR.STOPPED.PROVIDER',

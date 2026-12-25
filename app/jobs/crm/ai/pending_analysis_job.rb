@@ -4,7 +4,7 @@
 # provider that asks to slow down (rate_limited) gets a longer pause and the
 # conversation is read again later. Stops when nothing is left, when the run
 # was cancelled, or when the AI is blocked for the account (AI off, monthly
-# limit, no key): then what is still queued is left as it was.
+# limit, no key, or a key the provider refuses): then what is still queued is left as it was.
 #
 #   Crm::Ai::PendingAnalysisJob.perform_later(run.id, 'anthropic', 'claude-haiku-4-5', admin.id)
 class Crm::Ai::PendingAnalysisJob < ApplicationJob
@@ -61,6 +61,9 @@ class Crm::Ai::PendingAnalysisJob < ApplicationJob
   def analyse_one(run, row, choice, user, counts)
     result = Crm::Ai::PendingAnalysis.new(row.conversation, provider: choice, user: user).perform
     return [:blocked, result.blocked_reason.to_s] if result.blocked?
+
+    # Every other call would be refused too.
+    return [:blocked, result.error_code.to_s] if result.refused?
 
     if result.error_code.to_s == 'rate_limited'
       # Read again later, in this run.

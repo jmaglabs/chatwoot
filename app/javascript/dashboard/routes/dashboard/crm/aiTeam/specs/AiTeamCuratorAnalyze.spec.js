@@ -274,6 +274,38 @@ describe('AiTeamCuratorAnalyze', () => {
     expect(last.text()).toContain('2 conversas não puderam ser lidas.');
   });
 
+  it.each([
+    ['unauthorized', 'recusou a key desta conta'],
+    ['payment_required', 'está sem crédito'],
+  ])('says what to do when the provider refuses: %s', async (stopped, text) => {
+    CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
+      data: estimate({
+        last_run: { id: 5, status: 'error', read: 0, requested: 5, stopped },
+      }),
+    });
+    const last = field(await mountAnalyze(), 'last').text();
+    expect(last).toContain(text);
+    expect(last).not.toContain('Terminou com erro');
+    expect(last).not.toContain('não puderam ser lidas');
+  });
+
+  it('says one conversation in the singular', async () => {
+    CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
+      data: estimate({
+        last_run: {
+          id: 5,
+          status: 'ok',
+          read: 1,
+          requested: 1,
+          cost_cents: 0.06,
+          finished_at: 1798200000,
+        },
+      }),
+    });
+    const last = plain(field(await mountAnalyze(), 'last'));
+    expect(last).toContain('Última leitura pedida: 1 de 1 conversa, US$');
+  });
+
   it('says when it is the daily round that runs', async () => {
     CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
       data: estimate({

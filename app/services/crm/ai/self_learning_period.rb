@@ -5,7 +5,8 @@
 # (cursor_at, cursor_id) and CrmAiLearningRead the ones read, so a reading cut
 # short by a deploy goes on from there and nothing is charged twice.
 #
-# Stops when the AI of the account is blocked (switch, monthly limit), when the
+# Stops when the AI of the account is blocked (switch, monthly limit), at the first
+# call the provider refuses for its key or for lack of credit, when the
 # Curador is turned off, or when what it spent reaches the ceiling of the
 # estimate (cap_cents, see Crm::Ai::SelfLearningEstimate).
 class Crm::Ai::SelfLearningPeriod
