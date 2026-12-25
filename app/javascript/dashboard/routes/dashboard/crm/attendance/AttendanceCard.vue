@@ -7,6 +7,7 @@ import { usePolicy } from 'dashboard/composables/usePolicy';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { CASE_ROUTE } from '../supportCaseRoutes';
 import AttendanceWho from './AttendanceWho.vue';
+import AiAnalysisSummary from './AiAnalysisSummary.vue';
 
 // One conversation of Atendimento, with the AI alerts on it merged in: the
 // handoff that keeps the AI quiet ("Passou para a equipe", or "Com a equipe" when
@@ -31,6 +32,9 @@ import AttendanceWho from './AttendanceWho.vue';
 // - "Transferir": goes into the "…" menu when the line already has two actions,
 //   and so does "Devolver com orientação" when "Devolver à IA" is one of them.
 // - "Lembrar" (Atrasadas): schedules a reminder.
+//
+// The last AI analysis of what is left to do (ai_analysis) shows on the card in
+// Pendências and under "Ver detalhes" in the other tabs.
 const props = defineProps({
   item: { type: Object, required: true },
   tab: { type: String, required: true },
@@ -53,6 +57,13 @@ const menu = useTemplateRef('menu');
 const isLate = computed(() => props.tab === 'late');
 const handoff = computed(() => props.item.handoff || null);
 const cases = computed(() => props.item.cases || []);
+const analysis = computed(() => props.item.ai_analysis || null);
+const analysisOnCard = computed(
+  () => Boolean(analysis.value) && props.tab === 'pending'
+);
+const analysisInDetails = computed(
+  () => Boolean(analysis.value) && !analysisOnCard.value
+);
 
 const dateFormat = computed(
   () =>
@@ -295,7 +306,8 @@ const hasDetails = computed(() =>
       hiddenPreview.value ||
       agentMessage.value ||
       customerMessage.value ||
-      ownerLine.value
+      ownerLine.value ||
+      analysisInDetails.value
   )
 );
 
@@ -452,6 +464,11 @@ const guide = () => {
       >
         {{ mainText.text }}
       </p>
+      <AiAnalysisSummary
+        v-if="analysisOnCard"
+        :analysis="analysis"
+        class="p-2 rounded-lg bg-n-alpha-1"
+      />
       <AttendanceWho
         v-if="hasWho"
         :item="whoItem"
@@ -502,6 +519,7 @@ const guide = () => {
         data-testid="attendance-details"
         class="flex flex-col min-w-0 gap-3 pt-3 mt-1 text-sm border-t border-n-weak text-n-slate-12"
       >
+        <AiAnalysisSummary v-if="analysisInDetails" :analysis="analysis" />
         <p
           v-if="passedReason || handoff"
           data-testid="attendance-handoff"

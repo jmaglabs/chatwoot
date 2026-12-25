@@ -8,6 +8,7 @@
       "AUTOMATIC": "With the AI",
       "TEAM": "With the team",
       "MINE": "Mine",
+      "PENDING": "Pending",
       "LATE": "Late"
     },
     "TABS_SCROLL": {
@@ -20,6 +21,7 @@
       "TEAM": "No open conversation is with a person of the team.",
       "TEAM_FILTERED": "No conversation with the team matches these filters.",
       "MINE": "No open conversation is assigned to you.",
+      "PENDING": "By the last AI analysis, no open conversation needs a reply or has an open team promise.",
       "LATE": "No conversation is past the wait time.",
       "HISTORY": "Nothing closed yet."
     },
@@ -105,6 +107,83 @@
       "HINT": "Searching every tab. The number on each tab shows how many conversations it found.",
       "EMPTY": "No conversation in this tab for “{query}”.",
       "EMPTY_HINT": "Check the other tabs or search for another word, phone or conversation number."
+    }
+  },
+  "CRM_PENDING_ANALYSIS": {
+    "TITLE": "AI analysis",
+    "SITUATIONS": {
+      "NEEDS_REPLY": "Needs a reply",
+      "TEAM_PROMISE": "Open promise",
+      "WAITING_CUSTOMER": "Waiting for the customer",
+      "RESOLVED": "Resolved",
+      "NO_ACTION": "No action"
+    },
+    "FILTER": {
+      "LABEL": "Situation:",
+      "ALL": "All"
+    },
+    "NEXT_STEP": "Next step:",
+    "ANALYZED_AT": "Analysed on {date}",
+    "CHANGED": "Changed after the analysis",
+    "QUEUED": "Queued for analysis",
+    "FAILED": "The last analysis failed: {reason}",
+    "ANALYZE": "Analyse with AI",
+    "ANALYZE_AGAIN": "Analyse again",
+    "ANALYZING": "The AI is reading the conversation…",
+    "DONE": "Analysis ready.",
+    "SHOW_MORE": "See next step",
+    "SHOW_LESS": "See less",
+    "NEVER_SENDS": "The AI only reads the conversations: it sends nothing to the customer and does not change the status.",
+    "DIALOG": {
+      "TITLE": "Analyse conversations with AI",
+      "TITLE_SELECTED": "Analyse {n} selected conversations",
+      "DESCRIPTION": "The AI reads each conversation and says what is left: needs a reply, open promise, waiting for the customer, resolved or no action.",
+      "INBOXES": "Inboxes",
+      "INBOXES_HINT": "None checked: every inbox.",
+      "SINCE": "Active since",
+      "UNTIL": "To",
+      "STATUSES": "Conversation status",
+      "STATUS": {
+        "OPEN": "Open",
+        "PENDING": "Pending",
+        "SNOOZED": "Snoozed"
+      },
+      "AGAIN": "Analyse again the ones already analysed",
+      "AGAIN_HINT": "Unchecked, the AI skips the ones with no new message since the last analysis.",
+      "MODEL": "AI model and estimated cost",
+      "MODEL_OPTION": "{cost} · {model}",
+      "ESTIMATING": "Estimating…",
+      "COUNT": "No conversations to analyse | {n} conversation to analyse | {n} conversations to analyse",
+      "NONE": "No conversations to analyse with these choices.",
+      "LIMIT": "{count} conversations match. At a time, the AI analyses the {limit} with the latest activity; run again for the rest.",
+      "COST": "Estimated cost: {cost}",
+      "COST_HINT": "Estimate by the size of the conversations. The real amount shows in AI usage and audit.",
+      "REMAINING": "Left in the monthly limit: {amount}",
+      "OVER_REMAINING": "The estimated cost is over what is left in the monthly limit ({amount}). The analysis stops when the limit runs out.",
+      "CONFIRM": "Analyze",
+      "CANCEL": "Cancel",
+      "STARTED": "Analysis started. | The AI will analyse {n} conversation. | The AI will analyse {n} conversations."
+    },
+    "PROGRESS": {
+      "LABEL": "Analysis progress",
+      "RUNNING": "The AI is analysing the conversations: {done} of {total}",
+      "DONE": "Analysis finished: {analysed} of {total} conversations analysed.",
+      "CANCELLED": "Analysis cancelled: {done} of {total} conversations read.",
+      "STOPPED": "Analysis stopped at {done} of {total}: {reason}",
+      "ERROR": "The analysis stopped before the end. Run it again for the rest.",
+      "FAILED": "{n} failed",
+      "COST": "Cost: {cost}",
+      "CANCEL": "Cancel",
+      "DISMISS": "Close"
+    },
+    "ERRORS": {
+      "NO_MODEL": "No AI model set up. Set one in Settings > AI.",
+      "NOTHING": "No conversations to analyse.",
+      "RUNNING": "An analysis is already running. Wait for it to end or cancel it.",
+      "INVALID_PERIOD": "Invalid period: the start date is after the end date.",
+      "NO_MESSAGES": "The conversation has no messages to read yet.",
+      "INVALID_ANSWER": "The AI answered in the wrong format. Try again.",
+      "GENERIC": "Could not analyse. Try again."
     }
   },
   "CRM_CONTACT_OWNER": {

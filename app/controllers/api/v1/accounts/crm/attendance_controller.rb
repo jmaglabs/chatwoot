@@ -1,12 +1,14 @@
 # Atendimento: tabs Fila (waiting for a person, with the AI alerts nobody took),
 # Com a IA (an AI answers), Com a equipe (with anyone of the team: assigned, or
-# taken through an AI alert) and
-# Minhas (assigned to me, with the alerts I took),
+# taken through an AI alert),
+# Minhas (assigned to me, with the alerts I took) and Pendências (what the AI
+# found still waiting for the team, see Crm::Ai::PendingAnalysis),
 # with "Assumir" and "Transferir". Each conversation comes once, with its AI
 # alerts (handoff and cases) on it. Conversations are addressed by their display
 # id, as in the rest of the dashboard.
 #
-# index params: tab; type (queue only: handoff, case or waiting); assignee_id,
+# index params: tab; type (queue: handoff, case or waiting; pending:
+# needs_reply or team_promise); assignee_id,
 # team_id and inbox_id (Com a equipe only, which also sends meta.team: who has
 # how many, and its teams and inboxes for the filters); conversation_id
 # (display id): that conversation alone, whatever its tab, for links from a
@@ -67,15 +69,26 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
     @paused_reasons = paused_reasons
     @alerts = attendance.alerts_for(@conversations.map(&:id))
     @needs_guidance_ids = needs_guidance_ids
+    @analyses = analyses
   end
 
   def attendance
     @attendance ||= Crm::Attendance.new(account: Current.account, user: current_user, administrator: Current.account_user.administrator?)
   end
 
-  # The type filter only narrows the queue.
+  # The type filter narrows the queue and Pendências.
   def queue_type
-    @tab == 'queue' && Crm::Attendance::QUEUE_TYPES.include?(params[:type]) ? params[:type] : nil
+    types = { 'queue' => Crm::Attendance::QUEUE_TYPES, 'pending' => CrmAiConversationAnalysis::PENDING }[@tab]
+    types&.include?(params[:type]) ? params[:type] : nil
+  end
+
+  # What the AI found in each listed conversation (Crm::Ai::PendingAnalysis), with the module on.
+  def analyses
+    return {} unless AccountModules.enabled?(Current.account, :ai_agents)
+
+    ids = @conversations.map(&:id)
+    newest = CrmAiConversationAnalysis.newest_message_ids(ids)
+    CrmAiConversationAnalysis.where(conversation_id: ids).analyzed.to_h { |row| [row.conversation_id, row.summary(newest[row.conversation_id])] }
   end
 
   # A link to one conversation shows it alone, whatever the search says.
@@ -117,14 +130,15 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
     render json: { message: e.message, error: e.key }, status: :unprocessable_content
   end
 
-  # The queue shows the AI alerts nobody took first, then who waits longest; the
-  # other tabs the latest activity.
+  # The queue shows the AI alerts nobody took first, then who waits longest;
+  # Pendências the ones waiting for a reply first; the other tabs the latest
+  # activity.
   def page_of(scope)
     table = Conversation.arel_table
-    scope = if @tab == 'queue'
-              scope.order(alerts_first, table[:waiting_since].asc.nulls_last, table[:id].asc)
-            else
-              scope.order(last_activity_at: :desc, id: :desc)
+    scope = case @tab
+            when 'queue' then scope.order(alerts_first, table[:waiting_since].asc.nulls_last, table[:id].asc)
+            when 'pending' then pending_order(scope)
+            else scope.order(last_activity_at: :desc, id: :desc)
             end
     scope.includes(:inbox, :contact, :assignee, :team, :co_assignees).offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
   end
@@ -132,6 +146,12 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
   def alerts_first
     ids = attendance.open_alert_ids.presence || [0]
     Arel.sql(Conversation.sanitize_sql_array(['CASE WHEN conversations.id IN (?) THEN 0 ELSE 1 END', ids]))
+  end
+
+  def pending_order(scope)
+    scope.joins('INNER JOIN crm_ai_conversation_analyses ON crm_ai_conversation_analyses.conversation_id = conversations.id')
+         .order(Arel.sql("CASE crm_ai_conversation_analyses.situation WHEN 'needs_reply' THEN 0 ELSE 1 END"),
+                last_activity_at: :desc, id: :desc)
   end
 
   # Last customer message of each listed conversation, in one query.

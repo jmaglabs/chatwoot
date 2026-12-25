@@ -1,0 +1,83 @@
+require 'rails_helper'
+
+# Every AI call is a stub: no provider is called.
+RSpec.describe Crm::Ai::PendingAnalysisJob do
+  include ActiveJob::TestHelper
+
+  let(:account) { create(:account) }
+  let(:admin) { create(:user, account: account, role: :administrator) }
+  let(:client) { instance_double(Crm::Ai::Client) }
+  let(:choice) { Crm::Ai::AccountProvider.new(account, provider: 'openai', model: 'gpt-6-luna') }
+  let(:conversations) { Array.new(3) { create(:conversation, account: account) } }
+  let(:answer) do
+    Crm::Ai::Result.success(content: '{"situation":"needs_reply","reason":"Pergunta sem resposta.","next_step":"Responder."}', usage: nil)
+  end
+
+  before do
+    allow(Crm::Ai::Client).to receive(:new).and_return(client)
+    conversations.each do |conversation|
+      create(:message, conversation: conversation, account: account, inbox: conversation.inbox, content: 'Oi?')
+    end
+  end
+
+  def start
+    Crm::Ai::PendingAnalysisRun.start!(account, conversations.map(&:id), choice: choice, user: admin)
+  end
+
+  def work_off(times = 5)
+    times.times do
+      jobs = enqueued_jobs.select { |job| job['job_class'] == described_class.name }
+      break if jobs.empty?
+
+      clear_enqueued_jobs
+      jobs.each { |job| described_class.perform_now(*ActiveJob::Arguments.deserialize(job['arguments'])) }
+    end
+  end
+
+  it 'analyses the queued conversations in batches and ends the run' do
+    stub_const("#{described_class}::BATCH", 2)
+    allow(client).to receive(:chat).and_return(answer)
+    run = start
+    expect(CrmAiConversationAnalysis.where(queued_run_id: run.id).count).to eq(3)
+
+    work_off
+    expect(CrmAiConversationAnalysis.pending.count).to eq(3)
+    expect(CrmAiConversationAnalysis.where.not(queued_run_id: nil)).to be_empty
+    expect(run.reload).to have_attributes(status: 'ok', items_processed: 3, kind: 'pending_analysis')
+    expect(run.details).to include('total' => 3, 'analysed' => 3)
+  end
+
+  it 'stops when the AI is blocked and leaves the rest as it was' do
+    allow(client).to receive(:chat).and_return(answer, Crm::Ai::Result.blocked(:over_budget, usage: nil))
+    run = start
+    work_off
+
+    expect(run.reload).to have_attributes(status: 'skipped', skip_reason: 'over_budget', items_processed: 1)
+    expect(CrmAiConversationAnalysis.analyzed.count).to eq(1)
+    expect(CrmAiConversationAnalysis.where.not(queued_run_id: nil)).to be_empty
+  end
+
+  it 'reads a conversation again later when the provider asks to slow down' do
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('rate_limited', usage: nil), answer)
+    run = start
+    work_off(1)
+    expect(enqueued_jobs.last['scheduled_at']).to be_present
+    expect(CrmAiConversationAnalysis.where(queued_run_id: run.id).count).to eq(3)
+
+    work_off
+    expect(run.reload).to have_attributes(status: 'ok', items_processed: 3)
+    expect(run.details['slow_downs']).to eq(1)
+  end
+
+  it 'does nothing more after a cancel' do
+    allow(client).to receive(:chat).and_return(answer)
+    run = start
+    Crm::Ai::PendingAnalysisRun.cancel!(run)
+    work_off
+
+    expect(client).not_to have_received(:chat)
+    expect(run.reload.details['cancelled']).to eq(1)
+    expect(run.status).not_to eq('running')
+    expect(CrmAiConversationAnalysis.where.not(queued_run_id: nil)).to be_empty
+  end
+end

@@ -60,7 +60,7 @@ RSpec.describe 'CRM attendance API', type: :request do
 
       expect(response).to have_http_status(:ok)
       body = response.parsed_body
-      expect(body['meta']).to include('tab' => 'queue', 'counts' => { 'queue' => 2, 'automatic' => 2, 'mine' => 1, 'team' => 2 })
+      expect(body['meta']).to include('tab' => 'queue', 'counts' => { 'queue' => 2, 'automatic' => 2, 'mine' => 1, 'team' => 2, 'pending' => 0 })
       expect(body['payload'].pluck('id')).to eq([handed_off.display_id, waiting.display_id])
       expect(body['payload'].first['ai_paused_reason']).to eq('customer_asked')
       expect(body['payload'].last).to include('preview' => 'Quero um orçamento', 'ai_paused_reason' => nil)
@@ -93,7 +93,7 @@ RSpec.describe 'CRM attendance API', type: :request do
       get path, headers: member.create_new_auth_token
 
       body = response.parsed_body
-      expect(body['meta']['counts']).to eq('queue' => 4, 'automatic' => 1, 'mine' => 1, 'team' => 2)
+      expect(body['meta']['counts']).to eq('queue' => 4, 'automatic' => 1, 'mine' => 1, 'team' => 2, 'pending' => 0)
       expect(body['payload'].pluck('id')).to include(with_ai.display_id, pending_ai.display_id)
       get path, params: { tab: 'automatic' }, headers: member.create_new_auth_token
       expect(response.parsed_body['payload'].pluck('id')).to eq([with_bot.display_id])
@@ -292,7 +292,7 @@ RSpec.describe 'CRM attendance API', type: :request do
     it 'shows agents only the inboxes they belong to' do
       get path, headers: outsider.create_new_auth_token
 
-      expect(response.parsed_body['meta']['counts']).to eq('queue' => 0, 'automatic' => 0, 'mine' => 0, 'team' => 0)
+      expect(response.parsed_body['meta']['counts']).to eq('queue' => 0, 'automatic' => 0, 'mine' => 0, 'team' => 0, 'pending' => 0)
       expect(response.parsed_body['payload']).to be_empty
     end
 
@@ -329,7 +329,7 @@ RSpec.describe 'CRM attendance API', type: :request do
         ids = body['payload'].pluck('id')
         expect(ids).to contain_exactly(handed_off.display_id, waiting.display_id, with_ai.display_id, assigned.display_id)
         expect(ids.uniq.size).to eq(ids.size)
-        expect(body['meta']['counts']).to eq('queue' => 4, 'automatic' => 1, 'mine' => 1, 'team' => 3)
+        expect(body['meta']['counts']).to eq('queue' => 4, 'automatic' => 1, 'mine' => 1, 'team' => 3, 'pending' => 0)
 
         get path, params: { tab: 'automatic' }, headers: member.create_new_auth_token
         expect(response.parsed_body['payload'].pluck('id')).to eq([with_bot.display_id])
@@ -669,6 +669,35 @@ RSpec.describe 'CRM attendance API', type: :request do
 
       get path, headers: create(:user).create_new_auth_token
       expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  describe 'GET index, Pendências' do
+    def analysed(conversation, situation, at: 1.hour.ago)
+      conversation.update_columns(last_activity_at: at) # rubocop:disable Rails/SkipsModelValidations
+      CrmAiConversationAnalysis.create!(account: account, conversation: conversation, situation: situation, reason: 'Motivo',
+                                        next_step: 'Responder', analyzed_at: Time.current)
+    end
+
+    it 'lists what the AI found waiting for the team, replies first, with the result on every card' do
+      promise = conversation_in(people_inbox, assignee: colleague).tap { |item| analysed(item, 'team_promise', at: 1.minute.ago) }
+      reply = conversation_in(people_inbox, status: :snoozed).tap { |item| analysed(item, 'needs_reply', at: 2.hours.ago) }
+      conversation_in(people_inbox).tap { |item| analysed(item, 'waiting_customer') }
+      conversation_in(people_inbox, status: :resolved).tap { |item| analysed(item, 'needs_reply') }
+
+      get path, params: { tab: 'pending' }, headers: member.create_new_auth_token
+      body = response.parsed_body
+      expect(body['payload'].pluck('id')).to eq([reply.display_id, promise.display_id])
+      expect(body['meta']['counts']['pending']).to eq(2)
+      expect(body['payload'].first['ai_analysis']).to include('situation' => 'needs_reply', 'next_step' => 'Responder')
+
+      get path, params: { tab: 'pending', type: 'team_promise' }, headers: member.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to eq([promise.display_id])
+      expect(response.parsed_body['meta']['type']).to eq('team_promise')
+
+      get path, params: { tab: 'team' }, headers: member.create_new_auth_token
+      card = response.parsed_body['payload'].find { |item| item['id'] == promise.display_id }
+      expect(card['ai_analysis']).to include('situation' => 'team_promise')
     end
   end
 

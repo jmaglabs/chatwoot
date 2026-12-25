@@ -11,7 +11,7 @@
 #   Crm::Ai::BackgroundActivity.new(account, kind: 'self_learning', date: '2026-12-20').rows
 class Crm::Ai::BackgroundActivity
   GROUPED_FEATURES = %w[conversation_classifier classify_reply reply_suggestion setup_assistant test self_learning
-                        instruction_coach].freeze
+                        instruction_coach pending_analysis].freeze
   PERIODS = [1, 7, 30, 90].freeze
   DEFAULT_DAYS = 7
   KINDS_LOOKBACK = 90.days

@@ -1,0 +1,141 @@
+# What the AI says is left to do in a conversation (Atendimento > Pendências,
+# see Crm::Ai::PendingAnalysis). Conversations are addressed by display id.
+#   GET  /crm/conversation_analyses/:id           the result of one conversation (anyone who sees it)
+#   POST /crm/conversation_analyses/:id/analyze   analyses that one now, waits for the answer
+#   GET  /crm/conversation_analyses/choices       the AI choices and the inboxes
+#   GET  /crm/conversation_analyses/estimate      how many and what it costs, per AI choice
+#   POST /crm/conversation_analyses/analyze_many  queues them (one run at a time per account)
+#   GET  /crm/conversation_analyses/progress      the running run, else the last one of the day
+#   POST /crm/conversation_analyses/cancel        cancels the running run
+# Which ones (estimate and analyze_many): ids[] (display ids), or inbox_ids[],
+# since/until (YYYY-MM-DD, the last activity), statuses[] (open, pending,
+# snoozed) and again (also those already analysed with nothing new since).
+# Everything but the result of one conversation is for administrators only.
+# Nothing is sent to the customer and the conversation is never changed.
+class Api::V1::Accounts::Crm::ConversationAnalysesController < Api::V1::Accounts::Crm::BaseController
+  DATE_FORMAT = /\A\d{4}-\d{2}-\d{2}\z/
+
+  requires_account_module :ai_agents
+
+  before_action :fetch_conversation, only: [:show, :analyze]
+  before_action -> { authorize CrmAiSetting, :update? }, except: [:show]
+
+  def show
+    render json: analysis_payload(@conversation)
+  end
+
+  def analyze
+    choice = Crm::Ai::PendingAnalysisTargets.choice(Current.account, provider: params[:provider], model: params[:model])
+    return render_error('no_model') if choice.nil?
+
+    result = Crm::Ai::PendingAnalysis.new(@conversation, provider: choice, user: current_user).perform
+    return render_error(result.problem) if result.blocked?
+
+    render json: analysis_payload(@conversation)
+  end
+
+  def choices
+    render json: { models: Crm::Ai::PendingAnalysisTargets.model_options(Current.account),
+                   inboxes: Current.account.inboxes.order(:name).map { |inbox| { id: inbox.id, name: inbox.name } },
+                   statuses: Crm::Ai::PendingAnalysisTargets::STATUSES, limit: Crm::Ai::PendingAnalysisTargets::MAX_PER_RUN,
+                   blocked_reason: blocked_reason, run: Crm::Ai::PendingAnalysisRun.payload(Crm::Ai::PendingAnalysisRun.latest(Current.account)) }
+  end
+
+  def estimate
+    targets = load_targets
+    return if targets.nil?
+
+    render json: { count: targets.count, queued: targets.ids.size, limit: Crm::Ai::PendingAnalysisTargets::MAX_PER_RUN,
+                   options: targets.estimate(Crm::Ai::PendingAnalysisTargets.model_options(Current.account)),
+                   remaining_cents: Crm::Ai::Budget.new(Current.account).remaining_cents&.to_f,
+                   blocked_reason: blocked_reason, running: Crm::Ai::PendingAnalysisRun.current(Current.account).present? }
+  end
+
+  def analyze_many
+    return render json: { error: 'running' }, status: :conflict if Crm::Ai::PendingAnalysisRun.current(Current.account)
+
+    targets = load_targets
+    return if targets.nil?
+
+    choice = Crm::Ai::PendingAnalysisTargets.choice(Current.account, provider: params[:provider], model: params[:model])
+    error = start_error(targets, choice)
+    return render_error(error) if error
+
+    run = Crm::Ai::PendingAnalysisRun.start!(Current.account, targets.ids, choice: choice, user: current_user)
+    render json: { queued: targets.ids.size, run: Crm::Ai::PendingAnalysisRun.payload(run) }
+  end
+
+  def progress
+    render json: { run: Crm::Ai::PendingAnalysisRun.payload(Crm::Ai::PendingAnalysisRun.latest(Current.account)) }
+  end
+
+  def cancel
+    run = Crm::Ai::PendingAnalysisRun.current(Current.account)
+    Crm::Ai::PendingAnalysisRun.cancel!(run) if run
+    render json: { run: Crm::Ai::PendingAnalysisRun.payload(run&.reload) }
+  end
+
+  private
+
+  def attendance
+    @attendance ||= Crm::Attendance.new(account: Current.account, user: current_user, administrator: Current.account_user.administrator?)
+  end
+
+  def fetch_conversation
+    @conversation = attendance.visible.find_by!(display_id: params[:id])
+  end
+
+  def analysis_payload(conversation)
+    row = CrmAiConversationAnalysis.find_by(conversation_id: conversation.id)
+    newest = CrmAiConversationAnalysis.newest_message_ids([conversation.id])[conversation.id]
+    { analysis: row&.summary(newest), can_analyze: Current.account_user.administrator?, queued: row&.queued_run_id.present? }
+  end
+
+  def load_targets
+    ids = params[:ids].present? ? id_list_param(:ids) : nil
+    since = parse_day(params[:since])
+    until_date = parse_day(params[:until])
+    if since == false || until_date == false || (since && until_date && since > until_date)
+      render_error('invalid_period')
+      return
+    end
+
+    Crm::Ai::PendingAnalysisTargets.new(Current.account, ids: ids, inbox_ids: id_list_param(:inbox_ids), since: since,
+                                                         until_date: until_date, statuses: statuses_param, again: again_param)
+  end
+
+  def statuses_param
+    Array(params[:statuses]).map(&:to_s).presence || Crm::Ai::PendingAnalysisTargets::STATUSES
+  end
+
+  def again_param
+    ActiveModel::Type::Boolean.new.cast(params[:again]) || false
+  end
+
+  # nil when blank, false when invalid.
+  def parse_day(value)
+    return if value.blank?
+    return false unless DATE_FORMAT.match?(value.to_s)
+
+    Date.iso8601(value.to_s)
+  rescue Date::Error
+    false
+  end
+
+  def start_error(targets, choice)
+    return 'nothing_to_analyze' if targets.ids.empty?
+    return blocked_reason if blocked_reason
+
+    'no_model' if choice.nil?
+  end
+
+  def blocked_reason
+    return @blocked_reason if defined?(@blocked_reason)
+
+    @blocked_reason = Crm::Ai::Client.account_blocked_reason(Current.account)&.to_s
+  end
+
+  def render_error(code)
+    render json: { error: code.to_s }, status: :unprocessable_entity
+  end
+end

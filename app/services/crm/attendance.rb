@@ -35,12 +35,19 @@
 # The queue lists those alerts first (open_alert_ids): the AI asked for help, so
 # they never sink below older conversations on a later page.
 #
+#   pending - "Pendências": the open, pending and snoozed conversations the AI
+#             read for an administrator (Crm::Ai::PendingAnalysis) and found
+#             still waiting for the team: a reply (needs_reply) or a promise
+#             (team_promise). type narrows it to one of the two. Needs the AI
+#             module. Whatever their tab, so a conversation can be in both.
+#
 # Every tab and count can be narrowed by a search (query, Crm::AttendanceSearch).
 class Crm::Attendance
-  TABS = %w[queue automatic mine team].freeze
+  TABS = %w[queue automatic mine team pending].freeze
   TEAM_FILTERS = %i[assignee_id team_id inbox_id].freeze
   QUEUE_TYPES = %w[handoff case waiting].freeze
   ACTIVE_STATUSES = %w[open pending].freeze
+  PENDING_STATUSES = %w[open pending snoozed].freeze
 
   def initialize(account:, user:, administrator:)
     @account = account
@@ -70,6 +77,7 @@ class Crm::Attendance
             when 'mine' then active.answered_by(@user).or(visible.where(id: taken_alert_conversation_ids))
             when 'team' then with_team(filters)
             when 'automatic' then automatic(active.where(assignee_id: nil)).where.not(id: open_alert_conversation_ids)
+            when 'pending' then pending(type)
             else queue_of(active.where(assignee_id: nil), type)
             end
     Crm::AttendanceSearch.new(@account, query).apply(scope)
@@ -120,6 +128,14 @@ class Crm::Attendance
 
   def active
     Conversations::ChannelRule.without_phone(visible.where(status: ACTIVE_STATUSES), @account)
+  end
+
+  def pending(type)
+    return visible.none unless AccountModules.enabled?(@account, :ai_agents)
+
+    situations = CrmAiConversationAnalysis::PENDING.include?(type) ? [type] : CrmAiConversationAnalysis::PENDING
+    analysed = CrmAiConversationAnalysis.where(account_id: @account.id, situation: situations).select(:conversation_id)
+    Conversations::ChannelRule.without_phone(visible.where(status: PENDING_STATUSES), @account).where(id: analysed)
   end
 
   def with_team(filters = {})
