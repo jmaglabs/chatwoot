@@ -69,4 +69,19 @@ RSpec.describe 'CRM AI team threads API', type: :request do
 
     expect(response).to have_http_status(:forbidden)
   end
+
+  it 'shows how far a reading of the Curador got' do
+    thread = CrmAiTeamThread.create!(account: account, user: admin)
+    run = create(:crm_ai_background_run, account: account, status: 'running', items_processed: 3, finished_at: nil,
+                                         details: { 'on_demand' => 1, 'requested' => 10 })
+    thread.messages.create!(account_id: account.id, role: 'assistant', agent_kind: 'curator', content: 'Comecei',
+                            actions: [{ type: 'learning_run', run_id: run.id, state: 'running', label: 'Lendo' }])
+
+    get "#{path}/#{thread.id}", headers: admin.create_new_auth_token
+    expect(response.parsed_body['messages'].last['actions'].first).to include('state' => 'running', 'read' => 3, 'requested' => 10)
+
+    run.update!(status: 'ok', finished_at: Time.current)
+    get "#{path}/#{thread.id}", headers: admin.create_new_auth_token
+    expect(response.parsed_body['messages'].last['actions'].first['state']).to eq('done')
+  end
 end

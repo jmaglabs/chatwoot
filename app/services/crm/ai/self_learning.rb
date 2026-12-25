@@ -1,5 +1,5 @@
-# Daily self-learning of the CRM AI for one account. Reads conversations that
-# a person resolved since the last run and asks the AI for:
+# Self-learning of the CRM AI for one account, the work of the Curador de
+# conhecimento (Equipe de IA). Reads conversations a person answered and asks the AI for:
 #   - company facts the agent taught the customer (prices, deadlines,
 #     policies, how-tos) that the knowledge base does not have yet;
 #   - short facts every answer needs (opening hours, address, how the company
@@ -9,16 +9,19 @@
 # Each one becomes a pending CrmKnowledgeSuggestion: only an administrator
 # puts it in the knowledge base, in the company memory or in the contact's memory.
 #
-#   Crm::Ai::SelfLearning.new(account).perform # => suggestions created
+#   Crm::Ai::SelfLearning.new(account).perform # => suggestions created (daily run)
+#   Crm::Ai::SelfLearning.new(account).learn(conversation) # => one conversation, on demand
 #
-# Off unless the account turned self-learning on. Calls go through
-# Crm::Ai::Client (feature 'self_learning'), so the AI switch, budget and
+# The daily run is off unless the Curador is on and on "Uma vez por dia"; it reads the
+# resolved conversations since the last run, up to the daily limit of the account.
+# Calls go through Crm::Ai::Client (feature 'self_learning'), so the AI switch, budget and
 # provider checks apply; a blocked call stops the run and the next one
 # continues from the same conversation. Each conversation uses the provider of
 # its AI agent, or "Funções sem agente": one without a key is skipped.
+# A conversation read is remembered (CrmAiLearningRead) and not read again until it changes.
+# Imported conversations (InboxHistoryImport) count: their replies may have no sender.
 class Crm::Ai::SelfLearning
   FEATURE = 'self_learning'.freeze
-  MAX_CONVERSATIONS = 10
   FIRST_LOOKBACK = 1.day
   HISTORY_LIMIT = 30
   MESSAGE_CHARS = 1_000
@@ -43,6 +46,22 @@ class Crm::Ai::SelfLearning
     @now = now
   end
 
+  # Outcome of learn: :ok (read), :skipped (not read, try the next one) or :stop
+  # (the account cannot call the AI now, or the suggestion queue is full).
+  Outcome = Struct.new(:status, :created, :reason)
+
+  # Replies written by a person: by a user, or imported from another system without a sender.
+  # The daily reading leaves the imported ones out (imported: false): a whole imported
+  # history would take every daily slot and spend on old talks no one asked to read.
+  # They are read only when an administrator asks the Curador for a reading.
+  def self.human_replies(account, imported: true)
+    replies = Message.where(account_id: account.id, message_type: :outgoing, private: false)
+    return replies.where(sender_type: 'User') unless imported
+
+    replies.where("messages.sender_type = 'User' OR (messages.sender_type IS NULL AND " \
+                  "messages.additional_attributes -> 'import' IS NOT NULL)")
+  end
+
   # run (CrmAiBackgroundRun, optional) gets the counts shown in Uso da IA >
   # Em segundo plano: conversations read and suggestions of each kind.
   def perform(run: nil)
@@ -54,6 +73,19 @@ class Crm::Ai::SelfLearning
     settings.update!(self_learning_checked_until: next_cursor(cursor))
     @run&.assign_attributes(items_processed: read, items_created: created)
     created
+  end
+
+  # Reads one conversation now (a request to the Curador), whatever the schedule.
+  def learn(conversation, run: nil)
+    @run = run
+    return Outcome.new(:stop, 0, 'queue_full') if CrmKnowledgeSuggestion.queue_full?(@account)
+
+    result = analyze(conversation)
+    return Outcome.new(:stop, 0, result.problem) if result.account_blocked?
+    return Outcome.new(:skipped, 0, result.problem) unless result.ok? || result.error_code == 'empty_conversation'
+
+    remember(conversation)
+    Outcome.new(:ok, result.ok? ? store(conversation, result.content) : 0, nil)
   end
 
   private
@@ -70,6 +102,7 @@ class Crm::Ai::SelfLearning
       return [read, created, conversation.updated_at - 1.second] if result.nil?
 
       read += 1
+      remember(conversation) if result.ok? || result.error_code == 'empty_conversation'
       created += store(conversation, result.content) if result.ok?
     end
     [read, created, @now]
@@ -86,9 +119,10 @@ class Crm::Ai::SelfLearning
     result unless result.account_blocked?
   end
 
-  # Why the run cannot start (nil: it can): learning off, or the AI cannot be called.
+  # Why the daily run cannot start (nil: it can): learning off or only on demand, or the AI
+  # cannot be called.
   def skip_reason
-    return 'off' unless settings.persisted? && settings.self_learning_enabled?
+    return 'off' unless settings.persisted? && settings.daily_learning?
 
     Crm::Ai::Client.account_blocked_reason(@account)&.to_s
   end
@@ -96,34 +130,43 @@ class Crm::Ai::SelfLearning
   # Resolved conversations with at least one public reply written by a
   # person since the last run, oldest first, skipping the ones that already
   # gave a suggestion (instruction suggestions, from Crm::Ai::InstructionCoach,
-  # do not count).
+  # do not count) and the ones read since their last activity.
   def candidates
     since = settings.self_learning_checked_until || (@now - FIRST_LOOKBACK)
     @candidates ||= @account.conversations.resolved
                             .where(updated_at: since..@now)
-                            .where(id: human_replies.select(:conversation_id))
-                            .where.not(id: CrmKnowledgeSuggestion.where(account_id: @account.id).where.not(kind: 'instruction')
-                                                                 .where.not(source_conversation_id: nil)
-                                                                 .select(:source_conversation_id))
-                            .reorder(:updated_at, :id).limit(MAX_CONVERSATIONS).to_a
+                            .where(id: self.class.human_replies(@account, imported: false).select(:conversation_id))
+                            .where.not(id: suggested_conversation_ids)
+                            .where.not(id: CrmAiLearningRead.unchanged_conversation_ids(@account))
+                            .reorder(:updated_at, :id).limit(daily_limit).to_a
+  end
+
+  def suggested_conversation_ids
+    CrmKnowledgeSuggestion.where(account_id: @account.id).where.not(kind: 'instruction').where.not(source_conversation_id: nil)
+                          .select(:source_conversation_id)
+  end
+
+  def daily_limit
+    settings.learning_daily_limit
   end
 
   # A full batch means there may be more: the next run starts after the last one.
   def next_cursor(cursor)
     return cursor if cursor < @now
-    return candidates.last.updated_at if candidates.size >= MAX_CONVERSATIONS
+    return candidates.last.updated_at if candidates.size >= daily_limit
 
     @now
   end
 
-  def human_replies
-    Message.where(account_id: @account.id, message_type: :outgoing, private: false, sender_type: 'User')
+  def remember(conversation)
+    CrmAiLearningRead.mark!(conversation, last_message_id: conversation.messages.maximum(:id))
   end
 
   def analyze(conversation)
     messages = history(conversation)
     return Crm::Ai::Result.failure('empty_conversation', usage: nil) if messages.empty?
 
+    @conversation_resolved = conversation.resolved?
     load_known_memories(conversation)
 
     Crm::Ai::Client.new(account: @account, feature: FEATURE, conversation: conversation)
@@ -144,7 +187,11 @@ class Crm::Ai::SelfLearning
     lines = messages.map do |message|
       "#{message.incoming? ? 'Customer' : 'Agent'}: #{message.content.to_s.truncate(MESSAGE_CHARS)}"
     end
-    "Finished conversation (oldest first):\n#{lines.join("\n")}"
+    "#{transcript_title}:\n#{lines.join("\n")}"
+  end
+
+  def transcript_title
+    @conversation_resolved ? 'Finished conversation (oldest first)' : 'Conversation (oldest first)'
   end
 
   def known_titles
@@ -183,7 +230,7 @@ class Crm::Ai::SelfLearning
   end
 
   def store(conversation, content)
-    data = parse(content)
+    data = Crm::Ai::SelfLearningAnswer.parse(content)
     store_items(conversation, data[:items]) + store_facts(conversation, data[:company]) + store_memories(conversation, data[:memories])
   end
 
@@ -218,36 +265,5 @@ class Crm::Ai::SelfLearning
       CrmKnowledgeSuggestion.create!(account: @account, kind: 'contact_memory', contact: conversation.contact,
                                      source_conversation: conversation, content: memory)
     end
-  end
-
-  def parse(content)
-    json = content.to_s[/\{.*\}/m]
-    data = json ? JSON.parse(json) : {}
-    data = {} unless data.is_a?(Hash)
-    { items: Array(data['items']).filter_map { |item| clean(item) },
-      company: Array(data['company']).filter_map { |fact| clean_memory(fact) },
-      memories: Array(data['memories']).filter_map { |memory| clean_memory(memory) } }
-  rescue JSON::ParserError
-    { items: [], company: [], memories: [] }
-  end
-
-  def clean_memory(memory)
-    return unless memory.is_a?(Hash)
-
-    text = memory['content'].to_s.squish.truncate(MEMORY_CHARS, omission: '')
-    return if text.blank? || PERSONAL_DATA.match?(text) || PHONE.match?(text)
-
-    text
-  end
-
-  def clean(item)
-    return unless item.is_a?(Hash)
-
-    title = item['title'].to_s.squish.truncate(TITLE_CHARS, omission: '')
-    content = item['content'].to_s.strip.truncate(CONTENT_CHARS, omission: '')
-    return if title.blank? || content.blank?
-    return if PERSONAL_DATA.match?(title) || PERSONAL_DATA.match?(content)
-
-    { title: title, content: content }
   end
 end

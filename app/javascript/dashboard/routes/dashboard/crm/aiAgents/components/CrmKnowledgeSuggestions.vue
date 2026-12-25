@@ -4,29 +4,39 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
-import CrmAiAPI from 'dashboard/api/crmAi';
 import CrmKnowledgeSuggestionsAPI from 'dashboard/api/crmKnowledgeSuggestions';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { apiErrorMessage } from '../helpers';
+import {
+  ROUTES as AI_TEAM_ROUTES,
+  CURATOR_SETUP_QUERY,
+} from '../../aiTeam/helpers';
 
-// Self-learning queue of the "Base de conhecimento" tab. Once a day the AI
-// reads resolved conversations and suggests articles, notes about the contact
-// and facts about the company, and reads the conversations an AI agent passed to a person to
-// suggest text for that agent's instructions; nothing reaches the knowledge
-// base, the memories or the agent before an administrator approves it
-// here.
+// Self-learning queue of the "Base de conhecimento" tab. The Curador de
+// conhecimento (Equipe de IA) reads conversations, once a day or when asked,
+// and suggests articles, notes about the contact and facts about the company;
+// the conversations an AI agent passed to a person give text for that agent's
+// instructions. Nothing reaches the knowledge base, the memories or the agent
+// before a person approves it here.
 const emit = defineEmits(['approved']);
 
-// Turning self-learning on or off changes the AI settings: administrators
-// only. The roles with ai_agent_manage review the suggestions.
+// The switch, how often it reads and "Analisar conversas recentes" are on the
+// card of the Curador (administrators); the roles with ai_agent_manage review
+// the suggestions here.
 const { isAdmin } = useAdmin();
 
 const { t, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
+const curatorRoute = computed(() =>
+  accountScopedRoute(
+    AI_TEAM_ROUTES.SETTINGS,
+    {},
+    { configurar: CURATOR_SETUP_QUERY }
+  )
+);
 
 const DEFAULT_META = {
   self_learning_enabled: false,
@@ -43,7 +53,6 @@ const history = ref([]);
 const meta = ref({ ...DEFAULT_META });
 const isLoading = ref(true);
 const hasError = ref(false);
-const isToggling = ref(false);
 const showHistory = ref(false);
 const editingId = ref(null);
 const form = reactive({ title: '', content: '' });
@@ -139,30 +148,6 @@ const load = async ({ quiet = false } = {}) => {
     if (!quiet) hasError.value = true;
   } finally {
     isLoading.value = false;
-  }
-};
-
-const toggleLearning = async value => {
-  isToggling.value = true;
-  try {
-    const { data } = await CrmAiAPI.updateSettings({
-      self_learning_enabled: value,
-    });
-    meta.value = {
-      ...meta.value,
-      self_learning_enabled: !!data.settings?.self_learning_enabled,
-    };
-    useAlert(
-      value
-        ? t('CRM_KNOWLEDGE_SUGGESTIONS.ON')
-        : t('CRM_KNOWLEDGE_SUGGESTIONS.OFF')
-    );
-  } catch (error) {
-    useAlert(
-      apiErrorMessage(error, t('CRM_KNOWLEDGE_SUGGESTIONS.GENERIC_ERROR'))
-    );
-  } finally {
-    isToggling.value = false;
   }
 };
 
@@ -272,17 +257,36 @@ onMounted(load);
           {{ t('CRM_KNOWLEDGE_SUGGESTIONS.HINT') }}
         </p>
       </div>
-      <Switch
-        v-if="!isLoading && !hasError"
-        :model-value="enabled"
-        class="mt-1"
-        :disabled="isToggling || !isAdmin"
-        :aria-label="t('CRM_KNOWLEDGE_SUGGESTIONS.TITLE')"
-        :title="t('CRM_KNOWLEDGE_SUGGESTIONS.TITLE')"
-        data-testid="suggestions-toggle"
-        @update:model-value="toggleLearning"
-      />
     </div>
+    <p
+      v-if="!isLoading && !hasError"
+      class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-0 text-xs break-words text-n-slate-11"
+      data-testid="suggestions-curator"
+    >
+      <span
+        class="px-1.5 py-0.5 rounded"
+        :class="
+          enabled
+            ? 'bg-n-teal-2 text-n-teal-11'
+            : 'bg-n-alpha-2 text-n-slate-11'
+        "
+      >
+        {{
+          enabled
+            ? t('CRM_KNOWLEDGE_SUGGESTIONS.CURATOR_ON')
+            : t('CRM_KNOWLEDGE_SUGGESTIONS.CURATOR_OFF')
+        }}
+      </span>
+      <router-link
+        v-if="isAdmin"
+        :to="curatorRoute"
+        class="text-n-blue-11 hover:underline"
+        data-testid="suggestions-curator-link"
+      >
+        {{ t('CRM_KNOWLEDGE_SUGGESTIONS.CURATOR_LINK') }}
+      </router-link>
+      <span v-else>{{ t('CRM_KNOWLEDGE_SUGGESTIONS.CURATOR_LINK') }}</span>
+    </p>
     <p
       v-if="!isLoading && !hasError && blocked"
       role="status"

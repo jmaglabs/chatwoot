@@ -11,7 +11,7 @@ import AiTeamAgentDialog from '../components/AiTeamAgentDialog.vue';
 import AiTeamPageLayout from '../components/AiTeamPageLayout.vue';
 import {
   AGENT_KINDS,
-  AUDITOR_SETUP_QUERY,
+  SETUP_QUERIES,
   agentNameKey,
   apiError,
   keyOf,
@@ -25,6 +25,10 @@ import {
 // The Auditor's switch is the daily audit's; its dialog has the criteria and
 // the schedule too (?configurar=auditor, so the old "Configurar auditoria"
 // links open it). Only administrators change it.
+// The Curador de conhecimento is "Aprender com as conversas": its switch,
+// how often it reads and "Analisar conversas recentes" (also a button on its
+// card) are in its dialog (?configurar=curator, the link of the suggestions of
+// the Base de conhecimento). Only administrators change it too.
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -49,10 +53,13 @@ const descriptionOf = kind =>
   t(`CRM_AI_TEAM.AGENTS.${upper(kind)}.DESCRIPTION`);
 
 const isAuditor = agent => agent.kind === 'auditor';
-// The Auditor is for administrators only (the API says so in allowed).
-const canChange = agent => !isAuditor(agent) || agent.allowed;
+const isCurator = agent => agent.kind === 'curator';
+const opensByAddress = agent => SETUP_QUERIES.includes(agent.kind);
+// The Auditor and the Curador are for administrators only (the API says so in allowed).
+const canChange = agent => !opensByAddress(agent) || agent.allowed;
 const canEdit = agent =>
-  canChange(agent) && (agent.acts || agent.instructions || isAuditor(agent));
+  canChange(agent) &&
+  (agent.acts || agent.instructions || opensByAddress(agent));
 
 // The summary of the card: how far it acts and its instructions.
 const autonomySummary = agent => {
@@ -67,6 +74,14 @@ const autonomySummary = agent => {
     : t('CRM_AI_TEAM.SETTINGS.SUMMARY.READ_ONLY');
 };
 const instructionsSummary = agent => {
+  // The Curador: how often it reads instead of its (fixed) instructions.
+  if (isCurator(agent) && agent.learning) {
+    return agent.learning.schedule === 'on_demand'
+      ? t('CRM_AI_TEAM.CURATOR.SUMMARY_ON_DEMAND')
+      : t('CRM_AI_TEAM.CURATOR.SUMMARY_DAILY', {
+          count: agent.learning.daily_limit,
+        });
+  }
   if (!agent.instructions) return t('CRM_AI_TEAM.SETTINGS.SUMMARY.FIXED');
   return agent.custom_instructions
     ? t('CRM_AI_TEAM.SETTINGS.SUMMARY.CUSTOM')
@@ -124,39 +139,39 @@ const openDialog = async kind => {
   dialog.value?.open();
 };
 
-const isConfiguring = computed(
-  () => route.query?.configurar === AUDITOR_SETUP_QUERY
+// The agent whose dialog the address asks for (?configurar=auditor|curator).
+const configuring = computed(() =>
+  SETUP_QUERIES.includes(route.query?.configurar) ? route.query.configurar : ''
 );
-const auditor = computed(() =>
-  agents.value.find(agent => agent.kind === 'auditor')
+const configured = computed(() =>
+  agents.value.find(agent => agent.kind === configuring.value)
 );
-// The Auditor of an administrator opens through the address (old links).
+// The Auditor and the Curador of an administrator open through the address.
 const openAgent = agent => {
-  if (isAuditor(agent) && agent.allowed) {
-    if (!isConfiguring.value) {
-      router.push({
-        query: { ...route.query, configurar: AUDITOR_SETUP_QUERY },
-      });
+  if (opensByAddress(agent) && agent.allowed) {
+    if (configuring.value !== agent.kind) {
+      router.push({ query: { ...route.query, configurar: agent.kind } });
     }
     return;
   }
   openDialog(agent.kind);
 };
 watch(
-  () => isConfiguring.value && Boolean(auditor.value?.allowed),
-  (open, wasOpen) => {
-    if (open) openDialog('auditor');
-    else if (wasOpen && isOpen.value) dialog.value?.close();
+  () => (configured.value?.allowed ? configuring.value : ''),
+  (kind, wasKind) => {
+    if (kind) openDialog(kind);
+    else if (wasKind && isOpen.value) dialog.value?.close();
   },
   { immediate: true }
 );
 
 // Closing (Cancelar, Esc, a click outside, after Salvar) takes ?configurar=
-// off; the Auditor is read again, since its switch may change in the setup.
+// off; the Auditor and the Curador are read again (the audit setup may change
+// the switch, a reading the last run).
 const onClosed = () => {
   isOpen.value = false;
-  if (current.value === 'auditor') {
-    if (isConfiguring.value) {
+  if (SETUP_QUERIES.includes(current.value)) {
+    if (configuring.value) {
       router.replace({ query: { ...route.query, configurar: undefined } });
     }
     load({ quiet: true });
@@ -243,21 +258,34 @@ onMounted(load);
               {{ instructionsSummary(agent) }}
             </li>
           </ul>
-          <Button
-            size="sm"
-            variant="faded"
-            color="slate"
-            type="button"
-            class="self-start max-w-full"
-            icon="i-lucide-sliders-horizontal"
-            :data-testid="`ai-team-open-${agent.kind}`"
-            :label="
-              canEdit(agent)
-                ? t('CRM_AI_TEAM.SETTINGS.DETAILS_EDIT')
-                : t('CRM_AI_TEAM.SETTINGS.DETAILS')
-            "
-            @click="openAgent(agent)"
-          />
+          <div class="flex flex-wrap min-w-0 gap-2">
+            <Button
+              size="sm"
+              variant="faded"
+              color="slate"
+              type="button"
+              class="max-w-full"
+              icon="i-lucide-sliders-horizontal"
+              :data-testid="`ai-team-open-${agent.kind}`"
+              :label="
+                canEdit(agent)
+                  ? t('CRM_AI_TEAM.SETTINGS.DETAILS_EDIT')
+                  : t('CRM_AI_TEAM.SETTINGS.DETAILS')
+              "
+              @click="openAgent(agent)"
+            />
+            <Button
+              v-if="isCurator(agent) && agent.allowed"
+              size="sm"
+              variant="faded"
+              type="button"
+              class="max-w-full"
+              icon="i-lucide-book-open-check"
+              data-testid="ai-team-curator-analyze-open"
+              :label="t('CRM_AI_TEAM.CURATOR.ANALYZE')"
+              @click="openAgent(agent)"
+            />
+          </div>
         </template>
       </li>
     </ul>

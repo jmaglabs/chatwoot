@@ -26,6 +26,8 @@ module Crm::AiTeam::Catalog
     'supervisor' => { permission: 'attendance_view', available: true, acts: false, suggests: true },
     'organizer' => { permission: %w[contact_view contact_edit], available: true, acts: false, suggests: true },
     'trainer' => { permission: 'administrator', available: true, acts: false, suggests: true, rules: %w[hides_data] },
+    'curator' => { permission: 'administrator', available: true, acts: false, suggests: true,
+                   rules: %w[curator_reads], ai: 'uses_ai_budget' },
     'builder' => { permission: 'ai_agent_manage', available: true, acts: true, instructions: true, autonomies: %w[suggest limited],
                    rules: %w[alone_builder], never: 'never_builder' },
     'auditor' => { permission: 'administrator', available: true, acts: false, instructions: true, chat: false,
@@ -77,7 +79,7 @@ module Crm::AiTeam::Catalog
   # on and allowed.
   def usable_kinds(account_user)
     agents = CrmAiTeamAgent.all_for(account_user.account).index_by(&:kind)
-    available_kinds.select { |kind| chat?(kind) && agents[kind].enabled? && allowed?(account_user, kind) }
+    available_kinds.select { |kind| chat?(kind) && agents[kind].switched_on? && allowed?(account_user, kind) }
   end
 
   # The "Regras fixas" of the details of the agent, in order: when it answers,

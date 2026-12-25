@@ -15,6 +15,7 @@ class Crm::AiTeam::Central
     'supervisor' => Crm::AiTeam::Agents::Supervisor,
     'organizer' => Crm::AiTeam::Agents::Organizer,
     'trainer' => Crm::AiTeam::Agents::Trainer,
+    'curator' => Crm::AiTeam::Agents::Curator,
     'builder' => Crm::AiTeam::Agents::Builder
   }.freeze
   # Buttons that decide a proposal: they carry the id of its log row.
@@ -72,7 +73,7 @@ class Crm::AiTeam::Central
     return 'unknown_agent' unless CrmAiTeamAgent::KINDS.include?(kind)
     return 'not_in_chat' unless Crm::AiTeam::Catalog.chat?(kind)
     return 'coming_soon' unless Crm::AiTeam::Catalog.available?(kind) && AGENTS.key?(kind)
-    return 'agent_off' unless CrmAiTeamAgent.for(@account, kind).enabled?
+    return 'agent_off' unless CrmAiTeamAgent.for(@account, kind).switched_on?
 
     'not_allowed' unless Crm::AiTeam::Catalog.allowed?(@account_user, kind)
   end

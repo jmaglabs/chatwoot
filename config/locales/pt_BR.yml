@@ -1080,6 +1080,7 @@ pt_BR:
       supervisor: 'Supervisor do atendimento'
       organizer: 'Organizador do CRM'
       trainer: 'Treinador'
+      curator: 'Curador de conhecimento'
       builder: 'Criador de agentes'
       auditor: 'Auditor'
       assistant: 'Assistente da conversa'
@@ -1334,6 +1335,87 @@ pt_BR:
         open_canned: 'Abrir Respostas rápidas'
         open_knowledge: 'Abrir Base de conhecimento'
         questions: 'Ver perguntas frequentes'
+    curator:
+      money_below: 'menos de %{amount}'
+      only_suggests: 'Eu só sugiro: cada sugestão espera a aprovação de um administrador em Conhecimento da IA.'
+      where: '(%{period})'
+      where_inbox: '(%{period}, caixa %{inbox})'
+      nothing_new: 'Não há conversas novas para ler %{where}: as que têm resposta de uma pessoa já foram lidas e não mudaram desde então.'
+      running: 'Já estou lendo conversas (%{read} de %{requested}). Aviso aqui quando terminar.'
+      queue_full: 'Já há %{max} sugestões esperando revisão. Aprove ou descarte algumas em Conhecimento da IA e peça de novo.'
+      blocked:
+        budget: 'Não posso ler agora: o limite mensal da IA desta conta acabou. Um administrador pode aumentar em Configurações > Inteligência artificial.'
+        'off': 'Não posso ler agora: a IA desta conta está desligada ou sem chave. Veja em Configurações > Inteligência artificial.'
+      started:
+        one: '**Comecei a ler 1 conversa %{where}** (custo estimado: %{amount}). Aviso aqui quando terminar.'
+        other: '**Comecei a ler %{count} conversas %{where}** (custo estimado: %{amount}). Aviso aqui quando terminar.'
+      more: 'Nesta leitura vão as %{count} mais recentes. Depois, peça de novo para ler as outras %{left}.'
+      proposal:
+        found:
+          one: '**Encontrei 1 conversa para ler %{where}.**'
+          other: '**Encontrei %{count} conversas para ler %{where}.**'
+        cost: 'Ler tudo custa cerca de %{amount} (%{each} por conversa).'
+        above_limit: 'Passa de %{limit}, o valor a partir do qual eu peço confirmação (dá para mudar no cartão do Curador, em Equipe de IA).'
+        over_budget: 'Atenção: passa do que resta do limite mensal da IA (%{remaining}). Se o limite acabar, eu paro onde estiver.'
+        confirm: 'Confirma?'
+      status:
+        pending:
+          zero: 'Nenhuma sugestão espera revisão em Conhecimento da IA.'
+          one: '1 sugestão espera revisão em Conhecimento da IA.'
+          other: '%{count} sugestões esperam revisão em Conhecimento da IA.'
+        daily: 'Leio sozinho uma vez por dia até %{count} conversas resolvidas.'
+        on_demand: 'Leio conversas só quando um administrador pede.'
+        last_run: 'Última leitura pedida (%{when}): %{read}, %{created}.'
+        how_to_ask: 'Para eu ler agora, peça por exemplo: "analise as conversas recentes" ou "aprenda com as conversas desta semana da caixa Vendas".'
+      report:
+        done: '**Pronto: li %{read} e criei %{created}.**'
+        error: 'Não consegui terminar a leitura por um erro. Li %{read} antes de parar. Peça de novo daqui a pouco.'
+        skipped:
+          queue_full: 'Não li nada: a fila de sugestões está cheia. Revise algumas em Conhecimento da IA e peça de novo.'
+          budget: 'Não li nada: o limite mensal da IA desta conta acabou.'
+          'off': 'Não li nada: o Curador de conhecimento ou a IA da conta foi desligado.'
+          nothing_new: 'Não li nada: as conversas já tinham sido lidas ou não tinham texto.'
+          blocked: 'Não li nada: a IA desta conta não pôde ser usada agora (desligada ou sem chave).'
+      stopped:
+        queue_full: 'Parei antes do fim: já há %{max} sugestões esperando revisão. Revise algumas e peça de novo para continuar.'
+        budget: 'Parei antes do fim: o limite mensal da IA acabou.'
+        blocked: 'Parei antes do fim: a IA da conta não pôde mais ser usada.'
+      cost: 'Custo desta leitura: %{amount}.'
+      counts:
+        read:
+          one: '1 conversa'
+          other: '%{count} conversas'
+        created:
+          zero: 'nenhuma sugestão'
+          one: '1 sugestão'
+          other: '%{count} sugestões'
+      periods:
+        all: 'todo o histórico'
+        last_365_days: 'os últimos 365 dias'
+      inbox_not_found: 'Não achei essa caixa. Diga o nome ou o número de uma destas:'
+      actions:
+        open_suggestions: 'Ver sugestões'
+        running: 'Lendo conversas'
+        read:
+          one: 'Ler 1 conversa (~%{amount})'
+          other: 'Ler %{count} conversas (~%{amount})'
+        not_now: 'Agora não'
+      decision:
+        started: 'Leitura iniciada'
+        not_started: 'Leitura não feita'
+      activity:
+        started:
+          one: 'Leitura de 1 conversa pedida no cartão do Curador'
+          other: 'Leitura de %{count} conversas pedida no cartão do Curador'
+      approval:
+        started:
+          one: 'Comecei a ler 1 conversa. Aviso na Central quando terminar.'
+          other: 'Comecei a ler %{count} conversas. Aviso na Central quando terminar.'
+        failed:
+          running: 'Já há uma leitura em andamento. Espere ela terminar e tente de novo.'
+          queue_full: 'Já há %{max} sugestões esperando revisão. Revise algumas em Conhecimento da IA e tente de novo.'
+          blocked: 'A IA desta conta não pode ser usada agora (desligada, sem chave ou sem limite mensal).'
+          nothing_new: 'Essas conversas já foram lidas desde a proposta. Não há nada novo para ler.'
     builder:
       default_name: 'Novo agente de atendimento'
       ask_more: 'Conte um pouco mais: o que o agente deve fazer, com que tom falar e quando passar a conversa para uma pessoa?'
@@ -1602,6 +1684,9 @@ pt_BR:
       web_search_provider_without_key: 'Cadastre a key deste serviço e deixe ele ligado antes de escolher.'
       voice_provider_invalid: 'Escolha um serviço de voz da lista.'
       web_search_max_invalid: 'O limite de pesquisas na web por conversa precisa ficar entre 1 e 50.'
+      learning_schedule_invalid: 'Escolha "Uma vez por dia" ou "Só quando eu pedir".'
+      learning_daily_limit_invalid: 'O número de conversas por dia precisa ficar entre 1 e %{max}.'
+      learning_confirm_invalid: 'O valor que pede confirmação precisa ficar entre US$ 0 e US$ 1.000.'
       language_invalid: 'Escolha um dos idiomas da lista.'
       tone_invalid: 'Escolha um dos tons da lista.'
       default_provider_without_model: 'Escolha o modelo dos novos agentes ou deixe o provedor vazio.'

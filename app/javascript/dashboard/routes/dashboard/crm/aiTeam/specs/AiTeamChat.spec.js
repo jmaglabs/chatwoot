@@ -566,4 +566,120 @@ describe('AiTeamChat', () => {
       });
     });
   });
+
+  describe('the Curador de conhecimento', () => {
+    const curator = () => ({
+      kind: 'curator',
+      available: true,
+      enabled: true,
+      allowed: true,
+    });
+    const thread = state => ({
+      id: 30,
+      messages: [
+        { id: 1, role: 'user', content: 'Analise as conversas desta semana' },
+        {
+          id: 2,
+          role: 'assistant',
+          agent_kind: 'curator',
+          content: 'Vou ler 12 conversas.',
+          actions: [
+            {
+              type: 'learning_run',
+              run_id: 9,
+              state,
+              read: 3,
+              requested: 12,
+              label: 'Lendo',
+            },
+          ],
+        },
+      ],
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('shows how far the reading got and reads the chat again until it ends', async () => {
+      vi.useFakeTimers();
+      AiTeamThreadsAPI.show
+        .mockResolvedValueOnce({ data: thread('running') })
+        .mockResolvedValueOnce({
+          data: {
+            ...thread('done'),
+            messages: [
+              ...thread('done').messages,
+              {
+                id: 3,
+                role: 'assistant',
+                agent_kind: 'curator',
+                content: 'Li 12 conversas e criei 4 sugestões.',
+              },
+            ],
+          },
+        });
+      const wrapper = await mountChat({ threadId: 30 }, [curator()]);
+
+      const progress = wrapper.get('[data-testid="ai-team-learning-running"]');
+      expect(progress.text()).toBe('Lendo as conversas: 3 de 12');
+      // Not a button: the reading is not something to click.
+      expect(
+        wrapper.find('[data-testid="ai-team-action-learning_run"]').exists()
+      ).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(10000);
+      await flushPromises();
+      expect(AiTeamThreadsAPI.show).toHaveBeenCalledTimes(2);
+      expect(wrapper.get('[data-testid="ai-team-learning-done"]').text()).toBe(
+        'Leitura concluída'
+      );
+      expect(wrapper.text()).toContain('criei 4 sugestões');
+
+      // Nothing runs any more: no other round.
+      await vi.advanceTimersByTimeAsync(30000);
+      expect(AiTeamThreadsAPI.show).toHaveBeenCalledTimes(2);
+    });
+
+    it('shows the reading an approval starts', async () => {
+      AiTeamThreadsAPI.show.mockResolvedValue({
+        data: {
+          id: 31,
+          messages: [
+            {
+              id: 5,
+              role: 'assistant',
+              agent_kind: 'curator',
+              content: 'Ler 300 conversas custa cerca de US$ 1,20.',
+              actions: [
+                { type: 'approve', label: 'Ler as 300', activity_id: 70 },
+                { type: 'reject', label: 'Agora não', activity_id: 70 },
+              ],
+            },
+          ],
+        },
+      });
+      AiTeamActivitiesAPI.approve.mockResolvedValue({
+        data: {
+          id: 70,
+          status: 'approved',
+          result: { queued: 300, run_id: 12, notice: 'Leitura começou' },
+        },
+      });
+      const wrapper = await mountChat({ threadId: 31 }, [curator()]);
+      await wrapper
+        .find('[data-testid="ai-team-action-approve"]')
+        .trigger('click');
+      await flushPromises();
+
+      expect(alert).toHaveBeenCalledWith('Leitura começou');
+      expect(
+        wrapper.get('[data-testid="ai-team-learning-running"]').text()
+      ).toBe('Lendo as conversas: 0 de 0');
+      wrapper.unmount();
+    });
+
+    it('shows the example of the Curador', async () => {
+      const wrapper = await mountChat({}, [curator()]);
+      expect(wrapper.text()).toContain('Analise as conversas desta semana');
+    });
+  });
 });

@@ -11,7 +11,7 @@ RSpec.describe Crm::AiTeam::Catalog do
 
   it 'lists every agent and which are available in this version' do
     expect(described_class::AGENTS.keys).to eq(CrmAiTeamAgent::KINDS)
-    expect(described_class.available_kinds).to eq(%w[analyst prospector qualifier supervisor organizer trainer builder auditor])
+    expect(described_class.available_kinds).to eq(%w[analyst prospector qualifier supervisor organizer trainer curator builder auditor])
   end
 
   it 'keeps the Auditor out of the Central and lists who takes custom instructions' do
@@ -21,8 +21,8 @@ RSpec.describe Crm::AiTeam::Catalog do
     expect(CrmAiTeamAgent::KINDS.select { |kind| described_class.instructions?(kind) }).to eq(%w[analyst qualifier builder auditor])
   end
 
-  it 'marks the Supervisor, the Organizador and the Treinador as suggest-only' do
-    %w[supervisor organizer trainer].each do |kind|
+  it 'marks the Supervisor, the Organizador, the Treinador and the Curador as suggest-only' do
+    %w[supervisor organizer trainer curator].each do |kind|
       expect(described_class::AGENTS[kind]).to include(available: true, acts: false, suggests: true)
     end
   end
@@ -78,6 +78,9 @@ RSpec.describe Crm::AiTeam::Catalog do
 
     CrmAiTeamAgent.create!(account: account, kind: 'analyst', enabled: false)
     expect(described_class.usable_kinds(account_user(admin))).to eq(%w[prospector qualifier supervisor organizer trainer builder])
+
+    CrmAiSetting.for(account).update!(self_learning_enabled: true)
+    expect(described_class.usable_kinds(account_user(admin))).to eq(%w[prospector qualifier supervisor organizer trainer curator builder])
   end
 
   describe '.rules' do
@@ -89,6 +92,7 @@ RSpec.describe Crm::AiTeam::Catalog do
         'supervisor' => %w[central_supervisor suggests_only no_ai never_sends who],
         'organizer' => %w[central_organizer suggests_only no_ai never_sends who],
         'trainer' => %w[central_trainer suggests_only hides_data no_ai never_sends who],
+        'curator' => %w[central_curator suggests_only curator_reads uses_ai_budget never_sends who],
         'builder' => %w[central_builder alone_builder uses_ai autonomies never_builder who],
         'auditor' => %w[daily_audit rates_only auditor_learns uses_ai never_sends admins_only]
       )

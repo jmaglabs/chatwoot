@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_02_24_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_02_25_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1673,6 +1673,17 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_24_100000) do
     t.index ["crm_ai_agent_id"], name: "index_crm_ai_handoffs_on_crm_ai_agent_id"
   end
 
+  create_table "crm_ai_learning_reads", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.datetime "read_at", null: false
+    t.bigint "last_message_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "read_at"], name: "index_crm_ai_learning_reads_on_account_read_at"
+    t.index ["conversation_id"], name: "index_crm_ai_learning_reads_on_conversation_id", unique: true
+  end
+
   create_table "crm_ai_mcp_accesses", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "created_by_id"
@@ -1796,6 +1807,9 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_24_100000) do
     t.integer "web_search_max_per_conversation", default: 5, null: false
     t.string "web_search_provider", limit: 20
     t.string "web_search_fallback_provider", limit: 20
+    t.string "self_learning_schedule", limit: 20, default: "daily", null: false
+    t.integer "self_learning_daily_limit", default: 10, null: false
+    t.integer "self_learning_confirm_cents", default: 100, null: false
     t.index ["account_id"], name: "index_crm_ai_settings_on_account_id", unique: true
   end
 
@@ -3843,6 +3857,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_24_100000) do
   add_foreign_key "crm_ai_conversation_agents", "crm_ai_router_intents", on_delete: :nullify
   add_foreign_key "crm_ai_handoffs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade
+  add_foreign_key "crm_ai_learning_reads", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_learning_reads", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_mcp_accesses", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_mcp_accesses", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_ai_provider_keys", "accounts", on_delete: :cascade

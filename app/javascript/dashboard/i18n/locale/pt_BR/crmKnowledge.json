@@ -122,12 +122,10 @@
   },
   "CRM_KNOWLEDGE_SUGGESTIONS": {
     "TITLE": "Aprender com as conversas",
-    "HINT": "Uma vez por dia a IA lê as conversas resolvidas que a sua equipe respondeu e sugere artigos, notas sobre o contato e fatos da empresa. Também lê as conversas que um agente de IA passou para uma pessoa e sugere o que acrescentar às instruções desse agente. Nada passa a valer sem a aprovação de um administrador. Usa o orçamento de IA da conta.",
-    "ON": "Aprender com as conversas está ligado. As sugestões chegam uma vez por dia.",
-    "OFF": "Aprender com as conversas está desligado.",
+    "HINT": "O Curador de conhecimento, da Equipe de IA, lê as conversas que a sua equipe respondeu e sugere artigos, notas sobre o contato e fatos da empresa. Também lê as conversas que um agente de IA passou para uma pessoa e sugere o que acrescentar às instruções desse agente. Nada passa a valer sem aprovação. Usa o orçamento de IA da conta.",
     "AI_BLOCKED": "Ligado, mas a IA do CRM está pausada, sem API key ou no limite mensal: nenhuma sugestão chega enquanto isso. Configure a API key em Ver tudo em IA › Configurações da IA e o limite em Ver tudo em IA › Uso e auditoria da IA.",
-    "EMPTY_ON": "Nenhuma sugestão esperando. As novas chegam uma vez por dia.",
-    "EMPTY_OFF": "Ligue para receber sugestões de artigos, notas do contato, fatos da empresa e instruções para os agentes de IA tiradas das conversas.",
+    "EMPTY_ON": "Nenhuma sugestão esperando. Peça uma análise ao Curador na Central de IA ou espere a próxima leitura.",
+    "EMPTY_OFF": "Ligue o Curador de conhecimento para receber sugestões de artigos, notas do contato, fatos da empresa e instruções para os agentes de IA tiradas das conversas.",
     "FROM_CONVERSATION": "Da conversa #{id}",
     "NO_CONVERSATION": "Conversa excluída",
     "APPROVE": "Aprovar",
@@ -158,6 +156,9 @@
     "COMPANY_BADGE": "Memória da empresa",
     "COMPANY_LABEL": "Fato",
     "APPROVED_COMPANY": "Fato salvo na memória da empresa.",
-    "COMPANY_HISTORY": "Memória da empresa: {content}"
+    "COMPANY_HISTORY": "Memória da empresa: {content}",
+    "CURATOR_ON": "Curador ligado",
+    "CURATOR_OFF": "Curador desligado",
+    "CURATOR_LINK": "Controlado pelo agente Curador"
   }
 }

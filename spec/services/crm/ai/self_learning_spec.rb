@@ -230,4 +230,45 @@ RSpec.describe Crm::Ai::SelfLearning do
     expect(described_class.new(account, now: now).perform).to eq(1)
     expect(CrmKnowledgeSuggestion.knowledge.last).to have_attributes(title: 'Trocas', source_conversation: conversation)
   end
+
+  describe 'the pace chosen on the card of the Curador' do
+    before { allow(client).to receive(:chat).and_return(answer) }
+
+    it 'reads at most the daily limit and remembers each conversation read' do
+      setting.update!(self_learning_daily_limit: 1)
+      first = resolved_conversation(at: now - 3.hours)
+      resolved_conversation(at: now - 2.hours)
+
+      described_class.new(account, now: now).perform
+
+      expect(client).to have_received(:chat).once
+      expect(CrmAiLearningRead.pluck(:conversation_id)).to eq([first.id])
+      expect(CrmAiLearningRead.last.last_message_id).to eq(first.messages.maximum(:id))
+    end
+
+    it 'does not read by itself when only on demand' do
+      setting.update!(self_learning_schedule: 'on_demand')
+      resolved_conversation
+      run = CrmAiBackgroundRun.new(account: account, kind: 'self_learning', started_at: now)
+
+      described_class.new(account, now: now).perform(run: run)
+
+      expect(client).not_to have_received(:chat)
+      expect(run.skip_reason).to eq('off')
+    end
+
+    it 'leaves replies imported from another system to a reading asked for' do
+      conversation = resolved_conversation(human_reply: false)
+      reply = build(:message, conversation: conversation, account: account, inbox: conversation.inbox, message_type: :outgoing,
+                              content: '[TESTE] Trocamos em até 30 dias.', additional_attributes: { 'import' => { 'source' => 'teste' } })
+      reply.sender = nil
+      reply.save!
+      conversation.update_columns(updated_at: now - 1.hour) # rubocop:disable Rails/SkipsModelValidations
+
+      described_class.new(account, now: now).perform
+
+      expect(client).not_to have_received(:chat)
+      expect(Crm::Ai::SelfLearningTargets.new(account)).to include(conversation.id)
+    end
+  end
 end

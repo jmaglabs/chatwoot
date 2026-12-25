@@ -50,7 +50,7 @@ class Api::V1::Accounts::Crm::KnowledgeSuggestionsController < Api::V1::Accounts
 
   def suggestion_json(item)
     item.slice(:id, :kind, :title, :content, :status, :knowledge_item_id, :contact_memory_id, :contact_id).merge(
-      contact_name: item.contact&.name,
+      contact_name: Crm::ContactLabel.for(item.contact),
       created_at: item.created_at.to_i,
       reviewed_at: item.reviewed_at&.to_i,
       reviewed_by: item.reviewed_by&.available_name,

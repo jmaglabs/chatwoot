@@ -16,6 +16,13 @@ export const auditorSetupRoute = () => ({
   query: { configurar: AUDITOR_SETUP_QUERY },
 });
 
+// The Curador de conhecimento owns "Aprender com as conversas": its switch,
+// how often it reads and "Analisar conversas recentes" open in its dialog
+// (?configurar=curator), e.g. from the suggestions of the Base de conhecimento.
+export const CURATOR_SETUP_QUERY = 'curator';
+// The agents whose dialog opens through the address.
+export const SETUP_QUERIES = [AUDITOR_SETUP_QUERY, CURATOR_SETUP_QUERY];
+
 // The order of the agents on every screen.
 export const AGENT_KINDS = [
   'analyst',
@@ -24,6 +31,7 @@ export const AGENT_KINDS = [
   'supervisor',
   'organizer',
   'trainer',
+  'curator',
   'builder',
   'auditor',
 ];
@@ -89,6 +97,25 @@ export const CONVERSATION_ROUTES = [
   'call_conversation',
   'inbox_view_conversation',
 ];
+
+// A reading the Curador de conhecimento was asked for: while it runs, the chat
+// shows how far it got (read of requested) and reads the chat again.
+export const learningRunsOf = actions =>
+  (actions || []).filter(
+    action => action?.type === 'learning_run' && action.run_id
+  );
+export const isLearning = messages =>
+  (messages || []).some(message =>
+    learningRunsOf(message.actions).some(run => run.state === 'running')
+  );
+// Adds the reading an approval started to the buttons of its proposal.
+export const addLearningRun = (actions, runId) =>
+  !runId || learningRunsOf(actions).some(action => action.run_id === runId)
+    ? actions || []
+    : [
+        ...(actions || []),
+        { type: 'learning_run', run_id: runId, state: 'running' },
+      ];
 
 // The newest first, then by id (a thread with no message yet goes by creation).
 export const sortThreads = threads =>
