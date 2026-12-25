@@ -45,7 +45,6 @@
       "DONE_CASE": "The AI will pass your guidance on to the customer.",
       "DONE_NO_AI": "Guidance kept in the conversation. This inbox has no AI, so the conversation stays with the team.",
       "SUGGESTED": "The guidance was sent for approval in \"Learn from conversations\".",
-      "QUEUE_FULL": "The suggestion queue is full: the guidance did not go to the knowledge base.",
       "ERROR": "Could not give it back to the AI. Try again."
     },
     "GIVE_BACK": {

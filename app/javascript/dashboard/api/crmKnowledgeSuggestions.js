@@ -9,6 +9,16 @@ class CrmKnowledgeSuggestionsAPI extends ApiClient {
     super('crm/knowledge_suggestions', { accountScoped: true });
   }
 
+  // The next page of the queue: older than the suggestion `before`.
+  getMore(before) {
+    return axios.get(this.url, { params: { before } });
+  }
+
+  // review: 'approve' or 'reject', as they are. Some may fail (data.failed).
+  bulkReview(review, ids) {
+    return axios.post(`${this.url}/bulk_review`, { review, ids });
+  }
+
   approve(id, data = {}) {
     return axios.post(`${this.url}/${id}/approve`, data);
   }

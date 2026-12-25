@@ -5,10 +5,9 @@
 module Crm::Ai::SelfLearningAudit
   # Whether the Curador still has to read this conversation: learning on and
   # reading by itself (not "Só quando eu pedir"), a reply written by a person,
-  # changed since its last reading and room in the queue of suggestions. The
-  # daily audit then learns in the same call.
+  # changed since its last reading. The daily audit then learns in the same call.
   def wants?(conversation)
-    settings.daily_learning? && !CrmKnowledgeSuggestion.queue_full?(@account) &&
+    settings.daily_learning? &&
       self.class.human_replies(@account).exists?(conversation_id: conversation.id) &&
       Crm::Ai::SelfLearningTargets.new(@account).include?(conversation.id)
   end

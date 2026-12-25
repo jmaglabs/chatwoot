@@ -226,7 +226,8 @@ describe('audit helpers', () => {
     expect(validRunAt('23:00')).toBe(true);
     expect(validRunAt('24:00')).toBe(false);
     expect(validDailyLimit(200)).toBe(true);
-    expect(validDailyLimit(201)).toBe(false);
+    expect(validDailyLimit(100000)).toBe(true);
+    expect(validDailyLimit(100001)).toBe(false);
     expect(validDailyLimit(0)).toBe(false);
     expect(
       settingParams({
@@ -247,6 +248,10 @@ describe('audit helpers', () => {
       share_with_agents: true,
       inbox_ids: [3, 4],
     });
+    expect(
+      settingParams({ daily_all: true, daily_limit: 20, run_at: '08:30' })
+        .daily_limit
+    ).toBeNull();
   });
 });
 
@@ -370,6 +375,7 @@ describe('audit settings', () => {
     CrmAiAuditAPI.update.mockResolvedValue({ data: setup() });
     const wrapper = await mountIt(AiAuditSettings, {
       data: setup(),
+      limitFromCurator: true,
       dailyLimit: 120,
     });
     expect(wrapper.find('[data-testid="audit-daily-limit"]').exists()).toBe(
@@ -379,6 +385,39 @@ describe('audit settings', () => {
     await flushPromises();
     expect(CrmAiAuditAPI.update).toHaveBeenCalledWith(
       expect.objectContaining({ daily_limit: 120 })
+    );
+
+    await wrapper.setProps({ dailyLimit: null });
+    await wrapper.get('[data-testid="audit-settings-save"]').trigger('click');
+    await flushPromises();
+    expect(CrmAiAuditAPI.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ daily_limit: null })
+    );
+  });
+
+  it('reads all the conversations of the day unless a limit is chosen', async () => {
+    CrmAiAuditAPI.update.mockResolvedValue({ data: setup() });
+    const base = setup();
+    const wrapper = await mountIt(AiAuditSettings, {
+      data: { ...base, setting: { ...base.setting, daily_limit: null } },
+    });
+    const field = () => wrapper.get('[data-testid="audit-daily-limit"]');
+    expect(wrapper.get('[data-testid="audit-daily-all"]').element.checked).toBe(
+      true
+    );
+    expect(field().attributes('disabled')).toBeDefined();
+    await wrapper.get('[data-testid="audit-settings-save"]').trigger('click');
+    await flushPromises();
+    expect(CrmAiAuditAPI.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ daily_limit: null })
+    );
+
+    await wrapper.get('[data-testid="audit-daily-max"]').setValue(true);
+    await field().setValue('300');
+    await wrapper.get('[data-testid="audit-settings-save"]').trigger('click');
+    await flushPromises();
+    expect(CrmAiAuditAPI.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ daily_limit: 300 })
     );
   });
 
@@ -393,7 +432,7 @@ describe('audit settings', () => {
     expect(save().attributes('disabled')).toBeDefined();
 
     await wrapper.get('[data-testid="audit-enabled"]').trigger('click');
-    await wrapper.get('[data-testid="audit-daily-limit"]').setValue('500');
+    await wrapper.get('[data-testid="audit-daily-limit"]').setValue('0');
     expect(save().attributes('disabled')).toBeDefined();
   });
 

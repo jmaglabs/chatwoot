@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_02_27_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_01_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1579,7 +1579,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_27_100000) do
     t.bigint "inbox_ids", default: [], null: false, array: true
     t.string "audience", limit: 10, default: "both", null: false
     t.string "run_at", limit: 5, default: "23:00", null: false
-    t.integer "daily_limit", default: 30, null: false
+    t.integer "daily_limit"
     t.boolean "include_calls", default: true, null: false
     t.boolean "share_with_agents", default: false, null: false
     t.date "last_run_on"
@@ -1810,7 +1810,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_27_100000) do
     t.string "web_search_provider", limit: 20
     t.string "web_search_fallback_provider", limit: 20
     t.string "self_learning_schedule", limit: 20, default: "daily", null: false
-    t.integer "self_learning_daily_limit", default: 10, null: false
+    t.integer "self_learning_daily_limit"
     t.integer "self_learning_confirm_cents", default: 100, null: false
     t.index ["account_id"], name: "index_crm_ai_settings_on_account_id", unique: true
   end

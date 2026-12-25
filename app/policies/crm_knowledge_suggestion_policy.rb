@@ -12,6 +12,10 @@ class CrmKnowledgeSuggestionPolicy < ApplicationPolicy
     manager?
   end
 
+  def bulk_review?
+    manager?
+  end
+
   private
 
   def manager?

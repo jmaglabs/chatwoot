@@ -92,13 +92,10 @@ RSpec.describe Crm::AiTeam::Agents::Curator do
     expect(reply.content).to include('Não achei essa caixa').and include("[TESTE] Vendas (#{sales.id})")
   end
 
-  it 'says why it cannot read: running, queue full or AI blocked' do
+  it 'says why it cannot read: running or AI blocked' do
     learning_conversation(account, at: 1.day.ago, inbox: sales)
     allow(Crm::Ai::Client).to receive(:account_blocked_reason).and_return(:over_budget)
     expect(ask('Analise as conversas recentes')).to have_attributes(status: 'blocked', error_code: 'over_budget')
-
-    allow(CrmKnowledgeSuggestion).to receive(:queue_full?).and_return(true)
-    expect(ask('Analise as conversas recentes').content).to include('sugestões esperando revisão')
 
     Crm::Ai::SelfLearningRequest.start!(account, [1, 2])
     expect(ask('Analise as conversas recentes').content).to include('Já estou lendo conversas (0 de 2)')

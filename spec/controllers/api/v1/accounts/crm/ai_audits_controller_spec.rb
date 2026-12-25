@@ -11,10 +11,11 @@ RSpec.describe 'CRM AI audit API', type: :request do
 
     expect(response).to have_http_status(:ok)
     body = response.parsed_body
-    expect(body['setting']).to include('enabled' => false, 'daily_limit' => 30, 'run_at' => '23:00', 'audience' => 'both')
+    expect(body['setting']).to include('enabled' => false, 'daily_limit' => nil, 'run_at' => '23:00', 'audience' => 'both')
     expect(body['criteria'].pick('name')).to eq('Cordialidade')
     expect(body['estimate']).to include('basis' => 'price', 'reviews_per_day' => 0, 'daily_cents' => 0.0)
-    expect(body['estimate']['max_daily_cents']).to be > 0
+    expect(body['estimate']).to include('max_daily_cents' => nil)
+    expect(body['estimate']['per_review_cents']).to be > 0
     expect(body['timezone']).to eq('America/Sao_Paulo')
   end
 

@@ -963,6 +963,8 @@ en:
       file_empty: 'The file is empty. Check it and send it again.'
       file_mismatch: 'The content does not match the file name. Open it in the original program, save it as PDF, .docx, .xlsx, .csv, .txt or .md and send it again.'
       already_reviewed: 'This suggestion was already reviewed.'
+      not_found: 'This suggestion is no longer in the queue.'
+      bulk_invalid: 'Choose whether to approve or reject, and 1 to %{max} suggestions at a time.'
       instruction_title_blank: 'Enter a short reason for the change.'
       instruction_content_blank: 'Write the text to add to the instructions.'
       instruction_content_long: 'The text to add can have up to 1,000 characters.'
@@ -1325,7 +1327,6 @@ en:
       where_inbox: '(%{period}, inbox %{inbox})'
       nothing_new: 'There are no new conversations to read %{where}: the ones with a reply from a person were already read and did not change since.'
       running: 'I am already reading conversations (%{read} of %{requested}). I will tell you here when I finish.'
-      queue_full: '%{max} suggestions are already waiting for review. Approve or discard some in AI knowledge and ask again.'
       blocked:
         budget: 'I cannot read now: the monthly AI limit of this account is used up. An administrator can raise it in Settings > Artificial intelligence.'
         'off': 'I cannot read now: the AI of this account is off or has no key. See Settings > Artificial intelligence.'
@@ -1346,7 +1347,8 @@ en:
           zero: 'No suggestion is waiting for review in AI knowledge.'
           one: '1 suggestion is waiting for review in AI knowledge.'
           other: '%{count} suggestions are waiting for review in AI knowledge.'
-        daily: 'I read on my own once a day, up to %{count} resolved conversations.'
+        daily: 'I read on my own once a day, up to %{count} conversations of the day.'
+        daily_all: 'I read on my own once a day, all the conversations of the day.'
         on_demand: 'I read conversations only when an administrator asks.'
         last_run: 'Last reading asked (%{when}): %{read}, %{created}.'
         how_to_ask: 'To have me read now, ask for example: "analyze the recent conversations" or "learn from the conversations of this week in the inbox Sales".'
@@ -1354,13 +1356,11 @@ en:
         done: '**Done: I read %{read} and created %{created}.**'
         error: 'I could not finish the reading because of an error. I read %{read} before stopping. Ask again in a while.'
         skipped:
-          queue_full: 'I read nothing: the suggestion queue is full. Review some in AI knowledge and ask again.'
           budget: 'I read nothing: the monthly AI limit of this account is used up.'
           'off': 'I read nothing: the Curator, auditor and trainer (Learn part) or the AI of the account was turned off.'
           nothing_new: 'I read nothing: the conversations were already read or had no text.'
           blocked: 'I read nothing: the AI of this account could not be used now (off or without a key).'
       stopped:
-        queue_full: 'I stopped before the end: %{max} suggestions are already waiting for review. Review some and ask again to go on.'
         budget: 'I stopped before the end: the monthly AI limit is used up.'
         blocked: 'I stopped before the end: the AI of the account could no longer be used.'
       cost: 'Cost of this reading: %{amount}.'
@@ -1396,7 +1396,6 @@ en:
           other: 'I started reading %{count} conversations. I will tell you in the Central when I finish.'
         failed:
           running: 'A reading is already running. Wait for it to end and try again.'
-          queue_full: '%{max} suggestions are already waiting for review. Review some in AI knowledge and try again.'
           blocked: 'The AI of this account cannot be used now (off, without a key or without monthly limit).'
           nothing_new: 'These conversations were read since the proposal. There is nothing new to read.'
     builder:
@@ -1668,7 +1667,7 @@ en:
       voice_provider_invalid: 'Choose a voice service from the list.'
       web_search_max_invalid: 'The limit of web searches per conversation must be between 1 and 50.'
       learning_schedule_invalid: 'Choose "Once a day" or "Only when I ask".'
-      learning_daily_limit_invalid: 'The conversations per day must be between 1 and %{max}.'
+      learning_daily_limit_invalid: 'The conversations per day must be a whole number above 0, or choose all conversations of the day.'
       learning_confirm_invalid: 'The amount that asks for a confirmation must be between US$ 0 and US$ 1,000.'
       language_invalid: 'Choose one of the languages on the list.'
       tone_invalid: 'Choose one of the tones on the list.'

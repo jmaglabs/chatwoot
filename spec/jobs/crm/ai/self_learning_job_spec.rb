@@ -17,36 +17,27 @@ RSpec.describe Crm::Ai::SelfLearningJob do
     expect { described_class.perform_now }.to have_enqueued_job(Crm::Ai::SelfLearningAccountJob).with(unlimited.account_id).exactly(:once)
   end
 
-  it 'runs the self-learning and the instruction review of the account' do
+  it 'starts the daily reading in batches and runs the instruction review of the account' do
     account = create(:account)
-    learning = instance_double(Crm::Ai::SelfLearning, perform: 0)
+    create(:crm_ai_setting, :active, account: account, self_learning_enabled: true)
     coach = instance_double(Crm::Ai::InstructionCoach, perform: 0)
-    allow(Crm::Ai::SelfLearning).to receive(:new).with(account).and_return(learning)
     allow(Crm::Ai::InstructionCoach).to receive(:new).with(account).and_return(coach)
 
-    Crm::Ai::SelfLearningAccountJob.perform_now(account.id)
+    expect { Crm::Ai::SelfLearningAccountJob.perform_now(account.id) }.to have_enqueued_job(Crm::Ai::DailyReadingJob).exactly(:once)
+    # A reading still going from the day before goes on: no second one.
+    expect { Crm::Ai::SelfLearningAccountJob.perform_now(account.id) }.not_to have_enqueued_job(Crm::Ai::DailyReadingJob)
     Crm::Ai::SelfLearningAccountJob.perform_now(0)
 
-    expect(learning).to have_received(:perform).once
-    expect(coach).to have_received(:perform).once
+    expect(coach).to have_received(:perform).twice
+    expect(CrmAiBackgroundRun.where(account: account, kind: 'self_learning').sole).to have_attributes(status: 'running')
   end
 
-  it 'records each part as a background run with what it read and suggested' do
+  it 'does not read on its own when the Curador only reads on request' do
     account = create(:account)
-    learning = Crm::Ai::SelfLearning.new(account)
-    coach = Crm::Ai::InstructionCoach.new(account)
-    allow(Crm::Ai::SelfLearning).to receive(:new).with(account).and_return(learning)
-    allow(Crm::Ai::InstructionCoach).to receive(:new).with(account).and_return(coach)
-    allow(learning).to receive(:perform) do |run:|
-      run.assign_attributes(items_processed: 42, items_created: 3)
-      3
-    end
-    allow(coach).to receive(:perform) { |run:| run.skip!('off') && 0 }
+    create(:crm_ai_setting, :active, account: account, self_learning_enabled: true, self_learning_schedule: 'on_demand')
+    allow(Crm::Ai::InstructionCoach).to receive(:new).with(account).and_return(instance_double(Crm::Ai::InstructionCoach, perform: 0))
 
-    Crm::Ai::SelfLearningAccountJob.perform_now(account.id)
-
-    expect(CrmAiBackgroundRun.where(account: account).order(:id).pluck(:kind, :status, :items_processed, :items_created, :skip_reason))
-      .to eq([['self_learning', 'ok', 42, 3, nil], ['instruction_coach', 'skipped', 0, 0, 'off']])
+    expect { Crm::Ai::SelfLearningAccountJob.perform_now(account.id) }.not_to have_enqueued_job(Crm::Ai::DailyReadingJob)
   end
 
   it 'skips the account when the AI agents module is off' do

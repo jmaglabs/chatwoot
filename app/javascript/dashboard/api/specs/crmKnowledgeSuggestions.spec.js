@@ -43,6 +43,22 @@ describe('#CrmKnowledgeSuggestionsAPI', () => {
     );
   });
 
+  it('gets the next page of the queue', () => {
+    CrmKnowledgeSuggestionsAPI.getMore(90);
+    expect(axiosMock.get).toHaveBeenCalledWith(
+      '/api/v1/accounts/7/crm/knowledge_suggestions',
+      { params: { before: 90 } }
+    );
+  });
+
+  it('reviews several at once', () => {
+    CrmKnowledgeSuggestionsAPI.bulkReview('reject', [9, 8]);
+    expect(axiosMock.post).toHaveBeenCalledWith(
+      '/api/v1/accounts/7/crm/knowledge_suggestions/bulk_review',
+      { review: 'reject', ids: [9, 8] }
+    );
+  });
+
   it('rejects', () => {
     CrmKnowledgeSuggestionsAPI.reject(9);
     expect(axiosMock.post).toHaveBeenCalledWith(
