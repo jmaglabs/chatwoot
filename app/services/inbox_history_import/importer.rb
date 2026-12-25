@@ -98,6 +98,7 @@ class InboxHistoryImport::Importer
       end
       import_conversation(raw)
     end
+    count_ad_clicks unless @dry_run
     log("fim: #{@stats.to_json}")
     @stats
   end
@@ -124,6 +125,12 @@ class InboxHistoryImport::Importer
   end
 
   private
+
+  # The ads page, the ad picture and the lead mark of the imported messages that came from an ad
+  # (InboxHistoryImport::AdClicks): the insert_all above skips what a live message does after it is created.
+  def count_ad_clicks
+    @stats.merge!(InboxHistoryImport::AdClicks.new(account: @account, inbox: @inbox, logger: @logger).perform)
+  end
 
   def check_phone_number!
     expected = @source.phone_number.to_s.gsub(/\D/, '')
