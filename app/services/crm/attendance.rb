@@ -47,7 +47,6 @@ class Crm::Attendance
   TEAM_FILTERS = %i[assignee_id team_id inbox_id].freeze
   QUEUE_TYPES = %w[handoff case waiting].freeze
   ACTIVE_STATUSES = %w[open pending].freeze
-  PENDING_STATUSES = %w[open pending snoozed].freeze
 
   def initialize(account:, user:, administrator:)
     @account = account
@@ -77,7 +76,7 @@ class Crm::Attendance
             when 'mine' then active.answered_by(@user).or(visible.where(id: taken_alert_conversation_ids))
             when 'team' then with_team(filters)
             when 'automatic' then automatic(active.where(assignee_id: nil)).where.not(id: open_alert_conversation_ids)
-            when 'pending' then pending(type)
+            when 'pending' then CrmAiConversationAnalysis.pending_conversations(@account, visible, type)
             else queue_of(active.where(assignee_id: nil), type)
             end
     Crm::AttendanceSearch.new(@account, query).apply(scope)
@@ -128,14 +127,6 @@ class Crm::Attendance
 
   def active
     Conversations::ChannelRule.without_phone(visible.where(status: ACTIVE_STATUSES), @account)
-  end
-
-  def pending(type)
-    return visible.none unless AccountModules.enabled?(@account, :ai_agents)
-
-    situations = CrmAiConversationAnalysis::PENDING.include?(type) ? [type] : CrmAiConversationAnalysis::PENDING
-    analysed = CrmAiConversationAnalysis.where(account_id: @account.id, situation: situations).select(:conversation_id)
-    Conversations::ChannelRule.without_phone(visible.where(status: PENDING_STATUSES), @account).where(id: analysed)
   end
 
   def with_team(filters = {})

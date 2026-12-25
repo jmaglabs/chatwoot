@@ -634,12 +634,12 @@ RSpec.describe 'CRM attendance API', type: :request do
         body = search('pix')
         expect(body['payload'].pluck('id')).to eq([waiting.display_id])
         expect(body['meta']).to include('query' => 'pix')
-        expect(body['meta']['counts']).to eq('queue' => 1, 'automatic' => 0, 'mine' => 0, 'team' => 0)
+        expect(body['meta']['counts']).to eq('queue' => 1, 'automatic' => 0, 'mine' => 0, 'team' => 0, 'pending' => 0)
 
         # Ours ("Fatura enviada") and an older message of the customer do not count.
         body = search('fatura')
         expect(body['payload']).to be_empty
-        expect(body['meta']['counts']).to eq('queue' => 0, 'automatic' => 0, 'mine' => 0, 'team' => 0)
+        expect(body['meta']['counts']).to eq('queue' => 0, 'automatic' => 0, 'mine' => 0, 'team' => 0, 'pending' => 0)
 
         body = search('obrigado', tab: 'mine')
         expect(body['payload'].pluck('id')).to eq([mine.display_id])

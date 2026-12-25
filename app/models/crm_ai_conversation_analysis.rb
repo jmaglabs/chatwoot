@@ -17,6 +17,7 @@ class CrmAiConversationAnalysis < ApplicationRecord
   SITUATIONS = %w[needs_reply team_promise waiting_customer resolved no_action].freeze
   # What Atendimento > Pendências lists and counts.
   PENDING = %w[needs_reply team_promise].freeze
+  PENDING_CONVERSATION_STATUSES = %w[open pending snoozed].freeze
   REASON_CHARS = 300
   NEXT_STEP_CHARS = 400
 
@@ -29,6 +30,17 @@ class CrmAiConversationAnalysis < ApplicationRecord
 
   scope :analyzed, -> { where.not(situation: nil) }
   scope :pending, -> { where(situation: PENDING) }
+
+  # Atendimento > Pendências: the open, pending and snoozed conversations of
+  # visible (what the person can see) the AI found still waiting for the team,
+  # or only one situation when given. None without the AI module.
+  def self.pending_conversations(account, visible, situation = nil)
+    return visible.none unless AccountModules.enabled?(account, :ai_agents)
+
+    situations = PENDING.include?(situation) ? [situation] : PENDING
+    open = Conversations::ChannelRule.without_phone(visible.where(status: PENDING_CONVERSATION_STATUSES), account)
+    open.where(id: where(account_id: account.id, situation: situations).select(:conversation_id))
+  end
 
   # conversation id => newest public message id, for the "mudou depois" note.
   def self.newest_message_ids(conversation_ids)
