@@ -11,6 +11,10 @@
 #   ACCOUNT_ID=3 BATCH=uucab-3390-1 bundle exec rake inbox_history:files_check
 #   ACCOUNT_ID=2 BATCH=teste-1 bundle exec rake inbox_history:rollback_plan
 #   ACCOUNT_ID=2 BATCH=teste-1 CONFIRM=desfazer bundle exec rake inbox_history:rollback
+#   Pace of the API, shared by the running imports and changed without restarting them (InboxHistoryImport::Pace):
+#     bundle exec rake inbox_history:pace                                   (shows the limits and the calls taken)
+#     POR_MIN=240 POR_HORA=12000 POR_DIA=100000 DOWNLOAD_POR_MIN=120 bundle exec rake inbox_history:pace
+#     VOLTAR_AO_PADRAO=1 or LIMPAR_DEGRADADO=1 bundle exec rake inbox_history:pace
 namespace :inbox_history do # rubocop:disable Metrics/BlockLength
   desc 'Import the history of an external inbox (DRY_RUN=1 counts only)'
   task import: :environment do
@@ -36,12 +40,22 @@ namespace :inbox_history do # rubocop:disable Metrics/BlockLength
     rescue InboxHistoryImport::SourceRefused => e
       # What was written stays (a run again skips it); the summary goes out and the task fails.
       puts({ parado: true, motivo: e.message, stats: importer.stats }.to_json)
-      abort 'Importação parada: a exportação recusou o número. Avise a origem antes de rodar de novo.'
+      abort "Importação parada: #{e.message}. Avise a origem antes de rodar de novo."
     end
     puts({ dry_run: ENV.fetch('DRY_RUN', 'false'), source_totals: totals, stats: stats, files_by_origin: importer.attachments_by_origin,
            legacy_chatwoot: legacy.present?, check: importer.reconciliation(totals), unmatched_agents: importer.unmatched_agents.to_a }.to_json)
   ensure
     legacy&.close
+  end
+
+  desc 'Show or change the pace of the export API (POR_MIN, POR_HORA, POR_DIA, DOWNLOAD_POR_MIN)'
+  task pace: :environment do
+    pace = InboxHistoryImport::Pace.new
+    pace.reset! if ENV['VOLTAR_AO_PADRAO'] == '1'
+    pace.clear_degraded! if ENV['LIMPAR_DEGRADADO'] == '1'
+    pace.update!(per_minute: ENV['POR_MIN'].presence, per_hour: ENV['POR_HORA'].presence, per_day: ENV['POR_DIA'].presence,
+                 download_per_minute: ENV['DOWNLOAD_POR_MIN'].presence)
+    puts pace.status.to_json
   end
 
   desc 'Check that every file of one batch is in the current storage, by origin'

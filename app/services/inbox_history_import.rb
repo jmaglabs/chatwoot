@@ -10,4 +10,8 @@ module InboxHistoryImport
   # The export refused the number (400, or a 404 that is not anexo_indisponivel): the number may have left
   # the list of the source. The whole run stops, nothing is marked unavailable, and the source must be told.
   class SourceRefused < StandardError; end
+
+  # The export got slow or answered 5xx while two numbers ran at once: the process started with
+  # RITMO_PARAR_SE_DEGRADADO=1 stops the same way, and the other number goes on at 60 a minute.
+  SourceSlow = Class.new(SourceRefused)
 end

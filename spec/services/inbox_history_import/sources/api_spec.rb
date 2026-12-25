@@ -6,13 +6,16 @@ RSpec.describe InboxHistoryImport::Sources::Api do
   let(:example) { JSON.parse(Rails.root.join('spec/fixtures/files/inbox_history_import/api_example.json').read) }
   let(:waits) { [] }
   let(:now) { [Time.zone.parse('2026-12-23T12:00:00Z')] }
+  let(:sleeper) do
+    lambda { |seconds|
+      waits << seconds
+      now[0] += seconds
+    }
+  end
+  let(:pace) { InboxHistoryImport::Pace.new(name: "teste-#{SecureRandom.hex(6)}", clock: -> { now[0] }, sleeper: sleeper) }
   let(:api) do
     described_class.new(base_url: base, token: 'token-teste', phone_number: '+552100000001',
-                        sleeper: lambda { |seconds|
-                          waits << seconds
-                          now[0] += seconds
-                        },
-                        clock: -> { now[0] })
+                        sleeper: sleeper, clock: -> { now[0] }, pace: pace)
   end
   let(:headers) { { 'Content-Type' => 'application/json' } }
   let(:agent) { 'ChatwootImportador/1.0' }
@@ -27,6 +30,7 @@ RSpec.describe InboxHistoryImport::Sources::Api do
   # an HTTP library or with none: every call of every example here must carry the agent of the importer.
   # rubocop:disable RSpec/ExpectInHook -- the check must run after every example of the file
   after do
+    Redis::Alfred.with { |conn| conn.keys("INBOX_HISTORY_IMPORT::PACE::#{pace.name}::*").each { |key| conn.del(key) } }
     agents = WebMock::RequestRegistry.instance.requested_signatures.hash.keys.map { |request| request.headers.to_h['User-Agent'] }
     expect(agents).to all(eq(agent))
   end
@@ -134,6 +138,30 @@ RSpec.describe InboxHistoryImport::Sources::Api do
 
     expect(waits.size).to eq(1)
     expect(waits.first).to be_within(0.01).of(60)
+  end
+
+  it 'slows every process of the key to 60 a minute on a 5xx of the API, and not on a 502 of a download' do
+    stub_json('/anexos/1000005/link', example['GET /anexos/1000005/link'])
+    stub_request(:get, %r{\A#{base}/arquivo/EXEMPLO}o).to_return(status: 502)
+    expect { api.open_attachment({ external_id: '1000005' }) { nil } }.to raise_error(SafeFetch::HttpError)
+    expect(pace.degraded).to be_nil
+
+    pace.update!(per_minute: 240)
+    stub_request(:get, "#{base}/totais").with(query: hash_including({}))
+                                        .to_return({ status: 503 }, { status: 200, body: { mensagens: 1 }.to_json, headers: headers })
+    api.totals
+
+    expect(pace.degraded).to include('HTTP 503')
+    expect(pace.limits[:per_minute]).to eq(60)
+  end
+
+  it 'stops the second number when the API answers 5xx' do
+    stopping = InboxHistoryImport::Pace.new(name: pace.name, clock: -> { now[0] }, sleeper: sleeper, stop_when_degraded: true)
+    second = described_class.new(base_url: base, token: 'token-teste', phone_number: '+552100000001', sleeper: sleeper, pace: stopping)
+    stub_request(:get, "#{base}/totais").with(query: hash_including({})).to_return(status: 502)
+
+    expect { second.totals }.to raise_error(InboxHistoryImport::SourceSlow, /HTTP 502/)
+    expect(a_request(:get, "#{base}/totais").with(query: hash_including({}))).to have_been_made.once
   end
 
   it 'asks a new link when the signed one has expired' do
