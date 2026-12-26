@@ -63,6 +63,29 @@ describe('#actions', () => {
       ]);
     });
   });
+  describe('#process outcome', () => {
+    it('adds up what each part changed and refused', async () => {
+      axios.post
+        .mockResolvedValueOnce({
+          data: { updated: 248, refused: { take_before_snooze: 2 } },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            updated: 1,
+            refused: { take_before_snooze: 1, no_access: 1 },
+          },
+        });
+      const ids = Array.from({ length: BULK_BATCH_SIZE + 3 }, (_, i) => i + 1);
+      const outcome = await actions.process(
+        { commit },
+        { type: 'Conversation', ids, fields: { status: 'snoozed' } }
+      );
+      expect(outcome).toEqual({
+        updated: 249,
+        refused: { take_before_snooze: 3, no_access: 1 },
+      });
+    });
+  });
   describe('#selectWholeList', () => {
     it('selects the ids of the whole list and keeps its size', async () => {
       await actions.selectWholeList(

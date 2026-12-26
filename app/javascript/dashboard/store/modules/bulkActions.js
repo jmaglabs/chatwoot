@@ -13,6 +13,14 @@ export const chunkIds = (ids, size = BULK_BATCH_SIZE) => {
   return chunks;
 };
 
+// Adds up what the server answered for each part: { updated, refused: { reason: count } }.
+const addOutcome = (total, data, batch) => {
+  total.updated += data?.updated ?? [].concat(batch ?? []).length;
+  Object.entries(data?.refused || {}).forEach(([reason, count]) => {
+    total.refused[reason] = (total.refused[reason] || 0) + count;
+  });
+};
+
 export const state = {
   selectedConversationIds: [],
   // Set when the whole list was selected, not only the loaded pages: { count, truncated, limit }.
@@ -50,18 +58,21 @@ export const actions = {
     commit(types.SET_BULK_ACTIONS_FLAG, { isUpdating: true });
     if (inParts)
       commit(types.SET_BULK_PROGRESS, { done: 0, total: ids.length });
+    const outcome = { updated: 0, refused: {} };
     try {
       let done = 0;
       // eslint-disable-next-line no-restricted-syntax
       for (const batch of batches) {
         // One part at a time keeps the order and the load on the server low.
         // eslint-disable-next-line no-await-in-loop
-        await BulkActionsAPI.create({ ...rest, ids: batch });
+        const response = await BulkActionsAPI.create({ ...rest, ids: batch });
+        addOutcome(outcome, response?.data, batch);
         if (inParts) {
           done += batch.length;
           commit(types.SET_BULK_PROGRESS, { done, total: ids.length });
         }
       }
+      return outcome;
     } catch (error) {
       throw new Error(error);
     } finally {

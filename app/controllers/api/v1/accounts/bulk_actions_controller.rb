@@ -5,8 +5,9 @@ class Api::V1::Accounts::BulkActionsController < Api::V1::Accounts::BaseControll
     case normalized_type
     when 'Conversation'
       check_permissions_for_conversation_action
+      outcome = Conversations::BulkOutcome.new(account: @current_account, user: current_user, params: conversation_params).perform
       enqueue_conversation_job
-      head :ok
+      render json: outcome
     when 'Contact'
       check_authorization_for_contact_action
       enqueue_contact_job
