@@ -27,6 +27,16 @@ RSpec.describe 'CRM AI background runs API', type: :request do
     expect(body['payload'].flat_map(&:keys).uniq).not_to include('content', 'prompt', 'title')
   end
 
+  it 'sends how many conversations got no rating and why' do
+    without = { 'no_customer' => 4, 'not_applicable' => 1, 'errors' => 2, 'error_reasons' => { 'truncated' => 2 } }
+    create(:crm_ai_background_run, account: account, started_at: 1.hour.ago, details: without)
+    create(:crm_ai_usage, account: account, feature: 'reply_suggestion', created_at: 2.hours.ago)
+
+    get path, headers: admin.create_new_auth_token
+
+    expect(response.parsed_body['payload'].pluck('without_score')).to eq([without, {}])
+  end
+
   it 'filters by kind and day' do
     create(:crm_ai_background_run, account: account, kind: 'instruction_coach', started_at: 1.hour.ago)
     create(:crm_ai_background_run, account: account, started_at: 3.days.ago)
