@@ -21,10 +21,14 @@ class Crm::Ai::AuditEstimate
     per_review = per_review_cents
     limit = Crm::Ai::DailyLimit.new(@account).size
     per_day = [expected_per_day, limit].compact.min
-    { basis: history_cents ? 'history' : 'price', model: history_cents ? nil : model, per_review_cents: per_review.round(4),
+    { basis: basis, model: history_cents ? nil : model, per_review_cents: per_review.round(4),
       reviews_per_day: per_day, daily_cents: (per_review * per_day).round(4),
       monthly_cents: (per_review * per_day * MONTH_DAYS).round(2),
       max_daily_cents: limit && (per_review * limit).round(4) }
+  end
+
+  def basis
+    history_cents ? 'history' : 'price'
   end
 
   # The cost of one rating (also used by Auditoria da IA > Conversas).

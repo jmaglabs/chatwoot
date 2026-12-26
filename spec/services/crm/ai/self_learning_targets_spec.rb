@@ -93,8 +93,12 @@ RSpec.describe Crm::Ai::SelfLearningTargets do
       expect(range('custom', from: '2026-12-20', to: '2026-12-31').end).to eq(now)
     end
 
-    it 'has no range for the whole history, another period or wrong dates' do
-      expect(%w[all 365 0].map { |period| range(period) }).to all(be_nil)
+    it 'has no start for every period' do
+      expect(range('all')).to have_attributes(begin: nil, end: now)
+    end
+
+    it 'has no range for another period or wrong dates' do
+      expect(%w[365 0].map { |period| range(period) }).to all(be_nil)
       expect(range('custom')).to be_nil
       expect(range('custom', from: '2026-12-10', to: '2026-12-01')).to be_nil
       expect(range('custom', from: '2026-12-26', to: '2026-12-31')).to be_nil

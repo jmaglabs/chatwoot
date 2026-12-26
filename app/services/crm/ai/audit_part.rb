@@ -8,6 +8,7 @@
 #   part = Crm::Ai::AuditPart.new(account)
 #   target = part.for(conversation)          # => nil, or a Target (subject and day)
 #   part.keep(target, result, run: run)      # => instruction suggestions created (0 or 1)
+#   part.rate(conversation, run: run)        # => a call that only rates it (a SelfLearning::Outcome)
 class Crm::Ai::AuditPart
   Target = Struct.new(:subject, :date)
 
@@ -38,6 +39,18 @@ class Crm::Ai::AuditPart
 
   def keep(target, result, run: nil)
     Crm::Ai::DailyAudit.new(@account, date: target.date, now: @now).keep(target.subject, result, run: run)
+  end
+
+  # A reading of a period that only rates: the call of the daily audit, for this conversation.
+  def rate(conversation, run: nil)
+    outcome = Crm::Ai::SelfLearning::Outcome
+    target = self.for(conversation)
+    return outcome.new(:skipped, 0, nil) if target.nil?
+
+    result, suggested = Crm::Ai::DailyAudit.new(@account, date: target.date, now: @now).rate_one(target.subject, run: run)
+    return outcome.new(:stop, 0, result.problem) if result.stops_reading?(@account)
+
+    outcome.new(result.ok? ? :ok : :skipped, suggested, result.problem)
   end
 
   private

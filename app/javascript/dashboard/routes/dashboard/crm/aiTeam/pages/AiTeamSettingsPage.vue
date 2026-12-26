@@ -11,9 +11,11 @@ import AiTeamAgentDialog from '../components/AiTeamAgentDialog.vue';
 import AiTeamPageLayout from '../components/AiTeamPageLayout.vue';
 import {
   AGENT_KINDS,
+  ANALYZE_TAB_QUERY,
   SETUP_QUERIES,
   agentNameKey,
   apiError,
+  curatorTabOf,
   keyOf,
 } from '../helpers';
 
@@ -28,10 +30,10 @@ import {
 // Central, with no switch of its own: own_switch false), which say
 // merged_into: 'curator'. One reading of a conversation does both parts.
 // The card has a switch for each part, how often it reads and
-// "Analisar um período"; its dialog (?configurar=curator, and
-// ?configurar=auditor for the old "Configurar auditoria" links) has the
-// settings, the criteria and the instructions of each part. Only
-// administrators change them.
+// "Analisar um período"; its dialog has them in tabs, with the criteria and the
+// instructions of each part. ?configurar=curator opens it in Geral,
+// ?configurar=auditor (the old "Configurar auditoria" links) in Avaliar and
+// &aba= in any other tab. Only administrators change them.
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -161,11 +163,11 @@ const currentAgent = computed(() =>
   agents.value.find(agent => agent.kind === current.value)
 );
 const currentPartner = computed(() => partnerOf(currentAgent.value));
-const openDialog = async kind => {
+const openDialog = async (kind, tab) => {
   current.value = hostKind(kind);
   await nextTick();
   isOpen.value = true;
-  dialog.value?.open();
+  dialog.value?.open(tab);
 };
 
 // The agent whose dialog the address asks for (?configurar=auditor|curator).
@@ -176,10 +178,10 @@ const configured = computed(() =>
   agents.value.find(agent => agent.kind === configuring.value)
 );
 // The Auditor and the Curador of an administrator open through the address.
-const openAgent = agent => {
+const openAgent = (agent, aba) => {
   if (opensByAddress(agent) && agent.allowed) {
     if (hostKind(configuring.value) !== agent.kind) {
-      router.push({ query: { ...route.query, configurar: agent.kind } });
+      router.push({ query: { ...route.query, configurar: agent.kind, aba } });
     }
     return;
   }
@@ -188,20 +190,35 @@ const openAgent = agent => {
 watch(
   () => (configured.value?.allowed ? configuring.value : ''),
   (kind, wasKind) => {
-    if (kind) openDialog(kind);
+    const tab = curatorTabOf(route.query);
+    // From one part to the other of the same card: the dialog is already open.
+    if (kind && isOpen.value && hostKind(kind) === current.value) {
+      dialog.value?.showTab(tab);
+    } else if (kind) openDialog(kind, tab);
     else if (wasKind && isOpen.value) dialog.value?.close();
   },
   { immediate: true }
 );
+// Another tab in the address while the dialog is open: what was typed stays.
+watch(
+  () => route.query?.aba,
+  aba => {
+    if (aba && configuring.value && isOpen.value) {
+      dialog.value?.showTab(curatorTabOf(route.query));
+    }
+  }
+);
 
 // Closing (Cancelar, Esc, a click outside, after Salvar) takes ?configurar=
-// off; the Auditor and the Curador are read again (the audit setup may change
+// and &aba= off; the Auditor and the Curador are read again (the audit setup may change
 // the switch, a reading the last run).
 const onClosed = () => {
   isOpen.value = false;
   if (SETUP_QUERIES.includes(current.value) || currentPartner.value) {
     if (configuring.value) {
-      router.replace({ query: { ...route.query, configurar: undefined } });
+      router.replace({
+        query: { ...route.query, configurar: undefined, aba: undefined },
+      });
     }
     load({ quiet: true });
   }
@@ -334,7 +351,7 @@ onMounted(load);
               icon="i-lucide-book-open-check"
               data-testid="ai-team-curator-analyze-open"
               :label="t('CRM_AI_TEAM.CURATOR.ANALYZE')"
-              @click="openAgent(agent)"
+              @click="openAgent(agent, ANALYZE_TAB_QUERY)"
             />
           </div>
         </template>

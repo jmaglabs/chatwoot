@@ -73,6 +73,25 @@ RSpec.describe 'CRM conversation analyses API', type: :request do
     expect(response).to have_http_status(:unauthorized)
   end
 
+  it 'takes the periods of Analisar período and reads at most the number asked, the newest first' do
+    estimate = lambda do |**params|
+      get "#{path}/estimate", params: params, headers: admin.create_new_auth_token
+      response.parsed_body
+    end
+    conversation_in(inbox, at: 200.days.ago)
+    recent = conversation_in(inbox)
+
+    expect(estimate.call(period: '7')['count']).to eq(1)
+    expect(estimate.call(period: 'all', max: 1)).to include('count' => 2, 'queued' => 1, 'limit' => 1)
+    expect(estimate.call(period: 'all', max: '')).to include('queued' => 2, 'limit' => 3000)
+    expect(estimate.call(period: 'custom', from: 210.days.ago.to_date.iso8601, to: 190.days.ago.to_date.iso8601)['count']).to eq(1)
+    expect(estimate.call(period: '15')).to eq('error' => 'invalid_period')
+
+    post "#{path}/analyze_many", params: { period: 'all', max: 1 }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['queued']).to eq(1)
+    expect(CrmAiConversationAnalysis.where.not(queued_run_id: nil).pluck(:conversation_id)).to eq([recent.id])
+  end
+
   it 'never counts or analyses a WhatsApp group' do
     conversation_in(inbox)
     group = conversation_in(inbox)

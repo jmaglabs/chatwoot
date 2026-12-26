@@ -8,23 +8,41 @@ export const ROUTES = {
 
 export const AI_TEAM_ROUTE_NAMES = Object.values(ROUTES);
 
-// The Auditor owns the audit. It is the "Avaliar" part of the Curador e
-// Auditor: its criteria and schedule open in that agent's dialog
-// (?configurar=auditor opens it too, so the old "Configurar auditoria" links
-// still work).
+// The Auditor owns the audit. It is the "Avaliar" part of the Curador, Auditor
+// e Treinador: its criteria and schedule open in that tab of its dialog
+// (?configurar=auditor, so the old "Configurar auditoria" links still work).
 export const AUDITOR_SETUP_QUERY = 'auditor';
 export const auditorSetupRoute = () => ({
   name: ROUTES.SETTINGS,
   query: { configurar: AUDITOR_SETUP_QUERY },
 });
 
-// The Curador e Auditor reads each conversation once for both parts: Aprender
-// (knowledge suggestions) and Avaliar (the Auditor). Its switches, how often
-// it reads and "Analisar um período" open in its dialog (?configurar=curator),
-// e.g. from the suggestions of the Base de conhecimento.
+// The same dialog opens in Geral (its switches, when and how much it reads) by
+// ?configurar=curator, e.g. from the suggestions of the Base de conhecimento.
 export const CURATOR_SETUP_QUERY = 'curator';
 // The agents whose dialog opens through the address.
 export const SETUP_QUERIES = [AUDITOR_SETUP_QUERY, CURATOR_SETUP_QUERY];
+
+// The tabs of that dialog and their names in the address (&aba=analisar).
+export const CURATOR_TABS = [
+  'general',
+  'analyze',
+  'learn',
+  'evaluate',
+  'about',
+];
+const CURATOR_TAB_QUERIES = {
+  geral: 'general',
+  analisar: 'analyze',
+  aprender: 'learn',
+  avaliar: 'evaluate',
+  'como-funciona': 'about',
+};
+export const ANALYZE_TAB_QUERY = 'analisar';
+// The tab an address asks for: ?aba=, or the one of ?configurar=.
+export const curatorTabOf = (query = {}) =>
+  CURATOR_TAB_QUERIES[query.aba] ||
+  (query.configurar === AUDITOR_SETUP_QUERY ? 'evaluate' : 'general');
 
 // The order of the agents on every screen.
 export const AGENT_KINDS = [

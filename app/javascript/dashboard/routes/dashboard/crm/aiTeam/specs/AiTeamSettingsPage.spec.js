@@ -52,7 +52,7 @@ vi.mock('dashboard/components-next/dialog/Dialog.vue', () => ({
       },
     },
     // Like the real one, a form: sending it is the Salvar.
-    template: `<form v-if="isOpen" data-testid="dialog" @submit.prevent="$emit('confirm')"><h2>{{ title }}</h2><p>{{ description }}</p><slot /><button type="button" data-testid="dialog-cancel" @click="close">{{ cancelButtonLabel }}</button><button v-if="showConfirmButton" type="button" data-testid="dialog-save" :disabled="disableConfirmButton" @click="$emit('confirm')">{{ confirmButtonLabel }}</button></form>`,
+    template: `<form v-if="isOpen" data-testid="dialog" @submit.prevent="$emit('confirm')"><h2>{{ title }}</h2><p>{{ description }}</p><slot /><slot name="footer"><button type="button" data-testid="dialog-cancel" @click="close">{{ cancelButtonLabel }}</button><button v-if="showConfirmButton" type="button" data-testid="dialog-save" :disabled="disableConfirmButton" @click="$emit('confirm')">{{ confirmButtonLabel }}</button></slot></form>`,
   },
 }));
 // The criteria and the schedule save on their own (their own specs).
@@ -247,6 +247,15 @@ const openDetails = async (wrapper, kind) => {
   return wrapper.get('[data-testid="dialog"]');
 };
 const saveButton = wrapper => wrapper.get('[data-testid="dialog-save"]');
+// The Curador has its own footer, one Salvar for all its tabs: a submit.
+const saveAll = async wrapper => {
+  await wrapper.get('[data-testid="dialog"]').trigger('submit');
+  await flushPromises();
+};
+const saveAllButton = wrapper =>
+  wrapper.get('[data-testid="ai-team-curator-save"]');
+const openTab = (wrapper, tab) =>
+  wrapper.get(`[data-testid="ai-team-curator-tab-${tab}"]`).trigger('click');
 
 describe('AiTeamSettingsPage', () => {
   beforeEach(() => {
@@ -587,7 +596,7 @@ describe('AiTeamSettingsPage', () => {
     await wrapper.get('[data-testid="dialog-cancel"]').trigger('click');
     await flushPromises();
     expect(router.replace).toHaveBeenCalledWith({
-      query: { configurar: undefined },
+      query: { configurar: undefined, aba: undefined },
     });
     expect(AiTeamAgentsAPI.get).toHaveBeenCalledTimes(3);
   });
@@ -660,7 +669,7 @@ describe('AiTeamSettingsPage', () => {
       .get('[data-testid="ai-team-curator-analyze-open"]')
       .trigger('click');
     expect(router.push).toHaveBeenCalledWith({
-      query: { configurar: 'curator' },
+      query: { configurar: 'curator', aba: 'analisar' },
     });
     await box.get('[data-testid="ai-team-open-curator"]').trigger('click');
     expect(router.push).toHaveBeenCalledTimes(2);
@@ -690,12 +699,15 @@ describe('AiTeamSettingsPage', () => {
     const wrapper = await mountPage();
     expect(mocks.dialog).toEqual(['open']);
     const dialog = wrapper.get('[data-testid="dialog"]');
+    // It counts the conversations only when its tab opens.
+    expect(shows(wrapper, 'curator-analyze')).toBe(false);
+    await openTab(wrapper, 'analyze');
     expect(
       dialog.get('[data-testid="curator-analyze"]').attributes()
     ).toMatchObject({ 'data-enabled': 'true' });
     expect(dialog.text()).toContain('Lê só as conversas que mudaram');
     expect(dialog.text()).toContain('3 sugestões esperando revisão');
-    expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+    expect(saveAllButton(wrapper).attributes('disabled')).toBeDefined();
 
     await dialog
       .get('[data-testid="ai-team-curator-schedule-on_demand"]')
@@ -703,15 +715,14 @@ describe('AiTeamSettingsPage', () => {
     await dialog
       .get('[data-testid="ai-team-curator-confirm-cents"]')
       .setValue('2,50');
-    await saveButton(wrapper).trigger('click');
-    await flushPromises();
+    await saveAll(wrapper);
     expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('curator', {
       learning_schedule: 'on_demand',
       learning_confirm_cents: 250,
     });
     // Closing takes ?configurar= off and reads the cards again.
     expect(router.replace).toHaveBeenCalledWith({
-      query: { configurar: undefined },
+      query: { configurar: undefined, aba: undefined },
     });
   });
 
@@ -720,6 +731,7 @@ describe('AiTeamSettingsPage', () => {
     route.query = { configurar: 'curator' };
     const wrapper = await mountPage();
     const dialog = wrapper.get('[data-testid="dialog"]');
+    await openTab(wrapper, 'analyze');
     const analyze = () =>
       dialog.get('[data-testid="curator-analyze"]').attributes();
     expect(dialog.findAll('input[type="number"]')).toHaveLength(1);
@@ -760,7 +772,7 @@ describe('AiTeamSettingsPage', () => {
       .get('[data-testid="ai-team-curator-daily-limit"]')
       .setValue('500');
     expect(shows(wrapper, 'ai-team-curator-invalid')).toBe(true);
-    expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+    expect(saveAllButton(wrapper).attributes('disabled')).toBeDefined();
   });
 
   it('reads all the conversations of the day unless a limit is chosen', async () => {
@@ -792,7 +804,7 @@ describe('AiTeamSettingsPage', () => {
       dialog.get('[data-testid="ai-team-curator-daily-all"]').element.checked
     ).toBe(true);
     expect(field().attributes('disabled')).toBeDefined();
-    expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+    expect(saveAllButton(wrapper).attributes('disabled')).toBeDefined();
     const cost = dialog
       .get('[data-testid="ai-team-curator-daily-cost"]')
       .text();
@@ -803,8 +815,7 @@ describe('AiTeamSettingsPage', () => {
       .get('[data-testid="ai-team-curator-daily-max"]')
       .setValue(true);
     await field().setValue(30);
-    await saveButton(wrapper).trigger('click');
-    await flushPromises();
+    await saveAll(wrapper);
     expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('curator', {
       learning_daily_limit: 30,
     });
@@ -903,8 +914,7 @@ describe('AiTeamSettingsPage', () => {
     await dialog
       .get('[data-testid="ai-team-curator-daily-all"]')
       .setValue(true);
-    await saveButton(wrapper).trigger('click');
-    await flushPromises();
+    await saveAll(wrapper);
     expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('curator', {
       learning_daily_limit: null,
     });
@@ -915,7 +925,7 @@ describe('AiTeamSettingsPage', () => {
     route.query = { configurar: 'curator' };
     const wrapper = await mountPage();
     expect(wrapper.get('[data-testid="ai-team-curator-off"]').text()).toContain(
-      'A parte Aprender está desligada'
+      'Aprender está desligado'
     );
   });
 
@@ -932,6 +942,8 @@ describe('AiTeamSettingsPage', () => {
     expect(router.push).not.toHaveBeenCalled();
     expect(shows(wrapper, 'ai-team-curator-setup')).toBe(false);
     expect(shows(wrapper, 'dialog-save')).toBe(false);
+    expect(shows(wrapper, 'ai-team-curator-save')).toBe(false);
+    expect(wrapper.find('[role="tab"]').exists()).toBe(false);
   });
 
   describe('the Curador e Auditor (one card for both)', () => {
@@ -1038,8 +1050,7 @@ describe('AiTeamSettingsPage', () => {
       await dialog
         .get('#ai-team-instructions-auditor')
         .setValue('  Cite o protocolo  ');
-      await saveButton(wrapper).trigger('click');
-      await flushPromises();
+      await saveAll(wrapper);
       expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('curator', {
         custom_instructions: 'Aprenda os preços',
         learning_daily_limit: 20,
@@ -1055,12 +1066,11 @@ describe('AiTeamSettingsPage', () => {
       route.query = { configurar: 'curator' };
       AiTeamAgentsAPI.update.mockResolvedValue({ data: merged() });
       const wrapper = await mountPage();
-      expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+      expect(saveAllButton(wrapper).attributes('disabled')).toBeDefined();
       await wrapper
         .get('#ai-team-instructions-auditor')
         .setValue('Cite o protocolo');
-      await saveButton(wrapper).trigger('click');
-      await flushPromises();
+      await saveAll(wrapper);
       expect(AiTeamAgentsAPI.update).toHaveBeenCalledTimes(1);
       expect(AiTeamAgentsAPI.update).toHaveBeenCalledWith('auditor', {
         custom_instructions: 'Cite o protocolo',

@@ -8,7 +8,8 @@
 #   GET  /crm/conversation_analyses/progress      the running run, else the last one of the day
 #   POST /crm/conversation_analyses/cancel        cancels the running run
 # Which ones (estimate and analyze_many): ids[] (display ids), or inbox_ids[],
-# since/until (YYYY-MM-DD, the last activity), statuses[] (open, pending,
+# period (7, 30, 90, all, or custom with from and to; or since/until, YYYY-MM-DD:
+# the last activity), max (at most that many, the newest first), statuses[] (open, pending,
 # snoozed) and again (also those already analysed with nothing new since).
 # Everything but the result of one conversation is for administrators only.
 # Nothing is sent to the customer and the conversation is never changed.
@@ -45,7 +46,7 @@ class Api::V1::Accounts::Crm::ConversationAnalysesController < Api::V1::Accounts
     targets = load_targets
     return if targets.nil?
 
-    render json: { count: targets.count, queued: targets.ids.size, limit: Crm::Ai::PendingAnalysisTargets::MAX_PER_RUN,
+    render json: { count: targets.count, queued: targets.ids.size, limit: targets.limit,
                    options: targets.estimate(Crm::Ai::PendingAnalysisTargets.model_options(Current.account)),
                    remaining_cents: Crm::Ai::Budget.new(Current.account).remaining_cents&.to_f,
                    blocked_reason: blocked_reason, running: Crm::Ai::PendingAnalysisRun.current(Current.account).present? }
@@ -95,16 +96,25 @@ class Api::V1::Accounts::Crm::ConversationAnalysesController < Api::V1::Accounts
   end
 
   def load_targets
-    ids = params[:ids].present? ? id_list_param(:ids) : nil
+    dates = params[:ids].present? ? {} : dates_param
+    return render_error('invalid_period') && nil if dates.nil?
+
+    Crm::Ai::PendingAnalysisTargets.new(Current.account, ids: (id_list_param(:ids) if params[:ids].present?), inbox_ids: id_list_param(:inbox_ids),
+                                                         statuses: statuses_param, again: again_param, limit: params[:max], **dates)
+  end
+
+  # The period asked for ({}: any time); nil when it is not valid.
+  def dates_param
+    return days_param if params[:period].blank?
+
+    range = Crm::Ai::SelfLearningTargets.range_for(params[:period], Current.account, from: params[:from], to: params[:to])
+    range && { period: range }
+  end
+
+  def days_param
     since = parse_day(params[:since])
     until_date = parse_day(params[:until])
-    if since == false || until_date == false || (since && until_date && since > until_date)
-      render_error('invalid_period')
-      return
-    end
-
-    Crm::Ai::PendingAnalysisTargets.new(Current.account, ids: ids, inbox_ids: id_list_param(:inbox_ids), since: since,
-                                                         until_date: until_date, statuses: statuses_param, again: again_param)
+    { since: since, until_date: until_date } unless since == false || until_date == false || (since && until_date && since > until_date)
   end
 
   def statuses_param

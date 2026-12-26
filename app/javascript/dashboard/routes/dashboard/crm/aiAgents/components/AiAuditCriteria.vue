@@ -22,6 +22,10 @@ const adding = ref(false);
 const isSaving = ref(false);
 const confirming = ref(null);
 
+// A criterion being written, which only its own button saves.
+const isWriting = computed(() => adding.value || editing.value !== null);
+defineExpose({ isWriting });
+
 const isFull = computed(() => props.criteria.length >= AUDIT_LIMITS.CRITERIA);
 const scaleLabel = scale =>
   scale === 'yes_no'

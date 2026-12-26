@@ -136,7 +136,8 @@
       "SEE_RUNS": "Ver rodadas em Execuções › Em segundo plano",
       "SAVE": "Salvar",
       "SAVED": "Auditoria salva.",
-      "SAVE_ERROR": "Não foi possível salvar a auditoria."
+      "SAVE_ERROR": "Não foi possível salvar a auditoria.",
+      "RUN_AT_INVALID": "Escolha um horário válido, por exemplo 23:00."
     },
     "MINE": {
       "SIDEBAR": "Meu resumo da auditoria",
