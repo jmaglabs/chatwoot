@@ -10,7 +10,8 @@
 #     system does not count as taking it.
 #   - Once open it never goes back to pending. The only way back is a resolved
 #     conversation in which the customer writes again: it starts over, with
-#     nobody assigned.
+#     nobody assigned. One imported snoozed from another system, with nobody
+#     assigned, starts the same way when the customer writes.
 #   - A conversation a person of the team starts is born open, with that person.
 #
 # WhatsApp groups, emails (Webmail) and phone calls (Ligações) have pages of
