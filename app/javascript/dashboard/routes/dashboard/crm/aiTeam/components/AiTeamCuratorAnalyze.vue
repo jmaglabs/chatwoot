@@ -205,11 +205,7 @@ const pendingLine = computed(() => {
   if (line.total > count)
     line.note =
       count === props.limit
-        ? t(
-            'CRM_AI_TEAM.CURATOR.WILL_READ',
-            { count: number(count) },
-            count
-          )
+        ? t('CRM_AI_TEAM.CURATOR.WILL_READ', { count: number(count) }, count)
         : t('CRM_AI_TEAM.CURATOR.PENDING_READING.MAX', {
             count: number(count),
           });
@@ -312,9 +308,8 @@ const changed = (which, wait = 0) => {
 };
 const BOTH = ['reading', 'pending'];
 watch([period, someInboxes], () => changed(BOTH));
-watch(
-  [from, to, inboxIds, () => props.limit, () => props.limitValid],
-  () => changed(BOTH, TYPING_MS)
+watch([from, to, inboxIds, () => props.limit, () => props.limitValid], () =>
+  changed(BOTH, TYPING_MS)
 );
 watch([learnOn, evaluateOn], () => changed(['reading']));
 watch(pending, () => changed(['pending']));
@@ -410,11 +405,7 @@ const start = async () => {
     useAlert(
       queued === null
         ? t('CRM_AI_TEAM.CURATOR.STARTED_BOTH')
-        : t(
-            'CRM_AI_TEAM.CURATOR.STARTED',
-            { count: number(queued) },
-            queued
-          )
+        : t('CRM_AI_TEAM.CURATOR.STARTED', { count: number(queued) }, queued)
     );
   } finally {
     isStarting.value = false;
@@ -707,14 +698,11 @@ onBeforeUnmount(stopTyping);
           <li v-for="line in toStart" :key="line.key" class="break-words">
             {{
               line.key === 'reading'
-                ? t(
-                    'CRM_AI_TEAM.CURATOR.CONFIRM_READING',
-                    {
-                      work: line.label,
-                      conversations: conversations(line.count),
-                      cap: money(reading.data.value.cap_cents),
-                    }
-                  )
+                ? t('CRM_AI_TEAM.CURATOR.CONFIRM_READING', {
+                    work: line.label,
+                    conversations: conversations(line.count),
+                    cap: money(reading.data.value.cap_cents),
+                  })
                 : t('CRM_AI_TEAM.CURATOR.CONFIRM_PENDING', {
                     work: line.label,
                     conversations: conversations(line.count),
@@ -760,7 +748,11 @@ onBeforeUnmount(stopTyping);
       />
     </template>
 
-    <PendingAnalysisProgress ref="pendingProgress" :title="t('CRM_AI_TEAM.CURATOR.PENDING_READING.TITLE')" @finished="loadLookup()" />
+    <PendingAnalysisProgress
+      ref="pendingProgress"
+      :title="t('CRM_AI_TEAM.CURATOR.PENDING_READING.TITLE')"
+      @finished="loadLookup()"
+    />
     <AiTeamCuratorReadingStatus
       :running="readingRuns"
       :last-run="reading.data.value?.last_run || null"

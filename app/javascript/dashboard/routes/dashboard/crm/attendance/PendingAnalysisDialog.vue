@@ -162,133 +162,129 @@ defineExpose({ open });
       >
         {{ errorText(t, 'running') }}
       </p>
-        <label class="flex items-start min-w-0 gap-2 mb-0 cursor-pointer">
-          <input
-            v-model="again"
-            data-testid="pending-analysis-again"
-            type="checkbox"
-            class="mt-0.5 shrink-0"
-          />
-          <span class="flex flex-col min-w-0 gap-0.5">
-            <span class="break-words">
-              {{ t('CRM_PENDING_ANALYSIS.DIALOG.AGAIN') }}
-            </span>
-            <span class="text-xs break-words text-n-slate-11">
-              {{ t('CRM_PENDING_ANALYSIS.DIALOG.AGAIN_HINT') }}
-            </span>
+      <label class="flex items-start min-w-0 gap-2 mb-0 cursor-pointer">
+        <input
+          v-model="again"
+          data-testid="pending-analysis-again"
+          type="checkbox"
+          class="mt-0.5 shrink-0"
+        />
+        <span class="flex flex-col min-w-0 gap-0.5">
+          <span class="break-words">
+            {{ t('CRM_PENDING_ANALYSIS.DIALOG.AGAIN') }}
           </span>
-        </label>
-        <label
-          v-if="options.length"
-          class="flex flex-col min-w-0 gap-1 mb-0 text-xs text-n-slate-11"
+          <span class="text-xs break-words text-n-slate-11">
+            {{ t('CRM_PENDING_ANALYSIS.DIALOG.AGAIN_HINT') }}
+          </span>
+        </span>
+      </label>
+      <label
+        v-if="options.length"
+        class="flex flex-col min-w-0 gap-1 mb-0 text-xs text-n-slate-11"
+      >
+        {{ t('CRM_PENDING_ANALYSIS.DIALOG.MODEL') }}
+        <select
+          v-model="chosenKey"
+          data-testid="pending-analysis-model"
+          :class="FIELD"
         >
-          {{ t('CRM_PENDING_ANALYSIS.DIALOG.MODEL') }}
-          <select
-            v-model="chosenKey"
-            data-testid="pending-analysis-model"
-            :class="FIELD"
+          <option
+            v-for="option in options"
+            :key="optionKey(option)"
+            :value="optionKey(option)"
           >
-            <option
-              v-for="option in options"
-              :key="optionKey(option)"
-              :value="optionKey(option)"
-            >
-              {{
-                t('CRM_PENDING_ANALYSIS.DIALOG.MODEL_OPTION', {
-                  model: modelLabel(option),
-                  cost: usd(option.total_cents),
-                })
-              }}
-            </option>
-          </select>
-        </label>
-        <div
-          data-testid="pending-analysis-summary"
-          class="flex flex-col min-w-0 gap-1 p-3 rounded-lg bg-n-alpha-2"
-          aria-live="polite"
+            {{
+              t('CRM_PENDING_ANALYSIS.DIALOG.MODEL_OPTION', {
+                model: modelLabel(option),
+                cost: usd(option.total_cents),
+              })
+            }}
+          </option>
+        </select>
+      </label>
+      <div
+        data-testid="pending-analysis-summary"
+        class="flex flex-col min-w-0 gap-1 p-3 rounded-lg bg-n-alpha-2"
+        aria-live="polite"
+      >
+        <span v-if="isEstimating" class="flex items-center gap-2">
+          <Spinner :size="16" />
+          {{ t('CRM_PENDING_ANALYSIS.DIALOG.ESTIMATING') }}
+        </span>
+        <span
+          v-else-if="estimateError"
+          role="alert"
+          class="break-words text-n-ruby-11"
         >
-          <span v-if="isEstimating" class="flex items-center gap-2">
-            <Spinner :size="16" />
-            {{ t('CRM_PENDING_ANALYSIS.DIALOG.ESTIMATING') }}
+          {{ estimateError }}
+        </span>
+        <template v-else-if="estimate">
+          <span
+            data-testid="pending-analysis-count"
+            class="font-medium break-words"
+          >
+            {{
+              queued
+                ? t('CRM_PENDING_ANALYSIS.DIALOG.COUNT', { n: queued }, queued)
+                : t('CRM_PENDING_ANALYSIS.DIALOG.NONE')
+            }}
           </span>
           <span
-            v-else-if="estimateError"
+            v-if="count > queued"
+            data-testid="pending-analysis-limit"
+            class="text-xs break-words text-n-slate-11"
+          >
+            {{ t('CRM_PENDING_ANALYSIS.DIALOG.LIMIT', { count, limit }) }}
+          </span>
+          <span
+            v-if="queued && chosen"
+            data-testid="pending-analysis-cost"
+            class="break-words"
+          >
+            {{ t('CRM_PENDING_ANALYSIS.DIALOG.COST', { cost: usd(cost) }) }}
+          </span>
+          <span
+            v-if="queued && chosen"
+            class="text-xs break-words text-n-slate-11"
+          >
+            {{ t('CRM_PENDING_ANALYSIS.DIALOG.COST_HINT') }}
+          </span>
+          <span
+            v-if="remaining !== null && remaining !== undefined"
+            data-testid="pending-analysis-remaining"
+            class="text-xs break-words"
+            :class="overRemaining ? 'text-n-amber-11' : 'text-n-slate-11'"
+          >
+            {{
+              overRemaining
+                ? t('CRM_PENDING_ANALYSIS.DIALOG.OVER_REMAINING', {
+                    amount: usd(remaining),
+                  })
+                : t('CRM_PENDING_ANALYSIS.DIALOG.REMAINING', {
+                    amount: usd(remaining),
+                  })
+            }}
+          </span>
+          <span
+            v-if="!options.length"
             role="alert"
             class="break-words text-n-ruby-11"
           >
-            {{ estimateError }}
+            {{ errorText(t, 'no_model') }}
           </span>
-          <template v-else-if="estimate">
-            <span
-              data-testid="pending-analysis-count"
-              class="font-medium break-words"
-            >
-              {{
-                queued
-                  ? t(
-                      'CRM_PENDING_ANALYSIS.DIALOG.COUNT',
-                      { n: queued },
-                      queued
-                    )
-                  : t('CRM_PENDING_ANALYSIS.DIALOG.NONE')
-              }}
-            </span>
-            <span
-              v-if="count > queued"
-              data-testid="pending-analysis-limit"
-              class="text-xs break-words text-n-slate-11"
-            >
-              {{ t('CRM_PENDING_ANALYSIS.DIALOG.LIMIT', { count, limit }) }}
-            </span>
-            <span
-              v-if="queued && chosen"
-              data-testid="pending-analysis-cost"
-              class="break-words"
-            >
-              {{ t('CRM_PENDING_ANALYSIS.DIALOG.COST', { cost: usd(cost) }) }}
-            </span>
-            <span
-              v-if="queued && chosen"
-              class="text-xs break-words text-n-slate-11"
-            >
-              {{ t('CRM_PENDING_ANALYSIS.DIALOG.COST_HINT') }}
-            </span>
-            <span
-              v-if="remaining !== null && remaining !== undefined"
-              data-testid="pending-analysis-remaining"
-              class="text-xs break-words"
-              :class="overRemaining ? 'text-n-amber-11' : 'text-n-slate-11'"
-            >
-              {{
-                overRemaining
-                  ? t('CRM_PENDING_ANALYSIS.DIALOG.OVER_REMAINING', {
-                      amount: usd(remaining),
-                    })
-                  : t('CRM_PENDING_ANALYSIS.DIALOG.REMAINING', {
-                      amount: usd(remaining),
-                    })
-              }}
-            </span>
-            <span
-              v-if="!options.length"
-              role="alert"
-              class="break-words text-n-ruby-11"
-            >
-              {{ errorText(t, 'no_model') }}
-            </span>
-            <span
-              v-if="blockedReason"
-              role="alert"
-              data-testid="pending-analysis-blocked"
-              class="break-words text-n-ruby-11"
-            >
-              {{ errorText(t, blockedReason) }}
-            </span>
-          </template>
-        </div>
-        <p class="mb-0 text-xs break-words text-n-slate-11">
-          {{ t('CRM_PENDING_ANALYSIS.NEVER_SENDS') }}
-        </p>
+          <span
+            v-if="blockedReason"
+            role="alert"
+            data-testid="pending-analysis-blocked"
+            class="break-words text-n-ruby-11"
+          >
+            {{ errorText(t, blockedReason) }}
+          </span>
+        </template>
+      </div>
+      <p class="mb-0 text-xs break-words text-n-slate-11">
+        {{ t('CRM_PENDING_ANALYSIS.NEVER_SENDS') }}
+      </p>
     </div>
   </Dialog>
 </template>
