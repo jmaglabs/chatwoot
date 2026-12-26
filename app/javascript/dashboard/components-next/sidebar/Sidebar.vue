@@ -53,6 +53,7 @@ import {
 } from 'dashboard/routes/dashboard/crm/funnels/helpers/constants';
 import {
   AGENT_ROUTE_NAMES as AI_AGENT_ROUTE_NAMES,
+  KNOWLEDGE_ROUTE_NAMES as AI_KNOWLEDGE_ROUTE_NAMES,
   ROUTER_ROUTE_NAMES as AI_ROUTER_ROUTE_NAMES,
   ROUTES as AI_ROUTES,
   ACTIVITY_TABS as AI_ACTIVITY_TABS,
@@ -927,9 +928,9 @@ const sectionEntries = computed(() => ({
       ],
     },
   ],
-  // Short on purpose (user's request, 21/12): the tools, the knowledge, Uso e
-  // auditoria and Configurações da IA live only on "Ver tudo em IA", which
-  // lights up on their screens.
+  // Short on purpose (user's request, 21/12): the tools, Uso e auditoria and
+  // Configurações da IA live only on "Ver tudo em IA", which lights up on their
+  // screens. The knowledge came back to the menu (user's request, 26/12).
   ai: [
     // Equipe de IA: who may open the Central sees it (its route decides).
     {
@@ -947,6 +948,13 @@ const sectionEntries = computed(() => ({
         icon: 'i-lucide-bot',
         to: accountScopedRoute(AI_ROUTES.INDEX),
         activeOn: AI_AGENT_ROUTE_NAMES,
+      },
+      {
+        name: 'CRM AI Knowledge',
+        label: t('CRM_AI_KNOWLEDGE.PAGE_TITLE'),
+        icon: 'i-lucide-book-open',
+        to: accountScopedRoute(AI_ROUTES.KNOWLEDGE),
+        activeOn: AI_KNOWLEDGE_ROUTE_NAMES,
       },
       {
         name: 'CRM AI Routers',
