@@ -15,16 +15,10 @@
 #   targets.ids                         # conversation ids to queue
 #   targets.estimate                    # [{ provider:, model:, default:, total_cents: }, ...]
 #
-# The estimate counts the characters the AI would read (the last 40 public
-# messages, 600 characters each, plus the date and speaker of each line) at 3
-# characters per token, plus the instructions and the answer of each call.
+# The estimate is of one call for each conversation (Crm::Ai::PendingTokens.alone).
 class Crm::Ai::PendingAnalysisTargets
   STATUSES = %w[open pending snoozed].freeze
   MAX_PER_RUN = 3000
-  CHARS_PER_TOKEN = 3
-  LINE_EXTRA_CHARS = 30
-  SYSTEM_TOKENS = 700
-  OUTPUT_TOKENS = 200
 
   attr_reader :limit
 
@@ -86,18 +80,10 @@ class Crm::Ai::PendingAnalysisTargets
   end
 
   def estimate(options)
-    input, output = tokens
+    input, output = Crm::Ai::PendingTokens.alone(ids)
     options.map do |option|
       option.merge(total_cents: Crm::Ai::Pricing.cost_cents(model: option[:model], input_tokens: input, output_tokens: output).to_f)
     end
-  end
-
-  # [input tokens, output tokens] of analysing every target once.
-  def tokens
-    queued = ids.size
-    return [0, 0] if queued.zero?
-
-    [(message_chars / CHARS_PER_TOKEN) + (SYSTEM_TOKENS * queued), OUTPUT_TOKENS * queued]
   end
 
   private
@@ -124,19 +110,5 @@ class Crm::Ai::PendingAnalysisTargets
     CrmAiConversationAnalysis.where(account_id: @account.id).where.not(analyzed_at: nil)
                              .where("crm_ai_conversation_analyses.last_message_id >= (#{newest.to_sql})")
                              .select(:conversation_id)
-  end
-
-  def message_chars
-    sql = <<~SQL.squish
-      SELECT COALESCE(SUM(LEAST(LENGTH(COALESCE(recent.content, '')), :chars) + :extra), 0) FROM (
-        SELECT messages.content, ROW_NUMBER() OVER (PARTITION BY messages.conversation_id ORDER BY messages.id DESC) AS position
-        FROM messages
-        WHERE messages.conversation_id IN (:ids) AND messages.private = FALSE AND messages.message_type IN (:types)
-      ) recent WHERE recent.position <= :limit
-    SQL
-    types = Message.message_types.values_at('incoming', 'outgoing')
-    query = ActiveRecord::Base.sanitize_sql([sql, { chars: Crm::Ai::PendingAnalysis::MESSAGE_CHARS, extra: LINE_EXTRA_CHARS, ids: ids,
-                                                    types: types, limit: Crm::Ai::PendingAnalysis::HISTORY_LIMIT }])
-    ActiveRecord::Base.connection.select_value(query).to_i
   end
 end

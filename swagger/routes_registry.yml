@@ -81,10 +81,11 @@ internal:
       - GET /api/v1/accounts/:account_id/crm/ai_team_activities
       - POST /api/v1/accounts/:account_id/crm/ai_team_activities/:id/approve
       - POST /api/v1/accounts/:account_id/crm/ai_team_activities/:id/reject
-  - reason: 'Curador de conhecimento: estimativa e pedido de leitura das conversas recentes, usados só pelo botão "Analisar conversas recentes" no cartão do agente, só por administradores.'
+  - reason: 'Curador de conhecimento: estimativa, pedido e cancelamento da leitura das conversas recentes, usados só pelo botão "Analisar conversas recentes" no cartão do agente, só por administradores.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/knowledge_learning
       - POST /api/v1/accounts/:account_id/crm/knowledge_learning
+      - DELETE /api/v1/accounts/:account_id/crm/knowledge_learning
   - reason: 'Análise de pendências da IA: ver a análise de uma conversa e, só para administradores, escolher conversas, estimar o custo, analisar, acompanhar e cancelar; usados só pela aba Pendências do Atendimento, pela barra de seleção e pela conversa.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/conversation_analyses/:id

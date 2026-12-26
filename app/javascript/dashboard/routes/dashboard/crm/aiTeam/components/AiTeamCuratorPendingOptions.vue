@@ -9,7 +9,8 @@ import {
 } from '../../attendance/pendingAnalysis';
 
 // What only "Procurar pendências" asks: which conversations by status, whether
-// to read again the ones already analysed, and which AI, with what each costs.
+// to read again the ones already analysed, and which AI, with what each costs
+// (without total_cents, the cost is the one of the whole reading, shown below).
 defineProps({
   options: { type: Array, default: () => [] },
   disabled: { type: Boolean, default: false },
@@ -71,7 +72,11 @@ const { t, locale } = useI18n();
       v-if="options.length"
       class="flex flex-col min-w-0 gap-1 mb-0 text-xs text-n-slate-11"
     >
-      {{ t('CRM_PENDING_ANALYSIS.DIALOG.MODEL') }}
+      {{
+        options[0].total_cents === undefined
+          ? t('CRM_AI_TEAM.CURATOR.PENDING_READING.MODEL')
+          : t('CRM_PENDING_ANALYSIS.DIALOG.MODEL')
+      }}
       <select
         v-model="model"
         class="ltr:pr-6 rtl:pl-6"
@@ -84,10 +89,12 @@ const { t, locale } = useI18n();
           :value="optionKey(option)"
         >
           {{
-            t('CRM_PENDING_ANALYSIS.DIALOG.MODEL_OPTION', {
-              model: modelLabel(option),
-              cost: formatUsd(option.total_cents, locale),
-            })
+            option.total_cents === undefined
+              ? modelLabel(option)
+              : t('CRM_PENDING_ANALYSIS.DIALOG.MODEL_OPTION', {
+                  model: modelLabel(option),
+                  cost: formatUsd(option.total_cents, locale),
+                })
           }}
         </option>
       </select>

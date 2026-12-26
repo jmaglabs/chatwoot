@@ -453,6 +453,8 @@
       "AUDIT_OFF": "A auditoria diária está desligada.",
       "NO_CRITERIA": "A auditoria ainda não tem critérios ativos.",
       "RATE_LIMITED": "O provedor da IA pediu muitas vezes para ir mais devagar. Rode de novo mais tarde.",
+      "COST_CAP": "O custo chegou ao teto confirmado.",
+      "CANCELLED": "Foi cancelada.",
       "OTHER": "Motivo: {reason}"
     },
     "FAILED_CALLS": "{n} chamadas com erro | {n} chamada com erro | {n} chamadas com erro",

@@ -32,8 +32,11 @@ class CrmAiBackgroundRun < ApplicationRecord
     'provider' => %w[stopped_provider_missing stopped_blocked_provider],
     'cost_cap' => %w[stopped_cost_cap],
     'off' => %w[stopped_off],
-    'daily_limit' => %w[stopped_daily_limit]
+    'daily_limit' => %w[stopped_daily_limit],
+    'cancelled' => %w[stopped_cancelled]
   }.freeze
+  # The skip_reason of a reading a person cancelled while it runs.
+  CANCELLED = 'cancelled'.freeze
   THREAD_KEY = :crm_ai_background_run_id
 
   belongs_to :account
@@ -71,6 +74,10 @@ class CrmAiBackgroundRun < ApplicationRecord
     yield
   ensure
     Thread.current[THREAD_KEY] = previous
+  end
+
+  def cancelled?
+    skip_reason == CANCELLED
   end
 
   def skip!(reason)

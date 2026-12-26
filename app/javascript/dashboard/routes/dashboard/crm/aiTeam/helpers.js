@@ -227,3 +227,19 @@ export const listsOf = actions =>
 
 export const apiError = (error, fallback) =>
   error?.response?.data?.message || error?.response?.data?.error || fallback;
+
+// What a reading of "Analisar período" does. only: 'learn', 'evaluate' or blank (both);
+// pending: whether it also looks for what is left to do.
+export const workLabel = (t, { only, pending }) => {
+  if (only === 'learn')
+    return pending
+      ? t('CRM_AI_TEAM.CURATOR.LEARN_AND_PENDING')
+      : t('CRM_AI_TEAM.CURATOR.LEARN');
+  if (only === 'evaluate')
+    return pending
+      ? t('CRM_AI_TEAM.CURATOR.EVALUATE_AND_PENDING')
+      : t('CRM_AI_TEAM.CURATOR.EVALUATE');
+  return pending
+    ? t('CRM_AI_TEAM.CURATOR.ALL_WORK')
+    : t('CRM_AI_TEAM.CURATOR.LEARN_AND_EVALUATE');
+};
