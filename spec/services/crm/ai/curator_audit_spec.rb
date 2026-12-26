@@ -23,7 +23,7 @@ RSpec.describe 'Curador e Auditor: one reading for both parts' do # rubocop:disa
     scores = { criteria[0].id.to_s => 8, criteria[1].id.to_s => 6, criteria[2].id.to_s => true, criteria[3].id.to_s => nil,
                criteria[4].id.to_s => false }
     Crm::Ai::Result.success(content: { items: [{ title: title, content: 'Até 30 dias com a nota fiscal.' }], company: [],
-                                       memories: [], scores: scores, summary: 'Atendimento educado.',
+                                       scores: scores, summary: 'Atendimento educado.',
                                        improvement: 'Diga o próximo passo.', excerpt: 'Trocamos em até 30 dias.', rule: nil,
                                        **texts }.to_json,
                             usage: nil)
@@ -73,6 +73,18 @@ RSpec.describe 'Curador e Auditor: one reading for both parts' do # rubocop:disa
 
     expect(Crm::Ai::SelfLearning.new(account, now: now).perform).to eq(0)
     expect(client).to have_received(:chat).once
+  end
+
+  it 'never asks for notes about the contact nor saves them, whichever part reads first' do
+    allow(client).to receive(:chat) { answer(title: SecureRandom.hex(4), memories: [{ content: 'Prefere falar depois das 18h.' }]) }
+
+    [Crm::Ai::SelfLearning.new(account, now: now), Crm::Ai::DailyAudit.new(account, date: day, now: now)].each do |reader|
+      create(:crm_contact_memory, account: account, contact: answered_conversation.contact, content: 'Cliente desde 2022.')
+      reader.perform
+    end
+
+    expect(client).to have_received(:chat).with(hash_including(system: satisfy { |text| !text.match?(/memories|Cliente desde 2022/) })).twice
+    expect(CrmKnowledgeSuggestion.pluck(:kind)).to eq(%w[knowledge knowledge])
   end
 
   it 'only learns when Avaliar is off or has no criteria' do
