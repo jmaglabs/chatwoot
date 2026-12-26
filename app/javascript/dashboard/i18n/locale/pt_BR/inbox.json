@@ -125,6 +125,29 @@
       "ASSIGNED": "Atribuídas a mim",
       "UNREAD": "Não lidas"
     },
+    "WORK": {
+      "TITLE": "Andamento",
+      "READ_SO_FAR": "Lendo as conversas: {done} até agora",
+      "IMPORTING": "Importando: {done} de {total}",
+      "IMPORTED_SO_FAR": "Importando: {done} até agora",
+      "EXPORTING": "Exportando: {done} de {total}",
+      "EXPORTED_SO_FAR": "Exportando: {done} até agora",
+      "RUNNING": "Em andamento",
+      "DONE": "Concluído: {done} de {total} conversas",
+      "DONE_COUNT": "Concluído: nenhuma conversa | Concluído: 1 conversa | Concluído: {count} conversas",
+      "STOPPED": "Parou antes do fim: {done} de {total} conversas",
+      "STOPPED_COUNT": "Parou antes do fim",
+      "CANCELLED": "Cancelado: {done} de {total} conversas",
+      "FAILED": "{count} com erro",
+      "PERCENT": "{value}%",
+      "DISMISS": "Fechar: {name}",
+      "LINKS": {
+        "PENDING": "Ver pendências",
+        "SUGGESTIONS": "Ver sugestões",
+        "AUDIT": "Ver avaliações",
+        "DETAILS": "Ver detalhes"
+      }
+    },
     "SUMMARY": {
       "TITLE": "Resumo",
       "SHOW": "Mostrar resumo",
