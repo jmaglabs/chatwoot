@@ -15,6 +15,14 @@ module Crm::Ai::SelfLearningTeam
 
   private
 
+  # Whether the suggestion was saved. One that is not valid is lost alone: the
+  # conversation was already read (and charged) and the reading goes on.
+  def suggest(conversation, kind, **attributes)
+    saved = CrmKnowledgeSuggestion.new(account: @account, kind: kind, source_conversation: conversation, **attributes).save
+    @run&.add_detail(saved ? kind : :errors)
+    saved
+  end
+
   # The company memory plus what waits for review.
   def known_facts
     @known_facts ||= CrmCompanyMemory.where(account_id: @account.id).oldest_first.pluck(:content) +
@@ -26,8 +34,7 @@ module Crm::Ai::SelfLearningTeam
       next false if known_facts.size >= CrmCompanyMemory::MAX_PER_ACCOUNT || known_facts.any? { |known| known.casecmp?(fact) }
 
       known_facts << fact
-      @run&.add_detail(:company_memory)
-      CrmKnowledgeSuggestion.create!(account: @account, kind: 'company_memory', source_conversation: conversation, content: fact)
+      suggest(conversation, 'company_memory', content: fact)
     end
   end
 

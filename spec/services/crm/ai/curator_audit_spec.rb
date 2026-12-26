@@ -19,12 +19,13 @@ RSpec.describe 'Curador e Auditor: one reading for both parts' do # rubocop:disa
   end
 
   # The flat JSON of both parts: one article to learn and the rating.
-  def answer
+  def answer(title: 'Trocas', **texts)
     scores = { criteria[0].id.to_s => 8, criteria[1].id.to_s => 6, criteria[2].id.to_s => true, criteria[3].id.to_s => nil,
                criteria[4].id.to_s => false }
-    Crm::Ai::Result.success(content: { items: [{ title: 'Trocas', content: 'Até 30 dias com a nota fiscal.' }], company: [],
+    Crm::Ai::Result.success(content: { items: [{ title: title, content: 'Até 30 dias com a nota fiscal.' }], company: [],
                                        memories: [], scores: scores, summary: 'Atendimento educado.',
-                                       improvement: 'Diga o próximo passo.', excerpt: 'Trocamos em até 30 dias.', rule: nil }.to_json,
+                                       improvement: 'Diga o próximo passo.', excerpt: 'Trocamos em até 30 dias.', rule: nil,
+                                       **texts }.to_json,
                             usage: nil)
   end
 
@@ -135,6 +136,73 @@ RSpec.describe 'Curador e Auditor: one reading for both parts' do # rubocop:disa
       learn, rate = options[:system].split('# Job 2: audit')
       expect(learn).to include('Aprenda os preços.')
       expect(rate).to include('Cite o protocolo.')
+    end
+  end
+
+  # The longest texts the prompt asks for, all but the excerpt over 255 characters.
+  it 'saves the rating with every text at the limit of the prompt, whichever part reads first' do
+    texts = { summary: 'r' * Crm::Ai::AuditPrompt::SUMMARY_CHARS, improvement: 'm' * Crm::Ai::AuditPrompt::IMPROVEMENT_CHARS,
+              excerpt: 't' * Crm::Ai::AuditPrompt::EXCERPT_CHARS }
+    allow(client).to receive(:chat).and_return(answer(**texts))
+    learned = answered_conversation
+    Crm::Ai::SelfLearning.new(account, now: now).perform
+    rated = answered_conversation
+    Crm::Ai::DailyAudit.new(account, date: day, now: now).perform
+
+    expect(CrmAiAuditReview.order(:id).map(&:subject)).to eq([learned, rated])
+    expect(CrmAiAuditReview.all).to all(have_attributes(status: 'rated', **texts))
+  end
+
+  # Five conversations in batches of two; what the AI answered for the second and
+  # the fourth is longer than the columns, so their texts cannot be saved.
+  describe 'a conversation that cannot be saved' do
+    include ActiveJob::TestHelper
+
+    let!(:conversations) { Array.new(5) { answered_conversation } }
+
+    before do
+      account.enable_features!('ai_agents')
+      stub_const('Crm::Ai::DailyReadingJob::BATCH', 2)
+      stub_const('Crm::Ai::AuditPrompt::IMPROVEMENT_CHARS', 600)
+      stub_const('Crm::Ai::SelfLearning::TITLE_CHARS', 200)
+      answers = [answer(title: 'A'), answer(title: 'B', improvement: 'm' * 501), answer(title: 'C'), answer(title: 'd' * 151),
+                 answer(title: 'E')]
+      allow(client).to receive(:chat).and_return(*answers)
+    end
+
+    # Reads the whole round of the date, batch after batch.
+    def read_round(date)
+      travel_to(now) do
+        perform_enqueued_jobs { Crm::Ai::DailyReadingJob.start!(account, 'daily_audit', date: date) }
+      end
+      CrmAiBackgroundRun.sole
+    end
+
+    def expect_whole_round_read(run)
+      expect(client).to have_received(:chat).exactly(5).times
+      expect(run).to have_attributes(items_processed: 5, error_code: nil, finished_at: be_present)
+      expect(run.status).not_to eq('error')
+      expect(run.details).to include('conversations' => 4, 'knowledge' => 4, 'errors' => 2)
+    end
+
+    # Everything the good conversations gave was saved; the bad ones count as read.
+    def expect_the_others_saved
+      expect(CrmAiAuditReview.order(:subject_id).pluck(:subject_id, :status)).to eq(
+        conversations.map(&:id).zip(%w[rated error rated rated rated])
+      )
+      expect(CrmKnowledgeSuggestion.order(:id).pluck(:title)).to eq(%w[A B C E])
+      expect(CrmAiLearningRead.pluck(:conversation_id)).to match_array(conversations.map(&:id))
+    end
+
+    it 'does not stop the reading of the Curador and is not read again' do
+      expect_whole_round_read(read_round(now.to_date))
+      expect_the_others_saved
+      expect(settings.reload.self_learning_checked_until).to eq(now)
+    end
+
+    it 'does not stop the rating of the day and is not read again' do
+      expect_whole_round_read(read_round(day))
+      expect_the_others_saved
     end
   end
 end
