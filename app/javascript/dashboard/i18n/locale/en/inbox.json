@@ -125,6 +125,29 @@
       "ASSIGNED": "Assigned to me",
       "UNREAD": "Unread"
     },
+    "WORK": {
+      "TITLE": "Progress",
+      "READ_SO_FAR": "Reading conversations: {done} so far",
+      "IMPORTING": "Importing: {done} of {total}",
+      "IMPORTED_SO_FAR": "Importing: {done} so far",
+      "EXPORTING": "Exporting: {done} of {total}",
+      "EXPORTED_SO_FAR": "Exporting: {done} so far",
+      "RUNNING": "In progress",
+      "DONE": "Finished: {done} of {total} conversations",
+      "DONE_COUNT": "Finished: no conversations | Finished: 1 conversation | Finished: {count} conversations",
+      "STOPPED": "Stopped before the end: {done} of {total} conversations",
+      "STOPPED_COUNT": "Stopped before the end",
+      "CANCELLED": "Cancelled: {done} of {total} conversations",
+      "FAILED": "{count} with an error",
+      "PERCENT": "{value}%",
+      "DISMISS": "Close: {name}",
+      "LINKS": {
+        "PENDING": "See pending items",
+        "SUGGESTIONS": "See suggestions",
+        "AUDIT": "See ratings",
+        "DETAILS": "See details"
+      }
+    },
     "SUMMARY": {
       "TITLE": "Overview",
       "SHOW": "Show overview",

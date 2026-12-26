@@ -33,6 +33,7 @@ import InboxBulkBar from './components/InboxBulkBar.vue';
 import InboxWebmailLink from './components/InboxWebmailLink.vue';
 import InboxSummaryPanel from './components/InboxSummaryPanel.vue';
 import InboxWelcome from './components/InboxWelcome.vue';
+import InboxBackgroundWork from './components/InboxBackgroundWork.vue';
 import { WEBMAIL_ROUTES } from 'dashboard/routes/dashboard/webmail/helpers/folders';
 import IntersectionObserver from 'dashboard/components/IntersectionObserver.vue';
 import CmdBarConversationSnooze from 'dashboard/routes/dashboard/commands/CmdBarConversationSnooze.vue';
@@ -669,6 +670,7 @@ onUnmounted(() => {
         @keydown="onListKeydown"
       >
         <InboxWelcome />
+        <InboxBackgroundWork />
         <InboxSummaryPanel
           :collapsed="isSummaryCollapsed"
           :view="view"
