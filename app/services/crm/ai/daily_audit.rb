@@ -212,11 +212,18 @@ class Crm::Ai::DailyAudit
   def store(subject, result)
     answer = result.ok? ? prompt.parse(result.content) : nil
     score = answer && prompt.weighted(answer[:scores])
-    return save(subject, status: 'error').tap { @run&.add_detail(:errors) } if score.nil?
+    return save_error(subject) if score.nil?
 
-    save(subject, status: 'rated', score: score, **answer.slice(:scores, :summary, :improvement, :excerpt))
+    kept = save(subject, status: 'rated', score: score, **answer.slice(:scores, :summary, :improvement, :excerpt))
+    return save_error(subject) if kept == false
+
     @run&.add_detail(subject.channel == 'call' ? :calls : :conversations)
     suggest_rule(subject, answer[:rule])
+  end
+
+  def save_error(subject)
+    save(subject, status: 'error')
+    @run&.add_detail(:errors)
   end
 
   def suggest_rule(subject, rule)
@@ -236,7 +243,8 @@ class Crm::Ai::DailyAudit
   end
 
   # A new review, or a new rating of a review marked to be rated again. A
-  # failed new rating keeps the old one (and its mark).
+  # failed new rating keeps the old one (and its mark). false: the review is not
+  # valid, an error of this conversation only (the reading goes on with the next one).
   def save(subject, status:, **attributes)
     review = CrmAiAuditReview.find_or_initialize_by(account_id: @account.id, report_date: @date, subject: subject.record)
     return if review.persisted? && (review.reaudit_requested_at.nil? || status == 'error')
@@ -247,5 +255,8 @@ class Crm::Ai::DailyAudit
     @saved += 1
   rescue ActiveRecord::RecordNotUnique
     nil
+  rescue ActiveRecord::RecordInvalid => e
+    Rails.logger.error("[Crm::Ai::DailyAudit] account #{@account.id}, #{subject.record.class.name} #{subject.record.id}: #{e.message}")
+    false
   end
 end

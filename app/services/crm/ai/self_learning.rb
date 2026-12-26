@@ -255,8 +255,7 @@ class Crm::Ai::SelfLearning
       next false if title_taken?(item[:title])
 
       known_titles << item[:title]
-      @run&.add_detail(:knowledge)
-      CrmKnowledgeSuggestion.create!(account: @account, source_conversation: conversation, **item)
+      suggest(conversation, 'knowledge', **item)
     end
   end
 
@@ -267,9 +266,7 @@ class Crm::Ai::SelfLearning
       next false if @known_memories.any? { |known| known.casecmp?(memory) }
 
       @known_memories << memory
-      @run&.add_detail(:contact_memory)
-      CrmKnowledgeSuggestion.create!(account: @account, kind: 'contact_memory', contact: conversation.contact,
-                                     source_conversation: conversation, content: memory)
+      suggest(conversation, 'contact_memory', contact: conversation.contact, content: memory)
     end
   end
 end
