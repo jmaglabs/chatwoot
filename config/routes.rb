@@ -478,6 +478,7 @@ Rails.application.routes.draw do
             resources :requests, only: [:index, :create, :update]
             resources :anonymizations, only: [:index]
           end
+          resources :background_works, only: [:index]
           resources :data_exports, only: [:index, :show, :create] do
             post :preview, on: :collection
             post :retry, on: :member
