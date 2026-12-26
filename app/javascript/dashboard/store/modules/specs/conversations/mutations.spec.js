@@ -1,6 +1,8 @@
 import { describe } from 'vitest';
+import { createStore } from 'vuex';
+import { getLastMessage } from 'dashboard/helper/conversationHelper';
 import types from '../../../mutation-types';
-import { mutations } from '../../conversations';
+import conversations, { mutations } from '../../conversations';
 
 vi.mock('shared/helpers/mitt', () => ({
   emitter: {
@@ -311,6 +313,98 @@ describe('#mutations', () => {
         },
       ]);
       expect(emitter.emit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('#updateMessage on the conversation card', () => {
+    const latest = {
+      id: 20,
+      conversation_id: 1,
+      content: 'Latest',
+      message_type: 0,
+      created_at: 200,
+    };
+    const buildStore = conversation =>
+      createStore({
+        modules: {
+          conversations: {
+            ...conversations,
+            state: {
+              allConversations: [
+                { id: 1, timestamp: 200, unread_count: 2, ...conversation },
+              ],
+              selectedChatId: 1,
+            },
+          },
+        },
+      });
+    const getChat = store => store.state.conversations.allConversations[0];
+
+    beforeEach(() => emitter.emit.mockClear());
+
+    it('ignores an old message that is not loaded', () => {
+      const store = buildStore({ messages: [latest] });
+      store.dispatch('updateMessage', {
+        id: 5,
+        conversation_id: 1,
+        content: 'Old',
+        message_type: 1,
+        status: 'read',
+        created_at: 50,
+        conversation: { unread_count: 0 },
+      });
+
+      expect(getChat(store).messages).toEqual([latest]);
+      expect(getLastMessage(getChat(store)).content).toBe('Latest');
+      expect(getChat(store).timestamp).toBe(200);
+      expect(getChat(store).unread_count).toBe(2);
+      expect(emitter.emit).not.toHaveBeenCalled();
+    });
+
+    it('updates a loaded message in place', () => {
+      const old = { ...latest, id: 5, content: 'Old', created_at: 50 };
+      const store = buildStore({ messages: [old, latest] });
+      store.dispatch('updateMessage', { ...old, content: 'Edited' });
+
+      expect(getChat(store).messages.map(({ content }) => content)).toEqual([
+        'Edited',
+        'Latest',
+      ]);
+      expect(getChat(store).timestamp).toBe(200);
+    });
+
+    it('updates the card text when an activity message hides the last message', () => {
+      const activity = { id: 21, message_type: 2, created_at: 210 };
+      const store = buildStore({
+        messages: [activity],
+        last_non_activity_message: latest,
+      });
+      store.dispatch('updateMessage', { ...latest, content: 'Edited' });
+
+      expect(getChat(store).messages).toEqual([activity]);
+      expect(getLastMessage(getChat(store)).content).toBe('Edited');
+      expect(getChat(store).timestamp).toBe(200);
+    });
+
+    it('still shows a new message', () => {
+      const store = buildStore({ messages: [latest] });
+      store.dispatch('addMessage', {
+        ...latest,
+        id: 30,
+        content: 'New',
+        message_type: 1,
+        created_at: 300,
+      });
+
+      expect(getLastMessage(getChat(store)).content).toBe('New');
+      expect(getChat(store).timestamp).toBe(300);
+    });
+
+    it('does nothing when the conversation is not loaded', () => {
+      const store = buildStore({ messages: [latest] });
+      store.dispatch('updateMessage', { ...latest, conversation_id: 99 });
+
+      expect(getChat(store).messages).toEqual([latest]);
     });
   });
 
