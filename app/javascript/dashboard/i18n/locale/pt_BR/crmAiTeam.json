@@ -274,6 +274,7 @@
       "RUNNING_ALREADY": "Já há uma leitura em andamento. Espere ela terminar.",
       "RUNNING_DAILY": "A rodada diária está lendo conversas agora. Espere ela terminar.",
       "NOTHING_NEW": "Nenhuma conversa com resposta da equipe mudou desde a última leitura, neste período e nestas caixas.",
+      "NOTHING_TO_EVALUATE": "Nenhuma conversa para avaliar, neste período e nestas caixas.",
       "OFF": "Aprender está desligado. Ligue na aba Geral e salve.",
       "BLOCKED": {
         "BUDGET": "O limite mensal de IA acabou. Aumente em Uso e auditoria da IA ou espere o próximo mês.",

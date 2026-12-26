@@ -185,7 +185,11 @@ const readingLine = computed(() => {
   if (data?.running) line.problem = t('CRM_AI_TEAM.CURATOR.RUNNING_ALREADY');
   else if (only.value === 'evaluate' && data?.audit_enabled === false)
     line.problem = t('CRM_AI_TEAM.CURATOR.EVALUATE_OFF');
-  else if (data && !count) line.problem = t('CRM_AI_TEAM.CURATOR.NOTHING_NEW');
+  else if (data && !count)
+    line.problem =
+      only.value === 'evaluate'
+        ? t('CRM_AI_TEAM.CURATOR.NOTHING_TO_EVALUATE')
+        : t('CRM_AI_TEAM.CURATOR.NOTHING_NEW');
   return line;
 });
 const pendingLine = computed(() => {
@@ -317,6 +321,14 @@ watch([statuses, again], () => changed(['pending'], TYPING_MS));
 watch(model, () => {
   confirming.value = false;
 });
+// A reading that ends (or starts) meanwhile changes what the yes would start:
+// the person has to ask again.
+watch(
+  () => toStart.value.map(line => line.key).join(),
+  () => {
+    if (!isStarting.value) confirming.value = false;
+  }
+);
 
 const ERRORS = {
   off: 'CRM_AI_TEAM.CURATOR.OFF',
@@ -551,7 +563,7 @@ onBeforeUnmount(stopTyping);
             type="date"
             :max="to || today()"
             :class="FIELD_CLASS"
-            class="!mb-0"
+            class="!mb-0 dark:[color-scheme:dark]"
             data-testid="ai-team-curator-from"
             :disabled="isStarting"
           />
@@ -564,7 +576,7 @@ onBeforeUnmount(stopTyping);
             :min="from || undefined"
             :max="today()"
             :class="FIELD_CLASS"
-            class="!mb-0"
+            class="!mb-0 dark:[color-scheme:dark]"
             data-testid="ai-team-curator-to"
             :disabled="isStarting"
           />

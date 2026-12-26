@@ -274,6 +274,7 @@
       "RUNNING_ALREADY": "A reading is already running. Wait for it to finish.",
       "RUNNING_DAILY": "The daily round is reading conversations now. Wait for it to finish.",
       "NOTHING_NEW": "No conversation with a team reply changed since the last reading, in this period and these inboxes.",
+      "NOTHING_TO_EVALUATE": "No conversation left to rate, in this period and these inboxes.",
       "OFF": "Learn is off. Turn it on in the General tab and save.",
       "BLOCKED": {
         "BUDGET": "The monthly AI limit ran out. Raise it in AI usage and audit or wait for next month.",
