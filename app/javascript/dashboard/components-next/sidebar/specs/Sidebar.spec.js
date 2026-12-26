@@ -271,6 +271,7 @@ describe('Sidebar sections', () => {
     expect(itemsOf(wrapper, 'ai')).toEqual([
       'CRM AI Team',
       'CRM AI Agents',
+      'CRM AI Knowledge',
       'CRM AI Routers',
       'CRM Chatbots',
       'See all ai',
@@ -306,24 +307,38 @@ describe('Sidebar sections', () => {
 
   it('lights up the right AI item on each AI screen', async () => {
     const wrapper = await mountSidebar();
-    const ai = ['CRM AI Agents', 'CRM AI Routers'].map(name =>
-      groupNamed(wrapper, name)
+    const ai = ['CRM AI Agents', 'CRM AI Knowledge', 'CRM AI Routers'].map(
+      name => groupNamed(wrapper, name)
     );
     expect(ai.map(item => item.props('activeOn'))).toEqual([
       ['crm_ai_agents_index', 'crm_ai_agents_new', 'crm_ai_agents_edit'],
+      ['crm_ai_knowledge', 'crm_ai_memory'],
       ['crm_ai_routers_index', 'crm_ai_routers_new', 'crm_ai_routers_edit'],
     ]);
-    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(2);
+    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(3);
     const seeAll = groupNamed(wrapper, 'See all ai').props('activeOn');
     expect(seeAll).not.toContain('crm_ai_agents_index');
     expect(seeAll).not.toContain('crm_ai_routers_index');
+    expect(seeAll).not.toContain('crm_ai_knowledge');
+    expect(seeAll).not.toContain('crm_ai_memory');
   });
 
-  it('keeps tools, knowledge, usage and AI settings only on "Ver tudo em IA"', async () => {
+  it('opens the AI knowledge right after the agents, with its own icon', async () => {
+    const wrapper = await mountSidebar();
+    const knowledge = groupNamed(wrapper, 'CRM AI Knowledge');
+    expect(knowledge.props('to')).toMatchObject({ name: 'crm_ai_knowledge' });
+    expect(knowledge.props('label')).toBe('CRM_AI_KNOWLEDGE.PAGE_TITLE');
+    expect(knowledge.props('icon')).not.toBe(
+      groupNamed(wrapper, 'Portals').props('icon')
+    );
+    // Its card stays on "Ver tudo em IA".
+    expect(hubRouteNames('ai')).toContain('crm_ai_knowledge');
+  });
+
+  it('keeps tools, usage and AI settings only on "Ver tudo em IA"', async () => {
     const wrapper = await mountSidebar();
     [
       'CRM AI Tools',
-      'CRM AI Knowledge',
       'CRM AI Activity',
       'CRM AI Settings',
       'CRM AI Memory',
@@ -338,8 +353,6 @@ describe('Sidebar sections', () => {
         'crm_ai_tools_index',
         'crm_ai_tools_new',
         'crm_ai_tools_edit',
-        'crm_ai_knowledge',
-        'crm_ai_memory',
         'crm_ai_activity',
         'crm_ai_runs',
         'crm_ai_usage',
