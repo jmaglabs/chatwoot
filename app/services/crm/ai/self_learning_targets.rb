@@ -80,7 +80,10 @@ class Crm::Ai::SelfLearningTargets
     scope.exists?(id: conversation_id)
   end
 
-  private
+  # The same conversations, at most so many of them.
+  def within(limit)
+    self.class.new(@account, range: @range, inbox_id: @inbox_ids, limit: limit)
+  end
 
   def scope
     rows = @account.conversations.where(group_chat: false)
@@ -89,6 +92,8 @@ class Crm::Ai::SelfLearningTargets
     rows = rows.where(inbox_id: @inbox_ids) if @inbox_ids.any?
     rows.where.not(read_since_last_activity.arel.exists).where.not(suggested_since_last_activity.arel.exists)
   end
+
+  private
 
   def read_since_last_activity
     CrmAiLearningRead.where('crm_ai_learning_reads.conversation_id = conversations.id')

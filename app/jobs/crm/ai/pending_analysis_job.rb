@@ -4,7 +4,8 @@
 # provider that asks to slow down (rate_limited) gets a longer pause and the
 # conversation is read again later. Stops when nothing is left, when the run
 # was cancelled, or when the AI is blocked for the account (AI off, monthly
-# limit, no key, or a key the provider refuses): then what is still queued is left as it was.
+# limit, no key, or a key the provider refuses) or the run reached its ceiling: then what is
+# still queued is left as it was.
 #
 #   Crm::Ai::PendingAnalysisJob.perform_later(run.id, 'anthropic', 'claude-haiku-4-5', admin.id)
 class Crm::Ai::PendingAnalysisJob < ApplicationJob
@@ -59,6 +60,8 @@ class Crm::Ai::PendingAnalysisJob < ApplicationJob
 
   # nil, [:blocked, reason] (stop the run) or [:slow_down].
   def analyse_one(run, row, choice, user, counts)
+    return [:blocked, 'cost_cap'] if over_cap?(run)
+
     result = Crm::Ai::PendingAnalysis.new(row.conversation, provider: choice, user: user).perform
     return [:blocked, result.blocked_reason.to_s] if result.blocked?
 
@@ -75,6 +78,11 @@ class Crm::Ai::PendingAnalysisJob < ApplicationJob
     counts['processed'] += 1
     counts[result.ok? && row.reload.error_code.nil? ? 'analysed' : 'failed'] += 1
     nil
+  end
+
+  def over_cap?(run)
+    cap = run.details['cap_cents'].to_f
+    cap.positive? && run.usages.sum(:cost_cents).to_f >= cap
   end
 
   def with_run(run)

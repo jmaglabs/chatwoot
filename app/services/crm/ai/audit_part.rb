@@ -43,19 +43,23 @@ class Crm::Ai::AuditPart
     nil
   end
 
-  def keep(target, result, run: nil)
-    Crm::Ai::DailyAudit.new(@account, date: target.date, now: @now).keep(target.subject, result, run: run)
+  # limit: the most tokens the answer could have.
+  def keep(target, result, run: nil, limit: Crm::Ai::CuratorAuditPrompt::MAX_TOKENS)
+    Crm::Ai::DailyAudit.new(@account, date: target.date, now: @now).keep(target.subject, result, run: run, limit: limit)
   end
 
-  # A reading of a period that only rates: the call of the daily audit, for this conversation.
+  # A reading of a period that only rates: the call of the daily audit, for this
+  # conversation, that may also find what is left to do in it (Crm::Ai::PendingPart).
   def rate(conversation, run: nil)
     outcome = Crm::Ai::SelfLearning::Outcome
     target = self.for(conversation, run: run)
     return outcome.new(:skipped, 0, nil) if target.nil?
 
-    result, suggested = Crm::Ai::DailyAudit.new(@account, date: target.date, now: @now).rate_one(target.subject, run: run)
+    pending = Crm::Ai::PendingPart.for(run, conversation, agent: target.subject.crm_ai_agent)
+    result, suggested = Crm::Ai::DailyAudit.new(@account, date: target.date, now: @now).rate_one(target.subject, run: run, pending: pending)
     return outcome.new(:stop, 0, result.problem) if result.stops_reading?(@account)
 
+    pending&.keep(result)
     outcome.new(result.ok? ? :ok : :skipped, suggested, result.problem)
   end
 

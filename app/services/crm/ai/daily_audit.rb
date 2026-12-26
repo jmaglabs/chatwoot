@@ -65,20 +65,21 @@ class Crm::Ai::DailyAudit
   # Saves the rating of a reading of the Curador that also rated
   # (Crm::Ai::AuditPart): the review and, for a mistake of an AI agent, its
   # instruction suggestion. Returns the suggestions created (0 or 1).
-  def keep(subject, result, run: nil)
+  def keep(subject, result, run: nil, limit: Crm::Ai::CuratorAuditPrompt::MAX_TOKENS)
     @run = run
     @saved = @suggested = 0
-    store(subject, result, Crm::Ai::CuratorAuditPrompt::MAX_TOKENS) if result.ok?
+    store(subject, result, limit) if result.ok?
     @suggested
   end
 
-  # Rates one conversation in a call that only rates (Crm::Ai::AuditPart#rate).
+  # Rates one conversation in a call that does not learn (Crm::Ai::AuditPart#rate);
+  # pending: the Crm::Ai::PendingPart the same call also answers.
   # Returns the result and the suggestions created (0 or 1).
-  def rate_one(subject, run: nil)
+  def rate_one(subject, run: nil, pending: nil)
     @run = run
     @saved = @suggested = 0
-    result = ask(subject, nil)
-    store(subject, result, MAX_TOKENS) unless result.blocked? || result.stops_reading?(@account)
+    result = ask(subject, nil, pending)
+    store(subject, result, max_tokens(nil, pending)) unless result.blocked? || result.stops_reading?(@account)
     [result, @suggested]
   end
 
@@ -205,16 +206,21 @@ class Crm::Ai::DailyAudit
     @limit = @only ? @only.size : Crm::Ai::DailyLimit.new(@account, run: @run).left
   end
 
-  def ask(subject, learning)
-    system = learning ? Crm::Ai::CuratorAuditPrompt.new(learning: learning, audit: prompt).text(subject) : prompt.system(subject)
+  def ask(subject, learning, pending = nil)
     Crm::Ai::Client.new(account: @account, feature: FEATURE, source: subject.record, conversation: subject.conversation,
                         agent: subject.crm_ai_agent)
-                   .chat(prompt: prompt.prompt(subject), system: system, temperature: TEMPERATURE,
-                         max_tokens: max_tokens(learning))
+                   .chat(prompt: pending ? pending.transcript : prompt.prompt(subject), system: system(subject, learning, pending),
+                         temperature: TEMPERATURE, max_tokens: max_tokens(learning, pending))
   end
 
-  def max_tokens(learning)
-    learning ? Crm::Ai::CuratorAuditPrompt::MAX_TOKENS : MAX_TOKENS
+  def system(subject, learning, pending)
+    return prompt.system(subject) unless learning || pending
+
+    Crm::Ai::CuratorAuditPrompt.new(learning: learning, audit: prompt, pending: pending&.analysis).text(subject)
+  end
+
+  def max_tokens(learning, pending = nil)
+    (learning ? Crm::Ai::CuratorAuditPrompt::MAX_TOKENS : MAX_TOKENS) + (pending ? Crm::Ai::PendingPart::MAX_TOKENS : 0)
   end
 
   def learner

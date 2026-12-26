@@ -1364,11 +1364,13 @@ en:
           budget: 'I read nothing: the monthly AI limit of this account is used up.'
           'off': 'I read nothing: the Curator, auditor and trainer (Learn part) or the AI of the account was turned off.'
           cost_cap: 'I read nothing: the cost reached the ceiling before the first conversation was done.'
+          cancelled: 'I read nothing: the reading was cancelled.'
           nothing_new: 'I read nothing: the conversations were already read or had no text.'
           blocked: 'I read nothing: the AI of this account could not be used now (off or without a key).'
       stopped:
         budget: 'I stopped before the end: the monthly AI limit is used up.'
         cost_cap: 'I stopped before the end: the cost reached the ceiling of %{cap}, 30% above the estimate. Ask again to read the rest.'
+        cancelled: 'I stopped before the end: the reading was cancelled. Ask again to read the rest.'
         'off': 'I stopped before the end: the Learn part was turned off.'
         blocked: 'I stopped before the end: the AI of the account could no longer be used.'
         unauthorized: 'I stopped before the end: the AI provider refused the key of this account. Add a valid key in Settings > Integrations and then ask again.'

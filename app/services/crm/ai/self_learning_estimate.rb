@@ -18,9 +18,10 @@ class Crm::Ai::SelfLearningEstimate
     @sample = sample || Crm::Ai::ReadingSample.new(Conversation.none)
   end
 
-  def payload(count)
+  # extra_cents: what the same request also spends, besides reading count conversations.
+  def payload(count, extra_cents: 0)
     per_conversation = per_conversation_cents(count)
-    total = (per_conversation * count).round(4)
+    total = ((per_conversation * count) + extra_cents).round(4)
     remaining = Crm::Ai::Budget.new(@account).remaining_cents&.to_f
     { count: count, per_conversation_cents: per_conversation.round(4),
       total_cents: total, cap_cents: (total * CAP).round(4), remaining_cents: remaining, confirm_cents: confirm_cents,

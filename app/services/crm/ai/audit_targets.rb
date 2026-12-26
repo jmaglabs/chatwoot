@@ -10,11 +10,11 @@ class Crm::Ai::AuditTargets < Crm::Ai::SelfLearningTargets
     @no_customer ||= Crm::Ai::CustomerSpeech.without(unrated).count
   end
 
-  private
-
   def scope
     Crm::Ai::CustomerSpeech.with(unrated)
   end
+
+  private
 
   def unrated
     rows = @account.conversations.where(group_chat: false)

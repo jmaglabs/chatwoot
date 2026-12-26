@@ -17,7 +17,7 @@ import {
 } from '../../attendance/pendingAnalysis';
 import PendingAnalysisProgress from '../../attendance/PendingAnalysisProgress.vue';
 import { useReadingEstimate } from '../composables/useReadingEstimate';
-import { apiError } from '../helpers';
+import { apiError, workLabel } from '../helpers';
 import AiTeamCuratorPendingOptions from './AiTeamCuratorPendingOptions.vue';
 import AiTeamCuratorReadingStatus from './AiTeamCuratorReadingStatus.vue';
 
@@ -27,11 +27,11 @@ import AiTeamCuratorReadingStatus from './AiTeamCuratorReadingStatus.vue';
 // daily round, up to the one limit of conversations of the dialog (limit, as the
 // form has it now; null: all of them).
 //
-// Learning and rating are one reading of each conversation (knowledge_learning).
-// Looking for what is left is another one, of other conversations and with its
-// own AI (conversation_analyses): with both chosen, the cost shown is the sum of
-// the two, and the person confirms it once. Each reading runs in the background,
-// with its own progress here; one that is running does not hold the other.
+// All that is chosen is one reading of each conversation, with one cost to confirm
+// and one progress (knowledge_learning). What it cannot do in the same call (with
+// nothing to learn or rate, or with another AI) goes on by itself when it ends, in
+// the same cost. Only looking for what is left is a reading of its own
+// (conversation_analyses), with its own progress here.
 const props = defineProps({
   // Aprender and Avaliar as saved: the parts a reading can do.
   enabled: { type: Boolean, default: false },
@@ -127,10 +127,25 @@ const common = () => ({
   // Blank reads them all; without it the API would use the saved limit.
   max: props.limit ?? '',
 });
+const [LOOKUP, READING] = ['pending', 'reading'];
+// Looks for what is left in the same reading that learns or rates.
+const joint = computed(() => readingOn.value && pending.value);
+const jointParams = () => {
+  // Blank until the first answer brings the choices: then, the default one.
+  const [provider, name] = model.value.split('|');
+  return {
+    pending: true,
+    statuses: statuses.value,
+    again: again.value,
+    provider: provider || undefined,
+    model: name,
+  };
+};
 const readingParams = () => ({
   ...common(),
   inbox_ids: someInboxes.value ? inboxIds.value : undefined,
   only: only.value,
+  ...(joint.value ? jointParams() : {}),
 });
 const pendingFilters = () => ({
   ...common(),
@@ -147,7 +162,12 @@ const lookup = useReadingEstimate(() =>
   CrmConversationAnalysesAPI.estimate(pendingFilters())
 );
 
-const models = computed(() => lookup.data.value?.options || []);
+const models = computed(
+  () =>
+    (joint.value
+      ? reading.data.value?.pending?.options
+      : lookup.data.value?.options) || []
+);
 const chosenModel = computed(
   () =>
     models.value.find(option => optionKey(option) === model.value) ||
@@ -156,7 +176,7 @@ const chosenModel = computed(
     null
 );
 watch(models, () => {
-  model.value = optionKey(chosenModel.value);
+  if (chosenModel.value) model.value = optionKey(chosenModel.value);
 });
 
 const noCustomerText = count => {
@@ -167,14 +187,33 @@ const noCustomerText = count => {
     : t('CRM_AI_TEAM.CURATOR.NO_CUSTOMER_ONLY_LEARN', values, count);
 };
 
-// One line of the estimate for each reading chosen: how many of the period it
-// reads (count of total), what it costs and why it cannot start, if so.
+// What the reading does, all of it in one line.
+const work = computed(() =>
+  workLabel(t, { only: only.value, pending: joint.value })
+);
+// One reading pays each conversation once; apart: how many need a call of their own.
+const sharedText = apart =>
+  apart
+    ? t(
+        'CRM_AI_TEAM.CURATOR.PENDING_READING.APART',
+        { count: number(apart) },
+        apart
+      )
+    : t('CRM_AI_TEAM.CURATOR.PENDING_READING.ONE_READING');
+const nothingText = () => {
+  if (joint.value) return t('CRM_AI_TEAM.CURATOR.PENDING_READING.NOTHING');
+  return only.value === 'evaluate'
+    ? t('CRM_AI_TEAM.CURATOR.NOTHING_TO_EVALUATE')
+    : t('CRM_AI_TEAM.CURATOR.NOTHING_NEW');
+};
+// The estimate of a reading: how many of the period it reads (count of total),
+// what it costs and why it cannot start, if so.
 const readingLine = computed(() => {
   const data = reading.data.value;
   const count = Number(data?.count || 0);
   const line = {
-    key: 'reading',
-    label: t('CRM_AI_TEAM.CURATOR.LEARN_AND_EVALUATE'),
+    key: READING,
+    label: work.value,
     source: reading,
     count,
     total: Number(data?.available || 0) || count,
@@ -184,29 +223,27 @@ const readingLine = computed(() => {
     extra: noCustomerText(Number(data?.no_customer || 0)),
     problem: '',
   };
-  if (only.value === 'learn') line.label = t('CRM_AI_TEAM.CURATOR.LEARN');
-  if (only.value === 'evaluate') line.label = t('CRM_AI_TEAM.CURATOR.EVALUATE');
   if (line.total > count)
     line.note = t(
       'CRM_AI_TEAM.CURATOR.WILL_READ',
       { count: number(count) },
       count
     );
-  if (data?.running) line.problem = t('CRM_AI_TEAM.CURATOR.RUNNING_ALREADY');
+  if (joint.value && count) line.shared = sharedText(data?.pending?.apart);
+  if (data?.running || data?.pending?.running)
+    line.problem = t('CRM_AI_TEAM.CURATOR.RUNNING_ALREADY');
   else if (only.value === 'evaluate' && data?.audit_enabled === false)
     line.problem = t('CRM_AI_TEAM.CURATOR.EVALUATE_OFF');
-  else if (data && !count)
-    line.problem =
-      only.value === 'evaluate'
-        ? t('CRM_AI_TEAM.CURATOR.NOTHING_TO_EVALUATE')
-        : t('CRM_AI_TEAM.CURATOR.NOTHING_NEW');
+  else if (data && !count) line.problem = nothingText();
+  else if (joint.value && data && !models.value.length)
+    line.problem = errorText(t, 'no_model');
   return line;
 });
 const pendingLine = computed(() => {
   const data = lookup.data.value;
   const count = Number(data?.queued || 0);
   const line = {
-    key: 'pending',
+    key: LOOKUP,
     label: t('CRM_AI_TEAM.CURATOR.PENDING_READING.TITLE'),
     source: lookup,
     count,
@@ -229,27 +266,16 @@ const pendingLine = computed(() => {
   else if (data && !chosenModel.value) line.problem = errorText(t, 'no_model');
   return line;
 });
-const lines = computed(() => [
-  ...(readingOn.value ? [readingLine.value] : []),
-  ...(pending.value ? [pendingLine.value] : []),
-]);
-const isLoading = computed(() =>
-  lines.value.some(line => line.source.isLoading.value)
-);
-const failedLines = computed(() =>
-  lines.value.filter(line => line.source.error.value)
-);
-const isCounted = computed(
-  () =>
-    lines.value.length > 0 && lines.value.every(line => line.source.data.value)
-);
-// What "Analisar" starts: the others have nothing to read or are running.
-const toStart = computed(() =>
-  isCounted.value ? lines.value.filter(line => !line.problem) : []
-);
-const totalCents = computed(() =>
-  toStart.value.reduce((sum, line) => sum + line.cents, 0)
-);
+// The one that "Analisar" would start (null: nothing is checked).
+const line = computed(() => {
+  if (readingOn.value) return readingLine.value;
+  return pending.value ? pendingLine.value : null;
+});
+const isLoading = computed(() => Boolean(line.value?.source.isLoading.value));
+const hasFailed = computed(() => Boolean(line.value?.source.error.value));
+const estimate = computed(() => line.value?.source.data.value || null);
+// It has something to read, and nothing holds it.
+const isReady = computed(() => Boolean(estimate.value) && !line.value.problem);
 
 const readingRuns = computed(() => Boolean(reading.data.value?.running));
 
@@ -260,39 +286,42 @@ const BLOCKED = {
   provider_missing: 'CRM_AI_TEAM.CURATOR.BLOCKED.PROVIDER',
 };
 const blocked = computed(() => {
-  const line = lines.value.find(item => item.source.data.value?.blocked_reason);
-  if (!line) return '';
-  const code = line.source.data.value.blocked_reason;
+  const code = estimate.value?.blocked_reason;
   // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-  return t(BLOCKED[code] || 'CRM_AI_TEAM.CURATOR.BLOCKED.OTHER');
+  return code ? t(BLOCKED[code] || 'CRM_AI_TEAM.CURATOR.BLOCKED.OTHER') : '';
 });
 const remaining = computed(() => {
-  const line = lines.value.find(
-    item => typeof item.source.data.value?.remaining_cents === 'number'
-  );
-  return line ? line.source.data.value.remaining_cents : null;
+  const left = estimate.value?.remaining_cents;
+  return typeof left === 'number' ? left : null;
 });
 const overBudget = computed(
-  () => remaining.value !== null && totalCents.value > remaining.value
+  () => remaining.value !== null && line.value.cents > remaining.value
 );
 
 const canStart = computed(
   () =>
     !fieldsProblem.value &&
     !isLoading.value &&
-    !failedLines.value.length &&
+    !hasFailed.value &&
     !blocked.value &&
-    toStart.value.length > 0 &&
+    isReady.value &&
     !isStarting.value
 );
 
+let typing = null;
 // The reading is asked for even when it is not chosen: it tells what runs now
 // and how the last one ended.
 const loadReading = options => reading.load(options);
+const asksLookup = () => pending.value && !joint.value;
 const loadLookup = options =>
-  pending.value ? lookup.load(options) : lookup.stop();
+  asksLookup() ? lookup.load(options) : lookup.stop();
+// The analysis of what is left ended: another one can start.
+const reload = () => {
+  if (fieldsProblem.value || typing) return;
+  loadReading({ quiet: true });
+  loadLookup();
+};
 
-let typing = null;
 const stopTyping = () => {
   if (typing) clearTimeout(typing);
   typing = null;
@@ -300,7 +329,7 @@ const stopTyping = () => {
 // The fields changed: the numbers on the screen are no longer theirs. which:
 // the readings to count again; a change while others wait counts them all.
 let waiting = new Set();
-const LOADERS = { reading: loadReading, pending: loadLookup };
+const LOADERS = { [READING]: loadReading, [LOOKUP]: loadLookup };
 const changed = (which, wait = 0) => {
   stopTyping();
   confirming.value = false;
@@ -310,8 +339,8 @@ const changed = (which, wait = 0) => {
     lookup.stop();
     return;
   }
-  if (waiting.has('reading')) reading.wait();
-  if (waiting.has('pending') && pending.value) lookup.wait();
+  if (waiting.has(READING)) reading.wait();
+  if (waiting.has(LOOKUP) && asksLookup()) lookup.wait();
   const run = () => {
     const names = [...waiting];
     waiting = new Set();
@@ -320,25 +349,30 @@ const changed = (which, wait = 0) => {
   if (wait) typing = setTimeout(run, wait);
   else run();
 };
-const BOTH = ['reading', 'pending'];
+const BOTH = [READING, LOOKUP];
 watch([period, someInboxes], () => changed(BOTH));
 watch([from, to, inboxIds, () => props.limit, () => props.limitValid], () =>
   changed(BOTH, TYPING_MS)
 );
-watch([learnOn, evaluateOn], () => changed(['reading']));
-watch(pending, () => changed(['pending']));
-watch([statuses, again], () => changed(['pending'], TYPING_MS));
-watch(model, () => {
-  confirming.value = false;
-});
+watch([learnOn, evaluateOn], () => changed(BOTH));
+watch(pending, () => changed(readingOn.value ? BOTH : [LOOKUP]));
+// What only the search for what is left asks: it changes the reading that does it.
+const searchChanged = wait => changed([joint.value ? READING : LOOKUP], wait);
+watch([statuses, again], () => searchChanged(TYPING_MS));
+const pickModel = value => {
+  model.value = value;
+  if (joint.value) searchChanged();
+  else confirming.value = false;
+};
 // A reading that ends (or starts) meanwhile changes what the yes would start:
 // the person has to ask again.
-watch(
-  () => toStart.value.map(line => line.key).join(),
-  () => {
-    if (!isStarting.value) confirming.value = false;
-  }
-);
+watch(isReady, () => {
+  if (!isStarting.value) confirming.value = false;
+});
+// What the reading left to a call of its own started when it ended.
+watch(readingRuns, runs => {
+  if (!runs) pendingProgress.value?.refresh();
+});
 
 const ERRORS = {
   off: 'CRM_AI_TEAM.CURATOR.OFF',
@@ -356,43 +390,40 @@ const startReading = async () => {
     const { data } = await CrmKnowledgeLearningAPI.start({
       ...readingParams(),
       confirmed: true,
-      confirmed_cents: reading.data.value.total_cents,
+      confirmed_cents: estimate.value.total_cents,
     });
     emit('started', data);
     loadReading({ quiet: true });
+    // With nothing to learn or rate, only the search for what is left started.
+    if (joint.value) pendingProgress.value?.refresh();
     return data.queued;
   } catch (error) {
     const code = error?.response?.data?.error;
     // With a new cost the question stays open, now with the new amount.
     confirming.value = code === 'confirmation_required';
-    useAlert(
-      ERRORS[code]
-        ? // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-          t(ERRORS[code])
-        : apiError(error, t('CRM_AI_TEAM.GENERIC_ERROR'))
-    );
+    const text = ERRORS[code]
+      ? // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+        t(ERRORS[code])
+      : apiError(error, t('CRM_AI_TEAM.GENERIC_ERROR'));
+    useAlert(code === 'no_model' ? errorText(t, code) : text);
     if (error?.response?.data?.count !== undefined) {
       reading.data.value = error.response.data;
     }
     return null;
   }
 };
-const startLookup = async ({ option, afterReading }) => {
+const startLookup = async () => {
+  const { provider, model: name } = chosenModel.value;
   try {
     const { data } = await CrmConversationAnalysesAPI.analyzeMany(
       pendingFilters(),
-      { provider: option.provider, model: option.model }
+      { provider, model: name }
     );
     pendingProgress.value?.track(data.run);
     loadLookup({ quiet: true });
     return data.queued;
   } catch (error) {
-    const problem = requestErrorText(t, error);
-    useAlert(
-      afterReading
-        ? t('CRM_AI_TEAM.CURATOR.PENDING_READING.NOT_STARTED', { problem })
-        : problem
-    );
+    useAlert(requestErrorText(t, error));
     loadLookup();
     return null;
   }
@@ -405,29 +436,15 @@ const start = async () => {
     confirming.value = true;
     return;
   }
-  const names = toStart.value.map(line => line.key);
-  const option = chosenModel.value;
   isStarting.value = true;
   try {
-    let queued = 0;
-    // The one the API may refuse for its cost goes first: then nothing started.
-    if (names.includes('reading')) {
-      queued = await startReading();
-      if (queued === null) return;
-    }
+    const queued = await (line.value.key === READING
+      ? startReading()
+      : startLookup());
+    if (queued === null) return;
     confirming.value = false;
-    if (names.includes('pending')) {
-      const more = await startLookup({
-        option,
-        afterReading: names.includes('reading'),
-      });
-      if (more === null) return;
-      queued = names.includes('reading') ? null : more;
-    }
     useAlert(
-      queued === null
-        ? t('CRM_AI_TEAM.CURATOR.STARTED_BOTH')
-        : t('CRM_AI_TEAM.CURATOR.STARTED', { count: number(queued) }, queued)
+      t('CRM_AI_TEAM.CURATOR.STARTED', { count: number(queued) }, queued)
     );
   } finally {
     isStarting.value = false;
@@ -619,9 +636,10 @@ onBeforeUnmount(stopTyping);
       v-if="pending"
       v-model:statuses="statuses"
       v-model:again="again"
-      v-model:model="model"
+      :model="model"
       :options="models"
       :disabled="isStarting"
+      @update:model="pickModel"
     />
 
     <p
@@ -641,7 +659,7 @@ onBeforeUnmount(stopTyping);
       <Spinner :size="14" class="shrink-0" />
       {{ t('CRM_AI_TEAM.CURATOR.COUNTING') }}
     </p>
-    <div v-else-if="failedLines.length" class="flex flex-col items-start gap-2">
+    <div v-else-if="hasFailed" class="flex flex-col items-start gap-2">
       <p role="alert" class="m-0 text-sm break-words text-n-ruby-11">
         {{ t('CRM_AI_TEAM.CURATOR.LOAD_ERROR') }}
       </p>
@@ -650,17 +668,15 @@ onBeforeUnmount(stopTyping);
         variant="faded"
         size="sm"
         type="button"
-        @click="failedLines.forEach(line => line.source.load())"
+        @click="line.source.load()"
       />
     </div>
-    <template v-else-if="isCounted">
+    <template v-else-if="estimate">
       <div
         class="flex flex-col min-w-0 gap-2 p-3 rounded-lg bg-n-alpha-2"
         data-testid="ai-team-curator-estimate"
       >
         <div
-          v-for="line in lines"
-          :key="line.key"
           class="flex flex-wrap items-baseline justify-between min-w-0 gap-x-3 text-sm"
           :data-testid="`ai-team-curator-line-${line.key}`"
         >
@@ -692,19 +708,14 @@ onBeforeUnmount(stopTyping);
           >
             {{ line.extra }}
           </span>
-        </div>
-        <template v-if="toStart.length > 1">
-          <p
-            class="flex flex-wrap justify-between pt-2 m-0 text-sm font-medium border-t gap-x-3 border-n-weak text-n-slate-12"
-            data-testid="ai-team-curator-total"
+          <span
+            v-if="line.shared"
+            class="text-xs break-words basis-full text-n-slate-11"
+            data-testid="ai-team-curator-shared"
           >
-            <span>{{ t('CRM_AI_TEAM.CURATOR.TOTAL_COST') }}</span>
-            <span class="tabular-nums">{{ money(totalCents) }}</span>
-          </p>
-          <p class="m-0 text-xs break-words text-n-slate-11">
-            {{ t('CRM_AI_TEAM.CURATOR.TWO_READINGS') }}
-          </p>
-        </template>
+            {{ line.shared }}
+          </span>
+        </div>
       </div>
       <p
         v-if="blocked"
@@ -721,24 +732,22 @@ onBeforeUnmount(stopTyping);
         data-testid="ai-team-curator-confirm"
       >
         <p class="m-0 break-words">
-          {{ t('CRM_AI_TEAM.CURATOR.CONFIRM', { amount: money(totalCents) }) }}
+          {{ t('CRM_AI_TEAM.CURATOR.CONFIRM', { amount: money(line.cents) }) }}
         </p>
-        <ul class="m-0 ltr:pl-4 rtl:pr-4">
-          <li v-for="line in toStart" :key="line.key" class="break-words">
-            {{
-              line.key === 'reading'
-                ? t('CRM_AI_TEAM.CURATOR.CONFIRM_READING', {
-                    work: line.label,
-                    conversations: conversations(line.count),
-                    cap: money(reading.data.value.cap_cents),
-                  })
-                : t('CRM_AI_TEAM.CURATOR.CONFIRM_PENDING', {
-                    work: line.label,
-                    conversations: conversations(line.count),
-                  })
-            }}
-          </li>
-        </ul>
+        <p class="m-0 break-words">
+          {{
+            line.key === READING
+              ? t('CRM_AI_TEAM.CURATOR.CONFIRM_READING', {
+                  work: line.label,
+                  conversations: conversations(line.count),
+                  cap: money(estimate.cap_cents),
+                })
+              : t('CRM_AI_TEAM.CURATOR.CONFIRM_PENDING', {
+                  work: line.label,
+                  conversations: conversations(line.count),
+                })
+          }}
+        </p>
         <p v-if="overBudget" class="m-0 break-words">
           {{
             t('CRM_AI_TEAM.CURATOR.CONFIRM_BUDGET', { left: money(remaining) })
@@ -780,11 +789,12 @@ onBeforeUnmount(stopTyping);
     <PendingAnalysisProgress
       ref="pendingProgress"
       :title="t('CRM_AI_TEAM.CURATOR.PENDING_READING.TITLE')"
-      @finished="loadLookup()"
+      @finished="reload"
     />
     <AiTeamCuratorReadingStatus
       :running="readingRuns"
       :last-run="reading.data.value?.last_run || null"
+      @cancelled="loadReading({ quiet: true })"
     />
     <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       <router-link

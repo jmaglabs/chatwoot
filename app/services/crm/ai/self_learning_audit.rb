@@ -27,16 +27,22 @@ module Crm::Ai::SelfLearningAudit
 
   private
 
-  # Learning only, or learning and rating (the audit on and this conversation to rate).
+  # Learning only, or also rating (the audit on and this conversation to rate) and
+  # finding what is left to do (Crm::Ai::PendingPart).
   def call_options
-    if @audit_target.nil?
+    if @audit_target.nil? && @pending.nil?
       learning = Crm::Ai::SelfLearning
       return { system: prompt.text, temperature: learning::TEMPERATURE, max_tokens: learning::MAX_TOKENS }
     end
 
-    both = Crm::Ai::CuratorAuditPrompt
-    { system: both.new(learning: prompt, audit: audit.prompt).text(@audit_target.subject),
-      temperature: both::TEMPERATURE, max_tokens: both::MAX_TOKENS }
+    joint = Crm::Ai::CuratorAuditPrompt
+    parts = joint.new(learning: prompt, audit: @audit_target && audit.prompt, pending: @pending&.analysis)
+    { system: parts.text(@audit_target&.subject), temperature: joint::TEMPERATURE, max_tokens: max_tokens }
+  end
+
+  def max_tokens
+    limit = @audit_target ? Crm::Ai::CuratorAuditPrompt::MAX_TOKENS : Crm::Ai::SelfLearning::MAX_TOKENS
+    @pending ? limit + Crm::Ai::PendingPart::MAX_TOKENS : limit
   end
 
   def audit
@@ -46,7 +52,7 @@ module Crm::Ai::SelfLearningAudit
   # The rating of a call that also audited: the review and, for a mistake of an
   # AI agent, its instruction suggestion (counted with the suggestions).
   def rate(result)
-    @audit_target ? audit.keep(@audit_target, result, run: @run) : 0
+    @audit_target ? audit.keep(@audit_target, result, run: @run, limit: max_tokens) : 0
   end
 
   def prompt

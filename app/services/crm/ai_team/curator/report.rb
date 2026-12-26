@@ -71,20 +71,20 @@ class Crm::AiTeam::Curator::Report
     @run.status == 'skipped' || (@run.status == 'error' && refused.present?)
   end
 
-  # Why the reading stopped before the end: 'budget', 'cost_cap', 'off', 'blocked' or a refusal.
+  # Why the reading stopped before the end: 'budget', 'cost_cap', 'off', 'cancelled', 'blocked' or a refusal.
   def stopped
     return if headline_says_why?
 
     details = @run.details.to_h
     return unless details['stopped']
 
-    refused || %w[budget cost_cap off].find { |code| code == @run.stopped_code } || 'blocked'
+    refused || %w[budget cost_cap off cancelled].find { |code| code == @run.stopped_code } || 'blocked'
   end
 
   def skip_key
     case @run.skip_reason
     when 'over_budget', 'blocked_budget' then 'budget'
-    when 'off', 'cost_cap' then @run.skip_reason
+    when 'off', 'cost_cap', 'cancelled' then @run.skip_reason
     when 'nothing_new' then 'nothing_new'
     else 'blocked'
     end
