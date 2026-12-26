@@ -63,7 +63,8 @@ class Crm::Ai::AuditReport
     { conversations: rated.count { |review| review.channel == 'conversation' }, calls: calls.size,
       calls_rated: with_status(calls, 'rated'), no_transcript: with_status(calls, 'no_transcript'),
       missed_calls: missed.size, callbacks: missed.count { |review| review.call_data['callback'] },
-      errors: with_status(reviews, 'error') }
+      errors: with_status(reviews, 'error'), no_customer: with_status(reviews, 'no_customer'),
+      not_applicable: with_status(reviews, 'not_applicable') }
   end
 
   def with_status(list, status)
@@ -88,9 +89,14 @@ class Crm::Ai::AuditReport
   end
 
   def agent_rows
-    groups = reviews.reject { |review| review.status == 'error' }.group_by { |review| agent_key(review) }
+    groups = reviews.reject { |review| without_score?(review) }.group_by { |review| agent_key(review) }
     groups.delete(nil)
     groups.map { |key, list| agent_row(key, list) }.sort_by { |row| [row[:score] || 11, row[:name].to_s] }
+  end
+
+  # A failed rating, or a conversation without one; a call always counts for who took it.
+  def without_score?(review)
+    review.status == 'error' || (review.channel == 'conversation' && review.status != 'rated')
   end
 
   def agent_key(review)

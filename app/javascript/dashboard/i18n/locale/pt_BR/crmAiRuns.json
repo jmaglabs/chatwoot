@@ -456,6 +456,19 @@
       "OTHER": "Motivo: {reason}"
     },
     "FAILED_CALLS": "{n} chamadas com erro | {n} chamada com erro | {n} chamadas com erro",
+    "WITHOUT_SCORE": {
+      "LIST": "Sem nota: {list}",
+      "NO_CUSTOMER": "{n} sem fala do cliente",
+      "NOT_APPLICABLE": "{n} em que os critérios não se aplicam | {n} em que os critérios não se aplicam | {n} em que os critérios não se aplicam",
+      "ERRORS": "{n} com falha",
+      "TRUNCATED": "resposta cortada: {n}",
+      "NO_ANSWER": "sem resposta da IA: {n}",
+      "NOT_JSON": "resposta fora do formato: {n}",
+      "NO_SCORES": "resposta sem notas: {n}",
+      "OTHER_SCORES": "notas de outros critérios: {n}",
+      "NOT_SAVED": "nota não gravada: {n}",
+      "OTHER": "outro motivo: {n}"
+    },
     "WHEN": "{start} até {end}",
     "STARTED": "Começou {start}",
     "DURATION": {

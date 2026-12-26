@@ -65,7 +65,7 @@ class Crm::AiTeam::Agents::Curator
     problem = problem_reply
     return problem if problem
 
-    estimate = Crm::Ai::SelfLearningEstimate.new(@account).payload(targets.size)
+    estimate = Crm::Ai::SelfLearningEstimate.new(@account, sample: targets.sample).payload(targets.size)
     return proposal_reply(request, targets, estimate, where) if estimate[:needs_confirmation]
 
     start_reply(targets, estimate, where)

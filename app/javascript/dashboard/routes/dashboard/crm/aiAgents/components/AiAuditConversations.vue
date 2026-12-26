@@ -165,7 +165,17 @@ const dayText = day =>
 const AUDIT_STATUS = {
   no_transcript: () => t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.NO_TRANSCRIPT'),
   error: () => t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.ERROR'),
+  no_customer: () => t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.NO_CUSTOMER'),
+  not_applicable: () => t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.NOT_APPLICABLE'),
 };
+// Why there is no summary, when that is not a failure.
+const NO_SUMMARY = {
+  no_customer: () => t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.NO_CUSTOMER_HINT'),
+  not_applicable: () =>
+    t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.NOT_APPLICABLE_HINT'),
+};
+const noSummaryText = audit =>
+  NO_SUMMARY[audit.status]?.() || t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.EMPTY');
 
 const items = computed(() =>
   rows.value.map(row => ({
@@ -656,7 +666,7 @@ const configure = () => {
                 v-if="!item.row.audit.summary && !item.row.audit.improvement"
                 class="mb-0 break-words text-n-slate-11"
               >
-                {{ t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.EMPTY') }}
+                {{ noSummaryText(item.row.audit) }}
               </p>
               <RouterLink
                 :to="item.dayLink"
@@ -769,6 +779,19 @@ const configure = () => {
       >
         <p v-if="!blocker" class="mb-0 break-words text-n-slate-12">
           {{ costText }}
+        </p>
+        <p
+          v-if="!blocker && estimate.no_customer"
+          data-testid="audit-conversations-no-customer"
+          class="mb-0 break-words text-n-slate-11"
+        >
+          {{
+            t(
+              'CRM_AI_AUDIT.CONVERSATIONS.CONFIRM.NO_CUSTOMER',
+              { n: estimate.no_customer },
+              estimate.no_customer
+            )
+          }}
         </p>
         <p v-if="!blocker" class="mb-0 break-words text-n-slate-11">
           {{ t('CRM_AI_AUDIT.CONVERSATIONS.CONFIRM.BACKGROUND') }}

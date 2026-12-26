@@ -15,6 +15,7 @@ import {
   kindName,
   rowSummary,
   skipText,
+  withoutScoreText,
 } from '../backgroundRuns';
 
 // Execuções > Em segundo plano: AI work that is not a customer reply (daily
@@ -215,6 +216,7 @@ const items = computed(() =>
       when: whenText(row),
       numbers: numbersText(row),
       note: noteText(row),
+      withoutScore: withoutScoreText(t, row),
       link: linkOf(row),
       costs: showsCosts(row),
     };
@@ -379,6 +381,13 @@ const items = computed(() =>
           class="mb-0 text-sm break-words text-n-slate-12"
         >
           {{ item.note }}
+        </p>
+        <p
+          v-if="item.withoutScore"
+          data-testid="background-run-without-score"
+          class="mb-0 text-xs break-words text-n-slate-11"
+        >
+          {{ item.withoutScore }}
         </p>
         <div class="flex flex-wrap gap-x-4 gap-y-1">
           <RouterLink

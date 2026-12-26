@@ -45,6 +45,22 @@ RSpec.describe Crm::Ai::AuditPrompt do
     expect(prompt.parse({ scores: { '999' => 5 } }.to_json)).to be_nil
   end
 
+  it 'says why an answer has no score' do
+    nothing = criteria.to_h { |criterion| [criterion.id.to_s, nil] }
+
+    expect(prompt.problem({ scores: nothing }.to_json)).to eq(described_class::NOT_APPLICABLE)
+    expect(prompt.problem('not json')).to eq('not_json')
+    expect(prompt.problem({ scores: {} }.to_json)).to eq('no_scores')
+    expect(prompt.problem({ scores: { '999' => 5 } }.to_json)).to eq('other_scores')
+  end
+
+  it 'asks for texts shorter than what it keeps' do
+    texts = { summary: 's' * described_class::SUMMARY_CHARS, improvement: 'i' * described_class::IMPROVEMENT_CHARS }
+
+    expect(prompt.system(subject_row)).to include('up to 200 characters', 'up to 250 characters', 'up to 150 characters')
+    expect(prompt.parse(answer(**texts))).to include(texts)
+  end
+
   it 'adds the instructions of the Auditor before the safety rules' do
     text = described_class.new(criteria, instructions: "## Extra instructions\nSeja rigoroso com o tempo de resposta.").system(subject_row)
 

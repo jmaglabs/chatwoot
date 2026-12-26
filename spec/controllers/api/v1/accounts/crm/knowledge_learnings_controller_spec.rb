@@ -82,11 +82,22 @@ RSpec.describe 'CRM knowledge learning API', type: :request do
     conversation.messages.update_all(created_at: 1.day.ago) # rubocop:disable Rails/SkipsModelValidations
     setting.update!(self_learning_enabled: false)
 
-    expect(estimate).to include('audits' => true, 'total_cents' => 1.0)
+    expect(estimate).to include('audits' => true, 'total_cents' => 0.5) # one call for both
     expect(estimate(only: 'learn')).to include('audits' => false, 'total_cents' => 0.5)
     expect(estimate(only: 'evaluate')).to include('count' => 1, 'audit_enabled' => true, 'enabled' => false, 'total_cents' => 0.5)
     expect(start(only: 'evaluate')).to include('queued' => 1)
     expect(CrmAiBackgroundRun.last.details).to include('only' => 'evaluate')
+  end
+
+  it 'says how many get no rating because the customer never wrote' do
+    CrmAiAuditSetting.for!(account).update!(enabled: true)
+    conversations = Array.new(3) { learning_conversation(account, at: 1.day.ago, inbox: inbox) }
+    Message.where(account: account).update_all(created_at: 1.day.ago) # rubocop:disable Rails/SkipsModelValidations
+    conversations.first.messages.incoming.delete_all
+
+    expect(estimate).to include('count' => 3, 'no_customer' => 1)
+    expect(estimate(only: 'learn')).to include('count' => 3, 'no_customer' => 0)
+    expect(estimate(only: 'evaluate')).to include('count' => 2, 'available' => 2, 'no_customer' => 1)
   end
 
   it 'refuses a period, a maximum or an inbox that is not valid' do

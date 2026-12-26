@@ -65,6 +65,16 @@ class Crm::Ai::SelfLearningTargets
     rows.reorder(last_activity_at: :desc, id: :desc).limit(amount).to_a
   end
 
+  # Their text, for the estimate.
+  def sample
+    @sample ||= Crm::Ai::ReadingSample.new(scope.reorder(last_activity_at: :desc, id: :desc).limit(@limit))
+  end
+
+  # The ones where the customer never wrote: read to learn, but not rated.
+  def no_customer
+    sample.no_customer
+  end
+
   # Still worth reading (nothing new since the last read).
   def include?(conversation_id)
     scope.exists?(id: conversation_id)

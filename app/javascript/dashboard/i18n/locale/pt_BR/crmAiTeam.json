@@ -275,6 +275,8 @@
       "RUNNING_DAILY": "A rodada diária está lendo conversas agora. Espere ela terminar.",
       "NOTHING_NEW": "Nenhuma conversa com resposta da equipe mudou desde a última leitura, neste período e nestas caixas.",
       "NOTHING_TO_EVALUATE": "Nenhuma conversa para avaliar, neste período e nestas caixas.",
+      "NO_CUSTOMER_ONLY_LEARN": "Nenhuma sem fala do cliente. | 1 sem fala do cliente: serve para aprender, mas não recebe nota. | {count} sem fala do cliente: servem para aprender, mas não recebem nota.",
+      "NO_CUSTOMER_LEFT_OUT": "Nenhuma ficou de fora. | 1 fica de fora, sem custo: o cliente não escreveu. | {count} ficam de fora, sem custo: o cliente não escreveu.",
       "OFF": "Aprender está desligado. Ligue na aba Geral e salve.",
       "BLOCKED": {
         "BUDGET": "O limite mensal de IA acabou. Aumente em Uso e auditoria da IA ou espere o próximo mês.",
