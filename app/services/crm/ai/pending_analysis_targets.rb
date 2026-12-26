@@ -4,11 +4,11 @@
 #               analysed again even with a recent result);
 #   otherwise   the account's conversations with one of the statuses (open,
 #               pending, snoozed), in the inboxes (all when empty), with their
-#               last activity in the period (days of the account time zone),
+#               last activity in the period (days of the account time zone, or period:, a range),
 #               without the phone-call conversations, as on Atendimento.
 #               again: false leaves out the ones whose result is newer than
 #               their newest message.
-# At most MAX_PER_RUN, newest activity first.
+# At most limit (never more than MAX_PER_RUN), newest activity first.
 #
 #   targets = Crm::Ai::PendingAnalysisTargets.new(account, inbox_ids: [15], since: Date.new(2026, 1, 1))
 #   targets.count                       # how many match (may be more than MAX_PER_RUN)
@@ -26,8 +26,13 @@ class Crm::Ai::PendingAnalysisTargets
   SYSTEM_TOKENS = 700
   OUTPUT_TOKENS = 200
 
-  def initialize(account, ids: nil, inbox_ids: [], since: nil, until_date: nil, statuses: STATUSES, again: false) # rubocop:disable Metrics/ParameterLists
+  attr_reader :limit
+
+  # rubocop:disable Metrics/ParameterLists
+  def initialize(account, ids: nil, inbox_ids: [], since: nil, until_date: nil, statuses: STATUSES, again: false, period: nil, limit: nil)
     @account = account
+    @period = period
+    @limit = (limit.presence || MAX_PER_RUN).to_i.clamp(1, MAX_PER_RUN)
     @display_ids = ids
     @inbox_ids = Array(inbox_ids)
     @since = since
@@ -35,6 +40,7 @@ class Crm::Ai::PendingAnalysisTargets
     @statuses = (Array(statuses) & STATUSES).presence || STATUSES
     @again = again
   end
+  # rubocop:enable Metrics/ParameterLists
 
   # The AI choices the account can use here: "Funções sem agente" first (the
   # default), then the suggested model of each provider with a key, then the
@@ -76,7 +82,7 @@ class Crm::Ai::PendingAnalysisTargets
   end
 
   def ids
-    @ids ||= scope.reorder(last_activity_at: :desc, id: :desc).limit(MAX_PER_RUN).pluck(:id)
+    @ids ||= scope.reorder(last_activity_at: :desc, id: :desc).limit(@limit).pluck(:id)
   end
 
   def estimate(options)
@@ -101,6 +107,7 @@ class Crm::Ai::PendingAnalysisTargets
   end
 
   def range
+    return @period if @period
     return if @since.nil? && @until_date.nil?
 
     zone = ActiveSupport::TimeZone[Crm::Ai::Budget.timezone_for(@account)]

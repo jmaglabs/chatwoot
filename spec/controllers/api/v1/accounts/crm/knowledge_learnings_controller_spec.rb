@@ -52,8 +52,45 @@ RSpec.describe 'CRM knowledge learning API', type: :request do
     expect(start(max: '')['queued']).to eq(3)
   end
 
+  it 'reads every period and some inboxes' do
+    other = create(:inbox, account: account)
+    learning_conversation(account, at: 400.days.ago, inbox: inbox)
+    learning_conversation(account, at: 1.day.ago, inbox: other)
+    learning_conversation(account, at: 1.day.ago)
+
+    expect(estimate(period: 'all')['count']).to eq(3)
+    expect(estimate(period: 'all', inbox_ids: [inbox.id, other.id])['count']).to eq(2)
+    expect(estimate(period: 'all', inbox_ids: [inbox.id, 0])).to eq('error' => 'inbox_not_found')
+    start(period: 'all', inbox_ids: [inbox.id, other.id])
+    expect(CrmAiBackgroundRun.last.details).to include('inbox_ids' => [inbox.id, other.id], 'requested' => 2)
+    expect(CrmAiBackgroundRun.last.details.keys & %w[since only]).to be_empty
+  end
+
+  it 'refuses a part that is off or unknown' do
+    learning_conversation(account, at: 1.day.ago, inbox: inbox)
+
+    expect(estimate(only: 'pending')).to eq('error' => 'invalid_part')
+    expect(estimate(only: 'evaluate')).to include('audit_enabled' => false, 'enabled' => true)
+    expect(start(only: 'evaluate')['error']).to eq('audit_off')
+    setting.update!(self_learning_enabled: false)
+    expect(start(only: 'learn')['error']).to eq('off')
+  end
+
+  it 'starts only the part asked for, each one with its own switch and cost' do
+    conversation = learning_conversation(account, at: 1.day.ago, inbox: inbox)
+    CrmAiAuditSetting.for!(account).update!(enabled: true)
+    conversation.messages.update_all(created_at: 1.day.ago) # rubocop:disable Rails/SkipsModelValidations
+    setting.update!(self_learning_enabled: false)
+
+    expect(estimate).to include('audits' => true, 'total_cents' => 1.0)
+    expect(estimate(only: 'learn')).to include('audits' => false, 'total_cents' => 0.5)
+    expect(estimate(only: 'evaluate')).to include('count' => 1, 'audit_enabled' => true, 'enabled' => false, 'total_cents' => 0.5)
+    expect(start(only: 'evaluate')).to include('queued' => 1)
+    expect(CrmAiBackgroundRun.last.details).to include('only' => 'evaluate')
+  end
+
   it 'refuses a period, a maximum or an inbox that is not valid' do
-    expect(estimate(period: 'all')).to eq('error' => 'invalid_period')
+    expect(estimate(period: '15')).to eq('error' => 'invalid_period')
     expect(response).to have_http_status(:unprocessable_content)
     expect(estimate(period: 'custom', from: '2026-12-10')).to eq('error' => 'invalid_period')
     expect(estimate(max: '0')).to eq('error' => 'invalid_max')

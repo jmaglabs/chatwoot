@@ -75,6 +75,92 @@ RSpec.describe 'Curador e Auditor: one reading for both parts' do # rubocop:disa
     expect(client).to have_received(:chat).once
   end
 
+  # What a person asked for in Analisar período, read in batches as Sidekiq would.
+  describe 'a period asked for only one part' do
+    let(:request) { Crm::Ai::SelfLearningRequest }
+
+    before { travel_to(now) }
+
+    def targets(only, **)
+      request.targets(account, only: only, range: Range.new(nil, now), **)
+    end
+
+    def read_period(only, limit: nil)
+      run = request.start!(account, targets(only, limit: limit), only: only)
+      20.times { run.reload.status == 'running' && Crm::Ai::DailyReadingJob.perform_now(run.id, run.details['chain']) }
+      run.reload
+    end
+
+    it 'only learns, even with the audit on, and leaves the rating to be done' do
+      answered_conversation
+      allow(client).to receive(:chat).and_return(answer)
+
+      expect(read_period('learn')).to have_attributes(status: 'ok', items_processed: 1, items_created: 1)
+      expect(client).to have_received(:chat).with(hash_including(system: satisfy { |text| text.exclude?('# Job 2: audit') })).once
+      expect(CrmAiAuditReview.count).to eq(0)
+      expect(targets('evaluate').count).to eq(1)
+    end
+
+    it 'only rates, in the call of the daily audit, and leaves the conversation to be learned' do
+      conversation = answered_conversation
+      allow(client).to receive(:chat).and_return(answer)
+      settings.update!(self_learning_enabled: false)
+
+      run = read_period('evaluate')
+
+      expect(run).to have_attributes(status: 'ok', items_processed: 1, items_created: 0, rated_count: 1)
+      expect(client).to have_received(:chat).with(hash_including(system: satisfy { |text| text.exclude?('# Job 1') },
+                                                                 max_tokens: Crm::Ai::DailyAudit::MAX_TOKENS)).once
+      expect(Crm::Ai::Client).to have_received(:new).with(hash_including(feature: 'daily_audit'))
+      expect(CrmAiAuditReview.sole).to have_attributes(subject: conversation, report_date: day, status: 'rated', agent_id: attendant.id)
+      expect(CrmKnowledgeSuggestion.count).to eq(0)
+      expect(targets('evaluate').count).to eq(0)
+      expect(targets('learn').count).to eq(1)
+    end
+
+    it 'tries each conversation once in several batches, with failures in the middle, up to the limit' do
+      ids = Array.new(14) { answered_conversation.id }
+      tried = []
+      allow(Crm::Ai::Client).to receive(:new) do |conversation:, **|
+        tried << conversation.id
+        client
+      end
+      blocked = Crm::Ai::Result.blocked(:provider_missing, usage: nil)
+      allow(client).to receive(:chat) { [3, 11].include?(tried.size) ? blocked : answer }
+
+      run = read_period('evaluate', limit: 13)
+
+      expect(tried.size).to eq(13)
+      expect(tried.uniq.size).to eq(13)
+      expect(ids).to include(*tried)
+      expect(run).to have_attributes(status: 'ok', items_processed: 11)
+      expect(run.details).to include('skipped' => 2, 'requested' => 13)
+      expect(targets('evaluate').count).to eq(3)
+    end
+
+    it 'stops at the first call the provider refuses, without marking the conversation' do
+      2.times { answered_conversation }
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('unauthorized', usage: nil, refused: true))
+
+      expect(read_period('evaluate').stopped_code).to eq('unauthorized')
+      expect(client).to have_received(:chat).once
+      expect(CrmAiAuditReview.count).to eq(0)
+    end
+
+    it 'rates only the inboxes and the people or AI the audit follows, on the day of the last reply' do
+      conversation = answered_conversation
+      today = answered_conversation
+      today.messages.update_all(created_at: now - 1.hour) # rubocop:disable Rails/SkipsModelValidations
+
+      expect(targets('evaluate').batch(10)).to eq([conversation])
+      expect(targets('evaluate', inbox_id: [today.inbox_id]).count).to eq(0)
+      audit.update!(audience: 'ai')
+      expect(targets('evaluate').count).to eq(0)
+      audit.update!(audience: 'both', inbox_ids: [today.inbox_id])
+      expect(targets('evaluate').count).to eq(0)
+    end
+  end
+
   it 'only learns when Avaliar is off or has no criteria' do
     answered_conversation
     audit.update!(enabled: false)
