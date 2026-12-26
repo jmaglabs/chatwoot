@@ -323,7 +323,7 @@
       "EVALUATE": "Avaliar",
       "LEARN_SWITCH": "Ligar ou desligar Aprender (sugestões de conhecimento)",
       "EVALUATE_SWITCH": "Ligar ou desligar Avaliar (notas do atendimento)",
-      "LEARN_HELP": "Sugere artigos, respostas rápidas, notas sobre o contato e fatos da empresa. Nada passa a valer sem a aprovação de um administrador.",
+      "LEARN_HELP": "Sugere artigos, respostas rápidas e fatos da empresa. Nada passa a valer sem a aprovação de um administrador.",
       "EVALUATE_HELP": "Dá notas ao atendimento na mesma leitura, com os critérios desta aba. As notas aparecem em Uso e auditoria da IA.",
       "LEARN_INSTRUCTIONS": "Instruções para aprender",
       "EVALUATE_INSTRUCTIONS": "Instruções para avaliar",

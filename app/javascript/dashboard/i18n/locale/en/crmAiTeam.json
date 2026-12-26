@@ -323,7 +323,7 @@
       "EVALUATE": "Evaluate",
       "LEARN_SWITCH": "Turn Learn on or off (knowledge suggestions)",
       "EVALUATE_SWITCH": "Turn Evaluate on or off (service ratings)",
-      "LEARN_HELP": "Suggests articles, canned responses, contact notes and company facts. Nothing takes effect without an administrator’s approval.",
+      "LEARN_HELP": "Suggests articles, canned responses and company facts. Nothing takes effect without an administrator’s approval.",
       "EVALUATE_HELP": "Rates the service in the same reading, with the criteria of this tab. The ratings show in AI usage and audit.",
       "LEARN_INSTRUCTIONS": "Instructions to learn",
       "EVALUATE_INSTRUCTIONS": "Instructions to evaluate",

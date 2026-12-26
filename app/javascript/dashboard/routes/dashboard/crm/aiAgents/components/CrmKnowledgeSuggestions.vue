@@ -20,7 +20,7 @@ import {
 
 // Self-learning queue of the "Base de conhecimento" tab. The Curador de
 // conhecimento (Equipe de IA) reads conversations, once a day or when asked,
-// and suggests articles, notes about the contact and facts about the company;
+// and suggests articles, canned responses and facts about the company;
 // the conversations an AI agent passed to a person give text for that agent's
 // instructions. Nothing reaches the knowledge base, the memories or the agent
 // before a person approves it here, one by one or several at once

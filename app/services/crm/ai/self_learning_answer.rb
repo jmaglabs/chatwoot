@@ -1,11 +1,10 @@
 # The answer of the AI to Crm::Ai::SelfLearning, cleaned: at most a title and a
-# text per knowledge item, short facts of the company, notes about the
-# contact and respostas rápidas (a shortcut of letters, digits, - and _, and
-# the text). Anything with personal data (e-mail, CPF/CNPJ; phones in facts,
-# notes and replies) is dropped; an answer that is not JSON gives nothing.
+# text per knowledge item, short facts of the company and respostas
+# rápidas (a shortcut of letters, digits, - and _, and the text). Anything with
+# personal data (e-mail, CPF/CNPJ; phones in facts and replies) is dropped; an answer that is not JSON gives nothing.
 #
 #   Crm::Ai::SelfLearningAnswer.parse('{"items":[{"title":"Trocas","content":"Até 30 dias."}]}')
-#   # => { items: [{ title: 'Trocas', content: 'Até 30 dias.' }], company: [], memories: [], replies: [] }
+#   # => { items: [{ title: 'Trocas', content: 'Até 30 dias.' }], company: [], replies: [] }
 module Crm::Ai::SelfLearningAnswer
   LEARNING = Crm::Ai::SelfLearning
 
@@ -16,11 +15,10 @@ module Crm::Ai::SelfLearningAnswer
     data = json ? JSON.parse(json) : {}
     data = {} unless data.is_a?(Hash)
     { items: list(data, 'items') { |item| clean(item) },
-      company: list(data, 'company') { |fact| clean_memory(fact) },
-      memories: list(data, 'memories') { |memory| clean_memory(memory) },
+      company: list(data, 'company') { |fact| clean_fact(fact) },
       replies: list(data, 'replies') { |reply| clean_reply(reply) } }
   rescue JSON::ParserError
-    { items: [], company: [], memories: [], replies: [] }
+    { items: [], company: [], replies: [] }
   end
 
   def list(data, key, &)
@@ -44,10 +42,10 @@ module Crm::Ai::SelfLearningAnswer
     code.first(CrmKnowledgeSuggestion::MAX_REPLY_CODE)
   end
 
-  def clean_memory(memory)
-    return unless memory.is_a?(Hash)
+  def clean_fact(fact)
+    return unless fact.is_a?(Hash)
 
-    text = memory['content'].to_s.squish.truncate(LEARNING::MEMORY_CHARS, omission: '')
+    text = fact['content'].to_s.squish.truncate(LEARNING::FACT_CHARS, omission: '')
     return if text.blank? || LEARNING::PERSONAL_DATA.match?(text) || LEARNING::PHONE.match?(text)
 
     text
