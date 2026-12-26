@@ -78,6 +78,7 @@ const load = async () => {
   } catch {
     // The network: what is on screen stays, and it asks again.
   }
+  if (!isAvailable) document.removeEventListener('visibilitychange', load);
   if (isGone || !isAvailable) return;
   clearTimeout(timer);
   timer = setTimeout(load, works.value.some(isRunning) ? RUNNING_MS : IDLE_MS);
@@ -89,8 +90,8 @@ const dismiss = key => {
 };
 
 onMounted(() => {
-  load();
   document.addEventListener('visibilitychange', load);
+  load();
 });
 onUnmounted(() => {
   isGone = true;
@@ -132,7 +133,7 @@ onUnmounted(() => {
               <span class="text-xs break-words tabular-nums text-n-slate-11">
                 {{ item.text }}
                 <template v-if="item.failed">
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true" class="me-1">·</span>
                   <span class="inline-block">{{ item.failed }}</span>
                 </template>
               </span>

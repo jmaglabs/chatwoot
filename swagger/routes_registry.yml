@@ -37,6 +37,9 @@ internal:
       - PATCH /api/v1/accounts/:account_id/integrations/weather_forecast
       - GET /api/v1/accounts/:account_id/integrations/weather_forecast/cities
       - GET /api/v1/accounts/:account_id/integrations/weather_forecast/forecast
+  - reason: 'Andamento da Visão geral: leituras da IA, importações e exportações em andamento que a pessoa pode ver, com quanto já foi feito (só leitura), usado só pela própria Visão geral.'
+    routes:
+      - GET /api/v1/accounts/:account_id/background_works
   - reason: 'Abrir link curto do Google Maps: usado só pela janela Enviar localização da conversa.'
     routes:
       - POST /api/v1/accounts/:account_id/conversations/:conversation_id/shared_attachment/map_link

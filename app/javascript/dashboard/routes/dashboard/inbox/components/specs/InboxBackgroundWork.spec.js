@@ -117,6 +117,8 @@ describe('InboxBackgroundWork', () => {
     answer([], false);
     await render();
     await later(600000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flushPromises();
     expect(BackgroundWorksAPI.get).toHaveBeenCalledTimes(1);
   });
 
