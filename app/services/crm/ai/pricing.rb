@@ -5,6 +5,9 @@
 # lists (same values as the RubyLLM registry, December 2026). A model id with a
 # date suffix (e.g. "claude-haiku-4-5-20251001") uses its base entry.
 #
+# input_tokens is all the input. The part that went through the provider's prompt cache is
+# charged apart (Crm::Ai::CachePricing).
+#
 # Unknown model: priced as UNKNOWN_MODEL_PRICE, the most expensive common tier,
 # so an estimate errs on the side of spending less than the budget.
 # There is no instance-wide AI setting: prices come only from this table, and for
@@ -80,11 +83,20 @@ module Crm::Ai::Pricing
       MODELS.find { |_provider, models| models.key?(base) }&.first
     end
 
-    # Cost in US dollar cents, 6 decimals.
-    def cost_cents(model:, input_tokens:, output_tokens:)
+    # Cost in US dollar cents, 6 decimals. cache_read_tokens and cache_write_tokens are the
+    # parts of input_tokens that were read from and written to the prompt cache.
+    def cost_cents(model:, input_tokens:, output_tokens:, cache_read_tokens: 0, cache_write_tokens: 0)
       input_price, output_price = price_for(model)
-      usd = ((input_tokens.to_i * input_price.to_d) + (output_tokens.to_i * output_price.to_d)) / TOKENS_PER_UNIT
-      (usd * 100).round(6)
+      input = Crm::Ai::CachePricing.input_units(base_name(model.to_s), input_price.to_d, total: input_tokens.to_i, read: cache_read_tokens.to_i,
+                                                                                         write: cache_write_tokens.to_i)
+      ((input + (output_tokens.to_i * output_price.to_d)) / TOKENS_PER_UNIT * 100).round(6)
+    end
+
+    # The most a call of this size costs, before it is made: all of the input is written to
+    # the cache of a model that charges for it.
+    def estimate_cents(model:, input_tokens:, output_tokens:)
+      writes = Crm::Ai::CachePricing.writes?(base_name(model.to_s.delete_prefix('openai/')))
+      cost_cents(model: model, input_tokens: input_tokens, output_tokens: output_tokens, cache_write_tokens: writes ? input_tokens : 0)
     end
 
     # Cost of turning an audio into text, in US dollar cents.

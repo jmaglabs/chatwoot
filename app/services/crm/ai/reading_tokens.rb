@@ -6,7 +6,7 @@
 # The titles already suggested go into every call, and the reading itself adds
 # more, up to Crm::Ai::SelfLearning::KNOWN_TITLES: count is how many it would read.
 #
-#   Crm::Ai::ReadingTokens.new(account, sample, learns: true, rates: true, count: 1_000).average # => [input, output]
+#   Crm::Ai::ReadingTokens.new(account, sample, learns: true, rates: true, count: 1_000, provider: 'openai').average # => [input, output]
 class Crm::Ai::ReadingTokens
   # Characters per token: of our instructions, in English, and of the texts in Portuguese.
   INSTRUCTIONS_CHARS = 4.0
@@ -21,12 +21,14 @@ class Crm::Ai::ReadingTokens
   TITLES_PER_CONVERSATION = 0.15
   TITLE_CHARS = 71
 
-  def initialize(account, sample, learns:, rates:, count: 0)
+  # provider: of the AI that reads (each one counts the same text in its own way).
+  def initialize(account, sample, learns:, rates:, count: 0, provider: nil) # rubocop:disable Metrics/ParameterLists
     @account = account
     @sample = sample
     @learns = learns
     @rates = rates
     @count = count
+    @provider = provider
   end
 
   # [input, output] of a conversation, on average.
@@ -49,7 +51,7 @@ class Crm::Ai::ReadingTokens
   end
 
   def text_tokens(chars)
-    chars / TEXT_CHARS.fetch(Crm::Ai::AccountProvider.without_agent(@account).provider.to_s, OTHER_TEXT_CHARS)
+    chars / TEXT_CHARS.fetch(@provider.to_s, OTHER_TEXT_CHARS)
   end
 
   def learning_tokens

@@ -103,27 +103,12 @@ class Crm::Ai::ReadingPlan
 
     parts = [Crm::Ai::PendingTokens.along(together, @choice.provider), Crm::Ai::PendingTokens.alone(apart)]
     input, output = parts.transpose.map(&:sum)
-    Crm::Ai::Pricing.cost_cents(model: @choice.model, input_tokens: input, output_tokens: output).to_f
+    Crm::Ai::Pricing.estimate_cents(model: @choice.model, input_tokens: input, output_tokens: output).to_f
   end
 
-  # The ones the reading sends to the AI chosen for this part: of the agent that answers in
-  # the conversation, else of "Funções sem agente" (as Crm::Ai::AccountProvider.resolve).
+  # The ones the reading sends to the AI chosen for this part.
   def same_ai(ids)
-    inboxes = @account.conversations.where(id: ids).pluck(:id, :inbox_id).to_h
-    agents = CrmAiAgent.entry_agents(@account.inboxes.where(id: inboxes.values.uniq).to_a)
-    moved = CrmAiConversationAgent.where(conversation_id: ids).pluck(:conversation_id).to_set
-    ids.select do |id|
-      agent = agents[inboxes[id]]
-      agent = CrmAiAgent.for_conversation(Conversation.find(id)) if agent && moved.include?(id)
-      chosen_ai?(agent)
-    end
-  end
-
-  def chosen_ai?(agent)
-    @chosen_ai ||= {}
-    @chosen_ai.fetch(agent&.id) do |key|
-      used = Crm::Ai::AccountProvider.resolve(@account, agent: agent)
-      @chosen_ai[key] = [used.provider, used.model] == [@choice.provider, @choice.model]
-    end
+    used = Crm::Ai::ConversationModels.new(@account).of(ids)
+    ids.select { |id| used[id] == [@choice.provider, @choice.model] }
   end
 end

@@ -196,9 +196,9 @@ class Crm::Ai::Client
   end
 
   def record_usage(status, llm: nil, response: nil, error_code: nil, latency_ms: nil, reservation: nil) # rubocop:disable Metrics/ParameterLists
-    input_tokens, output_tokens = token_counts(llm, response)
+    input_tokens, output_tokens, *cached = token_counts(llm, response)
     model = usage_identity[:model]
-    cost = model ? cost_of(model, input_tokens, output_tokens) : 0
+    cost = model ? cost_of(model, input_tokens, output_tokens, *cached) : 0
     attributes = { input_tokens: input_tokens, output_tokens: output_tokens, cost_cents: cost, status: status,
                    error_code: error_code, latency_ms: latency_ms }
     usage = reservation ? reservation.tap { |row| row.update!(attributes) } : CrmAiUsage.create!(usage_identity.merge(attributes))
@@ -206,8 +206,10 @@ class Crm::Ai::Client
     usage
   end
 
-  def cost_of(model, input_tokens, output_tokens)
-    Crm::Ai::Pricing.cost_cents(model: model, input_tokens: input_tokens, output_tokens: output_tokens)
+  # cache_read and cache_write: the part of the input that went through the provider's cache.
+  def cost_of(model, input_tokens, output_tokens, cache_read = 0, cache_write = 0)
+    Crm::Ai::Pricing.cost_cents(model: model, input_tokens: input_tokens, output_tokens: output_tokens,
+                                cache_read_tokens: cache_read, cache_write_tokens: cache_write)
   end
 
   def usage_identity
@@ -233,7 +235,7 @@ class Crm::Ai::Client
     input_tokens = (request_chars(request) / CHARS_PER_TOKEN) + (request[:tools].size * TOKENS_PER_TOOL) +
                    request[:history].flat_map { |message| message[:images] }.sum(&:estimated_tokens)
     output_tokens = (request[:max_tokens].presence&.to_i || DEFAULT_OUTPUT_TOKENS) + provider.options.reasoning_tokens
-    Crm::Ai::Pricing.cost_cents(model: provider.model, input_tokens: input_tokens, output_tokens: output_tokens)
+    Crm::Ai::Pricing.estimate_cents(model: provider.model, input_tokens: input_tokens, output_tokens: output_tokens)
   end
 
   def request_chars(request)

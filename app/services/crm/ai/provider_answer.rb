@@ -2,10 +2,14 @@
 module Crm::Ai::ProviderAnswer
   private
 
+  # [input, output, read from the cache, written to the cache]. RubyLLM leaves the cached
+  # tokens out of input; here input is everything that was sent, as the provider charges it.
   def token_counts(llm, response)
     tokens = safe_tokens(llm)
     tokens = safe_tokens(response) if tokens.nil? || (tokens.input.nil? && tokens.output.nil?)
-    [tokens&.input.to_i, tokens&.output.to_i]
+    read = tokens&.cache_read.to_i
+    written = tokens&.cache_write.to_i
+    [tokens&.input.to_i + read + written, tokens&.output.to_i, read, written]
   end
 
   def safe_tokens(object)
