@@ -445,7 +445,8 @@ describe('AiTeamCuratorAnalyze', () => {
       })
       .mockResolvedValueOnce({ data: estimate({ count: 0, available: 0 }) });
     const wrapper = await mountAnalyze();
-    expect(wrapper.get('[data-testid="ai-team-curator-running"]').text()).toBe(
+    expect(field(wrapper, 'running').text()).toContain('Aprender e avaliar');
+    expect(field(wrapper, 'running').text()).toContain(
       'Lendo as conversas: 4 de 12'
     );
     expect(startButton(wrapper).attributes('disabled')).toBeDefined();

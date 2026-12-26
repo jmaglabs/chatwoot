@@ -588,12 +588,16 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
         class="flex flex-wrap items-center max-w-full min-w-0 gap-2"
       >
         <!-- One compact picker instead of a row of buttons: it never wraps
-             on a 320px phone. The choice stays in the address (?type=). -->
+             on a 320px phone, and leaves there the room of the bell beside
+             it. The choice stays in the address (?type=). -->
         <label
           v-if="typeOptions.length"
           class="relative inline-flex items-center h-8 max-w-full min-w-0 gap-1 mb-0 text-sm rounded-lg ps-3 bg-n-alpha-2 text-n-slate-11 hover:bg-n-alpha-3 focus-within:outline focus-within:outline-1 focus-within:outline-n-brand"
+          :class="{ 'max-sm:max-w-[calc(100%-2.875rem)]': isAdmin }"
         >
-          <span class="shrink-0">
+          <!-- No room for it beside the longest type on a 320px phone; the
+               select has its own label. -->
+          <span class="shrink-0 max-[359px]:hidden">
             {{
               isPending
                 ? t('CRM_PENDING_ANALYSIS.FILTER.LABEL')

@@ -11,6 +11,7 @@ import { requestErrorText } from './pendingAnalysis';
 // The run that looks for what is left to do (administrators): how far it is,
 // what it cost so far and "Cancelar" while it runs; how it ended, once,
 // after it finishes. Checks again every few seconds while it runs.
+defineProps({ title: { type: String, default: '' } });
 const emit = defineEmits(['finished']);
 
 const POLL_MS = 5000;
@@ -111,6 +112,9 @@ defineExpose({ track: show, refresh: load });
     role="status"
     class="flex flex-col min-w-0 gap-2 px-4 py-3 text-sm border rounded-xl border-n-weak bg-n-alpha-1 text-n-slate-12"
   >
+    <span v-if="title" class="text-xs break-words text-n-slate-11">
+      {{ title }}
+    </span>
     <!-- Running, "Cancelar" may drop below the text on a phone; the close X
          stays beside it. -->
     <div

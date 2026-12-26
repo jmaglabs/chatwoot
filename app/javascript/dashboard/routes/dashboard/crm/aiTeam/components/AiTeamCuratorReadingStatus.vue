@@ -21,6 +21,13 @@ const askedIsRunning = computed(() => props.lastRun?.status === 'running');
 const lastReading = computed(() =>
   props.lastRun && !askedIsRunning.value ? props.lastRun : null
 );
+// What was asked for in it: only one of the parts, or both.
+const work = computed(() => {
+  if (props.lastRun?.only === 'learn') return t('CRM_AI_TEAM.CURATOR.LEARN');
+  if (props.lastRun?.only === 'evaluate')
+    return t('CRM_AI_TEAM.CURATOR.EVALUATE');
+  return t('CRM_AI_TEAM.CURATOR.LEARN_AND_EVALUATE');
+});
 const lastReadingText = computed(() => {
   const run = lastReading.value;
   if (!run) return '';
@@ -69,6 +76,9 @@ const stoppedText = computed(() => {
   >
     <Spinner :size="14" class="shrink-0" />
     <span class="min-w-0 break-words">
+      <span v-if="askedIsRunning" class="block text-xs text-n-slate-11">
+        {{ work }}
+      </span>
       {{
         askedIsRunning
           ? t('CRM_AI_TEAM.CURATOR.PROGRESS', {
@@ -84,6 +94,7 @@ const stoppedText = computed(() => {
     class="flex flex-col gap-0.5 text-xs text-n-slate-11"
     data-testid="ai-team-curator-last"
   >
+    <p class="m-0 break-words">{{ work }}</p>
     <p class="m-0 break-words">{{ lastReadingText }}</p>
     <p v-if="stoppedText" class="m-0 break-words text-n-amber-11">
       {{ stoppedText }}

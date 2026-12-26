@@ -760,7 +760,7 @@ onBeforeUnmount(stopTyping);
       />
     </template>
 
-    <PendingAnalysisProgress ref="pendingProgress" @finished="loadLookup()" />
+    <PendingAnalysisProgress ref="pendingProgress" :title="t('CRM_AI_TEAM.CURATOR.PENDING_READING.TITLE')" @finished="loadLookup()" />
     <AiTeamCuratorReadingStatus
       :running="readingRuns"
       :last-run="reading.data.value?.last_run || null"
@@ -781,13 +781,13 @@ onBeforeUnmount(stopTyping);
         {{ t('CRM_AI_TEAM.CURATOR.SEE_SUGGESTIONS') }}
       </router-link>
     </div>
-    <p class="m-0 text-xs break-words text-n-slate-11">
-      <template v-if="pending">
+    <div class="flex flex-col gap-1 text-xs text-n-slate-11">
+      <p v-if="pending" class="m-0 break-words">
         {{ t('CRM_PENDING_ANALYSIS.NEVER_SENDS') }}
-      </template>
-      <template v-if="readingOn">
+      </p>
+      <p v-if="readingOn" class="m-0 break-words">
         {{ t('CRM_AI_TEAM.CURATOR.ONLY_SUGGESTS') }}
-      </template>
-    </p>
+      </p>
+    </div>
   </section>
 </template>
