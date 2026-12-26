@@ -31,6 +31,10 @@ export const ROUTER_ROUTE_NAMES = [
   ROUTES.ROUTER_EDIT,
 ];
 
+// The page of the "Conhecimento da IA" menu item, on any of its tabs, and the
+// old address of the company memory.
+export const KNOWLEDGE_ROUTE_NAMES = [ROUTES.KNOWLEDGE, ROUTES.MEMORY];
+
 export const TOOL_ROUTE_NAMES = [
   ROUTES.TOOLS,
   ROUTES.TOOL_NEW,
