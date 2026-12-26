@@ -102,7 +102,7 @@ class Crm::Ai::Transcriber < Crm::Ai::Client
   end
 
   # @seconds: what is charged per minute. Zero while the provider has not answered: an error costs nothing.
-  def cost_of(model, input_tokens, output_tokens)
+  def cost_of(model, input_tokens, output_tokens, *_cached)
     Crm::Ai::Pricing.audio_cost_cents(model: model, seconds: @seconds, input_tokens: input_tokens, output_tokens: output_tokens)
   end
 end
