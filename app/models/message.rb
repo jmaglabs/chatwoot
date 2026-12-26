@@ -496,6 +496,8 @@ class Message < ApplicationRecord
     return if conversation.muted?
     return unless incoming?
 
+    return conversation.return_to_pending! if conversation.imported_with_nobody?
+
     conversation.open! if waiting_for_customer?
 
     return unless conversation.resolved?
