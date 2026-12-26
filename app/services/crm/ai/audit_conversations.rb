@@ -3,7 +3,8 @@
 # reads them) and the audit of each one in that period. The state comes from
 # the latest review of the period:
 #   none     no review in the period;
-#   audited  rated (or failed, or a call without a transcript);
+#   audited  rated (or without a score: failed, a call without a transcript, no words of the
+#            customer or no criterion that applies);
 #   marked   an administrator asked for it to be rated again.
 # Days are days of the account time zone, like the report_date of a review.
 #

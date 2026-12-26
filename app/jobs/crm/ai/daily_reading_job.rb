@@ -84,9 +84,13 @@ class Crm::Ai::DailyReadingJob < ApplicationJob
     self.class.set(wait: wait).perform_later(run.id, chain)
   end
 
-  # Ends the run; a period a person asked for is answered in the Central.
+  # Ends the run; a period a person asked for is answered in the Central, and what it
+  # had to find of what is left to do, and did not, goes on apart.
   def finish(run, error: nil)
-    run.finish!(error: error)
+    CrmAiBackgroundRun.transaction do
+      run.finish!(error: error)
+      Crm::Ai::PendingAnalysisRun.take_over!(run) if on_demand?(run)
+    end
     Crm::AiTeam::Curator::Report.new(run).deliver if on_demand?(run)
   end
 
@@ -96,6 +100,8 @@ class Crm::Ai::DailyReadingJob < ApplicationJob
 
   # Another reading of the account started first.
   def waits?(run)
+    return false if run.cancelled?
+
     self.class.runs.where(account_id: run.account_id).where.not(id: run.id).exists?(['started_at < ?', run.started_at])
   end
 

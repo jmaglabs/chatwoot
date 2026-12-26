@@ -253,6 +253,7 @@ describe('daily report', () => {
       '2 by the transcript, 1 without a transcript'
     );
     expect(has(wrapper, 'audit-stat-errors')).toBe(false);
+    expect(has(wrapper, 'audit-stat-no-customer')).toBe(false);
     expect(all(wrapper, 'audit-criterion-row')).toHaveLength(1);
     expect(wrapper.get('[data-testid="audit-agents"]').text()).toContain(
       'Confirme o prazo antes de encerrar.'
@@ -262,6 +263,26 @@ describe('daily report', () => {
     expect(low[1].text()).toContain('AI');
     expect(low[1].text()).toContain('Call (no conversation to open)');
     expect(all(wrapper, 'audit-low-link')).toHaveLength(1);
+  });
+
+  it('counts the ones without a score apart from the failures', async () => {
+    const totals = { conversations: 0, calls: 0, errors: 0 };
+    CrmAiAuditAPI.report.mockResolvedValue({
+      data: report({
+        totals: { ...totals, no_customer: 9, not_applicable: 2 },
+        agents: [],
+      }),
+    });
+    const wrapper = await mountIt(AiAuditReport);
+
+    expect(has(wrapper, 'audit-report-empty')).toBe(false);
+    expect(has(wrapper, 'audit-stat-errors')).toBe(false);
+    const noCustomer = wrapper.get('[data-testid="audit-stat-no-customer"]');
+    expect(noCustomer.text()).toContain('No customer message');
+    expect(noCustomer.text()).toContain('9');
+    expect(
+      wrapper.get('[data-testid="audit-stat-not-applicable"]').text()
+    ).toContain('no criterion fits');
   });
 
   it('loads the day of the address and changes it', async () => {

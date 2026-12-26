@@ -239,6 +239,32 @@ describe('Uso e auditoria da IA > Conversas', () => {
     });
   });
 
+  it.each([
+    ['no_customer', 'No customer message', 'The customer never wrote'],
+    ['not_applicable', 'Criteria do not apply', 'no criterion fits it'],
+    ['error', 'The rating failed', 'The rating brought no summary.'],
+  ])('says why there is no score: %s', async (status, label, reason) => {
+    const audit = { status, score: null, date: '2026-12-19' };
+    CrmAiAuditAPI.conversations.mockResolvedValue(page([audited({ audit })]));
+    const wrapper = await mountIt();
+    expect(wrapper.text()).toContain(label);
+
+    await get(wrapper, 'audit-conversation-toggle').trigger('click');
+    expect(get(wrapper, 'audit-conversation-result').text()).toContain(reason);
+  });
+
+  it('says in the confirmation how many get no score, at no cost', async () => {
+    CrmAiAuditAPI.conversationsEstimate.mockResolvedValue(
+      estimate({ count: 20, no_customer: 8 })
+    );
+    const wrapper = await mountIt();
+    await get(wrapper, 'audit-conversations-all').trigger('click');
+    await flushPromises();
+    expect(get(wrapper, 'audit-conversations-no-customer').text()).toBe(
+      'In 8 the customer never wrote: they get no score and have no cost.'
+    );
+  });
+
   it('marks and unmarks to audit again, one or the selected ones', async () => {
     CrmAiAuditAPI.conversations.mockResolvedValue(
       page([row(), audited(), marked()], {})
@@ -307,6 +333,7 @@ describe('Uso e auditoria da IA > Conversas', () => {
     expect(get(wrapper, 'audit-conversations-budget').text()).toContain(
       'The monthly AI limit has $5.00 left.'
     );
+    expect(has(wrapper, 'audit-conversations-no-customer')).toBe(false);
 
     await get(wrapper, 'dialog-confirm').trigger('click');
     await flushPromises();

@@ -32,8 +32,11 @@ class CrmAiBackgroundRun < ApplicationRecord
     'provider' => %w[stopped_provider_missing stopped_blocked_provider],
     'cost_cap' => %w[stopped_cost_cap],
     'off' => %w[stopped_off],
-    'daily_limit' => %w[stopped_daily_limit]
+    'daily_limit' => %w[stopped_daily_limit],
+    'cancelled' => %w[stopped_cancelled]
   }.freeze
+  # The skip_reason of a reading a person cancelled while it runs.
+  CANCELLED = 'cancelled'.freeze
   THREAD_KEY = :crm_ai_background_run_id
 
   belongs_to :account
@@ -73,6 +76,10 @@ class CrmAiBackgroundRun < ApplicationRecord
     Thread.current[THREAD_KEY] = previous
   end
 
+  def cancelled?
+    skip_reason == CANCELLED
+  end
+
   def skip!(reason)
     self.skip_reason = reason.to_s
   end
@@ -97,6 +104,12 @@ class CrmAiBackgroundRun < ApplicationRecord
   # Detail counters (integers only), e.g. add_detail(:knowledge, 2).
   def add_detail(key, amount = 1)
     details[key.to_s] = details[key.to_s].to_i + amount.to_i
+  end
+
+  # Why an answer had no score, as a code and a count: never its text.
+  def add_error_reason(reason)
+    reasons = details['error_reasons'].to_h
+    details['error_reasons'] = reasons.merge(reason.to_s => reasons[reason.to_s].to_i + 1)
   end
 
   # Conversations and calls the audit rated in this run (the others were only read).

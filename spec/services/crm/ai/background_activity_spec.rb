@@ -26,6 +26,14 @@ RSpec.describe Crm::Ai::BackgroundActivity do
     expect(rows.second[:cost_cents]).to be_within(0.0001).of(0.5)
   end
 
+  it 'says how many conversations got no rating and why' do
+    without = { 'no_customer' => 3, 'errors' => 2, 'error_reasons' => { 'truncated' => 2 } }
+    create(:crm_ai_background_run, account: account, started_at: now - 1.hour, details: { 'knowledge' => 1 }.merge(without))
+    create(:crm_ai_background_run, account: account, started_at: now - 2.hours, details: {})
+
+    expect(described_class.new(account, now: now).rows.pluck(:without_score)).to eq([without, {}])
+  end
+
   it 'filters by kind and by a day in the account time zone' do
     # 2026-12-20 01:00 UTC is still the 19th in Sao Paulo.
     late = create(:crm_ai_background_run, account: account, started_at: Time.utc(2026, 12, 20, 1))

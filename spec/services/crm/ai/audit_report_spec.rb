@@ -49,6 +49,16 @@ RSpec.describe Crm::Ai::AuditReport do
       .to include(calls: 1, no_transcript: 1, missed_calls: 1, callbacks: 0, conversations: 0)
   end
 
+  it 'counts apart the conversations without a score, which are not of an attendant' do
+    review(score: 9, agent: ana)
+    review(score: nil, agent: bia, status: 'no_customer')
+    review(score: nil, agent: bia, status: 'not_applicable')
+
+    payload = described_class.new(account, date: date).payload
+    expect(payload[:totals]).to include(conversations: 1, no_customer: 1, not_applicable: 1, errors: 0)
+    expect(payload[:agents].pluck(:name)).to eq(['Ana Teste'])
+  end
+
   it 'shows only the reviews of one attendant' do
     review(score: 9, agent: ana)
     review(score: 4, agent: bia)

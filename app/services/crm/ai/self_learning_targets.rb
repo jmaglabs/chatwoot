@@ -65,12 +65,25 @@ class Crm::Ai::SelfLearningTargets
     rows.reorder(last_activity_at: :desc, id: :desc).limit(amount).to_a
   end
 
+  # Their text, for the estimate.
+  def sample
+    @sample ||= Crm::Ai::ReadingSample.new(scope.reorder(last_activity_at: :desc, id: :desc).limit(@limit))
+  end
+
+  # The ones where the customer never wrote: read to learn, but not rated.
+  def no_customer
+    sample.no_customer
+  end
+
   # Still worth reading (nothing new since the last read).
   def include?(conversation_id)
     scope.exists?(id: conversation_id)
   end
 
-  private
+  # The same conversations, at most so many of them.
+  def within(limit)
+    self.class.new(@account, range: @range, inbox_id: @inbox_ids, limit: limit)
+  end
 
   def scope
     rows = @account.conversations.where(group_chat: false)
@@ -79,6 +92,8 @@ class Crm::Ai::SelfLearningTargets
     rows = rows.where(inbox_id: @inbox_ids) if @inbox_ids.any?
     rows.where.not(read_since_last_activity.arel.exists).where.not(suggested_since_last_activity.arel.exists)
   end
+
+  private
 
   def read_since_last_activity
     CrmAiLearningRead.where('crm_ai_learning_reads.conversation_id = conversations.id')

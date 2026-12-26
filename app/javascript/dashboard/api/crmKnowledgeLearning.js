@@ -12,7 +12,9 @@ class CrmKnowledgeLearningAPI extends ApiClient {
   }
 
   // { period: '7' | '30' | '90' | 'all' | 'custom', from, to (YYYY-MM-DD, with
-  // custom), inbox_ids, max, only: 'learn' | 'evaluate' (without it, both) }
+  // custom), inbox_ids, max, only: 'learn' | 'evaluate' (without it, both),
+  // pending: true also finds what is left to do in the same reading, with
+  // statuses, again, provider and model as in CrmConversationAnalysesAPI }
   estimate(params = {}) {
     return axios.get(this.url, { params });
   }
@@ -20,6 +22,11 @@ class CrmKnowledgeLearningAPI extends ApiClient {
   // the same, with confirmed: true and confirmed_cents (the cost the person saw)
   start(data = {}) {
     return axios.post(this.url, data);
+  }
+
+  // Stops the reading a person asked for; what it read stays.
+  cancel() {
+    return axios.delete(this.url);
   }
 }
 
