@@ -341,6 +341,10 @@ class ActionCableConnector extends BaseActionCableConnector {
   };
 
   onConversationBotHandoff = data => {
+    // A pending one that now waits for a person keeps its status, so nothing
+    // else tells the store.
+    if (data.needs_person) this.onConversationUpdated(data);
+
     // Trust the handoff event, not its request's performer: a bot handoff can
     // run inside an agent-authenticated API request.
     const key = `${data.account_id}:${data.id}`;
@@ -364,7 +368,8 @@ class ActionCableConnector extends BaseActionCableConnector {
     // Fall back to the handoff snapshot when local state is missing or older.
     const conversation =
       stored?.updated_at >= handoff.updated_at ? stored : handoff;
-    if (conversation.status !== 'open') return;
+    // Under "Conversa nova nasce pendente" it waits for a person as pending.
+    if (conversation.status !== 'open' && !conversation.needs_person) return;
 
     const { assignment, meta } = conversation;
     const hasAssignmentChange =

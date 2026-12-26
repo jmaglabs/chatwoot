@@ -35,22 +35,20 @@ class AgentBotListener < BaseListener
 
   def message_created(event)
     message = extract_message_and_account(event)[0]
-    inbox = message.inbox
     return unless message.webhook_sendable?
 
     SupportTriage::MessageJob.perform_later(message.id) if SupportTriage::Pilot.accepts_message?(message)
 
     method_name = __method__.to_s
-    agent_bots_for(inbox, message.conversation).each { |agent_bot| process_message_event(method_name, agent_bot, message, event) }
+    answering_bots_for(message).each { |agent_bot| process_message_event(method_name, agent_bot, message, event) }
   end
 
   def message_updated(event)
     message = extract_message_and_account(event)[0]
-    inbox = message.inbox
     return unless message.webhook_sendable?
 
     method_name = __method__.to_s
-    agent_bots_for(inbox, message.conversation).each { |agent_bot| process_message_event(method_name, agent_bot, message, event) }
+    answering_bots_for(message).each { |agent_bot| process_message_event(method_name, agent_bot, message, event) }
   end
 
   def webwidget_triggered(event)
@@ -63,6 +61,13 @@ class AgentBotListener < BaseListener
   end
 
   private
+
+  # None once the conversation waits for a person (Conversations::PendingRule).
+  def answering_bots_for(message)
+    return [] if ::Conversations::PendingRule.passed_to_team?(message.conversation)
+
+    agent_bots_for(message.inbox, message.conversation)
+  end
 
   # Robots module off for the account: no bot receives events.
   # Bots never answer a WhatsApp group.

@@ -1,6 +1,10 @@
 import wootConstants from 'dashboard/constants/globals';
 import { useStore } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
+import {
+  ACTIVE_STATUS_FILTER,
+  ACTIVE_STATUSES,
+} from 'dashboard/helper/pendingRule';
 import { filterAttributeGroups as conversationFilterAttributeGroups } from 'dashboard/components/widgets/conversation/advancedFilterItems';
 import { filterAttributeGroups as contactFilterAttributeGroups } from 'dashboard/routes/dashboard/contacts/contactFilterItems';
 import * as OPERATORS from 'dashboard/components/widgets/FilterInput/FilterOperatorTypes.js';
@@ -100,12 +104,14 @@ export const useFilter = ({ filteri18nKey, attributeModel }) => {
         attribute_key: 'status',
         attribute_model: 'standard',
         filter_operator: 'equal_to',
-        values: [
-          {
-            id: activeStatus,
-            name: $t(`CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${activeStatus}.TEXT`),
-          },
-        ],
+        // "Abertas e pendentes" is two statuses for the filters
+        values: (activeStatus === ACTIVE_STATUS_FILTER
+          ? ACTIVE_STATUSES
+          : [activeStatus]
+        ).map(id => ({
+          id,
+          name: $t(`CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${id}.TEXT`),
+        })),
         query_operator: 'and',
         custom_attribute_type: '',
       };

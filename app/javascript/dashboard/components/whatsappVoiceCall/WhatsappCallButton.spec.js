@@ -579,4 +579,22 @@ describe('WhatsappCallButton missing template notice', () => {
     );
     expect(english.NO_TEMPLATE_TEXT).toContain('One template is enough');
   });
+
+  it('asks to take a pending conversation before asking for permission', async () => {
+    WhatsappVoiceCallsAPI.outboundStatus.mockResolvedValue({
+      data: baseStatus(),
+    });
+    const button = wrapper =>
+      wrapper.find('[data-test-id="whatsapp-call-request"]');
+    const free = mountButton();
+    await openPanel(free);
+    expect(button(free).attributes('disabled')).toBeUndefined();
+
+    const wrapper = mountButton({ mustTake: true });
+    await openPanel(wrapper);
+    expect(button(wrapper).attributes('disabled')).toBeDefined();
+    expect(
+      wrapper.find('[data-test-id="whatsapp-call-request-hint"]').text()
+    ).toBe('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.MUST_TAKE');
+  });
 });

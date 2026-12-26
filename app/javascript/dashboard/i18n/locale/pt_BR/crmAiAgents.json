@@ -69,7 +69,8 @@
       "OPEN": "Ela passou a conversa para a equipe e ela está na Fila do Atendimento. Assuma para responder ou devolva à IA.",
       "ATTENDING": "Uma pessoa está atendendo. A IA só volta a responder quando alguém devolver a conversa.",
       "OPEN_DOUBT": "Ela passou a conversa para a equipe e ela está na Fila do Atendimento. Assuma para responder ou devolva à IA com orientação.",
-      "ATTENDING_DOUBT": "Uma pessoa está atendendo. A IA está com uma dúvida e só volta a responder quando alguém devolver com orientação."
+      "ATTENDING_DOUBT": "Uma pessoa está atendendo. A IA está com uma dúvida e só volta a responder quando alguém devolver com orientação.",
+      "TAKEN": "Uma pessoa está atendendo, então a conversa não volta para a IA. A IA responde de novo quando a conversa for resolvida e o cliente escrever outra vez."
     },
     "REASONS": {
       "REQUESTED_BY_AI": "A IA não conseguiu ajudar",

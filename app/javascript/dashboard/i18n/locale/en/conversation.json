@@ -108,6 +108,7 @@
     "ASSIGN_TO_ME": "Assign to me",
     "GROUP_AI_OFF": "WhatsApp group: the AI is off here and never answers groups. Only your team replies.",
     "REPLY_RULE": {
+      "PENDING": "This conversation is pending. Take it to reply to the customer; it then opens and does not go back to pending. Private notes stay free.",
       "UNASSIGNED": "Nobody is assigned to this conversation, so only the AI answers. Take it to reply to the customer. Private notes stay free.",
       "UNASSIGNED_GROUP": "WhatsApp group: the AI is off and never answers groups. Take the conversation to reply in the group. Private notes stay free.",
       "ASSIGNED": "{name} is handling this conversation. To reply, ask {name} to transfer it to you or to add you to \"Also answering\". Private notes stay free.",

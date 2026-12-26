@@ -7,6 +7,7 @@ import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useFunctionKeys } from 'dashboard/composables/useFunctionKeys';
+import { usePendingRule } from 'dashboard/composables/usePendingRule';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useConversationRequiredAttributes } from 'dashboard/composables/useConversationRequiredAttributes';
 
@@ -37,6 +38,7 @@ const commandBar = useCommandBar();
 const { can } = usePolicy();
 const canUpdate = computed(() => can('conversation_update'));
 const { checkMissingAttributes } = useConversationRequiredAttributes();
+const { isPendingRuleActive } = usePendingRule();
 
 const arrowDownButtonRef = ref(null);
 const isLoading = ref(false);
@@ -63,6 +65,11 @@ const isSnoozed = computed(
 
 const showAdditionalActions = computed(
   () => canUpdate.value && !isPending.value && !isSnoozed.value
+);
+
+// Under "Conversa nova nasce pendente" it never goes back to pending.
+const canMarkPending = computed(
+  () => !isPending.value && !isPendingRuleActive.value
 );
 
 const showOpenButton = computed(() => {
@@ -188,7 +195,12 @@ useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
 
 const markPending = () => toggleStatus(wootConstants.STATUS_TYPE.PENDING);
 
-defineExpose({ showAdditionalActions, openSnoozeModal, markPending });
+defineExpose({
+  showAdditionalActions,
+  canMarkPending,
+  openSnoozeModal,
+  markPending,
+});
 </script>
 
 <template>
@@ -299,7 +311,7 @@ defineExpose({ showAdditionalActions, openSnoozeModal, markPending });
             @click="() => openSnoozeModal()"
           />
         </WootDropdownItem>
-        <WootDropdownItem v-if="!isPending">
+        <WootDropdownItem v-if="canMarkPending">
           <Button
             :label="t('CONVERSATION.RESOLVE_DROPDOWN.MARK_PENDING')"
             ghost

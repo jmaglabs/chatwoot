@@ -11,6 +11,8 @@ RSpec.describe Macros::ExecutionService, type: :service do
     create(:inbox_member, user: user, inbox: conversation.inbox)
   end
 
+  after { Current.reset }
+
   describe '#perform' do
     context 'when actions are present' do
       before do

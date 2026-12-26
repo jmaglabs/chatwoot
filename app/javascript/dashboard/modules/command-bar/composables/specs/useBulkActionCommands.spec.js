@@ -270,4 +270,16 @@ describe('useBulkActionCommands', () => {
     expect(ids).toContain('bulk-macro-7');
     expect(ids.filter(id => /label/.test(id))).toEqual([]);
   });
+
+  it('does not send conversations back to pending under "Conversa nova nasce pendente"', () => {
+    store.getters.getCurrentAccountId = 1;
+    store.getters['accounts/getAccount'] = () => ({
+      settings: { new_conversations_pending: true },
+    });
+    select([1]);
+
+    const ids = useBulkActionCommands().bulkActionCommands.value.map(a => a.id);
+    expect(ids).not.toContain('bulk_action_pending_conversation');
+    expect(ids).toContain('bulk_action_resolve_conversation');
+  });
 });

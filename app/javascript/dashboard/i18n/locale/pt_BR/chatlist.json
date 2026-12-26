@@ -24,7 +24,11 @@
       "unassigned": "Não atribuídas",
       "all": "Todos"
     },
+    "PENDING_BADGE": "Pendente",
     "CHAT_STATUS_FILTER_ITEMS": {
+      "active": {
+        "TEXT": "Abertas e pendentes"
+      },
       "open": {
         "TEXT": "Abertas"
       },

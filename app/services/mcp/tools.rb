@@ -72,7 +72,7 @@ class Mcp::Tools
 
   def tool_send_message
     conversation = find_conversation
-    raise Error, 'The conversation is with a human (not pending); add a private note instead.' unless conversation.pending?
+    raise Error, 'The conversation is with a human (not pending); add a private note instead.' unless with_bot?(conversation)
 
     message = create_message(conversation, private: false)
     { message_id: message.id, conversation_id: conversation.display_id }
@@ -107,7 +107,7 @@ class Mcp::Tools
 
   def tool_handoff_to_human
     conversation = find_conversation
-    raise Error, 'The conversation is already with a human (not pending); add a private note instead.' unless conversation.pending?
+    raise Error, 'The conversation is already with a human (not pending); add a private note instead.' unless with_bot?(conversation)
 
     team = find_team
     assignee = find_assignee(conversation)
@@ -132,6 +132,10 @@ class Mcp::Tools
     raise Error, contact.errors.full_messages.to_sentence unless contact.update(attributes)
 
     { contact: Mcp::Presenter.contact(contact) }
+  end
+
+  def with_bot?(conversation)
+    conversation.pending? && !Conversations::PendingRule.passed_to_team?(conversation)
   end
 
   def conversations

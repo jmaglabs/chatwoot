@@ -13,8 +13,19 @@ module ReplyRuleGuard
     return if admin_access_token?
 
     refusal = Conversations::ReplyRule.new(conversation: @conversation, user: Current.user).refusal
-    return if refusal.nil?
+    refuse_reply(refusal) if refusal
+  end
 
+  # What reaches the customer without being a reply (video call link, call
+  # permission, reaction, follow-up started by hand): only "Conversa nova nasce
+  # pendente" holds it, until a person takes the conversation.
+  def ensure_taken!
+    return if admin_access_token?
+
+    refuse_reply(:pending) if Conversations::ReplyRule.new(conversation: @conversation, user: Current.user).waiting_to_be_taken?
+  end
+
+  def refuse_reply(refusal)
     render json: { error: I18n.t("conversations.reply_rule.#{refusal}", name: @conversation.assignee&.name.to_s), reason: refusal },
            status: :forbidden
   end

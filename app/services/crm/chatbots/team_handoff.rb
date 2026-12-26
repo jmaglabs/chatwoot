@@ -6,6 +6,6 @@ module Crm::Chatbots::TeamHandoff
     if AccountModules.enabled?(conversation.account, 'ai_agents')
       Crm::AiAgents::Handoff.new(agent: nil, conversation: conversation, reason: 'chatbot', summary: chatbot.name).perform
     end
-    conversation.bot_handoff! if conversation.pending?
+    conversation.bot_handoff! if conversation.pending? && !Conversations::PendingRule.passed_to_team?(conversation)
   end
 end

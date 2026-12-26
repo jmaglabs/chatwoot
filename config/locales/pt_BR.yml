@@ -541,7 +541,11 @@ pt_BR:
       needs_assignee: 'Atribua a conversa a uma pessoa primeiro. Depois outras pessoas também podem atender.'
       change_refused: 'Esta conversa está atribuída a %{name}. Só quem atende a conversa ou um administrador muda quem atende.'
       invalid_people: 'Só agentes desta caixa de entrada podem atender esta conversa.'
+    pending_rule:
+      no_return: 'Esta conversa já foi aberta por uma pessoa e não volta para pendente.'
+      take_before_snooze: 'Assuma a conversa antes de adiar.'
     reply_rule:
+      pending: 'Assuma a conversa para responder. Enquanto ninguém assume, ela fica pendente e só a IA, o robô e as mensagens automáticas respondem.'
       unassigned: 'Ninguém está atribuído a esta conversa, então só a IA responde. Assuma a conversa para responder.'
       assigned_to_other: 'Esta conversa está atribuída a %{name}. Peça a %{name} para transferir a conversa para você ou para adicionar você em "Também atendem".'
       assignee_change_refused: 'Esta conversa está atribuída a %{name}. Só %{name} ou um administrador pode passar a conversa adiante.'
@@ -569,6 +573,7 @@ pt_BR:
         continued: 'A macro "%{macro}" continuou: o cliente ficou em silêncio por %{duration}'
         window_closed: 'A macro "%{macro}" não enviou a mensagem: o prazo para responder ao cliente acabou'
         access_lost: 'A macro "%{macro}" parou: quem iniciou não tem mais acesso a esta conversa'
+        pending_refused: 'A macro "%{macro}" pulou uma mudança de status: conversa aberta não volta para pendente, e conversa pendente precisa ser assumida antes de adiar'
         reply_refused: 'A macro "%{macro}" pulou o que %{user_name} não pode fazer aqui: só a pessoa atribuída responde esta conversa'
       co_assignees:
         added: '%{user_name} adicionou %{names} para também atender esta conversa'
@@ -582,6 +587,7 @@ pt_BR:
         open_with_reason: 'A conversa foi marcada como aberta por %{user_name} (%{reason})'
         auto_opened_after_agent_reply: 'A conversa foi marcada como aberta automaticamente após a resposta de um agente'
       agent_bot:
+        error_waiting_for_team: 'O robô de atendimento falhou. A conversa continua pendente, esperando alguém da equipe assumir.'
         error_moved_to_open: 'A conversa foi marcada como aberta pelo sistema devido a um erro com o robô de atendimento.'
       status:
         resolved: 'Conversa foi marcada como resolvida por %{user_name}'
@@ -1540,6 +1546,7 @@ pt_BR:
       provider_without_key: 'Cadastre a key deste provedor em Ver tudo em IA › Configurações da IA antes de escolher ele.'
       routing_description_long: 'O texto de quando chamar este agente pode ter até 500 caracteres.'
       route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'
+      conversation_taken: 'Esta conversa já foi aberta por uma pessoa e não volta para a IA. Se o cliente escrever depois de resolvida, ela começa de novo com a IA.'
       handoff_released: 'Esta conversa já foi devolvida à IA.'
       contact_ai_blocked: 'A IA está bloqueada para este contato, então a conversa fica com a equipe. Desligue "Bloquear IA" no contato para devolver.'
       guidance_blank: 'Escreva o que a IA deve saber ou fazer.'

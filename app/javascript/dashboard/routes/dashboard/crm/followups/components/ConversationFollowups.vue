@@ -103,7 +103,11 @@ const startFlow = async () => {
     useAlert(t('CRM_FOLLOWUPS.PANEL.STARTED'));
     await load();
   } catch (error) {
-    useAlert(apiErrorMessage(error, t('CRM_FOLLOWUPS.GENERIC_ERROR')));
+    // A pending conversation nobody took is refused with `error`, like a reply.
+    const refusal = error?.response?.data?.error;
+    useAlert(
+      apiErrorMessage(error, refusal || t('CRM_FOLLOWUPS.GENERIC_ERROR'))
+    );
   } finally {
     isStarting.value = false;
   }

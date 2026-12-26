@@ -101,8 +101,8 @@ class Conversations::UnreadCounts::Refresher
   end
 
   def unread?
-    # Sidebar unread counts intentionally track only open conversations.
-    return false unless conversation.open?
+    # Sidebar unread counts intentionally track only the conversations the team has to look at.
+    return false unless Conversations::PendingRule.team_statuses(account).include?(conversation.status)
     return false if conversation.group_chat?
 
     incoming_messages = conversation.messages.incoming.where(account_id: account.id)

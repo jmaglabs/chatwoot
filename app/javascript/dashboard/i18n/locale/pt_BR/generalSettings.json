@@ -78,6 +78,14 @@
           "ERROR": "Falha ao atualizar as configurações de tradução"
         }
       },
+      "PENDING_RULE": {
+        "TITLE": "Conversa nova nasce pendente",
+        "NOTE": "A conversa que o cliente começa fica pendente, mesmo quando a IA responde. Para responder, uma pessoa assume a conversa, que fica aberta e não volta mais para pendente. Se o cliente escrever de novo em uma conversa resolvida, ela recomeça como pendente. Grupos do WhatsApp, e-mails e ligações continuam como estão.",
+        "API": {
+          "SUCCESS": "Salvo.",
+          "ERROR": "Não foi possível salvar. Tente de novo."
+        }
+      },
       "REPLY_RULE": {
         "TITLE": "Só o atribuído responde",
         "NOTE": "Só as pessoas atribuídas à conversa respondem ao cliente. Conversa sem ninguém atribuído é respondida só pela IA, até alguém assumir. Mensagens privadas continuam livres para todos.",

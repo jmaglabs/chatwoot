@@ -24,7 +24,11 @@
       "unassigned": "Unassigned",
       "all": "All"
     },
+    "PENDING_BADGE": "Pending",
     "CHAT_STATUS_FILTER_ITEMS": {
+      "active": {
+        "TEXT": "Open and pending"
+      },
       "open": {
         "TEXT": "Open"
       },

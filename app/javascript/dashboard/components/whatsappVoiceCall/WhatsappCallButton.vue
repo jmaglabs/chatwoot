@@ -19,6 +19,8 @@ const props = defineProps({
   contact: { type: Object, default: null },
   // Messages of the conversation: the customer's answer to the request arrives here.
   messages: { type: Array, default: () => [] },
+  // Pending until a person takes it (helper/pendingRule): no request is sent before that.
+  mustTake: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
@@ -209,6 +211,7 @@ const variablesFilled = computed(() =>
 const canRequest = computed(
   () =>
     showRequest.value &&
+    !props.mustTake &&
     status.value.can_request_permission &&
     (usesTemplate.value
       ? variablesFilled.value
@@ -216,7 +219,10 @@ const canRequest = computed(
 );
 
 const requestHint = computed(() => {
-  if (!showRequest.value || hasPermission.value) return '';
+  if (!showRequest.value) return '';
+  if (props.mustTake)
+    return t('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.MUST_TAKE');
+  if (hasPermission.value) return '';
   if (nextRequestText.value) return nextRequestText.value;
   if (needsTemplate.value && !missingTemplate.value) {
     return t('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.WINDOW_CLOSED_TEMPLATE');
@@ -356,7 +362,10 @@ const BLOCKED_REASONS = [
 ];
 
 const requestErrorText = error => {
-  const reason = error?.response?.data?.error;
+  const { error: reason, reason: refusal } = error?.response?.data || {};
+  if (refusal === 'pending') {
+    return t('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.MUST_TAKE');
+  }
   if (BLOCKED_REASONS.includes(reason)) {
     return t(`WHATSAPP_VOICE_CALL.OUTBOUND.BLOCKED.${reason}`);
   }

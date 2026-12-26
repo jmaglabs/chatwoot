@@ -50,6 +50,7 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
     authorize @handoff, :acknowledge?
     return render_error('handoff_released') unless take_conversation
 
+    @handoff.reload
     render :show
   end
 
@@ -84,8 +85,17 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
       next false if @handoff.reload.status == 'released'
 
       @handoff.acknowledge!(current_user)
-      conversation.update!(assignee: current_user) if conversation.assignee_id.blank? && conversation.inbox.assignable_agents.include?(current_user)
+      assign_to_current_user(conversation) if conversation.inbox.assignable_agents.include?(current_user)
       true
+    end
+  end
+
+  # Taking a conversation that waits for a person also opens it (Conversations::PendingRule).
+  def assign_to_current_user(conversation)
+    if Conversations::PendingRule.waiting_to_be_taken?(conversation)
+      Conversations::AssignmentService.new(conversation: conversation, assignee_id: current_user.id).perform
+    elsif conversation.assignee_id.blank?
+      conversation.update!(assignee: current_user)
     end
   end
 
@@ -118,7 +128,7 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
   def give_back_to_ai
     conversation = @handoff.conversation
     refusal = conversation.with_lock do
-      give_back_refusal(conversation).tap { |key| release(conversation) if key.nil? }
+      (taken_refusal(conversation) || give_back_refusal(conversation)).tap { |key| release(conversation) if key.nil? }
     end
     @handoff.reload
     refusal
@@ -131,6 +141,10 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
     return CrmContactAiBlock::CODE if Crm::AiAgents.contact_ai_blocked?(conversation)
 
     'guidance_needed' if !guidance? && Crm::AiAgents::GiveBack.needs_guidance?(conversation)
+  end
+
+  def taken_refusal(conversation)
+    'conversation_taken' if Crm::AiAgents::GiveBack.taken?(conversation)
   end
 
   def release(conversation)

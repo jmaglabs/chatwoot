@@ -78,20 +78,20 @@ const compactMenuItems = () => {
     });
   }
   if (resolveActionRef.value?.showAdditionalActions) {
-    items.push(
-      {
-        icon: 'i-lucide-alarm-clock-minus',
-        label: t('CONVERSATION.RESOLVE_DROPDOWN.SNOOZE_UNTIL'),
-        action: 'snooze',
-        value: 'snooze',
-      },
-      {
+    items.push({
+      icon: 'i-lucide-alarm-clock-minus',
+      label: t('CONVERSATION.RESOLVE_DROPDOWN.SNOOZE_UNTIL'),
+      action: 'snooze',
+      value: 'snooze',
+    });
+    if (resolveActionRef.value.canMarkPending) {
+      items.push({
         icon: 'i-lucide-circle-dot-dashed',
         label: t('CONVERSATION.RESOLVE_DROPDOWN.MARK_PENDING'),
         action: 'mark_pending',
         value: 'mark_pending',
-      }
-    );
+      });
+    }
   }
   return items;
 };

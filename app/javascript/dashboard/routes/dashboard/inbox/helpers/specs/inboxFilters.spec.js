@@ -143,6 +143,20 @@ describe('matchesInboxView', () => {
     );
   });
 
+  it('keeps the pending ones waiting too when the team has to look at them', () => {
+    const pending = waitingSince =>
+      notification({
+        primaryActor: { id: 12, inboxId: 3, status: 'pending', waitingSince },
+      });
+    const view = { reasons: ['waiting'] };
+    const teamStatuses = ['open', 'pending'];
+    expect(matchesInboxView(pending(1700000000), view)).toBe(false);
+    expect(matchesInboxView(pending(1700000000), view, 7, teamStatuses)).toBe(
+      true
+    );
+    expect(matchesInboxView(pending(0), view, 7, teamStatuses)).toBe(false);
+  });
+
   it('keeps the conversations with a follow-up due today', () => {
     expect(
       matchesInboxView(notification({ followupToday: true }), {

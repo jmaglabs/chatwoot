@@ -27,12 +27,15 @@ const props = defineProps({
 
 const { t } = useI18n();
 const { can } = usePolicy();
-// Giving it back passes the conversation to the AI.
-const canGiveBack = computed(() => can('conversation_assign'));
 const store = useStore();
 const guidanceDialog = useTemplateRef('guidanceDialog');
 const directDialog = useTemplateRef('directDialog');
 const handoff = ref(null);
+// Giving it back passes the conversation to the AI. The server says when it can
+// no longer go back: a person opened it ("Conversa nova nasce pendente").
+const canGiveBack = computed(
+  () => can('conversation_assign') && handoff.value?.can_give_back !== false
+);
 const isBusy = ref(false);
 const isGivingBack = ref(false);
 // One thin line, like the notice of the messaging window above it: what the AI
@@ -71,6 +74,9 @@ const question = computed(() => handoff.value?.pending_question || '');
 // Only an explicit "no" from the server lets it go back without a text.
 const hasDoubt = computed(() => handoff.value?.needs_guidance !== false);
 const details = computed(() => {
+  if (handoff.value?.can_give_back === false) {
+    return t('CRM_AI_AGENTS.SILENCE.TAKEN');
+  }
   if (isOpen.value) {
     return hasDoubt.value
       ? t('CRM_AI_AGENTS.SILENCE.OPEN_DOUBT')

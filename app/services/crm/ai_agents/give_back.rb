@@ -1,6 +1,6 @@
 # What decides how a person gives a conversation back to the AI, in one place
 # for the server (AiHandoffsController#resolve) and for the screens, which only
-# read the answer (needs_guidance, customer_waiting).
+# read the answer (needs_guidance, can_give_back, customer_waiting).
 #
 # needs_guidance: the AI asked the team something or was left with a doubt, so
 # it only comes back with an orientation (Crm::AiAgents::Guidance). That is any
@@ -9,6 +9,10 @@
 # something the AI did not know) or whose reason is a request of the AI, or a
 # case it opened that still waits for the team. Otherwise (a person took over,
 # the reply limit, the AI was unavailable...) it may also be given back directly.
+#
+# taken: under "Conversa nova nasce pendente" a conversation a person opened never
+# goes back to pending, so it does not go back to the AI either. With nothing
+# answering in the inbox any more, giving back only closes the alert.
 #
 # customer_waiting: nothing answered the last message of the customer. Giving
 # back directly sends nothing, so the person is warned before leaving them so.
@@ -19,6 +23,12 @@ module Crm::AiAgents::GiveBack
   NOT_ANSWERS = [Crm::AiAgents::HANDOFF_SOURCE, Crm::AiAgents::ROUTER_SOURCE, Crm::AiAgents::CLOSED_SOURCE].freeze
 
   module_function
+
+  def taken?(conversation)
+    return false unless conversation.open? || conversation.snoozed?
+
+    Conversations::PendingRule.applies_to?(conversation) && conversation.inbox.active_bot?
+  end
 
   def needs_guidance?(conversation)
     needs_guidance_ids(conversation.account, [conversation.id]).any?

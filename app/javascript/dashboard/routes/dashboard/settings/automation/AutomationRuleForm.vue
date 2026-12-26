@@ -3,6 +3,7 @@ import { ref, computed, h, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useConfig } from 'dashboard/composables/useConfig';
+import { usePendingRule } from 'dashboard/composables/usePendingRule';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useOperators } from 'dashboard/components-next/filter/operators';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -88,6 +89,7 @@ const INPUT_TYPE_MAP = {
 
 const { t } = useI18n();
 const { accountId, isCloudFeatureEnabled, isOnChatwootCloud } = useAccount();
+const { isPendingRuleActive } = usePendingRule();
 const { isEnterprise } = useConfig();
 const { operators } = useOperators();
 const whatsAppInboxes = useMapGetter('inboxes/getWhatsAppInboxes');
@@ -301,14 +303,18 @@ const hasAutomationMutated = computed(() => {
   );
 });
 
-// Rules that already send a template keep the type, so their saved row still renders.
+// Rules that already have the action keep the type, so their saved row still renders.
+const isActionSaved = key =>
+  automation.value?.actions.some(action => action.action_name === key);
+
 const isActionTypeAvailable = key => {
   if (key === 'add_sla') return isCloudFeatureEnabled('sla');
   if (key === 'send_whatsapp_template') {
-    return (
-      whatsAppInboxes.value.length > 0 ||
-      automation.value?.actions.some(action => action.action_name === key)
-    );
+    return whatsAppInboxes.value.length > 0 || isActionSaved(key);
+  }
+  // Under "Conversa nova nasce pendente" none goes back to pending.
+  if (key === 'pending_conversation') {
+    return !isPendingRuleActive.value || isActionSaved(key);
   }
   return true;
 };

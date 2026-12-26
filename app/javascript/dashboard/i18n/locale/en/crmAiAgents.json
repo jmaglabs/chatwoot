@@ -69,7 +69,8 @@
       "OPEN": "It passed the conversation to the team and it is in the Attendance queue. Take it over to answer, or give it back to the AI.",
       "ATTENDING": "A person is attending. The AI only answers again when someone gives the conversation back.",
       "OPEN_DOUBT": "It passed the conversation to the team and it is in the Attendance queue. Take it over to answer, or give it back to the AI with guidance.",
-      "ATTENDING_DOUBT": "A person is attending. The AI has a doubt and only answers again when someone gives it back with guidance."
+      "ATTENDING_DOUBT": "A person is attending. The AI has a doubt and only answers again when someone gives it back with guidance.",
+      "TAKEN": "A person is handling it, so the conversation does not go back to the AI. The AI answers again when it is resolved and the customer writes once more."
     },
     "REASONS": {
       "REQUESTED_BY_AI": "The AI could not help",
