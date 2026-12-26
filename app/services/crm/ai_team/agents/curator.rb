@@ -7,7 +7,8 @@
 #
 # A request reads the conversations with a reply of a person in the period
 # (the last 7 days when the question has none; never the whole history) and,
-# when the question names one, of one inbox. Up to the amount the account
+# when the question names one, of one inbox: all of them or, with a limit of
+# conversations on the card (Crm::Ai::DailyLimit), the newest up to it. Up to the amount the account
 # chose (Equipe de IA > Curador) it starts at once; above it, or above what is
 # left of the monthly limit of the AI, it proposes and waits for a confirmation
 # (Crm::AiTeam::Curator::Approval). It stops by itself when it costs 30% more
@@ -56,7 +57,8 @@ class Crm::AiTeam::Agents::Curator
   private
 
   def request_reply(request)
-    targets = Crm::Ai::SelfLearningTargets.new(@account, range: request.range, inbox_id: request.inbox&.id)
+    targets = Crm::Ai::SelfLearningTargets.new(@account, range: request.range, inbox_id: request.inbox&.id,
+                                                         limit: CrmAiSetting.for(@account).learning_daily_limit)
     where = where_text(request)
     return reply(t('nothing_new', where: where), actions: [link_to_suggestions]) if targets.count.zero?
 
@@ -81,9 +83,9 @@ class Crm::AiTeam::Agents::Curator
   def start_reply(targets, estimate, where)
     run = Crm::Ai::SelfLearningRequest.start!(@account, targets, user: @user)
     lines = [t('started', count: targets.size, where: where, amount: money(estimate[:total_cents])),
-             t('cap', cap: money(estimate[:cap_cents])), t('only_suggests')]
-    reply(lines.join("\n\n"), actions: [learning_run_action(run), link_to_suggestions],
-                              payload: { run_id: run.id, count: targets.size, total_cents: estimate[:total_cents] })
+             limited_text(targets), t('cap', cap: money(estimate[:cap_cents])), t('only_suggests')]
+    reply(lines.compact.join("\n\n"), actions: [learning_run_action(run), link_to_suggestions],
+                                      payload: { run_id: run.id, count: targets.size, total_cents: estimate[:total_cents] })
   rescue Crm::Ai::SelfLearningRequest::Busy
     problem_reply
   end
@@ -99,11 +101,16 @@ class Crm::AiTeam::Agents::Curator
 
   def proposal_text(targets, estimate, where)
     count = targets.size
-    lines = [t('proposal.found', count: count, where: where),
+    lines = [t('proposal.found', count: count, where: where), limited_text(targets),
              t('proposal.cost', amount: money(estimate[:total_cents]), each: money(estimate[:per_conversation_cents]))]
     lines << t('proposal.over_budget', remaining: money(estimate[:remaining_cents])) if estimate[:over_budget]
     lines << t('proposal.above_limit', limit: money(estimate[:confirm_cents])) unless estimate[:over_budget]
-    lines + [t('cap', cap: money(estimate[:cap_cents])), t('only_suggests'), t('proposal.confirm')]
+    lines.compact + [t('cap', cap: money(estimate[:cap_cents])), t('only_suggests'), t('proposal.confirm')]
+  end
+
+  # The limit of the card leaves older conversations of the period out (nil: it does not).
+  def limited_text(targets)
+    t('limited', count: targets.size, available: targets.count) if targets.size < targets.count
   end
 
   def proposal_payload(request, count, estimate)

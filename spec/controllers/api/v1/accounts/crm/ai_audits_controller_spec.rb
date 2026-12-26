@@ -11,7 +11,7 @@ RSpec.describe 'CRM AI audit API', type: :request do
 
     expect(response).to have_http_status(:ok)
     body = response.parsed_body
-    expect(body['setting']).to include('enabled' => false, 'daily_limit' => nil, 'run_at' => '23:00', 'audience' => 'both')
+    expect(body['setting']).to include('enabled' => false, 'run_at' => '23:00', 'audience' => 'both')
     expect(body['criteria'].pick('name')).to eq('Cordialidade')
     expect(body['estimate']).to include('basis' => 'price', 'reviews_per_day' => 0, 'daily_cents' => 0.0)
     expect(body['estimate']).to include('max_daily_cents' => nil)
@@ -20,11 +20,13 @@ RSpec.describe 'CRM AI audit API', type: :request do
   end
 
   it 'lets only administrators change it' do
-    patch path, params: { crm_ai_audit: { enabled: true, daily_limit: 10, run_at: '22:30', share_with_agents: true } },
+    patch path, params: { crm_ai_audit: { enabled: true, run_at: '22:30', share_with_agents: true } },
                 headers: admin.create_new_auth_token, as: :json
 
     expect(response).to have_http_status(:ok)
-    expect(CrmAiAuditSetting.for(account)).to have_attributes(enabled: true, daily_limit: 10, run_at: '22:30', share_with_agents: true)
+    expect(CrmAiAuditSetting.for(account)).to have_attributes(enabled: true, run_at: '22:30', share_with_agents: true)
+    # How many conversations is the one limit of the Curador e Auditor.
+    expect(response.parsed_body['setting']).not_to have_key('daily_limit')
 
     patch path, params: { crm_ai_audit: { run_at: '25:00' } }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unprocessable_entity)

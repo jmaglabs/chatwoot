@@ -12,7 +12,10 @@
 # 'instruction_coach'), so the AI switch, budget and provider checks apply; a
 # blocked call stops the run. A handoff the AI already
 # answered for (usage row 'ok') is not read again, and a conversation gives
-# at most one instruction suggestion.
+# at most one instruction suggestion. What the daily audit already rated as
+# answered by the AI agent since the handoff is not read again: that reading
+# also suggests the instruction. The conversations reviewed here count for the
+# one limit of the day (Crm::Ai::DailyLimit).
 class Crm::Ai::InstructionCoach
   FEATURE = 'instruction_coach'.freeze
   REASONS = %w[requested_by_ai reply_limit].freeze
@@ -57,7 +60,7 @@ class Crm::Ai::InstructionCoach
   # call or a key the provider refuses). Skips without a call when the agent's provider has no key, the
   # conversation has no text or the agent's instructions have no room for more.
   def review(handoff)
-    return false if @calls >= MAX_PER_RUN
+    return false if @calls >= max_per_run
 
     room = usable_room(handoff.crm_ai_agent)
     messages = history(handoff.conversation)
@@ -67,6 +70,10 @@ class Crm::Ai::InstructionCoach
     result = analyze(handoff, messages, room)
     @created += 1 if result.ok? && store(handoff, result.content, room)
     !(result.blocked? || result.stops_reading?(@account))
+  end
+
+  def max_per_run
+    @max_per_run ||= [MAX_PER_RUN, Crm::Ai::DailyLimit.new(@account).size].compact.min
   end
 
   def usable_room(agent)
@@ -89,16 +96,25 @@ class Crm::Ai::InstructionCoach
   def candidates
     recent = CrmAiHandoff.where(account_id: @account.id, reason: REASONS, created_at: (@now - LOOKBACK)..@now)
                          .where(crm_ai_agent_id: CrmAiAgent.where(account_id: @account.id).select(:id))
-    CrmAiHandoff.where(account_id: @account.id, id: recent.group(:conversation_id).select('MAX(crm_ai_handoffs.id)'))
-                .where.not(conversation_id: suggested_conversation_ids)
-                .where.not(id: analyzed_handoff_ids)
-                .includes(:crm_ai_agent, conversation: :contact)
-                .order(:created_at, :id).limit(CANDIDATES).to_a
+    without_analyzed(CrmAiHandoff.where(account_id: @account.id, id: recent.group(:conversation_id).select('MAX(crm_ai_handoffs.id)')))
+      .includes(:crm_ai_agent, conversation: :contact)
+      .order(:created_at, :id).limit(CANDIDATES).to_a
+  end
+
+  def without_analyzed(handoffs)
+    handoffs.where.not(conversation_id: suggested_conversation_ids).where.not(id: analyzed_handoff_ids)
+            .where.not(audited_since_handoff.arel.exists)
   end
 
   def suggested_conversation_ids
     CrmKnowledgeSuggestion.where(account_id: @account.id).instructions
                           .where.not(source_conversation_id: nil).select(:source_conversation_id)
+  end
+
+  def audited_since_handoff
+    CrmAiAuditReview.where(account_id: @account.id, status: 'rated', handled_by: 'ai')
+                    .where('crm_ai_audit_reviews.conversation_id = crm_ai_handoffs.conversation_id')
+                    .where('crm_ai_audit_reviews.updated_at >= crm_ai_handoffs.created_at')
   end
 
   def analyzed_handoff_ids

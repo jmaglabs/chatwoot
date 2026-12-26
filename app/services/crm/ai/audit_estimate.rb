@@ -1,7 +1,7 @@
 # Cost estimate of the daily audit, shown before it is turned on: the cost of
 # one rating (the average of the account's past audit calls, or the price of a
 # typical call with the model of "Funções sem agente"), how many conversations
-# a day it would rate (the average of the last 7 days, up to the daily limit;
+# a day it would rate (the average of the last 7 days, up to the limit of the Curador e Auditor;
 # with no limit, all of them, and max_daily_cents is nil)
 # and the cost a day and a month, in US dollar cents. An estimate only: the
 # monthly limit of Configurações > Inteligência artificial still applies.
@@ -19,7 +19,7 @@ class Crm::Ai::AuditEstimate
 
   def payload
     per_review = per_review_cents
-    limit = @setting.daily_limit
+    limit = Crm::Ai::DailyLimit.new(@account).size
     per_day = [expected_per_day, limit].compact.min
     { basis: history_cents ? 'history' : 'price', model: history_cents ? nil : model, per_review_cents: per_review.round(4),
       reviews_per_day: per_day, daily_cents: (per_review * per_day).round(4),

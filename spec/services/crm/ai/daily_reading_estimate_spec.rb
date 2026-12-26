@@ -61,7 +61,8 @@ RSpec.describe Crm::Ai::DailyReadingEstimate do
     it 'shows what it really cost and counts once a conversation both parts read' do
       both, learned, failed = create_list(:conversation, 3, account: account)
       learning = background_run('self_learning', started_at: 3.hours.ago, cost_cents: 2, items_processed: 2)
-      audit = background_run('daily_audit', started_at: 1.hour.ago, cost_cents: 1.5, items_processed: 3)
+      audit = background_run('daily_audit', started_at: 1.hour.ago, cost_cents: 1.5, items_processed: 5,
+                                            details: { 'daily' => 1, 'conversations' => 2, 'calls' => 1 })
       read(learning, both, learned)
       read(audit, both)
       read(audit, failed, status: 'error')

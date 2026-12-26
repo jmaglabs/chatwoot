@@ -30,8 +30,9 @@ const RUN_SUMMARIES = {
     `${plural(t, 'CRM_AI_BACKGROUND.SUMMARY.READ', row.items_processed)} ${plural(t, 'CRM_AI_BACKGROUND.SUMMARY.SUGGESTED', row.items_created)}`,
   instruction_coach: (t, row) =>
     `${plural(t, 'CRM_AI_BACKGROUND.SUMMARY.REVIEWED', row.items_processed)} ${plural(t, 'CRM_AI_BACKGROUND.SUMMARY.INSTRUCTIONS', row.items_created)}`,
+  // One reading of the day, used to rate and to learn.
   daily_audit: (t, row) =>
-    plural(t, 'CRM_AI_BACKGROUND.SUMMARY.AUDITED', row.items_processed),
+    `${plural(t, 'CRM_AI_BACKGROUND.SUMMARY.READ', row.items_processed)} ${plural(t, 'CRM_AI_BACKGROUND.SUMMARY.SUGGESTED', row.items_created)}`,
   audit_on_demand: (t, row) =>
     plural(t, 'CRM_AI_BACKGROUND.SUMMARY.AUDITED', row.items_processed),
   web_search: (t, row) =>

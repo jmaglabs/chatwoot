@@ -153,7 +153,7 @@ describe('AI background runs', () => {
     );
 
     expect(texts(wrapper, 'background-run-kind')).toEqual([
-      'Service audit',
+      'Reading of the day: rate and learn',
       'Audit of a period',
     ]);
     const links = wrapper
@@ -173,7 +173,7 @@ describe('AI background runs', () => {
     expect(kinds).toEqual([
       'All types',
       'Reading conversations for learnings',
-      'Service audit',
+      'Reading of the day: rate and learn',
     ]);
 
     await wrapper

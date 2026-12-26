@@ -12,8 +12,9 @@ RSpec.describe Crm::Ai::DailyAudit do
   let!(:setting) { CrmAiAuditSetting.for!(account).tap { |row| row.update!(enabled: true) } }
   let(:criteria) { CrmAiAuditCriterion.where(account_id: account.id).ordered.to_a }
 
+  let!(:curator) { create(:crm_ai_setting, :active, account: account) }
+
   before do
-    create(:crm_ai_setting, :active, account: account)
     allow(Crm::Ai::Client).to receive_messages(new: client, account_blocked_reason: nil)
   end
 
@@ -98,9 +99,9 @@ RSpec.describe Crm::Ai::DailyAudit do
     expect(reviews.second.call_data).to include('direction' => 'outbound', 'duration_seconds' => 90, 'missed' => false)
   end
 
-  it 'stops at the daily limit and continues the same day on the next run' do
+  it 'stops at the one limit of the Curador and continues the same day on the next run' do
     3.times { conversation_with(sender: attendant) }
-    setting.update!(daily_limit: 2)
+    curator.update!(self_learning_daily_limit: 2)
     allow(client).to receive(:chat).and_return(answer)
 
     expect(described_class.new(account, date: date).perform).to eq(2)
@@ -110,7 +111,6 @@ RSpec.describe Crm::Ai::DailyAudit do
 
   it 'reads every conversation of the day in batches, going on from where the last batch stopped' do
     5.times { conversation_with(sender: attendant) }
-    setting.update!(daily_limit: nil)
     allow(client).to receive(:chat).and_return(answer)
     run = CrmAiBackgroundRun.create!(account: account, kind: 'daily_audit', status: 'running', started_at: Time.current)
 
@@ -124,9 +124,9 @@ RSpec.describe Crm::Ai::DailyAudit do
     expect(run).to have_attributes(items_processed: 5)
   end
 
-  it 'keeps a chosen daily limit across the batches of one daily run' do
+  it 'keeps the chosen limit across the batches of one daily run' do
     3.times { conversation_with(sender: attendant) }
-    setting.update!(daily_limit: 2)
+    curator.update!(self_learning_daily_limit: 2)
     allow(client).to receive(:chat).and_return(answer)
     run = CrmAiBackgroundRun.create!(account: account, kind: 'daily_audit', status: 'running', started_at: Time.current)
     # The AI call of the first batch, linked to the run.
@@ -141,8 +141,6 @@ RSpec.describe Crm::Ai::DailyAudit do
 
   describe 'in batches, with what cannot be rated' do
     let(:run) { CrmAiBackgroundRun.create!(account: account, kind: 'daily_audit', status: 'running', started_at: Time.current) }
-
-    before { setting.update!(daily_limit: nil) }
 
     # The batches until the day is done, each one a new reader (as the job does), with a ceiling against a loop.
     def read_batches(size: 10, ceiling: 6)

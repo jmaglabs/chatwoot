@@ -1,6 +1,6 @@
-# Daily audit of one account and one day (see Crm::Ai::DailyAudit), shown as
-# one row in Uso da IA > Em segundo plano with its AI calls. It reads in
-# batches (Crm::Ai::DailyReadingJob) until the day is rated.
+# Daily round of one account and one day (see Crm::Ai::DailyRound: it rates and
+# learns), shown as one row in Uso da IA > Em segundo plano with its AI calls.
+# It reads in batches (Crm::Ai::DailyReadingJob) until the day is read.
 class Crm::Ai::DailyAuditAccountJob < ApplicationJob
   queue_as :low
 

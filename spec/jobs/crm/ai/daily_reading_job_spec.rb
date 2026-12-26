@@ -5,9 +5,9 @@ RSpec.describe Crm::Ai::DailyReadingJob do
   include ActiveJob::TestHelper
 
   let(:account) { create(:account) }
-  let(:reader) { instance_double(Crm::Ai::DailyAudit, perform: 0, more?: false) }
+  let(:reader) { instance_double(Crm::Ai::DailyRound, perform: 0, more?: false) }
 
-  before { allow(Crm::Ai::DailyAudit).to receive(:new).and_return(reader) }
+  before { allow(Crm::Ai::DailyRound).to receive(:new).and_return(reader) }
 
   def start
     described_class.start!(account, 'daily_audit', date: Date.new(2026, 12, 20))
@@ -34,7 +34,7 @@ RSpec.describe Crm::Ai::DailyReadingJob do
     expect(run.reload.status).to eq('skipped')
     expect(run.finished_at).to be_present
     expect(reader).to have_received(:perform).with(run: an_instance_of(CrmAiBackgroundRun), batch: described_class::BATCH).twice
-    expect(Crm::Ai::DailyAudit).to have_received(:new).with(account, date: Date.new(2026, 12, 20), now: kind_of(Time)).twice
+    expect(Crm::Ai::DailyRound).to have_received(:new).with(account, date: Date.new(2026, 12, 20), now: kind_of(Time)).twice
   end
 
   it 'stops an older chain that wakes up late, so nothing is read twice' do
