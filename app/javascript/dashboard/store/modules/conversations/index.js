@@ -312,6 +312,21 @@ export const mutations = {
     }
   },
 
+  // Never adds a message: an old one that is not loaded would land at the end
+  // of the list and change the text and the time of the conversation card.
+  [types.UPDATE_MESSAGE](_state, message) {
+    const chat = getConversationById(_state)(message.conversation_id);
+    if (!chat) return;
+
+    advanceLastMessageAt(chat, message.conversation?.last_message_at);
+    const messageIndex = findPendingMessageIndex(chat, message);
+    if (messageIndex !== -1) chat.messages[messageIndex] = message;
+    // The card shows this one when the only loaded message is an activity.
+    if (chat.last_non_activity_message?.id === message.id) {
+      chat.last_non_activity_message = message;
+    }
+  },
+
   [types.SET_AUTO_TRANSLATING](_state, { locale, messageIds, translating }) {
     _state.autoTranslating[locale] ??= {};
     messageIds.forEach(id => {
