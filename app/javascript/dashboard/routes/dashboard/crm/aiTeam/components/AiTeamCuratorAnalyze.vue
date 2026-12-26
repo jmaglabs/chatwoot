@@ -280,14 +280,9 @@ onBeforeUnmount(() => {
     class="flex flex-col min-w-0 gap-3"
     data-testid="ai-team-curator-analyze"
   >
-    <div class="flex flex-col gap-0.5">
-      <h4 class="m-0 text-sm font-medium text-n-slate-12">
-        {{ t('CRM_AI_TEAM.CURATOR.ANALYZE') }}
-      </h4>
-      <p class="m-0 text-xs break-words text-n-slate-11">
-        {{ t('CRM_AI_TEAM.CURATOR.ANALYZE_HELP') }}
-      </p>
-    </div>
+    <p class="m-0 text-sm break-words text-n-slate-11">
+      {{ t('CRM_AI_TEAM.CURATOR.ANALYZE_HELP') }}
+    </p>
     <div class="grid grid-cols-1 gap-3 xs:grid-cols-2">
       <label class="flex flex-col min-w-0 gap-1 text-xs text-n-slate-11">
         {{ t('CRM_AI_TEAM.CURATOR.PERIOD') }}

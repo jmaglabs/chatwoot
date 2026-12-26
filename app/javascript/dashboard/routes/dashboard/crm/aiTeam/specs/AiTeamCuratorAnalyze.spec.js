@@ -170,7 +170,7 @@ describe('AiTeamCuratorAnalyze', () => {
     expect(wrapper.find('input[type="number"]').exists()).toBe(false);
     expect(field(wrapper, 'estimate').text()).toContain('12 conversas');
     expect(field(wrapper, 'will-read').text()).toBe(
-      'Vai ler as 5 mais recentes, pelo limite acima.'
+      'Vai ler as 5 mais recentes, pelo limite da aba Geral.'
     );
 
     // Typing another limit counts again, with what is on the screen.
@@ -338,7 +338,7 @@ describe('AiTeamCuratorAnalyze', () => {
     expect(startButton(wrapper).attributes('disabled')).toBeDefined();
     expect(
       wrapper.get('[data-testid="ai-team-curator-reason"]').text()
-    ).toContain('A parte Aprender está desligada');
+    ).toContain('Aprender está desligado');
 
     CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
       data: estimate({ count: 0, available: 0 }),
