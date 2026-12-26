@@ -521,6 +521,8 @@ defineExpose({
           <AiTeamCuratorAnalyze
             v-if="isOpen && analyzeSeen"
             :enabled="agent.enabled"
+            :evaluates="Boolean(partner?.enabled)"
+            :can-evaluate="hasPartner"
             :limit="readingLimit"
             :limit-valid="limitValid"
           />

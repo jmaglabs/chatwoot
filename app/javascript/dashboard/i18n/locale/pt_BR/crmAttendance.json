@@ -21,7 +21,7 @@
       "TEAM": "Nenhuma conversa aberta está com uma pessoa da equipe.",
       "TEAM_FILTERED": "Nenhuma conversa com a equipe nesses filtros.",
       "MINE": "Nenhuma conversa aberta está com você.",
-      "PENDING": "Pela última análise da IA, nenhuma conversa aberta precisa de resposta ou tem promessa da equipe em aberto.",
+      "PENDING": "Pela última análise da IA, nenhuma conversa aberta precisa de resposta ou tem promessa da equipe em aberto. Um administrador pede a análise em Equipe de IA.",
       "LATE": "Nenhuma conversa passou do tempo de espera.",
       "HISTORY": "Nada encerrado ainda."
     },
@@ -135,13 +135,8 @@
     "SHOW_LESS": "Ver menos",
     "NEVER_SENDS": "A IA só lê as conversas: não manda mensagem ao cliente e não muda o status.",
     "DIALOG": {
-      "TITLE": "Analisar conversas com IA",
       "TITLE_SELECTED": "Analisar {n} conversas selecionadas",
       "DESCRIPTION": "A IA lê cada conversa e diz o que falta: precisa de resposta, promessa em aberto, aguardando o cliente, resolvida ou sem ação.",
-      "INBOXES": "Caixas",
-      "INBOXES_HINT": "Nenhuma marcada: todas as caixas.",
-      "SINCE": "Atividade desde",
-      "UNTIL": "Até",
       "STATUSES": "Status da conversa",
       "STATUS": {
         "OPEN": "Abertas",
@@ -162,7 +157,7 @@
       "OVER_REMAINING": "O custo estimado passa do que resta no limite do mês ({amount}). A análise para quando o limite acabar.",
       "CONFIRM": "Analisar",
       "CANCEL": "Cancelar",
-      "STARTED": "Análise iniciada. | A IA vai analisar {n} conversa. | A IA vai analisar {n} conversas."
+      "STARTED": "Análise iniciada. Acompanhe na Equipe de IA, aba Analisar período. | A IA vai analisar {n} conversa. Acompanhe na Equipe de IA, aba Analisar período. | A IA vai analisar {n} conversas. Acompanhe na Equipe de IA, aba Analisar período."
     },
     "PROGRESS": {
       "LABEL": "Andamento da análise",

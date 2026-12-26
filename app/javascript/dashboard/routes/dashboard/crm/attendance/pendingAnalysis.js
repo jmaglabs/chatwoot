@@ -1,5 +1,6 @@
 // Texts of the AI pending analysis (Atendimento > Pendências, the strip in the
-// conversation and the "Analisar com IA" dialog). Literal keys only (no dynamic
+// conversation, the "Analisar com IA" dialog of the list and "Analisar período"
+// of Equipe de IA). Literal keys only (no dynamic
 // i18n keys); an unknown value (a newer server) shows as it comes.
 import { aiErrorLabel, providerName } from '../../settings/crmAi/helpers';
 

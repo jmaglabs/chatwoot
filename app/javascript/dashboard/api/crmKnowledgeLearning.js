@@ -1,7 +1,7 @@
 /* global axios */
 import ApiClient from './ApiClient';
 
-// "Analisar um período" of the Curador de conhecimento (Equipe de IA): estimate
+// "Analisar período" of the Curador, Auditor e Treinador (Equipe de IA): estimate
 // gives how many conversations a reading would take and its cost; start begins
 // the reading in the background, only after the person confirmed that cost. A
 // reading only creates suggestions: nothing reaches the knowledge before an
@@ -11,7 +11,8 @@ class CrmKnowledgeLearningAPI extends ApiClient {
     super('crm/knowledge_learning', { accountScoped: true });
   }
 
-  // { period: '7' | '30' | '90' | 'custom', from, to (YYYY-MM-DD, with custom), inbox_id, max }
+  // { period: '7' | '30' | '90' | 'all' | 'custom', from, to (YYYY-MM-DD, with
+  // custom), inbox_ids, max, only: 'learn' | 'evaluate' (without it, both) }
   estimate(params = {}) {
     return axios.get(this.url, { params });
   }

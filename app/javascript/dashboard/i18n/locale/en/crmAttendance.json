@@ -21,7 +21,7 @@
       "TEAM": "No open conversation is with a person of the team.",
       "TEAM_FILTERED": "No conversation with the team matches these filters.",
       "MINE": "No open conversation is assigned to you.",
-      "PENDING": "By the last AI analysis, no open conversation needs a reply or has an open team promise.",
+      "PENDING": "By the last AI analysis, no open conversation needs a reply or has an open team promise. An administrator asks for the analysis in AI team.",
       "LATE": "No conversation is past the wait time.",
       "HISTORY": "Nothing closed yet."
     },
@@ -135,13 +135,8 @@
     "SHOW_LESS": "See less",
     "NEVER_SENDS": "The AI only reads the conversations: it sends nothing to the customer and does not change the status.",
     "DIALOG": {
-      "TITLE": "Analyse conversations with AI",
       "TITLE_SELECTED": "Analyse {n} selected conversations",
       "DESCRIPTION": "The AI reads each conversation and says what is left: needs a reply, open promise, waiting for the customer, resolved or no action.",
-      "INBOXES": "Inboxes",
-      "INBOXES_HINT": "None checked: every inbox.",
-      "SINCE": "Active since",
-      "UNTIL": "To",
       "STATUSES": "Conversation status",
       "STATUS": {
         "OPEN": "Open",
@@ -162,7 +157,7 @@
       "OVER_REMAINING": "The estimated cost is over what is left in the monthly limit ({amount}). The analysis stops when the limit runs out.",
       "CONFIRM": "Analyze",
       "CANCEL": "Cancel",
-      "STARTED": "Analysis started. | The AI will analyse {n} conversation. | The AI will analyse {n} conversations."
+      "STARTED": "Analysis started. Follow it in AI team, Analyze period tab. | The AI will analyse {n} conversation. Follow it in AI team, Analyze period tab. | The AI will analyse {n} conversations. Follow it in AI team, Analyze period tab."
     },
     "PROGRESS": {
       "LABEL": "Analysis progress",
