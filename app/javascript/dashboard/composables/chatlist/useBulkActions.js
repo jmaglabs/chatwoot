@@ -9,6 +9,18 @@ import { CONVERSATION_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import wootConstants from 'dashboard/constants/globals';
 import { chunkIds } from 'dashboard/store/modules/bulkActions';
 
+// Why the server left conversations out (Conversations::BulkOutcome), plus the
+// ones this screen holds back before resolving.
+const REFUSAL_MESSAGES = {
+  take_before_snooze: 'BULK_ACTION.REFUSED.TAKE_BEFORE_SNOOZE',
+  no_return: 'BULK_ACTION.REFUSED.NO_RETURN',
+  assigned_to_other: 'BULK_ACTION.REFUSED.ASSIGNED_TO_OTHER',
+  no_access: 'BULK_ACTION.REFUSED.NO_ACCESS',
+  missing_attributes: 'BULK_ACTION.REFUSED.MISSING_ATTRIBUTES',
+};
+// Longer than the usual toast: there is a reason to read.
+const REFUSED_ALERT_DURATION = 8000;
+
 export function useBulkActions() {
   const store = useStore();
   const { t } = useI18n();
@@ -21,6 +33,22 @@ export function useBulkActions() {
     'bulkActions/getSelectedConversationIdSet'
   );
   const selectedInboxes = ref([]);
+
+  // The success message, or how many changed and how many were refused, and why.
+  function alertOutcome(outcome, successMessage) {
+    const refused = Object.entries(outcome?.refused || {});
+    if (!refused.length) {
+      useAlert(successMessage);
+      return;
+    }
+    const n = outcome.updated;
+    const reasons = refused.map(([reason, count]) =>
+      t(REFUSAL_MESSAGES[reason], { n: count }, count)
+    );
+    useAlert([t('BULK_ACTION.CHANGED', { n }, n), ...reasons].join(' '), {
+      duration: REFUSED_ALERT_DURATION,
+    });
+  }
 
   function selectConversation(conversationId, inboxId) {
     store.dispatch('bulkActions/setSelectedConversationIds', conversationId);
@@ -76,7 +104,7 @@ export function useBulkActions() {
   // Same method used in context menu, conversationId being passed from there.
   async function onAssignAgent(agent, conversationId = null) {
     try {
-      await store.dispatch('bulkActions/process', {
+      const outcome = await store.dispatch('bulkActions/process', {
         type: 'Conversation',
         ids: conversationId || selectedConversations.value,
         fields: {
@@ -85,14 +113,15 @@ export function useBulkActions() {
       });
       store.dispatch('bulkActions/clearSelectedConversationIds');
       if (conversationId) {
-        useAlert(
+        alertOutcome(
+          outcome,
           t('CONVERSATION.CARD_CONTEXT_MENU.API.AGENT_ASSIGNMENT.SUCCESFUL', {
             agentName: agent.name,
             conversationId,
           })
         );
       } else {
-        useAlert(t('BULK_ACTION.ASSIGN_SUCCESFUL'));
+        alertOutcome(outcome, t('BULK_ACTION.ASSIGN_SUCCESFUL'));
       }
     } catch (err) {
       useAlert(t('BULK_ACTION.ASSIGN_FAILED'));
@@ -102,7 +131,7 @@ export function useBulkActions() {
   // Same method used in context menu, conversationId being passed from there.
   async function onAssignLabels(newLabels, conversationId = null) {
     try {
-      await store.dispatch('bulkActions/process', {
+      const outcome = await store.dispatch('bulkActions/process', {
         type: 'Conversation',
         ids: conversationId || selectedConversations.value,
         labels: {
@@ -111,14 +140,15 @@ export function useBulkActions() {
       });
       store.dispatch('bulkActions/clearSelectedConversationIds');
       if (conversationId) {
-        useAlert(
+        alertOutcome(
+          outcome,
           t('CONVERSATION.CARD_CONTEXT_MENU.API.LABEL_ASSIGNMENT.SUCCESFUL', {
             labelName: newLabels[0],
             conversationId,
           })
         );
       } else {
-        useAlert(t('BULK_ACTION.LABELS.ASSIGN_SUCCESFUL'));
+        alertOutcome(outcome, t('BULK_ACTION.LABELS.ASSIGN_SUCCESFUL'));
       }
     } catch (err) {
       useAlert(t('BULK_ACTION.LABELS.ASSIGN_FAILED'));
@@ -128,7 +158,7 @@ export function useBulkActions() {
   // Used by both context menu and bulk action bar.
   async function onRemoveLabels(labelsToRemove, conversationId = null) {
     try {
-      await store.dispatch('bulkActions/process', {
+      const outcome = await store.dispatch('bulkActions/process', {
         type: 'Conversation',
         ids: conversationId || selectedConversations.value,
         labels: {
@@ -138,7 +168,8 @@ export function useBulkActions() {
 
       // Context-menu remove should not disturb an existing bulk selection.
       if (conversationId) {
-        useAlert(
+        alertOutcome(
+          outcome,
           t('CONVERSATION.CARD_CONTEXT_MENU.API.LABEL_REMOVAL.SUCCESFUL', {
             labelName: labelsToRemove[0],
             conversationId,
@@ -146,7 +177,7 @@ export function useBulkActions() {
         );
       } else {
         store.dispatch('bulkActions/clearSelectedConversationIds');
-        useAlert(t('BULK_ACTION.LABELS.REMOVE_SUCCESFUL'));
+        alertOutcome(outcome, t('BULK_ACTION.LABELS.REMOVE_SUCCESFUL'));
       }
     } catch (err) {
       useAlert(
@@ -159,7 +190,7 @@ export function useBulkActions() {
 
   async function onAssignTeamsForBulk(team) {
     try {
-      await store.dispatch('bulkActions/process', {
+      const outcome = await store.dispatch('bulkActions/process', {
         type: 'Conversation',
         ids: selectedConversations.value,
         fields: {
@@ -167,7 +198,7 @@ export function useBulkActions() {
         },
       });
       store.dispatch('bulkActions/clearSelectedConversationIds');
-      useAlert(t('BULK_ACTION.TEAMS.ASSIGN_SUCCESFUL'));
+      alertOutcome(outcome, t('BULK_ACTION.TEAMS.ASSIGN_SUCCESFUL'));
     } catch (err) {
       useAlert(t('BULK_ACTION.TEAMS.ASSIGN_FAILED'));
     }
@@ -213,8 +244,9 @@ export function useBulkActions() {
     }
 
     try {
+      let outcome = { updated: 0, refused: {} };
       if (conversationIds.length > 0) {
-        await store.dispatch('bulkActions/process', {
+        outcome = await store.dispatch('bulkActions/process', {
           type: 'Conversation',
           ids: conversationIds,
           fields: {
@@ -227,10 +259,16 @@ export function useBulkActions() {
       store.dispatch('bulkActions/clearSelectedConversationIds');
 
       if (skippedCount > 0) {
-        useAlert(t('BULK_ACTION.RESOLVE.PARTIAL_SUCCESS'));
-      } else {
-        useAlert(t('BULK_ACTION.UPDATE.UPDATE_SUCCESFUL'));
+        outcome.refused.missing_attributes = skippedCount;
       }
+      alertOutcome(
+        outcome,
+        t(
+          'BULK_ACTION.UPDATE.UPDATE_SUCCESFUL',
+          { n: outcome.updated },
+          outcome.updated
+        )
+      );
     } catch (err) {
       useAlert(t('BULK_ACTION.UPDATE.UPDATE_FAILED'));
     }

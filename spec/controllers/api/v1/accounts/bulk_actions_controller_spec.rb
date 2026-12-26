@@ -88,6 +88,19 @@ RSpec.describe 'Api::V1::Accounts::BulkActionsController', type: :request do
         expect(Conversation.first.assignee_id).to be_nil
       end
 
+      it 'tells how many change and how many are refused, and why' do
+        account.update!(new_conversations_pending: true)
+        Conversation.first.update_columns(status: :pending) # rubocop:disable Rails/SkipsModelValidations
+        params = { type: 'Conversation', fields: { status: 'snoozed' }, ids: Conversation.first(3).pluck(:display_id) }
+
+        perform_enqueued_jobs do
+          post "/api/v1/accounts/#{account.id}/bulk_actions", headers: agent.create_new_auth_token, params: params, as: :json
+        end
+
+        expect(response.parsed_body).to eq('updated' => 2, 'refused' => { 'take_before_snooze' => 1 })
+        expect(Conversation.first(3).map(&:status)).to eq(%w[pending snoozed snoozed])
+      end
+
       it 'Bulk update conversation team id to none' do
         params = { type: 'Conversation', fields: { team_id: 0 }, ids: Conversation.first(1).pluck(:display_id) }
         expect(Conversation.first.team).not_to be_nil

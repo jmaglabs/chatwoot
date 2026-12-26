@@ -71,10 +71,10 @@ module PendingRuleHandler
   end
 
   def refuse_status_against_pending_rule
-    return unless will_save_change_to_status? && Conversations::PendingRule.applies_to?(self)
+    return if pending? && @back_to_pending
 
-    errors.add(:base, I18n.t('conversations.pending_rule.no_return')) if pending? && !@back_to_pending
-    errors.add(:base, I18n.t('conversations.pending_rule.take_before_snooze')) if snoozed? && status_in_database == 'pending'
+    refusal = Conversations::PendingRule.status_refusal(self, status)
+    errors.add(:base, I18n.t("conversations.pending_rule.#{refusal}")) if refusal
   end
 
   # nil unless the rule decides the status of a new conversation.

@@ -41,6 +41,16 @@ module Conversations::PendingRule
     conversation.pending? && applies_to?(conversation)
   end
 
+  # Why the conversation cannot go to this status (:no_return or
+  # :take_before_snooze); nil when it can.
+  def status_refusal(conversation, status)
+    current = conversation.status_in_database
+    return if status == current || !applies_to?(conversation)
+    return :no_return if status == 'pending'
+
+    :take_before_snooze if status == 'snoozed' && current == 'pending'
+  end
+
   # The AI or the bot already passed it on: they stay quiet while it waits.
   def passed_to_team?(conversation)
     waiting_to_be_taken?(conversation) && CrmAiHandoff.paused_for?(conversation)
