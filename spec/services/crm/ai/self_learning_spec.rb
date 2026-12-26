@@ -246,19 +246,20 @@ RSpec.describe Crm::Ai::SelfLearning do
     expect(described_class.new(account, now: now).perform).to eq(0)
   end
 
-  it 'suggests notes about the contact, never saved alone and never with contact data' do
+  it 'never asks for notes about the contact nor saves the ones that come in the answer' do
     conversation = resolved_conversation
     create(:crm_contact_memory, account: account, contact: conversation.contact, content: 'Cliente desde 2022.')
-    allow(client).to receive(:chat).and_return(
-      answer(memories: ['Prefere falar depois das 18h.', 'cliente desde 2022.', 'Ligar no (11) 98765-4321.',
-                        'E-mail novo: ana@cliente.com'])
-    )
+    call = nil
+    allow(client).to receive(:chat) do |**args|
+      call = args
+      answer({ title: 'Trocas', content: 'Até 30 dias.' }, memories: ['Prefere falar depois das 18h.'])
+    end
 
     expect(described_class.new(account, now: now).perform).to eq(1)
 
-    expect(CrmKnowledgeSuggestion.last).to have_attributes(kind: 'contact_memory', contact: conversation.contact,
-                                                           content: 'Prefere falar depois das 18h.', status: 'pending')
+    expect(CrmKnowledgeSuggestion.pluck(:kind)).to eq(['knowledge'])
     expect(CrmContactMemory.count).to eq(1)
+    expect(call[:system]).not_to match(/memories|about this customer that|Cliente desde 2022/)
   end
 
   it 'suggests one fact of the company memory, never saved alone' do
@@ -326,24 +327,16 @@ RSpec.describe Crm::Ai::SelfLearning do
     end
   end
 
-  it 'drops phone numbers in notes but keeps amounts and dates' do
-    conversation = resolved_conversation
+  it 'drops phone numbers in company facts but keeps amounts and dates' do
     phones = ['Ligar no 11987654321.', 'Fixo 3333-4444.', 'WhatsApp 98765 4321.', 'Fala no +1 415 555 0100.']
     kept = ['Orçamento de R$ 1.500.000 aprovado.', 'Volta a falar em 17/12/2026.', 'Pediu 10.000 unidades em 2026-12-17.']
-    allow(client).to receive(:chat).and_return(answer(memories: phones + kept))
-    stub_const("#{described_class}::MAX_MEMORIES", 10)
+    resolved_conversation
+    allow(client).to receive(:chat).and_return(answer(company: phones + kept))
+    stub_const('Crm::Ai::SelfLearningTeam::MAX_FACTS', 10)
 
     described_class.new(account, now: now).perform
 
-    expect(CrmKnowledgeSuggestion.where(contact: conversation.contact).pluck(:content)).to match_array(kept)
-  end
-
-  it 'skips notes when the contact has no room for more' do
-    conversation = resolved_conversation
-    create_list(:crm_contact_memory, CrmContactMemory::MAX_PER_CONTACT, account: account, contact: conversation.contact)
-    allow(client).to receive(:chat).and_return(answer(memories: ['Prefere falar depois das 18h.']))
-
-    expect(described_class.new(account, now: now).perform).to eq(0)
+    expect(CrmKnowledgeSuggestion.company_memories.pluck(:content)).to match_array(kept)
   end
 
   it 'still reads a conversation that only gave an instruction suggestion and ignores their titles' do

@@ -210,7 +210,7 @@ class Crm::Ai::DailyAudit
   def learning_for(subject)
     return unless subject.channel == 'conversation' && learner.wants?(subject.conversation)
 
-    learner.prompt_for(subject.conversation)
+    learner.learning_prompt
   end
 
   def learn(subject, result)

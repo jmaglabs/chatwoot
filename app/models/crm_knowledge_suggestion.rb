@@ -1,8 +1,8 @@
 # Something the daily self-learning run (Crm::Ai::SelfLearning) found in a
 # finished conversation, waiting for an administrator:
 #   - kind 'knowledge': a company fact; approving creates a knowledge item;
-#   - kind 'contact_memory': a note about the conversation's contact;
-#     approving creates a contact memory. Deleted with the contact.
+#   - kind 'contact_memory': a note about the conversation's contact. Not
+#     suggested anymore: the kind stays for the history. Deleted with the contact.
 #   - kind 'company_memory': a short fact every AI agent should know; approving
 #     creates a company memory.
 #   - kind 'instruction' (Crm::Ai::InstructionCoach): a general rule for one

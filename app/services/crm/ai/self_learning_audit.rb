@@ -1,5 +1,5 @@
 # The part of Crm::Ai::SelfLearning shared with the audit (Curador e Auditor):
-# a call made by the daily audit also learns (#wants?, #prompt_for, #absorb),
+# a call made by the daily audit also learns (#wants?, #learning_prompt, #absorb),
 # and a reading that finds a conversation to rate also rates it (#call_options,
 # #rate). Each conversation is read once for both parts.
 module Crm::Ai::SelfLearningAudit
@@ -12,13 +12,12 @@ module Crm::Ai::SelfLearningAudit
       Crm::Ai::SelfLearningTargets.new(@account).include?(conversation.id)
   end
 
-  # What to learn from this conversation, for a call made by the daily audit.
-  def prompt_for(conversation)
-    load_known_memories(conversation)
+  # What to learn from a conversation, for a call made by the daily audit.
+  def learning_prompt
     prompt
   end
 
-  # Keeps what a call made by the daily audit found (after #prompt_for): the
+  # Keeps what a call made by the daily audit found (after #learning_prompt): the
   # conversation counts as read and its suggestions wait for an administrator.
   def absorb(conversation, content, run: nil)
     @run = run
@@ -51,8 +50,7 @@ module Crm::Ai::SelfLearningAudit
   end
 
   def prompt
-    Crm::Ai::SelfLearningPrompt.new(titles: known_titles, facts: known_facts, memories: @known_memories, replies: known_codes,
-                                    instructions: instructions)
+    Crm::Ai::SelfLearningPrompt.new(titles: known_titles, facts: known_facts, replies: known_codes, instructions: instructions)
   end
 
   # The Instruções personalizadas of the Curador e Auditor for learning.
