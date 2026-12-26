@@ -136,7 +136,8 @@
       "SEE_RUNS": "See rounds in Runs › Background",
       "SAVE": "Save",
       "SAVED": "Audit saved.",
-      "SAVE_ERROR": "Could not save the audit."
+      "SAVE_ERROR": "Could not save the audit.",
+      "RUN_AT_INVALID": "Pick a valid time, for example 23:00."
     },
     "MINE": {
       "SIDEBAR": "My audit summary",
