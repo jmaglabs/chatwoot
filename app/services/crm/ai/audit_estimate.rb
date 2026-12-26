@@ -1,6 +1,6 @@
 # Cost estimate of the daily audit, shown before it is turned on: the cost of
 # one rating (the average of the account's past audit calls, from MIN_HISTORY of them on, or
-# the price of a typical call with the model of "Funções sem agente"), how many conversations
+# the price of a typical call with the AI that reads each conversation), how many conversations
 # where the customer wrote a day it would rate (the average of the last 7 days, up to the limit of the Curador e Auditor;
 # with no limit, all of them, and max_daily_cents is nil)
 # and the cost a day and a month, in US dollar cents. An estimate only: the
@@ -34,8 +34,9 @@ class Crm::Ai::AuditEstimate
 
   # The cost of one rating (also used by Auditoria da IA > Conversas).
   def per_review_cents
-    (history_cents || Crm::Ai::Pricing.cost_cents(model: model, input_tokens: SAMPLE_INPUT_TOKENS,
-                                                  output_tokens: SAMPLE_OUTPUT_TOKENS)).to_f
+    (history_cents || shares.sum do |(_provider, model), share|
+      share * Crm::Ai::Pricing.estimate_cents(model: model, input_tokens: SAMPLE_INPUT_TOKENS, output_tokens: SAMPLE_OUTPUT_TOKENS)
+    end).to_f
   end
 
   private
@@ -47,16 +48,26 @@ class Crm::Ai::AuditEstimate
     @history_cents = calls.average(:cost_cents)&.to_f if calls.count >= MIN_HISTORY
   end
 
+  # The one that rates the most.
   def model
-    Crm::Ai::AccountProvider.without_agent(@account).model ||
-      CrmAiAgent.where(account_id: @account.id).where.not(model: nil).order(:id).pick(:model)
+    shares.keys.first.last
+  end
+
+  def shares
+    @shares ||= Crm::Ai::ConversationModels.new(@account).shares(
+      recent.group(:conversation_id).reorder(Arel.sql('MAX(messages.id) DESC')).limit(Crm::Ai::ReadingSample::SIZE).pluck(:conversation_id)
+    )
   end
 
   def expected_per_day
+    (recent.distinct.count(:conversation_id) / RECENT_DAYS.to_f).ceil
+  end
+
+  # Replies of the last days in the conversations that would be rated.
+  def recent
     replies = Message.where(account_id: @account.id, message_type: :outgoing, private: false,
                             sender_type: %w[User AgentBot], created_at: RECENT_DAYS.days.ago..)
     replies = replies.where(inbox_id: @setting.inbox_ids) if @setting.inbox_ids.present?
-    replies = replies.where(conversation_id: Crm::Ai::CustomerSpeech.messages.where(account_id: @account.id).select(:conversation_id))
-    (replies.distinct.count(:conversation_id) / RECENT_DAYS.to_f).ceil
+    replies.where(conversation_id: Crm::Ai::CustomerSpeech.messages.where(account_id: @account.id).select(:conversation_id))
   end
 end

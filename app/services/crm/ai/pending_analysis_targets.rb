@@ -82,7 +82,7 @@ class Crm::Ai::PendingAnalysisTargets
   def estimate(options)
     input, output = Crm::Ai::PendingTokens.alone(ids)
     options.map do |option|
-      option.merge(total_cents: Crm::Ai::Pricing.cost_cents(model: option[:model], input_tokens: input, output_tokens: output).to_f)
+      option.merge(total_cents: Crm::Ai::Pricing.estimate_cents(model: option[:model], input_tokens: input, output_tokens: output).to_f)
     end
   end
 

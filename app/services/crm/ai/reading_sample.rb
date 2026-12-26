@@ -28,6 +28,11 @@ class Crm::Ai::ReadingSample
     size.zero? ? 1.0 : (size - no_customer) / size.to_f
   end
 
+  # Ids of the conversations measured.
+  def sampled_ids
+    @sampled_ids ||= ids.size <= SIZE ? ids : Array.new(SIZE) { |index| ids[(index * ids.size / SIZE.to_f).floor] }
+  end
+
   def average(customer)
     found = rows.select { |row| row['customer'] == customer }
     return TYPICAL if found.empty?
@@ -39,13 +44,6 @@ class Crm::Ai::ReadingSample
 
   def ids
     @ids ||= @conversations.pluck(:id)
-  end
-
-  def sampled_ids
-    return ids if ids.size <= SIZE
-
-    step = ids.size / SIZE.to_f
-    Array.new(SIZE) { |index| ids[(index * step).floor] }
   end
 
   def rows
