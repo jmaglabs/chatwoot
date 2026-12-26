@@ -9,7 +9,6 @@ withFullI18n('pt_BR');
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/api/crmConversationAnalyses', () => ({
   default: {
-    choices: vi.fn(),
     estimate: vi.fn(),
     analyzeMany: vi.fn(),
   },
@@ -32,19 +31,6 @@ vi.mock('dashboard/components-next/dialog/Dialog.vue', () => ({
   },
 }));
 
-const choices = (overrides = {}) => ({
-  models: [],
-  inboxes: [
-    { id: 15, name: 'WhatsApp Vendas' },
-    { id: 7, name: 'Site' },
-  ],
-  statuses: ['open', 'pending'],
-  limit: 3000,
-  blocked_reason: null,
-  run: null,
-  ...overrides,
-});
-
 const estimate = (overrides = {}) => ({
   count: 12,
   queued: 12,
@@ -65,7 +51,7 @@ const estimate = (overrides = {}) => ({
 });
 
 const mounted = [];
-const openDialog = async (args = {}) => {
+const openDialog = async (args = { ids: [4, 5] }) => {
   const wrapper = mount(PendingAnalysisDialog, {
     global: { stubs: { Spinner: true } },
   });
@@ -77,7 +63,6 @@ const openDialog = async (args = {}) => {
 const confirmButton = wrapper => wrapper.find('[data-testid="dialog-confirm"]');
 
 beforeEach(() => {
-  CrmConversationAnalysesAPI.choices.mockResolvedValue({ data: choices() });
   CrmConversationAnalysesAPI.estimate.mockResolvedValue({ data: estimate() });
   CrmConversationAnalysesAPI.analyzeMany.mockResolvedValue({
     data: { queued: 12, run: { id: 9, status: 'running' } },
@@ -99,9 +84,7 @@ describe('PendingAnalysisDialog', () => {
     });
     expect(wrapper.find('h2').text()).toBe('Analisar 2 conversas selecionadas');
     // Picked by the conversations: no inbox or period to choose.
-    expect(
-      wrapper.find('[data-testid="pending-analysis-inbox"]').exists()
-    ).toBe(false);
+    expect(wrapper.find('input[type="date"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="pending-analysis-count"]').text()).toBe(
       '12 conversas para analisar'
     );
@@ -135,45 +118,25 @@ describe('PendingAnalysisDialog', () => {
       { ids: [4, 5], again: false },
       { provider: 'openai', model: 'gpt-4.1-mini' }
     );
-    expect(useAlert).toHaveBeenCalledWith('A IA vai analisar 12 conversas.');
+    expect(useAlert).toHaveBeenCalledWith(
+      'A IA vai analisar 12 conversas. Acompanhe na Equipe de IA, aba Analisar período.'
+    );
     expect(wrapper.emitted('started')).toEqual([
       [{ id: 9, status: 'running' }],
     ]);
     expect(wrapper.find('[data-testid="dialog"]').exists()).toBe(false);
   });
 
-  it('estimates again after the inboxes, period or "again" change', async () => {
+  it('estimates again after "again" changes', async () => {
     const wrapper = await openDialog();
-    vi.useFakeTimers();
-
-    expect(CrmConversationAnalysesAPI.estimate).toHaveBeenLastCalledWith({
-      inboxIds: [],
-      since: '',
-      until: '',
-      statuses: ['open', 'pending'],
-      again: false,
-    });
-    await wrapper
-      .findAll('[data-testid="pending-analysis-inbox"] input')[0]
-      .setValue(true);
-    await wrapper
-      .find('[data-testid="pending-analysis-since"]')
-      .setValue('2026-12-01');
-    await wrapper
-      .find('[data-testid="pending-analysis-status-pending"] input')
-      .setValue(false);
-    await wrapper.find('[data-testid="pending-analysis-again"]').setValue(true);
     expect(CrmConversationAnalysesAPI.estimate).toHaveBeenCalledTimes(1);
 
-    await vi.advanceTimersByTimeAsync(400);
+    await wrapper.find('[data-testid="pending-analysis-again"]').setValue(true);
     await flushPromises();
 
     expect(CrmConversationAnalysesAPI.estimate).toHaveBeenCalledTimes(2);
     expect(CrmConversationAnalysesAPI.estimate).toHaveBeenLastCalledWith({
-      inboxIds: [15],
-      since: '2026-12-01',
-      until: '',
-      statuses: ['open'],
+      ids: [4, 5],
       again: true,
     });
   });
@@ -205,8 +168,8 @@ describe('PendingAnalysisDialog', () => {
   });
 
   it('does not start a second one while one is running', async () => {
-    CrmConversationAnalysesAPI.choices.mockResolvedValue({
-      data: choices({ run: { id: 3, status: 'running' } }),
+    CrmConversationAnalysesAPI.estimate.mockResolvedValue({
+      data: estimate({ running: true }),
     });
     const wrapper = await openDialog();
 
@@ -247,12 +210,13 @@ describe('PendingAnalysisDialog', () => {
     expect(CrmConversationAnalysesAPI.estimate).toHaveBeenCalledTimes(2);
   });
 
-  it('shows an error when the choices do not load', async () => {
-    CrmConversationAnalysesAPI.choices.mockRejectedValue(new Error('offline'));
+  it('shows an error when the estimate does not load', async () => {
+    CrmConversationAnalysesAPI.estimate.mockRejectedValue(new Error('offline'));
     const wrapper = await openDialog();
 
     expect(
-      wrapper.find('[data-testid="pending-analysis-load-error"]').text()
+      wrapper.find('[data-testid="pending-analysis-summary"]').text()
     ).toBe('Não foi possível analisar. Tente de novo.');
+    expect(confirmButton(wrapper).attributes('disabled')).toBeDefined();
   });
 });

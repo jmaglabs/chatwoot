@@ -36,8 +36,6 @@ import GiveBackGuidanceDialog from '../alerts/GiveBackGuidanceDialog.vue';
 import CrmTransferDialog from './CrmTransferDialog.vue';
 import AttendanceCard from './AttendanceCard.vue';
 import AttendanceFilterSelect from './AttendanceFilterSelect.vue';
-import PendingAnalysisDialog from './PendingAnalysisDialog.vue';
-import PendingAnalysisProgress from './PendingAnalysisProgress.vue';
 import { PENDING_SITUATIONS, situationLabel } from './pendingAnalysis';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import ReminderDialog from 'dashboard/components-next/ConversationReminders/ReminderDialog.vue';
@@ -57,9 +55,8 @@ import { historyLocation } from './attendance.routes';
 // - "Minhas": assigned to me, or with an AI alert I took.
 // - "Pendências" (with the AI module): what the last AI analysis says still
 //   needs the team (an answer, or something the team promised), the ones that
-//   need an answer first, with a situation filter. Administrators have
-//   "Analisar com IA" (inboxes and period, with the cost before a yes) and see
-//   how far the run is, with "Cancelar".
+//   need an answer first, with a situation filter. The analysis is asked for in
+//   Equipe de IA > Curador, Auditor e Treinador > Analisar período.
 // - "Atrasadas" (the old Radar de respostas): customers waiting 4, 24 or 48 h.
 // The Histórico (handoffs given back to the AI, resolved cases) moved to Uso e
 // auditoria da IA > Auditoria > Histórico; ?tab=history opens it there.
@@ -121,11 +118,8 @@ const transferDialog = useTemplateRef('transferDialog');
 const reminderDialog = useTemplateRef('reminderDialog');
 const guidanceDialog = useTemplateRef('guidanceDialog');
 const directDialog = useTemplateRef('directDialog');
-const analysisDialog = useTemplateRef('analysisDialog');
-const analysisProgress = useTemplateRef('analysisProgress');
 
 const activeTab = computed(() => tabKeys.value[activeIndex.value]);
-const canAnalyze = computed(() => isAdmin.value && hasAi.value);
 const isLate = computed(() => activeTab.value === 'late');
 const isTeam = computed(() => activeTab.value === 'team');
 const hasTeamFilter = computed(
@@ -487,9 +481,6 @@ const selectType = type => {
   replaceQuery({ type: type === 'all' ? undefined : type });
 };
 
-const openAnalysis = () => analysisDialog.value?.open();
-const analysisStarted = run => analysisProgress.value?.track(run);
-
 const clearConversation = () => {
   conversationFilter.value = null;
   replaceQuery({ conversation: undefined });
@@ -644,29 +635,12 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
           type="button"
           @click="clearConversation"
         />
-        <Button
-          v-if="canAnalyze"
-          data-testid="attendance-analyze"
-          :label="t('CRM_PENDING_ANALYSIS.ANALYZE')"
-          icon="i-lucide-sparkles"
-          variant="faded"
-          color="slate"
-          size="sm"
-          type="button"
-          class="shrink-0"
-          @click="openAnalysis"
-        />
         <CaseReminderSettings
           v-if="isAdmin"
           :icon-on-phone="typeOptions.length > 0"
         />
       </div>
     </div>
-    <PendingAnalysisProgress
-      v-if="canAnalyze"
-      ref="analysisProgress"
-      @finished="load({ quiet: true })"
-    />
 
     <!-- Search over every tab, in the server: the tab counts say where the
          matches are. A link to one conversation shows it alone instead. -->
@@ -913,11 +887,6 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
       ref="guidanceDialog"
       @done="refreshAlerts"
       @failed="refreshAlerts"
-    />
-    <PendingAnalysisDialog
-      v-if="canAnalyze"
-      ref="analysisDialog"
-      @started="analysisStarted"
     />
     <GiveBackDirectDialog
       ref="directDialog"

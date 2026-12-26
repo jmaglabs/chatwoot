@@ -116,33 +116,6 @@ vi.mock('../../alerts/GiveBackDirectDialog.vue', () => ({
   },
 }));
 
-vi.mock('../PendingAnalysisDialog.vue', () => ({
-  default: {
-    emits: ['started'],
-    data: () => ({ shown: false }),
-    methods: {
-      open() {
-        this.shown = true;
-      },
-    },
-    template:
-      '<div v-if="shown" data-testid="fake-analysis-dialog"><button data-testid="fake-analysis-start" @click="$emit(\'started\', { id: 5, status: \'running\' })" /></div>',
-  },
-}));
-vi.mock('../PendingAnalysisProgress.vue', () => ({
-  default: {
-    emits: ['finished'],
-    data: () => ({ tracked: null }),
-    methods: {
-      track(run) {
-        this.tracked = run;
-      },
-    },
-    template:
-      '<div data-testid="fake-analysis-progress" :data-run="tracked && tracked.id"><button data-testid="fake-analysis-finished" @click="$emit(\'finished\')" /></div>',
-  },
-}));
-
 vi.mock('../../components/CrmPageLayout.vue', () => ({
   default: {
     props: ['title', 'description'],
@@ -1863,38 +1836,13 @@ describe('Pendências: what the AI analysis says is left to do', () => {
     );
   });
 
-  it('gives only administrators the "Analisar com IA" button', async () => {
-    const agent = await mountPage();
-    expect(agent.find('[data-testid="attendance-analyze"]').exists()).toBe(
-      false
-    );
-    expect(agent.find('[data-testid="fake-analysis-progress"]').exists()).toBe(
-      false
-    );
-
+  // The analysis is asked for in Equipe de IA; here are only its results.
+  it('has no way to ask for the analysis, not even for administrators', async () => {
     mocks.isAdmin.value = true;
     const wrapper = await mountPage();
-    await wrapper.find('[data-testid="attendance-analyze"]').trigger('click');
-    await wrapper.find('[data-testid="fake-analysis-start"]').trigger('click');
-
+    expect(wrapper.text()).not.toContain('Analisar com IA');
     expect(
-      wrapper
-        .find('[data-testid="fake-analysis-progress"]')
-        .attributes('data-run')
-    ).toBe('5');
-  });
-
-  it('reloads the list quietly when a batch finishes', async () => {
-    mocks.isAdmin.value = true;
-    const wrapper = await mountPage();
-    CrmAttendanceAPI.list.mockClear();
-
-    await wrapper
-      .find('[data-testid="fake-analysis-finished"]')
-      .trigger('click');
-    await flushPromises();
-
-    expect(CrmAttendanceAPI.list).toHaveBeenCalledTimes(1);
-    expect(wrapper.find('[data-testid="attendance-row"]').exists()).toBe(true);
+      wrapper.find('[data-testid="pending-analysis-progress"]').exists()
+    ).toBe(false);
   });
 });

@@ -8,7 +8,7 @@ import { formatUsd } from '../../settings/crmAi/helpers';
 import { skipText } from '../aiAgents/backgroundRuns';
 import { requestErrorText } from './pendingAnalysis';
 
-// The "Analisar com IA" run of the account (administrators): how far it is,
+// The run that looks for what is left to do (administrators): how far it is,
 // what it cost so far and "Cancelar" while it runs; how it ended, once,
 // after it finishes. Checks again every few seconds while it runs.
 const emit = defineEmits(['finished']);
@@ -99,7 +99,7 @@ const dismiss = () => {
 onMounted(load);
 onBeforeUnmount(stopPolling);
 
-// A run just started in the dialog.
+// A run just started in the same screen.
 defineExpose({ track: show, refresh: load });
 </script>
 
