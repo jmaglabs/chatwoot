@@ -36,7 +36,7 @@ module Crm::Ai::SelfLearningRequest
 
   def details(account, targets, user, only = nil)
     range = targets.range
-    estimate = Crm::Ai::SelfLearningEstimate.new(account, only: only).payload(targets.size)
+    estimate = Crm::Ai::SelfLearningEstimate.new(account, only: only, sample: targets.sample).payload(targets.size)
     { 'on_demand' => 1, 'requested' => targets.size, 'user_id' => user&.id, 'only' => only,
       'since' => range&.begin&.iso8601(6), 'until' => (range&.end || Time.current).iso8601(6), 'exclude_end' => (1 if range&.exclude_end?),
       'estimated_cents' => estimate[:total_cents], 'cap_cents' => estimate[:cap_cents], **inboxes(targets.inbox_ids) }.compact

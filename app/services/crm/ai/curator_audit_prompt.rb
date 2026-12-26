@@ -8,8 +8,9 @@
 #
 #   Crm::Ai::CuratorAuditPrompt.new(learning: learning_prompt, audit: audit_prompt).text(subject)
 class Crm::Ai::CuratorAuditPrompt
-  # Enough for the suggestions and the rating.
-  MAX_TOKENS = 1_350
+  # Enough for the longest suggestions and rating their limits allow (about 2 characters
+  # a token in Portuguese). Only what is written is charged.
+  MAX_TOKENS = 2_400
   TEMPERATURE = 0.1
 
   def initialize(learning:, audit:)

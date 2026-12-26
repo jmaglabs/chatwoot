@@ -1,7 +1,7 @@
 # Cost estimate of the daily audit, shown before it is turned on: the cost of
-# one rating (the average of the account's past audit calls, or the price of a
-# typical call with the model of "Funções sem agente"), how many conversations
-# a day it would rate (the average of the last 7 days, up to the limit of the Curador e Auditor;
+# one rating (the average of the account's past audit calls, from MIN_HISTORY of them on, or
+# the price of a typical call with the model of "Funções sem agente"), how many conversations
+# where the customer wrote a day it would rate (the average of the last 7 days, up to the limit of the Curador e Auditor;
 # with no limit, all of them, and max_daily_cents is nil)
 # and the cost a day and a month, in US dollar cents. An estimate only: the
 # monthly limit of Configurações > Inteligência artificial still applies.
@@ -9,6 +9,7 @@ class Crm::Ai::AuditEstimate
   SAMPLE_INPUT_TOKENS = 3_000
   SAMPLE_OUTPUT_TOKENS = 400
   HISTORY = 30.days
+  MIN_HISTORY = 30
   RECENT_DAYS = 7
   MONTH_DAYS = 30
 
@@ -42,8 +43,8 @@ class Crm::Ai::AuditEstimate
   def history_cents
     return @history_cents if defined?(@history_cents)
 
-    @history_cents = CrmAiUsage.where(account_id: @account.id, feature: Crm::Ai::DailyAudit::FEATURE, status: 'ok',
-                                      created_at: HISTORY.ago..).average(:cost_cents)&.to_f
+    calls = CrmAiUsage.where(account_id: @account.id, feature: Crm::Ai::DailyAudit::FEATURE, status: 'ok', created_at: HISTORY.ago..)
+    @history_cents = calls.average(:cost_cents)&.to_f if calls.count >= MIN_HISTORY
   end
 
   def model
@@ -55,6 +56,7 @@ class Crm::Ai::AuditEstimate
     replies = Message.where(account_id: @account.id, message_type: :outgoing, private: false,
                             sender_type: %w[User AgentBot], created_at: RECENT_DAYS.days.ago..)
     replies = replies.where(inbox_id: @setting.inbox_ids) if @setting.inbox_ids.present?
+    replies = replies.where(conversation_id: Crm::Ai::CustomerSpeech.messages.where(account_id: @account.id).select(:conversation_id))
     (replies.distinct.count(:conversation_id) / RECENT_DAYS.to_f).ceil
   end
 end

@@ -38,7 +38,7 @@ vi.mock('dashboard/api/crmConversationAnalyses', () => ({
 const estimate = (extra = {}) => ({
   count: 12,
   available: 12,
-  basis: 'history',
+  no_customer: 0,
   per_conversation_cents: 0.25,
   total_cents: 3,
   cap_cents: 3.9,
@@ -147,6 +147,26 @@ describe('AiTeamCuratorAnalyze', () => {
       only,
     });
     expect(field(wrapper, 'line-reading').text()).toContain(label);
+  });
+
+  it('says how many get no score because the customer never wrote', async () => {
+    const wrapper = await mountAnalyze();
+    expect(
+      wrapper.find('[data-testid="ai-team-curator-no-customer"]').exists()
+    ).toBe(false);
+
+    CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
+      data: estimate({ no_customer: 1200 }),
+    });
+    const other = await mountAnalyze();
+    expect(field(other, 'no-customer').text()).toBe(
+      '1.200 sem fala do cliente: servem para aprender, mas não recebem nota.'
+    );
+    await field(other, 'do-learn').setValue(false);
+    await flushPromises();
+    expect(field(other, 'no-customer').text()).toBe(
+      '1.200 ficam de fora, sem custo: o cliente não escreveu.'
+    );
   });
 
   it('asks for something to do when nothing is checked', async () => {

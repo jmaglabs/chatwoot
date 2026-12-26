@@ -275,6 +275,8 @@
       "RUNNING_DAILY": "The daily round is reading conversations now. Wait for it to finish.",
       "NOTHING_NEW": "No conversation with a team reply changed since the last reading, in this period and these inboxes.",
       "NOTHING_TO_EVALUATE": "No conversation left to rate, in this period and these inboxes.",
+      "NO_CUSTOMER_ONLY_LEARN": "None without a customer message. | 1 has no customer message: it helps to learn, but gets no score. | {count} have no customer message: they help to learn, but get no score.",
+      "NO_CUSTOMER_LEFT_OUT": "None left out. | 1 is left out, at no cost: the customer never wrote. | {count} are left out, at no cost: the customer never wrote.",
       "OFF": "Learn is off. Turn it on in the General tab and save.",
       "BLOCKED": {
         "BUDGET": "The monthly AI limit ran out. Raise it in AI usage and audit or wait for next month.",

@@ -75,6 +75,37 @@ RSpec.describe 'Curador e Auditor: one reading for both parts' do # rubocop:disa
     expect(client).to have_received(:chat).once
   end
 
+  it 'reads a conversation of only the company to learn, without asking for a rating' do
+    conversation = answered_conversation
+    conversation.messages.incoming.delete_all
+    allow(client).to receive(:chat).and_return(answer)
+    run = CrmAiBackgroundRun.new(account: account, kind: 'self_learning', started_at: now)
+
+    expect(Crm::Ai::SelfLearning.new(account, now: now).perform(run: run)).to eq(1)
+
+    expect(client).to have_received(:chat).with(hash_including(system: satisfy { |text| text.exclude?('# Job 2') },
+                                                               max_tokens: Crm::Ai::SelfLearning::MAX_TOKENS)).once
+    expect(CrmAiAuditReview.sole).to have_attributes(subject: conversation, report_date: day, status: 'no_customer', score: nil)
+    expect(run.details).to include('no_customer' => 1, 'knowledge' => 1)
+    expect(run.details).not_to include('errors')
+
+    expect(Crm::Ai::DailyAudit.new(account, date: day, now: now).perform).to eq(0)
+    expect(client).to have_received(:chat).once
+  end
+
+  it 'gives an answer of both parts room to end' do
+    answered_conversation
+    limit = Crm::Ai::CuratorAuditPrompt::MAX_TOKENS
+    usage = create(:crm_ai_usage, account: account, feature: 'self_learning', output_tokens: limit)
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: '{"items": [], "scores": {"1"', usage: usage))
+    run = CrmAiBackgroundRun.new(account: account, kind: 'self_learning', started_at: now)
+
+    Crm::Ai::SelfLearning.new(account, now: now).perform(run: run)
+
+    expect(limit).to be > 1_350 # where answers were cut on 26/12/2026
+    expect(run.details['error_reasons']).to eq('truncated' => 1)
+  end
+
   it 'never asks for notes about the contact nor saves them, whichever part reads first' do
     allow(client).to receive(:chat) { answer(title: SecureRandom.hex(4), memories: [{ content: 'Prefere falar depois das 18h.' }]) }
 
@@ -148,6 +179,31 @@ RSpec.describe 'Curador e Auditor: one reading for both parts' do # rubocop:disa
       expect(run).to have_attributes(status: 'ok', items_processed: 11)
       expect(run.details).to include('skipped' => 2, 'requested' => 13)
       expect(targets('evaluate').count).to eq(3)
+    end
+
+    it 'leaves out of a reading that only rates the conversations where the customer never wrote' do
+      silent = answered_conversation
+      silent.messages.incoming.delete_all
+      talked = answered_conversation
+      allow(client).to receive(:chat).and_return(answer)
+
+      expect(targets('evaluate')).to have_attributes(count: 1, no_customer: 1)
+      expect(targets('learn')).to have_attributes(count: 2, no_customer: 1)
+      expect(read_period('evaluate')).to have_attributes(status: 'ok', items_processed: 1)
+      expect(client).to have_received(:chat).once
+      expect(CrmAiAuditReview.sole.subject).to eq(talked)
+    end
+
+    it 'reads each one once with both parts, in batches, though some get no rating' do
+      silent = Array.new(12) { answered_conversation }.each_slice(2).map(&:first)
+      silent.each { |conversation| conversation.messages.incoming.delete_all }
+      allow(client).to receive(:chat).and_return(answer)
+
+      run = read_period(nil)
+
+      expect(client).to have_received(:chat).exactly(12).times
+      expect(run).to have_attributes(status: 'ok', items_processed: 12, rated_count: 6, details: include('no_customer' => 6))
+      expect(CrmAiAuditReview.where(subject: silent).pluck(:status).uniq).to eq(['no_customer'])
     end
 
     it 'stops at the first call the provider refuses, without marking the conversation' do

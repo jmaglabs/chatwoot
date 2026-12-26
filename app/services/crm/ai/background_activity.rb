@@ -74,7 +74,7 @@ class Crm::Ai::BackgroundActivity
         items_processed: run.items_processed, items_created: run.items_created, calls: run.calls,
         failed_calls: run.failed_calls, input_tokens: run.input_tokens, output_tokens: run.output_tokens,
         cost_cents: run.cost_cents.to_f, error_code: run.error_code, skip_reason: run.skip_reason,
-        details: run.details.slice(*run.details.keys.first(10)) }
+        details: run.details.slice(*run.details.keys.first(10)), without_score: without_score(run) }
     end
   end
 
@@ -89,6 +89,11 @@ class Crm::Ai::BackgroundActivity
     scope = scope.where(feature: @kind) if @kind
     scope.where.not(status: CrmAiUsage::BLOCKED_STATUSES).group(:feature, day_sql).pluck(:feature, day_sql, *totals_sql)
          .map { |values| grouped_row(*values) }
+  end
+
+  # Conversations the run read or found without a score, and why ({} when it does not rate).
+  def without_score(run)
+    run.details.slice('no_customer', 'not_applicable', 'errors', 'error_reasons')
   end
 
   def day_sql

@@ -4,6 +4,8 @@
 # a person or of an AI agent. Today is left to the daily audit, which rates the
 # whole day. Only what the daily audit would rate (its inboxes and who it rates)
 # and not rated on that day yet (Crm::Ai::AuditSubjects), so nothing is rated twice.
+# A conversation where the customer never wrote has nothing to rate: it is saved as
+# 'no_customer' and only read to learn.
 #
 #   part = Crm::Ai::AuditPart.new(account)
 #   target = part.for(conversation)          # => nil, or a Target (subject and day)
@@ -27,14 +29,18 @@ class Crm::Ai::AuditPart
     @prompt ||= Crm::Ai::AuditPrompt.new(criteria, instructions: CrmAiTeamAgent.instructions_section(@account, CrmAiTeamAgent::AUDITOR))
   end
 
-  def for(conversation)
+  def for(conversation, run: nil)
     return unless on?
 
     date = last_reply_date(conversation)
     return if date.nil?
 
     subject = Crm::Ai::AuditSubjects.new(@account, setting, date, only: [conversation.id], follow_setting: true).conversations.first
-    Target.new(subject, date) if subject&.lines.present?
+    return if subject.nil? || subject.lines.blank?
+    return Target.new(subject, date) if subject.customer?
+
+    Crm::Ai::DailyAudit.new(@account, date: date, now: @now).keep_no_customer(subject, run: run)
+    nil
   end
 
   def keep(target, result, run: nil)
@@ -44,7 +50,7 @@ class Crm::Ai::AuditPart
   # A reading of a period that only rates: the call of the daily audit, for this conversation.
   def rate(conversation, run: nil)
     outcome = Crm::Ai::SelfLearning::Outcome
-    target = self.for(conversation)
+    target = self.for(conversation, run: run)
     return outcome.new(:skipped, 0, nil) if target.nil?
 
     result, suggested = Crm::Ai::DailyAudit.new(@account, date: target.date, now: @now).rate_one(target.subject, run: run)

@@ -191,7 +191,7 @@ class Crm::Ai::SelfLearning
     return Crm::Ai::Result.failure('empty_conversation', usage: nil) if messages.empty?
 
     @conversation_resolved = conversation.resolved?
-    @audit_target = audit.for(conversation) if @rates
+    @audit_target = audit.for(conversation, run: @run) if @rates
 
     Crm::Ai::Client.new(account: @account, feature: FEATURE, conversation: conversation)
                    .chat(prompt: transcript(messages), **call_options)

@@ -99,6 +99,12 @@ class CrmAiBackgroundRun < ApplicationRecord
     details[key.to_s] = details[key.to_s].to_i + amount.to_i
   end
 
+  # Why an answer had no score, as a code and a count: never its text.
+  def add_error_reason(reason)
+    reasons = details['error_reasons'].to_h
+    details['error_reasons'] = reasons.merge(reason.to_s => reasons[reason.to_s].to_i + 1)
+  end
+
   # Conversations and calls the audit rated in this run (the others were only read).
   def rated_count
     details['conversations'].to_i + details['calls'].to_i

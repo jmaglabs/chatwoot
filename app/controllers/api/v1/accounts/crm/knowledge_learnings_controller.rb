@@ -10,7 +10,8 @@
 # person saw the cost; confirmed_cents is the cost they saw: when it went up
 # meanwhile, the screen shows the new one and asks again. One reading at a time
 # per account; it runs in the background (Crm::Ai::DailyReadingJob) and only
-# creates suggestions for an administrator.
+# creates suggestions for an administrator. no_customer: how many, with the audit on, get no
+# rating because the customer never wrote (with only=evaluate they are left out).
 class Api::V1::Accounts::Crm::KnowledgeLearningsController < Api::V1::Accounts::Crm::BaseController
   # Blank (all of the period) or a whole number from 1.
   MAX_FORMAT = /\A([1-9]\d{0,6})?\z/
@@ -72,11 +73,16 @@ class Api::V1::Accounts::Crm::KnowledgeLearningsController < Api::V1::Accounts::
   end
 
   def payload
-    @payload ||= Crm::Ai::SelfLearningEstimate.new(Current.account, only: only).payload(@targets.size).merge(
-      available: @targets.count, enabled: settings.self_learning_enabled?, audit_enabled: audit_enabled?,
+    @payload ||= estimate.merge(
+      available: @targets.count, no_customer: estimate[:audits] ? @targets.no_customer : 0,
+      enabled: settings.self_learning_enabled?, audit_enabled: audit_enabled?,
       running: Crm::Ai::SelfLearningRequest.running?(Current.account), blocked_reason: blocked_reason,
       last_run: Crm::Ai::SelfLearningRequest.run_json(Crm::Ai::SelfLearningRequest.latest(Current.account))
     )
+  end
+
+  def estimate
+    @estimate ||= Crm::Ai::SelfLearningEstimate.new(Current.account, only: only, sample: @targets.sample).payload(@targets.size)
   end
 
   def start_error

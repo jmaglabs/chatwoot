@@ -2,7 +2,7 @@
 # dollar cents: how many conversations a day it reads (the average of the last
 # 30 days, in the account's time zone: conversations with a reply of a person,
 # once a day each; up to the daily limit, when there is one) times the cost of
-# reading one (Crm::Ai::SelfLearningEstimate). An estimate only.
+# reading one (Crm::Ai::SelfLearningEstimate, from the text of those conversations). An estimate only.
 # last_round is what the last daily round really cost: the last daily run of the
 # Curador and of the audit, within a day of each other (also listed in Uso da
 # IA), how many conversations they read, how many were rated and why they
@@ -19,7 +19,7 @@ class Crm::Ai::DailyReadingEstimate
   def payload
     average = average_per_day
     count = [average, @settings.learning_daily_limit].compact.min
-    per_conversation = Crm::Ai::SelfLearningEstimate.new(@account).per_conversation_cents
+    per_conversation = Crm::Ai::SelfLearningEstimate.new(@account, sample: sample).per_conversation_cents(count)
     { average_per_day: average, conversations_per_day: count, per_conversation_cents: per_conversation.round(4),
       daily_cents: (per_conversation * count).round(4), monthly_cents: (per_conversation * count * MONTH_DAYS).round(2),
       last_round: last_round }
@@ -27,14 +27,21 @@ class Crm::Ai::DailyReadingEstimate
 
   def average_per_day
     day = "DATE(messages.created_at AT TIME ZONE 'UTC' AT TIME ZONE #{Message.connection.quote(timezone)})"
-    pairs = Crm::Ai::SelfLearning.human_replies(@account, imported: false)
-                                 .joins(:conversation).where(conversations: { group_chat: false })
-                                 .where(created_at: DAYS.days.ago..).unscope(:order)
-                                 .select(Arel.sql("DISTINCT messages.conversation_id, #{day}"))
+    pairs = replies.joins(:conversation).where(conversations: { group_chat: false })
+                   .select(Arel.sql("DISTINCT messages.conversation_id, #{day}"))
     (Message.unscoped.from(pairs, :pairs).count / DAYS.to_f).ceil
   end
 
   private
+
+  def replies
+    Crm::Ai::SelfLearning.human_replies(@account, imported: false).where(created_at: DAYS.days.ago..).unscope(:order)
+  end
+
+  def sample
+    Crm::Ai::ReadingSample.new(@account.conversations.where(group_chat: false, id: replies.select(:conversation_id))
+                                       .reorder(last_activity_at: :desc, id: :desc))
+  end
 
   def last_round
     runs = CrmAiBackgroundRun.where(account_id: @account.id).where.not(finished_at: nil).where("details ? 'daily'").recent_first

@@ -159,6 +159,14 @@ watch(models, () => {
   model.value = optionKey(chosenModel.value);
 });
 
+const noCustomerText = count => {
+  if (!count) return '';
+  const values = { count: number(count) };
+  return only.value === 'evaluate'
+    ? t('CRM_AI_TEAM.CURATOR.NO_CUSTOMER_LEFT_OUT', values, count)
+    : t('CRM_AI_TEAM.CURATOR.NO_CUSTOMER_ONLY_LEARN', values, count);
+};
+
 // One line of the estimate for each reading chosen: how many of the period it
 // reads (count of total), what it costs and why it cannot start, if so.
 const readingLine = computed(() => {
@@ -172,6 +180,8 @@ const readingLine = computed(() => {
     total: Number(data?.available || 0) || count,
     cents: Number(data?.total_cents || 0),
     note: '',
+    // The ones the customer never wrote in: no score, so no cost for it.
+    extra: noCustomerText(Number(data?.no_customer || 0)),
     problem: '',
   };
   if (only.value === 'learn') line.label = t('CRM_AI_TEAM.CURATOR.LEARN');
@@ -674,6 +684,13 @@ onBeforeUnmount(stopTyping);
             :class="line.problem ? 'text-n-amber-11' : 'text-n-slate-11'"
           >
             {{ line.problem || line.note }}
+          </span>
+          <span
+            v-if="line.extra"
+            class="text-xs break-words basis-full text-n-slate-11"
+            data-testid="ai-team-curator-no-customer"
+          >
+            {{ line.extra }}
           </span>
         </div>
         <template v-if="toStart.length > 1">

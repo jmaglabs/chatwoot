@@ -6,12 +6,17 @@
 # Texts are masked (e-mails, CPF/CNPJ and phone numbers become ***); a rule
 # with personal data is dropped, because it would go into the AI's instructions.
 class Crm::Ai::AuditPrompt
+  # The most each text keeps, and the shorter length asked for: the answer costs
+  # less and has room to end, and one a little longer is still kept whole.
   SUMMARY_CHARS = 300
   IMPROVEMENT_CHARS = 400
   EXCERPT_CHARS = 200
+  ASKED_CHARS = { summary: 200, improvement: 250, excerpt: 150 }.freeze
   TITLE_CHARS = 100
   RULE_CHARS = CrmKnowledgeSuggestion::MAX_INSTRUCTION
   MASK = '***'.freeze
+  # Why an answer has no score (#problem): the only one that is not a failure.
+  NOT_APPLICABLE = 'not_applicable'.freeze
 
   def self.mask(text, limit)
     text.to_s.gsub(Crm::Ai::SelfLearning::PERSONAL_DATA, MASK).gsub(Crm::Ai::SelfLearning::PHONE, MASK)
@@ -41,9 +46,9 @@ class Crm::Ai::AuditPrompt
       "## Criteria\n#{criteria_lines}",
       'For a 0-10 criterion give a number from 0 (bad) to 10 (excellent); for a yes/no criterion give true or false; ' \
       'give null when the criterion does not apply to this conversation.',
-      "summary: one sentence about how the service went, up to #{SUMMARY_CHARS} characters. improvement: one concrete " \
-      "tip for the attendant, up to #{IMPROVEMENT_CHARS} characters, or \"\" when nothing needs to change. excerpt: a " \
-      "short quote of the attendant (up to #{EXCERPT_CHARS} characters) that shows the tip, or \"\".",
+      "summary: one sentence about how the service went, up to #{ASKED_CHARS[:summary]} characters. improvement: one concrete " \
+      "tip for the attendant, up to #{ASKED_CHARS[:improvement]} characters, or \"\" when nothing needs to change. excerpt: a " \
+      "short quote of the attendant (up to #{ASKED_CHARS[:excerpt]} characters) that shows the tip, or \"\".",
       rule_text(subject),
       @instructions,
       'Never write names, phone numbers, e-mails, addresses, documents or order numbers in your answer.'
@@ -58,18 +63,25 @@ class Crm::Ai::AuditPrompt
 
   # { scores: { 'id' => points }, summary:, improvement:, excerpt:, rule: } or nil.
   def parse(content)
-    json = content.to_s[/\{.*\}/m]
-    data = json ? JSON.parse(json) : nil
-    return unless data.is_a?(Hash)
-
-    scores = points(data['scores'])
+    data = json(content)
+    scores = points(data && data['scores'])
     return if scores.empty?
 
     { scores: scores, summary: self.class.mask(data['summary'], SUMMARY_CHARS),
       improvement: self.class.mask(data['improvement'], IMPROVEMENT_CHARS),
       excerpt: self.class.mask(data['excerpt'], EXCERPT_CHARS), rule: rule(data['rule']) }
-  rescue JSON::ParserError
-    nil
+  end
+
+  # Why an answer that #parse refused has no score, as a code without any text of it:
+  # every criterion null (NOT_APPLICABLE), no JSON, no scores or scores of other criteria.
+  def problem(content)
+    data = json(content)
+    return 'not_json' if data.nil?
+
+    scores = data['scores']
+    return 'no_scores' if !scores.is_a?(Hash) || scores.empty?
+
+    scores.values.all?(&:nil?) ? NOT_APPLICABLE : 'other_scores'
   end
 
   # Weighted average 0-10 of the criteria that apply.
@@ -82,6 +94,14 @@ class Crm::Ai::AuditPrompt
   end
 
   private
+
+  def json(content)
+    text = content.to_s[/\{.*\}/m]
+    data = text ? JSON.parse(text) : nil
+    data if data.is_a?(Hash)
+  rescue JSON::ParserError
+    nil
+  end
 
   def criteria_lines
     @criteria.map do |criterion|
