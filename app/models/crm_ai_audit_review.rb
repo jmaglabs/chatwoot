@@ -7,7 +7,7 @@
 #   rated          the AI rated it;
 #   no_transcript  a call without a transcript: only its data (call_data:
 #                  direction, status, duration, missed, callback), no score;
-#   error          the AI call failed; nothing else is saved.
+#   error          the AI call failed, or its rating could not be saved; nothing else is saved.
 # reaudit_requested_at: an administrator asked for it to be rated again
 # (Auditoria da IA > Conversas); the next audit of that day rates it again.
 class CrmAiAuditReview < ApplicationRecord
@@ -28,6 +28,9 @@ class CrmAiAuditReview < ApplicationRecord
   validates :channel, inclusion: { in: CHANNELS }
   validates :subject_type, inclusion: { in: SUBJECT_TYPES }
   validates :score, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 10 }, allow_nil: true
+  # The limits of the columns: without them ApplicationRecord refuses more than 255 characters.
+  validates :summary, :improvement, length: { maximum: 500 }
+  validates :excerpt, length: { maximum: 300 }
 
   scope :rated, -> { where(status: 'rated') }
   scope :on_day, ->(date) { where(report_date: date) }

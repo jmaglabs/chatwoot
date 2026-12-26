@@ -21,8 +21,8 @@ class Crm::Ai::AuditRule
     return false if room < MIN_ROOM || pending(agent).any? { |known| known.casecmp?(content) }
 
     pending(agent) << content
-    CrmKnowledgeSuggestion.create!(account: @account, kind: 'instruction', crm_ai_agent: agent,
-                                   source_conversation: subject.conversation, title: rule[:title], content: content)
+    CrmKnowledgeSuggestion.new(account: @account, kind: 'instruction', crm_ai_agent: agent,
+                               source_conversation: subject.conversation, title: rule[:title], content: content).save
   end
 
   private
