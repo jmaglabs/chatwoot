@@ -13,8 +13,12 @@ const defaultChat = {
   created_at: 1700000000,
 };
 
-const buildStore = () =>
+const buildStore = (settings = {}) =>
   createStore({
+    getters: {
+      getCurrentAccountId: () => 1,
+      'accounts/getAccount': () => () => ({ id: 1, settings }),
+    },
     modules: {
       conversationLiveStatus: {
         ...conversationLiveStatus,
@@ -213,5 +217,16 @@ describe('ConversationCard · contact names', () => {
 
     expect(byWhatsapp.find('h4').text()).toContain('Jane');
     expect(byPhone.find('h4').text()).toContain('+5511900000000');
+  });
+
+  it('marks the pending ones that wait for a person to take them', () => {
+    const badge = wrapper => wrapper.find('[data-testid="card-pending"]');
+    expect(badge(mountComponent({ status: 'pending' })).exists()).toBe(false);
+
+    store = buildStore({ new_conversations_pending: true });
+    expect(badge(mountComponent({ status: 'open' })).exists()).toBe(false);
+    expect(badge(mountComponent({ status: 'pending' })).text()).toContain(
+      'CHAT_LIST.PENDING_BADGE'
+    );
   });
 });

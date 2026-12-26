@@ -96,12 +96,21 @@ class Webhooks::Trigger
     return unless conversation&.pending?
     return if conversation&.account&.keep_pending_on_bot_failure
 
+    return if Conversations::PendingRule.passed_to_team?(conversation)
+    return wait_for_team(conversation) if Conversations::PendingRule.applies_to?(conversation)
+
     conversation.open!
-    create_agent_bot_error_activity(conversation)
+    create_agent_bot_error_activity(conversation, 'error_moved_to_open')
   end
 
-  def create_agent_bot_error_activity(conversation)
-    content = I18n.t('conversations.activity.agent_bot.error_moved_to_open')
+  # It stays pending until a person takes it.
+  def wait_for_team(conversation)
+    conversation.bot_handoff!
+    create_agent_bot_error_activity(conversation, 'error_waiting_for_team')
+  end
+
+  def create_agent_bot_error_activity(conversation, key)
+    content = I18n.t("conversations.activity.agent_bot.#{key}")
     Conversations::ActivityMessageJob.perform_later(conversation, activity_message_params(conversation, content))
   end
 

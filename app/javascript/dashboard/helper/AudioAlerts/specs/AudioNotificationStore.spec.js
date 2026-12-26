@@ -76,6 +76,20 @@ describe('AudioNotificationStore', () => {
       expect(store.getters.getConversationById).toHaveBeenCalledWith(123);
     });
 
+    it('should return false when the pending conversation waits for a person', () => {
+      store.getters.getConversationById.mockReturnValue({
+        id: 123,
+        status: wootConstants.STATUS_TYPE.PENDING,
+        needs_person: true,
+      });
+
+      expect(
+        audioNotificationStore.isMessageFromPendingConversation({
+          conversation_id: 123,
+        })
+      ).toBe(false);
+    });
+
     it('should return false when conversation status is not pending', () => {
       store.getters.getConversationById.mockReturnValue({
         id: 123,

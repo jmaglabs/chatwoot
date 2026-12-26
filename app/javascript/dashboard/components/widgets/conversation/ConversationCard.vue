@@ -12,6 +12,7 @@ import UnreadBadge from 'dashboard/components-next/Conversation/ConversationCard
 import SLACardLabel from './components/SLACardLabel.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import { useMapGetter } from 'dashboard/composables/store';
+import { usePendingRule } from 'dashboard/composables/usePendingRule';
 import { aiActivityText } from 'dashboard/helper/conversationLiveStatus';
 import InternalNameLock from 'dashboard/components-next/Contacts/ContactNames/InternalNameLock.vue';
 import { contactDisplayName } from 'dashboard/helper/contactNames';
@@ -40,6 +41,10 @@ const emit = defineEmits([
 const contactName = computed(() => contactDisplayName(props.currentContact));
 
 const hovered = ref(false);
+
+// The list shows open and pending together under "Conversa nova nasce pendente".
+const { waitsToBeTaken } = usePendingRule();
+const isWaitingToBeTaken = computed(() => waitsToBeTaken(props.chat));
 
 // While the AI answers, the preview line says so (the store drops it at expires_at).
 const aiActivityOf = useMapGetter('conversationLiveStatus/getAiActivity');
@@ -200,6 +205,18 @@ watch(
         class="conversation--user text-sm my-0 mx-2 capitalize pt-0.5 text-ellipsis overflow-hidden whitespace-nowrap flex-1 min-w-0 ltr:pr-16 rtl:pl-16 text-n-slate-12"
         :class="hasUnread ? 'font-semibold' : 'font-medium'"
       >
+        <span
+          v-if="isWaitingToBeTaken"
+          data-testid="card-pending"
+          class="inline-block px-1.5 me-1 text-xs font-medium leading-4 rounded align-text-bottom"
+          :class="
+            chat.needs_person
+              ? 'bg-n-amber-3 text-n-amber-11'
+              : 'bg-n-slate-3 text-n-slate-11'
+          "
+        >
+          {{ $t('CHAT_LIST.PENDING_BADGE') }}
+        </span>
         <InternalNameLock :contact="currentContact" class="ltr:mr-1 rtl:ml-1" />
         {{ contactName }}
       </h4>

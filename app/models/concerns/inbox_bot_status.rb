@@ -71,12 +71,12 @@ module InboxBotStatus
     Inboxes::ReleaseBotConversationsJob.schedule(id) unless answers_automatically?
   end
 
-  private
-
   # Agent Bot, Dialogflow or a published chatbot: they follow fixed rules, not the AI.
   def non_ai_bot_active?
     (agent_bot_active? && AccountModules.enabled?(account, 'agent_bots')) || dialogflow_active? || chatbot_active?
   end
+
+  private
 
   def internal_provider_name
     return I18n.t('errors.inboxes.crm_ai_agents_provider') if crm_ai_agents_linked?

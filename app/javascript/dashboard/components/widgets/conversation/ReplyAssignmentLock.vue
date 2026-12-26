@@ -13,7 +13,8 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 
 // "Só o atribuído responde": tells why this person cannot answer the
 // customer, with the button that takes the conversation when they may
-// (nobody has it, the idle time passed, or an administrator).
+// (nobody has it, the idle time passed, or an administrator). A new
+// conversation that waits as pending opens when it is taken (helper/pendingRule).
 const store = useStore();
 const { t } = useI18n();
 const currentChat = useMapGetter('getSelectedChat');
@@ -58,6 +59,7 @@ const message = computed(() => {
     name: current.assigneeName,
     minutes: current.idleMinutes,
   };
+  if (current.reason === 'pending') return t('CONVERSATION.REPLY_RULE.PENDING');
   if (current.reason === 'unassigned') {
     // The AI never answers a WhatsApp group, so "only the AI answers" is wrong there.
     return currentChat.value?.group_chat
@@ -73,7 +75,7 @@ const message = computed(() => {
 });
 
 const buttonLabel = computed(() =>
-  lock.value?.reason === 'unassigned'
+  ['pending', 'unassigned'].includes(lock.value?.reason)
     ? t('CONVERSATION.REPLY_RULE.TAKE')
     : t('CONVERSATION.REPLY_RULE.TAKE_OVER')
 );
@@ -81,6 +83,7 @@ const buttonLabel = computed(() =>
 const isTaking = ref(false);
 const onTake = async () => {
   const conversationId = currentChat.value.id;
+  const opensIt = lock.value.reason === 'pending';
   isTaking.value = true;
   try {
     const { data } = await ConversationApi.assignAgent({
@@ -93,6 +96,13 @@ const onTake = async () => {
       assignee: data,
       assigneeType: 'User',
     });
+    if (opensIt) {
+      store.commit('CHANGE_CONVERSATION_STATUS', {
+        conversationId,
+        status: wootConstants.STATUS_TYPE.OPEN,
+        snoozedUntil: null,
+      });
+    }
     useAlert(t('CONVERSATION.REPLY_RULE.TAKEN'));
   } catch (error) {
     useAlert(

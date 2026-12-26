@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useBulkActions } from 'dashboard/composables/chatlist/useBulkActions';
 import { useOrderedMacros } from 'dashboard/composables/useOrderedMacros';
+import { usePendingRule } from 'dashboard/composables/usePendingRule';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { canRunMacro } from 'dashboard/helper/macroPermissions';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
@@ -60,6 +61,7 @@ export function useBulkActionCommands() {
   const route = useRoute();
   const store = useStore();
   const { can, isFeatureFlagEnabled } = usePolicy();
+  const { isPendingRuleActive } = usePendingRule();
   const { orderedMacros } = useOrderedMacros();
   const runnableMacros = computed(() =>
     orderedMacros.value.filter(macro => canRunMacro(macro, can))
@@ -229,15 +231,18 @@ export function useBulkActionCommands() {
       : []
   );
 
+  const pendingCommand = () => ({
+    id: 'bulk_action_pending_conversation',
+    title: t('CONVERSATION.CARD_CONTEXT_MENU.PENDING'),
+    section: section(),
+    icon: 'i-lucide-clock',
+    run: () => onUpdateConversations('pending', null),
+  });
+
+  // Under "Conversa nova nasce pendente" none goes back to pending.
   const statusCommands = computed(() => [
     ...localizeActions(BULK_ACTIONS, t),
-    {
-      id: 'bulk_action_pending_conversation',
-      title: t('CONVERSATION.CARD_CONTEXT_MENU.PENDING'),
-      section: section(),
-      icon: 'i-lucide-clock',
-      run: () => onUpdateConversations('pending', null),
-    },
+    ...(isPendingRuleActive.value ? [] : [pendingCommand()]),
   ]);
 
   const bulkActionCommands = computed(() => {

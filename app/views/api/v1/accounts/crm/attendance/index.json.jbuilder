@@ -24,7 +24,8 @@ json.payload @conversations do |conversation|
   json.contact_owner_id owner&.id
   json.contact_owner_name owner&.name
   json.contact_owned_by_me owner.present? && owner.id == Current.user&.id
-  json.partial! 'handoff', handoff: @alerts[:handoffs][conversation.id], needs_guidance: @needs_guidance_ids.include?(conversation.id)
+  json.partial! 'handoff', handoff: @alerts[:handoffs][conversation.id], conversation: conversation,
+                           needs_guidance: @needs_guidance_ids.include?(conversation.id)
   json.cases(@alerts[:cases].fetch(conversation.id, [])) do |support_case|
     json.extract! support_case, :id, :title, :details, :status, :waiting_on, :attention
     json.pending_question Crm::AiAgents::PendingQuestion.for_case(support_case)

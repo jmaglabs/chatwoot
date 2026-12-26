@@ -10,11 +10,7 @@ class CrmAiAgentListener < BaseListener
     message = extract_message_and_account(event)[0]
     return if message.private? || message.inbox.nil?
 
-    if message.incoming?
-      schedule_answer(message)
-    elsif message.outgoing? && message.sender_type == 'User'
-      human_takeover(message)
-    end
+    message.incoming? ? schedule_answer(message) : team_answered(message)
   rescue StandardError => e
     report(e)
   end
@@ -53,6 +49,16 @@ class CrmAiAgentListener < BaseListener
     Crm::AiAgents::MessageJob.set(wait: Crm::AiAgents::MessageJob::DEBOUNCE).perform_later(message.id)
   end
 
+  def team_answered(message)
+    return unless message.outgoing?
+
+    if message.sender_type == 'User'
+      human_takeover(message)
+    elsif phone_reply?(message)
+      wait_for_person(message.conversation)
+    end
+  end
+
   # Some channels save the attachments after the message: what came in it is seen later, by the job.
   def media_read?(account)
     agents = CrmAiAgent.where(account_id: account.id, enabled: true)
@@ -70,6 +76,23 @@ class CrmAiAgentListener < BaseListener
 
     CrmAiHandoff.create!(account_id: message.account_id, conversation_id: message.conversation_id, crm_ai_agent: agent,
                          reason: 'manual', status: 'acknowledged', acknowledged_by: message.sender, acknowledged_at: Time.current)
+  end
+
+  # Sent by the team from the phone (WhatsApp, Instagram…), without saying who sent it.
+  def phone_reply?(message)
+    message.content_attributes['external_echo'].present? && Conversations::PendingRule.waiting_to_be_taken?(message.conversation)
+  end
+
+  # "Conversa nova nasce pendente": it stays pending until someone takes it, and
+  # neither the AI nor a bot answers over who wrote from the phone.
+  def wait_for_person(conversation)
+    return unless conversation.inbox.active_bot?
+
+    Crm::AiAgents.cancel_queued(conversation)
+    return if CrmAiHandoff.paused_for?(conversation)
+
+    CrmAiHandoff.create!(account_id: conversation.account_id, conversation_id: conversation.id, reason: 'manual',
+                         crm_ai_agent: CrmAiAgent.for_conversation(conversation), status: 'acknowledged', acknowledged_at: Time.current)
   end
 
   def ai_in_charge?(conversation)

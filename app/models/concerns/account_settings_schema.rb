@@ -31,6 +31,8 @@ module AccountSettingsSchema
         # Who answers the customer (Conversations::ReplyRule). nil = only the assignees; takeover after idle minutes off.
         'reply_only_assignee': { 'type': %w[boolean null] },
         'assignee_idle_minutes': { 'type': %w[integer null], 'enum': [15, 30, 60, 120, nil] },
+        # New conversations wait, pending, for a person to take them (Conversations::PendingRule). nil = off.
+        'new_conversations_pending': { 'type': %w[boolean null] },
         # Automatic retention (LGPD, Lgpd::Retention). nil = off, 24 months.
         'lgpd_retention_enabled': { 'type': %w[boolean null] },
         'lgpd_retention_months': { 'type': %w[integer null], 'minimum': 6, 'maximum': 120 },

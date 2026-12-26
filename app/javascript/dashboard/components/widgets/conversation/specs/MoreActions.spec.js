@@ -73,6 +73,7 @@ const mountMoreActions = ({
   updateUISettings = vi.fn(),
   props = {},
   role = 'agent',
+  resolveAction = true,
 }) => {
   const store = createStore({
     getters: {
@@ -101,7 +102,7 @@ const mountMoreActions = ({
       mocks: { $t: key => key },
       directives: { onClickaway: {}, tooltip: {} },
       stubs: {
-        ResolveAction: true,
+        ResolveAction: resolveAction,
         EmailTranscriptModal: true,
         ButtonV4: { template: '<button data-more />' },
         DropdownMenu: DropdownMenuStub,
@@ -259,6 +260,30 @@ describe('MoreActions on a phone', () => {
     await openMenu(wrapper);
 
     expect(wrapper.find('[data-action="contact_panel"]').exists()).toBe(false);
+  });
+});
+
+describe('MoreActions and "Marcar como pendente" on a phone', () => {
+  const actionsWith = async canMarkPending => {
+    const wrapper = mountMoreActions({
+      props: { compact: true },
+      resolveAction: {
+        data: () => ({ showAdditionalActions: true, canMarkPending }),
+        template: '<div />',
+      },
+    });
+    await openMenu(wrapper);
+    return wrapper
+      .findAll('[data-action]')
+      .map(item => item.attributes('data-action'));
+  };
+
+  it('offers it only while the conversation can go back to pending', async () => {
+    expect(await actionsWith(true)).toContain('mark_pending');
+
+    const actions = await actionsWith(false);
+    expect(actions).toContain('snooze');
+    expect(actions).not.toContain('mark_pending');
   });
 });
 

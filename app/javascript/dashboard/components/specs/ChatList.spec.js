@@ -49,7 +49,7 @@ const FOLDER = { id: 9, name: 'Pasta', query: { payload: [] } };
 // A list left on the page would also take F6 in the next test
 enableAutoUnmount(afterEach);
 
-const mountList = async (chats, props = {}) => {
+const mountList = async (chats, props = {}, settings = {}) => {
   const byFilter = () => chats;
   const store = createStore({
     getters: {
@@ -81,6 +81,7 @@ const mountList = async (chats, props = {}) => {
       'campaigns/getAllCampaigns': () => [],
       'labels/getConversationLabels': () => [],
       getCurrentAccountId: () => 1,
+      'accounts/getAccount': () => () => ({ id: 1, settings }),
       getConversationById: () => () => null,
       'conversationPage/getCurrentPageFilter': () => () => 0,
       'conversationPage/getHasEndReached': () => () => false,
@@ -93,11 +94,11 @@ const mountList = async (chats, props = {}) => {
     global: { plugins: [store], mocks: { $t: key => key } },
   });
   await flushPromises();
-  return wrapper;
+  return { wrapper, store };
 };
 
 const listedIds = async (chats, props = {}) => {
-  const wrapper = await mountList(chats, props);
+  const { wrapper } = await mountList(chats, props);
   return wrapper
     .findComponent(ConversationList)
     .props('conversationList')
@@ -158,5 +159,22 @@ describe('ChatList and the F6 key', () => {
     pressF6();
 
     expect(mockPush).not.toHaveBeenCalled();
+  });
+});
+
+describe('ChatList under "Conversa nova nasce pendente"', () => {
+  const statusAskedWith = async settings => {
+    const { store } = await mountList([], {}, settings);
+    const [, status] = store.dispatch.mock.calls.find(
+      ([action]) => action === 'setChatStatusFilter'
+    );
+    return status;
+  };
+
+  it('starts with the open and the pending ones, so the new ones are in sight', async () => {
+    expect(await statusAskedWith({ new_conversations_pending: true })).toBe(
+      'active'
+    );
+    expect(await statusAskedWith({})).toBe('open');
   });
 });

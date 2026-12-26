@@ -37,6 +37,12 @@ vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => whatsAppInboxes,
 }));
 
+const isPendingRuleActive = vi.hoisted(() => ({ value: false }));
+
+vi.mock('dashboard/composables/usePendingRule', () => ({
+  usePendingRule: () => ({ isPendingRuleActive }),
+}));
+
 vi.mock('dashboard/composables/useConfig', () => ({
   useConfig: () => ({ isEnterprise: false }),
 }));
@@ -154,6 +160,12 @@ const mountComponent = ({ mode, automation, types = automationTypes }) =>
     },
   });
 
+const actionKeys = wrapper =>
+  wrapper
+    .findComponent(AutomationActions)
+    .props('actionTypes')
+    .map(action => action.key);
+
 const selectRunType = async (wrapper, isDelayed) => {
   wrapper
     .findComponent(AutomationRunTypeSelector)
@@ -172,6 +184,7 @@ describe('AutomationRuleForm', () => {
     ]);
     featureState.cloud.value = true;
     whatsAppInboxes.value = [];
+    isPendingRuleActive.value = false;
     MonitorsAPI.get.mockResolvedValue({
       data: { payload: [{ id: 7, name: 'Refunds' }], meta: { total_count: 1 } },
     });
@@ -288,11 +301,6 @@ describe('AutomationRuleForm', () => {
   });
 
   it('offers the WhatsApp template action only with a WhatsApp inbox or an existing use', () => {
-    const actionKeys = wrapper =>
-      wrapper
-        .findComponent(AutomationActions)
-        .props('actionTypes')
-        .map(action => action.key);
     const automation = buildAutomation();
     expect(
       actionKeys(mountComponent({ mode: 'create', automation }))
@@ -311,5 +319,24 @@ describe('AutomationRuleForm', () => {
         mountComponent({ mode: 'create', automation: buildAutomation() })
       )
     ).toContain('send_whatsapp_template');
+  });
+
+  it('stops offering "Marcar como pendente" under "Conversa nova nasce pendente", except in a rule that has it', () => {
+    const automation = buildAutomation();
+    expect(
+      actionKeys(mountComponent({ mode: 'create', automation }))
+    ).toContain('pending_conversation');
+
+    isPendingRuleActive.value = true;
+    expect(
+      actionKeys(mountComponent({ mode: 'create', automation }))
+    ).not.toContain('pending_conversation');
+
+    automation.actions = [
+      { action_name: 'pending_conversation', action_params: [] },
+    ];
+    expect(actionKeys(mountComponent({ mode: 'edit', automation }))).toContain(
+      'pending_conversation'
+    );
   });
 });

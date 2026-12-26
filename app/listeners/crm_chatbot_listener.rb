@@ -7,7 +7,7 @@ class CrmChatbotListener < BaseListener
 
     if message.incoming?
       schedule(message)
-    elsif message.outgoing? && message.sender_type == 'User'
+    elsif person_reply?(message)
       stop(message.conversation, 'human_took_over')
     end
   rescue StandardError => e
@@ -42,6 +42,14 @@ class CrmChatbotListener < BaseListener
   # Runs inside the message/conversation commit: never break the caller.
   def report(error)
     ChatwootExceptionTracker.new(error).capture_exception
+  end
+
+  def person_reply?(message)
+    return false unless message.outgoing?
+    return true if message.sender_type == 'User'
+
+    # Sent from the phone: the conversation stays pending, waiting for a person to take it.
+    message.content_attributes['external_echo'].present? && Conversations::PendingRule.waiting_to_be_taken?(message.conversation)
   end
 
   def schedule(message)

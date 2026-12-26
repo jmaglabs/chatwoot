@@ -9,6 +9,7 @@ import SettingsLayout from '../SettingsLayout.vue';
 import ConversationRequiredAttributes from 'dashboard/components-next/ConversationWorkflow/ConversationRequiredAttributes.vue';
 import AutoResolve from 'dashboard/routes/dashboard/settings/account/components/AutoResolve.vue';
 import Translation from 'dashboard/routes/dashboard/settings/account/components/Translation.vue';
+import PendingRuleSettings from 'dashboard/routes/dashboard/settings/account/components/PendingRuleSettings.vue';
 import ReplyRuleSettings from 'dashboard/routes/dashboard/settings/account/components/ReplyRuleSettings.vue';
 
 const { accountId } = useAccount();
@@ -46,6 +47,7 @@ const showRequiredAttributes = computed(() => {
 
     <template #body>
       <div class="flex flex-col gap-6 mt-4">
+        <PendingRuleSettings />
         <ReplyRuleSettings />
         <AutoResolve v-if="showAutoResolutionConfig" />
         <Translation v-if="showTranslation" />

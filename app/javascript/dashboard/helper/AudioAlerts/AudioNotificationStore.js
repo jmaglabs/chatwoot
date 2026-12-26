@@ -19,13 +19,18 @@ class AudioNotificationStore {
     return mineConversation.some(conv => conv.unread_count > 0);
   };
 
+  // Pending with the AI or a bot, which answer it. One that waits for a person
+  // (needs_person) rings like an open one.
   isMessageFromPendingConversation = (message = {}) => {
     const { conversation_id: conversationId } = message || {};
     if (!conversationId) return false;
 
     const activeConversation =
       this.store.getters.getConversationById(conversationId);
-    return activeConversation?.status === wootConstants.STATUS_TYPE.PENDING;
+    return (
+      activeConversation?.status === wootConstants.STATUS_TYPE.PENDING &&
+      !activeConversation.needs_person
+    );
   };
 
   isMessageFromCurrentConversation = message => {

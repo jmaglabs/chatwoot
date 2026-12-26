@@ -46,6 +46,10 @@ class Macros::ExecutionService < ActionService
     super
   end
 
+  def refused_by_pending_rule?(status)
+    super.tap { |refused| note_skipped('pending_refused') if refused }
+  end
+
   def add_private_note(message)
     return if conversation_a_tweet?
 
@@ -93,15 +97,19 @@ class Macros::ExecutionService < ActionService
     return if @reply_rule_noted
 
     @reply_rule_noted = true
-    @conversation.messages.create!(account_id: @conversation.account_id, inbox_id: @conversation.inbox_id,
-                                   message_type: :activity, content: reply_rule_note)
+    note_skipped('reply_refused')
   end
 
-  def reply_rule_note
+  def note_skipped(reason)
+    @conversation.messages.create!(account_id: @conversation.account_id, inbox_id: @conversation.inbox_id,
+                                   message_type: :activity, content: skipped_note(reason))
+  end
+
+  def skipped_note(reason)
     locale = @account.locale.presence
     locale = I18n.default_locale unless locale && I18n.available_locales.map(&:to_s).include?(locale.to_s)
     name = @macro.respond_to?(:macro_name) ? @macro.macro_name : @macro.name
-    I18n.with_locale(locale) { I18n.t('conversations.activity.macro.reply_refused', macro: name, user_name: @user.name) }
+    I18n.with_locale(locale) { I18n.t("conversations.activity.macro.#{reason}", macro: name, user_name: @user.name) }
   end
 
   # A macro that waits for the customer's silence says so in its messages: the

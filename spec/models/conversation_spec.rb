@@ -768,6 +768,7 @@ RSpec.describe Conversation do
         updated_at: conversation.updated_at.to_f,
         waiting_since: conversation.waiting_since.to_i,
         priority: nil,
+        needs_person: false,
         unread_count: 0
       }
     end

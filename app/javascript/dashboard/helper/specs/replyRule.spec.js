@@ -128,4 +128,19 @@ describe('replyRule', () => {
     expect(isAnsweredBy(chat, 7)).toBe(false);
     expect(isAnsweredBy(null, 7)).toBe(false);
   });
+
+  it('asks to take a pending conversation, also its assignee and with the rule off', () => {
+    const settings = {
+      new_conversations_pending: true,
+      reply_only_assignee: false,
+    };
+    const chat = chatOf({ id: 7, name: 'Eu' }, { status: 'pending' });
+    expect(replyLockOf({ settings, chat, userId: 7 })).toMatchObject({
+      reason: 'pending',
+      canTake: true,
+    });
+    expect(
+      replyLockOf({ settings, chat: { ...chat, status: 'open' }, userId: 7 })
+    ).toBeNull();
+  });
 });

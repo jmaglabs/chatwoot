@@ -28,8 +28,18 @@ class BulkActionsJob < ApplicationJob
       bulk_add_labels(conversation)
       bulk_snoozed_until(conversation)
       fields = allowed_fields(conversation, params)
-      conversation.update(fields) if fields
+      next unless fields
+
+      conversation.take_on_opening if fields[:status] == 'open'
+      conversation.update(with_opening(conversation, fields))
     end
+  end
+
+  # Assigning a conversation that waits for a person is taking it, also for who already had it.
+  def with_opening(conversation, fields)
+    return fields if fields[:assignee_id].blank? || !Conversations::PendingRule.waiting_to_be_taken?(conversation)
+
+    { status: 'open' }.merge(fields)
   end
 
   # "Só o atribuído responde": a colleague's conversation keeps its assignee

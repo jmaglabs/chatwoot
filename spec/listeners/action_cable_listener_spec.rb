@@ -435,7 +435,8 @@ describe ActionCableListener do
         api_conversation.push_event_data.merge(account_id: account.id),
         widget_members: [api_conversation.contact_inbox.pubsub_token],
         widget_data: { id: api_conversation.display_id, inbox_id: api_inbox.id,
-                       contact_last_seen_at: api_conversation.contact_last_seen_at.to_i, status: 'open', account_id: account.id }
+                       contact_last_seen_at: api_conversation.contact_last_seen_at.to_i, status: 'open', needs_person: false,
+                       account_id: account.id }
       )
     end
   end

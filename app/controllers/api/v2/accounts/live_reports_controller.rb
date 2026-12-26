@@ -9,8 +9,8 @@ class Api::V2::Accounts::LiveReportsController < Api::V1::Accounts::BaseControll
   def conversation_metrics
     render json: {
       open: @conversations.open.count,
-      unattended: @conversations.open.unattended.count,
-      unassigned: @conversations.open.unassigned.count,
+      unattended: waiting_for_team.unattended.count,
+      unassigned: waiting_for_team.unassigned.count,
       pending: @conversations.pending.count
     }
   end
@@ -34,6 +34,10 @@ class Api::V2::Accounts::LiveReportsController < Api::V1::Accounts::BaseControll
   end
 
   private
+
+  def waiting_for_team
+    @conversations.where(status: Conversations::PendingRule.team_statuses(Current.account))
+  end
 
   def check_authorization
     authorize :report, :view?

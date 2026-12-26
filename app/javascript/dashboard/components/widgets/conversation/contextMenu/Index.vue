@@ -1,6 +1,7 @@
 <script>
 import { mapGetters } from 'vuex';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { usePendingRule } from 'dashboard/composables/usePendingRule';
 import { useAlert } from 'dashboard/composables';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import {
@@ -97,8 +98,10 @@ export default {
   ],
   setup() {
     const { can } = usePolicy();
+    const { isPendingRuleActive } = usePendingRule();
     return {
       can,
+      isPendingRuleActive,
     };
   },
   data() {
@@ -288,7 +291,11 @@ export default {
     show(key) {
       // If the conversation status is same as the action, then don't display the option
       // i.e.: Don't show an option to resolve if the conversation is already resolved.
-      return this.status !== key;
+      if (this.status === key) return false;
+      // Under "Conversa nova nasce pendente" it never goes back to pending.
+      return (
+        key !== wootConstants.STATUS_TYPE.PENDING || !this.isPendingRuleActive
+      );
     },
     generateMenuLabelConfig(option, type = 'text') {
       return {
