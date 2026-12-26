@@ -8,7 +8,7 @@ describe('#mutations', () => {
         id: 1,
         status: 'open',
       });
-      expect(state).toEqual({ id: 1, status: 'open' });
+      expect(state).toEqual({ id: 1, status: 'open', needsPerson: false });
     });
   });
 
@@ -19,7 +19,16 @@ describe('#mutations', () => {
         id: 1,
         status: 'open',
       });
-      expect(state).toEqual({ id: 1, status: 'open' });
+      expect(state).toEqual({ id: 1, status: 'open', needsPerson: false });
+    });
+    it('learns that only a person will answer', () => {
+      const state = { id: 1, status: 'pending', needsPerson: false };
+      mutations.UPDATE_CONVERSATION_ATTRIBUTES(state, {
+        id: 1,
+        status: 'pending',
+        needs_person: true,
+      });
+      expect(state).toEqual({ id: 1, status: 'pending', needsPerson: true });
     });
     it('doesnot update status if it is not the same conversation', () => {
       const state = { id: 1, status: 'pending' };
@@ -38,7 +47,7 @@ describe('#mutations', () => {
         id: 1,
         status: 'open',
       });
-      expect(state).toEqual({ id: '', status: '' });
+      expect(state).toEqual({ id: '', status: '', needsPerson: false });
     });
   });
 });

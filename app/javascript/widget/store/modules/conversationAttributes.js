@@ -8,6 +8,8 @@ import { getConversationAPI } from '../../api/conversation';
 const state = {
   id: '',
   status: '',
+  // Pending with nothing answering: only a person will.
+  needsPerson: false,
 };
 
 export const getters = {
@@ -37,16 +39,19 @@ export const mutations = {
   [SET_CONVERSATION_ATTRIBUTES]($state, data) {
     $state.id = data.id;
     $state.status = data.status;
+    $state.needsPerson = Boolean(data.needs_person);
   },
   [UPDATE_CONVERSATION_ATTRIBUTES]($state, data) {
     if (data.id === $state.id) {
       $state.id = data.id;
       $state.status = data.status;
+      $state.needsPerson = Boolean(data.needs_person);
     }
   },
   [CLEAR_CONVERSATION_ATTRIBUTES]($state) {
     $state.id = '';
     $state.status = '';
+    $state.needsPerson = false;
   },
 };
 

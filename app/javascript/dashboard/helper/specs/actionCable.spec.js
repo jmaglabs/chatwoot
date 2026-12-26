@@ -869,6 +869,43 @@ describe('ActionCableConnector - Copilot Tests', () => {
     });
   });
 
+  describe('when the AI passes a conversation to people', () => {
+    const handoffOf = extra => ({
+      account_id: 1,
+      id: 42,
+      status: 'pending',
+      updated_at: 10,
+      ...extra,
+    });
+    let ring;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      store.$store.getters.getConversationById = () => undefined;
+      ring = vi
+        .spyOn(DashboardAudioNotificationHelper, 'onConversationBotHandoff')
+        .mockImplementation(() => {});
+    });
+
+    it('updates and announces a pending one that waits for a person', () => {
+      const data = handoffOf({ needs_person: true });
+      actionCable.onReceived({ event: 'conversation.bot_handoff', data });
+      vi.runOnlyPendingTimers();
+
+      expect(mockDispatch).toHaveBeenCalledWith('updateConversation', data);
+      expect(ring).toHaveBeenCalledWith(data);
+    });
+
+    it('stays quiet about a pending one the AI or a bot still answers', () => {
+      const data = handoffOf({ needs_person: false });
+      actionCable.onReceived({ event: 'conversation.bot_handoff', data });
+      vi.runOnlyPendingTimers();
+
+      expect(mockDispatch).not.toHaveBeenCalledWith('updateConversation', data);
+      expect(ring).not.toHaveBeenCalled();
+    });
+  });
+
   it('tells the screens that a conversation changed status', () => {
     const data = { account_id: 1, id: 42, status: 'resolved' };
     actionCable.onReceived({ event: 'conversation.status_changed', data });

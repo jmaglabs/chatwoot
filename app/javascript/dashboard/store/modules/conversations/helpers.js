@@ -4,6 +4,10 @@ import {
 } from 'shared/constants/messages';
 import { isWindowEndingSoon } from 'dashboard/composables/useMessagingWindow';
 import { CONTENT_TYPES } from 'dashboard/components-next/message/constants.js';
+import {
+  ACTIVE_STATUS_FILTER,
+  ACTIVE_STATUSES,
+} from 'dashboard/helper/pendingRule';
 
 export const languageCode = locale => locale?.split(/[-_]/)[0];
 
@@ -43,8 +47,13 @@ export const findMessage = (state, conversationId, messageId) =>
     .find(chat => chat.id === conversationId)
     ?.messages?.find(message => message.id === messageId);
 
-export const filterByStatus = (chatStatus, filterStatus) =>
-  filterStatus === 'all' ? true : chatStatus === filterStatus;
+export const filterByStatus = (chatStatus, filterStatus) => {
+  if (filterStatus === 'all') return true;
+  if (filterStatus === ACTIVE_STATUS_FILTER) {
+    return ACTIVE_STATUSES.includes(chatStatus);
+  }
+  return chatStatus === filterStatus;
+};
 
 export const filterByInbox = (shouldFilter, inboxId, chatInboxId) => {
   const isOnInbox = Number(inboxId) === chatInboxId;

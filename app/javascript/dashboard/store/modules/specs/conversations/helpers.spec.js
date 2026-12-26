@@ -3,6 +3,7 @@ import {
   sortComparator,
   applyPageFilters,
   filterByInbox,
+  filterByStatus,
   filterByTeam,
   filterByLabel,
   filterByUnattended,
@@ -329,5 +330,16 @@ describe('#applyPageFilters with WhatsApp groups', () => {
   it('still shows them where the person is mentioned or takes part', () => {
     expect(shows(group, 'mention')).toBe(true);
     expect(shows(group, 'participating')).toBe(true);
+  });
+});
+
+describe('#filterByStatus', () => {
+  it('matches one status, all of them, or the open and the pending together', () => {
+    expect(filterByStatus('open', 'open')).toBe(true);
+    expect(filterByStatus('pending', 'open')).toBe(false);
+    expect(filterByStatus('resolved', 'all')).toBe(true);
+    expect(filterByStatus('open', 'active')).toBe(true);
+    expect(filterByStatus('pending', 'active')).toBe(true);
+    expect(filterByStatus('resolved', 'active')).toBe(false);
   });
 });

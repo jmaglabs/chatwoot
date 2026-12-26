@@ -4,7 +4,9 @@
 #               AI cannot answer right now, e.g. no monthly budget), plus every
 #               conversation with an AI alert nobody took yet: an open handoff
 #               or a case still new (or that asks for attention again), and
-#               the open conversations of contacts with the AI blocked.
+#               the open conversations of contacts with the AI blocked. With
+#               "Conversa nova nasce pendente", also every pending one that
+#               neither the AI nor a bot answers, until a person takes it.
 #               A conversation someone already answered is not here: it comes
 #               back when the customer writes (Crm::AiAgents::AnsweredPauses).
 #   automatic - nobody is assigned and an AI answers it: a CRM AI agent of the
@@ -43,6 +45,8 @@
 #
 # Every tab and count can be narrowed by a search (query, Crm::AttendanceSearch).
 class Crm::Attendance
+  include Crm::AttendanceWaiting
+
   TABS = %w[queue automatic mine team pending].freeze
   TEAM_FILTERS = %i[assignee_id team_id inbox_id].freeze
   QUEUE_TYPES = %w[handoff case waiting].freeze
@@ -75,11 +79,11 @@ class Crm::Attendance
 
   def conversations(tab, type: nil, filters: {}, query: nil)
     scope = case tab
-            when 'mine' then active.answered_by(@user).or(visible.where(id: taken_alert_conversation_ids))
+            when 'mine' then mine_scope.or(visible.where(id: taken_alert_conversation_ids))
             when 'team' then with_team(filters)
             when 'automatic' then automatic(active.where(assignee_id: nil)).where.not(id: open_alert_conversation_ids)
             when 'pending' then CrmAiConversationAnalysis.pending_conversations(@account, visible, type)
-            else queue_of(active.where(assignee_id: nil), type)
+            else queue_of(waiting_scope, type)
             end
     Crm::AttendanceSearch.new(@account, query).apply(scope)
   end
@@ -132,7 +136,7 @@ class Crm::Attendance
   end
 
   def with_team(filters = {})
-    scope = active.where.not(assignee_id: nil).or(active.where(id: taken_people.keys))
+    scope = taken_scope.or(active.where(id: taken_people.keys))
     scope = of_person(scope, filters[:assignee_id]) if filters[:assignee_id].present?
     (TEAM_FILTERS - [:assignee_id]).each { |key| scope = scope.where(key => filters[key]) if filters[key].present? }
     scope
@@ -275,21 +279,7 @@ class Crm::Attendance
     CrmContactAiBlock.where(account_id: @account.id).select(:contact_id)
   end
 
-  # A pending conversation is with a bot (or a chatbot, which still answers a contact with the AI blocked).
-  def automatic(unassigned)
-    running = unassigned.where.not(id: paused_ids)
-    running.where(inbox_id: ai_inbox_ids).where.not(contact_id: ai_blocked_contact_ids)
-           .or(running.where(status: :pending).where.not(inbox_id: blocked_ai_inbox_ids))
-  end
-
   def answered_pause_ids
     @answered_pause_ids ||= Crm::AiAgents::AnsweredPauses.conversation_ids(@account)
-  end
-
-  def queue(unassigned)
-    unassigned = unassigned.where.not(id: answered_pause_ids)
-    waiting = unassigned.where(status: :open).where.not(inbox_id: ai_inbox_ids)
-    waiting = waiting.or(unassigned.where(status: :open, contact_id: ai_blocked_contact_ids))
-    unassigned.where(id: paused_ids).or(waiting).or(unassigned.where(inbox_id: blocked_ai_inbox_ids))
   end
 end

@@ -19,7 +19,7 @@ module Crm::Chatbots
   # The chatbot (not the AI agents) answers the customer's next message.
   def self.in_charge?(conversation)
     conversation.pending? && conversation.assignee_id.nil? && conversation.inbox&.chatbot_active? &&
-      !CrmChatbotRun.ai_in_charge?(conversation)
+      !CrmChatbotRun.ai_in_charge?(conversation) && !Conversations::PendingRule.passed_to_team?(conversation)
   end
 
   def self.run_for(conversation)

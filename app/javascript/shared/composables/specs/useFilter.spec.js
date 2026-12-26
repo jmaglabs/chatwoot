@@ -78,6 +78,20 @@ describe('useFilter', () => {
       });
     });
 
+    it('turns "Abertas e pendentes" into its two statuses', () => {
+      const { initializeStatusAndAssigneeFilterToModal } = useFilter({
+        filteri18nKey: 'TEST',
+        attributeModel: 'conversation',
+      });
+      const { values } = initializeStatusAndAssigneeFilterToModal(
+        'active',
+        {},
+        ''
+      );
+
+      expect(values.map(({ id }) => id)).toEqual(['open', 'pending']);
+    });
+
     it('should return null when no active filters', () => {
       const { initializeStatusAndAssigneeFilterToModal } = useFilter({
         filteri18nKey: 'TEST',

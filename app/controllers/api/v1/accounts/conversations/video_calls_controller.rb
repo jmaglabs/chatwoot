@@ -1,8 +1,11 @@
 # Video call room of a conversation (see ConversationVideoCall). Only people who can see the
 # conversation get here (BaseController authorizes the conversation).
 class Api::V1::Accounts::Conversations::VideoCallsController < Api::V1::Accounts::Conversations::BaseController
+  include ReplyRuleGuard
+
   before_action :require_staff!
   before_action -> { require_permission!('call_make') }, only: [:create, :send_link]
+  before_action :ensure_taken!, only: [:create, :send_link]
   before_action :ensure_not_blacklisted, only: [:create, :send_link]
   before_action :find_open_call, only: [:send_link, :destroy]
 

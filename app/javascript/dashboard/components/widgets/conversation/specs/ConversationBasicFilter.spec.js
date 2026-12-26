@@ -18,11 +18,13 @@ describe('ConversationBasicFilter', () => {
   let wrapper;
 
   // `status` is the one on the screen, `saved` is what the profile of the person has
-  const mountFilter = ({ status, saved }) => {
+  const mountFilter = ({ status, saved, settings }) => {
     const getters = {
       getChatStatusFilter: status,
       getChatSortFilter: 'last_activity_at_desc',
       getConversationSortOptions: ['last_activity_at_desc', 'created_at_desc'],
+      getCurrentAccountId: 1,
+      'accounts/getAccount': () => ({ id: 1, settings }),
     };
     useMapGetter.mockImplementation(name => ref(getters[name]));
     useStore.mockReturnValue({ dispatch: vi.fn() });
@@ -78,6 +80,23 @@ describe('ConversationBasicFilter', () => {
       conversations_filter_by: {
         status: 'resolved',
         order_by: 'last_activity_at_desc',
+      },
+    });
+  });
+
+  it('keeps the new conversations in sight under "Conversa nova nasce pendente"', () => {
+    mountFilter({
+      status: 'active',
+      saved: { status: 'open', order_by: 'last_activity_at_desc' },
+      settings: { new_conversations_pending: true },
+    });
+
+    emitter.emit(CMD_SWITCH_SORT, 'created_at_desc');
+
+    expect(updateUISettings).toHaveBeenCalledWith({
+      conversations_filter_by: {
+        status: 'active',
+        order_by: 'created_at_desc',
       },
     });
   });

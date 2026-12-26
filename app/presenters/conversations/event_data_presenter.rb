@@ -10,7 +10,7 @@ class Conversations::EventDataPresenter < SimpleDelegator
       messages: push_messages,
       labels: label_list,
       meta: push_meta,
-      status: status,
+      status: status, needs_person: needs_person?,
       custom_attributes: custom_attributes,
       snoozed_until: snoozed_until,
       unread_count: message_summary.unread_count,
@@ -23,7 +23,7 @@ class Conversations::EventDataPresenter < SimpleDelegator
 
   # Like #push_data but with message text normalized for external integrations (webhooks).
   def webhook_data
-    push_data.except(:messaging_window).merge(
+    push_data.except(:messaging_window, :needs_person).merge(
       account: account.webhook_data,
       messages: webhook_push_messages
     )
@@ -35,11 +35,17 @@ class Conversations::EventDataPresenter < SimpleDelegator
       id: display_id,
       inbox_id: inbox_id,
       contact_last_seen_at: contact_last_seen_at.to_i,
-      status: status
+      status: status,
+      needs_person: needs_person?
     }
   end
 
   private
+
+  # Pending with nothing answering the customer: only a person will.
+  def needs_person?
+    Conversations::PendingRule.needs_person?(__getobj__)
+  end
 
   def push_messages
     [messages.where(account_id: account_id).chat.last&.push_event_data].compact

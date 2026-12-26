@@ -780,6 +780,17 @@ describe('Atendimento with the AI alerts merged in', () => {
     expect(card.text()).not.toContain('CRM_ALERTS.GIVE_BACK');
   });
 
+  it('does not offer to give back what a person opened for good', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([alertCard({ handoff: handoff({ can_give_back: false }) })])
+    );
+    const wrapper = await mountPage();
+    const card = wrapper.get('[data-testid="attendance-row"]');
+
+    expect(card.find('[data-testid="attendance-guide"]').exists()).toBe(false);
+    expect(card.text()).not.toContain('CRM_ALERTS.GIVE_BACK');
+  });
+
   it('only offers Assumir to a role that cannot pass conversations on', async () => {
     denied.add('conversation_assign');
     CrmAttendanceAPI.list.mockResolvedValue(

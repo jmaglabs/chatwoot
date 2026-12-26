@@ -5,7 +5,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert, useTrack } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { usePendingRule } from 'dashboard/composables/usePendingRule';
 import wootConstants from 'dashboard/constants/globals';
+import { teamStatusesOf } from 'dashboard/helper/pendingRule';
 import { INBOX_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import { CMD_SNOOZE_NOTIFICATION } from 'dashboard/helper/commandbar/events';
 import { findSnoozeTime } from 'dashboard/helper/snoozeHelpers';
@@ -47,6 +49,7 @@ const route = useRoute();
 const router = useRouter();
 const store = useStore();
 const { uiSettings, updateUISettings } = useUISettings();
+const { accountSettings } = usePendingRule();
 
 const notificationList = ref(null);
 const page = ref(1);
@@ -123,7 +126,14 @@ const inboxes = computed(() =>
 const notifications = computed(() =>
   records
     .value(inboxFilters.value)
-    .filter(item => matchesInboxView(item, view.value, currentUserId.value))
+    .filter(item =>
+      matchesInboxView(
+        item,
+        view.value,
+        currentUserId.value,
+        teamStatusesOf(accountSettings.value)
+      )
+    )
 );
 
 const groups = computed(() =>

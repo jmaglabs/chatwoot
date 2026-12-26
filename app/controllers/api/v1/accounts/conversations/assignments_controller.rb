@@ -20,7 +20,7 @@ class Api::V1::Accounts::Conversations::AssignmentsController < Api::V1::Account
   def taking_for_self?
     return false if agent_bot_assignment? || !Current.user.is_a?(User) || params[:assignee_id].to_i != Current.user.id
 
-    @conversation.assignee_id.nil? || reply_rule.idle_takeover?(params[:assignee_id])
+    @conversation.assignee_id.nil? || reply_rule.waiting_to_be_taken? || reply_rule.idle_takeover?(params[:assignee_id])
   end
 
   # With "Só o atribuído responde", only the assignee or an administrator

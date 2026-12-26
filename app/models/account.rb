@@ -67,6 +67,8 @@ class Account < ApplicationRecord
   store_accessor :settings, :case_reminder_enabled, :case_reminder_interval_hours, :case_reminder_max
   # Who answers the customer (Conversations::ReplyRule). nil = only the assignees, no takeover after idle time.
   store_accessor :settings, :reply_only_assignee, :assignee_idle_minutes
+  # New conversations wait, pending, for a person to take them (Conversations::PendingRule). nil = off.
+  store_accessor :settings, :new_conversations_pending
   # Automatic retention (LGPD, Lgpd::Retention). nil = off, 24 months.
   store_accessor :settings, :lgpd_retention_enabled, :lgpd_retention_months
   # Automatic temperature of the leads (Crm::Leads::Temperature.settings).
@@ -135,7 +137,7 @@ class Account < ApplicationRecord
 
   before_validation :validate_limit_keys
   after_create_commit :notify_creation
-  after_update_commit :clear_unread_conversation_counts_cache, if: :saved_change_to_feature_conversation_unread_counts?
+  after_update_commit :clear_unread_conversation_counts_cache, if: :saved_change_to_unread_counts_rule?
   after_update :resume_delayed_automations, if: -> { saved_change_to_feature_delayed_automations? && feature_delayed_automations? }
   after_destroy :remove_account_sequences
 
@@ -217,6 +219,11 @@ class Account < ApplicationRecord
 
   def notify_creation
     Rails.configuration.dispatcher.dispatch(ACCOUNT_CREATED, Time.zone.now, account: self)
+  end
+
+  # The counts follow the statuses of Conversations::PendingRule.team_statuses.
+  def saved_change_to_unread_counts_rule?
+    saved_change_to_feature_conversation_unread_counts? || (saved_change_to_settings? && saved_change_to_new_conversations_pending?)
   end
 
   def clear_unread_conversation_counts_cache

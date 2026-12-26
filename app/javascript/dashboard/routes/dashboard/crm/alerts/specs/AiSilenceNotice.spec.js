@@ -495,4 +495,22 @@ describe('Aviso de IA em silêncio e a tecla F8', () => {
     expect(mocks.give).not.toHaveBeenCalled();
     expect(mocks.openDialog).not.toHaveBeenCalled();
   });
+
+  it('does not offer to give back what a person opened for good', async () => {
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: {
+        payload: [handoff({ status: 'acknowledged', can_give_back: false })],
+      },
+    });
+    const wrapper = await mountNotice();
+
+    expect(wrapper.find('[data-testid="ai-silence-give-back"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="ai-silence-guide"]').exists()).toBe(
+      false
+    );
+    await wrapper.get('[data-testid="ai-silence-toggle"]').trigger('click');
+    expect(detailsOf(wrapper).text()).toContain('CRM_AI_AGENTS.SILENCE.TAKEN');
+  });
 });

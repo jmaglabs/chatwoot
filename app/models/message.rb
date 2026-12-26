@@ -505,8 +505,9 @@ class Message < ApplicationRecord
   end
 
   # Pending means "with the bot", and no bot answers who is in the blacklist (nor the AI a contact with the AI blocked).
+  # With "Conversa nova nasce pendente" it waits for a person to take it instead.
   def waiting_for_customer?
-    conversation.snoozed? || (conversation.pending? && no_bot_answers?)
+    conversation.snoozed? || (conversation.pending? && no_bot_answers? && !Conversations::PendingRule.applies_to?(conversation))
   end
 
   # Pending means "with the bot or the AI": what a person of the team sends to the
@@ -518,6 +519,8 @@ class Message < ApplicationRecord
     return unless conversation.pending?
     return unless human_response?
     return if private?
+    # Only taking it opens it (a reply from the phone does not say who answered).
+    return if Conversations::PendingRule.applies_to?(conversation)
     return if macro_sent_while_ai_in_charge?
 
     Conversations::OpenOnHumanReply.new(conversation).perform
@@ -529,6 +532,8 @@ class Message < ApplicationRecord
   end
 
   def reopen_resolved_conversation
+    return conversation.return_to_pending! if Conversations::PendingRule.applies_to?(conversation)
+
     # mark resolved bot conversation as pending to be reopened by bot processor service
     if conversation.inbox.active_bot? && !no_bot_answers?
       # Also gives back to the AI a conversation a person had (Crm::AiAgents::BackOnResolve).

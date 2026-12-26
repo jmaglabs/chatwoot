@@ -28,7 +28,8 @@ class Notification::InboxSummaryCards
     ending_soon = Whatsapp::ServiceWindow::EndingSoon.new(@account)
     return unless inboxes.exists?(id: ending_soon.inbox_ids)
 
-    conversations = Conversations::PermissionFilterService.new(@account.conversations.open, @user, @account).perform
+    active = @account.conversations.where(status: Conversations::PendingRule.team_statuses(@account))
+    conversations = Conversations::PermissionFilterService.new(active, @user, @account).perform
     ending_soon.among(conversations).count
   end
 

@@ -26,7 +26,7 @@ class Notification::InboxSummaryService
   def perform
     {
       unread: unread_summary,
-      assigned_to_me: conversations(status: 'open').answered_by(user).count,
+      assigned_to_me: conversations(status: team_status).answered_by(user).count,
       waiting: waiting_summary,
       followups_today: conversation_count(reasons: ['followup_today']),
       volume: { last_24h: volume(:hour, 24.hours), last_7d: volume(:day, 7.days) },
@@ -49,10 +49,14 @@ class Notification::InboxSummaryService
     { total: counts.values.sum, **counts }
   end
 
+  def team_status
+    Conversations::PendingRule.enabled?(account) ? Conversations::PendingRule::ACTIVE_FILTER : 'open'
+  end
+
   # Open conversations whose last public message is from the customer.
   def waiting_summary
     now = Time.current
-    since = Conversations::WaitingForReply.since(conversations(status: 'open', conversation_type: 'waiting'))
+    since = Conversations::WaitingForReply.since(conversations(status: team_status, conversation_type: 'waiting'))
     ages = since.map { |time| now - time }
     {
       count: since.size,

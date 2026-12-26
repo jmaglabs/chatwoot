@@ -63,6 +63,7 @@ class Conversation < ApplicationRecord
   include LlmFormattable
   include ConversationMessageActivity
   include AssignmentHandler
+  include PendingRuleHandler
   include AutoAssignmentHandler
   include ActivityMessageHandler
   include UrlHelper
@@ -158,6 +159,7 @@ class Conversation < ApplicationRecord
   has_many :crm_outbound_messages, dependent: :delete_all
   has_many :macro_runs, dependent: :destroy
 
+  before_save :hold_without_assignee
   before_save :ensure_snooze_until_reset
   before_save :set_status_changed_at
   before_create :determine_conversation_status
@@ -211,6 +213,7 @@ class Conversation < ApplicationRecord
     # Best-effort eligibility check, not a lock against concurrent takeovers.
     # The dashboard checks assignment/status again before playing the alert.
     return false unless pending?
+    return hold_for_team(dispatch_event: dispatch_event) if Conversations::PendingRule.applies_to?(self)
 
     update(waiting_since: Time.current) if waiting_since.blank?
     self.ai_assignee = nil
@@ -356,6 +359,7 @@ class Conversation < ApplicationRecord
 
   def determine_conversation_status
     self.status = :resolved and return if contact.blocked?
+    return determine_status_by_pending_rule if Conversations::PendingRule.applies_to?(self)
 
     return handle_campaign_status if campaign.present?
 
@@ -371,6 +375,10 @@ class Conversation < ApplicationRecord
   def set_active_bot_conversation
     # TODO: make this an inbox config instead of assuming bot conversations should start as pending
     self.status = :pending
+    set_agent_bot_assignee
+  end
+
+  def set_agent_bot_assignee
     return unless inbox.agent_bot_inbox&.active? && assignee_id.blank?
 
     self.ai_assignee = inbox.agent_bot

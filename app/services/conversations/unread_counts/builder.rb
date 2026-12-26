@@ -27,8 +27,7 @@ class Conversations::UnreadCounts::Builder
   # WhatsApp groups are counted apart (the Grupos tab) and never enter the cache.
   def unread_conversations(group_chat: false)
     account.conversations
-           .where(group_chat: group_chat)
-           .open
+           .where(group_chat: group_chat, status: Conversations::PendingRule.team_statuses(account))
            .joins(:messages)
            .merge(Message.incoming.reorder(nil))
            .where(messages: { account_id: account.id })
