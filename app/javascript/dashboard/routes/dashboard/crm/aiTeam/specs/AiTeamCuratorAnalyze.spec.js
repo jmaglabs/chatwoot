@@ -407,6 +407,12 @@ describe('AiTeamCuratorAnalyze', () => {
     expect(field(wrapper, 'line-reading').text()).toContain(
       'Nenhuma conversa com resposta da equipe mudou'
     );
+
+    await field(wrapper, 'do-learn').setValue(false);
+    await flushPromises();
+    expect(field(wrapper, 'line-reading').text()).toContain(
+      'Nenhuma conversa para avaliar'
+    );
   });
 
   it('with Aprender and Avaliar off, still looks for what is pending', async () => {
@@ -598,6 +604,31 @@ describe('AiTeamCuratorAnalyze', () => {
       expect(CrmKnowledgeLearningAPI.start).toHaveBeenCalledTimes(1);
       expect(CrmConversationAnalysesAPI.analyzeMany).not.toHaveBeenCalled();
       expect(alert).toHaveBeenCalledWith('A análise de 12 conversas começou.');
+    });
+
+    it('closes the question when the other reading ends meanwhile', async () => {
+      vi.useFakeTimers();
+      CrmKnowledgeLearningAPI.estimate
+        .mockResolvedValueOnce({ data: estimate({ running: true }) })
+        .mockResolvedValueOnce({ data: estimate({ running: true }) })
+        .mockResolvedValue({ data: estimate() });
+      const wrapper = await withPending();
+      await startButton(wrapper).trigger('click');
+      expect(plain(field(wrapper, 'confirm'))).toContain('US$ 2,00');
+
+      // Still running: the question stays.
+      await vi.advanceTimersByTimeAsync(10000);
+      await flushPromises();
+      expect(field(wrapper, 'confirm').exists()).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(10000);
+      await flushPromises();
+      expect(
+        wrapper.find('[data-testid="ai-team-curator-confirm"]').exists()
+      ).toBe(false);
+      expect(plain(field(wrapper, 'total'))).toContain('US$ 2,03');
+      expect(CrmConversationAnalysesAPI.analyzeMany).not.toHaveBeenCalled();
+      wrapper.unmount();
     });
 
     it('follows the limit of Geral, the statuses and "again"', async () => {
