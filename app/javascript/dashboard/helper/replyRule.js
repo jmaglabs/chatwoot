@@ -1,4 +1,5 @@
 import { isAIAssigneeType } from 'dashboard/helper/agentHelper';
+import { isWaitingToBeTaken } from 'dashboard/helper/pendingRule';
 
 // Same rule as Conversations::ReplyRule on the server: with "Só o atribuído
 // responde" (account setting reply_only_assignee, on unless turned off) only
@@ -35,7 +36,8 @@ const personAssigneeOf = chat => {
 };
 
 // Why this person cannot answer the customer, or null when they can.
-//   reason      'unassigned' (only the AI answers) or 'assigned_to_other'
+//   reason      'pending' (waits for a person to take it, helper/pendingRule),
+//               'unassigned' (only the AI answers) or 'assigned_to_other'
 //   assigneeName who has it
 //   isIdle      the customer waited longer than the account allows
 //   canTake     a button takes it for this person (nobody has it, the idle
@@ -48,12 +50,23 @@ export const replyLockOf = ({
   isAdmin = false,
   now = Date.now(),
 }) => {
-  if (!chat || !isReplyRuleOn(settings)) return null;
+  if (!chat) return null;
 
   const assignee = personAssigneeOf(chat);
+  const idleMinutes = idleMinutesOf(settings);
+  // Also for its assignee, whom the system chose, and with "Só o atribuído responde" off.
+  if (isWaitingToBeTaken(chat, settings)) {
+    return {
+      reason: 'pending',
+      assigneeName: assignee?.name || '',
+      isIdle: false,
+      canTake: true,
+      idleMinutes,
+    };
+  }
+  if (!isReplyRuleOn(settings)) return null;
   if (assignee && isAnsweredBy(chat, userId)) return null;
 
-  const idleMinutes = idleMinutesOf(settings);
   if (!assignee) {
     return {
       reason: 'unassigned',

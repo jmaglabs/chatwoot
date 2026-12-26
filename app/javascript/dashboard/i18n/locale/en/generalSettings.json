@@ -78,6 +78,14 @@
           "ERROR": "Failed to update translation settings"
         }
       },
+      "PENDING_RULE": {
+        "TITLE": "New conversations start as pending",
+        "NOTE": "A conversation the customer starts waits as pending, even when the AI answers. To reply, a person takes the conversation, which opens it, and it does not go back to pending. When a resolved conversation gets a new message from the customer, it starts over as pending. WhatsApp groups, emails and phone calls stay as they are.",
+        "API": {
+          "SUCCESS": "Saved.",
+          "ERROR": "Could not save. Try again."
+        }
+      },
       "REPLY_RULE": {
         "TITLE": "Only the assignee replies",
         "NOTE": "Only the people a conversation is assigned to answer the customer. A conversation nobody has is answered only by the AI until someone takes it. Private notes stay free for everyone.",

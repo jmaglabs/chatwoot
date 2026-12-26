@@ -14,6 +14,9 @@ module AssignmentHandler
     return if ai_assignee_type.present?
 
     validate_current_assignee_team
+    # Waits for a person of the team to take it.
+    return if Conversations::PendingRule.waiting_to_be_taken?(self)
+
     self.assignee ||= find_assignee_from_team
   end
 

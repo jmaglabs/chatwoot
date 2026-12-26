@@ -14,6 +14,8 @@ class ActionService
   end
 
   def snooze_conversation(_params)
+    return if refused_by_pending_rule?('snoozed')
+
     @conversation.snoozed!
   end
 
@@ -22,14 +24,20 @@ class ActionService
   end
 
   def open_conversation(_params)
+    @conversation.take_on_opening
     @conversation.open!
   end
 
   def pending_conversation(_params)
+    return if refused_by_pending_rule?('pending')
+
     @conversation.pending!
   end
 
   def change_status(status)
+    return if refused_by_pending_rule?(status[0])
+
+    @conversation.take_on_opening if status[0] == 'open'
     @conversation.update!(status: status[0])
   end
 
@@ -98,6 +106,13 @@ class ActionService
   end
 
   private
+
+  # What Conversations::PendingRule never allows is skipped, so the other actions go on.
+  def refused_by_pending_rule?(status)
+    return false unless Conversations::PendingRule.applies_to?(@conversation)
+
+    (status == 'pending' && !@conversation.pending?) || (status == 'snoozed' && @conversation.pending?)
+  end
 
   # kind: who runs the actions, :automation or :macro (ContactBlacklist::NOTICES).
   def stopped_by_blacklist?(action_name, kind)

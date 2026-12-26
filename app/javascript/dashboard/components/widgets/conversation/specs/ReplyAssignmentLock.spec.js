@@ -18,6 +18,7 @@ const NOW = Date.now();
 
 const mountLock = ({ chat, settings = {}, role = 'agent' }) => {
   const setCurrentChatAssignee = vi.fn();
+  const changeStatus = vi.fn();
   const store = createStore({
     state: { chat },
     getters: {
@@ -28,11 +29,14 @@ const mountLock = ({ chat, settings = {}, role = 'agent' }) => {
       'accounts/getAccount': () => () => ({ id: 1, settings }),
     },
     actions: { setCurrentChatAssignee },
+    mutations: {
+      CHANGE_CONVERSATION_STATUS: (_, payload) => changeStatus(payload),
+    },
   });
   const wrapper = mount(ReplyAssignmentLock, {
     global: { plugins: [store], stubs: { NextButton: false } },
   });
-  return { wrapper, setCurrentChatAssignee };
+  return { wrapper, setCurrentChatAssignee, changeStatus };
 };
 
 const chatOf = (assignee, extra = {}) => ({
@@ -162,5 +166,43 @@ describe('ReplyAssignmentLock', () => {
         }).wrapper
       ).exists()
     ).toBe(false);
+  });
+
+  it('opens a pending conversation when a person takes it, also its assignee', async () => {
+    ConversationApi.assignAgent.mockResolvedValue({ data: { id: 7 } });
+    const { wrapper, changeStatus } = mountLock({
+      chat: chatOf({ id: 7, name: 'Eu' }, { status: 'pending' }),
+      settings: { new_conversations_pending: true },
+    });
+
+    expect(lockBox(wrapper).text()).toContain(
+      'CONVERSATION.REPLY_RULE.PENDING'
+    );
+    await takeButton(wrapper).trigger('click');
+    await flushPromises();
+
+    expect(ConversationApi.assignAgent).toHaveBeenCalledWith({
+      conversationId: 11,
+      agentId: 7,
+      assigneeType: 'User',
+    });
+    expect(changeStatus).toHaveBeenCalledWith({
+      conversationId: 11,
+      status: 'open',
+      snoozedUntil: null,
+    });
+  });
+
+  it('keeps the status when taking an open conversation', async () => {
+    ConversationApi.assignAgent.mockResolvedValue({ data: { id: 7 } });
+    const { wrapper, changeStatus } = mountLock({
+      chat: chatOf(null),
+      settings: { new_conversations_pending: true },
+    });
+
+    await takeButton(wrapper).trigger('click');
+    await flushPromises();
+
+    expect(changeStatus).not.toHaveBeenCalled();
   });
 });

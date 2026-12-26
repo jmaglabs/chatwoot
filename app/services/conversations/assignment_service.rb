@@ -31,7 +31,10 @@ class Conversations::AssignmentService
   end
 
   def open_on_assignment?
-    assignee.present? && conversation.ai_assignee_type.present?
+    return false if assignee.blank?
+    return Conversations::PendingRule.person_acting? if Conversations::PendingRule.applies_to?(conversation)
+
+    conversation.ai_assignee_type.present?
   end
 
   def assign_ai_assignee(ai_assignee)

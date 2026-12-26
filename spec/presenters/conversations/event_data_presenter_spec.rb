@@ -88,8 +88,26 @@ RSpec.describe Conversations::EventDataPresenter do
         id: conversation.display_id,
         inbox_id: conversation.inbox_id,
         contact_last_seen_at: conversation.contact_last_seen_at.to_i,
-        status: conversation.status
+        status: conversation.status,
+        needs_person: false
       )
+    end
+  end
+
+  describe 'needs_person' do
+    let(:account) { create(:account, new_conversations_pending: true) }
+    let(:conversation) { create(:conversation, account: account, inbox: create(:inbox, account: account), assignee: nil) }
+
+    it 'says nothing answers the pending conversation until a person takes it' do
+      expect(presenter.push_data[:needs_person]).to be(true)
+      expect(presenter.widget_data[:needs_person]).to be(true)
+
+      conversation.status = :open
+      expect(presenter.push_data[:needs_person]).to be(false)
+    end
+
+    it 'stays out of the webhooks' do
+      expect(presenter.webhook_data).not_to have_key(:needs_person)
     end
   end
 

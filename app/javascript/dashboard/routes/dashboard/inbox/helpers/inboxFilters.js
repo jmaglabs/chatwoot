@@ -77,16 +77,17 @@ export const isEmailNotification = notification =>
 // Reasons that look at the conversation, not at the notification type.
 const CONVERSATION_REASON_MATCHERS = {
   ai_handoff: notification => notification.aiHandoff === true,
-  waiting: ({ primaryActor }) =>
-    primaryActor?.status === 'open' && Number(primaryActor?.waitingSince) > 0,
+  waiting: ({ primaryActor }, teamStatuses) =>
+    teamStatuses.includes(primaryActor?.status) &&
+    Number(primaryActor?.waitingSince) > 0,
   followup_today: notification => notification.followupToday === true,
 };
 
-const matchesReasons = (notification, reasons) => {
+const matchesReasons = (notification, reasons, teamStatuses) => {
   if (!reasons.length) return true;
   return reasons.some(reason => {
     const matcher = CONVERSATION_REASON_MATCHERS[reason];
-    if (matcher) return matcher(notification);
+    if (matcher) return matcher(notification, teamStatuses);
     return (REASON_TYPES[reason] || []).includes(notification.notificationType);
   });
 };
@@ -115,17 +116,19 @@ const matchesTab = (notification, tab, currentUserId) => {
   }
 };
 
+// teamStatuses: the statuses the team has to look at (helper/pendingRule).
 export const matchesInboxView = (
   notification,
   { tab = DEFAULT_INBOX_TAB, inboxId = null, reasons = [] } = {},
-  currentUserId = null
+  currentUserId = null,
+  teamStatuses = ['open']
 ) => {
   if (!matchesTab(notification, tab, currentUserId)) return false;
   const actor = notification.primaryActor;
   if (inboxId && actor && actor.inboxId !== inboxId) return false;
   // The server lists only mentions on this tab, whatever reasons are saved.
   if (tab === 'mentions') return true;
-  return matchesReasons(notification, reasons);
+  return matchesReasons(notification, reasons, teamStatuses);
 };
 
 // Badge with the reason only when it tells something the card does not:

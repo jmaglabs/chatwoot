@@ -45,14 +45,12 @@ export default {
       return `${this.darkMode === 'dark' ? 'dark-scheme' : 'light-scheme'}`;
     },
     showStatusIndicator() {
-      const { status } = this.conversationAttributes;
-      const isConversationInPendingStatus = status === 'pending';
+      const { status, needsPerson } = this.conversationAttributes;
+      // The bot is about to answer, unless only a person will.
+      const isBotAnswering = status === 'pending' && !needsPerson;
       const isLastMessageIncoming =
         this.lastMessage.message_type === MESSAGE_TYPE.INCOMING;
-      return (
-        this.isAgentTyping ||
-        (isConversationInPendingStatus && isLastMessageIncoming)
-      );
+      return this.isAgentTyping || (isBotAnswering && isLastMessageIncoming);
     },
   },
   watch: {

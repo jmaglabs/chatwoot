@@ -171,7 +171,11 @@ const resendLink = async () => {
         : t('CONVERSATION_VIDEO_CALL.PANEL.LINK_NOT_SENT')
     );
   } catch (error) {
-    useAlert(t('CONVERSATION_VIDEO_CALL.PANEL.ERRORS.START'));
+    useAlert(
+      error?.response?.data?.reason === 'pending'
+        ? t('CONVERSATION_VIDEO_CALL.CONFIRM.MUST_TAKE')
+        : t('CONVERSATION_VIDEO_CALL.PANEL.ERRORS.START')
+    );
   } finally {
     sending.value = false;
   }

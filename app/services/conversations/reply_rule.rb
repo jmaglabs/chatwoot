@@ -9,6 +9,9 @@
 #   - assignee_idle_minutes (15, 30, 60 or 120; off when blank): once the
 #     customer has waited that long for an answer, anyone who can take
 #     conversations takes it for themselves (Conversations::IdleTakeover).
+# With "Conversa nova nasce pendente" (Conversations::PendingRule), nobody of the
+# team answers a pending conversation before taking it, not even its assignee,
+# whatever this setting says; anyone who can take conversations takes it.
 # Private notes stay free for everyone. Bots, automations, campaigns,
 # follow-ups, greeting and away messages and the AI do not go through it.
 class Conversations::ReplyRule
@@ -34,14 +37,16 @@ class Conversations::ReplyRule
   end
 
   def can_reply?
+    return false if waiting_to_be_taken?
     return true unless enabled? && @user.is_a?(User)
 
     assignee?
   end
 
-  # :unassigned or :assigned_to_other, for the message of a refused reply.
+  # :pending, :unassigned or :assigned_to_other, for the message of a refused reply.
   def refusal
     return if can_reply?
+    return :pending if waiting_to_be_taken?
 
     @conversation.assignee_id.present? ? :assigned_to_other : :unassigned
   end
@@ -61,14 +66,19 @@ class Conversations::ReplyRule
   # The assignee changes only through the assignee or an administrator, or
   # by a person taking an idle conversation for themselves.
   def can_change_assignee?(new_assignee_id)
-    return true unless enabled? && @user.is_a?(User)
+    return true if !(enabled? && @user.is_a?(User)) || waiting_to_be_taken?
     return true if @conversation.assignee_id.blank? || assignee? || administrator?
 
     idle_takeover?(new_assignee_id)
   end
 
   def idle_takeover?(new_assignee_id)
-    new_assignee_id.to_i == @user.id && @conversation.assignee_id.present? && !assignee? && idle?
+    new_assignee_id.to_i == @user.id && @conversation.assignee_id.present? && !waiting_to_be_taken? && !assignee? && idle?
+  end
+
+  # A person still has to take it (Conversations::PendingRule).
+  def waiting_to_be_taken?
+    @user.is_a?(User) && Conversations::PendingRule.waiting_to_be_taken?(@conversation)
   end
 
   def idle?

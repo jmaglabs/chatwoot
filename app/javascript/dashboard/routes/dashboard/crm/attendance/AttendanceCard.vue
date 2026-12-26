@@ -29,6 +29,8 @@ import AiAnalysisSummary from './AiAnalysisSummary.vue';
 // - "Devolver com orientação": gives the handoff back to the AI, or answers a
 //   case, with what the AI should know. The only way back when the AI has a
 //   doubt; next to "Devolver à IA" it is just "Com orientação".
+//   Neither shows once a person opened a conversation that no longer goes back
+//   to pending (can_give_back false, decided by the server).
 // - "Transferir": goes into the "…" menu when the line already has two actions,
 //   and so does "Devolver com orientação" when "Devolver à IA" is one of them.
 // - "Lembrar" (Atrasadas): schedules a reminder.
@@ -327,7 +329,7 @@ const takeTarget = computed(() => {
 // first passes the conversation on; the second answers the customer.
 const guideTarget = computed(() => {
   if (handoff.value) {
-    return can('conversation_assign')
+    return can('conversation_assign') && handoff.value.can_give_back !== false
       ? { kind: 'handoff', alert: handoff.value }
       : null;
   }

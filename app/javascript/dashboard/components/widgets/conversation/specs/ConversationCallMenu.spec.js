@@ -11,6 +11,11 @@ const denied = vi.hoisted(() => new Set());
 vi.mock('dashboard/composables/usePolicy', () => ({
   usePolicy: () => ({ can: permission => !denied.has(permission) }),
 }));
+vi.mock('dashboard/composables/usePendingRule', () => ({
+  usePendingRule: () => ({
+    waitsToBeTaken: chat => chat.status === 'pending',
+  }),
+}));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 
 vi.mock('dashboard/composables/useAccountModules', () => ({
@@ -213,5 +218,15 @@ describe('ConversationCallMenu on F10', () => {
     await nextTick();
 
     expect(wrapper.find('[data-test-id="call-menu"]').exists()).toBe(false);
+  });
+
+  it('tells the calls when a person has to take the conversation first', async () => {
+    const mustTake = async status => {
+      const conversation = { id: 42, messages: [], status };
+      const wrapper = await mountMenu({ id: 1 }, { props: { conversation } });
+      return wrapper.findAll('i').map(call => call.attributes('must-take'));
+    };
+    expect(await mustTake('pending')).toEqual(['true', undefined, 'true']);
+    expect(await mustTake('open')).toEqual(['false', undefined, 'false']);
   });
 });

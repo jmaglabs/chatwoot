@@ -20,6 +20,8 @@ import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirecti
 import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { usePendingRule } from 'dashboard/composables/usePendingRule';
+import { startingStatus } from 'dashboard/helper/pendingRule';
 import { useAlert } from 'dashboard/composables';
 import { useBulkActions } from 'dashboard/composables/chatlist/useBulkActions';
 import { useConversationStatsRefetch } from 'dashboard/composables/chatlist/useConversationStatsRefetch';
@@ -75,6 +77,7 @@ const props = defineProps({
 
 const emit = defineEmits(['conversationLoad']);
 const { uiSettings } = useUISettings();
+const { accountSettings } = usePendingRule();
 const { t, te } = useI18n();
 const router = useRouter();
 const route = useRoute();
@@ -560,18 +563,23 @@ const uniqueInboxes = computed(() => {
 function setFiltersFromUISettings() {
   const { conversations_filter_by: filterBy = {} } = uiSettings.value;
   const { status, order_by: orderBy } = filterBy;
-  activeStatus.value = status || wootConstants.STATUS_TYPE.OPEN;
+  activeStatus.value = startingStatus(status, accountSettings.value);
   activeSortBy.value = sortOptions.value.includes(orderBy)
     ? orderBy
     : wootConstants.SORT_BY_TYPE.LAST_ACTIVITY_AT_DESC;
 }
+
+// The open conversations and, under "Conversa nova nasce pendente", the ones waiting to be taken.
+const teamStatus = computed(() =>
+  startingStatus(wootConstants.STATUS_TYPE.OPEN, accountSettings.value)
+);
 
 // The card of the overview counts the open conversations of everybody, so its list starts with the same ones.
 let assigneeTabBefore = activeAssigneeTab.value;
 function showAllOpenConversations() {
   const { ALL } = wootConstants.ASSIGNEE_TYPE;
   assigneeTabBefore = activeAssigneeTab.value;
-  activeStatus.value = wootConstants.STATUS_TYPE.OPEN;
+  activeStatus.value = teamStatus.value;
   if (assigneeTabItems.value.some(({ key }) => key === ALL)) {
     activeAssigneeTab.value = ALL;
   }
@@ -590,7 +598,7 @@ function applySummaryView() {
   if (!view) return false;
 
   router.replace({ query });
-  activeStatus.value = view.status;
+  activeStatus.value = startingStatus(view.status, accountSettings.value);
   unreadOnly.value = view.unread;
   if (assigneeTabItems.value.some(({ key }) => key === view.tab)) {
     activeAssigneeTab.value = view.tab;
@@ -1090,8 +1098,10 @@ function initializeConversationList() {
 
 onMounted(() => {
   const savedSort = uiSettings.value.conversations_filter_by?.order_by;
-  // Restore account-gated sorts after the in-flight account request settles.
-  if (isLastMessageSort(savedSort) && accountUIFlags.value.isFetchingItem) {
+  // Restore account-gated sorts and the starting status after the in-flight
+  // account request settles.
+  const needsAccount = isLastMessageSort(savedSort) || !accountSettings.value;
+  if (needsAccount && accountUIFlags.value.isFetchingItem) {
     watch(
       () => accountUIFlags.value.isFetchingItem,
       initializeConversationList,

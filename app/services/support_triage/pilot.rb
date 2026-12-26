@@ -6,8 +6,10 @@ module SupportTriage::Pilot
 
   # An enabled CRM AI agent owns the inbox, or the team blocked the AI for
   # this contact ("Bloquear IA"): the pilot, which answers with AI, stays out.
+  # So does it once the conversation waits for a person.
   def self.left_to_pilot?(conversation)
-    !Crm::AiAgents.active_for_inbox?(conversation.inbox) && !Crm::AiAgents.contact_ai_blocked?(conversation)
+    !Crm::AiAgents.active_for_inbox?(conversation.inbox) && !Crm::AiAgents.contact_ai_blocked?(conversation) &&
+      !Conversations::PendingRule.passed_to_team?(conversation)
   end
 
   def self.bot_for(conversation)

@@ -32,7 +32,7 @@ class Crm::AttendanceHandover
       previous = @conversation.assignee
       waiting_since = @conversation.waiting_since
       takeover = Conversations::ReplyRule.new(conversation: @conversation, user: @user).idle_takeover?(@user.id)
-      raise Error, :already_taken if @conversation.assignee_id.present? && @conversation.assignee_id != @user.id && !takeover
+      raise Error, :already_taken if with_someone_else? && !takeover
       raise Error, :not_assignable unless assignable?(@user)
 
       @conversation.update!(assignee: @user, status: :open)
@@ -57,6 +57,12 @@ class Crm::AttendanceHandover
   end
 
   private
+
+  # Who the system chose did not take it yet (Conversations::PendingRule).
+  def with_someone_else?
+    @conversation.assignee_id.present? && @conversation.assignee_id != @user.id &&
+      !Conversations::PendingRule.waiting_to_be_taken?(@conversation)
+  end
 
   # A team with auto-assignment picks someone of the team (Chatwoot's
   # AssignmentHandler); it must not be the person passing the conversation on.

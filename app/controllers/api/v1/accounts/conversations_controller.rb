@@ -53,8 +53,9 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     ActiveRecord::Base.transaction do
       # A role that only opens some conversations must open the one it starts. An inbox with a single
       # conversation per contact gives back the old one, which can belong to someone else.
-      params[:assignee_id] = Current.user.id if params[:assignee_id].blank? && role_scope&.restricted?
+      params[:assignee_id] = Current.user.id if params[:assignee_id].blank? && (role_scope&.restricted? || started_by_person?)
       @conversation = ConversationBuilder.new(params: params, contact_inbox: @contact_inbox).perform
+      take_existing_conversation if started_by_person?
       authorize @conversation, :show?
       Messages::MessageBuilder.new(Current.user, @conversation, params[:message]).perform if params[:message].present?
     end
@@ -107,6 +108,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
 
   def toggle_status
     # FIXME: move this logic into a service object
+    @conversation.take_on_opening if opening?
     if bot_handoff?
       @conversation.bot_handoff!
     elsif params[:status].present?
@@ -208,6 +210,25 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   def set_conversation_status
     @conversation.status = params[:status]
     @conversation.snoozed_until = parse_date_time(params[:snoozed_until].to_s) if params[:snoozed_until]
+  end
+
+  # Without a status the button changes to the other one (Conversation#toggle_status).
+  def opening?
+    params[:status].present? ? params[:status] == 'open' : !@conversation.open?
+  end
+
+  # "Conversa nova nasce pendente": what a person starts is born open, with them.
+  # An integration (access token) does not start a conversation in the name of its owner.
+  def started_by_person?
+    Current.user.is_a?(User) && !authenticate_by_access_token? &&
+      ::Conversations::PendingRule.applies_to_inbox?(@contact_inbox.inbox)
+  end
+
+  # An inbox with a single conversation per contact gives back the old one.
+  def take_existing_conversation
+    return if @conversation.contact.blocked? || !(@conversation.pending? || @conversation.resolved?)
+
+    @conversation.update!(assignee_id: params[:assignee_id], status: :open)
   end
 
   def handle_human_open

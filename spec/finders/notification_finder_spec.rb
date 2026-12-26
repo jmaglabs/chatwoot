@@ -197,6 +197,16 @@ RSpec.describe NotificationFinder do
       expect(ids_for(reasons: ['waiting'])).to contain_exactly(mention_notification.id)
     end
 
+    it 'finds the pending ones too when new conversations are born pending' do
+      chat_conversation.update_columns(waiting_since: 2.hours.ago, status: Conversation.statuses[:pending]) # rubocop:disable Rails/SkipsModelValidations
+      email_conversation.update_columns(waiting_since: nil, status: Conversation.statuses[:pending]) # rubocop:disable Rails/SkipsModelValidations
+      expect(ids_for(reasons: ['waiting'])).not_to include(mention_notification.id)
+
+      account.update!(new_conversations_pending: true)
+      expect(ids_for(reasons: ['waiting'])).to include(mention_notification.id)
+      expect(ids_for(reasons: ['waiting'])).not_to include(email_notification.id)
+    end
+
     it 'finds conversations with a follow-up step due today in the time zone of the user' do
       travel_to Time.utc(2026, 12, 17, 23, 30) do
         flow = create(:crm_followup_flow, account: account)

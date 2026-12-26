@@ -147,10 +147,16 @@ class NotificationFinder
   def reason_conversation_ids(reason)
     case reason
     when 'ai_handoff' then ai_alert_conversation_ids
-    when 'waiting' then account_conversation_ids.open.where.not(waiting_since: nil).select(:id)
+    when 'waiting' then waiting_conversation_ids
     when 'followup_today'
       CrmFollowupRun.active.where(account_id: @current_account.id, wake_at: today_range).select(:conversation_id)
     end
+  end
+
+  # The conversations the team has to look at, as in the summary of the page.
+  def waiting_conversation_ids
+    account_conversation_ids.where(status: Conversations::PendingRule.team_statuses(@current_account))
+                            .where.not(waiting_since: nil).select(:id)
   end
 
   # "Alertas da IA": conversations the AI passed to people that nobody attended

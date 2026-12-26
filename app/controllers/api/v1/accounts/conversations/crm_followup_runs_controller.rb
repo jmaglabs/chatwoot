@@ -5,8 +5,10 @@ class Api::V1::Accounts::Conversations::CrmFollowupRunsController < Api::V1::Acc
   requires_account_module :crm_followups
   include CrmFunnelAccess
   include CrmFollowupRunActions
+  include ReplyRuleGuard
 
   before_action -> { require_permission!('conversation_reply') }, only: [:create]
+  before_action :ensure_taken!, only: [:create]
 
   RUNS_LIMIT = 20
 

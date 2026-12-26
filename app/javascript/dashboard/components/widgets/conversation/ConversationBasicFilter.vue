@@ -5,6 +5,11 @@ import { useToggle } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useEmitter } from 'dashboard/composables/emitter';
+import { usePendingRule } from 'dashboard/composables/usePendingRule';
+import {
+  ACTIVE_STATUS_FILTER,
+  startingStatus,
+} from 'dashboard/helper/pendingRule';
 import {
   CMD_SWITCH_SORT,
   CMD_SWITCH_STATUS,
@@ -31,6 +36,7 @@ const store = useStore();
 const { t } = useI18n();
 
 const { uiSettings, updateUISettings } = useUISettings();
+const { accountSettings, isPendingRuleActive } = usePendingRule();
 
 const chatStatusFilter = useMapGetter('getChatStatusFilter');
 const chatSortFilter = useMapGetter('getChatSortFilter');
@@ -44,6 +50,14 @@ const currentSortBy = computed(() => {
 });
 
 const chatStatusOptions = computed(() => [
+  ...(isPendingRuleActive.value
+    ? [
+        {
+          label: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.active.TEXT'),
+          value: ACTIVE_STATUS_FILTER,
+        },
+      ]
+    : []),
   {
     label: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.open.TEXT'),
     value: 'open',
@@ -137,10 +151,11 @@ const activeChatSortLabel = computed(
 
 // A list can open with a status of its own (the WhatsApp windows about to close),
 // so a new order keeps the status the person saved, not the one on the screen.
-const savedStatus = computed(
-  () =>
-    uiSettings.value.conversations_filter_by?.status ||
-    wootConstants.STATUS_TYPE.OPEN
+const savedStatus = computed(() =>
+  startingStatus(
+    uiSettings.value.conversations_filter_by?.status,
+    accountSettings.value
+  )
 );
 
 const saveSelectedFilter = (type, value) => {
@@ -195,6 +210,7 @@ useEmitter(CMD_SWITCH_SORT, handleSortChange);
           {{ $t('CHAT_LIST.CHAT_SORT.STATUS') }}
         </span>
         <SelectMenu
+          class="[&>button]:max-w-48"
           :model-value="chatStatusFilter"
           :options="chatStatusOptions"
           :label="activeChatStatusLabel"
