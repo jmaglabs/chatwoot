@@ -13,6 +13,8 @@
 # After the call, for who can see the conversation (also with the calls resource off: the data is already here):
 #   recording / transcript: stored file of the call; Meta's link and the inbox token never reach the browser
 class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseController
+  include ReplyRuleGuard
+
   requires_account_module :whatsapp_calls, except: [:recording, :transcript]
   requires_account_module :whatsapp_outbound_calls, only: [:create, :outbound_status, :request_permission]
   before_action :ensure_agent
@@ -22,6 +24,7 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
   before_action :fetch_captured_call, only: [:recording, :transcript]
   before_action :fetch_conversation, only: [:create, :outbound_status, :request_permission]
   before_action :ensure_inbox_member, only: [:create, :outbound_status, :request_permission]
+  before_action :ensure_taken!, only: [:request_permission]
 
   # Calls still ringing in the inboxes the user can answer: own inboxes, or all for administrators (restores the ringer after a reload).
   def index

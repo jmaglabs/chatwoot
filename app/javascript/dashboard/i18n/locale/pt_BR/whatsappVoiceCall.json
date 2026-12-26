@@ -226,6 +226,7 @@
         "BUTTON": "Pedir permissão",
         "SENT": "Pedido de permissão enviado",
         "ERROR": "Não foi possível enviar o pedido de permissão",
+        "MUST_TAKE": "Esta conversa está pendente. Assuma antes de pedir permissão para ligar.",
         "WINDOW_CLOSED": "Para pedir permissão, o cliente precisa ter mandado mensagem nas últimas 24 horas.",
         "LIMIT_REACHED": "Limite de pedidos da Meta atingido (1 por dia, 2 por semana). Tente mais tarde.",
         "WINDOW_CLOSED_TEMPLATE": "O cliente não mandou mensagem nas últimas 24 horas, por isso o pedido vai por um modelo aprovado com o botão de permissão de ligação.",

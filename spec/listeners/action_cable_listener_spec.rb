@@ -13,6 +13,8 @@ describe ActionCableListener do
     Current.account = nil
   end
 
+  after { Current.reset }
+
   describe '#conversation_created' do
     it 'sends channel conversations to the conversation lists' do
       expect(ActionCableBroadcastJob).to receive(:perform_later).with(

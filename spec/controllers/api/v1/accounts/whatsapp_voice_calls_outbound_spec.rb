@@ -84,6 +84,25 @@ RSpec.describe 'WhatsApp outbound calls API', type: :request do
       expect(response.parsed_body.dig('status', 'request', 'state')).to eq('pending')
     end
 
+    it 'waits for a person to take a new conversation when they are born pending' do
+      create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming, sender: contact)
+      conversation.update!(assignee: nil, status: :pending)
+      account.update!(new_conversations_pending: true)
+      stub_request(:get, /call_permissions/).to_return(status: 200, body: { permission: { status: 'no_permission' }, actions: [] }.to_json,
+                                                       headers: { 'Content-Type' => 'application/json' })
+      params = { conversation_id: conversation.display_id, body: 'Posso te ligar?' }
+      headers = agent.create_new_auth_token
+
+      expect { post "#{base_url}/request_permission", params: params, headers: headers, as: :json }.not_to change(Message, :count)
+      expect(response).to have_http_status(:forbidden)
+      expect(response.parsed_body).to eq('reason' => 'pending', 'error' => I18n.t('conversations.reply_rule.pending'))
+
+      post "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/assignments",
+           params: { assignee_id: agent.id }, headers: headers, as: :json
+      post "#{base_url}/request_permission", params: params, headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+    end
+
     it 'forbids agents outside the inbox without creating a message' do
       create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming, sender: contact)
       expect do

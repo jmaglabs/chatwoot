@@ -11,6 +11,10 @@ export const isPendingRuleOn = settings =>
 export const ACTIVE_STATUS_FILTER = 'active';
 export const ACTIVE_STATUSES = ['open', 'pending'];
 
+// The statuses of the conversations the team has to look at.
+export const teamStatusesOf = settings =>
+  isPendingRuleOn(settings) ? ACTIVE_STATUSES : ['open'];
+
 // Emails and phone calls have pages of their own, without "Assumir".
 const OWN_PAGE_CHANNEL_TYPES = [INBOX_TYPES.EMAIL, INBOX_TYPES.TWILIO_VOICE];
 

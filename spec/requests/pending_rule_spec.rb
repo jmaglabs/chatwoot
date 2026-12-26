@@ -68,10 +68,64 @@ RSpec.describe 'New conversations are born pending', type: :request do
     end
   end
 
+  # Not replies, but they reach the customer too. "Só o atribuído responde" does not hold them.
+  describe 'what else reaches the customer' do
+    let(:refusal) { { 'reason' => 'pending', 'error' => I18n.t('conversations.reply_rule.pending') } }
+
+    def expect_refused
+      expect(response).to have_http_status(:forbidden)
+      expect(response.parsed_body).to eq(refusal)
+      expect(conversation).to be_pending
+    end
+
+    it 'holds the video call and its link until a person takes the conversation' do
+      expect { api(:post, "#{path}/video_call") }.not_to change(ConversationVideoCall, :count)
+      expect_refused
+
+      ConversationVideoCall.create!(account: account, conversation: conversation, created_by: agent, expires_at: 1.hour.from_now)
+      expect { api(:post, "#{path}/video_call/send_link") }.not_to change(Message, :count)
+      expect_refused
+
+      take
+      expect { api(:post, "#{path}/video_call/send_link") }.to change { conversation.messages.outgoing.count }.by(1)
+      expect(response).to have_http_status(:success)
+    end
+
+    it 'holds a reaction' do
+      message = create(:message, account: account, inbox: inbox, conversation: conversation)
+
+      api(:post, "#{path}/messages/#{message.id}/reaction", emoji: '👍')
+      expect_refused
+    end
+
+    it 'holds a follow-up started by hand until a person takes the conversation' do
+      flow = create(:crm_followup_flow, :active, account: account)
+      expect { api(:post, "#{path}/crm_followup_runs", flow_id: flow.id) }.not_to change(CrmFollowupRun, :count)
+      expect_refused
+
+      take
+      expect(api(:post, "#{path}/crm_followup_runs", flow_id: flow.id)).to have_http_status(:created)
+    end
+
+    it 'changes nothing with the rule off, whoever has the conversation' do
+      account.update!(new_conversations_pending: nil)
+      conversation.update!(status: :pending, assignee: colleague)
+
+      expect(api(:post, "#{path}/video_call")).to have_http_status(:success)
+    end
+  end
+
   describe 'opening and going back' do
     it 'gives to the person the conversation they open' do
       expect(api(:post, "#{path}/toggle_status", user: admin, status: 'open')).to have_http_status(:success)
       expect(conversation).to have_attributes(status: 'open', assignee: admin)
+    end
+
+    it 'gives it to who opens it also when the system had chosen someone' do
+      conversation.update!(assignee: colleague)
+
+      expect(api(:post, "#{path}/toggle_status", status: 'open')).to have_http_status(:success)
+      expect(conversation).to have_attributes(status: 'open', assignee: agent)
     end
 
     it 'never goes back to pending' do

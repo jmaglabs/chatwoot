@@ -16,9 +16,10 @@ module PendingRuleHandler
     update!(status: :pending, assignee: nil)
   end
 
-  # Who opens a conversation nobody has takes it.
+  # Who opens a pending conversation takes it, also when the system had chosen
+  # someone; a resolved one goes to who reopens it only when nobody has it.
   def take_on_opening
-    return unless (pending? || resolved?) && assignee_id.blank?
+    return unless pending? || (resolved? && assignee_id.blank?)
     return unless Conversations::PendingRule.person_acting? && Conversations::PendingRule.applies_to?(self)
 
     self.assignee = Current.user

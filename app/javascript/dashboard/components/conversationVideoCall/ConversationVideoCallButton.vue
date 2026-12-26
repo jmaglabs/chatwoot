@@ -12,6 +12,8 @@ const props = defineProps({
   conversationId: { type: [Number, String], required: true },
   contactName: { type: String, default: '' },
   canReply: { type: Boolean, default: true },
+  // Pending until a person takes it (helper/pendingRule): no link is sent before that.
+  mustTake: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
@@ -93,12 +95,14 @@ const confirm = async () => {
     }
     dialogRef.value?.close();
   } catch (error) {
-    const blocked = error?.response?.data?.blocked_reason;
-    useAlert(
-      blocked === 'contact_blacklisted'
-        ? t('CONVERSATION_VIDEO_CALL.CONFIRM.BLACKLISTED')
-        : t('CONVERSATION_VIDEO_CALL.PANEL.ERRORS.START')
-    );
+    const { blocked_reason: blocked, reason } = error?.response?.data || {};
+    if (blocked === 'contact_blacklisted') {
+      useAlert(t('CONVERSATION_VIDEO_CALL.CONFIRM.BLACKLISTED'));
+    } else if (reason === 'pending') {
+      useAlert(t('CONVERSATION_VIDEO_CALL.CONFIRM.MUST_TAKE'));
+    } else {
+      useAlert(t('CONVERSATION_VIDEO_CALL.PANEL.ERRORS.START'));
+    }
   } finally {
     loading.value = false;
   }
@@ -115,7 +119,7 @@ defineExpose({ open });
     :confirm-button-label="confirmLabel"
     :cancel-button-label="t('CONVERSATION_VIDEO_CALL.CONFIRM.CANCEL')"
     :is-loading="loading"
-    :disable-confirm-button="isBlacklisted && !openCall"
+    :disable-confirm-button="(isBlacklisted || mustTake) && !openCall"
     width="md"
     @confirm="confirm"
   >
@@ -125,6 +129,13 @@ defineExpose({ open });
       data-test-id="conversation-video-call-blacklisted"
     >
       {{ t('CONVERSATION_VIDEO_CALL.CONFIRM.BLACKLISTED') }}
+    </p>
+    <p
+      v-else-if="!openCall && mustTake"
+      class="text-sm text-n-amber-11 mb-0"
+      data-test-id="conversation-video-call-must-take"
+    >
+      {{ t('CONVERSATION_VIDEO_CALL.CONFIRM.MUST_TAKE') }}
     </p>
     <p
       v-else-if="!openCall && !windowOpen"

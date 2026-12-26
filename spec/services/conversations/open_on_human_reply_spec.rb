@@ -62,6 +62,8 @@ RSpec.describe Conversations::OpenOnHumanReply do
   end
 
   it 'opens it when a person runs a macro that sends a message' do
+    # With "Só o atribuído responde" on, the macro skips the message of who does not have the conversation.
+    account.update!(reply_only_assignee: false)
     macro = create(:macro, account: account, actions: [{ 'action_name' => 'send_message', 'action_params' => ['[TESTE] Pronto'] }])
 
     Macros::ExecutionService.new(macro, conversation, ana).perform

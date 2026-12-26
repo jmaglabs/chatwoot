@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccountModules } from 'dashboard/composables/useAccountModules';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { usePendingRule } from 'dashboard/composables/usePendingRule';
 import { useFunctionKeys } from 'dashboard/composables/useFunctionKeys';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
@@ -28,6 +29,7 @@ const props = defineProps({
 const { t } = useI18n();
 const { isModuleOn } = useAccountModules();
 const { can } = usePolicy();
+const { waitsToBeTaken } = usePendingRule();
 
 const whatsappCall = ref(null);
 const phoneCall = ref(null);
@@ -40,6 +42,9 @@ const whatsappEnabled = computed(
     isModuleOn(FEATURE_FLAGS.WHATSAPP_CALLS) &&
     isModuleOn(FEATURE_FLAGS.WHATSAPP_OUTBOUND_CALLS)
 );
+
+// Nothing of a call is sent to the customer before a person takes the conversation.
+const mustTake = computed(() => waitsToBeTaken(props.conversation));
 
 const isVoiceInbox = computed(
   () => props.inbox?.channel_type === INBOX_TYPES.TWILIO_VOICE
@@ -166,6 +171,7 @@ const startCall = ({ action }) => {
       :inbox="inbox"
       :contact="contact"
       :messages="conversation.messages"
+      :must-take="mustTake"
     />
     <TwilioCallButton
       ref="phoneCall"
@@ -178,6 +184,7 @@ const startCall = ({ action }) => {
       :conversation-id="conversation.id"
       :contact-name="contact?.name || ''"
       :can-reply="conversation.can_reply !== false"
+      :must-take="mustTake"
     />
   </div>
 </template>

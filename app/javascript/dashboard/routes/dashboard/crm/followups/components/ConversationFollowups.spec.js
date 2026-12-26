@@ -156,6 +156,21 @@ describe('ConversationFollowups', () => {
     expect(useAlert).toHaveBeenCalledWith('Este follow-up já está rodando');
   });
 
+  it('says why a pending conversation nobody took is refused', async () => {
+    CrmFollowupsAPI.getConversationRuns.mockResolvedValue(respondWith([]));
+    CrmFollowupsAPI.startConversationRun.mockRejectedValue({
+      response: { data: { reason: 'pending', error: 'Assuma a conversa' } },
+    });
+    const wrapper = mountSection();
+    await flushPromises();
+
+    await wrapper.find('[data-test="flow-select"] select').setValue('8');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(useAlert).toHaveBeenCalledWith('Assuma a conversa');
+  });
+
   it('cancels a run', async () => {
     CrmFollowupsAPI.getConversationRuns.mockResolvedValue(
       respondWith([buildRun()])

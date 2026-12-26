@@ -71,7 +71,11 @@ describe Webhooks::Trigger do
 
     context 'when webhook type is agent bot' do
       let(:webhook_type) { :agent_bot_webhook }
-      let!(:pending_conversation) { create(:conversation, inbox: inbox, status: :pending, account: account) }
+      # Without a bot there, the message of the customer would open the pending conversation.
+      let!(:pending_conversation) do
+        create(:agent_bot_inbox, inbox: inbox)
+        create(:conversation, inbox: inbox, status: :pending, account: account)
+      end
       let!(:pending_message) { create(:message, account: account, inbox: inbox, conversation: pending_conversation) }
 
       it 'raises 500 errors for retry and does not reopen conversation immediately' do
@@ -108,7 +112,7 @@ describe Webhooks::Trigger do
         expect(SafeFetch).to receive(:fetch).and_raise(SafeFetch::HttpError.new('404 Not Found'))
 
         expect do
-          perform_enqueued_jobs do
+          perform_enqueued_jobs(only: Conversations::ActivityMessageJob) do
             trigger.execute(url, payload, webhook_type)
           end
         end.not_to(change { pending_message.reload.status })
@@ -152,7 +156,7 @@ describe Webhooks::Trigger do
         expect(SafeFetch).to receive(:fetch).and_raise(SafeFetch::HttpError.new('404 Not Found'))
 
         expect do
-          perform_enqueued_jobs do
+          perform_enqueued_jobs(only: Conversations::ActivityMessageJob) do
             trigger.execute(url, payload, webhook_type)
           end
         end.not_to(change { pending_message.reload.status })

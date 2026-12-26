@@ -226,6 +226,7 @@
         "BUTTON": "Ask for permission",
         "SENT": "Permission request sent",
         "ERROR": "Could not send the permission request",
+        "MUST_TAKE": "This conversation is pending. Take it before asking for permission to call.",
         "WINDOW_CLOSED": "To ask for permission, the customer must have messaged you in the last 24 hours.",
         "LIMIT_REACHED": "Meta request limit reached (1 per day, 2 per week). Try again later.",
         "WINDOW_CLOSED_TEMPLATE": "The customer has not sent a message in the last 24 hours, so the request goes as an approved template with the call permission button.",

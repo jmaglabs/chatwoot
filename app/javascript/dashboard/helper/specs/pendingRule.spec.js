@@ -2,6 +2,7 @@ import {
   isPendingRuleOn,
   isWaitingToBeTaken,
   startingStatus,
+  teamStatusesOf,
 } from '../pendingRule';
 
 const ON = { new_conversations_pending: true };
@@ -38,6 +39,11 @@ describe('pendingRule', () => {
     expect(startingStatus('open', ON)).toBe('active');
     expect(startingStatus('resolved', ON)).toBe('resolved');
     expect(startingStatus('pending', ON)).toBe('pending');
+  });
+
+  it('counts the pending ones as work of the team only with the rule on', () => {
+    expect(teamStatusesOf(ON)).toEqual(['open', 'pending']);
+    expect(teamStatusesOf({})).toEqual(['open']);
   });
 
   it('keeps the lists as they were with the rule off', () => {
