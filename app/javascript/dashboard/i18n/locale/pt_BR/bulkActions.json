@@ -18,12 +18,19 @@
     "UPDATE": {
       "CHANGE_STATUS": "Alterar status",
       "SNOOZE_UNTIL": "Adiar",
-      "UPDATE_SUCCESFUL": "Status da conversa atualizado com sucesso.",
+      "UPDATE_SUCCESFUL": "Status de {n} conversa atualizado com sucesso. | Status de {n} conversas atualizado com sucesso.",
       "UPDATE_FAILED": "Falha ao atualizar conversas. Por favor, tente novamente."
     },
+    "CHANGED": "Nenhuma conversa mudou. | {n} conversa mudou. | {n} conversas mudaram.",
+    "REFUSED": {
+      "TAKE_BEFORE_SNOOZE": "{n} recusada: está pendente. Assuma a conversa antes de adiar. | {n} recusadas: estão pendentes. Assuma as conversas antes de adiar.",
+      "NO_RETURN": "{n} recusada: conversa que já foi aberta não volta para pendente. | {n} recusadas: conversas que já foram abertas não voltam para pendente.",
+      "ASSIGNED_TO_OTHER": "{n} recusada: está com outra pessoa. Só quem atende a conversa ou um administrador pode passá-la adiante. | {n} recusadas: estão com outras pessoas. Só quem atende a conversa ou um administrador pode passá-la adiante.",
+      "NO_ACCESS": "{n} recusada: você não tem acesso a esta conversa. | {n} recusadas: você não tem acesso a estas conversas.",
+      "MISSING_ATTRIBUTES": "{n} recusada: preencha os atributos obrigatórios antes de resolver. | {n} recusadas: preencha os atributos obrigatórios antes de resolver."
+    },
     "RESOLVE": {
-      "ALL_MISSING_ATTRIBUTES": "Não é possível resolver a conversa devido à ausência de atributos obrigatórios",
-      "PARTIAL_SUCCESS": "Algumas conversas exigem atributos obrigatórios antes da resolução e foram ignoradas"
+      "ALL_MISSING_ATTRIBUTES": "Não é possível resolver a conversa devido à ausência de atributos obrigatórios"
     },
     "LABELS": {
       "ASSIGN_LABELS": "Atribuir rótulo",
