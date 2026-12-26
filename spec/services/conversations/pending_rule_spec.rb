@@ -53,6 +53,46 @@ RSpec.describe Conversations::PendingRule do
       message
       expect(conversation.reload).to have_attributes(status: 'pending', assignee: nil)
     end
+
+    describe 'imported snoozed from another system' do
+      let(:import) { { 'import' => { 'source' => 'teste' } } }
+
+      # The import saves the status straight in the database.
+      before { conversation.update_columns(status: :snoozed, additional_attributes: import) } # rubocop:disable Rails/SkipsModelValidations
+
+      it 'waits to be taken when the customer writes, and stays so' do
+        2.times { message }
+        expect(conversation.reload).to have_attributes(status: 'pending', assignee: nil)
+
+        Current.user = agent
+        conversation.update!(assignee: agent)
+        expect(conversation).to be_open
+      end
+
+      it 'does not change with what the team or a blocked contact sends' do
+        message(:outgoing, sender: agent)
+        expect(conversation.reload).to be_snoozed
+
+        conversation.contact.update!(blocked: true)
+        message
+        expect(conversation.reload).to be_snoozed
+      end
+
+      it 'opens as before when it has someone, was not imported or the rule is off' do
+        conversation.update_columns(assignee_id: agent.id) # rubocop:disable Rails/SkipsModelValidations
+        message
+        expect(conversation.reload).to have_attributes(status: 'open', assignee: agent)
+
+        conversation.update_columns(status: :snoozed, assignee_id: nil, additional_attributes: {}) # rubocop:disable Rails/SkipsModelValidations
+        message
+        expect(conversation.reload).to be_open
+
+        account.update!(new_conversations_pending: false)
+        conversation.reload.update_columns(status: :snoozed, additional_attributes: import) # rubocop:disable Rails/SkipsModelValidations
+        message
+        expect(conversation.reload).to be_open
+      end
+    end
   end
 
   describe 'who opens it' do

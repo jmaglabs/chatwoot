@@ -16,6 +16,12 @@ module PendingRuleHandler
     update!(status: :pending, assignee: nil)
   end
 
+  # Brought snoozed from another system (additional_attributes 'import') and never
+  # taken here: for the team it is a new conversation when the customer writes.
+  def imported_with_nobody?
+    snoozed? && assignee_id.blank? && additional_attributes&.dig('import').present? && Conversations::PendingRule.applies_to?(self)
+  end
+
   # Who opens a pending conversation takes it, also when the system had chosen
   # someone; a resolved one goes to who reopens it only when nobody has it.
   def take_on_opening
