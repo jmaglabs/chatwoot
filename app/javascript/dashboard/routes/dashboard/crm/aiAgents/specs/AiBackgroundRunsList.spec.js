@@ -143,6 +143,24 @@ describe('AI background runs', () => {
     });
   });
 
+  it('says which conversations of a run have no score', async () => {
+    const wrapper = await mountList([
+      run({ without_score: { no_customer: 4, errors: 1 } }),
+      run({
+        key: 'run-2',
+        status: 'skipped',
+        skip_reason: 'nothing_new',
+        without_score: { no_customer: 2 },
+      }),
+      run({ key: 'run-3', without_score: {} }),
+    ]);
+
+    expect(texts(wrapper, 'background-run-without-score')).toEqual([
+      'No score: 4 with no customer message · 1 failed',
+      'No score: 2 with no customer message',
+    ]);
+  });
+
   it('links an audit to where its result is', async () => {
     const wrapper = await mountList(
       [

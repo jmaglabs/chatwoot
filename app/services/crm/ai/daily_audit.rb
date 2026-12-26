@@ -11,7 +11,9 @@
 # (feature 'daily_audit'), so the AI switch, budget and provider checks apply.
 # Every conversation and transcript of the day is read ("Todas as conversas do
 # dia"), or up to the one limit of the Curador e Auditor (Crm::Ai::DailyLimit). A call
-# without a transcript costs nothing: only its data is saved. A blocked account
+# without a transcript costs nothing: only its data is saved. A conversation where the
+# customer never wrote has no service to rate: it is saved as 'no_customer', without an
+# AI call (the Curador may still learn from it, Crm::Ai::DailyRound). A blocked account
 # (or a key its provider refuses) stops the run; the next run of the same day continues where it stopped.
 # With batch:, at most that many are read and more? says whether the day has
 # more (Crm::Ai::DailyReadingJob goes on after the last one tried, kept in the
@@ -29,11 +31,12 @@
 # and the Curador does not read it again until it changes. The daily run then
 # goes on with what is left to learn (Crm::Ai::DailyRound).
 class Crm::Ai::DailyAudit
+  include Crm::Ai::DailyAuditReviews
+
   FEATURE = 'daily_audit'.freeze
-  MAX_TOKENS = 700
+  # The longest answer the limits of the texts allow, with a rule for an AI agent.
+  MAX_TOKENS = 1_200
   TEMPERATURE = 0.1
-  # What a new rating replaces in a review rated again.
-  BLANK_RATING = { score: nil, scores: {}, summary: nil, improvement: nil, excerpt: nil }.freeze
 
   def initialize(account, date:, now: Time.current, only: nil)
     @account = account
@@ -62,21 +65,29 @@ class Crm::Ai::DailyAudit
   # Saves the rating of a reading of the Curador that also rated
   # (Crm::Ai::AuditPart): the review and, for a mistake of an AI agent, its
   # instruction suggestion. Returns the suggestions created (0 or 1).
-  def keep(subject, result, run: nil)
+  def keep(subject, result, run: nil, limit: Crm::Ai::CuratorAuditPrompt::MAX_TOKENS)
     @run = run
     @saved = @suggested = 0
-    store(subject, result) if result.ok?
+    store(subject, result, limit) if result.ok?
     @suggested
   end
 
-  # Rates one conversation in a call that only rates (Crm::Ai::AuditPart#rate).
+  # Rates one conversation in a call that does not learn (Crm::Ai::AuditPart#rate);
+  # pending: the Crm::Ai::PendingPart the same call also answers.
   # Returns the result and the suggestions created (0 or 1).
-  def rate_one(subject, run: nil)
+  def rate_one(subject, run: nil, pending: nil)
     @run = run
     @saved = @suggested = 0
-    result = ask(subject, nil)
-    store(subject, result) unless result.blocked? || result.stops_reading?(@account)
+    result = ask(subject, nil, pending)
+    store(subject, result, max_tokens(nil, pending)) unless result.blocked? || result.stops_reading?(@account)
     [result, @suggested]
+  end
+
+  # A conversation of only the company (Crm::Ai::AuditPart): saved without a score, once.
+  def keep_no_customer(subject, run: nil)
+    @run = run
+    @saved = 0
+    save_no_customer(subject)
   end
 
   # Whether the run stopped before the end (nothing to rate with, a blocked
@@ -156,6 +167,7 @@ class Crm::Ai::DailyAudit
 
   def rate(subject)
     return save_call_data(subject) if subject.lines.blank?
+    return save_no_customer(subject) unless subject.customer?
     return false unless room?
 
     @calls += 1
@@ -163,7 +175,7 @@ class Crm::Ai::DailyAudit
     result = ask(subject, learning)
     return halt(result.problem) if result.stops_reading?(@account)
 
-    store(subject, result) unless result.blocked?
+    store(subject, result, max_tokens(learning)) unless result.blocked?
     learn(subject, result) if learning
     true
   end
@@ -194,12 +206,21 @@ class Crm::Ai::DailyAudit
     @limit = @only ? @only.size : Crm::Ai::DailyLimit.new(@account, run: @run).left
   end
 
-  def ask(subject, learning)
-    system = learning ? Crm::Ai::CuratorAuditPrompt.new(learning: learning, audit: prompt).text(subject) : prompt.system(subject)
+  def ask(subject, learning, pending = nil)
     Crm::Ai::Client.new(account: @account, feature: FEATURE, source: subject.record, conversation: subject.conversation,
                         agent: subject.crm_ai_agent)
-                   .chat(prompt: prompt.prompt(subject), system: system, temperature: TEMPERATURE,
-                         max_tokens: learning ? Crm::Ai::CuratorAuditPrompt::MAX_TOKENS : MAX_TOKENS)
+                   .chat(prompt: pending ? pending.transcript : prompt.prompt(subject), system: system(subject, learning, pending),
+                         temperature: TEMPERATURE, max_tokens: max_tokens(learning, pending))
+  end
+
+  def system(subject, learning, pending)
+    return prompt.system(subject) unless learning || pending
+
+    Crm::Ai::CuratorAuditPrompt.new(learning: learning, audit: prompt, pending: pending&.analysis).text(subject)
+  end
+
+  def max_tokens(learning, pending = nil)
+    (learning ? Crm::Ai::CuratorAuditPrompt::MAX_TOKENS : MAX_TOKENS) + (pending ? Crm::Ai::PendingPart::MAX_TOKENS : 0)
   end
 
   def learner
@@ -217,56 +238,5 @@ class Crm::Ai::DailyAudit
     return unless result.ok?
 
     @suggested += learner.absorb(subject.conversation, result.content, run: @run)
-  end
-
-  def store(subject, result)
-    answer = result.ok? ? prompt.parse(result.content) : nil
-    score = answer && prompt.weighted(answer[:scores])
-    return save_error(subject) if score.nil?
-
-    kept = save(subject, status: 'rated', score: score, **answer.slice(:scores, :summary, :improvement, :excerpt))
-    return save_error(subject) if kept == false
-
-    @run&.add_detail(subject.channel == 'call' ? :calls : :conversations)
-    suggest_rule(subject, answer[:rule])
-  end
-
-  def save_error(subject)
-    save(subject, status: 'error')
-    @run&.add_detail(:errors)
-  end
-
-  def suggest_rule(subject, rule)
-    return unless subject.handled_by == 'ai' && rules.suggest(subject, rule)
-
-    @suggested += 1
-    @run&.add_detail(:instruction)
-  end
-
-  # A call without a transcript: only its data, no AI call and no score.
-  def save_call_data(subject)
-    return true if subject.call_data.nil?
-
-    save(subject, status: 'no_transcript')
-    @run&.add_detail(:no_transcript)
-    true
-  end
-
-  # A new review, or a new rating of a review marked to be rated again. A
-  # failed new rating keeps the old one (and its mark). false: the review is not
-  # valid, an error of this conversation only (the reading goes on with the next one).
-  def save(subject, status:, **attributes)
-    review = CrmAiAuditReview.find_or_initialize_by(account_id: @account.id, report_date: @date, subject: subject.record)
-    return if review.persisted? && (review.reaudit_requested_at.nil? || status == 'error')
-
-    review.update!(conversation: subject.conversation, agent_id: subject.agent_id, crm_ai_agent: subject.crm_ai_agent,
-                   handled_by: subject.handled_by, channel: subject.channel, call_data: subject.call_data || {}, status: status,
-                   reaudit_requested_at: nil, **BLANK_RATING, **attributes)
-    @saved += 1
-  rescue ActiveRecord::RecordNotUnique
-    nil
-  rescue ActiveRecord::RecordInvalid => e
-    Rails.logger.error("[Crm::Ai::DailyAudit] account #{@account.id}, #{subject.record.class.name} #{subject.record.id}: #{e.message}")
-    false
   end
 end

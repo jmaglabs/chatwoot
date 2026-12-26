@@ -82,11 +82,22 @@ RSpec.describe 'CRM knowledge learning API', type: :request do
     conversation.messages.update_all(created_at: 1.day.ago) # rubocop:disable Rails/SkipsModelValidations
     setting.update!(self_learning_enabled: false)
 
-    expect(estimate).to include('audits' => true, 'total_cents' => 1.0)
+    expect(estimate).to include('audits' => true, 'total_cents' => 0.5) # one call for both
     expect(estimate(only: 'learn')).to include('audits' => false, 'total_cents' => 0.5)
     expect(estimate(only: 'evaluate')).to include('count' => 1, 'audit_enabled' => true, 'enabled' => false, 'total_cents' => 0.5)
     expect(start(only: 'evaluate')).to include('queued' => 1)
     expect(CrmAiBackgroundRun.last.details).to include('only' => 'evaluate')
+  end
+
+  it 'says how many get no rating because the customer never wrote' do
+    CrmAiAuditSetting.for!(account).update!(enabled: true)
+    conversations = Array.new(3) { learning_conversation(account, at: 1.day.ago, inbox: inbox) }
+    Message.where(account: account).update_all(created_at: 1.day.ago) # rubocop:disable Rails/SkipsModelValidations
+    conversations.first.messages.incoming.delete_all
+
+    expect(estimate).to include('count' => 3, 'no_customer' => 1)
+    expect(estimate(only: 'learn')).to include('count' => 3, 'no_customer' => 0)
+    expect(estimate(only: 'evaluate')).to include('count' => 2, 'available' => 2, 'no_customer' => 1)
   end
 
   it 'refuses a period, a maximum or an inbox that is not valid' do
@@ -142,6 +153,80 @@ RSpec.describe 'CRM knowledge learning API', type: :request do
     post path, params: { period: '7' }, headers: admin.create_new_auth_token, as: :json
     expect(response.parsed_body['error']).to eq('off')
     expect(CrmAiBackgroundRun.count).to eq(0)
+  end
+
+  describe 'finding what is left to do in the same reading' do
+    include_context 'with CRM AI account key encryption'
+
+    before do
+      create(:crm_ai_provider_key, account: account)
+      setting.reload.update!(agentless_provider: 'openai', agentless_model: 'gpt-6-luna')
+      learning_conversation(account, at: 1.day.ago, inbox: inbox)
+      learning_conversation(account, at: 2.days.ago, inbox: inbox).resolved!
+    end
+
+    let(:asked) { { only: 'learn', pending: true, statuses: ['open'], again: false } }
+
+    it 'has one count, one cost and one limit' do
+      expect(estimate(only: 'learn')).to include('count' => 2, 'pending' => nil)
+      expect(estimate(**asked)).to include('count' => 2, 'available' => 2, 'total_cents' => 1.5, 'cap_cents' => 1.95,
+                                           'pending' => include('count' => 1, 'apart' => 0, 'running' => false), 'running' => false)
+      expect(response.parsed_body['pending']['options']).to eq([{ 'provider' => 'openai', 'model' => 'gpt-6-luna', 'default' => true }])
+      expect(estimate(**asked, max: 1)).to include('count' => 1, 'available' => 2)
+    end
+
+    it 'counts what is only to find, with the statuses and again of the person' do
+      learning_conversation(account, at: 3.days.ago, inbox: inbox, human_reply: false).snoozed!
+
+      expect(estimate(**asked)['count']).to eq(2)
+      expect(estimate(**asked, statuses: %w[open snoozed])).to include('count' => 3, 'pending' => include('count' => 2, 'apart' => 1))
+    end
+
+    it 'starts it all after one yes, and only one at a time' do
+      expect { start(**asked, confirmed_cents: 1.5) }.to have_enqueued_job(Crm::Ai::DailyReadingJob).once
+
+      run = CrmAiBackgroundRun.sole
+      expect(response.parsed_body).to include('queued' => 2, 'run_id' => run.id)
+      expect(run.details['pending']).to eq('provider' => 'openai', 'model' => 'gpt-6-luna', 'total' => 1, 'together' => 1)
+      expect(start(**asked)['error']).to eq('running')
+      expect(response).to have_http_status(:conflict)
+
+      post "/api/v1/accounts/#{account.id}/crm/conversation_analyses/analyze_many", params: { period: '7' },
+                                                                                    headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:conflict)
+      expect(CrmAiBackgroundRun.count).to eq(1)
+    end
+
+    it 'waits for an analysis going on, that does not hold a reading without this part' do
+      choice = Crm::Ai::AccountProvider.new(account, provider: 'openai', model: 'gpt-6-luna')
+      Crm::Ai::PendingAnalysisRun.start!(account, [account.conversations.first.id], choice: choice, user: admin)
+
+      expect(estimate(**asked)).to include('running' => false, 'pending' => include('running' => true))
+      expect(start(**asked)['error']).to eq('running')
+      expect(start(only: 'learn')['queued']).to eq(2)
+    end
+
+    it 'refuses a model the account cannot use' do
+      expect(start(**asked, provider: 'anthropic', model: 'claude-haiku-4-5')['error']).to eq('no_model')
+      expect(CrmAiBackgroundRun.count).to eq(0)
+    end
+
+    it 'cancels the reading, for administrators only' do
+      start(**asked)
+      delete path, headers: agent.create_new_auth_token
+      expect(response).to have_http_status(:unauthorized)
+      expect(CrmAiBackgroundRun.sole).not_to be_cancelled
+
+      delete path, headers: admin.create_new_auth_token
+      expect(response.parsed_body['last_run']).to include('status' => 'running', 'cancelling' => true,
+                                                          'pending' => { 'total' => 1, 'analysed' => 0, 'failed' => 0 })
+    end
+
+    it 'does not cancel the daily reading' do
+      Crm::Ai::DailyReadingJob.start!(account, 'self_learning')
+      delete path, headers: admin.create_new_auth_token
+      expect(CrmAiBackgroundRun.sole).not_to be_cancelled
+    end
   end
 
   it 'is for administrators only' do

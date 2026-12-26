@@ -49,11 +49,11 @@ class Api::V1::Accounts::Crm::ConversationAnalysesController < Api::V1::Accounts
     render json: { count: targets.count, queued: targets.ids.size, limit: targets.limit,
                    options: targets.estimate(Crm::Ai::PendingAnalysisTargets.model_options(Current.account)),
                    remaining_cents: Crm::Ai::Budget.new(Current.account).remaining_cents&.to_f,
-                   blocked_reason: blocked_reason, running: Crm::Ai::PendingAnalysisRun.current(Current.account).present? }
+                   blocked_reason: blocked_reason, running: Crm::Ai::PendingAnalysisRun.busy?(Current.account) }
   end
 
   def analyze_many
-    return render json: { error: 'running' }, status: :conflict if Crm::Ai::PendingAnalysisRun.current(Current.account)
+    return render json: { error: 'running' }, status: :conflict if Crm::Ai::PendingAnalysisRun.busy?(Current.account)
 
     targets = load_targets
     return if targets.nil?

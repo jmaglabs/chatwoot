@@ -7,7 +7,7 @@ RSpec.describe Crm::Ai::DailyReadingEstimate do
 
   before do
     stub_const("#{described_class}::DAYS", 2)
-    allow(Crm::Ai::SelfLearningEstimate).to receive(:new).with(account)
+    allow(Crm::Ai::SelfLearningEstimate).to receive(:new).with(account, sample: kind_of(Crm::Ai::ReadingSample))
                                                          .and_return(instance_double(Crm::Ai::SelfLearningEstimate, per_conversation_cents: 0.5))
   end
 

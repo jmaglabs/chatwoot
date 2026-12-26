@@ -57,6 +57,8 @@ const isEmpty = computed(
     !totals.value.conversations &&
     !totals.value.calls &&
     !totals.value.errors &&
+    !totals.value.no_customer &&
+    !totals.value.not_applicable &&
     !report.value?.agents?.length
 );
 
@@ -95,6 +97,23 @@ const stats = computed(() => {
       label: t('CRM_AI_AUDIT.REPORT.ERRORS'),
       value: totals.value.errors,
       hint: t('CRM_AI_AUDIT.REPORT.ERRORS_HINT'),
+    });
+  }
+  // Without a score, but not a failure.
+  if (totals.value.no_customer) {
+    list.push({
+      key: 'no-customer',
+      label: t('CRM_AI_AUDIT.REPORT.NO_CUSTOMER'),
+      value: totals.value.no_customer,
+      hint: t('CRM_AI_AUDIT.REPORT.NO_CUSTOMER_HINT'),
+    });
+  }
+  if (totals.value.not_applicable) {
+    list.push({
+      key: 'not-applicable',
+      label: t('CRM_AI_AUDIT.REPORT.NOT_APPLICABLE'),
+      value: totals.value.not_applicable,
+      hint: t('CRM_AI_AUDIT.REPORT.NOT_APPLICABLE_HINT'),
     });
   }
   return list;

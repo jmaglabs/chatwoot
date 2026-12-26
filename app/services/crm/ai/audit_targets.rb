@@ -2,11 +2,21 @@
 # (Equipe de IA > Curador > Analisar período, with only Avaliar chosen): with a
 # public reply before today of who the audit rates, in its inboxes, with the last
 # activity in the period and still without a rating on the day of their last reply
-# (the day Crm::Ai::AuditPart rates). Same use as Crm::Ai::SelfLearningTargets.
+# (the day Crm::Ai::AuditPart rates). The ones where the customer never wrote are left
+# out (no_customer says how many): they have nothing to rate. Same use as Crm::Ai::SelfLearningTargets.
 class Crm::Ai::AuditTargets < Crm::Ai::SelfLearningTargets
-  private
+  # Left out, without an AI call.
+  def no_customer
+    @no_customer ||= Crm::Ai::CustomerSpeech.without(unrated).count
+  end
 
   def scope
+    Crm::Ai::CustomerSpeech.with(unrated)
+  end
+
+  private
+
+  def unrated
     rows = @account.conversations.where(group_chat: false)
     rows = rows.where(last_activity_at: @range) if @range
     rows = rows.where(inbox_id: @inbox_ids) if @inbox_ids.any?

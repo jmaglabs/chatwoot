@@ -24,7 +24,7 @@ vi.mock('dashboard/composables/store', async () => {
   };
 });
 vi.mock('dashboard/api/crmKnowledgeLearning', () => ({
-  default: { estimate: vi.fn(), start: vi.fn() },
+  default: { estimate: vi.fn(), start: vi.fn(), cancel: vi.fn() },
 }));
 vi.mock('dashboard/api/crmConversationAnalyses', () => ({
   default: {
@@ -38,7 +38,7 @@ vi.mock('dashboard/api/crmConversationAnalyses', () => ({
 const estimate = (extra = {}) => ({
   count: 12,
   available: 12,
-  basis: 'history',
+  no_customer: 0,
   per_conversation_cents: 0.25,
   total_cents: 3,
   cap_cents: 3.9,
@@ -147,6 +147,26 @@ describe('AiTeamCuratorAnalyze', () => {
       only,
     });
     expect(field(wrapper, 'line-reading').text()).toContain(label);
+  });
+
+  it('says how many get no score because the customer never wrote', async () => {
+    const wrapper = await mountAnalyze();
+    expect(
+      wrapper.find('[data-testid="ai-team-curator-no-customer"]').exists()
+    ).toBe(false);
+
+    CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
+      data: estimate({ no_customer: 1200 }),
+    });
+    const other = await mountAnalyze();
+    expect(field(other, 'no-customer').text()).toBe(
+      '1.200 sem fala do cliente: servem para aprender, mas não recebem nota.'
+    );
+    await field(other, 'do-learn').setValue(false);
+    await flushPromises();
+    expect(field(other, 'no-customer').text()).toBe(
+      '1.200 ficam de fora, sem custo: o cliente não escreveu.'
+    );
   });
 
   it('asks for something to do when nothing is checked', async () => {
@@ -500,10 +520,56 @@ describe('AiTeamCuratorAnalyze', () => {
   });
 
   describe('looking for what is pending', () => {
-    const withPending = async props => {
-      const wrapper = await mountAnalyze(props);
-      await field(wrapper, 'do-pending').setValue(true);
+    const OPTIONS = [
+      { provider: 'openai', model: 'gpt-4.1' },
+      { provider: 'openai', model: 'gpt-4.1-mini', default: true },
+    ];
+    // The reading that also looks for what is pending.
+    const jointEstimate = (extra = {}, pending = {}) =>
+      estimate({
+        count: 40,
+        available: 40,
+        total_cents: 60,
+        cap_cents: 78,
+        pending: {
+          count: 40,
+          apart: 0,
+          options: OPTIONS,
+          running: false,
+          ...pending,
+        },
+        ...extra,
+      });
+    const JOINT_FIELDS = {
+      ...FIELDS,
+      pending: true,
+      statuses: ['open', 'pending', 'snoozed'],
+      again: false,
+      provider: undefined,
+      model: undefined,
+    };
+    const tick = async (wrapper, name, value) => {
+      await field(wrapper, name).setValue(value);
       await flushPromises();
+    };
+    // As the API: without pending, nothing about it.
+    const answerJoint = (...args) =>
+      CrmKnowledgeLearningAPI.estimate.mockImplementation(async params => ({
+        data: params.pending
+          ? jointEstimate(...args)
+          : { ...jointEstimate(...args), pending: null },
+      }));
+    // Aprender, Avaliar and Procurar pendências.
+    const withAll = async props => {
+      const wrapper = await mountAnalyze(props);
+      await tick(wrapper, 'do-pending', true);
+      return wrapper;
+    };
+    // Only Procurar pendências.
+    const onlyPending = async props => {
+      const wrapper = await withAll(props);
+      await tick(wrapper, 'do-learn', false);
+      await tick(wrapper, 'do-evaluate', false);
       return wrapper;
     };
     const confirmStart = async wrapper => {
@@ -513,48 +579,172 @@ describe('AiTeamCuratorAnalyze', () => {
     };
     const run = { id: 9, status: 'running', processed: 0, total: 40 };
 
-    it('adds the cost of the two readings, and says they are two', async () => {
-      const wrapper = await withPending();
-      expect(CrmConversationAnalysesAPI.estimate).toHaveBeenLastCalledWith(
-        PENDING_FIELDS
+    it('is one reading with one cost', async () => {
+      answerJoint();
+      const wrapper = await withAll();
+      expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenLastCalledWith(
+        JOINT_FIELDS
       );
-      expect(plain(field(wrapper, 'line-pending'))).toContain(
-        '40 conversas, cerca de US$ 2,00'
+      expect(CrmConversationAnalysesAPI.estimate).not.toHaveBeenCalled();
+      expect(field(wrapper, 'pending-options').text()).toContain(
+        'Modelo de IA para as pendências'
       );
-      expect(plain(field(wrapper, 'total'))).toContain('US$ 2,03');
-      expect(field(wrapper, 'estimate').text()).toContain(
-        'São duas leituras separadas'
-      );
+      expect(plain(field(wrapper, 'pending-options'))).not.toContain('US$');
+      const box = plain(field(wrapper, 'estimate'));
+      expect(box).toContain('Aprender, avaliar e procurar pendências');
+      expect(box).toContain('40 conversas, cerca de US$ 0,60');
+      expect(box).toContain('É uma leitura só: cada conversa é paga uma vez.');
+      expect(
+        wrapper.find('[data-testid="ai-team-curator-line-pending"]').exists()
+      ).toBe(false);
 
-      // Another AI, another cost.
-      await field(wrapper, 'model').setValue('openai|gpt-4.1');
-      expect(plain(field(wrapper, 'total'))).toContain('US$ 9,03');
+      await tick(wrapper, 'do-learn', false);
+      expect(plain(field(wrapper, 'estimate'))).toContain(
+        'Avaliar e procurar pendências'
+      );
+      expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenLastCalledWith(
+        expect.objectContaining({ only: 'evaluate', pending: true })
+      );
+      await tick(wrapper, 'do-learn', true);
+      await tick(wrapper, 'do-evaluate', false);
+      expect(plain(field(wrapper, 'estimate'))).toContain(
+        'Aprender e procurar pendências'
+      );
+    });
+
+    it('says how many need a call of their own, already in the cost', async () => {
+      answerJoint({}, { apart: 3 });
+      const wrapper = await withAll();
+      expect(field(wrapper, 'shared').text()).toContain(
+        '3 são lidas à parte no fim'
+      );
+      answerJoint({}, { apart: 1 });
+      await tick(wrapper, 'period', '7');
+      expect(field(wrapper, 'shared').text()).toContain(
+        '1 é lida à parte no fim'
+      );
+    });
+
+    it('counts again with another AI', async () => {
+      answerJoint();
+      const wrapper = await withAll();
       await startButton(wrapper).trigger('click');
-      // 903 of 900 cents left.
+      answerJoint({ total_cents: 950 }, { apart: 40 });
+      await tick(wrapper, 'model', 'openai|gpt-4.1');
+      expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenLastCalledWith({
+        ...JOINT_FIELDS,
+        provider: 'openai',
+        model: 'gpt-4.1',
+      });
+      expect(
+        wrapper.find('[data-testid="ai-team-curator-confirm"]').exists()
+      ).toBe(false);
+      await startButton(wrapper).trigger('click');
+      expect(plain(field(wrapper, 'confirm'))).toContain('US$ 9,50');
       expect(plain(field(wrapper, 'confirm'))).toContain('Restam US$ 9,00');
     });
 
-    it('starts both after one yes', async () => {
+    it('starts all of it once, after one yes', async () => {
+      answerJoint();
       CrmKnowledgeLearningAPI.start.mockResolvedValue({
-        data: estimate({ queued: 12, run_id: 5 }),
+        data: jointEstimate({ queued: 40, run_id: 5 }),
       });
-      CrmConversationAnalysesAPI.analyzeMany.mockResolvedValue({
-        data: { queued: 40, run },
-      });
-      const wrapper = await withPending();
+      const wrapper = await withAll();
       await startButton(wrapper).trigger('click');
       expect(CrmKnowledgeLearningAPI.start).not.toHaveBeenCalled();
-      expect(CrmConversationAnalysesAPI.analyzeMany).not.toHaveBeenCalled();
+      expect(plain(field(wrapper, 'confirm'))).toContain('US$ 0,78');
 
       await field(wrapper, 'confirm-start').trigger('click');
       await flushPromises();
       expect(CrmKnowledgeLearningAPI.start).toHaveBeenCalledTimes(1);
-      expect(CrmConversationAnalysesAPI.analyzeMany).toHaveBeenCalledWith(
-        PENDING_FIELDS,
-        { provider: 'openai', model: 'gpt-4.1-mini' }
+      expect(CrmKnowledgeLearningAPI.start).toHaveBeenCalledWith({
+        ...JOINT_FIELDS,
+        provider: 'openai',
+        model: 'gpt-4.1-mini',
+        confirmed: true,
+        confirmed_cents: 60,
+      });
+      expect(CrmConversationAnalysesAPI.analyzeMany).not.toHaveBeenCalled();
+      expect(alert).toHaveBeenCalledWith('A análise de 40 conversas começou.');
+    });
+
+    it('asks again with the new cost when it went up', async () => {
+      answerJoint();
+      CrmKnowledgeLearningAPI.start.mockRejectedValue({
+        response: {
+          status: 422,
+          data: jointEstimate({
+            error: 'confirmation_required',
+            total_cents: 90,
+          }),
+        },
+      });
+      const wrapper = await withAll();
+      await confirmStart(wrapper);
+      expect(plain(field(wrapper, 'confirm'))).toContain('US$ 0,90');
+    });
+
+    it('waits for an analysis going on, and needs an AI', async () => {
+      answerJoint({}, { running: true });
+      const wrapper = await withAll();
+      expect(field(wrapper, 'line-reading').text()).toContain(
+        'Já há uma leitura em andamento'
       );
-      expect(alert).toHaveBeenCalledWith(
-        'As duas análises começaram. Acompanhe aqui.'
+      expect(startButton(wrapper).attributes('disabled')).toBeDefined();
+
+      answerJoint({}, { options: [] });
+      await tick(wrapper, 'period', '7');
+      expect(startButton(wrapper).attributes('disabled')).toBeDefined();
+
+      answerJoint({ count: 0, available: 0 }, { count: 0 });
+      await tick(wrapper, 'period', '90');
+      expect(field(wrapper, 'line-reading').text()).toContain(
+        'Nenhuma conversa'
+      );
+    });
+
+    it('shows how far it is, cancels it, and shows what goes on apart', async () => {
+      vi.useFakeTimers();
+      const lastRun = {
+        id: 5,
+        status: 'running',
+        read: 4,
+        requested: 37,
+        cost_cents: 6,
+        cap_cents: 78,
+        pending: { total: 40, analysed: 3, failed: 1 },
+      };
+      answerJoint({ running: true, last_run: lastRun });
+      CrmKnowledgeLearningAPI.cancel.mockResolvedValue({ data: {} });
+      const wrapper = await withAll();
+      const running = field(wrapper, 'running').text();
+      expect(running).toContain('Aprender, avaliar e procurar pendências');
+      expect(running).toContain('Lendo as conversas: 4 de 37');
+      expect(running).toContain('Pendências procuradas em 3 conversas.');
+      expect(running).toContain('Em 1 conversa a IA não deu resposta útil');
+
+      answerJoint({
+        running: true,
+        last_run: { ...lastRun, cancelling: true },
+      });
+      await field(wrapper, 'cancel').trigger('click');
+      await flushPromises();
+      expect(CrmKnowledgeLearningAPI.cancel).toHaveBeenCalledTimes(1);
+      expect(field(wrapper, 'cancelling').text()).toContain(
+        'Cancelando depois da conversa atual'
+      );
+      expect(
+        wrapper.find('[data-testid="ai-team-curator-cancel"]').exists()
+      ).toBe(false);
+
+      answerJoint({
+        last_run: { ...lastRun, status: 'ok', stopped: 'cancelled' },
+      });
+      CrmConversationAnalysesAPI.progress.mockResolvedValue({ data: { run } });
+      await vi.advanceTimersByTimeAsync(10000);
+      await flushPromises();
+      expect(field(wrapper, 'last').text()).toContain(
+        'Foi cancelada antes do fim'
       );
       expect(
         wrapper.get('[data-testid="pending-analysis-text"]').text()
@@ -562,92 +752,82 @@ describe('AiTeamCuratorAnalyze', () => {
       wrapper.unmount();
     });
 
-    it('starts nothing when the first one is refused', async () => {
-      CrmKnowledgeLearningAPI.start.mockRejectedValue({
-        response: {
-          status: 422,
-          data: estimate({ error: 'confirmation_required', total_cents: 9 }),
-        },
+    it('does not offer to cancel the daily round', async () => {
+      CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
+        data: estimate({ running: true }),
       });
-      const wrapper = await withPending();
-      await confirmStart(wrapper);
-      expect(CrmConversationAnalysesAPI.analyzeMany).not.toHaveBeenCalled();
-      expect(plain(field(wrapper, 'confirm'))).toContain('US$ 2,09');
+      const wrapper = await mountAnalyze();
+      expect(field(wrapper, 'running').exists()).toBe(true);
+      expect(
+        wrapper.find('[data-testid="ai-team-curator-cancel"]').exists()
+      ).toBe(false);
+      wrapper.unmount();
     });
 
-    it('says when only the first one started', async () => {
-      CrmKnowledgeLearningAPI.start.mockResolvedValue({
-        data: estimate({ queued: 12 }),
+    it('is a reading of its own without learning or rating', async () => {
+      CrmConversationAnalysesAPI.analyzeMany.mockResolvedValue({
+        data: { queued: 40, run },
       });
+      const wrapper = await onlyPending();
+      expect(CrmConversationAnalysesAPI.estimate).toHaveBeenLastCalledWith(
+        PENDING_FIELDS
+      );
+      expect(plain(field(wrapper, 'line-pending'))).toContain(
+        '40 conversas, cerca de US$ 2,00'
+      );
+      await field(wrapper, 'model').setValue('openai|gpt-4.1');
+      expect(plain(field(wrapper, 'line-pending'))).toContain('US$ 9,00');
+
+      await confirmStart(wrapper);
+      expect(CrmKnowledgeLearningAPI.start).not.toHaveBeenCalled();
+      expect(CrmConversationAnalysesAPI.analyzeMany).toHaveBeenCalledWith(
+        PENDING_FIELDS,
+        { provider: 'openai', model: 'gpt-4.1' }
+      );
+      expect(
+        wrapper.get('[data-testid="pending-analysis-text"]').text()
+      ).toContain('0 de 40');
+
+      // The AI chosen stays when the rest is asked for too.
+      await tick(wrapper, 'do-learn', true);
+      expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenLastCalledWith(
+        expect.objectContaining({ pending: true, model: 'gpt-4.1' })
+      );
+      wrapper.unmount();
+    });
+
+    it('closes the question when an analysis starts meanwhile', async () => {
+      const wrapper = await onlyPending();
+      await startButton(wrapper).trigger('click');
       CrmConversationAnalysesAPI.analyzeMany.mockRejectedValue({
         response: { data: { error: 'running' } },
       });
-      await confirmStart(await withPending());
-      expect(alert).toHaveBeenCalledTimes(1);
-      expect(alert.mock.calls[0][0]).toContain(
-        'Aprender e avaliar começou, mas a busca de pendências não'
-      );
-    });
-
-    it('one that runs does not hold the other', async () => {
       CrmConversationAnalysesAPI.estimate.mockResolvedValue({
         data: pendingEstimate({ running: true }),
       });
-      CrmKnowledgeLearningAPI.start.mockResolvedValue({
-        data: estimate({ queued: 12 }),
-      });
-      const wrapper = await withPending();
+      await field(wrapper, 'confirm-start').trigger('click');
+      await flushPromises();
       expect(field(wrapper, 'line-pending').text()).toContain(
         'Já há uma análise em andamento'
       );
-      await confirmStart(wrapper);
-      expect(CrmKnowledgeLearningAPI.start).toHaveBeenCalledTimes(1);
-      expect(CrmConversationAnalysesAPI.analyzeMany).not.toHaveBeenCalled();
-      expect(alert).toHaveBeenCalledWith('A análise de 12 conversas começou.');
-    });
-
-    it('closes the question when the other reading ends meanwhile', async () => {
-      vi.useFakeTimers();
-      CrmKnowledgeLearningAPI.estimate
-        .mockResolvedValueOnce({ data: estimate({ running: true }) })
-        .mockResolvedValueOnce({ data: estimate({ running: true }) })
-        .mockResolvedValue({ data: estimate() });
-      const wrapper = await withPending();
-      await startButton(wrapper).trigger('click');
-      expect(plain(field(wrapper, 'confirm'))).toContain('US$ 2,00');
-
-      // Still running: the question stays.
-      await vi.advanceTimersByTimeAsync(10000);
-      await flushPromises();
-      expect(field(wrapper, 'confirm').exists()).toBe(true);
-
-      await vi.advanceTimersByTimeAsync(10000);
-      await flushPromises();
-      expect(
-        wrapper.find('[data-testid="ai-team-curator-confirm"]').exists()
-      ).toBe(false);
-      expect(plain(field(wrapper, 'total'))).toContain('US$ 2,03');
-      expect(CrmConversationAnalysesAPI.analyzeMany).not.toHaveBeenCalled();
-      wrapper.unmount();
+      expect(startButton(wrapper).attributes('disabled')).toBeDefined();
     });
 
     it('follows the limit of Geral, the statuses and "again"', async () => {
       vi.useFakeTimers();
-      CrmConversationAnalysesAPI.estimate.mockResolvedValue({
-        data: pendingEstimate({ queued: 5 }),
-      });
-      const wrapper = await withPending({ limit: 5 });
-      expect(field(wrapper, 'line-pending').text()).toContain(
-        'Vai ler as 5 mais recentes, pelo limite da aba Geral.'
-      );
+      answerJoint({ count: 5 });
+      const wrapper = await withAll({ limit: 5 });
+      expect(field(wrapper, 'line-reading').text()).toContain('5');
       await field(wrapper, 'status-snoozed').setValue(false);
       await field(wrapper, 'again').setValue(true);
       await vi.advanceTimersByTimeAsync(600);
-      expect(CrmConversationAnalysesAPI.estimate).toHaveBeenLastCalledWith({
-        ...PENDING_FIELDS,
+      expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenLastCalledWith({
+        ...JOINT_FIELDS,
         max: 5,
         statuses: ['open', 'pending'],
         again: true,
+        provider: 'openai',
+        model: 'gpt-4.1-mini',
       });
       await field(wrapper, 'status-open').setValue(false);
       await field(wrapper, 'status-pending').setValue(false);
@@ -658,7 +838,7 @@ describe('AiTeamCuratorAnalyze', () => {
       CrmConversationAnalysesAPI.estimate.mockResolvedValue({
         data: pendingEstimate({ count: 4200, queued: 3000 }),
       });
-      expect(field(await withPending(), 'line-pending').text()).toContain(
+      expect(field(await onlyPending(), 'line-pending').text()).toContain(
         'Vai ler as 3.000 mais recentes, o máximo por vez.'
       );
     });

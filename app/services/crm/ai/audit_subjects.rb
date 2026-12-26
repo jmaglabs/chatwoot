@@ -20,7 +20,16 @@
 # rated (no key, a failed new rating) is tried once in a run.
 class Crm::Ai::AuditSubjects
   Subject = Struct.new(:record, :channel, :handled_by, :agent_id, :crm_ai_agent, :conversation, :lines, :call_data,
-                       keyword_init: true)
+                       keyword_init: true) do
+    # Whether there is a service to rate: a call, or a conversation where the customer ever wrote
+    # (a photo or an audio counts), even if not on the day.
+    def customer?
+      return true unless channel == 'conversation'
+
+      lines.any? { |line| line.start_with?(CUSTOMER_LINE) } || Crm::Ai::CustomerSpeech.in?(conversation)
+    end
+  end
+  CUSTOMER_LINE = 'Customer: '.freeze
   CALL_MODELS = [WhatsappVoiceCall, TwilioVoiceCall].freeze
   CALL_SPEAKERS = { 'agent' => 'Human agent', 'contact' => 'Customer' }.freeze
   MISSED_STATUSES = %w[missed rejected].freeze

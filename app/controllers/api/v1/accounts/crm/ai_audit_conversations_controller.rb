@@ -95,12 +95,22 @@ class Api::V1::Accounts::Crm::AiAuditConversationsController < Api::V1::Accounts
     blocked_reason
   end
 
+  # Saved without a score and without an AI call: the customer never wrote.
+  def no_customer_count(targets)
+    Crm::Ai::CustomerSpeech.without(Current.account.conversations.where(id: targets.map(&:first))).count
+  end
+
+  def remaining_cents
+    Crm::Ai::Budget.new(Current.account).remaining_cents&.to_f
+  end
+
   def estimate_payload(targets)
     setting = CrmAiAuditSetting.for!(Current.account)
     per_review = Crm::Ai::AuditEstimate.new(Current.account, setting).per_review_cents
+    no_customer = no_customer_count(targets)
     { count: targets.size, pending: selected_ids.nil? ? @period.pending_count : targets.size,
       limit: Crm::Ai::AuditConversations::MAX_PER_RUN, per_review_cents: per_review.round(4),
-      total_cents: (per_review * targets.size).round(4), remaining_cents: Crm::Ai::Budget.new(Current.account).remaining_cents&.to_f,
+      no_customer: no_customer, total_cents: (per_review * (targets.size - no_customer)).round(4), remaining_cents: remaining_cents,
       criteria: criteria_count, blocked_reason: blocked_reason, running: running? }
   end
 end

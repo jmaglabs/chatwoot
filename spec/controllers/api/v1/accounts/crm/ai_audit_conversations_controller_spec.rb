@@ -16,8 +16,9 @@ RSpec.describe 'CRM AI audit conversations API', type: :request do
     allow(Crm::Ai::Client).to receive(:account_blocked_reason).and_return(nil)
   end
 
-  def answered(at)
+  def answered(at, customer: true)
     conversation = create(:conversation, account: account)
+    create(:message, conversation: conversation, account: account, inbox: conversation.inbox, created_at: at) if customer
     create(:message, conversation: conversation, account: account, inbox: conversation.inbox, message_type: :outgoing,
                      sender: admin, content: 'Olá!', created_at: at)
     conversation
@@ -55,7 +56,11 @@ RSpec.describe 'CRM AI audit conversations API', type: :request do
     expect(body['total_cents']).to be_within(0.0001).of(body['per_review_cents'] * 2)
 
     get "#{path}/estimate", params: period.merge(ids: [second.id]), headers: admin.create_new_auth_token
-    expect(response.parsed_body).to include('count' => 1, 'pending' => 1)
+    expect(response.parsed_body).to include('count' => 1, 'pending' => 1, 'no_customer' => 0)
+
+    answered(zone.local(2026, 12, 18, 11), customer: false)
+    get "#{path}/estimate", params: period.merge(all: true), headers: admin.create_new_auth_token
+    expect(response.parsed_body).to include('count' => 3, 'no_customer' => 1, 'total_cents' => body['total_cents'])
   end
 
   it 'queues the audit as one background run, one at a time' do

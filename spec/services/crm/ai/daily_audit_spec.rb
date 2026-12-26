@@ -187,6 +187,88 @@ RSpec.describe Crm::Ai::DailyAudit do
     end
   end
 
+  describe 'a conversation where the customer never wrote' do
+    let(:run) { CrmAiBackgroundRun.create!(account: account, kind: 'daily_audit', status: 'running', started_at: Time.current) }
+
+    def company_only
+      conversation_with(sender: attendant).tap { |conversation| conversation.messages.incoming.delete_all }
+    end
+
+    it 'is saved without a score, an AI call or an error, and takes no place of the limit or of the batch' do
+      silent = Array.new(3) { company_only }
+      talked = Array.new(3) { conversation_with(sender: attendant) }
+      curator.update!(self_learning_daily_limit: 2)
+      allow(client).to receive(:chat).and_return(answer)
+
+      batches = Array.new(2) do
+        audit = described_class.new(account, date: date)
+        [audit.perform(run: run, batch: 1).tap { run.save! }, audit.more?]
+      end
+
+      expect(batches.first).to eq([1, true])
+      expect(client).to have_received(:chat).twice
+      expect(CrmAiAuditReview.where(subject: silent)).to all(have_attributes(status: 'no_customer', score: nil, scores: {}, agent_id: attendant.id))
+      expect(CrmAiAuditReview.where(subject: talked).pluck(:status)).to eq(%w[rated rated])
+      expect(run).to have_attributes(items_processed: 2, details: include('no_customer' => 3, 'conversations' => 2))
+      expect(run.details).not_to include('errors')
+    end
+
+    it 'is not looked at again on the next run of the day' do
+      company_only
+      allow(client).to receive(:chat)
+
+      expect(described_class.new(account, date: date).perform(run: run)).to eq(0)
+      described_class.new(account, date: date).perform(run: run)
+
+      expect(client).not_to have_received(:chat)
+      expect(run).to have_attributes(items_processed: 0, skip_reason: nil, details: { 'no_customer' => 1 })
+    end
+
+    it 'counts a photo or an audio of the customer as theirs' do
+      company_only.messages.create!(account: account, inbox: Conversation.last.inbox, message_type: :incoming, content: nil,
+                                    content_type: :text, created_at: day, sender: Conversation.last.contact)
+      allow(client).to receive(:chat).and_return(answer)
+
+      expect(described_class.new(account, date: date).perform).to eq(1)
+    end
+  end
+
+  describe 'an answer without a score' do
+    let(:run) { CrmAiBackgroundRun.new(account: account, kind: 'daily_audit', started_at: Time.current) }
+
+    def rate_with(content, output_tokens: 90)
+      conversation_with(sender: attendant)
+      usage = create(:crm_ai_usage, account: account, feature: 'daily_audit', output_tokens: output_tokens)
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: content, usage: usage))
+      described_class.new(account, date: date).perform(run: run)
+      CrmAiAuditReview.sole.status
+    end
+
+    it 'says that no criterion applies, which is not an error' do
+      scores = criteria.to_h { |criterion| [criterion.id.to_s, nil] }
+
+      expect(rate_with({ scores: scores, summary: 'Só um aviso.' }.to_json)).to eq('not_applicable')
+      expect(run.details).to eq('not_applicable' => 1)
+    end
+
+    it 'counts why, without keeping any text of the answer' do
+      { '{"scores": {"1": 8' => 'not_json', '{"summary": "Maria"}' => 'no_scores', '{"scores": {"0": 9}}' => 'other_scores' }
+        .each do |content, reason|
+          CrmAiAuditReview.delete_all
+          Conversation.where(account: account).destroy_all
+          run.details = {}
+
+          expect(rate_with(content)).to eq('error')
+          expect(run.details).to eq('errors' => 1, 'error_reasons' => { reason => 1 })
+        end
+    end
+
+    it 'says it was cut when it used all the tokens it could' do
+      expect(rate_with('{"scores": {"1": 8', output_tokens: described_class::MAX_TOKENS)).to eq('error')
+      expect(run.details['error_reasons']).to eq('truncated' => 1)
+    end
+  end
+
   it 'saves an error when the answer cannot be read and stops when the account is blocked' do
     conversation_with(sender: attendant)
     conversation_with(sender: attendant)

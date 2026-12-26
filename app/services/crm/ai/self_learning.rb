@@ -28,7 +28,8 @@
 # Curador e Auditor: with the audit on too (Crm::Ai::AuditPart), a conversation
 # the audit would rate is rated in the same call (Crm::Ai::CuratorAuditPrompt),
 # and the daily audit, reading first, also learns here (Crm::Ai::SelfLearningAudit):
-# each conversation is read once for both parts.
+# each conversation is read once for both parts. A reading of a period may also find what
+# is left to do in it, in the same call (Crm::Ai::PendingPart).
 class Crm::Ai::SelfLearning
   include Crm::Ai::SelfLearningAudit
   include Crm::Ai::SelfLearningBatch
@@ -100,6 +101,7 @@ class Crm::Ai::SelfLearning
     return Outcome.new(:skipped, 0, result.problem) unless read?(result)
 
     remember(conversation)
+    @pending&.keep(result)
     Outcome.new(:ok, result.ok? ? store(conversation, result.content) + rate(result) : 0, nil)
   end
 
@@ -186,15 +188,16 @@ class Crm::Ai::SelfLearning
   end
 
   def analyze(conversation)
-    @audit_target = nil
+    @audit_target = @pending = nil
     messages = history(conversation)
     return Crm::Ai::Result.failure('empty_conversation', usage: nil) if messages.empty?
 
     @conversation_resolved = conversation.resolved?
-    @audit_target = audit.for(conversation) if @rates
+    @audit_target = audit.for(conversation, run: @run) if @rates
+    @pending = Crm::Ai::PendingPart.for(@run, conversation)
 
     Crm::Ai::Client.new(account: @account, feature: FEATURE, conversation: conversation)
-                   .chat(prompt: transcript(messages), **call_options)
+                   .chat(prompt: @pending ? @pending.transcript : transcript(messages), **call_options)
   end
 
   def history(conversation)

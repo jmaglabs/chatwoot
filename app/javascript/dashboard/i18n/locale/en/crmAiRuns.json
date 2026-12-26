@@ -453,9 +453,24 @@
       "AUDIT_OFF": "The daily audit is off.",
       "NO_CRITERIA": "The audit has no active criteria yet.",
       "RATE_LIMITED": "The AI provider asked to slow down too many times. Run it again later.",
+      "COST_CAP": "The cost reached the confirmed ceiling.",
+      "CANCELLED": "It was cancelled.",
       "OTHER": "Reason: {reason}"
     },
     "FAILED_CALLS": "{n} calls failed | {n} call failed | {n} calls failed",
+    "WITHOUT_SCORE": {
+      "LIST": "No score: {list}",
+      "NO_CUSTOMER": "{n} with no customer message",
+      "NOT_APPLICABLE": "{n} where the criteria do not apply | {n} where the criteria do not apply | {n} where the criteria do not apply",
+      "ERRORS": "{n} failed",
+      "TRUNCATED": "answer cut short: {n}",
+      "NO_ANSWER": "no answer from the AI: {n}",
+      "NOT_JSON": "answer in the wrong format: {n}",
+      "NO_SCORES": "answer without scores: {n}",
+      "OTHER_SCORES": "scores of other criteria: {n}",
+      "NOT_SAVED": "score not saved: {n}",
+      "OTHER": "another reason: {n}"
+    },
     "WHEN": "{start} to {end}",
     "STARTED": "Started {start}",
     "DURATION": {

@@ -78,6 +78,8 @@ const SKIP_REASONS = {
   over_budget: t => t('CRM_AI_BACKGROUND.SKIP.OVER_BUDGET'),
   blocked_budget: t => t('CRM_AI_BACKGROUND.SKIP.OVER_BUDGET'),
   disabled: t => t('CRM_AI_BACKGROUND.SKIP.DISABLED'),
+  cost_cap: t => t('CRM_AI_BACKGROUND.SKIP.COST_CAP'),
+  cancelled: t => t('CRM_AI_BACKGROUND.SKIP.CANCELLED'),
   blocked_disabled: t => t('CRM_AI_BACKGROUND.SKIP.DISABLED'),
   provider_missing: t => t('CRM_AI_BACKGROUND.SKIP.PROVIDER_MISSING'),
   blocked_provider: t => t('CRM_AI_BACKGROUND.SKIP.PROVIDER_MISSING'),
@@ -92,6 +94,56 @@ const SKIP_REASONS = {
 export const skipText = (t, reason) =>
   SKIP_REASONS[reason]?.(t) ||
   t('CRM_AI_BACKGROUND.SKIP.OTHER', { reason: reason || '' });
+
+const SCORE_REASONS = {
+  truncated: 'CRM_AI_BACKGROUND.WITHOUT_SCORE.TRUNCATED',
+  no_answer: 'CRM_AI_BACKGROUND.WITHOUT_SCORE.NO_ANSWER',
+  not_json: 'CRM_AI_BACKGROUND.WITHOUT_SCORE.NOT_JSON',
+  no_scores: 'CRM_AI_BACKGROUND.WITHOUT_SCORE.NO_SCORES',
+  other_scores: 'CRM_AI_BACKGROUND.WITHOUT_SCORE.OTHER_SCORES',
+  not_saved: 'CRM_AI_BACKGROUND.WITHOUT_SCORE.NOT_SAVED',
+};
+
+// Conversations of an audit without a score and why ('' when all have one):
+// "Sem nota: 54 sem fala do cliente · 13 com falha (resposta cortada: 11, ...)".
+export const withoutScoreText = (t, row) => {
+  const numbers = row.without_score || {};
+  const parts = [];
+  if (numbers.no_customer) {
+    parts.push(
+      t('CRM_AI_BACKGROUND.WITHOUT_SCORE.NO_CUSTOMER', {
+        n: numbers.no_customer,
+      })
+    );
+  }
+  if (numbers.not_applicable) {
+    parts.push(
+      plural(
+        t,
+        'CRM_AI_BACKGROUND.WITHOUT_SCORE.NOT_APPLICABLE',
+        numbers.not_applicable
+      )
+    );
+  }
+  if (numbers.errors) {
+    // Runs from before the reasons were kept have only the number.
+    const reasons = Object.entries(numbers.error_reasons || {})
+      .sort((a, b) => b[1] - a[1])
+      .map(([reason, n]) =>
+        // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+        t(SCORE_REASONS[reason] || 'CRM_AI_BACKGROUND.WITHOUT_SCORE.OTHER', {
+          n,
+        })
+      )
+      .join(', ');
+    const failed = t('CRM_AI_BACKGROUND.WITHOUT_SCORE.ERRORS', {
+      n: numbers.errors,
+    });
+    parts.push(reasons ? `${failed} (${reasons})` : failed);
+  }
+  if (!parts.length) return '';
+  return t('CRM_AI_BACKGROUND.WITHOUT_SCORE.LIST', { list: parts.join(' · ') });
+};
 
 // "45 s", "2 min 5 s", "1 h 3 min".
 export const durationText = (t, seconds) => {
