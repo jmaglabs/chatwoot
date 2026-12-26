@@ -34,7 +34,7 @@ RSpec.describe Crm::Ai::DailyRound do
   def answer
     criteria = CrmAiAuditCriterion.where(account_id: account.id).ordered
     scores = criteria.to_h { |criterion| [criterion.id.to_s, criterion.scale == 'yes_no' ? true : 8] }
-    Crm::Ai::Result.success(content: { items: [], company: [], memories: [], scores: scores, summary: 'Bom.', improvement: 'Nada.',
+    Crm::Ai::Result.success(content: { items: [], company: [], scores: scores, summary: 'Bom.', improvement: 'Nada.',
                                        excerpt: 'Oi', rule: nil }.to_json, usage: nil)
   end
 

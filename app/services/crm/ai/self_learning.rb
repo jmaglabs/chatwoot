@@ -4,12 +4,11 @@
 #     policies, how-tos) that the knowledge base does not have yet;
 #   - short facts every answer needs (opening hours, address, how the company
 #     speaks) that the company memory does not have yet;
-#   - lasting notes about that contact (preferences, interests) that the
-#     contact's memory does not have yet;
 #   - a reply the team writes again and again, for a resposta rápida
 #     (Crm::Ai::SelfLearningTeam).
 # Each one becomes a pending CrmKnowledgeSuggestion: only an administrator
-# puts it in the knowledge base, in the company memory or in the contact's memory.
+# puts it in the knowledge base, in the company memory or in the respostas rápidas.
+# It never writes about the contact: the contact's memory is only what a person types.
 #
 #   Crm::Ai::SelfLearning.new(account).perform # => suggestions created (daily run)
 #   Crm::Ai::SelfLearning.new(account, now: run_start).perform(run: run, batch: 10) # one batch
@@ -40,8 +39,7 @@ class Crm::Ai::SelfLearning
   HISTORY_LIMIT = 30
   MESSAGE_CHARS = 1_000
   MAX_ITEMS = 2
-  MAX_MEMORIES = 2
-  MEMORY_CHARS = 300
+  FACT_CHARS = 300
   TITLE_CHARS = 100
   CONTENT_CHARS = 800
   KNOWN_TITLES = 150
@@ -50,13 +48,15 @@ class Crm::Ai::SelfLearning
   # Personal data never becomes company knowledge: e-mail addresses and
   # Brazilian CPF/CNPJ numbers drop the item even if the model kept them.
   PERSONAL_DATA = %r{[^\s@]+@[^\s@]+\.[a-z]{2,}|\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b|\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b}i
-  # Contact notes also drop phone numbers (+international, or 8-9 digits with an
+  # Company facts and replies also drop phone numbers (+international, or 8-9 digits with an
   # optional area code); amounts such as 1.500.000 and dates do not match.
   PHONE = /\+\d[\d\s().-]{7,}\d|(?<!\d)(?:\(?\d{2}\)?[\s.-]?)?9?\d{4}[\s.-]?\d{4}(?!\d)/
 
-  def initialize(account, now: Time.current)
+  # rates: false only learns, even with the audit on.
+  def initialize(account, now: Time.current, rates: true)
     @account = account
     @now = now
+    @rates = rates
     @more = false
   end
 
@@ -191,8 +191,7 @@ class Crm::Ai::SelfLearning
     return Crm::Ai::Result.failure('empty_conversation', usage: nil) if messages.empty?
 
     @conversation_resolved = conversation.resolved?
-    load_known_memories(conversation)
-    @audit_target = audit.for(conversation)
+    @audit_target = audit.for(conversation) if @rates
 
     Crm::Ai::Client.new(account: @account, feature: FEATURE, conversation: conversation)
                    .chat(prompt: transcript(messages), **call_options)
@@ -231,23 +230,9 @@ class Crm::Ai::SelfLearning
     scope.where(scope.arel_table[:title].lower.eq(title.downcase)).exists?
   end
 
-  # Notes of the conversation's contact plus its pending suggestions; nil
-  # when there is no contact or the contact has no room for more notes.
-  def load_known_memories(conversation)
-    contact = conversation.contact
-    return @known_memories = nil if contact.nil?
-
-    saved = CrmContactMemory.where(account_id: @account.id, contact_id: contact.id).oldest_first.pluck(:content)
-    pending = CrmKnowledgeSuggestion.where(account_id: @account.id, contact_id: contact.id).contact_memories.pending.pluck(:content)
-    room = CrmContactMemory::MAX_PER_CONTACT - saved.size - pending.size
-    @memory_room = [room, MAX_MEMORIES].min
-    @known_memories = saved + pending
-  end
-
   def store(conversation, content)
     data = Crm::Ai::SelfLearningAnswer.parse(content)
-    store_items(conversation, data[:items]) + store_facts(conversation, data[:company]) +
-      store_memories(conversation, data[:memories]) + store_replies(conversation, data[:replies])
+    store_items(conversation, data[:items]) + store_facts(conversation, data[:company]) + store_replies(conversation, data[:replies])
   end
 
   def store_items(conversation, items)
@@ -256,17 +241,6 @@ class Crm::Ai::SelfLearning
 
       known_titles << item[:title]
       suggest(conversation, 'knowledge', **item)
-    end
-  end
-
-  def store_memories(conversation, memories)
-    return 0 if @known_memories.nil? || @memory_room.to_i <= 0
-
-    memories.first(@memory_room).count do |memory|
-      next false if @known_memories.any? { |known| known.casecmp?(memory) }
-
-      @known_memories << memory
-      suggest(conversation, 'contact_memory', contact: conversation.contact, content: memory)
     end
   end
 end

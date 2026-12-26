@@ -5,12 +5,24 @@ import ApiClient from './ApiClient';
 // (situation, reason, next step). Conversations by display id. Everything but
 // show is for administrators. Nothing is ever sent to the customer.
 // Which ones (estimate and analyzeMany): { ids } (display ids), or
-// { inboxIds, since, until, statuses, again }.
-const selection = ({ ids, inboxIds, since, until, statuses, again } = {}) => ({
+// { inboxIds, period, from, to, max, statuses, again }: the period as in
+// api/crmKnowledgeLearning.js, max '' for as many as one run takes.
+const selection = ({
+  ids,
+  inboxIds,
+  period,
+  from,
+  to,
+  max,
+  statuses,
+  again,
+} = {}) => ({
   ids: ids?.length ? ids : undefined,
   inbox_ids: inboxIds?.length ? inboxIds : undefined,
-  since: since || undefined,
-  until: until || undefined,
+  period: period || undefined,
+  from: from || undefined,
+  to: to || undefined,
+  max: max || undefined,
   statuses: statuses?.length ? statuses : undefined,
   again: again ? true : undefined,
 });

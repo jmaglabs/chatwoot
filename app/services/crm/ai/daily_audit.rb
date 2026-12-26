@@ -69,6 +69,16 @@ class Crm::Ai::DailyAudit
     @suggested
   end
 
+  # Rates one conversation in a call that only rates (Crm::Ai::AuditPart#rate).
+  # Returns the result and the suggestions created (0 or 1).
+  def rate_one(subject, run: nil)
+    @run = run
+    @saved = @suggested = 0
+    result = ask(subject, nil)
+    store(subject, result) unless result.blocked? || result.stops_reading?(@account)
+    [result, @suggested]
+  end
+
   # Whether the run stopped before the end (nothing to rate with, a blocked
   # account or the limit): a run of several days stops too.
   def stopped?
@@ -200,7 +210,7 @@ class Crm::Ai::DailyAudit
   def learning_for(subject)
     return unless subject.channel == 'conversation' && learner.wants?(subject.conversation)
 
-    learner.prompt_for(subject.conversation)
+    learner.learning_prompt
   end
 
   def learn(subject, result)

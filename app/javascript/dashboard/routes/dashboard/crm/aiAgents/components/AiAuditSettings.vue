@@ -18,9 +18,13 @@ import { AUDIENCES, FIELD_CLASS, settingParams, validRunAt } from '../audit';
 // own summary. How many conversations it reads is the one limit of the Curador
 // e Auditor ("Leitura das conversas"), so it is not here. showEstimate: what it
 // may cost, off when the cost of the daily reading is already on the screen.
+// embedded: inside the tabs of the Curador, Auditor e Treinador, whose Salvar
+// saves everything and whose Geral has the switch, so both are left out here;
+// that dialog reads isDirty, isValid and params() from this component.
 const props = defineProps({
   data: { type: Object, required: true },
   showEstimate: { type: Boolean, default: true },
+  embedded: { type: Boolean, default: false },
 });
 const emit = defineEmits(['saved']);
 
@@ -31,18 +35,33 @@ const inboxes = useMapGetter('inboxes/getInboxes');
 const form = reactive({});
 const isSaving = ref(false);
 
-const reset = () => {
-  const setting = props.data.setting || {};
-  Object.assign(form, {
+const savedForm = data => {
+  const setting = data.setting || {};
+  return {
     enabled: Boolean(setting.enabled),
     run_at: setting.run_at || '23:00',
     audience: setting.audience || 'both',
     inbox_ids: [...(setting.inbox_ids || [])].map(Number),
     include_calls: setting.include_calls !== false,
     share_with_agents: Boolean(setting.share_with_agents),
-  });
+  };
 };
-watch(() => props.data, reset, { immediate: true });
+// A saved criterion brings the settings again: what was changed here and is
+// not saved yet stays as it is.
+const same = (field, one, other) =>
+  field === 'inbox_ids'
+    ? [...one].sort().join() === [...other].sort().join()
+    : one === other;
+watch(
+  () => props.data,
+  (data, before) => {
+    const old = before && savedForm(before);
+    Object.entries(savedForm(data)).forEach(([field, value]) => {
+      if (!old || same(field, form[field], old[field])) form[field] = value;
+    });
+  },
+  { immediate: true }
+);
 
 const activeCriteria = computed(
   () => (props.data.criteria || []).filter(criterion => criterion.active).length
@@ -52,6 +71,19 @@ const needsCriteria = computed(() => form.enabled && !activeCriteria.value);
 const canSave = computed(
   () => runAtValid.value && !needsCriteria.value && !isSaving.value
 );
+
+// The switch and its own Salvar are not here when embedded.
+const params = () => {
+  const { enabled, ...rest } = settingParams(form);
+  return props.embedded ? rest : { enabled, ...rest };
+};
+const isDirty = computed(() => {
+  const saved = savedForm(props.data);
+  return Object.keys(saved)
+    .filter(field => field !== 'enabled' || !props.embedded)
+    .some(field => !same(field, form[field], saved[field]));
+});
+defineExpose({ isDirty, isValid: runAtValid, params });
 
 const audienceLabel = audience =>
   ({
@@ -137,7 +169,7 @@ const save = async () => {
   if (!canSave.value) return;
   isSaving.value = true;
   try {
-    const { data } = await CrmAiAuditAPI.update(settingParams(form));
+    const { data } = await CrmAiAuditAPI.update(params());
     emit('saved', data);
     useAlert(t('CRM_AI_AUDIT.SETTINGS.SAVED'));
   } catch (error) {
@@ -162,7 +194,10 @@ const save = async () => {
           {{ t('CRM_AI_AUDIT.SETTINGS.HELP') }}
         </p>
       </div>
-      <label class="flex items-center gap-2 text-sm shrink-0 text-n-slate-12">
+      <label
+        v-if="!embedded"
+        class="flex items-center gap-2 text-sm shrink-0 text-n-slate-12"
+      >
         <Switch v-model="form.enabled" data-testid="audit-enabled" />
         {{
           form.enabled
@@ -172,7 +207,7 @@ const save = async () => {
       </label>
     </div>
     <p
-      v-if="needsCriteria"
+      v-if="needsCriteria && !embedded"
       role="alert"
       data-testid="audit-needs-criteria"
       class="mb-0 text-sm text-n-ruby-11"
@@ -189,7 +224,16 @@ const save = async () => {
           data-testid="audit-run-at"
           :class="FIELD_CLASS"
           class="max-w-40"
+          :aria-invalid="!runAtValid"
         />
+        <span
+          v-if="embedded && !runAtValid"
+          role="alert"
+          class="text-xs break-words text-n-ruby-11"
+          data-testid="audit-run-at-invalid"
+        >
+          {{ t('CRM_AI_AUDIT.SETTINGS.RUN_AT_INVALID') }}
+        </span>
         <span class="text-xs break-words text-n-slate-11">
           {{
             t('CRM_AI_AUDIT.SETTINGS.RUN_AT_HELP', {
@@ -312,7 +356,7 @@ const save = async () => {
       </RouterLink>
     </p>
 
-    <div class="flex flex-wrap justify-end gap-2">
+    <div v-if="!embedded" class="flex flex-wrap justify-end gap-2">
       <Button
         data-testid="audit-settings-save"
         :label="t('CRM_AI_AUDIT.SETTINGS.SAVE')"

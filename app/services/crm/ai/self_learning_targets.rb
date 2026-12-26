@@ -1,6 +1,7 @@
 # The conversations a request to the Curador de conhecimento would read: with a
 # reply written by a person (also imported ones, see Crm::Ai::SelfLearning.human_replies),
-# with the last activity in the period (nil: any time) and, optionally, of one inbox.
+# with the last activity in the period (nil: any time) and, optionally, of some
+# inboxes (inbox_id: one id or a list).
 # Left out: the ones read since their last activity (CrmAiLearningRead) and, from
 # before that table, the ones whose suggestion is newer than their last activity.
 # The newest first; limit: at most that many (nil: all of the period).
@@ -10,18 +11,21 @@
 #   targets.size  # => 100, how many one request reads
 #   targets.batch(10, after: [last_activity_at, id]) # => the next 10 conversations
 class Crm::Ai::SelfLearningTargets
-  # Periods of the card (days back from today); 'custom' has a first and a last day.
+  # Periods of the card (days back from today); 'custom' has a first and a last
+  # day, and 'all' has no start.
   DAYS = %w[7 30 90].freeze
   CUSTOM = 'custom'.freeze
+  ALL = 'all'.freeze
   DEFAULT_PERIOD = '30'.freeze
 
-  attr_reader :range, :inbox_id
+  attr_reader :range, :inbox_ids
 
   # The period of the card in the account time zone; nil when it is not valid
   # (another period, or dates missing, inverted or in the future).
   def self.range_for(period, account, from: nil, to: nil, now: Time.current)
     local = now.in_time_zone(Crm::AiTeam.timezone(account))
     return custom_range(local, from, to) if period.to_s == CUSTOM
+    return Range.new(nil, local) if period.to_s == ALL
     return unless DAYS.include?(period.to_s)
 
     (local.beginning_of_day - (period.to_i - 1).days)..local
@@ -41,7 +45,7 @@ class Crm::Ai::SelfLearningTargets
   def initialize(account, range: nil, inbox_id: nil, limit: nil)
     @account = account
     @range = range
-    @inbox_id = inbox_id.presence&.to_i
+    @inbox_ids = Array(inbox_id).compact_blank.map(&:to_i)
     @limit = limit
   end
 
@@ -72,7 +76,7 @@ class Crm::Ai::SelfLearningTargets
     rows = @account.conversations.where(group_chat: false)
     rows = rows.where(Crm::Ai::SelfLearning.human_replies(@account).where('messages.conversation_id = conversations.id').arel.exists)
     rows = rows.where(last_activity_at: @range) if @range
-    rows = rows.where(inbox_id: @inbox_id) if @inbox_id
+    rows = rows.where(inbox_id: @inbox_ids) if @inbox_ids.any?
     rows.where.not(read_since_last_activity.arel.exists).where.not(suggested_since_last_activity.arel.exists)
   end
 

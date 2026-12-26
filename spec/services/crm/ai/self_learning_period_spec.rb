@@ -13,7 +13,7 @@ RSpec.describe Crm::Ai::SelfLearningPeriod do
   let!(:setting) { create(:crm_ai_setting, :active, account: account, self_learning_enabled: true) }
 
   def answer(*items)
-    Crm::Ai::Result.success(content: { items: items, company: [], memories: [] }.to_json, usage: nil)
+    Crm::Ai::Result.success(content: { items: items, company: [] }.to_json, usage: nil)
   end
 
   # An answer of the AI that costs cents, linked to the run as Crm::Ai::Client does.

@@ -1,6 +1,7 @@
 # One analysis of many conversations (Crm::Ai::PendingAnalysis) that an
-# administrator started on Atendimento, shown there with its progress and in
-# Uso da IA > Em segundo plano (kind 'pending_analysis'). One at a time per
+# administrator started on Equipe de IA > Curador > Analisar período (or with
+# conversations picked in the list), shown there with its progress and in Uso
+# da IA > Em segundo plano (kind 'pending_analysis'). One at a time per
 # account. The run row is saved as running when queued; each conversation to
 # read gets queued_run_id, and the job (Crm::Ai::PendingAnalysisJob) reads them
 # a few at a time until none is left, the administrator cancels, or the AI is
