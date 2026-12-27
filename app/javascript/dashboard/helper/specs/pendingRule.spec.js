@@ -2,6 +2,7 @@ import {
   isPendingRuleOn,
   isWaitingToBeTaken,
   startingStatus,
+  teamStatusFilter,
   teamStatusesOf,
 } from '../pendingRule';
 
@@ -35,10 +36,25 @@ describe('pendingRule', () => {
   });
 
   it('starts the lists with the new conversations in sight', () => {
-    expect(startingStatus(undefined, ON)).toBe('active');
-    expect(startingStatus('open', ON)).toBe('active');
-    expect(startingStatus('resolved', ON)).toBe('resolved');
-    expect(startingStatus('pending', ON)).toBe('pending');
+    [undefined, null, '', 'open', 'active'].forEach(saved => {
+      expect(startingStatus(saved, ON)).toBe('all');
+    });
+    ['resolved', 'pending', 'snoozed', 'all'].forEach(saved => {
+      expect(startingStatus(saved, ON)).toBe(saved);
+    });
+  });
+
+  it('starts a list of what is left to answer without the resolved ones', () => {
+    const teamOnly = { teamOnly: true };
+    expect(startingStatus(undefined, ON, teamOnly)).toBe('active');
+    expect(startingStatus('open', ON, teamOnly)).toBe('active');
+    expect(startingStatus('all', ON, teamOnly)).toBe('all');
+    expect(startingStatus('active', {}, teamOnly)).toBe('open');
+  });
+
+  it('gives the lists of the cards the statuses the cards count', () => {
+    expect(teamStatusFilter(ON)).toBe('active');
+    expect(teamStatusFilter({})).toBe('open');
   });
 
   it('counts the pending ones as work of the team only with the rule on', () => {
