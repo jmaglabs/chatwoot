@@ -21,7 +21,11 @@ import ConversationResolveAttributesModal from 'dashboard/components-next/Conver
 
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { usePendingRule } from 'dashboard/composables/usePendingRule';
-import { startingStatus } from 'dashboard/helper/pendingRule';
+import {
+  ACTIVE_STATUS_FILTER,
+  startingStatus,
+  teamStatusFilter,
+} from 'dashboard/helper/pendingRule';
 import { useAlert } from 'dashboard/composables';
 import { useBulkActions } from 'dashboard/composables/chatlist/useBulkActions';
 import { useConversationStatsRefetch } from 'dashboard/composables/chatlist/useConversationStatsRefetch';
@@ -214,11 +218,13 @@ const showAssigneeInConversationCard = computed(() => {
   );
 });
 
-// "Todas": with the four statuses together, each conversation says its own.
+// With several statuses together, each conversation says its own.
 const showStatusInConversationCard = computed(
   () =>
     !hasAppliedFiltersOrActiveFolders.value &&
-    activeStatus.value === wootConstants.STATUS_TYPE.ALL
+    [wootConstants.STATUS_TYPE.ALL, ACTIVE_STATUS_FILTER].includes(
+      activeStatus.value
+    )
 );
 
 const currentPageFilterKey = computed(() => {
@@ -317,6 +323,10 @@ const isGroups = computed(
 
 const isWaiting = computed(
   () => props.conversationType === wootConstants.CONVERSATION_TYPE.WAITING
+);
+
+const isUnattended = computed(
+  () => props.conversationType === wootConstants.CONVERSATION_TYPE.UNATTENDED
 );
 
 // Nobody owns a WhatsApp group, so its list starts with the open ones of everybody, like the window one.
@@ -570,16 +580,16 @@ const uniqueInboxes = computed(() => {
 function setFiltersFromUISettings() {
   const { conversations_filter_by: filterBy = {} } = uiSettings.value;
   const { status, order_by: orderBy } = filterBy;
-  activeStatus.value = startingStatus(status, accountSettings.value);
+  activeStatus.value = startingStatus(status, accountSettings.value, {
+    teamOnly: isUnattended.value,
+  });
   activeSortBy.value = sortOptions.value.includes(orderBy)
     ? orderBy
     : wootConstants.SORT_BY_TYPE.LAST_ACTIVITY_AT_DESC;
 }
 
 // The open conversations and, under "Conversa nova nasce pendente", the ones waiting to be taken.
-const teamStatus = computed(() =>
-  startingStatus(wootConstants.STATUS_TYPE.OPEN, accountSettings.value)
-);
+const teamStatus = computed(() => teamStatusFilter(accountSettings.value));
 
 // The card of the overview counts the open conversations of everybody, so its list starts with the same ones.
 let assigneeTabBefore = activeAssigneeTab.value;
@@ -597,7 +607,7 @@ function showAllOpenConversations() {
 // ones they answer (Minhas), the same conversations the card counted.
 const SUMMARY_VIEWS = {
   unread: { status: 'all', tab: 'all', unread: true },
-  mine: { status: 'open', tab: 'me', unread: false },
+  mine: { tab: 'me', unread: false },
 };
 function applySummaryView() {
   const { summary, ...query } = route.query;
@@ -605,7 +615,7 @@ function applySummaryView() {
   if (!view) return false;
 
   router.replace({ query });
-  activeStatus.value = startingStatus(view.status, accountSettings.value);
+  activeStatus.value = view.status || teamStatus.value;
   unreadOnly.value = view.unread;
   if (assigneeTabItems.value.some(({ key }) => key === view.tab)) {
     activeAssigneeTab.value = view.tab;
@@ -1161,6 +1171,25 @@ watch(
     if (!summary || !applySummaryView()) return;
     store.dispatch('setChatStatusFilter', activeStatus.value);
     resetAndFetchData();
+  }
+);
+
+// Before the watchers that fetch. "Não atendidas" has a start of its own, and the statuses
+// of a card (open and pending) have no name in the menu, so they stay in the list it opened.
+watch(
+  () => [
+    props.conversationInbox,
+    props.teamId,
+    props.label,
+    props.conversationType,
+    props.foldersId,
+  ],
+  () => {
+    if (!isUnattended.value && activeStatus.value !== ACTIVE_STATUS_FILTER) {
+      return;
+    }
+    setFiltersFromUISettings();
+    store.dispatch('setChatStatusFilter', activeStatus.value);
   }
 );
 
