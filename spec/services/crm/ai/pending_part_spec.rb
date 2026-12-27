@@ -5,6 +5,8 @@ require 'rails_helper'
 RSpec.describe Crm::Ai::PendingPart do
   include ActiveJob::TestHelper
 
+  include_context 'with CRM AI account key encryption'
+
   let(:account) { create(:account, locale: 'pt_BR') }
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:inbox) { create(:inbox, account: account) }
@@ -15,8 +17,7 @@ RSpec.describe Crm::Ai::PendingPart do
 
   before do
     allow(Crm::Ai::Client).to receive_messages(new: client, account_blocked_reason: nil)
-    create(:crm_ai_setting, :active, account: account, self_learning_enabled: true)
-      .update_columns(agentless_provider: 'openai', agentless_model: 'gpt-6-luna') # rubocop:disable Rails/SkipsModelValidations
+    create(:crm_ai_setting, :active, :with_api_key, account: account, self_learning_enabled: true)
   end
 
   def learned
@@ -320,6 +321,7 @@ RSpec.describe Crm::Ai::PendingPart do
 
     it 'lets go of what is queued when the provider refuses the key or the job breaks' do
       conversations(2)
+      CrmAiProviderKey.sole.refused!('unauthorized')
       answers(Crm::Ai::Result.failure('unauthorized', usage: nil, refused: true))
       read_all(ask(only: 'learn'))
       expect(calls.size).to eq(1)

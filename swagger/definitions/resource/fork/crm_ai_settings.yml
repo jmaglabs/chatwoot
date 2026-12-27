@@ -30,7 +30,7 @@ properties:
         example: false
       ai_chain:
         type: array
-        description: IA principal da conta (a primeira) e as reservas, na ordem em que assumem quando a anterior falha
+        description: IA principal da conta (a primeira) e as reservas, na ordem em que assumem quando a anterior falha. É a IA da Equipe de IA e das funções sem agente, como sugestão e resumo
         items:
           type: object
           properties:
@@ -46,18 +46,6 @@ properties:
               type: string
               description: Modelo de IA
               example: gpt-6-luna
-      agentless_provider:
-        type:
-          - string
-          - 'null'
-        description: Provedor usado nas funções sem agente. `account` é a IA principal da conta
-        example: openai
-      agentless_model:
-        type:
-          - string
-          - 'null'
-        description: Modelo usado nas funções sem agente
-        example: gpt-6-luna
       encryption_available:
         type: boolean
         description: Se o servidor consegue guardar as chaves com criptografia
@@ -156,7 +144,7 @@ properties:
     properties:
       ready:
         type: boolean
-        description: Se a IA principal pode ser usada
+        description: Se a IA principal pode ser usada. Sem ela, a Equipe de IA e as funções sem agente ficam paradas
         example: true
       max:
         type: integer
@@ -225,10 +213,6 @@ properties:
       configured:
         type: boolean
         description: Se algum provedor já tem chave
-        example: false
-      agentless_ready:
-        type: boolean
-        description: Se as funções sem agente já podem funcionar
         example: false
       providers:
         type: array
@@ -334,10 +318,6 @@ properties:
                       - string
                       - 'null'
                     description: Quando o provedor recusou a chave
-            agentless:
-              type: boolean
-              description: Se este provedor é o usado nas funções sem agente, como sugestão e resumo
-              example: false
             agents:
               type: array
               description: Agentes de IA que usam este provedor

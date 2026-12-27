@@ -1,6 +1,6 @@
 # AI settings of the account (Configurações > Inteligência artificial) plus this
 # month's usage summary: the optional monthly budget, self-learning and the
-# main AI and its reserves (ai_chain), the provider and model of AI that runs without an agent (agentless_*), what new agents
+# main AI and its reserves (ai_chain, also what the Equipe de IA and AI without an agent use), what new agents
 # start with and the web search of the agents. The keys have their own endpoints
 # (AiProviderKeysController, AiWebSearchKeysController). Administrators change them;
 # the roles with ai_agent_manage read the summary for the AI agent form.
@@ -23,7 +23,7 @@ class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::Bas
     render_summary
   end
 
-  # Every agent, router and AI without an agent on the main AI of the account.
+  # Every agent and router on the main AI of the account.
   def use_account_ai
     return render_could_not_create_error(CrmAiSetting.error_text(:account_ai_missing)) unless Crm::Ai::Readiness.new(Current.account).main?
 
@@ -46,7 +46,7 @@ class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::Bas
   end
 
   def setting_params
-    @setting_params ||= params.require(:crm_ai_setting).permit(:enabled, :self_learning_enabled, :agentless_provider, :agentless_model,
+    @setting_params ||= params.require(:crm_ai_setting).permit(:enabled, :self_learning_enabled,
                                                                :monthly_budget_cents, :alert_threshold_percent,
                                                                { ai_chain: %i[provider key_id model] },
                                                                *CrmAiSetting::AGENT_DEFAULT_ATTRIBUTES, *CrmAiSetting::WEB_SEARCH_ATTRIBUTES)

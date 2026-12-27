@@ -32,7 +32,7 @@
     "EXAMPLE_3": "Summary of yesterday with the next step",
     "EXAMPLE_QUALIFIER": "Qualify the leads of the last search",
     "EXAMPLE_PROSPECTOR": "Find 20 dental clinics in Niterói with website and phone",
-    "AI_NOT_READY": "The AI of the account has no key yet: the Analyst answers with the main numbers only.",
+    "AI_NOT_READY": "The main AI of the account is missing: choose it in AI settings › General. Until then the Analyst answers with the main numbers only.",
     "NOTE_HINT": "Inside a conversation, write {'@'}IA in a private note (e.g. {'@'}IA summarize and suggest the next step). The answer comes as another note, for the team only.",
     "NO_AGENTS": "Your role does not allow you to use any AI team agent yet. Ask an administrator if you need it.",
     "ANSWER_LIMITED": "Answer without the AI analysis",
@@ -128,7 +128,7 @@
       },
       "SAVE": "Save",
       "SAVED": "Agent saved.",
-      "COST": "Answers use the AI provider chosen in AI settings › AI team and count in the monthly AI usage limit.",
+      "COST": "Answers use the main AI and the reserves of AI settings › General and count in the monthly AI usage limit.",
       "AUDITOR_SETUP": "Criteria and schedule",
       "INSTRUCTIONS": "Custom instructions",
       "INSTRUCTIONS_HELP": "You can edit them: they add to the fixed rules of the agent. They do not change the limits, the Block list or the human approval. Each saved version stays in the Activity log.",
@@ -288,7 +288,7 @@
       "BLOCKED": {
         "BUDGET": "The monthly AI limit ran out. Raise it in AI usage and audit or wait for next month.",
         "DISABLED": "The CRM AI is paused.",
-        "PROVIDER": "The AI API key is missing. Set it in AI settings.",
+        "PROVIDER": "The main AI of the account is missing. Choose it in AI settings › General.",
         "OTHER": "The account AI cannot be used right now."
       },
       "CONFIRM": "Analyze for about {amount}?",

@@ -603,6 +603,11 @@ pt_BR:
         added: '%{user_name} definiu a prioridade para %{new_priority}'
         updated: '%{user_name} mudou a prioridade de %{old_priority} para %{new_priority}'
         removed: '%{user_name} removeu a prioridade'
+        levels:
+          urgent: 'urgente'
+          high: 'alta'
+          medium: 'média'
+          low: 'baixa'
       assignee:
         self_assigned: '%{user_name} atribuiu a si mesmo essa conversa'
         idle_takeover: '%{user_name} assumiu a conversa de %{previous_name}: o cliente estava sem resposta havia %{minutes} min'
@@ -1179,7 +1184,7 @@ pt_BR:
         ai: '- Agentes de IA: %{turns} respostas, %{handoffs} conversas passadas para pessoas'
         why:
           disabled: 'A IA da conta está desligada, então estes são os números sem análise escrita.'
-          provider_missing: 'Ainda não há chave de IA configurada (Configurações > Agentes de IA), então estes são os números sem análise escrita.'
+          provider_missing: 'A conta ainda não tem IA principal (Configurações da IA > Geral), então estes são os números sem análise escrita.'
           over_budget: 'O limite mensal de IA da conta foi atingido, então estes são os números sem análise escrita.'
           failed: 'A IA não respondeu desta vez, então estes são os números sem análise escrita. Tente de novo daqui a pouco.'
     note:
@@ -1187,7 +1192,7 @@ pt_BR:
       header: '🤖 **Equipe de IA** (pedido de %{name}, só a equipe vê esta nota)'
       blocked:
         disabled: 'A IA da conta está desligada, então não consigo responder aqui.'
-        provider_missing: 'Ainda não há chave de IA configurada (Configurações > Agentes de IA), então não consigo responder aqui.'
+        provider_missing: 'A conta ainda não tem IA principal (Configurações da IA > Geral), então não consigo responder aqui.'
         over_budget: 'O limite mensal de IA da conta foi atingido, então não consigo responder aqui.'
         failed: 'A IA não respondeu desta vez. Tente de novo daqui a pouco.'
     qualifier:
@@ -1247,7 +1252,7 @@ pt_BR:
         sent: 'Aprovado: os primeiros contatos foram para a fila de envio.'
         not_sent: 'Recusado: nada foi enviado.'
       blocked:
-        provider_missing: 'Para qualificar leads preciso da IA da conta: configure uma chave em Configurações > Agentes de IA.'
+        provider_missing: 'Para qualificar leads preciso da IA da conta: escolha a IA principal em Configurações da IA > Geral.'
         disabled: 'A IA da conta está desligada, então não consigo qualificar leads agora.'
         over_budget: 'O limite mensal de IA da conta foi atingido, então não consigo qualificar leads agora. Um administrador pode aumentá-lo em Configurações > Agentes de IA.'
         failed: 'A IA não respondeu desta vez. Tente de novo daqui a pouco.'
@@ -1512,7 +1517,7 @@ pt_BR:
           outdated: 'Alguém mudou este agente depois da proposta. Nada foi mudado: peça uma nova proposta.'
           invalid: 'A proposta não vale mais (%{errors}). Nada foi mudado: peça uma nova proposta.'
       blocked:
-        provider_missing: 'Para montar agentes preciso da IA da conta: configure uma chave em Configurações > Agentes de IA.'
+        provider_missing: 'Para montar agentes preciso da IA da conta: escolha a IA principal em Configurações da IA > Geral.'
         disabled: 'A IA da conta está desligada, então não consigo montar agentes agora.'
         over_budget: 'O limite mensal de IA da conta foi atingido, então não consigo montar agentes agora. Um administrador pode aumentá-lo em Configurações > Agentes de IA.'
         failed: 'A IA não respondeu desta vez. Tente de novo daqui a pouco.'
@@ -1692,7 +1697,7 @@ pt_BR:
       model_invalid: 'Informe o identificador do modelo sem espaços.'
       api_key_invalid: 'Cole a API key inteira, sem espaços (de 12 a 500 caracteres).'
       api_key_blank: 'Cole a API key do provedor.'
-      provider_blank: 'Escolha o provedor das funções sem agente.'
+      provider_blank: 'Escolha o provedor.'
       provider_without_key: 'Cadastre a key deste provedor antes de escolher ele.'
       account_ai_missing: 'Escolha primeiro a IA principal da conta.'
       key_name_long: 'O nome da chave pode ter até 60 caracteres.'
@@ -1702,7 +1707,7 @@ pt_BR:
       ai_chain_repeated: 'A mesma chave com o mesmo modelo aparece duas vezes na lista.'
       ai_chain_key_gone: 'Uma das chaves da lista foi removida. Atualize a página e escolha de novo.'
       ai_chain_model_blank: 'Escolha o modelo de cada IA da lista.'
-      model_blank: 'Escolha o modelo das funções sem agente.'
+      model_blank: 'Escolha o modelo.'
       model_of_other_provider: 'Este modelo é de outro provedor. Escolha um modelo do provedor selecionado.'
       encryption_unavailable: 'Este servidor ainda não consegue guardar API keys: falta configurar a criptografia. Peça a quem cuida do servidor para definir as variáveis ACTIVE_RECORD_ENCRYPTION.'
       api_base_url_invalid: 'Informe o endereço completo, como https://api.exemplo.com/v1.'

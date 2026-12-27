@@ -1,4 +1,4 @@
-# Checks a provider and model chosen for an AI agent or for AI without an agent:
+# Checks a provider and model chosen for an AI agent, a router or the list of the main AI:
 # both are required, the account must have a key of that provider, and the model
 # must not belong to another one (it would fail on every reply). A key with its
 # own API address may serve any model, so there only the format is checked. An

@@ -4,11 +4,9 @@ json.settings do
   json.monthly_budget_cents @setting.monthly_budget_cents
   json.alert_threshold_percent @setting.alert_threshold_percent
   json.self_learning_enabled @setting.self_learning_enabled
-  # The main AI (first) and its reserves, in order: [{ provider, key_id, model }].
+  # The main AI (first) and its reserves, in order: [{ provider, key_id, model }]. The Equipe de IA and
+  # AI that runs without an agent always use it.
   json.ai_chain @setting.ai_chain
-  # AI that runs without an agent; null = off, "account" = the main AI. AI agents never use it.
-  json.agentless_provider @setting.agentless_provider
-  json.agentless_model @setting.agentless_model
   # What a new agent starts with, and the language and tone of every agent (null = the customer's language, polite).
   json.default_agent_provider @setting.default_agent_provider
   json.default_agent_model @setting.default_agent_model
@@ -47,7 +45,7 @@ json.usage do
 end
 
 # Why no AI of the account can run right now (disabled, provider_missing,
-# over_budget) or null when an agent or AI without an agent can. Screens use it to warn before relying on AI.
+# over_budget) or null when the main AI or an agent can. Screens use it to warn before relying on AI.
 json.blocked_reason @blocked_reason&.to_s
 
 # Who uses the main AI of the account and who has an AI of its own.
@@ -75,7 +73,6 @@ end
 # voice_agents: the agents that speak with its voices; media_agents: the agents that create images and videos.
 json.provider_status do
   json.configured @ready_providers.any?
-  json.agentless_ready @readiness.choice_ready?(@setting.agentless_provider, @setting.agentless_model)
   json.providers Crm::Ai::AccountProvider::PROVIDERS do |slug|
     openrouter = slug == Crm::Ai::AccountProvider::OPENROUTER
     keys = (openrouter ? @keys_by_service : @provider_keys).fetch(slug, [])
@@ -103,7 +100,6 @@ json.provider_status do
       json.last_error_code saved.last_error_code
       json.last_error_at saved.last_error_at&.iso8601
     end
-    json.agentless @setting.agentless_provider == slug
     json.agents @agents_by_provider.fetch(slug, []) do |agent|
       json.id agent.id
       json.name agent.name

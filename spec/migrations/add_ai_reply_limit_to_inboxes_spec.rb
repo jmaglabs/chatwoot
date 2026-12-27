@@ -9,6 +9,12 @@ RSpec.describe AddAiReplyLimitToInboxes do
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
 
+  # The rollback brings the old table back: the queries prepared here would fail in the specs that run after.
+  after do
+    Inbox.reset_column_information
+    ActiveRecord::Base.connection.clear_cache!
+  end
+
   def link(limit, **attributes)
     create(:crm_ai_agent, account: account, max_replies_per_conversation: limit, **attributes).tap do |agent|
       agent.crm_ai_agent_inboxes.create!(inbox: inbox)

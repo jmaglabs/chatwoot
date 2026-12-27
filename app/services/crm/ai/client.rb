@@ -8,7 +8,7 @@
 # A user message may carry images: [Crm::Ai::Photo], sent with its text.
 #
 # The provider and model are the ones of the AI agent: agent:, else the agent that
-# answers in the conversation. Without one, the choice in "Funções sem agente"
+# answers in the conversation. Without one, the main AI of the account
 # (see Crm::Ai::AccountProvider.resolve). A screen that picks its own provider
 # and model (the Configuração inicial assistant) passes provider: (a
 # Crm::Ai::AccountProvider); the account key, the switch and the budget still apply.
@@ -43,7 +43,7 @@ class Crm::Ai::Client
 
   attr_reader :account, :feature
 
-  # Why no AI of the account can run now, or nil when an agent or AI without an agent
+  # Why no AI of the account can run now, or nil when the main AI or an agent
   # can. For screens and jobs that are not about one conversation.
   def self.account_blocked_reason(account, provider_ready: Crm::Ai::AccountProvider.any_ready?(account))
     new(account: account, feature: 'agent').reason_with(provider_ready)

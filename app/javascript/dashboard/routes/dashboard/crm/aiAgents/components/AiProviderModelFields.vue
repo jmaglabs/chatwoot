@@ -9,7 +9,7 @@ import {
   providerReady,
 } from '../../../settings/crmAi/helpers';
 
-// Provider and model of one AI agent, or of the AI that runs without an agent.
+// Provider and model of one AI agent, or of one item of the main AI list.
 // "IA principal da conta" (choiceProviders) has no model of its own: it follows
 // the list of Configurações da IA. Besides it, only providers with a key are
 // offered. A saved provider whose key was removed stays on screen, marked, and

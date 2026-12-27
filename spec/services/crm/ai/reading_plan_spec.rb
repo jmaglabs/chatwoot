@@ -3,13 +3,14 @@ require 'rails_helper'
 RSpec.describe Crm::Ai::ReadingPlan do
   include ActiveJob::TestHelper
 
+  include_context 'with CRM AI account key encryption'
+
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
   let(:choice) { Crm::Ai::AccountProvider.new(account, provider: 'openai', model: 'gpt-6-luna') }
 
   before do
-    create(:crm_ai_setting, :active, account: account, self_learning_enabled: true)
-      .update_columns(agentless_provider: 'openai', agentless_model: 'gpt-6-luna') # rubocop:disable Rails/SkipsModelValidations
+    create(:crm_ai_setting, :active, :with_api_key, account: account, self_learning_enabled: true)
   end
 
   def talk(days, **)

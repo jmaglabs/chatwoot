@@ -1,6 +1,6 @@
 # Captain tasks with the account's own AI settings (Configurações > Inteligência
 # artificial). The provider and model are the ones of the AI agent of the conversation or, without
-# one, the choice in "Funções sem agente"; when it fails, the reserves of the account answer
+# one, the main AI of the account; when it fails, the reserves of the account answer
 # (Crm::Ai::AccountChain). There is no instance-wide key. The account key never leaves
 # Crm::Ai::AccountProvider: only the source (:account) is kept here.
 module Captain::AccountLlmCredential

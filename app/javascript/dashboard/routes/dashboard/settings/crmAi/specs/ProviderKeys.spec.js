@@ -43,7 +43,6 @@ const providerWith = (keys, overrides = {}) => ({
   key_present: keys.length > 0,
   key_hint: keys[0]?.key_hint ?? null,
   enabled: true,
-  agentless: false,
   agents: [{ id: 5, name: 'Vendas' }],
   keys,
   ...overrides,
@@ -186,7 +185,7 @@ describe('Integrações > several keys of an AI provider', () => {
       all(wrapper, 'ai-provider-used-by').map(item => item.text())
     ).toEqual([
       'CRM_AI.PROVIDER.USED_BY | CRM_AI.KEYS.RESERVE | 1',
-      'CRM_AI.PROVIDER.USED_BY | Vendas, CRM_AI.KEYS.MAIN_OF | Suporte',
+      'CRM_AI.PROVIDER.USED_BY | Vendas, CRM_AI.KEYS.MAIN_OF | Suporte, CRM_AI.AGENTLESS.NAME',
       'CRM_AI.PROVIDER.NOT_USED',
     ]);
   });

@@ -67,7 +67,7 @@ crm_ai_settings:
                     example: false
                   ai_chain:
                     type: array
-                    description: 'IA principal da conta (a primeira) e as reservas, na ordem em que assumem quando a anterior falha. Substitui a lista inteira'
+                    description: 'IA principal da conta (a primeira) e as reservas, na ordem em que assumem quando a anterior falha. É a IA da Equipe de IA e das funções sem agente. Substitui a lista inteira'
                     items:
                       type: object
                       required:
@@ -87,14 +87,6 @@ crm_ai_settings:
                           type: string
                           description: Modelo de IA
                           example: gpt-5-mini
-                  agentless_provider:
-                    type: string
-                    description: Serviço usado quando não há agente. `account` usa a IA principal da conta
-                    example: openai
-                  agentless_model:
-                    type: string
-                    description: Modelo usado quando não há agente
-                    example: gpt-5-mini
                   monthly_budget_cents:
                     type:
                       - integer

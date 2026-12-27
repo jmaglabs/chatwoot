@@ -16,7 +16,7 @@ import { choiceProviders } from './helpers';
 // general = the main AI of the account with its reserves, and whether each
 // provider has a key (the keys are kept in Integrações, which this tab links to); agents = what new agents
 // start with (they can change it) and the language and tone of every agent;
-// team = the AI of the Equipe de IA and of the features without an agent;
+// team = that the Equipe de IA and the features without an agent follow the main AI;
 // web = the web search with its services; voice = the voices of the audio
 // replies.
 const props = defineProps({
@@ -162,8 +162,7 @@ onMounted(load);
       <AgentlessAi
         v-if="showsTab('team')"
         :settings="settings"
-        :providers="providersToChoose"
-        @updated="applySettings"
+        :providers="providerStatus.providers"
       />
       <WebSearchSettings
         v-if="showsTab('web')"

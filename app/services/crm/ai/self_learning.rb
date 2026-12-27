@@ -21,7 +21,7 @@
 # Calls go through Crm::Ai::Client (feature 'self_learning'), so the AI switch, budget and
 # provider checks apply; a blocked call stops the run and the next one
 # continues from the same conversation. Each conversation uses the provider of
-# its AI agent, or "Funções sem agente": one without a key is skipped.
+# its AI agent, or the main AI of the account: one without a key is skipped.
 # A conversation read is remembered (CrmAiLearningRead) and not read again until it changes.
 # Imported conversations (InboxHistoryImport) count: their replies may have no sender.
 #

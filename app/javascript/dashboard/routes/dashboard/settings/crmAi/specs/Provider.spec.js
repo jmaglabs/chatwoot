@@ -11,6 +11,12 @@ vi.mock('vue-i18n', () => ({
     locale: { value: 'pt_BR' },
   }),
 }));
+vi.mock('vue-router', () => ({
+  useRoute: () => ({
+    path: '/app/accounts/2/settings/ai',
+    query: { tab: 'team' },
+  }),
+}));
 vi.mock('dashboard/composables', () => ({ useAlert: alert }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
@@ -36,7 +42,6 @@ const withoutKey = (id, models) => ({
   key_hint: null,
   key_updated_at: null,
   api_base_url: null,
-  agentless: false,
   agents: [],
 });
 const OPENAI = withoutKey('openai', ['gpt-6-luna', 'gpt-6-sol']);
@@ -55,8 +60,7 @@ const response = (providers = [OPENAI, ANTHROPIC, GEMINI], settings = {}) => ({
     settings: {
       id: 1,
       enabled: true,
-      agentless_provider: null,
-      agentless_model: null,
+      ai_chain: [],
       encryption_available: true,
       ...settings,
     },
@@ -82,10 +86,6 @@ const mountPage = async (reply, tab) => {
 const get = (wrapper, testId) => wrapper.get(`[data-testid="${testId}"]`);
 const has = (wrapper, testId) =>
   wrapper.find(`[data-testid="${testId}"]`).exists();
-const submit = async (wrapper, testId = 'ai-provider-form') => {
-  await get(wrapper, testId).trigger('submit');
-  await flushPromises();
-};
 const click = async (wrapper, testId) => {
   await get(wrapper, testId).trigger('click');
   await flushPromises();
@@ -192,12 +192,8 @@ describe('AI settings keys', () => {
         response([withKey(OPENAI), withKey(ANTHROPIC)])
       );
 
-      await wrapper.setProps({ tab: 'team' });
-      expect(
-        get(wrapper, 'ai-agentless-provider')
-          .findAll('option')
-          .map(option => option.element.value)
-      ).toEqual(['', 'openai', 'anthropic']);
+      await wrapper.setProps({ tab: 'agents' });
+      expect(get(wrapper, 'ai-agent-defaults').text()).toContain('Anthropic');
       expect(CrmAiAPI.getSettings).toHaveBeenCalledTimes(1);
     });
 
@@ -229,83 +225,70 @@ describe('AI settings keys', () => {
     });
   });
 
-  describe('features without an agent', () => {
-    it('are off, with no fields, while there is no key', async () => {
-      const wrapper = await mountPage(undefined, 'team');
+  describe('Equipe de IA and features without an agent', () => {
+    const MAIN = { provider: 'openai', key_id: 1, model: 'gpt-6-luna' };
+    const RESERVE = {
+      provider: 'openrouter',
+      key_id: 2,
+      model: 'deepseek/modelo-ficticio',
+    };
+    const OPENROUTER = withKey(
+      withoutKey('openrouter', ['deepseek/modelo-ficticio']),
+      { keys: [{ id: 2, enabled: true }] }
+    );
+    const withMain = (chain, openrouter = OPENROUTER) =>
+      response([withKey(OPENAI, { keys: [{ id: 1 }] }), openrouter], {
+        ai_chain: chain,
+      });
 
-      expect(has(wrapper, 'ai-agentless-off')).toBe(true);
-      expect(has(wrapper, 'ai-agentless-provider')).toBe(false);
-      expect(has(wrapper, 'ai-agentless-save')).toBe(false);
+    it('show the main AI and the reserves they follow, with nothing to choose', async () => {
+      const wrapper = await mountPage(withMain([MAIN, RESERVE]), 'team');
+      const section = get(wrapper, 'ai-agentless');
+
+      expect(get(wrapper, 'ai-agentless-main').text()).toBe(
+        'OpenAI · gpt-6-luna'
+      );
+      expect(get(wrapper, 'ai-agentless-reserves').text()).toBe(
+        '1. OpenRouter · deepseek/modelo-ficticio'
+      );
+      expect(section.findAll('select, input, button')).toEqual([]);
+      expect(has(wrapper, 'ai-agentless-stopped')).toBe(false);
     });
 
-    it('save a provider with a key and its model', async () => {
-      const providers = [withKey(OPENAI), ANTHROPIC];
-      CrmAiAPI.updateSettings.mockResolvedValue(
-        response(providers, {
-          agentless_provider: 'openai',
-          agentless_model: 'gpt-6-sol',
-        }),
-        'team'
-      );
-      const wrapper = await mountPage(response(providers), 'team');
+    it('link to the tab Geral, where it is chosen', async () => {
+      const wrapper = await mountPage(withMain([MAIN]), 'team');
 
-      const provider = get(wrapper, 'ai-agentless-provider');
+      expect(get(wrapper, 'ai-agentless-reserves').text()).toBe(
+        'CRM_AI.AGENTLESS.NO_RESERVES'
+      );
       expect(
-        provider.findAll('option').map(option => option.element.value)
-      ).toEqual(['', 'openai']);
-      expect(has(wrapper, 'ai-agentless-model')).toBe(false);
-      await provider.setValue('openai');
-      await submit(wrapper, 'ai-agentless');
-      expect(get(wrapper, 'ai-agentless-error').text()).toBe(
-        'CRM_AI.AGENTLESS.NEED_MODEL'
-      );
-      expect(CrmAiAPI.updateSettings).not.toHaveBeenCalled();
-
-      await get(wrapper, 'ai-agentless-model').setValue('gpt-6-sol');
-      await submit(wrapper, 'ai-agentless');
-
-      expect(CrmAiAPI.updateSettings).toHaveBeenCalledWith({
-        agentless_provider: 'openai',
-        agentless_model: 'gpt-6-sol',
+        wrapper.getComponent('[data-testid="ai-agentless-general"]').props('to')
+      ).toEqual({
+        path: '/app/accounts/2/settings/ai',
+        query: { tab: 'general' },
       });
-      expect(alert).toHaveBeenCalledWith('CRM_AI.AGENTLESS.SAVED');
-      expect(has(wrapper, 'ai-agentless-off')).toBe(false);
     });
 
-    it('can be turned off', async () => {
-      CrmAiAPI.updateSettings.mockResolvedValue(response([withKey(OPENAI)]));
-      const wrapper = await mountPage(
-        response([withKey(OPENAI)], {
-          agentless_provider: 'openai',
-          agentless_model: 'gpt-6-sol',
-        }),
-        'team'
+    it('say they are stopped without a main AI', async () => {
+      const wrapper = await mountPage(withMain([]), 'team');
+
+      expect(get(wrapper, 'ai-agentless-stopped').text()).toBe(
+        'CRM_AI.AGENTLESS.EMPTY'
       );
-
-      await get(wrapper, 'ai-agentless-provider').setValue('');
-      await submit(wrapper, 'ai-agentless');
-
-      expect(CrmAiAPI.updateSettings).toHaveBeenCalledWith({
-        agentless_provider: null,
-        agentless_model: null,
-      });
-      expect(has(wrapper, 'ai-agentless-off')).toBe(true);
+      expect(has(wrapper, 'ai-agentless-main')).toBe(false);
+      expect(has(wrapper, 'ai-agentless-general')).toBe(true);
     });
 
-    it('say they stopped when the key was removed, with no other provider chosen', async () => {
-      const wrapper = await mountPage(
-        response([OPENAI, withKey(ANTHROPIC)], {
-          agentless_provider: 'openai',
-          agentless_model: 'gpt-6-sol',
-        }),
-        'team'
+    it('leave out a key turned off, as the server does', async () => {
+      const off = { ...OPENROUTER, keys: [{ id: 2, enabled: false }] };
+      const wrapper = await mountPage(withMain([RESERVE, MAIN], off), 'team');
+      expect(get(wrapper, 'ai-agentless-main').text()).toBe(
+        'OpenAI · gpt-6-luna'
       );
 
-      expect(get(wrapper, 'ai-agentless-without-key').text()).toBe(
-        'CRM_AI.AGENTLESS.WITHOUT_KEY | OpenAI'
-      );
-      expect(get(wrapper, 'ai-agentless-provider').element.value).toBe(
-        'openai'
+      const stopped = await mountPage(withMain([RESERVE], off), 'team');
+      expect(get(stopped, 'ai-agentless-stopped').text()).toBe(
+        'CRM_AI.AGENTLESS.OFF'
       );
     });
   });

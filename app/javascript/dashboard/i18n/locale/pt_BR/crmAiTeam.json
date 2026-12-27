@@ -32,7 +32,7 @@
     "EXAMPLE_3": "Resumo de ontem com o próximo passo",
     "EXAMPLE_QUALIFIER": "Qualifique os leads da última busca",
     "EXAMPLE_PROSPECTOR": "Ache 20 clínicas odontológicas em Niterói com site e telefone",
-    "AI_NOT_READY": "A IA da conta ainda não tem chave configurada: o Analista responde só com os números principais.",
+    "AI_NOT_READY": "Falta a IA principal da conta: escolha em Configurações da IA › Geral. Até lá, o Analista responde só com os números principais.",
     "NOTE_HINT": "Dentro de uma conversa, escreva {'@'}IA numa nota privada (ex.: {'@'}IA resume e sugere o próximo passo). A resposta chega como outra nota, só para a equipe.",
     "NO_AGENTS": "Sua função ainda não permite usar nenhum agente da Equipe de IA. Peça a um administrador, se precisar.",
     "ANSWER_LIMITED": "Resposta sem análise da IA",
@@ -128,7 +128,7 @@
       },
       "SAVE": "Salvar",
       "SAVED": "Agente salvo.",
-      "COST": "As respostas usam o provedor de IA escolhido em Configurações da IA › Equipe de IA e contam no limite mensal de uso da IA.",
+      "COST": "As respostas usam a IA principal e as reservas de Configurações da IA › Geral e contam no limite mensal de uso da IA.",
       "AUDITOR_SETUP": "Critérios e horário",
       "INSTRUCTIONS": "Instruções personalizadas",
       "INSTRUCTIONS_HELP": "Você pode editar: somam às regras fixas do agente. Não mudam os limites, a Lista de bloqueio nem a aprovação humana. Cada versão salva fica no Registro de atividades.",
@@ -288,7 +288,7 @@
       "BLOCKED": {
         "BUDGET": "O limite mensal de IA acabou. Aumente em Uso e auditoria da IA ou espere o próximo mês.",
         "DISABLED": "A IA do CRM está pausada.",
-        "PROVIDER": "Falta a API key da IA. Configure em Configurações da IA.",
+        "PROVIDER": "Falta a IA principal da conta. Escolha em Configurações da IA › Geral.",
         "OTHER": "A IA da conta não pode ser usada agora."
       },
       "CONFIRM": "Analisar por cerca de {amount}?",
