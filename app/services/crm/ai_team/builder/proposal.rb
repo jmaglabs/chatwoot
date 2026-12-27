@@ -14,6 +14,7 @@ class Crm::AiTeam::Builder::Proposal
   REQUIRED = %w[name provider model].freeze
   CLEANERS = { 'capabilities' => :clean_capabilities, 'provider' => :clean_provider, 'model' => :clean_model,
                'schedule' => :clean_schedule, 'handoff_team_id' => :clean_team }.freeze
+  ACCOUNT_AI = Crm::Ai::AccountProvider::ACCOUNT
   ALL_KNOWLEDGE = { 'knowledge_scope' => 'all', 'knowledge_item_ids' => [], 'knowledge_file_ids' => [] }.freeze
 
   attr_reader :config, :dropped, :errors
@@ -89,6 +90,8 @@ class Crm::AiTeam::Builder::Proposal
 
   def clean_provider(value)
     provider = value.to_s.downcase
+    return provider if provider == ACCOUNT_AI && @context.account_ai?
+
     @context.ready_providers.include?(provider) ? provider : :drop
   end
 
@@ -137,16 +140,20 @@ class Crm::AiTeam::Builder::Proposal
                     .order(:id).ids
   end
 
-  # A new agent needs a provider with a key and a model of it.
+  # A new agent uses the main AI of the account, else a provider with a key and a model of it.
   def fill_provider
     provider = @config['provider'] || preferred_provider
     @config['provider'] = provider
+    return @config['model'] = nil if provider == ACCOUNT_AI
+
     model = @config['model']
     owner = model && Crm::Ai::Pricing.provider_of(model)
     @config['model'] = Crm::Ai::AccountProvider.default_model_for(provider) if model.nil? || (owner.present? && owner != provider)
   end
 
   def preferred_provider
+    return ACCOUNT_AI if @context.account_ai?
+
     agentless = Crm::Ai::AccountProvider.without_agent(@account).provider
     @context.ready_providers.include?(agentless) ? agentless : @context.ready_providers.first
   end

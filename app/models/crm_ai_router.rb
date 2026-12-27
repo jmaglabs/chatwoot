@@ -65,7 +65,8 @@ class CrmAiRouter < ApplicationRecord
   def normalize_texts
     self.name = name.to_s.strip
     self.provider = provider.to_s.strip.downcase.presence
-    self.model = model.to_s.strip.presence
+    # "IA principal da conta" has no model of its own.
+    self.model = provider == Crm::Ai::AccountProvider::ACCOUNT ? nil : model.to_s.strip.presence
     self.switch_message = switch_message.to_s.strip.presence
   end
 

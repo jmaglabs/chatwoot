@@ -58,7 +58,7 @@ module Mcp::AiAgents::ToolDefinitions
   DRAFTS = [
     tool('create_ai_agent',
          'Creates an agent, always turned off and without inboxes. An administrator links the inboxes and turns it on in Chatwoot.',
-         schema(CONFIG, %w[name provider model])),
+         schema(CONFIG, %w[name provider])),
     tool('save_ai_agent_draft',
          'Saves changes in the draft of an agent. Send only the fields to change; the others stay as they are in the draft, or as ' \
          'published when there is no draft. Refused when somebody changed the agent after you read it.',

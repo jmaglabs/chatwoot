@@ -5,52 +5,63 @@ import { useAlert } from 'dashboard/composables';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import Input from 'dashboard/components-next/input/Input.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
-import { aiErrorLabel, localeTag, providerName } from './helpers';
+import { aiErrorLabel } from './helpers';
+import { useAccountKey } from './useAccountKey';
 
-// The account's key of one AI provider. The key is write-only: once saved only
-// its last characters come back. Removing it stops whoever uses this provider,
-// so the confirmation names them; nothing moves to another provider.
+// One key of the account of an AI provider, which can have several
+// (ProviderKeys.vue). The key is write-only: once saved only its last characters
+// come back. The confirmation to remove it names who uses it and says whether
+// they stop or go on with another key.
 const props = defineProps({
   // One item of provider_status.providers of the CRM AI settings endpoint.
   provider: { type: Object, required: true },
+  // One of provider.keys, when it has several (useAccountKey).
+  // eslint-disable-next-line vue/no-unused-properties -- read by useAccountKey
+  savedKey: { type: Object, default: null },
+  // The form of one more key of a provider that has one.
+  isNew: { type: Boolean, default: false },
+  // The main AI of the account: { chain, usedBy, ready }.
+  accountAi: { type: Object, default: null },
   encryptionMissing: { type: Boolean, default: false },
 });
-const emit = defineEmits(['updated']);
-const { t, locale } = useI18n();
+const emit = defineEmits(['updated', 'cancel']);
+const { t } = useI18n();
 
-const isEditing = ref(false);
+const isEditing = ref(props.isNew);
 const isConfirmingRemove = ref(false);
 const isSaving = ref(false);
 const isTesting = ref(false);
 const isRemoving = ref(false);
 const saveError = ref('');
 const testResult = ref(null);
-const form = reactive({ apiKey: '', baseUrl: '' });
+const form = reactive({ apiKey: '', baseUrl: '', name: '' });
 
-const name = computed(() => providerName(props.provider.id));
-const hasKey = computed(() => Boolean(props.provider.key_present));
-
-const usedBy = computed(() => {
+const choosers = computed(() => {
   const names = (props.provider.agents || []).map(agent => agent.name);
   if (props.provider.agentless) names.push(t('CRM_AI.AGENTLESS.TITLE'));
-  return names.join(', ');
+  return names;
 });
-
-const keyDate = computed(() => {
-  const date = new Date(props.provider.key_updated_at || NaN);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat(localeTag(locale.value), {
-    dateStyle: 'short',
-  }).format(date);
-});
+const {
+  chainUses,
+  hasKey,
+  isCovered,
+  keyDate,
+  keyId,
+  name,
+  refusedText,
+  shown,
+  title,
+  usedBy,
+} = useAccountKey(props, choosers);
 
 const addressChanged = computed(
-  () => form.baseUrl.trim() !== (props.provider.api_base_url || '')
+  () => form.baseUrl.trim() !== (shown.value.api_base_url || '')
 );
 
 const startEditing = () => {
   form.apiKey = '';
-  form.baseUrl = props.provider.api_base_url || '';
+  form.baseUrl = shown.value.api_base_url || '';
+  form.name = shown.value.name || '';
   saveError.value = '';
   testResult.value = null;
   isEditing.value = true;
@@ -62,7 +73,18 @@ const stopEditing = () => {
   saveError.value = '';
   testResult.value = null;
   isEditing.value = false;
+  if (props.isNew) emit('cancel');
 };
+
+const removeText = computed(() => {
+  if (!usedBy.value) {
+    return t('CRM_AI.PROVIDER.CONFIRM_REMOVE', { provider: name.value });
+  }
+  const values = { provider: name.value, names: usedBy.value };
+  return isCovered.value
+    ? t('CRM_AI.KEYS.CONFIRM_REMOVE_COVERED', values)
+    : t('CRM_AI.PROVIDER.CONFIRM_REMOVE_USED', values);
+});
 
 const save = async () => {
   if (isSaving.value) return;
@@ -74,10 +96,14 @@ const save = async () => {
   }
   isSaving.value = true;
   try {
-    const { data } = await CrmAiAPI.saveKey(props.provider.id, {
+    const values = {
+      name: form.name.trim() || null,
       api_base_url: form.baseUrl.trim() || null,
       ...(apiKey && { api_key: apiKey }),
-    });
+    };
+    const { data } = props.isNew
+      ? await CrmAiAPI.createKey({ provider: props.provider.id, ...values })
+      : await CrmAiAPI.saveKey(keyId.value, values);
     stopEditing();
     useAlert(t('CRM_AI.PROVIDER.SAVED'));
     emit('updated', data);
@@ -93,7 +119,7 @@ const testConnection = async () => {
   isTesting.value = true;
   testResult.value = null;
   try {
-    const { data } = await CrmAiAPI.testConnection(props.provider.id);
+    const { data } = await CrmAiAPI.testConnection(keyId.value);
     testResult.value = data?.ok
       ? { ok: true, text: t('CRM_AI.PROVIDER.TEST_OK') }
       : {
@@ -113,7 +139,7 @@ const removeKey = async () => {
   if (isRemoving.value) return;
   isRemoving.value = true;
   try {
-    const { data } = await CrmAiAPI.removeKey(props.provider.id);
+    const { data } = await CrmAiAPI.removeKey(keyId.value);
     isConfirmingRemove.value = false;
     testResult.value = null;
     useAlert(t('CRM_AI.PROVIDER.REMOVED'));
@@ -132,8 +158,8 @@ const removeKey = async () => {
     :data-testid="`ai-provider-${provider.id}`"
   >
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <h4 class="text-heading-3 text-n-slate-12 mb-0 break-words">
-        {{ name }}
+      <h4 class="text-heading-3 text-n-slate-12 mb-0 min-w-0 break-words">
+        {{ isNew ? t('CRM_AI.KEYS.ANOTHER', { provider: name }) : title }}
       </h4>
       <NextButton
         v-if="!hasKey && !isEditing"
@@ -153,7 +179,11 @@ const removeKey = async () => {
       class="rounded-xl bg-n-amber-3 text-n-amber-11 px-4 py-3 text-body-main mb-0 break-words"
       data-testid="ai-provider-stopped"
     >
-      {{ t('CRM_AI.PROVIDER.WITHOUT_KEY_USED', { names: usedBy }) }}
+      {{
+        accountAi?.ready
+          ? t('CRM_AI.KEYS.WITHOUT_KEY_MAIN', { names: usedBy })
+          : t('CRM_AI.PROVIDER.WITHOUT_KEY_USED', { names: usedBy })
+      }}
     </p>
 
     <div
@@ -162,17 +192,17 @@ const removeKey = async () => {
       data-testid="ai-provider-saved-key"
     >
       <span class="text-body-main text-n-slate-12 break-words">
-        {{ t('CRM_AI.PROVIDER.SAVED_KEY', { hint: provider.key_hint }) }}
+        {{ t('CRM_AI.PROVIDER.SAVED_KEY', { hint: shown.key_hint }) }}
       </span>
       <span v-if="keyDate" class="text-label-small text-n-slate-11 break-words">
         {{ t('CRM_AI.PROVIDER.SAVED_KEY_DATE', { date: keyDate }) }}
       </span>
       <span
-        v-if="provider.api_base_url"
+        v-if="shown.api_base_url"
         class="text-label-small text-n-slate-11 break-all"
         data-testid="ai-provider-address"
       >
-        {{ t('CRM_AI.PROVIDER.ADDRESS', { url: provider.api_base_url }) }}
+        {{ t('CRM_AI.PROVIDER.ADDRESS', { url: shown.api_base_url }) }}
       </span>
       <span
         class="text-label-small text-n-slate-11 break-words"
@@ -185,6 +215,15 @@ const removeKey = async () => {
         }}
       </span>
     </div>
+
+    <p
+      v-if="hasKey && refusedText && !testResult?.ok"
+      role="status"
+      class="rounded-xl bg-n-amber-3 text-n-amber-11 px-4 py-3 text-body-main mb-0 break-words"
+      data-testid="ai-provider-refused"
+    >
+      {{ refusedText }}
+    </p>
 
     <form
       v-if="isEditing"
@@ -234,6 +273,20 @@ const removeKey = async () => {
           {{ t('CRM_AI.PROVIDER.ADDRESS_CHANGED', { names: usedBy }) }}
         </p>
       </div>
+      <div class="flex flex-col gap-1 min-w-0">
+        <Input
+          v-model="form.name"
+          type="text"
+          autocomplete="off"
+          maxlength="60"
+          data-testid="ai-provider-name"
+          :label="t('CRM_AI.KEYS.NAME')"
+          :placeholder="t('CRM_AI.KEYS.NAME_PLACEHOLDER')"
+        />
+        <p class="text-label-small text-n-slate-11 mb-0 break-words">
+          {{ t('CRM_AI.KEYS.NAME_HELP') }}
+        </p>
+      </div>
       <p
         v-if="saveError"
         role="alert"
@@ -269,14 +322,14 @@ const removeKey = async () => {
       data-testid="ai-provider-confirm-remove"
     >
       <p class="text-body-main text-n-slate-12 mb-0 break-words">
-        {{
-          usedBy
-            ? t('CRM_AI.PROVIDER.CONFIRM_REMOVE_USED', {
-                provider: name,
-                names: usedBy,
-              })
-            : t('CRM_AI.PROVIDER.CONFIRM_REMOVE', { provider: name })
-        }}
+        {{ removeText }}
+      </p>
+      <p
+        v-if="chainUses.length"
+        class="text-body-main text-n-slate-12 mb-0 break-words"
+        data-testid="ai-provider-leaves-list"
+      >
+        {{ t('CRM_AI.KEYS.LEAVES_LIST') }}
       </p>
       <div class="flex flex-wrap gap-2">
         <NextButton
@@ -307,7 +360,7 @@ const removeKey = async () => {
           type="button"
           data-testid="ai-provider-test"
           :label="t('CRM_AI.PROVIDER.TEST')"
-          :aria-label="`${t('CRM_AI.PROVIDER.TEST')}: ${name}`"
+          :aria-label="`${t('CRM_AI.PROVIDER.TEST')}: ${title}`"
           slate
           faded
           sm
@@ -319,7 +372,7 @@ const removeKey = async () => {
           type="button"
           data-testid="ai-provider-replace"
           :label="t('CRM_AI.PROVIDER.REPLACE')"
-          :aria-label="`${t('CRM_AI.PROVIDER.REPLACE')}: ${name}`"
+          :aria-label="`${t('CRM_AI.PROVIDER.REPLACE')}: ${title}`"
           slate
           faded
           sm
@@ -329,7 +382,7 @@ const removeKey = async () => {
           type="button"
           data-testid="ai-provider-remove"
           :label="t('CRM_AI.PROVIDER.REMOVE')"
-          :aria-label="`${t('CRM_AI.PROVIDER.REMOVE')}: ${name}`"
+          :aria-label="`${t('CRM_AI.PROVIDER.REMOVE')}: ${title}`"
           ruby
           faded
           sm

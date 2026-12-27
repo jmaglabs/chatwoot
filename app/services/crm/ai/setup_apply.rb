@@ -1,7 +1,8 @@
 # Saves the proposal of the "Configuração inicial" assistant after the
 # administrator reviewed and edited it: the facts go to the company memory, the
 # articles to the knowledge base and the agent is created turned off, linked to
-# no inbox, with the provider of the interview and its cheapest model. All or
+# no inbox, with the main AI of the account or, without one, the provider of the
+# interview and its cheapest model. All or
 # nothing: a fact, article or agent that does not pass its checks saves none
 # (ActiveRecord::RecordInvalid with a readable message).
 #
@@ -46,6 +47,7 @@ class Crm::Ai::SetupApply
 
   # Born off: the administrator tests it, links an inbox and turns it on.
   def create_agent!(attributes, provider)
+    provider = Crm::Ai::AccountProvider::ACCOUNT if Crm::Ai::Readiness.new(@account).main?
     agent = CrmAiAgent.new(account: @account, enabled: false)
     Crm::AiAgents::Config.apply!(agent, attributes.slice('name', 'instructions', 'handoff_message')
                                                   .merge('provider' => provider, 'model' => model_for(provider)))

@@ -1,4 +1,4 @@
-# Reads what the provider answered: text, tool calls and tokens. Part of Crm::Ai::Client.
+# Reads what the provider answered: text, tool calls, tokens and time. Part of Crm::Ai::Client.
 module Crm::Ai::ProviderAnswer
   private
 
@@ -28,5 +28,13 @@ module Crm::Ai::ProviderAnswer
     llm.messages.drop(index).select(&:tool_call?).flat_map do |message|
       message.tool_calls.values.map { |call| { id: call.id, name: call.name, arguments: call.arguments } }
     end
+  end
+
+  def monotonic_now
+    Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  end
+
+  def elapsed_ms(started)
+    ((monotonic_now - started) * 1000).round
   end
 end

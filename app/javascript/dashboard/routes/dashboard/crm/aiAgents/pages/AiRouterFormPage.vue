@@ -17,7 +17,7 @@ import AiRouterTest from '../components/AiRouterTest.vue';
 import AiSetupNotice from '../components/AiSetupNotice.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
-import { providerReady } from '../../../settings/crmAi/helpers';
+import { choiceProviders, choiceReady } from '../../../settings/crmAi/helpers';
 import {
   ROUTES,
   apiErrorMessage,
@@ -62,17 +62,13 @@ const config = computed(() => buildRouter(form.value));
 const hasChanges = computed(
   () => isEditing.value && JSON.stringify(config.value) !== savedConfig.value
 );
-const providers = computed(
-  () => aiSettings.value?.provider_status?.providers || null
-);
+const providers = computed(() => choiceProviders(aiSettings.value));
 const hasNoKey = computed(() => setupProblem(aiSettings.value) === 'NO_KEY');
 const isProviderWithoutKey = computed(() =>
   Boolean(
     providers.value &&
       form.value.provider &&
-      !providers.value.some(
-        item => item.id === form.value.provider && providerReady(item)
-      )
+      !choiceReady(providers.value, form.value.provider)
   )
 );
 const agentLabel = agent =>

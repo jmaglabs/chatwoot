@@ -63,6 +63,25 @@ describe('AI provider and model fields', () => {
     expect(options(model(wrapper))).toEqual(['', 'claude-sonnet-5']);
   });
 
+  it('offers the main AI of the account, with no model to choose', async () => {
+    const main = { provider: 'openai', key_id: 1, model: 'gpt-6-sol' };
+    const wrapper = mountFields({
+      providers: [
+        { id: 'account', main, models: [], key_present: true },
+        ...providers,
+      ],
+      provider: 'openai',
+      model: 'gpt-6-luna',
+    });
+    await provider(wrapper).setValue('account');
+
+    expect(wrapper.props()).toMatchObject({ provider: 'account', model: '' });
+    expect(wrapper.find('[data-testid="ai-agent-model"]').exists()).toBe(false);
+    expect(wrapper.get('[data-testid="ai-agent-choice-help"]').text()).toBe(
+      'CRM_AI.CHOICE.ACCOUNT_HELP'
+    );
+  });
+
   it('keeps a saved provider whose key was removed, marked and not offered', () => {
     const wrapper = mountFields({
       provider: 'gemini',

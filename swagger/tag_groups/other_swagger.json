@@ -8813,12 +8813,36 @@
                 "description": "Se a IA sugere melhorias a partir das respostas da equipe",
                 "example": false
               },
+              "ai_chain": {
+                "type": "array",
+                "description": "IA principal da conta (a primeira) e as reservas, na ordem em que assumem quando a anterior falha",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "description": "Provedor",
+                      "example": "openai"
+                    },
+                    "key_id": {
+                      "type": "integer",
+                      "description": "ID da chave guardada",
+                      "example": 4
+                    },
+                    "model": {
+                      "type": "string",
+                      "description": "Modelo de IA",
+                      "example": "gpt-6-luna"
+                    }
+                  }
+                }
+              },
               "agentless_provider": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "description": "Provedor usado nas funções sem agente",
+                "description": "Provedor usado nas funções sem agente. `account` é a IA principal da conta",
                 "example": "openai"
               },
               "agentless_model": {
@@ -8951,6 +8975,96 @@
             "description": "Motivo do bloqueio, ou nulo quando está liberado",
             "example": "provider_missing"
           },
+          "account_ai": {
+            "type": "object",
+            "description": "Quem usa a IA principal da conta",
+            "properties": {
+              "ready": {
+                "type": "boolean",
+                "description": "Se a IA principal pode ser usada",
+                "example": true
+              },
+              "max": {
+                "type": "integer",
+                "description": "Quantas IAs a lista aceita, com a principal",
+                "example": 10
+              },
+              "used_by": {
+                "type": "array",
+                "description": "Agentes e roteadores que usam a IA principal",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "description": "Tipo: `agent` ou `router`",
+                      "example": "agent"
+                    },
+                    "id": {
+                      "type": "integer",
+                      "description": "ID",
+                      "example": 12
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome",
+                      "example": "Atendimento"
+                    },
+                    "provider": {
+                      "type": "string",
+                      "description": "Provedor escolhido",
+                      "example": "account"
+                    },
+                    "model": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Modelo escolhido",
+                      "example": null
+                    }
+                  }
+                }
+              },
+              "others": {
+                "type": "array",
+                "description": "Agentes e roteadores com IA própria",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "description": "Tipo: `agent` ou `router`",
+                      "example": "agent"
+                    },
+                    "id": {
+                      "type": "integer",
+                      "description": "ID",
+                      "example": 12
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome",
+                      "example": "Atendimento"
+                    },
+                    "provider": {
+                      "type": "string",
+                      "description": "Provedor escolhido",
+                      "example": "openai"
+                    },
+                    "model": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Modelo escolhido",
+                      "example": "gpt-6-luna"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "provider_status": {
             "type": "object",
             "description": "Situação dos provedores de IA",
@@ -9037,6 +9151,70 @@
                         "null"
                       ],
                       "description": "Endereço próprio do provedor, ou nulo quando usa o padrão"
+                    },
+                    "keys": {
+                      "type": "array",
+                      "description": "Chaves guardadas do provedor. O texto da chave nunca é devolvido",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "description": "ID da chave",
+                            "example": 4
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Nome dado à chave",
+                            "example": "Reserva"
+                          },
+                          "key_hint": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Fim da chave guardada",
+                            "example": "a1B2"
+                          },
+                          "key_updated_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Quando a chave foi trocada",
+                            "example": "2025-12-19T14:30:00Z"
+                          },
+                          "api_base_url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Endereço próprio do provedor, ou nulo quando usa o padrão"
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "Se a chave está ligada",
+                            "example": true
+                          },
+                          "last_error_code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Motivo da última recusa do provedor, como `unauthorized` ou `payment_required`. Nulo quando está funcionando"
+                          },
+                          "last_error_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Quando o provedor recusou a chave"
+                          }
+                        }
+                      }
                     },
                     "agentless": {
                       "type": "boolean",

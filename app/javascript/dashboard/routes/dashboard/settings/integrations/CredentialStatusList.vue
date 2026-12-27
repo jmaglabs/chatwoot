@@ -43,6 +43,11 @@ const stateText = item => {
   if (!item.hint) {
     return t(`INTEGRATION_SETTINGS.CREDENTIALS.NOTICE.NO_HINT_${notice}`);
   }
+  if (item.count > 1) {
+    return t(`INTEGRATION_SETTINGS.CREDENTIALS.NOTICE.SEVERAL_${notice}`, {
+      count: item.count,
+    });
+  }
   return t(`INTEGRATION_SETTINGS.CREDENTIALS.NOTICE.${notice}`, {
     hint: item.hint,
   });

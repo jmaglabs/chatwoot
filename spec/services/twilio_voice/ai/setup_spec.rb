@@ -12,7 +12,7 @@ RSpec.describe TwilioVoice::Ai::Setup do
   before do
     create(:crm_ai_setting, :active, account: account)
     CrmAiAgentInbox.create!(crm_ai_agent: agent, inbox: channel.inbox)
-    allow(CrmAiProviderKey).to receive(:for).with(account, 'openai').and_return(key)
+    allow(Crm::Ai::AccountProvider).to receive(:key_for).with(account, 'openai', any_args).and_return(key)
   end
 
   it 'answers with the agent linked to the inbox when everything is on' do
@@ -43,10 +43,10 @@ RSpec.describe TwilioVoice::Ai::Setup do
     expect(described_class.new(channel: channel).problem).to eq('no_agent')
 
     agent.update_columns(enabled: true) # rubocop:disable Rails/SkipsModelValidations
-    allow(CrmAiProviderKey).to receive(:for).and_return(nil)
+    allow(Crm::Ai::AccountProvider).to receive(:key_for).and_return(nil)
     expect(described_class.new(channel: channel).problem).to eq('no_key')
 
-    allow(CrmAiProviderKey).to receive(:for).and_return(instance_double(CrmAiProviderKey, api_key: 'k', api_base_url: 'https://proxy.example'))
+    allow(Crm::Ai::AccountProvider).to receive(:key_for).and_return(instance_double(CrmAiProviderKey, api_key: 'k', api_base_url: 'https://proxy.example'))
     expect(described_class.new(channel: channel).problem).to eq('custom_endpoint')
 
     CrmAiSetting.for(account).update!(enabled: false)

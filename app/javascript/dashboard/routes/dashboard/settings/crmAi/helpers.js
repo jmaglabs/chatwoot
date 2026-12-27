@@ -34,6 +34,60 @@ export const providerName = id => PROVIDER_NAMES[id] || id || '';
 export const providerReady = item =>
   Boolean(item?.key_present) && item.enabled !== false;
 
+// Chosen instead of a provider: the first of the list "IA principal e reservas"
+// (settings.ai_chain), with the model of that list.
+export const ACCOUNT_AI = 'account';
+
+// What an agent, a router or the AI without an agent can choose, from the CRM AI
+// settings endpoint: the main AI of the account, then the providers. null while it loads.
+export const choiceProviders = data => {
+  if (!data?.provider_status) return null;
+  const providers = data.provider_status.providers || [];
+  if (!data.account_ai) return providers;
+  const main = data.settings?.ai_chain?.[0] || null;
+  return [
+    {
+      id: ACCOUNT_AI,
+      main,
+      models: [],
+      key_present: Boolean(data.account_ai.ready),
+    },
+    ...providers,
+  ];
+};
+
+// With a main AI, a choice whose own key is gone still answers.
+export const choiceReady = (providers, id) =>
+  (providers || []).some(
+    item => [id, ACCOUNT_AI].includes(item.id) && providerReady(item)
+  );
+
+// The provider and model that answer for a choice.
+export const resolvedChoice = (choice, providers) => {
+  if (choice.provider !== ACCOUNT_AI) return choice;
+  const main = (providers || []).find(item => item.id === ACCOUNT_AI)?.main;
+  return { ...choice, provider: main?.provider, model: main?.model };
+};
+
+export const choiceName = (t, id) =>
+  id === ACCOUNT_AI ? t('CRM_AI.CHOICE.ACCOUNT') : providerName(id);
+
+// The key whoever chose the provider uses, when it has several: the first one in
+// the list of the account, else the first one saved (as AccountProvider.key_for).
+export const ownKeyId = (provider, chain) => {
+  const usable = (provider.keys || []).filter(key => key.enabled !== false);
+  const listed = (chain || []).find(
+    item =>
+      item.provider === provider.id &&
+      usable.some(key => key.id === item.key_id)
+  );
+  return listed?.key_id ?? (usable[0] || provider.keys?.[0])?.id;
+};
+
+// "Produção (••••1234)" or "••••1234".
+export const keyLabel = key =>
+  key.name ? `${key.name} (••••${key.key_hint})` : `••••${key.key_hint}`;
+
 // Tabs of Configurações da IA, in the address as ?tab=. The first one opens
 // when the address has no tab or an unknown one.
 export const AI_SETTINGS_TABS = ['general', 'agents', 'team', 'web', 'voice'];
@@ -174,4 +228,14 @@ export const webSearchErrorLabel = (t, code) => {
     monthly_limit: () => t('CRM_AI.WEB_SEARCH.ERRORS.MONTHLY_LIMIT'),
   };
   return labels[code]?.() || t('CRM_AI.USAGE.ERROR_CODE.OTHER', { code });
+};
+
+// "27/12/2026", or with the time; '' without a date.
+export const formatKeyDate = (value, locale, withTime = false) => {
+  const date = new Date(value || NaN);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat(localeTag(locale), {
+    dateStyle: 'short',
+    ...(withTime && { timeStyle: 'short' }),
+  }).format(date);
 };

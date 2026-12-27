@@ -4,7 +4,7 @@ json.enabled router.enabled
 json.provider router.provider
 json.model router.model
 # False: the account has no key of this provider, so every conversation goes to the fallback agent.
-json.provider_ready router.model.present? && ready_providers.include?(router.provider)
+json.provider_ready readiness.ready?(router)
 json.min_confidence router.min_confidence
 json.context_messages router.context_messages
 json.fallback_agent_id router.fallback_agent_id

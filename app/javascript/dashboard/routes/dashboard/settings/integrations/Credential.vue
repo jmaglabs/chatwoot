@@ -6,7 +6,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import ProviderKeyCard from '../crmAi/ProviderKeyCard.vue';
+import ProviderKeys from '../crmAi/ProviderKeys.vue';
 import VoiceKeyCard from '../crmAi/VoiceKeyCard.vue';
 import WebSearchKeyCard from '../crmAi/WebSearchKeyCard.vue';
 import { AI_SETTINGS_ROUTE } from '../../crm/aiAgents/helpers';
@@ -22,9 +22,9 @@ import {
   sharedGroup,
 } from './credentials';
 
-// Integrações > one key of the account (an AI provider, a voice service or a
-// web search service; OpenRouter, one key for its models, images, audios and
-// voices, has its page in IA and uses the voice key card): the key form, Testar conexão, Trocar, Remover and who
+// Integrações > the keys of the account for one service (an AI provider, with
+// one or several keys, a voice service or a web search service; OpenRouter, the
+// same keys for its models, images, audios and voices, has its page in IA): the key form, Testar conexão, Trocar, Remover and who
 // uses it, with the same cards and endpoints the AI settings had. This is the
 // only place to manage these keys; the other pages show the status and link
 // here. Serper.dev keeps its own page (Serper.vue). The ads connections (the
@@ -86,7 +86,7 @@ const description = computed(() =>
       })
 );
 // Where the settings that are not the key live (the agents choose the rest).
-const SETTINGS_TABS = { ai: 'agents', voice: 'voice', web_search: 'web' };
+const SETTINGS_TABS = { ai: 'general', voice: 'voice', web_search: 'web' };
 const settingsLink = computed(() =>
   isAds.value
     ? accountScopedRoute(ADS_PAGES[props.service])
@@ -226,22 +226,17 @@ onMounted(() => {
           <section
             class="flex flex-col rounded-xl outline outline-1 -outline-offset-1 outline-n-weak min-w-0"
           >
-            <ul class="flex flex-col m-0 list-none">
+            <ProviderKeys
+              v-if="pageGroup === 'ai'"
+              :provider="provider"
+              :data="data"
+              :is-openrouter="isOpenrouter"
+              :encryption-missing="encryptionMissing"
+              @updated="applySettings"
+            />
+            <ul v-else class="flex flex-col m-0 list-none">
               <VoiceKeyCard
-                v-if="isOpenrouter"
-                :provider="provider"
-                :encryption-missing="encryptionMissing"
-                everywhere
-                @updated="applySettings"
-              />
-              <ProviderKeyCard
-                v-else-if="pageGroup === 'ai'"
-                :provider="provider"
-                :encryption-missing="encryptionMissing"
-                @updated="applySettings"
-              />
-              <VoiceKeyCard
-                v-else-if="pageGroup === 'voice'"
+                v-if="pageGroup === 'voice'"
                 :provider="provider"
                 :encryption-missing="encryptionMissing"
                 @updated="applySettings"

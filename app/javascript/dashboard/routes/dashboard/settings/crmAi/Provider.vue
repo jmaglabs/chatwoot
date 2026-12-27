@@ -4,15 +4,17 @@ import { useI18n } from 'vue-i18n';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import AccountAiChain from './AccountAiChain.vue';
 import AgentlessAi from './AgentlessAi.vue';
 import AgentDefaults from './AgentDefaults.vue';
 import CredentialStatusList from '../integrations/CredentialStatusList.vue';
 import VoiceSettings from './VoiceSettings.vue';
 import WebSearchSettings from './WebSearchSettings.vue';
+import { choiceProviders } from './helpers';
 
 // Configurações da IA, one tab at a time (the page loads the settings once):
-// general = whether each provider has a key (the keys are kept in
-// Integrações, which this tab links to); agents = what new agents
+// general = the main AI of the account with its reserves, and whether each
+// provider has a key (the keys are kept in Integrações, which this tab links to); agents = what new agents
 // start with (they can change it) and the language and tone of every agent;
 // team = the AI of the Equipe de IA and of the features without an agent;
 // web = the web search with its services; voice = the voices of the audio
@@ -29,11 +31,20 @@ const isLoading = ref(true);
 const loadFailed = ref(false);
 const settings = ref({});
 const providerStatus = ref({ configured: false, providers: [] });
+const accountAi = ref(null);
 const webSearch = ref({ providers: [] });
 const voice = ref({ providers: [] });
 
 const encryptionMissing = computed(
   () => settings.value.encryption_available === false
+);
+const providersToChoose = computed(
+  () =>
+    choiceProviders({
+      settings: settings.value,
+      provider_status: providerStatus.value,
+      account_ai: accountAi.value,
+    }) || []
 );
 const showsTab = id => props.showAgentless && props.tab === id;
 const showsKeys = computed(
@@ -48,6 +59,7 @@ const applySettings = data => {
     providers: [],
     ...data?.provider_status,
   };
+  accountAi.value = data?.account_ai || null;
   webSearch.value = { providers: [], ...data?.web_search };
   voice.value = { providers: [], ...data?.voice };
   emit('updated', data);
@@ -105,6 +117,13 @@ onMounted(load);
       >
         {{ t('CRM_AI.PROVIDER.ENCRYPTION_MISSING') }}
       </p>
+      <AccountAiChain
+        v-if="showsTab('general') && accountAi"
+        :settings="settings"
+        :providers="providerStatus.providers"
+        :account-ai="accountAi"
+        @updated="applySettings"
+      />
       <section
         v-if="showsKeys"
         class="flex flex-col rounded-xl outline outline-1 -outline-offset-1 outline-n-weak"
@@ -137,13 +156,13 @@ onMounted(load);
       <AgentDefaults
         v-if="showsTab('agents')"
         :settings="settings"
-        :providers="providerStatus.providers"
+        :providers="providersToChoose"
         @updated="applySettings"
       />
       <AgentlessAi
         v-if="showsTab('team')"
         :settings="settings"
-        :providers="providerStatus.providers"
+        :providers="providersToChoose"
         @updated="applySettings"
       />
       <WebSearchSettings

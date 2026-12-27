@@ -8,11 +8,12 @@
 # same OpenAI model through it (POST /audio/transcriptions, no prompt:
 # https://openrouter.ai/docs/guides/overview/multimodal/stt); with Gemini, the
 # model of the agent. An audio without speech gives an empty text. Raises
-# Crm::Ai::MediaError when the provider does not take audio or this format.
+# Crm::Ai::MediaError when neither the provider nor a reserve of the account takes audio or this format.
 class Crm::Ai::Transcriber < Crm::Ai::Client
   FEATURE = 'audio_transcription'.freeze
   OPENAI_MODEL = 'gpt-transcribe'.freeze
   OPENROUTER_MODEL = 'openai/gpt-transcribe'.freeze
+  OPENAI_MODELS = { 'openai' => OPENAI_MODEL, 'openrouter' => OPENROUTER_MODEL }.freeze
   # A short audio is easily heard in another language. Only a hint, and only for accounts in one of these.
   LANGUAGES = %w[pt es en].freeze
   NO_SPEECH = '[no speech]'.freeze
@@ -29,19 +30,26 @@ class Crm::Ai::Transcriber < Crm::Ai::Client
   end
 
   def call(audio)
-    @seconds = audio.seconds
-    check_accepted!(audio)
-    reason, reservation = reserve(estimated_cost(audio))
-    return blocked(reason) if reason
+    candidates = chain.candidates(provider) { |item| refusal(item, audio).nil? }
+    problem = refusal(provider, audio)
+    raise Crm::Ai::MediaError, problem if problem && candidates.empty?
 
-    transcribe(audio, reservation)
+    with_reserves(candidates) do
+      @seconds = audio.seconds
+      reason, reservation = reserve(estimated_cost(audio))
+      next blocked(reason) if reason
+
+      transcribe(audio, reservation)
+    end
   end
 
   private
 
-  def check_accepted!(audio)
-    raise Crm::Ai::MediaError, 'audio_not_accepted' if provider.configured? && provider.options.hears_audio? == false
-    raise Crm::Ai::MediaError, 'audio_format' if (openai? || openrouter?) && OPENAI_REFUSES.include?(audio.format)
+  # Why this AI does not take the audio, or nil.
+  def refusal(item, audio)
+    return 'audio_not_accepted' if item.configured? && item.options.hears_audio? == false
+
+    'audio_format' if OPENAI_MODELS.key?(item.provider) && OPENAI_REFUSES.include?(audio.format)
   end
 
   def transcribe(audio, reservation)
@@ -85,10 +93,7 @@ class Crm::Ai::Transcriber < Crm::Ai::Client
   end
 
   def model
-    return OPENAI_MODEL if openai?
-    return OPENROUTER_MODEL if openrouter?
-
-    provider.model
+    OPENAI_MODELS.fetch(provider.provider, provider.model)
   end
 
   def usage_identity

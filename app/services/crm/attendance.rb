@@ -242,8 +242,7 @@ class Crm::Attendance
   end
 
   def ready_entry_agent?(inbox_id)
-    agent = entry_agents[inbox_id]
-    agent.model.present? && ready_providers.include?(agent.provider)
+    readiness.ready?(entry_agents[inbox_id])
   end
 
   # inbox id => the agent that answers first there.
@@ -255,8 +254,8 @@ class Crm::Attendance
     end
   end
 
-  def ready_providers
-    @ready_providers ||= Crm::Ai::AccountProvider.ready_providers(@account)
+  def readiness
+    @readiness ||= Crm::Ai::Readiness.new(@account)
   end
 
   def linked_ai_inbox_ids

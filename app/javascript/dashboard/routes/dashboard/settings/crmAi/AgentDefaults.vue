@@ -5,7 +5,7 @@ import { useAlert } from 'dashboard/composables';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import AiProviderModelFields from '../../crm/aiAgents/components/AiProviderModelFields.vue';
-import { providerReady } from './helpers';
+import { ACCOUNT_AI, providerReady } from './helpers';
 
 // Configurações da IA > Padrões dos agentes: the provider and model a new agent
 // starts with (it can change them), and the language and tone of every agent.
@@ -63,7 +63,7 @@ const save = async () => {
   if (isSaving.value) return;
   const model = form.model.trim();
   errorMessage.value = '';
-  if (form.provider && !model) {
+  if (form.provider && form.provider !== ACCOUNT_AI && !model) {
     errorMessage.value = t('CRM_AI.AGENT_DEFAULTS.NEED_MODEL');
     return;
   }

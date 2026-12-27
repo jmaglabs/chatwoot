@@ -40,6 +40,7 @@ class Crm::Ai::ConversationModels
     chosen = Crm::Ai::AccountProvider.without_agent(@account)
     return [chosen.provider, chosen.model] if chosen.model
 
-    CrmAiAgent.where(account_id: @account.id).where.not(model: nil).order(:id).pick(:provider, :model) || [nil, nil]
+    first = CrmAiAgent.where(account_id: @account.id).where.not(provider: nil).order(:id).first
+    first ? model_of(first) : [nil, nil]
   end
 end

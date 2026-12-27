@@ -149,7 +149,7 @@ RSpec.describe Captain::BaseTaskService do
         result = service.send(:make_api_call, messages: messages)
 
         expect(result[:error]).to eq(I18n.t('captain.api_key_missing'))
-        expect(result[:error]).to include('Inteligência artificial').or include('Artificial intelligence')
+        expect(result[:error]).to include('AI settings')
         expect(result[:error_code]).to eq(401)
       end
 
@@ -190,6 +190,27 @@ RSpec.describe Captain::BaseTaskService do
                                               .and_return(mock_chat)
 
         service.send(:make_api_call, feature: 'editor', messages: messages)
+      end
+    end
+
+    context 'when the account has a reserve' do
+      let(:gemini) { create(:crm_ai_provider_key, account: account, provider: 'gemini') }
+
+      before { ai_setting.update!(ai_chain: [{ provider: 'gemini', key_id: gemini.id, model: 'gemini-3.5-flash-lite' }]) }
+
+      it 'asks it when the provider chosen fails, and remembers the refused key' do
+        answers = [-> { raise RubyLLM::UnauthorizedError, 'fixture' }, -> { mock_response }]
+        allow(mock_chat).to receive(:ask) { answers.shift.call }
+
+        expect(service.send(:make_api_call, messages: messages)[:message]).to eq('Response')
+        expect(mock_context).to have_received(:chat).with(model: 'gemini-3.5-flash-lite', provider: :gemini, assume_model_exists: true)
+        expect(CrmAiProviderKey.find_by(provider: 'openai').last_error_code).to eq('unauthorized')
+      end
+
+      it 'does not ask it for an error of the app' do
+        allow(mock_chat).to receive(:ask).once.and_raise(ArgumentError, 'fixture')
+
+        expect(service.send(:make_api_call, messages: messages)[:error]).to eq('fixture')
       end
     end
 

@@ -119,14 +119,16 @@ Rails.application.routes.draw do
               post :proposal
               post :apply
             end
-            resource :ai_settings, only: [:show, :update]
-            resources :ai_provider_keys, only: [:update, :destroy], param: :provider do
+            resource :ai_settings, only: [:show, :update] do
+              post :use_account_ai, on: :member
+            end
+            resources :ai_provider_keys, only: [:create, :update, :destroy] do
               post :test_connection, on: :member
             end
             resources :ai_web_search_keys, only: [:update, :destroy], param: :provider do
               post :test_connection, on: :member
             end
-            resources :ai_voice_keys, only: [:update, :destroy], param: :provider do
+            resources :ai_voice_keys, only: [:create, :update, :destroy] do
               post :test_connection, on: :member
             end
             resources :ai_voices, only: [:index] do

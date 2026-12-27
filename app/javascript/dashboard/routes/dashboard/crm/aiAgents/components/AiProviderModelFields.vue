@@ -2,10 +2,16 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import OpenrouterModelPicker from './OpenrouterModelPicker.vue';
-import { providerName, providerReady } from '../../../settings/crmAi/helpers';
+import {
+  ACCOUNT_AI,
+  choiceName,
+  providerName,
+  providerReady,
+} from '../../../settings/crmAi/helpers';
 
 // Provider and model of one AI agent, or of the AI that runs without an agent.
-// Only providers with a key saved in Settings > Inteligência artificial are
+// "IA principal da conta" (choiceProviders) has no model of its own: it follows
+// the list of Configurações da IA. Besides it, only providers with a key are
 // offered. A saved provider whose key was removed stays on screen, marked, and
 // is never swapped for another one. A key with its own API address may serve
 // any model, so there the name is typed. OpenRouter has hundreds of models: a
@@ -15,6 +21,10 @@ const props = defineProps({
   providers: { type: Array, default: null },
   // Label of the option with no provider; without it a provider is required.
   offLabel: { type: String, default: '' },
+  // Label of the first field, when the options are not providers but keys
+  // (each with its label), and whether to leave out the text about the model.
+  providerLabel: { type: String, default: '' },
+  hideHelp: { type: Boolean, default: false },
   testPrefix: { type: String, default: 'ai-agent' },
   fieldClass: { type: String, default: '' },
 });
@@ -33,10 +43,10 @@ const isMissingKey = computed(() =>
 const providerOptions = computed(() => {
   const options = usable.value.map(item => ({
     value: item.id,
-    label: providerName(item.id),
+    label: item.label || choiceName(t, item.id),
   }));
   if (provider.value && !current.value) {
-    const name = providerName(provider.value);
+    const name = choiceName(t, provider.value);
     options.unshift({
       value: provider.value,
       label: isMissingKey.value
@@ -54,7 +64,22 @@ const models = computed(() =>
 const hasOwnAddress = computed(() => Boolean(current.value?.api_base_url));
 const hasCatalog = computed(() => Boolean(current.value?.catalog));
 
+const placeholder = computed(() =>
+  props.providerLabel
+    ? t('CRM_AI.CHAIN.KEY_PLACEHOLDER')
+    : t('CRM_AI.CHOICE.PROVIDER_PLACEHOLDER')
+);
+const isAccountAi = computed(() => provider.value === ACCOUNT_AI);
+
 const helpText = computed(() => {
+  if (isAccountAi.value) {
+    const { main } = current.value;
+    return t('CRM_AI.CHOICE.ACCOUNT_HELP', {
+      ai: [providerName(main?.provider), main?.model]
+        .filter(Boolean)
+        .join(' · '),
+    });
+  }
   if (hasCatalog.value) return t('CRM_AI.CHOICE.OPENROUTER.HELP');
   return hasOwnAddress.value
     ? t('CRM_AI.CHOICE.MODEL_ADDRESS_HELP')
@@ -72,7 +97,7 @@ const setProvider = event => {
 <template>
   <div class="grid gap-4 sm:grid-cols-2">
     <label class="flex flex-col min-w-0 gap-1 text-sm text-n-slate-12">
-      {{ t('CRM_AI.CHOICE.PROVIDER') }}
+      {{ providerLabel || t('CRM_AI.CHOICE.PROVIDER') }}
       <select
         :value="provider"
         :data-testid="`${testPrefix}-provider`"
@@ -81,7 +106,7 @@ const setProvider = event => {
         @change="setProvider"
       >
         <option value="" :disabled="!offLabel">
-          {{ offLabel || t('CRM_AI.CHOICE.PROVIDER_PLACEHOLDER') }}
+          {{ offLabel || placeholder }}
         </option>
         <option
           v-for="option in providerOptions"
@@ -100,7 +125,7 @@ const setProvider = event => {
       :field-class="fieldClass"
     />
     <label
-      v-else-if="provider || !offLabel"
+      v-else-if="(provider || !offLabel) && !isAccountAi"
       class="flex flex-col min-w-0 gap-1 text-sm text-n-slate-12"
     >
       {{ t('CRM_AI.CHOICE.MODEL') }}
@@ -132,8 +157,9 @@ const setProvider = event => {
       </select>
     </label>
     <p
-      v-if="provider && current"
+      v-if="provider && current && !hideHelp"
       class="mb-0 text-xs break-words sm:col-span-2 text-n-slate-11"
+      :data-testid="`${testPrefix}-choice-help`"
     >
       {{ helpText }}
     </p>

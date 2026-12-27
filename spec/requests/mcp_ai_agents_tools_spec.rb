@@ -113,7 +113,8 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
     it 'says why it was refused' do
       expect(refusal(call_tool('create_ai_agent', name: 'x', provider: 'anthropic', model: 'claude-haiku-4-5')))
         .to eq(I18n.t('crm_ai_agents.errors.provider_without_key', locale: :en))
-      expect(refusal(call_tool('create_ai_agent', name: 'x'))).to eq('Missing argument: provider, model.')
+      expect(refusal(call_tool('create_ai_agent', name: 'x'))).to eq('Missing argument: provider.')
+      expect(refusal(call_tool('create_ai_agent', name: 'x', provider: 'openai'))).to be_present
       expect(refusal(call_tool('create_ai_agent', name: 'a' * 81, provider: 'openai', model: 'm'))).to include('81 characters; the limit is 80')
 
       stub_const('Mcp::AiAgents::AgentTools::MAX_AGENTS', 0)

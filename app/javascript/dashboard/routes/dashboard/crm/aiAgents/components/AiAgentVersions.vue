@@ -39,6 +39,7 @@ const SOURCES = {
   edited: () => t('CRM_AI_AGENTS.VERSIONS.SOURCES.EDITED'),
   restored: () => t('CRM_AI_AGENTS.VERSIONS.SOURCES.RESTORED'),
   suggestion: () => t('CRM_AI_AGENTS.VERSIONS.SOURCES.SUGGESTION'),
+  account_ai: () => t('CRM_AI_AGENTS.VERSIONS.SOURCES.ACCOUNT_AI'),
   article_replaced: () => t('CRM_AI_AGENTS.VERSIONS.SOURCES.ARTICLE_REPLACED'),
 };
 

@@ -39,8 +39,10 @@
 # AI settings of one account (Configurações > Inteligência artificial): the optional
 # monthly budget with its alert, and the provider and model of AI that runs without an
 # agent ("Funções sem agente", agentless_*). AI agents never use that choice: each one has
-# its own provider and model. The account's keys are in CrmAiProviderKey, one per provider;
-# without a key, AI makes no calls. Without a budget, calls are not limited (the cost is on
+# its own provider and model, or "IA principal da conta". The account's keys are in CrmAiProviderKey;
+# without a key, AI makes no calls. ai_chain is the main AI and its reserves, in order:
+# [{ provider:, key_id:, model: }] (Crm::Ai::AccountChain).
+# Without a budget, calls are not limited (the cost is on
 # the account's own key).
 #
 # Configurações da IA also holds what every agent starts with or follows:
@@ -61,6 +63,7 @@
 # Nothing reads them to make a call.
 class CrmAiSetting < ApplicationRecord
   include CrmAiSettingLearning
+  include CrmAiSettingChain
 
   # US dollar cents.
   MAX_BUDGET_CENTS = 100_000_000
@@ -75,7 +78,7 @@ class CrmAiSetting < ApplicationRecord
                              web_search_fallback_provider].freeze
   AGENT_DEFAULT_ATTRIBUTES = %w[default_agent_provider default_agent_model agent_language agent_tone].freeze
   # Columns with a default that a first save must keep to be left out of the audit log.
-  DEFAULTED_ATTRIBUTES = %w[alert_threshold_percent web_search_allowed web_search_default web_search_max_per_conversation].freeze
+  DEFAULTED_ATTRIBUTES = %w[alert_threshold_percent web_search_allowed web_search_default web_search_max_per_conversation ai_chain].freeze
   KEY_ATTRIBUTES = %w[api_key openrouter_api_key].freeze
   # Blank on a first save that only touches other switches (not logged).
   UNSET_ON_DEFAULTS = %w[monthly_budget_cents api_key_hint openrouter_api_key_hint provider model api_base_url
@@ -85,7 +88,7 @@ class CrmAiSetting < ApplicationRecord
   # CrmAiProviderKey, the key). A key itself is never audited, only its last characters.
   AUDITED_ATTRIBUTES = (BUDGET_ATTRIBUTES + %w[provider model api_key_hint api_key_updated_at api_base_url
                                                openrouter_api_key_hint openrouter_api_key_updated_at
-                                               agentless_provider agentless_model] +
+                                               agentless_provider agentless_model ai_chain] +
                          AGENT_DEFAULT_ATTRIBUTES + WEB_SEARCH_ATTRIBUTES).freeze
 
   # Replaced by CrmAiBudgetAlert; the column stays for the previous image and goes in a later release.
@@ -201,10 +204,10 @@ class CrmAiSetting < ApplicationRecord
     self.api_base_url = api_base_url.to_s.strip.delete_suffix('/').presence
   end
 
-  # Without a provider there is no model: AI without an agent is off.
+  # Without a provider there is no model: AI without an agent is off. Nor with the main AI of the account.
   def normalize_agentless_choice
     self.agentless_provider = agentless_provider.to_s.strip.downcase.presence
-    self.agentless_model = agentless_provider && agentless_model.to_s.strip.presence
+    self.agentless_model = model_of_choice(agentless_provider, agentless_model)
   end
 
   # Older data migrations save this model before these columns exist.
@@ -224,7 +227,7 @@ class CrmAiSetting < ApplicationRecord
   # Without a provider there is no model: a new agent starts empty.
   def normalize_agent_defaults
     self.default_agent_provider = default_agent_provider.to_s.strip.downcase.presence
-    self.default_agent_model = default_agent_provider && default_agent_model.to_s.strip.presence
+    self.default_agent_model = model_of_choice(default_agent_provider, default_agent_model)
     self.agent_language = agent_language.to_s.strip.presence
     self.agent_language = nil if agent_language == 'auto'
     self.agent_tone = agent_tone.to_s.strip.downcase.presence
@@ -244,7 +247,7 @@ class CrmAiSetting < ApplicationRecord
   def default_agent_choice_usable
     return if default_agent_provider.nil?
 
-    Crm::Ai::ProviderChoice.new(account, default_agent_provider, default_agent_model).errors.each do |attribute, code|
+    Crm::Ai::ProviderChoice.new(account, default_agent_provider, default_agent_model, settings: self).errors.each do |attribute, code|
       code = :default_provider_without_model if code == :model_blank
       errors.add("default_agent_#{attribute}", self.class.error_text(code))
     end
@@ -269,7 +272,7 @@ class CrmAiSetting < ApplicationRecord
   def agentless_choice_usable
     return if agentless_provider.nil?
 
-    Crm::Ai::ProviderChoice.new(account, agentless_provider, agentless_model).errors.each do |attribute, code|
+    Crm::Ai::ProviderChoice.new(account, agentless_provider, agentless_model, settings: self).errors.each do |attribute, code|
       errors.add("agentless_#{attribute}", self.class.error_text(code))
     end
   end

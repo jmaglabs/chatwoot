@@ -82,6 +82,50 @@ RSpec.describe 'CRM AI provider keys API', type: :request do
     end
   end
 
+  describe 'several keys of the same provider' do
+    let!(:first) { create(:crm_ai_provider_key, account: account, api_key: 'fixture-first-key-1111') }
+
+    def add_key(**attributes)
+      post path, params: { crm_ai_provider_key: attributes }, headers: admin.create_new_auth_token, as: :json
+    end
+
+    it 'adds one with its name, and changes or removes only the one asked' do
+      add_key(provider: 'openai', name: 'Reserva', api_key: 'fixture-second-key-2222')
+
+      expect(response).to have_http_status(:ok)
+      expect(provider_row('openai')['keys'].map { |key| key.values_at('name', 'key_hint') }).to eq([[nil, '1111'], %w[Reserva 2222]])
+      expect(response.body).not_to include('fixture-')
+      second = CrmAiProviderKey.order(:id).last
+
+      save_key(second.id, name: 'Loja nova')
+      expect(second.reload).to have_attributes(name: 'Loja nova', api_key: 'fixture-second-key-2222')
+
+      delete "#{path}/#{first.id}", headers: admin.create_new_auth_token, as: :json
+      expect(CrmAiProviderKey.where(account: account)).to contain_exactly(second)
+      expect(provider_row('openai')).to include('key_present' => true, 'key_hint' => '2222')
+    end
+
+    it 'says when there are too many, and refuses OpenRouter, whose keys are kept with the voices' do
+      stub_const('CrmAiAccountKey::MAX_PER_PROVIDER', 1)
+      add_key(provider: 'openai', api_key: 'fixture-second-key-2222')
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_settings.errors.keys_too_many', count: 1))
+
+      add_key(provider: 'openrouter', api_key: 'fixture-second-key-2222')
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'does not reach a key of another account' do
+      foreign = create(:crm_ai_provider_key, account: other_admin.accounts.first)
+
+      save_key(foreign.id, api_key: 'fixture-stolen-key-3333')
+      expect(response).to have_http_status(:not_found)
+      delete "#{path}/#{foreign.id}", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:not_found)
+      expect(foreign.reload.api_key).to eq('fixture-provider-key')
+    end
+  end
+
   describe 'DELETE /crm/ai_provider_keys/:provider' do
     it 'stops the agents that use that provider and leaves the others working' do
       create(:crm_ai_setting, :active, :with_api_key, account: account)
@@ -133,7 +177,8 @@ RSpec.describe 'CRM AI provider keys API', type: :request do
       stub_chat
 
       expect { expect(test_connection('gemini')).to eq('ok' => true, 'error_code' => nil) }.not_to change(CrmAiUsage, :count)
-      expect(Crm::Ai::AccountProvider).to have_received(:new).with(account, provider: 'gemini', model: 'gemini-3.5-flash-lite')
+      expect(Crm::Ai::AccountProvider).to have_received(:new).with(account, provider: 'gemini', model: 'gemini-3.5-flash-lite',
+                                                                            key: CrmAiProviderKey.sole)
     end
 
     it 'uses a model in use when the key has its own API address' do
@@ -144,7 +189,7 @@ RSpec.describe 'CRM AI provider keys API', type: :request do
       stub_chat
 
       test_connection('openai')
-      expect(Crm::Ai::AccountProvider).to have_received(:new).with(account, provider: 'openai', model: 'llama-fixture')
+      expect(Crm::Ai::AccountProvider).to have_received(:new).with(account, provider: 'openai', model: 'llama-fixture', key: CrmAiProviderKey.sole)
     end
 
     it 'returns the error code when the key is refused or missing' do

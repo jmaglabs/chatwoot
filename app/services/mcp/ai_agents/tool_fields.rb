@@ -7,8 +7,9 @@ module Mcp::AiAgents::ToolFields
   # The lists take as many ids as there can be of that thing in the account.
   CONFIG = {
     name: { type: 'string', maxLength: 80, description: 'Shown to customers as the sender and used in the prompt ("You are {name}").' },
-    provider: { type: 'string', enum: Crm::Ai::AccountProvider::PROVIDERS, description: 'Only a provider with a key (list_options).' },
-    model: { type: 'string', maxLength: 120, description: 'Model id of that provider (list_options).' },
+    provider: { type: 'string', enum: [Crm::Ai::AccountProvider::ACCOUNT, *Crm::Ai::AccountProvider::PROVIDERS],
+                description: 'account: the main AI of the account, without a model, when it has one; else a provider with a key (list_options).' },
+    model: { type: %w[string null], maxLength: 120, description: 'Model id of that provider (list_options); none with the provider account.' },
     routing_description: { type: %w[string null], maxLength: Agent::MAX_ROUTING_DESCRIPTION,
                            description: 'When other agents and routers should send a conversation to this one.' },
     instructions: { type: %w[string null], maxLength: Agent::MAX_INSTRUCTIONS,

@@ -19,11 +19,16 @@
 # A call that talks to or reads the customer (CUSTOMER_FEATURES) in a conversation
 # whose contact has the AI blocked (CrmContactAiBlock) is refused too, without a
 # usage row: a last safety net behind the checks of each flow.
+#
+# When the AI chosen fails, the reserves of the account answer, in order (Crm::Ai::AccountChain),
+# each one with its own budget check and usage row. Not after a tool ran, which would do twice what
+# it does (save, schedule, move...), nor for a text the provider refused.
 # Every attempt records one CrmAiUsage row (tokens, estimated cost, latency,
 # status); prompt and response text are never stored. Provider errors become a
 # failure result; only programming errors (bad arguments) raise.
 class Crm::Ai::Client
   include Crm::Ai::ProviderAnswer
+  include Crm::Ai::Reserves
 
   DEFAULT_OUTPUT_TOKENS = 1_000
   CHARS_PER_TOKEN = 3
@@ -94,10 +99,12 @@ class Crm::Ai::Client
     raise ArgumentError, 'messages or prompt is required' if request[:history].empty? && prompt.blank?
     return Crm::Ai::Result.blocked(:contact_ai_blocked, usage: nil) if contact_ai_blocked?
 
-    reason, reservation = reserve(estimate_cents(request))
-    return blocked(reason) if reason
+    with_reserves(candidates_for(request)) do
+      reason, reservation = reserve(estimate_cents(request))
+      next blocked(reason) if reason
 
-    call_provider(request, reservation)
+      call_provider(request, reservation)
+    end
   end
 
   private
@@ -131,6 +138,8 @@ class Crm::Ai::Client
       answer = { content: text_of(response), tool_calls: tool_calls_since(llm, first_new_message) }
       finish(answer, llm: llm, response: response, latency_ms: elapsed_ms(started), reservation: reservation)
     end
+  ensure
+    @tool_ran = request[:tools].any? && llm.present? && llm.messages.any?(&:tool_call?)
   end
 
   # Runs one provider call: its errors become a failure result, recorded with
@@ -248,13 +257,5 @@ class Crm::Ai::Client
 
   def source_id
     @source.id if @source.respond_to?(:id)
-  end
-
-  def monotonic_now
-    Process.clock_gettime(Process::CLOCK_MONOTONIC)
-  end
-
-  def elapsed_ms(started)
-    ((monotonic_now - started) * 1000).round
   end
 end

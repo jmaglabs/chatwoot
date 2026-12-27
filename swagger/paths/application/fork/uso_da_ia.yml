@@ -65,9 +65,31 @@ crm_ai_settings:
                     type: boolean
                     description: Procura conhecimento novo nas conversas, para um administrador aprovar
                     example: false
+                  ai_chain:
+                    type: array
+                    description: 'IA principal da conta (a primeira) e as reservas, na ordem em que assumem quando a anterior falha. Substitui a lista inteira'
+                    items:
+                      type: object
+                      required:
+                        - provider
+                        - key_id
+                        - model
+                      properties:
+                        provider:
+                          type: string
+                          description: Provedor
+                          example: openai
+                        key_id:
+                          type: integer
+                          description: ID da chave guardada, que aparece em `provider_status.providers.keys`
+                          example: 4
+                        model:
+                          type: string
+                          description: Modelo de IA
+                          example: gpt-5-mini
                   agentless_provider:
                     type: string
-                    description: Serviço usado quando não há agente
+                    description: Serviço usado quando não há agente. `account` usa a IA principal da conta
                     example: openai
                   agentless_model:
                     type: string

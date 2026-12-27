@@ -6,7 +6,8 @@ import CrmAiAPI from 'dashboard/api/crmAi';
 import Input from 'dashboard/components-next/input/Input.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
-import { localeTag, providerName, voiceErrorLabel } from './helpers';
+import { localeTag, voiceErrorLabel } from './helpers';
+import { useAccountKey } from './useAccountKey';
 
 // The account's key of one voice service of the audio replies, with its price. The
 // key is write-only: once saved only its last 4 characters come back. Turned off,
@@ -14,18 +15,26 @@ import { localeTag, providerName, voiceErrorLabel } from './helpers';
 // the key typed (before saving) or with the saved one, and costs nothing.
 // everywhere: the OpenRouter card of the AI providers, the same key, which also
 // serves the agents, the AI without agents, photos and audios: says what it
-// unlocks and who uses it, with no voice price.
+// unlocks and who uses it, with no voice price. Only there the account can have
+// several keys (ProviderKeys.vue), each with its own switch.
 const props = defineProps({
   // One item of voice.providers (or, everywhere, of provider_status.providers)
   // of the CRM AI settings endpoint.
   provider: { type: Object, required: true },
+  // One of provider.keys, when it has several (useAccountKey).
+  savedKey: { type: Object, default: null },
+  // The form of one more key of a provider that has one.
+  isNew: { type: Boolean, default: false },
+  // The main AI of the account: { chain, usedBy, ready }.
+  // eslint-disable-next-line vue/no-unused-properties -- read by useAccountKey
+  accountAi: { type: Object, default: null },
   encryptionMissing: { type: Boolean, default: false },
   everywhere: { type: Boolean, default: false },
 });
-const emit = defineEmits(['updated']);
+const emit = defineEmits(['updated', 'cancel']);
 const { t, locale } = useI18n();
 
-const isEditing = ref(false);
+const isEditing = ref(props.isNew);
 const isConfirmingRemove = ref(false);
 const isSaving = ref(false);
 const isTesting = ref(false);
@@ -33,10 +42,7 @@ const isRemoving = ref(false);
 const isToggling = ref(false);
 const saveError = ref('');
 const testResult = ref(null);
-const form = reactive({ apiKey: '' });
-
-const name = computed(() => providerName(props.provider.id));
-const hasKey = computed(() => Boolean(props.provider.key_present));
+const form = reactive({ apiKey: '', name: '' });
 
 // Where the person creates the key of this service.
 const WHERE_TEXTS = {
@@ -49,8 +55,8 @@ const whereText = computed(() => WHERE_TEXTS[props.provider.id]?.() || '');
 
 // Everything that stops if the key goes: agents, the AI without agents and the
 // agents that speak with its voices.
-const usedBy = computed(() => {
-  if (!props.everywhere) return '';
+const choosers = computed(() => {
+  if (!props.everywhere) return [];
   const names = (props.provider.agents || []).map(agent => agent.name);
   if (props.provider.agentless) names.push(t('CRM_AI.AGENTLESS.TITLE'));
   (props.provider.voice_agents || []).forEach(agent =>
@@ -59,11 +65,34 @@ const usedBy = computed(() => {
   (props.provider.media_agents || []).forEach(agent =>
     names.push(t('CRM_AI.OPENROUTER.MEDIA_OF', { name: agent.name }))
   );
-  return names.join(', ');
+  return names;
 });
+const {
+  chainUses,
+  hasKey,
+  isCovered,
+  keyDate,
+  keyId,
+  name,
+  refusedText,
+  shown,
+  title,
+  usedBy,
+} = useAccountKey(props, choosers);
+const isOn = computed(() => Boolean(shown.value.enabled));
+// The name tells one key from another: only where there can be several.
+const hasNameField = computed(() => props.everywhere);
 const removeText = computed(() => {
   if (!props.everywhere) {
     return t('CRM_AI.VOICE.KEY.CONFIRM_REMOVE', { provider: name.value });
+  }
+  if (isCovered.value) {
+    return usedBy.value
+      ? t('CRM_AI.KEYS.CONFIRM_REMOVE_COVERED', {
+          provider: name.value,
+          names: usedBy.value,
+        })
+      : t('CRM_AI.PROVIDER.CONFIRM_REMOVE', { provider: name.value });
   }
   return usedBy.value
     ? t('CRM_AI.OPENROUTER.CONFIRM_REMOVE_USED', { names: usedBy.value })
@@ -91,16 +120,9 @@ const priceText = computed(() => {
   return t('CRM_AI.VOICE.PRICE', { price: formatPrice(price) });
 });
 
-const keyDate = computed(() => {
-  const date = new Date(props.provider.key_updated_at || NaN);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat(localeTag(locale.value), {
-    dateStyle: 'short',
-  }).format(date);
-});
-
 const startEditing = () => {
   form.apiKey = '';
+  form.name = shown.value.name || '';
   saveError.value = '';
   testResult.value = null;
   isEditing.value = true;
@@ -112,21 +134,32 @@ const stopEditing = () => {
   saveError.value = '';
   testResult.value = null;
   isEditing.value = false;
+  if (props.isNew) emit('cancel');
 };
 
 const save = async () => {
   if (isSaving.value) return;
   const apiKey = form.apiKey.trim();
   saveError.value = '';
-  if (!apiKey) {
+  // A saved key can change only its name.
+  const newName = form.name.trim() || null;
+  const isRename = hasKey.value && newName !== (shown.value.name || null);
+  if (!apiKey && !isRename) {
     saveError.value = t('CRM_AI.PROVIDER.NEED_KEY');
     return;
   }
   isSaving.value = true;
   try {
-    const { data } = await CrmAiAPI.saveVoiceKey(props.provider.id, {
-      api_key: apiKey,
-    });
+    const values = {
+      ...(apiKey && { api_key: apiKey }),
+      ...(hasNameField.value && { name: newName }),
+    };
+    const { data } = props.isNew
+      ? await CrmAiAPI.createVoiceKey({
+          provider: props.provider.id,
+          ...values,
+        })
+      : await CrmAiAPI.saveVoiceKey(keyId.value, values);
     stopEditing();
     useAlert(t('CRM_AI.PROVIDER.SAVED'));
     emit('updated', data);
@@ -143,10 +176,11 @@ const testConnection = async () => {
   testResult.value = null;
   try {
     const typed = isEditing.value ? form.apiKey.trim() : '';
-    const { data } = await CrmAiAPI.testVoiceConnection(
-      props.provider.id,
-      typed
-    );
+    if (props.isNew && !typed) {
+      testResult.value = { ok: false, text: t('CRM_AI.PROVIDER.NEED_KEY') };
+      return;
+    }
+    const { data } = await CrmAiAPI.testVoiceConnection(keyId.value, typed);
     testResult.value = data?.ok
       ? { ok: true, text: t('CRM_AI.PROVIDER.TEST_OK') }
       : {
@@ -166,9 +200,7 @@ const toggle = async enabled => {
   if (isToggling.value) return;
   isToggling.value = true;
   try {
-    const { data } = await CrmAiAPI.saveVoiceKey(props.provider.id, {
-      enabled,
-    });
+    const { data } = await CrmAiAPI.saveVoiceKey(keyId.value, { enabled });
     useAlert(
       enabled
         ? t('CRM_AI.WEB_SEARCH.KEY.TURNED_ON', { provider: name.value })
@@ -186,7 +218,7 @@ const removeKey = async () => {
   if (isRemoving.value) return;
   isRemoving.value = true;
   try {
-    const { data } = await CrmAiAPI.removeVoiceKey(props.provider.id);
+    const { data } = await CrmAiAPI.removeVoiceKey(keyId.value);
     isConfirmingRemove.value = false;
     testResult.value = null;
     useAlert(t('CRM_AI.PROVIDER.REMOVED'));
@@ -207,7 +239,7 @@ const removeKey = async () => {
     <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
       <div class="flex flex-wrap items-center gap-2 min-w-0">
         <h4 class="text-heading-3 text-n-slate-12 mb-0 break-words">
-          {{ name }}
+          {{ isNew ? t('CRM_AI.KEYS.ANOTHER', { provider: name }) : title }}
         </h4>
       </div>
       <label
@@ -215,16 +247,14 @@ const removeKey = async () => {
         class="flex items-center gap-2 text-body-main text-n-slate-12"
       >
         <Switch
-          :model-value="provider.enabled"
+          :model-value="isOn"
           :disabled="isToggling"
-          :aria-label="`${t('CRM_AI.WEB_SEARCH.KEY.ON')}: ${name}`"
+          :aria-label="`${t('CRM_AI.WEB_SEARCH.KEY.ON')}: ${title}`"
           data-testid="ai-voice-enabled"
           @update:model-value="toggle"
         />
         {{
-          provider.enabled
-            ? t('CRM_AI.WEB_SEARCH.KEY.ON')
-            : t('CRM_AI.WEB_SEARCH.KEY.OFF')
+          isOn ? t('CRM_AI.WEB_SEARCH.KEY.ON') : t('CRM_AI.WEB_SEARCH.KEY.OFF')
         }}
       </label>
       <NextButton
@@ -240,7 +270,7 @@ const removeKey = async () => {
     </div>
 
     <p
-      v-if="everywhere"
+      v-if="everywhere && !isNew && !savedKey"
       class="text-body-main text-n-slate-11 mb-0 break-words"
       data-testid="ai-voice-unlocks"
     >
@@ -261,7 +291,7 @@ const removeKey = async () => {
       data-testid="ai-voice-saved-key"
     >
       <span class="text-body-main text-n-slate-12 break-words">
-        {{ t('CRM_AI.PROVIDER.SAVED_KEY', { hint: provider.key_hint }) }}
+        {{ t('CRM_AI.PROVIDER.SAVED_KEY', { hint: shown.key_hint }) }}
       </span>
       <span v-if="keyDate" class="text-label-small text-n-slate-11 break-words">
         {{ t('CRM_AI.PROVIDER.SAVED_KEY_DATE', { date: keyDate }) }}
@@ -280,11 +310,20 @@ const removeKey = async () => {
     </div>
 
     <p
-      v-if="everywhere && hasKey && !provider.enabled"
+      v-if="everywhere && hasKey && !isOn"
       class="rounded-xl bg-n-amber-3 text-n-amber-11 px-4 py-3 text-body-main mb-0 break-words"
       data-testid="ai-voice-off"
     >
-      {{ t('CRM_AI.OPENROUTER.OFF') }}
+      {{ isCovered ? t('CRM_AI.KEYS.OFF') : t('CRM_AI.OPENROUTER.OFF') }}
+    </p>
+
+    <p
+      v-if="hasKey && refusedText && !testResult?.ok"
+      role="status"
+      class="rounded-xl bg-n-amber-3 text-n-amber-11 px-4 py-3 text-body-main mb-0 break-words"
+      data-testid="ai-voice-refused"
+    >
+      {{ refusedText }}
     </p>
 
     <form
@@ -316,6 +355,20 @@ const removeKey = async () => {
           {{ t('CRM_AI.PROVIDER.API_KEY_HELP') }}
         </p>
       </div>
+      <div v-if="hasNameField" class="flex flex-col gap-1 min-w-0">
+        <Input
+          v-model="form.name"
+          type="text"
+          autocomplete="off"
+          maxlength="60"
+          data-testid="ai-voice-name"
+          :label="t('CRM_AI.KEYS.NAME')"
+          :placeholder="t('CRM_AI.KEYS.NAME_PLACEHOLDER')"
+        />
+        <p class="text-label-small text-n-slate-11 mb-0 break-words">
+          {{ t('CRM_AI.KEYS.NAME_HELP') }}
+        </p>
+      </div>
       <p
         v-if="saveError"
         role="alert"
@@ -337,7 +390,7 @@ const removeKey = async () => {
           type="button"
           data-testid="ai-voice-test"
           :label="t('CRM_AI.PROVIDER.TEST')"
-          :aria-label="`${t('CRM_AI.PROVIDER.TEST')}: ${name}`"
+          :aria-label="`${t('CRM_AI.PROVIDER.TEST')}: ${title}`"
           slate
           faded
           sm
@@ -364,6 +417,13 @@ const removeKey = async () => {
     >
       <p class="text-body-main text-n-slate-12 mb-0 break-words">
         {{ removeText }}
+      </p>
+      <p
+        v-if="chainUses.length"
+        class="text-body-main text-n-slate-12 mb-0 break-words"
+        data-testid="ai-voice-leaves-list"
+      >
+        {{ t('CRM_AI.KEYS.LEAVES_LIST') }}
       </p>
       <div class="flex flex-wrap gap-2">
         <NextButton
@@ -393,7 +453,7 @@ const removeKey = async () => {
         type="button"
         data-testid="ai-voice-test"
         :label="t('CRM_AI.PROVIDER.TEST')"
-        :aria-label="`${t('CRM_AI.PROVIDER.TEST')}: ${name}`"
+        :aria-label="`${t('CRM_AI.PROVIDER.TEST')}: ${title}`"
         slate
         faded
         sm
@@ -405,7 +465,7 @@ const removeKey = async () => {
         type="button"
         data-testid="ai-voice-replace"
         :label="t('CRM_AI.PROVIDER.REPLACE')"
-        :aria-label="`${t('CRM_AI.PROVIDER.REPLACE')}: ${name}`"
+        :aria-label="`${t('CRM_AI.PROVIDER.REPLACE')}: ${title}`"
         slate
         faded
         sm
@@ -415,7 +475,7 @@ const removeKey = async () => {
         type="button"
         data-testid="ai-voice-remove"
         :label="t('CRM_AI.PROVIDER.REMOVE')"
-        :aria-label="`${t('CRM_AI.PROVIDER.REMOVE')}: ${name}`"
+        :aria-label="`${t('CRM_AI.PROVIDER.REMOVE')}: ${title}`"
         ruby
         faded
         sm
