@@ -11,7 +11,9 @@
 #   - Once open it never goes back to pending. The only way back is a resolved
 #     conversation in which the customer writes again: it starts over, with
 #     nobody assigned. One imported snoozed from another system, with nobody
-#     assigned, starts the same way when the customer writes.
+#     assigned, starts the same way when the customer writes. And one the AI or
+#     the system had opened, that no person took or answered, may be given back
+#     to the AI (Crm::AiAgents::GiveBack.taken?).
 #   - A conversation a person of the team starts is born open, with that person.
 #
 # WhatsApp groups, emails (Webmail) and phone calls (Ligações) have pages of

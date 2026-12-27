@@ -72,6 +72,77 @@ RSpec.describe Crm::AiAgents::GiveBack do
     end
   end
 
+  describe '.taken?' do
+    let(:person) { create(:user, account: account) }
+
+    before do
+      account.update!(new_conversations_pending: true)
+      create(:crm_ai_agent, account: account).crm_ai_agent_inboxes.create!(inbox: inbox)
+      conversation.update_columns(status: 0, assignee_id: nil) # rubocop:disable Rails/SkipsModelValidations
+      conversation.reload
+    end
+
+    def taken?
+      described_class.taken?(conversation)
+    end
+
+    it 'is false while the AI waits for someone, whoever opened it' do
+      handoff('requested_by_ai')
+      expect(taken?).to be(false)
+    end
+
+    it 'is true with someone assigned, an alert attended or no alert waiting' do
+      expect(taken?).to be(true)
+      alert = handoff('requested_by_ai')
+      conversation.update!(assignee: person)
+      expect(taken?).to be(true)
+
+      conversation.update!(assignee: nil)
+      expect(taken?).to be(false)
+      alert.acknowledge!(person)
+      expect(taken?).to be(true)
+    end
+
+    it 'is true once it was snoozed: someone put it aside' do
+      handoff('requested_by_ai')
+      conversation.update!(status: :snoozed)
+      expect(taken?).to be(true)
+    end
+
+    it 'does not take for an answer a note, a failed message or what an automation, a macro or the AI sent' do
+      handoff('requested_by_ai')
+      ignored = [{ private: true }, { status: :failed }, { additional_attributes: { campaign_id: 1 } },
+                 { content_attributes: { automation_rule_id: 1 } }, { content_attributes: { crm_outbound_id: 1 } },
+                 { content_attributes: { macro_run_id: 1 } }]
+      ignored.each { |attrs| message(:outgoing, sender: person, **attrs) }
+      message(:outgoing, sender: create(:agent_bot, account: account))
+      CrmAiHandoff.update_all(status: 'open') # rubocop:disable Rails/SkipsModelValidations
+      expect(taken?).to be(false)
+
+      message(:outgoing, sender: person)
+      CrmAiHandoff.update_all(status: 'open') # rubocop:disable Rails/SkipsModelValidations
+      expect(taken?).to be(true)
+    end
+
+    it 'forgets the answers from before the AI had it back' do
+      message(:outgoing, sender: person, created_at: 2.days.ago)
+      CrmAiHandoff.delete_all
+      handoff('manual', status: 'released', released_at: 1.day.ago)
+      handoff('requested_by_ai')
+      expect(taken?).to be(false)
+    end
+
+    it 'is false while pending, and everywhere without the rule' do
+      handoff('manual', status: 'acknowledged')
+      conversation.update_columns(status: 2) # rubocop:disable Rails/SkipsModelValidations
+      expect(taken?).to be(false)
+
+      conversation.update_columns(status: 0) # rubocop:disable Rails/SkipsModelValidations
+      account.update!(new_conversations_pending: false)
+      expect(described_class.taken?(Conversation.find(conversation.id))).to be(false)
+    end
+  end
+
   describe '.customer_waiting?' do
     it 'is false without a message of the customer or after an answer' do
       expect(described_class.customer_waiting?(conversation)).to be(false)

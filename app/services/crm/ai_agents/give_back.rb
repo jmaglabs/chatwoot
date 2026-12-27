@@ -10,9 +10,12 @@
 # case it opened that still waits for the team. Otherwise (a person took over,
 # the reply limit, the AI was unavailable...) it may also be given back directly.
 #
-# taken: under "Conversa nova nasce pendente" a conversation a person opened never
-# goes back to pending, so it does not go back to the AI either. With nothing
-# answering in the inbox any more, giving back only closes the alert.
+# taken: under "Conversa nova nasce pendente" a conversation a person took or
+# answered never goes back to pending, so it does not go back to the AI either.
+# An open one where the AI still waits for someone (an alert nobody attended,
+# nobody assigned, no answer of a person) was opened by the AI or the system, as
+# before the rule: it may go back. With nothing answering in the inbox any more,
+# giving back only closes the alert.
 #
 # customer_waiting: nothing answered the last message of the customer. Giving
 # back directly sends nothing, so the person is warned before leaving them so.
@@ -22,12 +25,38 @@ module Crm::AiAgents::GiveBack
   # Fixed texts that tell the customer to wait: they answer nothing.
   NOT_ANSWERS = [Crm::AiAgents::HANDOFF_SOURCE, Crm::AiAgents::ROUTER_SOURCE, Crm::AiAgents::CLOSED_SOURCE].freeze
 
+  # Same as Message#human_response?.
+  PERSON_WROTE = <<~SQL.squish.freeze
+    (messages.sender_type = 'User' OR (messages.content_attributes #>> '{}')::jsonb ->> 'external_echo' = 'true')
+    AND COALESCE((messages.content_attributes #>> '{}')::jsonb ->> 'automation_rule_id', '') = ''
+    AND COALESCE((messages.content_attributes #>> '{}')::jsonb ->> 'crm_outbound_id', '') = ''
+    AND COALESCE(messages.additional_attributes ->> 'campaign_id', '') = ''
+  SQL
+
   module_function
 
   def taken?(conversation)
     return false unless conversation.open? || conversation.snoozed?
+    return false unless Conversations::PendingRule.applies_to?(conversation) && conversation.inbox.active_bot?
 
-    Conversations::PendingRule.applies_to?(conversation) && conversation.inbox.active_bot?
+    conversation.snoozed? || with_person?(conversation)
+  end
+
+  def with_person?(conversation)
+    conversation.assignee_id.present? || !only_alerts?(conversation) || person_answered?(conversation)
+  end
+
+  # Who takes a conversation attends its alerts (CrmAiHandoff.attend!), also when they leave it later.
+  def only_alerts?(conversation)
+    CrmAiHandoff.paused.where(conversation_id: conversation.id).distinct.pluck(:status) == ['open']
+  end
+
+  # Someone of the team wrote to the customer, here or from the phone, since the AI last had the conversation.
+  def person_answered?(conversation)
+    given_back_at = CrmAiHandoff.where(conversation_id: conversation.id).maximum(:released_at)
+    messages = conversation.messages.outgoing.not_forwarded.where(private: false).where.not(status: :failed)
+    messages = messages.where('messages.created_at > ?', given_back_at) if given_back_at
+    messages.reorder(nil).merge(MacroRun.not_sent_by_run).where(PERSON_WROTE).exists?
   end
 
   def needs_guidance?(conversation)
