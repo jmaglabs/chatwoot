@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useToggle } from '@vueuse/core';
+import { useToggle, useWindowSize } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useEmitter } from 'dashboard/composables/emitter';
@@ -19,7 +19,7 @@ import wootConstants from 'dashboard/constants/globals';
 import SelectMenu from 'dashboard/components-next/selectmenu/SelectMenu.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
-defineProps({
+const props = defineProps({
   isOnExpandedLayout: {
     type: Boolean,
     required: true,
@@ -42,6 +42,15 @@ const chatStatusFilter = useMapGetter('getChatStatusFilter');
 const chatSortFilter = useMapGetter('getChatSortFilter');
 
 const [showActionsDropdown, toggleDropdown] = useToggle();
+
+// On a phone the menu takes the width of the list header, not of its button, and
+// there is no room beside it, so its options open below.
+const { width: windowWidth } = useWindowSize();
+const subMenuPosition = computed(() => {
+  if (windowWidth.value < wootConstants.SMALL_SCREEN_BREAKPOINT)
+    return 'bottom';
+  return props.isOnExpandedLayout ? 'left' : 'right';
+});
 
 const currentSortBy = computed(() => {
   return (
@@ -184,7 +193,7 @@ useEmitter(CMD_SWITCH_SORT, handleSortChange);
 </script>
 
 <template>
-  <div class="relative flex">
+  <div class="flex sm:relative">
     <NextButton
       v-tooltip.right="$t('CHAT_LIST.SORT_TOOLTIP_LABEL')"
       icon="i-lucide-arrow-up-down"
@@ -196,10 +205,10 @@ useEmitter(CMD_SWITCH_SORT, handleSortChange);
     <div
       v-if="showActionsDropdown"
       v-on-click-outside="() => toggleDropdown()"
-      class="mt-1 bg-n-alpha-3 backdrop-blur-[100px] border border-n-weak w-72 rounded-xl p-4 absolute z-40 top-full"
+      class="mt-1 bg-n-alpha-3 backdrop-blur-[100px] border border-n-weak rounded-xl p-4 absolute z-40 top-full inset-x-3 sm:inset-x-auto sm:w-72"
       :class="{
-        'ltr:left-0 rtl:right-0': !isOnExpandedLayout,
-        'ltr:right-0 rtl:left-0': isOnExpandedLayout,
+        'sm:ltr:left-0 sm:rtl:right-0': !isOnExpandedLayout,
+        'sm:ltr:right-0 sm:rtl:left-0': isOnExpandedLayout,
       }"
     >
       <div
@@ -214,7 +223,7 @@ useEmitter(CMD_SWITCH_SORT, handleSortChange);
           :model-value="chatStatusFilter"
           :options="chatStatusOptions"
           :label="activeChatStatusLabel"
-          :sub-menu-position="isOnExpandedLayout ? 'left' : 'right'"
+          :sub-menu-position="subMenuPosition"
           @update:model-value="handleStatusChange"
         />
       </div>
@@ -229,7 +238,7 @@ useEmitter(CMD_SWITCH_SORT, handleSortChange);
           :model-value="chatSortFilter"
           :options="availableChatSortOptions"
           :label="activeChatSortLabel"
-          :sub-menu-position="isOnExpandedLayout ? 'left' : 'right'"
+          :sub-menu-position="subMenuPosition"
           @update:model-value="handleSortChange"
         />
       </div>

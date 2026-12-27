@@ -1,15 +1,22 @@
 import {
+  config,
   enableAutoUnmount,
   flushPromises,
   shallowMount,
 } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import { ref } from 'vue';
+import { useAlert } from 'dashboard/composables';
+import conversationMessages from 'dashboard/i18n/locale/pt_BR/conversation.json';
 import ChatList from '../ChatList.vue';
 import ConversationList from '../ConversationList.vue';
 
 const mockPush = vi.hoisted(() => vi.fn());
 const mockSettings = vi.hoisted(() => ({ value: {} }));
+vi.mock('dashboard/composables', async importOriginal => ({
+  ...(await importOriginal()),
+  useAlert: vi.fn(),
+}));
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
   useRoute: () => ({ name: 'home', params: { accountId: 1 }, query: {} }),
@@ -199,5 +206,35 @@ describe('ChatList and the status badge of each conversation', () => {
 
   it('leaves the folders, which have filters of their own, as they are', async () => {
     expect(await showsStatus('all', { foldersId: 9 })).toBe(false);
+  });
+});
+
+describe('ChatList and the notice of a new priority', () => {
+  const [i18n] = config.global.plugins;
+  const { locale } = i18n.global;
+
+  beforeEach(() => {
+    i18n.global.setLocaleMessage('pt_BR', conversationMessages);
+    locale.value = 'pt_BR';
+    useAlert.mockClear();
+  });
+
+  afterEach(() => {
+    locale.value = 'en';
+  });
+
+  it.each([
+    ['urgent', 'Urgente'],
+    ['low', 'Baixa'],
+    [null, 'Nenhuma'],
+  ])('names the priority %s as %s', async (priority, name) => {
+    const { wrapper } = await mountList([chat(7, 'Channel::Whatsapp')]);
+
+    wrapper.vm.assignPriority(priority, 7);
+    await flushPromises();
+
+    expect(useAlert).toHaveBeenCalledWith(
+      `Alterada a prioridade do ID da conversa 7 para ${name}`
+    );
   });
 });
