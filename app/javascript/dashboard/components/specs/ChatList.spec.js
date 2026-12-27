@@ -226,6 +226,34 @@ describe('ChatList under "Conversa nova nasce pendente"', () => {
     );
   });
 
+  it.each([undefined, 'resolved'])(
+    'keeps them from one card to another, with %s saved',
+    async status => {
+      mockSettings.value = { conversations_filter_by: { status } };
+      const { wrapper, store } = await mountList(
+        [],
+        { conversationType: 'waiting' },
+        ON
+      );
+      // eslint-disable-next-line no-restricted-syntax
+      for (const conversationType of [
+        'groups',
+        'whatsapp_window',
+        'waiting',
+        'whatsapp_window',
+        'groups',
+        'waiting',
+      ]) {
+        // eslint-disable-next-line no-await-in-loop
+        await wrapper.setProps({ conversationType });
+        expect(lastStatusOf(store)).toBe('active');
+      }
+
+      await wrapper.setProps({ conversationType: '' });
+      expect(lastStatusOf(store)).toBe(status || 'all');
+    }
+  );
+
   it('leaves the statuses of a card behind when another list opens', async () => {
     mockQuery.value = { summary: 'mine' };
     const { wrapper, store } = await mountList([], {}, ON);
