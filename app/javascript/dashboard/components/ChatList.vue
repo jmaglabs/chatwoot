@@ -214,6 +214,13 @@ const showAssigneeInConversationCard = computed(() => {
   );
 });
 
+// "Todas": with the four statuses together, each conversation says its own.
+const showStatusInConversationCard = computed(
+  () =>
+    !hasAppliedFiltersOrActiveFolders.value &&
+    activeStatus.value === wootConstants.STATUS_TYPE.ALL
+);
+
 const currentPageFilterKey = computed(() => {
   return hasAppliedFiltersOrActiveFolders.value
     ? 'appliedFilters'
@@ -1281,6 +1288,7 @@ watch(appliedFilters, () => resetBulkActions());
       :folders-id="foldersId"
       :conversation-type="conversationType"
       :show-assignee="showAssigneeInConversationCard"
+      :show-status="showStatusInConversationCard"
       :is-on-expanded-layout="isOnExpandedLayout"
       :has-bulk-bar="selectedConversations.length > 0"
       @load-more="loadMoreConversations"

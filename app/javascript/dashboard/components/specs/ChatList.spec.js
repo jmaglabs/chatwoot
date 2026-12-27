@@ -9,13 +9,14 @@ import ChatList from '../ChatList.vue';
 import ConversationList from '../ConversationList.vue';
 
 const mockPush = vi.hoisted(() => vi.fn());
+const mockSettings = vi.hoisted(() => ({ value: {} }));
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
   useRoute: () => ({ name: 'home', params: { accountId: 1 }, query: {} }),
   useRouter: () => ({ push: mockPush, replace: vi.fn() }),
 }));
 vi.mock('dashboard/composables/useUISettings', () => ({
-  useUISettings: () => ({ uiSettings: ref({}) }),
+  useUISettings: () => ({ uiSettings: ref(mockSettings.value) }),
 }));
 vi.mock('dashboard/composables/chatlist/useBulkActions', () => ({
   useBulkActions: () => ({
@@ -176,5 +177,27 @@ describe('ChatList under "Conversa nova nasce pendente"', () => {
       'active'
     );
     expect(await statusAskedWith({})).toBe('open');
+  });
+});
+
+describe('ChatList and the status badge of each conversation', () => {
+  const showsStatus = async (status, props = {}) => {
+    mockSettings.value = { conversations_filter_by: { status } };
+    const { wrapper } = await mountList([], props);
+    return wrapper.findComponent(ConversationList).props('showStatus');
+  };
+
+  afterEach(() => {
+    mockSettings.value = {};
+  });
+
+  it('shows it when the list has every status together', async () => {
+    expect(await showsStatus('all')).toBe(true);
+    expect(await showsStatus('open')).toBe(false);
+    expect(await showsStatus('resolved')).toBe(false);
+  });
+
+  it('leaves the folders, which have filters of their own, as they are', async () => {
+    expect(await showsStatus('all', { foldersId: 9 })).toBe(false);
   });
 });

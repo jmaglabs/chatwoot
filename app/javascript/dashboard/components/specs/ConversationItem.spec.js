@@ -51,6 +51,7 @@ const mountItem = ({
   permissions = ['administrator'],
   source = {},
   props = {},
+  global = {},
 } = {}) => {
   const provide = injected();
   const wrapper = shallowMount(ConversationItem, {
@@ -65,7 +66,7 @@ const mountItem = ({
       },
       ...props,
     },
-    global: { plugins: [buildStore(permissions)], provide },
+    global: { plugins: [buildStore(permissions)], provide, ...global },
   });
   return { wrapper, provide };
 };
@@ -136,4 +137,20 @@ describe('ConversationItem swipe actions', () => {
     expect(provide.updateConversationStatus).toHaveBeenCalledWith(7, 'open');
     expect(provide.markAsUnread).toHaveBeenCalledWith(7);
   });
+});
+
+describe('ConversationItem status badge', () => {
+  it.each([[true], [false]])(
+    'passes on whether the list shows every status (touch screen: %s)',
+    isTouchPhone => {
+      setTouchPhone(isTouchPhone);
+      const showStatus = props =>
+        mountItem({ props, global: { renderStubDefaultSlot: true } })
+          .wrapper.findComponent({ name: 'ConversationCard' })
+          .props('showStatus');
+
+      expect(showStatus({ showStatus: true })).toBe(true);
+      expect(showStatus({})).toBe(false);
+    }
+  );
 });
