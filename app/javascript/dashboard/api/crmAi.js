@@ -18,7 +18,7 @@ class CrmAiAPI extends ApiClient {
     return axios.patch(`${this.url}/ai_settings`, { crm_ai_setting: data });
   }
 
-  // Every agent, router and AI without an agent on the main AI of the account.
+  // Every agent and router on the main AI of the account.
   useAccountAi() {
     return axios.post(`${this.url}/ai_settings/use_account_ai`);
   }

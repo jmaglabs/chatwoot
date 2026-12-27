@@ -67,10 +67,9 @@ class Api::V1::Accounts::Crm::AiProviderKeysController < Api::V1::Accounts::Crm:
   end
 
   def model_in_use
-    setting = CrmAiSetting.for(Current.account)
-    item = setting.ai_chain.find { |choice| choice['provider'] == @provider && choice['key_id'] == provider_key.id }
+    chain = CrmAiSetting.for(Current.account).ai_chain
+    item = chain.find { |choice| choice['provider'] == @provider && choice['key_id'] == provider_key.id }
     return item['model'] if item
-    return setting.agentless_model if setting.agentless_provider == @provider
 
     CrmAiAgent.where(account_id: Current.account.id, provider: @provider).where.not(model: nil).order(:id).pick(:model)
   end

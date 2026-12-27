@@ -28,7 +28,7 @@ class Api::V1::Accounts::Crm::KnowledgeSuggestionsController < Api::V1::Accounts
               max_memory: CrmContactMemory::MAX_CONTENT, max_company_memory: CrmCompanyMemory::MAX_CONTENT,
               max_instruction: CrmKnowledgeSuggestion::MAX_INSTRUCTION,
               max_reply_code: CrmKnowledgeSuggestion::MAX_REPLY_CODE, max_reply: CrmKnowledgeSuggestion::MAX_REPLY,
-              ai_blocked: Crm::Ai::Client.account_blocked_reason(Current.account) }
+              ai_blocked: Crm::AiTeam.blocked_reason(Current.account) }
     }
   end
 

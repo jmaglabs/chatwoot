@@ -43,7 +43,7 @@ class Crm::Ai::PendingAnalysis
     return result if result.blocked?
 
     answer = result.ok? ? parse(result.content) : nil
-    answer ? save_answer(answer, messages.last.id) : save_failure(result.problem || INVALID_ANSWER)
+    answer ? save_answer(answer, messages.last.id, result) : save_failure(result.problem || INVALID_ANSWER)
     result
   end
 
@@ -55,9 +55,9 @@ class Crm::Ai::PendingAnalysis
 
   # Saves what a reading that also did this work answered (Crm::Ai::PendingPart).
   # false: the answer had nothing usable for this part.
-  def keep(content, last_message_id)
-    answer = parse(content)
-    answer ? save_answer(answer, last_message_id) : save_failure(INVALID_ANSWER)
+  def keep(result, last_message_id)
+    answer = parse(result.content)
+    answer ? save_answer(answer, last_message_id, result) : save_failure(INVALID_ANSWER)
     analysis.error_code.nil?
   end
 
@@ -155,9 +155,9 @@ class Crm::Ai::PendingAnalysis
   end
 
   # An answer that does not fit (too long) fails only this conversation, never
-  # the whole run.
-  def save_answer(answer, last_message_id)
-    analysis.update!(**answer, analyzed_at: Time.current, last_message_id: last_message_id, model: @provider&.model,
+  # the whole run. model: the one that answered, which may be a reserve.
+  def save_answer(answer, last_message_id, result)
+    analysis.update!(**answer, analyzed_at: Time.current, last_message_id: last_message_id, model: result.usage&.model || @provider&.model,
                                analyzed_by_id: @user&.id, error_code: nil, queued_run_id: nil)
   rescue ActiveRecord::RecordInvalid
     @analysis = nil # the row as saved, without the answer

@@ -1,6 +1,6 @@
-# The AI provider of one call: the provider and model chosen for an AI agent, or
-# for AI without an agent ("Funções sem agente" in Configurações > Inteligência
-# artificial), with the account's own key of that provider and its optional API
+# The AI provider of one call: the provider and model chosen for an AI agent or, for the
+# Equipe de IA and AI without an agent, the main AI of the account (Configurações da IA >
+# Geral), with the account's own key of that provider and its optional API
 # address (CrmAiProviderKey). OpenRouter has one key for everything, saved where it
 # was first saved (CrmAiVoiceKey, Integrações > OpenRouter): chat, photos, audios and
 # voices; its switch turns all of it on or off. There is no default provider, no platform (Super
@@ -37,9 +37,10 @@ class Crm::Ai::AccountProvider
       choose(agent.account, agent.provider, agent.model)
     end
 
-    # AI agents never use this choice.
-    def without_agent(account, settings: CrmAiSetting.for(account))
-      choose(account, settings.agentless_provider, settings.agentless_model, settings: settings)
+    # The Equipe de IA and AI without an agent (suggestions, summaries, labels, follow-ups, FAQ)
+    # have no choice of their own: always the main AI of the account, then its reserves.
+    def without_agent(account, settings: nil)
+      choose(account, ACCOUNT, nil, settings: settings)
     end
 
     # What answers for a choice: its own provider and model or, for ACCOUNT and for one whose key is
@@ -51,14 +52,13 @@ class Crm::Ai::AccountProvider
       Crm::Ai::AccountChain.new(account, settings: settings).main || own
     end
 
-    # The agent given, else the one that answers in the conversation, else the choice for AI
-    # without an agent.
+    # The agent given, else the one that answers in the conversation, else the main AI of the account.
     def resolve(account, agent: nil, conversation: nil, settings: nil)
       agent ||= CrmAiAgent.for_conversation(conversation) if conversation
-      agent ? for_agent(agent) : without_agent(account, settings: settings || CrmAiSetting.for(account))
+      agent ? for_agent(agent) : without_agent(account, settings: settings)
     end
 
-    # Whether any AI of the account can run: an agent or AI without an agent has its key.
+    # Whether any AI of the account can run: it has a main AI, or an agent has its key.
     def any_ready?(account, settings: CrmAiSetting.for(account))
       Crm::Ai::Readiness.new(account, settings: settings).any?
     end

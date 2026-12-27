@@ -76,7 +76,7 @@ class Crm::AiTeam::Agents::Curator
     running = Crm::Ai::SelfLearningRequest.running(@account).order(:id).last
     return reply(running_text(running)) if running
 
-    blocked = Crm::Ai::Client.account_blocked_reason(@account)
+    blocked = Crm::AiTeam.blocked_reason(@account)
     reply(t(blocked.to_s == 'over_budget' ? 'blocked.budget' : 'blocked.off'), status: 'blocked', error_code: blocked.to_s) if blocked
   end
 

@@ -36,11 +36,9 @@ const saveError = ref('');
 const testResult = ref(null);
 const form = reactive({ apiKey: '', baseUrl: '', name: '' });
 
-const choosers = computed(() => {
-  const names = (props.provider.agents || []).map(agent => agent.name);
-  if (props.provider.agentless) names.push(t('CRM_AI.AGENTLESS.TITLE'));
-  return names;
-});
+const choosers = computed(() =>
+  (props.provider.agents || []).map(agent => agent.name)
+);
 const {
   chainUses,
   hasKey,

@@ -55,9 +55,9 @@ class Crm::Ai::AuditPart
     target = self.for(conversation, run: run)
     return outcome.new(:skipped, 0, nil) if target.nil?
 
-    pending = Crm::Ai::PendingPart.for(run, conversation, agent: target.subject.crm_ai_agent)
+    pending = Crm::Ai::PendingPart.for(run, conversation)
     result, suggested = Crm::Ai::DailyAudit.new(@account, date: target.date, now: @now).rate_one(target.subject, run: run, pending: pending)
-    return outcome.new(:stop, 0, result.problem) if result.stops_reading?(@account)
+    return outcome.new(:stop, 0, result.problem) if result.stops_reading?
 
     pending&.keep(result)
     outcome.new(result.ok? ? :ok : :skipped, suggested, result.problem)

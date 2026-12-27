@@ -168,8 +168,8 @@ RSpec.describe 'Curador e Auditor: one reading for both parts' do # rubocop:disa
         tried << conversation.id
         client
       end
-      blocked = Crm::Ai::Result.blocked(:provider_missing, usage: nil)
-      allow(client).to receive(:chat) { [3, 11].include?(tried.size) ? blocked : answer }
+      failed = Crm::Ai::Result.failure('timeout', usage: nil)
+      allow(client).to receive(:chat) { [3, 11].include?(tried.size) ? failed : answer }
 
       run = read_period('evaluate', limit: 13)
 
@@ -178,7 +178,7 @@ RSpec.describe 'Curador e Auditor: one reading for both parts' do # rubocop:disa
       expect(ids).to include(*tried)
       expect(run).to have_attributes(status: 'ok', items_processed: 11)
       expect(run.details).to include('skipped' => 2, 'requested' => 13)
-      expect(targets('evaluate').count).to eq(3)
+      expect(targets('evaluate').count).to eq(1)
     end
 
     it 'leaves out of a reading that only rates the conversations where the customer never wrote' do

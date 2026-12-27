@@ -20,8 +20,8 @@
 # whether more are left (more?): Crm::Ai::DailyReadingJob goes on from there.
 # Calls go through Crm::Ai::Client (feature 'self_learning'), so the AI switch, budget and
 # provider checks apply; a blocked call stops the run and the next one
-# continues from the same conversation. Each conversation uses the provider of
-# its AI agent, or "Funções sem agente": one without a key is skipped.
+# continues from the same conversation. It reads with the main AI of the account and its
+# reserves, whoever answers in the conversation (Crm::AiTeam.client).
 # A conversation read is remembered (CrmAiLearningRead) and not read again until it changes.
 # Imported conversations (InboxHistoryImport) count: their replies may have no sender.
 #
@@ -97,7 +97,7 @@ class Crm::Ai::SelfLearning
   def learn(conversation, run: nil)
     @run = run
     result = analyze(conversation)
-    return Outcome.new(:stop, 0, result.problem) if result.stops_reading?(@account)
+    return Outcome.new(:stop, 0, result.problem) if result.stops_reading?
     return Outcome.new(:skipped, 0, result.problem) unless read?(result)
 
     remember(conversation)
@@ -136,7 +136,7 @@ class Crm::Ai::SelfLearning
   # nil stops the run (a blocked account, a refused key); the next run resumes from this conversation.
   def next_result(conversation)
     result = analyze(conversation)
-    return result unless result.stops_reading?(@account)
+    return result unless result.stops_reading?
 
     @stopped = result.problem
     nil
@@ -147,7 +147,7 @@ class Crm::Ai::SelfLearning
   def skip_reason
     return 'off' unless settings.persisted? && settings.daily_learning?
 
-    Crm::Ai::Client.account_blocked_reason(@account)&.to_s
+    Crm::AiTeam.blocked_reason(@account)&.to_s
   end
 
   def since
@@ -196,8 +196,8 @@ class Crm::Ai::SelfLearning
     @audit_target = audit.for(conversation, run: @run) if @rates
     @pending = Crm::Ai::PendingPart.for(@run, conversation)
 
-    Crm::Ai::Client.new(account: @account, feature: FEATURE, conversation: conversation)
-                   .chat(prompt: @pending ? @pending.transcript : transcript(messages), **call_options)
+    Crm::AiTeam.client(@account, feature: FEATURE, conversation: conversation)
+               .chat(prompt: @pending ? @pending.transcript : transcript(messages), **call_options)
   end
 
   def history(conversation)

@@ -9,7 +9,8 @@
 #
 # Runs with the self-learning job and under the same switch (off unless the
 # account turned self-learning on). Calls go through Crm::Ai::Client (feature
-# 'instruction_coach'), so the AI switch, budget and provider checks apply; a
+# 'instruction_coach'), so the AI switch, budget and provider checks apply, with the main
+# AI of the account and its reserves, never the one of the agent (Crm::AiTeam.client); a
 # blocked call stops the run. A handoff the AI already
 # answered for (usage row 'ok') is not read again, and a conversation gives
 # at most one instruction suggestion. What the daily audit already rated as
@@ -43,7 +44,7 @@ class Crm::Ai::InstructionCoach
   # Em segundo plano: conversations reviewed and instructions suggested.
   def perform(run: nil)
     unless enabled?
-      run&.skip!(settings.persisted? && settings.self_learning_enabled? ? Crm::Ai::Client.account_blocked_reason(@account).to_s : 'off')
+      run&.skip!(settings.persisted? && settings.self_learning_enabled? ? Crm::AiTeam.blocked_reason(@account).to_s : 'off')
       return 0
     end
 
@@ -57,27 +58,23 @@ class Crm::Ai::InstructionCoach
   private
 
   # One handoff; false stops the run (enough calls, a blocked
-  # call or a key the provider refuses). Skips without a call when the agent's provider has no key, the
+  # call or a key the provider refuses). Skips without a call when the
   # conversation has no text or the agent's instructions have no room for more.
   def review(handoff)
     return false if @calls >= max_per_run
 
-    room = usable_room(handoff.crm_ai_agent)
+    room = room_for(handoff.crm_ai_agent)
     messages = history(handoff.conversation)
     return true if room < MIN_ROOM || messages.empty?
 
     @calls += 1
     result = analyze(handoff, messages, room)
     @created += 1 if result.ok? && store(handoff, result.content, room)
-    !(result.blocked? || result.stops_reading?(@account))
+    !result.stops_reading?
   end
 
   def max_per_run
     @max_per_run ||= [MAX_PER_RUN, Crm::Ai::DailyLimit.new(@account).size].compact.min
-  end
-
-  def usable_room(agent)
-    Crm::Ai::AccountProvider.for_agent(agent).configured? ? room_for(agent) : 0
   end
 
   def settings
@@ -87,7 +84,7 @@ class Crm::Ai::InstructionCoach
   # Same gate as Crm::Ai::SelfLearning.
   def enabled?
     settings.persisted? && settings.self_learning_enabled? &&
-      Crm::Ai::Client.account_blocked_reason(@account).nil?
+      Crm::AiTeam.blocked_reason(@account).nil?
   end
 
   # The latest handoff of each conversation in the last days where the agent
@@ -137,10 +134,9 @@ class Crm::Ai::InstructionCoach
   end
 
   def analyze(handoff, messages, room)
-    Crm::Ai::Client.new(account: @account, feature: FEATURE, source: handoff, conversation: handoff.conversation,
-                        agent: handoff.crm_ai_agent)
-                   .chat(prompt: prompt(handoff, messages), system: system_prompt(handoff.crm_ai_agent, room),
-                         temperature: TEMPERATURE, max_tokens: MAX_TOKENS)
+    Crm::AiTeam.client(@account, feature: FEATURE, source: handoff, conversation: handoff.conversation)
+               .chat(prompt: prompt(handoff, messages), system: system_prompt(handoff.crm_ai_agent, room),
+                     temperature: TEMPERATURE, max_tokens: MAX_TOKENS)
   end
 
   def prompt(handoff, messages)

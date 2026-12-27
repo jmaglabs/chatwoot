@@ -13,8 +13,8 @@ RSpec.describe 'CRM AI cost with the prompt cache of the provider' do # rubocop:
   let(:setting) { CrmAiSetting.for(account) }
 
   before do
-    create(:crm_ai_provider_key, account: account, provider: provider)
-    create(:crm_ai_setting, :active, account: account, agentless_provider: provider, agentless_model: model)
+    create(:crm_ai_setting, :active, account: account)
+    choose_main_ai(account, provider, model)
   end
 
   around do |example|
