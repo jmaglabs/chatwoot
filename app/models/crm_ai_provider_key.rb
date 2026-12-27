@@ -13,15 +13,17 @@
 #  account_id         :bigint           not null
 #
 # The account's own key of one AI provider (Configurações > Inteligência artificial), encrypted.
-# An account can have one per provider; AI agents and AI without an agent choose among them. Removing
-# a key destroys the row: whoever used that provider stops until there is a key again, and never
-# moves to another provider.
+# An account can have several per provider (CrmAiAccountKey); AI agents and AI without an agent choose
+# among them. Removing a key destroys the row: whoever used it moves to the next key of the provider or
+# to the main AI of the account (Crm::Ai::AccountChain), and stops when there is neither.
 class CrmAiProviderKey < ApplicationRecord
+  include CrmAiAccountKey
+
   MIN_API_KEY_LENGTH = 12
   MAX_API_KEY_LENGTH = 500
   HINT_LENGTH = 4
   # A key itself is never audited, only its last characters.
-  AUDITED_ATTRIBUTES = %w[provider api_key_hint api_key_updated_at api_base_url].freeze
+  AUDITED_ATTRIBUTES = %w[provider name api_key_hint api_key_updated_at api_base_url].freeze
 
   belongs_to :account
 
@@ -29,8 +31,7 @@ class CrmAiProviderKey < ApplicationRecord
 
   audited associated_with: :account, only: AUDITED_ATTRIBUTES.map(&:to_sym), on: %i[create update destroy]
 
-  validates :provider, inclusion: { in: Crm::Ai::AccountProvider::KEY_PROVIDERS, message: ->(*) { CrmAiSetting.error_text(:provider_invalid) } },
-                       uniqueness: { scope: :account_id }
+  validates :provider, inclusion: { in: Crm::Ai::AccountProvider::KEY_PROVIDERS, message: ->(*) { CrmAiSetting.error_text(:provider_invalid) } }
   validates :api_key, presence: { message: ->(*) { CrmAiSetting.error_text(:api_key_blank) } }
   validates :api_key, length: { in: MIN_API_KEY_LENGTH..MAX_API_KEY_LENGTH, message: ->(*) { CrmAiSetting.error_text(:api_key_invalid) } },
                       format: { without: /\s/, message: ->(*) { CrmAiSetting.error_text(:api_key_invalid) } }, allow_blank: true
@@ -41,10 +42,6 @@ class CrmAiProviderKey < ApplicationRecord
   before_validation :stamp_api_key
   after_destroy :clear_previous_columns
   after_save :keep_previous_columns
-
-  def self.for(account, provider)
-    find_by(account_id: account.id, provider: provider) if provider.present?
-  end
 
   private
 
@@ -77,8 +74,10 @@ class CrmAiProviderKey < ApplicationRecord
 
   # The columns that kept the only key of the account before this table. They are still written so
   # that going back to the previous image finds the current key, and cleared so that a removed key
-  # is not kept anywhere. Nothing else reads them.
+  # is not kept anywhere. Of several keys of the provider, the first one. Nothing else reads them.
   def keep_previous_columns
+    return if self.class.for(account, provider)&.id != id
+
     setting = CrmAiSetting.find_by(account_id: account_id)
     return if setting.nil? || (setting.api_key_present? && !previous_provider?(setting))
 
@@ -89,6 +88,9 @@ class CrmAiProviderKey < ApplicationRecord
   def clear_previous_columns
     setting = CrmAiSetting.find_by(account_id: account_id)
     return if setting.nil? || !previous_provider?(setting)
+
+    following = self.class.for(account, provider)
+    return following.send(:keep_previous_columns) if following
 
     setting.update_columns(api_key: nil, api_key_hint: nil, api_key_updated_at: nil, api_base_url: nil) # rubocop:disable Rails/SkipsModelValidations
   end

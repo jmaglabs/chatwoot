@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import { resolvedChoice } from '../../../settings/crmAi/helpers';
 import { refusedMedia } from '../helpers';
 import { loadOpenrouterModels } from '../openrouterModels';
 
@@ -31,7 +32,9 @@ const OPTIONS = {
 const catalogModels = ref([]);
 const catalogProvider = computed(() =>
   (props.providers || []).find(
-    item => item.id === form.value.provider && item.catalog
+    item =>
+      item.catalog &&
+      item.id === resolvedChoice(form.value, props.providers).provider
   )
 );
 watch(

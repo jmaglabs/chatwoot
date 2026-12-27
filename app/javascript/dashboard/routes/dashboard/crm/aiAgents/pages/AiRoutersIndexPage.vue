@@ -10,7 +10,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
-import { providerName } from '../../../settings/crmAi/helpers';
+import { choiceName } from '../../../settings/crmAi/helpers';
 import { ROUTES, apiErrorMessage, channelName } from '../helpers';
 
 // Routers: each one reads the customer message and chooses the AI agent of that
@@ -97,7 +97,7 @@ const agentsText = item => {
 };
 
 const modelText = item =>
-  [providerName(item.provider), item.model].filter(Boolean).join(' · ') ||
+  [choiceName(t, item.provider), item.model].filter(Boolean).join(' · ') ||
   t('CRM_AI_AGENTS.LIST.NO_MODEL');
 
 onMounted(load);

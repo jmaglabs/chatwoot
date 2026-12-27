@@ -94,7 +94,6 @@ crm_ai_agents:
             required:
               - name
               - provider
-              - model
             properties:
               name:
                 type: string
@@ -109,7 +108,7 @@ crm_ai_agents:
                 example: specialist
               provider:
                 type: string
-                description: Serviço de IA usado, como `openai` ou `anthropic`. Precisa ter chave na conta
+                description: Serviço de IA usado, como `openai` ou `anthropic`. Precisa ter chave na conta. `account` usa a IA principal da conta, sem `model`
                 example: openai
               model:
                 type: string
@@ -354,7 +353,7 @@ crm_ai_agents_item:
                 example: specialist
               provider:
                 type: string
-                description: Serviço de IA usado, como `openai` ou `anthropic`. Precisa ter chave na conta
+                description: Serviço de IA usado, como `openai` ou `anthropic`. Precisa ter chave na conta. `account` usa a IA principal da conta, sem `model`
                 example: openai
               model:
                 type: string
@@ -594,7 +593,7 @@ ai_agents_draft:
                 example: specialist
               provider:
                 type: string
-                description: Serviço de IA usado, como `openai` ou `anthropic`. Precisa ter chave na conta
+                description: Serviço de IA usado, como `openai` ou `anthropic`. Precisa ter chave na conta. `account` usa a IA principal da conta, sem `model`
                 example: openai
               model:
                 type: string
@@ -834,7 +833,7 @@ ai_agents_publish:
                 example: specialist
               provider:
                 type: string
-                description: Serviço de IA usado, como `openai` ou `anthropic`. Precisa ter chave na conta
+                description: Serviço de IA usado, como `openai` ou `anthropic`. Precisa ter chave na conta. `account` usa a IA principal da conta, sem `model`
                 example: openai
               model:
                 type: string

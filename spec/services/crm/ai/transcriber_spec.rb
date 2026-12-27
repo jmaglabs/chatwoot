@@ -70,6 +70,16 @@ RSpec.describe Crm::Ai::Transcriber do
     expect(CrmAiUsage.sole).to have_attributes(status: 'error', cost_cents: 0)
   end
 
+  it 'tries the reserve of the account when the provider fails' do
+    gemini = create(:crm_ai_provider_key, account: account, provider: 'gemini')
+    CrmAiSetting.for(account).update!(ai_chain: [{ provider: 'gemini', key_id: gemini.id, model: 'gemini-2.5-flash' }])
+    stub_answer(openai_url, { error: { message: 'nope' } }, status: 401)
+    stub_answer(%r{\Ahttps://generativelanguage\.googleapis\.com/}, { candidates: [{ content: { role: 'model', parts: [{ text: 'Oi' }] } }] })
+
+    expect(transcribe).to have_attributes(ok?: true, content: 'Oi')
+    expect(CrmAiUsage.order(:id).pluck(:provider, :status)).to eq([%w[openai error], %w[gemini ok]])
+  end
+
   it 'never calls the provider past the monthly limit' do
     CrmAiSetting.for(account).update!(monthly_budget_cents: 1)
     create(:crm_ai_usage, account: account, cost_cents: 1)
@@ -150,6 +160,15 @@ RSpec.describe Crm::Ai::Transcriber do
   context 'with Anthropic' do
     let(:provider) { 'anthropic' }
     let(:model) { 'claude-haiku-5-5' }
+
+    it 'leaves the audio to the reserve of the account that takes it' do
+      openai = create(:crm_ai_provider_key, account: account)
+      CrmAiSetting.for(account).update!(ai_chain: [{ provider: 'openai', key_id: openai.id, model: 'gpt-6-luna' }])
+      stub_answer(openai_url, { text: 'Quero um orçamento.' })
+
+      expect(transcribe).to have_attributes(ok?: true, content: 'Quero um orçamento.')
+      expect(CrmAiUsage.sole).to have_attributes(provider: 'openai', model: 'gpt-transcribe')
+    end
 
     it 'takes no audio' do
       expect { transcribe }.to raise_error(Crm::Ai::MediaError, 'audio_not_accepted')

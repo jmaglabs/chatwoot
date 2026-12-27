@@ -44,8 +44,8 @@ class Api::V1::Accounts::Crm::AiVoicesController < Api::V1::Accounts::Crm::BaseC
 
   # The list changes with the key: a new key reads it again.
   def cached_voices(client)
-    stamp = CrmAiVoiceKey.for(Current.account, @provider)&.api_key_updated_at.to_i
-    Rails.cache.fetch(['crm_ai_voices', Current.account.id, @provider, stamp], expires_in: CACHE_TTL) do
+    key = Crm::Ai::Voice.key_in_use(Current.account, @provider)
+    Rails.cache.fetch(['crm_ai_voices', Current.account.id, @provider, key&.id, key&.api_key_updated_at.to_i], expires_in: CACHE_TTL) do
       client.voices.map(&:to_h)
     end
   end

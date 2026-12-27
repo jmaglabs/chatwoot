@@ -19,7 +19,8 @@ RSpec.describe TwilioVoice::Ai::Message do
   before do
     create(:crm_ai_setting, :active, account: account)
     CrmAiAgentInbox.create!(crm_ai_agent: agent, inbox: channel.inbox)
-    allow(CrmAiProviderKey).to receive(:for).and_return(instance_double(CrmAiProviderKey, api_key: 'fixture-openai-key', api_base_url: nil))
+    allow(Crm::Ai::AccountProvider).to receive(:key_for).and_return(instance_double(CrmAiProviderKey, api_key: 'fixture-openai-key',
+                                                                                                      api_base_url: nil))
   end
 
   it 'takes the call back to the AI stream and keeps the first part of the call' do

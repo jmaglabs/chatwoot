@@ -1,11 +1,16 @@
 import {
   aiErrorLabel,
   centsToInput,
+  choiceProviders,
+  choiceReady,
   formatCents,
   formatUsd,
+  keyLabel,
+  ownKeyId,
   parseMoneyToCents,
   parseUsdToCents,
   providerName,
+  resolvedChoice,
   usageLevel,
 } from '../helpers';
 
@@ -106,5 +111,51 @@ describe('aiErrorLabel', () => {
       'CRM_AI.USAGE.ERROR_CODE.OTHER'
     );
     expect(aiErrorLabel(t, undefined)).toBe('');
+  });
+});
+
+describe('main AI of the account', () => {
+  const settings = (chain, ready = chain.length > 0) => ({
+    settings: { ai_chain: chain },
+    account_ai: { ready },
+    provider_status: { providers: [{ id: 'openai', key_present: false }] },
+  });
+  const MAIN = { provider: 'gemini', key_id: 4, model: 'gemini-3.5-flash' };
+
+  it('comes before the providers, ready only with a main one', () => {
+    const providers = choiceProviders(settings([MAIN]));
+    expect(providers.map(item => item.id)).toEqual(['account', 'openai']);
+    expect(choiceReady(providers, 'account')).toBe(true);
+    expect(choiceReady(providers, 'openai')).toBe(true);
+    expect(choiceReady(choiceProviders(settings([])), 'openai')).toBe(false);
+    expect(choiceProviders(null)).toBe(null);
+  });
+
+  it('answers with the provider and model of the main one', () => {
+    const providers = choiceProviders(settings([MAIN]));
+    expect(resolvedChoice({ provider: 'account' }, providers)).toEqual({
+      provider: 'gemini',
+      model: 'gemini-3.5-flash',
+    });
+    const own = { provider: 'openai', model: 'gpt-6-sol' };
+    expect(resolvedChoice(own, providers)).toBe(own);
+  });
+
+  it('finds which of the keys whoever chose the provider uses', () => {
+    const provider = {
+      id: 'openai',
+      keys: [{ id: 1, enabled: false }, { id: 2 }, { id: 3 }],
+    };
+    expect(ownKeyId(provider, [])).toBe(2);
+    expect(ownKeyId(provider, [{ provider: 'openai', key_id: 3 }])).toBe(3);
+    expect(ownKeyId(provider, [{ provider: 'openai', key_id: 1 }])).toBe(2);
+    expect(ownKeyId({ id: 'gemini', keys: [] }, [])).toBe(undefined);
+  });
+
+  it('labels a key by its name and its end', () => {
+    expect(keyLabel({ name: 'Reserva', key_hint: 'f4k3' })).toBe(
+      'Reserva (••••f4k3)'
+    );
+    expect(keyLabel({ name: null, key_hint: 'f4k3' })).toBe('••••f4k3');
   });
 });

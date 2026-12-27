@@ -15,7 +15,7 @@ import AiAgentTools from './AiAgentTools.vue';
 import AiAgentWebSearch from './AiAgentWebSearch.vue';
 import AiProviderModelFields from './AiProviderModelFields.vue';
 import AiSetupNotice from './AiSetupNotice.vue';
-import { providerReady } from '../../../settings/crmAi/helpers';
+import { choiceProviders, choiceReady } from '../../../settings/crmAi/helpers';
 import {
   CAPABILITIES,
   FIXED_CAPABILITIES,
@@ -45,17 +45,13 @@ const timeZone = ref('');
 const fieldClass =
   'w-full px-3 py-2 text-sm border rounded-lg bg-n-alpha-black2 border-n-weak text-n-slate-12 focus:outline-none focus:border-n-brand';
 
-const providers = computed(
-  () => props.aiSettings?.provider_status?.providers || null
-);
+const providers = computed(() => choiceProviders(props.aiSettings));
 const hasNoKey = computed(() => setupProblem(props.aiSettings) === 'NO_KEY');
 const isProviderWithoutKey = computed(() =>
   Boolean(
     providers.value &&
       form.value.provider &&
-      !providers.value.some(
-        item => item.id === form.value.provider && providerReady(item)
-      )
+      !choiceReady(providers.value, form.value.provider)
   )
 );
 

@@ -246,7 +246,8 @@ RSpec.describe 'Twilio::VoiceCallsController', type: :request do
     before do
       create(:crm_ai_setting, :active, account: account)
       CrmAiAgentInbox.create!(crm_ai_agent: ai_agent, inbox: inbox)
-      allow(CrmAiProviderKey).to receive(:for).and_return(instance_double(CrmAiProviderKey, api_key: 'fixture-openai-key', api_base_url: nil))
+      allow(Crm::Ai::AccountProvider).to receive(:key_for).and_return(instance_double(CrmAiProviderKey, api_key: 'fixture-openai-key',
+                                                                                                        api_base_url: nil))
     end
 
     it 'connects the call to the AI stream instead of ringing the agents' do

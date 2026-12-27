@@ -4,7 +4,9 @@ json.settings do
   json.monthly_budget_cents @setting.monthly_budget_cents
   json.alert_threshold_percent @setting.alert_threshold_percent
   json.self_learning_enabled @setting.self_learning_enabled
-  # AI that runs without an agent; null = off. AI agents never use it.
+  # The main AI (first) and its reserves, in order: [{ provider, key_id, model }].
+  json.ai_chain @setting.ai_chain
+  # AI that runs without an agent; null = off, "account" = the main AI. AI agents never use it.
   json.agentless_provider @setting.agentless_provider
   json.agentless_model @setting.agentless_model
   # What a new agent starts with, and the language and tone of every agent (null = the customer's language, polite).
@@ -48,21 +50,41 @@ end
 # over_budget) or null when an agent or AI without an agent can. Screens use it to warn before relying on AI.
 json.blocked_reason @blocked_reason&.to_s
 
-# Never the keys: only whether there is one, its last characters and who uses it.
+# Who uses the main AI of the account and who has an AI of its own.
+json.account_ai do
+  json.ready @readiness.main?
+  json.max Crm::Ai::AccountChain::MAX
+  users = @agents_by_provider.values.flatten.map { |agent| [agent, 'agent'] } + @routers.map { |router| [router, 'router'] }
+  users.partition { |record, _kind| record.provider == Crm::Ai::AccountProvider::ACCOUNT }.zip(%w[used_by others]).each do |list, name|
+    json.set! name do
+      json.array! list do |record, kind|
+        json.kind kind
+        json.id record.id
+        json.name record.name
+        json.provider record.provider
+        json.model record.model
+      end
+    end
+  end
+end
+
+# Never the keys: only whether there is one, its last characters and who uses it. keys: all the
+# ones saved of the provider; key_*: the first one, used outside the list of the main AI.
 # OpenRouter: one key for chat, photos, audios and voices (its voice key); enabled: its
 # switch, which turns all of it on or off; catalog: its models come from GET /crm/ai_models;
 # voice_agents: the agents that speak with its voices; media_agents: the agents that create images and videos.
 json.provider_status do
   json.configured @ready_providers.any?
-  json.agentless_ready @ready_providers.include?(@setting.agentless_provider) && @setting.agentless_model.present?
+  json.agentless_ready @readiness.choice_ready?(@setting.agentless_provider, @setting.agentless_model)
   json.providers Crm::Ai::AccountProvider::PROVIDERS do |slug|
     openrouter = slug == Crm::Ai::AccountProvider::OPENROUTER
-    key = openrouter ? @voice_keys[slug] : @provider_keys[slug]
+    keys = (openrouter ? @keys_by_service : @provider_keys).fetch(slug, [])
+    key = keys.first
     json.id slug
     json.default_model Crm::Ai::AccountProvider.default_model_for(slug)
     json.models openrouter ? [] : Crm::Ai::Pricing.models_for(slug)
     json.catalog openrouter
-    json.enabled key.present? && (!openrouter || key.enabled)
+    json.enabled @ready_providers.include?(slug)
     json.takes_audio Crm::Ai::ModelOptions.takes_audio?(slug)
     json.models_without_audio Crm::Ai::ModelOptions.models_without('audio', slug)
     json.models_without_images Crm::Ai::ModelOptions.models_without('image', slug)
@@ -70,6 +92,17 @@ json.provider_status do
     json.key_hint key&.api_key_hint
     json.key_updated_at key&.api_key_updated_at&.iso8601
     json.api_base_url key&.api_base_url
+    json.keys keys do |saved|
+      json.id saved.id
+      json.name saved.name
+      json.key_hint saved.api_key_hint
+      json.key_updated_at saved.api_key_updated_at&.iso8601
+      json.api_base_url saved.api_base_url
+      json.enabled !openrouter || saved.enabled
+      # The provider refused it (unauthorized, payment_required) and it did not work since.
+      json.last_error_code saved.last_error_code
+      json.last_error_at saved.last_error_at&.iso8601
+    end
     json.agentless @setting.agentless_provider == slug
     json.agents @agents_by_provider.fetch(slug, []) do |agent|
       json.id agent.id

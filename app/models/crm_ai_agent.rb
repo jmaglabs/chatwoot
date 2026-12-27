@@ -201,7 +201,8 @@ class CrmAiAgent < ApplicationRecord
 
   def normalize_provider_choice
     self.provider = provider.to_s.strip.downcase.presence
-    self.model = model.to_s.strip.presence
+    # "IA principal da conta" has no model of its own.
+    self.model = provider == Crm::Ai::AccountProvider::ACCOUNT ? nil : model.to_s.strip.presence
   end
 
   def normalize_knowledge_choice

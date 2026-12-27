@@ -380,7 +380,8 @@
         "EDITED": "Direct change",
         "RESTORED": "Restored",
         "SUGGESTION": "Approved suggestion",
-        "ARTICLE_REPLACED": "New version of an article turned on"
+        "ARTICLE_REPLACED": "New version of an article turned on",
+        "ACCOUNT_AI": "Moved to the main AI of the account"
       }
     },
     "MCP": {

@@ -347,11 +347,55 @@ RSpec.describe Crm::Ai::Client do
 
     it 'goes on with the other provider of the account when one refuses its key' do
       create(:crm_ai_provider_key, account: account, provider: 'anthropic')
+      create(:crm_ai_agent, account: account, provider: 'anthropic', model: 'claude-haiku-4-5')
       allow(llm).to receive(:ask).and_raise(RubyLLM::UnauthorizedError.new('fixture'))
       result = client.chat(prompt: 'Oi')
 
       expect(result).to be_refused
       expect(result.stops_reading?(account)).to be(false)
+    end
+
+    describe 'with a reserve in the account' do
+      before do
+        gemini = create(:crm_ai_provider_key, account: account, provider: 'gemini')
+        setting.update!(ai_chain: [{ provider: 'gemini', key_id: gemini.id, model: 'gemini-3.5-flash-lite' }])
+      end
+
+      def providers_asked
+        CrmAiUsage.order(:id).pluck(:provider)
+      end
+
+      it 'asks it when the AI chosen fails, whatever the reason' do
+        allow(llm).to receive(:ask).and_raise(RubyLLM::ServerError.new('fixture'))
+
+        expect(client.chat(prompt: 'Oi')).to have_attributes(ok?: false, refused?: false)
+        expect(providers_asked).to eq(%w[openai gemini])
+      end
+
+      it 'does not ask it about a text the provider refused' do
+        allow(llm).to receive(:ask).and_raise(RubyLLM::ContentFilterError.new('fixture'))
+
+        expect(client.chat(prompt: 'Oi').error_code).to eq('content_filtered')
+        expect(providers_asked).to eq(%w[openai])
+      end
+
+      it 'does not ask it after a tool ran, which would act twice' do
+        call = RubyLLM::ToolCall.new(id: 'call-1', name: 'mover_cartao', arguments: {})
+        allow(llm).to receive(:ask) do
+          llm_messages << RubyLLM::Message.new(role: :assistant, content: '', tool_calls: { 'call-1' => call })
+          raise RubyLLM::ServerError, 'fixture'
+        end
+
+        client.chat(prompt: 'Oi', tools: [Class.new(RubyLLM::Tool)])
+        expect(providers_asked).to eq(%w[openai])
+      end
+
+      it 'does not ask it past the monthly limit' do
+        create(:crm_ai_usage, account: account, cost_cents: 10_000)
+
+        expect(client.chat(prompt: 'Oi').blocked_reason).to eq(:over_budget)
+        expect(CrmAiUsage.where(status: 'blocked_budget').count).to eq(1)
+      end
     end
 
     it 'records a configuration failure when the provider cannot build a chat' do

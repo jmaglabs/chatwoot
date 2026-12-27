@@ -47,6 +47,29 @@ describe('#CrmAiAPI', () => {
     );
   });
 
+  it('adds one more key, changes one by its id and moves everyone to the main AI', () => {
+    const data = { provider: 'openai', api_key: 'sk-ficticia-2' };
+    CrmAiAPI.createKey(data);
+    expect(axiosMock.post).toHaveBeenLastCalledWith(
+      '/api/v1/accounts/7/crm/ai_provider_keys',
+      { crm_ai_provider_key: data }
+    );
+    CrmAiAPI.createVoiceKey({ ...data, provider: 'openrouter' });
+    expect(axiosMock.post).toHaveBeenLastCalledWith(
+      '/api/v1/accounts/7/crm/ai_voice_keys',
+      { crm_ai_voice_key: { ...data, provider: 'openrouter' } }
+    );
+    CrmAiAPI.saveKey(12, { name: 'Reserva' });
+    expect(axiosMock.put).toHaveBeenLastCalledWith(
+      '/api/v1/accounts/7/crm/ai_provider_keys/12',
+      { crm_ai_provider_key: { name: 'Reserva' } }
+    );
+    CrmAiAPI.useAccountAi();
+    expect(axiosMock.post).toHaveBeenLastCalledWith(
+      '/api/v1/accounts/7/crm/ai_settings/use_account_ai'
+    );
+  });
+
   it('tests the connection with the saved key of one provider', () => {
     CrmAiAPI.testConnection('gemini');
     expect(axiosMock.post).toHaveBeenCalledWith(

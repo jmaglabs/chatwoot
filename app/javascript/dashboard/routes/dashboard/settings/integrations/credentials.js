@@ -101,10 +101,13 @@ export const credentialRoute = (group, service) =>
 
 // configured: a key is saved; off: saved but turned off (voice and web search
 // keys can be turned off and stay saved); refused: saved, but the service
-// refuses it (ads).
+// refuses it (ads, or every key of an AI provider).
+const everyKeyRefused = provider =>
+  Boolean(provider.keys?.length) &&
+  provider.keys.every(key => key.last_error_code);
 export const credentialState = provider => {
   if (!provider?.key_present) return 'missing';
-  if (provider.refused) return 'refused';
+  if (provider.refused || everyKeyRefused(provider)) return 'refused';
   if (provider.enabled === false) return 'off';
   return 'configured';
 };
@@ -121,6 +124,7 @@ export const credentialItems = (data, groupId) => {
     icon: ICONS[provider.id] || group.icon,
     state: credentialState(provider),
     login: !!provider.login,
+    count: provider.keys?.length || 1,
     hint: (provider.key_present && provider.key_hint) || null,
   }));
 };

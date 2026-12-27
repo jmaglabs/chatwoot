@@ -165,7 +165,7 @@ describe('Integrações > key of one service', () => {
       expect(settingsLink(wrapper).props('to')).toEqual({
         name: 'settings_ai',
         params: {},
-        query: { tab: 'agents' },
+        query: { tab: 'general' },
       });
     });
 
@@ -235,6 +235,7 @@ describe('Integrações > key of one service', () => {
       expect(CrmAiAPI.saveKey).toHaveBeenCalledWith('anthropic', {
         api_key: 'sk-ficticia-f4k3',
         api_base_url: null,
+        name: null,
       });
       expect(alert).toHaveBeenCalledWith('CRM_AI.PROVIDER.SAVED');
       expect(has(wrapper, 'ai-provider-form')).toBe(false);
@@ -297,6 +298,7 @@ describe('Integrações > key of one service', () => {
       );
       await submit(wrapper);
       expect(CrmAiAPI.saveKey).toHaveBeenLastCalledWith('openai', {
+        name: null,
         api_base_url: 'https://llm.exemplo.test/v1',
       });
 
@@ -305,6 +307,7 @@ describe('Integrações > key of one service', () => {
       await submit(wrapper);
       expect(CrmAiAPI.saveKey).toHaveBeenLastCalledWith('openai', {
         api_key: 'sk-outra-ficticia',
+        name: null,
         api_base_url: null,
       });
     });
@@ -437,7 +440,7 @@ describe('Integrações > key of one service', () => {
         );
         expect(has(wrapper, 'ai-voice-price')).toBe(false);
         expect(settingsLink(wrapper).props('to').query).toEqual({
-          tab: 'agents',
+          tab: 'general',
         });
       });
     });
