@@ -34,6 +34,20 @@ class CrmAiHandoff < ApplicationRecord
     paused.exists?(conversation_id: conversation.id)
   end
 
+  # A person has the conversation now: the alerts are attended and the AI stays
+  # quiet, with a pause of its own when nothing kept it quiet yet.
+  def self.attend!(conversation, user)
+    alerts.where(conversation_id: conversation.id).find_each { |handoff| handoff.acknowledge!(user) }
+    Crm::AiAgents.cancel_queued(conversation)
+    return if paused_for?(conversation)
+
+    agent = CrmAiAgent.for_conversation(conversation)
+    return if agent.nil?
+
+    create!(account_id: conversation.account_id, conversation_id: conversation.id, crm_ai_agent: agent,
+            reason: 'manual', status: 'acknowledged', acknowledged_by: user, acknowledged_at: Time.current)
+  end
+
   after_commit :broadcast_alert, on: [:create, :update]
 
   def release!(user = nil)

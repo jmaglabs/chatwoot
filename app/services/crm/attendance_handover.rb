@@ -36,7 +36,7 @@ class Crm::AttendanceHandover
       raise Error, :not_assignable unless assignable?(@user)
 
       @conversation.update!(assignee: @user, status: :open)
-      pause_ai
+      CrmAiHandoff.attend!(@conversation, @user)
       Conversations::IdleTakeover.new(conversation: @conversation, user: @user, previous: previous, waiting_since: waiting_since).record if takeover
     end
   end
@@ -50,7 +50,7 @@ class Crm::AttendanceHandover
 
       @conversation.update!(assignee: assignee, team: team || @conversation.team, status: :open)
       give_back_to_team(assignee)
-      pause_ai
+      CrmAiHandoff.attend!(@conversation, @user)
       wait_for_team
       add_note(note.to_s.strip)
     end
@@ -72,20 +72,6 @@ class Crm::AttendanceHandover
 
   def assignable?(user)
     @conversation.inbox.assignable_agents.include?(user)
-  end
-
-  # Same as a human reply (CrmAiAgentListener#human_takeover): open alerts are
-  # attended, queued AI bubbles dropped and the AI paused.
-  def pause_ai
-    CrmAiHandoff.alerts.where(conversation_id: @conversation.id).find_each { |handoff| handoff.acknowledge!(@user) }
-    Crm::AiAgents.cancel_queued(@conversation)
-    return if CrmAiHandoff.paused_for?(@conversation)
-
-    agent = CrmAiAgent.for_conversation(@conversation)
-    return if agent.nil?
-
-    CrmAiHandoff.create!(account_id: @conversation.account_id, conversation_id: @conversation.id, crm_ai_agent: agent,
-                         reason: 'manual', status: 'acknowledged', acknowledged_by: @user, acknowledged_at: Time.current)
   end
 
   # Someone of the team still has to pick it up: what was said before the
