@@ -8,9 +8,12 @@ module PendingRuleHandler
     before_validation :apply_pending_rule, on: :update
     validate :refuse_status_against_pending_rule, on: :update
     after_validation { @back_to_pending = false }
+    after_update :attend_ai_alerts, if: :opened_by_person?
   end
 
-  # The customer wrote again in a resolved conversation: it starts over.
+  # The customer wrote again in a resolved conversation, which starts over, or a
+  # person gave back to the AI one nobody had taken (Crm::AiAgents::GiveBack.taken?
+  # decides it before, inside the lock). Nothing else skips the rule.
   def return_to_pending!
     @back_to_pending = true
     update!(status: :pending, assignee: nil)
@@ -54,6 +57,16 @@ module PendingRuleHandler
 
   def taken_by_person?
     assignee_id.present? && Conversations::PendingRule.person_acting?
+  end
+
+  def opened_by_person?
+    saved_change_to_status? && open? && status_before_last_save.in?(%w[pending resolved]) &&
+      taken_by_person? && Conversations::PendingRule.applies_to?(self)
+  end
+
+  # Whatever screen or API it was taken from, the AI knows a person has it, even if they leave it later.
+  def attend_ai_alerts
+    CrmAiHandoff.attend!(self, Current.user)
   end
 
   # The system tried to open it with nobody taking it.

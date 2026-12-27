@@ -226,7 +226,10 @@ RSpec.describe 'New conversations are born pending', type: :request do
   end
 
   describe 'giving back to the AI' do
-    let(:handoff) { create(:crm_ai_handoff, account: account, conversation: conversation) }
+    include ActiveJob::TestHelper
+
+    let(:handoff) { create(:crm_ai_handoff, account: account, conversation: conversation, reason: 'requested_by_ai') }
+    let(:guidance) { { guidance: 'Pode oferecer o plano anual.' } }
 
     before do
       create(:crm_ai_agent, account: account).crm_ai_agent_inboxes.create!(inbox: inbox)
@@ -252,6 +255,110 @@ RSpec.describe 'New conversations are born pending', type: :request do
       expect(api(:post, "crm/ai_handoffs/#{handoff.id}/resolve", guidance: 'Pode oferecer o plano anual.')).to have_http_status(:success)
       expect(conversation).to be_pending
       expect(handoff.reload.status).to eq('released')
+    end
+
+    # Opened by the AI or the system before the rule was on, as it did then.
+    def open_with_nobody
+      conversation.update_columns(status: 0, assignee_id: nil) # rubocop:disable Rails/SkipsModelValidations
+    end
+
+    def can_give_back
+      api(:get, "crm/ai_handoffs?conversation_id=#{conversation.display_id}")
+      notice = response.parsed_body.dig('payload', 0, 'can_give_back')
+      api(:get, 'crm/attendance?tab=queue')
+      card = response.parsed_body['payload'].find { |item| item['conversation_id'] == conversation.display_id }
+      expect(card.dig('handoff', 'can_give_back')).to be(notice) if card
+      notice
+    end
+
+    def give_back(**params)
+      api(:post, "crm/ai_handoffs/#{handoff.id}/resolve", **params)
+    end
+
+    def expect_taken(**params)
+      expect(can_give_back).to be(false)
+      expect { give_back(**params) }.not_to(change { [conversation.reload.status, conversation.assignee_id, handoff.reload.status] })
+      expect(response.parsed_body).to eq('message' => I18n.t('crm_ai_agents.errors.conversation_taken'))
+    end
+
+    %i[pending open].each do |status|
+      it "lets the AI answer following the guidance when it is #{status} and nobody took it" do
+        client = instance_double(Crm::Ai::Client, reason_with: nil)
+        allow(Crm::Ai::Client).to receive(:new).and_return(client)
+        allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: 'Temos o plano anual.', tool_calls: [], usage: nil))
+        create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming, content: 'Tem plano anual?')
+        open_with_nobody if status == :open
+        expect(can_give_back).to be(true)
+
+        perform_enqueued_jobs(only: [Crm::AiAgents::GuidanceJob, Crm::OutboundDeliveryJob]) do
+          expect(api(:post, "crm/ai_handoffs/#{handoff.id}/resolve", **guidance)).to have_http_status(:success)
+        end
+
+        expect(conversation).to have_attributes(status: 'pending', assignee_id: nil)
+        expect(handoff.reload.status).to eq('released')
+        expect(conversation.messages.outgoing.where(private: false).pluck(:content)).to eq(['Temos o plano anual.'])
+      end
+    end
+
+    it 'goes back directly from open when the AI has no doubt, and asks for guidance when it has' do
+      open_with_nobody
+      api(:post, "crm/ai_handoffs/#{handoff.id}/resolve")
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.guidance_needed'))
+      expect(conversation).to be_open
+
+      handoff.update!(reason: 'reply_limit', summary: nil)
+      expect(api(:post, "crm/ai_handoffs/#{handoff.id}/resolve")).to have_http_status(:success)
+      expect(conversation).to be_pending
+    end
+
+    it 'is refused when a person was assigned, also in one the AI opened' do
+      open_with_nobody
+      conversation.update!(assignee: agent)
+
+      expect_taken(**guidance)
+      expect_taken
+    end
+
+    it 'is refused when a person answered it, here or from the phone, with nobody assigned' do
+      open_with_nobody
+      answer = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing, sender: agent)
+      handoff.update!(status: 'open', acknowledged_by: nil)
+      expect_taken(**guidance)
+
+      answer.update!(sender: nil, content_attributes: { external_echo: true })
+      expect_taken(**guidance)
+    end
+
+    it 'is refused when a person took it and left it, whatever the way they took it' do
+      take
+      expect(handoff.reload).to have_attributes(status: 'acknowledged', acknowledged_by: agent)
+      api(:post, "#{path}/assignments", assignee_id: nil)
+      expect(conversation).to have_attributes(status: 'open', assignee_id: nil)
+      expect_taken(**guidance)
+    end
+
+    it 'is refused when a person opened it and left it' do
+      api(:post, "#{path}/toggle_status", user: admin, status: 'open')
+      expect(handoff.reload).to have_attributes(status: 'acknowledged', acknowledged_by: admin)
+      api(:post, "#{path}/assignments", user: admin, assignee_id: nil)
+      expect_taken(**guidance)
+    end
+
+    it 'keeps the AI quiet after a person took one without an alert and left it' do
+      handoff.release!
+      take
+      api(:post, "#{path}/assignments", assignee_id: nil)
+
+      expect(CrmAiHandoff.paused.find_by(conversation: conversation)).to have_attributes(status: 'acknowledged', acknowledged_by: agent)
+      expect(can_give_back).to be(false)
+    end
+
+    it 'opens no other way back to pending' do
+      open_with_nobody
+
+      expect(api(:post, "#{path}/toggle_status", status: 'pending')).to have_http_status(:unprocessable_content)
+      expect { conversation.pending! }.to raise_error(ActiveRecord::RecordInvalid)
+      expect(conversation.reload).to be_open
     end
   end
 
