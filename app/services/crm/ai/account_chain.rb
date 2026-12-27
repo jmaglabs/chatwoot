@@ -34,16 +34,26 @@ class Crm::Ai::AccountChain
     providers.first
   end
 
-  # The first key of the provider in the list, or nil.
-  def key_for(provider)
-    providers.find { |item| item.provider == provider }&.key
+  # The key of the provider in the list, or nil: the one saved with this model, else the first one.
+  def key_for(provider, model = nil)
+    items = providers.select { |item| item.provider == provider }
+    (items.find { |item| item.model == model } || items.first)&.key
   end
 
   # Who may answer a call, in order: the AI chosen, then the reserves. One whose key was refused a
   # moment ago is skipped while there is another. The block leaves out who cannot take this call.
+  # Nobody when no provider was chosen: that is AI turned off, and a reserve never turns it on.
   def candidates(chosen, &)
-    all = [chosen, *providers.reject { |item| item.same?(chosen) }].select(&:configured?)
+    return [] if chosen.provider.blank?
+
+    all = in_order(chosen)
     all = all.select(&) if block_given?
     all.reject(&:resting?).presence || all
+  end
+
+  private
+
+  def in_order(chosen)
+    [chosen, *providers.reject { |item| item.same?(chosen) }].select(&:configured?)
   end
 end

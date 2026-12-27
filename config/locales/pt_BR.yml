@@ -1697,6 +1697,7 @@ pt_BR:
       account_ai_missing: 'Escolha primeiro a IA principal da conta.'
       key_name_long: 'O nome da chave pode ter até 60 caracteres.'
       keys_too_many: 'Você pode salvar até %{count} chaves de cada provedor.'
+      voice_key_exists: 'Este serviço de voz já tem uma chave salva. Troque a chave atual.'
       ai_chain_too_long: 'A lista pode ter até %{count} IAs, contando a principal.'
       ai_chain_repeated: 'A mesma chave com o mesmo modelo aparece duas vezes na lista.'
       ai_chain_key_gone: 'Uma das chaves da lista foi removida. Atualize a página e escolha de novo.'

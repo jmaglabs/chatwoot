@@ -51,6 +51,6 @@ class Crm::Ai::ProviderChoice
   def key
     return @key if defined?(@key)
 
-    @key = @account && Crm::Ai::AccountProvider.key_for(@account, @provider)
+    @key = @account && Crm::Ai::AccountProvider.key_for(@account, @provider, @model)
   end
 end

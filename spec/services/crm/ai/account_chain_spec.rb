@@ -83,6 +83,14 @@ RSpec.describe Crm::Ai::AccountChain do
       expect(Crm::Ai::AccountProvider.key_for(account, 'openai')).to eq(second_key)
     end
 
+    it 'uses the key saved in the list with that model, also in the analysis of many conversations' do
+      save_chain(item(first_key, 'gpt-6-luna'), item(second_key, 'gpt-6-sol'))
+      own = create(:crm_ai_agent, account: account, provider: 'openai', model: 'gpt-6-sol')
+      choice = Crm::Ai::PendingAnalysisTargets.choice(account, provider: 'openai', model: 'gpt-6-sol')
+
+      expect([choice, Crm::Ai::AccountProvider.for_agent(own)].map(&:key)).to eq([second_key, second_key])
+    end
+
     it 'gives the main AI to who chose it, and to who lost its own key' do
       save_chain(item(gemini_key, 'gemini-3.5-flash-lite'))
       follower = create(:crm_ai_agent, account: account, provider: 'account', model: 'gpt-6-luna')
@@ -153,6 +161,31 @@ RSpec.describe Crm::Ai::AccountChain do
 
       first_key.works!
       expect(described_class.new(account).candidates(chain.main).first.key).to eq(first_key)
+    end
+
+    it 'gives the failure that may pass when no AI answers, and a refused one only when every key was refused' do
+      stub_openai(first_key, 429, error: { message: 'slow down' })
+      stub_openai(second_key, 401, error: { message: 'Incorrect API key' })
+      stub_request(:post, gemini_url).to_return(status: 401, body: { error: { message: 'bad key' } }.to_json,
+                                                headers: { 'Content-Type' => 'application/json' })
+      expect(client.chat(prompt: 'Oi')).to have_attributes(error_code: 'rate_limited', refused?: false)
+
+      stub_openai(first_key, 401, error: { message: 'Incorrect API key' })
+      CrmAiProviderKey.find_each(&:works!)
+      expect(Crm::Ai::Client.new(account: account, feature: 'agent', agent: agent).chat(prompt: 'Oi')).to be_refused
+    end
+
+    it 'never answers for AI that was left without a provider' do
+      asked = stub_request(:any, /./)
+      agent.update_columns(provider: nil, model: nil) # rubocop:disable Rails/SkipsModelValidations
+      audio = Crm::Ai::AudioFile.new(file_fixture('audio/tone.ogg').binread)
+
+      results = [Crm::Ai::Client.new(account: account, feature: 'faq_answer').chat(prompt: 'Oi'), client.chat(prompt: 'Oi'),
+                 Crm::Ai::Transcriber.new(account: account, agent: agent).call(audio)]
+
+      expect(results.map(&:blocked_reason)).to eq([:provider_missing] * 3)
+      expect(asked).not_to have_been_requested
+      expect(CrmAiUsage.distinct.pluck(:status)).to eq(['blocked_provider'])
     end
   end
 

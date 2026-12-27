@@ -18,7 +18,7 @@ module Captain::AccountLlmCredential
   # tools, which may have run before the failure.
   def with_account_reserves(tools)
     chosen = account_provider
-    candidates = tools.any? ? [chosen] : Crm::Ai::AccountChain.new(account).candidates(chosen)
+    candidates = (Crm::Ai::AccountChain.new(account).candidates(chosen) if tools.none?).presence || [chosen]
     response = nil
     candidates.each do |candidate|
       @account_provider = candidate

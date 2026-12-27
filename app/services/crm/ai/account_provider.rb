@@ -70,16 +70,17 @@ class Crm::Ai::AccountProvider
       providers
     end
 
-    # The saved key of a provider (api_key and api_base_url), or nil. With several, the first one in the
-    # list of the account, else the first one saved. OpenRouter's only while it is turned on.
-    def key_for(account, provider)
+    # The saved key of a provider (api_key and api_base_url), or nil. With several, the one in the list
+    # of the account with this model, else the first one in the list, else the first one saved.
+    # OpenRouter's only while it is turned on.
+    def key_for(account, provider, model = nil)
       return unless PROVIDERS.include?(provider)
 
       keys = provider == OPENROUTER ? CrmAiVoiceKey.usable : CrmAiProviderKey
       keys = keys.where(account_id: account.id, provider: provider).order(:id).limit(2).to_a
       return keys.first if keys.size < 2
 
-      Crm::Ai::AccountChain.new(account).key_for(provider) || keys.first
+      Crm::Ai::AccountChain.new(account).key_for(provider, model) || keys.first
     end
 
     def valid_model?(provider, model)
@@ -122,7 +123,7 @@ class Crm::Ai::AccountProvider
   def key
     return @key if defined?(@key)
 
-    @key = provider && self.class.key_for(@account, provider)
+    @key = provider && self.class.key_for(@account, provider, model)
   end
 
   # The same key with the same model.

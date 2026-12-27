@@ -34,7 +34,7 @@ class CrmAiVoiceKey < ApplicationRecord
   audited associated_with: :account, only: AUDITED_ATTRIBUTES.map(&:to_sym), on: %i[create update destroy]
 
   validates :provider, inclusion: { in: Crm::Ai::Voice::KEY_PROVIDERS, message: ->(*) { CrmAiSetting.error_text(:voice_provider_invalid) } },
-                       uniqueness: { scope: :account_id, unless: :openrouter? }
+                       uniqueness: { scope: :account_id, unless: :openrouter?, message: ->(*) { CrmAiSetting.error_text(:voice_key_exists) } }
   validates :api_key, presence: { message: ->(*) { CrmAiSetting.error_text(:api_key_blank) } }
   validates :api_key, length: { in: MIN_API_KEY_LENGTH..MAX_API_KEY_LENGTH, message: ->(*) { CrmAiSetting.error_text(:web_search_api_key_invalid) } },
                       format: { without: /\s/, message: ->(*) { CrmAiSetting.error_text(:web_search_api_key_invalid) } }, allow_blank: true

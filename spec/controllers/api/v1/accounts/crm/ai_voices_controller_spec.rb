@@ -52,6 +52,22 @@ RSpec.describe 'CRM AI voices API', type: :request do
       expect(response.parsed_body['voices'].first).to eq('id' => 'flux-bianca-pt', 'name' => 'Bianca', 'description' => 'voz feminina')
     end
 
+    it 'reads the list again when the OpenRouter key in use changes, not only the first one saved' do
+      create(:crm_ai_voice_key, account: account, provider: 'openrouter', api_key: 'fixture-openrouter-1')
+      used = create(:crm_ai_voice_key, account: account, provider: 'openrouter', api_key: 'fixture-openrouter-2')
+      CrmAiSetting.for(account).update!(ai_chain: [{ provider: 'openrouter', key_id: used.id, model: 'openai/gpt-6-luna' }])
+      stamps = []
+      allow(Rails.cache).to receive(:fetch).and_call_original
+      allow(Rails.cache).to receive(:fetch).with(array_including('crm_ai_voices'), any_args) { |name, *| stamps.push(name) && [] }
+
+      get path, params: { provider: 'openrouter' }, headers: admin.create_new_auth_token
+      travel_to(1.minute.from_now) { used.update!(api_key: 'fixture-openrouter-3') }
+      get path, params: { provider: 'openrouter' }, headers: admin.create_new_auth_token
+
+      expect(stamps.uniq.size).to eq(2)
+      expect(stamps.map { |name| name[3] }).to eq([used.id, used.id])
+    end
+
     it 'answers not found for OpenAI, which left the voice services' do
       create(:crm_ai_provider_key, account: account, provider: 'openai')
 

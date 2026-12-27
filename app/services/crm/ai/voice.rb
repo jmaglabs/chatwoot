@@ -43,11 +43,15 @@ module Crm::Ai::Voice
 
   # The key of the account for this service, or nil.
   def self.api_key(account, provider)
+    key_in_use(account, provider)&.api_key
+  end
+
+  # Its CrmAiVoiceKey, or nil.
+  def self.key_in_use(account, provider)
     return unless KEY_PROVIDERS.include?(provider.to_s)
+    return Crm::Ai::AccountProvider.key_for(account, provider.to_s) if provider.to_s == Crm::Ai::AccountProvider::OPENROUTER
 
-    return Crm::Ai::AccountProvider.key_for(account, provider.to_s)&.api_key if provider.to_s == Crm::Ai::AccountProvider::OPENROUTER
-
-    CrmAiVoiceKey.usable.find_by(account_id: account.id, provider: provider.to_s)&.api_key
+    CrmAiVoiceKey.usable.find_by(account_id: account.id, provider: provider.to_s)
   end
 
   # USD per 1.000 characters read, as the screen shows it. A service with

@@ -60,6 +60,7 @@ RSpec.describe 'CRM AI voice keys API', type: :request do
 
     post path, params: { crm_ai_voice_key: { provider: 'elevenlabs', api_key: fixture_key } }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unprocessable_content)
+    expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_settings.errors.voice_key_exists', locale: account.locale))
 
     second = CrmAiVoiceKey.where(provider: 'openrouter').order(:id).last
     save_key(second.id, enabled: false)

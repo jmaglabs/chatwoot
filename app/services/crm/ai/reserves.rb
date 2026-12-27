@@ -3,17 +3,21 @@
 module Crm::Ai::Reserves
   private
 
-  # Runs one attempt for each AI that may answer, until one does.
+  # Runs one attempt for each AI that may answer, until one does. When all of them fail, the first
+  # failure that may pass (busy, out of the air) is the one that counts: the result is only refused
+  # when every key was.
   def with_reserves(candidates)
     chosen = provider
-    result = nil
+    failures = []
     (candidates.presence || [chosen]).each do |candidate|
       @provider = candidate
       result = yield
       candidate.remember(result)
-      break unless next_may_answer?(result)
+      return result unless next_may_answer?(result)
+
+      failures << result
     end
-    result
+    failures.find { |failure| !failure.refused? } || failures.first
   ensure
     @provider = chosen
   end

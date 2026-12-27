@@ -1674,6 +1674,7 @@ en:
       account_ai_missing: 'Choose the main AI of the account first.'
       key_name_long: 'The name of the key can have up to 60 characters.'
       keys_too_many: 'You can save up to %{count} keys of each provider.'
+      voice_key_exists: 'This voice service already has a saved key. Change the current one.'
       ai_chain_too_long: 'The list can have up to %{count} AIs, with the main one.'
       ai_chain_repeated: 'The same key with the same model is in the list twice.'
       ai_chain_key_gone: 'One of the keys of the list was removed. Refresh the page and choose again.'
