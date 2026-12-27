@@ -179,6 +179,7 @@
     "CURATOR_ON": "Curador ligado",
     "CURATOR_OFF": "Curador desligado",
     "CURATOR_LINK": "Controlado pelo agente Curador",
+    "ARTICLE_BADGE": "Artigo",
     "REPLY_BADGE": "Resposta rápida",
     "REPLY_CODE_LABEL": "Atalho (sem a /)",
     "REPLY_LABEL": "Texto da resposta rápida",
