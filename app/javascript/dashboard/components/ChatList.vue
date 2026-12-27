@@ -1189,6 +1189,8 @@ watch(
       return;
     }
     setFiltersFromUISettings();
+    // From one card to another: the next watcher sees no change in startsOnAllOpen.
+    if (startsOnAllOpen.value) activeStatus.value = teamStatus.value;
     store.dispatch('setChatStatusFilter', activeStatus.value);
   }
 );
