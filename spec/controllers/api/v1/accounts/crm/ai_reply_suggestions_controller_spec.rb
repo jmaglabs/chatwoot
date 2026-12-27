@@ -26,19 +26,19 @@ RSpec.describe 'CRM AI reply suggestion API', type: :request do
       expect(response.parsed_body).to eq('available' => true, 'reason' => nil)
     end
 
-    it 'checks the conversation when it comes: its agent, or AI without an agent' do
+    it 'checks the conversation when it comes: its agent, or the main AI of the account' do
       setting = create(:crm_ai_setting, :active, :with_api_key, account: account)
-      create(:crm_ai_agent, account: account, provider: 'gemini', model: 'gemini-3.5-flash-lite').crm_ai_agent_inboxes.create!(inbox: inbox)
+      create(:crm_ai_agent, account: account, provider: 'openai', model: 'gpt-6-sol').crm_ai_agent_inboxes.create!(inbox: inbox)
       other = create(:conversation, account: account)
       headers = admin.create_new_auth_token
-
-      get path, params: { conversation_id: conversation.display_id }, headers: headers
-      expect(response.parsed_body).to eq('available' => false, 'reason' => 'provider_missing')
 
       get path, params: { conversation_id: other.display_id }, headers: headers
       expect(response.parsed_body).to eq('available' => true, 'reason' => nil)
 
-      setting.reload.update!(agentless_provider: nil)
+      setting.reload.update!(ai_chain: [])
+      get path, params: { conversation_id: conversation.display_id }, headers: headers
+      expect(response.parsed_body).to eq('available' => true, 'reason' => nil)
+
       get path, params: { conversation_id: other.display_id }, headers: headers
       expect(response.parsed_body).to eq('available' => false, 'reason' => 'provider_missing')
     end

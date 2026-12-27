@@ -22,8 +22,8 @@ RSpec.describe 'CRM AI request with a photo' do # rubocop:disable RSpec/Describe
   end
 
   def ask(provider, model, url, answer)
-    create(:crm_ai_provider_key, account: account, provider: provider)
-    create(:crm_ai_setting, :active, account: account, agentless_provider: provider, agentless_model: model)
+    create(:crm_ai_setting, :active, account: account)
+    choose_main_ai(account, provider, model)
     stub_request(:post, url).with { |request| bodies << request.body }
                             .to_return(status: 200, body: answer.to_json, headers: { 'Content-Type' => 'application/json' })
     Crm::Ai::Client.new(account: account, feature: 'reply_suggestion')
@@ -59,8 +59,7 @@ RSpec.describe 'CRM AI request with a photo' do # rubocop:disable RSpec/Describe
   end
 
   it 'is counted in the estimate held from the budget' do
-    create(:crm_ai_provider_key, account: account, provider: 'openai')
-    create(:crm_ai_setting, :active, account: account, agentless_provider: 'openai', agentless_model: 'gpt-6-luna')
+    create(:crm_ai_setting, :active, :with_api_key, account: account)
     client = Crm::Ai::Client.new(account: account, feature: 'reply_suggestion')
     request = { prompt: nil, system: nil, tools: [], max_tokens: 600, history: [{ role: 'user', content: '', images: [photo] }] }
 

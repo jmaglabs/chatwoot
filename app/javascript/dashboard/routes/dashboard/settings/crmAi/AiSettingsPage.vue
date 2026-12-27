@@ -12,9 +12,9 @@ import { ROUTES } from '../../crm/aiAgents/helpers';
 import { ROUTES as AI_TEAM_ROUTES } from '../../crm/aiTeam/helpers';
 
 // Configurações da IA (account admins only; in Settings and in the Agente de IA
-// menu), in tabs (?tab=): Geral (which AI providers have a key), Agentes de IA
-// (what new agents start with, language and tone), Equipe de IA (the AI of the
-// team and of the features without an agent), Pesquisa na web and Voz. Each
+// menu), in tabs (?tab=): Geral (the main AI, its reserves and which providers
+// have a key), Agentes de IA (what new agents start with, language and tone),
+// Equipe de IA (which AI it follows: the one of Geral), Pesquisa na web and Voz. Each
 // account brings its own keys, kept in Integrações: these tabs only show
 // whether each one is saved. What has its own page is only linked: the keys
 // (Integrações), the agents themselves, the Equipe de IA agents, the AI of the

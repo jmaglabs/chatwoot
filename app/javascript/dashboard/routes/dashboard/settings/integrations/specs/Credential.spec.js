@@ -65,7 +65,6 @@ const withoutKey = (id, models = ['modelo-ficticio']) => ({
   key_hint: null,
   key_updated_at: null,
   api_base_url: null,
-  agentless: false,
   agents: [],
 });
 const OPENAI = withoutKey('openai', ['gpt-6-luna', 'gpt-6-sol']);
@@ -248,7 +247,6 @@ describe('Integrações > key of one service', () => {
     it('shows the date, the address and who uses the key', async () => {
       const reply = response([
         withKey(OPENAI, {
-          agentless: true,
           agents: [
             { id: 1, name: 'Luna' },
             { id: 2, name: 'Sol' },
@@ -259,7 +257,7 @@ describe('Integrações > key of one service', () => {
       const openai = await mountPage(reply);
       expect(openai.text()).toContain('17/12/2026');
       expect(get(openai, 'ai-provider-used-by').text()).toBe(
-        'CRM_AI.PROVIDER.USED_BY | Luna, Sol, CRM_AI.AGENTLESS.TITLE'
+        'CRM_AI.PROVIDER.USED_BY | Luna, Sol'
       );
       expect(has(openai, 'ai-provider-address')).toBe(false);
 
@@ -351,13 +349,11 @@ describe('Integrações > key of one service', () => {
     it('removes a key only after a confirmation that names who uses it', async () => {
       const agents = [{ id: 1, name: 'Luna' }];
       CrmAiAPI.removeKey.mockResolvedValue(response([{ ...OPENAI, agents }]));
-      const wrapper = await mountPage(
-        response([withKey(OPENAI, { agents, agentless: true })])
-      );
+      const wrapper = await mountPage(response([withKey(OPENAI, { agents })]));
 
       await click(wrapper, 'ai-provider-remove');
       expect(get(wrapper, 'ai-provider-confirm-remove').text()).toContain(
-        'CRM_AI.PROVIDER.CONFIRM_REMOVE_USED | OpenAI | Luna, CRM_AI.AGENTLESS.TITLE'
+        'CRM_AI.PROVIDER.CONFIRM_REMOVE_USED | OpenAI | Luna'
       );
       await click(wrapper, 'ai-provider-remove-no');
       expect(CrmAiAPI.removeKey).not.toHaveBeenCalled();
@@ -445,11 +441,10 @@ describe('Integrações > key of one service', () => {
       });
     });
 
-    it('names everything that uses the key: agents, AI without agents, voices, images and videos', async () => {
+    it('names everything that uses the key: agents, voices, images and videos', async () => {
       const wrapper = await mountPage(
         withOpenrouter({
           enabled: true,
-          agentless: true,
           agents: [{ id: 1, name: 'Luna' }],
           voice_agents: [{ id: 2, name: 'Sol' }],
           media_agents: [{ id: 3, name: 'Arte' }],
@@ -458,13 +453,13 @@ describe('Integrações > key of one service', () => {
       );
 
       expect(get(wrapper, 'ai-voice-used-by').text()).toBe(
-        'CRM_AI.PROVIDER.USED_BY | Luna, CRM_AI.AGENTLESS.TITLE, CRM_AI.OPENROUTER.VOICE_OF | Sol, CRM_AI.OPENROUTER.MEDIA_OF | Arte'
+        'CRM_AI.PROVIDER.USED_BY | Luna, CRM_AI.OPENROUTER.VOICE_OF | Sol, CRM_AI.OPENROUTER.MEDIA_OF | Arte'
       );
       expect(has(wrapper, 'ai-voice-off')).toBe(false);
 
       await click(wrapper, 'ai-voice-remove');
       expect(get(wrapper, 'ai-voice-confirm-remove').text()).toContain(
-        'CRM_AI.OPENROUTER.CONFIRM_REMOVE_USED | Luna, CRM_AI.AGENTLESS.TITLE, CRM_AI.OPENROUTER.VOICE_OF | Sol, CRM_AI.OPENROUTER.MEDIA_OF | Arte'
+        'CRM_AI.OPENROUTER.CONFIRM_REMOVE_USED | Luna, CRM_AI.OPENROUTER.VOICE_OF | Sol, CRM_AI.OPENROUTER.MEDIA_OF | Arte'
       );
     });
 

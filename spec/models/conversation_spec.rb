@@ -324,6 +324,20 @@ RSpec.describe Conversation do
       Current.reset
     end
 
+    it 'names the priority in the language of the account' do
+      notes = lambda do |locale, priority|
+        account.update!(locale: locale)
+        conversation.update!(priority: priority)
+        ActiveJob::Base.queue_adapter.enqueued_jobs.reverse.find { |job| job['job_class'] == 'Conversations::ActivityMessageJob' }['arguments']
+                       .last['content']
+      end
+
+      expect(notes.call('en', 'urgent')).to eq("#{old_assignee.name} set the priority to urgent")
+      expect(notes.call('pt_BR', 'high')).to eq("#{old_assignee.name} mudou a prioridade de urgente para alta")
+      expect(notes.call('pt_BR', nil)).to eq("#{old_assignee.name} removeu a prioridade")
+      expect(notes.call('pt_BR', 'medium')).to eq("#{old_assignee.name} definiu a prioridade para média")
+    end
+
     it 'adds a message for system auto resolution if marked resolved by system' do
       account.update(auto_resolve_after: 40 * 24 * 60)
       conversation2 = create(:conversation, status: 'open', account: account, assignee: old_assignee)

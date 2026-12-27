@@ -53,12 +53,11 @@ const WHERE_TEXTS = {
 };
 const whereText = computed(() => WHERE_TEXTS[props.provider.id]?.() || '');
 
-// Everything that stops if the key goes: agents, the AI without agents and the
-// agents that speak with its voices.
+// Who chose this key: agents, and the agents that speak with its voices or
+// create images with it. The main AI and the reserves come from useAccountKey.
 const choosers = computed(() => {
   if (!props.everywhere) return [];
   const names = (props.provider.agents || []).map(agent => agent.name);
-  if (props.provider.agentless) names.push(t('CRM_AI.AGENTLESS.TITLE'));
   (props.provider.voice_agents || []).forEach(agent =>
     names.push(t('CRM_AI.OPENROUTER.VOICE_OF', { name: agent.name }))
   );

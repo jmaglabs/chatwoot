@@ -1,78 +1,37 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useAlert } from 'dashboard/composables';
-import CrmAiAPI from 'dashboard/api/crmAi';
-import NextButton from 'dashboard/components-next/button/Button.vue';
-import AiProviderModelFields from '../../crm/aiAgents/components/AiProviderModelFields.vue';
-import { ACCOUNT_AI, choiceName, choiceReady, providerReady } from './helpers';
+import { useRoute } from 'vue-router';
+import { providerName, usableChain } from './helpers';
 
-// Provider and model of the AI that runs where there is no AI agent. It is not
-// a default of the agents: they never use it. No provider means these features
-// are off.
+// Configurações da IA > Equipe de IA: the Equipe de IA and the features without
+// an agent have no AI of their own to choose. They follow the main AI of the
+// account and its reserves (AccountAiChain, in the tab Geral), shown here.
 const props = defineProps({
   settings: { type: Object, required: true },
+  // provider_status.providers of the CRM AI settings endpoint, each with its keys.
   providers: { type: Array, required: true },
 });
-const emit = defineEmits(['updated']);
 const { t } = useI18n();
+const route = useRoute();
 
-const FIELD_CLASS =
-  'w-full !mb-0 px-3 py-2 text-sm border rounded-lg bg-n-alpha-black2 border-n-weak text-n-slate-12 focus:outline-none focus:border-n-brand';
-
-const form = reactive({ provider: '', model: '' });
-const isSaving = ref(false);
-const errorMessage = ref('');
-
-const savedProvider = computed(() => props.settings.agentless_provider || '');
-const savedModel = computed(() => props.settings.agentless_model || '');
-watch(
-  [savedProvider, savedModel],
-  ([provider, model]) => {
-    Object.assign(form, { provider, model });
-    errorMessage.value = '';
-  },
-  { immediate: true }
+const chain = computed(() =>
+  usableChain(props.settings.ai_chain, props.providers).map(
+    item => `${providerName(item.provider)} · ${item.model}`
+  )
 );
-
-const hasAnyKey = computed(() => props.providers.some(providerReady));
-const savedWithoutKey = computed(
-  () =>
-    Boolean(savedProvider.value) &&
-    !choiceReady(props.providers, savedProvider.value)
-);
-
-const save = async () => {
-  if (isSaving.value) return;
-  const model = form.model.trim();
-  errorMessage.value = '';
-  if (form.provider && form.provider !== ACCOUNT_AI && !model) {
-    errorMessage.value = t('CRM_AI.AGENTLESS.NEED_MODEL');
-    return;
-  }
-  isSaving.value = true;
-  try {
-    const { data } = await CrmAiAPI.updateSettings({
-      agentless_provider: form.provider || null,
-      agentless_model: form.provider ? model : null,
-    });
-    useAlert(t('CRM_AI.AGENTLESS.SAVED'));
-    emit('updated', data);
-  } catch (error) {
-    errorMessage.value =
-      error?.response?.data?.message || t('CRM_AI.SAVE_ERROR');
-  } finally {
-    isSaving.value = false;
-  }
-};
+const main = computed(() => chain.value[0]);
+const reserves = computed(() => chain.value.slice(1));
+const generalTab = computed(() => ({
+  path: route.path,
+  query: { ...route.query, tab: 'general' },
+}));
 </script>
 
 <template>
-  <form
-    class="flex flex-col gap-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4"
+  <section
+    class="flex flex-col gap-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4 min-w-0"
     data-testid="ai-agentless"
-    novalidate
-    @submit.prevent="save"
   >
     <div class="flex flex-col gap-1 min-w-0">
       <h3 class="text-heading-3 text-n-slate-12 mb-0 break-words">
@@ -83,54 +42,64 @@ const save = async () => {
       </p>
     </div>
 
-    <p
-      v-if="!savedProvider"
-      role="status"
-      class="text-body-main text-n-slate-12 mb-0 break-words"
-      data-testid="ai-agentless-off"
+    <dl
+      v-if="main"
+      class="flex flex-col gap-3 rounded-lg bg-n-alpha-1 p-3 m-0 min-w-0"
     >
-      {{ t('CRM_AI.AGENTLESS.OFF') }}
-    </p>
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <dt class="text-label-small text-n-slate-11">
+          {{ t('CRM_AI.AGENTLESS.MAIN') }}
+        </dt>
+        <dd
+          class="text-body-main font-medium text-n-slate-12 m-0 break-words"
+          data-testid="ai-agentless-main"
+        >
+          {{ main }}
+        </dd>
+      </div>
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <dt class="text-label-small text-n-slate-11">
+          {{ t('CRM_AI.AGENTLESS.RESERVES') }}
+        </dt>
+        <dd
+          class="text-body-main text-n-slate-12 m-0 break-words"
+          data-testid="ai-agentless-reserves"
+        >
+          <ol
+            v-if="reserves.length"
+            class="flex flex-col gap-0.5 m-0 list-none min-w-0"
+          >
+            <li v-for="(reserve, index) in reserves" :key="index">
+              {{ `${index + 1}. ${reserve}` }}
+            </li>
+          </ol>
+          <template v-else>{{ t('CRM_AI.AGENTLESS.NO_RESERVES') }}</template>
+        </dd>
+      </div>
+    </dl>
     <p
-      v-else-if="savedWithoutKey"
+      v-else
       role="status"
       class="rounded-xl bg-n-amber-3 text-n-amber-11 px-4 py-3 text-body-main mb-0 break-words"
-      data-testid="ai-agentless-without-key"
+      data-testid="ai-agentless-stopped"
     >
       {{
-        t('CRM_AI.AGENTLESS.WITHOUT_KEY', {
-          provider: choiceName(t, savedProvider),
-        })
+        settings.ai_chain?.length
+          ? t('CRM_AI.AGENTLESS.OFF')
+          : t('CRM_AI.AGENTLESS.EMPTY')
       }}
     </p>
 
-    <template v-if="hasAnyKey || savedProvider">
-      <AiProviderModelFields
-        v-model:provider="form.provider"
-        v-model:model="form.model"
-        :providers="providers"
-        :off-label="t('CRM_AI.AGENTLESS.OFF_OPTION')"
-        test-prefix="ai-agentless"
-        :field-class="FIELD_CLASS"
-      />
-      <p
-        v-if="errorMessage"
-        role="alert"
-        class="rounded-xl bg-n-ruby-3 text-n-ruby-11 px-4 py-3 text-body-main mb-0 break-words"
-        data-testid="ai-agentless-error"
-      >
-        {{ errorMessage }}
-      </p>
-      <div>
-        <NextButton
-          type="submit"
-          data-testid="ai-agentless-save"
-          :label="t('CRM_AI.AGENTLESS.SAVE')"
-          sm
-          :is-loading="isSaving"
-          :disabled="isSaving"
-        />
-      </div>
-    </template>
-  </form>
+    <RouterLink
+      :to="generalTab"
+      class="text-body-main font-medium text-n-blue-11 hover:underline break-words self-start"
+      data-testid="ai-agentless-general"
+    >
+      {{ t('CRM_AI.AGENTLESS.OPEN_GENERAL') }}
+    </RouterLink>
+
+    <p class="text-label-small text-n-slate-11 mb-0 break-words">
+      {{ t('CRM_AI.AGENTLESS.FEATURES') }}
+    </p>
+  </section>
 </template>

@@ -1,6 +1,7 @@
-# Puts every AI agent, router and AI without an agent of the account on "IA principal da conta" (the
-# list of Configurações da IA), so that changing the list changes them all. The drafts follow, else
-# publishing one would undo it; each agent gets a version in its history.
+# Puts every AI agent and router of the account on "IA principal da conta" (the list of
+# Configurações da IA), so that changing the list changes them all, as it does for the Equipe de IA
+# and AI without an agent. The drafts follow, else publishing one would undo it; each agent gets a
+# version in its history.
 #
 #   Crm::Ai::UseAccountAi.new(account, user: user).perform
 class Crm::Ai::UseAccountAi
@@ -37,10 +38,9 @@ class Crm::Ai::UseAccountAi
     end
   end
 
-  # AI without an agent that is off stays off.
+  # New agents start with it too.
   def switch_settings
     setting = CrmAiSetting.for(@account)
-    setting.agentless_provider = CHOICE['provider'] if setting.agentless_provider
     setting.default_agent_provider = CHOICE['provider']
     setting.save!
   end

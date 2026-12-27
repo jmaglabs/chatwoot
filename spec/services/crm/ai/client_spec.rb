@@ -20,8 +20,8 @@ RSpec.describe Crm::Ai::Client do
 
   # The account's own key; there is no platform key.
   def register_provider_key(provider: 'openai', model: 'gpt-6-luna')
-    create(:crm_ai_provider_key, account: account, provider: provider)
-    setting.update!(agentless_provider: provider, agentless_model: model)
+    choose_main_ai(account, provider, model)
+    setting.reload
   end
 
   def stub_provider_chat
@@ -341,24 +341,24 @@ RSpec.describe Crm::Ai::Client do
         result = client.chat(prompt: 'Oi')
 
         expect(result.refused?).to be(refused)
-        expect(result.stops_reading?(account)).to be(refused)
+        expect(result.stops_reading?).to be(refused)
       end
     end
 
-    it 'goes on with the other provider of the account when one refuses its key' do
+    it 'ends it also when an AI agent has another AI that works, as the reading does not use it' do
       create(:crm_ai_provider_key, account: account, provider: 'anthropic')
       create(:crm_ai_agent, account: account, provider: 'anthropic', model: 'claude-haiku-4-5')
       allow(llm).to receive(:ask).and_raise(RubyLLM::UnauthorizedError.new('fixture'))
-      result = client.chat(prompt: 'Oi')
 
-      expect(result).to be_refused
-      expect(result.stops_reading?(account)).to be(false)
+      expect(client.chat(prompt: 'Oi')).to have_attributes(refused?: true, stops_reading?: true)
+      expect(Crm::Ai::Result.blocked(:provider_missing, usage: nil)).to be_stops_reading
     end
 
     describe 'with a reserve in the account' do
       before do
         gemini = create(:crm_ai_provider_key, account: account, provider: 'gemini')
-        setting.update!(ai_chain: [{ provider: 'gemini', key_id: gemini.id, model: 'gemini-3.5-flash-lite' }])
+        reserve = { provider: 'gemini', key_id: gemini.id, model: 'gemini-3.5-flash-lite' }
+        setting.update!(ai_chain: [*setting.reload.ai_chain, reserve])
       end
 
       def providers_asked
@@ -446,7 +446,8 @@ RSpec.describe Crm::Ai::Client do
       end
     end
 
-    it 'never moves to another provider when its key is gone' do
+    it 'never moves to another provider when its key is gone and there is no main AI' do
+      setting.update!(ai_chain: [])
       create(:crm_ai_provider_key, account: account, provider: 'anthropic').tap do |key|
         ai_agent.update!(provider: 'anthropic', model: 'claude-haiku-4-5')
         key.destroy!
@@ -460,6 +461,7 @@ RSpec.describe Crm::Ai::Client do
     end
 
     it 'does not use a key of another account' do
+      setting.update!(ai_chain: [])
       create(:crm_ai_provider_key, provider: 'gemini')
       ai_agent.assign_attributes(provider: 'gemini', model: 'gemini-3.5-flash-lite')
 
@@ -486,21 +488,22 @@ RSpec.describe Crm::Ai::Client do
       expect(provider).to have_attributes(provider: 'anthropic', model: 'claude-haiku-4-5', configured?: true)
     end
 
-    it 'stay with that agent when its key is gone' do
+    it 'stay with that agent when its key is gone and there is no main AI' do
+      setting.update!(ai_chain: [])
       create(:crm_ai_agent, account: account, provider: 'gemini', model: 'gemini-3.5-flash-lite')
         .crm_ai_agent_inboxes.create!(inbox: conversation.inbox)
 
       expect(provider).to have_attributes(provider: 'gemini', configured?: false)
     end
 
-    it 'are the choice for AI without an agent when no agent answers there' do
-      setting.update!(agentless_model: 'gpt-6-sol')
+    it 'are the main AI of the account when no agent answers there' do
+      choose_main_ai(account, 'openai', 'gpt-6-sol')
 
       expect(provider).to have_attributes(provider: 'openai', model: 'gpt-6-sol', configured?: true)
     end
 
-    it 'are none without that choice, even with a key saved and an old account model' do
-      setting.update!(agentless_provider: nil, provider: 'openai', model: 'gpt-6-sol')
+    it 'are none without a main AI, even with a key saved and an old account model' do
+      setting.reload.update!(ai_chain: [], provider: 'openai', model: 'gpt-6-sol')
 
       expect(provider).to have_attributes(provider: nil, model: nil, configured?: false)
     end
@@ -516,7 +519,7 @@ RSpec.describe Crm::Ai::Client do
   end
 
   describe '.account_blocked_reason' do
-    it 'asks for a provider until an agent or AI without an agent can run' do
+    it 'asks for a provider until an agent can run or there is a main AI' do
       expect(described_class.account_blocked_reason(account)).to eq(:provider_missing)
 
       create(:crm_ai_provider_key, account: account)
@@ -526,10 +529,10 @@ RSpec.describe Crm::Ai::Client do
       expect(described_class.account_blocked_reason(account)).to be_nil
 
       ai_agent.destroy!
-      setting.update!(agentless_provider: 'openai', agentless_model: 'gpt-6-luna')
+      choose_main_ai(account)
       expect(described_class.account_blocked_reason(account)).to be_nil
 
-      setting.update!(enabled: false)
+      setting.reload.update!(enabled: false)
       expect(described_class.account_blocked_reason(account)).to eq(:disabled)
     end
   end

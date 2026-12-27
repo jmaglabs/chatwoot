@@ -134,13 +134,13 @@ RSpec.describe 'CRM AI provider keys API', type: :request do
       working = create(:crm_ai_agent, account: account, name: 'Sol', provider: 'anthropic', model: 'claude-haiku-4-5')
 
       get "/api/v1/accounts/#{account.id}/crm/ai_settings", headers: admin.create_new_auth_token
-      expect(provider_row('openai')).to include('agents' => [{ 'id' => stopped.id, 'name' => 'Luna' }], 'agentless' => true)
+      expect(provider_row('openai')).to include('agents' => [{ 'id' => stopped.id, 'name' => 'Luna' }])
 
       delete "#{path}/openai", headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:ok)
       expect(provider_row('openai')).to include('key_present' => false, 'key_hint' => nil)
-      expect(response.parsed_body['provider_status']).to include('configured' => true, 'agentless_ready' => false)
+      expect(response.parsed_body['provider_status']).to include('configured' => true, 'providers' => be_present)
       expect(stopped.reload).to have_attributes(provider: 'openai', model: 'gpt-6-luna')
       expect([stopped, working].map { |item| Crm::Ai::AccountProvider.for_agent(item).configured? }).to eq([false, true])
 

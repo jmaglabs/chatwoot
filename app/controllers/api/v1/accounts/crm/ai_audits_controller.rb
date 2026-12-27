@@ -72,7 +72,7 @@ class Api::V1::Accounts::Crm::AiAuditsController < Api::V1::Accounts::Crm::BaseC
       criteria: CrmAiAuditCriterion.where(account_id: Current.account.id).ordered.map(&:payload),
       estimate: Crm::Ai::AuditEstimate.new(Current.account, setting).payload,
       timezone: Crm::Ai::Budget.timezone_for(Current.account),
-      blocked_reason: Crm::Ai::Client.account_blocked_reason(Current.account)&.to_s,
+      blocked_reason: Crm::AiTeam.blocked_reason(Current.account)&.to_s,
       last_run: last_run }
   end
 

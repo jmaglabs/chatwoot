@@ -72,11 +72,11 @@ RSpec.describe 'CRM AI settings API', type: :request do
       expect(response).to have_http_status(:ok)
       body = response.parsed_body
       expect(body['settings']).to include('id' => nil, 'enabled' => true, 'monthly_budget_cents' => nil,
-                                          'agentless_provider' => nil, 'agentless_model' => nil, 'alert_threshold_percent' => 80,
+                                          'ai_chain' => [], 'alert_threshold_percent' => 80,
                                           'encryption_available' => true)
       expect(body['usage']).to include('budget_cents' => nil, 'spent_cents' => 0.0, 'percent_used' => nil,
                                        'calls_total' => 0, 'features' => [], 'timezone' => 'America/Sao_Paulo')
-      expect(body['provider_status']).to include('configured' => false, 'agentless_ready' => false)
+      expect(body['provider_status']).to include('configured' => false)
       expect(body['blocked_reason']).to eq('provider_missing')
       expect(CrmAiSetting.count).to eq(0)
     end
@@ -89,13 +89,13 @@ RSpec.describe 'CRM AI settings API', type: :request do
       expect(providers.pluck('takes_audio')).to eq([true, false, true, true])
       expect(providers.pluck('catalog')).to eq([false, false, false, true])
       expect(providers).to all(include('models_without_audio' => be_an(Array), 'models_without_images' => be_an(Array)))
-      expect(providers).to all(include('key_present' => false, 'key_hint' => nil, 'agents' => [], 'agentless' => false))
+      expect(providers).to all(include('key_present' => false, 'key_hint' => nil, 'agents' => []))
     end
 
     it 'shows the one OpenRouter key, its switch and everything that uses it, never the key' do
-      setting = create(:crm_ai_setting, :active, account: account, agentless_provider: nil)
+      setting = create(:crm_ai_setting, :active, account: account)
       key = create(:crm_ai_voice_key, account: account, provider: 'openrouter', api_key: 'fixture-openrouter-key-WXYZ')
-      setting.update!(agentless_provider: 'openrouter', agentless_model: 'acme/luna-mini')
+      setting.update!(ai_chain: [{ provider: 'openrouter', key_id: key.id, model: 'acme/luna-mini' }])
       allow(Crm::Ai::OpenrouterCatalog).to receive(:find).and_return(nil)
       create(:crm_ai_agent, account: account, name: 'Luna', provider: 'openrouter', model: 'acme/luna-mini')
       create(:crm_ai_agent, account: account, name: 'Sol', voice_reply: 'when_audio', voice_provider: 'openrouter',
@@ -107,9 +107,9 @@ RSpec.describe 'CRM AI settings API', type: :request do
 
       status = response.parsed_body['provider_status']
       openrouter = status['providers'].find { |item| item['id'] == 'openrouter' }
-      expect(status).to include('configured' => true, 'agentless_ready' => true)
+      expect(status).to include('configured' => true)
       expect(openrouter).to include('key_present' => true, 'key_hint' => 'WXYZ', 'enabled' => true, 'catalog' => true, 'models' => [],
-                                    'default_model' => 'openai/gpt-6-luna', 'agentless' => true,
+                                    'default_model' => 'openai/gpt-6-luna',
                                     'agents' => [include('name' => 'Luna')], 'voice_agents' => [include('name' => 'Sol')],
                                     'media_agents' => [include('name' => 'Arte')])
       expect(response.body).not_to include('fixture-openrouter-key')
@@ -118,7 +118,7 @@ RSpec.describe 'CRM AI settings API', type: :request do
       get path, headers: admin.create_new_auth_token
 
       status = response.parsed_body['provider_status']
-      expect(status).to include('configured' => false, 'agentless_ready' => false)
+      expect(status).to include('configured' => false)
       expect(status['providers'].find { |item| item['id'] == 'openrouter' }).to include('key_present' => true, 'enabled' => false)
     end
 
@@ -143,10 +143,9 @@ RSpec.describe 'CRM AI settings API', type: :request do
       get path, headers: admin.create_new_auth_token
 
       body = response.parsed_body
-      expect(body['settings']).to include('agentless_provider' => 'openai', 'agentless_model' => 'gpt-6-luna')
+      expect(body['settings']).to include('ai_chain' => [include('provider' => 'openai', 'model' => 'gpt-6-luna')])
       expect(body['settings'].keys).not_to include('provider', 'model', 'api_key', 'api_key_hint')
-      expect(body['provider_status']['providers'].first).to include('id' => 'openai', 'key_present' => true, 'key_hint' => '9xYz',
-                                                                    'agentless' => true)
+      expect(body['provider_status']['providers'].first).to include('id' => 'openai', 'key_present' => true, 'key_hint' => '9xYz')
       expect(body['usage']).to include('budget_cents' => 10_000, 'spent_cents' => 2_500.0, 'remaining_cents' => 7_500.0,
                                        'percent_used' => 25.0, 'threshold_reached' => false, 'calls_total' => 3)
       expect(body['usage']['features']).to eq([
@@ -155,30 +154,23 @@ RSpec.describe 'CRM AI settings API', type: :request do
                                                 { 'feature' => 'router', 'calls' => 1, 'ok' => 0, 'errors' => 0, 'blocked' => 1,
                                                   'cost_cents' => 0.0 }
                                               ])
-      expect(body).to include('blocked_reason' => nil, 'provider_status' => include('configured' => true, 'agentless_ready' => true))
+      expect(body).to include('blocked_reason' => nil, 'provider_status' => include('configured' => true))
       expect(response.body).not_to include(fixture_key)
     end
   end
 
   describe 'PATCH /crm/ai_settings' do
-    it 'chooses the provider and model of AI without an agent, only with a key' do
-      save = lambda do |**attributes|
-        patch path, params: { crm_ai_setting: attributes }, headers: admin.create_new_auth_token, as: :json
-      end
-
-      save.call(agentless_provider: 'anthropic', agentless_model: 'claude-sonnet-5')
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_settings.errors.provider_without_key'))
-
+    it 'no longer takes a choice for AI without an agent, which follows the main AI' do
+      setting = create(:crm_ai_setting, :active, :with_api_key, account: account)
       create(:crm_ai_provider_key, account: account, provider: 'anthropic')
-      save.call(agentless_provider: 'anthropic', agentless_model: 'claude-sonnet-5')
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body['settings']).to include('agentless_provider' => 'anthropic', 'agentless_model' => 'claude-sonnet-5')
-      expect(response.parsed_body['blocked_reason']).to be_nil
 
-      save.call(agentless_provider: nil)
-      expect(response.parsed_body['settings']).to include('agentless_provider' => nil, 'agentless_model' => nil)
-      expect(response.parsed_body['provider_status']).to include('configured' => true, 'agentless_ready' => false)
+      patch path, params: { crm_ai_setting: { agentless_provider: 'anthropic', agentless_model: 'claude-sonnet-5' } },
+                  headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['settings'].keys).not_to include('agentless_provider', 'agentless_model')
+      expect(setting.reload.agentless_provider).to be_nil
+      expect(Crm::Ai::AccountProvider.without_agent(account.reload)).to have_attributes(provider: 'openai', model: 'gpt-6-luna')
     end
 
     it 'no longer takes a provider, model, key or address for the whole account' do
@@ -221,7 +213,7 @@ RSpec.describe 'CRM AI settings API', type: :request do
     end
 
     it 'rejects invalid values with a readable message' do
-      patch path, params: { crm_ai_setting: { agentless_provider: 'custom', agentless_model: 'custom-model' } },
+      patch path, params: { crm_ai_setting: { default_agent_provider: 'custom', default_agent_model: 'custom-model' } },
                   headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:unprocessable_content)

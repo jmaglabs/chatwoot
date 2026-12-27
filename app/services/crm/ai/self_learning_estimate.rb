@@ -1,7 +1,7 @@
 # Cost estimate of a request to the Curador de conhecimento, in US dollar cents:
 # the tokens of reading one conversation (Crm::Ai::ReadingTokens, from the text of the
-# ones it would read, sample) with the price of the AI that reads each one
-# (Crm::Ai::ConversationModels), times the conversations. A request above the amount the account chose (self_learning_confirm_cents),
+# ones it would read, sample) with the price of the main AI of the account, the one that
+# reads (Crm::AiTeam.client), times the conversations. A request above the amount the account chose (self_learning_confirm_cents),
 # or above what is left of the monthly limit, needs a confirmation. An estimate only: the
 # monthly limit of Configurações > Inteligência artificial still stops the reading.
 # With the audit on (Curador e Auditor), each reading also rates the conversations where the
@@ -31,16 +31,13 @@ class Crm::Ai::SelfLearningEstimate
 
   # count: how many the reading takes (each one may add a title to the next calls).
   def per_conversation_cents(count = 0)
-    shares = Crm::Ai::ConversationModels.new(@account).shares(@sample.sampled_ids)
-    shares.sum { |(provider, model), share| cents(provider, model, count) * share }
+    main = Crm::Ai::AccountProvider.without_agent(@account)
+    provider = main.provider
+    input, output = Crm::Ai::ReadingTokens.new(@account, @sample, learns: !rates_only?, rates: audits?, count: count, provider: provider).average
+    Crm::Ai::Pricing.estimate_cents(model: main.model, input_tokens: input.round, output_tokens: output.round).to_f
   end
 
   private
-
-  def cents(provider, model, count)
-    input, output = Crm::Ai::ReadingTokens.new(@account, @sample, learns: !rates_only?, rates: audits?, count: count, provider: provider).average
-    Crm::Ai::Pricing.estimate_cents(model: model, input_tokens: input.round, output_tokens: output.round).to_f
-  end
 
   def audits?
     return @audits if defined?(@audits)

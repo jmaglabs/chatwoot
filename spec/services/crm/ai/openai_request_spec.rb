@@ -25,7 +25,8 @@ RSpec.describe 'CRM AI request sent to the provider' do # rubocop:disable RSpec/
     allow(Integrations::ExternalContactLookup::EndpointPolicy).to receive(:violation).and_return(nil)
     allow(Resolv).to receive(:getaddresses).and_return(['93.184.215.14'])
     create(:crm_ai_provider_key, account: account, provider: 'openai', api_base_url: api_base_url)
-    create(:crm_ai_setting, :active, account: account, agentless_provider: 'openai', agentless_model: model)
+    create(:crm_ai_setting, :active, account: account)
+    choose_main_ai(account, 'openai', model)
   end
 
   around do |example|

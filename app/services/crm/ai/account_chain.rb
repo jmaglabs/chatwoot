@@ -1,7 +1,7 @@
 # The main AI of the account and its reserves (Configurações da IA > IA principal e reservas): a list
-# of saved keys, each with a model, in order. The first is the main one, used by whoever chose "IA
-# principal da conta" (AccountProvider::ACCOUNT); the others answer, in order, when an AI fails, also
-# the one an agent chose for itself. Without a list, each choice has no reserve.
+# of saved keys, each with a model, in order. The first is the main one, used by the Equipe de IA, by AI
+# without an agent and by whoever chose "IA principal da conta" (AccountProvider::ACCOUNT); the others answer, in order, when an AI fails, also
+# the one an agent chose for itself. Without a list, only the agents with an AI of their own work, without a reserve.
 #
 #   chain = Crm::Ai::AccountChain.new(account)
 #   chain.main                 # => Crm::Ai::AccountProvider, or nil

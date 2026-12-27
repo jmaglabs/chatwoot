@@ -14,24 +14,23 @@ module Crm::AiTeam
 
   module_function
 
-  # The provider of the Equipe de IA: the choice for AI without an agent
-  # ("Funções sem agente"); when the account set none, the provider of its first
-  # active AI agent with a key. nil when there is none (the AI is not set up).
+  # The provider of the Equipe de IA: the main AI of the account, never a choice of its
+  # own (its reserves come in Crm::Ai::Client). nil when there is none (the AI is not set up).
   def provider_for(account)
-    agentless = Crm::Ai::AccountProvider.without_agent(account)
-    return agentless if agentless.configured?
-
-    CrmAiAgent.where(account_id: account.id).order(:id).each do |agent|
-      provider = Crm::Ai::AccountProvider.for_agent(agent)
-      return provider if provider.configured?
-    end
-    nil
+    provider = Crm::Ai::AccountProvider.without_agent(account)
+    provider if provider.configured?
   end
 
-  def client(account, source: nil, conversation: nil)
-    provider = provider_for(account)
-    Crm::Ai::Client.new(account: account, feature: FEATURE, source: source, conversation: conversation,
-                        provider: provider || Crm::Ai::AccountProvider.without_agent(account))
+  # feature: the readers (Curador, Auditor, Treinador) record their calls under their own. They
+  # too use the main AI, also in a conversation answered by an AI agent with its own.
+  def client(account, source: nil, conversation: nil, feature: FEATURE)
+    Crm::Ai::Client.new(account: account, feature: feature, source: source, conversation: conversation,
+                        provider: Crm::Ai::AccountProvider.without_agent(account))
+  end
+
+  # Why the Equipe de IA cannot call the AI now, or nil. An agent with its own AI does not count.
+  def blocked_reason(account)
+    Crm::Ai::Client.account_blocked_reason(account, provider_ready: provider_for(account).present?)
   end
 
   # Texts for the team, in the language of the account.

@@ -13,7 +13,7 @@
 #  account_id         :bigint           not null
 #
 # The account's own key of one AI provider (Configurações > Inteligência artificial), encrypted.
-# An account can have several per provider (CrmAiAccountKey); AI agents and AI without an agent choose
+# An account can have several per provider (CrmAiAccountKey); AI agents and the list of the main AI choose
 # among them. Removing a key destroys the row: whoever used it moves to the next key of the provider or
 # to the main AI of the account (Crm::Ai::AccountChain), and stops when there is neither.
 class CrmAiProviderKey < ApplicationRecord

@@ -38,8 +38,21 @@ export const providerReady = item =>
 // (settings.ai_chain), with the model of that list.
 export const ACCOUNT_AI = 'account';
 
-// What an agent, a router or the AI without an agent can choose, from the CRM AI
-// settings endpoint: the main AI of the account, then the providers. null while it loads.
+// The items of settings.ai_chain that can run now, in order: a key turned off is
+// left out (as Crm::Ai::AccountChain.providers).
+export const usableChain = (chain, providers) =>
+  (chain || []).filter(item =>
+    (providers || []).some(
+      provider =>
+        provider.id === item.provider &&
+        (provider.keys || []).some(
+          key => key.id === item.key_id && key.enabled !== false
+        )
+    )
+  );
+
+// What an agent or a router can choose, from the CRM AI settings endpoint: the
+// main AI of the account, then the providers. null while it loads.
 export const choiceProviders = data => {
   if (!data?.provider_status) return null;
   const providers = data.provider_status.providers || [];

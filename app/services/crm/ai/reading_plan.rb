@@ -45,7 +45,7 @@ class Crm::Ai::ReadingPlan
   end
 
   def together
-    @together ||= @choice ? same_ai(reading_ids & pending_ids) : []
+    @together ||= same_ai? ? reading_ids & pending_ids : []
   end
 
   def apart
@@ -106,9 +106,9 @@ class Crm::Ai::ReadingPlan
     Crm::Ai::Pricing.estimate_cents(model: @choice.model, input_tokens: input, output_tokens: output).to_f
   end
 
-  # The ones the reading sends to the AI chosen for this part.
-  def same_ai(ids)
-    used = Crm::Ai::ConversationModels.new(@account).of(ids)
-    ids.select { |id| used[id] == [@choice.provider, @choice.model] }
+  # Whether the AI chosen for this part is the one that reads: the main AI of the account.
+  def same_ai?
+    main = Crm::Ai::AccountProvider.without_agent(@account)
+    @choice.present? && [@choice.provider, @choice.model] == [main.provider, main.model]
   end
 end

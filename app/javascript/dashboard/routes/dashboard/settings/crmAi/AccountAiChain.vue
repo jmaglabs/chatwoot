@@ -8,8 +8,9 @@ import AiProviderModelFields from '../../crm/aiAgents/components/AiProviderModel
 import { aiErrorLabel, formatKeyDate, keyLabel, providerName } from './helpers';
 
 // Configurações da IA > IA principal e reservas: saved keys, each with a model,
-// in order. The first is the main AI, used by whoever chose "IA principal da
-// conta"; the others answer, in order, when an AI fails. The same key can be
+// in order. The first is the main AI, used by the Equipe de IA, by the features
+// without an agent and by whoever chose "IA principal da conta"; the others
+// answer, in order, when an AI fails. The same key can be
 // there more than once with other models. Saved all at once.
 const props = defineProps({
   settings: { type: Object, required: true },
@@ -135,8 +136,19 @@ const save = async () => {
   }
 };
 
-const names = list => list.map(item => item.name).join(', ');
-const followers = computed(() => names(props.accountAi.used_by || []));
+// The Equipe de IA and the features without an agent always follow the main AI.
+const followers = computed(() =>
+  [
+    ...(props.accountAi.used_by || []).map(item => item.name),
+    t('CRM_AI.AGENTLESS.NAME'),
+  ].join(', ')
+);
+// Without a list and without who chose it, the text of the empty list is enough.
+const isStopped = computed(
+  () =>
+    !props.accountAi.ready &&
+    Boolean(props.accountAi.used_by?.length || savedChain.value.length)
+);
 const others = computed(() =>
   (props.accountAi.others || [])
     .map(item => {
@@ -179,7 +191,7 @@ const switchAll = async () => {
     </div>
 
     <p
-      v-if="!accountAi.ready && followers"
+      v-if="isStopped"
       role="alert"
       class="rounded-xl bg-n-amber-3 text-n-amber-11 px-4 py-3 text-body-main mb-0 break-words"
       data-testid="ai-chain-stopped"
@@ -327,11 +339,7 @@ const switchAll = async () => {
         class="text-body-main text-n-slate-12 mb-0 break-words"
         data-testid="ai-chain-followers"
       >
-        {{
-          followers
-            ? t('CRM_AI.CHAIN.FOLLOWERS', { names: followers })
-            : t('CRM_AI.CHAIN.NO_FOLLOWERS')
-        }}
+        {{ t('CRM_AI.CHAIN.FOLLOWERS', { names: followers }) }}
       </p>
       <template v-if="others">
         <p

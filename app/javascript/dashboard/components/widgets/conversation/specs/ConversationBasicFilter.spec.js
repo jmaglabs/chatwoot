@@ -103,6 +103,36 @@ describe('ConversationBasicFilter', () => {
     });
   });
 
+  it('opens and closes on its button, and closes on a click outside', async () => {
+    mountFilter({ status: 'open', saved: undefined });
+    document.body.appendChild(wrapper.element);
+    const isOpen = () => wrapper.findAllComponents(SelectMenu).length > 0;
+    // The click of a person: it goes through the window, where the menu listens
+    // for clicks outside it.
+    const clickOn = async element => {
+      element.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      element.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, composed: true, detail: 1 })
+      );
+      wrapper.vm.$forceUpdate();
+      await nextTick();
+      // The menu starts to listen a moment after it opens.
+      await new Promise(resolve => {
+        setTimeout(resolve);
+      });
+    };
+    const button = wrapper.find('button').element;
+
+    await clickOn(button);
+    expect(isOpen()).toBe(true);
+    await clickOn(button);
+    expect(isOpen()).toBe(false);
+
+    await clickOn(button);
+    await clickOn(document.body);
+    expect(isOpen()).toBe(false);
+  });
+
   describe('the side its options open to', () => {
     const { innerWidth } = window;
     const sideAt = async (width, expanded) => {

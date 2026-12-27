@@ -152,10 +152,7 @@ class Crm::AiTeam::Builder::Proposal
   end
 
   def preferred_provider
-    return ACCOUNT_AI if @context.account_ai?
-
-    agentless = Crm::Ai::AccountProvider.without_agent(@account).provider
-    @context.ready_providers.include?(agentless) ? agentless : @context.ready_providers.first
+    @context.account_ai? ? ACCOUNT_AI : @context.ready_providers.first
   end
 
   # Drops the fields the checks refused. false when there is nothing to drop.

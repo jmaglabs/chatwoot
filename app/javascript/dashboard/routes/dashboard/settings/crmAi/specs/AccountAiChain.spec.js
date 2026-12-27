@@ -221,7 +221,7 @@ describe('Configurações da IA > main AI and reserves', () => {
       ],
     });
     expect(get(wrapper, 'ai-chain-followers').text()).toBe(
-      'CRM_AI.CHAIN.FOLLOWERS | Suporte'
+      'CRM_AI.CHAIN.FOLLOWERS | Suporte, CRM_AI.AGENTLESS.NAME'
     );
     expect(get(wrapper, 'ai-chain-others').text()).toBe(
       'CRM_AI.CHAIN.OTHERS | Vendas (Gemini · g), Triagem'
@@ -241,8 +241,22 @@ describe('Configurações da IA > main AI and reserves', () => {
   it('warns when agents follow a main AI that is gone', () => {
     const wrapper = mountChain([], { used_by: [{ name: 'Suporte' }] });
     expect(get(wrapper, 'ai-chain-stopped').text()).toBe(
-      'CRM_AI.CHAIN.STOPPED | Suporte'
+      'CRM_AI.CHAIN.STOPPED | Suporte, CRM_AI.AGENTLESS.NAME'
     );
     expect(has(wrapper, 'ai-chain-users')).toBe(false);
+  });
+
+  it('says the Equipe de IA follows the main AI and stops without it', () => {
+    expect(get(mountChain([MAIN]), 'ai-chain-followers').text()).toBe(
+      'CRM_AI.CHAIN.FOLLOWERS | CRM_AI.AGENTLESS.NAME'
+    );
+    // A list whose only key is turned off.
+    expect(
+      get(mountChain([MAIN], { ready: false }), 'ai-chain-stopped').text()
+    ).toBe('CRM_AI.CHAIN.STOPPED | CRM_AI.AGENTLESS.NAME');
+    // Nothing chosen yet: the text of the empty list says it.
+    const empty = mountChain();
+    expect(has(empty, 'ai-chain-stopped')).toBe(false);
+    expect(has(empty, 'ai-chain-empty')).toBe(true);
   });
 });

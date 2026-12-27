@@ -22,7 +22,7 @@ class Crm::Ai::ReplySuggestion
   SHORT_CHANNELS = %w[Channel::Whatsapp Channel::Sms Channel::TwilioSms Channel::Telegram Channel::Line
                       Channel::FacebookPage Channel::Instagram Channel::Tiktok].freeze
 
-  # With a conversation, whether it can get a suggestion (its agent or AI without an agent);
+  # With a conversation, whether it can get a suggestion (its agent or the main AI);
   # without one, whether any AI of the account can run.
   def self.blocked_reason(account, conversation: nil)
     return Crm::Ai::Client.account_blocked_reason(account) if conversation.nil?

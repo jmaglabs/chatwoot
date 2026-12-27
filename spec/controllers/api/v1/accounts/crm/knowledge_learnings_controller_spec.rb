@@ -159,8 +159,7 @@ RSpec.describe 'CRM knowledge learning API', type: :request do
     include_context 'with CRM AI account key encryption'
 
     before do
-      create(:crm_ai_provider_key, account: account)
-      setting.reload.update!(agentless_provider: 'openai', agentless_model: 'gpt-6-luna')
+      choose_main_ai(account)
       learning_conversation(account, at: 1.day.ago, inbox: inbox)
       learning_conversation(account, at: 2.days.ago, inbox: inbox).resolved!
     end
