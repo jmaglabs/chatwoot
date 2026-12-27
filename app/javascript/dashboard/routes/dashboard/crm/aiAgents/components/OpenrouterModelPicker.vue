@@ -5,7 +5,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { localeTag } from '../../../settings/crmAi/helpers';
 import { loadOpenrouterModels, searchModels } from '../openrouterModels';
 
-// The model of an AI agent (or of the AI without an agent) among the chat models
+// The model of an AI agent (or of the main AI list) among the chat models
 // of OpenRouter: a search and a list with the price of each one, in US dollars
 // per 1 million tokens, input and output. The list is public (no key, no cost)
 // and loads once per page. When it does not load, the model id is typed.

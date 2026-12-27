@@ -35,9 +35,9 @@ export const useAccountKey = (props, names) => {
       if (!isInChain(item)) return [];
       if (index) return [t('CRM_AI.KEYS.RESERVE', { position: index })];
       const users = (props.accountAi.usedBy || []).map(user => user.name);
-      return users.length
-        ? [t('CRM_AI.KEYS.MAIN_OF', { names: users.join(', ') })]
-        : [t('CRM_AI.KEYS.MAIN')];
+      // The Equipe de IA and the features without an agent always follow it.
+      users.push(t('CRM_AI.AGENTLESS.NAME'));
+      return [t('CRM_AI.KEYS.MAIN_OF', { names: users.join(', ') })];
     })
   );
   // Whoever chose the provider uses one of its keys, not all.

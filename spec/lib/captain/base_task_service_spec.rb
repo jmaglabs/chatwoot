@@ -165,11 +165,8 @@ RSpec.describe Captain::BaseTaskService do
       end
     end
 
-    context 'when the account chose another provider for AI without an agent' do
-      before do
-        create(:crm_ai_provider_key, account: account, provider: 'anthropic')
-        ai_setting.update!(agentless_provider: 'anthropic', agentless_model: 'claude-haiku-4-5')
-      end
+    context 'when the main AI of the account is of another provider' do
+      before { choose_main_ai(account, 'anthropic', 'claude-haiku-4-5') }
 
       it 'uses that provider and model' do
         expect(mock_context).to receive(:chat).with(model: 'claude-haiku-4-5', provider: :anthropic, assume_model_exists: true)
@@ -196,9 +193,12 @@ RSpec.describe Captain::BaseTaskService do
     context 'when the account has a reserve' do
       let(:gemini) { create(:crm_ai_provider_key, account: account, provider: 'gemini') }
 
-      before { ai_setting.update!(ai_chain: [{ provider: 'gemini', key_id: gemini.id, model: 'gemini-3.5-flash-lite' }]) }
+      before do
+        reserve = { provider: 'gemini', key_id: gemini.id, model: 'gemini-3.5-flash-lite' }
+        ai_setting.update!(ai_chain: [*ai_setting.ai_chain, reserve])
+      end
 
-      it 'asks it when the provider chosen fails, and remembers the refused key' do
+      it 'asks it when the main AI fails, and remembers the refused key' do
         answers = [-> { raise RubyLLM::UnauthorizedError, 'fixture' }, -> { mock_response }]
         allow(mock_chat).to receive(:ask) { answers.shift.call }
 
@@ -214,8 +214,8 @@ RSpec.describe Captain::BaseTaskService do
       end
     end
 
-    context 'when nothing was chosen for AI without an agent' do
-      before { ai_setting.update!(agentless_provider: nil) }
+    context 'when the account has no main AI' do
+      before { ai_setting.update!(ai_chain: []) }
 
       it 'makes no call, even with a key saved' do
         expect(mock_context).not_to receive(:chat)
@@ -231,7 +231,7 @@ RSpec.describe Captain::BaseTaskService do
       end
 
       it 'sends the model as it is and skips the Responses API' do
-        ai_setting.update!(agentless_model: 'gpt-account-model')
+        choose_main_ai(account, 'openai', 'gpt-account-model')
         expect(mock_context).to receive(:chat).with(model: 'gpt-account-model', provider: :openai, assume_model_exists: true)
                                               .and_return(mock_chat)
 

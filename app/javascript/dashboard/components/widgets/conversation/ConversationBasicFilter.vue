@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToggle, useWindowSize } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
@@ -42,6 +42,13 @@ const chatStatusFilter = useMapGetter('getChatStatusFilter');
 const chatSortFilter = useMapGetter('getChatSortFilter');
 
 const [showActionsDropdown, toggleDropdown] = useToggle();
+// The button closes the menu by itself: its click is not one outside the menu,
+// which would close it just before the button opens it again.
+const toggleButton = useTemplateRef('toggleButton');
+const closeOnClickOutside = [
+  () => toggleDropdown(false),
+  { ignore: [toggleButton] },
+];
 
 // On a phone the menu takes the width of the list header, not of its button, and
 // there is no room beside it, so its options open below.
@@ -195,6 +202,7 @@ useEmitter(CMD_SWITCH_SORT, handleSortChange);
 <template>
   <div class="flex sm:relative">
     <NextButton
+      ref="toggleButton"
       v-tooltip.right="$t('CHAT_LIST.SORT_TOOLTIP_LABEL')"
       icon="i-lucide-arrow-up-down"
       slate
@@ -204,7 +212,7 @@ useEmitter(CMD_SWITCH_SORT, handleSortChange);
     />
     <div
       v-if="showActionsDropdown"
-      v-on-click-outside="() => toggleDropdown()"
+      v-on-click-outside="closeOnClickOutside"
       class="mt-1 bg-n-alpha-3 backdrop-blur-[100px] border border-n-weak rounded-xl p-4 absolute z-40 top-full inset-x-3 sm:inset-x-auto sm:w-72"
       :class="{
         'sm:ltr:left-0 sm:rtl:right-0': !isOnExpandedLayout,

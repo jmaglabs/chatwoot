@@ -1,5 +1,6 @@
 require 'rails_helper'
 require Rails.root.join('db/migrate/20261231200000_create_crm_ai_provider_keys')
+require Rails.root.join('db/migrate/20270303100000_fill_main_ai_from_agentless_choice')
 
 RSpec.describe CreateCrmAiProviderKeys do
   include_context 'with CRM AI account key encryption'
@@ -59,6 +60,7 @@ RSpec.describe CreateCrmAiProviderKeys do
     accounts = models.keys.index_with { |provider| account_before(provider: provider) }
 
     migration.copy_account_choices
+    FillMainAiFromAgentlessChoice.new.fill_main_ai
 
     accounts.each do |provider, account|
       setting = CrmAiSetting.find_by!(account: account)

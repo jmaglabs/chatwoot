@@ -56,43 +56,6 @@ RSpec.describe CrmAiSetting do
     expect(build(:crm_ai_setting, model: 'bad model!')).not_to be_valid
   end
 
-  describe 'AI without an agent' do
-    let(:setting) { create(:crm_ai_setting, account: account) }
-
-    it 'needs a provider with a key in this account and one of its models' do
-      create(:crm_ai_provider_key, provider: 'anthropic')
-      setting.assign_attributes(agentless_provider: ' Anthropic ', agentless_model: ' claude-haiku-4-5 ')
-      expect(setting).not_to be_valid
-      expect(setting.errors[:agentless_provider]).to eq([I18n.t('crm_ai_settings.errors.provider_without_key')])
-
-      create(:crm_ai_provider_key, account: account, provider: 'anthropic')
-      expect(setting).to be_valid
-      expect(setting).to have_attributes(agentless_provider: 'anthropic', agentless_model: 'claude-haiku-4-5')
-
-      setting.agentless_model = ''
-      expect(setting).not_to be_valid
-      setting.agentless_model = 'gpt-6-luna'
-      expect(setting).not_to be_valid
-    end
-
-    it 'is turned off by clearing the provider' do
-      create(:crm_ai_provider_key, account: account)
-      setting.update!(agentless_provider: 'openai', agentless_model: 'gpt-6-luna')
-
-      setting.update!(agentless_provider: '')
-      expect(setting.reload).to have_attributes(agentless_provider: nil, agentless_model: nil)
-    end
-
-    it 'keeps the choice when the key is removed and still saves the rest' do
-      key = create(:crm_ai_provider_key, account: account)
-      setting.update!(agentless_provider: 'openai', agentless_model: 'gpt-6-luna')
-      key.destroy!
-
-      setting.reload.update!(monthly_budget_cents: 5_000)
-      expect(setting.reload).to have_attributes(agentless_provider: 'openai', monthly_budget_cents: 5_000)
-    end
-  end
-
   it 'is removed with its account' do
     create(:crm_ai_setting, account: account)
 

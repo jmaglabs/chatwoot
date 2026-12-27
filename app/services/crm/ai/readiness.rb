@@ -19,18 +19,15 @@ class Crm::Ai::Readiness
     main? || (model.present? && providers.include?(provider))
   end
 
-  # Any AI of the account: an agent or AI without an agent.
+  # Any AI of the account: the main one (Equipe de IA, AI without an agent) or the one of an agent.
   def any?
-    return true if choice_ready?(@settings.agentless_provider, @settings.agentless_model)
-
-    agents = CrmAiAgent.where(account_id: @account.id)
-    main? ? agents.where.not(provider: [nil, '']).exists? : agents.where(provider: providers).where.not(model: nil).exists?
+    main? || CrmAiAgent.where(account_id: @account.id, provider: providers).where.not(model: nil).exists?
   end
 
   # An AI in use whose key was not refused a moment ago: a reading of many conversations can go on.
   def any_working?
     choices = CrmAiAgent.where(account_id: @account.id).distinct.pluck(:provider, :model)
-    choices << [@settings.agentless_provider, @settings.agentless_model]
+    choices << [Crm::Ai::AccountProvider::ACCOUNT, nil]
     choices.uniq.any? do |provider, model|
       chain.candidates(Crm::Ai::AccountProvider.choose(@account, provider, model, settings: @settings)).any? { |item| !item.resting? }
     end

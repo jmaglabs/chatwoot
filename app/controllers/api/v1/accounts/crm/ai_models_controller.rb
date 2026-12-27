@@ -1,6 +1,6 @@
 # The OpenRouter models for the pickers of the AI agents. Public lists: no key is sent and they cost nothing.
 #   GET /crm/ai_models?provider=openrouter              chat models with prices (Crm::Ai::OpenrouterCatalog),
-#                                                       for the agents, the routers and the AI without an agent
+#                                                       for the agents, the routers and the main AI
 #   GET /crm/ai_models?provider=openrouter&kind=image   models that create images (Crm::Ai::MediaCreation::Catalog)
 #   GET /crm/ai_models?provider=openrouter&kind=video   models that create videos, with the price per second
 #   { models: [{ id, name, ... }], error_code }

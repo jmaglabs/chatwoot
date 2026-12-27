@@ -102,10 +102,23 @@ RSpec.describe Crm::Ai::AccountChain do
       expect(Crm::Ai::Readiness.new(account).ready?(lost)).to be(true)
     end
 
-    it 'keeps AI without an agent off when nothing was chosen for it' do
-      save_chain(item(gemini_key, 'gemini-3.5-flash-lite'))
+    it 'gives the main AI to the Equipe de IA and to AI without an agent, whatever they had chosen before' do
+      setting.update_columns(agentless_provider: 'openai', agentless_model: 'gpt-6-sol') # rubocop:disable Rails/SkipsModelValidations
+      save_chain(item(gemini_key, 'gemini-3.5-flash-lite'), item(first_key, 'gpt-6-luna'))
+      create(:crm_ai_agent, account: account, provider: 'openai', model: 'gpt-6-sol')
+
+      main = { provider: 'gemini', model: 'gemini-3.5-flash-lite', key: gemini_key }
+      expect(Crm::Ai::AccountProvider.without_agent(account.reload)).to have_attributes(main)
+      expect(Crm::AiTeam.provider_for(account)).to have_attributes(main)
+      expect(Crm::AiTeam.client(account).provider).to have_attributes(main)
+    end
+
+    it 'keeps them off without a main AI, even with an old choice of their own and an agent that works' do
+      setting.update_columns(agentless_provider: 'openai', agentless_model: 'gpt-6-luna') # rubocop:disable Rails/SkipsModelValidations
+      create(:crm_ai_agent, account: account)
 
       expect(Crm::Ai::AccountProvider.without_agent(account.reload)).not_to be_configured
+      expect(Crm::AiTeam.provider_for(account)).to be_nil
     end
   end
 
@@ -175,9 +188,33 @@ RSpec.describe Crm::Ai::AccountChain do
       expect(Crm::Ai::Client.new(account: account, feature: 'agent', agent: agent).chat(prompt: 'Oi')).to be_refused
     end
 
+    it 'answers the Equipe de IA and AI without an agent with the main AI, then with the reserves' do
+      stub_openai(first_key, 401, error: { message: 'Incorrect API key' })
+      stub_openai(second_key, 429, error: { message: 'You exceeded your quota', code: 'insufficient_quota' })
+      stub_gemini('Olá!')
+
+      clients = [Crm::AiTeam.client(account), *%w[reply_suggestion label_suggestion self_learning].map do |feature|
+        Crm::Ai::Client.new(account: account, feature: feature)
+      end]
+      expect(clients.map { |one| one.chat(prompt: 'Oi').content }).to eq(['Olá!'] * 4)
+      expect(CrmAiUsage.order(:id).limit(3).pluck(:feature, :provider, :status)).to eq(
+        [%w[ai_team openai error], %w[ai_team openai error], %w[ai_team gemini ok]]
+      )
+    end
+
+    it 'calls nobody while AI is off for the account, not even a reserve' do
+      asked = stub_request(:any, /./)
+      setting.update!(enabled: false)
+
+      results = [Crm::AiTeam.client(account.reload), Crm::Ai::Client.new(account: account, feature: 'faq_answer'), client]
+      expect(results.map { |one| one.chat(prompt: 'Oi').blocked_reason }).to eq([:disabled] * 3)
+      expect(asked).not_to have_been_requested
+    end
+
     it 'never answers for AI that was left without a provider' do
       asked = stub_request(:any, /./)
       agent.update_columns(provider: nil, model: nil) # rubocop:disable Rails/SkipsModelValidations
+      save_chain
       audio = Crm::Ai::AudioFile.new(file_fixture('audio/tone.ogg').binread)
 
       results = [Crm::Ai::Client.new(account: account, feature: 'faq_answer').chat(prompt: 'Oi'), client.chat(prompt: 'Oi'),
@@ -221,8 +258,8 @@ RSpec.describe Crm::Ai::AccountChain do
   end
 
   describe Crm::Ai::UseAccountAi do
-    it 'puts agents, their drafts, routers and AI without an agent on the main AI, with a version for each agent' do
-      setting.update!(agentless_provider: 'openai', agentless_model: 'gpt-6-luna', ai_chain: [item(gemini_key, 'gemini-3.5-flash-lite')])
+    it 'puts agents, their drafts and routers on the main AI, with a version for each agent' do
+      save_chain(item(gemini_key, 'gemini-3.5-flash-lite'))
       agent = create(:crm_ai_agent, account: account)
       agent.update!(draft: agent.attributes.slice('name', 'provider', 'model').merge('instructions' => 'Rascunho'))
       router = create(:crm_ai_router, account: account)
@@ -234,16 +271,8 @@ RSpec.describe Crm::Ai::AccountChain do
                                               draft: include('provider' => 'account', 'model' => nil, 'instructions' => 'Rascunho'))
       expect(agent.versions.order(:id).last.source).to eq('account_ai')
       expect(router.reload).to have_attributes(provider: 'account', model: nil)
-      expect(setting.reload).to have_attributes(agentless_provider: 'account', agentless_model: nil, default_agent_provider: 'account')
+      expect(setting.reload).to have_attributes(default_agent_provider: 'account')
       expect(foreign.reload.provider).to eq('openai')
-    end
-
-    it 'leaves AI without an agent off when it was off' do
-      save_chain(item(gemini_key, 'gemini-3.5-flash-lite'))
-
-      described_class.new(account, user: nil).perform
-
-      expect(setting.reload.agentless_provider).to be_nil
     end
   end
 end

@@ -580,6 +580,11 @@ en:
         added: '%{user_name} set the priority to %{new_priority}'
         updated: '%{user_name} changed the priority from %{old_priority} to %{new_priority}'
         removed: '%{user_name} removed the priority'
+        levels:
+          urgent: 'urgent'
+          high: 'high'
+          medium: 'medium'
+          low: 'low'
       assignee:
         self_assigned: '%{user_name} self-assigned this conversation'
         idle_takeover: '%{user_name} took the conversation from %{previous_name}: the customer had waited %{minutes} min for an answer'
@@ -1156,7 +1161,7 @@ en:
         ai: '- AI agents: %{turns} answers, %{handoffs} conversations passed to people'
         why:
           disabled: 'The AI of the account is switched off, so these are the numbers without a written analysis.'
-          provider_missing: 'No AI key is set up yet (Settings > AI agents), so these are the numbers without a written analysis.'
+          provider_missing: 'The account has no main AI yet (AI settings > General), so these are the numbers without a written analysis.'
           over_budget: 'The monthly AI limit of the account was reached, so these are the numbers without a written analysis.'
           failed: 'The AI did not answer this time, so these are the numbers without a written analysis. Try again in a moment.'
     note:
@@ -1164,7 +1169,7 @@ en:
       header: '🤖 **AI team** (asked by %{name}, only the team sees this note)'
       blocked:
         disabled: 'The AI of the account is switched off, so I cannot answer here.'
-        provider_missing: 'No AI key is set up yet (Settings > AI agents), so I cannot answer here.'
+        provider_missing: 'The account has no main AI yet (AI settings > General), so I cannot answer here.'
         over_budget: 'The monthly AI limit of the account was reached, so I cannot answer here.'
         failed: 'The AI did not answer this time. Try again in a moment.'
     qualifier:
@@ -1224,7 +1229,7 @@ en:
         sent: 'Approved: the first contacts went to the send queue.'
         not_sent: 'Discarded: nothing was sent.'
       blocked:
-        provider_missing: 'To qualify leads I need the AI of the account: set up a key in Settings > AI agents.'
+        provider_missing: 'To qualify leads I need the AI of the account: choose the main AI in AI settings > General.'
         disabled: 'The AI of the account is switched off, so I cannot qualify leads now.'
         over_budget: 'The monthly AI limit of the account was reached, so I cannot qualify leads now. An administrator can raise it in Settings > AI agents.'
         failed: 'The AI did not answer this time. Try again in a moment.'
@@ -1489,7 +1494,7 @@ en:
           outdated: 'Somebody changed this agent after the proposal. Nothing was changed: ask for a new proposal.'
           invalid: 'The proposal is not valid any more (%{errors}). Nothing was changed: ask for a new proposal.'
       blocked:
-        provider_missing: 'To build agents I need the AI of the account: set up a key in Settings > AI agents.'
+        provider_missing: 'To build agents I need the AI of the account: choose the main AI in AI settings > General.'
         disabled: 'The AI of the account is turned off, so I cannot build agents now.'
         over_budget: 'The monthly AI limit of the account was reached, so I cannot build agents now. An administrator can raise it in Settings > AI agents.'
         failed: 'The AI did not answer this time. Try again in a moment.'
@@ -1669,7 +1674,7 @@ en:
       model_invalid: 'Enter a valid model identifier without spaces.'
       api_key_invalid: 'Paste the whole API key, with no spaces (12 to 500 characters).'
       api_key_blank: 'Paste the API key of the provider.'
-      provider_blank: 'Choose the provider of the features without an agent.'
+      provider_blank: 'Choose the provider.'
       provider_without_key: 'Add the key of this provider before choosing it.'
       account_ai_missing: 'Choose the main AI of the account first.'
       key_name_long: 'The name of the key can have up to 60 characters.'
@@ -1679,7 +1684,7 @@ en:
       ai_chain_repeated: 'The same key with the same model is in the list twice.'
       ai_chain_key_gone: 'One of the keys of the list was removed. Refresh the page and choose again.'
       ai_chain_model_blank: 'Choose the model of each AI in the list.'
-      model_blank: 'Choose the model of the features without an agent.'
+      model_blank: 'Choose the model.'
       model_of_other_provider: 'This model belongs to another provider. Choose a model of the selected provider.'
       encryption_unavailable: 'This server cannot store API keys yet: encryption is not configured. Ask whoever runs the server to set the ACTIVE_RECORD_ENCRYPTION variables.'
       api_base_url_invalid: 'Enter a full address, like https://api.example.com/v1.'

@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe Crm::Ai::ConversationModels do
+  include_context 'with CRM AI account key encryption'
+
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
   let(:answered_by_agent) { create(:conversation, account: account, inbox: inbox) }
@@ -11,12 +13,13 @@ RSpec.describe Crm::Ai::ConversationModels do
 
   before do
     create(:crm_ai_setting, :active, account: account)
-      .update_columns(agentless_provider: claude.first, agentless_model: claude.last) # rubocop:disable Rails/SkipsModelValidations
+    choose_main_ai(account, *claude)
+    create(:crm_ai_provider_key, account: account, provider: sol.first)
     agent = create(:crm_ai_agent, account: account, provider: sol.first, model: sol.last)
     allow(CrmAiAgent).to receive(:entry_agents) { |inboxes| inboxes.include?(inbox) ? { inbox.id => agent } : {} }
   end
 
-  it 'is the AI of the agent that answers in the conversation, else the one of AI without an agent' do
+  it 'is the AI of the agent that answers in the conversation, else the main AI of the account' do
     expect(models.of([answered_by_agent.id, without_agent.first.id])).to eq(answered_by_agent.id => sol, without_agent.first.id => claude)
   end
 

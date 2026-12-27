@@ -107,4 +107,77 @@ RSpec.describe Crm::Ai::PendingAnalysisJob do
     expect(CrmAiConversationAnalysis.where.not(queued_run_id: nil)).to be_empty
     expect(Crm::Ai::PendingAnalysisRun.current(account)).to be_nil
   end
+
+  # With the providers faked over HTTP (no paid call).
+  describe 'the main AI and the reserves of the account' do
+    include_context 'with CRM AI account key encryption'
+
+    let(:openai) { create(:crm_ai_provider_key, account: account, api_key: 'fixture-openai-main') }
+    let(:gemini) { create(:crm_ai_provider_key, account: account, provider: 'gemini', api_key: 'fixture-gemini-reserve') }
+    let(:choice) { Crm::Ai::PendingAnalysisTargets.choice(account, provider: nil, model: nil) }
+    let(:no_credit) { { error: { message: 'You exceeded your quota', code: 'insufficient_quota' } } }
+    let!(:setting) do
+      create(:crm_ai_setting, :active, account: account,
+                                       ai_chain: [{ provider: 'openai', key_id: openai.id, model: 'gpt-6-luna' },
+                                                  { provider: 'gemini', key_id: gemini.id, model: 'gemini-3.5-flash-lite' }])
+    end
+
+    before do
+      allow(Crm::Ai::Client).to receive(:new).and_call_original
+      fake(/api\.openai\.com/, 429, no_credit)
+    end
+
+    around do |example|
+      WebMock.disable_net_connect!
+      example.run
+    ensure
+      WebMock.disable_net_connect!(allow_localhost: true)
+    end
+
+    def fake(url, status, body)
+      stub_request(:post, url).to_return(status: status, body: body.to_json, headers: { 'Content-Type' => 'application/json' })
+    end
+
+    def cost_by_model(run)
+      run.usages.group(:model).sum(:cost_cents)
+    end
+
+    it 'goes on with the reserve when the main AI has no credit, and saves the model and the cost of who answered' do
+      fake(/generativelanguage\.googleapis\.com/, 200,
+           { candidates: [{ content: { role: 'model', parts: [{ text: answer.content }] }, finishReason: 'STOP' }],
+             usageMetadata: { promptTokenCount: 1_000, candidatesTokenCount: 200 } })
+      run = start
+      work_off
+
+      expect(run.reload).to have_attributes(status: 'ok', items_processed: 3)
+      expect(CrmAiConversationAnalysis.pluck(:situation, :model, :error_code)).to eq([['needs_reply', 'gemini-3.5-flash-lite', nil]] * 3)
+      # The key without credit rests: only the first conversation tries it.
+      expect(run.usages.order(:id).pluck(:model, :status, :error_code)).to eq(
+        [%w[gpt-6-luna error payment_required], *([['gemini-3.5-flash-lite', 'ok', nil]] * 3)]
+      )
+      expect(cost_by_model(run)).to match('gpt-6-luna' => 0, 'gemini-3.5-flash-lite' => be_positive)
+    end
+
+    it 'stops when nobody answers and leaves the rest as it was' do
+      fake(/generativelanguage\.googleapis\.com/, 401, { error: { message: 'bad key' } })
+      run = start
+      work_off
+
+      expect(run.usages.order(:id).pluck(:provider, :error_code)).to eq([%w[openai payment_required], %w[gemini unauthorized]])
+      expect(run.reload).to have_attributes(status: 'skipped', items_processed: 0)
+      expect(run.skip_reason).to be_in(%w[payment_required unauthorized])
+      expect(CrmAiConversationAnalysis.where.not(queued_run_id: nil)).to be_empty
+      expect(CrmAiConversationAnalysis.analyzed).to be_empty
+    end
+
+    it 'calls nobody when AI is turned off after it was queued' do
+      asked = stub_request(:any, /./)
+      run = start
+      setting.update!(enabled: false)
+      work_off
+
+      expect(asked).not_to have_been_requested
+      expect(run.reload).to have_attributes(status: 'skipped', skip_reason: 'disabled')
+    end
+  end
 end

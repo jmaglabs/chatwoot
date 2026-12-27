@@ -46,7 +46,7 @@ class Crm::Ai::PendingPart
   def keep(result)
     return unless result.ok?
 
-    kept = @analysis.keep(result.content, messages.last.id)
+    kept = @analysis.keep(result, messages.last.id)
     @run.add_detail(kept ? :pending_analysed : :pending_failed)
   end
 

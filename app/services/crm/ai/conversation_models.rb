@@ -1,5 +1,5 @@
-# The AI that reads each conversation: the one of the agent that answers in it, else the one
-# of "Funções sem agente" (as Crm::Ai::AccountProvider.resolve, for many at once).
+# The AI that reads each conversation: the one of the agent that answers in it, else the main
+# AI of the account (as Crm::Ai::AccountProvider.resolve, for many at once).
 #
 #   models = Crm::Ai::ConversationModels.new(account)
 #   models.of(ids)     # => { 12 => ['openai', 'gpt-6.1-sol'], 13 => ['anthropic', 'claude-sonnet-5-5'] }
@@ -22,7 +22,7 @@ class Crm::Ai::ConversationModels
   end
 
   # How much of these conversations each AI reads, for an estimate; the most used first.
-  # Without conversations, the AI of "Funções sem agente", or of the first agent.
+  # Without conversations, the main AI of the account, or the one of the first agent.
   def shares(ids)
     used = of(ids).values.select(&:last)
     return { default => 1.0 } if used.empty?

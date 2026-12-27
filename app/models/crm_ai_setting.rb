@@ -37,11 +37,10 @@
 #  account_id              :bigint           not null
 #
 # AI settings of one account (Configurações > Inteligência artificial): the optional
-# monthly budget with its alert, and the provider and model of AI that runs without an
-# agent ("Funções sem agente", agentless_*). AI agents never use that choice: each one has
-# its own provider and model, or "IA principal da conta". The account's keys are in CrmAiProviderKey;
-# without a key, AI makes no calls. ai_chain is the main AI and its reserves, in order:
-# [{ provider:, key_id:, model: }] (Crm::Ai::AccountChain).
+# monthly budget with its alert, and ai_chain, the main AI and its reserves, in order:
+# [{ provider:, key_id:, model: }] (Crm::Ai::AccountChain). The Equipe de IA and AI that runs
+# without an agent always use that list; each AI agent has its own provider and model, or "IA
+# principal da conta". The account's keys are in CrmAiProviderKey; without a key, AI makes no calls.
 # Without a budget, calls are not limited (the cost is on
 # the account's own key).
 #
@@ -60,7 +59,9 @@
 #
 # provider, model, api_key* and api_base_url kept the only key of the account before
 # CrmAiProviderKey, which still writes them so the previous image works after a rollback.
-# Nothing reads them to make a call.
+# Nothing reads them to make a call. agentless_* was the choice of AI without an agent before it
+# followed ai_chain (FillMainAiFromAgentlessChoice): nothing reads nor writes it, and it stays
+# for the previous image.
 class CrmAiSetting < ApplicationRecord
   include CrmAiSettingLearning
   include CrmAiSettingChain
@@ -82,13 +83,13 @@ class CrmAiSetting < ApplicationRecord
   KEY_ATTRIBUTES = %w[api_key openrouter_api_key].freeze
   # Blank on a first save that only touches other switches (not logged).
   UNSET_ON_DEFAULTS = %w[monthly_budget_cents api_key_hint openrouter_api_key_hint provider model api_base_url
-                         agentless_provider agentless_model default_agent_provider default_agent_model agent_language agent_tone
+                         default_agent_provider default_agent_model agent_language agent_tone
                          web_search_provider web_search_fallback_provider].freeze
-  # Audit logs: who changed the budget, the alert or the AI without an agent (and, before
+  # Audit logs: who changed the budget, the alert or the main AI (and, before
   # CrmAiProviderKey, the key). A key itself is never audited, only its last characters.
   AUDITED_ATTRIBUTES = (BUDGET_ATTRIBUTES + %w[provider model api_key_hint api_key_updated_at api_base_url
                                                openrouter_api_key_hint openrouter_api_key_updated_at
-                                               agentless_provider agentless_model ai_chain] +
+                                               ai_chain] +
                          AGENT_DEFAULT_ATTRIBUTES + WEB_SEARCH_ATTRIBUTES).freeze
 
   # Replaced by CrmAiBudgetAlert; the column stays for the previous image and goes in a later release.
@@ -124,7 +125,6 @@ class CrmAiSetting < ApplicationRecord
                                  format: { without: /\s/, message: ->(*) { error_text(:api_key_invalid) } }, allow_nil: true
   validate :api_key_needs_encryption
   validate :api_base_url_allowed
-  validate :agentless_choice_usable, if: :agentless_choice_changed?
   validate :default_agent_choice_usable, if: :default_agent_choice_changed?
   validates :agent_language, inclusion: { in: AGENT_LANGUAGES, message: ->(*) { error_text(:language_invalid) } },
                              allow_nil: true, if: :web_search_columns?
@@ -137,7 +137,6 @@ class CrmAiSetting < ApplicationRecord
   validate :web_search_providers_usable, if: :web_search_columns?
 
   before_validation :normalize_choices
-  before_validation :normalize_agentless_choice, if: :agentless_columns?
   before_validation :normalize_agent_defaults, if: :web_search_columns?
   before_validation :normalize_web_search_choice, if: :web_search_columns?
   before_validation :stamp_api_key
@@ -204,21 +203,6 @@ class CrmAiSetting < ApplicationRecord
     self.api_base_url = api_base_url.to_s.strip.delete_suffix('/').presence
   end
 
-  # Without a provider there is no model: AI without an agent is off. Nor with the main AI of the account.
-  def normalize_agentless_choice
-    self.agentless_provider = agentless_provider.to_s.strip.downcase.presence
-    self.agentless_model = model_of_choice(agentless_provider, agentless_model)
-  end
-
-  # Older data migrations save this model before these columns exist.
-  def agentless_columns?
-    has_attribute?(:agentless_provider)
-  end
-
-  def agentless_choice_changed?
-    agentless_columns? && (agentless_provider_changed? || agentless_model_changed?)
-  end
-
   # Older data migrations save this model before these columns exist.
   def web_search_columns?
     has_attribute?(:web_search_allowed)
@@ -253,7 +237,7 @@ class CrmAiSetting < ApplicationRecord
     end
   end
 
-  # Only a choice that changed is checked, like the AI without an agent.
+  # Only a choice that changed is checked: removing a key keeps the choice.
   def web_search_providers_usable
     %w[web_search_provider web_search_fallback_provider].each do |name|
       value = self[name]
@@ -264,16 +248,6 @@ class CrmAiSetting < ApplicationRecord
       elsif CrmAiWebSearchKey.usable.where(account_id: account_id, provider: value).none?
         errors.add(name, self.class.error_text(:web_search_provider_without_key))
       end
-    end
-  end
-
-  # Only a choice that changed is checked: removing a key keeps the choice, which stays
-  # blocked until there is a key again.
-  def agentless_choice_usable
-    return if agentless_provider.nil?
-
-    Crm::Ai::ProviderChoice.new(account, agentless_provider, agentless_model, settings: self).errors.each do |attribute, code|
-      errors.add("agentless_#{attribute}", self.class.error_text(code))
     end
   end
 
