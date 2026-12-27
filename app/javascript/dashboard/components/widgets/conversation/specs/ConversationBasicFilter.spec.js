@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { emitter } from 'shared/helpers/mitt';
 import {
@@ -7,6 +7,7 @@ import {
 } from 'dashboard/helper/commandbar/events';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useMapGetter, useStore } from 'dashboard/composables/store.js';
+import SelectMenu from 'dashboard/components-next/selectmenu/SelectMenu.vue';
 import ConversationBasicFilter from '../ConversationBasicFilter.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
@@ -18,7 +19,7 @@ describe('ConversationBasicFilter', () => {
   let wrapper;
 
   // `status` is the one on the screen, `saved` is what the profile of the person has
-  const mountFilter = ({ status, saved, settings }) => {
+  const mountFilter = ({ status, saved, settings, expanded = false }) => {
     const getters = {
       getChatStatusFilter: status,
       getChatSortFilter: 'last_activity_at_desc',
@@ -33,9 +34,10 @@ describe('ConversationBasicFilter', () => {
       updateUISettings,
     });
     wrapper = mount(ConversationBasicFilter, {
-      props: { isOnExpandedLayout: false },
+      props: { isOnExpandedLayout: expanded },
       global: {
         mocks: { $t: key => key },
+        directives: { onClickaway: {} },
       },
     });
   };
@@ -98,6 +100,37 @@ describe('ConversationBasicFilter', () => {
         status: 'active',
         order_by: 'created_at_desc',
       },
+    });
+  });
+
+  describe('the side its options open to', () => {
+    const { innerWidth } = window;
+    const sideAt = async (width, expanded) => {
+      window.innerWidth = width;
+      mountFilter({ status: 'open', saved: undefined, expanded });
+      await wrapper.find('button').trigger('click');
+      // The refs of VueUse come from another copy of Vue in the specs, so a change
+      // in them does not draw the component again by itself.
+      wrapper.vm.$forceUpdate();
+      await nextTick();
+      return wrapper
+        .findAllComponents(SelectMenu)
+        .map(menu => menu.props('subMenuPosition'));
+    };
+
+    afterEach(() => {
+      window.innerWidth = innerWidth;
+    });
+
+    it('is below on a phone, where there is no room beside the menu', async () => {
+      expect(await sideAt(320, false)).toEqual(['bottom', 'bottom']);
+    });
+
+    it.each([
+      ['right', false],
+      ['left', true],
+    ])('is the %s on a computer', async (side, expanded) => {
+      expect(await sideAt(1280, expanded)).toEqual([side, side]);
     });
   });
 });
