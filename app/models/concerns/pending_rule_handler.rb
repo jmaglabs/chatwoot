@@ -8,7 +8,7 @@ module PendingRuleHandler
     before_validation :apply_pending_rule, on: :update
     validate :refuse_status_against_pending_rule, on: :update
     after_validation { @back_to_pending = false }
-    after_update :attend_ai_alerts, if: :opened_by_person?
+    after_update :attend_ai_alerts, if: :just_with_person?
   end
 
   # The customer wrote again in a resolved conversation, which starts over, or a
@@ -59,9 +59,11 @@ module PendingRuleHandler
     assignee_id.present? && Conversations::PendingRule.person_acting?
   end
 
-  def opened_by_person?
-    saved_change_to_status? && open? && status_before_last_save.in?(%w[pending resolved]) &&
-      taken_by_person? && Conversations::PendingRule.applies_to?(self)
+  # A person opened it, or took or assigned one already open.
+  def just_with_person?
+    return false unless open? && (saved_change_to_status? || saved_change_to_assignee_id?)
+
+    taken_by_person? && Conversations::PendingRule.applies_to?(self)
   end
 
   # Whatever screen or API it was taken from, the AI knows a person has it, even if they leave it later.

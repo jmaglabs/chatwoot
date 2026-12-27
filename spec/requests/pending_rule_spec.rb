@@ -337,6 +337,46 @@ RSpec.describe 'New conversations are born pending', type: :request do
       expect_taken(**guidance)
     end
 
+    describe 'one already open, once a person had it and left it' do
+      before { open_with_nobody }
+
+      def expect_kept_with_team
+        expect(handoff.reload).to have_attributes(status: 'acknowledged', acknowledged_by: agent)
+        api(:post, "#{path}/assignments", user: conversation.assignee, assignee_id: nil)
+        expect(conversation).to have_attributes(status: 'open', assignee_id: nil)
+        expect_taken(**guidance)
+      end
+
+      it 'is refused when the person took it' do
+        take
+        expect(conversation.assignee).to eq(agent)
+        expect_kept_with_team
+      end
+
+      it 'is refused when the person gave it to a colleague' do
+        api(:post, "#{path}/assignments", assignee_id: colleague.id)
+        expect(conversation.assignee).to eq(colleague)
+        expect_kept_with_team
+      end
+
+      it 'is refused when it was assigned with others at once' do
+        perform_enqueued_jobs(only: BulkActionsJob) do
+          api(:post, 'bulk_actions', type: 'Conversation', ids: [conversation.display_id], fields: { assignee_id: agent.id })
+        end
+        expect(conversation.assignee).to eq(agent)
+        expect_kept_with_team
+      end
+    end
+
+    it 'may go back when only the system had assigned it' do
+      open_with_nobody
+      conversation.update!(assignee: agent)
+      conversation.update!(assignee: nil)
+
+      expect(handoff.reload.status).to eq('open')
+      expect(can_give_back).to be(true)
+    end
+
     it 'is refused when a person opened it and left it' do
       api(:post, "#{path}/toggle_status", user: admin, status: 'open')
       expect(handoff.reload).to have_attributes(status: 'acknowledged', acknowledged_by: admin)
