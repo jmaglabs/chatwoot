@@ -151,7 +151,8 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
     CrmAiHandoff.paused.where(conversation_id: conversation.id).find_each { |handoff| handoff.release!(current_user) }
     if conversation.inbox.active_bot?
       conversation.update!(assignee_id: nil)
-      conversation.pending! if conversation.open?
+      # Never one a person took: taken_refusal comes before, in the same lock.
+      conversation.return_to_pending! if conversation.open?
     end
     @guidance = guide(conversation) if guidance?
   end
