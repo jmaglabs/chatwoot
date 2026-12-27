@@ -116,15 +116,21 @@ describe('useListCommands', () => {
     expect(useListCommands().listCommands.value).toEqual([]);
   });
 
-  it('offers "Abertas e pendentes" under "Conversa nova nasce pendente"', () => {
-    const idsOf = () =>
-      useListCommands().listCommands.value.map(command => command.id);
-    expect(idsOf()).not.toContain('status-active');
-
+  it('offers the same statuses under "Conversa nova nasce pendente"', () => {
     getters.getCurrentAccountId = 1;
     getters['accounts/getAccount'] = () => ({
       settings: { new_conversations_pending: true },
     });
-    expect(idsOf()).toContain('status-active');
+    getters.getChatStatusFilter = 'active';
+    const statuses = useListCommands()
+      .listCommands.value.map(command => command.id)
+      .filter(id => id.startsWith('status-'));
+    expect(statuses).toEqual([
+      'status-open',
+      'status-resolved',
+      'status-pending',
+      'status-snoozed',
+      'status-all',
+    ]);
   });
 });

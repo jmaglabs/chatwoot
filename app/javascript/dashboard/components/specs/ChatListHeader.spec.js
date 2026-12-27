@@ -55,6 +55,15 @@ describe('ChatListHeader', () => {
     expect(wrapper.emitted('toggleUnread')).toHaveLength(1);
   });
 
+  it('names the status of the list only when the menu has it', () => {
+    const text = activeStatus => mountHeader({ activeStatus }).text();
+
+    expect(text('all')).toContain(
+      'CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.all.TEXT'
+    );
+    expect(text('active')).not.toContain('CHAT_STATUS_FILTER_ITEMS');
+  });
+
   it('keeps the page title and the filter button for non contact filters', () => {
     const wrapper = mountHeader({ hasAppliedFilters: true });
 

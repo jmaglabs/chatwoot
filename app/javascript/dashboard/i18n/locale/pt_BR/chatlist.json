@@ -25,9 +25,6 @@
       "all": "Todos"
     },
     "CHAT_STATUS_FILTER_ITEMS": {
-      "active": {
-        "TEXT": "Abertas e pendentes"
-      },
       "open": {
         "TEXT": "Abertas"
       },
@@ -48,6 +45,7 @@
     "SORT_TOOLTIP_LABEL": "Ordenar conversas",
     "CHAT_SORT": {
       "STATUS": "Status",
+      "CHOOSE_STATUS": "Escolher",
       "ORDER_BY": "Ordenar por"
     },
     "CHAT_TIME_STAMP": {

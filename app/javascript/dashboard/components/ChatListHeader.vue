@@ -39,6 +39,14 @@ const hasAppliedFiltersOrActiveFolders = computed(() => {
   return props.hasAppliedFilters || props.hasActiveFolders;
 });
 
+// The status by its name in the menu. A list opened by a card of the Visão geral
+// has a scope of its own (open and pending), which is not in the menu: no name.
+const showStatusName = computed(
+  () =>
+    !hasAppliedFiltersOrActiveFolders.value &&
+    Object.values(wootConstants.STATUS_TYPE).includes(props.activeStatus)
+);
+
 const allCount = computed(() => props.conversationStats?.allCount || 0);
 const formattedAllCount = computed(() => formatNumber(allCount.value));
 
@@ -113,7 +121,7 @@ const toggleConversationLayout = () => {
         {{ formattedAllCount }}
       </span>
       <span
-        v-if="!hasAppliedFiltersOrActiveFolders"
+        v-if="showStatusName"
         class="px-2 py-1 my-0.5 mx-1 rounded-md capitalize bg-n-slate-3 text-xxs text-n-slate-12 shrink-0"
       >
         {{ $t(`CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${activeStatus}.TEXT`) }}

@@ -7,7 +7,9 @@ import { INBOX_TYPES } from 'dashboard/helper/inbox';
 export const isPendingRuleOn = settings =>
   settings?.new_conversations_pending === true;
 
-// "Abertas e pendentes": all the team has to look at (status=active on the server).
+// Open and pending: all the team has to look at (status=active on the server).
+// It is the scope of the lists a card of the Visão geral opens, not an option of
+// the status menu.
 export const ACTIVE_STATUS_FILTER = 'active';
 export const ACTIVE_STATUSES = ['open', 'pending'];
 
@@ -25,11 +27,16 @@ export const isWaitingToBeTaken = (chat, settings) => {
   return !chat.group_chat && !OWN_PAGE_CHANNEL_TYPES.includes(channel);
 };
 
+// The status of a list that shows only what the team has to look at.
+export const teamStatusFilter = settings =>
+  isPendingRuleOn(settings) ? ACTIVE_STATUS_FILTER : 'open';
+
 // The status a list starts with. With the rule on "Abertas" would hide the new
-// conversations, so what the person saved before it starts with both.
-export const startingStatus = (saved, settings) => {
-  if (isPendingRuleOn(settings)) {
-    return !saved || saved === 'open' ? ACTIVE_STATUS_FILTER : saved;
-  }
-  return !saved || saved === ACTIVE_STATUS_FILTER ? 'open' : saved;
+// conversations, so a person who saved it, maybe before the rule, or saved the
+// old "Abertas e pendentes", starts with "Todas". A list of what is left to answer
+// (teamOnly) starts without the resolved and the snoozed ones.
+export const startingStatus = (saved, settings, { teamOnly = false } = {}) => {
+  if (saved && saved !== 'open' && saved !== ACTIVE_STATUS_FILTER) return saved;
+  if (teamOnly) return teamStatusFilter(settings);
+  return isPendingRuleOn(settings) ? 'all' : 'open';
 };

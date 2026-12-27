@@ -25,9 +25,6 @@
       "all": "All"
     },
     "CHAT_STATUS_FILTER_ITEMS": {
-      "active": {
-        "TEXT": "Open and pending"
-      },
       "open": {
         "TEXT": "Open"
       },
@@ -48,6 +45,7 @@
     "SORT_TOOLTIP_LABEL": "Sort conversations",
     "CHAT_SORT": {
       "STATUS": "Status",
+      "CHOOSE_STATUS": "Choose",
       "ORDER_BY": "Order by"
     },
     "CHAT_TIME_STAMP": {

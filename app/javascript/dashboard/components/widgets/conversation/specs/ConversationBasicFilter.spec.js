@@ -86,9 +86,9 @@ describe('ConversationBasicFilter', () => {
     });
   });
 
-  it('keeps the new conversations in sight under "Conversa nova nasce pendente"', () => {
+  it('leaves the saved status alone, whatever the account starts its lists with', () => {
     mountFilter({
-      status: 'active',
+      status: 'all',
       saved: { status: 'open', order_by: 'last_activity_at_desc' },
       settings: { new_conversations_pending: true },
     });
@@ -96,10 +96,38 @@ describe('ConversationBasicFilter', () => {
     emitter.emit(CMD_SWITCH_SORT, 'created_at_desc');
 
     expect(updateUISettings).toHaveBeenCalledWith({
-      conversations_filter_by: {
-        status: 'active',
-        order_by: 'created_at_desc',
-      },
+      conversations_filter_by: { status: 'open', order_by: 'created_at_desc' },
+    });
+  });
+
+  describe('the status menu under "Conversa nova nasce pendente"', () => {
+    const statusMenuOf = async status => {
+      mountFilter({
+        status,
+        saved: undefined,
+        settings: { new_conversations_pending: true },
+      });
+      await wrapper.find('button').trigger('click');
+      wrapper.vm.$forceUpdate();
+      await nextTick();
+      return wrapper.findAllComponents(SelectMenu)[0].props();
+    };
+
+    it('has the five statuses, without one that joins two', async () => {
+      const { options, label } = await statusMenuOf('all');
+      expect(options.map(({ value }) => value)).toEqual([
+        'open',
+        'resolved',
+        'pending',
+        'snoozed',
+        'all',
+      ]);
+      expect(label).toBe('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.all.TEXT');
+    });
+
+    it('offers to choose in a list opened by a card, never an empty button', async () => {
+      const { label } = await statusMenuOf('active');
+      expect(label).toBe('CHAT_LIST.CHAT_SORT.CHOOSE_STATUS');
     });
   });
 
