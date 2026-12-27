@@ -10,6 +10,7 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import CrmSuggestionBadge from './CrmSuggestionBadge.vue';
 import CrmSuggestionsBulkBar from './CrmSuggestionsBulkBar.vue';
 import { useSuggestionsBulkReview } from '../composables/useSuggestionsBulkReview';
 import { apiErrorMessage } from '../helpers';
@@ -458,16 +459,7 @@ onMounted(load);
             data-testid="suggestion-form"
             @submit.prevent="review(suggestion, 'approve')"
           >
-            <p
-              v-if="isInstruction(suggestion)"
-              class="mb-0 text-xs font-medium break-words text-n-slate-11"
-            >
-              {{
-                t('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_FOR', {
-                  name: agentName(suggestion),
-                })
-              }}
-            </p>
+            <CrmSuggestionBadge :suggestion="suggestion" />
             <Input
               v-if="!isUntitled(suggestion)"
               v-model="form.title"
@@ -519,44 +511,7 @@ onMounted(load);
                 @update:model-value="bulk.toggle(suggestion.id, $event)"
               />
               <div class="flex flex-col flex-1 min-w-0 gap-1">
-                <span
-                  v-if="isMemory(suggestion)"
-                  class="self-start px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
-                  data-testid="suggestion-memory-badge"
-                >
-                  {{
-                    t('CRM_KNOWLEDGE_SUGGESTIONS.MEMORY_FOR', {
-                      name:
-                        suggestion.contact_name ||
-                        t('CRM_KNOWLEDGE_SUGGESTIONS.NO_NAME'),
-                    })
-                  }}
-                </span>
-                <span
-                  v-else-if="isCompany(suggestion)"
-                  class="self-start px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
-                  data-testid="suggestion-company-badge"
-                >
-                  {{ t('CRM_KNOWLEDGE_SUGGESTIONS.COMPANY_BADGE') }}
-                </span>
-                <span
-                  v-else-if="isInstruction(suggestion)"
-                  class="self-start max-w-full px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
-                  data-testid="suggestion-instruction-badge"
-                >
-                  {{
-                    t('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_FOR', {
-                      name: agentName(suggestion),
-                    })
-                  }}
-                </span>
-                <span
-                  v-else-if="isReply(suggestion)"
-                  class="self-start px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
-                  data-testid="suggestion-reply-badge"
-                >
-                  {{ t('CRM_KNOWLEDGE_SUGGESTIONS.REPLY_BADGE') }}
-                </span>
+                <CrmSuggestionBadge :suggestion="suggestion" />
                 <span
                   v-if="!isUntitled(suggestion)"
                   class="text-sm font-medium break-words text-n-slate-12"
