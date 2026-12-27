@@ -37,8 +37,8 @@ class Crm::Ai::AccountProvider
       choose(agent.account, agent.provider, agent.model)
     end
 
-    # The Equipe de IA and AI without an agent (suggestions, summaries, labels, follow-ups, learning,
-    # FAQ) have no choice of their own: always the main AI of the account, then its reserves.
+    # The Equipe de IA and AI without an agent (suggestions, summaries, labels, follow-ups, FAQ)
+    # have no choice of their own: always the main AI of the account, then its reserves.
     def without_agent(account, settings: nil)
       choose(account, ACCOUNT, nil, settings: settings)
     end

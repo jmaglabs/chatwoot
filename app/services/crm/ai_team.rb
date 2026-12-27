@@ -21,9 +21,16 @@ module Crm::AiTeam
     provider if provider.configured?
   end
 
-  def client(account, source: nil, conversation: nil)
-    Crm::Ai::Client.new(account: account, feature: FEATURE, source: source, conversation: conversation,
+  # feature: the readers (Curador, Auditor, Treinador) record their calls under their own. They
+  # too use the main AI, also in a conversation answered by an AI agent with its own.
+  def client(account, source: nil, conversation: nil, feature: FEATURE)
+    Crm::Ai::Client.new(account: account, feature: feature, source: source, conversation: conversation,
                         provider: Crm::Ai::AccountProvider.without_agent(account))
+  end
+
+  # Why the Equipe de IA cannot call the AI now, or nil. An agent with its own AI does not count.
+  def blocked_reason(account)
+    Crm::Ai::Client.account_blocked_reason(account, provider_ready: provider_for(account).present?)
   end
 
   # Texts for the team, in the language of the account.

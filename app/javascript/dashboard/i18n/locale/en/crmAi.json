@@ -211,7 +211,7 @@
       "EMPTY": "No main AI chosen: the AI team and the features without an agent are stopped.",
       "OFF": "The keys on the list are turned off: the AI team and the features without an agent are stopped.",
       "OPEN_GENERAL": "Change it in the General tab",
-      "FEATURES": "Features without an agent: reply suggestion, summary and text improvement, label and priority, reading follow-up replies, self-learning and FAQ answers. In a conversation answered by an AI agent, they use the AI of that agent."
+      "FEATURES": "Features without an agent: reply suggestion, summary and text improvement, label and priority, reading follow-up replies and FAQ answers. In a conversation answered by an AI agent, they use the AI of that agent; the AI team stays with the main one."
     },
     "SETTINGS_PAGE": {
       "TITLE": "AI settings",

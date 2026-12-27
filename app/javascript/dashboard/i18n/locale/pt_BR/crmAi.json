@@ -211,7 +211,7 @@
       "EMPTY": "Nenhuma IA principal escolhida: a Equipe de IA e as funções sem agente estão paradas.",
       "OFF": "As keys da lista estão desligadas: a Equipe de IA e as funções sem agente estão paradas.",
       "OPEN_GENERAL": "Mudar na aba Geral",
-      "FEATURES": "Funções sem agente: sugestão de resposta, resumo e melhoria de texto, etiqueta e prioridade, leitura de respostas dos follow-ups, autoaprendizado e resposta de FAQ. Na conversa atendida por um agente de IA, elas usam a IA dele."
+      "FEATURES": "Funções sem agente: sugestão de resposta, resumo e melhoria de texto, etiqueta e prioridade, leitura de respostas dos follow-ups e resposta de FAQ. Na conversa atendida por um agente de IA, elas usam a IA dele; a Equipe de IA continua com a principal."
     },
     "SETTINGS_PAGE": {
       "TITLE": "Configurações da IA",

@@ -34,7 +34,8 @@ RSpec.describe Crm::Ai::SelfLearning do
 
     expect(CrmKnowledgeSuggestion.last).to have_attributes(title: 'Trocas', status: 'pending', source_conversation: conversation)
     expect(CrmKnowledgeItem.count).to eq(0)
-    expect(Crm::Ai::Client).to have_received(:new).with(account: account, feature: 'self_learning', conversation: conversation)
+    expect(Crm::Ai::Client).to have_received(:new).with(account: account, feature: 'self_learning', source: nil, conversation: conversation,
+                                                        provider: an_instance_of(Crm::Ai::AccountProvider))
     expect(setting.reload.self_learning_checked_until).to eq(now)
   end
 
@@ -81,7 +82,8 @@ RSpec.describe Crm::Ai::SelfLearning do
     described_class.new(account, now: now + 1.minute).perform
 
     expect(client).to have_received(:chat).once
-    expect(Crm::Ai::Client).to have_received(:new).with(account: account, feature: 'self_learning', conversation: open_conversation)
+    expect(Crm::Ai::Client).to have_received(:new).with(account: account, feature: 'self_learning', source: nil, conversation: open_conversation,
+                                                        provider: an_instance_of(Crm::Ai::AccountProvider))
   end
 
   it 'reads all the conversations of the day in batches when there is no daily limit' do
@@ -192,20 +194,21 @@ RSpec.describe Crm::Ai::SelfLearning do
     expect(setting.reload.self_learning_checked_until).to be < first.updated_at
   end
 
-  it 'skips a conversation whose provider has no key and goes on with the others' do
-    resolved_conversation(at: now - 3.hours)
-    ready = resolved_conversation(at: now - 1.hour)
-    allow(client).to receive(:chat).and_return(Crm::Ai::Result.blocked(:provider_missing, usage: nil),
-                                               answer({ title: 'Trocas', content: 'Até 30 dias.' }))
+  it 'stops at once when the main AI is gone, and reads them all in the next run' do
+    first = resolved_conversation(at: now - 3.hours)
+    resolved_conversation(at: now - 1.hour)
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.blocked(:provider_missing, usage: nil))
+    run = CrmAiBackgroundRun.new(account: account, kind: 'self_learning', started_at: now)
 
-    expect(described_class.new(account, now: now).perform).to eq(1)
-    expect(CrmKnowledgeSuggestion.last.source_conversation).to eq(ready)
-    expect(setting.reload.self_learning_checked_until).to eq(now)
+    expect(described_class.new(account, now: now).perform(run: run)).to eq(0)
+    expect(client).to have_received(:chat).once
+    expect(run.skip_reason).to eq('provider_missing')
+    expect(setting.reload.self_learning_checked_until).to be < first.updated_at
   end
 
   it 'does nothing while no AI of the account can run' do
     resolved_conversation
-    allow(Crm::Ai::Client).to receive(:account_blocked_reason).with(account).and_return(:provider_missing)
+    allow(Crm::Ai::Client).to receive(:account_blocked_reason).and_return(:provider_missing)
     allow(client).to receive(:chat)
 
     expect(described_class.new(account, now: now).perform).to eq(0)

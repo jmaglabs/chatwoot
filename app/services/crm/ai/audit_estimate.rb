@@ -1,6 +1,6 @@
 # Cost estimate of the daily audit, shown before it is turned on: the cost of
 # one rating (the average of the account's past audit calls, from MIN_HISTORY of them on, or
-# the price of a typical call with the AI that reads each conversation), how many conversations
+# the price of a typical call with the main AI of the account), how many conversations
 # where the customer wrote a day it would rate (the average of the last 7 days, up to the limit of the Curador e Auditor;
 # with no limit, all of them, and max_daily_cents is nil)
 # and the cost a day and a month, in US dollar cents. An estimate only: the
@@ -34,9 +34,8 @@ class Crm::Ai::AuditEstimate
 
   # The cost of one rating (also used by Auditoria da IA > Conversas).
   def per_review_cents
-    (history_cents || shares.sum do |(_provider, model), share|
-      share * Crm::Ai::Pricing.estimate_cents(model: model, input_tokens: SAMPLE_INPUT_TOKENS, output_tokens: SAMPLE_OUTPUT_TOKENS)
-    end).to_f
+    (history_cents ||
+      Crm::Ai::Pricing.estimate_cents(model: model, input_tokens: SAMPLE_INPUT_TOKENS, output_tokens: SAMPLE_OUTPUT_TOKENS)).to_f
   end
 
   private
@@ -48,15 +47,9 @@ class Crm::Ai::AuditEstimate
     @history_cents = calls.average(:cost_cents)&.to_f if calls.count >= MIN_HISTORY
   end
 
-  # The one that rates the most.
+  # nil without a main AI.
   def model
-    shares.keys.first.last
-  end
-
-  def shares
-    @shares ||= Crm::Ai::ConversationModels.new(@account).shares(
-      recent.group(:conversation_id).reorder(Arel.sql('MAX(messages.id) DESC')).limit(Crm::Ai::ReadingSample::SIZE).pluck(:conversation_id)
-    )
+    @model ||= Crm::Ai::AccountProvider.without_agent(@account).model
   end
 
   def expected_per_day

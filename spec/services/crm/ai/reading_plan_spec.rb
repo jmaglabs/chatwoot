@@ -43,14 +43,20 @@ RSpec.describe Crm::Ai::ReadingPlan do
     expect(plan(limit: 2).reading.size).to eq(1)
   end
 
-  it 'reads apart what an AI agent with another AI answers' do
-    talk(1)
-    other = create(:inbox, account: account)
-    moved = learning_conversation(account, at: 2.days.ago, inbox: other)
-    allow(CrmAiAgent).to receive(:entry_agents).and_return(other.id => create(:crm_ai_agent, account: account, model: 'gpt-6.1-sol'))
+  it 'reads together also what an AI agent with another AI answers, as the reading uses the main AI' do
+    both = [talk(1), learning_conversation(account, at: 2.days.ago, inbox: create(:inbox, account: account))]
+    allow(CrmAiAgent).to receive(:entry_agents)
+      .and_return(both.last.inbox_id => create(:crm_ai_agent, account: account, model: 'gpt-6.1-sol'))
 
-    expect(plan.apart).to eq([moved.id])
-    expect(plan.details).to eq('provider' => 'openai', 'model' => 'gpt-6-luna', 'total' => 2, 'together' => 1)
+    expect(plan).to have_attributes(together: match_array(both.map(&:id)), apart: [])
+    expect(plan.details).to eq('provider' => 'openai', 'model' => 'gpt-6-luna', 'total' => 2, 'together' => 2)
+  end
+
+  it 'reads apart when the AI chosen for what is left to do is not the main one' do
+    conversation = talk(1)
+    other = Crm::Ai::AccountProvider.new(account, provider: 'openai', model: 'gpt-6.1-sol')
+
+    expect(plan(choice: other)).to have_attributes(together: [], apart: [conversation.id])
   end
 
   it 'costs less than the two readings, in one estimate' do

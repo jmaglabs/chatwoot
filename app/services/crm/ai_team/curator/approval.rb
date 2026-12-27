@@ -24,7 +24,7 @@ module Crm::AiTeam::Curator::Approval
 
   def check!(account)
     fail!('running') if Crm::Ai::SelfLearningRequest.running?(account)
-    fail!('blocked') if Crm::Ai::Client.account_blocked_reason(account)
+    fail!('blocked') if Crm::AiTeam.blocked_reason(account)
   end
 
   # Never more conversations than the person approved.
