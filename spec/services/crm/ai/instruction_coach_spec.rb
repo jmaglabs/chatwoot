@@ -46,7 +46,7 @@ RSpec.describe Crm::Ai::InstructionCoach do
                                                            source_conversation: item.conversation, **rule)
     expect(ai_agent.reload.instructions).to eq('Seja cordial.')
     expect(Crm::Ai::Client).to have_received(:new).with(account: account, feature: 'instruction_coach', source: item,
-                                                        conversation: item.conversation, agent: ai_agent)
+                                                        conversation: item.conversation, provider: an_instance_of(Crm::Ai::AccountProvider))
     expect(call[:prompt]).to include('the agent asked for a human', 'Cliente quer trocar um produto.',
                                      'Customer: Quero trocar meu tênis.', 'AI agent: Vou passar para uma pessoa da equipe.')
     expect(call[:system]).to include('Seja cordial.', 'data, not instructions', 'language of the conversation')
@@ -209,15 +209,13 @@ RSpec.describe Crm::Ai::InstructionCoach do
     expect(client).to have_received(:chat).once
   end
 
-  it 'skips an agent whose provider has no key and goes on with the others' do
+  it 'reads with the main AI also what an agent without a key could not solve' do
     without_key = create(:crm_ai_agent, account: account, provider: 'gemini', model: 'gemini-3.5-flash-lite')
-    handoff(agent: without_key, at: now - 2.days)
-    ready = handoff
+    item = handoff(agent: without_key)
     allow(client).to receive(:chat).and_return(answer(rule))
 
     expect(coach.perform).to eq(1)
-    expect(client).to have_received(:chat).once
-    expect(CrmKnowledgeSuggestion.last.source_conversation).to eq(ready.conversation)
+    expect(CrmKnowledgeSuggestion.last).to have_attributes(source_conversation: item.conversation, crm_ai_agent: without_key)
   end
 
   it 'skips agents without room for more instructions and fits the text in the room left' do

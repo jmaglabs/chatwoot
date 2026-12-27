@@ -26,6 +26,8 @@ class Api::V1::Accounts::Crm::ConversationAnalysesController < Api::V1::Accounts
   end
 
   def analyze
+    return render_error(blocked_reason) if blocked_reason
+
     choice = Crm::Ai::PendingAnalysisTargets.choice(Current.account, provider: params[:provider], model: params[:model])
     return render_error('no_model') if choice.nil?
 
@@ -145,7 +147,7 @@ class Api::V1::Accounts::Crm::ConversationAnalysesController < Api::V1::Accounts
   def blocked_reason
     return @blocked_reason if defined?(@blocked_reason)
 
-    @blocked_reason = Crm::Ai::Client.account_blocked_reason(Current.account)&.to_s
+    @blocked_reason = Crm::AiTeam.blocked_reason(Current.account)&.to_s
   end
 
   def render_error(code)

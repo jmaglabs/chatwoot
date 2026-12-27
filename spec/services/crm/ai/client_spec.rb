@@ -341,18 +341,17 @@ RSpec.describe Crm::Ai::Client do
         result = client.chat(prompt: 'Oi')
 
         expect(result.refused?).to be(refused)
-        expect(result.stops_reading?(account)).to be(refused)
+        expect(result.stops_reading?).to be(refused)
       end
     end
 
-    it 'goes on with the other provider of the account when one refuses its key' do
+    it 'ends it also when an AI agent has another AI that works, as the reading does not use it' do
       create(:crm_ai_provider_key, account: account, provider: 'anthropic')
       create(:crm_ai_agent, account: account, provider: 'anthropic', model: 'claude-haiku-4-5')
       allow(llm).to receive(:ask).and_raise(RubyLLM::UnauthorizedError.new('fixture'))
-      result = client.chat(prompt: 'Oi')
 
-      expect(result).to be_refused
-      expect(result.stops_reading?(account)).to be(false)
+      expect(client.chat(prompt: 'Oi')).to have_attributes(refused?: true, stops_reading?: true)
+      expect(Crm::Ai::Result.blocked(:provider_missing, usage: nil)).to be_stops_reading
     end
 
     describe 'with a reserve in the account' do

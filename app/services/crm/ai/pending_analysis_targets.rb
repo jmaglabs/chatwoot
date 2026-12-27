@@ -38,10 +38,13 @@ class Crm::Ai::PendingAnalysisTargets
 
   # The AI choices the account can use here: the main AI first (the default) and its
   # reserves, then the suggested model of each provider with a key and the models of
-  # its AI agents. [{ provider:, model:, default: }]
+  # its AI agents. [{ provider:, model:, default: }] Without a main AI there are none: this is
+  # work of the Equipe de IA, which stops until the account chooses one.
   def self.model_options(account)
-    ready = Crm::Ai::AccountProvider.ready_providers(account)
     choices = Crm::Ai::AccountChain.new(account).providers.map { |item| [item.provider, item.model] }
+    return [] if choices.empty?
+
+    ready = Crm::Ai::AccountProvider.ready_providers(account)
     choices += ready.map { |slug| [slug, Crm::Ai::AccountProvider.default_model_for(slug)] }
     choices += CrmAiAgent.where(account_id: account.id, provider: ready).distinct.pluck(:provider, :model)
     choices.select { |choice| choice.all?(&:present?) }.uniq.each_with_index.map do |(provider, model), index|

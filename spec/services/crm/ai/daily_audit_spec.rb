@@ -52,7 +52,7 @@ RSpec.describe Crm::Ai::DailyAudit do
     expect(review.excerpt).to eq('Pode ligar no *** ou escrever para ***')
     expect(run).to have_attributes(items_processed: 1, items_created: 0, details: { 'conversations' => 1 })
     expect(Crm::Ai::Client).to have_received(:new).with(account: account, feature: 'daily_audit', source: conversation,
-                                                        conversation: conversation, agent: nil)
+                                                        conversation: conversation, provider: an_instance_of(Crm::Ai::AccountProvider))
     expect(client).to have_received(:chat).with(hash_including(prompt: include('Human agent: Vou verificar para você.')))
   end
 
@@ -153,16 +153,14 @@ RSpec.describe Crm::Ai::DailyAudit do
       end
     end
 
-    it 'tries once each conversation whose agent has no key and still reads the others' do
-      12.times { conversation_with(sender: attendant) }
-      last = conversation_with(sender: attendant)
-      no_key = Crm::Ai::Result.blocked(:provider_missing, usage: nil)
-      allow(client).to receive(:chat).and_return(*Array.new(12) { no_key }, answer)
+    it 'stops at once without a main AI, as every other conversation would end the same way' do
+      3.times { conversation_with(sender: attendant) }
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.blocked(:provider_missing, usage: nil))
 
-      expect(read_batches).to eq(2)
-      expect(client).to have_received(:chat).exactly(13).times
-      expect(CrmAiAuditReview.sole.subject).to eq(last)
-      expect(run.details).to include('after_Conversation' => last.id, 'conversations' => 1)
+      expect(read_batches).to eq(1)
+      expect(client).to have_received(:chat).once
+      expect(run.skip_reason).to eq('provider_missing')
+      expect(CrmAiAuditReview.count).to eq(0)
     end
 
     it 'tries once a marked review whose new rating fails, keeping the old one' do
@@ -273,7 +271,6 @@ RSpec.describe Crm::Ai::DailyAudit do
     conversation_with(sender: attendant)
     conversation_with(sender: attendant)
     blocked = Crm::Ai::Result.blocked(:budget_exceeded, usage: nil)
-    allow(blocked).to receive(:account_blocked?).and_return(true)
     allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: 'sem json', usage: nil), blocked)
 
     expect(described_class.new(account, date: date).perform).to eq(1)

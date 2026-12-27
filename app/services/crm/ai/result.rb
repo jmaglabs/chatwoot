@@ -39,20 +39,15 @@ class Crm::Ai::Result
     @status == :blocked
   end
 
-  # Blocked for every call of the account (AI off, budget), not only for a provider without a key.
-  def account_blocked?
-    blocked? && blocked_reason != :provider_missing
-  end
-
   # The provider refused the key, or the account there has no credit.
   def refused?
     @refused
   end
 
-  # A reading of many conversations ends here: every other call would end the same way. It goes
-  # on while an AI in use in the account has a key that was not refused.
-  def stops_reading?(account)
-    account_blocked? || (refused? && !Crm::Ai::Readiness.new(account).any_working?)
+  # A reading of many conversations ends here: every other call would end the same way, as all of
+  # them use the main AI and its reserves (refused?: the reserves were refused too).
+  def stops_reading?
+    blocked? || refused?
   end
 
   # Why there is no answer, or nil.

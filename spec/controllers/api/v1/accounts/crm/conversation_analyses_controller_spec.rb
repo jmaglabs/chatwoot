@@ -50,6 +50,27 @@ RSpec.describe 'CRM conversation analyses API', type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  it 'calls no AI without a main AI in Geral, even with a saved key and an agent with its own' do
+    conversation = conversation_in(inbox)
+    create(:crm_ai_agent, account: account, provider: 'openai', model: 'gpt-6-luna')
+    CrmAiSetting.find_by!(account_id: account.id).update!(ai_chain: [])
+    allow(Crm::Ai::Client).to receive(:account_blocked_reason).and_call_original
+    allow(Crm::Ai::Client).to receive(:new).and_call_original
+    asked = stub_request(:any, /./)
+
+    post "#{path}/#{conversation.display_id}/analyze", headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['error']).to eq('provider_missing')
+
+    get "#{path}/estimate", headers: admin.create_new_auth_token
+    expect(response.parsed_body).to include('options' => [], 'blocked_reason' => 'provider_missing')
+    post "#{path}/analyze_many", params: { period: 'all' }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+
+    expect(asked).not_to have_been_requested
+    expect([CrmAiUsage.count, CrmAiConversationAnalysis.count, CrmAiBackgroundRun.count]).to eq([0, 0, 0])
+  end
+
   it 'estimates how many and the cost per AI choice, by inbox, period and status' do
     conversation_in(inbox)
     conversation_in(inbox, status: :resolved)

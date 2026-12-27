@@ -4,7 +4,7 @@
 # the conversation is paid once.
 #
 # Only for a conversation queued for this run (Crm::Ai::ReadingPlan) and when the AI that
-# reads it is the one chosen for this work. The others stay queued, and
+# reads (the main one of the account) is the one chosen for this work. The others stay queued, and
 # Crm::Ai::PendingAnalysisRun.take_over! reads them apart when the reading ends.
 #
 #   part = Crm::Ai::PendingPart.for(run, conversation)  # => nil, or the part
@@ -15,12 +15,11 @@ class Crm::Ai::PendingPart
   MAX_TOKENS = Crm::Ai::PendingAnalysis::MAX_TOKENS
   SPEAKERS = { 'User' => 'Human agent', 'AgentBot' => 'AI agent' }.freeze
 
-  # agent: the AI agent the call is made with, when it is not the one of the conversation.
-  def self.for(run, conversation, agent: nil)
+  def self.for(run, conversation)
     asked = run&.details.to_h['pending']
     return if asked.blank? || !CrmAiConversationAnalysis.exists?(conversation_id: conversation.id, queued_run_id: run.id)
 
-    provider = Crm::Ai::AccountProvider.resolve(conversation.account, agent: agent, conversation: conversation)
+    provider = Crm::Ai::AccountProvider.without_agent(conversation.account)
     new(run, conversation, provider) if asked['provider'] == provider.provider && asked['model'] == provider.model
   end
 

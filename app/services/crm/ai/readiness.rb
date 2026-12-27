@@ -24,15 +24,6 @@ class Crm::Ai::Readiness
     main? || CrmAiAgent.where(account_id: @account.id, provider: providers).where.not(model: nil).exists?
   end
 
-  # An AI in use whose key was not refused a moment ago: a reading of many conversations can go on.
-  def any_working?
-    choices = CrmAiAgent.where(account_id: @account.id).distinct.pluck(:provider, :model)
-    choices << [Crm::Ai::AccountProvider::ACCOUNT, nil]
-    choices.uniq.any? do |provider, model|
-      chain.candidates(Crm::Ai::AccountProvider.choose(@account, provider, model, settings: @settings)).any? { |item| !item.resting? }
-    end
-  end
-
   def main?
     chain.main.present?
   end

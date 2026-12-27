@@ -8,7 +8,8 @@
 #   Crm::Ai::DailyAudit.new(account, date: Date.yesterday).perform # => reviews saved
 #
 # Off unless the account turned the audit on. Calls go through Crm::Ai::Client
-# (feature 'daily_audit'), so the AI switch, budget and provider checks apply.
+# (feature 'daily_audit'), so the AI switch, budget and provider checks apply;
+# it rates with the main AI of the account and its reserves (Crm::AiTeam.client).
 # Every conversation and transcript of the day is read ("Todas as conversas do
 # dia"), or up to the one limit of the Curador e Auditor (Crm::Ai::DailyLimit). A call
 # without a transcript costs nothing: only its data is saved. A conversation where the
@@ -79,7 +80,7 @@ class Crm::Ai::DailyAudit
     @run = run
     @saved = @suggested = 0
     result = ask(subject, nil, pending)
-    store(subject, result, max_tokens(nil, pending)) unless result.blocked? || result.stops_reading?(@account)
+    store(subject, result, max_tokens(nil, pending)) unless result.stops_reading?
     [result, @suggested]
   end
 
@@ -146,7 +147,7 @@ class Crm::Ai::DailyAudit
   end
 
   def skip_reason
-    idle_reason || Crm::Ai::Client.account_blocked_reason(@account)&.to_s
+    idle_reason || Crm::AiTeam.blocked_reason(@account)&.to_s
   end
 
   def idle_reason
@@ -173,9 +174,9 @@ class Crm::Ai::DailyAudit
     @calls += 1
     learning = learning_for(subject)
     result = ask(subject, learning)
-    return halt(result.problem) if result.stops_reading?(@account)
+    return halt(result.problem) if result.stops_reading?
 
-    store(subject, result, max_tokens(learning)) unless result.blocked?
+    store(subject, result, max_tokens(learning))
     learn(subject, result) if learning
     true
   end
@@ -207,10 +208,9 @@ class Crm::Ai::DailyAudit
   end
 
   def ask(subject, learning, pending = nil)
-    Crm::Ai::Client.new(account: @account, feature: FEATURE, source: subject.record, conversation: subject.conversation,
-                        agent: subject.crm_ai_agent)
-                   .chat(prompt: pending ? pending.transcript : prompt.prompt(subject), system: system(subject, learning, pending),
-                         temperature: TEMPERATURE, max_tokens: max_tokens(learning, pending))
+    Crm::AiTeam.client(@account, feature: FEATURE, source: subject.record, conversation: subject.conversation)
+               .chat(prompt: pending ? pending.transcript : prompt.prompt(subject), system: system(subject, learning, pending),
+                     temperature: TEMPERATURE, max_tokens: max_tokens(learning, pending))
   end
 
   def system(subject, learning, pending)
