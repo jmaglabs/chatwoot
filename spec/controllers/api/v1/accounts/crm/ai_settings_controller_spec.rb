@@ -10,6 +10,61 @@ RSpec.describe 'CRM AI settings API', type: :request do
   let(:path) { "/api/v1/accounts/#{account.id}/crm/ai_settings" }
   let(:fixture_key) { 'fixture-account-key-9xYz' }
 
+  describe 'the main AI of the account and its reserves' do
+    let!(:openai) { create(:crm_ai_provider_key, account: account, name: 'Loja') }
+    let!(:gemini) { create(:crm_ai_provider_key, account: account, provider: 'gemini') }
+    let(:chain) do
+      [{ provider: 'gemini', key_id: gemini.id, model: 'gemini-3.5-flash-lite' }, { provider: 'openai', key_id: openai.id, model: 'gpt-6-luna' }]
+    end
+
+    def save_chain(items, user: admin)
+      put path, params: { crm_ai_setting: { ai_chain: items } }, headers: user.create_new_auth_token, as: :json
+    end
+
+    it 'saves the list in its order and says who uses it' do
+      follower = create(:crm_ai_agent, account: account, name: 'Luna')
+      save_chain(chain)
+      follower.update!(provider: 'account')
+      other = create(:crm_ai_agent, account: account, name: 'Sol')
+
+      get path, headers: admin.create_new_auth_token
+
+      expect(response.parsed_body['settings']['ai_chain']).to eq(chain.map(&:stringify_keys))
+      expect(response.parsed_body['account_ai']).to include(
+        'ready' => true, 'used_by' => [include('kind' => 'agent', 'id' => follower.id, 'name' => 'Luna')],
+        'others' => [include('id' => other.id, 'name' => 'Sol', 'provider' => 'openai')]
+      )
+
+      save_chain([])
+      expect(response.parsed_body['settings']['ai_chain']).to eq([])
+    end
+
+    it 'says what is wrong with the list, and keeps the saved one' do
+      save_chain(chain)
+      save_chain([chain.first, chain.first])
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_settings.errors.ai_chain_repeated'))
+      expect(CrmAiSetting.find_by(account: account).ai_chain.size).to eq(2)
+    end
+
+    it 'puts every agent on the main AI only when there is one, and only for administrators' do
+      luna = create(:crm_ai_agent, account: account)
+      post "#{path}/use_account_ai", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(luna.reload.provider).to eq('openai')
+
+      save_chain(chain)
+      post "#{path}/use_account_ai", headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      post "#{path}/use_account_ai", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['account_ai']['others']).to eq([])
+      expect(luna.reload.provider).to eq('account')
+    end
+  end
+
   describe 'GET /crm/ai_settings' do
     it 'returns the defaults with AI on, no budget and no key' do
       get path, headers: admin.create_new_auth_token

@@ -100,7 +100,7 @@
     },
     "PROVIDER": {
       "TITLE": "Provider API keys",
-      "DESCRIPTION": "The keys are kept in Integrations. Here you only see which providers have one. Only providers with a key show up in the AI agents, and each agent chooses its own. The cost is charged directly to your provider account.",
+      "DESCRIPTION": "The keys are kept in Integrations, one or several per provider. Here you only see which providers have one. The cost is charged directly to your provider account.",
       "NOT_READY": "Add the key of a provider in Integrations to use AI. Until then no AI call is made.",
       "ENCRYPTION_MISSING": "This server cannot store API keys yet: encryption is not configured (ACTIVE_RECORD_ENCRYPTION variables). Ask whoever runs the server.",
       "WITHOUT_KEY_USED": "No key. AI is stopped for: {names}.",
@@ -113,7 +113,7 @@
       "SAVED_KEY_DATE": "Saved on {date}",
       "ADDRESS": "Address: {url}",
       "USED_BY": "Used by: {names}",
-      "NOT_USED": "No agent uses this key yet.",
+      "NOT_USED": "Nobody uses this key yet.",
       "REPLACE": "Replace",
       "TEST": "Test connection",
       "TEST_OK": "Connection works.",
@@ -121,7 +121,7 @@
       "TEST_ERROR": "Could not run the test now.",
       "REMOVE": "Remove",
       "CONFIRM_REMOVE": "Remove the {provider} key?",
-      "CONFIRM_REMOVE_USED": "Remove the {provider} key? These stop using AI until you add another key of this provider: {names}. Nothing moves to another provider on its own.",
+      "CONFIRM_REMOVE_USED": "Remove the {provider} key? These stop using AI until you add another key of this provider: {names}.",
       "CONFIRM_REMOVE_YES": "Remove key",
       "CANCEL": "Cancel",
       "REMOVED": "API key removed.",
@@ -133,6 +133,49 @@
       "NEED_KEY": "Paste the API key.",
       "SAVE": "Save key",
       "SAVED": "Key saved."
+    },
+    "KEYS": {
+      "NAME": "Key name (optional)",
+      "NAME_PLACEHOLDER": "E.g. Company account",
+      "NAME_HELP": "Helps you tell the key apart when choosing the main AI and its reserves.",
+      "ANOTHER": "Another key: {provider}",
+      "ADD_ANOTHER": "Add another key",
+      "ADD_ANOTHER_HELP": "After saving, choose the main one and the order of the reserves in AI settings.",
+      "MAIN": "main AI of the account",
+      "MAIN_OF": "main AI of the account ({names})",
+      "RESERVE": "reserve {position}",
+      "REFUSED": "Refused by the provider on {date}: {reason}. While it fails, the next AI of the list answers instead, if there is one.",
+      "WITHOUT_KEY_MAIN": "No key. In the meantime these use the main AI of the account: {names}.",
+      "CONFIRM_REMOVE_COVERED": "Remove this {provider} key? It is used by: {names}. They move on to the next key of the account.",
+      "LEAVES_LIST": "It also leaves the list of the main AI and its reserves.",
+      "OFF": "Turned off: this key is not used until you turn it on again."
+    },
+    "CHAIN": {
+      "TITLE": "Main AI and reserves",
+      "DESCRIPTION": "The main one answers for every agent that uses the AI of the account. If it fails (key refused, no credit or out of service), reserve 1 takes over right away, then 2, and so on. The reserves also cover those with an AI of their own.",
+      "MAIN": "Main",
+      "RESERVE": "Reserve {position}",
+      "KEY": "Key",
+      "KEY_PLACEHOLDER": "Choose the key",
+      "KEY_OFF": "{key} (turned off)",
+      "NO_KEY": "Add the key of a provider in Integrations to choose the main AI.",
+      "EMPTY": "No main AI chosen. Each agent uses its own provider, without a reserve.",
+      "ADD_MAIN": "Choose the main AI",
+      "ADD_RESERVE": "Add reserve",
+      "UP": "Move up",
+      "DOWN": "Move down",
+      "REMOVE": "Take off the list",
+      "INCOMPLETE": "Choose the key and the model of every item on the list.",
+      "SAVE": "Save",
+      "SAVED": "Main AI and reserves saved.",
+      "STOPPED": "Without a main AI, these agents are stopped: {names}.",
+      "FOLLOWERS": "Using the main AI: {names}.",
+      "NO_FOLLOWERS": "No agent uses the main AI yet.",
+      "OTHERS": "With an AI of their own: {names}.",
+      "SWITCH": "Use the main AI in all",
+      "CONFIRM_SWITCH": "Every agent, the routers and the AI of the AI team start using the main AI of the account instead of the one they have today. Their instructions do not change. You can choose another AI for an agent later.",
+      "CONFIRM_SWITCH_YES": "Use in all",
+      "SWITCHED": "Every agent uses the main AI of the account."
     },
     "CHOICE": {
       "PROVIDER": "Provider",
@@ -156,11 +199,13 @@
         "NO_TOOLS": "no tools",
         "NO_MATCH": "No model found. Try another search.",
         "MORE": "Showing {shown} of {total} models. Refine the search to see others."
-      }
+      },
+      "ACCOUNT": "Main AI of the account",
+      "ACCOUNT_HELP": "Today: {ai}. It changes along with the list in AI settings."
     },
     "AGENTLESS": {
       "TITLE": "AI of the AI team and of features without an agent",
-      "DESCRIPTION": "Provider and model used by the AI team agents and by the features that run without an AI agent: reply suggestion, summary and text improvement, label and priority, reading follow-up replies, self-learning and FAQ answers. Where there is an AI agent, its provider is used: AI agents never use this choice.",
+      "DESCRIPTION": "Provider and model used by the AI team agents and by the features that run without an AI agent: reply suggestion, summary and text improvement, label and priority, reading follow-up replies, self-learning and FAQ answers. Where there is an AI agent, its AI is used.",
       "OFF_OPTION": "No provider",
       "OFF": "No provider chosen: features without an agent only run where there is an AI agent, and the AI team uses the provider of the first AI agent that has a key.",
       "WITHOUT_KEY": "Provider without a key: features without an agent are stopped, and the AI team uses the provider of the first AI agent that has a key. Add the {provider} key or choose another provider.",
@@ -170,7 +215,7 @@
     },
     "SETTINGS_PAGE": {
       "TITLE": "AI settings",
-      "DESCRIPTION": "This account's general AI rules, split into tabs. Each AI agent chooses its own provider and model among the keys kept in Integrations. Without any key, AI stays off.",
+      "DESCRIPTION": "This account's general AI rules, split into tabs. Here you choose the main AI and its reserves among the keys kept in Integrations. Each agent uses the main one or an AI of its own. Without any key, AI stays off.",
       "COSTS": "The optional monthly limit and the costs are in",
       "COSTS_LINK": "AI agent › Costs and usage",
       "SIDEBAR": "AI settings",
@@ -308,7 +353,7 @@
       "MEDIA_OF": "{name} (images and videos)",
       "OFF": "Turned off: nothing uses OpenRouter (agents, AI features, audios and voices) until you turn it on again.",
       "CONFIRM_REMOVE": "Remove the OpenRouter key? Everything that uses OpenRouter stops until you add the key again.",
-      "CONFIRM_REMOVE_USED": "Remove the OpenRouter key? These stop using OpenRouter until you add the key again: {names}. Nothing moves to another provider on its own."
+      "CONFIRM_REMOVE_USED": "Remove the OpenRouter key? These stop using OpenRouter until you add the key again: {names}."
     }
   }
 }

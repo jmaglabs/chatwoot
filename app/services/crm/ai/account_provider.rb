@@ -5,12 +5,17 @@
 # was first saved (CrmAiVoiceKey, Integrações > OpenRouter): chat, photos, audios and
 # voices; its switch turns all of it on or off. There is no default provider, no platform (Super
 # Admin) key and no environment fallback: without a choice or without its key, AI
-# makes no calls, and never moves to another provider. The key never leaves this class.
+# makes no calls. Another AI only takes over when the account put it in its list (Crm::Ai::AccountChain).
+# The key goes no further than the Crm::Ai classes.
+#
+# The provider chosen may be ACCOUNT ("IA principal da conta"): the first of that list.
 class Crm::Ai::AccountProvider
   PROVIDERS = %w[openai anthropic gemini openrouter].freeze
   # Providers whose key is a CrmAiProviderKey; OpenRouter's is a CrmAiVoiceKey.
   KEY_PROVIDERS = %w[openai anthropic gemini].freeze
   OPENROUTER = 'openrouter'.freeze
+  # Chosen instead of a provider: whatever is the main AI of the account, without a model of its own.
+  ACCOUNT = 'account'.freeze
   # The provider of a blank crm_ai_settings.provider, from before CrmAiProviderKey.
   DEFAULT_PROVIDER = 'openai'.freeze
   MODEL_FORMAT = /\A[a-zA-Z0-9][a-zA-Z0-9._:-]{0,119}\z/
@@ -29,16 +34,25 @@ class Crm::Ai::AccountProvider
 
   class << self
     def for_agent(agent)
-      new(agent.account, provider: agent.provider, model: agent.model)
+      choose(agent.account, agent.provider, agent.model)
     end
 
     # AI agents never use this choice.
     def without_agent(account, settings: CrmAiSetting.for(account))
-      new(account, provider: settings.agentless_provider, model: settings.agentless_model)
+      choose(account, settings.agentless_provider, settings.agentless_model, settings: settings)
+    end
+
+    # What answers for a choice: its own provider and model or, for ACCOUNT and for one whose key is
+    # gone, the main AI of the account. No choice at all is AI turned off, so it stays without one.
+    def choose(account, provider, model, settings: nil)
+      own = new(account, provider: provider, model: model)
+      return own if provider.blank? || own.configured?
+
+      Crm::Ai::AccountChain.new(account, settings: settings).main || own
     end
 
     # The agent given, else the one that answers in the conversation, else the choice for AI
-    # without an agent. An agent whose key is missing stays blocked.
+    # without an agent.
     def resolve(account, agent: nil, conversation: nil, settings: nil)
       agent ||= CrmAiAgent.for_conversation(conversation) if conversation
       agent ? for_agent(agent) : without_agent(account, settings: settings || CrmAiSetting.for(account))
@@ -46,25 +60,26 @@ class Crm::Ai::AccountProvider
 
     # Whether any AI of the account can run: an agent or AI without an agent has its key.
     def any_ready?(account, settings: CrmAiSetting.for(account))
-      providers = ready_providers(account)
-      return false if providers.empty?
-      return true if settings.agentless_model.present? && providers.include?(settings.agentless_provider)
-
-      CrmAiAgent.where(account_id: account.id, provider: providers).where.not(model: nil).exists?
+      Crm::Ai::Readiness.new(account, settings: settings).any?
     end
 
     # Providers the account has a key of (OpenRouter: a key that is turned on).
     def ready_providers(account)
-      providers = CrmAiProviderKey.where(account_id: account.id, provider: KEY_PROVIDERS).pluck(:provider)
+      providers = CrmAiProviderKey.where(account_id: account.id, provider: KEY_PROVIDERS).distinct.pluck(:provider)
       providers << OPENROUTER if CrmAiVoiceKey.usable.exists?(account_id: account.id, provider: OPENROUTER)
       providers
     end
 
-    # The saved key of a provider (api_key and api_base_url), or nil. OpenRouter's only while it is turned on.
+    # The saved key of a provider (api_key and api_base_url), or nil. With several, the first one in the
+    # list of the account, else the first one saved. OpenRouter's only while it is turned on.
     def key_for(account, provider)
-      return CrmAiVoiceKey.usable.find_by(account_id: account.id, provider: OPENROUTER) if provider == OPENROUTER
+      return unless PROVIDERS.include?(provider)
 
-      CrmAiProviderKey.for(account, provider) if KEY_PROVIDERS.include?(provider)
+      keys = provider == OPENROUTER ? CrmAiVoiceKey.usable : CrmAiProviderKey
+      keys = keys.where(account_id: account.id, provider: provider).order(:id).limit(2).to_a
+      return keys.first if keys.size < 2
+
+      Crm::Ai::AccountChain.new(account).key_for(provider) || keys.first
     end
 
     def valid_model?(provider, model)
@@ -85,10 +100,12 @@ class Crm::Ai::AccountProvider
 
   attr_reader :model
 
-  def initialize(account, provider:, model:)
+  # key: one of the saved keys of the provider, when it has several (Crm::Ai::AccountChain).
+  def initialize(account, provider:, model:, key: nil)
     @account = account
     @chosen_provider = provider
     @model = model.presence
+    @key = key if key
   end
 
   def provider
@@ -99,6 +116,31 @@ class Crm::Ai::AccountProvider
   # Never exposes the key.
   def configured?
     provider.present? && model.present? && key.present?
+  end
+
+  # The CrmAiProviderKey or CrmAiVoiceKey record, or nil.
+  def key
+    return @key if defined?(@key)
+
+    @key = provider && self.class.key_for(@account, provider)
+  end
+
+  # The same key with the same model.
+  def same?(other)
+    key == other.key && model == other.model
+  end
+
+  # The provider refused its key a moment ago.
+  def resting?
+    key.present? && key.resting?
+  end
+
+  # What the call said about the key (result: Crm::Ai::Result).
+  def remember(result)
+    return if key.nil?
+
+    key.works! if result.ok?
+    key.refused!(result.error_code) if result.refused?
   end
 
   # True when calls go to api.openai.com (OpenAI without a custom address).
@@ -132,8 +174,18 @@ class Crm::Ai::AccountProvider
   # error code (Crm::Ai::Errors) when it did not. Not recorded as usage. OpenRouter
   # reads the key itself, which costs nothing.
   def test_connection
-    return openrouter_test if provider == OPENROUTER
+    code = provider == OPENROUTER ? openrouter_test : call_test
+    code.nil? ? key.works! : mark_refused(code)
+    code
+  end
 
+  private
+
+  def mark_refused(code)
+    key.refused!(code) if key && Crm::Ai::Errors::REFUSED.include?(code)
+  end
+
+  def call_test
     llm = chat
     return 'provider_missing' if llm.nil?
 
@@ -145,19 +197,11 @@ class Crm::Ai::AccountProvider
     e.is_a?(EndpointBlocked) ? 'endpoint_blocked' : Crm::Ai::Errors.code_for(e)
   end
 
-  private
-
   def openrouter_test
     return 'provider_missing' unless configured?
 
     code = Crm::Ai::Voice::Openrouter.new(key.api_key).test_connection
     code && OPENROUTER_TEST_CODES.fetch(code, 'provider_unavailable')
-  end
-
-  def key
-    return @key if defined?(@key)
-
-    @key = provider && self.class.key_for(@account, provider)
   end
 
   def configure(config)

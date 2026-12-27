@@ -26,18 +26,22 @@ class Captain::BaseTaskService
     return { error: I18n.t('captain.disabled'), error_code: 403 } unless captain_tasks_enabled?
     return { error: I18n.t('captain.api_key_missing'), error_code: 401 } unless api_key_configured?
 
+    response = with_account_reserves(tools) { instrumented_request(messages: messages, schema: schema, tools: tools, feature: feature) }
+
+    return response unless build_follow_up_context? && response[:message].present?
+
+    response.merge(follow_up_context: build_follow_up_context(messages, response))
+  end
+
+  def instrumented_request(messages:, schema:, tools:, feature:)
     # The account chooses the model in its AI settings, for every feature.
     model = account_provider.model
     instrumentation_params = build_instrumentation_params(model, messages, feature: feature)
     instrumentation_method = tools.any? ? :instrument_tool_session : :instrument_llm_call
 
-    response = send(instrumentation_method, instrumentation_params) do
+    send(instrumentation_method, instrumentation_params) do
       execute_ruby_llm_request(model: model, messages: messages, schema: schema, tools: tools, feature: feature)
     end
-
-    return response unless build_follow_up_context? && response[:message].present?
-
-    response.merge(follow_up_context: build_follow_up_context(messages, response))
   end
 
   def execute_ruby_llm_request(model:, messages:, schema: nil, tools: [], feature: nil)
@@ -53,6 +57,7 @@ class Captain::BaseTaskService
       build_ruby_llm_response(chat.ask(conversation_messages.last[:content]), messages, schema: schema)
     end
   rescue StandardError => e
+    @provider_error = e
     capture_llm_exception(e, credential: credential)
     { error: e.message, request_messages: messages }
   end

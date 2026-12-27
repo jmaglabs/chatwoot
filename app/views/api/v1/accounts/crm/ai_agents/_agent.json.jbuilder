@@ -4,7 +4,7 @@ json.enabled agent.enabled
 json.provider agent.provider
 json.model agent.model
 # False: the account has no key of this provider, so the agent does not answer.
-json.provider_ready agent.model.present? && ready_providers.include?(agent.provider)
+json.provider_ready readiness.ready?(agent)
 json.routing_description agent.routing_description
 json.instructions agent.instructions
 json.knowledge_scope agent.knowledge_scope

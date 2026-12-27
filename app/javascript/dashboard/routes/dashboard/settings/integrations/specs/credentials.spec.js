@@ -65,6 +65,17 @@ describe('credentials', () => {
     expect(credentialState(null)).toBe('missing');
   });
 
+  it('is refused only when every key of the provider is', () => {
+    const refused = { id: 1, last_error_code: 'unauthorized' };
+    const fine = { id: 2, last_error_code: null };
+    expect(credentialState({ key_present: true, keys: [refused] })).toBe(
+      'refused'
+    );
+    expect(credentialState({ key_present: true, keys: [refused, fine] })).toBe(
+      'configured'
+    );
+  });
+
   it('lists each service with its status and only the end of its key', () => {
     expect(credentialItems(data, 'ai')).toEqual([
       expect.objectContaining({

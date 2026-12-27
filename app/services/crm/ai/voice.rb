@@ -45,6 +45,8 @@ module Crm::Ai::Voice
   def self.api_key(account, provider)
     return unless KEY_PROVIDERS.include?(provider.to_s)
 
+    return Crm::Ai::AccountProvider.key_for(account, provider.to_s)&.api_key if provider.to_s == Crm::Ai::AccountProvider::OPENROUTER
+
     CrmAiVoiceKey.usable.find_by(account_id: account.id, provider: provider.to_s)&.api_key
   end
 

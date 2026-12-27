@@ -9,6 +9,9 @@ RSpec.describe CreateCrmAiProviderKeys do
 
   around { |example| ActiveRecord::Migration.suppress_messages { example.run } }
 
+  # It ran when a provider had one key; AllowSeveralAiKeysPerProvider removed this index later.
+  before { ActiveRecord::Base.connection.add_index(:crm_ai_provider_keys, %i[account_id provider], unique: true, name: 'one_key_per_provider') }
+
   # An account as the previous image left it: one key in crm_ai_settings, agents without a provider.
   def account_before(**attributes)
     create(:crm_ai_setting, :active, api_key: fixture_key, **attributes).account

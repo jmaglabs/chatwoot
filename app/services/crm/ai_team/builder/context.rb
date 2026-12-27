@@ -60,6 +60,13 @@ class Crm::AiTeam::Builder::Context
     @ready_providers ||= Crm::Ai::AccountProvider.ready_providers(@account) & Crm::Ai::AccountProvider::PROVIDERS
   end
 
+  # The account has a main AI (Crm::Ai::AccountChain).
+  def account_ai?
+    return @account_ai if defined?(@account_ai)
+
+    @account_ai = Crm::Ai::Readiness.new(@account).main?
+  end
+
   private
 
   def agent_summary(agent)

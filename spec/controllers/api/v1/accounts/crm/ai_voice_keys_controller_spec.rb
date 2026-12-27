@@ -49,6 +49,23 @@ RSpec.describe 'CRM AI voice keys API', type: :request do
     expect(CrmAiVoiceKey.order(:provider).pluck(:provider)).to eq(%w[deepgram inworld])
   end
 
+  it 'keeps several keys of OpenRouter, but one of each voice service' do
+    [%w[openrouter 1111], %w[openrouter 2222], %w[elevenlabs 3333]].each do |provider, ending|
+      post path, params: { crm_ai_voice_key: { provider: provider, name: ending, api_key: "#{fixture_key}#{ending}" } },
+                 headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:ok)
+    end
+    openrouter = response.parsed_body['provider_status']['providers'].find { |row| row['id'] == 'openrouter' }
+    expect(openrouter['keys'].map { |key| key.values_at('name', 'key_hint', 'enabled') }).to eq([['1111', '1111', true], ['2222', '2222', true]])
+
+    post path, params: { crm_ai_voice_key: { provider: 'elevenlabs', api_key: fixture_key } }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_content)
+
+    second = CrmAiVoiceKey.where(provider: 'openrouter').order(:id).last
+    save_key(second.id, enabled: false)
+    expect(CrmAiVoiceKey.where(provider: 'openrouter').order(:id).pluck(:enabled)).to eq([true, false])
+  end
+
   it 'turns the service off and keeps the key when the field comes blank' do
     key = create(:crm_ai_voice_key, account: account, api_key: fixture_key)
 

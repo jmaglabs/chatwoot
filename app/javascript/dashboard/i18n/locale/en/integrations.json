@@ -759,7 +759,10 @@
         "NO_HINT_REFUSED": "Configured, but refused by the service",
         "LOGIN_CONFIGURED": "Connected",
         "LOGIN_OFF": "Connected, turned off",
-        "LOGIN_REFUSED": "Connected, but the access was refused"
+        "LOGIN_REFUSED": "Connected, but the access was refused",
+        "SEVERAL_CONFIGURED": "{count} saved keys",
+        "SEVERAL_OFF": "{count} saved keys, all turned off",
+        "SEVERAL_REFUSED": "{count} saved keys, all refused by the service"
       },
       "INBOX_NOTE": "The credentials of each inbox (WhatsApp token, Twilio, Meta app ID and app secret, email) stay in the inbox itself, in",
       "INBOX_LINK": "Settings › Inboxes",
@@ -767,8 +770,8 @@
         "AI": {
           "TITLE": "AI",
           "CARD": "{provider} API key for the AI agents and the account's AI features.",
-          "PAGE": "The {provider} API key of this account. It is stored encrypted and only its end is shown.",
-          "REST": "The provider and model of each agent, and the AI of the AI team, are in",
+          "PAGE": "The {provider} API keys of this account, one or several. They are stored encrypted and only their end is shown.",
+          "REST": "The main AI, its reserves and the agent defaults are in",
           "REST_LINK": "AI settings"
         },
         "VOICE": {
@@ -802,7 +805,7 @@
       "SERVICES": {
         "OPENROUTER": {
           "CARD": "One key for hundreds of AI models, image reading, audio transcription, ElevenLabs voices and image and video creation.",
-          "PAGE": "The OpenRouter key of this account, used everywhere: AI agents, AI team, AI features, images, audios and voices. It is stored encrypted and only its end is shown."
+          "PAGE": "The OpenRouter keys of this account, used everywhere: AI agents, AI team, AI features, images, audios and voices. They are stored encrypted and only their end is shown."
         }
       }
     }

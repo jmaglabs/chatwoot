@@ -5,7 +5,7 @@ import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
 import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
 import { useMapGetter } from 'dashboard/composables/store';
-import { providerName } from '../../settings/crmAi/helpers';
+import { choiceName, providerName } from '../../settings/crmAi/helpers';
 import {
   FILTER_LISTS,
   createsImages,
@@ -180,7 +180,7 @@ export const useAgentConfigText = agents => {
     filters: filtersText,
     hear_audio: yesOrNo,
     see_images: yesOrNo,
-    provider: value => providerName(value),
+    provider: value => value && choiceName(t, value),
     knowledge_scope: value =>
       value === 'selected'
         ? t('CRM_AI_AGENTS.KNOWLEDGE.SELECTED')

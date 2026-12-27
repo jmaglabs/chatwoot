@@ -1,4 +1,4 @@
-ready_providers = Crm::Ai::AccountProvider.ready_providers(Current.account)
+readiness = Crm::Ai::Readiness.new(Current.account)
 json.payload do
-  json.partial! 'api/v1/accounts/crm/ai_routers/router', router: @router, ready_providers: ready_providers
+  json.partial! 'api/v1/accounts/crm/ai_routers/router', router: @router, readiness: readiness
 end

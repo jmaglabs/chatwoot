@@ -18,20 +18,31 @@ class CrmAiAPI extends ApiClient {
     return axios.patch(`${this.url}/ai_settings`, { crm_ai_setting: data });
   }
 
-  saveKey(provider, data) {
-    return axios.put(`${this.url}/ai_provider_keys/${provider}`, {
+  // Every agent, router and AI without an agent on the main AI of the account.
+  useAccountAi() {
+    return axios.post(`${this.url}/ai_settings/use_account_ai`);
+  }
+
+  // Keys of an AI provider, one or several: { provider, name, api_key, api_base_url }.
+  createKey(data) {
+    return axios.post(`${this.url}/ai_provider_keys`, {
       crm_ai_provider_key: data,
     });
   }
 
-  testConnection(provider) {
-    return axios.post(
-      `${this.url}/ai_provider_keys/${provider}/test_connection`
-    );
+  // id: of a key, or the slug of a provider for its first key.
+  saveKey(id, data) {
+    return axios.put(`${this.url}/ai_provider_keys/${id}`, {
+      crm_ai_provider_key: data,
+    });
   }
 
-  removeKey(provider) {
-    return axios.delete(`${this.url}/ai_provider_keys/${provider}`);
+  testConnection(id) {
+    return axios.post(`${this.url}/ai_provider_keys/${id}/test_connection`);
+  }
+
+  removeKey(id) {
+    return axios.delete(`${this.url}/ai_provider_keys/${id}`);
   }
 
   // Web search services (Tavily, Firecrawl...). Same answer as getSettings.
@@ -53,7 +64,13 @@ class CrmAiAPI extends ApiClient {
     return axios.delete(`${this.url}/ai_web_search_keys/${provider}`);
   }
 
-  // Voice services of the audio replies (ElevenLabs). Same answer as getSettings.
+  // Another key of OpenRouter, the only one here with several.
+  createVoiceKey(data) {
+    return axios.post(`${this.url}/ai_voice_keys`, { crm_ai_voice_key: data });
+  }
+
+  // Voice services of the audio replies (ElevenLabs), by slug or, for OpenRouter,
+  // by the id of a key. Same answer as getSettings.
   saveVoiceKey(provider, data) {
     return axios.put(`${this.url}/ai_voice_keys/${provider}`, {
       crm_ai_voice_key: data,

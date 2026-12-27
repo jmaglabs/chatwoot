@@ -31,16 +31,22 @@ module CrmAiSettingsSummary
 
   # OpenRouter's key is its voice key (one key for everything): it comes in load_voice.
   def load_providers
-    @provider_keys = CrmAiProviderKey.where(account_id: Current.account.id).index_by(&:provider)
-    @ready_providers = Crm::Ai::AccountProvider.ready_providers(Current.account)
+    @provider_keys = CrmAiProviderKey.where(account_id: Current.account.id).order(:id).group_by(&:provider)
+    @readiness = Crm::Ai::Readiness.new(Current.account, settings: @setting)
+    @ready_providers = @readiness.providers
+    load_agents
+  end
+
+  def load_agents
     @agents_by_provider = CrmAiAgent.where(account_id: Current.account.id).where.not(provider: nil)
-                                    .order(:name, :id).select(:id, :name, :provider).group_by(&:provider)
-    @openrouter_voice_agents = CrmAiAgent.where(account_id: Current.account.id, voice_provider: Crm::Ai::AccountProvider::OPENROUTER)
-                                         .where.not(voice_reply: 'off').order(:name, :id).select(:id, :name)
+                                    .order(:name, :id).select(:id, :name, :provider, :model).group_by(&:provider)
+    @routers = CrmAiRouter.where(account_id: Current.account.id).where.not(provider: nil).order(:name, :id).select(:id, :name, :provider, :model)
     load_media_agents
   end
 
   def load_media_agents
+    @openrouter_voice_agents = CrmAiAgent.where(account_id: Current.account.id, voice_provider: Crm::Ai::AccountProvider::OPENROUTER)
+                                         .where.not(voice_reply: 'off').order(:name, :id).select(:id, :name)
     @openrouter_media_agents = CrmAiAgent.where(account_id: Current.account.id).where.not(media_creation: 'off')
                                          .order(:name, :id).select(:id, :name)
   end
@@ -50,7 +56,8 @@ module CrmAiSettingsSummary
   end
 
   def load_voice
-    @voice_keys = CrmAiVoiceKey.where(account_id: Current.account.id).index_by(&:provider)
+    @keys_by_service = CrmAiVoiceKey.where(account_id: Current.account.id).order(:id).group_by(&:provider)
+    @voice_keys = @keys_by_service.transform_values(&:first)
     @voice_ready = Crm::Ai::Voice.ready_providers(Current.account)
   end
 end

@@ -30,6 +30,10 @@ module Crm::Ai::Errors
   # request from Anthropic. Waiting does not solve it, so it has its own code.
   NO_CREDIT = /insufficient_quota|credit balance is too low/i
 
+  # What the provider refused for its text: another provider is not asked to say it instead. Any other
+  # failure goes to the next AI of the account, when it has one (Crm::Ai::AccountChain).
+  NO_RESERVE = %w[content_filtered].freeze
+
   def self.code_for(error)
     return 'payment_required' if no_credit?(error)
 
