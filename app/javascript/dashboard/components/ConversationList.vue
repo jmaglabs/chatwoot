@@ -22,6 +22,7 @@ const props = defineProps({
   foldersId: { type: [String, Number], default: 0 },
   conversationType: { type: String, default: '' },
   showAssignee: { type: Boolean, default: false },
+  showStatus: { type: Boolean, default: false },
   isOnExpandedLayout: { type: Boolean, default: false },
   // The bulk action bar floats over the end of the list; room below lets the last ones scroll above it.
   hasBulkBar: { type: Boolean, default: false },
@@ -88,6 +89,7 @@ defineExpose({ conversationListRef });
         :folders-id="foldersId"
         :conversation-type="conversationType"
         :show-assignee="showAssignee"
+        :show-status="showStatus"
         :show-expanded="showExpandedCards"
       />
     </Virtualizer>
