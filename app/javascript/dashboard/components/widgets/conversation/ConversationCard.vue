@@ -205,7 +205,8 @@ watch(
           v-if="showInboxName"
           :inbox="inbox"
           :class="{
-            'flex-1': !statusBadge,
+            'flex-1': !statusBadge && !hasAssigneeName,
+            'grow shrink-0 basis-1/2': !statusBadge && hasAssigneeName,
             'flex-shrink-0 max-w-[50%]': statusBadge && hasAssigneeName,
           }"
         />
@@ -222,6 +223,7 @@ watch(
           :class="{
             'flex-1 justify-between': !showInboxName,
             'ms-auto': showInboxName,
+            'flex-shrink-0': !hasAssigneeName,
           }"
         >
           <span
