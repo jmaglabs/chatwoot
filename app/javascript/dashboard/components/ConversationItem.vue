@@ -20,6 +20,7 @@ const props = defineProps({
   foldersId: { type: [String, Number], default: 0 },
   showAssignee: { type: Boolean, default: false },
   showExpanded: { type: Boolean, default: false },
+  showStatus: { type: Boolean, default: false },
 });
 
 const router = useRouter();
@@ -262,6 +263,7 @@ const onSwipeDelete = () => {
       :selected="isConversationSelected(source.id)"
       :is-active-chat="isActiveChat"
       :show-assignee="showAssignee"
+      :show-status="showStatus"
       :show-inbox-name="showInboxName"
       @click="onCardClick"
       @contextmenu="openContextMenu"
@@ -279,6 +281,7 @@ const onSwipeDelete = () => {
     :selected="isConversationSelected(source.id)"
     :is-active-chat="isActiveChat"
     :show-assignee="showAssignee"
+    :show-status="showStatus"
     :show-inbox-name="showInboxName"
     @click="onCardClick"
     @contextmenu="openContextMenu"

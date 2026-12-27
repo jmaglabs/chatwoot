@@ -218,15 +218,92 @@ describe('ConversationCard · contact names', () => {
     expect(byWhatsapp.find('h4').text()).toContain('Jane');
     expect(byPhone.find('h4').text()).toContain('+5511900000000');
   });
+});
 
-  it('marks the pending ones that wait for a person to take them', () => {
-    const badge = wrapper => wrapper.find('[data-testid="card-pending"]');
+describe('ConversationCard · status badge', () => {
+  const badge = wrapper => wrapper.find('[data-testid="card-status"]');
+
+  beforeEach(() => {
+    store = buildStore();
+  });
+
+  it('marks only the pending ones that wait for a person when statuses are not all together', () => {
     expect(badge(mountComponent({ status: 'pending' })).exists()).toBe(false);
 
     store = buildStore({ new_conversations_pending: true });
     expect(badge(mountComponent({ status: 'open' })).exists()).toBe(false);
+    expect(badge(mountComponent({ status: 'resolved' })).exists()).toBe(false);
     expect(badge(mountComponent({ status: 'pending' })).text()).toContain(
-      'CHAT_LIST.PENDING_BADGE'
+      'INBOX.CARD.STATUS.PENDING'
     );
+  });
+
+  it.each([
+    ['open', 'OPEN'],
+    ['pending', 'PENDING'],
+    ['snoozed', 'SNOOZED'],
+    ['resolved', 'RESOLVED'],
+  ])('says "%s" under "Todas", with or without the rule', (status, key) => {
+    [{}, { new_conversations_pending: true }].forEach(settings => {
+      store = buildStore(settings);
+      const wrapper = mountComponent({ status }, {}, { showStatus: true });
+      expect(badge(wrapper).text()).toContain(`INBOX.CARD.STATUS.${key}`);
+    });
+  });
+
+  it('gives each status a color, and amber to the pending one that needs a person', () => {
+    const colorOf = chat =>
+      badge(mountComponent(chat, {}, { showStatus: true }))
+        .classes()
+        .find(name => name.startsWith('bg-n-'));
+    const colors = [
+      { status: 'open' },
+      { status: 'pending' },
+      { status: 'pending', needs_person: true },
+      { status: 'snoozed' },
+      { status: 'resolved' },
+    ].map(colorOf);
+
+    expect(new Set(colors).size).toBe(5);
+    expect(colors[2]).toBe('bg-n-amber-3');
+  });
+
+  it('changes with the status of the conversation', async () => {
+    const wrapper = mountComponent(
+      { status: 'open' },
+      {},
+      { showStatus: true }
+    );
+    await wrapper.setProps({ chat: { ...defaultChat, status: 'resolved' } });
+
+    expect(badge(wrapper).text()).toContain('INBOX.CARD.STATUS.RESOLVED');
+  });
+
+  it('stays in the line above the name, also without the inbox', () => {
+    const wrapper = mountComponent(
+      { status: 'open' },
+      {},
+      { showStatus: true }
+    );
+
+    expect(wrapper.get('h4').find('[data-testid="card-status"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.findComponent({ name: 'InboxName' }).exists()).toBe(false);
+    expect(wrapper.findComponent({ name: 'Avatar' }).classes()).toContain(
+      'mt-8'
+    );
+  });
+
+  it('comes right after the inbox', () => {
+    const wrapper = mountComponent(
+      { status: 'open' },
+      {},
+      { showStatus: true, showInboxName: true }
+    );
+
+    expect(
+      wrapper.findComponent({ name: 'InboxName' }).element.nextElementSibling
+    ).toBe(badge(wrapper).element);
   });
 });
