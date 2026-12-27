@@ -28,6 +28,8 @@ const props = defineProps({
   showInboxName: { type: Boolean, default: false },
   hideThumbnail: { type: Boolean, default: false },
   compact: { type: Boolean, default: false },
+  // The list shows every status together ("Todas"): each card says its own.
+  showStatus: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -42,9 +44,34 @@ const contactName = computed(() => contactDisplayName(props.currentContact));
 
 const hovered = ref(false);
 
-// The list shows open and pending together under "Conversa nova nasce pendente".
+const STATUS_BADGES = {
+  open: { text: 'INBOX.CARD.STATUS.OPEN', color: 'bg-n-blue-3 text-n-blue-11' },
+  pending: {
+    text: 'INBOX.CARD.STATUS.PENDING',
+    color: 'bg-n-slate-3 text-n-slate-11',
+  },
+  snoozed: {
+    text: 'INBOX.CARD.STATUS.SNOOZED',
+    color: 'bg-n-iris-3 text-n-iris-11',
+  },
+  resolved: {
+    text: 'INBOX.CARD.STATUS.RESOLVED',
+    color: 'bg-n-teal-3 text-n-teal-11',
+  },
+};
+const NEEDS_PERSON_COLOR = 'bg-n-amber-3 text-n-amber-11';
+
+// Under "Conversa nova nasce pendente" the list shows open and pending together,
+// so the pending ones have their badge there too.
 const { waitsToBeTaken } = usePendingRule();
-const isWaitingToBeTaken = computed(() => waitsToBeTaken(props.chat));
+const statusBadge = computed(() => {
+  const { status, needs_person: needsPerson } = props.chat;
+  if (!props.showStatus && !waitsToBeTaken(props.chat)) return null;
+  const badge = STATUS_BADGES[status];
+  return badge && status === 'pending' && needsPerson
+    ? { ...badge, color: NEEDS_PERSON_COLOR }
+    : badge;
+});
 
 // While the AI answers, the preview line says so (the store drops it at expires_at).
 const aiActivityOf = useMapGetter('conversationLiveStatus/getAiActivity');
@@ -56,10 +83,15 @@ const unreadCount = computed(() => props.chat.unread_count);
 const hasUnread = computed(() => unreadCount.value > 0);
 const lastMessageInChat = computed(() => getLastMessage(props.chat));
 
+const hasAssigneeName = computed(
+  () => props.showAssignee && Boolean(props.assignee.name)
+);
+
 const showMetaSection = computed(() => {
   return (
     props.showInboxName ||
-    (props.showAssignee && props.assignee.name) ||
+    statusBadge.value ||
+    hasAssigneeName.value ||
     props.chat.priority
   );
 });
@@ -145,7 +177,7 @@ watch(
         :src="currentContact.thumbnail"
         :size="32"
         :status="currentContact.availability_status"
-        :class="!showInboxName ? 'mt-4' : 'mt-8'"
+        :class="showInboxName || statusBadge ? 'mt-8' : 'mt-4'"
         hide-offline-status
       >
         <template #overlay="{ size }">
@@ -169,15 +201,31 @@ watch(
           'mx-2': compact,
         }"
       >
-        <InboxName v-if="showInboxName" :inbox="inbox" class="flex-1 min-w-0" />
+        <InboxName
+          v-if="showInboxName"
+          :inbox="inbox"
+          :class="{
+            'flex-1': !statusBadge,
+            'flex-shrink-0 max-w-[50%]': statusBadge && hasAssigneeName,
+          }"
+        />
+        <span
+          v-if="statusBadge"
+          data-testid="card-status"
+          class="flex-shrink-0 px-1.5 text-xs font-medium leading-4 rounded"
+          :class="statusBadge.color"
+        >
+          {{ $t(statusBadge.text) }}
+        </span>
         <div
           class="flex items-baseline gap-2 min-w-0"
           :class="{
             'flex-1 justify-between': !showInboxName,
+            'ms-auto': showInboxName,
           }"
         >
           <span
-            v-if="showAssignee && assignee.name"
+            v-if="hasAssigneeName"
             class="text-n-slate-11 text-xs font-medium leading-3 py-0.5 px-0 inline-flex items-center gap-px min-w-0"
             :title="assignee.name"
           >
@@ -205,18 +253,6 @@ watch(
         class="conversation--user text-sm my-0 mx-2 capitalize pt-0.5 text-ellipsis overflow-hidden whitespace-nowrap flex-1 min-w-0 ltr:pr-16 rtl:pl-16 text-n-slate-12"
         :class="hasUnread ? 'font-semibold' : 'font-medium'"
       >
-        <span
-          v-if="isWaitingToBeTaken"
-          data-testid="card-pending"
-          class="inline-block px-1.5 me-1 text-xs font-medium leading-4 rounded align-text-bottom"
-          :class="
-            chat.needs_person
-              ? 'bg-n-amber-3 text-n-amber-11'
-              : 'bg-n-slate-3 text-n-slate-11'
-          "
-        >
-          {{ $t('CHAT_LIST.PENDING_BADGE') }}
-        </span>
         <InternalNameLock :contact="currentContact" class="ltr:mr-1 rtl:ml-1" />
         {{ contactName }}
       </h4>
