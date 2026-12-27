@@ -37,20 +37,17 @@ class Crm::Ai::PendingAnalysisTargets
   # rubocop:enable Metrics/ParameterLists
 
   # The AI choices the account can use here: "Funções sem agente" first (the
-  # default), then the suggested model of each provider with a key, then the
-  # models of its AI agents. [{ provider:, model:, default: }]
+  # default), then the main AI and its reserves, the suggested model of each provider
+  # with a key and the models of its AI agents. [{ provider:, model:, default: }]
   def self.model_options(account)
     ready = Crm::Ai::AccountProvider.ready_providers(account)
     agentless = Crm::Ai::AccountProvider.without_agent(account)
-    options = []
-    options << { provider: agentless.provider, model: agentless.model } if agentless.configured?
-    ready.each do |slug|
-      model = Crm::Ai::AccountProvider.default_model_for(slug)
-      options << { provider: slug, model: model } if model.present?
+    choices = [agentless, *Crm::Ai::AccountChain.new(account).providers].select(&:configured?).map { |item| [item.provider, item.model] }
+    choices += ready.map { |slug| [slug, Crm::Ai::AccountProvider.default_model_for(slug)] }
+    choices += CrmAiAgent.where(account_id: account.id, provider: ready).distinct.pluck(:provider, :model)
+    choices.select { |choice| choice.all?(&:present?) }.uniq.each_with_index.map do |(provider, model), index|
+      { provider: provider, model: model, default: index.zero? }
     end
-    CrmAiAgent.where(account_id: account.id, provider: ready).where.not(model: [nil, '']).distinct.pluck(:provider, :model)
-              .each { |provider, model| options << { provider: provider, model: model } }
-    options.uniq.each_with_index.map { |option, index| option.merge(default: index.zero?) }
   end
 
   # The option of the account with that provider and model, or the default one.

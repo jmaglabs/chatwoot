@@ -192,7 +192,10 @@ RSpec.describe Crm::Ai::InstructionCoach do
 
   it 'stops at the first call the provider refuses' do
     2.times { |index| handoff(at: now - 1.day + index.minutes) }
-    allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('unauthorized', usage: nil, refused: true))
+    allow(client).to receive(:chat) do
+      CrmAiProviderKey.find_by(account: account).refused!('unauthorized')
+      Crm::Ai::Result.failure('unauthorized', usage: nil, refused: true)
+    end
 
     expect(coach.perform).to eq(0)
     expect(client).to have_received(:chat).once

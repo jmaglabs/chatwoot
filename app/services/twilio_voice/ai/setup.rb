@@ -200,7 +200,7 @@ class TwilioVoice::Ai::Setup
   def key
     return @key if defined?(@key)
 
-    @key = CrmAiProviderKey.for(account, 'openai')
+    @key = Crm::Ai::AccountProvider.key_for(account, 'openai')
   end
 
   # Crm::Ai::Context reads the contact memory of the conversation; a call always has one.

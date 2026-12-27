@@ -5,7 +5,7 @@ import { useAlert } from 'dashboard/composables';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import AiProviderModelFields from '../../crm/aiAgents/components/AiProviderModelFields.vue';
-import { providerName, providerReady } from './helpers';
+import { ACCOUNT_AI, choiceName, choiceReady, providerReady } from './helpers';
 
 // Provider and model of the AI that runs where there is no AI agent. It is not
 // a default of the agents: they never use it. No provider means these features
@@ -39,16 +39,14 @@ const hasAnyKey = computed(() => props.providers.some(providerReady));
 const savedWithoutKey = computed(
   () =>
     Boolean(savedProvider.value) &&
-    !props.providers.some(
-      item => item.id === savedProvider.value && providerReady(item)
-    )
+    !choiceReady(props.providers, savedProvider.value)
 );
 
 const save = async () => {
   if (isSaving.value) return;
   const model = form.model.trim();
   errorMessage.value = '';
-  if (form.provider && !model) {
+  if (form.provider && form.provider !== ACCOUNT_AI && !model) {
     errorMessage.value = t('CRM_AI.AGENTLESS.NEED_MODEL');
     return;
   }
@@ -101,7 +99,7 @@ const save = async () => {
     >
       {{
         t('CRM_AI.AGENTLESS.WITHOUT_KEY', {
-          provider: providerName(savedProvider),
+          provider: choiceName(t, savedProvider),
         })
       }}
     </p>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_01_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_02_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1714,7 +1714,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_01_100000) do
     t.string "api_base_url", limit: 2048
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["account_id", "provider"], name: "index_crm_ai_provider_keys_on_account_id_and_provider", unique: true
+    t.string "name", limit: 60
+    t.string "last_error_code", limit: 30
+    t.datetime "last_error_at"
+    t.index ["account_id", "provider"], name: "index_crm_ai_provider_keys_on_account_id_and_provider"
   end
 
   create_table "crm_ai_router_inboxes", force: :cascade do |t|
@@ -1812,6 +1815,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_01_100000) do
     t.string "self_learning_schedule", limit: 20, default: "daily", null: false
     t.integer "self_learning_daily_limit"
     t.integer "self_learning_confirm_cents", default: 100, null: false
+    t.jsonb "ai_chain", default: [], null: false
     t.index ["account_id"], name: "index_crm_ai_settings_on_account_id", unique: true
   end
 
@@ -1942,7 +1946,11 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_01_100000) do
     t.boolean "enabled", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["account_id", "provider"], name: "index_crm_ai_voice_keys_on_account_id_and_provider", unique: true
+    t.string "name", limit: 60
+    t.string "last_error_code", limit: 30
+    t.datetime "last_error_at"
+    t.index ["account_id", "provider"], name: "index_crm_ai_voice_keys_on_account_id_and_provider"
+    t.index ["account_id", "provider"], name: "index_crm_ai_voice_keys_one_per_voice_service", unique: true, where: "((provider)::text <> 'openrouter'::text)"
   end
 
   create_table "crm_ai_web_search_keys", force: :cascade do |t|

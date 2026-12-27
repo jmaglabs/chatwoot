@@ -19,7 +19,8 @@ RSpec.describe 'Browser test of the AI of a Twilio voice inbox API', type: :requ
   before do
     create(:crm_ai_setting, :active, account: account)
     CrmAiAgentInbox.create!(crm_ai_agent: ai_agent, inbox: inbox)
-    allow(CrmAiProviderKey).to receive(:for).and_return(instance_double(CrmAiProviderKey, api_key: 'fixture-openai-key', api_base_url: nil))
+    allow(Crm::Ai::AccountProvider).to receive(:key_for).and_return(instance_double(CrmAiProviderKey, api_key: 'fixture-openai-key',
+                                                                                                      api_base_url: nil))
     channel.update!(ai_voice_settings: { greeting: 'Olá, aqui é a Sofia.', voice: 'cedar', max_seconds: 120 })
   end
 
@@ -47,7 +48,7 @@ RSpec.describe 'Browser test of the AI of a Twilio voice inbox API', type: :requ
   end
 
   it 'says why the AI cannot answer the test, and refuses agents' do
-    allow(CrmAiProviderKey).to receive(:for).and_return(nil)
+    allow(Crm::Ai::AccountProvider).to receive(:key_for).and_return(nil)
     start_test
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response.parsed_body['error']).to eq('no_key')

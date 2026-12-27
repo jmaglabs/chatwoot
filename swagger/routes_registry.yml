@@ -275,19 +275,24 @@ internal:
       - POST /api/v1/accounts/:account_id/crm/chatbots/:chatbot_id/versions/:id/restore
       - GET /api/v1/accounts/:account_id/inboxes/:inbox_id/chatbots
       - PATCH /api/v1/accounts/:account_id/inboxes/:inbox_id/chatbots
+  - reason: 'Botão da tela de Configurações da IA que passa todos os agentes para a IA principal. Pela API, altere o provedor de cada agente.'
+    routes:
+      - POST /api/v1/accounts/:account_id/crm/ai_settings/use_account_ai
   - reason: 'Devolvem, trocam ou guardam chave, token ou segredo: só pela tela do sistema.'
     routes:
       - POST /api/v1/accounts/:account_id/agent_bots/:id/reset_access_token
       - POST /api/v1/accounts/:account_id/agent_bots/:id/reset_secret
-      - POST /api/v1/accounts/:account_id/crm/ai_provider_keys/:provider/test_connection
-      - PATCH /api/v1/accounts/:account_id/crm/ai_provider_keys/:provider
-      - DELETE /api/v1/accounts/:account_id/crm/ai_provider_keys/:provider
+      - POST /api/v1/accounts/:account_id/crm/ai_provider_keys
+      - POST /api/v1/accounts/:account_id/crm/ai_provider_keys/:id/test_connection
+      - PATCH /api/v1/accounts/:account_id/crm/ai_provider_keys/:id
+      - DELETE /api/v1/accounts/:account_id/crm/ai_provider_keys/:id
       - POST /api/v1/accounts/:account_id/crm/ai_web_search_keys/:provider/test_connection
       - PATCH /api/v1/accounts/:account_id/crm/ai_web_search_keys/:provider
       - DELETE /api/v1/accounts/:account_id/crm/ai_web_search_keys/:provider
-      - POST /api/v1/accounts/:account_id/crm/ai_voice_keys/:provider/test_connection
-      - PATCH /api/v1/accounts/:account_id/crm/ai_voice_keys/:provider
-      - DELETE /api/v1/accounts/:account_id/crm/ai_voice_keys/:provider
+      - POST /api/v1/accounts/:account_id/crm/ai_voice_keys
+      - POST /api/v1/accounts/:account_id/crm/ai_voice_keys/:id/test_connection
+      - PATCH /api/v1/accounts/:account_id/crm/ai_voice_keys/:id
+      - DELETE /api/v1/accounts/:account_id/crm/ai_voice_keys/:id
       - POST /api/v1/accounts/:account_id/crm/lead_sources/:id/regenerate_token
       - GET /api/v1/accounts/:account_id/twilio_voice_calls/token
       - PUT /api/v1/accounts/:account_id/inboxes/:id/whatsapp_business_management_token

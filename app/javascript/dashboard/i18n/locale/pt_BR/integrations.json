@@ -759,7 +759,10 @@
         "NO_HINT_REFUSED": "Configurado, mas recusado pelo serviço",
         "LOGIN_CONFIGURED": "Conectado",
         "LOGIN_OFF": "Conectado, mas desligado",
-        "LOGIN_REFUSED": "Conectado, mas o acesso foi recusado"
+        "LOGIN_REFUSED": "Conectado, mas o acesso foi recusado",
+        "SEVERAL_CONFIGURED": "{count} keys salvas",
+        "SEVERAL_OFF": "{count} keys salvas, todas desligadas",
+        "SEVERAL_REFUSED": "{count} keys salvas, todas recusadas pelo serviço"
       },
       "INBOX_NOTE": "As credenciais de cada caixa de entrada (token do WhatsApp, Twilio, App ID e segredo do app da Meta, e-mail) continuam na própria caixa, em",
       "INBOX_LINK": "Configurações › Caixas de entrada",
@@ -767,8 +770,8 @@
         "AI": {
           "TITLE": "IA",
           "CARD": "API key do {provider} para os agentes de IA e as funções de IA da conta.",
-          "PAGE": "A API key do {provider} desta conta. Fica guardada criptografada e só aparece o final.",
-          "REST": "O provedor e o modelo de cada agente, e a IA da Equipe de IA, ficam em",
+          "PAGE": "As API keys do {provider} desta conta, uma ou várias. Ficam guardadas criptografadas e só aparece o final.",
+          "REST": "A IA principal, as reservas e os padrões dos agentes ficam em",
           "REST_LINK": "Configurações da IA"
         },
         "VOICE": {
@@ -802,7 +805,7 @@
       "SERVICES": {
         "OPENROUTER": {
           "CARD": "Uma key para centenas de modelos de IA, leitura de imagens, transcrição de áudios, vozes ElevenLabs e criação de imagens e vídeos.",
-          "PAGE": "A key da OpenRouter desta conta, usada em todo lugar: agentes de IA, Equipe de IA, funções de IA, imagens, áudios e vozes. Fica guardada criptografada e só aparece o final."
+          "PAGE": "As keys da OpenRouter desta conta, usadas em todo lugar: agentes de IA, Equipe de IA, funções de IA, imagens, áudios e vozes. Ficam guardadas criptografadas e só aparece o final."
         }
       }
     }

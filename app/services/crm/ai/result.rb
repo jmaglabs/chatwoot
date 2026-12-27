@@ -49,10 +49,10 @@ class Crm::Ai::Result
     @refused
   end
 
-  # A reading of many conversations ends here: every other call would end the same way. An
-  # account with another provider goes on, for the AI agents that use that one.
+  # A reading of many conversations ends here: every other call would end the same way. It goes
+  # on while an AI in use in the account has a key that was not refused.
   def stops_reading?(account)
-    account_blocked? || (refused? && Crm::Ai::AccountProvider.ready_providers(account).size < 2)
+    account_blocked? || (refused? && !Crm::Ai::Readiness.new(account).any_working?)
   end
 
   # Why there is no answer, or nil.

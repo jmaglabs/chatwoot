@@ -17,12 +17,15 @@
 # characters ever come back.
 #
 # The OpenRouter key is also the AI provider key of OpenRouter (Crm::Ai::AccountProvider.key_for):
-# chat, photos and audios. Turned off, none of it runs.
+# chat, photos and audios. Turned off, none of it runs. Of OpenRouter, and only of it, an account
+# can have several (CrmAiAccountKey).
 class CrmAiVoiceKey < ApplicationRecord
+  include CrmAiAccountKey
+
   MIN_API_KEY_LENGTH = 8
   MAX_API_KEY_LENGTH = 500
   HINT_LENGTH = 4
-  AUDITED_ATTRIBUTES = %w[provider api_key_hint api_key_updated_at enabled].freeze
+  AUDITED_ATTRIBUTES = %w[provider name api_key_hint api_key_updated_at enabled].freeze
 
   belongs_to :account
 
@@ -31,7 +34,7 @@ class CrmAiVoiceKey < ApplicationRecord
   audited associated_with: :account, only: AUDITED_ATTRIBUTES.map(&:to_sym), on: %i[create update destroy]
 
   validates :provider, inclusion: { in: Crm::Ai::Voice::KEY_PROVIDERS, message: ->(*) { CrmAiSetting.error_text(:voice_provider_invalid) } },
-                       uniqueness: { scope: :account_id }
+                       uniqueness: { scope: :account_id, unless: :openrouter?, message: ->(*) { CrmAiSetting.error_text(:voice_key_exists) } }
   validates :api_key, presence: { message: ->(*) { CrmAiSetting.error_text(:api_key_blank) } }
   validates :api_key, length: { in: MIN_API_KEY_LENGTH..MAX_API_KEY_LENGTH, message: ->(*) { CrmAiSetting.error_text(:web_search_api_key_invalid) } },
                       format: { without: /\s/, message: ->(*) { CrmAiSetting.error_text(:web_search_api_key_invalid) } }, allow_blank: true
@@ -42,16 +45,16 @@ class CrmAiVoiceKey < ApplicationRecord
 
   scope :usable, -> { where(enabled: true) }
 
-  def self.for(account, provider)
-    find_by(account_id: account.id, provider: provider) if provider.present?
-  end
-
   # Same shape as CrmAiProviderKey: OpenRouter always goes to its own address.
   def api_base_url
     nil
   end
 
   private
+
+  def openrouter?
+    provider == Crm::Ai::AccountProvider::OPENROUTER
+  end
 
   def normalize
     self.provider = provider.to_s.strip.downcase.presence

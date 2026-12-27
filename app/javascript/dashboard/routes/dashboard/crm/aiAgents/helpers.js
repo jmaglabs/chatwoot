@@ -1,4 +1,9 @@
-import { providerReady } from '../../settings/crmAi/helpers';
+import {
+  ACCOUNT_AI,
+  choiceProviders,
+  providerReady,
+  resolvedChoice,
+} from '../../settings/crmAi/helpers';
 
 export const ROUTES = {
   INDEX: 'crm_ai_agents_index',
@@ -337,17 +342,19 @@ export const buildConfig = form => ({
   ...mediaChoice(form),
 });
 
+const providersWithKey = data =>
+  (choiceProviders(data) || []).filter(providerReady).map(item => item.id);
+
 // A new agent starts with the provider and model the account chose as
-// default, when that key is still there.
+// default, when that key is still there; without a default, with the main AI.
 export const withAgentDefaults = (form, aiSettings) => {
   const settings = aiSettings?.settings;
-  const provider = settings?.default_agent_provider;
-  if (form.provider || !provider || !settings.default_agent_model) return form;
-  const hasKey = (aiSettings.provider_status?.providers || []).some(
-    item => item.id === provider && providerReady(item)
-  );
-  if (!hasKey) return form;
-  return { ...form, provider, model: settings.default_agent_model };
+  if (form.provider || !settings) return form;
+  const provider = settings.default_agent_provider || ACCOUNT_AI;
+  const model = settings.default_agent_model || '';
+  const isReady = providersWithKey(aiSettings).includes(provider);
+  if (!isReady || (!model && provider !== ACCOUNT_AI)) return form;
+  return { ...form, provider, model };
 };
 
 // Whether the agent searches the web with this choice, and why it cannot.
@@ -378,11 +385,6 @@ export const validReplyLimit = value => {
   );
 };
 
-const providersWithKey = data =>
-  (data?.provider_status?.providers || [])
-    .filter(providerReady)
-    .map(item => item.id);
-
 // What is missing in the provider and model of an agent: 'NO_KEY', 'PROVIDER',
 // 'MODEL' or null. Both are required, but an agent whose key was removed can
 // still save its other fields while that choice stays as it was.
@@ -393,6 +395,7 @@ export const providerChoiceProblem = (form, saved, data) => {
   if (unchanged && !ready.includes(form.provider)) return null;
   if (data && !ready.length) return 'NO_KEY';
   if (!form.provider) return 'PROVIDER';
+  if (form.provider === ACCOUNT_AI) return null;
   return (form.model || '').trim() ? null : 'MODEL';
 };
 
@@ -401,9 +404,10 @@ export const providerChoiceProblem = (form, saved, data) => {
 // the list of OpenRouter models (openrouterModels.js), for a provider with a
 // catalog; a model out of the list is not refused (unknown).
 export const refusedMedia = (form, providers, catalogModels = []) => {
-  const provider = (providers || []).find(item => item.id === form.provider);
+  const choice = resolvedChoice(form, providers);
+  const provider = (providers || []).find(item => item.id === choice.provider);
   if (!provider) return [];
-  const model = (form.model || '').trim();
+  const model = (choice.model || '').trim();
   const isListed = list => (list || []).includes(model);
   const listed = provider.catalog
     ? (catalogModels || []).find(item => item.id === model)

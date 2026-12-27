@@ -8,11 +8,17 @@ class Mcp::AiAgents::Options
   end
 
   def to_h
-    { providers: providers, capabilities: capabilities, inboxes: inboxes, routers: routers, teams: teams,
+    { account_ai: account_ai, providers: providers, capabilities: capabilities, inboxes: inboxes, routers: routers, teams: teams,
       people: people, limits: limits }
   end
 
   private
+
+  # The main AI (provider: account) and the reserves that answer when an AI fails, in order.
+  def account_ai
+    chain = Crm::Ai::AccountChain.new(@account).providers.map { |item| { provider: item.provider, model: item.model } }
+    { ready: chain.any?, main: chain.first, reserves: chain.drop(1) }
+  end
 
   def providers
     ready = Crm::Ai::AccountProvider.ready_providers(@account)

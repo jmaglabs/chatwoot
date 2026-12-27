@@ -100,7 +100,7 @@
     },
     "PROVIDER": {
       "TITLE": "API keys dos provedores",
-      "DESCRIPTION": "As keys ficam guardadas em Integrações. Aqui só aparece quais provedores têm key. Só os provedores com key aparecem nos agentes de IA, e cada agente escolhe o seu. O custo é cobrado direto na sua conta do provedor.",
+      "DESCRIPTION": "As keys ficam guardadas em Integrações, uma ou várias por provedor. Aqui só aparece quais provedores têm key. O custo é cobrado direto na sua conta do provedor.",
       "NOT_READY": "Cadastre em Integrações a key de um provedor para usar a IA. Até lá nenhuma chamada de IA é feita.",
       "ENCRYPTION_MISSING": "Este servidor ainda não consegue guardar API keys: falta configurar a criptografia (variáveis ACTIVE_RECORD_ENCRYPTION). Fale com quem cuida do servidor.",
       "WITHOUT_KEY_USED": "Sem key. A IA está parada para: {names}.",
@@ -113,7 +113,7 @@
       "SAVED_KEY_DATE": "Salva em {date}",
       "ADDRESS": "Endereço: {url}",
       "USED_BY": "Em uso por: {names}",
-      "NOT_USED": "Nenhum agente usa esta key ainda.",
+      "NOT_USED": "Ninguém usa esta key ainda.",
       "REPLACE": "Trocar",
       "TEST": "Testar conexão",
       "TEST_OK": "Conexão funcionando.",
@@ -121,7 +121,7 @@
       "TEST_ERROR": "Não foi possível testar agora.",
       "REMOVE": "Remover",
       "CONFIRM_REMOVE": "Remover a key do provedor {provider}?",
-      "CONFIRM_REMOVE_USED": "Remover a key do provedor {provider}? Param de usar IA até você cadastrar outra key dele: {names}. Nada muda sozinho para outro provedor.",
+      "CONFIRM_REMOVE_USED": "Remover a key do provedor {provider}? Param de usar IA até você cadastrar outra key dele: {names}.",
       "CONFIRM_REMOVE_YES": "Remover key",
       "CANCEL": "Cancelar",
       "REMOVED": "API key removida.",
@@ -133,6 +133,49 @@
       "NEED_KEY": "Cole a API key.",
       "SAVE": "Salvar key",
       "SAVED": "Key salva."
+    },
+    "KEYS": {
+      "NAME": "Nome da key (opcional)",
+      "NAME_PLACEHOLDER": "Ex.: Conta da empresa",
+      "NAME_HELP": "Ajuda a reconhecer a key na hora de escolher a principal e as reservas.",
+      "ANOTHER": "Outra key: {provider}",
+      "ADD_ANOTHER": "Cadastrar outra key",
+      "ADD_ANOTHER_HELP": "Depois de salvar, escolha a principal e a ordem das reservas em Configurações da IA.",
+      "MAIN": "IA principal da conta",
+      "MAIN_OF": "IA principal da conta ({names})",
+      "RESERVE": "reserva {position}",
+      "REFUSED": "Recusada pelo provedor em {date}: {reason}. Enquanto falhar, a próxima IA da lista responde no lugar, se houver.",
+      "WITHOUT_KEY_MAIN": "Sem key. Enquanto isso, usam a IA principal da conta: {names}.",
+      "CONFIRM_REMOVE_COVERED": "Remover esta key do provedor {provider}? Ela está em uso por: {names}. Quem usa passa para a próxima key da conta.",
+      "LEAVES_LIST": "Ela também sai da lista da IA principal e das reservas.",
+      "OFF": "Desligada: esta key não é usada até você ligar de novo."
+    },
+    "CHAIN": {
+      "TITLE": "IA principal e reservas",
+      "DESCRIPTION": "A principal responde por todos os agentes que usam a IA da conta. Se ela falhar (key recusada, sem crédito ou fora do ar), a reserva 1 assume na mesma hora, depois a 2, e assim por diante. As reservas também cobrem quem tem uma IA própria.",
+      "MAIN": "Principal",
+      "RESERVE": "Reserva {position}",
+      "KEY": "Key",
+      "KEY_PLACEHOLDER": "Escolha a key",
+      "KEY_OFF": "{key} (desligada)",
+      "NO_KEY": "Cadastre em Integrações a key de um provedor para escolher a IA principal.",
+      "EMPTY": "Nenhuma IA principal escolhida. Cada agente usa o provedor dele, sem reserva.",
+      "ADD_MAIN": "Escolher a principal",
+      "ADD_RESERVE": "Adicionar reserva",
+      "UP": "Subir",
+      "DOWN": "Descer",
+      "REMOVE": "Tirar da lista",
+      "INCOMPLETE": "Escolha a key e o modelo de cada item da lista.",
+      "SAVE": "Salvar",
+      "SAVED": "IA principal e reservas salvas.",
+      "STOPPED": "Sem IA principal, estes agentes estão parados: {names}.",
+      "FOLLOWERS": "Usam a IA principal: {names}.",
+      "NO_FOLLOWERS": "Nenhum agente usa a IA principal ainda.",
+      "OTHERS": "Têm uma IA própria: {names}.",
+      "SWITCH": "Usar a principal em todos",
+      "CONFIRM_SWITCH": "Todos os agentes, os roteadores e a IA da Equipe de IA passam a usar a IA principal da conta no lugar da que têm hoje. As instruções não mudam. Dá para escolher outra IA em um agente depois.",
+      "CONFIRM_SWITCH_YES": "Usar em todos",
+      "SWITCHED": "Todos os agentes usam a IA principal da conta."
     },
     "CHOICE": {
       "PROVIDER": "Provedor",
@@ -156,11 +199,13 @@
         "NO_TOOLS": "sem ferramentas",
         "NO_MATCH": "Nenhum modelo encontrado. Tente outra busca.",
         "MORE": "Mostrando {shown} de {total} modelos. Refine a busca para ver outros."
-      }
+      },
+      "ACCOUNT": "IA principal da conta",
+      "ACCOUNT_HELP": "Hoje: {ai}. Muda junto com a lista de Configurações da IA."
     },
     "AGENTLESS": {
       "TITLE": "IA da Equipe de IA e das funções sem agente",
-      "DESCRIPTION": "Provedor e modelo usados pelos agentes da Equipe de IA e pelas funções que rodam sem agente de IA: sugestão de resposta, resumo e melhoria de texto, etiqueta e prioridade, leitura de respostas dos follow-ups, autoaprendizado e resposta de FAQ. Onde há um agente de IA, vale o provedor dele: os agentes de IA nunca usam esta escolha.",
+      "DESCRIPTION": "Provedor e modelo usados pelos agentes da Equipe de IA e pelas funções que rodam sem agente de IA: sugestão de resposta, resumo e melhoria de texto, etiqueta e prioridade, leitura de respostas dos follow-ups, autoaprendizado e resposta de FAQ. Onde há um agente de IA, vale a IA dele.",
       "OFF_OPTION": "Nenhum provedor",
       "OFF": "Nenhum provedor escolhido: as funções sem agente só rodam onde há um agente de IA, e a Equipe de IA usa o provedor do primeiro agente de IA que tem key.",
       "WITHOUT_KEY": "Provedor sem key: as funções sem agente estão paradas, e a Equipe de IA usa o provedor do primeiro agente de IA que tem key. Cadastre a key do provedor {provider} ou escolha outro.",
@@ -170,7 +215,7 @@
     },
     "SETTINGS_PAGE": {
       "TITLE": "Configurações da IA",
-      "DESCRIPTION": "As regras gerais de IA desta conta, separadas em abas. Cada agente de IA escolhe o provedor e o modelo dele entre as keys guardadas em Integrações. Sem nenhuma key, a IA fica desligada.",
+      "DESCRIPTION": "As regras gerais de IA desta conta, separadas em abas. Aqui você escolhe a IA principal e as reservas entre as keys guardadas em Integrações. Cada agente usa a principal ou uma IA própria. Sem nenhuma key, a IA fica desligada.",
       "COSTS": "O limite mensal (opcional) e os custos ficam em",
       "COSTS_LINK": "Agente de IA › Custos e uso",
       "SIDEBAR": "Configurações da IA",
@@ -308,7 +353,7 @@
       "MEDIA_OF": "{name} (imagens e vídeos)",
       "OFF": "Desligada: nada usa a OpenRouter (agentes, funções de IA, áudios e vozes) até você ligar de novo.",
       "CONFIRM_REMOVE": "Remover a key da OpenRouter? Tudo que usa a OpenRouter para até você cadastrar a key de novo.",
-      "CONFIRM_REMOVE_USED": "Remover a key da OpenRouter? Param de usar a OpenRouter até você cadastrar a key de novo: {names}. Nada muda sozinho para outro provedor."
+      "CONFIRM_REMOVE_USED": "Remover a key da OpenRouter? Param de usar a OpenRouter até você cadastrar a key de novo: {names}."
     }
   }
 }

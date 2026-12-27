@@ -11,7 +11,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
-import { providerName } from '../../../settings/crmAi/helpers';
+import { choiceName } from '../../../settings/crmAi/helpers';
 import { MCP_ROUTE, ROUTES, apiErrorMessage, channelName } from '../helpers';
 
 // Internal AI agents. The routers that choose between them, the knowledge base
@@ -111,7 +111,7 @@ const draftLabel = agent =>
     : t('CRM_AI_AGENTS.STATUS.DRAFT');
 
 const modelText = agent =>
-  [providerName(agent.provider), agent.model].filter(Boolean).join(' · ') ||
+  [choiceName(t, agent.provider), agent.model].filter(Boolean).join(' · ') ||
   t('CRM_AI_AGENTS.LIST.NO_MODEL');
 
 onMounted(load);
