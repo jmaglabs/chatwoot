@@ -962,7 +962,9 @@ async function assignPriority(priority, conversationId = null) {
     });
     useAlert(
       t('CONVERSATION.PRIORITY.CHANGE_PRIORITY.SUCCESSFUL', {
-        priority,
+        priority: t(
+          `CONVERSATION.PRIORITY.OPTIONS.${(priority || 'none').toUpperCase()}`
+        ),
         conversationId,
       })
     );

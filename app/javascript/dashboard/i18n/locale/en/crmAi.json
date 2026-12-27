@@ -173,7 +173,7 @@
       "NO_FOLLOWERS": "No agent uses the main AI yet.",
       "OTHERS": "With an AI of their own: {names}.",
       "SWITCH": "Use the main AI in all",
-      "CONFIRM_SWITCH": "Every agent, the routers and the AI of the AI team start using the main AI of the account instead of the one they have today. Their instructions do not change. You can choose another AI for an agent later.",
+      "CONFIRM_SWITCH": "Every agent, the routers and the AI of the AI team start using the main AI of the account instead of the one they have today. New agents start with it too. Their instructions do not change. You can choose another AI for an agent later.",
       "CONFIRM_SWITCH_YES": "Use in all",
       "SWITCHED": "Every agent uses the main AI of the account."
     },

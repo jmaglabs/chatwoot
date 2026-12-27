@@ -173,7 +173,7 @@
       "NO_FOLLOWERS": "Nenhum agente usa a IA principal ainda.",
       "OTHERS": "Têm uma IA própria: {names}.",
       "SWITCH": "Usar a principal em todos",
-      "CONFIRM_SWITCH": "Todos os agentes, os roteadores e a IA da Equipe de IA passam a usar a IA principal da conta no lugar da que têm hoje. As instruções não mudam. Dá para escolher outra IA em um agente depois.",
+      "CONFIRM_SWITCH": "Todos os agentes, os roteadores e a IA da Equipe de IA passam a usar a IA principal da conta no lugar da que têm hoje. Os agentes novos também começam com ela. As instruções não mudam. Dá para escolher outra IA em um agente depois.",
       "CONFIRM_SWITCH_YES": "Usar em todos",
       "SWITCHED": "Todos os agentes usam a IA principal da conta."
     },
