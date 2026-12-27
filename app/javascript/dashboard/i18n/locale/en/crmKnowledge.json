@@ -179,6 +179,7 @@
     "CURATOR_ON": "Curator on",
     "CURATOR_OFF": "Curator off",
     "CURATOR_LINK": "Controlled by the Curator agent",
+    "ARTICLE_BADGE": "Article",
     "REPLY_BADGE": "Canned response",
     "REPLY_CODE_LABEL": "Shortcut (without the /)",
     "REPLY_LABEL": "Text of the canned response",
