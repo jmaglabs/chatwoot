@@ -12,7 +12,7 @@ RSpec.describe TwilioVoice::Ai::Setup do
   before do
     create(:crm_ai_setting, :active, account: account)
     CrmAiAgentInbox.create!(crm_ai_agent: agent, inbox: channel.inbox)
-    allow(Crm::Ai::AccountProvider).to receive(:key_for).with(account, 'openai').and_return(key)
+    allow(Crm::Ai::AccountProvider).to receive(:key_for).with(account, 'openai', any_args).and_return(key)
   end
 
   it 'answers with the agent linked to the inbox when everything is on' do
