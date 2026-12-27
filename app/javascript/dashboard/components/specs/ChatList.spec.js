@@ -13,13 +13,18 @@ import ConversationList from '../ConversationList.vue';
 
 const mockPush = vi.hoisted(() => vi.fn());
 const mockSettings = vi.hoisted(() => ({ value: {} }));
+const mockQuery = vi.hoisted(() => ({ value: {} }));
 vi.mock('dashboard/composables', async importOriginal => ({
   ...(await importOriginal()),
   useAlert: vi.fn(),
 }));
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
-  useRoute: () => ({ name: 'home', params: { accountId: 1 }, query: {} }),
+  useRoute: () => ({
+    name: 'home',
+    params: { accountId: 1 },
+    query: mockQuery.value,
+  }),
   useRouter: () => ({ push: mockPush, replace: vi.fn() }),
 }));
 vi.mock('dashboard/composables/useUISettings', () => ({
@@ -171,19 +176,98 @@ describe('ChatList and the F6 key', () => {
 });
 
 describe('ChatList under "Conversa nova nasce pendente"', () => {
-  const statusAskedWith = async settings => {
-    const { store } = await mountList([], {}, settings);
-    const [, status] = store.dispatch.mock.calls.find(
-      ([action]) => action === 'setChatStatusFilter'
-    );
-    return status;
+  const ON = { new_conversations_pending: true };
+  const lastStatusOf = store =>
+    store.dispatch.mock.calls
+      .filter(([action]) => action === 'setChatStatusFilter')
+      .at(-1)[1];
+  const statusAskedWith = async (settings, props = {}) => {
+    const { store } = await mountList([], props, settings);
+    return lastStatusOf(store);
   };
 
-  it('starts with the open and the pending ones, so the new ones are in sight', async () => {
-    expect(await statusAskedWith({ new_conversations_pending: true })).toBe(
-      'active'
-    );
+  afterEach(() => {
+    mockSettings.value = {};
+    mockQuery.value = {};
+  });
+
+  it('starts with every status, so the new ones are in sight', async () => {
+    expect(await statusAskedWith(ON)).toBe('all');
     expect(await statusAskedWith({})).toBe('open');
+  });
+
+  it.each([
+    ['active', 'all'],
+    ['open', 'all'],
+    ['resolved', 'resolved'],
+    ['pending', 'pending'],
+    ['snoozed', 'snoozed'],
+    ['all', 'all'],
+  ])('starts with the saved %s as %s', async (status, expected) => {
+    mockSettings.value = { conversations_filter_by: { status } };
+    expect(await statusAskedWith(ON)).toBe(expected);
+  });
+
+  it.each(['waiting', 'whatsapp_window', 'groups', 'unattended'])(
+    'keeps the open and the pending ones in "%s", the ones its number counts',
+    async conversationType => {
+      expect(await statusAskedWith(ON, { conversationType })).toBe('active');
+      expect(await statusAskedWith({}, { conversationType })).toBe('open');
+    }
+  );
+
+  it('keeps them in the list of the card "Atribuídas a mim", with the badge of each one', async () => {
+    mockQuery.value = { summary: 'mine' };
+    const { wrapper, store } = await mountList([], {}, ON);
+
+    expect(lastStatusOf(store)).toBe('active');
+    expect(wrapper.findComponent(ConversationList).props('showStatus')).toBe(
+      true
+    );
+  });
+
+  it.each([undefined, 'resolved'])(
+    'keeps them from one card to another, with %s saved',
+    async status => {
+      mockSettings.value = { conversations_filter_by: { status } };
+      const { wrapper, store } = await mountList(
+        [],
+        { conversationType: 'waiting' },
+        ON
+      );
+      // eslint-disable-next-line no-restricted-syntax
+      for (const conversationType of [
+        'groups',
+        'whatsapp_window',
+        'waiting',
+        'whatsapp_window',
+        'groups',
+        'waiting',
+      ]) {
+        // eslint-disable-next-line no-await-in-loop
+        await wrapper.setProps({ conversationType });
+        expect(lastStatusOf(store)).toBe('active');
+      }
+
+      await wrapper.setProps({ conversationType: '' });
+      expect(lastStatusOf(store)).toBe(status || 'all');
+    }
+  );
+
+  it('leaves the statuses of a card behind when another list opens', async () => {
+    mockQuery.value = { summary: 'mine' };
+    const { wrapper, store } = await mountList([], {}, ON);
+    await wrapper.setProps({ label: 'vip' });
+    expect(lastStatusOf(store)).toBe('all');
+
+    await wrapper.setProps({ label: '', conversationType: 'unattended' });
+    expect(lastStatusOf(store)).toBe('active');
+
+    await wrapper.setProps({ conversationType: 'waiting' });
+    expect(lastStatusOf(store)).toBe('active');
+
+    await wrapper.setProps({ conversationType: '' });
+    expect(lastStatusOf(store)).toBe('all');
   });
 });
 

@@ -2,9 +2,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store';
-import { usePendingRule } from 'dashboard/composables/usePendingRule';
 import { usePolicy } from 'dashboard/composables/usePolicy';
-import { ACTIVE_STATUS_FILTER } from 'dashboard/helper/pendingRule';
 import { emitter } from 'shared/helpers/mitt';
 import wootConstants from 'dashboard/constants/globals';
 import { ASSIGNEE_TYPE_TAB_PERMISSIONS } from 'dashboard/constants/permissions';
@@ -24,7 +22,6 @@ const FOLDER_ROUTES = ['folder_conversations', 'conversations_through_folders'];
 const ICON_TAB = 'i-lucide-layout-list';
 const ICON_SORT = 'i-lucide-arrow-up-down';
 const STATUS_ICONS = {
-  [ACTIVE_STATUS_FILTER]: 'i-lucide-circle-dot',
   open: 'i-lucide-circle',
   pending: 'i-lucide-clock',
   snoozed: ICON_SNOOZE,
@@ -36,7 +33,6 @@ export function useListCommands() {
   const { t } = useI18n();
   const route = useRoute();
   const { checkPermissions } = usePolicy();
-  const { isPendingRuleActive } = usePendingRule();
 
   const listFilters = useMapGetter('getChatListFilters');
   const status = useMapGetter('getChatStatusFilter');
@@ -89,10 +85,7 @@ export function useListCommands() {
       title: t('COMMAND_BAR.COMMANDS.FILTER_BY_STATUS'),
       section: section(),
       icon: 'i-lucide-filter',
-      children: [
-        ...(isPendingRuleActive.value ? [ACTIVE_STATUS_FILTER] : []),
-        ...Object.values(wootConstants.STATUS_TYPE),
-      ]
+      children: Object.values(wootConstants.STATUS_TYPE)
         .filter(key => key !== status.value)
         .map(key =>
           option(
