@@ -144,6 +144,37 @@ RSpec.describe CrmFollowupFlow do
     end
   end
 
+  describe 'using a stage that no longer exists' do
+    let(:gone) { { 'funnel_id' => 0, 'stage_id' => 0 } }
+    let(:steps) { [{ 'id' => 'a1', 'type' => 'action', 'kind' => 'move_stage' }.merge(gone)] }
+    let(:flow) { create(:crm_followup_flow, :active, account: account) }
+
+    before { flow.update_columns(steps: steps, trigger_type: 'stage_entered', trigger_config: gone) } # rubocop:disable Rails/SkipsModelValidations
+
+    it 'is turned off, with its runs cancelled' do
+      run = create(:crm_followup_run, flow: flow, status: :waiting, wake_at: 1.hour.from_now)
+
+      expect(flow.update(active: false)).to be(true)
+      expect(flow.reload).to have_attributes(active: false, activated_at: nil, steps: steps)
+      expect(run.reload).to have_attributes(status: 'cancelled', end_reason: 'flow_deactivated')
+    end
+
+    it 'is turned off even with an old "open a case" step' do
+      legacy = steps + [{ 'id' => 'a2', 'type' => 'action', 'kind' => 'open_case', 'title' => 'Ligar' }]
+      flow.update_columns(steps: legacy) # rubocop:disable Rails/SkipsModelValidations
+
+      expect(flow.reload.update(active: false)).to be(true)
+    end
+
+    it 'cannot be changed or turned on again without a fix' do
+      expect(flow.update(active: false, description: 'Outra')).to be(false)
+      flow.reload.update!(active: false)
+
+      expect(flow.update(active: true)).to be(false)
+      expect(flow.errors.attribute_names).to include(:steps, :trigger_config)
+    end
+  end
+
   describe 'activation time' do
     let(:flow) { create(:crm_followup_flow) }
 

@@ -39,8 +39,8 @@ class CrmFollowupFlow < ApplicationRecord
   validates :description, length: { maximum: DESCRIPTION_MAX,
                                     message: ->(*) { I18n.t('crm_followups.errors.description_too_long', max: DESCRIPTION_MAX) } }
   validates :trigger_type, inclusion: { in: TRIGGER_TYPES, message: ->(*) { I18n.t('crm_followups.errors.trigger_invalid') } }
-  validate :validate_trigger_config
-  validate :validate_steps
+  validate :validate_trigger_config, unless: :only_switching_off?
+  validate :validate_steps, unless: :only_switching_off?
   validate :steps_present_when_active
 
   before_validation :normalize
@@ -128,7 +128,13 @@ class CrmFollowupFlow < ApplicationRecord
     self.name = name.squish if name.present?
     self.trigger_config = {} unless trigger_config.is_a?(Hash)
     convert_steps
-    upgrade_legacy_actions
+    upgrade_legacy_actions unless only_switching_off?
+  end
+
+  # A flow sends messages on its own, so it can always be turned off, also when
+  # a stage, agent or inbox it uses no longer exists.
+  def only_switching_off?
+    persisted? && active_in_database && changed == ['active']
   end
 
   def track_activation
