@@ -4,7 +4,7 @@ RSpec.describe Crm::AiAgents::Responder do
   include ActiveJob::TestHelper
 
   let(:account) { create(:account) }
-  let(:inbox) { create(:inbox, account: account, ai_reply_limit: 3) }
+  let(:inbox) { create(:inbox, account: account) }
   let(:human) { create(:user, account: account, role: :agent) }
   let(:team) { create(:team, account: account) }
   let!(:agent) do
@@ -307,44 +307,6 @@ RSpec.describe Crm::AiAgents::Responder do
     respond(customer_says('Oi?'))
     expect(CrmAiHandoff.where(reason: 'ai_unavailable').count).to eq(2)
     expect(bot_replies).to be_empty
-  end
-
-  it 'hands off without calling the AI when the reply limit is reached' do
-    allow(client).to receive(:chat).and_return(success('Ok.'))
-    3.times { |index| respond(customer_says("Pergunta #{index}")) }
-    expect(bot_replies.count).to eq(3)
-
-    respond(customer_says('Mais uma'))
-
-    expect(client).to have_received(:chat).exactly(3).times
-    expect(CrmAiHandoff.last).to have_attributes(reason: 'reply_limit', status: 'open')
-  end
-
-  it 'counts the whole conversation, also after it goes to another agent' do
-    specialist = create(:crm_ai_agent, account: account, name: 'Caixa')
-    specialist.crm_ai_agent_inboxes.create!(inbox: inbox)
-    allow(client).to receive(:chat).and_return(success('Ok.'))
-    2.times { |index| respond(customer_says("Pergunta #{index}")) }
-    CrmAiConversationAgent.assign!(conversation, specialist)
-    respond(customer_says('Boleto'))
-
-    respond(customer_says('Mais uma'))
-
-    expect(client).to have_received(:chat).exactly(3).times
-    expect(CrmAiHandoff.last).to have_attributes(reason: 'reply_limit', crm_ai_agent_id: specialist.id)
-  end
-
-  it 'counts the limit again after the conversation is given back to the AI' do
-    allow(client).to receive(:chat).and_return(success('Ok.'))
-    3.times { |index| respond(customer_says("Pergunta #{index}")) }
-    respond(customer_says('Mais uma'))
-    travel 1.second
-    CrmAiHandoff.last.release!
-    travel 1.second
-
-    respond(customer_says('Voltei'))
-
-    expect(bot_replies.count).to eq(4)
   end
 
   it 'sends the reply through Crm::Outbound, so a closed sending window holds it' do

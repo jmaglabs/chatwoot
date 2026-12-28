@@ -40,15 +40,6 @@ class Crm::AiAgents::TurnGuard
     CrmAiAgent.for_conversation(@conversation) ? 'agent_changed' : 'ai_turned_off'
   end
 
-  # AI answers (sent or queued, one per customer message) since the
-  # conversation was last given back to the AI, whichever agents gave them.
-  def reply_limit_reached?
-    scope = Crm::AiAgents.outbound_rows(@conversation).counting
-    released_at = CrmAiHandoff.where(conversation_id: @conversation.id, status: 'released').maximum(:released_at)
-    scope = scope.where('crm_outbound_messages.created_at > ?', released_at) if released_at
-    scope.distinct.count(:source_id) >= @conversation.inbox.ai_reply_limit
-  end
-
   private
 
   def customer_message?

@@ -1,7 +1,8 @@
 # Passes a conversation from the AI agent to people: records the handoff
 # (which pauses the AI there), assigns the configured team/agent, opens the
 # conversation, adds a private note and queues the optional customer message
-# through Crm::Outbound (AI bubbles still waiting are cancelled first).
+# through Crm::Outbound (AI bubbles still waiting are cancelled first). Spam and
+# other robots get no message at all, and leave no question for the team to answer.
 class Crm::AiAgents::Handoff
   attr_reader :handoff
 
@@ -12,7 +13,7 @@ class Crm::AiAgents::Handoff
     @conversation = conversation
     @reason = reason
     @summary = details[:summary]
-    @pending_question = Crm::AiAgents::PendingQuestion.clean(details[:pending_question])
+    @pending_question = Crm::AiAgents::PendingQuestion.clean(details[:pending_question]) unless silent?
     @customer_message = details[:customer_message]
     @source_message = details[:source_message]
   end
@@ -33,12 +34,16 @@ class Crm::AiAgents::Handoff
 
   private
 
+  def silent?
+    CrmAiHandoff::SILENT_REASONS.include?(@reason)
+  end
+
   def bot
     @agent&.agent_bot
   end
 
   def send_customer_message
-    return if bot.nil? || @source_message.nil?
+    return if silent? || bot.nil? || @source_message.nil?
 
     content = customer_text
     return if content.blank? || Crm::AiAgents.answered?(@conversation, @source_message.id)

@@ -195,6 +195,8 @@
           "CUSTOMER_ASKED": "Customer asked for a person",
           "AI_UNAVAILABLE": "AI unavailable",
           "REPLY_LIMIT": "Reply limit reached",
+          "POSSIBLE_SPAM": "Possible spam",
+          "POSSIBLE_BOT": "Possible robot",
           "AUDIO_UNREAD": "The AI could not hear an audio",
           "PHOTO_UNREAD": "The AI could not see a photo",
           "MANUAL": "A person took over",

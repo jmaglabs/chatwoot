@@ -311,6 +311,7 @@
     "END_REASONS": {
       "customer_replied": "The customer replied",
       "flow_deactivated": "The follow-up was turned off",
+      "unwanted_contact": "The AI suspected spam or another robot",
       "flow_deleted": "The follow-up was deleted",
       "account_mismatch": "The conversation belongs to another account",
       "flow_finished": "All steps done",

@@ -75,7 +75,7 @@ RSpec.describe Reports::AiOverview do
     expect(handoffs[:avg_time_to_attend]).to be_within(5).of(3600)
     expect(handoffs[:by_reason]).to eq('requested_by_ai' => 0, 'customer_asked' => 1, 'ai_unavailable' => 0,
                                        'reply_limit' => 1, 'manual' => 0, 'followup' => 0, 'case_escalated' => 0,
-                                       'audio_unread' => 0, 'photo_unread' => 0, 'tool_failed' => 0)
+                                       'audio_unread' => 0, 'photo_unread' => 0, 'tool_failed' => 0, 'possible_spam' => 0, 'possible_bot' => 0)
   end
 
   it 'lists the actions and each agent with activity, leaving idle agents out' do

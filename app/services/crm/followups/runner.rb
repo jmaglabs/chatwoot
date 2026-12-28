@@ -112,8 +112,11 @@ class Crm::Followups::Runner
     return finish(:cancelled, 'flow_deactivated') && false unless run.flow.active?
     return finish(:failed, 'account_mismatch') && false unless conversation.account_id == run.account_id && run.flow.account_id == run.account_id
 
-    true
+    wanted_contact?
   end
+
+  # A message would only feed the spam or the other robot.
+  def wanted_contact? = !run.unwanted_contact? || (finish(:cancelled, 'unwanted_contact') && false)
 
   def process
     run.status = :running

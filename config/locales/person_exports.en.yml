@@ -199,6 +199,8 @@ en:
       photo_unread: "The AI could not see a photo"
       tool_failed: "An AI tool failed"
       chatbot: "The chatbot passed the conversation on"
+      possible_spam: "Possible spam"
+      possible_bot: "Possible robot"
       case_escalated: "The team passed a case to a person"
       followup: "Follow-up sequence"
       keyword: "Word sent by the person"

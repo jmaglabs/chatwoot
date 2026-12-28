@@ -1,4 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
+import { createI18n } from 'vue-i18n';
+import crmAiAgents from 'dashboard/i18n/locale/en/crmAiAgents.json';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import AiAgentTest from '../components/AiAgentTest.vue';
 
@@ -28,8 +30,8 @@ const answer = (overrides = {}) => ({
   },
 });
 
-const mountTest = (props = {}) =>
-  mount(AiAgentTest, { props: { agentId: 3, config, ...props } });
+const mountTest = (props = {}, global = {}) =>
+  mount(AiAgentTest, { props: { agentId: 3, config, ...props }, global });
 
 const find = (wrapper, id) => wrapper.find(`[data-testid="${id}"]`);
 const entries = wrapper =>
@@ -118,24 +120,27 @@ describe('AI agent test', () => {
     ]);
   });
 
-  it('says which reply limit was used: of the inbox or the default', async () => {
+  it.each([
+    ['possible_spam', 'Reason: Possible spam.'],
+    ['possible_bot', 'Reason: Possible robot.'],
+  ])('shows %s going to the team', async (reason, text) => {
     CrmAiAgentsAPI.test.mockResolvedValueOnce(
-      answer({ reply_limit: { value: 15, inbox_name: 'Site' } })
+      answer({
+        reply: null,
+        handoff: { reason, summary: 'Vende seguidores', message: null },
+      })
     );
-    const wrapper = mountTest();
-    expect(find(wrapper, 'ai-agent-test-limit').exists()).toBe(false);
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'en',
+      messages: { en: crmAiAgents },
+    });
+    const wrapper = mountTest({}, { plugins: [i18n] });
     await say(wrapper, 'Oi');
-    expect(find(wrapper, 'ai-agent-test-limit').text()).toBe(
-      'CRM_AI_AGENTS.TEST.LIMIT_INBOX'
-    );
 
-    CrmAiAgentsAPI.test.mockResolvedValueOnce(
-      answer({ reply_limit: { value: 20, inbox_name: null } })
-    );
-    await say(wrapper, 'E agora?');
-    expect(find(wrapper, 'ai-agent-test-limit').text()).toBe(
-      'CRM_AI_AGENTS.TEST.LIMIT_DEFAULT'
-    );
+    const handoff = find(wrapper, 'ai-agent-test-handoff').text();
+    expect(handoff).toContain(text);
+    expect(handoff).toContain('Vende seguidores');
   });
 
   it('asks once while the answer is on its way', async () => {

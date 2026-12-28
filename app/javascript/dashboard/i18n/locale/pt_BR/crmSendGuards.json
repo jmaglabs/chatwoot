@@ -108,6 +108,7 @@
         "MESSAGE_INVALID": "Não foi possível criar a mensagem.",
         "CONTACT_OPTED_OUT": "O cliente pediu para não receber mensagens automáticas.",
         "MARKETING_OPTED_OUT": "O cliente pediu no WhatsApp para não receber marketing.",
+        "UNWANTED_CONTACT": "A IA desconfiou de spam ou de outro robô.",
         "ACCOUNT_PAUSED": "Os envios automáticos da conta estavam pausados.",
         "HUMAN_TOOK_OVER": "Uma pessoa assumiu a conversa antes do envio.",
         "CONTACT_AI_BLOCKED": "A IA está bloqueada para este contato.",
