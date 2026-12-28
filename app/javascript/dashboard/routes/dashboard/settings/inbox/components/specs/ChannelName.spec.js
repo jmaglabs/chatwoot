@@ -42,6 +42,15 @@ describe('ChannelName', () => {
     expect(text).not.toContain('undefined');
   });
 
+  it('says that the page of Facebook and Messenger are the same connection', () => {
+    expect(mountName({ channelType: 'Channel::FacebookPage' }).text()).toBe(
+      'Facebook e Messenger'
+    );
+    expect(
+      mountName({ channelType: 'Channel::FacebookPage' }, 'en').text()
+    ).toBe('Facebook and Messenger');
+  });
+
   it('keeps the names of the other channels', () => {
     expect(mountName({ channelType: 'Channel::Whatsapp' }).text()).toBe(
       'WhatsApp'

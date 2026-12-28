@@ -48,6 +48,7 @@ import LockToSingleConversationPreview from './components/LockToSingleConversati
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import SpinnerLoader from 'dashboard/components-next/spinner/Spinner.vue';
 import ChannelName from './components/ChannelName.vue';
+import SocialConnection from './components/SocialConnection.vue';
 import {
   getInboxIconByType,
   getInboxIdentifier,
@@ -81,6 +82,7 @@ export default {
     WahaStatusField,
     BotConfiguration,
     ChannelName,
+    SocialConnection,
     CollaboratorsPage,
     ConfigurationPage,
     BandwidthConfiguration,
@@ -1090,6 +1092,13 @@ export default {
           @start="openWhatsAppManualMigrationDialog"
         />
 
+        <SocialConnection
+          v-if="selectedTabKey === 'inbox-settings' && inbox.reads_comments"
+          :key="inbox.id"
+          :inbox="inbox"
+          class="mx-6 mb-6"
+          :class="bannerMaxWidth"
+        />
         <header
           v-if="tabIntro"
           class="mx-6 mb-6 flex flex-col gap-1 min-w-0"

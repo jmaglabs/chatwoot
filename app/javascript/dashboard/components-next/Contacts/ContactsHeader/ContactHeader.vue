@@ -65,10 +65,10 @@ const emit = defineEmits([
           </Input>
         </div>
         <div
-          class="flex flex-wrap items-center justify-between sm:justify-start flex-shrink-0 w-full sm:w-auto gap-x-4 gap-y-3"
+          class="relative sm:static flex flex-wrap items-center justify-between sm:justify-start flex-shrink-0 w-full sm:w-auto gap-x-4 gap-y-3"
         >
           <div class="flex flex-wrap items-center gap-2">
-            <div v-if="!isLabelView" class="relative">
+            <div v-if="!isLabelView" class="sm:relative">
               <Button
                 id="toggleContactsFilterButton"
                 :icon="
