@@ -85,7 +85,7 @@ class Messages::Messenger::MessageBuilder
     message = attachment.message
     result = get_story_object_from_source_id(message.source_id)
 
-    return if result.blank?
+    return mark_story_mention(message) if result.blank?
 
     story_id = result['story']['mention']['id']
     story_sender = result['from']['username']
@@ -93,6 +93,15 @@ class Messages::Messenger::MessageBuilder
     message.content_attributes[:story_id] = story_id
     message.content_attributes[:image_type] = 'story_mention'
     message.content = I18n.t('conversations.messages.instagram_story_content', story_sender: story_sender)
+    message.save!
+  end
+
+  # Instagram did not tell which story it is, but it still is a mention. A
+  # deleted story leaves no attachment to show.
+  def mark_story_mention(message)
+    return if message.attachments.reload.empty?
+
+    message.content_attributes[:image_type] = 'story_mention'
     message.save!
   end
 

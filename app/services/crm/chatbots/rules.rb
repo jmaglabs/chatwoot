@@ -3,7 +3,9 @@ class Crm::Chatbots::Rules
   LABEL = %w[has has_not].freeze
   FIELD = %w[filled empty equals not_equals contains greater less].freeze
   BUSINESS_HOURS = %w[open closed].freeze
-  OPERATORS = { 'label' => LABEL, 'field' => FIELD, 'business_hours' => BUSINESS_HOURS }.freeze
+  INSTAGRAM_FOLLOW = %w[follows not_follows].freeze
+  OPERATORS = { 'label' => LABEL, 'field' => FIELD, 'business_hours' => BUSINESS_HOURS,
+                Crm::Chatbots::InstagramFollow::RULE => INSTAGRAM_FOLLOW }.freeze
   # The operators that compare with nothing.
   WITHOUT_VALUE = %w[filled empty].freeze
 
@@ -16,11 +18,16 @@ class Crm::Chatbots::Rules
     when 'label' then labels.include?(rule['label']) == (rule['operator'] == 'has')
     when 'field' then field_met?(rule['operator'], field_value(rule['field']), rule['value'])
     when 'business_hours' then open_now? == (rule['operator'] == 'open')
+    when 'instagram_follow' then follows? == (rule['operator'] == 'follows')
     else false
     end
   end
 
   private
+
+  def follows?
+    Crm::Chatbots::InstagramFollow.new(@conversation).follows?
+  end
 
   def labels
     @conversation.label_list

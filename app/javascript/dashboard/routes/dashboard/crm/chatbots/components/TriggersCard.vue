@@ -7,7 +7,8 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import { KEYWORD_MATCHES, LIMITS, TRIGGER_TYPES } from '../helpers/constants';
 
-// When the chatbot starts: a keyword, the first contact or any message.
+// When the chatbot starts: a keyword, a story on Instagram, the first contact
+// or any message.
 // Keywords are typed separated by commas.
 const props = defineProps({
   triggers: { type: Array, default: () => [] },

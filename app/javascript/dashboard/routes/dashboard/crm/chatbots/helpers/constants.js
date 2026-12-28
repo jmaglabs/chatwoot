@@ -6,7 +6,13 @@ export const ROUTES = {
 export const CHATBOT_ROUTE_NAMES = Object.values(ROUTES);
 
 // Same lists as Crm::Chatbots::Flow and Crm::Chatbots::Rules.
-export const TRIGGER_TYPES = ['keyword', 'first_contact', 'any_message'];
+export const TRIGGER_TYPES = [
+  'keyword',
+  'story_reply',
+  'story_mention',
+  'first_contact',
+  'any_message',
+];
 export const KEYWORD_MATCHES = ['contains', 'exact', 'starts_with'];
 
 export const BLOCK_TYPES = [
@@ -59,7 +65,12 @@ export const ACTION_MODULES = {
   move_stage: 'funnelsOn',
   start_followup: 'followupsOn',
 };
-export const RULE_TYPES = ['label', 'field', 'business_hours'];
+export const RULE_TYPES = [
+  'label',
+  'field',
+  'business_hours',
+  'instagram_follow',
+];
 export const RULE_OPERATORS = {
   label: ['has', 'has_not'],
   field: [
@@ -72,6 +83,7 @@ export const RULE_OPERATORS = {
     'less',
   ],
   business_hours: ['open', 'closed'],
+  instagram_follow: ['follows', 'not_follows'],
 };
 export const OPERATORS_WITHOUT_VALUE = ['filled', 'empty'];
 export const WAIT_UNITS = ['seconds', 'minutes', 'hours', 'days'];

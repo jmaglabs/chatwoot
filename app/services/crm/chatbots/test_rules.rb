@@ -1,5 +1,5 @@
 # The rules of a condition block in the test of the editor: labels and fields
-# come from the test, and the inbox counts as open.
+# come from the test, the inbox counts as open and the customer as a follower.
 class Crm::Chatbots::TestRules < Crm::Chatbots::Rules
   def initialize(labels:, fields:)
     super(nil)
@@ -16,6 +16,10 @@ class Crm::Chatbots::TestRules < Crm::Chatbots::Rules
   end
 
   def open_now?
+    true
+  end
+
+  def follows?
     true
   end
 end

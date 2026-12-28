@@ -183,6 +183,7 @@ RSpec.describe 'Crm::Outbound with the send stop rules' do # rubocop:disable RSp
       pause!
       CrmContactOptOut.mark!(contact, reason: 'keyword', keyword: 'SAIR')
       create(:inbox_member, user: agent, inbox: conversation.inbox)
+      conversation.update!(assignee: agent)
 
       post "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/messages",
            params: { content: 'Resposta do atendente' }, headers: agent.create_new_auth_token, as: :json

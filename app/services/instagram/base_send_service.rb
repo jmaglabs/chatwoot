@@ -1,6 +1,10 @@
 class Instagram::BaseSendService < Base::SendOnChannelService
   include Facebook::HumanAgentTagHelpers
 
+  # https://developers.facebook.com/docs/messenger-platform/instagram/features/quick-replies
+  MAX_QUICK_REPLIES = 13
+  QUICK_REPLY_TITLE_MAX = 20
+
   pattr_initialize [:message!]
 
   private
@@ -31,12 +35,21 @@ class Instagram::BaseSendService < Base::SendOnChannelService
   def message_params
     params = {
       recipient: { id: contact.get_source_id(inbox.id) },
-      message: {
-        text: message.outgoing_content
-      }
+      message: text_payload
     }
 
     merge_human_agent_tag(params)
+  end
+
+  # The buttons go as JSON: a list of objects gets mixed up in a form.
+  def text_payload
+    options = message.input_select? ? message.content_attributes['items'].to_a.first(MAX_QUICK_REPLIES) : []
+    return { text: message.outgoing_content } if options.empty?
+
+    replies = options.map do |item|
+      { content_type: 'text', title: item['title'].to_s.truncate(QUICK_REPLY_TITLE_MAX), payload: item['title'] }
+    end
+    { text: message.outgoing_content, quick_replies: replies }.to_json
   end
 
   def attachment_message_params(attachment)

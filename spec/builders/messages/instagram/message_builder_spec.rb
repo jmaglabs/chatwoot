@@ -430,6 +430,18 @@ describe Messages::Instagram::MessageBuilder do
       expect(message.content_attributes[:image_type]).to eq('story_mention')
     end
 
+    it 'still knows it is a mention when Instagram does not tell which story' do
+      stub_request(:get, %r{https://graph\.instagram\.com/.*?fields=story,from})
+        .to_return(status: 400, body: { error: { message: 'Unsupported get request', code: 100 } }.to_json,
+                   headers: { 'Content-Type' => 'application/json' })
+
+      messaging = story_mention_params[:entry][0][:messaging][0]
+      create_instagram_contact_for_sender(messaging['sender']['id'], instagram_inbox)
+      described_class.new(messaging, instagram_inbox).perform
+
+      expect(instagram_inbox.messages.first).to have_attributes(content: nil, content_attributes: include('image_type' => 'story_mention'))
+    end
+
     it 'handles deleted stories' do
       # Override the stub for this test to return a 404 error
       stub_request(:get, %r{https://graph\.instagram\.com/.*?fields=story,from})
