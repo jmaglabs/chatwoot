@@ -73,8 +73,8 @@ RSpec.describe 'Social publications API', type: :request do
         call(:get, status: status)
         expect(body['payload'].pluck('id')).to eq(publications.map(&:id))
       end
-      expect(body['meta']).to include('next_page' => nil, 'counts' => { 'scheduled' => 2, 'draft' => 1, 'failed' => 1 },
-                                      'timezone' => 'America/Sao_Paulo')
+      expect(body['meta']).to include('next_page' => nil, 'timezone' => 'America/Sao_Paulo',
+                                      'counts' => { 'scheduled' => 2, 'draft' => 1, 'failed' => 1, 'published' => 1 })
       expect(body['meta']['inboxes'].sole).to include('id' => inbox.id, 'network' => 'instagram', 'username' => 'minhaloja')
     end
 
@@ -108,6 +108,32 @@ RSpec.describe 'Social publications API', type: :request do
       before = load.call
       create_list(:social_publication, 3, account: account, inboxes: [inbox], media: [create(:social_media_file, account: account)])
       expect(load.call).to be <= before
+    end
+  end
+
+  describe 'stories' do
+    let(:params) { { kind: 'story', request_id: SecureRandom.uuid, file_ids: [photo.id], inbox_ids: [inbox.id], send: 'schedule' } }
+
+    it 'schedules a story, apart from the posts, and keeps it in the list after it goes out' do
+      time = 1.day.from_now.strftime('%Y-%m-%dT%H:%M')
+      call(:post, **params, scheduled_at: time, caption: 'ignored', mentions: ['@loja'])
+      expect(body['payload']).to include('kind' => 'story', 'status' => 'scheduled', 'image_format' => 'whole', 'mentions' => ['loja'],
+                                         'caption' => nil, 'story_rule' => nil)
+
+      call(:get, status: 'scheduled')
+      expect(body['payload']).to be_empty
+      SocialPublication.sole.published!
+      call(:get, kind: 'story', status: 'published')
+      expect(body['payload'].size).to eq(1)
+      expect(body['meta']['counts']).to include('scheduled' => 0, 'published' => 1)
+    end
+
+    it 'takes one file, of a length that fits' do
+      call(:post, **params, send: 'now', file_ids: [photo.id, create(:social_media_file, account: account).id])
+      expect(body['error']).to eq(I18n.t('social.stories.errors.one_file'))
+      call(:post, **params, send: 'now', file_ids: [create(:social_media_file, account: account, kind: 'video', duration_ms: 61_000).id])
+      expect(body['error']).to eq(I18n.t('social.stories.errors.video_length'))
+      expect(SocialPublication.count).to eq(0)
     end
   end
 

@@ -1,0 +1,126 @@
+{
+  "SOCIAL_STORIES": {
+    "TITLE": "Stories",
+    "DESCRIPTION": "Publish a story now, schedule it for later or let it go out by itself on the days and at the times you choose.",
+    "NEW": "New story",
+    "NEW_RULE": "New automatic story",
+    "LOAD_ERROR": "The stories could not be loaded. Try again.",
+    "VIEW": {
+      "LABEL": "Which stories to show",
+      "AUTOMATIC": "Automatic",
+      "SCHEDULED": "Scheduled",
+      "DRAFT": "Drafts",
+      "FAILED": "Failed",
+      "PUBLISHED": "Published"
+    },
+    "EMPTY": {
+      "SCHEDULED": "No scheduled story.",
+      "DRAFT": "No story draft.",
+      "FAILED": "No failed story.",
+      "PUBLISHED": "No story published from here yet."
+    },
+    "STATUS": {
+      "SCHEDULED": "Scheduled",
+      "PUBLISHED": "Published"
+    },
+    "STORY": "Story",
+    "ON_ITS_WAY": "Publishing the story. This can take a few minutes.",
+    "PUBLISHED": "The story is live.",
+    "FAILED": "A story failed. See why in Failed.",
+    "MENTIONS_OF": "Mentions {names}",
+    "NETWORKS": "Where to publish",
+    "FORMAT": {
+      "LABEL": "How the photo looks",
+      "WHOLE": "Whole photo",
+      "WHOLE_HINT": "Nothing is cut. What is left of the screen is black.",
+      "FILL": "Full screen",
+      "FILL_HINT": "The photo takes the whole screen and loses the edges that do not fit."
+    },
+    "MENTIONS": {
+      "LABEL": "Mention Instagram profiles",
+      "PLACEHOLDER": "{'@'}profile, {'@'}otherprofile",
+      "HINT": "Optional. Only Instagram mentions them, and the mention is not written on the story."
+    },
+    "PREVIEW": {
+      "TITLE": "Preview",
+      "EMPTY": "Choose a photo or a video to see the preview.",
+      "COLLECTION": "Each time publishes a file of {name}.",
+      "HINT": "The preview is approximate: each network can show it a little differently."
+    },
+    "LEAVE_HINT": "What you changed on this page will be lost.",
+    "COMPOSE": {
+      "TITLE": "New story",
+      "EDIT_TITLE": "Edit story",
+      "DESCRIPTION": "A photo, or a video of 3 to 60 seconds, that stays up for 24 hours.",
+      "LOAD_ERROR": "The story could not be opened. Try again.",
+      "ALREADY_SENT": "This story was already sent and can no longer be changed.",
+      "PUBLISH_TITLE": "Publish this story now?",
+      "DRAFT_SAVED": "Draft saved.",
+      "SCHEDULED": "Story scheduled."
+    },
+    "RULES": {
+      "LOAD_ERROR": "The automatic stories could not be loaded. Try again.",
+      "EMPTY": {
+        "TITLE": "No automatic story yet",
+        "HINT": "Choose a collection of the library, the days and the times. Each time publishes a different file, with no repeats while there is something new.",
+        "SEARCH": "No automatic story on this network."
+      },
+      "EVERY_DAY": "Every day",
+      "FROM_COLLECTION": "{name}: {count} file | {name}: {count} files",
+      "NO_SOURCE": "No file. Edit it and choose what to publish.",
+      "NO_NETWORK": "No network. Edit it and choose where to publish.",
+      "NEXT": "Next: {time}",
+      "OFF": "Off",
+      "TURN": "Turn {name} on or off",
+      "TURNED_ON": "On. The next one goes out on {time}.",
+      "TURNED_OFF": "Off. Nothing else goes out until you turn it on again.",
+      "ERROR": "It could not be saved. Try again.",
+      "HISTORY": "History",
+      "EDIT": "Edit",
+      "DELETE": "Delete",
+      "DELETE_TITLE": "Delete {name}?",
+      "DELETE_HINT": "It stops publishing. The stories already out and the files of the library stay.",
+      "DELETED": "Automatic story deleted."
+    },
+    "HISTORY": {
+      "TITLE": "History of {name}",
+      "EMPTY": "No time has passed yet.",
+      "ERROR": "The history could not be loaded. Try again.",
+      "SEE": "See story",
+      "CLOSE": "Close",
+      "HIDDEN": "This story is of a network you do not work with.",
+      "NOTHING_SENT": "Not sent",
+      "DELETED": "This story was deleted from the list."
+    },
+    "RULE_FORM": {
+      "TITLE": "New automatic story",
+      "EDIT_TITLE": "Edit automatic story",
+      "DESCRIPTION": "Choose what to publish, on which days and at what time. The rest happens by itself.",
+      "LOAD_ERROR": "This automatic story could not be opened. Try again.",
+      "NOT_FOUND": "This automatic story no longer exists.",
+      "NAME": "Name",
+      "NAME_PLACEHOLDER": "E.g. Good morning",
+      "SOURCE": {
+        "LABEL": "What to publish",
+        "COLLECTION": "A file of a collection",
+        "COLLECTION_HINT": "Each time uses a different file. When all of them were out, it goes back to the oldest.",
+        "FILE": "Always the same file",
+        "FILE_HINT": "The same photo or video at every time."
+      },
+      "COLLECTION": "Collection",
+      "CHOOSE_COLLECTION": "Choose a collection",
+      "COLLECTION_OPTION": "{name} ({count})",
+      "NO_COLLECTIONS": "You have no collections yet. Create one in the Media library and put the photos and videos of the stories in it.",
+      "OPEN_LIBRARY": "Open the Media library",
+      "DAYS": "Days of the week",
+      "TIMES": "Times",
+      "TIME": "Time {position}",
+      "ADD_TIME": "Add a time",
+      "REMOVE_TIME": "Remove time {position}",
+      "ACTIVE": "On",
+      "ACTIVE_HINT": "Off, it stays saved and publishes nothing.",
+      "SAVE": "Save",
+      "SAVED": "Automatic story saved."
+    }
+  }
+}

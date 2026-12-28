@@ -20,6 +20,18 @@ RSpec.describe AdministratorNotifications::SocialMailer do
     expect(mail.body.encoded).not_to include('internal detail')
   end
 
+  it 'takes to the stories when it was one, and tells about an automatic one that was not sent' do
+    publication.update!(kind: 'story', image_format: 'whole')
+    mail = described_class.with(account: account).publication_failed(publication).deliver_now
+    expect(mail.subject).to eq(I18n.t('social.stories.email.subject'))
+    expect(mail.body.encoded).to include('social/stories?view=failed')
+
+    rule = create(:social_story_rule, account: account, name: 'Dia <i>', file: create(:social_media_file, account: account), inboxes: [inbox])
+    slot = rule.slots.create!(runs_at: 1.minute.ago, error_kind: 'no_file')
+    mail = described_class.with(account: account).story_rule_failed(slot).deliver_now
+    expect(mail.body.encoded).to include('Dia &lt;i&gt;', I18n.t('social.stories.slot_errors.no_file'), 'social/stories?view=automatic')
+  end
+
   it 'says when the network is gone' do
     publication.targets.delete_all
     mail = described_class.with(account: account).publication_failed(publication.reload).deliver_now

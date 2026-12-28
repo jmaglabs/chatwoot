@@ -14,6 +14,12 @@ pt_BR:
         file_in_use:
           one: 'Este arquivo está em uma publicação que ainda não saiu. Tire ele de lá, ou exclua a publicação, antes de excluir o arquivo.'
           other: 'Este arquivo está em %{count} publicações que ainda não saíram. Tire ele de lá, ou exclua as publicações, antes de excluir o arquivo.'
+        file_in_rule:
+          one: 'Este arquivo está em um story automático. Desligue ele ou troque o arquivo antes de excluir.'
+          other: 'Este arquivo está em %{count} stories automáticos. Desligue eles ou troque o arquivo antes de excluir.'
+        collection_in_rule:
+          one: 'Esta coleção está em um story automático. Desligue ele ou troque a coleção antes de excluir.'
+          other: 'Esta coleção está em %{count} stories automáticos. Desligue eles ou troque a coleção antes de excluir.'
     publications:
       errors:
         no_network: 'Escolha em qual rede publicar.'
@@ -97,3 +103,29 @@ pt_BR:
         unknown:
           title: 'A rede não aceitou a publicação.'
           help: 'Confira o texto e os arquivos e tente de novo.'
+    stories:
+      errors:
+        one_file: 'O story leva uma foto ou um vídeo.'
+        video_length: 'No story o vídeo precisa ter de 3 a 60 segundos.'
+        facebook_video_small: 'No story do Facebook o vídeo precisa estar em pé e ter no mínimo 540 x 960 pixels. Deixe só o Instagram ou troque o vídeo.'
+        name_blank: 'Dê um nome para o story automático.'
+        name_long: 'O nome pode ter até %{count} letras.'
+        no_days: 'Escolha pelo menos um dia da semana.'
+        no_times: 'Escolha pelo menos um horário, como 09:00.'
+        too_many_times: 'Escolha no máximo %{count} horários.'
+        no_network: 'Escolha em qual rede publicar.'
+        no_source: 'Escolha um arquivo ou uma coleção da biblioteca.'
+        collection_unfit: 'Esta coleção não tem foto nem vídeo que sirva para story nas redes escolhidas.'
+      slot_errors:
+        late: 'O horário passou enquanto o sistema estava fora do ar.'
+        no_file: 'O arquivo não foi encontrado. Escolha outro.'
+        collection_empty: 'A coleção não tem foto nem vídeo que sirva para story.'
+        refused: 'Não deu para montar o story.'
+      email:
+        subject: 'Um story não saiu nas redes sociais'
+        title: 'Este story não saiu em todas as redes:'
+        link: 'Ver o story'
+      rule_email:
+        subject: 'Um story automático não saiu'
+        title: 'Este story automático não saiu:'
+        link: 'Ver os stories automáticos'

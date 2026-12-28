@@ -58,3 +58,19 @@ export const formatTime = (time, locale, timeZone) =>
     timeStyle: 'short',
     timeZone,
   }).format(new Date(time * 1000));
+
+// Such as "Horário de Brasília".
+export const timezoneName = (timeZone, locale) =>
+  new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'longGeneric' })
+    .formatToParts()
+    .find(({ type }) => type === 'timeZoneName').value;
+
+// The next full hour that is at least half an hour away.
+export const nextHourIn = timeZone =>
+  `${clockIn(Date.now() / 1000 + 1.5 * 3600, timeZone).slice(0, 13)}:00`;
+
+// From Sunday, the 0. 4 January 1970 was one.
+export const weekdayNames = (locale, weekday) =>
+  Array.from({ length: 7 }, (_, day) =>
+    formatDay(`1970-01-${pad(4 + day)}`, locale, { weekday })
+  );

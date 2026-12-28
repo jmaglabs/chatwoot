@@ -1,0 +1,15 @@
+<p>{{ meta['title'] }}</p>
+
+{% if meta['caption'] != blank %}
+<p>{{ meta['caption'] | escape }}</p>
+{% endif %}
+
+<ul>
+{% for failure in meta['failures'] %}
+<li>{{ failure | escape }}</li>
+{% endfor %}
+</ul>
+
+<p>
+<a href="{{action_url}}">{{ meta['link'] }}</a>
+</p>

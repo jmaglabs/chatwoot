@@ -13,15 +13,26 @@ class Social::PublicationRules < ActiveModel::Validator
     @files = publication.publication_files.map(&:file)
     return add(:no_network) if publication.targets.empty?
 
+    publication.story? ? check_story : check_post
+  end
+
+  private
+
+  attr_reader :publication, :files
+
+  def check_post
     check_files
     check_link
     check_instagram if publication.targets.any?(&:instagram?)
     check_facebook unless publication.targets.all?(&:instagram?)
   end
 
-  private
+  def check_story
+    return publication.errors.add(:base, I18n.t('social.stories.errors.one_file')) unless files.one?
 
-  attr_reader :publication, :files
+    networks = publication.targets.map { |target| SocialPresenter.network(target.inbox) }
+    Social::Stories::Fit.new(files.first, networks).texts.each { |text| publication.errors.add(:base, text) }
+  end
 
   def check_files
     add(:too_many_files, count: SocialPublication::MAX_FILES) if files.size > SocialPublication::MAX_FILES

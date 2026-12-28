@@ -7,7 +7,7 @@
     },
     "SOCIAL": {
       "TITLE": "Redes sociais",
-      "DESCRIPTION": "Tudo das redes sociais: publicações, comentários, respostas automáticas e suas fotos e vídeos.",
+      "DESCRIPTION": "Tudo das redes sociais: publicações, stories, comentários, respostas automáticas e suas fotos e vídeos.",
       "SEE_ALL": "Ver tudo em Redes"
     },
     "CRM": {
@@ -71,6 +71,10 @@
       "SOCIAL_POSTS": {
         "TITLE": "Publicações",
         "DESCRIPTION": "Tudo o que já saiu no seu Instagram e no seu Facebook, em lista ou no calendário."
+      },
+      "SOCIAL_STORIES": {
+        "TITLE": "Stories",
+        "DESCRIPTION": "Publique ou agende um story, e deixe outros saírem sozinhos nos dias e horários que você escolher."
       },
       "INSTAGRAM_COMMENTS": {
         "TITLE": "Comentários",
