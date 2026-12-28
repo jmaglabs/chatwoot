@@ -32,7 +32,7 @@
       "EXAMPLE": "Ex.: {example}",
       "NO_FIELDS": "Este modelo não tem campos para preencher. É só enviar.",
       "GO_BACK_LABEL": "Voltar",
-      "SEND_MESSAGE_LABEL": "Enviar mensagem",
+      "SEND_MESSAGE_LABEL": "Enviar",
       "FORM_ERROR_MESSAGE": "Preencha todos os campos para enviar.",
       "MEDIA_LINK": {
         "IMAGE": "Link da imagem",

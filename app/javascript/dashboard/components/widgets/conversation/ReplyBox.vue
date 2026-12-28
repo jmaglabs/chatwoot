@@ -670,6 +670,8 @@ export default {
         this.resetRecorderAndClearAttachments();
         this.isQuoteRemoved = false;
         this.composeStartedAt = null;
+        // A template being filled was meant for the previous conversation.
+        this.hideWhatsappTemplatesModal();
       }
     },
     message() {

@@ -629,6 +629,29 @@ describe('ReplyBox', () => {
       );
     });
 
+    it('closes an open template modal when the person goes to another conversation', async () => {
+      const { wrapper, store } = mountWith({
+        inbox: { channel_type: 'Channel::Whatsapp' },
+      });
+      const modal = () => wrapper.findComponent(WhatsappTemplates);
+      wrapper
+        .findComponent({ name: 'ReplyBottomPanel' })
+        .vm.$emit('selectWhatsappTemplate');
+      await nextTick();
+
+      // News of the same conversation do not close it.
+      store.commit('selectChat', { ...store.state.chat, unread_count: 1 });
+      await nextTick();
+      expect(modal().props('show')).toBe(true);
+
+      store.commit('selectChat', {
+        ...store.state.chat,
+        id: store.state.chat.id + 1,
+      });
+      await nextTick();
+      expect(modal().props('show')).toBe(false);
+    });
+
     it('returns to reply mode once the agent takes over', async () => {
       const { wrapper, store } = await selectChat({
         status: 'pending',

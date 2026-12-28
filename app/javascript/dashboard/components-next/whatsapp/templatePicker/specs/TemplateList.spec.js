@@ -148,6 +148,23 @@ describe('TemplateList', () => {
     expect(wrapper.emitted('select')).toEqual([[TEMPLATES[3]]]);
   });
 
+  it('does not choose again while Enter is held', async () => {
+    await mountList();
+    const enter = repeat => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        repeat,
+        bubbles: true,
+        cancelable: true,
+      });
+      wrapper.find('[title="welcome"]').element.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect(enter(false)).toBe(false);
+    expect(enter(true)).toBe(true);
+  });
+
   it('goes from the search to the cards with the arrow keys', async () => {
     await mountList();
     await find('template-search').trigger('keydown', { key: 'ArrowDown' });

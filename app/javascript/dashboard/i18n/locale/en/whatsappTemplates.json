@@ -32,7 +32,7 @@
       "EXAMPLE": "E.g. {example}",
       "NO_FIELDS": "This template has no fields to fill. Just send it.",
       "GO_BACK_LABEL": "Back",
-      "SEND_MESSAGE_LABEL": "Send message",
+      "SEND_MESSAGE_LABEL": "Send",
       "FORM_ERROR_MESSAGE": "Fill in all fields to send.",
       "MEDIA_LINK": {
         "IMAGE": "Image link",
