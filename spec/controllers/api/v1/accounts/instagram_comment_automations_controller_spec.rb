@@ -35,6 +35,13 @@ RSpec.describe 'Instagram comment automations API', type: :request do
     expect(response.parsed_body['message']).to eq(I18n.t('instagram_comments.automations.invalid.keywords_blank'))
   end
 
+  it 'takes an empty choice as not chosen' do
+    call(:patch, "/#{automation.id}", once_per_post: nil)
+
+    expect(response).to have_http_status(:ok)
+    expect(automation.reload.once_per_post).to be(false)
+  end
+
   it 'turns on, keeps since when through edits, and turns off' do
     automation.update!(enabled_at: nil)
 

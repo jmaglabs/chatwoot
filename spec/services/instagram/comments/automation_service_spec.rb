@@ -47,14 +47,80 @@ RSpec.describe Instagram::Comments::AutomationService do
     expect(CrmOutboundMessage.sent.sole).to have_attributes(source_type: 'instagram_comment', source_id: rule.runs.sole.id, inbox_id: inbox.id)
   end
 
-  it 'opens the conversation when the person answers' do
-    automation
-    answer
-    conversation = inbox.conversations.sole
+  describe 'when the person answers the direct' do
+    let(:agent) { create(:user, account: inbox.account) }
 
-    create(:message, conversation: conversation, inbox: inbox, account: inbox.account, message_type: :incoming)
+    def answer_direct(conversation = inbox.conversations.sole)
+      create(:message, conversation: conversation, inbox: inbox, account: inbox.account, message_type: :incoming)
+      conversation.reload
+    end
 
-    expect(conversation.reload).to be_open
+    it 'opens the conversation' do
+      automation
+      answer
+
+      expect(answer_direct).to have_attributes(status: 'open', assignee_id: nil)
+    end
+
+    it 'leaves the conversation pending, with nobody, when the new ones are born pending' do
+      inbox.account.update!(new_conversations_pending: true)
+      automation
+      answer
+
+      expect(answer_direct).to have_attributes(status: 'pending', assignee_id: nil)
+    end
+
+    it 'changes nothing in the conversation that someone already has' do
+      contact_inbox = create(:contact_inbox, inbox: inbox, source_id: 'person-1')
+      conversation = create(:conversation, account: inbox.account, inbox: inbox, contact: contact_inbox.contact, contact_inbox: contact_inbox,
+                                           status: :open, assignee: agent)
+      inbox.account.update!(new_conversations_pending: true)
+      automation
+      answer
+
+      expect(inbox.messages.outgoing.sole.conversation).to eq(conversation)
+      expect(answer_direct).to have_attributes(status: 'open', assignee_id: agent.id)
+    end
+  end
+
+  describe 'when Instagram tells the same comment again while it is being answered' do
+    let(:rule) { automation(public_replies: ['Te chamei no direct!']) }
+    let(:repeated) { [] }
+    let(:service_of_repeated) { described_class.new(comment: InstagramComment.find(comment.id)) }
+
+    def repeat_during(path, **answer)
+      stub_request(:post, "#{channel.base_uri}/#{path}").to_return do
+        repeated << yield
+        { status: 200, body: answer.to_json, headers: { 'Content-Type' => 'application/json' } }
+      end
+    end
+
+    before { rule }
+
+    it 'answers once, without an error, and the repeated one has nothing to do later' do
+      sending = repeat_during('ig-1/messages', recipient_id: 'person-1', message_id: 'mid-1') { service_of_repeated.perform }
+
+      expect(answer).to be_nil
+      expect(repeated.sole).to be_within(5.seconds).of(1.minute.from_now)
+      expect(service_of_repeated.perform).to be_nil
+
+      expect(sending).to have_been_made.once
+      expect(public_reply).to have_been_made.once
+      expect(rule.runs.sole).to have_attributes(status: 'done', error_code: nil)
+    end
+
+    it 'replies in public once even when the lock is gone' do
+      replying = repeat_during('c1/replies', id: 'r1') do
+        Redis::Alfred.delete(format(described_class::COMMENT_LOCK_KEY, comment_id: comment.id))
+        service_of_repeated.perform
+      end
+
+      answer
+
+      expect(direct).to have_been_made.once
+      expect(replying).to have_been_made.once
+      expect(rule.runs.sole).to have_attributes(status: 'done', error_code: nil)
+    end
   end
 
   describe 'links' do

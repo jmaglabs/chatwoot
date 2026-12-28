@@ -48,7 +48,7 @@ class InstagramCommentAutomation < ApplicationRecord
   belongs_to :inbox
   has_many :runs, class_name: 'InstagramCommentAutomationRun', foreign_key: :automation_id, inverse_of: :automation, dependent: :delete_all
 
-  before_validation :clean_values
+  before_validation :clean_choices, :clean_values
 
   validates :name, presence: true, length: { maximum: 100 }
   validates :match_type, inclusion: { in: MATCH_TYPES }
@@ -106,6 +106,11 @@ class InstagramCommentAutomation < ApplicationRecord
   # "Quero!!" is "quero"; "!" alone stays.
   def without_punctuation(text)
     text.gsub(/\A[[:punct:]\s]+|[[:punct:]\s]+\z/, '').presence || text
+  end
+
+  def clean_choices
+    self.all_posts = all_posts.present?
+    self.once_per_post = once_per_post.present?
   end
 
   def clean_values

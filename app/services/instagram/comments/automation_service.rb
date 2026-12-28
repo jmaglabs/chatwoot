@@ -7,11 +7,29 @@ class Instagram::Comments::AutomationService
   LOCK_KEY = 'INSTAGRAM_COMMENT_AUTOMATION::%<inbox_id>s'.freeze
   LOCK_TTL = 1.minute
   LOCK_WAIT = 5.seconds
+  # Instagram may tell the same comment again while it is being answered.
+  COMMENT_LOCK_KEY = 'INSTAGRAM_COMMENT_AUTOMATION::COMMENT::%<comment_id>s'.freeze
+  COMMENT_LOCK_TTL = 10.minutes
+  COMMENT_LOCK_WAIT = 1.minute
 
   pattr_initialize [:comment!]
 
   # Returns when to call it again, or nil when there is nothing else to do.
   def perform
+    one_at_a_time(format(COMMENT_LOCK_KEY, comment_id: comment.id), COMMENT_LOCK_TTL, COMMENT_LOCK_WAIT) do
+      comment.reload
+      answer
+    end
+  end
+
+  private
+
+  attr_reader :run
+
+  delegate :inbox, to: :comment
+  delegate :automation, to: :run
+
+  def answer
     @run = comment.automation_run || start_run
     return if run.nil? || run.finished_at
 
@@ -21,12 +39,12 @@ class Instagram::Comments::AutomationService
     within_brakes { send_answers }
   end
 
-  private
-
-  attr_reader :run
-
-  delegate :inbox, to: :comment
-  delegate :automation, to: :run
+  # Returns what the block returns, or when to try again if someone else is at it.
+  def one_at_a_time(key, ttl, wait)
+    try_again_at = wait.from_now
+    Redis::LockManager.new.with_lock(key, ttl) { try_again_at = yield }
+    try_again_at
+  end
 
   def start_run
     automation = InstagramCommentAutomation.for(comment) if answerable?
@@ -67,13 +85,10 @@ class Instagram::Comments::AutomationService
     guard = CrmSendGuard.find_by(inbox_id: inbox.id, enabled: true)
     return yield if guard.nil?
 
-    key = format(LOCK_KEY, inbox_id: inbox.id)
-    try_again_at = LOCK_WAIT.from_now
-    Redis::LockManager.new.with_lock(key, LOCK_TTL) do
+    one_at_a_time(format(LOCK_KEY, inbox_id: inbox.id), LOCK_TTL, LOCK_WAIT) do
       scheduler = Crm::Outbound::Scheduler.new(guard)
-      try_again_at = scheduler.allowed_now? ? yield : scheduler.delivery_time
+      scheduler.allowed_now? ? yield : scheduler.delivery_time
     end
-    try_again_at
   end
 
   def send_answers
@@ -102,14 +117,18 @@ class Instagram::Comments::AutomationService
 
   # Marked before it is sent: a job that is cut and starts again does not reply twice.
   def send_public_reply
-    return if run.public_replied_at
+    return unless claim_public_reply
 
-    run.update!(public_replied_at: Time.current)
     text = automation.fill(automation.public_replies.sample, comment.username.to_s)
     Instagram::Comments::ReplyService.new(comment: comment).perform(text)
   rescue Instagram::Comments::Refused, Instagram::GraphClient::Error
     run.update!(public_replied_at: nil)
     raise
+  end
+
+  def claim_public_reply
+    InstagramCommentAutomationRun.where(id: run.id, public_replied_at: nil)
+                                 .update_all(public_replied_at: Time.current).positive? && run.reload # rubocop:disable Rails/SkipsModelValidations
   end
 
   def try_later(reason)

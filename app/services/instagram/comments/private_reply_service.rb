@@ -4,6 +4,8 @@
 # https://developers.facebook.com/docs/instagram-platform/private-replies
 class Instagram::Comments::PrivateReplyService
   MAX_BYTES = 1000
+  # In the additional_attributes of a conversation that an automation started.
+  STARTED_BY = 'instagram_comment_automation'.freeze
 
   pattr_initialize [:comment!, :user]
 
@@ -107,6 +109,7 @@ class Instagram::Comments::PrivateReplyService
   # What an automation starts stays snoozed, out of the open ones, until the person answers.
   def create_conversation(contact_inbox)
     Conversation.create!(account_id: inbox.account_id, inbox_id: inbox.id, contact_id: contact_inbox.contact_id,
-                         contact_inbox_id: contact_inbox.id, assignee_id: user&.id, status: user ? :open : :snoozed)
+                         contact_inbox_id: contact_inbox.id, assignee_id: user&.id, status: user ? :open : :snoozed,
+                         additional_attributes: user ? {} : { STARTED_BY => true })
   end
 end
