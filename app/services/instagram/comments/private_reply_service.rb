@@ -1,17 +1,24 @@
-# The private reply of the team to a comment: one message in the direct of who commented, kept in a conversation of the
-# inbox like any other. Instagram takes one per comment, up to 7 days after it; the person answers and the talk goes on.
+# The private reply to a comment, of the team or of an automation (without user): one message in the direct of who
+# commented, kept in a conversation of the inbox like any other. Instagram takes one per comment, up to 7 days after it;
+# the person answers and the talk goes on.
 # https://developers.facebook.com/docs/instagram-platform/private-replies
 class Instagram::Comments::PrivateReplyService
   MAX_BYTES = 1000
 
-  pattr_initialize [:comment!, :user!]
+  pattr_initialize [:comment!, :user]
 
-  def perform(text)
+  # buttons: links to open, [{ 'title' => 'See more', 'url' => 'https://...' }].
+  def self.plain_text(text, buttons)
+    [text, *buttons.map { |button| "#{button['title']}: #{button['url']}" }].join("\n\n")
+  end
+
+  def perform(text, buttons: [])
     text = text.to_s.strip
-    check(text)
+    plain_text = self.class.plain_text(text, buttons)
+    check(plain_text)
     claim
-    data = send_reply(text)
-    message = keep_message(data, text)
+    data = send_reply(text, buttons)
+    message = keep_message(data, plain_text)
     comment.update!(conversation: message.conversation, answered_at: comment.answered_at || Time.current)
     InstagramComment.broadcast(inbox, comment.instagram_post_id)
     message
@@ -35,7 +42,7 @@ class Instagram::Comments::PrivateReplyService
     raise Instagram::Comments::Refused, :blacklisted if ContactBlacklist.blocked?(contact_inbox.contact)
 
     conversation = active_conversation(contact_inbox)
-    return if conversation.nil? || Conversations::ReplyRule.new(conversation: conversation, user: user).can_reply?
+    return if user.nil? || conversation.nil? || Conversations::ReplyRule.new(conversation: conversation, user: user).can_reply?
 
     raise Instagram::Comments::Refused.new(:conversation_of_other, conversation: conversation)
   end
@@ -48,12 +55,26 @@ class Instagram::Comments::PrivateReplyService
     comment.reload
   end
 
-  def send_reply(text)
-    Instagram::GraphClient.new(inbox.channel).post("#{inbox.channel.instagram_id}/messages",
-                                                   recipient: { comment_id: comment.external_id }, message: { text: text })
+  def send_reply(text, buttons)
+    buttons.any? ? post_buttons(text, buttons) : post_message(text: text)
   rescue Instagram::GraphClient::Error
     comment.update!(private_replied_at: nil)
     raise
+  end
+
+  # Instagram documents only text here. If it refuses the buttons nothing was sent, and the links go in the text.
+  def post_buttons(text, buttons)
+    links = buttons.map { |button| { type: 'web_url', title: button['title'], url: button['url'] } }
+    post_message(attachment: { type: 'template', payload: { template_type: 'button', text: text, buttons: links } })
+  rescue Instagram::GraphClient::Error => e
+    raise unless e.kind == :refused
+
+    post_message(text: self.class.plain_text(text, buttons))
+  end
+
+  def post_message(message)
+    Instagram::GraphClient.new(inbox.channel).post("#{inbox.channel.instagram_id}/messages",
+                                                   recipient: { comment_id: comment.external_id }, message: message)
   end
 
   # With the id of Instagram the message is not sent again, and its echo is recognized.
@@ -83,8 +104,9 @@ class Instagram::Comments::PrivateReplyService
     conversations.first
   end
 
+  # What an automation starts stays snoozed, out of the open ones, until the person answers.
   def create_conversation(contact_inbox)
     Conversation.create!(account_id: inbox.account_id, inbox_id: inbox.id, contact_id: contact_inbox.contact_id,
-                         contact_inbox_id: contact_inbox.id, assignee_id: user.id)
+                         contact_inbox_id: contact_inbox.id, assignee_id: user&.id, status: user ? :open : :snoozed)
   end
 end

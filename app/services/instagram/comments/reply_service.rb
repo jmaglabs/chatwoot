@@ -1,9 +1,9 @@
-# The public reply of the team to a comment.
+# The public reply to a comment, of the team or of an automation (without user).
 class Instagram::Comments::ReplyService
   # What Instagram accepts in a caption; it documents no limit for comments.
   MAX_LENGTH = 2200
 
-  pattr_initialize [:comment!, :user!]
+  pattr_initialize [:comment!, :user]
 
   def perform(text)
     text = text.to_s.strip

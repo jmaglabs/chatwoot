@@ -17,4 +17,13 @@ FactoryBot.define do
     text { 'Quanto custa?' }
     commented_at { 1.hour.ago }
   end
+
+  factory :instagram_comment_automation do
+    account { inbox.account }
+    name { 'Quero o link' }
+    enabled_at { 1.day.ago }
+    all_posts { true }
+    match_type { 'any' }
+    direct_text { 'Oi, {usuario}! Aqui está.' }
+  end
 end

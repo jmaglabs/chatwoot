@@ -89,6 +89,7 @@
       "CAMPAIGN": "Campaign",
       "LEAD_SOURCE": "Lead source",
       "TEST": "Test send",
+      "INSTAGRAM_COMMENT": "Automation of Instagram comments",
       "AI_TEAM": "First contact of the AI team (approved by a person)"
     },
     "TIMELINE": {

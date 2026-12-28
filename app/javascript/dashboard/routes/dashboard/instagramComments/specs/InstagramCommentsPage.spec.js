@@ -88,6 +88,11 @@ const mountPage = async (query = {}, { allowed = true, admin = true } = {}) => {
         name: 'inbox_conversation',
         component: page,
       },
+      {
+        path: '/app/accounts/:accountId/instagram/automations',
+        name: 'instagram_comment_automations',
+        component: page,
+      },
     ],
   });
   await router.push({
@@ -133,6 +138,19 @@ describe('InstagramCommentsPage', () => {
   afterEach(() => {
     wrapper.unmount();
     vi.useRealTimers();
+  });
+
+  it('takes administrators, and only them, to the automations', async () => {
+    const { router } = await mountPage();
+    await byTest('instagram-automations').trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe(
+      'instagram_comment_automations'
+    );
+    wrapper.unmount();
+
+    await mountPage({}, { admin: false });
+    expect(byTest('instagram-automations').exists()).toBe(false);
   });
 
   it('shows the kept posts with the ones read from Instagram, newest first', async () => {
