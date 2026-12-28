@@ -3,6 +3,7 @@ class SocialMediaFile < ApplicationRecord
   IMAGE = 'image'.freeze
   VIDEO = 'video'.freeze
   KINDS = [IMAGE, VIDEO].freeze
+  NAME_MAX = 255
 
   belongs_to :account
   belongs_to :created_by, class_name: 'User', optional: true
@@ -10,7 +11,8 @@ class SocialMediaFile < ApplicationRecord
   has_many :collections, through: :collection_items
   has_one_attached :file
 
-  validates :name, presence: true, length: { maximum: 255 }
+  validates :name, presence: { message: ->(*) { I18n.t('social.library.errors.file_name_blank') } },
+                   length: { maximum: NAME_MAX, message: ->(*) { I18n.t('social.library.errors.name_too_long', max: NAME_MAX) } }
   validates :kind, inclusion: { in: KINDS }
 
   scope :recent_first, -> { order(created_at: :desc, id: :desc) }

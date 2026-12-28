@@ -92,9 +92,16 @@ RSpec.describe 'Social library API', type: :request do
 
       call(:patch, "#{path}/#{file.id}", collection_ids: [''])
       expect(body['payload']).to include('name' => 'Vitrine', 'collection_ids' => [])
+    end
 
-      call(:patch, "#{path}/#{file.id}", name: ' ')
-      expect(response).to have_http_status(:unprocessable_entity)
+    it 'refuses an empty name and a long one, in the language of the account' do
+      account.update!(locale: 'pt_BR')
+
+      { ' ' => 'Informe um nome para o arquivo.', 'a' * 256 => 'O nome pode ter até 255 caracteres.' }.each do |name, reason|
+        call(:patch, "#{path}/#{file.id}", name: name)
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(body).to eq('error' => reason)
+      end
     end
 
     it 'deletes the file with its bytes, and never one of another account' do

@@ -9,5 +9,15 @@ module SocialAccess
     rescue_from Instagram::GraphClient::Error do |error|
       render json: { error: error.message, code: error.kind }, status: :unprocessable_entity
     end
+    rescue_from ActiveRecord::RecordInvalid do |error|
+      render_social_refusal { error.record.errors.map(&:message).uniq.join(' ') }
+    end
+  end
+
+  private
+
+  # rescue_from runs outside the locale of the request, and the messages are only written here.
+  def render_social_refusal
+    switch_locale_using_account_locale { render json: { error: yield }, status: :unprocessable_entity }
   end
 end

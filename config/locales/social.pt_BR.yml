@@ -1,14 +1,11 @@
 pt_BR:
-  activerecord:
-    attributes:
-      social_media_collection:
-        name: 'Nome da coleção'
-      social_media_file:
-        name: 'Nome do arquivo'
   social:
     library:
       errors:
+        collection_name_blank: 'Informe um nome para a coleção.'
         collection_taken: 'Já existe uma coleção com este nome.'
+        file_name_blank: 'Informe um nome para o arquivo.'
+        name_too_long: 'O nome pode ter até %{max} caracteres.'
         file_missing: 'O arquivo não chegou inteiro. Envie de novo.'
         file_type: 'Este tipo de arquivo não é aceito. Envie foto JPG, PNG ou WEBP, ou vídeo MP4 ou MOV.'
         image_big: 'A foto passou do limite de %{max} MB. Envie uma menor.'

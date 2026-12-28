@@ -27,24 +27,27 @@ RSpec.describe 'Social collections API', type: :request do
     expect(body['payload'].map { |item| item.values_at('name', 'files_count') }).to eq([['bastidores', 2], ['Verão', 0]])
   end
 
-  it 'refuses an empty name and one that is already there' do
+  it 'refuses an empty name, a long one and one that is already there, in the language of the account' do
+    account.update!(locale: 'pt_BR')
     create(:social_media_collection, account: account, name: 'Verão')
 
-    [' ', 'verão', 'a' * 81].each do |name|
+    { ' ' => 'Informe um nome para a coleção.', 'a' * 81 => 'O nome pode ter até 80 caracteres.',
+      'verão' => 'Já existe uma coleção com este nome.' }.each do |name, reason|
       call(:post, name: name)
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(body['message']).to start_with('Collection name')
+      expect(body).to eq('error' => reason)
     end
   end
 
   it 'refuses the second of two equal names sent at the same moment' do
+    account.update!(locale: 'pt_BR')
     create(:social_media_collection, account: account, name: 'Verão')
     allow_any_instance_of(ActiveRecord::Validations::UniquenessValidator).to receive(:validate_each) # rubocop:disable RSpec/AnyInstance
 
     call(:post, name: 'Verão')
 
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(body['error']).to eq('There is already a collection with this name.')
+    expect(body['error']).to eq('Já existe uma coleção com este nome.')
   end
 
   it 'deletes the collection and keeps the files' do

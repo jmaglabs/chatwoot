@@ -6,7 +6,7 @@ class Api::V1::Accounts::Social::CollectionsController < Api::V1::Accounts::Base
 
   # Two people saved the same name at the same moment: the index of the table refuses the second.
   rescue_from ActiveRecord::RecordNotUnique do
-    render json: { error: I18n.t('social.library.errors.collection_taken') }, status: :unprocessable_entity
+    render_social_refusal { I18n.t('social.library.errors.collection_taken') }
   end
 
   def index
