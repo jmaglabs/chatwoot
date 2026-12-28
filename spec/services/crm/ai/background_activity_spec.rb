@@ -26,6 +26,19 @@ RSpec.describe Crm::Ai::BackgroundActivity do
     expect(rows.second[:cost_cents]).to be_within(0.0001).of(0.5)
   end
 
+  it 'says why a run stopped, how many it could not read and the most common reason' do
+    run = create(:crm_ai_background_run, account: account, started_at: now - 1.hour, calls: 5, failed_calls: 3,
+                                         details: { 'failed' => 3, 'stopped' => 1, 'stopped_payment_required' => 1 })
+    %w[timeout payment_required payment_required].each do |code|
+      create(:crm_ai_usage, account: account, feature: 'self_learning', background_run_id: run.id, status: 'error', error_code: code)
+    end
+    create(:crm_ai_background_run, account: account, started_at: now - 2.hours, details: {})
+
+    stopped, whole = described_class.new(account, now: now).rows
+    expect(stopped).to include(stopped: 'payment_required', failed: 3, failure_code: 'payment_required')
+    expect(whole).to include(stopped: nil, failed: 0, failure_code: nil)
+  end
+
   it 'says how many conversations got no rating and why' do
     without = { 'no_customer' => 3, 'errors' => 2, 'error_reasons' => { 'truncated' => 2 } }
     create(:crm_ai_background_run, account: account, started_at: now - 1.hour, details: { 'knowledge' => 1 }.merge(without))

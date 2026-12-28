@@ -10,7 +10,8 @@
 #   no_customer    a conversation where the customer never wrote anything (only the
 #                  company did): no AI call and no score;
 #   not_applicable the AI read it and no criterion applies to it: no score;
-#   error          the AI call failed, or its rating could not be saved; nothing else is saved.
+#   error          the AI call failed, or its rating could not be saved; nothing else is saved,
+#                  and the next reading of that day may rate it.
 # reaudit_requested_at: an administrator asked for it to be rated again
 # (Auditoria da IA > Conversas); the next audit of that day rates it again.
 class CrmAiAuditReview < ApplicationRecord
@@ -37,5 +38,10 @@ class CrmAiAuditReview < ApplicationRecord
 
   scope :rated, -> { where(status: 'rated') }
   scope :on_day, ->(date) { where(report_date: date) }
-  scope :settled, -> { where(reaudit_requested_at: nil) }
+  # Nothing to rate again: one with an error was not rated yet.
+  scope :settled, -> { where(reaudit_requested_at: nil).where.not(status: 'error') }
+
+  def settled?
+    reaudit_requested_at.nil? && status != 'error'
+  end
 end

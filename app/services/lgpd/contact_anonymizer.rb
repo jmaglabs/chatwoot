@@ -197,6 +197,9 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
     mask_rows(owned(CrmKnowledgeSuggestion), %w[title content], 'other_records')
     mask_rows(in_conversations(CrmOutboundMessage), %w[content payload], 'other_records')
     mask_rows(in_conversations(CrmAiAuditReview), %w[summary improvement excerpt call_data], 'other_records')
+    analysis = CrmAiConversationAnalysis
+    mask_rows(in_conversations(analysis), %w[reason next_step], 'other_records',
+              limits: { 'reason' => analysis::REASON_CHARS, 'next_step' => analysis::NEXT_STEP_CHARS })
     anonymize_ai_team
   end
 

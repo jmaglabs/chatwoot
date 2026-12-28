@@ -3,6 +3,7 @@
 module Crm::Ai::DailyAuditReviews
   # What a new rating replaces in a review rated again.
   BLANK_RATING = { score: nil, scores: {}, summary: nil, improvement: nil, excerpt: nil }.freeze
+  NO_ANSWER = 'no_answer'.freeze
 
   private
 
@@ -20,21 +21,23 @@ module Crm::Ai::DailyAuditReviews
   end
 
   # Without a score: no criterion applies, or an error with its technical reason
-  # (only a count in the run, never the text).
+  # (only a count in the run, never the text). One the AI did not answer does not count as read.
   def save_unrated(subject, reason)
     if reason == Crm::Ai::AuditPrompt::NOT_APPLICABLE
       save(subject, status: 'not_applicable')
       return @run&.add_detail(:not_applicable)
     end
 
+    saved = @saved
     save(subject, status: 'error')
+    @saved = saved if reason == NO_ANSWER
     @run&.add_detail(:errors)
     @run&.add_error_reason(reason)
   end
 
   # Why an answer has no score: no answer, cut at the limit, or Crm::Ai::AuditPrompt#problem.
   def unrated_reason(result, limit)
-    return 'no_answer' unless result.ok?
+    return NO_ANSWER unless result.ok?
 
     problem = prompt.problem(result.content)
     cut = problem != Crm::Ai::AuditPrompt::NOT_APPLICABLE && result.usage&.output_tokens.to_i >= limit
@@ -66,12 +69,12 @@ module Crm::Ai::DailyAuditReviews
     true
   end
 
-  # A new review, or a new rating of a review marked to be rated again. A
+  # A new review, or a new rating of a review that failed or is marked to be rated again. A
   # failed new rating keeps the old one (and its mark). false: the review is not
   # valid, an error of this conversation only (the reading goes on with the next one).
   def save(subject, status:, **attributes)
     review = CrmAiAuditReview.find_or_initialize_by(account_id: @account.id, report_date: @date, subject: subject.record)
-    return if review.persisted? && (review.reaudit_requested_at.nil? || status == 'error')
+    return if review.persisted? && (review.settled? || status == 'error')
 
     review.update!(conversation: subject.conversation, agent_id: subject.agent_id, crm_ai_agent: subject.crm_ai_agent,
                    handled_by: subject.handled_by, channel: subject.channel, call_data: subject.call_data || {}, status: status,

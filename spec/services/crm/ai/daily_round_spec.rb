@@ -124,4 +124,68 @@ RSpec.describe Crm::Ai::DailyRound do
     expect(described_class.reads?(account)).to be(false)
     expect(described_class.reads?(create(:account))).to be(false)
   end
+
+  describe 'a day the last round could not finish' do
+    let(:yesterday) { day - 1.day }
+
+    def last_round(**details)
+      create(:crm_ai_background_run, account: account, kind: 'daily_audit', status: 'ok', started_at: now - 1.day,
+                                     details: { 'daily' => 1, 'date' => yesterday.iso8601 }.merge(details.stringify_keys))
+    end
+
+    def days
+      described_class.days(account, day)
+    end
+
+    it 'is rated by the next one, after its own day, for a week' do
+      last_round(days: [yesterday.iso8601], days_left: [(day - 7.days).iso8601, (day - 8.days).iso8601], stopped: 1, stopped_payment_required: 1)
+
+      expect(days).to eq([day, day - 7.days, yesterday].map(&:iso8601))
+    end
+
+    it 'is not left when the round ended, or was limited or turned off by an administrator' do
+      expect(days).to eq([day.iso8601])
+      run = last_round(days: [])
+      expect(days).to eq([day.iso8601])
+      described_class::FINAL.each do |reason|
+        run.update!(details: { 'daily' => 1, 'days' => [yesterday.iso8601], reason => 1 })
+        expect(days).to eq([day.iso8601])
+      end
+      # A round of the version before had no list of days.
+      run.update!(details: { 'daily' => 1, 'date' => yesterday.iso8601, 'stopped_payment_required' => 1 })
+      expect(days).to eq([day.iso8601])
+    end
+
+    it 'reads the days one after the other, each conversation once, then learns' do
+      today = Array.new(3) { answered_conversation(rated_inbox) }
+      before = Array.new(3) { answered_conversation(rated_inbox) }
+      Message.where(conversation: before).update_all('created_at = created_at - interval \'1 day\'') # rubocop:disable Rails/SkipsModelValidations
+      learned = answered_conversation(create(:inbox, account: account))
+      run.details['days'] = [day.iso8601, yesterday.iso8601]
+
+      read_day(batch: 2)
+
+      expect(read_ids).to eq([*today, *before, learned].map(&:id))
+      expect(CrmAiAuditReview.group(:report_date).count).to eq(day => 3, yesterday => 3)
+      expect(run).to have_attributes(items_processed: 7, rated_count: 6, stopped_code: nil)
+      expect(run.details['days']).to be_empty
+    end
+
+    it 'keeps the day in the run when no AI had credit, and reads it all when one has' do
+      conversations = Array.new(5) { answered_conversation(rated_inbox) }
+      refused = Crm::Ai::Result.failure('payment_required', usage: nil, refused: true)
+      allow(client).to receive(:chat) { read_ids.size <= 2 ? answer : refused }
+      read_day(batch: 2)
+
+      expect(run).to have_attributes(items_processed: 2, stopped_code: 'payment_required')
+      expect(described_class.days(account, day + 1.day)).to eq([day + 1.day, day].map(&:iso8601))
+      expect(CrmAiAuditReview.count).to eq(2)
+
+      read_ids.clear
+      allow(client).to receive(:chat).and_return(answer)
+      run.update!(details: { 'daily' => 1, 'days' => [(day + 1.day).iso8601, day.iso8601] })
+      read_day(batch: 2)
+      expect(read_ids).to eq(conversations.drop(2).map(&:id))
+    end
+  end
 end

@@ -11,7 +11,7 @@
 # account turned self-learning on). Calls go through Crm::Ai::Client (feature
 # 'instruction_coach'), so the AI switch, budget and provider checks apply, with the main
 # AI of the account and its reserves, never the one of the agent (Crm::AiTeam.client); a
-# blocked call stops the run. A handoff the AI already
+# blocked call or a refused key stops the run, and the next one goes on from there. A handoff the AI already
 # answered for (usage row 'ok') is not read again, and a conversation gives
 # at most one instruction suggestion. What the daily audit already rated as
 # answered by the AI agent since the handoff is not read again: that reading
@@ -43,19 +43,22 @@ class Crm::Ai::InstructionCoach
   # run (CrmAiBackgroundRun, optional) gets the counts shown in Uso da IA >
   # Em segundo plano: conversations reviewed and instructions suggested.
   def perform(run: nil)
-    unless enabled?
-      run&.skip!(settings.persisted? && settings.self_learning_enabled? ? Crm::AiTeam.blocked_reason(@account).to_s : 'off')
-      return 0
-    end
+    reason = skip_reason
+    return 0.tap { run&.skip!(reason) } if reason
 
-    @created = 0
-    @calls = 0
+    @run = run
+    @created = @calls = @read = 0
     candidates.each { |handoff| break unless review(handoff) }
-    run&.assign_attributes(items_processed: @calls, items_created: @created)
+    save_counts if run
     @created
   end
 
   private
+
+  def save_counts
+    @run.assign_attributes(items_processed: @read, items_created: @created)
+    @run.stop!(@stopped) if @stopped
+  end
 
   # One handoff; false stops the run (enough calls, a blocked
   # call or a key the provider refuses). Skips without a call when the
@@ -68,9 +71,18 @@ class Crm::Ai::InstructionCoach
     return true if room < MIN_ROOM || messages.empty?
 
     @calls += 1
-    result = analyze(handoff, messages, room)
-    @created += 1 if result.ok? && store(handoff, result.content, room)
-    !result.stops_reading?
+    keep(handoff, analyze(handoff, messages, room), room)
+  end
+
+  # Counts one the AI answered apart from one it did not; false stops the run.
+  def keep(handoff, result, room)
+    @stopped = result.problem if result.stops_reading?
+    return false if @stopped
+    return @run&.add_detail(:failed) || true unless result.ok?
+
+    @read += 1
+    @created += 1 if store(handoff, result.content, room)
+    true
   end
 
   def max_per_run
@@ -82,9 +94,10 @@ class Crm::Ai::InstructionCoach
   end
 
   # Same gate as Crm::Ai::SelfLearning.
-  def enabled?
-    settings.persisted? && settings.self_learning_enabled? &&
-      Crm::AiTeam.blocked_reason(@account).nil?
+  def skip_reason
+    return 'off' unless settings.persisted? && settings.self_learning_enabled?
+
+    Crm::AiTeam.blocked_reason(@account)&.to_s
   end
 
   # The latest handoff of each conversation in the last days where the agent

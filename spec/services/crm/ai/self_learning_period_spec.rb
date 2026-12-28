@@ -61,6 +61,23 @@ RSpec.describe Crm::Ai::SelfLearningPeriod do
     allow(client).to receive(:chat).and_return(answer)
   end
 
+  it 'stops after many in a row without an answer, counts them and says so in the Central' do
+    16.times { |index| learning_conversation(account, at: 1.day.ago + index.minutes, inbox: inbox) }
+    calls = 0
+    allow(client).to receive(:chat) { (calls += 1) <= 3 ? answer : Crm::Ai::Result.failure('timeout', usage: nil) }
+
+    run = read_all(ask)
+
+    expect(calls).to eq(13)
+    expect(run).to have_attributes(status: 'ok', items_processed: 3, stopped_code: 'no_answer')
+    expect(run.details).to include('failed' => 10, 'skipped' => 10)
+    expect(reports.sole.content).to include('Parei antes do fim: a IA não respondeu em 10 conversas seguidas.')
+
+    # A new request reads what was left, never what was read.
+    allow(client).to receive(:chat).and_return(answer)
+    expect(read_all(ask).items_processed).to eq(13)
+  end
+
   it 'queues one reading at a time, with what the person asked and the ceiling of the cost' do
     allow(Crm::Ai::Pricing).to receive(:cost_cents).and_return(0.5)
     2.times { learning_conversation(account, at: 1.day.ago, inbox: inbox) }

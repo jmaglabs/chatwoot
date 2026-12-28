@@ -178,7 +178,8 @@ RSpec.describe 'Curador e Auditor: one reading for both parts' do # rubocop:disa
       expect(ids).to include(*tried)
       expect(run).to have_attributes(status: 'ok', items_processed: 11)
       expect(run.details).to include('skipped' => 2, 'requested' => 13)
-      expect(targets('evaluate').count).to eq(1)
+      # The one not reached, and the two the AI did not answer: a new request may rate them.
+      expect(targets('evaluate').count).to eq(3)
     end
 
     it 'leaves out of a reading that only rates the conversations where the customer never wrote' do

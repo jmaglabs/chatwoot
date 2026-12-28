@@ -136,6 +136,7 @@
       "LAST_OK": "Última rodada {when}: nenhum atendimento avaliado. | Última rodada {when}: 1 atendimento avaliado. | Última rodada {when}: {n} atendimentos avaliados.",
       "LAST_SKIPPED": "Última rodada {when} não avaliou: {reason}",
       "LAST_ERROR": "Última rodada {when} falhou.",
+      "LAST_ERROR_REASON": "Última rodada {when} falhou. {reason}",
       "LAST_RUNNING": "Rodando desde {when}.",
       "SEE_RUNS": "Ver rodadas em Execuções › Em segundo plano",
       "SAVE": "Salvar",

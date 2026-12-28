@@ -19,9 +19,10 @@
 # the daily limit the administrator chose. With batch:, it reads that many and says
 # whether more are left (more?): Crm::Ai::DailyReadingJob goes on from there.
 # Calls go through Crm::Ai::Client (feature 'self_learning'), so the AI switch, budget and
-# provider checks apply; a blocked call stops the run and the next one
-# continues from the same conversation. It reads with the main AI of the account and its
-# reserves, whoever answers in the conversation (Crm::AiTeam.client).
+# provider checks apply; a blocked call, or many in a row without an answer
+# (Crm::Ai::FailureStreak), stops the run and the next one continues from the same conversation.
+# It reads with the main AI of the account and its reserves, whoever answers in the
+# conversation (Crm::AiTeam.client).
 # A conversation read is remembered (CrmAiLearningRead) and not read again until it changes.
 # Imported conversations (InboxHistoryImport) count: their replies may have no sender.
 #
@@ -102,7 +103,7 @@ class Crm::Ai::SelfLearning
 
     remember(conversation)
     @pending&.keep(result)
-    Outcome.new(:ok, result.ok? ? store(conversation, result.content) + rate(result) : 0, nil)
+    Outcome.new(:ok, suggestions_of(conversation, result), nil)
   end
 
   private
@@ -117,14 +118,21 @@ class Crm::Ai::SelfLearning
     return nothing_left if take&.zero?
 
     candidates.each do |conversation|
-      result = next_result(conversation)
-      return [read, created, conversation.updated_at - 1.second] if result.nil?
+      result = analyze(conversation)
+      return [read, created, (streak.since || conversation.updated_at) - 1.second] if stops?(result, conversation)
+
+      next unless read?(result)
 
       read += 1
-      remember(conversation) if read?(result)
-      created += store(conversation, result.content) + rate(result) if result.ok?
+      remember(conversation)
+      created += suggestions_of(conversation, result)
     end
     [read, created, @now]
+  end
+
+  # Saves what the answer brought: the suggestions created (0 when there was nothing to read).
+  def suggestions_of(conversation, result)
+    result.ok? ? store(conversation, result.content) + rate(result) : 0
   end
 
   # The limit was used up before (rating, with the audit on): the next run starts from the same point.
@@ -133,13 +141,20 @@ class Crm::Ai::SelfLearning
     [0, 0, since]
   end
 
-  # nil stops the run (a blocked account, a refused key); the next run resumes from this conversation.
-  def next_result(conversation)
-    result = analyze(conversation)
-    return result unless result.stops_reading?
+  # A blocked account, a refused key or many conversations in a row without an answer: the next
+  # run resumes from the first one not read. A conversation that failed is counted apart.
+  def stops?(result, conversation)
+    @stopped = result.problem if result.stops_reading?
+    return true if @stopped
 
-    @stopped = result.problem
-    nil
+    failed = !read?(result)
+    @run&.add_detail(:failed) if failed
+    @stopped = Crm::Ai::FailureStreak::REASON if streak.add(failed ? result.problem : nil, at: conversation.updated_at)
+    @stopped.present?
+  end
+
+  def streak
+    @streak ||= Crm::Ai::FailureStreak.new(@run)
   end
 
   # Why the daily run cannot start (nil: it can): learning off or only on demand, or the AI
@@ -164,12 +179,11 @@ class Crm::Ai::SelfLearning
   end
 
   def candidate_scope
-    @account.conversations.where(group_chat: false)
-            .where(updated_at: since..@now)
-            .where(id: self.class.human_replies(@account, imported: false).select(:conversation_id))
-            .where.not(id: suggested_conversation_ids)
-            .where.not(id: CrmAiLearningRead.unchanged_conversation_ids(@account))
-            .reorder(:updated_at, :id)
+    not_tried(@account.conversations.where(group_chat: false).where(updated_at: since..@now))
+      .where(id: self.class.human_replies(@account, imported: false).select(:conversation_id))
+      .where.not(id: suggested_conversation_ids)
+      .where.not(id: CrmAiLearningRead.unchanged_conversation_ids(@account))
+      .reorder(:updated_at, :id)
   end
 
   def suggested_conversation_ids

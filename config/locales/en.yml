@@ -1371,6 +1371,7 @@ en:
         error: 'I could not finish the reading because of an error. I read %{read} before stopping. Ask again in a while.'
         unauthorized: 'I read nothing: the AI provider refused the key of this account. Add a valid key in Settings > Integrations and then ask again.'
         payment_required: 'I read nothing: the account at the AI provider has no credit. Add credit on the provider website and then ask again.'
+        no_answer: 'I could not read: the AI did not answer 10 conversations in a row, so I stopped. Wait a while and ask again.'
         skipped:
           budget: 'I read nothing: the monthly AI limit of this account is used up.'
           'off': 'I read nothing: the Curator, auditor and trainer (Learn part) or the AI of the account was turned off.'
@@ -1386,6 +1387,7 @@ en:
         blocked: 'I stopped before the end: the AI of the account could no longer be used.'
         unauthorized: 'I stopped before the end: the AI provider refused the key of this account. Add a valid key in Settings > Integrations and then ask again.'
         payment_required: 'I stopped before the end: the account at the AI provider has no credit. Add credit on the provider website and then ask again.'
+        no_answer: 'I stopped before the end: the AI did not answer 10 conversations in a row. Wait a while and ask again to read the rest.'
       cost: 'Cost of this reading: %{amount}.'
       counts:
         read:

@@ -136,6 +136,7 @@
       "LAST_OK": "Last round {when}: no service rated. | Last round {when}: 1 service rated. | Last round {when}: {n} services rated.",
       "LAST_SKIPPED": "Last round {when} rated nothing: {reason}",
       "LAST_ERROR": "Last round {when} failed.",
+      "LAST_ERROR_REASON": "Last round {when} failed. {reason}",
       "LAST_RUNNING": "Running since {when}.",
       "SEE_RUNS": "See rounds in Runs › Background",
       "SAVE": "Save",
