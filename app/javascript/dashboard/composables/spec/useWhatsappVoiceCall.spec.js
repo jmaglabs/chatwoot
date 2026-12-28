@@ -110,14 +110,30 @@ describe('useWhatsappVoiceCall', () => {
     expect(formatCallDuration(3725)).toBe('1:02:05');
   });
 
-  it('rings only for agents that can take calls', () => {
+  it('rings when a call arrives', () => {
     const { onRinging, ringingCalls } = useWhatsappVoiceCall();
 
-    onRinging(ringingCall(), { canRing: false });
-    expect(ringingCalls.value).toHaveLength(0);
-
     onRinging(ringingCall());
+
     expect(ringingCalls.value.map(call => call.id)).toEqual([7]);
+    expect(global.Audio.mock.results[0].value.play).toHaveBeenCalled();
+  });
+
+  it('does not play the ringtone while the agent is in another call', async () => {
+    WhatsappVoiceCallsAPI.show.mockResolvedValue({
+      data: { ...ringingCall(), sdp_offer: 'v=0 offer' },
+    });
+    WhatsappVoiceCallsAPI.preAccept.mockResolvedValue({ data: {} });
+    WhatsappVoiceCallsAPI.accept.mockResolvedValue({
+      data: ringingCall({ status: 'in_progress' }),
+    });
+    const { answer, onRinging } = useWhatsappVoiceCall();
+    await answer(ringingCall());
+    global.Audio.mockClear();
+
+    onRinging(ringingCall({ id: 8 }));
+
+    expect(global.Audio).not.toHaveBeenCalled();
   });
 
   it('stops ringing when another agent takes the call', () => {
@@ -276,6 +292,69 @@ describe('useWhatsappVoiceCall', () => {
     await restoreRinging();
 
     expect(ringingCalls.value.map(call => call.id)).toEqual([7]);
+  });
+
+  describe('two agents with Chatwoot open', () => {
+    // The call state lives in the module: a fresh import is another browser.
+    const openScreen = async () => {
+      vi.resetModules();
+      const screen = await import('../useWhatsappVoiceCall');
+      return screen.useWhatsappVoiceCall();
+    };
+    let first;
+    let second;
+    let owner;
+
+    beforeEach(async () => {
+      owner = null;
+      first = await openScreen();
+      second = await openScreen();
+      WhatsappVoiceCallsAPI.show.mockImplementation(() =>
+        Promise.resolve({ data: { ...ringingCall(), sdp_offer: 'v=0 offer' } })
+      );
+      // Like the server: the first claim wins and the next one gets 409.
+      WhatsappVoiceCallsAPI.preAccept.mockImplementation(() => {
+        if (owner) {
+          return Promise.reject(
+            Object.assign(new Error('taken'), { response: { status: 409 } })
+          );
+        }
+        owner = 'taken';
+        return Promise.resolve({ data: ringingCall({ status: 'accepting' }) });
+      });
+      WhatsappVoiceCallsAPI.accept.mockResolvedValue({
+        data: ringingCall({ status: 'in_progress' }),
+      });
+      [first, second].forEach(screen => screen.onRinging(ringingCall()));
+    });
+
+    it('rings on both and stops on the other one when the first answers', async () => {
+      expect(first.ringingCalls.value).toHaveLength(1);
+      expect(second.ringingCalls.value).toHaveLength(1);
+
+      expect(await first.answer(ringingCall())).toBe(true);
+      const taken = ringingCall({ status: 'accepting', agent_id: 1 });
+      [first, second].forEach(screen => screen.onUpdated(taken));
+
+      expect(first.state.active.phase).toBe('in_call');
+      expect(second.ringingCalls.value).toHaveLength(0);
+      expect(second.state.active).toBeNull();
+    });
+
+    it('gives the call to only one when both click at the same time', async () => {
+      const results = await Promise.all([
+        first.answer(ringingCall()),
+        second.answer(ringingCall()),
+      ]);
+
+      expect(results).toEqual([true, false]);
+      expect(first.state.active.phase).toBe('in_call');
+      expect(second.state.active).toBeNull();
+      expect(second.state.error).toBe('TAKEN');
+      expect(second.ringingCalls.value).toHaveLength(0);
+      expect(WhatsappVoiceCallsAPI.accept).toHaveBeenCalledTimes(1);
+      expect(WhatsappVoiceCallsAPI.terminate).not.toHaveBeenCalled();
+    });
   });
 
   describe('calls made by the agent', () => {
