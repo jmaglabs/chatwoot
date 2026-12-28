@@ -63,11 +63,11 @@ RSpec.describe Channel::FacebookPage do
   describe '#subscribe' do
     let(:channel) { build(:channel_facebook_page) }
 
-    it 'subscribes to messaging postbacks and to the ads that bring people' do
+    it 'subscribes to messaging postbacks, to the ads that bring people and to the comments' do
       expect(Facebook::Messenger::Subscriptions).to receive(:subscribe).with(
         hash_including(
           access_token: channel.page_access_token,
-          subscribed_fields: include('messaging_postbacks', 'messaging_referrals')
+          subscribed_fields: include('messaging_postbacks', 'messaging_referrals', 'feed')
         )
       )
 

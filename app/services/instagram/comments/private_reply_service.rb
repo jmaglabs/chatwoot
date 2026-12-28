@@ -1,7 +1,8 @@
-# The private reply to a comment, of the team or of an automation (without user): one message in the direct of who
-# commented, kept in a conversation of the inbox like any other. Instagram takes one per comment, up to 7 days after it;
-# the person answers and the talk goes on.
+# The private reply to a comment, of the team or of an automation (without user): one message in the direct, or
+# in the Messenger, of who commented, kept in a conversation of the inbox like any other. Meta takes one per comment, up to
+# 7 days after it; the person answers and the talk goes on.
 # https://developers.facebook.com/docs/instagram-platform/private-replies
+# https://developers.facebook.com/docs/messenger-platform/discovery/private-replies
 class Instagram::Comments::PrivateReplyService
   MAX_BYTES = 1000
   # In the additional_attributes of a conversation that an automation started.
@@ -75,11 +76,10 @@ class Instagram::Comments::PrivateReplyService
   end
 
   def post_message(message)
-    Instagram::GraphClient.new(inbox.channel).post("#{inbox.channel.instagram_id}/messages",
-                                                   recipient: { comment_id: comment.external_id }, message: message)
+    inbox.channel.comments_api.private_reply(comment.external_id, message)
   end
 
-  # With the id of Instagram the message is not sent again, and its echo is recognized.
+  # With the id Meta gave it the message is not sent again, and its echo is recognized.
   def keep_message(data, text)
     contact_inbox = find_or_create_contact_inbox(data['recipient_id'].to_s)
     conversation = active_conversation(contact_inbox) || create_conversation(contact_inbox)
@@ -92,7 +92,7 @@ class Instagram::Comments::PrivateReplyService
     contact_inbox = inbox.contact_inboxes.find_by(source_id: source_id) ||
                     inbox.channel.create_contact_inbox(source_id, comment.username.presence || source_id)
     contact = contact_inbox.contact
-    if comment.username.present? && contact.additional_attributes['social_instagram_user_name'].blank?
+    if inbox.instagram_direct? && comment.username.present? && contact.additional_attributes['social_instagram_user_name'].blank?
       profile = { 'social_profiles' => { 'instagram' => comment.username }, 'social_instagram_user_name' => comment.username }
       contact.update!(additional_attributes: contact.additional_attributes.merge(profile))
     end

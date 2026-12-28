@@ -33,7 +33,9 @@ export function usePolicy() {
 
   const isFeatureFlagEnabled = featureFlag => {
     if (!featureFlag) return true;
-    return isFeatureEnabled.value(accountId.value, featureFlag);
+    return [featureFlag]
+      .flat()
+      .some(flag => isFeatureEnabled.value(accountId.value, flag));
   };
 
   const checkPermissions = requiredPermissions => {

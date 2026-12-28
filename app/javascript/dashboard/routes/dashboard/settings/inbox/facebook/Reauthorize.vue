@@ -16,7 +16,13 @@ export default {
       type: Object,
       required: true,
     },
+    // Also asks to read and answer the comments of the page.
+    withComments: {
+      type: Boolean,
+      default: false,
+    },
   },
+  emits: ['reauthorized'],
   computed: {
     inboxId() {
       return this.inbox.id;
@@ -24,6 +30,7 @@ export default {
     facebookLoginScopes() {
       return buildFacebookLoginScopes({
         includeInstagramScopes: !!this.inbox.instagram_id,
+        includeCommentScopes: this.withComments,
       });
     },
   },
@@ -93,8 +100,10 @@ export default {
         await this.$store.dispatch('inboxes/reauthorizeFacebookPage', {
           omniauthToken,
           inboxId: this.inboxId,
+          comments: this.withComments || undefined,
         });
         useAlert(this.$t('INBOX_MGMT.FACEBOOK_REAUTHORIZE.MESSAGE_SUCCESS'));
+        this.$emit('reauthorized');
       } catch (error) {
         useAlert(this.$t('INBOX_MGMT.FACEBOOK_REAUTHORIZE.MESSAGE_ERROR'));
       }
@@ -104,7 +113,9 @@ export default {
 </script>
 
 <template>
-  <InboxReconnectionRequired class="mx-6" @reauthorize="startLogin" />
+  <slot :reconnect="startLogin">
+    <InboxReconnectionRequired class="mx-6" @reauthorize="startLogin" />
+  </slot>
 </template>
 
 <style lang="scss" scoped>

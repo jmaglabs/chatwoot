@@ -1,5 +1,5 @@
 <script setup>
-// Automations of the comments of Instagram: turn on and off, see how many
+// Automations of the comments: turn on and off, see how many
 // comments each one answered, open, delete.
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';

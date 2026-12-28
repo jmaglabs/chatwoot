@@ -107,6 +107,15 @@ class Channel::Instagram < ApplicationRecord
     inbox.messages.find_by(source_id: source_ids)
   end
 
+  # Only the unified login asks for the permission to read and answer the comments of the posts.
+  def reads_comments?
+    unified_login?
+  end
+
+  def comments_api
+    Instagram::Comments::InstagramApi.new(self)
+  end
+
   def supports_reactions?
     true
   end

@@ -1,5 +1,5 @@
 <script setup>
-// "Comentários do Instagram": the posts on one side and the comments of the chosen
+// "Comentários" of Instagram and of the Facebook page: the posts on one side and the comments of the chosen
 // one (or of all) on the other. On a phone, one at a time; the address says which.
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -117,7 +117,7 @@ useEmitter(BUS_EVENTS.INSTAGRAM_COMMENTS_UPDATED, data => {
     />
     <CrmEmptyState
       v-else-if="!inboxId"
-      icon="i-lucide-instagram"
+      icon="i-lucide-message-circle"
       :title="t('INSTAGRAM_COMMENTS.NO_INBOX.TITLE')"
       :hint="t('INSTAGRAM_COMMENTS.NO_INBOX.HINT')"
     />
@@ -125,6 +125,7 @@ useEmitter(BUS_EVENTS.INSTAGRAM_COMMENTS_UPDATED, data => {
       <PostList
         class="w-full lg:w-80 xl:w-96 shrink-0 lg:border-e border-n-weak"
         :class="hasChosen ? 'hidden lg:flex' : 'flex'"
+        :inbox-id="inboxId"
         :posts="posts"
         :selected-id="postId"
         :awaiting-count="awaitingCount"

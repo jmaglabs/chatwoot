@@ -356,7 +356,7 @@ RSpec.describe Instagram::Comments::AutomationService do
 
     it 'leaves to the team what the AI does not know, and a reply with a link' do
       ['', nil, ['a'], 'Veja em https://inventado.test', 'Olha bit.ly/abc', 'Chama no wa.me/5511999999999',
-       'Compre em loja-falsa.com.br!'].each_with_index do |reply, index|
+       'Compre em loja-falsa.com.br!', 'Compre em lojá.com'].each_with_index do |reply, index|
         ai_answers(reply: reply)
         target = create(:instagram_comment, instagram_post: instagram_post, from_external_id: "person-#{index}")
         ai_automation

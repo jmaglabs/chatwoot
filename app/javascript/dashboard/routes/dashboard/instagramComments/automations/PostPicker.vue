@@ -1,6 +1,6 @@
 <script setup>
 // The posts an automation is for. The chosen ones come first, because they may
-// be older than the ones already read from Instagram.
+// be older than the ones already read from the network.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -15,7 +15,9 @@ const props = defineProps({
   // Posts chosen before, with what is needed to show them.
   savedPosts: { type: Array, default: () => [] },
   isLoading: { type: Boolean, default: false },
-  error: { type: String, default: '' },
+  inboxId: { type: Number, required: true },
+  // { text, code }: the newest posts did not come.
+  failure: { type: Object, default: null },
   hasMore: { type: Boolean, default: false },
 });
 const emit = defineEmits(['sync', 'loadMore']);
@@ -49,7 +51,12 @@ const toggle = (id, isChosen) => {
         )
       }}
     </p>
-    <SyncNotice v-if="error" :error="error" @retry="emit('sync')" />
+    <SyncNotice
+      v-if="failure"
+      :failure="failure"
+      :inbox-id="inboxId"
+      @retry="emit('sync')"
+    />
     <ul
       class="flex flex-col p-1 m-0 overflow-y-auto list-none border rounded-xl max-h-80 border-n-weak"
     >
@@ -87,7 +94,7 @@ const toggle = (id, isChosen) => {
         {{ t('INSTAGRAM_COMMENTS.SYNCING') }}
       </li>
       <li
-        v-else-if="!list.length && !error"
+        v-else-if="!list.length && !failure"
         class="p-3 text-sm text-center text-n-slate-11"
       >
         {{ t('INSTAGRAM_COMMENTS.POSTS.EMPTY') }}

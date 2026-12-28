@@ -47,8 +47,8 @@
 #  fk_rails_...  (user_id => users.id) ON DELETE => nullify
 #
 
-# A comment on a post of an Instagram inbox, or a reply to one. Instagram keeps a single level of replies: a thread is
-# the comment made on the post (parent_external_id nil) and everything that replies to it.
+# A comment on a post of an Instagram inbox or of a Facebook page, or a reply to one. There is a single level of replies: a
+# thread is the comment made on the post (parent_external_id nil) and everything that replies to it.
 class InstagramComment < ApplicationRecord
   CABLE_EVENT = 'instagram_comments.updated'.freeze
   PRIVATE_REPLY_WINDOW = 7.days
@@ -71,6 +71,7 @@ class InstagramComment < ApplicationRecord
   scope :kept, -> { where(deleted_at: nil) }
   scope :top_level, -> { where(parent_external_id: nil) }
   scope :in_thread, ->(root_id) { where(external_id: root_id).or(where(parent_external_id: root_id)) }
+  scope :on_instagram, -> { where(inbox_id: Inbox.where(channel_type: 'Channel::Instagram').select(:id)) }
   scope :awaiting_reply, -> { kept.where(from_me: false, hidden: false, answered_at: nil) }
 
   # The threads with at least one comment of the given relation.
@@ -80,8 +81,9 @@ class InstagramComment < ApplicationRecord
   end
 
   # What the person wrote: known by the id in the direct, by the name of the profile or by the private reply they got.
+  # On Facebook the name says nothing: many people have the same one.
   def self.of_contact(contact)
-    linked_to(contact).or(where(account_id: contact.account_id, from_me: false, username: usernames_of(contact)))
+    linked_to(contact).or(on_instagram.where(account_id: contact.account_id, from_me: false, username: usernames_of(contact)))
   end
 
   def self.linked_to(contact)
@@ -96,7 +98,8 @@ class InstagramComment < ApplicationRecord
     attributes = contact.additional_attributes.to_h
     # The contacts API takes any shape here.
     profiles = attributes['social_profiles']
-    [attributes['social_instagram_user_name'], (profiles['instagram'] if profiles.is_a?(Hash)), *linked_to(contact).distinct.pluck(:username)]
+    commented_as = linked_to(contact).on_instagram.distinct.pluck(:username)
+    [attributes['social_instagram_user_name'], (profiles['instagram'] if profiles.is_a?(Hash)), *commented_as]
       .compact_blank.map { |username| username.to_s.delete_prefix('@').downcase }.uniq
   end
 
@@ -110,6 +113,11 @@ class InstagramComment < ApplicationRecord
 
   def thread_external_id
     parent_external_id || external_id
+  end
+
+  # Facebook does not tell where the person who commented is.
+  def profile_url
+    "https://www.instagram.com/#{username}/" if username.present? && inbox.instagram_direct?
   end
 
   def anonymized?

@@ -32,6 +32,12 @@ RSpec.describe 'Messenger profile API', type: :request do
              'menu' => [{ 'title' => 'Site', 'url' => 'https://loja.example.com' }])
   end
 
+  it 'refuses what is not a profile' do
+    patch url, params: { messenger_profile: 'text' }, headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:unprocessable_entity).or have_http_status(:bad_request)
+  end
+
   it 'tells in plain words what is wrong, with the limit or with the refusal of Meta' do
     change(enabled: true, questions: ['a' * 81])
     expect(response).to have_http_status(:unprocessable_entity)

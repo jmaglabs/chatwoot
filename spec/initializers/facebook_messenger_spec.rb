@@ -103,6 +103,18 @@ describe 'Facebook Messenger webhook', type: :request do
       end
     end
 
+    it 'hands over the comments made in the posts of the page, and not the reactions' do
+      with_modified_env FB_APP_SECRET: app_secret do
+        %w[comment reaction].each do |item|
+          payload = { object: 'page', entry: [{ id: page_id, time: 1, changes: [{ field: 'feed', value: { item: item, verb: 'add' } }] }] }.to_json
+          post_bot(payload, headers: { 'X-Hub-Signature' => signature_for(payload) })
+          expect(response).to have_http_status(:ok)
+        end
+      end
+
+      expect(Webhooks::FacebookFeedJob).to have_been_enqueued.once.with(hash_including('id' => page_id))
+    end
+
     it 'rejects the event when the signature is missing' do
       with_modified_env FB_APP_SECRET: app_secret do
         expect { post_bot(body) }.not_to have_enqueued_job(Webhooks::FacebookEventsJob)

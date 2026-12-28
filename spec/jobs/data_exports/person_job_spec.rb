@@ -82,7 +82,7 @@ RSpec.describe DataExports::PersonJob do
     create(:instagram_comment, instagram_post: post, username: 'caio.ficticio', text: 'Comentário de outra pessoa')
 
     expect(data['instagram_comments'].sole).to include('username' => 'ana.ficticia', 'content' => 'Quero saber o preço', 'post_url' => post.permalink)
-    expect(summary).to include('Comentários no Instagram', 'Quero saber o preço')
+    expect(summary).to include('Comentários em publicações', 'Quero saber o preço')
     expect(summary).not_to include('outra pessoa')
   end
 

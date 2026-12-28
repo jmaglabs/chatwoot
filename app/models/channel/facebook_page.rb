@@ -32,9 +32,10 @@ class Channel::FacebookPage < ApplicationRecord
 
   # What Meta tells us about the page. Each one also has to be on in the webhook of the app.
   # https://developers.facebook.com/docs/messenger-platform/reference/webhook-events
+  # https://developers.facebook.com/docs/graph-api/webhooks/reference/page/ (feed: the comments of the posts)
   SUBSCRIBED_FIELDS = %w[
     messages message_deliveries message_echoes message_reads standby messaging_handovers messaging_postbacks message_reactions
-    messaging_referrals
+    messaging_referrals feed
   ].freeze
 
   validates :page_id, uniqueness: { scope: :account_id }
@@ -61,6 +62,18 @@ class Channel::FacebookPage < ApplicationRecord
                                                             inbox: inbox,
                                                             contact_attributes: { name: name }
                                                           }).perform
+  end
+
+  def find_message_by_source_id(source_id)
+    inbox.messages.find_by(source_id: source_id) if source_id.present?
+  end
+
+  def reads_comments?
+    true
+  end
+
+  def comments_api
+    Instagram::Comments::FacebookApi.new(self)
   end
 
   def subscribe

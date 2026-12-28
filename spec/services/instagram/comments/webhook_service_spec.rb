@@ -101,6 +101,17 @@ RSpec.describe Instagram::Comments::WebhookService do
     expect(inbox.instagram_comments.top_level.sole.external_id).to eq('c1')
   end
 
+  it 'starts the thread at the answered comment when the one above it cannot be read' do
+    parent = { id: 'c0', parent_id: 'c-1', text: 'Tem azul?', username: 'ana', timestamp: '2026-12-01T10:00:00+0000' }
+    stub_request(:get, "#{api}c0").with(query: hash_including({})).to_return_json(body: parent)
+    stub_request(:get, "#{api}c-1").with(query: hash_including({})).to_timeout
+
+    receive_webhook(value.merge(parent_id: 'c0'))
+
+    expect(inbox.instagram_comments.top_level.sole.external_id).to eq('c0')
+    expect(inbox.instagram_comments.find_by!(external_id: 'c1').parent_external_id).to eq('c0')
+  end
+
   it 'keeps the comment when the post cannot be read' do
     stub_request(:get, "#{api}m1").with(query: hash_including({})).to_timeout
 

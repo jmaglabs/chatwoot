@@ -88,11 +88,13 @@ const statusLabel = status =>
           <span
             class="flex flex-wrap items-center text-xs gap-x-3 gap-y-1 text-n-slate-11"
           >
-            <span class="text-sm font-medium break-all text-n-slate-12">
+            <span
+              class="text-sm font-medium min-w-0 break-words text-n-slate-12"
+            >
               {{
-                run.username
+                run.profile_url
                   ? `@${run.username}`
-                  : t('INSTAGRAM_COMMENTS.COMMENT.UNKNOWN')
+                  : run.username || t('INSTAGRAM_COMMENTS.COMMENT.UNKNOWN')
               }}
             </span>
             <LastActivity :time="run.created_at" />

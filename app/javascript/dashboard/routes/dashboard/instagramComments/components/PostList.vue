@@ -7,11 +7,12 @@ import LastActivity from 'dashboard/components-next/listing/LastActivity.vue';
 import SyncNotice from './SyncNotice.vue';
 
 defineProps({
+  inboxId: { type: Number, required: true },
   posts: { type: Array, required: true },
   selectedId: { type: Number, default: null },
   awaitingCount: { type: Number, default: 0 },
   isSyncing: { type: Boolean, default: false },
-  syncError: { type: String, default: '' },
+  syncError: { type: Object, default: null },
   hasMore: { type: Boolean, default: false },
 });
 const emit = defineEmits(['choose', 'sync', 'loadMore']);
@@ -24,7 +25,12 @@ const { t } = useI18n();
     class="flex-col h-full gap-2 px-3 pt-3 pb-24 overflow-y-auto md:pb-4"
     :aria-label="t('INSTAGRAM_COMMENTS.POSTS.TITLE')"
   >
-    <SyncNotice v-if="syncError" :error="syncError" @retry="emit('sync')" />
+    <SyncNotice
+      v-if="syncError"
+      :failure="syncError"
+      :inbox-id="inboxId"
+      @retry="emit('sync')"
+    />
     <ul class="flex flex-col gap-1 p-0 m-0 list-none">
       <li>
         <button

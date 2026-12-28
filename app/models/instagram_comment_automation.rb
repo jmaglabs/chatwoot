@@ -33,8 +33,8 @@
 #  fk_rails_...  (inbox_id => inboxes.id) ON DELETE => cascade
 #
 
-# What Chatwoot answers by itself to who comments on the posts of an Instagram inbox: a message in the direct, a public
-# reply, or both. It is always created turned off, and only comments made after it is turned on count.
+# What Chatwoot answers by itself to who comments on the posts of an Instagram inbox or of a Facebook page: a private
+# message, a public reply, or both. It is always created turned off, and only comments made after it is turned on count.
 class InstagramCommentAutomation < ApplicationRecord
   include InstagramCommentAutomationAi
 
@@ -93,8 +93,9 @@ class InstagramCommentAutomation < ApplicationRecord
     previous.joins(:instagram_comment).exists?(instagram_comments: { instagram_post_id: comment.instagram_post_id })
   end
 
+  # The username of Instagram, or the first name of who commented on Facebook.
   def fill(text, username)
-    text.gsub(USERNAME_PLACEHOLDER) { username }
+    text.gsub(USERNAME_PLACEHOLDER) { username.split.first.to_s.first(LONGEST_USERNAME.length) }
   end
 
   private

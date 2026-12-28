@@ -1,5 +1,5 @@
 <script setup>
-// Creates or edits an automation of the comments of Instagram: which posts,
+// Creates or edits an automation of the comments: which posts,
 // which comments, and what goes in the direct and in public.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -207,7 +207,7 @@ const save = async () => {
     />
     <CrmEmptyState
       v-else-if="!automationId && !inboxes.length"
-      icon="i-lucide-instagram"
+      icon="i-lucide-message-circle"
       :title="t('INSTAGRAM_COMMENTS.NO_INBOX.TITLE')"
       :hint="t('INSTAGRAM_COMMENTS.NO_INBOX.HINT')"
     />
@@ -256,7 +256,8 @@ const save = async () => {
           :posts="posts"
           :saved-posts="savedPosts"
           :is-loading="isLoadingPosts || isSyncing"
-          :error="syncError || postsError"
+          :inbox-id="form.inbox_id"
+          :failure="syncError || (postsError ? { text: postsError } : null)"
           :has-more="hasMore"
           @sync="sync"
           @load-more="loadMore"
