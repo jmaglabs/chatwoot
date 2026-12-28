@@ -12,16 +12,18 @@
 # A day the audit could not finish (no credit, no AI answered, an error) is
 # rated by the round of the next day, after its own day and within the same limit, for up to
 # LEFT_FOR: the run keeps the days to rate (DAYS) and the ones left (LEFT). A day
-# cut by what an administrator chose (daily or monthly limit, AI off) is not left for later.
+# cut by what an administrator chose (daily or monthly limit, AI off) is not left for later,
+# unless the AI was not answering when the daily limit came.
 class Crm::Ai::DailyRound
   STEP = 'step'.freeze
   LEARNING = 'learning'.freeze
   DAYS = 'days'.freeze
   LEFT = 'days_left'.freeze
   LEFT_FOR = 7.days
-  # A round an administrator limited or turned off leaves nothing for the next one.
+  LIMIT_REACHED = 'stopped_daily_limit'.freeze
+  # A round out of the monthly limit, or turned off by an administrator, leaves nothing for the next one.
   FINAL = %w[stopped_audit_off stopped_no_criteria
-             stopped_daily_limit stopped_over_budget stopped_blocked_budget stopped_disabled stopped_blocked_disabled].freeze
+             stopped_over_budget stopped_blocked_budget stopped_disabled stopped_blocked_disabled].freeze
 
   # The audit reads for the account every day, so the Curador does not read apart.
   def self.reads?(account)
@@ -32,10 +34,20 @@ class Crm::Ai::DailyRound
   # The days a new round rates: its own, then the ones the last round left.
   def self.days(account, date)
     last = CrmAiBackgroundRun.where(account_id: account.id, kind: Crm::Ai::DailyAudit::FEATURE).where("details ? 'daily'").recent_first.first
-    details = last&.details.to_h
-    left = FINAL.intersect?(details.keys) ? [] : [*details[LEFT], *details[DAYS]]
-    [date.iso8601, *left.select { |day| ((date - LEFT_FOR)...date).cover?(Date.iso8601(day)) }.uniq]
+    [date.iso8601, *left_by(last).select { |day| ((date - LEFT_FOR)...date).cover?(Date.iso8601(day)) }.uniq]
   end
+
+  # The daily limit ends the day of the round, except when its last conversations had no answer;
+  # the days it had from before still wait.
+  def self.left_by(run)
+    details = run&.details.to_h
+    return [] if FINAL.intersect?(details.keys)
+
+    days = [*details[DAYS]]
+    days -= [details['date']] if details.key?(LIMIT_REACHED) && Crm::Ai::FailureStreak.new(run).none?
+    [*details[LEFT], *days]
+  end
+  private_class_method :left_by
 
   def initialize(account, date:, now: Time.current)
     @account = account

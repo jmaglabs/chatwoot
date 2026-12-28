@@ -36,6 +36,10 @@ class Crm::Ai::FailureStreak
     count.positive?
   end
 
+  def none?
+    !any?
+  end
+
   def since
     first = details.dig(KEY, 'since')
     first && Time.zone.parse(first)
