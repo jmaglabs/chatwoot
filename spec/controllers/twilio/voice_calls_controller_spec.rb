@@ -238,6 +238,21 @@ RSpec.describe 'Twilio::VoiceCallsController', type: :request do
       expect(call.reload).to have_attributes(recording_sid: sid, recording_duration: 42)
     end
 
+    it 'copies the recording to our storage, once even when the callback repeats', :aggregate_failures do
+      conversation = create(:conversation, account: account, inbox: inbox)
+      call = create(:twilio_voice_call, inbox: inbox, conversation: conversation, status: 'completed')
+      sid = "RE#{SecureRandom.hex(16)}"
+      stub_request(:get, "https://api.twilio.com/2010-04-01/Accounts/#{channel.account_sid}/Recordings/#{sid}.mp3")
+        .to_return(status: 200, body: 'ID3')
+      params = { 'RecordingSid' => sid, 'RecordingStatus' => 'completed', 'RecordingDuration' => '42' }
+
+      perform_enqueued_jobs(only: TwilioVoice::RecordingDownloadJob) { 2.times { twilio_post(event_path('recording', call), params) } }
+
+      expect(call.reload.recordings.sole.download).to eq('ID3')
+      expect(call.recording_duration).to eq(42)
+      expect(a_request(:get, /Recordings/)).to have_been_made.once
+    end
+
     it 'ignores calls of another inbox' do
       other_call = create(:twilio_voice_call, status: 'ringing')
 

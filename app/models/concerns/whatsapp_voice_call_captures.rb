@@ -4,6 +4,9 @@
 #
 # `details['captures_requested']` lists what Chatwoot asked Meta for in this call, whatever the inbox says later. Meta
 # only starts recording after the announcement, so it may send nothing for a very short call: that is a missing file.
+#
+# `details['captures_purged_at']`: the files were deleted to protect the customer's data; a download still running or a
+# late event from Meta does not bring them back.
 module WhatsappVoiceCallCaptures
   extend ActiveSupport::Concern
 
@@ -45,16 +48,16 @@ module WhatsappVoiceCallCaptures
   # Meta may send the same event again: only a new or a failed file is downloaded. Returns whether to download it.
   def expect_capture!(kind, media)
     with_lock do
-      next false if conversation_id.blank? || media[:id].blank? || %w[pending ready].include?(capture(kind)['status'])
+      next false if !captures_wanted? || media[:id].blank? || %w[pending ready].include?(capture(kind)['status'])
 
       write_capture!(kind, 'media_id' => media[:id].to_s, 'sha256' => media[:sha256].to_s, 'status' => 'pending')
     end
   end
 
-  # False when the conversation was deleted during the download: then the file is not kept.
+  # False when the conversation or the files were deleted during the download: then the file is not kept.
   def store_capture!(kind, blob)
     with_lock do
-      next false if conversation_id.blank? || capture(kind)['status'] == 'ready'
+      next false if !captures_wanted? || capture(kind)['status'] == 'ready'
 
       public_send(kind).attach(blob)
       write_capture!(kind, capture(kind).merge('status' => 'ready'))
@@ -71,11 +74,15 @@ module WhatsappVoiceCallCaptures
 
   # The call stays for the reports, without what was said in it.
   def purge_captures!
+    with_lock { update!(details: details.except(*CAPTURES).merge('captures_purged_at' => Time.current.to_i)) }
     CAPTURES.each { |kind| public_send(kind).purge_later if public_send(kind).attached? }
-    update!(details: details.except(*CAPTURES))
   end
 
   private
+
+  def captures_wanted?
+    conversation_id.present? && details['captures_purged_at'].blank?
+  end
 
   def check_missing_captures_later
     return if answered_at.blank? || ended_at.blank? || captures_requested.blank?

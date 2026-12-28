@@ -451,6 +451,51 @@ RSpec.describe 'Twilio voice calls API', type: :request do
 
       expect(response).to have_http_status(:not_found)
     end
+
+    describe 'of our copy' do
+      let(:sids) { Array.new(2) { "RE#{SecureRandom.hex(16)}" } }
+      let(:call) do
+        create(:twilio_voice_call, inbox: inbox, status: 'completed', recording_sid: sids.first, details: { 'recording_sids' => sids },
+                                   created_at: Time.utc(2026, 12, 28, 15))
+      end
+
+      before do
+        sids.each_with_index { |sid, i| call.recordings.attach(io: StringIO.new("parte #{i + 1}"), filename: "#{sid}.mp3", identify: false) }
+      end
+
+      def get_recording(user, **params)
+        get "#{base_url}/#{call.id}/recording", params: params, headers: user.create_new_auth_token
+        response
+      end
+
+      it 'downloads every part for an administrator, with the number and the day in the name', :aggregate_failures do
+        bodies = [0, 1].map { |part| get_recording(admin, part: part, download: 1).body }
+
+        expect(bodies).to eq(['parte 1', 'parte 2'])
+        expect(response.headers['Content-Disposition']).to start_with('attachment')
+        expect(response.headers['Content-Disposition']).to include("call-#{call.display_id}-2026-12-28-part-2.mp3")
+        expect(response.headers['Cache-Control']).to include('no-store')
+      end
+
+      it 'lets an agent listen, not download', :aggregate_failures do
+        expect(get_recording(agent, download: 1)).to have_http_status(:unauthorized)
+        expect(response.body).not_to include('parte 1')
+
+        expect(get_recording(agent)).to have_http_status(:ok)
+        expect(response.body).to eq('parte 1')
+        expect(response.headers['Content-Disposition']).to start_with('inline')
+      end
+
+      it 'is closed for an agent without the permission and for another account', :aggregate_failures do
+        stranger = create(:user, account: create(:account), role: :administrator)
+        role = create(:custom_role, account: account, permissions: %w[conversation_manage call_view])
+        agent.account_users.find_by(account: account).update!(custom_role: role)
+
+        [agent, stranger].product([{}, { download: 1 }]).each do |user, params|
+          expect(get_recording(user, **params)).to have_http_status(:unauthorized)
+        end
+      end
+    end
   end
 
   describe 'creating the inbox' do

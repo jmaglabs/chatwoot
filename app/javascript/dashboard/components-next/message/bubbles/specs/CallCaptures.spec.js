@@ -3,17 +3,27 @@ import { createI18n } from 'vue-i18n';
 import CallCaptures from '../CallCaptures.vue';
 import TwilioVoiceCallsAPI from 'dashboard/api/twilioVoiceCalls';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
+import { downloadBlob } from 'dashboard/helper/downloadHelper';
 import ptBR from 'dashboard/i18n/locale/pt_BR/whatsappVoiceCall.json';
 
 const denied = vi.hoisted(() => new Set());
 vi.mock('dashboard/composables/usePolicy', () => ({
   usePolicy: () => ({ can: permission => !denied.has(permission) }),
 }));
+const isAdmin = vi.hoisted(() => ({ value: true }));
+vi.mock('dashboard/composables/useAdmin', () => ({
+  useAdmin: () => ({ isAdmin }),
+}));
+vi.mock('dashboard/helper/downloadHelper', () => ({ downloadBlob: vi.fn() }));
 vi.mock('dashboard/api/whatsappVoiceCalls', () => ({
-  default: { recording: vi.fn(), transcript: vi.fn() },
+  default: {
+    recording: vi.fn(),
+    downloadRecording: vi.fn(),
+    transcript: vi.fn(),
+  },
 }));
 vi.mock('dashboard/api/twilioVoiceCalls', () => ({
-  default: { recording: vi.fn() },
+  default: { recording: vi.fn(), downloadRecording: vi.fn() },
 }));
 
 const SEGMENTS = [
@@ -59,6 +69,7 @@ describe('CallCaptures', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     denied.clear();
+    isAdmin.value = true;
     URL.createObjectURL = vi.fn(() => 'blob:call');
     URL.revokeObjectURL = vi.fn();
     play = vi
@@ -175,13 +186,48 @@ describe('CallCaptures', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:call');
   });
 
-  it('offers the file when the browser cannot play it', async () => {
+  it('downloads for an administrator, with the number and the day in the name', async () => {
+    const file = new Blob(['OggS']);
+    WhatsappVoiceCallsAPI.downloadRecording.mockResolvedValue({ data: file });
+    render({
+      recording: 'ready',
+      createdAt: Date.UTC(2026, 11, 28, 15) / 1000,
+    });
+    await click('call-recording-toggle');
+    expect(byTestId('call-recording-download').attributes('aria-label')).toBe(
+      'Baixar gravação da ligação #12'
+    );
+
+    await click('call-recording-download');
+    expect(WhatsappVoiceCallsAPI.downloadRecording).toHaveBeenCalledWith(9, 0);
+    expect(downloadBlob.mock.calls).toEqual([
+      ['ligacao-12-2026-12-28.ogg', file],
+    ]);
+
+    await byTestId('call-recording-audio').trigger('error');
+    expect(wrapper.text()).toContain('Este navegador não toca esta gravação.');
+    expect(byTestId('call-recording-download').isVisible()).toBe(true);
+  });
+
+  it('only plays for who is not an administrator', async () => {
+    isAdmin.value = false;
     render({ recording: 'ready' });
     await click('call-recording-toggle');
-    await byTestId('call-recording-audio').trigger('error');
-    const link = byTestId('call-recording-download');
-    expect(link.attributes('href')).toBe('blob:call');
-    expect(link.attributes('download')).toBe('ligacao-12.ogg');
+    const audio = byTestId('call-recording-audio');
+    expect(audio.attributes('controlslist')).toBe('nodownload');
+    const menu = new MouseEvent('contextmenu', { cancelable: true });
+    audio.element.dispatchEvent(menu);
+    expect(menu.defaultPrevented).toBe(true);
+    await audio.trigger('error');
+    expect(byTestId('call-recording-download').exists()).toBe(false);
+    expect(wrapper.html()).not.toContain('download=');
+  });
+
+  it('leaves the button to the row in the list of calls', async () => {
+    render({ recording: 'ready', open: 'recording' });
+    await flushPromises();
+    expect(byTestId('call-recording-audio').exists()).toBe(true);
+    expect(byTestId('call-recording-download').exists()).toBe(false);
   });
 
   it('brings one audio per agent of a transferred phone call', async () => {
@@ -204,11 +250,13 @@ describe('CallCaptures', () => {
     ]);
     expect(audios[1].attributes('aria-label')).toContain('2 de 2');
 
-    await audios[1].trigger('error');
-    const links = wrapper.findAll('[data-test-id="call-recording-download"]');
-    expect(links.map(link => link.attributes('download'))).toEqual([
-      'ligacao-12-1.mp3',
-      'ligacao-12-2.mp3',
+    TwilioVoiceCallsAPI.downloadRecording.mockImplementation((id, part) =>
+      Promise.resolve({ data: { part } })
+    );
+    await click('call-recording-download');
+    expect(downloadBlob.mock.calls).toEqual([
+      ['ligacao-12-parte-1.mp3', { part: 0 }],
+      ['ligacao-12-parte-2.mp3', { part: 1 }],
     ]);
     wrapper.unmount();
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
