@@ -33,6 +33,15 @@ RSpec.describe 'Social publications API', type: :request do
                                                          'status' => 'publishing', 'error' => nil)
     end
 
+    # The page reads the difference from the status (sentBefore.js).
+    it 'answers 201 for what it kept, and 200 with the first one when that is already going out' do
+      call(:post, **params)
+      expect(response).to have_http_status(:created)
+      call(:post, **params, caption: 'Promo nova')
+      expect(response).to have_http_status(:ok)
+      expect(body['payload']).to include('caption' => 'Promo', 'editable' => false)
+    end
+
     it 'keeps what came last of a draft whose answer was lost' do
       call(:post, **params, send: 'draft')
       call(:post, **params, send: 'draft', caption: 'Promo nova')
