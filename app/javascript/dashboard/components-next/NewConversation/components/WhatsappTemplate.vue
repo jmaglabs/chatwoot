@@ -32,10 +32,11 @@ const handleBack = () => {
     <WhatsAppTemplateParser
       class="flex-1"
       :template="template"
+      send-on-enter
       @send-message="handleSendMessage"
       @back="handleBack"
     >
-      <template #actions="{ sendMessage, goBack, disabled }">
+      <template #actions="{ sendMessage, goBack, disabled, sendLabel }">
         <Button
           :label="
             t(
@@ -45,15 +46,13 @@ const handleBack = () => {
           icon="i-lucide-arrow-left"
           color="slate"
           variant="faded"
+          data-template-back
           @click="goBack"
         />
         <Button
-          :label="
-            t(
-              'COMPOSE_NEW_CONVERSATION.FORM.WHATSAPP_OPTIONS.TEMPLATE_PARSER.SEND_MESSAGE'
-            )
-          "
+          :label="sendLabel"
           :disabled="disabled"
+          data-template-send
           @click="sendMessage"
         />
       </template>

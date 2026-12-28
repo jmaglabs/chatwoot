@@ -1,5 +1,4 @@
 <script setup>
-import { onMounted, ref } from 'vue';
 import WhatsAppTemplateParser from 'dashboard/components-next/whatsapp/WhatsAppTemplateParser.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
@@ -16,8 +15,6 @@ defineProps({
 
 const emit = defineEmits(['sendMessage', 'resetTemplate']);
 
-const rootRef = ref(null);
-
 const handleSendMessage = payload => {
   emit('sendMessage', payload);
 };
@@ -25,31 +22,20 @@ const handleSendMessage = payload => {
 const handleResetTemplate = () => {
   emit('resetTemplate');
 };
-
-// The focus goes to the first field, or to the buttons when there is none. On
-// a phone it always goes to the buttons, so the keyboard does not open.
-onMounted(() => {
-  const root = rootRef.value;
-  const field = window.matchMedia?.('(pointer: fine)').matches
-    ? root?.querySelector('input')
-    : null;
-  (field || root?.querySelector('[data-test-id="template-back"]'))?.focus({
-    preventScroll: true,
-  });
-});
 </script>
 
 <template>
-  <div ref="rootRef" class="flex flex-col min-h-0">
+  <div class="flex flex-col min-h-0">
     <WhatsAppTemplateParser
       class="flex-1"
       :template="template"
       :send-rendered-content="sendRenderedContent"
       wide
+      send-on-enter
       @send-message="handleSendMessage"
       @reset-template="handleResetTemplate"
     >
-      <template #actions="{ sendMessage, resetTemplate, disabled }">
+      <template #actions="{ sendMessage, resetTemplate, disabled, sendLabel }">
         <NextButton
           faded
           slate
@@ -57,14 +43,16 @@ onMounted(() => {
           icon="i-lucide-arrow-left"
           :label="$t('WHATSAPP_TEMPLATES.PARSER.GO_BACK_LABEL')"
           class="max-sm:flex-auto"
+          data-template-back
           data-test-id="template-back"
           @click="resetTemplate"
         />
         <NextButton
           type="button"
-          :label="$t('WHATSAPP_TEMPLATES.PARSER.SEND_MESSAGE_LABEL')"
+          :label="sendLabel"
           :disabled="disabled"
           class="max-sm:flex-auto"
+          data-template-send
           data-test-id="template-send"
           @click="sendMessage"
         />

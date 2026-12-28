@@ -56,6 +56,11 @@ export default {
     },
   },
   watch: {
+    // Always opens on the list: on the last template, an Enter would send it
+    // again, maybe to another person.
+    show() {
+      this.selectedWaTemplate = null;
+    },
     inboxId() {
       this.selectedWaTemplate = null;
     },
