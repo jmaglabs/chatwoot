@@ -15,12 +15,17 @@ class Social::Stories::RunRule
       now = Time.current
       times = rule.times_between([rule.checked_at, LOOK_BACK.ago].max, now)
       rule.update_columns(checked_at: now) # rubocop:disable Rails/SkipsModelValidations
-      failed = times.filter_map { |time| slot_at(time) }.each { |slot| run(slot) }.select(&:error_kind)
+      failed = times.filter_map { |time| slot_at(time) }.each { |slot| in_their_language { run(slot) } }.select(&:error_kind)
     end
     failed.each { |slot| warn_administrators(slot) }
   end
 
   private
+
+  # Why it was refused is kept as text, for "Histórico" and the e-mail.
+  def in_their_language(&)
+    I18n.with_locale(rule.account.locale, &)
+  end
 
   # nil when somebody already took it.
   def slot_at(time)

@@ -202,17 +202,21 @@ describe('StoriesPage', () => {
             error: 'A coleção está vazia.',
             publication: null,
           },
+          { id: 4, runs_at: NOW / 1000, hidden: true, publication: null },
         ],
       },
     });
     await open();
     await page.byTest('rule-history').trigger('click');
     await flushPromises();
-    const [recent, old, failed] = page.allByTest('story-slot');
+    const [recent, old, failed, hidden] = page.allByTest('story-slot');
     expect(recent.text()).toContain('Publicado');
     expect(recent.find('a').attributes('href')).toBe('https://instagram/1');
     expect(old.find('a').exists()).toBe(false);
     expect(failed.text()).toContain('Não saiu: A coleção está vazia.');
+    expect(hidden.text()).toContain(
+      'Este story é de uma rede que você não atende.'
+    );
   });
 
   it('lists the scheduled stories and opens the change of one', async () => {

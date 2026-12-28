@@ -70,18 +70,18 @@ export function useStoryEditor({ read, write, loadErrorText }) {
     connections.value = data.payload;
   };
 
-  // True when it was kept.
+  // Gives the answer of write, or null when it was not kept.
   const save = async how => {
-    if (isSaving.value) return false;
+    if (isSaving.value) return null;
     isSaving.value = true;
     saveError.value = '';
     try {
-      await write(currentId, form.value, how);
+      const response = await write(currentId, form.value, how);
       saved.value = snapshot.value;
-      return true;
+      return response;
     } catch (error) {
       saveError.value = errorText(error, t('SOCIAL_MEDIA.COMPOSE.SAVE_ERROR'));
-      return false;
+      return null;
     } finally {
       isSaving.value = false;
     }

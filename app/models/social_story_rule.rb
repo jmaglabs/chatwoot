@@ -14,12 +14,13 @@ class SocialStoryRule < ApplicationRecord
   has_many :slots, class_name: 'SocialStorySlot', foreign_key: :rule_id, inverse_of: :rule, dependent: :delete_all
   has_many :publications, class_name: 'SocialPublication', foreign_key: :story_rule_id, inverse_of: :story_rule, dependent: :nullify
 
-  normalizes :name, with: ->(name) { name.squish }
+  normalizes :name, with: ->(name) { name.delete("\0").squish }
   normalizes :weekdays, with: ->(days) { days.compact.uniq.sort }
   normalizes :times, with: ->(times) { times.compact_blank.uniq.sort }
   normalizes :mentions, with: ->(names) { SocialPublication.clean_mentions(names) }
 
-  validates :image_format, inclusion: { in: SocialPublication::STORY_FORMATS }
+  validates :image_format, inclusion: { in: SocialPublication::STORY_FORMATS, message: ->(*) { I18n.t('social.publications.errors.page_outdated') } }
+  validates :active, inclusion: { in: [true, false], message: ->(*) { I18n.t('social.publications.errors.page_outdated') } }
   validates_with Social::Stories::RuleCheck
 
   # The times that passed while it was off do not go out when it is turned on.

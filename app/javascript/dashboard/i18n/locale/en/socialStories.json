@@ -88,6 +88,7 @@
       "ERROR": "The history could not be loaded. Try again.",
       "SEE": "See story",
       "CLOSE": "Close",
+      "HIDDEN": "This story is of a network you do not work with.",
       "NOTHING_SENT": "Not sent",
       "DELETED": "This story was deleted from the list."
     },

@@ -88,6 +88,7 @@
       "ERROR": "Não foi possível carregar o histórico. Tente de novo.",
       "SEE": "Ver story",
       "CLOSE": "Fechar",
+      "HIDDEN": "Este story é de uma rede que você não atende.",
       "NOTHING_SENT": "Não saiu",
       "DELETED": "Este story foi excluído da lista."
     },

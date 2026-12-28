@@ -124,12 +124,18 @@ const DONE = {
   now: { view: 'scheduled', text: 'SOCIAL_STORIES.ON_ITS_WAY' },
 };
 const send = async how => {
-  const isKept = await save(how);
+  const response = await save(how);
   publishDialog.value.close();
-  if (!isKept) return;
-  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-  useAlert(t(DONE[how].text));
-  router.push(backTo(DONE[how].view));
+  if (!response) return;
+  // An earlier "publish now" whose answer was lost: that is the one going out.
+  const isTooLate = how !== 'now' && !response.data.payload.editable;
+  useAlert(
+    isTooLate
+      ? t('SOCIAL_STORIES.COMPOSE.ALREADY_SENT')
+      : // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+        t(DONE[how].text)
+  );
+  router.push(backTo(isTooLate ? 'scheduled' : DONE[how].view));
 };
 
 watch(
@@ -243,7 +249,7 @@ watch(
       width="md"
       :title="t('SOCIAL_STORIES.COMPOSE.PUBLISH_TITLE')"
       :description="t('SOCIAL_MEDIA.PUBLICATION.PUBLISH.HINT', { networks })"
-      :confirm-button-label="t('SOCIAL_MEDIA.PUBLICATION.PUBLISH.ACTION')"
+      :confirm-button-label="t('SOCIAL_MEDIA.PUBLICATION.PUBLISH.CONFIRM')"
       :is-loading="isSaving"
       @confirm="send('now')"
     />

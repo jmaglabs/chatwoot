@@ -30,8 +30,10 @@ class Api::V1::Accounts::Social::StoryRulesController < Api::V1::Accounts::BaseC
 
   # What each time gave, the newest first.
   def history
-    slots = @rule.slots.includes(publication: SocialPresenter::PUBLICATION).order(runs_at: :desc).limit(HISTORY)
-    render json: { payload: slots.map { |slot| SocialStoryRulePresenter.slot(slot) } }
+    slots = @rule.slots.includes(publication: SocialPresenter::PUBLICATION).order(runs_at: :desc).limit(HISTORY).to_a
+    theirs = social_publications.where(id: slots.filter_map(&:publication_id)).ids.to_set
+    payload = slots.map { |slot| SocialStoryRulePresenter.slot(slot, hidden: slot.publication && theirs.exclude?(slot.publication_id)) }
+    render json: { payload: payload }
   end
 
   private
@@ -48,8 +50,17 @@ class Api::V1::Accounts::Social::StoryRulesController < Api::V1::Accounts::BaseC
 
   def rule_params
     sent = params.permit(:name, :active, :image_format, weekdays: [], times: [], mentions: []).to_h.symbolize_keys
-    sent[:inboxes] = social_inboxes.where(id: params[:inbox_ids]).order(:id).to_a if params.key?(:inbox_ids)
+    sent[:inboxes] = chosen_inboxes if params.key?(:inbox_ids)
     sent.merge(source_params)
+  end
+
+  def chosen_inboxes
+    ids = Array(params[:inbox_ids]).map(&:to_i).uniq
+    found = social_inboxes.where(id: ids).order(:id).to_a
+    return found if found.size == ids.size
+
+    @rule.errors.add(:base, I18n.t('social.publications.errors.inbox_gone'))
+    raise ActiveRecord::RecordInvalid, @rule
   end
 
   # One or the other.

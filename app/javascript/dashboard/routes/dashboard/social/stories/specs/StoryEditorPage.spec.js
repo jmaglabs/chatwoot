@@ -107,10 +107,10 @@ describe('StoryEditorPage', () => {
     vi.spyOn(SocialPublicationsAPI, 'show').mockReset();
     vi.spyOn(SocialPublicationsAPI, 'create')
       .mockReset()
-      .mockResolvedValue({ data: {} });
+      .mockResolvedValue(saved());
     vi.spyOn(SocialPublicationsAPI, 'update')
       .mockReset()
-      .mockResolvedValue({ data: {} });
+      .mockResolvedValue(saved());
   });
   afterEach(() => {
     page.wrapper.unmount();
@@ -135,7 +135,7 @@ describe('StoryEditorPage', () => {
     );
     await page.wrapper
       .findAll('dialog[open] button')
-      .find(button => button.text() === 'Publicar agora')
+      .find(button => button.text() === 'Publicar')
       .trigger('click');
     await flushPromises();
     expect(SocialPublicationsAPI.create).toHaveBeenCalledTimes(1);
@@ -201,6 +201,16 @@ describe('StoryEditorPage', () => {
       inbox_ids: [5],
       send: 'draft',
     });
+  });
+
+  it('takes to the one going out when the answer of an earlier try was lost', async () => {
+    SocialPublicationsAPI.create.mockResolvedValue(
+      saved({ status: 'publishing', editable: false })
+    );
+    await open();
+    await chooseFile(0);
+    await press('save-draft');
+    expect(page.router.currentRoute.value.query).toEqual({ view: 'scheduled' });
   });
 
   it('opens one that is scheduled and keeps the change', async () => {

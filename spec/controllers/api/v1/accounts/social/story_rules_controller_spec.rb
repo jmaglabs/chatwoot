@@ -86,6 +86,46 @@ RSpec.describe 'Automatic stories API', type: :request do
     expect(count.call).to be <= before
   end
 
+  it 'refuses what the page never sends, without an error of the server' do
+    [{ active: nil }, { image_format: 'square' }].each do |wrong|
+      call(:post, **params, **wrong)
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(body['error']).to eq(I18n.t('social.publications.errors.page_outdated'))
+    end
+    call(:post, **params, name: "Bom\u0000 dia")
+    expect(body['payload']).to include('name' => 'Bom dia')
+  end
+
+  context 'when the person does not work with every network' do
+    let(:other) { create(:channel_instagram, account: account, auth_type: 'unified_login', instagram_id: 'ig-2', expires_at: nil).inbox }
+    let(:manager) { create(:user, account: account, role: :agent) }
+
+    before do
+      manager.account_users.sole.update!(custom_role: create(:custom_role, account: account, permissions: %w[conversation_manage social_manage]))
+      create(:inbox_member, user: manager, inbox: inbox)
+    end
+
+    it 'does not leave one out in silence' do
+      call(:post, user: manager, **params, inbox_ids: [inbox.id, other.id])
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(body['error']).to eq(I18n.t('social.publications.errors.inbox_gone'))
+      expect(SocialStoryRule.count).to eq(0)
+    end
+
+    it 'does not show the story that went to another network' do
+      rule = create(:social_story_rule, account: account, file: photo, inboxes: [inbox])
+      [other, inbox].each_with_index do |place, index|
+        story = create(:social_publication, :story, account: account, story_rule: rule, inboxes: [place], media: [photo], status: 'published')
+        rule.slots.create!(runs_at: index.days.ago, publication: story)
+      end
+
+      call(:get, "#{base}/#{rule.id}/history", user: manager)
+      hidden, seen = body['payload']
+      expect(hidden).to include('hidden' => true, 'publication' => nil, 'error' => nil)
+      expect(seen).to include('hidden' => false, 'publication' => a_hash_including('kind' => 'story'))
+    end
+  end
+
   it 'is only for who manages the networks, with the networks they work with' do
     agent = create(:user, account: account, role: :agent)
     rule = create(:social_story_rule, account: account, file: photo, inboxes: [inbox])

@@ -10,6 +10,8 @@ class Social::Publishing::MediaUrl
   RATIOS = (0.8..1.91)
   INSTAGRAM_SIDE = 1440
   FACEBOOK_SIDE = 2048
+  WHITE = [255, 255, 255].freeze
+  BLACK = [0, 0, 0].freeze
 
   pattr_initialize :file, :image_format, [:instagram!]
 
@@ -31,7 +33,12 @@ class Social::Publishing::MediaUrl
   end
 
   def variant(size)
-    file.file.variant(**size, format: :jpeg, saver: { quality: 90, background: [255, 255, 255] })
+    file.file.variant(**size, format: :jpeg, saver: { quality: 90, background: background })
+  end
+
+  # What shows through a transparent photo, and the bars of a story.
+  def background
+    SocialPublication::STORY_FORMATS.include?(image_format) ? BLACK : WHITE
   end
 
   def side

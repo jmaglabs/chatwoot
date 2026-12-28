@@ -15,8 +15,16 @@ RSpec.describe Social::Publishing::Runner do
     Social::Publishing::Start.new(publication).now
   end
 
-  def stub_graph(method, path, body = {})
-    stub_request(method, "#{inbox.channel.base_uri}/#{path}").with(query: hash_including({})).to_return_json(body: body)
+  def stub_graph(method, path, body = {}, status: 200)
+    stub_request(method, "#{inbox.channel.base_uri}/#{path}").with(query: hash_including({})).to_return_json(body: body, status: status)
+  end
+
+  # A definitive refusal, and one that asks to try later. The network also gives them for what is already out.
+  refusals = [{ code: 100 }, { code: 9007, error_subcode: 2_207_006 }]
+
+  def expect_no_other_story
+    expect(target).to have_attributes(status: 'unconfirmed', error_kind: 'unconfirmed')
+    expect { Social::Publishing::Start.new(publication.reload).again }.not_to(change { target.reload.status })
   end
 
   def run(after: 0.seconds)
@@ -57,6 +65,18 @@ RSpec.describe Social::Publishing::Runner do
 
       expect(run(after: 61.seconds)).to have_attributes(status: 'published', external_id: nil)
       expect(sending).to have_been_requested.once
+    end
+
+    refusals.each do |error|
+      it "does not take a refusal after a lost answer for a story that is not out (#{error})" do
+        stub_request(:post, "#{inbox.channel.base_uri}/ig-1/media_publish").to_timeout
+        run
+        stub_graph(:post, 'ig-1/media_publish', { error: { message: 'No', **error } }, status: 400)
+        run_to_the_end
+
+        expect_no_other_story
+        expect(a_request(:post, %r{ig-1/media$})).to have_been_made.once
+      end
     end
 
     context 'with a video' do
@@ -129,6 +149,29 @@ RSpec.describe Social::Publishing::Runner do
         expect(run(after: 31.seconds)).to be_published
         expect(a_request(:post, /video_stories$/).with(body: { upload_phase: 'finish', video_id: 'v1' }.to_json)).to have_been_made.once
         expect(a_request(:post, upload)).to have_been_made.once
+      end
+
+      refusals.each do |error|
+        it "does not take a refusal after a lost answer for a story that is not out (#{error})" do
+          finishing = stub_request(:post, "#{inbox.channel.base_uri}/page-1/video_stories").with(body: hash_including(upload_phase: 'finish'))
+          finishing.to_timeout
+          expect(run).to have_attributes(status: 'publishing', step: 'sending')
+          finishing.to_return_json(body: { error: { message: 'No', **error } }, status: 400)
+          run_to_the_end
+
+          expect_no_other_story
+          expect(a_request(:post, upload)).to have_been_made.once
+        end
+
+        it "finds the story that was out all along (#{error})" do
+          finishing = stub_request(:post, "#{inbox.channel.base_uri}/page-1/video_stories").with(body: hash_including(upload_phase: 'finish'))
+          finishing.to_timeout
+          run
+          finishing.to_return_json(body: { error: { message: 'No', **error } }, status: 400)
+          run(after: 61.seconds)
+          phases('complete', 'complete', video_status: 'ready')
+          expect(run_to_the_end).to be_published
+        end
       end
 
       it 'says when the page refuses the video' do

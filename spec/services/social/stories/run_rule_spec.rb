@@ -88,6 +88,14 @@ RSpec.describe Social::Stories::RunRule do
     expect(SocialPublication.count).to eq(0)
   end
 
+  it 'keeps why in the language of the account' do
+    account.update!(locale: 'pt_BR')
+    rule.rule_inboxes.delete_all
+    run_at(morning + 30.minutes)
+
+    expect(rule.slots.sole.error_detail).to eq(I18n.t('social.publications.errors.no_network', locale: 'pt_BR'))
+  end
+
   context 'with one file' do
     let(:attributes) { { account: account, file: photos.first, inboxes: [inbox], times: ['09:00'] } }
 

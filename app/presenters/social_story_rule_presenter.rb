@@ -5,12 +5,12 @@ class SocialStoryRulePresenter
     inboxes: [:channel, { account: :facebook_pages }]
   }].freeze
 
-  # One time of a rule, and what came of it.
-  def self.slot(slot)
+  # One time of a rule, and what came of it. hidden: it went to a network the person does not work with.
+  def self.slot(slot, hidden: false)
     {
       id: slot.id, runs_at: slot.runs_at.to_i,
       error: (slot.error_detail.presence || I18n.t("social.stories.slot_errors.#{slot.error_kind}") if slot.error_kind),
-      publication: slot.publication && SocialPresenter.publication(slot.publication)
+      hidden: hidden.present?, publication: (SocialPresenter.publication(slot.publication) if slot.publication && !hidden)
     }
   end
 

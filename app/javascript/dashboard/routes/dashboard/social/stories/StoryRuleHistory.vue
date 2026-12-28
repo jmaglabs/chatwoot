@@ -69,7 +69,7 @@ defineExpose({ open });
       class="flex flex-col p-0 m-0 overflow-y-auto list-none divide-y divide-n-weak max-h-[60vh]"
     >
       <li
-        v-for="{ id, runs_at: runsAt, error, publication } in slots"
+        v-for="{ id, runs_at: runsAt, error, hidden, publication } in slots"
         :key="id"
         class="flex items-start gap-3 py-3 text-sm"
         data-testid="story-slot"
@@ -105,15 +105,18 @@ defineExpose({ open });
               </span>
             </span>
           </template>
-          <template v-else>
-            <span class="text-xs break-words text-n-slate-11">
+          <span v-else class="text-xs break-words text-n-slate-11">
+            <template v-if="error">
+              {{ `${t('SOCIAL_STORIES.HISTORY.NOTHING_SENT')}: ${error}` }}
+            </template>
+            <template v-else>
               {{
-                error
-                  ? `${t('SOCIAL_STORIES.HISTORY.NOTHING_SENT')}: ${error}`
+                hidden
+                  ? t('SOCIAL_STORIES.HISTORY.HIDDEN')
                   : t('SOCIAL_STORIES.HISTORY.DELETED')
               }}
-            </span>
-          </template>
+            </template>
+          </span>
         </div>
       </li>
     </ul>
