@@ -1,48 +1,48 @@
 {
   "WHATSAPP_TEMPLATES": {
+    "VARIABLE": "campo {number}",
     "MODAL": {
-      "TITLE": "Templates do Whatsapp",
-      "SUBTITLE": "Selecione o template do whatsapp que você deseja enviar",
-      "TEMPLATE_SELECTED_SUBTITLE": "Configurar modelo: {templateName}"
+      "TITLE": "Modelos do WhatsApp",
+      "SUBTITLE": "Escolha a mensagem que você quer enviar"
     },
     "PICKER": {
-      "SEARCH_PLACEHOLDER": "Pesquisar modelos",
-      "NO_TEMPLATES_FOUND": "Não há templates encontrados para",
-      "HEADER": "Cabeçalho",
-      "BODY": "Corpo",
-      "FOOTER": "Rodapé",
-      "BUTTONS": "Botões",
-      "CATEGORY": "Categoria",
-      "MEDIA_CONTENT": "Conteúdo de Mídia",
-      "MEDIA_CONTENT_FALLBACK": "conteúdo de mídia",
-      "NO_TEMPLATES_AVAILABLE": "Não há modelos disponíveis do WhatsApp. Clique em atualizar para sincronizar os modelos do WhatsApp.",
+      "SEARCH_PLACEHOLDER": "Buscar por nome ou texto",
+      "CLEAR_SEARCH": "Limpar busca",
+      "LOADING": "Carregando modelos…",
+      "SECTIONS": {
+        "MOST_USED": "Mais usados",
+        "ALL": "Todos os modelos",
+        "RESULTS": "Resultados"
+      },
+      "FOUND": "{n} modelo encontrado | {n} modelos encontrados",
+      "USED_RECENTLY": "{n} envio em 90 dias | {n} envios em 90 dias",
+      "USED_EVER": "{n} envio no total | {n} envios no total",
+      "NO_RESULTS": "Nenhum modelo com “{query}”.",
+      "NO_TEMPLATES_OF_KIND": "Nenhum modelo aprovado deste tipo nesta caixa.",
+      "NO_TEMPLATES_AVAILABLE": "Nenhum modelo aprovado nesta caixa. Clique em atualizar para buscar os modelos na Meta.",
+      "NO_TEMPLATES_ASK_ADMIN": "Nenhum modelo aprovado nesta caixa. Peça a um administrador para sincronizar os modelos.",
       "REFRESH_BUTTON": "Atualizar modelos",
       "REFRESH_SUCCESS": "Atualização de modelos iniciada. Pode levar alguns minutos para atualizar.",
-      "REFRESH_ERROR": "Falha ao atualizar os modelos. Por favor, tente novamente.",
-      "LABELS": {
-        "LANGUAGE": "Idioma",
-        "TEMPLATE_BODY": "Conteúdo do Template",
-        "CATEGORY": "Categoria"
-      }
+      "REFRESH_ERROR": "Não deu para atualizar os modelos. Tente de novo."
     },
     "PARSER": {
-      "VARIABLES_LABEL": "Variáveis",
-      "HEADER_VARIABLES_LABEL": "Variáveis do cabeçalho",
-      "LANGUAGE": "Idioma",
-      "CATEGORY": "Categoria",
-      "VARIABLE_PLACEHOLDER": "Insira o valor para {variable}",
+      "PREVIEW": "Como o cliente vai ver",
+      "VARIABLES_LABEL": "Campos da mensagem",
+      "HEADER_VARIABLES_LABEL": "Campos do título",
+      "EXAMPLE": "Ex.: {example}",
+      "NO_FIELDS": "Este modelo não tem campos para preencher. É só enviar.",
       "GO_BACK_LABEL": "Voltar",
-      "SEND_MESSAGE_LABEL": "Enviar Mensagem",
-      "FORM_ERROR_MESSAGE": "Por favor, preencha todas as variáveis antes de enviar",
-      "MEDIA_HEADER_LABEL": "Cabeçalho {type}",
-      "OTP_CODE": "Digite OTP de 4 a 8 dígitos",
-      "EXPIRY_MINUTES": "Digite os minutos de expiração",
-      "BUTTON_PARAMETERS": "Parâmetros do botão",
+      "SEND_MESSAGE_LABEL": "Enviar mensagem",
+      "FORM_ERROR_MESSAGE": "Preencha todos os campos para enviar.",
+      "MEDIA_LINK": {
+        "IMAGE": "Link da imagem",
+        "VIDEO": "Link do vídeo",
+        "DOCUMENT": "Link do documento"
+      },
+      "DOCUMENT_NAME": "Nome do arquivo",
+      "BUTTON_PARAMETERS": "Campos dos botões",
       "BUTTON_LABEL": "Botão {index}",
-      "COUPON_CODE": "Digite o código do cupom (máx. 15 caracteres)",
-      "MEDIA_URL_LABEL": "Digite a URL {type}",
-      "DOCUMENT_NAME_PLACEHOLDER": "Informe o nome do arquivo do documento (ex.: Comprovante_2025.pdf)",
-      "BUTTON_PARAMETER": "Insira o parâmetro do botão"
+      "BUTTON_PARAMETER": "Valor usado neste botão"
     },
     "MESSAGE": {
       "BADGE": "Template: {name}",

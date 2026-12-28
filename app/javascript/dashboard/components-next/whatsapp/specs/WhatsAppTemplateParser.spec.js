@@ -74,4 +74,33 @@ describe('WhatsAppTemplateParser', () => {
       },
     });
   });
+
+  it('asks for the button value of a template without other variables', async () => {
+    await wrapper.setProps({
+      template: {
+        name: 'track_order',
+        language: 'en',
+        components: [
+          { type: 'BODY', text: 'Your order is on the way' },
+          {
+            type: 'BUTTONS',
+            buttons: [
+              { type: 'QUICK_REPLY', text: 'Thanks' },
+              { type: 'URL', text: 'Track', url: 'https://shop.test/{{1}}' },
+            ],
+          },
+        ],
+      },
+    });
+    await nextTick();
+
+    const fields = wrapper.findAllComponents({ name: 'Input' });
+    expect(fields).toHaveLength(1);
+    expect(fields[0].props('label')).toBe('Track');
+
+    fields[0].vm.$emit('update:modelValue', '42');
+    wrapper.vm.sendMessage();
+    const [{ templateParams }] = wrapper.emitted('sendMessage')[0];
+    expect(templateParams.processed_params.buttons[1].parameter).toBe('42');
+  });
 });
