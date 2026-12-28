@@ -36,6 +36,30 @@ RSpec.describe Channel::FacebookPage do
     expect(channel.name).to eq('Facebook')
   end
 
+  describe 'when the inbox is deleted' do
+    let(:profile_url) { 'https://graph.facebook.com/v18.0/me/messenger_profile' }
+
+    before do
+      allow(Facebook::Messenger::Subscriptions).to receive(:unsubscribe)
+      stub_request(:delete, profile_url)
+    end
+
+    it 'takes the menu and the questions off the page, only when they were on' do
+      channel.destroy!
+      expect(a_request(:delete, profile_url)).not_to have_been_made
+
+      create(:channel_facebook_page, messenger_profile: { enabled: true }).destroy!
+      expect(a_request(:delete, profile_url)).to have_been_made.once
+    end
+
+    it 'is deleted even when Meta refuses' do
+      stub_request(:delete, profile_url).to_return_json(status: 400, body: { error: { code: 100 } })
+      channel.update!(messenger_profile: { enabled: true })
+
+      expect { channel.destroy! }.not_to raise_error
+    end
+  end
+
   describe '#subscribe' do
     let(:channel) { build(:channel_facebook_page) }
 

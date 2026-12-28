@@ -354,6 +354,14 @@ describe Messages::Facebook::MessageBuilder do
         expect(message).to be_present
         expect(message.content).to eq('Get Started')
       end
+
+      it 'marks only the taps on the menu and questions we put on the page' do
+        described_class.new(postback_message, facebook_channel.inbox).perform
+        ours = postback_message_object.sub('GET_STARTED_PAYLOAD', Facebook::MessengerProfile::TAP)
+        described_class.new(Integrations::Facebook::MessageParser.new(ours), facebook_channel.inbox).perform
+
+        expect(facebook_channel.inbox.messages.order(:id).map { |message| message.content_attributes['profile_tap'] }).to eq([nil, true])
+      end
     end
 
     context 'when lock to single conversation' do

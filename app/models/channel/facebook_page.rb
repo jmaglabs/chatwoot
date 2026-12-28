@@ -3,6 +3,7 @@
 # Table name: channel_facebook_pages
 #
 #  id                :integer          not null, primary key
+#  messenger_profile :jsonb            not null
 #  page_access_token :string           not null
 #  user_access_token :string           not null
 #  created_at        :datetime         not null
@@ -39,10 +40,19 @@ class Channel::FacebookPage < ApplicationRecord
   validates :page_id, uniqueness: { scope: :account_id }
 
   after_create_commit :subscribe
-  before_destroy :unsubscribe
+  before_destroy :clear_messenger_profile, :unsubscribe
 
   def name
     'Facebook'
+  end
+
+  # For Instagram::GraphClient, which talks to the Graph API in the name of the inbox.
+  def access_token
+    page_access_token
+  end
+
+  def base_uri
+    "https://graph.facebook.com/#{GlobalConfigService.load('FACEBOOK_API_VERSION', 'v18.0')}"
   end
 
   def create_contact_inbox(instagram_id, name)
@@ -70,5 +80,14 @@ class Channel::FacebookPage < ApplicationRecord
   rescue StandardError => e
     Rails.logger.debug { "Rescued: #{e.inspect}" }
     true
+  end
+
+  private
+
+  # Nobody answers here any more: the menu and the questions leave the page too.
+  def clear_messenger_profile
+    Facebook::MessengerProfile.new(self).take_down
+  rescue Instagram::GraphClient::Error => e
+    Rails.logger.warn("[Messenger profile] stays on the page: #{e.kind}")
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_03_100005) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_03_100006) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -693,6 +693,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100005) do
     t.datetime "updated_at", precision: nil, null: false
     t.string "instagram_id"
     t.string "provider_name"
+    t.jsonb "messenger_profile", default: {}, null: false
     t.index ["page_id", "account_id"], name: "index_channel_facebook_pages_on_page_id_and_account_id", unique: true
     t.index ["page_id"], name: "index_channel_facebook_pages_on_page_id"
   end
