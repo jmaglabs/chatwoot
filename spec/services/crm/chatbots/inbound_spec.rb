@@ -43,6 +43,35 @@ RSpec.describe Crm::Chatbots::Inbound do
     expect(CrmChatbotRun.where(conversation: other)).to be_empty
   end
 
+  context 'when a chatbot is waiting for an answer and the customer taps the menu of the page' do
+    let!(:plans) { create(:crm_chatbot, account: account, inbox: inbox, name: 'Planos', flow: flow.deep_merge('triggers' => plans_keyword)) }
+    let(:plans_keyword) { [{ 'type' => 'keyword', 'match' => 'contains', 'keywords' => ['planos'] }] }
+    let(:runs) { CrmChatbotRun.where(conversation: conversation).order(:id) }
+
+    def tap_menu(text)
+      message(text, content_attributes: { profile_tap: true }).tap { |item| described_class.new(item).perform }
+    end
+
+    before { arrive('qual o preço?') }
+
+    it 'starts the chatbot of that option, once' do
+      item = tap_menu('Ver planos')
+      described_class.new(item).perform
+
+      expect(runs.map { |run| [run.chatbot, run.status] }).to eq([[chatbot, 'cancelled'], [plans, 'waiting']])
+    end
+
+    it 'takes the words as the answer when no chatbot has them' do
+      tap_menu('Fale conosco')
+      expect(runs.pluck(:chatbot_id)).to eq([chatbot.id])
+    end
+
+    it 'does not leave the question when the customer types those words' do
+      arrive('o azul dos planos')
+      expect(runs.pluck(:chatbot_id)).to eq([chatbot.id])
+    end
+  end
+
   it 'leaves the rest to the team' do
     arrive('oi')
     expect(CrmChatbotRun.count).to eq(0)

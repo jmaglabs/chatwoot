@@ -10,7 +10,7 @@ class Crm::Chatbots::Inbound
   def perform
     run = Crm::Chatbots.run_for(@conversation)
     return without_module(run) unless AccountModules.enabled?(@conversation.account, 'chatbots')
-    return Crm::Chatbots::Runner.new(run).reply!(@message) if run
+    return reply(run) if run
     return if !Crm::Chatbots.in_charge?(@conversation) || handled?
 
     chatbot = wanted_chatbot
@@ -18,6 +18,22 @@ class Crm::Chatbots::Inbound
   end
 
   private
+
+  def reply(run)
+    chatbot = tapped_chatbot(run)
+    return Crm::Chatbots::Runner.new(run).reply!(@message) unless chatbot
+
+    Crm::Chatbots::Runner.new(run).cancel!('other_chosen')
+    start(chatbot)
+  end
+
+  # The fixed menu of the page is always at hand: a tap on it leaves the question in progress when a chatbot has those
+  # words as its keyword. The same tap read again (the job ran twice) changes nothing.
+  def tapped_chatbot(run)
+    return unless @message.content_attributes['profile_tap'] && run.last_message_id.to_i < @message.id && Crm::Chatbots.in_charge?(@conversation)
+
+    Crm::Chatbots::Triggers.new(@conversation, [@message.content]).by_keyword
+  end
 
   def wanted_chatbot
     messages = burst.to_a

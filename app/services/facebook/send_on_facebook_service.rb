@@ -1,6 +1,10 @@
 class Facebook::SendOnFacebookService < Base::SendOnChannelService
   include Facebook::HumanAgentTagHelpers
 
+  # https://developers.facebook.com/docs/messenger-platform/send-messages/quick-replies
+  MAX_QUICK_REPLIES = 13
+  QUICK_REPLY_TITLE_MAX = 20
+
   private
 
   def channel_class
@@ -56,20 +60,11 @@ class Facebook::SendOnFacebookService < Base::SendOnChannelService
   end
 
   def fb_text_message_payload
-    if message.content_type == 'input_select' && message.content_attributes['items'].any?
-      {
-        text: message.content,
-        quick_replies: message.content_attributes['items'].map do |item|
-          {
-            content_type: 'text',
-            payload: item['title'],
-            title: item['title']
-          }
-        end
-      }
-    else
-      { text: message.outgoing_content }
-    end
+    titles = message.input_select? ? message.content_attributes['items'].to_a.pluck('title').compact_blank.first(MAX_QUICK_REPLIES) : []
+    return { text: message.outgoing_content } if titles.empty?
+
+    replies = titles.map { |title| { content_type: 'text', payload: title, title: title.to_s.truncate(QUICK_REPLY_TITLE_MAX) } }
+    { text: message.outgoing_content, quick_replies: replies }
   end
 
   def external_error(response)

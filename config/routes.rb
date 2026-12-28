@@ -599,6 +599,7 @@ Rails.application.routes.draw do
             end
             resource :whatsapp_business_profile, only: [:update], controller: 'inboxes/whatsapp_business_profiles'
             resources :whatsapp_templates, only: [:create, :update, :destroy], controller: 'inboxes/whatsapp_templates'
+            resource :whatsapp_template_usage, only: [:show], controller: 'inboxes/whatsapp_template_usages'
             resources :whatsapp_flows, only: [:index, :create, :update, :destroy], controller: 'inboxes/whatsapp_flows' do
               post :sync, on: :collection
               get :flow_json, on: :member
@@ -609,6 +610,7 @@ Rails.application.routes.draw do
             resource :automation, only: [:destroy], controller: 'inboxes/automations'
             resource :ai_agents, only: [:show, :update], controller: 'inboxes/ai_agents'
             resource :chatbots, only: [:show, :update], controller: 'inboxes/chatbots'
+            resource :messenger_profile, only: [:show, :update], controller: 'inboxes/messenger_profiles'
             resource :crm_send_guard, only: [:show, :update], controller: 'inboxes/crm_send_guards'
             resources :crm_outbound_messages, only: [:index], controller: 'inboxes/crm_outbound_messages'
 

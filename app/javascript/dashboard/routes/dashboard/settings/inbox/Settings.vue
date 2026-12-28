@@ -27,6 +27,7 @@ import ConfigurationPage from './settingsPage/ConfigurationPage.vue';
 import BandwidthConfiguration from './settingsPage/BandwidthConfiguration.vue';
 import InboxReconnectionRequired from './components/InboxReconnectionRequired.vue';
 import CrmSendGuardsPage from './settingsPage/CrmSendGuardsPage.vue';
+import MessengerProfilePage from './settingsPage/MessengerProfilePage.vue';
 import WhatsappVoiceCallsPage from './settingsPage/WhatsappVoiceCallsPage.vue';
 import TwilioVoiceSettingsPage from './settingsPage/TwilioVoiceSettingsPage.vue';
 import CustomerSatisfactionPage from './settingsPage/CustomerSatisfactionPage.vue';
@@ -85,6 +86,7 @@ export default {
     BandwidthConfiguration,
     InboxReconnectionRequired,
     CrmSendGuardsPage,
+    MessengerProfilePage,
     WhatsappVoiceCallsPage,
     TwilioVoiceSettingsPage,
     CustomerSatisfactionPage,
@@ -304,7 +306,7 @@ export default {
       return '';
     },
     // Few tabs with plain names (pedido 21/12/2026): Geral, [Perfil], Quem
-    // atende, Saudação e horários, Pesquisa de satisfação, [Formulário antes
+    // atende, Saudação e horários, [Início e menu do Messenger], Pesquisa de satisfação, [Formulário antes
     // do chat], Conexão e segurança, [Ligações]. The tabs that were merged
     // keep their address as a section of the new tab (TAB_ALIASES).
     tabs() {
@@ -314,6 +316,8 @@ export default {
         this.showProfileTab && tab('profile', 'INBOX_MGMT.TABS.PROFILE'),
         tab('collaborators', 'INBOX_MGMT.TABS.WHO_ANSWERS'),
         tab('auto-messages', 'INBOX_MGMT.TABS.GREETING_AND_HOURS'),
+        this.isAFacebookInbox &&
+          tab('messenger-profile', 'INBOX_MGMT.TABS.MESSENGER_PROFILE'),
         tab('csat', 'INBOX_MGMT.TABS.SATISFACTION'),
       ].filter(Boolean);
       if (this.isAWebWidgetInbox) {
@@ -393,6 +397,7 @@ export default {
         profile: 'PROFILE',
         collaborators: 'WHO_ANSWERS',
         'auto-messages': 'GREETING_AND_HOURS',
+        'messenger-profile': 'MESSENGER_PROFILE',
         csat: 'SATISFACTION',
         'pre-chat-form': 'PRE_CHAT',
         configuration: 'CONNECTION',
@@ -419,6 +424,7 @@ export default {
       const narrowTabs = [
         'collaborators',
         'auto-messages',
+        'messenger-profile',
         'wa-voice-calls',
         'twilio-voice',
       ];
@@ -1761,6 +1767,16 @@ export default {
             :inbox="inbox"
             :show-ai="aiAgentsOn"
             class="max-w-4xl"
+          />
+        </div>
+        <div
+          v-if="selectedTabKey === 'messenger-profile'"
+          class="mx-6 max-w-4xl"
+        >
+          <MessengerProfilePage
+            :key="inbox.id"
+            :inbox="inbox"
+            @open-who-answers="openTab('collaborators', 'bot-configuration')"
           />
         </div>
         <WhatsappManualMigrationDialog
