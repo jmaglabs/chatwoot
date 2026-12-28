@@ -99,10 +99,9 @@ describe('useTwilioVoiceCall', () => {
   afterEach(() => resetTwilioVoiceCallState());
 
   describe('received calls', () => {
-    it('rings only for inbound ringing calls and when the agent can ring', () => {
+    it('rings only for inbound ringing calls', () => {
       const { state, onRinging, ringingCalls } = useTwilioVoiceCall();
 
-      onRinging(ringingCall(), { canRing: false });
       onRinging(ringingCall({ id: 8, direction: 'outbound' }));
       onRinging(ringingCall({ id: 9, status: 'completed' }));
       expect(state.incoming).toHaveLength(0);
@@ -196,7 +195,7 @@ describe('useTwilioVoiceCall', () => {
       expect(state.incoming.map(call => call.id)).toEqual([7]);
     });
 
-    it('restores only a transferred call when the agent is away', async () => {
+    it('restores received and transferred calls together', async () => {
       const transfer = { state: 'ringing', returned: true };
       TwilioVoiceCallsAPI.ringing.mockResolvedValue({
         data: {
@@ -207,8 +206,94 @@ describe('useTwilioVoiceCall', () => {
         },
       });
       const { state, restoreRinging } = useTwilioVoiceCall();
-      await restoreRinging({ canRing: false });
+      await restoreRinging();
+      expect(state.incoming.map(call => call.id)).toEqual([7, 8]);
+    });
+
+    it('does not ring an ignored call again on a reconnection, unless it is transferred', async () => {
+      const { state, onRinging, dismiss, restoreRinging } =
+        useTwilioVoiceCall();
+      onRinging(ringingCall());
+      dismiss(ringingCall());
+
+      TwilioVoiceCallsAPI.ringing.mockResolvedValue({
+        data: { payload: [ringingCall(), ringingCall({ id: 8 })] },
+      });
+      await restoreRinging();
       expect(state.incoming.map(call => call.id)).toEqual([8]);
+
+      const transfer = { state: 'ringing' };
+      TwilioVoiceCallsAPI.ringing.mockResolvedValue({
+        data: { payload: [ringingCall({ status: 'in_progress', transfer })] },
+      });
+      await restoreRinging();
+      expect(state.incoming.map(call => call.id)).toEqual([8, 7]);
+    });
+  });
+
+  describe('two agents with Chatwoot open', () => {
+    // The call state lives in the module: a fresh import is another browser.
+    const openScreen = async () => {
+      vi.resetModules();
+      const screen = await import('../useTwilioVoiceCall');
+      return screen.useTwilioVoiceCall();
+    };
+    let first;
+    let second;
+
+    beforeEach(async () => {
+      let taken = false;
+      first = await openScreen();
+      second = await openScreen();
+      // Like the server: the first to accept wins and the next one gets 409.
+      TwilioVoiceCallsAPI.accept.mockImplementation(() => {
+        if (taken) {
+          return Promise.reject(
+            Object.assign(new Error('taken'), { response: { status: 409 } })
+          );
+        }
+        taken = true;
+        return Promise.resolve({
+          data: ringingCall({ status: 'accepting', token: 'tok-1' }),
+        });
+      });
+      [first, second].forEach(screen => screen.onRinging(ringingCall()));
+    });
+
+    it('rings on both and stops on the other one when the first answers', async () => {
+      expect(first.ringingCalls.value).toHaveLength(1);
+      expect(second.ringingCalls.value).toHaveLength(1);
+
+      expect(await first.answer(ringingCall())).toBe(true);
+      const taken = ringingCall({ status: 'accepting', agent_id: 1 });
+      first.onUpdated(taken, { agentId: 1 });
+      second.onUpdated(taken, { agentId: 2 });
+      FakeCall.last.emit('accept');
+
+      expect(first.state.active.phase).toBe('in_call');
+      expect(second.ringingCalls.value).toHaveLength(0);
+      expect(second.state.active).toBeNull();
+    });
+
+    it('gives the call to only one when both click at the same time', async () => {
+      const results = await Promise.all([
+        first.answer(ringingCall()),
+        second.answer(ringingCall()),
+      ]);
+
+      expect(results).toEqual([true, false]);
+      expect(second.state.active).toBeNull();
+      expect(second.state.error).toBe('TAKEN');
+      expect(second.ringingCalls.value).toHaveLength(0);
+      expect(FakeDevice.instances).toHaveLength(1);
+      expect(TwilioVoiceCallsAPI.hangup).not.toHaveBeenCalled();
+    });
+
+    it('keeps ringing for the other one when an agent ignores it', () => {
+      first.dismiss(ringingCall());
+
+      expect(first.ringingCalls.value).toHaveLength(0);
+      expect(second.ringingCalls.value).toHaveLength(1);
     });
   });
 
@@ -456,7 +541,7 @@ describe('useTwilioVoiceCall', () => {
     it('rings for the chosen agent, who is in the call only after joining', async () => {
       const { state, onRinging, onUpdated, ringingCalls, answer } =
         useTwilioVoiceCall();
-      onRinging(transferred(), { canRing: false });
+      onRinging(transferred());
       expect(ringingCalls.value.map(call => call.id)).toEqual([7]);
 
       const accepting = transferred({}, { state: 'accepting' });
