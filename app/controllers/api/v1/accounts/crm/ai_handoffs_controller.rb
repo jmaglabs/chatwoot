@@ -38,10 +38,10 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
     @needs_guidance_ids = Crm::AiAgents::GiveBack.needs_guidance_ids(Current.account, @handoffs.map(&:conversation_id).uniq)
   end
 
-  # Counts for the sidebar badge and the page tabs.
+  # Counts for the sidebar badge of Atendimento, which has no emails.
   def summary
     authorize CrmAiHandoff, :index?
-    counts = visible_handoffs.paused.group(:status).count
+    counts = alert_scope.attendance_handoffs.paused.group(:status).count
     render json: { open: counts['open'].to_i, acknowledged: counts['acknowledged'].to_i }
   end
 
@@ -68,8 +68,12 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
 
   private
 
+  def alert_scope
+    @alert_scope ||= Crm::AiAlertScope.new(Current.account, current_user)
+  end
+
   def visible_handoffs
-    Crm::AiAlertScope.new(Current.account, current_user).handoffs
+    alert_scope.handoffs
   end
 
   def statuses

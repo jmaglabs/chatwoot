@@ -21,6 +21,7 @@ RSpec.describe Conversations::ChannelRule do
     expect(described_class.channels(account.conversations, account)).to contain_exactly(chat)
     expect(described_class.email(account.conversations, account)).to contain_exactly(mail)
     expect(described_class.without_phone(account.conversations, account)).to contain_exactly(chat, mail)
+    expect(described_class.without_email(account.conversations, account)).to contain_exactly(chat, phone)
     expect([phone, chat, mail, nil].map { |item| described_class.phone_conversation?(item) }).to eq([true, false, false, false])
     expect(described_class.email_conversation?(phone)).to be(false)
     expect(Reports::ChannelScope.email_inbox_ids(account).map(&:id)).to contain_exactly(email_inbox.id)

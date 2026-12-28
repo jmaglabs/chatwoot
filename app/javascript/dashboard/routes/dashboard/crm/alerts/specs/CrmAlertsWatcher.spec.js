@@ -130,6 +130,25 @@ describe('Alerts watcher', () => {
     ]);
   });
 
+  it('shows no toast for an email conversation, which is not in Atendimento', async () => {
+    await mountWatcher();
+    mocks.dispatch.mockClear();
+
+    emitter.emit(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, {
+      created: true,
+      email: true,
+      handoff: { status: 'open', contact_name: 'Maria' },
+    });
+    emitter.emit(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, {
+      created: true,
+      email: true,
+      support_case: { id: 7, status: 'open', conversation_id: 50, title: 'X' },
+    });
+
+    expect(mocks.alert).not.toHaveBeenCalled();
+    expect(mocks.dispatch).toHaveBeenCalledTimes(2);
+  });
+
   it('shows no toast to who does not have Atendimento', async () => {
     denied.add('attendance_view');
     await mountWatcher();

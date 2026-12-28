@@ -45,8 +45,8 @@ class Notification::InboxSummaryCards
     return unless ai_on? && account_user&.allowed?('attendance_view')
 
     scope = Crm::AiAlertScope.new(@account, @user)
-    count = scope.handoffs.alerts.count + scope.budget.count
-    count += scope.cases.unacknowledged.count if AccountModules.enabled?(@account, 'support_cases')
+    count = scope.attendance_handoffs.alerts.count + scope.budget.count
+    count += scope.attendance_cases.unacknowledged.count if AccountModules.enabled?(@account, 'support_cases')
     count if count.positive? || ai_in_use?
   end
 
