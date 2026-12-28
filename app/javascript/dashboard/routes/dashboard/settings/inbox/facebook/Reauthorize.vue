@@ -21,16 +21,25 @@ export default {
       type: Boolean,
       default: false,
     },
+    // Also asks to post on the page, and for the comments: one login for both.
+    withPosts: {
+      type: Boolean,
+      default: false,
+    },
   },
   emits: ['reauthorized'],
   computed: {
     inboxId() {
       return this.inbox.id;
     },
+    asksComments() {
+      return this.withComments || this.withPosts;
+    },
     facebookLoginScopes() {
       return buildFacebookLoginScopes({
         includeInstagramScopes: !!this.inbox.instagram_id,
-        includeCommentScopes: this.withComments,
+        includeCommentScopes: this.asksComments,
+        includePostScopes: this.withPosts,
       });
     },
   },
@@ -100,7 +109,7 @@ export default {
         await this.$store.dispatch('inboxes/reauthorizeFacebookPage', {
           omniauthToken,
           inboxId: this.inboxId,
-          comments: this.withComments || undefined,
+          comments: this.asksComments || undefined,
         });
         useAlert(this.$t('INBOX_MGMT.FACEBOOK_REAUTHORIZE.MESSAGE_SUCCESS'));
         this.$emit('reauthorized');

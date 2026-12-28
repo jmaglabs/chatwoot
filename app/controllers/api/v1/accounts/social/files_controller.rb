@@ -3,8 +3,9 @@ class Api::V1::Accounts::Social::FilesController < Api::V1::Accounts::BaseContro
   include SocialAccess
 
   PER_PAGE = 24
+  USES = 50
 
-  before_action :fetch_file, only: %i[update destroy]
+  before_action :fetch_file, only: %i[update destroy uses]
 
   def index
     files = found_files.recent_first.includes(:created_by, :collection_items, file_attachment: { blob: :variant_records })
@@ -32,8 +33,16 @@ class Api::V1::Accounts::Social::FilesController < Api::V1::Accounts::BaseContro
   end
 
   def destroy
-    @file.destroy!
-    head :no_content
+    return head :no_content if @file.destroy
+
+    render json: { error: @file.errors.full_messages.join(' ') }, status: :unprocessable_entity
+  end
+
+  # Where it is or was used, the newest first.
+  def uses
+    publications = social_publications.where(id: @file.publication_files.select(:publication_id))
+                                      .includes(targets: { inbox: { channel: {}, account: :facebook_pages } }).order(id: :desc).limit(USES)
+    render json: { payload: publications.map { |publication| SocialPresenter.use(publication) } }
   end
 
   private

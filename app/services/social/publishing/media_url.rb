@@ -1,0 +1,44 @@
+# The address where the network fetches a file. Photos go as JPEG, the only format Instagram takes, cut as the person chose;
+# without a choice, Instagram gets the nearest shape it accepts (from 4:5 to 1.91:1).
+class Social::Publishing::MediaUrl
+  EXPIRES_IN = 1.day
+  CUTS = { 'square' => [1080, 1080], 'portrait' => [1080, 1350] }.freeze
+  TALL = [1080, 1350].freeze
+  WIDE = [1080, 566].freeze
+  RATIOS = (0.8..1.91)
+  INSTAGRAM_SIDE = 1440
+  FACEBOOK_SIDE = 2048
+
+  pattr_initialize :file, :image_format, [:instagram!]
+
+  def perform
+    ActiveStorage::Current.url_options = Rails.application.routes.default_url_options if ActiveStorage::Current.url_options.blank?
+    stored = file.image? ? photo.processed : file.file.blob
+    stored.url(expires_in: EXPIRES_IN)
+  rescue ActiveStorage::FileNotFoundError => e
+    raise Social::Publishing::Failure.new('file_missing', e.class.name)
+  end
+
+  private
+
+  def photo
+    cut ? variant(resize_to_fill: cut) : variant(resize_to_limit: [side, side])
+  end
+
+  def variant(size)
+    file.file.variant(**size, format: :jpeg, saver: { quality: 90, background: [255, 255, 255] })
+  end
+
+  def side
+    instagram ? INSTAGRAM_SIDE : FACEBOOK_SIDE
+  end
+
+  def cut
+    return CUTS[image_format] if CUTS.key?(image_format) || !instagram
+
+    ratio = file.width.fdiv(file.height)
+    return if RATIOS.cover?(ratio)
+
+    ratio < RATIOS.min ? TALL : WIDE
+  end
+end

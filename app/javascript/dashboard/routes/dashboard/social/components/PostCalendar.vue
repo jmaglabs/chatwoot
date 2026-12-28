@@ -1,6 +1,6 @@
 <script setup>
-// A month of posts. On a phone each day shows only how many; the posts of the
-// chosen day come below.
+// A month of posts: what is out and what was made here to go out. On a phone
+// each day shows only how many; the posts of the chosen day come below.
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLocale } from 'shared/composables/useLocale';
@@ -8,14 +8,17 @@ import { useLocale } from 'shared/composables/useLocale';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AdPicture from '../../crm/ads/AdPicture.vue';
 import PostRows from './PostRows.vue';
+import PublicationPicture from './PublicationPicture.vue';
+import PublicationRows from './PublicationRows.vue';
 import { dayIn, formatDay, moveMonth, weeksOf } from '../calendar';
 
 const props = defineProps({
-  posts: { type: Array, required: true }, // newest first
+  posts: { type: Array, required: true },
+  publications: { type: Array, default: () => [] },
   timezone: { type: String, required: true },
   isWhole: { type: Boolean, default: true }, // nothing left to read of the month
 });
-const emit = defineEmits(['open']);
+const emit = defineEmits(['open', 'openPublication']);
 const month = defineModel('month', { type: String, required: true }); // 2026-12
 
 const PICTURES = 2;
@@ -39,16 +42,38 @@ const title = computed(() =>
   })
 );
 
-// Oldest first, as the day went.
-const postsByDay = computed(() => {
+// Oldest first, as the day went. Each entry is a post or a publication.
+const entriesByDay = computed(() => {
   const days = {};
-  [...props.posts].reverse().forEach(post => {
-    const day = dayIn(post.posted_at, props.timezone);
-    days[day] = [...(days[day] || []), post];
-  });
+  [
+    ...props.posts.map(post => ({
+      key: `post-${post.id}`,
+      time: post.posted_at,
+      post,
+    })),
+    ...props.publications.map(publication => ({
+      key: `publication-${publication.id}`,
+      time: publication.scheduled_at,
+      publication,
+    })),
+  ]
+    .sort((a, b) => a.time - b.time)
+    .forEach(entry => {
+      const day = dayIn(entry.time, props.timezone);
+      days[day] = [...(days[day] || []), entry];
+    });
   return days;
 });
-const postsOf = day => postsByDay.value[day] || [];
+const entriesOf = day => entriesByDay.value[day] || [];
+const of = (day, kind) =>
+  entriesOf(day)
+    .map(entry => entry[kind])
+    .filter(Boolean);
+const captionOf = ({ post, publication }) =>
+  (post || publication).caption?.slice(0, 80) ||
+  t('SOCIAL_MEDIA.POSTS.NO_CAPTION');
+const open = ({ post, publication }) =>
+  post ? emit('open', post) : emit('openPublication', publication);
 
 const chosenDay = ref('');
 watch(month, () => {
@@ -58,7 +83,7 @@ watch(month, () => {
 const shownDay = computed(
   () =>
     chosenDay.value ||
-    Object.keys(postsByDay.value)
+    Object.keys(entriesByDay.value)
       .filter(day => day.startsWith(month.value))
       .sort()
       .at(-1) ||
@@ -73,8 +98,8 @@ const nameOf = day =>
 const describe = day =>
   t(
     'SOCIAL_MEDIA.POSTS.CALENDAR.DAY',
-    { day: nameOf(day), count: postsOf(day).length },
-    postsOf(day).length
+    { day: nameOf(day), count: entriesOf(day).length },
+    entriesOf(day).length
   );
 </script>
 
@@ -149,11 +174,11 @@ const describe = day =>
           :data-day="day"
         >
           <component
-            :is="isInMonth && postsOf(day).length ? 'button' : 'span'"
+            :is="isInMonth && entriesOf(day).length ? 'button' : 'span'"
             class="flex flex-col items-center flex-1 w-full gap-1 p-0 text-xs rounded-lg md:flex-none md:flex-row md:justify-between"
             :class="isInMonth ? 'text-n-slate-12' : 'text-n-slate-10'"
             v-bind="
-              isInMonth && postsOf(day).length
+              isInMonth && entriesOf(day).length
                 ? {
                     type: 'button',
                     'aria-label': describe(day),
@@ -162,7 +187,7 @@ const describe = day =>
                   }
                 : {}
             "
-            @click="chosenDay = isInMonth && postsOf(day).length ? day : ''"
+            @click="chosenDay = isInMonth && entriesOf(day).length ? day : ''"
           >
             <span
               class="flex items-center justify-center rounded-full size-6 tabular-nums"
@@ -171,31 +196,53 @@ const describe = day =>
               {{ Number(day.slice(8)) }}
             </span>
             <span
-              v-if="isInMonth && postsOf(day).length"
+              v-if="isInMonth && entriesOf(day).length"
               class="px-1.5 font-medium rounded-full bg-n-alpha-2 text-n-slate-12 tabular-nums md:hidden"
             >
-              {{ postsOf(day).length }}
+              {{ entriesOf(day).length }}
             </span>
           </component>
           <div v-if="isInMonth" class="flex-wrap hidden gap-1 md:flex">
             <button
-              v-for="post in postsOf(day).slice(0, PICTURES)"
-              :key="post.id"
+              v-for="entry in entriesOf(day).slice(0, PICTURES)"
+              :key="entry.key"
               type="button"
-              class="p-0 rounded-lg shrink-0 focus-visible:outline-2 focus-visible:outline-n-brand"
-              :aria-label="
-                post.caption?.slice(0, 80) || t('SOCIAL_MEDIA.POSTS.NO_CAPTION')
-              "
+              class="relative p-0 rounded-lg shrink-0 focus-visible:outline-2 focus-visible:outline-n-brand"
+              :aria-label="captionOf(entry)"
               data-testid="calendar-post"
-              @click="emit('open', post)"
+              @click="open(entry)"
             >
               <AdPicture
-                :src="post.thumbnail_url || ''"
+                v-if="entry.post"
+                :src="entry.post.thumbnail_url || ''"
                 class="rounded-lg size-10"
               />
+              <template v-else>
+                <PublicationPicture
+                  :publication="entry.publication"
+                  class="size-10"
+                />
+                <span
+                  class="absolute flex items-center justify-center text-white rounded-full size-4 -top-1 -end-1"
+                  :class="
+                    entry.publication.status === 'failed'
+                      ? 'bg-n-ruby-9'
+                      : 'bg-n-brand'
+                  "
+                >
+                  <span
+                    class="size-3"
+                    :class="
+                      entry.publication.status === 'failed'
+                        ? 'i-lucide-x'
+                        : 'i-lucide-clock'
+                    "
+                  />
+                </span>
+              </template>
             </button>
             <button
-              v-if="postsOf(day).length > PICTURES"
+              v-if="entriesOf(day).length > PICTURES"
               type="button"
               class="p-0 text-xs rounded-lg text-n-slate-11 hover:text-n-slate-12"
               :aria-label="describe(day)"
@@ -204,7 +251,7 @@ const describe = day =>
             >
               {{
                 t('SOCIAL_MEDIA.POSTS.CALENDAR.MORE', {
-                  count: postsOf(day).length - PICTURES,
+                  count: entriesOf(day).length - PICTURES,
                 })
               }}
             </button>
@@ -220,7 +267,17 @@ const describe = day =>
       >
         {{ nameOf(shownDay) }}
       </h3>
-      <PostRows :posts="postsOf(shownDay)" @open="emit('open', $event)" />
+      <PublicationRows
+        v-if="of(shownDay, 'publication').length"
+        :publications="of(shownDay, 'publication')"
+        :timezone="timezone"
+        @open="emit('openPublication', $event)"
+      />
+      <PostRows
+        v-if="of(shownDay, 'post').length"
+        :posts="of(shownDay, 'post')"
+        @open="emit('open', $event)"
+      />
     </section>
     <p
       v-else-if="isWhole"

@@ -146,6 +146,7 @@ export const NAV_HUB_ITEMS = [
     key: 'SOCIAL_POSTS',
     icon: 'i-lucide-calendar-days',
     route: 'social_posts',
+    activeOn: ['social_posts_new', 'social_posts_edit'],
     needsSocialInbox: true,
   },
   {

@@ -263,3 +263,10 @@ crm_ai_team_schedule_job:
   cron: '7 * * * *'
   class: 'Crm::AiTeam::ScheduleJob'
   queue: scheduled_jobs
+
+# executed every minute
+# sends the posts of Instagram and Facebook whose time came (Redes sociais) and goes on with the ones left halfway
+social_publish_due_job:
+  cron: '* * * * *'
+  class: 'Social::PublishDueJob'
+  queue: scheduled_jobs
