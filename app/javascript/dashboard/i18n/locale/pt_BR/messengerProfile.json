@@ -1,0 +1,43 @@
+{
+  "MESSENGER_PROFILE": {
+    "LOAD_ERROR": "Não foi possível carregar estas configurações.",
+    "RETRY": "Tentar de novo",
+    "ENABLED": {
+      "LABEL": "Mostrar no Messenger",
+      "HELP": "Ao salvar ligado, a Página passa a mostrar o botão Começar e o que você preencher abaixo. Se outro aplicativo já colocou menu ou perguntas nela, ele é substituído."
+    },
+    "GREETING": {
+      "TITLE": "Apresentação",
+      "HELP": "Aparece antes da primeira mensagem, junto do botão Começar.",
+      "LABEL": "Texto",
+      "PLACEHOLDER": "Ex.: Oi! Toque em Começar para falar com a gente."
+    },
+    "QUESTIONS": {
+      "TITLE": "Perguntas prontas",
+      "HELP": "A pessoa toca em uma delas para começar a conversa. Com perguntas prontas, o Messenger mostra as perguntas no lugar do botão Começar.",
+      "LABEL": "Pergunta {number}",
+      "PLACEHOLDER": "Ex.: Qual é o horário de atendimento?",
+      "ADD": "Adicionar pergunta",
+      "REMOVE": "Remover pergunta {number}"
+    },
+    "MENU": {
+      "TITLE": "Menu fixo",
+      "HELP": "Fica sempre à mão na conversa. Sem link, a opção envia o próprio nome como mensagem. Pode levar até 24 horas para aparecer para todo mundo.",
+      "NAME": "Nome da opção",
+      "NAME_PLACEHOLDER": "Ex.: Ver planos",
+      "LINK": "Link (opcional)",
+      "LINK_PLACEHOLDER": "https://",
+      "ADD": "Adicionar opção",
+      "REMOVE": "Remover opção {number}"
+    },
+    "ANSWERS": {
+      "TITLE": "Quem responde aos toques",
+      "HELP": "Cada toque chega como uma mensagem com o texto da pergunta ou da opção. Para responder sozinho, crie um chatbot com esse texto como palavra-chave e ligue-o nesta caixa. No botão Começar, use o início por primeiro contato.",
+      "LINK": "Escolher quem responde"
+    },
+    "SAVE": "Salvar",
+    "SAVED": "Configurações salvas.",
+    "SAVED_ON": "Pronto. A Página já mostra o que você salvou.",
+    "SAVE_ERROR": "Não foi possível salvar. Tente de novo."
+  }
+}

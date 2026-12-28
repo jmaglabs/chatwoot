@@ -1,4 +1,5 @@
-# Calls to the Instagram API in the name of one inbox. The token goes in the header, so it stays out of URLs and logs.
+# Calls to the Instagram API, or to the one of a Facebook page, in the name of one inbox. The token goes in the header, so it
+# stays out of URLs and logs.
 #
 #   Instagram::GraphClient.new(channel).get('178...', fields: 'id,caption') # => Hash
 #
@@ -30,8 +31,8 @@ class Instagram::GraphClient
     request(:post, path, body: body.to_json)
   end
 
-  def delete(path)
-    request(:delete, path)
+  def delete(path, body = nil)
+    request(:delete, path, **{ body: body&.to_json }.compact)
   end
 
   private

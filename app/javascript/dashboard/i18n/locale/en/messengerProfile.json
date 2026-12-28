@@ -1,0 +1,43 @@
+{
+  "MESSENGER_PROFILE": {
+    "LOAD_ERROR": "These settings could not be loaded.",
+    "RETRY": "Try again",
+    "ENABLED": {
+      "LABEL": "Show on Messenger",
+      "HELP": "When you save with this on, the Page shows the Get started button and what you fill in below. If another app already put a menu or questions there, they are replaced."
+    },
+    "GREETING": {
+      "TITLE": "Introduction",
+      "HELP": "Shows before the first message, with the Get started button.",
+      "LABEL": "Text",
+      "PLACEHOLDER": "E.g.: Hi! Tap Get started to talk to us."
+    },
+    "QUESTIONS": {
+      "TITLE": "Ready questions",
+      "HELP": "People tap one of them to start the conversation. With ready questions, Messenger shows them in place of the Get started button.",
+      "LABEL": "Question {number}",
+      "PLACEHOLDER": "E.g.: What are your opening hours?",
+      "ADD": "Add question",
+      "REMOVE": "Remove question {number}"
+    },
+    "MENU": {
+      "TITLE": "Fixed menu",
+      "HELP": "Always at hand in the conversation. Without a link, the option sends its own name as a message. It can take up to 24 hours to show for everybody.",
+      "NAME": "Name of the option",
+      "NAME_PLACEHOLDER": "E.g.: See plans",
+      "LINK": "Link (optional)",
+      "LINK_PLACEHOLDER": "https://",
+      "ADD": "Add option",
+      "REMOVE": "Remove option {number}"
+    },
+    "ANSWERS": {
+      "TITLE": "Who answers the taps",
+      "HELP": "Each tap arrives as a message with the text of the question or option. To answer on its own, create a chatbot with that text as its keyword and turn it on in this inbox. For the Get started button, use the first contact trigger.",
+      "LINK": "Choose who answers"
+    },
+    "SAVE": "Save",
+    "SAVED": "Settings saved.",
+    "SAVED_ON": "Done. The Page already shows what you saved.",
+    "SAVE_ERROR": "Could not save. Try again."
+  }
+}

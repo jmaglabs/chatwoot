@@ -120,6 +120,7 @@ class Messages::Facebook::MessageBuilder < Messages::Messenger::MessageBuilder
     }
     content_attributes[:external_echo] = true if @outgoing_echo
     content_attributes[:referral] = ad_referral if ad_referral
+    content_attributes[:profile_tap] = true if response.postback_payload == Facebook::MessengerProfile::TAP
 
     {
       account_id: conversation.account_id,

@@ -842,6 +842,7 @@
       "GENERAL": "General",
       "WHO_ANSWERS": "Who answers",
       "GREETING_AND_HOURS": "Greeting and hours",
+      "MESSENGER_PROFILE": "Start and menu",
       "SATISFACTION": "Satisfaction survey",
       "PRE_CHAT": "Pre-chat form",
       "CONNECTION": "Connection and safety",
@@ -2116,6 +2117,7 @@
     "TAB_INTRO": {
       "GENERAL": "Name, picture and how this inbox works day to day.",
       "WHO_ANSWERS": "Team members and AI agents that answer the conversations of this inbox.",
+      "MESSENGER_PROFILE": "What people see on Messenger before they write, and the menu that is always at hand.",
       "GREETING_AND_HOURS": "Welcome message, business hours and notices for when nobody of the team is there.",
       "SATISFACTION": "Ask the customer, at the end of the conversation, how the service was.",
       "PRE_CHAT": "Details the visitor fills in before starting a conversation on the website.",

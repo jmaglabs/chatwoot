@@ -3,12 +3,12 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 
-import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Popover from 'dashboard/components-next/popover/Popover.vue';
+import TemplateList from 'dashboard/components-next/whatsapp/templatePicker/TemplateList.vue';
 import WhatsappTemplate from './WhatsappTemplate.vue';
 
-const props = defineProps({
+defineProps({
   inboxId: {
     type: Number,
     required: true,
@@ -18,34 +18,15 @@ const props = defineProps({
 const emit = defineEmits(['sendMessage']);
 
 const { t } = useI18n();
-const getFilteredWhatsAppTemplates = useMapGetter(
-  'inboxes/getFilteredWhatsAppTemplates'
-);
 const inboxesUiFlags = useMapGetter('inboxes/getUIFlags');
 
-const searchQuery = ref('');
 const selectedTemplate = ref(null);
 
 // Gates the trigger while ComposeConversation's on-open refetch is in flight,
 // so an agent can't open the picker before a stale template list is refreshed.
 const isRefreshingTemplates = computed(() => inboxesUiFlags.value.isFetching);
 
-const whatsAppTemplateMessages = computed(() => {
-  return getFilteredWhatsAppTemplates.value(props.inboxId);
-});
-
-const filteredTemplates = computed(() => {
-  return whatsAppTemplateMessages.value.filter(template =>
-    template.name.toLowerCase().includes(searchQuery.value.toLowerCase())
-  );
-});
-
-const getTemplateBody = template => {
-  return template.components.find(component => component.type === 'BODY').text;
-};
-
 const handlePopoverShow = () => {
-  searchQuery.value = '';
   selectedTemplate.value = null;
 };
 
@@ -83,47 +64,14 @@ const handleSendMessage = (template, hide) => {
       class="!text-xs font-medium"
     />
     <template #content="{ hide }">
-      <div
-        v-if="!selectedTemplate"
-        class="flex flex-col gap-2 p-4 items-center w-[21.875rem] max-w-[calc(100vw-2rem)]"
-      >
-        <div class="relative w-full">
-          <Icon
-            icon="i-lucide-search"
-            class="absolute size-3.5 top-2 ltr:left-3 rtl:right-3"
-          />
-          <input
-            v-model="searchQuery"
-            type="search"
-            :placeholder="
-              t(
-                'COMPOSE_NEW_CONVERSATION.FORM.WHATSAPP_OPTIONS.SEARCH_PLACEHOLDER'
-              )
-            "
-            class="w-full h-8 py-2 ltr:pl-10 rtl:pr-10 ltr:pr-2 rtl:pl-2 text-sm reset-base outline-none border-none rounded-lg bg-n-alpha-black2 dark:bg-n-solid-1 text-n-slate-12"
-          />
-        </div>
-        <div
-          v-for="template in filteredTemplates"
-          :key="template.id"
-          class="flex flex-col gap-2 p-2 w-full rounded-lg cursor-pointer dark:hover:bg-n-alpha-3 hover:bg-n-alpha-1"
-          @click="handleTemplateClick(template)"
-        >
-          <span class="text-sm text-n-slate-12">{{ template.name }}</span>
-          <p class="mb-0 text-xs leading-5 text-n-slate-11 line-clamp-2">
-            {{ getTemplateBody(template) }}
-          </p>
-        </div>
-        <template v-if="filteredTemplates.length === 0">
-          <p class="pt-2 w-full text-sm text-n-slate-11">
-            {{
-              t('COMPOSE_NEW_CONVERSATION.FORM.WHATSAPP_OPTIONS.EMPTY_STATE')
-            }}
-          </p>
-        </template>
-      </div>
+      <TemplateList
+        v-show="!selectedTemplate"
+        class="pt-4 w-[26rem] max-w-[calc(100vw-2rem)] max-h-[min(32rem,70dvh)]"
+        :inbox-id="inboxId"
+        @select="handleTemplateClick"
+      />
       <WhatsappTemplate
-        v-else
+        v-if="selectedTemplate"
         :template="selectedTemplate"
         @send-message="payload => handleSendMessage(payload, hide)"
         @back="handleBack"

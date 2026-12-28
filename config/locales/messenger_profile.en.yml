@@ -1,0 +1,15 @@
+en:
+  messenger_profile:
+    errors:
+      no_answer: 'Facebook did not answer in time. Refresh the page and check before you try again.'
+      disconnected: 'Facebook disconnected this Page. Connect it again to save.'
+      permission: 'Facebook did not allow this change for the connected account. Connect it again with somebody who manages it.'
+      rate_limited: 'Facebook takes few changes in a row. Wait 10 minutes and save again.'
+      gone: 'Facebook did not find this Page. Connect it again to save.'
+      refused: 'Facebook did not take this change. Check the texts and the links and try again.'
+      greeting_too_long: 'The introduction can have up to %{count} characters.'
+      questions_too_many: 'Use at most %{count} ready questions.'
+      question_too_long: 'Each ready question can have up to %{count} characters.'
+      menu_too_many: 'Use at most %{count} options in the menu.'
+      menu_title: 'The name of each menu option needs 1 to %{count} characters.'
+      menu_url: 'The link of each menu option must start with https:// or http://.'

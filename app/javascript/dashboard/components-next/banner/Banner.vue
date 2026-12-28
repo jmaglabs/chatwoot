@@ -73,6 +73,7 @@ const triggerAction = () => {
     <div v-if="hasActions" class="flex-shrink-0">
       <slot name="actions">
         <button
+          type="button"
           class="px-3 py-1 w-auto grid place-content-center rounded-lg whitespace-nowrap"
           :class="buttonClass"
           :disabled="isLoading"

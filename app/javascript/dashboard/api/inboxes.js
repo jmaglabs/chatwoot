@@ -57,6 +57,17 @@ class Inboxes extends CacheEnabledApiClient {
     });
   }
 
+  // Greeting, ready questions and fixed menu of a Facebook page on Messenger: administrators only.
+  getMessengerProfile(inboxId) {
+    return axios.get(`${this.url}/${inboxId}/messenger_profile`);
+  }
+
+  updateMessengerProfile(inboxId, profile) {
+    return axios.patch(`${this.url}/${inboxId}/messenger_profile`, {
+      messenger_profile: profile,
+    });
+  }
+
   // One WhatsApp secret (webhook_verify_token, api_key or app_secret), fetched on demand: administrators only.
   getWhatsappSecret(inboxId, field) {
     return axios.get(`${this.url}/${inboxId}/whatsapp_secret`, {
