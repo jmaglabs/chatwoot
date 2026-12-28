@@ -143,6 +143,12 @@ const cardInNextRow = (list, current, direction) => {
 const focusFirstCard = () => cards()[0]?.focus();
 
 const onListKeydown = event => {
+  // A held Enter chooses once: it may come from the button that brought here.
+  if (event.key === 'Enter' && event.repeat) {
+    event.preventDefault();
+    return;
+  }
+
   const list = cards();
   const current = list.indexOf(document.activeElement);
   if (current < 0) return;
