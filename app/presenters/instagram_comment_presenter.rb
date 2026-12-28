@@ -15,6 +15,13 @@ class InstagramCommentPresenter
     }
   end
 
+  # The inbox of a page is named after its chats (such as "Messenger"), and here are only the comments of its posts.
+  def self.inbox_name(inbox)
+    return inbox.name unless inbox.channel.is_a?(Channel::FacebookPage)
+
+    inbox.account.facebook_pages.many? ? "#{inbox.channel.name} (#{inbox.name})" : inbox.channel.name
+  end
+
   # threads: comments made on the post, in the order of the page. Each one goes with its replies, oldest first.
   def self.threads(threads)
     threads = threads.to_a
