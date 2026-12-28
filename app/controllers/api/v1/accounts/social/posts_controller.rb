@@ -20,25 +20,12 @@ class Api::V1::Accounts::Social::PostsController < Api::V1::Accounts::BaseContro
 
   private
 
-  def page_meta
-    { timezone: timezone.tzinfo.name, inboxes: inboxes.map { |inbox| SocialPresenter.inbox(inbox) } }
-  end
-
-  def inboxes
-    @inboxes ||= social_inboxes.includes(:channel).order(:name).to_a
-  end
-
   def chosen_inboxes
     params[:inbox_id].present? ? social_inboxes.where(id: params[:inbox_id]) : social_inboxes
   end
 
-  def timezone
-    ActiveSupport::TimeZone[CrmGoal.timezone_for(Current.account)]
-  end
-
-  # month: '2026-12', in the timezone of the account. One that does not exist shows the page as a list.
+  # One that does not exist shows the page as a list.
   def month
-    year, number = params[:month].to_s.match(/\A(\d{4})-(\d{2})\z/)&.captures&.map(&:to_i)
-    timezone.local(year, number).all_month if year && number.between?(1, 12)
+    SocialPresenter.month(Current.account, params[:month])
   end
 end

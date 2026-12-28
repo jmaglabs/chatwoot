@@ -18,9 +18,13 @@ export const COMMENT_SCOPES = [
   'pages_manage_engagement',
 ];
 
+// Asked only from the page that makes posts, for the same reason.
+export const POST_SCOPES = ['pages_manage_posts'];
+
 export const buildFacebookLoginScopes = ({
   includeInstagramScopes = false,
   includeCommentScopes = false,
+  includePostScopes = false,
 } = {}) => {
   const scopes = [...FACEBOOK_PAGE_SCOPES];
   if (includeInstagramScopes) {
@@ -28,6 +32,9 @@ export const buildFacebookLoginScopes = ({
   }
   if (includeCommentScopes) {
     scopes.push(...COMMENT_SCOPES);
+  }
+  if (includePostScopes) {
+    scopes.push(...POST_SCOPES);
   }
   return scopes.join(',');
 };

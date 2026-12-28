@@ -1,6 +1,6 @@
 <script setup>
-// A file of the library: see it whole, rename it, choose its collections,
-// download it or delete it.
+// A file of the library: see it whole, rename it, choose its collections, see
+// where it was used, download it or delete it.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -15,6 +15,8 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import AdPicture from '../../crm/ads/AdPicture.vue';
 import { errorText } from '../../instagramComments/errors';
 import { formatDuration } from '../media';
+import NetworkName from './NetworkName.vue';
+import StatusLabel from './StatusLabel.vue';
 
 defineProps({
   collections: { type: Array, required: true },
@@ -30,6 +32,7 @@ const file = ref(null);
 const name = ref('');
 const collectionIds = ref([]);
 const isBusy = ref(false);
+const uses = ref(null); // null until they are known
 
 const facts = computed(() => {
   const {
@@ -61,11 +64,22 @@ const facts = computed(() => {
   ].filter(Boolean);
 });
 
-const open = chosen => {
+const open = async chosen => {
   file.value = chosen;
   name.value = chosen.name;
   collectionIds.value = [...chosen.collection_ids];
   dialog.value.open();
+  uses.value = null;
+  try {
+    const { data } = await SocialFilesAPI.uses(chosen.id);
+    if (file.value === chosen) uses.value = data.payload;
+  } catch {
+    // The rest of the file is still good.
+  }
+};
+const timeOf = ({ scheduled_at: scheduledAt, published_at: publishedAt }) => {
+  const time = publishedAt || scheduledAt;
+  return time ? exactTimestamp(time) : '';
 };
 
 const toggle = id => {
@@ -176,6 +190,37 @@ defineExpose({ open });
           <dd class="m-0 text-n-slate-12">{{ value }}</dd>
         </div>
       </dl>
+
+      <section
+        v-if="uses"
+        class="flex flex-col gap-2 text-sm"
+        data-testid="file-uses"
+      >
+        <h4 class="mb-0 text-heading-3 text-n-slate-12">
+          {{ t('SOCIAL_MEDIA.LIBRARY.FILE.USES') }}
+        </h4>
+        <p v-if="!uses.length" class="mb-0 text-n-slate-11">
+          {{ t('SOCIAL_MEDIA.LIBRARY.FILE.NO_USES') }}
+        </p>
+        <ul v-else class="flex flex-col gap-3 p-0 m-0 list-none">
+          <li v-for="use in uses" :key="use.id" class="flex flex-col gap-1">
+            <span class="break-words text-n-slate-12 line-clamp-2">
+              {{ use.caption || t('SOCIAL_MEDIA.POSTS.NO_CAPTION') }}
+            </span>
+            <span
+              class="flex flex-wrap items-center text-xs gap-x-3 gap-y-1 text-n-slate-11"
+            >
+              <StatusLabel :status="use.status" />
+              <NetworkName
+                v-for="network in use.networks"
+                :key="network"
+                :network="network"
+              />
+              <span v-if="timeOf(use)">{{ timeOf(use) }}</span>
+            </span>
+          </li>
+        </ul>
+      </section>
 
       <div class="flex flex-wrap gap-2">
         <a

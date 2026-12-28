@@ -10,17 +10,23 @@ export const dayOf = date => date.toISOString().slice(0, 10);
 
 export const isMonth = text => /^\d{4}-(0[1-9]|1[0-2])$/.test(text || '');
 
-// The day of a Unix time in the timezone.
-export const dayIn = (time, timeZone) => {
+// "2026-12-28T14:30": what the clock of the timezone shows at a Unix time.
+export const clockIn = (time, timeZone) => {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
+    hourCycle: 'h23',
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
   }).formatToParts(new Date(time * 1000));
-  const part = type => parts.find(item => item.type === type).value;
-  return `${part('year')}-${pad(part('month'))}-${pad(part('day'))}`;
+  const part = type => pad(parts.find(item => item.type === type).value);
+  return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
 };
+
+// The day of a Unix time in the timezone.
+export const dayIn = (time, timeZone) => clockIn(time, timeZone).slice(0, 10);
 
 export const moveMonth = (month, step) => {
   const date = utc(month);
@@ -45,3 +51,10 @@ export const formatDay = (day, locale, options) =>
   new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(
     new Date(`${day}T00:00:00Z`)
   );
+
+export const formatTime = (time, locale, timeZone) =>
+  new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone,
+  }).format(new Date(time * 1000));

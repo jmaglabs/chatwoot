@@ -74,12 +74,13 @@ describe('LibraryPage', () => {
   beforeEach(() => {
     alert.mockReset();
     measureVideo.mockReset().mockResolvedValue({});
-    ['get', 'upload', 'update', 'delete'].forEach(name =>
+    ['get', 'upload', 'update', 'delete', 'uses'].forEach(name =>
       vi.spyOn(SocialFilesAPI, name).mockReset().mockResolvedValue({})
     );
     ['get', 'create', 'update', 'delete'].forEach(name =>
       vi.spyOn(SocialCollectionsAPI, name).mockReset().mockResolvedValue({})
     );
+    SocialFilesAPI.upload.mockResolvedValue({ data: { payload: file(8) } });
     SocialCollectionsAPI.get.mockResolvedValue({
       data: { payload: [{ id: 7, name: 'Verão', files_count: 1 }] },
     });
@@ -139,7 +140,7 @@ describe('LibraryPage', () => {
     expect(page.byTest('uploads').text()).toMatch(/novo.mp4\s*Na fila/);
 
     SocialFilesAPI.get.mockClear();
-    finish({});
+    finish({ data: { payload: file(8) } });
     await flushPromises();
     expect(
       SocialFilesAPI.upload.mock.calls.map(([call]) => call)
@@ -189,6 +190,35 @@ describe('LibraryPage', () => {
       collection_ids: [7],
     });
     expect(dialog()).toBeUndefined();
+  });
+
+  it('shows where a file was used', async () => {
+    SocialFilesAPI.uses.mockResolvedValueOnce({
+      data: {
+        payload: [
+          {
+            id: 4,
+            caption: 'Promoção de verão',
+            status: 'scheduled',
+            scheduled_at: 1798700400,
+            published_at: null,
+            networks: ['instagram', 'facebook'],
+          },
+        ],
+      },
+    });
+    await open();
+    await page.allByTest('social-file')[0].trigger('click');
+    await flushPromises();
+    expect(SocialFilesAPI.uses).toHaveBeenCalledWith(1);
+    expect(page.byTest('file-uses').text()).toMatch(
+      /Promoção de verão.*Agendada.*Instagram.*Facebook/
+    );
+
+    SocialFilesAPI.uses.mockResolvedValueOnce({ data: { payload: [] } });
+    await page.allByTest('social-file')[1].trigger('click');
+    await flushPromises();
+    expect(page.byTest('file-uses').text()).toContain('Ainda não foi usado');
   });
 
   it('deletes a file only after the confirmation, and keeps it open on failure', async () => {

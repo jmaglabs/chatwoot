@@ -6,18 +6,26 @@
     },
     "POSTS": {
       "TITLE": "Publicações",
-      "DESCRIPTION": "Tudo o que já saiu no seu Instagram e no seu Facebook.",
+      "DESCRIPTION": "O que já saiu, o que está agendado e os rascunhos do seu Instagram e do seu Facebook.",
       "VIEW": {
         "LABEL": "Como mostrar",
-        "LIST": "Lista",
-        "CALENDAR": "Calendário"
+        "CALENDAR": "Calendário",
+        "LIST": "Publicadas",
+        "SCHEDULED": "Agendadas",
+        "DRAFT": "Rascunhos",
+        "FAILED": "Com falha"
       },
       "FILTER": "Filtrar por rede",
       "ALL_NETWORKS": "Todas as redes",
       "NO_CAPTION": "Publicação sem legenda",
       "COMMENTS": "{count} comentário | {count} comentários",
       "LIKES": "{count} curtida | {count} curtidas",
-      "EMPTY": "Nenhuma publicação ainda.",
+      "EMPTY": {
+        "LIST": "Nenhuma publicação ainda.",
+        "SCHEDULED": "Nada agendado.",
+        "DRAFT": "Nenhum rascunho.",
+        "FAILED": "Nenhuma publicação com falha."
+      },
       "SYNCING": "Buscando novidades…",
       "LOAD_MORE": "Carregar mais",
       "LOAD_OLDER": "Buscar publicações mais antigas",
@@ -36,6 +44,125 @@
       "NO_INBOX": {
         "TITLE": "Nenhuma rede social conectada",
         "HINT": "Conecte o Instagram ou a Página do Facebook em Configurações › Caixas de entrada. O Instagram precisa ser conectado junto com a Página do Facebook."
+      },
+      "NEW": "Nova publicação"
+    },
+    "PUBLICATION": {
+      "STATUS": {
+        "DRAFT": "Rascunho",
+        "SCHEDULED": "Agendada",
+        "PUBLISHING": "Publicando",
+        "PUBLISHED": "Publicada",
+        "FAILED": "Falhou",
+        "WAITING": "Na fila",
+        "UNCONFIRMED": "Confira na rede"
+      },
+      "GOES_OUT": "Sai em {time}",
+      "CHANGED": "Alterado em {time}",
+      "ERROR": "Não foi possível fazer isso agora. Tente de novo.",
+      "ON_ITS_WAY": "Publicando. Isso pode levar alguns minutos.",
+      "CONFIRMED": "Marcada como publicada.",
+      "PUBLISHED": "Publicação no ar.",
+      "FAILED": "Uma publicação falhou. Veja o motivo em Com falha.",
+      "SEE": "Ver publicação",
+      "IS_OUT": "Já saiu",
+      "RETRY": "Tentar de novo",
+      "EDIT": "Editar",
+      "PUBLISH": {
+        "TITLE": "Publicar agora?",
+        "HINT": "Vai sair em: {networks}.",
+        "ACTION": "Publicar agora",
+        "CONFIRM": "Publicar"
+      },
+      "CANCEL": {
+        "ACTION": "Cancelar agendamento",
+        "DONE": "Agendamento cancelado. A publicação voltou para os rascunhos."
+      },
+      "SEND_AGAIN": {
+        "TITLE": "Publicar de novo?",
+        "HINT": "Antes, abra o {name} e confira que a publicação não está lá. Se estiver, ela vai sair duas vezes.",
+        "ACTION": "Publicar de novo"
+      },
+      "DELETE": {
+        "TITLE": "Excluir esta publicação?",
+        "HINT": "Ela não vai sair. Os arquivos continuam na biblioteca.",
+        "HINT_SENT": "Ela sai desta lista. O que já foi publicado continua nas redes sociais.",
+        "ACTION": "Excluir",
+        "DONE": "Publicação excluída."
+      }
+    },
+    "COMPOSE": {
+      "TITLE": "Nova publicação",
+      "EDIT_TITLE": "Editar publicação",
+      "DESCRIPTION": "Escreva uma vez e publique no Instagram, no Facebook ou nos dois.",
+      "LOAD_ERROR": "Não foi possível abrir a publicação. Tente de novo.",
+      "SAVE_ERROR": "Não foi possível salvar. O que você escreveu continua aqui; tente de novo.",
+      "ALREADY_SENT": "Esta publicação já foi enviada e não pode mais ser editada.",
+      "NETWORKS": "Onde publicar",
+      "RECONNECT": {
+        "TITLE": "O {name} ainda não deu permissão para publicar.",
+        "ASK_ADMIN": "Peça a um administrador para reconectar.",
+        "FACEBOOK_HINT": "Reconecte a Página e aceite as permissões que o Facebook mostrar.",
+        "INSTAGRAM_HINT": "Salve o rascunho antes: para reconectar, você sai desta página.",
+        "ACTION": "Reconectar"
+      },
+      "MEDIA": {
+        "LABEL": "Fotos e vídeos",
+        "FROM_LIBRARY": "Escolher da biblioteca",
+        "FROM_DEVICE": "Enviar do aparelho",
+        "HINT": "Até {max} arquivos, na ordem em que vão aparecer. No Facebook, um vídeo vai sozinho.",
+        "TOO_MANY": "Cabem até {max} arquivos. Os outros ficaram na biblioteca.",
+        "EARLIER": "Mover {name} para antes",
+        "LATER": "Mover {name} para depois",
+        "REMOVE": "Tirar {name} da publicação",
+        "LIBRARY_TITLE": "Escolher da biblioteca",
+        "LIBRARY_HINT": "Clique nos arquivos na ordem em que vão aparecer. Até {max}.",
+        "USE": "Usar ({count})"
+      },
+      "FORMAT": {
+        "LABEL": "Formato das fotos",
+        "ORIGINAL": "Original",
+        "SQUARE": "Quadrado (1:1)",
+        "PORTRAIT": "Retrato (4:5)",
+        "HINT": "O que passar do formato é cortado nas bordas. No Instagram, fotos muito altas ou muito largas são cortadas mesmo no original."
+      },
+      "CAPTION": {
+        "LABEL": "Legenda",
+        "PLACEHOLDER": "Escreva a legenda",
+        "COUNT": "{count} de {limit} caracteres"
+      },
+      "LINK": {
+        "LABEL": "Link",
+        "PLACEHOLDER": "https://",
+        "HINT": "Só para publicar no Facebook, sem fotos nem vídeos."
+      },
+      "WHEN": {
+        "LABEL": "Quando",
+        "NOW": "Agora",
+        "LATER": "Agendar",
+        "TIME": "Dia e hora"
+      },
+      "SCHEDULE": "Agendar",
+      "SAVE_DRAFT": "Salvar rascunho",
+      "DONE": {
+        "DRAFT": "Rascunho salvo.",
+        "SCHEDULE": "Publicação agendada."
+      },
+      "LEAVE": {
+        "TITLE": "Sair sem salvar?",
+        "HINT": "O que você escreveu nesta publicação será perdido.",
+        "STAY": "Ficar aqui",
+        "ACTION": "Sair"
+      },
+      "PREVIEW": {
+        "TITLE": "Prévia",
+        "NETWORK": "Rede da prévia",
+        "NO_NETWORK": "Escolha onde publicar para ver a prévia.",
+        "EMPTY": "A prévia aparece aqui.",
+        "POSITION": "{position}/{total}",
+        "PREVIOUS": "Arquivo anterior",
+        "NEXT": "Próximo arquivo",
+        "HINT": "A prévia é aproximada: cada rede pode mostrar um pouco diferente."
       }
     },
     "LIBRARY": {
@@ -83,7 +210,8 @@
         "DELETE_TITLE": "Excluir a coleção {name}?",
         "DELETE_HINT": "Os arquivos continuam na biblioteca.",
         "ERROR": "Não foi possível salvar a coleção. Tente de novo.",
-        "NONE": "Nenhuma coleção ainda."
+        "NONE": "Nenhuma coleção ainda.",
+        "EVERY": "Todas as coleções"
       },
       "FILE": {
         "TITLE": "Arquivo",
@@ -102,7 +230,9 @@
         "DELETE_TITLE": "Excluir este arquivo?",
         "DELETE_HINT": "{name} sai da biblioteca de vez. O que já foi publicado continua nas redes sociais.",
         "DELETED": "Arquivo excluído.",
-        "DELETE_ERROR": "Não foi possível excluir o arquivo. Tente de novo."
+        "DELETE_ERROR": "Não foi possível excluir o arquivo. Tente de novo.",
+        "USES": "Onde foi usado",
+        "NO_USES": "Ainda não foi usado em nenhuma publicação."
       }
     }
   }

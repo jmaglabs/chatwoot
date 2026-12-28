@@ -13,15 +13,20 @@ class Instagram::GraphClient
   GONE_SUBCODE = 33
 
   class Error < StandardError
-    attr_reader :kind
+    attr_reader :kind, :code, :subcode, :http_status, :detail
 
-    def initialize(kind)
+    # The rest is what Meta answered, for who needs more than the kind (Social::Publishing::Failure).
+    def initialize(kind, code: nil, subcode: nil, http_status: nil, detail: nil)
       @kind = kind
+      @code = code
+      @subcode = subcode
+      @http_status = http_status
+      @detail = detail
       super(I18n.t("instagram_comments.errors.#{kind}"))
     end
   end
 
-  pattr_initialize :channel
+  pattr_initialize :channel, [:timeout]
 
   def get(path, query = {})
     request(:get, path, query: query)
@@ -39,7 +44,7 @@ class Instagram::GraphClient
 
   def request(method, path, options = {})
     headers = { 'Authorization' => "Bearer #{channel.access_token}", 'Content-Type' => 'application/json' }
-    response = HTTParty.public_send(method, "#{channel.base_uri}/#{path}", headers: headers, timeout: TIMEOUT, **options)
+    response = HTTParty.public_send(method, "#{channel.base_uri}/#{path}", headers: headers, timeout: timeout || TIMEOUT, **options)
     data = response.parsed_response
     refuse(response) unless response.success? && data.is_a?(Hash) && data['error'].blank?
     data
@@ -50,10 +55,10 @@ class Instagram::GraphClient
 
   def refuse(response)
     data = response.parsed_response
-    code, subcode = (data['error'] if data.is_a?(Hash)).to_h.values_at('code', 'error_subcode')
+    code, subcode, message = (data['error'] if data.is_a?(Hash)).to_h.values_at('code', 'error_subcode', 'message')
     Rails.logger.warn("[Instagram] refused: HTTP #{response.code} code #{code} subcode #{subcode}")
     kind = code == 100 && subcode == GONE_SUBCODE ? :gone : KINDS.fetch(code, :refused)
     channel.authorization_error! if kind == :disconnected
-    raise Error, kind
+    raise Error.new(kind, code: code, subcode: subcode, http_status: response.code, detail: message)
   end
 end

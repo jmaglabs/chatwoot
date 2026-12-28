@@ -16,6 +16,18 @@ module SocialAccess
 
   private
 
+  # The posts made here whose networks the person works with, all of them.
+  def social_publications
+    others = SocialPublicationTarget.where.not(inbox_id: social_inboxes.select(:id)).select(:publication_id)
+    Current.account.social_publications.where.not(id: others)
+  end
+
+  # What the filters and the times of the pages need.
+  def page_meta
+    { timezone: SocialPresenter.timezone(Current.account).tzinfo.name,
+      inboxes: social_inboxes.includes(:channel).order(:name).map { |inbox| SocialPresenter.inbox(inbox) } }
+  end
+
   # rescue_from runs outside the locale of the request, and the messages are only written here.
   def render_social_refusal
     switch_locale_using_account_locale { render json: { error: yield }, status: :unprocessable_entity }

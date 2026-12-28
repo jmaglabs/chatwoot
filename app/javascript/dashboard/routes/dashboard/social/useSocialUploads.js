@@ -7,7 +7,8 @@ import { errorText } from '../instagramComments/errors';
 import { kindOf, measureVideo } from './media';
 
 // Sends files one after the other. Those that failed stay on the list with the
-// reason. limits: { image, video } in bytes; onDone runs after the last one.
+// reason. limits: { image, video } in bytes; onDone gets the ones that were kept,
+// after the last one.
 export function useSocialUploads({ limits, onDone }) {
   const { t } = useI18n();
   const uploads = ref([]); // { id, name, percent, error }
@@ -37,7 +38,7 @@ export function useSocialUploads({ limits, onDone }) {
   const send = async ({ id, file, collectionIds }) => {
     change(id, { percent: 0 });
     try {
-      await SocialFilesAPI.upload({
+      const { data } = await SocialFilesAPI.upload({
         file,
         collectionIds,
         measures: kindOf(file) === 'video' ? await measureVideo(file) : {},
@@ -45,19 +46,19 @@ export function useSocialUploads({ limits, onDone }) {
           total && change(id, { percent: Math.floor((loaded / total) * 100) }),
       });
       dismiss(id);
-      return true;
+      return [data.payload];
     } catch (error) {
       change(id, {
         error: errorText(error, t('SOCIAL_MEDIA.LIBRARY.UPLOADS.ERROR')),
       });
-      return false;
+      return [];
     }
   };
 
-  const run = async (sent = 0) => {
+  const run = async (sent = []) => {
     const next = queue.shift();
     if (!next) return sent;
-    return run(sent + (await send(next)));
+    return run([...sent, ...(await send(next))]);
   };
 
   const add = async (files, collectionIds = []) => {
@@ -75,9 +76,10 @@ export function useSocialUploads({ limits, onDone }) {
     isRunning = true;
     const sent = await run();
     isRunning = false;
-    if (!sent) return;
-    useAlert(t('SOCIAL_MEDIA.LIBRARY.UPLOADS.DONE', { count: sent }, sent));
-    onDone();
+    const count = sent.length;
+    if (!count) return;
+    useAlert(t('SOCIAL_MEDIA.LIBRARY.UPLOADS.DONE', { count }, count));
+    onDone(sent);
   };
 
   return {

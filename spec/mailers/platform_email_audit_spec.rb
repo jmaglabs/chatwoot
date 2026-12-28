@@ -57,9 +57,10 @@ RSpec.describe 'Audit of the platform emails', type: :mailer do
       notify('AccountNotificationMailer').automation_rule_disabled(rule).deliver_now
       notify('AccountNotificationMailer').account_deletion_user_initiated(account, 'reason').deliver_now
       notify('MetaCapiMailer').alert('token_invalid', 'fixture').deliver_now
+      notify('SocialMailer').publication_failed(create(:social_publication, account: account)).deliver_now
 
       expect(emails.pluck(:kind)).to eq(%w[channel_disconnected integration_disconnected contact_import data_export data_export
-                                           automation_disabled account_deletion_scheduled meta_capi_alert])
+                                           automation_disabled account_deletion_scheduled meta_capi_alert social_publication_failed])
       expect(emails.pluck(:account_id).uniq).to eq([account.id])
       expect(emails.first.recipients).to eq('admin@example.com')
       expect(emails.fourth.recipients).to eq('asker@example.com')

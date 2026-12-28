@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_03_100020) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_03_100030) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -3569,6 +3569,56 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100020) do
     t.index ["created_by_id"], name: "index_social_media_files_on_created_by_id"
   end
 
+  create_table "social_publication_files", force: :cascade do |t|
+    t.bigint "publication_id", null: false
+    t.bigint "file_id", null: false
+    t.integer "position", null: false
+    t.datetime "created_at", null: false
+    t.index ["file_id"], name: "index_social_publication_files_on_file_id"
+    t.index ["publication_id", "position"], name: "index_social_publication_files_on_publication_id_and_position", unique: true
+  end
+
+  create_table "social_publication_targets", force: :cascade do |t|
+    t.bigint "publication_id", null: false
+    t.bigint "inbox_id", null: false
+    t.string "status", limit: 12, default: "waiting", null: false
+    t.string "step", limit: 12
+    t.datetime "step_at"
+    t.string "container_id"
+    t.string "child_ids", default: [], null: false, array: true
+    t.integer "attempts", default: 0, null: false
+    t.datetime "next_attempt_at"
+    t.uuid "lock_token"
+    t.datetime "locked_until"
+    t.string "external_id"
+    t.text "permalink"
+    t.datetime "published_at"
+    t.string "error_kind", limit: 30
+    t.text "error_detail"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["inbox_id"], name: "index_social_publication_targets_on_inbox_id"
+    t.index ["next_attempt_at"], name: "index_social_publication_targets_due", where: "((status)::text = 'publishing'::text)"
+    t.index ["publication_id", "inbox_id"], name: "idx_on_publication_id_inbox_id_a476eb479d", unique: true
+  end
+
+  create_table "social_publications", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "created_by_id"
+    t.uuid "request_id", null: false
+    t.text "caption"
+    t.text "link"
+    t.string "image_format", limit: 10, default: "original", null: false
+    t.string "status", limit: 12, default: "draft", null: false
+    t.datetime "scheduled_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "request_id"], name: "index_social_publications_on_account_id_and_request_id", unique: true
+    t.index ["account_id", "status", "scheduled_at"], name: "idx_on_account_id_status_scheduled_at_06bcf662ee"
+    t.index ["created_by_id"], name: "index_social_publications_on_created_by_id"
+    t.index ["scheduled_at"], name: "index_social_publications_due", where: "((status)::text = 'scheduled'::text)"
+  end
+
   create_table "support_case_events", force: :cascade do |t|
     t.bigint "support_case_id", null: false
     t.bigint "user_id"
@@ -4236,6 +4286,12 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100020) do
   add_foreign_key "social_media_collections", "accounts", on_delete: :cascade
   add_foreign_key "social_media_files", "accounts", on_delete: :cascade
   add_foreign_key "social_media_files", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "social_publication_files", "social_media_files", column: "file_id", on_delete: :cascade
+  add_foreign_key "social_publication_files", "social_publications", column: "publication_id", on_delete: :cascade
+  add_foreign_key "social_publication_targets", "inboxes", on_delete: :cascade
+  add_foreign_key "social_publication_targets", "social_publications", column: "publication_id", on_delete: :cascade
+  add_foreign_key "social_publications", "accounts", on_delete: :cascade
+  add_foreign_key "social_publications", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "support_case_events", "messages", on_delete: :nullify
   add_foreign_key "support_case_events", "support_cases", on_delete: :cascade
   add_foreign_key "support_case_events", "users", on_delete: :nullify

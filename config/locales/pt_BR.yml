@@ -2512,6 +2512,7 @@ pt_BR:
         account_deletion_scheduled: 'Exclusão de conta agendada'
         account_deleted: 'Conta excluída'
         meta_capi_alert: 'Aviso da API de Conversões da Meta'
+        social_publication_failed: 'Postagem que não saiu nas redes sociais'
         whatsapp_account_notice: 'Aviso da conta do WhatsApp'
         system_notice: 'Outro aviso do sistema'
       reasons:
