@@ -296,6 +296,8 @@ internal:
       - POST /api/v1/accounts/:account_id/crm/chatbots/:chatbot_id/versions/:id/restore
       - GET /api/v1/accounts/:account_id/inboxes/:inbox_id/chatbots
       - PATCH /api/v1/accounts/:account_id/inboxes/:inbox_id/chatbots
+      - GET /api/v1/accounts/:account_id/inboxes/:inbox_id/messenger_profile
+      - PATCH /api/v1/accounts/:account_id/inboxes/:inbox_id/messenger_profile
   - reason: 'Botão da tela de Configurações da IA que passa todos os agentes para a IA principal. Pela API, altere o provedor de cada agente.'
     routes:
       - POST /api/v1/accounts/:account_id/crm/ai_settings/use_account_ai

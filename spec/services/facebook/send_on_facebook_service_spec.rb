@@ -238,6 +238,29 @@ describe Facebook::SendOnFacebookService do
                                                       messaging_type: 'RESPONSE'
                                                     }, { page_id: facebook_channel.page_id })
       end
+
+      it 'sends only what Messenger takes: 13 options of 20 characters, none without words' do
+        titles = ['', 'Uma opção com nome bem comprido'] + (1..14).map { |number| "Opção #{number}" }
+        message = build(:message, message_type: 'outgoing', inbox: facebook_inbox, account: account, conversation: conversation,
+                                  content_type: 'input_select', content_attributes: { 'items' => titles.map { |title| { 'title' => title } } })
+
+        described_class.new(message: message).perform
+
+        expect(bot).to have_received(:deliver) do |payload, _options|
+          replies = payload[:message][:quick_replies]
+          expect(replies.size).to eq(13)
+          expect(replies.first).to eq(content_type: 'text', payload: 'Uma opção com nome bem comprido', title: 'Uma opção com nom...')
+        end
+      end
+
+      it 'sends plain text when no option has words' do
+        message = build(:message, message_type: 'outgoing', inbox: facebook_inbox, account: account, conversation: conversation,
+                                  content_type: 'input_select', content_attributes: { 'items' => [{ 'title' => '' }] })
+
+        described_class.new(message: message).perform
+
+        expect(bot).to have_received(:deliver).with(hash_including(message: { text: message.content }), anything)
+      end
     end
   end
 end

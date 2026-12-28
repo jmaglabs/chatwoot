@@ -1,0 +1,15 @@
+pt_BR:
+  messenger_profile:
+    errors:
+      no_answer: 'O Facebook não respondeu a tempo. Atualize a página e confira antes de tentar de novo.'
+      disconnected: 'O Facebook desconectou esta Página. Conecte de novo para salvar.'
+      permission: 'O Facebook não liberou esta mudança para a conta conectada. Conecte de novo com alguém que administra a Página.'
+      rate_limited: 'O Facebook aceita poucas mudanças seguidas. Espere 10 minutos e salve de novo.'
+      gone: 'O Facebook não encontrou esta Página. Conecte de novo para salvar.'
+      refused: 'O Facebook não aceitou esta mudança. Revise os textos e os links e tente de novo.'
+      greeting_too_long: 'A apresentação pode ter até %{count} caracteres.'
+      questions_too_many: 'Use no máximo %{count} perguntas prontas.'
+      question_too_long: 'Cada pergunta pronta pode ter até %{count} caracteres.'
+      menu_too_many: 'Use no máximo %{count} opções no menu.'
+      menu_title: 'O nome de cada opção do menu precisa ter de 1 a %{count} caracteres.'
+      menu_url: 'O link de cada opção do menu precisa começar com https:// ou http://.'

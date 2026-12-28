@@ -842,6 +842,7 @@
       "GENERAL": "Geral",
       "WHO_ANSWERS": "Quem atende",
       "GREETING_AND_HOURS": "Saudação e horários",
+      "MESSENGER_PROFILE": "Início e menu",
       "SATISFACTION": "Pesquisa de satisfação",
       "PRE_CHAT": "Formulário antes do chat",
       "CONNECTION": "Conexão e segurança",
@@ -2116,6 +2117,7 @@
     "TAB_INTRO": {
       "GENERAL": "Nome, imagem e como esta caixa funciona no dia a dia.",
       "WHO_ANSWERS": "Pessoas da equipe e agentes de IA que respondem as conversas desta caixa.",
+      "MESSENGER_PROFILE": "O que a pessoa vê no Messenger antes de escrever e o menu que fica sempre à mão.",
       "GREETING_AND_HOURS": "Mensagem de boas-vindas, horário de atendimento e avisos de quando não há ninguém da equipe.",
       "SATISFACTION": "Pergunte ao cliente, no fim da conversa, o que achou do atendimento.",
       "PRE_CHAT": "Dados que o visitante preenche antes de começar a conversa no site.",

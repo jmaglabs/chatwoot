@@ -121,6 +121,13 @@ describe('Inbox Settings', () => {
     ).toContain('auto-messages');
   });
 
+  it('offers the start and menu of Messenger only on a Facebook Page', () => {
+    expect(keysOf(tabContext({ isAFacebookInbox: true }))).toContain(
+      'messenger-profile'
+    );
+    expect(keysOf(tabContext())).not.toContain('messenger-profile');
+  });
+
   it('names the last tab "Conexão e segurança" when the channel has connection data', () => {
     const withHealth = tabContext({ healthSectionKey: 'twilio-health' });
     expect(withHealth.tabs.at(-1)).toEqual({
