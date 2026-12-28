@@ -16,8 +16,8 @@ import {
 
 // Incoming WhatsApp call popup (Atender / Recusar) and the call bar (tempo, mudo, encerrar),
 // also used for calls the agent makes ("Chamando…" until the customer picks up).
+// It rings whatever the agent's status is (online, busy or offline): the server picks who is called.
 const { t } = useI18n();
-const availability = useMapGetter('getCurrentUserAvailability');
 const accountId = useMapGetter('getCurrentAccountId');
 
 const {
@@ -33,9 +33,6 @@ const {
   restoreRinging,
   clearError,
 } = useWhatsappVoiceCall();
-
-// Only agents marked online get the ringer.
-const canRing = computed(() => availability.value === 'online');
 
 const incomingCall = computed(() =>
   state.active ? null : ringingCalls.value[0]
@@ -63,26 +60,18 @@ const conversationLink = call => {
   );
 };
 
-const handleRinging = call => onRinging(call, { canRing: canRing.value });
-const restore = () => restoreRinging({ canRing: canRing.value });
-
 onMounted(() => {
-  emitter.on(WHATSAPP_VOICE_CALL_EVENTS.RINGING, handleRinging);
+  emitter.on(WHATSAPP_VOICE_CALL_EVENTS.RINGING, onRinging);
   emitter.on(WHATSAPP_VOICE_CALL_EVENTS.UPDATED, onUpdated);
   // A call that started while the connection was down is still ringing.
-  emitter.on(BUS_EVENTS.WEBSOCKET_RECONNECT, restore);
-  restore();
+  emitter.on(BUS_EVENTS.WEBSOCKET_RECONNECT, restoreRinging);
+  restoreRinging();
 });
 
 onBeforeUnmount(() => {
-  emitter.off(WHATSAPP_VOICE_CALL_EVENTS.RINGING, handleRinging);
+  emitter.off(WHATSAPP_VOICE_CALL_EVENTS.RINGING, onRinging);
   emitter.off(WHATSAPP_VOICE_CALL_EVENTS.UPDATED, onUpdated);
-  emitter.off(BUS_EVENTS.WEBSOCKET_RECONNECT, restore);
-});
-
-// The agent came online (or the account finished loading) while a call is ringing.
-watch(canRing, isOnline => {
-  if (isOnline) restore();
+  emitter.off(BUS_EVENTS.WEBSOCKET_RECONNECT, restoreRinging);
 });
 
 watch(
