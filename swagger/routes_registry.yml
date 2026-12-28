@@ -7,6 +7,9 @@
 # `*` stands for any text and is only for whole areas (no verb). Everything else is one exact route per line.
 
 internal:
+  - reason: 'Quantas vezes a equipe enviou cada modelo do WhatsApp, para a janela de modelos mostrar os mais usados primeiro. Só a própria tela usa.'
+    routes:
+      - GET /api/v1/accounts/:account_id/inboxes/:inbox_id/whatsapp_template_usage
   - reason: 'Automações dos comentários do Instagram: listar, criar, editar, ligar, desligar, excluir e ver o histórico, usados só pela própria tela Automações.'
     routes:
       - GET /api/v1/accounts/:account_id/instagram_comment_automations
