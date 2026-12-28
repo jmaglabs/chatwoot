@@ -9,7 +9,7 @@ module Lgpd::Coverage
   RULES = {
     'contact_inboxes' => 'ID do canal trocado por código aleatório e token novo.',
     'conversations' => 'Atributos mascarados; navegador e página de origem apagados. Situação e datas ficam.',
-    'instagram_comment_automation_runs' => 'ID da pessoa trocado por código aleatório; datas e resultado da automação ficam.',
+    'instagram_comment_automation_runs' => 'ID da pessoa trocado por código; texto da IA mascarado e sugestão pendente descartada.',
     'messages' => 'Texto mascarado; anexo removido vira "[anexo removido (LGPD)]".',
     'attachments' => 'Apagados, com o arquivo.',
     'notes' => MASKED,

@@ -1,11 +1,12 @@
 # The comments of the page "Comentários do Instagram", in threads, and what the team does with each one.
-# Filters: inbox_id, post_id, filter (awaiting or hidden) and page.
+# Filters: inbox_id, post_id, filter (awaiting, suggested or hidden) and page.
 class Api::V1::Accounts::InstagramCommentsController < Api::V1::Accounts::BaseController
   include InstagramCommentsAccess
 
   PER_PAGE = 25
 
-  before_action -> { require_permission!('conversation_reply') }, only: [:reply, :private_reply, :hide, :unhide]
+  before_action -> { require_permission!('conversation_reply') },
+                only: [:reply, :private_reply, :approve_suggestion, :discard_suggestion, :hide, :unhide]
   before_action :check_admin_authorization?, only: [:destroy]
   before_action :set_comment, except: [:index]
 
@@ -26,6 +27,16 @@ class Api::V1::Accounts::InstagramCommentsController < Api::V1::Accounts::BaseCo
 
   def private_reply
     Instagram::Comments::PrivateReplyService.new(comment: @comment, user: Current.user).perform(params[:text])
+    render_thread
+  end
+
+  def approve_suggestion
+    Instagram::Comments::SuggestionService.new(comment: @comment, user: Current.user).approve(params[:text])
+    render_thread
+  end
+
+  def discard_suggestion
+    Instagram::Comments::SuggestionService.new(comment: @comment, user: Current.user).discard
     render_thread
   end
 
@@ -55,6 +66,7 @@ class Api::V1::Accounts::InstagramCommentsController < Api::V1::Accounts::BaseCo
     comments_in_view = comments_in_view.where(instagram_post_id: params[:post_id]) if params[:post_id].present?
     case params[:filter]
     when 'awaiting' then comments_in_view.threads_with(comments_in_view.awaiting_reply)
+    when 'suggested' then comments_in_view.where(id: InstagramCommentAutomationRun.to_approve.select(:instagram_comment_id))
     when 'hidden' then comments_in_view.threads_with(comments_in_view.where(hidden: true))
     else comments_in_view.top_level
     end

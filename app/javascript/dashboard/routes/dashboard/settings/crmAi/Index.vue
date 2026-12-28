@@ -28,6 +28,7 @@ const FEATURE_LABELS = {
   agent: () => t('CRM_AI.FEATURES.AGENT'),
   router: () => t('CRM_AI.FEATURES.ROUTER'),
   reply_suggestion: () => t('CRM_AI.FEATURES.REPLY_SUGGESTION'),
+  comment_reply: () => t('CRM_AI.FEATURES.COMMENT_REPLY'),
   classify_reply: () => t('CRM_AI.FEATURES.CLASSIFY_REPLY'),
   audio_transcription: () => t('CRM_AI.FEATURES.AUDIO_TRANSCRIPTION'),
   self_learning: () => t('CRM_AI.FEATURES.SELF_LEARNING'),

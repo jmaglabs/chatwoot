@@ -1,6 +1,6 @@
 # The posts and comment threads of the page "Comentários do Instagram".
 class InstagramCommentPresenter
-  INCLUDES = [:instagram_post, :user, :conversation].freeze
+  INCLUDES = [:instagram_post, :user, :conversation, { automation_run: :automation }].freeze
 
   def self.posts(posts)
     awaiting = InstagramComment.awaiting_reply.where(instagram_post_id: posts.map(&:id)).group(:instagram_post_id).count
@@ -21,7 +21,7 @@ class InstagramCommentPresenter
     replies = InstagramComment.kept.where(inbox_id: threads.map(&:inbox_id).uniq, parent_external_id: threads.map(&:external_id))
                               .includes(:user, :conversation).order(:commented_at, :id).group_by(&:parent_external_id)
     threads.map do |thread|
-      new(thread).payload.merge(post: post_payload(thread.instagram_post),
+      new(thread).payload.merge(post: post_payload(thread.instagram_post), ai: new(thread).ai_payload,
                                 replies: replies.fetch(thread.external_id, []).map { |reply| new(reply).payload })
     end
   end
@@ -35,5 +35,23 @@ class InstagramCommentPresenter
       user_name: comment.user&.available_name, private_replied_at: comment.private_replied_at&.to_i,
       conversation_id: comment.conversation&.display_id
     }
+  end
+
+  # While nobody answered: the reply that the AI suggested (sending: approved, on its way) or why it left it to the team.
+  def ai_payload
+    run = comment.automation_run
+    return unless run && comment.awaiting_reply?
+    return suggestion(run) if run.finished_at.nil? && (run.needs_approval || run.approved_by_id)
+
+    { note: InstagramCommentAutomationPresenter.failure(run.error_code) } if run.status == 'for_team'
+  end
+
+  private
+
+  def suggestion(run)
+    automation = run.automation
+    direct = automation.fill(automation.direct_text, comment.username.to_s) if run.direct_pending?
+    direct &&= Instagram::Comments::PrivateReplyService.plain_text(direct, automation.direct_buttons)
+    { suggestion: run.ai_reply, sending: !run.needs_approval, direct: direct }
   end
 end

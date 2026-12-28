@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_03_100002) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_03_100003) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2951,7 +2951,12 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100002) do
     t.integer "attempts", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "ai_asked_at"
+    t.text "ai_reply"
+    t.boolean "needs_approval", default: false, null: false
+    t.bigint "approved_by_id"
     t.index ["account_id"], name: "index_instagram_comment_automation_runs_on_account_id"
+    t.index ["approved_by_id"], name: "index_instagram_comment_automation_runs_on_approved_by_id"
     t.index ["automation_id", "created_at"], name: "index_instagram_automation_runs_on_created_at"
     t.index ["automation_id", "person_external_id"], name: "index_instagram_automation_runs_on_person"
     t.index ["conversation_id"], name: "index_instagram_comment_automation_runs_on_conversation_id"
@@ -2973,6 +2978,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100002) do
     t.jsonb "direct_buttons", default: [], null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "ai_mode", limit: 20, default: "off", null: false
+    t.text "ai_instructions"
+    t.integer "ai_daily_limit", default: 50, null: false
+    t.string "ai_human_topics", default: ["complaint", "price", "offense"], null: false, array: true
     t.index ["account_id"], name: "index_instagram_comment_automations_on_account_id"
     t.index ["inbox_id"], name: "index_instagram_comment_automations_on_inbox_id"
   end
@@ -4146,6 +4155,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100002) do
   add_foreign_key "instagram_comment_automation_runs", "conversations", on_delete: :nullify
   add_foreign_key "instagram_comment_automation_runs", "instagram_comment_automations", column: "automation_id", on_delete: :cascade
   add_foreign_key "instagram_comment_automation_runs", "instagram_comments", on_delete: :cascade
+  add_foreign_key "instagram_comment_automation_runs", "users", column: "approved_by_id", on_delete: :nullify
   add_foreign_key "instagram_comment_automations", "accounts", on_delete: :cascade
   add_foreign_key "instagram_comment_automations", "inboxes", on_delete: :cascade
   add_foreign_key "instagram_comments", "accounts", on_delete: :cascade

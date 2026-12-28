@@ -31,12 +31,13 @@ class Instagram::Comments::AutomationService
 
   def answer
     @run = comment.automation_run || start_run
-    return if run.nil? || run.finished_at
+    return if run.nil? || run.finished_at || run.needs_approval
 
-    stopped = stop_reason
-    return finish(stopped) if stopped
+    return within_brakes { send_answers } if ready?
 
-    within_brakes { send_answers }
+    # The suggestion, or that it was left to the team.
+    InstagramComment.broadcast(inbox, comment.instagram_post_id) if automation.ai?
+    nil
   end
 
   # Returns what the block returns, or when to try again if someone else is at it.
@@ -64,9 +65,26 @@ class Instagram::Comments::AutomationService
     comment.awaiting_reply? && !comment.anonymized? && comment.parent_external_id.nil? && comment.from_external_id.present?
   end
 
+  def ready?
+    stopped = stop_reason || ai_stop_reason
+    finish(stopped) if stopped
+    !(stopped || run.needs_approval)
+  end
+
+  # Writing takes a while: what changed in the meantime comes first.
+  def ai_stop_reason
+    return unless automation.ai? && run.ai_reply.nil?
+
+    reason = Instagram::Comments::AiReply.new(run: run).perform
+    [comment, run].each(&:reload)
+    stop_reason || reason
+  end
+
+  # What someone approved goes even with the automation off.
   def stop_reason
-    return 'automation_off' if automation.enabled_at.nil?
+    return 'automation_off' if automation.enabled_at.nil? && run.approved_by_id.nil?
     return 'answered_by_team' if comment.answered_at && run.direct_sent_at.nil?
+    return 'not_repliable' if comment.hidden || comment.deleted_at
 
     send_stop_reason
   end
@@ -92,8 +110,8 @@ class Instagram::Comments::AutomationService
   end
 
   def send_answers
-    send_direct if automation.direct_text && run.direct_sent_at.nil?
-    send_public_reply if automation.public_replies.any? && !comment.live
+    send_direct if run.direct_pending?
+    send_public_reply(public_text) if public_text && !comment.live
     finish
   rescue Instagram::Comments::Refused => e
     finish(e.reason)
@@ -115,12 +133,15 @@ class Instagram::Comments::AutomationService
                                scheduled_at: Time.current, sent_at: Time.current)
   end
 
+  def public_text
+    run.ai_reply || automation.public_replies.sample
+  end
+
   # Marked before it is sent: a job that is cut and starts again does not reply twice.
-  def send_public_reply
+  def send_public_reply(text)
     return unless claim_public_reply
 
-    text = automation.fill(automation.public_replies.sample, comment.username.to_s)
-    Instagram::Comments::ReplyService.new(comment: comment).perform(text)
+    Instagram::Comments::ReplyService.new(comment: comment, user: run.approved_by).perform(automation.fill(text, comment.username.to_s))
   rescue Instagram::Comments::Refused, Instagram::GraphClient::Error
     run.update!(public_replied_at: nil)
     raise
