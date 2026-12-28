@@ -35,7 +35,7 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
     @account = contact.account
     @counts = Hash.new(0)
     known = known_values
-    @masker = Lgpd::TextMasker.new(**known, identifiers: known[:identifiers] + InstagramComment.usernames_of(contact), locale: locale)
+    @masker = Lgpd::TextMasker.new(**known, identifiers: known[:identifiers] + instagram_names, locale: locale)
     @search_terms = search_terms(known)
   end
 
@@ -66,6 +66,11 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
     { names: names, emails: [@contact.email, *source_ids.grep(Lgpd::TextMasker::EMAIL)],
       phones: [@contact.phone_number, *source_ids.select { |id| id.to_s.gsub(/\D/, '').length.between?(8, 15) && id.to_s !~ /[a-z]{3}/i }],
       identifiers: [@contact.identifier, *InstagramComment.of_contact(@contact).distinct.pluck(:from_external_id)] }
+  end
+
+  # The masker leaves short values alone; with the @ they cannot be another word.
+  def instagram_names
+    InstagramComment.usernames_of(@contact).map { |name| name.length < 4 ? "@#{name}" : name }
   end
 
   # Exact values of the person to find the log rows: phone (with and without

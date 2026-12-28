@@ -104,6 +104,7 @@
       "DESCRIPTION": "Anonymization changes only what is stored here. Also check:",
       "TWILIO": "Call recordings and logs at Twilio: delete them in the Twilio console.",
       "WHATSAPP": "Conversations on WhatsApp (Meta) and on the customer's phone: they stay there.",
+      "INSTAGRAM": "Public comments on Instagram: they stay on the post. Delete them in Comments or in the Instagram app.",
       "EMAIL": "E-mails in the connected mailboxes: delete them at the e-mail provider.",
       "AI": "AI providers used for answers: each follows its own retention rule.",
       "WEBHOOKS": "Systems that receive webhooks or integrations: ask each one to remove the data.",

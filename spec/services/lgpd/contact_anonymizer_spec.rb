@@ -146,6 +146,34 @@ RSpec.describe Lgpd::ContactAnonymizer do
     expect(other.reload).to have_attributes(username: 'maria', from_external_id: 'person-1', text: 'Fone 11 95555-0009')
   end
 
+  it 'removes the names the person had when they commented, also when the profile is unknown', :aggregate_failures do
+    inbox = create(:channel_instagram, account: account, provider_name: 'minhaloja').inbox
+    create(:contact_inbox, contact: contact, inbox: inbox, source_id: 'ig-ana')
+    contact.update!(name: 'Unknown (IG: ig-ana)', additional_attributes: { 'social_instagram_user_name' => 'maria' })
+    post = create(:instagram_post, inbox: inbox)
+    answers = %w[maria.fic bia].map do |username|
+      root = create(:instagram_comment, instagram_post: post, from_external_id: 'ig-ana', username: username)
+      create(:instagram_comment, instagram_post: post, parent_external_id: root.external_id, from_me: true, text: "@#{username} chamamos no direct")
+    end
+    without_id = create(:instagram_comment, instagram_post: post, from_external_id: nil, username: 'maria.fic')
+
+    perform
+
+    expect(answers[0].reload.text).to eq('@[identificador removido] chamamos no direct')
+    expect(answers[1].reload.text).to eq('[identificador removido] chamamos no direct')
+    expect(without_id.reload.username).to be_nil
+  end
+
+  it 'works with social profiles in any shape', :aggregate_failures do
+    ['@fulana', ['@fulana'], nil].each do |profiles|
+      person = create(:contact, account: account, name: 'Fulana Fictícia', additional_attributes: { 'social_profiles' => profiles })
+
+      described_class.new(person).perform
+
+      expect(person.reload.name).not_to include('Fulana')
+    end
+  end
+
   it 'masks what the Equipe de IA kept about the person', :aggregate_failures do
     thread = CrmAiTeamThread.create!(account: account, user: admin)
     linked = CrmAiTeamActivity.create!(account: account, agent_kind: 'analyst', kind: 'note', status: 'done', conversation_id: conversation.id,

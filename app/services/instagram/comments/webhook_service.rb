@@ -68,7 +68,7 @@ class Instagram::Comments::WebhookService
   def attributes
     {
       external_id: external_id, parent_external_id: (value[:parent_id].presence unless @parent_unknown), text: value[:text],
-      from_external_id: value.dig(:from, :id), username: value.dig(:from, :username), live: change[:field] == 'live_comments',
+      from_external_id: value.dig(:from, :id), username: value.dig(:from, :username), live: (true if change[:field] == 'live_comments'),
       commented_at: Time.zone.at(time.to_i)
     }
   end

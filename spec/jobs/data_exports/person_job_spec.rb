@@ -86,6 +86,12 @@ RSpec.describe DataExports::PersonJob do
     expect(summary).not_to include('outra pessoa')
   end
 
+  it 'works with social profiles in any shape' do
+    contact.update!(additional_attributes: { 'social_profiles' => '@ana.ficticia' })
+
+    expect(data['person']['name']).to eq(contact.name)
+  end
+
   it 'never includes data of another person or another account', :aggregate_failures do
     message('Minha mensagem')
     other = create(:contact, account: account, name: 'Caio Fictício', email: 'caio@example.com')

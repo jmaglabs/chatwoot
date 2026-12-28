@@ -78,15 +78,22 @@ class InstagramComment < ApplicationRecord
 
   # What the person wrote: known by the id in the direct, by the name of the profile or by the private reply they got.
   def self.of_contact(contact)
-    comments = where(account_id: contact.account_id, from_me: false)
-    comments.where(from_external_id: contact.contact_inboxes.select(:source_id))
-            .or(comments.where(username: usernames_of(contact)))
-            .or(comments.where(conversation_id: contact.conversations.select(:id)))
+    linked_to(contact).or(where(account_id: contact.account_id, from_me: false, username: usernames_of(contact)))
   end
 
+  def self.linked_to(contact)
+    comments = where(account_id: contact.account_id, from_me: false)
+    comments.where(from_external_id: contact.contact_inboxes.select(:source_id))
+            .or(comments.where(conversation_id: contact.conversations.select(:id)))
+  end
+  private_class_method :linked_to
+
+  # The name in the profile, which may be missing, and the ones the person had when they commented.
   def self.usernames_of(contact)
     attributes = contact.additional_attributes.to_h
-    [attributes['social_instagram_user_name'], attributes.dig('social_profiles', 'instagram')]
+    # The contacts API takes any shape here.
+    profiles = attributes['social_profiles']
+    [attributes['social_instagram_user_name'], (profiles['instagram'] if profiles.is_a?(Hash)), *linked_to(contact).distinct.pluck(:username)]
       .compact_blank.map { |username| username.to_s.delete_prefix('@').downcase }.uniq
   end
 

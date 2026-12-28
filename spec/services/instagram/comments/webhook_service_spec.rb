@@ -97,6 +97,13 @@ RSpec.describe Instagram::Comments::WebhookService do
     expect(inbox.instagram_comments.sole).to have_attributes(external_id: 'c9', live: true, repliable?: false)
   end
 
+  it 'keeps the mark of the live when the same comment is told again as a common one' do
+    receive_webhook(value, field: 'live_comments')
+    receive_webhook(value)
+
+    expect(inbox.instagram_comments.sole.live).to be(true)
+  end
+
   it 'does not bring back a comment deleted here' do
     receive_webhook(value)
     inbox.instagram_comments.sole.update!(deleted_at: Time.current, text: nil)
