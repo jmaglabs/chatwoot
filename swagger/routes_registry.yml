@@ -7,6 +7,18 @@
 # `*` stands for any text and is only for whole areas (no verb). Everything else is one exact route per line.
 
 internal:
+  - reason: 'Redes sociais: publicações do Instagram e do Facebook e biblioteca de fotos e vídeos com coleções, usadas só pelas próprias telas de Redes sociais.'
+    routes:
+      - GET /api/v1/accounts/:account_id/social/posts
+      - POST /api/v1/accounts/:account_id/social/posts/sync
+      - GET /api/v1/accounts/:account_id/social/files
+      - POST /api/v1/accounts/:account_id/social/files
+      - PATCH /api/v1/accounts/:account_id/social/files/:id
+      - DELETE /api/v1/accounts/:account_id/social/files/:id
+      - GET /api/v1/accounts/:account_id/social/collections
+      - POST /api/v1/accounts/:account_id/social/collections
+      - PATCH /api/v1/accounts/:account_id/social/collections/:id
+      - DELETE /api/v1/accounts/:account_id/social/collections/:id
   - reason: 'Quantas vezes a equipe enviou cada modelo do WhatsApp, para a janela de modelos mostrar os mais usados primeiro. Só a própria tela usa.'
     routes:
       - GET /api/v1/accounts/:account_id/inboxes/:inbox_id/whatsapp_template_usage

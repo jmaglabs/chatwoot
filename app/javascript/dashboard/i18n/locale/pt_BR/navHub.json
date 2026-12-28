@@ -7,7 +7,7 @@
     },
     "SOCIAL": {
       "TITLE": "Redes sociais",
-      "DESCRIPTION": "Tudo das redes sociais: os comentários do dia a dia e o que responde sozinho.",
+      "DESCRIPTION": "Tudo das redes sociais: publicações, comentários, respostas automáticas e suas fotos e vídeos.",
       "SEE_ALL": "Ver tudo em Redes"
     },
     "CRM": {
@@ -39,7 +39,7 @@
       "SERVICE_DAY": "O dia a dia do atendimento",
       "SERVICE_SETUP": "Configurar o atendimento",
       "SOCIAL_DAY": "O dia a dia das redes sociais",
-      "SOCIAL_SETUP": "Preparar as respostas",
+      "SOCIAL_SETUP": "Preparar conteúdo e respostas",
       "SALES_DAY": "O dia a dia da venda",
       "SALES_PREP": "Preparar a venda",
       "AI_TEAM": "Equipe de IA",
@@ -68,6 +68,10 @@
         "TITLE": "Ligações",
         "DESCRIPTION": "As ligações feitas, recebidas e perdidas."
       },
+      "SOCIAL_POSTS": {
+        "TITLE": "Publicações",
+        "DESCRIPTION": "Tudo o que já saiu no seu Instagram e no seu Facebook, em lista ou no calendário."
+      },
       "INSTAGRAM_COMMENTS": {
         "TITLE": "Comentários",
         "DESCRIPTION": "O que comentam nas suas publicações do Instagram e do Facebook, para responder em público ou no privado."
@@ -75,6 +79,10 @@
       "COMMENT_AUTOMATIONS": {
         "TITLE": "Automações",
         "DESCRIPTION": "Respostas automáticas a quem comenta nas suas publicações: mensagem privada, resposta pública ou as duas."
+      },
+      "SOCIAL_LIBRARY": {
+        "TITLE": "Biblioteca",
+        "DESCRIPTION": "Suas fotos e vídeos, guardados em coleções, prontos para publicar."
       },
       "WEBMAIL": {
         "TITLE": "Webmail",

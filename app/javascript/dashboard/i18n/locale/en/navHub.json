@@ -7,7 +7,7 @@
     },
     "SOCIAL": {
       "TITLE": "Social networks",
-      "DESCRIPTION": "Everything about social networks: the comments of the day and what answers by itself.",
+      "DESCRIPTION": "Everything of the social networks: posts, comments, automatic answers and your photos and videos.",
       "SEE_ALL": "See all in Social"
     },
     "CRM": {
@@ -39,7 +39,7 @@
       "SERVICE_DAY": "The daily service",
       "SERVICE_SETUP": "Set up the service",
       "SOCIAL_DAY": "The daily social networks",
-      "SOCIAL_SETUP": "Prepare the answers",
+      "SOCIAL_SETUP": "Prepare content and answers",
       "SALES_DAY": "The daily sale",
       "SALES_PREP": "Prepare the sale",
       "AI_TEAM": "AI team",
@@ -68,6 +68,10 @@
         "TITLE": "Calls",
         "DESCRIPTION": "Calls made, received and missed."
       },
+      "SOCIAL_POSTS": {
+        "TITLE": "Posts",
+        "DESCRIPTION": "Everything already on your Instagram and Facebook, in a list or on a calendar."
+      },
       "INSTAGRAM_COMMENTS": {
         "TITLE": "Comments",
         "DESCRIPTION": "What people comment on your Instagram and Facebook posts, to answer in public or in private."
@@ -75,6 +79,10 @@
       "COMMENT_AUTOMATIONS": {
         "TITLE": "Automations",
         "DESCRIPTION": "Automatic answers to people who comment on your posts: a private message, a public reply or both."
+      },
+      "SOCIAL_LIBRARY": {
+        "TITLE": "Media library",
+        "DESCRIPTION": "Your photos and videos, kept in collections, ready to post."
       },
       "WEBMAIL": {
         "TITLE": "Webmail",

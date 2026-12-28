@@ -23,7 +23,7 @@ import { debounce } from '@chatwoot/utils';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { useTwilioDialer } from 'dashboard/composables/useTwilioDialer';
-import { useInstagramCommentsAccess } from 'dashboard/composables/useInstagramCommentsAccess';
+import { useSocialAccess } from 'dashboard/composables/useSocialAccess';
 import {
   WEBMAIL_ROUTES,
   WEBMAIL_ROUTE_NAMES,
@@ -83,6 +83,7 @@ import {
   AUTOMATION_ROUTES,
   INSTAGRAM_COMMENTS_ROUTE,
 } from 'dashboard/routes/dashboard/instagramComments/instagramComments.routes';
+import { SOCIAL_ROUTES } from 'dashboard/routes/dashboard/social/social.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
 import {
   NAV_HUB_ITEMS,
@@ -383,7 +384,7 @@ const emailInboxes = computed(() =>
 const hasEmailInboxes = computed(() => emailInboxes.value.length > 0);
 
 const { canOpenDialer, openDialer } = useTwilioDialer();
-const { canOpenInstagramComments } = useInstagramCommentsAccess();
+const { hasSocialInbox } = useSocialAccess();
 
 // The Webmail badge counts unread emails of the accounts the user can open.
 const fetchWebmailAccounts = ([currentAccountId, hasEmail]) => {
@@ -690,7 +691,14 @@ const sectionEntries = computed(() => ({
   ],
   // Apart from the service (user's request, 28/12). Direct and Messenger chats
   // are conversations and stay there.
-  social: onlyIf(canOpenInstagramComments.value, [
+  social: onlyIf(hasSocialInbox.value, [
+    {
+      name: 'Social Posts',
+      label: t('SOCIAL_MEDIA.POSTS.TITLE'),
+      icon: 'i-lucide-calendar-days',
+      to: accountScopedRoute(SOCIAL_ROUTES.POSTS),
+      activeOn: [SOCIAL_ROUTES.POSTS],
+    },
     {
       name: 'Instagram Comments',
       label: t('INSTAGRAM_COMMENTS.SIDEBAR'),
@@ -704,6 +712,13 @@ const sectionEntries = computed(() => ({
       icon: 'i-lucide-zap',
       to: accountScopedRoute(AUTOMATION_ROUTES.LIST),
       activeOn: Object.values(AUTOMATION_ROUTES),
+    },
+    {
+      name: 'Social Library',
+      label: t('SOCIAL_MEDIA.LIBRARY.TITLE'),
+      icon: 'i-lucide-images',
+      to: accountScopedRoute(SOCIAL_ROUTES.LIBRARY),
+      activeOn: [SOCIAL_ROUTES.LIBRARY],
     },
   ]),
   crm: [
@@ -1189,7 +1204,7 @@ const hasOpenCard = hub =>
       item.hub === hub &&
       item.route &&
       !item.agentsWhenShared &&
-      (!item.needsInstagramComments || canOpenInstagramComments.value) &&
+      (!item.needsSocialInbox || hasSocialInbox.value) &&
       router.hasRoute(item.route) &&
       isAllowed(accountScopedRoute(item.route, item.params))
   );
