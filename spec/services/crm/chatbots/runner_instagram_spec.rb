@@ -95,6 +95,17 @@ RSpec.describe Crm::Chatbots::Runner do
       customer('Catálogo')
       expect(sent.last['message']).to eq('text' => 'Qual linha?')
     end
+
+    it 'leaves out the options without a title, and sends only the text when none has one' do
+      [[{ title: ' ' }, { title: 'Catálogo' }], [{ title: '' }]].each do |items|
+        create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing, content: 'Escolha',
+                         content_type: 'input_select', content_attributes: { items: items })
+        work
+      end
+
+      expect(JSON.parse(sent.first['message'])['quick_replies'].pluck('title')).to eq(['Catálogo'])
+      expect(sent.last['message'].keys).to eq(['text'])
+    end
   end
 
   describe 'asking to follow' do

@@ -98,6 +98,51 @@ describe Messages::Instagram::MessageBuilder do
       expect(message.content).to eq('This is the first message from the customer')
     end
 
+    context 'when an ad brought the person' do
+      let(:messaging) { dm_params[:entry][0][:messaging][0] }
+      let!(:contact) { create_instagram_contact_for_sender(messaging[:sender][:id], instagram_inbox) }
+
+      def receive(mid, referral: nil, **)
+        messaging[:message].merge!(mid: mid, referral: referral)
+        described_class.new(messaging, instagram_inbox, **).perform
+        instagram_inbox.messages.find_by!(source_id: mid).ad_referral
+      end
+
+      it 'keeps the ad the person clicked, once in the conversation' do
+        click = { ref: 'x', ad_id: 987, source: 'ADS', type: 'OPEN_THREAD',
+                  ads_context_data: { ad_title: 'Promoção', photo_url: 'https://cdn.test/a.jpg' } }
+
+        expect(receive('m1', referral: click)).to eq('source_type' => 'ad', 'platform' => 'instagram', 'source_id' => '987',
+                                                     'headline' => 'Promoção', 'image_url' => 'https://cdn.test/a.jpg')
+        expect(receive('m2', referral: click)).to be_nil
+      end
+
+      it 'keeps the picture of a video ad, also with the details outside ads_context_data' do
+        click = { ad_id: '987', ad_title: 'Vídeo', video_url: 'https://cdn.test/v.jpg' }
+
+        expect(receive('m1', referral: click)).to include('headline' => 'Vídeo', 'thumbnail_url' => 'https://cdn.test/v.jpg', 'media_type' => 'video')
+      end
+
+      it 'keeps nothing for an ig.me link or for what the account itself sent' do
+        expect(receive('m1', referral: { ref: 'cupom', source: 'IGME_SOURCE_LINK', type: 'OPEN_THREAD' })).to be_nil
+
+        messaging.merge!(sender: messaging[:recipient], recipient: messaging[:sender])
+        expect(receive('m2', referral: { ad_id: '987' }, outgoing_echo: true)).to be_nil
+      end
+
+      it 'takes the ad of the comment that got the private reply of the conversation' do
+        conversation = create(:conversation, account: account, inbox: instagram_inbox, contact: contact,
+                                             contact_inbox: contact.contact_inboxes.find_by!(inbox: instagram_inbox))
+        post = create(:instagram_post, inbox: instagram_inbox)
+        create(:instagram_comment, instagram_post: post, ad_external_id: 'other-person')
+        create(:instagram_comment, instagram_post: post, conversation: conversation, private_replied_at: 1.minute.ago,
+                                   ad_external_id: '555', ad_title: 'Anúncio do comentário')
+
+        expect(receive('m1')).to eq('source_type' => 'ad', 'platform' => 'instagram', 'source_id' => '555', 'headline' => 'Anúncio do comentário')
+        expect(receive('m2')).to be_nil
+      end
+    end
+
     it 'discard echo message already sent by chatwoot' do
       messaging = dm_params[:entry][0]['messaging'][0]
       contact = create_instagram_contact_for_sender(messaging['sender']['id'], instagram_inbox)

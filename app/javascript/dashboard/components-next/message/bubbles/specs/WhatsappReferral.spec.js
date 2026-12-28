@@ -4,6 +4,7 @@ import WhatsappReferral from '../Text/WhatsappReferral.vue';
 import {
   adPlatform,
   referralKind,
+  referralPlatform,
   safeAdUrl,
 } from '../Text/whatsappReferral.js';
 
@@ -60,6 +61,15 @@ describe('whatsappReferral helpers', () => {
     expect(adPlatform('https://m.me/abc')).toBe('FACEBOOK');
     expect(adPlatform('https://notfacebook.com/x')).toBeNull();
     expect(adPlatform('')).toBeNull();
+  });
+
+  it('takes the platform the referral tells before the link', () => {
+    expect(referralPlatform({ platform: 'instagram' })).toBe('INSTAGRAM');
+    expect(referralPlatform({ platform: 'google' })).toBe('GOOGLE');
+    expect(referralPlatform({ sourceUrl: 'https://fb.me/abc' })).toBe(
+      'FACEBOOK'
+    );
+    expect(referralPlatform({})).toBeNull();
   });
 
   it('tells ads from posts', () => {

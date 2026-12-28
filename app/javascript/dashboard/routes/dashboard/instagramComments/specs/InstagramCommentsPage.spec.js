@@ -147,6 +147,19 @@ describe('InstagramCommentsPage', () => {
     vi.useRealTimers();
   });
 
+  it('shows the ad of a comment made on an ad', async () => {
+    answerComments([
+      thread(10, { ad: { title: 'Promoção' } }),
+      thread(11, { ad: { title: null } }),
+      thread(12, { ad: null }),
+    ]);
+    await mountPage({ post: 1 });
+    expect(allByTest('comment-ad').map(ad => ad.text())).toEqual([
+      'No anúncio: Promoção',
+      'Em um anúncio',
+    ]);
+  });
+
   it('takes administrators, and only them, to the automations', async () => {
     const { router } = await mountPage();
     await byTest('instagram-automations').trigger('click');

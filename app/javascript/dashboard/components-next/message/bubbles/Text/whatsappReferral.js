@@ -33,10 +33,11 @@ export const adPlatform = value => {
   );
 };
 
-// The tracked links of the Google ads say the platform themselves
-// (Crm::Ads::LinkAttribution). Everything else comes from Meta.
+// The tracked links of the Google ads (Crm::Ads::LinkAttribution) and the
+// direct of Instagram (Instagram::AdReferral) say the platform themselves.
+const TOLD_PLATFORMS = { google: 'GOOGLE', instagram: 'INSTAGRAM' };
 export const referralPlatform = referral =>
-  referral?.platform === 'google' ? 'GOOGLE' : adPlatform(referral?.sourceUrl);
+  TOLD_PLATFORMS[referral?.platform] || adPlatform(referral?.sourceUrl);
 
 // 'AD' or 'POST'. Without a source type, only ads carry a click id (ctwa_clid).
 export const referralKind = referral => {
