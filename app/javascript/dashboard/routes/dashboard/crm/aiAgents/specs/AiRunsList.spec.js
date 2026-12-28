@@ -187,7 +187,7 @@ describe('AiRunsList', () => {
             },
             { type: 'audio', agent: 'Luna', error: 'provider_error' },
             { type: 'transfer', agent: 'Luna', to: 'Nina' },
-            { type: 'handoff', agent: 'Nina', reason: 'reply_limit' },
+            { type: 'handoff', agent: 'Nina', reason: 'possible_bot' },
             {
               type: 'action',
               agent: 'Nina',
@@ -218,7 +218,7 @@ describe('AiRunsList', () => {
       'Luna heard an audio from the customer.',
       'Luna tried to hear an audio and got an error: Unknown provider error.',
       'Luna passed the conversation to Nina.',
-      'Nina called the team. Reason: Reply limit reached.',
+      'Nina called the team. Reason: Possible robot.',
       'Moved the card to Vendas > Novo.',
       'Nina wrote the answer.',
       'The answer was set aside.',

@@ -73,7 +73,8 @@ class Crm::SupportCases::CustomerMessage
     @conversation.reload
     return Crm::SupportCases.delivery_block(@conversation) unless @event.escalation?
 
-    Crm::SendStop.blocked_reason(@conversation) || Crm::Outbound::Delivery.inbox_skip_reason(@conversation)
+    Crm::SupportCases.escalation_block(@conversation) || Crm::SendStop.blocked_reason(@conversation) ||
+      Crm::Outbound::Delivery.inbox_skip_reason(@conversation)
   end
 
   def agent

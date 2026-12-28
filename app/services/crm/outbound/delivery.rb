@@ -134,6 +134,7 @@ class Crm::Outbound::Delivery
   def followup_skip_reason(conversation)
     run = CrmFollowupRun.active.find_by(id: @outbound.source_id, account_id: @outbound.account_id, conversation_id: conversation.id)
     return 'flow_inactive' unless run&.flow&.active?
+    return Crm::SendStop::UNWANTED_CONTACT if run.unwanted_contact?
     return unless run.flow.stop_on_reply
 
     'customer_replied' if customer_replied?(run, conversation)

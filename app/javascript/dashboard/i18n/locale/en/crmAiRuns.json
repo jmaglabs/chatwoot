@@ -315,8 +315,15 @@
         "DO": "If there is an answer, write it in the instructions or in the knowledge base for next time."
       },
       "REPLY_LIMIT": {
-        "WHAT": "The AI reached the limit of answers of this conversation.",
-        "DO": "If it is too soon, raise the reply limit in the inbox settings."
+        "WHAT": "The AI reached the limit of answers that existed before. There is no limit any more."
+      },
+      "POSSIBLE_SPAM": {
+        "WHAT": "The AI suspected spam and passed the conversation to the team, with nothing sent to the contact.",
+        "DO": "See in the conversation the summary of what led to it. If it is a customer, click Give back to the AI."
+      },
+      "POSSIBLE_BOT": {
+        "WHAT": "The AI suspected that another robot was answering and passed the conversation to the team, with nothing sent to the contact.",
+        "DO": "See in the conversation the summary of what led to it. If it is a customer, click Give back to the AI."
       },
       "AI_UNAVAILABLE": {
         "WHAT": "The AI could not answer.",

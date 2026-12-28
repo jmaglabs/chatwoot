@@ -234,7 +234,7 @@ describe('AI agent form', () => {
     });
   });
 
-  it('creates an agent with routes, handoff settings and the chosen actions, without inboxes or reply limit', async () => {
+  it('creates an agent with routes, handoff settings and the chosen actions, without inboxes', async () => {
     const wrapper = await mountPage();
 
     expect(mocks.dispatch).toHaveBeenCalledWith('teams/get');

@@ -79,7 +79,7 @@ RSpec.describe 'CRM AI agents API', type: :request do
     expect(response.parsed_body['payload']).to include('name' => 'Luna', 'provider' => 'openai', 'provider_ready' => false)
   end
 
-  it 'shows the inboxes and ignores changes to them and to the reply limit, which are settings of the inbox' do
+  it 'shows the inboxes and ignores changes to them, which are settings of the inbox, and to the old reply limit' do
     agent = create(:crm_ai_agent, account: account)
     agent.crm_ai_agent_inboxes.create!(inbox: inbox)
 
@@ -90,7 +90,6 @@ RSpec.describe 'CRM AI agents API', type: :request do
     expect(body).to include('name' => 'Luna 2', 'inbox_ids' => [inbox.id])
     expect(body['inboxes']).to eq([{ 'id' => inbox.id, 'name' => inbox.name, 'channel_type' => inbox.channel_type }])
     expect(body).not_to have_key('max_replies_per_conversation')
-    expect(inbox.reload.ai_reply_limit).to eq(20)
   end
 
   it 'deletes the agent' do

@@ -11,7 +11,7 @@ class AutomationRules::ActionService < ActionService
       @conversation.reload
       action = action.with_indifferent_access
       begin
-        next if stopped_by_blacklist?(action[:action_name], :automation)
+        next if stopped_by_blacklist?(action[:action_name], :automation) || stopped_by_suspicion?(action[:action_name])
 
         send(action[:action_name], action[:action_params])
       rescue StandardError => e
@@ -23,6 +23,11 @@ class AutomationRules::ActionService < ActionService
   end
 
   private
+
+  # The AI suspects spam or another robot: the message would only feed it.
+  def stopped_by_suspicion?(action_name)
+    CUSTOMER_ACTIONS.include?(action_name.to_s) && CrmAiHandoff.unwanted?(@conversation)
+  end
 
   def send_attachment(blob_ids)
     return if conversation_a_tweet?

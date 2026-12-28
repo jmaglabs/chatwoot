@@ -96,8 +96,8 @@ class Mcp::AiAgents::WritingGuide
       "An answer has up to #{Crm::AiAgents::Prompt::MAX_TOKENS} tokens and goes out as chat messages: prefer short plain text.",
       "Up to #{Crm::AiAgents::Actions::MAX_CALLS} actions are applied per answer; each one leaves a private note for the team.",
       'handoff ends the turn of the agent: the customer receives handoff_message, not the answer of the model.',
-      'Each inbox has a limit of AI answers per conversation (ai_reply_limit in list_options); after it the conversation goes to a ' \
-      'person. With the permission to publish, set_inbox_ai_reply_limit changes it.',
+      'An agent has no limit of answers in a conversation. Spam and other robots go to the team by themselves ("Spam and robots" in the ' \
+      'prompt), and nothing is sent to them: do not write rules about that in the instructions.',
       'An inbox is answered by one agent or by a router, which only chooses the agent of each message by subject and never writes to the ' \
       'customer. An administrator sets routers up in Chatwoot.',
       'transfer_to_agent makes the other agent answer the same customer message, with its own instructions.',

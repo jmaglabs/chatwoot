@@ -7,6 +7,7 @@
 # context: Crm::Ai::Context with the company memory, what this agent may read of the knowledge base and the contact notes.
 # toolbox: Crm::AiTools::Toolbox with the tools of other systems the agent may call.
 # guidance: what the team told the AI to know or do in this conversation (Crm::AiAgents::Guidance), oldest first.
+# reviewed: what the team already checked about spam and robots here (Crm::AiAgents::UnwantedContact.reviewed), or nil.
 # human_away: the section that says nobody of the team is available now (Crm::AiAgents::HumanAway), or nil.
 class Crm::AiAgents::Prompt
   MAX_TOKENS = 800
@@ -17,9 +18,10 @@ class Crm::AiAgents::Prompt
                  'open_case / add_to_case when you have them). Nobody reads the conversation otherwise. Without the tool, ' \
                  'answer with what you know.'.freeze
 
-  def initialize(agent:, actions:, context:, targets: [], came_from: nil, toolbox: nil, guidance: [], human_away: nil) # rubocop:disable Metrics/ParameterLists
+  def initialize(agent:, actions:, context:, targets: [], came_from: nil, toolbox: nil, guidance: [], human_away: nil, reviewed: nil) # rubocop:disable Metrics/ParameterLists
     @agent = agent
     @human_away = human_away
+    @reviewed = reviewed
     @guidance = Array(guidance).compact_blank
     @actions = actions
     @toolbox = toolbox
@@ -64,6 +66,7 @@ class Crm::AiAgents::Prompt
       'them from your general knowledge.',
       *missing_information_rules,
       PROMISE_RULE,
+      unwanted_section,
       now_section,
       @human_away,
       came_from_section,
@@ -88,7 +91,8 @@ class Crm::AiAgents::Prompt
   # keeps the conversation (Crm::AiAgents::Actions#open_case_section).
   def missing_information_rules
     person = 'Call the handoff tool only when the customer asks for a person (an attendant, a human), for a serious complaint, ' \
-             'for a request outside what you can do, or when your instructions say to pass the conversation to a person.'
+             'for a request outside what you can do, when your instructions say to pass the conversation to a person, or in the ' \
+             'cases of "Spam and robots" below.'
     if @actions.case_tool?
       return ['When what the customer asks is not there, or you are not sure of it, do not answer it and do not guess: send it ' \
               'to the team in a support case (open_case, or add_to_case when a case is open) and tell the customer, in one ' \
@@ -99,6 +103,10 @@ class Crm::AiAgents::Prompt
 
     ['When what the customer asks is not there, or you are not sure of it, do not answer it: call the handoff tool with the ' \
      'reason no_information. The customer is told that you will confirm the information and get back.', person]
+  end
+
+  def unwanted_section
+    [Crm::AiAgents::UnwantedContact::RULES, @reviewed].compact.join("\n") if @agent.capability?('handoff')
   end
 
   # The date and time of the account, for "tomorrow", "this afternoon" and the reminders.

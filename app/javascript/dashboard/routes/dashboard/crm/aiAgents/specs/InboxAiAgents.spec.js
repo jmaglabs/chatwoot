@@ -34,7 +34,6 @@ const byRouter = { type: 'router', id: 3 };
 const answer = (changes = {}) => ({
   data: {
     payload: {
-      reply_limit: 20,
       answered_by: byAgent,
       agents,
       routers,
@@ -63,17 +62,6 @@ const chosen = wrapper =>
     .findAll('input[type="radio"]')
     .map(item => item.element.checked)
     .indexOf(true);
-
-const limit = wrapper => wrapper.get('[data-testid="inbox-ai-reply-limit"]');
-const limitSave = wrapper =>
-  wrapper.get('[data-testid="inbox-ai-reply-limit-save"]');
-const saveLimit = async (wrapper, value) => {
-  await limit(wrapper).setValue(value);
-  await wrapper
-    .get('[data-testid="inbox-ai-reply-limit-form"]')
-    .trigger('submit');
-  await flushPromises();
-};
 
 describe('AI agents of an inbox', () => {
   beforeEach(() => {
@@ -146,42 +134,13 @@ describe('AI agents of an inbox', () => {
     expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.INBOX.SAVED');
   });
 
-  it('saves the reply limit of the inbox, from 1 to 200', async () => {
-    InboxesAPI.updateAiAgents.mockResolvedValue(answer({ reply_limit: 15 }));
+  it('has no reply limit: it says the AI talks for as long as needed', async () => {
     const wrapper = await mountPanel();
-    expect(limit(wrapper).element.value).toBe('20');
-    expect(limitSave(wrapper).attributes('disabled')).toBeDefined();
 
-    await saveLimit(wrapper, '201');
-    expect(wrapper.get('[data-testid="inbox-ai-agents-error"]').text()).toBe(
-      'CRM_AI_AGENTS.INBOX.REPLY_LIMIT_INVALID'
+    expect(wrapper.get('[data-testid="inbox-ai-no-limit"]').text()).toBe(
+      'CRM_AI_AGENTS.INBOX.NO_LIMIT_HELP'
     );
-    await saveLimit(wrapper, '');
-    expect(InboxesAPI.updateAiAgents).not.toHaveBeenCalled();
-
-    await saveLimit(wrapper, '15');
-    expect(InboxesAPI.updateAiAgents).toHaveBeenCalledWith('7', {
-      reply_limit: 15,
-    });
-    expect(mocks.alert).toHaveBeenCalledWith(
-      'CRM_AI_AGENTS.INBOX.REPLY_LIMIT_SAVED'
-    );
-    expect(limitSave(wrapper).attributes('disabled')).toBeDefined();
-    expect(wrapper.find('[data-testid="inbox-ai-agents-error"]').exists()).toBe(
-      false
-    );
-  });
-
-  it('keeps the limit that was typed when the choice changes', async () => {
-    InboxesAPI.updateAiAgents.mockResolvedValue(
-      answer({ answered_by: byRouter })
-    );
-    const wrapper = await mountPanel();
-    await limit(wrapper).setValue('30');
-    await choose(wrapper, 1);
-
-    expect(limit(wrapper).element.value).toBe('30');
-    expect(limitSave(wrapper).attributes('disabled')).toBeUndefined();
+    expect(wrapper.find('input[type="number"]').exists()).toBe(false);
   });
 
   it('shows the server reason and keeps the choice when it is refused', async () => {
@@ -200,13 +159,13 @@ describe('AI agents of an inbox', () => {
     expect(chosen(wrapper)).toBe(0);
   });
 
-  it('hides the reply limit and "typing…" in a call inbox, where the agent talks', async () => {
+  it('hides what is only for messages in a call inbox, where the agent talks', async () => {
     const wrapper = await mountPanel({ voice: true });
 
     expect(wrapper.findAll('[data-testid="inbox-ai-agent"]').length).toBe(2);
-    expect(
-      wrapper.find('[data-testid="inbox-ai-reply-limit-form"]').exists()
-    ).toBe(false);
+    expect(wrapper.find('[data-testid="inbox-ai-no-limit"]').exists()).toBe(
+      false
+    );
     expect(
       wrapper.find('[data-testid="inbox-ai-typing-indicator"]').exists()
     ).toBe(false);
@@ -221,7 +180,7 @@ describe('AI agents of an inbox', () => {
     expect(wrapper.find('[data-testid="inbox-ai-agents-empty"]').exists()).toBe(
       true
     );
-    expect(wrapper.find('[data-testid="inbox-ai-reply-limit"]').exists()).toBe(
+    expect(wrapper.find('[data-testid="inbox-ai-no-limit"]').exists()).toBe(
       false
     );
   });
@@ -232,7 +191,6 @@ describe('AI agents of an inbox', () => {
     expect(wrapper.emitted('linkedCount').at(-1)).toEqual([1]);
     expect(radio(wrapper, 0).element.disabled).toBe(true);
     expect(radio(wrapper, 2).element.disabled).toBe(true);
-    expect(limit(wrapper).element.disabled).toBe(true);
   });
 
   it('leaves the inbox with nobody on request', async () => {
