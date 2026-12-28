@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import { useLocalStorage } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -17,17 +18,24 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import FlowRuns from '../components/FlowRuns.vue';
+import StepCard from '../components/StepCard.vue';
 import StepEditor from '../components/StepEditor.vue';
-import StepSequence from '../components/StepSequence.vue';
 import TriggerCard from '../components/TriggerCard.vue';
 import TriggerEditor from '../components/TriggerEditor.vue';
+import FollowupCanvas from '../components/canvas/FollowupCanvas.vue';
+import FlowAddMenu from '../../flowBoard/FlowAddMenu.vue';
+import FlowDock from '../../flowBoard/FlowDock.vue';
+import FlowViewSwitch from '../../flowBoard/FlowViewSwitch.vue';
 import { useFollowupBuilder } from '../composables/useFollowupBuilder';
-import { LIMITS, ROUTES } from '../helpers/constants';
+import { useTriggerText } from '../composables/useTriggerText';
+import { START_NODE } from '../../flowBoard/layout';
+import { LIMITS, ROUTES, STEP_ICONS, STEP_TYPES } from '../helpers/constants';
 import { apiErrorMessage } from '../../funnels/composables/useFunnelBoard';
 
-// Builder of one follow-up (administrators): name, trigger card on top and the
-// steps below, drawn as a vertical flow. Clicking a card opens its settings on
-// the side. Flows are born off; turning one on asks for confirmation because
+// Builder of one follow-up (administrators). The steps show on a board, linked
+// by lines from each exit to the next step, or as a numbered list (better on a
+// phone). The first box has the name and when it starts; clicking any box opens
+// its settings beside it. Flows are born off; turning one on asks for confirmation because
 // it sends messages to customers.
 const { t } = useI18n();
 const router = useRouter();
@@ -58,7 +66,14 @@ const isSaving = ref(false);
 const saveError = ref('');
 const fieldErrors = ref({});
 const activeTab = ref(0);
-const panelMode = ref(null);
+// "canvas" (board) or "list"; the phone starts on the list.
+const view = useLocalStorage(
+  'crm-followup-editor-view',
+  window.innerWidth >= 768 ? 'canvas' : 'list'
+);
+// The open form, "start" or "step": docked beside the board, or on the side
+// panel over the list.
+const formMode = ref(null);
 const panelRef = ref(null);
 const confirmDialog = ref(null);
 const confirmMode = ref(null);
@@ -74,7 +89,7 @@ builder.lookups.labels = labels;
 builder.lookups.funnels = funnels;
 
 const snapshot = () =>
-  JSON.stringify({ form: { ...form }, steps: builder.steps.value });
+  JSON.stringify({ form: { ...form }, steps: builder.flow.value });
 const hasChanges = computed(() => snapshot() !== savedSnapshot.value);
 
 const fillForm = data => {
@@ -83,7 +98,7 @@ const fillForm = data => {
   form.trigger_type = data?.trigger_type || '';
   form.trigger_config = { ...(data?.trigger_config || {}) };
   form.stop_on_reply = data ? Boolean(data.stop_on_reply) : true;
-  builder.load(data?.steps || []);
+  builder.load(data?.steps);
   savedSnapshot.value = snapshot();
 };
 
@@ -125,6 +140,8 @@ const load = async () => {
     if (current !== loadCount) return;
     flow.value = response ? response.data : null;
     fillForm(flow.value);
+    // A new one starts by its name and what starts it.
+    if (isNew.value && view.value === 'canvas') formMode.value = 'start';
   } catch (error) {
     if (current !== loadCount) return;
     flow.value = null;
@@ -146,6 +163,9 @@ const descriptionError = computed(() => errorText('description'));
 const triggerError = computed(() =>
   errorText('trigger_type', 'trigger_config')
 );
+const startProblems = computed(() =>
+  [nameError.value, descriptionError.value, triggerError.value].filter(Boolean)
+);
 // Problems of the whole flow (not tied to one step).
 const flowProblems = computed(() => {
   const stepMessages = builder.stepErrors.value
@@ -165,7 +185,7 @@ const payload = extra => ({
   trigger_type: form.trigger_type,
   trigger_config: form.trigger_config,
   stop_on_reply: form.stop_on_reply,
-  steps: builder.steps.value,
+  steps: builder.flow.value,
   ...extra,
 });
 
@@ -244,49 +264,91 @@ const confirmTexts = computed(() => {
   };
 });
 
-// Side panel ----------------------------------------------------------------
+// Forms -----------------------------------------------------------------------
 
-const openTrigger = () => {
+const closeForm = () => {
+  formMode.value = null;
   builder.select(null);
-  panelMode.value = 'trigger';
-  panelRef.value?.open();
+  panelRef.value?.close();
 };
 
-const closePanel = () => panelRef.value?.close();
-
-const onPanelClose = () => {
-  panelMode.value = null;
-  builder.select(null);
+// `id` is a step or START_NODE.
+const openForm = id => {
+  const isStart = id === START_NODE;
+  builder.select(isStart ? null : id);
+  formMode.value = isStart ? 'start' : 'step';
+  if (view.value === 'list') panelRef.value?.open();
 };
 
-watch(
-  () => builder.selectedId.value,
-  id => {
-    if (id) {
-      panelMode.value = 'step';
-      panelRef.value?.open();
-    } else if (panelMode.value === 'step') {
-      closePanel();
-    }
-  }
-);
-
-const panelTitle = computed(() => {
-  if (panelMode.value === 'trigger') return t('CRM_FOLLOWUPS.TRIGGER.TITLE');
-  const step = builder.selectedStep.value;
-  return step ? t(`CRM_FOLLOWUPS.STEP_TYPES.${step.type}`) : '';
+const openId = computed(() => {
+  if (formMode.value === 'start') return START_NODE;
+  return formMode.value === 'step' ? builder.selectedId.value : null;
 });
 
-const deleteSelected = () => {
-  const id = builder.selectedId.value;
-  if (id) builder.remove(id);
+const setView = value => {
+  closeForm();
+  view.value = value;
 };
+
+const onPanelClose = () => {
+  if (view.value === 'list') closeForm();
+};
+
+// A step removed on the board closes its form.
+watch(builder.selectedStep, step => {
+  if (!step && formMode.value === 'step') closeForm();
+});
+
+const formTitle = computed(() =>
+  formMode.value === 'step'
+    ? builder.stepName(builder.selectedId.value)
+    : t('CRM_FOLLOWUPS.TRIGGER.TITLE')
+);
+
+const deleteSelected = () => builder.remove(builder.selectedId.value);
+
+const stepKinds = computed(() =>
+  STEP_TYPES.map(type => ({
+    type,
+    label: t(`CRM_FOLLOWUPS.STEP_TYPES.${type}`),
+    icon: STEP_ICONS[type],
+  }))
+);
+const isFull = computed(() => builder.steps.value.length >= LIMITS.MAX_STEPS);
+
+const addStep = type => openForm(builder.add(type));
+
+// What the first box says.
+const triggerText = useTriggerText(() => ({
+  type: form.trigger_type,
+  config: form.trigger_config,
+  funnels: funnels.value,
+  leadSources: leadSources.value,
+}));
+const startLines = computed(() => [
+  triggerText.value || t('CRM_FOLLOWUPS.TRIGGER.CHOOSE'),
+  form.stop_on_reply
+    ? t('CRM_FOLLOWUPS.TRIGGER.STOPS_ON_REPLY')
+    : t('CRM_FOLLOWUPS.TRIGGER.KEEPS_ON_REPLY'),
+]);
+
+// Boxes with something to fix, to go straight to them.
+const problemLinks = computed(() => [
+  ...(startProblems.value.length
+    ? [{ id: START_NODE, label: t('CRM_FOLLOWUPS.TRIGGER.TITLE') }]
+    : []),
+  ...builder.steps.value
+    .filter(step => builder.errors.value[step.id])
+    .map(step => ({ id: step.id, label: builder.stepName(step.id) })),
+]);
 
 const tabs = computed(() => [
   { label: t('CRM_FOLLOWUPS.BUILDER.TAB_FLOW') },
   { label: t('CRM_FOLLOWUPS.BUILDER.TAB_RUNS') },
 ]);
+const isOnFlow = computed(() => !(activeTab.value === 1 && flow.value));
 const onTab = tab => {
+  closeForm();
   activeTab.value = tabs.value.findIndex(item => item.label === tab.label);
 };
 
@@ -307,6 +369,7 @@ watch(
       return;
     }
     activeTab.value = 0;
+    closeForm();
     load();
   },
   { immediate: true }
@@ -346,6 +409,12 @@ watch(
       >
         {{ isActive ? t('CRM_FOLLOWUPS.ON') : t('CRM_FOLLOWUPS.OFF') }}
       </span>
+      <TabBar
+        v-if="flow && !isLoading"
+        :tabs="tabs"
+        :initial-active-tab="activeTab"
+        @tab-changed="onTab"
+      />
       <div
         v-if="!isLoading && !hasError && !isMissing"
         class="flex flex-wrap items-center gap-2 ms-auto"
@@ -353,6 +422,12 @@ watch(
         <span v-if="hasChanges" class="text-xs text-n-amber-11">
           {{ t('CRM_FOLLOWUPS.BUILDER.UNSAVED') }}
         </span>
+        <FlowViewSwitch
+          v-if="isOnFlow"
+          :view="view"
+          text-scope="CRM_FOLLOWUPS.CANVAS"
+          @change="setView"
+        />
         <Button
           :label="t('CRM_FOLLOWUPS.BUILDER.SAVE')"
           icon="i-lucide-save"
@@ -415,33 +490,120 @@ watch(
     >
       {{ t('CRM_FOLLOWUPS.BUILDER.NOT_FOUND') }}
     </p>
-    <div v-else class="flex flex-col flex-1 min-h-0 overflow-auto">
-      <div class="flex flex-col w-full max-w-3xl gap-4 px-6 pt-5 mx-auto">
-        <TabBar
-          v-if="flow"
-          :tabs="tabs"
-          :initial-active-tab="activeTab"
-          @tab-changed="onTab"
-        />
-        <p
-          v-if="saveError"
-          role="alert"
-          class="p-3 mb-0 text-sm border rounded-lg border-n-ruby-8 text-n-ruby-11"
-          data-test="save-error"
-        >
+    <template v-else>
+      <div
+        v-if="saveError || flowProblems.length"
+        role="alert"
+        class="flex flex-col gap-1 px-4 py-2 text-sm border-b sm:px-6 border-n-weak text-n-ruby-11"
+      >
+        <p v-if="saveError" class="mb-0" data-test="save-error">
           {{ saveError }}
         </p>
+        <ul
+          v-if="flowProblems.length"
+          class="flex flex-col gap-1 m-0 list-none"
+          data-test="flow-problems"
+        >
+          <li v-for="problem in flowProblems" :key="problem">
+            {{ problem }}
+          </li>
+        </ul>
+        <div
+          v-if="problemLinks.length && isOnFlow"
+          class="flex flex-wrap gap-2"
+          data-test="step-problems"
+        >
+          <Button
+            v-for="link in problemLinks"
+            :key="link.id"
+            :label="link.label"
+            icon="i-lucide-arrow-right"
+            size="xs"
+            color="ruby"
+            variant="faded"
+            type="button"
+            @click="openForm(link.id)"
+          />
+        </div>
+      </div>
+
+      <div v-if="!isOnFlow" class="flex-1 min-h-0 overflow-auto">
+        <div class="w-full max-w-3xl px-6 py-5 mx-auto">
+          <FlowRuns :flow-id="flow.id" />
+        </div>
       </div>
 
       <div
-        v-if="activeTab === 1 && flow"
-        class="w-full max-w-3xl px-6 py-5 mx-auto"
+        v-else-if="view === 'canvas'"
+        class="relative flex flex-1 min-h-0"
+        data-test="canvas-view"
       >
-        <FlowRuns :flow-id="flow.id" />
+        <FlowDock
+          v-if="formMode"
+          :title="formTitle"
+          :done-label="t('CRM_FOLLOWUPS.BUILDER.DONE')"
+          :delete-label="
+            formMode === 'step' ? t('CRM_FOLLOWUPS.BUILDER.DELETE_STEP') : ''
+          "
+          @close="closeForm"
+          @remove="deleteSelected"
+        >
+          <StepEditor
+            v-if="formMode === 'step'"
+            :key="builder.selectedId.value"
+          />
+          <template v-else>
+            <Input
+              v-model="form.name"
+              :label="t('CRM_FOLLOWUPS.BUILDER.NAME')"
+              :placeholder="t('CRM_FOLLOWUPS.BUILDER.NAME_PLACEHOLDER')"
+              :message="nameError"
+              :message-type="nameError ? 'error' : 'info'"
+              :maxlength="LIMITS.NAME_MAX"
+              data-field="name"
+            />
+            <TextArea
+              v-model="form.description"
+              :label="t('CRM_FOLLOWUPS.BUILDER.DESCRIPTION')"
+              :placeholder="t('CRM_FOLLOWUPS.BUILDER.DESCRIPTION_PLACEHOLDER')"
+              :max-length="LIMITS.DESCRIPTION_MAX"
+              :message="descriptionError"
+              :message-type="descriptionError ? 'error' : 'info'"
+              auto-height
+              min-height="3rem"
+            />
+            <TriggerEditor
+              v-model:trigger-type="form.trigger_type"
+              v-model:trigger-config="form.trigger_config"
+              v-model:stop-on-reply="form.stop_on_reply"
+              :funnels="funnels"
+              :inboxes="inboxes"
+              :lead-sources="leadSources"
+              :error="triggerError"
+            />
+          </template>
+        </FlowDock>
+        <div class="relative flex-1 min-w-0 bg-n-background">
+          <FollowupCanvas
+            :key="flow?.id || 'new'"
+            :open-id="openId"
+            :start-lines="startLines"
+            :start-problems="startProblems"
+            @edit="openForm"
+          />
+          <p
+            v-if="!builder.steps.value.length"
+            class="absolute inset-x-0 px-6 mx-auto mb-0 text-sm text-center pointer-events-none top-20 sm:top-auto sm:bottom-10 max-w-xs text-n-slate-11"
+          >
+            {{ t('CRM_FOLLOWUPS.BUILDER.EMPTY_FLOW') }}
+          </p>
+        </div>
       </div>
 
-      <template v-else>
-        <div class="flex flex-col w-full max-w-3xl gap-4 px-6 py-4 mx-auto">
+      <div v-else class="flex-1 min-h-0 overflow-auto">
+        <div
+          class="flex flex-col w-full max-w-3xl gap-4 px-4 pt-4 pb-16 mx-auto sm:px-6"
+        >
           <Input
             v-model="form.name"
             :label="t('CRM_FOLLOWUPS.BUILDER.NAME')"
@@ -461,18 +623,6 @@ watch(
             auto-height
             min-height="3rem"
           />
-          <ul
-            v-if="flowProblems.length"
-            role="alert"
-            class="flex flex-col gap-1 p-3 m-0 text-sm list-none border rounded-lg border-n-ruby-8 text-n-ruby-11"
-            data-test="flow-problems"
-          >
-            <li v-for="problem in flowProblems" :key="problem">
-              {{ problem }}
-            </li>
-          </ul>
-        </div>
-        <div class="flex flex-col items-center min-w-max px-6 pb-16">
           <TriggerCard
             :trigger-type="form.trigger_type"
             :trigger-config="form.trigger_config"
@@ -480,41 +630,67 @@ watch(
             :funnels="funnels"
             :lead-sources="leadSources"
             :error="triggerError"
-            :is-selected="panelMode === 'trigger'"
-            @edit="openTrigger"
+            :is-selected="formMode === 'start'"
+            @edit="openForm(START_NODE)"
           />
-          <StepSequence :steps="builder.steps.value" :depth="1" />
+          <ol class="flex flex-col gap-3 m-0 list-none" data-test="steps">
+            <li v-for="step in builder.steps.value" :key="step.id">
+              <StepCard
+                :step="step"
+                :is-selected="openId === step.id"
+                @edit="openForm(step.id)"
+              />
+            </li>
+          </ol>
           <p
             v-if="!builder.steps.value.length"
-            class="max-w-xs mt-3 mb-0 text-sm text-center text-n-slate-11"
+            class="mb-0 text-sm text-center text-n-slate-11"
           >
             {{ t('CRM_FOLLOWUPS.BUILDER.EMPTY_FLOW') }}
           </p>
+          <p v-if="isFull" class="mb-0 text-sm text-n-slate-11">
+            {{
+              t('CRM_FOLLOWUPS.BUILDER.TOO_MANY_STEPS', {
+                max: LIMITS.MAX_STEPS,
+              })
+            }}
+          </p>
+          <FlowAddMenu
+            v-else-if="!builder.isReadOnly.value"
+            :label="t('CRM_FOLLOWUPS.BUILDER.ADD_STEP')"
+            :kinds="stepKinds"
+            @add="addStep"
+          />
         </div>
-      </template>
-    </div>
+      </div>
+    </template>
 
     <SidePanel
       ref="panelRef"
-      :title="panelTitle"
+      :title="formTitle"
       width="lg"
       @close="onPanelClose"
     >
-      <TriggerEditor
-        v-if="panelMode === 'trigger'"
-        v-model:trigger-type="form.trigger_type"
-        v-model:trigger-config="form.trigger_config"
-        v-model:stop-on-reply="form.stop_on_reply"
-        :funnels="funnels"
-        :inboxes="inboxes"
-        :lead-sources="leadSources"
-        :error="triggerError"
-      />
-      <StepEditor v-else-if="panelMode === 'step'" />
+      <template v-if="view === 'list'">
+        <TriggerEditor
+          v-if="formMode === 'start'"
+          v-model:trigger-type="form.trigger_type"
+          v-model:trigger-config="form.trigger_config"
+          v-model:stop-on-reply="form.stop_on_reply"
+          :funnels="funnels"
+          :inboxes="inboxes"
+          :lead-sources="leadSources"
+          :error="triggerError"
+        />
+        <StepEditor
+          v-else-if="formMode === 'step'"
+          :key="builder.selectedId.value"
+        />
+      </template>
       <template #footer>
         <div class="flex items-center justify-between gap-2">
           <Button
-            v-if="panelMode === 'step'"
+            v-if="formMode === 'step'"
             :label="t('CRM_FOLLOWUPS.BUILDER.DELETE_STEP')"
             icon="i-lucide-trash-2"
             size="sm"
@@ -528,7 +704,7 @@ watch(
             size="sm"
             type="button"
             class="ms-auto"
-            @click="closePanel"
+            @click="closeForm"
           />
         </div>
       </template>

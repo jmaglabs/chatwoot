@@ -34,7 +34,7 @@ module Crm::Followups::ClassifyReplyValidation
   end
 
   def validate_category_key(id, key, keys)
-    if !key.match?(CATEGORY_KEY_FORMAT) || Crm::Followups::StepTree::FIXED_REPLY_BRANCHES.include?(key)
+    if !key.match?(CATEGORY_KEY_FORMAT) || Crm::Followups::StepGraph::FIXED_REPLY_BRANCHES.include?(key)
       add(id, :category_key_invalid)
     elsif keys.include?(key)
       add(id, :category_key_duplicated, key: key)
@@ -63,10 +63,7 @@ module Crm::Followups::ClassifyReplyValidation
   def validate_reply_branches(id, branches, keys)
     return add(id, :reply_branches_invalid) unless branches.is_a?(Hash)
 
-    allowed = keys + Crm::Followups::StepTree::FIXED_REPLY_BRANCHES
-    branches.each do |key, sequence|
-      add(id, :reply_branch_unknown, key: key) unless allowed.include?(key.to_s)
-      add(id, :reply_branches_invalid) unless sequence.is_a?(Array)
-    end
+    allowed = keys + Crm::Followups::StepGraph::FIXED_REPLY_BRANCHES
+    branches.each_key { |key| add(id, :reply_branch_unknown, key: key) unless allowed.include?(key.to_s) }
   end
 end

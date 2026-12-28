@@ -58,7 +58,7 @@ class CrmFollowupRun < ApplicationRecord
 
   def current_step
     step_id = cursor_step_id
-    step_id && flow.tree.find(step_id)
+    step_id && flow.graph.find(step_id)
   end
 
   def state_value(key)

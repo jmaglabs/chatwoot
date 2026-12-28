@@ -36,7 +36,6 @@ export const LIMITS = {
   SILENCE_HOURS_MIN: 1,
   SILENCE_HOURS_MAX: 720,
   MAX_STEPS: 50,
-  MAX_DEPTH: 5,
   WAIT_AMOUNT_MAX: 999,
   CONTENT_MAX: 4000,
   ALERT_TITLE_MAX: 160,
@@ -66,8 +65,6 @@ export const STEP_ICONS = {
   repeat: 'i-lucide-repeat',
   end: 'i-lucide-flag',
 };
-
-export const BRANCHING_TYPES = ['condition', 'classify_reply'];
 
 export const WAIT_UNITS = ['minutes', 'hours', 'days'];
 

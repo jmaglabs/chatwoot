@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import { useTriggerText } from '../composables/useTriggerText';
 import { TRIGGER_ICONS } from '../helpers/constants';
 
 // Top card of the flow: when it starts. Clicking opens the trigger settings.
@@ -19,42 +20,12 @@ const emit = defineEmits(['edit']);
 
 const { t } = useI18n();
 
-const config = computed(() => props.triggerConfig || {});
-
-const stageName = computed(() => {
-  const funnel = props.funnels.find(
-    item => String(item.id) === String(config.value.funnel_id)
-  );
-  const stage = funnel?.stages?.find(
-    item => String(item.id) === String(config.value.stage_id)
-  );
-  return stage ? `${funnel.name} · ${stage.name}` : '';
-});
-
-const summary = computed(() => {
-  const type = props.triggerType;
-  if (type === 'silence') {
-    const hours = Number(config.value.silence_hours);
-    if (!hours) return '';
-    return t('CRM_FOLLOWUPS.TRIGGER.SUMMARY.silence', { count: hours }, hours);
-  }
-  if (type === 'stage_entered') {
-    return stageName.value
-      ? t('CRM_FOLLOWUPS.TRIGGER.SUMMARY.stage_entered', {
-          stage: stageName.value,
-        })
-      : '';
-  }
-  if (type === 'lead_received') {
-    const source = props.leadSources.find(
-      item => String(item.id) === String(config.value.lead_source_id)
-    );
-    return source
-      ? t('CRM_FOLLOWUPS.TRIGGER.SUMMARY.lead_source', { name: source.name })
-      : t('CRM_FOLLOWUPS.TRIGGER.SUMMARY.lead_received');
-  }
-  return type ? t(`CRM_FOLLOWUPS.TRIGGER.SUMMARY.${type}`) : '';
-});
+const summary = useTriggerText(() => ({
+  type: props.triggerType,
+  config: props.triggerConfig || {},
+  funnels: props.funnels,
+  leadSources: props.leadSources,
+}));
 
 const cardClass = computed(() => {
   if (props.isSelected) return 'border-n-brand ring-1 ring-n-brand';
@@ -65,7 +36,7 @@ const cardClass = computed(() => {
 
 <template>
   <article
-    class="flex flex-col border w-80 rounded-xl bg-n-solid-1"
+    class="flex flex-col w-full border rounded-xl bg-n-solid-1"
     :class="cardClass"
   >
     <button

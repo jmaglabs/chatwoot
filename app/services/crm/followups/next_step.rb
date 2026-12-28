@@ -54,8 +54,8 @@ class Crm::Followups::NextStep
     { type: 'send_message', preview: @queued.first.content.truncate(PREVIEW_MAX), at: @queued.first.scheduled_at }
   end
 
-  def tree
-    @tree ||= @run.flow.tree
+  def graph
+    @graph ||= @run.flow.graph
   end
 
   def pending_step
@@ -79,11 +79,11 @@ class Crm::Followups::NextStep
     MAX_HOPS.times do
       return finish_at(at) if step_id.nil?
 
-      step = tree.find(step_id)
+      step = graph.find(step_id)
       case step['type']
       when 'wait'
         at += Crm::Followups::StepsValidator.wait_duration(step)
-        step_id = tree.next_after(step_id)
+        step_id = graph.next_after(step_id)
       when 'repeat' then step_id = after_repeat(step)
       else return describe(step, at)
       end
@@ -96,13 +96,13 @@ class Crm::Followups::NextStep
     return [@run.cursor_step_id, @base] if pending_step.nil?
 
     id = pending_step['id']
-    target = pending_step['type'] == 'classify_reply' ? tree.branch_entry(id, 'no_reply') : tree.next_after(id)
+    target = pending_step['type'] == 'classify_reply' ? graph.branch_entry(id, 'no_reply') : graph.next_after(id)
     [target, @run.wake_at || @base]
   end
 
   def after_repeat(step)
     count = @counts[step['id']].to_i
-    return tree.next_after(step['id']) if count >= Crm::Followups::StepsValidator.integer(step['max_times']).to_i
+    return graph.next_after(step['id']) if count >= Crm::Followups::StepsValidator.integer(step['max_times']).to_i
 
     @counts[step['id']] = count + 1
     step['target_step_id']
