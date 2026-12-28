@@ -100,6 +100,8 @@
       "KEYWORDS_PLACEHOLDER": "Palavras-chave separadas por vírgula",
       "TYPES": {
         "keyword": "Palavra-chave",
+        "story_reply": "Resposta a story (Instagram)",
+        "story_mention": "Menção em story (Instagram)",
         "first_contact": "Primeiro contato",
         "any_message": "Qualquer mensagem"
       },
@@ -182,7 +184,8 @@
       "UPLOADING": "Enviando…",
       "OUT_OF_WINDOW": "Fora das 24 horas do WhatsApp",
       "OUT_OF_WINDOW_HELP": "Sem modelo aprovado, o chatbot espera o cliente escrever.",
-      "ADD_TEMPLATE": "Usar modelo aprovado"
+      "ADD_TEMPLATE": "Usar modelo aprovado",
+      "INSTAGRAM_FOLLOW_HELP": "Conferido no Instagram quando a pessoa escreve. Em outros canais, e no teste, a pessoa conta como seguidora."
     },
     "ANSWER_TYPES": {
       "text": "Texto",
@@ -201,7 +204,8 @@
     "RULE_TYPES": {
       "label": "Etiqueta",
       "field": "Campo",
-      "business_hours": "Horário de atendimento"
+      "business_hours": "Horário de atendimento",
+      "instagram_follow": "Segue no Instagram"
     },
     "OPERATORS": {
       "has": "Tem",
@@ -214,7 +218,9 @@
       "greater": "É maior que",
       "less": "É menor que",
       "open": "Aberto agora",
-      "closed": "Fechado agora"
+      "closed": "Fechado agora",
+      "follows": "Segue o perfil",
+      "not_follows": "Não segue"
     },
     "ACTION_TYPES": {
       "add_label": "Adicionar etiqueta",
@@ -298,6 +304,14 @@
         "TITLE": "Fora do horário",
         "DESCRIPTION": "Avisa quando a equipe não está atendendo.",
         "CLOSED": "Estamos fora do horário de atendimento. Deixe sua mensagem que respondemos assim que voltarmos."
+      },
+      "instagram_follow": {
+        "TITLE": "Instagram: pedir para seguir",
+        "DESCRIPTION": "Entrega o conteúdo a quem segue e pede aos outros para seguir antes.",
+        "KEYWORD": "eu quero",
+        "ASK": "Oi, {name}! Este conteúdo é para quem segue a gente. Siga nosso perfil e toque no botão abaixo.",
+        "OPTION_DONE": "Já estou seguindo",
+        "CONTENT": "Aqui está! Troque este texto pelo seu link ou conteúdo."
       }
     }
   }

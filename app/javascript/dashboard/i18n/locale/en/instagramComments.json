@@ -83,6 +83,107 @@
       "DESCRIPTION": "It leaves Instagram for good, together with its replies. This cannot be undone.",
       "CONFIRM": "Delete",
       "SUCCESS": "Comment deleted from Instagram."
+    },
+    "AUTOMATIONS": {
+      "TITLE": "Comment automations",
+      "DESCRIPTION": "Answer who comments on your posts by itself: a message in the direct, a public reply, or both.",
+      "OPEN": "Automations",
+      "NEW": "New automation",
+      "EDIT": "Edit automation",
+      "LOAD_ERROR": "We could not load the automations. Try again.",
+      "PAUSED": "The automated messages of the account are paused. No comment is answered until the pause ends.",
+      "EMPTY": {
+        "TITLE": "No automations yet",
+        "HINT": "Example: who comments \"want\" gets the link in the direct and a reply on the post. It only starts to answer when you turn it on."
+      },
+      "ON": "On",
+      "OFF": "Off",
+      "TURN": "Turn {name} on or off",
+      "TURNED_ON": "Automation turned on. It answers the comments made from now on.",
+      "TURNED_OFF": "Automation turned off.",
+      "CREATED": "Automation created, still off. Turn it on in the list when you want to start.",
+      "SAVED": "Automation saved.",
+      "DONE_COUNT": "{count} comment answered | {count} comments answered",
+      "FAILED_COUNT": "{count} failure | {count} failures",
+      "KEYWORDS_SUMMARY": "Words: {words}",
+      "DELETE": {
+        "LABEL": "Delete {name}",
+        "TITLE": "Delete this automation?",
+        "DESCRIPTION": "\"{name}\" stops answering and its history is gone. The replies already published stay on Instagram. This cannot be undone.",
+        "CONFIRM": "Delete",
+        "SUCCESS": "Automation deleted."
+      },
+      "NAME": "Name of the automation",
+      "NAME_PLACEHOLDER": "E.g. Link of the sale",
+      "INBOX_FIXED": "Inbox: {name}",
+      "CHOOSE_INBOX": "Choose the inbox",
+      "SCOPE": {
+        "LABEL": "On which posts?",
+        "ALL": "All posts, also the next ones",
+        "SOME": "Only the ones I choose",
+        "CHOSEN": "{count} chosen post | {count} chosen posts"
+      },
+      "POSTS_CHOSEN": "No post chosen | {count} post chosen | {count} posts chosen",
+      "MATCH": {
+        "LABEL": "Which comments does it answer?",
+        "ANY": "Any comment",
+        "CONTAINS": "Comments that have a word",
+        "CONTAINS_HINT": "\"want\" also counts for \"I want the link!\"",
+        "EXACT": "Comments with only the word and nothing else",
+        "EXACT_HINT": "\"want\" counts for \"Want!\", but not for \"I want the link\""
+      },
+      "KEYWORDS": "Words or phrases",
+      "KEYWORDS_PLACEHOLDER": "want, link, I want",
+      "KEYWORDS_HINT": "Separate them with commas. Capital letters and accents make no difference.",
+      "DIRECT": {
+        "LABEL": "Message in the direct",
+        "PLACEHOLDER": "Hi! Here is the link you asked for:"
+      },
+      "USERNAME_HINT": "Write {'{usuario}'} where you want the username of the person. It also works in the public reply.",
+      "BUTTONS": {
+        "NAME": "Button text",
+        "NAME_PLACEHOLDER": "See the offer",
+        "LINK": "Link",
+        "LINK_PLACEHOLDER": "https://",
+        "ADD": "Add a button with a link",
+        "REMOVE": "Remove this button"
+      },
+      "REPLIES": {
+        "LABEL": "Public reply",
+        "HINT": "Each comment gets one of the versions, at random. With three or more, the replies do not look repeated. If the message in the direct does not go out, the public reply does not either.",
+        "VERSION": "Version {number}",
+        "PLACEHOLDER": "I sent it to you in the direct!",
+        "ADD": "Add a public reply",
+        "ADD_VERSION": "Add another version",
+        "REMOVE": "Remove version {number}"
+      },
+      "LIMIT": {
+        "LABEL": "How many times does the same person get it?",
+        "ONCE": "Only once",
+        "PER_POST": "Once on each post"
+      },
+      "MISSING": {
+        "INBOX": "Choose the Instagram inbox.",
+        "NAME": "Give the automation a name.",
+        "SCOPE": "Choose on which posts it works.",
+        "MATCH": "Choose which comments it answers."
+      },
+      "SAVE": "Save",
+      "SAVE_HINT_ON": "This automation is on: the changes count for the next comments.",
+      "SAVE_HINT_OFF": "Saving does not turn the automation on. You turn it on in the list.",
+      "HISTORY": {
+        "TITLE": "History",
+        "LOAD_ERROR": "We could not load the history. Try again.",
+        "EMPTY": "This automation has not answered any comment yet.",
+        "POST": "Post: {caption}",
+        "DIRECT_SENT": "Message sent in the direct",
+        "PUBLIC_REPLIED": "Public reply published",
+        "STATUS": {
+          "DONE": "Answered",
+          "FAILED": "Failed",
+          "WAITING": "In the queue"
+        }
+      }
     }
   }
 }

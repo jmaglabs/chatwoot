@@ -22,6 +22,13 @@ RSpec.describe Crm::Chatbots::Choices do
       expect(described_class.present('Escolha', titles, build(:channel_api))).to eq(numbered)
     end
 
+    it 'uses buttons and numbers on Instagram, which hides the buttons on a computer' do
+      text, payload = described_class.present('Escolha', titles, build(:channel_instagram))
+      expect(text).to eq("Escolha\n\n1. Vendas\n2. Suporte")
+      expect(payload['items'].pluck('title')).to eq(titles)
+      expect(described_class.present('Escolha', ['a' * 21], build(:channel_instagram)).last).to eq({})
+    end
+
     it 'writes the numbers when the channel cannot show everything' do
       text, payload = described_class.present('a' * 1025, titles, whatsapp('whatsapp_cloud'))
       expect(text).to end_with('2. Suporte')

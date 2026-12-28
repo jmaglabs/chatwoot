@@ -83,6 +83,107 @@
       "DESCRIPTION": "Ele sai do Instagram de vez, junto com as respostas dele. Não dá para desfazer.",
       "CONFIRM": "Apagar",
       "SUCCESS": "Comentário apagado do Instagram."
+    },
+    "AUTOMATIONS": {
+      "TITLE": "Automações de comentários",
+      "DESCRIPTION": "Responda sozinho a quem comenta nas suas publicações: uma mensagem no direct, uma resposta pública ou as duas.",
+      "OPEN": "Automações",
+      "NEW": "Nova automação",
+      "EDIT": "Editar automação",
+      "LOAD_ERROR": "Não deu para carregar as automações. Tente de novo.",
+      "PAUSED": "Os envios automáticos da conta estão pausados. Nenhum comentário é respondido até a pausa terminar.",
+      "EMPTY": {
+        "TITLE": "Nenhuma automação ainda",
+        "HINT": "Exemplo: quem comentar \"quero\" recebe o link no direct e uma resposta na publicação. Ela só começa a responder quando você ligar."
+      },
+      "ON": "Ligada",
+      "OFF": "Desligada",
+      "TURN": "Ligar ou desligar {name}",
+      "TURNED_ON": "Automação ligada. Ela responde aos comentários feitos a partir de agora.",
+      "TURNED_OFF": "Automação desligada.",
+      "CREATED": "Automação criada, ainda desligada. Ligue na lista quando quiser começar.",
+      "SAVED": "Automação salva.",
+      "DONE_COUNT": "{count} comentário respondido | {count} comentários respondidos",
+      "FAILED_COUNT": "{count} falha | {count} falhas",
+      "KEYWORDS_SUMMARY": "Palavras: {words}",
+      "DELETE": {
+        "LABEL": "Apagar {name}",
+        "TITLE": "Apagar esta automação?",
+        "DESCRIPTION": "\"{name}\" para de responder e o histórico dela some. As respostas já publicadas continuam no Instagram. Não dá para desfazer.",
+        "CONFIRM": "Apagar",
+        "SUCCESS": "Automação apagada."
+      },
+      "NAME": "Nome da automação",
+      "NAME_PLACEHOLDER": "Ex.: Link da promoção",
+      "INBOX_FIXED": "Caixa: {name}",
+      "CHOOSE_INBOX": "Escolha a caixa",
+      "SCOPE": {
+        "LABEL": "Em quais publicações?",
+        "ALL": "Todas as publicações, inclusive as próximas",
+        "SOME": "Só nas que eu escolher",
+        "CHOSEN": "{count} publicação escolhida | {count} publicações escolhidas"
+      },
+      "POSTS_CHOSEN": "Nenhuma publicação escolhida | {count} publicação escolhida | {count} publicações escolhidas",
+      "MATCH": {
+        "LABEL": "Quais comentários ela responde?",
+        "ANY": "Qualquer comentário",
+        "CONTAINS": "Comentários que tenham uma palavra",
+        "CONTAINS_HINT": "\"quero\" também vale para \"Eu quero o link!\"",
+        "EXACT": "Comentários com só a palavra e mais nada",
+        "EXACT_HINT": "\"quero\" vale para \"Quero!\", mas não para \"Eu quero o link\""
+      },
+      "KEYWORDS": "Palavras ou frases",
+      "KEYWORDS_PLACEHOLDER": "quero, link, eu quero",
+      "KEYWORDS_HINT": "Separe por vírgula. Maiúsculas e acentos não fazem diferença.",
+      "DIRECT": {
+        "LABEL": "Mensagem no direct",
+        "PLACEHOLDER": "Oi! Aqui está o link que você pediu:"
+      },
+      "USERNAME_HINT": "Escreva {'{usuario}'} onde quiser o nome de usuário da pessoa. Vale também na resposta pública.",
+      "BUTTONS": {
+        "NAME": "Texto do botão",
+        "NAME_PLACEHOLDER": "Ver oferta",
+        "LINK": "Link",
+        "LINK_PLACEHOLDER": "https://",
+        "ADD": "Adicionar botão com link",
+        "REMOVE": "Tirar este botão"
+      },
+      "REPLIES": {
+        "LABEL": "Resposta pública",
+        "HINT": "Cada comentário recebe uma das versões, sorteada. Com três ou mais, as respostas não ficam repetidas. Se a mensagem no direct não sair, a resposta pública também não sai.",
+        "VERSION": "Versão {number}",
+        "PLACEHOLDER": "Te chamei no direct!",
+        "ADD": "Adicionar resposta pública",
+        "ADD_VERSION": "Adicionar outra versão",
+        "REMOVE": "Tirar a versão {number}"
+      },
+      "LIMIT": {
+        "LABEL": "Quantas vezes a mesma pessoa recebe?",
+        "ONCE": "Uma vez só",
+        "PER_POST": "Uma vez em cada publicação"
+      },
+      "MISSING": {
+        "INBOX": "Escolha a caixa do Instagram.",
+        "NAME": "Dê um nome para a automação.",
+        "SCOPE": "Escolha em quais publicações ela vale.",
+        "MATCH": "Escolha quais comentários ela responde."
+      },
+      "SAVE": "Salvar",
+      "SAVE_HINT_ON": "Esta automação está ligada: as mudanças valem para os próximos comentários.",
+      "SAVE_HINT_OFF": "Salvar não liga a automação. Você liga na lista.",
+      "HISTORY": {
+        "TITLE": "Histórico",
+        "LOAD_ERROR": "Não deu para carregar o histórico. Tente de novo.",
+        "EMPTY": "Esta automação ainda não respondeu nenhum comentário.",
+        "POST": "Publicação: {caption}",
+        "DIRECT_SENT": "Mensagem no direct enviada",
+        "PUBLIC_REPLIED": "Resposta pública publicada",
+        "STATUS": {
+          "DONE": "Respondido",
+          "FAILED": "Falhou",
+          "WAITING": "Na fila"
+        }
+      }
     }
   }
 }

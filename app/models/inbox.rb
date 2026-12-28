@@ -91,6 +91,7 @@ class Inbox < ApplicationRecord
   has_many :webhooks, dependent: :destroy_async
   has_many :instagram_posts, dependent: :delete_all
   has_many :instagram_comments, dependent: :delete_all
+  has_many :instagram_comment_automations, dependent: :destroy
   has_many :hooks, dependent: :destroy_async, class_name: 'Integrations::Hook'
 
   enum :sender_name_type, { friendly: 0, professional: 1 }

@@ -199,7 +199,9 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
     comments = InstagramComment.of_contact(@contact)
     threads = comments.pluck(:parent_external_id, :external_id).map { |parent_id, id| parent_id || id }
     mask_rows(InstagramComment.where(account_id: @account.id).in_thread(threads), %w[text])
-    @counts['other_records'] += comments.update_all(username: nil, from_external_id: "#{InstagramComment::ANONYMIZED_PREFIX}#{SecureRandom.hex(16)}")
+    code = "#{InstagramComment::ANONYMIZED_PREFIX}#{SecureRandom.hex(16)}"
+    InstagramCommentAutomationRun.where(instagram_comment_id: comments.select(:id)).update_all(person_external_id: code)
+    @counts['other_records'] += comments.update_all(username: nil, from_external_id: code)
   end
 
   def anonymize_crm_records

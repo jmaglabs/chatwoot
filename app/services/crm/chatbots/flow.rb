@@ -10,7 +10,7 @@
 class Crm::Chatbots::Flow
   EMPTY = { 'triggers' => [], 'start' => nil, 'blocks' => [] }.freeze
 
-  TRIGGER_TYPES = %w[keyword first_contact any_message].freeze
+  TRIGGER_TYPES = %w[keyword story_reply story_mention first_contact any_message].freeze
   KEYWORD_MATCHES = %w[contains exact starts_with].freeze
   BLOCK_TYPES = %w[message menu question condition action wait chatbot ai team end].freeze
   ACTION_TYPES = %w[add_label remove_label set_field move_stage set_team start_followup].freeze

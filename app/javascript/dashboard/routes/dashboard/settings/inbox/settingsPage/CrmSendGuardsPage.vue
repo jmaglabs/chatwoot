@@ -43,6 +43,7 @@ const SOURCES = [
   'lead_source',
   'test',
   'ai_team',
+  'instagram_comment',
 ];
 const ERROR_CODES = [
   'conversation_missing',

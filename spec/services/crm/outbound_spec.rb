@@ -35,6 +35,14 @@ RSpec.describe Crm::Outbound do
       expect(rows.map(&:content).join("\n\n")).to eq(long_text.strip.gsub(/ +\n/, "\n").gsub(/\s+\n\n/, "\n\n"))
     end
 
+    it 'splits what Instagram would refuse for being too long' do
+      instagram = create(:conversation, inbox: create(:channel_instagram, account: conversation.account).inbox, account: conversation.account)
+      rows = described_class.enqueue(conversation: instagram, content: 'ação ' * 200, source_type: 'campaign')
+
+      expect(rows.size).to eq(2)
+      expect(rows.map { |row| row.content.bytesize }).to all(be <= 1000)
+    end
+
     it 'spaces bubbles with an enabled guard and schedules each delivery at its time' do
       create(:crm_send_guard, inbox: inbox, max_bubble_chars: 100, min_interval_seconds: 45)
 

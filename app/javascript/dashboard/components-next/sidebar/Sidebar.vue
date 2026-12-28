@@ -79,7 +79,10 @@ import {
   livesInConversations,
 } from 'dashboard/routes/dashboard/conversation/helpers/channelHome';
 import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.routes';
-import { INSTAGRAM_COMMENTS_ROUTE } from 'dashboard/routes/dashboard/instagramComments/instagramComments.routes';
+import {
+  AUTOMATION_ROUTES,
+  INSTAGRAM_COMMENTS_ROUTE,
+} from 'dashboard/routes/dashboard/instagramComments/instagramComments.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
 import {
   NAV_HUB_ITEMS,
@@ -679,7 +682,10 @@ const sectionEntries = computed(() => ({
         label: t('INSTAGRAM_COMMENTS.SIDEBAR'),
         icon: 'i-lucide-message-circle-heart',
         to: accountScopedRoute(INSTAGRAM_COMMENTS_ROUTE),
-        activeOn: [INSTAGRAM_COMMENTS_ROUTE],
+        activeOn: [
+          INSTAGRAM_COMMENTS_ROUTE,
+          ...Object.values(AUTOMATION_ROUTES),
+        ],
       },
     ]),
     {

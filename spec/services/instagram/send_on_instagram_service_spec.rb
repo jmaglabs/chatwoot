@@ -143,6 +143,8 @@ describe Instagram::SendOnInstagramService do
           create(:message, message_type: :incoming, inbox: instagram_inbox, account: account, conversation: conversation)
         end
 
+        after { GlobalConfig.clear_cache }
+
         it 'tags a human agent reply sent after the 24-hour window with HUMAN_AGENT' do
           travel_to(25.hours.from_now) do
             message = create(:message, message_type: 'outgoing', inbox: instagram_inbox, account: account, conversation: conversation)
