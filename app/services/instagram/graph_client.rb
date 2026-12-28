@@ -9,7 +9,7 @@ class Instagram::GraphClient
   NETWORK_ERRORS = [Timeout::Error, SocketError, SystemCallError, OpenSSL::SSL::SSLError, HTTParty::Error, JSON::ParserError].freeze
   # https://developers.facebook.com/docs/graph-api/guides/error-handling
   KINDS = { 190 => :disconnected, 3 => :permission, 10 => :permission, **(200..299).index_with(:permission),
-            **[4, 17, 32, 613, 80_001, 80_006].index_with(:rate_limited) }.freeze
+            **[4, 17, 32, 613, 80_001, 80_002, 80_006].index_with(:rate_limited) }.freeze
   GONE_SUBCODE = 33
 
   class Error < StandardError
