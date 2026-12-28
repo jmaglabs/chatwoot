@@ -1,9 +1,20 @@
 <script>
-import TemplatesPicker from './TemplatesPicker.vue';
+import TemplateList from 'dashboard/components-next/whatsapp/templatePicker/TemplateList.vue';
+import TemplateTitle from 'dashboard/components-next/whatsapp/templatePicker/TemplateTitle.vue';
 import WhatsAppTemplateReply from './WhatsAppTemplateReply.vue';
+
+// Whole screen on a phone; on a computer the height is fixed, so the window
+// does not jump while the person searches.
+const WINDOW_CLASSES = [
+  '!flex flex-col !overflow-hidden',
+  'sm:!w-[60rem] sm:!h-[min(46rem,90dvh)]',
+  'max-sm:!w-full max-sm:!max-w-full max-sm:!h-full max-sm:!rounded-none',
+].join(' ');
+
 export default {
   components: {
-    TemplatesPicker,
+    TemplateList,
+    TemplateTitle,
     WhatsAppTemplateReply,
   },
   props: {
@@ -43,13 +54,6 @@ export default {
         this.$emit('update:show', value);
       },
     },
-    modalHeaderContent() {
-      return this.selectedWaTemplate
-        ? this.$t('WHATSAPP_TEMPLATES.MODAL.TEMPLATE_SELECTED_SUBTITLE', {
-            templateName: this.selectedWaTemplate.name,
-          })
-        : this.$t('WHATSAPP_TEMPLATES.MODAL.SUBTITLE');
-    },
   },
   watch: {
     inboxId() {
@@ -62,12 +66,18 @@ export default {
       this.selectedWaTemplate = null;
     },
   },
+  created() {
+    this.windowClasses = WINDOW_CLASSES;
+  },
   methods: {
     pickTemplate(template) {
+      this.pickedCard = document.activeElement;
       this.selectedWaTemplate = template;
     },
+    // The list stayed as it was, so the person goes back to the same card.
     onResetTemplate() {
       this.selectedWaTemplate = null;
+      this.$nextTick(() => this.pickedCard?.focus?.());
     },
     onSendMessage(message) {
       this.$emit('onSend', message);
@@ -80,21 +90,43 @@ export default {
 </script>
 
 <template>
-  <woot-modal v-model:show="localShow" :on-close="onClose" size="modal-big">
-    <woot-modal-header
-      :header-title="$t('WHATSAPP_TEMPLATES.MODAL.TITLE')"
-      :header-content="modalHeaderContent"
-    />
-    <div class="row modal-content">
-      <TemplatesPicker
-        v-if="!selectedWaTemplate"
+  <woot-modal
+    v-model:show="localShow"
+    :on-close="onClose"
+    :size="windowClasses"
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      :aria-label="$t('WHATSAPP_TEMPLATES.MODAL.TITLE')"
+      class="flex flex-col flex-1 min-h-0"
+    >
+      <header class="px-4 pt-5 pb-4 sm:px-6 pe-14 sm:pe-14 shrink-0">
+        <TemplateTitle
+          v-if="selectedWaTemplate"
+          :template="selectedWaTemplate"
+        />
+        <template v-else>
+          <h2 class="mb-1 text-base font-medium leading-6 text-n-slate-12">
+            {{ $t('WHATSAPP_TEMPLATES.MODAL.TITLE') }}
+          </h2>
+          <p class="mb-0 text-sm text-n-slate-11">
+            {{ $t('WHATSAPP_TEMPLATES.MODAL.SUBTITLE') }}
+          </p>
+        </template>
+      </header>
+      <TemplateList
+        v-show="!selectedWaTemplate"
+        class="flex-1"
         :inbox-id="inboxId"
         :request-contact-info-only="requestContactInfoOnly"
         :flow-only="flowOnly"
-        @on-select="pickTemplate"
+        wide
+        @select="pickTemplate"
       />
       <WhatsAppTemplateReply
-        v-else
+        v-if="selectedWaTemplate"
+        class="flex-1"
         :template="selectedWaTemplate"
         :send-rendered-content="sendRenderedContent"
         @reset-template="onResetTemplate"
@@ -103,9 +135,3 @@ export default {
     </div>
   </woot-modal>
 </template>
-
-<style scoped>
-.modal-content {
-  padding: 1.5625rem 2rem;
-}
-</style>

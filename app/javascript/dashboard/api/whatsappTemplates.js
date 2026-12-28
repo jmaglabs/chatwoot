@@ -36,6 +36,15 @@ class WhatsappTemplatesAPI extends ApiClient {
     );
   }
 
+  // How many times people of the account sent each template of the inbox. The
+  // picker waits for it, so it gives up soon and the list opens without it.
+  getUsage(inboxId) {
+    return axios.get(
+      `${this.baseUrl()}/inboxes/${inboxId}/whatsapp_template_usage`,
+      { timeout: 2500 }
+    );
+  }
+
   deleteTemplate(inboxId, templateId) {
     return axios.delete(`${this.inboxUrl(inboxId)}/${templateId}`);
   }

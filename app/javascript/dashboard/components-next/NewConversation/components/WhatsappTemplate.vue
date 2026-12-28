@@ -1,5 +1,6 @@
 <script setup>
 import WhatsAppTemplateParser from 'dashboard/components-next/whatsapp/WhatsAppTemplateParser.vue';
+import TemplateTitle from 'dashboard/components-next/whatsapp/templatePicker/TemplateTitle.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { useI18n } from 'vue-i18n';
 
@@ -25,42 +26,37 @@ const handleBack = () => {
 
 <template>
   <div
-    class="flex flex-col gap-4 px-4 pt-6 pb-5 items-start w-[28.75rem] max-w-[calc(100vw-2rem)]"
+    class="flex flex-col w-[28.75rem] max-w-[calc(100vw-2rem)] max-h-[min(36rem,75dvh)]"
   >
-    <div class="w-full">
-      <WhatsAppTemplateParser
-        :template="template"
-        @send-message="handleSendMessage"
-        @back="handleBack"
-      >
-        <template #actions="{ sendMessage, goBack, disabled }">
-          <div
-            class="flex gap-3 justify-between items-end w-full h-14 [&_button]:px-2"
-          >
-            <Button
-              :label="
-                t(
-                  'COMPOSE_NEW_CONVERSATION.FORM.WHATSAPP_OPTIONS.TEMPLATE_PARSER.BACK'
-                )
-              "
-              color="slate"
-              variant="faded"
-              class="flex-auto font-medium"
-              @click="goBack"
-            />
-            <Button
-              :label="
-                t(
-                  'COMPOSE_NEW_CONVERSATION.FORM.WHATSAPP_OPTIONS.TEMPLATE_PARSER.SEND_MESSAGE'
-                )
-              "
-              class="flex-auto font-medium"
-              :disabled="disabled"
-              @click="sendMessage"
-            />
-          </div>
-        </template>
-      </WhatsAppTemplateParser>
-    </div>
+    <TemplateTitle :template="template" class="px-4 py-4 shrink-0" />
+    <WhatsAppTemplateParser
+      class="flex-1"
+      :template="template"
+      @send-message="handleSendMessage"
+      @back="handleBack"
+    >
+      <template #actions="{ sendMessage, goBack, disabled }">
+        <Button
+          :label="
+            t(
+              'COMPOSE_NEW_CONVERSATION.FORM.WHATSAPP_OPTIONS.TEMPLATE_PARSER.BACK'
+            )
+          "
+          icon="i-lucide-arrow-left"
+          color="slate"
+          variant="faded"
+          @click="goBack"
+        />
+        <Button
+          :label="
+            t(
+              'COMPOSE_NEW_CONVERSATION.FORM.WHATSAPP_OPTIONS.TEMPLATE_PARSER.SEND_MESSAGE'
+            )
+          "
+          :disabled="disabled"
+          @click="sendMessage"
+        />
+      </template>
+    </WhatsAppTemplateParser>
   </div>
 </template>

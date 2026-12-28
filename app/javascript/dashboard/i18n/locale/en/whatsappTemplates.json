@@ -1,48 +1,48 @@
 {
   "WHATSAPP_TEMPLATES": {
+    "VARIABLE": "field {number}",
     "MODAL": {
-      "TITLE": "Whatsapp Templates",
-      "SUBTITLE": "Select the whatsapp template you want to send",
-      "TEMPLATE_SELECTED_SUBTITLE": "Configure template: {templateName}"
+      "TITLE": "WhatsApp templates",
+      "SUBTITLE": "Choose the message you want to send"
     },
     "PICKER": {
-      "SEARCH_PLACEHOLDER": "Search Templates",
-      "NO_TEMPLATES_FOUND": "No templates found for",
-      "HEADER": "Header",
-      "BODY": "Body",
-      "FOOTER": "Footer",
-      "BUTTONS": "Buttons",
-      "CATEGORY": "Category",
-      "MEDIA_CONTENT": "Media Content",
-      "MEDIA_CONTENT_FALLBACK": "media content",
-      "NO_TEMPLATES_AVAILABLE": "No WhatsApp templates available. Click refresh to sync templates from WhatsApp.",
+      "SEARCH_PLACEHOLDER": "Search by name or text",
+      "CLEAR_SEARCH": "Clear search",
+      "LOADING": "Loading templates…",
+      "SECTIONS": {
+        "MOST_USED": "Most used",
+        "ALL": "All templates",
+        "RESULTS": "Results"
+      },
+      "FOUND": "{n} template found | {n} templates found",
+      "USED_RECENTLY": "Sent {n} time in 90 days | Sent {n} times in 90 days",
+      "USED_EVER": "Sent {n} time in total | Sent {n} times in total",
+      "NO_RESULTS": "No template with “{query}”.",
+      "NO_TEMPLATES_OF_KIND": "No approved template of this kind in this inbox.",
+      "NO_TEMPLATES_AVAILABLE": "No approved template in this inbox. Click refresh to get the templates from Meta.",
+      "NO_TEMPLATES_ASK_ADMIN": "No approved template in this inbox. Ask an administrator to sync the templates.",
       "REFRESH_BUTTON": "Refresh templates",
       "REFRESH_SUCCESS": "Templates refresh initiated. It may take a couple of minutes to update.",
-      "REFRESH_ERROR": "Failed to refresh templates. Please try again.",
-      "LABELS": {
-        "LANGUAGE": "Language",
-        "TEMPLATE_BODY": "Template Body",
-        "CATEGORY": "Category"
-      }
+      "REFRESH_ERROR": "Could not refresh the templates. Please try again."
     },
     "PARSER": {
-      "VARIABLES_LABEL": "Variables",
-      "HEADER_VARIABLES_LABEL": "Header variables",
-      "LANGUAGE": "Language",
-      "CATEGORY": "Category",
-      "VARIABLE_PLACEHOLDER": "Enter {variable} value",
-      "GO_BACK_LABEL": "Go Back",
-      "SEND_MESSAGE_LABEL": "Send Message",
-      "FORM_ERROR_MESSAGE": "Please fill all variables before sending",
-      "MEDIA_HEADER_LABEL": "{type} Header",
-      "OTP_CODE": "Enter 4-8 digit OTP",
-      "EXPIRY_MINUTES": "Enter expiry minutes",
-      "BUTTON_PARAMETERS": "Button Parameters",
+      "PREVIEW": "What the customer will see",
+      "VARIABLES_LABEL": "Message fields",
+      "HEADER_VARIABLES_LABEL": "Title fields",
+      "EXAMPLE": "E.g. {example}",
+      "NO_FIELDS": "This template has no fields to fill. Just send it.",
+      "GO_BACK_LABEL": "Back",
+      "SEND_MESSAGE_LABEL": "Send message",
+      "FORM_ERROR_MESSAGE": "Fill in all fields to send.",
+      "MEDIA_LINK": {
+        "IMAGE": "Image link",
+        "VIDEO": "Video link",
+        "DOCUMENT": "Document link"
+      },
+      "DOCUMENT_NAME": "File name",
+      "BUTTON_PARAMETERS": "Button fields",
       "BUTTON_LABEL": "Button {index}",
-      "COUPON_CODE": "Enter coupon code (max 15 chars)",
-      "MEDIA_URL_LABEL": "Enter {type} URL",
-      "DOCUMENT_NAME_PLACEHOLDER": "Enter document filename (e.g., Invoice_2025.pdf)",
-      "BUTTON_PARAMETER": "Enter button parameter"
+      "BUTTON_PARAMETER": "Value used in this button"
     },
     "MESSAGE": {
       "BADGE": "Template: {name}",
