@@ -29,9 +29,14 @@ class ConversationParticipant < ApplicationRecord
 
   before_validation :ensure_account_id
   after_commit :invalidate_filtered_unread_count_visibility, on: [:create, :destroy]
-  after_destroy_commit -> { Conversations::Audience.new(conversation).announce_revoked }, unless: :destroyed_by_association
+  after_destroy_commit :announce_revoked, unless: :destroyed_by_association
 
   private
+
+  # A deleted conversation takes its participants later, in a job: by then there is nobody to tell.
+  def announce_revoked
+    Conversations::Audience.new(conversation).announce_revoked if conversation
+  end
 
   def ensure_account_id
     self.account_id = conversation&.account_id
