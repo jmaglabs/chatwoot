@@ -119,6 +119,7 @@ class Messages::Facebook::MessageBuilder < Messages::Messenger::MessageBuilder
       in_reply_to_external_id: response.in_reply_to_external_id
     }
     content_attributes[:external_echo] = true if @outgoing_echo
+    content_attributes[:referral] = ad_referral if ad_referral
 
     {
       account_id: conversation.account_id,
@@ -130,6 +131,16 @@ class Messages::Facebook::MessageBuilder < Messages::Messenger::MessageBuilder
       content_attributes: content_attributes,
       sender: @outgoing_echo ? nil : @contact_inbox.contact
     }
+  end
+
+  def ad_referral
+    return if @outgoing_echo
+
+    @ad_referral ||= Messages::Messenger::AdReferral.new(click: ad_click, conversation: conversation, platform: 'facebook').perform
+  end
+
+  def ad_click
+    @ad_click ||= response.referral || Facebook::AdClick.new(inbox: @inbox, person_id: @sender_id).take
   end
 
   def process_contact_params_result(result)

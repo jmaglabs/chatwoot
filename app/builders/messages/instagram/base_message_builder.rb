@@ -176,7 +176,7 @@ class Messages::Instagram::BaseMessageBuilder < Messages::Messenger::MessageBuil
   def ad_referral
     return if @outgoing_echo
 
-    @ad_referral ||= Instagram::AdReferral.new(message: message, conversation: conversation).perform
+    @ad_referral ||= Messages::Messenger::AdReferral.new(click: message[:referral], conversation: conversation, platform: 'instagram').perform
   end
 
   def message_already_exists?

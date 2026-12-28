@@ -65,6 +65,7 @@ describe('whatsappReferral helpers', () => {
 
   it('takes the platform the referral tells before the link', () => {
     expect(referralPlatform({ platform: 'instagram' })).toBe('INSTAGRAM');
+    expect(referralPlatform({ platform: 'facebook' })).toBe('FACEBOOK');
     expect(referralPlatform({ platform: 'google' })).toBe('GOOGLE');
     expect(referralPlatform({ sourceUrl: 'https://fb.me/abc' })).toBe(
       'FACEBOOK'

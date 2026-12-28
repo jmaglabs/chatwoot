@@ -75,6 +75,12 @@ class Integrations::Facebook::MessageParser
   def in_reply_to_external_id
     @messaging.dig('message', 'reply_to', 'mid')
   end
+
+  # How the person got here (an ad or a link): with the message, with the tap on "Get started" or, when they already
+  # talk to the page, in an event of its own.
+  def referral
+    (@messaging.dig('message', 'referral') || @messaging.dig('postback', 'referral') || @messaging['referral'])&.with_indifferent_access
+  end
 end
 
 # Sample Response

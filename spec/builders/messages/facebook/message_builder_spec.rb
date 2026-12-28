@@ -263,6 +263,48 @@ describe Messages::Facebook::MessageBuilder do
       end
     end
 
+    context 'when an ad brought the person' do
+      let(:inbox) { facebook_channel.inbox }
+      let(:click) do
+        { ad_id: 987, source: 'ADS', type: 'OPEN_THREAD', ads_context_data: { ad_title: 'Promoção', photo_url: 'https://cdn.test/a.jpg' } }
+      end
+      let(:people) { { sender: { id: '3383290475046708' }, recipient: { id: facebook_channel.page_id } } }
+
+      before do
+        stub_request(:get, /graph.facebook.com/)
+        clear_enqueued_jobs
+      end
+
+      def receive(event, **)
+        described_class.new(Integrations::Facebook::MessageParser.new({ messaging: people.merge(event) }.to_json), inbox, **).perform
+        inbox.messages.last.ad_referral
+      end
+
+      it 'keeps the ad told with the message, once in the conversation' do
+        expect(receive({ message: { mid: 'm1', text: 'Oi', referral: click } }))
+          .to eq('source_type' => 'ad', 'platform' => 'facebook', 'source_id' => '987', 'headline' => 'Promoção', 'image_url' => 'https://cdn.test/a.jpg')
+        expect(receive({ message: { mid: 'm2', text: 'Oi', referral: click } })).to be_nil
+      end
+
+      it 'keeps the ad told with the tap on a button, and nothing for an m.me link' do
+        expect(receive({ postback: { mid: 'm1', title: 'Começar', payload: 'x', referral: { ref: 'cupom', source: 'SHORTLINK' } } })).to be_nil
+        expect(receive({ postback: { mid: 'm2', title: 'Começar', payload: 'x', referral: { ad_id: '987' } } }))
+          .to eq('source_type' => 'ad', 'platform' => 'facebook', 'source_id' => '987')
+      end
+
+      it 'puts the click of who already talks to the page in the next message they write' do
+        Webhooks::FacebookReferralJob.perform_now({ messaging: people.merge(referral: click) }.to_json)
+        expect(inbox.messages.count).to eq(0)
+
+        echo = { sender: people[:recipient], recipient: people[:sender], message: { mid: 'm0', text: 'Olá', is_echo: true } }
+        expect(receive(echo, outgoing_echo: true)).to be_nil
+        expect(receive({ message: { mid: 'm1', text: 'Oi' } })).to include('source_id' => '987', 'headline' => 'Promoção')
+
+        inbox.conversations.last.resolved!
+        expect(receive({ message: { mid: 'm2', text: 'Outro dia' } })).to be_nil
+      end
+    end
+
     context 'when message is a postback' do
       let(:postback_message_object) do
         {
