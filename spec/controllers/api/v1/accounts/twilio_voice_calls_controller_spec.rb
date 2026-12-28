@@ -275,6 +275,30 @@ RSpec.describe 'Twilio voice calls API', type: :request do
       expect(call.reload.agent_id).to eq(agent.id)
     end
 
+    it 'shows the ringing call to an agent or administrator of any status, who can answer it' do
+      { agent => :busy, other_agent => :offline, admin => :offline }.each do |user, availability|
+        user.account_users.first.update!(availability: availability)
+        ringing = create(:twilio_voice_call, inbox: inbox)
+        headers = user.create_new_auth_token
+
+        get base_url, params: { ringing: 1 }, headers: headers
+        expect(response.parsed_body['payload'].pluck('id')).to include(ringing.id)
+
+        post "#{base_url}/#{ringing.id}/accept", headers: headers, as: :json
+        expect(response.parsed_body['token']).to be_present
+        expect(ringing.reload.agent_id).to eq(user.id)
+      end
+    end
+
+    it 'stops ringing for the others once someone answers' do
+      expect { post "#{base_url}/#{call.id}/accept", headers: agent.create_new_auth_token, as: :json }
+        .to have_enqueued_job(ActionCableBroadcastJob)
+        .with(array_including(other_agent.pubsub_token), 'twilio_voice_call.updated', hash_including(status: 'accepting', agent_id: agent.id))
+
+      get base_url, params: { ringing: 1 }, headers: other_agent.create_new_auth_token
+      expect(response.parsed_body['payload']).to eq([])
+    end
+
     it 'is not available outside the inbox' do
       post "#{base_url}/#{call.id}/accept", headers: outsider.create_new_auth_token, as: :json
 

@@ -67,7 +67,7 @@
       "FALLBACK": "If the customer does not choose",
       "FALLBACK_HELP": "After the attempts with no key or a wrong key, the call goes here.",
       "ORDER_NOTE": "In an inbox with this menu, the menu answers first. The AI only comes in through the \"Pass to the AI\" key. If nobody answers after the choice, the missed-call notice applies.",
-      "RINGS_ONLY_ACCESS": "Only people with access to the call's inbox are rung.",
+      "RINGS_ONLY_ACCESS": "Only people with access to the call's inbox and Chatwoot open are rung, whatever their status (online, busy or offline).",
       "NO_TEAMS": "No teams yet.",
       "NO_AGENTS": "No people yet.",
       "NO_MENUS": "No other menus. Save another menu first.",
