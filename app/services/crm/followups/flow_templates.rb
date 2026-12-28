@@ -61,25 +61,20 @@ class Crm::Followups::FlowTemplates
   private
 
   def paths
-    @paths ||= paths_of(@data['steps'])
+    @paths ||= paths_from(graph.first_step_id)
   end
 
-  # Every way through a list of steps, as flat lists (templates use no `repeat`).
-  def paths_of(steps)
-    steps.reduce([[]]) do |found, step|
-      found.flat_map { |path| ended?(path) ? [path] : ways_through(step).map { |way| path + way } }
-    end
+  def graph
+    @graph ||= Crm::Followups::StepGraph.new(@data['steps'])
   end
 
-  def ways_through(step)
-    branches = Crm::Followups::StepTree.children(step)
-    return [[step]] if branches.empty?
+  # Every way through the steps, as flat lists (templates use no `repeat`).
+  def paths_from(step_id)
+    step = graph.find(step_id)
+    return [[]] if step.nil?
 
-    branches.flat_map { |_key, steps| paths_of(steps).map { |path| [step, *path] } }
-  end
-
-  def ended?(path)
-    path.last.present? && path.last['type'] == 'end'
+    targets = Crm::Followups::StepGraph.exits(step).map(&:last).uniq.presence || [nil]
+    targets.flat_map { |target| paths_from(target).map { |path| [step, *path] } }
   end
 
   def message?(step)

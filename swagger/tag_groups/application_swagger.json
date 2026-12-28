@@ -14715,36 +14715,77 @@
                     }
                   },
                   "steps": {
-                    "type": "array",
-                    "description": "Etapas, na ordem. Até 50, com até 5 níveis de ramificação. Toda etapa tem um `id` único e um `type`:\n\n- `wait`: espera. `amount` (1 a 999) e `unit` (`minutes`, `hours`, `days`), até 90 dias.\n- `send_message`: envia `content`, até 4.000 caracteres. Variáveis: `{{contact.name}}`, `{{contact.first_name}}`, `{{agent.name}}` e `{{inbox.name}}`.\n- `condition`: escolhe um caminho. `rule` é `replied`, `has_label` (com `label`), `in_stage` (com `funnel_id` e `stage_id`) ou `conversation_status` (com `status`). Os caminhos são as listas `yes` e `no`.\n- `classify_reply`: espera a resposta e escolhe um caminho. `mode` é `keywords` ou `ai`, `wait_up_to` tem `amount` e `unit`, `categories` é uma lista de `key`, `label` e `keywords`, e `branches` liga cada `key` a uma lista de etapas. Há também os caminhos `other` e `no_reply`.\n- `action`: faz algo. `kind` é `move_stage` (com `funnel_id` e `stage_id`), `add_label` (com `label`), `assign` (com `user_id` ou `team_id`) ou `handoff_alert` (com `title`).\n- `repeat`: volta para `target_step_id` até `max_times` vezes (1 a 10).\n- `end`: termina o follow-up.",
-                    "items": {
-                      "type": "object",
-                      "required": [
-                        "id",
-                        "type"
-                      ],
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "description": "Identificador da etapa: letras, números, `_` e `-`, até 40 caracteres",
-                          "example": "espera_1"
-                        },
-                        "type": {
-                          "type": "string",
-                          "enum": [
-                            "wait",
-                            "send_message",
-                            "condition",
-                            "classify_reply",
-                            "action",
-                            "repeat",
-                            "end"
-                          ],
-                          "description": "Tipo da etapa",
-                          "example": "wait"
-                        }
+                    "type": [
+                      "object",
+                      "array"
+                    ],
+                    "description": "Etapas e as ligações entre elas: `start` é o `id` da primeira etapa e `blocks` é a lista de etapas, em qualquer ordem. Até 50 etapas. Uma saída vazia (`null`) termina o follow-up, e uma ligação que forma um laço é recusada: só `repeat` volta. Etapa sem ligação com o início só é aceita com o follow-up desligado. `position` (`x` e `y`) é opcional e guarda o lugar da etapa no quadro. Também aceita o formato antigo, uma lista de etapas na ordem em que rodam, com os caminhos dentro da própria etapa.\n\nToda etapa tem um `id` único, um `type` e, se não for `condition`, `classify_reply` nem `end`, o `id` da próxima etapa em `next`:\n\n- `wait`: espera. `amount` (1 a 999) e `unit` (`minutes`, `hours`, `days`), até 90 dias.\n- `send_message`: envia `content`, até 4.000 caracteres. Variáveis: `{{contact.name}}`, `{{contact.first_name}}`, `{{agent.name}}` e `{{inbox.name}}`.\n- `condition`: escolhe um caminho. `rule` é `replied`, `has_label` (com `label`), `in_stage` (com `funnel_id` e `stage_id`) ou `conversation_status` (com `status`). Os caminhos `yes` e `no` levam o `id` da próxima etapa.\n- `classify_reply`: espera a resposta e escolhe um caminho. `mode` é `keywords` ou `ai`, `wait_up_to` tem `amount` e `unit`, `categories` é uma lista de `key`, `label` e `keywords`, e `branches` liga cada `key` ao `id` da próxima etapa. Há também os caminhos `other` e `no_reply`.\n- `action`: faz algo. `kind` é `move_stage` (com `funnel_id` e `stage_id`), `add_label` (com `label`), `assign` (com `user_id` ou `team_id`) ou `handoff_alert` (com `title`).\n- `repeat`: volta para `target_step_id` até `max_times` vezes (1 a 10).\n- `end`: termina o follow-up.",
+                    "properties": {
+                      "start": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "`id` da primeira etapa",
+                        "example": "msg_1"
                       },
-                      "additionalProperties": true
+                      "blocks": {
+                        "type": "array",
+                        "description": "Etapas, em qualquer ordem",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "type"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "Identificador da etapa: letras, números, `_` e `-`, até 40 caracteres",
+                              "example": "espera_1"
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "wait",
+                                "send_message",
+                                "condition",
+                                "classify_reply",
+                                "action",
+                                "repeat",
+                                "end"
+                              ],
+                              "description": "Tipo da etapa",
+                              "example": "wait"
+                            },
+                            "next": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "`id` da próxima etapa. Vazio termina o follow-up",
+                              "example": "msg_1"
+                            },
+                            "position": {
+                              "type": "object",
+                              "description": "Lugar da etapa no quadro",
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                  "description": "Posição horizontal",
+                                  "example": 340
+                                },
+                                "y": {
+                                  "type": "number",
+                                  "description": "Posição vertical",
+                                  "example": 0
+                                }
+                              }
+                            }
+                          },
+                          "additionalProperties": true
+                        }
+                      }
                     }
                   },
                   "stop_on_reply": {
@@ -14767,24 +14808,30 @@
                 },
                 "stop_on_reply": true,
                 "active": false,
-                "steps": [
-                  {
-                    "id": "msg_1",
-                    "type": "send_message",
-                    "content": "Oi {{contact.first_name}}, ficou alguma dúvida sobre o orçamento?"
-                  },
-                  {
-                    "id": "espera_1",
-                    "type": "wait",
-                    "amount": 2,
-                    "unit": "days"
-                  },
-                  {
-                    "id": "msg_2",
-                    "type": "send_message",
-                    "content": "Posso ajudar a fechar o seu pedido?"
-                  }
-                ]
+                "steps": {
+                  "start": "msg_1",
+                  "blocks": [
+                    {
+                      "id": "msg_1",
+                      "type": "send_message",
+                      "content": "Oi {{contact.first_name}}, ficou alguma dúvida sobre o orçamento?",
+                      "next": "espera_1"
+                    },
+                    {
+                      "id": "espera_1",
+                      "type": "wait",
+                      "amount": 2,
+                      "unit": "days",
+                      "next": "msg_2"
+                    },
+                    {
+                      "id": "msg_2",
+                      "type": "send_message",
+                      "content": "Posso ajudar a fechar o seu pedido?",
+                      "next": null
+                    }
+                  ]
+                }
               }
             }
           }
@@ -14966,36 +15013,77 @@
                     }
                   },
                   "steps": {
-                    "type": "array",
-                    "description": "Etapas, na ordem. Até 50, com até 5 níveis de ramificação. Toda etapa tem um `id` único e um `type`:\n\n- `wait`: espera. `amount` (1 a 999) e `unit` (`minutes`, `hours`, `days`), até 90 dias.\n- `send_message`: envia `content`, até 4.000 caracteres. Variáveis: `{{contact.name}}`, `{{contact.first_name}}`, `{{agent.name}}` e `{{inbox.name}}`.\n- `condition`: escolhe um caminho. `rule` é `replied`, `has_label` (com `label`), `in_stage` (com `funnel_id` e `stage_id`) ou `conversation_status` (com `status`). Os caminhos são as listas `yes` e `no`.\n- `classify_reply`: espera a resposta e escolhe um caminho. `mode` é `keywords` ou `ai`, `wait_up_to` tem `amount` e `unit`, `categories` é uma lista de `key`, `label` e `keywords`, e `branches` liga cada `key` a uma lista de etapas. Há também os caminhos `other` e `no_reply`.\n- `action`: faz algo. `kind` é `move_stage` (com `funnel_id` e `stage_id`), `add_label` (com `label`), `assign` (com `user_id` ou `team_id`) ou `handoff_alert` (com `title`).\n- `repeat`: volta para `target_step_id` até `max_times` vezes (1 a 10).\n- `end`: termina o follow-up.",
-                    "items": {
-                      "type": "object",
-                      "required": [
-                        "id",
-                        "type"
-                      ],
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "description": "Identificador da etapa: letras, números, `_` e `-`, até 40 caracteres",
-                          "example": "espera_1"
-                        },
-                        "type": {
-                          "type": "string",
-                          "enum": [
-                            "wait",
-                            "send_message",
-                            "condition",
-                            "classify_reply",
-                            "action",
-                            "repeat",
-                            "end"
-                          ],
-                          "description": "Tipo da etapa",
-                          "example": "wait"
-                        }
+                    "type": [
+                      "object",
+                      "array"
+                    ],
+                    "description": "Etapas e as ligações entre elas: `start` é o `id` da primeira etapa e `blocks` é a lista de etapas, em qualquer ordem. Até 50 etapas. Uma saída vazia (`null`) termina o follow-up, e uma ligação que forma um laço é recusada: só `repeat` volta. Etapa sem ligação com o início só é aceita com o follow-up desligado. `position` (`x` e `y`) é opcional e guarda o lugar da etapa no quadro. Também aceita o formato antigo, uma lista de etapas na ordem em que rodam, com os caminhos dentro da própria etapa.\n\nToda etapa tem um `id` único, um `type` e, se não for `condition`, `classify_reply` nem `end`, o `id` da próxima etapa em `next`:\n\n- `wait`: espera. `amount` (1 a 999) e `unit` (`minutes`, `hours`, `days`), até 90 dias.\n- `send_message`: envia `content`, até 4.000 caracteres. Variáveis: `{{contact.name}}`, `{{contact.first_name}}`, `{{agent.name}}` e `{{inbox.name}}`.\n- `condition`: escolhe um caminho. `rule` é `replied`, `has_label` (com `label`), `in_stage` (com `funnel_id` e `stage_id`) ou `conversation_status` (com `status`). Os caminhos `yes` e `no` levam o `id` da próxima etapa.\n- `classify_reply`: espera a resposta e escolhe um caminho. `mode` é `keywords` ou `ai`, `wait_up_to` tem `amount` e `unit`, `categories` é uma lista de `key`, `label` e `keywords`, e `branches` liga cada `key` ao `id` da próxima etapa. Há também os caminhos `other` e `no_reply`.\n- `action`: faz algo. `kind` é `move_stage` (com `funnel_id` e `stage_id`), `add_label` (com `label`), `assign` (com `user_id` ou `team_id`) ou `handoff_alert` (com `title`).\n- `repeat`: volta para `target_step_id` até `max_times` vezes (1 a 10).\n- `end`: termina o follow-up.",
+                    "properties": {
+                      "start": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "`id` da primeira etapa",
+                        "example": "msg_1"
                       },
-                      "additionalProperties": true
+                      "blocks": {
+                        "type": "array",
+                        "description": "Etapas, em qualquer ordem",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "type"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "Identificador da etapa: letras, números, `_` e `-`, até 40 caracteres",
+                              "example": "espera_1"
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "wait",
+                                "send_message",
+                                "condition",
+                                "classify_reply",
+                                "action",
+                                "repeat",
+                                "end"
+                              ],
+                              "description": "Tipo da etapa",
+                              "example": "wait"
+                            },
+                            "next": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "`id` da próxima etapa. Vazio termina o follow-up",
+                              "example": "msg_1"
+                            },
+                            "position": {
+                              "type": "object",
+                              "description": "Lugar da etapa no quadro",
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                  "description": "Posição horizontal",
+                                  "example": 340
+                                },
+                                "y": {
+                                  "type": "number",
+                                  "description": "Posição vertical",
+                                  "example": 0
+                                }
+                              }
+                            }
+                          },
+                          "additionalProperties": true
+                        }
+                      }
                     }
                   },
                   "stop_on_reply": {
@@ -56599,35 +56687,73 @@
             "example": "2025-12-19T14:30:00Z"
           },
           "steps": {
-            "type": "array",
-            "description": "Etapas do follow-up",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "description": "ID do registro",
-                  "example": "espera_1"
-                },
-                "type": {
-                  "type": "string",
-                  "description": "Tipo da etapa",
-                  "example": "wait"
-                },
-                "unit": {
-                  "type": "string",
-                  "description": "Unidade do tempo",
-                  "example": "days"
-                },
-                "amount": {
-                  "type": "integer",
-                  "description": "Quantidade de tempo",
-                  "example": 1
-                },
-                "content": {
-                  "type": "string",
-                  "description": "Texto",
-                  "example": "Oi {{contact.first_name}}, ficou alguma dúvida sobre o orçamento?"
+            "type": "object",
+            "description": "Etapas do follow-up e as ligações entre elas",
+            "properties": {
+              "start": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "ID da primeira etapa",
+                "example": "espera_1"
+              },
+              "blocks": {
+                "type": "array",
+                "description": "Etapas",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "ID do registro",
+                      "example": "espera_1"
+                    },
+                    "type": {
+                      "type": "string",
+                      "description": "Tipo da etapa",
+                      "example": "wait"
+                    },
+                    "unit": {
+                      "type": "string",
+                      "description": "Unidade do tempo",
+                      "example": "days"
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "description": "Quantidade de tempo",
+                      "example": 1
+                    },
+                    "content": {
+                      "type": "string",
+                      "description": "Texto",
+                      "example": "Oi {{contact.first_name}}, ficou alguma dúvida sobre o orçamento?"
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "ID da próxima etapa. Vazio termina o follow-up",
+                      "example": "msg_1"
+                    },
+                    "position": {
+                      "type": "object",
+                      "description": "Lugar da etapa no quadro",
+                      "properties": {
+                        "x": {
+                          "type": "number",
+                          "description": "Posição horizontal",
+                          "example": 0
+                        },
+                        "y": {
+                          "type": "number",
+                          "description": "Posição vertical",
+                          "example": 0
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }

@@ -11015,35 +11015,73 @@
             "example": "2025-12-19T14:30:00Z"
           },
           "steps": {
-            "type": "array",
-            "description": "Etapas do follow-up",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "description": "ID do registro",
-                  "example": "espera_1"
-                },
-                "type": {
-                  "type": "string",
-                  "description": "Tipo da etapa",
-                  "example": "wait"
-                },
-                "unit": {
-                  "type": "string",
-                  "description": "Unidade do tempo",
-                  "example": "days"
-                },
-                "amount": {
-                  "type": "integer",
-                  "description": "Quantidade de tempo",
-                  "example": 1
-                },
-                "content": {
-                  "type": "string",
-                  "description": "Texto",
-                  "example": "Oi {{contact.first_name}}, ficou alguma dúvida sobre o orçamento?"
+            "type": "object",
+            "description": "Etapas do follow-up e as ligações entre elas",
+            "properties": {
+              "start": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "ID da primeira etapa",
+                "example": "espera_1"
+              },
+              "blocks": {
+                "type": "array",
+                "description": "Etapas",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "ID do registro",
+                      "example": "espera_1"
+                    },
+                    "type": {
+                      "type": "string",
+                      "description": "Tipo da etapa",
+                      "example": "wait"
+                    },
+                    "unit": {
+                      "type": "string",
+                      "description": "Unidade do tempo",
+                      "example": "days"
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "description": "Quantidade de tempo",
+                      "example": 1
+                    },
+                    "content": {
+                      "type": "string",
+                      "description": "Texto",
+                      "example": "Oi {{contact.first_name}}, ficou alguma dúvida sobre o orçamento?"
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "ID da próxima etapa. Vazio termina o follow-up",
+                      "example": "msg_1"
+                    },
+                    "position": {
+                      "type": "object",
+                      "description": "Lugar da etapa no quadro",
+                      "properties": {
+                        "x": {
+                          "type": "number",
+                          "description": "Posição horizontal",
+                          "example": 0
+                        },
+                        "y": {
+                          "type": "number",
+                          "description": "Posição vertical",
+                          "example": 0
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }

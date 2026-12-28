@@ -26,7 +26,7 @@ FactoryBot.define do
     conversation { create(:conversation, account: flow.account) }
     contact { conversation.contact }
     status { :running }
-    cursor { { 'step_id' => flow.tree.first_step_id } }
+    cursor { { 'step_id' => flow.graph.first_step_id } }
     start_reason { 'manual' }
   end
 end

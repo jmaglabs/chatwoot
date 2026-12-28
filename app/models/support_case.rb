@@ -118,6 +118,7 @@ class SupportCase < ApplicationRecord
     return if tokens.empty?
 
     payload = { account_id: account.id, created: previously_new_record?,
+                email: Conversations::ChannelRule.email_conversation?(conversation),
                 support_case: { id: id, status: status, conversation_id: conversation.display_id, title: title,
                                 attention: (attention if saved_change_to_attention?) } }
     ActionCableBroadcastJob.perform_later(tokens, CABLE_EVENT, payload)

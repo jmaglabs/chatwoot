@@ -4,7 +4,8 @@
 // or a case needs the team again (the answer did not reach the customer, or the
 // customer answered). The server only sends the events to administrators and members of the
 // inbox; the AI spending alerts go only to administrators. The toast opens
-// Atendimento, so it is only for who has that page.
+// Atendimento, so it is only for who has that page, and never for an email
+// conversation: those live in the Webmail.
 import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -36,6 +37,7 @@ const toast = (message, query) => {
 
 const onHandoffUpdated = data => {
   refresh();
+  if (data?.email) return;
   if (!data?.created || data.handoff?.status !== 'open') return;
 
   toast(
@@ -47,6 +49,7 @@ const onHandoffUpdated = data => {
 
 const onCaseUpdated = data => {
   refresh();
+  if (data?.email) return;
   const {
     status,
     attention,

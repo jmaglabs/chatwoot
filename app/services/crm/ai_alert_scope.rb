@@ -5,6 +5,8 @@
 #             agents the ones they can open
 #   cases     cases the AI opened: the conversations the person can open
 #             (Conversations::PermissionFilterService)
+#   attendance_handoffs, attendance_cases  the same, without the emails: what
+#             Atendimento shows and counts (emails live in the Webmail)
 #   budget    the limit of AI spending is near or was reached: administrators only
 class Crm::AiAlertScope
   def initialize(account, user)
@@ -23,6 +25,14 @@ class Crm::AiAlertScope
     SupportCase.where(conversation_id: conversations.select(:id))
   end
 
+  def attendance_handoffs
+    without_email(handoffs)
+  end
+
+  def attendance_cases
+    without_email(cases)
+  end
+
   # Only the ones still to be seen.
   def budget
     return CrmAiBudgetAlert.none unless administrator?
@@ -35,6 +45,10 @@ class Crm::AiAlertScope
   end
 
   private
+
+  def without_email(alerts)
+    alerts.where.not(conversation_id: Conversations::ChannelRule.email(@account.conversations, @account).select(:id))
+  end
 
   def administrator?
     @user.account_users.find_by(account_id: @account.id)&.administrator?

@@ -30,7 +30,7 @@ class Crm::Followups::Starter
   private
 
   def startable?
-    @flow.present? && @conversation.present? && @flow.active? && @flow.steps.present? &&
+    @flow.present? && @conversation.present? && @flow.active? && @flow.steps? &&
       @conversation.account_id == @flow.account_id && AccountModules.enabled?(@flow.account, 'crm_followups')
   end
 
@@ -38,7 +38,7 @@ class Crm::Followups::Starter
     CrmFollowupRun.transaction(requires_new: true) do
       run = @flow.runs.create!(
         account_id: @flow.account_id, conversation: @conversation, contact_id: @conversation.contact_id,
-        status: :running, cursor: { 'step_id' => @flow.tree.first_step_id },
+        status: :running, cursor: { 'step_id' => @flow.graph.first_step_id },
         started_by: @started_by, start_reason: @reason
       )
       run.events.create!(account_id: run.account_id, kind: 'started',
