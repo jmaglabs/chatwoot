@@ -82,6 +82,21 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
     expect(response.parsed_body).to eq('open' => 0, 'acknowledged' => 0)
   end
 
+  it 'counts no email conversation, and still lists its handoff inside the conversation' do
+    email_inbox = create(:channel_email, account: account).inbox
+    create(:inbox_member, inbox: email_inbox, user: member)
+    mail = create(:conversation, account: account, inbox: email_inbox)
+    mail_handoff = create(:crm_ai_handoff, account: account, conversation: mail)
+
+    [admin, member].each do |user|
+      get "#{path}/summary", headers: user.create_new_auth_token
+      expect(response.parsed_body).to eq('open' => 1, 'acknowledged' => 0)
+
+      get path, params: { conversation_id: mail.display_id }, headers: user.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to eq([mail_handoff.id])
+    end
+  end
+
   it 'lists the history of released handoffs on request' do
     released = create(:crm_ai_handoff, account: account, conversation: conversation, status: 'released', released_by: admin,
                                        released_at: Time.current)

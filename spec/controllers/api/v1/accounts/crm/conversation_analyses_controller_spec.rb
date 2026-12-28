@@ -125,6 +125,24 @@ RSpec.describe 'CRM conversation analyses API', type: :request do
     expect(response.parsed_body['count']).to eq(0)
   end
 
+  it 'never counts, analyses or shows an email conversation, not even a chosen one' do
+    chat = conversation_in(inbox)
+    email_inbox = create(:channel_email, account: account).inbox
+    mail = conversation_in(email_inbox)
+
+    get "#{path}/estimate", headers: admin.create_new_auth_token
+    expect(response.parsed_body['count']).to eq(1)
+
+    get "#{path}/estimate", params: { inbox_ids: [email_inbox.id] }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['count']).to eq(0)
+
+    get "#{path}/estimate", params: { ids: [mail.display_id, chat.display_id] }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['count']).to eq(1)
+
+    post "#{path}/#{mail.display_id}/analyze", headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:not_found)
+  end
+
   it 'leaves out the ones already analysed unless asked to analyse again' do
     done = conversation_in(inbox)
     conversation_in(inbox)

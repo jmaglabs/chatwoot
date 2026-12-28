@@ -18,9 +18,10 @@ class Api::V1::Accounts::SupportCasesController < Api::V1::Accounts::BaseControl
                      .order(created_at: :desc, id: :desc).page(params[:page]).per(25)
   end
 
-  # Counts for the sidebar badge and the tabs of Atendimento.
+  # Counts for the sidebar badge of Atendimento, which has no emails.
   def summary
-    render json: { open: support_cases.unacknowledged.count, acknowledged: support_cases.acknowledged.count }
+    cases = alert_scope.attendance_cases
+    render json: { open: cases.unacknowledged.count, acknowledged: cases.acknowledged.count }
   end
 
   def show; end
