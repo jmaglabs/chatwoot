@@ -86,8 +86,8 @@ class Instagram::Comments::WebhookService
     return true if parent_id.blank? || inbox.instagram_comments.exists?(external_id: parent_id)
 
     parent = api.comment(parent_id)
-    keep_parent(post, parent[:parent_external_id])
-    record(post, parent)
+    known = keep_parent(post, parent[:parent_external_id])
+    record(post, known ? parent : parent.except(:parent_external_id))
   rescue Instagram::GraphClient::Error
     false
   end
