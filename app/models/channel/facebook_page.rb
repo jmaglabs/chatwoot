@@ -38,10 +38,6 @@ class Channel::FacebookPage < ApplicationRecord
     messaging_referrals feed
   ].freeze
 
-  # The comments of the page are off: the page is here only for the chats of Messenger, in Conversations. Nothing of them is
-  # shown, kept or answered. Turning them on again also needs the page back in useInstagramCommentsAccess.js.
-  READS_COMMENTS = false
-
   validates :page_id, uniqueness: { scope: :account_id }
 
   after_create_commit :subscribe
@@ -73,7 +69,7 @@ class Channel::FacebookPage < ApplicationRecord
   end
 
   def reads_comments?
-    READS_COMMENTS
+    true
   end
 
   def comments_api

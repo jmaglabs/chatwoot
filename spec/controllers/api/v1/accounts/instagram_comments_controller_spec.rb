@@ -98,25 +98,7 @@ RSpec.describe 'Instagram comments API', type: :request do
       expect(response).to have_http_status(:forbidden)
     end
 
-    it 'leaves the Facebook pages out: they are only Messenger, in Conversations' do
-      page = create_page.inbox
-      create(:inbox_member, inbox: page, user: agent)
-      call(:get, 'instagram_posts')
-      expect(body['meta']).to include('inbox_id' => inbox.id, 'inboxes' => [hash_including('id' => inbox.id)])
-
-      call(:get, 'instagram_posts', inbox_id: page.id)
-      expect(response).to have_http_status(:not_found)
-      call(:post, 'instagram_posts/sync', inbox_id: page.id)
-      expect(response).to have_http_status(:not_found)
-
-      allow(AccountModules).to receive(:enabled?).and_call_original
-      allow(AccountModules).to receive(:enabled?).with(account, 'channel_instagram').and_return(false)
-      call(:get, 'instagram_posts')
-      expect(response).to have_http_status(:forbidden)
-    end
-
-    it 'shows only the inboxes of the module that is on, when the pages read comments' do
-      stub_const('Channel::FacebookPage::READS_COMMENTS', true)
+    it 'shows only the inboxes of the module that is on' do
       page = create_page.inbox
       create(:inbox_member, inbox: page, user: agent)
       allow(AccountModules).to receive(:enabled?).and_call_original
@@ -367,14 +349,11 @@ RSpec.describe 'Instagram comments API', type: :request do
   describe 'a Facebook page' do
     let(:channel) { create_page }
 
-    before do
-      stub_const('Channel::FacebookPage::READS_COMMENTS', true)
-      comment.update!(username: 'Maria Silva')
-    end
+    before { comment.update!(username: 'Maria Silva') }
 
     it 'has its comments listed, without a link to who wrote them, and answered' do
       call(:get, 'instagram_posts')
-      expect(body['meta']['inboxes']).to eq([{ 'id' => inbox.id, 'name' => inbox.name, 'username' => nil }])
+      expect(body['meta']['inboxes']).to eq([{ 'id' => inbox.id, 'name' => 'Facebook', 'username' => nil }])
 
       call(:get, 'instagram_comments', inbox_id: inbox.id, post_id: instagram_post.id)
       expect(body['payload'].sole).to include('username' => 'Maria Silva', 'profile_url' => nil)
@@ -383,6 +362,23 @@ RSpec.describe 'Instagram comments API', type: :request do
       call(:post, "instagram_comments/#{comment.id}/reply", text: 'Oi!')
       expect(response).to have_http_status(:ok)
       expect(comment.reload.answered_at).to be_present
+    end
+
+    it 'goes with the name of its inbox when the account has more pages' do
+      inbox.update!(name: 'Loja Centro')
+      create(:channel_facebook_page, account: account, page_id: 'page-2', inbox: create(:inbox, account: account))
+
+      call(:get, 'instagram_posts')
+
+      expect(body['meta']['inboxes'].pluck('name')).to eq(['Facebook (Loja Centro)'])
+    end
+
+    it 'has its automations listed as Facebook too' do
+      create(:instagram_comment_automation, inbox: inbox)
+
+      call(:get, 'instagram_comment_automations', user: admin)
+
+      expect(body['payload'].sole['inbox_name']).to eq('Facebook')
     end
 
     it 'tells when the permission is missing, for the page to offer to connect again' do

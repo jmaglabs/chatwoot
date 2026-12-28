@@ -37,6 +37,8 @@ module InstagramCommentAutomationPresenter
   end
 
   def payload(automation)
-    automation.slice(*FIELDS).symbolize_keys.merge(enabled: automation.enabled_at.present?, inbox_name: automation.inbox.name)
+    automation.slice(*FIELDS).symbolize_keys.merge(
+      enabled: automation.enabled_at.present?, inbox_name: InstagramCommentPresenter.inbox_name(automation.inbox)
+    )
   end
 end
