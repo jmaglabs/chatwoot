@@ -11,7 +11,7 @@
     "SYNCING": "Looking for news…",
     "NO_INBOX": {
       "TITLE": "No inbox with comments",
-      "HINT": "Connect the Facebook Page or Instagram in Settings › Inboxes. Instagram must be connected together with its Facebook Page."
+      "HINT": "To see the comments here, connect Instagram in Settings › Inboxes, together with its Facebook Page."
     },
     "RECONNECT": {
       "HINT": "Messenger messages keep working in the meantime.",

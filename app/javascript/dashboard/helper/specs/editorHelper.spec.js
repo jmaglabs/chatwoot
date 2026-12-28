@@ -1376,6 +1376,22 @@ describe('getAgentVariables', () => {
   });
 });
 
+describe('getReplyVariables in a Facebook page', () => {
+  const nameFor = (channel, name) =>
+    getReplyVariables({
+      conversation: { meta: { channel, sender: { name } } },
+      contact: { name },
+      inbox: {},
+      user: {},
+    })['contact.first_name'];
+
+  it('does not call by the id who Meta did not name', () => {
+    expect(nameFor('Channel::FacebookPage', '3383290475046708')).toBe('');
+    expect(nameFor('Channel::FacebookPage', 'jane dae')).toBe('Jane');
+    expect(nameFor('Channel::Whatsapp', '5521999990000')).toBe('5521999990000');
+  });
+});
+
 describe('getContactVariables', () => {
   it('normalizes casing like the backend ContactDrop (Ruby capitalize)', () => {
     expect(getContactVariables({ name: 'JANE doE' })).toEqual({

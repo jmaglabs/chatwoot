@@ -383,13 +383,12 @@ describe('NavHub', () => {
       channel_type: 'Channel::Instagram',
       reads_comments: true,
     };
-    const page1 = {
+    const facebookPage = {
       id: 5,
       name: 'Loja Centro',
       channel_type: 'Channel::FacebookPage',
       reads_comments: true,
     };
-    const page2 = { ...page1, id: 6, name: 'Loja Norte' };
     const { ITEMS } = en.NAV_HUB;
     const cardsOf = async options => {
       const wrapper = await mountHub({ hub: 'social', flags, ...options });
@@ -402,39 +401,27 @@ describe('NavHub', () => {
     };
     const comments = [ITEMS.INSTAGRAM_COMMENTS.TITLE, 'comments'];
     const automations = [ITEMS.COMMENT_AUTOMATIONS.TITLE, 'automations'];
-    const { TITLE: welcome } = ITEMS.MESSENGER_WELCOME;
 
-    it('opens the Messenger tab of the only Page', async () => {
-      expect(await cardsOf({ accountInboxes: [instagram, page1] })).toEqual([
-        comments,
-        automations,
-        [welcome, 'inboxes/5/messenger-profile'],
-      ]);
-    });
-
-    it('has one named card for each Page', async () => {
-      const cards = await cardsOf({ accountInboxes: [page1, page2] });
-      expect(cards.slice(2)).toEqual([
-        [`${welcome}: Loja Centro`, 'inboxes/5/messenger-profile'],
-        [`${welcome}: Loja Norte`, 'inboxes/6/messenger-profile'],
-      ]);
-    });
-
-    it('has no Messenger card without a Page', async () => {
-      expect(await cardsOf({ accountInboxes: [instagram] })).toEqual([
-        comments,
-        automations,
-      ]);
+    it('has the comments and their automations, and nothing of Messenger', async () => {
+      expect(
+        await cardsOf({ accountInboxes: [instagram, facebookPage] })
+      ).toEqual([comments, automations]);
     });
 
     it('shows an agent only the comments', async () => {
       expect(
-        await cardsOf({ isAdmin: false, accountInboxes: [instagram, page1] })
+        await cardsOf({
+          isAdmin: false,
+          accountInboxes: [instagram, facebookPage],
+        })
       ).toEqual([comments]);
     });
 
-    it('explains the empty page without a social inbox', async () => {
-      const wrapper = await mountHub({ hub: 'social', flags });
+    it.each([
+      ['no social inbox', []],
+      ['only a Facebook Page', [facebookPage]],
+    ])('explains the empty facebookPage with %s', async (_, accountInboxes) => {
+      const wrapper = await mountHub({ hub: 'social', flags, accountInboxes });
       expect(wrapper.find('[data-hub-empty]').exists()).toBe(true);
     });
   });
@@ -466,7 +453,7 @@ describe('NavHub', () => {
     expect(on.text()).toContain(en.NAV_HUB.ITEMS.COPILOT.TITLE);
   });
 
-  it('opens a page outside the dashboard in a new tab', async () => {
+  it('opens a facebookPage outside the dashboard in a new tab', async () => {
     const wrapper = await mountHub({ hub: 'settings', isAdmin: false });
     const link = wrapper.find('a[href="/api-reference"]');
     expect(link.text()).toContain(en.NAV_HUB.ITEMS.API_REFERENCE.TITLE);

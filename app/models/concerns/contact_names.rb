@@ -21,12 +21,23 @@ module ContactNames
     update!(whatsapp_name: value)
   end
 
+  # The name to call the person by in messages. Who writes to a Facebook page is named by their id there
+  # while Meta does not tell the name: that is no name to greet someone with.
+  def real_name
+    name unless named_by_facebook_id?
+  end
+
   # The names only agents may see, for the dashboard events.
   def agent_names_data
     { internal_name: internal_name, whatsapp_name: whatsapp_name }
   end
 
   private
+
+  def named_by_facebook_id?
+    name.to_s.match?(/\A\d+\z/) &&
+      contact_inboxes.joins(:inbox).exists?(source_id: name, inboxes: { channel_type: 'Channel::FacebookPage' })
+  end
 
   def prepare_extra_names
     EXTRA_NAMES.each { |attribute| self[attribute] = clean_extra_name(self[attribute]) }
