@@ -192,7 +192,7 @@ const homeRoute = computed(() => accountScopedRoute('home'));
               <span
                 class="flex items-center gap-1.5 text-sm font-medium text-n-slate-12"
               >
-                {{ item.title }}
+                <span class="min-w-0 break-words">{{ item.title }}</span>
                 <Icon
                   v-if="item.href"
                   icon="i-lucide-external-link"
