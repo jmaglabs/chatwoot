@@ -1,0 +1,129 @@
+# The posts made here: drafts, scheduled, on their way and failed. What is already out is in PostsController.
+class Api::V1::Accounts::Social::PublicationsController < Api::V1::Accounts::BaseController
+  include SocialAccess
+
+  PER_PAGE = 24
+  PER_MONTH = 500
+  GROUPS = { 'scheduled' => %w[scheduled publishing], 'draft' => %w[draft], 'failed' => %w[failed] }.freeze
+  # What went out is in the calendar as a post.
+  IN_CALENDAR = %w[scheduled publishing failed].freeze
+
+  # What is going out now has no time.
+  NEXT_FIRST = SocialPublication.arel_table[:scheduled_at].asc.nulls_first.freeze
+
+  before_action :fetch_publication, except: %i[index create]
+
+  rescue_from Social::SavePublication::Refused, with: :render_refusal
+
+  # status: one of GROUPS. month: '2026-12', what has a time in it (the calendar). inbox_id: only one network.
+  def index
+    page = found_publications.includes(SocialPresenter::PUBLICATION).page(params[:page]).per(month ? PER_MONTH : PER_PAGE)
+    render json: { payload: page.map { |publication| SocialPresenter.publication(publication) },
+                   meta: { next_page: page.next_page, counts: counts, **page_meta } }
+  end
+
+  def show
+    render_publication
+  end
+
+  # request_id is made by the page: the same post sent twice (a double click, a lost answer) is kept once, with what came last.
+  def create
+    @publication = Current.account.social_publications.find_by(request_id: params[:request_id]) if params[:request_id].present?
+    return render_publication if @publication && !@publication.editable?
+
+    @publication ||= Current.account.social_publications.new(request_id: params[:request_id], created_by: Current.user)
+    save_publication
+    render_publication(:created)
+  rescue ActiveRecord::RecordNotUnique
+    @publication = Current.account.social_publications.find_by!(request_id: params[:request_id])
+    render_publication
+  end
+
+  def update
+    save_publication
+    render_publication
+  end
+
+  def destroy
+    @publication.with_lock { @publication.deletable? ? @publication.destroy! : refuse(:already_sent) }
+    head :no_content
+  end
+
+  def publish
+    Social::Publishing::Start.new(@publication).now
+    render_publication
+  end
+
+  # Back to the drafts.
+  def cancel
+    @publication.with_lock { @publication.scheduled? ? @publication.update!(status: SocialPublication::DRAFT) : refuse(:already_sent) }
+    render_publication
+  end
+
+  # target_id: a network the person looked at, where the post is not.
+  def retry
+    Social::Publishing::Start.new(@publication).again(target_id: params[:target_id].presence)
+    render_publication
+  end
+
+  # The person looked at the network, and the post is there.
+  def confirm
+    @publication.with_lock do
+      target = @publication.targets.unconfirmed.find(params[:target_id])
+      target.finish!(SocialPublicationTarget::PUBLISHED, published_at: target.step_at, error_kind: nil, error_detail: nil)
+      @publication.published! if @publication.targets.reload.all?(&:published?)
+    end
+    render_publication
+  end
+
+  private
+
+  # Only the ones whose networks the person works with.
+  def publications
+    others = SocialPublicationTarget.where.not(inbox_id: social_inboxes.select(:id)).select(:publication_id)
+    Current.account.social_publications.where.not(id: others)
+  end
+
+  def chosen_publications
+    return publications if params[:inbox_id].blank?
+
+    publications.where(id: SocialPublicationTarget.where(inbox_id: params[:inbox_id]).select(:publication_id))
+  end
+
+  def found_publications
+    return chosen_publications.where(status: IN_CALENDAR, scheduled_at: month).order(:scheduled_at, :id) if month
+    return chosen_publications.where(status: GROUPS['scheduled']).order(NEXT_FIRST, :id) if params[:status] == 'scheduled'
+
+    chosen_publications.where(status: GROUPS.fetch(params[:status], GROUPS['draft'])).order(updated_at: :desc, id: :desc)
+  end
+
+  def fetch_publication
+    @publication = publications.find(params[:id])
+  end
+
+  def save_publication
+    permitted = params.permit(:caption, :link, :image_format, :send, :scheduled_at, inbox_ids: [], file_ids: [])
+    Social::SavePublication.new(@publication, social_inboxes).perform(permitted)
+  end
+
+  def counts
+    by_status = chosen_publications.group(:status).count
+    GROUPS.transform_values { |statuses| by_status.values_at(*statuses).compact.sum }
+  end
+
+  def month
+    SocialPresenter.month(Current.account, params[:month])
+  end
+
+  def render_publication(status = :ok)
+    render json: { payload: SocialPresenter.publication(@publication.reload) }, status: status
+  end
+
+  def refuse(reason)
+    raise Social::SavePublication::Refused, I18n.t("social.publications.errors.#{reason}")
+  end
+
+  def render_refusal(error)
+    render json: { error: error.message }, status: :unprocessable_entity
+  end
+end

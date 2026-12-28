@@ -526,8 +526,19 @@ Rails.application.routes.draw do
             resources :posts, only: [:index] do
               post :sync, on: :collection
             end
-            resources :files, only: [:index, :create, :update, :destroy]
+            resources :files, only: [:index, :create, :update, :destroy] do
+              get :uses, on: :member
+            end
             resources :collections, only: [:index, :create, :update, :destroy]
+            resources :connections, only: [:index]
+            resources :publications, only: [:index, :show, :create, :update, :destroy] do
+              member do
+                post :publish
+                post :cancel
+                post :retry
+                post :confirm
+              end
+            end
           end
           resources :instagram_comments, only: [:index, :destroy] do
             member do

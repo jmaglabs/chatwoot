@@ -6,18 +6,26 @@
     },
     "POSTS": {
       "TITLE": "Posts",
-      "DESCRIPTION": "Everything already on your Instagram and Facebook.",
+      "DESCRIPTION": "What is out, what is scheduled and the drafts of your Instagram and Facebook.",
       "VIEW": {
         "LABEL": "How to show",
-        "LIST": "List",
-        "CALENDAR": "Calendar"
+        "CALENDAR": "Calendar",
+        "LIST": "Published",
+        "SCHEDULED": "Scheduled",
+        "DRAFT": "Drafts",
+        "FAILED": "Failed"
       },
       "FILTER": "Filter by network",
       "ALL_NETWORKS": "All networks",
       "NO_CAPTION": "Post without a caption",
       "COMMENTS": "{count} comment | {count} comments",
       "LIKES": "{count} like | {count} likes",
-      "EMPTY": "No posts yet.",
+      "EMPTY": {
+        "LIST": "No posts yet.",
+        "SCHEDULED": "Nothing scheduled.",
+        "DRAFT": "No drafts.",
+        "FAILED": "No failed posts."
+      },
       "SYNCING": "Looking for new posts…",
       "LOAD_MORE": "Load more",
       "LOAD_OLDER": "Look for older posts",
@@ -36,6 +44,124 @@
       "NO_INBOX": {
         "TITLE": "No social network connected",
         "HINT": "Connect Instagram or a Facebook Page in Settings › Inboxes. Instagram must be connected together with its Facebook Page."
+      },
+      "NEW": "New post"
+    },
+    "PUBLICATION": {
+      "STATUS": {
+        "DRAFT": "Draft",
+        "SCHEDULED": "Scheduled",
+        "PUBLISHING": "Publishing",
+        "PUBLISHED": "Published",
+        "FAILED": "Failed",
+        "WAITING": "Waiting",
+        "UNCONFIRMED": "Check the network"
+      },
+      "GOES_OUT": "Goes out on {time}",
+      "CHANGED": "Changed on {time}",
+      "ERROR": "This could not be done now. Try again.",
+      "ON_ITS_WAY": "Publishing. This can take a few minutes.",
+      "CONFIRMED": "Marked as published.",
+      "PUBLISHED": "Your post is out.",
+      "FAILED": "A post failed. See the reason under Failed.",
+      "SEE": "See the post",
+      "IS_OUT": "It is out",
+      "RETRY": "Try again",
+      "EDIT": "Edit",
+      "PUBLISH": {
+        "TITLE": "Publish now?",
+        "HINT": "It goes out on: {networks}.",
+        "ACTION": "Publish now"
+      },
+      "CANCEL": {
+        "ACTION": "Cancel the schedule",
+        "DONE": "Schedule canceled. The post is back in the drafts."
+      },
+      "SEND_AGAIN": {
+        "TITLE": "Publish again?",
+        "HINT": "First open {name} and make sure that the post is not there. If it is, it goes out twice.",
+        "ACTION": "Publish again"
+      },
+      "DELETE": {
+        "TITLE": "Delete this post?",
+        "HINT": "It will not go out. Its files stay in the library.",
+        "HINT_SENT": "It leaves this list. What is already out stays on the networks.",
+        "ACTION": "Delete",
+        "DONE": "Post deleted."
+      }
+    },
+    "COMPOSE": {
+      "TITLE": "New post",
+      "EDIT_TITLE": "Edit post",
+      "DESCRIPTION": "Write once and publish on Instagram, on Facebook or on both.",
+      "LOAD_ERROR": "The post could not be opened. Try again.",
+      "SAVE_ERROR": "It could not be saved. What you wrote is still here; try again.",
+      "ALREADY_SENT": "This post was already sent and can no longer be edited.",
+      "NETWORKS": "Where to publish",
+      "RECONNECT": {
+        "TITLE": "{name} has not allowed publishing yet.",
+        "ASK_ADMIN": "Ask an administrator to reconnect it.",
+        "FACEBOOK_HINT": "Reconnect the page and accept the permissions that Facebook shows.",
+        "INSTAGRAM_HINT": "Save the draft first: you leave this page to reconnect.",
+        "ACTION": "Reconnect"
+      },
+      "MEDIA": {
+        "LABEL": "Photos and videos",
+        "FROM_LIBRARY": "Choose from the library",
+        "FROM_DEVICE": "Upload from the device",
+        "HINT": "Up to {max} files, in the order they will appear. On Facebook, a video goes alone.",
+        "TOO_MANY": "Up to {max} files fit. The others stayed in the library.",
+        "EARLIER": "Move {name} earlier",
+        "LATER": "Move {name} later",
+        "REMOVE": "Remove {name} from the post",
+        "LIBRARY_TITLE": "Choose from the library",
+        "LIBRARY_HINT": "Click the files in the order they will appear. Up to {max}.",
+        "USE": "Use ({count})"
+      },
+      "FORMAT": {
+        "LABEL": "Photo format",
+        "ORIGINAL": "Original",
+        "SQUARE": "Square (1:1)",
+        "PORTRAIT": "Portrait (4:5)",
+        "HINT": "What does not fit the format is cut at the edges. On Instagram, very tall or very wide photos are cut even in the original format."
+      },
+      "CAPTION": {
+        "LABEL": "Caption",
+        "PLACEHOLDER": "Write the caption",
+        "COUNT": "{count} of {limit} characters"
+      },
+      "LINK": {
+        "LABEL": "Link",
+        "PLACEHOLDER": "https://",
+        "HINT": "Only to publish on Facebook, without photos or videos."
+      },
+      "WHEN": {
+        "LABEL": "When",
+        "NOW": "Now",
+        "LATER": "Schedule",
+        "TIME": "Day and time"
+      },
+      "SCHEDULE": "Schedule",
+      "SAVE_DRAFT": "Save draft",
+      "DONE": {
+        "DRAFT": "Draft saved.",
+        "SCHEDULE": "Post scheduled."
+      },
+      "LEAVE": {
+        "TITLE": "Leave without saving?",
+        "HINT": "What you wrote in this post will be lost.",
+        "STAY": "Stay here",
+        "ACTION": "Leave"
+      },
+      "PREVIEW": {
+        "TITLE": "Preview",
+        "NETWORK": "Network of the preview",
+        "NO_NETWORK": "Choose where to publish to see the preview.",
+        "EMPTY": "The preview appears here.",
+        "POSITION": "{position}/{total}",
+        "PREVIOUS": "Previous file",
+        "NEXT": "Next file",
+        "HINT": "The preview is approximate: each network can show it a little differently."
       }
     },
     "LIBRARY": {
@@ -83,7 +209,8 @@
         "DELETE_TITLE": "Delete the collection {name}?",
         "DELETE_HINT": "The files stay in the library.",
         "ERROR": "The collection could not be saved. Try again.",
-        "NONE": "No collections yet."
+        "NONE": "No collections yet.",
+        "EVERY": "All collections"
       },
       "FILE": {
         "TITLE": "File",
@@ -102,7 +229,9 @@
         "DELETE_TITLE": "Delete this file?",
         "DELETE_HINT": "{name} leaves the library for good. What was already posted stays on the social networks.",
         "DELETED": "File deleted.",
-        "DELETE_ERROR": "The file could not be deleted. Try again."
+        "DELETE_ERROR": "The file could not be deleted. Try again.",
+        "USES": "Where it was used",
+        "NO_USES": "Not used in any post yet."
       }
     }
   }

@@ -697,7 +697,11 @@ const sectionEntries = computed(() => ({
       label: t('SOCIAL_MEDIA.POSTS.TITLE'),
       icon: 'i-lucide-calendar-days',
       to: accountScopedRoute(SOCIAL_ROUTES.POSTS),
-      activeOn: [SOCIAL_ROUTES.POSTS],
+      activeOn: [
+        SOCIAL_ROUTES.POSTS,
+        SOCIAL_ROUTES.NEW_POST,
+        SOCIAL_ROUTES.EDIT_POST,
+      ],
     },
     {
       name: 'Instagram Comments',

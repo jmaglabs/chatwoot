@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import SocialPostsAPI from 'dashboard/api/socialPosts';
+import SocialPublicationsAPI from 'dashboard/api/socialPublications';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import PostsPage from '../PostsPage.vue';
 import { mountSocialPage, useDialogs } from './support';
@@ -43,6 +44,32 @@ const answer = (payload, meta = {}) => ({
     },
   },
 });
+const target = (attributes = {}) => ({
+  id: 70,
+  inbox_id: 3,
+  name: 'Loja',
+  username: 'loja',
+  network: 'instagram',
+  status: 'waiting',
+  permalink: null,
+  published_at: null,
+  error: null,
+  ...attributes,
+});
+const publication = (id, attributes = {}) => ({
+  id,
+  caption: `Feita aqui ${id}`,
+  link: null,
+  image_format: 'original',
+  status: 'scheduled',
+  scheduled_at: at(12, 30, 21),
+  updated_at: at(12, 28),
+  created_by: 'Ana Teste',
+  editable: true,
+  files: [],
+  targets: [target()],
+  ...attributes,
+});
 const synced = (payload = [], after = null) => ({
   data: { payload, meta: { after } },
 });
@@ -61,8 +88,26 @@ const captions = () =>
     .allByTest('social-post')
     .map(row => row.text().match(/Publicação \d+/)[0]);
 
+const publicationsAnswer = (payload = [], meta = {}) =>
+  answer(payload, {
+    counts: { scheduled: 1, draft: 2, failed: 0 },
+    ...meta,
+  });
+const confirm = async () => {
+  await page.wrapper
+    .findAll('dialog[open]')
+    .at(-1)
+    .find('form')
+    .trigger('submit');
+  await flushPromises();
+};
+
 describe('PostsPage', () => {
   beforeEach(() => {
+    ['get', 'show', 'act', 'delete'].forEach(name =>
+      vi.spyOn(SocialPublicationsAPI, name).mockReset().mockResolvedValue({})
+    );
+    SocialPublicationsAPI.get.mockResolvedValue(publicationsAnswer());
     vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 28, 15) });
     vi.spyOn(SocialPostsAPI, 'get').mockReset();
     vi.spyOn(SocialPostsAPI, 'sync').mockReset();
@@ -231,16 +276,171 @@ describe('PostsPage', () => {
   });
 
   it('says what to do without a social network, and when the list does not load', async () => {
-    SocialPostsAPI.get.mockResolvedValue(answer([], { inboxes: [] }));
+    SocialPublicationsAPI.get.mockResolvedValue(
+      publicationsAnswer([], { inboxes: [] })
+    );
     await open();
     expect(page.wrapper.text()).toContain('Nenhuma rede social conectada');
     page.wrapper.unmount();
 
+    SocialPublicationsAPI.get.mockResolvedValue(publicationsAnswer());
     SocialPostsAPI.get.mockRejectedValue(new Error());
     await open();
     expect(page.wrapper.text()).toContain(
       'Não foi possível carregar as publicações.'
     );
+  });
+
+  describe('what was made here', () => {
+    const openFirst = async (attributes, view = attributes.status) => {
+      SocialPublicationsAPI.get.mockResolvedValue(
+        publicationsAnswer([publication(1, attributes)])
+      );
+      await open({ view });
+      await page.byTest('publication').trigger('click');
+      return page.byTest('publication-details');
+    };
+
+    it('lists what is scheduled, with the time of the account, and more on request', async () => {
+      SocialPublicationsAPI.get
+        .mockResolvedValueOnce(
+          publicationsAnswer([publication(1)], { next_page: 2 })
+        )
+        .mockResolvedValueOnce(publicationsAnswer([publication(2)]));
+      await open({ view: 'scheduled' });
+      expect(SocialPublicationsAPI.get.mock.lastCall[0]).toMatchObject({
+        status: 'scheduled',
+      });
+      expect(SocialPostsAPI.get).not.toHaveBeenCalled();
+      const text = page.byTest('publication').text();
+      expect(text).toContain('Agendada');
+      expect(text).toMatch(/Sai em .*30.*18:00/);
+      await page.byTest('more-publications').trigger('click');
+      await flushPromises();
+      expect(SocialPublicationsAPI.get.mock.lastCall[0]).toMatchObject({
+        page: 2,
+      });
+      expect(page.allByTest('publication')).toHaveLength(2);
+      expect(page.byTest('more-publications').exists()).toBe(false);
+    });
+
+    it('says that a group is empty and that it did not load', async () => {
+      await open({ view: 'draft' });
+      expect(page.wrapper.text()).toContain('Nenhum rascunho.');
+      page.wrapper.unmount();
+      SocialPublicationsAPI.get.mockRejectedValue(new Error());
+      await open({ view: 'draft' });
+      expect(page.wrapper.text()).toContain(
+        'Não foi possível carregar as publicações.'
+      );
+    });
+
+    it('cancels what is scheduled, and goes to its form', async () => {
+      await openFirst({ status: 'scheduled' });
+      await page.byTest('cancel-publication').trigger('click');
+      await flushPromises();
+      expect(SocialPublicationsAPI.act).toHaveBeenCalledWith(
+        1,
+        'cancel',
+        undefined
+      );
+      expect(SocialPublicationsAPI.get).toHaveBeenCalledTimes(2);
+
+      await page.byTest('publication').trigger('click');
+      await page.byTest('edit-publication').trigger('click');
+      await flushPromises();
+      expect(page.router.currentRoute.value).toMatchObject({
+        name: 'social_posts_edit',
+        params: { publicationId: '1' },
+      });
+    });
+
+    it('publishes and deletes only after a confirmation', async () => {
+      await openFirst({ status: 'draft', scheduled_at: null });
+      await page.byTest('publish-now').trigger('click');
+      expect(page.wrapper.text()).toContain('Vai sair em: Loja (@loja).');
+      expect(SocialPublicationsAPI.act).not.toHaveBeenCalled();
+      await confirm();
+      expect(SocialPublicationsAPI.act).toHaveBeenCalledWith(
+        1,
+        'publish',
+        undefined
+      );
+
+      await page.byTest('publication').trigger('click');
+      await page.byTest('delete-publication').trigger('click');
+      expect(SocialPublicationsAPI.delete).not.toHaveBeenCalled();
+      await confirm();
+      expect(SocialPublicationsAPI.delete).toHaveBeenCalledWith(1);
+    });
+
+    it('says why it failed and tries again', async () => {
+      const error = {
+        kind: 'login',
+        title: 'O acesso do Instagram venceu.',
+        help: 'Reconecte o Instagram.',
+      };
+      const details = await openFirst({
+        status: 'failed',
+        targets: [target({ status: 'failed', error })],
+      });
+      expect(page.byTest('publication').text()).toContain(error.title);
+      expect(details.text()).toContain(error.help);
+      await page.byTest('retry-publication').trigger('click');
+      await flushPromises();
+      expect(SocialPublicationsAPI.act).toHaveBeenCalledWith(
+        1,
+        'retry',
+        undefined
+      );
+    });
+
+    it('never sends again by itself what may be out', async () => {
+      await openFirst({
+        status: 'failed',
+        editable: false,
+        targets: [target({ status: 'unconfirmed' })],
+      });
+      expect(page.byTest('retry-publication').exists()).toBe(false);
+      expect(page.byTest('edit-publication').exists()).toBe(false);
+      await page.byTest('send-again').trigger('click');
+      expect(page.wrapper.text()).toContain('ela vai sair duas vezes');
+      expect(SocialPublicationsAPI.act).not.toHaveBeenCalled();
+      await confirm();
+      expect(SocialPublicationsAPI.act).toHaveBeenLastCalledWith(1, 'retry', {
+        target_id: 70,
+      });
+
+      await page.byTest('publication').trigger('click');
+      await page.byTest('confirm-sent').trigger('click');
+      await flushPromises();
+      expect(SocialPublicationsAPI.act).toHaveBeenLastCalledWith(1, 'confirm', {
+        target_id: 70,
+      });
+    });
+
+    it('shows in the list what is on its way until it is out', async () => {
+      vi.useRealTimers();
+      vi.useFakeTimers({ now: Date.UTC(2026, 11, 28, 15) });
+      const goingOut = publication(1, { status: 'publishing' });
+      SocialPublicationsAPI.get.mockResolvedValueOnce(
+        publicationsAnswer([goingOut])
+      );
+      SocialPublicationsAPI.show
+        .mockResolvedValueOnce({ data: { payload: goingOut } })
+        .mockResolvedValueOnce({
+          data: { payload: { ...goingOut, status: 'published' } },
+        });
+      await open();
+      expect(page.byTest('publication').text()).toContain('Publicando');
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(page.byTest('publication').exists()).toBe(true);
+      await vi.advanceTimersByTimeAsync(5000);
+      await flushPromises();
+      expect(SocialPublicationsAPI.show).toHaveBeenCalledTimes(2);
+      expect(page.byTest('publication').exists()).toBe(false);
+      expect(SocialPostsAPI.get).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe('calendar', () => {
@@ -265,6 +465,25 @@ describe('PostsPage', () => {
       expect(captions()).toEqual(['Publicação 1']);
       await dayOf('2026-12-10').find('button').trigger('click');
       expect(captions()).toEqual(['Publicação 2']);
+    });
+
+    it('has on the same day what is out and what is going out', async () => {
+      SocialPostsAPI.get.mockResolvedValue(answer([post(1, at(12, 30, 13))]));
+      SocialPublicationsAPI.get.mockResolvedValue(
+        publicationsAnswer([publication(1)])
+      );
+      await open({ view: 'calendar' });
+      expect(SocialPublicationsAPI.get.mock.lastCall[0]).toMatchObject({
+        month: '2026-12',
+      });
+      expect(dayOf('2026-12-30').find('button').attributes('aria-label')).toBe(
+        'quarta-feira, 30 de dezembro: 2 publicações'
+      );
+      expect(captions()).toEqual(['Publicação 1']);
+      await page.byTest('publication').trigger('click');
+      expect(page.byTest('publication-details').text()).toContain(
+        'Feita aqui 1'
+      );
     });
 
     it('goes back in the network only until the month is whole', async () => {

@@ -11,20 +11,31 @@ export const useDialogs = () => {
   };
 };
 
-// The page of a route of "Redes sociais", with the others only as names.
-export const mountSocialPage = async (component, name, query = {}) => {
+const PATHS = {
+  social_posts: 'social/posts',
+  social_posts_new: 'social/posts/new',
+  social_posts_edit: 'social/posts/:publicationId/edit',
+  social_library: 'social/library',
+  instagram_comments: 'comments',
+};
+
+// The page of a route of "Redes sociais", with the others empty.
+export const mountSocialPage = async (
+  component,
+  name,
+  query = {},
+  params = {}
+) => {
   const page = { template: '<div />' };
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: ['social_posts', 'social_library', 'instagram_comments'].map(
-      route => ({
-        path: `/app/accounts/:accountId/${route}`,
-        name: route,
-        component: page,
-      })
-    ),
+    routes: Object.entries(PATHS).map(([route, path]) => ({
+      path: `/app/accounts/:accountId/${path}`,
+      name: route,
+      component: route === name ? component : page,
+    })),
   });
-  await router.push({ name, params: { accountId: 1 }, query });
+  await router.push({ name, params: { accountId: 1, ...params }, query });
   const store = createStore({
     getters: {
       getCurrentAccountId: () => 1,
@@ -36,13 +47,16 @@ export const mountSocialPage = async (component, name, query = {}) => {
       }),
     },
   });
-  const wrapper = mount(component, {
-    global: {
-      plugins: [router, store],
-      stubs: { TeleportWithDirection: { template: '<div><slot /></div>' } },
-    },
-    attachTo: document.body,
-  });
+  const wrapper = mount(
+    { template: '<router-view />' },
+    {
+      global: {
+        plugins: [router, store],
+        stubs: { TeleportWithDirection: { template: '<div><slot /></div>' } },
+      },
+      attachTo: document.body,
+    }
+  );
   await flushPromises();
   return {
     wrapper,

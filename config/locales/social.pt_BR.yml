@@ -11,3 +11,87 @@ pt_BR:
         image_big: 'A foto passou do limite de %{max} MB. Envie uma menor.'
         video_big: 'O vídeo passou do limite de %{max} MB. Envie um menor ou mais curto.'
         image_unreadable: 'Não deu para abrir esta foto. Ela pode estar danificada ou ser grande demais.'
+        file_in_use:
+          one: 'Este arquivo está em uma publicação que ainda não saiu. Tire ele de lá antes de excluir.'
+          other: 'Este arquivo está em %{count} publicações que ainda não saíram. Tire ele de lá antes de excluir.'
+    publications:
+      errors:
+        no_network: 'Escolha em qual rede publicar.'
+        empty: 'Escreva um texto ou escolha uma foto ou um vídeo.'
+        too_many_files: 'Escolha no máximo %{count} arquivos.'
+        file_gone: 'Um dos arquivos não está mais na biblioteca. Escolha de novo.'
+        link_invalid: 'O link precisa começar com https:// e estar completo.'
+        link_with_files: 'O link só vai em publicação sem foto e sem vídeo. Coloque o endereço no texto ou tire os arquivos.'
+        instagram_link: 'O Instagram não aceita publicação de link. Deixe só o Facebook ou tire o link.'
+        instagram_file: 'O Instagram precisa de uma foto ou de um vídeo.'
+        instagram_video: 'No Instagram o vídeo precisa ter de 3 segundos a 15 minutos.'
+        facebook_video: 'No Facebook vai um vídeo por publicação, sem fotos junto. Deixe só o Instagram ou mude os arquivos.'
+        caption_long: 'O texto passou do limite do %{network}, que é de %{count} letras.'
+        hashtags: 'O Instagram aceita no máximo %{count} hashtags.'
+        mentions: 'O Instagram aceita no máximo %{count} menções com @.'
+        time_missing: 'Escolha o dia e a hora.'
+        time_past: 'Este horário já passou. Escolha outro.'
+        time_far: 'Escolha uma data de até um ano à frente.'
+        already_sent: 'Esta publicação já está saindo ou já saiu, então não dá mais para mudar.'
+      email:
+        subject: 'Uma publicação não saiu nas redes sociais'
+        title: 'Esta publicação não saiu em todas as redes:'
+        link: 'Ver a publicação'
+      failures:
+        disconnected:
+          title: 'A conexão com a rede caiu.'
+          help: 'Reconecte a conta e tente de novo.'
+        permission:
+          title: 'Falta permissão para publicar.'
+          help: 'Reconecte a conta e aceite todas as permissões.'
+        blocked:
+          title: 'A Meta bloqueou as publicações desta conta por enquanto.'
+          help: 'Abra o aplicativo da rede para ver o aviso. Depois tente de novo.'
+        busy:
+          title: 'A Meta pediu para esperar.'
+          help: 'Foram muitas ações em pouco tempo. Tente de novo daqui a uma hora.'
+        daily_limit:
+          title: 'A conta chegou ao limite de publicações do dia.'
+          help: 'Tente de novo amanhã.'
+        mention:
+          title: 'Um dos @ do texto não foi aceito.'
+          help: 'Confira se o nome está certo e se a conta é pública, e tente de novo.'
+        caption:
+          title: 'A rede não aceitou o texto.'
+          help: 'Deixe o texto mais curto e tente de novo.'
+        photo_refused:
+          title: 'A rede não aceitou a foto.'
+          help: 'Troque a foto ou mude o formato para quadrado e tente de novo.'
+        video_refused:
+          title: 'A rede não aceitou o vídeo.'
+          help: 'Use um vídeo MP4 gravado no celular ou exportado para redes sociais e tente de novo.'
+        media_fetch:
+          title: 'A rede não conseguiu baixar o arquivo.'
+          help: 'Tente de novo. Se continuar, envie o arquivo outra vez na biblioteca.'
+        duplicate:
+          title: 'O Facebook disse que este texto acabou de ser publicado.'
+          help: 'Confira a Página. Se quiser repetir, mude um pouco o texto.'
+        slow:
+          title: 'A rede demorou demais para preparar o arquivo.'
+          help: 'Tente de novo. Se for um vídeo grande, envie um menor.'
+        file_missing:
+          title: 'O arquivo não foi encontrado.'
+          help: 'Escolha outro arquivo e tente de novo.'
+        late:
+          title: 'O horário passou enquanto o sistema estava parado.'
+          help: 'Publique agora ou escolha outro horário.'
+        module_off:
+          title: 'Esta rede está desligada na sua conta.'
+          help: 'Fale com quem administra o sistema.'
+        no_network:
+          title: 'A rede desta publicação foi desconectada.'
+          help: 'Escolha outra rede e tente de novo.'
+        temporary:
+          title: 'A Meta estava com problemas.'
+          help: 'Já tentamos algumas vezes. Tente de novo mais tarde.'
+        unconfirmed:
+          title: 'A rede não respondeu e não sabemos se saiu.'
+          help: 'Confira na rede antes de publicar de novo, para não sair duas vezes.'
+        unknown:
+          title: 'A rede não aceitou a publicação.'
+          help: 'Confira o texto e os arquivos e tente de novo.'

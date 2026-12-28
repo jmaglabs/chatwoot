@@ -115,6 +115,25 @@ RSpec.describe 'Social library API', type: :request do
     end
   end
 
+  describe 'in a post' do
+    let(:file) { create(:social_media_file, account: account) }
+    let!(:publication) { create(:social_publication, account: account, media: [file], status: 'scheduled', scheduled_at: 1.day.from_now) }
+
+    it 'is not deleted before the post goes out, and says where it is' do
+      call(:delete, "#{path}/#{file.id}")
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(body['error']).to eq(I18n.t('social.library.errors.file_in_use', count: 1))
+
+      call(:get, "#{path}/#{file.id}/uses")
+      expect(body['payload'].sole).to include('id' => publication.id, 'status' => 'scheduled', 'networks' => [])
+
+      publication.published!
+      call(:delete, "#{path}/#{file.id}")
+      expect(response).to have_http_status(:no_content)
+      expect(publication.reload.files).to be_empty
+    end
+  end
+
   describe 'who may' do
     let(:agent) { create(:user, account: account, role: :agent) }
 
