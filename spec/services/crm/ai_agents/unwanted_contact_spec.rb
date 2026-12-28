@@ -115,7 +115,7 @@ RSpec.describe Crm::AiAgents::UnwantedContact do
 
   it 'keeps the automatic messages of the inbox and the running follow-ups away from the contact' do
     flow = create(:crm_followup_flow, :active, account: account, steps: [{ 'id' => 'a', 'type' => 'send_message', 'content' => 'Ainda aí?' }])
-    run = create(:crm_followup_run, flow: flow, conversation: conversation, cursor: { 'step_id' => flow.tree.first_step_id })
+    run = create(:crm_followup_run, flow: flow, conversation: conversation, cursor: { 'step_id' => flow.graph.first_step_id })
     travel 1.second
     suspects('possible_spam')
     respond(contact_says('Promoção imperdível'))
