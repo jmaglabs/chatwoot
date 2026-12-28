@@ -3,6 +3,8 @@
 class Social::Publishing::MediaUrl
   EXPIRES_IN = 1.day
   CUTS = { 'square' => [1080, 1080], 'portrait' => [1080, 1350] }.freeze
+  # The screen of a phone, where the stories go.
+  STORY = [1080, 1920].freeze
   TALL = [1080, 1350].freeze
   WIDE = [1080, 566].freeze
   RATIOS = (0.8..1.91)
@@ -22,6 +24,9 @@ class Social::Publishing::MediaUrl
   private
 
   def photo
+    return variant(resize_and_pad: [*STORY, { extend: :black }]) if image_format == 'whole'
+    return variant(resize_to_fill: STORY) if image_format == 'fill'
+
     cut ? variant(resize_to_fill: cut) : variant(resize_to_limit: [side, side])
   end
 

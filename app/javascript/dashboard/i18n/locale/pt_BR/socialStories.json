@@ -1,0 +1,125 @@
+{
+  "SOCIAL_STORIES": {
+    "TITLE": "Stories",
+    "DESCRIPTION": "Publique um story agora, agende para depois ou deixe sair sozinho nos dias e horários que você escolher.",
+    "NEW": "Novo story",
+    "NEW_RULE": "Novo story automático",
+    "LOAD_ERROR": "Não foi possível carregar os stories. Tente de novo.",
+    "VIEW": {
+      "LABEL": "Quais stories mostrar",
+      "AUTOMATIC": "Automáticos",
+      "SCHEDULED": "Agendados",
+      "DRAFT": "Rascunhos",
+      "FAILED": "Com falha",
+      "PUBLISHED": "Publicados"
+    },
+    "EMPTY": {
+      "SCHEDULED": "Nenhum story agendado.",
+      "DRAFT": "Nenhum rascunho de story.",
+      "FAILED": "Nenhum story com falha.",
+      "PUBLISHED": "Nenhum story publicado por aqui ainda."
+    },
+    "STATUS": {
+      "SCHEDULED": "Agendado",
+      "PUBLISHED": "Publicado"
+    },
+    "STORY": "Story",
+    "ON_ITS_WAY": "Publicando o story. Isso pode levar alguns minutos.",
+    "PUBLISHED": "Story no ar.",
+    "FAILED": "Um story falhou. Veja o motivo em Com falha.",
+    "MENTIONS_OF": "Marca {names}",
+    "NETWORKS": "Onde publicar",
+    "FORMAT": {
+      "LABEL": "Como a foto aparece",
+      "WHOLE": "Foto inteira",
+      "WHOLE_HINT": "Nada é cortado. O que sobrar da tela fica preto.",
+      "FILL": "Tela cheia",
+      "FILL_HINT": "A foto ocupa a tela toda e perde as bordas que não couberem."
+    },
+    "MENTIONS": {
+      "LABEL": "Marcar perfis do Instagram",
+      "PLACEHOLDER": "{'@'}perfil, {'@'}outroperfil",
+      "HINT": "Opcional. Só o Instagram marca, e a marcação não aparece escrita no story."
+    },
+    "PREVIEW": {
+      "TITLE": "Prévia",
+      "EMPTY": "Escolha uma foto ou um vídeo para ver a prévia.",
+      "COLLECTION": "A cada horário sai um arquivo de {name}.",
+      "HINT": "A prévia é aproximada: cada rede pode mostrar um pouco diferente."
+    },
+    "LEAVE_HINT": "O que você mudou nesta página será perdido.",
+    "COMPOSE": {
+      "TITLE": "Novo story",
+      "EDIT_TITLE": "Editar story",
+      "DESCRIPTION": "Uma foto ou um vídeo de 3 a 60 segundos, que fica no ar por 24 horas.",
+      "LOAD_ERROR": "Não foi possível abrir o story. Tente de novo.",
+      "ALREADY_SENT": "Este story já foi enviado e não pode mais ser editado.",
+      "PUBLISH_TITLE": "Publicar este story agora?",
+      "DRAFT_SAVED": "Rascunho salvo.",
+      "SCHEDULED": "Story agendado."
+    },
+    "RULES": {
+      "LOAD_ERROR": "Não foi possível carregar os stories automáticos. Tente de novo.",
+      "EMPTY": {
+        "TITLE": "Nenhum story automático ainda",
+        "HINT": "Escolha uma coleção da biblioteca, os dias e os horários. Em cada horário sai um arquivo diferente, sem repetir enquanto houver novidade.",
+        "SEARCH": "Nenhum story automático nesta rede."
+      },
+      "EVERY_DAY": "Todos os dias",
+      "FROM_COLLECTION": "{name}: {count} arquivo | {name}: {count} arquivos",
+      "NO_SOURCE": "Sem arquivo. Edite e escolha o que publicar.",
+      "NO_NETWORK": "Sem rede. Edite e escolha onde publicar.",
+      "NEXT": "Próximo: {time}",
+      "OFF": "Desligado",
+      "TURN": "Ligar ou desligar {name}",
+      "TURNED_ON": "Ligado. O próximo sai em {time}.",
+      "TURNED_OFF": "Desligado. Nada mais sai até você ligar de novo.",
+      "ERROR": "Não foi possível salvar. Tente de novo.",
+      "HISTORY": "Histórico",
+      "EDIT": "Editar",
+      "DELETE": "Excluir",
+      "DELETE_TITLE": "Excluir {name}?",
+      "DELETE_HINT": "Ele para de publicar. Os stories que já saíram e os arquivos da biblioteca continuam.",
+      "DELETED": "Story automático excluído."
+    },
+    "HISTORY": {
+      "TITLE": "Histórico de {name}",
+      "EMPTY": "Nenhum horário passou ainda.",
+      "ERROR": "Não foi possível carregar o histórico. Tente de novo.",
+      "SEE": "Ver story",
+      "CLOSE": "Fechar",
+      "NOTHING_SENT": "Não saiu",
+      "DELETED": "Este story foi excluído da lista."
+    },
+    "RULE_FORM": {
+      "TITLE": "Novo story automático",
+      "EDIT_TITLE": "Editar story automático",
+      "DESCRIPTION": "Escolha o que publicar, em que dias e a que horas. O resto acontece sozinho.",
+      "LOAD_ERROR": "Não foi possível abrir este story automático. Tente de novo.",
+      "NOT_FOUND": "Este story automático não existe mais.",
+      "NAME": "Nome",
+      "NAME_PLACEHOLDER": "Ex.: Bom dia",
+      "SOURCE": {
+        "LABEL": "O que publicar",
+        "COLLECTION": "Um arquivo de uma coleção",
+        "COLLECTION_HINT": "Cada horário usa um arquivo diferente. Quando todos já saíram, volta ao mais antigo.",
+        "FILE": "Sempre o mesmo arquivo",
+        "FILE_HINT": "A mesma foto ou o mesmo vídeo em todos os horários."
+      },
+      "COLLECTION": "Coleção",
+      "CHOOSE_COLLECTION": "Escolha uma coleção",
+      "COLLECTION_OPTION": "{name} ({count})",
+      "NO_COLLECTIONS": "Você ainda não tem coleções. Crie uma na Biblioteca e coloque nela as fotos e os vídeos dos stories.",
+      "OPEN_LIBRARY": "Abrir a Biblioteca",
+      "DAYS": "Dias da semana",
+      "TIMES": "Horários",
+      "TIME": "Horário {position}",
+      "ADD_TIME": "Adicionar horário",
+      "REMOVE_TIME": "Tirar o horário {position}",
+      "ACTIVE": "Ligado",
+      "ACTIVE_HINT": "Desligado, ele fica salvo e não publica nada.",
+      "SAVE": "Salvar",
+      "SAVED": "Story automático salvo."
+    }
+  }
+}

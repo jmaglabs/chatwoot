@@ -16,6 +16,8 @@ import NetworkName from './NetworkName.vue';
 import StatusLabel from './StatusLabel.vue';
 import { formatTime } from '../calendar';
 import { SOCIAL_ROUTES } from '../social.routes';
+import { mentionsText } from '../stories/mentions';
+import { isStory, linkOf } from '../stories/story';
 
 const props = defineProps({
   timezone: { type: String, required: true },
@@ -59,6 +61,21 @@ const time = computed(
     )
 );
 
+const text = computed(() => {
+  const { caption, mentions, story_rule: rule } = publication.value;
+  if (!isStory(publication.value))
+    return caption || t('SOCIAL_MEDIA.POSTS.NO_CAPTION');
+  return [
+    rule?.name || t('SOCIAL_STORIES.STORY'),
+    mentions.length &&
+      t('SOCIAL_STORIES.MENTIONS_OF', { names: mentionsText(mentions) }),
+  ]
+    .filter(Boolean)
+    .join('\n');
+});
+const addressOf = target =>
+  isStory(publication.value) ? linkOf(target) : target.permalink;
+
 const open = chosen => {
   publication.value = chosen;
   dialog.value.open();
@@ -92,9 +109,12 @@ const ask = asked => {
 const edit = () => {
   dialog.value.close();
   router.push(
-    accountScopedRoute(SOCIAL_ROUTES.EDIT_POST, {
-      publicationId: publication.value.id,
-    })
+    accountScopedRoute(
+      isStory(publication.value)
+        ? SOCIAL_ROUTES.EDIT_STORY
+        : SOCIAL_ROUTES.EDIT_POST,
+      { publicationId: publication.value.id }
+    )
   );
 };
 const publish = () =>
@@ -154,7 +174,11 @@ defineExpose({ open });
       data-testid="publication-details"
     >
       <div class="flex items-center gap-3 text-sm text-n-slate-11">
-        <StatusLabel :status="publication.status" class="shrink-0" />
+        <StatusLabel
+          :status="publication.status"
+          :kind="publication.kind"
+          class="shrink-0"
+        />
         <span v-if="time" class="min-w-0">{{ time }}</span>
         <Button
           type="button"
@@ -179,7 +203,7 @@ defineExpose({ open });
       <p
         class="mb-0 overflow-y-auto text-sm break-words whitespace-pre-line text-n-slate-12 max-h-60 shrink-0"
       >
-        {{ publication.caption || t('SOCIAL_MEDIA.POSTS.NO_CAPTION') }}
+        {{ text }}
       </p>
       <a
         v-if="publication.link"
@@ -210,16 +234,21 @@ defineExpose({ open });
             <StatusLabel
               v-if="target.status !== 'waiting'"
               :status="target.status"
+              :kind="publication.kind"
             />
             <a
-              v-if="target.permalink"
-              :href="target.permalink"
+              v-if="addressOf(target)"
+              :href="addressOf(target)"
               target="_blank"
               rel="noopener noreferrer"
               class="inline-flex items-center gap-1 text-n-blue-11"
             >
               <span class="i-lucide-external-link size-3.5 shrink-0" />
-              {{ t('SOCIAL_MEDIA.PUBLICATION.SEE') }}
+              {{
+                isStory(publication)
+                  ? t('SOCIAL_STORIES.HISTORY.SEE')
+                  : t('SOCIAL_MEDIA.PUBLICATION.SEE')
+              }}
             </a>
           </div>
           <template v-if="target.error">

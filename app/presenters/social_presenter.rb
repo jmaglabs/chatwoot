@@ -3,8 +3,8 @@ class SocialPresenter
   include Rails.application.routes.url_helpers
 
   THUMBNAIL = 480
-  PUBLICATION = [:created_by, { files: [:created_by, :collection_items, { file_attachment: { blob: :variant_records } }],
-                                targets: { inbox: { channel: {}, account: :facebook_pages } } }].freeze
+  PUBLICATION = [:created_by, :story_rule, { files: [:created_by, :collection_items, { file_attachment: { blob: :variant_records } }],
+                                             targets: { inbox: { channel: {}, account: :facebook_pages } } }].freeze
 
   def self.post(post)
     InstagramCommentPresenter.post_payload(post).merge(network: network(post.inbox))
@@ -31,7 +31,7 @@ class SocialPresenter
   # A publication, in the list of where a file was used.
   def self.use(publication)
     {
-      **publication.slice(:id, :caption, :status).symbolize_keys,
+      **publication.slice(:id, :kind, :caption, :status).symbolize_keys,
       scheduled_at: publication.scheduled_at&.to_i,
       published_at: publication.targets.filter_map(&:published_at).min&.to_i,
       networks: publication.targets.map { |target| network(target.inbox) }.uniq
@@ -48,9 +48,9 @@ class SocialPresenter
 
   def publication(publication)
     {
-      **publication.slice(:id, :caption, :link, :image_format, :status).symbolize_keys,
+      **publication.slice(:id, :kind, :caption, :link, :image_format, :mentions, :status).symbolize_keys,
       scheduled_at: publication.scheduled_at&.to_i, updated_at: publication.updated_at.to_i, created_by: publication.created_by&.available_name,
-      editable: publication.editable?,
+      editable: publication.editable?, story_rule: publication.story_rule&.slice(:id, :name),
       files: publication.files.map { |file| file(file) },
       targets: publication.targets.map { |target| target(target) }
     }

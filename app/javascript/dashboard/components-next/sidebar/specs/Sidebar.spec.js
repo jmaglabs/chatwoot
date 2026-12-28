@@ -48,6 +48,7 @@ const ROUTES = {
   twilio_dialer: EVERYONE,
   call_log: EVERYONE,
   social_posts: ADMIN,
+  social_stories: ADMIN,
   social_library: ADMIN,
   instagram_comments: EVERYONE,
   instagram_comment_automations: ADMIN,
@@ -96,6 +97,7 @@ const FLAGS = {
   webmail_dashboard: 'webmail',
   twilio_dialer: 'channel_twilio',
   social_posts: ['channel_instagram', 'channel_facebook'],
+  social_stories: ['channel_instagram', 'channel_facebook'],
   social_library: ['channel_instagram', 'channel_facebook'],
   instagram_comments: ['channel_instagram', 'channel_facebook'],
   instagram_comment_automations: ['channel_instagram', 'channel_facebook'],
@@ -607,6 +609,7 @@ describe('Sidebar sections', () => {
       ]);
       expect(itemsOf(wrapper, 'social')).toEqual([
         'Social Posts',
+        'Social Stories',
         'Instagram Comments',
         'Comment Automations',
         'Social Library',

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_03_100030) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_03_100040) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -3613,10 +3613,53 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100030) do
     t.datetime "scheduled_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "kind", limit: 5, default: "post", null: false
+    t.string "mentions", default: [], null: false, array: true
+    t.bigint "story_rule_id"
     t.index ["account_id", "request_id"], name: "index_social_publications_on_account_id_and_request_id", unique: true
     t.index ["account_id", "status", "scheduled_at"], name: "idx_on_account_id_status_scheduled_at_06bcf662ee"
     t.index ["created_by_id"], name: "index_social_publications_on_created_by_id"
     t.index ["scheduled_at"], name: "index_social_publications_due", where: "((status)::text = 'scheduled'::text)"
+    t.index ["story_rule_id"], name: "index_social_publications_on_story_rule_id"
+  end
+
+  create_table "social_story_rule_inboxes", force: :cascade do |t|
+    t.bigint "rule_id", null: false
+    t.bigint "inbox_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["inbox_id"], name: "index_social_story_rule_inboxes_on_inbox_id"
+    t.index ["rule_id", "inbox_id"], name: "index_social_story_rule_inboxes_on_rule_id_and_inbox_id", unique: true
+  end
+
+  create_table "social_story_rules", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "created_by_id"
+    t.string "name", null: false
+    t.boolean "active", default: true, null: false
+    t.bigint "file_id"
+    t.bigint "collection_id"
+    t.string "image_format", limit: 10, default: "whole", null: false
+    t.string "mentions", default: [], null: false, array: true
+    t.integer "weekdays", default: [], null: false, array: true
+    t.string "times", default: [], null: false, array: true
+    t.datetime "checked_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_social_story_rules_on_account_id"
+    t.index ["collection_id"], name: "index_social_story_rules_on_collection_id"
+    t.index ["created_by_id"], name: "index_social_story_rules_on_created_by_id"
+    t.index ["file_id"], name: "index_social_story_rules_on_file_id"
+  end
+
+  create_table "social_story_slots", force: :cascade do |t|
+    t.bigint "rule_id", null: false
+    t.bigint "publication_id"
+    t.datetime "runs_at", null: false
+    t.string "error_kind", limit: 30
+    t.text "error_detail"
+    t.datetime "created_at", null: false
+    t.index ["publication_id"], name: "index_social_story_slots_on_publication_id"
+    t.index ["rule_id", "runs_at"], name: "index_social_story_slots_on_rule_id_and_runs_at", unique: true
   end
 
   create_table "support_case_events", force: :cascade do |t|
@@ -4291,7 +4334,16 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100030) do
   add_foreign_key "social_publication_targets", "inboxes", on_delete: :cascade
   add_foreign_key "social_publication_targets", "social_publications", column: "publication_id", on_delete: :cascade
   add_foreign_key "social_publications", "accounts", on_delete: :cascade
+  add_foreign_key "social_publications", "social_story_rules", column: "story_rule_id", on_delete: :nullify
   add_foreign_key "social_publications", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "social_story_rule_inboxes", "inboxes", on_delete: :cascade
+  add_foreign_key "social_story_rule_inboxes", "social_story_rules", column: "rule_id", on_delete: :cascade
+  add_foreign_key "social_story_rules", "accounts", on_delete: :cascade
+  add_foreign_key "social_story_rules", "social_media_collections", column: "collection_id", on_delete: :nullify
+  add_foreign_key "social_story_rules", "social_media_files", column: "file_id", on_delete: :nullify
+  add_foreign_key "social_story_rules", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "social_story_slots", "social_publications", column: "publication_id", on_delete: :nullify
+  add_foreign_key "social_story_slots", "social_story_rules", column: "rule_id", on_delete: :cascade
   add_foreign_key "support_case_events", "messages", on_delete: :nullify
   add_foreign_key "support_case_events", "support_cases", on_delete: :cascade
   add_foreign_key "support_case_events", "users", on_delete: :nullify

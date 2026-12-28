@@ -24,8 +24,9 @@ class Api::V1::Accounts::Social::CollectionsController < Api::V1::Accounts::Base
   end
 
   def destroy
-    @collection.destroy!
-    head :no_content
+    return head :no_content if @collection.destroy
+
+    render json: { error: @collection.errors.map(&:message).join(' ') }, status: :unprocessable_entity
   end
 
   private

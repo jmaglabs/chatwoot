@@ -17,6 +17,7 @@ class SocialMediaFile < ApplicationRecord
                    length: { maximum: NAME_MAX, message: ->(*) { I18n.t('social.library.errors.name_too_long', max: NAME_MAX) } }
   validates :kind, inclusion: { in: KINDS }
 
+  before_destroy :keep_for_story_rules, prepend: true, unless: :destroyed_by_association
   before_destroy :keep_for_pending_publications, prepend: true, unless: :destroyed_by_association
 
   scope :recent_first, -> { order(created_at: :desc, id: :desc) }
@@ -36,6 +37,14 @@ class SocialMediaFile < ApplicationRecord
     return if count.zero?
 
     errors.add(:base, I18n.t('social.library.errors.file_in_use', count: count))
+    throw :abort
+  end
+
+  def keep_for_story_rules
+    count = SocialStoryRule.active.where(file_id: id).count
+    return if count.zero?
+
+    errors.add(:base, I18n.t('social.library.errors.file_in_rule', count: count))
     throw :abort
   end
 end

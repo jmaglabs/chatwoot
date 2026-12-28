@@ -155,6 +155,12 @@ class Social::Publishing::Runner
   end
 
   def network
-    @network ||= (target.instagram? ? Social::Publishing::Instagram : Social::Publishing::Facebook).new(target, self)
+    @network ||= network_class.new(target, self)
+  end
+
+  def network_class
+    return target.instagram? ? Social::Publishing::InstagramStory : Social::Publishing::FacebookStory if target.publication.story?
+
+    target.instagram? ? Social::Publishing::Instagram : Social::Publishing::Facebook
   end
 end

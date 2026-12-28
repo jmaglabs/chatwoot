@@ -107,16 +107,16 @@
         "ACTION": "Reconnect"
       },
       "MEDIA": {
-        "LABEL": "Photos and videos",
+        "LABEL": "Photo or video | Photos and videos",
         "FROM_LIBRARY": "Choose from the library",
         "FROM_DEVICE": "Upload from the device",
-        "HINT": "Up to {max} files, in the order they will appear. On Facebook, a video goes alone.",
-        "TOO_MANY": "Up to {max} files fit. The others stayed in the library.",
+        "HINT": "One photo or one video. | Up to {max} files, in the order they will appear. On Facebook, a video goes alone.",
+        "TOO_MANY": "Only one file fits. The others stayed in the library. | Up to {max} files fit. The others stayed in the library.",
         "EARLIER": "Move {name} earlier",
         "LATER": "Move {name} later",
         "REMOVE": "Remove {name} from the post",
         "LIBRARY_TITLE": "Choose from the library",
-        "LIBRARY_HINT": "Click the files in the order they will appear. Up to {max}.",
+        "LIBRARY_HINT": "Click the file you want to use. | Click the files in the order they will appear. Up to {max}.",
         "USE": "Use ({count})"
       },
       "FORMAT": {

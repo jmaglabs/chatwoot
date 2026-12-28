@@ -4,15 +4,11 @@ import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import SocialConnectionsAPI from 'dashboard/api/socialConnections';
 import SocialPublicationsAPI from 'dashboard/api/socialPublications';
 import { errorText } from '../instagramComments/errors';
-import { clockIn } from './calendar';
+import { clockIn, nextHourIn } from './calendar';
 
-const HOUR = 3600;
 const CAPTION_LIMITS = { instagram: 2200, facebook: 63206 };
 
 const now = () => Date.now() / 1000;
-// The next full hour that is at least half an hour away.
-const nextHour = timezone =>
-  `${clockIn(now() + 1.5 * HOUR, timezone).slice(0, 13)}:00`;
 
 const emptyForm = () => ({
   inboxIds: [],
@@ -85,7 +81,7 @@ export function usePostForm() {
       isScheduled: isAhead,
       scheduledAt: isAhead
         ? clockIn(time, timezone.value)
-        : nextHour(timezone.value),
+        : nextHourIn(timezone.value),
     };
   };
 
@@ -115,7 +111,7 @@ export function usePostForm() {
           inboxIds: connections.value
             .filter(({ can_publish: canPublish }) => canPublish !== false)
             .map(({ id: inboxId }) => inboxId),
-          scheduledAt: nextHour(timezone.value),
+          scheduledAt: nextHourIn(timezone.value),
         };
       saved.value = snapshot.value;
     } catch (error) {

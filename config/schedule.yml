@@ -270,3 +270,10 @@ social_publish_due_job:
   cron: '* * * * *'
   class: 'Social::PublishDueJob'
   queue: scheduled_jobs
+
+# executed every minute
+# sends the automatic stories of Instagram and Facebook whose time came (Redes sociais)
+social_run_story_rules_job:
+  cron: '* * * * *'
+  class: 'Social::RunStoryRulesJob'
+  queue: scheduled_jobs

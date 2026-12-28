@@ -97,6 +97,7 @@ const buildRouter = () =>
         ],
         ['macros_wrapper', 'macros', { ...everyone, featureFlag: 'macros' }],
         ['social_posts', 'posts', adminOnly],
+        ['social_stories', 'stories', adminOnly],
         ['social_library', 'library', adminOnly],
         ['instagram_comments', 'comments', everyone],
         ['instagram_comment_automations', 'automations', adminOnly],
@@ -403,6 +404,7 @@ describe('NavHub', () => {
     };
     const comments = [ITEMS.INSTAGRAM_COMMENTS.TITLE, 'comments'];
     const posts = [ITEMS.SOCIAL_POSTS.TITLE, 'posts'];
+    const stories = [ITEMS.SOCIAL_STORIES.TITLE, 'stories'];
     const library = [ITEMS.SOCIAL_LIBRARY.TITLE, 'library'];
     const automations = [ITEMS.COMMENT_AUTOMATIONS.TITLE, 'automations'];
 
@@ -410,10 +412,11 @@ describe('NavHub', () => {
       ['Instagram and a Facebook Page', [instagram, facebookPage]],
       ['only a Facebook Page', [facebookPage]],
     ])(
-      'has the posts, the comments, their automations and the library with %s, and nothing of Messenger',
+      'has the posts, the stories, the comments, their automations and the library with %s, and nothing of Messenger',
       async (_, accountInboxes) => {
         expect(await cardsOf({ accountInboxes })).toEqual([
           posts,
+          stories,
           comments,
           automations,
           library,

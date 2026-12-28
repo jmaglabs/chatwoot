@@ -39,6 +39,12 @@ RSpec.describe Social::Publishing::MediaUrl do
     expect(picture.first).to eq([1080, 566])
   end
 
+  it 'fits a story to the screen, whole or filling it' do
+    shape(400, 400)
+    expect(picture('whole').first).to eq([1080, 1920])
+    expect(picture('fill', instagram: false).first).to eq([1080, 1920])
+  end
+
   it 'says when the file is not there any more' do
     file.file.blob.service.delete(file.file.blob.key)
     expect { picture }.to raise_error(Social::Publishing::Failure) { |error| expect(error.kind).to eq('file_missing') }
