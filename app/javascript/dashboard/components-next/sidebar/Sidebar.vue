@@ -676,18 +676,6 @@ const sectionEntries = computed(() => ({
         activeOn: [CALL_LOG_ROUTE, CALL_CONVERSATION_ROUTE],
       },
     ]),
-    ...onlyIf(canOpenInstagramComments.value, [
-      {
-        name: 'Instagram Comments',
-        label: t('INSTAGRAM_COMMENTS.SIDEBAR'),
-        icon: 'i-lucide-message-circle-heart',
-        to: accountScopedRoute(INSTAGRAM_COMMENTS_ROUTE),
-        activeOn: [
-          INSTAGRAM_COMMENTS_ROUTE,
-          ...Object.values(AUTOMATION_ROUTES),
-        ],
-      },
-    ]),
     {
       // One entry: the mailbox switches between email accounts itself.
       name: 'Webmail',
@@ -700,6 +688,24 @@ const sectionEntries = computed(() => ({
       },
     },
   ],
+  // Apart from the service (user's request, 28/12). Direct and Messenger chats
+  // are conversations and stay there.
+  social: onlyIf(canOpenInstagramComments.value, [
+    {
+      name: 'Instagram Comments',
+      label: t('INSTAGRAM_COMMENTS.SIDEBAR'),
+      icon: 'i-lucide-message-circle-heart',
+      to: accountScopedRoute(INSTAGRAM_COMMENTS_ROUTE),
+      activeOn: [INSTAGRAM_COMMENTS_ROUTE],
+    },
+    {
+      name: 'Comment Automations',
+      label: t('INSTAGRAM_COMMENTS.AUTOMATIONS.OPEN'),
+      icon: 'i-lucide-zap',
+      to: accountScopedRoute(AUTOMATION_ROUTES.LIST),
+      activeOn: Object.values(AUTOMATION_ROUTES),
+    },
+  ]),
   crm: [
     ...onlyIf(isAdminOrAgent.value, [
       {
@@ -1130,6 +1136,7 @@ const sectionEntries = computed(() => ({
 
 const SECTION_HUBS = {
   service: 'service',
+  social: 'social',
   crm: 'crm',
   marketing: 'marketing',
   ai: 'ai',
@@ -1137,6 +1144,7 @@ const SECTION_HUBS = {
 };
 const SECTION_ORDER = [
   'service',
+  'social',
   'crm',
   'marketing',
   'ai',
@@ -1181,6 +1189,8 @@ const hasOpenCard = hub =>
       item.hub === hub &&
       item.route &&
       !item.agentsWhenShared &&
+      !item.forEachFacebookPage &&
+      (!item.needsInstagramComments || canOpenInstagramComments.value) &&
       router.hasRoute(item.route) &&
       isAllowed(accountScopedRoute(item.route, item.params))
   );
