@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_03_100001) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_03_100002) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2938,6 +2938,45 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100001) do
     t.index ["portal_id"], name: "index_inboxes_on_portal_id"
   end
 
+  create_table "instagram_comment_automation_runs", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "automation_id", null: false
+    t.bigint "instagram_comment_id", null: false
+    t.bigint "conversation_id"
+    t.string "person_external_id", null: false
+    t.datetime "direct_sent_at"
+    t.datetime "public_replied_at"
+    t.datetime "finished_at"
+    t.string "error_code", limit: 60
+    t.integer "attempts", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_instagram_comment_automation_runs_on_account_id"
+    t.index ["automation_id", "created_at"], name: "index_instagram_automation_runs_on_created_at"
+    t.index ["automation_id", "person_external_id"], name: "index_instagram_automation_runs_on_person"
+    t.index ["conversation_id"], name: "index_instagram_comment_automation_runs_on_conversation_id"
+    t.index ["instagram_comment_id"], name: "idx_on_instagram_comment_id_4724093f01", unique: true
+  end
+
+  create_table "instagram_comment_automations", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.string "name", limit: 100, null: false
+    t.datetime "enabled_at"
+    t.boolean "all_posts", default: false, null: false
+    t.bigint "post_ids", default: [], null: false, array: true
+    t.string "match_type", limit: 20, null: false
+    t.string "keywords", default: [], null: false, array: true
+    t.boolean "once_per_post", default: false, null: false
+    t.text "public_replies", default: [], null: false, array: true
+    t.text "direct_text"
+    t.jsonb "direct_buttons", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_instagram_comment_automations_on_account_id"
+    t.index ["inbox_id"], name: "index_instagram_comment_automations_on_inbox_id"
+  end
+
   create_table "instagram_comments", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "inbox_id", null: false
@@ -4103,6 +4142,12 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100001) do
   add_foreign_key "data_exports", "users", column: "initiated_by_id", on_delete: :nullify
   add_foreign_key "inbound_webhook_jobs", "inbound_webhook_deliveries", on_delete: :cascade
   add_foreign_key "inboxes", "portals"
+  add_foreign_key "instagram_comment_automation_runs", "accounts", on_delete: :cascade
+  add_foreign_key "instagram_comment_automation_runs", "conversations", on_delete: :nullify
+  add_foreign_key "instagram_comment_automation_runs", "instagram_comment_automations", column: "automation_id", on_delete: :cascade
+  add_foreign_key "instagram_comment_automation_runs", "instagram_comments", on_delete: :cascade
+  add_foreign_key "instagram_comment_automations", "accounts", on_delete: :cascade
+  add_foreign_key "instagram_comment_automations", "inboxes", on_delete: :cascade
   add_foreign_key "instagram_comments", "accounts", on_delete: :cascade
   add_foreign_key "instagram_comments", "conversations", on_delete: :nullify
   add_foreign_key "instagram_comments", "inboxes", on_delete: :cascade

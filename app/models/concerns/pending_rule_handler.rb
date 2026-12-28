@@ -19,10 +19,13 @@ module PendingRuleHandler
     update!(status: :pending, assignee: nil)
   end
 
-  # Brought snoozed from another system (additional_attributes 'import') and never
-  # taken here: for the team it is a new conversation when the customer writes.
-  def imported_with_nobody?
-    snoozed? && assignee_id.blank? && additional_attributes&.dig('import').present? && Conversations::PendingRule.applies_to?(self)
+  # Brought snoozed from another system (additional_attributes 'import') or started
+  # by an automation of Instagram comments, and never taken here: for the team it
+  # is a new conversation when the customer writes.
+  def snoozed_with_nobody?
+    return false unless snoozed? && assignee_id.blank? && Conversations::PendingRule.applies_to?(self)
+
+    additional_attributes.to_h.values_at('import', Instagram::Comments::PrivateReplyService::STARTED_BY).any?(&:present?)
   end
 
   # Who opens a pending conversation takes it, also when the system had chosen

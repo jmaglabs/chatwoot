@@ -10,9 +10,12 @@ class Crm::Chatbots::Choices
     'Channel::Whatsapp' => { options: 10, title: 24, text: 1024 },
     'Channel::WebWidget' => { options: 10, title: 24, text: 4000 },
     'Channel::Telegram' => { options: 10, title: 24, text: 4000 },
+    'Channel::Instagram' => { options: 10, title: 20, text: 4000 },
     'Channel::FacebookPage' => { options: 10, title: 20, text: 640 },
     'Channel::Line' => { options: 4, title: 20, text: 160 }
   }.freeze
+  # Instagram only shows the buttons in the app: on a computer the customer reads the numbers.
+  BUTTONS_AND_NUMBERS = %w[Channel::Instagram].freeze
   NATIVE_WHATSAPP = %w[whatsapp_cloud default].freeze
 
   class << self
@@ -20,6 +23,7 @@ class Crm::Chatbots::Choices
     def present(text, titles, channel)
       return [numbered(text, titles), {}] unless native?(text, titles, limits(channel))
 
+      text = numbered(text, titles) if BUTTONS_AND_NUMBERS.include?(channel.class.name)
       [text, { 'content_type' => 'input_select', 'items' => titles.map { |title| { 'title' => title, 'value' => title } } }]
     end
 

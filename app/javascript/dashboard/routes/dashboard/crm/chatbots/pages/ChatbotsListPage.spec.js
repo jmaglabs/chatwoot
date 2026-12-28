@@ -80,7 +80,7 @@ const confirm = async wrapper => {
 describe('New chatbot', () => {
   it('starts blank by default', async () => {
     const wrapper = await openCreate();
-    expect(wrapper.findAll('[data-test="new-template"]')).toHaveLength(4);
+    expect(wrapper.findAll('[data-test="new-template"]')).toHaveLength(5);
 
     await nameInput(wrapper).setValue('Vendas');
     await confirm(wrapper);

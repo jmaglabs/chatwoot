@@ -12,6 +12,7 @@ class Crm::Chatbots::Runner
   # Starts a chatbot on a conversation. Returns the run, or nil when another
   # one is already there. `message` is the customer message that started it.
   def self.start(chatbot:, conversation:, message:)
+    Crm::Chatbots::InstagramFollow.new(conversation).refresh(chatbot.published_version.flow)
     run = CrmChatbotRun.new(account_id: conversation.account_id, chatbot: chatbot, version: chatbot.published_version,
                             conversation: conversation, last_message_id: message.id)
     CrmChatbotRun.transaction(requires_new: true) do
@@ -33,12 +34,15 @@ class Crm::Chatbots::Runner
 
   # The customer wrote: reads everything that arrived up to this message.
   def reply!(message)
+    refresh_follow
     pass do |engine|
       messages = unread(message)
       next if messages.empty?
 
       @run.last_message_id = messages.last.id
       next pass_on if closing?
+      # Only a mention in a story: it answers nothing.
+      next if messages.all? { |item| Crm::Chatbots.story_trigger(item) == 'story_mention' }
 
       engine.reply(reading(messages))
     end
@@ -55,6 +59,7 @@ class Crm::Chatbots::Runner
 
   # The pause or the time to answer is over. Harmless when it is not.
   def wake!
+    refresh_follow
     pass do |engine|
       next if @run.wake_at.nil? || @run.wake_at > now
       next close if closing?
@@ -82,6 +87,11 @@ class Crm::Chatbots::Runner
 
   def conversation
     @run.conversation
+  end
+
+  # Asks Instagram before the lock, so no other job waits for the answer.
+  def refresh_follow
+    Crm::Chatbots::InstagramFollow.new(conversation).refresh(@run.version.flow)
   end
 
   def now
@@ -125,7 +135,7 @@ class Crm::Chatbots::Runner
   end
 
   def reading(messages)
-    Crm::Chatbots::Engine::Reply.new(texts: messages.filter_map { |message| message.content.presence },
+    Crm::Chatbots::Engine::Reply.new(texts: messages.filter_map { |message| Crm::Chatbots.words_of(message) },
                                      early: early?(messages.last))
   end
 
