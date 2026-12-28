@@ -4,7 +4,7 @@
 #   updater.call_status   # Status Callback (customer leg): ringing, answered, completed, busy...
 #   updater.dial_complete # <Dial action> of an outbound call (DialCallStatus)
 #   updater.conference    # conference events of a received call (agent joined, conference ended)
-#   updater.recording     # recording ready (RecordingSid); the file stays at Twilio
+#   updater.recording     # recording ready (RecordingSid): our copy is made by TwilioVoice::RecordingDownloadJob
 #
 # Callbacks can arrive late, twice or out of order: the first final status wins
 # (TwilioVoiceCall#finish!), later ones only fill missing data.
@@ -56,6 +56,7 @@ class TwilioVoice::StatusUpdate
     return unless @params['RecordingStatus'].to_s == 'completed' && RECORDING_SID.match?(@params['RecordingSid'].to_s)
 
     notify if add_recording!
+    keep_recording(@params['RecordingSid'])
   end
 
   private
@@ -86,6 +87,11 @@ class TwilioVoice::StatusUpdate
       @call.update!(recording_sid: sids.first || @params['RecordingSid'], recording_duration: total,
                     details: @call.details.merge('recording_sids' => sids + [@params['RecordingSid']]))
     end
+  end
+
+  # Also on a repeated callback: the first one may have ended before the copy was queued.
+  def keep_recording(sid)
+    TwilioVoice::RecordingDownloadJob.perform_later(@call.id, sid) if @call.recording_wanted?(sid)
   end
 
   def remember_customer_leg

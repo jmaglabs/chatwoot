@@ -99,6 +99,7 @@ describe('TwilioCallPanel', () => {
           createStore({
             getters: {
               getCurrentAccountId: () => 1,
+              getCurrentRole: () => 'administrator',
               'inboxes/getInboxes': () => [
                 { id: 9, channel_type: 'Channel::TwilioVoice' },
               ],

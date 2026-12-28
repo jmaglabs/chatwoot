@@ -42,6 +42,7 @@ const readableTime = computed(() => messageTime(createdAt.value));
   <CallCaptures
     :call-id="call.id"
     :number="call.number"
+    :created-at="createdAt"
     :source="call.source"
     :recording="call.recording"
     :transcript="call.transcript"

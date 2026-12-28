@@ -315,6 +315,31 @@ RSpec.describe DataExports::PersonJob do
     expect(export.export_file).not_to be_attached
   end
 
+  context 'with recordings of Twilio calls' do
+    include_context 'with Twilio voice encryption'
+
+    it 'takes our copy, and says which part is only at Twilio', :aggregate_failures do
+      inbox = create(:channel_twilio_voice, account: account).inbox
+      copied, partial = [%w[a b], %w[c d]].map do |letters|
+        sids = letters.map { |letter| "RE#{letter * 32}" }
+        create(:twilio_voice_call, inbox: inbox, contact: contact, conversation: conversation, status: 'completed', recording_sid: sids.first,
+                                   details: { 'recording_sids' => sids })
+      end
+      [[copied, 'a'], [copied, 'b'], [partial, 'd']].each do |call, letter|
+        call.recordings.attach(io: StringIO.new("ID3 #{letter}"), filename: "RE#{letter * 32}.mp3", content_type: 'audio/mpeg', identify: false)
+      end
+      paths = [1, 2].map { |part| "anexos/ligacoes/#{copied.display_id}-gravacao-#{part}.mp3" }
+      rows = data['calls'].index_by { |row| row['call_number'] }
+
+      expect(paths.map { |path| entries[path] }).to eq(['ID3 a', 'ID3 b'])
+      expect(rows[copied.display_id]['recording']).to eq(paths)
+      expect(rows[partial.display_id]['recording']).to eq("anexos/ligacoes/#{partial.display_id}-gravacao-2.mp3")
+      expect(data['not_included'].select { |row| row['kind'] == 'call_recording' }.pluck('call_number', 'reason'))
+        .to eq([[partial.display_id, 'at_provider']])
+      expect(summary.downcase).not_to include('translation missing')
+    end
+  end
+
   it 'takes the audio and the transcript of WhatsApp calls, and says what is missing', :aggregate_failures do
     calls = %w[ready failed].map do |status|
       WhatsappVoiceCall.create!(account: account, inbox: conversation.inbox, contact: contact, conversation: conversation, agent: admin,

@@ -10,6 +10,9 @@ vi.mock('dashboard/composables', () => ({ useTrack: vi.fn() }));
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => ref(() => ({})),
 }));
+vi.mock('dashboard/composables/useAdmin', () => ({
+  useAdmin: () => ({ isAdmin: ref(false) }),
+}));
 vi.mock('dashboard/composables/usePolicy', () => ({
   usePolicy: () => ({ can: () => true }),
 }));

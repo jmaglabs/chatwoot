@@ -140,7 +140,7 @@
         },
         "RECORDING": {
           "LABEL": "Record calls",
-          "HELP": "Records answered calls at Twilio (Twilio charges per recorded minute). Tell the customer the call is recorded."
+          "HELP": "Records answered calls at Twilio (Twilio charges per recorded minute) and keeps a copy in Chatwoot. Tell the customer the call is recorded."
         }
       },
       "KEEP_SECRET": "Leave blank to keep the saved value.",

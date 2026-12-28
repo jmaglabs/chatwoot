@@ -12,14 +12,17 @@
 #                       and the agent's browser reads it with #show
 # After the call, for who can see the conversation (also with the calls resource off: the data is already here):
 #   recording / transcript: stored file of the call; Meta's link and the inbox token never reach the browser
+#                           (recording with download=1: administrators)
 class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseController
   include ReplyRuleGuard
+  include CallRecordingDownload
 
   requires_account_module :whatsapp_calls, except: [:recording, :transcript]
   requires_account_module :whatsapp_outbound_calls, only: [:create, :outbound_status, :request_permission]
   before_action :ensure_agent
   before_action -> { require_permission!('call_make') }, only: [:create, :outbound_status, :request_permission]
   before_action -> { require_permission!('call_recording') }, only: [:recording, :transcript]
+  before_action :ensure_can_download_recording, only: [:recording]
   before_action :fetch_call, except: [:index, :create, :outbound_status, :request_permission, :recording, :transcript]
   before_action :fetch_captured_call, only: [:recording, :transcript]
   before_action :fetch_conversation, only: [:create, :outbound_status, :request_permission]
@@ -110,8 +113,7 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
   end
 
   def recording
-    response.headers['Cache-Control'] = 'private, no-store'
-    send_data @call.recording.download, type: 'audio/ogg', disposition: 'inline', filename: "call-#{@call.display_id}.ogg"
+    send_recording(@call.recording.download, type: 'audio/ogg', extension: 'ogg')
   end
 
   def transcript
