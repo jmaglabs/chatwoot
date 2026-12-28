@@ -1,5 +1,4 @@
-# Who uses the page "Comentários", of Instagram (and of Facebook pages, when they read comments): the team of the inbox.
-# Only administrators delete.
+# Who uses the page "Comentários", of Instagram and of Facebook pages: the team of the inbox. Only administrators delete.
 module InstagramCommentsAccess
   extend ActiveSupport::Concern
 
@@ -22,7 +21,7 @@ module InstagramCommentsAccess
 
   # Any of them opens the page; each one shows only its inboxes.
   def ensure_comments_module
-    facebook_comments? || ensure_account_module!('channel_instagram')
+    AccountModules.enabled?(Current.account, 'channel_facebook') || ensure_account_module!('channel_instagram')
   end
 
   def comment_inboxes
@@ -39,12 +38,8 @@ module InstagramCommentsAccess
   end
 
   def facebook_inboxes(inboxes)
-    return Inbox.none unless facebook_comments?
+    return Inbox.none unless AccountModules.enabled?(Current.account, 'channel_facebook')
 
     inboxes.where(channel_type: 'Channel::FacebookPage').select(:id)
-  end
-
-  def facebook_comments?
-    Channel::FacebookPage::READS_COMMENTS && AccountModules.enabled?(Current.account, 'channel_facebook')
   end
 end

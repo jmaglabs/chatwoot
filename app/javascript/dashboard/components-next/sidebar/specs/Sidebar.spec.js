@@ -592,6 +592,7 @@ describe('Sidebar sections', () => {
 
     it.each([
       ['only Instagram', [INSTAGRAM]],
+      ['only Facebook', [FACEBOOK]],
       ['both', [INSTAGRAM, FACEBOOK]],
     ])('has its own section below the service with %s', async (_, inboxes) => {
       const wrapper = await mountSidebar({ inboxes });
@@ -655,14 +656,22 @@ describe('Sidebar sections', () => {
         { inboxes: [INSTAGRAM], offFlags: ['channel_instagram'] },
       ],
       [
-        'only a Facebook Page, whose chats stay in the conversations',
-        { inboxes: [FACEBOOK] },
+        'the Facebook resource off',
+        { inboxes: [FACEBOOK], offFlags: ['channel_facebook'] },
       ],
       ['no permission', { inboxes: [INSTAGRAM], role: 'custom_role' }],
     ])('hides the whole section with %s', async (_, options) => {
       const wrapper = await mountSidebar(options);
       expect(sectionNames(wrapper)).not.toContain('social');
       expect(groupNamed(wrapper, 'Instagram Comments')).toBeUndefined();
+    });
+
+    it('keeps Facebook while only the Instagram resource is off', async () => {
+      const wrapper = await mountSidebar({
+        inboxes: [FACEBOOK],
+        offFlags: ['channel_instagram'],
+      });
+      expect(itemsOf(wrapper, 'social')).toContain('Instagram Comments');
     });
   });
 
