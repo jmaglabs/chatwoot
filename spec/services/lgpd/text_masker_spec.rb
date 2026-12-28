@@ -31,6 +31,12 @@ RSpec.describe Lgpd::TextMasker do
     expect(masker.mask('Banana')).to eq('Banana')
   end
 
+  it 'masks the longest identifier first' do
+    masker = described_class.new(identifiers: %w[maria maria.fic], locale: 'pt_BR')
+
+    expect(masker.mask('@maria.fic e @maria')).to eq('@[identificador removido] e @[identificador removido]')
+  end
+
   it 'masks hashes and arrays deeply and keeps other values' do
     value = { 'nome' => 'Ana', 'itens' => ['cpf 123.456.789-09', 2], 'ok' => true, 'n' => nil }
 

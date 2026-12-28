@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_03_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_03_100001) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2938,6 +2938,58 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100000) do
     t.index ["portal_id"], name: "index_inboxes_on_portal_id"
   end
 
+  create_table "instagram_comments", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.bigint "instagram_post_id", null: false
+    t.string "external_id", null: false
+    t.string "parent_external_id"
+    t.string "from_external_id"
+    t.string "username"
+    t.text "text"
+    t.boolean "from_me", default: false, null: false
+    t.boolean "live", default: false, null: false
+    t.boolean "hidden", default: false, null: false
+    t.integer "like_count", default: 0, null: false
+    t.datetime "commented_at", null: false
+    t.datetime "last_activity_at", null: false
+    t.datetime "answered_at"
+    t.datetime "private_replied_at"
+    t.datetime "deleted_at"
+    t.bigint "user_id"
+    t.bigint "conversation_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_instagram_comments_on_account_id"
+    t.index ["conversation_id"], name: "index_instagram_comments_on_conversation_id"
+    t.index ["inbox_id", "external_id"], name: "index_instagram_comments_on_inbox_id_and_external_id", unique: true
+    t.index ["inbox_id", "instagram_post_id"], name: "index_instagram_comments_awaiting_reply", where: "((NOT from_me) AND (answered_at IS NULL))"
+    t.index ["inbox_id", "last_activity_at"], name: "index_instagram_comments_on_threads", where: "(parent_external_id IS NULL)"
+    t.index ["inbox_id", "parent_external_id"], name: "index_instagram_comments_on_inbox_id_and_parent_external_id"
+    t.index ["instagram_post_id"], name: "index_instagram_comments_on_instagram_post_id"
+    t.index ["user_id"], name: "index_instagram_comments_on_user_id"
+  end
+
+  create_table "instagram_posts", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.string "external_id", null: false
+    t.text "caption"
+    t.string "media_type", limit: 40
+    t.string "product_type", limit: 40
+    t.text "permalink"
+    t.text "thumbnail_url"
+    t.datetime "posted_at"
+    t.integer "comments_count", default: 0, null: false
+    t.integer "like_count"
+    t.datetime "comments_synced_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_instagram_posts_on_account_id"
+    t.index ["inbox_id", "external_id"], name: "index_instagram_posts_on_inbox_id_and_external_id", unique: true
+    t.index ["inbox_id", "posted_at"], name: "index_instagram_posts_on_inbox_id_and_posted_at"
+  end
+
   create_table "installation_configs", force: :cascade do |t|
     t.string "name", null: false
     t.jsonb "serialized_value", default: {}, null: false
@@ -4051,6 +4103,13 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100000) do
   add_foreign_key "data_exports", "users", column: "initiated_by_id", on_delete: :nullify
   add_foreign_key "inbound_webhook_jobs", "inbound_webhook_deliveries", on_delete: :cascade
   add_foreign_key "inboxes", "portals"
+  add_foreign_key "instagram_comments", "accounts", on_delete: :cascade
+  add_foreign_key "instagram_comments", "conversations", on_delete: :nullify
+  add_foreign_key "instagram_comments", "inboxes", on_delete: :cascade
+  add_foreign_key "instagram_comments", "instagram_posts", on_delete: :cascade
+  add_foreign_key "instagram_comments", "users", on_delete: :nullify
+  add_foreign_key "instagram_posts", "accounts", on_delete: :cascade
+  add_foreign_key "instagram_posts", "inboxes", on_delete: :cascade
   add_foreign_key "lgpd_anonymizations", "accounts", on_delete: :cascade
   add_foreign_key "lgpd_anonymizations", "users", column: "requested_by_id", on_delete: :nullify
   add_foreign_key "lgpd_requests", "accounts", on_delete: :cascade

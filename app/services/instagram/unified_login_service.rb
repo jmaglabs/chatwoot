@@ -1,4 +1,7 @@
 class Instagram::UnifiedLoginService
+  MESSAGE_FIELDS = %w[messages message_reactions messaging_seen].freeze
+  COMMENT_FIELDS = %w[comments live_comments].freeze
+
   class Error < StandardError
     attr_reader :http_status
 
@@ -45,14 +48,24 @@ class Instagram::UnifiedLoginService
     request(:get, instagram_id, { fields: 'id,username' })
   end
 
+  # A login without the permission to manage comments still receives its messages.
   def subscribe(instagram_id)
-    response = request(:post, "#{instagram_id}/subscribed_apps", { subscribed_fields: 'messages,message_reactions,messaging_seen' })
+    subscribe_to(instagram_id, MESSAGE_FIELDS + COMMENT_FIELDS)
+  rescue Error => e
+    raise unless e.http_status.to_i.between?(400, 499)
+
+    Rails.logger.warn("[Instagram] subscription without comments: #{e.message}")
+    subscribe_to(instagram_id, MESSAGE_FIELDS)
+  end
+
+  private
+
+  def subscribe_to(instagram_id, fields)
+    response = request(:post, "#{instagram_id}/subscribed_apps", { subscribed_fields: fields.join(',') })
     raise Error, I18n.t('instagram.subscription_failed') unless response['success'] == true
 
     response
   end
-
-  private
 
   def request(method, path, query)
     version = GlobalConfigService.load('INSTAGRAM_API_VERSION', 'v22.0')

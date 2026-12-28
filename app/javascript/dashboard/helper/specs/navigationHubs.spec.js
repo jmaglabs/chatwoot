@@ -172,6 +172,7 @@ describe('navigationHubs', () => {
       'CONVERSATIONS',
       'ATTENDANCE',
       'CALL_LOG',
+      'INSTAGRAM_COMMENTS',
       'WEBMAIL',
       'DIALER',
     ]);

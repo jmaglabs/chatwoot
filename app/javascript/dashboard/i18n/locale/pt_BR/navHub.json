@@ -61,6 +61,10 @@
         "TITLE": "Ligações",
         "DESCRIPTION": "As ligações feitas, recebidas e perdidas."
       },
+      "INSTAGRAM_COMMENTS": {
+        "TITLE": "Comentários do Instagram",
+        "DESCRIPTION": "O que comentam nas suas publicações, para responder em público ou no direct."
+      },
       "WEBMAIL": {
         "TITLE": "Webmail",
         "DESCRIPTION": "Os e-mails das suas caixas, para ler e responder."

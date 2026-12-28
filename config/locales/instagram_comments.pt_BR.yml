@@ -1,0 +1,17 @@
+pt_BR:
+  instagram_comments:
+    errors:
+      no_answer: 'O Instagram não respondeu a tempo. Atualize a página e confira antes de tentar de novo.'
+      disconnected: 'O Instagram desconectou esta caixa. Peça a um administrador para conectar de novo em Configurações > Caixas de entrada.'
+      permission: 'O Instagram não liberou esta ação para a conta conectada. Peça a um administrador para conectar a caixa de novo, aceitando a permissão de comentários.'
+      rate_limited: 'O Instagram pediu para esperar: foram muitos pedidos em pouco tempo. Tente de novo daqui a alguns minutos.'
+      gone: 'Este comentário ou publicação não existe mais no Instagram, ou a conta conectada não tem acesso a ele.'
+      refused: 'O Instagram não aceitou esta ação. Tente de novo daqui a pouco.'
+      blank: 'Escreva a mensagem antes de enviar.'
+      too_long: 'A mensagem passou do tamanho que o Instagram aceita. Encurte o texto.'
+      not_repliable: 'Não dá para responder em público a comentário oculto, apagado ou feito numa transmissão ao vivo.'
+      not_private_repliable: 'O Instagram aceita só uma mensagem privada por comentário, até 7 dias depois dele.'
+      not_hideable: 'Só dá para ocultar comentário de outra pessoa, fora de transmissão ao vivo.'
+      live: 'O Instagram não deixa apagar por aqui comentário de transmissão ao vivo.'
+      blacklisted: 'Esta pessoa está na lista de bloqueio e não recebe mensagens.'
+      conversation_of_other: 'Já existe uma conversa com esta pessoa. Abra a conversa e assuma para responder por lá.'

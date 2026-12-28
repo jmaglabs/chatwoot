@@ -13,6 +13,11 @@ class Webhooks::InstagramEventsJob < MutexApplicationJob
   SUPPORTED_EVENTS = [:message, :read, :postback, :reaction].freeze
 
   def perform(entries)
+    # Comments have no conversation to protect: they do not wait for the lock.
+    comments, entries = entries.partition { |entry| comment_entry?(entry.with_indifferent_access) }
+    process_comments(comments)
+    return if entries.empty?
+
     @entries = entries
 
     key = format(::Redis::Alfred::IG_MESSAGE_MUTEX, sender_id: contact_instagram_id, ig_account_id: ig_account_id)
@@ -37,6 +42,23 @@ class Webhooks::InstagramEventsJob < MutexApplicationJob
   end
 
   private
+
+  def comment_entry?(entry)
+    Array(entry[:changes]).any? { |change| Instagram::Comments::WebhookService::FIELDS.include?(change[:field]) }
+  end
+
+  def process_comments(entries)
+    entries.map(&:with_indifferent_access).each do |entry|
+      channel = Channel::Instagram.unified_login.find_by(instagram_id: entry[:id])
+      next if channel.nil? || !AccountModules.enabled?(channel.account, 'channel_instagram')
+
+      entry[:changes].each do |change|
+        next unless Instagram::Comments::WebhookService::FIELDS.include?(change[:field])
+
+        Instagram::Comments::WebhookService.new(channel: channel, change: change, time: entry[:time]).perform
+      end
+    end
+  end
 
   def process_single_entry(entry)
     if test_event?(entry)

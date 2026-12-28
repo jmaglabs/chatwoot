@@ -104,6 +104,7 @@
       "DESCRIPTION": "A anonimização muda só o que está guardado aqui. Confira também:",
       "TWILIO": "Gravações e registros de ligação na Twilio: apague no painel da Twilio.",
       "WHATSAPP": "Conversas no WhatsApp (Meta) e no celular do cliente: ficam com eles.",
+      "INSTAGRAM": "Comentários públicos no Instagram: continuam na publicação. Apague em Comentários ou no aplicativo do Instagram.",
       "EMAIL": "E-mails nas caixas de e-mail ligadas: apague no provedor de e-mail.",
       "AI": "Provedores de IA usados nas respostas: seguem a regra de retenção de cada um.",
       "WEBHOOKS": "Sistemas que recebem webhooks ou integrações: peça a remoção a cada um.",
