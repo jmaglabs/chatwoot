@@ -35,6 +35,16 @@ class Instagram::PendingConnection
       instagram_account: instagram_account, configuration_id: @attributes.fetch(:configuration_id)
     ).perform
     Redis::SecureStorage.delete(@key)
+    check_ads_access
     { inbox: inbox, already_exists: already_exists, return_to: @attributes[:return_to] }
+  end
+
+  private
+
+  # The inbox is already connected: a problem with the ads must not undo it.
+  def check_ads_access
+    Crm::AdSpend::InstagramLogin.new(@account).check
+  rescue StandardError => e
+    ChatwootExceptionTracker.new(e, account: @account).capture_exception
   end
 end

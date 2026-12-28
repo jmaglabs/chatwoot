@@ -91,6 +91,9 @@ module Redis::RedisKeys
   # Holds back re-checking a token that cannot send through a Messaging account.
   WHATSAPP_MESSAGING_ACCOUNT_DENIED = 'WHATSAPP_MESSAGING_ACCOUNT_DENIED::%<channel_id>s::%<access_digest>s'.freeze
 
+  # The ad a person who already talks to the page clicked, until they write (Facebook::AdClick).
+  FACEBOOK_AD_CLICK = 'FACEBOOK_AD_CLICK::%<inbox_id>s::%<person_id>s'.freeze
+
   ## Sempahores / Locks
   # We don't want to process messages from the same sender concurrently to prevent creating double conversations
   FACEBOOK_MESSAGE_MUTEX = 'FB_MESSAGE_CREATE_LOCK::%<sender_id>s::%<recipient_id>s'.freeze

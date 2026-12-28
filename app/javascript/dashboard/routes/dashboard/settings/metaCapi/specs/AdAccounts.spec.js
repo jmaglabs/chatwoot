@@ -88,6 +88,58 @@ describe('AdAccounts', () => {
     expect(find(wrapper, 'meta-ads-blocker').exists()).toBe(false);
   });
 
+  describe('with the Instagram login', () => {
+    const login = status => ({ inbox_id: 12, inbox_name: 'Loja', status });
+    const noToken = { tokenConfigured: false, tokenStatus: 'missing' };
+
+    it('needs no token to choose the ad accounts', async () => {
+      MetaCapiAPI.getAdAccounts.mockResolvedValue({
+        data: { ad_accounts: [listed('2')] },
+      });
+      const wrapper = mountSection({ login: login('ok') }, noToken);
+      expect(find(wrapper, 'meta-ads-blocker').exists()).toBe(false);
+      await openList(wrapper);
+
+      expect(find(wrapper, 'meta-ads-option-2').exists()).toBe(true);
+      expect(find(wrapper, 'meta-ads-login-reconnect').exists()).toBe(false);
+    });
+
+    it('waits for the reconnection when the permission is missing', () => {
+      const wrapper = mountSection({ login: login('missing') }, noToken);
+
+      expect(find(wrapper, 'meta-ads-login-reconnect').exists()).toBe(true);
+      expect(
+        find(wrapper, 'meta-ads-choose').attributes('disabled')
+      ).toBeDefined();
+    });
+
+    it('offers the reconnection when no ad account was shared', async () => {
+      MetaCapiAPI.getAdAccounts.mockResolvedValue({
+        data: { ad_accounts: [] },
+      });
+      const wrapper = mountSection({ login: login('ok') }, noToken);
+      await openList(wrapper);
+
+      expect(find(wrapper, 'meta-ads-form').text()).toContain(
+        'META_CAPI.ADS.LOGIN.NONE_FOUND'
+      );
+      expect(find(wrapper, 'meta-ads-login-reconnect').exists()).toBe(true);
+    });
+
+    it('offers the reconnection when Meta hides a chosen ad account', async () => {
+      MetaCapiAPI.getAdAccounts.mockResolvedValue({
+        data: { ad_accounts: [listed('2')] },
+      });
+      const wrapper = mountSection(
+        { login: login('ok'), accounts: [chosen()] },
+        noToken
+      );
+      await openList(wrapper);
+
+      expect(find(wrapper, 'meta-ads-login-reconnect').exists()).toBe(true);
+    });
+  });
+
   it('shows the state and the last update of each chosen account', () => {
     const wrapper = mountSection({
       accounts: [

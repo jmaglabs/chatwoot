@@ -4,6 +4,7 @@
 #
 #  id                   :bigint           not null, primary key
 #  access_token         :text
+#  ads_login_permission :string(20)       default("unchecked"), not null
 #  ads_permission       :string(20)       default("unchecked"), not null
 #  currency             :string(3)        default("BRL"), not null
 #  enabled              :boolean          default(FALSE), not null
@@ -21,15 +22,18 @@
 #  created_at           :datetime         not null
 #  updated_at           :datetime         not null
 #  account_id           :bigint           not null
+#  ads_channel_id       :bigint
 #  terms_accepted_by_id :bigint
 #
 # Indexes
 #
-#  index_crm_meta_connections_on_account_id  (account_id) UNIQUE
+#  index_crm_meta_connections_on_account_id      (account_id) UNIQUE
+#  index_crm_meta_connections_on_ads_channel_id  (ads_channel_id)
 #
 # Foreign Keys
 #
 #  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (ads_channel_id => channel_instagram.id) ON DELETE => nullify
 #  fk_rails_...  (terms_accepted_by_id => users.id) ON DELETE => nullify
 #
 
@@ -54,12 +58,14 @@ class CrmMetaConnection < ApplicationRecord
 
   belongs_to :account
   belongs_to :terms_accepted_by, class_name: 'User', optional: true
+  # Instagram inbox whose Unified Login reads the ads (Crm::AdSpend::InstagramLogin).
+  belongs_to :ads_channel, class_name: 'Channel::Instagram', optional: true
 
   before_validation :normalize_fields
 
   validates :account_id, uniqueness: true
   validates :token_status, inclusion: { in: TOKEN_STATUSES }
-  validates :ads_permission, inclusion: { in: ADS_PERMISSIONS }
+  validates :ads_permission, :ads_login_permission, inclusion: { in: ADS_PERMISSIONS }
   validates :last_test_status, inclusion: { in: TEST_STATUSES }, allow_nil: true
   validates :currency, format: { with: CURRENCY_FORMAT, message: ->(*) { error_text(:currency) } }
   validates :access_token, length: { maximum: MAX_TOKEN_LENGTH, message: ->(*) { error_text(:token_too_long) } }
@@ -108,10 +114,21 @@ class CrmMetaConnection < ApplicationRecord
       %w[invalid missing_permission].exclude?(token_status) && terms_accepted?
   end
 
-  # True when the token can be used to read the ad spend. Does not depend on the
-  # Conversions API: neither its module, its switch nor its permissions.
-  def readable_for_ads?
+  # True when the pasted token can be used to read the ad spend. Does not depend on
+  # the Conversions API: neither its module, its switch nor its permissions.
+  def pasted_token_reads_ads?
     token_configured? && token_status != 'invalid' && ads_permission != 'missing'
+  end
+
+  # The Instagram login that reads the ads; a pasted token that reads them comes first.
+  def ads_login
+    ads_channel if ads_channel&.unified_login? && !pasted_token_reads_ads?
+  end
+
+  def readable_for_ads?
+    return pasted_token_reads_ads? unless ads_login
+
+    ads_login_permission != 'missing' && !ads_login.reauthorization_required?
   end
 
   # --- What Crm::AdSpend needs from the connection of each platform ---
@@ -121,16 +138,24 @@ class CrmMetaConnection < ApplicationRecord
   end
 
   def ads_credential
-    access_token
+    ads_login ? ads_login.access_token : access_token
   end
 
   def ads_source(_ad_account = nil, **)
     Crm::AdSpend::MetaSource.new(self, **)
   end
 
-  # Why this token does not read ads, when the saved check already says so.
+  # Why this token or login does not read ads, when the saved check already says so.
   def ads_refusal_reason
+    return self.class.error_text(ads_login.reauthorization_required? ? :ads_login_refused : :ads_login_permission_missing) if ads_login
+
     token_status == 'invalid' ? token_error : self.class.error_text(:ads_permission_missing)
+  end
+
+  # Meta refused what reads the ads. A refused login also stops the messages of
+  # its inbox, so the inbox is the one that asks for the reconnection.
+  def record_ads_refusal(message)
+    ads_login ? ads_login.authorization_error! : record_token_check(status: 'invalid', error: message)
   end
 
   # Test events carry the account's test code (Meta > Events Manager > Test events).

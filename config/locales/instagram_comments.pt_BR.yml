@@ -14,6 +14,7 @@ pt_BR:
       not_hideable: 'Só dá para ocultar comentário de outra pessoa, fora de transmissão ao vivo.'
       live: 'O Instagram não deixa apagar por aqui comentário de transmissão ao vivo.'
       blacklisted: 'Esta pessoa está na lista de bloqueio e não recebe mensagens.'
+      not_pending: 'Esta sugestão já foi publicada ou descartada. Atualize a página.'
       conversation_of_other: 'Já existe uma conversa com esta pessoa. Abra a conversa e assuma para responder por lá.'
     automations:
       invalid:
@@ -29,6 +30,8 @@ pt_BR:
         button_title: 'O nome de cada botão precisa ter de 1 a %{count} caracteres.'
         button_url: 'O link de cada botão precisa começar com https:// ou http://.'
         buttons_without_text: 'Os botões vão junto com a mensagem no direct. Escreva a mensagem.'
+        ai_instructions_too_long: 'As instruções para a IA podem ter até %{count} caracteres.'
+        ai_daily_limit: 'O limite de respostas por dia vai de %{min} a %{max}.'
         direct_too_long: 'A mensagem no direct passou do tamanho que o Instagram aceita. Encurte o texto ou os links.'
       failures:
         no_answer: 'O Instagram não respondeu a tempo. Confira no direct se a mensagem chegou.'
@@ -47,3 +50,12 @@ pt_BR:
         account_paused: 'Os envios automáticos da conta estavam pausados.'
         automation_off: 'A automação foi desligada antes do envio.'
         answered_by_team: 'A equipe respondeu antes.'
+        ai_complaint: 'Parece reclamação: a IA deixou para a equipe.'
+        ai_price: 'É sobre preço ou desconto: a IA deixou para a equipe.'
+        ai_offense: 'Parece ofensa ou provocação: a IA deixou para a equipe.'
+        ai_unsure: 'A IA não encontrou uma resposta segura e deixou para a equipe.'
+        ai_limit: 'A IA chegou ao limite de respostas do dia.'
+        ai_contact_blocked: 'A IA está bloqueada para esta pessoa.'
+        ai_discarded: 'A sugestão da IA foi descartada.'
+        ai_unavailable: 'A IA da conta está desligada, sem chave ou passou do limite do mês.'
+        ai_error: 'A IA não respondeu direito.'

@@ -10,7 +10,7 @@ class Api::V1::Accounts::InstagramCommentAutomationsController < Api::V1::Accoun
 
   def index
     render json: { payload: InstagramCommentAutomationPresenter.list(automations.order(:name, :id)),
-                   meta: { paused: CrmSendSetting.paused?(Current.account) } }
+                   meta: { paused: CrmSendSetting.paused?(Current.account), ai_ready: ai_ready? } }
   end
 
   def show
@@ -51,8 +51,8 @@ class Api::V1::Accounts::InstagramCommentAutomationsController < Api::V1::Accoun
   end
 
   def automation_params
-    params.permit(:name, :all_posts, :match_type, :once_per_post, :direct_text,
-                  post_ids: [], keywords: [], public_replies: [], direct_buttons: [:title, :url]).to_h.symbolize_keys
+    params.permit(:name, :all_posts, :match_type, :once_per_post, :direct_text, :ai_mode, :ai_instructions, :ai_daily_limit,
+                  post_ids: [], keywords: [], public_replies: [], direct_buttons: [:title, :url], ai_human_topics: []).to_h.symbolize_keys
   end
 
   # Turning on what is already on keeps since when it counts.
@@ -61,6 +61,10 @@ class Api::V1::Accounts::InstagramCommentAutomationsController < Api::V1::Accoun
   end
 
   def render_automation
-    render json: { payload: InstagramCommentAutomationPresenter.detail(@automation) }
+    render json: { payload: InstagramCommentAutomationPresenter.detail(@automation), meta: { ai_ready: ai_ready? } }
+  end
+
+  def ai_ready?
+    Instagram::Comments::AiReply.ready?(Current.account)
   end
 end

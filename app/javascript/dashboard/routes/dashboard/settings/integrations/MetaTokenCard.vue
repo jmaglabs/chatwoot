@@ -154,6 +154,17 @@ onMounted(load);
       <p class="text-body-main text-n-slate-11 mb-0 break-words">
         {{ t('META_CAPI.TOKEN.DESCRIPTION') }}
       </p>
+      <p
+        v-if="settings.ads?.login?.status === 'ok'"
+        class="text-body-main text-n-slate-11 mb-0 break-words"
+        data-testid="meta-token-login"
+      >
+        {{
+          t('META_CAPI.TOKEN.ADS_LOGIN', {
+            inbox: settings.ads.login.inbox_name,
+          })
+        }}
+      </p>
     </div>
     <div class="flex flex-col gap-1 text-body-main min-w-0">
       <span

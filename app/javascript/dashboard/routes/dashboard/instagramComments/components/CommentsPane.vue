@@ -53,6 +53,7 @@ const {
 const filters = computed(() => [
   { key: '', label: t('INSTAGRAM_COMMENTS.FILTERS.ALL') },
   { key: 'awaiting', label: t('INSTAGRAM_COMMENTS.FILTERS.AWAITING') },
+  { key: 'suggested', label: t('INSTAGRAM_COMMENTS.FILTERS.SUGGESTED') },
   { key: 'hidden', label: t('INSTAGRAM_COMMENTS.FILTERS.HIDDEN') },
 ]);
 const activeFilter = computed(() =>
@@ -61,6 +62,8 @@ const activeFilter = computed(() =>
 const emptyMessage = computed(() => {
   if (filter.value === 'awaiting')
     return t('INSTAGRAM_COMMENTS.EMPTY.AWAITING');
+  if (filter.value === 'suggested')
+    return t('INSTAGRAM_COMMENTS.EMPTY.SUGGESTED');
   if (filter.value === 'hidden') return t('INSTAGRAM_COMMENTS.EMPTY.HIDDEN');
   return t('INSTAGRAM_COMMENTS.EMPTY.ALL');
 });
@@ -196,15 +199,17 @@ const remove = async () => {
           @click="postId ? sync() : refresh()"
         />
       </div>
-      <TabBar
-        :tabs="filters"
-        :initial-active-tab="activeFilter"
-        role="group"
-        :aria-label="t('INSTAGRAM_COMMENTS.FILTERS.LABEL')"
-        class="max-w-full"
-        data-testid="instagram-filters"
-        @tab-changed="filter = $event.key"
-      />
+      <div class="overflow-x-auto no-scrollbar">
+        <TabBar
+          :tabs="filters"
+          :initial-active-tab="activeFilter"
+          role="group"
+          :aria-label="t('INSTAGRAM_COMMENTS.FILTERS.LABEL')"
+          class="min-w-max"
+          data-testid="instagram-filters"
+          @tab-changed="filter = $event.key"
+        />
+      </div>
     </div>
 
     <div class="flex-1 min-h-0 px-4 pt-3 pb-24 overflow-y-auto md:pb-6">

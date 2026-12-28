@@ -79,6 +79,11 @@ RSpec.describe Messages::AdDetails do
                           media_type: 'image', picture_url: 'https://example.com/salva.jpg', source_url: 'https://fb.me/teste')
   end
 
+  it 'takes the platform of an Instagram direct from the referral, which has no link' do
+    expect(ad_of(incoming(referral: { 'source_id' => '888', 'platform' => 'instagram', 'source_type' => 'ad' })))
+      .to include(platform: 'instagram', kind: 'ad', source_url: nil)
+  end
+
   it 'reads the media type of a Twilio referral and the campaign of a Google tracked link' do
     twilio = incoming(referral: { 'source_id' => '777', 'ctwa_clid' => 'x', 'media_content_type' => 'image/jpeg',
                                   'media_url' => 'https://example.com/twilio.jpg' })

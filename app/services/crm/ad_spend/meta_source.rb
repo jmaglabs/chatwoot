@@ -1,6 +1,6 @@
-# Reads ad accounts and spend from the Meta Marketing API with the token of the
-# account (CrmMetaConnection). Reads only: never creates, pauses or changes an
-# ad. The token goes only in the header (MetaCapi::Client); the `next` links of
+# Reads ad accounts and spend from the Meta Marketing API with the token or the
+# Instagram login of the account (CrmMetaConnection). Reads only: never creates,
+# pauses or changes an ad. The token goes only in the header (MetaCapi::Client); the `next` links of
 # Meta carry it in the URL, so paging uses the cursor and never those links.
 class Crm::AdSpend::MetaSource
   PAGE_SIZE = 500
@@ -21,7 +21,7 @@ class Crm::AdSpend::MetaSource
                    ADSET_PAUSED IN_PROCESS WITH_ISSUES].freeze
 
   def initialize(connection, read_timeout: READ_TIMEOUT)
-    @client = MetaCapi::Client.new(connection.access_token, read_timeout: read_timeout)
+    @client = MetaCapi::Client.new(connection.ads_credential, read_timeout: read_timeout)
     @filter_statuses = true
   end
 

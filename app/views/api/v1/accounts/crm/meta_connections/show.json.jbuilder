@@ -75,6 +75,7 @@ if AccountModules.enabled?(Current.account, 'crm_ads')
   json.ads do
     json.permission connection.ads_permission
     json.required_permission MetaCapi::TokenCheck::ADS_PERMISSION
+    json.login Crm::AdSpend::InstagramLogin.new(Current.account, connection: connection).details
     json.partial! 'api/v1/accounts/crm/ad_accounts/chosen', connection: connection
   end
 else

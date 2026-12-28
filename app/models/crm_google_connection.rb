@@ -92,6 +92,10 @@ class CrmGoogleConnection < ApplicationRecord
     token_error
   end
 
+  def record_ads_refusal(message)
+    record_token_check(status: 'invalid', error: message)
+  end
+
   def serializable_hash(options = nil)
     super.except('refresh_token')
   end

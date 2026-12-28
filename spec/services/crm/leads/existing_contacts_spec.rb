@@ -43,6 +43,16 @@ RSpec.describe Crm::Leads::ExistingContacts do
     expect(matched(condition_type: 'label', label: label)).to contain_exactly(contact, other)
   end
 
+  it 'finds who wrote in the Instagram direct from an ad' do
+    instagram = create(:channel_instagram, account: account).inbox
+    ad_contact = create(:contact, account: account)
+    ad_conversation = create(:conversation, account: account, inbox: instagram, contact: ad_contact)
+    receive_message('Oi', conversation: ad_conversation, inbox: instagram, sender: ad_contact,
+                          content_attributes: { referral: { source_id: '1', source_type: 'ad', platform: 'instagram' } })
+
+    expect(matched).to eq([ad_contact])
+  end
+
   it 'finds who came from the lead source, without test leads' do
     source = create(:crm_lead_source, account: account)
     create(:crm_lead_source_event, lead_source: source, contact: contact)

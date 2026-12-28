@@ -11,7 +11,7 @@ class Api::V1::Accounts::Crm::AdAccountsController < Api::V1::Accounts::BaseCont
   rescue_from Crm::AdSpend::Error, with: :render_platform_error
 
   def show
-    return render_token_required unless @connection.token_configured?
+    return render_token_required if @connection.ads_credential.blank?
 
     render json: { ad_accounts: selection.available }
   end
@@ -20,7 +20,7 @@ class Api::V1::Accounts::Crm::AdAccountsController < Api::V1::Accounts::BaseCont
     return render_message(error_text(:ad_accounts_required)) unless params[:ids].is_a?(Array)
 
     ids = Array(params.permit(ids: [])[:ids]).compact_blank
-    return render_token_required if ids.any? && !@connection.token_configured?
+    return render_token_required if ids.any? && @connection.ads_credential.blank?
 
     unknown = selection.save(ids)
     return render_message(error_text(:ad_account_unknown, ids: unknown.join(', '))) if unknown.any?

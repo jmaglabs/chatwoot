@@ -134,7 +134,8 @@ RSpec.describe Lgpd::ContactAnonymizer do
                                        from_external_id: 'ig-loja', text: '@ana.ficticia te chamei')
     other = create(:instagram_comment, instagram_post: post, text: 'Fone 11 95555-0009')
     run = create(:instagram_comment_automation, inbox: inbox)
-          .runs.create!(account: account, instagram_comment: by_id, person_external_id: 'ig-ana')
+          .runs.create!(account: account, instagram_comment: by_id, person_external_id: 'ig-ana', needs_approval: true,
+                        ai_reply: '@ana.ficticia, fale no 11 90000-0001')
 
     perform
     [root, reply].each do |comment|
@@ -144,7 +145,8 @@ RSpec.describe Lgpd::ContactAnonymizer do
     expect([root, by_id].map { |comment| comment.reload.username }).to eq([nil, nil])
     expect([root, by_id].map(&:from_external_id)).to all(start_with('lgpd-'))
     expect(root).to have_attributes(text: 'Fone [telefone removido]', private_repliable?: false)
-    expect(run.reload.person_external_id).to eq(by_id.from_external_id)
+    expect(run.reload).to have_attributes(person_external_id: by_id.from_external_id, error_code: 'ai_discarded',
+                                          ai_reply: '@[identificador removido], fale no [telefone removido]')
     expect(reply.reload).to have_attributes(text: '@[identificador removido] te chamei', username: 'minhaloja')
     expect(other.reload).to have_attributes(username: 'maria', from_external_id: 'person-1', text: 'Fone 11 95555-0009')
   end

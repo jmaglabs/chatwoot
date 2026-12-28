@@ -20,6 +20,15 @@ class InstagramCommentsAPI extends ApiClient {
     return axios.post(`${this.url}/${id}/private_reply`, { text });
   }
 
+  // The reply that the AI of an automation suggested, as the person left it.
+  approveSuggestion(id, text) {
+    return axios.post(`${this.url}/${id}/approve_suggestion`, { text });
+  }
+
+  discardSuggestion(id) {
+    return axios.post(`${this.url}/${id}/discard_suggestion`);
+  }
+
   hide(id) {
     return axios.post(`${this.url}/${id}/hide`);
   }

@@ -26,7 +26,7 @@ class Crm::AdSpend::AccessLoss
   # The platform refused this reading.
   def refused(error)
     stop(error.message.presence, whole_account: error.reason == :token_refused) do
-      @connection.record_token_check(status: 'invalid', error: error.message) if error.reason == :token_refused
+      @connection.record_ads_refusal(error.message) if error.reason == :token_refused
     end
   end
 

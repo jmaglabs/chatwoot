@@ -120,9 +120,16 @@ const openDialog = () => wrapper.find('dialog[open]');
 describe('InstagramCommentsPage', () => {
   beforeEach(() => {
     alert.mockReset();
-    ['get', 'reply', 'privateReply', 'hide', 'unhide', 'delete'].forEach(name =>
-      vi.spyOn(InstagramCommentsAPI, name).mockReset()
-    );
+    [
+      'get',
+      'reply',
+      'privateReply',
+      'approveSuggestion',
+      'discardSuggestion',
+      'hide',
+      'unhide',
+      'delete',
+    ].forEach(name => vi.spyOn(InstagramCommentsAPI, name).mockReset());
     ['get', 'sync', 'syncComments'].forEach(name =>
       vi.spyOn(InstagramPostsAPI, name).mockReset()
     );
@@ -138,6 +145,19 @@ describe('InstagramCommentsPage', () => {
   afterEach(() => {
     wrapper.unmount();
     vi.useRealTimers();
+  });
+
+  it('shows the ad of a comment made on an ad', async () => {
+    answerComments([
+      thread(10, { ad: { title: 'Promoção' } }),
+      thread(11, { ad: { title: null } }),
+      thread(12, { ad: null }),
+    ]);
+    await mountPage({ post: 1 });
+    expect(allByTest('comment-ad').map(ad => ad.text())).toEqual([
+      'No anúncio: Promoção',
+      'Em um anúncio',
+    ]);
   });
 
   it('takes administrators, and only them, to the automations', async () => {
@@ -241,6 +261,72 @@ describe('InstagramCommentsPage', () => {
     await mountPage({ post: '1' });
     await allByTest('comment-reply')[1].trigger('click');
     expect(wrapper.find('textarea').element.value).toBe('@pessoa_12 ');
+  });
+
+  describe('with a reply suggested by the AI', () => {
+    const ai = {
+      suggestion: 'Temos sim!',
+      sending: false,
+      direct: 'Oi! Aqui.',
+    };
+    const suggestion = () => byTest('ai-suggestion');
+
+    it('publishes it as the person left it', async () => {
+      answerComments([thread(10, { ai })]);
+      await mountPage({ post: '1' });
+      expect(suggestion().text()).toContain('Oi! Aqui.');
+      expect(suggestion().find('textarea').element.value).toBe('Temos sim!');
+
+      InstagramCommentsAPI.approveSuggestion.mockRejectedValueOnce({
+        response: { data: { error: 'O Instagram não aceitou o envio.' } },
+      });
+      await suggestion().find('textarea').setValue('Temos sim, vem!');
+      await suggestion().trigger('submit');
+      await flushPromises();
+      expect(suggestion().find('[role="alert"]').text()).toBe(
+        'O Instagram não aceitou o envio.'
+      );
+      expect(suggestion().find('textarea').element.value).toBe(
+        'Temos sim, vem!'
+      );
+
+      InstagramCommentsAPI.approveSuggestion.mockResolvedValue({
+        data: thread(10, { awaiting_reply: false, ai: null }),
+      });
+      await suggestion().trigger('submit');
+      await flushPromises();
+      expect(InstagramCommentsAPI.approveSuggestion).toHaveBeenLastCalledWith(
+        10,
+        'Temos sim, vem!'
+      );
+      expect(suggestion().exists()).toBe(false);
+    });
+
+    it('discards it and says that the comment stays with the team', async () => {
+      answerComments([thread(10, { ai })]);
+      InstagramCommentsAPI.discardSuggestion.mockResolvedValue({
+        data: thread(10, { ai: { note: 'A sugestão da IA foi descartada.' } }),
+      });
+      await mountPage({ post: '1' });
+      await byTest('discard-suggestion').trigger('click');
+      await flushPromises();
+      expect(InstagramCommentsAPI.discardSuggestion).toHaveBeenCalledWith(10);
+      expect(suggestion().exists()).toBe(false);
+      expect(wrapper.text()).toContain('A sugestão da IA foi descartada.');
+    });
+
+    it('only shows it when it is on its way or to who cannot answer', async () => {
+      answerComments([thread(10, { ai: { ...ai, sending: true } })]);
+      await mountPage({ post: '1' });
+      expect(suggestion().text()).toContain('Aprovada.');
+      expect(byTest('publish-suggestion').exists()).toBe(false);
+      wrapper.unmount();
+
+      answerComments([thread(10, { ai })]);
+      await mountPage({ post: '1' }, { allowed: false, admin: false });
+      expect(suggestion().text()).toContain('Temos sim!');
+      expect(byTest('publish-suggestion').exists()).toBe(false);
+    });
   });
 
   it.each([
