@@ -1,14 +1,17 @@
 # Chooses the chatbot that starts with a customer message, among the live ones
-# of the inbox: first a keyword (the longest one found wins), then the first
-# contact, then any message. On a tie the oldest chatbot wins.
+# of the inbox: first a keyword (the longest one found wins), then an answer to
+# a story or a mention in one (Instagram), then the first contact, then any
+# message. On a tie the oldest chatbot wins.
 class Crm::Chatbots::Triggers
-  def initialize(conversation, texts)
+  # stories: the story triggers the messages set off (Crm::Chatbots.story_trigger).
+  def initialize(conversation, texts, stories: [])
     @conversation = conversation
+    @stories = stories
     @text = Crm::Followups::KeywordClassifier.normalize(texts.join("\n"))
   end
 
   def chatbot
-    by_keyword || (with('first_contact') if first_contact?) || with('any_message')
+    by_keyword || by_story || (with('first_contact') if first_contact?) || with('any_message')
   end
 
   def by_keyword
@@ -19,6 +22,10 @@ class Crm::Chatbots::Triggers
   end
 
   private
+
+  def by_story
+    @stories.lazy.filter_map { |type| with(type) }.first
+  end
 
   def chatbots
     @chatbots ||= CrmChatbot.live_in(@conversation.inbox).includes(:published_version).to_a

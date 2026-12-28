@@ -75,4 +75,11 @@ RSpec.describe Crm::Outbound::BubbleSplitter do
 
     expect(split(text, 80)).to eq(['a' * 50, 'b' * 50])
   end
+
+  it 'counts bytes for the channels that do' do
+    text = 'ação ação ação'
+
+    expect(described_class.call(text, nil, max_bytes: 13)).to eq(['ação ação', 'ação'])
+    expect(described_class.call(text, 5, max_bytes: 100)).to eq(%w[ação ação ação])
+  end
 end

@@ -13,17 +13,24 @@ class Crm::Chatbots::Inbound
     return Crm::Chatbots::Runner.new(run).reply!(@message) if run
     return if !Crm::Chatbots.in_charge?(@conversation) || handled?
 
-    chatbot = Crm::Chatbots::Triggers.new(@conversation, texts).chatbot
+    chatbot = wanted_chatbot
     chatbot ? start(chatbot) : pass_on
   end
 
   private
 
+  def wanted_chatbot
+    messages = burst.to_a
+    texts = messages.filter_map { |message| Crm::Chatbots.words_of(message) }
+    stories = messages.filter_map { |message| Crm::Chatbots.story_trigger(message) }
+    Crm::Chatbots::Triggers.new(@conversation, texts, stories: stories).chatbot
+  end
+
   # People split what they want in several messages: "oi", "qual o preço?"
-  def texts
+  def burst
     read = CrmChatbotRun.where(conversation_id: @conversation.id).maximum(:last_message_id).to_i
     messages = @conversation.messages.incoming.where(private: false, id: (read + 1)..@message.id, created_at: (@message.created_at - BURST)..)
-    messages.order(:id).pluck(:content).compact_blank
+    messages.order(:id)
   end
 
   # A run that already read this message ended: the same job ran twice.

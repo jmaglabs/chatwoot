@@ -26,6 +26,18 @@ module Crm::Chatbots
     CrmChatbotRun.active.find_by(conversation_id: conversation.id)
   end
 
+  # The trigger that a message about a story of the Instagram profile sets off, or nil.
+  def self.story_trigger(message)
+    return 'story_mention' if message.content_attributes['image_type'] == 'story_mention'
+
+    'story_reply' if message.content_attributes['story_id'].present?
+  end
+
+  # What the customer wrote. The text of a story mention is written by Chatwoot.
+  def self.words_of(message)
+    message.content.presence unless story_trigger(message) == 'story_mention'
+  end
+
   # Why a queued message of a chatbot must not go out any more, or nil. What was
   # said before passing the conversation on, or before closing it, still goes out.
   def self.delivery_skip_reason(outbound, conversation)

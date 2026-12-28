@@ -1,9 +1,14 @@
 // Ready-made flows for a new chatbot. They use only what every account has
-// (contact fields and business hours), so they are valid as they come; the
+// (contact fields, business hours and the follow of Instagram), so they are valid as they come; the
 // texts are in the language of the screen and can be changed in the editor.
 // An exit without a block passes to the AI agents of the inbox or the team.
 
-export const TEMPLATE_IDS = ['welcome', 'collect', 'after_hours'];
+export const TEMPLATE_IDS = [
+  'welcome',
+  'collect',
+  'after_hours',
+  'instagram_follow',
+];
 
 const key = (id, name) => `CRM_CHATBOTS.TEMPLATES.${id}.${name}`;
 
@@ -68,6 +73,30 @@ const BUILDERS = {
         next: 'team_2',
       },
       { id: 'team_2', type: 'team', text: text('CLOSED') },
+    ],
+  }),
+  instagram_follow: text => ({
+    triggers: [
+      { type: 'keyword', match: 'contains', keywords: [text('KEYWORD')] },
+      { type: 'story_reply' },
+    ],
+    start: 'condition_1',
+    blocks: [
+      {
+        id: 'condition_1',
+        type: 'condition',
+        match: 'all',
+        rules: [{ type: 'instagram_follow', operator: 'follows' }],
+        next: 'message_3',
+        else_next: 'menu_2',
+      },
+      {
+        id: 'menu_2',
+        type: 'menu',
+        text: text('ASK'),
+        options: [{ title: text('OPTION_DONE'), next: 'condition_1' }],
+      },
+      { id: 'message_3', type: 'message', text: text('CONTENT') },
     ],
   }),
 };

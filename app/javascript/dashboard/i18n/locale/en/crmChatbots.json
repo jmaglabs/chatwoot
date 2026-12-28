@@ -100,6 +100,8 @@
       "KEYWORDS_PLACEHOLDER": "Keywords separated by commas",
       "TYPES": {
         "keyword": "Keyword",
+        "story_reply": "Answer to a story (Instagram)",
+        "story_mention": "Mention in a story (Instagram)",
         "first_contact": "First contact",
         "any_message": "Any message"
       },
@@ -182,7 +184,8 @@
       "UPLOADING": "Uploading…",
       "OUT_OF_WINDOW": "After the WhatsApp 24 hours",
       "OUT_OF_WINDOW_HELP": "Without an approved template, the chatbot waits for the customer to write.",
-      "ADD_TEMPLATE": "Use approved template"
+      "ADD_TEMPLATE": "Use approved template",
+      "INSTAGRAM_FOLLOW_HELP": "Checked on Instagram when the customer writes. On other channels, and in the test, the customer counts as a follower."
     },
     "ANSWER_TYPES": {
       "text": "Text",
@@ -201,7 +204,8 @@
     "RULE_TYPES": {
       "label": "Label",
       "field": "Field",
-      "business_hours": "Business hours"
+      "business_hours": "Business hours",
+      "instagram_follow": "Follows on Instagram"
     },
     "OPERATORS": {
       "has": "Has",
@@ -214,7 +218,9 @@
       "greater": "Is greater than",
       "less": "Is less than",
       "open": "Open now",
-      "closed": "Closed now"
+      "closed": "Closed now",
+      "follows": "Follows the profile",
+      "not_follows": "Does not follow"
     },
     "ACTION_TYPES": {
       "add_label": "Add label",
@@ -298,6 +304,14 @@
         "TITLE": "After hours",
         "DESCRIPTION": "Lets customers know when the team is not working.",
         "CLOSED": "We are outside business hours. Leave your message and we will reply as soon as we are back."
+      },
+      "instagram_follow": {
+        "TITLE": "Instagram: ask to follow",
+        "DESCRIPTION": "Sends the content to followers and asks the others to follow first.",
+        "KEYWORD": "I want it",
+        "ASK": "Hi, {name}! This content is for followers. Follow our profile and tap the button below.",
+        "OPTION_DONE": "I follow you now",
+        "CONTENT": "Here it is! Replace this text with your link or content."
       }
     }
   }

@@ -35,7 +35,8 @@ RSpec.describe Crm::Chatbots::Validator do
       block('condition', 'd', match: 'any', next: 'e', else_next: 'f',
                               rules: [{ 'type' => 'label', 'operator' => 'has', 'label' => 'vip' },
                                       { 'type' => 'field', 'operator' => 'greater', 'field' => 'conversation.custom.pedido', 'value' => 10 },
-                                      { 'type' => 'business_hours', 'operator' => 'open' }]),
+                                      { 'type' => 'business_hours', 'operator' => 'open' },
+                                      { 'type' => 'instagram_follow', 'operator' => 'not_follows' }]),
       block('action', 'e', next: 'f', actions: [{ 'type' => 'add_label', 'label' => 'vip' },
                                                 { 'type' => 'set_field', 'field' => 'contact.name', 'value' => 'Ana' },
                                                 { 'type' => 'move_stage', 'funnel_id' => funnel.id, 'stage_id' => stage.id },
@@ -49,6 +50,12 @@ RSpec.describe Crm::Chatbots::Validator do
     ]
 
     expect(problems(flow(*blocks))).to eq([])
+  end
+
+  it 'accepts the story triggers of Instagram and refuses a follow condition without an operator' do
+    stories = [{ 'type' => 'story_reply' }, { 'type' => 'story_mention' }]
+    expect(problems(flow(block('end'), triggers: stories))).to eq([])
+    expect(problems(flow(block('condition', match: 'all', rules: [{ 'type' => 'instagram_follow' }])))).to eq([['b1', text(:rule)]])
   end
 
   it 'asks for a first block and for when it starts' do

@@ -1,5 +1,8 @@
 # Backs Crm::Outbound.enqueue: bubbles + schedule + queue rows + delivery jobs.
 class Crm::Outbound::Enqueuer
+  # Instagram refuses a longer text (1000 bytes, with some room for the links).
+  MAX_BYTES = { 'Channel::Instagram' => 950 }.freeze
+
   # options: source_id, sender, payload (see Crm::Outbound.enqueue)
   def initialize(conversation:, content:, source_type:, **options)
     options.assert_valid_keys(:source_id, :sender, :payload)
@@ -34,7 +37,7 @@ class Crm::Outbound::Enqueuer
   def bubbles
     return [@content.to_s] if @payload.key?('template_params') || voice_message?
 
-    bubbles = Crm::Outbound::BubbleSplitter.call(@content, guard&.max_bubble_chars)
+    bubbles = Crm::Outbound::BubbleSplitter.call(@content, guard&.max_bubble_chars, max_bytes: MAX_BYTES[@conversation.inbox.channel_type])
     bubbles.empty? && @payload.key?('attachment') ? [''] : bubbles
   end
 

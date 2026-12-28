@@ -181,6 +181,7 @@ const RULE_DEFAULTS = {
   label: { type: 'label', operator: 'has', label: '' },
   field: { type: 'field', operator: 'filled', field: '' },
   business_hours: { type: 'business_hours', operator: 'open' },
+  instagram_follow: { type: 'instagram_follow', operator: 'follows' },
 };
 const setRule = (index, rule) => {
   const list = [...(block.value.rules || [])];
@@ -466,6 +467,12 @@ const optional = value => (value === '' ? null : value);
           :title="t('CRM_CHATBOTS.REMOVE')"
           @click="removeRule(index)"
         />
+        <p
+          v-if="rule.type === 'instagram_follow'"
+          class="w-full mb-0 text-xs text-n-slate-11"
+        >
+          {{ t('CRM_CHATBOTS.FORM.INSTAGRAM_FOLLOW_HELP') }}
+        </p>
       </div>
       <Button
         v-if="(block.rules || []).length < LIMITS.RULES_MAX"
