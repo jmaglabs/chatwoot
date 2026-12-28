@@ -15,6 +15,7 @@ RSpec.describe Webhooks::FacebookFeedJob do
   end
 
   before do
+    stub_const('Channel::FacebookPage::READS_COMMENTS', true)
     stub_request(:get, "#{api}page-1_9").with(query: hash_including({})).to_return_json(body: { id: 'page-1_9', message: 'Promo' })
   end
 
@@ -24,6 +25,15 @@ RSpec.describe Webhooks::FacebookFeedJob do
 
   def comments
     inbox.instagram_comments
+  end
+
+  it 'keeps and answers nothing while the comments of the pages are off' do
+    stub_const('Channel::FacebookPage::READS_COMMENTS', false)
+    create(:instagram_comment_automation, inbox: inbox, enabled_at: 1.year.ago)
+
+    expect { receive_webhook }.not_to have_enqueued_job(Instagram::CommentAutomationJob)
+    expect(comments).to be_empty
+    expect(a_request(:any, /graph.facebook.com.*page-1_9/)).not_to have_been_made
   end
 
   it 'keeps the comment with its post, answers nothing and tells the page' do

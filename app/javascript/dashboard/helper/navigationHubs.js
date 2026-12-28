@@ -139,7 +139,7 @@ export const NAV_HUB_ITEMS = [
   },
 
   // Social networks: only for people with an inbox that reads comments, like
-  // the sidebar. Direct and Messenger chats stay in Conversations.
+  // the sidebar. Direct and Messenger stay in Conversations and in the inbox.
   {
     hub: 'social',
     section: 'SOCIAL_DAY',
@@ -160,17 +160,6 @@ export const NAV_HUB_ITEMS = [
       'instagram_comment_automations_history',
     ],
     needsInstagramComments: true,
-  },
-  {
-    // A tab of the Page's inbox: one card for each connected Page.
-    hub: 'social',
-    section: 'SOCIAL_SETUP',
-    key: 'MESSENGER_WELCOME',
-    icon: 'i-lucide-hand',
-    route: 'settings_inbox_show',
-    params: { tab: 'messenger-profile' },
-    needsInstagramComments: true,
-    forEachFacebookPage: true,
   },
 
   // CRM

@@ -1189,7 +1189,6 @@ const hasOpenCard = hub =>
       item.hub === hub &&
       item.route &&
       !item.agentsWhenShared &&
-      !item.forEachFacebookPage &&
       (!item.needsInstagramComments || canOpenInstagramComments.value) &&
       router.hasRoute(item.route) &&
       isAllowed(accountScopedRoute(item.route, item.params))

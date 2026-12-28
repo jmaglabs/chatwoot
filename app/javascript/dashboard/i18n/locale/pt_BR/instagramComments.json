@@ -11,7 +11,7 @@
     "SYNCING": "Buscando as novidades…",
     "NO_INBOX": {
       "TITLE": "Nenhuma caixa com comentários",
-      "HINT": "Conecte a Página do Facebook ou o Instagram em Configurações › Caixas de entrada. O Instagram precisa ser conectado junto com a Página do Facebook."
+      "HINT": "Para ver os comentários aqui, conecte o Instagram em Configurações › Caixas de entrada, junto com a Página do Facebook dele."
     },
     "RECONNECT": {
       "HINT": "As mensagens do Messenger continuam funcionando enquanto isso.",
