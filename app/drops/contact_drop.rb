@@ -1,6 +1,6 @@
 class ContactDrop < BaseDrop
   def name
-    @obj.try(:name).try(:split).try(:map, &:capitalize).try(:join, ' ')
+    names.map(&:capitalize).join(' ')
   end
 
   def email
@@ -12,15 +12,21 @@ class ContactDrop < BaseDrop
   end
 
   def first_name
-    @obj.try(:name).try(:split).try(:first).try(:capitalize)
+    names.first&.capitalize
   end
 
   def last_name
-    @obj.try(:name).try(:split).try(:last).try(:capitalize) if @obj.try(:name).try(:split).try(:size) > 1
+    names.last.capitalize if names.size > 1
   end
 
   def custom_attribute
     custom_attributes = @obj.try(:custom_attributes) || {}
     custom_attributes.transform_keys(&:to_s)
+  end
+
+  private
+
+  def names
+    @obj.try(:real_name).to_s.split
   end
 end

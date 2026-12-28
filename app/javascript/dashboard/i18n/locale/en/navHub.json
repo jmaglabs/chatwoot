@@ -7,7 +7,7 @@
     },
     "SOCIAL": {
       "TITLE": "Social networks",
-      "DESCRIPTION": "Everything about social networks: the daily comments and what answers by itself. Direct and Messenger chats are in Conversations.",
+      "DESCRIPTION": "Everything about social networks: the comments of the day and what answers by itself.",
       "SEE_ALL": "See all in Social"
     },
     "CRM": {
@@ -70,15 +70,11 @@
       },
       "INSTAGRAM_COMMENTS": {
         "TITLE": "Comments",
-        "DESCRIPTION": "What people comment on your Instagram and Facebook posts, to answer in public or in private."
+        "DESCRIPTION": "What people comment on your Instagram posts, to answer in public or in private."
       },
       "COMMENT_AUTOMATIONS": {
         "TITLE": "Automations",
         "DESCRIPTION": "Automatic answers to people who comment on your posts: a private message, a public reply or both."
-      },
-      "MESSENGER_WELCOME": {
-        "TITLE": "Messenger welcome",
-        "DESCRIPTION": "What people see on Messenger before they write: greeting, ready questions and menu."
       },
       "WEBMAIL": {
         "TITLE": "Webmail",
@@ -387,7 +383,6 @@
     "EMPTY": {
       "TEXT": "Your access does not include any screen of this group. If you need one, ask an administrator of the account.",
       "BACK": "Go to conversations"
-    },
-    "CARD_OF_INBOX": "{title}: {inbox}"
+    }
   }
 }

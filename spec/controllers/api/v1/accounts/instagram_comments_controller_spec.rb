@@ -98,7 +98,25 @@ RSpec.describe 'Instagram comments API', type: :request do
       expect(response).to have_http_status(:forbidden)
     end
 
-    it 'shows only the inboxes of the module that is on' do
+    it 'leaves the Facebook pages out: they are only Messenger, in Conversations' do
+      page = create_page.inbox
+      create(:inbox_member, inbox: page, user: agent)
+      call(:get, 'instagram_posts')
+      expect(body['meta']).to include('inbox_id' => inbox.id, 'inboxes' => [hash_including('id' => inbox.id)])
+
+      call(:get, 'instagram_posts', inbox_id: page.id)
+      expect(response).to have_http_status(:not_found)
+      call(:post, 'instagram_posts/sync', inbox_id: page.id)
+      expect(response).to have_http_status(:not_found)
+
+      allow(AccountModules).to receive(:enabled?).and_call_original
+      allow(AccountModules).to receive(:enabled?).with(account, 'channel_instagram').and_return(false)
+      call(:get, 'instagram_posts')
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it 'shows only the inboxes of the module that is on, when the pages read comments' do
+      stub_const('Channel::FacebookPage::READS_COMMENTS', true)
       page = create_page.inbox
       create(:inbox_member, inbox: page, user: agent)
       allow(AccountModules).to receive(:enabled?).and_call_original
@@ -349,7 +367,10 @@ RSpec.describe 'Instagram comments API', type: :request do
   describe 'a Facebook page' do
     let(:channel) { create_page }
 
-    before { comment.update!(username: 'Maria Silva') }
+    before do
+      stub_const('Channel::FacebookPage::READS_COMMENTS', true)
+      comment.update!(username: 'Maria Silva')
+    end
 
     it 'has its comments listed, without a link to who wrote them, and answered' do
       call(:get, 'instagram_posts')
