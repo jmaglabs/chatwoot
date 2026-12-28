@@ -70,6 +70,17 @@ describe('accountModules', () => {
       )
     ).toBeNull();
     expect(unavailableRouteModule(account({}), [])).toBeNull();
+
+    // A page of several modules is off only when all of them are.
+    const comments = [
+      { meta: { featureFlag: ['channel_instagram', 'channel_facebook'] } },
+    ];
+    expect(unavailableRouteModule(account({}), comments)).toBe(
+      'channel_instagram'
+    );
+    expect(
+      unavailableRouteModule(account({ channel_facebook: true }), comments)
+    ).toBeNull();
   });
 
   it.each([

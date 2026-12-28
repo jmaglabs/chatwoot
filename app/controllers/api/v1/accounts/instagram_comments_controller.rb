@@ -1,4 +1,4 @@
-# The comments of the page "Comentários do Instagram", in threads, and what the team does with each one.
+# The comments of the page "Comentários", in threads, and what the team does with each one.
 # Filters: inbox_id, post_id, filter (awaiting, suggested or hidden) and page.
 class Api::V1::Accounts::InstagramCommentsController < Api::V1::Accounts::BaseController
   include InstagramCommentsAccess

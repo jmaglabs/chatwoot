@@ -90,7 +90,7 @@ const FLAGS = {
   inbox_view: 'inbox_hub',
   webmail_dashboard: 'webmail',
   twilio_dialer: 'channel_twilio',
-  instagram_comments: 'channel_instagram',
+  instagram_comments: ['channel_instagram', 'channel_facebook'],
   crm_ai_team: 'ai_agents',
   crm_ai_team_settings: 'ai_agents',
   crm_ai_team_activity: 'ai_agents',
@@ -200,7 +200,7 @@ const mountSidebar = async ({
   usePolicy.mockReturnValue({
     can: () => true,
     shouldShow: (flag, permissions) =>
-      !offFlags.includes(flag) &&
+      ![flag].flat().every(item => offFlags.includes(item)) &&
       (!permissions.length || permissions.includes(role)),
   });
   updateUISettings = vi.fn();
@@ -562,26 +562,38 @@ describe('Sidebar sections', () => {
     });
   });
 
-  it('shows the Instagram comments only with an inbox that reads them', async () => {
+  it('shows the comments only with an inbox that reads them', async () => {
     const instagram = { id: 4, channel_type: 'Channel::Instagram' };
-    const wrapper = await mountSidebar({
-      role: 'agent',
-      inboxes: [{ ...instagram, reads_comments: true }],
-    });
+    const facebook = {
+      id: 5,
+      channel_type: 'Channel::FacebookPage',
+      reads_comments: true,
+    };
+    const itemsWith = async options =>
+      itemsOf(await mountSidebar(options), 'service');
+    const reading = { ...instagram, reads_comments: true };
+
+    const wrapper = await mountSidebar({ role: 'agent', inboxes: [reading] });
     expect(groupNamed(wrapper, 'Instagram Comments').props()).toMatchObject({
       to: { name: 'instagram_comments' },
     });
-    const withoutComments = await mountSidebar({
-      inboxes: [{ ...instagram, reads_comments: false }],
-    });
-    expect(itemsOf(withoutComments, 'service')).not.toContain(
+    expect(
+      await itemsWith({ inboxes: [{ ...instagram, reads_comments: false }] })
+    ).not.toContain('Instagram Comments');
+
+    const offFlags = ['channel_instagram'];
+    expect(await itemsWith({ inboxes: [reading], offFlags })).not.toContain(
       'Instagram Comments'
     );
-    const moduleOff = await mountSidebar({
-      inboxes: [{ ...instagram, reads_comments: true }],
-      offFlags: ['channel_instagram'],
-    });
-    expect(itemsOf(moduleOff, 'service')).not.toContain('Instagram Comments');
+    expect(await itemsWith({ inboxes: [facebook], offFlags })).toContain(
+      'Instagram Comments'
+    );
+    expect(
+      await itemsWith({
+        inboxes: [facebook],
+        offFlags: ['channel_facebook'],
+      })
+    ).not.toContain('Instagram Comments');
   });
 
   it('hides the Webmail when the webmail resource is off', async () => {

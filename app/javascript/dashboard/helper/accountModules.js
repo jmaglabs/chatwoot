@@ -8,17 +8,18 @@ import { isWhatsappWebProvider } from 'shared/constants/whatsappWeb';
 export const isAccountModuleFlag = flag => ACCOUNT_MODULE_FLAGS.includes(flag);
 
 // Off only once the account is loaded, so nothing disappears while it loads.
+// A list is a page of several modules: off only when all of them are.
 export const isAccountModuleOff = (account, flag) =>
-  isAccountModuleFlag(flag) &&
   Boolean(account?.id) &&
-  !account.features?.[flag];
+  [flag]
+    .flat()
+    .every(item => isAccountModuleFlag(item) && !account.features?.[item]);
 
 // The module flag of the deepest matched route that is off, or null.
 export const unavailableRouteModule = (account, matchedRoutes = []) => {
   const flags = matchedRoutes.map(route => route.meta?.featureFlag);
-  return (
-    flags.reverse().find(flag => isAccountModuleOff(account, flag)) || null
-  );
+  const off = flags.reverse().find(flag => isAccountModuleOff(account, flag));
+  return [off].flat()[0] || null;
 };
 
 // Resources behind each card of the "new inbox" channel picker

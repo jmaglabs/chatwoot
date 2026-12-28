@@ -2,13 +2,13 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import InstagramPostsAPI from 'dashboard/api/instagramPosts';
-import { errorText } from './errors';
+import { failureOf } from './errors';
 
 const newestFirst = (a, b) =>
   (b.posted_at || 0) - (a.posted_at || 0) || b.id - a.id;
 
-// The posts of an Instagram inbox: what Chatwoot keeps shows at once, then the
-// newest ones come from Instagram.
+// The posts of an inbox: what Chatwoot keeps shows at once, then the newest
+// ones come from Instagram or Facebook.
 export function useInstagramPosts() {
   const { t } = useI18n();
   const reading = useAbortableRequest();
@@ -21,7 +21,7 @@ export function useInstagramPosts() {
   const cursor = ref(null);
   const isFirstLoad = ref(true);
   const loadError = ref('');
-  const syncError = ref('');
+  const syncError = ref(null);
 
   const posts = computed(() => [...postsById.value.values()].sort(newestFirst));
 
@@ -45,7 +45,7 @@ export function useInstagramPosts() {
   };
 
   const sync = async after => {
-    syncError.value = '';
+    syncError.value = null;
     try {
       const response = await syncing.run(signal =>
         InstagramPostsAPI.sync({ inbox_id: inboxId.value, after, signal })
@@ -54,7 +54,7 @@ export function useInstagramPosts() {
       keep(response.data.payload);
       cursor.value = response.data.meta.after;
     } catch (error) {
-      syncError.value = errorText(
+      syncError.value = failureOf(
         error,
         t('INSTAGRAM_COMMENTS.SYNC_ERROR_UNKNOWN')
       );

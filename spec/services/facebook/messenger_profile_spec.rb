@@ -46,6 +46,17 @@ RSpec.describe Facebook::MessengerProfile do
     expect(channel.reload.messenger_profile).to include('enabled' => true, 'questions' => ['Qual o horário?'])
   end
 
+  it 'takes it off the page when Meta may have put it there without answering' do
+    stub_request(:post, url).to_timeout
+    expect { profile.update(wanted) }.to raise_error(Instagram::GraphClient::Error)
+    expect(profile.settings).to include(enabled: false)
+
+    stub_request(:post, url).to_return_json(body: { result: 'success' })
+    allow(Facebook::Messenger::Subscriptions).to receive(:unsubscribe)
+    channel.reload.destroy!
+    expect(a_request(:delete, url).with(body: { fields: described_class::FIELDS })).to have_been_made.once
+  end
+
   it 'takes off the page what was left blank' do
     profile.update(wanted.merge(greeting: '', questions: []))
 

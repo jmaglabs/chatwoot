@@ -36,8 +36,7 @@ end
 
 json.tweets_enabled resource.channel.try(:tweets_enabled) if resource.twitter?
 json.provider_name resource.channel.try(:provider_name) if resource.facebook? || resource.instagram? || resource.tiktok?
-# Only the unified login may read and answer the comments of the posts.
-json.reads_comments resource.channel.unified_login? if resource.instagram_direct?
+json.reads_comments resource.channel.reads_comments? if resource.instagram_direct? || resource.facebook?
 
 ## WebWidget Attributes
 json.allowed_domains resource.channel.try(:allowed_domains)

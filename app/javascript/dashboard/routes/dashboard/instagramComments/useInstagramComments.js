@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import InstagramCommentsAPI from 'dashboard/api/instagramComments';
 import InstagramPostsAPI from 'dashboard/api/instagramPosts';
-import { errorText } from './errors';
+import { failureOf } from './errors';
 
 // The comment threads of one post, or of every post of the inbox (no postId).
 // Every read brings again the pages already open, so the list never mixes old
@@ -19,7 +19,7 @@ export function useInstagramComments({ inboxId, postId, filter }) {
   const cursor = ref(null);
   const isLoading = ref(true);
   const loadError = ref('');
-  const syncError = ref('');
+  const syncError = ref(null);
 
   const readPages = signal => {
     const found = new Map();
@@ -62,7 +62,7 @@ export function useInstagramComments({ inboxId, postId, filter }) {
 
   const sync = async after => {
     if (!postId) return;
-    syncError.value = '';
+    syncError.value = null;
     try {
       const response = await syncing.run(signal =>
         InstagramPostsAPI.syncComments(postId, { after, signal })
@@ -71,14 +71,14 @@ export function useInstagramComments({ inboxId, postId, filter }) {
       cursor.value = response.data.meta.after;
       await refresh();
     } catch (error) {
-      syncError.value = errorText(
+      syncError.value = failureOf(
         error,
         t('INSTAGRAM_COMMENTS.SYNC_ERROR_UNKNOWN')
       );
     }
   };
 
-  // First what Chatwoot keeps; at its end, the older ones from Instagram.
+  // First what Chatwoot keeps; at its end, the older ones from the network.
   const loadMore = async () => {
     openPages.value += 1;
     if (nextPage.value) await refresh();

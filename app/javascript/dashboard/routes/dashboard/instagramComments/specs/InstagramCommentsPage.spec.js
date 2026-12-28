@@ -18,6 +18,11 @@ HTMLDialogElement.prototype.close = function close() {
 };
 vi.mock('dashboard/composables/usePolicy');
 
+vi.mock('dashboard/helper/DOMHelpers', async importOriginal => ({
+  ...(await importOriginal()),
+  loadScript: () => Promise.resolve(),
+}));
+
 const alert = vi.hoisted(() => vi.fn());
 vi.mock('dashboard/composables', async importOriginal => ({
   ...(await importOriginal()),
@@ -39,6 +44,7 @@ const post = (id, attributes = {}) => ({
 const comment = (id, attributes = {}) => ({
   id,
   username: `pessoa_${id}`,
+  profile_url: `https://www.instagram.com/pessoa_${id}/`,
   text: `Comentário ${id}`,
   from_me: false,
   live: false,
@@ -72,7 +78,11 @@ const answerComments = (payload, nextPage = null) =>
   });
 
 let wrapper;
-const mountPage = async (query = {}, { allowed = true, admin = true } = {}) => {
+const reauthorize = vi.fn();
+const mountPage = async (
+  query = {},
+  { allowed = true, admin = true, channelType = 'Channel::Instagram' } = {}
+) => {
   usePolicy.mockReturnValue({
     can: () => allowed,
     checkPermissions: () => admin,
@@ -101,7 +111,12 @@ const mountPage = async (query = {}, { allowed = true, admin = true } = {}) => {
     query,
   });
   const store = createStore({
-    getters: { getCurrentAccountId: () => 1, getUISettings: () => ({}) },
+    getters: {
+      getCurrentAccountId: () => 1,
+      getUISettings: () => ({}),
+      'inboxes/getInbox': () => id => ({ id, channel_type: channelType }),
+    },
+    actions: { 'inboxes/reauthorizeFacebookPage': reauthorize },
   });
   wrapper = mount(InstagramCommentsPage, {
     global: {
@@ -210,10 +225,84 @@ describe('InstagramCommentsPage', () => {
     expect(byTest('comment-thread').exists()).toBe(true);
   });
 
+  describe('with a Facebook page', () => {
+    const channelType = 'Channel::FacebookPage';
+    const noPermission = {
+      response: {
+        data: { error: 'A Meta não liberou.', code: 'permission' },
+      },
+    };
+
+    it('shows who commented by name, without a link or an @', async () => {
+      const person = { username: 'Maria Silva', profile_url: null };
+      answerComments([
+        thread(10, { ...person, replies: [comment(12, person)] }),
+      ]);
+      await mountPage({ post: '1' }, { channelType });
+      const header = byTest('comment').find('header');
+      expect(header.text()).toContain('Maria Silva');
+      expect(header.text()).not.toContain('@');
+      expect(header.find('a').exists()).toBe(false);
+      await allByTest('comment-reply')[1].trigger('click');
+      expect(wrapper.find('textarea').element.value).toBe('');
+    });
+
+    it('connects the page again, asking for the comments, and reads them', async () => {
+      InstagramPostsAPI.sync.mockRejectedValueOnce(noPermission);
+      await mountPage({}, { channelType });
+      expect(wrapper.text()).toContain('A Meta não liberou.');
+      expect(wrapper.text()).toContain('Messenger continuam funcionando');
+
+      window.chatwootConfig = {};
+      window.FB = {
+        init: vi.fn(),
+        AppEvents: { logPageView: vi.fn() },
+        login: vi.fn(answer =>
+          answer({ status: 'connected', authResponse: { accessToken: 'abc' } })
+        ),
+      };
+      await byTest('reconnect-page').trigger('click');
+      await flushPromises();
+      expect(window.FB.login.mock.calls[0][1].scope).toContain(
+        'pages_read_user_content,pages_manage_engagement'
+      );
+      expect(reauthorize.mock.calls[0][1]).toEqual({
+        omniauthToken: 'abc',
+        inboxId: 3,
+        comments: true,
+      });
+      expect(InstagramPostsAPI.sync).toHaveBeenCalledTimes(2);
+      expect(byTest('reconnect-page').exists()).toBe(false);
+    });
+
+    it('offers it when an answer is refused, and only to administrators', async () => {
+      InstagramCommentsAPI.unhide.mockRejectedValue(noPermission);
+      answerComments([thread(10, { hidden: true })]);
+      await mountPage({ post: '1' }, { channelType });
+      expect(byTest('reconnect-page').exists()).toBe(false);
+      await byTest('comment-unhide').trigger('click');
+      await flushPromises();
+      expect(byTest('reconnect-page').exists()).toBe(true);
+      wrapper.unmount();
+
+      InstagramPostsAPI.sync.mockRejectedValue(noPermission);
+      await mountPage({}, { channelType, admin: false });
+      expect(wrapper.text()).toContain('A Meta não liberou.');
+      expect(byTest('reconnect-page').exists()).toBe(false);
+    });
+
+    it('does not offer it to an Instagram inbox', async () => {
+      InstagramPostsAPI.sync.mockRejectedValue(noPermission);
+      await mountPage();
+      expect(wrapper.text()).toContain('A Meta não liberou.');
+      expect(byTest('reconnect-page').exists()).toBe(false);
+    });
+  });
+
   it('says when there is no inbox that reads comments', async () => {
     answerPosts([], []);
     await mountPage();
-    expect(wrapper.text()).toContain('Nenhuma caixa do Instagram');
+    expect(wrapper.text()).toContain('Nenhuma caixa com comentários');
     expect(InstagramPostsAPI.sync).not.toHaveBeenCalled();
     expect(InstagramCommentsAPI.get).not.toHaveBeenCalled();
   });
