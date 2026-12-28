@@ -79,7 +79,8 @@ class Integrations::Facebook::MessageParser
   # How the person got here (an ad or a link): with the message, with the tap on "Get started" or, when they already
   # talk to the page, in an event of its own.
   def referral
-    (@messaging.dig('message', 'referral') || @messaging.dig('postback', 'referral') || @messaging['referral'])&.with_indifferent_access
+    referral = @messaging.dig('message', 'referral') || @messaging.dig('postback', 'referral') || @messaging['referral']
+    referral.with_indifferent_access if referral.is_a?(Hash)
   end
 end
 

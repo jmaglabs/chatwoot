@@ -29,6 +29,13 @@ class Channel::FacebookPage < ApplicationRecord
 
   self.table_name = 'channel_facebook_pages'
 
+  # What Meta tells us about the page. Each one also has to be on in the webhook of the app.
+  # https://developers.facebook.com/docs/messenger-platform/reference/webhook-events
+  SUBSCRIBED_FIELDS = %w[
+    messages message_deliveries message_echoes message_reads standby messaging_handovers messaging_postbacks message_reactions
+    messaging_referrals
+  ].freeze
+
   validates :page_id, uniqueness: { scope: :account_id }
 
   after_create_commit :subscribe
@@ -47,16 +54,15 @@ class Channel::FacebookPage < ApplicationRecord
   end
 
   def subscribe
-    # ref https://developers.facebook.com/docs/messenger-platform/reference/webhook-events
-    Facebook::Messenger::Subscriptions.subscribe(
-      access_token: page_access_token,
-      subscribed_fields: %w[
-        messages message_deliveries message_echoes message_reads standby messaging_handovers messaging_postbacks message_reactions
-      ]
-    )
+    subscribe!
   rescue StandardError => e
     Rails.logger.debug { "Rescued: #{e.inspect}" }
     true
+  end
+
+  # Again when SUBSCRIBED_FIELDS change: `rake facebook_pages:resubscribe INBOX_ID=1`.
+  def subscribe!
+    Facebook::Messenger::Subscriptions.subscribe(access_token: page_access_token, subscribed_fields: SUBSCRIBED_FIELDS)
   end
 
   def unsubscribe

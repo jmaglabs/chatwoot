@@ -130,16 +130,44 @@ describe Messages::Instagram::MessageBuilder do
         expect(receive('m2', referral: { ad_id: '987' }, outgoing_echo: true)).to be_nil
       end
 
-      it 'takes the ad of the comment that got the private reply of the conversation' do
-        conversation = create(:conversation, account: account, inbox: instagram_inbox, contact: contact,
-                                             contact_inbox: contact.contact_inboxes.find_by!(inbox: instagram_inbox))
-        post = create(:instagram_post, inbox: instagram_inbox)
-        create(:instagram_comment, instagram_post: post, ad_external_id: 'other-person')
-        create(:instagram_comment, instagram_post: post, conversation: conversation, private_replied_at: 1.minute.ago,
-                                   ad_external_id: '555', ad_title: 'Anúncio do comentário')
+      it 'keeps the message when Instagram sends the ad in another shape' do
+        expect(receive('m1', referral: 'ADS')).to be_nil
+        expect(receive('m2', referral: [{ ad_id: '987' }])).to be_nil
+        expect(receive('m3', referral: { ad_id: '987', ads_context_data: 'x' })).to include('source_id' => '987')
+      end
 
-        expect(receive('m1')).to eq('source_type' => 'ad', 'platform' => 'instagram', 'source_id' => '555', 'headline' => 'Anúncio do comentário')
-        expect(receive('m2')).to be_nil
+      context 'when the conversation started by the private reply to a comment made on an ad' do
+        let(:post) { create(:instagram_post, inbox: instagram_inbox) }
+        let(:conversation) do
+          create(:conversation, account: account, inbox: instagram_inbox, contact: contact,
+                                contact_inbox: contact.contact_inboxes.find_by!(inbox: instagram_inbox))
+        end
+
+        def private_reply(replied_at)
+          create(:instagram_comment, instagram_post: post, conversation: conversation, private_replied_at: replied_at,
+                                     ad_external_id: '555', ad_title: 'Anúncio do comentário')
+        end
+
+        it 'takes the ad of that comment' do
+          create(:instagram_comment, instagram_post: post, ad_external_id: 'other-person')
+          private_reply(1.minute.ago)
+
+          expect(receive('m1')).to eq('source_type' => 'ad', 'platform' => 'instagram', 'source_id' => '555', 'headline' => 'Anúncio do comentário')
+          expect(receive('m2')).to be_nil
+        end
+
+        it 'does not go back to that ad after the person came from another one' do
+          private_reply(1.minute.ago)
+
+          expect(receive('m1', referral: { ad_id: '987' })).to include('source_id' => '987')
+          expect(receive('m2')).to be_nil
+        end
+
+        it 'does not count a private reply from long ago' do
+          private_reply(8.days.ago)
+
+          expect(receive('m1')).to be_nil
+        end
       end
     end
 

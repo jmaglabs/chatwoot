@@ -16,15 +16,20 @@ class Messages::Messenger::AdReferral
   private
 
   def from_click
-    return if click.blank? || click[:ad_id].blank?
+    return if !click.is_a?(Hash) || click[:ad_id].blank?
 
-    ad = click[:ads_context_data].presence || click
+    ad = click[:ads_context_data].is_a?(Hash) ? click[:ads_context_data] : click
     build(click[:ad_id], ad[:ad_title], image_url: ad[:photo_url], thumbnail_url: ad[:video_url], media_type: ('video' if ad[:video_url].present?))
   end
 
+  # Only the first answer to the private reply, while Instagram still lets us send one, comes from that ad: what the person
+  # writes later is another talk, or came from another ad.
   def from_comment
-    comment = InstagramComment.where(conversation_id: conversation.id).where.not(ad_external_id: nil).order(:private_replied_at).last
-    build(comment.ad_external_id, comment.ad_title) if comment
+    comment = InstagramComment.where(conversation_id: conversation.id, private_replied_at: InstagramComment::PRIVATE_REPLY_WINDOW.ago..)
+                              .where.not(ad_external_id: nil).order(:private_replied_at).last
+    return if comment.nil? || conversation.messages.incoming.exists?(created_at: comment.private_replied_at..)
+
+    build(comment.ad_external_id, comment.ad_title)
   end
 
   def build(ad_id, title, **media)

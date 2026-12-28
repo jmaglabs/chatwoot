@@ -139,8 +139,10 @@ class Messages::Facebook::MessageBuilder < Messages::Messenger::MessageBuilder
     @ad_referral ||= Messages::Messenger::AdReferral.new(click: ad_click, conversation: conversation, platform: 'facebook').perform
   end
 
+  # The click that waited for a message leaves even when this message brings its own ad: it is not of the next one.
   def ad_click
-    @ad_click ||= response.referral || Facebook::AdClick.new(inbox: @inbox, person_id: @sender_id).take
+    waiting = Facebook::AdClick.new(inbox: @inbox, person_id: @sender_id).take
+    response.referral&.dig(:ad_id).present? ? response.referral : waiting
   end
 
   def process_contact_params_result(result)

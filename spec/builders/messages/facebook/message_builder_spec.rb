@@ -292,6 +292,25 @@ describe Messages::Facebook::MessageBuilder do
           .to eq('source_type' => 'ad', 'platform' => 'facebook', 'source_id' => '987')
       end
 
+      it 'keeps the message when Messenger sends the ad in another shape' do
+        expect(receive({ message: { mid: 'm1', text: 'Oi', referral: 'ADS' } })).to be_nil
+        expect(receive({ message: { mid: 'm2', text: 'Oi', referral: [click] } })).to be_nil
+        expect(inbox.messages.pluck(:source_id)).to contain_exactly('m1', 'm2')
+      end
+
+      it 'forgets the click that waited when the message brings its own ad' do
+        Webhooks::FacebookReferralJob.perform_now({ messaging: people.merge(referral: click) }.to_json)
+
+        expect(receive({ message: { mid: 'm1', text: 'Oi', referral: { ad_id: '555' } } })).to include('source_id' => '555')
+        expect(receive({ message: { mid: 'm2', text: 'Oi' } })).to be_nil
+      end
+
+      it 'uses the click that waited when the message brings only a link' do
+        Webhooks::FacebookReferralJob.perform_now({ messaging: people.merge(referral: click) }.to_json)
+
+        expect(receive({ message: { mid: 'm1', text: 'Oi', referral: { ref: 'cupom', source: 'SHORTLINK' } } })).to include('source_id' => '987')
+      end
+
       it 'puts the click of who already talks to the page in the next message they write' do
         Webhooks::FacebookReferralJob.perform_now({ messaging: people.merge(referral: click) }.to_json)
         expect(inbox.messages.count).to eq(0)
