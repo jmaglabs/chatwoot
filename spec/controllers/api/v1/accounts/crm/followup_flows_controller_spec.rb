@@ -62,7 +62,7 @@ RSpec.describe 'CRM follow-up flows API', type: :request do
       get "#{flows_path}/#{flow.id}", headers: member.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body['steps'].pluck('id')).to eq(%w[wait_1 msg_1])
+      expect(response.parsed_body['steps']['blocks'].pluck('id')).to eq(%w[wait_1 msg_1])
       expect(response.parsed_body['created_by']).to eq('id' => admin.id, 'name' => admin.name)
     end
 
@@ -87,7 +87,7 @@ RSpec.describe 'CRM follow-up flows API', type: :request do
       created = CrmFollowupFlow.find(response.parsed_body['id'])
       expect(created).to have_attributes(account_id: account.id, active: false, created_by_id: admin.id, stop_on_reply: true,
                                          trigger_config: { 'silence_hours' => 48 })
-      expect(created.steps.dig(1, 'no', 0, 'content')).to eq('Oi {{contact.first_name}}, ainda tem interesse?')
+      expect(created.graph.find('m1')['content']).to eq('Oi {{contact.first_name}}, ainda tem interesse?')
     end
 
     it 'returns the step errors' do

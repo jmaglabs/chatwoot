@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe CrmFollowupFlow do
   let(:account) { create(:account) }
 
-  it 'is born switched off with a valid default tree' do
+  it 'is born switched off with a valid default list of steps' do
     flow = create(:crm_followup_flow, account: account)
 
     expect(flow).not_to be_active
@@ -91,8 +91,57 @@ RSpec.describe CrmFollowupFlow do
     flow.update!(name: 'Renomeado')
 
     expect(flow.reload.legacy_case_step?).to be(false)
-    expect(flow.steps.last).to include('kind' => 'handoff_alert', 'title' => 'Ligar')
-    expect(flow.steps.first['no'].first).to include('kind' => 'handoff_alert')
+    expect(flow.graph.find('a1')).to include('kind' => 'handoff_alert', 'title' => 'Ligar')
+    expect(flow.graph.find('a2')).to include('kind' => 'handoff_alert', 'next' => 'a1')
+  end
+
+  describe 'steps saved as a tree before the board' do
+    let(:tree) do
+      [{ 'id' => 'c1', 'type' => 'condition', 'rule' => 'replied', 'yes' => [], 'no' => [{ 'id' => 'e1', 'type' => 'end' }] },
+       { 'id' => 'm1', 'type' => 'send_message', 'content' => 'Oi' }]
+    end
+    let(:flow) { create(:crm_followup_flow, account: account).tap { |flow| flow.update_columns(steps: tree) } } # rubocop:disable Rails/SkipsModelValidations
+
+    it 'reads as linked steps and stays as it is until the steps change' do
+      flow.update!(active: true)
+
+      expect(flow.reload.steps).to eq(tree)
+      expect(flow.graph.branch_entry('c1', 'yes')).to eq('m1')
+
+      flow.update!(steps: tree.last(1))
+      expect(flow.reload.steps).to eq('start' => 'm1', 'blocks' => [tree.last.merge('next' => nil)])
+    end
+  end
+
+  describe 'steps not linked to the start' do
+    let(:steps) do
+      { 'start' => 'm1', 'blocks' => [{ 'id' => 'm1', 'type' => 'send_message', 'content' => 'Oi', 'next' => nil },
+                                      { 'id' => 'm2', 'type' => 'send_message', 'content' => 'Oi de novo', 'next' => nil }] }
+    end
+    let(:not_linked) { { step_id: 'm2', message: I18n.t('crm_followups.errors.steps.not_linked') } }
+
+    it 'can be saved while the flow is off and refuse to turn it on' do
+      flow = create(:crm_followup_flow, account: account, steps: steps)
+
+      expect(flow.update(active: true)).to be(false)
+      expect(flow.step_errors).to eq([not_linked])
+    end
+
+    it 'never keep a flow from being turned off' do
+      flow = create(:crm_followup_flow, :active, account: account)
+      flow.update_columns(steps: steps) # rubocop:disable Rails/SkipsModelValidations
+
+      expect(flow.update(name: 'Outro nome')).to be(false)
+      expect(flow.update(active: false)).to be(true)
+    end
+
+    it 'do not count as steps to run when nothing is linked' do
+      flow = build(:crm_followup_flow, account: account, active: true, steps: steps.merge('start' => nil))
+
+      expect(flow).not_to be_valid
+      expect(flow.errors[:active]).to include(I18n.t('crm_followups.errors.steps_required_to_activate'))
+      expect(Crm::Followups::Starter.start(flow: flow, conversation: create(:conversation, account: account), reason: 'manual')).to be_nil
+    end
   end
 
   describe 'activation time' do

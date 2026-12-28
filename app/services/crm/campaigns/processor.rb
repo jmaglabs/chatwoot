@@ -99,7 +99,7 @@ class Crm::Campaigns::Processor
   end
 
   def enroll_skip_reason(flow, conversation)
-    return 'flow_inactive' unless flow&.active? && flow.steps.present?
+    return 'flow_inactive' unless flow&.active? && flow.steps?
 
     stop = Crm::SendStop.blocked_reason(conversation, marketing: true)
     return stop if stop

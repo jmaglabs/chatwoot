@@ -13,7 +13,6 @@ import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { isAccountModuleOff } from 'dashboard/helper/accountModules';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
-import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -23,6 +22,9 @@ import BlockEditor from '../components/BlockEditor.vue';
 import TestChat from '../components/TestChat.vue';
 import TriggersCard from '../components/TriggersCard.vue';
 import FlowCanvas from '../components/canvas/FlowCanvas.vue';
+import FlowAddMenu from '../../flowBoard/FlowAddMenu.vue';
+import FlowDock from '../../flowBoard/FlowDock.vue';
+import FlowViewSwitch from '../../flowBoard/FlowViewSwitch.vue';
 import { useChatbotEditor } from '../composables/useChatbotEditor';
 import { cleanFlow } from '../helpers/flow';
 import { START_NODE } from '../helpers/layout';
@@ -64,7 +66,6 @@ const hasError = ref(false);
 const isMissing = ref(false);
 const isSaving = ref(false);
 const saveError = ref('');
-const showAddMenu = ref(false);
 const currentBlockId = ref(null);
 const panelMode = ref(null);
 const panelRef = ref(null);
@@ -249,6 +250,14 @@ const discard = async () => {
 };
 
 // --- blocks ---
+const blockKinds = computed(() =>
+  BLOCK_TYPES.map(type => ({
+    type,
+    label: t(`CRM_CHATBOTS.BLOCKS.${type}`),
+    icon: BLOCK_ICONS[type],
+  }))
+);
+
 const addBlock = type => {
   const after = editor.selectedBlock.value;
   const block = editor.add(type, after?.id || null);
@@ -260,7 +269,6 @@ const addBlock = type => {
   ) {
     editor.update(after.id, { next: block.id });
   }
-  showAddMenu.value = false;
   panelMode.value = 'block';
   panelRef.value?.open();
 };
@@ -428,32 +436,11 @@ watch(followupsOn, loadFollowups, { immediate: true });
         <span v-if="hasChanges" class="text-xs text-n-amber-11">
           {{ t('CRM_CHATBOTS.EDITOR.UNSAVED') }}
         </span>
-        <div
-          class="flex p-0.5 rounded-lg bg-n-alpha-2"
-          role="group"
-          data-test="editor-view"
-        >
-          <button
-            v-for="option in [
-              { value: 'canvas', icon: 'i-lucide-workflow' },
-              { value: 'list', icon: 'i-lucide-list' },
-            ]"
-            :key="option.value"
-            type="button"
-            class="flex items-center gap-1 px-2 py-1 text-xs rounded-md"
-            :class="
-              view === option.value
-                ? 'bg-n-solid-1 text-n-slate-12 shadow-sm'
-                : 'text-n-slate-11 hover:text-n-slate-12'
-            "
-            :aria-pressed="view === option.value"
-            :data-test="`view-${option.value}`"
-            @click="setView(option.value)"
-          >
-            <Icon :icon="option.icon" class="size-3.5" />
-            {{ t(`CRM_CHATBOTS.CANVAS.VIEW.${option.value}`) }}
-          </button>
-        </div>
+        <FlowViewSwitch
+          :view="view"
+          text-scope="CRM_CHATBOTS.CANVAS"
+          @change="setView"
+        />
         <Button
           :label="t('CRM_CHATBOTS.VERSIONS.TITLE')"
           icon="i-lucide-history"
@@ -549,76 +536,41 @@ watch(followupsOn, loadFollowups, { immediate: true });
         </ul>
       </div>
       <div class="relative flex flex-1 min-h-0">
-        <aside
+        <FlowDock
           v-if="dockMode"
-          class="flex flex-col flex-shrink-0 w-[24rem] max-w-[50%] min-h-0 border-e border-n-weak bg-n-solid-1"
-          :aria-label="dockTitle"
-          data-test="canvas-panel"
+          :title="dockTitle"
+          :done-label="t('CRM_CHATBOTS.DONE')"
+          :delete-label="
+            dockMode === 'block' ? t('CRM_CHATBOTS.EDITOR.DELETE_BLOCK') : ''
+          "
+          @close="closeDock"
+          @remove="deleteDocked"
         >
-          <header
-            class="flex items-center justify-between gap-2 px-4 py-3 border-b border-n-weak"
-          >
-            <h2 class="mb-0 text-sm font-medium truncate text-n-slate-12">
-              {{ dockTitle }}
-            </h2>
-            <Button
-              icon="i-lucide-x"
-              size="sm"
-              color="slate"
-              variant="ghost"
-              type="button"
-              :aria-label="t('CRM_CHATBOTS.DONE')"
-              @click="closeDock"
+          <BlockEditor
+            v-if="dockMode === 'block'"
+            :key="editor.selectedId.value"
+          />
+          <template v-else>
+            <Input
+              v-model="form.name"
+              :label="t('CRM_CHATBOTS.NAME')"
+              :placeholder="t('CRM_CHATBOTS.NAME_PLACEHOLDER')"
+              :maxlength="LIMITS.NAME_MAX"
+              data-test="chatbot-name"
             />
-          </header>
-          <div class="flex flex-col flex-1 min-h-0 gap-4 p-4 overflow-y-auto">
-            <BlockEditor
-              v-if="dockMode === 'block'"
-              :key="editor.selectedId.value"
+            <TextArea
+              v-model="form.description"
+              :label="t('CRM_CHATBOTS.DESCRIPTION')"
+              :max-length="LIMITS.DESCRIPTION_MAX"
+              auto-height
+              min-height="2.5rem"
             />
-            <template v-else>
-              <Input
-                v-model="form.name"
-                :label="t('CRM_CHATBOTS.NAME')"
-                :placeholder="t('CRM_CHATBOTS.NAME_PLACEHOLDER')"
-                :maxlength="LIMITS.NAME_MAX"
-                data-test="chatbot-name"
-              />
-              <TextArea
-                v-model="form.description"
-                :label="t('CRM_CHATBOTS.DESCRIPTION')"
-                :max-length="LIMITS.DESCRIPTION_MAX"
-                auto-height
-                min-height="2.5rem"
-              />
-              <TriggersCard
-                :triggers="editor.flow.value.triggers"
-                @update:triggers="editor.setTriggers"
-              />
-            </template>
-          </div>
-          <footer
-            class="flex items-center justify-between gap-2 px-4 py-3 border-t border-n-weak"
-          >
-            <Button
-              v-if="dockMode === 'block'"
-              :label="t('CRM_CHATBOTS.EDITOR.DELETE_BLOCK')"
-              icon="i-lucide-trash-2"
-              size="sm"
-              color="slate"
-              variant="ghost"
-              type="button"
-              @click="deleteDocked"
+            <TriggersCard
+              :triggers="editor.flow.value.triggers"
+              @update:triggers="editor.setTriggers"
             />
-            <Button
-              :label="t('CRM_CHATBOTS.DONE')"
-              size="sm"
-              type="button"
-              class="ms-auto"
-              @click="closeDock"
-            />
-          </footer>
-        </aside>
+          </template>
+        </FlowDock>
         <div class="flex-1 min-w-0 bg-n-background">
           <FlowCanvas
             :open-id="openId"
@@ -712,40 +664,12 @@ watch(followupsOn, loadFollowups, { immediate: true });
         >
           {{ t('CRM_CHATBOTS.EDITOR.EMPTY') }}
         </p>
-        <div
+        <FlowAddMenu
           v-if="editor.blocks.value.length < LIMITS.MAX_BLOCKS"
-          class="flex flex-col gap-2"
-        >
-          <Button
-            :label="t('CRM_CHATBOTS.EDITOR.ADD_BLOCK')"
-            icon="i-lucide-plus"
-            size="sm"
-            color="slate"
-            variant="faded"
-            type="button"
-            class="self-start"
-            :aria-expanded="showAddMenu"
-            data-test="add-block"
-            @click="showAddMenu = !showAddMenu"
-          />
-          <div
-            v-if="showAddMenu"
-            class="grid grid-cols-2 gap-2 sm:grid-cols-5"
-            data-test="block-types"
-          >
-            <button
-              v-for="type in BLOCK_TYPES"
-              :key="type"
-              type="button"
-              class="flex flex-col items-center gap-1 p-3 text-xs border rounded-lg border-n-weak hover:bg-n-alpha-1 text-n-slate-12"
-              :data-test="`add-${type}`"
-              @click="addBlock(type)"
-            >
-              <Icon :icon="BLOCK_ICONS[type]" class="size-5 text-n-slate-11" />
-              {{ t(`CRM_CHATBOTS.BLOCKS.${type}`) }}
-            </button>
-          </div>
-        </div>
+          :label="t('CRM_CHATBOTS.EDITOR.ADD_BLOCK')"
+          :kinds="blockKinds"
+          @add="addBlock"
+        />
       </div>
 
       <div class="lg:sticky lg:top-0 lg:h-[calc(100vh-10rem)]">

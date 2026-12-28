@@ -98,8 +98,8 @@ class Crm::Followups::Runner
     @after_commit = []
   end
 
-  def tree
-    @tree ||= run.flow.tree
+  def graph
+    @graph ||= run.flow.graph
   end
 
   def conversation
@@ -121,12 +121,12 @@ class Crm::Followups::Runner
       step_id = run.cursor_step_id
       return finish(:completed, 'flow_finished') if step_id.blank?
 
-      step = tree.find(step_id)
+      step = graph.find(step_id)
       return finish(:failed, 'step_removed') if step.nil?
 
       outcome, value, reason = execute(step)
       case outcome
-      when :next then move_to(tree.next_after(step_id))
+      when :next then move_to(graph.next_after(step_id))
       when :goto then move_to(value)
       when :wait then return wait_until(value)
       when :finish then return finish(value, reason)
@@ -143,7 +143,7 @@ class Crm::Followups::Runner
     run.state = run.state.except('pending_step_id', 'awaiting_reply_since')
                    .merge('classified_at' => @now.iso8601, 'last_category' => branch)
     run.status = :running
-    move_to(tree.branch_entry(step['id'], branch))
+    move_to(graph.branch_entry(step['id'], branch))
   end
 
   # Mode "ai" uses the AI reading when it worked; when AI is off, out of budget
