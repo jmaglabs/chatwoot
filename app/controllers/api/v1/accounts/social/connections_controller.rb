@@ -1,4 +1,4 @@
-# The networks a post can go to, and whether each login lets us post there.
+# The networks a post can go to, and whether each login lets us post and take care of the comments there.
 class Api::V1::Accounts::Social::ConnectionsController < Api::V1::Accounts::BaseController
   include SocialAccess
 
@@ -12,6 +12,8 @@ class Api::V1::Accounts::Social::ConnectionsController < Api::V1::Accounts::Base
   private
 
   def payload(inbox)
-    SocialPresenter.inbox(inbox).merge(can_publish: inbox.channel.reauthorization_required? ? false : Social::Permissions.new(inbox).granted?)
+    permissions = Social::Permissions.new(inbox) unless inbox.channel.reauthorization_required?
+    SocialPresenter.inbox(inbox).merge(can_publish: permissions ? permissions.granted? : false,
+                                       can_comment: permissions ? permissions.granted?(:comment) : false)
   end
 end

@@ -7,6 +7,7 @@ import { vOnClickOutside } from '@vueuse/components';
 import { CONVERSATION_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import { useConversationFilterContext } from './provider.js';
 import { useSnakeCase } from 'dashboard/composables/useTransformKeys';
+import { provideDropdownTeleport } from 'dashboard/components-next/dropdown-menu/base/provider';
 
 import Button from 'next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
@@ -40,6 +41,8 @@ const DEFAULT_FILTER = {
 };
 
 const { t } = useI18n();
+// The panel scrolls when it does not fit, and would cut the menus of its rows.
+provideDropdownTeleport();
 const store = useStore();
 
 const resetFilter = () => {
@@ -98,14 +101,14 @@ const filterModalHeaderTitle = computed(() => {
 onBeforeUnmount(() => emit('close'));
 const outsideClickHandler = [
   () => emit('close'),
-  { ignore: ['#toggleConversationFilterButton'] },
+  { ignore: ['#toggleConversationFilterButton', '[data-dropdown-menu]'] },
 ];
 </script>
 
 <template>
   <div
     v-on-click-outside="outsideClickHandler"
-    class="z-40 w-[min(34rem,calc(100vw-2rem))] lg:w-[750px] overflow-visible border border-n-weak bg-n-alpha-3 backdrop-blur-[100px] shadow-lg rounded-xl p-6 grid gap-6"
+    class="z-40 w-full max-h-[calc(100dvh-8rem)] overflow-y-auto lg:w-[34rem] xl:w-[750px] border border-n-weak bg-n-alpha-3 backdrop-blur-[100px] shadow-lg rounded-xl p-4 sm:p-6 grid gap-4 sm:gap-6"
   >
     <h3 class="text-base font-medium leading-6 text-n-slate-12">
       {{ filterModalHeaderTitle }}
@@ -146,11 +149,13 @@ const outsideClickHandler = [
         />
       </template>
     </ul>
-    <div class="flex gap-2 justify-between">
-      <Button sm ghost blue @click="addFilter">
+    <div class="flex flex-wrap gap-2 justify-between">
+      <Button sm ghost blue class="shrink-0" @click="addFilter">
         {{ $t('FILTER.ADD_NEW_FILTER') }}
       </Button>
-      <div class="flex gap-2">
+      <div
+        class="flex flex-wrap gap-2 w-full sm:w-auto [&>button]:grow [&>button]:shrink-0"
+      >
         <Button sm faded slate @click="resetFilter">
           {{ t('FILTER.CLEAR_BUTTON_LABEL') }}
         </Button>

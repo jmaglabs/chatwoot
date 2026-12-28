@@ -102,7 +102,7 @@
       "RECONNECT": {
         "TITLE": "O {name} ainda não deu permissão para publicar.",
         "ASK_ADMIN": "Peça a um administrador para reconectar.",
-        "FACEBOOK_HINT": "Reconecte a Página e aceite as permissões que o Facebook mostrar.",
+        "FACEBOOK_HINT": "É a mesma conexão do Messenger, em Caixas de entrada. Reconecte a Página uma vez e aceite as permissões que o Facebook mostrar.",
         "INSTAGRAM_HINT": "Salve o rascunho antes: para reconectar, você sai desta página.",
         "ACTION": "Reconectar"
       },

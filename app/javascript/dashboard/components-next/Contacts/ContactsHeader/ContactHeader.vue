@@ -37,13 +37,13 @@ const emit = defineEmits([
 <template>
   <header class="px-4 sm:px-6">
     <div
-      class="flex flex-col sm:flex-row sm:items-center justify-between w-full py-4 gap-3 sm:gap-2"
+      class="relative flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between w-full py-4 gap-3 sm:gap-2"
     >
       <span class="min-w-0 text-xl font-medium break-words text-n-slate-12">
         {{ headerTitle }}
       </span>
       <div
-        class="flex items-center flex-col sm:flex-row flex-shrink-0 gap-3 sm:gap-4"
+        class="flex items-center flex-col sm:flex-row flex-shrink-0 max-w-full gap-3 sm:gap-4"
       >
         <div class="flex items-center gap-2 w-full">
           <Input
@@ -65,10 +65,11 @@ const emit = defineEmits([
           </Input>
         </div>
         <div
-          class="flex flex-wrap items-center justify-between sm:justify-start flex-shrink-0 w-full sm:w-auto gap-x-4 gap-y-3"
+          class="relative sm:static flex flex-wrap items-center justify-between sm:justify-start flex-shrink-0 w-full sm:w-auto gap-x-4 gap-y-3"
         >
           <div class="flex flex-wrap items-center gap-2">
-            <div v-if="!isLabelView" class="relative">
+            <!-- Not the anchor of the panel: from `sm` on, that is the whole header. -->
+            <div v-if="!isLabelView">
               <Button
                 id="toggleContactsFilterButton"
                 :icon="

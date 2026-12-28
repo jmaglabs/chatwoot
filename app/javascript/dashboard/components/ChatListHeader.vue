@@ -129,7 +129,7 @@ const toggleConversationLayout = () => {
     </div>
     <div class="flex items-center gap-1">
       <template v-if="hasAppliedFilters && !hasActiveFolders">
-        <div class="relative">
+        <div class="lg:relative">
           <NextButton
             v-tooltip.top-end="$t('FILTER.CUSTOM_VIEWS.ADD.SAVE_BUTTON')"
             icon="i-lucide-save"
@@ -140,13 +140,13 @@ const toggleConversationLayout = () => {
           />
           <div
             id="saveFilterTeleportTarget"
-            class="absolute z-50 mt-2"
-            :class="{ 'ltr:right-0 rtl:left-0': isOnExpandedLayout }"
+            class="absolute z-50 mt-1 top-full inset-x-3 lg:inset-x-auto lg:mt-2"
+            :class="{ 'lg:ltr:right-0 lg:rtl:left-0': isOnExpandedLayout }"
           />
         </div>
       </template>
       <template v-if="hasActiveFolders">
-        <div class="relative">
+        <div class="lg:relative">
           <NextButton
             id="toggleConversationFilterButton"
             v-tooltip.top-end="$t('FILTER.CUSTOM_VIEWS.EDIT.EDIT_BUTTON')"
@@ -158,8 +158,8 @@ const toggleConversationLayout = () => {
           />
           <div
             id="conversationFilterTeleportTarget"
-            class="absolute z-50 mt-2"
-            :class="{ 'ltr:right-0 rtl:left-0': isOnExpandedLayout }"
+            class="absolute z-50 mt-1 top-full inset-x-3 lg:inset-x-auto lg:mt-2"
+            :class="{ 'lg:ltr:right-0 lg:rtl:left-0': isOnExpandedLayout }"
           />
         </div>
         <NextButton
@@ -172,7 +172,7 @@ const toggleConversationLayout = () => {
           @click="emit('deleteFolders')"
         />
       </template>
-      <div v-else-if="!isContactScoped" class="relative">
+      <div v-else-if="!isContactScoped" class="lg:relative">
         <NextButton
           id="toggleConversationFilterButton"
           v-tooltip.right="$t('FILTER.TOOLTIP_LABEL')"
@@ -184,8 +184,8 @@ const toggleConversationLayout = () => {
         />
         <div
           id="conversationFilterTeleportTarget"
-          class="absolute z-50 mt-2"
-          :class="{ 'ltr:right-0 rtl:left-0': isOnExpandedLayout }"
+          class="absolute z-50 mt-1 top-full inset-x-3 lg:inset-x-auto lg:mt-2"
+          :class="{ 'lg:ltr:right-0 lg:rtl:left-0': isOnExpandedLayout }"
         />
       </div>
       <ConversationBasicFilter

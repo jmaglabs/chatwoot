@@ -232,12 +232,12 @@ RSpec.describe 'Social publications API', type: :request do
       allow(Social::Permissions).to receive(:new).and_return(instance_double(Social::Permissions, granted?: nil))
       inbox
       call(:get, "/api/v1/accounts/#{account.id}/social/connections")
-      expect(body['payload'].sole).to include('id' => inbox.id, 'network' => 'instagram', 'can_publish' => nil)
+      expect(body['payload'].sole).to include('id' => inbox.id, 'network' => 'instagram', 'can_publish' => nil, 'can_comment' => nil)
       expect(body['meta']).to eq('timezone' => 'America/Sao_Paulo')
 
       channel.prompt_reauthorization!
       call(:get, "/api/v1/accounts/#{account.id}/social/connections")
-      expect(body['payload'].sole['can_publish']).to be(false)
+      expect(body['payload'].sole).to include('can_publish' => false, 'can_comment' => false)
     end
   end
 end
