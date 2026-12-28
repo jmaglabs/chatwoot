@@ -62,9 +62,9 @@ class Crm::AiTeam::Curator::Report
     t("counts.#{key}", count: count)
   end
 
-  # The provider refused the key ('unauthorized') or has no credit ('payment_required'), or nil.
+  # The provider refused the key ('unauthorized') or has no credit ('payment_required'), or no AI answered ('no_answer'); nil.
   def refused
-    @run.stopped_code if Crm::Ai::Errors::REFUSED.include?(@run.stopped_code)
+    @run.stopped_code if CrmAiBackgroundRun::FAILED.include?(@run.stopped_code)
   end
 
   def headline_says_why?

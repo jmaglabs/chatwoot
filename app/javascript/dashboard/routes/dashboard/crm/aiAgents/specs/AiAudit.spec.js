@@ -398,6 +398,30 @@ describe('audit settings', () => {
     expect(save().attributes('disabled')).toBeDefined();
   });
 
+  it.each([
+    [{ status: 'ok', stopped: 'payment_required' }, 'has no credit'],
+    [
+      { status: 'error', stopped: 'error', error_code: 'unauthorized' },
+      'Add a valid key in Settings > Integrations.',
+    ],
+  ])('says why the last round stopped or failed', async (run, text) => {
+    const wrapper = await mountIt(AiAuditSettings, {
+      data: setup({
+        last_run: {
+          started_at: '2026-12-19T23:00:00Z',
+          items_processed: 3,
+          skip_reason: null,
+          error_code: null,
+          ...run,
+        },
+      }),
+    });
+
+    expect(wrapper.get('[data-testid="audit-last-run"]').text()).toContain(
+      text
+    );
+  });
+
   it('says why the last round rated nothing', async () => {
     const wrapper = await mountIt(AiAuditSettings, {
       data: setup({

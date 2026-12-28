@@ -31,7 +31,7 @@ class Crm::Ai::AuditTargets < Crm::Ai::SelfLearningTargets
       WHERE #{rated_kinds} AND NOT EXISTS (
         SELECT 1 FROM crm_ai_audit_reviews reviews
         WHERE reviews.account_id = :account AND reviews.subject_type = :type AND reviews.subject_id = days.conversation_id
-          AND reviews.report_date = days.day AND reviews.reaudit_requested_at IS NULL
+          AND reviews.report_date = days.day AND reviews.reaudit_requested_at IS NULL AND reviews.status <> 'error'
       )
     SQL
   end

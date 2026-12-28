@@ -436,6 +436,7 @@
     },
     "STATUS": {
       "OK": "Ok",
+      "PARTIAL": "Concluída em parte",
       "ERROR": "Erro",
       "SKIPPED": "Pulado",
       "RUNNING": "Trabalhando"
@@ -457,7 +458,26 @@
       "CANCELLED": "Foi cancelada.",
       "OTHER": "Motivo: {reason}"
     },
+    "STOPPED": {
+      "UNAUTHORIZED": "Parou antes do fim: o provedor de IA recusou a key desta conta. Cadastre uma key válida em Configurações > Integrações.",
+      "PAYMENT_REQUIRED": "Parou antes do fim: a conta no provedor de IA está sem crédito. Coloque crédito no site do provedor.",
+      "NO_ANSWER": "Parou antes do fim: a IA não respondeu em 10 conversas seguidas.",
+      "BUDGET": "Parou antes do fim: o limite mensal da IA foi atingido.",
+      "DISABLED": "Parou antes do fim: a IA está desligada nesta conta.",
+      "PROVIDER": "Parou antes do fim: falta a key da IA. Cadastre em Configurações > Integrações.",
+      "COST_CAP": "Parou antes do fim: o custo chegou ao teto confirmado.",
+      "OFF": "Parou antes do fim: a parte pedida foi desligada.",
+      "DAILY_LIMIT": "Chegou ao limite de conversas por dia que você escolheu.",
+      "CANCELLED": "Foi cancelada antes do fim."
+    },
+    "ERROR_FIX": {
+      "UNAUTHORIZED": "{error}. Cadastre uma key válida em Configurações > Integrações.",
+      "PAYMENT_REQUIRED": "{error}. Coloque crédito no site do provedor."
+    },
     "FAILED_CALLS": "{n} chamadas com erro | {n} chamada com erro | {n} chamadas com erro",
+    "NOT_READ": "Todas as conversas foram lidas. | {n} conversa ficou sem leitura porque a IA não respondeu. | {n} conversas ficaram sem leitura porque a IA não respondeu.",
+    "FAILED_CAUSE": "{failed}. Motivo principal: {cause}.",
+    "MAIN_CAUSE": "Motivo principal: {cause}.",
     "WITHOUT_SCORE": {
       "LIST": "Sem nota: {list}",
       "NO_CUSTOMER": "{n} sem fala do cliente",

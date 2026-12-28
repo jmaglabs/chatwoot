@@ -7,14 +7,15 @@ import CrmAiBackgroundRunsAPI from 'dashboard/api/crmAiBackgroundRuns';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CrmEmptyState from '../../components/CrmEmptyState.vue';
-import { aiErrorLabel, formatUsd } from '../../../settings/crmAi/helpers';
+import { formatUsd } from '../../../settings/crmAi/helpers';
 import { ACTIVITY_TABS, ROUTES, formatDate } from '../helpers';
 import {
   KNOWLEDGE_KINDS,
   durationText,
+  isPartial,
   kindName,
+  noteText,
   rowSummary,
-  skipText,
   withoutScoreText,
 } from '../backgroundRuns';
 
@@ -35,12 +36,14 @@ const SELECT_CLASS =
   'w-full h-9 py-0 mb-0 text-sm border rounded-lg ltr:pr-6 rtl:pl-6 bg-n-alpha-black2 border-n-weak text-n-slate-12';
 const STATUS_CLASSES = {
   ok: 'bg-n-teal-3 text-n-teal-11',
+  partial: 'bg-n-amber-3 text-n-amber-11',
   error: 'bg-n-ruby-3 text-n-ruby-11',
   skipped: 'bg-n-amber-3 text-n-amber-11',
   running: 'bg-n-slate-3 text-n-slate-11',
 };
 const STATUS_LABELS = {
   ok: () => t('CRM_AI_BACKGROUND.STATUS.OK'),
+  partial: () => t('CRM_AI_BACKGROUND.STATUS.PARTIAL'),
   error: () => t('CRM_AI_BACKGROUND.STATUS.ERROR'),
   skipped: () => t('CRM_AI_BACKGROUND.STATUS.SKIPPED'),
   running: () => t('CRM_AI_BACKGROUND.STATUS.RUNNING'),
@@ -155,21 +158,9 @@ const numbersText = row =>
     cost: formatUsd(row.cost_cents, locale.value),
   });
 
-const statusOf = row => (STATUS_CLASSES[row.status] ? row.status : 'ok');
-
-const noteText = row => {
-  if (row.status === 'skipped') return skipText(t, row.skip_reason);
-  if (row.status === 'error' && row.error_code) {
-    return aiErrorLabel(t, row.error_code);
-  }
-  if (row.failed_calls > 0) {
-    return t(
-      'CRM_AI_BACKGROUND.FAILED_CALLS',
-      { n: row.failed_calls },
-      row.failed_calls
-    );
-  }
-  return row.grouped ? t('CRM_AI_BACKGROUND.GROUPED.NOTE') : '';
+const statusOf = row => {
+  if (isPartial(row)) return 'partial';
+  return STATUS_CLASSES[row.status] ? row.status : 'ok';
 };
 
 // Where the result is: the summary of the audit, the conversations audited
@@ -215,7 +206,7 @@ const items = computed(() =>
       kindLabel: kindLabel === summary ? '' : kindLabel,
       when: whenText(row),
       numbers: numbersText(row),
-      note: noteText(row),
+      note: noteText(t, row),
       withoutScore: withoutScoreText(t, row),
       link: linkOf(row),
       costs: showsCosts(row),

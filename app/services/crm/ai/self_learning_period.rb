@@ -12,10 +12,11 @@
 # A request that also finds what is left to do in the conversations (details['pending'], see
 # Crm::Ai::ReadingPlan) does it in the same call (Crm::Ai::PendingPart).
 #
-# Stops when a person cancels it, when the AI of the account is blocked (switch, monthly limit), at the first
-# call the provider refuses for its key or for lack of credit, when the
-# part asked for is turned off, or when what it spent reaches the ceiling of the
-# estimate (cap_cents, see Crm::Ai::SelfLearningEstimate).
+# Stops when a person cancels it, when the AI of the account is blocked (switch, monthly
+# limit), at the first call the provider refuses for its key or for lack of credit, after
+# many in a row without an answer (Crm::Ai::FailureStreak), when the part asked for is turned
+# off, or when what it spent reaches the ceiling of the estimate (cap_cents, see
+# Crm::Ai::SelfLearningEstimate).
 class Crm::Ai::SelfLearningPeriod
   def initialize(run)
     @run = run
@@ -70,16 +71,27 @@ class Crm::Ai::SelfLearningPeriod
     outcome = rates_only? ? audit.rate(conversation, run: @run) : learning.learn(conversation, run: @run)
     return stop(outcome.reason) if outcome.status == :stop
 
+    unanswered = count(outcome)
+    details['cursor_at'] = conversation.last_activity_at.iso8601(6)
+    details['cursor_id'] = conversation.id
+    # Saved as it goes, so the card shows the progress and a cut loses nothing.
+    @run.save!
+    unanswered ? stop(Crm::Ai::FailureStreak::REASON) : true
+  end
+
+  # One read, or one skipped (it left the reading meanwhile, or the AI did not answer).
+  # true: many in a row without an answer.
+  def count(outcome)
     if outcome.status == :ok
       @run.items_processed += 1
       @run.items_created += outcome.created
     else
       @run.add_detail(:skipped)
+      return false unless outcome.reason
+
+      @run.add_detail(:failed)
     end
-    details['cursor_at'] = conversation.last_activity_at.iso8601(6)
-    details['cursor_id'] = conversation.id
-    # Saved as it goes, so the card shows the progress and a cut loses nothing.
-    @run.save!
+    streak.add(outcome.reason)
   end
 
   def stop(reason)
@@ -110,6 +122,10 @@ class Crm::Ai::SelfLearningPeriod
 
   def cursor
     [Time.zone.parse(details['cursor_at']), details['cursor_id']] if details['cursor_at']
+  end
+
+  def streak
+    @streak ||= Crm::Ai::FailureStreak.new(@run)
   end
 
   def learning

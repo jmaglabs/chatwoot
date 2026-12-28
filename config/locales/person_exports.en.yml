@@ -183,6 +183,7 @@ en:
       enrolled: "Added to the sequence"
       rule: "Automatic rule"
       lead_source: "Form or integration"
+      prospector: "Prospecting"
       ai_suggestion: "AI suggestion"
       ctwa_clid: "Ad click"
       hashed: "Hashed phone or email"

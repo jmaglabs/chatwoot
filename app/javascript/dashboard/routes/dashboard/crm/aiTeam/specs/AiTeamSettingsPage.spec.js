@@ -860,6 +860,13 @@ describe('AiTeamSettingsPage', () => {
     ).toContain('recusou a key desta conta');
 
     wrapper.unmount();
+    withAgents([withRound('no_answer', 0)]);
+    wrapper = await mountPage();
+    expect(
+      wrapper.get('[data-testid="ai-team-curator-round-stopped"]').text()
+    ).toContain('O que faltou será lido na próxima rodada.');
+
+    wrapper.unmount();
     withAgents([withRound(null, 0)]);
     wrapper = await mountPage();
     expect(shows(wrapper, 'ai-team-curator-round-stopped')).toBe(false);

@@ -11,8 +11,12 @@ module Crm::Ai::CachePricing
     'claude-fable-5-1' => 0.25, 'claude-fable-5' => 1.00, 'claude-opus-5-5' => 0.20, 'claude-opus-5' => 0.50,
     'claude-opus-4-8' => 0.50, 'claude-opus-4-5' => 0.50, 'claude-sonnet-5-5' => 0.10, 'claude-sonnet-5' => 0.20,
     'claude-sonnet-4-6' => 0.30, 'claude-sonnet-4-5' => 0.30, 'claude-haiku-4-5' => 0.10,
-    'gemini-3.8-flash' => 0.075, 'gemini-3.6-flash' => 0.075, 'gemini-3.5-flash-lite' => 0.03,
+    'gemini-3.8-flash' => 0.075, 'gemini-3.6-flash' => 0.075, 'gemini-2.5-pro' => 0.075, 'gemini-3.5-flash-lite' => 0.03,
     'gemini-3.1-flash-lite' => 0.025, 'gemini-2.5-flash-lite' => 0.01
+  }.freeze
+  # The same, already announced: see Crm::Ai::Pricing::ANNOUNCED.
+  ANNOUNCED = {
+    Time.utc(2027, 1, 1) => { 'gemini-3.8-flash' => 0.15, 'gemini-3.7-flash' => 0.15, 'gemini-3.6-flash' => 0.15, 'gemini-2.5-pro' => 0.15 }
   }.freeze
   # A write, times the input price: the cache of 30 minutes (OpenAI) and of 5 (Anthropic), the ones in use here.
   WRITE_RATE = 1.25
@@ -24,7 +28,11 @@ module Crm::Ai::CachePricing
 
   # Tokens times price (USD per 1M) of the whole input. total includes what was read and written.
   def input_units(model, price, total:, read:, write:)
-    ([total - read - write, 0].max * price) + (read * READ.fetch(model, price).to_d) + (write * price * WRITE_RATE.to_d)
+    ([total - read - write, 0].max * price) + (read * read_price(model, price).to_d) + (write * price * WRITE_RATE.to_d)
+  end
+
+  def read_price(model, price)
+    Crm::Ai::Pricing.announced(ANNOUNCED, model) || READ.fetch(model, price)
   end
 
   def writes?(model)

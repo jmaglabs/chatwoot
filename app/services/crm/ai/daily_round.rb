@@ -8,14 +8,33 @@
 # Without criteria, or with the audit turned off meanwhile, it only learns.
 # The step is kept in the run, so the next batch goes on from it
 # (Crm::Ai::DailyReadingJob).
+#
+# A day the audit could not finish (no credit, no AI answered, an error) is
+# rated by the round of the next day, after its own day and within the same limit, for up to
+# LEFT_FOR: the run keeps the days to rate (DAYS) and the ones left (LEFT). A day
+# cut by what an administrator chose (daily or monthly limit, AI off) is not left for later.
 class Crm::Ai::DailyRound
   STEP = 'step'.freeze
   LEARNING = 'learning'.freeze
+  DAYS = 'days'.freeze
+  LEFT = 'days_left'.freeze
+  LEFT_FOR = 7.days
+  # A round an administrator limited or turned off leaves nothing for the next one.
+  FINAL = %w[stopped_audit_off stopped_no_criteria
+             stopped_daily_limit stopped_over_budget stopped_blocked_budget stopped_disabled stopped_blocked_disabled].freeze
 
   # The audit reads for the account every day, so the Curador does not read apart.
   def self.reads?(account)
     setting = CrmAiAuditSetting.for(account)
     setting.persisted? && setting.enabled?
+  end
+
+  # The days a new round rates: its own, then the ones the last round left.
+  def self.days(account, date)
+    last = CrmAiBackgroundRun.where(account_id: account.id, kind: Crm::Ai::DailyAudit::FEATURE).where("details ? 'daily'").recent_first.first
+    details = last&.details.to_h
+    left = FINAL.intersect?(details.keys) ? [] : [*details[LEFT], *details[DAYS]]
+    [date.iso8601, *left.select { |day| ((date - LEFT_FOR)...date).cover?(Date.iso8601(day)) }.uniq]
   end
 
   def initialize(account, date:, now: Time.current)
@@ -27,15 +46,9 @@ class Crm::Ai::DailyRound
 
   def perform(run:, batch: nil)
     @run = run
-    @run.details[STEP] = LEARNING if learns? && audit.idle?
-    return learn(batch) if @run.details[STEP] == LEARNING
-
-    audit.perform(run: @run, batch: batch)
-    @more = audit.more?
-    return if @more || audit.stopped? || !learns?
-
-    @run.details[STEP] = LEARNING
-    @more = true
+    @run.details[DAYS] ||= [@date.iso8601]
+    start_learning if learns? && audit.idle?
+    @run.details[STEP] == LEARNING ? learn(batch) : rate(batch)
   end
 
   # After a batch: whether the round still has something to read.
@@ -44,6 +57,30 @@ class Crm::Ai::DailyRound
   end
 
   private
+
+  def rate(batch)
+    audit.perform(run: @run, batch: batch)
+    @more = audit.more?
+    return if @more || audit.stopped?
+
+    @more = next_day || learns?
+    start_learning unless @run.details[DAYS].any?
+  end
+
+  # The day is rated: whether there is another one. A day whose last conversations
+  # the AI did not answer is left for the next round.
+  def next_day
+    done = @run.details[DAYS].shift
+    @run.details[LEFT] = [*@run.details[LEFT], done] if Crm::Ai::FailureStreak.new(@run).any?
+    @run.details.reject! { |key, _id| key.start_with?('after_') }
+    @run.details[DAYS].any?
+  end
+
+  # Nothing else to rate in this round.
+  def start_learning
+    @run.details[DAYS] = []
+    @run.details[STEP] = LEARNING
+  end
 
   # Learning turned off, or left for when a person asks, meanwhile: the round ends.
   def learn(batch)
@@ -59,6 +96,6 @@ class Crm::Ai::DailyRound
   end
 
   def audit
-    @audit ||= Crm::Ai::DailyAudit.new(@account, date: @date, now: @now)
+    @audit ||= Crm::Ai::DailyAudit.new(@account, date: Date.iso8601(@run.details[DAYS].first || @date.iso8601), now: @now)
   end
 end

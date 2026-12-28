@@ -7,7 +7,7 @@
 #     call with a transcript is read like a conversation; any other call only
 #     gives its data: direction, status, duration, missed and called back.
 # Skips what already has a review that day, so a second run never repeats work,
-# except a review an administrator marked to be rated again.
+# except a review with an error or one an administrator marked to be rated again.
 #
 # only: conversation ids an administrator picked (Auditoria da IA > Conversas):
 # just those conversations, whatever the inboxes and the audience chosen for
