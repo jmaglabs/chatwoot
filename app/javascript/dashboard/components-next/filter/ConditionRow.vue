@@ -198,7 +198,7 @@ defineExpose({ validate, resetValidation });
 </script>
 
 <template>
-  <li class="list-none">
+  <li class="min-w-0 list-none">
     <div
       class="flex flex-wrap gap-2 rounded-md"
       :class="{
@@ -218,7 +218,7 @@ defineExpose({ validate, resetValidation });
       <FilterSelect
         v-model="attributeKey"
         variant="faded"
-        class="shrink-0"
+        class="shrink-0 max-w-full"
         :options="filterTypes"
         @update:model-value="resetModelOnAttributeKeyChange"
       />
