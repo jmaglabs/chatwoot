@@ -17,7 +17,7 @@
 #  account_id     :bigint           not null
 #  created_by_id  :bigint
 #
-# A follow-up flow: a trigger plus a tree of steps (wait, send a message,
+# A follow-up flow: a trigger plus linked steps (wait, send a message,
 # branch, classify the reply, act on the card/conversation, repeat, end).
 # Flows are born switched off; nothing is sent to customers until an
 # administrator turns one on.
@@ -51,13 +51,19 @@ class CrmFollowupFlow < ApplicationRecord
   scope :active, -> { where(active: true) }
   scope :triggered_by, ->(type) { where(trigger_type: type) }
 
-  # Problems found in the step tree, as `{ step_id:, message: }`.
+  # Problems found in the steps, as `{ step_id:, message: }`.
   def step_errors
     @step_errors || []
   end
 
-  def tree
-    Crm::Followups::StepTree.new(steps)
+  # The steps as a graph, also for flows still saved as a tree.
+  def graph
+    Crm::Followups::StepGraph.new(steps)
+  end
+
+  # Whether there is something to run.
+  def steps?
+    graph.first_step_id.present?
   end
 
   def config_value(key)
@@ -91,18 +97,10 @@ class CrmFollowupFlow < ApplicationRecord
   # True while the flow still has an "open a case" step saved before cases
   # became AI-only; it runs as a handoff alert and turns into one on save.
   def legacy_case_step?
-    all_steps(steps).any? { |step| legacy_action?(step) }
+    graph.blocks.any? { |step| legacy_action?(step) }
   end
 
   private
-
-  def all_steps(sequence)
-    return [] unless sequence.is_a?(Array)
-
-    sequence.grep(Hash).flat_map do |step|
-      [step, *Crm::Followups::StepTree.children(step).flat_map { |_key, child| all_steps(child) }]
-    end
-  end
 
   def legacy_action?(step)
     step['type'] == 'action' && Crm::Followups::StepsValidator::LEGACY_ACTION_KINDS.key?(step['kind'])
@@ -111,15 +109,25 @@ class CrmFollowupFlow < ApplicationRecord
   def upgrade_legacy_actions
     return unless legacy_case_step?
 
-    copy = steps.deep_dup
-    all_steps(copy).each { |step| step['kind'] = Crm::Followups::StepsValidator::LEGACY_ACTION_KINDS[step['kind']] if legacy_action?(step) }
+    copy = graph.to_h.deep_dup
+    copy['blocks'].each { |step| step['kind'] = Crm::Followups::StepsValidator::LEGACY_ACTION_KINDS[step['kind']] if legacy_action?(step) }
     self.steps = copy
+  end
+
+  # New steps are saved as a graph. A flow saved as a tree stays as it is until
+  # its steps change: it runs the same way, and the version before the board can
+  # still read it.
+  def convert_steps
+    self.steps = [] if steps.nil?
+    return unless steps.is_a?(Array) && (new_record? || will_save_change_to_steps?)
+
+    self.steps = Crm::Followups::TreeConverter.call(steps)
   end
 
   def normalize
     self.name = name.squish if name.present?
     self.trigger_config = {} unless trigger_config.is_a?(Hash)
-    self.steps = [] if steps.nil?
+    convert_steps
     upgrade_legacy_actions
   end
 
@@ -171,12 +179,12 @@ class CrmFollowupFlow < ApplicationRecord
   end
 
   def validate_steps
-    @step_errors = Crm::Followups::StepsValidator.new(steps, account_id: account_id).errors
+    @step_errors = Crm::Followups::StepsValidator.new(steps, account_id: account_id, active: active?).errors
     @step_errors.map { |error| error[:message] }.uniq.each { |message| errors.add(:steps, message) }
   end
 
   def steps_present_when_active
-    return unless active? && (!steps.is_a?(Array) || steps.empty?)
+    return if !active? || steps?
 
     errors.add(:active, I18n.t('crm_followups.errors.steps_required_to_activate'))
   end

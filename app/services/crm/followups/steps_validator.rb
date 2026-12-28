@@ -1,12 +1,12 @@
-# Checks the step tree of a follow-up flow. Returns a list of
-# `{ step_id:, message: }` hashes (step_id is nil for problems of the whole
-# tree), with messages in the current locale, so the builder can show each
-# problem on its step.
+# Checks the steps of a follow-up flow (see Crm::Followups::StepGraph). Returns
+# a list of `{ step_id:, message: }` hashes (step_id is nil for problems of the
+# whole flow), with messages in the current locale, so the builder can show each
+# problem on its step. `active` flows also need every step linked to the start.
 class Crm::Followups::StepsValidator
   include Crm::Followups::ClassifyReplyValidation
+  include Crm::Followups::LinksValidation
 
   MAX_STEPS = 50
-  MAX_DEPTH = 5
   ID_FORMAT = /\A[A-Za-z0-9_-]{1,40}\z/
   WAIT_UNITS = { 'minutes' => 1.minute, 'hours' => 1.hour, 'days' => 1.day }.freeze
   MAX_WAIT_AMOUNT = 999
@@ -40,9 +40,10 @@ class Crm::Followups::StepsValidator
     nil
   end
 
-  def initialize(steps, account_id:)
+  def initialize(steps, account_id:, active: false)
     @steps = steps
     @account_id = account_id
+    @active = active
     @errors = []
   end
 
@@ -54,33 +55,20 @@ class Crm::Followups::StepsValidator
   private
 
   def validate
-    return add(nil, :steps_not_list) unless @steps.is_a?(Array)
+    steps = @steps.is_a?(Array) ? Crm::Followups::TreeConverter.call(@steps) : @steps
+    return add(nil, :steps_not_list) unless steps.is_a?(Hash) && steps['blocks'].is_a?(Array)
 
-    @tree = Crm::Followups::StepTree.new(@steps)
-    count = count_steps(@steps)
-    add(nil, :too_many_steps, max: MAX_STEPS) if count > MAX_STEPS
-    add(nil, :too_deep, max: MAX_DEPTH) if @tree.max_depth > MAX_DEPTH
+    blocks = steps['blocks']
+    return add(nil, :too_many_steps, max: MAX_STEPS) if blocks.size > MAX_STEPS
+    return add(nil, :step_not_object) unless blocks.all?(Hash)
+
+    @graph = Crm::Followups::StepGraph.new(steps)
     @seen_ids = Hash.new(0)
-    walk(@steps)
-  end
-
-  def count_steps(sequence)
-    sequence.sum do |step|
-      next 1 unless step.is_a?(Hash)
-
-      1 + Crm::Followups::StepTree.children(step).sum { |_key, child| count_steps(child) }
-    end
-  end
-
-  def walk(sequence)
-    sequence.each_with_index do |step, index|
-      next add(nil, :step_not_object) unless step.is_a?(Hash)
-
+    blocks.each do |step|
       validate_id(step)
       validate_step(step)
-      add(step['id'], :end_not_last) if step['type'] == 'end' && index < sequence.size - 1
-      Crm::Followups::StepTree.children(step).each { |pair| walk(pair.last) }
     end
+    validate_links(steps['start'])
   end
 
   def validate_id(step)
@@ -93,7 +81,7 @@ class Crm::Followups::StepsValidator
 
   def validate_step(step)
     type = step['type'].to_s
-    return add(step['id'], :type_invalid) unless Crm::Followups::StepTree::TYPES.include?(type)
+    return add(step['id'], :type_invalid) unless Crm::Followups::StepGraph::TYPES.include?(type)
 
     send("validate_#{type}", step)
   end
@@ -122,11 +110,6 @@ class Crm::Followups::StepsValidator
 
   def validate_condition(step)
     id = step['id']
-    add(id, :branch_invalid) unless step['yes'].is_a?(Array) && step['no'].is_a?(Array)
-    validate_condition_rule(id, step)
-  end
-
-  def validate_condition_rule(id, step)
     case step['rule'].to_s
     when 'replied' then nil
     when 'has_label' then validate_label(id, step['label'])
@@ -149,7 +132,7 @@ class Crm::Followups::StepsValidator
 
   def validate_repeat(step)
     id = step['id']
-    add(id, :repeat_target) unless @tree.repeat_targets(id).include?(step['target_step_id'].to_s)
+    add(id, :repeat_target) unless repeat_target?(id, step['target_step_id'])
     times = self.class.integer(step['max_times'])
     add(id, :repeat_max, min: REPEAT_RANGE.min, max: REPEAT_RANGE.max) unless times && REPEAT_RANGE.cover?(times)
   end

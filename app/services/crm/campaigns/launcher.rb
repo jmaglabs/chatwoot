@@ -53,7 +53,7 @@ class Crm::Campaigns::Launcher
 
   def flow_ready?
     flow = @campaign.followup_flow
-    flow.present? && flow.account_id == @campaign.account_id && flow.active? && flow.steps.present?
+    flow.present? && flow.account_id == @campaign.account_id && flow.active? && flow.steps?
   end
 
   def save_recipients(rows)

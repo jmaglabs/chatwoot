@@ -32,7 +32,7 @@ RSpec.describe Crm::Followups::StepsValidator do
     }
   end
 
-  it 'accepts a complete valid tree' do
+  it 'accepts a complete valid flow' do
     team = create(:team, account: account)
     steps = [
       wait('w1', 2, 'days'),
@@ -62,24 +62,13 @@ RSpec.describe Crm::Followups::StepsValidator do
     expect(errors_for(steps.first(50))).to eq([])
   end
 
-  it 'limits nesting to 5 levels' do
-    build = lambda do |level|
-      return [wait("w#{level}")] if level > 6
-
-      [{ 'id' => "c#{level}", 'type' => 'condition', 'rule' => 'replied', 'yes' => build.call(level + 1), 'no' => [] }]
-    end
-
-    expect(error_keys_for(build.call(1))).to include([nil, message(:too_deep, max: 5)])
-  end
-
   it 'requires unique valid ids' do
     expect(error_keys_for([wait('a b')])).to include([nil, message(:id_invalid)])
     expect(error_keys_for([wait('w1'), wait('w1')])).to include(['w1', message(:id_duplicated, id: 'w1')])
   end
 
-  it 'rejects unknown types and steps after end' do
+  it 'rejects unknown types' do
     expect(error_keys_for([{ 'id' => 'x', 'type' => 'jump' }])).to eq([['x', message(:type_invalid)]])
-    expect(error_keys_for([{ 'id' => 'e', 'type' => 'end' }, wait('w')])).to eq([['e', message(:end_not_last)]])
   end
 
   it 'checks the waits' do
@@ -101,7 +90,6 @@ RSpec.describe Crm::Followups::StepsValidator do
     expect(error_keys_for([condition.merge('rule' => 'weather')])).to eq([['c', message(:rule_invalid)]])
     expect(error_keys_for([condition.merge('rule' => 'has_label', 'label' => 'bad label')])).to eq([['c', message(:label_invalid)]])
     expect(error_keys_for([condition.merge('rule' => 'conversation_status', 'status' => 'closed')])).to eq([['c', message(:status_invalid)]])
-    expect(error_keys_for([condition.merge('rule' => 'replied', 'yes' => nil)])).to eq([['c', message(:branch_invalid)]])
     expect(errors_for([condition.merge('rule' => 'conversation_status', 'status' => 'pending')])).to eq([])
   end
 
@@ -171,6 +159,67 @@ RSpec.describe Crm::Followups::StepsValidator do
 
     too_many = [wait('w1'), { 'id' => 'r', 'type' => 'repeat', 'target_step_id' => 'w1', 'max_times' => 11 }]
     expect(error_keys_for(too_many)).to eq([['r', message(:repeat_max, min: 1, max: 10)]])
+  end
+
+  describe 'links' do
+    let(:first) { wait('w1').merge('next' => 'm1') }
+    let(:message_step) { send_message('m1').merge('next' => nil) }
+
+    def linked(*blocks, start: 'w1', active: false)
+      steps = { 'start' => start, 'blocks' => blocks }
+      described_class.new(steps, account_id: account.id, active: active).errors.map { |error| [error[:step_id], error[:message]] }
+    end
+
+    def condition(on_yes, on_no)
+      { 'id' => 'c1', 'type' => 'condition', 'rule' => 'replied', 'yes' => on_yes, 'no' => on_no }
+    end
+
+    it 'accepts paths that meet again and exits that end the flow' do
+      expect(linked(first, message_step.merge('next' => 'c1'), condition('w2', nil), wait('w2'))).to eq([])
+      expect(linked(first.merge('next' => 'c1'), condition('m1', 'm2'), message_step, send_message('m2').merge('next' => 'm1'))).to eq([])
+    end
+
+    it 'refuses a link that closes a loop, on the step that goes back' do
+      loop_message = message(:loop)
+
+      expect(linked(first, message_step.merge('next' => 'w1'))).to eq([['m1', loop_message]])
+      expect(linked(first.merge('next' => 'w1'))).to eq([['w1', loop_message]])
+      expect(linked(first, message_step.merge('next' => 'c1'), condition(nil, 'w1'))).to eq([['c1', loop_message]])
+      # Also between steps the start does not lead to.
+      expect(linked(first.merge('next' => nil), message_step.merge('next' => 'w2'), wait('w2').merge('next' => 'm1')))
+        .to eq([['w2', loop_message]])
+    end
+
+    it 'refuses a loop closed by the way out of a repeat, which has no limit' do
+      again = { 'id' => 'r1', 'type' => 'repeat', 'target_step_id' => 'w1', 'max_times' => 2 }
+
+      expect(linked(first, message_step.merge('next' => 'r1'), again.merge('next' => nil))).to eq([])
+      expect(linked(first, message_step.merge('next' => 'r1'), again.merge('next' => 'm1'))).to eq([['r1', message(:loop)]])
+    end
+
+    it 'only lets repeat go back to a step that leads to it' do
+      again = { 'id' => 'r1', 'type' => 'repeat', 'max_times' => 2, 'next' => 'm2' }
+      blocks = lambda do |target|
+        [first.merge('next' => 'c1'), condition('m1', 'm3'), message_step.merge('next' => 'r1'), send_message('m3'),
+         again.merge('target_step_id' => target), send_message('m2')]
+      end
+
+      %w[w1 c1 m1].each { |target| expect(linked(*blocks.call(target))).to eq([]) }
+      ['m2', 'm3', 'r1', 'gone', nil].each { |target| expect(linked(*blocks.call(target))).to eq([['r1', message(:repeat_target)]]) }
+    end
+
+    it 'refuses links to steps that do not exist and broken places on the board' do
+      expect(linked(first)).to eq([['w1', message(:link_unknown)]])
+      expect(linked(message_step)).to eq([[nil, message(:start_unknown)]])
+      expect(linked(first.merge('next' => { 'id' => 'm1' }), message_step)).to eq([['w1', message(:link_unknown)]])
+      expect(linked(first, message_step.merge('position' => { 'x' => 10.5, 'y' => -20 }))).to eq([])
+      expect(linked(first, message_step.merge('position' => { 'x' => 'a', 'y' => 1 }))).to eq([['m1', message(:position_invalid)]])
+    end
+
+    it 'only accepts steps out of the way while the flow is off' do
+      expect(linked(first, message_step, wait('w9'))).to eq([])
+      expect(linked(first, message_step, wait('w9'), active: true)).to eq([['w9', message(:not_linked)]])
+    end
   end
 
   it 'speaks Portuguese' do

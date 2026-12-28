@@ -1,20 +1,26 @@
 import { computed, provide, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
-  countSteps,
-  createStep,
+  BACK,
+  addStep,
+  addStepAt,
+  arrangeFlow,
+  boardExits,
+  connectSteps,
   duplicateStep,
+  ensurePositions,
   errorsByStep,
   findStep,
-  insertStep,
-  moveStep,
-  removeCategoryFromTree,
+  looseIds,
+  normalizeFlow,
   removeStep,
+  repeatTargets,
   replaceStep,
-  updateStep,
-  upgradeLegacySteps,
-} from '../helpers/stepTree';
-import { LEGACY_ACTION_KINDS } from '../helpers/constants';
+  stepsInOrder,
+  wouldLoop,
+} from '../helpers/stepGraph';
+import { START_NODE, roundPosition } from '../../flowBoard/layout';
+import { FIXED_REPLY_BRANCHES } from '../helpers/constants';
 
 const SUMMARY = 'CRM_FOLLOWUPS.SUMMARY';
 const MESSAGE_PREVIEW = 80;
@@ -22,16 +28,16 @@ const MESSAGE_PREVIEW = 80;
 const truncate = (text, size) =>
   text.length > size ? `${text.slice(0, size - 1)}…` : text;
 
-// State of the flow builder shared by the recursive step components (they
-// read it with inject('followupBuilder')).
+// State of the follow-up on the editor: steps, the selected one, problems and
+// the lists the forms pick from. Shared with the board, the list and the forms
+// (they read it with inject('followupBuilder')). Nothing is saved until "Save".
 export function useFollowupBuilder() {
   const { t } = useI18n();
 
-  const steps = ref([]);
+  const flow = ref(normalizeFlow());
   const selectedId = ref(null);
   const stepErrors = ref([]);
   const isReadOnly = ref(false);
-  const isDirty = ref(false);
   const lookups = {
     funnels: ref([]),
     agents: ref([]),
@@ -41,57 +47,86 @@ export function useFollowupBuilder() {
     aiBlockedReason: ref(null),
   };
 
-  const stepCount = computed(() => countSteps(steps.value));
+  // In the order they run, which is also their number on the screen.
+  const steps = computed(() => stepsInOrder(flow.value));
+  const loose = computed(() => looseIds(flow.value));
   const errors = computed(() => errorsByStep(stepErrors.value));
-  const selectedStep = computed(() =>
-    selectedId.value ? findStep(steps.value, selectedId.value) : null
-  );
-
-  const change = next => {
-    steps.value = next;
-    isDirty.value = true;
-  };
-
-  const load = (initialSteps = []) => {
-    steps.value = upgradeLegacySteps(initialSteps, LEGACY_ACTION_KINDS);
-    selectedId.value = null;
-    stepErrors.value = [];
-    isDirty.value = false;
-  };
+  const selectedStep = computed(() => findStep(flow.value, selectedId.value));
 
   const select = id => {
     selectedId.value = id;
   };
 
-  const insert = (location, type) => {
-    const step = createStep(type, steps.value);
-    change(insertStep(steps.value, location, step));
-    selectedId.value = step.id;
+  // Steps saved before the board get their places here, before the screen keeps
+  // a copy to compare: a layout alone is not a change to save.
+  const load = saved => {
+    flow.value = ensurePositions(normalizeFlow(saved));
+    if (!selectedStep.value) select(null);
   };
+
+  const apply = result => {
+    flow.value = result.flow;
+    if (result.id) select(result.id);
+    return result.id;
+  };
+
+  const add = (type, afterId = null) =>
+    apply(addStep(flow.value, type, afterId));
+  const addAt = (type, from, position) =>
+    apply(addStepAt(flow.value, type, from, position));
+  const duplicate = id => apply(duplicateStep(flow.value, id));
 
   const remove = id => {
-    change(removeStep(steps.value, id));
-    if (selectedId.value && !findStep(steps.value, selectedId.value)) {
-      selectedId.value = null;
+    flow.value = removeStep(flow.value, id);
+    if (selectedId.value === id) select(null);
+  };
+
+  const replace = step => {
+    flow.value = replaceStep(flow.value, step);
+  };
+
+  const update = (id, changes) => {
+    const step = findStep(flow.value, id);
+    if (step) replace({ ...step, ...changes });
+  };
+
+  const setPosition = (id, position) =>
+    update(id, { position: roundPosition(position) });
+
+  const arrange = () => {
+    flow.value = arrangeFlow(flow.value);
+  };
+
+  // Draws a line (an empty target removes it). Returns why it was refused:
+  // "LOOP" or "REPEAT_BACK"; '' when it was drawn.
+  const connect = (fromId, key, target) => {
+    if (target) {
+      if (!findStep(flow.value, target)) return '';
+      if (key === BACK) {
+        if (!repeatTargets(flow.value, fromId).includes(target)) {
+          return 'REPEAT_BACK';
+        }
+      } else if (
+        fromId !== START_NODE &&
+        wouldLoop(flow.value, fromId, target)
+      ) {
+        return 'LOOP';
+      }
     }
+    flow.value = connectSteps(flow.value, fromId, key, target);
+    return '';
   };
 
-  const duplicate = id => {
-    const result = duplicateStep(steps.value, id);
-    change(result.steps);
-    if (result.id) selectedId.value = result.id;
-  };
-
-  const move = (id, offset) => change(moveStep(steps.value, id, offset));
-
-  const update = (id, changes) => change(updateStep(steps.value, id, changes));
-
-  const replace = (id, step) => change(replaceStep(steps.value, id, step));
-
-  const removeCategory = (id, key) =>
-    change(removeCategoryFromTree(steps.value, id, key));
+  const setStart = id => connect(START_NODE, 'start', id);
 
   // Texts shown on the cards ------------------------------------------------
+
+  // "3. Send message", as on the cards.
+  const stepName = id => {
+    const index = steps.value.findIndex(step => step.id === id);
+    if (index < 0) return '';
+    return `${index + 1}. ${t(`CRM_FOLLOWUPS.STEP_TYPES.${steps.value[index].type}`)}`;
+  };
 
   const durationText = ({ amount, unit } = {}) =>
     unit
@@ -172,8 +207,7 @@ export function useFollowupBuilder() {
     }
   };
 
-  const describe = (step, { nested = false } = {}) => {
-    if (!step) return '';
+  const describe = step => {
     switch (step.type) {
       case 'wait': {
         const duration = durationText(step);
@@ -192,17 +226,14 @@ export function useFollowupBuilder() {
       case 'action':
         return actionText(step);
       case 'repeat': {
-        const target = nested
-          ? null
-          : findStep(steps.value, step.target_step_id);
-        if (!target) return '';
-        const type = t(`CRM_FOLLOWUPS.STEP_TYPES.${target.type}`);
-        const text = describe(target, { nested: true });
-        return t(
-          `${SUMMARY}.REPEAT`,
-          { step: text ? `${type}: ${text}` : type, count: step.max_times },
-          Number(step.max_times) || 1
-        );
+        const target = stepName(step.target_step_id);
+        return target
+          ? t(
+              `${SUMMARY}.REPEAT`,
+              { step: target, count: step.max_times },
+              Number(step.max_times) || 1
+            )
+          : '';
       }
       case 'end':
         return t(`${SUMMARY}.END`);
@@ -211,49 +242,93 @@ export function useFollowupBuilder() {
     }
   };
 
-  // Short name of a step, used by "repeat" ("goes back to ...").
-  const stepName = id => {
-    const step = findStep(steps.value, id);
-    if (!step) return '';
-    const type = t(`CRM_FOLLOWUPS.STEP_TYPES.${step.type}`);
-    const text = describe(step, { nested: true });
-    return text ? `${type}: ${text}` : type;
-  };
-
-  const branchLabel = (step, key) => {
-    if (step.type === 'condition') {
-      return t(`CRM_FOLLOWUPS.BRANCHES.${key.toUpperCase()}`);
+  // Where an exit goes, as on the cards and the forms.
+  const exitLabel = (step, key) => {
+    if (key === BACK) return t('CRM_FOLLOWUPS.EXITS.BACK');
+    if (key === 'next') {
+      return step.type === 'repeat'
+        ? t('CRM_FOLLOWUPS.EXITS.AFTER_REPEATS')
+        : t('CRM_FOLLOWUPS.EXITS.NEXT');
     }
-    if (key === 'other' || key === 'no_reply') {
+    if (step.type === 'condition' || FIXED_REPLY_BRANCHES.includes(key)) {
       return t(`CRM_FOLLOWUPS.BRANCHES.${key.toUpperCase()}`);
     }
     const category = (step.categories || []).find(item => item.key === key);
     return category?.label?.trim() || t('CRM_FOLLOWUPS.BRANCHES.UNNAMED');
   };
 
+  const isTargetLost = step =>
+    step.type === 'repeat' &&
+    step.target_step_id &&
+    !repeatTargets(flow.value, step.id).includes(step.target_step_id);
+
+  // All a card shows about a step.
+  const viewOf = step => ({
+    title: stepName(step.id),
+    summary: describe(step),
+    isStart: flow.value.start === step.id,
+    warnings: [
+      !describe(step) && t('CRM_FOLLOWUPS.BUILDER.INCOMPLETE'),
+      isTargetLost(step) && t('CRM_FOLLOWUPS.BUILDER.TARGET_LOST'),
+      loose.value.has(step.id) && t('CRM_FOLLOWUPS.BUILDER.LOOSE'),
+    ].filter(Boolean),
+    problems: errors.value[step.id] || [],
+    exits: boardExits(step).map(({ key, target }) => {
+      const emptyLabel =
+        key === BACK
+          ? t('CRM_FOLLOWUPS.EXITS.CHOOSE')
+          : t('CRM_FOLLOWUPS.EXITS.ENDS');
+      return {
+        key,
+        target,
+        label: exitLabel(step, key),
+        emptyLabel,
+        title: stepName(target) || emptyLabel,
+      };
+    }),
+  });
+
+  // Steps an exit can lead to without closing a loop.
+  const exitOptions = id => [
+    { value: '', label: t('CRM_FOLLOWUPS.EXITS.ENDS') },
+    ...steps.value
+      .filter(step => !wouldLoop(flow.value, id, step.id))
+      .map(step => ({ value: step.id, label: stepName(step.id) })),
+  ];
+
+  const repeatOptions = id => {
+    const targets = repeatTargets(flow.value, id);
+    return steps.value
+      .filter(step => targets.includes(step.id))
+      .map(step => ({ value: step.id, label: stepName(step.id) }));
+  };
+
   const builder = {
+    flow,
     steps,
     selectedId,
     selectedStep,
     stepErrors,
     errors,
-    stepCount,
     isReadOnly,
-    isDirty,
     lookups,
     load,
     select,
-    insert,
+    add,
+    addAt,
     remove,
     duplicate,
-    move,
     update,
     replace,
-    removeCategory,
-    describe,
+    setPosition,
+    arrange,
+    connect,
+    setStart,
     stepName,
-    branchLabel,
-    durationText,
+    exitLabel,
+    viewOf,
+    exitOptions,
+    repeatOptions,
   };
 
   provide('followupBuilder', builder);
