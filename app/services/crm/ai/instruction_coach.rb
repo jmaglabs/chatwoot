@@ -1,6 +1,6 @@
 # Daily review of the conversations an AI agent could not solve. For each
-# recent handoff where the agent itself gave up (it asked for a human or hit
-# its reply limit), asks the AI whether a general rule missing from the
+# recent handoff where the agent itself gave up (it asked for a human, or hit
+# the reply limit there was before), asks the AI whether a general rule missing from the
 # agent's instructions would have helped. Each answer becomes a pending
 # CrmKnowledgeSuggestion of kind 'instruction': only an administrator adds it
 # to the agent's instructions.

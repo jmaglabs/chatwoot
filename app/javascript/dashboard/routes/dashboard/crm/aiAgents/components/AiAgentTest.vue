@@ -47,18 +47,6 @@ const totalCost = computed(() =>
     0
   )
 );
-// The limit of the test is the one of the inbox the server used, said after it.
-const limitText = computed(() => {
-  const limit = entries.value.findLast(entry => entry.result?.reply_limit)
-    ?.result.reply_limit;
-  if (!limit) return '';
-  return limit.inbox_name
-    ? t('CRM_AI_AGENTS.TEST.LIMIT_INBOX', {
-        count: limit.value,
-        name: limit.inbox_name,
-      })
-    : t('CRM_AI_AGENTS.TEST.LIMIT_DEFAULT', { count: limit.value });
-});
 const money = cents => formatUsd(cents, locale.value);
 
 // What the agent that received the conversation reads is not known here: both
@@ -216,7 +204,8 @@ const REASONS = {
   customer_asked: () => t('CRM_AI_AGENTS.REASONS.CUSTOMER_ASKED'),
   requested_by_ai: () => t('CRM_AI_AGENTS.REASONS.REQUESTED_BY_AI'),
   ai_unavailable: () => t('CRM_AI_AGENTS.REASONS.AI_UNAVAILABLE'),
-  reply_limit: () => t('CRM_AI_AGENTS.REASONS.REPLY_LIMIT'),
+  possible_spam: () => t('CRM_AI_AGENTS.REASONS.POSSIBLE_SPAM'),
+  possible_bot: () => t('CRM_AI_AGENTS.REASONS.POSSIBLE_BOT'),
   audio_unread: () => t('CRM_AI_AGENTS.REASONS.AUDIO_UNREAD'),
   photo_unread: () => t('CRM_AI_AGENTS.REASONS.PHOTO_UNREAD'),
   tool_failed: () => t('CRM_AI_AGENTS.REASONS.TOOL_FAILED'),
@@ -428,13 +417,6 @@ const usageText = result => {
       class="mb-0 text-sm text-n-slate-11"
     >
       {{ t('CRM_AI_AGENTS.TEST.OVER') }}
-    </p>
-    <p
-      v-if="limitText"
-      data-testid="ai-agent-test-limit"
-      class="mb-0 text-xs break-words text-n-slate-11"
-    >
-      {{ limitText }}
     </p>
     <p
       v-if="errorMessage"

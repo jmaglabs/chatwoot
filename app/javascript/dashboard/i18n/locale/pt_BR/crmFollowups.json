@@ -283,6 +283,7 @@
     "END_REASONS": {
       "customer_replied": "O cliente respondeu",
       "flow_deactivated": "O follow-up foi desligado",
+      "unwanted_contact": "A IA desconfiou de spam ou de outro robô",
       "flow_deleted": "O follow-up foi apagado",
       "account_mismatch": "A conversa é de outra conta",
       "flow_finished": "Todos os passos feitos",

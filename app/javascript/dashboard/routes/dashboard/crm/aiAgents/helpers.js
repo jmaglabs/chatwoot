@@ -135,7 +135,6 @@ export const LIMITS = {
   NAME: 80,
   INSTRUCTIONS: 8000,
   HANDOFF_MESSAGE: 1000,
-  MAX_REPLIES: 200,
   ROUTING_DESCRIPTION: 500,
   OUT_OF_HOURS_MESSAGE: 1000,
   FILTER_ITEMS: 20,
@@ -308,7 +307,7 @@ const mediaChoice = form => ({
 });
 
 // What a draft, a version and a test hold. The on/off switch is not part of it,
-// and the inboxes and the reply limit are in the settings of each inbox.
+// and the inboxes are in the settings of each inbox.
 export const buildConfig = form => ({
   name: form.name.trim(),
   provider: form.provider || null,
@@ -375,14 +374,6 @@ export const webSearchState = (form, aiSettings) => {
   return usable
     ? { searches: true, problem: null }
     : { searches: false, problem: 'NO_SERVICE' };
-};
-
-// The limit is of the inbox, for the whole conversation.
-export const validReplyLimit = value => {
-  const number = Number(value);
-  return (
-    Number.isInteger(number) && number >= 1 && number <= LIMITS.MAX_REPLIES
-  );
 };
 
 // What is missing in the provider and model of an agent: 'NO_KEY', 'PROVIDER',

@@ -315,8 +315,15 @@
         "DO": "Se a resposta existe, escreva nas instruções ou na base de conhecimento para a próxima vez."
       },
       "REPLY_LIMIT": {
-        "WHAT": "A IA chegou ao limite de respostas desta conversa.",
-        "DO": "Se for cedo demais, aumente o limite de respostas nas configurações da caixa de entrada."
+        "WHAT": "A IA chegou ao limite de respostas que existia antes. Hoje não há mais limite."
+      },
+      "POSSIBLE_SPAM": {
+        "WHAT": "A IA desconfiou de spam e passou a conversa para a equipe, sem enviar nada ao contato.",
+        "DO": "Veja na conversa o resumo com o que levou a isso. Se for um cliente, clique em Devolver para a IA."
+      },
+      "POSSIBLE_BOT": {
+        "WHAT": "A IA desconfiou de que outro robô estava respondendo e passou a conversa para a equipe, sem enviar nada ao contato.",
+        "DO": "Veja na conversa o resumo com o que levou a isso. Se for um cliente, clique em Devolver para a IA."
       },
       "AI_UNAVAILABLE": {
         "WHAT": "A IA não conseguiu responder.",

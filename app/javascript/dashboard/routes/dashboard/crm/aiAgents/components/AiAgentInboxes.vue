@@ -6,7 +6,7 @@ import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import { ROUTES } from '../helpers';
 
 // Where one AI agent or router answers, to read only: it is chosen in the
-// settings of each inbox, with the reply limit. An agent may also answer by the
+// settings of each inbox. An agent may also answer by the
 // choice of a router.
 defineProps({
   inboxes: { type: Array, required: true },

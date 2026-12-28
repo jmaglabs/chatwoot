@@ -6,8 +6,11 @@
 # which acknowledges it; the AI stays quiet until it is released.
 class CrmAiHandoff < ApplicationRecord
   CABLE_EVENT = 'crm.ai_handoff.updated'.freeze
+  # reply_limit is only in the history: the AI has no limit of answers any more.
   REASONS = %w[requested_by_ai customer_asked ai_unavailable reply_limit manual followup case_escalated audio_unread
-               photo_unread tool_failed chatbot].freeze
+               photo_unread tool_failed chatbot possible_spam possible_bot].freeze
+  # Who writes seems not to be a customer: nothing is sent to them, it would only feed the other side.
+  SILENT_REASONS = %w[possible_spam possible_bot].freeze
   # A chatbot passes conversations on as part of its flow: the AI reports leave it out.
   AI_REASONS = (REASONS - %w[chatbot]).freeze
   STATUSES = %w[open acknowledged released].freeze
@@ -32,6 +35,14 @@ class CrmAiHandoff < ApplicationRecord
 
   def self.paused_for?(conversation)
     paused.exists?(conversation_id: conversation.id)
+  end
+
+  # The AI suspected spam or a robot and nobody of the team looked yet: nothing automatic goes to the contact.
+  # since: only what was suspected after this time.
+  def self.suspected?(conversation, since: nil)
+    scope = alerts.where(conversation_id: conversation.id, reason: SILENT_REASONS)
+    scope = scope.where(created_at: since..) if since
+    scope.exists?
   end
 
   # A person has the conversation now: the alerts are attended and the AI stays

@@ -1514,7 +1514,6 @@ en:
       filters_invalid: 'A chosen label or funnel no longer exists. Reload the page.'
       out_of_hours_message_long: 'The out of hours message can have up to 1,000 characters.'
       reminder_bad_time: 'the date and time came in a wrong format.'
-      reply_limit_invalid: 'The reply limit must be a whole number from 1 to 200.'
       capability_invalid: 'Unknown capability.'
       team_invalid: 'Choose a team of this account.'
       assignee_invalid: 'Choose an agent of this account.'
@@ -1596,6 +1595,12 @@ en:
         photo_unread: 'the AI could not see a photo from the customer'
         tool_failed: 'a tool of another system did not answer'
         chatbot: 'the chatbot passed the conversation to a person'
+        possible_spam: 'possible spam (advertising, a scam or a chain message)'
+        possible_bot: 'possible robot (another automatic system answering)'
+      # What the check without AI saw (Crm::AiAgents::RobotGuard), in the summary for the team.
+      robot_signs:
+        repeated: 'The contact sent the same message, or almost the same, %{count} times, although the AI answered in between.'
+        too_fast: 'The contact answered %{count} times in a row within a few seconds, with texts too long for anyone to type in that time.'
       media:
         audio_not_accepted: 'This agent does not hear audios.'
         audio_too_big: 'The audio is too big for the AI (up to 14 MB).'

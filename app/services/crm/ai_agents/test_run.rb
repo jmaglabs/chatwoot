@@ -11,8 +11,8 @@
 # Tools of other systems that only look things up are called for real, with the
 # arguments the model chose; tools that change something are never run here.
 #
-# The reply limit belongs to the inbox: the test uses the one of the first inbox
-# where the agent answers, or the usual 20 when it has none, and reports which.
+# A robot that repeats itself is noticed here too (Crm::AiAgents::RobotGuard), but
+# not one that only answers too fast: a test has no times.
 class Crm::AiAgents::TestRun
   class InvalidConversation < StandardError; end
 
@@ -41,7 +41,8 @@ class Crm::AiAgents::TestRun
   end
 
   def perform
-    return report(handoff: handoff('reply_limit', nil, @answering.handoff_message)) if reply_limit_reached?
+    robot = Crm::AiAgents::RobotGuard.new(@messages.map { |item| { role: item[:role], text: (item[:content] unless item[:media]) } }).signal
+    return report(handoff: handoff('possible_bot', robot.summary(@agent.account), nil)) if robot
     return photo_not_accepted if photo_out_of_reach?
 
     report(**outcome(client.chat(**prompt.request(@messages))))
@@ -93,17 +94,6 @@ class Crm::AiAgents::TestRun
 
     ids = @answering.id == @agent.id ? @route_ids : @answering.routes.pluck(:target_agent_id)
     @targets ||= CrmAiAgent.where(id: self.class.enabled_ids(@agent, ids)).order(:id).to_a
-  end
-
-  def reply_limit_reached?
-    @messages.count { |message| message[:role] == 'assistant' } >= reply_limit[:value]
-  end
-
-  def reply_limit
-    @reply_limit ||= begin
-      inbox = @agent.answering_inboxes.first
-      { value: (inbox || Inbox.new).ai_reply_limit, inbox_name: inbox&.name }
-    end
   end
 
   def client
@@ -173,7 +163,7 @@ class Crm::AiAgents::TestRun
 
   def report(usage: nil, **details)
     {
-      agent_id: @answering.id, agent_name: @answering.name, reply_limit: reply_limit,
+      agent_id: @answering.id, agent_name: @answering.name,
       reply: nil, handoff: nil, transfer: nil, actions: [], error: nil, tools: (@toolbox&.results || []),
       model: usage&.model, input_tokens: usage&.input_tokens.to_i, output_tokens: usage&.output_tokens.to_i,
       cost_cents: usage&.cost_cents.to_f, latency_ms: usage&.latency_ms

@@ -1092,19 +1092,6 @@ ai_agents_test:
                       type: string
                       description: Nome do agente de IA
                       example: Atendente virtual
-                    reply_limit:
-                      type: object
-                      description: Máximo de respostas da IA por conversa nesta caixa
-                      properties:
-                        value:
-                          type: integer
-                          description: Quantidade
-                          example: 20
-                        inbox_name:
-                          type:
-                            - string
-                            - 'null'
-                          description: Nome da caixa de entrada
                     reply:
                       type: string
                       description: Resposta da IA
@@ -1697,7 +1684,7 @@ inboxes_ai_agents:
       - Agentes de IA
     operationId: ver-agentes-da-caixa
     summary: Ver agentes da caixa
-    description: Mostra quais agentes de IA respondem na caixa e o limite de respostas por conversa.
+    description: Mostra quais agentes de IA respondem na caixa.
     x-new: true
     x-permission: administrator
     x-module: ai_agents
@@ -1715,10 +1702,6 @@ inboxes_ai_agents:
                 payload:
                   type: object
                   properties:
-                    reply_limit:
-                      type: integer
-                      description: Máximo de respostas da IA por conversa nesta caixa
-                      example: 20
                     agents:
                       type: array
                       description: Agentes
@@ -1800,12 +1783,9 @@ inboxes_ai_agents:
                   type: integer
                 description: IDs dos agentes que param de responder
                 example: []
-              reply_limit:
-                type: integer
-                description: Quantas respostas a IA dá em cada conversa antes de passar para uma pessoa, de 1 a 200
-                example: 20
           example:
-            reply_limit: 20
+            add_agent_ids:
+              - 12
     responses:
       '200':
         description: Caixa alterada
@@ -1817,10 +1797,6 @@ inboxes_ai_agents:
                 payload:
                   type: object
                   properties:
-                    reply_limit:
-                      type: integer
-                      description: Máximo de respostas da IA por conversa nesta caixa
-                      example: 20
                     agents:
                       type: array
                       description: Agentes

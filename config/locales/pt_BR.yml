@@ -1537,7 +1537,6 @@ pt_BR:
       filters_invalid: 'Uma etiqueta ou funil escolhido não existe mais. Atualize a página.'
       out_of_hours_message_long: 'A mensagem fora do horário pode ter até 1.000 caracteres.'
       reminder_bad_time: 'a data e a hora vieram num formato errado.'
-      reply_limit_invalid: 'O limite de respostas precisa ser um número inteiro de 1 a 200.'
       capability_invalid: 'Capacidade desconhecida.'
       team_invalid: 'Escolha um time desta conta.'
       assignee_invalid: 'Escolha um agente desta conta.'
@@ -1619,6 +1618,12 @@ pt_BR:
         photo_unread: 'a IA não conseguiu ver uma foto do cliente'
         tool_failed: 'uma ferramenta de outro sistema não respondeu'
         chatbot: 'o chatbot passou a conversa para uma pessoa'
+        possible_spam: 'possível spam (propaganda, golpe ou corrente)'
+        possible_bot: 'possível robô (outro sistema automático respondendo)'
+      # What the check without AI saw (Crm::AiAgents::RobotGuard), in the summary for the team.
+      robot_signs:
+        repeated: 'O contato mandou a mesma mensagem, ou quase a mesma, %{count} vezes, mesmo com a IA respondendo entre elas.'
+        too_fast: 'O contato respondeu %{count} vezes seguidas em poucos segundos, com textos longos demais para alguém digitar nesse tempo.'
       media:
         audio_not_accepted: 'Este agente não ouve áudios.'
         audio_too_big: 'O áudio é grande demais para a IA (até 14 MB).'
