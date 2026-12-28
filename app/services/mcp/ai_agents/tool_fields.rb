@@ -3,7 +3,7 @@ module Mcp::AiAgents::ToolFields
   Agent = CrmAiAgent
 
   # The fields of Crm::AiAgents::Config an external AI can write. Not its inboxes: a person decides
-  # where it works. How many answers a conversation gets belongs to each inbox (set_inbox_ai_reply_limit).
+  # where it works.
   # The lists take as many ids as there can be of that thing in the account.
   CONFIG = {
     name: { type: 'string', maxLength: 80, description: 'Shown to customers as the sender and used in the prompt ("You are {name}").' },

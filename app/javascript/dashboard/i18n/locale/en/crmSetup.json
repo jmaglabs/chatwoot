@@ -173,7 +173,7 @@
         "INBOX": {
           "TITLE": "Put the agent in an inbox and turn it on",
           "WHERE": "Channels › Connections › open the inbox › Who answers tab",
-          "TEXT": "Choose Internal AI agents and, in Agent or router, your agent. Set the Reply limit per conversation (for example 10) and save it. Then click Turn this agent on: from then on it answers real customers. Start with a quiet inbox. To turn it off, use the On / Off switch in the AI agents list."
+          "TEXT": "Choose Internal AI agents and, in Agent or router, your agent. Click Turn this agent on: from then on it answers real customers, with no limit of answers. When it notices spam or another robot, it passes the conversation to the team and sends nothing to the contact. Start with a quiet inbox. To turn it off, use the On / Off switch in the AI agents list."
         },
         "WATCH": {
           "TITLE": "Follow up and adjust",

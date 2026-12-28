@@ -11,8 +11,8 @@ module Crm::AiAgents
   OUTBOUND_SOURCE = 'ai_agent'.freeze
   HANDOFF_SOURCE = 'ai_handoff'.freeze
   OUTBOUND_SOURCES = [OUTBOUND_SOURCE, HANDOFF_SOURCE].freeze
-  # The fixed text of a router when the agent changes. Not an answer: it does not
-  # count for the reply limit nor marks the customer message as answered.
+  # The fixed text of a router when the agent changes. Not an answer: it does
+  # not mark the customer message as answered.
   ROUTER_SOURCE = 'ai_router'.freeze
   # The message of an agent out of its hours (Crm::AiAgents::OutOfHours). Not an answer either.
   CLOSED_SOURCE = 'ai_closed'.freeze

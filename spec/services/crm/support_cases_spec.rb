@@ -291,6 +291,14 @@ RSpec.describe Crm::SupportCases do
       expect(support_case).to have_attributes(status: 'resolved', outcome: 'escalate')
       expect(client).not_to have_received(:chat)
     end
+
+    it 'does not write to who the AI suspects is spam or another robot' do
+      create(:crm_ai_handoff, account: account, conversation: conversation, reason: 'possible_spam')
+
+      reply('escalate', 'Precisa de aprovação do gerente')
+      deliver
+      expect(sent_to_customer).to be_empty
+    end
   end
 
   it 'closes without telling the customer' do

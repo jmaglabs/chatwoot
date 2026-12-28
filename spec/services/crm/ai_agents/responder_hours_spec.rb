@@ -5,7 +5,7 @@ RSpec.describe Crm::AiAgents::Responder do
   include ActiveJob::TestHelper
 
   let(:account) { create(:account) }
-  let(:inbox) { create(:inbox, account: account, ai_reply_limit: 5) }
+  let(:inbox) { create(:inbox, account: account) }
   let(:week) { [nil] + Array.new(5) { { 'start' => '08:00', 'end' => '18:00' } } + [nil] }
   let!(:agent) do
     create(:crm_ai_agent, account: account, name: 'Luna', schedule: week, out_of_hours_message: 'Voltamos às 8h.').tap do |item|

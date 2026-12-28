@@ -57,6 +57,7 @@ const ERROR_CODES = [
   'message_invalid',
   'contact_opted_out',
   'marketing_opted_out',
+  'unwanted_contact',
   'account_paused',
   'human_took_over',
   'conversation_closed',

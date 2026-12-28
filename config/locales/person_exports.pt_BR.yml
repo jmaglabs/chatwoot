@@ -199,6 +199,8 @@ pt_BR:
       photo_unread: "A IA não conseguiu ver uma foto"
       tool_failed: "Uma ferramenta da IA falhou"
       chatbot: "O chatbot passou a conversa"
+      possible_spam: "Possível spam"
+      possible_bot: "Possível robô"
       case_escalated: "A equipe passou um caso para uma pessoa"
       followup: "Sequência de acompanhamento"
       keyword: "Palavra enviada pela pessoa"

@@ -55,7 +55,12 @@ module Crm::SupportCases
     event = SupportCaseEvent.find_by(id: outbound.source_id)
     return 'case_missing' if event.nil?
 
-    conversation_block(conversation) unless event.escalation?
+    event.escalation? ? escalation_block(conversation) : conversation_block(conversation)
+  end
+
+  # The message that announces a person ignores who has the conversation, but never goes to spam or a robot.
+  def escalation_block(conversation)
+    'human_took_over' if CrmAiHandoff.suspected?(conversation)
   end
 
   # Tells the case how the delivery of its message ended, once no bubble waits.

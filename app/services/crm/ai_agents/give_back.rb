@@ -8,7 +8,7 @@
 # whatever the reason: a customer who asked for a person may also have asked
 # something the AI did not know) or whose reason is a request of the AI, or a
 # case it opened that still waits for the team. Otherwise (a person took over,
-# the reply limit, the AI was unavailable...) it may also be given back directly.
+# spam or a robot was suspected, the AI was unavailable...) it may also be given back directly.
 #
 # taken: under "Conversa nova nasce pendente" a conversation a person took or
 # answered never goes back to pending, so it does not go back to the AI either.

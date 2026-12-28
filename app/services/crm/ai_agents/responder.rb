@@ -2,8 +2,10 @@
 # charge of it (CrmAiAgent.for_conversation: the one that answers first in the
 # inbox, or the agent the conversation was passed to).
 #
-# It answers only when the inbox has a linked agent, no human is assigned,
-# no handoff pauses the conversation and the reply limit is not reached. A
+# It answers only when the inbox has a linked agent, no human is assigned and
+# no handoff pauses the conversation, with no limit of answers: only spam and
+# other robots go to the team (Crm::AiAgents::UnwantedContact, and before the
+# model is called Crm::AiAgents::RobotGuard), and nothing is sent to them. A
 # newer customer message wins (debounce), and the reply is unique per
 # customer message (one Crm::Outbound source per customer message). Replies go
 # through Crm::Outbound, so the inbox CrmSendGuard applies. The provider call
@@ -57,8 +59,10 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
 
     Crm::AiAgents::RunRecorder.record(conversation: @conversation, kind: CrmAiRun::MESSAGE, source_id: @message.id, agent: agent) do |run|
       @run = run
-      next reply_limit_handoff(agent) if @guard.reply_limit_reached?
       next @run.not_used('filtered') unless Crm::AiAgents::EntryFilter.new(agent, @conversation, @message).pass?
+
+      robot = Crm::AiAgents::RobotGuard.for(@conversation, up_to_id: @message.id).signal
+      next robot_handoff(agent, robot) if robot
 
       activity(agent).reading!
       agent = routed(agent)
@@ -196,11 +200,13 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
     @guard.agent if transfers < MAX_TRANSFERS && !agent.reload.enabled?
   end
 
-  def reply_limit_handoff(agent)
+  # Another robot answers: the team is told why, and nothing goes to the contact.
+  def robot_handoff(agent, robot)
     @conversation.with_lock do
-      next @run.not_used(Crm::AiAgents::HUMAN_TOOK_OVER) if CrmAiHandoff.paused_for?(@conversation)
+      @conversation.reload
+      next not_used(agent, nil) if @guard.agent.nil?
 
-      handoff(agent, 'reply_limit', nil, agent.handoff_message)
+      handoff(agent, 'possible_bot', robot.summary(@conversation.account), nil)
     end
   end
 
@@ -326,7 +332,8 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
     Crm::AiAgents::Prompt.new(agent: agent, context: reading.context(agent), targets: targets(agent, transfers), came_from: @came_from&.name,
                               actions: Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation), toolbox: @toolbox,
                               guidance: Crm::AiAgents::Guidance.texts(@conversation),
-                              human_away: Crm::AiAgents::HumanAway.prompt_for(@conversation))
+                              human_away: Crm::AiAgents::HumanAway.prompt_for(@conversation),
+                              reviewed: Crm::AiAgents::UnwantedContact.reviewed(@conversation))
   end
 
   def reading

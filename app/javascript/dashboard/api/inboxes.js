@@ -34,13 +34,13 @@ class Inboxes extends CacheEnabledApiClient {
     return axios.delete(`${this.url}/${inboxId}/automation`);
   }
 
-  // AI agents that answer in the inbox and its reply limit: administrators only.
+  // AI agents that answer in the inbox: administrators only.
   getAiAgents(inboxId) {
     return axios.get(`${this.url}/${inboxId}/ai_agents`);
   }
 
   // answered_by ({ type: "agent" or "router", id }, null for nobody) and
-  // reply_limit and typing_indicator (true or false): only what changes.
+  // typing_indicator (true or false): only what changes.
   updateAiAgents(inboxId, changes) {
     return axios.patch(`${this.url}/${inboxId}/ai_agents`, changes);
   }

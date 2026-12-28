@@ -25,7 +25,7 @@ RSpec.describe 'Inbox AI agents API', type: :request do
     response.parsed_body['payload']
   end
 
-  it 'shows who answers, the reply limit and what can be chosen in the account' do
+  it 'shows who answers and what can be chosen in the account' do
     create(:crm_ai_router, agent: create(:crm_ai_agent, account: other_account))
     cashier = create(:crm_ai_agent, account: account, name: 'Caixa', enabled: false, routing_description: 'Boletos')
     cashier.crm_ai_agent_inboxes.create!(inbox: inbox)
@@ -34,7 +34,7 @@ RSpec.describe 'Inbox AI agents API', type: :request do
     get url, headers: admin.create_new_auth_token
 
     expect(payload).to eq(
-      'reply_limit' => 20, 'answered_by' => { 'type' => 'agent', 'id' => cashier.id },
+      'answered_by' => { 'type' => 'agent', 'id' => cashier.id },
       'typing_indicator' => false, 'typing_indicator_supported' => false, 'typing_indicator_marks_read' => false,
       'agents' => [{ 'id' => cashier.id, 'name' => 'Caixa', 'routing_description' => 'Boletos', 'enabled' => false },
                    { 'id' => agent.id, 'name' => 'Luna', 'routing_description' => nil, 'enabled' => true }],
@@ -53,31 +53,20 @@ RSpec.describe 'Inbox AI agents API', type: :request do
     change(answered_by: { type: 'router', id: router.id })
     expect([payload['answered_by'], linked_ids, routed_ids]).to eq([{ 'type' => 'router', 'id' => router.id }, [], [router.id]])
 
-    change(reply_limit: 5)
+    change(typing_indicator: false)
     expect([linked_ids, routed_ids]).to eq([[], [router.id]])
 
     change(answered_by: nil)
     expect([payload['answered_by'], linked_ids, routed_ids]).to eq([nil, [], []])
   end
 
-  it 'changes the reply limit, from 1 to 200' do
-    change(reply_limit: 7)
-    expect(response.parsed_body['payload']).to include('reply_limit' => 7)
-    expect(inbox.reload.ai_reply_limit).to eq(7)
+  it 'has no reply limit any more: an old client that sends one changes nothing' do
+    change(answered_by: { type: 'agent', id: agent.id }, reply_limit: 7)
 
-    [0, 201, 1.5, 'abc', nil].each do |value|
-      change(reply_limit: value)
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.reply_limit_invalid'))
-    end
-    expect(inbox.reload.ai_reply_limit).to eq(7)
-  end
-
-  it 'saves everything or nothing' do
-    change(answered_by: { type: 'agent', id: agent.id }, reply_limit: 500)
-
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(linked_ids).to be_empty
+    expect(response).to have_http_status(:ok)
+    expect(payload).not_to have_key('reply_limit')
+    expect(linked_ids).to eq([agent.id])
+    expect(inbox.reload.ai_reply_limit).to eq(20)
   end
 
   it 'refuses an inbox that uses an external bot' do
@@ -91,17 +80,15 @@ RSpec.describe 'Inbox AI agents API', type: :request do
     end
   end
 
-  it 'keeps in the audit log who chose the agent or the router and changed the limit' do
+  it 'keeps in the audit log who chose the agent or the router' do
     router = create(:crm_ai_router, agent: agent)
     change(answered_by: { type: 'agent', id: agent.id })
-    change(answered_by: { type: 'router', id: router.id }, reply_limit: 9)
+    change(answered_by: { type: 'router', id: router.id })
 
     audits = account.associated_audits.where(auditable_type: %w[CrmAiAgentInbox CrmAiRouterInbox]).order(:id)
     expect(audits.map { |audit| [audit.action, audit.user_id, audit.audited_changes.except('inbox_id')] })
       .to eq([['create', admin.id, { 'crm_ai_agent_id' => agent.id }], ['destroy', admin.id, { 'crm_ai_agent_id' => agent.id }],
               ['create', admin.id, { 'crm_ai_router_id' => router.id }]])
-    expect(account.associated_audits.where(auditable: inbox, action: 'update').last)
-      .to have_attributes(user_id: admin.id, audited_changes: { 'ai_reply_limit' => [20, 9] })
 
     get "/api/v1/accounts/#{account.id}/audit_logs", params: { types: ['CrmAiRouterInbox'] }, headers: admin.create_new_auth_token
     expect(response.parsed_body['audit_logs'].pluck('action')).to eq(%w[create])
@@ -117,23 +104,23 @@ RSpec.describe 'Inbox AI agents API', type: :request do
     end
 
     create(:inbox_member, user: member, inbox: inbox)
-    change(user: member, reply_limit: 5)
+    change(user: member, answered_by: { type: 'agent', id: agent.id })
     expect(response).to have_http_status(:unauthorized)
 
     other_admin = create(:user, account: other_account, role: :administrator)
-    change(user: other_admin, to: "/api/v1/accounts/#{other_account.id}/inboxes/#{inbox.id}/ai_agents", reply_limit: 5)
+    change(user: other_admin, to: "/api/v1/accounts/#{other_account.id}/inboxes/#{inbox.id}/ai_agents", answered_by: nil)
     expect(response).to have_http_status(:not_found)
-    expect(inbox.reload.ai_reply_limit).to eq(20)
+    expect(linked_ids).to be_empty
   end
 
   it 'is closed while the module is off in the account' do
     allow(AccountModules).to receive(:enabled?).and_call_original
     allow(AccountModules).to receive(:enabled?).with(account, 'ai_agents').and_return(false)
 
-    change(reply_limit: 5)
+    change(answered_by: { type: 'agent', id: agent.id })
 
     expect(response).not_to have_http_status(:ok)
-    expect(inbox.reload.ai_reply_limit).to eq(20)
+    expect(linked_ids).to be_empty
   end
 
   describe '"typing…" for the customer' do

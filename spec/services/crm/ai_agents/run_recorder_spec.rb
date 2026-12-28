@@ -90,14 +90,14 @@ RSpec.describe Crm::AiAgents::RunRecorder do
     expect(CrmAiRun.with_failure).to be_empty
   end
 
-  it 'records the reply limit without a model call' do
-    inbox.update!(ai_reply_limit: 1)
+  it 'records a robot that repeats itself without a model call, and never its text' do
     allow(client).to receive(:chat).and_return(success('Oi!'))
-    respond(customer_says('Oi'))
-    respond(customer_says('Oi de novo'))
+    4.times { respond(customer_says('Digite 1 para vendas ou 2 para suporte')) }
 
-    expect(CrmAiRun.last).to have_attributes(outcome: 'handoff', ending_reason: 'reply_limit', cost_cents: 0)
+    expect(client).to have_received(:chat).exactly(3).times
+    expect(CrmAiRun.last).to have_attributes(outcome: 'handoff', problem: nil, ending_reason: 'possible_bot', cost_cents: 0)
     expect(step_types(CrmAiRun.last)).to eq(['handoff'])
+    expect(CrmAiRun.last.steps.to_json).not_to include('Digite')
   end
 
   it 'follows the message through a transfer and adds both calls' do
