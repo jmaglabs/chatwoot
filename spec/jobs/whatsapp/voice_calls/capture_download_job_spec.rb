@@ -112,4 +112,27 @@ RSpec.describe Whatsapp::VoiceCalls::CaptureDownloadJob do
     expect(ActiveStorage::Attachment.where(record: call)).to be_empty
     expect(ActiveStorage::Blob.service.exist?(key)).to be(false)
   end
+
+  it 'keeps nothing when the call itself is deleted meanwhile', :aggregate_failures do
+    filename = "call-#{call.id}.ogg"
+    stub_request(:get, file_url).to_return do
+      WhatsappVoiceCall.where(id: call.id).delete_all
+      { status: 200, body: audio }
+    end
+
+    expect { described_class.perform_now(call.id, 'recording') }.not_to have_enqueued_job(described_class)
+    expect(ActiveStorage::Blob.where(filename: filename)).to be_empty
+  end
+
+  it 'does not bring back deleted files', :aggregate_failures do
+    stub_request(:get, file_url).to_return do
+      WhatsappVoiceCall.find(call.id).purge_captures!
+      { status: 200, body: audio }
+    end
+    described_class.perform_now(call.id, 'recording')
+
+    expect(call.reload.recording).not_to be_attached
+    expect(ActiveStorage::Blob.where(filename: "call-#{call.id}.ogg")).to be_empty
+    expect(call.expect_capture!('recording', { id: '222', sha256: sha256 })).to be(false)
+  end
 end

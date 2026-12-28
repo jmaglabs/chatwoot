@@ -13,7 +13,7 @@ module ConversationCallCaptures
 
   def list_recorded_calls
     @voice_call_ids = WhatsappVoiceCall.where(conversation_id: id).ids
-    @twilio_call_ids = TwilioVoiceCall.where(conversation_id: id).where.not(recording_sid: nil).ids
+    @twilio_call_ids = TwilioVoiceCall.where(conversation_id: id).ids
   end
 
   def purge_call_captures

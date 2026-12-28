@@ -14,9 +14,12 @@ class TwilioVoice::RecordingDownloadJob < ApplicationJob
 
     file = TwilioVoice::RecordingFetcher.new(call, part: call.recording_sids.index(sid)).download
     blob = upload(file, TwilioVoiceCallRecordings.filename(sid))
-    blob.purge unless call.store_recording!(sid, blob)
+    stored = call.store_recording!(sid, blob)
+  rescue ActiveRecord::RecordNotFound
+    Rails.logger.info("[TWILIO_VOICE] call deleted during the download call_id=#{call_id}")
   ensure
     file&.close!
+    blob&.purge unless stored
   end
 
   private

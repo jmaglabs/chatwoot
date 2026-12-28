@@ -32,10 +32,11 @@ module TwilioVoiceCallRecordings
     end
   end
 
-  # The call stays for the reports, without our copy of what was said in it. Returns how many files were deleted.
+  # The call stays for the reports, without our copy of what was said in it. Marked even with no recording yet: Twilio
+  # may still send it. Returns how many files were deleted.
   def purge_recordings!
     files = with_lock do
-      update!(details: details.merge('recordings_purged_at' => Time.current.to_i)) if recording_sids.any?
+      update!(details: details.merge('recordings_purged_at' => Time.current.to_i))
       recordings.to_a
     end
     files.each(&:purge_later).size

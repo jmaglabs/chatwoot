@@ -126,4 +126,23 @@ RSpec.describe TwilioVoice::RecordingDownloadJob do
     expect(call.recording_sid).to eq(sids.first)
     expect(a_request(:delete, /twilio/)).not_to have_been_made
   end
+
+  it 'keeps nothing when the call itself is deleted during the download', :aggregate_failures do
+    stub_request(:get, twilio_url(sids.first)).to_return do
+      TwilioVoiceCall.where(id: call.id).delete_all
+      { status: 200, body: audio }
+    end
+
+    expect { described_class.perform_now(call.id, sids.first) }.not_to have_enqueued_job(described_class)
+    expect(ActiveStorage::Blob.where(filename: "#{sids.first}.mp3")).to be_empty
+  end
+
+  it 'does not copy a recording that arrives after the data was deleted', :aggregate_failures do
+    call.update!(recording_sid: nil, details: {})
+    call.purge_recordings!
+    params = { 'RecordingStatus' => 'completed', 'RecordingSid' => sids.first, 'RecordingDuration' => '5' }
+
+    expect { TwilioVoice::StatusUpdate.new(call, params).recording }.not_to have_enqueued_job(described_class)
+    expect(call.reload.recording_sids).to eq([sids.first])
+  end
 end

@@ -275,7 +275,7 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
 
   def anonymize_whatsapp_call(call)
     @counts['recordings'] += call.capture_states.size
-    call.purge_captures! if call.capture_states.any? || call.recording.attached? || call.transcript.attached?
+    call.purge_captures!
     call.update_columns(sdp_offer: nil, sdp_answer: nil, details: @masker.mask(call.reload.details))
     @counts['calls'] += 1
   end

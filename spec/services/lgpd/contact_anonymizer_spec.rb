@@ -114,6 +114,15 @@ RSpec.describe Lgpd::ContactAnonymizer do
       expect(ActiveStorage::Blob.exists?(blob.id)).to be(false)
       expect(call.recording_wanted?(sid)).to be(false)
     end
+
+    it 'does not copy a recording that Twilio sends later' do
+      call = create(:twilio_voice_call, inbox: create(:channel_twilio_voice, account: account).inbox, contact: contact, conversation: conversation,
+                                        status: 'completed')
+      perform
+      params = { 'RecordingStatus' => 'completed', 'RecordingSid' => "RE#{SecureRandom.hex(16)}", 'RecordingDuration' => '5' }
+
+      expect { TwilioVoice::StatusUpdate.new(call.reload, params).recording }.not_to have_enqueued_job(TwilioVoice::RecordingDownloadJob)
+    end
   end
 
   it 'masks the webhook audit logs and notifications of the person, and only them', :aggregate_failures do
