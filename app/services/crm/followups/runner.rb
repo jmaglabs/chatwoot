@@ -116,7 +116,7 @@ class Crm::Followups::Runner
   end
 
   # A message would only feed the spam or the other robot.
-  def wanted_contact? = !CrmAiHandoff.suspected?(conversation, since: run.created_at) || (finish(:cancelled, 'unwanted_contact') && false)
+  def wanted_contact? = !run.unwanted_contact? || (finish(:cancelled, 'unwanted_contact') && false)
 
   def process
     run.status = :running

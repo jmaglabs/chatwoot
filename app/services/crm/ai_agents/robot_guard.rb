@@ -5,9 +5,11 @@
 # It never counts how many answers the conversation had: a person may talk for
 # as long as they want. Only two signs count, always over several rounds (we
 # write, the contact answers):
-# - the same text, or almost, again and again although the AI answered in
-#   between: REPEATS_QUICK times when most came within QUICK seconds, else
-#   REPEATS times. Short texts ("ok", "sim", a greeting) never count;
+# - the same text again and again although the AI answered in between:
+#   REPEATS_QUICK times, or almost the same text, when most came within QUICK
+#   seconds; else REPEATS times and exactly the same, because a customer may ask
+#   the same about order 1001, 1002, 1003... Short texts ("ok", "sim", a
+#   greeting) never count;
 # - FAST_ROUNDS rounds in a row answered in a few seconds with texts nobody
 #   types in that time.
 #
@@ -89,13 +91,19 @@ class Crm::AiAgents::RobotGuard
   end
 
   def repeated
-    rounds.last.texts.each do |text|
-      same = rounds.select { |round| round.texts.any? { |other| almost_same?(text, other) } }
-      # The first one of the series may have come before the AI, or with time.
-      enough = same.count(&:quick) >= REPEATS_QUICK - 1 ? REPEATS_QUICK : REPEATS
-      return Signal.new(:repeated, same.size) if same.size >= enough
-    end
-    nil
+    times = rounds.last.texts.filter_map { |text| quick_repeats(text) || slow_repeats(text) }.first
+    Signal.new(:repeated, times) if times
+  end
+
+  # The first one of the series may have come before the AI, or with time.
+  def quick_repeats(text)
+    same = rounds.select { |round| round.texts.any? { |other| almost_same?(text, other) } }
+    same.size if same.size >= REPEATS_QUICK && same.count(&:quick) >= REPEATS_QUICK - 1
+  end
+
+  def slow_repeats(text)
+    times = rounds.count { |round| round.texts.include?(text) }
+    times if times >= REPEATS
   end
 
   def too_fast

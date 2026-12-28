@@ -40,6 +40,11 @@ RSpec.describe Crm::AiAgents::RobotGuard do
         .to have_attributes(kind: :repeated, times: 4)
     end
 
+    it 'accepts who asks the same about one order after another, at the pace of a person' do
+      question = 'Oi, preciso da segunda via do boleto e da previsão de entrega do pedido número'
+      expect(signal(Array.new(12) { |index| ["#{question} #{1001 + index}", 45] })).to be_nil
+    end
+
     it 'counts a message sent many times in a row, without our answer, only once' do
       expect(signal([[[menu] * 10, 3], [[menu] * 10, 3]])).to be_nil
     end

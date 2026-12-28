@@ -45,6 +45,16 @@ class CrmAiHandoff < ApplicationRecord
     scope.exists?
   end
 
+  # Nothing automatic goes to who the AI suspects, also after the conversation was only closed (resolving
+  # releases the alert, see Crm::AiAgents::BackOnResolve). It ends when a person attends the alert, answers or
+  # gives the conversation back to the AI, or when the contact writes again after it was closed.
+  def self.unwanted?(conversation)
+    last = where(conversation_id: conversation.id).recent_first.first
+    return false unless last && SILENT_REASONS.include?(last.reason) && last.acknowledged_at.nil? && last.released_by_id.nil?
+
+    last.released_at.nil? || !conversation.messages.incoming.exists?(['messages.created_at > ?', last.released_at])
+  end
+
   # A person has the conversation now: the alerts are attended and the AI stays
   # quiet, with a pause of its own when nothing kept it quiet yet.
   def self.attend!(conversation, user)
