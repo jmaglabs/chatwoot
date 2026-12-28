@@ -37,6 +37,18 @@ RSpec.describe 'CRM AI background runs API', type: :request do
     expect(response.parsed_body['payload'].pluck('without_score')).to eq([without, {}])
   end
 
+  it 'sends why a run stopped and how many conversations it could not read' do
+    create(:crm_ai_background_run, account: account, started_at: 1.hour.ago,
+                                   details: { 'failed' => 10, 'stopped' => 1, 'stopped_no_answer' => 1 })
+    create(:crm_ai_usage, account: account, feature: 'reply_suggestion', created_at: 2.hours.ago)
+
+    get path, headers: admin.create_new_auth_token
+
+    expect(response.parsed_body['payload'].map { |row| row.slice('stopped', 'failed', 'failure_code') }).to eq(
+      [{ 'stopped' => 'no_answer', 'failed' => 10, 'failure_code' => nil }, { 'stopped' => nil, 'failed' => 0, 'failure_code' => nil }]
+    )
+  end
+
   it 'filters by kind and day' do
     create(:crm_ai_background_run, account: account, kind: 'instruction_coach', started_at: 1.hour.ago)
     create(:crm_ai_background_run, account: account, started_at: 3.days.ago)

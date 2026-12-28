@@ -147,6 +147,114 @@ RSpec.describe Crm::Ai::SelfLearning do
     expect(reader).not_to be_more
   end
 
+  describe 'when no AI of the account answers' do
+    let(:run) { CrmAiBackgroundRun.create!(account: account, kind: 'self_learning', status: 'running', started_at: now) }
+    let(:failure) { Crm::Ai::Result.failure('timeout', usage: nil) }
+    let(:read_ids) { [] }
+
+    before do
+      setting.update!(self_learning_daily_limit: nil)
+      ids = read_ids
+      allow(Crm::Ai::Client).to receive(:new) do |conversation:, **|
+        ids << conversation.id
+        client
+      end
+    end
+
+    # The batches of a run, each with a new reader, as the job does; a ceiling against a loop.
+    def read_in_batches(run, at: now)
+      (1..8).find do
+        reader = described_class.new(account, now: at)
+        reader.perform(run: run, batch: 4)
+        run.save!
+        run.reload
+        !reader.more?
+      end
+    end
+
+    it 'stops after ten in a row, and the next run reads only what was left' do
+      conversations = Array.new(16) { |index| resolved_conversation(at: now - 5.hours + index.minutes) }
+      allow(client).to receive(:chat) { read_ids.size <= 2 ? answer : failure }
+
+      expect(read_in_batches(run)).to eq(3)
+
+      expect(read_ids).to eq(conversations.first(12).map(&:id))
+      expect(run).to have_attributes(items_processed: 2, stopped_code: 'no_answer', skip_reason: nil, details: include('failed' => 10))
+
+      read_ids.clear
+      allow(client).to receive(:chat).and_return(answer)
+      other = CrmAiBackgroundRun.create!(account: account, kind: 'self_learning', status: 'running', started_at: now + 1.day)
+      read_in_batches(other, at: now + 1.day)
+
+      expect(read_ids).to eq(conversations.drop(2).map(&:id))
+      expect(other).to have_attributes(items_processed: 14, stopped_code: nil)
+    end
+
+    it 'goes on when only some fail, and counts them apart from the ones read' do
+      8.times { |index| resolved_conversation(at: now - 5.hours + index.minutes) }
+      allow(client).to receive(:chat) { [2, 3, 6].include?(read_ids.size) ? failure : answer }
+
+      read_in_batches(run)
+
+      expect(read_ids.uniq.size).to eq(8)
+      expect(read_ids.size).to eq(8)
+      expect(run).to have_attributes(items_processed: 5, stopped_code: nil, details: include('failed' => 3))
+      expect(setting.reload.self_learning_checked_until).to eq(now)
+    end
+
+    it 'leaves for the next run the last ones of the day it could not read' do
+      conversations = Array.new(5) { |index| resolved_conversation(at: now - 5.hours + index.minutes) }
+      allow(client).to receive(:chat) { read_ids.size <= 3 ? answer : failure }
+
+      read_in_batches(run)
+
+      expect(read_ids.size).to eq(5)
+      expect(setting.reload.self_learning_checked_until).to be < conversations[3].updated_at
+      expect(run.stopped_code).to be_nil
+    end
+
+    # Each call is recorded as the client does: the limit counts it.
+    def count_calls(run)
+      allow(client).to receive(:chat) do
+        create(:crm_ai_usage, account: account, feature: 'self_learning', background_run_id: run.id)
+        yield
+      end
+    end
+
+    { 5 => 0, 8 => 3 }.each do |limit, answered|
+      it "leaves the ones without an answer for the next run when a daily limit of #{limit} comes first" do
+        setting.update!(self_learning_daily_limit: limit)
+        conversations = Array.new(10) { |index| resolved_conversation(at: now - 5.hours + index.minutes) }
+        count_calls(run) { read_ids.size <= answered ? answer : failure }
+        read_in_batches(run)
+
+        expect(read_ids).to eq(conversations.first(limit).map(&:id))
+        expect(run.details).to include('stopped_daily_limit' => 1, 'failed' => limit - answered)
+
+        read_ids.clear
+        setting.reload.update!(self_learning_daily_limit: nil)
+        allow(client).to receive(:chat).and_return(answer)
+        other = CrmAiBackgroundRun.create!(account: account, kind: 'self_learning', status: 'running', started_at: now + 1.day)
+        read_in_batches(other, at: now + 1.day)
+        expect(read_ids).to eq(conversations.drop(answered).map(&:id))
+      end
+    end
+
+    it 'leaves them too when the tries of the reserves used up the limit between two batches' do
+      conversations = Array.new(6) { |index| resolved_conversation(at: now - 5.hours + index.minutes) }
+      setting.update!(self_learning_daily_limit: 6)
+      count_calls(run) do
+        create(:crm_ai_usage, account: account, feature: 'self_learning', background_run_id: run.id) if read_ids.size > 2
+        read_ids.size <= 2 ? answer : failure
+      end
+      read_in_batches(run)
+
+      expect(read_ids).to eq(conversations.first(4).map(&:id))
+      expect(setting.reload.self_learning_checked_until).to eq(conversations[2].reload.updated_at - 1.second)
+      expect(run.details).to include('stopped_daily_limit' => 1)
+    end
+  end
+
   it 'never reads a WhatsApp group' do
     resolved_conversation.update_columns(group_chat: true) # rubocop:disable Rails/SkipsModelValidations
     allow(client).to receive(:chat)

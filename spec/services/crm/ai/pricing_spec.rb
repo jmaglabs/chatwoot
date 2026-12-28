@@ -68,6 +68,29 @@ RSpec.describe Crm::Ai::Pricing do
     end
   end
 
+  describe 'the prices Google announced for 2027' do
+    let(:models) { %w[gemini-3.8-flash gemini-3.7-flash gemini-3.6-flash gemini-2.5-pro] }
+
+    it 'keeps the price of 2026 until the last second of the year' do
+      travel_to(Time.utc(2026, 12, 31, 23, 59, 59)) do
+        expect(models.map { |model| described_class.price_for(model) }.uniq).to eq([[0.75, 3.75]])
+        expect(described_class.cost_cents(model: 'gemini-3.8-flash', input_tokens: 6_000, output_tokens: 100, cache_read_tokens: 4_000))
+          .to eq(BigDecimal('0.2175'))
+      end
+    end
+
+    it 'uses the new one from January 1st on, for the cache too, and changes no other model' do
+      travel_to(Time.utc(2027, 1, 1)) do
+        expect(models.map { |model| described_class.price_for(model) }.uniq).to eq([[1.50, 7.50]])
+        costs = models.map { |model| described_class.cost_cents(model: model, input_tokens: 6_000, output_tokens: 100, cache_read_tokens: 4_000) }
+        expect(costs.uniq).to eq([BigDecimal('0.435')])
+        expect(described_class.price_for('gemini-3.5-flash-lite')).to eq([0.30, 2.50])
+        expect(described_class.price_for('gemini-3.1-flash-lite')).to eq([0.25, 1.50])
+        expect(described_class.price_for('gpt-6-luna')).to eq([0.10, 0.50])
+      end
+    end
+  end
+
   it 'ignores the old instance price setting: prices come only from the table' do
     create(:installation_config, name: 'CRM_AI_PRICING', value: { models: { 'gpt-6-luna' => { input: 0, output: 0 } } }.to_json)
 

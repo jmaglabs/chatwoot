@@ -19,6 +19,14 @@ RSpec.describe 'CRM AI audit API', type: :request do
     expect(body['timezone']).to eq('America/Sao_Paulo')
   end
 
+  it 'says why the last round stopped' do
+    create(:crm_ai_background_run, account: account, kind: 'daily_audit', details: { 'stopped' => 1, 'stopped_payment_required' => 1 })
+
+    get path, headers: admin.create_new_auth_token
+
+    expect(response.parsed_body['last_run']).to include('status' => 'ok', 'stopped' => 'payment_required', 'error_code' => nil)
+  end
+
   it 'lets only administrators change it' do
     patch path, params: { crm_ai_audit: { enabled: true, run_at: '22:30', share_with_agents: true } },
                 headers: admin.create_new_auth_token, as: :json

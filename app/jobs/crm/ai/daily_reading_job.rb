@@ -31,7 +31,8 @@ class Crm::Ai::DailyReadingJob < ApplicationJob
   KINDS = %w[self_learning daily_audit].freeze
 
   def self.start!(account, kind, date: nil)
-    details = { 'daily' => 1, 'chain' => 1, 'until' => Time.current.iso8601(6), 'date' => date&.iso8601 }.compact
+    details = { 'daily' => 1, 'chain' => 1, 'until' => Time.current.iso8601(6), 'date' => date&.iso8601,
+                'days' => date && Crm::Ai::DailyRound.days(account, date) }.compact
     run = CrmAiBackgroundRun.create!(account: account, kind: kind, status: 'running', started_at: Time.current, details: details)
     perform_later(run.id, 1)
     run

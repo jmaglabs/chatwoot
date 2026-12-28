@@ -79,6 +79,6 @@ class Api::V1::Accounts::Crm::AiAuditsController < Api::V1::Accounts::Crm::BaseC
   def last_run
     run = CrmAiBackgroundRun.where(account_id: Current.account.id, kind: Crm::Ai::DailyAudit::FEATURE).recent_first.first
     run && { status: run.display_status, started_at: run.started_at, items_processed: run.rated_count,
-             skip_reason: run.skip_reason, error_code: run.error_code }
+             skip_reason: run.skip_reason, error_code: run.error_code, stopped: run.stopped_code }
   end
 end

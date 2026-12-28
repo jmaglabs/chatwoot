@@ -209,6 +209,9 @@ RSpec.describe Campaign do
       end
       let(:campaign) { create(:campaign, account: account, inbox: whatsapp_channel.inbox) }
 
+      # A new account starts with it on (config/features.yml).
+      before { account.disable_features!(:campaigns) }
+
       it 'does not mark the campaign as processing' do
         expect(Whatsapp::OneoffCampaignService).not_to receive(:new)
 

@@ -36,13 +36,24 @@ RSpec.describe CrmAiBackgroundRun do
     expect(described_class.last).to have_attributes(status: 'error', error_code: 'rate_limited')
   end
 
-  it 'says that the provider refused every call, also for a run saved before the reading stopped there' do
+  it 'says that it stopped only when it did, not when every call failed on its own' do
+    described_class.track(account: account, kind: 'self_learning') { usage(status: 'error', error_code: 'unauthorized') }
+    expect(described_class.last).to have_attributes(status: 'error', error_code: 'unauthorized', stopped_code: 'error')
+
     described_class.track(account: account, kind: 'self_learning') do |run|
       usage(status: 'error', error_code: 'unauthorized')
-      run.items_processed = 1
+      run.stop!('unauthorized')
+    end
+    expect(described_class.last).to have_attributes(status: 'error', stopped_code: 'unauthorized')
+  end
+
+  it 'failed, and was not skipped, when no AI answered from the start' do
+    described_class.track(account: account, kind: 'self_learning') do |run|
+      usage(status: 'error', error_code: 'timeout')
+      run.stop!('no_answer')
     end
 
-    expect(described_class.last).to have_attributes(status: 'error', stopped_code: 'unauthorized')
+    expect(described_class.last).to have_attributes(status: 'error', skip_reason: nil, error_code: 'timeout', stopped_code: 'no_answer')
   end
 
   it 'is an error when the work raised, and the error goes on' do

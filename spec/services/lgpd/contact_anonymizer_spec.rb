@@ -142,6 +142,18 @@ RSpec.describe Lgpd::ContactAnonymizer do
     expect(chat.reload.content).to eq('Ligar para [telefone removido]')
   end
 
+  it 'masks what the AI wrote about what is left to do in the conversation', :aggregate_failures do
+    analysis = CrmAiConversationAnalysis.create!(account: account, conversation: conversation, situation: 'needs_reply',
+                                                 reason: 'Ana Fictícia espera o orçamento.', next_step: "Ligar para +5511900000001 #{'x' * 370}")
+
+    perform
+
+    expect(analysis.reload.reason).to eq('[nome removido] espera o orçamento.')
+    expect(analysis.next_step).to start_with('Ligar para [telefone removido]')
+    expect(analysis.next_step.length).to be <= CrmAiConversationAnalysis::NEXT_STEP_CHARS
+    expect(analysis.situation).to eq('needs_reply')
+  end
+
   it 'does not touch another contact or another account', :aggregate_failures do
     other_contact = create(:contact, account: account, name: 'Bruno Teste')
     other_conversation = create(:conversation, account: account, contact: other_contact)

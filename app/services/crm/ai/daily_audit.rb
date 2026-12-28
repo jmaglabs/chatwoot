@@ -15,7 +15,8 @@
 # without a transcript costs nothing: only its data is saved. A conversation where the
 # customer never wrote has no service to rate: it is saved as 'no_customer', without an
 # AI call (the Curador may still learn from it, Crm::Ai::DailyRound). A blocked account
-# (or a key its provider refuses) stops the run; the next run of the same day continues where it stopped.
+# (or a key its provider refuses, or many in a row without an answer, Crm::Ai::FailureStreak) stops the
+# run; the next run of the same day continues where it stopped, also with the ones that failed.
 # With batch:, at most that many are read and more? says whether the day has
 # more (Crm::Ai::DailyReadingJob goes on after the last one tried, kept in the
 # run, so one that could not be rated is not tried again in every batch).
@@ -178,7 +179,11 @@ class Crm::Ai::DailyAudit
 
     store(subject, result, max_tokens(learning))
     learn(subject, result) if learning
-    true
+    streak.add(result.problem) ? halt(Crm::Ai::FailureStreak::REASON) : true
+  end
+
+  def streak
+    @streak ||= Crm::Ai::FailureStreak.new(@run)
   end
 
   # false at the end of the batch (the next one goes on from this subject) or at the daily limit.

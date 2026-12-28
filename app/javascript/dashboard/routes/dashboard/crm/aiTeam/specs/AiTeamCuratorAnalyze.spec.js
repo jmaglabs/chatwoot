@@ -374,6 +374,7 @@ describe('AiTeamCuratorAnalyze', () => {
   it.each([
     ['unauthorized', 'recusou a key desta conta'],
     ['payment_required', 'está sem crédito'],
+    ['no_answer', 'não respondeu em 10 conversas seguidas'],
   ])('says what to do when the provider refuses: %s', async (stopped, text) => {
     CrmKnowledgeLearningAPI.estimate.mockResolvedValue({
       data: estimate({

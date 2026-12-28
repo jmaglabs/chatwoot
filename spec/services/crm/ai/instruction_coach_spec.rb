@@ -197,8 +197,21 @@ RSpec.describe Crm::Ai::InstructionCoach do
       Crm::Ai::Result.failure('unauthorized', usage: nil, refused: true)
     end
 
-    expect(coach.perform).to eq(0)
+    run = CrmAiBackgroundRun.new(account: account, kind: 'instruction_coach', started_at: now)
+
+    expect(coach.perform(run: run)).to eq(0)
     expect(client).to have_received(:chat).once
+    expect(run).to have_attributes(items_processed: 0, skip_reason: nil, stopped_code: 'unauthorized')
+  end
+
+  it 'counts apart the conversations the AI did not answer' do
+    3.times { |index| handoff(at: now - 1.day + index.minutes) }
+    allow(client).to receive(:chat).and_return(answer(nil), Crm::Ai::Result.failure('timeout', usage: nil), answer(nil))
+    run = CrmAiBackgroundRun.new(account: account, kind: 'instruction_coach', started_at: now)
+
+    coach.perform(run: run)
+
+    expect(run).to have_attributes(items_processed: 2, skip_reason: nil, details: { 'failed' => 1 })
   end
 
   it 'stops when a call is blocked' do

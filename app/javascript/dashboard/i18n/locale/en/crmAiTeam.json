@@ -305,6 +305,7 @@
       "READING_STOPPED": {
         "UNAUTHORIZED": "The reading stopped: the AI provider refused the key of this account. Add a valid key in Settings > Integrations before analyzing again.",
         "PAYMENT_REQUIRED": "The reading stopped: the account at the AI provider has no credit. Add credit on the provider website before analyzing again.",
+        "NO_ANSWER": "The reading stopped: the AI did not answer 10 conversations in a row. Wait a while and analyze the period again to read the rest. The reason is in Runs > Background.",
         "COST_CAP": "It stopped before the end: the cost reached the ceiling of {cap}. To read the rest, analyze the period again.",
         "BUDGET": "It stopped before the end: the monthly AI limit ran out. To read the rest, analyze the period again when the limit is raised or the month turns.",
         "DISABLED": "It stopped before the end: the CRM AI is off.",
@@ -334,8 +335,9 @@
       "INVALID": "Use 1 to {max} conversations per reading and a valid US$ amount.",
       "PENDING": "No suggestions waiting for review. | 1 suggestion waiting for review. | {count} suggestions waiting for review.",
       "STOPPED": {
-        "UNAUTHORIZED": "The round stopped: the AI provider refused the key of this account. Add a valid key in Settings > Integrations.",
-        "PAYMENT_REQUIRED": "The round stopped: the account at the AI provider has no credit. Add credit on the provider website.",
+        "UNAUTHORIZED": "The round stopped: the AI provider refused the key of this account. Add a valid key in Settings > Integrations. What was left will be read in the next round.",
+        "PAYMENT_REQUIRED": "The round stopped: the account at the AI provider has no credit. Add credit on the provider website. What was left will be read in the next round.",
+        "NO_ANSWER": "The round stopped: the AI did not answer 10 conversations in a row. What was left will be read in the next round. If it happens again, see the reason in Runs > Background.",
         "BUDGET": "The round stopped before the end: the monthly AI limit ran out. It goes on from there when the limit is raised or the month turns.",
         "DISABLED": "The round stopped before the end: the CRM AI is off.",
         "PROVIDER": "The round stopped before the end: the AI API key is missing.",

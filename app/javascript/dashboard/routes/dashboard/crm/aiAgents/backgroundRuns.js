@@ -1,5 +1,7 @@
 // Texts of Execuções > Em segundo plano, by kind. Literal keys only (no
 // dynamic i18n keys); an unknown kind (a newer image) gets a generic text.
+import { aiErrorLabel } from '../../settings/crmAi/helpers';
+
 export const KNOWLEDGE_KINDS = ['self_learning', 'instruction_coach'];
 
 // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
@@ -94,6 +96,83 @@ const SKIP_REASONS = {
 export const skipText = (t, reason) =>
   SKIP_REASONS[reason]?.(t) ||
   t('CRM_AI_BACKGROUND.SKIP.OTHER', { reason: reason || '' });
+
+// Why a run ended before reading everything (stopped of the API).
+const STOP_REASONS = {
+  unauthorized: t => t('CRM_AI_BACKGROUND.STOPPED.UNAUTHORIZED'),
+  payment_required: t => t('CRM_AI_BACKGROUND.STOPPED.PAYMENT_REQUIRED'),
+  no_answer: t => t('CRM_AI_BACKGROUND.STOPPED.NO_ANSWER'),
+  budget: t => t('CRM_AI_BACKGROUND.STOPPED.BUDGET'),
+  disabled: t => t('CRM_AI_BACKGROUND.STOPPED.DISABLED'),
+  provider: t => t('CRM_AI_BACKGROUND.STOPPED.PROVIDER'),
+  cost_cap: t => t('CRM_AI_BACKGROUND.STOPPED.COST_CAP'),
+  off: t => t('CRM_AI_BACKGROUND.STOPPED.OFF'),
+  daily_limit: t => t('CRM_AI_BACKGROUND.STOPPED.DAILY_LIMIT'),
+  cancelled: t => t('CRM_AI_BACKGROUND.STOPPED.CANCELLED'),
+};
+
+export const stopText = (t, row) => STOP_REASONS[row.stopped]?.(t) || '';
+
+// Errors an administrator can solve say how.
+const ERROR_FIXES = {
+  unauthorized: (t, error) =>
+    t('CRM_AI_BACKGROUND.ERROR_FIX.UNAUTHORIZED', { error }),
+  payment_required: (t, error) =>
+    t('CRM_AI_BACKGROUND.ERROR_FIX.PAYMENT_REQUIRED', { error }),
+};
+
+const causeText = (t, code) =>
+  code
+    ? t('CRM_AI_BACKGROUND.MAIN_CAUSE', { cause: aiErrorLabel(t, code) })
+    : '';
+
+// Why a run ended in error: why it stopped, or its error and how to solve it.
+export const errorText = (t, row) => {
+  const stopped = stopText(t, row);
+  if (stopped) {
+    const cause = row.stopped === 'no_answer' ? row.error_code : '';
+    return [stopped, causeText(t, cause)].filter(Boolean).join(' ');
+  }
+  if (!row.error_code) return '';
+  const error = aiErrorLabel(t, row.error_code);
+  return ERROR_FIXES[row.error_code]?.(t, error) || error;
+};
+
+const failedCallsText = (t, row) => {
+  if (!row.failed_calls) return '';
+  const failed = plural(t, 'CRM_AI_BACKGROUND.FAILED_CALLS', row.failed_calls);
+  if (!row.failure_code) return failed;
+  return t('CRM_AI_BACKGROUND.FAILED_CAUSE', {
+    failed,
+    cause: aiErrorLabel(t, row.failure_code),
+  });
+};
+
+// Stopped by the choice of a person: nothing went wrong.
+const CHOSEN_STOPS = ['cancelled', 'daily_limit'];
+
+// A finished run that left conversations out, or without a score because of an error.
+export const isPartial = row =>
+  row.status === 'ok' &&
+  Boolean(
+    (row.stopped && !CHOSEN_STOPS.includes(row.stopped)) ||
+      row.failed ||
+      row.without_score?.errors
+  );
+
+// Under the numbers of a run: why it did nothing, failed or left something out.
+export const noteText = (t, row) => {
+  if (row.status === 'skipped') return skipText(t, row.skip_reason);
+  if (row.status === 'error')
+    return errorText(t, row) || failedCallsText(t, row);
+  const notes = [
+    stopText(t, row),
+    row.failed ? plural(t, 'CRM_AI_BACKGROUND.NOT_READ', row.failed) : '',
+    failedCallsText(t, row),
+  ].filter(Boolean);
+  if (notes.length) return notes.join(' ');
+  return row.grouped ? t('CRM_AI_BACKGROUND.GROUPED.NOTE') : '';
+};
 
 const SCORE_REASONS = {
   truncated: 'CRM_AI_BACKGROUND.WITHOUT_SCORE.TRUNCATED',

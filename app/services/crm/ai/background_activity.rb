@@ -68,14 +68,29 @@ class Crm::Ai::BackgroundActivity
   end
 
   def run_rows
-    runs.map do |run|
+    list = runs.to_a
+    causes = causes_of(list)
+    list.map do |run|
       { key: "run-#{run.id}", grouped: false, kind: run.kind, status: run.display_status,
-        started_at: run.started_at, finished_at: run.finished_at, duration_seconds: run.duration_seconds,
+        started_at: run.started_at,
         items_processed: run.items_processed, items_created: run.items_created, calls: run.calls,
         failed_calls: run.failed_calls, input_tokens: run.input_tokens, output_tokens: run.output_tokens,
-        cost_cents: run.cost_cents.to_f, error_code: run.error_code, skip_reason: run.skip_reason,
-        details: run.details.slice(*run.details.keys.first(10)), without_score: without_score(run) }
+        cost_cents: run.cost_cents.to_f,
+        details: run.details.slice(*run.details.keys.first(10)), without_score: without_score(run) }.merge(outcome(run, causes))
     end
+  end
+
+  # Why the run did nothing, failed or stopped, how many conversations the AI did not answer and the main reason.
+  def outcome(run, causes)
+    { finished_at: run.finished_at, duration_seconds: run.duration_seconds, error_code: run.error_code, skip_reason: run.skip_reason,
+      stopped: run.stopped_code, failed: run.details['failed'].to_i, failure_code: causes[run.id] }
+  end
+
+  # run id => the most common error of its AI calls.
+  def causes_of(list)
+    CrmAiUsage.where(background_run_id: list.select { |run| run.failed_calls.positive? }.map(&:id), status: 'error')
+              .where.not(error_code: nil).group(:background_run_id, :error_code).count
+              .sort_by(&:last).to_h { |(run_id, code), _count| [run_id, code] }
   end
 
   # AI calls made outside any run.

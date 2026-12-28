@@ -436,6 +436,7 @@
     },
     "STATUS": {
       "OK": "Ok",
+      "PARTIAL": "Partly done",
       "ERROR": "Error",
       "SKIPPED": "Skipped",
       "RUNNING": "Working"
@@ -457,7 +458,26 @@
       "CANCELLED": "It was cancelled.",
       "OTHER": "Reason: {reason}"
     },
+    "STOPPED": {
+      "UNAUTHORIZED": "Stopped before the end: the AI provider refused the key of this account. Add a valid key in Settings > Integrations.",
+      "PAYMENT_REQUIRED": "Stopped before the end: the account at the AI provider has no credit. Add credit on the provider website.",
+      "NO_ANSWER": "Stopped before the end: the AI did not answer 10 conversations in a row.",
+      "BUDGET": "Stopped before the end: the monthly AI limit was reached.",
+      "DISABLED": "Stopped before the end: the AI is off in this account.",
+      "PROVIDER": "Stopped before the end: the AI key is missing. Add it in Settings > Integrations.",
+      "COST_CAP": "Stopped before the end: the cost reached the confirmed ceiling.",
+      "OFF": "Stopped before the end: the part asked for was turned off.",
+      "DAILY_LIMIT": "Reached the daily limit of conversations you chose.",
+      "CANCELLED": "It was cancelled before the end."
+    },
+    "ERROR_FIX": {
+      "UNAUTHORIZED": "{error}. Add a valid key in Settings > Integrations.",
+      "PAYMENT_REQUIRED": "{error}. Add credit on the provider website."
+    },
     "FAILED_CALLS": "{n} calls failed | {n} call failed | {n} calls failed",
+    "NOT_READ": "All conversations were read. | {n} conversation was not read because the AI did not answer. | {n} conversations were not read because the AI did not answer.",
+    "FAILED_CAUSE": "{failed}. Main reason: {cause}.",
+    "MAIN_CAUSE": "Main reason: {cause}.",
     "WITHOUT_SCORE": {
       "LIST": "No score: {list}",
       "NO_CUSTOMER": "{n} with no customer message",

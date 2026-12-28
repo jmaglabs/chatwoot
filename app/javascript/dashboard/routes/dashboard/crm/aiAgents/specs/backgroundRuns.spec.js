@@ -1,6 +1,9 @@
 import { withFullI18n } from 'test-i18n';
 import {
+  errorText,
+  isPartial,
   kindName,
+  noteText,
   rowSummary,
   skipText,
   withoutScoreText,
@@ -75,5 +78,53 @@ describe('background runs texts', () => {
         expected
       )
     );
+  });
+
+  it('says why a run stopped, what was left out and how to solve it', () => {
+    const note = row => noteText(t, { status: 'ok', failed_calls: 0, ...row });
+
+    expect(note({ stopped: 'payment_required' })).toBe(
+      'Parou antes do fim: a conta no provedor de IA está sem crédito. Coloque crédito no site do provedor.'
+    );
+    expect(
+      note({
+        status: 'error',
+        stopped: 'no_answer',
+        error_code: 'timeout',
+      })
+    ).toBe(
+      'Parou antes do fim: a IA não respondeu em 10 conversas seguidas. Motivo principal: O provedor demorou demais.'
+    );
+    expect(
+      note({ failed: 1, failed_calls: 1, failure_code: 'unauthorized' })
+    ).toBe(
+      '1 conversa ficou sem leitura porque a IA não respondeu. 1 chamada com erro. Motivo principal: Key recusada pelo provedor.'
+    );
+    expect(note({ grouped: true })).toContain('Soma das chamadas');
+    expect(note({})).toBe('');
+  });
+
+  it('tells what to do when the key is refused or there is no credit', () => {
+    const text = error_code => errorText(t, { stopped: 'error', error_code });
+
+    expect(text('unauthorized')).toBe(
+      'Key recusada pelo provedor. Cadastre uma key válida em Configurações > Integrações.'
+    );
+    expect(text('payment_required')).toContain(
+      'Coloque crédito no site do provedor.'
+    );
+    expect(text(null)).toBe('');
+  });
+
+  it('is partly done only when something was left out by a problem', () => {
+    const partial = row => isPartial({ status: 'ok', ...row });
+
+    expect(partial({ stopped: 'payment_required' })).toBe(true);
+    expect(partial({ failed: 2 })).toBe(true);
+    expect(partial({ without_score: { errors: 1 } })).toBe(true);
+    expect(partial({ stopped: 'daily_limit' })).toBe(false);
+    expect(partial({ stopped: 'cancelled' })).toBe(false);
+    expect(partial({ failed_calls: 3 })).toBe(false);
+    expect(partial({ status: 'error', failed: 2 })).toBe(false);
   });
 });

@@ -305,6 +305,7 @@
       "READING_STOPPED": {
         "UNAUTHORIZED": "A leitura parou: o provedor de IA recusou a key desta conta. Cadastre uma key válida em Configurações > Integrações antes de analisar de novo.",
         "PAYMENT_REQUIRED": "A leitura parou: a conta no provedor de IA está sem crédito. Coloque crédito no site do provedor antes de analisar de novo.",
+        "NO_ANSWER": "A leitura parou: a IA não respondeu em 10 conversas seguidas. Espere um pouco e analise o período de novo para ler o resto. O motivo está em Execuções > Em segundo plano.",
         "COST_CAP": "Parou antes do fim: o custo chegou ao teto de {cap}. Para ler o resto, analise o período de novo.",
         "BUDGET": "Parou antes do fim: o limite mensal de IA acabou. Para ler o resto, analise o período de novo quando o limite aumentar ou o mês virar.",
         "DISABLED": "Parou antes do fim: a IA do CRM está desligada.",
@@ -334,8 +335,9 @@
       "INVALID": "Use de 1 a {max} conversas por leitura e um valor em US$ válido.",
       "PENDING": "Nenhuma sugestão esperando revisão. | 1 sugestão esperando revisão. | {count} sugestões esperando revisão.",
       "STOPPED": {
-        "UNAUTHORIZED": "A rodada parou: o provedor de IA recusou a key desta conta. Cadastre uma key válida em Configurações > Integrações.",
-        "PAYMENT_REQUIRED": "A rodada parou: a conta no provedor de IA está sem crédito. Coloque crédito no site do provedor.",
+        "UNAUTHORIZED": "A rodada parou: o provedor de IA recusou a key desta conta. Cadastre uma key válida em Configurações > Integrações. O que faltou será lido na próxima rodada.",
+        "PAYMENT_REQUIRED": "A rodada parou: a conta no provedor de IA está sem crédito. Coloque crédito no site do provedor. O que faltou será lido na próxima rodada.",
+        "NO_ANSWER": "A rodada parou: a IA não respondeu em 10 conversas seguidas. O que faltou será lido na próxima rodada. Se acontecer de novo, veja o motivo em Execuções > Em segundo plano.",
         "BUDGET": "A rodada parou antes do fim: o limite mensal de IA acabou. Ela continua de onde parou quando o limite aumentar ou o mês virar.",
         "DISABLED": "A rodada parou antes do fim: a IA do CRM está desligada.",
         "PROVIDER": "A rodada parou antes do fim: falta a API key da IA.",

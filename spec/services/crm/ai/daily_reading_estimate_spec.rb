@@ -94,7 +94,7 @@ RSpec.describe Crm::Ai::DailyReadingEstimate do
       run.update!(status: 'error')
       expect(described_class.new(account, setting).payload[:last_round][:stopped]).to eq('error')
 
-      run.update!(error_code: 'unauthorized')
+      run.update!(error_code: 'unauthorized', details: { 'daily' => 1, 'stopped' => 1, 'stopped_unauthorized' => 1 })
       expect(described_class.new(account, setting).payload[:last_round][:stopped]).to eq('unauthorized')
     end
   end

@@ -26,6 +26,7 @@ class CrmAiBackgroundRun < ApplicationRecord
   STOPPED = {
     'unauthorized' => %w[stopped_unauthorized],
     'payment_required' => %w[stopped_payment_required],
+    'no_answer' => %w[stopped_no_answer],
     'error' => [],
     'budget' => %w[stopped_over_budget stopped_blocked_budget],
     'disabled' => %w[stopped_disabled stopped_blocked_disabled],
@@ -35,6 +36,8 @@ class CrmAiBackgroundRun < ApplicationRecord
     'daily_limit' => %w[stopped_daily_limit],
     'cancelled' => %w[stopped_cancelled]
   }.freeze
+  # A run that read nothing and stopped for one of these failed: it was not skipped.
+  FAILED = [*Crm::Ai::Errors::REFUSED, Crm::Ai::FailureStreak::REASON].freeze
   # The skip_reason of a reading a person cancelled while it runs.
   CANCELLED = 'cancelled'.freeze
   THREAD_KEY = :crm_ai_background_run_id
@@ -86,19 +89,18 @@ class CrmAiBackgroundRun < ApplicationRecord
 
   # Stopped before the end, and why ('daily_limit', 'over_budget', ...): a run
   # that read nothing is a skipped run, except at a limit an administrator chose
-  # and when the provider refused the only call (an error, with its code).
+  # and when no AI answered (an error, with its code).
   def stop!(reason)
     reason = reason.to_s.presence || 'blocked'
-    skip!(reason) unless items_processed.positive? || reason == 'daily_limit' || Crm::Ai::Errors::REFUSED.include?(reason)
+    skip!(reason) unless items_processed.positive? || reason == 'daily_limit' || FAILED.include?(reason)
     details.merge!('stopped' => 1, "stopped_#{reason}" => 1)
   end
 
-  # The reason the screens show for a run that ended early (nil: it did all).
+  # The reason the screens show for a run that ended early (nil: it did all). An error that
+  # did not stop the run is only 'error'; error_code has its code.
   def stopped_code
     code = STOPPED.find { |_code, keys| keys.intersect?(details.keys) }&.first
-    return code if display_status != 'error' || Crm::Ai::Errors::REFUSED.include?(code)
-
-    Crm::Ai::Errors::REFUSED.include?(error_code) ? error_code : 'error'
+    display_status != 'error' || FAILED.include?(code) ? code : 'error'
   end
 
   # Detail counters (integers only), e.g. add_detail(:knowledge, 2).
