@@ -41,7 +41,7 @@ module Crm::Followups::StepExecutors
   def execute_condition(step)
     result = Crm::Followups::ConditionCheck.new(run, step).met?
     record(step, 'condition_checked', rule: step['rule'], result: result)
-    [:goto, tree.branch_entry(step['id'], result ? 'yes' : 'no')]
+    [:goto, graph.branch_entry(step['id'], result ? 'yes' : 'no')]
   end
 
   def execute_classify_reply(step)
@@ -49,7 +49,7 @@ module Crm::Followups::StepExecutors
       return [:wait, run.wake_at] if run.wake_at.present? && run.wake_at > @now
 
       record(step, 'no_reply')
-      return [:goto, tree.branch_entry(step['id'], 'no_reply')]
+      return [:goto, graph.branch_entry(step['id'], 'no_reply')]
     end
 
     wake_at = @now + Crm::Followups::StepsValidator.wait_duration(step['wait_up_to'])

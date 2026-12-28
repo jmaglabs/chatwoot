@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe CrmFollowupFlow do
   let(:account) { create(:account) }
 
-  it 'is born switched off with a valid default tree' do
+  it 'is born switched off with a valid default list of steps' do
     flow = create(:crm_followup_flow, account: account)
 
     expect(flow).not_to be_active
@@ -91,8 +91,88 @@ RSpec.describe CrmFollowupFlow do
     flow.update!(name: 'Renomeado')
 
     expect(flow.reload.legacy_case_step?).to be(false)
-    expect(flow.steps.last).to include('kind' => 'handoff_alert', 'title' => 'Ligar')
-    expect(flow.steps.first['no'].first).to include('kind' => 'handoff_alert')
+    expect(flow.graph.find('a1')).to include('kind' => 'handoff_alert', 'title' => 'Ligar')
+    expect(flow.graph.find('a2')).to include('kind' => 'handoff_alert', 'next' => 'a1')
+  end
+
+  describe 'steps saved as a tree before the board' do
+    let(:tree) do
+      [{ 'id' => 'c1', 'type' => 'condition', 'rule' => 'replied', 'yes' => [], 'no' => [{ 'id' => 'e1', 'type' => 'end' }] },
+       { 'id' => 'm1', 'type' => 'send_message', 'content' => 'Oi' }]
+    end
+    let(:flow) { create(:crm_followup_flow, account: account).tap { |flow| flow.update_columns(steps: tree) } } # rubocop:disable Rails/SkipsModelValidations
+
+    it 'reads as linked steps and stays as it is until the steps change' do
+      flow.update!(active: true)
+
+      expect(flow.reload.steps).to eq(tree)
+      expect(flow.graph.branch_entry('c1', 'yes')).to eq('m1')
+
+      flow.update!(steps: tree.last(1))
+      expect(flow.reload.steps).to eq('start' => 'm1', 'blocks' => [tree.last.merge('next' => nil)])
+    end
+  end
+
+  describe 'steps not linked to the start' do
+    let(:steps) do
+      { 'start' => 'm1', 'blocks' => [{ 'id' => 'm1', 'type' => 'send_message', 'content' => 'Oi', 'next' => nil },
+                                      { 'id' => 'm2', 'type' => 'send_message', 'content' => 'Oi de novo', 'next' => nil }] }
+    end
+    let(:not_linked) { { step_id: 'm2', message: I18n.t('crm_followups.errors.steps.not_linked') } }
+
+    it 'can be saved while the flow is off and refuse to turn it on' do
+      flow = create(:crm_followup_flow, account: account, steps: steps)
+
+      expect(flow.update(active: true)).to be(false)
+      expect(flow.step_errors).to eq([not_linked])
+    end
+
+    it 'never keep a flow from being turned off' do
+      flow = create(:crm_followup_flow, :active, account: account)
+      flow.update_columns(steps: steps) # rubocop:disable Rails/SkipsModelValidations
+
+      expect(flow.update(name: 'Outro nome')).to be(false)
+      expect(flow.update(active: false)).to be(true)
+    end
+
+    it 'do not count as steps to run when nothing is linked' do
+      flow = build(:crm_followup_flow, account: account, active: true, steps: steps.merge('start' => nil))
+
+      expect(flow).not_to be_valid
+      expect(flow.errors[:active]).to include(I18n.t('crm_followups.errors.steps_required_to_activate'))
+      expect(Crm::Followups::Starter.start(flow: flow, conversation: create(:conversation, account: account), reason: 'manual')).to be_nil
+    end
+  end
+
+  describe 'using a stage that no longer exists' do
+    let(:gone) { { 'funnel_id' => 0, 'stage_id' => 0 } }
+    let(:steps) { [{ 'id' => 'a1', 'type' => 'action', 'kind' => 'move_stage' }.merge(gone)] }
+    let(:flow) { create(:crm_followup_flow, :active, account: account) }
+
+    before { flow.update_columns(steps: steps, trigger_type: 'stage_entered', trigger_config: gone) } # rubocop:disable Rails/SkipsModelValidations
+
+    it 'is turned off, with its runs cancelled' do
+      run = create(:crm_followup_run, flow: flow, status: :waiting, wake_at: 1.hour.from_now)
+
+      expect(flow.update(active: false)).to be(true)
+      expect(flow.reload).to have_attributes(active: false, activated_at: nil, steps: steps)
+      expect(run.reload).to have_attributes(status: 'cancelled', end_reason: 'flow_deactivated')
+    end
+
+    it 'is turned off even with an old "open a case" step' do
+      legacy = steps + [{ 'id' => 'a2', 'type' => 'action', 'kind' => 'open_case', 'title' => 'Ligar' }]
+      flow.update_columns(steps: legacy) # rubocop:disable Rails/SkipsModelValidations
+
+      expect(flow.reload.update(active: false)).to be(true)
+    end
+
+    it 'cannot be changed or turned on again without a fix' do
+      expect(flow.update(active: false, description: 'Outra')).to be(false)
+      flow.reload.update!(active: false)
+
+      expect(flow.update(active: true)).to be(false)
+      expect(flow.errors.attribute_names).to include(:steps, :trigger_config)
+    end
   end
 
   describe 'activation time' do

@@ -14,10 +14,10 @@ import {
   MESSAGE_VARIABLES,
   WAIT_UNITS,
 } from '../helpers/constants';
-import { addCategory, repeatTargets } from '../helpers/stepTree';
+import { addCategory, removeCategory, stepExits } from '../helpers/stepGraph';
 
-// Form of the selected step, shown in the side panel. Every change goes
-// straight to the flow on screen; nothing is saved until "Save".
+// Form of the selected step, shown beside the board or in the side panel. Every
+// change goes straight to the flow on screen; nothing is saved until "Save".
 const { t } = useI18n();
 const builder = inject('followupBuilder');
 
@@ -29,15 +29,13 @@ const placeholder = computed(() => t('CRM_FOLLOWUPS.SELECT_PLACEHOLDER'));
 
 const set = changes => builder.update(step.value.id, changes);
 
-// Keeps id, type and branches; drops the fields of the old choice.
+// Keeps the place and the exits; drops the fields of the old choice.
 const reset = fields => {
-  const { id, type } = step.value;
-  const kept = {};
-  if (type === 'condition') {
-    kept.yes = step.value.yes || [];
-    kept.no = step.value.no || [];
-  }
-  builder.replace(id, { id, type, ...kept, ...fields });
+  const { id, type, position } = step.value;
+  const exits = Object.fromEntries(
+    stepExits(step.value).map(({ key, target }) => [key, target])
+  );
+  builder.replace({ id, type, position, ...exits, ...fields });
 };
 
 const toInteger = value => {
@@ -116,12 +114,11 @@ const assignTargetOptions = computed(() => [
   { value: 'team', label: t('CRM_FOLLOWUPS.EDITOR.ASSIGN_TEAM') },
 ]);
 const repeatOptions = computed(() =>
-  step.value
-    ? repeatTargets(builder.steps.value, step.value.id).map(id => ({
-        value: id,
-        label: builder.stepName(id),
-      }))
-    : []
+  step.value ? builder.repeatOptions(step.value.id) : []
+);
+const exits = computed(() => (step.value ? stepExits(step.value) : []));
+const exitOptions = computed(() =>
+  step.value ? builder.exitOptions(step.value.id) : []
 );
 
 // "user" or "team" for the assign action (kept while nobody is chosen yet).
@@ -174,11 +171,9 @@ const onKeywords = (key, text) => {
   keywordDrafts[key] = text;
   updateCategory(key, { keywords: parseKeywords(text) });
 };
-const onAddCategory = () => {
-  const next = addCategory(step.value);
-  set({ categories: next.categories, branches: next.branches });
-};
-const onRemoveCategory = key => builder.removeCategory(step.value.id, key);
+const onAddCategory = () => builder.replace(addCategory(step.value));
+const onRemoveCategory = key =>
+  builder.replace(removeCategory(step.value, key));
 
 const setWaitUpTo = changes =>
   set({ wait_up_to: { ...(step.value.wait_up_to || {}), ...changes } });
@@ -595,6 +590,33 @@ const setWaitUpTo = changes =>
           </label>
         </div>
       </template>
+
+      <fieldset
+        v-if="exits.length"
+        class="flex flex-col gap-3 p-0 pt-4 m-0 border-0 border-t border-n-weak"
+      >
+        <legend class="sr-only">
+          {{ t('CRM_FOLLOWUPS.EDITOR.EXITS') }}
+        </legend>
+        <label
+          v-for="exit in exits"
+          :key="exit.key"
+          class="flex flex-col gap-1"
+        >
+          <span class="text-sm font-medium break-words text-n-slate-12">
+            {{ builder.exitLabel(step, exit.key) }}
+          </span>
+          <Select
+            :model-value="exit.target"
+            class="!w-full [&>select]:w-full"
+            :options="exitOptions"
+            :data-field="`exit-${exit.key}`"
+            @update:model-value="
+              value => builder.connect(step.id, exit.key, value)
+            "
+          />
+        </label>
+      </fieldset>
     </template>
   </div>
 </template>

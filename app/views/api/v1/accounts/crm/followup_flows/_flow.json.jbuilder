@@ -6,7 +6,7 @@ json.trigger_config flow.trigger_config || {}
 json.stop_on_reply flow.stop_on_reply
 json.active flow.active
 json.activated_at flow.activated_at&.iso8601
-json.steps_count flow.tree.size
+json.steps_count flow.graph.size
 json.legacy_case_step flow.legacy_case_step?
 json.runs_count flow.runs_count
 json.created_by do

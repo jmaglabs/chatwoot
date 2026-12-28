@@ -11,7 +11,7 @@ RSpec.describe Crm::Followups::Runner do
   let(:start) { Time.zone.parse('2026-12-01 10:00:00') }
   let(:run) do
     travel_to(start) do
-      create(:crm_followup_run, flow: flow, conversation: conversation, cursor: { 'step_id' => flow.tree.first_step_id })
+      create(:crm_followup_run, flow: flow, conversation: conversation, cursor: { 'step_id' => flow.graph.first_step_id })
     end
   end
 
