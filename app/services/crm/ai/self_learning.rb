@@ -119,7 +119,7 @@ class Crm::Ai::SelfLearning
 
     candidates.each do |conversation|
       result = analyze(conversation)
-      return [read, created, (streak.since || conversation.updated_at) - 1.second] if stops?(result, conversation)
+      return [read, created, resume_at(conversation.updated_at - 1.second)] if stops?(result, conversation)
 
       next unless read?(result)
 
@@ -135,10 +135,11 @@ class Crm::Ai::SelfLearning
     result.ok? ? store(conversation, result.content) + rate(result) : 0
   end
 
-  # The limit was used up before (rating, with the audit on): the next run starts from the same point.
+  # The limit was used up before (rating, with the audit on): the next run starts from the same point,
+  # or from the last ones without an answer.
   def nothing_left
     @stopped = 'daily_limit' if candidate_scope.exists?
-    [0, 0, since]
+    [0, 0, resume_at(since)]
   end
 
   # A blocked account, a refused key or many conversations in a row without an answer: the next
