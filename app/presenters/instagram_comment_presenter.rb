@@ -1,6 +1,6 @@
-# The posts and comment threads of the page "Comentários do Instagram".
+# The posts and comment threads of the page "Comentários".
 class InstagramCommentPresenter
-  INCLUDES = [:instagram_post, :user, :conversation, { automation_run: :automation }].freeze
+  INCLUDES = [:instagram_post, :user, :conversation, :inbox, { automation_run: :automation }].freeze
 
   def self.posts(posts)
     awaiting = InstagramComment.awaiting_reply.where(instagram_post_id: posts.map(&:id)).group(:instagram_post_id).count
@@ -19,7 +19,7 @@ class InstagramCommentPresenter
   def self.threads(threads)
     threads = threads.to_a
     replies = InstagramComment.kept.where(inbox_id: threads.map(&:inbox_id).uniq, parent_external_id: threads.map(&:external_id))
-                              .includes(:user, :conversation).order(:commented_at, :id).group_by(&:parent_external_id)
+                              .includes(:user, :conversation, :inbox).order(:commented_at, :id).group_by(&:parent_external_id)
     threads.map do |thread|
       new(thread).payload.merge(post: post_payload(thread.instagram_post), ai: new(thread).ai_payload,
                                 replies: replies.fetch(thread.external_id, []).map { |reply| new(reply).payload })
@@ -33,7 +33,8 @@ class InstagramCommentPresenter
       **comment.slice(:id, :username, :text, :from_me, :live, :hidden, :like_count).symbolize_keys,
       commented_at: comment.commented_at.to_i, awaiting_reply: comment.awaiting_reply?, can: comment.possible_actions,
       user_name: comment.user&.available_name, private_replied_at: comment.private_replied_at&.to_i,
-      conversation_id: comment.conversation&.display_id, ad: ({ title: comment.ad_title } if comment.ad_external_id)
+      conversation_id: comment.conversation&.display_id, profile_url: comment.profile_url,
+      ad: ({ title: comment.ad_title } if comment.ad_external_id)
     }
   end
 

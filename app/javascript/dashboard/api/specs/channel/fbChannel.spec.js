@@ -49,6 +49,15 @@ describe('#FBChannel', () => {
           inbox_id: 1,
         }
       );
+      fbChannel.reauthorizeFacebookPage({
+        omniauthToken: 'abc',
+        inboxId: 1,
+        comments: true,
+      });
+      expect(axiosMock.post).toHaveBeenLastCalledWith(
+        '/api/v1/callbacks/reauthorize_page',
+        { omniauth_token: 'abc', inbox_id: 1, comments: true }
+      );
     });
   });
 });

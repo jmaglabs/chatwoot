@@ -36,7 +36,7 @@ class Facebook::MessengerProfile
 
   # Never turned on from here: what another app may have there stays.
   def take_down
-    remove(FIELDS) if settings[:enabled]
+    remove(FIELDS) if settings[:enabled] || channel.messenger_profile['unconfirmed']
   end
 
   private
@@ -49,6 +49,10 @@ class Facebook::MessengerProfile
     fields = meta_fields(wanted)
     remove(FIELDS - fields.keys)
     client.post(PATH, fields)
+  rescue Instagram::GraphClient::Error => e
+    # Without an answer it may be on the page all the same: turning it off, or deleting the inbox, must take it from there.
+    channel.update!(messenger_profile: channel.messenger_profile.merge('unconfirmed' => true)) if e.kind == :no_answer
+    raise
   end
 
   def remove(fields)

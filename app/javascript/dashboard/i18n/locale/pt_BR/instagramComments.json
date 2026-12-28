@@ -1,28 +1,32 @@
 {
   "INSTAGRAM_COMMENTS": {
-    "SIDEBAR": "Comentários do Instagram",
-    "TITLE": "Comentários do Instagram",
+    "SIDEBAR": "Comentários",
+    "TITLE": "Comentários",
     "REFRESH": "Atualizar",
-    "INBOX": "Caixa do Instagram",
+    "INBOX": "Caixa",
     "LOAD_MORE": "Carregar mais",
     "LOAD_ERROR": "Não deu para carregar os comentários. Tente de novo.",
     "SYNC_ERROR": "Mostrando o que já estava salvo no Chatwoot. {error}",
-    "SYNC_ERROR_UNKNOWN": "O Instagram não respondeu.",
-    "SYNCING": "Buscando no Instagram…",
+    "SYNC_ERROR_UNKNOWN": "A Meta não respondeu.",
+    "SYNCING": "Buscando as novidades…",
     "NO_INBOX": {
-      "TITLE": "Nenhuma caixa do Instagram com comentários",
-      "HINT": "Para ver os comentários aqui, a caixa do Instagram precisa ser conectada junto com a Página do Facebook."
+      "TITLE": "Nenhuma caixa com comentários",
+      "HINT": "Conecte a Página do Facebook ou o Instagram em Configurações › Caixas de entrada. O Instagram precisa ser conectado junto com a Página do Facebook."
+    },
+    "RECONNECT": {
+      "HINT": "As mensagens do Messenger continuam funcionando enquanto isso.",
+      "ACTION": "Conectar a Página de novo"
     },
     "POSTS": {
       "TITLE": "Publicações",
       "ALL": "Todas as publicações",
       "ALL_HINT": "Os comentários mais recentes",
-      "EMPTY": "Nenhuma publicação encontrada nesta conta do Instagram.",
+      "EMPTY": "Nenhuma publicação encontrada.",
       "NO_CAPTION": "Publicação sem legenda",
       "COMMENTS": "{count} comentário | {count} comentários",
       "AWAITING": "{count} sem resposta",
       "BACK": "Voltar para as publicações",
-      "OPEN": "Ver no Instagram"
+      "OPEN": "Ver a publicação"
     },
     "FILTERS": {
       "LABEL": "Quais comentários mostrar",
@@ -38,7 +42,7 @@
       "HIDDEN": "Nenhum comentário oculto."
     },
     "COMMENT": {
-      "UNKNOWN": "Pessoa do Instagram",
+      "UNKNOWN": "Pessoa sem nome",
       "ME": "Seu perfil",
       "BY": "por {name}",
       "NO_TEXT": "Comentário sem texto",
@@ -53,8 +57,8 @@
     },
     "AI": {
       "SUGGESTION": "Resposta sugerida pela IA",
-      "WITH_DIRECT": "Vai junto no direct:",
-      "SENDING": "Aprovada. Ela sai assim que o Instagram e os limites de envio deixarem.",
+      "WITH_DIRECT": "Vai junto no privado:",
+      "SENDING": "Aprovada. Ela sai assim que a Meta e os limites de envio deixarem.",
       "PUBLISH": "Publicar",
       "DISCARD": "Descartar",
       "DISCARDED": "Sugestão descartada. O comentário continua esperando resposta."
@@ -72,14 +76,14 @@
       "LABEL": "Resposta pública",
       "PLACEHOLDER": "Escreva a resposta que todos vão ver na publicação",
       "SEND": "Responder em público",
-      "SUCCESS": "Resposta publicada no Instagram."
+      "SUCCESS": "Resposta publicada."
     },
     "PRIVATE_REPLY": {
       "LABEL": "Mensagem privada",
-      "PLACEHOLDER": "Escreva a mensagem que vai para o direct",
-      "HINT": "O Instagram aceita só uma por comentário. Depois dela, a conversa continua quando a pessoa responder.",
-      "SEND": "Enviar no direct",
-      "SUCCESS": "Mensagem enviada no direct."
+      "PLACEHOLDER": "Escreva a mensagem que só essa pessoa vai ver",
+      "HINT": "A Meta aceita só uma por comentário. Depois dela, a conversa continua quando a pessoa responder.",
+      "SEND": "Enviar no privado",
+      "SUCCESS": "Mensagem privada enviada."
     },
     "HIDE": {
       "TITLE": "Ocultar este comentário?",
@@ -92,13 +96,13 @@
     },
     "DELETE": {
       "TITLE": "Apagar este comentário?",
-      "DESCRIPTION": "Ele sai do Instagram de vez, junto com as respostas dele. Não dá para desfazer.",
+      "DESCRIPTION": "Ele sai da publicação de vez, junto com as respostas dele. Não dá para desfazer.",
       "CONFIRM": "Apagar",
-      "SUCCESS": "Comentário apagado do Instagram."
+      "SUCCESS": "Comentário apagado."
     },
     "AUTOMATIONS": {
       "TITLE": "Automações de comentários",
-      "DESCRIPTION": "Responda sozinho a quem comenta nas suas publicações: uma mensagem no direct, uma resposta pública ou as duas.",
+      "DESCRIPTION": "Responda sozinho a quem comenta nas suas publicações: uma mensagem privada, uma resposta pública ou as duas.",
       "OPEN": "Automações",
       "NEW": "Nova automação",
       "EDIT": "Editar automação",
@@ -106,7 +110,7 @@
       "PAUSED": "Os envios automáticos da conta estão pausados. Nenhum comentário é respondido até a pausa terminar.",
       "EMPTY": {
         "TITLE": "Nenhuma automação ainda",
-        "HINT": "Exemplo: quem comentar \"quero\" recebe o link no direct e uma resposta na publicação. Ela só começa a responder quando você ligar."
+        "HINT": "Exemplo: quem comentar \"quero\" recebe o link no privado e uma resposta na publicação. Ela só começa a responder quando você ligar."
       },
       "ON": "Ligada",
       "OFF": "Desligada",
@@ -122,7 +126,7 @@
       "DELETE": {
         "LABEL": "Apagar {name}",
         "TITLE": "Apagar esta automação?",
-        "DESCRIPTION": "\"{name}\" para de responder e o histórico dela some. As respostas já publicadas continuam no Instagram. Não dá para desfazer.",
+        "DESCRIPTION": "\"{name}\" para de responder e o histórico dela some. As respostas já publicadas continuam na publicação. Não dá para desfazer.",
         "CONFIRM": "Apagar",
         "SUCCESS": "Automação apagada."
       },
@@ -149,10 +153,10 @@
       "KEYWORDS_PLACEHOLDER": "quero, link, eu quero",
       "KEYWORDS_HINT": "Separe por vírgula. Maiúsculas e acentos não fazem diferença.",
       "DIRECT": {
-        "LABEL": "Mensagem no direct",
+        "LABEL": "Mensagem privada",
         "PLACEHOLDER": "Oi! Aqui está o link que você pediu:"
       },
-      "USERNAME_HINT": "Escreva {'{usuario}'} onde quiser o nome de usuário da pessoa. Vale também na resposta pública.",
+      "USERNAME_HINT": "Escreva {'{usuario}'} onde quiser o nome de quem comentou. Vale também na resposta pública.",
       "BUTTONS": {
         "NAME": "Texto do botão",
         "NAME_PLACEHOLDER": "Ver oferta",
@@ -163,9 +167,9 @@
       },
       "REPLIES": {
         "LABEL": "Resposta pública",
-        "HINT": "Cada comentário recebe uma das versões, sorteada. Com três ou mais, as respostas não ficam repetidas. Se a mensagem no direct não sair, a resposta pública também não sai.",
+        "HINT": "Cada comentário recebe uma das versões, sorteada. Com três ou mais, as respostas não ficam repetidas. Se a mensagem privada não sair, a resposta pública também não sai.",
         "VERSION": "Versão {number}",
-        "PLACEHOLDER": "Te chamei no direct!",
+        "PLACEHOLDER": "Te chamei no privado!",
         "ADD": "Adicionar resposta pública",
         "ADD_VERSION": "Adicionar outra versão",
         "REMOVE": "Tirar a versão {number}"
@@ -173,14 +177,14 @@
       "AI": {
         "OFF": "Textos prontos",
         "SUGGEST": "A IA sugere e alguém aprova",
-        "SUGGEST_HINT": "A sugestão aparece no comentário. Nada é enviado, nem o direct, até alguém publicar.",
+        "SUGGEST_HINT": "A sugestão aparece no comentário. Nada é enviado, nem a mensagem privada, até alguém publicar.",
         "AUTO": "A IA responde sozinha",
         "AUTO_HINT": "A resposta vai para a publicação sem ninguém ler antes.",
         "SUMMARY_SUGGEST": "IA sugere, equipe aprova",
         "SUMMARY_AUTO": "IA responde sozinha",
         "NOT_READY": "A IA desta conta está desligada, sem chave ou passou do limite do mês. Até resolver isso em Configurações, os comentários ficam para a equipe.",
         "INSTRUCTIONS": "O que a IA precisa saber",
-        "INSTRUCTIONS_PLACEHOLDER": "Ex.: Entregamos em todo o Brasil. Os tamanhos vão do P ao GG. Sempre convide a pessoa para o direct.",
+        "INSTRUCTIONS_PLACEHOLDER": "Ex.: Entregamos em todo o Brasil. Os tamanhos vão do P ao GG. Sempre convide a pessoa para chamar no privado.",
         "INSTRUCTIONS_HINT": "A IA só usa o que está aqui, na legenda da publicação e no conhecimento da conta. Quando não sabe, deixa o comentário para a equipe.",
         "TOPICS": {
           "LABEL": "O que a IA deixa para a equipe",
@@ -197,7 +201,7 @@
         "PER_POST": "Uma vez em cada publicação"
       },
       "MISSING": {
-        "INBOX": "Escolha a caixa do Instagram.",
+        "INBOX": "Escolha a caixa.",
         "NAME": "Dê um nome para a automação.",
         "SCOPE": "Escolha em quais publicações ela vale.",
         "MATCH": "Escolha quais comentários ela responde."
@@ -210,7 +214,7 @@
         "LOAD_ERROR": "Não deu para carregar o histórico. Tente de novo.",
         "EMPTY": "Esta automação ainda não respondeu nenhum comentário.",
         "POST": "Publicação: {caption}",
-        "DIRECT_SENT": "Mensagem no direct enviada",
+        "DIRECT_SENT": "Mensagem privada enviada",
         "PUBLIC_REPLIED": "Resposta pública publicada",
         "AI_REPLY": "IA: {text}",
         "STATUS": {

@@ -1,28 +1,32 @@
 {
   "INSTAGRAM_COMMENTS": {
-    "SIDEBAR": "Instagram comments",
-    "TITLE": "Instagram comments",
+    "SIDEBAR": "Comments",
+    "TITLE": "Comments",
     "REFRESH": "Refresh",
-    "INBOX": "Instagram inbox",
+    "INBOX": "Inbox",
     "LOAD_MORE": "Load more",
     "LOAD_ERROR": "We could not load the comments. Try again.",
     "SYNC_ERROR": "Showing what was already saved in Chatwoot. {error}",
-    "SYNC_ERROR_UNKNOWN": "Instagram did not answer.",
-    "SYNCING": "Reading from Instagram…",
+    "SYNC_ERROR_UNKNOWN": "Meta did not answer.",
+    "SYNCING": "Looking for news…",
     "NO_INBOX": {
-      "TITLE": "No Instagram inbox with comments",
-      "HINT": "To see comments here, the Instagram inbox must be connected together with its Facebook Page."
+      "TITLE": "No inbox with comments",
+      "HINT": "Connect the Facebook Page or Instagram in Settings › Inboxes. Instagram must be connected together with its Facebook Page."
+    },
+    "RECONNECT": {
+      "HINT": "Messenger messages keep working in the meantime.",
+      "ACTION": "Connect the Page again"
     },
     "POSTS": {
       "TITLE": "Posts",
       "ALL": "All posts",
       "ALL_HINT": "The latest comments",
-      "EMPTY": "No posts found in this Instagram account.",
+      "EMPTY": "No posts found.",
       "NO_CAPTION": "Post without a caption",
       "COMMENTS": "{count} comment | {count} comments",
       "AWAITING": "{count} unanswered",
       "BACK": "Back to the posts",
-      "OPEN": "View on Instagram"
+      "OPEN": "View the post"
     },
     "FILTERS": {
       "LABEL": "Which comments to show",
@@ -38,7 +42,7 @@
       "HIDDEN": "No hidden comments."
     },
     "COMMENT": {
-      "UNKNOWN": "Instagram user",
+      "UNKNOWN": "Person without a name",
       "ME": "Your profile",
       "BY": "by {name}",
       "NO_TEXT": "Comment without text",
@@ -53,8 +57,8 @@
     },
     "AI": {
       "SUGGESTION": "Reply suggested by the AI",
-      "WITH_DIRECT": "This goes in the direct with it:",
-      "SENDING": "Approved. It goes out as soon as Instagram and the sending limits allow.",
+      "WITH_DIRECT": "This goes in private with it:",
+      "SENDING": "Approved. It goes out as soon as Meta and the sending limits allow.",
       "PUBLISH": "Publish",
       "DISCARD": "Discard",
       "DISCARDED": "Suggestion discarded. The comment is still waiting for an answer."
@@ -72,14 +76,14 @@
       "LABEL": "Public reply",
       "PLACEHOLDER": "Write the reply everyone will see on the post",
       "SEND": "Reply in public",
-      "SUCCESS": "Reply posted on Instagram."
+      "SUCCESS": "Reply posted."
     },
     "PRIVATE_REPLY": {
       "LABEL": "Private message",
-      "PLACEHOLDER": "Write the message that goes to their direct messages",
-      "HINT": "Instagram takes only one per comment. After it, the conversation goes on when the person answers.",
-      "SEND": "Send direct message",
-      "SUCCESS": "Direct message sent."
+      "PLACEHOLDER": "Write the message only this person will see",
+      "HINT": "Meta takes only one per comment. After it, the conversation goes on when the person answers.",
+      "SEND": "Send in private",
+      "SUCCESS": "Private message sent."
     },
     "HIDE": {
       "TITLE": "Hide this comment?",
@@ -92,13 +96,13 @@
     },
     "DELETE": {
       "TITLE": "Delete this comment?",
-      "DESCRIPTION": "It leaves Instagram for good, together with its replies. This cannot be undone.",
+      "DESCRIPTION": "It leaves the post for good, together with its replies. This cannot be undone.",
       "CONFIRM": "Delete",
-      "SUCCESS": "Comment deleted from Instagram."
+      "SUCCESS": "Comment deleted."
     },
     "AUTOMATIONS": {
       "TITLE": "Comment automations",
-      "DESCRIPTION": "Answer who comments on your posts by itself: a message in the direct, a public reply, or both.",
+      "DESCRIPTION": "Answer who comments on your posts by itself: a private message, a public reply, or both.",
       "OPEN": "Automations",
       "NEW": "New automation",
       "EDIT": "Edit automation",
@@ -106,7 +110,7 @@
       "PAUSED": "The automated messages of the account are paused. No comment is answered until the pause ends.",
       "EMPTY": {
         "TITLE": "No automations yet",
-        "HINT": "Example: who comments \"want\" gets the link in the direct and a reply on the post. It only starts to answer when you turn it on."
+        "HINT": "Example: who comments \"want\" gets the link in private and a reply on the post. It only starts to answer when you turn it on."
       },
       "ON": "On",
       "OFF": "Off",
@@ -122,7 +126,7 @@
       "DELETE": {
         "LABEL": "Delete {name}",
         "TITLE": "Delete this automation?",
-        "DESCRIPTION": "\"{name}\" stops answering and its history is gone. The replies already published stay on Instagram. This cannot be undone.",
+        "DESCRIPTION": "\"{name}\" stops answering and its history is gone. The replies already published stay on the post. This cannot be undone.",
         "CONFIRM": "Delete",
         "SUCCESS": "Automation deleted."
       },
@@ -149,10 +153,10 @@
       "KEYWORDS_PLACEHOLDER": "want, link, I want",
       "KEYWORDS_HINT": "Separate them with commas. Capital letters and accents make no difference.",
       "DIRECT": {
-        "LABEL": "Message in the direct",
+        "LABEL": "Private message",
         "PLACEHOLDER": "Hi! Here is the link you asked for:"
       },
-      "USERNAME_HINT": "Write {'{usuario}'} where you want the username of the person. It also works in the public reply.",
+      "USERNAME_HINT": "Write {'{usuario}'} where you want the name of who commented. It also works in the public reply.",
       "BUTTONS": {
         "NAME": "Button text",
         "NAME_PLACEHOLDER": "See the offer",
@@ -163,9 +167,9 @@
       },
       "REPLIES": {
         "LABEL": "Public reply",
-        "HINT": "Each comment gets one of the versions, at random. With three or more, the replies do not look repeated. If the message in the direct does not go out, the public reply does not either.",
+        "HINT": "Each comment gets one of the versions, at random. With three or more, the replies do not look repeated. If the private message does not go out, the public reply does not either.",
         "VERSION": "Version {number}",
-        "PLACEHOLDER": "I sent it to you in the direct!",
+        "PLACEHOLDER": "I sent you a private message!",
         "ADD": "Add a public reply",
         "ADD_VERSION": "Add another version",
         "REMOVE": "Remove version {number}"
@@ -173,14 +177,14 @@
       "AI": {
         "OFF": "Ready texts",
         "SUGGEST": "The AI suggests and someone approves",
-        "SUGGEST_HINT": "The suggestion shows up in the comment. Nothing is sent, not even the direct, until someone publishes it.",
+        "SUGGEST_HINT": "The suggestion shows up in the comment. Nothing is sent, not even the private message, until someone publishes it.",
         "AUTO": "The AI answers by itself",
         "AUTO_HINT": "The reply goes to the post without anyone reading it first.",
         "SUMMARY_SUGGEST": "AI suggests, the team approves",
         "SUMMARY_AUTO": "AI answers by itself",
         "NOT_READY": "The AI of this account is off, has no key or went over the limit of the month. Until that is solved in Settings, the comments stay with the team.",
         "INSTRUCTIONS": "What the AI needs to know",
-        "INSTRUCTIONS_PLACEHOLDER": "E.g.: We deliver all over the country. The sizes go from S to XL. Always invite the person to the direct.",
+        "INSTRUCTIONS_PLACEHOLDER": "E.g.: We deliver all over the country. The sizes go from S to XL. Always invite the person to write in private.",
         "INSTRUCTIONS_HINT": "The AI only uses what is here, in the caption of the post and in the knowledge of the account. When it does not know, it leaves the comment to the team.",
         "TOPICS": {
           "LABEL": "What the AI leaves to the team",
@@ -197,7 +201,7 @@
         "PER_POST": "Once on each post"
       },
       "MISSING": {
-        "INBOX": "Choose the Instagram inbox.",
+        "INBOX": "Choose the inbox.",
         "NAME": "Give the automation a name.",
         "SCOPE": "Choose on which posts it works.",
         "MATCH": "Choose which comments it answers."
@@ -210,7 +214,7 @@
         "LOAD_ERROR": "We could not load the history. Try again.",
         "EMPTY": "This automation has not answered any comment yet.",
         "POST": "Post: {caption}",
-        "DIRECT_SENT": "Message sent in the direct",
+        "DIRECT_SENT": "Private message sent",
         "PUBLIC_REPLIED": "Public reply published",
         "AI_REPLY": "AI: {text}",
         "STATUS": {

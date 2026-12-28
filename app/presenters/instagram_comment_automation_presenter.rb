@@ -1,4 +1,4 @@
-# The automations of the comments of Instagram for their pages.
+# The automations of the comments for their pages.
 module InstagramCommentAutomationPresenter
   FIELDS = %i[id name inbox_id all_posts post_ids match_type keywords once_per_post public_replies direct_text direct_buttons
               ai_mode ai_instructions ai_daily_limit ai_human_topics].freeze
@@ -26,7 +26,8 @@ module InstagramCommentAutomationPresenter
     {
       id: run.id, status: run.status, error: failure(run.error_code), ai_reply: run.ai_reply,
       created_at: run.created_at.to_i, direct_sent: run.direct_sent_at.present?, public_replied: run.public_replied_at.present?,
-      conversation_id: run.conversation&.display_id, username: comment.username, text: comment.text,
+      conversation_id: run.conversation&.display_id, username: comment.username, profile_url: comment.profile_url,
+      text: comment.text,
       post: InstagramCommentPresenter.post_payload(comment.instagram_post)
     }
   end

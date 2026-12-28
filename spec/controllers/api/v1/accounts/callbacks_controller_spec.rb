@@ -215,6 +215,20 @@ RSpec.describe 'Callbacks API', type: :request do
         expect(inbox.reload.name).to eq('Custom Inbox Name')
       end
 
+      it 'also asks Meta to tell about the comments, only when it comes from their page' do
+        reauthorize = lambda do |**params|
+          post "/api/v1/accounts/#{account.id}/callbacks/reauthorize_page",
+               headers: admin.create_new_auth_token, params: { inbox_id: inbox.id, **params }, as: :json
+        end
+
+        reauthorize.call
+        expect(Facebook::Messenger::Subscriptions).to have_received(:subscribe).once # when it was created
+
+        reauthorize.call(comments: true)
+        expect(Facebook::Messenger::Subscriptions).to have_received(:subscribe)
+          .with(hash_including(access_token: facebook_page.reload.page_access_token, subscribed_fields: include('feed')))
+      end
+
       it 'returns unprocessable_entity if no page found' do
         allow(koala_api).to receive(:get_connections).and_return([])
         params = { inbox_id: inbox.id }

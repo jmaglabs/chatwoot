@@ -12,7 +12,7 @@ const props = defineProps({
     required: true,
   },
   featureFlag: {
-    type: String,
+    type: [String, Array],
     default: null,
   },
   installationTypes: {

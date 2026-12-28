@@ -14,6 +14,16 @@ class Integrations::Facebook::WebhookServer < Facebook::Messenger::Server
     super
   end
 
+  # The gem only knows messages; what happens in the posts of the page comes in `changes`.
+  def trigger(events)
+    Array(events['entry']).each do |entry|
+      next unless Array(entry['changes']).any? { |change| change['field'] == 'feed' && change.dig('value', 'item') == 'comment' }
+
+      Webhooks::FacebookFeedJob.perform_later(entry)
+    end
+    super
+  end
+
   # Meta sends every event again and again while the secret is missing. Each rejection is in the
   # webhook audit; the log gets one line an hour for the whole installation.
   def log_missing_secret

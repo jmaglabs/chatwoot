@@ -13,7 +13,7 @@ import LastActivity from 'dashboard/components-next/listing/LastActivity.vue';
 import ListingState from 'dashboard/components-next/listing/ListingState.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import AdPicture from '../../crm/ads/AdPicture.vue';
-import { errorText } from '../errors';
+import { errorText, failureOf, NO_PERMISSION } from '../errors';
 import { useInstagramComments } from '../useInstagramComments';
 import CommentItem from './CommentItem.vue';
 import SyncNotice from './SyncNotice.vue';
@@ -82,6 +82,17 @@ const onUpdate = thread => {
   emit('changed');
 };
 
+// Meta refused an answer for lack of permission: there is something to do about it.
+const refusal = ref(null);
+const onRefused = error => {
+  const failure = failureOf(error, t('INSTAGRAM_COMMENTS.ACTIONS.ERROR'));
+  if (failure.code === NO_PERMISSION) refusal.value = failure;
+};
+const retry = () => {
+  refusal.value = null;
+  sync();
+};
+
 const busyId = ref(null);
 const act = async (comment, request, success) => {
   busyId.value = comment.id;
@@ -93,6 +104,7 @@ const act = async (comment, request, success) => {
     emit('changed');
   } catch (error) {
     useAlert(errorText(error, t('INSTAGRAM_COMMENTS.ACTIONS.ERROR')));
+    onRefused(error);
   } finally {
     busyId.value = null;
   }
@@ -212,9 +224,21 @@ const remove = async () => {
       </div>
     </div>
 
+    <SyncNotice
+      v-if="refusal && !syncError"
+      class="mx-4 mt-3 shrink-0"
+      :failure="refusal"
+      :inbox-id="inboxId"
+      @retry="retry"
+    />
     <div class="flex-1 min-h-0 px-4 pt-3 pb-24 overflow-y-auto md:pb-6">
       <div class="flex flex-col max-w-3xl gap-3 mx-auto">
-        <SyncNotice v-if="syncError" :error="syncError" @retry="sync" />
+        <SyncNotice
+          v-if="syncError"
+          :failure="syncError"
+          :inbox-id="inboxId"
+          @retry="retry"
+        />
         <p
           v-else-if="isSyncing"
           role="status"
@@ -261,6 +285,7 @@ const remove = async () => {
               :comment="thread"
               :is-busy="busyId === thread.id"
               @update="onUpdate"
+              @refused="onRefused"
               @hide="askToHide"
               @unhide="unhide"
               @remove="askToDelete"
@@ -275,6 +300,7 @@ const remove = async () => {
                   is-reply
                   :is-busy="busyId === reply.id"
                   @update="onUpdate"
+                  @refused="onRefused"
                   @hide="askToHide"
                   @unhide="unhide"
                   @remove="askToDelete"

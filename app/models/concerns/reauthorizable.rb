@@ -56,6 +56,9 @@ module Reauthorizable
   end
 
   def send_channel_reauthorization_email(disconnect_type)
+    # The inbox is being deleted: there is nothing to connect again.
+    return if inbox.blank?
+
     AdministratorNotifications::ChannelNotificationsMailer.with(account: account).public_send(disconnect_type, inbox).deliver_later
   end
 
