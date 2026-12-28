@@ -213,7 +213,7 @@ describe('navigationHubs', () => {
       ])
     ).toEqual([
       ['SOCIAL_DAY', ['INSTAGRAM_COMMENTS']],
-      ['SOCIAL_SETUP', ['COMMENT_AUTOMATIONS', 'MESSENGER_WELCOME']],
+      ['SOCIAL_SETUP', ['COMMENT_AUTOMATIONS']],
     ]);
     const items = NAV_HUB_ITEMS.filter(i => i.hub === 'social');
     expect(items.every(i => i.needsInstagramComments)).toBe(true);

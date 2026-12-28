@@ -258,6 +258,14 @@ RSpec.describe 'Inboxes API', type: :request do
         expect(reads_comments).to eq('unified_login' => true, 'instagram_login' => false)
       end
 
+      it 'tells that a Facebook page does not read comments' do
+        allow(Facebook::Messenger::Subscriptions).to receive(:subscribe).and_return(true)
+        page = create(:inbox, account: account, channel: build(:channel_facebook_page, account: account, inbox: nil))
+        get "/api/v1/accounts/#{account.id}/inboxes/#{page.id}", headers: admin.create_new_auth_token, as: :json
+
+        expect(response.parsed_body['reads_comments']).to be(false)
+      end
+
       it 'returns reauthorization_required for embedded signup whatsapp channel when reauth required' do
         whatsapp_channel = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
                                                      validate_provider_config: false)
