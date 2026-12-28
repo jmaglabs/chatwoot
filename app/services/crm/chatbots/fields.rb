@@ -35,6 +35,7 @@ class Crm::Chatbots::Fields
   end
 
   def value(field)
+    return @contact&.real_name if field == 'contact.name'
     return @contact&.public_send(field.delete_prefix('contact.')) if CONTACT.include?(field)
 
     owner, key = custom(field)

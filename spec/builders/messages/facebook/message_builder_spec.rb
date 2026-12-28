@@ -78,11 +78,74 @@ describe Messages::Facebook::MessageBuilder do
       message_builder
 
       contact = facebook_channel.inbox.contacts.first
-      # Refer: https://github.com/chatwoot/chatwoot/pull/3016 for this check
-      default_name = 'John Doe'
-
       expect(facebook_channel.inbox.reload.contacts.count).to eq(1)
-      expect(contact.name).to eq(default_name)
+      expect(contact.name).to eq('3383290475046708')
+    end
+
+    context 'when Meta does not tell the name of the person' do
+      let(:inbox) { facebook_channel.inbox }
+      let(:person_id) { '3383290475046708' }
+      let(:contact) { inbox.contacts.first }
+
+      def meta_answers(status: 200, **body)
+        stub_request(:get, %r{graph.facebook.com/.*#{person_id}}).to_return_json(status: status, body: body)
+      end
+
+      def person_writes(mid)
+        build_from({ sender: { id: person_id }, recipient: { id: facebook_channel.page_id }, message: { mid: mid, text: 'Oi' } })
+      end
+
+      def build_from(event, **)
+        message = Integrations::Facebook::MessageParser.new({ messaging: event }.to_json)
+        described_class.new(message, Inbox.find(inbox.id), **).perform
+      end
+
+      it 'names the contact by the id' do
+        meta_answers
+        person_writes('m1')
+
+        expect(contact.name).to eq(person_id)
+      end
+
+      it 'names the contact by the id in a message sent by the page' do
+        meta_answers
+        event = { sender: { id: facebook_channel.page_id }, recipient: { id: person_id }, message: { mid: 'm1', text: 'Olá', is_echo: true } }
+        build_from(event, outgoing_echo: true)
+
+        expect(contact.name).to eq(person_id)
+      end
+
+      it 'keeps the message, and tells no error, when the app has no access to the profile yet' do
+        meta_answers(status: 400, error: { message: 'Unsupported get request.', type: 'GraphMethodException', code: 100, error_subcode: 33 })
+        expect(ChatwootExceptionTracker).not_to receive(:new)
+
+        person_writes('m1')
+
+        expect(contact.name).to eq(person_id)
+        expect(inbox.messages.pluck(:content)).to eq(['Oi'])
+      end
+
+      it 'puts the name and the photo in the next message, once Meta tells them' do
+        meta_answers
+        person_writes('m1')
+        meta_answers(first_name: 'Jane', last_name: 'Dae', profile_pic: 'https://chatwoot-assets.local/sample.png')
+
+        expect { person_writes('m2') }.to have_enqueued_job(Avatar::AvatarFromUrlJob).with(contact, 'https://chatwoot-assets.local/sample.png')
+
+        expect(contact.reload.name).to eq('Jane Dae')
+        expect(inbox.contacts.count).to eq(1)
+      end
+
+      it 'keeps the name the team typed' do
+        meta_answers
+        person_writes('m1')
+        contact.update!(name: 'Cliente da loja')
+        meta_answers(first_name: 'Jane', last_name: 'Dae', profile_pic: 'https://chatwoot-assets.local/sample.png')
+
+        expect { person_writes('m2') }.not_to have_enqueued_job(Avatar::AvatarFromUrlJob)
+
+        expect(contact.reload.name).to eq('Cliente da loja')
+      end
     end
 
     it 'marks echo messages as external echo messages' do
