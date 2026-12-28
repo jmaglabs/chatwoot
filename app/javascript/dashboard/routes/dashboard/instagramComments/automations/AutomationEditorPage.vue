@@ -18,6 +18,7 @@ import CrmPageLayout from '../../crm/components/CrmPageLayout.vue';
 import { apiErrorMessage } from '../../crm/funnels/composables/useFunnelBoard';
 import { AUTOMATION_ROUTES } from '../instagramComments.routes';
 import { useInstagramPosts } from '../useInstagramPosts';
+import AiReplySettings from './AiReplySettings.vue';
 import LinkButtons from './LinkButtons.vue';
 import PostPicker from './PostPicker.vue';
 import PublicReplies from './PublicReplies.vue';
@@ -51,7 +52,12 @@ const form = ref({
   direct_text: '',
   direct_buttons: [],
   public_replies: [],
+  ai_mode: 'off',
+  ai_instructions: '',
+  ai_daily_limit: 50,
+  ai_human_topics: ['complaint', 'price', 'offense'],
 });
+const isAiReady = ref(false);
 const keywordsText = ref('');
 const savedPosts = ref([]);
 const inboxName = ref('');
@@ -75,10 +81,11 @@ const load = async () => {
   isLoading.value = true;
   loadError.value = '';
   try {
-    if (automationId) {
-      const { data } = await InstagramCommentAutomationsAPI.show(automationId);
-      fill(data.payload);
-    }
+    const { data } = automationId
+      ? await InstagramCommentAutomationsAPI.show(automationId)
+      : await InstagramCommentAutomationsAPI.get();
+    isAiReady.value = data.meta.ai_ready;
+    if (automationId) fill(data.payload);
     await loadPosts(form.value.inbox_id || undefined);
     if (!automationId && inboxes.value.length === 1) {
       form.value.inbox_id = inboxes.value[0].id;
@@ -120,6 +127,19 @@ const matchOptions = computed(() => [
     value: 'exact',
     label: t('INSTAGRAM_COMMENTS.AUTOMATIONS.MATCH.EXACT'),
     hint: t('INSTAGRAM_COMMENTS.AUTOMATIONS.MATCH.EXACT_HINT'),
+  },
+]);
+const replyOptions = computed(() => [
+  { value: 'off', label: t('INSTAGRAM_COMMENTS.AUTOMATIONS.AI.OFF') },
+  {
+    value: 'suggest',
+    label: t('INSTAGRAM_COMMENTS.AUTOMATIONS.AI.SUGGEST'),
+    hint: t('INSTAGRAM_COMMENTS.AUTOMATIONS.AI.SUGGEST_HINT'),
+  },
+  {
+    value: 'auto',
+    label: t('INSTAGRAM_COMMENTS.AUTOMATIONS.AI.AUTO'),
+    hint: t('INSTAGRAM_COMMENTS.AUTOMATIONS.AI.AUTO_HINT'),
   },
 ]);
 const limitOptions = computed(() => [
@@ -276,13 +296,24 @@ const save = async () => {
       </section>
 
       <section class="flex flex-col gap-3">
-        <h2 class="mb-0 text-sm font-medium text-n-slate-12">
-          {{ t('INSTAGRAM_COMMENTS.AUTOMATIONS.REPLIES.LABEL') }}
-        </h2>
-        <p class="mb-0 text-xs text-n-slate-11">
-          {{ t('INSTAGRAM_COMMENTS.AUTOMATIONS.REPLIES.HINT') }}
-        </p>
-        <PublicReplies v-model="form.public_replies" />
+        <RadioOptions
+          v-model="form.ai_mode"
+          :label="t('INSTAGRAM_COMMENTS.AUTOMATIONS.REPLIES.LABEL')"
+          :options="replyOptions"
+        />
+        <template v-if="form.ai_mode === 'off'">
+          <p class="mb-0 text-xs text-n-slate-11">
+            {{ t('INSTAGRAM_COMMENTS.AUTOMATIONS.REPLIES.HINT') }}
+          </p>
+          <PublicReplies v-model="form.public_replies" />
+        </template>
+        <AiReplySettings
+          v-else
+          v-model:instructions="form.ai_instructions"
+          v-model:daily-limit="form.ai_daily_limit"
+          v-model:human-topics="form.ai_human_topics"
+          :is-ready="isAiReady"
+        />
       </section>
 
       <RadioOptions

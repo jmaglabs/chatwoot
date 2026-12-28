@@ -303,4 +303,122 @@ RSpec.describe Instagram::Comments::AutomationService do
     expect(rule.runs.sole.status).to eq('done')
     expect(public_reply).not_to have_been_made
   end
+
+  describe 'with the AI' do
+    let(:client) { instance_double(Crm::Ai::Client) }
+
+    before { allow(Crm::Ai::Client).to receive(:new).and_return(client) }
+
+    def ai_answers(topic: 'other', reply: 'Temos sim, maria!')
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: { topic: topic, reply: reply }.to_json, usage: nil))
+    end
+
+    def ai_automation(mode = 'auto', **)
+      automation(ai_mode: mode, public_replies: ['Texto pronto'], **)
+    end
+
+    it 'publishes the reply of the AI in place of the ready texts, with the direct' do
+      ai_answers
+      rule = ai_automation(ai_instructions: 'Entregamos em todo o Brasil.')
+
+      answer
+
+      expect(client).to have_received(:chat).with(hash_including(prompt: include('Quero!'), system: include('Entregamos em todo o Brasil.')))
+      expect(public_reply.with(body: { message: 'Temos sim, maria!' })).to have_been_made.once
+      expect(direct).to have_been_made.once
+      expect(rule.runs.sole).to have_attributes(status: 'done', ai_reply: 'Temos sim, maria!', needs_approval: false)
+    end
+
+    it 'only keeps the reply in the suggestion mode, and does not ask the AI again' do
+      ai_answers
+      rule = ai_automation('suggest')
+
+      2.times { answer(InstagramComment.find(comment.id)) }
+
+      expect(client).to have_received(:chat).once
+      [direct, public_reply].each { |request| expect(request).not_to have_been_made }
+      expect(rule.runs.sole).to have_attributes(status: 'to_approve', ai_reply: 'Temos sim, maria!')
+    end
+
+    it 'leaves to the team the chosen topics, and answers the others' do
+      ai_answers(topic: 'complaint', reply: 'Sentimos muito!')
+      rule = ai_automation(ai_human_topics: ['complaint'])
+      answer
+      expect(rule.runs.sole).to have_attributes(status: 'for_team', error_code: 'ai_complaint', ai_reply: nil)
+      expect(direct).not_to have_been_made
+
+      ai_answers(topic: 'price')
+      other = create(:instagram_comment, instagram_post: instagram_post, external_id: 'c1-b', from_external_id: 'person-2')
+      stub_graph('c1-b/replies', id: 'r2')
+      answer(other)
+      expect(other.reload.automation_run.status).to eq('done')
+    end
+
+    it 'leaves to the team what the AI does not know, and a reply with a link' do
+      ['', nil, ['a'], 'Veja em https://inventado.test', 'Olha bit.ly/abc', 'Chama no wa.me/5511999999999',
+       'Compre em loja-falsa.com.br!'].each_with_index do |reply, index|
+        ai_answers(reply: reply)
+        target = create(:instagram_comment, instagram_post: instagram_post, from_external_id: "person-#{index}")
+        ai_automation
+        answer(target)
+        expect(target.reload.automation_run).to have_attributes(status: 'for_team', error_code: 'ai_unsure')
+      end
+      expect(direct).not_to have_been_made
+    end
+
+    it 'does not take a price or the end of a sentence for a link' do
+      reply = 'Custa R$ 10.50 no site. Obrigada, maria!'
+      ai_answers(reply: reply)
+      rule = ai_automation
+      answer
+      expect(rule.runs.sole).to have_attributes(status: 'done', ai_reply: reply)
+    end
+
+    it 'stops asking the AI at the limit of the day' do
+      ai_answers
+      ai_automation(ai_daily_limit: 1)
+      other = create(:instagram_comment, instagram_post: instagram_post, from_external_id: 'person-2')
+
+      [comment, other].each { |item| answer(item) }
+
+      expect(client).to have_received(:chat).once
+      expect(other.reload.automation_run).to have_attributes(status: 'for_team', error_code: 'ai_limit')
+    end
+
+    it 'sends nothing when the AI fails, is not available or answers something else' do
+      results = { Crm::Ai::Result.failure(:timeout, usage: nil) => 'ai_error', Crm::Ai::Result.blocked(:over_budget, usage: nil) => 'ai_unavailable',
+                  Crm::Ai::Result.success(content: 'Claro!', usage: nil) => 'ai_error' }
+      ai_automation
+      results.each_with_index do |(result, code), index|
+        allow(client).to receive(:chat).and_return(result)
+        target = create(:instagram_comment, instagram_post: instagram_post, from_external_id: "person-#{index}")
+        answer(target)
+        expect(target.reload.automation_run).to have_attributes(status: 'failed', error_code: code)
+      end
+      expect(direct).not_to have_been_made
+    end
+
+    it 'does not ask the AI about a person it is blocked for' do
+      contact = create(:contact_inbox, inbox: inbox, source_id: 'person-1').contact
+      CrmContactAiBlock.block!(contact)
+      rule = ai_automation
+
+      answer
+
+      expect(rule.runs.sole.error_code).to eq('ai_contact_blocked')
+    end
+
+    it 'sends nothing when someone of the team answered while the AI was writing' do
+      allow(client).to receive(:chat) do
+        InstagramComment.find(comment.id).update!(answered_at: Time.current)
+        Crm::Ai::Result.success(content: { topic: 'other', reply: 'Oi!' }.to_json, usage: nil)
+      end
+      rule = ai_automation
+
+      answer
+
+      expect(rule.runs.sole.error_code).to eq('answered_by_team')
+      [direct, public_reply].each { |request| expect(request).not_to have_been_made }
+    end
+  end
 end

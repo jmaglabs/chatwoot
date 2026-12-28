@@ -348,6 +348,17 @@ describe('Meta CAPI settings page', () => {
       expect(shown(wrapper, 'meta-status')).toBe(true);
     });
 
+    it('asks for no token when the Instagram login already reads the ads', async () => {
+      const login = { inbox_id: 12, inbox_name: 'Loja', status: 'ok' };
+      MetaCapiAPI.getSettings.mockResolvedValue({
+        data: settingsData({ module_enabled: false, ads: { ...ads, login } }),
+      });
+      const wrapper = await mountPage();
+
+      expect(shown(wrapper, 'meta-token')).toBe(false);
+      expect(shown(wrapper, 'meta-ads-login')).toBe(true);
+    });
+
     it('shows only the token and the ad accounts with the Conversions API off', async () => {
       MetaCapiAPI.getSettings.mockResolvedValue({
         data: configured({

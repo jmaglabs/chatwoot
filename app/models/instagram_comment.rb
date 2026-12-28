@@ -3,6 +3,7 @@
 # Table name: instagram_comments
 #
 #  id                 :bigint           not null, primary key
+#  ad_title           :string
 #  answered_at        :datetime
 #  commented_at       :datetime         not null
 #  deleted_at         :datetime
@@ -17,6 +18,7 @@
 #  created_at         :datetime         not null
 #  updated_at         :datetime         not null
 #  account_id         :bigint           not null
+#  ad_external_id     :string
 #  conversation_id    :bigint
 #  external_id        :string           not null
 #  from_external_id   :string

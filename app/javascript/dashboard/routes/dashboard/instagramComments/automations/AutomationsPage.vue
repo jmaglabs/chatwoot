@@ -101,6 +101,10 @@ const trigger = ({ match_type: matchType, keywords }) =>
     : t('INSTAGRAM_COMMENTS.AUTOMATIONS.KEYWORDS_SUMMARY', {
         words: keywords.join(', '),
       });
+const AI_LABELS = {
+  suggest: () => t('INSTAGRAM_COMMENTS.AUTOMATIONS.AI.SUMMARY_SUGGEST'),
+  auto: () => t('INSTAGRAM_COMMENTS.AUTOMATIONS.AI.SUMMARY_AUTO'),
+};
 const linkTo = (name, { id }) => accountScopedRoute(name, { automationId: id });
 </script>
 
@@ -167,12 +171,24 @@ const linkTo = (name, { id }) => accountScopedRoute(name, { automationId: id });
             >
               <span>{{ automation.inbox_name }}</span>
               <span>{{ scope(automation) }}</span>
+              <span v-if="AI_LABELS[automation.ai_mode]">
+                {{ AI_LABELS[automation.ai_mode]() }}
+              </span>
               <span>
                 {{
                   t(
                     'INSTAGRAM_COMMENTS.AUTOMATIONS.DONE_COUNT',
                     { count: automation.done_count },
                     automation.done_count
+                  )
+                }}
+              </span>
+              <span v-if="automation.to_approve_count" class="text-n-amber-11">
+                {{
+                  t(
+                    'INSTAGRAM_COMMENTS.AUTOMATIONS.TO_APPROVE_COUNT',
+                    { count: automation.to_approve_count },
+                    automation.to_approve_count
                   )
                 }}
               </span>

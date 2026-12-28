@@ -10,6 +10,11 @@ class MetaCapi::TokenCheck
 
   Outcome = Struct.new(:status, :missing, :message, keyword_init: true)
 
+  # Permissions granted in an answer of GET /me/permissions.
+  def self.granted(body)
+    Array(body['data']).filter_map { |item| item['permission'] if item.is_a?(Hash) && item['status'] == 'granted' }
+  end
+
   def initialize(connection)
     @connection = connection
   end
@@ -18,7 +23,7 @@ class MetaCapi::TokenCheck
     return record(Outcome.new(status: 'missing', missing: [], message: nil)) unless @connection.token_configured?
 
     result = MetaCapi::Client.new(@connection.access_token).get('/me/permissions')
-    @connection.ads_permission = granted(result.body).include?(ADS_PERMISSION) ? 'ok' : 'missing' if result.ok
+    @connection.ads_permission = self.class.granted(result.body).include?(ADS_PERMISSION) ? 'ok' : 'missing' if result.ok
     record(outcome_for(result))
   end
 
@@ -28,14 +33,10 @@ class MetaCapi::TokenCheck
     return Outcome.new(status: 'invalid', missing: [], message: result.error_message) if result.token_refused?
     return Outcome.new(status: 'error', missing: [], message: result.error_message || "HTTP #{result.status}") unless result.ok
 
-    missing = REQUIRED_PERMISSIONS - granted(result.body)
+    missing = REQUIRED_PERMISSIONS - self.class.granted(result.body)
     return Outcome.new(status: 'ok', missing: [], message: nil) if missing.empty?
 
     Outcome.new(status: 'missing_permission', missing: missing, message: missing.join(', '))
-  end
-
-  def granted(body)
-    Array(body['data']).filter_map { |item| item['permission'] if item.is_a?(Hash) && item['status'] == 'granted' }
   end
 
   def record(outcome)

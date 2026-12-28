@@ -169,7 +169,14 @@ class Messages::Instagram::BaseMessageBuilder < Messages::Messenger::MessageBuil
 
     params[:content_attributes][:external_echo] = true if @outgoing_echo
     params[:content_attributes][:is_unsupported] = true if message_is_unsupported?
+    params[:content_attributes][:referral] = ad_referral if ad_referral
     params
+  end
+
+  def ad_referral
+    return if @outgoing_echo
+
+    @ad_referral ||= Messages::Messenger::AdReferral.new(click: message[:referral], conversation: conversation, platform: 'instagram').perform
   end
 
   def message_already_exists?

@@ -2,7 +2,7 @@
 # here), in any order: it is always one row, found by the id Instagram gave it.
 #
 # attributes: external_id, parent_external_id, from_external_id, username, text, commented_at, hidden, live, like_count,
-# user. What is nil is not known and keeps what is there.
+# user, ad_external_id, ad_title. What is nil is not known and keeps what is there.
 class Instagram::Comments::Recorder
   pattr_initialize [:post!]
 

@@ -66,12 +66,28 @@ RSpec.describe 'Instagram comment automations API', type: :request do
 
     call(:get)
     expect(payload.sole).to include('id' => automation.id, 'enabled' => true, 'done_count' => 1, 'failed_count' => 1)
-    expect(response.parsed_body['meta']).to eq('paused' => false)
+    expect(response.parsed_body['meta']).to eq('paused' => false, 'ai_ready' => false)
 
     call(:get, "/#{automation.id}/runs")
     expect(payload.first).to include('status' => 'failed', 'error' => I18n.t('instagram_comments.automations.failures.gone'), 'direct_sent' => false)
     expect(payload.last).to include('status' => 'done', 'error' => nil, 'direct_sent' => true, 'username' => 'maria')
     expect(payload.last['post']['id']).to eq(instagram_post.id)
+  end
+
+  it 'keeps how the AI answers, off until it is chosen, and counts the suggestions to approve' do
+    comment = create(:instagram_comment, instagram_post: instagram_post)
+    automation.runs.create!(account: account, instagram_comment: comment, person_external_id: 'person-1', ai_reply: 'Oi!', needs_approval: true)
+    expect(automation).to have_attributes(ai_mode: 'off', ai_human_topics: %w[complaint price offense])
+
+    call(:patch, "/#{automation.id}", ai_mode: 'suggest', ai_instructions: ' Seja breve ', ai_daily_limit: 20, ai_human_topics: %w[offense x])
+    expect(payload).to include('ai_mode' => 'suggest', 'ai_instructions' => 'Seja breve', 'ai_daily_limit' => 20, 'ai_human_topics' => ['offense'])
+    expect(response.parsed_body['meta']).to eq('ai_ready' => false)
+
+    call(:patch, "/#{automation.id}", ai_daily_limit: 0)
+    expect(response).to have_http_status(:unprocessable_entity)
+
+    call(:get)
+    expect(payload.sole).to include('to_approve_count' => 1, 'done_count' => 0)
   end
 
   it 'deletes it with its history, and keeps the comments' do
@@ -102,7 +118,9 @@ RSpec.describe 'Instagram comment automations API', type: :request do
 
   it 'explains every reason a comment is not answered' do
     reasons = Instagram::GraphClient::KINDS.values + %i[gone refused no_answer blank too_long not_repliable not_private_repliable blacklisted
-                                                        account_paused contact_blacklisted contact_opted_out automation_off answered_by_team]
+                                                        account_paused contact_blacklisted contact_opted_out automation_off answered_by_team
+                                                        ai_unavailable ai_error] +
+              InstagramCommentAutomationRun::TEAM_CODES
     %i[en pt_BR].each do |locale|
       expect(reasons).to all(satisfy { |reason| I18n.exists?("instagram_comments.automations.failures.#{reason}", locale) })
     end

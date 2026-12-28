@@ -15,7 +15,7 @@ internal:
       - PATCH /api/v1/accounts/:account_id/instagram_comment_automations/:id
       - DELETE /api/v1/accounts/:account_id/instagram_comment_automations/:id
       - GET /api/v1/accounts/:account_id/instagram_comment_automations/:id/runs
-  - reason: 'Comentários do Instagram: publicações da caixa, conversas de comentários de cada uma, resposta pública e privada, ocultar e apagar, usados só pela própria tela Comentários.'
+  - reason: 'Comentários do Instagram: publicações da caixa, conversas de comentários de cada uma, resposta pública e privada, sugestões da IA (publicar ou descartar), ocultar e apagar, usados só pela própria tela Comentários.'
     routes:
       - GET /api/v1/accounts/:account_id/instagram_posts
       - POST /api/v1/accounts/:account_id/instagram_posts/sync
@@ -24,6 +24,8 @@ internal:
       - DELETE /api/v1/accounts/:account_id/instagram_comments/:id
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/reply
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/private_reply
+      - POST /api/v1/accounts/:account_id/instagram_comments/:id/approve_suggestion
+      - POST /api/v1/accounts/:account_id/instagram_comments/:id/discard_suggestion
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/hide
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/unhide
   - reason: 'Revisão em lote das sugestões da Base de conhecimento: aprovar ou rejeitar várias de uma vez, usada só pela própria aba. A referência tem aprovar e recusar uma sugestão.'

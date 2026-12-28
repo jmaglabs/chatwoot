@@ -52,9 +52,7 @@ class Messages::AdDetails
 
   # 'instagram', 'facebook', 'google' ou nil quando o link não diz.
   def platform
-    return 'google' if @referral['platform'] == 'google'
-
-    CrmAd.platform_for(@referral['source_url']) || crm_ad&.platform.presence
+    @referral['platform'].presence_in(%w[google instagram facebook]) || CrmAd.platform_for(@referral['source_url']) || crm_ad&.platform.presence
   end
 
   # 'ad' ou 'post'. Sem o tipo, só anúncio traz o id do clique (ctwa_clid).

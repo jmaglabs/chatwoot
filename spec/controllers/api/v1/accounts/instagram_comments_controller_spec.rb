@@ -214,6 +214,65 @@ RSpec.describe 'Instagram comments API', type: :request do
     end
   end
 
+  describe 'reply suggested by the AI' do
+    let(:automation) { create(:instagram_comment_automation, inbox: inbox, ai_mode: 'suggest') }
+    let!(:run) do
+      automation.runs.create!(account: account, instagram_comment: comment, person_external_id: 'person-1',
+                              ai_reply: 'Temos sim!', needs_approval: true)
+    end
+    let(:path) { "instagram_comments/#{comment.id}" }
+
+    it 'goes with its comment, in a filter of its own' do
+      create(:instagram_comment, instagram_post: instagram_post)
+
+      call(:get, 'instagram_comments', inbox_id: inbox.id, filter: 'suggested')
+
+      expect(body['payload'].sole).to include('id' => comment.id, 'ai' => { 'suggestion' => 'Temos sim!', 'sending' => false,
+                                                                            'direct' => 'Oi, maria! Aqui está.' })
+    end
+
+    it 'publishes the text as the person left it, with the direct, only once' do
+      direct = stub_graph(:post, 'ig-1/messages', recipient_id: 'person-1', message_id: 'mid-1')
+      reply = stub_graph(:post, 'c1/replies', id: 'r1')
+
+      call(:post, "#{path}/approve_suggestion", text: 'Temos sim, maria!')
+      expect(response).to have_http_status(:ok)
+      expect(body).to include('awaiting_reply' => false, 'ai' => nil)
+      expect(body['replies'].sole).to include('text' => 'Temos sim, maria!', 'user_name' => agent.available_name)
+
+      call(:post, "#{path}/approve_suggestion", text: 'De novo')
+      expect(body['code']).to eq('not_pending')
+      expect(direct).to have_been_made.once
+      expect(reply).to have_been_made.once
+    end
+
+    it 'comes back when Instagram refuses, with the reason' do
+      stub_graph(:post, 'ig-1/messages', status: 400, error: { code: 100 })
+
+      call(:post, "#{path}/approve_suggestion", text: 'Temos sim, maria!')
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(body['error']).to eq(I18n.t('instagram_comments.automations.failures.refused'))
+      expect(run.reload).to have_attributes(status: 'to_approve', ai_reply: 'Temos sim, maria!', approved_by: nil)
+    end
+
+    it 'is discarded without sending anything, and the comment keeps waiting' do
+      call(:post, "#{path}/discard_suggestion")
+
+      expect(body).to include('awaiting_reply' => true, 'ai' => { 'note' => I18n.t('instagram_comments.automations.failures.ai_discarded') })
+      expect(run.reload.status).to eq('for_team')
+    end
+
+    it 'is not decided with an empty text nor by who is not in the inbox' do
+      call(:post, "#{path}/approve_suggestion", text: ' ')
+      expect(body['code']).to eq('blank')
+
+      call(:post, "#{path}/discard_suggestion", user: create(:user, account: account, role: :agent))
+      expect(response).to have_http_status(:not_found)
+      expect(run.reload.status).to eq('to_approve')
+    end
+  end
+
   describe 'hiding and deleting' do
     it 'hides and shows a comment' do
       stub_graph(:post, 'c1', success: true)

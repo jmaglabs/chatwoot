@@ -33,6 +33,16 @@ RSpec.describe Instagram::Comments::WebhookService do
     expect(comment.instagram_post).to have_attributes(external_id: 'm1', caption: 'Promo', thumbnail_url: 'https://cdn.test/1.jpg', comments_count: 1)
   end
 
+  it 'keeps the ad of a comment made on an ad' do
+    receive_webhook(value.deep_merge(media: { ad_id: 'ad-1', ad_title: 'Promoção de julho' }))
+    comment = inbox.instagram_comments.sole
+    expect(comment).to have_attributes(ad_external_id: 'ad-1', ad_title: 'Promoção de julho')
+    expect(InstagramCommentPresenter.new(comment).payload).to include(ad: { title: 'Promoção de julho' })
+
+    receive_webhook(value.merge(id: 'c2'))
+    expect(InstagramCommentPresenter.new(inbox.instagram_comments.find_by!(external_id: 'c2')).payload).to include(ad: nil)
+  end
+
   it 'keeps a comment told twice only once' do
     2.times { receive_webhook(value) }
 

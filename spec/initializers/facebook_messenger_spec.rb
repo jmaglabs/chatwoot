@@ -93,6 +93,16 @@ describe 'Facebook Messenger webhook', type: :request do
       expect(Facebook::Messenger.config.provider).to have_received(:app_secret_for).once
     end
 
+    it 'hands over the click of an ad that comes without a message' do
+      payload = JSON.parse(body)
+      payload['entry'][0]['messaging'][0].except!('message')['referral'] = { ad_id: '987', source: 'ADS', type: 'OPEN_THREAD' }
+
+      with_modified_env FB_APP_SECRET: app_secret do
+        expect { post_bot(payload.to_json, headers: { 'X-Hub-Signature' => signature_for(payload.to_json) }) }
+          .to have_enqueued_job(Webhooks::FacebookReferralJob).with(a_string_including('"ad_id":"987"'))
+      end
+    end
+
     it 'rejects the event when the signature is missing' do
       with_modified_env FB_APP_SECRET: app_secret do
         expect { post_bot(body) }.not_to have_enqueued_job(Webhooks::FacebookEventsJob)

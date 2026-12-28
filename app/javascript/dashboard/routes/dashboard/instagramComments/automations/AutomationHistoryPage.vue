@@ -16,6 +16,8 @@ const STATUS_CLASSES = {
   done: 'text-n-teal-11',
   failed: 'text-n-ruby-11',
   waiting: 'text-n-amber-11',
+  to_approve: 'text-n-amber-11',
+  for_team: 'text-n-slate-11',
 };
 
 const { t } = useI18n();
@@ -106,6 +108,16 @@ const statusLabel = status =>
               t('INSTAGRAM_COMMENTS.AUTOMATIONS.HISTORY.POST', {
                 caption:
                   run.post.caption || t('INSTAGRAM_COMMENTS.POSTS.NO_CAPTION'),
+              })
+            }}
+          </span>
+          <span
+            v-if="run.ai_reply"
+            class="text-sm break-words whitespace-pre-line text-n-slate-11"
+          >
+            {{
+              t('INSTAGRAM_COMMENTS.AUTOMATIONS.HISTORY.AI_REPLY', {
+                text: run.ai_reply,
               })
             }}
           </span>

@@ -28,11 +28,13 @@
       "LABEL": "Quais comentários mostrar",
       "ALL": "Todos",
       "AWAITING": "Sem resposta",
+      "SUGGESTED": "Sugestões da IA",
       "HIDDEN": "Ocultos"
     },
     "EMPTY": {
       "ALL": "Nenhum comentário ainda. Os novos aparecem aqui sozinhos.",
       "AWAITING": "Nenhum comentário esperando resposta.",
+      "SUGGESTED": "Nenhuma sugestão da IA esperando aprovação.",
       "HIDDEN": "Nenhum comentário oculto."
     },
     "COMMENT": {
@@ -44,8 +46,18 @@
       "AWAITING": "Sem resposta",
       "HIDDEN": "Oculto",
       "LIVE": "Ao vivo",
+      "AD": "Em um anúncio",
+      "AD_TITLE": "No anúncio: {title}",
       "PRIVATE_SENT": "Mensagem privada enviada",
       "OPEN_CONVERSATION": "Abrir conversa"
+    },
+    "AI": {
+      "SUGGESTION": "Resposta sugerida pela IA",
+      "WITH_DIRECT": "Vai junto no direct:",
+      "SENDING": "Aprovada. Ela sai assim que o Instagram e os limites de envio deixarem.",
+      "PUBLISH": "Publicar",
+      "DISCARD": "Descartar",
+      "DISCARDED": "Sugestão descartada. O comentário continua esperando resposta."
     },
     "ACTIONS": {
       "REPLY": "Responder",
@@ -104,6 +116,7 @@
       "CREATED": "Automação criada, ainda desligada. Ligue na lista quando quiser começar.",
       "SAVED": "Automação salva.",
       "DONE_COUNT": "{count} comentário respondido | {count} comentários respondidos",
+      "TO_APPROVE_COUNT": "{count} resposta para aprovar | {count} respostas para aprovar",
       "FAILED_COUNT": "{count} falha | {count} falhas",
       "KEYWORDS_SUMMARY": "Palavras: {words}",
       "DELETE": {
@@ -157,6 +170,27 @@
         "ADD_VERSION": "Adicionar outra versão",
         "REMOVE": "Tirar a versão {number}"
       },
+      "AI": {
+        "OFF": "Textos prontos",
+        "SUGGEST": "A IA sugere e alguém aprova",
+        "SUGGEST_HINT": "A sugestão aparece no comentário. Nada é enviado, nem o direct, até alguém publicar.",
+        "AUTO": "A IA responde sozinha",
+        "AUTO_HINT": "A resposta vai para a publicação sem ninguém ler antes.",
+        "SUMMARY_SUGGEST": "IA sugere, equipe aprova",
+        "SUMMARY_AUTO": "IA responde sozinha",
+        "NOT_READY": "A IA desta conta está desligada, sem chave ou passou do limite do mês. Até resolver isso em Configurações, os comentários ficam para a equipe.",
+        "INSTRUCTIONS": "O que a IA precisa saber",
+        "INSTRUCTIONS_PLACEHOLDER": "Ex.: Entregamos em todo o Brasil. Os tamanhos vão do P ao GG. Sempre convide a pessoa para o direct.",
+        "INSTRUCTIONS_HINT": "A IA só usa o que está aqui, na legenda da publicação e no conhecimento da conta. Quando não sabe, deixa o comentário para a equipe.",
+        "TOPICS": {
+          "LABEL": "O que a IA deixa para a equipe",
+          "COMPLAINT": "Reclamações e problemas com pedidos",
+          "PRICE": "Preço, desconto e pagamento",
+          "OFFENSE": "Ofensas e provocações"
+        },
+        "DAILY_LIMIT": "Limite de respostas da IA por dia",
+        "DAILY_LIMIT_HINT": "Passou disso, os comentários do dia ficam para a equipe."
+      },
       "LIMIT": {
         "LABEL": "Quantas vezes a mesma pessoa recebe?",
         "ONCE": "Uma vez só",
@@ -178,10 +212,13 @@
         "POST": "Publicação: {caption}",
         "DIRECT_SENT": "Mensagem no direct enviada",
         "PUBLIC_REPLIED": "Resposta pública publicada",
+        "AI_REPLY": "IA: {text}",
         "STATUS": {
           "DONE": "Respondido",
           "FAILED": "Falhou",
-          "WAITING": "Na fila"
+          "WAITING": "Na fila",
+          "TO_APPROVE": "Esperando aprovação",
+          "FOR_TEAM": "Ficou para a equipe"
         }
       }
     }

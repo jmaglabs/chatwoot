@@ -6,6 +6,7 @@ import { usePolicy } from 'dashboard/composables/usePolicy';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import LastActivity from 'dashboard/components-next/listing/LastActivity.vue';
+import AiSuggestion from './AiSuggestion.vue';
 import ReplyForm from './ReplyForm.vue';
 
 const props = defineProps({
@@ -98,6 +99,19 @@ const onSent = thread => {
       >
         {{ t('INSTAGRAM_COMMENTS.COMMENT.LIVE') }}
       </span>
+      <span
+        v-if="comment.ad"
+        class="px-1.5 py-0.5 min-w-0 break-words rounded-md bg-n-alpha-2 text-n-slate-11"
+        data-testid="comment-ad"
+      >
+        {{
+          comment.ad.title
+            ? t('INSTAGRAM_COMMENTS.COMMENT.AD_TITLE', {
+                title: comment.ad.title,
+              })
+            : t('INSTAGRAM_COMMENTS.COMMENT.AD')
+        }}
+      </span>
     </header>
     <p
       class="mb-0 text-sm break-words whitespace-pre-line"
@@ -124,6 +138,13 @@ const onSent = thread => {
         {{ t('INSTAGRAM_COMMENTS.COMMENT.OPEN_CONVERSATION') }}
       </RouterLink>
     </p>
+    <AiSuggestion
+      v-if="comment.ai"
+      :comment-id="comment.id"
+      :ai="comment.ai"
+      :can-decide="canAnswer"
+      @decided="emit('update', $event)"
+    />
     <div class="flex flex-wrap gap-1 -ms-2">
       <Button
         v-if="actions.reply"

@@ -129,6 +129,37 @@ RSpec.describe 'CRM Meta Conversions API settings', type: :request do
       expect(response).to have_http_status(:unprocessable_entity)
       expect(a_request(:any, /graph\.facebook\.com/)).not_to have_been_made
     end
+
+    context 'with an Instagram login and no pasted token' do
+      let!(:channel) { create(:channel_instagram, account: account, auth_type: 'unified_login', access_token: 'login_secret') }
+
+      def check(user: admin)
+        post "#{url}/check_token", headers: user.create_new_auth_token, as: :json
+      end
+
+      it 'says that the login reads the ads, without the token and without turning the Conversions API on' do
+        account.enable_features!('crm_ads')
+        stub_request(:get, permissions_url).with(headers: { 'Authorization' => 'Bearer login_secret' })
+                                           .to_return(body: { data: [{ permission: 'ads_read', status: 'granted' }] }.to_json)
+
+        check
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body['ads']['login']).to eq('inbox_id' => channel.inbox.id, 'inbox_name' => channel.inbox.name, 'status' => 'ok')
+        expect(response.parsed_body).to include('enabled' => false, 'ready' => false, 'token_configured' => false)
+        expect(response.body).not_to include('login_secret')
+      end
+
+      it 'is only for administrators and needs the Ads module' do
+        check(user: agent)
+        expect(response).to have_http_status(:unauthorized)
+
+        account.disable_features!('crm_ads')
+        check
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(a_request(:any, /graph\.facebook\.com/)).not_to have_been_made
+      end
+    end
   end
 
   describe 'POST test_event' do

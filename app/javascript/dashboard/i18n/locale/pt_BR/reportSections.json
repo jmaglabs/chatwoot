@@ -152,7 +152,7 @@
         "DEALS": "No funil",
         "WON": "Vendas",
         "NOTE": "O gasto e o retorno ficam na página Anúncios, quando há uma conta de anúncios ligada.",
-        "EMPTY": "Nenhum clique de anúncio ainda. A página Anúncios começa a encher sozinha quando alguém chega por um anúncio de clique para o WhatsApp.",
+        "EMPTY": "Nenhum clique de anúncio ainda. A página Anúncios começa a encher sozinha quando alguém chega por um anúncio que abre o WhatsApp, o direct do Instagram ou o Messenger.",
         "OPEN_ADS": "Abrir Anúncios",
         "SPEND": "Gasto",
         "REVENUE": "Valor vendido",

@@ -34,7 +34,12 @@ const automation = (attributes = {}) => ({
   direct_text: 'Oi, {usuario}!',
   direct_buttons: [{ title: 'Ver', url: 'https://loja.test' }],
   public_replies: ['Te chamei no direct!'],
+  ai_mode: 'off',
+  ai_instructions: null,
+  ai_daily_limit: 50,
+  ai_human_topics: ['complaint', 'price', 'offense'],
   done_count: 12,
+  to_approve_count: 0,
   failed_count: 1,
   ...attributes,
 });
@@ -116,9 +121,11 @@ describe('automations of Instagram comments', () => {
     );
     InstagramPostsAPI.sync.mockResolvedValue(answer([], { after: null }));
     InstagramCommentAutomationsAPI.get.mockResolvedValue(
-      answer([automation()], { paused: false })
+      answer([automation()], { paused: false, ai_ready: true })
     );
-    InstagramCommentAutomationsAPI.show.mockResolvedValue(answer(automation()));
+    InstagramCommentAutomationsAPI.show.mockResolvedValue(
+      answer(automation(), { ai_ready: false })
+    );
   });
   afterEach(() => wrapper.unmount());
 
@@ -136,6 +143,17 @@ describe('automations of Instagram comments', () => {
         'Desligada',
       ].forEach(part => expect(text).toContain(part));
       expect(wrapper.text()).not.toContain('pausados');
+    });
+
+    it('tells how the AI answers and what waits for approval', async () => {
+      InstagramCommentAutomationsAPI.get.mockResolvedValue(
+        answer([automation({ ai_mode: 'suggest', to_approve_count: 2 })], {})
+      );
+      await open(AUTOMATION_ROUTES.LIST);
+
+      const text = byTest('automation').text();
+      expect(text).toContain('IA sugere, equipe aprova');
+      expect(text).toContain('2 respostas para aprovar');
     });
 
     it('turns on, and stays off when it is refused', async () => {
@@ -234,6 +252,10 @@ describe('automations of Instagram comments', () => {
         direct_text: 'Aqui está',
         direct_buttons: [{ title: 'Ver', url: 'https://loja.test' }],
         public_replies: ['Te chamei!'],
+        ai_mode: 'off',
+        ai_instructions: '',
+        ai_daily_limit: 50,
+        ai_human_topics: ['complaint', 'price', 'offense'],
       });
       expect(router.currentRoute.value.name).toBe(AUTOMATION_ROUTES.LIST);
       expect(alert.mock.calls[0][0]).toContain('ainda desligada');
@@ -258,6 +280,32 @@ describe('automations of Instagram comments', () => {
       await wrapper.find('select').setValue(4);
       await flushPromises();
       expect(InstagramPostsAPI.get.mock.lastCall[0].inbox_id).toBe(4);
+    });
+
+    it('changes the ready texts for the AI, and warns when there is none', async () => {
+      InstagramCommentAutomationsAPI.update.mockResolvedValue({});
+      await open(AUTOMATION_ROUTES.EDIT, { automationId: 5 });
+      expect(byTest('public-reply').exists()).toBe(true);
+
+      await labelled('A IA sugere').find('input').setValue();
+      expect(byTest('public-reply').exists()).toBe(false);
+      expect(wrapper.text()).toContain('A IA desta conta está desligada');
+      await field('O que a IA precisa saber').setValue('Entregamos no Brasil.');
+      await field('Limite de respostas').setValue('20');
+      await labelled('Preço').find('input').setValue(false);
+      await submit();
+
+      expect(InstagramCommentAutomationsAPI.update).toHaveBeenCalledWith(
+        5,
+        expect.objectContaining({
+          ai_mode: 'suggest',
+          ai_instructions: 'Entregamos no Brasil.',
+          ai_human_topics: ['complaint', 'offense'],
+          public_replies: ['Te chamei no direct!'],
+        })
+      );
+      const [, saved] = InstagramCommentAutomationsAPI.update.mock.lastCall;
+      expect(Number(saved.ai_daily_limit)).toBe(20);
     });
 
     it('opens what was saved, with the older chosen posts, and shows why it was refused', async () => {
@@ -308,7 +356,15 @@ describe('automations of Instagram comments', () => {
       conversation_id: null,
     });
     InstagramCommentAutomationsAPI.runs
-      .mockResolvedValueOnce(answer([run(3), run(2)], { next_page: 2 }))
+      .mockResolvedValueOnce(
+        answer(
+          [
+            run(3, { status: 'for_team', error: 'A IA deixou para a equipe.' }),
+            run(2, { ai_reply: 'Temos sim!' }),
+          ],
+          { next_page: 2 }
+        )
+      )
       .mockResolvedValueOnce(answer([run(2), failed], { next_page: null }));
     await open(AUTOMATION_ROUTES.HISTORY, { automationId: 5 });
 
@@ -324,6 +380,8 @@ describe('automations of Instagram comments', () => {
     expect(rows).toHaveLength(3);
     expect(rows[2]).toContain('Falhou');
     expect(rows[2]).toContain('O comentário foi apagado.');
+    expect(rows[0]).toContain('Ficou para a equipe');
+    expect(rows[1]).toContain('IA: Temos sim!');
     expect(rows[2]).not.toContain('Mensagem no direct enviada');
     expect(byTest('more-runs').exists()).toBe(false);
   });
