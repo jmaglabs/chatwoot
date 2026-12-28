@@ -30,6 +30,19 @@ RSpec.describe ConversationParticipant do
     end
   end
 
+  it 'is destroyed after its conversation, when an agent has a role, with nobody to tell' do
+    conversation = create(:conversation)
+    user = create(:user, account: conversation.account, role: :agent)
+    create(:inbox_member, inbox: conversation.inbox, user: user)
+    user.account_users.first.update!(custom_role: create(:custom_role, account: conversation.account))
+    participant = create(:conversation_participant, conversation: conversation, user: user)
+
+    perform_enqueued_jobs(only: ActiveRecord::DestroyAssociationAsyncJob) { conversation.destroy! }
+
+    expect(described_class.exists?(participant.id)).to be(false)
+    expect(ActionCableBroadcastJob).not_to have_been_enqueued.with(anything, Conversations::Audience::REVOKED_EVENT, anything)
+  end
+
   describe 'filtered unread count invalidation' do
     let(:account) { create(:account) }
     let(:conversation) { create(:conversation, account: account) }
