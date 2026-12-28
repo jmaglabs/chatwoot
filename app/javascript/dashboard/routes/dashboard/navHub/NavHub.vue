@@ -13,6 +13,7 @@ import Icon from 'next/icon/Icon.vue';
 import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
 import { hubSections, isNavHub } from 'dashboard/helper/navigationHubs';
 import { useTwilioDialer } from 'dashboard/composables/useTwilioDialer';
+import { useInstagramCommentsAccess } from 'dashboard/composables/useInstagramCommentsAccess';
 
 const route = useRoute();
 const router = useRouter();
@@ -21,6 +22,7 @@ const { shouldShow } = usePolicy();
 const { accountScopedRoute } = useAccount();
 const currentRole = useMapGetter('getCurrentRole');
 const { canOpenDialer, openDialer } = useTwilioDialer();
+const { canOpenInstagramComments } = useInstagramCommentsAccess();
 
 const hub = computed(() =>
   isNavHub(route.params.hub) ? route.params.hub : 'crm'
@@ -78,6 +80,8 @@ const canOpen = item => {
     return false;
   }
   if (item.opensDialer && !canOpenDialer.value) return false;
+  if (item.needsInstagramComments && !canOpenInstagramComments.value)
+    return false;
   if (!router.hasRoute(item.route)) return false;
   const { meta = {} } = router.resolve(targetOf(item));
   return shouldShow(

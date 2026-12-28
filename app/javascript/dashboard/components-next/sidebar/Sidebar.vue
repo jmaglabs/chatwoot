@@ -23,6 +23,7 @@ import { debounce } from '@chatwoot/utils';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { useTwilioDialer } from 'dashboard/composables/useTwilioDialer';
+import { useInstagramCommentsAccess } from 'dashboard/composables/useInstagramCommentsAccess';
 import {
   WEBMAIL_ROUTES,
   WEBMAIL_ROUTE_NAMES,
@@ -78,6 +79,7 @@ import {
   livesInConversations,
 } from 'dashboard/routes/dashboard/conversation/helpers/channelHome';
 import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.routes';
+import { INSTAGRAM_COMMENTS_ROUTE } from 'dashboard/routes/dashboard/instagramComments/instagramComments.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
 import {
   NAV_HUB_ITEMS,
@@ -378,6 +380,7 @@ const emailInboxes = computed(() =>
 const hasEmailInboxes = computed(() => emailInboxes.value.length > 0);
 
 const { canOpenDialer, openDialer } = useTwilioDialer();
+const { canOpenInstagramComments } = useInstagramCommentsAccess();
 
 // The Webmail badge counts unread emails of the accounts the user can open.
 const fetchWebmailAccounts = ([currentAccountId, hasEmail]) => {
@@ -668,6 +671,15 @@ const sectionEntries = computed(() => ({
         icon: 'i-lucide-phone-call',
         to: accountScopedRoute(CALL_LOG_ROUTE),
         activeOn: [CALL_LOG_ROUTE, CALL_CONVERSATION_ROUTE],
+      },
+    ]),
+    ...onlyIf(canOpenInstagramComments.value, [
+      {
+        name: 'Instagram Comments',
+        label: t('INSTAGRAM_COMMENTS.SIDEBAR'),
+        icon: 'i-lucide-message-circle-heart',
+        to: accountScopedRoute(INSTAGRAM_COMMENTS_ROUTE),
+        activeOn: [INSTAGRAM_COMMENTS_ROUTE],
       },
     ]),
     {

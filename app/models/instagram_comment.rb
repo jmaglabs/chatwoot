@@ -1,0 +1,139 @@
+# == Schema Information
+#
+# Table name: instagram_comments
+#
+#  id                 :bigint           not null, primary key
+#  answered_at        :datetime
+#  commented_at       :datetime         not null
+#  deleted_at         :datetime
+#  from_me            :boolean          default(FALSE), not null
+#  hidden             :boolean          default(FALSE), not null
+#  last_activity_at   :datetime         not null
+#  like_count         :integer          default(0), not null
+#  live               :boolean          default(FALSE), not null
+#  private_replied_at :datetime
+#  text               :text
+#  username           :string
+#  created_at         :datetime         not null
+#  updated_at         :datetime         not null
+#  account_id         :bigint           not null
+#  conversation_id    :bigint
+#  external_id        :string           not null
+#  from_external_id   :string
+#  inbox_id           :bigint           not null
+#  instagram_post_id  :bigint           not null
+#  parent_external_id :string
+#  user_id            :bigint
+#
+# Indexes
+#
+#  index_instagram_comments_awaiting_reply                      (inbox_id,instagram_post_id) WHERE ((NOT from_me) AND (answered_at IS NULL))
+#  index_instagram_comments_on_account_id                       (account_id)
+#  index_instagram_comments_on_conversation_id                  (conversation_id)
+#  index_instagram_comments_on_inbox_id_and_external_id         (inbox_id,external_id) UNIQUE
+#  index_instagram_comments_on_inbox_id_and_parent_external_id  (inbox_id,parent_external_id)
+#  index_instagram_comments_on_instagram_post_id                (instagram_post_id)
+#  index_instagram_comments_on_threads                          (inbox_id,last_activity_at) WHERE (parent_external_id IS NULL)
+#  index_instagram_comments_on_user_id                          (user_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id) ON DELETE => cascade
+#  fk_rails_...  (conversation_id => conversations.id) ON DELETE => nullify
+#  fk_rails_...  (inbox_id => inboxes.id) ON DELETE => cascade
+#  fk_rails_...  (instagram_post_id => instagram_posts.id) ON DELETE => cascade
+#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
+#
+
+# A comment on a post of an Instagram inbox, or a reply to one. Instagram keeps a single level of replies: a thread is
+# the comment made on the post (parent_external_id nil) and everything that replies to it.
+class InstagramComment < ApplicationRecord
+  CABLE_EVENT = 'instagram_comments.updated'.freeze
+  PRIVATE_REPLY_WINDOW = 7.days
+  # Takes the place of the id of who wrote it (Lgpd::ContactAnonymizer).
+  ANONYMIZED_PREFIX = 'lgpd-'.freeze
+
+  belongs_to :account
+  belongs_to :inbox
+  belongs_to :instagram_post
+  # Who wrote it, when it was written from here.
+  belongs_to :user, optional: true
+  # The conversation of its private reply.
+  belongs_to :conversation, optional: true
+
+  validates :external_id, presence: true, uniqueness: { scope: :inbox_id }
+
+  before_validation -> { self.last_activity_at ||= commented_at }
+
+  scope :kept, -> { where(deleted_at: nil) }
+  scope :top_level, -> { where(parent_external_id: nil) }
+  scope :in_thread, ->(root_id) { where(external_id: root_id).or(where(parent_external_id: root_id)) }
+  scope :awaiting_reply, -> { kept.where(from_me: false, hidden: false, answered_at: nil) }
+
+  # The threads with at least one comment of the given relation.
+  def self.threads_with(comments)
+    parents = comments.where.not(parent_external_id: nil).select(:parent_external_id)
+    top_level.where(id: comments.select(:id)).or(top_level.where(external_id: parents))
+  end
+
+  # What the person wrote: known by the id in the direct, by the name of the profile or by the private reply they got.
+  def self.of_contact(contact)
+    linked_to(contact).or(where(account_id: contact.account_id, from_me: false, username: usernames_of(contact)))
+  end
+
+  def self.linked_to(contact)
+    comments = where(account_id: contact.account_id, from_me: false)
+    comments.where(from_external_id: contact.contact_inboxes.select(:source_id))
+            .or(comments.where(conversation_id: contact.conversations.select(:id)))
+  end
+  private_class_method :linked_to
+
+  # The name in the profile, which may be missing, and the ones the person had when they commented.
+  def self.usernames_of(contact)
+    attributes = contact.additional_attributes.to_h
+    # The contacts API takes any shape here.
+    profiles = attributes['social_profiles']
+    [attributes['social_instagram_user_name'], (profiles['instagram'] if profiles.is_a?(Hash)), *linked_to(contact).distinct.pluck(:username)]
+      .compact_blank.map { |username| username.to_s.delete_prefix('@').downcase }.uniq
+  end
+
+  # Tells the page to read again; the comments themselves go only through the API, which checks who may see them.
+  def self.broadcast(inbox, post_id)
+    tokens = (inbox.members.pluck(:pubsub_token) + inbox.account.administrators.pluck(:pubsub_token)).compact.uniq
+    return if tokens.empty?
+
+    ActionCableBroadcastJob.perform_later(tokens, CABLE_EVENT, { account_id: inbox.account_id, inbox_id: inbox.id, post_id: post_id })
+  end
+
+  def thread_external_id
+    parent_external_id || external_id
+  end
+
+  def anonymized?
+    from_external_id.to_s.start_with?(ANONYMIZED_PREFIX)
+  end
+
+  # What the team can still do with it.
+  def possible_actions
+    { reply: repliable?, private_reply: private_repliable?, hide: hideable?, delete: deleted_at.nil? && !live }
+  end
+
+  def awaiting_reply?
+    !from_me && !hidden && answered_at.nil? && deleted_at.nil?
+  end
+
+  # Instagram takes no public reply to a comment of a live or to a hidden one.
+  def repliable?
+    deleted_at.nil? && !live && !hidden
+  end
+
+  # One private reply per comment, up to 7 days after it.
+  def private_repliable?
+    deleted_at.nil? && !from_me && !anonymized? && private_replied_at.nil? && commented_at > PRIVATE_REPLY_WINDOW.ago
+  end
+
+  # Instagram always shows the comments of the account itself.
+  def hideable?
+    deleted_at.nil? && !live && !from_me
+  end
+end

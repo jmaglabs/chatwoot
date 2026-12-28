@@ -35,7 +35,7 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
     @account = contact.account
     @counts = Hash.new(0)
     known = known_values
-    @masker = Lgpd::TextMasker.new(**known, locale: locale)
+    @masker = Lgpd::TextMasker.new(**known, identifiers: known[:identifiers] + instagram_names, locale: locale)
     @search_terms = search_terms(known)
   end
 
@@ -65,11 +65,16 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
     source_ids = @contact.contact_inboxes.pluck(:source_id)
     { names: names, emails: [@contact.email, *source_ids.grep(Lgpd::TextMasker::EMAIL)],
       phones: [@contact.phone_number, *source_ids.select { |id| id.to_s.gsub(/\D/, '').length.between?(8, 15) && id.to_s !~ /[a-z]{3}/i }],
-      identifiers: [@contact.identifier] }
+      identifiers: [@contact.identifier, *InstagramComment.of_contact(@contact).distinct.pluck(:from_external_id)] }
+  end
+
+  # The masker leaves short values alone; with the @ they cannot be another word.
+  def instagram_names
+    InstagramComment.usernames_of(@contact).map { |name| name.length < 4 ? "@#{name}" : name }
   end
 
   # Exact values of the person to find the log rows: phone (with and without
-  # +), e-mail, channel IDs and identifier. Names are left out: too common.
+  # +), e-mail, channel IDs and identifier. Names and Instagram profiles are left out: too common.
   def search_terms(known)
     phones = known[:phones].compact_blank.flat_map { |phone| [phone.to_s, phone.to_s.delete('+')] }
     (phones + known[:emails] + known[:identifiers] + @contact.contact_inboxes.pluck(:source_id))
@@ -184,8 +189,17 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
     mask_rows(in_conversations(ConversationReminder), %w[note], 'other_records')
     anonymize_cases
     anonymize_crm_records
+    anonymize_instagram_comments
     @counts['ai_memories'] += owned(CrmContactMemory).delete_all
     anonymize_technical_records
+  end
+
+  # The answers in the same threads may name the person too.
+  def anonymize_instagram_comments
+    comments = InstagramComment.of_contact(@contact)
+    threads = comments.pluck(:parent_external_id, :external_id).map { |parent_id, id| parent_id || id }
+    mask_rows(InstagramComment.where(account_id: @account.id).in_thread(threads), %w[text])
+    @counts['other_records'] += comments.update_all(username: nil, from_external_id: "#{InstagramComment::ANONYMIZED_PREFIX}#{SecureRandom.hex(16)}")
   end
 
   def anonymize_crm_records

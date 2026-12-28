@@ -1,0 +1,320 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createRouter, createMemoryHistory } from 'vue-router';
+import { createStore } from 'vuex';
+import { withFullI18n } from 'test-i18n';
+import InstagramCommentsAPI from 'dashboard/api/instagramComments';
+import InstagramPostsAPI from 'dashboard/api/instagramPosts';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { emitter } from 'shared/helpers/mitt';
+import InstagramCommentsPage from '../InstagramCommentsPage.vue';
+
+withFullI18n('pt_BR');
+HTMLDialogElement.prototype.showModal = function showModal() {
+  this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close = function close() {
+  this.removeAttribute('open');
+};
+vi.mock('dashboard/composables/usePolicy');
+
+const alert = vi.hoisted(() => vi.fn());
+vi.mock('dashboard/composables', async importOriginal => ({
+  ...(await importOriginal()),
+  useAlert: alert,
+}));
+
+// Fictitious people only.
+const post = (id, attributes = {}) => ({
+  id,
+  inbox_id: 3,
+  caption: `Publicação ${id}`,
+  permalink: `https://www.instagram.com/p/${id}/`,
+  thumbnail_url: null,
+  posted_at: 1766000000 + id,
+  comments_count: 2,
+  awaiting_count: 0,
+  ...attributes,
+});
+const comment = (id, attributes = {}) => ({
+  id,
+  username: `pessoa_${id}`,
+  text: `Comentário ${id}`,
+  from_me: false,
+  live: false,
+  hidden: false,
+  like_count: 0,
+  commented_at: 1766000000,
+  awaiting_reply: true,
+  can: { reply: true, private_reply: true, hide: true, delete: true },
+  user_name: null,
+  private_replied_at: null,
+  conversation_id: null,
+  ...attributes,
+});
+const thread = (id, attributes = {}) => ({
+  ...comment(id),
+  post: post(1),
+  replies: [],
+  ...attributes,
+});
+
+const answerPosts = (payload, inboxes = [{ id: 3, name: 'Loja' }]) =>
+  InstagramPostsAPI.get.mockResolvedValue({
+    data: {
+      payload,
+      meta: { inbox_id: inboxes[0]?.id ?? null, awaiting_count: 1, inboxes },
+    },
+  });
+const answerComments = (payload, nextPage = null) =>
+  InstagramCommentsAPI.get.mockResolvedValue({
+    data: { payload, meta: { next_page: nextPage } },
+  });
+
+let wrapper;
+const mountPage = async (query = {}, { allowed = true, admin = true } = {}) => {
+  usePolicy.mockReturnValue({
+    can: () => allowed,
+    checkPermissions: () => admin,
+  });
+  const path = '/app/accounts/:accountId/instagram/comments';
+  const page = { template: '<div />' };
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path, name: 'instagram_comments', component: page },
+      {
+        path: '/app/accounts/:accountId/conversations/:conversation_id',
+        name: 'inbox_conversation',
+        component: page,
+      },
+    ],
+  });
+  await router.push({
+    name: 'instagram_comments',
+    params: { accountId: 1 },
+    query,
+  });
+  const store = createStore({
+    getters: { getCurrentAccountId: () => 1, getUISettings: () => ({}) },
+  });
+  wrapper = mount(InstagramCommentsPage, {
+    global: {
+      plugins: [router, store],
+      stubs: { TeleportWithDirection: { template: '<div><slot /></div>' } },
+    },
+    attachTo: document.body,
+  });
+  await flushPromises();
+  return { wrapper, router };
+};
+const byTest = name => wrapper.find(`[data-testid="${name}"]`);
+const allByTest = name => wrapper.findAll(`[data-testid="${name}"]`);
+const openDialog = () => wrapper.find('dialog[open]');
+
+describe('InstagramCommentsPage', () => {
+  beforeEach(() => {
+    alert.mockReset();
+    ['get', 'reply', 'privateReply', 'hide', 'unhide', 'delete'].forEach(name =>
+      vi.spyOn(InstagramCommentsAPI, name).mockReset()
+    );
+    ['get', 'sync', 'syncComments'].forEach(name =>
+      vi.spyOn(InstagramPostsAPI, name).mockReset()
+    );
+    answerPosts([post(1), post(2, { awaiting_count: 3 })]);
+    answerComments([thread(10)]);
+    InstagramPostsAPI.sync.mockResolvedValue({
+      data: { payload: [post(3)], meta: { after: null } },
+    });
+    InstagramPostsAPI.syncComments.mockResolvedValue({
+      data: { meta: { after: null } },
+    });
+  });
+  afterEach(() => {
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
+
+  it('shows the kept posts with the ones read from Instagram, newest first', async () => {
+    await mountPage();
+    const posts = allByTest('instagram-post').map(item => item.text());
+    expect(posts).toHaveLength(3);
+    expect(posts[0]).toContain('Publicação 3');
+    expect(posts[1]).toContain('3 sem resposta');
+    // Every post: only what Chatwoot keeps.
+    expect(InstagramPostsAPI.syncComments).not.toHaveBeenCalled();
+    expect(byTest('comment-thread').text()).toContain('Comentário 10');
+  });
+
+  it('opens the comments of a post and reads them from Instagram', async () => {
+    const { router } = await mountPage();
+    await allByTest('instagram-post')[1].trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.query.post).toBe('2');
+    expect(InstagramCommentsAPI.get).toHaveBeenLastCalledWith(
+      expect.objectContaining({ inbox_id: 3, post_id: 2, page: 1 })
+    );
+    expect(InstagramPostsAPI.syncComments).toHaveBeenCalledWith(
+      2,
+      expect.anything()
+    );
+    await byTest('instagram-back').trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.query.post).toBeUndefined();
+  });
+
+  it('keeps what is saved on the screen when Instagram does not answer', async () => {
+    InstagramPostsAPI.syncComments.mockRejectedValue({
+      response: { data: { error: 'O Instagram desconectou esta caixa.' } },
+    });
+    await mountPage({ post: '1' });
+    expect(wrapper.text()).toContain('O Instagram desconectou esta caixa.');
+    expect(byTest('comment-thread').exists()).toBe(true);
+  });
+
+  it('says when there is no inbox that reads comments', async () => {
+    answerPosts([], []);
+    await mountPage();
+    expect(wrapper.text()).toContain('Nenhuma caixa do Instagram');
+    expect(InstagramPostsAPI.sync).not.toHaveBeenCalled();
+    expect(InstagramCommentsAPI.get).not.toHaveBeenCalled();
+  });
+
+  it('answers in public and shows the answer in the thread', async () => {
+    InstagramCommentsAPI.reply.mockResolvedValue({
+      data: thread(10, {
+        awaiting_reply: false,
+        replies: [comment(11, { from_me: true, text: 'Oi! Tudo bem?' })],
+      }),
+    });
+    await mountPage({ post: '1' });
+    await byTest('comment-reply').trigger('click');
+    expect(byTest('instagram-send').attributes('disabled')).toBeDefined();
+    await wrapper.find('textarea').setValue('Oi! Tudo bem?');
+    await wrapper.find('article form').trigger('submit');
+    await flushPromises();
+    expect(InstagramCommentsAPI.reply).toHaveBeenCalledWith(
+      10,
+      'Oi! Tudo bem?'
+    );
+    expect(wrapper.find('textarea').exists()).toBe(false);
+    expect(byTest('comment-thread').text()).toContain('Seu perfil');
+  });
+
+  it('keeps the text and shows the reason when an answer is refused', async () => {
+    InstagramCommentsAPI.privateReply.mockRejectedValue({
+      response: {
+        data: { error: 'Já existe uma conversa.', conversation_id: 77 },
+      },
+    });
+    await mountPage({ post: '1' });
+    await byTest('comment-private-reply').trigger('click');
+    await wrapper.find('textarea').setValue('Oi!');
+    await wrapper.find('article form').trigger('submit');
+    await flushPromises();
+    const error = wrapper.find('[role="alert"]');
+    expect(error.text()).toContain('Já existe uma conversa.');
+    expect(error.find('a').attributes('href')).toContain('/conversations/77');
+    expect(wrapper.find('textarea').element.value).toBe('Oi!');
+  });
+
+  it('mentions the person when answering a reply', async () => {
+    answerComments([thread(10, { replies: [comment(12)] })]);
+    await mountPage({ post: '1' });
+    await allByTest('comment-reply')[1].trigger('click');
+    expect(wrapper.find('textarea').element.value).toBe('@pessoa_12 ');
+  });
+
+  it.each([
+    ['comment-hide', 'hide', { data: thread(10, { hidden: true }) }],
+    ['comment-delete', 'delete', { data: '' }],
+  ])('asks before %s', async (button, method, response) => {
+    InstagramCommentsAPI[method].mockResolvedValue(response);
+    await mountPage({ post: '1' });
+    await byTest(button).trigger('click');
+    expect(InstagramCommentsAPI[method]).not.toHaveBeenCalled();
+    await openDialog().find('form').trigger('submit');
+    await flushPromises();
+    expect(InstagramCommentsAPI[method]).toHaveBeenCalledWith(10);
+    expect(openDialog().exists()).toBe(false);
+  });
+
+  it('offers only what the person and Instagram allow', async () => {
+    await mountPage({ post: '1' }, { admin: false });
+    expect(byTest('comment-hide').exists()).toBe(true);
+    expect(byTest('comment-delete').exists()).toBe(false);
+    wrapper.unmount();
+
+    await mountPage({ post: '1' }, { allowed: false, admin: false });
+    ['reply', 'private-reply', 'hide', 'delete'].forEach(name =>
+      expect(byTest(`comment-${name}`).exists()).toBe(false)
+    );
+    wrapper.unmount();
+
+    answerComments([
+      thread(10, {
+        can: { reply: false, private_reply: false, hide: false, delete: false },
+      }),
+    ]);
+    await mountPage({ post: '1' });
+    expect(allByTest('comment-reply')).toHaveLength(0);
+  });
+
+  it('filters, and loads the next page together with the open ones', async () => {
+    await mountPage({ post: 'all' });
+    await wrapper
+      .findAll('[data-testid="instagram-filters"] button')[1]
+      .trigger('click');
+    await flushPromises();
+    expect(InstagramCommentsAPI.get).toHaveBeenLastCalledWith(
+      expect.objectContaining({ filter: 'awaiting', post_id: undefined })
+    );
+
+    InstagramCommentsAPI.get.mockImplementation(async ({ page }) => ({
+      data: {
+        payload: [thread(page)],
+        meta: { next_page: page < 3 ? page + 1 : null },
+      },
+    }));
+    await wrapper
+      .findAll('[data-testid="instagram-filters"] button')[0]
+      .trigger('click');
+    await flushPromises();
+    expect(allByTest('comment-thread')).toHaveLength(1);
+    await byTest('instagram-more-comments').trigger('click');
+    await flushPromises();
+    expect(allByTest('comment-thread')).toHaveLength(2);
+  });
+
+  it('brings older comments from Instagram when the kept ones end', async () => {
+    InstagramPostsAPI.syncComments.mockResolvedValueOnce({
+      data: { meta: { after: 'cursor-2' } },
+    });
+    await mountPage({ post: '1' });
+    await byTest('instagram-more-comments').trigger('click');
+    await flushPromises();
+    expect(InstagramPostsAPI.syncComments).toHaveBeenLastCalledWith(
+      1,
+      expect.objectContaining({ after: 'cursor-2' })
+    );
+    expect(byTest('instagram-more-comments').exists()).toBe(false);
+  });
+
+  it('reads again when a comment of the open post comes, and only then', async () => {
+    await mountPage({ post: '1' });
+    vi.useFakeTimers();
+    InstagramCommentsAPI.get.mockClear();
+    const tell = data =>
+      emitter.emit(BUS_EVENTS.INSTAGRAM_COMMENTS_UPDATED, data);
+    tell({ inbox_id: 3, post_id: 2 });
+    tell({ inbox_id: 9, post_id: 1 });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(InstagramCommentsAPI.get).not.toHaveBeenCalled();
+    answerComments([thread(20), thread(10)]);
+    tell({ inbox_id: 3, post_id: 1 });
+    tell({ inbox_id: 3, post_id: 1 });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(InstagramCommentsAPI.get).toHaveBeenCalledTimes(1);
+    expect(allByTest('comment-thread')).toHaveLength(2);
+  });
+});

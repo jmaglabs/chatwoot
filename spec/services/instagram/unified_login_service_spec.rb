@@ -51,16 +51,28 @@ RSpec.describe Instagram::UnifiedLoginService do
 
   it 'subscribes the Instagram account to messaging events' do
     request = stub_request(:post, "#{base_url}/ig1/subscribed_apps")
-              .with(headers: headers, query: { subscribed_fields: 'messages,message_reactions,messaging_seen' })
+              .with(headers: headers, query: { subscribed_fields: 'messages,message_reactions,messaging_seen,comments,live_comments' })
               .to_return(body: { success: true }.to_json)
 
     expect(service.subscribe('ig1')).to eq('success' => true)
     expect(request).to have_been_requested.once
   end
 
-  it 'surfaces a subscription failure' do
+  it 'keeps receiving messages when the login has no permission for comments' do
     stub_request(:post, "#{base_url}/ig1/subscribed_apps")
-      .with(headers: headers, query: { subscribed_fields: 'messages,message_reactions,messaging_seen' })
+      .with(headers: headers, query: { subscribed_fields: 'messages,message_reactions,messaging_seen,comments,live_comments' })
+      .to_return(status: 403, body: { error: { message: 'Missing comments permission' } }.to_json)
+    messages_only = stub_request(:post, "#{base_url}/ig1/subscribed_apps")
+                    .with(headers: headers, query: { subscribed_fields: 'messages,message_reactions,messaging_seen' })
+                    .to_return(body: { success: true }.to_json)
+
+    expect(service.subscribe('ig1')).to eq('success' => true)
+    expect(messages_only).to have_been_requested.once
+  end
+
+  it 'surfaces a subscription failure' do
+    stub_request(:post, %r{\A#{base_url}/ig1/subscribed_apps})
+      .with(headers: headers)
       .to_return(status: 403, body: { error: { message: 'Missing messaging permission' } }.to_json)
 
     expect { service.subscribe('ig1') }.to raise_error(described_class::Error, 'Missing messaging permission')
@@ -68,7 +80,7 @@ RSpec.describe Instagram::UnifiedLoginService do
 
   it 'rejects an unsuccessful subscription even when Meta returns HTTP 200' do
     stub_request(:post, "#{base_url}/ig1/subscribed_apps")
-      .with(headers: headers, query: { subscribed_fields: 'messages,message_reactions,messaging_seen' })
+      .with(headers: headers, query: { subscribed_fields: 'messages,message_reactions,messaging_seen,comments,live_comments' })
       .to_return(body: { success: false }.to_json)
 
     expect { service.subscribe('ig1') }.to raise_error(described_class::Error, I18n.t('instagram.subscription_failed'))

@@ -1,0 +1,88 @@
+{
+  "INSTAGRAM_COMMENTS": {
+    "SIDEBAR": "Comentários do Instagram",
+    "TITLE": "Comentários do Instagram",
+    "REFRESH": "Atualizar",
+    "INBOX": "Caixa do Instagram",
+    "LOAD_MORE": "Carregar mais",
+    "LOAD_ERROR": "Não deu para carregar os comentários. Tente de novo.",
+    "SYNC_ERROR": "Mostrando o que já estava salvo no Chatwoot. {error}",
+    "SYNC_ERROR_UNKNOWN": "O Instagram não respondeu.",
+    "SYNCING": "Buscando no Instagram…",
+    "NO_INBOX": {
+      "TITLE": "Nenhuma caixa do Instagram com comentários",
+      "HINT": "Para ver os comentários aqui, a caixa do Instagram precisa ser conectada junto com a Página do Facebook."
+    },
+    "POSTS": {
+      "TITLE": "Publicações",
+      "ALL": "Todas as publicações",
+      "ALL_HINT": "Os comentários mais recentes",
+      "EMPTY": "Nenhuma publicação encontrada nesta conta do Instagram.",
+      "NO_CAPTION": "Publicação sem legenda",
+      "COMMENTS": "{count} comentário | {count} comentários",
+      "AWAITING": "{count} sem resposta",
+      "BACK": "Voltar para as publicações",
+      "OPEN": "Ver no Instagram"
+    },
+    "FILTERS": {
+      "LABEL": "Quais comentários mostrar",
+      "ALL": "Todos",
+      "AWAITING": "Sem resposta",
+      "HIDDEN": "Ocultos"
+    },
+    "EMPTY": {
+      "ALL": "Nenhum comentário ainda. Os novos aparecem aqui sozinhos.",
+      "AWAITING": "Nenhum comentário esperando resposta.",
+      "HIDDEN": "Nenhum comentário oculto."
+    },
+    "COMMENT": {
+      "UNKNOWN": "Pessoa do Instagram",
+      "ME": "Seu perfil",
+      "BY": "por {name}",
+      "NO_TEXT": "Comentário sem texto",
+      "LIKES": "{count} curtida | {count} curtidas",
+      "AWAITING": "Sem resposta",
+      "HIDDEN": "Oculto",
+      "LIVE": "Ao vivo",
+      "PRIVATE_SENT": "Mensagem privada enviada",
+      "OPEN_CONVERSATION": "Abrir conversa"
+    },
+    "ACTIONS": {
+      "REPLY": "Responder",
+      "PRIVATE_REPLY": "Mensagem privada",
+      "HIDE": "Ocultar",
+      "UNHIDE": "Mostrar de novo",
+      "DELETE": "Apagar",
+      "CANCEL": "Cancelar",
+      "ERROR": "Não deu certo. Tente de novo."
+    },
+    "REPLY": {
+      "LABEL": "Resposta pública",
+      "PLACEHOLDER": "Escreva a resposta que todos vão ver na publicação",
+      "SEND": "Responder em público",
+      "SUCCESS": "Resposta publicada no Instagram."
+    },
+    "PRIVATE_REPLY": {
+      "LABEL": "Mensagem privada",
+      "PLACEHOLDER": "Escreva a mensagem que vai para o direct",
+      "HINT": "O Instagram aceita só uma por comentário. Depois dela, a conversa continua quando a pessoa responder.",
+      "SEND": "Enviar no direct",
+      "SUCCESS": "Mensagem enviada no direct."
+    },
+    "HIDE": {
+      "TITLE": "Ocultar este comentário?",
+      "DESCRIPTION": "Ele deixa de aparecer para quem vê a publicação. Você pode mostrar de novo quando quiser.",
+      "CONFIRM": "Ocultar",
+      "SUCCESS": "Comentário oculto."
+    },
+    "UNHIDE": {
+      "SUCCESS": "O comentário voltou a aparecer na publicação."
+    },
+    "DELETE": {
+      "TITLE": "Apagar este comentário?",
+      "DESCRIPTION": "Ele sai do Instagram de vez, junto com as respostas dele. Não dá para desfazer.",
+      "CONFIRM": "Apagar",
+      "SUCCESS": "Comentário apagado do Instagram."
+    }
+  }
+}

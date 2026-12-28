@@ -45,6 +45,7 @@ const ROUTES = {
   crm_attendance: EVERYONE,
   twilio_dialer: EVERYONE,
   call_log: EVERYONE,
+  instagram_comments: EVERYONE,
   crm_ai_team: AI_TEAM,
   crm_ai_team_settings: ADMIN,
   crm_ai_team_activity: AI_TEAM,
@@ -89,6 +90,7 @@ const FLAGS = {
   inbox_view: 'inbox_hub',
   webmail_dashboard: 'webmail',
   twilio_dialer: 'channel_twilio',
+  instagram_comments: 'channel_instagram',
   crm_ai_team: 'ai_agents',
   crm_ai_team_settings: 'ai_agents',
   crm_ai_team_activity: 'ai_agents',
@@ -558,6 +560,28 @@ describe('Sidebar sections', () => {
       to: { name: 'call_log' },
       activeOn: ['call_log', 'call_conversation'],
     });
+  });
+
+  it('shows the Instagram comments only with an inbox that reads them', async () => {
+    const instagram = { id: 4, channel_type: 'Channel::Instagram' };
+    const wrapper = await mountSidebar({
+      role: 'agent',
+      inboxes: [{ ...instagram, reads_comments: true }],
+    });
+    expect(groupNamed(wrapper, 'Instagram Comments').props()).toMatchObject({
+      to: { name: 'instagram_comments' },
+    });
+    const withoutComments = await mountSidebar({
+      inboxes: [{ ...instagram, reads_comments: false }],
+    });
+    expect(itemsOf(withoutComments, 'service')).not.toContain(
+      'Instagram Comments'
+    );
+    const moduleOff = await mountSidebar({
+      inboxes: [{ ...instagram, reads_comments: true }],
+      offFlags: ['channel_instagram'],
+    });
+    expect(itemsOf(moduleOff, 'service')).not.toContain('Instagram Comments');
   });
 
   it('hides the Webmail when the webmail resource is off', async () => {

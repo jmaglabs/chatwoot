@@ -25,6 +25,7 @@ const HOWTO_KEYS = [
 const OUTSIDE_KEYS = [
   'TWILIO',
   'WHATSAPP',
+  'INSTAGRAM',
   'EMAIL',
   'AI',
   'WEBHOOKS',
