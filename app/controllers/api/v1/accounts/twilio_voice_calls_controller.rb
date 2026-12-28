@@ -10,13 +10,16 @@
 #   hangup     ends a live call at Twilio (the call's agent or an administrator)
 #   transfer_targets / transfer / decline_transfer
 #              passes a live call to another agent of the inbox (TwilioVoice::Transfer)
-#   recording  MP3 of the call, streamed from Twilio (part=1: the one after a transfer), also for who can open the conversation
+#   recording  MP3 of the call (part=1: the one after a transfer), also for who can open the conversation; download=1: administrators
 class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseController
+  include CallRecordingDownload
+
   RECENT_LIMIT = 50
 
   before_action :ensure_agent
   before_action -> { require_permission!('call_make') }, only: [:origins, :preflight, :create]
   before_action -> { require_permission!('call_recording') }, only: [:recording]
+  before_action :ensure_can_download_recording, only: [:recording]
   before_action :fetch_call, only: [:show, :accept, :hangup, :transfer_targets, :transfer, :decline_transfer]
   before_action :fetch_recorded_call, only: [:recording]
   before_action :fetch_inbox, only: [:preflight, :token, :create]
@@ -95,9 +98,9 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
   end
 
   def recording
-    data = TwilioVoice::RecordingFetcher.new(@call, part: params[:part].to_i).fetch
-    response.headers['Cache-Control'] = 'private, no-store'
-    send_data data, type: 'audio/mpeg', disposition: 'inline', filename: "call-#{@call.display_id}.mp3"
+    part = params[:part].to_i
+    data = TwilioVoice::RecordingReader.new(@call, part: part).read
+    send_recording(data, type: 'audio/mpeg', extension: 'mp3', part: (part + 1 if @call.recording_sids.many?))
   rescue TwilioVoice::RecordingFetcher::Error => e
     Rails.logger.warn("[TWILIO_VOICE] recording unavailable call_id=#{@call.id}: #{e.message}")
     head(@call.recording_sid.present? ? :bad_gateway : :not_found)

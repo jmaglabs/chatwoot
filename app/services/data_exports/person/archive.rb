@@ -202,7 +202,7 @@ class DataExports::Person::Archive # rubocop:disable Metrics/ClassLength
     path
   end
 
-  # Áudio e transcrição das ligações do WhatsApp: o caminho no ZIP vai na linha da ligação.
+  # Áudio e transcrição das ligações: o caminho no ZIP vai na linha da ligação.
   def attach_call_files
     rows = sections[:calls].index_by { |row| row[:call_number] }
     @records.captured_calls.each do |call|
@@ -212,6 +212,25 @@ class DataExports::Person::Archive # rubocop:disable Metrics/ClassLength
         not_included << { kind: "call_#{kind}", call_number: call.display_id, created_at: call.created_at, reason: reason } if reason
       end
     end
+    @records.recorded_calls.each { |call| attach_twilio_recordings(call, rows[call.display_id]) }
+  end
+
+  # Uma ligação transferida tem mais de uma parte. A que ainda não foi copiada está só na Twilio.
+  def attach_twilio_recordings(call, row)
+    sids = call.recording_sids
+    paths = sids.each_with_index.filter_map do |sid, index|
+      path, reason = twilio_recording(call, sid, sids.many? ? "-#{index + 1}" : '')
+      not_included << { kind: 'call_recording', call_number: call.display_id, created_at: call.created_at, reason: reason } if reason
+      path
+    end
+    row&.store(:recording, paths.many? ? paths : paths.first) if paths.any?
+  end
+
+  def twilio_recording(call, sid, suffix)
+    copy = call.stored_recording(sid)
+    return [nil, 'at_provider'] unless copy
+
+    add_blob(copy.blob, "#{t('files.calls')}/#{call.display_id}-#{t('files.recording')}#{suffix}.mp3")
   end
 
   def call_file(call, kind)
@@ -275,9 +294,6 @@ class DataExports::Person::Archive # rubocop:disable Metrics/ClassLength
   end
 
   def list_other_omissions
-    @records.recordings.each do |number, created_at|
-      not_included << { kind: 'call_recording', call_number: number, created_at: created_at, reason: 'at_provider' }
-    end
     not_included << { kind: 'internal_notes', reason: 'not_requested' } unless include_internal?
   end
 end

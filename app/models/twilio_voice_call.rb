@@ -12,6 +12,7 @@
 # Uses the same status names as WhatsappVoiceCall, so the "Ligações" report counts both.
 class TwilioVoiceCall < ApplicationRecord
   include NumberedCall
+  include TwilioVoiceCallRecordings
 
   DIRECTIONS = %w[inbound outbound].freeze
   STATUSES = %w[ringing accepting dialing in_progress completed missed rejected failed].freeze

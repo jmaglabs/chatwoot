@@ -146,6 +146,7 @@ describe('CallLogPage', () => {
             getters: {
               getUISettings: () => ({}),
               getCurrentAccountId: () => 1,
+              getCurrentRole: () => 'administrator',
               getCurrentUser: () => ({}),
               'accounts/getAccount': () => () => ({}),
               'inboxes/getInboxes': () => inboxes,

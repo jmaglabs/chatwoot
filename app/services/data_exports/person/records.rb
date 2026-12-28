@@ -41,9 +41,9 @@ class DataExports::Person::Records
     @conversations ||= Conversation.where(account_id: contact.account_id, contact_id: contact.id)
   end
 
-  # Gravações da Twilio ficam no provedor da ligação; o Chatwoot só guarda o número dela.
-  def recordings
-    linked(TwilioVoiceCall).where.not(recording_sid: [nil, '']).order(:id).pluck(:display_id, :created_at)
+  # Ligações da Twilio com gravação. A Twilio guarda o original; o Chatwoot guarda uma cópia de cada parte.
+  def recorded_calls
+    linked(TwilioVoiceCall).where.not(recording_sid: [nil, '']).with_attached_recordings.order(:id)
   end
 
   # Ligações do WhatsApp com gravação ou transcrição, guardadas no Chatwoot.
