@@ -84,6 +84,17 @@ RSpec.describe Notification::InboxSummaryCards do
       expect(cards(create(:user, account: account, role: :agent))[:ai_alerts]).to eq(0)
     end
 
+    it 'leaves the emails out, as Atendimento does' do
+      email_inbox = create(:channel_email, account: account).inbox
+      create(:inbox_member, inbox: email_inbox, user: agent)
+      mail = create(:conversation, account: account, inbox: email_inbox)
+      create(:crm_ai_handoff, account: account, conversation: mail)
+      SupportCase.create!(conversation: mail, title: 'Caso fictício', details: 'Detalhe')
+
+      expect(cards[:ai_alerts]).to eq(4)
+      expect(cards(agent)[:ai_alerts]).to eq(2)
+    end
+
     it 'adds the AI spending alerts of the month, only for the administrators' do
       CrmAiBudgetAlert.create!(account: account, percent: 80, month: Crm::Ai::Budget.current_month(account), budget_cents: 2_500, spent_cents: 2_000)
 

@@ -46,4 +46,9 @@ module Conversations::ChannelRule
   def without_phone(relation, account)
     relation.where.not(inbox_id: phone_inbox_ids(account))
   end
+
+  # Records of `relation` without the email inboxes, phone included.
+  def without_email(relation, account)
+    relation.where.not(inbox_id: email_inbox_ids(account))
+  end
 end

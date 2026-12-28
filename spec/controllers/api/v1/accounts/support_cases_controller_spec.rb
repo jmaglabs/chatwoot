@@ -209,6 +209,21 @@ RSpec.describe 'Support cases API', type: :request do
     expect(hidden.reload.acknowledged_at).to be_nil
   end
 
+  it 'counts no email conversation, and still opens its case' do
+    email_inbox = create(:channel_email, account: account).inbox
+    [conversation.inbox, email_inbox].each { |inbox| create(:inbox_member, inbox: inbox, user: agent) }
+    ai_case('Chat')
+    mail_case = ai_case('Mail', on: create(:conversation, account: account, inbox: email_inbox))
+
+    [admin, agent].each do |user|
+      get "#{path}/summary", headers: user.create_new_auth_token, as: :json
+      expect(response.parsed_body).to eq('open' => 1, 'acknowledged' => 0)
+
+      get "#{path}/#{mail_case.id}", headers: user.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
   it 'keeps accounts apart' do
     item = ai_case('Other account', on: create(:conversation))
     headers = admin.create_new_auth_token

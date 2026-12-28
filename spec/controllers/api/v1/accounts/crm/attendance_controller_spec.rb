@@ -87,6 +87,69 @@ RSpec.describe 'CRM attendance API', type: :request do
       expect(response.parsed_body['payload']).to be_empty
     end
 
+    context 'with an email inbox' do
+      # Every kind of email that used to show: waiting, with a bot, with a person,
+      # with the AI alerts and with a result of the analysis.
+      def create_emails
+        email_inbox = create(:channel_email, account: account).inbox
+        create(:inbox_member, inbox: email_inbox, user: member)
+        [{ waiting_since: 5.hours.ago }, { status: :pending }, { assignee: member }, { assignee: colleague }].map do |attrs|
+          conversation_in(email_inbox, **attrs).tap { |mail| add_ai_work(mail) }
+        end
+      end
+
+      def add_ai_work(conversation)
+        create(:crm_ai_handoff, account: account, conversation: conversation, crm_ai_agent: ai_agent, reason: 'customer_asked')
+        SupportCase.create!(conversation: conversation, title: '[TESTE] Caso', details: 'Detalhe')
+        CrmAiConversationAnalysis.create!(account: account, conversation: conversation, situation: 'needs_reply', reason: 'Motivo',
+                                          next_step: 'Responder', analyzed_at: Time.current)
+      end
+
+      def shown(user, params = {})
+        get path, params: params, headers: user.create_new_auth_token
+        response.parsed_body
+      end
+
+      it 'keeps the emails out of every tab, count, filter and search', :aggregate_failures do
+        mails = create_emails
+        lists = %w[queue automatic team mine pending].map { |tab| { tab: tab } } + %w[handoff case waiting].map { |type| { type: type } }
+        lists += mails.flat_map { |mail| [{ q: mail.contact.name }, { conversation_id: mail.display_id }] }
+
+        [admin, member].each do |user|
+          meta = shown(user)['meta']
+          expect(meta['counts']).to include('queue' => 2, 'automatic' => 2, 'team' => 2, 'pending' => 0)
+          expect(meta['type_counts']).to eq('handoff' => 1, 'case' => 0, 'waiting' => 1)
+          expect(shown(user, tab: 'team')['meta']['team']['inboxes'].pluck('id')).to eq([people_inbox.id])
+
+          lists.each do |params|
+            expect(shown(user, params)['payload'].pluck('id') & mails.map(&:display_id)).to be_empty, params.to_s
+          end
+        end
+      end
+
+      it 'opens an empty page for an old link, and leaves the emails as they were', :aggregate_failures do
+        mails = create_emails
+        before = mails.map { |mail| mail.reload.status }
+        body = shown(admin, conversation_id: mails.first.display_id)
+
+        expect(response).to have_http_status(:ok)
+        expect(body['payload']).to be_empty
+        expect(Conversations::ChannelRule.email(account.conversations, account)).to match_array(mails)
+        expect(mails.map { |mail| mail.reload.status }).to eq(before)
+      end
+
+      it 'keeps the other channels with an AI alert' do
+        stub_request(:post, %r{graph.facebook.com/.*/subscribed_apps}).to_return_json(body: { success: true })
+        page = create(:channel_facebook_page, account: account, inbox: create(:inbox, account: account))
+        whatsapp = create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false)
+        alerted = [create(:channel_instagram, account: account), page, whatsapp].map do |channel|
+          conversation_in(channel.inbox).tap { |item| SupportCase.create!(conversation: item, title: '[TESTE] Caso', details: 'Detalhe') }
+        end
+
+        expect(shown(admin, type: 'case')['payload'].pluck('id')).to match_array(alerted.map(&:display_id))
+      end
+    end
+
     it 'leaves an open conversation in the queue when an external bot holds the inbox' do
       opened = conversation_in(ai_inbox).tap { |conversation| conversation.update!(status: :open) }
       get path, params: { tab: 'automatic' }, headers: admin.create_new_auth_token
