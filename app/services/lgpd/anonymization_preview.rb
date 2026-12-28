@@ -36,7 +36,8 @@ class Lgpd::AnonymizationPreview
   end
 
   def recordings
-    linked(WhatsappVoiceCall).to_a.sum { |call| call.capture_states.size }
+    linked(WhatsappVoiceCall).to_a.sum { |call| call.capture_states.size } +
+      linked(TwilioVoiceCall).with_attached_recordings.sum { |call| call.recordings.size }
   end
 
   def scheduled

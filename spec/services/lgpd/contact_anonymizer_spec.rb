@@ -96,6 +96,35 @@ RSpec.describe Lgpd::ContactAnonymizer do
     expect(counts).to include('calls' => 1, 'copies' => 1)
   end
 
+  context 'with a recording of a Twilio call' do
+    include_context 'with Twilio voice encryption'
+
+    it 'deletes our copy and does not copy it again', :aggregate_failures do
+      sid = "RE#{SecureRandom.hex(16)}"
+      call = create(:twilio_voice_call, inbox: create(:channel_twilio_voice, account: account).inbox, contact: contact, conversation: conversation,
+                                        status: 'completed', recording_sid: sid)
+      call.recordings.attach(io: StringIO.new('ID3'), filename: "#{sid}.mp3", content_type: 'audio/mpeg', identify: false)
+      blob = call.recordings.sole.blob
+      expect(Lgpd::AnonymizationPreview.new(contact).to_h).to include(calls: 1, recordings: 1)
+
+      counts = perform_enqueued_jobs { perform }
+
+      expect(counts).to include('calls' => 1, 'recordings' => 1)
+      expect(call.reload.recordings).not_to be_attached
+      expect(ActiveStorage::Blob.exists?(blob.id)).to be(false)
+      expect(call.recording_wanted?(sid)).to be(false)
+    end
+
+    it 'does not copy a recording that Twilio sends later' do
+      call = create(:twilio_voice_call, inbox: create(:channel_twilio_voice, account: account).inbox, contact: contact, conversation: conversation,
+                                        status: 'completed')
+      perform
+      params = { 'RecordingStatus' => 'completed', 'RecordingSid' => "RE#{SecureRandom.hex(16)}", 'RecordingDuration' => '5' }
+
+      expect { TwilioVoice::StatusUpdate.new(call.reload, params).recording }.not_to have_enqueued_job(TwilioVoice::RecordingDownloadJob)
+    end
+  end
+
   it 'masks the webhook audit logs and notifications of the person, and only them', :aggregate_failures do
     create(:contact_inbox, contact: contact, inbox: conversation.inbox, source_id: '5511900000001')
     body = { entry: [{ from: '5511900000001', text: 'Sou a Ana Fictícia, ana.ficticia@example.com' }] }.to_json

@@ -300,6 +300,7 @@ const callBackNow = () => {
           v-if="hasCaptures"
           :call-id="call.call_id"
           :number="call.display_id"
+          :created-at="call.created_at"
           source="twilio"
           :recording="call.recording"
           :transcript="call.transcript"

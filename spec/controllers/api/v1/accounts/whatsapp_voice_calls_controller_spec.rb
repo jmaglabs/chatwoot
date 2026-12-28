@@ -297,6 +297,17 @@ RSpec.describe 'WhatsApp voice calls API', type: :request do
       expect(response.headers['Cache-Control']).to include('no-store')
     end
 
+    it 'downloads the audio only for an administrator', :aggregate_failures do
+      get "#{base_url}/#{call.id}/recording", params: { download: 1 }, headers: agent.create_new_auth_token
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.body).not_to include('OggS')
+
+      get "#{base_url}/#{call.id}/recording", params: { download: 1 }, headers: admin.create_new_auth_token
+      expect(response.body).to eq('OggS')
+      expect(response.headers['Content-Disposition']).to start_with('attachment')
+      expect(response.headers['Content-Disposition']).to include("call-#{call.display_id}-#{call.created_at.to_date.iso8601}.ogg")
+    end
+
     it 'sends who spoke, when and what' do
       get "#{base_url}/#{call.id}/transcript", headers: agent.create_new_auth_token, as: :json
       expect(response.parsed_body).to eq('language' => 'pt', 'segments' => [{ 'start' => 2.0, 'speaker' => 'contact', 'text' => '<img src=x>' }])

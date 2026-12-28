@@ -140,7 +140,7 @@
         },
         "RECORDING": {
           "LABEL": "Gravar ligações",
-          "HELP": "Grava as ligações atendidas na Twilio (cobrança da Twilio por minuto gravado). Avise o cliente de que a ligação é gravada."
+          "HELP": "Grava as ligações atendidas na Twilio (cobrança da Twilio por minuto gravado) e guarda uma cópia no Chatwoot. Avise o cliente de que a ligação é gravada."
         }
       },
       "KEEP_SECRET": "Deixe em branco para manter o valor salvo.",

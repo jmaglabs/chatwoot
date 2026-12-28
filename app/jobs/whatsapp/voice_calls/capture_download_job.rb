@@ -42,9 +42,12 @@ class Whatsapp::VoiceCalls::CaptureDownloadJob < ApplicationJob
   # Uploaded before it is linked to the call: a storage failure never leaves a call pointing to a missing file.
   def store(call, kind, file)
     blob = upload(file, filename: "call-#{call.id}.#{EXTENSION.fetch(kind)}", content_type: CONTENT_TYPE.fetch(kind))
-    return blob.purge unless call.store_capture!(kind, blob)
-
-    Whatsapp::VoiceCalls::Notifier.new(call).captures_updated!
+    stored = call.store_capture!(kind, blob)
+    Whatsapp::VoiceCalls::Notifier.new(call).captures_updated! if stored
+  rescue ActiveRecord::RecordNotFound
+    Rails.logger.info("[WHATSAPP_VOICE_CALL] call deleted during the download call_id=#{call.id}")
+  ensure
+    blob&.purge unless stored
   end
 
   # Each storage service raises its own errors: any of them is tried again and, in the end, shown in the conversation.
