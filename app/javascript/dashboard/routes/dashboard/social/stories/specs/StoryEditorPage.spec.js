@@ -11,6 +11,11 @@ import { mountSocialPage, useDialogs } from '../../specs/support';
 withFullI18n('pt_BR');
 useDialogs();
 vi.mock('dashboard/composables/usePolicy');
+const alert = vi.hoisted(() => vi.fn());
+vi.mock('dashboard/composables', async importOriginal => ({
+  ...(await importOriginal()),
+  useAlert: alert,
+}));
 vi.mock('dashboard/helper/DOMHelpers', async importOriginal => ({
   ...(await importOriginal()),
   loadScript: () => Promise.resolve(),
@@ -211,6 +216,37 @@ describe('StoryEditorPage', () => {
     await chooseFile(0);
     await press('save-draft');
     expect(page.router.currentRoute.value.query).toEqual({ view: 'scheduled' });
+  });
+
+  it.each([
+    ['another photo', 1, 'Este story já foi enviado'],
+    ['the same photo', 0, 'Publicando'],
+  ])('publishes again after a lost answer, with %s', async (_, index, text) => {
+    const publish = async () => {
+      await page.wrapper.find('form').trigger('submit');
+      await page.wrapper
+        .findAll('dialog[open] button')
+        .find(button => button.text() === 'Publicar')
+        .trigger('click');
+      await flushPromises();
+    };
+    const kept = saved({
+      status: 'publishing',
+      editable: false,
+      image_format: 'whole',
+      mentions: [],
+      targets: [{ inbox_id: 5 }, { inbox_id: 3 }],
+    });
+    SocialPublicationsAPI.create
+      .mockRejectedValueOnce(new Error())
+      .mockResolvedValueOnce({ status: 200, ...kept });
+    await open();
+    await chooseFile(0);
+    await publish();
+    if (index) await chooseFile(index);
+    await publish();
+    expect(SocialPublicationsAPI.create).toHaveBeenCalledTimes(2);
+    expect(alert.mock.lastCall[0]).toContain(text);
   });
 
   it('opens one that is scheduled and keeps the change', async () => {
