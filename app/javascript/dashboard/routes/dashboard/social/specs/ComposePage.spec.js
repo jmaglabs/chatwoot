@@ -100,7 +100,10 @@ describe('ComposePage', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 28, 15, 10) });
     alert.mockReset();
     ['create', 'update', 'show'].forEach(name =>
-      vi.spyOn(SocialPublicationsAPI, name).mockReset().mockResolvedValue({})
+      vi
+        .spyOn(SocialPublicationsAPI, name)
+        .mockReset()
+        .mockResolvedValue({ data: { payload: publication() } })
     );
     vi.spyOn(SocialConnectionsAPI, 'get').mockReset();
     vi.spyOn(SocialFilesAPI, 'upload').mockReset();
@@ -188,6 +191,26 @@ describe('ComposePage', () => {
     expect(second.request_id).toBe(first.request_id);
     expect(second.send).toBe('draft');
     expect(place().query).toEqual({ view: 'draft' });
+    expect(alert).toHaveBeenLastCalledWith('Rascunho salvo.');
+  });
+
+  it('says so when an earlier try, whose answer was lost, is already going out', async () => {
+    SocialPublicationsAPI.create
+      .mockRejectedValueOnce(new Error())
+      .mockResolvedValueOnce({
+        data: {
+          payload: publication({ status: 'publishing', editable: false }),
+        },
+      });
+    await open();
+    await submit();
+    await confirm();
+    await caption().setValue('Mudei de ideia');
+    await click('save-draft');
+    expect(alert).toHaveBeenLastCalledWith(
+      'Esta publicação já foi enviada e não pode mais ser editada.'
+    );
+    expect(place().query).toEqual({ view: 'scheduled' });
   });
 
   it('takes a link only for Facebook alone and without files', async () => {

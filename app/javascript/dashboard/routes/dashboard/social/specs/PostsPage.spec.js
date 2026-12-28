@@ -355,6 +355,15 @@ describe('PostsPage', () => {
       });
     });
 
+    it.each([
+      ['data:text/html,x', undefined],
+      ['https://example.com/a', 'https://example.com/a'],
+    ])('opens the link %s only as a web address', async (link, href) => {
+      const details = await openFirst({ status: 'draft', link });
+      const shown = details.findAll('a').find(a => a.text() === link);
+      expect(shown.attributes('href')).toBe(href);
+    });
+
     it('publishes and deletes only after a confirmation', async () => {
       await openFirst({ status: 'draft', scheduled_at: null });
       await page.byTest('publish-now').trigger('click');

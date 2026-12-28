@@ -75,7 +75,7 @@ class Social::Publishing::Runner
 
   # nil when the answer was lost.
   def call_network
-    network.publish || raise(Instagram::GraphClient::Error, :no_answer)
+    publish_there
   rescue Instagram::GraphClient::Error => e
     return if Social::Publishing::Failure.uncertain?(e)
 
@@ -83,14 +83,17 @@ class Social::Publishing::Runner
     raise
   end
 
+  # From here on a refusal proves nothing, since the network also refuses what is already out: the step stays SENDING, and
+  # it ends with the post found there or with the person looking for it.
   def check_sent
     found = network.find_sent
-    return sent(found) if found
+    raise Social::Publishing::Failure, 'unconfirmed' if !found && target.attempts >= RETRIES.size
 
-    go_to(SocialPublicationTarget::PROCESSING, attempts: target.attempts + 1)
-    raise Social::Publishing::Failure, 'temporary' if target.attempts > RETRIES.size
+    sent(found || publish_there)
+  end
 
-    publish
+  def publish_there
+    network.publish || raise(Instagram::GraphClient::Error, :no_answer)
   end
 
   def sent(external_id)

@@ -39,6 +39,8 @@ RSpec.describe Social::SavePublication do
     save(caption: '', file_ids: [photo.id], inbox_ids: [instagram.id])
     expect(publication).to have_attributes(caption: '', image_format: 'square', files: [photo])
     expect(publication.targets.map(&:inbox)).to eq([instagram])
+    save(caption: "Pro\0mo")
+    expect(publication.caption).to eq('Promo')
   end
 
   it 'schedules for the time typed, in the timezone of the account' do
@@ -46,7 +48,8 @@ RSpec.describe Social::SavePublication do
       save(send: 'schedule', scheduled_at: '2026-12-30T14:30', caption: 'Promo', inbox_ids: [facebook.id])
 
       expect(publication).to have_attributes(status: 'scheduled', scheduled_at: Time.utc(2026, 12, 30, 17, 30))
-      { '' => :time_missing, 'amanhã' => :time_missing, '2026-12-28T08:59' => :time_past, '2027-12-29T10:00' => :time_far }.each do |time, reason|
+      { '' => :time_missing, 'amanhã' => :time_missing, '2027-02-31T10:00' => :time_missing,
+        '2026-12-28T08:59' => :time_past, '2027-12-29T10:00' => :time_far }.each do |time, reason|
         expect(refusal(send: 'schedule', scheduled_at: time, caption: 'Promo', inbox_ids: [facebook.id])).to eq(text(reason))
       end
       expect(publication).to be_scheduled
@@ -67,7 +70,8 @@ RSpec.describe Social::SavePublication do
     expect(SocialPublication.count).to eq(0)
 
     other = create(:channel_instagram, auth_type: 'unified_login', instagram_id: 'ig-2').inbox
-    expect(refusal(file_ids: [photo.id], inbox_ids: [other.id])).to eq(text(:no_network))
+    expect(refusal(file_ids: [photo.id], inbox_ids: [instagram.id, other.id])).to eq(text(:inbox_gone))
+    expect(SocialPublication.count).to eq(0)
   end
 
   it 'does not touch what went out or may have' do

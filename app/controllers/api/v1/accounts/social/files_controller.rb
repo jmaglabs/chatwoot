@@ -40,7 +40,8 @@ class Api::V1::Accounts::Social::FilesController < Api::V1::Accounts::BaseContro
 
   # Where it is or was used, the newest first.
   def uses
-    publications = @file.publications.includes(targets: { inbox: { channel: {}, account: :facebook_pages } }).order(id: :desc).limit(USES)
+    publications = social_publications.where(id: @file.publication_files.select(:publication_id))
+                                      .includes(targets: { inbox: { channel: {}, account: :facebook_pages } }).order(id: :desc).limit(USES)
     render json: { payload: publications.map { |publication| SocialPresenter.use(publication) } }
   end
 

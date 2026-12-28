@@ -12,11 +12,13 @@ en:
         video_big: 'The video is over the limit of %{max} MB. Send a smaller or shorter one.'
         image_unreadable: 'This photo could not be opened. It may be damaged or too large.'
         file_in_use:
-          one: 'This file is in a post that has not gone out yet. Take it out of there before deleting it.'
-          other: 'This file is in %{count} posts that have not gone out yet. Take it out of them before deleting it.'
+          one: 'This file is in a post that has not gone out yet. Take it out of there, or delete the post, before deleting the file.'
+          other: 'This file is in %{count} posts that have not gone out yet. Take it out of them, or delete the posts, before deleting the file.'
     publications:
       errors:
         no_network: 'Choose where to post.'
+        inbox_gone: 'You no longer have access to one of the chosen networks. Reload the page and choose again.'
+        page_outdated: 'The page is out of date. Reload it and try again.'
         empty: 'Write a text or choose a photo or a video.'
         too_many_files: 'Choose up to %{count} files.'
         file_gone: 'One of the files is no longer in the library. Choose again.'

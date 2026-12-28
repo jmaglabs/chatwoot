@@ -12,11 +12,13 @@ pt_BR:
         video_big: 'O vídeo passou do limite de %{max} MB. Envie um menor ou mais curto.'
         image_unreadable: 'Não deu para abrir esta foto. Ela pode estar danificada ou ser grande demais.'
         file_in_use:
-          one: 'Este arquivo está em uma publicação que ainda não saiu. Tire ele de lá antes de excluir.'
-          other: 'Este arquivo está em %{count} publicações que ainda não saíram. Tire ele de lá antes de excluir.'
+          one: 'Este arquivo está em uma publicação que ainda não saiu. Tire ele de lá, ou exclua a publicação, antes de excluir o arquivo.'
+          other: 'Este arquivo está em %{count} publicações que ainda não saíram. Tire ele de lá, ou exclua as publicações, antes de excluir o arquivo.'
     publications:
       errors:
         no_network: 'Escolha em qual rede publicar.'
+        inbox_gone: 'Você não tem mais acesso a uma das redes escolhidas. Recarregue a página e escolha de novo.'
+        page_outdated: 'A página está desatualizada. Recarregue e tente de novo.'
         empty: 'Escreva um texto ou escolha uma foto ou um vídeo.'
         too_many_files: 'Escolha no máximo %{count} arquivos.'
         file_gone: 'Um dos arquivos não está mais na biblioteca. Escolha de novo.'

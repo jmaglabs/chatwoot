@@ -2,7 +2,7 @@
 #
 #   prepare     # hands over the files, which nobody sees yet; goes on from where it stopped
 #   ready?      # whether the network finished with the files
-#   publish     # => the id there. The only call that shows something to the public, so it is never repeated blindly
+#   publish     # => the id there, or true. The only call that shows something to the public, so it is never repeated blindly
 #   find_sent   # after a lost answer: the id, true (it is out, id unknown) or false (surely not out); raises when nobody knows
 #   confirmed?  # for what the network still works on after publishing (confirms?)
 class Social::Publishing::Network

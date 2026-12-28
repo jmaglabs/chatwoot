@@ -71,7 +71,8 @@
       "PUBLISH": {
         "TITLE": "Publish now?",
         "HINT": "It goes out on: {networks}.",
-        "ACTION": "Publish now"
+        "ACTION": "Publish now",
+        "CONFIRM": "Publish"
       },
       "CANCEL": {
         "ACTION": "Cancel the schedule",

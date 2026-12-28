@@ -20,7 +20,10 @@ class Social::Publishing::Instagram < Social::Publishing::Network
     finished?(target.container_id)
   end
 
+  # One that is already out is not sent again.
   def publish
+    return find_sent if status&.fetch('status_code', nil) == 'PUBLISHED'
+
     post("#{account_id}/media_publish", creation_id: target.container_id)['id']
   end
 

@@ -124,6 +124,31 @@ RSpec.describe Social::Publishing::Runner do
         expect(a_request(:post, /media$/)).to have_been_made.once
       end
 
+      # Instagram also refuses to publish what is already out.
+      [100, 4].each do |code|
+        it "does not take a refusal (code #{code}) for a post that is not out" do
+          run
+          refused = stub_graph(:post, 'ig-1/media_publish', { error: { code: code, message: 'No' } }, status: 400)
+          expect(run(after: 61.seconds)).to have_attributes(status: 'publishing', step: 'sending')
+          expect(refused).to have_been_requested.twice
+
+          container('PUBLISHED')
+          stub_graph(:get, 'ig-1/media', { data: [published] })
+          expect(run(after: 16.minutes)).to have_attributes(status: 'published', external_id: 'm1')
+          expect(refused).to have_been_requested.twice
+        end
+
+        it "leaves it to the person when Instagram keeps refusing (code #{code})" do
+          run
+          stub_graph(:post, 'ig-1/media_publish', { error: { code: code, message: 'No' } }, status: 400)
+
+          expect(run_to_the_end).to have_attributes(status: 'unconfirmed', error_kind: 'unconfirmed')
+          expect(a_request(:post, /media_publish/).with(body: { creation_id: 'c1' }.to_json)).to have_been_made.times(4)
+          expect(a_request(:post, /media$/)).to have_been_made.once
+          expect { Social::Publishing::Start.new(publication.reload).again }.not_to(change { target.reload.status })
+        end
+      end
+
       it 'leaves it to the person when nobody can tell' do
         run
         stub_request(:get, /c1/).to_timeout
@@ -144,6 +169,14 @@ RSpec.describe Social::Publishing::Runner do
         expect(run(after: 4.minutes)).to be_published
         expect(sending).to have_been_requested.once
       end
+    end
+
+    it 'does not publish what is already out' do
+      container('PUBLISHED')
+      stub_graph(:get, 'ig-1/media', { data: [published] })
+
+      expect(run).to have_attributes(status: 'published', external_id: 'm1')
+      expect(a_request(:post, /media_publish/)).not_to have_been_made
     end
 
     it 'says why Instagram refused, without trying again' do

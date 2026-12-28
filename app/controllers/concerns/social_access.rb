@@ -16,6 +16,12 @@ module SocialAccess
 
   private
 
+  # The posts made here whose networks the person works with, all of them.
+  def social_publications
+    others = SocialPublicationTarget.where.not(inbox_id: social_inboxes.select(:id)).select(:publication_id)
+    Current.account.social_publications.where.not(id: others)
+  end
+
   # What the filters and the times of the pages need.
   def page_meta
     { timezone: SocialPresenter.timezone(Current.account).tzinfo.name,

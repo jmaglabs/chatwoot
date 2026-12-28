@@ -28,7 +28,7 @@ class Social::SavePublication
   def write(params)
     publication.update!(**params.slice(:caption, :link, :image_format).to_h.symbolize_keys, status: SocialPublication::DRAFT, scheduled_at: nil)
     replace_files(Array(params[:file_ids]).map(&:to_i).uniq)
-    replace_targets(Array(params[:inbox_ids]).map(&:to_i))
+    replace_targets(Array(params[:inbox_ids]).map(&:to_i).uniq)
     publication.reload
   end
 
@@ -44,12 +44,16 @@ class Social::SavePublication
   end
 
   def replace_targets(ids)
+    chosen = inboxes.where(id: ids).order(:id).to_a
+    refuse(:inbox_gone) if chosen.size < ids.size
+
     publication.targets.delete_all
-    inboxes.where(id: ids).order(:id).each { |inbox| publication.targets.create!(inbox: inbox) }
+    chosen.each { |inbox| publication.targets.create!(inbox: inbox) }
   end
 
   # As the person typed it, in the timezone of the account: "2026-12-30T14:30".
   def schedule(text)
+    Date.parse(text.to_s) # refuses February 31, which would become March 3
     time = SocialPresenter.timezone(publication.account).parse(text.to_s)
     refuse(:time_missing) if time.nil?
     refuse(:time_past) if time.past?

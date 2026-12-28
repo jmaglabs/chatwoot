@@ -46,9 +46,17 @@ RSpec.describe 'Social publications API', type: :request do
 
       call(:post, **params, send: 'schedule', scheduled_at: '2020-01-01T10:00')
       expect(body['error']).to eq(I18n.t('social.publications.errors.time_past'))
-      call(:post, **params, request_id: nil)
-      expect(response).to have_http_status(:unprocessable_entity)
       expect(SocialPublication.count).to eq(0)
+    end
+  end
+
+  it 'refuses what the page never sends, in the language of the account' do
+    account.update!(locale: 'pt_BR')
+
+    [{ request_id: nil }, { request_id: SecureRandom.uuid, image_format: 'round' }].each do |params|
+      call(:post, **params, send: 'draft')
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(body).to eq('error' => 'A página está desatualizada. Recarregue e tente de novo.')
     end
   end
 
@@ -168,7 +176,10 @@ RSpec.describe 'Social publications API', type: :request do
       call(:get, "#{base}/#{draft.id}", user: agent)
       expect(response).to have_http_status(:not_found)
       call(:post, user: agent, request_id: SecureRandom.uuid, file_ids: [photo.id], inbox_ids: [inbox.id], send: 'now')
-      expect(body['error']).to eq(I18n.t('social.publications.errors.no_network'))
+      expect(body['error']).to eq(I18n.t('social.publications.errors.inbox_gone'))
+      call(:post, user: agent, request_id: draft.request_id, caption: 'Outra', send: 'draft')
+      expect(response).to have_http_status(:not_found)
+      expect(draft.reload.caption).not_to eq('Outra')
 
       create(:inbox_member, inbox: inbox, user: agent)
       call(:get, "#{base}/#{draft.id}", user: agent)

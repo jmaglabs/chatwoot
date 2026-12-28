@@ -130,9 +130,9 @@ export function usePostForm() {
     connections.value = data.payload;
   };
 
-  // send: 'draft', 'schedule' or 'now'. True when it was kept.
+  // send: 'draft', 'schedule' or 'now'. Gives the post as it was kept.
   const save = async send => {
-    if (isSaving.value) return false;
+    if (isSaving.value) return null;
     isSaving.value = true;
     saveError.value = '';
     const params = {
@@ -141,14 +141,14 @@ export function usePostForm() {
       scheduled_at: send === 'schedule' ? form.value.scheduledAt : undefined,
     };
     try {
-      await (publicationId
+      const { data } = await (publicationId
         ? SocialPublicationsAPI.update(publicationId, params)
         : SocialPublicationsAPI.create({ ...params, request_id: requestId }));
       saved.value = snapshot.value;
-      return true;
+      return data.payload;
     } catch (error) {
       saveError.value = errorText(error, t('SOCIAL_MEDIA.COMPOSE.SAVE_ERROR'));
-      return false;
+      return null;
     } finally {
       isSaving.value = false;
     }

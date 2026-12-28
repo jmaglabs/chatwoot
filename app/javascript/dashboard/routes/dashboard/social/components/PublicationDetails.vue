@@ -38,6 +38,11 @@ const isWaiting = computed(() => is('draft', 'scheduled'));
 const hasFailed = computed(() =>
   publication.value.targets.some(({ status }) => status === 'failed')
 );
+// A draft keeps whatever was typed as a link.
+const address = computed(() => {
+  const { link } = publication.value;
+  return /^https?:\/\//i.test(link) ? link : undefined;
+});
 const canRetry = computed(() => is('failed') && hasFailed.value);
 const networks = computed(() =>
   publication.value.targets
@@ -98,7 +103,7 @@ const publish = () =>
     hint: t('SOCIAL_MEDIA.PUBLICATION.PUBLISH.HINT', {
       networks: networks.value,
     }),
-    label: t('SOCIAL_MEDIA.PUBLICATION.PUBLISH.ACTION'),
+    label: t('SOCIAL_MEDIA.PUBLICATION.PUBLISH.CONFIRM'),
     action: () => act('publish', t('SOCIAL_MEDIA.PUBLICATION.ON_ITS_WAY')),
   });
 const cancel = () => act('cancel', t('SOCIAL_MEDIA.PUBLICATION.CANCEL.DONE'));
@@ -107,7 +112,7 @@ const sendAgain = target =>
   ask({
     title: t('SOCIAL_MEDIA.PUBLICATION.SEND_AGAIN.TITLE'),
     hint: t('SOCIAL_MEDIA.PUBLICATION.SEND_AGAIN.HINT', { name: target.name }),
-    label: t('SOCIAL_MEDIA.PUBLICATION.SEND_AGAIN.ACTION'),
+    label: t('SOCIAL_MEDIA.PUBLICATION.PUBLISH.CONFIRM'),
     action: () =>
       act('retry', t('SOCIAL_MEDIA.PUBLICATION.ON_ITS_WAY'), {
         target_id: target.id,
@@ -178,10 +183,11 @@ defineExpose({ open });
       </p>
       <a
         v-if="publication.link"
-        :href="publication.link"
+        :href="address"
         target="_blank"
         rel="noopener noreferrer"
-        class="text-sm text-n-blue-11 [overflow-wrap:anywhere]"
+        class="text-sm [overflow-wrap:anywhere]"
+        :class="address ? 'text-n-blue-11' : 'text-n-slate-11'"
       >
         {{ publication.link }}
       </a>

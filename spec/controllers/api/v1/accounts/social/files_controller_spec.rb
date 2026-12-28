@@ -127,10 +127,28 @@ RSpec.describe 'Social library API', type: :request do
       call(:get, "#{path}/#{file.id}/uses")
       expect(body['payload'].sole).to include('id' => publication.id, 'status' => 'scheduled', 'networks' => [])
 
+      publication.failed!
+      call(:delete, "#{path}/#{file.id}")
+      expect(response).to have_http_status(:unprocessable_entity)
+
       publication.published!
       call(:delete, "#{path}/#{file.id}")
       expect(response).to have_http_status(:no_content)
       expect(publication.reload.files).to be_empty
+    end
+
+    it 'says only the posts of the networks the person works with' do
+      agent = create(:user, account: account, role: :agent)
+      role = create(:custom_role, account: account, permissions: %w[conversation_manage social_manage])
+      agent.account_users.first.update!(custom_role: role)
+      inbox = create(:channel_instagram, account: account, auth_type: 'unified_login', instagram_id: 'ig-1', expires_at: nil).inbox
+      hidden = create(:social_publication, account: account, media: [file], inboxes: [inbox])
+
+      call(:get, "#{path}/#{file.id}/uses", user: agent)
+      expect(body['payload'].pluck('id')).to eq([publication.id])
+      create(:inbox_member, inbox: inbox, user: agent)
+      call(:get, "#{path}/#{file.id}/uses", user: agent)
+      expect(body['payload'].pluck('id')).to eq([hidden.id, publication.id])
     end
   end
 

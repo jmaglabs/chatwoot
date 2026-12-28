@@ -23,12 +23,15 @@ class SocialPublication < ApplicationRecord
 
   enum :status, STATUSES.index_by(&:itself)
 
-  validates :image_format, inclusion: { in: IMAGE_FORMATS }
-  validates :request_id, presence: true
+  # The database takes no null character.
+  normalizes :caption, :link, with: ->(text) { text.delete("\0") }
+
+  validates :image_format, inclusion: { in: IMAGE_FORMATS, message: ->(*) { I18n.t('social.publications.errors.page_outdated') } }
+  validates :request_id, presence: { message: ->(*) { I18n.t('social.publications.errors.page_outdated') } }
   validates_with Social::PublicationRules, on: :sending
 
-  # What is still to go out, and so needs its files.
-  scope :pending, -> { where(status: [DRAFT, SCHEDULED, PUBLISHING]) }
+  # What is still to go out, or can be sent again, and so needs its files.
+  scope :pending, -> { where.not(status: PUBLISHED) }
   scope :due, -> { scheduled.where(scheduled_at: ..Time.current) }
 
   # What went out, or may have, stays as it was sent.

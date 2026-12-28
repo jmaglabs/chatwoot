@@ -78,6 +78,7 @@ const ratio = computed(() => {
         v-model="activeTab"
         :tabs="tabs"
         :label="t('SOCIAL_MEDIA.COMPOSE.PREVIEW.NETWORK')"
+        class="flex-wrap !mx-0 [&>button]:h-auto [&>button]:min-h-8 [&>button]:max-w-full [&>button]:py-1 [&>button]:text-start [&>button]:[overflow-wrap:anywhere]"
       />
       <div
         class="flex flex-col overflow-hidden border rounded-xl border-n-weak bg-n-solid-1"

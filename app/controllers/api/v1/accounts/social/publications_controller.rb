@@ -28,14 +28,14 @@ class Api::V1::Accounts::Social::PublicationsController < Api::V1::Accounts::Bas
 
   # request_id is made by the page: the same post sent twice (a double click, a lost answer) is kept once, with what came last.
   def create
-    @publication = Current.account.social_publications.find_by(request_id: params[:request_id]) if params[:request_id].present?
+    @publication = social_publications.find_by(request_id: params[:request_id]) if params[:request_id].present?
     return render_publication if @publication && !@publication.editable?
 
     @publication ||= Current.account.social_publications.new(request_id: params[:request_id], created_by: Current.user)
     save_publication
     render_publication(:created)
   rescue ActiveRecord::RecordNotUnique
-    @publication = Current.account.social_publications.find_by!(request_id: params[:request_id])
+    @publication = social_publications.find_by!(request_id: params[:request_id])
     render_publication
   end
 
@@ -78,16 +78,10 @@ class Api::V1::Accounts::Social::PublicationsController < Api::V1::Accounts::Bas
 
   private
 
-  # Only the ones whose networks the person works with.
-  def publications
-    others = SocialPublicationTarget.where.not(inbox_id: social_inboxes.select(:id)).select(:publication_id)
-    Current.account.social_publications.where.not(id: others)
-  end
-
   def chosen_publications
-    return publications if params[:inbox_id].blank?
+    return social_publications if params[:inbox_id].blank?
 
-    publications.where(id: SocialPublicationTarget.where(inbox_id: params[:inbox_id]).select(:publication_id))
+    social_publications.where(id: SocialPublicationTarget.where(inbox_id: params[:inbox_id]).select(:publication_id))
   end
 
   def found_publications
@@ -98,7 +92,7 @@ class Api::V1::Accounts::Social::PublicationsController < Api::V1::Accounts::Bas
   end
 
   def fetch_publication
-    @publication = publications.find(params[:id])
+    @publication = social_publications.find(params[:id])
   end
 
   def save_publication
