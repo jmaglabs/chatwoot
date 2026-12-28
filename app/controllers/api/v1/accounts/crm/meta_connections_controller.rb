@@ -3,7 +3,8 @@
 # says whether one is saved, never what it is.
 #
 # PATCH { meta_connection: { token: '...', accept_terms: true, enabled: true } }
-# POST check_token  -> asks Meta which permissions the token has
+# POST check_token  -> asks Meta which permissions the token has, and whether the
+#                      Instagram login of the account reads the ads
 # POST test_event { inbox_id } -> sends one test event with a made-up click
 class Api::V1::Accounts::Crm::MetaConnectionsController < Api::V1::Accounts::BaseController
   before_action :fetch_connection
@@ -19,9 +20,11 @@ class Api::V1::Accounts::Crm::MetaConnectionsController < Api::V1::Accounts::Bas
   end
 
   def check_token
-    return render_message(CrmMetaConnection.error_text(:token_required)) unless @connection.persisted? && @connection.token_configured?
+    login = Crm::AdSpend::InstagramLogin.new(Current.account, connection: @connection)
+    return render_message(CrmMetaConnection.error_text(:token_required)) unless @connection.token_configured? || login.available?
 
-    check_saved_token
+    check_saved_token if @connection.token_configured?
+    login.check
     render :show
   end
 
@@ -41,7 +44,7 @@ class Api::V1::Accounts::Crm::MetaConnectionsController < Api::V1::Accounts::Bas
   # A token that works again resumes the ad spend right away (only the ad accounts already chosen).
   def check_saved_token
     MetaCapi::TokenCheck.new(@connection).perform
-    return unless @connection.readable_for_ads? && AccountModules.enabled?(Current.account, 'crm_ads')
+    return unless @connection.pasted_token_reads_ads? && AccountModules.enabled?(Current.account, 'crm_ads')
 
     Crm::AdSpend::SyncAllJob.enqueue_for(Current.account.id, platform: 'meta')
   end

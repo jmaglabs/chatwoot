@@ -23,6 +23,7 @@ class Api::V1::Accounts::Instagram::ConnectionsController < Api::V1::Accounts::O
 
   def connection_redirect_url(result)
     return app_onboarding_inbox_setup_url(account_id: Current.account.id) if result[:return_to] == 'onboarding'
+    return app_meta_settings_url(account_id: Current.account.id) if result[:return_to] == 'meta_ads'
 
     args = { account_id: Current.account.id, inbox_id: result[:inbox].id }
     result[:already_exists] ? app_instagram_inbox_settings_url(**args) : app_instagram_inbox_agents_url(**args)

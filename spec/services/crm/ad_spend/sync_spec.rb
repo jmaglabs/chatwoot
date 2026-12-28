@@ -31,6 +31,43 @@ RSpec.describe Crm::AdSpend::Sync, :meta_ads do
     expect(ad_account.reload).to have_attributes(sync_status: 'ok', synced_through: today, last_synced_at: Time.current, history_loaded?: true)
   end
 
+  context 'with the Instagram login instead of a token' do
+    let(:channel) { create(:channel_instagram, account: account, auth_type: 'unified_login', access_token: 'login_secret') }
+
+    before do
+      loaded
+      connection.update!(access_token: nil, ads_permission: 'unchecked', ads_channel: channel, ads_login_permission: 'ok')
+    end
+
+    it 'reads the spend with that login' do
+      stub = stub_meta_spend('900') { [meta_ads_row] }.with(headers: { 'Authorization' => 'Bearer login_secret' })
+
+      expect(sync).to eq(:done)
+      expect(stub).to have_been_requested.at_least_once
+      expect(CrmAdSpend.sole).to have_attributes(external_ad_id: '6001', spend: BigDecimal('12.34'))
+    end
+
+    it 'stops and asks for the reconnection when Meta refuses the login' do
+      stub_request(:get, insights).with(query: hash_including({})).to_return(status: 400, body: meta_ads_error(190))
+
+      expect(sync).to eq(:stopped)
+      expect(channel.reload.reauthorization_required?).to be(true)
+      expect(ad_account.reload.sync_status).to eq('access_lost')
+
+      WebMock.reset_executed_requests!
+      expect(sync).to eq(:skipped).or eq(:stopped)
+      expect(a_request(:get, insights).with(query: hash_including({}))).not_to have_been_made
+    end
+
+    it 'does nothing once the inbox is deleted' do
+      stub_request(:delete, %r{graph\.facebook\.com/v22\.0/#{channel.instagram_id}/subscribed_apps}).to_return(body: '{}')
+      channel.inbox.destroy!
+
+      expect(sync).to eq(:skipped)
+      expect(connection.reload.ads_channel_id).to be_nil
+    end
+  end
+
   it 'reads only the last days afterwards and takes the value Meta corrected' do
     loaded
     create(:crm_ad_spend, ad_account: ad_account, external_ad_id: '6001', date: today - 2, spend: 10)

@@ -9,6 +9,7 @@ import GoogleAdsAPI from 'dashboard/api/googleAds';
 import MetaCapiAPI from 'dashboard/api/metaCapi';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import InstagramAdsLogin from './InstagramAdsLogin.vue';
 
 const props = defineProps({
   platform: {
@@ -37,12 +38,24 @@ const error = ref('');
 
 const accounts = computed(() => props.ads.accounts || []);
 
+// Meta only: the Instagram login reads the ads when no pasted token does.
+const login = computed(() => props.ads.login || null);
+
 // What has to be fixed before ad accounts can be chosen.
 const blocker = computed(() => {
+  if (login.value) return login.value.status === 'ok' ? '' : 'LOGIN';
   if (!props.tokenConfigured) return 'NO_TOKEN';
   if (props.tokenStatus === 'invalid') return 'TOKEN_REFUSED';
   return props.ads.permission === 'missing' ? 'NO_PERMISSION' : '';
 });
+
+// Meta refused, lists no account or hides a chosen one: the login may lack access.
+const offerReconnect = computed(
+  () =>
+    !!error.value ||
+    choices.value?.length === 0 ||
+    !!choices.value?.some(item => item.gone)
+);
 
 const details = account =>
   [account.external_id, account.currency, account.time_zone]
@@ -120,8 +133,15 @@ const save = () =>
       </p>
     </div>
 
+    <InstagramAdsLogin
+      v-if="login"
+      :login="login"
+      :permission="ads.required_permission"
+      :offer-reconnect="offerReconnect"
+      @checked="data => emit('saved', data)"
+    />
     <p
-      v-if="blocker"
+      v-else-if="blocker"
       class="rounded-xl bg-n-amber-3 text-n-amber-11 px-4 py-3 text-body-main mb-0 break-words"
       :data-testid="`${platform}-ads-blocker`"
     >
@@ -198,7 +218,7 @@ const save = () =>
       @submit.prevent="save"
     >
       <p v-if="!choices.length" class="text-body-main text-n-slate-11 mb-0">
-        {{ text('ADS.NONE_FOUND') }}
+        {{ text(login ? 'ADS.LOGIN.NONE_FOUND' : 'ADS.NONE_FOUND') }}
       </p>
       <label
         v-for="item in choices"

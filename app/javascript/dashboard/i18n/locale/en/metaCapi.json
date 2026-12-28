@@ -53,7 +53,8 @@
         "invalid": "Token refused by Meta (expired or revoked)",
         "missing_permission": "Missing permissions",
         "error": "Meta did not answer. Try checking again."
-      }
+      },
+      "ADS_LOGIN": "Ad costs already use the Instagram login of the {inbox} inbox."
     },
     "ADS": {
       "TITLE": "Ad costs",
@@ -63,7 +64,7 @@
       "NONE_FOUND": "This token has no access to any ad account. Give it access in Business Manager and try again.",
       "SAVE": "Save ad accounts",
       "SAVE_HELP": "After saving, the system reads the last 90 days and then updates every 3 hours. An unchecked account stops updating and keeps the numbers already saved.",
-      "GONE": "The token no longer sees this ad account.",
+      "GONE": "Meta no longer shows this ad account.",
       "NOT_ACTIVE": "This ad account is not active in Meta.",
       "LAST_SYNC": "Last update: {date}",
       "NEVER_SYNCED": "No update yet.",
@@ -80,7 +81,19 @@
         "access_lost": "Meta no longer lets us read this ad account. Check the token and the access.",
         "error": "Meta did not answer. The system tries again within 3 hours."
       },
-      "CANCEL": "Cancel"
+      "CANCEL": "Cancel",
+      "LOGIN": {
+        "STATUSES": {
+          "ok": "Uses the Instagram login of the {inbox} inbox. No token is needed.",
+          "missing": "The Instagram login of the {inbox} inbox has no permission to read ads ({permission}). Reconnect Instagram and allow the ad account.",
+          "expired": "The Instagram login of the {inbox} inbox expired or was removed at Meta. Reconnect it.",
+          "unchecked": "We do not know yet whether the Instagram login of the {inbox} inbox can read ads. Check with Meta."
+        },
+        "RECONNECT": "Reconnect Instagram",
+        "CHECK": "Check with Meta",
+        "RECONNECT_HELP": "Reconnecting keeps the inbox and its conversations. On the Meta screen, choose the ad accounts too. If Meta does not show that step, whoever manages this system must add the {permission} permission to the login configuration of the Meta app.",
+        "NONE_FOUND": "No ad account was shared with this login. Reconnect Instagram and choose the ad accounts on the Meta screen."
+      }
     },
     "INBOXES": {
       "TITLE": "WhatsApp inboxes",

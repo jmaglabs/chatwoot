@@ -10,8 +10,11 @@ RSpec.describe 'Instagram Unified Login connections', type: :request do
   end
   let(:path) { "/api/v1/accounts/#{account.id}/instagram" }
 
+  let(:permissions_url) { 'https://graph.facebook.com/v27.0/me/permissions' }
+
   before do
     allow(Redis::SecureStorage).to receive(:ensure_encryption_configured!)
+    stub_request(:get, permissions_url).to_return(body: { data: [] }.to_json)
   end
 
   it 'returns account choices without exposing the access token' do
@@ -78,6 +81,44 @@ RSpec.describe 'Instagram Unified Login connections', type: :request do
                                     params: { connection_token: token, instagram_id: 'ig1' }, as: :json
       end.to change(account.inboxes, :count).by(1)
       expect(response.parsed_body['redirect_url']).to end_with("/app/accounts/#{account.id}/onboarding/inbox-setup")
+    end
+  end
+
+  context 'when reconnecting to read the ads' do
+    let(:return_to) { 'meta_ads' }
+    let!(:channel) { create(:channel_instagram, account: account, instagram_id: 'ig1', auth_type: 'unified_login') }
+    let!(:conversation) { create(:conversation, account: account, inbox: channel.inbox) }
+
+    before do
+      account.enable_features!('crm_ads')
+      stub_request(:post, 'https://graph.facebook.com/v22.0/ig1/subscribed_apps').with(query: hash_including({}))
+                                                                                 .to_return(body: { success: true }.to_json)
+    end
+
+    def reconnect
+      post "#{path}/connections", headers: admin.create_new_auth_token,
+                                  params: { connection_token: token, instagram_id: 'ig1' }, as: :json
+    end
+
+    it 'keeps the inbox and its conversations, reads the ads with the new login and goes back to the Meta page' do
+      stub_request(:get, permissions_url).with(headers: { 'Authorization' => 'Bearer secret_token' })
+                                         .to_return(body: { data: [{ permission: 'ads_read', status: 'granted' }] }.to_json)
+
+      expect { reconnect }.not_to change(Inbox, :count)
+
+      expect(response.parsed_body['redirect_url']).to end_with("/app/accounts/#{account.id}/settings/meta")
+      expect(channel.reload.access_token).to eq('secret_token')
+      expect(channel.inbox.conversations).to eq([conversation])
+      expect(CrmMetaConnection.for(account)).to have_attributes(ads_channel_id: channel.id, ads_login_permission: 'ok', enabled: false)
+    end
+
+    it 'stays connected when the ads cannot be checked' do
+      stub_request(:get, permissions_url).to_raise(StandardError)
+
+      reconnect
+
+      expect(response).to have_http_status(:ok)
+      expect(channel.reload.access_token).to eq('secret_token')
     end
   end
 

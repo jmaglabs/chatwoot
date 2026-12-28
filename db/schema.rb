@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_03_100003) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_03_100004) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2526,7 +2526,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100003) do
     t.string "alert_message", limit: 255
     t.datetime "alerted_at"
     t.string "ads_permission", limit: 20, default: "unchecked", null: false
+    t.bigint "ads_channel_id"
+    t.string "ads_login_permission", limit: 20, default: "unchecked", null: false
     t.index ["account_id"], name: "index_crm_meta_connections_on_account_id", unique: true
+    t.index ["ads_channel_id"], name: "index_crm_meta_connections_on_ads_channel_id"
   end
 
   create_table "crm_meta_datasets", force: :cascade do |t|
@@ -4122,6 +4125,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100003) do
   add_foreign_key "crm_lead_views", "accounts", on_delete: :cascade
   add_foreign_key "crm_lead_views", "users", on_delete: :cascade
   add_foreign_key "crm_meta_connections", "accounts", on_delete: :cascade
+  add_foreign_key "crm_meta_connections", "channel_instagram", column: "ads_channel_id", on_delete: :nullify
   add_foreign_key "crm_meta_connections", "users", column: "terms_accepted_by_id", on_delete: :nullify
   add_foreign_key "crm_meta_datasets", "accounts", on_delete: :cascade
   add_foreign_key "crm_meta_datasets", "inboxes", on_delete: :cascade

@@ -25,6 +25,8 @@ pt_BR:
       ad_account_unknown: 'O token não tem acesso a esta conta de anúncios: %{ids}.'
       ads_read_missing: 'O token não tem permissão para ler os anúncios (ads_read) ou não tem acesso à conta de anúncios.'
       ads_permission_missing: 'Falta a permissão ads_read no token. Gere um novo com ela.'
+      ads_login_refused: 'O login do Instagram venceu ou foi cancelado na Meta. Reconecte o Instagram.'
+      ads_login_permission_missing: 'O login do Instagram não tem permissão para ler os anúncios. Reconecte o Instagram e libere a conta de anúncios.'
       ad_accounts_required: 'Informe as contas de anúncios (ids). Uma lista vazia desliga a leitura.'
       ads_limit: 'A Meta pediu para esperar um pouco. Tente de novo em alguns minutos.'
     alerts:

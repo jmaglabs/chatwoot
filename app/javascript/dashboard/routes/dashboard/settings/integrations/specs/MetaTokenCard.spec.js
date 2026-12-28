@@ -170,6 +170,19 @@ describe('Meta token card in Integrações', () => {
     wrapper.unmount();
   });
 
+  it('says that the ads already use the Instagram login', async () => {
+    const wrapper = await mountCard(
+      settingsData({
+        ads: { login: { inbox_name: 'Loja', status: 'ok' }, accounts: [] },
+      })
+    );
+
+    expect(byTestId(wrapper, 'meta-token-login').text()).toBe(
+      'META_CAPI.TOKEN.ADS_LOGIN'
+    );
+    wrapper.unmount();
+  });
+
   it('offers to load again when it fails', async () => {
     MetaCapiAPI.getSettings.mockRejectedValueOnce(new Error('x'));
     const wrapper = await mountCard();

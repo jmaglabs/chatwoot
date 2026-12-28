@@ -58,6 +58,10 @@ const testInboxOptions = computed(() =>
 // module): only the token and the ad accounts show.
 const capiOn = computed(() => !!settings.value?.module_enabled);
 const adsOnly = computed(() => !capiOn.value && !!settings.value?.ads);
+// The Instagram login already reads the ads: no token is needed for them.
+const loginReadsAds = computed(
+  () => settings.value?.ads?.login?.status === 'ok'
+);
 // Without the Conversions API, its permissions do not matter for the token.
 const tokenStatus = computed(() => metaTokenStatus(settings.value));
 const tokenRefused = computed(() =>
@@ -367,6 +371,7 @@ onMounted(loadSettings);
 
           <!-- Connection: only the status; the token lives in Integrações -->
           <section
+            v-if="!(adsOnly && loginReadsAds)"
             class="flex flex-col rounded-xl outline outline-1 -outline-offset-1 outline-n-weak min-w-0"
             data-testid="meta-token"
           >
