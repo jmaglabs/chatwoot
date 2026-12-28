@@ -32,6 +32,7 @@
     "ERROR_CODES": {
       "contact_opted_out": "The contact asked not to get automated messages",
       "marketing_opted_out": "The contact asked on WhatsApp to stop marketing messages",
+      "unwanted_contact": "The AI suspected spam or another robot",
       "account_paused": "Automated sends were paused",
       "already_running": "This follow-up was already running in the conversation",
       "flow_inactive": "The follow-up was off",

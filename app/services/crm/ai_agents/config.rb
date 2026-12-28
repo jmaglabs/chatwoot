@@ -1,6 +1,6 @@
 # The configuration of an AI agent as one value: how it answers, what it knows,
 # what it may do and who receives the conversation. It is what a draft holds
-# and what a version keeps. The inboxes, with their reply limit, and the on/off
+# and what a version keeps. The inboxes and the on/off
 # switch are not part of it: they act right away and never come back with an old version.
 module Crm::AiAgents::Config
   COLUMNS = %w[name provider model routing_description instructions knowledge_scope knowledge_item_ids knowledge_file_ids capabilities

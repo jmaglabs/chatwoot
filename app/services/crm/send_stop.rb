@@ -3,10 +3,10 @@
 # automated messages (CrmContactOptOut). Human agent messages never check this,
 # except for the blacklist (ContactBlacklist), which stops every message.
 # Marketing (campaigns and the follow-ups they start) also stops for who asked it on WhatsApp
-# (WhatsappMarketingPreference).
+# (WhatsappMarketingPreference) and while the AI suspects spam or another robot (CrmAiHandoff.unwanted?).
 #
 #   Crm::SendStop.blocked_reason(conversation) # => "account_paused", "contact_opted_out" or nil
-#   Crm::SendStop.blocked_reason(conversation, marketing: true) # => also "marketing_opted_out"
+#   Crm::SendStop.blocked_reason(conversation, marketing: true) # => also "marketing_opted_out" and "unwanted_contact"
 #   Crm::SendStop.allowed?(conversation)       # => true / false
 #
 # Follow-ups, campaigns and AI agents inherit these rules by sending through
@@ -16,6 +16,7 @@ module Crm::SendStop
   CONTACT_BLACKLISTED = ContactBlacklist::CODE
   CONTACT_OPTED_OUT = 'contact_opted_out'.freeze
   MARKETING_OPTED_OUT = 'marketing_opted_out'.freeze
+  UNWANTED_CONTACT = 'unwanted_contact'.freeze
 
   module_function
 
@@ -24,9 +25,14 @@ module Crm::SendStop
     return ACCOUNT_PAUSED if CrmSendSetting.paused?(conversation.account_id)
     return CONTACT_BLACKLISTED if ContactBlacklist.blocked?(conversation.contact)
     return CONTACT_OPTED_OUT if CrmContactOptOut.opted_out?(conversation.contact_id)
-    return MARKETING_OPTED_OUT if marketing && WhatsappMarketingPreference.opted_out?(conversation.contact_id)
 
-    nil
+    marketing_blocked_reason(conversation) if marketing
+  end
+
+  def marketing_blocked_reason(conversation)
+    return MARKETING_OPTED_OUT if WhatsappMarketingPreference.opted_out?(conversation.contact_id)
+
+    UNWANTED_CONTACT if CrmAiHandoff.unwanted?(conversation)
   end
 
   # Whether a queued message is marketing: from a funnel campaign, the first contact of the

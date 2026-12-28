@@ -39,7 +39,8 @@ export const CODES_TO_SOLVE = [
   'module_disabled',
   'message_invalid',
   'requested_by_ai',
-  'reply_limit',
+  'possible_spam',
+  'possible_bot',
   'ai_unavailable',
   'audio_not_accepted',
   'audio_too_big',
@@ -63,6 +64,8 @@ export const CODES_TO_EXPLAIN = [
   'customer_asked',
   'out_of_hours',
   'filtered',
+  // Only in old runs: there is no limit any more.
+  'reply_limit',
 ];
 
 const undelivered = run =>
@@ -104,7 +107,6 @@ const LINKS = {
   provider_error: 'AGENT',
   empty_reply: 'AGENT',
   invalid_transfer: 'AGENT',
-  reply_limit: 'INBOXES',
   audio_not_accepted: 'AGENT',
   photo_not_accepted: 'AGENT',
   account_paused: 'SEND_STOP',

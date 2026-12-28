@@ -407,7 +407,15 @@ ai_report:
                           example: 0
                         reply_limit:
                           type: integer
-                          description: A IA chegou ao limite de respostas
+                          description: A IA chegou ao limite de respostas (só no histórico; esse limite não existe mais)
+                          example: 0
+                        possible_spam:
+                          type: integer
+                          description: A IA desconfiou de spam
+                          example: 0
+                        possible_bot:
+                          type: integer
+                          description: A IA desconfiou de que outro robô estava respondendo
                           example: 0
                         manual:
                           type: integer

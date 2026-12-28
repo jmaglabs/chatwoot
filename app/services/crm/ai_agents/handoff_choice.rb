@@ -3,6 +3,8 @@
 # The conversation goes to people only when the customer asked for a person or
 # the matter needs one (reason customer_asked or needs_person: a serious
 # complaint, a request outside what the AI can do, a rule of its instructions).
+# So do spam and another robot (possible_spam, possible_bot), with nothing else of
+# that answer: no text, no case, no follow-up.
 # Any other handoff is a doubt: what the customer asked is not in what the AI
 # was given, or the AI is not sure of it. Unless the customer asked for a person
 # in their last messages, a doubt:
@@ -59,7 +61,14 @@ class Crm::AiAgents::HandoffChoice
   def apply(result)
     call = handoff_call(result)
     return result if call.nil? || person?(call)
+    return rebuild(result, '', [call]) if silent?(call)
 
+    doubt(result, call)
+  end
+
+  private
+
+  def doubt(result, call)
     others = result.tool_calls.reject { |item| item.equal?(call) }
     return rebuild(result, checking_text, others) if others.any? { |item| CASE_TOOLS.include?(item[:name].to_s) }
 
@@ -69,8 +78,6 @@ class Crm::AiAgents::HandoffChoice
     rebuild(result, result.content, others + [no_information(call)])
   end
 
-  private
-
   def handoff_call(result)
     return unless result.ok?
 
@@ -78,7 +85,15 @@ class Crm::AiAgents::HandoffChoice
   end
 
   def person?(call)
-    PERSON_REASONS.include?(call[:arguments].to_h.stringify_keys['reason'].to_s) || self.class.asked_for_person?(@customer_text)
+    PERSON_REASONS.include?(reason_of(call)) || (!silent?(call) && self.class.asked_for_person?(@customer_text))
+  end
+
+  def silent?(call)
+    CrmAiHandoff::SILENT_REASONS.include?(reason_of(call))
+  end
+
+  def reason_of(call)
+    call[:arguments].to_h.stringify_keys['reason'].to_s
   end
 
   def no_information(call)

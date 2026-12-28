@@ -1,10 +1,8 @@
-# Who answers in an inbox, one AI agent or one router, and after how many
-# answers a conversation goes to a person. Takes effect right away.
+# Who answers in an inbox, one AI agent or one router. Takes effect right away.
 # Administrators and the roles with ai_agent_manage, in the inboxes they are in.
 #
 #   PATCH answered_by: { type: 'agent' or 'router', id: } or null for nobody; it
 #         takes the place of who answered before
-#         reply_limit: 1 to 200, for the whole conversation in this inbox
 #         typing_indicator: true or false, the customer sees "typing…" while
 #         the AI prepares its answer (WhatsApp Cloud API and WAHA only)
 #   Only what comes in the request changes.
@@ -21,7 +19,6 @@ class Api::V1::Accounts::Inboxes::AiAgentsController < Api::V1::Accounts::BaseCo
   def update
     @inbox.with_lock do
       choose_who_answers if params.key?(:answered_by)
-      @inbox.update!(ai_reply_limit: params[:reply_limit]) if params.key?(:reply_limit)
       save_typing_indicator if params.key?(:typing_indicator)
     end
     render_inbox
@@ -96,7 +93,7 @@ class Api::V1::Accounts::Inboxes::AiAgentsController < Api::V1::Accounts::BaseCo
 
   def render_inbox
     render json: { payload: {
-      reply_limit: @inbox.ai_reply_limit, answered_by: answered_by,
+      answered_by: answered_by,
       typing_indicator: @inbox.ai_typing_indicator, typing_indicator_supported: Crm::AiAgents::CustomerTyping.supported?(@inbox),
       typing_indicator_marks_read: @inbox.channel.try(:provider) == 'whatsapp_cloud',
       agents: agents.map { |agent| agent.slice(:id, :name, :routing_description, :enabled) },

@@ -18,9 +18,8 @@
 # It may answer only in some hours and take only some new conversations
 # (CrmAiAgentHours).
 #
-# How many answers it gives in a conversation is a setting of the inbox
-# (inboxes.ai_reply_limit). The columns max_replies_per_conversation and role
-# (the triage agent, now a router) are not used.
+# It has no limit of answers in a conversation. The columns max_replies_per_conversation,
+# inboxes.ai_reply_limit and role (the triage agent, now a router) are not used.
 class CrmAiAgent < ApplicationRecord
   MAX_ROUTING_DESCRIPTION = 500
   # handoff is always on; the others are chosen per agent and start off

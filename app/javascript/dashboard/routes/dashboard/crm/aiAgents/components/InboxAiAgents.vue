@@ -4,19 +4,18 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import InboxesAPI from 'dashboard/api/inboxes';
-import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import { LIMITS, ROUTES, apiErrorMessage, validReplyLimit } from '../helpers';
+import { ROUTES, apiErrorMessage } from '../helpers';
 
 // Who answers in one inbox (inbox settings, automation tab): one AI agent, or
 // one router that chooses the agent of each subject. The choice is saved right
-// away; one that is off stays chosen and does not answer. The reply limit is one
-// per inbox, for the whole conversation, even when it changes agents.
+// away; one that is off stays chosen and does not answer. There is no limit of
+// answers: the AI passes only spam and other robots to the team by itself.
 // WhatsApp Cloud API and WAHA inboxes can also show "typing…" to the customer
 // while the AI prepares the answer (off by default).
 // While the inbox uses an external bot the list is locked (one mode per inbox).
-// voice: a "Ligação (Twilio)" inbox, where the agent talks on the phone; the
-// reply limit and "typing…" are for messages, so they do not show.
+// voice: a "Ligação (Twilio)" inbox, where the agent talks on the phone: the
+// limit text and "typing…" are for messages, so they do not show.
 const props = defineProps({
   inboxId: { type: [Number, String], required: true },
   locked: { type: Boolean, default: false },
@@ -35,10 +34,6 @@ const isLoading = ref(true);
 const hasError = ref(false);
 const isSaving = ref(false);
 const errorMessage = ref('');
-// What is typed, and what the server has (null until it loads).
-const replyLimit = ref('');
-const savedLimit = ref(null);
-const isSavingLimit = ref(false);
 // "typing…" for the customer: only where the provider has it.
 const typingIndicator = ref(false);
 const typingSupported = ref(false);
@@ -79,22 +74,13 @@ watch(answeredBy, value => emit('linkedCount', value ? 1 : 0), {
   immediate: true,
 });
 
-const limitChanged = computed(
-  () => Number(replyLimit.value) !== savedLimit.value
-);
-
-// What was typed in the limit and not saved yet stays when the choice changes.
 const show = payload => {
-  const { reply_limit: limit } = payload;
-  const keepTyped = savedLimit.value !== null && limitChanged.value;
   agents.value = payload.agents || [];
   routers.value = payload.routers || [];
   answeredBy.value = payload.answered_by || null;
   typingIndicator.value = !!payload.typing_indicator;
   typingSupported.value = !!payload.typing_indicator_supported;
   typingMarksRead.value = !!payload.typing_indicator_marks_read;
-  savedLimit.value = limit;
-  if (!keepTyped) replyLimit.value = limit;
 };
 
 const load = async () => {
@@ -136,17 +122,6 @@ const choose = async ({ type, id }) => {
     revision.value += 1;
   }
   isSaving.value = false;
-};
-
-const saveLimit = async () => {
-  if (!validReplyLimit(replyLimit.value)) {
-    errorMessage.value = t('CRM_AI_AGENTS.INBOX.REPLY_LIMIT_INVALID');
-    return;
-  }
-  isSavingLimit.value = true;
-  const saved = await save({ reply_limit: Number(replyLimit.value) });
-  if (saved) useAlert(t('CRM_AI_AGENTS.INBOX.REPLY_LIMIT_SAVED'));
-  isSavingLimit.value = false;
 };
 
 const saveTyping = async event => {
@@ -264,45 +239,13 @@ onMounted(load);
           </router-link>
         </li>
       </ul>
-      <form
+      <p
         v-if="options.length && !voice"
-        data-testid="inbox-ai-reply-limit-form"
-        class="flex flex-col gap-1"
-        novalidate
-        @submit.prevent="saveLimit"
+        data-testid="inbox-ai-no-limit"
+        class="mb-0 text-sm break-words text-n-slate-11"
       >
-        <label
-          for="inbox-ai-reply-limit"
-          class="mb-0 text-sm font-medium text-n-slate-12"
-        >
-          {{ t('CRM_AI_AGENTS.INBOX.REPLY_LIMIT') }}
-        </label>
-        <div class="flex items-center gap-2">
-          <input
-            id="inbox-ai-reply-limit"
-            v-model="replyLimit"
-            data-testid="inbox-ai-reply-limit"
-            type="number"
-            min="1"
-            :max="LIMITS.MAX_REPLIES"
-            :disabled="locked"
-            aria-describedby="inbox-ai-reply-limit-help"
-            class="!w-28 px-3 py-2 !mb-0 text-sm border rounded-lg bg-n-alpha-black2 border-n-weak text-n-slate-12 focus:outline-none focus:border-n-brand disabled:opacity-50"
-          />
-          <Button
-            data-testid="inbox-ai-reply-limit-save"
-            :label="t('CRM_AI_AGENTS.INBOX.REPLY_LIMIT_SAVE')"
-            type="submit"
-            size="sm"
-            class="shrink-0"
-            :is-loading="isSavingLimit"
-            :disabled="locked || isSavingLimit || !limitChanged"
-          />
-        </div>
-        <p id="inbox-ai-reply-limit-help" class="mb-0 text-xs text-n-slate-11">
-          {{ t('CRM_AI_AGENTS.INBOX.REPLY_LIMIT_HELP') }}
-        </p>
-      </form>
+        {{ t('CRM_AI_AGENTS.INBOX.NO_LIMIT_HELP') }}
+      </p>
       <label
         v-if="options.length && typingSupported && !voice"
         data-testid="inbox-ai-typing-indicator"

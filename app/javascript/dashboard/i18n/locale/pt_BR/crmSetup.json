@@ -173,7 +173,7 @@
         "INBOX": {
           "TITLE": "Coloque o agente na caixa de entrada e ligue",
           "WHERE": "Canais › Conexões › abra a caixa › aba Quem atende",
-          "TEXT": "Em Quem atende automaticamente nesta caixa, escolha Agentes de IA internos e, em Agente ou roteador, o seu agente. Defina o Limite de respostas por conversa (por exemplo 10) e clique em Salvar limite. Depois clique em Ligar este agente: a partir daí ele responde clientes de verdade. Comece por uma caixa pouco usada. Para desligar, use a chave Ligado / Desligado na lista de Agentes de IA."
+          "TEXT": "Em Quem atende automaticamente nesta caixa, escolha Agentes de IA internos e, em Agente ou roteador, o seu agente. Clique em Ligar este agente: a partir daí ele responde clientes de verdade, sem limite de respostas. Quando percebe spam ou outro robô, ele passa a conversa para a equipe e não envia nada ao contato. Comece por uma caixa pouco usada. Para desligar, use a chave Ligado / Desligado na lista de Agentes de IA."
         },
         "WATCH": {
           "TITLE": "Acompanhe e ajuste",

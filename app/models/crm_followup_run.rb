@@ -52,6 +52,14 @@ class CrmFollowupRun < ApplicationRecord
     active? && paused_at.present?
   end
 
+  # The AI suspects spam or another robot there and nobody of the team looked yet. A person who
+  # starts a follow-up by hand after that knows what they do: only a later suspicion stops it.
+  def unwanted_contact?
+    return CrmAiHandoff.suspected?(conversation, since: created_at) if start_reason == 'manual'
+
+    CrmAiHandoff.unwanted?(conversation)
+  end
+
   def cursor_step_id
     (cursor || {})['step_id']
   end

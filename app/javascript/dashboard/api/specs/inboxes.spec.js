@@ -75,10 +75,10 @@ describe('#InboxesAPI', () => {
     });
 
     it('#updateAiAgents', () => {
-      inboxesAPI.updateAiAgents(2, { reply_limit: 15 });
+      inboxesAPI.updateAiAgents(2, { answered_by: null });
       expect(axiosMock.patch).toHaveBeenCalledWith(
         '/api/v1/inboxes/2/ai_agents',
-        { reply_limit: 15 }
+        { answered_by: null }
       );
     });
 

@@ -9,6 +9,8 @@ class MessageTemplates::HookExecutionService
     return if ContactBlacklist.blocked?(contact)
     # Greeting, away and email collect messages are for customers, never for a WhatsApp group.
     return if conversation.group_chat?
+    # Spam or another robot, says the AI: an automatic message would only feed it.
+    return if CrmAiHandoff.suspected?(conversation)
 
     trigger_templates
   end

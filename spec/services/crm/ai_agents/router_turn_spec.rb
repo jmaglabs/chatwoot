@@ -98,9 +98,8 @@ RSpec.describe Crm::AiAgents::RouterTurn do
     expect(writer).to have_received(:chat).with(hash_including(system: a_string_including('This conversation was with Financeiro until now'))).once
   end
 
-  it 'sends its fixed text only when the agent changes, and the text does not count as an answer' do
+  it 'sends its fixed text only when the agent changes' do
     router.update!(switch_message: 'Um momento, vou te passar para o setor certo.')
-    inbox.update!(ai_reply_limit: 2)
     sorted(1)
     customer_says('Quero meu boleto')
     sorted(2)
@@ -108,6 +107,26 @@ RSpec.describe Crm::AiAgents::RouterTurn do
 
     expect(to_customer.map(&:last)).to eq(['Claro!', 'Um momento, vou te passar para o setor certo.', 'Claro!'])
     expect(CrmOutboundMessage.where(source_type: 'ai_router').pluck(:sender_id)).to eq([sales.agent_bot_id])
+  end
+
+  it 'passes spam and robots to the team in silence, and a robot that repeats itself without sorting it again', :aggregate_failures do
+    router.update!(switch_message: 'Vou te passar para o setor certo.')
+    sorted(1)
+    spam = { id: '1', name: 'handoff', arguments: { 'reason' => 'possible_spam', 'summary' => 'Propaganda' } }
+    allow(writer).to receive(:chat).and_return(success('Claro!'), success('Claro!'), success('Claro!'),
+                                               success('Obrigado!', tool_calls: [spam]))
+    4.times { customer_says('Digite 1 para vendas ou 2 para suporte') }
+
+    expect(CrmAiHandoff.last).to have_attributes(reason: 'possible_bot', crm_ai_agent_id: finance.id)
+    expect(sorter).to have_received(:chat).exactly(3).times
+    expect(to_customer.map(&:last)).to eq(['Claro!'] * 3)
+
+    travel 1.second
+    CrmAiHandoff.last.release!
+    travel 1.second
+    customer_says('Compre seguidores')
+    expect(CrmAiHandoff.last).to have_attributes(reason: 'possible_spam', status: 'open')
+    expect(to_customer.size).to eq(3)
   end
 
   it 'goes on without the router when its call fails' do

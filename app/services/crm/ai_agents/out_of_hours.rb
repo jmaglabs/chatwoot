@@ -3,7 +3,7 @@
 #
 # The out_of_hours_message goes once per closed period and conversation, unless
 # the inbox already sent its own out of office message in that period. It is not
-# an answer (no reply limit, the message still waits for its answer) and it is
+# an answer (the message still waits for its answer) and it is
 # dropped when a person takes the conversation before it goes out.
 class Crm::AiAgents::OutOfHours
   # A little after the opening, so the answer never runs while still closed.

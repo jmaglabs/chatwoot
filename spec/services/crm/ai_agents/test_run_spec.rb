@@ -170,22 +170,40 @@ RSpec.describe Crm::AiAgents::TestRun do
     expect(run).to include(error: 'empty_reply', reply: nil)
   end
 
-  it 'stops at the reply limit of the inbox without calling the provider' do
-    inbox.update!(name: 'WhatsApp Loja', ai_reply_limit: 1)
-    allow(client).to receive(:chat)
-    messages = [{ role: 'user', content: 'Oi' }, { role: 'assistant', content: 'Olá' }, { role: 'user', content: 'Mais' }]
+  it 'has no limit of answers, whatever the old number of the inbox' do
+    inbox.update!(ai_reply_limit: 1)
+    answer
+    messages = Array.new(14) { |index| [{ role: 'user', content: "Pergunta #{index}" }, { role: 'assistant', content: 'Claro!' }] }.flatten
 
-    result = described_class.new(agent: agent, messages: messages).perform
+    result = described_class.new(agent: agent, messages: messages + question).perform
 
-    expect(result).to include(handoff: include(reason: 'reply_limit'), reply_limit: { value: 1, inbox_name: 'WhatsApp Loja' })
-    expect(client).not_to have_received(:chat)
+    expect(result).to include(reply: 'Das 9h às 18h.', handoff: nil)
+    expect(result).not_to have_key(:reply_limit)
   end
 
-  it 'uses the usual limit when the agent has no inbox yet' do
-    agent.crm_ai_agent_inboxes.destroy_all
-    answer
+  it 'shows spam and another robot going to the team in silence, with nothing else done' do
+    agent.update!(capabilities: %w[handoff open_case])
+    account.enable_features!('support_cases')
+    %w[possible_spam possible_bot].each do |reason|
+      answer(content: 'Obrigado pelo contato!', tool_calls: [
+               { id: '1', name: 'open_case', arguments: { 'subject' => 'Oferta', 'description' => 'Vende seguidores' } },
+               { id: '2', name: 'handoff', arguments: { 'reason' => reason, 'summary' => 'Vende seguidores' } }
+             ])
 
-    expect(run[:reply_limit]).to eq(value: 20, inbox_name: nil)
+      expect(run).to include(reply: nil, handoff: { reason: reason, summary: 'Vende seguidores', message: nil }, actions: [])
+    end
+  end
+
+  it 'notices a robot that repeats itself without calling the provider' do
+    allow(client).to receive(:chat)
+    menu = { role: 'user', content: 'Digite 1 para vendas ou 2 para suporte' }
+    messages = [menu, { role: 'assistant', content: 'Quero falar de vendas.' }] * 5
+
+    result = described_class.new(agent: agent, messages: messages + [menu]).perform
+
+    expect(result).to include(reply: nil, handoff: include(reason: 'possible_bot', message: nil))
+    expect(result[:handoff][:summary]).to include('6')
+    expect(client).not_to have_received(:chat)
   end
 
   it 'needs a customer message at the end' do

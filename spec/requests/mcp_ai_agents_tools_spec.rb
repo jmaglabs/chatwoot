@@ -24,7 +24,7 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
     it 'shows what is published, the draft and what changes between them' do
       CrmAiAgentInbox.create!(crm_ai_agent: agent, inbox: inbox)
       expect(read).to include('name' => 'Luna', 'has_draft' => false, 'draft' => nil, 'draft_changes' => [],
-                              'inboxes' => [{ 'id' => inbox.id, 'name' => 'WhatsApp Loja', 'ai_reply_limit' => 20 }])
+                              'inboxes' => [{ 'id' => inbox.id, 'name' => 'WhatsApp Loja' }])
 
       Crm::AiAgents::Versions.new(agent, user: access.created_by).save_draft!('instructions' => 'Rascunho')
       payload = read
@@ -49,7 +49,7 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
                                              hash_including('takes_audio' => false), hash_including('takes_audio' => true),
                                              hash_including('provider' => 'openrouter', 'has_key' => false, 'models' => [])])
       expect(options['teams']).to eq([{ 'id' => team.id, 'name' => 'vendas' }])
-      expect(options['inboxes']).to eq([{ 'id' => inbox.id, 'name' => 'WhatsApp Loja', 'channel_type' => 'Channel::WebWidget', 'ai_reply_limit' => 20,
+      expect(options['inboxes']).to eq([{ 'id' => inbox.id, 'name' => 'WhatsApp Loja', 'channel_type' => 'Channel::WebWidget',
                                           'ai_agent_ids' => [agent.id], 'ai_router_id' => nil }])
       expect(options['capabilities'].find { |item| item['capability'] == 'open_case' }['works']).to be(false)
       expect(options['limits']).to include('instructions' => CrmAiAgent::MAX_INSTRUCTIONS, 'article_content' => 4000)
@@ -253,43 +253,13 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
     end
   end
 
-  describe 'inboxes' do
-    def set_limit(**arguments)
-      call_tool('set_inbox_ai_reply_limit', inbox_id: inbox.id, **arguments)
-    end
+  it 'has no reply limit to read or to change' do
+    call_tool('set_inbox_ai_reply_limit', inbox_id: inbox.id, reply_limit: 8, previous_reply_limit: 20)
 
-    it 'changes how many answers a conversation gets in an inbox, with the name of the access in the trail' do
-      expect(data(set_limit(reply_limit: 8, previous_reply_limit: 20))).to eq('inbox_id' => inbox.id, 'inbox_name' => 'WhatsApp Loja',
-                                                                              'ai_reply_limit' => 8)
-
-      expect(inbox.reload.ai_reply_limit).to eq(8)
-      expect(data(call_tool('list_options'))['inboxes'].first).to include('ai_reply_limit' => 8)
-      expect(Audited::Audit.where(action: 'mcp_call').last.audited_changes).to eq(
-        'access_name' => 'Claude', 'tool' => 'set_inbox_ai_reply_limit', 'ok' => true, 'inbox_id' => inbox.id,
-        'inbox_name' => 'WhatsApp Loja', 'reply_limit' => [20, 8]
-      )
-      expect(Audited::Audit.where(auditable: inbox, action: 'update')).to be_empty
-    end
-
-    it 'refuses a limit somebody changed after the read, out of range, or of another account' do
-      inbox.update!(ai_reply_limit: 30)
-      other = create(:inbox, account: foreign.account)
-
-      expect(refusal(set_limit(reply_limit: 8, previous_reply_limit: 20))).to include('is 30 now, not 20')
-      expect(refusal(set_limit(reply_limit: 201, previous_reply_limit: 30))).to eq(I18n.t('crm_ai_agents.errors.reply_limit_invalid', locale: :en))
-      expect(refusal(call_tool('set_inbox_ai_reply_limit', inbox_id: other.id, reply_limit: 8, previous_reply_limit: 20)))
-        .to include('not found in this account')
-      expect([inbox.reload.ai_reply_limit, other.reload.ai_reply_limit]).to eq([30, 20])
-      expect(Audited::Audit.where(action: 'mcp_call').order(:id).map { |audit| audit.audited_changes.values_at('ok', 'inbox_id') })
-        .to eq([[false, inbox.id], [false, inbox.id], [false, nil]])
-    end
-
-    it 'never links an agent to an inbox' do
-      arguments = { inbox_id: inbox.id, reply_limit: 8, previous_reply_limit: 20, add_agent_ids: [agent.id] }
-
-      expect(refusal(call_tool('set_inbox_ai_reply_limit', arguments))).to include('Unknown argument: add_agent_ids.')
-      expect(agent.inboxes).to eq([])
-    end
+    expect(response.parsed_body['error']['message']).to eq('Unknown tool: set_inbox_ai_reply_limit')
+    expect(Mcp::AiAgents::ToolDefinitions::NAMES.grep(/inbox|limit/)).to be_empty
+    expect(call_tool('list_options').to_json).not_to include('reply_limit')
+    expect(inbox.reload.ai_reply_limit).to eq(20)
   end
 
   describe 'testing' do
