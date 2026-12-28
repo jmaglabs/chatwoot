@@ -125,6 +125,43 @@ RSpec.describe 'WhatsApp voice calls API', type: :request do
       expect(response.parsed_body['payload']['agent_id']).to eq(other_agent.id)
     end
 
+    it 'gives the call to the first agent who answers and stops ringing for the others', :aggregate_failures do
+      request_stub = stub_meta('pre_accept')
+      url = "#{base_url}/#{call.id}/pre_accept"
+
+      expect do
+        post url, params: { sdp_answer: 'v=0 first' }, headers: agent.create_new_auth_token, as: :json
+      end.to have_enqueued_job(ActionCableBroadcastJob)
+        .with(array_including(agent.pubsub_token, other_agent.pubsub_token), 'whatsapp_voice_call.updated',
+              hash_including(status: 'accepting', agent_id: agent.id))
+      expect(response).to have_http_status(:ok)
+
+      post url, params: { sdp_answer: 'v=0 second' }, headers: other_agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:conflict)
+      expect(request_stub).to have_been_requested.once
+      expect(call.reload).to have_attributes(status: 'accepting', agent: agent, sdp_answer: 'v=0 first')
+    end
+
+    it 'checks the call again under the lock when two agents click at the same time', :aggregate_failures do
+      claimed = false
+      allow(Conversations::RoleScope).to receive(:new).and_wrap_original do |original, *args|
+        original.call(*args).tap do |scope|
+          allow(scope).to receive(:apply_to_calls).and_wrap_original do |apply, calls|
+            # The colleague takes the call after this request read it as ringing.
+            loaded = apply.call(calls).load
+            claimed = call.update!(status: 'accepting', agent: other_agent)
+            loaded
+          end
+        end
+      end
+
+      post "#{base_url}/#{call.id}/pre_accept", params: { sdp_answer: 'v=0 late' }, headers: agent.create_new_auth_token, as: :json
+
+      expect(claimed).to be(true)
+      expect(response).to have_http_status(:conflict)
+      expect(call.reload.agent).to eq(other_agent)
+    end
+
     it 'releases the call when Meta refuses' do
       stub_meta('pre_accept', status: 400, body: { error: { message: 'Calling not enabled', code: 138_000 } })
 

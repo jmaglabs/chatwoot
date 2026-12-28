@@ -71,6 +71,18 @@ describe Whatsapp::VoiceCalls::WebhookService do
         .to have_enqueued_job(ActionCableBroadcastJob).with([admin.pubsub_token], 'whatsapp_voice_call.ringing', anything).once
     end
 
+    it 'rings everyone who can answer, whatever their status' do
+      busy_agent = create(:user, account: channel.account, role: :agent)
+      offline_admin = create(:user, account: channel.account, role: :administrator)
+      create(:inbox_member, inbox: inbox, user: busy_agent)
+      busy_agent.account_users.first.update!(availability: :busy)
+      offline_admin.account_users.first.update!(availability: :offline)
+
+      expect { perform(connect_payload) }
+        .to have_enqueued_job(ActionCableBroadcastJob)
+        .with(contain_exactly(agent.pubsub_token, busy_agent.pubsub_token, offline_admin.pubsub_token), 'whatsapp_voice_call.ringing', anything).once
+    end
+
     it 'rings an administrator who is also an agent of the inbox only once' do
       admin = create(:user, account: channel.account, role: :administrator)
       create(:inbox_member, inbox: inbox, user: admin)

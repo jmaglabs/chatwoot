@@ -1,7 +1,8 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
-import { computed, nextTick, reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { WHATSAPP_VOICE_CALL_EVENTS } from 'dashboard/composables/useWhatsappVoiceCall';
 import WhatsappVoiceCallWidget from './WhatsappVoiceCallWidget.vue';
 
 const mockAvailability = ref('online');
@@ -75,7 +76,7 @@ describe('WhatsappVoiceCallWidget', () => {
   it('stays hidden when nothing is ringing', () => {
     const wrapper = mountWidget();
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
-    expect(mockApi.restoreRinging).toHaveBeenCalledWith({ canRing: true });
+    expect(mockApi.restoreRinging).toHaveBeenCalledTimes(1);
   });
 
   it('shows caller, number and inbox, and answers or rejects', async () => {
@@ -102,27 +103,26 @@ describe('WhatsappVoiceCallWidget', () => {
     expect(mockApi.reject).toHaveBeenCalledWith(call);
   });
 
-  it('does not ring for agents that are not online', () => {
-    mockAvailability.value = 'busy';
-    mountWidget();
-    expect(mockApi.restoreRinging).toHaveBeenCalledWith({ canRing: false });
-  });
+  it.each(['online', 'busy', 'offline'])(
+    'rings for an agent who is %s, also after a page reload',
+    availability => {
+      mockAvailability.value = availability;
+      mountWidget();
+      expect(mockApi.restoreRinging).toHaveBeenCalledTimes(1);
 
-  it('looks for ringing calls again when the agent comes online or reconnects', async () => {
-    mockAvailability.value = undefined;
+      emitter.emit(WHATSAPP_VOICE_CALL_EVENTS.RINGING, call);
+      expect(mockApi.onRinging).toHaveBeenCalledWith(call);
+    }
+  );
+
+  it('looks for ringing calls again when the connection comes back', () => {
     const wrapper = mountWidget();
-    expect(mockApi.restoreRinging).toHaveBeenLastCalledWith({ canRing: false });
-
-    mockAvailability.value = 'online';
-    await nextTick();
-    expect(mockApi.restoreRinging).toHaveBeenLastCalledWith({ canRing: true });
-
     emitter.emit(BUS_EVENTS.WEBSOCKET_RECONNECT);
-    expect(mockApi.restoreRinging).toHaveBeenCalledTimes(3);
+    expect(mockApi.restoreRinging).toHaveBeenCalledTimes(2);
 
     wrapper.unmount();
     emitter.emit(BUS_EVENTS.WEBSOCKET_RECONNECT);
-    expect(mockApi.restoreRinging).toHaveBeenCalledTimes(3);
+    expect(mockApi.restoreRinging).toHaveBeenCalledTimes(2);
   });
 
   it('shows the in-call bar with timer, mute and end', async () => {

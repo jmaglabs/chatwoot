@@ -455,9 +455,8 @@ const toggleMute = () => {
 };
 
 // ActionCable: a call starts ringing for the agents of the inbox.
-const onRinging = (call, { canRing = true } = {}) => {
-  if (!canRing || call?.status !== 'ringing' || call?.direction === 'outbound')
-    return;
+const onRinging = call => {
+  if (call?.status !== 'ringing' || call?.direction === 'outbound') return;
   upsertIncoming(call);
 };
 
@@ -481,8 +480,7 @@ const onUpdated = call => {
 };
 
 // After a page reload, ask for calls that are still ringing.
-const restoreRinging = async ({ canRing = true } = {}) => {
-  if (!canRing) return;
+const restoreRinging = async () => {
   try {
     const { data } = await WhatsappVoiceCallsAPI.ringing();
     (data?.payload || []).forEach(call => onRinging(call));
