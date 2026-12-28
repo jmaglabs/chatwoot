@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
 import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.routes';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -24,8 +25,8 @@ import {
 
 // "Ligação (Twilio)": popup of a received call (Atender / Ignorar) and the call bar
 // (tempo, mudo, teclado, transferir, encerrar), also used for calls the agent makes ("Chamando…").
+// It rings whatever the agent's status is (online, busy or offline): the server picks who is called.
 const { t } = useI18n();
-const availability = useMapGetter('getCurrentUserAvailability');
 const accountId = useMapGetter('getCurrentAccountId');
 const currentUserId = useMapGetter('getCurrentUserID');
 
@@ -44,9 +45,6 @@ const {
   restoreRinging,
   clearError,
 } = useTwilioVoiceCall();
-
-// Only agents marked online get the ringer.
-const canRing = computed(() => availability.value === 'online');
 
 const incomingCall = computed(() =>
   state.active ? null : ringingCalls.value[0]
@@ -136,18 +134,20 @@ const callLink = call =>
       }
     : null;
 
-const handleRinging = call => onRinging(call, { canRing: canRing.value });
 const handleUpdated = call => onUpdated(call, { agentId: currentUserId.value });
 
 onMounted(() => {
-  emitter.on(TWILIO_VOICE_CALL_EVENTS.RINGING, handleRinging);
+  emitter.on(TWILIO_VOICE_CALL_EVENTS.RINGING, onRinging);
   emitter.on(TWILIO_VOICE_CALL_EVENTS.UPDATED, handleUpdated);
-  restoreRinging({ canRing: canRing.value });
+  // A call that started while the connection was down is still ringing.
+  emitter.on(BUS_EVENTS.WEBSOCKET_RECONNECT, restoreRinging);
+  restoreRinging();
 });
 
 onBeforeUnmount(() => {
-  emitter.off(TWILIO_VOICE_CALL_EVENTS.RINGING, handleRinging);
+  emitter.off(TWILIO_VOICE_CALL_EVENTS.RINGING, onRinging);
   emitter.off(TWILIO_VOICE_CALL_EVENTS.UPDATED, handleUpdated);
+  emitter.off(BUS_EVENTS.WEBSOCKET_RECONNECT, restoreRinging);
 });
 
 watch(

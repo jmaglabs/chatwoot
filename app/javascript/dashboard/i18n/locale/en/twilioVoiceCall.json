@@ -83,7 +83,7 @@
       "CARD_TITLE": "Phone call (Twilio)",
       "CARD_DESCRIPTION": "Make and receive calls in the browser with a Twilio number",
       "TITLE": "Phone call inbox (Twilio)",
-      "DESC": "Each inbox uses one Twilio number, with its own credentials. Create one inbox per number. Agents make and answer calls in the browser, with their microphone.",
+      "DESC": "Each inbox uses one Twilio number, with its own credentials. Create one inbox per number. Agents make and answer calls in the browser, with their microphone. When a customer calls, it rings for every agent of the inbox and administrator with Chatwoot open, whatever their status (online, busy or offline), and the first to answer takes the call.",
       "TAB": "Phone call (Twilio)",
       "STEPS": {
         "NUMBER": "Buy or use a voice-capable number in your Twilio account.",
@@ -135,7 +135,7 @@
         },
         "RING_SECONDS": {
           "LABEL": "Ring time (seconds)",
-          "HELP": "How long the call rings for agents, and for the customer when you call (10 to 60).",
+          "HELP": "How long the call rings for agents, and for the customer when you call (10 to 60). When a customer calls, it rings for every agent of this inbox and administrator with Chatwoot open, whatever their status (online, busy or offline). The first to answer takes the call and it stops ringing for the others.",
           "ERROR": "Use a number between 10 and 60"
         },
         "RECORDING": {

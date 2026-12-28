@@ -1,8 +1,9 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { computed, reactive, ref } from 'vue';
 import TwilioVoiceCallWidget from './TwilioVoiceCallWidget.vue';
 import { useAlert } from 'dashboard/composables';
 import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 
 const mockAvailability = ref('online');
 const mockState = reactive({ active: null, error: '' });
@@ -77,6 +78,9 @@ const mountWidget = () =>
     },
   });
 
+// Each widget listens to the shared emitter until it is unmounted.
+enableAutoUnmount(afterEach);
+
 describe('TwilioVoiceCallWidget', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -89,7 +93,6 @@ describe('TwilioVoiceCallWidget', () => {
   it('stays hidden when nothing is ringing', () => {
     const wrapper = mountWidget();
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
-    expect(mockApi.restoreRinging).toHaveBeenCalledWith({ canRing: true });
   });
 
   it('shows caller, number and inbox, and answers or dismisses', async () => {
@@ -124,10 +127,36 @@ describe('TwilioVoiceCallWidget', () => {
     );
   });
 
-  it('does not ring for agents that are not online', () => {
-    mockAvailability.value = 'busy';
-    mountWidget();
-    expect(mockApi.restoreRinging).toHaveBeenCalledWith({ canRing: false });
+  it.each(['online', 'busy', 'offline'])(
+    'rings for an agent who is %s, also after a page reload',
+    availability => {
+      mockAvailability.value = availability;
+      mountWidget();
+      expect(mockApi.restoreRinging).toHaveBeenCalledTimes(1);
+      expect(mockApi.restoreRinging.mock.calls[0]).toEqual([]);
+
+      emitter.emit('twilio_voice_call.ringing', call);
+      expect(mockApi.onRinging.mock.calls).toEqual([[call]]);
+    }
+  );
+
+  it('looks for ringing calls again when the connection comes back', () => {
+    const wrapper = mountWidget();
+    emitter.emit(BUS_EVENTS.WEBSOCKET_RECONNECT);
+    expect(mockApi.restoreRinging).toHaveBeenCalledTimes(2);
+
+    wrapper.unmount();
+    emitter.emit(BUS_EVENTS.WEBSOCKET_RECONNECT);
+    expect(mockApi.restoreRinging).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows no other call while the agent is on one', () => {
+    mockState.active = { call, phase: 'in_call', muted: false };
+    mockRinging.value = [{ ...call, id: 8 }];
+    const wrapper = mountWidget();
+    expect(wrapper.find('[data-test-id="twilio-call-answer"]').exists()).toBe(
+      false
+    );
   });
 
   it('shows the in-call bar with timer, mute and end', async () => {

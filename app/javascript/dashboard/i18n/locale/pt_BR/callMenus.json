@@ -67,7 +67,7 @@
       "FALLBACK": "Se o cliente não escolher",
       "FALLBACK_HELP": "Depois das tentativas sem tecla ou com tecla errada, a ligação segue para cá.",
       "ORDER_NOTE": "Na caixa com este menu, o menu atende primeiro. A IA só entra pela tecla \"Passar para a IA\". Se ninguém atender depois da escolha, vale o aviso de ligação perdida.",
-      "RINGS_ONLY_ACCESS": "Só tocam as pessoas com acesso à caixa da ligação.",
+      "RINGS_ONLY_ACCESS": "Só tocam as pessoas com acesso à caixa da ligação e o Chatwoot aberto, em qualquer status (Online, Ocupado ou Offline).",
       "NO_TEAMS": "Nenhuma equipe cadastrada.",
       "NO_AGENTS": "Nenhuma pessoa cadastrada.",
       "NO_MENUS": "Nenhum outro menu. Salve outro menu antes.",

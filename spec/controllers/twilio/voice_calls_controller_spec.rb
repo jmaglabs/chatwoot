@@ -43,6 +43,17 @@ RSpec.describe 'Twilio::VoiceCallsController', type: :request do
       expect(call.message.content).to eq("Incoming call from #{customer_number}: ringing")
     end
 
+    it 'rings everyone who can answer, whatever their status' do
+      offline_admin = create(:user, account: account, role: :administrator)
+      create(:user, account: account, role: :agent)
+      agent.account_users.first.update!(availability: :online)
+      other_agent.account_users.first.update!(availability: :busy)
+      offline_admin.account_users.first.update!(availability: :offline)
+
+      expect { twilio_post(event_path('incoming'), params) }.to have_enqueued_job(ActionCableBroadcastJob)
+        .with(contain_exactly(agent.pubsub_token, other_agent.pubsub_token, offline_admin.pubsub_token), 'twilio_voice_call.ringing', anything).once
+    end
+
     it 'records the conference only when the inbox turned recording on' do
       channel.update!(recording_enabled: true)
       twilio_post(event_path('incoming'), params)
