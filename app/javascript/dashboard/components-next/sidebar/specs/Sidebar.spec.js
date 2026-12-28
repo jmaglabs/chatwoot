@@ -47,6 +47,8 @@ const ROUTES = {
   crm_attendance: EVERYONE,
   twilio_dialer: EVERYONE,
   call_log: EVERYONE,
+  social_posts: ADMIN,
+  social_library: ADMIN,
   instagram_comments: EVERYONE,
   instagram_comment_automations: ADMIN,
   crm_ai_team: AI_TEAM,
@@ -93,6 +95,8 @@ const FLAGS = {
   inbox_view: 'inbox_hub',
   webmail_dashboard: 'webmail',
   twilio_dialer: 'channel_twilio',
+  social_posts: ['channel_instagram', 'channel_facebook'],
+  social_library: ['channel_instagram', 'channel_facebook'],
   instagram_comments: ['channel_instagram', 'channel_facebook'],
   instagram_comment_automations: ['channel_instagram', 'channel_facebook'],
   crm_ai_team: 'ai_agents',
@@ -602,8 +606,10 @@ describe('Sidebar sections', () => {
         'crm',
       ]);
       expect(itemsOf(wrapper, 'social')).toEqual([
+        'Social Posts',
         'Instagram Comments',
         'Comment Automations',
+        'Social Library',
         'See all social',
       ]);
       expect(itemsOf(wrapper, 'service')).not.toContain('Instagram Comments');
@@ -613,7 +619,7 @@ describe('Sidebar sections', () => {
       });
     });
 
-    it('gives an agent the comments without the automations', async () => {
+    it('gives an agent only the comments', async () => {
       const wrapper = await mountSidebar({
         role: 'agent',
         inboxes: [INSTAGRAM],

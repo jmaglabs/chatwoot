@@ -212,14 +212,16 @@ describe('navigationHubs', () => {
         items.map(i => i.key),
       ])
     ).toEqual([
-      ['SOCIAL_DAY', ['INSTAGRAM_COMMENTS']],
-      ['SOCIAL_SETUP', ['COMMENT_AUTOMATIONS']],
+      ['SOCIAL_DAY', ['SOCIAL_POSTS', 'INSTAGRAM_COMMENTS']],
+      ['SOCIAL_SETUP', ['COMMENT_AUTOMATIONS', 'SOCIAL_LIBRARY']],
     ]);
     const items = NAV_HUB_ITEMS.filter(i => i.hub === 'social');
-    expect(items.every(i => i.needsInstagramComments)).toBe(true);
+    expect(items.every(i => i.needsSocialInbox)).toBe(true);
     const routes = hubRouteNames('social');
     expect(routes).toEqual(
       expect.arrayContaining([
+        'social_posts',
+        'social_library',
         'instagram_comments',
         ...Object.values(AUTOMATION_ROUTES),
       ])

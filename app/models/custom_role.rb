@@ -32,7 +32,7 @@ class CustomRole < ApplicationRecord
   # Areas the fixed Agent role does not manage: a role grants them one by one.
   MANAGE_PERMISSIONS = %w[
     campaign_manage template_manage knowledge_base_manage ai_agent_manage
-    team_manage label_manage custom_attribute_manage automation_manage
+    team_manage label_manage custom_attribute_manage automation_manage social_manage
   ].freeze
   PERMISSIONS = [
     *CONVERSATION_LEVELS, 'conversation_reply', 'conversation_assign', 'conversation_update', 'conversation_delete',

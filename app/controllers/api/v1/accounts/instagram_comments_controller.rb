@@ -58,7 +58,7 @@ class Api::V1::Accounts::InstagramCommentsController < Api::V1::Accounts::BaseCo
   private
 
   def comments
-    InstagramComment.kept.where(inbox_id: comment_inboxes.select(:id))
+    InstagramComment.kept.where(inbox_id: social_inboxes.select(:id))
   end
 
   def filtered_threads

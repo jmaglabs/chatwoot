@@ -51,7 +51,8 @@
       "TEAM_MANAGE": "Manage teams",
       "LABEL_MANAGE": "Manage labels",
       "CUSTOM_ATTRIBUTE_MANAGE": "Manage custom attributes",
-      "AUTOMATION_MANAGE": "Manage automations"
+      "AUTOMATION_MANAGE": "Manage automations",
+      "SOCIAL_MANAGE": "Manage social networks"
     },
     "HINTS": {
       "CONVERSATION_MANAGE": "Sees any conversation of their inboxes, including those of colleagues.",
@@ -84,7 +85,8 @@
       "TEAM_MANAGE": "Creates teams and chooses who is in each one.",
       "LABEL_MANAGE": "Creates, edits and deletes the labels of the account.",
       "CUSTOM_ATTRIBUTE_MANAGE": "Creates, edits and deletes the extra fields of conversations and contacts.",
-      "AUTOMATION_MANAGE": "Creates and edits automations, only with actions the role allows. Webhooks stay with administrators. Needs to see all conversations of their inboxes."
+      "AUTOMATION_MANAGE": "Creates and edits automations, only with actions the role allows. Webhooks stay with administrators. Needs to see all conversations of their inboxes.",
+      "SOCIAL_MANAGE": "Sees the posts of Instagram and Facebook and takes care of the media library, for the inboxes of the person."
     },
     "TEMPLATES": {
       "TITLE": "Start from a template",
@@ -125,6 +127,7 @@
       "CRM": "CRM",
       "REPORTS": "Reports",
       "CAMPAIGNS": "Campaigns and templates",
+      "SOCIAL": "Social networks",
       "KNOWLEDGE": "Knowledge base",
       "AI": "AI agents",
       "SETTINGS": "Team settings",
