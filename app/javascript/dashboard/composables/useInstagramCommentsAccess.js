@@ -33,5 +33,15 @@ export function useInstagramCommentsAccess() {
     )
   );
 
-  return { canOpenInstagramComments };
+  // The Pages whose Messenger welcome can be set up. The route of the inbox
+  // settings decides who may open it.
+  const facebookPages = computed(() =>
+    inboxes.value.filter(
+      inbox =>
+        inbox.channel_type === INBOX_TYPES.FB &&
+        shouldShow(MODULES[INBOX_TYPES.FB], [])
+    )
+  );
+
+  return { canOpenInstagramComments, facebookPages };
 }

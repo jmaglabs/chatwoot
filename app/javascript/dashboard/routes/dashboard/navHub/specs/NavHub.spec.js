@@ -96,6 +96,9 @@ const buildRouter = () =>
           { ...everyone, featureFlag: 'canned_responses' },
         ],
         ['macros_wrapper', 'macros', { ...everyone, featureFlag: 'macros' }],
+        ['instagram_comments', 'comments', everyone],
+        ['instagram_comment_automations', 'automations', adminOnly],
+        ['settings_inbox_show', 'inboxes/:inboxId/:tab?', adminOnly],
         ['labels_list', 'labels', adminOnly],
         ['automation_list', 'automation', adminOnly],
         ['conversation_workflow_index', 'conversation-workflow', adminOnly],
@@ -369,6 +372,70 @@ describe('NavHub', () => {
         'calls',
       ]);
       expect(hrefsOf(resourceOff, 'SERVICE_SETUP')).not.toContain('macros');
+    });
+  });
+
+  describe('social networks hub', () => {
+    const flags = ['channel_instagram', 'channel_facebook'];
+    const instagram = {
+      id: 4,
+      name: 'Loja',
+      channel_type: 'Channel::Instagram',
+      reads_comments: true,
+    };
+    const page1 = {
+      id: 5,
+      name: 'Loja Centro',
+      channel_type: 'Channel::FacebookPage',
+      reads_comments: true,
+    };
+    const page2 = { ...page1, id: 6, name: 'Loja Norte' };
+    const { ITEMS } = en.NAV_HUB;
+    const cardsOf = async options => {
+      const wrapper = await mountHub({ hub: 'social', flags, ...options });
+      return wrapper
+        .findAll('section a')
+        .map(a => [
+          a.find('.text-n-slate-12').text(),
+          a.attributes('href').replace('/app/accounts/7/', ''),
+        ]);
+    };
+    const comments = [ITEMS.INSTAGRAM_COMMENTS.TITLE, 'comments'];
+    const automations = [ITEMS.COMMENT_AUTOMATIONS.TITLE, 'automations'];
+    const { TITLE: welcome } = ITEMS.MESSENGER_WELCOME;
+
+    it('opens the Messenger tab of the only Page', async () => {
+      expect(await cardsOf({ accountInboxes: [instagram, page1] })).toEqual([
+        comments,
+        automations,
+        [welcome, 'inboxes/5/messenger-profile'],
+      ]);
+    });
+
+    it('has one named card for each Page', async () => {
+      const cards = await cardsOf({ accountInboxes: [page1, page2] });
+      expect(cards.slice(2)).toEqual([
+        [`${welcome}: Loja Centro`, 'inboxes/5/messenger-profile'],
+        [`${welcome}: Loja Norte`, 'inboxes/6/messenger-profile'],
+      ]);
+    });
+
+    it('has no Messenger card without a Page', async () => {
+      expect(await cardsOf({ accountInboxes: [instagram] })).toEqual([
+        comments,
+        automations,
+      ]);
+    });
+
+    it('shows an agent only the comments', async () => {
+      expect(
+        await cardsOf({ isAdmin: false, accountInboxes: [instagram, page1] })
+      ).toEqual([comments]);
+    });
+
+    it('explains the empty page without a social inbox', async () => {
+      const wrapper = await mountHub({ hub: 'social', flags });
+      expect(wrapper.find('[data-hub-empty]').exists()).toBe(true);
     });
   });
 
