@@ -83,7 +83,7 @@
       "CARD_TITLE": "Ligação (Twilio)",
       "CARD_DESCRIPTION": "Faça e receba ligações no navegador com um número da Twilio",
       "TITLE": "Caixa de ligação (Twilio)",
-      "DESC": "Cada caixa usa um número da Twilio, com as credenciais dele. Crie uma caixa para cada número. Os agentes fazem e atendem ligações no navegador, com o microfone.",
+      "DESC": "Cada caixa usa um número da Twilio, com as credenciais dele. Crie uma caixa para cada número. Os agentes fazem e atendem ligações no navegador, com o microfone. Quando um cliente liga, toca para todos os agentes da caixa e administradores com o Chatwoot aberto, em qualquer status (Online, Ocupado ou Offline), e o primeiro que atender fica com a ligação.",
       "TAB": "Ligação (Twilio)",
       "STEPS": {
         "NUMBER": "Compre ou use um número com voz na sua conta Twilio.",
@@ -135,7 +135,7 @@
         },
         "RING_SECONDS": {
           "LABEL": "Tempo de toque (segundos)",
-          "HELP": "Quanto tempo a ligação toca para os agentes, e para o cliente quando você liga (10 a 60).",
+          "HELP": "Quanto tempo a ligação toca para os agentes, e para o cliente quando você liga (10 a 60). Quando um cliente liga, toca para todos os agentes desta caixa e administradores com o Chatwoot aberto, em qualquer status (Online, Ocupado ou Offline). O primeiro que atender fica com a ligação e ela para de tocar para os outros.",
           "ERROR": "Use um número entre 10 e 60"
         },
         "RECORDING": {

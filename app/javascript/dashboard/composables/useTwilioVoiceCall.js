@@ -52,6 +52,8 @@ let twilioCall = null;
 let ringtone = null;
 let clock = null;
 let sessionId = 0;
+// Calls this agent chose to ignore: a reconnection does not ring them again.
+const ignoredIds = new Set();
 
 const nowSeconds = () => Math.floor(state.now / 1000);
 
@@ -395,6 +397,7 @@ const dismiss = call => {
   state.incoming = state.incoming.filter(item => item.id !== call.id);
   syncRingtone();
   if (call.transfer) giveBack(call);
+  else ignoredIds.add(call.id);
 };
 
 const hangUp = async () => {
@@ -476,14 +479,13 @@ const toggleMute = () => {
 };
 
 // ActionCable: a received call starts ringing for the agents of the inbox,
-// or a transferred one for this agent (even away: it may be coming back to them).
-const onRinging = (call, { canRing = true } = {}) => {
+// or a transferred one for this agent. The agent's status does not matter.
+const onRinging = call => {
   if (call?.transfer?.state === 'ringing') {
     upsertIncoming(call);
     return;
   }
-  if (!canRing || call?.status !== 'ringing' || call?.direction !== 'inbound')
-    return;
+  if (call?.status !== 'ringing' || call?.direction !== 'inbound') return;
   upsertIncoming(call);
 };
 
@@ -521,12 +523,13 @@ const onUpdated = (call, { agentId = null } = {}) => {
   finishActive();
 };
 
-// After a page reload, ask for calls that are still ringing. Asked even when away:
-// a transferred call may be coming back to this agent.
-const restoreRinging = async ({ canRing = true } = {}) => {
+// After a page reload or a reconnection, ask for calls that are still ringing.
+const restoreRinging = async () => {
   try {
     const { data } = await TwilioVoiceCallsAPI.ringing();
-    (data?.payload || []).forEach(call => onRinging(call, { canRing }));
+    (data?.payload || [])
+      .filter(call => call.transfer || !ignoredIds.has(call.id))
+      .forEach(call => onRinging(call));
   } catch {
     // Nothing to restore; new calls still arrive through ActionCable.
   }
@@ -568,6 +571,7 @@ export const resetTwilioVoiceCallState = () => {
   stopRingtone();
   stopClock();
   ringtone = null;
+  ignoredIds.clear();
   state.incoming = [];
   state.active = null;
   state.error = '';
