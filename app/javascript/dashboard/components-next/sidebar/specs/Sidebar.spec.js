@@ -33,6 +33,8 @@ const ROUTES = {
   contacts_dashboard_index: EVERYONE,
   companies_dashboard_index: EVERYONE,
   contacts_blacklist_index: EVERYONE,
+  contacts_dashboard_ai_blocked: EVERYONE,
+  leads_company_search: EVERYONE,
   leads_dashboard_index: EVERYONE,
   crm_lead_sources: ADMIN,
   crm_lead_rules: ADMIN,
@@ -46,6 +48,7 @@ const ROUTES = {
   twilio_dialer: EVERYONE,
   call_log: EVERYONE,
   instagram_comments: EVERYONE,
+  instagram_comment_automations: ADMIN,
   crm_ai_team: AI_TEAM,
   crm_ai_team_settings: ADMIN,
   crm_ai_team_activity: AI_TEAM,
@@ -91,6 +94,7 @@ const FLAGS = {
   webmail_dashboard: 'webmail',
   twilio_dialer: 'channel_twilio',
   instagram_comments: ['channel_instagram', 'channel_facebook'],
+  instagram_comment_automations: ['channel_instagram', 'channel_facebook'],
   crm_ai_team: 'ai_agents',
   crm_ai_team_settings: 'ai_agents',
   crm_ai_team_activity: 'ai_agents',
@@ -124,6 +128,18 @@ const buildRouter = () =>
       {
         path: '/app/accounts/:accountId/portals/:navigationPath',
         name: 'portals_index',
+        component: page,
+      },
+      {
+        path: '/app/accounts/:accountId/settings/inboxes/:inboxId/:tab?',
+        name: 'settings_inbox_show',
+        meta: { permissions: ADMIN },
+        component: page,
+      },
+      {
+        path: '/app/accounts/:accountId/inbox/:inbox_id',
+        name: 'inbox_dashboard',
+        meta: { permissions: EVERYONE },
         component: page,
       },
       ...Object.entries(ROUTES).map(([name, permissions]) => ({
@@ -562,38 +578,101 @@ describe('Sidebar sections', () => {
     });
   });
 
-  it('shows the comments only with an inbox that reads them', async () => {
-    const instagram = { id: 4, channel_type: 'Channel::Instagram' };
-    const facebook = {
+  describe('social networks', () => {
+    const INSTAGRAM = {
+      id: 4,
+      channel_type: 'Channel::Instagram',
+      reads_comments: true,
+    };
+    const FACEBOOK = {
       id: 5,
       channel_type: 'Channel::FacebookPage',
       reads_comments: true,
     };
-    const itemsWith = async options =>
-      itemsOf(await mountSidebar(options), 'service');
-    const reading = { ...instagram, reads_comments: true };
 
-    const wrapper = await mountSidebar({ role: 'agent', inboxes: [reading] });
-    expect(groupNamed(wrapper, 'Instagram Comments').props()).toMatchObject({
-      to: { name: 'instagram_comments' },
+    it.each([
+      ['only Instagram', [INSTAGRAM]],
+      ['only Facebook', [FACEBOOK]],
+      ['both', [INSTAGRAM, FACEBOOK]],
+    ])('has its own section below the service with %s', async (_, inboxes) => {
+      const wrapper = await mountSidebar({ inboxes });
+      expect(sectionNames(wrapper).slice(0, 3)).toEqual([
+        'service',
+        'social',
+        'crm',
+      ]);
+      expect(itemsOf(wrapper, 'social')).toEqual([
+        'Instagram Comments',
+        'Comment Automations',
+        'See all social',
+      ]);
+      expect(itemsOf(wrapper, 'service')).not.toContain('Instagram Comments');
+      expect(groupNamed(wrapper, 'See all social').props('to')).toMatchObject({
+        name: 'nav_hub',
+        params: { hub: 'social' },
+      });
     });
-    expect(
-      await itemsWith({ inboxes: [{ ...instagram, reads_comments: false }] })
-    ).not.toContain('Instagram Comments');
 
-    const offFlags = ['channel_instagram'];
-    expect(await itemsWith({ inboxes: [reading], offFlags })).not.toContain(
-      'Instagram Comments'
-    );
-    expect(await itemsWith({ inboxes: [facebook], offFlags })).toContain(
-      'Instagram Comments'
-    );
-    expect(
-      await itemsWith({
-        inboxes: [facebook],
-        offFlags: ['channel_facebook'],
-      })
-    ).not.toContain('Instagram Comments');
+    it('gives an agent the comments without the automations', async () => {
+      const wrapper = await mountSidebar({
+        role: 'agent',
+        inboxes: [INSTAGRAM],
+      });
+      expect(itemsOf(wrapper, 'social')).toEqual([
+        'Instagram Comments',
+        'See all social',
+      ]);
+    });
+
+    it('lights the automations item, not the comments, on its screens', async () => {
+      const wrapper = await mountSidebar({ inboxes: [INSTAGRAM] });
+      expect(groupNamed(wrapper, 'Instagram Comments').props()).toMatchObject({
+        to: { name: 'instagram_comments' },
+        activeOn: ['instagram_comments'],
+      });
+      expect(groupNamed(wrapper, 'Comment Automations').props()).toMatchObject({
+        to: { name: 'instagram_comment_automations' },
+        activeOn: [
+          'instagram_comment_automations',
+          'instagram_comment_automations_new',
+          'instagram_comment_automations_edit',
+          'instagram_comment_automations_history',
+        ],
+      });
+      // The Messenger tab is a screen of the connections.
+      expect(groupNamed(wrapper, 'See all social').props('activeOn')).toEqual(
+        []
+      );
+    });
+
+    it.each([
+      ['no inbox', {}],
+      [
+        'an inbox that does not read comments',
+        { inboxes: [{ ...INSTAGRAM, reads_comments: false }] },
+      ],
+      [
+        'the Instagram resource off',
+        { inboxes: [INSTAGRAM], offFlags: ['channel_instagram'] },
+      ],
+      [
+        'the Facebook resource off',
+        { inboxes: [FACEBOOK], offFlags: ['channel_facebook'] },
+      ],
+      ['no permission', { inboxes: [INSTAGRAM], role: 'custom_role' }],
+    ])('hides the whole section with %s', async (_, options) => {
+      const wrapper = await mountSidebar(options);
+      expect(sectionNames(wrapper)).not.toContain('social');
+      expect(groupNamed(wrapper, 'Instagram Comments')).toBeUndefined();
+    });
+
+    it('keeps Facebook while only the Instagram resource is off', async () => {
+      const wrapper = await mountSidebar({
+        inboxes: [FACEBOOK],
+        offFlags: ['channel_instagram'],
+      });
+      expect(itemsOf(wrapper, 'social')).toContain('Instagram Comments');
+    });
   });
 
   it('hides the Webmail when the webmail resource is off', async () => {
@@ -671,7 +750,10 @@ describe('Sidebar sections', () => {
 
   it('lights exactly one entry on every screen of the hubs', async () => {
     const wrapper = await mountSidebar({
-      inboxes: [{ id: 3, channel_type: 'Channel::TwilioVoice' }],
+      inboxes: [
+        { id: 3, channel_type: 'Channel::TwilioVoice' },
+        { id: 4, channel_type: 'Channel::Instagram', reads_comments: true },
+      ],
     });
     const namesOf = entry => [
       entry.to?.name,

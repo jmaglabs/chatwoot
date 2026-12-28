@@ -5,6 +5,7 @@ import {
   hubSections,
   isNavHub,
 } from '../navigationHubs';
+import { AUTOMATION_ROUTES } from '../../routes/dashboard/instagramComments/instagramComments.routes';
 import en from '../../i18n/locale/en/navHub.json';
 import ptBR from '../../i18n/locale/pt_BR/navHub.json';
 
@@ -12,6 +13,7 @@ describe('navigationHubs', () => {
   it('only accepts the known hubs', () => {
     expect(NAV_HUBS).toEqual([
       'service',
+      'social',
       'crm',
       'marketing',
       'ai',
@@ -172,7 +174,6 @@ describe('navigationHubs', () => {
       'CONVERSATIONS',
       'ATTENDANCE',
       'CALL_LOG',
-      'INSTAGRAM_COMMENTS',
       'WEBMAIL',
       'DIALER',
     ]);
@@ -202,6 +203,29 @@ describe('navigationHubs', () => {
         expect(hubRouteNames('settings')).not.toContain(route);
       }
     );
+  });
+
+  it('keeps the social networks in their own hub, out of the service', () => {
+    expect(
+      hubSections('social').map(({ section, items }) => [
+        section,
+        items.map(i => i.key),
+      ])
+    ).toEqual([
+      ['SOCIAL_DAY', ['INSTAGRAM_COMMENTS']],
+      ['SOCIAL_SETUP', ['COMMENT_AUTOMATIONS', 'MESSENGER_WELCOME']],
+    ]);
+    const items = NAV_HUB_ITEMS.filter(i => i.hub === 'social');
+    expect(items.every(i => i.needsInstagramComments)).toBe(true);
+    const routes = hubRouteNames('social');
+    expect(routes).toEqual(
+      expect.arrayContaining([
+        'instagram_comments',
+        ...Object.values(AUTOMATION_ROUTES),
+      ])
+    );
+    const service = hubRouteNames('service');
+    routes.forEach(route => expect(service).not.toContain(route));
   });
 
   it('lists the AI screens out of the sidebar on the AI hub', () => {

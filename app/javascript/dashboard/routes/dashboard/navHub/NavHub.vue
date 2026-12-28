@@ -22,7 +22,8 @@ const { shouldShow } = usePolicy();
 const { accountScopedRoute } = useAccount();
 const currentRole = useMapGetter('getCurrentRole');
 const { canOpenDialer, openDialer } = useTwilioDialer();
-const { canOpenInstagramComments } = useInstagramCommentsAccess();
+const { canOpenInstagramComments, facebookPages } =
+  useInstagramCommentsAccess();
 
 const hub = computed(() =>
   isNavHub(route.params.hub) ? route.params.hub : 'crm'
@@ -70,7 +71,18 @@ watch(
   { immediate: true }
 );
 
-const canOpen = item => {
+// One card for each Facebook Page, named after it when there is more than one.
+const cardsOf = item =>
+  item.forEachFacebookPage
+    ? facebookPages.value.map(({ id, name }) => ({
+        ...item,
+        id: `${item.key}-${id}`,
+        params: { ...item.params, inboxId: id },
+        inboxName: facebookPages.value.length > 1 ? name : '',
+      }))
+    : [item];
+
+const canOpenCard = item => {
   if (item.href) return true;
   if (
     item.agentsWhenShared &&
@@ -91,6 +103,8 @@ const canOpen = item => {
   );
 };
 
+const canOpen = item => cardsOf(item).some(canOpenCard);
+
 // A card that an attendant opens on another tab, with its own title (the
 // audit summary of Uso e auditoria da IA).
 const cardOf = item =>
@@ -98,20 +112,30 @@ const cardOf = item =>
     ? { ...item, ...item.agent }
     : item;
 
+const titleOf = ({ key, inboxName }) => {
+  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+  const title = t(`NAV_HUB.ITEMS.${key}.TITLE`);
+  return inboxName
+    ? t('NAV_HUB.CARD_OF_INBOX', { title, inbox: inboxName })
+    : title;
+};
+
 const sections = computed(() =>
   hubSections(hub.value, canOpen).map(({ section, items }) => ({
     section,
     // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
     label: t(`NAV_HUB.SECTIONS.${section}`),
-    items: items.map(cardOf).map(item => ({
-      ...item,
-      id: item.key,
-      element: cardElement(item),
-      // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-      title: t(`NAV_HUB.ITEMS.${item.key}.TITLE`),
-      // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-      description: t(`NAV_HUB.ITEMS.${item.key}.DESCRIPTION`),
-    })),
+    items: items
+      .flatMap(cardsOf)
+      .map(cardOf)
+      .map(item => ({
+        id: item.key,
+        ...item,
+        element: cardElement(item),
+        title: titleOf(item),
+        // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+        description: t(`NAV_HUB.ITEMS.${item.key}.DESCRIPTION`),
+      })),
   }))
 );
 
