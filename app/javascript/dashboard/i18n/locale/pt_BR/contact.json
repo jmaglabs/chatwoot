@@ -646,8 +646,7 @@
         "TEMPLATE_PARSER": {
           "TEMPLATE_NAME": "Modelo do WhatsApp: {templateName}",
           "VARIABLES": "Variáveis",
-          "BACK": "Voltar",
-          "SEND_MESSAGE": "Enviar mensagem"
+          "BACK": "Voltar"
         }
       },
       "TWILIO_OPTIONS": {

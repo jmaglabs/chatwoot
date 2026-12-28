@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 
@@ -21,6 +21,7 @@ const { t } = useI18n();
 const inboxesUiFlags = useMapGetter('inboxes/getUIFlags');
 
 const selectedTemplate = ref(null);
+let pickedCard = null;
 
 // Gates the trigger while ComposeConversation's on-open refetch is in flight,
 // so an agent can't open the picker before a stale template list is refreshed.
@@ -35,11 +36,15 @@ const handlePopoverHide = () => {
 };
 
 const handleTemplateClick = template => {
+  pickedCard = document.activeElement;
   selectedTemplate.value = template;
 };
 
-const handleBack = () => {
+// The list stayed as it was, so the person goes back to the same card.
+const handleBack = async () => {
   selectedTemplate.value = null;
+  await nextTick();
+  pickedCard?.focus({ preventScroll: true });
 };
 
 const handleSendMessage = (template, hide) => {

@@ -646,8 +646,7 @@
         "TEMPLATE_PARSER": {
           "TEMPLATE_NAME": "WhatsApp template: {templateName}",
           "VARIABLES": "Variables",
-          "BACK": "Go back",
-          "SEND_MESSAGE": "Send message"
+          "BACK": "Go back"
         }
       },
       "TWILIO_OPTIONS": {
