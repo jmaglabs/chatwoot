@@ -16,7 +16,7 @@ const props = defineProps({
   ai: { type: Object, required: true },
   canDecide: { type: Boolean, default: false },
 });
-const emit = defineEmits(['decided']);
+const emit = defineEmits(['decided', 'refused']);
 
 const { t } = useI18n();
 const text = ref(props.ai.suggestion || '');
@@ -32,6 +32,7 @@ const decide = async (action, request, success) => {
     emit('decided', data);
   } catch (failure) {
     error.value = errorText(failure, t('INSTAGRAM_COMMENTS.ACTIONS.ERROR'));
+    emit('refused', failure);
   } finally {
     busy.value = '';
   }

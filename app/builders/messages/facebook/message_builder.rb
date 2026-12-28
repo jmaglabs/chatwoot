@@ -20,6 +20,8 @@ class Messages::Facebook::MessageBuilder < Messages::Messenger::MessageBuilder
   def perform
     # This channel might require reauthorization, may be owner might have changed the fb password
     return if @inbox.channel.reauthorization_required?
+    # Meta tells again what it thinks we did not get.
+    return if @inbox.channel.find_message_by_source_id(response.identifier)
 
     ActiveRecord::Base.transaction do
       build_contact_inbox

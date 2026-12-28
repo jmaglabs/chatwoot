@@ -32,6 +32,14 @@ describe Messages::Facebook::MessageBuilder do
       expect(message.content).to eq('facebook message')
     end
 
+    it 'keeps once a message that Meta sends twice' do
+      stub_request(:get, /graph.facebook.com/).to_return_json(body: { first_name: 'Jane' })
+
+      2.times { described_class.new(incoming_fb_text_message, Inbox.find(facebook_channel.inbox.id)).perform }
+
+      expect(facebook_channel.inbox.messages.pluck(:content)).to eq(['facebook message'])
+    end
+
     it 'uses the full profile name when separate name fields are absent' do
       allow(Koala::Facebook::API).to receive(:new).and_return(fb_object)
       allow(fb_object).to receive(:get_object).and_return({ name: 'Sample Customer' }.with_indifferent_access)

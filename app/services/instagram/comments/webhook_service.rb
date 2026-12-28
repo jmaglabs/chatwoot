@@ -1,15 +1,16 @@
-# A comment told by the webhook (fields `comments` and `live_comments`). It is kept here, shown to the
-# team and answered by the automation that fits it, if there is one turned on.
-# https://developers.facebook.com/docs/instagram-platform/webhooks
+# What the webhook told about a comment. A new one is kept here, shown to the team and answered by the automation that fits
+# it, if there is one turned on. A Facebook page also tells when a comment is changed, hidden or deleted there.
 class Instagram::Comments::WebhookService
   FIELDS = %w[comments live_comments].freeze
 
   pattr_initialize [:channel!, :change!, :time!]
 
   def perform
-    return if external_id.blank? || media[:id].blank?
+    return if event.nil? || comment_id.blank?
+    return change_comment unless event[:verb] == :add
+    return if event[:post][:external_id].blank?
 
-    keep(reader.find_post(media[:id], product_type: media[:media_product_type]))
+    keep(Instagram::Comments::Reader.new(inbox: inbox).find_post(event[:post]))
     answer_automatically
   end
 
@@ -17,8 +18,24 @@ class Instagram::Comments::WebhookService
 
   delegate :inbox, to: :channel
 
+  def api
+    @api ||= channel.comments_api
+  end
+
+  def event
+    @event ||= api.event(change, time)
+  end
+
+  def attributes
+    event[:comment]
+  end
+
+  def comment_id
+    attributes[:external_id]
+  end
+
   def keep(post)
-    if inbox.instagram_comments.exists?(external_id: external_id)
+    if inbox.instagram_comments.exists?(external_id: comment_id)
       record(post, attributes.except(:commented_at))
     else
       record_new(post)
@@ -26,18 +43,25 @@ class Instagram::Comments::WebhookService
     InstagramComment.broadcast(inbox, post.id)
   end
 
-  def value
-    change[:value]
+  def change_comment
+    comment = inbox.instagram_comments.kept.find_by(external_id: comment_id)
+    return if comment.nil?
+    return Instagram::Comments::ModerationService.new(comment: comment).forget if event[:verb] == :remove
+
+    update(comment)
+    InstagramComment.broadcast(inbox, comment.instagram_post_id)
   end
 
-  def media
-    value[:media] || {}
+  def update(comment)
+    return comment.update!(hidden: event[:verb] == :hide) unless event[:verb] == :edit
+
+    comment.update!(text: attributes[:text]) unless comment.anonymized?
   end
 
   def answer_automatically
     return unless InstagramCommentAutomation.enabled.exists?(inbox_id: inbox.id)
 
-    Instagram::CommentAutomationJob.perform_later(inbox.instagram_comments.find_by!(external_id: external_id))
+    Instagram::CommentAutomationJob.perform_later(inbox.instagram_comments.find_by!(external_id: comment_id))
   end
 
   def record(post, attributes)
@@ -45,8 +69,8 @@ class Instagram::Comments::WebhookService
   end
 
   def record_new(post)
-    keep_parent(post)
-    comment = record(post, attributes)
+    known = keep_parent(post, attributes[:parent_external_id])
+    comment = record(post, known ? attributes : attributes.except(:parent_external_id))
     count(post) unless comment.deleted_at
   end
 
@@ -57,29 +81,14 @@ class Instagram::Comments::WebhookService
     post.increment!(:comments_count) # rubocop:disable Rails/SkipsModelValidations
   end
 
-  def external_id
-    value[:id] || value[:comment_id]
-  end
-
-  def reader
-    @reader ||= Instagram::Comments::Reader.new(inbox: inbox)
-  end
-
   # A reply to a comment made before we followed them: without its parent it would not show in any thread.
-  def keep_parent(post)
-    parent_id = value[:parent_id]
-    return if parent_id.blank? || inbox.instagram_comments.exists?(external_id: parent_id)
+  def keep_parent(post, parent_id)
+    return true if parent_id.blank? || inbox.instagram_comments.exists?(external_id: parent_id)
 
-    record(post, reader.comment(parent_id))
+    parent = api.comment(parent_id)
+    keep_parent(post, parent[:parent_external_id])
+    record(post, parent)
   rescue Instagram::GraphClient::Error
-    @parent_unknown = true
-  end
-
-  def attributes
-    {
-      external_id: external_id, parent_external_id: (value[:parent_id].presence unless @parent_unknown), text: value[:text],
-      from_external_id: value.dig(:from, :id), username: value.dig(:from, :username), live: (true if change[:field] == 'live_comments'),
-      commented_at: Time.zone.at(time.to_i), ad_external_id: media[:ad_id].presence, ad_title: media[:ad_title].presence&.truncate(255)
-    }
+    false
   end
 end

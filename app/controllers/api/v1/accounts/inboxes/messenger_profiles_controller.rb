@@ -13,7 +13,7 @@ class Api::V1::Accounts::Inboxes::MessengerProfilesController < Api::V1::Account
   end
 
   def update
-    profile.update(params.require(:messenger_profile).permit(:enabled, :greeting, questions: [], menu: [:title, :url]))
+    profile.update(params.permit(messenger_profile: [:enabled, :greeting, { questions: [], menu: [:title, :url] }]).require(:messenger_profile))
     show
   rescue Facebook::MessengerProfile::Invalid => e
     render json: { message: e.message }, status: :unprocessable_entity

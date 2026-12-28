@@ -14,8 +14,9 @@ const props = defineProps({
   isReply: { type: Boolean, default: false },
   isBusy: { type: Boolean, default: false },
 });
-// update: the thread after an answer; hide, unhide and remove: asked by the person.
-const emit = defineEmits(['update', 'hide', 'unhide', 'remove']);
+// update: the thread after an answer; refused: the error of one; hide, unhide
+// and remove: asked by the person.
+const emit = defineEmits(['update', 'refused', 'hide', 'unhide', 'remove']);
 
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
@@ -57,16 +58,16 @@ const onSent = thread => {
         {{ t('INSTAGRAM_COMMENTS.COMMENT.ME') }}
       </span>
       <a
-        v-else-if="comment.username"
-        :href="`https://www.instagram.com/${comment.username}/`"
+        v-else-if="comment.profile_url"
+        :href="comment.profile_url"
         target="_blank"
         rel="noopener noreferrer"
         class="text-sm font-medium break-all text-n-slate-12 hover:underline"
       >
         {{ `@${comment.username}` }}
       </a>
-      <span v-else class="text-sm font-medium text-n-slate-12">
-        {{ t('INSTAGRAM_COMMENTS.COMMENT.UNKNOWN') }}
+      <span v-else class="text-sm font-medium break-words text-n-slate-12">
+        {{ comment.username || t('INSTAGRAM_COMMENTS.COMMENT.UNKNOWN') }}
       </span>
       <span v-if="comment.user_name" class="text-n-slate-11">
         {{ t('INSTAGRAM_COMMENTS.COMMENT.BY', { name: comment.user_name }) }}
@@ -144,6 +145,7 @@ const onSent = thread => {
       :ai="comment.ai"
       :can-decide="canAnswer"
       @decided="emit('update', $event)"
+      @refused="emit('refused', $event)"
     />
     <div class="flex flex-wrap gap-1 -ms-2">
       <Button
@@ -212,11 +214,15 @@ const onSent = thread => {
       :comment="comment"
       :is-private="openForm === PRIVATE"
       :mention="
-        openForm === PUBLIC && isReply && !comment.from_me
-          ? comment.username || ''
+        openForm === PUBLIC &&
+        isReply &&
+        !comment.from_me &&
+        comment.profile_url
+          ? comment.username
           : ''
       "
       @sent="onSent"
+      @refused="emit('refused', $event)"
       @cancel="openForm = ''"
     />
   </article>

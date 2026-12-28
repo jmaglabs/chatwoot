@@ -14,6 +14,11 @@ RSpec.describe 'Instagram comments API', type: :request do
 
   before { create(:inbox_member, inbox: inbox, user: agent) }
 
+  def create_page
+    stub_request(:post, %r{graph.facebook.com/.*/subscribed_apps}).to_return_json(body: { success: true })
+    create(:channel_facebook_page, account: account, page_id: 'page-1', inbox: create(:inbox, account: account))
+  end
+
   def call(method, path, user: agent, **params)
     public_send(method, "#{base}/#{path}", params: params, headers: user.create_new_auth_token, as: method == :get ? nil : :json)
   end
@@ -86,11 +91,26 @@ RSpec.describe 'Instagram comments API', type: :request do
 
     it 'is closed without the module' do
       allow(AccountModules).to receive(:enabled?).and_call_original
-      allow(AccountModules).to receive(:enabled?).with(account, 'channel_instagram').and_return(false)
+      allow(AccountModules).to receive(:enabled?).with(account, a_string_matching(/\Achannel_(instagram|facebook)\z/)).and_return(false)
 
       call(:get, 'instagram_posts')
 
       expect(response).to have_http_status(:forbidden)
+    end
+
+    it 'shows only the inboxes of the module that is on' do
+      page = create_page.inbox
+      create(:inbox_member, inbox: page, user: agent)
+      allow(AccountModules).to receive(:enabled?).and_call_original
+
+      { 'channel_instagram' => page, 'channel_facebook' => inbox }.each do |off, shown|
+        allow(AccountModules).to receive(:enabled?).with(account, 'channel_instagram').and_return(off != 'channel_instagram')
+        allow(AccountModules).to receive(:enabled?).with(account, 'channel_facebook').and_return(off != 'channel_facebook')
+        call(:get, 'instagram_posts')
+
+        expect(response).to have_http_status(:ok)
+        expect(body.dig('meta', 'inboxes').pluck('id')).to eq([shown.id])
+      end
     end
 
     it 'reads posts and comments from Instagram' do
@@ -323,6 +343,36 @@ RSpec.describe 'Instagram comments API', type: :request do
       call(:delete, "instagram_comments/#{comment.id}", user: admin)
       expect(response).to have_http_status(:no_content)
       expect(comment.reload.deleted_at).to be_present
+    end
+  end
+
+  describe 'a Facebook page' do
+    let(:channel) { create_page }
+
+    before { comment.update!(username: 'Maria Silva') }
+
+    it 'has its comments listed, without a link to who wrote them, and answered' do
+      call(:get, 'instagram_posts')
+      expect(body['meta']['inboxes']).to eq([{ 'id' => inbox.id, 'name' => inbox.name, 'username' => nil }])
+
+      call(:get, 'instagram_comments', inbox_id: inbox.id, post_id: instagram_post.id)
+      expect(body['payload'].sole).to include('username' => 'Maria Silva', 'profile_url' => nil)
+
+      stub_graph(:post, 'c1/comments', id: 'c2')
+      call(:post, "instagram_comments/#{comment.id}/reply", text: 'Oi!')
+      expect(response).to have_http_status(:ok)
+      expect(comment.reload.answered_at).to be_present
+    end
+
+    it 'tells when the permission is missing, for the page to offer to connect again' do
+      stub_request(:get, "#{channel.base_uri}/page-1/posts").with(query: hash_including({}))
+                                                            .to_return_json(status: 400, body: { error: { code: 10 } })
+
+      call(:post, 'instagram_posts/sync', inbox_id: inbox.id)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(body).to eq('error' => I18n.t('instagram_comments.errors.permission'), 'code' => 'permission')
+      expect(channel.reload).not_to be_reauthorization_required
     end
   end
 end

@@ -13,10 +13,12 @@ class FBChannel extends ApiClient {
     );
   }
 
-  reauthorizeFacebookPage({ omniauthToken, inboxId }) {
+  // comments: also follow the comments of the page from now on.
+  reauthorizeFacebookPage({ omniauthToken, inboxId, comments }) {
     return axios.post(`${this.baseUrl()}/callbacks/reauthorize_page`, {
       omniauth_token: omniauthToken,
       inbox_id: inboxId,
+      comments,
     });
   }
 }

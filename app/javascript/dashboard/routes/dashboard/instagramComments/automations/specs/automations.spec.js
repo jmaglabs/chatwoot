@@ -232,7 +232,7 @@ describe('automations of Instagram comments', () => {
       await byTest('pick-post').find('input').setValue(true);
       await labelled('Comentários que tenham').find('input').setValue();
       await field('Palavras ou frases').setValue('quero, link');
-      await field('Mensagem no direct').setValue('Aqui está');
+      await field('Mensagem privada').setValue('Aqui está');
       await byTest('add-link-button').trigger('click');
       const [title, url] = byTest('link-button').findAll('input');
       await title.setValue('Ver');
@@ -275,7 +275,7 @@ describe('automations of Instagram comments', () => {
 
       await submit();
       expect(wrapper.find('form [role="alert"]').text()).toBe(
-        'Escolha a caixa do Instagram.'
+        'Escolha a caixa.'
       );
       await wrapper.find('select').setValue(4);
       await flushPromises();
@@ -315,7 +315,7 @@ describe('automations of Instagram comments', () => {
       await open(AUTOMATION_ROUTES.EDIT, { automationId: 5 });
 
       expect(field('Palavras ou frases').element.value).toBe('quero, link');
-      expect(field('Mensagem no direct').element.value).toBe('Oi, {usuario}!');
+      expect(field('Mensagem privada').element.value).toBe('Oi, {usuario}!');
       expect(
         allByTest('pick-post').map(post => [
           post.text().split('caption')[0].includes('antiga'),
@@ -382,7 +382,7 @@ describe('automations of Instagram comments', () => {
     expect(rows[2]).toContain('O comentário foi apagado.');
     expect(rows[0]).toContain('Ficou para a equipe');
     expect(rows[1]).toContain('IA: Temos sim!');
-    expect(rows[2]).not.toContain('Mensagem no direct enviada');
+    expect(rows[2]).not.toContain('Mensagem privada enviada');
     expect(byTest('more-runs').exists()).toBe(false);
   });
 });

@@ -54,6 +54,7 @@ class Api::V1::Accounts::CallbacksController < Api::V1::Accounts::BaseController
 
       if (page_detail = (page_details || []).detect { |page| fb_page_id == page['id'] })
         update_fb_page(fb_page_id, page_detail['access_token'])
+        follow_comments
         render and return
       end
     end
@@ -65,6 +66,11 @@ class Api::V1::Accounts::CallbacksController < Api::V1::Accounts::BaseController
 
   def inbox
     @inbox = Current.account.inboxes.find_by(id: params[:inbox_id])
+  end
+
+  # Asked from the page of the comments: from now on Meta also tells about them.
+  def follow_comments
+    @inbox.channel.reload.subscribe if params[:comments]
   end
 
   def update_fb_page(fb_page_id, access_token)

@@ -15,7 +15,7 @@ const props = defineProps({
   // A reply to a reply: Instagram shows who it is for by the @ in the text.
   mention: { type: String, default: '' },
 });
-const emit = defineEmits(['sent', 'cancel']);
+const emit = defineEmits(['sent', 'refused', 'cancel']);
 
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
@@ -56,6 +56,7 @@ const send = async () => {
   } catch (failure) {
     error.value = errorText(failure, t('INSTAGRAM_COMMENTS.ACTIONS.ERROR'));
     otherConversation.value = failure?.response?.data?.conversation_id;
+    emit('refused', failure);
   } finally {
     isSending.value = false;
   }

@@ -30,7 +30,7 @@
 #  fk_rails_...  (inbox_id => inboxes.id) ON DELETE => cascade
 #
 
-# A post (or reel, ad or live) of an Instagram inbox whose comments are followed here (InstagramComment).
+# A post (or reel, ad or live) of an Instagram inbox or of a Facebook page whose comments are followed here (InstagramComment).
 class InstagramPost < ApplicationRecord
   belongs_to :account
   belongs_to :inbox
