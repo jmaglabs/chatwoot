@@ -11,6 +11,7 @@ class Instagram::GraphClient
   KINDS = { 190 => :disconnected, 3 => :permission, 10 => :permission, **(200..299).index_with(:permission),
             **[4, 17, 32, 613, 80_001, 80_002, 80_006].index_with(:rate_limited) }.freeze
   GONE_SUBCODE = 33
+  UPLOADS = 'https://rupload.facebook.com/'.freeze
 
   class Error < StandardError
     attr_reader :kind, :code, :subcode, :http_status, :detail
@@ -40,11 +41,23 @@ class Instagram::GraphClient
     request(:delete, path, **{ body: body&.to_json }.compact)
   end
 
+  # Meta downloads the file from file_url to the address it gave for the upload. The token goes there, and nowhere else.
+  # https://developers.facebook.com/docs/page-stories-api
+  def upload(upload_url, file_url)
+    raise Error, :refused unless upload_url.to_s.start_with?(UPLOADS)
+
+    call(:post, upload_url, headers: { 'Authorization' => "OAuth #{channel.access_token}", 'file_url' => file_url })
+  end
+
   private
 
   def request(method, path, options = {})
     headers = { 'Authorization' => "Bearer #{channel.access_token}", 'Content-Type' => 'application/json' }
-    response = HTTParty.public_send(method, "#{channel.base_uri}/#{path}", headers: headers, timeout: timeout || TIMEOUT, **options)
+    call(method, "#{channel.base_uri}/#{path}", headers: headers, **options)
+  end
+
+  def call(method, url, **)
+    response = HTTParty.public_send(method, url, timeout: timeout || TIMEOUT, **)
     data = response.parsed_response
     refuse(response) unless response.success? && data.is_a?(Hash) && data['error'].blank?
     data

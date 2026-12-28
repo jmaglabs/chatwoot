@@ -47,6 +47,7 @@ const open = already => {
 const toggle = file => {
   if (chosenIds.value.includes(file.id))
     chosen.value = chosen.value.filter(({ id }) => id !== file.id);
+  else if (props.max === 1) chosen.value = [file];
   else if (chosen.value.length < props.max)
     chosen.value = [...chosen.value, file];
 };
@@ -64,7 +65,7 @@ defineExpose({ open });
     width="3xl"
     overflow-y-auto
     :title="t('SOCIAL_MEDIA.COMPOSE.MEDIA.LIBRARY_TITLE')"
-    :description="t('SOCIAL_MEDIA.COMPOSE.MEDIA.LIBRARY_HINT', { max })"
+    :description="t('SOCIAL_MEDIA.COMPOSE.MEDIA.LIBRARY_HINT', { max }, max)"
     :confirm-button-label="
       t('SOCIAL_MEDIA.COMPOSE.MEDIA.USE', { count: chosen.length })
     "

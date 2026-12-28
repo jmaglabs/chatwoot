@@ -95,6 +95,7 @@ class Account < ApplicationRecord
   # destroy, not async: the stored files must go before the rows do
   has_many :crm_knowledge_files, dependent: :destroy
   has_many :social_publications, dependent: :delete_all
+  has_many :social_story_rules, dependent: :delete_all
   has_many :social_media_files, dependent: :destroy
   has_many :social_media_collections, dependent: :destroy_async
   has_many :custom_attribute_definitions, dependent: :destroy_async

@@ -12,5 +12,17 @@ class SocialMediaCollection < ApplicationRecord
                    length: { maximum: NAME_MAX, message: ->(*) { I18n.t('social.library.errors.name_too_long', max: NAME_MAX) } },
                    uniqueness: { scope: :account_id, case_sensitive: false, message: ->(*) { I18n.t('social.library.errors.collection_taken') } }
 
+  before_destroy :keep_for_story_rules, prepend: true, unless: :destroyed_by_association
+
   scope :by_name, -> { order(arel_table[:name].lower, :id) }
+
+  private
+
+  def keep_for_story_rules
+    count = SocialStoryRule.active.where(collection_id: id).count
+    return if count.zero?
+
+    errors.add(:base, I18n.t('social.library.errors.collection_in_rule', count: count))
+    throw :abort
+  end
 end

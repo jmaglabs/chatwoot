@@ -15,6 +15,11 @@ const PATHS = {
   social_posts: 'social/posts',
   social_posts_new: 'social/posts/new',
   social_posts_edit: 'social/posts/:publicationId/edit',
+  social_stories: 'social/stories',
+  social_stories_new: 'social/stories/new',
+  social_stories_edit: 'social/stories/:publicationId/edit',
+  social_story_rules_new: 'social/stories/automatic/new',
+  social_story_rules_edit: 'social/stories/automatic/:ruleId/edit',
   social_library: 'social/library',
   instagram_comments: 'comments',
 };

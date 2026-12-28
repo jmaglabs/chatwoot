@@ -107,16 +107,16 @@
         "ACTION": "Reconectar"
       },
       "MEDIA": {
-        "LABEL": "Fotos e vídeos",
+        "LABEL": "Foto ou vídeo | Fotos e vídeos",
         "FROM_LIBRARY": "Escolher da biblioteca",
         "FROM_DEVICE": "Enviar do aparelho",
-        "HINT": "Até {max} arquivos, na ordem em que vão aparecer. No Facebook, um vídeo vai sozinho.",
-        "TOO_MANY": "Cabem até {max} arquivos. Os outros ficaram na biblioteca.",
+        "HINT": "Uma foto ou um vídeo. | Até {max} arquivos, na ordem em que vão aparecer. No Facebook, um vídeo vai sozinho.",
+        "TOO_MANY": "Cabe só um arquivo. Os outros ficaram na biblioteca. | Cabem até {max} arquivos. Os outros ficaram na biblioteca.",
         "EARLIER": "Mover {name} para antes",
         "LATER": "Mover {name} para depois",
         "REMOVE": "Tirar {name} da publicação",
         "LIBRARY_TITLE": "Escolher da biblioteca",
-        "LIBRARY_HINT": "Clique nos arquivos na ordem em que vão aparecer. Até {max}.",
+        "LIBRARY_HINT": "Clique no arquivo que você quer usar. | Clique nos arquivos na ordem em que vão aparecer. Até {max}.",
         "USE": "Usar ({count})"
       },
       "FORMAT": {
