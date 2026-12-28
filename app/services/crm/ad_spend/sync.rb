@@ -22,7 +22,7 @@ class Crm::AdSpend::Sync
   end
 
   def perform
-    return :skipped unless @ad_account.readable? && @connection.token_configured?
+    return :skipped unless @ad_account.readable? && @connection.ads_credential.present?
     return access_loss.unusable_token unless @connection.readable_for_ads?
 
     @deadline = MAX_RUNTIME.from_now

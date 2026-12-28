@@ -1275,7 +1275,7 @@ meta_connection_check_token:
       - Conexão com a Meta
     operationId: conferir-token-meta
     summary: Conferir token da Meta
-    description: Pergunta à Meta quais permissões o token guardado tem.
+    description: Pergunta à Meta quais permissões o token guardado tem e se o login do Instagram da conta pode ler o gasto dos anúncios.
     x-new: true
     x-permission: administrator
     security:
@@ -1301,7 +1301,7 @@ meta_connection_check_token:
             schema:
               $ref: '#/components/schemas/api_error'
       '422':
-        description: Não há token guardado.
+        description: Não há token guardado nem login do Instagram que possa ler os anúncios.
         content:
           application/json:
             schema:

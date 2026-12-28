@@ -53,7 +53,8 @@
         "invalid": "Token recusado pela Meta (vencido ou revogado)",
         "missing_permission": "Faltam permissões",
         "error": "A Meta não respondeu. Tente checar de novo."
-      }
+      },
+      "ADS_LOGIN": "O gasto dos anúncios já usa o login do Instagram da caixa {inbox}."
     },
     "ADS": {
       "TITLE": "Gasto dos anúncios",
@@ -63,7 +64,7 @@
       "NONE_FOUND": "Este token não tem acesso a nenhuma conta de anúncios. Dê o acesso no Gerenciador de Negócios e tente de novo.",
       "SAVE": "Salvar contas",
       "SAVE_HELP": "Ao salvar, o sistema busca os últimos 90 dias e depois atualiza a cada 3 horas. Conta desmarcada para de atualizar e mantém os números já salvos.",
-      "GONE": "O token não vê mais esta conta.",
+      "GONE": "A Meta não mostra mais esta conta.",
       "NOT_ACTIVE": "Esta conta não está ativa na Meta.",
       "LAST_SYNC": "Última atualização: {date}",
       "NEVER_SYNCED": "Ainda sem atualização.",
@@ -80,7 +81,19 @@
         "access_lost": "A Meta não deixa mais ler esta conta. Confira o token e o acesso.",
         "error": "A Meta não respondeu. O sistema tenta de novo em até 3 horas."
       },
-      "CANCEL": "Cancelar"
+      "CANCEL": "Cancelar",
+      "LOGIN": {
+        "STATUSES": {
+          "ok": "Usa o login do Instagram da caixa {inbox}. Não precisa colar token.",
+          "missing": "O login do Instagram da caixa {inbox} não tem permissão para ler os anúncios ({permission}). Reconecte o Instagram e libere a conta de anúncios.",
+          "expired": "O login do Instagram da caixa {inbox} venceu ou foi cancelado na Meta. Reconecte.",
+          "unchecked": "Ainda não sabemos se o login do Instagram da caixa {inbox} pode ler os anúncios. Confira com a Meta."
+        },
+        "RECONNECT": "Reconectar o Instagram",
+        "CHECK": "Conferir com a Meta",
+        "RECONNECT_HELP": "Reconectar mantém a caixa e as conversas. Na tela da Meta, escolha também as contas de anúncios. Se a Meta não mostrar essa etapa, quem cuida deste sistema precisa incluir a permissão {permission} na configuração do login, no aplicativo da Meta.",
+        "NONE_FOUND": "Nenhuma conta de anúncios foi liberada neste login. Reconecte o Instagram e escolha as contas de anúncios na tela da Meta."
+      }
     },
     "INBOXES": {
       "TITLE": "Caixas de WhatsApp",

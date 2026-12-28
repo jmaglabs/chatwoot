@@ -21,6 +21,41 @@ RSpec.describe 'CRM Meta ad accounts', :meta_ads, type: :request do
     response.parsed_body['message']
   end
 
+  context 'with the Instagram login instead of a token' do
+    let(:channel) { create(:channel_instagram, account: account, auth_type: 'unified_login', access_token: 'login_secret') }
+
+    before { create(:crm_meta_connection, account: account, ads_channel: channel, ads_login_permission: 'ok') }
+
+    it 'lists and saves the ad accounts shared in the login' do
+      stub_accounts('1', '2').with(headers: { 'Authorization' => 'Bearer login_secret' })
+
+      expect { choose('2') }.to have_enqueued_job(Crm::AdSpend::SyncJob).exactly(:once)
+
+      expect(response).to have_http_status(:ok)
+      expect(CrmAdAccount.sole).to have_attributes(account_id: account.id, external_id: '2', enabled: true)
+      expect(response.body).not_to include('login_secret')
+    end
+
+    it 'asks for the reconnection when Meta refuses the login' do
+      stub_request(:get, graph_accounts).with(query: hash_including({})).to_return(status: 400, body: meta_ads_error(190))
+
+      get url, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(message).to eq(CrmMetaConnection.error_text(:ads_login_refused))
+      expect(channel.reload.reauthorization_required?).to be(true)
+    end
+
+    it 'says that the permission is missing' do
+      stub_request(:get, graph_accounts).with(query: hash_including({})).to_return(status: 403, body: meta_ads_error(200))
+
+      get url, headers: admin.create_new_auth_token, as: :json
+
+      expect(message).to eq(CrmMetaConnection.error_text(:ads_login_permission_missing))
+      expect(channel.reload.reauthorization_required?).to be(false)
+    end
+  end
+
   context 'with a token saved' do
     before { create(:crm_meta_connection, :configured, account: account, ads_permission: 'ok') }
 

@@ -12294,6 +12294,36 @@
                 "description": "Permissão que a Meta precisa liberar",
                 "example": "ads_read"
               },
+              "login": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Login do Instagram que lê o gasto dos anúncios quando não há token para isso. Nulo quando a conta não tem esse login",
+                "properties": {
+                  "inbox_id": {
+                    "type": "integer",
+                    "description": "Caixa do Instagram dona do login",
+                    "example": 12
+                  },
+                  "inbox_name": {
+                    "type": "string",
+                    "description": "Nome da caixa",
+                    "example": "Instagram da loja"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ok",
+                      "missing",
+                      "expired",
+                      "unchecked"
+                    ],
+                    "description": "`ok` lê os anúncios; `missing` falta a permissão; `expired` precisa reconectar; `unchecked` ainda não foi conferido",
+                    "example": "ok"
+                  }
+                }
+              },
               "accounts": {
                 "type": "array",
                 "description": "Contas de anúncios ligadas",
