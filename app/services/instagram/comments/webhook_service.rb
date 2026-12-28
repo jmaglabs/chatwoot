@@ -13,9 +13,7 @@ class Instagram::Comments::WebhookService
     if inbox.instagram_comments.exists?(external_id: external_id)
       record(post, attributes.except(:commented_at))
     else
-      keep_parent(post)
-      record(post, attributes)
-      post.increment!(:comments_count) # rubocop:disable Rails/SkipsModelValidations
+      record_new(post)
     end
     InstagramComment.broadcast(inbox, post.id)
   end
@@ -34,6 +32,19 @@ class Instagram::Comments::WebhookService
 
   def record(post, attributes)
     Instagram::Comments::Recorder.new(post: post).perform(attributes)
+  end
+
+  def record_new(post)
+    keep_parent(post)
+    comment = record(post, attributes)
+    count(post) unless comment.deleted_at
+  end
+
+  # A post read just now came with this comment already in its count.
+  def count(post)
+    return if post.previously_new_record? && post.comments_count.positive?
+
+    post.increment!(:comments_count) # rubocop:disable Rails/SkipsModelValidations
   end
 
   def external_id

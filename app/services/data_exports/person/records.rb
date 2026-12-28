@@ -7,7 +7,7 @@ class DataExports::Person::Records
   # Texto livre da equipe. Sai só com a opção "incluir anotações internas".
   INTERNAL_SECTIONS = %i[notes reminders support_cases ai_handoffs knowledge_suggestions].freeze
   SECTIONS = %i[channels lead_marks lead_changes lead_forms ad_clicks conversion_events opt_outs tasks calls video_calls
-                satisfaction_surveys campaigns follow_ups scheduled_messages ai_memories ai_handoffs notes reminders support_cases
+                instagram_comments satisfaction_surveys campaigns follow_ups scheduled_messages ai_memories ai_handoffs notes reminders support_cases
                 knowledge_suggestions].freeze
   # Nestes canais o ID da pessoa no canal serve de credencial do chat: não sai.
   PRIVATE_SOURCE_CHANNELS = %w[Channel::WebWidget Channel::Api].freeze
@@ -142,6 +142,13 @@ class DataExports::Person::Records
     in_conversations(ConversationVideoCall).includes(:conversation, :created_by).map do |call|
       { call_number: call.display_id, conversation: call.conversation.display_id, created_at: call.created_at, status: call.status,
         person_joined_at: call.guest_joined_at, ended_at: call.ended_at, agent: call.created_by&.available_name }
+    end
+  end
+
+  def instagram_comments
+    InstagramComment.of_contact(contact).includes(:inbox, :instagram_post).order(:id).map do |comment|
+      { created_at: comment.commented_at, inbox: comment.inbox.name, username: comment.username, source_id: comment.from_external_id,
+        content: comment.text, post_url: comment.instagram_post.permalink }
     end
   end
 

@@ -50,6 +50,8 @@
 class InstagramComment < ApplicationRecord
   CABLE_EVENT = 'instagram_comments.updated'.freeze
   PRIVATE_REPLY_WINDOW = 7.days
+  # Takes the place of the id of who wrote it (Lgpd::ContactAnonymizer).
+  ANONYMIZED_PREFIX = 'lgpd-'.freeze
 
   belongs_to :account
   belongs_to :inbox
@@ -74,6 +76,20 @@ class InstagramComment < ApplicationRecord
     top_level.where(id: comments.select(:id)).or(top_level.where(external_id: parents))
   end
 
+  # What the person wrote: known by the id in the direct, by the name of the profile or by the private reply they got.
+  def self.of_contact(contact)
+    comments = where(account_id: contact.account_id, from_me: false)
+    comments.where(from_external_id: contact.contact_inboxes.select(:source_id))
+            .or(comments.where(username: usernames_of(contact)))
+            .or(comments.where(conversation_id: contact.conversations.select(:id)))
+  end
+
+  def self.usernames_of(contact)
+    attributes = contact.additional_attributes.to_h
+    [attributes['social_instagram_user_name'], attributes.dig('social_profiles', 'instagram')]
+      .compact_blank.map { |username| username.to_s.delete_prefix('@').downcase }.uniq
+  end
+
   # Tells the page to read again; the comments themselves go only through the API, which checks who may see them.
   def self.broadcast(inbox, post_id)
     tokens = (inbox.members.pluck(:pubsub_token) + inbox.account.administrators.pluck(:pubsub_token)).compact.uniq
@@ -84,6 +100,10 @@ class InstagramComment < ApplicationRecord
 
   def thread_external_id
     parent_external_id || external_id
+  end
+
+  def anonymized?
+    from_external_id.to_s.start_with?(ANONYMIZED_PREFIX)
   end
 
   # What the team can still do with it.
@@ -102,7 +122,7 @@ class InstagramComment < ApplicationRecord
 
   # One private reply per comment, up to 7 days after it.
   def private_repliable?
-    deleted_at.nil? && !from_me && private_replied_at.nil? && commented_at > PRIVATE_REPLY_WINDOW.ago
+    deleted_at.nil? && !from_me && !anonymized? && private_replied_at.nil? && commented_at > PRIVATE_REPLY_WINDOW.ago
   end
 
   # Instagram always shows the comments of the account itself.

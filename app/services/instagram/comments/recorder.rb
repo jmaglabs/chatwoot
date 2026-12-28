@@ -29,10 +29,10 @@ class Instagram::Comments::Recorder
 
   def save_comment(attributes, retried: false)
     comment = inbox.instagram_comments.find_or_initialize_by(external_id: attributes[:external_id])
-    return comment if comment.deleted_at
+    # Instagram still shows what was anonymized here (LGPD): reading it again must not bring the person back.
+    return comment if comment.deleted_at || comment.anonymized?
 
-    comment.assign_attributes(attributes.compact)
-    comment.assign_attributes(account_id: post.account_id, instagram_post: post, from_me: comment.from_me || from_me?(comment))
+    assign(comment, attributes)
     comment.save!
     comment
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
@@ -40,6 +40,19 @@ class Instagram::Comments::Recorder
 
     # Told by the webhook and by a reading at the same time: the other one just created it.
     save_comment(attributes, retried: true)
+  end
+
+  def assign(comment, attributes)
+    attributes = attributes.except(:text) if comment.text.present?
+    comment.assign_attributes(attributes.compact)
+    comment.assign_attributes(account_id: post.account_id, instagram_post: post, from_me: comment.from_me || from_me?(comment))
+    comment.assign_attributes(deleted_at: Time.current, text: nil) if thread_deleted?(comment)
+  end
+
+  # Deleting a comment deletes its replies; one told only after that would wait for an answer nobody can give.
+  def thread_deleted?(comment)
+    comment.parent_external_id.present? &&
+      inbox.instagram_comments.where.not(deleted_at: nil).exists?(external_id: comment.parent_external_id)
   end
 
   def from_me?(comment)

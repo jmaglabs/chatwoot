@@ -40,6 +40,16 @@ RSpec.describe Instagram::Comments::WebhookService do
     expect(inbox.instagram_posts.sole.comments_count).to eq(1)
   end
 
+  it 'does not count again the comment that came in the count of a post read just now' do
+    stub_request(:get, "#{api}m1").with(query: hash_including({})).to_return_json(body: { id: 'm1', comments_count: 7 })
+
+    receive_webhook(value)
+    expect(inbox.instagram_posts.sole.comments_count).to eq(7)
+
+    receive_webhook(value.merge(id: 'c2'))
+    expect(inbox.instagram_posts.sole.comments_count).to eq(8)
+  end
+
   it 'answers nothing and creates no conversation' do
     receive_webhook(value)
 
@@ -93,6 +103,16 @@ RSpec.describe Instagram::Comments::WebhookService do
     receive_webhook(value)
 
     expect(inbox.instagram_comments.sole.text).to be_nil
+  end
+
+  it 'does not leave waiting a reply told after its comment was deleted here' do
+    receive_webhook(value)
+    inbox.instagram_comments.sole.update!(deleted_at: Time.current, text: nil)
+    receive_webhook(value.merge(id: 'c2', parent_id: 'c1', text: 'Oi?'))
+
+    expect(inbox.instagram_comments.find_by(external_id: 'c2')).to have_attributes(text: nil, deleted_at: be_present)
+    expect(inbox.instagram_comments.awaiting_reply).to be_empty
+    expect(inbox.instagram_posts.sole.comments_count).to eq(1)
   end
 
   it 'ignores accounts that are not connected or have the module off' do
