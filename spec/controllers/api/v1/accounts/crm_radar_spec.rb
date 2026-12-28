@@ -53,6 +53,22 @@ RSpec.describe 'CRM response radar', type: :request do
     expect(response.parsed_body.fetch('payload').pluck('id')).to eq([late.display_id])
   end
 
+  it 'never lists an email conversation, for administrators and agents' do
+    admin = create(:user, account: account, role: :administrator)
+    email_inbox = create(:channel_email, account: account).inbox
+    late = create(:conversation, account: account)
+    mail = create(:conversation, account: account, inbox: email_inbox)
+    [late, mail].each do |conversation|
+      create(:inbox_member, inbox: conversation.inbox, user: agent)
+      conversation.update!(waiting_since: 30.hours.ago)
+    end
+
+    [admin, agent].each do |user|
+      get url, params: { hours: 24 }, headers: user.create_new_auth_token, as: :json
+      expect(response.parsed_body.fetch('payload').pluck('id')).to eq([late.display_id])
+    end
+  end
+
   it 'refuses visitors and people of another account' do
     create(:conversation, account: account).update!(waiting_since: 30.hours.ago)
     stranger = create(:user, account: create(:account), role: :administrator)

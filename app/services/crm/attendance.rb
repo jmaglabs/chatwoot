@@ -30,6 +30,8 @@
 # this page by itself: what is left to do is the call to return, in Ligações.
 # It shows here only while it has an AI alert (a handoff or a case).
 #
+# Emails are never here, not even with an AI alert: they live in the Webmail.
+#
 # The queue can show one kind only (type):
 #   handoff - the AI passed the conversation to people
 #   case    - the AI opened a case
@@ -59,9 +61,9 @@ class Crm::Attendance
   end
 
   # WhatsApp groups stay out of the Atendimento: the AI never answers them
-  # and they have a list of their own ("Grupos").
+  # and they have a list of their own ("Grupos"). So do emails (the Webmail).
   def visible
-    scope = @account.conversations.where(group_chat: false)
+    scope = Conversations::ChannelRule.without_email(@account.conversations.where(group_chat: false), @account)
     return scope if @administrator
 
     inboxes = @user.inboxes.where(account_id: @account.id).select(:id)

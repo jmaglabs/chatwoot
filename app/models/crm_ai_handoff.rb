@@ -79,7 +79,8 @@ class CrmAiHandoff < ApplicationRecord
     tokens = Conversations::Audience.tokens(conversation)
     return if tokens.empty?
 
-    payload = { account_id: account_id, created: previously_new_record?, handoff: push_event_data }
+    payload = { account_id: account_id, created: previously_new_record?, handoff: push_event_data,
+                email: Conversations::ChannelRule.email_conversation?(conversation) }
     ActionCableBroadcastJob.perform_later(tokens, CABLE_EVENT, payload)
   end
 end

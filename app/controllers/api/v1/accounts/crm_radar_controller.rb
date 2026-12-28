@@ -22,7 +22,9 @@ class Api::V1::Accounts::CrmRadarController < Api::V1::Accounts::BaseController
     Crm::AttendanceSearch.new(Current.account, params[:q]).apply(late)
   end
 
+  # Without the emails, as in the other tabs: they live in the Webmail.
   def permitted_conversations
-    Conversations::PermissionFilterService.new(Current.account.conversations, current_user, Current.account).perform
+    conversations = Conversations::ChannelRule.without_email(Current.account.conversations, Current.account)
+    Conversations::PermissionFilterService.new(conversations, current_user, Current.account).perform
   end
 end
