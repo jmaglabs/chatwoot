@@ -19,7 +19,7 @@ class Crm::Followups::Template
 
   def values
     @values ||= begin
-      contact_name = @conversation.contact&.name.to_s.strip
+      contact_name = @conversation.contact&.real_name.to_s.strip
       assignee = @conversation.assignee
       {
         'contact.name' => contact_name,

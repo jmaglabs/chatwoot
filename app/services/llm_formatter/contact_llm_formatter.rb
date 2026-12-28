@@ -22,7 +22,7 @@ class LlmFormatter::ContactLlmFormatter < LlmFormatter::DefaultLlmFormatter
 
   def build_attributes
     attributes = []
-    attributes << "Name: #{@record.name}"
+    attributes << "Name: #{@record.real_name}"
     attributes << "Email: #{@record.email}"
     attributes << "Phone: #{@record.phone_number}"
     attributes << "Location: #{@record.location}"

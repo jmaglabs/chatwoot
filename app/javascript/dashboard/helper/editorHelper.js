@@ -492,11 +492,19 @@ export const getAgentVariables = user => ({
 export const getContactVariables = contact =>
   getNameVariables('contact', contact?.name);
 
+// Who writes to a Facebook page is named by their id there while Meta does not
+// tell the name (Contact#real_name): that is no name to greet someone with.
+const isNamedByFacebookId = (conversation, contact) =>
+  conversation?.meta?.channel === INBOX_TYPES.FB &&
+  /^\d+$/.test(contact?.name || '');
+
 // Variables the editor resolves while composing a reply. Matches the backend
 // drops: names are Ruby-capitalized and {{agent.*}} is the sender, not the assignee.
 export const getReplyVariables = ({ conversation, contact, inbox, user }) => ({
   ...getMessageVariables({ conversation, contact, inbox }),
-  ...getContactVariables(contact),
+  ...getContactVariables(
+    isNamedByFacebookId(conversation, contact) ? {} : contact
+  ),
   ...getAgentVariables(user),
 });
 

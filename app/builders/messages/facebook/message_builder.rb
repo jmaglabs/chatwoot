@@ -5,6 +5,10 @@
 #    Hence there is no need to set user_id in message for outgoing echo messages.
 
 class Messages::Facebook::MessageBuilder < Messages::Messenger::MessageBuilder
+  # Meta does not tell who the person is: no profile available, or the app still has no approved access to it.
+  # https://developers.facebook.com/docs/messenger-platform/identity/user-profile
+  NO_PROFILE_SUBCODES = [33, 2_018_218].freeze
+
   attr_reader :response
 
   def initialize(response, inbox, outgoing_echo: false)
@@ -39,11 +43,21 @@ class Messages::Facebook::MessageBuilder < Messages::Messenger::MessageBuilder
   private
 
   def build_contact_inbox
+    profile = contact_params
     @contact_inbox = ::ContactInboxWithContactBuilder.new(
       source_id: @sender_id,
       inbox: @inbox,
-      contact_attributes: contact_params
+      contact_attributes: profile
     ).perform
+    update_nameless_contact(@contact_inbox.contact, profile)
+  end
+
+  # Until Meta tells the name, the contact is called by the id of the person. A name the team typed stays.
+  def update_nameless_contact(contact, profile)
+    return if contact.name != @sender_id.to_s || profile[:name] == contact.name
+    return unless contact.update(name: profile[:name])
+
+    ::Avatar::AvatarFromUrlJob.perform_later(contact, profile[:avatar_url]) if profile[:avatar_url] && !contact.avatar.attached?
   end
 
   def build_message
@@ -149,7 +163,7 @@ class Messages::Facebook::MessageBuilder < Messages::Messenger::MessageBuilder
   end
 
   def process_contact_params_result(result)
-    name = result['name'].presence || [result['first_name'], result['last_name']].compact_blank.join(' ').presence || 'John Doe'
+    name = result['name'].presence || [result['first_name'], result['last_name']].compact_blank.join(' ').presence || @sender_id.to_s
 
     {
       name: name,
@@ -171,9 +185,8 @@ class Messages::Facebook::MessageBuilder < Messages::Messenger::MessageBuilder
       raise
     rescue Koala::Facebook::ClientError => e
       result = {}
-      # OAuthException, code: 100, error_subcode: 2018218, message: (#100) No profile available for this user
-      # We don't need to capture this error as we don't care about contact params in case of echo messages
-      if e.message.include?('2018218')
+      # We don't need to capture these errors as we don't care about contact params in case of echo messages
+      if NO_PROFILE_SUBCODES.include?(e.fb_error_subcode.to_i)
         Rails.logger.warn e
       else
         ChatwootExceptionTracker.new(e, account: @inbox.account).capture_exception unless @outgoing_echo
