@@ -1,7 +1,14 @@
 en:
+  activerecord:
+    attributes:
+      social_media_collection:
+        name: 'Collection name'
+      social_media_file:
+        name: 'File name'
   social:
     library:
       errors:
+        collection_taken: 'There is already a collection with this name.'
         file_missing: 'The file did not arrive complete. Send it again.'
         file_type: 'This type of file is not accepted. Send a JPG, PNG or WEBP photo, or an MP4 or MOV video.'
         image_big: 'The photo is over the limit of %{max} MB. Send a smaller one.'

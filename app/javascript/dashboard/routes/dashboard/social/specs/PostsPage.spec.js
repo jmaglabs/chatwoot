@@ -152,6 +152,59 @@ describe('PostsPage', () => {
     expect(page.wrapper.text()).not.toContain('O Facebook não respondeu.');
   });
 
+  describe('trying one network again', () => {
+    const refusal = text =>
+      Object.assign(new Error(), { response: { data: { error: text } } });
+    const waiting = () => {
+      const calls = [];
+      SocialPostsAPI.sync.mockImplementation(
+        ({ inbox_id: inboxId, signal }) =>
+          new Promise((resolve, reject) => {
+            calls.push({ inboxId, resolve, reject });
+            signal.addEventListener('abort', () =>
+              reject(new DOMException('', 'AbortError'))
+            );
+          })
+      );
+      return calls;
+    };
+    const retryButtons = () =>
+      page.wrapper
+        .findAll('button')
+        .filter(button => button.text().includes('Tentar'));
+
+    it('lets the reading of the other go on', async () => {
+      const calls = waiting();
+      await open();
+      calls.find(({ inboxId }) => inboxId === 5).reject(refusal('Caiu.'));
+      await flushPromises();
+      await retryButtons()[0].trigger('click');
+      calls
+        .find(({ inboxId }) => inboxId === 3)
+        .resolve(synced([post(9, at(12, 27))]));
+      await flushPromises();
+      expect(captions()).toContain('Publicação 9');
+      calls.at(-1).resolve(synced([post(8, at(12, 26), { inbox_id: 5 })]));
+      await flushPromises();
+      expect(captions()).toContain('Publicação 8');
+      expect(page.wrapper.text()).not.toContain('Caiu.');
+    });
+
+    it('works for both at the same time', async () => {
+      const calls = waiting();
+      await open();
+      calls.forEach(({ reject }) => reject(refusal('Caiu.')));
+      await flushPromises();
+      const buttons = retryButtons();
+      expect(buttons).toHaveLength(2);
+      await buttons[0].trigger('click');
+      await buttons[1].trigger('click');
+      calls.slice(2).forEach(({ resolve }) => resolve(synced()));
+      await flushPromises();
+      expect(retryButtons()).toHaveLength(0);
+    });
+  });
+
   it('opens the post and goes to its comments', async () => {
     await open();
     await page.allByTest('social-post')[0].trigger('click');
@@ -248,6 +301,17 @@ describe('PostsPage', () => {
       );
       await open({ view: 'calendar' });
       expect(captions()).toEqual(['Publicação 1']);
+    });
+
+    it('does not call the month empty while a network may have more of it', async () => {
+      SocialPostsAPI.get.mockResolvedValue(answer([]));
+      SocialPostsAPI.sync.mockImplementation(
+        async ({ inbox_id: inboxId, after = 0 }) =>
+          inboxId === 5 ? synced() : synced([], after + 1)
+      );
+      await open({ view: 'calendar', month: '2026-03' });
+      expect(page.wrapper.text()).not.toContain('Nenhuma publicação neste mês');
+      expect(page.byTest('social-more-posts').exists()).toBe(true);
     });
 
     it('says that the month is empty', async () => {

@@ -132,7 +132,7 @@ const destroy = () =>
       <Input
         v-model="name"
         autofocus
-        maxlength="100"
+        maxlength="80"
         :label="t('SOCIAL_MEDIA.LIBRARY.COLLECTIONS.NAME')"
         :placeholder="t('SOCIAL_MEDIA.LIBRARY.COLLECTIONS.NAME_PLACEHOLDER')"
       />

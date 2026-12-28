@@ -4,6 +4,11 @@ class Api::V1::Accounts::Social::CollectionsController < Api::V1::Accounts::Base
 
   before_action :fetch_collection, only: %i[update destroy]
 
+  # Two people saved the same name at the same moment: the index of the table refuses the second.
+  rescue_from ActiveRecord::RecordNotUnique do
+    render json: { error: I18n.t('social.library.errors.collection_taken') }, status: :unprocessable_entity
+  end
+
   def index
     counts = SocialMediaCollectionItem.where(collection_id: collections.select(:id)).group(:collection_id).count
     render json: { payload: collections.by_name.map { |collection| payload(collection, counts.fetch(collection.id, 0)) } }

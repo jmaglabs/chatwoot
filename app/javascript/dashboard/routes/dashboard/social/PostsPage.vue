@@ -138,7 +138,7 @@ watch(
         v-model:month="month"
         :posts="posts"
         :timezone="timezone"
-        :is-loading="isLoadingMore"
+        :is-whole="!isLoadingMore && !hasMore && !failures.length"
         @open="details.open($event)"
       />
       <template v-else>

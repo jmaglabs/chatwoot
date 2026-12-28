@@ -252,6 +252,20 @@ describe('LibraryPage', () => {
     expect(SocialFilesAPI.get.mock.lastCall[0].collection_id).toBeUndefined();
   });
 
+  it('says why a collection was refused', async () => {
+    SocialCollectionsAPI.create.mockRejectedValue(
+      Object.assign(new Error(), {
+        response: { data: { message: 'Nome da coleção já está em uso' } },
+      })
+    );
+    await open();
+    await page.byTest('new-collection').trigger('click');
+    expect(dialog().find('input').attributes('maxlength')).toBe('80');
+    await dialog().find('input').setValue('Natal');
+    await confirm();
+    expect(alert).toHaveBeenLastCalledWith('Nome da coleção já está em uso');
+  });
+
   it('invites to send the first file, and says when the library does not load', async () => {
     answer([]);
     await open();

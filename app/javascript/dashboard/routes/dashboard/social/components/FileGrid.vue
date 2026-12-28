@@ -27,7 +27,7 @@ const { t } = useI18n();
           <MediaPreview :file="file" class="w-full aspect-square" />
           <span
             v-if="file.kind === 'video'"
-            class="absolute flex items-center gap-1 px-1.5 py-0.5 text-xs text-white rounded-md bottom-1.5 end-1.5 bg-black/70 tabular-nums"
+            class="absolute flex items-center gap-1 px-1.5 py-0.5 text-xs text-white rounded-md bottom-1.5 end-1.5 bg-n-black/70 tabular-nums"
           >
             <span class="i-lucide-play size-3" />
             {{ file.duration_ms ? formatDuration(file.duration_ms) : '' }}

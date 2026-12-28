@@ -13,7 +13,7 @@ import { dayIn, formatDay, moveMonth, weeksOf } from '../calendar';
 const props = defineProps({
   posts: { type: Array, required: true }, // newest first
   timezone: { type: String, required: true },
-  isLoading: { type: Boolean, default: false },
+  isWhole: { type: Boolean, default: true }, // nothing left to read of the month
 });
 const emit = defineEmits(['open']);
 const month = defineModel('month', { type: String, required: true }); // 2026-12
@@ -150,7 +150,7 @@ const describe = day =>
         >
           <component
             :is="isInMonth && postsOf(day).length ? 'button' : 'span'"
-            class="flex flex-col items-center flex-1 w-full gap-1 text-xs rounded-lg md:flex-none md:flex-row md:justify-between"
+            class="flex flex-col items-center flex-1 w-full gap-1 p-0 text-xs rounded-lg md:flex-none md:flex-row md:justify-between"
             :class="isInMonth ? 'text-n-slate-12' : 'text-n-slate-10'"
             v-bind="
               isInMonth && postsOf(day).length
@@ -177,12 +177,12 @@ const describe = day =>
               {{ postsOf(day).length }}
             </span>
           </component>
-          <div v-if="isInMonth" class="hidden gap-1 md:flex">
+          <div v-if="isInMonth" class="flex-wrap hidden gap-1 md:flex">
             <button
               v-for="post in postsOf(day).slice(0, PICTURES)"
               :key="post.id"
               type="button"
-              class="rounded-lg focus-visible:outline-2 focus-visible:outline-n-brand"
+              class="p-0 rounded-lg shrink-0 focus-visible:outline-2 focus-visible:outline-n-brand"
               :aria-label="
                 post.caption?.slice(0, 80) || t('SOCIAL_MEDIA.POSTS.NO_CAPTION')
               "
@@ -197,7 +197,7 @@ const describe = day =>
             <button
               v-if="postsOf(day).length > PICTURES"
               type="button"
-              class="text-xs rounded-lg text-n-slate-11 hover:text-n-slate-12"
+              class="p-0 text-xs rounded-lg text-n-slate-11 hover:text-n-slate-12"
               :aria-label="describe(day)"
               data-testid="calendar-more"
               @click="chosenDay = day"
@@ -223,7 +223,7 @@ const describe = day =>
       <PostRows :posts="postsOf(shownDay)" @open="emit('open', $event)" />
     </section>
     <p
-      v-else-if="!isLoading"
+      v-else-if="isWhole"
       class="py-6 mb-0 text-sm text-center text-n-slate-11"
     >
       {{ t('SOCIAL_MEDIA.POSTS.CALENDAR.MONTH_EMPTY') }}

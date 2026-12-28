@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue';
+import { computed, onScopeDispose, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
@@ -11,12 +11,38 @@ const PAGES_AT_ONCE = 5;
 
 const newestFirst = (a, b) => b.posted_at - a.posted_at || b.id - a.id;
 
+// The reads of the networks go on side by side: trying one again does not stop
+// the others. `abort` stops them all.
+const useNetworkReads = () => {
+  const pending = ref(0);
+  let controller = new AbortController();
+
+  const run = async runner => {
+    const { signal } = controller;
+    pending.value += 1;
+    try {
+      await runner(signal);
+    } catch (error) {
+      if (!signal.aborted) throw error;
+    } finally {
+      if (!signal.aborted) pending.value -= 1;
+    }
+  };
+  const abort = () => {
+    controller.abort();
+    controller = new AbortController();
+    pending.value = 0;
+  };
+  onScopeDispose(abort);
+  return { run, abort, isPending: computed(() => pending.value > 0) };
+};
+
 // The posts of all inboxes together: what Chatwoot keeps shows at once, then
 // the newest ones come from each network.
 export function useSocialPosts() {
   const { t } = useI18n();
   const reading = useAbortableRequest();
-  const syncing = useAbortableRequest();
+  const syncing = useNetworkReads();
 
   const postsById = ref(new Map());
   const inboxes = ref([]);
@@ -101,18 +127,20 @@ export function useSocialPosts() {
       Promise.all(pendingInboxes().map(id => syncInbox(id, signal)))
     );
 
+  // Whether the network may still have posts of the month to read.
+  const isMissing = (id, month) => {
+    if (!canSync(id)) return false;
+    const { oldest } = synced.value[id] || {};
+    return (
+      !Number.isFinite(oldest) ||
+      dayIn(oldest, timezone.value).slice(0, 7) >= month
+    );
+  };
+
   // The older pages that the month still needs.
   const syncMonth = month => {
-    const isMissing = id => {
-      if (!canSync(id)) return false;
-      const { oldest } = synced.value[id] || {};
-      return (
-        !Number.isFinite(oldest) ||
-        dayIn(oldest, timezone.value).slice(0, 7) >= month
-      );
-    };
     const reach = async (id, signal, pages = PAGES_AT_ONCE) => {
-      if (!pages || !isMissing(id)) return;
+      if (!pages || !isMissing(id, month)) return;
       if (await syncInbox(id, signal)) await reach(id, signal, pages - 1);
     };
     return syncing.run(signal =>
@@ -172,12 +200,15 @@ export function useSocialPosts() {
     isLoadingMore: computed(
       () => reading.isPending.value || syncing.isPending.value
     ),
-    hasMore: computed(() =>
-      Boolean(
+    hasMore: computed(() => {
+      const { month } = filters.value;
+      if (month)
+        return shownInboxes.value.some(({ id }) => isMissing(id, month));
+      return Boolean(
         nextPage.value ||
           shownInboxes.value.some(({ id }) => synced.value[id]?.after)
-      )
-    ),
+      );
+    }),
     load,
     loadMore,
     retry,
