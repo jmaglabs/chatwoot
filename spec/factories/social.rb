@@ -22,9 +22,22 @@ FactoryBot.define do
       media { [] }
     end
 
+    trait :story do
+      kind { 'story' }
+      caption { nil }
+      image_format { 'whole' }
+    end
+
     after(:create) do |publication, evaluator|
       evaluator.media.each_with_index { |file, position| publication.publication_files.create!(file: file, position: position) }
       evaluator.inboxes.each { |inbox| publication.targets.create!(inbox: inbox) }
     end
+  end
+
+  factory :social_story_rule do
+    account
+    sequence(:name) { |n| "Bom dia #{n}" }
+    weekdays { [0, 1, 2, 3, 4, 5, 6] }
+    times { ['09:00'] }
   end
 end

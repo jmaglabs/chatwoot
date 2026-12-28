@@ -1,10 +1,12 @@
-# The posts made here: drafts, scheduled, on their way and failed. What is already out is in PostsController.
+# The posts and the stories made here: drafts, scheduled, on their way and failed. The posts that are already out are in
+# PostsController; the stories stay here (published).
 class Api::V1::Accounts::Social::PublicationsController < Api::V1::Accounts::BaseController
   include SocialAccess
 
   PER_PAGE = 24
   PER_MONTH = 500
-  GROUPS = { 'scheduled' => %w[scheduled publishing], 'draft' => %w[draft], 'failed' => %w[failed] }.freeze
+  GROUPS = { 'scheduled' => %w[scheduled publishing], 'draft' => %w[draft], 'failed' => %w[failed],
+             'published' => %w[published] }.freeze
   # What went out is in the calendar as a post.
   IN_CALENDAR = %w[scheduled publishing failed].freeze
 
@@ -16,6 +18,7 @@ class Api::V1::Accounts::Social::PublicationsController < Api::V1::Accounts::Bas
   rescue_from Social::SavePublication::Refused, with: :render_refusal
 
   # status: one of GROUPS. month: '2026-12', what has a time in it (the calendar). inbox_id: only one network.
+  # kind: 'story' for the stories; posts without it.
   def index
     page = found_publications.includes(SocialPresenter::PUBLICATION).page(params[:page]).per(month ? PER_MONTH : PER_PAGE)
     render json: { payload: page.map { |publication| SocialPresenter.publication(publication) },
@@ -31,7 +34,7 @@ class Api::V1::Accounts::Social::PublicationsController < Api::V1::Accounts::Bas
     @publication = social_publications.find_by(request_id: params[:request_id]) if params[:request_id].present?
     return render_publication if @publication && !@publication.editable?
 
-    @publication ||= Current.account.social_publications.new(request_id: params[:request_id], created_by: Current.user)
+    @publication ||= new_publication
     save_publication
     render_publication(:created)
   rescue ActiveRecord::RecordNotUnique
@@ -79,9 +82,10 @@ class Api::V1::Accounts::Social::PublicationsController < Api::V1::Accounts::Bas
   private
 
   def chosen_publications
-    return social_publications if params[:inbox_id].blank?
+    chosen = social_publications.where(kind: params[:kind] == SocialPublication::STORY ? SocialPublication::STORY : SocialPublication::POST)
+    return chosen if params[:inbox_id].blank?
 
-    social_publications.where(id: SocialPublicationTarget.where(inbox_id: params[:inbox_id]).select(:publication_id))
+    chosen.where(id: SocialPublicationTarget.where(inbox_id: params[:inbox_id]).select(:publication_id))
   end
 
   def found_publications
@@ -95,8 +99,13 @@ class Api::V1::Accounts::Social::PublicationsController < Api::V1::Accounts::Bas
     @publication = social_publications.find(params[:id])
   end
 
+  def new_publication
+    story = { kind: SocialPublication::STORY, image_format: SocialPublication::STORY_FORMATS.first } if params[:kind] == SocialPublication::STORY
+    Current.account.social_publications.new(request_id: params[:request_id], created_by: Current.user, **story.to_h)
+  end
+
   def save_publication
-    permitted = params.permit(:caption, :link, :image_format, :send, :scheduled_at, inbox_ids: [], file_ids: [])
+    permitted = params.permit(:caption, :link, :image_format, :send, :scheduled_at, inbox_ids: [], file_ids: [], mentions: [])
     Social::SavePublication.new(@publication, social_inboxes).perform(permitted)
   end
 

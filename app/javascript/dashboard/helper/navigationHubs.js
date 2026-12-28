@@ -152,6 +152,20 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'social',
     section: 'SOCIAL_DAY',
+    key: 'SOCIAL_STORIES',
+    icon: 'i-lucide-circle-dashed',
+    route: 'social_stories',
+    activeOn: [
+      'social_stories_new',
+      'social_stories_edit',
+      'social_story_rules_new',
+      'social_story_rules_edit',
+    ],
+    needsSocialInbox: true,
+  },
+  {
+    hub: 'social',
+    section: 'SOCIAL_DAY',
     key: 'INSTAGRAM_COMMENTS',
     icon: 'i-lucide-message-circle-heart',
     route: 'instagram_comments',

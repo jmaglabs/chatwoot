@@ -39,6 +39,26 @@ RSpec.describe Social::Publishing::MediaUrl do
     expect(picture.first).to eq([1080, 566])
   end
 
+  it 'fits a story to the screen, whole or filling it' do
+    shape(400, 400)
+    expect(picture('whole').first).to eq([1080, 1920])
+    expect(picture('fill', instagram: false).first).to eq([1080, 1920])
+  end
+
+  it 'puts a transparent photo on black in a story, as the screen shows, and on white in a post' do
+    clear = Vips::Image.black(400, 400, bands: 4).copy(interpretation: :srgb).write_to_buffer('.png')
+    corner = lambda do |format|
+      file.file.attach(io: StringIO.new(clear), filename: 'logo.png', content_type: 'image/png')
+      sent = described_class.new(file, format, instagram: true).send(:photo).processed.image.blob
+      Vips::Image.new_from_buffer(sent.download, '').getpoint(0, 0).map(&:round)
+    end
+    file.update!(width: 400, height: 400)
+
+    expect(corner.call('whole')).to eq([0, 0, 0])
+    expect(corner.call('fill')).to eq([0, 0, 0])
+    expect(corner.call('original')).to eq([255, 255, 255])
+  end
+
   it 'says when the file is not there any more' do
     file.file.blob.service.delete(file.file.blob.key)
     expect { picture }.to raise_error(Social::Publishing::Failure) { |error| expect(error.kind).to eq('file_missing') }

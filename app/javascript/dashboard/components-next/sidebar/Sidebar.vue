@@ -704,6 +704,19 @@ const sectionEntries = computed(() => ({
       ],
     },
     {
+      name: 'Social Stories',
+      label: t('SOCIAL_STORIES.TITLE'),
+      icon: 'i-lucide-circle-dashed',
+      to: accountScopedRoute(SOCIAL_ROUTES.STORIES),
+      activeOn: [
+        SOCIAL_ROUTES.STORIES,
+        SOCIAL_ROUTES.NEW_STORY,
+        SOCIAL_ROUTES.EDIT_STORY,
+        SOCIAL_ROUTES.NEW_STORY_RULE,
+        SOCIAL_ROUTES.EDIT_STORY_RULE,
+      ],
+    },
+    {
       name: 'Instagram Comments',
       label: t('INSTAGRAM_COMMENTS.SIDEBAR'),
       icon: 'i-lucide-message-circle-heart',

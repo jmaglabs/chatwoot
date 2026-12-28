@@ -17,6 +17,11 @@ internal:
       - DELETE /api/v1/accounts/:account_id/social/files/:id
       - GET /api/v1/accounts/:account_id/social/files/:id/uses
       - GET /api/v1/accounts/:account_id/social/connections
+      - GET /api/v1/accounts/:account_id/social/story_rules
+      - POST /api/v1/accounts/:account_id/social/story_rules
+      - PATCH /api/v1/accounts/:account_id/social/story_rules/:id
+      - DELETE /api/v1/accounts/:account_id/social/story_rules/:id
+      - GET /api/v1/accounts/:account_id/social/story_rules/:id/history
       - GET /api/v1/accounts/:account_id/social/publications
       - POST /api/v1/accounts/:account_id/social/publications
       - GET /api/v1/accounts/:account_id/social/publications/:id

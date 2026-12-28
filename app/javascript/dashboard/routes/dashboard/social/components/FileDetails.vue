@@ -17,6 +17,7 @@ import { errorText } from '../../instagramComments/errors';
 import { formatDuration } from '../media';
 import NetworkName from './NetworkName.vue';
 import StatusLabel from './StatusLabel.vue';
+import { isStory } from '../stories/story';
 
 defineProps({
   collections: { type: Array, required: true },
@@ -205,12 +206,16 @@ defineExpose({ open });
         <ul v-else class="flex flex-col gap-3 p-0 m-0 list-none">
           <li v-for="use in uses" :key="use.id" class="flex flex-col gap-1">
             <span class="break-words text-n-slate-12 line-clamp-2">
-              {{ use.caption || t('SOCIAL_MEDIA.POSTS.NO_CAPTION') }}
+              {{
+                isStory(use)
+                  ? t('SOCIAL_STORIES.STORY')
+                  : use.caption || t('SOCIAL_MEDIA.POSTS.NO_CAPTION')
+              }}
             </span>
             <span
               class="flex flex-wrap items-center text-xs gap-x-3 gap-y-1 text-n-slate-11"
             >
-              <StatusLabel :status="use.status" />
+              <StatusLabel :status="use.status" :kind="use.kind" />
               <NetworkName
                 v-for="network in use.networks"
                 :key="network"

@@ -3,11 +3,15 @@
 class Social::Publishing::MediaUrl
   EXPIRES_IN = 1.day
   CUTS = { 'square' => [1080, 1080], 'portrait' => [1080, 1350] }.freeze
+  # The screen of a phone, where the stories go.
+  STORY = [1080, 1920].freeze
   TALL = [1080, 1350].freeze
   WIDE = [1080, 566].freeze
   RATIOS = (0.8..1.91)
   INSTAGRAM_SIDE = 1440
   FACEBOOK_SIDE = 2048
+  WHITE = [255, 255, 255].freeze
+  BLACK = [0, 0, 0].freeze
 
   pattr_initialize :file, :image_format, [:instagram!]
 
@@ -22,11 +26,19 @@ class Social::Publishing::MediaUrl
   private
 
   def photo
+    return variant(resize_and_pad: [*STORY, { extend: :black }]) if image_format == 'whole'
+    return variant(resize_to_fill: STORY) if image_format == 'fill'
+
     cut ? variant(resize_to_fill: cut) : variant(resize_to_limit: [side, side])
   end
 
   def variant(size)
-    file.file.variant(**size, format: :jpeg, saver: { quality: 90, background: [255, 255, 255] })
+    file.file.variant(**size, format: :jpeg, saver: { quality: 90, background: background })
+  end
+
+  # What shows through a transparent photo, and the bars of a story.
+  def background
+    SocialPublication::STORY_FORMATS.include?(image_format) ? BLACK : WHITE
   end
 
   def side

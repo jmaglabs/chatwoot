@@ -8,6 +8,7 @@ class Social::SavePublication
   SCHEDULE = 'schedule'.freeze
   NOW = 'now'.freeze
   MAX_AHEAD = 1.year
+  FIELDS = { 'post' => %i[caption link image_format], 'story' => %i[image_format mentions] }.freeze
 
   # inboxes: the ones the person may post to.
   pattr_initialize :publication, :inboxes
@@ -26,7 +27,7 @@ class Social::SavePublication
   private
 
   def write(params)
-    publication.update!(**params.slice(:caption, :link, :image_format).to_h.symbolize_keys, status: SocialPublication::DRAFT, scheduled_at: nil)
+    publication.update!(**params.slice(*FIELDS[publication.kind]).to_h.symbolize_keys, status: SocialPublication::DRAFT, scheduled_at: nil)
     replace_files(Array(params[:file_ids]).map(&:to_i).uniq)
     replace_targets(Array(params[:inbox_ids]).map(&:to_i).uniq)
     publication.reload

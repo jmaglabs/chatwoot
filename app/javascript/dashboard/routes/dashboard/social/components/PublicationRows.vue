@@ -6,6 +6,7 @@ import NetworkName from './NetworkName.vue';
 import PublicationPicture from './PublicationPicture.vue';
 import StatusLabel from './StatusLabel.vue';
 import { formatTime } from '../calendar';
+import { isStory } from '../stories/story';
 
 const props = defineProps({
   publications: { type: Array, required: true },
@@ -17,8 +18,11 @@ const { t } = useI18n();
 const { resolvedLocale } = useLocale();
 
 const show = time => formatTime(time, resolvedLocale.value, props.timezone);
+const publishedAt = targets =>
+  Math.max(...targets.map(({ published_at: at }) => at || 0));
 const timeOf = ({
   status,
+  targets,
   scheduled_at: scheduledAt,
   updated_at: updatedAt,
 }) => {
@@ -27,8 +31,15 @@ const timeOf = ({
     return t('SOCIAL_MEDIA.PUBLICATION.GOES_OUT', { time: show(scheduledAt) });
   if (status === 'draft')
     return t('SOCIAL_MEDIA.PUBLICATION.CHANGED', { time: show(updatedAt) });
+  if (status === 'published') return show(publishedAt(targets) || updatedAt);
   return show(scheduledAt || updatedAt);
 };
+const titleOf = publication =>
+  isStory(publication)
+    ? publication.story_rule?.name || t('SOCIAL_STORIES.STORY')
+    : publication.caption ||
+      publication.link ||
+      t('SOCIAL_MEDIA.POSTS.NO_CAPTION');
 const problemOf = ({ targets }) =>
   targets.find(({ error }) => error)?.error.title;
 </script>
@@ -48,16 +59,15 @@ const problemOf = ({ targets }) =>
         />
         <span class="flex flex-col flex-1 min-w-0 gap-1">
           <span class="text-sm break-words text-n-slate-12 line-clamp-2">
-            {{
-              publication.caption ||
-              publication.link ||
-              t('SOCIAL_MEDIA.POSTS.NO_CAPTION')
-            }}
+            {{ titleOf(publication) }}
           </span>
           <span
             class="flex flex-wrap items-center text-xs gap-x-3 gap-y-1 text-n-slate-11"
           >
-            <StatusLabel :status="publication.status" />
+            <StatusLabel
+              :status="publication.status"
+              :kind="publication.kind"
+            />
             <NetworkName
               v-for="target in publication.targets"
               :key="target.id"

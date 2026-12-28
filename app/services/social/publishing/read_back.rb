@@ -3,8 +3,8 @@ class Social::Publishing::ReadBack
   pattr_initialize :target
 
   def perform
-    post = known_post || newest_post
-    target.update!(permalink: post.permalink) if post&.permalink
+    permalink = publication.story? ? story_permalink : (known_post || newest_post)&.permalink
+    target.update!(permalink: permalink) if permalink
   rescue Instagram::GraphClient::Error => e
     Rails.logger.warn("[Social] target #{target.id} not read back: #{e.kind}")
   end
@@ -12,6 +12,19 @@ class Social::Publishing::ReadBack
   private
 
   delegate :publication, to: :target
+
+  # The stories are not among the posts, and their address works for one day.
+  def story_permalink
+    return if target.external_id.nil?
+
+    client = Instagram::GraphClient.new(target.inbox.channel)
+    target.instagram? ? client.get(target.external_id, fields: 'permalink')['permalink'] : facebook_story(client)['url']
+  end
+
+  def facebook_story(client)
+    stories = client.get("#{target.inbox.channel.page_id}/stories", since: 1.hour.ago.to_i)['data'].to_a
+    stories.find { |story| story['post_id'].to_s == target.external_id }.to_h
+  end
 
   # A video of the page has an id of its own, which is not the one of the post.
   def known_post

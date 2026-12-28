@@ -1,10 +1,12 @@
 <script setup>
 // Where a post made here is, as a whole or on one network.
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Label from 'dashboard/components-next/label/Label.vue';
 
-defineProps({
+const props = defineProps({
   status: { type: String, required: true },
+  kind: { type: String, default: 'post' }, // or story
 });
 
 const COLORS = {
@@ -16,14 +18,18 @@ const COLORS = {
 };
 
 const { t } = useI18n();
+const label = computed(() => {
+  if (props.kind === 'story') {
+    if (props.status === 'scheduled')
+      return t('SOCIAL_STORIES.STATUS.SCHEDULED');
+    if (props.status === 'published')
+      return t('SOCIAL_STORIES.STATUS.PUBLISHED');
+  }
+  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+  return t(`SOCIAL_MEDIA.PUBLICATION.STATUS.${props.status.toUpperCase()}`);
+});
 </script>
 
 <template>
-  <!-- eslint-disable @intlify/vue-i18n/no-dynamic-keys -->
-  <Label
-    compact
-    :color="COLORS[status]"
-    :label="t(`SOCIAL_MEDIA.PUBLICATION.STATUS.${status.toUpperCase()}`)"
-  />
-  <!-- eslint-enable @intlify/vue-i18n/no-dynamic-keys -->
+  <Label compact :color="COLORS[status]" :label="label" />
 </template>

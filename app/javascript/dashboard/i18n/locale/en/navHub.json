@@ -7,7 +7,7 @@
     },
     "SOCIAL": {
       "TITLE": "Social networks",
-      "DESCRIPTION": "Everything of the social networks: posts, comments, automatic answers and your photos and videos.",
+      "DESCRIPTION": "Everything of the social networks: posts, stories, comments, automatic answers and your photos and videos.",
       "SEE_ALL": "See all in Social"
     },
     "CRM": {
@@ -71,6 +71,10 @@
       "SOCIAL_POSTS": {
         "TITLE": "Posts",
         "DESCRIPTION": "Everything already on your Instagram and Facebook, in a list or on a calendar."
+      },
+      "SOCIAL_STORIES": {
+        "TITLE": "Stories",
+        "DESCRIPTION": "Publish or schedule a story, and let others go out by themselves on the days and at the times you choose."
       },
       "INSTAGRAM_COMMENTS": {
         "TITLE": "Comments",

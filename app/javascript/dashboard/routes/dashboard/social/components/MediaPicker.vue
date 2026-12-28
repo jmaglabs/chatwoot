@@ -27,9 +27,12 @@ const limits = ref(null);
 const { uploads, isUploading, add, dismiss } = useSocialUploads({
   limits,
   onDone: sent => {
-    const all = [...files.value, ...sent];
+    const all =
+      props.max === 1 && sent.length ? sent : [...files.value, ...sent];
     if (all.length > props.max)
-      useAlert(t('SOCIAL_MEDIA.COMPOSE.MEDIA.TOO_MANY', { max: props.max }));
+      useAlert(
+        t('SOCIAL_MEDIA.COMPOSE.MEDIA.TOO_MANY', { max: props.max }, props.max)
+      );
     files.value = all.slice(0, props.max);
   },
 });
@@ -60,7 +63,7 @@ onMounted(async () => {
 <template>
   <fieldset class="flex flex-col min-w-0 gap-3 p-0 m-0 border-0">
     <legend class="p-0 mb-2 text-sm font-medium text-n-slate-12">
-      {{ t('SOCIAL_MEDIA.COMPOSE.MEDIA.LABEL') }}
+      {{ t('SOCIAL_MEDIA.COMPOSE.MEDIA.LABEL', max) }}
     </legend>
     <ul v-if="files.length" class="flex flex-wrap gap-3 p-0 m-0 list-none">
       <li
@@ -135,7 +138,7 @@ onMounted(async () => {
         color="slate"
         icon="i-lucide-upload"
         :label="t('SOCIAL_MEDIA.COMPOSE.MEDIA.FROM_DEVICE')"
-        :disabled="files.length >= max"
+        :disabled="max > 1 && files.length >= max"
         :is-loading="isUploading"
         @click="picker.click()"
       />
@@ -143,7 +146,7 @@ onMounted(async () => {
     <input
       ref="picker"
       type="file"
-      multiple
+      :multiple="max > 1"
       class="hidden"
       :accept="ACCEPTED_TYPES"
       :aria-label="t('SOCIAL_MEDIA.COMPOSE.MEDIA.FROM_DEVICE')"
@@ -151,7 +154,7 @@ onMounted(async () => {
       @change="choose"
     />
     <p class="mb-0 text-xs text-n-slate-11">
-      {{ t('SOCIAL_MEDIA.COMPOSE.MEDIA.HINT', { max }) }}
+      {{ t('SOCIAL_MEDIA.COMPOSE.MEDIA.HINT', { max }, max) }}
     </p>
     <LibraryDialog ref="library" :max="max" @choose="files = $event" />
   </fieldset>
