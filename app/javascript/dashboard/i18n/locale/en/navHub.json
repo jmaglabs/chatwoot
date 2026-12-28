@@ -5,6 +5,11 @@
       "DESCRIPTION": "Everything about serving customers: the daily screens and what gets the team ready to answer.",
       "SEE_ALL": "See all in Service"
     },
+    "SOCIAL": {
+      "TITLE": "Social networks",
+      "DESCRIPTION": "Everything about social networks: the daily comments and what answers by itself. Direct and Messenger chats are in Conversations.",
+      "SEE_ALL": "See all in Social"
+    },
     "CRM": {
       "TITLE": "CRM",
       "DESCRIPTION": "Everything about selling: funnels, contacts, leads and what prepares the sale.",
@@ -33,6 +38,8 @@
     "SECTIONS": {
       "SERVICE_DAY": "The daily service",
       "SERVICE_SETUP": "Set up the service",
+      "SOCIAL_DAY": "The daily social networks",
+      "SOCIAL_SETUP": "Prepare the answers",
       "SALES_DAY": "The daily sale",
       "SALES_PREP": "Prepare the sale",
       "AI_TEAM": "AI team",
@@ -64,6 +71,14 @@
       "INSTAGRAM_COMMENTS": {
         "TITLE": "Comments",
         "DESCRIPTION": "What people comment on your Instagram and Facebook posts, to answer in public or in private."
+      },
+      "COMMENT_AUTOMATIONS": {
+        "TITLE": "Automations",
+        "DESCRIPTION": "Automatic answers to people who comment on your posts: a private message, a public reply or both."
+      },
+      "MESSENGER_WELCOME": {
+        "TITLE": "Messenger welcome",
+        "DESCRIPTION": "What people see on Messenger before they write: greeting, ready questions and menu."
       },
       "WEBMAIL": {
         "TITLE": "Webmail",
@@ -356,6 +371,7 @@
     },
     "SIDEBAR": {
       "SERVICE": "Service",
+      "SOCIAL": "Social networks",
       "CRM": "CRM",
       "MARKETING": "Marketing",
       "AI": "AI agent",
@@ -371,6 +387,7 @@
     "EMPTY": {
       "TEXT": "Your access does not include any screen of this group. If you need one, ask an administrator of the account.",
       "BACK": "Go to conversations"
-    }
+    },
+    "CARD_OF_INBOX": "{title}: {inbox}"
   }
 }

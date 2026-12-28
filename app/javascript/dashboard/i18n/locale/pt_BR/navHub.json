@@ -5,6 +5,11 @@
       "DESCRIPTION": "Tudo do atendimento: as telas do dia a dia e o que deixa a equipe pronta para responder.",
       "SEE_ALL": "Ver tudo em Atendimento"
     },
+    "SOCIAL": {
+      "TITLE": "Redes sociais",
+      "DESCRIPTION": "Tudo das redes sociais: os comentários do dia a dia e o que responde sozinho. As conversas do Direct e do Messenger ficam em Conversas.",
+      "SEE_ALL": "Ver tudo em Redes"
+    },
     "CRM": {
       "TITLE": "CRM",
       "DESCRIPTION": "Tudo da venda: funis, contatos, leads e o que prepara a venda.",
@@ -33,6 +38,8 @@
     "SECTIONS": {
       "SERVICE_DAY": "O dia a dia do atendimento",
       "SERVICE_SETUP": "Configurar o atendimento",
+      "SOCIAL_DAY": "O dia a dia das redes sociais",
+      "SOCIAL_SETUP": "Preparar as respostas",
       "SALES_DAY": "O dia a dia da venda",
       "SALES_PREP": "Preparar a venda",
       "AI_TEAM": "Equipe de IA",
@@ -64,6 +71,14 @@
       "INSTAGRAM_COMMENTS": {
         "TITLE": "Comentários",
         "DESCRIPTION": "O que comentam nas suas publicações do Instagram e do Facebook, para responder em público ou no privado."
+      },
+      "COMMENT_AUTOMATIONS": {
+        "TITLE": "Automações",
+        "DESCRIPTION": "Respostas automáticas a quem comenta nas suas publicações: mensagem privada, resposta pública ou as duas."
+      },
+      "MESSENGER_WELCOME": {
+        "TITLE": "Boas-vindas do Messenger",
+        "DESCRIPTION": "O que a pessoa vê no Messenger antes de escrever: saudação, perguntas prontas e menu."
       },
       "WEBMAIL": {
         "TITLE": "Webmail",
@@ -356,6 +371,7 @@
     },
     "SIDEBAR": {
       "SERVICE": "Atendimento",
+      "SOCIAL": "Redes sociais",
       "CRM": "CRM",
       "MARKETING": "Marketing",
       "AI": "Agente de IA",
@@ -371,6 +387,7 @@
     "EMPTY": {
       "TEXT": "Seu acesso não inclui nenhuma tela deste grupo. Se precisar de alguma, peça a um administrador da conta.",
       "BACK": "Ir para as conversas"
-    }
+    },
+    "CARD_OF_INBOX": "{title}: {inbox}"
   }
 }

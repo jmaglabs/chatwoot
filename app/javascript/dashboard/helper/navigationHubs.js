@@ -19,6 +19,7 @@ export const NAV_HUB_ROUTE = 'nav_hub';
 
 export const NAV_HUBS = [
   'service',
+  'social',
   'crm',
   'marketing',
   'ai',
@@ -48,15 +49,6 @@ export const NAV_HUB_ITEMS = [
     key: 'CALL_LOG',
     icon: 'i-lucide-phone-call',
     route: 'call_log',
-  },
-  {
-    // Like the sidebar: only with an Instagram inbox that reads comments.
-    hub: 'service',
-    section: 'SERVICE_DAY',
-    key: 'INSTAGRAM_COMMENTS',
-    icon: 'i-lucide-message-circle-heart',
-    route: 'instagram_comments',
-    needsInstagramComments: true,
   },
   {
     hub: 'service',
@@ -144,6 +136,41 @@ export const NAV_HUB_ITEMS = [
     icon: 'i-lucide-list-tree',
     route: 'settings_call_menus',
     activeOn: ['settings_call_menus_new', 'settings_call_menus_edit'],
+  },
+
+  // Social networks: only for people with an inbox that reads comments, like
+  // the sidebar. Direct and Messenger chats stay in Conversations.
+  {
+    hub: 'social',
+    section: 'SOCIAL_DAY',
+    key: 'INSTAGRAM_COMMENTS',
+    icon: 'i-lucide-message-circle-heart',
+    route: 'instagram_comments',
+    needsInstagramComments: true,
+  },
+  {
+    hub: 'social',
+    section: 'SOCIAL_SETUP',
+    key: 'COMMENT_AUTOMATIONS',
+    icon: 'i-lucide-zap',
+    route: 'instagram_comment_automations',
+    activeOn: [
+      'instagram_comment_automations_new',
+      'instagram_comment_automations_edit',
+      'instagram_comment_automations_history',
+    ],
+    needsInstagramComments: true,
+  },
+  {
+    // A tab of the Page's inbox: one card for each connected Page.
+    hub: 'social',
+    section: 'SOCIAL_SETUP',
+    key: 'MESSENGER_WELCOME',
+    icon: 'i-lucide-hand',
+    route: 'settings_inbox_show',
+    params: { tab: 'messenger-profile' },
+    needsInstagramComments: true,
+    forEachFacebookPage: true,
   },
 
   // CRM
