@@ -1,0 +1,50 @@
+# Keeps one comment of a post. The same comment comes more than once (webhook, reading of the post, reply sent from
+# here), in any order: it is always one row, found by the id Instagram gave it.
+#
+# attributes: external_id, parent_external_id, from_external_id, username, text, commented_at, hidden, live, like_count,
+# user. What is nil is not known and keeps what is there.
+class Instagram::Comments::Recorder
+  pattr_initialize [:post!]
+
+  def perform(attributes)
+    comment = save_comment(attributes)
+    refresh_thread(comment.thread_external_id)
+    comment.reload
+  end
+
+  # What the account said last answers everything said before it in the thread, also when written in the Instagram app.
+  def refresh_thread(root_id)
+    thread = inbox.instagram_comments.kept.in_thread(root_id)
+    answered_at = thread.where(from_me: true).maximum(:commented_at)
+
+    # rubocop:disable Rails/SkipsModelValidations
+    thread.where(external_id: root_id).update_all(last_activity_at: thread.maximum(:commented_at)) if thread.exists?(external_id: root_id)
+    thread.awaiting_reply.where(commented_at: ..answered_at).update_all(answered_at: answered_at) if answered_at
+    # rubocop:enable Rails/SkipsModelValidations
+  end
+
+  private
+
+  delegate :inbox, to: :post
+
+  def save_comment(attributes, retried: false)
+    comment = inbox.instagram_comments.find_or_initialize_by(external_id: attributes[:external_id])
+    return comment if comment.deleted_at
+
+    comment.assign_attributes(attributes.compact)
+    comment.assign_attributes(account_id: post.account_id, instagram_post: post, from_me: comment.from_me || from_me?(comment))
+    comment.save!
+    comment
+  rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
+    raise if retried
+
+    # Told by the webhook and by a reading at the same time: the other one just created it.
+    save_comment(attributes, retried: true)
+  end
+
+  def from_me?(comment)
+    channel = inbox.channel
+    comment.user_id.present? || comment.from_external_id == channel.instagram_id ||
+      (channel.provider_name.present? && comment.username.to_s.casecmp?(channel.provider_name))
+  end
+end

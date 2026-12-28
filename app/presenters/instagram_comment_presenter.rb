@@ -1,0 +1,39 @@
+# The posts and comment threads of the page "Comentários do Instagram".
+class InstagramCommentPresenter
+  INCLUDES = [:instagram_post, :user, :conversation].freeze
+
+  def self.posts(posts)
+    awaiting = InstagramComment.awaiting_reply.where(instagram_post_id: posts.map(&:id)).group(:instagram_post_id).count
+    posts.map { |post| post_payload(post).merge(awaiting_count: awaiting.fetch(post.id, 0)) }
+  end
+
+  def self.post_payload(post)
+    {
+      id: post.id, inbox_id: post.inbox_id, caption: post.caption, media_type: post.media_type, product_type: post.product_type,
+      permalink: post.permalink, thumbnail_url: post.thumbnail_url, posted_at: post.posted_at&.to_i,
+      comments_count: post.comments_count, like_count: post.like_count
+    }
+  end
+
+  # threads: comments made on the post, in the order of the page. Each one goes with its replies, oldest first.
+  def self.threads(threads)
+    threads = threads.to_a
+    replies = InstagramComment.kept.where(inbox_id: threads.map(&:inbox_id).uniq, parent_external_id: threads.map(&:external_id))
+                              .includes(:user, :conversation).order(:commented_at, :id).group_by(&:parent_external_id)
+    threads.map do |thread|
+      new(thread).payload.merge(post: post_payload(thread.instagram_post),
+                                replies: replies.fetch(thread.external_id, []).map { |reply| new(reply).payload })
+    end
+  end
+
+  pattr_initialize :comment
+
+  def payload
+    {
+      **comment.slice(:id, :username, :text, :from_me, :live, :hidden, :like_count).symbolize_keys,
+      commented_at: comment.commented_at.to_i, awaiting_reply: comment.awaiting_reply?, can: comment.possible_actions,
+      user_name: comment.user&.available_name, private_replied_at: comment.private_replied_at&.to_i,
+      conversation_id: comment.conversation&.display_id
+    }
+  end
+end

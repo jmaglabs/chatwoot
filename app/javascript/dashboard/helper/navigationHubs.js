@@ -50,6 +50,15 @@ export const NAV_HUB_ITEMS = [
     route: 'call_log',
   },
   {
+    // Like the sidebar: only with an Instagram inbox that reads comments.
+    hub: 'service',
+    section: 'SERVICE_DAY',
+    key: 'INSTAGRAM_COMMENTS',
+    icon: 'i-lucide-message-circle-heart',
+    route: 'instagram_comments',
+    needsInstagramComments: true,
+  },
+  {
     hub: 'service',
     section: 'SERVICE_DAY',
     key: 'WEBMAIL',

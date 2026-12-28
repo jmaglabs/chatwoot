@@ -517,6 +517,18 @@ Rails.application.routes.draw do
               get :twilio_call
             end
           end
+          resources :instagram_posts, only: [:index] do
+            post :sync, on: :collection
+            post :sync_comments, on: :member
+          end
+          resources :instagram_comments, only: [:index, :destroy] do
+            member do
+              post :reply
+              post :private_reply
+              post :hide
+              post :unhide
+            end
+          end
           resources :twilio_voice_menus, only: [:index, :show, :create, :update, :destroy] do
             member do
               post :duplicate

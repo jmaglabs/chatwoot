@@ -1,0 +1,88 @@
+{
+  "INSTAGRAM_COMMENTS": {
+    "SIDEBAR": "Instagram comments",
+    "TITLE": "Instagram comments",
+    "REFRESH": "Refresh",
+    "INBOX": "Instagram inbox",
+    "LOAD_MORE": "Load more",
+    "LOAD_ERROR": "We could not load the comments. Try again.",
+    "SYNC_ERROR": "Showing what was already saved in Chatwoot. {error}",
+    "SYNC_ERROR_UNKNOWN": "Instagram did not answer.",
+    "SYNCING": "Reading from Instagram…",
+    "NO_INBOX": {
+      "TITLE": "No Instagram inbox with comments",
+      "HINT": "To see comments here, the Instagram inbox must be connected together with its Facebook Page."
+    },
+    "POSTS": {
+      "TITLE": "Posts",
+      "ALL": "All posts",
+      "ALL_HINT": "The latest comments",
+      "EMPTY": "No posts found in this Instagram account.",
+      "NO_CAPTION": "Post without a caption",
+      "COMMENTS": "{count} comment | {count} comments",
+      "AWAITING": "{count} unanswered",
+      "BACK": "Back to the posts",
+      "OPEN": "View on Instagram"
+    },
+    "FILTERS": {
+      "LABEL": "Which comments to show",
+      "ALL": "All",
+      "AWAITING": "Unanswered",
+      "HIDDEN": "Hidden"
+    },
+    "EMPTY": {
+      "ALL": "No comments yet. New ones show up here on their own.",
+      "AWAITING": "No comments waiting for an answer.",
+      "HIDDEN": "No hidden comments."
+    },
+    "COMMENT": {
+      "UNKNOWN": "Instagram user",
+      "ME": "Your profile",
+      "BY": "by {name}",
+      "NO_TEXT": "Comment without text",
+      "LIKES": "{count} like | {count} likes",
+      "AWAITING": "Unanswered",
+      "HIDDEN": "Hidden",
+      "LIVE": "Live",
+      "PRIVATE_SENT": "Private message sent",
+      "OPEN_CONVERSATION": "Open conversation"
+    },
+    "ACTIONS": {
+      "REPLY": "Reply",
+      "PRIVATE_REPLY": "Private message",
+      "HIDE": "Hide",
+      "UNHIDE": "Show again",
+      "DELETE": "Delete",
+      "CANCEL": "Cancel",
+      "ERROR": "That did not work. Try again."
+    },
+    "REPLY": {
+      "LABEL": "Public reply",
+      "PLACEHOLDER": "Write the reply everyone will see on the post",
+      "SEND": "Reply in public",
+      "SUCCESS": "Reply posted on Instagram."
+    },
+    "PRIVATE_REPLY": {
+      "LABEL": "Private message",
+      "PLACEHOLDER": "Write the message that goes to their direct messages",
+      "HINT": "Instagram takes only one per comment. After it, the conversation goes on when the person answers.",
+      "SEND": "Send direct message",
+      "SUCCESS": "Direct message sent."
+    },
+    "HIDE": {
+      "TITLE": "Hide this comment?",
+      "DESCRIPTION": "People who see the post will not see it anymore. You can show it again at any time.",
+      "CONFIRM": "Hide",
+      "SUCCESS": "Comment hidden."
+    },
+    "UNHIDE": {
+      "SUCCESS": "The comment is visible on the post again."
+    },
+    "DELETE": {
+      "TITLE": "Delete this comment?",
+      "DESCRIPTION": "It leaves Instagram for good, together with its replies. This cannot be undone.",
+      "CONFIRM": "Delete",
+      "SUCCESS": "Comment deleted from Instagram."
+    }
+  }
+}
