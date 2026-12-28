@@ -51,7 +51,8 @@
       "TEAM_MANAGE": "Cuidar dos times",
       "LABEL_MANAGE": "Cuidar das etiquetas",
       "CUSTOM_ATTRIBUTE_MANAGE": "Cuidar dos campos personalizados",
-      "AUTOMATION_MANAGE": "Cuidar das automações"
+      "AUTOMATION_MANAGE": "Cuidar das automações",
+      "SOCIAL_MANAGE": "Cuidar das redes sociais"
     },
     "HINTS": {
       "CONVERSATION_MANAGE": "Vê qualquer conversa das caixas em que está, inclusive as dos colegas.",
@@ -84,7 +85,8 @@
       "TEAM_MANAGE": "Cria times e escolhe quem fica em cada um.",
       "LABEL_MANAGE": "Cria, edita e apaga as etiquetas da conta.",
       "CUSTOM_ATTRIBUTE_MANAGE": "Cria, edita e apaga os campos extras das conversas e dos contatos.",
-      "AUTOMATION_MANAGE": "Cria e edita automações, só com ações que a função permite. Webhooks continuam com administradores. Precisa ver todas as conversas das suas caixas."
+      "AUTOMATION_MANAGE": "Cria e edita automações, só com ações que a função permite. Webhooks continuam com administradores. Precisa ver todas as conversas das suas caixas.",
+      "SOCIAL_MANAGE": "Vê as publicações do Instagram e do Facebook e cuida da biblioteca de fotos e vídeos, nas caixas da pessoa."
     },
     "TEMPLATES": {
       "TITLE": "Comece por um modelo",
@@ -125,6 +127,7 @@
       "CRM": "CRM",
       "REPORTS": "Relatórios",
       "CAMPAIGNS": "Campanhas e modelos",
+      "SOCIAL": "Redes sociais",
       "KNOWLEDGE": "Base de conhecimento",
       "AI": "Agentes de IA",
       "SETTINGS": "Configurações da equipe",

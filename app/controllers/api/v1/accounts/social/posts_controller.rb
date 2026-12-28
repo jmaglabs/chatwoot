@@ -12,7 +12,7 @@ class Api::V1::Accounts::Social::PostsController < Api::V1::Accounts::BaseContro
     posts = month ? posts.where(posted_at: month).newest.limit(PER_MONTH) : posts.newest.page(params[:page]).per(PER_PAGE)
     render json: {
       payload: posts.map { |post| SocialPresenter.post(post) },
-      meta: { next_page: (posts.next_page unless month), timezone: timezone, inboxes: inboxes.map { |inbox| SocialPresenter.inbox(inbox) } }
+      meta: { next_page: (posts.next_page unless month), timezone: timezone.tzinfo.name, inboxes: inboxes.map { |inbox| SocialPresenter.inbox(inbox) } }
     }
   end
 
@@ -32,12 +32,12 @@ class Api::V1::Accounts::Social::PostsController < Api::V1::Accounts::BaseContro
   end
 
   def timezone
-    CrmGoal.timezone_for(Current.account)
+    ActiveSupport::TimeZone[CrmGoal.timezone_for(Current.account)]
   end
 
   # month: '2026-12', in the timezone of the account. One that does not exist shows the page as a list.
   def month
     year, number = params[:month].to_s.match(/\A(\d{4})-(\d{2})\z/)&.captures&.map(&:to_i)
-    ActiveSupport::TimeZone[timezone].local(year, number).all_month if year && number.between?(1, 12)
+    timezone.local(year, number).all_month if year && number.between?(1, 12)
   end
 end

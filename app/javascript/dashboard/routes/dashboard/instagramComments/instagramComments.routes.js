@@ -1,4 +1,4 @@
-import { INSTAGRAM_COMMENTS_ACCESS } from 'dashboard/composables/useInstagramCommentsAccess';
+import { INSTAGRAM_COMMENTS_ACCESS } from 'dashboard/composables/useSocialAccess';
 
 export const INSTAGRAM_COMMENTS_ROUTE = 'instagram_comments';
 export const AUTOMATION_ROUTES = {

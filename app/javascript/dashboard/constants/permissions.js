@@ -71,6 +71,8 @@ export const CUSTOM_ATTRIBUTE_PERMISSIONS = 'custom_attribute_manage';
 
 export const AUTOMATION_PERMISSIONS = 'automation_manage';
 
+export const SOCIAL_PERMISSIONS = 'social_manage';
+
 export const ASSIGNEE_TYPE_TAB_PERMISSIONS = {
   me: {
     count: 'mineCount',

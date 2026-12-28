@@ -1,0 +1,109 @@
+{
+  "SOCIAL_MEDIA": {
+    "NETWORKS": {
+      "INSTAGRAM": "Instagram",
+      "FACEBOOK": "Facebook"
+    },
+    "POSTS": {
+      "TITLE": "Posts",
+      "DESCRIPTION": "Everything already on your Instagram and Facebook.",
+      "VIEW": {
+        "LABEL": "How to show",
+        "LIST": "List",
+        "CALENDAR": "Calendar"
+      },
+      "FILTER": "Filter by network",
+      "ALL_NETWORKS": "All networks",
+      "NO_CAPTION": "Post without a caption",
+      "COMMENTS": "{count} comment | {count} comments",
+      "LIKES": "{count} like | {count} likes",
+      "EMPTY": "No posts yet.",
+      "SYNCING": "Looking for new posts…",
+      "LOAD_MORE": "Load more",
+      "LOAD_OLDER": "Look for older posts",
+      "LOAD_ERROR": "We could not load the posts. Try again.",
+      "OPEN_ON": "View on {network}",
+      "OPEN_COMMENTS": "View comments",
+      "CLOSE": "Close",
+      "CALENDAR": {
+        "PREVIOUS": "Previous month",
+        "NEXT": "Next month",
+        "TODAY": "Today",
+        "MORE": "+{count}",
+        "DAY": "{day}: {count} post | {day}: {count} posts",
+        "MONTH_EMPTY": "No posts in this month."
+      },
+      "NO_INBOX": {
+        "TITLE": "No social network connected",
+        "HINT": "Connect Instagram or a Facebook Page in Settings › Inboxes. Instagram must be connected together with its Facebook Page."
+      }
+    },
+    "LIBRARY": {
+      "TITLE": "Media library",
+      "DESCRIPTION": "Photos and videos to use in your posts and stories.",
+      "UPLOAD": "Upload files",
+      "ACCEPTED": "Photos in JPG, PNG or WEBP up to {image}. Videos in MP4 or MOV up to {video}.",
+      "SEARCH": "Search by name",
+      "KIND": {
+        "LABEL": "Type of file",
+        "ALL": "Photos and videos",
+        "IMAGE": "Photos",
+        "VIDEO": "Videos"
+      },
+      "PAGE_INFO": "Showing {startItem} - {endItem} of {totalItems} file | Showing {startItem} - {endItem} of {totalItems} files",
+      "LOAD_ERROR": "We could not load the library. Try again.",
+      "EMPTY": {
+        "TITLE": "Your library is empty",
+        "HINT": "Upload photos and videos to have them at hand when you post.",
+        "COLLECTION": "This collection has no files yet. What you upload now goes into it.",
+        "SEARCH": "No files found."
+      },
+      "OPEN_FILE": "Open {name}",
+      "UPLOADS": {
+        "TITLE": "Uploads",
+        "SENDING": "Uploading {name}",
+        "WAITING": "Waiting",
+        "PROGRESS": "{percent}%",
+        "DISMISS": "Remove {name} from this list",
+        "TYPE_ERROR": "This type of file is not accepted. Send a JPG, PNG or WEBP photo, or an MP4 or MOV video.",
+        "SIZE_ERROR": "This file is over the limit of {limit}.",
+        "ERROR": "The file could not be uploaded. Try again.",
+        "DONE": "{count} file uploaded. | {count} files uploaded."
+      },
+      "COLLECTIONS": {
+        "LABEL": "Collections",
+        "ALL": "All",
+        "NEW": "New collection",
+        "NAME": "Name of the collection",
+        "NAME_PLACEHOLDER": "Ex.: Summer",
+        "MENU": "Options of the collection {name}",
+        "RENAME": "Rename",
+        "DELETE": "Delete collection",
+        "SAVE": "Save",
+        "DELETE_TITLE": "Delete the collection {name}?",
+        "DELETE_HINT": "The files stay in the library.",
+        "ERROR": "The collection could not be saved. Try again.",
+        "NONE": "No collections yet."
+      },
+      "FILE": {
+        "TITLE": "File",
+        "NAME": "Name",
+        "SIZE": "Size",
+        "MEASURES": "Dimensions",
+        "MEASURES_VALUE": "{width} × {height} pixels",
+        "DURATION": "Duration",
+        "ADDED": "Added",
+        "ADDED_BY": "{date}, by {name}",
+        "DOWNLOAD": "Download",
+        "DELETE": "Delete",
+        "SAVE": "Save",
+        "SAVED": "File saved.",
+        "SAVE_ERROR": "The file could not be saved. Try again.",
+        "DELETE_TITLE": "Delete this file?",
+        "DELETE_HINT": "{name} leaves the library for good. What was already posted stays on the social networks.",
+        "DELETED": "File deleted.",
+        "DELETE_ERROR": "The file could not be deleted. Try again."
+      }
+    }
+  }
+}

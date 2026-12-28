@@ -29,7 +29,7 @@ RSpec.describe 'Social posts API', type: :request do
     call(:get)
 
     expect(body['payload'].map { |post| post.values_at('id', 'network') }).to eq([[newer.id, 'facebook'], [older.id, 'instagram']])
-    expect(body['meta']).to include('next_page' => nil, 'timezone' => CrmGoal.timezone_for(account))
+    expect(body['meta']).to include('next_page' => nil, 'timezone' => 'America/Sao_Paulo')
     expect(body['meta']['inboxes']).to contain_exactly(include('id' => inbox.id, 'network' => 'instagram', 'username' => 'minhaloja'),
                                                        include('id' => page.id, 'network' => 'facebook', 'name' => 'Facebook'))
 
@@ -48,12 +48,13 @@ RSpec.describe 'Social posts API', type: :request do
   end
 
   it 'gives a month in the timezone of the account' do
-    allow(CrmGoal).to receive(:timezone_for).and_return('America/Sao_Paulo')
+    account.update!(reporting_timezone: 'Brasilia')
     november = create(:instagram_post, inbox: inbox, posted_at: Time.utc(2026, 12, 1, 2, 59))
     december = create(:instagram_post, inbox: inbox, posted_at: Time.utc(2027, 1, 1, 2, 59))
 
     call(:get, month: '2026-12')
     expect(body['payload'].pluck('id')).to eq([december.id])
+    expect(body['meta']['timezone']).to eq('America/Sao_Paulo')
     call(:get, month: '2026-13')
     expect(body['payload'].pluck('id')).to eq([december.id, november.id])
   end

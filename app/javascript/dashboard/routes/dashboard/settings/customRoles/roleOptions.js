@@ -43,6 +43,7 @@ const ATTENDANCE_GROUPS = [
 export const ACTION_GROUPS = [
   ...ATTENDANCE_GROUPS,
   { key: 'CAMPAIGNS', actions: ['campaign_manage', 'template_manage'] },
+  { key: 'SOCIAL', actions: ['social_manage'] },
   { key: 'KNOWLEDGE', actions: ['knowledge_base_manage'] },
   { key: 'AI', actions: ['ai_agent_manage'] },
   {

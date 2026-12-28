@@ -143,10 +143,18 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'social',
     section: 'SOCIAL_DAY',
+    key: 'SOCIAL_POSTS',
+    icon: 'i-lucide-calendar-days',
+    route: 'social_posts',
+    needsSocialInbox: true,
+  },
+  {
+    hub: 'social',
+    section: 'SOCIAL_DAY',
     key: 'INSTAGRAM_COMMENTS',
     icon: 'i-lucide-message-circle-heart',
     route: 'instagram_comments',
-    needsInstagramComments: true,
+    needsSocialInbox: true,
   },
   {
     hub: 'social',
@@ -159,7 +167,15 @@ export const NAV_HUB_ITEMS = [
       'instagram_comment_automations_edit',
       'instagram_comment_automations_history',
     ],
-    needsInstagramComments: true,
+    needsSocialInbox: true,
+  },
+  {
+    hub: 'social',
+    section: 'SOCIAL_SETUP',
+    key: 'SOCIAL_LIBRARY',
+    icon: 'i-lucide-images',
+    route: 'social_library',
+    needsSocialInbox: true,
   },
 
   // CRM
