@@ -525,6 +525,8 @@ Rails.application.routes.draw do
             member do
               post :reply
               post :private_reply
+              post :approve_suggestion
+              post :discard_suggestion
               post :hide
               post :unhide
             end

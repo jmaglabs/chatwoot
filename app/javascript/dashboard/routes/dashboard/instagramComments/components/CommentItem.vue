@@ -6,6 +6,7 @@ import { usePolicy } from 'dashboard/composables/usePolicy';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import LastActivity from 'dashboard/components-next/listing/LastActivity.vue';
+import AiSuggestion from './AiSuggestion.vue';
 import ReplyForm from './ReplyForm.vue';
 
 const props = defineProps({
@@ -124,6 +125,13 @@ const onSent = thread => {
         {{ t('INSTAGRAM_COMMENTS.COMMENT.OPEN_CONVERSATION') }}
       </RouterLink>
     </p>
+    <AiSuggestion
+      v-if="comment.ai"
+      :comment-id="comment.id"
+      :ai="comment.ai"
+      :can-decide="canAnswer"
+      @decided="emit('update', $event)"
+    />
     <div class="flex flex-wrap gap-1 -ms-2">
       <Button
         v-if="actions.reply"

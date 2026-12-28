@@ -2,21 +2,25 @@
 #
 # Table name: instagram_comment_automations
 #
-#  id             :bigint           not null, primary key
-#  all_posts      :boolean          default(FALSE), not null
-#  direct_buttons :jsonb            not null
-#  direct_text    :text
-#  enabled_at     :datetime
-#  keywords       :string           default([]), not null, is an Array
-#  match_type     :string(20)       not null
-#  name           :string(100)      not null
-#  once_per_post  :boolean          default(FALSE), not null
-#  post_ids       :bigint           default([]), not null, is an Array
-#  public_replies :text             default([]), not null, is an Array
-#  created_at     :datetime         not null
-#  updated_at     :datetime         not null
-#  account_id     :bigint           not null
-#  inbox_id       :bigint           not null
+#  id              :bigint           not null, primary key
+#  ai_daily_limit  :integer          default(50), not null
+#  ai_human_topics :string           default(["complaint", "price", "offense"]), not null, is an Array
+#  ai_instructions :text
+#  ai_mode         :string(20)       default("off"), not null
+#  all_posts       :boolean          default(FALSE), not null
+#  direct_buttons  :jsonb            not null
+#  direct_text     :text
+#  enabled_at      :datetime
+#  keywords        :string           default([]), not null, is an Array
+#  match_type      :string(20)       not null
+#  name            :string(100)      not null
+#  once_per_post   :boolean          default(FALSE), not null
+#  post_ids        :bigint           default([]), not null, is an Array
+#  public_replies  :text             default([]), not null, is an Array
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#  account_id      :bigint           not null
+#  inbox_id        :bigint           not null
 #
 # Indexes
 #
@@ -32,6 +36,8 @@
 # What Chatwoot answers by itself to who comments on the posts of an Instagram inbox: a message in the direct, a public
 # reply, or both. It is always created turned off, and only comments made after it is turned on count.
 class InstagramCommentAutomation < ApplicationRecord
+  include InstagramCommentAutomationAi
+
   MATCH_TYPES = %w[any contains exact].freeze
   MAX_KEYWORDS = 30
   MAX_KEYWORD_LENGTH = 60
@@ -74,7 +80,7 @@ class InstagramCommentAutomation < ApplicationRecord
   end
 
   def answers?(comment)
-    return false if comment.commented_at < enabled_at || (comment.live && direct_text.blank?)
+    return false if comment.commented_at < enabled_at || (comment.live && !answers_live?)
 
     (all_posts || post_ids.include?(comment.instagram_post_id)) && matches?(comment.text)
   end
@@ -92,6 +98,11 @@ class InstagramCommentAutomation < ApplicationRecord
   end
 
   private
+
+  # A live takes no public reply: only the direct goes, and the AI has nothing to write.
+  def answers_live?
+    direct_text.present? && !ai?
+  end
 
   def matches?(text)
     return true if match_type == 'any'
@@ -170,7 +181,7 @@ class InstagramCommentAutomation < ApplicationRecord
   end
 
   def direct_missing
-    return refuse(:nothing_to_send) if public_replies.empty?
+    return refuse(:nothing_to_send) if public_replies.empty? && !ai?
 
     refuse(:buttons_without_text) if direct_buttons.any?
   end

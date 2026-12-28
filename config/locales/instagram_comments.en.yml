@@ -14,6 +14,7 @@ en:
       not_hideable: 'Only a comment of someone else, outside a live, can be hidden.'
       live: 'Instagram does not allow deleting a comment of a live from here.'
       blacklisted: 'This person is in the blacklist and receives no messages.'
+      not_pending: 'This suggestion was already published or discarded. Refresh the page.'
       conversation_of_other: 'There is already a conversation with this person. Open it and take it to answer there.'
     automations:
       invalid:
@@ -29,6 +30,8 @@ en:
         button_title: 'The name of each button must have 1 to %{count} characters.'
         button_url: 'The link of each button must start with https:// or http://.'
         buttons_without_text: 'The buttons go with the direct message. Write the message.'
+        ai_instructions_too_long: 'The instructions for the AI can have up to %{count} characters.'
+        ai_daily_limit: 'The limit of replies per day goes from %{min} to %{max}.'
         direct_too_long: 'The direct message is longer than Instagram accepts. Shorten the text or the links.'
       failures:
         no_answer: 'Instagram did not answer in time. Check in the direct whether the message arrived.'
@@ -47,3 +50,12 @@ en:
         account_paused: 'The automated messages of the account were paused.'
         automation_off: 'The automation was turned off before it was sent.'
         answered_by_team: 'The team answered first.'
+        ai_complaint: 'It looks like a complaint: the AI left it to the team.'
+        ai_price: 'It is about price or discount: the AI left it to the team.'
+        ai_offense: 'It looks like an insult or a provocation: the AI left it to the team.'
+        ai_unsure: 'The AI did not find a safe answer and left it to the team.'
+        ai_limit: 'The AI reached its limit of replies for the day.'
+        ai_contact_blocked: 'The AI is blocked for this person.'
+        ai_discarded: 'The suggestion of the AI was discarded.'
+        ai_unavailable: 'The AI of the account is off, without a key or past the monthly limit.'
+        ai_error: 'The AI did not answer correctly.'
