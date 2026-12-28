@@ -72,6 +72,14 @@ class TwilioVoiceCallsAPI extends ApiClient {
     });
   }
 
+  // The same file as an attachment: the server only sends it to administrators.
+  downloadRecording(callId, part = 0) {
+    return axios.get(this.recordingUrl(callId), {
+      params: { part, download: 1 },
+      responseType: 'blob',
+    });
+  }
+
   aiTestUrl(inboxId) {
     return `${this.baseUrl()}/inboxes/${inboxId}/twilio_voice_ai_test`;
   }

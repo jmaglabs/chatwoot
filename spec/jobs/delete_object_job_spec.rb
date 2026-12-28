@@ -34,6 +34,59 @@ RSpec.describe DeleteObjectJob, type: :job do
       end
     end
 
+    # The database removes the calls with the inbox or the account, before the jobs that delete their files run.
+    context 'when there are recorded calls' do
+      include_context 'with Twilio voice encryption'
+
+      let(:account) { create(:account) }
+      let(:twilio_inbox) { create(:channel_twilio_voice, account: account).inbox }
+      let(:whatsapp_inbox) do
+        create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false).inbox
+      end
+      let!(:twilio_blob) do
+        call = create(:twilio_voice_call, inbox: twilio_inbox, conversation: create(:conversation, account: account, inbox: twilio_inbox))
+        call.recordings.attach(io: StringIO.new('áudio fictício'), filename: 'twilio.mp3')
+        call.recordings.sole.blob
+      end
+      let!(:whatsapp_blobs) do
+        call = WhatsappVoiceCall.create!(account: account, inbox: whatsapp_inbox, status: 'completed', provider_call_id: 'wacid.FICTICIO',
+                                         conversation: create(:conversation, account: account, inbox: whatsapp_inbox))
+        call.recording.attach(io: StringIO.new('áudio fictício'), filename: 'whatsapp.ogg')
+        call.transcript.attach(io: StringIO.new('{}'), filename: 'whatsapp.json')
+        [call.recording.blob, call.transcript.blob]
+      end
+
+      before { stub_request(:any, /graph\.facebook\.com/).to_return(status: 200, body: '{}') }
+
+      def delete_files
+        perform_enqueued_jobs(only: [TwilioVoice::PurgeRecordingsJob, Whatsapp::VoiceCalls::PurgeCapturesJob])
+        perform_enqueued_jobs(only: ActiveStorage::PurgeJob)
+      end
+
+      def expect_deleted(blobs)
+        expect(ActiveStorage::Attachment.where(blob_id: blobs.map(&:id))).to be_empty
+        expect(ActiveStorage::Blob.where(id: blobs.map(&:id))).to be_empty
+        expect(blobs.map { |blob| blob.service.exist?(blob.key) }).to all(be(false))
+      end
+
+      it 'deletes the files after each inbox is gone', :aggregate_failures do
+        described_class.perform_now(twilio_inbox)
+        described_class.perform_now(whatsapp_inbox)
+        expect(TwilioVoiceCall.count + WhatsappVoiceCall.count).to eq(0)
+        delete_files
+
+        expect_deleted([twilio_blob, *whatsapp_blobs])
+      end
+
+      it 'deletes the files after the account is gone', :aggregate_failures do
+        described_class.perform_now(account)
+        expect(TwilioVoiceCall.count + WhatsappVoiceCall.count).to eq(0)
+        delete_files
+
+        expect_deleted([twilio_blob, *whatsapp_blobs])
+      end
+    end
+
     context 'when the inbox is an email inbox of the Webmail', :webmail do
       let!(:account) { create(:account) }
       let!(:inbox) { create(:channel_email, :imap_email, account: account).inbox }

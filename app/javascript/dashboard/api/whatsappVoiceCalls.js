@@ -62,6 +62,14 @@ class WhatsappVoiceCallsAPI extends ApiClient {
     });
   }
 
+  // The same file as an attachment: the server only sends it to administrators.
+  downloadRecording(callId) {
+    return axios.get(`${this.url}/${callId}/recording`, {
+      params: { download: 1 },
+      responseType: 'blob',
+    });
+  }
+
   transcript(callId) {
     return axios.get(`${this.url}/${callId}/transcript`);
   }

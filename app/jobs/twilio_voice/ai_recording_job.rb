@@ -6,7 +6,7 @@
 #   TwilioVoice::AiRecordingJob.perform_later(call.id, 'stop')   # the AI passed the call on (TwilioVoice::Ai::Done)
 #
 # The finished file reaches the usual recording callback (TwilioVoice::StatusUpdate#recording), so it shows
-# with the other recordings of the call; the file stays at Twilio. A Twilio error never touches the call.
+# with the other recordings of the call, and is copied to our storage. A Twilio error never touches the call.
 class TwilioVoice::AiRecordingJob < ApplicationJob
   queue_as :high
 

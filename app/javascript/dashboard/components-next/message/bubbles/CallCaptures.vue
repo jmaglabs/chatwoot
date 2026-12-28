@@ -11,6 +11,7 @@ import {
 import { useI18n } from 'vue-i18n';
 import TwilioVoiceCallsAPI from 'dashboard/api/twilioVoiceCalls';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
+import { useCallRecordingDownload } from 'dashboard/composables/useCallRecordingDownload';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -23,6 +24,8 @@ const props = defineProps({
   callId: { type: [Number, String], required: true },
   // Number of the call in the account ("Ligação #12"). callId repeats between channels.
   number: { type: Number, default: null },
+  // When the call was made, in seconds: the day goes in the name of the downloaded file.
+  createdAt: { type: Number, default: null },
   // pending (being prepared), ready, failed, missing (Meta sent nothing), or empty (not asked for).
   recording: { type: String, default: '' },
   transcript: { type: String, default: '' },
@@ -34,12 +37,14 @@ const props = defineProps({
 });
 
 const SOURCES = {
-  whatsapp: { api: WhatsappVoiceCallsAPI, extension: 'ogg' },
-  twilio: { api: TwilioVoiceCallsAPI, extension: 'mp3' },
+  whatsapp: WhatsappVoiceCallsAPI,
+  twilio: TwilioVoiceCallsAPI,
 };
 
 const { t } = useI18n();
 const { can } = usePolicy();
+const { canDownload, isDownloading, downloadRecording } =
+  useCallRecordingDownload();
 // Without the permission, nothing about them: neither the buttons nor why one is missing.
 const states = computed(() =>
   can('call_recording')
@@ -94,10 +99,9 @@ const loadAudio = async () => {
   isLoadingAudio.value = true;
   audioFailed.value = false;
   try {
-    const { api } = SOURCES[props.source];
     const files = await Promise.all(
       Array.from({ length: props.parts }, (_, part) =>
-        api.recording(props.callId, part)
+        SOURCES[props.source].recording(props.callId, part)
       )
     );
     audioUrls.value = files.map(({ data }) => URL.createObjectURL(data));
@@ -212,9 +216,13 @@ const actions = computed(() =>
     })
 );
 
-const fileName = index => {
-  const part = props.parts > 1 ? `-${index + 1}` : '';
-  return `${t('WHATSAPP_VOICE_CALL.CAPTURES.FILE_NAME')}-${props.number || props.callId}${part}.${SOURCES[props.source].extension}`;
+// In the "Ligações" list (`open`) the button is already in the row of the call.
+const hasDownload = computed(
+  () => isAudioReady.value && canDownload.value && !props.open
+);
+// The browser has its own way to save an audio: here, only administrators have one.
+const onAudioMenu = event => {
+  if (!canDownload.value) event.preventDefault();
 };
 
 onMounted(() => {
@@ -297,24 +305,30 @@ onBeforeUnmount(() => audioUrls.value.forEach(url => URL.revokeObjectURL(url)));
           :src="url"
           :aria-label="audioLabel(index)"
           controls
+          controlslist="nodownload"
           class="w-full h-9"
           data-test-id="call-recording-audio"
           @error="cannotPlay = true"
+          @contextmenu="onAudioMenu"
         />
       </div>
       <p v-if="cannotPlay" class="m-0" role="alert">
         {{ t('WHATSAPP_VOICE_CALL.CAPTURES.CANNOT_PLAY') }}
-        <a
-          v-for="(url, index) in audioUrls"
-          :key="url"
-          :href="url"
-          :download="fileName(index)"
-          class="text-n-blue-11 hover:underline me-2"
-          data-test-id="call-recording-download"
-        >
-          {{ t('WHATSAPP_VOICE_CALL.CAPTURES.DOWNLOAD') }}
-        </a>
       </p>
+      <Button
+        v-if="hasDownload"
+        type="button"
+        xs
+        faded
+        slate
+        icon="i-lucide-download"
+        class="self-start"
+        :label="t('WHATSAPP_VOICE_CALL.CAPTURES.DOWNLOAD')"
+        :aria-label="textOf('DOWNLOAD_NAMED')"
+        :is-loading="isDownloading"
+        data-test-id="call-recording-download"
+        @click="downloadRecording({ callId, number, createdAt, source, parts })"
+      />
     </div>
 
     <p

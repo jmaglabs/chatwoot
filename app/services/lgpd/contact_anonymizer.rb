@@ -266,6 +266,7 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
   def anonymize_calls
     linked(WhatsappVoiceCall).find_each(batch_size: BATCH_SIZE) { |call| anonymize_whatsapp_call(call) }
     linked(TwilioVoiceCall).find_each(batch_size: BATCH_SIZE) do |call|
+      @counts['recordings'] += call.purge_recordings!
       call.update_columns(from_number: @masker.mask(call.from_number), to_number: @masker.mask(call.to_number),
                           details: @masker.mask(call.details), error_message: @masker.mask(call.error_message))
       @counts['calls'] += 1
@@ -274,7 +275,7 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
 
   def anonymize_whatsapp_call(call)
     @counts['recordings'] += call.capture_states.size
-    call.purge_captures! if call.capture_states.any? || call.recording.attached? || call.transcript.attached?
+    call.purge_captures!
     call.update_columns(sdp_offer: nil, sdp_answer: nil, details: @masker.mask(call.reload.details))
     @counts['calls'] += 1
   end
