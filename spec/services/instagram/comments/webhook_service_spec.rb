@@ -57,6 +57,14 @@ RSpec.describe Instagram::Comments::WebhookService do
     expect(inbox.conversations).to be_empty
   end
 
+  it 'has the comment answered when there is an automation turned on, also when a reading of the post brought it first' do
+    automation = create(:instagram_comment_automation, inbox: inbox, enabled_at: nil)
+    expect { receive_webhook(value) }.not_to have_enqueued_job(Instagram::CommentAutomationJob)
+
+    automation.update!(enabled_at: 1.year.ago)
+    expect { receive_webhook(value) }.to have_enqueued_job(Instagram::CommentAutomationJob).with(inbox.instagram_comments.sole)
+  end
+
   it 'takes a comment of the account itself as an answer, not as something to answer' do
     receive_webhook(value)
     reply = { from: { id: 'other-scoped-id', username: 'MinhaLoja' }, id: 'c2', parent_id: 'c1', text: 'Oi!', media: { id: 'm1' } }

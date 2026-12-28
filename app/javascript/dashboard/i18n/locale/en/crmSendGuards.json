@@ -93,6 +93,7 @@
         "CAMPAIGN": "Campaign",
         "LEAD_SOURCE": "Lead source",
         "TEST": "Test",
+        "INSTAGRAM_COMMENT": "Automation of Instagram comments",
         "AI_TEAM": "First contact of the AI team",
         "OTHER": "Other"
       },

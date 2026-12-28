@@ -71,6 +71,7 @@ module DataExports::Person::Coverage
     'whatsapp_service_window_events' => 'Histórico da janela de 24 h do WhatsApp: a mensagem, a ligação e o anúncio de cada evento já saem aqui.',
     'automation_rule_pending_executions' => CONTROL,
     'macro_runs' => CONTROL,
+    'instagram_comment_automation_runs' => 'Controle das respostas automáticas: o comentário e a mensagem enviada já saem aqui.',
     'crm_ai_learning_reads' => CONTROL,
     'action_mailbox_inbound_emails' => 'E-mail bruto em processamento (message_id é o do e-mail): o conteúdo vira mensagem.',
     'crm_ai_conversation_agents' => CONTROL,

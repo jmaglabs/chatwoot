@@ -529,6 +529,9 @@ Rails.application.routes.draw do
               post :unhide
             end
           end
+          resources :instagram_comment_automations, only: [:index, :show, :create, :update, :destroy] do
+            get :runs, on: :member
+          end
           resources :twilio_voice_menus, only: [:index, :show, :create, :update, :destroy] do
             member do
               post :duplicate

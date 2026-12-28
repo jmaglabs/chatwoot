@@ -60,6 +60,7 @@ class InstagramComment < ApplicationRecord
   belongs_to :user, optional: true
   # The conversation of its private reply.
   belongs_to :conversation, optional: true
+  has_one :automation_run, class_name: 'InstagramCommentAutomationRun', dependent: :delete
 
   validates :external_id, presence: true, uniqueness: { scope: :inbox_id }
 

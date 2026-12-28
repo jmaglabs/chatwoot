@@ -1,5 +1,5 @@
-# A comment told by the webhook (fields `comments` and `live_comments`). It is only kept here and shown to the team:
-# nothing is answered.
+# A comment told by the webhook (fields `comments` and `live_comments`). It is kept here, shown to the
+# team and answered by the automation that fits it, if there is one turned on.
 # https://developers.facebook.com/docs/instagram-platform/webhooks
 class Instagram::Comments::WebhookService
   FIELDS = %w[comments live_comments].freeze
@@ -9,7 +9,15 @@ class Instagram::Comments::WebhookService
   def perform
     return if external_id.blank? || media[:id].blank?
 
-    post = reader.find_post(media[:id], product_type: media[:media_product_type])
+    keep(reader.find_post(media[:id], product_type: media[:media_product_type]))
+    answer_automatically
+  end
+
+  private
+
+  delegate :inbox, to: :channel
+
+  def keep(post)
     if inbox.instagram_comments.exists?(external_id: external_id)
       record(post, attributes.except(:commented_at))
     else
@@ -18,16 +26,18 @@ class Instagram::Comments::WebhookService
     InstagramComment.broadcast(inbox, post.id)
   end
 
-  private
-
-  delegate :inbox, to: :channel
-
   def value
     change[:value]
   end
 
   def media
     value[:media] || {}
+  end
+
+  def answer_automatically
+    return unless InstagramCommentAutomation.enabled.exists?(inbox_id: inbox.id)
+
+    Instagram::CommentAutomationJob.perform_later(inbox.instagram_comments.find_by!(external_id: external_id))
   end
 
   def record(post, attributes)
