@@ -5,6 +5,8 @@ import { formatDuration } from '../media';
 
 defineProps({
   files: { type: Array, required: true },
+  // To choose some of them: the ids of the chosen ones, in order.
+  chosenIds: { type: Array, default: null },
 });
 const emit = defineEmits(['open']);
 
@@ -19,11 +21,21 @@ const { t } = useI18n();
       <button
         type="button"
         class="flex flex-col w-full gap-1.5 p-1.5 rounded-xl text-start hover:bg-n-alpha-1"
-        :aria-label="t('SOCIAL_MEDIA.LIBRARY.OPEN_FILE', { name: file.name })"
+        :aria-label="
+          chosenIds
+            ? file.name
+            : t('SOCIAL_MEDIA.LIBRARY.OPEN_FILE', { name: file.name })
+        "
+        :aria-pressed="chosenIds ? chosenIds.includes(file.id) : undefined"
         data-testid="social-file"
         @click="emit('open', file)"
       >
-        <span class="relative block w-full overflow-hidden rounded-lg">
+        <span
+          class="relative block w-full overflow-hidden rounded-lg"
+          :class="{
+            'ring-2 ring-n-brand': chosenIds?.includes(file.id),
+          }"
+        >
           <MediaPreview :file="file" class="w-full aspect-square" />
           <span
             v-if="file.kind === 'video'"
@@ -31,6 +43,12 @@ const { t } = useI18n();
           >
             <span class="i-lucide-play size-3" />
             {{ file.duration_ms ? formatDuration(file.duration_ms) : '' }}
+          </span>
+          <span
+            v-if="chosenIds?.includes(file.id)"
+            class="absolute flex items-center justify-center text-xs font-medium text-white rounded-full size-6 top-1.5 end-1.5 bg-n-brand tabular-nums"
+          >
+            {{ chosenIds.indexOf(file.id) + 1 }}
           </span>
         </span>
         <span

@@ -115,6 +115,43 @@ RSpec.describe 'Social library API', type: :request do
     end
   end
 
+  describe 'in a post' do
+    let(:file) { create(:social_media_file, account: account) }
+    let!(:publication) { create(:social_publication, account: account, media: [file], status: 'scheduled', scheduled_at: 1.day.from_now) }
+
+    it 'is not deleted before the post goes out, and says where it is' do
+      call(:delete, "#{path}/#{file.id}")
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(body['error']).to eq(I18n.t('social.library.errors.file_in_use', count: 1))
+
+      call(:get, "#{path}/#{file.id}/uses")
+      expect(body['payload'].sole).to include('id' => publication.id, 'status' => 'scheduled', 'networks' => [])
+
+      publication.failed!
+      call(:delete, "#{path}/#{file.id}")
+      expect(response).to have_http_status(:unprocessable_entity)
+
+      publication.published!
+      call(:delete, "#{path}/#{file.id}")
+      expect(response).to have_http_status(:no_content)
+      expect(publication.reload.files).to be_empty
+    end
+
+    it 'says only the posts of the networks the person works with' do
+      agent = create(:user, account: account, role: :agent)
+      role = create(:custom_role, account: account, permissions: %w[conversation_manage social_manage])
+      agent.account_users.first.update!(custom_role: role)
+      inbox = create(:channel_instagram, account: account, auth_type: 'unified_login', instagram_id: 'ig-1', expires_at: nil).inbox
+      hidden = create(:social_publication, account: account, media: [file], inboxes: [inbox])
+
+      call(:get, "#{path}/#{file.id}/uses", user: agent)
+      expect(body['payload'].pluck('id')).to eq([publication.id])
+      create(:inbox_member, inbox: inbox, user: agent)
+      call(:get, "#{path}/#{file.id}/uses", user: agent)
+      expect(body['payload'].pluck('id')).to eq([hidden.id, publication.id])
+    end
+  end
+
   describe 'who may' do
     let(:agent) { create(:user, account: account, role: :agent) }
 

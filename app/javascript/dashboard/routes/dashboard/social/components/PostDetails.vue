@@ -67,18 +67,16 @@ defineExpose({ open });
     :show-confirm-button="false"
   >
     <div v-if="post" class="flex flex-col gap-4" data-testid="post-details">
-      <div
-        class="flex flex-wrap items-center text-sm gap-x-3 gap-y-1 text-n-slate-11"
-      >
-        <NetworkName :network="post.network" class="text-n-slate-12" />
-        <span>{{ exactTimestamp(post.posted_at) }}</span>
+      <div class="flex items-center gap-3 text-sm text-n-slate-11">
+        <NetworkName :network="post.network" class="shrink-0 text-n-slate-12" />
+        <span class="min-w-0">{{ exactTimestamp(post.posted_at) }}</span>
         <Button
           type="button"
           icon="i-lucide-x"
           size="sm"
           color="slate"
           variant="ghost"
-          class="ms-auto"
+          class="ms-auto shrink-0"
           :aria-label="t('SOCIAL_MEDIA.POSTS.CLOSE')"
           @click="dialog.close()"
         />

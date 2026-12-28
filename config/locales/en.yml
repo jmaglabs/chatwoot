@@ -2490,6 +2490,7 @@ en:
         account_deletion_scheduled: 'Account deletion scheduled'
         account_deleted: 'Account deleted'
         meta_capi_alert: 'Meta Conversions API notice'
+        social_publication_failed: 'Social media post that did not go out'
         whatsapp_account_notice: 'WhatsApp account notice'
         system_notice: 'Other system notice'
       reasons:

@@ -19,6 +19,10 @@ class SocialFilesAPI extends ApiClient {
     Object.entries(measures).forEach(([key, value]) => form.append(key, value));
     return axios.post(this.url, form, { onUploadProgress });
   }
+
+  uses(id) {
+    return axios.get(`${this.url}/${id}/uses`);
+  }
 }
 
 export default new SocialFilesAPI();

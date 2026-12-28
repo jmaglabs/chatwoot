@@ -25,14 +25,17 @@ module PlatformEmails::Catalog
       'automation_rule_disabled' => 'automation_disabled'
     },
     'AdministratorNotifications::AccountComplianceMailer' => 'account_deleted',
+    'AdministratorNotifications::GoogleAdsMailer' => 'integration_disconnected',
     'AdministratorNotifications::MetaCapiMailer' => 'meta_capi_alert',
-    'AdministratorNotifications::WhatsappAccountMailer' => 'whatsapp_account_notice'
+    'AdministratorNotifications::SocialMailer' => 'social_publication_failed',
+    'AdministratorNotifications::WhatsappAccountMailer' => 'whatsapp_account_notice',
+    'DatabaseBackupMailer' => OTHER
   }.freeze
 
   KINDS = %w[
     user_invitation user_confirmation email_change_confirmation password_reset password_changed email_changed
     smtp_test delivery_test channel_disconnected integration_disconnected automation_disabled contact_import data_export
-    account_deletion_scheduled account_deleted meta_capi_alert whatsapp_account_notice
+    account_deletion_scheduled account_deleted meta_capi_alert social_publication_failed whatsapp_account_notice
   ].push(OTHER).freeze
 
   # nil when the mailer is not recorded. user: who a Devise email is about.

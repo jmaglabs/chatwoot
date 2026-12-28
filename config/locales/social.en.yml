@@ -11,3 +11,89 @@ en:
         image_big: 'The photo is over the limit of %{max} MB. Send a smaller one.'
         video_big: 'The video is over the limit of %{max} MB. Send a smaller or shorter one.'
         image_unreadable: 'This photo could not be opened. It may be damaged or too large.'
+        file_in_use:
+          one: 'This file is in a post that has not gone out yet. Take it out of there, or delete the post, before deleting the file.'
+          other: 'This file is in %{count} posts that have not gone out yet. Take it out of them, or delete the posts, before deleting the file.'
+    publications:
+      errors:
+        no_network: 'Choose where to post.'
+        inbox_gone: 'You no longer have access to one of the chosen networks. Reload the page and choose again.'
+        page_outdated: 'The page is out of date. Reload it and try again.'
+        empty: 'Write a text or choose a photo or a video.'
+        too_many_files: 'Choose up to %{count} files.'
+        file_gone: 'One of the files is no longer in the library. Choose again.'
+        link_invalid: 'The link must start with https:// and be complete.'
+        link_with_files: 'A link only goes in a post without photos and videos. Put the address in the text or remove the files.'
+        instagram_link: 'Instagram does not take link posts. Keep only Facebook or remove the link.'
+        instagram_file: 'Instagram needs a photo or a video.'
+        instagram_video: 'On Instagram the video must have from 3 seconds to 15 minutes.'
+        facebook_video: 'On Facebook a post takes one video, without photos. Keep only Instagram or change the files.'
+        caption_long: 'The text is over the limit of %{network}, which is %{count} characters.'
+        hashtags: 'Instagram takes up to %{count} hashtags.'
+        mentions: 'Instagram takes up to %{count} mentions with @.'
+        time_missing: 'Choose the day and the time.'
+        time_past: 'This time has passed. Choose another one.'
+        time_far: 'Choose a date within one year.'
+        already_sent: 'This post is on its way or already out, so it can no longer be changed.'
+      email:
+        subject: 'A social media post did not go out'
+        title: 'This post did not go out on every network:'
+        link: 'See the post'
+      failures:
+        disconnected:
+          title: 'The connection to the network was lost.'
+          help: 'Reconnect the account and try again.'
+        permission:
+          title: 'The permission to post is missing.'
+          help: 'Reconnect the account and accept every permission.'
+        blocked:
+          title: 'Meta blocked the posts of this account for now.'
+          help: 'Open the app of the network to see the notice. Then try again.'
+        busy:
+          title: 'Meta asked to wait.'
+          help: 'There were too many actions in a short time. Try again in an hour.'
+        daily_limit:
+          title: 'The account reached its limit of posts for the day.'
+          help: 'Try again tomorrow.'
+        mention:
+          title: 'One of the @ in the text was not accepted.'
+          help: 'Check that the name is right and the account is public, and try again.'
+        caption:
+          title: 'The network did not accept the text.'
+          help: 'Make the text shorter and try again.'
+        photo_refused:
+          title: 'The network did not accept the photo.'
+          help: 'Change the photo or set the format to square and try again.'
+        video_refused:
+          title: 'The network did not accept the video.'
+          help: 'Use an MP4 video recorded on a phone or exported for social media and try again.'
+        media_fetch:
+          title: 'The network could not download the file.'
+          help: 'Try again. If it goes on, send the file to the library again.'
+        duplicate:
+          title: 'Facebook said this text was just posted.'
+          help: 'Check the Page. To repeat it, change the text a little.'
+        slow:
+          title: 'The network took too long to prepare the file.'
+          help: 'Try again. If it is a large video, send a smaller one.'
+        file_missing:
+          title: 'The file was not found.'
+          help: 'Choose another file and try again.'
+        late:
+          title: 'The time passed while the system was down.'
+          help: 'Post it now or choose another time.'
+        module_off:
+          title: 'This network is turned off in your account.'
+          help: 'Talk to who manages the system.'
+        no_network:
+          title: 'The network of this post was disconnected.'
+          help: 'Choose another network and try again.'
+        temporary:
+          title: 'Meta was having problems.'
+          help: 'We already tried a few times. Try again later.'
+        unconfirmed:
+          title: 'The network did not answer and we do not know if it went out.'
+          help: 'Check the network before posting again, so it does not go out twice.'
+        unknown:
+          title: 'The network did not accept the post.'
+          help: 'Check the text and the files and try again.'
