@@ -72,9 +72,9 @@ class Crm::Ads::Tracker
     }.compact
   end
 
-  # The tracked links of Google (Crm::Ads::LinkAttribution) and the direct of Instagram (Instagram::AdReferral) say it.
+  # The tracked links of Google (Crm::Ads::LinkAttribution), the direct and Messenger (Messages::Messenger::AdReferral) say it.
   def platform
-    @referral['platform'].presence_in(%w[google instagram]) || CrmAd.platform_for(@referral['source_url'])
+    @referral['platform'].presence_in(%w[google instagram facebook]) || CrmAd.platform_for(@referral['source_url'])
   end
 
   def text(key, limit)

@@ -152,7 +152,7 @@
         "DEALS": "In a funnel",
         "WON": "Sales",
         "NOTE": "Spend and return are on the Ads page once an ad account is connected.",
-        "EMPTY": "No ad clicks yet. The Ads page fills up by itself when someone arrives from an ad that opens WhatsApp or an Instagram direct message.",
+        "EMPTY": "No ad clicks yet. The Ads page fills up by itself when someone arrives from an ad that opens WhatsApp, an Instagram direct message or Messenger.",
         "OPEN_ADS": "Open Ads",
         "SPEND": "Spend",
         "REVENUE": "Sold value",

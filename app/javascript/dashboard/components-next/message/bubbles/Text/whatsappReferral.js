@@ -33,9 +33,13 @@ export const adPlatform = value => {
   );
 };
 
-// The tracked links of the Google ads (Crm::Ads::LinkAttribution) and the
-// direct of Instagram (Instagram::AdReferral) say the platform themselves.
-const TOLD_PLATFORMS = { google: 'GOOGLE', instagram: 'INSTAGRAM' };
+// The tracked links of the Google ads (Crm::Ads::LinkAttribution), the direct
+// and Messenger (Messages::Messenger::AdReferral) say the platform themselves.
+const TOLD_PLATFORMS = {
+  google: 'GOOGLE',
+  instagram: 'INSTAGRAM',
+  facebook: 'FACEBOOK',
+};
 export const referralPlatform = referral =>
   TOLD_PLATFORMS[referral?.platform] || adPlatform(referral?.sourceUrl);
 
