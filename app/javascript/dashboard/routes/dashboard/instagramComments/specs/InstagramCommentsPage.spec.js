@@ -251,7 +251,7 @@ describe('InstagramCommentsPage', () => {
       InstagramPostsAPI.sync.mockRejectedValueOnce(noPermission);
       await mountPage({}, { channelType });
       expect(wrapper.text()).toContain('A Meta não liberou.');
-      expect(wrapper.text()).toContain('Messenger continuam funcionando');
+      expect(wrapper.text()).toContain('Suas conversas continuam funcionando');
 
       window.chatwootConfig = {};
       window.FB = {
