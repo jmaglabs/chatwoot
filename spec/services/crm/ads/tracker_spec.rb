@@ -28,6 +28,12 @@ RSpec.describe Crm::Ads::Tracker do
     expect(ad.clicks.last).to have_attributes(message_id: message.id, contact_id: conversation.contact_id, ctwa_clid: 'clique-1')
   end
 
+  it 'takes the platform of an Instagram direct from the referral, which has no link' do
+    track(receive(referral.except(:ctwa_clid, :source_url).merge(platform: 'instagram')))
+
+    expect(CrmAd.last).to have_attributes(platform: 'instagram', source_url: nil, clicks_count: 1)
+  end
+
   it 'counts a message once, and a new click on the same ad as another click' do
     first = receive(referral)
     track(first)

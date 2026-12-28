@@ -3,7 +3,7 @@
 # the marks (no cards are created).
 class Crm::Leads::ExistingContacts
   BATCH_SIZE = 500
-  AD_CHANNELS = %w[Channel::Whatsapp Channel::TwilioSms].freeze
+  AD_CHANNELS = %w[Channel::Whatsapp Channel::TwilioSms Channel::Instagram Channel::FacebookPage].freeze
 
   def initialize(rule)
     @rule = rule

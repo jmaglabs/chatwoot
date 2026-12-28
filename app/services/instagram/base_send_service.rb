@@ -43,12 +43,10 @@ class Instagram::BaseSendService < Base::SendOnChannelService
 
   # The buttons go as JSON: a list of objects gets mixed up in a form.
   def text_payload
-    options = message.input_select? ? message.content_attributes['items'].to_a.first(MAX_QUICK_REPLIES) : []
-    return { text: message.outgoing_content } if options.empty?
+    titles = message.input_select? ? message.content_attributes['items'].to_a.pluck('title').compact_blank.first(MAX_QUICK_REPLIES) : []
+    return { text: message.outgoing_content } if titles.empty?
 
-    replies = options.map do |item|
-      { content_type: 'text', title: item['title'].to_s.truncate(QUICK_REPLY_TITLE_MAX), payload: item['title'] }
-    end
+    replies = titles.map { |title| { content_type: 'text', title: title.to_s.truncate(QUICK_REPLY_TITLE_MAX), payload: title } }
     { text: message.outgoing_content, quick_replies: replies }.to_json
   end
 

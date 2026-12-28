@@ -99,6 +99,19 @@ const onSent = thread => {
       >
         {{ t('INSTAGRAM_COMMENTS.COMMENT.LIVE') }}
       </span>
+      <span
+        v-if="comment.ad"
+        class="px-1.5 py-0.5 min-w-0 break-words rounded-md bg-n-alpha-2 text-n-slate-11"
+        data-testid="comment-ad"
+      >
+        {{
+          comment.ad.title
+            ? t('INSTAGRAM_COMMENTS.COMMENT.AD_TITLE', {
+                title: comment.ad.title,
+              })
+            : t('INSTAGRAM_COMMENTS.COMMENT.AD')
+        }}
+      </span>
     </header>
     <p
       class="mb-0 text-sm break-words whitespace-pre-line"

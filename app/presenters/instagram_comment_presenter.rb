@@ -33,7 +33,7 @@ class InstagramCommentPresenter
       **comment.slice(:id, :username, :text, :from_me, :live, :hidden, :like_count).symbolize_keys,
       commented_at: comment.commented_at.to_i, awaiting_reply: comment.awaiting_reply?, can: comment.possible_actions,
       user_name: comment.user&.available_name, private_replied_at: comment.private_replied_at&.to_i,
-      conversation_id: comment.conversation&.display_id
+      conversation_id: comment.conversation&.display_id, ad: ({ title: comment.ad_title } if comment.ad_external_id)
     }
   end
 

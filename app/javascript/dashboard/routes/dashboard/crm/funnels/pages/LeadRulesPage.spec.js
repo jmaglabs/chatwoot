@@ -93,7 +93,7 @@ describe('LeadRulesPage', () => {
     const rows = wrapper.findAll('tbody tr');
 
     expect(rows).toHaveLength(3);
-    expect(rows[0].text()).toContain('Came from a WhatsApp ad');
+    expect(rows[0].text()).toContain('Came from an ad');
     expect(rows[0].text()).toContain('Vendas · first open stage');
     expect(rows[0].get('[role="switch"]').attributes('aria-checked')).toBe(
       'true'

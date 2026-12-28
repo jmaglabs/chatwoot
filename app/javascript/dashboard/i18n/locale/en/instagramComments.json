@@ -46,6 +46,8 @@
       "AWAITING": "Unanswered",
       "HIDDEN": "Hidden",
       "LIVE": "Live",
+      "AD": "On an ad",
+      "AD_TITLE": "On the ad: {title}",
       "PRIVATE_SENT": "Private message sent",
       "OPEN_CONVERSATION": "Open conversation"
     },

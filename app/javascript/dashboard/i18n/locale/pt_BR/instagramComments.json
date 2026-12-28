@@ -46,6 +46,8 @@
       "AWAITING": "Sem resposta",
       "HIDDEN": "Oculto",
       "LIVE": "Ao vivo",
+      "AD": "Em um anúncio",
+      "AD_TITLE": "No anúncio: {title}",
       "PRIVATE_SENT": "Mensagem privada enviada",
       "OPEN_CONVERSATION": "Abrir conversa"
     },
