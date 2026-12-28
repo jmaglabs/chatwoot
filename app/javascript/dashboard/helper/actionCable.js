@@ -84,6 +84,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'crm.task_deleted': this.onCrmTaskDeleted,
       'crm.ai_handoff.updated': this.onCrmAiHandoffUpdated,
       'macro_run.updated': this.onMacroRunUpdated,
+      'instagram_comments.updated': this.onInstagramCommentsUpdated,
       'crm.support_case.updated': this.onCrmSupportCaseUpdated,
       'crm.ai_budget_alert.updated': this.onCrmAiBudgetAlertUpdated,
       'conversation_export.updated': this.onConversationExportUpdated,
@@ -210,6 +211,12 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onMacroRunUpdated = data => {
     emitter.emit(BUS_EVENTS.MACRO_RUN_UPDATED, data);
+  };
+
+  // Only says which inbox and post changed; the page reads them again.
+  // eslint-disable-next-line class-methods-use-this
+  onInstagramCommentsUpdated = data => {
+    emitter.emit(BUS_EVENTS.INSTAGRAM_COMMENTS_UPDATED, data);
   };
 
   // A case the AI opened (or someone took/resolved) for Atendimento.

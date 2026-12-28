@@ -11,6 +11,7 @@ module DataExports::Person::Coverage
     'message_reactions' => :conversations,
     'attachments' => :conversations,
     'notes' => :notes,
+    'instagram_comments' => :instagram_comments,
     'twilio_voice_calls' => :calls,
     'whatsapp_voice_calls' => :calls,
     'conversation_video_calls' => :video_calls,

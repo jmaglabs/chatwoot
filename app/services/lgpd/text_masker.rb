@@ -74,8 +74,12 @@ class Lgpd::TextMasker
   def build_known(names, emails, phones, identifiers)
     patterns = emails.compact_blank.map { |email| [literal(email), token(:email)] }
     patterns += phones.compact_blank.filter_map { |phone| phone_pattern(phone) }.map { |pattern| [pattern, token(:phone)] }
-    patterns += identifiers.compact_blank.select { |value| value.to_s.length >= 4 }.map { |value| [literal(value), token(:identifier)] }
+    patterns += identifier_values(identifiers).map { |value| [literal(value), token(:identifier)] }
     patterns + name_values(names).map { |name| [literal(name), token(:name)] }
+  end
+
+  def identifier_values(identifiers)
+    identifiers.compact_blank.map(&:to_s).select { |value| value.length >= 4 }.sort_by { |value| -value.length }
   end
 
   def name_values(names)

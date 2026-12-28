@@ -74,6 +74,24 @@ RSpec.describe DataExports::PersonJob do
     expect(rows.last).not_to have_key('reactions')
   end
 
+  it 'includes what the person commented on Instagram, and only that', :aggregate_failures do
+    inbox = create(:channel_instagram, account: account).inbox
+    contact.update!(additional_attributes: { 'social_instagram_user_name' => 'ana.ficticia' })
+    post = create(:instagram_post, inbox: inbox, permalink: 'https://www.instagram.com/p/ficticio/')
+    create(:instagram_comment, instagram_post: post, username: 'ana.ficticia', text: 'Quero saber o preço')
+    create(:instagram_comment, instagram_post: post, username: 'caio.ficticio', text: 'Comentário de outra pessoa')
+
+    expect(data['instagram_comments'].sole).to include('username' => 'ana.ficticia', 'content' => 'Quero saber o preço', 'post_url' => post.permalink)
+    expect(summary).to include('Comentários no Instagram', 'Quero saber o preço')
+    expect(summary).not_to include('outra pessoa')
+  end
+
+  it 'works with social profiles in any shape' do
+    contact.update!(additional_attributes: { 'social_profiles' => '@ana.ficticia' })
+
+    expect(data['person']['name']).to eq(contact.name)
+  end
+
   it 'never includes data of another person or another account', :aggregate_failures do
     message('Minha mensagem')
     other = create(:contact, account: account, name: 'Caio Fictício', email: 'caio@example.com')
@@ -197,6 +215,9 @@ RSpec.describe DataExports::PersonJob do
       create(:conversation_reminder, conversation: conversation, target_user: admin, note: 'Ligar depois')
       SupportCase.create!(conversation: conversation, title: 'Caso fictício', details: 'Detalhe do caso')
       create(:crm_knowledge_suggestion, :contact_memory, account: account, contact: contact)
+      create(:instagram_comment, instagram_post: create(:instagram_post, inbox: create(:channel_instagram, account: account).inbox,
+                                                                         permalink: 'https://www.instagram.com/p/ficticio/'),
+                                 conversation: conversation)
     end
 
     it 'fills every section and translates every field in the summary', :aggregate_failures do

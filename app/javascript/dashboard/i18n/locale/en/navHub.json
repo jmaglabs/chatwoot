@@ -61,6 +61,10 @@
         "TITLE": "Calls",
         "DESCRIPTION": "Calls made, received and missed."
       },
+      "INSTAGRAM_COMMENTS": {
+        "TITLE": "Instagram comments",
+        "DESCRIPTION": "What people comment on your posts, to answer in public or by direct message."
+      },
       "WEBMAIL": {
         "TITLE": "Webmail",
         "DESCRIPTION": "The email of your inboxes, to read and answer."

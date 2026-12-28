@@ -18,6 +18,9 @@ add = ->(path) { found << path if File.file?(path) }
 backend = lambda do |path|
   add.call('spec/migrations/create_conversation_reminders_spec.rb') if path == 'db/schema.rb' || path.end_with?('_create_conversation_reminders.rb')
 
+  # Toda tabela ligada a uma pessoa diz o que a LGPD faz com ela.
+  Dir.glob('spec/services/{lgpd,data_exports/person}/coverage_spec.rb').each { |spec| add.call(spec) } if path == 'db/schema.rb'
+
   # Toda mensagem do CRM sai por aqui: follow-ups, campanhas e casos dependem destes arquivos.
   if path.start_with?('app/services/crm/outbound') || path == 'app/jobs/crm/outbound_delivery_job.rb'
     Dir.glob('spec/{services,jobs}/crm/{outbound*_spec.rb,{outbound,send_stop,followups,campaigns}/**/*_spec.rb}').each { |spec| add.call(spec) }

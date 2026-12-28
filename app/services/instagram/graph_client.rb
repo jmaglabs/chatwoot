@@ -1,0 +1,58 @@
+# Calls to the Instagram API in the name of one inbox. The token goes in the header, so it stays out of URLs and logs.
+#
+#   Instagram::GraphClient.new(channel).get('178...', fields: 'id,caption') # => Hash
+#
+# Everything that goes wrong is an Instagram::GraphClient::Error, whose message is ready for the team.
+class Instagram::GraphClient
+  TIMEOUT = 8
+  NETWORK_ERRORS = [Timeout::Error, SocketError, SystemCallError, OpenSSL::SSL::SSLError, HTTParty::Error, JSON::ParserError].freeze
+  # https://developers.facebook.com/docs/graph-api/guides/error-handling
+  KINDS = { 190 => :disconnected, 3 => :permission, 10 => :permission, 200 => :permission,
+            4 => :rate_limited, 17 => :rate_limited, 32 => :rate_limited, 613 => :rate_limited }.freeze
+  GONE_SUBCODE = 33
+
+  class Error < StandardError
+    attr_reader :kind
+
+    def initialize(kind)
+      @kind = kind
+      super(I18n.t("instagram_comments.errors.#{kind}"))
+    end
+  end
+
+  pattr_initialize :channel
+
+  def get(path, query = {})
+    request(:get, path, query: query)
+  end
+
+  def post(path, body = {})
+    request(:post, path, body: body.to_json)
+  end
+
+  def delete(path)
+    request(:delete, path)
+  end
+
+  private
+
+  def request(method, path, options = {})
+    headers = { 'Authorization' => "Bearer #{channel.access_token}", 'Content-Type' => 'application/json' }
+    response = HTTParty.public_send(method, "#{channel.base_uri}/#{path}", headers: headers, timeout: TIMEOUT, **options)
+    data = response.parsed_response
+    refuse(response) unless response.success? && data.is_a?(Hash) && data['error'].blank?
+    data
+  rescue *NETWORK_ERRORS => e
+    Rails.logger.warn("[Instagram] no answer: #{e.class}")
+    raise Error, :no_answer
+  end
+
+  def refuse(response)
+    data = response.parsed_response
+    code, subcode = (data['error'] if data.is_a?(Hash)).to_h.values_at('code', 'error_subcode')
+    Rails.logger.warn("[Instagram] refused: HTTP #{response.code} code #{code} subcode #{subcode}")
+    kind = code == 100 && subcode == GONE_SUBCODE ? :gone : KINDS.fetch(code, :refused)
+    channel.authorization_error! if kind == :disconnected
+    raise Error, kind
+  end
+end

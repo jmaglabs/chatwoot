@@ -12,6 +12,7 @@ module Lgpd::Coverage
     'messages' => 'Texto mascarado; anexo removido vira "[anexo removido (LGPD)]".',
     'attachments' => 'Apagados, com o arquivo.',
     'notes' => MASKED,
+    'instagram_comments' => 'Perfil e ID de quem comentou apagados; texto mascarado, também nas respostas. O comentário fica no Instagram.',
     'twilio_voice_calls' => 'Números e detalhes mascarados. Data, duração e resultado ficam. A gravação fica na Twilio.',
     'whatsapp_voice_calls' => 'Gravação e transcrição apagadas; dados técnicos da chamada (SDP) apagados.',
     'conversation_video_calls' => KEPT,

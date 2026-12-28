@@ -248,6 +248,16 @@ RSpec.describe 'Inboxes API', type: :request do
         end
       end
 
+      it 'tells which Instagram login reads the comments of the posts' do
+        reads_comments = %w[unified_login instagram_login].index_with do |auth_type|
+          channel = create(:channel_instagram, account: account, auth_type: auth_type)
+          get "/api/v1/accounts/#{account.id}/inboxes/#{channel.inbox.id}", headers: admin.create_new_auth_token, as: :json
+          response.parsed_body['reads_comments']
+        end
+
+        expect(reads_comments).to eq('unified_login' => true, 'instagram_login' => false)
+      end
+
       it 'returns reauthorization_required for embedded signup whatsapp channel when reauth required' do
         whatsapp_channel = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
                                                      validate_provider_config: false)
