@@ -6,7 +6,7 @@ class Api::V1::Accounts::InstagramPostsController < Api::V1::Accounts::BaseContr
   LIMIT = 50
 
   def index
-    inboxes = comment_inboxes.includes(:channel).order(:name)
+    inboxes = social_inboxes.includes(:channel).order(:name)
     inbox = params[:inbox_id].present? ? inboxes.find(params[:inbox_id]) : inboxes.first
     render json: {
       payload: inbox ? InstagramCommentPresenter.posts(inbox.instagram_posts.newest.limit(LIMIT)) : [],
@@ -16,13 +16,13 @@ class Api::V1::Accounts::InstagramPostsController < Api::V1::Accounts::BaseContr
   end
 
   def sync
-    inbox = comment_inboxes.find(params[:inbox_id])
+    inbox = social_inboxes.find(params[:inbox_id])
     posts, after = Instagram::Comments::Reader.new(inbox: inbox).posts(after: params[:after].presence)
     render json: { payload: InstagramCommentPresenter.posts(posts), meta: { after: after } }
   end
 
   def sync_comments
-    post = InstagramPost.where(inbox_id: comment_inboxes.select(:id)).find(params[:id])
+    post = InstagramPost.where(inbox_id: social_inboxes.select(:id)).find(params[:id])
     after = Instagram::Comments::Reader.new(inbox: post.inbox).comments(post, after: params[:after].presence)
     render json: { meta: { after: after } }
   end

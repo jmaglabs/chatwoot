@@ -1,0 +1,9 @@
+en:
+  social:
+    library:
+      errors:
+        file_missing: 'The file did not arrive complete. Send it again.'
+        file_type: 'This type of file is not accepted. Send a JPG, PNG or WEBP photo, or an MP4 or MOV video.'
+        image_big: 'The photo is over the limit of %{max} MB. Send a smaller one.'
+        video_big: 'The video is over the limit of %{max} MB. Send a smaller or shorter one.'
+        image_unreadable: 'This photo could not be opened. It may be damaged or too large.'

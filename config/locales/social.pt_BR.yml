@@ -1,0 +1,9 @@
+pt_BR:
+  social:
+    library:
+      errors:
+        file_missing: 'O arquivo não chegou inteiro. Envie de novo.'
+        file_type: 'Este tipo de arquivo não é aceito. Envie foto JPG, PNG ou WEBP, ou vídeo MP4 ou MOV.'
+        image_big: 'A foto passou do limite de %{max} MB. Envie uma menor.'
+        video_big: 'O vídeo passou do limite de %{max} MB. Envie um menor ou mais curto.'
+        image_unreadable: 'Não deu para abrir esta foto. Ela pode estar danificada ou ser grande demais.'
