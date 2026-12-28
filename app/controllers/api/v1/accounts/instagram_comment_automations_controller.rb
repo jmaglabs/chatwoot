@@ -18,7 +18,7 @@ class Api::V1::Accounts::InstagramCommentAutomationsController < Api::V1::Accoun
   end
 
   def create
-    @automation = comment_inboxes.find(params[:inbox_id]).instagram_comment_automations.create!(account: Current.account, **automation_params)
+    @automation = social_inboxes.find(params[:inbox_id]).instagram_comment_automations.create!(account: Current.account, **automation_params)
     render_automation
   end
 
@@ -43,7 +43,7 @@ class Api::V1::Accounts::InstagramCommentAutomationsController < Api::V1::Accoun
   private
 
   def automations
-    InstagramCommentAutomation.where(inbox_id: comment_inboxes.select(:id)).includes(:inbox)
+    InstagramCommentAutomation.where(inbox_id: social_inboxes.select(:id)).includes(:inbox)
   end
 
   def set_automation

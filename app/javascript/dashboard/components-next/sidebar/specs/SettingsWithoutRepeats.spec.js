@@ -66,6 +66,7 @@ const ROLES = {
     'label_manage',
     'custom_attribute_manage',
     'automation_manage',
+    'social_manage',
     'custom_role',
   ],
 };

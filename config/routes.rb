@@ -522,6 +522,13 @@ Rails.application.routes.draw do
             post :sync, on: :collection
             post :sync_comments, on: :member
           end
+          namespace :social do
+            resources :posts, only: [:index] do
+              post :sync, on: :collection
+            end
+            resources :files, only: [:index, :create, :update, :destroy]
+            resources :collections, only: [:index, :create, :update, :destroy]
+          end
           resources :instagram_comments, only: [:index, :destroy] do
             member do
               post :reply

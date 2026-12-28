@@ -1,0 +1,109 @@
+{
+  "SOCIAL_MEDIA": {
+    "NETWORKS": {
+      "INSTAGRAM": "Instagram",
+      "FACEBOOK": "Facebook"
+    },
+    "POSTS": {
+      "TITLE": "Publicações",
+      "DESCRIPTION": "Tudo o que já saiu no seu Instagram e no seu Facebook.",
+      "VIEW": {
+        "LABEL": "Como mostrar",
+        "LIST": "Lista",
+        "CALENDAR": "Calendário"
+      },
+      "FILTER": "Filtrar por rede",
+      "ALL_NETWORKS": "Todas as redes",
+      "NO_CAPTION": "Publicação sem legenda",
+      "COMMENTS": "{count} comentário | {count} comentários",
+      "LIKES": "{count} curtida | {count} curtidas",
+      "EMPTY": "Nenhuma publicação ainda.",
+      "SYNCING": "Buscando novidades…",
+      "LOAD_MORE": "Carregar mais",
+      "LOAD_OLDER": "Buscar publicações mais antigas",
+      "LOAD_ERROR": "Não foi possível carregar as publicações. Tente de novo.",
+      "OPEN_ON": "Ver no {network}",
+      "OPEN_COMMENTS": "Ver comentários",
+      "CLOSE": "Fechar",
+      "CALENDAR": {
+        "PREVIOUS": "Mês anterior",
+        "NEXT": "Próximo mês",
+        "TODAY": "Hoje",
+        "MORE": "+{count}",
+        "DAY": "{day}: {count} publicação | {day}: {count} publicações",
+        "MONTH_EMPTY": "Nenhuma publicação neste mês."
+      },
+      "NO_INBOX": {
+        "TITLE": "Nenhuma rede social conectada",
+        "HINT": "Conecte o Instagram ou a Página do Facebook em Configurações › Caixas de entrada. O Instagram precisa ser conectado junto com a Página do Facebook."
+      }
+    },
+    "LIBRARY": {
+      "TITLE": "Biblioteca",
+      "DESCRIPTION": "Fotos e vídeos para usar nas suas publicações e stories.",
+      "UPLOAD": "Enviar arquivos",
+      "ACCEPTED": "Fotos em JPG, PNG ou WEBP de até {image}. Vídeos em MP4 ou MOV de até {video}.",
+      "SEARCH": "Buscar pelo nome",
+      "KIND": {
+        "LABEL": "Tipo de arquivo",
+        "ALL": "Fotos e vídeos",
+        "IMAGE": "Fotos",
+        "VIDEO": "Vídeos"
+      },
+      "PAGE_INFO": "Mostrando {startItem} - {endItem} de {totalItems} arquivo | Mostrando {startItem} - {endItem} de {totalItems} arquivos",
+      "LOAD_ERROR": "Não foi possível carregar a biblioteca. Tente de novo.",
+      "EMPTY": {
+        "TITLE": "Sua biblioteca está vazia",
+        "HINT": "Envie fotos e vídeos para ter tudo à mão na hora de publicar.",
+        "COLLECTION": "Esta coleção ainda não tem arquivos. O que você enviar agora entra nela.",
+        "SEARCH": "Nenhum arquivo encontrado."
+      },
+      "OPEN_FILE": "Abrir {name}",
+      "UPLOADS": {
+        "TITLE": "Envios",
+        "SENDING": "Enviando {name}",
+        "WAITING": "Na fila",
+        "PROGRESS": "{percent}%",
+        "DISMISS": "Tirar {name} desta lista",
+        "TYPE_ERROR": "Este tipo de arquivo não é aceito. Envie foto JPG, PNG ou WEBP, ou vídeo MP4 ou MOV.",
+        "SIZE_ERROR": "Este arquivo passou do limite de {limit}.",
+        "ERROR": "Não foi possível enviar o arquivo. Tente de novo.",
+        "DONE": "{count} arquivo enviado. | {count} arquivos enviados."
+      },
+      "COLLECTIONS": {
+        "LABEL": "Coleções",
+        "ALL": "Todos",
+        "NEW": "Nova coleção",
+        "NAME": "Nome da coleção",
+        "NAME_PLACEHOLDER": "Ex.: Verão",
+        "MENU": "Opções da coleção {name}",
+        "RENAME": "Renomear",
+        "DELETE": "Excluir coleção",
+        "SAVE": "Salvar",
+        "DELETE_TITLE": "Excluir a coleção {name}?",
+        "DELETE_HINT": "Os arquivos continuam na biblioteca.",
+        "ERROR": "Não foi possível salvar a coleção. Tente de novo.",
+        "NONE": "Nenhuma coleção ainda."
+      },
+      "FILE": {
+        "TITLE": "Arquivo",
+        "NAME": "Nome",
+        "SIZE": "Tamanho",
+        "MEASURES": "Dimensões",
+        "MEASURES_VALUE": "{width} × {height} pixels",
+        "DURATION": "Duração",
+        "ADDED": "Enviado",
+        "ADDED_BY": "{date}, por {name}",
+        "DOWNLOAD": "Baixar",
+        "DELETE": "Excluir",
+        "SAVE": "Salvar",
+        "SAVED": "Arquivo salvo.",
+        "SAVE_ERROR": "Não foi possível salvar o arquivo. Tente de novo.",
+        "DELETE_TITLE": "Excluir este arquivo?",
+        "DELETE_HINT": "{name} sai da biblioteca de vez. O que já foi publicado continua nas redes sociais.",
+        "DELETED": "Arquivo excluído.",
+        "DELETE_ERROR": "Não foi possível excluir o arquivo. Tente de novo."
+      }
+    }
+  }
+}

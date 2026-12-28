@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_03_100010) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_03_100020) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -3538,6 +3538,37 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100010) do
     t.index ["account_id"], name: "index_sla_policies_on_account_id"
   end
 
+  create_table "social_media_collection_items", force: :cascade do |t|
+    t.bigint "collection_id", null: false
+    t.bigint "file_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["collection_id", "file_id"], name: "idx_on_collection_id_file_id_c79483ddec", unique: true
+    t.index ["file_id"], name: "index_social_media_collection_items_on_file_id"
+  end
+
+  create_table "social_media_collections", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 80, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "index_social_media_collections_on_account_and_name", unique: true
+  end
+
+  create_table "social_media_files", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "created_by_id"
+    t.string "name", null: false
+    t.string "kind", limit: 10, null: false
+    t.bigint "byte_size", null: false
+    t.integer "width"
+    t.integer "height"
+    t.integer "duration_ms"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_social_media_files_on_account_id_and_created_at"
+    t.index ["created_by_id"], name: "index_social_media_files_on_created_by_id"
+  end
+
   create_table "support_case_events", force: :cascade do |t|
     t.bigint "support_case_id", null: false
     t.bigint "user_id"
@@ -4200,6 +4231,11 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100010) do
   add_foreign_key "message_status_events", "accounts", on_delete: :cascade
   add_foreign_key "message_status_events", "messages", on_delete: :cascade
   add_foreign_key "shopify_custom_apps", "accounts"
+  add_foreign_key "social_media_collection_items", "social_media_collections", column: "collection_id", on_delete: :cascade
+  add_foreign_key "social_media_collection_items", "social_media_files", column: "file_id", on_delete: :cascade
+  add_foreign_key "social_media_collections", "accounts", on_delete: :cascade
+  add_foreign_key "social_media_files", "accounts", on_delete: :cascade
+  add_foreign_key "social_media_files", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "support_case_events", "messages", on_delete: :nullify
   add_foreign_key "support_case_events", "support_cases", on_delete: :cascade
   add_foreign_key "support_case_events", "users", on_delete: :nullify

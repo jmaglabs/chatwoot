@@ -76,9 +76,9 @@ describe('roleOptions', () => {
 
   it('keeps the new areas out of the fixed templates', () => {
     const managed = ACTION_GROUPS.filter(({ key }) =>
-      ['CAMPAIGNS', 'KNOWLEDGE', 'AI', 'SETTINGS'].includes(key)
+      ['CAMPAIGNS', 'SOCIAL', 'KNOWLEDGE', 'AI', 'SETTINGS'].includes(key)
     ).flatMap(group => group.actions);
-    expect(managed).toHaveLength(8);
+    expect(managed).toHaveLength(9);
     ROLE_TEMPLATES.forEach(({ permissions }) =>
       expect(permissions.filter(item => managed.includes(item))).toEqual([])
     );
