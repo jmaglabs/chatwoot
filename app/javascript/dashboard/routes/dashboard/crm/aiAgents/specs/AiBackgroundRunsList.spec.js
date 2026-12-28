@@ -143,6 +143,22 @@ describe('AI background runs', () => {
     });
   });
 
+  it('shows a reading that stopped before the end as partly done, with the reason', async () => {
+    const wrapper = await mountList([
+      run({ stopped: 'payment_required', failed_calls: 0 }),
+      run({ key: 'run-2', stopped: 'daily_limit' }),
+    ]);
+
+    expect(texts(wrapper, 'background-run-status')).toEqual([
+      'Partly done',
+      'Ok',
+    ]);
+    expect(texts(wrapper, 'background-run-note')).toEqual([
+      'Stopped before the end: the account at the AI provider has no credit. Add credit on the provider website.',
+      'Reached the daily limit of conversations you chose.',
+    ]);
+  });
+
   it('says which conversations of a run have no score', async () => {
     const wrapper = await mountList([
       run({ without_score: { no_customer: 4, errors: 1 } }),

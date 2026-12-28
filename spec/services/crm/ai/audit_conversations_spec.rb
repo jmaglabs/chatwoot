@@ -38,6 +38,17 @@ RSpec.describe Crm::Ai::AuditConversations do
     expect(page[:meta]).to include(state: 'all', page: 1, pages: 1, per_page: 25)
   end
 
+  it 'lists as without an audit, to be rated, a conversation whose rating failed' do
+    failed = answered(at: zone.local(2026, 12, 19, 10))
+    marked = answered(at: zone.local(2026, 12, 18, 10))
+    review(failed, Date.new(2026, 12, 19), status: 'error', score: nil)
+    review(marked, Date.new(2026, 12, 18), status: 'error', score: nil, reaudit_requested_at: Time.current)
+
+    expect(period.counts).to eq(none: 1, marked: 1, audited: 0, all: 2)
+    expect(period.page('none', 1)[:payload].pluck(:id, :state)).to eq([[failed.id, 'none']])
+    expect(period.targets).to eq([[failed.id, Date.new(2026, 12, 19)], [marked.id, Date.new(2026, 12, 18)]])
+  end
+
   it 'falls back to the conversations without an audit and keeps the page in range' do
     answered(at: zone.local(2026, 12, 19, 10))
 

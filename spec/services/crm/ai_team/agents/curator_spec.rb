@@ -46,6 +46,8 @@ RSpec.describe Crm::AiTeam::Agents::Curator do
   end
 
   it 'proposes a reading above the amount of confirmation and starts it when approved' do
+    # On a Monday, yesterday is not in "esta semana".
+    travel_to Time.zone.local(2026, 12, 16, 12)
     3.times { learning_conversation(account, at: 1.day.ago, inbox: sales) }
     setting.update!(self_learning_confirm_cents: 1)
 

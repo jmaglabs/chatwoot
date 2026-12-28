@@ -176,6 +176,22 @@ RSpec.describe Crm::Ai::DailyAudit do
       expect(CrmAiAuditReview.where(subject: others).pluck(:status)).to all(eq('rated'))
     end
 
+    it 'stops after ten in a row without an answer, and goes on later without rating again what it rated' do
+      14.times { conversation_with(sender: attendant) }
+      calls = 0
+      allow(client).to receive(:chat) { (calls += 1) <= 2 ? answer : Crm::Ai::Result.failure('timeout', usage: nil) }
+
+      expect(read_batches(size: 5)).to eq(3)
+      expect(calls).to eq(12)
+      expect(run).to have_attributes(items_processed: 2, rated_count: 2, stopped_code: 'no_answer', skip_reason: nil)
+      expect(CrmAiAuditReview.group(:status).count).to eq('rated' => 2, 'error' => 10)
+
+      allow(client).to receive(:chat).and_return(answer)
+      described_class.new(account, date: date).perform
+      expect(client).to have_received(:chat).exactly(12 + 12).times
+      expect(CrmAiAuditReview.group(:status).count).to eq('rated' => 14)
+    end
+
     it 'is not a skipped run when a block stops it after some ratings' do
       3.times { conversation_with(sender: attendant) }
       allow(client).to receive(:chat).and_return(answer, answer, Crm::Ai::Result.blocked(:over_budget, usage: nil))

@@ -183,6 +183,7 @@ pt_BR:
       enrolled: "Entrou na sequência"
       rule: "Regra automática"
       lead_source: "Formulário ou integração"
+      prospector: "Prospecção"
       ai_suggestion: "Sugestão da IA"
       ctwa_clid: "Clique no anúncio"
       hashed: "Telefone ou e-mail embaralhado"

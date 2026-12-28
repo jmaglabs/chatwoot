@@ -114,7 +114,10 @@ RSpec.describe 'CRM AI cost with the prompt cache of the provider' do # rubocop:
                   candidates: [{ content: { role: 'model', parts: [{ text: text }] }, finishReason: 'STOP' }],
                   usageMetadata: { promptTokenCount: 6_000, cachedContentTokenCount: 4_000, candidatesTokenCount: 100 })
 
-      expect(ask.usage).to have_attributes(input_tokens: 6_000, cost_cents: BigDecimal('0.2175'))
+      # Google doubles its price in 2027 (Crm::Ai::Pricing::ANNOUNCED).
+      costs = [Time.utc(2026, 12, 31), Time.utc(2027, 1, 2)].map { |now| travel_to(now) { ask.usage } }
+      expect(costs.map(&:input_tokens)).to eq([6_000, 6_000])
+      expect(costs.map(&:cost_cents)).to eq([BigDecimal('0.2175'), BigDecimal('0.435')])
     end
   end
 

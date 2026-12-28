@@ -76,7 +76,7 @@
       },
       "ERROR_CODE": {
         "RATE_LIMITED": "Limite de uso do provedor",
-        "UNAUTHORIZED": "Chave recusada pelo provedor",
+        "UNAUTHORIZED": "Key recusada pelo provedor",
         "PAYMENT_REQUIRED": "Conta do provedor sem crédito",
         "CONTEXT_TOO_LONG": "Texto longo demais para o modelo",
         "CONTENT_FILTERED": "Bloqueada pelo filtro do provedor",

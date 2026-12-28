@@ -33,8 +33,16 @@ module Crm::Ai::Pricing
     'gemini' => {
       'gemini-3.8-flash' => [0.75, 3.75], 'gemini-3.7-flash' => [0.75, 3.75], 'gemini-3.6-flash' => [0.75, 3.75],
       'gemini-3.5-flash' => [1.50, 9.00], 'gemini-3.5-flash-lite' => [0.30, 2.50], 'gemini-3.1-flash-lite' => [0.25, 1.50],
-      'gemini-2.5-pro' => [1.25, 10.00], 'gemini-2.5-flash' => [0.30, 2.50], 'gemini-2.5-flash-lite' => [0.10, 0.40]
+      'gemini-2.5-pro' => [0.75, 3.75], 'gemini-2.5-flash' => [0.30, 2.50], 'gemini-2.5-flash-lite' => [0.10, 0.40]
     }
+  }.freeze
+  # Prices a provider has already announced: each one replaces the price above from its moment on.
+  # Google (https://aistudio.google.com/docs/pricing, read on 27/12/2026) doubles 3.8 Flash and 3.6 Flash
+  # "starting January 1, 2027". 2.5 Pro is billed at the 3.8 Flash rates since 01/12/2026, and the calls to
+  # 3.7 Flash go to 3.8 Flash (its price was introductory "through December 31, 2026"). The day starts in
+  # UTC, a few hours before Google's: an estimate errs on the side of spending less.
+  ANNOUNCED = {
+    Time.utc(2027, 1, 1) => %w[gemini-3.8-flash gemini-3.7-flash gemini-3.6-flash gemini-2.5-pro].index_with([1.50, 7.50])
   }.freeze
   # Models that charge the audio they receive apart from the text: USD per 1M input tokens.
   AUDIO_INPUT = { 'gemini-2.5-flash' => 1.00, 'gemini-2.5-flash-lite' => 0.30, 'gemini-3.1-flash-lite' => 0.50 }.freeze
@@ -116,6 +124,11 @@ module Crm::Ai::Pricing
       (characters.to_i * per_million.to_d / TOKENS_PER_UNIT * 100).round(6)
     end
 
+    # What a list of announced prices says of a model now, or nil.
+    def announced(list, model)
+      list.select { |from, _prices| Time.current >= from }.values.reduce({}, :merge)[model]
+    end
+
     private
 
     def openrouter_id?(name)
@@ -129,7 +142,8 @@ module Crm::Ai::Pricing
     end
 
     def table_price(name)
-      MODELS.values.reduce(:merge)[base_name(name)]
+      base = base_name(name)
+      announced(ANNOUNCED, base) || MODELS.values.reduce(:merge)[base]
     end
 
     def base_name(name)

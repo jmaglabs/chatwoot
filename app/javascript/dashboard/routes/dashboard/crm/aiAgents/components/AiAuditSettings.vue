@@ -10,7 +10,7 @@ import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { formatUsd } from '../../../settings/crmAi/helpers';
 import { ACTIVITY_TABS, ROUTES, RUN_VIEWS, formatDate } from '../helpers';
-import { skipText } from '../backgroundRuns';
+import { errorText, skipText, stopText } from '../backgroundRuns';
 import { AUDIENCES, FIELD_CLASS, settingParams, validRunAt } from '../audit';
 
 // How the daily audit runs: on or off, at what time, which inboxes, whose
@@ -142,16 +142,20 @@ const lastRunText = computed(() => {
     });
   }
   if (run.status === 'error') {
-    return t('CRM_AI_AUDIT.SETTINGS.LAST_ERROR', { when });
+    const reason = errorText(t, run);
+    return reason
+      ? t('CRM_AI_AUDIT.SETTINGS.LAST_ERROR_REASON', { when, reason })
+      : t('CRM_AI_AUDIT.SETTINGS.LAST_ERROR', { when });
   }
   if (run.status === 'running') {
     return t('CRM_AI_AUDIT.SETTINGS.LAST_RUNNING', { when });
   }
-  return t(
+  const done = t(
     'CRM_AI_AUDIT.SETTINGS.LAST_OK',
     { when, n: run.items_processed },
     run.items_processed
   );
+  return [done, stopText(t, run)].filter(Boolean).join(' ');
 });
 const runsLink = computed(() =>
   accountScopedRoute(
