@@ -106,9 +106,10 @@ export const latestPublicMessage = ({
     );
 
 // "Não atendidas" and "Aguardando resposta": the last public message is from the
-// customer (Conversations::WaitingForReply). The list payload carries only the
-// newest message: when it is a private note or an automatic notice, the server's
-// answer stands until the next public message.
+// customer (Conversations::WaitingForReply). The server sends only the newest
+// message: when it is a private note or an automatic notice, its answer stands
+// until the next public message. A live update brings it in waiting_for_reply;
+// the list payload has only conversations that belong to the list.
 const LISTS_OF_UNANSWERED = ['unattended', 'waiting'];
 export const filterByUnanswered = (
   shouldFilter,
@@ -120,7 +121,11 @@ export const filterByUnanswered = (
   if (lastMessage) {
     return lastMessage.message_type === MESSAGE_TYPE.INCOMING && shouldFilter;
   }
-  return !!conversation.last_non_activity_message && shouldFilter;
+  const {
+    last_non_activity_message: fromList,
+    waiting_for_reply: isWaiting = !!fromList,
+  } = conversation;
+  return isWaiting && shouldFilter;
 };
 
 // WhatsApp groups live in their own list (Grupos); mentions and "Participando" show them too.

@@ -288,9 +288,23 @@ describe.each(['unattended', 'waiting'])('the "%s" list', conversationType => {
     [note, emailNotice].forEach(last => {
       const fromList = { messages: [last], last_non_activity_message: last };
       expect(shows(fromList)).toBe(true);
-      // Real time, not in the list the server sent.
+      // A live update, for a conversation that was not in the list.
+      const live = { messages: [last], waiting_for_reply: true };
+      expect(shows(live)).toBe(true);
+      expect(shows({ ...live, waiting_for_reply: false })).toBe(false);
       expect(shows({ messages: [last] })).toBe(false);
     });
+    // Whoever writes after the update has the last word.
+    const reply = message(OUTGOING, 30);
+    expect(
+      shows({ messages: [emailNotice, reply], waiting_for_reply: true })
+    ).toBe(false);
+    expect(
+      shows({
+        messages: [reply, emailNotice, { ...customer, created_at: 40 }],
+        waiting_for_reply: false,
+      })
+    ).toBe(true);
     expect(shows({})).toBe(false);
   });
 

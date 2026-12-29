@@ -49,6 +49,17 @@ RSpec.describe Conversations::WaitingForReply do
     expect(Conversation.where(id: waiting.id).unattended).to contain_exactly(waiting)
   end
 
+  it 'says the same in the live update of the screen, and stays out of the webhooks' do
+    conversation_with([[:incoming, 30], [:template, 28, false, 'input_email']])
+    conversation_with([[:incoming, 30], [:outgoing, 29], [:template, 28]])
+    conversation_with([[:incoming, 30], [:template, 10, false, 'input_csat']])
+
+    live = Conversation.all.select { |conversation| conversation.push_event_data[:waiting_for_reply] }
+    expect(live).to match_array(Conversation.unattended)
+    expect(live.size).to eq(4)
+    expect(waiting.webhook_data).not_to have_key(:waiting_for_reply)
+  end
+
   it 'starts the wait at the first customer message after the last public reply' do
     since = described_class.since(described_class.apply(Conversation.all))
 

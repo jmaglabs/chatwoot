@@ -38,6 +38,15 @@ class Conversations::WaitingForReply
     conversations.where("#{LAST_PUBLIC_MESSAGE_TYPE} = ?", INCOMING)
   end
 
+  # For one conversation whose last chat message is at hand: only an automatic
+  # notice hides who wrote before it.
+  def self.waiting?(conversation, last_message)
+    return false if last_message.nil?
+    return last_message.incoming? unless last_message.template? && !last_message.input_csat?
+
+    apply(Conversation.where(id: conversation.id)).exists?
+  end
+
   # Waiting start of each conversation of a scope already narrowed by apply.
   def self.since(waiting_conversations)
     waiting_conversations.unscope(:order).pluck(Arel.sql(WAITING_SINCE)).compact

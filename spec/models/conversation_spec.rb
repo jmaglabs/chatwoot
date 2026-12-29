@@ -781,6 +781,7 @@ RSpec.describe Conversation do
         created_at: conversation.created_at.to_i,
         updated_at: conversation.updated_at.to_f,
         waiting_since: conversation.waiting_since.to_i,
+        waiting_for_reply: false,
         priority: nil,
         needs_person: false,
         unread_count: 0
