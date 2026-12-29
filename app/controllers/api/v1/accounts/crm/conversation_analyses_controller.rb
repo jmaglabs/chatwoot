@@ -2,7 +2,9 @@
 # see Crm::Ai::PendingAnalysis). Conversations are addressed by display id.
 #   GET  /crm/conversation_analyses/:id           the result of one conversation (anyone who sees it)
 #   POST /crm/conversation_analyses/:id/analyze   analyses that one now, waits for the answer (409 already_reading: it is being read,
-#                                                 a second click must not pay for it twice)
+#                                                 a second click must not pay for it twice; 422 still_open: neither
+#                                                 resolved nor snoozed)
+#   POST /crm/conversation_analyses/:id/settle    "Marcar como feito" (settled: false takes it back), for who may take the conversation
 #   GET  /crm/conversation_analyses/choices       the AI choices and the inboxes
 #   GET  /crm/conversation_analyses/estimate      how many and what it costs, per AI choice
 #   POST /crm/conversation_analyses/analyze_many  queues them (one run at a time per account)
@@ -10,34 +12,44 @@
 #   POST /crm/conversation_analyses/cancel        cancels the running run
 # Which ones (estimate and analyze_many): ids[] (display ids), or inbox_ids[],
 # period (7, 30, 90, all, or custom with from and to; or since/until, YYYY-MM-DD:
-# the last activity), max (at most that many, the newest first), statuses[] (open, pending,
+# the last activity), max (at most that many, the newest first), statuses[] (resolved,
 # snoozed) and again (also those already analysed with nothing new since).
-# Everything but the result of one conversation is for administrators only.
+# Everything but the result of one conversation and settle is for administrators only.
 # Nothing is sent to the customer and the conversation is never changed.
 class Api::V1::Accounts::Crm::ConversationAnalysesController < Api::V1::Accounts::Crm::BaseController
-  # Longer than any answer of the AI; only counts when the process dies half way.
-  READING_LOCK = 5.minutes
   DATE_FORMAT = /\A\d{4}-\d{2}-\d{2}\z/
 
   requires_account_module :ai_agents
 
-  before_action :fetch_conversation, only: [:show, :analyze]
-  before_action -> { authorize CrmAiSetting, :update? }, except: [:show]
+  before_action :fetch_conversation, only: [:show, :analyze, :settle]
+  before_action -> { authorize CrmAiSetting, :update? }, except: [:show, :settle]
 
   def show
     render json: analysis_payload(@conversation)
   end
 
   def analyze
+    return render_error('still_open') unless closed?
     return render_error(blocked_reason) if blocked_reason
 
     choice = Crm::Ai::PendingAnalysisTargets.choice(Current.account, provider: params[:provider], model: params[:model])
     return render_error('no_model') if choice.nil?
 
-    result = reading_once { Crm::Ai::PendingAnalysis.new(@conversation, provider: choice, user: current_user).perform }
+    result = Crm::Ai::PendingAnalysis.once(@conversation) do
+      Crm::Ai::PendingAnalysis.new(@conversation, provider: choice, user: current_user).perform
+    end
     return render json: { error: 'already_reading' }, status: :conflict unless result
     return render_error(result.problem) if result.blocked?
 
+    render json: analysis_payload(@conversation)
+  end
+
+  def settle
+    authorize @conversation, :take?, policy_class: CrmAttendancePolicy
+    row = shown_analysis
+    return render_error('no_analysis') if row&.situation.nil?
+
+    row.settle!(ActiveModel::Type::Boolean.new.cast(params.fetch(:settled, true)) ? current_user : nil)
     render json: analysis_payload(@conversation)
   end
 
@@ -95,18 +107,23 @@ class Api::V1::Accounts::Crm::ConversationAnalysesController < Api::V1::Accounts
     @conversation = attendance.visible.find_by!(display_id: params[:id])
   end
 
-  # nil when this conversation is being read now.
-  def reading_once
-    result = nil
-    key = format(Redis::Alfred::CRM_CONVERSATION_ANALYSIS_MUTEX, conversation_id: @conversation.id)
-    Redis::LockManager.new.with_lock(key, READING_LOCK) { result = yield }
-    result
+  def closed?
+    CrmAiConversationAnalysis.closed?(@conversation)
   end
 
+  # nil while the attendance goes on, or when the reading was made before it ended.
+  def shown_analysis
+    row = CrmAiConversationAnalysis.find_by(conversation_id: @conversation.id) if closed?
+    row unless row&.outdated?
+  end
+
+  # after_close: an administrator learns that the AI reads it when the attendance ends.
   def analysis_payload(conversation)
-    row = CrmAiConversationAnalysis.find_by(conversation_id: conversation.id)
+    row = shown_analysis
     newest = CrmAiConversationAnalysis.newest_message_ids([conversation.id])[conversation.id]
-    { analysis: row&.summary(newest), can_analyze: Current.account_user.administrator?, queued: row&.queued_run_id.present? }
+    admin = Current.account_user.administrator?
+    { analysis: row&.summary(newest), can_analyze: admin && closed?, after_close: admin && !closed?,
+      can_settle: CrmAttendancePolicy.new(pundit_user, conversation).take?, queued: row&.queued_run_id.present? }
   end
 
   def load_targets

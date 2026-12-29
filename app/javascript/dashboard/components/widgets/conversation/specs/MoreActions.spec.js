@@ -73,6 +73,7 @@ const mountMoreActions = ({
   props = {},
   role = 'agent',
   resolveAction = true,
+  status = 'open',
 }) => {
   const store = createStore({
     getters: {
@@ -80,7 +81,7 @@ const mountMoreActions = ({
       getCurrentAccountId: () => 1,
       getCurrentRole: () => role,
       'accounts/isFeatureEnabledonAccount': () => () => false,
-      getSelectedChat: () => ({ id: 1, status: 'open', muted: false }),
+      getSelectedChat: () => ({ id: 1, status, muted: false }),
       getAutoTranslate: () => ({
         enabled: true,
         language: 'Turkish',
@@ -308,11 +309,26 @@ describe('MoreActions "Analisar com IA"', () => {
     expect(wrapper.find('[data-action="ai_analysis"]').exists()).toBe(false);
   });
 
+  it.each(['open', 'pending'])(
+    'is not there while the attendance goes on (%s)',
+    async status => {
+      const wrapper = mountMoreActions({
+        autoTranslate: { enabled: false },
+        role: 'administrator',
+        status,
+      });
+      await openMenu(wrapper);
+
+      expect(wrapper.find('[data-action="ai_analysis"]').exists()).toBe(false);
+    }
+  );
+
   it('opens "Avaliações" in the contact panel and asks for the analysis there', async () => {
     const updateUISettings = vi.fn();
     const wrapper = mountMoreActions({
       autoTranslate: { enabled: false },
       role: 'administrator',
+      status: 'resolved',
       updateUISettings,
     });
     await openMenu(wrapper);

@@ -162,11 +162,11 @@ RSpec.describe 'CRM knowledge learning API', type: :request do
 
     before do
       choose_main_ai(account)
-      learning_conversation(account, at: 1.day.ago, inbox: inbox)
-      learning_conversation(account, at: 2.days.ago, inbox: inbox).resolved!
+      learning_conversation(account, at: 1.day.ago, inbox: inbox).resolved!
+      learning_conversation(account, at: 2.days.ago, inbox: inbox)
     end
 
-    let(:asked) { { only: 'learn', pending: true, statuses: ['open'], again: false } }
+    let(:asked) { { only: 'learn', pending: true, statuses: ['resolved'], again: false } }
 
     it 'has one count, one cost and one limit' do
       expect(estimate(only: 'learn')).to include('count' => 2, 'pending' => nil)
@@ -180,7 +180,7 @@ RSpec.describe 'CRM knowledge learning API', type: :request do
       learning_conversation(account, at: 3.days.ago, inbox: inbox, human_reply: false).snoozed!
 
       expect(estimate(**asked)['count']).to eq(2)
-      expect(estimate(**asked, statuses: %w[open snoozed])).to include('count' => 3, 'pending' => include('count' => 2, 'apart' => 1))
+      expect(estimate(**asked, statuses: %w[resolved snoozed])).to include('count' => 3, 'pending' => include('count' => 2, 'apart' => 1))
     end
 
     it 'starts it all after one yes, and only one at a time' do

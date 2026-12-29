@@ -211,6 +211,7 @@ Rails.application.routes.draw do
               end
               member do
                 post :analyze
+                post :settle
               end
             end
             resources :attendance, only: [:index], controller: 'attendance' do

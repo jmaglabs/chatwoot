@@ -97,7 +97,7 @@ const PENDING_FIELDS = {
   to: undefined,
   max: '',
   inboxIds: [],
-  statuses: ['open', 'pending', 'snoozed'],
+  statuses: ['resolved', 'snoozed'],
   again: false,
 };
 
@@ -544,7 +544,7 @@ describe('AiTeamCuratorAnalyze', () => {
     const JOINT_FIELDS = {
       ...FIELDS,
       pending: true,
-      statuses: ['open', 'pending', 'snoozed'],
+      statuses: ['resolved', 'snoozed'],
       again: false,
       provider: undefined,
       model: undefined,
@@ -825,13 +825,12 @@ describe('AiTeamCuratorAnalyze', () => {
       expect(CrmKnowledgeLearningAPI.estimate).toHaveBeenLastCalledWith({
         ...JOINT_FIELDS,
         max: 5,
-        statuses: ['open', 'pending'],
+        statuses: ['resolved'],
         again: true,
         provider: 'openai',
         model: 'gpt-4.1-mini',
       });
-      await field(wrapper, 'status-open').setValue(false);
-      await field(wrapper, 'status-pending').setValue(false);
+      await field(wrapper, 'status-resolved').setValue(false);
       expect(field(wrapper, 'fields').text()).toContain('status de conversa');
     });
 

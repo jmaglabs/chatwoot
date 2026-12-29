@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_07_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_08_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1665,6 +1665,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_07_100000) do
     t.bigint "queued_run_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "settled_at"
+    t.bigint "settled_by_id"
     t.index ["account_id", "situation"], name: "index_crm_ai_conversation_analyses_on_situation"
     t.index ["conversation_id"], name: "index_crm_ai_conversation_analyses_on_conversation_id", unique: true
     t.index ["queued_run_id"], name: "index_crm_ai_conversation_analyses_on_queued_run", where: "(queued_run_id IS NOT NULL)"

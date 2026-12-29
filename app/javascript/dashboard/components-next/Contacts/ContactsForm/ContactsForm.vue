@@ -4,7 +4,6 @@ import { vOnClickOutside } from '@vueuse/components';
 import { useI18n } from 'vue-i18n';
 import { required, email } from '@vuelidate/validators';
 import { useVuelidate } from '@vuelidate/core';
-import { splitName } from '@chatwoot/utils';
 import countries from 'shared/constants/countries.js';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -37,8 +36,7 @@ const { t } = useI18n();
 const { currentAccount, isCloudFeatureEnabled } = useAccount();
 
 const FORM_CONFIG = {
-  FIRST_NAME: { field: 'firstName' },
-  LAST_NAME: { field: 'lastName' },
+  NAME: { field: 'name' },
   EMAIL_ADDRESS: { field: 'email' },
   PHONE_NUMBER: { field: 'phoneNumber' },
   CITY: { field: 'additionalAttributes.city' },
@@ -76,8 +74,6 @@ const defaultState = {
   internalName: '',
   email: '',
   companyId: '',
-  firstName: '',
-  lastName: '',
   phoneNumber: '',
   additionalAttributes: {
     description: '',
@@ -103,7 +99,7 @@ const state = reactive({ ...defaultState });
 const whatsappNameShown = ref('');
 
 const validationRules = {
-  firstName: { required },
+  name: { required },
   email: { email },
 };
 
@@ -116,12 +112,11 @@ const hasCompaniesFeature = computed(
     currentAccount.value?.id && isCloudFeatureEnabled(FEATURE_FLAGS.COMPANIES)
 );
 
+const emitState = () => emit('update', { ...state, name: state.name.trim() });
+
 const emitContactUpdate = async () => {
   const isFormValid = await v$.value.$validate();
-  if (!isFormValid) return;
-
-  const { firstName, lastName, ...stateWithoutNames } = state;
-  emit('update', stateWithoutNames);
+  if (isFormValid) emitState();
 };
 
 const prepareStateBasedOnProps = () => {
@@ -131,7 +126,7 @@ const prepareStateBasedOnProps = () => {
 
   const {
     id,
-    name = '',
+    name,
     internalName = '',
     whatsappName = '',
     email: emailAddress,
@@ -139,7 +134,6 @@ const prepareStateBasedOnProps = () => {
     companyId = '',
     additionalAttributes = {},
   } = props.contactData || {};
-  const { firstName, lastName } = splitName(name || '');
   const {
     description = '',
     companyName = '',
@@ -160,11 +154,9 @@ const prepareStateBasedOnProps = () => {
   whatsappNameShown.value = whatsappName || '';
   Object.assign(state, {
     id,
-    name,
+    name: name || '',
     internalName: internalName || '',
     companyId: companyId || '',
-    firstName,
-    lastName,
     email: emailAddress,
     phoneNumber,
     additionalAttributes: {
@@ -189,6 +181,10 @@ const countryOptions = computed(() =>
 const editDetailsForm = computed(() =>
   Object.keys(FORM_CONFIG).map(key => ({
     key,
+    label:
+      key === 'NAME'
+        ? t('CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.FORM.NAME.LABEL')
+        : '',
     placeholder: t(
       `CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.FORM.${key}.PLACEHOLDER`
     ),
@@ -245,7 +241,7 @@ const addSocialProfile = async ({ value }) => {
 
 const isValidationField = key => {
   const field = FORM_CONFIG[key]?.field;
-  return ['firstName', 'email'].includes(field);
+  return ['name', 'email'].includes(field);
 };
 
 const getValidationKey = key => {
@@ -259,11 +255,6 @@ const getFormBinding = key => {
 
   return computed({
     get: () => {
-      // Handle firstName/lastName fields
-      if (field === 'firstName' || field === 'lastName') {
-        return state[field]?.toString() || '';
-      }
-
       // Handle nested vs non-nested fields
       const [base, nested] = field.split('.');
       // Example: 'email' → state.email
@@ -272,21 +263,14 @@ const getFormBinding = key => {
     },
 
     set: async value => {
-      // Handle name fields specially to maintain the combined 'name' field
-      if (field === 'firstName' || field === 'lastName') {
-        state[field] = value;
-        // Example: firstName="John", lastName="Doe" → name="John Doe"
-        state.name = `${state.firstName} ${state.lastName}`.trim();
+      // Handle nested vs non-nested fields
+      const [base, nested] = field.split('.');
+      if (nested) {
+        // Example: additionalAttributes.city = "New York"
+        state[base][nested] = value;
       } else {
-        // Handle nested vs non-nested fields
-        const [base, nested] = field.split('.');
-        if (nested) {
-          // Example: additionalAttributes.city = "New York"
-          state[base][nested] = value;
-        } else {
-          // Example: email = "test@example.com"
-          state[base] = value;
-        }
+        // Example: email = "test@example.com"
+        state[base] = value;
       }
 
       await emitContactUpdate();
@@ -303,7 +287,7 @@ const getMessageType = key => {
 const handleCountrySelection = value => {
   const selectedCountry = countries.find(option => option.id === value);
   state.additionalAttributes.country = selectedCountry?.name || '';
-  emit('update', state);
+  emitState();
 };
 
 const handleCompanySelection = async ({ id, name }) => {
@@ -319,7 +303,7 @@ const handleSocialProfileInput = item => {
       state.additionalAttributes.socialProfiles[key]
     );
   }
-  emit('update', state);
+  emitState();
 };
 
 const resetValidation = () => {
@@ -391,6 +375,7 @@ defineExpose({
           <Input
             v-else
             v-model="getFormBinding(item.key).value"
+            :label="item.label"
             :placeholder="item.placeholder"
             :message-type="getMessageType(item.key)"
             :custom-input-class="`h-8 !pt-1 !pb-1 ${
@@ -399,6 +384,10 @@ defineExpose({
                 : ''
             }`"
             class="w-full"
+            :class="{
+              'sm:col-span-2': item.key === 'NAME' && whatsappNameShown,
+            }"
+            :data-testid="item.key === 'NAME' ? 'contact-name' : undefined"
             @input="
               isValidationField(item.key) &&
                 v$[getValidationKey(item.key)].$touch()
@@ -408,8 +397,8 @@ defineExpose({
                 v$[getValidationKey(item.key)].$touch()
             "
           />
-          <!-- The other two names, beside the person's name. -->
-          <template v-if="item.key === 'LAST_NAME'">
+          <!-- The other two names, after the person's name. -->
+          <template v-if="item.key === 'NAME'">
             <Input
               v-model="state.internalName"
               :label="t('CONTACT_NAMES.FORM.INTERNAL.LABEL')"
