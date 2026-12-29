@@ -1067,6 +1067,7 @@ const sectionEntries = computed(() => ({
         'settings_inbox_finish',
         'settings_inboxes_page_channel',
         'settings_inboxes_add_agents',
+        'google_business_settings',
       ],
     },
     {

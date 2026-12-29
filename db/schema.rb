@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_05_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_06_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2871,6 +2871,33 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_05_100000) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "google_business_connections", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "connected_by_id"
+    t.text "refresh_token"
+    t.string "token_status", limit: 30, default: "missing", null: false
+    t.string "token_error", limit: 255
+    t.datetime "token_checked_at"
+    t.datetime "connected_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_google_business_connections_on_account_id", unique: true
+  end
+
+  create_table "google_business_profiles", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "google_business_connection_id", null: false
+    t.string "google_account_name", null: false
+    t.string "location_name", null: false
+    t.string "title", null: false
+    t.string "address"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_google_business_profiles_on_account_id"
+    t.index ["google_business_connection_id"], name: "index_google_business_profiles_on_connection_id"
+    t.index ["location_name"], name: "index_google_business_profiles_on_location_name", unique: true
+  end
+
   create_table "inbound_webhook_deliveries", force: :cascade do |t|
     t.string "provider", limit: 30, null: false
     t.integer "http_status", limit: 2
@@ -4296,6 +4323,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_05_100000) do
   add_foreign_key "data_export_batches", "data_exports", on_delete: :cascade
   add_foreign_key "data_exports", "accounts"
   add_foreign_key "data_exports", "users", column: "initiated_by_id", on_delete: :nullify
+  add_foreign_key "google_business_connections", "accounts", on_delete: :cascade
+  add_foreign_key "google_business_connections", "users", column: "connected_by_id", on_delete: :nullify
+  add_foreign_key "google_business_profiles", "accounts", on_delete: :cascade
+  add_foreign_key "google_business_profiles", "google_business_connections", on_delete: :cascade
   add_foreign_key "inbound_webhook_jobs", "inbound_webhook_deliveries", on_delete: :cascade
   add_foreign_key "inboxes", "portals"
   add_foreign_key "instagram_comment_automation_runs", "accounts", on_delete: :cascade

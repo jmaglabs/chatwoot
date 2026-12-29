@@ -2424,6 +2424,20 @@ pt_BR:
             - 'Digite o token de segurança da conta, marque Ativado e clique em Salvar. A Z-API não tem teste sem instância: a tela da caixa de entrada mostra se conectou.'
             - 'No painel da Z-API, crie uma instância e copie o ID e o token dela.'
             - 'Na conta, abra Canais > Conexões > Adicionar caixa de entrada > WhatsApp > Z-API, cole o ID e o token da instância e leia o QR Code com o celular.'
+    google_business:
+      title: 'Google Business (Google Meu Negócio)'
+      description: 'Usa o mesmo ID e segredo do cliente desta página. Falta só cadastrar o endereço abaixo no projeto do Google.'
+      url_label: 'Endereço de retorno'
+      copy: 'Copiar'
+      copied: 'Copiado'
+      steps_title: 'O que fazer no Google Cloud'
+      steps:
+        - 'Em APIs e serviços › Credenciais, abra o ID do cliente OAuth e cole o endereço acima em URIs de redirecionamento autorizados.'
+        - 'Em APIs e serviços › Biblioteca, ative a My Business Account Management API e a My Business Business Information API.'
+        - 'Na tela de permissão OAuth, em Acesso a dados, adicione a permissão https://www.googleapis.com/auth/business.manage.'
+        - 'Veja a cota da My Business Account Management API: 300 por minuto quer dizer que o Google liberou o projeto; 0 quer dizer que falta pedir. Peça pelo formulário, na opção Application for Basic API Access.'
+      library: 'Abrir a Biblioteca de APIs'
+      form: 'Abrir o formulário de liberação'
     whatsapp_webhook:
       title: 'URL única do webhook'
       description: 'Uma URL de retorno e um token de verificação para todos os números oficiais do WhatsApp Cloud desta instalação. Cada mensagem vai para a caixa de entrada e a conta certas.'

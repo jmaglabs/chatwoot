@@ -1,0 +1,58 @@
+{
+  "GOOGLE_BUSINESS": {
+    "TITLE": "Google Business",
+    "DESCRIPTION": "Connect the Google Business Profile (formerly Google My Business) and choose which profiles this account uses.",
+    "BACK": "Back",
+    "LOADING": "Loading…",
+    "LOAD_ERROR": "Could not load the Google Business connection.",
+    "RETRY": "Try again",
+    "REQUEST_ERROR": "It did not work. Try again.",
+    "CARD": {
+      "DESCRIPTION": "The profile of your business on Google.",
+      "NOT_CONNECTED": "Not connected.",
+      "CONNECTED": "Connected, with {count} profile. | Connected, with {count} profiles.",
+      "NO_PROFILES": "Connected. The profiles still have to be chosen.",
+      "REFUSED": "Google refused the access. Connect again.",
+      "CONNECT": "Connect",
+      "MANAGE": "Manage"
+    },
+    "RESULTS": {
+      "connected": "Google connected. Check the profiles of this account below.",
+      "denied": "The permission was not given on the Google page. Nothing changed.",
+      "permission_missing": "The box that allows managing the business profiles was not ticked. Connect again and tick it on the Google page.",
+      "incomplete": "Google did not give a lasting access. Connect again.",
+      "failed": "Google did not finish the login. Try again in a few minutes.",
+      "not_allowed": "Only an administrator of this account can connect Google Business."
+    },
+    "LOGIN": {
+      "TITLE": "Connection",
+      "DESCRIPTION": "Sign in with the Google account that owns or manages the business profile.",
+      "NOT_CONFIGURED": "The Google app of this installation is missing. Whoever runs the system fills in the client ID and secret in Super Admin › Google.",
+      "PERMISSION_NOTE": "Google shows a box to let the system see and manage the business profiles. Keep that box ticked.",
+      "CONNECTED_BY": "Connected by {name} on {date}.",
+      "CONNECTED_AT": "Connected on {date}.",
+      "REFUSED": "Google refused the access: it expired or was removed. Connect again.",
+      "CONNECT": "Connect with Google",
+      "RECONNECT": "Connect again",
+      "DISCONNECT": "Disconnect",
+      "DISCONNECT_TITLE": "Disconnect Google Business?",
+      "DISCONNECT_DESCRIPTION": "This account stops using the chosen profiles, and another account can use them. Nothing changes on Google.",
+      "DISCONNECTED": "Google Business disconnected."
+    },
+    "PROFILES": {
+      "TITLE": "Profiles",
+      "DESCRIPTION": "A profile is in a single account of this system.",
+      "EMPTY": "No profile chosen.",
+      "SEARCHING": "Looking for the profiles on Google…",
+      "CHOOSE": "Choose profiles",
+      "NONE_FOUND": "This Google account has no business profile. Connect again with the account that owns or manages the profile, or ask whoever takes care of it for access.",
+      "SEARCH_AGAIN": "Search again",
+      "TAKEN": "Already in use in another account of this system.",
+      "GONE": "The connected Google account no longer sees this profile. It leaves when you save.",
+      "NOT_VERIFIED": "Google has not verified this profile yet.",
+      "SAVE": "Save profiles",
+      "SAVED": "Profiles saved.",
+      "CANCEL": "Cancel"
+    }
+  }
+}
