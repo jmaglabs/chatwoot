@@ -12,6 +12,7 @@ import {
   useStore,
 } from 'dashboard/composables/store';
 import ChannelName from './components/ChannelName.vue';
+import GoogleBusinessCard from '../googleBusiness/components/ConnectionCard.vue';
 import ChannelIcon from 'next/icon/ChannelIcon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import {
@@ -51,6 +52,15 @@ const filteredInboxesList = computed(() => {
   if (!query) return inboxesList.value;
   return searchInboxes(inboxesList.value, query);
 });
+
+// Not an inbox, so it is not in the list; the search still finds it.
+const showGoogleBusiness = computed(
+  () =>
+    isAdmin.value &&
+    t('GOOGLE_BUSINESS.TITLE')
+      .toLowerCase()
+      .includes(searchQuery.value.trim().toLowerCase())
+);
 
 // The login of these networks serves more than the conversations.
 const usesOf = inbox => {
@@ -130,9 +140,12 @@ const openDelete = inbox => {
         </template>
       </BaseSettingsHeader>
     </template>
+    <template #preBody>
+      <GoogleBusinessCard v-if="showGoogleBusiness" class="mb-4" />
+    </template>
     <template #body>
       <span
-        v-if="!filteredInboxesList.length && searchQuery"
+        v-if="!filteredInboxesList.length && searchQuery && !showGoogleBusiness"
         class="flex-1 flex items-center justify-center py-20 text-center text-body-main !text-base text-n-slate-11"
       >
         {{ $t('INBOX_MGMT.NO_RESULTS') }}

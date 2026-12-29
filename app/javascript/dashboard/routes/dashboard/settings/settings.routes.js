@@ -30,6 +30,7 @@ import data from './data/data.routes';
 import crmSendStop from './crmSendStop/crmSendStop.routes';
 import privacy from './privacy/privacy.routes';
 import googleAds from './googleAds/googleAds.routes';
+import googleBusiness from './googleBusiness/googleBusiness.routes';
 import metaCapi from './metaCapi/metaCapi.routes';
 
 export default {
@@ -77,5 +78,6 @@ export default {
     ...privacy.routes,
     ...metaCapi.routes,
     ...googleAds.routes,
+    ...googleBusiness.routes,
   ],
 };

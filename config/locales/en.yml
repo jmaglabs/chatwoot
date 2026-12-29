@@ -2402,6 +2402,20 @@ en:
             - 'Type the account security token, tick Enabled and click Save. Z-API has no test without an instance: the inbox screen shows whether it connects.'
             - 'On the Z-API panel, create an instance and copy its ID and token.'
             - 'In the account, open Channels > Connections > Add inbox > WhatsApp > Z-API, paste the instance ID and token and scan the QR code with the phone.'
+    google_business:
+      title: 'Google Business (Google Business Profile)'
+      description: 'Uses the same client ID and secret of this page. Only the address below still has to be registered in the Google project.'
+      url_label: 'Return address'
+      copy: 'Copy'
+      copied: 'Copied'
+      steps_title: 'What to do in Google Cloud'
+      steps:
+        - 'In APIs & Services › Credentials, open the OAuth client ID and paste the address above in Authorized redirect URIs.'
+        - 'In APIs & Services › Library, enable the My Business Account Management API and the My Business Business Information API.'
+        - 'On the OAuth consent screen, under Data access, add the permission https://www.googleapis.com/auth/business.manage.'
+        - 'Check the quota of the My Business Account Management API: 300 per minute means Google approved the project; 0 means you still have to ask. Use the form, option Application for Basic API Access.'
+      library: 'Open the API Library'
+      form: 'Open the approval form'
     whatsapp_webhook:
       title: 'Single webhook URL'
       description: 'One callback URL and one verify token for every official WhatsApp Cloud number of this installation. Each message goes to the right inbox and account.'

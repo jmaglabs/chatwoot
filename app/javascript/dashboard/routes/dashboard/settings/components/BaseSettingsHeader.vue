@@ -30,6 +30,11 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // Without it the button goes to the page before this one.
+  backUrl: {
+    type: [String, Object],
+    default: '',
+  },
   searchPlaceholder: {
     type: String,
     default: '',
@@ -64,6 +69,7 @@ usePageCommands(() =>
     <BackButton
       v-if="backButtonLabel"
       compact
+      :back-url="backUrl"
       :button-label="backButtonLabel"
       class="my-1"
     />

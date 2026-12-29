@@ -1,0 +1,58 @@
+{
+  "GOOGLE_BUSINESS": {
+    "TITLE": "Google Business",
+    "DESCRIPTION": "Conecte o Perfil da Empresa no Google (antigo Google Meu Negócio) e escolha quais perfis esta conta usa.",
+    "BACK": "Voltar",
+    "LOADING": "Carregando…",
+    "LOAD_ERROR": "Não deu para carregar a conexão do Google Business.",
+    "RETRY": "Tentar de novo",
+    "REQUEST_ERROR": "Não deu certo. Tente de novo.",
+    "CARD": {
+      "DESCRIPTION": "Perfil da sua empresa no Google.",
+      "NOT_CONNECTED": "Não conectado.",
+      "CONNECTED": "Conectado, com {count} perfil. | Conectado, com {count} perfis.",
+      "NO_PROFILES": "Conectado. Falta escolher os perfis.",
+      "REFUSED": "O Google recusou o acesso. Conecte de novo.",
+      "CONNECT": "Conectar",
+      "MANAGE": "Gerenciar"
+    },
+    "RESULTS": {
+      "connected": "Google conectado. Confira abaixo os perfis desta conta.",
+      "denied": "A permissão não foi dada na página do Google. Nada mudou.",
+      "permission_missing": "Faltou marcar a caixa que deixa gerenciar os perfis da empresa. Conecte de novo e marque essa caixa na página do Google.",
+      "incomplete": "O Google não deu um acesso que dure. Conecte de novo.",
+      "failed": "O Google não concluiu o login. Tente de novo em alguns minutos.",
+      "not_allowed": "Só um administrador desta conta pode conectar o Google Business."
+    },
+    "LOGIN": {
+      "TITLE": "Conexão",
+      "DESCRIPTION": "Entre com a conta do Google que é dona ou administradora do perfil da empresa.",
+      "NOT_CONFIGURED": "Falta o app do Google desta instalação. Quem cuida do sistema preenche o ID e o segredo do cliente em Super Admin › Google.",
+      "PERMISSION_NOTE": "O Google mostra uma caixa para deixar o sistema ver e gerenciar os perfis da empresa. Deixe essa caixa marcada.",
+      "CONNECTED_BY": "Conectado por {name} em {date}.",
+      "CONNECTED_AT": "Conectado em {date}.",
+      "REFUSED": "O Google recusou o acesso: ele venceu ou foi retirado. Conecte de novo.",
+      "CONNECT": "Conectar com o Google",
+      "RECONNECT": "Conectar de novo",
+      "DISCONNECT": "Desconectar",
+      "DISCONNECT_TITLE": "Desconectar o Google Business?",
+      "DISCONNECT_DESCRIPTION": "Esta conta deixa de usar os perfis escolhidos, e outra conta pode usá-los. Nada muda no Google.",
+      "DISCONNECTED": "Google Business desconectado."
+    },
+    "PROFILES": {
+      "TITLE": "Perfis",
+      "DESCRIPTION": "Um perfil fica em uma conta só deste sistema.",
+      "EMPTY": "Nenhum perfil escolhido.",
+      "SEARCHING": "Buscando os perfis no Google…",
+      "CHOOSE": "Escolher perfis",
+      "NONE_FOUND": "Esta conta do Google não tem nenhum perfil de empresa. Conecte de novo com a conta que é dona ou administradora do perfil, ou peça acesso a quem cuida dele.",
+      "SEARCH_AGAIN": "Procurar de novo",
+      "TAKEN": "Já está em uso em outra conta deste sistema.",
+      "GONE": "A conta do Google conectada não vê mais este perfil. Ele sai quando você salvar.",
+      "NOT_VERIFIED": "O Google ainda não verificou este perfil.",
+      "SAVE": "Salvar perfis",
+      "SAVED": "Perfis salvos.",
+      "CANCEL": "Cancelar"
+    }
+  }
+}

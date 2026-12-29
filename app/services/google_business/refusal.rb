@@ -1,0 +1,40 @@
+# What an error answer of the Business Profile APIs means (GoogleBusiness::Error).
+# Google says it in the reason of the details, in the status and in the HTTP code.
+class GoogleBusiness::Refusal
+  # The names in the library of the Google Cloud console.
+  API_NAMES = {
+    GoogleBusiness::Client::ACCOUNTS_API => 'My Business Account Management API',
+    GoogleBusiness::Client::LOCATIONS_API => 'My Business Business Information API'
+  }.freeze
+  REASONS = { 'SERVICE_DISABLED' => :api_disabled, 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' => :permission_missing }.freeze
+  HTTP = { 401 => :token_refused, 403 => :access_denied, 429 => :limit }.freeze
+
+  def initialize(http_code, body, api:)
+    @http_code = http_code
+    @api = api
+    @problem = body['error'].is_a?(Hash) ? body['error'] : {}
+    @details = Array(@problem['details']).grep(Hash)
+  end
+
+  def error
+    GoogleBusiness::Error.new(reason, api: API_NAMES[@api])
+  end
+
+  private
+
+  def reason
+    known = REASONS.values_at(*@details.pluck('reason')).compact.first
+    return known if known
+    return over_limit if @http_code == 429 || @problem['status'] == 'RESOURCE_EXHAUSTED'
+
+    HTTP.fetch(@http_code, :unreachable)
+  end
+
+  # Until Google approves the project for these APIs, its limit is 0 requests per
+  # minute: every request goes over it. The documentation does not say that the
+  # answer has the limit, so the text of :limit also mentions the approval.
+  def over_limit
+    limits = @details.pluck('metadata').grep(Hash).filter_map { |metadata| metadata['quota_limit_value'] }
+    limits.any? { |limit| limit.to_s == '0' } ? :project_not_approved : :limit
+  end
+end
