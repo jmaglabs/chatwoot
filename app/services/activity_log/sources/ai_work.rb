@@ -37,8 +37,9 @@ class ActivityLog::Sources::AiWork < ActivityLog::Sources::Base
     end
   end
 
+  # The summary of a note (@IA in a conversation) is what the person wrote in it, so it stays there.
   def team_data(activity)
-    { agent_kind: activity.agent_kind, summary: activity.summary.presence, status: activity.status }
+    { agent_kind: activity.agent_kind, summary: activity.kind == 'note' ? nil : activity.summary.presence, status: activity.status }
   end
 
   def actions

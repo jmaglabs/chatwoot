@@ -47,6 +47,13 @@ RSpec.describe 'Activity log API', type: :request do
     expect(body['meta']).to include('next_cursor' => nil, 'authors' => nil)
   end
 
+  it 'ignores a filter that is not one' do
+    [{ type: ['sales'], who: { a: 1 } }, { cursor: ['1'], q: { a: 1 }, records: { a: 1 } }, { who: "user-#{'9' * 30}" }].each do |params|
+      log(**params)
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
   it 'refuses a period that is wrong or over a year' do
     [{ since: '2026-13-40' }, { since: '2026-02-02', until: '2026-02-01' }, { since: '2024-01-01', until: '2026-01-01' }].each do |params|
       expect(log(**params)).to eq('error' => 'invalid_period')

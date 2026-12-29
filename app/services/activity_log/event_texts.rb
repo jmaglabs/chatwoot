@@ -1,7 +1,8 @@
 # Who did what an activity line of a conversation tells ("Conversa foi reaberta por Ana"). The line keeps only its
-# text, so the author is read from it: a person of the account at the start or after "por", or one of the texts
-# the system writes by itself. Any other line (such as an imported one, of somebody who is not in the account) is
-# shown with no author.
+# text, so the author is read by comparing the whole line with the texts of the locale files: one signed by a
+# person (%{user_name}) or one the system writes by itself. The name has to be exactly the one of a single person of
+# the account. Any other line has no author, so "Só pessoas" and "Uma pessoa" leave it out: the ones of somebody
+# who left, of two people with the same name, imported or written in another language.
 class ActivityLog::EventTexts
   # Texts without a person, as in the locale files (a key with others below it takes them all).
   AUTOMATIC = %w[
@@ -13,6 +14,11 @@ class ActivityLog::EventTexts
     crm_ai_agents.activity contact_blacklist.notices whatsapp_marketing_preferences.stopped
     whatsapp_marketing_preferences.resumed whatsapp_voice_calls.permission.reply
   ].freeze
+  SIGNED = 'conversations.activity'.freeze
+  # Signed by an AI assistant or by nobody, although the text has a name.
+  UNSIGNED = %i[captain macro].freeze
+  AUTHOR = /%\{user_name\}/
+  CONTENT = "COALESCE(messages.content, '')".freeze
   PLACEHOLDER = /%\{\w+\}/
 
   def initialize(account)
@@ -21,10 +27,9 @@ class ActivityLog::EventTexts
 
   def actor(text)
     text = text.to_s
-    return ActivityLog::Actor.automation if text.include?(system_name) || automatic.any? { |pattern| matcher(pattern).match?(text) }
+    return ActivityLog::Actor.automation if automatic.any? { |pattern| matcher(pattern).match?(text) }
 
-    names.each { |name, user| return ActivityLog::Actor.person(user) if signed?(text, name) }
-    nil
+    names.find { |name, _user| author(name).match?(text) }&.last&.then { |user| ActivityLog::Actor.person(user) }
   end
 
   def filters
@@ -34,59 +39,80 @@ class ActivityLog::EventTexts
   private
 
   def people(scope, id)
-    return scope.where.not(automatic_sql) if id.nil?
+    signers = id ? names.select { |_name, user| user.id == id } : names
+    return scope.none if signers.empty?
 
-    own = names.filter_map { |name, user| name if user.id == id }
-    return scope.none if own.empty?
-
-    scope.where.not(automatic_sql).where(any_like(own.flat_map { |name| signatures(name) }))
+    # First what leaves almost nothing to compare with the texts without a person.
+    scope.where("#{CONTENT} ~* ?", "^#{signature(signers.map(&:first))}$").where.not(automatic_sql)
   end
 
-  # Longest name first: "Ana Paula" before "Ana".
+  # [name, person]; a name that is of two people does not tell who it was. Nobody in a language without the texts.
   def names
-    @names ||= @account.users.to_a.flat_map { |user| [user.name, user.display_name].compact_blank.uniq.map { |name| [name, user] } }
-                       .sort_by { |name, _user| -name.length }
+    return [] if signed_texts.empty?
+
+    @names ||= @account.users.where.not(name: [nil, '']).group_by { |user| user.name.downcase }.values.select(&:one?)
+                       .map { |(user)| [user.name, user] }
   end
 
-  def signed?(text, name)
-    quoted = Regexp.escape(name)
-    /\A#{quoted}(?!\p{Alnum})|\s#{Regexp.escape(by)}\s#{quoted}(?!\p{Alnum})/i.match?(text)
+  def author(name)
+    @authors ||= {}
+    @authors[name] ||= /\A#{signature([name])}\z/im
   end
 
-  def signatures(name)
-    name = escape(name)
-    ["#{name} %", "% #{by} #{name}", "% #{by} #{name} %", "% #{by} #{name}:%"]
+  # One expression for every signed text with one of the names, read the same by Ruby and by the database.
+  # Texts with the same beginning or the same end share the names, to keep it short.
+  def signature(names)
+    people = any_of(names.map { |name| Regexp.escape(name) })
+    any_of(signed.map { |before, after| "#{any_of(before)}#{people}#{any_of(after)}" })
   end
 
-  # "por", as the texts of the account say it.
-  def by
-    @by ||= text('conversations.activity.status.open')[/(\S+)\s%\{user_name\}/, 1] || 'por'
+  # [beginnings, ends]: what comes before and after the name in the signed texts.
+  def signed
+    @signed ||= signed_texts.map { |text| around_author(text) }.group_by { |before, after| before if after.present? }
+                            .values.map { |texts| texts.transpose.map(&:uniq) }
   end
 
-  def system_name
-    @system_name ||= text('automation.system_name')
+  def around_author(text)
+    text.split(AUTHOR, 2).map { |part| expression(part) }
   end
 
+  def signed_texts
+    @signed_texts ||= leaves(translation(SIGNED).try(:except, *UNSIGNED)).grep(AUTHOR)
+  end
+
+  def expression(text)
+    text.split(PLACEHOLDER, -1).map { |part| Regexp.escape(part) }.join('.*')
+  end
+
+  def any_of(expressions)
+    "(?:#{expressions.join('|')})"
+  end
+
+  # Parts of each text without a person, with anything between them.
   def automatic
-    @automatic ||= AUTOMATIC.flat_map { |key| leaves(translation(key)) }.compact_blank
+    @automatic ||= AUTOMATIC.flat_map { |key| leaves(translation(key)) }.compact_blank.map { |text| text.split(PLACEHOLDER, -1) } +
+                   signed_by_system + assigned_by_rule
+  end
+
+  def signed_by_system
+    name = text('automation.system_name')
+    name.blank? ? [] : [['', name, '']]
+  end
+
+  # The automatic distribution signs with the name of its rule.
+  def assigned_by_rule
+    text = text('conversations.activity.assignee.assigned').sub(AUTHOR) { text('auto_assignment.default_policy_name') }
+    text.blank? ? [] : [text.split(PLACEHOLDER, -1)]
   end
 
   def automatic_sql
-    @automatic_sql ||= any_like(automatic.map { |text| text.split(PLACEHOLDER, -1).map { |part| escape(part) }.join('%') } +
-                                ["%#{escape(system_name)}%"])
+    patterns = automatic.map { |parts| parts.map { |part| ActiveRecord::Base.sanitize_sql_like(part) }.join('%') }
+    Message.sanitize_sql(["#{CONTENT} ILIKE ANY (ARRAY[?])", patterns])
   end
 
-  def any_like(patterns)
-    Message.sanitize_sql(['COALESCE(messages.content, \'\') ILIKE ANY (ARRAY[?])', patterns])
-  end
-
-  def matcher(text)
+  def matcher(parts)
     @matchers ||= {}
-    @matchers[text] ||= /\A#{text.split(PLACEHOLDER, -1).map { |part| Regexp.escape(part) }.join('.*')}\z/im
-  end
-
-  def escape(text)
-    ActiveRecord::Base.sanitize_sql_like(text)
+    @matchers[parts] ||= /\A#{parts.map { |part| Regexp.escape(part) }.join('.*')}\z/im
   end
 
   def leaves(value)

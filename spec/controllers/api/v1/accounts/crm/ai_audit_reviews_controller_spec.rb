@@ -52,6 +52,19 @@ RSpec.describe 'CRM AI audit reviews API', type: :request do
     expect(list(score: 'rated', page: 99)).to include('payload' => [include('id' => low.id)], 'meta' => include('page' => 2, 'pages' => 2))
   end
 
+  it 'ignores a filter that is not one' do
+    rating = review(agent: agent)
+
+    [{ handled_by: 'human', handler_id: '9' * 30 }, { handler_id: { a: 1 } }, { channel: ['call'], page: { a: 1 } }, { page: '9' * 30 },
+     { handled_by: ['ai'], score: { a: 1 } }].each do |params|
+      expect(list(**params)['payload'].pluck('id')).to eq([rating.id])
+    end
+    expect(list(since: ['2026-12-01'])).to eq('error' => 'invalid_period')
+
+    get "#{path}/#{'9' * 30}", headers: admin.create_new_auth_token
+    expect(response).to have_http_status(:not_found)
+  end
+
   it 'shows one rating with its criteria and where the call opens' do
     criterion, other = CrmAiAuditCriterion.where(account_id: account.id).ordered.first(2)
     call = create(:twilio_voice_call, inbox: create(:channel_twilio_voice, account: account).inbox)

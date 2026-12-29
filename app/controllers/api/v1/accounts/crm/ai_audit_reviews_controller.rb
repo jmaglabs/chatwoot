@@ -7,6 +7,7 @@
 # shares them ("Cada atendente vê o próprio resumo").
 class Api::V1::Accounts::Crm::AiAuditReviewsController < Api::V1::Accounts::Crm::BaseController
   DATE_FORMAT = /\A\d{4}-\d{2}-\d{2}\z/
+  NUMBER = /\A\d{1,18}\z/
 
   requires_account_module :ai_agents
 
@@ -17,14 +18,14 @@ class Api::V1::Accounts::Crm::AiAuditReviewsController < Api::V1::Accounts::Crm:
     until_date = params[:until].present? ? parse_day(params[:until]) : today
     return render json: { error: 'invalid_period' }, status: :unprocessable_entity unless valid_period?(since, until_date)
 
-    page = reviews.page({ since: since, until_date: until_date, **choices }, params[:page])
+    page = reviews.page({ since: since, until_date: until_date, **choices }, number(:page))
     # The choices of "Quem atendeu". An attendant sees only their own ratings, so has none.
     page[:meta][:authors] = administrator? ? ActivityLog::Authors.of(Current.account) : nil
     render json: page
   end
 
   def show
-    review = reviews.find(params[:id].to_i)
+    review = reviews.find(number(:id))
     raise ActiveRecord::RecordNotFound if review.nil?
 
     render json: review
@@ -33,8 +34,13 @@ class Api::V1::Accounts::Crm::AiAuditReviewsController < Api::V1::Accounts::Crm:
   private
 
   def choices
-    { channel: params[:channel].to_s, handled_by: params[:handled_by].to_s, handler_id: params[:handler_id].to_i.nonzero?,
+    { channel: params[:channel].to_s, handled_by: params[:handled_by].to_s, handler_id: number(:handler_id),
       score: params[:score].to_s }
+  end
+
+  # An id or a page; nil when it is not one.
+  def number(key)
+    NUMBER.match?(params[key].to_s) ? params[key].to_s.to_i : nil
   end
 
   def reviews

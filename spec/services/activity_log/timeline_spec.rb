@@ -44,6 +44,17 @@ RSpec.describe ActivityLog::Timeline do
     expect(list.to_json).not_to include('segredo')
   end
 
+  it 'does not tell what was written in a note to the AI' do
+    { note: 'segredo da nota', schedule: 'Resumo do dia' }.each do |kind, summary|
+      CrmAiTeamActivity.create!(account: account, agent_kind: 'assistant', kind: kind, status: 'done', user: bia, summary: summary)
+    end
+
+    list = rows(type: 'ai_work')
+    expect(list.pluck(:kind)).to contain_exactly('ai_team_note', 'ai_team_schedule')
+    expect(list.filter_map { |row| row[:data][:summary] }).to eq(['Resumo do dia'])
+    expect(list.pluck(:data)).to all(include(asked_by: 'Bia'))
+  end
+
   it 'answers every type for every choice of who' do
     ['people', 'ai', 'automation', "user-#{ana.id}", "agent-#{ai_agent.id}"].product([nil, *described_class::TYPES.keys]).each do |who, type|
       expect { rows(who: who, type: type, query: 'ana') }.not_to raise_error
