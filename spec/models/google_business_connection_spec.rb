@@ -7,25 +7,72 @@ RSpec.describe GoogleBusinessConnection do
     expect(connection.as_json.to_s + connection.inspect).not_to include('fake-refresh-token')
   end
 
-  it 'ignores a late refusal of a token that is no longer in use' do
-    connection.connect!('fake-new-token', nil)
+  it 'ignores a late refusal of a token that is no longer in use, or of a login that is gone' do
+    connection.reconnect!('fake-new-token', nil, {})
 
     connection.refuse_token!('fake-refresh-token', 'x')
     expect(connection.reload.token_status).to eq('ok')
 
     connection.refuse_token!('fake-new-token', 'x')
     expect(connection.reload).to have_attributes(token_status: 'invalid', token_error: 'x')
+
+    described_class.find(connection.id).leave!
+    expect(connection.refuse_token!('fake-new-token', 'x')).to be_nil
   end
 
-  it 'keeps the last login when two administrators finish the first one at the same time' do
-    account = create(:account)
-    late = described_class.for(account)
-    described_class.connect!(account, 'fake-token-1', nil)
-    allow(described_class).to receive(:for).and_return(late)
+  describe '.connect!' do
+    let(:account) { connection.account }
+    let(:same) { connection.slice(:google_account_name, :google_account_title).symbolize_keys }
 
-    described_class.connect!(account, 'fake-token-2', nil)
+    it 'adds another Google account without touching the one that is there' do
+      before = connection.reload.attributes
 
-    expect(described_class.find_by!(account_id: account.id).refresh_token).to eq('fake-token-2')
+      other = described_class.connect!(account, 'fake-token-2', nil, { google_account_name: 'accounts/2', google_account_title: 'Outra' })
+
+      expect(connection.reload.attributes).to eq(before)
+      expect(other).to have_attributes(account_id: account.id, refresh_token: 'fake-token-2', google_account_name: 'accounts/2')
+    end
+
+    it 'renews the login of the same Google account, whose profiles go on being used' do
+      create(:google_business_profile, google_business_connection: connection)
+      connection.update!(token_status: 'invalid', token_error: 'x')
+
+      described_class.connect!(account, 'fake-token-2', nil, same)
+
+      expect(described_class.sole).to have_attributes(id: connection.id, refresh_token: 'fake-token-2', ready?: true, token_error: nil)
+    end
+
+    it 'does not mix the logins of two accounts, nor the ones Google did not name' do
+      described_class.connect!(create(:account), 'fake-token-2', nil, same)
+      described_class.connect!(account, 'fake-token-3', nil, {})
+      described_class.connect!(account, 'fake-token-4', nil, {})
+
+      expect(described_class.count).to eq(4)
+      expect(connection.reload.refresh_token).to eq('fake-refresh-token')
+    end
+  end
+
+  describe '#reconnect!' do
+    before { create(:google_business_profile, google_business_connection: connection) }
+
+    it 'refuses another Google account and changes nothing' do
+      expect(connection.reconnect!('fake-token-2', nil, { google_account_name: 'accounts/2' })).to be(false)
+      expect(connection.reload).to have_attributes(refresh_token: 'fake-refresh-token', ready?: true)
+    end
+
+    it 'waits for the profiles to be checked when nobody knows if it is the same Google account' do
+      connection.reconnect!('fake-token-2', nil, {})
+      expect(connection.reload).to have_attributes(refresh_token: 'fake-token-2', profiles_to_check?: true, ready?: false)
+    end
+  end
+
+  it 'leaves only when no profile uses it' do
+    profile = create(:google_business_profile, google_business_connection: connection)
+    expect(connection.leave!).to be(false)
+
+    profile.delete
+    expect(connection.leave!).to be(true)
+    expect(described_class.count).to eq(0)
   end
 
   it 'goes away with the account, together with its profiles' do

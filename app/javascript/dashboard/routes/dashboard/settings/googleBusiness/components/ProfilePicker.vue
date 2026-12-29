@@ -1,5 +1,6 @@
 <script setup>
-// The business profiles this account uses. The list comes live from Google.
+// The business profiles a Google login reaches, live from Google, to add to
+// the account. The ones that are there stay.
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -8,42 +9,38 @@ import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { useRequest } from '../useRequest';
+import Notice from './Notice.vue';
+import Section from './Section.vue';
 
 const props = defineProps({
-  settings: { type: Object, required: true },
+  connection: { type: Object, required: true },
 });
-const emit = defineEmits(['saved', 'failed']);
+const emit = defineEmits(['added', 'cancel', 'failed']);
 
 const { t } = useI18n();
 const { busy, error, request } = useRequest(() =>
   t('GOOGLE_BUSINESS.REQUEST_ERROR')
 );
 
-const choices = ref(null);
+const profiles = ref(null);
 const selected = ref([]);
 
-const profiles = computed(() => props.settings.profiles);
-const isRefused = computed(() => props.settings.token_status === 'invalid');
+const isLocked = profile => profile.connected || profile.taken;
+const free = computed(() =>
+  (profiles.value || []).filter(profile => !isLocked(profile))
+);
 
-// A chosen profile that the login no longer sees is shown: it leaves on save.
-const openChoices = async () => {
+const search = async () => {
   const worked = await request('load', async () => {
-    const { data } = await GoogleBusinessAPI.getProfiles();
-    const seen = data.profiles.map(profile => profile.location_name);
-    const gone = profiles.value
-      .filter(profile => !seen.includes(profile.location_name))
-      .map(profile => ({ ...profile, gone: true }));
-    choices.value = [...data.profiles, ...gone];
-    selected.value = data.profiles
-      .filter(profile => profile.chosen)
-      .map(profile => profile.location_name);
+    const { data } = await GoogleBusinessAPI.getAvailableProfiles(
+      props.connection.id
+    );
+    profiles.value = data.profiles;
+    // With only one there is nothing to choose.
+    selected.value =
+      free.value.length === 1 ? [free.value[0].location_name] : [];
   });
   if (!worked) emit('failed');
-};
-
-const closeChoices = () => {
-  choices.value = null;
-  error.value = '';
 };
 
 const toggle = (name, checked) => {
@@ -53,149 +50,86 @@ const toggle = (name, checked) => {
 };
 
 const save = async () => {
+  if (!selected.value.length) return;
+  const names = selected.value;
   const worked = await request('save', async () => {
-    const { data } = await GoogleBusinessAPI.saveProfiles(selected.value);
-    choices.value = null;
-    emit('saved', data);
-    useAlert(t('GOOGLE_BUSINESS.PROFILES.SAVED'));
+    const { data } = await GoogleBusinessAPI.addProfiles(
+      props.connection.id,
+      names
+    );
+    useAlert(
+      t('GOOGLE_BUSINESS.PROFILES.ADDED', { count: names.length }, names.length)
+    );
+    emit('added', data, names);
   });
   if (!worked) emit('failed');
 };
 
 const noteOf = profile => {
-  if (profile.gone) return t('GOOGLE_BUSINESS.PROFILES.GONE');
   if (profile.taken) return t('GOOGLE_BUSINESS.PROFILES.TAKEN');
+  if (profile.connected) return t('GOOGLE_BUSINESS.PROFILES.CONNECTED');
+  if (profile.known) return t('GOOGLE_BUSINESS.PROFILES.KNOWN');
   return profile.verified ? '' : t('GOOGLE_BUSINESS.PROFILES.NOT_VERIFIED');
 };
 
-const problemOf = profile =>
-  profile.lost
-    ? t('GOOGLE_BUSINESS.PROFILES.LOST')
-    : profile.reviews_error || '';
-
-// Right after connecting there is only one thing to do here.
-onMounted(() => {
-  if (!profiles.value.length && !isRefused.value) openChoices();
-});
+onMounted(search);
 </script>
 
 <template>
-  <section
-    class="flex flex-col min-w-0 gap-4 p-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak"
+  <Section
+    :title="t('GOOGLE_BUSINESS.PROFILES.TITLE')"
+    :description="t('GOOGLE_BUSINESS.PROFILES.DESCRIPTION')"
     data-testid="google-business-profiles"
   >
-    <div class="flex flex-col min-w-0 gap-1">
-      <h3 class="mb-0 break-words text-heading-2 text-n-slate-12">
-        {{ t('GOOGLE_BUSINESS.PROFILES.TITLE') }}
-      </h3>
-      <p class="mb-0 break-words text-body-main text-n-slate-11">
-        {{ t('GOOGLE_BUSINESS.PROFILES.DESCRIPTION') }}
-      </p>
-    </div>
-
     <p
-      v-if="settings.profiles_to_check && !isRefused"
-      role="status"
-      class="px-4 py-3 mb-0 break-words rounded-xl bg-n-amber-3 text-n-amber-12 text-body-main"
-      data-testid="google-business-to-check"
+      v-if="connection.google_account"
+      class="mb-0 break-words text-body-main text-n-slate-12"
+      data-testid="google-business-account"
     >
-      {{ t('GOOGLE_BUSINESS.PROFILES.TO_CHECK') }}
+      {{
+        t('GOOGLE_BUSINESS.PROFILES.ACCOUNT', {
+          name: connection.google_account,
+        })
+      }}
     </p>
-
-    <template v-if="!choices || isRefused">
-      <p
-        v-if="busy === 'load'"
-        class="flex items-center gap-2 mb-0 text-body-main text-n-slate-11"
-      >
-        <Spinner />
-        {{ t('GOOGLE_BUSINESS.PROFILES.SEARCHING') }}
-      </p>
-      <p
-        v-else-if="!profiles.length"
-        class="mb-0 break-words text-body-main text-n-slate-11"
-        data-testid="google-business-empty"
-      >
-        {{ t('GOOGLE_BUSINESS.PROFILES.EMPTY') }}
-      </p>
-      <ul v-if="profiles.length" class="flex flex-col gap-3 mb-0 list-none">
-        <li
-          v-for="profile in profiles"
-          :key="profile.location_name"
-          class="flex flex-col min-w-0 gap-1 p-3 rounded-lg bg-n-alpha-1"
-          data-testid="google-business-profile"
-        >
-          <span class="break-words text-heading-3 text-n-slate-12">
-            {{ profile.title }}
-          </span>
-          <span
-            v-if="profile.address"
-            class="break-words text-label-small text-n-slate-11"
-          >
-            {{ profile.address }}
-          </span>
-          <span
-            v-if="problemOf(profile)"
-            class="break-words text-label-small text-n-amber-11"
-            data-testid="google-business-profile-problem"
-          >
-            {{ problemOf(profile) }}
-          </span>
-        </li>
-      </ul>
-      <div v-if="!isRefused">
-        <NextButton
-          data-testid="google-business-choose"
-          :label="t('GOOGLE_BUSINESS.PROFILES.CHOOSE')"
-          slate
-          faded
-          :disabled="!!busy"
-          @click="openChoices"
-        />
-      </div>
-    </template>
-
-    <template v-else-if="!choices.length">
-      <p
-        v-if="!error"
-        class="px-4 py-3 mb-0 break-words rounded-xl bg-n-amber-3 text-n-amber-12 text-body-main"
-        data-testid="google-business-none-found"
-      >
-        {{ t('GOOGLE_BUSINESS.PROFILES.NONE_FOUND') }}
-      </p>
-      <div>
-        <NextButton
-          data-testid="google-business-search-again"
-          :label="t('GOOGLE_BUSINESS.PROFILES.SEARCH_AGAIN')"
-          slate
-          faded
-          :is-loading="busy === 'load'"
-          :disabled="!!busy"
-          @click="openChoices"
-        />
-      </div>
-    </template>
+    <p
+      v-if="busy === 'load'"
+      class="flex items-center gap-2 mb-0 text-body-main text-n-slate-11"
+    >
+      <Spinner />
+      {{ t('GOOGLE_BUSINESS.PROFILES.SEARCHING') }}
+    </p>
+    <Notice
+      v-else-if="profiles && !profiles.length"
+      data-testid="google-business-none-found"
+    >
+      {{ t('GOOGLE_BUSINESS.PROFILES.NONE_FOUND') }}
+    </Notice>
+    <Notice
+      v-else-if="profiles && !free.length"
+      data-testid="google-business-none-free"
+    >
+      {{ t('GOOGLE_BUSINESS.PROFILES.NONE_FREE') }}
+    </Notice>
 
     <form
-      v-else
       class="flex flex-col gap-3"
       data-testid="google-business-form"
       @submit.prevent="save"
     >
       <label
-        v-for="profile in choices"
+        v-for="profile in profiles || []"
         :key="profile.location_name"
         class="flex items-start gap-3 p-3 rounded-lg bg-n-alpha-1"
-        :class="
-          profile.taken || profile.gone
-            ? 'cursor-not-allowed'
-            : 'cursor-pointer'
-        "
+        :class="isLocked(profile) ? 'cursor-not-allowed' : 'cursor-pointer'"
         data-testid="google-business-option"
       >
         <Checkbox
           class="flex-shrink-0 mt-0.5"
-          :model-value="selected.includes(profile.location_name)"
-          :disabled="!!busy || profile.taken || profile.gone"
+          :model-value="
+            profile.connected || selected.includes(profile.location_name)
+          "
+          :disabled="!!busy || isLocked(profile)"
           @update:model-value="value => toggle(profile.location_name, value)"
         />
         <span class="flex flex-col min-w-0 gap-1">
@@ -210,7 +144,8 @@ onMounted(() => {
           </span>
           <span
             v-if="noteOf(profile)"
-            class="break-words text-label-small text-n-amber-11"
+            class="break-words text-label-small"
+            :class="profile.connected ? 'text-n-slate-11' : 'text-n-amber-12'"
           >
             {{ noteOf(profile) }}
           </span>
@@ -218,11 +153,21 @@ onMounted(() => {
       </label>
       <div class="flex flex-wrap gap-2">
         <NextButton
+          v-if="free.length"
           type="submit"
           data-testid="google-business-save"
           :label="t('GOOGLE_BUSINESS.PROFILES.SAVE')"
           :is-loading="busy === 'save'"
-          :disabled="!!busy"
+          :disabled="!!busy || !selected.length"
+        />
+        <NextButton
+          v-else-if="busy !== 'load'"
+          type="button"
+          data-testid="google-business-search-again"
+          :label="t('GOOGLE_BUSINESS.PROFILES.SEARCH_AGAIN')"
+          slate
+          faded
+          @click="search"
         />
         <NextButton
           type="button"
@@ -230,19 +175,17 @@ onMounted(() => {
           :label="t('GOOGLE_BUSINESS.PROFILES.CANCEL')"
           slate
           ghost
-          :disabled="!!busy"
-          @click="closeChoices"
+          :disabled="busy === 'save'"
+          @click="emit('cancel')"
         />
       </div>
     </form>
-
-    <p
-      v-if="error && !isRefused"
-      role="alert"
-      class="px-4 py-3 mb-0 break-words rounded-xl bg-n-ruby-3 text-n-ruby-12 text-body-main"
+    <Notice
+      v-if="error"
+      tone="ruby"
       data-testid="google-business-profiles-error"
     >
       {{ error }}
-    </p>
-  </section>
+    </Notice>
+  </Section>
 </template>

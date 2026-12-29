@@ -1,61 +1,25 @@
-# Google Business profiles of the account. Administrators only.
+# One Google Business profile of the account, which is one connection. Administrators only.
 #
-# GET   .../google_business_connection/profiles -> asks Google which ones the login reaches
-# PATCH .../google_business_connection/profiles { location_names: ['locations/1', ...] }
-#       -> the ones to use (an empty list leaves all of them)
+# PATCH  .../google_business_profiles/:id { ai_mode:, ai_instructions: }
+# DELETE .../google_business_profiles/:id -> removes only this one, and its login when it was the last
 class Api::V1::Accounts::GoogleBusinessProfilesController < Api::V1::Accounts::BaseController
-  before_action :fetch_connection
+  include GoogleBusinessConnectionsConcern
 
-  rescue_from GoogleBusiness::Error, with: :render_error
-
-  def show
-    render json: { profiles: selection.available }
-  end
+  before_action :fetch_profile
 
   def update
-    return render_message(I18n.t('google_business.errors.profiles_required')) if location_names.nil?
+    @profile.update!(params.permit(:ai_mode, :ai_instructions))
+    render_google_business
+  end
 
-    selection.save(location_names)
-    GoogleBusiness::SyncReviewsJob.perform_later(@connection.id)
-    GoogleBusinessReview.broadcast(Current.account)
-    render 'api/v1/accounts/google_business_connections/show'
+  def destroy
+    @profile.leave!
+    render_google_business
   end
 
   private
 
-  def fetch_connection
-    @connection = GoogleBusinessConnection.for(Current.account)
-    authorize @connection, :update?
-    raise GoogleBusiness::Error, :token_required unless @connection.token_configured?
-
-    # Not @token: Devise keeps the login of the request there.
-    @google_token = @connection.refresh_token
-  end
-
-  # nil unless it is a list with only names. From the body as it came: Rails takes
-  # the nulls out of params, and [null] would turn into the empty list, which
-  # leaves every profile.
-  def location_names
-    @location_names ||= sent_names.then { |names| names if names.is_a?(Array) && names.all? { |name| name.is_a?(String) && name.present? } }
-  end
-
-  def sent_names
-    body = JSON.parse(request.raw_post)
-    body['location_names'] if body.is_a?(Hash)
-  rescue JSON::ParserError
-    nil
-  end
-
-  def selection
-    @selection ||= GoogleBusiness::ProfileSelection.new(@connection)
-  end
-
-  def render_error(error)
-    @connection.refuse_token!(@google_token, error.message) if error.login?
-    render_message(error.message)
-  end
-
-  def render_message(message)
-    render json: { message: message }, status: :unprocessable_entity
+  def fetch_profile
+    @profile = google_business_profiles.find(params[:id])
   end
 end

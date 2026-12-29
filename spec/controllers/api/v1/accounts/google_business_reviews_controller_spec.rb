@@ -69,17 +69,22 @@ RSpec.describe 'Google Business reviews', :google_ads, :google_business, type: :
     expect(ids).to be_empty
   end
 
-  it 'reads everything again only for an administrator with a connected login' do
+  it 'reads everything again, of every login that works, only for an administrator' do
     call(:post, "#{url}/sync")
     expect(response).to have_http_status(:unauthorized)
 
     call(:post, "#{url}/sync", user: admin)
     expect(response).to have_http_status(:unprocessable_entity)
 
-    connection
+    fallen = create(:google_business_connection, :connected, account: account, token_status: 'invalid', token_error: 'Conecte de novo')
+    call(:post, "#{url}/sync", user: admin)
+    expect(response.parsed_body['message']).to eq('Conecte de novo')
+
+    working = [connection, create(:google_business_connection, :connected, account: account)]
     call(:post, "#{url}/sync", user: admin)
     expect(response).to have_http_status(:accepted)
-    expect(GoogleBusiness::SyncReviewsJob).to have_been_enqueued.with(connection.id, full: true)
+    working.each { |login| expect(GoogleBusiness::SyncReviewsJob).to have_been_enqueued.with(login.id, full: true) }
+    expect(GoogleBusiness::SyncReviewsJob).not_to have_been_enqueued.with(fallen.id, full: true)
   end
 
   describe 'the answer' do
