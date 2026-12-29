@@ -1397,16 +1397,6 @@ const toggleSection = name => {
           />
         </SidebarSection>
       </ul>
-      <button
-        v-if="!isEffectivelyCollapsed"
-        type="button"
-        data-organize-menu
-        class="flex items-center self-start w-full min-w-0 gap-2 px-1.5 text-xs rounded-md min-h-7 text-n-slate-10 hover:text-n-slate-12 hover:bg-n-alpha-1"
-        @click="openOrganizer"
-      >
-        <span class="flex-shrink-0 i-lucide-sliders-horizontal size-3.5" />
-        <span class="truncate">{{ t('NAV_HUB.ORGANIZE.OPEN') }}</span>
-      </button>
     </nav>
     <section
       class="flex relative flex-col flex-shrink-0 gap-1 justify-between items-center"
@@ -1441,6 +1431,7 @@ const toggleSection = name => {
         <SidebarProfileMenu
           :is-collapsed="isEffectivelyCollapsed"
           @open-key-shortcut-modal="emit('openKeyShortcutModal')"
+          @organize-menu="openOrganizer"
         />
       </div>
     </section>

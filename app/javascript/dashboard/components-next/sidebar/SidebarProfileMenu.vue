@@ -20,7 +20,7 @@ defineProps({
   isCollapsed: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['close', 'openKeyShortcutModal']);
+const emit = defineEmits(['close', 'openKeyShortcutModal', 'organizeMenu']);
 
 defineOptions({
   inheritAttrs: false,
@@ -83,6 +83,13 @@ const menuItems = computed(() => {
       label: t('SIDEBAR_ITEMS.APPEARANCE'),
       icon: 'i-lucide-palette',
       click: () => commandBar.open({ page: 'appearance_settings' }),
+    },
+    {
+      show: true,
+      showOnCustomBrandedInstance: true,
+      label: t('NAV_HUB.ORGANIZE.OPEN'),
+      icon: 'i-lucide-sliders-horizontal',
+      click: () => emit('organizeMenu'),
     },
     {
       show: true,
