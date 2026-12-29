@@ -180,7 +180,7 @@
         "COST": "Estimated cost: {cost}. It stops if it reaches {cap}.",
         "OVER_BUDGET": "It is more than what is left of the monthly limit of the AI ({amount}). It stops when the limit ends.",
         "ALREADY": "The AI is already preparing answers. Wait for it to end, or stop it.",
-        "CONFIRM": "Prepare answers",
+        "CONFIRM": "Prepare",
         "RUNNING": "The AI is preparing the answers: {processed} of {total}",
         "DONE": "No answer prepared, of {total} reviews. | {count} answer prepared, of {total}. It waits for approval. | {count} answers prepared, of {total}. They wait for approval.",
         "SPENT": "Cost: {cost}",
@@ -217,7 +217,7 @@
       "CONFIRM": {
         "TITLE": "Let the AI answer alone?",
         "DESCRIPTION": "The AI will publish answers on Google for the good reviews of {name}, without a person reading them first. Confirm only if the n8n flow of this profile is already off.",
-        "ACTION": "It is off, turn on"
+        "ACTION": "Turn it on"
       },
       "PROBLEM": {
         "TEXT": "The AI is not writing answers. Reason: {reason}. {fix}",

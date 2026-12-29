@@ -180,7 +180,7 @@
         "COST": "Custo estimado: {cost}. Para se chegar a {cap}.",
         "OVER_BUDGET": "Passa do que resta do limite mensal da IA ({amount}). Para quando o limite acabar.",
         "ALREADY": "A IA já está preparando respostas. Espere terminar ou pare.",
-        "CONFIRM": "Preparar respostas",
+        "CONFIRM": "Preparar",
         "RUNNING": "A IA está preparando as respostas: {processed} de {total}",
         "DONE": "Nenhuma resposta preparada, de {total} avaliações. | {count} resposta preparada, de {total}. Ela espera aprovação. | {count} respostas preparadas, de {total}. Elas esperam aprovação.",
         "SPENT": "Custo: {cost}",
@@ -217,7 +217,7 @@
       "CONFIRM": {
         "TITLE": "Deixar a IA responder sozinha?",
         "DESCRIPTION": "A IA vai publicar no Google respostas às avaliações positivas de {name}, sem uma pessoa ler antes. Só confirme se o fluxo do n8n deste perfil já estiver desligado.",
-        "ACTION": "Já desliguei, pode ligar"
+        "ACTION": "Pode ligar"
       },
       "PROBLEM": {
         "TEXT": "A IA não está preparando respostas. Motivo: {reason}. {fix}",
