@@ -91,7 +91,10 @@ COPY . /app
 RUN mkdir -p /app/log
 
 # generate production assets if production environment
+# The dashboard outgrew 4 GB while Vite renders the chunks. Set here, and not in the
+# NODE_OPTIONS above, so the cached gems are not compiled again.
 RUN if [ "$RAILS_ENV" = "production" ]; then \
+  NODE_OPTIONS="$NODE_OPTIONS --max-old-space-size=8192" \
   SECRET_KEY_BASE=precompile_placeholder RAILS_LOG_TO_STDOUT=enabled bundle exec rake assets:precompile \
   && rm -rf spec tests node_modules tmp/cache; \
   fi
