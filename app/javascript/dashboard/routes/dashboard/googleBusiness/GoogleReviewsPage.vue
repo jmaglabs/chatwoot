@@ -76,6 +76,7 @@ const {
   loadMore,
   replace,
   drop,
+  setWriting,
 } = useGoogleReviews(filters);
 
 watch(
@@ -267,7 +268,7 @@ const deleteReply = async () => {
         <div
           v-if="negativeAwaiting && !isShowingNegative"
           role="status"
-          class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-n-ruby-3 text-n-ruby-11"
+          class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-n-ruby-3 text-n-ruby-12"
           data-testid="google-reviews-negative"
         >
           <span class="min-w-0 text-sm break-words">
@@ -282,7 +283,7 @@ const deleteReply = async () => {
           <Button
             :label="t('GOOGLE_BUSINESS.REVIEWS.NEGATIVE_ACTION')"
             size="sm"
-            color="ruby"
+            color="slate"
             variant="faded"
             type="button"
             data-testid="google-reviews-show-negative"
@@ -293,7 +294,7 @@ const deleteReply = async () => {
           v-for="profile in failedProfiles"
           :key="profile.id"
           role="alert"
-          class="px-4 py-3 mb-0 text-sm break-words rounded-xl bg-n-amber-3 text-n-amber-11"
+          class="px-4 py-3 mb-0 text-sm break-words rounded-xl bg-n-amber-3 text-n-amber-12"
           data-testid="google-reviews-profile-error"
         >
           <span class="font-medium">{{ profile.title }}</span>
@@ -363,6 +364,7 @@ const deleteReply = async () => {
             @sent="replace"
             @changed="change => onChanged(change, review.id)"
             @remove="askToDelete"
+            @writing="isWriting => setWriting(review.id, isWriting)"
           />
           <div v-if="nextPage" class="flex justify-center">
             <Button

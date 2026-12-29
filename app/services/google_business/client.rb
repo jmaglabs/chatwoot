@@ -36,15 +36,16 @@ class GoogleBusiness::Client
   end
 
   # Yields each page of the reviews of a profile ('accounts/1/locations/2'), the
-  # last changed first, with the average and the total of Google. The block
-  # returns false to stop.
+  # last changed first, with the average and the total of Google, and the time just
+  # before asking for it. The block returns false to stop.
   def each_review_page(profile_path)
     page_token = nil
     loop do
+      asked_at = Time.current
       page = request(:get, REVIEWS_API, "#{profile_path}/reviews",
                      query: { pageSize: REVIEWS_PAGE, orderBy: 'updateTime desc', pageToken: page_token }.compact)
       page_token = page['nextPageToken'].presence
-      return if yield(page) == false || page_token.nil?
+      return if yield(page, asked_at) == false || page_token.nil?
     end
   end
 

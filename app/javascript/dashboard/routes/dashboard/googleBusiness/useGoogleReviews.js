@@ -1,5 +1,6 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import GoogleBusinessReviewsAPI from 'dashboard/api/googleBusinessReviews';
 
@@ -15,6 +16,22 @@ export function useGoogleReviews(filters) {
   const nextPage = ref(null);
   const isLoading = ref(true);
   const error = ref('');
+  // The reviews somebody is answering: they stay on the screen, with the text
+  // being written, even when they no longer match the filters.
+  const writing = new Set();
+  const setWriting = (id, isWriting) =>
+    isWriting ? writing.add(id) : writing.delete(id);
+
+  const withWriting = found => {
+    const list = [...found];
+    reviews.value
+      .filter(({ id }) => writing.has(id) && !found.some(r => r.id === id))
+      .forEach(review => {
+        const place = list.findIndex(r => r.updated_at < review.updated_at);
+        list.splice(place < 0 ? list.length : place, 0, review);
+      });
+    return list;
+  };
 
   const readPages = signal => {
     const found = new Map();
@@ -33,23 +50,28 @@ export function useGoogleReviews(filters) {
     return readPage(1);
   };
 
+  // Whether it worked. What is on the screen stays when it did not.
   const refresh = async () => {
     try {
       const result = await reading.run(readPages);
-      if (!result) return;
-      reviews.value = result.reviews;
+      if (!result) return true;
+      reviews.value = withWriting(result.reviews);
       profiles.value = result.profiles;
       nextPage.value = result.next;
       error.value = '';
       isLoading.value = false;
+      return true;
     } catch {
-      error.value = t('GOOGLE_BUSINESS.REVIEWS.LOAD_ERROR');
+      if (isLoading.value)
+        error.value = t('GOOGLE_BUSINESS.REVIEWS.LOAD_ERROR');
       isLoading.value = false;
+      return false;
     }
   };
 
   const load = () => {
     reviews.value = [];
+    writing.clear();
     openPages.value = 1;
     nextPage.value = null;
     error.value = '';
@@ -57,17 +79,23 @@ export function useGoogleReviews(filters) {
     return refresh();
   };
 
-  const loadMore = () => {
-    openPages.value += 1;
-    return refresh();
+  const loadMore = async () => {
+    const before = openPages.value;
+    openPages.value = nextPage.value;
+    if (await refresh()) return;
+    openPages.value = before;
+    useAlert(t('GOOGLE_BUSINESS.REVIEWS.LOAD_ERROR'));
   };
 
   const replace = review => {
     reviews.value = reviews.value.map(item =>
       item.id === review.id ? review : item
     );
+    // A list asked for before this would bring the old one back.
+    if (reading.isPending.value) refresh();
   };
   const drop = id => {
+    writing.delete(id);
     reviews.value = reviews.value.filter(item => item.id !== id);
   };
 
@@ -83,5 +111,6 @@ export function useGoogleReviews(filters) {
     loadMore,
     replace,
     drop,
+    setWriting,
   };
 }

@@ -7,6 +7,8 @@
 # POST .../google_business_reviews/sync    -> reads everything again. Administrators only
 class Api::V1::Accounts::GoogleBusinessReviewsController < Api::V1::Accounts::BaseController
   PER_PAGE = 25
+  # The database refuses a page number without end.
+  MAX_PAGE = 10_000
   STATUSES = { 'awaiting' => :awaiting_reply, 'replied' => :replied, 'rejected' => :rejected }.freeze
 
   before_action -> { require_permission!('attendance_view') }, only: [:index, :summary]
@@ -14,7 +16,7 @@ class Api::V1::Accounts::GoogleBusinessReviewsController < Api::V1::Accounts::Ba
 
   def index
     page = filtered.includes(*GoogleBusinessReviewPresenter::INCLUDES).order(review_updated_at: :desc, id: :desc)
-                   .page(params[:page]).per(PER_PAGE).without_count
+                   .page(params[:page].to_s.to_i.clamp(1, MAX_PAGE)).per(PER_PAGE).without_count
     render json: {
       payload: page.map { |review| GoogleBusinessReviewPresenter.new(review).payload },
       meta: { next_page: page.next_page, profiles: profiles.order(:title).map { |profile| GoogleBusinessReviewPresenter.profile(profile) } }

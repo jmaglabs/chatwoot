@@ -41,7 +41,8 @@ class GoogleBusiness::ReviewReply
   end
 
   def validated(text)
-    text = text.to_s.strip
+    # The database takes no null character: it would fail after sending.
+    text = text.to_s.delete("\u0000").strip
     refuse(:reply_blank) if text.blank?
     refuse(:reply_too_long) if text.bytesize > MAX_BYTES
     text
@@ -66,7 +67,7 @@ class GoogleBusiness::ReviewReply
   end
 
   def read_again
-    recorder = GoogleBusiness::ReviewRecorder.new(@profile)
+    recorder = GoogleBusiness::ReviewRecorder.new(@profile, read_at: Time.current)
     data = client.review(@review.google_path)
     refuse(:unreachable) if data['createTime'].blank?
 

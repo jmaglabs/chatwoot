@@ -266,6 +266,21 @@ describe('Google reviews page', () => {
 
       expect(all('review')).toHaveLength(2);
     });
+
+    it('stays when the next page does not come', async () => {
+      GoogleBusinessReviewsAPI.get.mockResolvedValueOnce(
+        answer([review(7)], { next: 2 })
+      );
+      await mountPage();
+      GoogleBusinessReviewsAPI.get.mockRejectedValueOnce(new Error('offline'));
+      await press('reviews-more');
+
+      expect(all('review')).toHaveLength(1);
+      expect(find('reviews-more').exists()).toBe(true);
+      expect(alert).toHaveBeenCalledWith(
+        'Não deu para carregar as avaliações.'
+      );
+    });
   });
 
   describe('the filters', () => {
@@ -385,6 +400,76 @@ describe('Google reviews page', () => {
       });
     });
 
+    describe('while it is being written', () => {
+      const serverChanges = async () => {
+        vi.useFakeTimers();
+        emitter.emit(BUS_EVENTS.GOOGLE_BUSINESS_REVIEWS_UPDATED, {});
+        await vi.advanceTimersByTimeAsync(1100);
+        vi.useRealTimers();
+        await flushPromises();
+      };
+      const startWriting = async () => {
+        await mountPage({ query: { status: 'awaiting' } });
+        await all('review-open-reply')[0].trigger('click');
+        await wrapper.find('textarea').setValue('Meu rascunho');
+      };
+
+      it('survives a reading that fails', async () => {
+        await startWriting();
+        GoogleBusinessReviewsAPI.get.mockRejectedValue(new Error('offline'));
+        await serverChanges();
+
+        expect(wrapper.find('textarea').element.value).toBe('Meu rascunho');
+      });
+
+      it('survives the reply of somebody else, until the form closes', async () => {
+        const older = review(6, { updated_at: 1765000000 });
+        GoogleBusinessReviewsAPI.get.mockResolvedValue(
+          answer([review(7), older])
+        );
+        await startWriting();
+        GoogleBusinessReviewsAPI.get.mockResolvedValue(answer([older]));
+        await serverChanges();
+
+        expect(all('review')).toHaveLength(2);
+        expect(all('review')[0].find('textarea').element.value).toBe(
+          'Meu rascunho'
+        );
+
+        await press('review-cancel');
+        await serverChanges();
+        expect(all('review')).toHaveLength(1);
+      });
+    });
+
+    it('is not undone by a list asked for before it was sent', async () => {
+      await mountPage();
+      // Like the browser: it only ends when the page gives up on it.
+      let isPending = true;
+      GoogleBusinessReviewsAPI.get.mockImplementationOnce(
+        ({ signal }) =>
+          new Promise((_, reject) => {
+            signal.addEventListener('abort', () => {
+              isPending = false;
+              reject(new DOMException('', 'AbortError'));
+            });
+          })
+      );
+      vi.useFakeTimers();
+      emitter.emit(BUS_EVENTS.GOOGLE_BUSINESS_REVIEWS_UPDATED, {});
+      await vi.advanceTimersByTimeAsync(1100);
+      vi.useRealTimers();
+
+      GoogleBusinessReviewsAPI.get.mockResolvedValue(answer([answered(7)]));
+      GoogleBusinessReviewsAPI.reply.mockResolvedValue({ data: answered(7) });
+      await press('review-open-reply');
+      await write('Obrigado!');
+
+      expect(isPending).toBe(false);
+      expect(GoogleBusinessReviewsAPI.get).toHaveBeenCalledTimes(3);
+      expect(find('review-reply').exists()).toBe(true);
+    });
+
     it('takes out of the list a review that left Google', async () => {
       GoogleBusinessReviewsAPI.reply.mockRejectedValue(
         refusal({ message: 'Não existe mais.', review: null })
@@ -441,6 +526,31 @@ describe('Google reviews page', () => {
         version: 'v7',
       });
       expect(find('review-reply').text()).toContain('Voltem sempre!');
+    });
+
+    it('shows the one written on Google meanwhile before it takes another', async () => {
+      GoogleBusinessReviewsAPI.editReply.mockRejectedValueOnce(
+        refusal({
+          message: 'Esta avaliação mudou no Google.',
+          code: 'review_changed',
+          review: answered(
+            7,
+            { text: 'Escrita pelo dono', user_name: null },
+            { version: 'v8' }
+          ),
+        })
+      );
+      await mountPage();
+      await press('review-open-edit');
+      expect(find('review-reply').exists()).toBe(false);
+      await write('Voltem sempre!');
+
+      expect(find('review-form-error').text()).toBe(
+        'Esta avaliação mudou no Google.'
+      );
+      expect(find('review-reply').text()).toContain('Escrita pelo dono');
+      expect(wrapper.find('textarea').element.value).toBe('Voltem sempre!');
+      expect(GoogleBusinessReviewsAPI.editReply).toHaveBeenCalledTimes(1);
     });
 
     it('is deleted only after the confirmation', async () => {

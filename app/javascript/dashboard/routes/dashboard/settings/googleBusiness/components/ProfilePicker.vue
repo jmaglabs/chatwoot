@@ -96,7 +96,7 @@ onMounted(() => {
     <p
       v-if="settings.profiles_to_check && !isRefused"
       role="status"
-      class="px-4 py-3 mb-0 break-words rounded-xl bg-n-amber-3 text-n-amber-11 text-body-main"
+      class="px-4 py-3 mb-0 break-words rounded-xl bg-n-amber-3 text-n-amber-12 text-body-main"
       data-testid="google-business-to-check"
     >
       {{ t('GOOGLE_BUSINESS.PROFILES.TO_CHECK') }}
@@ -157,7 +157,7 @@ onMounted(() => {
     <template v-else-if="!choices.length">
       <p
         v-if="!error"
-        class="px-4 py-3 mb-0 break-words rounded-xl bg-n-amber-3 text-n-amber-11 text-body-main"
+        class="px-4 py-3 mb-0 break-words rounded-xl bg-n-amber-3 text-n-amber-12 text-body-main"
         data-testid="google-business-none-found"
       >
         {{ t('GOOGLE_BUSINESS.PROFILES.NONE_FOUND') }}

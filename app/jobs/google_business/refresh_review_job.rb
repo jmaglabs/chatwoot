@@ -7,7 +7,7 @@ class GoogleBusiness::RefreshReviewJob < ApplicationJob
     connection = review&.google_business_profile&.google_business_connection
     return unless connection&.ready?
 
-    recorder = GoogleBusiness::ReviewRecorder.new(review.google_business_profile)
+    recorder = GoogleBusiness::ReviewRecorder.new(review.google_business_profile, read_at: Time.current)
     data = GoogleBusiness::Client.new(connection.refresh_token).review(review.google_path)
     recorder.record([data.merge('reviewId' => review.external_id)])
     GoogleBusinessReview.broadcast(review.account)

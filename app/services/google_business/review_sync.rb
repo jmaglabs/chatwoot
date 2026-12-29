@@ -69,8 +69,8 @@ class GoogleBusiness::ReviewSync
   def read(profile, full:, announce:)
     started_at = Time.current
     totals = {}
-    @client.each_review_page(profile.google_path) do |page|
-      recorder = record(profile, page)
+    @client.each_review_page(profile.google_path) do |page, asked_at|
+      recorder = record(profile, page, asked_at)
       totals = { average_rating: page['averageRating'], total_review_count: page['totalReviewCount'] || 0 }
       @negatives.concat(recorder.new_negatives.select { |review| review.review_updated_at > NEWS_WITHIN.ago }) if announce
       full || recorder.changes.positive?
@@ -79,8 +79,8 @@ class GoogleBusiness::ReviewSync
     finish_full(profile, started_at) if full
   end
 
-  def record(profile, page)
-    GoogleBusiness::ReviewRecorder.new(profile, read_at: Time.current).tap do |recorder|
+  def record(profile, page, asked_at)
+    GoogleBusiness::ReviewRecorder.new(profile, read_at: asked_at).tap do |recorder|
       recorder.record(Array(page['reviews']))
       @changes += recorder.changes
     end

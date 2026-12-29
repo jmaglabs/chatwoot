@@ -80,6 +80,74 @@ RSpec.describe GoogleBusiness::ReviewSync, :google_ads, :google_business do
     expect(review.reload.reply_text).to eq('Obrigado!')
   end
 
+  describe 'a page that Google was preparing' do
+    let!(:review) { create(:google_business_review, google_business_profile: profile, external_id: 'a', comment: 'Texto a', rating: 5) }
+    let(:review_url) { "#{reviews_url}/a" }
+    let(:sent) { stub_request(:put, "#{review_url}/reply").to_return(body: '{}') }
+
+    def answer_from_here
+      person = create(:user, account: connection.account)
+      GoogleBusiness::ReviewReply.new(GoogleBusinessReview.find(review.id), user: person, version: review.version).publish('Daqui')
+    end
+
+    # The old page arrives in the middle of what the block does.
+    def old_page_arrives_after
+      page = { reviews: [google_review('a')], totalReviewCount: 1 }.to_json
+      stub_request(:get, reviews_url).with(query: hash_including({})).to_return do
+        yield
+        { body: page }
+      end
+      sync
+    end
+
+    before { sent }
+
+    it 'does not hide the answer of the owner from the check before sending' do
+      stub_request(:get, review_url).to_return(body: google_review('a', reply: { comment: 'Do dono' }).to_json)
+      # Read again before the page is saved, compared after it.
+      old_page_arrives_after do
+        GoogleBusiness::RefreshReviewJob.perform_now(review.id)
+      end
+
+      expect(review.reload.reply_text).to eq('Do dono')
+      expect { answer_from_here }.to raise_error(GoogleBusiness::Error, I18n.t('google_business.errors.already_replied'))
+      expect(sent).not_to have_been_requested
+    end
+
+    it 'is saved during the check, and the owner still wins' do
+      page = { reviews: [google_review('a')], totalReviewCount: 1 }.to_json
+      refusal = nil
+      stub_request(:get, review_url).to_return do
+        # The page asked for before this check is saved while Google answers it.
+        Fiber.yield
+        { body: google_review('a', reply: { comment: 'Do dono' }).to_json }
+      end
+      answering = Fiber.new do
+        answer_from_here
+      rescue GoogleBusiness::Error => e
+        refusal = e.reason
+      end
+      stub_request(:get, reviews_url).with(query: hash_including({})).to_return do
+        answering.resume
+        { body: page }
+      end
+      sync
+      answering.resume
+
+      expect(refusal).to eq(:review_changed)
+      expect(sent).not_to have_been_requested
+      expect(review.reload.reply_text).to eq('Do dono')
+    end
+
+    it 'does not take away the answer sent from here' do
+      stub_request(:get, review_url).to_return(body: google_review('a').to_json)
+      old_page_arrives_after { answer_from_here }
+
+      expect(sent).to have_been_requested.once
+      expect(review.reload).to have_attributes(reply_text: 'Daqui', replied_by: be_present, awaiting_reply?: false)
+    end
+  end
+
   it 'forgets who answered when the answer changes on Google' do
     person = create(:user, account: connection.account)
     review = create(:google_business_review, :replied, google_business_profile: profile, external_id: 'a', replied_by: person)

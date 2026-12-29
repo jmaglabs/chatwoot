@@ -42,6 +42,15 @@ RSpec.describe 'Google Business reviews', :google_ads, :google_business, type: :
     end
   end
 
+  it 'takes any page number' do
+    saved = review
+    { '9' * 30 => [], '-1' => [saved.id], 'x' => [saved.id] }.each do |page, expected|
+      call(:get, page: page)
+      expect(response).to have_http_status(:ok)
+      expect(ids).to eq(expected)
+    end
+  end
+
   it 'counts for the menu, without the profiles that the login lost' do
     call(:get, "#{url}/summary")
     expect(response.parsed_body).to eq('available' => false, 'awaiting' => 0, 'negative_awaiting' => 0)
@@ -115,6 +124,15 @@ RSpec.describe 'Google Business reviews', :google_ads, :google_business, type: :
       stub_request(:get, review_url).to_return(status: 404, body: '{}')
       call(:post, reply_url, text: 'Obrigado', version: saved.version)
       expect(response.parsed_body).to include('code' => 'review_gone', 'review' => nil)
+    end
+
+    it 'is only from who may see the reviews' do
+      role = create(:custom_role, account: account, permissions: %w[conversation_manage conversation_reply])
+      agent.account_users.find_by(account: account).update!(custom_role: role)
+      call(:post, reply_url, text: 'Obrigado', version: saved.version)
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(a_request(:any, /google/)).not_to have_been_made
     end
 
     it 'is not for another account' do

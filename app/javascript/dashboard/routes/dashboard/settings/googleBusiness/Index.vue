@@ -96,8 +96,8 @@ onDeactivated(() => {
           class="px-4 py-3 mb-0 break-words rounded-xl text-body-main"
           :class="
             result === 'connected'
-              ? 'bg-n-teal-3 text-n-teal-11'
-              : 'bg-n-amber-3 text-n-amber-11'
+              ? 'bg-n-teal-3 text-n-teal-12'
+              : 'bg-n-amber-3 text-n-amber-12'
           "
           data-testid="google-business-result"
         >
@@ -115,7 +115,7 @@ onDeactivated(() => {
         <div
           v-else-if="loadFailed"
           role="alert"
-          class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-n-ruby-3 text-n-ruby-11 text-body-main"
+          class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-n-ruby-3 text-n-ruby-12 text-body-main"
         >
           <span class="min-w-0 break-words">
             {{ t('GOOGLE_BUSINESS.LOAD_ERROR') }}

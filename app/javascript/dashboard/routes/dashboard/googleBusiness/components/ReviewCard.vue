@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import LastActivity from 'dashboard/components-next/listing/LastActivity.vue';
@@ -14,13 +14,15 @@ const props = defineProps({
   // To edit and delete an answer that is already on Google.
   canManage: { type: Boolean, default: false },
 });
-const emit = defineEmits(['sent', 'changed', 'remove']);
+// writing: whether the form is open.
+const emit = defineEmits(['sent', 'changed', 'remove', 'writing']);
 
 const { t } = useI18n();
 
 const NEW = 'new';
 const EDIT = 'edit';
 const openForm = ref('');
+watch(openForm, form => emit('writing', Boolean(form)));
 
 const reply = computed(() => props.review.reply);
 const isRejected = computed(() => reply.value?.state === 'rejected');
@@ -29,6 +31,19 @@ const actions = computed(() => ({
   edit: props.canManage && !props.review.awaiting_reply,
   remove: props.canManage && Boolean(reply.value),
 }));
+
+// The form to edit already has the text of the reply, unless somebody changed it
+// on Google in the meantime: then both are on the screen.
+const editedText = ref('');
+const openEdit = () => {
+  editedText.value = reply.value?.text || '';
+  openForm.value = EDIT;
+};
+const showsReply = computed(
+  () =>
+    Boolean(reply.value) &&
+    (openForm.value !== EDIT || reply.value.text !== editedText.value)
+);
 
 const onSent = review => {
   openForm.value = '';
@@ -59,8 +74,8 @@ const onSent = review => {
           class="px-1.5 py-0.5 text-xs rounded-md"
           :class="
             review.negative
-              ? 'bg-n-ruby-3 text-n-ruby-11'
-              : 'bg-n-amber-3 text-n-amber-11'
+              ? 'bg-n-ruby-3 text-n-ruby-12'
+              : 'bg-n-amber-3 text-n-amber-12'
           "
           data-testid="google-review-awaiting"
         >
@@ -84,7 +99,7 @@ const onSent = review => {
     </p>
 
     <div
-      v-if="reply && openForm !== EDIT"
+      v-if="showsReply"
       class="flex flex-col min-w-0 gap-1.5 p-3 rounded-lg bg-n-alpha-1"
       data-testid="google-review-reply"
     >
@@ -109,7 +124,7 @@ const onSent = review => {
         </span>
         <span
           v-else-if="isRejected"
-          class="px-1.5 py-0.5 rounded-md bg-n-ruby-3 text-n-ruby-11"
+          class="px-1.5 py-0.5 rounded-md bg-n-ruby-3 text-n-ruby-12"
         >
           {{ t('GOOGLE_BUSINESS.REVIEWS.REPLY.REJECTED') }}
         </span>
@@ -168,7 +183,7 @@ const onSent = review => {
         icon="i-lucide-pencil"
         :label="t('GOOGLE_BUSINESS.REVIEWS.ACTIONS.EDIT')"
         data-testid="google-review-open-edit"
-        @click="openForm = EDIT"
+        @click="openEdit"
       />
       <Button
         v-if="actions.remove"

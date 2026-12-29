@@ -6,8 +6,9 @@ class GoogleBusiness::ReviewRecorder
   # How many rows are new or changed, and the ones that just turned negative.
   attr_reader :changes, :new_negatives
 
-  # read_at: just before asking Google.
-  def initialize(profile, read_at: Time.current)
+  # read_at: just before asking Google. A later time would let an old page win
+  # over what was read or answered in the meantime.
+  def initialize(profile, read_at:)
     @profile = profile
     @read_at = read_at
     @changes = 0
@@ -31,7 +32,7 @@ class GoogleBusiness::ReviewRecorder
   end
 
   def save(review, data)
-    # Somebody answered from here while Google was preparing this older page.
+    # Read again or answered from here while Google was preparing this older page.
     return if review.synced_at && review.synced_at > @read_at
 
     review.assign_attributes(content(data))

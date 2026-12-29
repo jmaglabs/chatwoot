@@ -44,6 +44,14 @@ RSpec.describe GoogleBusiness::ReviewReply, :google_ads, :google_business do
     expect(GoogleBusinessReviewEvent.last.attributes.to_s).not_to match(/Obrigado|Pessoa Fictícia/)
   end
 
+  it 'sends no null character, which the database does not take' do
+    sent = google_takes
+    service.publish("Obri\u0000gado")
+
+    expect(sent.with(body: { comment: 'Obrigado' }.to_json)).to have_been_requested.once
+    expect(review.reload.reply_text).to eq('Obrigado')
+  end
+
   it 'never writes over what changed on Google since the screen was opened' do
     sent = google_takes
     google_has(reply: { comment: 'Alguém respondeu pelo Google' })
