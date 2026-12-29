@@ -2449,21 +2449,59 @@ pt_BR:
             - 'Digite o token de segurança da conta, marque Ativado e clique em Salvar. A Z-API não tem teste sem instância: a tela da caixa de entrada mostra se conectou.'
             - 'No painel da Z-API, crie uma instância e copie o ID e o token dela.'
             - 'Na conta, abra Canais > Conexões > Nova conexão > WhatsApp > Z-API, cole o ID e o token da instância e leia o QR Code com o celular.'
-    google_business:
-      title: 'Google Business (Google Meu Negócio)'
-      description: 'Usa o mesmo ID e segredo do cliente desta página. Falta só cadastrar o endereço abaixo no projeto do Google.'
+    google:
+      project:
+        title: 'Projeto no Google'
+        description: 'O ID e o segredo do cliente OAuth valem para todos os módulos abaixo.'
+        client_id: 'ID do cliente'
+        client_id_hint: 'Termina em .apps.googleusercontent.com.'
+        client_secret: 'Segredo do cliente'
+        client_secret_hint: 'Fica ao lado do ID, em APIs e serviços › Credenciais.'
+        credentials: 'Abrir as credenciais no Google'
+      modules_title: 'Módulos'
+      modules_hint: 'Cada módulo tem o próprio endereço de retorno. Cadastre no Google só os dos módulos que for usar.'
       url_label: 'Endereço de retorno'
       copy: 'Copiar'
       copied: 'Copiado'
       steps_title: 'O que fazer no Google Cloud'
-      steps:
-        - 'Em APIs e serviços › Credenciais, abra o ID do cliente OAuth e cole o endereço acima em URIs de redirecionamento autorizados.'
-        - 'Em APIs e serviços › Biblioteca, ative a My Business Account Management API e a My Business Business Information API.'
-        - 'Na tela de permissão OAuth, em Acesso a dados, adicione a permissão https://www.googleapis.com/auth/business.manage.'
-        - 'Veja a cota da My Business Account Management API: 300 por minuto quer dizer que o Google liberou o projeto; 0 quer dizer que falta pedir. Peça pelo formulário, na opção Application for Basic API Access.'
-        - 'Depois da liberação, ative também a Google My Business API: é ela que lê e responde as avaliações. Ela só aparece na Biblioteca quando o Google libera o projeto.'
-      library: 'Abrir a Biblioteca de APIs'
+      library: 'Abrir a API na Biblioteca'
       form: 'Abrir o formulário de liberação'
+      'on': 'Ligado'
+      'off': 'Desligado'
+      missing: 'Falta o ID ou o segredo'
+      modules:
+        login:
+          title: 'Login com Google'
+          description: 'Botão na tela de login, para a pessoa entrar com a conta Google que usa o mesmo e-mail do usuário dela.'
+          switch: 'Mostrar o botão na tela de login'
+          steps:
+            - 'Em APIs e serviços › Credenciais, abra o ID do cliente OAuth e cole o endereço acima em URIs de redirecionamento autorizados.'
+            - 'Na tela de permissão OAuth, em Público-alvo, publique o app. Em modo de teste só entram os e-mails da lista de testadores.'
+        email:
+          title: 'E-mail (Gmail)'
+          description: 'Conecta uma conta do Gmail ou do Google Workspace para receber e enviar e-mails. Cada conta conecta a sua em Conexões › Nova conexão › E-mail.'
+          steps:
+            - 'Em APIs e serviços › Credenciais, abra o ID do cliente OAuth e cole o endereço acima em URIs de redirecionamento autorizados.'
+            - 'Em APIs e serviços › Biblioteca, ative a Gmail API.'
+            - 'Na tela de permissão OAuth, em Acesso a dados, adicione a permissão https://mail.google.com/.'
+            - 'O Google trata essa permissão como restrita e pode pedir a verificação do app. Em modo de teste só conectam os e-mails da lista de testadores, e a conexão vence em 7 dias.'
+        ads:
+          title: 'Google Ads'
+          description: 'Lê o gasto dos anúncios e envia as conversões. Cada conta conecta a sua em Ver tudo em CRM › Google Ads.'
+          steps:
+            - 'Em APIs e serviços › Credenciais, abra o ID do cliente OAuth e cole o endereço acima em URIs de redirecionamento autorizados.'
+            - 'Em APIs e serviços › Biblioteca, ative a Google Ads API.'
+            - 'Na tela de permissão OAuth, em Acesso a dados, adicione a permissão https://www.googleapis.com/auth/adwords.'
+            - 'Na página da Google Ads API, peça o acesso Explorer. Sem ele o Google não deixa ler contas de anúncios reais.'
+        business:
+          title: 'Google Business (Google Meu Negócio)'
+          description: 'Perfil da empresa e avaliações. Cada conta conecta o seu em Conexões › Nova conexão › Google Business.'
+          steps:
+            - 'Em APIs e serviços › Credenciais, abra o ID do cliente OAuth e cole o endereço acima em URIs de redirecionamento autorizados.'
+            - 'Em APIs e serviços › Biblioteca, ative a My Business Account Management API e a My Business Business Information API.'
+            - 'Na tela de permissão OAuth, em Acesso a dados, adicione a permissão https://www.googleapis.com/auth/business.manage.'
+            - 'Veja a cota da My Business Account Management API: 300 por minuto quer dizer que o Google liberou o projeto; 0 quer dizer que falta pedir. Peça pelo formulário, na opção Application for Basic API Access.'
+            - 'Depois da liberação, ative também a Google My Business API: é ela que lê e responde as avaliações. Ela só aparece na Biblioteca quando o Google libera o projeto.'
     whatsapp_webhook:
       title: 'URL única do webhook'
       description: 'Uma URL de retorno e um token de verificação para todos os números oficiais do WhatsApp Cloud desta instalação. Cada mensagem vai para a caixa de entrada e a conta certas.'
@@ -2806,7 +2844,7 @@ pt_BR:
         description: 'Atenda pelo Line direto no Chatwoot.'
       google:
         name: 'Google'
-        description: 'Login e integração com o Google (OAuth).'
+        description: 'Login, e-mail, anúncios e Google Business.'
       microsoft:
         name: 'Microsoft'
         description: 'Integração com o e-mail da Microsoft.'

@@ -4,17 +4,30 @@ class DeviseOverrides::OmniauthCallbacksController < DeviseTokenAuth::OmniauthCa
   SHOPIFY_INSTALL_REDIRECT_PATTERN = %r{\Asettings/integrations/shopify\?shopify_pending_install=([0-9a-f]{32})\z}
 
   def redirect_callbacks
+    # The address answers even with the button hidden. Nothing of the sign-in may stay in the session.
+    return refuse_google_sign_in unless Google::SignIn.enabled?
+
     super
     keep_only_sign_in_fields_in_session if params[:provider] == 'google_oauth2'
   end
 
   def omniauth_success
+    # For a sign-in started while it was still on. Google is the only one there is
+    # (config/initializers/omniauth.rb), and the provider in this address can be any word.
+    return refuse_google_sign_in unless Google::SignIn.enabled?
+
     get_resource_from_auth_hash
 
     @resource.present? ? sign_in_user(redirect_url: oauth_redirect_url, sso_account_id: oauth_context['sso_account_id']) : sign_up_user
   end
 
   private
+
+  def refuse_google_sign_in
+    session.delete('dta.omniauth.auth')
+    session.delete('dta.omniauth.params')
+    redirect_to login_page_url(error: 'access-denied')
+  end
 
   # devise_token_auth carries Google's auth hash to omniauth_success in the cookie session.
   # Its access token and profile fields can push that cookie past the browser's 4KB limit,
