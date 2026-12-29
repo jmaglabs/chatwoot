@@ -198,10 +198,15 @@ const openCaseCount = computed(
   () => cases.value.filter(item => item.status === 'open').length
 );
 
-// The one text of the closed card: what the AI could not answer, else the title
-// of the case, else the customer's last message.
+// The one text of the closed card: what the AI could not answer (while nobody
+// took the conversation), else the title of the case, else the
+// customer's last message.
 const mainText = computed(() => {
-  if (handoff.value?.pending_question) {
+  if (
+    handoff.value?.pending_question &&
+    handoff.value.status === 'open' &&
+    handoff.value.can_give_back !== false
+  ) {
     return { kind: 'question', text: handoff.value.pending_question };
   }
   const asked = cases.value.find(caseQuestion);

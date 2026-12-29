@@ -38,11 +38,12 @@ const mountComponent = (props = {}) =>
   });
 
 describe('ContactConversationLink', () => {
-  it('renders the direction label, preview and start date', () => {
+  it('renders the direction label, number, preview and start date', () => {
     const wrapper = mountComponent();
 
     expect(wrapper.text()).toContain('CONVERSATION.CONTACT_HISTORY.OLDER');
     expect(wrapper.text()).toContain('Hello there');
+    expect(wrapper.text()).toContain('#11');
     expect(wrapper.text()).toContain('Nov 14, 2023');
     expect(wrapper.find('a').attributes('href')).toBe('/conversations/11');
   });
