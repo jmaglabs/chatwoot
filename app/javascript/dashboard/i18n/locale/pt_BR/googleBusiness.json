@@ -12,6 +12,7 @@
       "NOT_CONNECTED": "Não conectado.",
       "CONNECTED": "Conectado, com {count} perfil. | Conectado, com {count} perfis.",
       "NO_PROFILES": "Conectado. Falta escolher os perfis.",
+      "CHECK": "Conectado. Falta conferir os perfis.",
       "REFUSED": "O Google recusou o acesso. Conecte de novo.",
       "CONNECT": "Conectar",
       "MANAGE": "Gerenciar"
@@ -52,7 +53,82 @@
       "NOT_VERIFIED": "O Google ainda não verificou este perfil.",
       "SAVE": "Salvar perfis",
       "SAVED": "Perfis salvos.",
-      "CANCEL": "Cancelar"
+      "CANCEL": "Cancelar",
+      "TO_CHECK": "A conta do Google foi conectada de novo. Confira se estes perfis continuam certos e salve. Até lá, ninguém responde avaliações.",
+      "LOST": "A conta do Google conectada não vê mais este perfil, e as avaliações dele não aparecem mais. Escolha os perfis de novo."
+    },
+    "REVIEWS": {
+      "TITLE": "Avaliações do Google",
+      "SIDEBAR": "Avaliações",
+      "LOAD_ERROR": "Não deu para carregar as avaliações.",
+      "LOAD_MORE": "Ver mais",
+      "ANONYMOUS": "Cliente anônimo",
+      "NO_COMMENT": "Deu só a nota, sem comentário.",
+      "AWAITING": "Sem resposta",
+      "STARS": "{count} de {total} estrelas",
+      "SCORE": "Nota {average} no Google, com {count} avaliação | Nota {average} no Google, com {count} avaliações",
+      "EMPTY": "Nenhuma avaliação no Google até agora.",
+      "EMPTY_FILTER": "Nenhuma avaliação com esses filtros.",
+      "FIRST_READING": "Buscando as avaliações no Google. Elas aparecem aqui sozinhas em alguns minutos.",
+      "NEGATIVE_NOTICE": "{count} avaliação negativa sem resposta. | {count} avaliações negativas sem resposta.",
+      "NEGATIVE_ACTION": "Ver negativas",
+      "TOAST": "Nova avaliação de {rating} estrela em {profile}. | Nova avaliação de {rating} estrelas em {profile}.",
+      "TOAST_MANY": "{count} novas avaliações negativas no Google.",
+      "TOAST_ACTION": "Ver",
+      "NO_PROFILE": {
+        "TITLE": "Nenhum perfil do Google em uso",
+        "HINT": "Quando um administrador conectar o perfil da empresa, as avaliações aparecem aqui.",
+        "HINT_ADMIN": "Conecte a conta do Google e escolha os perfis da empresa para ver as avaliações aqui.",
+        "ACTION": "Abrir a conexão"
+      },
+      "FILTERS": {
+        "PROFILE": "Perfil",
+        "ALL_PROFILES": "Todos os perfis",
+        "RATING_LABEL": "Nota",
+        "ALL_RATINGS": "Todas as notas",
+        "NEGATIVE": "Negativas (1 a 3)",
+        "RATING": "{count} estrela | {count} estrelas",
+        "STATUS": "Situação",
+        "ALL_STATUSES": "Todas as situações",
+        "AWAITING": "Sem resposta",
+        "REPLIED": "Respondidas",
+        "REJECTED": "Resposta recusada",
+        "CLEAR": "Limpar filtros"
+      },
+      "SYNC": {
+        "ACTION": "Buscar agora",
+        "STARTED": "Buscando no Google. A lista se atualiza sozinha.",
+        "ERROR": "Não deu para buscar as avaliações. Tente de novo."
+      },
+      "ACTIONS": {
+        "REPLY": "Responder",
+        "REPLY_AGAIN": "Responder de novo",
+        "EDIT": "Editar resposta",
+        "DELETE": "Apagar resposta"
+      },
+      "REPLY": {
+        "LABEL": "Resposta da empresa",
+        "PLACEHOLDER": "Escreva a resposta",
+        "HINT": "A resposta fica pública no Google, em nome da empresa.",
+        "LEFT": "Está perto do limite do Google: cabem cerca de {count} letras.",
+        "TOO_LONG": "Passou do limite do Google. Encurte o texto.",
+        "SEND": "Publicar no Google",
+        "CANCEL": "Cancelar",
+        "SENT": "Resposta enviada ao Google.",
+        "UNKNOWN_ERROR": "Não deu para confirmar com o Google. Atualize a lista e confira antes de tentar de novo.",
+        "TITLE": "Resposta da empresa",
+        "BY": "Resposta da empresa, por {name}",
+        "PENDING": "Em análise no Google",
+        "REJECTED": "Recusada pelo Google",
+        "REJECTED_REASON": "Ninguém vê esta resposta no Google. Motivo do Google: {reason}",
+        "REJECTED_HINT": "Ninguém vê esta resposta no Google. Escreva outra."
+      },
+      "DELETE": {
+        "TITLE": "Apagar a resposta?",
+        "DESCRIPTION": "A resposta sai do Google e a avaliação volta a ficar sem resposta. A avaliação do cliente continua lá.",
+        "CONFIRM": "Apagar",
+        "SUCCESS": "Resposta apagada do Google."
+      }
     }
   }
 }

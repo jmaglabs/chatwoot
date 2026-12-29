@@ -63,7 +63,8 @@
       "REMIND_AT": "for {when}",
       "SCHEDULED": "scheduled for {when}",
       "ASKED_BY": "asked by {name}",
-      "AUTOMATION": "automation {name}"
+      "AUTOMATION": "automation {name}",
+      "NOT_CONFIRMED": "Google did not confirm"
     },
     "KINDS": {
       "MESSAGE_SENT": "Sent a message to the customer | Sent {n} messages to the customer",
@@ -110,7 +111,10 @@
       "POST_CREATED": "Created a post",
       "STORY_CREATED": "Created a story",
       "COMMENT_REPLIED": "Replied to a comment | Replied to {n} comments",
-      "COMMENT_AUTOMATION": "Replied to a comment | Replied to {n} comments"
+      "COMMENT_AUTOMATION": "Replied to a comment | Replied to {n} comments",
+      "GOOGLE_REVIEW_REPLIED": "Replied to a Google review",
+      "GOOGLE_REVIEW_EDITED": "Edited the reply to a Google review",
+      "GOOGLE_REVIEW_DELETED": "Deleted the reply to a Google review"
     },
     "RATED": {
       "CONVERSATIONS": "no conversations | 1 conversation | {n} conversations",

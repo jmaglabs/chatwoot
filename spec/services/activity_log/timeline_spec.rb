@@ -27,6 +27,17 @@ RSpec.describe ActivityLog::Timeline do
     WhatsappVoiceCall.create!(account: account, inbox: conversation.inbox, conversation: conversation, provider_call_id: SecureRandom.hex, **)
   end
 
+  it 'says who answered, edited or deleted the answer of a Google review, and when Google did not confirm it' do
+    { 'replied' => true, 'edited' => false, 'deleted' => true }.each_with_index do |(kind, confirmed), index|
+      GoogleBusinessReviewEvent.create!(account: account, user: ana, kind: kind, confirmed: confirmed, profile_title: 'Padaria',
+                                        created_at: (3 - index).hours.ago)
+    end
+
+    list = rows(type: 'social')
+    expect(list.pluck(:kind)).to eq(%w[google_review_deleted google_review_edited google_review_replied])
+    expect(list.second).to include(actor: hash_including(name: 'Ana'), data: { profile_title: 'Padaria', confirmed: false })
+  end
+
   it 'puts what people and the AI did in one list, newest first' do
     travel_to(4.hours.ago) { message(ana, content: 'segredo do cliente') }
     travel_to(3.hours.ago) { create(:crm_ai_run, conversation: conversation, crm_ai_agent: ai_agent) }

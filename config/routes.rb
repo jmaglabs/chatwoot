@@ -710,6 +710,13 @@ Rails.application.routes.draw do
             post :authorization
             resource :profiles, only: [:show, :update], controller: 'google_business_profiles'
           end
+          resources :google_business_reviews, only: [:index] do
+            collection do
+              get :summary
+              post :sync
+            end
+            resource :reply, only: [:create, :update, :destroy], controller: 'google_business_review_replies'
+          end
 
           namespace :instagram do
             resource :authorization, only: [:create]

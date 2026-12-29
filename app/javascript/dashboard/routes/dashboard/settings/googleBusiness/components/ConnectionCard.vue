@@ -20,7 +20,11 @@ const statusText = computed(() => {
   if (settings.value.token_status === 'invalid') {
     return t('GOOGLE_BUSINESS.CARD.REFUSED');
   }
-  const count = settings.value.profiles.length;
+  const { profiles, profiles_to_check: toCheck } = settings.value;
+  if (toCheck || profiles.some(({ lost }) => lost)) {
+    return t('GOOGLE_BUSINESS.CARD.CHECK');
+  }
+  const count = profiles.length;
   return count
     ? t('GOOGLE_BUSINESS.CARD.CONNECTED', { count }, count)
     : t('GOOGLE_BUSINESS.CARD.NO_PROFILES');

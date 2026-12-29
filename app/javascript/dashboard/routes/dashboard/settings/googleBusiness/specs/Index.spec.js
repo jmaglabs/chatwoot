@@ -289,6 +289,52 @@ describe('Google Business page', () => {
       expect(options(wrapper)).toHaveLength(1);
     });
 
+    it('does not say that there is no profile when the search fails', async () => {
+      GoogleBusinessAPI.getProfiles.mockResolvedValueOnce({
+        data: { profiles: [] },
+      });
+      const wrapper = await mountPage(connected({ profiles: [] }));
+      GoogleBusinessAPI.getProfiles.mockRejectedValueOnce(
+        refusal('O Google não respondeu.')
+      );
+      GoogleBusinessAPI.getSettings.mockResolvedValueOnce({
+        data: connected({ profiles: [] }),
+      });
+      await press(wrapper, 'search-again');
+
+      expect(find(wrapper, 'profiles-error').text()).toBe(
+        'O Google não respondeu.'
+      );
+      expect(find(wrapper, 'none-found').exists()).toBe(false);
+      expect(find(wrapper, 'search-again').exists()).toBe(true);
+    });
+
+    it('asks to check the profiles after connecting again', async () => {
+      const wrapper = await mountPage(connected({ profiles_to_check: true }));
+
+      expect(find(wrapper, 'to-check').text()).toContain('conectada de novo');
+      expect(find(wrapper, 'choose').exists()).toBe(true);
+    });
+
+    it('shows which profile has a problem, and what it is', async () => {
+      const wrapper = await mountPage(
+        connected({
+          profiles: [
+            { ...store, lost: true, reviews_error: 'Erro antigo.' },
+            { ...store, location_name: 'locations/2', reviews_error: 'Falta.' },
+            { ...store, location_name: 'locations/3' },
+          ],
+        })
+      );
+      const problems = wrapper
+        .findAll('[data-testid="google-business-profile-problem"]')
+        .map(problem => problem.text());
+
+      expect(problems).toHaveLength(2);
+      expect(problems[0]).toContain('não vê mais este perfil');
+      expect(problems[1]).toBe('Falta.');
+    });
+
     it('shows the reason that came from the server', async () => {
       GoogleBusinessAPI.getProfiles.mockRejectedValue(
         refusal('O Google ainda não liberou este projeto.')

@@ -31,6 +31,7 @@ import { routes as crmCampaignRoutes } from './crm/campaigns/campaigns.routes';
 import { routes as dialerRoutes } from './dialer/dialer.routes';
 import { routes as callLogRoutes } from './callLog/callLog.routes';
 import { routes as socialRoutes } from './social/social.routes';
+import { routes as googleBusinessRoutes } from './googleBusiness/googleBusiness.routes';
 import { routes as instagramCommentRoutes } from './instagramComments/instagramComments.routes';
 
 export default {
@@ -69,6 +70,7 @@ export default {
         ...dialerRoutes,
         ...callLogRoutes,
         ...instagramCommentRoutes,
+        ...googleBusinessRoutes,
         ...socialRoutes,
         {
           path: 'crm/ads',

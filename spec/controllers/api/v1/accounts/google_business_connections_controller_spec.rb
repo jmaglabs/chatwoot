@@ -85,15 +85,44 @@ RSpec.describe 'Google Business connection', :google_ads, :google_business, type
       expect(response.body).not_to match(/fake-(refresh|access|client-secret)/)
     end
 
-    it 'connects again after a refusal and keeps the chosen profiles' do
+    it 'connects again after a refusal and keeps the chosen profiles that the login reaches' do
       connection = create(:google_business_connection, :connected, account: account, token_status: 'invalid', token_error: 'x')
-      profile = create(:google_business_profile, google_business_connection: connection)
+      profile = create(:google_business_profile, google_business_connection: connection, location_name: 'locations/10')
       google_answers(refresh_token: 'fake-refresh-token-2')
+      stub_google_business('accounts/1' => [google_location('10')])
 
       come_back(ask['state'])
 
       expect(connection.reload).to have_attributes(refresh_token: 'fake-refresh-token-2', token_status: 'ok', token_error: nil)
       expect(connection.profiles).to eq([profile])
+      expect(profile.reload.lost_at).to be_nil
+      expect(GoogleBusiness::SyncReviewsJob).to have_been_enqueued.with(connection.id)
+    end
+
+    it 'does not keep using, in silence, the profiles that another Google account does not reach' do
+      connection = create(:google_business_connection, :connected, account: account)
+      create(:google_business_profile, google_business_connection: connection, location_name: 'locations/10')
+      google_answers
+      stub_google_business('accounts/7' => [google_location('99')])
+
+      come_back(ask['state'])
+      call(:get)
+
+      expect(response.parsed_body['profiles_to_check']).to be(false)
+      expect(response.parsed_body['profiles'].sole).to include('location_name' => 'locations/10', 'lost' => true)
+    end
+
+    it 'connects, and says that the profiles were not checked, when Google does not list them' do
+      connection = create(:google_business_connection, :connected, account: account)
+      create(:google_business_profile, google_business_connection: connection)
+      google_answers
+      stub_request(:get, GoogleBusinessHelpers::ACCOUNTS).with(query: hash_including({})).to_return(status: 500)
+
+      come_back(ask['state'])
+      expect(response).to back_with('connected')
+
+      call(:get)
+      expect(response.parsed_body).to include('connected' => true, 'profiles_to_check' => true)
     end
 
     it 'tells apart an empty permission box, a missing lasting token, a failure and a refusal' do
@@ -182,11 +211,15 @@ RSpec.describe 'Google Business connection', :google_ads, :google_business, type
       expect(response.parsed_body['profiles'].pluck('title')).to eq(%w[Açougue Padaria])
 
       call(:patch, profiles_url, location_names: ['locations/10'])
-      expect(response.parsed_body['profiles']).to eq([{ 'location_name' => 'locations/10', 'title' => 'Padaria', 'address' => nil }])
+      expect(response.parsed_body['profiles']).to eq([{ 'location_name' => 'locations/10', 'title' => 'Padaria', 'address' => nil,
+                                                        'lost' => false, 'reviews_error' => nil }])
+      expect(GoogleBusiness::SyncReviewsJob).to have_been_enqueued.with(connection.id)
 
-      call(:patch, profiles_url)
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(message).to eq(text(:profiles_required))
+      [{}, { location_names: [nil] }, { location_names: [''] }, { location_names: ['locations/10', { x: 1 }] }].each do |wrong|
+        call(:patch, profiles_url, **wrong)
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(message).to eq(text(:profiles_required))
+      end
       expect(connection.profiles.pluck(:location_name)).to eq(['locations/10'])
 
       call(:patch, profiles_url, location_names: [])

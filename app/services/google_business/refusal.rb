@@ -4,10 +4,13 @@ class GoogleBusiness::Refusal
   # The names in the library of the Google Cloud console.
   API_NAMES = {
     GoogleBusiness::Client::ACCOUNTS_API => 'My Business Account Management API',
-    GoogleBusiness::Client::LOCATIONS_API => 'My Business Business Information API'
+    GoogleBusiness::Client::LOCATIONS_API => 'My Business Business Information API',
+    GoogleBusiness::Client::REVIEWS_API => 'Google My Business API'
   }.freeze
   REASONS = { 'SERVICE_DISABLED' => :api_disabled, 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' => :permission_missing }.freeze
   HTTP = { 401 => :token_refused, 403 => :access_denied, 429 => :limit }.freeze
+  # A profile that Google did not verify, or a review that is no longer there.
+  REVIEWS_HTTP = { **HTTP, 400 => :review_refused, 403 => :reviews_denied, 404 => :review_gone }.freeze
 
   def initialize(http_code, body, api:)
     @http_code = http_code
@@ -27,7 +30,7 @@ class GoogleBusiness::Refusal
     return known if known
     return over_limit if @http_code == 429 || @problem['status'] == 'RESOURCE_EXHAUSTED'
 
-    HTTP.fetch(@http_code, :unreachable)
+    (@api == GoogleBusiness::Client::REVIEWS_API ? REVIEWS_HTTP : HTTP).fetch(@http_code, :unreachable)
   end
 
   # Until Google approves the project for these APIs, its limit is 0 requests per
