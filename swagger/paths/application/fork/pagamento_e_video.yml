@@ -40,6 +40,24 @@ conversations_payment_request:
                     - 'null'
                   description: Motivo do bloqueio, ou nulo quando está liberado
                   example: outside_hours
+                methods:
+                  type: array
+                  description: Meios de pagamento ligados nas configurações da conta. Um meio desligado é recusado no envio
+                  items:
+                    type: string
+                    enum:
+                      - pix
+                      - boleto
+                      - link
+                  example:
+                    - pix
+                    - link
+                button_label:
+                  type:
+                    - string
+                    - 'null'
+                  description: Nome que a conta deu ao botão, ou nulo quando usa o padrão
+                  example: Cobrar cliente
       '401':
         description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
         content:

@@ -26,7 +26,7 @@ class PaymentRequests::TextFormatter
       "**#{t('title')}**",
       "#{t('amount')}: **#{self.class.money(@attributes[:amount_cents])}**",
       due_line,
-      t('sentence', description: "**#{escape(@attributes[:description])}**"),
+      sentence("**#{escape(@attributes[:description])}**") { |text| escape(text).gsub(/\s*\n\s*/, "\n\n") },
       method_block(:pix_code, 'pix'),
       method_block(:boleto_line, 'boleto'),
       method_block(:payment_link, 'link')
@@ -35,12 +35,23 @@ class PaymentRequests::TextFormatter
 
   def body
     [
-      t('sentence', description: "*#{@attributes[:description]}*"),
+      sentence("*#{@attributes[:description]}*"),
       due_line
     ].compact.join("\n\n")
   end
 
   private
+
+  # The text of the account (PaymentRequests::Settings), or the default one. The
+  # block prepares only the text of the account, never the description.
+  def sentence(description)
+    template = @attributes[:message_template]
+    return t('sentence', description: description) if template.blank?
+
+    template.split(PaymentRequests::Settings::DESCRIPTION_TOKEN, -1)
+            .map { |part| block_given? ? yield(part) : part }
+            .join(description)
+  end
 
   def due_line
     date = self.class.date(@attributes[:due_date])
@@ -51,7 +62,8 @@ class PaymentRequests::TextFormatter
     value = @attributes[field].to_s.strip
     return if value.blank?
 
-    "**#{t(label)}:**\n\n#{value}"
+    name = @attributes.dig(:labels, label)
+    "**#{name.present? ? escape(name) : t(label)}:**\n\n#{value}"
   end
 
   def escape(text)

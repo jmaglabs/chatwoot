@@ -65,6 +65,26 @@ describe('PaymentRequest bubble', () => {
     expect(link.attributes('rel')).toBe('noopener noreferrer');
   });
 
+  it('shows the texts the message was sent with', () => {
+    const wrapper = mountBubble({
+      amountCents: 1000,
+      description: 'Taxa',
+      messageTemplate: 'Cobrança de {descricao}.\nObrigado!',
+      labels: { pix: 'Pagar com PIX' },
+      pixCode: '000201pix',
+      boletoLine: '1234',
+      via: 'text',
+    });
+    expect(wrapper.find('[data-payment-message]').text()).toBe(
+      'Cobrança de Taxa.\nObrigado!'
+    );
+    expect(wrapper.text()).not.toContain('Caso necessite de suporte');
+    expect(wrapper.find('[data-payment-copy-pix]').text()).toBe(
+      'Pagar com PIX'
+    );
+    expect(wrapper.find('[data-payment-copy-boleto]').text()).toBe('Boleto');
+  });
+
   it('hides missing methods and never links non-https values', () => {
     const wrapper = mountBubble({
       amountCents: 1000,

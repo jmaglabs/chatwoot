@@ -1924,6 +1924,11 @@ pt_BR:
     generic_with_code: 'A Meta não concluiu o pedido (código %{code}). Tente de novo em alguns minutos.'
     network: 'Não foi possível falar com a Meta agora. Tente de novo em alguns minutos.'
   payment_requests:
+    methods:
+      pix: 'PIX'
+      boleto: 'boleto'
+      link: 'link'
+      or: ' ou '
     message:
       title: 'Solicitação de pagamento'
       amount: 'Valor'
@@ -1944,7 +1949,9 @@ pt_BR:
       description_too_long: 'A descrição pode ter até %{max} caracteres.'
       due_date_invalid: 'Informe uma data de vencimento válida.'
       due_date_past: 'O vencimento não pode ser uma data passada.'
-      method_required: 'Informe ao menos um meio de pagamento: PIX, boleto ou link.'
+      method_required: 'Informe ao menos um meio de pagamento: %{methods}.'
+      method_off: 'Meio de pagamento desligado nesta conta: %{methods}.'
+      methods_off: 'Todos os meios de pagamento estão desligados nas configurações desta conta.'
       pix_invalid: 'O código PIX copia e cola parece incompleto ou inválido. Copie de novo o código inteiro.'
       pix_key_required: 'Este código PIX não traz a chave. Informe a chave PIX: o WhatsApp oficial exige.'
       pix_key_invalid: 'Chave PIX inválida. Use CPF ou CNPJ (só números), e-mail, telefone com +55 ou chave aleatória.'
