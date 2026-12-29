@@ -851,6 +851,22 @@ describe('Atendimento with the AI alerts merged in', () => {
 
     expect(card.find('[data-testid="attendance-guide"]').exists()).toBe(false);
     expect(card.text()).not.toContain('CRM_ALERTS.GIVE_BACK');
+    // What the AI could not answer no longer matters to who has it.
+    expect(card.text()).not.toContain(handoff().pending_question);
+  });
+
+  it('does not show what the AI could not answer once a person took it', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        alertCard({ handoff: handoff({ status: 'acknowledged' }) }),
+        alertCard({ handoff: handoff() }),
+      ])
+    );
+    const wrapper = await mountPage();
+    const [taken, waiting] = wrapper.findAll('[data-testid="attendance-row"]');
+
+    expect(taken.text()).not.toContain('Tem o tamanho G?');
+    expect(waiting.text()).toContain('Tem o tamanho G?');
   });
 
   it('only offers Assumir to a role that cannot pass conversations on', async () => {
