@@ -56,6 +56,19 @@
       "DONE_WAITING": "Given back, but the last message of the customer has no answer. The AI only answers when they write again.",
       "DONE_NO_AI": "Alert closed. This inbox has no AI, so the conversation stays with the team."
     },
+    "TAKE_OVER": {
+      "TITLE": "Take conversation #{id} over?",
+      "TITLE_CASE": "Take the case of conversation #{id}?",
+      "DESCRIPTION": "If you take it over, you answer the customer and the AI stays quiet in this conversation until someone gives it back.",
+      "DESCRIPTION_UNTIL_RESOLVED": "If you take it over, you answer the customer and the conversation does not go back to the AI until it is resolved.",
+      "DESCRIPTION_CASE": "If you take it, you are the one who has to solve this case for the customer.",
+      "BENEFITS": "Why give it back to the AI",
+      "BENEFIT_GUIDANCE": "You only guide it: write what the AI should know and it answers the customer now.",
+      "BENEFIT_DIRECT": "The AI answers the next messages of the customer by itself.",
+      "BENEFIT_TIME": "The AI goes on with the customer and you are free for the ones who really need a person.",
+      "BENEFIT_KNOWLEDGE": "Your guidance can go to the knowledge base: once approved, the AI knows the answer next time.",
+      "CONFIRM": "Take over anyway"
+    },
     "PENDING_QUESTION": {
       "TITLE": "What the AI could not answer",
       "SHOW_SUMMARY": "See full summary",
@@ -66,9 +79,9 @@
       "TITLE": "AI is quiet",
       "OPEN_SHORT": "Waiting for a person",
       "ATTENDING_SHORT": "Being attended",
-      "OPEN": "It passed the conversation to the team and it is in the Attendance queue. Take it over to answer, or give it back to the AI.",
+      "OPEN": "It passed the conversation to the team. Give it back to the AI or take it over to answer.",
       "ATTENDING": "A person is attending. The AI only answers again when someone gives the conversation back.",
-      "OPEN_DOUBT": "It passed the conversation to the team and it is in the Attendance queue. Take it over to answer, or give it back to the AI with guidance.",
+      "OPEN_DOUBT": "It passed the conversation to the team. Guide the AI and give it back, or take it over to answer.",
       "ATTENDING_DOUBT": "A person is attending. The AI has a doubt and only answers again when someone gives it back with guidance.",
       "TAKEN": "A person is handling it, so the conversation does not go back to the AI. The AI answers again when it is resolved and the customer writes once more."
     },

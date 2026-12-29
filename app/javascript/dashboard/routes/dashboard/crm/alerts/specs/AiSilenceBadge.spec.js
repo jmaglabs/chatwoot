@@ -16,11 +16,20 @@ const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
   openDialog: vi.fn(),
   give: vi.fn(),
+  askToTake: vi.fn(),
+  chat: {},
+  settings: {},
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: mocks.dispatch }),
+  useMapGetter: () => ({ value: mocks.chat }),
+}));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    currentAccount: { value: { settings: mocks.settings } },
+  }),
 }));
 vi.mock('dashboard/composables/useNarrowTouchScreen', async () => {
   const { ref } = await import('vue');
@@ -58,6 +67,20 @@ vi.mock('../GiveBackDirectDialog.vue', () => ({
     },
     template:
       '<div><button data-testid="fake-direct-done" @click="$emit(\'done\')" /><button data-testid="fake-direct-failed" @click="$emit(\'failed\')" /><button data-testid="fake-direct-guide" @click="$emit(\'guide\', target)" /></div>',
+  },
+}));
+vi.mock('../TakeOverDialog.vue', () => ({
+  default: {
+    emits: ['take', 'giveBack'],
+    data: () => ({ target: null }),
+    methods: {
+      open(target) {
+        this.target = target;
+        mocks.askToTake(target);
+      },
+    },
+    template:
+      '<div v-if="target"><button data-testid="fake-take" @click="$emit(\'take\')" /><button data-testid="fake-take-give-back" @click="$emit(\'giveBack\')" /></div>',
   },
 }));
 
@@ -128,6 +151,12 @@ describe('Ícone de IA em silêncio na conversa', () => {
     expect(wrapper.find('[data-testid="ai-silence-guide"]').exists()).toBe(
       false
     );
+
+    CrmAiAgentsAPI.acknowledgeHandoff.mockResolvedValue({});
+    await wrapper.get('[data-testid="ai-silence-attend"]').trigger('click');
+    await flushPromises();
+    expect(mocks.askToTake).not.toHaveBeenCalled();
+    expect(CrmAiAgentsAPI.acknowledgeHandoff).toHaveBeenCalledWith(11);
   });
 
   it('shows only an icon when the AI passed the conversation to people', async () => {
@@ -184,7 +213,7 @@ describe('Ícone de IA em silêncio na conversa', () => {
     });
     const wrapper = await mountOpen();
 
-    await wrapper.get('[data-testid="ai-silence-guide"]').trigger('click');
+    await wrapper.get('[data-testid="ai-silence-give-back"]').trigger('click');
     expect(detailsOf(wrapper).exists()).toBe(false);
     expect(mocks.openDialog).toHaveBeenCalledWith({
       kind: 'handoff',
@@ -232,15 +261,17 @@ describe('Ícone de IA em silêncio na conversa', () => {
     expect(badgeOf(blocked).exists()).toBe(false);
   });
 
-  it('offers only "Assumir" and the guidance while the AI has a doubt', async () => {
+  it('offers giving it back before "Assumir" while the AI has a doubt', async () => {
     const wrapper = await mountOpen();
 
     const actions = wrapper.get('[data-testid="ai-silence-actions"]');
     expect(
       actions.findAll('button').map(b => b.attributes('data-testid'))
-    ).toEqual(['ai-silence-attend', 'ai-silence-guide']);
-    expect(wrapper.text()).toContain('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT');
-    expect(wrapper.find('[data-testid="ai-silence-give-back"]').exists()).toBe(
+    ).toEqual(['ai-silence-give-back', 'ai-silence-attend']);
+    expect(actions.findAll('button')[0].text()).toBe(
+      'CRM_AI_AGENTS.GIVE_BACK.OPEN'
+    );
+    expect(wrapper.find('[data-testid="ai-silence-guide"]').exists()).toBe(
       false
     );
   });
@@ -263,9 +294,9 @@ describe('Ícone de IA em silêncio na conversa', () => {
       const wrapper = await mountOpen();
 
       expect(actionsOf(wrapper)).toEqual([
-        'ai-silence-attend',
         'ai-silence-give-back',
         'ai-silence-guide',
+        'ai-silence-attend',
       ]);
       const guide = wrapper.get('[data-testid="ai-silence-guide"]');
       expect(guide.text()).toBe('CRM_AI_AGENTS.GUIDANCE.OPEN_ADD');
@@ -342,14 +373,19 @@ describe('Ícone de IA em silêncio na conversa', () => {
         await flushPromises();
         await openBox(wrapper);
         expect(actionsOf(wrapper)).toEqual([
+          'ai-silence-give-back',
           'ai-silence-attend',
-          'ai-silence-guide',
         ]);
+        await wrapper
+          .get('[data-testid="ai-silence-give-back"]')
+          .trigger('click');
+        expect(mocks.openDialog).toHaveBeenCalled();
+        expect(mocks.give).not.toHaveBeenCalled();
       }
     );
   });
 
-  it('takes the conversation over and keeps the guidance for later', async () => {
+  it('takes it over once confirmed, and it can still go back later', async () => {
     CrmAiAgentsAPI.acknowledgeHandoff.mockResolvedValue({});
     const wrapper = await mountOpen();
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
@@ -357,6 +393,16 @@ describe('Ícone de IA em silêncio na conversa', () => {
     });
 
     await wrapper.get('[data-testid="ai-silence-attend"]').trigger('click');
+    expect(detailsOf(wrapper).exists()).toBe(false);
+    expect(mocks.askToTake).toHaveBeenCalledWith(
+      expect.objectContaining({
+        conversationId: 42,
+        needsGuidance: true,
+        untilResolved: false,
+      })
+    );
+    expect(CrmAiAgentsAPI.acknowledgeHandoff).not.toHaveBeenCalled();
+    await wrapper.get('[data-testid="fake-take"]').trigger('click');
     await flushPromises();
 
     expect(CrmAiAgentsAPI.acknowledgeHandoff).toHaveBeenCalledWith(11);
@@ -368,8 +414,21 @@ describe('Ícone de IA em silêncio na conversa', () => {
     expect(wrapper.find('[data-testid="ai-silence-attend"]').exists()).toBe(
       false
     );
-    expect(wrapper.find('[data-testid="ai-silence-guide"]').exists()).toBe(
+    expect(wrapper.find('[data-testid="ai-silence-give-back"]').exists()).toBe(
       true
+    );
+  });
+
+  it('warns that a pending conversation only comes back once resolved', async () => {
+    mocks.chat = { status: 'pending', meta: {} };
+    mocks.settings = { new_conversations_pending: true };
+    const wrapper = await mountOpen();
+    await wrapper.get('[data-testid="ai-silence-attend"]').trigger('click');
+    mocks.chat = {};
+    mocks.settings = {};
+
+    expect(mocks.askToTake).toHaveBeenCalledWith(
+      expect.objectContaining({ untilResolved: true })
     );
   });
 
@@ -377,7 +436,7 @@ describe('Ícone de IA em silêncio na conversa', () => {
     const wrapper = await mountOpen();
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
 
-    await wrapper.get('[data-testid="ai-silence-guide"]').trigger('click');
+    await wrapper.get('[data-testid="ai-silence-give-back"]').trigger('click');
     expect(mocks.openDialog).toHaveBeenCalledWith({
       kind: 'handoff',
       id: 11,
@@ -448,7 +507,7 @@ describe('Ícone de IA em silêncio no celular', () => {
   it('gives the buttons a larger touch area', async () => {
     const wrapper = await mountOpen();
 
-    ['ai-silence-attend', 'ai-silence-guide'].forEach(id => {
+    ['ai-silence-give-back', 'ai-silence-attend'].forEach(id => {
       const classes = wrapper.get(`[data-testid="${id}"]`).classes();
       expect(classes).toContain('after:-inset-y-1');
     });

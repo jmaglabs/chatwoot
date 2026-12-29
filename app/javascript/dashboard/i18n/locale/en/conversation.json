@@ -118,7 +118,11 @@
       "TAKE": "Take",
       "TAKE_OVER": "Take conversation",
       "TAKEN": "The conversation is yours now.",
-      "TAKE_FAILED": "Could not take the conversation. Try again."
+      "TAKE_FAILED": "Could not take the conversation. Try again.",
+      "AI_PASSED": "The AI passed this conversation to the team: {reason}.",
+      "AI_SILENT": "The AI is quiet in this conversation.",
+      "AI_GUIDE_HINT": "Tell the AI what to do and it answers the customer now. Private notes stay free.",
+      "AI_GIVE_BACK_HINT": "Give it back and the AI goes on with the customer. Private notes stay free."
     },
     "BOT_HANDOFF_MESSAGE": "This conversation is currently handled by {assigneeName}.",
     "BOT_HANDOFF_FALLBACK_ASSIGNEE": "an AI agent",

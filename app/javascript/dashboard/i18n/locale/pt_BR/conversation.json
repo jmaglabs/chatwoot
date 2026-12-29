@@ -119,7 +119,11 @@
       "TAKE": "Assumir",
       "TAKE_OVER": "Assumir conversa",
       "TAKEN": "A conversa agora é sua.",
-      "TAKE_FAILED": "Não foi possível assumir a conversa. Tente de novo."
+      "TAKE_FAILED": "Não foi possível assumir a conversa. Tente de novo.",
+      "AI_PASSED": "A IA passou esta conversa para a equipe: {reason}.",
+      "AI_SILENT": "A IA está em silêncio nesta conversa.",
+      "AI_GUIDE_HINT": "Oriente a IA e ela responde ao cliente agora. Mensagens privadas continuam livres.",
+      "AI_GIVE_BACK_HINT": "Devolva e a IA continua o atendimento. Mensagens privadas continuam livres."
     },
     "BOT_HANDOFF_MESSAGE": "Esta conversa está sendo atendida por {assigneeName}.",
     "BOT_HANDOFF_FALLBACK_ASSIGNEE": "um agente de IA",

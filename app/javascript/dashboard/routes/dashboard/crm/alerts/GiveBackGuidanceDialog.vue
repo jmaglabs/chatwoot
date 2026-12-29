@@ -10,7 +10,7 @@ import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
 import PendingQuestion from './PendingQuestion.vue';
 
-// "Devolver à IA com orientação": the person tells the AI what to know or do,
+// "Devolver para a IA com orientação": the person tells the AI what to know or do,
 // and the AI goes on with the customer right away. The customer never sees the
 // text; a private note keeps it in the conversation with who wrote it.
 // - handoff: the alert is given back to the AI, which answers following it;

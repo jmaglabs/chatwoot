@@ -16,6 +16,7 @@ import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAccountModules } from 'dashboard/composables/useAccountModules';
+import { isWaitingToBeTaken } from 'dashboard/helper/pendingRule';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
@@ -32,8 +33,7 @@ import CrmPageLayout from '../components/CrmPageLayout.vue';
 import CrmEmptyState from '../components/CrmEmptyState.vue';
 import CrmBudgetAlert from '../alerts/CrmBudgetAlert.vue';
 import CaseReminderSettings from '../alerts/CaseReminderSettings.vue';
-import GiveBackDirectDialog from '../alerts/GiveBackDirectDialog.vue';
-import GiveBackGuidanceDialog from '../alerts/GiveBackGuidanceDialog.vue';
+import GiveBackFlow from '../alerts/GiveBackFlow.vue';
 import CrmTransferDialog from './CrmTransferDialog.vue';
 import AttendanceCard from './AttendanceCard.vue';
 import AttendanceFilterSelect from './AttendanceFilterSelect.vue';
@@ -86,7 +86,7 @@ const route = useRoute();
 const router = useRouter();
 const store = useStore();
 const { isAdmin } = useAdmin();
-const { accountScopedRoute } = useAccount();
+const { accountScopedRoute, currentAccount } = useAccount();
 const currentUserId = useMapGetter('getCurrentUserID');
 const { isModuleOn } = useAccountModules();
 
@@ -120,8 +120,7 @@ const hasError = ref(false);
 const busyId = ref(null);
 const transferDialog = useTemplateRef('transferDialog');
 const reminderDialog = useTemplateRef('reminderDialog');
-const guidanceDialog = useTemplateRef('guidanceDialog');
-const directDialog = useTemplateRef('directDialog');
+const giveBackFlow = useTemplateRef('giveBackFlow');
 
 const activeTab = computed(() => tabKeys.value[activeIndex.value]);
 const isLate = computed(() => activeTab.value === 'late');
@@ -336,7 +335,7 @@ const TAKES = {
   },
 };
 
-const take = async (item, target) => {
+const takeNow = async (item, target) => {
   const action = TAKES[target.kind];
   busyId.value = item.id;
   try {
@@ -364,13 +363,31 @@ const dialogTarget = (item, target) => ({
 });
 
 const openGuidance = (item, target) =>
-  guidanceDialog.value?.open(dialogTarget(item, target));
+  giveBackFlow.value.guide(dialogTarget(item, target));
 
 const giveBack = async (item, target) => {
   busyId.value = `give-back-${item.id}`;
-  await directDialog.value.give(dialogTarget(item, target));
+  await giveBackFlow.value.giveBack(dialogTarget(item, target), {
+    needsGuidance: false,
+  });
   busyId.value = null;
 };
+
+// While the AI can go on (backTarget), "Assumir" is confirmed first.
+const askedTake = ref(null);
+const take = (item, target, backTarget = null) => {
+  if (!backTarget) {
+    takeNow(item, target);
+    return;
+  }
+  askedTake.value = { item, target };
+  giveBackFlow.value.askToTake(dialogTarget(item, backTarget), {
+    needsGuidance: backTarget.alert.needs_guidance !== false,
+    untilResolved: isWaitingToBeTaken(item, currentAccount.value?.settings),
+    takesCase: target.kind === 'case',
+  });
+};
+const takeAsked = () => takeNow(askedTake.value.item, askedTake.value.target);
 
 const acknowledgeBudget = async alert => {
   busyId.value = `budget-${alert.id}`;
@@ -910,16 +927,11 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
       :conversation-id="reminderConversation?.id || ''"
       :inbox-id="reminderConversation?.inbox_id"
     />
-    <GiveBackGuidanceDialog
-      ref="guidanceDialog"
+    <GiveBackFlow
+      ref="giveBackFlow"
       @done="refreshAlerts"
       @failed="refreshAlerts"
-    />
-    <GiveBackDirectDialog
-      ref="directDialog"
-      @done="refreshAlerts"
-      @failed="refreshAlerts"
-      @guide="chosen => guidanceDialog.open(chosen)"
+      @take="takeAsked"
     />
   </CrmPageLayout>
 </template>

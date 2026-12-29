@@ -22,17 +22,16 @@ import AiAnalysisSummary from './AiAnalysisSummary.vue';
 // each side goes under "Ver detalhes".
 //
 // Actions, from the most to the least used:
-// - "Assumir": takes the open handoff (and the conversation), else the open
-//   case, else the conversation itself.
-// - "Devolver à IA": gives the handoff back without a text, only when the AI has
-//   no doubt (needs_guidance false, decided by the server).
-// - "Devolver com orientação": gives the handoff back to the AI, or answers a
-//   case, with what the AI should know. The only way back when the AI has a
-//   doubt; next to "Devolver à IA" it is just "Com orientação".
+// - "Devolver para a IA": comes first (request of 29/12/2026). Without a doubt of
+//   the AI (needs_guidance false, decided by the server) the handoff goes back
+//   at once, with "Devolver com orientação" in the "…" menu; with a doubt, or
+//   for a case, the person writes what the AI should know.
 //   Neither shows once a person opened a conversation that no longer goes back
 //   to pending (can_give_back false, decided by the server).
+// - "Assumir": takes the open handoff (and the conversation), else the open
+//   case, else the conversation itself. While the AI can go on, the page asks
+//   for a confirmation first, so it goes with what could be given back.
 // - "Transferir": goes into the "…" menu when the line already has two actions,
-//   and so does "Devolver com orientação" when "Devolver à IA" is one of them.
 // - "Lembrar" (Atrasadas): schedules a reminder.
 //
 // The last AI analysis of what is left to do (ai_analysis) shows on the card in
@@ -341,7 +340,7 @@ const takeTarget = computed(() => {
   return null;
 });
 
-// What "Devolver com orientação" answers: the handoff, else a case that can. The
+// What "Devolver para a IA" answers with a text: the handoff, else a case that can. The
 // first passes the conversation on; the second answers the customer.
 const guideTarget = computed(() => {
   if (handoff.value) {
@@ -354,13 +353,13 @@ const guideTarget = computed(() => {
   return guidable ? { kind: 'case', alert: guidable } : null;
 });
 
-// What "Devolver à IA" gives back without a text. Only an explicit "no" from the
+// What "Devolver para a IA" gives back without a text. Only an explicit "no" from the
 // server counts, and a case always needs an answer.
 const directTarget = computed(() =>
   handoff.value?.needs_guidance === false ? guideTarget.value : null
 );
-// Beside "Devolver à IA" or "Marcar como feito" the line has no room for it on
-// a 320px phone.
+// The line has one "Devolver para a IA", and beside "Marcar como feito" no room
+// for it on a 320px phone.
 const guideInMenu = computed(() =>
   Boolean(directTarget.value || (guideTarget.value && analysisOnCard.value))
 );
@@ -664,16 +663,40 @@ const guide = () => {
         @click="emit('remind', item)"
       />
       <Button
+        v-if="directTarget"
+        data-testid="attendance-give-back"
+        :label="t('CRM_AI_AGENTS.GIVE_BACK.OPEN')"
+        size="sm"
+        type="button"
+        class="shrink-0"
+        :is-loading="isGivingBack"
+        :disabled="disabled"
+        @click="emit('giveBack', item, directTarget)"
+      />
+      <Button
+        v-if="guideTarget && !guideInMenu"
+        data-testid="attendance-guide"
+        :data-kind="guideTarget.kind"
+        :label="t('CRM_AI_AGENTS.GIVE_BACK.OPEN')"
+        size="sm"
+        type="button"
+        class="shrink-0"
+        :disabled="disabled"
+        @click="guide"
+      />
+      <Button
         v-if="takeTarget"
         data-testid="attendance-take"
         :data-kind="takeTarget.kind"
         :label="t('CRM_ATTENDANCE.TAKE')"
+        :variant="guideTarget ? 'faded' : 'solid'"
+        :color="guideTarget ? 'slate' : 'blue'"
         size="sm"
         type="button"
         class="shrink-0"
         :is-loading="isBusy"
         :disabled="disabled"
-        @click="emit('take', item, takeTarget)"
+        @click="emit('take', item, takeTarget, guideTarget)"
       />
       <Button
         v-if="analysisOnCard"
@@ -689,36 +712,6 @@ const guide = () => {
         :disabled="disabled"
         @click="emit('settle', item)"
       />
-      <Button
-        v-if="directTarget"
-        data-testid="attendance-give-back"
-        :label="t('CRM_AI_AGENTS.GIVE_BACK.OPEN')"
-        :variant="takeTarget ? 'ghost' : 'faded'"
-        color="slate"
-        size="sm"
-        type="button"
-        class="shrink-0"
-        :is-loading="isGivingBack"
-        :disabled="disabled"
-        @click="emit('giveBack', item, directTarget)"
-      />
-      <Button
-        v-if="guideTarget && !guideInMenu"
-        data-testid="attendance-guide"
-        :data-kind="guideTarget.kind"
-        :variant="takeTarget ? 'ghost' : 'faded'"
-        color="slate"
-        size="sm"
-        type="button"
-        class="!h-auto min-h-8"
-        :disabled="disabled"
-        @click="guide"
-      >
-        <!-- Two lines on a 320px phone, never cut. -->
-        <span class="min-w-0 leading-tight break-words text-start">
-          {{ t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT') }}
-        </span>
-      </Button>
       <Button
         v-if="canTransfer && !transferInMenu"
         data-testid="attendance-transfer"
