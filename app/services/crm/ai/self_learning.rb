@@ -174,7 +174,8 @@ class Crm::Ai::SelfLearning
   # by a person, changed since the last run, oldest first, skipping the ones
   # that already gave a suggestion (instruction suggestions, from
   # Crm::Ai::InstructionCoach, do not count) and the ones read since their
-  # last activity: a run cut short goes on from where it was.
+  # last activity: a run cut short goes on from where it was. The ones the audit
+  # will rate when they are finished are read then, once for both parts.
   def candidates
     @candidates ||= (take ? candidate_scope.limit(take) : candidate_scope).to_a
   end
@@ -184,6 +185,7 @@ class Crm::Ai::SelfLearning
       .where(id: self.class.human_replies(@account, imported: false).select(:conversation_id))
       .where.not(id: suggested_conversation_ids)
       .where.not(id: CrmAiLearningRead.unchanged_conversation_ids(@account))
+      .where.not(id: audit.waiting_conversation_ids)
       .reorder(:updated_at, :id)
   end
 

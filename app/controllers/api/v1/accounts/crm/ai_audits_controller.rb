@@ -1,8 +1,8 @@
 # Agente de IA > Auditoria da IA (see Crm::Ai::DailyAudit). Administrators only,
 # except my_summary.
 #   GET   /crm/ai_audit             settings, criteria, cost estimate and the last run
-#   PATCH /crm/ai_audit             { crm_ai_audit: { enabled, inbox_ids, audience, run_at,
-#                                     include_calls, share_with_agents } } (the limit of
+#   PATCH /crm/ai_audit             { crm_ai_audit: { enabled, inbox_ids, conversation_statuses, audience,
+#                                     run_at, include_calls, share_with_agents } } (the limit of
 #                                     conversations is the one of the Curador e Auditor)
 #   GET   /crm/ai_audit/report      ?date=YYYY-MM-DD (else the latest day with reviews)
 #   GET   /crm/ai_audit/evolution   ?days=7|30|90 (30 by default)
@@ -11,6 +11,8 @@
 #                                   ?check=1 answers only { shared } (the menu uses it)
 class Api::V1::Accounts::Crm::AiAuditsController < Api::V1::Accounts::Crm::BaseController
   DATE_FORMAT = /\A\d{4}-\d{2}-\d{2}\z/
+
+  SETTINGS = %i[enabled inbox_ids conversation_statuses audience run_at include_calls share_with_agents last_run_on].freeze
 
   requires_account_module :ai_agents
 
@@ -49,7 +51,8 @@ class Api::V1::Accounts::Crm::AiAuditsController < Api::V1::Accounts::Crm::BaseC
   end
 
   def setting_params
-    params.require(:crm_ai_audit).permit(:enabled, :audience, :run_at, :include_calls, :share_with_agents, inbox_ids: [])
+    params.require(:crm_ai_audit).permit(:enabled, :audience, :run_at, :include_calls, :share_with_agents,
+                                         inbox_ids: [], conversation_statuses: [])
   end
 
   def report_date(agent_id: nil)
@@ -68,7 +71,7 @@ class Api::V1::Accounts::Crm::AiAuditsController < Api::V1::Accounts::Crm::BaseC
   end
 
   def settings_payload(setting)
-    { setting: setting.slice(:enabled, :inbox_ids, :audience, :run_at, :include_calls, :share_with_agents, :last_run_on),
+    { setting: setting.slice(*SETTINGS),
       criteria: CrmAiAuditCriterion.where(account_id: Current.account.id).ordered.map(&:payload),
       estimate: Crm::Ai::AuditEstimate.new(Current.account, setting).payload,
       timezone: Crm::Ai::Budget.timezone_for(Current.account),

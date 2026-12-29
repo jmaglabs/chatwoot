@@ -620,10 +620,17 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'analysis',
     section: 'HISTORY',
+    key: 'RATINGS',
+    icon: 'i-lucide-star',
+    route: 'activity_log_ratings',
+    activeOn: ['activity_log_rating'],
+  },
+  {
+    hub: 'analysis',
+    section: 'HISTORY',
     key: 'ACTIVITY_LOG',
     icon: 'i-lucide-scroll-text',
     route: 'activity_log',
-    activeOn: ['activity_log_rating'],
   },
 
   // Settings (footer of the sidebar): only what has no other menu. A screen

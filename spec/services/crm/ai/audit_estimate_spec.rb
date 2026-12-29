@@ -7,10 +7,11 @@ RSpec.describe Crm::Ai::AuditEstimate do
 
   let!(:curator) { create(:crm_ai_setting, :active, account: account, self_learning_daily_limit: 2) }
 
-  def answered(customer: true)
+  def answered(customer: true, status: :resolved)
     conversation = create(:conversation, account: account)
     create(:message, account: account, conversation: conversation, inbox: conversation.inbox) if customer
     create(:message, account: account, conversation: conversation, inbox: conversation.inbox, message_type: :outgoing, sender: attendant)
+    conversation.update_columns(status: status) # rubocop:disable Rails/SkipsModelValidations
   end
 
   it 'uses the price of a typical call and the conversations of the last 7 days, up to the limit of the Curador' do
@@ -38,6 +39,14 @@ RSpec.describe Crm::Ai::AuditEstimate do
     9.times { answered(customer: false) }
 
     expect(described_class.new(account, setting).payload).to include(reviews_per_day: 0, daily_cents: 0.0)
+  end
+
+  it 'counts only the conversations in the chosen statuses' do
+    7.times { answered(status: :open) }
+    expect(described_class.new(account, setting).payload).to include(reviews_per_day: 0)
+
+    setting.update!(conversation_statuses: %w[resolved open])
+    expect(described_class.new(account, setting).payload).to include(reviews_per_day: 1)
   end
 
   it 'adds the calls with something to rate, and the price of transcribing the recordings' do

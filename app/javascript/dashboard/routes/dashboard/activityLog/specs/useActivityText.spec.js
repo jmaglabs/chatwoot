@@ -152,8 +152,8 @@ describe('a row of the activity log', () => {
     );
     expect(row.title).toBe('Avaliou 100 conversas e 1 ligação de 28/12');
     expect(row.ratings).toMatchObject({
-      name: 'activity_log',
-      query: { tipo: 'avaliacoes', de: '2026-12-28', ate: '2026-12-28' },
+      name: 'activity_log_ratings',
+      query: { de: '2026-12-28', ate: '2026-12-28' },
     });
   });
 

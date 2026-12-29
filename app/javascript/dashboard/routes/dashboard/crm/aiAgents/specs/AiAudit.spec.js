@@ -84,6 +84,7 @@ const setup = attributes => ({
     inbox_ids: [],
     audience: 'both',
     run_at: '23:00',
+    conversation_statuses: ['resolved', 'snoozed'],
     include_calls: true,
     share_with_agents: false,
     last_run_on: null,
@@ -227,6 +228,7 @@ describe('audit helpers', () => {
         include_calls: 0,
         share_with_agents: true,
         inbox_ids: ['4', 3],
+        conversation_statuses: ['open', 'x', 'resolved'],
       })
     ).toEqual({
       enabled: true,
@@ -235,6 +237,7 @@ describe('audit helpers', () => {
       include_calls: false,
       share_with_agents: true,
       inbox_ids: [3, 4],
+      conversation_statuses: ['resolved', 'open'],
     });
   });
 });
@@ -370,6 +373,7 @@ describe('audit settings', () => {
       include_calls: true,
       share_with_agents: false,
       inbox_ids: [],
+      conversation_statuses: ['resolved', 'snoozed'],
     });
     expect(wrapper.emitted('saved')[0]).toEqual([saved]);
     expect(mocks.alert).toHaveBeenCalledWith('Audit saved.');
@@ -381,6 +385,30 @@ describe('audit settings', () => {
 
     await wrapper.setProps({ showEstimate: false });
     expect(has(wrapper, 'audit-estimate')).toBe(false);
+  });
+
+  it('chooses which conversations to rate, by status, at least one', async () => {
+    const wrapper = await mountIt(AiAuditSettings, {
+      data: setup(),
+      embedded: true,
+    });
+    const form = () => wrapper.vm.params().conversation_statuses;
+    const toggle = status =>
+      wrapper
+        .get(`[data-testid="audit-status-${status}"] input`)
+        .setValue(!form().includes(status));
+    expect(wrapper.vm.isDirty).toBe(false);
+
+    await toggle('open');
+    expect(wrapper.vm.isDirty).toBe(true);
+    expect(form()).toEqual(['resolved', 'snoozed', 'open']);
+
+    await toggle('open');
+    expect(wrapper.vm.isDirty).toBe(false);
+    await toggle('resolved');
+    await toggle('snoozed');
+    expect(has(wrapper, 'audit-status-invalid')).toBe(true);
+    expect(wrapper.vm.isValid).toBe(false);
   });
 
   it('does not turn on without an active criterion or with a bad time', async () => {

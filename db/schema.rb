@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_03_100040) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_04_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1570,6 +1570,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100040) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "reaudit_requested_at"
+    t.date "since"
     t.index ["account_id", "agent_id", "report_date"], name: "index_crm_ai_audit_reviews_on_agent_day"
     t.index ["account_id", "report_date", "subject_type", "subject_id"], name: "index_crm_ai_audit_reviews_on_subject_day", unique: true
   end
@@ -1586,7 +1587,18 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100040) do
     t.date "last_run_on"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "conversation_statuses", default: ["resolved", "snoozed"], null: false, array: true
     t.index ["account_id"], name: "index_crm_ai_audit_settings_on_account_id", unique: true
+  end
+
+  create_table "crm_ai_audit_waits", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.date "since", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_ai_audit_waits_on_account_id"
+    t.index ["conversation_id"], name: "index_crm_ai_audit_waits_on_conversation_id", unique: true
   end
 
   create_table "crm_ai_background_runs", force: :cascade do |t|
@@ -4096,6 +4108,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_03_100040) do
   add_foreign_key "crm_ai_audit_criteria", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_audit_reviews", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_audit_settings", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_audit_waits", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_audit_waits", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_conversation_agents", "crm_ai_router_intents", on_delete: :nullify
   add_foreign_key "crm_ai_handoffs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade

@@ -1,5 +1,6 @@
 # Auditoria da IA of one account (Agente de IA > Auditoria da IA): whether the
-# daily audit runs, which inboxes and who it rates (people, the AI or both),
+# daily audit runs, which inboxes, who it rates (people, the AI or both), the conversations
+# in which statuses (resolved and snoozed by default; calls are rated whatever the status),
 # the local time of the day it runs and whether each attendant sees their own
 # summary. How many conversations it may read is the one limit of the Curador e
 # Auditor (Crm::Ai::DailyLimit); the daily_limit column is no longer used. Off by
@@ -19,6 +20,7 @@ class CrmAiAuditSetting < ApplicationRecord
   validates :audience, inclusion: { in: AUDIENCES }
   validates :run_at, format: { with: RUN_AT_FORMAT }
   validate :inboxes_of_account
+  validate :known_statuses
 
   def self.for(account)
     find_or_initialize_by(account_id: account.id)
@@ -56,6 +58,14 @@ class CrmAiAuditSetting < ApplicationRecord
   end
 
   private
+
+  # At least one.
+  def known_statuses
+    self.conversation_statuses = Array(conversation_statuses).map(&:to_s).compact_blank.uniq
+    return if conversation_statuses.any? && (conversation_statuses - Conversation.statuses.keys).empty?
+
+    errors.add(:conversation_statuses, :invalid)
+  end
 
   def inboxes_of_account
     ids = Array(inbox_ids).map(&:to_i).uniq

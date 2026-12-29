@@ -1173,12 +1173,20 @@ const sectionEntries = computed(() => ({
       activeOn: ['call_reports'],
     },
     {
-      // Everything people and the AI did, ratings included, in one place.
+      // The scores the AI gave to conversations and calls.
+      name: 'Ratings',
+      label: t('NAV_HUB.ITEMS.RATINGS.TITLE'),
+      icon: 'i-lucide-star',
+      to: accountScopedRoute('activity_log_ratings'),
+      activeOn: ['activity_log_ratings', 'activity_log_rating'],
+    },
+    {
+      // Everything people and the AI did, in one place.
       name: 'Activity Log',
       label: t('NAV_HUB.ITEMS.ACTIVITY_LOG.TITLE'),
       icon: 'i-lucide-scroll-text',
       to: accountScopedRoute('activity_log'),
-      activeOn: ['activity_log', 'activity_log_rating'],
+      activeOn: ['activity_log'],
     },
   ],
 }));

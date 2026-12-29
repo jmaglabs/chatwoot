@@ -71,7 +71,7 @@
       },
       "AUDITOR": {
         "NAME": "Auditor",
-        "DESCRIPTION": "Rates the service once a day with the criteria an administrator writes and shows the scores in Analysis › Activity log."
+        "DESCRIPTION": "Rates the service once a day with the criteria an administrator writes and shows the scores in Analysis › Ratings."
       },
       "ASSISTANT": {
         "NAME": "Conversation assistant ({'@'}IA)"
@@ -163,7 +163,7 @@
       "CENTRAL_TRAINER": "Answers in the Central when you pick the Trainer, and in Automatic when the question is about training, the knowledge base, quick replies or what customers ask most.",
       "CENTRAL_CURATOR": "Answers in the Central when you choose it or, in Automatic, when the question is about analyzing or learning from the conversations, training, the knowledge base, canned responses or what customers ask the most.",
       "CENTRAL_BUILDER": "Answers in the Central when you pick the Agent builder, and in Automatic when the question is about creating or adjusting an AI or attendance agent.",
-      "DAILY_AUDIT": "It does not answer in the Central: it runs on its own once a day and rates the conversations and calls of the day with the criteria of an administrator.",
+      "DAILY_AUDIT": "It does not answer in the Central: it runs on its own once a day and rates the conversations in the chosen statuses (resolved and snoozed, unless someone changes it) and the calls of the day, with the criteria of an administrator.",
       "READS_ONLY": "Read only: answers questions and changes nothing.",
       "SUGGESTS_ONLY": "Suggests only: lists what it found and opens the right screen; a person makes the changes.",
       "RATES_ONLY": "It only rates: it changes no conversations, contacts or agents.",
@@ -171,7 +171,7 @@
       "HIDES_DATA": "It shows customer sentences only for questions repeated in several conversations, with numbers and e-mails hidden.",
       "AUDITOR_LEARNS": "A mistake of an AI agent becomes a suggestion: the AI learns only what an administrator approves.",
       "CURATOR_READS": "Reads only the conversations that changed, once a day or when you ask. Imported ones, only when you ask. The limit of conversations applies to everything, and above the amount you set it asks for a confirmation.",
-      "CURATOR_AUDITS": "Reads each conversation once: with Evaluate on, the same reading also gives the ratings, shown in Analysis › Activity log.",
+      "CURATOR_AUDITS": "Reads each conversation once: with Evaluate on, the same reading also gives the ratings, shown in Analysis › Ratings.",
       "CURATOR_TRAINS": "With Learn on, lists the questions customers repeat the most that have no canned response or article yet, without spending AI.",
       "ALONE_PROSPECTOR": "On Suggest only, it proposes the list and a person creates the leads. On Acts within limits or Automatic, it creates the leads alone up to the daily and monthly limits.",
       "ALONE_QUALIFIER": "It scores leads and sets their temperature. On Suggest only, a person approves before saving; on Acts within limits or Automatic, it saves alone up to the daily and monthly limits.",
@@ -357,7 +357,7 @@
       "LEARN_SWITCH": "Turn Learn on or off (knowledge suggestions)",
       "EVALUATE_SWITCH": "Turn Evaluate on or off (service ratings)",
       "LEARN_HELP": "Suggests articles, canned responses and company facts. Nothing takes effect without an administrator’s approval.",
-      "EVALUATE_HELP": "Rates the service in the same reading, with the criteria of this tab. It covers conversations and the calls with a transcript or a recording. The ratings show in Analysis › Activity log.",
+      "EVALUATE_HELP": "Rates the service in the same reading, with the criteria of this tab. It covers the conversations in the statuses chosen below and the calls with a transcript or a recording. The ratings show in Analysis › Ratings.",
       "LEARN_INSTRUCTIONS": "Instructions to learn",
       "EVALUATE_INSTRUCTIONS": "Instructions to evaluate",
       "EVALUATE_OFF": "Evaluate is off: the reading gives no ratings. Turn it on in the General tab (it needs at least one active criterion).",

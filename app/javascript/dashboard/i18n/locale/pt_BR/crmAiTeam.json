@@ -71,7 +71,7 @@
       },
       "AUDITOR": {
         "NAME": "Auditor",
-        "DESCRIPTION": "Avalia o atendimento uma vez por dia com os critérios que um administrador escrever e mostra as notas em Análise › Registro de atividades."
+        "DESCRIPTION": "Avalia o atendimento uma vez por dia com os critérios que um administrador escrever e mostra as notas em Análise › Avaliações."
       },
       "ASSISTANT": {
         "NAME": "Assistente da conversa ({'@'}IA)"
@@ -163,7 +163,7 @@
       "CENTRAL_TRAINER": "Responde na Central quando você escolhe o Treinador, e no Automático quando a pergunta fala de treinar, base de conhecimento, respostas rápidas ou do que os clientes mais perguntam.",
       "CENTRAL_CURATOR": "Responde na Central quando você o escolhe ou, no Automático, quando a pergunta é sobre analisar ou aprender com as conversas, treinar, base de conhecimento, respostas rápidas ou o que os clientes mais perguntam.",
       "CENTRAL_BUILDER": "Responde na Central quando você escolhe o Criador de agentes, e no Automático quando a pergunta fala em criar ou ajustar um agente de IA ou de atendimento.",
-      "DAILY_AUDIT": "Não responde na Central: roda sozinho uma vez por dia e avalia as conversas e ligações do dia com os critérios de um administrador.",
+      "DAILY_AUDIT": "Não responde na Central: roda sozinho uma vez por dia e avalia as conversas nas situações escolhidas (resolvidas e adiadas, se ninguém mudar) e as ligações do dia, com os critérios de um administrador.",
       "READS_ONLY": "Só leitura: responde perguntas e não muda nada.",
       "SUGGESTS_ONLY": "Só sugere: lista o que achou e abre a tela certa; quem muda é uma pessoa.",
       "RATES_ONLY": "Só avalia e dá notas: não muda conversas, contatos nem agentes.",
@@ -171,7 +171,7 @@
       "HIDES_DATA": "Mostra frases de clientes só de perguntas repetidas em várias conversas, com números e e-mails escondidos.",
       "AUDITOR_LEARNS": "Um erro de um agente de IA vira sugestão: a IA só aprende o que um administrador aprovar.",
       "CURATOR_READS": "Lê só as conversas que mudaram, uma vez por dia ou quando você pede. As importadas, só quando você pede. O limite de conversas vale para tudo, e acima do valor definido ele pede confirmação.",
-      "CURATOR_AUDITS": "Lê cada conversa uma vez: com Avaliar ligado, a mesma leitura também dá as notas, que aparecem em Análise › Registro de atividades.",
+      "CURATOR_AUDITS": "Lê cada conversa uma vez: com Avaliar ligado, a mesma leitura também dá as notas, que aparecem em Análise › Avaliações.",
       "CURATOR_TRAINS": "Com Aprender ligado, lista as perguntas que os clientes mais repetem e que ainda não têm resposta rápida nem artigo, sem gastar IA.",
       "ALONE_PROSPECTOR": "Em Só sugere, propõe a lista e uma pessoa cria os leads. Em Age com limite ou Automático, cria os leads sozinho até os limites do dia e do mês.",
       "ALONE_QUALIFIER": "Dá nota e temperatura aos leads. Em Só sugere, uma pessoa aprova antes de salvar; em Age com limite ou Automático, salva sozinho até os limites do dia e do mês.",
@@ -357,7 +357,7 @@
       "LEARN_SWITCH": "Ligar ou desligar Aprender (sugestões de conhecimento)",
       "EVALUATE_SWITCH": "Ligar ou desligar Avaliar (notas do atendimento)",
       "LEARN_HELP": "Sugere artigos, respostas rápidas e fatos da empresa. Nada passa a valer sem a aprovação de um administrador.",
-      "EVALUATE_HELP": "Dá notas ao atendimento na mesma leitura, com os critérios desta aba. Entram as conversas e as ligações com transcrição ou gravação. As notas aparecem em Análise › Registro de atividades.",
+      "EVALUATE_HELP": "Dá notas ao atendimento na mesma leitura, com os critérios desta aba. Entram as conversas nas situações escolhidas abaixo e as ligações com transcrição ou gravação. As notas aparecem em Análise › Avaliações.",
       "LEARN_INSTRUCTIONS": "Instruções para aprender",
       "EVALUATE_INSTRUCTIONS": "Instruções para avaliar",
       "EVALUATE_OFF": "Avaliar está desligado: a leitura não dá notas. Ligue na aba Geral (precisa de pelo menos um critério ativo).",

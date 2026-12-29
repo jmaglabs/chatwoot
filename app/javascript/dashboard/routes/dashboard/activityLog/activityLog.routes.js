@@ -1,7 +1,9 @@
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { RATINGS } from './filters';
 
 export const ACTIVITY_LOG_ROUTES = {
   LOG: 'activity_log',
+  RATINGS: 'activity_log_ratings',
   RATING: 'activity_log_rating',
 };
 
@@ -19,11 +21,33 @@ const fromAuditLog = toLog(({ q, type }) => ({
   ...(type && { evento: type }),
 }));
 
+// The ratings were a filter of the log (?tipo=avaliacoes) before they had an address.
+const toRatings = to => {
+  const { tipo, ...query } = to.query;
+  if (tipo !== RATINGS) return true;
+  return {
+    name: ACTIVITY_LOG_ROUTES.RATINGS,
+    params: { accountId: to.params.accountId },
+    query,
+    replace: true,
+  };
+};
+
 export const routes = [
   {
     path: 'activity-log',
     name: ACTIVITY_LOG_ROUTES.LOG,
     meta: { permissions: ['administrator'] },
+    beforeEnter: toRatings,
+    component: () => import('./ActivityLogPage.vue'),
+  },
+  {
+    path: 'activity-log/ratings',
+    name: ACTIVITY_LOG_ROUTES.RATINGS,
+    meta: {
+      permissions: ['administrator'],
+      featureFlag: FEATURE_FLAGS.AI_AGENTS,
+    },
     component: () => import('./ActivityLogPage.vue'),
   },
   {
