@@ -13,9 +13,11 @@ class Api::V1::Accounts::GoogleBusinessProfilesController < Api::V1::Accounts::B
   end
 
   def update
-    return render_message(I18n.t('google_business.errors.profiles_required')) unless params[:location_names].is_a?(Array)
+    return render_message(I18n.t('google_business.errors.profiles_required')) if location_names.nil?
 
-    selection.save(Array(params.permit(location_names: [])[:location_names]).compact_blank)
+    selection.save(location_names)
+    GoogleBusiness::SyncReviewsJob.perform_later(@connection.id)
+    GoogleBusinessReview.broadcast(Current.account)
     render 'api/v1/accounts/google_business_connections/show'
   end
 
@@ -28,6 +30,20 @@ class Api::V1::Accounts::GoogleBusinessProfilesController < Api::V1::Accounts::B
 
     # Not @token: Devise keeps the login of the request there.
     @google_token = @connection.refresh_token
+  end
+
+  # nil unless it is a list with only names. From the body as it came: Rails takes
+  # the nulls out of params, and [null] would turn into the empty list, which
+  # leaves every profile.
+  def location_names
+    @location_names ||= sent_names.then { |names| names if names.is_a?(Array) && names.all? { |name| name.is_a?(String) && name.present? } }
+  end
+
+  def sent_names
+    body = JSON.parse(request.raw_post)
+    body['location_names'] if body.is_a?(Hash)
+  rescue JSON::ParserError
+    nil
   end
 
   def selection

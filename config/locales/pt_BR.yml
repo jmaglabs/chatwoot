@@ -2436,6 +2436,7 @@ pt_BR:
         - 'Em APIs e serviços › Biblioteca, ative a My Business Account Management API e a My Business Business Information API.'
         - 'Na tela de permissão OAuth, em Acesso a dados, adicione a permissão https://www.googleapis.com/auth/business.manage.'
         - 'Veja a cota da My Business Account Management API: 300 por minuto quer dizer que o Google liberou o projeto; 0 quer dizer que falta pedir. Peça pelo formulário, na opção Application for Basic API Access.'
+        - 'Depois da liberação, ative também a Google My Business API: é ela que lê e responde as avaliações. Ela só aparece na Biblioteca quando o Google libera o projeto.'
       library: 'Abrir a Biblioteca de APIs'
       form: 'Abrir o formulário de liberação'
     whatsapp_webhook:

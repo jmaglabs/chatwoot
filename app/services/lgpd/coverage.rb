@@ -85,6 +85,9 @@ module Lgpd::Coverage
     'inbound_webhook_deliveries' => 'Registros de webhook recebidos (30 dias): mascarados quando trazem telefone, e-mail, ID do canal ou ' \
                                     'identificador da pessoa.',
     'outbound_webhook_deliveries' => 'Registros de webhook enviados pela conta (30 dias): mascarados do mesmo jeito.',
-    'notifications' => 'Notificações das conversas da pessoa: dados extras (meta) mascarados; o texto vem da mensagem já mascarada.'
+    'notifications' => 'Notificações das conversas da pessoa: dados extras (meta) mascarados; o texto vem da mensagem já mascarada.',
+    'google_business_reviews' => 'Avaliações públicas do Google (nome público, nota e texto), sem ligação com um contato: cópia de até 30 dias, ' \
+                                 'apagada antes ao tirar o perfil, desconectar ou quando a avaliação sai do Google. O original só a própria ' \
+                                 'pessoa apaga, no Google.'
   }.freeze
 end

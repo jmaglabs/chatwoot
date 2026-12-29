@@ -1,0 +1,395 @@
+<script setup>
+// Google Business > Avaliações: the reviews of the business on Google, their
+// filters and the public answer to each one.
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
+import { useDebounceFn } from '@vueuse/core';
+import { useAlert } from 'dashboard/composables';
+import { useAccount } from 'dashboard/composables/useAccount';
+import { useEmitter } from 'dashboard/composables/emitter';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { useMapGetter } from 'dashboard/composables/store';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
+import GoogleBusinessReviewsAPI from 'dashboard/api/googleBusinessReviews';
+
+import Button from 'dashboard/components-next/button/Button.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import ListingState from 'dashboard/components-next/listing/ListingState.vue';
+import Select from 'dashboard/components-next/select/Select.vue';
+import CrmEmptyState from '../crm/components/CrmEmptyState.vue';
+import ReviewCard from './components/ReviewCard.vue';
+import { GOOGLE_REVIEWS_ROUTE } from './googleBusiness.routes';
+import { useGoogleReviews } from './useGoogleReviews';
+
+const REFRESH_DELAY = 1000;
+const NEGATIVE = 'negative';
+const RATINGS = ['5', '4', '3', '2', '1'];
+const STATUSES = ['awaiting', 'replied', 'rejected'];
+
+const { t, locale } = useI18n();
+const route = useRoute();
+const router = useRouter();
+const { accountScopedRoute } = useAccount();
+const { can, checkPermissions } = usePolicy();
+const negativeAwaiting = useMapGetter(
+  'googleBusinessReviews/getNegativeAwaitingCount'
+);
+
+const isAdmin = computed(() => checkPermissions(['administrator']));
+const canReply = computed(() => can('conversation_reply'));
+
+// The filters live in the address: the notice of a negative review opens them.
+const known = (value, options) => (options.includes(value) ? value : '');
+const profileId = computed(() => String(Number(route.query.profile) || ''));
+const rating = computed(() =>
+  known(route.query.rating, [NEGATIVE, ...RATINGS])
+);
+const status = computed(() => known(route.query.status, STATUSES));
+const filters = computed(() => ({
+  profile_id: profileId.value || undefined,
+  rating: rating.value || undefined,
+  status: status.value || undefined,
+}));
+const hasFilter = computed(() =>
+  Boolean(profileId.value || rating.value || status.value)
+);
+const choose = change =>
+  router.replace({ query: { ...route.query, ...change } });
+const clearFilters = () => router.replace({ query: {} });
+const showNegative = () =>
+  router.replace({ query: { rating: NEGATIVE, status: 'awaiting' } });
+const isShowingNegative = computed(
+  () =>
+    rating.value === NEGATIVE && status.value === 'awaiting' && !profileId.value
+);
+
+const {
+  reviews,
+  profiles,
+  nextPage,
+  isLoading,
+  isReading,
+  error,
+  load,
+  refresh,
+  loadMore,
+  replace,
+  drop,
+} = useGoogleReviews(filters);
+
+watch(
+  () => [
+    route.name,
+    route.params.accountId,
+    profileId.value,
+    rating.value,
+    status.value,
+  ],
+  ([name]) => name === GOOGLE_REVIEWS_ROUTE && load(),
+  { immediate: true }
+);
+const refreshSoon = useDebounceFn(
+  () => route.name === GOOGLE_REVIEWS_ROUTE && refresh(),
+  REFRESH_DELAY
+);
+useEmitter(BUS_EVENTS.GOOGLE_BUSINESS_REVIEWS_UPDATED, refreshSoon);
+
+const profileOptions = computed(() => [
+  { value: '', label: t('GOOGLE_BUSINESS.REVIEWS.FILTERS.ALL_PROFILES') },
+  ...profiles.value.map(({ id, title }) => ({
+    value: String(id),
+    label: title,
+  })),
+]);
+const ratingOptions = computed(() => [
+  { value: '', label: t('GOOGLE_BUSINESS.REVIEWS.FILTERS.ALL_RATINGS') },
+  { value: NEGATIVE, label: t('GOOGLE_BUSINESS.REVIEWS.FILTERS.NEGATIVE') },
+  ...RATINGS.map(value => ({
+    value,
+    label: t(
+      'GOOGLE_BUSINESS.REVIEWS.FILTERS.RATING',
+      { count: value },
+      Number(value)
+    ),
+  })),
+]);
+const statusOptions = computed(() => [
+  { value: '', label: t('GOOGLE_BUSINESS.REVIEWS.FILTERS.ALL_STATUSES') },
+  { value: 'awaiting', label: t('GOOGLE_BUSINESS.REVIEWS.FILTERS.AWAITING') },
+  { value: 'replied', label: t('GOOGLE_BUSINESS.REVIEWS.FILTERS.REPLIED') },
+  { value: 'rejected', label: t('GOOGLE_BUSINESS.REVIEWS.FILTERS.REJECTED') },
+]);
+
+// The score that Google shows, of the one profile on the screen.
+const score = computed(() => {
+  const shown =
+    profiles.value.length === 1
+      ? profiles.value[0]
+      : profiles.value.find(({ id }) => String(id) === profileId.value);
+  if (!shown?.average_rating || !shown.total_review_count) return '';
+
+  const average = new Intl.NumberFormat(
+    String(locale.value || 'en').replace('_', '-'),
+    { minimumFractionDigits: 1, maximumFractionDigits: 1 }
+  ).format(shown.average_rating);
+  return t(
+    'GOOGLE_BUSINESS.REVIEWS.SCORE',
+    { average, count: shown.total_review_count },
+    shown.total_review_count
+  );
+});
+const failedProfiles = computed(() =>
+  profiles.value.filter(profile => profile.error)
+);
+const isFirstReading = computed(() =>
+  profiles.value.some(profile => !profile.synced_at && !profile.error)
+);
+
+const emptyMessage = computed(() => {
+  if (hasFilter.value) return t('GOOGLE_BUSINESS.REVIEWS.EMPTY_FILTER');
+  return isFirstReading.value
+    ? t('GOOGLE_BUSINESS.REVIEWS.FIRST_READING')
+    : t('GOOGLE_BUSINESS.REVIEWS.EMPTY');
+});
+
+const isAsking = ref(false);
+const sync = async () => {
+  isAsking.value = true;
+  try {
+    await GoogleBusinessReviewsAPI.sync();
+    useAlert(t('GOOGLE_BUSINESS.REVIEWS.SYNC.STARTED'));
+  } catch (failure) {
+    useAlert(
+      failure?.response?.data?.message ||
+        t('GOOGLE_BUSINESS.REVIEWS.SYNC.ERROR')
+    );
+  } finally {
+    isAsking.value = false;
+  }
+};
+
+// The form tells the error itself, unless the review left Google with it.
+const onChanged = ({ review, message }, id) => {
+  if (review) {
+    replace(review);
+    return;
+  }
+  useAlert(message);
+  drop(id);
+};
+
+const deleteDialog = ref(null);
+const deleting = ref(null);
+const isDeleting = ref(false);
+const askToDelete = review => {
+  deleting.value = review;
+  deleteDialog.value?.open();
+};
+const deleteReply = async () => {
+  const { id, version } = deleting.value;
+  isDeleting.value = true;
+  try {
+    const { data } = await GoogleBusinessReviewsAPI.deleteReply(id, {
+      version,
+    });
+    replace(data);
+    useAlert(t('GOOGLE_BUSINESS.REVIEWS.DELETE.SUCCESS'));
+  } catch (failure) {
+    const { message, review } = failure?.response?.data || {};
+    useAlert(message || t('GOOGLE_BUSINESS.REVIEWS.REPLY.UNKNOWN_ERROR'));
+    if (review) replace(review);
+    if (review === null) drop(id);
+  } finally {
+    isDeleting.value = false;
+    deleteDialog.value?.close();
+  }
+};
+</script>
+
+<template>
+  <section class="flex flex-col w-full h-full min-w-0 bg-n-surface-1">
+    <header
+      class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 shrink-0"
+    >
+      <div class="flex flex-col min-w-0 gap-1">
+        <h1 class="m-0 text-xl font-medium break-words text-n-slate-12">
+          {{ t('GOOGLE_BUSINESS.REVIEWS.TITLE') }}
+        </h1>
+        <p
+          v-if="score"
+          class="mb-0 text-sm break-words text-n-slate-11"
+          data-testid="google-reviews-score"
+        >
+          {{ score }}
+        </p>
+      </div>
+      <Button
+        v-if="isAdmin && profiles.length"
+        :label="t('GOOGLE_BUSINESS.REVIEWS.SYNC.ACTION')"
+        icon="i-lucide-refresh-cw"
+        size="sm"
+        color="slate"
+        variant="faded"
+        type="button"
+        :is-loading="isAsking"
+        :disabled="isAsking"
+        data-testid="google-reviews-sync"
+        @click="sync"
+      />
+    </header>
+
+    <div class="flex-1 min-h-0 overflow-y-auto border-t border-n-weak">
+      <CrmEmptyState
+        v-if="!isLoading && !error && !profiles.length"
+        icon="i-lucide-store"
+        :title="t('GOOGLE_BUSINESS.REVIEWS.NO_PROFILE.TITLE')"
+        :hint="
+          isAdmin
+            ? t('GOOGLE_BUSINESS.REVIEWS.NO_PROFILE.HINT_ADMIN')
+            : t('GOOGLE_BUSINESS.REVIEWS.NO_PROFILE.HINT')
+        "
+        data-testid="google-reviews-no-profile"
+      >
+        <Button
+          v-if="isAdmin"
+          :label="t('GOOGLE_BUSINESS.REVIEWS.NO_PROFILE.ACTION')"
+          size="sm"
+          type="button"
+          @click="router.push(accountScopedRoute('google_business_settings'))"
+        />
+      </CrmEmptyState>
+
+      <div
+        v-else
+        class="flex flex-col w-full max-w-4xl min-w-0 gap-4 px-4 py-4 mx-auto sm:px-6"
+      >
+        <div
+          v-if="negativeAwaiting && !isShowingNegative"
+          role="status"
+          class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-n-ruby-3 text-n-ruby-11"
+          data-testid="google-reviews-negative"
+        >
+          <span class="min-w-0 text-sm break-words">
+            {{
+              t(
+                'GOOGLE_BUSINESS.REVIEWS.NEGATIVE_NOTICE',
+                { count: negativeAwaiting },
+                negativeAwaiting
+              )
+            }}
+          </span>
+          <Button
+            :label="t('GOOGLE_BUSINESS.REVIEWS.NEGATIVE_ACTION')"
+            size="sm"
+            color="ruby"
+            variant="faded"
+            type="button"
+            data-testid="google-reviews-show-negative"
+            @click="showNegative"
+          />
+        </div>
+        <p
+          v-for="profile in failedProfiles"
+          :key="profile.id"
+          role="alert"
+          class="px-4 py-3 mb-0 text-sm break-words rounded-xl bg-n-amber-3 text-n-amber-11"
+          data-testid="google-reviews-profile-error"
+        >
+          <span class="font-medium">{{ profile.title }}</span>
+          <br />
+          {{ profile.error }}
+        </p>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <Select
+            v-if="profiles.length > 1"
+            :model-value="profileId"
+            :options="profileOptions"
+            :aria-label="t('GOOGLE_BUSINESS.REVIEWS.FILTERS.PROFILE')"
+            class="max-w-full [&>select]:max-w-full"
+            data-testid="google-reviews-filter-profile"
+            @update:model-value="
+              value => choose({ profile: value || undefined })
+            "
+          />
+          <Select
+            :model-value="rating"
+            :options="ratingOptions"
+            :aria-label="t('GOOGLE_BUSINESS.REVIEWS.FILTERS.RATING_LABEL')"
+            class="max-w-full [&>select]:max-w-full"
+            data-testid="google-reviews-filter-rating"
+            @update:model-value="
+              value => choose({ rating: value || undefined })
+            "
+          />
+          <Select
+            :model-value="status"
+            :options="statusOptions"
+            :aria-label="t('GOOGLE_BUSINESS.REVIEWS.FILTERS.STATUS')"
+            class="max-w-full [&>select]:max-w-full"
+            data-testid="google-reviews-filter-status"
+            @update:model-value="
+              value => choose({ status: value || undefined })
+            "
+          />
+          <Button
+            v-if="hasFilter"
+            :label="t('GOOGLE_BUSINESS.REVIEWS.FILTERS.CLEAR')"
+            size="sm"
+            variant="ghost"
+            color="slate"
+            type="button"
+            data-testid="google-reviews-clear"
+            @click="clearFilters"
+          />
+        </div>
+
+        <ListingState
+          v-if="isLoading || error || !reviews.length"
+          :is-loading="isLoading"
+          :error="error"
+          :message="emptyMessage"
+          @retry="load"
+        />
+        <template v-else>
+          <ReviewCard
+            v-for="review in reviews"
+            :key="review.id"
+            :review="review"
+            :show-profile="profiles.length > 1"
+            :can-reply="canReply"
+            :can-manage="isAdmin"
+            @sent="replace"
+            @changed="change => onChanged(change, review.id)"
+            @remove="askToDelete"
+          />
+          <div v-if="nextPage" class="flex justify-center">
+            <Button
+              :label="t('GOOGLE_BUSINESS.REVIEWS.LOAD_MORE')"
+              size="sm"
+              variant="faded"
+              color="slate"
+              type="button"
+              :is-loading="isReading"
+              :disabled="isReading"
+              data-testid="google-reviews-more"
+              @click="loadMore"
+            />
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <Dialog
+      ref="deleteDialog"
+      type="alert"
+      :title="t('GOOGLE_BUSINESS.REVIEWS.DELETE.TITLE')"
+      :description="t('GOOGLE_BUSINESS.REVIEWS.DELETE.DESCRIPTION')"
+      :confirm-button-label="t('GOOGLE_BUSINESS.REVIEWS.DELETE.CONFIRM')"
+      :is-loading="isDeleting"
+      :disable-close="isDeleting"
+      @confirm="deleteReply"
+    />
+  </section>
+</template>

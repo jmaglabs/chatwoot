@@ -2414,6 +2414,7 @@ en:
         - 'In APIs & Services › Library, enable the My Business Account Management API and the My Business Business Information API.'
         - 'On the OAuth consent screen, under Data access, add the permission https://www.googleapis.com/auth/business.manage.'
         - 'Check the quota of the My Business Account Management API: 300 per minute means Google approved the project; 0 means you still have to ask. Use the form, option Application for Basic API Access.'
+        - 'After the approval, also enable the Google My Business API: it reads and answers the reviews. It only shows in the Library once Google approves the project.'
       library: 'Open the API Library'
       form: 'Open the approval form'
     whatsapp_webhook:

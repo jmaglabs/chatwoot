@@ -9,6 +9,7 @@ import {
   kindName,
   rowSummary,
 } from '../crm/aiAgents/backgroundRuns';
+import { GOOGLE_REVIEWS_ROUTE } from '../googleBusiness/googleBusiness.routes';
 import { SOCIAL_ROUTES } from '../social/social.routes';
 import { ACTIVITY_LOG_ROUTES } from './activityLog.routes';
 import { ratingsQuery } from './filters';
@@ -49,6 +50,9 @@ const ICONS = {
   story_created: 'i-lucide-circle-dashed',
   comment_replied: 'i-lucide-messages-square',
   comment_automation: 'i-lucide-messages-square',
+  google_review_replied: 'i-lucide-star',
+  google_review_edited: 'i-lucide-star',
+  google_review_deleted: 'i-lucide-star',
   ai_create_reminder: 'i-lucide-alarm-clock',
   ai_add_label: 'i-lucide-tag',
   suggestion_approved: 'i-lucide-thumbs-up',
@@ -276,6 +280,11 @@ export const useActivityText = () => {
       t('ACTIVITY_LOG.WHERE.FROM_CARD', { title: data.task_title }),
   ];
 
+  const googleReview = data => [
+    data.profile_title,
+    !data.confirmed && t('ACTIVITY_LOG.WHERE.NOT_CONFIRMED'),
+  ];
+
   const DETAILS = {
     call: data => [
       data.contact_name,
@@ -335,6 +344,9 @@ export const useActivityText = () => {
       t('ACTIVITY_LOG.WHERE.AUTOMATION', { name: data.name }),
       data.inbox_name,
     ],
+    google_review_replied: googleReview,
+    google_review_edited: googleReview,
+    google_review_deleted: googleReview,
     audit: ({ audit }) => [audit.location || audit.remote_address],
   };
 
@@ -400,6 +412,9 @@ export const useActivityText = () => {
     }
     if (type === 'social' && kind === 'story_created') {
       return accountScopedRoute(SOCIAL_ROUTES.STORIES);
+    }
+    if (kind.startsWith('google_review_')) {
+      return accountScopedRoute(GOOGLE_REVIEWS_ROUTE);
     }
     return null;
   };

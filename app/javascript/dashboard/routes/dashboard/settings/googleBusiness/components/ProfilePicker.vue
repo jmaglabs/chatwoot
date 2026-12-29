@@ -68,6 +68,11 @@ const noteOf = profile => {
   return profile.verified ? '' : t('GOOGLE_BUSINESS.PROFILES.NOT_VERIFIED');
 };
 
+const problemOf = profile =>
+  profile.lost
+    ? t('GOOGLE_BUSINESS.PROFILES.LOST')
+    : profile.reviews_error || '';
+
 // Right after connecting there is only one thing to do here.
 onMounted(() => {
   if (!profiles.value.length && !isRefused.value) openChoices();
@@ -87,6 +92,15 @@ onMounted(() => {
         {{ t('GOOGLE_BUSINESS.PROFILES.DESCRIPTION') }}
       </p>
     </div>
+
+    <p
+      v-if="settings.profiles_to_check && !isRefused"
+      role="status"
+      class="px-4 py-3 mb-0 break-words rounded-xl bg-n-amber-3 text-n-amber-11 text-body-main"
+      data-testid="google-business-to-check"
+    >
+      {{ t('GOOGLE_BUSINESS.PROFILES.TO_CHECK') }}
+    </p>
 
     <template v-if="!choices || isRefused">
       <p
@@ -119,6 +133,13 @@ onMounted(() => {
           >
             {{ profile.address }}
           </span>
+          <span
+            v-if="problemOf(profile)"
+            class="break-words text-label-small text-n-amber-11"
+            data-testid="google-business-profile-problem"
+          >
+            {{ problemOf(profile) }}
+          </span>
         </li>
       </ul>
       <div v-if="!isRefused">
@@ -135,6 +156,7 @@ onMounted(() => {
 
     <template v-else-if="!choices.length">
       <p
+        v-if="!error"
         class="px-4 py-3 mb-0 break-words rounded-xl bg-n-amber-3 text-n-amber-11 text-body-main"
         data-testid="google-business-none-found"
       >

@@ -1,0 +1,60 @@
+# The reviews of the Google Business profiles of the account, from the last
+# reading (GoogleBusiness::ReviewSync).
+#
+# GET  .../google_business_reviews         filters: profile_id, rating (1 to 5 or negative),
+#                                          status (awaiting, replied or rejected) and page
+# GET  .../google_business_reviews/summary -> the counters of the menu
+# POST .../google_business_reviews/sync    -> reads everything again. Administrators only
+class Api::V1::Accounts::GoogleBusinessReviewsController < Api::V1::Accounts::BaseController
+  PER_PAGE = 25
+  STATUSES = { 'awaiting' => :awaiting_reply, 'replied' => :replied, 'rejected' => :rejected }.freeze
+
+  before_action -> { require_permission!('attendance_view') }, only: [:index, :summary]
+  before_action :check_admin_authorization?, only: [:sync]
+
+  def index
+    page = filtered.includes(*GoogleBusinessReviewPresenter::INCLUDES).order(review_updated_at: :desc, id: :desc)
+                   .page(params[:page]).per(PER_PAGE).without_count
+    render json: {
+      payload: page.map { |review| GoogleBusinessReviewPresenter.new(review).payload },
+      meta: { next_page: page.next_page, profiles: profiles.order(:title).map { |profile| GoogleBusinessReviewPresenter.profile(profile) } }
+    }
+  end
+
+  def summary
+    awaiting = reviews.awaiting_reply
+    render json: { available: profiles.exists?, awaiting: awaiting.count, negative_awaiting: awaiting.negative.count }
+  end
+
+  def sync
+    connection = GoogleBusinessConnection.for(Current.account)
+    if connection.token_status != 'ok'
+      message = connection.token_error || I18n.t('google_business.errors.token_required')
+      return render json: { message: message }, status: :unprocessable_entity
+    end
+
+    GoogleBusiness::SyncReviewsJob.perform_later(connection.id, full: true)
+    head :accepted
+  end
+
+  private
+
+  def profiles
+    GoogleBusinessProfile.reachable.where(account_id: Current.account.id)
+  end
+
+  def reviews
+    GoogleBusinessReview.shown.where(account_id: Current.account.id)
+  end
+
+  def filtered
+    scope = reviews
+    scope = scope.where(google_business_profile_id: params[:profile_id]) if params[:profile_id].present?
+    scope = with_rating(scope) if params[:rating].present?
+    STATUSES.key?(params[:status]) ? scope.public_send(STATUSES[params[:status]]) : scope
+  end
+
+  def with_rating(scope)
+    params[:rating] == 'negative' ? scope.negative : scope.where(rating: params[:rating])
+  end
+end

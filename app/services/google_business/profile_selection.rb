@@ -1,8 +1,10 @@
 # The Google Business profiles a login reaches and which ones the account uses.
 class GoogleBusiness::ProfileSelection
-  def initialize(connection)
+  # client: with more time than a request of the screen has, for a job.
+  def initialize(connection, client: nil)
     @connection = connection
     @token = connection.refresh_token
+    @client = client || GoogleBusiness::Client.new(@token)
   end
 
   # Every profile the login reaches, by title. `taken` ones are in use in another
@@ -16,27 +18,51 @@ class GoogleBusiness::ProfileSelection
 
   # Uses these profiles and leaves the others. An empty list leaves all of them.
   def save(location_names)
-    names = location_names.uniq
+    # Always in the same order, so that two accounts saving at once do not wait for each other.
+    names = location_names.uniq.sort
     refuse_unknown(names - reachable.keys) if names.any?
 
-    @connection.with_lock do
-      # Somebody disconnected or changed the login while Google was answering.
-      raise GoogleBusiness::Error, :token_required if @connection.refresh_token != @token
-
-      refuse_taken(in_other_accounts(names).pluck(:title))
+    write do
+      refuse_taken(names)
       @connection.profiles.where.not(location_name: names).delete_all
       names.each { |name| use(reachable.fetch(name)) }
     end
-  rescue ActiveRecord::RecordNotUnique
-    # Another account took it a moment ago.
-    refuse_taken(names.map { |name| reachable.fetch(name)[:title] })
+  rescue ActiveRecord::RecordNotUnique, ActiveRecord::Deadlocked
+    # Another account took one of them a moment ago.
+    refuse_taken(names)
+    raise GoogleBusiness::Error, :busy
+  end
+
+  # After a new login: the chosen profiles it does not reach stop being used,
+  # and Conexões > Google Business asks what to do with them.
+  def check
+    found = reachable
+    write do
+      @connection.profiles.order(:location_name).each do |profile|
+        seen = found[profile.location_name]
+        seen ? use(seen) : profile.update!(lost_at: profile.lost_at || Time.current)
+      end
+    end
   end
 
   private
 
+  attr_reader :client
+
+  def write
+    @connection.with_lock do
+      # Somebody disconnected or changed the login while Google was answering.
+      raise GoogleBusiness::Error, :token_required if @connection.refresh_token != @token
+
+      yield
+      @connection.update!(profiles_checked_at: Time.current)
+    end
+  end
+
+  # Another login may see the same profile in another group of Google.
   def use(profile)
     record = @connection.profiles.find_or_initialize_by(location_name: profile[:location_name])
-    record.update!(account_id: @connection.account_id, **profile.slice(:google_account_name, :title, :address))
+    record.update!(account_id: @connection.account_id, lost_at: nil, **profile.slice(:google_account_name, :title, :address))
   end
 
   def in_other_accounts(names)
@@ -47,7 +73,8 @@ class GoogleBusiness::ProfileSelection
     raise GoogleBusiness::Error, :profile_unknown if names.any?
   end
 
-  def refuse_taken(titles)
+  def refuse_taken(names)
+    titles = in_other_accounts(names).pluck(:title)
     raise GoogleBusiness::Error.new(:profile_taken, titles: titles.join(', ')) if titles.any?
   end
 
@@ -89,9 +116,5 @@ class GoogleBusiness::ProfileSelection
     return if parts.blank?
 
     [*parts['addressLines'], parts['locality'], parts['administrativeArea']].compact_blank.join(', ').truncate(255).presence
-  end
-
-  def client
-    @client ||= GoogleBusiness::Client.new(@token)
   end
 end

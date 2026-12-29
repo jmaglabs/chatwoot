@@ -200,4 +200,28 @@ describe('a row of the activity log', () => {
   it('keeps a kind it does not know in the list', () => {
     expect(describeRow(event('something_new')).title).toBe('Outra atividade');
   });
+
+  it('tells what was done with a Google review, and when Google did not confirm', () => {
+    const row = (kind, confirmed) =>
+      describeRow(
+        event(
+          kind,
+          { profile_title: 'Loja Exemplo', confirmed },
+          { type: 'social' }
+        )
+      );
+
+    expect(row('google_review_replied', true)).toMatchObject({
+      title: 'Respondeu uma avaliação do Google',
+      details: ['Loja Exemplo'],
+      link: { name: 'google_business_reviews' },
+    });
+    expect(row('google_review_edited', true).title).toBe(
+      'Editou a resposta de uma avaliação do Google'
+    );
+    expect(row('google_review_deleted', false)).toMatchObject({
+      title: 'Apagou a resposta de uma avaliação do Google',
+      details: ['Loja Exemplo', 'o Google não confirmou'],
+    });
+  });
 });

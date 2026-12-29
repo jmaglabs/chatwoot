@@ -59,6 +59,14 @@ internal:
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/discard_suggestion
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/hide
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/unhide
+  - reason: 'Avaliações do Google Business: lista, contadores do menu, atualizar e a resposta pública (publicar, editar e apagar), usados só pela própria tela Avaliações.'
+    routes:
+      - GET /api/v1/accounts/:account_id/google_business_reviews
+      - GET /api/v1/accounts/:account_id/google_business_reviews/summary
+      - POST /api/v1/accounts/:account_id/google_business_reviews/sync
+      - POST /api/v1/accounts/:account_id/google_business_reviews/:google_business_review_id/reply
+      - PATCH /api/v1/accounts/:account_id/google_business_reviews/:google_business_review_id/reply
+      - DELETE /api/v1/accounts/:account_id/google_business_reviews/:google_business_review_id/reply
   - reason: 'Revisão em lote das sugestões da Base de conhecimento: aprovar ou rejeitar várias de uma vez, usada só pela própria aba. A referência tem aprovar e recusar uma sugestão.'
     routes:
       - POST /api/v1/accounts/:account_id/crm/knowledge_suggestions/bulk_review
