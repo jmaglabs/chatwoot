@@ -9,6 +9,7 @@ import { dialerRequest } from 'dashboard/composables/useTwilioDialer';
 import { NAV_HUBS, hubRouteNames } from 'dashboard/helper/navigationHubs';
 import Sidebar from '../Sidebar.vue';
 import SidebarOrganizer from '../SidebarOrganizer.vue';
+import SidebarProfileMenu from '../SidebarProfileMenu.vue';
 
 vi.mock('dashboard/composables/usePolicy');
 vi.mock('dashboard/composables/useUISettings');
@@ -219,6 +220,7 @@ const mountSidebar = async ({
   inboxes = [],
   auditShared = false,
   allUnread = 0,
+  stubs = {},
 } = {}) => {
   CrmAiAuditAPI.mySummary.mockReset();
   CrmAiAuditAPI.mySummary.mockResolvedValue({
@@ -249,6 +251,7 @@ const mountSidebar = async ({
       stubs: {
         SidebarSection: SidebarSectionStub,
         SidebarGroup: SidebarGroupStub,
+        ...stubs,
       },
     },
   });
@@ -950,6 +953,18 @@ describe('Sidebar arranged by the person', () => {
       layout: { items: { marketing: ['CRM Ads'] } },
     });
     expect(groupNamed(wrapper, 'CRM Ads')).toBeUndefined();
+  });
+
+  it('opens the organizer from the menu of the person', async () => {
+    const open = vi.fn();
+    const wrapper = await mountSidebar({
+      stubs: {
+        SidebarOrganizer: { methods: { open }, template: '<i />' },
+      },
+    });
+    expect(wrapper.text()).not.toContain('NAV_HUB.ORGANIZE.OPEN');
+    wrapper.getComponent(SidebarProfileMenu).vm.$emit('organizeMenu');
+    expect(open).toHaveBeenCalledTimes(1);
   });
 
   it('saves the arrangement, and clears it when it is the default', async () => {
