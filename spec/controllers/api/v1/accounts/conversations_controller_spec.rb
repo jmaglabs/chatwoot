@@ -110,11 +110,13 @@ RSpec.describe 'Conversations API', type: :request do
       end
 
       it 'returns unattended conversations' do
-        attended_conversation = create(:conversation, account: account, first_reply_created_at: Time.now.utc)
-        # to ensure that waiting since value is populated
+        attended_conversation = create(:conversation, account: account)
         create(:message, message_type: :outgoing, conversation: attended_conversation, account: account)
         unattended_conversation_no_first_reply = create(:conversation, account: account, first_reply_created_at: nil)
         unattended_conversation_waiting_since = create(:conversation, account: account, first_reply_created_at: Time.now.utc)
+        [unattended_conversation_no_first_reply, unattended_conversation_waiting_since].each do |conversation|
+          create(:message, message_type: :incoming, conversation: conversation, account: account)
+        end
 
         agent_1 = create(:user, account: account, role: :agent)
         create(:inbox_member, user: agent_1, inbox: attended_conversation.inbox)

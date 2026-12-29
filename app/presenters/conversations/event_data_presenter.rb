@@ -16,14 +16,14 @@ class Conversations::EventDataPresenter < SimpleDelegator
       unread_count: message_summary.unread_count,
       first_reply_created_at: first_reply_created_at,
       priority: priority,
-      waiting_since: waiting_since.to_i,
+      waiting_since: waiting_since.to_i, waiting_for_reply: waiting_for_reply?,
       **push_timestamps
     }
   end
 
   # Like #push_data but with message text normalized for external integrations (webhooks).
   def webhook_data
-    push_data.except(:messaging_window, :needs_person).merge(
+    push_data.except(:messaging_window, :needs_person, :waiting_for_reply).merge(
       account: account.webhook_data,
       messages: webhook_push_messages
     )
@@ -47,12 +47,22 @@ class Conversations::EventDataPresenter < SimpleDelegator
     Conversations::PendingRule.needs_person?(__getobj__)
   end
 
+  # The event carries only the last message: under an automatic notice, the
+  # screen cannot tell if the customer waits.
+  def waiting_for_reply?
+    Conversations::WaitingForReply.waiting?(__getobj__, last_chat_message)
+  end
+
+  def last_chat_message
+    messages.where(account_id: account_id).chat.last
+  end
+
   def push_messages
-    [messages.where(account_id: account_id).chat.last&.push_event_data].compact
+    [last_chat_message&.push_event_data].compact
   end
 
   def webhook_push_messages
-    [messages.where(account_id: account_id).chat.last&.webhook_push_event_data].compact
+    [last_chat_message&.webhook_push_event_data].compact
   end
 
   def push_reply_state

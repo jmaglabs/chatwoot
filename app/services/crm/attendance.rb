@@ -4,8 +4,10 @@
 # person, and whoever took a case has it also while the AI answers the rest.
 #   queue     - "Fila": nobody has it, neither the AI nor a person. The inbox has
 #               no CRM AI agent, the AI cannot answer right now (e.g. no monthly
-#               budget), the contact has the AI blocked, or it was passed to the
-#               team and nobody took it. With "Conversa nova nasce pendente",
+#               budget), the contact has the AI blocked, the AI never took what the
+#               customer wrote (Crm::AiAgents::MissedMessages: it came before
+#               the AI was put in the inbox), or it was passed to the team and
+#               nobody took it. With "Conversa nova nasce pendente",
 #               also every pending one that neither the AI nor a bot answers,
 #               until a person takes it. One whose person left it, or that was
 #               answered from the phone, is here too: no active conversation is

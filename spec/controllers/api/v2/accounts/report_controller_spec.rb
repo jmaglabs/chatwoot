@@ -91,6 +91,9 @@ RSpec.describe 'Reports API', type: :request do
         unassigned_conversation = create(:conversation, account: account, inbox: inbox,
                                                         assignee: nil, created_at: Time.zone.today)
         unassigned_conversation.save!
+        # The last message is from the customer in one of them, and ours in another.
+        create(:message, account: account, inbox: inbox, conversation: unassigned_conversation, message_type: :incoming)
+        create(:message, account: account, inbox: inbox, conversation: account.conversations.first, message_type: :outgoing)
 
         get "/api/v2/accounts/#{account.id}/reports/conversations",
             params: {
@@ -103,13 +106,15 @@ RSpec.describe 'Reports API', type: :request do
         json_response = response.parsed_body
 
         expect(json_response['open']).to eq(11)
-        expect(json_response['unattended']).to eq(11)
+        expect(json_response['unattended']).to eq(1)
         expect(json_response['unassigned']).to eq(1)
       end
 
       it 'return conversation metrics for user in account level' do
         create_list(:conversation, 2, account: account, inbox: inbox,
-                                      assignee: admin, created_at: Time.zone.today)
+                                      assignee: admin, created_at: Time.zone.today).each do |conversation|
+          create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming)
+        end
         create_list(:conversation, 2, account: new_account, inbox: inbox,
                                       assignee: admin, created_at: Time.zone.today)
 

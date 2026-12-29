@@ -5,6 +5,9 @@ RSpec.describe 'Api::V2::Accounts::LiveReports', type: :request do
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:agent) { create(:user, account: account, role: :agent) }
   let!(:team) { create(:team, account: account) }
+  let(:from_customer) do
+    ->(conversation) { create(:message, account: account, conversation: conversation, message_type: :incoming) }
+  end
   let(:team_member) { create(:team_member, team: team, user: admin) }
 
   describe 'GET /api/v2/accounts/{account.id}/live_reports/conversation_metrics' do
@@ -26,8 +29,8 @@ RSpec.describe 'Api::V2::Accounts::LiveReports', type: :request do
 
     context 'when authenticated and authorized' do
       before do
-        create(:conversation, :with_assignee, account: account, status: :open)
-        create(:conversation, account: account, status: :open)
+        create(:conversation, :with_assignee, account: account, status: :open).tap(&from_customer)
+        create(:conversation, account: account, status: :open).tap(&from_customer)
         create(:conversation, :with_assignee, account: account, status: :pending)
         create(:conversation, :with_assignee, account: account, status: :open) do |conversation|
           create(:message, account: account, conversation: conversation, message_type: :outgoing)
@@ -50,8 +53,8 @@ RSpec.describe 'Api::V2::Accounts::LiveReports', type: :request do
 
       context 'with team_id parameter' do
         before do
-          create(:conversation, account: account, status: :open, team_id: team.id)
-          create(:conversation, account: account, status: :open)
+          create(:conversation, account: account, status: :open, team_id: team.id).tap(&from_customer)
+          create(:conversation, account: account, status: :open).tap(&from_customer)
         end
 
         it 'returns metrics filtered by team' do
@@ -133,13 +136,13 @@ RSpec.describe 'Api::V2::Accounts::LiveReports', type: :request do
       let(:assignee1) { create(:user, account: account) }
 
       before do
-        create(:conversation, account: account, status: :open, team_id: team.id)
-        create(:conversation, account: account, status: :open, team_id: team.id)
+        create(:conversation, account: account, status: :open, team_id: team.id).tap(&from_customer)
+        create(:conversation, account: account, status: :open, team_id: team.id).tap(&from_customer)
         create(:conversation, account: account, status: :open, team_id: team.id) do |conversation|
           create(:message, account: account, conversation: conversation, message_type: :outgoing)
         end
 
-        create(:conversation, account: account, status: :open, assignee_id: assignee1.id)
+        create(:conversation, account: account, status: :open, assignee_id: assignee1.id).tap(&from_customer)
         create(:conversation, account: account, status: :open) do |conversation|
           create(:message, account: account, conversation: conversation, message_type: :outgoing)
         end
@@ -168,8 +171,8 @@ RSpec.describe 'Api::V2::Accounts::LiveReports', type: :request do
       let(:assignee1) { create(:user, account: account) }
 
       before do
-        create(:conversation, assignee_id: agent.id, account: account, status: :open)
-        create(:conversation, account: account, status: :open)
+        create(:conversation, assignee_id: agent.id, account: account, status: :open).tap(&from_customer)
+        create(:conversation, account: account, status: :open).tap(&from_customer)
         create(:conversation, assignee_id: agent.id, account: account, status: :open) do |conversation|
           create(:message, account: account, conversation: conversation, message_type: :outgoing)
         end

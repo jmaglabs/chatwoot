@@ -501,9 +501,10 @@ RSpec.describe Conversations::UnreadCounts::FilteredCounter do
     conversation.update!(
       status: status,
       agent_last_seen_at: agent_last_seen_at,
-      first_reply_created_at: unattended ? nil : Time.current,
-      waiting_since: unattended ? 5.minutes.ago : nil
+      first_reply_created_at: Time.current
     )
+    # The last message says who has to answer; the customer's stays unread.
+    create(:message, account: account, inbox: visible_inbox, conversation: conversation, message_type: :outgoing) unless unattended
     conversation
   end
 
