@@ -68,6 +68,10 @@ webmail_accounts:
                               - 'null'
                             description: Erro
                             example: auth
+                      remote_folders:
+                        type: boolean
+                        description: Se a pessoa pode ver no Webmail todas as pastas desta conta de e-mail
+                        example: true
                 meta:
                   type: object
                   description: Dados da página

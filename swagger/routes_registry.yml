@@ -7,6 +7,13 @@
 # `*` stands for any text and is only for whole areas (no verb). Everything else is one exact route per line.
 
 internal:
+  - reason: 'Pastas da conta de e-mail lidas ao vivo no provedor (Outlook, Google ou IMAP): listar pastas e e-mails, abrir, baixar anexo e trazer para uma conversa, usados só pela própria tela do Webmail.'
+    routes:
+      - GET /api/v1/accounts/:account_id/webmail/remote_folders
+      - GET /api/v1/accounts/:account_id/webmail/remote_folders/:remote_folder_id/messages
+      - GET /api/v1/accounts/:account_id/webmail/remote_folders/:remote_folder_id/messages/:id
+      - GET /api/v1/accounts/:account_id/webmail/remote_folders/:remote_folder_id/messages/:id/attachments/:index
+      - POST /api/v1/accounts/:account_id/webmail/remote_folders/:remote_folder_id/messages/:id/conversation
   - reason: 'Redes sociais: publicações do Instagram e do Facebook criar, agendar e reenviar postagens, e biblioteca de fotos e vídeos com coleções, usadas só pelas próprias telas de Redes sociais.'
     routes:
       - GET /api/v1/accounts/:account_id/social/posts
