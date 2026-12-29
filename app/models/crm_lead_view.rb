@@ -26,6 +26,8 @@
 # it applies. Only the values the leads list knows are kept; the person who
 # saved it sees it, and everyone in the account sees a shared one.
 class CrmLeadView < ApplicationRecord
+  logs_activity name: :name
+
   NAME_LIMIT = 60
   MAX_PER_USER = 30
   FILTER_VALUES = {

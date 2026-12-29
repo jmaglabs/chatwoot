@@ -23,6 +23,8 @@ RSpec.describe 'CRM funnel inboxes API', type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(funnel.inboxes.reload).to be_empty
+    expect(Audited::Audit.find_by(auditable_type: 'CrmFunnelInbox', user: admin))
+      .to have_attributes(action: 'destroy', audited_changes: { 'funnel_id' => funnel.id, 'inbox_id' => inbox.id })
   end
 
   it 'refuses inboxes from another account' do

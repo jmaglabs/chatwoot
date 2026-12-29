@@ -4,6 +4,8 @@
 # daily self-learning (Fase 1.5) only suggests them for an admin to approve.
 # Deleted with the contact.
 class CrmContactMemory < ApplicationRecord
+  logs_activity only: %i[content], refs: -> { { contact_id: contact_id } }
+
   SOURCES = %w[manual ai_suggestion].freeze
   MAX_CONTENT = 500
   MAX_PER_CONTACT = 30

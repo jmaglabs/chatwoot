@@ -1,6 +1,8 @@
 # Automatic stories: on these days, at these times (in the timezone of the account), a file of the "Biblioteca" goes out as a
 # story. Social::Stories::RunRule does it.
 class SocialStoryRule < ApplicationRecord
+  logs_activity name: :name, ignore: %i[checked_at]
+
   NAME_MAX = 80
   MAX_TIMES = 24
   TIME = /\A([01]\d|2[0-3]):[0-5]\d\z/

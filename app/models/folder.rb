@@ -10,6 +10,8 @@
 #  category_id :integer          not null
 #
 class Folder < ApplicationRecord
+  logs_activity name: :name
+
   belongs_to :account
   belongs_to :category
   has_many :articles, dependent: :nullify

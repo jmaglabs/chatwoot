@@ -1,5 +1,5 @@
 # Registro de atividades: everything people and the AI did in the account, in one list, newest first, read from
-# the tables that already keep it. Nothing new is stored.
+# the tables that already keep it. What has no table of its own is in the audits (AuditLogs::Recorder, LogsActivity).
 #
 # Each source (ActivityLog::Sources) gives the keys of its newest rows after the cursor; the page keeps the
 # newest of all of them, and only those rows are loaded. So a page is exact at any depth and every page costs the same.
@@ -20,14 +20,18 @@ class ActivityLog::Timeline
     'settings' => 'ActivityLog::Sources::Settings'
   }.freeze
 
+  # Exclusões: only what was deleted, a part of the settings.
+  DELETIONS = 'deletions'.freeze
+
   Key = Struct.new(:at, :rank, :id)
 
   def initialize(account, period:, **filters)
     @account = account
     @period = period
-    @type = filters[:type] if TYPES.key?(filters[:type])
+    deletions = filters[:type] == DELETIONS
+    @type = deletions ? 'settings' : filters[:type].presence_in(TYPES.keys)
     @who = ActivityLog::Who.parse(filters[:who])
-    @settings = { query: filters[:query], types: filters[:records] }
+    @settings = { query: filters[:query], types: filters[:records], deletions: deletions }
     @cursor = ActivityLog::Cursor.parse(filters[:cursor])
   end
 

@@ -175,5 +175,18 @@ RSpec.describe ActivityLog::Timeline do
     ensure
       Current.reset
     end
+
+    it 'has only what was deleted under deletions, with the name of what is gone' do
+      label = create(:label, account: account, title: 'vip')
+      AuditLogs::Recorder.with_actor(ana, nil) do
+        create(:label, account: account, title: 'fica')
+        label.destroy!
+      end
+
+      found = rows(type: 'deletions')
+
+      expect(found.map { |row| [row[:actor][:name], row[:data][:audit][:action], row[:data][:audit][:names]] })
+        .to eq([['Ana', 'destroy', { record: 'vip' }]])
+    end
   end
 end

@@ -10,35 +10,32 @@ const availabilityMapping = {
 };
 
 const translationKeys = {
-  'automationrule:create': `AUDIT_LOGS.AUTOMATION_RULE.ADD`,
-  'automationrule:update': `AUDIT_LOGS.AUTOMATION_RULE.EDIT`,
-  'automationrule:destroy': `AUDIT_LOGS.AUTOMATION_RULE.DELETE`,
-  'webhook:create': `AUDIT_LOGS.WEBHOOK.ADD`,
-  'webhook:update': `AUDIT_LOGS.WEBHOOK.EDIT`,
-  'webhook:destroy': `AUDIT_LOGS.WEBHOOK.DELETE`,
-  'inbox:create': `AUDIT_LOGS.INBOX.ADD`,
-  'inbox:update': `AUDIT_LOGS.INBOX.EDIT`,
   // Reply limit of the AI agents, on the bot tab of the inbox.
   'inbox:update:ai_reply_limit': `AUDIT_LOGS.INBOX.AI_REPLY_LIMIT`,
   // "Digitando…" shown to the customer while the AI answers (same tab).
   'inbox:update:ai_typing_indicator:on': `AUDIT_LOGS.INBOX.AI_TYPING_INDICATOR_ON`,
   'inbox:update:ai_typing_indicator:off': `AUDIT_LOGS.INBOX.AI_TYPING_INDICATOR_OFF`,
-  'inbox:destroy': `AUDIT_LOGS.INBOX.DELETE`,
   // WhatsApp secret revealed (eye or Copy) on the inbox Configuration tab: only which one, never the value.
   'inbox:secret_revealed:webhook_verify_token': `AUDIT_LOGS.INBOX.SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN`,
   'inbox:secret_revealed:api_key': `AUDIT_LOGS.INBOX.SECRET_REVEALED_API_KEY`,
   'inbox:secret_revealed:app_secret': `AUDIT_LOGS.INBOX.SECRET_REVEALED_APP_SECRET`,
+  // Message templates: they have no record of their own, so they are told by the inbox.
+  'inbox:template_create': `AUDIT_LOGS.INBOX.TEMPLATE_ADD`,
+  'inbox:template_update': `AUDIT_LOGS.INBOX.TEMPLATE_EDIT`,
+  'inbox:template_destroy': `AUDIT_LOGS.INBOX.TEMPLATE_DELETE`,
+  // Comments of the networks: only where, never what was written.
+  'instagramcomment:hide': `AUDIT_LOGS.INSTAGRAM_COMMENT.HIDE`,
+  'instagramcomment:unhide': `AUDIT_LOGS.INSTAGRAM_COMMENT.UNHIDE`,
+  'instagramcomment:destroy': `AUDIT_LOGS.INSTAGRAM_COMMENT.DELETE`,
+  'crmfunnelmember:create': `AUDIT_LOGS.CRM_FUNNEL_MEMBER.ADD`,
+  'crmfunnelmember:destroy': `AUDIT_LOGS.CRM_FUNNEL_MEMBER.REMOVE`,
+  'crmfunnelinbox:create': `AUDIT_LOGS.CRM_FUNNEL_INBOX.ADD`,
+  'crmfunnelinbox:destroy': `AUDIT_LOGS.CRM_FUNNEL_INBOX.REMOVE`,
   'user:sign_in': `AUDIT_LOGS.USER_ACTION.SIGN_IN`,
   'user:sign_out': `AUDIT_LOGS.USER_ACTION.SIGN_OUT`,
   // Older entries of super admins were stored with the STI class name.
   'superadmin:sign_in': `AUDIT_LOGS.USER_ACTION.SIGN_IN`,
   'superadmin:sign_out': `AUDIT_LOGS.USER_ACTION.SIGN_OUT`,
-  'team:create': `AUDIT_LOGS.TEAM.ADD`,
-  'team:update': `AUDIT_LOGS.TEAM.EDIT`,
-  'team:destroy': `AUDIT_LOGS.TEAM.DELETE`,
-  'macro:create': `AUDIT_LOGS.MACRO.ADD`,
-  'macro:update': `AUDIT_LOGS.MACRO.EDIT`,
-  'macro:destroy': `AUDIT_LOGS.MACRO.DELETE`,
   'accountuser:create': `AUDIT_LOGS.ACCOUNT_USER.ADD`,
   'accountuser:update:self': `AUDIT_LOGS.ACCOUNT_USER.EDIT.SELF`,
   'accountuser:update:other': `AUDIT_LOGS.ACCOUNT_USER.EDIT.OTHER`,
@@ -53,23 +50,21 @@ const translationKeys = {
   'crmairouterinbox:destroy': `AUDIT_LOGS.CRM_AI_ROUTER_INBOX.REMOVE`,
   'teammember:create': `AUDIT_LOGS.TEAM_MEMBER.ADD`,
   'teammember:destroy': `AUDIT_LOGS.TEAM_MEMBER.REMOVE`,
-  'account:create': `AUDIT_LOGS.ACCOUNT.ADD`,
-  'account:update': `AUDIT_LOGS.ACCOUNT.EDIT`,
   'account:update:bots_private_notes:on': `AUDIT_LOGS.ACCOUNT.BOTS_PRIVATE_NOTES_ON`,
   'account:update:bots_private_notes:off': `AUDIT_LOGS.ACCOUNT.BOTS_PRIVATE_NOTES_OFF`,
-  'account:update:modules:on': `AUDIT_LOGS.ACCOUNT.MODULES_ON`,
-  'account:update:modules:off': `AUDIT_LOGS.ACCOUNT.MODULES_OFF`,
-  'account:update:modules:both': `AUDIT_LOGS.ACCOUNT.MODULES_BOTH`,
   'conversation:destroy': `AUDIT_LOGS.CONVERSATION.DELETE`,
   'conversation:export_pdf': `AUDIT_LOGS.CONVERSATION.EXPORT_PDF`,
   'conversation:export_download': `AUDIT_LOGS.CONVERSATION.EXPORT_DOWNLOAD`,
   'message:destroy': `AUDIT_LOGS.MESSAGE.DELETE`,
+  'message:destroy:private': `AUDIT_LOGS.MESSAGE.DELETE_PRIVATE`,
   // Dados de uma pessoa (LGPD): só o número do contato, nunca nome, telefone ou e-mail.
   'contact:person_export': `AUDIT_LOGS.CONTACT.PERSON_EXPORT`,
   'contact:person_export_download': `AUDIT_LOGS.CONTACT.PERSON_EXPORT_DOWNLOAD`,
   // Contato anonimizado (LGPD): por um admin ou pela retenção automática.
   'contact:anonymize': `AUDIT_LOGS.CONTACT.ANONYMIZE`,
   'contact:anonymize:retention': `AUDIT_LOGS.CONTACT.ANONYMIZE_RETENTION`,
+  // Two contacts of the same person made one: the one that left.
+  'contact:merge': `AUDIT_LOGS.CONTACT.MERGE`,
   // Blacklist: só o número do contato; ':deleted' quando ele já foi apagado.
   'contact:blacklist_add': `AUDIT_LOGS.CONTACT.BLACKLIST_ADD`,
   'contact:blacklist_remove': `AUDIT_LOGS.CONTACT.BLACKLIST_REMOVE`,
@@ -86,14 +81,8 @@ const translationKeys = {
   'agentbot:mcp_call:failed': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_FAILED`,
   'agentbot:mcp_call:conversation': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_CONVERSATION`,
   'agentbot:mcp_call:conversation:failed': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_CONVERSATION_FAILED`,
-  // Orçamento da IA: definido no Super Admin, por quem não é agente da conta.
   'crmaisetting:create': `AUDIT_LOGS.CRM_AI_SETTING.EDIT`,
   'crmaisetting:update': `AUDIT_LOGS.CRM_AI_SETTING.EDIT`,
-  'crmaiproviderkey:create': `AUDIT_LOGS.CRM_AI_PROVIDER_KEY.ADD`,
-  'crmaiproviderkey:update': `AUDIT_LOGS.CRM_AI_PROVIDER_KEY.EDIT`,
-  'crmaiproviderkey:destroy': `AUDIT_LOGS.CRM_AI_PROVIDER_KEY.DELETE`,
-  'crmaisetting:create:platform': `AUDIT_LOGS.CRM_AI_SETTING.EDIT_BY_PLATFORM`,
-  'crmaisetting:update:platform': `AUDIT_LOGS.CRM_AI_SETTING.EDIT_BY_PLATFORM`,
   // External AI that configures the AI agents by MCP (Agentes de IA page).
   'crmaimcpaccess:create': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.ADD`,
   'crmaimcpaccess:update': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.EDIT`,
@@ -106,34 +95,54 @@ const translationKeys = {
   'crmaimcpaccess:mcp_call:article:failed': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.CALL_ARTICLE_FAILED`,
   'crmaimcpaccess:mcp_call:inbox': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.CALL_INBOX`,
   'crmaimcpaccess:mcp_call:inbox:failed': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.CALL_INBOX_FAILED`,
-  // CRM > Metas: who created, changed or deleted a sales goal.
-  'crmgoal:create': `AUDIT_LOGS.CRM_GOAL.ADD`,
-  'crmgoal:update': `AUDIT_LOGS.CRM_GOAL.EDIT`,
-  'crmgoal:destroy': `AUDIT_LOGS.CRM_GOAL.DELETE`,
-  // Chatbots (flows) and the inboxes they answer in.
-  'crmchatbot:create': `AUDIT_LOGS.CRM_CHATBOT.ADD`,
-  'crmchatbot:update': `AUDIT_LOGS.CRM_CHATBOT.EDIT`,
-  'crmchatbot:destroy': `AUDIT_LOGS.CRM_CHATBOT.DELETE`,
+  // Chatbots (flows) in the inboxes they answer in.
   'crmchatbotinbox:create': `AUDIT_LOGS.CRM_CHATBOT_INBOX.ADD`,
   'crmchatbotinbox:update': `AUDIT_LOGS.CRM_CHATBOT_INBOX.EDIT`,
   'crmchatbotinbox:destroy': `AUDIT_LOGS.CRM_CHATBOT_INBOX.REMOVE`,
-  // Tools the AI agents can call (never the URL or the secret on screen).
-  'crmaitool:create': `AUDIT_LOGS.CRM_AI_TOOL.ADD`,
-  'crmaitool:update': `AUDIT_LOGS.CRM_AI_TOOL.EDIT`,
-  'crmaitool:destroy': `AUDIT_LOGS.CRM_AI_TOOL.DELETE`,
-  // Roles the account creates for its team (Configurações > Funções).
-  'customrole:create': `AUDIT_LOGS.CUSTOM_ROLE.ADD`,
-  'customrole:update': `AUDIT_LOGS.CUSTOM_ROLE.EDIT`,
-  'customrole:destroy': `AUDIT_LOGS.CUSTOM_ROLE.DELETE`,
 };
 
-// Any other event still says who did what, so no line is ever blank.
-const GENERIC_KEYS = {
-  create: `AUDIT_LOGS.GENERIC.ADD`,
-  update: `AUDIT_LOGS.GENERIC.EDIT`,
-  destroy: `AUDIT_LOGS.GENERIC.DELETE`,
+// Everything else is told in the same way: "Ana excluiu a etiqueta vip".
+const ITEM_KEYS = {
+  create: `AUDIT_LOGS.ITEM.ADD`,
+  update: `AUDIT_LOGS.ITEM.EDIT`,
+  destroy: `AUDIT_LOGS.ITEM.DELETE`,
 };
-const GENERIC_OTHER_KEY = `AUDIT_LOGS.GENERIC.OTHER`;
+const ITEM_OTHER_KEY = `AUDIT_LOGS.ITEM.OTHER`;
+const ITEM_UNKNOWN_KEY = `AUDIT_LOGS.ITEM.UNKNOWN`;
+
+// There is one of each in the account, or their name says nothing: no number
+// after them when there is no name.
+const WITHOUT_NUMBER = [
+  'Account',
+  'CrmAiAuditSetting',
+  'CrmAiProviderKey',
+  'CrmAiTeamAgent',
+  'CrmAiTeamSchedule',
+  'CrmAiVoiceKey',
+  'CrmAiWebSearchKey',
+  'CrmCompanyMemory',
+  'CrmGoogleConnection',
+  'CrmMetaConnection',
+  'CrmSendSetting',
+  'GoogleBusinessConnection',
+];
+// Said by the contact they are of.
+const OF_A_CONTACT = ['CrmContactMemory', 'CrmContactOwner', 'Note'];
+
+// 'Integrations::Hook' => 'INTEGRATIONS_HOOK'
+const constantCase = value =>
+  value
+    .replace(/::/g, '_')
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .toUpperCase();
+
+// The text for the kind of record: AUDIT_LOGS.ITEMS.<TYPE>, "a etiqueta".
+export const itemKey = type => `AUDIT_LOGS.ITEMS.${constantCase(type)}`;
+export { ITEM_UNKNOWN_KEY };
+
+// Rows that take something out of the account.
+export const isDeletion = ({ action }) =>
+  ['destroy', 'merge', 'anonymize', 'template_destroy'].includes(action);
 
 function extractAttrChange(attrChange) {
   if (Array.isArray(attrChange)) {
@@ -175,29 +184,32 @@ export function extractChangedAccountUserValues(auditedChanges) {
   return { changes, values };
 }
 
-// Who made a change that is not an agent of the account: kind is 'system'
-// (no author), 'super_admin' or 'removed' (a user no longer in the account).
+// Someone with no name to show: 'system' (no author) or 'removed' (a user who
+// no longer exists).
 const defaultActorLabel = (kind, userId) =>
-  ({ system: 'System', super_admin: 'Super Admin' })[kind] ?? userId;
+  kind === 'system' ? 'System' : userId;
 
+// The name comes with the row; the agents of the account are for the changes
+// that mention a person in another way.
 function getAgentName(
   userId,
   agentList,
   actorLabel = defaultActorLabel,
-  userKind = null
+  knownName = null
 ) {
   if (userId === null || userId === undefined) {
     return actorLabel('system', userId);
   }
 
-  const agentName = (agentList || []).find(agent => agent.id === userId)?.name;
-  if (agentName) return agentName;
-
-  return actorLabel(
-    userKind === 'super_admin' ? 'super_admin' : 'removed',
-    userId
+  return (
+    knownName ||
+    (agentList || []).find(agent => agent.id === userId)?.name ||
+    actorLabel('removed', userId)
   );
 }
+
+// The name of what a row mentions, or its number.
+const nameOr = (name, id) => name || (id ? `#${id}` : '');
 
 function handleAccountUserCreate(
   auditLogItem,
@@ -208,7 +220,8 @@ function handleAccountUserCreate(
   translationPayload.invitee = getAgentName(
     auditLogItem.audited_changes.user_id,
     agentList,
-    actorLabel
+    actorLabel,
+    auditLogItem.names?.user_id
   );
 
   const { role: roleKey, custom_role_id: customRoleId } =
@@ -252,21 +265,12 @@ function setUserInPayload(
 ) {
   const userIdChange = extractAttrChange(auditLogItem.audited_changes.user_id);
   if (userIdChange) {
-    translationPayload.user = getAgentName(userIdChange, agentList, actorLabel);
-  }
-  return translationPayload;
-}
-
-function setTeamIdInPayload(auditLogItem, translationPayload) {
-  if (auditLogItem.audited_changes.team_id) {
-    translationPayload.team_id = auditLogItem.audited_changes.team_id;
-  }
-  return translationPayload;
-}
-
-function setInboxIdInPayload(auditLogItem, translationPayload) {
-  if (auditLogItem.audited_changes.inbox_id) {
-    translationPayload.inbox_id = auditLogItem.audited_changes.inbox_id;
+    translationPayload.user = getAgentName(
+      userIdChange,
+      agentList,
+      actorLabel,
+      auditLogItem.names?.user_id
+    );
   }
   return translationPayload;
 }
@@ -284,8 +288,6 @@ function handleInboxTeamMember(
       agentList,
       actorLabel
     );
-    translationPayload = setTeamIdInPayload(auditLogItem, translationPayload);
-    translationPayload = setInboxIdInPayload(auditLogItem, translationPayload);
   }
   return translationPayload;
 }
@@ -327,18 +329,6 @@ function handleAccountUser(
 
   return translationPayload;
 }
-
-// Account modules switched in Super Admin (AuditLogs::Recorder.account_modules):
-// audited_changes { modules: [before, after], enabled, disabled, super_admin }.
-const isAccountModulesChange = (auditableType, action, changes) =>
-  auditableType === 'account' &&
-  action === 'update' &&
-  Array.isArray(changes?.modules);
-
-const modulesSuffix = ({ enabled = [], disabled = [] }) => {
-  if (enabled.length && disabled.length) return ':modules:both';
-  return disabled.length ? ':modules:off' : ':modules:on';
-};
 
 // Access of an external AI: who created, changed or revoked it, and what the AI
 // did with it. The changes of an update have only what changed, so no name.
@@ -383,12 +373,43 @@ const lgpdRetentionSuffix = changes => {
   return ':months';
 };
 
-// actorLabel(kind, userId): the name shown for 'system', 'super_admin' or a
-// 'removed' user; the page passes the translated labels.
+// The names of what the changes mention. An update has only what changed.
+const mentionsPayload = ({ audited_changes: changes, names = {} }) => {
+  const mention = key => nameOr(names[key], extractAttrChange(changes?.[key]));
+  return {
+    // The languages without the names yet say only the numbers.
+    inbox_id: extractAttrChange(changes?.inbox_id),
+    team_id: extractAttrChange(changes?.team_id),
+    inboxName: mention('inbox_id'),
+    teamName: mention('team_id'),
+    funnelName: mention('funnel_id'),
+    templateName: changes?.template_name || '',
+    aiAgentName: mention('crm_ai_agent_id'),
+    aiRouterName: mention('crm_ai_router_id'),
+    chatbotName: mention('chatbot_id'),
+  };
+};
+
+// How the record of the row is called.
+const recordName = ({
+  auditable_id: id,
+  auditable_type: type,
+  audited_changes: changes,
+  names,
+}) => {
+  if (names?.record) return names.record;
+  if (WITHOUT_NUMBER.includes(type)) return '';
+  if (OF_A_CONTACT.includes(type)) {
+    return nameOr(names?.contact_id, changes?.contact_id);
+  }
+  return nameOr(null, changes?.display_id || id);
+};
+
+// actorLabel(kind, userId): the name shown for 'system' or for a 'removed'
+// user; the page passes the translated labels.
 export function generateTranslationPayload(
   auditLogItem,
   agentList,
-  moduleName = name => name,
   actorLabel = defaultActorLabel
 ) {
   let translationPayload = {
@@ -396,9 +417,11 @@ export function generateTranslationPayload(
       auditLogItem.user_id,
       agentList,
       actorLabel,
-      auditLogItem.user_kind
+      auditLogItem.user_name
     ),
     id: auditLogItem.auditable_id,
+    name: recordName(auditLogItem),
+    ...mentionsPayload(auditLogItem),
   };
 
   const auditableType = auditLogItem.auditable_type.toLowerCase();
@@ -444,36 +467,8 @@ export function generateTranslationPayload(
   }
 
   const changes = auditLogItem.audited_changes;
-  if (isAccountModulesChange(auditableType, action, changes)) {
-    if (changes.super_admin) translationPayload.agentName = changes.super_admin;
-    const names = list => (list || []).map(moduleName).join(', ');
-    translationPayload.enabled = names(changes.enabled);
-    translationPayload.disabled = names(changes.disabled);
-  }
-
   if (isReplyLimitChange(auditableType, action, changes)) {
     [translationPayload.from, translationPayload.to] = changes.ai_reply_limit;
-  }
-
-  if (auditableType === 'crmaiagentinbox') {
-    translationPayload.aiAgentId = changes?.crm_ai_agent_id;
-    translationPayload.inboxId = changes?.inbox_id;
-  }
-
-  if (auditableType === 'crmairouterinbox') {
-    translationPayload.aiRouterId = changes?.crm_ai_router_id;
-    translationPayload.inboxId = changes?.inbox_id;
-  }
-
-  // Chatbots, roles and AI tools: the name, never the URL or the secret of a tool.
-  if (['crmchatbot', 'crmaitool', 'customrole'].includes(auditableType)) {
-    translationPayload.name =
-      extractAttrChange(changes?.name) || `#${auditLogItem.auditable_id}`;
-  }
-
-  if (auditableType === 'crmchatbotinbox') {
-    translationPayload.chatbotId = extractAttrChange(changes?.chatbot_id);
-    translationPayload.inboxId = extractAttrChange(changes?.inbox_id);
   }
 
   if (auditableType === 'accountuser') {
@@ -486,7 +481,9 @@ export function generateTranslationPayload(
     );
   }
 
-  if (auditableType === 'inboxmember' || auditableType === 'teammember') {
+  if (
+    ['inboxmember', 'teammember', 'crmfunnelmember'].includes(auditableType)
+  ) {
     translationPayload = handleInboxTeamMember(
       auditLogItem,
       translationPayload,
@@ -510,26 +507,10 @@ function getAccountUserUpdateSuffix(auditLogItem) {
     : ':other';
 }
 
-// The AI budget used to be changed in Super Admin: in those old entries the
-// author is not an agent of the account, so it is the platform administrator.
-// Today the account admin changes the AI settings (key, model, limit).
-const isPlatformAuthor = (auditLogItem, agentList) =>
-  Array.isArray(agentList) &&
-  auditLogItem.user_id !== null &&
-  auditLogItem.user_id !== undefined &&
-  !agentList.some(agent => agent.id === auditLogItem.user_id);
-
-export const generateLogActionKey = (auditLogItem, agentList) => {
+export const generateLogActionKey = auditLogItem => {
   const auditableType = auditLogItem.auditable_type.toLowerCase();
   const action = auditLogItem.action.toLowerCase();
   let logActionKey = `${auditableType}:${action}`;
-
-  if (
-    auditableType === 'crmaisetting' &&
-    isPlatformAuthor(auditLogItem, agentList)
-  ) {
-    logActionKey += ':platform';
-  }
 
   if (auditableType === 'accountuser' && action === 'update') {
     logActionKey += getAccountUserUpdateSuffix(auditLogItem);
@@ -541,10 +522,6 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
   if (auditableType === 'account' && action === 'update' && botsPrivateNotes) {
     const enabled = extractAttrChange(botsPrivateNotes) !== false;
     logActionKey += `:bots_private_notes:${enabled ? 'on' : 'off'}`;
-  } else if (
-    isAccountModulesChange(auditableType, action, auditLogItem.audited_changes)
-  ) {
-    logActionKey += modulesSuffix(auditLogItem.audited_changes);
   }
 
   if (isReplyLimitChange(auditableType, action, auditLogItem.audited_changes)) {
@@ -558,6 +535,14 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
 
   if (auditableType === 'inbox' && action === 'secret_revealed') {
     logActionKey += `:${auditLogItem.audited_changes?.field}`;
+  }
+
+  if (
+    auditableType === 'message' &&
+    action === 'destroy' &&
+    auditLogItem.audited_changes?.private
+  ) {
+    logActionKey += ':private';
   }
 
   if (action === 'blacklist_remove' && !auditLogItem.auditable_id) {
@@ -595,9 +580,18 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
   return (
     translationKeys[logActionKey] ||
     translationKeys[`${auditableType}:${action}`] ||
-    GENERIC_KEYS[action] ||
-    GENERIC_OTHER_KEY
+    ITEM_KEYS[action] ||
+    ITEM_OTHER_KEY
   );
+};
+
+// What changed in a record, by the names of its columns, for the rows whose
+// text does not say it.
+export const changedFields = auditLogItem => {
+  const { action, audited_changes: changes } = auditLogItem;
+  if (action !== 'update' || !changes) return [];
+  if (generateLogActionKey(auditLogItem) !== ITEM_KEYS.update) return [];
+  return changes.fields || Object.keys(changes);
 };
 
 export const EVENT_TYPE_GROUPS = [
@@ -613,31 +607,50 @@ export const EVENT_TYPE_GROUPS = [
     ],
   },
   {
-    key: 'CONFIGURATION',
-    types: [
-      { value: 'Account', key: 'ACCOUNT' },
-      { value: 'Inbox', key: 'INBOXES' },
-      { value: 'Webhook', key: 'WEBHOOKS' },
-      { value: 'AutomationRule', key: 'AUTOMATION_RULES' },
-      { value: 'Macro', key: 'MACROS' },
-      { value: 'AgentBot', key: 'MCP_CALLS' },
-      { value: 'CrmAiAgentInbox', key: 'AI_AGENT_INBOXES' },
-      { value: 'CrmAiRouterInbox', key: 'AI_ROUTER_INBOXES' },
-      { value: 'CrmAiSetting', key: 'AI_BUDGET' },
-      { value: 'CrmAiProviderKey', key: 'AI_KEYS' },
-      { value: 'CrmAiMcpAccess', key: 'EXTERNAL_AI' },
-      { value: 'CrmGoal', key: 'CRM_GOALS' },
-      { value: 'CrmChatbot', key: 'CHATBOTS' },
-      { value: 'CrmChatbotInbox', key: 'CHATBOT_INBOXES' },
-      { value: 'CrmAiTool', key: 'AI_TOOLS' },
-    ],
-  },
-  {
     key: 'CONVERSATIONS',
     types: [
       { value: 'Conversation', key: 'CONVERSATION_DELETIONS' },
       { value: 'Message', key: 'MESSAGE_DELETIONS' },
-      { value: 'Contact', key: 'PERSON_EXPORTS' },
+      { value: 'Contact', key: 'CONTACTS' },
+      { value: 'Label', key: 'LABELS' },
+      { value: 'CannedResponse', key: 'CANNED_RESPONSES' },
+    ],
+  },
+  {
+    key: 'AI',
+    types: [
+      { value: 'CrmAiAgent', key: 'AI_AGENTS' },
+      { value: 'CrmAiAgentInbox', key: 'AI_AGENT_INBOXES' },
+      { value: 'CrmAiRouterInbox', key: 'AI_ROUTER_INBOXES' },
+      { value: 'CrmKnowledgeItem', key: 'KNOWLEDGE' },
+      { value: 'CrmAiTool', key: 'AI_TOOLS' },
+      { value: 'CrmAiSetting', key: 'AI_BUDGET' },
+      { value: 'CrmAiProviderKey', key: 'AI_KEYS' },
+      { value: 'CrmAiMcpAccess', key: 'EXTERNAL_AI' },
+      { value: 'CrmChatbot', key: 'CHATBOTS' },
+      { value: 'CrmChatbotInbox', key: 'CHATBOT_INBOXES' },
+      { value: 'AgentBot', key: 'MCP_CALLS' },
+    ],
+  },
+  {
+    key: 'SALES',
+    types: [
+      { value: 'CrmFunnel', key: 'FUNNELS' },
+      { value: 'CrmGoal', key: 'CRM_GOALS' },
+      { value: 'CrmCampaign', key: 'CAMPAIGNS' },
+      { value: 'SocialPublication', key: 'SOCIAL' },
+    ],
+  },
+  {
+    key: 'CONFIGURATION',
+    types: [
+      { value: 'Account', key: 'ACCOUNT' },
+      { value: 'Inbox', key: 'INBOXES' },
+      { value: 'AutomationRule', key: 'AUTOMATION_RULES' },
+      { value: 'Macro', key: 'MACROS' },
+      { value: 'Integrations::Hook', key: 'INTEGRATIONS' },
+      { value: 'Webhook', key: 'WEBHOOKS' },
+      { value: 'Portal', key: 'HELP_CENTER' },
     ],
   },
   // Every event type without a filter of its own (the API sends them for Other).

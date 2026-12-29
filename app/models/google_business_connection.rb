@@ -2,6 +2,8 @@
 # The refresh token is encrypted and never leaves the server; the short-lived
 # access tokens made from it are not saved.
 class GoogleBusinessConnection < ApplicationRecord
+  logs_activity only: %i[connected_at]
+
   TOKEN_STATUSES = %w[missing ok invalid].freeze
 
   encrypts :refresh_token if Chatwoot.encryption_configured?

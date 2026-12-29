@@ -18,6 +18,8 @@
 # Os agentes entram na política pelo account_user (agent_capacity_policy_id) e
 # os limites ficam em inbox_capacity_limits.
 class AgentCapacityPolicy < ApplicationRecord
+  logs_activity name: :name
+
   belongs_to :account
   has_many :inbox_capacity_limits, dependent: :destroy
   has_many :inboxes, through: :inbox_capacity_limits

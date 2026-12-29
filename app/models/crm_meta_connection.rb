@@ -42,6 +42,8 @@
 # The token is encrypted and never leaves the server (not in the API answer,
 # not in the logs). Nothing goes to Meta while #ready? is false.
 class CrmMetaConnection < ApplicationRecord
+  logs_activity only: %i[access_token enabled test_mode ldu_enabled ads_channel_id terms_accepted_at]
+
   # Bump when the text of the data terms (dashboard i18n META_CAPI.PRIVACY) changes:
   # the account has to accept the new text before sending again.
   TERMS_VERSION = '2026-12-18'.freeze

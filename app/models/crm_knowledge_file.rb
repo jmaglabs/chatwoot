@@ -5,6 +5,8 @@
 # (Crm::Knowledge::Excerpts). An agent may read only the chosen files
 # (CrmAiAgent#knowledge_scope). Counts as one item of the base.
 class CrmKnowledgeFile < ApplicationRecord
+  logs_activity name: :name, only: %i[name active]
+
   READING = 'reading'.freeze
   READY = 'ready'.freeze
   FAILED = 'failed'.freeze

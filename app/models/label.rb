@@ -18,6 +18,8 @@
 #  index_labels_on_title_and_account_id  (title,account_id) UNIQUE
 #
 class Label < ApplicationRecord
+  logs_activity name: :title
+
   include RegexHelper
   include AccountCacheRevalidator
 

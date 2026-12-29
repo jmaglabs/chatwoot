@@ -36,6 +36,8 @@
 # What Chatwoot answers by itself to who comments on the posts of an Instagram inbox or of a Facebook page: a private
 # message, a public reply, or both. It is always created turned off, and only comments made after it is turned on count.
 class InstagramCommentAutomation < ApplicationRecord
+  logs_activity name: :name, ignore: %i[enabled_at]
+
   include InstagramCommentAutomationAi
 
   MATCH_TYPES = %w[any contains exact].freeze

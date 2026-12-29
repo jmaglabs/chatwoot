@@ -10,6 +10,7 @@ export const TYPES = {
   ia: 'ai_work',
   redes: 'social',
   configuracoes: 'settings',
+  exclusoes: 'deletions',
 };
 export const RATINGS = 'avaliacoes';
 export const SETTINGS = 'configuracoes';

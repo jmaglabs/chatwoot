@@ -29,6 +29,8 @@
 # - emergency pause: while paused, nothing automated goes out in the account.
 # Accounts without a row use the column defaults (keywords on, not paused).
 class CrmSendSetting < ApplicationRecord
+  logs_activity ignore: %i[paused_at paused_by_id]
+
   DEFAULT_KEYWORDS = %w[SAIR PARAR STOP CANCELAR].freeze
   MAX_KEYWORDS = 30
   MAX_KEYWORD_LENGTH = 60

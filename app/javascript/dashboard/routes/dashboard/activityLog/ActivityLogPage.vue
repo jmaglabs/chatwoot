@@ -76,6 +76,7 @@ const typeOptions = computed(() => {
     ia: t('ACTIVITY_LOG.TYPE.AI_WORK'),
     redes: t('ACTIVITY_LOG.TYPE.SOCIAL'),
     configuracoes: t('ACTIVITY_LOG.TYPE.SETTINGS'),
+    exclusoes: t('ACTIVITY_LOG.TYPE.DELETIONS'),
   };
   const keys = Object.keys(TYPES).filter(
     key => key !== RATINGS || isCloudFeatureEnabled(FEATURE_FLAGS.AI_AGENTS)

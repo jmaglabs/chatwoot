@@ -35,6 +35,8 @@
 # message sent to the customer. Lead sources only receive the lead; what
 # happens next is always set here.
 class CrmLeadRule < ApplicationRecord
+  logs_activity name: :name
+
   CONDITION_TYPES = %w[whatsapp_ad inbox label lead_source first_message whatsapp_flow].freeze
   # Field each condition needs; the others are cleared on save.
   CONDITION_FIELDS = { 'inbox' => :inbox_id, 'label' => :label_id, 'lead_source' => :lead_source_id, 'first_message' => :keyword,
