@@ -8,7 +8,7 @@ RSpec.describe GoogleBusinessConnection do
   end
 
   it 'ignores a late refusal of a token that is no longer in use, or of a login that is gone' do
-    connection.reconnect!('fake-new-token', nil, {})
+    connection.reconnect!('fake-new-token', nil, connection.slice(:google_account_name).symbolize_keys)
 
     connection.refuse_token!('fake-refresh-token', 'x')
     expect(connection.reload.token_status).to eq('ok')
@@ -56,12 +56,19 @@ RSpec.describe GoogleBusinessConnection do
     before { create(:google_business_profile, google_business_connection: connection) }
 
     it 'refuses another Google account and changes nothing' do
-      expect(connection.reconnect!('fake-token-2', nil, { google_account_name: 'accounts/2' })).to be(false)
+      expect(connection.reconnect!('fake-token-2', nil, { google_account_name: 'accounts/2' })).to eq('other_account')
       expect(connection.reload).to have_attributes(refresh_token: 'fake-refresh-token', ready?: true)
     end
 
-    it 'waits for the profiles to be checked when nobody knows if it is the same Google account' do
-      connection.reconnect!('fake-token-2', nil, {})
+    it 'waits for the profiles to be checked after it takes a login by the profiles it reaches' do
+      connection.update!(google_account_name: nil)
+      owner = { google_account_name: 'accounts/2' }
+
+      expect(connection.reconnect!('fake-token-2', nil, owner)).to eq('unconfirmed')
+      expect(connection.reconnect!('fake-token-2', nil, owner, reached: [])).to eq('profiles_missing')
+      expect(connection.reload.refresh_token).to eq('fake-refresh-token')
+
+      expect(connection.reconnect!('fake-token-2', nil, owner, reached: connection.profiles.pluck(:location_name))).to be_nil
       expect(connection.reload).to have_attributes(refresh_token: 'fake-token-2', profiles_to_check?: true, ready?: false)
     end
   end

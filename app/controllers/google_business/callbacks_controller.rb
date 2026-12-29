@@ -21,7 +21,7 @@ class GoogleBusiness::CallbacksController < ApplicationController
     return 'not_allowed' unless allowed?
     return 'denied' if params[:code].blank?
 
-    save(login.refresh_token(params[:code])) ? 'connected' : 'other_account'
+    save(login.refresh_token(params[:code]))
   rescue GoogleBusiness::Login::PermissionMissing
     'permission_missing'
   rescue GoogleBusiness::Login::Incomplete
@@ -31,18 +31,18 @@ class GoogleBusiness::CallbacksController < ApplicationController
     'failed'
   end
 
-  # false when the login to renew is of another Google account.
   def save(token)
     client = GoogleBusiness::Client.new(token)
     owner = owner_of(client)
     @connection = GoogleBusinessConnection.find_by(id: @state[:connection_id], account_id: account.id) if @state[:connection_id]
     if @connection
-      return false unless @connection.reconnect!(token, user, owner)
+      refusal = @connection.reconnect!(token, user, owner, reached: reached_by(client, owner))
+      return refusal if refusal
     else
       @connection = GoogleBusinessConnection.connect!(account, token, user, owner)
     end
     check_profiles(client)
-    true
+    'connected'
   end
 
   def owner_of(client)
@@ -50,6 +50,17 @@ class GoogleBusiness::CallbacksController < ApplicationController
   rescue GoogleBusiness::Error => e
     Rails.logger.warn("[GoogleBusiness] Google did not say who entered in account #{account.id} (#{e.reason})")
     {}
+  end
+
+  # The profiles the login that came back reaches, for a login that does not know its Google
+  # account. nil when Google does not list them.
+  def reached_by(client, owner)
+    return if owner.blank? || @connection.google_account_name
+
+    GoogleBusiness::ProfileSelection.new(@connection, client: client).reached
+  rescue GoogleBusiness::Error => e
+    Rails.logger.warn("[GoogleBusiness] login not confirmed for account #{account.id} (#{e.reason})")
+    nil
   end
 
   # What the login reaches may be different now. Without an answer of Google, the page

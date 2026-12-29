@@ -75,6 +75,7 @@ const showSuggested = () => router.replace({ query: { status: SUGGESTED } });
 const {
   reviews,
   profiles,
+  lostProfiles,
   ai,
   nextPage,
   isLoading,
@@ -128,9 +129,24 @@ const refreshSoon = useDebounceFn(
 );
 useEmitter(BUS_EVENTS.GOOGLE_BUSINESS_REVIEWS_UPDATED, refreshSoon);
 
+const isFiltered = ({ id }) => String(id) === profileId.value;
+const isLostChosen = computed(() => lostProfiles.value.some(isFiltered));
+// Why reviews are missing from what is on the screen.
+const lostShown = computed(() =>
+  profileId.value ? lostProfiles.value.filter(isFiltered) : lostProfiles.value
+);
+const connectAgain = id =>
+  router.push(
+    accountScopedRoute(
+      'google_business_profile',
+      { profileId: id },
+      { tab: 'connection' }
+    )
+  );
+
 const profileOptions = computed(() => [
   { value: '', label: t('GOOGLE_BUSINESS.REVIEWS.FILTERS.ALL_PROFILES') },
-  ...profiles.value.map(({ id, title }) => ({
+  ...[...profiles.value, ...lostProfiles.value].map(({ id, title }) => ({
     value: String(id),
     label: title,
   })),
@@ -158,9 +174,9 @@ const statusOptions = computed(() => [
 // The score that Google shows, of the one profile on the screen.
 const score = computed(() => {
   const shown =
-    profiles.value.length === 1
+    profiles.value.length === 1 && !isLostChosen.value
       ? profiles.value[0]
-      : profiles.value.find(({ id }) => String(id) === profileId.value);
+      : profiles.value.find(isFiltered);
   if (!shown?.average_rating || !shown.total_review_count) return '';
 
   const average = new Intl.NumberFormat(
@@ -178,8 +194,7 @@ const aiProblem = computed(() =>
 );
 const oldReviews = ref(null);
 const chosenProfileTitle = computed(
-  () =>
-    profiles.value.find(({ id }) => String(id) === profileId.value)?.title || ''
+  () => profiles.value.find(isFiltered)?.title || ''
 );
 const failedProfiles = computed(() =>
   profiles.value.filter(profile => profile.error)
@@ -188,6 +203,10 @@ const isFirstReading = computed(() =>
   profiles.value.some(profile => !profile.synced_at && !profile.error)
 );
 
+// The notice of the lost profile already says why there is nothing here.
+const isEmptyExplained = computed(
+  () => isLostChosen.value || !profiles.value.length
+);
 const emptyMessage = computed(() => {
   if (isQueue.value) return t('GOOGLE_BUSINESS.REVIEWS.EMPTY_QUEUE');
   if (hasFilter.value) return t('GOOGLE_BUSINESS.REVIEWS.EMPTY_FILTER');
@@ -269,6 +288,7 @@ const deleteReply = async () => {
       </div>
       <div v-if="isAdmin && profiles.length" class="flex flex-wrap gap-2">
         <Button
+          v-if="!isLostChosen"
           :label="t('GOOGLE_BUSINESS.REVIEWS.OLD.ACTION')"
           icon="i-lucide-sparkles"
           size="sm"
@@ -295,7 +315,7 @@ const deleteReply = async () => {
 
     <div class="flex-1 min-h-0 overflow-y-auto border-t border-n-weak">
       <CrmEmptyState
-        v-if="!isLoading && !error && !profiles.length"
+        v-if="!isLoading && !error && !profiles.length && !lostProfiles.length"
         icon="i-lucide-store"
         :title="t('GOOGLE_BUSINESS.REVIEWS.NO_PROFILE.TITLE')"
         :hint="
@@ -393,10 +413,40 @@ const deleteReply = async () => {
           <br />
           {{ profile.error }}
         </p>
+        <div
+          v-for="profile in lostShown"
+          :key="profile.id"
+          role="status"
+          class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-n-amber-3 text-n-amber-12"
+          data-testid="google-reviews-lost"
+        >
+          <p class="flex-1 min-w-0 mb-0 text-sm break-words basis-60">
+            <span class="font-medium">{{ profile.title }}</span>
+            <br />
+            {{
+              isAdmin
+                ? t('GOOGLE_BUSINESS.REVIEWS.LOST.HINT_ADMIN')
+                : t('GOOGLE_BUSINESS.REVIEWS.LOST.HINT')
+            }}
+          </p>
+          <Button
+            v-if="isAdmin"
+            :label="t('GOOGLE_BUSINESS.REVIEWS.LOST.ACTION')"
+            size="sm"
+            color="slate"
+            variant="faded"
+            type="button"
+            data-testid="google-reviews-connect-again"
+            @click="connectAgain(profile.id)"
+          />
+        </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div
+          v-if="isLoading || error || profiles.length"
+          class="flex flex-wrap items-center gap-2"
+        >
           <Select
-            v-if="profiles.length > 1"
+            v-if="profileOptions.length > 2"
             :model-value="profileId"
             :options="profileOptions"
             :aria-label="t('GOOGLE_BUSINESS.REVIEWS.FILTERS.PROFILE')"
@@ -441,7 +491,7 @@ const deleteReply = async () => {
         <SuggestionGroup v-if="isQueue && canReply" :queue="queue" />
 
         <ListingState
-          v-if="isLoading || error || !reviews.length"
+          v-if="isLoading || error || (!reviews.length && !isEmptyExplained)"
           :is-loading="isLoading"
           :error="error"
           :message="emptyMessage"

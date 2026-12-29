@@ -55,8 +55,11 @@ class GoogleBusinessReviewsAPI extends ApiClient {
     return axios.post(`${this.url}/backlog`, { profile_id: profileId, count });
   }
 
-  cancelBacklog() {
-    return axios.delete(`${this.url}/backlog`);
+  // Stops the run, whatever its profile. profileId: which one to count again.
+  cancelBacklog({ profileId } = {}) {
+    return axios.delete(`${this.url}/backlog`, {
+      params: { profile_id: profileId },
+    });
   }
 }
 

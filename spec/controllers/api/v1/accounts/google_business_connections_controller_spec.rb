@@ -154,6 +154,10 @@ RSpec.describe 'Google Business connection', :google_ads, :google_business, type
         come_back(ask(connection_id: connection.id, profile_id: profile.id)['state'])
       end
 
+      def no_list(account_name)
+        stub_request(:get, "#{GoogleBusinessHelpers::LOCATIONS}/#{account_name}/locations").with(query: hash_including({})).to_return(status: 500)
+      end
+
       it 'renews that login and goes back to the page of the profile' do
         stub_google_business({ 'accounts/3' => [google_location('10')] }, owner: 'accounts/1')
 
@@ -176,7 +180,7 @@ RSpec.describe 'Google Business connection', :google_ads, :google_business, type
       end
 
       it 'does not keep using, in silence, a profile that the login does not reach any more' do
-        stub_google_business({ 'accounts/7' => [google_location('99')] })
+        stub_google_business({ 'accounts/7' => [google_location('99')] }, owner: 'accounts/1')
 
         return_to_profile
         call(:get)
@@ -185,14 +189,67 @@ RSpec.describe 'Google Business connection', :google_ads, :google_business, type
         expect(connections.sole['profiles'].sole).to include('location_name' => 'locations/10', 'lost' => true)
       end
 
-      it 'renews, and says that the profiles were not checked, when Google does not list them' do
-        stub_request(:get, GoogleBusinessHelpers::ACCOUNTS).with(query: hash_including({})).to_return(status: 500)
+      it 'renews the same Google account even when Google does not list its profiles' do
+        stub_google_business({}, owner: 'accounts/1')
+        no_list('accounts/1')
 
         return_to_profile
-        expect(response).to back_with('connected', login: connection, profile: profile)
 
-        call(:get)
-        expect(connections.sole).to include('token_status' => 'ok', 'profiles_to_check' => true)
+        expect(response).to back_with('connected', login: connection, profile: profile)
+        expect(connection.reload).to have_attributes(refresh_token: 'fake-refresh-token-2', ready?: true)
+      end
+
+      describe 'without knowing who entered' do
+        # A login from before the name of the Google account was saved.
+        def forget_who_it_is
+          connection.update!(google_account_name: nil, google_account_title: nil)
+        end
+
+        def expect_nothing_changed(result)
+          before = [connection.reload.attributes, profile.reload.attributes]
+          expect { return_to_profile }.not_to have_enqueued_job(GoogleBusiness::SyncReviewsJob)
+
+          expect(response).to back_with(result, login: connection, profile: profile)
+          expect([GoogleBusinessConnection.sole.attributes, profile.reload.attributes]).to eq(before)
+        end
+
+        it 'keeps the login that is there when Google fails or does not name the person' do
+          stub_request(:get, GoogleBusinessHelpers::ACCOUNTS).with(query: hash_including({})).to_return(status: 500)
+          expect_nothing_changed('unconfirmed')
+
+          stub_google_business({ 'accounts/3' => [google_location('10')] })
+          expect_nothing_changed('unconfirmed')
+        end
+
+        it 'takes the one that reaches every profile in use, and asks Google for them only once' do
+          forget_who_it_is
+          create(:google_business_profile, google_business_connection: connection, location_name: 'locations/11', lost_at: 1.day.ago)
+          stub_google_business({ 'accounts/3' => [google_location('10'), google_location('99')] }, owner: 'accounts/2')
+
+          return_to_profile
+
+          expect(response).to back_with('connected', login: connection, profile: profile)
+          expect(connection.reload).to have_attributes(refresh_token: 'fake-refresh-token-2', google_account_name: 'accounts/2', ready?: true)
+          expect(a_request(:get, "#{GoogleBusinessHelpers::LOCATIONS}/accounts/3/locations").with(query: hash_including({})))
+            .to have_been_made.once
+        end
+
+        it 'refuses the one that misses a profile' do
+          forget_who_it_is
+          create(:google_business_profile, google_business_connection: connection, location_name: 'locations/11')
+          stub_google_business({ 'accounts/3' => [google_location('10')] }, owner: 'accounts/2')
+          expect_nothing_changed('profiles_missing')
+
+          connection.profiles.update_all(lost_at: 1.day.ago) # rubocop:disable Rails/SkipsModelValidations
+          expect_nothing_changed('profiles_missing')
+        end
+
+        it 'refuses when Google does not list the profiles' do
+          forget_who_it_is
+          stub_google_business({}, owner: 'accounts/2')
+          no_list('accounts/2')
+          expect_nothing_changed('unconfirmed')
+        end
       end
 
       it 'enters with a new login when that one was removed in the meantime' do
