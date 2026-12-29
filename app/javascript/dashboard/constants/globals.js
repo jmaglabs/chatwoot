@@ -22,6 +22,8 @@ export default {
     GROUPS: 'groups',
     CALLS: 'calls',
   },
+  // The history of one contact goes by number; not offered in the sort menu.
+  CONTACT_HISTORY_SORT: 'display_id_desc',
   SORT_BY_TYPE: {
     LAST_ACTIVITY_AT_ASC: 'last_activity_at_asc',
     LAST_ACTIVITY_AT_DESC: 'last_activity_at_desc',

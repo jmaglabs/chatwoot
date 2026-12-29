@@ -7,6 +7,7 @@ class Conversations::SortService
     'last_message_at_desc' => %w[sort_on_last_message_at desc],
     'created_at_asc' => %w[sort_on_created_at asc],
     'created_at_desc' => %w[sort_on_created_at desc],
+    'display_id_desc' => %w[sort_on_display_id desc],
     'priority_asc' => %w[sort_on_priority asc],
     'priority_desc' => %w[sort_on_priority desc],
     'waiting_since_asc' => %w[sort_on_waiting_since asc],

@@ -11,6 +11,10 @@ module SortHandler
       order(created_at: sort_direction, id: sort_direction)
     end
 
+    def sort_on_display_id(sort_direction = :desc)
+      order(display_id: sort_direction)
+    end
+
     def sort_on_priority(sort_direction = :desc)
       order(generate_sql_query("priority #{sort_direction.to_s.upcase} NULLS LAST, last_activity_at DESC"))
     end

@@ -20,6 +20,12 @@ RSpec.describe Conversations::SortService do
     expect(oldest).to eq([older, first, second, empty])
   end
 
+  it 'orders by number, the highest first, whatever the dates' do
+    second.update!(created_at: 1.year.ago, last_activity_at: 1.year.ago)
+
+    expect(described_class.apply(scope, 'display_id_desc', account: account)).to eq([second, first, older, empty])
+  end
+
   it 'uses the ordinary queue order until the account has the sort enabled' do
     account.disable_features!(:last_message_sort)
     expect(described_class.apply(scope, 'last_message_at_desc', account: account)).to eq(scope.sort_on_last_activity_at(:desc))

@@ -244,8 +244,29 @@ describe('Ícone de IA em silêncio na conversa', () => {
     );
     expect(badgeOf(wrapper).classes()).not.toContain('bg-n-amber-3');
     await openBox(wrapper);
-    expect(textOf(wrapper).text()).toBe(
-      'CRM_AI_AGENTS.SILENCE.ATTENDING_DOUBT'
+    expect(textOf(wrapper).text()).toBe('CRM_AI_AGENTS.SILENCE.ATTENDING');
+  });
+
+  it('leaves what the AI could not answer to the guidance once a person attends it', async () => {
+    const question = 'Tem desconto para aposentado?';
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: {
+        payload: [
+          handoff({ status: 'acknowledged', pending_question: question }),
+        ],
+      },
+    });
+    const wrapper = await mountOpen();
+
+    expect(wrapper.find('[data-testid="ai-silence-question"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.html()).not.toContain(question);
+
+    await wrapper.find('[data-testid="ai-silence-give-back"]').trigger('click');
+    await flushPromises();
+    expect(mocks.openDialog).toHaveBeenCalledWith(
+      expect.objectContaining({ question })
     );
   });
 
@@ -577,14 +598,38 @@ describe('Ícone de IA em silêncio e a tecla F8', () => {
     expect(mocks.openDialog).not.toHaveBeenCalled();
   });
 
-  it('does not offer to give back what a person opened for good', async () => {
+  it('hides the question when a person opened it for good, even with the alert open', async () => {
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
       data: {
-        payload: [handoff({ status: 'acknowledged', can_give_back: false })],
+        payload: [
+          handoff({
+            can_give_back: false,
+            pending_question: 'Pergunta fictícia de teste',
+          }),
+        ],
       },
     });
     const wrapper = await mountOpen();
 
+    expect(wrapper.html()).not.toContain('Pergunta fictícia de teste');
+    expect(textOf(wrapper).text()).toBe('CRM_AI_AGENTS.SILENCE.TAKEN');
+  });
+
+  it('does not offer to give back what a person opened for good', async () => {
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: {
+        payload: [
+          handoff({
+            status: 'acknowledged',
+            can_give_back: false,
+            pending_question: 'Pergunta fictícia de teste',
+          }),
+        ],
+      },
+    });
+    const wrapper = await mountOpen();
+
+    expect(wrapper.html()).not.toContain('Pergunta fictícia de teste');
     expect(wrapper.find('[data-testid="ai-silence-give-back"]').exists()).toBe(
       false
     );

@@ -33,11 +33,10 @@ export function useContactConversationNavigation() {
       appliedContactFilter.value?.id === contactId.value
   );
 
-  // The server returns the open conversation between its neighbours.
+  // The server returns the open conversation between its neighbours. The number decides:
+  // a higher one is the next conversation, a lower one is the previous conversation.
   const orderedConversations = computed(() =>
-    [...neighbours.value(currentChat.value?.id)].sort(
-      (a, b) => a.created_at - b.created_at || a.id - b.id
-    )
+    [...neighbours.value(currentChat.value?.id)].sort((a, b) => a.id - b.id)
   );
   const currentIndex = computed(() =>
     orderedConversations.value.findIndex(
@@ -46,7 +45,7 @@ export function useContactConversationNavigation() {
   );
   const hasHistory = computed(() => orderedConversations.value.length > 1);
 
-  // The history view lists newest first, so its head is the latest conversation.
+  // The history view lists the highest number first, so its head is the latest conversation.
   const latestConversation = computed(() =>
     isReviewingHistory.value ? (filteredConversations.value[0] ?? null) : null
   );
@@ -107,8 +106,8 @@ export function useContactConversationNavigation() {
             values: [{ id, name }],
           },
         ],
-        // Match the chronological order of the in-thread navigation.
-        sortBy: wootConstants.SORT_BY_TYPE.CREATED_AT_DESC,
+        // Match the order of the in-thread navigation.
+        sortBy: wootConstants.CONTACT_HISTORY_SORT,
       })
       .catch(() => useAlert(t('CHAT_LIST.FETCH_ERROR')))
       .finally(() => {

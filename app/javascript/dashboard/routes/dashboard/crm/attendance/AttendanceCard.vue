@@ -198,24 +198,6 @@ const openCaseCount = computed(
   () => cases.value.filter(item => item.status === 'open').length
 );
 
-// The one text of the closed card: what the AI could not answer, else the title
-// of the case, else the customer's last message.
-const mainText = computed(() => {
-  if (handoff.value?.pending_question) {
-    return { kind: 'question', text: handoff.value.pending_question };
-  }
-  const asked = cases.value.find(caseQuestion);
-  if (asked) {
-    return { kind: 'question', text: caseQuestion(asked), caseId: asked.id };
-  }
-  if (cases.value.length) {
-    return { kind: 'case', text: cases.value[0].title };
-  }
-  return props.item.preview
-    ? { kind: 'preview', text: props.item.preview }
-    : null;
-});
-
 // Someone of the team has it: the "quem atende" block says who, where and since
 // when, so the place line drops them. Nobody assigned but a person took it
 // through an AI alert (taken_by_*): that person, since they took it.
@@ -228,6 +210,35 @@ const isTaken = computed(() =>
   )
 );
 const hasWho = computed(() => isAssigned.value || isTaken.value);
+
+// What the AI could not answer, in the handoff or in a case, only matters while
+// no person has the conversation (request of 29/12/2026). After that it shows
+// where the person writes to the AI. An open handoff is one nobody took, even
+// with somebody assigned.
+const showsQuestions = computed(() =>
+  handoff.value
+    ? handoff.value.status === 'open' && handoff.value.can_give_back !== false
+    : !hasWho.value
+);
+
+// The one text of the closed card: what the AI could not answer, else the title
+// of the case, else the customer's last message.
+const mainText = computed(() => {
+  if (showsQuestions.value && handoff.value?.pending_question) {
+    return { kind: 'question', text: handoff.value.pending_question };
+  }
+  const asked = showsQuestions.value && cases.value.find(caseQuestion);
+  if (asked) {
+    return { kind: 'question', text: caseQuestion(asked), caseId: asked.id };
+  }
+  if (cases.value.length) {
+    return { kind: 'case', text: cases.value[0].title };
+  }
+  return props.item.preview
+    ? { kind: 'preview', text: props.item.preview }
+    : null;
+});
+
 const whoItem = computed(() =>
   isTaken.value
     ? {
@@ -626,7 +637,9 @@ const guide = () => {
             </router-link>
             <span
               v-if="
-                caseQuestion(supportCase) && supportCase.id !== mainText?.caseId
+                showsQuestions &&
+                caseQuestion(supportCase) &&
+                supportCase.id !== mainText?.caseId
               "
               data-testid="attendance-question"
               class="max-w-full break-words"
