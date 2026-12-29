@@ -8,6 +8,7 @@ const MEDIA_CONFIG = [
   'handoff_message',
   'hear_audio',
   'see_images',
+  'read_pdfs',
   'route_agent_ids',
 ];
 

@@ -4,7 +4,7 @@
 # switch are not part of it: they act right away and never come back with an old version.
 module Crm::AiAgents::Config
   COLUMNS = %w[name provider model routing_description instructions knowledge_scope knowledge_item_ids knowledge_file_ids capabilities
-               handoff_team_id handoff_assignee_id handoff_message voice_reply voice_provider voice_id voice_speed hear_audio see_images
+               handoff_team_id handoff_assignee_id handoff_message voice_reply voice_provider voice_id voice_speed hear_audio see_images read_pdfs
                schedule closed_on_holidays out_of_hours_message filters tool_choices web_search web_search_provider media_creation image_model
                video_model].freeze
   ROUTES = 'route_agent_ids'.freeze
@@ -12,11 +12,12 @@ module Crm::AiAgents::Config
   # Drafts and versions from before the choice: the agent read the whole base,
   # plus a text of its own (OLD_TEXT) that is only shown now.
   WHOLE_BASE = { 'knowledge_scope' => 'all', 'knowledge_item_ids' => [], 'knowledge_file_ids' => [] }.freeze
-  # What a draft or version from before a field means: the whole base, neither audios nor photos, always open,
+  # What a draft or version from before a field means: the whole base, no audios, photos nor PDFs, always open,
   # no filter, no tool of other systems, the web search of the account, answers in text and no images nor videos.
-  DEFAULTS = WHOLE_BASE.merge('hear_audio' => false, 'see_images' => false, 'schedule' => nil, 'closed_on_holidays' => false, 'filters' => {},
-                              'out_of_hours_message' => nil, 'tool_choices' => [], 'web_search' => 'account', 'web_search_provider' => nil,
-                              'voice_reply' => 'off', 'voice_provider' => nil, 'voice_id' => nil, 'voice_speed' => nil,
+  DEFAULTS = WHOLE_BASE.merge('hear_audio' => false, 'see_images' => false, 'read_pdfs' => false, 'schedule' => nil,
+                              'closed_on_holidays' => false, 'filters' => {}, 'out_of_hours_message' => nil, 'tool_choices' => [],
+                              'web_search' => 'account', 'web_search_provider' => nil, 'voice_reply' => 'off', 'voice_provider' => nil,
+                              'voice_id' => nil, 'voice_speed' => nil,
                               'media_creation' => 'off', 'image_model' => nil, 'video_model' => nil).freeze
   OLD_TEXT = 'knowledge'.freeze
 

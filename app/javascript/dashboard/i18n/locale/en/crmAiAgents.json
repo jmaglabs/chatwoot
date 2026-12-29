@@ -81,6 +81,7 @@
       "POSSIBLE_BOT": "Possible robot",
       "AUDIO_UNREAD": "The AI could not hear an audio",
       "PHOTO_UNREAD": "The AI could not see a photo",
+      "PDF_UNREAD": "The AI could not read a PDF",
       "CHATBOT": "The chatbot passed the conversation on",
       "MANUAL": "A person took over",
       "FOLLOWUP": "A follow-up asked for a person",
@@ -164,12 +165,14 @@
       "LOST": "This agent has no knowledge: the items chosen for it were deleted from the knowledge base. Choose others under Knowledge and publish."
     },
     "MEDIA": {
-      "TITLE": "Audios and photos from the customer",
+      "TITLE": "Audios, photos and PDFs from the customer",
       "HELP": "Counts towards the monthly AI limit of the account. What the AI cannot read goes to a person.",
       "HEAR_AUDIO": "Hears audios",
       "HEAR_AUDIO_HELP": "Up to 10 minutes. The text of the audio shows up in the conversation.",
       "SEE_IMAGES": "Sees photos",
       "SEE_IMAGES_HELP": "Up to 5 photos per reply.",
+      "READ_PDFS": "Reads PDFs",
+      "READ_PDFS_HELP": "Up to 3 per reply, 15 MB each. Of a long PDF, only the beginning. Scanned ones need a model that sees photos.",
       "AUDIO_REFUSED": "The chosen provider or model does not hear audios. Customers who send one go to a person.",
       "PHOTO_REFUSED": "The chosen model does not see photos. Customers who send one go to a person.",
       "YES": "Yes",
@@ -322,7 +325,8 @@
       "CUSTOMER": "Customer (test)",
       "ATTACH_AUDIO": "Audio",
       "ATTACH_PHOTO": "Photo",
-      "ATTACH_BOTH": "Audio or photo",
+      "ATTACH_PDF": "PDF",
+      "ATTACH_FILE": "Attach file",
       "REMOVE_FILE": "Remove {name}",
       "AUDIO_SILENT": "Nobody speaks in this audio.",
       "PHOTO": "Photo from the customer",
@@ -347,7 +351,13 @@
         "PHOTO_NOT_ACCEPTED": "This agent does not see photos.",
         "PHOTO_TOO_BIG": "The photo is over 15 MB.",
         "PHOTO_FORMAT": "The AI does not take the format of this photo.",
-        "PHOTO_UNREADABLE": "The photo could not be opened."
+        "PHOTO_UNREADABLE": "The photo could not be opened.",
+        "PDF_NOT_ACCEPTED": "This agent does not read PDFs.",
+        "PDF_TOO_BIG": "The PDF is over 15 MB.",
+        "PDF_TOO_LONG": "The PDF has too many pages.",
+        "PDF_PASSWORD": "The PDF has a password.",
+        "PDF_SCAN": "The PDF is a scan, and the chosen model does not see pictures.",
+        "PDF_UNREADABLE": "The PDF could not be opened."
       }
     },
     "VERSIONS": {

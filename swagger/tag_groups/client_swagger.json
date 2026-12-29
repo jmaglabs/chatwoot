@@ -9113,6 +9113,11 @@
                 "description": "Se o agente vê fotos",
                 "example": false
               },
+              "read_pdfs": {
+                "type": "boolean",
+                "description": "Se o agente lê PDFs",
+                "example": false
+              },
               "schedule": {
                 "type": [
                   "array",

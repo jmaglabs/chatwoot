@@ -161,7 +161,7 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
 
   # Transcribing takes time.
   def outdated?(agent)
-    reading.transcribed?(agent) && @guard.newer_message?(agent)
+    reading.took_time?(agent) && @guard.newer_message?(agent)
   end
 
   def ask(agent, transfers)

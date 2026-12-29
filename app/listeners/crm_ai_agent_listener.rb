@@ -62,7 +62,7 @@ class CrmAiAgentListener < BaseListener
   # Some channels save the attachments after the message: what came in it is seen later, by the job.
   def media_read?(account)
     agents = CrmAiAgent.where(account_id: account.id, enabled: true)
-    agents.where(hear_audio: true).or(agents.where(see_images: true)).exists?
+    agents.where(hear_audio: true).or(agents.where(see_images: true)).or(agents.where(read_pdfs: true)).exists?
   end
 
   def human_takeover(message)

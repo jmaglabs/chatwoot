@@ -233,7 +233,7 @@ RSpec.describe Crm::Knowledge::IsolatedReader, :knowledge_files do
 
   it 'gives the child no secret and kills it when it takes too long' do
     allow(Process).to receive(:spawn).and_wrap_original do |original, env, *, **options|
-      expect(env.keys).to all(be_in(described_class::ENV_KEYS + ['LANG']))
+      expect(env.keys).to all(be_in(Crm::Knowledge::LimitedProcess::ENV_KEYS + ['LANG']))
       expect(options).to include(unsetenv_others: true)
       original.call('sleep', '30', **options.except(:unsetenv_others))
     end

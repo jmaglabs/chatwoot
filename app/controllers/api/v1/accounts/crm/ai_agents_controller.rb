@@ -8,13 +8,13 @@
 #   DELETE /ai_agents/:id/draft
 #   POST   /ai_agents/:id/publish  publishes the fields sent, or the saved draft
 #   POST   /ai_agents/:id/test     one answer for a made-up conversation; sends nothing
-#   POST   /ai_agents/:id/test_media  reads an audio or a photo (file) for the test conversation
+#   POST   /ai_agents/:id/test_media  reads an audio, a photo or a PDF (file) for the test conversation
 class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseController
   include CrmAiAgentErrors
 
   requires_account_module :ai_agents
   PERMITTED = %i[name provider model routing_description instructions knowledge_scope handoff_team_id handoff_assignee_id handoff_message
-                 hear_audio see_images closed_on_holidays out_of_hours_message web_search web_search_provider
+                 hear_audio see_images read_pdfs closed_on_holidays out_of_hours_message web_search web_search_provider
                  voice_reply voice_provider voice_id voice_speed media_creation image_model video_model].freeze
   LISTS = %i[capabilities route_agent_ids knowledge_item_ids knowledge_file_ids].freeze
 
@@ -71,7 +71,7 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
 
   def test
     authorize @agent, :update?
-    messages = params.permit(messages: %i[role content kind photo])[:messages]
+    messages = params.permit(messages: %i[role content kind photo pdf])[:messages]
     run = Crm::AiAgents::TestRun.new(agent: @agent, messages: messages, config: config_params(params.fetch(:config, {})),
                                      answering_id: params[:answering_id], transfers: params[:transfers])
     render json: { payload: run.perform }
@@ -79,6 +79,8 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
     render_test_error(:test_message_blank)
   rescue Crm::AiAgents::TestMedia::PhotoGone
     render_test_error(:test_photo_gone)
+  rescue Crm::AiAgents::TestMedia::PdfGone
+    render_test_error(:test_pdf_gone)
   end
 
   def test_media

@@ -25529,6 +25529,11 @@
                     "description": "Vê as fotos do cliente. Não vale para os modelos de `models_without_images`",
                     "example": false
                   },
+                  "read_pdfs": {
+                    "type": "boolean",
+                    "description": "Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`",
+                    "example": false
+                  },
                   "schedule": {
                     "type": [
                       "array",
@@ -25882,6 +25887,11 @@
                     "description": "Vê as fotos do cliente. Não vale para os modelos de `models_without_images`",
                     "example": false
                   },
+                  "read_pdfs": {
+                    "type": "boolean",
+                    "description": "Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`",
+                    "example": false
+                  },
                   "schedule": {
                     "type": [
                       "array",
@@ -26228,6 +26238,11 @@
                   "see_images": {
                     "type": "boolean",
                     "description": "Vê as fotos do cliente. Não vale para os modelos de `models_without_images`",
+                    "example": false
+                  },
+                  "read_pdfs": {
+                    "type": "boolean",
+                    "description": "Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`",
                     "example": false
                   },
                   "schedule": {
@@ -26580,6 +26595,11 @@
                     "description": "Vê as fotos do cliente. Não vale para os modelos de `models_without_images`",
                     "example": false
                   },
+                  "read_pdfs": {
+                    "type": "boolean",
+                    "description": "Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`",
+                    "example": false
+                  },
                   "schedule": {
                     "type": [
                       "array",
@@ -26791,15 +26811,21 @@
                           "type": "string",
                           "enum": [
                             "audio",
-                            "photo"
+                            "photo",
+                            "pdf"
                           ],
-                          "description": "Quando a mensagem é um áudio ou uma foto",
+                          "description": "Quando a mensagem é um áudio, uma foto ou um PDF",
                           "example": "audio"
                         },
                         "photo": {
                           "type": "string",
-                          "description": "Código da foto, devolvido por Ler áudio ou foto no teste",
+                          "description": "Código da foto, devolvido por Ler áudio, foto ou PDF no teste",
                           "example": "CODIGO_DA_FOTO"
+                        },
+                        "pdf": {
+                          "type": "string",
+                          "description": "Código do PDF, devolvido por Ler áudio, foto ou PDF no teste",
+                          "example": "CODIGO_DO_PDF"
                         }
                       }
                     }
@@ -26984,8 +27010,8 @@
           "Agentes de IA"
         ],
         "operationId": "ler-audio-ou-foto-no-teste",
-        "summary": "Ler áudio ou foto no teste",
-        "description": "Lê um arquivo para usar na conversa de teste. O áudio volta como texto, e a foto volta como um código que vale por 1 hora. O áudio tem custo no serviço de IA da conta.",
+        "summary": "Ler áudio, foto ou PDF no teste",
+        "description": "Lê um arquivo para usar na conversa de teste. O áudio volta como texto, e a foto e o PDF voltam como um código que vale por 1 hora. O áudio tem custo no serviço de IA da conta.",
         "x-new": true,
         "x-permission": "administrator",
         "x-module": "ai_agents",
@@ -27010,7 +27036,7 @@
                   "file": {
                     "type": "string",
                     "format": "binary",
-                    "description": "Áudio ou imagem"
+                    "description": "Áudio, imagem ou PDF"
                   },
                   "answering_id": {
                     "type": "integer",
@@ -27063,6 +27089,14 @@
                           ],
                           "description": "Código da foto para usar na próxima mensagem do teste",
                           "example": "codigo-da-foto"
+                        },
+                        "pdf": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Código do PDF para usar na próxima mensagem do teste",
+                          "example": "codigo-do-pdf"
                         },
                         "handoff": {
                           "type": [
@@ -27485,6 +27519,11 @@
                             "see_images": {
                               "type": "boolean",
                               "description": "Se o agente vê fotos",
+                              "example": false
+                            },
+                            "read_pdfs": {
+                              "type": "boolean",
+                              "description": "Se o agente lê PDFs",
                               "example": false
                             },
                             "schedule": {
@@ -57061,6 +57100,11 @@
               "see_images": {
                 "type": "boolean",
                 "description": "Se o agente vê fotos",
+                "example": false
+              },
+              "read_pdfs": {
+                "type": "boolean",
+                "description": "Se o agente lê PDFs",
                 "example": false
               },
               "schedule": {
