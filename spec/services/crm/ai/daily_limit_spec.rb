@@ -33,6 +33,13 @@ RSpec.describe Crm::Ai::DailyLimit do
     expect(described_class.new(account, run: CrmAiBackgroundRun.new(account: account, kind: 'daily_audit', started_at: now)).left).to eq(10)
   end
 
+  it 'counts a phone call once: reading it, not turning its recording into text' do
+    audit = run_of('daily_audit')
+    %w[audio_transcription daily_audit].each { |feature| call(feature, background_run_id: audit.id) }
+
+    expect(described_class.new(account, run: audit).left).to eq(9)
+  end
+
   it 'counts the calls of a batch cut short by a deploy, not saved in the run yet' do
     learning = run_of('self_learning', items_processed: 0)
     9.times { call('self_learning', background_run_id: learning.id) }

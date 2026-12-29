@@ -12,6 +12,7 @@
     "REFRESH": "Refresh",
     "CANCEL": "Cancel",
     "OPEN_CONVERSATION": "Open conversation #{id}",
+    "OPEN_RATING": "See the rating",
     "SCORE": {
       "NONE": "No score",
       "LABEL": "Score {score}"
@@ -25,8 +26,7 @@
       "WEAKEST": "Weakest point: {name} (score {score})",
       "MISSED": "No missed calls without a callback | 1 missed call without a callback | {n} missed calls without a callback",
       "TIPS": "Points to improve",
-      "EXCERPT": "Excerpt: “{text}”",
-      "CALL_TIP": "Call (no conversation to open)"
+      "EXCERPT": "Excerpt: “{text}”"
     },
     "REPORT": {
       "DAY": "Day",
@@ -37,7 +37,7 @@
       "OVERALL_HINT": "Average of every rated service, from 0 to 10, with the weight of each criterion.",
       "CONVERSATIONS": "Rated conversations",
       "CALLS": "Calls",
-      "CALLS_HINT": "{rated} by the transcript, {none} without a transcript (call data only)",
+      "CALLS_HINT": "{rated} rated, {none} with no transcript or recording (call data only)",
       "MISSED": "Missed calls",
       "MISSED_HINT": "{n} called back",
       "ERRORS": "Not rated",
@@ -49,7 +49,7 @@
       "BY_CRITERION": "Score by criterion",
       "BY_AGENT": "By attendant",
       "BY_AGENT_HINT": "Weakest first. Mistakes of the AI become learning suggestions that wait for your approval in AI knowledge.",
-      "LOW": "Conversations with a low score"
+      "LOW": "Conversations and calls with a low score"
     },
     "EVOLUTION": {
       "PERIOD": "{n} days",
@@ -125,7 +125,7 @@
       "INBOXES": "Inboxes",
       "INBOXES_HELP": "None checked = every inbox.",
       "CALLS": "Rate calls",
-      "CALLS_HELP": "With a transcript, the AI rates what was said. Without one, only the call data (answered, length, callback), shown as “no transcript”.",
+      "CALLS_HELP": "The AI rates the calls that have a transcript or a recording. When there is only a recording, it is transcribed first, at an extra AI cost. Without both, only the call data is kept (answered, length, callback), with no score.",
       "SHARE": "Each attendant sees their own summary",
       "SHARE_HELP": "Off, only administrators see the audit. On, each attendant sees only their own score and tips.",
       "ESTIMATE": "Estimate: about {n} service a day, {daily} a day, {monthly} a month. | Estimate: about {n} services a day, {daily} a day, {monthly} a month.",
@@ -179,17 +179,10 @@
       "NO_ASSIGNEE": "No attendant",
       "LAST_REPLY": "Last reply: {when}",
       "RESULT": {
-        "SHOW": "See result",
-        "HIDE": "Hide result",
-        "IMPROVE": "To improve: {text}",
-        "EMPTY": "The rating brought no summary.",
-        "DAY": "See in the summary of {day}",
         "NO_TRANSCRIPT": "Call without a transcript",
         "ERROR": "The rating failed",
         "NO_CUSTOMER": "No customer message",
-        "NO_CUSTOMER_HINT": "The customer never wrote in this conversation, so it gets no score.",
-        "NOT_APPLICABLE": "Criteria do not apply",
-        "NOT_APPLICABLE_HINT": "The AI read the conversation, but no criterion fits it."
+        "NOT_APPLICABLE": "Criteria do not apply"
       },
       "MARK": "Mark to audit again",
       "UNMARK": "Remove mark",

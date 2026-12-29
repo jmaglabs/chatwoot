@@ -267,6 +267,19 @@ const parts = computed(() =>
           }}
         </p>
         <p
+          v-if="showsDailyCost && daily.calls_per_day"
+          class="m-0 text-xs break-words text-n-slate-11"
+          data-testid="ai-team-curator-daily-calls"
+        >
+          {{
+            t(
+              'CRM_AI_TEAM.CURATOR.DAILY_COST_CALLS',
+              { count: daily.calls_per_day },
+              daily.calls_per_day
+            )
+          }}
+        </p>
+        <p
           class="m-0 text-xs break-words text-n-slate-11"
           data-testid="ai-team-curator-last-round"
         >

@@ -10,7 +10,6 @@ import assignmentPolicy from './assignmentPolicy/assignmentPolicy.routes';
 import agentBot from './agentBots/agentBot.routes';
 import attributes from './attributes/attributes.routes';
 import automation from './automation/automation.routes';
-import auditlogs from './auditlogs/audit.routes';
 import canned from './canned/canned.routes';
 import callMenus from './callMenus/callMenus.routes';
 import inbox from './inbox/inbox.routes';
@@ -59,7 +58,6 @@ export default {
     ...agentBot.routes,
     ...attributes.routes,
     ...automation.routes,
-    ...auditlogs.routes,
     ...canned.routes,
     ...callMenus.routes,
     ...inbox.routes,

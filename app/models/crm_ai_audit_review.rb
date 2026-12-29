@@ -5,8 +5,9 @@
 # and a short excerpt. Texts come from the AI with e-mails, documents and
 # phone numbers masked. Status:
 #   rated          the AI rated it;
-#   no_transcript  a call without a transcript: only its data (call_data:
-#                  direction, status, duration, missed, callback), no score;
+#   no_transcript  a call without a text to rate: only its data (call_data:
+#                  direction, status, duration, missed, callback and, when it had a
+#                  recording, the reason it gave no text), no score;
 #   no_customer    a conversation where the customer never wrote anything (only the
 #                  company did): no AI call and no score;
 #   not_applicable the AI read it and no criterion applies to it: no score;
@@ -16,6 +17,7 @@
 # (Auditoria da IA > Conversas); the next audit of that day rates it again.
 class CrmAiAuditReview < ApplicationRecord
   STATUSES = %w[rated no_transcript no_customer not_applicable error].freeze
+  NO_TRANSCRIPT = 'no_transcript'.freeze
   HANDLERS = %w[human ai].freeze
   CHANNELS = %w[conversation call].freeze
   SUBJECT_TYPES = %w[Conversation WhatsappVoiceCall TwilioVoiceCall].freeze

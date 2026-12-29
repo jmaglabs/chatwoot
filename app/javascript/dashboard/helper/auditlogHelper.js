@@ -644,35 +644,6 @@ export const EVENT_TYPE_GROUPS = [
   { key: 'OTHER', types: [{ value: 'Other', key: 'OTHER' }] },
 ];
 
-const SUPPORTED_TYPES = EVENT_TYPE_GROUPS.flatMap(({ types }) =>
-  types.map(({ value }) => value)
-);
-const SORT_ORDERS = ['asc', 'desc'];
-
-export const auditLogFiltersFromQuery = (query = {}) => {
-  const filters = { page: Number(query.page) || 1 };
-
-  if (query.q) filters.q = query.q;
-  if (SUPPORTED_TYPES.includes(query.type)) filters.types = [query.type];
-  if (SORT_ORDERS.includes(query.sort)) filters.sort = query.sort;
-
-  const since = Number(query.since);
-  const until = Number(query.until);
-  if (since > 0 && until > 0) {
-    filters.since = since;
-    filters.until = until;
-  }
-
-  return filters;
-};
-
-export const buildAuditLogRouteQuery = (query = {}) =>
-  Object.fromEntries(
-    Object.entries(query).filter(
-      ([, value]) => value !== undefined && value !== ''
-    )
-  );
-
 // Role, availability and attribute names of an agent change, said in the
 // language of the page ("administrator" was shown in English in pt-BR).
 // translate(key) returns the text of AUDIT_LOGS.ACCOUNT_USER_VALUES.<key>;
@@ -708,21 +679,3 @@ export const localizeAccountUserPayload = (
   if (result.values !== undefined) result.values = words(result.values);
   return result;
 };
-
-const AUDIT_TIME_FORMAT = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: 'America/Sao_Paulo',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-// When an event happened, as dd/mm/aaaa hh:mm in Brasília time (the header
-// says so), whatever the language or the zone of the browser.
-export const formatAuditLogTime = unixSeconds =>
-  AUDIT_TIME_FORMAT.format(new Date(Number(unixSeconds) * 1000)).replace(
-    ',',
-    ''
-  );

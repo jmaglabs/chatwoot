@@ -12,7 +12,8 @@
 # it rates with the main AI of the account and its reserves (Crm::AiTeam.client).
 # Every conversation and transcript of the day is read ("Todas as conversas do
 # dia"), or up to the one limit of the Curador e Auditor (Crm::Ai::DailyLimit). A call
-# without a transcript costs nothing: only its data is saved. A conversation where the
+# with only a recording is transcribed first (Crm::Ai::DailyAuditCalls); one with nothing
+# to read costs nothing: only its data is saved. A conversation where the
 # customer never wrote has no service to rate: it is saved as 'no_customer', without an
 # AI call (the Curador may still learn from it, Crm::Ai::DailyRound). A blocked account
 # (or a key its provider refuses, or many in a row without an answer, Crm::Ai::FailureStreak) stops the
@@ -34,6 +35,7 @@
 # goes on with what is left to learn (Crm::Ai::DailyRound).
 class Crm::Ai::DailyAudit
   include Crm::Ai::DailyAuditReviews
+  include Crm::Ai::DailyAuditCalls
 
   FEATURE = 'daily_audit'.freeze
   # The longest answer the limits of the texts allow, with a rule for an AI agent.
@@ -54,7 +56,7 @@ class Crm::Ai::DailyAudit
   def perform(run: nil, batch: nil)
     @run = run
     @batch = batch
-    @calls = @saved = @suggested = 0
+    @calls = @heard = @saved = @suggested = 0
     reason = skip_reason
     return 0.tap { stop!(reason) } if reason
 
@@ -168,10 +170,14 @@ class Crm::Ai::DailyAudit
   end
 
   def rate(subject)
-    return save_call_data(subject) if subject.lines.blank?
+    return save_call_data(subject) if subject.lines.blank? && !subject.recorded?
     return save_no_customer(subject) unless subject.customer?
     return false unless room?
 
+    subject.recorded? ? hear(subject) : read(subject)
+  end
+
+  def read(subject)
     @calls += 1
     learning = learning_for(subject)
     result = ask(subject, learning)
@@ -188,7 +194,7 @@ class Crm::Ai::DailyAudit
 
   # false at the end of the batch (the next one goes on from this subject) or at the daily limit.
   def room?
-    return pause if @batch && @calls >= @batch
+    return pause if @batch && @calls + @heard >= @batch
 
     limit && @calls >= limit ? halt('daily_limit') : true
   end

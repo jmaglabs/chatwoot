@@ -84,6 +84,7 @@ const ROUTES = {
   sales_reports: REPORTS,
   ai_reports: REPORTS,
   call_reports: REPORTS,
+  activity_log: ADMIN,
   conversation_reports: REPORTS,
   agent_reports_index: REPORTS,
   team_reports_index: REPORTS,
@@ -317,6 +318,7 @@ describe('Sidebar sections', () => {
       'Sales Reports',
       'AI Reports',
       'Call Reports',
+      'Activity Log',
       'See all analysis',
     ]);
   });
@@ -518,7 +520,7 @@ describe('Sidebar sections', () => {
       .concat(['CRM Ads', 'Campaigns', 'WhatsApp Templates'])
       .concat(['Overview Reports', 'Service Reports', 'Email Reports'])
       .concat(['Sales Reports', 'AI Reports', 'Call Reports'])
-      .concat(['See all analysis'])
+      .concat(['Activity Log', 'See all analysis'])
       .forEach(name => expect(items).not.toContain(name));
     // The settings hub opens for agents (profile and the cards they may use).
     expect(groupNamed(wrapper, 'Settings')).toBeTruthy();

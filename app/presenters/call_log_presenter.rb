@@ -82,15 +82,7 @@ class CallLogPresenter
 
   # The note of TwilioVoice::Ai::Finisher is "title", "Resumo: ..." (when there is one) and the lines, apart by a blank line.
   def ai_transcript
-    return if @call.conversation.nil?
-
-    note = @call.conversation.messages.find_by(source_id: "#{TwilioVoice::Ai::Finisher::NOTE_SOURCE_PREFIX}#{@call.id}")
-    return if note&.content.blank?
-
-    parts = note.content.split("\n\n").drop(1)
-    summary = I18n.with_locale(TwilioVoice::Notifier.new(@call).locale) { I18n.t('twilio_voice_calls.ai.summary') }
-    parts = parts.drop(1) if parts.first.to_s.start_with?("#{summary}:")
-    parts.join("\n\n").presence
+    TwilioVoice::Ai::NoteTranscript.new(@call).text
   end
 
   def video?

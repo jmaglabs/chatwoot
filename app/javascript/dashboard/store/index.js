@@ -7,7 +7,6 @@ import agents from './modules/agents';
 import assignmentPolicies from './modules/assignmentPolicies';
 import articles from './modules/helpCenterArticles';
 import attributes from './modules/attributes';
-import auditlogs from './modules/auditlogs';
 import auth from './modules/auth';
 import automations from './modules/automations';
 import bulkActions from './modules/bulkActions';
@@ -77,7 +76,6 @@ export default createStore({
     assignmentPolicies,
     articles,
     attributes,
-    auditlogs,
     auth,
     automations,
     bulkActions,

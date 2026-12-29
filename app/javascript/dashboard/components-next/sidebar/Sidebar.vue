@@ -1172,6 +1172,14 @@ const sectionEntries = computed(() => ({
       to: accountScopedRoute('call_reports'),
       activeOn: ['call_reports'],
     },
+    {
+      // Everything people and the AI did, ratings included, in one place.
+      name: 'Activity Log',
+      label: t('NAV_HUB.ITEMS.ACTIVITY_LOG.TITLE'),
+      icon: 'i-lucide-scroll-text',
+      to: accountScopedRoute('activity_log'),
+      activeOn: ['activity_log', 'activity_log_rating'],
+    },
   ],
 }));
 

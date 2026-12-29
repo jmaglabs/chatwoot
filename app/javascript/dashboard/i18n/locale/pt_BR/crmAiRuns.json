@@ -419,6 +419,7 @@
     },
     "SUMMARY": {
       "READ": "Leu {n} conversas | Leu {n} conversa | Leu {n} conversas",
+      "READ_DAY": "Leu {n} atendimentos | Leu {n} atendimento | Leu {n} atendimentos",
       "SUGGESTED": "e não sugeriu aprendizados | e sugeriu {n} aprendizado | e sugeriu {n} aprendizados",
       "REVIEWED": "Revisou {n} conversas que a IA não resolveu | Revisou {n} conversa que a IA não resolveu | Revisou {n} conversas que a IA não resolveu",
       "INSTRUCTIONS": "e não sugeriu instruções | e sugeriu {n} instrução | e sugeriu {n} instruções",
@@ -496,6 +497,7 @@
       "NO_SCORES": "resposta sem notas: {n}",
       "OTHER_SCORES": "notas de outros critérios: {n}",
       "NOT_SAVED": "nota não gravada: {n}",
+      "AUDIO_REFUSED": "gravação que a IA não conseguiu transcrever: {n}",
       "OTHER": "outro motivo: {n}"
     },
     "WHEN": "{start} até {end}",

@@ -3,11 +3,13 @@
 #     Handled by 'human' when a person replied that day (the last one who did is
 #     the agent), else by 'ai' when one of the account's AI agents replied;
 #     replies only from other bots are not rated;
-#   - calls of that day (WhatsApp and Twilio), handled by people. A WhatsApp
-#     call with a transcript is read like a conversation; any other call only
+#   - calls of that day (WhatsApp and Twilio), handled by people or, on a phone
+#     call the AI took to the end, by the AI agent. A call with a transcript or a
+#     recording (Crm::Ai::CallText) is read like a conversation; any other call only
 #     gives its data: direction, status, duration, missed and called back.
 # Skips what already has a review that day, so a second run never repeats work,
-# except a review with an error or one an administrator marked to be rated again.
+# except a review with an error, one an administrator marked to be rated again and
+# a call saved without a text that has one, or a recording, now.
 #
 # only: conversation ids an administrator picked (Auditoria da IA > Conversas):
 # just those conversations, whatever the inboxes and the audience chosen for
@@ -20,7 +22,7 @@
 # rated (no key, a failed new rating) is tried once in a run.
 class Crm::Ai::AuditSubjects
   Subject = Struct.new(:record, :channel, :handled_by, :agent_id, :crm_ai_agent, :conversation, :lines, :call_data,
-                       keyword_init: true) do
+                       :call_text, keyword_init: true) do
     # Whether there is a service to rate: a call, or a conversation where the customer ever wrote
     # (a photo or an audio counts), even if not on the day.
     def customer?
@@ -28,10 +30,14 @@ class Crm::Ai::AuditSubjects
 
       lines.any? { |line| line.start_with?(CUSTOMER_LINE) } || Crm::Ai::CustomerSpeech.in?(conversation)
     end
+
+    # A call without a text yet, but with a recording to make it from.
+    def recorded?
+      lines.blank? && call_text&.recorded? == true
+    end
   end
   CUSTOMER_LINE = 'Customer: '.freeze
   CALL_MODELS = [WhatsappVoiceCall, TwilioVoiceCall].freeze
-  CALL_SPEAKERS = { 'agent' => 'Human agent', 'contact' => 'Customer' }.freeze
   MISSED_STATUSES = %w[missed rejected].freeze
   HISTORY_LIMIT = 40
   MESSAGE_CHARS = 600
@@ -66,9 +72,9 @@ class Crm::Ai::AuditSubjects
   end
 
   def calls
-    return [] unless @only.nil? && @setting.include_calls? && @setting.rates_humans?
+    return [] unless @only.nil? && @setting.include_calls?
 
-    CALL_MODELS.lazy.flat_map { |model| day_calls(model).find_each.lazy }.map { |call| call_subject(call) }
+    CALL_MODELS.lazy.flat_map { |model| day_calls(model).find_each.lazy }.filter_map { |call| call_subject(call) }
   end
 
   private
@@ -85,6 +91,12 @@ class Crm::Ai::AuditSubjects
 
   def reviewed_ids(type)
     CrmAiAuditReview.where(account_id: @account.id, report_date: @date, subject_type: type).settled.select(:subject_id)
+  end
+
+  # A call saved without a text may have one now (#still_without_text?).
+  def rated_calls(type)
+    CrmAiAuditReview.where(account_id: @account.id, report_date: @date, subject_type: type).settled
+                    .where.not(status: CrmAiAuditReview::NO_TRANSCRIPT).select(:subject_id)
   end
 
   def next_ids(model)
@@ -136,24 +148,45 @@ class Crm::Ai::AuditSubjects
 
   def day_calls(model)
     scope = model.where(account_id: @account.id, created_at: range).where.not(status: model::LIVE_STATUSES)
-                 .where.not(id: reviewed_ids(model.name)).where(id: next_ids(model))
+                 .where.not(id: rated_calls(model.name)).where(id: next_ids(model))
     scope = scope.where(inbox_id: @setting.inbox_ids) if @setting.inbox_ids.present?
     scope
   end
 
   def call_subject(call)
-    Subject.new(record: call, channel: 'call', handled_by: 'human', agent_id: call.agent_id, conversation: call.conversation,
-                lines: call_lines(call), call_data: call_data(call))
+    handler = call_handler(call)
+    return if handler.nil?
+
+    text = Crm::Ai::CallText.new(call)
+    return if still_without_text?(call, text)
+
+    Subject.new(record: call, channel: 'call', conversation: call.conversation, lines: text.lines, call_data: call_data(call),
+                call_text: text, **handler)
   end
 
-  # Only WhatsApp keeps a transcript (made by Meta when the inbox asks for it).
-  def call_lines(call)
-    return [] unless call.is_a?(WhatsappVoiceCall) && call.capture_ready?('transcript')
+  # Saved without a text before, and there is still nothing to read.
+  def still_without_text?(call, text)
+    reasons = calls_without_text(call.class.name)
+    return false unless reasons.key?(call.id)
 
-    text = Whatsapp::VoiceCalls::Transcript.new(call).to_text(CALL_SPEAKERS)
-    text.split("\n").last(HISTORY_LIMIT).map { |line| line.squish.truncate(MESSAGE_CHARS) }
-  rescue StandardError
-    []
+    text.lines.empty? && (!text.recorded? || Crm::Ai::CallText::FINAL.include?(reasons[call.id]))
+  end
+
+  # { call id => why it had no text }
+  def calls_without_text(type)
+    @calls_without_text ||= Hash.new do |found, name|
+      found[name] = CrmAiAuditReview.where(account_id: @account.id, report_date: @date, subject_type: name).settled
+                                    .where(status: CrmAiAuditReview::NO_TRANSCRIPT).pluck(:subject_id, Arel.sql("call_data->>'reason'")).to_h
+    end
+    @calls_without_text[type]
+  end
+
+  # Who took the call, when this audit rates them.
+  def call_handler(call)
+    return ({ handled_by: 'human', agent_id: call.agent_id } if @setting.rates_humans?) unless call.try(:answered_by_ai?)
+
+    agent = @setting.rates_ai? && CrmAiAgent.find_by(account_id: @account.id, id: call.details.dig('ai', 'agent_id'))
+    { handled_by: 'ai', crm_ai_agent: agent } if agent
   end
 
   def call_data(call)
