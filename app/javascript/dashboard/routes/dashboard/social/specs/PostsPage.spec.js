@@ -15,8 +15,22 @@ vi.mock('dashboard/helper/DOMHelpers', async importOriginal => ({
 }));
 
 const INBOXES = [
-  { id: 3, name: 'Loja', username: 'loja', network: 'instagram' },
-  { id: 5, name: 'Facebook', username: null, network: 'facebook' },
+  {
+    id: 3,
+    name: 'Loja',
+    username: 'loja',
+    account: '@loja',
+    label: 'Loja (@loja)',
+    network: 'instagram',
+  },
+  {
+    id: 5,
+    name: 'Facebook',
+    username: null,
+    account: 'Loja Azul',
+    label: 'Facebook (Loja Azul)',
+    network: 'facebook',
+  },
 ];
 const at = (month, day, hour = 12) =>
   Date.UTC(2026, month - 1, day, hour) / 1000;
@@ -48,7 +62,8 @@ const target = (attributes = {}) => ({
   id: 70,
   inbox_id: 3,
   name: 'Loja',
-  username: 'loja',
+  account: '@loja',
+  label: 'Loja (@loja)',
   network: 'instagram',
   status: 'waiting',
   permalink: null,
@@ -140,6 +155,11 @@ describe('PostsPage', () => {
 
   it('asks only for the chosen network and keeps it in the address', async () => {
     await open();
+    expect(page.wrapper.findAll('option').map(item => item.text())).toEqual([
+      'Todas as redes',
+      'Loja (@loja)',
+      'Facebook (Loja Azul)',
+    ]);
     SocialPostsAPI.sync.mockClear();
     await page.wrapper
       .find('[data-testid="social-inbox"] select, select')

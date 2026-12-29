@@ -110,7 +110,7 @@ const chooseInbox = id => {
 };
 
 const inboxOptions = computed(() =>
-  inboxes.value.map(({ id, name }) => ({ value: id, label: name }))
+  inboxes.value.map(({ id, label }) => ({ value: id, label }))
 );
 const scopeOptions = computed(() => [
   { value: true, label: t('INSTAGRAM_COMMENTS.AUTOMATIONS.SCOPE.ALL') },
