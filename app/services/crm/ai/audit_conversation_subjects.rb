@@ -13,10 +13,12 @@ module Crm::Ai::AuditConversationSubjects
     scope.find_each.lazy.filter_map { |conversation| conversation_subject(conversation) }
   end
 
-  # The ones answered on the day and not in one of the statuses yet are rated when they get there.
+  # The ones answered on the day and not in one of the statuses yet are rated when they get there. Not the ones
+  # already rated on this day (even if marked to be rated again) or on a later one: their wait would read it twice.
   def wait_for_status!
     scope = of_the_setting(@account.conversations.where(id: day_replies.select(:conversation_id)))
-    scope = scope.where.not(status: @setting.conversation_statuses).where.not(id: covered_ids).where.not(id: reviewed_ids(Conversation.name))
+    scope = scope.where.not(status: @setting.conversation_statuses)
+    [reviewed_ids(Conversation.name), marked_ids, rated_later_ids].each { |ids| scope = scope.where.not(id: ids) }
     CrmAiAuditWait.start!(@account, scope.pluck(:id), @date)
   end
 
@@ -69,6 +71,10 @@ module Crm::Ai::AuditConversationSubjects
   # Rated on a later day together with this one.
   def covered_ids
     CrmAiAuditReview.covering(@date).where(account_id: @account.id, subject_type: Conversation.name).settled.select(:subject_id)
+  end
+
+  def rated_later_ids
+    CrmAiAuditReview.where(account_id: @account.id, subject_type: Conversation.name, report_date: (@date + 1)..).settled.select(:subject_id)
   end
 
   def conversation_subject(conversation)

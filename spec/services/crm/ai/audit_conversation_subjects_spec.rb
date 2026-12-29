@@ -109,6 +109,36 @@ RSpec.describe Crm::Ai::AuditConversationSubjects do
     expect(client).to have_received(:chat).once
   end
 
+  it 'does not wait with a day left behind when a later day was already rated' do
+    conversation = talk(:open)
+    customer(conversation, date + 1, 'E o outro pedido?')
+    reply(conversation, date + 1, 'Já saiu.')
+    move(conversation, :resolved)
+    expect(audit(date + 1)).to eq(1)
+
+    move(conversation, :open)
+    expect(audit(date)).to eq(0)
+    expect(CrmAiAuditWait.count).to eq(0)
+    move(conversation, :resolved)
+    expect(audit(date + 3)).to eq(0)
+    expect(client).to have_received(:chat).once
+  end
+
+  it 'does not wait when the AI does not answer the new rating of one open again' do
+    conversation = talk(:resolved)
+    audit(date)
+    CrmAiAuditReview.sole.update!(reaudit_requested_at: Time.current)
+    move(conversation, :open)
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('timeout', usage: nil))
+    expect(audit(date)).to eq(0)
+
+    expect(CrmAiAuditWait.count).to eq(0)
+    move(conversation, :resolved)
+    expect(audit(date + 1)).to eq(0)
+    expect(client).to have_received(:chat).twice
+    expect(CrmAiAuditReview.sole).to have_attributes(status: 'rated', report_date: date)
+  end
+
   it 'keeps waiting with what was answered after the day it rated' do
     conversation = talk(:open)
     audit(date)
