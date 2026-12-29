@@ -207,6 +207,22 @@ RSpec.describe 'DeviseOverrides::OmniauthCallbacksController', type: :request do
       end
     end
 
+    it 'signs nobody in while the Google login is off' do
+      InstallationConfig.where(name: 'ENABLE_GOOGLE_OAUTH_LOGIN').first_or_initialize.update!(value: false)
+      with_modified_env ENABLE_ACCOUNT_SIGNUP: 'true', FRONTEND_URL: 'http://www.example.com' do
+        create(:user, email: 'test@example.com')
+
+        ['test@example.com', 'someone-new@example.com'].each do |email|
+          set_omniauth_config(email)
+          get '/omniauth/google_oauth2/callback'
+          follow_redirect!
+
+          expect(response).to redirect_to('http://www.example.com/app/login?error=access-denied')
+        end
+        expect(User.from_email('someone-new@example.com')).to be_nil
+      end
+    end
+
     context 'with a Google auth hash too large for the session cookie' do
       before do
         set_omniauth_config('large-auth@example.com')

@@ -22,6 +22,7 @@ describe '/app/login', type: :request do
     it 'gives the page the client ID and the return address of the login' do
       GlobalConfig.clear_cache
       create(:installation_config, name: 'GOOGLE_OAUTH_CLIENT_ID', value: 'saved-id')
+      create(:installation_config, name: 'GOOGLE_OAUTH_CLIENT_SECRET', value: 'saved-secret')
 
       with_modified_env FRONTEND_URL: 'https://chat.example.test' do
         get '/app/login'

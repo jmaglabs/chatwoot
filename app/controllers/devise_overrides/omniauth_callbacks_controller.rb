@@ -9,12 +9,19 @@ class DeviseOverrides::OmniauthCallbacksController < DeviseTokenAuth::OmniauthCa
   end
 
   def omniauth_success
+    # The address answers even with the button hidden, so the switch is checked here too.
+    return redirect_to login_page_url(error: 'access-denied') if google_sign_in_off?
+
     get_resource_from_auth_hash
 
     @resource.present? ? sign_in_user(redirect_url: oauth_redirect_url, sso_account_id: oauth_context['sso_account_id']) : sign_up_user
   end
 
   private
+
+  def google_sign_in_off?
+    params[:provider] == 'google_oauth2' && !Google::SignIn.enabled?
+  end
 
   # devise_token_auth carries Google's auth hash to omniauth_success in the cookie session.
   # Its access token and profile fields can push that cookie past the browser's 4KB limit,
