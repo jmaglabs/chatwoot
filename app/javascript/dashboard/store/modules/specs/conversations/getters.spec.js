@@ -30,6 +30,7 @@ describe('#getters', () => {
       expect(options.includes('last_message_at_desc')).toBe(enabled);
       expect(options.includes('last_message_at_asc')).toBe(enabled);
       expect(options).toContain('last_activity_at_desc');
+      expect(options).not.toContain('display_id_desc');
     }
   );
 
@@ -106,6 +107,21 @@ describe('#getters', () => {
         conversations[2],
         conversations[1],
         conversations[0],
+      ]);
+    });
+
+    it('returns conversations by number, the highest first, if chatStatusFilter = display_id_desc', () => {
+      const byDate = [
+        { id: 20902, created_at: 100, last_activity_at: 300 },
+        { id: 512, created_at: 300, last_activity_at: 200 },
+        { id: 20910, created_at: 200, last_activity_at: 100 },
+      ];
+      const state = {
+        allConversations: byDate,
+        chatSortFilter: 'display_id_desc',
+      };
+      expect(getters.getAllConversations(state).map(({ id }) => id)).toEqual([
+        20910, 20902, 512,
       ]);
     });
 

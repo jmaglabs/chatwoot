@@ -20,8 +20,10 @@ import { apiErrorMessage } from '../aiAgents/helpers';
 // the messaging window. A click opens why and what to do, as in Atendimento and
 // in the strip above the editor (ReplyAssignmentLock): "Devolver para a IA"
 // first, which asks for the guidance when the AI has a doubt (needs_guidance,
-// decided by the server), then "Assumir" while nobody has it. Nothing shows when
-// the account has no AI agents or the person cannot see the alerts of the inbox.
+// decided by the server), then "Assumir" while nobody has it. What the AI could
+// not answer only shows while nobody has it: the person who attends sees it when
+// giving the guidance (GiveBackFlow). Nothing shows when the account has no AI
+// agents or the person cannot see the alerts of the inbox.
 const props = defineProps({
   // The number of the conversation shown to people.
   conversationId: { type: [Number, String], default: null },
@@ -63,18 +65,19 @@ const details = computed(() => {
       ? t('CRM_AI_AGENTS.SILENCE.OPEN_DOUBT')
       : t('CRM_AI_AGENTS.SILENCE.OPEN');
   }
-  return hasDoubt.value
-    ? t('CRM_AI_AGENTS.SILENCE.ATTENDING_DOUBT')
-    : t('CRM_AI_AGENTS.SILENCE.ATTENDING');
+  return t('CRM_AI_AGENTS.SILENCE.ATTENDING');
 });
+const openQuestion = computed(() =>
+  isOpen.value && !isTaken.value ? question.value : ''
+);
 const status = computed(() =>
-  isOpen.value
+  isOpen.value && !isTaken.value
     ? t('CRM_AI_AGENTS.SILENCE.OPEN_SHORT')
     : t('CRM_AI_AGENTS.SILENCE.ATTENDING_SHORT')
 );
 const title = computed(() => t('CRM_AI_AGENTS.SILENCE.TITLE'));
 const summary = computed(
-  () => `${title.value}. ${question.value || status.value}`
+  () => `${title.value}. ${openQuestion.value || status.value}`
 );
 
 // The box is drawn at the end of the page: the focus goes into it and comes
@@ -196,13 +199,13 @@ watch(
             </span>
           </div>
           <p
-            v-if="question"
+            v-if="openQuestion"
             data-testid="ai-silence-question"
             class="flex flex-col min-w-0 gap-1 pt-3 mb-0 text-xs leading-5 border-t border-n-weak"
           >
             <span>{{ t('CRM_AI_AGENTS.PENDING_QUESTION.TITLE') }}</span>
             <span class="text-sm break-words text-n-slate-12">
-              {{ question }}
+              {{ openQuestion }}
             </span>
           </p>
           <div

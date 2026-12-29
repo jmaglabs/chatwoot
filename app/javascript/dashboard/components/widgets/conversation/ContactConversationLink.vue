@@ -89,8 +89,13 @@ const lastMessage = computed(() => {
               : 'group-hover:translate-y-0.5'
           "
         />
-        <span class="min-w-0 text-sm font-medium truncate text-n-slate-12">
+        <span
+          class="flex-shrink-0 text-sm font-medium whitespace-nowrap text-n-slate-12"
+        >
           {{ label }}
+        </span>
+        <span class="flex-shrink-0 text-xs whitespace-nowrap text-n-slate-11">
+          {{ `#${conversation.id}` }}
         </span>
         <div
           v-if="lastMessage"
@@ -103,7 +108,9 @@ const lastMessage = computed(() => {
             class="min-w-0 text-xs text-n-slate-11"
           />
         </div>
-        <span class="flex-shrink-0 text-xs whitespace-nowrap text-n-slate-10">
+        <span
+          class="hidden flex-shrink-0 text-xs whitespace-nowrap text-n-slate-10 sm:inline"
+        >
           {{ startedAt }}
         </span>
       </a>

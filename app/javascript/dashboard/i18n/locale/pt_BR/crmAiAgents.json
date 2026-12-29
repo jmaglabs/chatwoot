@@ -83,7 +83,6 @@
       "OPEN_TAKE": "Ela passou a conversa para a equipe. Assuma para responder.",
       "ATTENDING": "Uma pessoa está atendendo. A IA só volta a responder quando alguém devolver a conversa.",
       "OPEN_DOUBT": "Ela passou a conversa para a equipe. Oriente e devolva para a IA, ou assuma para responder.",
-      "ATTENDING_DOUBT": "Uma pessoa está atendendo. A IA está com uma dúvida e só volta a responder quando alguém devolver com orientação.",
       "TAKEN": "Uma pessoa está atendendo, então a conversa não volta para a IA. A IA responde de novo quando a conversa for resolvida e o cliente escrever outra vez."
     },
     "REASONS": {
