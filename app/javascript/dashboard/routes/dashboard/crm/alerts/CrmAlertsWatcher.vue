@@ -43,7 +43,8 @@ const onHandoffUpdated = data => {
   toast(
     t('CRM_ALERTS.TOAST', {
       name: data.handoff.contact_name || t('CRM_ALERTS.NO_CONTACT'),
-    })
+    }),
+    { tab: 'guidance' }
   );
 };
 
@@ -64,6 +65,7 @@ const onCaseUpdated = data => {
     customer_added: () => t('CRM_ALERTS.TOAST_CASE_ADDED', { id, title }),
   }[attention];
   toast(message ? message() : t('CRM_ALERTS.TOAST_CASE', { id, title }), {
+    tab: 'guidance',
     type: 'case',
   });
 };
@@ -76,8 +78,7 @@ const onBudgetAlertUpdated = data => {
   toast(
     percent >= 100
       ? t('CRM_ALERTS.BUDGET.LIMIT_REACHED')
-      : t('CRM_ALERTS.BUDGET.NEAR_LIMIT', { percent }),
-    { type: 'budget' }
+      : t('CRM_ALERTS.BUDGET.NEAR_LIMIT', { percent })
   );
 };
 

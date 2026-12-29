@@ -23,9 +23,9 @@
     },
     "CHANNELS": {
       "TITLE": "O que você quer conectar?",
-      "HELP": "Cada canal vira uma caixa de entrada. Clique em um canal para conectar: ele abre em outra aba e esta página continua aqui.",
+      "HELP": "Cada canal vira uma conexão. Clique em um canal para conectar: ele abre em outra aba e esta página continua aqui.",
       "CONNECTED": "Já conectadas",
-      "NONE_CONNECTED": "Nenhuma caixa de entrada ainda.",
+      "NONE_CONNECTED": "Nenhuma conexão ainda.",
       "REFRESH": "Atualizar lista",
       "ALL_CHANNELS": "Ver todos os canais",
       "LATER": "Pode conectar os canais depois, em Canais › Conexões."
@@ -100,7 +100,7 @@
       "AGENT_NAME": "Nome",
       "AGENT_INSTRUCTIONS": "Instruções",
       "AGENT_HANDOFF": "Mensagem ao passar para um humano",
-      "AGENT_OFF": "O agente nasce desligado e sem caixa de entrada. Teste antes de ligar.",
+      "AGENT_OFF": "O agente nasce desligado e sem conexão. Teste antes de ligar.",
       "BACK": "Voltar à conversa",
       "CREATE": "Criar"
     },
@@ -115,7 +115,7 @@
       "OPTIONAL": "opcional",
       "NEXT_TITLE": "Para o agente começar a atender",
       "NEXT_TEST": "Abra o agente e use a aba Testar: nada é enviado a cliente.",
-      "NEXT_INBOX": "Na caixa de entrada, aba Quem atende, em Agentes de IA e robôs, escolha Agentes de IA internos e o agente.",
+      "NEXT_INBOX": "Na conexão, aba Quem atende, em Agentes de IA e robôs, escolha Agentes de IA internos e o agente.",
       "NEXT_ON": "Ligue o agente. A partir daí ele responde clientes de verdade.",
       "NEXT_WATCH": "Acompanhe no Atendimento e em Uso e auditoria da IA.",
       "OPEN_AGENTS": "Abrir Agentes de IA"
@@ -135,7 +135,7 @@
         "CHANNELS": {
           "TITLE": "Canais: conecte onde os clientes falam com você",
           "WHERE": "Etapa Canais › O que você quer conectar?",
-          "TEXT": "Clique em um canal (WhatsApp, site, e-mail e outros). Ele abre em outra aba; ao terminar, volte e clique em Atualizar lista. Cada canal vira uma caixa de entrada. Também dá para conectar depois em Canais › Conexões."
+          "TEXT": "Clique em um canal (WhatsApp, site, e-mail e outros). Ele abre em outra aba; ao terminar, volte e clique em Atualizar lista. Cada canal vira uma conexão. Também dá para conectar depois em Canais › Conexões."
         },
         "KEY": {
           "TITLE": "IA: cadastre a key do provedor",
@@ -171,14 +171,14 @@
           "EXAMPLE": "Exemplo fictício de pergunta: \"Qual o prazo de entrega para o interior?\""
         },
         "INBOX": {
-          "TITLE": "Coloque o agente na caixa de entrada e ligue",
-          "WHERE": "Canais › Conexões › abra a caixa › aba Quem atende",
-          "TEXT": "Em Quem atende automaticamente nesta caixa, escolha Agentes de IA internos e, em Agente ou roteador, o seu agente. Clique em Ligar este agente: a partir daí ele responde clientes de verdade, sem limite de respostas. Quando percebe spam ou outro robô, ele passa a conversa para a equipe e não envia nada ao contato. Comece por uma caixa pouco usada. Para desligar, use a chave Ligado / Desligado na lista de Agentes de IA."
+          "TITLE": "Coloque o agente na conexão e ligue",
+          "WHERE": "Canais › Conexões › abra a conexão › aba Quem atende",
+          "TEXT": "Em Quem atende automaticamente nesta conexão, escolha Agentes de IA internos e, em Agente ou roteador, o seu agente. Clique em Ligar este agente: a partir daí ele responde clientes de verdade, sem limite de respostas. Quando percebe spam ou outro robô, ele passa a conversa para a equipe e não envia nada ao contato. Comece por uma conexão pouco usada. Para desligar, use a chave Ligado / Desligado na lista de Agentes de IA."
         },
         "WATCH": {
           "TITLE": "Acompanhe e ajuste",
-          "WHERE": "Atendimento (aba Fila) e Agente de IA › Uso e auditoria da IA",
-          "TEXT": "No Atendimento, aba Fila, responda as conversas que a IA passou para a equipe e os casos que ela abriu. Em Uso e auditoria da IA, veja o que ela fez (Execuções) e quanto gastou (Custos e uso). O que a IA não soube, acrescente no Conhecimento da IA. Para mudar o agente: Salvar rascunho, Testar e Publicar; os clientes só veem a versão publicada."
+          "WHERE": "Atendimento (aba Aguardando orientação) e Agente de IA › Uso e auditoria da IA",
+          "TEXT": "No Atendimento, aba Aguardando orientação, responda as conversas que a IA passou para a equipe e os casos que ela abriu. Em Uso e auditoria da IA, veja o que ela fez (Execuções) e quanto gastou (Custos e uso). O que a IA não soube, acrescente no Conhecimento da IA. Para mudar o agente: Salvar rascunho, Testar e Publicar; os clientes só veem a versão publicada."
         }
       }
     }

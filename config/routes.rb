@@ -112,6 +112,14 @@ Rails.application.routes.draw do
             end
             resource :compose, only: [:create], controller: 'compose'
             resources :drafts, only: [:index, :show, :create, :update, :destroy]
+            resources :remote_folders, only: [:index] do
+              resources :messages, only: [:index, :show], controller: 'remote_messages', constraints: { id: /\d+-\d+/ } do
+                member do
+                  get 'attachments/:index', action: :attachment, constraints: { index: /\d+/ }
+                  post :conversation
+                end
+              end
+            end
           end
 
           namespace :crm do
@@ -709,6 +717,13 @@ Rails.application.routes.draw do
           resource :google_business_connection, only: [:show, :destroy] do
             post :authorization
             resource :profiles, only: [:show, :update], controller: 'google_business_profiles'
+          end
+          resources :google_business_reviews, only: [:index] do
+            collection do
+              get :summary
+              post :sync
+            end
+            resource :reply, only: [:create, :update, :destroy], controller: 'google_business_review_replies'
           end
 
           namespace :instagram do

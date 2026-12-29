@@ -1,9 +1,10 @@
-# Redes sociais: publications and stories, replies of the team to the comments and what the automations replied.
+# Redes sociais: publications and stories, replies of the team to the comments and to the
+# Google reviews, and what the automations replied.
 class ActivityLog::Sources::Social < ActivityLog::Sources::Base
   ANSWERED = 'instagram_comment_automation_runs.public_replied_at IS NOT NULL OR instagram_comment_automation_runs.direct_sent_at IS NOT NULL'.freeze
 
   def all
-    [publications, replies, automatic_replies]
+    [publications, replies, automatic_replies, google_replies]
   end
 
   private
@@ -30,6 +31,13 @@ class ActivityLog::Sources::Social < ActivityLog::Sources::Base
     source('comment_automation', scope, at: :finished_at, who: authors, includes: [:automation, { instagram_comment: :inbox }]) do |run|
       row('comment_automation', run.ai_reply ? ai : ActivityLog::Actor.automation,
           name: run.automation.name, inbox_name: run.instagram_comment.inbox&.name)
+    end
+  end
+
+  # confirmed: false when Google did not say whether it took it.
+  def google_replies
+    source('google_review', scoped(GoogleBusinessReviewEvent), user: :user_id, nobody: nil, includes: [:user]) do |event|
+      row("google_review_#{event.kind}", person(event.user), profile_title: event.profile_title, confirmed: event.confirmed)
     end
   end
 end

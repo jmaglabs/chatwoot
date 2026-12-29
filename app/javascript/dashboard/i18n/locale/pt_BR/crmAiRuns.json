@@ -20,7 +20,7 @@
       "CONVERSATIONS": "As conversas respondidas a partir de uma data e a auditoria de cada uma. Audite as que ainda não têm auditoria ou marque uma para ser auditada de novo.",
       "RUNS": "O que a IA fez com cada mensagem de cliente, por que falhou e o que fazer. Conversas que já estavam com uma pessoa não aparecem.",
       "BACKGROUND": "Trabalho da IA que não é resposta a cliente: leitura diária das conversas para aprendizados, revisões, auditorias, classificações e sugestões. Com início, fim, itens, tokens e custo.",
-      "HISTORY": "O que a IA passou para a equipe e já terminou: conversas devolvidas à IA, casos resolvidos e alertas de gasto encerrados, com o link de cada conversa.",
+      "HISTORY": "O que a IA passou para a equipe e já terminou: conversas devolvidas para a IA, casos resolvidos e alertas de gasto encerrados, com o link de cada conversa.",
       "COSTS": "Quanto a IA gastou neste mês, as últimas chamadas e um limite mensal opcional."
     }
   },
@@ -74,7 +74,7 @@
       "AGENT": "Abrir o agente",
       "COSTS": "Ver custos e limite",
       "SEND_STOP": "Ver envios automáticos",
-      "INBOXES": "Ver caixas de entrada",
+      "INBOXES": "Ver conexões",
       "TOOLS": "Ver ferramentas"
     },
     "STEPS": {
@@ -158,7 +158,7 @@
       },
       "PAYMENT_REQUIRED": {
         "WHAT": "A sua conta no provedor de IA está sem crédito.",
-        "DO": "Coloque crédito no site do provedor. Depois, devolva a conversa à IA."
+        "DO": "Coloque crédito no site do provedor. Depois, devolva a conversa para a IA."
       },
       "CONTEXT_TOO_LONG": {
         "WHAT": "A conversa e as instruções não couberam no modelo.",
@@ -364,6 +364,30 @@
       "PHOTO_UNREADABLE": {
         "WHAT": "A IA não conseguiu abrir a foto do cliente.",
         "DO": "Veja a foto e responda esta conversa."
+      },
+      "PDF_NOT_ACCEPTED": {
+        "WHAT": "O cliente mandou um PDF e este agente não lê PDFs.",
+        "DO": "Responda esta conversa. Para a IA ler, ligue \"Lê PDFs\" no agente."
+      },
+      "PDF_TOO_BIG": {
+        "WHAT": "O PDF do cliente passa de 15 MB, o limite da IA.",
+        "DO": "Veja o PDF e responda esta conversa."
+      },
+      "PDF_TOO_LONG": {
+        "WHAT": "O PDF do cliente tem páginas demais para a IA.",
+        "DO": "Veja o PDF e responda esta conversa."
+      },
+      "PDF_PASSWORD": {
+        "WHAT": "O PDF do cliente tem senha.",
+        "DO": "Veja o PDF e responda esta conversa."
+      },
+      "PDF_SCAN": {
+        "WHAT": "O PDF do cliente é escaneado, e o modelo deste agente não vê imagens.",
+        "DO": "Veja o PDF e responda esta conversa. Para a IA ler PDF escaneado, escolha no agente um modelo que vê fotos."
+      },
+      "PDF_UNREADABLE": {
+        "WHAT": "A IA não conseguiu abrir o PDF do cliente.",
+        "DO": "Veja o PDF e responda esta conversa."
       },
       "TOOL_FAILED": {
         "WHAT": "Uma ferramenta de outro sistema falhou ou não respondeu a tempo. O agente avisou o cliente e chamou uma pessoa.",

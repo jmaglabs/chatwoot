@@ -1,5 +1,5 @@
 # What each agent reads to answer one customer message: the conversation, with the
-# audios and photos it may read (Crm::AiAgents::Media), and the knowledge base and
+# audios, photos and PDFs it may read (Crm::AiAgents::Media), and the knowledge base and
 # contact memory (Crm::Ai::Context). Agents of the same turn share the photos.
 class Crm::AiAgents::TurnReading
   # run: Crm::AiAgents::RunRecorder.
@@ -18,9 +18,9 @@ class Crm::AiAgents::TurnReading
     media(agent)&.problem
   end
 
-  # Transcribing takes time: the customer may have written again meanwhile.
-  def transcribed?(agent)
-    media(agent)&.transcribed?
+  # Transcribing or opening a PDF takes time: the customer may have written again meanwhile.
+  def took_time?(agent)
+    media(agent)&.took_time?
   end
 
   def history(agent)
@@ -35,7 +35,7 @@ class Crm::AiAgents::TurnReading
 
   private
 
-  # nil for an agent that only reads text, unless all it received is an audio or a photo.
+  # nil for an agent that only reads text, unless all it received is a file.
   def media(agent)
     return unless agent.reads_media? || @message.content.blank?
 

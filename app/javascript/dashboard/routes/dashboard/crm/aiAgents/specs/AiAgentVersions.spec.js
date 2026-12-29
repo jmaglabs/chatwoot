@@ -219,7 +219,12 @@ describe('AI agent versions', () => {
   };
 
   it('says in words which customer files a version reads', async () => {
-    const text = await openVersion({ hear_audio: true, see_images: false });
+    const text = await openVersion({
+      hear_audio: true,
+      see_images: false,
+      read_pdfs: true,
+    });
+    expect(text).toContain('CRM_AI_AGENTS.MEDIA.READ_PDFS');
     expect(text).toContain('CRM_AI_AGENTS.MEDIA.YES');
     expect(text).toContain('CRM_AI_AGENTS.MEDIA.NO');
   });

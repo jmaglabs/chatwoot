@@ -139,7 +139,11 @@ describe('AI agent routes', () => {
     ],
     ['ai-usage', 'crm_ai_activity', '/ai-activity?aba=custos'],
     ['ai-agents?tab=costs', 'crm_ai_activity', '/ai-activity?aba=custos'],
-    ['ai-agents?tab=handoffs', 'crm_attendance', '/crm/attendance'],
+    [
+      'ai-agents?tab=handoffs',
+      'crm_attendance',
+      '/crm/attendance?tab=guidance',
+    ],
     ['ai-agents?tab=provider', 'settings_ai', '/settings/ai'],
     [
       'ai-agents#external-ai',

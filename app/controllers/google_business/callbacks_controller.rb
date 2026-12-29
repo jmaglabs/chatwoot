@@ -15,7 +15,7 @@ class GoogleBusiness::CallbacksController < ApplicationController
     return 'not_allowed' unless allowed?
     return 'denied' if params[:code].blank?
 
-    GoogleBusinessConnection.for(account).connect!(login.refresh_token(params[:code]), user)
+    check_profiles(GoogleBusinessConnection.connect!(account, login.refresh_token(params[:code]), user))
     'connected'
   rescue GoogleBusiness::Login::PermissionMissing
     'permission_missing'
@@ -24,6 +24,18 @@ class GoogleBusiness::CallbacksController < ApplicationController
   rescue OAuth2::Error, Faraday::Error => e
     Rails.logger.warn("[GoogleBusiness] login failed for account #{account.id} (#{e.class.name})")
     'failed'
+  end
+
+  # It may be another Google account. Without an answer of Google now, the page
+  # says that the profiles are not checked and the job below tries again.
+  def check_profiles(connection)
+    return unless connection.profiles_to_check?
+
+    GoogleBusiness::ProfileSelection.new(connection).check
+  rescue GoogleBusiness::Error => e
+    Rails.logger.warn("[GoogleBusiness] profiles not checked for account #{account.id} (#{e.reason})")
+  ensure
+    GoogleBusiness::SyncReviewsJob.perform_later(connection.id)
   end
 
   def login

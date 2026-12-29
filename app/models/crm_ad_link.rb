@@ -4,6 +4,8 @@
 # (Crm::Ads::LinkAttribution). Google refuses ads that only redirect to another
 # site, so the page shows who the business is and waits for the press.
 class CrmAdLink < ApplicationRecord
+  logs_activity name: :name, ignore: %i[clicks_count conversations_count]
+
   MAX_PER_ACCOUNT = 100
   MAX_NAME = 100
   MAX_TITLE = 100

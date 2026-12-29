@@ -1,8 +1,11 @@
 import { useI18n } from 'vue-i18n';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import {
+  ITEM_UNKNOWN_KEY,
+  changedFields,
   generateLogActionKey,
   generateTranslationPayload,
+  itemKey,
   localizeAccountUserPayload,
 } from 'dashboard/helper/auditlogHelper';
 
@@ -12,7 +15,7 @@ const joined = value => (Array.isArray(value) ? value.join(', ') : value);
 // The line of a change in the settings (a row of the audit log), as it is
 // written for each kind of change in helper/auditlogHelper.js.
 export const useAuditText = () => {
-  const { t } = useI18n();
+  const { t, te } = useI18n();
   const store = useStore();
   const agents = useMapGetter('agents/getAgents');
   const customRoles = useMapGetter('customRole/getCustomRoles');
@@ -32,12 +35,7 @@ export const useAuditText = () => {
     t('AUDIT_LOGS.CUSTOM_ROLE.DELETED_ROLE', { id });
 
   const auditText = audit => {
-    const raw = generateTranslationPayload(
-      audit,
-      agents.value,
-      name => t(`ACCOUNT_MODULES.NAMES.${name}`),
-      actorLabel
-    );
+    const raw = generateTranslationPayload(audit, agents.value, actorLabel);
     const payload =
       audit.auditable_type === 'AccountUser'
         ? localizeAccountUserPayload(
@@ -46,21 +44,31 @@ export const useAuditText = () => {
             roleName
           )
         : raw;
-    // type and action: for a change with no text of its own.
-    return t(generateLogActionKey(audit, agents.value), {
-      type: audit.auditable_type,
+    const item = itemKey(audit.auditable_type);
+    // item and action: for what is told in the same way for every record.
+    return t(generateLogActionKey(audit), {
+      item: t(te(item) ? item : ITEM_UNKNOWN_KEY),
       action: audit.action,
       ...payload,
       attributes: joined(payload.attributes),
       values: joined(payload.values),
-    });
+    }).trim();
   };
 
-  // Someone of the platform, or a person who left and has only a number.
-  const auditActor = audit =>
-    audit.user_kind === 'super_admin'
-      ? actorLabel('super_admin')
-      : actorLabel('removed', audit.user_id);
+  // "Mudou: nome, cor". A column without a text of its own is left out.
+  const changedText = audit => {
+    const fields = changedFields(audit)
+      .map(field => `AUDIT_LOGS.FIELDS.${field.toUpperCase()}`)
+      .filter(key => te(key))
+      .map(key => t(key));
+    return (
+      fields.length > 0 &&
+      t('AUDIT_LOGS.ITEM.CHANGED', { fields: [...new Set(fields)].join(', ') })
+    );
+  };
 
-  return { loadNames, auditText, auditActor };
+  // A person who no longer exists has only a number.
+  const auditActor = audit => actorLabel('removed', audit.user_id);
+
+  return { loadNames, auditText, auditActor, changedText };
 };

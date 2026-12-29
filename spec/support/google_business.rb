@@ -3,6 +3,8 @@ module GoogleBusinessHelpers
   ACCOUNTS = 'https://mybusinessaccountmanagement.googleapis.com/v1/accounts'.freeze
   LOCATIONS = 'https://mybusinessbusinessinformation.googleapis.com/v1'.freeze
 
+  REVIEWS = 'https://mybusiness.googleapis.com/v4'.freeze
+
   # { 'accounts/1' => [google_location('10'), ...] }
   def stub_google_business(groups)
     accounts = groups.keys.map { |name| { name: name, accountName: "Grupo #{name}", type: 'LOCATION_GROUP' } }
@@ -14,6 +16,19 @@ module GoogleBusinessHelpers
 
   def google_location(id, title: "Loja #{id}", **)
     { name: "locations/#{id}", title: title, metadata: { hasVoiceOfMerchant: true }, ** }
+  end
+
+  def google_review(id, stars: 'FIVE', at: 1.hour.ago, reply: nil, **)
+    { reviewId: id, reviewer: { displayName: 'Pessoa Fictícia', profilePhotoUrl: 'https://example.com/a.png' }, starRating: stars,
+      comment: "Texto #{id}", createTime: at.utc.iso8601, updateTime: at.utc.iso8601, reviewReply: reply, ** }.compact
+  end
+
+  # One page of reviews of accounts/1/locations/<location>.
+  def stub_google_reviews(location, reviews, page_token: nil, next_page: nil, **totals)
+    query = { pageSize: 50, orderBy: 'updateTime desc', pageToken: page_token }.compact
+    stub_request(:get, "#{REVIEWS}/accounts/1/#{location}/reviews").with(query: query).to_return(
+      body: { reviews: reviews, averageRating: 4.5, totalReviewCount: reviews.size, nextPageToken: next_page, **totals }.compact.to_json
+    )
   end
 
   def google_business_refusal(status: 'PERMISSION_DENIED', reason: nil, **metadata)

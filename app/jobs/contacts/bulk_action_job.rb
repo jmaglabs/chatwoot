@@ -5,10 +5,8 @@ class Contacts::BulkActionJob < ApplicationJob
     account = Account.find(account_id)
     user = User.find(user_id)
 
-    Contacts::BulkActionService.new(
-      account: account,
-      user: user,
-      params: params
-    ).perform
+    AuditLogs::Recorder.with_actor(user, nil) do
+      Contacts::BulkActionService.new(account: account, user: user, params: params).perform
+    end
   end
 end

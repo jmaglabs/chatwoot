@@ -113,7 +113,8 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
   def allowed_channel_types = %w[web_widget api email line telegram whatsapp sms twilio_voice]
 
   def update_inbox_working_hours
-    @inbox.update_working_hours(params.permit(working_hours: Inbox::OFFISABLE_ATTRS)[:working_hours]) if params[:working_hours]
+    hours = params.permit(working_hours: Inbox::OFFISABLE_ATTRS)[:working_hours] if params[:working_hours]
+    AuditLogs::Recorder.working_hours(@inbox, audit_actor, request.remote_ip) if hours && @inbox.update_working_hours(hours)
   end
 
   def update_channel

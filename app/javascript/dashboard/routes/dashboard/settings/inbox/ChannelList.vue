@@ -84,6 +84,12 @@ const channelList = computed(() => {
       description: t('TWILIO_VOICE_CALL.CHANNEL.CARD_DESCRIPTION'),
       icon: 'i-ri-phone-line',
     },
+    {
+      key: 'google_business',
+      title: t('GOOGLE_BUSINESS.TITLE'),
+      description: t('GOOGLE_BUSINESS.CARD.DESCRIPTION'),
+      icon: 'i-ri-google-fill',
+    },
   ];
 
   if (hasTiktokConfigured.value) {
@@ -108,6 +114,14 @@ const channelList = computed(() => {
 });
 
 const initChannelAuth = channel => {
+  // Not an inbox: it has its own page, with the login and the profiles.
+  if (channel === 'google_business') {
+    router.push({
+      name: 'google_business_settings',
+      params: { accountId: accountId.value },
+    });
+    return;
+  }
   const params = {
     sub_page: channel,
     accountId: accountId.value,

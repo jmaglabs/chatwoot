@@ -119,7 +119,7 @@ jobs:
         run: pnpm i
 
       - name: Install libvips
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips42t64
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips42t64 poppler-utils
 
       - name: Create database
         run: bundle exec rake db:create

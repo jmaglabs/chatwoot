@@ -50,7 +50,7 @@ class Api::V1::Accounts::CompaniesController < Api::V1::Accounts::BaseController
   end
 
   def destroy
-    Companies::DeleteJob.perform_later(company_id: @company.id)
+    Companies::DeleteJob.perform_later(company_id: @company.id, user: audit_actor, remote_ip: request.remote_ip)
     head :ok
   end
 

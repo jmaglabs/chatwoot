@@ -17,6 +17,8 @@
 #  index_custom_filters_on_user_id     (user_id)
 #
 class CustomFilter < ApplicationRecord
+  logs_activity name: :name
+
   belongs_to :user
   belongs_to :account
 

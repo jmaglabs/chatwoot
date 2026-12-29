@@ -15,6 +15,8 @@
 #  funnel_id      :bigint           not null
 #
 class CrmFunnelStage < ApplicationRecord
+  logs_activity name: :name, ignore: %i[position], skip: -> { funnel.previously_new_record? }
+
   # Red and amber are reserved for failures and pending states in the UI, so the
   # stage palette avoids them on purpose.
   PALETTE = %w[#64748B #3B82F6 #6366F1 #8B5CF6 #D946EF #06B6D4 #14B8A6 #22C55E].freeze

@@ -16,6 +16,8 @@
 #  index_dashboard_apps_on_user_id     (user_id)
 #
 class DashboardApp < ApplicationRecord
+  logs_activity name: :title
+
   belongs_to :user
   belongs_to :account
   validate :validate_content

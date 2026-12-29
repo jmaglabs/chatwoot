@@ -25,6 +25,8 @@
 #  index_portals_on_slug                   (slug) UNIQUE
 #
 class Portal < ApplicationRecord
+  logs_activity name: :name
+
   include Rails.application.routes.url_helpers
   include PortalConfigSchema
 

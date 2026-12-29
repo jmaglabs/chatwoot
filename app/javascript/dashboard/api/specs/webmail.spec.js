@@ -65,6 +65,46 @@ describe('#WebmailAPI', () => {
       expect(axiosMock.get).toHaveBeenCalledWith('/api/v1/webmail/threads/12');
     });
 
+    it('#getRemoteFolders asks for the counts only when told', () => {
+      const url = '/api/v1/webmail/remote_folders';
+      webmailAPI.getRemoteFolders({ inboxId: 4 });
+      expect(axiosMock.get).toHaveBeenLastCalledWith(url, {
+        params: { inbox_id: 4 },
+      });
+
+      webmailAPI.getRemoteFolders({ inboxId: 4, counts: true });
+      expect(axiosMock.get).toHaveBeenLastCalledWith(url, {
+        params: { inbox_id: 4, counts: true },
+      });
+    });
+
+    it('reads the emails of a folder of the provider', () => {
+      const url = '/api/v1/webmail/remote_folders/abc/messages';
+      const target = { inboxId: 4, folderId: 'abc', messageId: '9-31' };
+
+      webmailAPI.getRemoteMessages({ ...target, page: 2, query: 'nota' });
+      expect(axiosMock.get).toHaveBeenLastCalledWith(url, {
+        params: { inbox_id: 4, page: 2, q: 'nota' },
+      });
+
+      webmailAPI.getRemoteMessage(target);
+      expect(axiosMock.get).toHaveBeenLastCalledWith(`${url}/9-31`, {
+        params: { inbox_id: 4 },
+      });
+
+      webmailAPI.downloadRemoteAttachment({ ...target, index: 0 });
+      expect(axiosMock.get).toHaveBeenLastCalledWith(
+        `${url}/9-31/attachments/0`,
+        { params: { inbox_id: 4 }, responseType: 'blob' }
+      );
+
+      webmailAPI.openRemoteConversation(target);
+      expect(axiosMock.post).toHaveBeenLastCalledWith(
+        `${url}/9-31/conversation`,
+        { inbox_id: 4 }
+      );
+    });
+
     it('#bulkUpdate', () => {
       webmailAPI.bulkUpdate({
         ids: [1, 2],

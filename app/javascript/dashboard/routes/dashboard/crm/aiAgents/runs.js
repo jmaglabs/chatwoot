@@ -51,6 +51,12 @@ export const CODES_TO_SOLVE = [
   'photo_too_big',
   'photo_format',
   'photo_unreadable',
+  'pdf_not_accepted',
+  'pdf_too_big',
+  'pdf_too_long',
+  'pdf_password',
+  'pdf_scan',
+  'pdf_unreadable',
   'tool_failed',
 ];
 export const CODES_TO_EXPLAIN = [
@@ -109,6 +115,8 @@ const LINKS = {
   invalid_transfer: 'AGENT',
   audio_not_accepted: 'AGENT',
   photo_not_accepted: 'AGENT',
+  pdf_not_accepted: 'AGENT',
+  pdf_scan: 'AGENT',
   account_paused: 'SEND_STOP',
   inbox_disconnected: 'INBOXES',
   tool_failed: 'TOOLS',

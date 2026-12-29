@@ -4,7 +4,7 @@
 # writes nothing: it only says what would happen.
 #
 # config: what is on the form, saved or not. Without it, the published one.
-# messages: { role:, content: }, and for what came from Crm::AiAgents::TestMedia, kind: 'audio' or photo: token.
+# messages: { role:, content: }, and for what came from Crm::AiAgents::TestMedia, kind: 'audio', photo: token or pdf: token.
 # answering_id: the agent the test conversation was passed to, when it was.
 # transfers: passes already made for the last customer message.
 #
@@ -43,7 +43,7 @@ class Crm::AiAgents::TestRun
   def perform
     robot = Crm::AiAgents::RobotGuard.new(@messages.map { |item| { role: item[:role], text: (item[:content] unless item[:media]) } }).signal
     return report(handoff: handoff('possible_bot', robot.summary(@agent.account), nil)) if robot
-    return photo_not_accepted if photo_out_of_reach?
+    return not_accepted(out_of_reach) if out_of_reach
 
     report(**outcome(client.chat(**prompt.request(@messages))))
   end
@@ -52,8 +52,9 @@ class Crm::AiAgents::TestRun
 
   def clean(messages)
     kept = Array(messages).select { |message| ROLES.include?(message[:role].to_s) }.last(MAX_MESSAGES)
-    photos = kept.pluck(:photo).compact_blank.last(Crm::AiAgents::Media::MAX_PHOTOS)
-    kept.filter_map { |message| media_item(message, photos) || text_item(message) }
+    @photos = kept.pluck(:photo).compact_blank.last(Crm::AiAgents::Media::MAX_PHOTOS)
+    @pdfs = kept.pluck(:pdf).compact_blank.last(Crm::AiAgents::MediaPdfs::MAX_PDFS)
+    kept.filter_map { |message| media_item(message) || text_item(message) }
   end
 
   def text_item(message)
@@ -62,30 +63,46 @@ class Crm::AiAgents::TestRun
   end
 
   # The same text a real conversation would have (Crm::AiAgents::Media#item).
-  def media_item(message, photos)
+  def media_item(message)
     return unless message[:role].to_s == 'user'
 
     text = message[:content].to_s.strip
     return Crm::AiAgents::MediaText.item(lines: [Crm::AiAgents::MediaText.audio(text)], said: [text]) if message[:kind].to_s == 'audio'
-    return if message[:photo].blank?
 
-    photo = Crm::AiAgents::TestMedia.photo(@agent.account, message[:photo]) if photos.include?(message[:photo]) && sees_photos?
-    line = Crm::AiAgents::MediaText.photo(photo)
-    Crm::AiAgents::MediaText.item(lines: [line], said: [], text: text.truncate(MAX_CHARS), images: [photo].compact)
+    line, images = message[:photo].present? ? photo(message[:photo]) : pdf(message[:pdf])
+    Crm::AiAgents::MediaText.item(lines: [line], said: [], text: text.truncate(MAX_CHARS), images: images) if line
   end
 
-  def sees_photos?
-    Crm::AiAgents::Media.sees_photos?(@answering)
+  # [line of Crm::AiAgents::MediaText, images]
+  def photo(token)
+    found = Crm::AiAgents::TestMedia.photo(@agent.account, token) if @photos.include?(token) && Crm::AiAgents::Media.sees_photos?(@answering)
+    [Crm::AiAgents::MediaText.photo(found), [found].compact]
   end
 
-  # The agent that received the conversation does not see photos, and the last message is only one.
-  def photo_out_of_reach?
+  def pdf(token)
+    return if token.blank?
+    return [Crm::AiAgents::MediaText::PDF_NOT_READ, []] unless @pdfs.include?(token)
+
+    found = Crm::AiAgents::TestMedia.pdf(@agent.account, token)
+    content = found['content'] unless found['content']['scan']
+    pictures = sees_scans? ? found['pictures'].first(Crm::AiAgents::MediaPdfs::MAX_PICTURES / @pdfs.size) : []
+    [Crm::AiAgents::MediaText.pdf(found['name'], content, pictures.size), pictures]
+  end
+
+  def sees_scans?
+    @answering.read_pdfs? && Crm::AiAgents::Media.model_sees_images?(@answering)
+  end
+
+  # The agent that received the conversation does not read photos or PDFs, and the last message is only one.
+  def out_of_reach
     last = @messages.last
-    last[:media] && last[:said].blank? && last[:content].include?(Crm::AiAgents::MediaText::PHOTO_NOT_SEEN)
+    return unless last[:media] && last[:said].blank?
+
+    { Crm::AiAgents::MediaText::PHOTO_NOT_SEEN => 'photo_not_accepted', Crm::AiAgents::MediaText::PDF_NOT_READ => 'pdf_not_accepted' }[last[:content]]
   end
 
-  def photo_not_accepted
-    problem = Crm::AiAgents::Media::Problem.new('photo_not_accepted')
+  def not_accepted(code)
+    problem = Crm::AiAgents::Media::Problem.new(code)
     report(error: problem.code, handoff: handoff(problem.handoff_reason, problem.summary, @answering.handoff_message))
   end
 

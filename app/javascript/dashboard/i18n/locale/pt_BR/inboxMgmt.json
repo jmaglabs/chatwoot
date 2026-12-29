@@ -1,21 +1,21 @@
 {
   "INBOX_MGMT": {
-    "HEADER": "Caixas de Entrada",
-    "DESCRIPTION": "Um canal é o modo de comunicação que seu cliente escolhe para interagir com você. Uma caixa de entrada é onde você gerencia interações para um canal específico. Pode incluir comunicações de várias fontes, como e-mail, chat ao vivo e mídia social.",
-    "LEARN_MORE": "Saiba mais sobre as caixas de entrada",
-    "COUNT": "{n} caixa de entrada | {n} caixas de entrada",
-    "SEARCH_PLACEHOLDER": "Pesquisar por nome da caixa de entrada, canal ou identificador...",
-    "NO_RESULTS": "Nenhuma caixa de entrada encontrada correspondente à sua busca",
-    "RECONNECTION_REQUIRED": "Sua caixa de entrada está desconectada. Você não receberá novas mensagens até reautorizar.",
+    "HEADER": "Conexões",
+    "DESCRIPTION": "Tudo o que esta conta usa para falar com os clientes: números de WhatsApp, e-mail, chat do site, redes sociais e outros canais.",
+    "LEARN_MORE": "Saiba mais sobre as conexões",
+    "COUNT": "{n} conexão | {n} conexões",
+    "SEARCH_PLACEHOLDER": "Pesquisar por nome da conexão, canal ou identificador...",
+    "NO_RESULTS": "Nenhuma conexão encontrada para essa busca",
+    "RECONNECTION_REQUIRED": "Esta conexão caiu. Você não receberá novas mensagens até reautorizar.",
     "CLICK_TO_RECONNECT": "Clique aqui para reconectar.",
     "WHATSAPP_TOKEN_REJECTED": {
-      "DESCRIPTION": "A conexão com a Meta expirou na caixa {inbox}. Cole um token permanente (Usuário do Sistema) no campo Chave API, na aba Configuração.",
+      "DESCRIPTION": "O acesso à Meta expirou na conexão {inbox}. Cole um token permanente (Usuário do Sistema) no campo Chave API, na aba Configuração.",
       "ACTION": "Abrir Configuração"
     },
     "WHATSAPP_REGISTRATION_INCOMPLETE": "Seu registro no WhatsApp Business não foi concluído. Verifique o status do seu nome de exibição no Meta Business Manager antes de reconectar.",
     "COMPLETE_REGISTRATION": "Concluir registro",
     "LIST": {
-      "404": "Não há caixas de entrada anexadas a esta conta."
+      "404": "Esta conta ainda não tem conexões."
     },
     "CREATE_FLOW": {
       "CHANNEL": {
@@ -23,12 +23,12 @@
         "BODY": "Escolha o provedor que você deseja integrar com o Chatwoot."
       },
       "INBOX": {
-        "TITLE": "Criar Caixa de Entrada",
-        "BODY": "Autenticar sua conta e criar uma caixa de entrada."
+        "TITLE": "Criar conexão",
+        "BODY": "Autenticar sua conta e criar uma conexão."
       },
       "AGENT": {
         "TITLE": "Adicionar Agentes",
-        "BODY": "Adicionar agentes à caixa de entrada criada."
+        "BODY": "Adicionar agentes à conexão criada."
       },
       "FINISH": {
         "TITLE": "Então!",
@@ -37,8 +37,8 @@
     },
     "ADD": {
       "CHANNEL_NAME": {
-        "LABEL": "Nome da Caixa de Entrada",
-        "PLACEHOLDER": "Digite o nome da caixa de entrada (ex: Acme Inc)",
+        "LABEL": "Nome da conexão",
+        "PLACEHOLDER": "Digite o nome da conexão (ex: Acme Inc)",
         "ERROR": "Por favor, insira um nome completo válido"
       },
       "WEBSITE_NAME": {
@@ -49,12 +49,12 @@
         "HELP": "Obs: ao fazer login, apenas temos acesso às mensagens da sua página. Suas mensagens privadas nunca podem ser acessadas pelo Chatwoot.",
         "CHOOSE_PAGE": "Escolher Página",
         "CHOOSE_PLACEHOLDER": "Selecione uma página da lista",
-        "INBOX_NAME": "Nome da Caixa de Entrada",
-        "ADD_NAME": "Adicione um nome para sua caixa de entrada",
-        "PICK_NAME": "Escolha um nome para sua caixa de entrada",
+        "INBOX_NAME": "Nome da conexão",
+        "ADD_NAME": "Adicione um nome para sua conexão",
+        "PICK_NAME": "Escolha um nome para sua conexão",
         "PICK_A_VALUE": "Escolha um valor",
-        "CREATE_INBOX": "Criar Caixa de Entrada",
-        "RESTRICTED_WARNING": "A criação de caixas de entrada do Facebook está temporariamente indisponível devido a um problema na API da Meta, e não por uma falha no Chatwoot. Estamos trabalhando em conjunto com a Meta para resolver a situação o mais rápido possível.",
+        "CREATE_INBOX": "Criar conexão",
+        "RESTRICTED_WARNING": "A criação de conexões do Facebook está temporariamente indisponível devido a um problema na API da Meta, e não por uma falha no Chatwoot. Estamos trabalhando em conjunto com a Meta para resolver a situação o mais rápido possível.",
         "STATUS_LINK": "Ver atualizações de status"
       },
       "INSTAGRAM": {
@@ -66,9 +66,9 @@
         "HELP": "Para adicionar seu perfil do Instagram como um canal, você precisa autenticar seu perfil do Instagram clicando em 'Continuar com o Instagram' ",
         "ERROR_MESSAGE": "Houve um erro ao conectar ao Instagram, por favor, tente novamente",
         "ERROR_AUTH": "Houve um erro ao conectar ao Instagram, por favor, tente novamente",
-        "NEW_INBOX_SUGGESTION": "Esta conta do Instagram estava conectada a uma caixa de entrada diferente e agora foi migrada para aqui. Todas as novas mensagens aparecerão aqui. A caixa de entrada antiga não poderá mais enviar ou receber mensagens para esta conta.",
-        "DUPLICATE_INBOX_BANNER": "Esta conta do Instagram foi migrada para a nova caixa de entrada de canal do Instagram. Você não poderá mais enviar/receber mensagens do Instagram desta caixa de entrada.",
-        "RESTRICTED_WARNING": "A criação de caixas de entrada do Instagram está temporariamente indisponível devido a um problema na API da Meta, e não por uma falha no Chatwoot. Estamos trabalhando em conjunto com a Meta para resolver a situação o mais rápido possível.",
+        "NEW_INBOX_SUGGESTION": "Esta conta do Instagram estava em outra conexão e agora foi migrada para esta. Todas as novas mensagens aparecerão aqui. A conexão antiga não poderá mais enviar ou receber mensagens para esta conta.",
+        "DUPLICATE_INBOX_BANNER": "Esta conta do Instagram foi migrada para a nova conexão do canal do Instagram. Você não poderá mais enviar/receber mensagens do Instagram desta conexão.",
+        "RESTRICTED_WARNING": "A criação de conexões do Instagram está temporariamente indisponível devido a um problema na API da Meta, e não por uma falha no Chatwoot. Estamos trabalhando em conjunto com a Meta para resolver a situação o mais rápido possível.",
         "SETTINGS_RESTRICTED_WARNING": "As mensagens do Instagram estão sendo afetadas por um problema na API da Meta, e não por uma falha no Chatwoot. Algumas mensagens ou ações podem sofrer atrasos ou ficar temporariamente indisponíveis. Estamos trabalhando em conjunto com a Meta para resolver a situação o mais rápido possível.",
         "STATUS_LINK": "Ver atualizações de status"
       },
@@ -140,7 +140,7 @@
           "LABEL": "Cor do Widget",
           "PLACEHOLDER": "Atualize a cor do widget"
         },
-        "SUBMIT_BUTTON": "Criar caixa de entrada",
+        "SUBMIT_BUTTON": "Criar conexão",
         "API": {
           "ERROR_MESSAGE": "Não conseguimos criar um canal de site, por favor, tente novamente"
         }
@@ -179,8 +179,8 @@
           "ERROR": "Este campo é obrigatório"
         },
         "CHANNEL_NAME": {
-          "LABEL": "Nome da Caixa de Entrada",
-          "PLACEHOLDER": "Por favor, digite um nome para caixa de entrada",
+          "LABEL": "Nome da conexão",
+          "PLACEHOLDER": "Por favor, digite um nome para a conexão",
           "ERROR": "Este campo é obrigatório"
         },
         "PHONE_NUMBER": {
@@ -211,7 +211,7 @@
         "BANDWIDTH": {
           "CALLBACK_AUTH": {
             "TITLE": "Credenciais de callback",
-            "DESCRIPTION": "Adicione estas credenciais aos callbacks de entrada e de saída no seu aplicativo da Bandwidth. Se várias caixas de entrada compartilharem o mesmo aplicativo da Bandwidth, use a URL e as credenciais de callback de uma delas.",
+            "DESCRIPTION": "Adicione estas credenciais aos callbacks de entrada e de saída no seu aplicativo da Bandwidth. Se várias conexões compartilharem o mesmo aplicativo da Bandwidth, use a URL e as credenciais de callback de uma delas.",
             "RESET_SUCCESS": "Senha de callback redefinida. Atualize-a no seu aplicativo da Bandwidth.",
             "RESET_ERROR": "Não foi possível redefinir a senha de callback. Por favor, tente novamente.",
             "USERNAME": "Nome de usuário",
@@ -240,8 +240,8 @@
             "ERROR": "Este campo é obrigatório"
           },
           "INBOX_NAME": {
-            "LABEL": "Nome da Caixa de Entrada",
-            "PLACEHOLDER": "Por favor, digite um nome para caixa de entrada",
+            "LABEL": "Nome da conexão",
+            "PLACEHOLDER": "Por favor, digite um nome para a conexão",
             "ERROR": "Este campo é obrigatório"
           },
           "PHONE_NUMBER": {
@@ -273,8 +273,8 @@
             "READ_ONLY": "Somente leitura",
             "SHOW_SECRET": "Mostrar segredo do cliente",
             "HIDE_SECRET": "Ocultar segredo do cliente",
-            "LEGACY_DESCRIPTION": "Atualize suas credenciais da Bandwidth antes de 2 de dezembro de 2026 para manter esta caixa de entrada conectada.",
-            "DESCRIPTION": "Esta caixa de entrada usa OAuth. Insira um novo Client ID e um novo Client Secret para substituir as credenciais.",
+            "LEGACY_DESCRIPTION": "Atualize suas credenciais da Bandwidth antes de 2 de dezembro de 2026 para manter esta conexão ativa.",
+            "DESCRIPTION": "Esta conexão usa OAuth. Insira um novo Client ID e um novo Client Secret para substituir as credenciais.",
             "SAVE": "Verificar e salvar credenciais",
             "SUCCESS": "Credenciais OAuth da Bandwidth salvas.",
             "LOAD_ERROR": "Não foi possível carregar as credenciais da Bandwidth. Atualize esta página para tentar novamente.",
@@ -316,9 +316,9 @@
           "NOT_CONFIGURED": "Não configurado",
           "DISABLED": "Desativado",
           "QR_NOT_CONFIGURED": "Peça ao administrador para configurar o {provider} no Super Admin.",
-          "EVOLUTION_API_DESC": "Seu servidor Evolution API: uma instância por caixa de entrada",
+          "EVOLUTION_API_DESC": "Seu servidor Evolution API: uma instância por conexão",
           "Z_API_DESC": "Uma instância criada no painel da Z-API",
-          "UAZAPI_DESC": "Seu servidor Uazapi: uma instância por caixa de entrada",
+          "UAZAPI_DESC": "Seu servidor Uazapi: uma instância por conexão",
           "EVOLUTION_API": "Evolution API",
           "Z_API": "Z-API",
           "UAZAPI": "Uazapi"
@@ -329,8 +329,8 @@
           "RESTRICTION_DESCRIPTION": "Escolha seu provedor do WhatsApp. Você pode conectar o WhatsApp Cloud manualmente usando suas credenciais da Cloud API ou conectar por meio da Twilio utilizando as credenciais da sua conta."
         },
         "INBOX_NAME": {
-          "LABEL": "Nome da Caixa de Entrada",
-          "PLACEHOLDER": "Por favor, digite um nome para caixa de entrada",
+          "LABEL": "Nome da conexão",
+          "PLACEHOLDER": "Por favor, digite um nome para a conexão",
           "ERROR": "Este campo é obrigatório"
         },
         "PHONE_NUMBER": {
@@ -369,7 +369,7 @@
           "SUBTITLE": "Você deve configurar a URL do webhook e o token de verificação no portal do desenvolvedor do Facebook com os valores mostrados abaixo.",
           "WEBHOOK_URL": "URL do Webhook",
           "WEBHOOK_VERIFICATION_TOKEN": "Token de verificação Webhook",
-          "SUPER_ADMIN_NOTE": "A URL e o token são os mesmos para todos os números. Copie o token na aba Configuração da caixa; para trocá-lo, use o Super Admin.",
+          "SUPER_ADMIN_NOTE": "A URL e o token são os mesmos para todos os números. Copie o token na aba Configuração da conexão; para trocá-lo, use o Super Admin.",
           "URL_COPIED": "URL do webhook copiada"
         },
         "MANUAL_SETUP": {
@@ -425,14 +425,14 @@
             "APP_SECRET_HELP": "Você encontra o segredo no seu aplicativo da Meta em Configurações do aplicativo > Básico. Ele é usado para verificar os webhooks recebidos."
           },
           "REVIEW": {
-            "TITLE": "Crie sua caixa de entrada do WhatsApp",
-            "DESCRIPTION": "Revise os detalhes do número e escolha um nome para a caixa de entrada.",
+            "TITLE": "Crie sua conexão do WhatsApp",
+            "DESCRIPTION": "Revise os detalhes do número e escolha um nome para a conexão.",
             "VERIFIED": "Seu número da Meta e o token de acesso são válidos.",
             "BUSINESS_NAME": "Nome da empresa",
             "PHONE_NUMBER": "Número de telefone",
             "PHONE_ID": "ID do Número de Telefone",
             "WABA_ID": "ID da conta do WhatsApp Business",
-            "INBOX_NAME": "Nome da Caixa de Entrada",
+            "INBOX_NAME": "Nome da conexão",
             "INBOX_NAME_HELP": "Geramos este nome com base no nome verificado da sua empresa na Meta. Você pode alterá-lo."
           },
           "VERIFY": {
@@ -460,7 +460,7 @@
             "SHOW_TOKEN": "Mostrar token",
             "HIDE_TOKEN": "Ocultar token",
             "VERIFY_DETAILS": "Verificar detalhes",
-            "CONNECT": "Criar caixa de entrada",
+            "CONNECT": "Criar conexão",
             "RETRY_WEBHOOK": "Tentar configurar o webhook novamente",
             "CONTINUE": "Continuar para adicionar agentes"
           },
@@ -503,7 +503,7 @@
           "MANUAL_LINK_TEXT": "fluxo de configuração manual",
           "RESTRICTED_WARNING": "O cadastro integrado do WhatsApp está temporariamente indisponível devido a um problema na API da Meta, e não por uma falha no Chatwoot. Você pode utilizar a configuração manual para números compatíveis com a Cloud API. Estamos trabalhando em conjunto com a Meta para resolver a situação o mais rápido possível.",
           "STATUS_LINK": "Ver atualizações de status",
-          "CALLING_ENABLE_FAILED": "Sua caixa de entrada do WhatsApp está pronta, mas as chamadas de voz não puderam ser ativadas — este número ainda não está cadastrado na API de Chamadas do WhatsApp Business. Entre em contato com a Meta ou com seu provedor de soluções WhatsApp Business para realizar o cadastro e, depois, ative as chamadas nas configurações de Chamadas da caixa de entrada."
+          "CALLING_ENABLE_FAILED": "Sua conexão do WhatsApp está pronta, mas as chamadas de voz não puderam ser ativadas — este número ainda não está cadastrado na API de Chamadas do WhatsApp Business. Entre em contato com a Meta ou com seu provedor de soluções WhatsApp Business para realizar o cadastro e, depois, ative as chamadas nas configurações de Chamadas da conexão."
         },
         "API": {
           "ERROR_MESSAGE": "Não foi possível salvar o canal do WhatsApp",
@@ -572,7 +572,7 @@
       },
       "EMAIL_CHANNEL": {
         "TITLE": "Canal de e-mail",
-        "DESC": "Integre sua caixa de entrada de e-mail.",
+        "DESC": "Conecte o seu e-mail.",
         "CHANNEL_NAME": {
           "LABEL": "Nome do Canal",
           "PLACEHOLDER": "Por favor, insira um nome de canal",
@@ -588,7 +588,7 @@
           "ERROR_MESSAGE": "Não foi possível salvar o canal de e-mail"
         },
         "FINISH_MESSAGE": "Comece a encaminhar seus e-mails para o seguinte endereço de e-mail.",
-        "FINISH_MESSAGE_NO_FORWARDING": "Sua caixa de entrada de e-mail foi criada com sucesso! É necessário configurar as credenciais de SMTP e IMAP para enviar e receber e-mails. Sem essas configurações, nenhum e-mail será processado.",
+        "FINISH_MESSAGE_NO_FORWARDING": "Sua conexão de e-mail foi criada com sucesso! É necessário configurar as credenciais de SMTP e IMAP para enviar e receber e-mails. Sem essas configurações, nenhum e-mail será processado.",
         "FORWARDING_ADDRESS_LABEL": "Encaminhar e-mails para este endereço:",
         "CONFIGURE_SMTP_IMAP_LINK": "Clique aqui",
         "CONFIGURE_SMTP_IMAP_TEXT": " para configurar IMAP e SMTP"
@@ -695,17 +695,17 @@
       },
       "AGENTS": {
         "TITLE": "Agentes",
-        "DESC": "Aqui você pode adicionar agentes para gerenciar sua caixa de entrada recém-criada. Somente esses agentes selecionados terão acesso à sua caixa de entrada. Os agentes que não fazem parte desta caixa de entrada não poderão ver ou responder a mensagens nessa caixa de entrada quando fizerem login. <br> <b> PS: </b> Como administrador, se você precisar acessar todas as caixas de entrada, adicione-se como agente a todas as caixas de entrada criadas.",
-        "VALIDATION_ERROR": "Adicione pelo menos um agente à sua nova caixa de entrada",
-        "PICK_AGENTS": "Escolha agentes para a caixa de entrada"
+        "DESC": "Aqui você pode adicionar agentes para gerenciar sua conexão recém-criada. Somente esses agentes selecionados terão acesso à sua conexão. Os agentes que não fazem parte desta conexão não poderão ver ou responder a mensagens nessa conexão quando fizerem login. <br> <b> PS: </b> Como administrador, se você precisar acessar todas as conexões, adicione-se como agente a todas as conexões criadas.",
+        "VALIDATION_ERROR": "Adicione pelo menos um agente à sua nova conexão",
+        "PICK_AGENTS": "Escolha agentes para a conexão"
       },
       "DETAILS": {
-        "TITLE": "Detalhes da Caixa de Entrada",
-        "DESC": "No menu abaixo, selecione a Página do Facebook que você deseja se conectar ao Chatwoot. Você também pode dar um nome personalizado para sua caixa de entrada para uma melhor identificação."
+        "TITLE": "Detalhes da conexão",
+        "DESC": "No menu abaixo, selecione a Página do Facebook que você deseja se conectar ao Chatwoot. Você também pode dar um nome personalizado para sua conexão para uma melhor identificação."
       },
       "FINISH": {
         "TITLE": "Tudo funcionando. Deu certo!",
-        "DESC": "Você concluiu a integração da sua página do Facebook com o Chatwoot. Na próxima vez que um cliente enviar uma mensagem para sua página, a conversa aparecerá automaticamente na sua caixa de entrada. <br> Também estamos fornecendo um script de widget que você pode adicionar facilmente ao seu site. Assim que estiver disponível no seu site, os clientes poderão enviar mensagens diretamente do seu site, sem a ajuda de nenhuma ferramenta externa, e a conversa aparecerá aqui, no Chatwoot. Legal, hein? Com certeza estamos tentamos ser :)"
+        "DESC": "Você concluiu a integração da sua página do Facebook com o Chatwoot. Na próxima vez que um cliente enviar uma mensagem para sua página, a conversa aparecerá automaticamente em Conversas. <br> Também estamos fornecendo um script de widget que você pode adicionar facilmente ao seu site. Assim que estiver disponível no seu site, os clientes poderão enviar mensagens diretamente do seu site, sem a ajuda de nenhuma ferramenta externa, e a conversa aparecerá aqui, no Chatwoot. Legal, hein? Com certeza estamos tentamos ser :)"
       },
       "EMAIL_PROVIDER": {
         "TITLE": "Selecione seu provedor de e-mail",
@@ -713,14 +713,14 @@
       },
       "MICROSOFT": {
         "TITLE": "E-mail da Microsoft",
-        "DESCRIPTION": "Clique no botão Entrar com a Microsoft para começar. Você será redirecionado para o login do e-mail. Após aceitar as permissões solicitadas, você será redirecionado de volta para a etapa de criação da caixa de entrada.",
+        "DESCRIPTION": "Clique no botão Entrar com a Microsoft para começar. Você será redirecionado para o login do e-mail. Após aceitar as permissões solicitadas, você será redirecionado de volta para a etapa de criação da conexão.",
         "EMAIL_PLACEHOLDER": "Digite o endereço de e-mail",
         "SIGN_IN": "Entre com uma conta Microsoft",
         "ERROR_MESSAGE": "Ocorreu um erro ao conectar com a Microsoft, por favor, tente novamente"
       },
       "GOOGLE": {
         "TITLE": "E-mail do Google",
-        "DESCRIPTION": "Clique no botão Entrar com o Google para começar. Você será redirecionado para o login do e-mail. Depois que você aceitar as permissões solicitadas, você será redirecionado de volta para a etapa de criação da caixa de entrada.",
+        "DESCRIPTION": "Clique no botão Entrar com o Google para começar. Você será redirecionado para o login do e-mail. Depois que você aceitar as permissões solicitadas, você será redirecionado de volta para a etapa de criação da conexão.",
         "SIGN_IN": "Entrar com o Google",
         "EMAIL_PLACEHOLDER": "Digite o endereço de e-mail",
         "ERROR_MESSAGE": "Houve um erro ao conectar com o Google, por favor, tente novamente"
@@ -732,35 +732,35 @@
       "ERROR_FB_AUTH": "Algo deu errado, por favor, atualize a página...",
       "ERROR_FB_UNAUTHORIZED": "Você não está autorizado a realizar esta ação. ",
       "ERROR_FB_UNAUTHORIZED_HELP": "A tradução é:\n\nPor favor, certifique-se de que você tem acesso à página do Facebook com controle total. Você pode ler mais sobre as funções do Facebook <a href=\" https://www.facebook.com/help/187316341316631\">aqui</a>.",
-      "ERROR_CHANNEL_CREATION": "Não foi possível criar a caixa de entrada. Por favor, tente novamente.",
-      "CREATING_CHANNEL": "Criando sua caixa de entrada...",
-      "TITLE": "Configurar detalhes da Caixa de Entrada",
+      "ERROR_CHANNEL_CREATION": "Não foi possível criar a conexão. Por favor, tente novamente.",
+      "CREATING_CHANNEL": "Criando sua conexão...",
+      "TITLE": "Configurar detalhes da conexão",
       "DESC": ""
     },
     "AGENTS": {
       "BUTTON_TEXT": "Adicionar agentes",
-      "ADD_AGENTS": "Adicionando agentes à sua caixa de entrada..."
+      "ADD_AGENTS": "Adicionando agentes à sua conexão..."
     },
     "FINISH": {
-      "TITLE": "Sua caixa de entrada está pronta!",
+      "TITLE": "Sua conexão está pronta!",
       "MESSAGE": "Agora você ja pode oferecer uma excelente experiência no atendimento de seus clientes através do seu novo Canal",
       "BUTTON_TEXT": "Leva-me lá",
       "MORE_SETTINGS": "Mais configurações",
-      "WEBSITE_SUCCESS": "Você concluiu a criação de um canal de site. Copie o código mostrado abaixo e cole-o no seu site. Na próxima vez que um cliente usar o bate-papo ao vivo, a conversa aparecerá automaticamente na sua caixa de entrada.",
-      "WHATSAPP_QR_INSTRUCTION": "Escaneie o código QR acima para testar rapidamente sua caixa de entrada do WhatsApp",
-      "SMS_QR_INSTRUCTION": "Leia o código QR acima para testar rapidamente sua caixa de entrada de SMS",
-      "SMS_QR_ALT": "Código QR para testar a caixa de entrada de SMS",
+      "WEBSITE_SUCCESS": "Você concluiu a criação de um canal de site. Copie o código mostrado abaixo e cole-o no seu site. Na próxima vez que um cliente usar o bate-papo ao vivo, a conversa aparecerá automaticamente em Conversas.",
+      "WHATSAPP_QR_INSTRUCTION": "Escaneie o código QR acima para testar rapidamente sua conexão do WhatsApp",
+      "SMS_QR_INSTRUCTION": "Leia o código QR acima para testar rapidamente sua conexão de SMS",
+      "SMS_QR_ALT": "Código QR para testar a conexão de SMS",
       "TWILIO_CALLBACK_FALLBACK": "Os webhooks são configurados automaticamente. Se as mensagens recebidas não chegarem, use esta URL de retorno no Twilio.",
-      "MESSENGER_QR_INSTRUCTION": "Escaneie o código QR acima para testar rapidamente sua caixa de entrada do Facebook Messenger",
-      "TELEGRAM_QR_INSTRUCTION": "Escaneie o código QR acima para testar rapidamente sua caixa de entrada do Telegram"
+      "MESSENGER_QR_INSTRUCTION": "Escaneie o código QR acima para testar rapidamente sua conexão do Facebook Messenger",
+      "TELEGRAM_QR_INSTRUCTION": "Escaneie o código QR acima para testar rapidamente sua conexão do Telegram"
     },
     "REAUTH": "Reautorizar",
     "VIEW": "Visualizar",
     "EDIT": {
       "API": {
-        "SUCCESS_MESSAGE": "Configurações de caixa de entrada atualizadas com sucesso",
+        "SUCCESS_MESSAGE": "Configurações da conexão atualizadas com sucesso",
         "AUTO_ASSIGNMENT_SUCCESS_MESSAGE": "Agente atualizado com sucesso",
-        "ERROR_MESSAGE": "Não foi possível atualizar as configurações da caixa de entrada. Por favor, tente novamente mais tarde."
+        "ERROR_MESSAGE": "Não foi possível atualizar as configurações da conexão. Por favor, tente novamente mais tarde."
       },
       "EMAIL_COLLECT_BOX": {
         "ENABLED": "Ativado",
@@ -781,10 +781,10 @@
         },
         "PROFESSIONAL": {
           "TITLE": "Profissional",
-          "SUBTITLE": "Use só o nome da empresa como remetente no cabeçalho do e-mail (ou o nome da conta, quando a caixa não tem nome da empresa)."
+          "SUBTITLE": "Use só o nome da empresa como remetente no cabeçalho do e-mail (ou o nome da conta, quando a conexão não tem nome da empresa)."
         },
-        "ACCOUNT_NAME_HINT": "Sem nome da empresa, os e-mails saem com o nome da conta ({accountName}), e não com o nome da caixa de entrada. Preencha o nome da empresa para usar outro nome só nesta caixa.",
-        "ACCOUNT_NAME_HINT_GENERIC": "Sem nome da empresa, os e-mails saem com o nome da conta, e não com o nome da caixa de entrada. Preencha o nome da empresa para usar outro nome só nesta caixa.",
+        "ACCOUNT_NAME_HINT": "Sem nome da empresa, os e-mails saem com o nome da conta ({accountName}), e não com o nome da conexão. Preencha o nome da empresa para usar outro nome só nesta conexão.",
+        "ACCOUNT_NAME_HINT_GENERIC": "Sem nome da empresa, os e-mails saem com o nome da conta, e não com o nome da conexão. Preencha o nome da empresa para usar outro nome só nesta conexão.",
         "BUSINESS_NAME": {
           "BUTTON_TEXT": "Configure o nome da sua empresa",
           "PLACEHOLDER": "Insira o nome de sua empresa",
@@ -821,9 +821,9 @@
       },
       "API": {
         "SUCCESS_MESSAGE": "Agente excluído com sucesso",
-        "ERROR_MESSAGE": "Não foi possível excluir a caixa de entrada. Tente novamente mais tarde.",
-        "AVATAR_SUCCESS_MESSAGE": "Perfil da caixa de entrada excluído com sucesso",
-        "AVATAR_ERROR_MESSAGE": "Não foi possível excluir o perfil da caixa de entrada. Por favor, tente novamente mais tarde."
+        "ERROR_MESSAGE": "Não foi possível excluir a conexão. Tente novamente mais tarde.",
+        "AVATAR_SUCCESS_MESSAGE": "Perfil da conexão excluído com sucesso",
+        "AVATAR_ERROR_MESSAGE": "Não foi possível excluir o perfil da conexão. Por favor, tente novamente mais tarde."
       }
     },
     "TABS": {
@@ -856,11 +856,11 @@
       "MINUTES": "{n} minuto | {n} minutos",
       "CALLING": {
         "TITLE": "Chamando",
-        "DESCRIPTION": "Indica se as chamadas de voz estão ativadas para esta caixa de entrada",
+        "DESCRIPTION": "Indica se as chamadas de voz estão ativadas para esta conexão",
         "TAKE_INCOMING": "Receber chamadas",
         "TAKE_INCOMING_HELP": "Desative para interromper o toque das chamadas sem desconectar o número. As chamadas de saída continuam funcionando.",
         "CREDENTIALS_HELP": "Para usar chamadas, você precisa de uma chave de API da sua conta Twilio e do token de autenticação da conta para verificar as solicitações da Twilio.",
-        "REPLACE_HELP": "Insira uma nova chave de API para substituir a que esta caixa de entrada usa.",
+        "REPLACE_HELP": "Insira uma nova chave de API para substituir a que esta conexão usa.",
         "CONNECT": "Ativar chamadas",
         "CONNECTED": "Conectado",
         "TWILIO_ACCOUNT": "Conta Twilio {sid}",
@@ -868,7 +868,7 @@
         "HIDE_CONNECTION": "Ocultar conexão",
         "UPDATE_CONNECTION": "Atualizar conexão",
         "WHATSAPP": "Chamadas do WhatsApp",
-        "WHATSAPP_HELP": "Faça e receba chamadas do WhatsApp por esta caixa de entrada. Os agentes precisam de acesso ao microfone.",
+        "WHATSAPP_HELP": "Faça e receba chamadas do WhatsApp por esta conexão. Os agentes precisam de acesso ao microfone.",
         "WHATSAPP_ACCEPT_INCOMING": "Aceitar chamadas recebidas"
       },
       "INCOMING": {
@@ -904,13 +904,13 @@
       },
       "OUT_OF_HOURS": {
         "TITLE": "Fora do horário de atendimento",
-        "DESCRIPTION": "Usa o horário da caixa de entrada definido na aba Horário de atendimento.",
+        "DESCRIPTION": "Usa o horário da conexão definido na aba Horário de atendimento.",
         "APPLY": "Aplicar horário de atendimento às chamadas",
         "APPLY_HELP": "Com esta opção ativada, as chamadas fora do horário de atendimento seguem a regra abaixo.",
-        "HOURS_OFF": "O horário de atendimento está desativado nesta caixa de entrada. Ative-o na caixa de entrada para aplicá-lo às chamadas.",
-        "HOURS_OFF_APPLIED": "O horário de atendimento está desativado nesta caixa de entrada, então as chamadas continuarão tocando normalmente a qualquer hora. Ative o horário de atendimento da caixa de entrada para aplicar esta configuração.",
+        "HOURS_OFF": "O horário de atendimento está desativado nesta conexão. Ative-o na conexão para aplicá-lo às chamadas.",
+        "HOURS_OFF_APPLIED": "O horário de atendimento está desativado nesta conexão, então as chamadas continuarão tocando normalmente a qualquer hora. Ative o horário de atendimento da conexão para aplicar esta configuração.",
         "GO_TO_HOURS": "Ir para Horário de atendimento",
-        "INBOX_HOURS": "Horário da caixa de entrada:",
+        "INBOX_HOURS": "Horário da conexão:",
         "ALL_DAY": "o dia todo",
         "ALWAYS_CLOSED": "Fechado todos os dias",
         "EDIT_HOURS": "Editar horário",
@@ -921,9 +921,9 @@
         "WHATSAPP_HOURS_CHECKING": "Verificando no WhatsApp…",
         "WHATSAPP_HOURS_APPLYING": "Aplicando no WhatsApp…",
         "WHATSAPP_HOURS_APPLIED": "Aplicado no WhatsApp",
-        "WHATSAPP_HOURS_DIFFER": "O WhatsApp usa um horário de chamadas diferente do horário desta caixa de entrada. As chamadas seguem o horário do WhatsApp até você aplicar o horário da caixa de entrada.",
-        "WHATSAPP_APPLY_INBOX_HOURS": "Aplicar horário da caixa de entrada",
-        "WHATSAPP_HOURS_STILL_ON": "O WhatsApp ainda aplica um horário de chamadas, mas esta caixa de entrada não. As chamadas fora desse horário só serão completadas depois que você desativá-lo no WhatsApp.",
+        "WHATSAPP_HOURS_DIFFER": "O WhatsApp usa um horário de chamadas diferente do horário desta conexão. As chamadas seguem o horário do WhatsApp até você aplicar o horário da conexão.",
+        "WHATSAPP_APPLY_INBOX_HOURS": "Aplicar horário da conexão",
+        "WHATSAPP_HOURS_STILL_ON": "O WhatsApp ainda aplica um horário de chamadas, mas esta conexão não. As chamadas fora desse horário só serão completadas depois que você desativá-lo no WhatsApp.",
         "WHATSAPP_TURN_OFF_HOURS": "Desativar no WhatsApp"
       },
       "AFTER_CALL": {
@@ -956,7 +956,7 @@
     "WIDGET_FEATURES": "Recursos do widget",
     "TWILIO_HEALTH": {
       "TITLE": "Gerenciar seu número do Twilio",
-      "DESCRIPTION": "Verifique a conta do Twilio, o remetente e os webhooks desta caixa de entrada. Tudo o que o Chatwoot não conseguir receber será sinalizado aqui",
+      "DESCRIPTION": "Verifique a conta do Twilio, o remetente e os webhooks desta conexão. Tudo o que o Chatwoot não conseguir receber será sinalizado aqui",
       "GO_TO_SETTINGS": "Acessar o Console do Twilio",
       "NO_DATA": "Dados de saúde não estão disponíveis",
       "LOADING": "Buscando dados de integridade no Twilio…",
@@ -980,15 +980,15 @@
         },
         "SENDER": {
           "LABEL": "Remetente",
-          "TOOLTIP": "O número de telefone ou serviço de mensagens usado por esta caixa de entrada"
+          "TOOLTIP": "O número de telefone ou serviço de mensagens usado por esta conexão"
         },
         "CAPABILITIES": {
           "LABEL": "Recursos do número",
-          "TOOLTIP": "Recursos que o Twilio habilitou para este número. Se esta caixa de entrada precisar de um recurso, mas não possui, ele não funcionará"
+          "TOOLTIP": "Recursos que o Twilio habilitou para este número. Se esta conexão precisar de um recurso, mas não possui, ele não funcionará"
         },
         "VOICE_CALLING": {
           "LABEL": "Chamadas de voz",
-          "TOOLTIP": "Indica se as chamadas estão habilitadas para esta caixa de entrada"
+          "TOOLTIP": "Indica se as chamadas estão habilitadas para esta conexão"
         },
         "SENDER_STATUS": {
           "LABEL": "Status do remetente do WhatsApp",
@@ -1086,9 +1086,9 @@
       "ERRORS": {
         "AUTHORIZATION": {
           "EMBEDDED_TITLE": "A conexão com o WhatsApp precisa ser atualizada",
-          "EMBEDDED_DESCRIPTION": "A Meta não conseguiu validar a conexão desta caixa de entrada. Acesse Configurações para reconfigurá-la usando o Cadastro Incorporado.",
+          "EMBEDDED_DESCRIPTION": "A Meta não conseguiu validar esta conexão. Acesse Configurações para reconfigurá-la usando o Cadastro Incorporado.",
           "MANUAL_TITLE": "O token de acesso do WhatsApp precisa de atenção",
-          "MANUAL_DESCRIPTION": "A Meta não conseguiu validar o token de acesso desta caixa de entrada. Acesse Configurações para verificá-lo ou substituí-lo."
+          "MANUAL_DESCRIPTION": "A Meta não conseguiu validar o token de acesso desta conexão. Acesse Configurações para verificá-lo ou substituí-lo."
         },
         "GENERIC_TITLE": "Os dados da saúde do WhatsApp não estão disponíveis",
         "GENERIC_DESCRIPTION": "A Meta não conseguiu retornar os detalhes atuais de integridade. Revise o erro abaixo e tente novamente mais tarde.",
@@ -1304,8 +1304,8 @@
         "DESCRIPTION": "A URL do webhook é obrigatória para que sua conta do WhatsApp Business receba mensagens dos clientes",
         "ACTION_REQUIRED": "Webhook não configurado",
         "GUIDANCE": {
-          "NOT_CONFIGURED": "Este número ainda não recebe mensagens. Cadastre a URL e o token de verificação no seu app da Meta. Os dois estão na aba Configuração desta caixa.",
-          "URL_MISMATCH": "A Meta está enviando as mensagens deste número para outro endereço. Troque a URL no seu app da Meta pela esperada. A URL e o token de verificação estão na aba Configuração desta caixa.",
+          "NOT_CONFIGURED": "Este número ainda não recebe mensagens. Cadastre a URL e o token de verificação no seu app da Meta. Os dois estão na aba Configuração desta conexão.",
+          "URL_MISMATCH": "A Meta está enviando as mensagens deste número para outro endereço. Troque a URL no seu app da Meta pela esperada. A URL e o token de verificação estão na aba Configuração desta conexão.",
           "OWN_ADDRESS": "Este número tem um endereço próprio na Meta, que vale no lugar do endereço do app. Trocar só no app não resolve: peça a quem configurou para remover esse endereço ou trocá-lo pelo esperado."
         },
         "REGISTER_SUCCESS": "Webhook cadastrado com sucesso",
@@ -1319,7 +1319,7 @@
       },
       "CALLING": {
         "TITLE": "Chamadas do WhatsApp",
-        "DESCRIPTION": "Verifica se o número está configurado na Meta para fazer e receber chamadas por esta caixa de entrada.",
+        "DESCRIPTION": "Verifica se o número está configurado na Meta para fazer e receber chamadas por esta conexão.",
         "UNVERIFIED_HINT": "A Meta não retornou o resultado desta verificação. Atualize a página para tentar novamente.",
         "STATUSES": {
           "ENABLED": "Ativado",
@@ -1337,8 +1337,8 @@
         },
         "WEBHOOK_SUBSCRIPTION": {
           "LABEL": "Inscrição no webhook de chamadas",
-          "APP_NOT_SUBSCRIBED": "O aplicativo da Meta não está inscrito nesta conta do WhatsApp Business. Por isso, nenhuma chamada ou mensagem chega a esta caixa de entrada. Registre o webhook para refazer a inscrição.",
-          "CALLS_FIELD_MISSING": "O aplicativo da Meta conectado a esta caixa de entrada não está inscrito no campo de webhook \"calls\". No painel de aplicativos da Meta, acesse as configurações de Webhooks do aplicativo e adicione \"calls\" em WhatsApp Business Account."
+          "APP_NOT_SUBSCRIBED": "O aplicativo da Meta não está inscrito nesta conta do WhatsApp Business. Por isso, nenhuma chamada ou mensagem chega a esta conexão. Registre o webhook para refazer a inscrição.",
+          "CALLS_FIELD_MISSING": "O aplicativo da Meta ligado a esta conexão não está inscrito no campo de webhook \"calls\". No painel de aplicativos da Meta, acesse as configurações de Webhooks do aplicativo e adicione \"calls\" em WhatsApp Business Account."
         },
         "ELIGIBILITY": {
           "LABEL": "Disponibilidade de chamadas",
@@ -1354,7 +1354,7 @@
       "DISPLAY_FILE_PICKER": "Exibir seletor de arquivos no widget",
       "DISPLAY_EMOJI_PICKER": "Exibir seletor de emoji no widget",
       "ALLOW_END_CONVERSATION": "Permitir que usuários terminem a conversa a partir do widget",
-      "USE_INBOX_AVATAR_FOR_BOT": "Use o nome da caixa de entrada e avatar do bot"
+      "USE_INBOX_AVATAR_FOR_BOT": "Use o nome da conexão e avatar do bot"
     },
     "SETTINGS_POPUP": {
       "MESSENGER_HEADING": "Código Menssageiro <scripit>",
@@ -1388,7 +1388,7 @@
         }
       },
       "INBOX_AGENTS": "Agentes",
-      "INBOX_AGENTS_SUB_TEXT": "Adicionar ou remover agentes dessa caixa de entrada",
+      "INBOX_AGENTS_SUB_TEXT": "Adicionar ou remover agentes dessa conexão",
       "AGENT_ASSIGNMENT": "Atribuição de conversa",
       "AGENT_ASSIGNMENT_SUB_TEXT": "Atualizar configurações de atribuição de conversa",
       "UPDATE": "Atualizar",
@@ -1402,19 +1402,19 @@
       "ENABLE_CONTINUITY_VIA_EMAIL_DISABLED_TEXT": "Este recurso está disponível em um plano pago. Atualize para ativar a continuidade da conversa via e-mail.",
       "LOCK_TO_SINGLE_CONVERSATION": "Roteamento de Conversa",
       "LOCK_TO_SINGLE_CONVERSATION_SUB_TEXT": "Configurar a criação de conversas para contatos existentes",
-      "INBOX_UPDATE_TITLE": "Configurações da Caixa de Entrada",
-      "INBOX_UPDATE_SUB_TEXT": "Atualize suas configurações de caixa de entrada",
-      "AUTO_ASSIGNMENT_SUB_TEXT": "Ativar ou desativar a atribuição automática de novas conversas aos agentes adicionados a essa caixa de entrada.",
+      "INBOX_UPDATE_TITLE": "Configurações da conexão",
+      "INBOX_UPDATE_SUB_TEXT": "Atualize as configurações da conexão",
+      "AUTO_ASSIGNMENT_SUB_TEXT": "Ativar ou desativar a atribuição automática de novas conversas aos agentes adicionados a essa conexão.",
       "HMAC_VERIFICATION": "Validação de Identidade do Usuário",
       "HMAC_DESCRIPTION": "Para validar a identidade do usuário, você pode passar um `identifier_hash` para cada usuário. Você pode gerar um hash HMAC sha256 usando o `identifier` com a chave mostrada aqui.",
       "HMAC_LINK_TO_DOCS": "Você pode ler mais aqui.",
       "HMAC_MANDATORY_VERIFICATION": "Forçar validação de identidade do usuário",
       "HMAC_MANDATORY_DESCRIPTION": "Se ativado, as solicitações sem o 'identifier_hash' serão rejeitadas.",
-      "INBOX_IDENTIFIER": "Identificador da caixa de entrada",
+      "INBOX_IDENTIFIER": "Identificador da conexão",
       "INBOX_IDENTIFIER_SUB_TEXT": "Use o token 'inbox_identifier' mostrado aqui para autenticar os seus clientes API.",
       "FORWARD_EMAIL_TITLE": "Encaminhar para o E-mail",
       "FORWARD_EMAIL_SUB_TEXT": "Comece a encaminhar seus e-mails para o seguinte endereço de e-mail.",
-      "FORWARD_EMAIL_NOT_CONFIGURED": "O encaminhamento para esta caixa não está configurado neste servidor. Você não precisa dele para receber e-mails: ative o IMAP abaixo e as mensagens chegam direto da sua caixa de e-mail. O encaminhamento só funciona depois que o administrador do servidor configurar o recebimento de e-mails.",
+      "FORWARD_EMAIL_NOT_CONFIGURED": "O encaminhamento para esta conexão não está configurado neste servidor. Você não precisa dele para receber e-mails: ative o IMAP abaixo e as mensagens chegam direto da sua caixa de e-mail. O encaminhamento só funciona depois que o administrador do servidor configurar o recebimento de e-mails.",
       "ALLOW_MESSAGES_AFTER_RESOLVED": "Permitir mensagens após a resolução da conversa",
       "ALLOW_MESSAGES_AFTER_RESOLVED_SUB_TEXT": "Permite que os usuários finais enviem mensagens mesmo depois que a conversa for resolvida.",
       "WHATSAPP_SECTION_SUBHEADER": "Esta chave de API é usada para a integração com as APIs do WhatsApp.",
@@ -1425,7 +1425,7 @@
       "WHATSAPP_SECTION_UPDATE_BUTTON": "Atualizar",
       "WHATSAPP_APP_SECRET_TITLE": "Segredo do Aplicativo",
       "WHATSAPP_APP_SECRET_SUBHEADER": "Insira o segredo do seu aplicativo da Meta (Configurações do aplicativo > Básico). Ele é usado para verificar se os webhooks recebidos vêm da Meta.",
-      "WHATSAPP_APP_SECRET_MISSING": "Os webhooks recebidos por esta caixa de entrada ainda não são verificados. Adicione o segredo do aplicativo da Meta para concluir a configuração.",
+      "WHATSAPP_APP_SECRET_MISSING": "Os webhooks recebidos por esta conexão ainda não são verificados. Adicione o segredo do aplicativo da Meta para concluir a configuração.",
       "WHATSAPP_APP_SECRET_PLACEHOLDER": "Insira o segredo do aplicativo aqui",
       "WHATSAPP_BUSINESS_MANAGEMENT_TOKEN_ADD_TITLE": "Adicionar Token de Gerenciamento de Negócios",
       "WHATSAPP_BUSINESS_MANAGEMENT_TOKEN_REPLACE_TITLE": "Substituir Token de Gerenciamento de Negócios",
@@ -1438,21 +1438,21 @@
       "WHATSAPP_BUSINESS_MANAGEMENT_TOKEN_UPDATE_ERROR": "Não foi possível atualizar o token de gerenciamento de negócios. Verifique se ele possui a permissão WhatsApp Business Management e acesso à conta do WhatsApp Business e tente novamente.",
       "WHATSAPP_BUSINESS_MANAGEMENT_TOKEN_GUIDE_LINK": "Saiba como gerar um token de gerenciamento do WhatsApp Business",
       "WHATSAPP_EMBEDDED_SIGNUP_TITLE": "Inscrição incorporada do WhatsApp",
-      "WHATSAPP_EMBEDDED_SIGNUP_SUBHEADER": "Esta caixa de entrada está conectada através da inscrição incorporada do WhatsApp.",
-      "WHATSAPP_EMBEDDED_SIGNUP_DESCRIPTION": "Você pode reconfigurar esta caixa de entrada para atualizar suas configurações do WhatsApp Business.",
+      "WHATSAPP_EMBEDDED_SIGNUP_SUBHEADER": "Esta conexão foi feita pela inscrição incorporada do WhatsApp.",
+      "WHATSAPP_EMBEDDED_SIGNUP_DESCRIPTION": "Você pode reconfigurar esta conexão para atualizar suas configurações do WhatsApp Business.",
       "WHATSAPP_RECONFIGURE_BUTTON": "Reconfigurar",
       "WHATSAPP_MANUAL_TRANSFER_TITLE": "Alternar para Configuração Manual",
-      "WHATSAPP_MANUAL_TRANSFER_SUBHEADER": "Esta caixa de entrada foi conectada por meio do cadastro incorporado do WhatsApp, que não é mais compatível. Informe as credenciais da API do WhatsApp Cloud da sua própria aplicação da Meta para migrar esta caixa de entrada para uma configuração manual. Antes de realizar a migração, configure o webhook na sua aplicação da Meta utilizando o token de verificação acima.",
+      "WHATSAPP_MANUAL_TRANSFER_SUBHEADER": "Esta conexão foi feita pelo cadastro incorporado do WhatsApp, que não é mais compatível. Informe as credenciais da API do WhatsApp Cloud da sua própria aplicação da Meta para migrar esta conexão para uma configuração manual. Antes de realizar a migração, configure o webhook na sua aplicação da Meta utilizando o token de verificação acima.",
       "WHATSAPP_MANUAL_TRANSFER_PHONE_NUMBER_ID_LABEL": "ID do Número de Telefone",
       "WHATSAPP_MANUAL_TRANSFER_BUSINESS_ACCOUNT_ID_LABEL": "ID da conta do WhatsApp Business",
       "WHATSAPP_MANUAL_TRANSFER_API_KEY_LABEL": "Chave API",
       "WHATSAPP_MANUAL_TRANSFER_API_KEY_PLACEHOLDER": "Informe um token de acesso permanente da sua aplicação da Meta",
       "WHATSAPP_MANUAL_TRANSFER_BUTTON": "Alternar para Configuração Manual",
-      "WHATSAPP_MANUAL_TRANSFER_SUCCESS": "Caixa de entrada migrada para configuração manual com sucesso.",
+      "WHATSAPP_MANUAL_TRANSFER_SUCCESS": "Conexão migrada para configuração manual com sucesso.",
       "WHATSAPP_MANUAL_TRANSFER_ERROR": "Não foi possível migrar para a configuração manual. Verifique as credenciais e tente novamente.",
       "WHATSAPP_CONNECT_TITLE": "Conectar ao WhatsApp Business",
       "WHATSAPP_CONNECT_SUBHEADER": "Atualize para o cadastro integrado do WhatsApp para um gerenciamento mais fácil.",
-      "WHATSAPP_CONNECT_DESCRIPTION": "Conecte esta caixa de entrada ao WhatsApp Business para ter recursos aprimorados e um gerenciamento mais fácil.",
+      "WHATSAPP_CONNECT_DESCRIPTION": "Ligue esta conexão ao WhatsApp Business para ter recursos aprimorados e um gerenciamento mais fácil.",
       "WHATSAPP_CONNECT_BUTTON": "Conectar",
       "WHATSAPP_CONNECT_SUCCESS": "Conectado com sucesso ao WhatsApp Business!",
       "WHATSAPP_CONNECT_ERROR": "Não foi possível reconfigurar o WhatsApp Business. Tente novamente.",
@@ -1469,9 +1469,9 @@
       "WHATSAPP_TEMPLATES_SYNC_SUCCESS": "Sincronização de modelos iniciada com sucesso. Pode demorar alguns minutos para atualizar.",
       "WHATSAPP_TEMPLATES_SYNC_ERROR": "Não foi possível sincronizar os modelos: {reason}",
       "WHATSAPP_TEMPLATES_SYNC_REASONS": {
-        "NOT_ALLOWED": "você não tem permissão para gerenciar os modelos desta caixa.",
-        "NOT_FOUND": "esta caixa de entrada não foi encontrada.",
-        "NOT_WHATSAPP": "modelos só existem em caixas do WhatsApp.",
+        "NOT_ALLOWED": "você não tem permissão para gerenciar os modelos desta conexão.",
+        "NOT_FOUND": "esta conexão não foi encontrada.",
+        "NOT_WHATSAPP": "modelos só existem em conexões do WhatsApp.",
         "NO_CONNECTION": "sem conexão com o servidor. Confira sua internet e tente de novo.",
         "SERVER": "o servidor não conseguiu iniciar a sincronização. Tente de novo em alguns minutos."
       },
@@ -1479,19 +1479,19 @@
       "WHATSAPP_MANUAL_MIGRATION": {
         "BANNER": {
           "TITLE": "Configuração manual recomendada",
-          "DESCRIPTION": "Esta caixa de entrada está conectada por meio da aplicação compartilhada da Meta utilizada no cadastro incorporado, que foi afetada por restrições recentes da Meta. Para evitar problemas semelhantes no futuro, recomendamos reconectá-la utilizando sua própria aplicação da Meta.",
+          "DESCRIPTION": "Esta conexão foi feita pela aplicação compartilhada da Meta utilizada no cadastro incorporado, que foi afetada por restrições recentes da Meta. Para evitar problemas semelhantes no futuro, recomendamos reconectá-la utilizando sua própria aplicação da Meta.",
           "START": "Iniciar migração manual",
           "GUIDE": "Ver guia"
         },
         "DIALOG": {
           "EYEBROW": "Migração manual do WhatsApp",
-          "TITLE": "Reconectar caixa de entrada do WhatsApp",
+          "TITLE": "Reconectar o WhatsApp",
           "CLOSE": "Fechar",
           "ACTION_REQUIRED_TITLE": "Reconectar com sua própria aplicação da Meta",
-          "ACTION_REQUIRED_DESCRIPTION": "As caixas de entrada conectadas por meio da sua própria aplicação da Meta não são afetadas pelas restrições da aplicação compartilhada utilizada no cadastro incorporado. Este fluxo guiado atualiza a conexão com a API do WhatsApp sem criar uma nova caixa de entrada.",
+          "ACTION_REQUIRED_DESCRIPTION": "As conexões feitas pela sua própria aplicação da Meta não são afetadas pelas restrições da aplicação compartilhada utilizada no cadastro incorporado. Este fluxo guiado atualiza a conexão com a API do WhatsApp sem criar uma nova conexão.",
           "GUIDE_LINK": "Abrir o guia de configuração manual",
           "PRESERVED_TITLE": "Preservado",
-          "PRESERVED_DESCRIPTION": "Conversas, contatos, colaboradores, roteamento, horário de atendimento e configurações da caixa de entrada.",
+          "PRESERVED_DESCRIPTION": "Conversas, contatos, colaboradores, roteamento, horário de atendimento e configurações da conexão.",
           "UPDATED_TITLE": "Atualizado",
           "UPDATED_DESCRIPTION": "ID da WABA, ID do número de telefone, token de acesso e configuração do webhook.",
           "WABA_ID": "ID da WABA",
@@ -1499,7 +1499,7 @@
           "WABA_HELP": "A conta do WhatsApp Business que possui este número de telefone.",
           "PHONE_NUMBER_ID": "ID do Número de Telefone",
           "PHONE_NUMBER_PLACEHOLDER": "Informe o ID do número de telefone",
-          "PHONE_NUMBER_HELP": "ID exclusivo da Meta para o número do WhatsApp conectado a esta caixa de entrada.",
+          "PHONE_NUMBER_HELP": "ID exclusivo da Meta para o número do WhatsApp desta conexão.",
           "DISPLAY_PHONE_NUMBER": "Número de telefone exibido",
           "DISPLAY_PHONE_NUMBER_PLACEHOLDER": "Informe o número de telefone de exibição",
           "DISPLAY_PHONE_NUMBER_HELP": "O número do WhatsApp exibido aos clientes. Ele não pode ser alterado durante a migração.",
@@ -1513,7 +1513,7 @@
           "MESSAGING_PERMISSION": "whatsapp_business_messaging.",
           "MANAGEMENT_PERMISSION": "whatsapp_business_management",
           "REVIEW_TITLE": "Revisar antes de reconectar",
-          "INBOX": "Caixa de Entrada",
+          "INBOX": "Conexão",
           "PHONE_NUMBER": "Número de telefone",
           "NOT_ENTERED": "Não inserido",
           "VERIFY_NOTICE": "O Chatwoot verificará estas credenciais com o Meta antes de aplicar quaisquer alterações. Se a verificação falhar, a configuração atual ficará intacta.",
@@ -1521,12 +1521,12 @@
           "CANCEL": "Cancelar",
           "CONTINUE": "Continuar",
           "REVIEW_MIGRATION": "Revisar a migração",
-          "RECONNECT": "Reconectar caixa de entrada do WhatsApp"
+          "RECONNECT": "Reconectar o WhatsApp"
         },
         "STEPS": {
           "BEFORE_YOU_START": {
             "TITLE": "Antes de começar",
-            "DESCRIPTION": "Isso reconecta os detalhes da API do WhatsApp para esta caixa de entrada. Conversas, colaboradores, roteadores, horários de funcionamento, CSAT e configurações do robô serão preservadas."
+            "DESCRIPTION": "Isso reconecta os detalhes da API do WhatsApp para esta conexão. Conversas, colaboradores, roteadores, horários de funcionamento, CSAT e configurações do robô serão preservadas."
           },
           "BUSINESS_DETAILS": {
             "TITLE": "Dados da empresa",
@@ -1538,13 +1538,13 @@
           },
           "REVIEW_MIGRATION": {
             "TITLE": "Revisar a migração",
-            "DESCRIPTION": "Confirme os detalhes da conexão antes de reconectar esta caixa de entrada. O Chatwoot verificará o token, WABA e o número de telefone com meta antes de aplicar as alterações."
+            "DESCRIPTION": "Confirme os detalhes antes de reconectar. O Chatwoot verificará o token, WABA e o número de telefone com meta antes de aplicar as alterações."
           }
         }
       },
       "WHATSAPP_CALLING_ENABLED": {
         "LABEL": "Ativar chamadas de voz",
-        "DESCRIPTION": "Permita que os atendentes iniciem e recebam chamadas de voz do WhatsApp nesta caixa de entrada. Disponível apenas para canais do WhatsApp Cloud com cadastro incorporado e permissão de chamadas concedida pela Meta."
+        "DESCRIPTION": "Permita que os atendentes iniciem e recebam chamadas de voz do WhatsApp nesta conexão. Disponível apenas para canais do WhatsApp Cloud com cadastro incorporado e permissão de chamadas concedida pela Meta."
       },
       "UPDATE_PRE_CHAT_FORM_SETTINGS": "Atualizar configurações do Formulário Pre Chat",
       "WHATSAPP_WEBHOOK_URL_TITLE": "URL de retorno do webhook",
@@ -1563,10 +1563,10 @@
       "WHATSAPP_META_APP_SUBHEADER": "O app da Meta que envia os eventos deste número (Meta for Developers › Configurações do app › Básico). A chave secreta abaixo precisa ser deste app.",
       "WHATSAPP_META_APP_PLACEHOLDER": "Ex.: 1234567890123456",
       "WHATSAPP_META_APP_SAVE": "Salvar App ID",
-      "WHATSAPP_META_APP_FROM_TOKEN": "Lido do token desta caixa. Salve para fixar.",
-      "WHATSAPP_META_APP_SAVED": "Salvo nesta caixa.",
+      "WHATSAPP_META_APP_FROM_TOKEN": "Lido do token desta conexão. Salve para fixar.",
+      "WHATSAPP_META_APP_SAVED": "Salvo nesta conexão.",
       "WHATSAPP_META_APP_NAME": "App: {name}",
-      "WHATSAPP_META_APP_TOKEN_OTHER": "O token desta caixa é do app {app}, não do App ID salvo.",
+      "WHATSAPP_META_APP_TOKEN_OTHER": "O token desta conexão é do app {app}, não do App ID salvo.",
       "WHATSAPP_META_APP_LOAD_ERROR": "Não deu para ler o app da Meta agora. Você pode digitar o App ID.",
       "WHATSAPP_META_APP_INVALID": "O App ID tem só números.",
       "WHATSAPP_META_APP_SAVE_SUCCESS": "App ID salvo.",
@@ -1586,12 +1586,12 @@
       "SELECT_PLACEHOLDER": "Selecionar Centro de Ajuda",
       "NONE": "Nenhuma",
       "REMOVE": "Remover Centro de Ajuda",
-      "SUB_TEXT": "Anexe um Centro de Ajuda com a caixa de entrada"
+      "SUB_TEXT": "Anexe um Centro de Ajuda com a conexão"
     },
     "AUTO_ASSIGNMENT": {
       "MAX_ASSIGNMENT_LIMIT": "Limite de atribuição automática",
       "MAX_ASSIGNMENT_LIMIT_RANGE_ERROR": "Por favor, insira um valor maior que 0",
-      "MAX_ASSIGNMENT_LIMIT_SUB_TEXT": "Limitar o número máximo de conversas desta caixa de entrada que pode ser atribuído automaticamente a um agente"
+      "MAX_ASSIGNMENT_LIMIT_SUB_TEXT": "Limitar o número máximo de conversas desta conexão que pode ser atribuído automaticamente a um agente"
     },
     "ASSIGNMENT": {
       "TITLE": "Atribuição de conversa",
@@ -1602,7 +1602,7 @@
       "DEFAULT_RULE_1": "Conversas criadas mais antigas primeiro",
       "DEFAULT_RULE_2": "Distribuição em rodízio",
       "CUSTOMIZE_WITH_POLICY": "Personalizar com política de atribuição",
-      "USING_POLICY": "Utilizando política de atribuição personalizada para esta caixa de entrada",
+      "USING_POLICY": "Utilizando política de atribuição personalizada para esta conexão",
       "CUSTOMIZE_POLICY": "Personalizar com política de atribuição",
       "DELETE_POLICY": "Excluir política",
       "POLICY_LABEL": "Política de atribuição",
@@ -1626,7 +1626,7 @@
       "UPGRADE_TO_BUSINESS": "Atualizar para o Business",
       "UPGRADE_TO_PREMIUM": "Fazer upgrade para o Premium",
       "DEFAULT_POLICY_LINKED": "Política padrão vinculada",
-      "DEFAULT_POLICY_DESCRIPTION": "Vincule uma política de atribuição personalizada para definir como as conversas serão atribuídas aos agentes nesta caixa de entrada.",
+      "DEFAULT_POLICY_DESCRIPTION": "Vincule uma política de atribuição personalizada para definir como as conversas serão atribuídas aos agentes nesta conexão.",
       "LINK_EXISTING_POLICY": "Vincular política existente",
       "CREATE_NEW_POLICY": "Criar nova política",
       "NO_POLICIES": "Nenhuma política de atribuição encontrada",
@@ -1637,7 +1637,7 @@
     },
     "ASSIGNMENT_POLICY": {
       "DELETE_CONFIRM_TITLE": "Excluir política de atribuição?",
-      "DELETE_CONFIRM_MESSAGE": "Tem certeza de que deseja remover esta política de atribuição desta caixa de entrada? A caixa de entrada voltará às regras de atribuição padrão.",
+      "DELETE_CONFIRM_MESSAGE": "Tem certeza de que deseja remover esta política de atribuição desta conexão? A conexão voltará às regras de atribuição padrão.",
       "CANCEL": "Cancelar",
       "CONFIRM_DELETE": "Excluir",
       "DELETE_SUCCESS": "Política de atribuição removida com sucesso",
@@ -1798,13 +1798,13 @@
         "SOCIAL": "Estas mensagens vão por mensagem direta logo depois da mensagem do cliente, então a janela de 24 horas está sempre aberta.",
         "EMAIL": "Estas mensagens vão por e-mail, como resposta ao e-mail do cliente. Respostas automáticas (como aviso de férias) não recebem resposta.",
         "WEB": "Estas mensagens aparecem no chat do site logo depois da mensagem do visitante.",
-        "API": "Estas mensagens entram na conversa e vão para o seu sistema pelo webhook da caixa, como as outras respostas.",
+        "API": "Estas mensagens entram na conversa e vão para o seu sistema pelo webhook da conexão, como as outras respostas.",
         "TELEGRAM": "Estas mensagens vão pelo Telegram logo depois da mensagem do cliente.",
         "LINE": "Estas mensagens vão pelo LINE logo depois da mensagem do cliente.",
         "SMS": "Estas mensagens vão por SMS logo depois da mensagem do cliente. Cada SMS pode ter custo no seu provedor.",
         "TWITTER": "Estas mensagens vão por mensagem direta. Tweets públicos não recebem saudação nem ausência.",
-        "VOICE": "Esta caixa só recebe ligações e não envia mensagens: saudação e ausência não valem aqui. O horário de funcionamento continua valendo.",
-        "OTHER": "Estas mensagens vão pelo canal desta caixa logo depois da mensagem do cliente."
+        "VOICE": "Esta conexão só recebe ligações e não envia mensagens: saudação e ausência não valem aqui. O horário de funcionamento continua valendo.",
+        "OTHER": "Estas mensagens vão pelo canal desta conexão logo depois da mensagem do cliente."
       }
     },
     "BUSINESS_HOURS": {
@@ -1813,7 +1813,7 @@
       "WEEKLY_TITLE": "Horário da semana",
       "TIMEZONE_LABEL": "Fuso horário",
       "UPDATE": "Atualizar configurações do horário comercial",
-      "TOGGLE_AVAILABILITY": "Usar horário de funcionamento nesta caixa",
+      "TOGGLE_AVAILABILITY": "Usar horário de funcionamento nesta conexão",
       "UNAVAILABLE_MESSAGE_LABEL": "Mensagem para quem escrever fora do horário",
       "TOGGLE_HELP": "Fora do horário, o cliente recebe a mensagem abaixo. No chat do site, o horário também aparece para o visitante.",
       "DAY": {
@@ -1839,9 +1839,9 @@
     "IMAP": {
       "TITLE": "IMAP",
       "SUBTITLE": "Defina seus dados IMAP",
-      "NOTE_TEXT": "Recebe os e-mails desta caixa. Use os dados de IMAP (recebimento) que o seu provedor de e-mail informa.",
+      "NOTE_TEXT": "Recebe os e-mails desta conexão. Use os dados de IMAP (recebimento) que o seu provedor de e-mail informa.",
       "UPDATE": "Atualizar configurações do IMAP",
-      "TOGGLE_AVAILABILITY": "Habilitar a configuração IMAP para esta caixa de entrada",
+      "TOGGLE_AVAILABILITY": "Habilitar a configuração IMAP para esta conexão",
       "TOGGLE_HELP": "Ativar o IMAP ajudará o usuário a receber e-mails",
       "EDIT": {
         "SUCCESS_MESSAGE": "Configurações IMAP atualizadas com sucesso",
@@ -1860,12 +1860,12 @@
       "LOGIN": {
         "LABEL": "Usuário",
         "PLACE_HOLDER": "Ex.: contato{'@'}seudominio.com.br",
-        "HELP": "Normalmente é o e-mail completo desta caixa, ex.: contato{'@'}seudominio.com.br."
+        "HELP": "Normalmente é o e-mail completo desta caixa de e-mail, ex.: contato{'@'}seudominio.com.br."
       },
       "PASSWORD": {
         "LABEL": "Senha",
         "PLACE_HOLDER": "Senha da caixa de e-mail",
-        "HELP": "Senha desta caixa no seu provedor de e-mail (não é a senha do Chatwoot). Gmail e Outlook pedem uma senha de app."
+        "HELP": "Senha desta caixa de e-mail no seu provedor de e-mail (não é a senha do Chatwoot). Gmail e Outlook pedem uma senha de app."
       },
       "ENABLE_SSL": "Usar SSL",
       "AUTH_MECHANISM": "Autenticação",
@@ -1882,9 +1882,9 @@
     },
     "SMTP": {
       "TITLE": "SMTP",
-      "SUBTITLE": "Envia as respostas desta caixa. Use os dados de SMTP (envio) que o seu provedor de e-mail informa.",
+      "SUBTITLE": "Envia as respostas desta conexão. Use os dados de SMTP (envio) que o seu provedor de e-mail informa.",
       "UPDATE": "Atualizar configurações de SMTP",
-      "TOGGLE_AVAILABILITY": "Ativar a configuração SMTP para esta caixa de entrada",
+      "TOGGLE_AVAILABILITY": "Ativar a configuração SMTP para esta conexão",
       "TOGGLE_HELP": "Habilitar o SMTP ajudará o usuário a enviar e-mail",
       "EDIT": {
         "SUCCESS_MESSAGE": "Configurações de SMTP atualizadas com sucesso",
@@ -1903,12 +1903,12 @@
       "LOGIN": {
         "LABEL": "Usuário",
         "PLACE_HOLDER": "Ex.: contato{'@'}seudominio.com.br",
-        "HELP": "Normalmente é o e-mail completo desta caixa, ex.: contato{'@'}seudominio.com.br."
+        "HELP": "Normalmente é o e-mail completo desta caixa de e-mail, ex.: contato{'@'}seudominio.com.br."
       },
       "PASSWORD": {
         "LABEL": "Senha",
         "PLACE_HOLDER": "Senha da caixa de e-mail",
-        "HELP": "Senha desta caixa no seu provedor de e-mail (não é a senha do Chatwoot). Gmail e Outlook pedem uma senha de app."
+        "HELP": "Senha desta caixa de e-mail no seu provedor de e-mail (não é a senha do Chatwoot). Gmail e Outlook pedem uma senha de app."
       },
       "DOMAIN": {
         "LABEL": "Domínio",
@@ -2045,11 +2045,11 @@
     },
     "WHATSAPP_QR": {
       "DESCRIPTION": {
-        "EVOLUTION": "Conecte um número de WhatsApp comum ou Business pelo servidor Evolution API configurado pelo Super Admin. Depois de criar a caixa de entrada, leia o QR Code com o celular.",
-        "UAZAPI": "Conecte um número de WhatsApp comum ou Business pelo servidor Uazapi configurado pelo Super Admin. Depois de criar a caixa de entrada, leia o QR Code com o celular.",
+        "EVOLUTION": "Conecte um número de WhatsApp comum ou Business pelo servidor Evolution API configurado pelo Super Admin. Depois de criar a conexão, leia o QR Code com o celular.",
+        "UAZAPI": "Conecte um número de WhatsApp comum ou Business pelo servidor Uazapi configurado pelo Super Admin. Depois de criar a conexão, leia o QR Code com o celular.",
         "ZAPI": "Conecte um número de WhatsApp comum ou Business por uma instância da Z-API. Crie a instância no painel da Z-API, cole o ID e o token dela abaixo e depois leia o QR Code com o celular."
       },
-      "CREATE_ERROR": "Não foi possível criar a caixa de entrada {provider}. Tente novamente.",
+      "CREATE_ERROR": "Não foi possível criar a conexão {provider}. Tente novamente.",
       "INSTANCE_ID": {
         "LABEL": "ID da instância Z-API",
         "PLACEHOLDER": "Aparece no painel da Z-API, na instância",
@@ -2063,10 +2063,10 @@
       }
     },
     "WAHA": {
-      "DESCRIPTION": "Conecte um número de WhatsApp comum ou Business pelo servidor WAHA configurado pelo Super Admin. Depois de criar a caixa de entrada, leia o QR Code com o celular.",
+      "DESCRIPTION": "Conecte um número de WhatsApp comum ou Business pelo servidor WAHA configurado pelo Super Admin. Depois de criar a conexão, leia o QR Code com o celular.",
       "PHONE_HINT": "Número que vai ler o QR Code, no formato internacional, ex.: +5511999999999.",
       "CREATE_BUTTON": "Criar e mostrar o QR Code",
-      "CREATE_ERROR": "Não foi possível criar a caixa de entrada WAHA. Tente novamente.",
+      "CREATE_ERROR": "Não foi possível criar a conexão WAHA. Tente novamente.",
       "CONNECT_TITLE": "Conecte seu WhatsApp",
       "CONNECT_DESCRIPTION": "No celular, abra o WhatsApp > Dispositivos conectados > Conectar dispositivo e leia o código abaixo.",
       "SCAN_INSTRUCTIONS": "Leia este QR Code com o WhatsApp. Cada código vale por pouco tempo (o primeiro, 1 minuto; os seguintes, 20 segundos) e outro aparece sozinho quando ele expira.",
@@ -2074,7 +2074,7 @@
       "CONTINUE": "Continuar",
       "CONTINUE_LATER": "Conectar depois e continuar",
       "SETTINGS_TITLE": "Conexão do WhatsApp ({provider})",
-      "SETTINGS_DESCRIPTION": "Situação da sessão do WhatsApp desta caixa de entrada. Gere um novo QR Code quando o celular estiver desconectado.",
+      "SETTINGS_DESCRIPTION": "Situação da sessão do WhatsApp desta conexão. Gere um novo QR Code quando o celular estiver desconectado.",
       "STATUS_LABEL": "Situação:",
       "STATUS": {
         "LOADING": "Verificando…",
@@ -2088,7 +2088,7 @@
         "PASSKEY_CONFIRMATION_REQUIRED": "Confirme a chave de acesso no celular"
       },
       "CONNECTED_AS": "Conectado como {account}",
-      "PHONE_MISMATCH": "O WhatsApp conectado ({linked}) não é o número desta caixa de entrada ({expected}). Se foi engano, desconecte e leia o QR Code com o celular certo.",
+      "PHONE_MISMATCH": "O WhatsApp conectado ({linked}) não é o número desta conexão ({expected}). Se foi engano, desconecte e leia o QR Code com o celular certo.",
       "RECONNECT": "Gerar novo QR Code",
       "RECONNECT_SUCCESS": "Novo QR Code solicitado.",
       "DISCONNECT": "Desconectar WhatsApp",
@@ -2115,28 +2115,28 @@
       }
     },
     "TAB_INTRO": {
-      "GENERAL": "Nome, imagem e como esta caixa funciona no dia a dia.",
-      "WHO_ANSWERS": "Pessoas da equipe e agentes de IA que respondem as conversas desta caixa.",
+      "GENERAL": "Nome, imagem e como esta conexão funciona no dia a dia.",
+      "WHO_ANSWERS": "Pessoas da equipe e agentes de IA que respondem as conversas desta conexão.",
       "MESSENGER_PROFILE": "O que a pessoa vê no Messenger antes de escrever e o menu que fica sempre à mão.",
       "GREETING_AND_HOURS": "Mensagem de boas-vindas, horário de atendimento e avisos de quando não há ninguém da equipe.",
       "SATISFACTION": "Pergunte ao cliente, no fim da conversa, o que achou do atendimento.",
       "PRE_CHAT": "Dados que o visitante preenche antes de começar a conversa no site.",
       "CONNECTION": "Dados técnicos da conexão, situação da conta e limites que protegem o número.",
-      "CALLS": "Como esta caixa recebe e faz ligações.",
+      "CALLS": "Como esta conexão recebe e faz ligações.",
       "PROFILE": "Perfil comercial do WhatsApp e a situação da conta e do número na Meta."
     },
     "TAB_SECTIONS": {
       "IN_THIS_TAB": "Nesta aba:",
       "TEAM": "Pessoas da equipe",
-      "TEAM_HELP": "Quem da equipe vê e responde as conversas desta caixa, e como elas são distribuídas.",
+      "TEAM_HELP": "Quem da equipe vê e responde as conversas desta conexão, e como elas são distribuídas.",
       "BOTS": "Agentes de IA e robôs",
-      "BOTS_HELP": "Quem responde sozinho nesta caixa antes de passar para uma pessoa.",
+      "BOTS_HELP": "Quem responde sozinho nesta conexão antes de passar para uma pessoa.",
       "GREETING": "Saudação",
       "BUSINESS_HOURS": "Horário de funcionamento",
       "AWAY": "Ausência",
       "AI": "Agente de IA",
       "CONNECTION": "Dados da conexão",
-      "CONNECTION_HELP": "Endereços, códigos e chaves que ligam esta caixa ao canal.",
+      "CONNECTION_HELP": "Endereços, códigos e chaves que ligam esta conexão ao canal.",
       "HEALTH": "Saúde da conta",
       "SEND_GUARDS": "Freios de segurança",
       "BOTS_VOICE": "Quem atende as ligações",
@@ -2176,7 +2176,7 @@
         "LABEL": "Último evento recebido",
         "NONE": "Nenhum evento nos últimos 30 dias.",
         "OK": "Aceito ({field})",
-        "UNSIGNED": "Aceito sem conferir a assinatura ({field}): a caixa ainda não tem a chave secreta do app"
+        "UNSIGNED": "Aceito sem conferir a assinatura ({field}): a conexão ainda não tem a chave secreta do app"
       },
       "LAST_FAILURE": {
         "LABEL": "Último evento recusado",
@@ -2188,16 +2188,16 @@
       },
       "FAILURE_REASONS": {
         "invalid_signature": "Assinatura inválida: a chave secreta do app não confere",
-        "app_secret_missing": "A caixa não tem a chave secreta do app",
+        "app_secret_missing": "A conexão não tem a chave secreta do app",
         "reauthorization_required": "A conexão precisa ser autorizada de novo",
-        "inactive_number": "Número desligado nesta caixa",
+        "inactive_number": "Número desligado nesta conexão",
         "inactive_account": "Conta desligada"
       },
       "FAILURE_TIPS": {
-        "invalid_signature": "A Meta está enviando eventos, mas a assinatura não confere: a chave secreta do app salva nesta caixa não é a do app da Meta. Copie em Meta for Developers › Configurações do app › Básico e salve em Dados da conexão.",
+        "invalid_signature": "A Meta está enviando eventos, mas a assinatura não confere: a chave secreta do app salva nesta conexão não é a do app da Meta. Copie em Meta for Developers › Configurações do app › Básico e salve em Dados da conexão.",
         "app_secret_missing": "Salve a chave secreta do app em Dados da conexão para os eventos serem conferidos e processados.",
         "reauthorization_required": "Conecte o número de novo com a Meta (Dados da conexão).",
-        "inactive_number": "Este número está desligado nesta caixa, então os eventos dele são ignorados.",
+        "inactive_number": "Este número está desligado nesta conexão, então os eventos dele são ignorados.",
         "inactive_account": "Esta conta está desligada, então os eventos dela são ignorados.",
         "signature_missing": "O evento chegou sem a assinatura da Meta. Confira se o endereço acima é chamado só pela Meta e clique em Testar agora."
       },
@@ -2214,16 +2214,16 @@
           "ok": "A Meta envia os eventos para este servidor ({level}).",
           "not_configured": "Nenhum endereço de webhook na Meta. Cadastre o endereço acima no app da Meta (WhatsApp › Configuração), com o token de verificação de Dados da conexão.",
           "other_address": "A Meta envia os eventos para outro endereço ({level}): {url}. Troque pelo endereço acima.",
-          "other_app": "O token desta caixa não mostra o endereço do webhook, mas eventos chegam aqui: algum app da conta do WhatsApp aponta para este servidor. Veja abaixo qual."
+          "other_app": "O token desta conexão não mostra o endereço do webhook, mas eventos chegam aqui: algum app da conta do WhatsApp aponta para este servidor. Veja abaixo qual."
         },
         "waba_subscription": {
           "LABEL": "App inscrito na conta do WhatsApp",
           "ok": "Inscritos: {apps}.",
           "not_subscribed": "Nenhum app está inscrito nesta conta do WhatsApp, então a Meta não envia nada. Conecte o número de novo ou inscreva o app na conta pela Meta.",
-          "app_not_subscribed": "O app desta caixa ({app}) não está inscrito nesta conta do WhatsApp. Inscritos: {apps}.",
+          "app_not_subscribed": "O app desta conexão ({app}) não está inscrito nesta conta do WhatsApp. Inscritos: {apps}.",
           "POINTING": "Aponta para este servidor: {apps}.",
           "MARKERS": {
-            "saved": "app desta caixa",
+            "saved": "app desta conexão",
             "points_here": "aponta para cá",
             "points_elsewhere": "aponta para outro endereço",
             "points_unknown": "endereço não visível"
@@ -2231,10 +2231,10 @@
         },
         "app_secret": {
           "LABEL": "Chave secreta do app",
-          "ok": "A chave secreta salva nesta caixa é do app {app}.",
-          "missing": "A caixa ainda não tem a chave secreta do app {app}. Sem ela, os eventos não podem ser conferidos.",
-          "mismatch": "A chave secreta salva nesta caixa não é do app {app}, então os eventos da Meta são recusados. Copie a certa em Meta for Developers › Configurações do app › Básico e salve em Dados da conexão.",
-          "app_unknown": "Não deu para saber qual app da Meta esta caixa usa. Preencha o App ID em Dados da conexão.",
+          "ok": "A chave secreta salva nesta conexão é do app {app}.",
+          "missing": "A conexão ainda não tem a chave secreta do app {app}. Sem ela, os eventos não podem ser conferidos.",
+          "mismatch": "A chave secreta salva nesta conexão não é do app {app}, então os eventos da Meta são recusados. Copie a certa em Meta for Developers › Configurações do app › Básico e salve em Dados da conexão.",
+          "app_unknown": "Não deu para saber qual app da Meta esta conexão usa. Preencha o App ID em Dados da conexão.",
           "OWNER": "A chave salva é do app {owner}."
         },
         "app_fields": {
@@ -2242,18 +2242,18 @@
           "ok": "O campo \"messages\" está inscrito.",
           "missing_fields": "Falta o campo: {missing}. Em Meta for Developers › WhatsApp › Configuração › Campos do webhook, inscreva \"messages\".",
           "no_webhook": "O app não tem webhook do WhatsApp. Em Meta for Developers › WhatsApp › Configuração, cadastre o endereço acima e inscreva \"messages\".",
-          "app_unknown": "Não conferido: o App ID desta caixa é desconhecido.",
-          "secret_missing": "Não conferido: a caixa não tem a chave secreta do app.",
+          "app_unknown": "Não conferido: o App ID desta conexão é desconhecido.",
+          "secret_missing": "Não conferido: a conexão não tem a chave secreta do app.",
           "secret_mismatch": "Não conferido: a chave secreta do app não confere.",
           "other_address": "O webhook do app aponta para outro endereço: {url}. Troque pelo endereço acima."
         }
       },
       "WAIT": "Aguarde {seconds} s",
-      "TOO_MANY": "O teste na Meta roda no máximo uma vez a cada 30 segundos por caixa. Tente de novo em {seconds} s.",
+      "TOO_MANY": "O teste na Meta roda no máximo uma vez a cada 30 segundos por conexão. Tente de novo em {seconds} s.",
       "APP": "App da Meta conferido: {app}.",
       "APP_SOURCES": {
-        "saved": "salvo nesta caixa",
-        "token": "lido do token desta caixa",
+        "saved": "salvo nesta conexão",
+        "token": "lido do token desta conexão",
         "installation": "app desta instalação"
       },
       "FAILURE_DETAILS": {

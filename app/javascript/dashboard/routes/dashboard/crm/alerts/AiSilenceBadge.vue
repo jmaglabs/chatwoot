@@ -2,27 +2,26 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
-import { useEmitter } from 'dashboard/composables/emitter';
 import { useFunctionKeys } from 'dashboard/composables/useFunctionKeys';
-import { useStore } from 'dashboard/composables/store';
-import { usePolicy } from 'dashboard/composables/usePolicy';
+import { useAccount } from 'dashboard/composables/useAccount';
+import { useMapGetter, useStore } from 'dashboard/composables/store';
+import { isWaitingToBeTaken } from 'dashboard/helper/pendingRule';
 import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
-import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Popover from 'dashboard/components-next/popover/Popover.vue';
-import GiveBackDirectDialog from './GiveBackDirectDialog.vue';
-import GiveBackGuidanceDialog from './GiveBackGuidanceDialog.vue';
+import GiveBackFlow from './GiveBackFlow.vue';
+import { useAiHandoff } from './useAiHandoff';
 import { apiErrorMessage } from '../aiAgents/helpers';
 
 // In the header of a conversation where the AI is quiet (it passed the
 // conversation to people, or a person answered): an icon beside the badge of
-// the messaging window. A click opens why and what to do: as in Atendimento,
-// "Assumir" while nobody has it, and giving it back. With a doubt of the AI (needs_guidance, decided by the
-// server) only "Devolver com orientação"; without one, "Devolver à IA" comes
-// first. Nothing shows when the account has no AI agents or the person cannot
-// see the alerts of the inbox.
+// the messaging window. A click opens why and what to do, as in Atendimento and
+// in the strip above the editor (ReplyAssignmentLock): "Devolver para a IA"
+// first, which asks for the guidance when the AI has a doubt (needs_guidance,
+// decided by the server), then "Assumir" while nobody has it. Nothing shows when
+// the account has no AI agents or the person cannot see the alerts of the inbox.
 const props = defineProps({
   // The number of the conversation shown to people.
   conversationId: { type: [Number, String], default: null },
@@ -32,19 +31,15 @@ const props = defineProps({
 const emit = defineEmits(['shown']);
 
 const { t } = useI18n();
-const { can } = usePolicy();
 const store = useStore();
-const guidanceDialog = useTemplateRef('guidanceDialog');
-const directDialog = useTemplateRef('directDialog');
+const { currentAccount } = useAccount();
+const currentChat = useMapGetter('getSelectedChat');
+const flow = useTemplateRef('flow');
 const popover = useTemplateRef('popover');
 const badgeRef = ref(null);
 const boxRef = ref(null);
-const handoff = ref(null);
-// Giving it back passes the conversation to the AI. The server says when it can
-// no longer go back: a person opened it ("Conversa nova nasce pendente").
-const canGiveBack = computed(
-  () => can('conversation_assign') && handoff.value?.can_give_back !== false
-);
+const { handoff, question, hasDoubt, isTaken, canGiveBack, target, load } =
+  useAiHandoff(() => props.conversationId);
 const isBusy = ref(false);
 const isGivingBack = ref(false);
 const isPhone = useNarrowTouchScreen();
@@ -55,32 +50,13 @@ const buttonClass = computed(() =>
     : ''
 );
 
-let lastRequest = 0;
-
-const load = async () => {
-  lastRequest += 1;
-  const request = lastRequest;
-  const id = props.conversationId;
-  if (!id) {
-    handoff.value = null;
-    return;
-  }
-  try {
-    const { data } = await CrmAiAgentsAPI.getHandoffs({ conversation_id: id });
-    if (request !== lastRequest) return;
-    handoff.value = (data.payload || [])[0] || null;
-  } catch (error) {
-    if (request === lastRequest) handoff.value = null;
-  }
-};
-
 const isOpen = computed(() => handoff.value?.status === 'open');
-const question = computed(() => handoff.value?.pending_question || '');
-// Only an explicit "no" from the server lets it go back without a text.
-const hasDoubt = computed(() => handoff.value?.needs_guidance !== false);
 const details = computed(() => {
-  if (handoff.value?.can_give_back === false) {
+  if (isTaken.value) {
     return t('CRM_AI_AGENTS.SILENCE.TAKEN');
+  }
+  if (isOpen.value && !canGiveBack.value) {
+    return t('CRM_AI_AGENTS.SILENCE.OPEN_TAKE');
   }
   if (isOpen.value) {
     return hasDoubt.value
@@ -134,60 +110,45 @@ const attend = async () => {
   }
 };
 
-const target = () => ({
-  kind: 'handoff',
-  id: handoff.value.id,
-  conversationId: handoff.value.conversation_id,
-  question: question.value,
-  summary: handoff.value.summary || '',
-});
-
-const openGuidance = (chosen = target()) => {
+// Taking it is confirmed first while it can still go back to the AI.
+const askToAttend = () => {
+  if (!canGiveBack.value) {
+    attend();
+    return;
+  }
   closeBox();
-  guidanceDialog.value.open(chosen);
+  flow.value.askToTake(target(), {
+    needsGuidance: hasDoubt.value,
+    untilResolved: isWaitingToBeTaken(
+      currentChat.value,
+      currentAccount.value?.settings
+    ),
+  });
 };
 
-const giveBack = async () => {
+const openGuidance = () => {
   closeBox();
-  isGivingBack.value = true;
-  await directDialog.value.give(target());
-  isGivingBack.value = false;
+  flow.value.guide(target());
 };
 
-// F8 does what the "Devolver à IA" button does, or opens the guidance when
-// the AI has a doubt (that button is the only way back then).
+const giveBack = () => {
+  closeBox();
+  flow.value.giveBack(target(), { needsGuidance: hasDoubt.value });
+};
+
+// F8 does what the "Devolver para a IA" button does.
 const giveBackByKey = () => {
-  if (!handoff.value || !canGiveBack.value) return;
-  if (isBusy.value || isGivingBack.value) return;
-  if (hasDoubt.value) openGuidance();
-  else giveBack();
+  if (!canGiveBack.value || isBusy.value || isGivingBack.value) return;
+  giveBack();
 };
 useFunctionKeys({ F8: giveBackByKey });
 
-const onHandoffUpdated = data => {
-  const id = data?.handoff?.conversation_id;
-  if (!id || String(id) === String(props.conversationId)) load();
-};
-
-watch(
-  () => props.conversationId,
-  () => {
-    // The icon of the conversation before never answers for this one.
-    handoff.value = null;
-    closeBox();
-    load();
-  },
-  { immediate: true }
-);
+watch(() => props.conversationId, closeBox);
 watch(
   () => Boolean(handoff.value),
   isShown => emit('shown', isShown),
   { immediate: true }
 );
-useEmitter(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, onHandoffUpdated);
-// A case the AI opens (or that gets its answer) changes whether it has a doubt.
-useEmitter(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, load);
-useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
 </script>
 
 <template>
@@ -250,21 +211,8 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
             class="flex flex-wrap items-center gap-2"
           >
             <Button
-              v-if="isOpen"
-              data-testid="ai-silence-attend"
-              sm
-              type="button"
-              :class="buttonClass"
-              :label="t('CRM_ALERTS.ATTEND')"
-              :is-loading="isBusy"
-              :disabled="isBusy || isGivingBack"
-              @click="attend"
-            />
-            <Button
-              v-if="canGiveBack && !hasDoubt"
+              v-if="canGiveBack"
               data-testid="ai-silence-give-back"
-              faded
-              slate
               sm
               type="button"
               :class="buttonClass"
@@ -274,32 +222,41 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
               @click="giveBack"
             />
             <Button
-              v-if="canGiveBack"
+              v-if="canGiveBack && !hasDoubt"
               data-testid="ai-silence-guide"
               faded
               slate
               sm
               type="button"
               :class="buttonClass"
-              :label="
-                hasDoubt
-                  ? t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT')
-                  : t('CRM_AI_AGENTS.GUIDANCE.OPEN_ADD')
-              "
+              :label="t('CRM_AI_AGENTS.GUIDANCE.OPEN_ADD')"
               :aria-label="t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT')"
               :disabled="isBusy || isGivingBack"
-              @click="openGuidance()"
+              @click="openGuidance"
+            />
+            <Button
+              v-if="isOpen"
+              data-testid="ai-silence-attend"
+              :faded="canGiveBack"
+              :slate="canGiveBack"
+              sm
+              type="button"
+              :class="buttonClass"
+              :label="t('CRM_ALERTS.ATTEND')"
+              :is-loading="isBusy"
+              :disabled="isBusy || isGivingBack"
+              @click="askToAttend"
             />
           </div>
         </div>
       </template>
     </Popover>
-    <GiveBackGuidanceDialog ref="guidanceDialog" @done="done" @failed="load" />
-    <GiveBackDirectDialog
-      ref="directDialog"
+    <GiveBackFlow
+      ref="flow"
       @done="done"
       @failed="load"
-      @guide="openGuidance"
+      @take="attend"
+      @busy="busy => (isGivingBack = busy)"
     />
   </div>
 </template>

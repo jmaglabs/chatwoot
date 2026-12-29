@@ -202,6 +202,7 @@ RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
 
       expect(response.parsed_body).to include('has_local_pages' => true, 'pages_pending' => false)
       expect(JSON.parse(draft.reload.flow_json)).to eq('version' => '7.3', 'screens' => [])
+      expect(Audited::Audit.find_by(auditable: draft, action: 'update').audited_changes).to include('fields' => ['flow_json'])
     end
 
     it 'uploads the Flow JSON and returns the errors with line and column' do
@@ -248,6 +249,7 @@ RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
 
       expect(publish).to have_been_requested
       expect(response.parsed_body['status']).to eq('PUBLISHED')
+      expect(Audited::Audit.find_by(auditable: draft, action: 'update').audited_changes).to include('fields' => ['status'])
     end
 
     it 'refuses to publish when Meta reports validation errors' do

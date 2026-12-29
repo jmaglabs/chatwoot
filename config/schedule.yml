@@ -127,6 +127,13 @@ crm_ad_spend_sync_job:
   class: 'Crm::AdSpend::SyncAllJob'
   queue: low
 
+# every 15 minutes: the new reviews of the Google Business profiles, and all of
+# them once a day. Reads nothing for accounts without a chosen profile.
+google_business_sync_reviews_job:
+  cron: '4,19,34,49 * * * *'
+  class: 'GoogleBusiness::SyncAllReviewsJob'
+  queue: low
+
 # executed daily at 0710 UTC (0410 in Sao Paulo)
 # CRM AI self-learning: suggests knowledge and agent instructions for an administrator to approve
 crm_ai_self_learning_job:
@@ -179,6 +186,12 @@ prune_crm_lead_source_events_job:
 prune_crm_ad_link_clicks_job:
   cron: '41 * * * *'
   class: 'Internal::PruneCrmAdLinkClicksJob'
+  queue: scheduled_jobs
+
+# Google Business: apaga as avaliações que o Google não confirmou nos últimos 29 dias (ele deixa guardar por 30).
+prune_google_business_reviews_job:
+  cron: '47 * * * *'
+  class: 'Internal::PruneGoogleBusinessReviewsJob'
   queue: scheduled_jobs
 
 # Exportar conversa (PDF): apaga os arquivos com mais de 30 dias (o registro fica).

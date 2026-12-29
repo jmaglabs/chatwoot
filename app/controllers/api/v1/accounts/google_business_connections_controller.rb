@@ -11,6 +11,7 @@ class Api::V1::Accounts::GoogleBusinessConnectionsController < Api::V1::Accounts
 
   def destroy
     @connection.disconnect! if @connection.persisted?
+    GoogleBusinessReview.broadcast(Current.account)
     render :show
   end
 

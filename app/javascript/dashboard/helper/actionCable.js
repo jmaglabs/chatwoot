@@ -85,6 +85,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'crm.ai_handoff.updated': this.onCrmAiHandoffUpdated,
       'macro_run.updated': this.onMacroRunUpdated,
       'instagram_comments.updated': this.onInstagramCommentsUpdated,
+      'google_business_reviews.updated': this.onGoogleBusinessReviewsUpdated,
       'crm.support_case.updated': this.onCrmSupportCaseUpdated,
       'crm.ai_budget_alert.updated': this.onCrmAiBudgetAlertUpdated,
       'conversation_export.updated': this.onConversationExportUpdated,
@@ -217,6 +218,12 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onInstagramCommentsUpdated = data => {
     emitter.emit(BUS_EVENTS.INSTAGRAM_COMMENTS_UPDATED, data);
+  };
+
+  // Only says that they changed, and how many new ones are negative.
+  // eslint-disable-next-line class-methods-use-this
+  onGoogleBusinessReviewsUpdated = data => {
+    emitter.emit(BUS_EVENTS.GOOGLE_BUSINESS_REVIEWS_UPDATED, data);
   };
 
   // A case the AI opened (or someone took/resolved) for Atendimento.

@@ -170,7 +170,7 @@ class Conversation < ApplicationRecord
   after_create_commit :notify_conversation_creation
   after_create_commit :load_attributes_created_by_db_triggers
   before_destroy :set_unread_count_deletion_data
-  after_save :sync_co_assignees, if: :saved_change_to_assignee_id?
+  after_save :sync_co_assignees, :pass_ai_alerts, if: :saved_change_to_assignee_id?
   after_destroy_commit :notify_conversation_deletion
 
   delegate :auto_resolve_after, to: :account
@@ -351,6 +351,12 @@ class Conversation < ApplicationRecord
     scope = conversation_co_assignees
     scope = scope.where(user_id: assignee_id) if assignee_id.present?
     scope.delete_all
+  end
+
+  # Who leaves the conversation leaves the AI alerts they took in it.
+  def pass_ai_alerts
+    previous = assignee_id_before_last_save
+    Crm::AttendanceHandover.pass_alerts(self, from: previous, to: assignee_id) if previous
   end
 
   def clear_invalid_ai_assignee

@@ -475,6 +475,15 @@ RSpec.describe 'Conversation Messages API', type: :request do
         expect(message.reload.content_attributes['bcc_emails']).to be_nil
       end
 
+      it 'tells the deletion once in the activity log' do
+        2.times do
+          delete "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/messages/#{message.id}",
+                 headers: agent.create_new_auth_token, as: :json
+        end
+
+        expect(Audited::Audit.where(auditable_type: 'Message', auditable_id: message.id).map(&:user)).to eq([agent])
+      end
+
       it 'keeps the forward marker on a deleted forwarded email' do
         message.update!(content_attributes: { forwarded_message_id: 1, to_emails: ['vendor@example.com'] })
 

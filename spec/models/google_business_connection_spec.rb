@@ -17,6 +17,17 @@ RSpec.describe GoogleBusinessConnection do
     expect(connection.reload).to have_attributes(token_status: 'invalid', token_error: 'x')
   end
 
+  it 'keeps the last login when two administrators finish the first one at the same time' do
+    account = create(:account)
+    late = described_class.for(account)
+    described_class.connect!(account, 'fake-token-1', nil)
+    allow(described_class).to receive(:for).and_return(late)
+
+    described_class.connect!(account, 'fake-token-2', nil)
+
+    expect(described_class.find_by!(account_id: account.id).refresh_token).to eq('fake-token-2')
+  end
+
   it 'goes away with the account, together with its profiles' do
     create(:google_business_profile, google_business_connection: connection)
 

@@ -79,7 +79,7 @@ line:
 # ------- OAuth & Authentication ------- #
 google:
   name: 'Google'
-  description: 'Configuration for setting up Google OAuth Integration'
+  description: 'Sign-in, email, ads and Google Business'
   enabled: true
   icon: 'i-logos-google-icon'
   config_key: 'google'

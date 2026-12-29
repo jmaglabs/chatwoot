@@ -17,6 +17,8 @@
 #  index_notes_on_user_id     (user_id)
 #
 class Note < ApplicationRecord
+  logs_activity only: %i[content], on: %i[update destroy], refs: -> { { contact_id: contact_id } }
+
   before_validation :ensure_account_id
   validates :content, presence: true
   validates :account_id, presence: true

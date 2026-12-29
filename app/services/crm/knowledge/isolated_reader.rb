@@ -1,16 +1,14 @@
 # Reads an untrusted file in a child process and returns
 # { text:, pages:, image_pages: } or { error: code }.
 #
-# The child (script/read_knowledge_file.rb) gets none of our secrets, at most
-# MAX_MEMORY of memory and MAX_SECONDS of time. A file made to explode kills
-# only the child, and the text of the file never goes to the log.
+# The child (script/read_knowledge_file.rb) runs in a Crm::Knowledge::LimitedProcess,
+# and the text of the file never goes to the log.
 class Crm::Knowledge::IsolatedReader
   SCRIPT = Rails.root.join('script/read_knowledge_file.rb').to_s
   MAX_SECONDS = 60
   MAX_MEMORY = 1.gigabyte
   MAX_OUTPUT = 8.megabytes
   GEMS = %w[pdf-reader rubyzip nokogiri csv].freeze
-  ENV_KEYS = %w[PATH LD_LIBRARY_PATH GEM_HOME GEM_PATH TZ].freeze
 
   def initialize(path, kind)
     @path = path.to_s
@@ -29,31 +27,8 @@ class Crm::Knowledge::IsolatedReader
   private
 
   def run(output)
-    pid = Process.spawn(environment, RbConfig.ruby, *load_path, SCRIPT, @path, @kind,
-                        unsetenv_others: true, pgroup: true, in: File::NULL, out: output, err: File::NULL,
-                        rlimit_cpu: MAX_SECONDS, rlimit_as: MAX_MEMORY, rlimit_fsize: MAX_OUTPUT, rlimit_core: 0)
-    wait(pid)
-  ensure
-    stop(pid) unless pid.nil? || @finished
-  end
-
-  def wait(pid)
-    deadline = now + MAX_SECONDS
-    while now < deadline
-      if Process.wait(pid, Process::WNOHANG)
-        @finished = true
-        return $CHILD_STATUS
-      end
-      sleep 0.05
-    end
-    :timeout
-  end
-
-  def stop(pid)
-    Process.kill('KILL', pid)
-    Process.wait(pid)
-  rescue Errno::ESRCH, Errno::ECHILD
-    nil
+    Crm::Knowledge::LimitedProcess.new(seconds: MAX_SECONDS, memory: MAX_MEMORY, file_size: MAX_OUTPUT)
+                                  .run(RbConfig.ruby, *load_path, SCRIPT, @path, @kind, out: output)
   end
 
   # A child stopped by a limit leaves no answer.
@@ -63,10 +38,6 @@ class Crm::Knowledge::IsolatedReader
     JSON.parse(json, symbolize_names: true)
   rescue JSON::ParserError
     { error: 'too_heavy' }
-  end
-
-  def environment
-    ENV.to_h.slice(*ENV_KEYS).merge('LANG' => 'C.UTF-8')
   end
 
   def load_path
@@ -85,9 +56,5 @@ class Crm::Knowledge::IsolatedReader
       pending.concat(spec.runtime_dependencies.map(&:name))
     end
     specs.values.flat_map(&:full_require_paths)
-  end
-
-  def now
-    Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end
 end

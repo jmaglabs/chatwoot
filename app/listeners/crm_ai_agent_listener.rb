@@ -62,12 +62,13 @@ class CrmAiAgentListener < BaseListener
   # Some channels save the attachments after the message: what came in it is seen later, by the job.
   def media_read?(account)
     agents = CrmAiAgent.where(account_id: account.id, enabled: true)
-    agents.where(hear_audio: true).or(agents.where(see_images: true)).exists?
+    agents.where(hear_audio: true).or(agents.where(see_images: true)).or(agents.where(read_pdfs: true)).exists?
   end
 
   def human_takeover(message)
     # Even when the agent left the inbox later, the alert was attended.
     CrmAiHandoff.alerts.where(conversation_id: message.conversation_id).find_each { |handoff| handoff.acknowledge!(message.sender) }
+    CrmAiHandoff.claim!(message.conversation, message.sender) unless MacroRun.sent?(message)
     agent = CrmAiAgent.for_conversation(message.conversation)
     return if agent.nil? || (MacroRun.sent?(message) && ai_in_charge?(message.conversation))
 

@@ -50,11 +50,13 @@ module OutOfOffisable
   #      "close_hour"=>17,
   #      "close_minutes"=>0,
   #      "open_all_day=>false" },...]
+  # Returns whether any day changed.
   def update_working_hours(params)
     ActiveRecord::Base.transaction do
-      params.each do |working_hour|
-        working_hours.find_by(day_of_week: working_hour['day_of_week']).update(working_hour.slice(*OFFISABLE_ATTRS))
-      end
+      params.map do |working_hour|
+        day = working_hours.find_by(day_of_week: working_hour['day_of_week'])
+        day.update(working_hour.slice(*OFFISABLE_ATTRS)) && day.saved_changes?
+      end.any?
     end
   end
 

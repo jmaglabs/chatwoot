@@ -70,6 +70,12 @@ class MailPresenter < SimpleDelegator
     }
   end
 
+  # The mail gem only lists attachments found inside parts.
+  # An email whose whole body is a file has no parts, so it is its own attachment.
+  def mail_attachments
+    standalone_attachment? ? [mail] : mail.attachments
+  end
+
   # check content disposition check
   # if inline, upload to AWS and and take the URL
   def attachments
@@ -181,12 +187,6 @@ class MailPresenter < SimpleDelegator
   end
 
   private
-
-  # The mail gem only lists attachments found inside parts.
-  # An email whose whole body is a file has no parts, so it is its own attachment.
-  def mail_attachments
-    standalone_attachment? ? [mail] : mail.attachments
-  end
 
   def standalone_attachment?
     mail.attachment? && !mail.multipart? && !text_mail_body? && !html_mail_body?

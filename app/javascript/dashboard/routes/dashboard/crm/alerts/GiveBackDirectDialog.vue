@@ -7,7 +7,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
 
-// "Devolver à IA", without a text: only for an alert where the AI has no doubt
+// "Devolver para a IA", without a text: only for an alert where the AI has no doubt
 // (needs_guidance false; the server refuses the others). Nothing is sent to the
 // customer: the AI answers the next message. When the last message of the
 // customer still has no answer, this asks first, so nobody is left waiting

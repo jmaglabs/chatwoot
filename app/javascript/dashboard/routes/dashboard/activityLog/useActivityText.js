@@ -1,4 +1,5 @@
 import { useI18n } from 'vue-i18n';
+import { isDeletion } from 'dashboard/helper/auditlogHelper';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useLeadMark } from 'dashboard/composables/useLeadMark';
 import { CALL_LOG_ROUTE } from '../callLog/callLog.routes';
@@ -9,6 +10,7 @@ import {
   kindName,
   rowSummary,
 } from '../crm/aiAgents/backgroundRuns';
+import { GOOGLE_REVIEWS_ROUTE } from '../googleBusiness/googleBusiness.routes';
 import { SOCIAL_ROUTES } from '../social/social.routes';
 import { ACTIVITY_LOG_ROUTES } from './activityLog.routes';
 import { ratingsQuery } from './filters';
@@ -49,6 +51,9 @@ const ICONS = {
   story_created: 'i-lucide-circle-dashed',
   comment_replied: 'i-lucide-messages-square',
   comment_automation: 'i-lucide-messages-square',
+  google_review_replied: 'i-lucide-star',
+  google_review_edited: 'i-lucide-star',
+  google_review_deleted: 'i-lucide-star',
   ai_create_reminder: 'i-lucide-alarm-clock',
   ai_add_label: 'i-lucide-tag',
   suggestion_approved: 'i-lucide-thumbs-up',
@@ -57,6 +62,7 @@ const ICONS = {
   ai_team_rejected: 'i-lucide-thumbs-down',
   ai_team_settings: 'i-lucide-settings-2',
 };
+const DELETION_ICON = 'i-lucide-trash-2';
 const TYPE_ICONS = {
   service: 'i-lucide-message-circle',
   calls: 'i-lucide-phone',
@@ -78,6 +84,11 @@ const callIcon = ({ channel, direction, status }) => {
   return direction === 'inbound'
     ? 'i-lucide-phone-incoming'
     : 'i-lucide-phone-outgoing';
+};
+const iconOf = ({ kind, type, data }) => {
+  if (kind === 'call') return callIcon(data);
+  if (kind === 'audit' && isDeletion(data.audit)) return DELETION_ICON;
+  return ICONS[kind] || TYPE_ICONS[type];
 };
 
 // Rows of the same kind, one after the other, by the same person in the same
@@ -125,7 +136,7 @@ export const useActivityText = () => {
   const { accountScopedRoute } = useAccount();
   const { originText, valueText, lostReasonText, autoReasonText } =
     useLeadMark();
-  const { loadNames, auditText, auditActor } = useAuditText();
+  const { loadNames, auditText, auditActor, changedText } = useAuditText();
 
   // A code with the label of its screen, or as it is when unknown.
   const labelOr = (key, fallback) => (te(key) ? t(key) : fallback);
@@ -276,6 +287,11 @@ export const useActivityText = () => {
       t('ACTIVITY_LOG.WHERE.FROM_CARD', { title: data.task_title }),
   ];
 
+  const googleReview = data => [
+    data.profile_title,
+    !data.confirmed && t('ACTIVITY_LOG.WHERE.NOT_CONFIRMED'),
+  ];
+
   const DETAILS = {
     call: data => [
       data.contact_name,
@@ -335,7 +351,15 @@ export const useActivityText = () => {
       t('ACTIVITY_LOG.WHERE.AUTOMATION', { name: data.name }),
       data.inbox_name,
     ],
-    audit: ({ audit }) => [audit.location || audit.remote_address],
+    google_review_replied: googleReview,
+    google_review_edited: googleReview,
+    google_review_deleted: googleReview,
+    audit: ({ audit }) => [
+      changedText(audit),
+      audit.auditable_type === 'CrmTask' && audit.names?.contact_id,
+      audit.auditable_type === 'CrmTask' && audit.names?.funnel_id,
+      audit.location || audit.remote_address,
+    ],
   };
 
   const publication = data => [
@@ -371,7 +395,14 @@ export const useActivityText = () => {
       ratingsQuery(work === 'daily_audit' && date)
     );
 
+  // Only a contact that still exists has a page.
+  const auditLink = ({ auditable_type: type, auditable_id: id, auditable }) =>
+    type === 'Contact' && auditable
+      ? accountScopedRoute('contacts_edit', { contactId: id })
+      : null;
+
   const linkOf = ({ type, kind, data }) => {
+    if (kind === 'audit') return auditLink(data.audit);
     if (data.task_id) {
       return accountScopedRoute(FUNNEL_ROUTES.TASK, {
         funnelId: data.funnel_id,
@@ -401,6 +432,9 @@ export const useActivityText = () => {
     if (type === 'social' && kind === 'story_created') {
       return accountScopedRoute(SOCIAL_ROUTES.STORIES);
     }
+    if (kind.startsWith('google_review_')) {
+      return accountScopedRoute(GOOGLE_REVIEWS_ROUTE);
+    }
     return null;
   };
 
@@ -409,10 +443,7 @@ export const useActivityText = () => {
     return {
       id: event.id,
       at: event.at,
-      icon:
-        event.kind === 'call'
-          ? callIcon(event.data)
-          : ICONS[event.kind] || TYPE_ICONS[event.type],
+      icon: iconOf(event),
       failed: FAILURES.some(check => check(event)),
       name,
       tag: actorTag(event, name),

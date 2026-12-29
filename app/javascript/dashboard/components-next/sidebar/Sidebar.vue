@@ -84,6 +84,9 @@ import {
   AUTOMATION_ROUTES,
   INSTAGRAM_COMMENTS_ROUTE,
 } from 'dashboard/routes/dashboard/instagramComments/instagramComments.routes';
+import { GOOGLE_REVIEWS_ROUTE } from 'dashboard/routes/dashboard/googleBusiness/googleBusiness.routes';
+import GoogleReviewsWatcher from 'dashboard/routes/dashboard/googleBusiness/GoogleReviewsWatcher.vue';
+import { ATTENDANCE_PERMISSIONS } from 'dashboard/constants/permissions';
 import { SOCIAL_ROUTES } from 'dashboard/routes/dashboard/social/social.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
 import {
@@ -391,6 +394,7 @@ const hasEmailInboxes = computed(() => emailInboxes.value.length > 0);
 
 const { canOpenDialer, openDialer } = useTwilioDialer();
 const { hasSocialInbox } = useSocialAccess();
+const hasGoogleReviews = useMapGetter('googleBusinessReviews/isAvailable');
 
 // The Webmail badge counts unread emails of the accounts the user can open.
 const fetchWebmailAccounts = ([currentAccountId, hasEmail]) => {
@@ -745,6 +749,17 @@ const sectionEntries = computed(() => ({
       icon: 'i-lucide-images',
       to: accountScopedRoute(SOCIAL_ROUTES.LIBRARY),
       activeOn: [SOCIAL_ROUTES.LIBRARY],
+    },
+  ]),
+  // Only for an account that uses a Google Business profile.
+  google_business: onlyIf(hasGoogleReviews.value, [
+    {
+      name: 'Google Reviews',
+      label: t('GOOGLE_BUSINESS.REVIEWS.SIDEBAR'),
+      icon: 'i-lucide-message-square-quote',
+      to: accountScopedRoute(GOOGLE_REVIEWS_ROUTE),
+      activeOn: [GOOGLE_REVIEWS_ROUTE],
+      getterKeys: { count: 'googleBusinessReviews/getAwaitingCount' },
     },
   ]),
   crm: [
@@ -1129,6 +1144,7 @@ const SECTION_HUBS = {
 const SECTION_ORDER = [
   'service',
   'social',
+  'google_business',
   'crm',
   'marketing',
   'ai',
@@ -1454,6 +1470,7 @@ const toggleSection = name => {
       :has-saved-layout="Boolean(uiSettings.sidebar_layout)"
       @save="saveLayout"
     />
+    <GoogleReviewsWatcher v-if="can(ATTENDANCE_PERMISSIONS)" />
     <CrmAlertsWatcher
       v-if="isAdminOrAgent && isModuleOn(FEATURE_FLAGS.AI_AGENTS)"
     />

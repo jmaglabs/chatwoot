@@ -104,7 +104,7 @@ describe('Case details in Atendimento', () => {
     expect(targets).toContainEqual({
       name: 'crm_attendance',
       params: {},
-      query: { type: 'case' },
+      query: { tab: 'guidance', type: 'case' },
     });
     wrapper.unmount();
   });

@@ -11,6 +11,8 @@ import {
   getMailboxContext,
   listRoute,
   neighborThreadIds,
+  remoteMessageRoute,
+  replyRoute,
   threadActions,
   threadRoute,
   webmailInboxRoute,
@@ -30,6 +32,10 @@ describe('webmail folder helpers', () => {
         page: 1,
         query: '',
         draftId: null,
+        remoteFolderId: null,
+        remoteMessageId: null,
+        replyMode: null,
+        replyMessageId: null,
       });
     });
 
@@ -46,6 +52,10 @@ describe('webmail folder helpers', () => {
         page: 3,
         query: 'boleto',
         draftId: 9,
+        remoteFolderId: null,
+        remoteMessageId: null,
+        replyMode: null,
+        replyMessageId: null,
       });
     });
 
@@ -149,6 +159,57 @@ describe('webmail folder helpers', () => {
       expect(
         webmailThreadRoute({ accountId: 1, conversationId: 12 }).query
       ).toEqual({});
+    });
+
+    it('opens a conversation already answering one of its messages', () => {
+      const route = replyRoute({
+        accountId: 1,
+        conversationId: 12,
+        inboxId: 3,
+        mode: 'forward',
+        messageId: 80,
+      });
+
+      expect(route).toEqual({
+        name: 'webmail_thread',
+        params: { accountId: 1, folder: 'inbox', conversationId: '12' },
+        query: { inbox_id: '3', reply: 'forward', message: '80' },
+      });
+      expect(getMailboxContext(route)).toMatchObject({
+        replyMode: 'forward',
+        replyMessageId: 80,
+      });
+      expect(
+        getMailboxContext({ query: { reply: 'delete' } }).replyMode
+      ).toBeNull();
+    });
+
+    it('addresses the folders of the provider', () => {
+      const place = {
+        accountId: 1,
+        remoteFolderId: 'abc',
+        inboxId: 3,
+        page: 2,
+        query: 'nota',
+      };
+      const query = { inbox_id: '3', page: '2', q: 'nota' };
+
+      expect(listRoute(place)).toEqual({
+        name: 'webmail_remote_folder',
+        params: { accountId: 1, remoteFolderId: 'abc' },
+        query,
+      });
+      const message = remoteMessageRoute({ ...place, remoteMessageId: '9-4' });
+      expect(message).toEqual({
+        name: 'webmail_remote_message',
+        params: { accountId: 1, remoteFolderId: 'abc', remoteMessageId: '9-4' },
+        query,
+      });
+      expect(getMailboxContext(message)).toMatchObject({
+        folder: null,
+        remoteFolderId: 'abc',
+        remoteMessageId: '9-4',
+      });
     });
 
     it('opens an email inbox as its Webmail mailbox', () => {

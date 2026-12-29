@@ -108,6 +108,45 @@ class WebmailAPI extends ApiClient {
     return axios.get(`${this.url}/threads/${id}`);
   }
 
+  // Folders and emails read straight from the email provider. Counting takes
+  // several seconds, so it is a request of its own.
+  getRemoteFolders({ inboxId, counts } = {}) {
+    return axios.get(`${this.url}/remote_folders`, {
+      params: compactParams({ inbox_id: inboxId, counts }),
+    });
+  }
+
+  getRemoteMessages({ inboxId, folderId, page, query } = {}) {
+    return axios.get(`${this.url}/remote_folders/${folderId}/messages`, {
+      params: compactParams({ inbox_id: inboxId, page, q: query }),
+    });
+  }
+
+  getRemoteMessage({ inboxId, folderId, messageId }) {
+    return axios.get(this.remoteMessageUrl({ folderId, messageId }), {
+      params: { inbox_id: inboxId },
+    });
+  }
+
+  downloadRemoteAttachment({ inboxId, folderId, messageId, index }) {
+    return axios.get(
+      `${this.remoteMessageUrl({ folderId, messageId })}/attachments/${index}`,
+      { params: { inbox_id: inboxId }, responseType: 'blob' }
+    );
+  }
+
+  // Brings the email into a conversation, where it can be answered.
+  openRemoteConversation({ inboxId, folderId, messageId }) {
+    return axios.post(
+      `${this.remoteMessageUrl({ folderId, messageId })}/conversation`,
+      { inbox_id: inboxId }
+    );
+  }
+
+  remoteMessageUrl({ folderId, messageId }) {
+    return `${this.url}/remote_folders/${folderId}/messages/${messageId}`;
+  }
+
   bulkUpdate({ ids, action, labels }) {
     return axios.post(
       `${this.url}/threads/bulk`,

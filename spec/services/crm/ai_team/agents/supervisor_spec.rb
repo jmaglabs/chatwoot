@@ -40,19 +40,32 @@ RSpec.describe Crm::AiTeam::Agents::Supervisor do
     reply = answer
 
     expect(reply.payload[:numbers]).to include(
-      queue: 2, handoffs: 0, cases: 0, late: 3, very_late: 1, late_people: [{ name: '[TESTE] Bia', count: 1 }],
+      queue: 2, guidance: 0, handoffs: 0, cases: 0, late: 3, very_late: 1, late_people: [{ name: '[TESTE] Bia', count: 1 }],
       ai_handoffs: { 'tool_failed' => 1 }, ai_errors: 1, followups_late: 1, followups_failed: 1
     )
-    expect(reply.content).to include(I18n.t('crm_ai_team.supervisor.queue', count: 2, handoffs: 0, cases: 0))
+    expect(reply.content).to include(I18n.t('crm_ai_team.supervisor.queue', count: 2))
       .and include("##{oldest.display_id}")
       .and include(I18n.t('crm_ai_team.supervisor.next_step.very_late'))
     expect(reply.actions.pluck(:type)).to eq(%w[link list link link schedule])
     expect(reply.actions.values_at(0, 2, 3)).to match([include(route: 'crm_attendance', query: { tab: 'queue' }),
-                                                       include(route: 'crm_attendance', query: { tab: 'late' }),
+                                                       include(route: 'crm_attendance', query: { tab: 'late', late: 4 }),
                                                        include(route: 'crm_followups')])
     expect(reply.actions.second[:items].first).to include(name: "##{oldest.display_id} · [TESTE] Ana", route: 'inbox_conversation',
                                                           params: { conversation_id: oldest.display_id })
     expect(reply.actions.second[:items].first[:detail]).to eq("[TESTE] Site · #{I18n.t('crm_ai_team.waited.hours', count: 30)}")
+  end
+
+  it 'tells what the AI asks the team apart from the queue' do
+    create(:crm_ai_handoff, account: account, conversation: conversation(waiting: 2.hours), reason: 'requested_by_ai')
+    conversation(waiting: 1.hour)
+
+    reply = answer
+
+    expect(reply.payload[:numbers]).to include(queue: 1, guidance: 1, handoffs: 1, cases: 0)
+    expect(reply.content).to include(I18n.t('crm_ai_team.supervisor.guidance', count: 1, handoffs: 1, cases: 0))
+      .and include(I18n.t('crm_ai_team.supervisor.next_step.guidance'))
+    expect(reply.actions.pluck(:query).compact).to eq([{ tab: 'queue' }, { tab: 'guidance' }])
+    expect(reply.actions.third[:items].size).to eq(2)
   end
 
   it 'says all is well when nobody waits' do

@@ -236,6 +236,8 @@ RSpec.describe 'Inbox WhatsApp templates API', type: :request do
 
       expect(upsert).to have_been_requested
       expect(channel.reload.message_templates.first['components']).to include('type' => 'FOOTER', 'code_expiration_minutes' => 5)
+      expect(Audited::Audit.where(auditable: inbox, user: admin).last)
+        .to have_attributes(action: 'template_update', audited_changes: { 'template_name' => 'codigo', 'language' => 'pt_BR' })
     end
 
     it 'refuses a template with parts the form does not have, so nothing is lost', :aggregate_failures do
@@ -270,6 +272,8 @@ RSpec.describe 'Inbox WhatsApp templates API', type: :request do
       expect(removal).to have_been_requested
       expect(response).to have_http_status(:ok)
       expect(channel.reload.message_templates.pluck('id')).to eq(['902'])
+      expect(Audited::Audit.where(auditable: inbox, user: admin).last)
+        .to have_attributes(action: 'template_destroy', audited_changes: { 'template_name' => 'teste_permissao', 'language' => 'pt_BR' })
     end
 
     it 'removes it too from the other inboxes of the same WhatsApp Business Account', :aggregate_failures do
@@ -294,6 +298,7 @@ RSpec.describe 'Inbox WhatsApp templates API', type: :request do
       expect(response.parsed_body).to include('error_kind' => 'token', 'inbox_id' => inbox.id)
       expect(response.body).not_to include('Session has expired')
       expect(channel.reload.message_templates.size).to eq(2)
+      expect(Audited::Audit.where(auditable: inbox, action: 'template_destroy')).to be_empty
     end
 
     it 'answers not found for a template the inbox does not have' do

@@ -227,6 +227,7 @@ export const emptyAgent = () => ({
   handoff_message: '',
   hear_audio: false,
   see_images: false,
+  read_pdfs: false,
   schedule: null,
   closed_on_holidays: false,
   out_of_hours_message: '',
@@ -324,6 +325,7 @@ export const buildConfig = form => ({
   handoff_message: form.handoff_message.trim(),
   hear_audio: Boolean(form.hear_audio),
   see_images: Boolean(form.see_images),
+  read_pdfs: Boolean(form.read_pdfs),
   schedule: form.schedule
     ? form.schedule.map(day => (isShift(day) ? { ...day } : {}))
     : null,

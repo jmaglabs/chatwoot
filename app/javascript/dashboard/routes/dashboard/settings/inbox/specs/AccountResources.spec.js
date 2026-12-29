@@ -61,7 +61,30 @@ describe('inbox channel picker with account resources', () => {
       'line',
       'instagram',
       'twilio_voice',
+      'google_business',
     ]);
+  });
+
+  it('opens the page of Google Business, which is not an inbox', () => {
+    const wrapper = mountList(accountWithout());
+    const { push } = useRouter.mock.results.at(-1).value;
+    const click = key =>
+      wrapper
+        .findAllComponents({ name: 'ChannelItem' })
+        .find(item => item.props('channel').key === key)
+        .vm.$emit('channelItemClick', key);
+
+    click('google_business');
+    expect(push).toHaveBeenLastCalledWith({
+      name: 'google_business_settings',
+      params: { accountId: 1 },
+    });
+
+    click('line');
+    expect(push).toHaveBeenLastCalledWith({
+      name: 'settings_inboxes_page_channel',
+      params: { sub_page: 'line', accountId: 1 },
+    });
   });
 
   it('drops the cards of channels that were turned off', () => {

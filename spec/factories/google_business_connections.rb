@@ -9,6 +9,7 @@ FactoryBot.define do
       refresh_token { 'fake-refresh-token' }
       token_status { 'ok' }
       connected_at { Time.current }
+      profiles_checked_at { Time.current }
     end
   end
 
@@ -18,5 +19,23 @@ FactoryBot.define do
     google_account_name { 'accounts/1' }
     sequence(:location_name) { |number| "locations/#{9000 + number}" }
     title { 'Loja de Teste' }
+  end
+
+  factory :google_business_review do
+    google_business_profile
+    account { google_business_profile.account }
+    sequence(:external_id) { |number| "review-#{number}" }
+    reviewer_name { 'Pessoa Fictícia' }
+    rating { 5 }
+    comment { 'Texto de teste' }
+    reviewed_at { 1.day.ago }
+    review_updated_at { reviewed_at }
+    synced_at { 1.minute.ago }
+
+    trait :replied do
+      reply_text { 'Obrigado!' }
+      replied_at { 1.hour.ago }
+      reply_state { 'approved' }
+    end
   end
 end

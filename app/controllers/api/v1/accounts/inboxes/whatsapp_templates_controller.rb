@@ -58,7 +58,7 @@ class Api::V1::Accounts::Inboxes::WhatsappTemplatesController < Api::V1::Account
     client.delete(name: @template['name'], template_id: @template['id'])
     local_copy.remove(@template['id'])
     local_copy.sync_later
-    log('delete', @template)
+    log('destroy', @template)
     head :ok
   end
 
@@ -177,6 +177,7 @@ class Api::V1::Accounts::Inboxes::WhatsappTemplatesController < Api::V1::Account
   end
 
   def log(action, template)
+    AuditLogs::Recorder.whatsapp_template(@inbox, audit_actor, request.remote_ip, action: action, template: template)
     Rails.logger.info("[WHATSAPP TEMPLATES] #{action} inbox_id=#{@inbox.id} user_id=#{Current.user&.id} template_id=#{template&.dig('id')}")
   end
 

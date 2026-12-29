@@ -13,10 +13,8 @@ class BulkOperations::ItemAction
   # Returns nil when it worked, or the reason: not_found, not_a_lead, online, invalid, error.
   def perform(item)
     return 'not_found' if item.nil?
-    return change_lead(item) if LEAD_ACTIONS.include?(@operation.action)
 
-    item.is_a?(Company) ? Companies::DeleteJob.perform_now(company_id: item.id) : perform_on_contact(item)
-    nil
+    AuditLogs::Recorder.with_actor(user, nil) { act_on(item) }
   rescue Contacts::DestroyService::ContactOnline
     'online'
   rescue ActiveRecord::RecordInvalid
@@ -29,6 +27,13 @@ class BulkOperations::ItemAction
   end
 
   private
+
+  def act_on(item)
+    return change_lead(item) if LEAD_ACTIONS.include?(@operation.action)
+
+    item.is_a?(Company) ? Companies::DeleteJob.perform_now(company_id: item.id, user: user) : perform_on_contact(item)
+    nil
+  end
 
   def change_lead(contact)
     mark = contact.crm_lead_mark

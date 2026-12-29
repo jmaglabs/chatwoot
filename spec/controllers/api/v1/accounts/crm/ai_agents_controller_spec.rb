@@ -360,6 +360,18 @@ RSpec.describe 'CRM AI agents API', type: :request do
       expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.test_photo_gone'))
     end
 
+    it 'reads a PDF for the test, with the options of the form', :knowledge_files do
+      pdf = Rack::Test::UploadedFile.new(StringIO.new(pdf_bytes('Pedido 1234 de Ana.')), 'application/pdf', true, original_filename: 'pedido.pdf')
+      post "#{agent_path}/test_media", params: { file: pdf, config: { read_pdfs: 'true' } }, headers: headers
+      expect(payload).to include('kind' => 'pdf', 'pdf' => be_present)
+      expect(agent.reload.read_pdfs).to be(false)
+
+      post "#{agent_path}/test", params: { messages: [{ role: 'user', content: '', pdf: 'expired' }], config: { read_pdfs: true } },
+                                 headers: headers, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.test_pdf_gone'))
+    end
+
     it 'is closed to agents and to other accounts' do
       member = agent_user.create_new_auth_token
       foreign = create(:crm_ai_agent, account: other_account)

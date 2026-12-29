@@ -30,6 +30,8 @@ module Mcp::AiAgents::ToolFields
                   description: 'The agent reads the audios of the customer, transcribed. Needs a provider that takes audio (list_options).' },
     see_images: { type: 'boolean',
                   description: 'The agent sees the photos of the customer. Needs a model that takes images (list_options).' },
+    read_pdfs: { type: 'boolean',
+                 description: 'The agent reads the PDFs of the customer. A scanned one needs a model that takes images (list_options).' },
     schedule: { type: %w[array null], minItems: Crm::AiAgents::Schedule::DAYS, maxItems: Crm::AiAgents::Schedule::DAYS,
                 items: { type: %w[object null], additionalProperties: false, required: %w[start end],
                          properties: { start: { type: 'string', pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },

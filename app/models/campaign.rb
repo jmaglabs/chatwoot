@@ -32,6 +32,8 @@
 #  index_campaigns_on_scheduled_at     (scheduled_at)
 #
 class Campaign < ApplicationRecord
+  logs_activity name: :title, ignore: %i[campaign_status started_at completed_at]
+
   include UrlHelper
   validates :account_id, presence: true
   validates :inbox_id, presence: true

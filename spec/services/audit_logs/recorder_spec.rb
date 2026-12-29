@@ -39,4 +39,30 @@ RSpec.describe AuditLogs::Recorder do
       expect(Audited.store[:audited_user]).to be_nil
     end
   end
+
+  describe '.message_deleted' do
+    it 'keeps where the message was, never what it said' do
+      conversation = create(:conversation, account: account)
+      message = create(:message, account: account, conversation: conversation, content: 'segredo', private: true)
+
+      described_class.message_deleted(message, user, '198.51.100.7')
+
+      audit = Audited::Audit.find_by(auditable_type: 'Message', auditable_id: message.id, action: 'destroy')
+      expect(audit).to have_attributes(user: user, associated: account, remote_address: '198.51.100.7')
+      expect(audit.audited_changes).to eq('display_id' => conversation.display_id, 'private' => true)
+    end
+  end
+
+  describe '.comment_moderated' do
+    it 'keeps where the comment was, never the text nor who wrote it' do
+      post = create(:instagram_post, inbox: create(:inbox, account: account))
+      comment = create(:instagram_comment, instagram_post: post, text: 'segredo')
+
+      described_class.comment_moderated(comment, user, '198.51.100.7', action: 'hide')
+
+      audit = Audited::Audit.find_by(auditable_type: 'InstagramComment', auditable_id: comment.id)
+      expect(audit).to have_attributes(user: user, action: 'hide', associated_id: comment.account_id,
+                                       audited_changes: { 'inbox_id' => comment.inbox_id })
+    end
+  end
 end

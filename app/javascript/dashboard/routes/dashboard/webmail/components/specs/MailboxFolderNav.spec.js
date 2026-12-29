@@ -144,4 +144,84 @@ describe('MailboxFolderNav', () => {
 
     expect(wrapper.emitted('navigate')).toHaveLength(2);
   });
+
+  describe('folders of the provider', () => {
+    const folder = (id, extra = {}) => ({
+      id,
+      name: id,
+      role: null,
+      level: 0,
+      selectable: true,
+      unread_count: null,
+      total_count: null,
+      ...extra,
+    });
+    const remote = {
+      account: { id: 7, name: 'Vendas', email: 'vendas@exemplo.com' },
+      folders: [
+        folder('a1', { name: 'INBOX', role: 'inbox', unread_count: 4 }),
+        folder('a2', { name: 'Drafts', role: 'drafts', total_count: 2 }),
+        folder('a3', { name: '📁 Projetos', selectable: false }),
+        folder('a4', { name: 'Orçamentos', level: 1, unread_count: 0 }),
+      ],
+      isLoading: false,
+      error: '',
+      activeId: 'a4',
+    };
+
+    const withRemote = (props = {}) =>
+      mountNav({ folder: null, remote: { ...remote, ...props } });
+    const find = (wrapper, name) => wrapper.find(`[data-test="${name}"]`);
+
+    it('stay hidden when the account has none to show', () => {
+      expect(find(mountNav(), 'remote-folders').exists()).toBe(false);
+    });
+
+    it('show their names, levels, counts and links', async () => {
+      const wrapper = withRemote();
+
+      expect(find(wrapper, 'remote-folder-a1').text()).toContain(
+        'WEBMAIL.REMOTE.ROLES.INBOX'
+      );
+      expect(find(wrapper, 'remote-folder-count-a1').text()).toBe('4');
+      expect(find(wrapper, 'remote-folder-count-a2').text()).toBe('2');
+      expect(find(wrapper, 'remote-folder-count-a4').exists()).toBe(false);
+      expect(linkTo(wrapper, 'remote-folder-a4')).toEqual({
+        name: 'webmail_remote_folder',
+        params: { accountId: 1, remoteFolderId: 'a4' },
+        query: { inbox_id: '7' },
+      });
+      expect(find(wrapper, 'remote-folder-a4').attributes('aria-current')).toBe(
+        'page'
+      );
+
+      await find(wrapper, 'remote-folder-a4').trigger('click');
+      expect(wrapper.emitted('navigate')).toHaveLength(1);
+    });
+
+    it('do not open a folder that only holds others', () => {
+      const parent = find(withRemote(), 'remote-folder-a3');
+
+      expect(parent.text()).toBe('📁 Projetos');
+      expect(parent.element.tagName).toBe('SPAN');
+    });
+
+    it('tell when they are loading, failed or need an account', async () => {
+      const wrapper = withRemote({ folders: [], isLoading: true });
+      expect(find(wrapper, 'remote-folders-loading').exists()).toBe(true);
+
+      await wrapper.setProps({
+        remote: { ...remote, folders: [], error: 'O login venceu.' },
+      });
+      const error = find(wrapper, 'remote-folders-error');
+      expect(error.text()).toContain('O login venceu.');
+      await error.find('button').trigger('click');
+      expect(wrapper.emitted('reloadRemote')).toHaveLength(1);
+
+      await wrapper.setProps({
+        remote: { ...remote, account: null, folders: [] },
+      });
+      expect(find(wrapper, 'remote-folders-choose').exists()).toBe(true);
+    });
+  });
 });

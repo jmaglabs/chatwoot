@@ -2,8 +2,8 @@ pt_BR:
   instagram_comments:
     errors:
       no_answer: 'A Meta não respondeu a tempo. Atualize a página e confira antes de tentar de novo.'
-      disconnected: 'A Meta desconectou esta caixa. Peça a um administrador para conectar de novo em Configurações > Caixas de entrada.'
-      permission: 'A Meta não liberou esta ação para a conta conectada. Um administrador precisa conectar a caixa de novo e aceitar a permissão de comentários.'
+      disconnected: 'Esta conexão com a Meta caiu. Peça a um administrador para conectar de novo em Canais > Conexões.'
+      permission: 'A Meta não liberou esta ação para a conta conectada. Um administrador precisa refazer a conexão e aceitar a permissão de comentários.'
       rate_limited: 'A Meta pediu para esperar: foram muitos pedidos em pouco tempo. Tente de novo daqui a alguns minutos.'
       gone: 'Este comentário ou publicação não existe mais, ou a conta conectada não tem acesso a ele.'
       refused: 'A Meta não aceitou esta ação. Tente de novo daqui a pouco.'
@@ -35,7 +35,7 @@ pt_BR:
         direct_too_long: 'A mensagem privada passou do tamanho aceito. Encurte o texto ou os links.'
       failures:
         no_answer: 'A Meta não respondeu a tempo. Confira na conversa se a mensagem chegou.'
-        disconnected: 'A Meta desconectou esta caixa. Conecte de novo em Configurações > Caixas de entrada.'
+        disconnected: 'Esta conexão com a Meta caiu. Conecte de novo em Canais > Conexões.'
         permission: 'A Meta não liberou o envio para a conta conectada.'
         rate_limited: 'A Meta pediu para esperar: foram muitos envios em pouco tempo.'
         gone: 'O comentário não existe mais.'

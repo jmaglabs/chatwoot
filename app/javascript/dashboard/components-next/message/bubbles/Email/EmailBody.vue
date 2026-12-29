@@ -14,6 +14,8 @@ const props = defineProps({
   isForwarded: { type: Boolean, default: false },
   // Changes force <Letter> to re-render (e.g. original vs translated).
   renderKey: { type: String, default: 'original' },
+  // The images of the email come inside its own HTML (data:).
+  allowInlineImages: { type: Boolean, default: false },
 });
 
 const showQuotedMessage = ref(false);
@@ -23,6 +25,11 @@ const letterCssProperties = [
   'transform',
   'transform-origin',
 ];
+
+// Undefined keeps the default of <Letter>.
+const allowedSchemas = computed(() =>
+  props.allowInlineImages ? ['http', 'https', 'mailto', 'data'] : undefined
+);
 
 const unquotedHTML = computed(() =>
   props.isForwarded ? props.html : EmailQuoteExtractor.extractQuotes(props.html)
@@ -39,6 +46,7 @@ const hasQuotedMessage = computed(
     :key="`letter-quoted-${renderKey}`"
     class-name="prose prose-bubble !max-w-none letter-render"
     :allowed-css-properties="letterCssProperties"
+    :allowed-schemas="allowedSchemas"
     :html="html"
     :text="text"
   />
@@ -48,6 +56,7 @@ const hasQuotedMessage = computed(
     class-name="prose prose-bubble !max-w-none letter-render"
     :html="unquotedHTML"
     :allowed-css-properties="letterCssProperties"
+    :allowed-schemas="allowedSchemas"
     :text="text"
   />
   <button

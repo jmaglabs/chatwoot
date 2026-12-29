@@ -37,6 +37,8 @@
 # only on sources created before the form fields, which accept any of the three;
 # once on (always on new sources) it cannot be turned off.
 class CrmLeadSource < ApplicationRecord
+  logs_activity name: :name, ignore: %i[received_count last_received_at form_fields]
+
   TOKEN_LENGTH = 36
   MAPPING_FIELDS = %w[name email phone title value notes].freeze
   # Keys tried, in order, when a field has no mapping (or the mapped key is empty).

@@ -58,4 +58,18 @@ export const routes = [
     meta,
     component: MailboxPage,
   },
+  {
+    path: frontendURL('accounts/:accountId/webmail/remote/:remoteFolderId'),
+    name: WEBMAIL_ROUTES.REMOTE_FOLDER,
+    meta,
+    component: MailboxPage,
+  },
+  {
+    path: frontendURL(
+      'accounts/:accountId/webmail/remote/:remoteFolderId/messages/:remoteMessageId(\\d+-\\d+)'
+    ),
+    name: WEBMAIL_ROUTES.REMOTE_MESSAGE,
+    meta,
+    component: MailboxPage,
+  },
 ];

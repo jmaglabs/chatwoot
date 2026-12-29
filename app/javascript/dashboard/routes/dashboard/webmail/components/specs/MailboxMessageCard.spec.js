@@ -314,3 +314,42 @@ describe('MailboxMessageCard full header and attachments', () => {
     expect(link.classes()).toContain('max-w-full');
   });
 });
+
+describe('MailboxMessageCard with an email of the provider', () => {
+  const message = {
+    id: '9-31',
+    message_type: 0,
+    content: 'Segue a proposta',
+    created_at: 1765900000,
+    sender: { name: 'Ana', email: 'ana@exemplo.com' },
+    attachments: [],
+    content_attributes: { email: { from: ['ana@exemplo.com'] } },
+    remote_attachments: [
+      { index: 0, name: 'proposta.pdf', size: 2048 },
+      { index: 2, name: 'planilha.xlsx', size: 10 },
+    ],
+  };
+
+  it('downloads its files on request, one at a time', async () => {
+    const wrapper = mountCard({ message });
+    const file = find(wrapper, 'remote-attachment-2');
+
+    expect(find(wrapper, 'remote-attachment-0').text()).toContain('2 KB');
+    await file.trigger('click');
+    expect(wrapper.emitted('download')).toEqual([
+      [message.remote_attachments[1]],
+    ]);
+
+    await wrapper.setProps({ downloadingIndex: 2 });
+    expect(find(wrapper, 'remote-attachment-0').element.disabled).toBe(true);
+  });
+
+  it('hides the answers when the email cannot be answered', async () => {
+    const wrapper = mountCard({ message });
+    expect(find(wrapper, 'message-reply').exists()).toBe(true);
+
+    await wrapper.setProps({ repliable: false });
+    expect(find(wrapper, 'message-reply').exists()).toBe(false);
+    expect(find(wrapper, 'message-more').exists()).toBe(false);
+  });
+});

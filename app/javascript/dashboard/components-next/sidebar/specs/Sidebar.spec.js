@@ -53,6 +53,7 @@ const ROUTES = {
   social_stories: ADMIN,
   social_library: ADMIN,
   instagram_comments: EVERYONE,
+  google_business_reviews: EVERYONE,
   instagram_comment_automations: ADMIN,
   crm_ai_team: AI_TEAM,
   crm_ai_team_settings: ADMIN,
@@ -162,7 +163,7 @@ const buildRouter = () =>
     ],
   });
 
-const buildStore = (role, inboxes = [], allUnread = 0) =>
+const buildStore = (role, inboxes = [], allUnread = 0, googleReviews = false) =>
   createStore({
     getters: {
       getCurrentAccountId: () => 1,
@@ -173,6 +174,8 @@ const buildStore = (role, inboxes = [], allUnread = 0) =>
       'globalConfig/isACustomBrandedInstance': () => false,
       'conversationUnreadCounts/getAllUnreadCount': () => allUnread,
       'crmAlerts/getOpenCount': () => 0,
+      'googleBusinessReviews/isAvailable': () => googleReviews,
+      'googleBusinessReviews/getAwaitingCount': () => 0,
       'conversationUnreadCounts/getFolderUnreadCount': () => () => 0,
       'conversationUnreadCounts/getInboxUnreadCount': () => () => 0,
       'conversationUnreadCounts/getLabelUnreadCount': () => () => 0,
@@ -220,6 +223,7 @@ const mountSidebar = async ({
   inboxes = [],
   auditShared = false,
   allUnread = 0,
+  googleReviews = false,
   stubs = {},
 } = {}) => {
   CrmAiAuditAPI.mySummary.mockReset();
@@ -243,7 +247,7 @@ const mountSidebar = async ({
   const router = buildRouter();
   await router.push('/');
   await router.isReady();
-  const store = buildStore(role, inboxes, allUnread);
+  const store = buildStore(role, inboxes, allUnread, googleReviews);
   vi.spyOn(store, 'dispatch').mockResolvedValue();
   const wrapper = shallowMount(Sidebar, {
     global: {
@@ -322,6 +326,18 @@ describe('Sidebar sections', () => {
       'Activity Log',
       'See all analysis',
     ]);
+  });
+
+  it('has Google Business only when the account uses a profile, with the ones to answer', async () => {
+    const wrapper = await mountSidebar({ role: 'agent', googleReviews: true });
+    expect(sectionNames(wrapper).slice(0, 2)).toEqual([
+      'service',
+      'google_business',
+    ]);
+    expect(itemsOf(wrapper, 'google_business')).toEqual(['Google Reviews']);
+    expect(groupNamed(wrapper, 'Google Reviews').props('getterKeys')).toEqual({
+      count: 'googleBusinessReviews/getAwaitingCount',
+    });
   });
 
   it('shows the AI alerts nobody took on Atendimento, the one page for them', async () => {

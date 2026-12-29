@@ -573,6 +573,22 @@ describe('MailboxThreadView', () => {
       });
     });
 
+    it('starts the answer asked by the address only once', async () => {
+      const wrapper = await mountView({
+        replyMode: 'forward',
+        replyMessageId: 1,
+      });
+
+      const composer = find(wrapper, 'reply-composer');
+      expect(composer.attributes('data-mode')).toBe('forward');
+      expect(composer.attributes('data-message')).toBe('1');
+      expect(router.replace).toHaveBeenCalledExactlyOnceWith({
+        name: 'webmail_thread',
+        params: { accountId: 1, folder: 'inbox', conversationId: 42 },
+        query: { inbox_id: '4', page: '2', q: 'pedido' },
+      });
+    });
+
     it('tells when a draft cannot be opened', async () => {
       WebmailAPI.getDraft.mockRejectedValue(new Error('offline'));
       const wrapper = await mountView({ draftId: 9 });

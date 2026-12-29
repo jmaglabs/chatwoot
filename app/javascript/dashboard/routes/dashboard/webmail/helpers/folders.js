@@ -1,5 +1,7 @@
 // Folder and route helpers for the Webmail mailbox page. Folders are views
-// over email conversations; labels reuse the "all" folder on the API.
+// over email conversations; labels reuse the "all" folder on the API. Remote
+// folders are the ones of the email provider, read straight from there.
+import { REPLY_MODES } from './recipients';
 
 export const MAILBOX_FOLDERS = [
   'inbox',
@@ -25,6 +27,13 @@ export const FOLDER_ICONS = {
   trash: 'i-lucide-trash-2',
 };
 
+export const folderLinkClass = isActive => [
+  'flex h-8 min-w-0 items-center gap-2.5 rounded-lg px-2 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand',
+  isActive
+    ? 'bg-n-alpha-2 font-medium text-n-slate-12'
+    : 'text-n-slate-11 hover:bg-n-alpha-1 hover:text-n-slate-12',
+];
+
 export const WEBMAIL_ROUTES = {
   DASHBOARD: 'webmail_dashboard',
   FOLDER: 'webmail_folder',
@@ -32,6 +41,8 @@ export const WEBMAIL_ROUTES = {
   LABEL: 'webmail_label',
   LABEL_THREAD: 'webmail_label_thread',
   COMPOSE: 'webmail_compose',
+  REMOTE_FOLDER: 'webmail_remote_folder',
+  REMOTE_MESSAGE: 'webmail_remote_message',
 };
 
 // Every route that belongs to Webmail, including the classic conversation
@@ -51,6 +62,15 @@ export const webmailThreadRoute = ({ accountId, conversationId, inboxId }) => ({
   },
   query: inboxId ? { inbox_id: String(inboxId) } : {},
 });
+
+// Opens the conversation already answering or forwarding one of its messages.
+export const replyRoute = ({ mode, messageId, ...thread }) => {
+  const route = webmailThreadRoute(thread);
+  return {
+    ...route,
+    query: { ...route.query, reply: mode, message: String(messageId) },
+  };
+};
 
 export const webmailInboxRoute = ({ accountId, inboxId }) => ({
   name: WEBMAIL_ROUTES.FOLDER,
@@ -135,20 +155,28 @@ export const getMailboxContext = (route = {}) => {
   const params = route.params || {};
   const query = route.query || {};
   const label = params.label ? String(params.label) : null;
+  const remoteFolderId = params.remoteFolderId || null;
   let folder = null;
-  if (!label) {
+  if (!label && !remoteFolderId) {
     folder = isMailboxFolder(params.folder) ? params.folder : DEFAULT_FOLDER;
   }
   const searchQuery = firstValue(query.q);
+  const replyMode = firstValue(query.reply);
 
   return {
     folder,
     label,
+    remoteFolderId,
+    remoteMessageId: params.remoteMessageId || null,
     threadId: toPositiveInt(params.conversationId),
     inboxId: toPositiveInt(firstValue(query.inbox_id)),
     page: toPositiveInt(firstValue(query.page)) || 1,
     query: typeof searchQuery === 'string' ? searchQuery.trim() : '',
     draftId: toPositiveInt(firstValue(query.draft)),
+    replyMode: Object.values(REPLY_MODES).includes(replyMode)
+      ? replyMode
+      : null,
+    replyMessageId: toPositiveInt(firstValue(query.message)),
   };
 };
 
@@ -167,11 +195,19 @@ export const listRoute = ({
   accountId,
   folder,
   label,
+  remoteFolderId,
   inboxId,
   page,
   query,
 } = {}) => {
   const routeQuery = buildListQuery({ inboxId, page, query });
+  if (remoteFolderId) {
+    return {
+      name: WEBMAIL_ROUTES.REMOTE_FOLDER,
+      params: { accountId, remoteFolderId },
+      query: routeQuery,
+    };
+  }
   if (label) {
     return {
       name: WEBMAIL_ROUTES.LABEL,
@@ -222,6 +258,19 @@ export const threadRoute = ({
     query: routeQuery,
   };
 };
+
+export const remoteMessageRoute = ({
+  accountId,
+  remoteFolderId,
+  remoteMessageId,
+  inboxId,
+  page,
+  query,
+} = {}) => ({
+  name: WEBMAIL_ROUTES.REMOTE_MESSAGE,
+  params: { accountId, remoteFolderId, remoteMessageId },
+  query: buildListQuery({ inboxId, page, query }),
+});
 
 export const composeRoute = ({ accountId, inboxId, draftId } = {}) => {
   const query = buildListQuery({ inboxId });

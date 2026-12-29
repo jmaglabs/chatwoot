@@ -64,6 +64,7 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
     @flow.update_columns(flow_json: JSON.pretty_generate(JSON.parse(text)), flow_json_pending: true) # rubocop:disable Rails/SkipsModelValidations
     uploaded = client.upload_flow_json(@flow.flow_id, text)
     @flow.update_columns(flow_json_pending: false) # rubocop:disable Rails/SkipsModelValidations
+    @flow.tell_change(:flow_json)
     flow = refreshed(@flow.flow_id)
     render json: flow_payload(flow).merge(validation_errors: validation_errors_from(uploaded, flow))
   end
@@ -79,6 +80,7 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
     return render_error('flow_has_errors', count: @flow.validation_errors.size) if @flow.validation_errors.present?
 
     client.publish(@flow.flow_id)
+    @flow.tell_change(:status)
     render json: flow_payload(refreshed(@flow.flow_id, status: 'PUBLISHED'))
   end
 
@@ -86,6 +88,7 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
     return render_error('flow_not_deprecatable') unless @flow.deprecatable?
 
     client.deprecate(@flow.flow_id)
+    @flow.tell_change(:status)
     # Before reading it again: Meta's webhook about it can arrive meanwhile.
     @flow.update_columns(status: 'DEPRECATED') # rubocop:disable Rails/SkipsModelValidations
     render json: flow_payload(refreshed(@flow.flow_id, status: 'DEPRECATED'))
