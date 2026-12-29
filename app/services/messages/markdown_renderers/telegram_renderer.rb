@@ -4,6 +4,11 @@ class Messages::MarkdownRenderers::TelegramRenderer < Messages::MarkdownRenderer
     @list_item_number = 0
   end
 
+  # The message goes out with parse_mode HTML: Telegram refuses a loose "<".
+  def text(node)
+    out(CGI.escapeHTML(node.string_content))
+  end
+
   def strong(_node)
     out('<strong>', :children, '</strong>')
   end

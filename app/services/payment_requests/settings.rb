@@ -8,8 +8,8 @@ class PaymentRequests::Settings
   # Where the description of the charge goes in the message text.
   DESCRIPTION_TOKEN = '{descricao}'.freeze
   MAX_LABEL = 40
-  # With the description (300) and the due date, the text fits the 1024
-  # characters of the body of a WhatsApp interactive message.
+  # Leaves room for the description and the due date in the 1024 characters of the
+  # body of a WhatsApp interactive message (PaymentRequests::TextFormatter#body).
   MAX_MESSAGE = 600
 
   PERMITTED = [:button_label, :message, *METHODS.flat_map { |name| [:"#{name}_label", :"#{name}_enabled"] }].freeze
