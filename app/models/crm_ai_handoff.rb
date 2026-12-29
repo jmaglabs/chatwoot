@@ -30,6 +30,7 @@ class CrmAiHandoff < ApplicationRecord
 
   scope :paused, -> { where(status: PAUSED_STATUSES) }
   scope :alerts, -> { where(status: 'open') }
+  scope :attended, -> { where(status: 'acknowledged') }
   scope :by_ai, -> { where(reason: AI_REASONS) }
   scope :recent_first, -> { order(created_at: :desc, id: :desc) }
 
@@ -67,6 +68,19 @@ class CrmAiHandoff < ApplicationRecord
 
     create!(account_id: conversation.account_id, conversation_id: conversation.id, crm_ai_agent: agent,
             reason: 'manual', status: 'acknowledged', acknowledged_by: user, acknowledged_at: Time.current)
+  end
+
+  # Who answers a conversation nobody has takes its attended pause: nobody is on
+  # record there (answered from the phone, passed to a team) or who was left the account.
+  def self.claim!(conversation, user)
+    return if conversation.assignee_id.present?
+
+    people = AccountUser.where(account_id: conversation.account_id)
+    return unless people.exists?(user_id: user.id)
+
+    pauses = attended.where(conversation_id: conversation.id)
+    pauses.where(acknowledged_by_id: nil).or(pauses.where.not(acknowledged_by_id: people.select(:user_id)))
+          .find_each { |pause| pause.update!(acknowledged_by: user, acknowledged_at: Time.current) }
   end
 
   after_commit :broadcast_alert, on: [:create, :update]

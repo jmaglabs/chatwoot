@@ -2,27 +2,30 @@
   "CRM_ATTENDANCE": {
     "SIDEBAR": "Atendimento",
     "TITLE": "Atendimento",
-    "DESCRIPTION": "Conversas que precisam de uma pessoa.",
+    "DESCRIPTION": "Quem está com cada conversa agora: ninguém, a IA, você ou a equipe.",
     "TABS": {
       "QUEUE": "Fila",
+      "GUIDANCE": "Aguardando orientação",
       "AUTOMATIC": "Com a IA",
-      "TEAM": "Com a equipe",
       "MINE": "Minhas",
-      "PENDING": "Pendências",
-      "LATE": "Atrasadas"
+      "SHARED": "Compartilhadas",
+      "TEAM": "Com a equipe",
+      "PENDING": "Pendências"
     },
     "TABS_SCROLL": {
       "BEFORE": "Abas anteriores",
       "AFTER": "Mais abas"
     },
     "EMPTY": {
-      "QUEUE": "Ninguém está esperando uma pessoa e a IA não passou nada para a equipe.",
+      "QUEUE": "Nenhuma conversa está sem atendimento: todas estão com a IA ou com alguém da equipe.",
+      "GUIDANCE": "A IA não está pedindo ajuda em nenhuma conversa.",
       "AUTOMATIC": "Nenhuma conversa está sendo respondida por uma IA agora.",
       "TEAM": "Nenhuma conversa aberta está com uma pessoa da equipe.",
       "TEAM_FILTERED": "Nenhuma conversa com a equipe nesses filtros.",
       "MINE": "Nenhuma conversa aberta está com você.",
+      "SHARED": "Nenhuma conversa está com você e mais alguém da equipe.",
       "PENDING": "Nenhuma conversa resolvida ou adiada precisa de resposta ou tem promessa da equipe em aberto. A IA confere cada conversa alguns minutos depois de ela ser resolvida.",
-      "LATE": "Nenhuma conversa passou do tempo de espera.",
+      "LATE": "Nenhuma conversa desta aba espera há mais de {hours} h.",
       "HISTORY": "Nada encerrado ainda."
     },
     "NO_CONTACT": "Sem nome",
@@ -56,7 +59,11 @@
       "HOURS": "Esperando há {hours} h",
       "DAYS": "Esperando há {days} dias",
       "ASSIGNEE": "Responsável: {name}",
-      "SINCE": "desde {date}"
+      "SINCE": "desde {date}",
+      "LABEL": "Espera",
+      "ANY": "Qualquer",
+      "OVER": "Mais de {hours} h",
+      "EMPTY_HINT": "O número de cada aba mostra onde estão as que esperam. Escolha um tempo menor para ver mais."
     },
     "MORE": "Mais ações",
     "CARD": {

@@ -15,14 +15,69 @@ crm_attendance:
     parameters:
       - name: tab
         in: query
-        description: 'Aba: `queue` esperam uma pessoa, `automatic` a IA responde, `mine` estão com quem faz o pedido. Sem valor, `queue`'
+        description: 'Aba. `queue`: ninguém está atendendo, nem a IA nem uma pessoa. `guidance`: a IA pediu ajuda e ninguém assumiu. `automatic`: a IA está atendendo. `mine`: só você está atendendo. `shared`: você e mais alguém da equipe. `team`: alguma pessoa está atendendo. `pending`: já encerradas, com algo a fazer segundo a IA. Sem valor, `queue`'
         schema:
           type: string
           enum:
             - queue
+            - guidance
             - automatic
             - mine
+            - shared
+            - team
+            - pending
           example: queue
+      - name: type
+        in: query
+        description: 'Tipo, só em duas abas. Em `guidance`: `handoff` (a IA passou a conversa) ou `case` (a IA abriu um caso). Em `pending`: `needs_reply` (falta responder) ou `team_promise` (falta cumprir o combinado)'
+        schema:
+          type: string
+          enum:
+            - handoff
+            - case
+            - needs_reply
+            - team_promise
+          example: handoff
+      - name: late
+        in: query
+        description: Só clientes esperando há mais que estas horas. Vale para todas as abas, menos `pending`
+        schema:
+          type: integer
+          enum:
+            - 4
+            - 24
+            - 48
+          example: 24
+      - name: q
+        in: query
+        description: Busca pelo nome, e-mail ou telefone do contato, pelo número da conversa ou pela última mensagem do cliente
+        schema:
+          type: string
+          example: Ana
+      - name: conversation_id
+        in: query
+        description: Número da conversa. Mostra só ela, em qualquer aba
+        schema:
+          type: integer
+          example: 12
+      - name: assignee_id
+        in: query
+        description: ID da pessoa que atende. Só na aba `team`
+        schema:
+          type: integer
+          example: 7
+      - name: team_id
+        in: query
+        description: ID do time. Só na aba `team`
+        schema:
+          type: integer
+          example: 3
+      - name: inbox_id
+        in: query
+        description: ID da caixa de entrada. Só na aba `team`
+        schema:
+          type: integer
+          example: 3
       - name: page
         in: query
         description: Número da página
@@ -53,22 +108,68 @@ crm_attendance:
                       type: integer
                       description: Itens por página
                       example: 25
+                    type:
+                      type:
+                        - string
+                        - 'null'
+                      description: Tipo filtrado
+                      example: null
+                    query:
+                      type:
+                        - string
+                        - 'null'
+                      description: Busca aplicada
+                      example: null
+                    late:
+                      type:
+                        - integer
+                        - 'null'
+                      description: Horas do filtro de espera
+                      example: 24
                     counts:
                       type: object
-                      description: Quantidades
+                      description: Conversas de cada aba, já com a busca e a espera
                       properties:
                         queue:
                           type: integer
-                          description: Conversas na fila, sem responsável
+                          description: Ninguém está atendendo
                           example: 2
+                        guidance:
+                          type: integer
+                          description: A IA pediu ajuda
+                          example: 1
                         automatic:
                           type: integer
-                          description: Conversas que a IA está atendendo
+                          description: A IA está atendendo
                           example: 2
                         mine:
                           type: integer
-                          description: Conversas com você
+                          description: Só com você
                           example: 1
+                        shared:
+                          type: integer
+                          description: Você e mais alguém da equipe
+                          example: 1
+                        team:
+                          type: integer
+                          description: Com alguma pessoa
+                          example: 4
+                        pending:
+                          type: integer
+                          description: Encerradas com algo a fazer
+                          example: 1
+                    type_counts:
+                      type: object
+                      description: Quantidade de cada tipo. Só na aba `guidance`
+                      properties:
+                        handoff:
+                          type: integer
+                          description: A IA passou a conversa
+                          example: 1
+                        case:
+                          type: integer
+                          description: A IA abriu um caso
+                          example: 0
                 payload:
                   type: array
                   items:

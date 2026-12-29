@@ -6,6 +6,8 @@ class Agents::DestroyJob < ApplicationJob
       destroy_notification_setting(account, user)
       remove_user_from_teams(account, user)
       remove_user_from_inboxes(account, user)
+      Crm::AttendanceHandover.left_account(account, user)
+      remove_co_assignees(account, user)
       unassign_conversations(account, user)
       remove_user_from_crm_funnels(account, user)
     end
@@ -37,6 +39,14 @@ class Agents::DestroyJob < ApplicationJob
     CrmFunnelMember.where(account_id: account.id, user_id: user.id).delete_all
     CrmFunnel.where(account_id: account.id, last_assigned_user_id: user.id).update_all(last_assigned_user_id: nil) # rubocop:disable Rails/SkipsModelValidations
     CrmTask.where(account_id: account.id, assignee_id: user.id).update_all(assignee_id: nil) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  # The person answers nothing here any more, and nobody else answers a
+  # conversation left with nobody assigned (as Conversation#sync_co_assignees).
+  def remove_co_assignees(account, user)
+    answering = ConversationCoAssignee.where(account_id: account.id)
+    left = account.conversations.where(assignee_id: user.id).select(:id)
+    answering.where(user_id: user.id).or(answering.where(conversation_id: left)).delete_all
   end
 
   def unassign_conversations(account, user)

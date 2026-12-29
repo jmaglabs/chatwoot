@@ -575,8 +575,7 @@
       "HANDOFF": "Passou para a equipe",
       "CASE": "Caso aberto pela IA",
       "BUDGET": "Gasto de IA",
-      "CONVERSATION": "Conversa #{id}",
-      "WAITING": "Esperando pessoa"
+      "CONVERSATION": "Conversa #{id}"
     },
     "CASE_NOT_TAKEN": "Caso ainda não assumido",
     "CASE_TAKEN_BY": "Caso assumido por {name} em {date}",

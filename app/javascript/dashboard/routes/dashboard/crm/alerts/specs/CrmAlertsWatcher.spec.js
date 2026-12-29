@@ -54,7 +54,11 @@ describe('Alerts watcher', () => {
     });
     expect(mocks.alert).toHaveBeenCalledWith('CRM_ALERTS.TOAST', {
       type: 'link',
-      to: { name: 'crm_attendance', params: undefined, query: undefined },
+      to: {
+        name: 'crm_attendance',
+        params: undefined,
+        query: { tab: 'guidance' },
+      },
       message: 'CRM_ALERTS.TOAST_ACTION',
       duration: 8000,
     });
@@ -84,7 +88,7 @@ describe('Alerts watcher', () => {
       to: {
         name: 'crm_attendance',
         params: undefined,
-        query: { type: 'case' },
+        query: { tab: 'guidance', type: 'case' },
       },
       message: 'CRM_ALERTS.TOAST_ACTION',
       duration: 8000,
@@ -107,7 +111,7 @@ describe('Alerts watcher', () => {
       'CRM_ALERTS.BUDGET.NEAR_LIMIT',
       'CRM_ALERTS.BUDGET.LIMIT_REACHED',
     ]);
-    expect(mocks.alert.mock.calls[0][1].to.query).toEqual({ type: 'budget' });
+    expect(mocks.alert.mock.calls[0][1].to.query).toBeUndefined();
   });
 
   it('shows a toast when a case needs the team again', async () => {

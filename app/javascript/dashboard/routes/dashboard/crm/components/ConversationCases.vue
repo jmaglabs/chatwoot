@@ -39,7 +39,7 @@ const listRoute = computed(() =>
   accountScopedRoute(
     ATTENDANCE_ROUTE,
     {},
-    { type: 'case', conversation: props.conversationId }
+    { tab: 'guidance', type: 'case', conversation: props.conversationId }
   )
 );
 const caseRoute = item => accountScopedRoute(CASE_ROUTE, { caseId: item.id });

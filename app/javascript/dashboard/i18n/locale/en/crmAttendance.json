@@ -2,27 +2,30 @@
   "CRM_ATTENDANCE": {
     "SIDEBAR": "Attendance",
     "TITLE": "Attendance",
-    "DESCRIPTION": "Conversations that need a person.",
+    "DESCRIPTION": "Who has each conversation now: nobody, the AI, you or the team.",
     "TABS": {
       "QUEUE": "Queue",
+      "GUIDANCE": "Awaiting guidance",
       "AUTOMATIC": "With the AI",
-      "TEAM": "With the team",
       "MINE": "Mine",
-      "PENDING": "Pending",
-      "LATE": "Late"
+      "SHARED": "Shared",
+      "TEAM": "With the team",
+      "PENDING": "Pending"
     },
     "TABS_SCROLL": {
       "BEFORE": "Previous tabs",
       "AFTER": "More tabs"
     },
     "EMPTY": {
-      "QUEUE": "Nobody is waiting for a person and the AI passed nothing to the team.",
+      "QUEUE": "No conversation is unattended: the AI or someone on the team has each one.",
+      "GUIDANCE": "The AI is not asking for help in any conversation.",
       "AUTOMATIC": "No conversation is being answered by an AI right now.",
       "TEAM": "No open conversation is with a person of the team.",
       "TEAM_FILTERED": "No conversation with the team matches these filters.",
       "MINE": "No open conversation is assigned to you.",
+      "SHARED": "No conversation is with you and someone else on the team.",
       "PENDING": "No resolved or snoozed conversation still needs a reply or has an open team promise. The AI checks each conversation a few minutes after it is resolved.",
-      "LATE": "No conversation is past the wait time.",
+      "LATE": "No conversation in this tab has waited for more than {hours} h.",
       "HISTORY": "Nothing closed yet."
     },
     "NO_CONTACT": "No name",
@@ -56,7 +59,11 @@
       "HOURS": "Waiting for {hours} h",
       "DAYS": "Waiting for {days} days",
       "ASSIGNEE": "Assignee: {name}",
-      "SINCE": "since {date}"
+      "SINCE": "since {date}",
+      "LABEL": "Wait",
+      "ANY": "Any",
+      "OVER": "Over {hours} h",
+      "EMPTY_HINT": "The number on each tab shows where the waiting ones are. Choose a shorter time to see more."
     },
     "MORE": "More actions",
     "CARD": {

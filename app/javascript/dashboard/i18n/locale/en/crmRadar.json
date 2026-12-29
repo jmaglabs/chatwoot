@@ -1,15 +1,5 @@
 {
   "CRM_RADAR": {
-    "TITLE": "Response radar",
-    "WAIT": "Waiting at least",
-    "HOURS": "{hours} h",
-    "EMPTY": "No conversations have reached this wait time.",
-    "ERROR": "Could not load the response radar.",
-    "WAITING_SINCE": "Waiting since {date}",
-    "UNASSIGNED": "Unassigned",
-    "DESCRIPTION": "Conversations whose customer has been waiting for a reply for longer than the chosen time.",
-    "EMPTY_HINT": "Choose a shorter wait time to see more conversations.",
-    "CONTACT": "Contact",
-    "ASSIGNEE": "Assignee"
+    "UNASSIGNED": "Unassigned"
   }
 }

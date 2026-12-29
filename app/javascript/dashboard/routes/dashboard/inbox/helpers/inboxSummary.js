@@ -89,7 +89,7 @@ export const SUMMARY_TILES = [
     key: 'ai_alerts',
     icon: 'i-lucide-bot',
     color: 'text-n-ruby-11',
-    page: { name: ATTENDANCE_ROUTE },
+    page: { name: ATTENDANCE_ROUTE, query: { tab: 'guidance' } },
     count: summary => summary?.ai_alerts,
   },
   {

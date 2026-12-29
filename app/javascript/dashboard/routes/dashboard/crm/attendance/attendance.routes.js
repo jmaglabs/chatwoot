@@ -18,8 +18,8 @@ export const historyLocation = to => {
 const leaveHistory = to =>
   to.query?.tab === 'history' ? historyLocation(to) : true;
 
-// The Radar de respostas is now the "Atrasadas" tab of Atendimento; its old
-// address keeps working (saved links, bookmarks).
+// The Radar de respostas is now the "Espera" filter of Atendimento; its old address
+// keeps working (saved links, bookmarks): ?tab=late opens the first tab with late ones.
 export const routes = [
   {
     path: 'crm/radar',

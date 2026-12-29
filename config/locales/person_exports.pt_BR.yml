@@ -242,7 +242,7 @@ pt_BR:
       scheduled: "Agendado"
       notified: "Avisado"
       done: "Concluído"
-      released: "Devolvida à IA"
+      released: "Devolvida para a IA"
       approved: "Aprovada"
       manual: "Manual"
       twilio: "Twilio"

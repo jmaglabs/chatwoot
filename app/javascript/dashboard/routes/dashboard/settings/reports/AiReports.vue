@@ -269,7 +269,13 @@ watch([accountId, days], load, { immediate: true });
           <RouterLink
             v-if="can(ATTENDANCE_PERMISSIONS)"
             data-testid="ai-open-alerts"
-            :to="accountScopedRoute('crm_attendance', {}, { type: 'handoff' })"
+            :to="
+              accountScopedRoute(
+                'crm_attendance',
+                {},
+                { tab: 'guidance', type: 'handoff' }
+              )
+            "
             :class="linkClass"
           >
             {{ t('REPORT_SECTIONS.AI.OPEN_ALERTS') }}
@@ -291,7 +297,13 @@ watch([accountId, days], load, { immediate: true });
           <RouterLink
             v-if="can(ATTENDANCE_PERMISSIONS)"
             data-testid="ai-open-cases"
-            :to="accountScopedRoute('crm_attendance', {}, { type: 'case' })"
+            :to="
+              accountScopedRoute(
+                'crm_attendance',
+                {},
+                { tab: 'guidance', type: 'case' }
+              )
+            "
             :class="linkClass"
           >
             {{ t('REPORT_SECTIONS.AI.OPEN_CASES') }}
