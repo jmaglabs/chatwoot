@@ -65,6 +65,9 @@ const TWO_LINES_FULL_RESOLVE_MIN_WIDTH = 290;
 const SLA_LABEL_WIDTH = 100;
 // The "IA em silêncio" icon and its gap, only while the AI is quiet.
 const AI_SILENCE_WIDTH = 40;
+// On a small phone (360 px of screen or less) that icon takes the place of the photo, or the
+// name would disappear. The name opens the contact panel too.
+const PHONE_PHOTO_MIN_WIDTH = 350;
 
 const { t } = useI18n();
 const store = useStore();
@@ -218,6 +221,10 @@ const isAiSilent = ref(false);
 const roomWidth = computed(
   () => width.value - (isAiSilent.value ? AI_SILENCE_WIDTH : 0)
 );
+const hasPhonePhoto = computed(
+  () =>
+    !isAiSilent.value || !width.value || width.value >= PHONE_PHOTO_MIN_WIDTH
+);
 const buttonsLineWidth = computed(
   () => roomWidth.value - (hasSlaPolicyId.value ? SLA_LABEL_WIDTH : 0)
 );
@@ -254,6 +261,7 @@ const copyConversationId = async () => {
   >
     <BackButton v-if="showBackButton" :back-url="backButtonUrl" icon-only />
     <button
+      v-if="hasPhonePhoto"
       type="button"
       class="shrink-0 p-0 rounded-full"
       :aria-label="$t('CONVERSATION.SIDEBAR.CONTACT')"

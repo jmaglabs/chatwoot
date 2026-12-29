@@ -18,8 +18,8 @@ import { apiErrorMessage } from '../aiAgents/helpers';
 
 // In the header of a conversation where the AI is quiet (it passed the
 // conversation to people, or a person answered): an icon beside the badge of
-// the messaging window. A click opens why and what to do: as in Atendimento, "Assumir" while nobody has
-// it, and giving it back. With a doubt of the AI (needs_guidance, decided by the
+// the messaging window. A click opens why and what to do: as in Atendimento,
+// "Assumir" while nobody has it, and giving it back. With a doubt of the AI (needs_guidance, decided by the
 // server) only "Devolver com orientação"; without one, "Devolver à IA" comes
 // first. Nothing shows when the account has no AI agents or the person cannot
 // see the alerts of the inbox.
