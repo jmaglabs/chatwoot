@@ -869,6 +869,39 @@ describe('Atendimento with the AI alerts merged in', () => {
     expect(waiting.text()).toContain('Tem o tamanho G?');
   });
 
+  it('shows the title of the case, not its question, once a person has it', async () => {
+    const person = { assignee_id: 9, assignee_name: 'Ana' };
+    const taken = supportCase({ status: 'acknowledged' });
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        alertCard({
+          ...person,
+          handoff: handoff({ status: 'acknowledged' }),
+          cases: [supportCase()],
+        }),
+        alertCard({ ...person, handoff: null, cases: [taken] }),
+        alertCard({ handoff: null, cases: [supportCase()] }),
+      ])
+    );
+    const wrapper = await mountPage();
+    const cards = wrapper.findAll('[data-testid="attendance-row"]');
+    await Promise.all(
+      cards.map(card =>
+        card.find('[data-testid="attendance-details-toggle"]').trigger('click')
+      )
+    );
+
+    cards.slice(0, 2).forEach(card => {
+      const main = card.find('[data-testid="attendance-main"]');
+      expect(main.attributes('data-kind')).toBe('case');
+      expect(main.text()).toBe(supportCase().title);
+      expect(card.text()).not.toContain(supportCase().pending_question);
+    });
+    expect(cards[2].find('[data-testid="attendance-main"]').text()).toBe(
+      supportCase().pending_question
+    );
+  });
+
   it('only offers Assumir to a role that cannot pass conversations on', async () => {
     denied.add('conversation_assign');
     CrmAttendanceAPI.list.mockResolvedValue(
