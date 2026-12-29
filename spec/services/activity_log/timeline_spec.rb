@@ -38,6 +38,17 @@ RSpec.describe ActivityLog::Timeline do
     expect(list.second).to include(actor: hash_including(name: 'Ana'), data: { profile_title: 'Padaria', confirmed: false })
   end
 
+  it 'says who approved or refused what the AI wrote for a Google review, and when the AI answered by itself' do
+    { 'approved' => ana, 'refused' => bia, 'ai_replied' => nil }.each_with_index do |(kind, user), index|
+      GoogleBusinessReviewEvent.create!(account: account, user: user, kind: kind, profile_title: 'Padaria', created_at: (3 - index).hours.ago)
+    end
+
+    list = rows(type: 'social')
+    expect(list.pluck(:kind)).to eq(%w[google_review_ai_replied google_review_refused google_review_approved])
+    expect(list.map { |item| item[:actor][:type] }).to eq(%w[ai person person])
+    expect(rows(who: 'ai').pluck(:kind)).to eq(%w[google_review_ai_replied])
+  end
+
   it 'puts what people and the AI did in one list, newest first' do
     travel_to(4.hours.ago) { message(ana, content: 'segredo do cliente') }
     travel_to(3.hours.ago) { create(:crm_ai_run, conversation: conversation, crm_ai_agent: ai_agent) }

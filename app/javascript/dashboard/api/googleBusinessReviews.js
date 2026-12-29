@@ -33,6 +33,31 @@ class GoogleBusinessReviewsAPI extends ApiClient {
   deleteReply(id, { version }) {
     return axios.delete(`${this.url}/${id}/reply`, { data: { version } });
   }
+
+  // Publishes what the AI wrote, as the person left it.
+  approveSuggestion(id, { text, version }) {
+    return axios.patch(`${this.url}/${id}/suggestion`, { text, version });
+  }
+
+  refuseSuggestion(id) {
+    return axios.delete(`${this.url}/${id}/suggestion`);
+  }
+
+  // The old reviews without an answer: how many, the cost and how the AI is doing.
+  getBacklog({ profileId } = {}) {
+    return axios.get(`${this.url}/backlog`, {
+      params: { profile_id: profileId },
+    });
+  }
+
+  // count: how many the person confirmed.
+  startBacklog({ profileId, count }) {
+    return axios.post(`${this.url}/backlog`, { profile_id: profileId, count });
+  }
+
+  cancelBacklog() {
+    return axios.delete(`${this.url}/backlog`);
+  }
 }
 
 export default new GoogleBusinessReviewsAPI();

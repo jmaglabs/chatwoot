@@ -66,6 +66,88 @@ RSpec.describe GoogleBusiness::ReviewReply, :google_ads, :google_business do
     expect(events).to be_empty
   end
 
+  it 'compares with what Google just said when another reading saved the review in the meantime' do
+    sent = google_takes
+    google_has(reply: { comment: 'Alguém respondeu pelo Google' })
+    # A page read a little later is already saved: the recorder keeps it.
+    review.update!(synced_at: 1.minute.from_now)
+
+    expect(refusal_of { service.publish('Oi') }).to eq(:review_changed)
+    expect(sent).not_to have_been_requested
+  end
+
+  describe 'with something the AI wrote' do
+    let!(:suggestion) { create(:google_business_review_suggestion, google_business_review: review, text: 'Da IA') }
+
+    it 'publishes what the person approved, edited or not' do
+      google_takes
+      service.publish('Da IA, com um ajuste', as: 'approved')
+
+      expect(suggestion.reload).to have_attributes(status: 'published', text: 'Da IA, com um ajuste')
+      expect(review.reload).to have_attributes(reply_text: 'Da IA, com um ajuste', replied_by: user, replied_by_ai: false)
+      expect(events).to eq([['approved', true, user.id, 'Padaria']])
+    end
+
+    it 'sends nothing that somebody already refused' do
+      sent = google_takes
+      expect(suggestion.refuse!(user)).to be(true)
+      expect(suggestion.refuse!(user)).to be(false)
+
+      expect(refusal_of { service.publish('Da IA', as: 'approved') }).to eq(:suggestion_decided)
+      expect(sent).not_to have_been_requested
+      expect(events).to eq([['refused', true, user.id, 'Padaria']])
+    end
+
+    # In the middle of the PUT the suggestion is saved as unconfirmed.
+    %w[approved ai_replied].each do |kind|
+      it "cannot be refused while it is being sent (#{kind}), whatever Google says" do
+        author = user if kind == 'approved'
+        during = []
+        { 400 => ['waiting', :review_refused, []], 503 => ['unconfirmed', :reply_unconfirmed, [[kind, false, author&.id, 'Padaria']]],
+          200 => ['published', nil, [[kind, true, author&.id, 'Padaria']]] }.each do |code, (status, reason, noted)|
+          GoogleBusinessReviewEvent.delete_all
+          stub_request(:put, "#{review_url}/reply").to_return do
+            during << refusal_of { GoogleBusinessReviewSuggestion.find(suggestion.id).refuse!(create(:user, account: connection.account)) }
+            { status: code, body: '{}' }
+          end
+          sending = described_class.new(review.reload, user: author, version: review.version)
+
+          expect(refusal_of { sending.publish('Da IA', as: kind) }).to eq(reason)
+          expect(suggestion.reload.status).to eq(status)
+          expect(events).to eq(noted)
+        end
+        expect(during.tally).to eq(reply_busy: 3)
+      end
+    end
+
+    it 'can be put aside after Google did not confirm it' do
+      stub_request(:put, "#{review_url}/reply").to_return(status: 503)
+      expect(refusal_of { service.publish('Da IA', as: 'approved') }).to eq(:reply_unconfirmed)
+
+      expect(suggestion.reload.refuse!(user)).to be(true)
+      expect(suggestion.reload.status).to eq('refused')
+      expect(events.map(&:first)).to eq(%w[approved refused])
+    end
+
+    it 'stays as it was when Google says no, and to be checked when Google does not say' do
+      stub_request(:put, "#{review_url}/reply").to_return(status: 400, body: '{}')
+      expect(refusal_of { service.publish('Outro', as: 'approved') }).to eq(:review_refused)
+      expect(suggestion.reload).to have_attributes(status: 'waiting', text: 'Da IA')
+
+      stub_request(:put, "#{review_url}/reply").to_return(status: 503)
+      expect(refusal_of { described_class.new(review.reload, user: user, version: review.version).publish('Outro', as: 'approved') })
+        .to eq(:reply_unconfirmed)
+      expect(suggestion.reload).to have_attributes(status: 'unconfirmed', text: 'Outro')
+    end
+
+    it 'forgets what was written for a review that the customer changed' do
+      google_has(comment: 'Mudei de ideia')
+      expect(refusal_of { service.publish('Da IA', as: 'approved') }).to eq(:review_changed)
+      expect(suggestion.reload.status).to eq('outdated')
+      expect(GoogleBusinessReview.without_suggestion).to contain_exactly(review)
+    end
+  end
+
   it 'takes a new answer in place of the one Google rejected' do
     review.update!(reply_text: 'Texto recusado', reply_state: 'rejected', reply_violation: 'PROFANITY')
     google_has(reply: { comment: 'Texto recusado' })
