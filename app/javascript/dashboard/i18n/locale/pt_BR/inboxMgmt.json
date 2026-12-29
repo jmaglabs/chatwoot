@@ -646,8 +646,8 @@
             "DESCRIPTION": "Criar um widget de chat ao vivo"
           },
           "FACEBOOK": {
-            "TITLE": "Facebook",
-            "DESCRIPTION": "Conectar sua página do Facebook"
+            "TITLE": "Facebook e Messenger",
+            "DESCRIPTION": "Mensagens, comentários e publicações da sua Página, em uma conexão só"
           },
           "WHATSAPP": {
             "TITLE": "WhatsApp",
@@ -2027,7 +2027,7 @@
       }
     },
     "CHANNELS": {
-      "MESSENGER": "Messenger",
+      "MESSENGER": "Facebook e Messenger",
       "WEB_WIDGET": "Site",
       "TWITTER_PROFILE": "Twitter",
       "TWILIO_SMS": "SMS Twilio",
@@ -2260,6 +2260,24 @@
         "secret_mismatch": "Assinatura não confere: chave secreta errada",
         "signature_missing": "Chegou sem a assinatura da Meta"
       }
+    },
+    "SOCIAL_CONNECTION": {
+      "LIST_FACEBOOK": "Mensagens, comentários e publicações",
+      "LIST_INSTAGRAM": "Direct, comentários e publicações",
+      "TITLE_FACEBOOK": "Facebook e Messenger são uma conexão só",
+      "TITLE_INSTAGRAM": "O Instagram inteiro em uma conexão só",
+      "DESCRIPTION": "Você conecta uma vez, aqui, e a mesma conexão serve para tudo isto:",
+      "MESSAGES_FACEBOOK": "Mensagens do Messenger",
+      "MESSAGES_INSTAGRAM": "Mensagens do direct",
+      "COMMENTS": "Comentários",
+      "POSTS": "Publicações e stories",
+      "IN_CONVERSATIONS": "Em Conversas",
+      "IN_SOCIAL": "Em Redes sociais",
+      "ALLOWED": "Liberado",
+      "NOT_ALLOWED": "Falta permissão",
+      "UNKNOWN": "Não deu para conferir",
+      "CHECKING": "Conferindo…",
+      "RECONNECT_HINT": "Para liberar o que falta, reconecte e aceite as permissões que a Meta mostrar. As conversas continuam funcionando."
     }
   }
 }

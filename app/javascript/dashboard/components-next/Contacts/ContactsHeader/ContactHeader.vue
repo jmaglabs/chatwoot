@@ -37,15 +37,18 @@ const emit = defineEmits([
 <template>
   <header class="px-4 sm:px-6">
     <div
-      class="flex flex-col sm:flex-row sm:items-center justify-between w-full py-4 gap-3 sm:gap-2"
+      class="relative flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between w-full py-4 gap-3 sm:gap-x-4 sm:gap-y-2"
     >
-      <span class="min-w-0 text-xl font-medium break-words text-n-slate-12">
+      <span
+        class="min-w-0 text-xl font-medium break-words sm:me-auto text-n-slate-12"
+      >
         {{ headerTitle }}
       </span>
-      <div
-        class="flex items-center flex-col sm:flex-row flex-shrink-0 gap-3 sm:gap-4"
-      >
-        <div class="flex items-center gap-2 w-full">
+      <!-- From `sm` on, the search and the buttons wrap with the title. -->
+      <div class="flex items-center flex-col sm:contents gap-3">
+        <div
+          class="flex items-center gap-2 w-full sm:w-auto sm:grow sm:basis-40 sm:max-w-56"
+        >
           <Input
             :model-value="searchValue"
             type="search"
@@ -59,16 +62,17 @@ const emit = defineEmits([
             <template #prefix>
               <Icon
                 icon="i-lucide-search"
-                class="absolute -translate-y-1/2 text-n-slate-11 size-4 top-1/2 ltr:left-2 rtl:right-2"
+                class="absolute -translate-y-1/2 pointer-events-none text-n-slate-11 size-4 top-1/2 ltr:left-2 rtl:right-2"
               />
             </template>
           </Input>
         </div>
         <div
-          class="flex flex-wrap items-center justify-between sm:justify-start flex-shrink-0 w-full sm:w-auto gap-x-4 gap-y-3"
+          class="relative sm:static flex flex-wrap items-center justify-between sm:justify-start flex-shrink-0 w-full sm:w-auto max-w-full gap-x-4 gap-y-3"
         >
           <div class="flex flex-wrap items-center gap-2">
-            <div v-if="!isLabelView" class="relative">
+            <!-- Not the anchor of the panel: from `sm` on, that is the whole header. -->
+            <div v-if="!isLabelView">
               <Button
                 id="toggleContactsFilterButton"
                 :icon="

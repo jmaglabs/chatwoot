@@ -646,8 +646,8 @@
             "DESCRIPTION": "Create a live-chat widget"
           },
           "FACEBOOK": {
-            "TITLE": "Facebook",
-            "DESCRIPTION": "Connect your Facebook page"
+            "TITLE": "Facebook and Messenger",
+            "DESCRIPTION": "Messages, comments and posts of your Page, in a single connection"
           },
           "WHATSAPP": {
             "TITLE": "WhatsApp",
@@ -2027,7 +2027,7 @@
       }
     },
     "CHANNELS": {
-      "MESSENGER": "Messenger",
+      "MESSENGER": "Facebook and Messenger",
       "WEB_WIDGET": "Website",
       "TWITTER_PROFILE": "Twitter",
       "TWILIO_SMS": "Twilio SMS",
@@ -2260,6 +2260,24 @@
         "secret_mismatch": "Signature does not match: wrong app secret",
         "signature_missing": "Arrived without the Meta signature"
       }
+    },
+    "SOCIAL_CONNECTION": {
+      "LIST_FACEBOOK": "Messages, comments and posts",
+      "LIST_INSTAGRAM": "Direct messages, comments and posts",
+      "TITLE_FACEBOOK": "Facebook and Messenger are a single connection",
+      "TITLE_INSTAGRAM": "All of Instagram in a single connection",
+      "DESCRIPTION": "You connect once, here, and the same connection serves all of this:",
+      "MESSAGES_FACEBOOK": "Messenger messages",
+      "MESSAGES_INSTAGRAM": "Direct messages",
+      "COMMENTS": "Comments",
+      "POSTS": "Posts and stories",
+      "IN_CONVERSATIONS": "In Conversations",
+      "IN_SOCIAL": "In Social media",
+      "ALLOWED": "Allowed",
+      "NOT_ALLOWED": "Permission missing",
+      "UNKNOWN": "Could not be checked",
+      "CHECKING": "Checking…",
+      "RECONNECT_HINT": "To allow what is missing, reconnect and accept the permissions that Meta shows. The conversations keep working."
     }
   }
 }
