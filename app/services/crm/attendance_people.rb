@@ -12,9 +12,9 @@ module Crm::AttendancePeople
   # "Com a equipe" by person, for the summary on top and the filters: who has
   # how many (with the team and inbox filters, not the person one), and the
   # teams and inboxes of those conversations.
-  def team_summary(filters = {}, late: nil)
-    all = late_only(with_team, late)
-    { agents: people_with_counts(late_only(with_team(filters.except(:assignee_id)), late)),
+  def team_summary(filters = {}, query: nil, late: nil)
+    all = searched(late_only(with_team, late), query)
+    { agents: people_with_counts(searched(late_only(with_team(filters.except(:assignee_id)), late), query)),
       teams: named(@account.teams.where(id: all.where.not(team_id: nil).select(:team_id))),
       inboxes: named(@account.inboxes.where(id: all.select(:inbox_id))) }
   end

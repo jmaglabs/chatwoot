@@ -445,7 +445,7 @@ const guide = () => {
           <span class="min-w-0 break-words">{{ helpLabel }}</span>
         </span>
         <span
-          v-else-if="handoff"
+          v-else-if="handoff && (!isManual || person)"
           data-testid="attendance-type-handoff"
           class="px-1.5 py-0.5 text-xs rounded-md bg-n-slate-3 text-n-slate-11"
         >

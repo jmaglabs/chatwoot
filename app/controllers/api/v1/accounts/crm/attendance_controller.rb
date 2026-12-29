@@ -34,7 +34,7 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
     @late = late_filter
     @counts = attendance.counts(query: @query, late: @late)
     @type_counts = attendance.guidance_type_counts(query: @query, late: @late) if @tab == 'guidance'
-    @team_summary = attendance.team_summary(team_filters, late: @late) if @tab == 'team'
+    @team_summary = attendance.team_summary(team_filters, query: @query, late: @late) if @tab == 'team'
     @page = [params[:page].to_i, 1].max
     @conversations = page_of(listed)
     load_card_details

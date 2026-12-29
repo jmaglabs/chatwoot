@@ -13,7 +13,10 @@
 #
 # Whoever leaves the conversation leaves its AI alerts too (pass_alerts, also
 # called by Conversation whenever the assignee changes): it goes from their
-# Minhas to who has it now, or back to the Fila until someone takes it.
+# Minhas to who has it now, or back to the Fila until someone takes it. The same
+# when a person leaves the account (left_account, called by Agents::DestroyJob).
+# A case that still waits for the team and is left with nobody is asked again
+# ("Aguardando orientação").
 class Crm::AttendanceHandover
   MAX_NOTE = 1_000
 
@@ -26,16 +29,32 @@ class Crm::AttendanceHandover
     end
   end
 
-  # The alerts stay attended (the AI stays quiet); only who answers for them
-  # changes. updated_at stays: it says since when the pause waits for a person
-  # (Crm::AiAgents::AnsweredPauses).
+  # The handoffs stay attended (the AI stays quiet); only who answers for them changes.
   # rubocop:disable Rails/SkipsModelValidations
   def self.pass_alerts(conversation, from:, to: nil)
-    SupportCase.acknowledged.where(conversation_id: conversation.id, acknowledged_by_id: from).update_all(acknowledged_by_id: to)
-    return if to
+    cases = SupportCase.acknowledged.where(conversation_id: conversation.id, acknowledged_by_id: from)
+    return cases.update_all(acknowledged_by_id: to) if to
 
-    CrmAiHandoff.paused.where(conversation_id: conversation.id, status: 'acknowledged').update_all(acknowledged_by_id: nil)
+    leave_cases(cases)
+    CrmAiHandoff.attended.where(conversation_id: conversation.id).update_all(acknowledged_by_id: nil)
   end
+
+  # Before the conversations of the person are unassigned.
+  def self.left_account(account, user)
+    conversations = account.conversations
+    leave_cases(SupportCase.acknowledged.where(acknowledged_by_id: user.id, conversation_id: conversations.select(:id)))
+    handoffs = CrmAiHandoff.attended.where(account_id: account.id)
+    handoffs.where(acknowledged_by_id: user.id)
+            .or(handoffs.where(conversation_id: conversations.where(assignee_id: user.id).select(:id)))
+            .update_all(acknowledged_by_id: nil)
+  end
+
+  # One waiting for its message or for the customer asks nothing of the team now.
+  def self.leave_cases(cases)
+    cases.where(waiting_on: nil).update_all(acknowledged_by_id: nil, acknowledged_at: nil)
+    cases.where.not(waiting_on: nil).update_all(acknowledged_by_id: nil)
+  end
+  private_class_method :leave_cases
   # rubocop:enable Rails/SkipsModelValidations
 
   def initialize(conversation:, user:)
@@ -68,7 +87,6 @@ class Crm::AttendanceHandover
       give_back_to_team(assignee)
       CrmAiHandoff.attend!(@conversation, @user)
       self.class.pass_alerts(@conversation, from: @user.id, to: @conversation.assignee_id)
-      wait_for_team
       add_note(note.to_s.strip)
     end
   end
@@ -89,14 +107,6 @@ class Crm::AttendanceHandover
 
   def assignable?(user)
     @conversation.inbox.assignable_agents.include?(user)
-  end
-
-  # Someone of the team still has to pick it up: what was said before the
-  # transfer does not take it out of the queue (Crm::AiAgents::AnsweredPauses).
-  def wait_for_team
-    return if @conversation.assignee_id.present?
-
-    CrmAiHandoff.paused.where(conversation_id: @conversation.id).find_each(&:touch)
   end
 
   def add_note(note)

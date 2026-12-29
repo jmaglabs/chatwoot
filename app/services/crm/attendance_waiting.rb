@@ -45,7 +45,6 @@ module Crm::AttendanceWaiting
   end
 
   def queue(unassigned)
-    unassigned = unassigned.where.not(id: answered_pause_ids)
     return queue_by_pending_rule(unassigned) if pending_rule?
 
     waiting = unassigned.where(status: :open).where.not(inbox_id: ai_inbox_ids)

@@ -617,22 +617,59 @@ RSpec.describe 'CRM attendance API', type: :request do
         expect(ids('mine', user: colleague)).not_to include(answered.display_id)
       end
 
-      it 'comes back when the customer writes again and nobody has it, until someone answers' do
-        # Answered, and nobody of the team has it any more (or it was from the phone).
+      it 'is in the queue while nobody has it, and goes to who answers it' do
+        # Answered from the phone, without saying who did.
         answered = answered_by_member
         CrmAiHandoff.find_by!(conversation: answered).update!(acknowledged_by: nil)
-        expect(ids).not_to include(answered.display_id)
-
-        travel(1.minute)
-        says(answered, :incoming)
         expect(ids).to include(answered.display_id)
 
         says(answered, :outgoing, sender: colleague, private: true)
-        says(answered, :outgoing, sender: colleague, status: :failed)
         expect(ids).to include(answered.display_id)
 
         says(answered, :outgoing, sender: colleague)
         expect(ids).not_to include(answered.display_id)
+        expect(ids('mine', user: colleague)).to include(answered.display_id)
+      end
+
+      it 'goes back to the queue when the assignee is removed, also with somebody else answering', :aggregate_failures do
+        taken = handed_off
+        create(:inbox_member, inbox: ai_inbox, user: colleague) unless ai_inbox.members.include?(colleague)
+        post "#{path}/#{taken.display_id}/take", headers: member.create_new_auth_token
+        taken.reload.conversation_co_assignees.create!(user: colleague)
+        says(taken, :outgoing, sender: member)
+        says(taken, :outgoing, sender: colleague)
+        taken.reload.update!(assignee: nil)
+
+        [member, colleague, admin].each { |user| expect(ids(user: user)).to include(taken.display_id) }
+        [member, colleague].each { |user| expect(ids('mine', user: user) + ids('shared', user: user)).not_to include(taken.display_id) }
+      end
+
+      it 'goes back to the queue when who has it leaves the account', :aggregate_failures do
+        assigned = handed_off
+        post "#{path}/#{assigned.display_id}/take", headers: member.create_new_auth_token
+        says(assigned, :outgoing, sender: member)
+        answered = answered_by_member
+        AccountUser.find_by!(account: account, user: member).destroy!
+        Agents::DestroyJob.perform_now(account, member)
+
+        expect(ids(user: admin)).to include(assigned.display_id, answered.display_id)
+        expect(ids('team', user: admin)).not_to include(assigned.display_id, answered.display_id)
+      end
+
+      it 'asks again for a case whose person leaves the account while the AI answers', :aggregate_failures do
+        with_case = conversation_in(ai_inbox)
+        item = SupportCase.create!(conversation: with_case, title: 'Prazo', details: 'Confirmar o prazo').tap { |record| record.acknowledge!(member) }
+        waiting_customer = SupportCase.create!(conversation: with_case, title: 'Foto', details: 'Pedir a foto', waiting_on: 'customer')
+        waiting_customer.update!(acknowledged_by: member, acknowledged_at: Time.current)
+        expect(ids('guidance', user: admin)).not_to include(with_case.display_id)
+
+        AccountUser.find_by!(account: account, user: member).destroy!
+        Agents::DestroyJob.perform_now(account, member)
+
+        expect(ids('guidance', user: admin)).to include(with_case.display_id)
+        expect(ids('automatic', user: admin)).not_to include(with_case.display_id)
+        expect(item.reload).to have_attributes(status: 'open', acknowledged_by: nil)
+        expect(waiting_customer.reload).to have_attributes(status: 'acknowledged', acknowledged_by: nil)
       end
 
       it 'keeps an open handoff in Aguardando orientação, whatever was said last' do
@@ -675,15 +712,15 @@ RSpec.describe 'CRM attendance API', type: :request do
         [member, colleague].each { |user| expect(ids('shared', user: user)).to eq([answered.display_id]) }
       end
 
-      it 'goes back to the queue, with its case, when who has it leaves it' do
+      it 'waits for guidance again with its case when who has it leaves it', :aggregate_failures do
         answered = answered_by_member
         answered.update!(assignee: member)
         item = SupportCase.create!(conversation: answered, title: 'Prazo', details: 'Confirmar o prazo').tap { |record| record.acknowledge!(member) }
         answered.update!(assignee: nil)
 
-        expect(item.reload).to have_attributes(status: 'acknowledged', acknowledged_by: nil)
-        expect(ids).to include(answered.display_id)
-        expect(ids('mine')).not_to include(answered.display_id)
+        expect(item.reload).to have_attributes(status: 'open', acknowledged_by: nil)
+        expect(ids('guidance')).to include(answered.display_id)
+        expect(ids + ids('mine')).not_to include(answered.display_id)
       end
 
       it 'stays in the queue of the team it was transferred to, until someone of it answers' do
@@ -695,9 +732,9 @@ RSpec.describe 'CRM attendance API', type: :request do
         expect(ids(user: colleague)).to include(answered.display_id)
         expect(ids('mine')).not_to include(answered.display_id)
 
-        travel(1.minute)
-        says(answered, :outgoing, sender: colleague)
+        says(answered.reload, :outgoing, sender: colleague)
         expect(ids(user: colleague)).not_to include(answered.display_id)
+        expect(ids('mine', user: colleague)).to include(answered.display_id)
       end
 
       it 'applies when the AI cannot answer now or left the inbox too' do
@@ -716,20 +753,6 @@ RSpec.describe 'CRM attendance API', type: :request do
 
         expect(ids).not_to include(answered.display_id)
         expect(ids('mine')).not_to include(answered.display_id)
-      end
-
-      it 'reads the messages of the whole list in one query' do
-        answered_by_member
-        queries = lambda do
-          sql = []
-          counter = ->(*, payload) { sql << payload[:sql] if payload[:sql].include?('person_answered') }
-          ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { ids }
-          sql.size
-        end
-        expect(queries.call).to eq(1)
-
-        3.times { conversation_in(ai_inbox).tap { |item| says(item, :outgoing, sender: member) } }
-        expect(queries.call).to eq(1)
       end
     end
 
@@ -769,6 +792,8 @@ RSpec.describe 'CRM attendance API', type: :request do
         body = search('fatura')
         expect(body['payload']).to be_empty
         expect(body['meta']['counts']).to eq(tabs)
+
+        expect(search('nada disso', tab: 'team')['meta']['team']).to eq('agents' => [], 'teams' => [], 'inboxes' => [])
 
         body = search('obrigado', tab: 'mine')
         expect(body['payload'].pluck('id')).to eq([mine.display_id])

@@ -681,6 +681,26 @@ describe('Atendimento with the AI alerts merged in', () => {
     expect(card.text()).not.toContain('UNASSIGNED');
   });
 
+  it('does not say the team has a conversation whose person left it', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        alertCard({
+          cases: [],
+          ai_paused_reason: 'manual',
+          handoff: handoff({
+            reason: 'manual',
+            status: 'acknowledged',
+            acknowledged_by_name: null,
+          }),
+        }),
+      ])
+    );
+    const card = (await mountPage()).get('[data-testid="attendance-row"]');
+    expect(card.find('[data-testid="attendance-type-handoff"]').exists()).toBe(
+      false
+    );
+  });
+
   it('says the AI passed it on only when it did', async () => {
     CrmAttendanceAPI.list.mockResolvedValue(
       listResponse([

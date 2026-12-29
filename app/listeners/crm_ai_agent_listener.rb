@@ -68,6 +68,7 @@ class CrmAiAgentListener < BaseListener
   def human_takeover(message)
     # Even when the agent left the inbox later, the alert was attended.
     CrmAiHandoff.alerts.where(conversation_id: message.conversation_id).find_each { |handoff| handoff.acknowledge!(message.sender) }
+    CrmAiHandoff.claim!(message.conversation, message.sender) unless MacroRun.sent?(message)
     agent = CrmAiAgent.for_conversation(message.conversation)
     return if agent.nil? || (MacroRun.sent?(message) && ai_in_charge?(message.conversation))
 

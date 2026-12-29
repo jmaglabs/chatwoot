@@ -7,8 +7,9 @@
 #               budget), the contact has the AI blocked, or it was passed to the
 #               team and nobody took it. With "Conversa nova nasce pendente",
 #               also every pending one that neither the AI nor a bot answers,
-#               until a person takes it. One already answered is not here: it
-#               comes back when the customer writes (Crm::AiAgents::AnsweredPauses).
+#               until a person takes it. One whose person left it, or that was
+#               answered from the phone, is here too: no active conversation is
+#               out of every tab.
 #   guidance  - "Aguardando orientação": the AI asked for a person and nobody
 #               attended it yet: an open handoff, or a case still new (or that
 #               asks for attention again). type narrows it to handoff or case.
@@ -81,7 +82,7 @@ class Crm::Attendance
             else
               late_only(of_tab(tab, type, filters), late)
             end
-    Crm::AttendanceSearch.new(@account, query).apply(scope)
+    searched(scope, query)
   end
 
   # The AI alerts still on each conversation, for its card: the last handoff
@@ -119,6 +120,10 @@ class Crm::Attendance
   # The customer has been waiting for an answer for more than these hours.
   def late_only(scope, hours)
     hours ? scope.where(status: ACTIVE_STATUSES, waiting_since: ..hours.hours.ago) : scope
+  end
+
+  def searched(scope, query)
+    Crm::AttendanceSearch.new(@account, query).apply(scope)
   end
 
   def alert_scope
@@ -199,9 +204,5 @@ class Crm::Attendance
   # conversations wait for a person. Not a handoff: nothing counts as passed on by the AI.
   def ai_blocked_contact_ids
     CrmContactAiBlock.where(account_id: @account.id).select(:contact_id)
-  end
-
-  def answered_pause_ids
-    @answered_pause_ids ||= Crm::AiAgents::AnsweredPauses.conversation_ids(@account)
   end
 end
