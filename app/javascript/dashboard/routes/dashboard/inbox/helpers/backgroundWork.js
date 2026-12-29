@@ -24,6 +24,15 @@ export const workName = (t, item) => {
     : kindName(t, item.kind);
 };
 
+// The Google reviews: the other texts of the AI speak of conversations.
+const REVIEW_REPLIES = 'google_review_replies';
+const REVIEW_TEXTS = {
+  running: (t, values) => t('INBOX.WORK.REVIEWS.RUNNING', values),
+  done: (t, values) => t('INBOX.WORK.REVIEWS.DONE', values),
+  stopped: (t, values) => t('INBOX.WORK.REVIEWS.STOPPED', values),
+  cancelled: (t, values) => t('INBOX.WORK.REVIEWS.CANCELLED', values),
+};
+
 const RUNNING_TEXTS = {
   ai: {
     ofTotal: (t, { done, total }) =>
@@ -44,6 +53,7 @@ const RUNNING_TEXTS = {
 export const workText = (t, item, number = String) => {
   const count = item.done || 0;
   const values = { done: number(count), total: number(item.total || 0) };
+  if (item.kind === REVIEW_REPLIES) return REVIEW_TEXTS[item.state](t, values);
   if (isRunning(item)) {
     const texts = RUNNING_TEXTS[item.type];
     if (item.total) return texts.ofTotal(t, values);
@@ -97,6 +107,12 @@ export const workLink = (t, item, route) => {
     return {
       to: route('crm_attendance', {}, { tab: 'pending' }),
       label: t('INBOX.WORK.LINKS.PENDING'),
+    };
+  }
+  if (item.kind === REVIEW_REPLIES) {
+    return {
+      to: route('google_business_reviews', {}, { status: 'suggested' }),
+      label: t('INBOX.WORK.LINKS.REVIEWS'),
     };
   }
   const rates =

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_09_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_10_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2903,6 +2903,9 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_09_100000) do
     t.string "reviews_error", limit: 255
     t.decimal "average_rating", precision: 3, scale: 2
     t.integer "total_review_count"
+    t.string "ai_mode", limit: 20, default: "off", null: false
+    t.text "ai_instructions"
+    t.datetime "ai_since"
     t.index ["account_id"], name: "index_google_business_profiles_on_account_id"
     t.index ["google_business_connection_id"], name: "index_google_business_profiles_on_connection_id"
     t.index ["location_name"], name: "index_google_business_profiles_on_location_name", unique: true
@@ -2917,6 +2920,19 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_09_100000) do
     t.datetime "created_at", null: false
     t.index ["account_id", "created_at"], name: "idx_on_account_id_created_at_c3c304c688"
     t.index ["user_id"], name: "index_google_business_review_events_on_user_id"
+  end
+
+  create_table "google_business_review_suggestions", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "google_business_review_id", null: false
+    t.string "status", limit: 20, null: false
+    t.string "category", limit: 20
+    t.text "text"
+    t.string "error_code", limit: 60
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "status"], name: "idx_on_account_id_status_1dd490bb84"
+    t.index ["google_business_review_id"], name: "index_google_business_review_suggestions_on_review_id", unique: true
   end
 
   create_table "google_business_reviews", force: :cascade do |t|
@@ -2936,6 +2952,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_09_100000) do
     t.datetime "synced_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "replied_by_ai", default: false, null: false
     t.index ["account_id", "review_updated_at"], name: "idx_on_account_id_review_updated_at_c50dbdcea5"
     t.index ["google_business_profile_id", "external_id"], name: "index_google_business_reviews_on_profile_and_external_id", unique: true
     t.index ["replied_by_id"], name: "index_google_business_reviews_on_replied_by_id"
@@ -4373,6 +4390,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_09_100000) do
   add_foreign_key "google_business_profiles", "google_business_connections", on_delete: :cascade
   add_foreign_key "google_business_review_events", "accounts", on_delete: :cascade
   add_foreign_key "google_business_review_events", "users", on_delete: :nullify
+  add_foreign_key "google_business_review_suggestions", "accounts", on_delete: :cascade
+  add_foreign_key "google_business_review_suggestions", "google_business_reviews", on_delete: :cascade
   add_foreign_key "google_business_reviews", "accounts", on_delete: :cascade
   add_foreign_key "google_business_reviews", "google_business_profiles", on_delete: :cascade
   add_foreign_key "google_business_reviews", "users", column: "replied_by_id", on_delete: :nullify

@@ -10,6 +10,8 @@ import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 const props = defineProps({
   review: { type: Object, required: true },
   isEdit: { type: Boolean, default: false },
+  // Starts from what the AI wrote; sending it approves the suggestion.
+  isSuggestion: { type: Boolean, default: false },
 });
 // changed: the review as it is now on Google, or null when it left.
 const emit = defineEmits(['sent', 'changed', 'cancel']);
@@ -20,7 +22,11 @@ const WARN_BELOW = 500;
 
 const { t } = useI18n();
 
-const text = ref(props.isEdit ? props.review.reply.text : '');
+const startingText = () => {
+  if (props.isEdit) return props.review.reply.text;
+  return props.isSuggestion ? props.review.suggestion.text : '';
+};
+const text = ref(startingText());
 // What the person was reading when they started to write.
 const version = ref(props.review.version);
 const isSending = ref(false);
@@ -33,15 +39,22 @@ const canSend = computed(
   () => Boolean(text.value.trim()) && bytesLeft.value >= 0 && !isSending.value
 );
 
+const publish = answer => {
+  const { id, suggestion } = props.review;
+  if (props.isEdit) return GoogleBusinessReviewsAPI.editReply(id, answer);
+  // Somebody may have refused the suggestion while this was being written.
+  return props.isSuggestion && suggestion
+    ? GoogleBusinessReviewsAPI.approveSuggestion(id, answer)
+    : GoogleBusinessReviewsAPI.reply(id, answer);
+};
+
 const send = async () => {
   if (!canSend.value) return;
   isSending.value = true;
   error.value = '';
   const answer = { text: text.value.trim(), version: version.value };
   try {
-    const { data } = props.isEdit
-      ? await GoogleBusinessReviewsAPI.editReply(props.review.id, answer)
-      : await GoogleBusinessReviewsAPI.reply(props.review.id, answer);
+    const { data } = await publish(answer);
     useAlert(t('GOOGLE_BUSINESS.REVIEWS.REPLY.SENT'));
     emit('sent', data);
   } catch (failure) {
@@ -77,7 +90,7 @@ const send = async () => {
       v-if="bytesLeft < WARN_BELOW"
       role="status"
       class="mb-0 text-xs break-words"
-      :class="bytesLeft < 0 ? 'text-n-ruby-11' : 'text-n-amber-11'"
+      :class="bytesLeft < 0 ? 'text-n-ruby-12' : 'text-n-amber-11'"
       data-testid="google-review-limit"
     >
       {{
@@ -89,7 +102,7 @@ const send = async () => {
     <p
       v-if="error"
       role="alert"
-      class="mb-0 text-sm break-words text-n-ruby-11"
+      class="mb-0 text-sm break-words text-n-ruby-12"
       data-testid="google-review-form-error"
     >
       {{ error }}

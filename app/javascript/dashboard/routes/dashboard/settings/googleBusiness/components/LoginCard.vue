@@ -76,7 +76,7 @@ const disconnect = async () => {
     <p
       v-if="settings.connected"
       class="mb-0 break-words text-body-main"
-      :class="isRefused ? 'text-n-ruby-11' : 'text-n-slate-12'"
+      :class="isRefused ? 'text-n-ruby-12' : 'text-n-slate-12'"
       data-testid="google-business-status"
     >
       {{ statusText }}
@@ -112,7 +112,7 @@ const disconnect = async () => {
     <p
       v-if="error"
       role="alert"
-      class="mb-0 break-words text-body-main text-n-ruby-11"
+      class="px-4 py-3 mb-0 break-words rounded-xl bg-n-ruby-3 text-n-ruby-12 text-body-main"
       data-testid="google-business-login-error"
     >
       {{ error }}

@@ -27,3 +27,9 @@ en:
       reply_too_long: 'The reply is over the limit of Google. Shorten the text; accented letters and emojis take more space.'
       reply_busy: 'Somebody is replying to this review right now. Wait a moment and refresh the list.'
       reply_unconfirmed: 'Google did not confirm that it got it. Refresh the list in a minute and check before trying again.'
+      suggestion_decided: 'Someone else already decided on this suggestion. Check how the review is now.'
+      ai_unreadable: 'The AI did not answer in the expected format. Write the reply.'
+      ai_without_answer: 'The AI cannot answer with what the company told it. Write the reply.'
+    backlog:
+      busy: 'The AI is already preparing replies. Wait for it to finish or stop it.'
+      nothing: 'No old review without a reply to prepare.'

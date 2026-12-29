@@ -115,7 +115,10 @@
       "COMMENT_AUTOMATION": "Replied to a comment | Replied to {n} comments",
       "GOOGLE_REVIEW_REPLIED": "Replied to a Google review",
       "GOOGLE_REVIEW_EDITED": "Edited the reply to a Google review",
-      "GOOGLE_REVIEW_DELETED": "Deleted the reply to a Google review"
+      "GOOGLE_REVIEW_DELETED": "Deleted the reply to a Google review",
+      "GOOGLE_REVIEW_APPROVED": "Approved the answer of the AI to a Google review",
+      "GOOGLE_REVIEW_REFUSED": "Refused the answer of the AI to a Google review",
+      "GOOGLE_REVIEW_AI_REPLIED": "Answered a Google review"
     },
     "RATED": {
       "CONVERSATIONS": "no conversations | 1 conversation | {n} conversations",

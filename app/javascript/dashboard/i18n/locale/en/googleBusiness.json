@@ -67,9 +67,12 @@
       "SCORE": "Rated {average} on Google, with {count} review | Rated {average} on Google, with {count} reviews",
       "EMPTY": "No reviews on Google so far.",
       "EMPTY_FILTER": "No reviews with these filters.",
+      "EMPTY_QUEUE": "No answer of the AI is waiting for approval.",
       "FIRST_READING": "Looking for the reviews on Google. They show up here by themselves in a few minutes.",
       "NEGATIVE_NOTICE": "{count} negative review without a reply. | {count} negative reviews without a reply.",
       "NEGATIVE_ACTION": "See negative reviews",
+      "SUGGESTED_NOTICE": "{count} answer of the AI is waiting for somebody. | {count} answers of the AI are waiting for somebody.",
+      "SUGGESTED_ACTION": "See answers",
       "TOAST": "New {rating}-star review of {profile}. | New {rating}-star review of {profile}.",
       "TOAST_MANY": "{count} new negative reviews on Google.",
       "TOAST_ACTION": "See",
@@ -88,6 +91,7 @@
         "RATING": "{count} star | {count} stars",
         "STATUS": "Status",
         "ALL_STATUSES": "All statuses",
+        "SUGGESTED": "Waiting for approval",
         "AWAITING": "No reply",
         "REPLIED": "Replied",
         "REJECTED": "Reply rejected",
@@ -116,6 +120,7 @@
         "UNKNOWN_ERROR": "Could not confirm with Google. Update the list and check before you try again.",
         "TITLE": "Reply from the business",
         "BY": "Reply from the business, by {name}",
+        "BY_AI": "Answer of the business, by the AI",
         "PENDING": "Under review by Google",
         "REJECTED": "Rejected by Google",
         "REJECTED_REASON": "Nobody sees this reply on Google. Reason from Google: {reason}",
@@ -126,6 +131,102 @@
         "DESCRIPTION": "The reply leaves Google and the review has no reply again. The review of the customer stays there.",
         "CONFIRM": "Delete",
         "SUCCESS": "Reply deleted from Google."
+      },
+      "SUGGESTION": {
+        "TITLE": "Suggested by the AI",
+        "FAILED": "The AI did not write an answer",
+        "UNCONFIRMED": "To check on Google",
+        "UNCONFIRMED_HINT": "Google did not say whether it took this answer. Look at the review on Google: publish again only if the answer is not there.",
+        "NOT_SENT": "It did not go out. {reason}",
+        "CATEGORY": {
+          "POSITIVE": "Praise",
+          "CRITICISM": "Criticism",
+          "INTOLERANCE": "Intolerance",
+          "QUESTION": "Question"
+        },
+        "SELECT": "Select the answer to {name}",
+        "APPROVE": "Approve and publish",
+        "PUBLISH_AGAIN": "Publish again",
+        "EDIT": "Edit",
+        "REFUSE": "Refuse",
+        "DISMISS": "Dismiss",
+        "REFUSED": "Done. Nothing was sent to Google."
+      },
+      "GROUP": {
+        "CHOOSE_ALL": "Select all on the screen",
+        "CHOSEN": "{count} selected | {count} selected",
+        "APPROVE": "Approve selected",
+        "REFUSE": "Refuse selected",
+        "CONFIRM_TITLE": "Publish {count} answer on Google? | Publish {count} answers on Google?",
+        "CONFIRM_DESCRIPTION": "They become public, in the name of the business, exactly as they are on the screen. Keep this page open until it ends.",
+        "CONFIRM": "Publish",
+        "STOP": "Stop",
+        "PUBLISHING": "Publishing {current} of {total}…",
+        "REFUSING": "Refusing {current} of {total}…",
+        "PUBLISHED": "Published: {count} of {total}.",
+        "REFUSED": "Refused: {count} of {total}.",
+        "FAILURE": "Did not work ({count}): {message}",
+        "LEFT": "{count} was not tried and is still waiting. | {count} were not tried and are still waiting.",
+        "DISMISS": "Close the result"
+      },
+      "OLD": {
+        "ACTION": "Prepare old ones with AI",
+        "TITLE": "Prepare answers to the old reviews",
+        "DESCRIPTION": "The AI writes and each answer waits for approval. Nothing is published alone.",
+        "COUNTING": "Counting the reviews…",
+        "PROFILE": "Only of {name}, as in the filter.",
+        "COUNT": "{count} old review without an answer | {count} old reviews without an answer",
+        "NONE": "No old review without an answer.",
+        "COST": "Estimated cost: {cost}. It stops if it reaches {cap}.",
+        "OVER_BUDGET": "It is more than what is left of the monthly limit of the AI ({amount}). It stops when the limit ends.",
+        "ALREADY": "The AI is already preparing answers. Wait for it to end, or stop it.",
+        "CONFIRM": "Prepare",
+        "RUNNING": "The AI is preparing the answers: {processed} of {total}",
+        "DONE": "No answer prepared, of {total} reviews. | {count} answer prepared, of {total}. It waits for approval. | {count} answers prepared, of {total}. They wait for approval.",
+        "SPENT": "Cost: {cost}",
+        "STOP": "Stop",
+        "DISMISS": "Close the result"
+      }
+    },
+    "AI": {
+      "TITLE": "Answers with AI",
+      "DESCRIPTION": "The AI of the account reads each new review, says what it is and writes the answer. Reviews of up to 3 stars, criticism, religious intolerance and questions always wait for a person.",
+      "MODES": {
+        "LABEL": "What the AI does with the reviews of {name}",
+        "OFF": {
+          "LABEL": "Off",
+          "DESCRIPTION": "The AI does nothing with the new reviews."
+        },
+        "SUGGEST": {
+          "LABEL": "Prepare for approval",
+          "DESCRIPTION": "The AI writes and somebody of the team approves, edits or refuses. Nothing goes out alone."
+        },
+        "AUTO": {
+          "LABEL": "Answer the good ones alone",
+          "DESCRIPTION": "The AI publishes the answer only for 4 or 5 stars with nothing but praise. Everything else waits for approval."
+        }
+      },
+      "WARNING": "Before you turn it on, turn off the n8n flow of this profile, or any other system that already answers its reviews. With both on, the customer may get two answers.",
+      "INSTRUCTIONS": {
+        "LABEL": "Instructions for the AI",
+        "PLACEHOLDER": "For example: thank by the first name, be short and invite the person to come back.",
+        "HINT": "They count for this profile only. The AI also uses the knowledge of the account."
+      },
+      "SAVE": "Save",
+      "SAVED": "AI settings saved.",
+      "CONFIRM": {
+        "TITLE": "Let the AI answer alone?",
+        "DESCRIPTION": "The AI will publish answers on Google for the good reviews of {name}, without a person reading them first. Confirm only if the n8n flow of this profile is already off.",
+        "ACTION": "Turn it on"
+      },
+      "PROBLEM": {
+        "TEXT": "The AI is not writing answers. Reason: {reason}. {fix}",
+        "KEY": "Add a valid key in Settings > Integrations.",
+        "CREDIT": "Add credit on the site of the AI provider.",
+        "BUDGET": "Raise the monthly limit in the settings of the AI, or wait for next month.",
+        "OFF": "Turn the AI on in the settings of the AI.",
+        "OTHER": "Check the settings of the AI.",
+        "ASK_ADMIN": "Tell an administrator. Meanwhile you can write the answers yourself."
       }
     }
   }

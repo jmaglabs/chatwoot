@@ -18,14 +18,19 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import ListingState from 'dashboard/components-next/listing/ListingState.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import CrmEmptyState from '../crm/components/CrmEmptyState.vue';
+import OldReviews from './components/OldReviews.vue';
 import ReviewCard from './components/ReviewCard.vue';
+import SuggestionGroup from './components/SuggestionGroup.vue';
+import { aiProblemText } from './aiProblem';
 import { GOOGLE_REVIEWS_ROUTE } from './googleBusiness.routes';
 import { useGoogleReviews } from './useGoogleReviews';
+import { useSuggestionQueue } from './useSuggestionQueue';
 
 const REFRESH_DELAY = 1000;
 const NEGATIVE = 'negative';
 const RATINGS = ['5', '4', '3', '2', '1'];
-const STATUSES = ['awaiting', 'replied', 'rejected'];
+const SUGGESTED = 'suggested';
+const STATUSES = [SUGGESTED, 'awaiting', 'replied', 'rejected'];
 
 const { t, locale } = useI18n();
 const route = useRoute();
@@ -64,9 +69,13 @@ const isShowingNegative = computed(
     rating.value === NEGATIVE && status.value === 'awaiting' && !profileId.value
 );
 
+const isQueue = computed(() => status.value === SUGGESTED);
+const showSuggested = () => router.replace({ query: { status: SUGGESTED } });
+
 const {
   reviews,
   profiles,
+  ai,
   nextPage,
   isLoading,
   isReading,
@@ -79,6 +88,23 @@ const {
   setWriting,
 } = useGoogleReviews(filters);
 
+// The ids with an open form.
+const writingIds = ref([]);
+const onWriting = (id, isWriting) => {
+  setWriting(id, isWriting);
+  writingIds.value = isWriting
+    ? [...writingIds.value, id]
+    : writingIds.value.filter(item => item !== id);
+};
+const queue = useSuggestionQueue({
+  reviews,
+  writing: writingIds,
+  replace,
+  drop,
+});
+const { chosen, progress } = queue;
+const isChosen = id => chosen.value.some(review => review.id === id);
+
 watch(
   () => [
     route.name,
@@ -87,7 +113,13 @@ watch(
     rating.value,
     status.value,
   ],
-  ([name]) => name === GOOGLE_REVIEWS_ROUTE && load(),
+  ([name]) => {
+    // Several answers do not go on going out of a list nobody is looking at.
+    queue.reset();
+    if (name !== GOOGLE_REVIEWS_ROUTE) return;
+    writingIds.value = [];
+    load();
+  },
   { immediate: true }
 );
 const refreshSoon = useDebounceFn(
@@ -117,6 +149,7 @@ const ratingOptions = computed(() => [
 ]);
 const statusOptions = computed(() => [
   { value: '', label: t('GOOGLE_BUSINESS.REVIEWS.FILTERS.ALL_STATUSES') },
+  { value: SUGGESTED, label: t('GOOGLE_BUSINESS.REVIEWS.FILTERS.SUGGESTED') },
   { value: 'awaiting', label: t('GOOGLE_BUSINESS.REVIEWS.FILTERS.AWAITING') },
   { value: 'replied', label: t('GOOGLE_BUSINESS.REVIEWS.FILTERS.REPLIED') },
   { value: 'rejected', label: t('GOOGLE_BUSINESS.REVIEWS.FILTERS.REJECTED') },
@@ -140,6 +173,14 @@ const score = computed(() => {
     shown.total_review_count
   );
 });
+const aiProblem = computed(() =>
+  aiProblemText(t, ai.value.problem, isAdmin.value)
+);
+const oldReviews = ref(null);
+const chosenProfileTitle = computed(
+  () =>
+    profiles.value.find(({ id }) => String(id) === profileId.value)?.title || ''
+);
 const failedProfiles = computed(() =>
   profiles.value.filter(profile => profile.error)
 );
@@ -148,6 +189,7 @@ const isFirstReading = computed(() =>
 );
 
 const emptyMessage = computed(() => {
+  if (isQueue.value) return t('GOOGLE_BUSINESS.REVIEWS.EMPTY_QUEUE');
   if (hasFilter.value) return t('GOOGLE_BUSINESS.REVIEWS.EMPTY_FILTER');
   return isFirstReading.value
     ? t('GOOGLE_BUSINESS.REVIEWS.FIRST_READING')
@@ -225,19 +267,30 @@ const deleteReply = async () => {
           {{ score }}
         </p>
       </div>
-      <Button
-        v-if="isAdmin && profiles.length"
-        :label="t('GOOGLE_BUSINESS.REVIEWS.SYNC.ACTION')"
-        icon="i-lucide-refresh-cw"
-        size="sm"
-        color="slate"
-        variant="faded"
-        type="button"
-        :is-loading="isAsking"
-        :disabled="isAsking"
-        data-testid="google-reviews-sync"
-        @click="sync"
-      />
+      <div v-if="isAdmin && profiles.length" class="flex flex-wrap gap-2">
+        <Button
+          :label="t('GOOGLE_BUSINESS.REVIEWS.OLD.ACTION')"
+          icon="i-lucide-sparkles"
+          size="sm"
+          color="slate"
+          variant="faded"
+          type="button"
+          data-testid="google-reviews-old"
+          @click="oldReviews?.open()"
+        />
+        <Button
+          :label="t('GOOGLE_BUSINESS.REVIEWS.SYNC.ACTION')"
+          icon="i-lucide-refresh-cw"
+          size="sm"
+          color="slate"
+          variant="faded"
+          type="button"
+          :is-loading="isAsking"
+          :disabled="isAsking"
+          data-testid="google-reviews-sync"
+          @click="sync"
+        />
+      </div>
     </header>
 
     <div class="flex-1 min-h-0 overflow-y-auto border-t border-n-weak">
@@ -290,6 +343,45 @@ const deleteReply = async () => {
             @click="showNegative"
           />
         </div>
+        <div
+          v-if="ai.waiting && !isQueue"
+          role="status"
+          class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-n-blue-3 text-n-blue-12"
+          data-testid="google-reviews-suggested"
+        >
+          <span class="min-w-0 text-sm break-words">
+            {{
+              t(
+                'GOOGLE_BUSINESS.REVIEWS.SUGGESTED_NOTICE',
+                { count: ai.waiting },
+                ai.waiting
+              )
+            }}
+          </span>
+          <Button
+            :label="t('GOOGLE_BUSINESS.REVIEWS.SUGGESTED_ACTION')"
+            size="sm"
+            color="slate"
+            variant="faded"
+            type="button"
+            data-testid="google-reviews-show-suggested"
+            @click="showSuggested"
+          />
+        </div>
+        <p
+          v-if="aiProblem"
+          role="status"
+          class="px-4 py-3 mb-0 text-sm break-words rounded-xl bg-n-amber-3 text-n-amber-12"
+          data-testid="google-reviews-ai-problem"
+        >
+          {{ aiProblem }}
+        </p>
+        <OldReviews
+          v-if="isAdmin && profiles.length"
+          ref="oldReviews"
+          :profile-id="profileId"
+          :profile-title="chosenProfileTitle"
+        />
         <p
           v-for="profile in failedProfiles"
           :key="profile.id"
@@ -346,6 +438,8 @@ const deleteReply = async () => {
           />
         </div>
 
+        <SuggestionGroup v-if="isQueue && canReply" :queue="queue" />
+
         <ListingState
           v-if="isLoading || error || !reviews.length"
           :is-loading="isLoading"
@@ -361,10 +455,14 @@ const deleteReply = async () => {
             :show-profile="profiles.length > 1"
             :can-reply="canReply"
             :can-manage="isAdmin"
+            :selectable="isQueue"
+            :selected="isChosen(review.id)"
+            :is-group-running="Boolean(progress)"
             @sent="replace"
             @changed="change => onChanged(change, review.id)"
             @remove="askToDelete"
-            @writing="isWriting => setWriting(review.id, isWriting)"
+            @writing="isWriting => onWriting(review.id, isWriting)"
+            @select="value => queue.choose(review.id, value)"
           />
           <div v-if="nextPage" class="flex justify-center">
             <Button

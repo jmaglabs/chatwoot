@@ -139,12 +139,19 @@
       "STOPPED_COUNT": "Stopped before the end",
       "CANCELLED": "Cancelled: {done} of {total} conversations",
       "FAILED": "{count} with an error",
+      "REVIEWS": {
+        "RUNNING": "Preparing answers: {done} of {total}",
+        "DONE": "Done: {done} of {total} reviews",
+        "STOPPED": "Stopped before the end: {done} of {total} reviews",
+        "CANCELLED": "Cancelled: {done} of {total} reviews"
+      },
       "PERCENT": "{value}%",
       "DISMISS": "Close: {name}",
       "LINKS": {
         "PENDING": "See pending items",
         "SUGGESTIONS": "See suggestions",
         "AUDIT": "See ratings",
+        "REVIEWS": "See answers",
         "DETAILS": "See details"
       }
     },
