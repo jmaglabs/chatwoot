@@ -23,4 +23,12 @@ RSpec.describe CrmAiTeamListener do
 
     expect { listener.message_created(event_for(message)) }.not_to have_enqueued_job(Crm::AiTeam::ConversationNoteJob)
   end
+
+  it 'checks what is left to do in a resolved conversation' do
+    at = Time.zone.now
+    allow(Crm::Ai::PendingAfterClose).to receive(:resolved!)
+    listener.conversation_resolved(Events::Base.new('conversation.resolved', at, conversation: conversation))
+
+    expect(Crm::Ai::PendingAfterClose).to have_received(:resolved!).with(conversation, at)
+  end
 end

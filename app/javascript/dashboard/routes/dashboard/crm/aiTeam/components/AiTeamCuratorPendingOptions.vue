@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { formatUsd } from '../../../settings/crmAi/helpers';
 import { FIELD_CLASS } from '../../aiAgents/audit';
 import {
+  CLOSED_STATUSES,
   modelLabel,
   optionKey,
   statusLabel,
@@ -19,7 +20,6 @@ const statuses = defineModel('statuses', { type: Array, required: true });
 const again = defineModel('again', { type: Boolean, required: true });
 const model = defineModel('model', { type: String, required: true });
 
-const STATUSES = ['open', 'pending', 'snoozed'];
 const { t, locale } = useI18n();
 </script>
 
@@ -38,7 +38,7 @@ const { t, locale } = useI18n();
       :aria-label="t('CRM_PENDING_ANALYSIS.DIALOG.STATUSES')"
     >
       <label
-        v-for="status in STATUSES"
+        v-for="status in CLOSED_STATUSES"
         :key="status"
         class="flex items-center gap-2 mb-0 text-sm cursor-pointer text-n-slate-12"
       >

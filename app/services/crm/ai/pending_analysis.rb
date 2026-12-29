@@ -1,7 +1,8 @@
 # Atendimento > Pendências: the AI reads one conversation and says what is left
 # to do in it (see CrmAiConversationAnalysis): a situation, the reason in one
-# line and the next step for the team. Only an administrator asks for it (one
-# conversation, the selected ones or a whole inbox, see
+# line and the next step for the team. Only of a resolved or snoozed conversation:
+# by itself minutes after it is resolved (Crm::Ai::PendingAfterClose), or when an
+# administrator asks for it (one conversation, the selected ones or a whole inbox, see
 # Crm::Ai::PendingAnalysisTargets and Crm::Ai::PendingAnalysisJob).
 #
 # Reads the last 40 public messages (each cut at 600 characters) with their
@@ -27,6 +28,17 @@ class Crm::Ai::PendingAnalysis
   NO_MESSAGES = 'no_messages'.freeze
   INVALID_ANSWER = 'invalid_answer'.freeze
   ANSWER_FORMAT = '{"situation":"...","reason":"...","next_step":"..."}'.freeze
+  # Longer than any answer of the AI; only counts when the process dies half way.
+  READING_LOCK = 5.minutes
+
+  # Runs the block unless this conversation is being read now (then nil), so the same
+  # reading is never paid twice.
+  def self.once(conversation)
+    result = nil
+    key = format(Redis::Alfred::CRM_CONVERSATION_ANALYSIS_MUTEX, conversation_id: conversation.id)
+    Redis::LockManager.new.with_lock(key, READING_LOCK) { result = yield }
+    result
+  end
 
   def initialize(conversation, provider:, user: nil)
     @conversation = conversation
@@ -157,11 +169,17 @@ class Crm::Ai::PendingAnalysis
   # An answer that does not fit (too long) fails only this conversation, never
   # the whole run. model: the one that answered, which may be a reserve.
   def save_answer(answer, last_message_id, result)
+    analysis.assign_attributes(settled_at: nil, settled_by_id: nil) unless still_done?(last_message_id)
     analysis.update!(**answer, analyzed_at: Time.current, last_message_id: last_message_id, model: result.usage&.model || @provider&.model,
                                analyzed_by_id: @user&.id, error_code: nil, queued_run_id: nil)
   rescue ActiveRecord::RecordInvalid
     @analysis = nil # the row as saved, without the answer
     save_failure(INVALID_ANSWER)
+  end
+
+  # A person marked it as done and nobody wrote since: reading it again does not bring it back.
+  def still_done?(last_message_id)
+    analysis.settled_by_id.present? && analysis.last_message_id.to_i >= last_message_id
   end
 
   # Keeps the result before (if any); only says why this one failed.

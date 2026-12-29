@@ -21,7 +21,7 @@
       "TEAM": "Nenhuma conversa aberta está com uma pessoa da equipe.",
       "TEAM_FILTERED": "Nenhuma conversa com a equipe nesses filtros.",
       "MINE": "Nenhuma conversa aberta está com você.",
-      "PENDING": "Pela última análise da IA, nenhuma conversa aberta precisa de resposta ou tem promessa da equipe em aberto. Um administrador pede a análise em Equipe de IA.",
+      "PENDING": "Nenhuma conversa resolvida ou adiada precisa de resposta ou tem promessa da equipe em aberto. A IA confere cada conversa alguns minutos depois de ela ser resolvida.",
       "LATE": "Nenhuma conversa passou do tempo de espera.",
       "HISTORY": "Nada encerrado ainda."
     },
@@ -69,7 +69,9 @@
       "SUMMARY": "Resumo da IA",
       "AI_ASKED_HELP": "IA pediu ajuda",
       "AI_ASKED_HELP_REASON": "IA pediu ajuda · {reason}",
-      "AI_OPENED_CASES": "IA abriu um caso | IA abriu {n} casos"
+      "AI_OPENED_CASES": "IA abriu um caso | IA abriu {n} casos",
+      "RESOLVED": "Resolvida",
+      "SNOOZED": "Adiada"
     },
     "FILTERS": {
       "ASSIGNEE": "Atendente",
@@ -107,7 +109,9 @@
       "HINT": "Buscando em todas as abas. O número de cada aba mostra quantas conversas encontrou.",
       "EMPTY": "Nenhuma conversa nesta aba para “{query}”.",
       "EMPTY_HINT": "Veja as outras abas ou busque por outra palavra, telefone ou número da conversa."
-    }
+    },
+    "SETTLE": "Marcar como feito",
+    "SETTLED": "Marcada como feita."
   },
   "CRM_PENDING_ANALYSIS": {
     "TITLE": "Análise da IA",
@@ -134,11 +138,10 @@
     "NEVER_SENDS": "A IA só lê as conversas: não manda mensagem ao cliente e não muda o status.",
     "DIALOG": {
       "TITLE_SELECTED": "Analisar {n} conversas selecionadas",
-      "DESCRIPTION": "A IA lê cada conversa e diz o que falta: precisa de resposta, promessa em aberto, aguardando o cliente, resolvida ou sem ação.",
+      "DESCRIPTION": "A IA lê as conversas resolvidas e adiadas e diz o que falta em cada uma: precisa de resposta, promessa em aberto, aguardando o cliente, resolvida ou sem ação. As que estão em atendimento ficam de fora.",
       "STATUSES": "Status da conversa",
       "STATUS": {
-        "OPEN": "Abertas",
-        "PENDING": "Pendentes",
+        "RESOLVED": "Resolvidas",
         "SNOOZED": "Adiadas"
       },
       "AGAIN": "Analisar de novo as que já foram analisadas",
@@ -177,8 +180,12 @@
       "INVALID_PERIOD": "Período inválido: a data inicial vem depois da final.",
       "NO_MESSAGES": "A conversa ainda não tem mensagens para ler.",
       "INVALID_ANSWER": "A IA respondeu fora do formato. Tente de novo.",
-      "GENERIC": "Não foi possível analisar. Tente de novo."
-    }
+      "GENERIC": "Não foi possível analisar. Tente de novo.",
+      "STILL_OPEN": "Esta conversa ainda está em atendimento. A IA só confere o que falta depois que ela é resolvida ou adiada."
+    },
+    "SETTLED": "Marcada como feita",
+    "UNSETTLE": "Voltar para pendências",
+    "AFTER_CLOSE": "A IA confere se ficou alguma pendência alguns minutos depois de a conversa ser resolvida."
   },
   "CRM_CONTACT_OWNER": {
     "TITLE": "Vendedor",

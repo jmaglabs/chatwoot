@@ -11,6 +11,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { formatUsd } from '../../../settings/crmAi/helpers';
 import { FIELD_CLASS } from '../../aiAgents/audit';
 import {
+  CLOSED_STATUSES,
   errorText,
   optionKey,
   requestErrorText,
@@ -62,7 +63,7 @@ const from = ref('');
 const to = ref('');
 const someInboxes = ref(false);
 const inboxIds = ref([]);
-const statuses = ref(['open', 'pending', 'snoozed']);
+const statuses = ref([...CLOSED_STATUSES]);
 const again = ref(false);
 const model = ref('');
 const isStarting = ref(false);

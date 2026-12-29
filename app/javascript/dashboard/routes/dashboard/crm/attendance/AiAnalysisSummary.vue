@@ -42,7 +42,7 @@ const failure = computed(() => errorText(t, props.analysis.error_code));
         v-if="hasResult"
         data-testid="ai-analysis-situation"
         class="px-1.5 py-0.5 text-xs rounded-md"
-        :class="situationClass(analysis.situation)"
+        :class="situationClass(analysis.settled ? '' : analysis.situation)"
       >
         {{ situationLabel(t, analysis.situation) }}
       </span>
@@ -52,6 +52,13 @@ const failure = computed(() => errorText(t, props.analysis.error_code));
         class="px-1.5 py-0.5 text-xs rounded-md bg-n-blue-3 text-n-blue-11"
       >
         {{ t('CRM_PENDING_ANALYSIS.CHANGED') }}
+      </span>
+      <span
+        v-if="analysis.settled"
+        data-testid="ai-analysis-settled"
+        class="px-1.5 py-0.5 text-xs rounded-md bg-n-teal-3 text-n-teal-11"
+      >
+        {{ t('CRM_PENDING_ANALYSIS.SETTLED') }}
       </span>
       <span
         v-if="analysis.queued"

@@ -13,8 +13,10 @@ RSpec.describe Crm::Ai::ReadingPlan do
     create(:crm_ai_setting, :active, :with_api_key, account: account, self_learning_enabled: true)
   end
 
-  def talk(days, **)
-    learning_conversation(account, at: days.days.ago, inbox: inbox, **)
+  def talk(days, status: :resolved, inbox: self.inbox, **)
+    learning_conversation(account, at: days.days.ago, inbox: inbox, **).tap do |conversation|
+      conversation.update_columns(status: Conversation.statuses[status]) # rubocop:disable Rails/SkipsModelValidations
+    end
   end
 
   def plan(limit: nil, choice: self.choice, only: 'learn')
@@ -26,8 +28,7 @@ RSpec.describe Crm::Ai::ReadingPlan do
   it 'counts each conversation once: to read, to find what is left to do, or both' do
     both = talk(1)
     only_pending = talk(2, human_reply: false)
-    only_read = talk(3).tap(&:resolved!)
-    only_read.update_columns(last_activity_at: 3.days.ago) # rubocop:disable Rails/SkipsModelValidations
+    only_read = talk(3, status: :open)
 
     expect(plan).to have_attributes(count: 3, available: 3, together: [both.id], apart: [only_pending.id])
     expect(plan.reading_ids).to contain_exactly(both.id, only_read.id)
@@ -44,7 +45,7 @@ RSpec.describe Crm::Ai::ReadingPlan do
   end
 
   it 'reads together also what an AI agent with another AI answers, as the reading uses the main AI' do
-    both = [talk(1), learning_conversation(account, at: 2.days.ago, inbox: create(:inbox, account: account))]
+    both = [talk(1), talk(2, inbox: create(:inbox, account: account))]
     allow(CrmAiAgent).to receive(:entry_agents)
       .and_return(both.last.inbox_id => create(:crm_ai_agent, account: account, model: 'gpt-6.1-sol'))
 
