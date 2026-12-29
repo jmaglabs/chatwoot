@@ -17,6 +17,11 @@ class Instagram::Comments::FacebookApi < Instagram::Comments::Api
     nil
   end
 
+  # What people know the account by.
+  def account_label
+    channel.provider_name.presence
+  end
+
   def from_account?(comment)
     comment.from_external_id == account_id
   end

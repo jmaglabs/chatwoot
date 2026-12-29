@@ -162,6 +162,22 @@ describe('InstagramCommentsPage', () => {
     vi.useRealTimers();
   });
 
+  it('tells which account each network is', async () => {
+    answerPosts(
+      [post(1)],
+      [
+        { id: 3, name: 'Loja', label: 'Loja (@loja)' },
+        { id: 5, name: 'Facebook', label: 'Facebook (Loja Azul)' },
+      ]
+    );
+    await mountPage();
+    expect(
+      byTest('instagram-inbox')
+        .findAll('option')
+        .map(item => item.text())
+    ).toEqual(['Loja (@loja)', 'Facebook (Loja Azul)']);
+  });
+
   it('shows the ad of a comment made on an ad', async () => {
     answerComments([
       thread(10, { ad: { title: 'Promoção' } }),

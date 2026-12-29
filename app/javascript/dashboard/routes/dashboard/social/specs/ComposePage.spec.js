@@ -22,6 +22,8 @@ const INSTAGRAM = {
   id: 3,
   name: 'Loja',
   username: 'loja',
+  account: '@loja',
+  label: 'Loja (@loja)',
   network: 'instagram',
   can_publish: true,
 };
@@ -29,6 +31,8 @@ const FACEBOOK = {
   id: 5,
   name: 'Facebook',
   username: null,
+  account: 'Loja Azul',
+  label: 'Facebook (Loja Azul)',
   network: 'facebook',
   can_publish: null,
 };
@@ -138,7 +142,9 @@ describe('ComposePage', () => {
     await caption().setValue('Chegou o verão');
     await submit();
     expect(SocialPublicationsAPI.create).not.toHaveBeenCalled();
-    expect(dialog().text()).toContain('Vai sair em: Loja (@loja), Facebook.');
+    expect(dialog().text()).toContain(
+      'Vai sair em: Loja (@loja), Facebook (Loja Azul).'
+    );
     await confirm();
     expect(SocialPublicationsAPI.create).toHaveBeenCalledWith({
       request_id: expect.stringMatching(/^[0-9a-f-]{36}$/),

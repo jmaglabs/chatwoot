@@ -22,6 +22,15 @@ class InstagramCommentPresenter
     inbox.account.facebook_pages.many? ? "#{inbox.channel.name} (#{inbox.name})" : inbox.channel.name
   end
 
+  # label: the name and the account behind it, such as "Instagram (@loja)" and "Facebook (Loja Azul)".
+  def self.inbox(inbox)
+    api = inbox.channel.comments_api
+    account = api.account_label
+    name = inbox.channel.is_a?(Channel::FacebookPage) ? inbox.channel.name : inbox.name
+    { id: inbox.id, name: inbox_name(inbox), username: api.account_name, account: account,
+      label: account ? "#{name} (#{account})" : inbox_name(inbox) }
+  end
+
   # threads: comments made on the post, in the order of the page. Each one goes with its replies, oldest first.
   def self.threads(threads)
     threads = threads.to_a

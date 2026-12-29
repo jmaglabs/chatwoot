@@ -107,10 +107,7 @@ const views = computed(() => [
 ]);
 const inboxOptions = computed(() => [
   { value: ALL, label: t('SOCIAL_MEDIA.POSTS.ALL_NETWORKS') },
-  ...(inboxes.value || []).map(({ id, name, username }) => ({
-    value: id,
-    label: username ? `${name} (@${username})` : name,
-  })),
+  ...(inboxes.value || []).map(({ id, label }) => ({ value: id, label })),
 ]);
 
 const goingOut = computed(() => publications.value.filter(isPublishing));

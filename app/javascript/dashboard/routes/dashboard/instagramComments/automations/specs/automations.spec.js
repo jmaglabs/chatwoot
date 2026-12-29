@@ -266,8 +266,8 @@ describe('automations of Instagram comments', () => {
         answer([], {
           inbox_id: 3,
           inboxes: [
-            { id: 3, name: 'Loja' },
-            { id: 4, name: 'Outra' },
+            { id: 3, name: 'Loja', label: 'Loja (@loja)' },
+            { id: 4, name: 'Facebook', label: 'Facebook (Loja Azul)' },
           ],
         })
       );
@@ -277,6 +277,7 @@ describe('automations of Instagram comments', () => {
       expect(wrapper.find('form [role="alert"]').text()).toBe(
         'Escolha a caixa.'
       );
+      expect(wrapper.find('select').text()).toContain('Facebook (Loja Azul)');
       await wrapper.find('select').setValue(4);
       await flushPromises();
       expect(InstagramPostsAPI.get.mock.lastCall[0].inbox_id).toBe(4);

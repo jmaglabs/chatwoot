@@ -89,7 +89,7 @@ const ratio = computed(() => {
             class="size-5 shrink-0"
           />
           <span class="min-w-0 font-medium [overflow-wrap:anywhere]">
-            {{ connection.username || connection.name }}
+            {{ connection.username || connection.account || connection.name }}
           </span>
         </div>
         <!-- Instagram has the caption below the photo, and Facebook above. -->
