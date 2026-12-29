@@ -2,12 +2,13 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { ACTIVITY_LOG_ROUTES } from '../../../activityLog/activityLog.routes';
 import AiAuditScore from './AiAuditScore.vue';
 import { scoreText } from '../audit';
 
 // One attendant (a person or an AI agent) in the report of a day: the score,
 // what was rated, the weakest criterion and up to 3 tips to improve, each
-// with the excerpt that shows it and a link to the conversation.
+// with the excerpt that shows it and a link to the rating.
 const props = defineProps({
   agent: { type: Object, required: true },
 });
@@ -47,12 +48,8 @@ const weakest = computed(() =>
       })
     : ''
 );
-const conversationLink = tip =>
-  tip.conversation_id
-    ? accountScopedRoute('inbox_conversation', {
-        conversation_id: tip.conversation_id,
-      })
-    : null;
+const ratingLink = tip =>
+  accountScopedRoute(ACTIVITY_LOG_ROUTES.RATING, { reviewId: tip.review_id });
 </script>
 
 <template>
@@ -113,21 +110,12 @@ const conversationLink = tip =>
             {{ t('CRM_AI_AUDIT.AGENT.EXCERPT', { text: tip.excerpt }) }}
           </blockquote>
           <RouterLink
-            v-if="conversationLink(tip)"
             data-testid="audit-agent-link"
-            :to="conversationLink(tip)"
+            :to="ratingLink(tip)"
             class="self-start text-xs font-medium break-words text-n-blue-11 hover:underline"
           >
-            {{
-              t('CRM_AI_AUDIT.OPEN_CONVERSATION', { id: tip.conversation_id })
-            }}
+            {{ t('CRM_AI_AUDIT.OPEN_RATING') }}
           </RouterLink>
-          <span
-            v-else-if="tip.channel === 'call'"
-            class="text-xs text-n-slate-11"
-          >
-            {{ t('CRM_AI_AUDIT.AGENT.CALL_TIP') }}
-          </span>
         </li>
       </ul>
     </div>

@@ -419,6 +419,7 @@
     },
     "SUMMARY": {
       "READ": "Read {n} conversations | Read {n} conversation | Read {n} conversations",
+      "READ_DAY": "Read {n} conversations and calls | Read {n} conversation or call | Read {n} conversations and calls",
       "SUGGESTED": "and suggested no learnings | and suggested {n} learning | and suggested {n} learnings",
       "REVIEWED": "Reviewed {n} conversations the AI could not solve | Reviewed {n} conversation the AI could not solve | Reviewed {n} conversations the AI could not solve",
       "INSTRUCTIONS": "and suggested no instructions | and suggested {n} instruction | and suggested {n} instructions",
@@ -496,6 +497,7 @@
       "NO_SCORES": "answer without scores: {n}",
       "OTHER_SCORES": "scores of other criteria: {n}",
       "NOT_SAVED": "score not saved: {n}",
+      "AUDIO_REFUSED": "recording the AI could not transcribe: {n}",
       "OTHER": "another reason: {n}"
     },
     "WHEN": "{start} to {end}",

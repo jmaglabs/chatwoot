@@ -12,13 +12,15 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CrmEmptyState from '../../components/CrmEmptyState.vue';
 import { formatUsd } from '../../../settings/crmAi/helpers';
 import { skipText } from '../backgroundRuns';
+import { ACTIVITY_LOG_ROUTES } from '../../../activityLog/activityLog.routes';
 import { ACTIVITY_TABS, ROUTES, RUN_VIEWS, formatDate } from '../helpers';
 import AiAuditScore from './AiAuditScore.vue';
 
 // Uso e auditoria da IA > Conversas: the conversations answered from a day on
 // (and up to a day, optional) with their audit. The administrator audits the
 // ones without an audit (all of the period or the selected ones), or marks an
-// audited one to be rated again. Before an audit, a dialog shows how many and
+// audited one to be rated again. The rating opens on a page of its own
+// (Análise > Registro de atividades). Before an audit, a dialog shows how many and
 // what it may cost. The audit runs in the background, within the monthly
 // limit of the AI, and shows up in Execuções > Em segundo plano. The period,
 // the state and the page are in the address (de, ate, situacao, pagina).
@@ -74,7 +76,6 @@ const meta = ref(null);
 const isLoading = ref(true);
 const loadError = ref('');
 const selected = ref([]);
-const opened = ref([]);
 const busy = ref(false);
 const queued = ref(null);
 
@@ -156,11 +157,6 @@ const BADGES = {
   marked: () => t('CRM_AI_AUDIT.CONVERSATIONS.BADGE.MARKED'),
   audited: () => t('CRM_AI_AUDIT.CONVERSATIONS.BADGE.AUDITED'),
 };
-// A day of the account (YYYY-MM-DD) in the short date of the language.
-const dayText = day =>
-  new Intl.DateTimeFormat(locale.value.replace('_', '-'), {
-    dateStyle: 'short',
-  }).format(new Date(`${day}T12:00:00`));
 
 const AUDIT_STATUS = {
   no_transcript: () => t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.NO_TRANSCRIPT'),
@@ -168,14 +164,6 @@ const AUDIT_STATUS = {
   no_customer: () => t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.NO_CUSTOMER'),
   not_applicable: () => t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.NOT_APPLICABLE'),
 };
-// Why there is no summary, when that is not a failure.
-const NO_SUMMARY = {
-  no_customer: () => t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.NO_CUSTOMER_HINT'),
-  not_applicable: () =>
-    t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.NOT_APPLICABLE_HINT'),
-};
-const noSummaryText = audit =>
-  NO_SUMMARY[audit.status]?.() || t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.EMPTY');
 
 const items = computed(() =>
   rows.value.map(row => ({
@@ -202,13 +190,10 @@ const items = computed(() =>
     link: accountScopedRoute('inbox_conversation', {
       conversation_id: row.display_id,
     }),
-    dayLink: row.audit
-      ? {
-          query: {
-            aba: ACTIVITY_TABS.SUMMARY,
-            dia: row.audit.date,
-          },
-        }
+    ratingLink: row.audit
+      ? accountScopedRoute(ACTIVITY_LOG_ROUTES.RATING, {
+          reviewId: row.audit.id,
+        })
       : null,
   }))
 );
@@ -238,11 +223,6 @@ const toggle = (id, checked) => {
   selected.value = checked
     ? [...new Set([...selected.value, id])]
     : selected.value.filter(value => value !== id);
-};
-const toggleResult = id => {
-  opened.value = opened.value.includes(id)
-    ? opened.value.filter(value => value !== id)
-    : [...opened.value, id];
 };
 
 // Marks (or unmarks) to rate again; it is rated by the next audit by hand.
@@ -641,44 +621,6 @@ const configure = () => {
             <p class="mb-0 text-xs break-words text-n-slate-11">
               {{ item.details }}
             </p>
-            <div
-              v-if="item.row.audit && opened.includes(item.row.id)"
-              data-testid="audit-conversation-result"
-              class="flex flex-col gap-1 p-3 mt-1 text-sm rounded-lg bg-n-alpha-1"
-            >
-              <p
-                v-if="item.row.audit.summary"
-                class="mb-0 break-words text-n-slate-12"
-              >
-                {{ item.row.audit.summary }}
-              </p>
-              <p
-                v-if="item.row.audit.improvement"
-                class="mb-0 break-words text-n-slate-11"
-              >
-                {{
-                  t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.IMPROVE', {
-                    text: item.row.audit.improvement,
-                  })
-                }}
-              </p>
-              <p
-                v-if="!item.row.audit.summary && !item.row.audit.improvement"
-                class="mb-0 break-words text-n-slate-11"
-              >
-                {{ noSummaryText(item.row.audit) }}
-              </p>
-              <RouterLink
-                :to="item.dayLink"
-                class="text-sm font-medium break-words text-n-blue-11 hover:underline"
-              >
-                {{
-                  t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.DAY', {
-                    day: dayText(item.row.audit.date),
-                  })
-                }}
-              </RouterLink>
-            </div>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
               <RouterLink
                 data-testid="audit-conversation-open"
@@ -691,20 +633,14 @@ const configure = () => {
                   })
                 }}
               </RouterLink>
-              <button
-                v-if="item.row.audit"
-                type="button"
-                data-testid="audit-conversation-toggle"
-                class="p-0 text-sm font-medium text-start break-words bg-transparent border-0 text-n-blue-11 hover:underline"
-                :aria-expanded="opened.includes(item.row.id)"
-                @click="toggleResult(item.row.id)"
+              <RouterLink
+                v-if="item.ratingLink"
+                data-testid="audit-conversation-rating"
+                :to="item.ratingLink"
+                class="text-sm font-medium break-words text-n-blue-11 hover:underline"
               >
-                {{
-                  opened.includes(item.row.id)
-                    ? t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.HIDE')
-                    : t('CRM_AI_AUDIT.CONVERSATIONS.RESULT.SHOW')
-                }}
-              </button>
+                {{ t('CRM_AI_AUDIT.OPEN_RATING') }}
+              </RouterLink>
               <button
                 v-if="item.row.state === 'audited'"
                 type="button"

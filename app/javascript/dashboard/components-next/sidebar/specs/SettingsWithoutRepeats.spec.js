@@ -39,7 +39,7 @@ const REMOVED = {
     'google_ads_settings',
   ],
   ai: ['settings_ai', 'agent_bots'],
-  analysis: ['auditlogs_list'],
+  analysis: ['activity_log'],
   channels: ['settings_inbox_list', 'settings_whatsapp_flows'],
 };
 const REMOVED_ROUTES = Object.values(REMOVED).flat();
@@ -232,7 +232,7 @@ describe('screens that left the settings hub', () => {
       expect(allowed.filter(name => !reachable.has(name))).toEqual([]);
       if (role === 'administrator') {
         expect(allowed).toEqual(
-          expect.arrayContaining(['settings_ai', 'auditlogs_list'])
+          expect.arrayContaining(['settings_ai', 'activity_log'])
         );
       }
     }

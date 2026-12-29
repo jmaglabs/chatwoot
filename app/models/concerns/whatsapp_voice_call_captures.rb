@@ -74,7 +74,7 @@ module WhatsappVoiceCallCaptures
 
   # The call stays for the reports, without what was said in it.
   def purge_captures!
-    with_lock { update!(details: details.except(*CAPTURES).merge('captures_purged_at' => Time.current.to_i)) }
+    with_lock { update!(details: details.except(*CAPTURES, Crm::Ai::CallText::KEY).merge('captures_purged_at' => Time.current.to_i)) }
     CAPTURES.each { |kind| public_send(kind).purge_later if public_send(kind).attached? }
   end
 

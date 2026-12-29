@@ -17,18 +17,20 @@ class Crm::Ai::AudioFile
     raise Crm::Ai::MediaError, 'audio_too_big' if size.to_i > MAX_BYTES
   end
 
-  def initialize(bytes)
+  # max_seconds: more than a voice message, for the recording of a call (Crm::Ai::CallText).
+  def initialize(bytes, max_seconds: MAX_SECONDS)
+    @max_seconds = max_seconds
     @bytes = bytes.to_s.b
     raise Crm::Ai::MediaError, 'audio_unreadable' if @bytes.empty?
 
     self.class.check_size!(@bytes.bytesize)
     @format = detect_format
     raise Crm::Ai::MediaError, 'audio_format' if @format.nil?
-    raise Crm::Ai::MediaError, 'audio_too_long' if measured_seconds.to_f > MAX_SECONDS
+    raise Crm::Ai::MediaError, 'audio_too_long' if measured_seconds.to_f > max_seconds
   end
 
   def seconds
-    measured_seconds || (bytes.bytesize.to_f / BYTES_PER_SECOND).clamp(1, MAX_SECONDS)
+    measured_seconds || (bytes.bytesize.to_f / BYTES_PER_SECOND).clamp(1, max_seconds)
   end
 
   # Yields the path of a temporary copy, named after the format: the providers look at the extension.
@@ -41,6 +43,8 @@ class Crm::Ai::AudioFile
   end
 
   private
+
+  attr_reader :max_seconds
 
   def measured_seconds
     return @measured_seconds if defined?(@measured_seconds)

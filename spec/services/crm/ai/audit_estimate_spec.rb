@@ -40,6 +40,28 @@ RSpec.describe Crm::Ai::AuditEstimate do
     expect(described_class.new(account, setting).payload).to include(reviews_per_day: 0, daily_cents: 0.0)
   end
 
+  it 'adds the calls with something to rate, and the price of transcribing the recordings' do
+    inbox = create(:inbox, account: account)
+    %w[transcript recording].each do |capture|
+      7.times do |n|
+        WhatsappVoiceCall.create!(account: account, inbox: inbox, status: 'completed', duration_seconds: 60,
+                                  provider_call_id: "wacid.#{capture}#{n}", details: { capture => { 'status' => 'ready' } })
+      end
+    end
+    WhatsappVoiceCall.create!(account: account, inbox: inbox, status: 'missed', provider_call_id: 'wacid.missed')
+    curator.update!(self_learning_daily_limit: nil)
+
+    payload = described_class.new(account, setting).payload
+    minute = Crm::Ai::Pricing.audio_cost_cents(model: 'gpt-transcribe', seconds: 60, input_tokens: 0, output_tokens: 0).to_f
+    expect(minute).to be > 0
+    expect(payload).to include(reviews_per_day: 2, daily_cents: ((payload[:per_review_cents] * 2) + minute).round(4))
+
+    setting.update!(inbox_ids: [create(:inbox, account: account).id])
+    expect(described_class.new(account, setting).payload).to include(reviews_per_day: 0, daily_cents: 0.0)
+    setting.update!(inbox_ids: [], include_calls: false)
+    expect(described_class.new(account, setting).payload).to include(reviews_per_day: 0)
+  end
+
   it 'uses the average cost of past audit calls when there are some' do
     stub_const("#{described_class}::MIN_HISTORY", 2)
     create(:crm_ai_usage, account: account, feature: 'daily_audit', status: 'ok', cost_cents: 0.5)

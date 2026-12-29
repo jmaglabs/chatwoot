@@ -14,7 +14,7 @@ module Lgpd::Coverage
     'attachments' => 'Apagados, com o arquivo.',
     'notes' => MASKED,
     'instagram_comments' => 'Perfil e ID de quem comentou apagados; texto mascarado, também nas respostas. O comentário fica no Instagram.',
-    'twilio_voice_calls' => 'Números e detalhes mascarados. Data, duração e resultado ficam. Cópia da gravação apagada; o original fica na Twilio.',
+    'twilio_voice_calls' => 'Números e detalhes mascarados. Data, duração e resultado ficam. Gravação e texto dela apagados; original na Twilio.',
     'whatsapp_voice_calls' => 'Gravação e transcrição apagadas; dados técnicos da chamada (SDP) apagados.',
     'conversation_video_calls' => KEPT,
     'conversation_reminders' => 'Pendentes cancelados; nota mascarada.',
