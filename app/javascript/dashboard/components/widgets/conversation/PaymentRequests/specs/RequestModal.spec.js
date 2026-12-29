@@ -15,7 +15,7 @@ withFullI18n('pt_BR');
 
 const DialogStub = {
   name: 'Dialog',
-  props: ['showConfirmButton', 'disableConfirmButton'],
+  props: ['title', 'showConfirmButton', 'disableConfirmButton'],
   emits: ['confirm'],
   methods: { open: vi.fn(), close },
   template:
@@ -128,6 +128,30 @@ describe('PaymentRequests RequestModal', () => {
       pix_code: pixCode,
       pix_key: '12345678000195',
     });
+  });
+
+  it('offers only the methods the account keeps on', async () => {
+    const wrapper = await mountModal({
+      methods: ['pix', 'link'],
+      button_label: 'Cobrar cliente',
+    });
+    expect(field(wrapper, 'payment-pix').exists()).toBe(true);
+    expect(field(wrapper, 'payment-link').exists()).toBe(true);
+    expect(field(wrapper, 'payment-boleto').exists()).toBe(false);
+    expect(wrapper.findComponent(DialogStub).props('title')).toBe(
+      'Cobrar cliente'
+    );
+
+    await confirm(wrapper);
+    expect(field(wrapper, 'payment-methods-error').text()).toBe(
+      'Informe ao menos um meio de pagamento: PIX ou link.'
+    );
+  });
+
+  it('blocks sending when the account turned every method off', async () => {
+    const wrapper = await mountModal({ methods: [] });
+    expect(field(wrapper, 'payment-blocked').text()).toContain('desligados');
+    expect(field(wrapper, 'confirm').attributes('disabled')).toBeDefined();
   });
 
   it('blocks sending outside the 24-hour window', async () => {

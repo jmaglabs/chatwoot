@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import PaymentRequestsAPI from 'dashboard/api/paymentRequests';
+import { PAYMENT_METHODS } from 'dashboard/helper/paymentRequestSettings';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import {
@@ -23,12 +24,18 @@ const props = defineProps({
   },
 });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const dialogRef = ref(null);
 const isLoading = ref(false);
 const isSending = ref(false);
 const attempted = ref(false);
-const status = ref({ can_reply: true, delivery: 'text', blocked_reason: null });
+const status = ref({
+  can_reply: true,
+  delivery: 'text',
+  blocked_reason: null,
+  methods: PAYMENT_METHODS,
+  button_label: null,
+});
 
 const emptyForm = () => ({
   amount: '',
@@ -44,6 +51,17 @@ const touched = reactive({});
 
 const isCloud = computed(() => status.value.delivery === 'whatsapp_cloud');
 const today = computed(() => todayInBrasilia());
+// The administrator turns methods off in Configurações > Solicitação de pagamento.
+const isOn = method => status.value.methods.includes(method);
+const methodNames = computed(() =>
+  new Intl.ListFormat(locale.value.replace('_', '-'), {
+    type: 'disjunction',
+  }).format(
+    status.value.methods.map(method =>
+      t(`PAYMENT_REQUEST.METHODS.${method.toUpperCase()}`)
+    )
+  )
+);
 const pixFromCode = computed(() =>
   form.pixCode ? parsePixCode(form.pixCode) : null
 );
@@ -61,6 +79,8 @@ const blockedMessage = computed(() => {
     return t('PAYMENT_REQUEST.MODAL.BLOCKED_OUTSIDE_HOURS');
   if (status.value.blocked_reason === 'contact_blacklisted')
     return t('PAYMENT_REQUEST.MODAL.BLOCKED_BLACKLISTED');
+  if (!status.value.methods.length)
+    return t('PAYMENT_REQUEST.MODAL.BLOCKED_METHODS_OFF');
   return null;
 });
 const canSend = computed(
@@ -74,7 +94,10 @@ const canSend = computed(
 const errorFor = field => {
   const code = fieldErrors.value[field];
   if (!code || !(attempted.value || touched[field])) return '';
-  return t(`PAYMENT_REQUEST.ERRORS.${code}`, { max: DESCRIPTION_MAX });
+  return t(`PAYMENT_REQUEST.ERRORS.${code}`, {
+    max: DESCRIPTION_MAX,
+    methods: methodNames.value,
+  });
 };
 
 const touch = field => {
@@ -89,6 +112,8 @@ const load = async () => {
       can_reply: data.can_reply !== false,
       delivery: data.delivery || 'text',
       blocked_reason: data.blocked_reason || null,
+      methods: data.methods || PAYMENT_METHODS,
+      button_label: data.button_label || null,
     };
   } catch {
     useAlert(t('PAYMENT_REQUEST.MODAL.LOAD_ERROR'));
@@ -145,7 +170,7 @@ defineExpose({ open, close });
 <template>
   <Dialog
     ref="dialogRef"
-    :title="t('PAYMENT_REQUEST.MODAL.TITLE')"
+    :title="status.button_label || t('PAYMENT_REQUEST.MODAL.TITLE')"
     :confirm-button-label="t('PAYMENT_REQUEST.MODAL.SEND')"
     :cancel-button-label="t('PAYMENT_REQUEST.MODAL.CANCEL')"
     :show-confirm-button="status.can_reply"
@@ -177,8 +202,8 @@ defineExpose({ open, close });
         >
           {{ blockedMessage }}
         </p>
-        <p class="mb-0 text-xs text-n-slate-11">
-          {{ t('PAYMENT_REQUEST.MODAL.MANUAL_HINT') }}
+        <p v-if="status.methods.length" class="mb-0 text-xs text-n-slate-11">
+          {{ t('PAYMENT_REQUEST.MODAL.MANUAL_HINT', { methods: methodNames }) }}
         </p>
 
         <div class="flex flex-col gap-1">
@@ -256,7 +281,7 @@ defineExpose({ open, close });
           </p>
         </div>
 
-        <div class="flex flex-col gap-1">
+        <div v-if="isOn('pix')" class="flex flex-col gap-1">
           <label :class="labelClass" for="payment-pix">
             {{ t('PAYMENT_REQUEST.MODAL.PIX_CODE') }}
             <span :class="optionalClass">
@@ -309,7 +334,7 @@ defineExpose({ open, close });
           </p>
         </div>
 
-        <div class="flex flex-col gap-1">
+        <div v-if="isOn('boleto')" class="flex flex-col gap-1">
           <label :class="labelClass" for="payment-boleto">
             {{ t('PAYMENT_REQUEST.MODAL.BOLETO') }}
             <span :class="optionalClass">
@@ -332,7 +357,7 @@ defineExpose({ open, close });
           </p>
         </div>
 
-        <div class="flex flex-col gap-1">
+        <div v-if="isOn('link')" class="flex flex-col gap-1">
           <label :class="labelClass" for="payment-link">
             {{ t('PAYMENT_REQUEST.MODAL.LINK') }}
             <span :class="optionalClass">
@@ -362,8 +387,8 @@ defineExpose({ open, close });
         >
           {{ errorFor('methods') }}
         </p>
-        <p class="mb-0 text-xs text-n-slate-11">
-          {{ t('PAYMENT_REQUEST.MODAL.FOOTER_HINT') }}
+        <p v-if="status.methods.length" class="mb-0 text-xs text-n-slate-11">
+          {{ t('PAYMENT_REQUEST.MODAL.FOOTER_HINT', { methods: methodNames }) }}
           {{
             isCloud
               ? t('PAYMENT_REQUEST.MODAL.DELIVERY_CLOUD')

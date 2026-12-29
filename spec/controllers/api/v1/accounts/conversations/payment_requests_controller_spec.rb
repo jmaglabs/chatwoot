@@ -28,7 +28,8 @@ RSpec.describe 'Conversation payment request API', type: :request do
   it 'tells how the request will be delivered' do
     get url, headers: agent.create_new_auth_token, as: :json
 
-    expect(response.parsed_body).to eq('can_reply' => true, 'delivery' => 'whatsapp_cloud', 'blocked_reason' => nil)
+    expect(response.parsed_body).to eq('can_reply' => true, 'delivery' => 'whatsapp_cloud', 'blocked_reason' => nil,
+                                       'methods' => %w[pix boleto link], 'button_label' => nil)
   end
 
   it 'creates the message with the payment request and who sent it' do
@@ -94,7 +95,7 @@ RSpec.describe 'Conversation payment request API', type: :request do
       post url, params: params.merge(change), headers: agent.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.parsed_body['error']).to eq(error_for(key, max: PaymentRequests::SendService::MAX_DESCRIPTION))
+      expect(response.parsed_body['error']).to eq(error_for(key, max: PaymentRequests::SendService::MAX_DESCRIPTION, methods: 'PIX, boleto or link'))
       expect(conversation.messages.where("content_attributes::text LIKE '%payment_request%'")).to be_empty
     end
   end
@@ -139,6 +140,44 @@ RSpec.describe 'Conversation payment request API', type: :request do
     message = other.messages.last
     expect(message.content_attributes['payment_request']).to include('via' => 'text', 'pix_code' => dynamic)
     expect(message.content).to include(dynamic, fake_boleto_line, 'R$ 600,00')
+  end
+
+  it 'offers and accepts only the methods the account keeps on', :aggregate_failures do
+    account.update!(payment_request: { 'boleto_enabled' => false, 'button_label' => ' Cobrar cliente ' })
+
+    get url, headers: agent.create_new_auth_token, as: :json
+    expect(response.parsed_body).to include('methods' => %w[pix link], 'button_label' => 'Cobrar cliente')
+
+    post url, params: params, headers: agent.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['error']).to eq(error_for('method_off', methods: 'boleto'))
+
+    post url, params: params.except(:boleto_line), headers: agent.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:ok)
+
+    account.update!(payment_request: { 'pix_enabled' => false, 'boleto_enabled' => false, 'link_enabled' => false })
+    post url, params: params, headers: agent.create_new_auth_token, as: :json
+    expect(response.parsed_body['error']).to eq(error_for('methods_off'))
+  end
+
+  it 'keeps in the message the texts of the account when it was sent', :aggregate_failures do
+    template = "Olá!\nCobrança de {descricao}, *obrigado*."
+    account.update!(payment_request: { 'message' => template, 'pix_label' => 'Pagar com PIX', 'link_label' => ' ' })
+    post url, params: params, headers: agent.create_new_auth_token, as: :json
+
+    message = conversation.messages.last
+    request = message.content_attributes['payment_request']
+    expect(request).to include('message_template' => template, 'labels' => { 'pix' => 'Pagar com PIX' })
+    expect(message.content).to include("Olá!\n\nCobrança de **Mensalidade de julho**, \\*obrigado\\*.")
+    expect(message.content).to include('**Pagar com PIX:**', '**Link de pagamento:**')
+    body = Whatsapp::PaymentRequests::OrderDetailsPayload.new(message).payload.dig(:body, :text)
+    expect(body).to start_with("Olá!\nCobrança de *Mensalidade de julho*, *obrigado*.\n\nVencimento:")
+  end
+
+  it 'copies nothing to the message with the default texts' do
+    post url, params: params, headers: agent.create_new_auth_token, as: :json
+
+    expect(conversation.messages.last.content_attributes['payment_request'].keys).not_to include('message_template', 'labels')
   end
 
   it 'follows the conversation permission' do

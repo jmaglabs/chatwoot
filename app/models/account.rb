@@ -73,6 +73,8 @@ class Account < ApplicationRecord
   store_accessor :settings, :lgpd_retention_enabled, :lgpd_retention_months
   # Automatic temperature of the leads (Crm::Leads::Temperature.settings).
   store_accessor :settings, :lead_temperature_auto, :lead_temperature_hot_days, :lead_temperature_warm_days
+  # Texts and payment methods of "Solicitar pagamento" (PaymentRequests::Settings).
+  store_accessor :settings, :payment_request
   include AccountCaptainAutoResolve
   include AccountCrmSetup
 

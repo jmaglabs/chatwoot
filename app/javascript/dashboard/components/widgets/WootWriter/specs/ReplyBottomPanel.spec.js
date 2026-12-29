@@ -15,6 +15,7 @@ vi.mock('dashboard/composables/useAccountModules', () => ({
   useAccountModules: () => ({ isModuleOn: () => true }),
 }));
 
+const account = { settings: {} };
 const { permissions } = vi.hoisted(() => ({ permissions: { contacts: true } }));
 vi.mock('dashboard/composables/usePolicy', () => ({
   usePolicy: () => ({ can: () => permissions.contacts }),
@@ -24,6 +25,7 @@ const store = createStore({
   getters: {
     getCurrentAccountId: () => 1,
     'accounts/isFeatureEnabledonAccount': () => () => false,
+    'accounts/getAccount': () => () => ({ settings: account.settings }),
     getUISettings: () => ({}),
   },
 });
@@ -82,6 +84,32 @@ describe('ReplyBottomPanel on a phone', () => {
     expect(wrapper.emitted('insertQuickReply')).toHaveLength(1);
     expect(menuIsOpen(wrapper)).toBe(false);
     wrapper.unmount();
+  });
+
+  it('uses the name the account gave to the payment button', () => {
+    account.settings = { payment_request: { button_label: 'Cobrar' } };
+    const wrapper = mountPanel();
+    expect(wrapper.get('[data-test-id="request-payment"]').text()).toBe(
+      'Cobrar'
+    );
+    wrapper.unmount();
+    account.settings = {};
+  });
+
+  it('hides the payment button when every method is off', () => {
+    account.settings = {
+      payment_request: {
+        pix_enabled: false,
+        boleto_enabled: false,
+        link_enabled: false,
+      },
+    };
+    const wrapper = mountPanel();
+    expect(wrapper.find('[data-test-id="request-payment"]').exists()).toBe(
+      false
+    );
+    wrapper.unmount();
+    account.settings = {};
   });
 
   it('lists every tool the desktop shows for the same inbox', async () => {

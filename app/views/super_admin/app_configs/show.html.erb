@@ -8,6 +8,8 @@
            back: ({ url: super_admin_whatsapp_providers_path, label: t('super_admin.whatsapp_providers.title') } if SuperAdmin::WhatsappProvidersHelper.hub_config?(@config)) do %>
   <% if @config == 'whatsapp_embedded' %>
     <%= render "whatsapp_webhook", token_configured: Channel::Whatsapp.global_webhook_verify_token.present? %>
+  <% elsif @config == 'google' %>
+    <%= render "google_business" %>
   <% end %>
   <%= form_with url: super_admin_app_config_url(config: @config), method: :post do |form| %>
     <%# Not on the form itself: its hidden token input would count as the first row and give the next one a second top border. %>

@@ -11,7 +11,8 @@ class PaymentRequestsAPI extends ApiClient {
     return `${this.url}/${conversationId}/payment_request`;
   }
 
-  // { can_reply, delivery: 'whatsapp_cloud' | 'text', blocked_reason }
+  // { can_reply, delivery: 'whatsapp_cloud' | 'text', blocked_reason,
+  //   methods: ['pix', 'boleto', 'link'], button_label }
   getStatus(conversationId) {
     return axios.get(this.conversationUrl(conversationId));
   }
