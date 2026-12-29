@@ -209,7 +209,7 @@ RSpec.describe 'Audios and photos in the answer of an AI agent' do # rubocop:dis
 
       respond(customer_sends(text: 'Oi'))
       expect(read).to eq([{ role: 'user', content: 'Oi' }])
-      expect(requests.last[:system]).not_to include('## Audios and photos')
+      expect(requests.last[:system]).not_to include('## Audios, photos and PDFs')
     end
 
     it 'still answers the text followed by a photo' do

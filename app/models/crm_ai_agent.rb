@@ -72,6 +72,7 @@ class CrmAiAgent < ApplicationRecord
   before_validation :normalize_knowledge_choice
   before_validation { self.hear_audio = hear_audio.present? }
   before_validation { self.see_images = see_images.present? }
+  before_validation { self.read_pdfs = read_pdfs.present? }
   # After the checks above, so they keep their order.
   include CrmAiAgentHours
   include CrmAiAgentTools
@@ -184,7 +185,7 @@ class CrmAiAgent < ApplicationRecord
   def whole_base? = knowledge_scope == 'all'
 
   def reads_media?
-    hear_audio? || see_images?
+    hear_audio? || see_images? || read_pdfs?
   end
 
   def capability?(name)

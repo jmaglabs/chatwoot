@@ -58,6 +58,7 @@ export const useAgentConfigText = agents => {
     knowledge: () => t('CRM_AI_AGENTS.VERSIONS.OLD_KNOWLEDGE'),
     hear_audio: () => t('CRM_AI_AGENTS.MEDIA.HEAR_AUDIO'),
     see_images: () => t('CRM_AI_AGENTS.MEDIA.SEE_IMAGES'),
+    read_pdfs: () => t('CRM_AI_AGENTS.MEDIA.READ_PDFS'),
     voice_reply: () => t('CRM_AI_AGENTS.VOICE.TITLE'),
     voice_provider: () => t('CRM_AI_AGENTS.VOICE.PROVIDER'),
     voice_id: () => t('CRM_AI_AGENTS.VOICE.VOICE'),
@@ -180,6 +181,7 @@ export const useAgentConfigText = agents => {
     filters: filtersText,
     hear_audio: yesOrNo,
     see_images: yesOrNo,
+    read_pdfs: yesOrNo,
     provider: value => value && choiceName(t, value),
     knowledge_scope: value =>
       value === 'selected'

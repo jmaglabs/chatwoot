@@ -197,6 +197,7 @@ pt_BR:
       reply_limit: "Limite de respostas da IA"
       audio_unread: "A IA não conseguiu ouvir um áudio"
       photo_unread: "A IA não conseguiu ver uma foto"
+      pdf_unread: "A IA não conseguiu ler um PDF"
       tool_failed: "Uma ferramenta da IA falhou"
       chatbot: "O chatbot passou a conversa"
       possible_spam: "Possível spam"

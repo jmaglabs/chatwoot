@@ -179,6 +179,10 @@ crm_ai_agents:
                 type: boolean
                 description: Vê as fotos do cliente. Não vale para os modelos de `models_without_images`
                 example: false
+              read_pdfs:
+                type: boolean
+                description: Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`
+                example: false
               schedule:
                 type:
                   - array
@@ -424,6 +428,10 @@ crm_ai_agents_item:
                 type: boolean
                 description: Vê as fotos do cliente. Não vale para os modelos de `models_without_images`
                 example: false
+              read_pdfs:
+                type: boolean
+                description: Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`
+                example: false
               schedule:
                 type:
                   - array
@@ -663,6 +671,10 @@ ai_agents_draft:
               see_images:
                 type: boolean
                 description: Vê as fotos do cliente. Não vale para os modelos de `models_without_images`
+                example: false
+              read_pdfs:
+                type: boolean
+                description: Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`
                 example: false
               schedule:
                 type:
@@ -904,6 +916,10 @@ ai_agents_publish:
                 type: boolean
                 description: Vê as fotos do cliente. Não vale para os modelos de `models_without_images`
                 example: false
+              read_pdfs:
+                type: boolean
+                description: Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`
+                example: false
               schedule:
                 type:
                   - array
@@ -1049,12 +1065,17 @@ ai_agents_test:
                       enum:
                         - audio
                         - photo
-                      description: Quando a mensagem é um áudio ou uma foto
+                        - pdf
+                      description: Quando a mensagem é um áudio, uma foto ou um PDF
                       example: audio
                     photo:
                       type: string
-                      description: Código da foto, devolvido por Ler áudio ou foto no teste
+                      description: Código da foto, devolvido por Ler áudio, foto ou PDF no teste
                       example: CODIGO_DA_FOTO
+                    pdf:
+                      type: string
+                      description: Código do PDF, devolvido por Ler áudio, foto ou PDF no teste
+                      example: CODIGO_DO_PDF
               config:
                 type: object
                 description: Configuração para testar sem salvar. Aceita os mesmos campos do agente
@@ -1173,8 +1194,8 @@ ai_agents_test_media:
     tags:
       - Agentes de IA
     operationId: ler-audio-ou-foto-no-teste
-    summary: Ler áudio ou foto no teste
-    description: Lê um arquivo para usar na conversa de teste. O áudio volta como texto, e a foto volta como um código que vale por 1 hora. O áudio tem custo no serviço
+    summary: Ler áudio, foto ou PDF no teste
+    description: Lê um arquivo para usar na conversa de teste. O áudio volta como texto, e a foto e o PDF voltam como um código que vale por 1 hora. O áudio tem custo no serviço
       de IA da conta.
     x-new: true
     x-permission: administrator
@@ -1194,7 +1215,7 @@ ai_agents_test_media:
               file:
                 type: string
                 format: binary
-                description: Áudio ou imagem
+                description: Áudio, imagem ou PDF
               answering_id:
                 type: integer
                 description: ID do agente que responde agora, quando a conversa do teste já passou para outro
@@ -1234,6 +1255,12 @@ ai_agents_test_media:
                         - 'null'
                       description: Código da foto para usar na próxima mensagem do teste
                       example: codigo-da-foto
+                    pdf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código do PDF para usar na próxima mensagem do teste
+                      example: codigo-do-pdf
                     handoff:
                       type:
                         - object
@@ -1525,6 +1552,10 @@ ai_agents_versions_item:
                         see_images:
                           type: boolean
                           description: Se o agente vê fotos
+                          example: false
+                        read_pdfs:
+                          type: boolean
+                          description: Se o agente lê PDFs
                           example: false
                         schedule:
                           type:

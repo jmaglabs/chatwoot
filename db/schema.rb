@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_08_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_09_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1520,6 +1520,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_08_100000) do
     t.bigint "draft_mcp_access_id"
     t.boolean "hear_audio", default: false, null: false
     t.boolean "see_images", default: false, null: false
+    t.boolean "read_pdfs", default: false, null: false
     t.jsonb "schedule"
     t.boolean "closed_on_holidays", default: false, null: false
     t.text "out_of_hours_message"

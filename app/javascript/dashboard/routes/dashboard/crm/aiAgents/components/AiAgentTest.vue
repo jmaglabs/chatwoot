@@ -25,8 +25,9 @@ const MAX_LENGTH = 2000;
 const MAX_TURNS = 5;
 
 // { role: 'user', content } or { role: 'assistant', content, result }. What came
-// from a file also has kind ('audio' or 'photo'), and a photo has its token
-// (photo), its address on the screen (url) and the name of the file.
+// from a file also has kind ('audio', 'photo' or 'pdf') and the name of the file.
+// A photo and a PDF have their token (photo, pdf), and a photo its address on
+// the screen (url).
 const entries = ref([]);
 const text = ref('');
 const fileInput = ref(null);
@@ -49,7 +50,7 @@ const totalCost = computed(() =>
 );
 const money = cents => formatUsd(cents, locale.value);
 
-// What the agent that received the conversation reads is not known here: both
+// What the agent that received the conversation reads is not known here: all
 // are offered, and the server tells when it is off there.
 const hearsAudio = computed(() =>
   Boolean(props.config.hear_audio || answeringId.value)
@@ -57,18 +58,40 @@ const hearsAudio = computed(() =>
 const seesPhotos = computed(() =>
   Boolean(props.config.see_images || answeringId.value)
 );
-const canAttach = computed(() => hearsAudio.value || seesPhotos.value);
-const accept = computed(() =>
-  [hearsAudio.value && 'audio/*', seesPhotos.value && 'image/*']
-    .filter(Boolean)
-    .join(',')
+const readsPdfs = computed(() =>
+  Boolean(props.config.read_pdfs || answeringId.value)
 );
-const attachLabel = computed(() => {
-  if (!hearsAudio.value) return t('CRM_AI_AGENTS.TEST.ATTACH_PHOTO');
-  return seesPhotos.value
-    ? t('CRM_AI_AGENTS.TEST.ATTACH_BOTH')
-    : t('CRM_AI_AGENTS.TEST.ATTACH_AUDIO');
-});
+const fileKinds = computed(() =>
+  [
+    hearsAudio.value && {
+      accept: 'audio/*',
+      label: t('CRM_AI_AGENTS.TEST.ATTACH_AUDIO'),
+    },
+    seesPhotos.value && {
+      accept: 'image/*',
+      label: t('CRM_AI_AGENTS.TEST.ATTACH_PHOTO'),
+    },
+    readsPdfs.value && {
+      accept: 'application/pdf,.pdf',
+      label: t('CRM_AI_AGENTS.TEST.ATTACH_PDF'),
+    },
+  ].filter(Boolean)
+);
+const accept = computed(() =>
+  fileKinds.value.map(kind => kind.accept).join(',')
+);
+const attachLabel = computed(() =>
+  fileKinds.value.length > 1
+    ? t('CRM_AI_AGENTS.TEST.ATTACH_FILE')
+    : fileKinds.value[0]?.label
+);
+
+const FILE_ICONS = { audio: 'i-lucide-mic', pdf: 'i-lucide-file-text' };
+const kindOf = file => {
+  if (file.type.startsWith('image/')) return 'photo';
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  return isPdf ? 'pdf' : 'audio';
+};
 
 // The photos on the screen are addresses in the memory of the browser.
 const forget = items =>
@@ -84,12 +107,12 @@ const attach = event => {
   if (!file) return;
 
   detach();
-  const isPhoto = file.type.startsWith('image/');
+  const kind = kindOf(file);
   attached.value = {
     file,
-    kind: isPhoto ? 'photo' : 'audio',
+    kind,
     name: file.name,
-    url: isPhoto ? URL.createObjectURL(file) : '',
+    url: kind === 'photo' ? URL.createObjectURL(file) : '',
   };
 };
 onBeforeUnmount(() => forget([attached.value, ...entries.value]));
@@ -105,8 +128,9 @@ const restart = () => {
 const messages = () =>
   entries.value
     .filter(entry => entry.content || entry.kind)
-    .map(({ role, content, kind, photo }) => {
+    .map(({ role, content, kind, photo, pdf }) => {
       if (kind === 'audio') return { role, content, kind };
+      if (pdf) return { role, content, pdf };
       return photo ? { role, content, photo } : { role, content };
     });
 
@@ -129,13 +153,13 @@ const ask = async (transfers = 0) => {
   await ask(transfers + 1);
 };
 
-// What the customer sends at once: the photo takes the text along, the audio
-// and the text are two messages.
+// What the customer sends at once: a photo or PDF takes the text along, the
+// audio and the text are two messages.
 const newEntries = (content, media) => {
   const written = { role: 'user', content };
   if (!media) return [written];
   const { kind, name, url } = media;
-  if (kind === 'photo') return [{ ...written, kind, name, url }];
+  if (kind !== 'audio') return [{ ...written, kind, name, url }];
   const audio = { role: 'user', content: '', kind, name };
   return content ? [audio, written] : [audio];
 };
@@ -155,6 +179,7 @@ const read = async (media, index) => {
   const entry = entries.value[index];
   entry.reading = reading;
   entry.photo = reading.photo;
+  entry.pdf = reading.pdf;
   if (media.kind === 'audio') entry.content = reading.text;
   return true;
 };
@@ -208,6 +233,7 @@ const REASONS = {
   possible_bot: () => t('CRM_AI_AGENTS.REASONS.POSSIBLE_BOT'),
   audio_unread: () => t('CRM_AI_AGENTS.REASONS.AUDIO_UNREAD'),
   photo_unread: () => t('CRM_AI_AGENTS.REASONS.PHOTO_UNREAD'),
+  pdf_unread: () => t('CRM_AI_AGENTS.REASONS.PDF_UNREAD'),
   tool_failed: () => t('CRM_AI_AGENTS.REASONS.TOOL_FAILED'),
 };
 
@@ -225,6 +251,12 @@ const OWN_ERRORS = {
   photo_too_big: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PHOTO_TOO_BIG'),
   photo_format: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PHOTO_FORMAT'),
   photo_unreadable: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PHOTO_UNREADABLE'),
+  pdf_not_accepted: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PDF_NOT_ACCEPTED'),
+  pdf_too_big: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PDF_TOO_BIG'),
+  pdf_too_long: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PDF_TOO_LONG'),
+  pdf_password: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PDF_PASSWORD'),
+  pdf_scan: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PDF_SCAN'),
+  pdf_unreadable: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PDF_UNREADABLE'),
   tool_failed: () => t('CRM_AI_TOOLS.RUN.FAILED'),
 };
 const errorText = code => OWN_ERRORS[code]?.() || aiErrorLabel(t, code);
@@ -288,11 +320,11 @@ const usageText = result => {
           class="object-contain max-w-[90%] rounded-xl max-h-48"
         />
         <span
-          v-if="entry.kind === 'audio'"
-          data-testid="ai-agent-test-audio"
+          v-if="FILE_ICONS[entry.kind]"
+          :data-testid="`ai-agent-test-${entry.kind}`"
           class="flex items-center max-w-[90%] min-w-0 gap-1 text-xs text-n-slate-11"
         >
-          <Icon icon="i-lucide-mic" class="size-3.5 shrink-0" />
+          <Icon :icon="FILE_ICONS[entry.kind]" class="size-3.5 shrink-0" />
           <span class="min-w-0 [overflow-wrap:anywhere]">{{ entry.name }}</span>
         </span>
         <p
@@ -450,7 +482,11 @@ const usageText = result => {
           alt=""
           class="object-cover rounded-md size-10 shrink-0"
         />
-        <Icon v-else icon="i-lucide-mic" class="size-4 shrink-0" />
+        <Icon
+          v-else
+          :icon="FILE_ICONS[attached.kind]"
+          class="size-4 shrink-0"
+        />
         <span class="min-w-0 [overflow-wrap:anywhere]">
           {{ attached.name }}
         </span>
@@ -469,7 +505,7 @@ const usageText = result => {
         />
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <template v-if="canAttach">
+        <template v-if="fileKinds.length">
           <input
             ref="fileInput"
             data-testid="ai-agent-test-file"

@@ -197,6 +197,7 @@ en:
       reply_limit: "AI reply limit"
       audio_unread: "The AI could not listen to an audio"
       photo_unread: "The AI could not see a photo"
+      pdf_unread: "The AI could not read a PDF"
       tool_failed: "An AI tool failed"
       chatbot: "The chatbot passed the conversation on"
       possible_spam: "Possible spam"

@@ -31,6 +31,7 @@ const REASONS = [
   'possible_bot',
   'audio_unread',
   'photo_unread',
+  'pdf_unread',
   'manual',
   'followup',
   'case_escalated',

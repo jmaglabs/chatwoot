@@ -1,8 +1,8 @@
-# An audio or a photo that the AI cannot read. code: audio_not_accepted, audio_too_big, audio_too_long,
-# audio_format, audio_unreadable, photo_not_accepted, photo_too_big, photo_format or photo_unreadable.
+# An audio, a photo or a PDF that the AI cannot read. pdf_scan: it has only pictures, and the model sees none.
 class Crm::Ai::MediaError < StandardError
   CODES = %w[audio_not_accepted audio_too_big audio_too_long audio_format audio_unreadable
-             photo_not_accepted photo_too_big photo_format photo_unreadable].freeze
+             photo_not_accepted photo_too_big photo_format photo_unreadable
+             pdf_not_accepted pdf_too_big pdf_too_long pdf_password pdf_scan pdf_unreadable].freeze
 
   attr_reader :code
 

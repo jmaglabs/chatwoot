@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe Crm::AiAgents::TestMedia do
+RSpec.describe Crm::AiAgents::TestMedia, :knowledge_files do
   let(:account) { create(:account) }
   let(:agent) { create(:crm_ai_agent, account: account, handoff_message: 'Vou chamar alguém.') }
   let(:config) { { 'hear_audio' => true, 'see_images' => true } }
@@ -19,6 +19,10 @@ RSpec.describe Crm::AiAgents::TestMedia do
 
   def upload(bytes, type)
     Rack::Test::UploadedFile.new(StringIO.new(bytes), type, true, original_filename: 'arquivo')
+  end
+
+  def pdf(bytes, type = 'application/pdf')
+    Rack::Test::UploadedFile.new(StringIO.new(bytes), type, true, original_filename: 'pedido.pdf')
   end
 
   def audio
@@ -79,10 +83,53 @@ RSpec.describe Crm::AiAgents::TestMedia do
     expect(send_file(audio)).to include(error: 'over_budget', handoff: hash_including(reason: 'ai_unavailable'))
   end
 
+  describe 'a PDF' do
+    let(:config) { { 'read_pdfs' => true } }
+    let(:orders) { pdf_bytes('Pedido 1234 de Ana, total de R$ 150,00, entrega na sexta-feira.') }
+
+    it 'keeps its text for the answers of the test, outside the account' do
+      sent = send_file(pdf(orders, 'application/octet-stream'))
+
+      expect(sent).to include(kind: 'pdf', pdf: be_present, photo: nil, error: nil, cost_cents: 0.0)
+      expect(ActiveStorage::Blob.count).to eq(0)
+
+      answer({ role: 'user', content: 'Confere?', pdf: sent[:pdf] })
+      expect(client).to have_received(:chat) do |messages:, **|
+        expect(messages.sole[:content]).to include('"pedido.pdf"', 'Pedido 1234 de Ana', 'Confere?')
+        expect(messages.sole[:images]).to be_blank
+      end
+    end
+
+    it 'keeps the pages of a scan as pictures' do
+      token = send_file(pdf(pdf_bytes(*([:image] * 7))))[:pdf]
+
+      answer({ role: 'user', content: '', pdf: token })
+      expect(client).to have_received(:chat) { |messages:, **| expect(messages.sole[:images].size).to eq(5) }
+    end
+
+    it 'does not find one that expired, and shows what cannot be read' do
+      expect { answer({ role: 'user', content: '', pdf: 'expired' }) }.to raise_error(described_class::PdfGone)
+      expect(send_file(pdf('broken'))).to include(error: 'pdf_unreadable', pdf: nil, handoff: hash_including(reason: 'pdf_unread'))
+    end
+
+    it 'calls a person when the model sees no pictures or the agent in charge reads no PDFs' do
+      target = create(:crm_ai_agent, account: account, name: 'Vendas')
+      token = send_file(pdf(pdf_bytes(:image)))[:pdf]
+
+      result = answer({ role: 'user', content: '', pdf: token }, answering_id: target.id, config: config.merge('route_agent_ids' => [target.id]))
+      expect(result).to include(agent_name: 'Vendas', error: 'pdf_not_accepted', handoff: hash_including(reason: 'pdf_unread'))
+
+      agent.update_columns(model: 'gpt-3.5-turbo') # rubocop:disable Rails/SkipsModelValidations
+      expect(send_file(pdf(pdf_bytes(:image)))).to include(error: 'pdf_scan')
+      expect(client).not_to have_received(:chat)
+    end
+  end
+
   it 'follows the options of the form and refuses other files' do
     expect { send_file(audio, config: {}) }.to raise_error(described_class::Refused, 'test_media_off')
     expect { send_file(photo, config: { 'hear_audio' => true }) }.to raise_error(described_class::Refused, 'test_media_off')
-    expect { send_file(upload('%PDF', 'application/pdf')) }.to raise_error(described_class::Refused, 'test_media_unknown')
+    expect { send_file(pdf(pdf_bytes('Oi'))) }.to raise_error(described_class::Refused, 'test_media_off')
+    expect { send_file(upload('PK', 'application/zip')) }.to raise_error(described_class::Refused, 'test_media_unknown')
     expect { send_file('texto') }.to raise_error(described_class::Refused, 'test_media_unknown')
   end
 
