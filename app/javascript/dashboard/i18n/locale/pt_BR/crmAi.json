@@ -48,7 +48,8 @@
       "VOICE_SAMPLE": "Exemplos de voz",
       "AI_TEAM": "Equipe de IA",
       "IMAGE_CREATION": "Imagens criadas pela IA",
-      "VIDEO_CREATION": "Vídeos criados pela IA"
+      "VIDEO_CREATION": "Vídeos criados pela IA",
+      "GOOGLE_REVIEW_REPLY": "Respostas a avaliações do Google"
     },
     "USAGE": {
       "TITLE": "Uso recente",

@@ -439,6 +439,7 @@
       "TEST": "Agent tests",
       "LGPD_RETENTION": "Automatic retention (LGPD)",
       "PENDING_ANALYSIS": "Pending analysis of conversations",
+      "GOOGLE_REVIEW_REPLIES": "Answers to Google reviews",
       "OTHER": "Other AI work ({kind})"
     },
     "SUMMARY": {
@@ -451,6 +452,7 @@
       "SEARCHED": "Made {n} web searches | Made {n} web search | Made {n} web searches",
       "ANONYMIZED": "Anonymized no contacts | Anonymized {n} idle contact | Anonymized {n} idle contacts",
       "ANALYSED": "Analysed {n} conversations | Analysed {n} conversation | Analysed {n} conversations",
+      "REVIEW_REPLIES": "Prepared {n} answers to Google reviews | Prepared {n} answer to a Google review | Prepared {n} answers to Google reviews",
       "ITEMS": "{n} items | {n} item | {n} items"
     },
     "GROUPED": {
@@ -462,6 +464,7 @@
       "SELF_LEARNING": "Read {n} conversations for learnings | Read {n} conversation for learnings | Read {n} conversations for learnings",
       "INSTRUCTION_COACH": "Reviewed {n} conversations the AI could not solve | Reviewed {n} conversation the AI could not solve | Reviewed {n} conversations the AI could not solve",
       "PENDING_ANALYSIS": "Analysed {n} conversations one at a time | Analysed {n} conversation | Analysed {n} conversations one at a time",
+      "GOOGLE_REVIEW_REPLY": "Read {n} new Google reviews | Read {n} new Google review | Read {n} new Google reviews",
       "OTHER": "{n} calls | {n} call | {n} calls",
       "WHEN": "{day}, from {first} to {last}",
       "NOTE": "Sum of the day's calls, made one at a time."
@@ -494,6 +497,7 @@
       "UNAUTHORIZED": "Stopped before the end: the AI provider refused the key of this account. Add a valid key in Settings > Integrations.",
       "PAYMENT_REQUIRED": "Stopped before the end: the account at the AI provider has no credit. Add credit on the provider website.",
       "NO_ANSWER": "Stopped before the end: the AI did not answer 10 conversations in a row.",
+      "NO_ANSWER_REVIEWS": "Stopped before the end: the AI did not answer many times in a row.",
       "BUDGET": "Stopped before the end: the monthly AI limit was reached.",
       "DISABLED": "Stopped before the end: the AI is off in this account.",
       "PROVIDER": "Stopped before the end: the AI key is missing. Add it in Settings > Integrations.",
@@ -508,6 +512,7 @@
     },
     "FAILED_CALLS": "{n} calls failed | {n} call failed | {n} calls failed",
     "NOT_READ": "All conversations were read. | {n} conversation was not read because the AI did not answer. | {n} conversations were not read because the AI did not answer.",
+    "NOT_WRITTEN": "Every review has an answer. | {n} review was left without a prepared answer. | {n} reviews were left without a prepared answer.",
     "FAILED_CAUSE": "{failed}. Main reason: {cause}.",
     "MAIN_CAUSE": "Main reason: {cause}.",
     "WITHOUT_SCORE": {

@@ -25,6 +25,12 @@ class GoogleBusiness::ReviewRecorder
     end
   end
 
+  # What Google said of the review, without saving it.
+  def assign(review, data)
+    review.assign_attributes(content(data))
+    assign_reply(review, data['reviewReply'])
+  end
+
   private
 
   def new_review(external_id)
@@ -35,13 +41,18 @@ class GoogleBusiness::ReviewRecorder
     # Read again or answered from here while Google was preparing this older page.
     return if review.synced_at && review.synced_at > @read_at
 
-    review.assign_attributes(content(data))
-    assign_reply(review, data['reviewReply'])
+    assign(review, data)
     if review.changed?
       @changes += 1
+      outdate_suggestion(review)
       @new_negatives << review if turned_negative?(review)
     end
     review.update!(synced_at: @read_at)
+  end
+
+  # Written for what the customer said before.
+  def outdate_suggestion(review)
+    review.suggestion&.update!(status: 'outdated') if review.persisted? && (review.rating_changed? || review.comment_changed?)
   end
 
   def content(data)
@@ -61,7 +72,7 @@ class GoogleBusiness::ReviewRecorder
     reply = {} unless reply.is_a?(Hash)
     review.assign_attributes(reply_text: text(reply['comment']), replied_at: reply['updateTime'].presence && Time.zone.parse(reply['updateTime']))
     # Written again outside of here, or deleted.
-    review.assign_attributes(reply_state: nil, reply_violation: nil, replied_by_id: nil) if review.reply_text_changed?
+    review.assign_attributes(reply_state: nil, reply_violation: nil, replied_by_id: nil, replied_by_ai: false) if review.reply_text_changed?
     state = reply['reviewReplyState'].to_s.downcase
     return unless GoogleBusinessReview::REPLY_STATES.include?(state)
 

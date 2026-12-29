@@ -44,6 +44,20 @@ describe('backgroundWork', () => {
     ).toContain('INBOX.WORK.EXPORTING');
   });
 
+  it('speaks of reviews, not of conversations, and opens the answers', () => {
+    const item = state =>
+      ai('google_review_replies', { state, done: 3, total: 9 });
+    ['running', 'done', 'stopped', 'cancelled'].forEach(state =>
+      expect(workText(t, item(state))).toBe(
+        `INBOX.WORK.REVIEWS.${state.toUpperCase()} {"done":"3","total":"9"}`
+      )
+    );
+    expect(workLink(t, item('done'), route).to).toMatchObject({
+      name: 'google_business_reviews',
+      query: { status: 'suggested' },
+    });
+  });
+
   it('has a percentage only with a total, and never above 100', () => {
     expect(workPercent({ done: 673, total: 2922 })).toBe(23);
     expect(workPercent({ done: 12, total: 9 })).toBe(100);

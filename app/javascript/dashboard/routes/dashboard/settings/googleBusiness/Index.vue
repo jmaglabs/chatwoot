@@ -10,6 +10,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
+import AiReplies from './components/AiReplies.vue';
 import LoginCard from './components/LoginCard.vue';
 import ProfilePicker from './components/ProfilePicker.vue';
 
@@ -137,6 +138,11 @@ onDeactivated(() => {
             :settings="settings"
             @saved="settings = $event"
             @failed="refresh"
+          />
+          <AiReplies
+            v-if="settings.connected && settings.profiles.length"
+            :settings="settings"
+            @saved="settings = $event"
           />
         </template>
       </div>

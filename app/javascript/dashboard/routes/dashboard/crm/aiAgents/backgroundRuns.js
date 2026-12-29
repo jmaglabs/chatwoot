@@ -21,6 +21,9 @@ const KIND_NAMES = {
   test: t => t('CRM_AI_BACKGROUND.KINDS.TEST'),
   lgpd_retention: t => t('CRM_AI_BACKGROUND.KINDS.LGPD_RETENTION'),
   pending_analysis: t => t('CRM_AI_BACKGROUND.KINDS.PENDING_ANALYSIS'),
+  google_review_replies: t =>
+    t('CRM_AI_BACKGROUND.KINDS.GOOGLE_REVIEW_REPLIES'),
+  google_review_reply: t => t('CRM_AI_BACKGROUND.KINDS.GOOGLE_REVIEW_REPLIES'),
 };
 
 export const kindName = (t, kind) =>
@@ -43,6 +46,8 @@ const RUN_SUMMARIES = {
     plural(t, 'CRM_AI_BACKGROUND.SUMMARY.ANONYMIZED', row.items_processed),
   pending_analysis: (t, row) =>
     plural(t, 'CRM_AI_BACKGROUND.SUMMARY.ANALYSED', row.items_processed),
+  google_review_replies: (t, row) =>
+    plural(t, 'CRM_AI_BACKGROUND.SUMMARY.REVIEW_REPLIES', row.items_created),
 };
 
 // Calls made one at a time, summed per day.
@@ -55,6 +60,7 @@ const GROUPED_SUMMARIES = {
   self_learning: 'CRM_AI_BACKGROUND.GROUPED.SELF_LEARNING',
   instruction_coach: 'CRM_AI_BACKGROUND.GROUPED.INSTRUCTION_COACH',
   pending_analysis: 'CRM_AI_BACKGROUND.GROUPED.PENDING_ANALYSIS',
+  google_review_reply: 'CRM_AI_BACKGROUND.GROUPED.GOOGLE_REVIEW_REPLY',
 };
 
 export const rowSummary = (t, row) => {
@@ -111,7 +117,13 @@ const STOP_REASONS = {
   cancelled: t => t('CRM_AI_BACKGROUND.STOPPED.CANCELLED'),
 };
 
-export const stopText = (t, row) => STOP_REASONS[row.stopped]?.(t) || '';
+// The Google reviews: the other texts speak of conversations.
+const isAboutReviews = row => row.kind === 'google_review_replies';
+
+export const stopText = (t, row) =>
+  isAboutReviews(row) && row.stopped === 'no_answer'
+    ? t('CRM_AI_BACKGROUND.STOPPED.NO_ANSWER_REVIEWS')
+    : STOP_REASONS[row.stopped]?.(t) || '';
 
 // Errors an administrator can solve say how.
 const ERROR_FIXES = {
@@ -160,14 +172,24 @@ export const isPartial = row =>
       row.without_score?.errors
   );
 
+const failedText = (t, row) => {
+  if (!row.failed) return '';
+  return isAboutReviews(row)
+    ? plural(t, 'CRM_AI_BACKGROUND.NOT_WRITTEN', row.failed)
+    : plural(t, 'CRM_AI_BACKGROUND.NOT_READ', row.failed);
+};
+
 // Under the numbers of a run: why it did nothing, failed or left something out.
 export const noteText = (t, row) => {
-  if (row.status === 'skipped') return skipText(t, row.skip_reason);
+  if (row.status === 'skipped')
+    return (
+      (isAboutReviews(row) && stopText(t, row)) || skipText(t, row.skip_reason)
+    );
   if (row.status === 'error')
     return errorText(t, row) || failedCallsText(t, row);
   const notes = [
     stopText(t, row),
-    row.failed ? plural(t, 'CRM_AI_BACKGROUND.NOT_READ', row.failed) : '',
+    failedText(t, row),
     failedCallsText(t, row),
   ].filter(Boolean);
   if (notes.length) return notes.join(' ');

@@ -48,7 +48,8 @@
       "VOICE_SAMPLE": "Voice samples",
       "AI_TEAM": "AI team",
       "IMAGE_CREATION": "Images created by AI",
-      "VIDEO_CREATION": "Videos created by AI"
+      "VIDEO_CREATION": "Videos created by AI",
+      "GOOGLE_REVIEW_REPLY": "Answers to Google reviews"
     },
     "USAGE": {
       "TITLE": "Recent usage",
