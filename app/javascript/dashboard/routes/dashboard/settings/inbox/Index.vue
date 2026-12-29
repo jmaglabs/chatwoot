@@ -131,7 +131,7 @@ const openDelete = inbox => {
         :search-placeholder="$t('INBOX_MGMT.SEARCH_PLACEHOLDER')"
         feature-name="inboxes"
       >
-        <template v-if="connectionsCount" #count>
+        <template v-if="connectionsCount && !uiFlags.isFetching" #count>
           <span class="text-body-main text-n-slate-11">
             {{ $t('INBOX_MGMT.COUNT', { n: connectionsCount }) }}
           </span>
