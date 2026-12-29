@@ -1,4 +1,5 @@
-import { ref } from 'vue';
+import { ref, shallowReactive } from 'vue';
+import CrmConversationAnalysesAPI from 'dashboard/api/crmConversationAnalyses';
 
 // "Analisar com IA" in the conversation menu opens "Avaliações" in the contact
 // panel, where the analysis runs and shows (ConversationAiAnalysis). The panel
@@ -23,3 +24,23 @@ export const takeAnalysisRequest = conversationId => {
 };
 
 export const analysisRequest = request;
+
+// The conversations the AI is reading now, with the answer on its way. Kept out
+// of the section, which goes away when it or the panel closes: opened again, it
+// still says so, does not pay for a second reading and shows the result.
+const readings = shallowReactive(new Map());
+
+export const readingOf = conversationId => readings.get(String(conversationId));
+
+export const readConversation = conversationId => {
+  const id = String(conversationId);
+  if (!readings.has(id)) {
+    readings.set(
+      id,
+      CrmConversationAnalysesAPI.analyze(conversationId).finally(() =>
+        readings.delete(id)
+      )
+    );
+  }
+  return readings.get(id);
+};

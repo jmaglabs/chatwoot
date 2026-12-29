@@ -1,7 +1,8 @@
 # What the AI says is left to do in a conversation (Atendimento > Pendências,
 # see Crm::Ai::PendingAnalysis). Conversations are addressed by display id.
 #   GET  /crm/conversation_analyses/:id           the result of one conversation (anyone who sees it)
-#   POST /crm/conversation_analyses/:id/analyze   analyses that one now, waits for the answer
+#   POST /crm/conversation_analyses/:id/analyze   analyses that one now, waits for the answer (409 already_reading: it is being read,
+#                                                 a second click must not pay for it twice)
 #   GET  /crm/conversation_analyses/choices       the AI choices and the inboxes
 #   GET  /crm/conversation_analyses/estimate      how many and what it costs, per AI choice
 #   POST /crm/conversation_analyses/analyze_many  queues them (one run at a time per account)
@@ -14,6 +15,8 @@
 # Everything but the result of one conversation is for administrators only.
 # Nothing is sent to the customer and the conversation is never changed.
 class Api::V1::Accounts::Crm::ConversationAnalysesController < Api::V1::Accounts::Crm::BaseController
+  # Longer than any answer of the AI; only counts when the process dies half way.
+  READING_LOCK = 5.minutes
   DATE_FORMAT = /\A\d{4}-\d{2}-\d{2}\z/
 
   requires_account_module :ai_agents
@@ -31,7 +34,8 @@ class Api::V1::Accounts::Crm::ConversationAnalysesController < Api::V1::Accounts
     choice = Crm::Ai::PendingAnalysisTargets.choice(Current.account, provider: params[:provider], model: params[:model])
     return render_error('no_model') if choice.nil?
 
-    result = Crm::Ai::PendingAnalysis.new(@conversation, provider: choice, user: current_user).perform
+    result = reading_once { Crm::Ai::PendingAnalysis.new(@conversation, provider: choice, user: current_user).perform }
+    return render json: { error: 'already_reading' }, status: :conflict unless result
     return render_error(result.problem) if result.blocked?
 
     render json: analysis_payload(@conversation)
@@ -89,6 +93,14 @@ class Api::V1::Accounts::Crm::ConversationAnalysesController < Api::V1::Accounts
 
   def fetch_conversation
     @conversation = attendance.visible.find_by!(display_id: params[:id])
+  end
+
+  # nil when this conversation is being read now.
+  def reading_once
+    result = nil
+    key = format(Redis::Alfred::CRM_CONVERSATION_ANALYSIS_MUTEX, conversation_id: @conversation.id)
+    Redis::LockManager.new.with_lock(key, READING_LOCK) { result = yield }
+    result
   end
 
   def analysis_payload(conversation)

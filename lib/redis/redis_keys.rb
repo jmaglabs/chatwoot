@@ -107,6 +107,7 @@ module Redis::RedisKeys
   WHATSAPP_ACCEPTED_WEBHOOK = 'WHATSAPP_ACCEPTED_WEBHOOK::%<channel_id>d::%<digest>s'.freeze
   WHATSAPP_CAMPAIGN_MUTEX = 'WHATSAPP_CAMPAIGN_LOCK::%<campaign_id>s'.freeze
   CRM_PROCESS_MUTEX = 'CRM_PROCESS_MUTEX::%<hook_id>s'.freeze
+  CRM_CONVERSATION_ANALYSIS_MUTEX = 'CRM_CONVERSATION_ANALYSIS_MUTEX::%<conversation_id>s'.freeze
   CAPTAIN_DOCUMENT_SYNC_MUTEX = 'CAPTAIN_DOCUMENT_SYNC_LOCK::%<document_id>s'.freeze
   CAPTAIN_CONVERSATION_FAQ_MUTEX = 'CAPTAIN_CONVERSATION_FAQ_LOCK::%<assistant_id>s::%<language>s'.freeze
 

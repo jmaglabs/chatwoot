@@ -7,6 +7,8 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import AiAnalysisSummary from 'dashboard/routes/dashboard/crm/attendance/AiAnalysisSummary.vue';
 import {
   analysisRequest,
+  readConversation,
+  readingOf,
   takeAnalysisRequest,
 } from 'dashboard/routes/dashboard/crm/attendance/analysisRequest';
 import {
@@ -27,14 +29,31 @@ const { t } = useI18n();
 
 const analysis = ref(null);
 const canAnalyze = ref(false);
-// The conversation the AI is reading now.
-const analyzingId = ref(null);
-const isAnalyzing = computed(() => analyzingId.value === props.conversationId);
+const isAnalyzing = computed(() => Boolean(readingOf(props.conversationId)));
 
 let lastRequest = 0;
+const showResult = (id, data) => {
+  if (id !== props.conversationId) return;
+  // A load still on its way must not bring the old result back.
+  lastRequest += 1;
+  analysis.value = data.analysis || null;
+  canAnalyze.value = Boolean(data.can_analyze);
+};
+
+// A reading asked for before this section opened. Who asked says how it ended.
+const followReading = async id => {
+  try {
+    const { data } = await readingOf(id);
+    showResult(id, data);
+  } catch (error) {
+    // The result before stays.
+  }
+};
+
 const load = async () => {
   lastRequest += 1;
   const request = lastRequest;
+  if (isAnalyzing.value) followReading(props.conversationId);
   analysis.value = null;
   canAnalyze.value = false;
   try {
@@ -50,22 +69,16 @@ const load = async () => {
 };
 
 const analyze = async () => {
-  if (analyzingId.value !== null) return;
+  if (isAnalyzing.value) return;
   const id = props.conversationId;
-  analyzingId.value = id;
   try {
-    const { data } = await CrmConversationAnalysesAPI.analyze(id);
+    const { data } = await readConversation(id);
     if (id !== props.conversationId) return;
-    // A first load still on its way must not bring the old result back.
-    lastRequest += 1;
-    analysis.value = data.analysis || null;
-    canAnalyze.value = Boolean(data.can_analyze);
+    showResult(id, data);
     const failure = data.analysis?.error_code;
     useAlert(failure ? errorText(t, failure) : t('CRM_PENDING_ANALYSIS.DONE'));
   } catch (error) {
     useAlert(requestErrorText(t, error));
-  } finally {
-    analyzingId.value = null;
   }
 };
 
@@ -108,7 +121,6 @@ watch(
         color="slate"
         size="sm"
         type="button"
-        :disabled="analyzingId !== null"
         @click="analyze"
       />
       <span class="min-w-0 text-xs break-words text-n-slate-11">
