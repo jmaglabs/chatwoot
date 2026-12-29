@@ -12,6 +12,8 @@ const props = defineProps({
   sections: { type: Array, required: true },
   // The same list in the order of the product, with everything shown.
   defaultSections: { type: Array, required: true },
+  // The saved layout may be of screens this account does not have.
+  hasSavedLayout: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['save']);
@@ -20,6 +22,7 @@ const dialog = ref(null);
 const scroller = ref(null);
 const draft = ref([]);
 const openSections = ref([]);
+const isRestored = ref(false);
 
 const copy = sections =>
   sections.map(({ name, label, isShown, items }) => ({
@@ -48,15 +51,25 @@ const isDefault = computed(
 const open = () => {
   draft.value = copy(props.sections);
   openSections.value = [];
+  isRestored.value = false;
   dialog.value.open();
 };
 
 const restore = () => {
   draft.value = copy(props.defaultSections);
+  isRestored.value = true;
 };
 
+const canRestore = computed(
+  () => !isDefault.value || (props.hasSavedLayout && !isRestored.value)
+);
+
 const save = () => {
-  emit('save', { sections: draft.value, isDefault: isDefault.value });
+  emit('save', {
+    sections: draft.value,
+    isDefault: isDefault.value,
+    isRestored: isRestored.value,
+  });
   dialog.value.close();
 };
 
@@ -129,7 +142,13 @@ defineExpose({ open });
                     {{ section.label }}
                   </span>
                   <span
-                    v-if="section.items.length"
+                    v-if="!section.isShown"
+                    class="block text-xs text-n-slate-11"
+                  >
+                    {{ $t('NAV_HUB.ORGANIZE.GROUP_HIDDEN') }}
+                  </span>
+                  <span
+                    v-else-if="section.items.length"
                     class="block text-xs text-n-slate-11"
                   >
                     {{
@@ -178,7 +197,7 @@ defineExpose({ open });
       icon="i-lucide-rotate-ccw"
       class="justify-self-start self-start -mt-2"
       :label="$t('NAV_HUB.ORGANIZE.RESTORE')"
-      :disabled="isDefault"
+      :disabled="!canRestore"
       @click="restore"
     />
   </Dialog>

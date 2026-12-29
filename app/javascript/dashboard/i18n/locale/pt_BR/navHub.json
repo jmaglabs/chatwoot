@@ -397,6 +397,7 @@
       "TITLE": "Organizar menu",
       "DESCRIPTION": "Arraste ou use as setas para mudar a ordem, e o olho para esconder. Vale só para você. As telas escondidas continuam em \"Ver tudo\", nos grupos que têm essa opção.",
       "SHOWN": "{shown} de {total} no menu",
+      "GROUP_HIDDEN": "Grupo escondido",
       "MOVE_UP": "Subir {name}",
       "MOVE_DOWN": "Descer {name}",
       "HIDE": "Esconder {name}",

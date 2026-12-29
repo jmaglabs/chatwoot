@@ -881,6 +881,44 @@ describe('Sidebar arranged by the person', () => {
     );
   });
 
+  // The hub cards know only the lists; the details come from the hidden entry.
+  it('lights "See all" on every screen of a hidden entry', async () => {
+    const all = await mountSidebar();
+    const routesOf = entry => [
+      ...(entry.activeOn || []),
+      ...(entry.children || []).flatMap(routesOf),
+    ];
+    const groups = ['service', 'crm', 'marketing', 'ai', 'analysis'].map(
+      section => [
+        section,
+        itemsOf(all, section)
+          .filter(name => !name.startsWith('See all'))
+          .map(name => groupNamed(all, name).props()),
+      ]
+    );
+    const names = groups.flatMap(([, entries]) => entries.map(e => e.name));
+    const wrapper = await mountSidebar({ layout: { hidden_items: names } });
+    expect(names).toEqual(
+      expect.arrayContaining(['Conversation', 'CRM Funnels', 'Contacts'])
+    );
+    groups.forEach(([section, entries]) => {
+      expect(itemsOf(wrapper, section)).toEqual([`See all ${section}`]);
+      expect(
+        groupNamed(wrapper, `See all ${section}`).props('activeOn')
+      ).toEqual(expect.arrayContaining(entries.flatMap(routesOf)));
+    });
+  });
+
+  it('keeps a screen with the entry that is still on the menu', async () => {
+    const wrapper = await mountSidebar({
+      layout: { hidden_items: ['CRM Funnels'] },
+    });
+    const seeAll = groupNamed(wrapper, 'See all crm').props('activeOn');
+    groupNamed(wrapper, 'CRM Followups')
+      .props('activeOn')
+      .forEach(route => expect(seeAll).not.toContain(route));
+  });
+
   it('drops a group without "See all" when all its screens are hidden', async () => {
     const wrapper = await mountSidebar({
       layout: {
@@ -909,6 +947,26 @@ describe('Sidebar arranged by the person', () => {
     expect(saved.hidden_sections).toEqual(['analysis']);
     expect(saved.hidden_items.sort()).toEqual(['CRM AI Agents', 'Leads']);
     organizer.vm.$emit('save', { sections, isDefault: true });
+    expect(updateUISettings).toHaveBeenLastCalledWith({ sidebar_layout: null });
+  });
+
+  // One account has Instagram, the other does not: the same person uses both.
+  it('keeps the order of screens this account does not have', async () => {
+    const other = { items: { social: ['Stories', 'Publications'] } };
+    const wrapper = await mountSidebar({ layout: other });
+    const organizer = wrapper.getComponent(SidebarOrganizer);
+    const sections = organizer.props('sections');
+    expect(sections.map(({ name }) => name)).not.toContain('social');
+    expect(organizer.props('hasSavedLayout')).toBe(true);
+    organizer.vm.$emit('save', { sections, isDefault: true });
+    expect(
+      updateUISettings.mock.calls[0][0].sidebar_layout.items.social
+    ).toEqual(['Stories', 'Publications']);
+    organizer.vm.$emit('save', {
+      sections,
+      isDefault: true,
+      isRestored: true,
+    });
     expect(updateUISettings).toHaveBeenLastCalledWith({ sidebar_layout: null });
   });
 });

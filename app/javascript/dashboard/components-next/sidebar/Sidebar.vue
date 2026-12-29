@@ -86,7 +86,11 @@ import {
 } from 'dashboard/routes/dashboard/instagramComments/instagramComments.routes';
 import { SOCIAL_ROUTES } from 'dashboard/routes/dashboard/social/social.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
-import { arrangeSections, buildLayout } from 'dashboard/helper/sidebarLayout';
+import {
+  arrangeSections,
+  buildLayout,
+  hasOtherScreens,
+} from 'dashboard/helper/sidebarLayout';
 import {
   NAV_HUB_ITEMS,
   NAV_HUB_ROUTE,
@@ -469,17 +473,27 @@ watch(
   { immediate: true }
 );
 
+const routeNamesOf = entries =>
+  entries.flatMap(entry => [
+    entry.to?.name,
+    ...(entry.activeOn || []),
+    ...(entry.children ? routeNamesOf(entry.children) : []),
+  ]);
+
 // Last entry of a section: opens the hub page that lists every screen of
 // the group. It lights up on the hub-only screens of the group (Leads,
-// Companies, all reports...); `claimed` holds the screens that already have
-// their own entry in the sidebar.
-const seeAllEntry = (hub, claimed) => ({
+// Companies, all reports...) and on every screen of the entries the person
+// hid, details included; `claimed` holds the screens that already have their
+// own entry in the sidebar.
+const seeAllEntry = (hub, claimed, hidden) => ({
   name: `See all ${hub}`,
   // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
   label: t(`NAV_HUB.${hub.toUpperCase()}.SEE_ALL`),
   icon: 'i-lucide-layout-grid',
   to: accountScopedRoute(NAV_HUB_ROUTE, { hub }),
-  activeOn: hubRouteNames(hub).filter(name => !claimed.has(name)),
+  activeOn: [
+    ...new Set([...hubRouteNames(hub), ...routeNamesOf(hidden)]),
+  ].filter(name => name && !claimed.has(name)),
 });
 
 const hasGroupsList = computed(
@@ -490,13 +504,6 @@ const hasGroupsList = computed(
         inbox.channel_type === INBOX_TYPES.WHATSAPP && inbox.provider === 'waha'
     )
 );
-
-const routeNamesOf = entries =>
-  entries.flatMap(entry => [
-    entry.to?.name,
-    ...(entry.activeOn || []),
-    ...(entry.children ? routeNamesOf(entry.children) : []),
-  ]);
 
 // Daily screens, grouped by goal. Everything else of a group lives in its
 // hub page ("See all in ..."); settings live in the footer.
@@ -1263,11 +1270,12 @@ const menuSections = computed(() =>
       const shown = items
         .filter(({ isShown }) => isShown)
         .map(({ isShown, ...entry }) => entry);
+      const hidden = items.filter(({ isShown }) => !isShown);
       return {
         name,
         label,
         items: hub
-          ? [...shown, seeAllEntry(hub, claimedRouteNames.value)]
+          ? [...shown, seeAllEntry(hub, claimedRouteNames.value, hidden)]
           : shown,
       };
     })
@@ -1278,12 +1286,18 @@ const organizer = ref(null);
 const openOrganizer = () => organizer.value?.open();
 useEmitter(BUS_EVENTS.ORGANIZE_SIDEBAR, openOrganizer);
 
-const saveLayout = ({ sections, isDefault }) =>
+// The settings follow the person into every account. The default order here
+// clears them only after "Restore default", or when they say nothing about
+// screens that are not on this menu (another account, inboxes still loading).
+const saveLayout = ({ sections, isDefault, isRestored }) => {
+  const saved = isRestored ? null : uiSettings.value.sidebar_layout;
   updateUISettings({
-    sidebar_layout: isDefault
-      ? null
-      : buildLayout(sections, uiSettings.value.sidebar_layout),
+    sidebar_layout:
+      isDefault && !hasOtherScreens(sections, saved)
+        ? null
+        : buildLayout(sections, saved),
   });
+};
 
 // Footer: one entry to the settings hub, lit on every settings screen that
 // has no entry of its own above.
@@ -1503,6 +1517,7 @@ const toggleSection = name => {
       ref="organizer"
       :sections="arrangedSections"
       :default-sections="arrangeSections(defaultSections)"
+      :has-saved-layout="Boolean(uiSettings.sidebar_layout)"
       @save="saveLayout"
     />
     <CrmAlertsWatcher

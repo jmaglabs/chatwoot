@@ -59,6 +59,28 @@ const mergeHidden = (entries, saved = []) => [
   ...entries.filter(({ isShown }) => !isShown).map(({ name }) => name),
 ];
 
+/** Whether the saved layout talks about screens that are not in this list. */
+export const hasOtherScreens = (sections, layout) => {
+  const {
+    sections: order = [],
+    items = {},
+    hidden_sections: hiddenSections = [],
+    hidden_items: hiddenItems = [],
+  } = layout || {};
+  const known = new Set(
+    sections.flatMap(section => [
+      section.name,
+      ...section.items.map(({ name }) => name),
+    ])
+  );
+  return [
+    ...order,
+    ...Object.entries(items).flat(2),
+    ...hiddenSections,
+    ...hiddenItems,
+  ].some(name => !known.has(name));
+};
+
 /** The layout to save after the person arranged these sections. */
 export const buildLayout = (sections, layout) => {
   const saved = layout || {};

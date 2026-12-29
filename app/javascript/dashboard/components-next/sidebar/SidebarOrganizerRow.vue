@@ -1,6 +1,7 @@
 <script setup>
 // One line of the menu organizer: drag it, or use the arrows (phone and
 // keyboard), and show or hide it.
+import { nextTick } from 'vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 
@@ -13,6 +14,16 @@ defineProps({
 });
 const emit = defineEmits(['move']);
 const isShown = defineModel('isShown', { type: Boolean, default: true });
+
+// The arrow turns off at the end of the list: the focus goes to the other one,
+// so the keyboard does not lose its place.
+const move = async (step, { currentTarget: arrow }) => {
+  const opposite =
+    step < 0 ? arrow.nextElementSibling : arrow.previousElementSibling;
+  emit('move', step);
+  await nextTick();
+  (arrow.disabled ? opposite : arrow).focus();
+};
 </script>
 
 <template>
@@ -44,7 +55,7 @@ const isShown = defineModel('isShown', { type: Boolean, default: true });
         icon="i-lucide-arrow-up"
         :disabled="isFirst"
         :aria-label="$t('NAV_HUB.ORGANIZE.MOVE_UP', { name: label })"
-        @click="emit('move', -1)"
+        @click="move(-1, $event)"
       />
       <Button
         ghost
@@ -54,7 +65,7 @@ const isShown = defineModel('isShown', { type: Boolean, default: true });
         icon="i-lucide-arrow-down"
         :disabled="isLast"
         :aria-label="$t('NAV_HUB.ORGANIZE.MOVE_DOWN', { name: label })"
-        @click="emit('move', 1)"
+        @click="move(1, $event)"
       />
       <Button
         ghost

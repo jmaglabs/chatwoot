@@ -1,4 +1,9 @@
-import { arrangeSections, buildLayout, completeOrder } from '../sidebarLayout';
+import {
+  arrangeSections,
+  buildLayout,
+  completeOrder,
+  hasOtherScreens,
+} from '../sidebarLayout';
 
 const section = (name, items) => ({
   name,
@@ -46,6 +51,23 @@ describe('arrangeSections', () => {
       true,
       false,
     ]);
+  });
+});
+
+describe('hasOtherScreens', () => {
+  it.each([
+    [undefined, false],
+    [null, false],
+    [{}, false],
+    [{ sections: ['crm'], items: { crm: ['Contacts'] } }, false],
+    [{ hidden_sections: ['crm'], hidden_items: ['Calls'] }, false],
+    [{ sections: ['social', 'crm'] }, true],
+    [{ items: { social: [] } }, true],
+    [{ items: { crm: ['Leads'] } }, true],
+    [{ hidden_sections: ['social'] }, true],
+    [{ hidden_items: ['Stories'] }, true],
+  ])('with %j saved says %s', (layout, expected) => {
+    expect(hasOtherScreens(SECTIONS, layout)).toBe(expected);
   });
 });
 
