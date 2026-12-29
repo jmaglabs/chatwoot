@@ -315,11 +315,6 @@ describe('Sidebar sections', () => {
     ]);
     expect(itemsOf(wrapper, 'analysis')).toEqual([
       'Overview Reports',
-      'Service Reports',
-      'Email Reports',
-      'Sales Reports',
-      'AI Reports',
-      'Call Reports',
       'Ratings',
       'Activity Log',
       'See all analysis',
@@ -521,8 +516,7 @@ describe('Sidebar sections', () => {
     ['CRM AI Agents', 'Connections', 'Webhooks', 'Portals']
       .concat(['CRM AI Knowledge', 'CRM AI Activity', 'CRM AI Audit'])
       .concat(['CRM Ads', 'Campaigns', 'WhatsApp Templates'])
-      .concat(['Overview Reports', 'Service Reports', 'Email Reports'])
-      .concat(['Sales Reports', 'AI Reports', 'Call Reports'])
+      .concat(['Overview Reports', 'Ratings'])
       .concat(['Activity Log', 'See all analysis'])
       .forEach(name => expect(items).not.toContain(name));
     // The settings hub opens for agents (profile and the cards they may use).
@@ -791,7 +785,7 @@ describe('Sidebar sections', () => {
     expect(wrong).toEqual([]);
   });
 
-  it('splits funnels and leads, and groups reports in one dropdown', async () => {
+  it('splits funnels and leads', async () => {
     const wrapper = await mountSidebar();
     const funnels = groupNamed(wrapper, 'CRM Funnels').props('activeOn');
     expect(funnels).toContain('crm_funnel');
@@ -805,33 +799,50 @@ describe('Sidebar sections', () => {
     ]);
     expect(leads[1].to.name).toBe('leads_company_search');
     expect(leads[3].activeOn).toContain('crm_lead_rule');
-    const reports = groupNamed(wrapper, 'Service Reports').props('children');
-    expect(reports.map(child => child.to.name)).toEqual([
-      'conversation_reports',
-      'agent_reports_index',
-      'team_reports_index',
-      'inbox_reports_index',
-      'label_reports_index',
-      'csat_reports',
-    ]);
-    expect(groupNamed(wrapper, 'Overview Reports').props('to')).toMatchObject({
-      name: 'account_overview_reports',
-    });
-    expect(groupNamed(wrapper, 'Email Reports').props('to')).toMatchObject({
-      name: 'email_reports',
-    });
-    expect(groupNamed(wrapper, 'Sales Reports').props('to')).toMatchObject({
-      name: 'sales_reports',
-    });
-    expect(groupNamed(wrapper, 'AI Reports').props('to')).toMatchObject({
-      name: 'ai_reports',
-    });
-    expect(groupNamed(wrapper, 'Call Reports').props('to')).toMatchObject({
-      name: 'call_reports',
-    });
     expect(groupNamed(wrapper, 'CRM Ads').props('activeOn')).toEqual([
       'crm_ads',
       'crm_ad',
+    ]);
+  });
+
+  it('keeps the reports by subject only on "Ver tudo em Análise"', async () => {
+    const wrapper = await mountSidebar();
+    const seeAll = groupNamed(wrapper, 'See all analysis').props('activeOn');
+    expect(seeAll).toEqual(
+      expect.arrayContaining([
+        'conversation_reports',
+        'agent_reports_index',
+        'agent_reports_show',
+        'team_reports_show',
+        'inbox_reports_show',
+        'label_reports_show',
+        'csat_reports',
+        'email_reports',
+        'sales_reports',
+        'ai_reports',
+        'call_reports',
+      ])
+    );
+    [
+      'account_overview_reports',
+      'activity_log_ratings',
+      'activity_log',
+    ].forEach(route => expect(seeAll).not.toContain(route));
+  });
+
+  // Someone who arranged the menu before still has the old names saved.
+  it('ignores the reports that left the menu in a saved layout', async () => {
+    const wrapper = await mountSidebar({
+      layout: {
+        items: { analysis: ['Activity Log', 'Sales Reports', 'Ratings'] },
+        hidden_items: ['Call Reports'],
+      },
+    });
+    expect(itemsOf(wrapper, 'analysis')).toEqual([
+      'Overview Reports',
+      'Activity Log',
+      'Ratings',
+      'See all analysis',
     ]);
   });
 

@@ -1088,8 +1088,8 @@ const sectionEntries = computed(() => ({
       activeOn: ['settings_whatsapp_flows'],
     },
   ],
-  // Reports split by subject: the live overview, the service numbers in one
-  // dropdown, email on its own (it has its own metrics) and sales.
+  // Only three on purpose (user's request, 29/12): the reports by subject
+  // (service, email, sales, AI, calls) live only on "Ver tudo em Análise".
   analysis: [
     {
       name: 'Overview Reports',
@@ -1097,80 +1097,6 @@ const sectionEntries = computed(() => ({
       icon: 'i-lucide-chart-spline',
       to: accountScopedRoute('account_overview_reports'),
       activeOn: ['account_overview_reports'],
-    },
-    {
-      name: 'Service Reports',
-      label: t('NAV_HUB.SIDEBAR.SERVICE_REPORTS'),
-      icon: 'i-lucide-messages-square',
-      children: [
-        {
-          name: 'Conversation Reports',
-          label: t('NAV_HUB.ITEMS.CONVERSATION_REPORTS.TITLE'),
-          to: accountScopedRoute('conversation_reports'),
-          activeOn: ['conversation_reports'],
-        },
-        {
-          name: 'Agent Reports',
-          label: t('NAV_HUB.ITEMS.AGENT_REPORTS.TITLE'),
-          to: accountScopedRoute('agent_reports_index'),
-          activeOn: ['agent_reports_index', 'agent_reports_show'],
-        },
-        {
-          name: 'Team Reports',
-          label: t('NAV_HUB.ITEMS.TEAM_REPORTS.TITLE'),
-          to: accountScopedRoute('team_reports_index'),
-          activeOn: ['team_reports_index', 'team_reports_show'],
-        },
-        {
-          name: 'Inbox Reports',
-          label: t('NAV_HUB.ITEMS.INBOX_REPORTS.TITLE'),
-          to: accountScopedRoute('inbox_reports_index'),
-          activeOn: ['inbox_reports_index', 'inbox_reports_show'],
-        },
-        {
-          name: 'Label Reports',
-          label: t('NAV_HUB.ITEMS.LABEL_REPORTS.TITLE'),
-          to: accountScopedRoute('label_reports_index'),
-          activeOn: ['label_reports_index', 'label_reports_show'],
-        },
-        {
-          name: 'Satisfaction',
-          label: t('NAV_HUB.ITEMS.CSAT.TITLE'),
-          to: accountScopedRoute('csat_reports'),
-          activeOn: ['csat_reports'],
-        },
-      ],
-    },
-    {
-      name: 'Email Reports',
-      label: t('NAV_HUB.ITEMS.EMAIL_REPORTS.TITLE'),
-      icon: 'i-lucide-mail',
-      to: accountScopedRoute('email_reports'),
-      activeOn: ['email_reports'],
-    },
-    {
-      // Funnels, leads and ads in numbers.
-      name: 'Sales Reports',
-      label: t('NAV_HUB.ITEMS.SALES_REPORTS.TITLE'),
-      icon: 'i-lucide-handshake',
-      to: accountScopedRoute('sales_reports'),
-      activeOn: ['sales_reports'],
-    },
-    {
-      // What the AI agents did: handled, solved alone, handoffs, actions.
-      name: 'AI Reports',
-      label: t('NAV_HUB.ITEMS.AI_REPORTS.TITLE'),
-      icon: 'i-lucide-bot',
-      to: accountScopedRoute('ai_reports'),
-      activeOn: ['ai_reports'],
-    },
-    {
-      // WhatsApp calls: volume, unanswered, length, who answered.
-      name: 'Call Reports',
-      label: t('NAV_HUB.ITEMS.CALL_REPORTS.TITLE'),
-      icon: 'i-lucide-phone',
-      to: accountScopedRoute('call_reports'),
-      activeOn: ['call_reports'],
     },
     {
       // The scores the AI gave to conversations and calls.
