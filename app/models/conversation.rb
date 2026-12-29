@@ -109,7 +109,7 @@ class Conversation < ApplicationRecord
     messages = Message.arel_table
     where(messages.project(messages[:id]).where(unread_messages_condition(messages, arel_table)).exists)
   }
-  scope :unattended, -> { where(first_reply_created_at: nil).or(where.not(waiting_since: nil)) }
+  scope :unattended, -> { Conversations::WaitingForReply.apply(all) }
   scope :resolvable_not_waiting, lambda { |auto_resolve_after|
     return none if auto_resolve_after.to_i.zero?
 

@@ -69,16 +69,6 @@ export const filterByLabel = (shouldFilter, labels, chatLabels) => {
   const isOnLabel = labels.every(label => chatLabels.includes(label));
   return labels.length ? isOnLabel && shouldFilter : shouldFilter;
 };
-export const filterByUnattended = (
-  shouldFilter,
-  conversationType,
-  firstReplyOn,
-  waitingSince
-) => {
-  return conversationType === 'unattended'
-    ? (!firstReplyOn || !!waitingSince) && shouldFilter
-    : shouldFilter;
-};
 
 // A customer who writes again renews the window, so the conversation leaves the list.
 export const filterByWhatsappWindow = (
@@ -90,15 +80,24 @@ export const filterByWhatsappWindow = (
     ? isWindowEndingSoon(messagingWindow) && shouldFilter
     : shouldFilter;
 
-// Newest non-activity message: the one of the list payload or one that came
-// in real time (messages of the store).
-export const latestNonActivityMessage = ({
+// Greeting, out of office and "Seja notificado por e-mail" go out by themselves, so
+// they answer nobody. The CSAT survey goes out when the conversation closes.
+const isAutomaticNotice = ({ message_type: type, content_type: contentType }) =>
+  type === MESSAGE_TYPE.TEMPLATE && contentType !== CONTENT_TYPES.INPUT_CSAT;
+
+// Newest public message written by one of the two sides: from the list payload
+// or one that came in real time (messages of the store).
+export const latestPublicMessage = ({
   messages = [],
   last_non_activity_message: fromList,
 } = {}) =>
-  [...messages, fromList]
+  [fromList, ...messages]
     .filter(
-      message => message && message.message_type !== MESSAGE_TYPE.ACTIVITY
+      message =>
+        message &&
+        !message.private &&
+        message.message_type !== MESSAGE_TYPE.ACTIVITY &&
+        !isAutomaticNotice(message)
     )
     .reduce(
       (latest, message) =>
@@ -106,18 +105,22 @@ export const latestNonActivityMessage = ({
       null
     );
 
-// "Aguardando resposta": the last public message is from the customer
-// (Conversations::WaitingForReply). A private note on top hides the public
-// one, so the server's answer stands until the next public message.
-export const filterByWaiting = (
+// "Não atendidas" and "Aguardando resposta": the last public message is from the
+// customer (Conversations::WaitingForReply). The list payload carries only the
+// newest message: when it is a private note or an automatic notice, the server's
+// answer stands until the next public message.
+const LISTS_OF_UNANSWERED = ['unattended', 'waiting'];
+export const filterByUnanswered = (
   shouldFilter,
   conversationType,
-  lastMessage
+  conversation
 ) => {
-  if (conversationType !== 'waiting') return shouldFilter;
-  if (!lastMessage) return false;
-  if (lastMessage.private) return shouldFilter;
-  return lastMessage.message_type === MESSAGE_TYPE.INCOMING && shouldFilter;
+  if (!LISTS_OF_UNANSWERED.includes(conversationType)) return shouldFilter;
+  const lastMessage = latestPublicMessage(conversation);
+  if (lastMessage) {
+    return lastMessage.message_type === MESSAGE_TYPE.INCOMING && shouldFilter;
+  }
+  return !!conversation.last_non_activity_message && shouldFilter;
 };
 
 // WhatsApp groups live in their own list (Grupos); mentions and "Participando" show them too.
@@ -139,8 +142,6 @@ export const applyPageFilters = (conversation, filters) => {
     inbox_id: chatInboxId,
     labels: chatLabels = [],
     meta = {},
-    first_reply_created_at: firstReplyOn,
-    waiting_since: waitingSince,
     messaging_window: messagingWindow,
     group_chat: groupChat,
   } = conversation;
@@ -151,23 +152,15 @@ export const applyPageFilters = (conversation, filters) => {
   shouldFilter = filterByInbox(shouldFilter, inboxId, chatInboxId);
   shouldFilter = filterByTeam(shouldFilter, teamId, chatTeamId);
   shouldFilter = filterByLabel(shouldFilter, labels, chatLabels);
-  shouldFilter = filterByUnattended(
-    shouldFilter,
-    conversationType,
-    firstReplyOn,
-    waitingSince
-  );
   shouldFilter = filterByWhatsappWindow(
     shouldFilter,
     conversationType,
     messagingWindow
   );
-  shouldFilter = filterByWaiting(
+  shouldFilter = filterByUnanswered(
     shouldFilter,
     conversationType,
-    conversationType === 'waiting'
-      ? latestNonActivityMessage(conversation)
-      : null
+    conversation
   );
   shouldFilter = filterByGroupChat(shouldFilter, conversationType, groupChat);
 
