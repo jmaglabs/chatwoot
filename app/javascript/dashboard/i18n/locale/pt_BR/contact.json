@@ -623,7 +623,7 @@
       },
       "INBOX_SELECTOR": {
         "LABEL": "Via:",
-        "BUTTON": "Mostrar Caixas de Entrada"
+        "BUTTON": "Mostrar Conexões"
       },
       "EMAIL_OPTIONS": {
         "SUBJECT_LABEL": "Assunto:",

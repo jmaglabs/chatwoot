@@ -234,7 +234,7 @@
         "TEAM": "Ligar e desligar os agentes da Equipe de IA, a autonomia, as regras fixas e as instruções ficam em",
         "TEAM_LINK": "Equipe de IA › Agentes",
         "VOICE": "Aqui ficam as vozes das respostas em áudio. A IA que atende as ligações é escolhida em cada caixa de entrada, em",
-        "VOICE_LINK": "Configurações › Caixas de entrada"
+        "VOICE_LINK": "Canais › Conexões"
       }
     },
     "AGENT_DEFAULTS": {

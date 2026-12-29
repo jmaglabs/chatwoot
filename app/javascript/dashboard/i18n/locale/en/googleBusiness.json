@@ -8,12 +8,10 @@
     "RETRY": "Try again",
     "REQUEST_ERROR": "It did not work. Try again.",
     "CARD": {
-      "DESCRIPTION": "The profile of your business on Google.",
-      "NOT_CONNECTED": "Not connected.",
+      "DESCRIPTION": "The profile of your business on Google",
       "CONNECTED": "Connected, with {count} profile. | Connected, with {count} profiles.",
       "NO_PROFILES": "Connected. The profiles still have to be chosen.",
       "REFUSED": "Google refused the access. Connect again.",
-      "CONNECT": "Connect",
       "MANAGE": "Manage"
     },
     "RESULTS": {

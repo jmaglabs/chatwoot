@@ -275,7 +275,7 @@
       },
       "EMPTY": "Nenhuma ligação ainda",
       "EMPTY_HINT": "As ligações aparecem aqui quando uma caixa do WhatsApp Oficial (API da Meta) tem as chamadas ativadas.",
-      "OPEN_INBOXES": "Abrir Caixas de entrada"
+      "OPEN_INBOXES": "Abrir Conexões"
     }
   }
 }
