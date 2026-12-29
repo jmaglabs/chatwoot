@@ -1,4 +1,4 @@
-import { serverErrorMessage } from '../errors';
+import { blobErrorMessage, serverErrorMessage } from '../errors';
 
 describe('serverErrorMessage', () => {
   it('uses the translated validation error of the API', () => {
@@ -34,5 +34,35 @@ describe('serverErrorMessage', () => {
       'Falhou'
     );
     expect(serverErrorMessage(undefined)).toBe('');
+  });
+});
+
+describe('blobErrorMessage', () => {
+  // The Blob of jsdom has no `text`.
+  const failure = (status, text) => ({
+    response: {
+      status,
+      data: Object.assign(new Blob([text]), { text: async () => text }),
+    },
+  });
+
+  it('reads the translated error out of a failed download', async () => {
+    const error = failure(422, '{"error":"A pasta não existe mais."}');
+
+    expect(await blobErrorMessage(error, 'Falhou')).toBe(
+      'A pasta não existe mais.'
+    );
+  });
+
+  it('falls back when there is no text for the person', async () => {
+    expect(await blobErrorMessage(failure(422, '<html>'), 'Falhou')).toBe(
+      'Falhou'
+    );
+    expect(
+      await blobErrorMessage(failure(500, '{"error":"x"}'), 'Falhou')
+    ).toBe('Falhou');
+    expect(await blobErrorMessage(new Error('offline'), 'Falhou')).toBe(
+      'Falhou'
+    );
   });
 });

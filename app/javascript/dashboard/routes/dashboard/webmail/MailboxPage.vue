@@ -15,7 +15,10 @@ import MailboxThreadList from './components/MailboxThreadList.vue';
 import MailboxDraftList from './components/MailboxDraftList.vue';
 import MailboxThreadView from './components/MailboxThreadView.vue';
 import MailboxComposer from './components/MailboxComposer.vue';
+import MailboxRemoteList from './components/MailboxRemoteList.vue';
+import MailboxRemoteMessage from './components/MailboxRemoteMessage.vue';
 import { useMailboxList } from './composables/useMailboxList';
+import { useRemoteFolders } from './composables/useRemoteFolders';
 import {
   WEBMAIL_ROUTES,
   apiFolderFor,
@@ -179,6 +182,58 @@ const fetchFolders = async () => {
 
 watch([isReady, selectedInboxId], fetchFolders, { immediate: true });
 
+// --- Folders of the email provider -------------------------------------------
+
+const isRemote = computed(() => Boolean(context.value.remoteFolderId));
+
+// Each account has its own folders, so "Todas as contas" only shows them when
+// there is a single account.
+const remoteAccount = computed(() => {
+  if (!isReady.value || syncAccounts.value.length !== 1) return null;
+  const [account] = syncAccounts.value;
+  return account.remote_folders ? account : null;
+});
+
+const {
+  folders: remoteFolders,
+  isLoading: isLoadingRemoteFolders,
+  errorMessage: remoteFoldersError,
+  fetchRemoteFolders,
+} = useRemoteFolders(computed(() => remoteAccount.value?.id ?? null));
+
+const remoteNav = computed(() => {
+  if (!syncAccounts.value.some(account => account.remote_folders)) return null;
+  return {
+    account: remoteAccount.value,
+    folders: remoteFolders.value,
+    isLoading: isLoadingRemoteFolders.value,
+    error: remoteFoldersError.value,
+    activeId: context.value.remoteFolderId,
+  };
+});
+
+const openRemoteFolder = computed(
+  () =>
+    remoteFolders.value.find(
+      folder => folder.id === context.value.remoteFolderId
+    ) || null
+);
+
+// An address of a folder without its account, or of who cannot read it.
+watch(
+  () => isRemote.value && isReady.value && !remoteAccount.value,
+  isBlocked => {
+    if (!isBlocked) return;
+    router.replace(
+      listRoute({
+        accountId: accountId.value,
+        inboxId: selectedInboxId.value,
+      })
+    );
+  },
+  { immediate: true }
+);
+
 // --- Thread list --------------------------------------------------------------
 
 const {
@@ -201,7 +256,11 @@ const listParams = computed(() => ({
 
 // The list also backs the previous/next arrows of the read view.
 const needsThreadList = computed(
-  () => isReady.value && !isCompose.value && !isDraftsFolder.value
+  () =>
+    isReady.value &&
+    !isCompose.value &&
+    !isDraftsFolder.value &&
+    !isRemote.value
 );
 
 let loadedListKey = null;
@@ -256,6 +315,7 @@ const goToPage = page => {
       accountId: accountId.value,
       folder: context.value.folder,
       label: context.value.label,
+      remoteFolderId: context.value.remoteFolderId,
       inboxId: selectedInboxId.value,
       page,
       query: context.value.query,
@@ -283,6 +343,7 @@ const searchIn = query => {
       accountId: accountId.value,
       folder,
       label: context.value.label,
+      remoteFolderId: context.value.remoteFolderId,
       inboxId: selectedInboxId.value,
       query,
     })
@@ -390,7 +451,7 @@ onBeforeUnmount(() => {
       <form
         v-if="hasAccounts"
         role="search"
-        class="min-w-0 flex-1 md:max-w-md ltr:ml-auto rtl:mr-auto"
+        class="min-w-16 flex-1 md:max-w-md ltr:ml-auto rtl:mr-auto"
         data-test="mailbox-search"
         @submit.prevent="submitSearch"
       >
@@ -521,6 +582,8 @@ onBeforeUnmount(() => {
           :label="context.label"
           :counts="folderCounts"
           :labels="labels"
+          :remote="remoteNav"
+          @reload-remote="fetchRemoteFolders"
         />
       </aside>
 
@@ -543,6 +606,8 @@ onBeforeUnmount(() => {
           :page="context.page"
           :query="context.query"
           :draft-id="context.draftId"
+          :reply-mode="context.replyMode"
+          :reply-message-id="context.replyMessageId"
           :threads="neighborThreads"
           :labels="labels"
           :refresh-token="threadRefreshToken"
@@ -550,6 +615,32 @@ onBeforeUnmount(() => {
           @changed="refreshAll"
           @patch="onPatch"
         />
+        <template v-else-if="isRemote">
+          <template v-if="remoteAccount">
+            <MailboxRemoteList
+              v-show="!context.remoteMessageId"
+              :account-id="accountId"
+              :inbox-id="remoteAccount.id"
+              :folder-id="context.remoteFolderId"
+              :folder="openRemoteFolder"
+              :page="context.page"
+              :query="context.query"
+              :active="!context.remoteMessageId"
+              @page="goToPage"
+              @reload-folders="fetchRemoteFolders"
+            />
+            <MailboxRemoteMessage
+              v-if="context.remoteMessageId"
+              :account-id="accountId"
+              :account="remoteAccount"
+              :folder-id="context.remoteFolderId"
+              :message-id="context.remoteMessageId"
+              :page="context.page"
+              :query="context.query"
+              @changed="refreshAll"
+            />
+          </template>
+        </template>
         <MailboxDraftList
           v-else-if="isDraftsFolder"
           :account-id="accountId"
@@ -630,6 +721,8 @@ onBeforeUnmount(() => {
           :label="context.label"
           :counts="folderCounts"
           :labels="labels"
+          :remote="remoteNav"
+          @reload-remote="fetchRemoteFolders"
           @navigate="closeFolderMenu"
         />
       </nav>

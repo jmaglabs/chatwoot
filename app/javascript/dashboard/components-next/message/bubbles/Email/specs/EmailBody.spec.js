@@ -31,4 +31,26 @@ describe('EmailBody', () => {
     expect(wrapper.find('.letter-render').text()).toContain('Older reply');
     expect(wrapper.find('button').exists()).toBe(false);
   });
+
+  it('shows images that come inside the email only when allowed', () => {
+    const source = 'data:image/png;base64,iVBORw0KGgo=';
+    const image = { html: `<p>Logo</p><img src="${source}">` };
+
+    expect(mountBody(image).html()).not.toContain(source);
+    expect(
+      mountBody({ ...image, allowInlineImages: true })
+        .find('img')
+        .attributes()
+    ).toMatchObject({ src: source });
+  });
+
+  it('still drops scripts from emails with their own images', () => {
+    const wrapper = mountBody({
+      html: '<img src="data:image/png;base64,AA==" onerror="alert(1)"><script>alert(1)</script>',
+      allowInlineImages: true,
+    });
+
+    expect(wrapper.html()).not.toContain('onerror');
+    expect(wrapper.html()).not.toContain('<script');
+  });
 });

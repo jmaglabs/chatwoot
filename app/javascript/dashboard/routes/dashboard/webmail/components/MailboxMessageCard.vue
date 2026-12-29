@@ -25,6 +25,7 @@ import {
   formatListDate,
   messageTimestamp,
 } from '../helpers/threadFormat';
+import { formatBytes } from 'shared/helpers/FileHelper';
 import { adaptEmailHtmlForDark } from '../helpers/darkEmail';
 import { useDarkTheme } from '../helpers/useDarkTheme';
 
@@ -36,9 +37,12 @@ const props = defineProps({
   collapsible: { type: Boolean, default: false },
   // A retry of this failed message is being requested.
   retrying: { type: Boolean, default: false },
+  repliable: { type: Boolean, default: true },
+  // Position of the file of the provider that is being downloaded.
+  downloadingIndex: { type: Number, default: null },
 });
 
-const emit = defineEmits(['toggle', 'reply', 'retry']);
+const emit = defineEmits(['toggle', 'reply', 'retry', 'download']);
 
 const { t, locale } = useI18n();
 const { can } = usePolicy();
@@ -82,6 +86,10 @@ const attachments = computed(() => splitAttachments(props.message.attachments));
 const hasAttachments = computed(
   () => attachments.value.images.length + attachments.value.files.length > 0
 );
+// Only emails read from the provider's folders have these: their files are not
+// saved here, so they are downloaded on request.
+const isRemote = computed(() => Boolean(props.message.remote_attachments));
+const remoteFiles = computed(() => props.message.remote_attachments || []);
 
 const recipientLine = computed(() => {
   if (isNote.value) return '';
@@ -286,7 +294,7 @@ const reply = mode => {
           {{ fullDate }}
         </time>
         <div
-          v-if="!isNote && canReply"
+          v-if="!isNote && canReply && repliable"
           class="flex flex-shrink-0 items-center gap-0.5"
         >
           <Button
@@ -405,6 +413,7 @@ const reply = mode => {
               :html="emailHtml"
               :text="body.text"
               :is-forwarded="body.isForwarded"
+              :allow-inline-images="isRemote"
               :render-key="`${message.id}-${isThemedHtml ? 'dark' : 'sheet'}`"
             />
           </div>
@@ -491,6 +500,47 @@ const reply = mode => {
                 aria-hidden="true"
               />
             </a>
+          </li>
+        </ul>
+      </section>
+      <section
+        v-if="remoteFiles.length"
+        class="border-t border-n-weak px-4 py-3"
+        :aria-label="t('WEBMAIL.THREAD.ATTACHMENTS')"
+        data-test="remote-attachments"
+      >
+        <ul class="flex min-w-0 flex-wrap gap-2 list-none">
+          <li
+            v-for="file in remoteFiles"
+            :key="file.index"
+            class="min-w-0 max-w-full"
+          >
+            <button
+              type="button"
+              class="inline-flex min-h-9 max-w-full items-center gap-2 rounded-lg border border-n-weak bg-n-alpha-1 px-3 py-1.5 text-start text-sm text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand disabled:opacity-60"
+              :title="t('WEBMAIL.REMOTE.DOWNLOAD', { name: file.name })"
+              :disabled="downloadingIndex !== null"
+              :data-test="`remote-attachment-${file.index}`"
+              @click="emit('download', file)"
+            >
+              <span
+                class="i-lucide-file size-4 flex-shrink-0 text-n-slate-11"
+                aria-hidden="true"
+              />
+              <span class="min-w-0 break-words">{{ file.name }}</span>
+              <span class="flex-shrink-0 text-xs text-n-slate-11">
+                {{ formatBytes(file.size, 1) }}
+              </span>
+              <span
+                class="size-4 flex-shrink-0 text-n-slate-11"
+                :class="
+                  downloadingIndex === file.index
+                    ? 'i-lucide-loader-circle animate-spin'
+                    : 'i-lucide-download'
+                "
+                aria-hidden="true"
+              />
+            </button>
           </li>
         </ul>
       </section>

@@ -11,3 +11,15 @@ export const serverErrorMessage = (error, fallback = '') => {
   const message = response.data?.error || response.data?.message;
   return typeof message === 'string' && message.trim() ? message : fallback;
 };
+
+// A failed download brings its JSON answer inside a file.
+export const blobErrorMessage = async (error, fallback = '') => {
+  const response = error?.response;
+  if (!(response?.data instanceof Blob)) return fallback;
+  try {
+    const data = JSON.parse(await response.data.text());
+    return serverErrorMessage({ response: { ...response, data } }, fallback);
+  } catch (parseError) {
+    return fallback;
+  }
+};

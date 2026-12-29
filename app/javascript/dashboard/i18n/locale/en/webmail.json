@@ -249,6 +249,34 @@
       "DELETE": "Delete draft",
       "DELETED": "Draft deleted",
       "LOAD_ERROR": "Could not load the drafts."
+    },
+    "REMOTE": {
+      "TITLE": "Folders of {account}",
+      "CHOOSE_TITLE": "Account folders",
+      "CHOOSE_ACCOUNT": "Choose an account at the top to see its folders.",
+      "LOADING": "Loading the email folders",
+      "LOAD_ERROR": "Could not load the folders of this account.",
+      "ROLES": {
+        "INBOX": "Inbox",
+        "DRAFTS": "Drafts",
+        "SENT": "Sent Items",
+        "ARCHIVE": "Archive",
+        "JUNK": "Junk Email",
+        "TRASH": "Deleted Items"
+      },
+      "NOTICE": "Read straight from your email provider. Opening an email here does not mark it as read there.",
+      "EMPTY": "This folder is empty.",
+      "LIST_ERROR": "Could not load the emails of this folder.",
+      "APPROXIMATE_ORDER": "This folder is very large, so the emails follow the folder's own order, which may differ from the order of the dates.",
+      "SEARCH_FIELDS": "The search looks at the subject, the sender and the recipient.",
+      "SEARCHED_TERMS": "The provider does not accept accents in searches. We searched for: {terms}.",
+      "MESSAGE_ERROR": "Could not open this email. Try again.",
+      "OPENING": "Opening the conversation",
+      "REPLY_HINT": "When you answer, this email becomes a conversation assigned to you.",
+      "CANNOT_REPLY": "This email was sent by this same account. To write again, use Compose.",
+      "OPEN_ERROR": "Could not open the conversation of this email. Try again.",
+      "DOWNLOAD": "Download {name}",
+      "DOWNLOAD_ERROR": "Could not download this file. Try again."
     }
   }
 }
