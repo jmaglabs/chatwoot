@@ -130,6 +130,8 @@ const toggleSelected = option => {
         type="button"
         :icon="selectedItem.icon"
         :label="selectedItem.name"
+        :title="selectedItem.name"
+        class="max-w-full"
         @click="toggle"
       >
         <template v-if="selectedItem.emoji" #icon>

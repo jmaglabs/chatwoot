@@ -213,6 +213,40 @@ describe('ComposePage', () => {
     expect(place().query).toEqual({ view: 'scheduled' });
   });
 
+  it.each([
+    ['another text', 'Texto novo', 200, true],
+    ['the same text', 'Texto', 200, false],
+    ['another text, when only this one arrived', 'Texto novo', 201, false],
+  ])(
+    'publishes again after a lost answer, with %s',
+    async (_, text, status, isTooLate) => {
+      const kept = publication({
+        status: 'publishing',
+        editable: false,
+        caption: status === 201 ? text : 'Texto',
+        image_format: 'original',
+        files: [],
+        targets: [{ inbox_id: 3 }, { inbox_id: 5 }],
+      });
+      SocialPublicationsAPI.create
+        .mockRejectedValueOnce(new Error())
+        .mockResolvedValueOnce({ status, data: { payload: kept } });
+      await open();
+      await caption().setValue('Texto');
+      await submit();
+      await confirm();
+      await caption().setValue(text);
+      await submit();
+      await confirm();
+      expect(alert).toHaveBeenLastCalledWith(
+        isTooLate
+          ? 'Esta publicação já foi enviada e não pode mais ser editada.'
+          : 'Publicando. Isso pode levar alguns minutos.'
+      );
+      expect(place().query).toEqual(isTooLate ? { view: 'scheduled' } : {});
+    }
+  );
+
   it('takes a link only for Facebook alone and without files', async () => {
     await open();
     expect(link().element.disabled).toBe(true);

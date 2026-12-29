@@ -33,6 +33,15 @@ RSpec.describe 'Social publications API', type: :request do
                                                          'status' => 'publishing', 'error' => nil)
     end
 
+    # The page reads the difference from the status (sentBefore.js).
+    it 'answers 201 for what it kept, and 200 with the first one when that is already going out' do
+      call(:post, **params)
+      expect(response).to have_http_status(:created)
+      call(:post, **params, caption: 'Promo nova')
+      expect(response).to have_http_status(:ok)
+      expect(body['payload']).to include('caption' => 'Promo', 'editable' => false)
+    end
+
     it 'keeps what came last of a draft whose answer was lost' do
       call(:post, **params, send: 'draft')
       call(:post, **params, send: 'draft', caption: 'Promo nova')
@@ -223,12 +232,12 @@ RSpec.describe 'Social publications API', type: :request do
       allow(Social::Permissions).to receive(:new).and_return(instance_double(Social::Permissions, granted?: nil))
       inbox
       call(:get, "/api/v1/accounts/#{account.id}/social/connections")
-      expect(body['payload'].sole).to include('id' => inbox.id, 'network' => 'instagram', 'can_publish' => nil)
+      expect(body['payload'].sole).to include('id' => inbox.id, 'network' => 'instagram', 'can_publish' => nil, 'can_comment' => nil)
       expect(body['meta']).to eq('timezone' => 'America/Sao_Paulo')
 
       channel.prompt_reauthorization!
       call(:get, "/api/v1/accounts/#{account.id}/social/connections")
-      expect(body['payload'].sole['can_publish']).to be(false)
+      expect(body['payload'].sole).to include('can_publish' => false, 'can_comment' => false)
     end
   end
 end

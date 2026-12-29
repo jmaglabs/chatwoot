@@ -5,6 +5,7 @@ import SocialConnectionsAPI from 'dashboard/api/socialConnections';
 import SocialPublicationsAPI from 'dashboard/api/socialPublications';
 import { errorText } from '../instagramComments/errors';
 import { clockIn, nextHourIn } from './calendar';
+import { isTooLate } from './sentBefore';
 
 const CAPTION_LIMITS = { instagram: 2200, facebook: 63206 };
 
@@ -126,7 +127,7 @@ export function usePostForm() {
     connections.value = data.payload;
   };
 
-  // send: 'draft', 'schedule' or 'now'. Gives the post as it was kept.
+  // send: 'draft', 'schedule' or 'now'. Null when it was not kept.
   const save = async send => {
     if (isSaving.value) return null;
     isSaving.value = true;
@@ -135,13 +136,14 @@ export function usePostForm() {
       ...contents.value,
       send,
       scheduled_at: send === 'schedule' ? form.value.scheduledAt : undefined,
+      ...(publicationId ? {} : { request_id: requestId }),
     };
     try {
-      const { data } = await (publicationId
+      const response = await (publicationId
         ? SocialPublicationsAPI.update(publicationId, params)
-        : SocialPublicationsAPI.create({ ...params, request_id: requestId }));
+        : SocialPublicationsAPI.create(params));
       saved.value = snapshot.value;
-      return data.payload;
+      return { isTooLate: isTooLate(params, response) };
     } catch (error) {
       saveError.value = errorText(error, t('SOCIAL_MEDIA.COMPOSE.SAVE_ERROR'));
       return null;

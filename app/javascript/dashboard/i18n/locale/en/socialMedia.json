@@ -102,7 +102,7 @@
       "RECONNECT": {
         "TITLE": "{name} has not allowed publishing yet.",
         "ASK_ADMIN": "Ask an administrator to reconnect it.",
-        "FACEBOOK_HINT": "Reconnect the page and accept the permissions that Facebook shows.",
+        "FACEBOOK_HINT": "It is the same connection as Messenger, in Inboxes. Reconnect the page once and accept the permissions that Facebook shows.",
         "INSTAGRAM_HINT": "Save the draft first: you leave this page to reconnect.",
         "ACTION": "Reconnect"
       },

@@ -14,7 +14,11 @@ import {
 import ChannelName from './components/ChannelName.vue';
 import ChannelIcon from 'next/icon/ChannelIcon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { getInboxIdentifier, searchInboxes } from 'dashboard/helper/inbox';
+import {
+  getInboxIdentifier,
+  INBOX_TYPES,
+  searchInboxes,
+} from 'dashboard/helper/inbox';
 
 const IDENTIFIER_SEPARATOR = '·';
 
@@ -47,6 +51,14 @@ const filteredInboxesList = computed(() => {
   if (!query) return inboxesList.value;
   return searchInboxes(inboxesList.value, query);
 });
+
+// The login of these networks serves more than the conversations.
+const usesOf = inbox => {
+  if (!inbox.reads_comments) return '';
+  return inbox.channel_type === INBOX_TYPES.FB
+    ? t('INBOX_MGMT.SOCIAL_CONNECTION.LIST_FACEBOOK')
+    : t('INBOX_MGMT.SOCIAL_CONNECTION.LIST_INSTAGRAM');
+};
 
 const uiFlags = computed(() => getters['inboxes/getUIFlags'].value);
 
@@ -145,7 +157,7 @@ const openDelete = inbox => {
             </div>
             <div
               v-else
-              class="size-10 justify-center bg-n-alpha-3 rounded-xl ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
+              class="size-10 shrink-0 justify-center bg-n-alpha-3 rounded-xl ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
             >
               <ChannelIcon class="size-6 text-n-slate-10" :inbox="inbox" />
             </div>
@@ -176,6 +188,13 @@ const openDelete = inbox => {
                   </bdi>
                 </template>
               </div>
+              <span
+                v-if="usesOf(inbox)"
+                class="text-sm break-words text-n-slate-11"
+                data-test-id="social-uses"
+              >
+                {{ usesOf(inbox) }}
+              </span>
             </div>
           </div>
           <div class="flex gap-3 justify-end shrink-0">

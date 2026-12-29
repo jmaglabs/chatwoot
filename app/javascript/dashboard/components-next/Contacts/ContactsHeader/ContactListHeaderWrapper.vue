@@ -337,7 +337,7 @@ usePageCommands(() => [
   >
     <template #filter>
       <div
-        class="absolute mt-1 ltr:-right-52 rtl:-left-52 sm:ltr:right-0 sm:rtl:left-0 top-full"
+        class="absolute z-50 mt-1 top-full inset-x-0 sm:-mt-2 sm:start-auto sm:w-[min(750px,100%)]"
       >
         <ContactsFilter
           v-if="showFiltersModal"

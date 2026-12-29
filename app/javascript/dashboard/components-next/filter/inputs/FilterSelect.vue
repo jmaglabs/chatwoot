@@ -114,6 +114,7 @@ const toggleDropdown = toggle => {
           :icon="iconToRender"
           :trailing-icon="selectedOption.icon ? false : true"
           :label="label || (hideLabel ? null : selectedOption.label)"
+          class="max-w-full"
           @click="toggleDropdown(toggle)"
         />
       </slot>
