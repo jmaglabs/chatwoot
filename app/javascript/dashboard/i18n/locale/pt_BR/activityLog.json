@@ -1,7 +1,7 @@
 {
   "ACTIVITY_LOG": {
     "TITLE": "Registro de atividades",
-    "DESCRIPTION": "Tudo o que as pessoas e a IA fizeram na conta, do mais novo para o mais antigo. As avaliações de conversas e ligações também ficam aqui.",
+    "DESCRIPTION": "Tudo o que as pessoas e a IA fizeram na conta, do mais novo para o mais antigo.",
     "TYPE": {
       "LABEL": "O que mostrar",
       "ALL": "Tudo",
@@ -147,6 +147,8 @@
     "SKIPPED": "Não havia o que fazer",
     "RUNNING": "Trabalhando agora",
     "RATINGS": {
+      "TITLE": "Avaliações",
+      "DESCRIPTION": "As notas que a IA deu às conversas e ligações. Quais conversas entram você escolhe em Equipe de IA › Curador, Auditor e Treinador › Avaliar.",
       "COUNT": "Nenhuma avaliação | 1 avaliação | {n} avaliações",
       "AVERAGE": "Nota média {score}",
       "CHANNEL": {
@@ -166,7 +168,7 @@
       "CONVERSATION_DELETED": "Conversa apagada",
       "CALL": "Ligação",
       "EMPTY": "Nenhuma avaliação neste período",
-      "EMPTY_HINT": "O Auditor avalia uma vez por dia as conversas e as ligações com transcrição ou gravação. Mude o período ou os filtros.",
+      "EMPTY_HINT": "O Auditor avalia uma vez por dia. Mude o período ou os filtros; em Nota, “Sem nota” mostra o que ele não pôde avaliar e o motivo.",
       "LOAD_ERROR": "Não foi possível carregar as avaliações.",
       "PREVIOUS": "Anterior",
       "NEXT": "Próxima",
@@ -214,7 +216,7 @@
         "AUDIO_UNREADABLE": "Não foi possível abrir a gravação.",
         "AUDIO_UNSUPPORTED": "Nenhuma IA principal ou reserva desta conta ouve áudio. Escolha uma que ouça em Configurações da IA.",
         "ERROR": "A avaliação falhou.",
-        "NO_CUSTOMER": "O cliente não escreveu nesta conversa, então ela não recebe nota.",
+        "NO_CUSTOMER": "O cliente não escreveu neste atendimento, então ele não recebe nota.",
         "NOT_APPLICABLE": "A IA leu, mas nenhum critério serve para este atendimento."
       },
       "MISSED": "Ligação perdida"

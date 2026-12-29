@@ -22,6 +22,16 @@ RSpec.describe CrmAiAuditSetting do
     expect(setting.errors.attribute_names).to contain_exactly(:run_at, :audience, :inbox_ids)
   end
 
+  it 'rates resolved and snoozed conversations until an administrator chooses others, at least one' do
+    setting = described_class.for!(account)
+    expect(setting.conversation_statuses).to eq(%w[resolved snoozed])
+
+    expect(setting.update(conversation_statuses: ['open', 'open', ''])).to be(true)
+    expect(setting.conversation_statuses).to eq(['open'])
+    expect(setting.update(conversation_statuses: [])).to be(false)
+    expect(setting.update(conversation_statuses: %w[open closed])).to be(false)
+  end
+
   it 'is due once a day after its time, rating the day before when it runs before noon' do
     zone = ActiveSupport::TimeZone['America/Sao_Paulo']
     night = described_class.new(account: account, run_at: '23:00')

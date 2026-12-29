@@ -11,6 +11,7 @@ import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
 import ActivityTimeline from './components/ActivityTimeline.vue';
 import FilterSelect from './components/FilterSelect.vue';
 import RatingsList from './components/RatingsList.vue';
+import { ACTIVITY_LOG_ROUTES } from './activityLog.routes';
 import {
   CHANNEL_CHOICES,
   PERIODS,
@@ -22,28 +23,46 @@ import {
   hasFilters,
   periodOf,
   ratingsParams,
+  scoreOf,
   timelineParams,
   typeOf,
   whoOf,
 } from './filters';
 
 // Análise > Registro de atividades: one list with everything people and the
-// AI did, and the ratings the AI gave (O que mostrar > Avaliações). The
-// filters stay in the address, so a link opens the same view.
+// AI did. Análise > Avaliações: the ratings the AI gave, the same page at an
+// address of its own (also in O que mostrar). The filters stay in the address,
+// so a link opens the same view.
 const MIN_SEARCH = 3;
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const { isCloudFeatureEnabled } = useAccount();
+const { accountScopedRoute, isCloudFeatureEnabled } = useAccount();
 
 const setFilters = changes => {
   router.replace({ query: changedQuery(route.query, changes) });
 };
 
-const type = computed(() => typeOf(route.query));
-const isRatings = computed(() => type.value === RATINGS);
+const isRatings = computed(() => route.name === ACTIVITY_LOG_ROUTES.RATINGS);
+const type = computed(() => (isRatings.value ? RATINGS : typeOf(route.query)));
 const isSettings = computed(() => type.value === SETTINGS);
+const setType = tipo => {
+  const { tipo: next, ...query } = changedQuery(route.query, { tipo });
+  if (next === RATINGS) {
+    router.push(accountScopedRoute(ACTIVITY_LOG_ROUTES.RATINGS, {}, query));
+  } else if (isRatings.value) {
+    router.push(
+      accountScopedRoute(
+        ACTIVITY_LOG_ROUTES.LOG,
+        {},
+        next ? { ...query, tipo: next } : query
+      )
+    );
+  } else {
+    setFilters({ tipo });
+  }
+};
 const who = computed(() => whoOf(route.query));
 const period = computed(() => periodOf(route.query));
 
@@ -125,11 +144,9 @@ const scoreOptions = computed(() => {
     com: t('ACTIVITY_LOG.RATINGS.SCORE.RATED'),
     baixa: t('ACTIVITY_LOG.RATINGS.SCORE.LOW'),
     sem: t('ACTIVITY_LOG.RATINGS.SCORE.UNRATED'),
+    todas: t('ACTIVITY_LOG.RATINGS.SCORE.ALL'),
   };
-  return [
-    { value: '', label: t('ACTIVITY_LOG.RATINGS.SCORE.ALL') },
-    ...SCORE_CHOICES.map(value => ({ value, label: texts[value] })),
-  ];
+  return SCORE_CHOICES.map(value => ({ value, label: texts[value] }));
 });
 
 /* eslint-disable @intlify/vue-i18n/no-dynamic-keys */
@@ -170,14 +187,22 @@ watch(
 const clearFilters = () => {
   search.value = '';
   pushedSearch = '';
-  router.replace({ query: type.value ? { tipo: type.value } : {} });
+  router.replace({
+    query: type.value && !isRatings.value ? { tipo: type.value } : {},
+  });
 };
 </script>
 
 <template>
   <CrmPageLayout
-    :title="t('ACTIVITY_LOG.TITLE')"
-    :description="t('ACTIVITY_LOG.DESCRIPTION')"
+    :title="
+      isRatings ? t('ACTIVITY_LOG.RATINGS.TITLE') : t('ACTIVITY_LOG.TITLE')
+    "
+    :description="
+      isRatings
+        ? t('ACTIVITY_LOG.RATINGS.DESCRIPTION')
+        : t('ACTIVITY_LOG.DESCRIPTION')
+    "
   >
     <div class="flex flex-col min-w-0 gap-2">
       <div class="flex flex-col min-w-0 gap-2 sm:flex-row sm:flex-wrap">
@@ -186,7 +211,7 @@ const clearFilters = () => {
           :label="t('ACTIVITY_LOG.TYPE.LABEL')"
           :options="typeOptions"
           data-testid="filter-type"
-          @update:model-value="tipo => setFilters({ tipo })"
+          @update:model-value="setType"
         />
         <FilterSelect
           :model-value="who"
@@ -216,7 +241,7 @@ const clearFilters = () => {
             @update:model-value="canal => setFilters({ canal })"
           />
           <FilterSelect
-            :model-value="route.query.nota || ''"
+            :model-value="scoreOf(route.query)"
             :label="t('ACTIVITY_LOG.RATINGS.SCORE.LABEL')"
             :options="scoreOptions"
             data-testid="filter-score"

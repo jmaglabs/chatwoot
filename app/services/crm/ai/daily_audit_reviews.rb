@@ -4,6 +4,7 @@ module Crm::Ai::DailyAuditReviews
   # What a new rating replaces in a review rated again.
   BLANK_RATING = { score: nil, scores: {}, summary: nil, improvement: nil, excerpt: nil }.freeze
   NO_ANSWER = 'no_answer'.freeze
+  NOT_READ = [NO_ANSWER, Crm::Ai::DailyAuditCalls::AUDIO_REFUSED].freeze
 
   private
 
@@ -30,7 +31,12 @@ module Crm::Ai::DailyAuditReviews
 
     saved = @saved
     save(subject, status: 'error')
-    @saved = saved if [NO_ANSWER, Crm::Ai::DailyAuditCalls::AUDIO_REFUSED].include?(reason)
+    if NOT_READ.include?(reason)
+      @saved = saved
+    else
+      # Read and paid for: it does not come back every day to fail again.
+      finish_wait(subject)
+    end
     @run&.add_detail(:errors)
     @run&.add_error_reason(reason)
   end
@@ -75,16 +81,25 @@ module Crm::Ai::DailyAuditReviews
   # valid, an error of this conversation only (the reading goes on with the next one).
   def save(subject, status:, **attributes)
     review = CrmAiAuditReview.find_or_initialize_by(account_id: @account.id, report_date: @date, subject: subject.record)
-    return if review.persisted? && (status == 'error' || (review.settled? && review.status != CrmAiAuditReview::NO_TRANSCRIPT))
+    return if review.persisted? && keeps?(review, status)
 
     review.update!(conversation: subject.conversation, agent_id: subject.agent_id, crm_ai_agent: subject.crm_ai_agent,
                    handled_by: subject.handled_by, channel: subject.channel, call_data: subject.call_data || {}, status: status,
-                   reaudit_requested_at: nil, **BLANK_RATING, **attributes)
+                   since: subject.since, reaudit_requested_at: nil, **BLANK_RATING, **attributes)
+    finish_wait(subject) unless status == 'error'
     @saved += 1
   rescue ActiveRecord::RecordNotUnique
     nil
   rescue ActiveRecord::RecordInvalid => e
     Rails.logger.error("[Crm::Ai::DailyAudit] account #{@account.id}, #{subject.record.class.name} #{subject.record.id}: #{e.message}")
     false
+  end
+
+  def keeps?(review, status)
+    status == 'error' || (review.settled? && review.status != CrmAiAuditReview::NO_TRANSCRIPT)
+  end
+
+  def finish_wait(subject)
+    subjects.finish_wait!(subject.record) if subject.channel == 'conversation'
   end
 end
