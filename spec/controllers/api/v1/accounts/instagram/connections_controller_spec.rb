@@ -103,6 +103,8 @@ RSpec.describe 'Instagram Unified Login connections', type: :request do
     it 'keeps the inbox and its conversations, reads the ads with the new login and goes back to the Meta page' do
       stub_request(:get, permissions_url).with(headers: { 'Authorization' => 'Bearer secret_token' })
                                          .to_return(body: { data: [{ permission: 'ads_read', status: 'granted' }] }.to_json)
+      stub_request(:get, %r{graph\.facebook\.com/v[\d.]+/me/adaccounts})
+        .to_return(body: { data: [{ account_id: '11', name: 'UM', currency: 'BRL', timezone_name: 'America/Sao_Paulo', account_status: 1 }] }.to_json)
 
       expect { reconnect }.not_to change(Inbox, :count)
 
@@ -110,6 +112,7 @@ RSpec.describe 'Instagram Unified Login connections', type: :request do
       expect(channel.reload.access_token).to eq('secret_token')
       expect(channel.inbox.conversations).to eq([conversation])
       expect(CrmMetaConnection.for(account)).to have_attributes(ads_channel_id: channel.id, ads_login_permission: 'ok', enabled: false)
+      expect(CrmAdAccount.enabled.where(account_id: account.id).pluck(:external_id)).to eq(['11'])
     end
 
     it 'stays connected when the ads cannot be checked' do
