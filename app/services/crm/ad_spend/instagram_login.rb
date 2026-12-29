@@ -22,6 +22,7 @@ class Crm::AdSpend::InstagramLogin
 
     @connection.update!(ads_channel: channel, ads_login_permission: permission)
     return unless @connection.ads_login && @connection.readable_for_ads?
+    return use_granted_ad_accounts if never_chosen?
 
     Crm::AdSpend::SyncAllJob.enqueue_for(@account.id, platform: 'meta')
   end
@@ -35,6 +36,22 @@ class Crm::AdSpend::InstagramLogin
   end
 
   private
+
+  # The ad accounts turned off stay saved, so an administrator who left none on is respected.
+  def never_chosen?
+    !CrmAdAccount.on_platform('meta').exists?(account_id: @account.id)
+  end
+
+  # The person already picked the ad accounts on the Meta screen of the login:
+  # the active ones start being read without a second choice here.
+  def use_granted_ad_accounts
+    selection = Crm::AdSpend::AccountSelection.new(@connection)
+    ids = selection.available.select { |item| item[:active] }.pluck(:external_id)
+    selection.save(ids) if ids.any?
+  rescue Crm::AdSpend::Error => e
+    # The choice on the Meta page stays available and shows the reason.
+    Rails.logger.warn("[AdSpend] ad accounts of the login not listed for account #{@account.id}: #{e.reason}")
+  end
 
   # The one in use first, so a second login does not take its place.
   def channels
