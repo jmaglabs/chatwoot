@@ -34,6 +34,7 @@ import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
 import SidebarGroup from './SidebarGroup.vue';
 import SidebarSection from './SidebarSection.vue';
 import SidebarProfileMenu from './SidebarProfileMenu.vue';
+import SidebarOrganizer from './SidebarOrganizer.vue';
 import SidebarChangelogCard from './SidebarChangelogCard.vue';
 import SidebarChangelogButton from './SidebarChangelogButton.vue';
 import ChannelLeaf from './ChannelLeaf.vue';
@@ -85,6 +86,11 @@ import {
 } from 'dashboard/routes/dashboard/instagramComments/instagramComments.routes';
 import { SOCIAL_ROUTES } from 'dashboard/routes/dashboard/social/social.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
+import {
+  arrangeSections,
+  buildLayout,
+  hasOtherScreens,
+} from 'dashboard/helper/sidebarLayout';
 import {
   NAV_HUB_ITEMS,
   NAV_HUB_ROUTE,
@@ -467,17 +473,27 @@ watch(
   { immediate: true }
 );
 
+const routeNamesOf = entries =>
+  entries.flatMap(entry => [
+    entry.to?.name,
+    ...(entry.activeOn || []),
+    ...(entry.children ? routeNamesOf(entry.children) : []),
+  ]);
+
 // Last entry of a section: opens the hub page that lists every screen of
 // the group. It lights up on the hub-only screens of the group (Leads,
-// Companies, all reports...); `claimed` holds the screens that already have
-// their own entry in the sidebar.
-const seeAllEntry = (hub, claimed) => ({
+// Companies, all reports...) and on every screen of the entries the person
+// hid, details included; `claimed` holds the screens that already have their
+// own entry in the sidebar.
+const seeAllEntry = (hub, claimed, hidden) => ({
   name: `See all ${hub}`,
   // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
   label: t(`NAV_HUB.${hub.toUpperCase()}.SEE_ALL`),
   icon: 'i-lucide-layout-grid',
   to: accountScopedRoute(NAV_HUB_ROUTE, { hub }),
-  activeOn: hubRouteNames(hub).filter(name => !claimed.has(name)),
+  activeOn: [
+    ...new Set([...hubRouteNames(hub), ...routeNamesOf(hidden)]),
+  ].filter(name => name && !claimed.has(name)),
 });
 
 const hasGroupsList = computed(
@@ -488,13 +504,6 @@ const hasGroupsList = computed(
         inbox.channel_type === INBOX_TYPES.WHATSAPP && inbox.provider === 'waha'
     )
 );
-
-const routeNamesOf = entries =>
-  entries.flatMap(entry => [
-    entry.to?.name,
-    ...(entry.activeOn || []),
-    ...(entry.children ? routeNamesOf(entry.children) : []),
-  ]);
 
 // Daily screens, grouped by goal. Everything else of a group lives in its
 // hub page ("See all in ..."); settings live in the footer.
@@ -1197,12 +1206,19 @@ const inboxEntry = computed(() => ({
   },
 }));
 
+// A screen the person hid has no entry: "See all" lights up on it.
+const hiddenItems = computed(
+  () => uiSettings.value.sidebar_layout?.hidden_items || []
+);
+
 const claimedRouteNames = computed(
   () =>
     new Set(
       routeNamesOf([
         inboxEntry.value,
-        ...Object.values(sectionEntries.value).flat(),
+        ...Object.values(sectionEntries.value)
+          .flat()
+          .filter(({ name }) => !hiddenItems.value.includes(name)),
       ])
     )
 );
@@ -1228,24 +1244,60 @@ const hasOpenCard = hub =>
 
 // A section lists only the entries this person and account may open. It shows
 // while it has one, or while its hub still has a card to open.
-const menuSections = computed(() =>
+const defaultSections = computed(() =>
   SECTION_ORDER.filter(
     name =>
       sectionEntries.value[name].some(isEntryVisible) ||
       hasOpenCard(SECTION_HUBS[name])
-  ).map(name => {
-    const hub = SECTION_HUBS[name];
-    const entries = sectionEntries.value[name].filter(isEntryVisible);
-    return {
-      name,
-      // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-      label: t(`NAV_HUB.SIDEBAR.${name.toUpperCase()}`),
-      items: hub
-        ? [...entries, seeAllEntry(hub, claimedRouteNames.value)]
-        : entries,
-    };
-  })
+  ).map(name => ({
+    name,
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    label: t(`NAV_HUB.SIDEBAR.${name.toUpperCase()}`),
+    items: sectionEntries.value[name].filter(isEntryVisible),
+  }))
 );
+
+// The same sections, the way the person arranged them.
+const arrangedSections = computed(() =>
+  arrangeSections(defaultSections.value, uiSettings.value.sidebar_layout)
+);
+
+const menuSections = computed(() =>
+  arrangedSections.value
+    .filter(({ isShown }) => isShown)
+    .map(({ name, label, items }) => {
+      const hub = SECTION_HUBS[name];
+      const shown = items
+        .filter(({ isShown }) => isShown)
+        .map(({ isShown, ...entry }) => entry);
+      const hidden = items.filter(({ isShown }) => !isShown);
+      return {
+        name,
+        label,
+        items: hub
+          ? [...shown, seeAllEntry(hub, claimedRouteNames.value, hidden)]
+          : shown,
+      };
+    })
+    .filter(({ items }) => items.length)
+);
+
+const organizer = ref(null);
+const openOrganizer = () => organizer.value?.open();
+useEmitter(BUS_EVENTS.ORGANIZE_SIDEBAR, openOrganizer);
+
+// The settings follow the person into every account. The default order here
+// clears them only after "Restore default", or when they say nothing about
+// screens that are not on this menu (another account, inboxes still loading).
+const saveLayout = ({ sections, isDefault, isRestored }) => {
+  const saved = isRestored ? null : uiSettings.value.sidebar_layout;
+  updateUISettings({
+    sidebar_layout:
+      isDefault && !hasOtherScreens(sections, saved)
+        ? null
+        : buildLayout(sections, saved),
+  });
+};
 
 // Footer: one entry to the settings hub, lit on every settings screen that
 // has no entry of its own above.
@@ -1402,6 +1454,16 @@ const toggleSection = name => {
           />
         </SidebarSection>
       </ul>
+      <button
+        v-if="!isEffectivelyCollapsed"
+        type="button"
+        data-organize-menu
+        class="flex items-center self-start w-full min-w-0 gap-2 px-1.5 text-xs rounded-md min-h-7 text-n-slate-10 hover:text-n-slate-12 hover:bg-n-alpha-1"
+        @click="openOrganizer"
+      >
+        <span class="flex-shrink-0 i-lucide-sliders-horizontal size-3.5" />
+        <span class="truncate">{{ t('NAV_HUB.ORGANIZE.OPEN') }}</span>
+      </button>
     </nav>
     <section
       class="flex relative flex-col flex-shrink-0 gap-1 justify-between items-center"
@@ -1451,6 +1513,13 @@ const toggleSection = name => {
         :class="{ 'bg-n-brand': isResizing }"
       />
     </div>
+    <SidebarOrganizer
+      ref="organizer"
+      :sections="arrangedSections"
+      :default-sections="arrangeSections(defaultSections)"
+      :has-saved-layout="Boolean(uiSettings.sidebar_layout)"
+      @save="saveLayout"
+    />
     <CrmAlertsWatcher
       v-if="isAdminOrAgent && isModuleOn(FEATURE_FLAGS.AI_AGENTS)"
     />

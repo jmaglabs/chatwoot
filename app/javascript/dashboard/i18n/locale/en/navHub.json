@@ -392,6 +392,21 @@
       "REPORTS": "Reports",
       "SERVICE_REPORTS": "Service"
     },
+    "ORGANIZE": {
+      "OPEN": "Organize menu",
+      "TITLE": "Organize menu",
+      "DESCRIPTION": "Drag or use the arrows to change the order, and the eye to hide. Only you see the change. Hidden screens stay in \"See all\", in the groups that have it.",
+      "SHOWN": "{shown} of {total} on the menu",
+      "GROUP_HIDDEN": "Group hidden",
+      "MOVE_UP": "Move {name} up",
+      "MOVE_DOWN": "Move {name} down",
+      "HIDE": "Hide {name}",
+      "SHOW": "Show {name}",
+      "RESTORE": "Restore default",
+      "SAVE": "Save",
+      "PROFILE_TITLE": "Side menu",
+      "PROFILE_NOTE": "Choose the order of the groups and screens, and what stays hidden."
+    },
     "EMPTY": {
       "TEXT": "Your access does not include any screen of this group. If you need one, ask an administrator of the account.",
       "BACK": "Go to conversations"

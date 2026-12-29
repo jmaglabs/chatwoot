@@ -12,6 +12,7 @@ import UserProfilePicture from './UserProfilePicture.vue';
 import UserBasicDetails from './UserBasicDetails.vue';
 import MessageSignature from './MessageSignature.vue';
 import FontSize from './FontSize.vue';
+import SidebarLayoutSetting from './SidebarLayoutSetting.vue';
 import UserLanguageSelect from './UserLanguageSelect.vue';
 import ChangePassword from './ChangePassword.vue';
 import NotificationPreferences from './NotificationPreferences.vue';
@@ -38,6 +39,7 @@ export default {
     MessageSignature,
     SectionLayout,
     FontSize,
+    SidebarLayoutSetting,
     UserLanguageSelect,
     UserProfilePicture,
     Policy,
@@ -289,6 +291,7 @@ export default {
             $t('PROFILE_SETTINGS.FORM.INTERFACE_SECTION.LANGUAGE.NOTE')
           "
         />
+        <SidebarLayoutSetting />
       </div>
     </SectionLayout>
     <SectionLayout
