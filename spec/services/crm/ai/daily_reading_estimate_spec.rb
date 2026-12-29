@@ -55,6 +55,9 @@ RSpec.describe Crm::Ai::DailyReadingEstimate do
     expect(described_class.new(account, setting).payload).to include(calls_per_day: 0, daily_cents: 0.5)
 
     CrmAiAuditSetting.for!(account).update!(enabled: true)
+    # Still open: read on the day it is resolved.
+    expect(described_class.new(account, setting).payload).to include(conversations_per_day: 0)
+    account.conversations.update_all(status: :resolved) # rubocop:disable Rails/SkipsModelValidations
     expect(described_class.new(account, setting).payload).to include(conversations_per_day: 1, calls_per_day: 4, daily_cents: 2.75)
 
     setting.update!(self_learning_daily_limit: 3)

@@ -284,9 +284,13 @@
         "TITLE": "Privacy (LGPD)",
         "DESCRIPTION": "Requests of the data subject, anonymized contacts and automatic retention."
       },
+      "RATINGS": {
+        "TITLE": "Ratings",
+        "DESCRIPTION": "The scores the AI gave to conversations and calls, with the reason for each one."
+      },
       "ACTIVITY_LOG": {
         "TITLE": "Activity log",
-        "DESCRIPTION": "Everything people and the AI did, with the ratings of conversations and calls."
+        "DESCRIPTION": "Everything people and the AI did in the account."
       },
       "PROFILE": {
         "TITLE": "Profile",

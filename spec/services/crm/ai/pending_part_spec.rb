@@ -60,7 +60,7 @@ RSpec.describe Crm::Ai::PendingPart do
   end
 
   def audit_on
-    CrmAiAuditSetting.for!(account).update!(enabled: true)
+    CrmAiAuditSetting.for!(account).update!(enabled: true, conversation_statuses: Conversation.statuses.keys)
   end
 
   def ask(only: nil, limit: nil, choice: self.choice)

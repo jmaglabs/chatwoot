@@ -86,6 +86,16 @@ describe('filters of Registro de atividades', () => {
     ).toMatchObject({ channel: 'call', score: 'low', page: 3 });
   });
 
+  it.each([
+    [undefined, 'rated'],
+    ['com', 'rated'],
+    ['outra', 'rated'],
+    ['sem', 'unrated'],
+    ['todas', undefined],
+  ])('takes the score %s as %s', (nota, score) => {
+    expect(ratingsParams({ nota }).score).toBe(score);
+  });
+
   it('drops what no longer applies when a filter changes', () => {
     const query = { tipo: 'avaliacoes', canal: 'ligacoes', pagina: '3' };
     expect(changedQuery(query, { tipo: 'vendas' })).toEqual({ tipo: 'vendas' });
@@ -98,8 +108,8 @@ describe('filters of Registro de atividades', () => {
     expect(
       changedQuery({ quem: 'automacoes' }, { tipo: 'avaliacoes' })
     ).toEqual({ tipo: 'avaliacoes' });
+    expect(changedQuery(query, { nota: 'com' })).not.toHaveProperty('nota');
     expect(changedQuery(ratingsQuery('2026-12-28'), { periodo: '7' })).toEqual({
-      tipo: 'avaliacoes',
       periodo: '7',
     });
   });

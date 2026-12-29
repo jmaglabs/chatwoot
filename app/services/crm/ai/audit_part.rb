@@ -2,7 +2,7 @@
 # when the audit is on and has criteria, a conversation the Curador reads is
 # rated in the same call, on the latest day before today with a public reply of
 # a person or of an AI agent. Today is left to the daily audit, which rates the
-# whole day. Only what the daily audit would rate (its inboxes and who it rates)
+# whole day. Only what the daily audit would rate (its inboxes, its statuses and who it rates)
 # and not rated on that day yet (Crm::Ai::AuditSubjects), so nothing is rated twice.
 # A conversation where the customer never wrote has nothing to rate: it is saved as
 # 'no_customer' and only read to learn.
@@ -41,6 +41,15 @@ class Crm::Ai::AuditPart
 
     Crm::Ai::DailyAudit.new(@account, date: date, now: @now).keep_no_customer(subject, run: run)
     nil
+  end
+
+  # Answered and not finished yet: the audit reads them when they are (CrmAiAuditWait).
+  def waiting_conversation_ids
+    return [] unless on? && setting.rates_humans?
+
+    waits = CrmAiAuditWait.where(account_id: @account.id)
+    waits = waits.joins(:conversation).where(conversations: { inbox_id: setting.inbox_ids }) if setting.inbox_ids.present?
+    waits.select(:conversation_id)
   end
 
   # limit: the most tokens the answer could have.

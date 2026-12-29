@@ -15,7 +15,7 @@ withFullI18n('pt_BR');
 enableAutoUnmount(afterEach);
 
 const state = vi.hoisted(() => ({ hasAi: true }));
-const route = reactive({ query: {} });
+const route = reactive({ name: 'activity_log', query: {} });
 vi.mock('vue-router', async original => ({
   ...(await original()),
   useRoute: () => route,
@@ -23,18 +23,22 @@ vi.mock('vue-router', async original => ({
     replace: ({ query }) => {
       route.query = query;
     },
+    push: ({ name, query }) => Object.assign(route, { name, query }),
   }),
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
-    accountScopedRoute: (name, params, query) => ({ name, params, query }),
+    accountScopedRoute: (name, params, query = {}) => ({ name, params, query }),
     isCloudFeatureEnabled: () => state.hasAi,
   }),
 }));
 vi.mock('dashboard/api/activityLog', () => ({ default: { list: vi.fn() } }));
 vi.mock('dashboard/api/crmAiAudit', () => ({ default: { reviews: vi.fn() } }));
 vi.mock('../../crm/components/CrmPageLayout.vue', () => ({
-  default: { props: ['title'], template: '<div><slot /></div>' },
+  default: {
+    props: ['title'],
+    template: '<div><h1>{{ title }}</h1><slot /></div>',
+  },
 }));
 
 const authors = {
@@ -97,7 +101,7 @@ const lastParams = api => api.mock.calls.at(-1)[0];
 describe('Registro de atividades', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    route.query = {};
+    Object.assign(route, { name: 'activity_log', query: {} });
     state.hasAi = true;
     ActivityLogAPI.list.mockResolvedValue(
       page([sent(2, '2026-12-28T15:00:00Z'), sent(1, '2026-12-27T15:00:00Z')])
@@ -156,9 +160,52 @@ describe('Registro de atividades', () => {
     expect(all(wrapper, 'activity-row')).toHaveLength(2);
   });
 
-  it('lists the ratings of calls and conversations on the same page', async () => {
+  it('opens the ratings at an address of their own and goes back to the rest', async () => {
+    route.query = { quem: 'pessoa-4', tipo: 'configuracoes', busca: 'ana' };
     const wrapper = await mountPage();
     await choose(wrapper, 'filter-type', 'avaliacoes');
+    expect(route).toEqual({
+      name: 'activity_log_ratings',
+      query: { quem: 'pessoa-4' },
+    });
+    expect(wrapper.get('h1').text()).toBe('Avaliações');
+
+    await choose(wrapper, 'filter-score', 'baixa');
+    await choose(wrapper, 'filter-type', 'vendas');
+    expect(route).toEqual({
+      name: 'activity_log',
+      query: { quem: 'pessoa-4', tipo: 'vendas' },
+    });
+    expect(wrapper.get('h1').text()).toBe('Registro de atividades');
+  });
+
+  it('shows only what has a score, and why the others have none when asked', async () => {
+    route.name = 'activity_log_ratings';
+    const wrapper = await mountPage();
+    expect(lastParams(CrmAiAuditAPI.reviews).score).toBe('rated');
+
+    CrmAiAuditAPI.reviews.mockResolvedValue({
+      data: {
+        payload: [
+          { ...rating, status: 'no_transcript', score: null, summary: null },
+        ],
+        meta: { count: 1, average: null, page: 1, pages: 1, authors },
+      },
+    });
+    await choose(wrapper, 'filter-score', 'sem');
+    expect(lastParams(CrmAiAuditAPI.reviews).score).toBe('unrated');
+    expect(wrapper.get('[data-testid="rating-row"]').text()).toContain(
+      'Esta ligação não tem transcrição nem gravação'
+    );
+    await choose(wrapper, 'filter-score', 'todas');
+    expect(lastParams(CrmAiAuditAPI.reviews)).not.toHaveProperty('score');
+    await wrapper.get('[data-testid="filter-clear"]').trigger('click');
+    expect(route.query).toEqual({});
+  });
+
+  it('lists the ratings of calls and conversations', async () => {
+    route.name = 'activity_log_ratings';
+    const wrapper = await mountPage();
     expect(all(wrapper, 'rating-row')).toHaveLength(1);
     expect(wrapper.text()).toContain('Ligação · Cliente Exemplo');
     expect(wrapper.text()).toContain('Nota média 8,9');

@@ -27,6 +27,20 @@ RSpec.describe 'CRM AI audit API', type: :request do
     expect(response.parsed_body['last_run']).to include('status' => 'ok', 'stopped' => 'payment_required', 'error_code' => nil)
   end
 
+  it 'keeps which conversations to rate, by status' do
+    get path, headers: admin.create_new_auth_token
+    expect(response.parsed_body['setting']['conversation_statuses']).to eq(%w[resolved snoozed])
+
+    patch path, params: { crm_ai_audit: { conversation_statuses: %w[resolved open] } }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['setting']['conversation_statuses']).to eq(%w[resolved open])
+
+    [[], ['closed']].each do |statuses|
+      patch path, params: { crm_ai_audit: { conversation_statuses: statuses } }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+    expect(CrmAiAuditSetting.for(account).conversation_statuses).to eq(%w[resolved open])
+  end
+
   it 'lets only administrators change it' do
     patch path, params: { crm_ai_audit: { enabled: true, run_at: '22:30', share_with_agents: true } },
                 headers: admin.create_new_auth_token, as: :json

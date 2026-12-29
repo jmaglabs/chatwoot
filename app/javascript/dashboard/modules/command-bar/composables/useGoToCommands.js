@@ -313,6 +313,13 @@ const GO_TO_COMMANDS = [
     routeName: 'settings_data_imports',
   },
   {
+    id: 'open_ratings',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_RATINGS',
+    section: SECTION_ANALYSIS,
+    icon: 'i-lucide-star',
+    routeName: 'activity_log_ratings',
+  },
+  {
     id: 'open_activity_log',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_ACTIVITY_LOG',
     section: SECTION_ANALYSIS,

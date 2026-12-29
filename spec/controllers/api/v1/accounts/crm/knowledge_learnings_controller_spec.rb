@@ -79,6 +79,7 @@ RSpec.describe 'CRM knowledge learning API', type: :request do
   it 'starts only the part asked for, each one with its own switch and cost' do
     conversation = learning_conversation(account, at: 1.day.ago, inbox: inbox)
     CrmAiAuditSetting.for!(account).update!(enabled: true)
+    conversation.update_columns(status: :resolved) # rubocop:disable Rails/SkipsModelValidations
     conversation.messages.update_all(created_at: 1.day.ago) # rubocop:disable Rails/SkipsModelValidations
     setting.update!(self_learning_enabled: false)
 
@@ -94,6 +95,7 @@ RSpec.describe 'CRM knowledge learning API', type: :request do
     conversations = Array.new(3) { learning_conversation(account, at: 1.day.ago, inbox: inbox) }
     Message.where(account: account).update_all(created_at: 1.day.ago) # rubocop:disable Rails/SkipsModelValidations
     conversations.first.messages.incoming.delete_all
+    account.conversations.update_all(status: :resolved) # rubocop:disable Rails/SkipsModelValidations
 
     expect(estimate).to include('count' => 3, 'no_customer' => 1)
     expect(estimate(only: 'learn')).to include('count' => 3, 'no_customer' => 0)

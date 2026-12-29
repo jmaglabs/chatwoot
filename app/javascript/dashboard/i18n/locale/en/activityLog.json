@@ -1,7 +1,7 @@
 {
   "ACTIVITY_LOG": {
     "TITLE": "Activity log",
-    "DESCRIPTION": "Everything people and the AI did in the account, newest first. The ratings of conversations and calls are here too.",
+    "DESCRIPTION": "Everything people and the AI did in the account, newest first.",
     "TYPE": {
       "LABEL": "What to show",
       "ALL": "Everything",
@@ -147,6 +147,8 @@
     "SKIPPED": "There was nothing to do",
     "RUNNING": "Working now",
     "RATINGS": {
+      "TITLE": "Ratings",
+      "DESCRIPTION": "The scores the AI gave to conversations and calls. You choose which conversations count in AI team › Curator, auditor and trainer › Evaluate.",
       "COUNT": "No ratings | 1 rating | {n} ratings",
       "AVERAGE": "Average score {score}",
       "CHANNEL": {
@@ -166,7 +168,7 @@
       "CONVERSATION_DELETED": "Deleted conversation",
       "CALL": "Call",
       "EMPTY": "No ratings in this period",
-      "EMPTY_HINT": "The Auditor rates, once a day, the conversations and the calls with a transcript or a recording. Change the period or the filters.",
+      "EMPTY_HINT": "The Auditor rates once a day. Change the period or the filters; in Score, “Without a score” shows what it could not rate and why.",
       "LOAD_ERROR": "Could not load the ratings.",
       "PREVIOUS": "Previous",
       "NEXT": "Next",
@@ -214,7 +216,7 @@
         "AUDIO_UNREADABLE": "The recording could not be opened.",
         "AUDIO_UNSUPPORTED": "No main or reserve AI of this account hears audio. Choose one that does in AI settings.",
         "ERROR": "The rating failed.",
-        "NO_CUSTOMER": "The customer never wrote in this conversation, so it gets no score.",
+        "NO_CUSTOMER": "The customer did not write in this service, so it gets no score.",
         "NOT_APPLICABLE": "The AI read it, but no criterion fits this service."
       },
       "MISSED": "Missed call"

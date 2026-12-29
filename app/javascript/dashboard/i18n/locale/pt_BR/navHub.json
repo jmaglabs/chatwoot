@@ -284,9 +284,13 @@
         "TITLE": "Privacidade (LGPD)",
         "DESCRIPTION": "Pedidos dos titulares, contatos anonimizados e retenção automática."
       },
+      "RATINGS": {
+        "TITLE": "Avaliações",
+        "DESCRIPTION": "As notas que a IA deu às conversas e ligações, com o motivo de cada uma."
+      },
       "ACTIVITY_LOG": {
         "TITLE": "Registro de atividades",
-        "DESCRIPTION": "Tudo o que as pessoas e a IA fizeram, com as avaliações de conversas e ligações."
+        "DESCRIPTION": "Tudo o que as pessoas e a IA fizeram na conta."
       },
       "PROFILE": {
         "TITLE": "Perfil",

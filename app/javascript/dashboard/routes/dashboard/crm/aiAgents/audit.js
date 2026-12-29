@@ -13,6 +13,9 @@ export const AUDIT_LIMITS = {
 export const WEIGHTS = [1, 2, 3, 4, 5];
 export const SCALES = ['score', 'yes_no'];
 export const AUDIENCES = ['both', 'humans', 'ai'];
+// Conversation statuses the audit may rate, in the order shown (CrmAiAuditSetting).
+export const AUDIT_STATUSES = ['resolved', 'snoozed', 'open', 'pending'];
+export const DEFAULT_AUDIT_STATUSES = ['resolved', 'snoozed'];
 export const EVOLUTION_PERIODS = [7, 30, 90];
 // A score under this one is a low score (CrmAiAuditReview::LOW_SCORE).
 export const LOW_SCORE = 6;
@@ -58,6 +61,9 @@ export const settingParams = form => ({
   run_at: form.run_at,
   include_calls: Boolean(form.include_calls),
   share_with_agents: Boolean(form.share_with_agents),
+  conversation_statuses: AUDIT_STATUSES.filter(status =>
+    form.conversation_statuses?.includes(status)
+  ),
   inbox_ids: [...(form.inbox_ids || [])].map(Number).sort((a, b) => a - b),
 });
 

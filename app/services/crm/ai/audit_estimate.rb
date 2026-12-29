@@ -1,7 +1,7 @@
 # Cost estimate of the daily audit, shown before it is turned on: the cost of
 # one rating (the average of the account's past audit calls, from MIN_HISTORY of them on, or
 # the price of a typical call with the main AI of the account), how many conversations
-# where the customer wrote a day it would rate (the average of the last 7 days, up to the limit of the Curador e Auditor;
+# in the chosen statuses where the customer wrote a day it would rate (the average of the last 7 days, up to the limit of the Curador e Auditor;
 # with no limit, all of them, and max_daily_cents is nil), the calls with something to rate (Crm::Ai::CallsEstimate)
 # and the cost a day and a month, in US dollar cents. An estimate only: the
 # monthly limit of Configurações > Inteligência artificial still applies.
@@ -67,6 +67,7 @@ class Crm::Ai::AuditEstimate
     replies = Message.where(account_id: @account.id, message_type: :outgoing, private: false,
                             sender_type: %w[User AgentBot], created_at: RECENT_DAYS.days.ago..)
     replies = replies.where(inbox_id: @setting.inbox_ids) if @setting.inbox_ids.present?
+    replies = replies.where(conversation_id: @account.conversations.where(status: @setting.conversation_statuses).select(:id))
     replies.where(conversation_id: Crm::Ai::CustomerSpeech.messages.where(account_id: @account.id).select(:conversation_id))
   end
 end
