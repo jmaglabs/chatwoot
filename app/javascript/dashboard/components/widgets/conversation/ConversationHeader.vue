@@ -11,6 +11,7 @@ import Avatar from 'next/avatar/Avatar.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
 import ConversationCallMenu from './ConversationCallMenu.vue';
 import MessagingWindowBadge from './MessagingWindowBadge.vue';
+import AiSilenceBadge from 'dashboard/routes/dashboard/crm/alerts/AiSilenceBadge.vue';
 import {
   CALL_CONVERSATION_ROUTE,
   isCallLogPath,
@@ -62,6 +63,11 @@ const FULL_CALL_MIN_WIDTH = 480;
 const TWO_LINES_FULL_CALL_MIN_WIDTH = 360;
 const TWO_LINES_FULL_RESOLVE_MIN_WIDTH = 290;
 const SLA_LABEL_WIDTH = 100;
+// The "IA em silêncio" icon and its gap, only while the AI is quiet.
+const AI_SILENCE_WIDTH = 40;
+// On a small phone (360 px of screen or less) that icon takes the place of the photo, or the
+// name would disappear. The name opens the contact panel too.
+const PHONE_PHOTO_MIN_WIDTH = 350;
 
 const { t } = useI18n();
 const store = useStore();
@@ -211,13 +217,21 @@ const hasSlaPolicyId = computed(
   () => props.chat?.applied_sla?.id && !currentContact.value?.blocked
 );
 
+const isAiSilent = ref(false);
+const roomWidth = computed(
+  () => width.value - (isAiSilent.value ? AI_SILENCE_WIDTH : 0)
+);
+const hasPhonePhoto = computed(
+  () =>
+    !isAiSilent.value || !width.value || width.value >= PHONE_PHOTO_MIN_WIDTH
+);
 const buttonsLineWidth = computed(
-  () => width.value - (hasSlaPolicyId.value ? SLA_LABEL_WIDTH : 0)
+  () => roomWidth.value - (hasSlaPolicyId.value ? SLA_LABEL_WIDTH : 0)
 );
 const isCallCompact = computed(() => {
   if (!width.value) return false;
   return isOneLine.value
-    ? width.value < FULL_CALL_MIN_WIDTH
+    ? roomWidth.value < FULL_CALL_MIN_WIDTH
     : buttonsLineWidth.value < TWO_LINES_FULL_CALL_MIN_WIDTH;
 });
 // The last step: only icons, with snooze and "mark as pending" in the ⋮ menu.
@@ -247,6 +261,7 @@ const copyConversationId = async () => {
   >
     <BackButton v-if="showBackButton" :back-url="backButtonUrl" icon-only />
     <button
+      v-if="hasPhonePhoto"
       type="button"
       class="shrink-0 p-0 rounded-full"
       :aria-label="$t('CONVERSATION.SIDEBAR.CONTACT')"
@@ -312,6 +327,10 @@ const copyConversationId = async () => {
         :policy-link="windowPolicyLink"
         compact
         @pick-template="emit('pickTemplate')"
+      />
+      <AiSilenceBadge
+        :conversation-id="currentChat.id"
+        @shown="isAiSilent = $event"
       />
       <ConversationCallMenu
         :conversation="currentChat"
@@ -399,8 +418,12 @@ const copyConversationId = async () => {
         :conversation="currentChat"
         :can-pick-template="canPickTemplate"
         :policy-link="windowPolicyLink"
-        :compact="width < FULL_BADGE_MIN_WIDTH"
+        :compact="roomWidth < FULL_BADGE_MIN_WIDTH"
         @pick-template="emit('pickTemplate')"
+      />
+      <AiSilenceBadge
+        :conversation-id="currentChat.id"
+        @shown="isAiSilent = $event"
       />
       <ConversationCallMenu
         :conversation="currentChat"

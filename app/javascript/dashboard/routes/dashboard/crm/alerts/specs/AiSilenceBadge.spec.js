@@ -3,7 +3,7 @@ import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
-import AiSilenceNotice from '../AiSilenceNotice.vue';
+import AiSilenceBadge from '../AiSilenceBadge.vue';
 
 const denied = vi.hoisted(() => new Set());
 vi.mock('dashboard/composables/usePolicy', () => ({
@@ -69,21 +69,45 @@ const handoff = (overrides = {}) => ({
   ...overrides,
 });
 
-const summaryOf = wrapper => wrapper.find('[data-testid="ai-silence-summary"]');
+const badgeOf = wrapper => wrapper.find('[data-testid="ai-silence-badge"]');
 const detailsOf = wrapper => wrapper.find('[data-testid="ai-silence-details"]');
+const textOf = wrapper => wrapper.find('[data-testid="ai-silence-text"]');
+const isShown = wrapper => wrapper.emitted('shown').at(-1)[0];
 
 const mounted = [];
 
-const mountNotice = async (conversationId = 42) => {
-  const wrapper = mount(AiSilenceNotice, { props: { conversationId } });
+const mountBadge = async (conversationId = 42) => {
+  const wrapper = mount(AiSilenceBadge, {
+    attachTo: document.body,
+    props: { conversationId },
+    global: {
+      stubs: {
+        TeleportWithDirection: { template: '<div><slot /></div>' },
+        Transition: { template: '<div><slot /></div>' },
+      },
+      directives: {
+        tooltip: (el, { value }) => el.setAttribute('data-tooltip', value),
+      },
+    },
+  });
   mounted.push(wrapper);
   await flushPromises();
   return wrapper;
 };
 
+const openBox = async wrapper => {
+  await badgeOf(wrapper).trigger('click');
+  await flushPromises();
+};
+const mountOpen = async conversationId => {
+  const wrapper = await mountBadge(conversationId);
+  await openBox(wrapper);
+  return wrapper;
+};
+
 afterEach(() => mounted.splice(0).forEach(wrapper => wrapper.unmount()));
 
-describe('Aviso de IA em silêncio na conversa', () => {
+describe('Ícone de IA em silêncio na conversa', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
@@ -93,7 +117,7 @@ describe('Aviso de IA em silêncio na conversa', () => {
 
   it('only offers to attend to a role that cannot pass conversations on', async () => {
     denied.add('conversation_assign');
-    const wrapper = await mountNotice();
+    const wrapper = await mountOpen();
 
     expect(wrapper.find('[data-testid="ai-silence-attend"]').exists()).toBe(
       true
@@ -106,42 +130,45 @@ describe('Aviso de IA em silêncio na conversa', () => {
     );
   });
 
-  it('shows when the AI passed the conversation to people', async () => {
-    const wrapper = await mountNotice();
+  it('shows only an icon when the AI passed the conversation to people', async () => {
+    const wrapper = await mountBadge();
 
     expect(CrmAiAgentsAPI.getHandoffs).toHaveBeenCalledWith({
       conversation_id: 42,
     });
-    const notice = wrapper.get('[data-testid="ai-silence-notice"]');
-    expect(notice.text()).toContain('CRM_AI_AGENTS.SILENCE.TITLE');
-    expect(summaryOf(wrapper).text()).toBe('CRM_AI_AGENTS.SILENCE.OPEN_SHORT');
+    const label =
+      'CRM_AI_AGENTS.SILENCE.TITLE. CRM_AI_AGENTS.SILENCE.OPEN_SHORT';
+    const badge = badgeOf(wrapper);
+    expect(badge.text()).toBe('');
+    expect(badge.attributes('aria-label')).toBe(label);
+    expect(badge.attributes('data-tooltip')).toBe(label);
+    expect(badge.classes()).toContain('bg-n-amber-3');
+    expect(wrapper.get('[role="status"]').text()).toBe(label);
+    expect(detailsOf(wrapper).exists()).toBe(false);
+    expect(isShown(wrapper)).toBe(true);
   });
 
   it('opens what the AI could not answer in full and closes it again', async () => {
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
       data: { payload: [handoff({ pending_question: 'Pergunta fictícia' })] },
     });
-    const wrapper = await mountNotice();
-    const toggle = wrapper.get('[data-testid="ai-silence-toggle"]');
+    const wrapper = await mountBadge();
+    const badge = badgeOf(wrapper);
+    expect(badge.attributes('aria-expanded')).toBe('false');
+    expect(badge.attributes('data-tooltip')).toContain('Pergunta fictícia');
 
-    expect(toggle.attributes('aria-expanded')).toBe('false');
-    expect(summaryOf(wrapper).text()).toBe('Pergunta fictícia');
-    expect(summaryOf(wrapper).classes()).toContain('truncate');
-    expect(detailsOf(wrapper).exists()).toBe(false);
-
-    await toggle.trigger('click');
-    expect(toggle.attributes('aria-expanded')).toBe('true');
-    expect(toggle.attributes('aria-controls')).toBe(
-      detailsOf(wrapper).attributes('id')
-    );
-    expect(summaryOf(wrapper).exists()).toBe(false);
+    await openBox(wrapper);
+    expect(badge.attributes('aria-expanded')).toBe('true');
+    expect(badge.attributes('data-tooltip')).toBe('');
+    expect(document.activeElement).toBe(detailsOf(wrapper).element);
     const question = wrapper.get('[data-testid="ai-silence-question"]');
     expect(question.text()).toContain('CRM_AI_AGENTS.PENDING_QUESTION.TITLE');
     expect(question.text()).toContain('Pergunta fictícia');
-    expect(detailsOf(wrapper).text()).toContain('CRM_AI_AGENTS.SILENCE.OPEN');
+    expect(textOf(wrapper).text()).toBe('CRM_AI_AGENTS.SILENCE.OPEN_DOUBT');
 
-    await toggle.trigger('click');
+    await openBox(wrapper);
     expect(detailsOf(wrapper).exists()).toBe(false);
+    expect(document.activeElement).toBe(badge.element);
   });
 
   it('passes what the AI could not answer, with the summary, to the guidance', async () => {
@@ -155,9 +182,10 @@ describe('Aviso de IA em silêncio na conversa', () => {
         ],
       },
     });
-    const wrapper = await mountNotice();
+    const wrapper = await mountOpen();
 
     await wrapper.get('[data-testid="ai-silence-guide"]').trigger('click');
+    expect(detailsOf(wrapper).exists()).toBe(false);
     expect(mocks.openDialog).toHaveBeenCalledWith({
       kind: 'handoff',
       id: 11,
@@ -168,8 +196,7 @@ describe('Aviso de IA em silêncio na conversa', () => {
   });
 
   it('shows no question line when the alert has none', async () => {
-    const wrapper = await mountNotice();
-    await wrapper.get('[data-testid="ai-silence-toggle"]').trigger('click');
+    const wrapper = await mountOpen();
 
     expect(wrapper.find('[data-testid="ai-silence-question"]').exists()).toBe(
       false
@@ -180,13 +207,14 @@ describe('Aviso de IA em silêncio na conversa', () => {
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
       data: { payload: [handoff({ status: 'acknowledged' })] },
     });
-    const wrapper = await mountNotice();
+    const wrapper = await mountBadge();
 
-    expect(summaryOf(wrapper).text()).toBe(
+    expect(badgeOf(wrapper).attributes('aria-label')).toContain(
       'CRM_AI_AGENTS.SILENCE.ATTENDING_SHORT'
     );
-    await wrapper.get('[data-testid="ai-silence-toggle"]').trigger('click');
-    expect(detailsOf(wrapper).text()).toBe(
+    expect(badgeOf(wrapper).classes()).not.toContain('bg-n-amber-3');
+    await openBox(wrapper);
+    expect(textOf(wrapper).text()).toBe(
       'CRM_AI_AGENTS.SILENCE.ATTENDING_DOUBT'
     );
   });
@@ -195,20 +223,17 @@ describe('Aviso de IA em silêncio na conversa', () => {
     CrmAiAgentsAPI.getHandoffs.mockResolvedValueOnce({
       data: { payload: [] },
     });
-    const quiet = await mountNotice();
-    expect(quiet.find('[data-testid="ai-silence-notice"]').exists()).toBe(
-      false
-    );
+    const quiet = await mountBadge();
+    expect(badgeOf(quiet).exists()).toBe(false);
+    expect(isShown(quiet)).toBe(false);
 
     CrmAiAgentsAPI.getHandoffs.mockRejectedValueOnce(new Error('forbidden'));
-    const blocked = await mountNotice();
-    expect(blocked.find('[data-testid="ai-silence-notice"]').exists()).toBe(
-      false
-    );
+    const blocked = await mountBadge();
+    expect(badgeOf(blocked).exists()).toBe(false);
   });
 
   it('offers only "Assumir" and the guidance while the AI has a doubt', async () => {
-    const wrapper = await mountNotice();
+    const wrapper = await mountOpen();
 
     const actions = wrapper.get('[data-testid="ai-silence-actions"]');
     expect(
@@ -235,7 +260,7 @@ describe('Aviso de IA em silêncio na conversa', () => {
     });
 
     it('offers giving back at once, with the guidance as the second way', async () => {
-      const wrapper = await mountNotice();
+      const wrapper = await mountOpen();
 
       expect(actionsOf(wrapper)).toEqual([
         'ai-silence-attend',
@@ -247,21 +272,21 @@ describe('Aviso de IA em silêncio na conversa', () => {
       expect(guide.attributes('aria-label')).toBe(
         'CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT'
       );
-      await wrapper.get('[data-testid="ai-silence-toggle"]').trigger('click');
-      expect(detailsOf(wrapper).text()).toBe('CRM_AI_AGENTS.SILENCE.OPEN');
+      expect(textOf(wrapper).text()).toBe('CRM_AI_AGENTS.SILENCE.OPEN');
     });
 
-    it('gives it back, blocks the line meanwhile and hides when done', async () => {
+    it('gives it back, blocks the buttons meanwhile and hides when done', async () => {
       let finish;
       mocks.give.mockReturnValue(
         new Promise(resolve => {
           finish = resolve;
         })
       );
-      const wrapper = await mountNotice();
-      const direct = wrapper.get('[data-testid="ai-silence-give-back"]');
+      const wrapper = await mountOpen();
+      const direct = () => wrapper.get('[data-testid="ai-silence-give-back"]');
 
-      await direct.trigger('click');
+      await direct().trigger('click');
+      expect(detailsOf(wrapper).exists()).toBe(false);
       expect(mocks.give).toHaveBeenCalledWith({
         kind: 'handoff',
         id: 11,
@@ -269,23 +294,22 @@ describe('Aviso de IA em silêncio na conversa', () => {
         question: '',
         summary: '',
       });
-      expect(direct.attributes('disabled')).toBeDefined();
+      await openBox(wrapper);
+      expect(direct().attributes('disabled')).toBeDefined();
 
       finish();
       await flushPromises();
-      expect(direct.attributes('disabled')).toBeUndefined();
+      expect(direct().attributes('disabled')).toBeUndefined();
 
       CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
       await wrapper.get('[data-testid="fake-direct-done"]').trigger('click');
       await flushPromises();
       expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
-      expect(wrapper.find('[data-testid="ai-silence-notice"]').exists()).toBe(
-        false
-      );
+      expect(badgeOf(wrapper).exists()).toBe(false);
     });
 
     it('goes on to the guidance when the person chooses it there', async () => {
-      const wrapper = await mountNotice();
+      const wrapper = await mountOpen();
       await wrapper
         .get('[data-testid="ai-silence-give-back"]')
         .trigger('click');
@@ -309,13 +333,14 @@ describe('Aviso de IA em silêncio na conversa', () => {
     ])(
       'keeps only the guidance when a doubt shows up after %s',
       async (_, happen) => {
-        const wrapper = await mountNotice();
+        const wrapper = await mountBadge();
         CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
           data: { payload: [handoff({ needs_guidance: true })] },
         });
 
         await happen(wrapper);
         await flushPromises();
+        await openBox(wrapper);
         expect(actionsOf(wrapper)).toEqual([
           'ai-silence-attend',
           'ai-silence-guide',
@@ -326,7 +351,7 @@ describe('Aviso de IA em silêncio na conversa', () => {
 
   it('takes the conversation over and keeps the guidance for later', async () => {
     CrmAiAgentsAPI.acknowledgeHandoff.mockResolvedValue({});
-    const wrapper = await mountNotice();
+    const wrapper = await mountOpen();
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
       data: { payload: [handoff({ status: 'acknowledged' })] },
     });
@@ -338,6 +363,8 @@ describe('Aviso de IA em silêncio na conversa', () => {
     expect(CrmAiAgentsAPI.resolveHandoff).not.toHaveBeenCalled();
     expect(mocks.alert).toHaveBeenCalledWith('CRM_ALERTS.ATTENDED');
     expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
+    expect(detailsOf(wrapper).exists()).toBe(false);
+    await openBox(wrapper);
     expect(wrapper.find('[data-testid="ai-silence-attend"]').exists()).toBe(
       false
     );
@@ -347,7 +374,7 @@ describe('Aviso de IA em silêncio na conversa', () => {
   });
 
   it('opens the guidance for this alert and hides once given back', async () => {
-    const wrapper = await mountNotice();
+    const wrapper = await mountOpen();
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
 
     await wrapper.get('[data-testid="ai-silence-guide"]').trigger('click');
@@ -361,13 +388,22 @@ describe('Aviso de IA em silêncio na conversa', () => {
 
     await wrapper.get('[data-testid="fake-guidance-done"]').trigger('click');
     await flushPromises();
-    expect(wrapper.find('[data-testid="ai-silence-notice"]').exists()).toBe(
-      false
-    );
+    expect(badgeOf(wrapper).exists()).toBe(false);
+  });
+
+  it('never shows the alert of the conversation before', async () => {
+    const wrapper = await mountOpen();
+    CrmAiAgentsAPI.getHandoffs.mockReturnValue(new Promise(() => {}));
+
+    await wrapper.setProps({ conversationId: 43 });
+    await flushPromises();
+
+    expect(badgeOf(wrapper).exists()).toBe(false);
+    expect(detailsOf(wrapper).exists()).toBe(false);
   });
 
   it('follows the conversation that is open and live updates', async () => {
-    const wrapper = await mountNotice();
+    const wrapper = await mountBadge();
 
     await wrapper.setProps({ conversationId: 43 });
     await flushPromises();
@@ -392,7 +428,7 @@ describe('Aviso de IA em silêncio na conversa', () => {
   });
 });
 
-describe('Aviso de IA em silêncio no celular', () => {
+describe('Ícone de IA em silêncio no celular', () => {
   const narrowTouch = useNarrowTouchScreen();
 
   beforeEach(() => {
@@ -409,32 +445,17 @@ describe('Aviso de IA em silêncio no celular', () => {
     narrowTouch.value = false;
   });
 
-  it('keeps the same strip, with taller buttons and a larger touch area', async () => {
-    const wrapper = await mountNotice();
+  it('gives the buttons a larger touch area', async () => {
+    const wrapper = await mountOpen();
 
-    expect(summaryOf(wrapper).text()).toBe('Pergunta fictícia de teste');
-    expect(detailsOf(wrapper).exists()).toBe(false);
     ['ai-silence-attend', 'ai-silence-guide'].forEach(id => {
       const classes = wrapper.get(`[data-testid="${id}"]`).classes();
-      expect(classes).toContain('!h-8');
-      expect(classes).toContain('after:-inset-y-1.5');
+      expect(classes).toContain('after:-inset-y-1');
     });
-  });
-
-  it('closes the full text when another conversation opens', async () => {
-    const wrapper = await mountNotice();
-    await wrapper.get('[data-testid="ai-silence-toggle"]').trigger('click');
-
-    await wrapper.setProps({ conversationId: 43 });
-    await flushPromises();
-
-    expect(wrapper.find('[data-testid="ai-silence-details"]').exists()).toBe(
-      false
-    );
   });
 });
 
-describe('Aviso de IA em silêncio e a tecla F8', () => {
+describe('Ícone de IA em silêncio e a tecla F8', () => {
   const pressF8 = () =>
     document.dispatchEvent(
       new KeyboardEvent('keydown', {
@@ -453,7 +474,7 @@ describe('Aviso de IA em silêncio e a tecla F8', () => {
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
       data: { payload: [handoff({ needs_guidance: false })] },
     });
-    await mountNotice();
+    await mountBadge();
     pressF8();
     await flushPromises();
 
@@ -467,7 +488,7 @@ describe('Aviso de IA em silêncio e a tecla F8', () => {
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
       data: { payload: [handoff()] },
     });
-    await mountNotice();
+    await mountBadge();
     pressF8();
     await flushPromises();
 
@@ -479,7 +500,7 @@ describe('Aviso de IA em silêncio e a tecla F8', () => {
 
   it('does nothing without an alert or the right to pass it on', async () => {
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
-    const wrapper = await mountNotice();
+    const wrapper = await mountBadge();
     pressF8();
     wrapper.unmount();
     mounted.splice(0);
@@ -488,7 +509,7 @@ describe('Aviso de IA em silêncio e a tecla F8', () => {
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
       data: { payload: [handoff({ needs_guidance: false })] },
     });
-    await mountNotice();
+    await mountBadge();
     pressF8();
     await flushPromises();
 
@@ -502,7 +523,7 @@ describe('Aviso de IA em silêncio e a tecla F8', () => {
         payload: [handoff({ status: 'acknowledged', can_give_back: false })],
       },
     });
-    const wrapper = await mountNotice();
+    const wrapper = await mountOpen();
 
     expect(wrapper.find('[data-testid="ai-silence-give-back"]').exists()).toBe(
       false
@@ -510,7 +531,9 @@ describe('Aviso de IA em silêncio e a tecla F8', () => {
     expect(wrapper.find('[data-testid="ai-silence-guide"]').exists()).toBe(
       false
     );
-    await wrapper.get('[data-testid="ai-silence-toggle"]').trigger('click');
-    expect(detailsOf(wrapper).text()).toContain('CRM_AI_AGENTS.SILENCE.TAKEN');
+    expect(textOf(wrapper).text()).toBe('CRM_AI_AGENTS.SILENCE.TAKEN');
+    expect(wrapper.find('[data-testid="ai-silence-actions"]').exists()).toBe(
+      false
+    );
   });
 });

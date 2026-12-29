@@ -3,9 +3,11 @@ import { nextTick, ref } from 'vue';
 import ConversationHeader from '../ConversationHeader.vue';
 import ConversationCallMenu from '../ConversationCallMenu.vue';
 import MoreActions from '../MoreActions.vue';
+import AiSilenceBadge from 'dashboard/routes/dashboard/crm/alerts/AiSilenceBadge.vue';
 
 const mockWidth = ref(0);
 const mockOneLine = ref(false);
+const mockPhone = ref(false);
 const mockChat = ref({});
 let mockRouteName = 'inbox_conversation';
 const mockPush = vi.fn();
@@ -50,7 +52,7 @@ vi.mock('dashboard/composables/useSessionVerification', () => ({
   useSessionVerification: () => ({ isUnverifiedSession: ref(false) }),
 }));
 vi.mock('dashboard/composables/useNarrowTouchScreen', () => ({
-  useNarrowTouchScreen: () => ref(false),
+  useNarrowTouchScreen: () => mockPhone,
 }));
 vi.mock('dashboard/composables/usePolicy', () => ({
   usePolicy: () => ({ can: mockCan }),
@@ -66,7 +68,12 @@ vi.mock('dashboard/composables/useUISettings', () => ({
 // A header left on the page would also take the keys of the next test
 enableAutoUnmount(afterEach);
 
-const mountHeader = async ({ width, oneLine = false, chat = {} }) => {
+const drawHeader = async ({
+  width,
+  oneLine = false,
+  chat = {},
+  aiSilent = false,
+}) => {
   mockWidth.value = width;
   mockOneLine.value = oneLine;
   mockChat.value = {
@@ -81,6 +88,13 @@ const mountHeader = async ({ width, oneLine = false, chat = {} }) => {
     global: { mocks: { $t: key => key } },
   });
   await nextTick();
+  wrapper.findComponent(AiSilenceBadge).vm.$emit('shown', aiSilent);
+  await nextTick();
+  return wrapper;
+};
+
+const mountHeader = async options => {
+  const wrapper = await drawHeader(options);
   return {
     callIcon: wrapper.findComponent(ConversationCallMenu).props('iconOnly'),
     resolveIcon: wrapper.findComponent(MoreActions).props('compact'),
@@ -119,6 +133,42 @@ describe('ConversationHeader buttons', () => {
       callIcon: false,
       resolveIcon: false,
     });
+  });
+});
+
+describe('ConversationHeader with the AI quiet', () => {
+  it('leaves room for its icon only while there is one', async () => {
+    const icons = { callIcon: true, resolveIcon: true };
+    expect(await mountHeader({ width: 310, aiSilent: true })).toEqual(icons);
+    expect(
+      await mountHeader({ width: 500, oneLine: true, aiSilent: true })
+    ).toEqual({ callIcon: true, resolveIcon: false });
+  });
+
+  it('gives the place of the photo to the name on a small phone', async () => {
+    mockPhone.value = true;
+    const hasPhoto = async (width, aiSilent) => {
+      const wrapper = await drawHeader({ width, aiSilent });
+      return wrapper
+        .find('[data-testid="conversation-header-avatar"]')
+        .exists();
+    };
+    expect(await hasPhoto(344, true)).toBe(false);
+    expect(await hasPhoto(344, false)).toBe(true);
+    expect(await hasPhoto(359, true)).toBe(true);
+    mockPhone.value = false;
+  });
+
+  it('shows the icon in an inbox without the messaging window too', async () => {
+    mockWidth.value = 700;
+    mockChat.value = { id: 42, status: 'open', meta: { sender: { id: 5 } } };
+    const wrapper = shallowMount(ConversationHeader, {
+      props: { chat: mockChat.value },
+      global: { mocks: { $t: key => key } },
+    });
+    expect(wrapper.findComponent(AiSilenceBadge).props('conversationId')).toBe(
+      42
+    );
   });
 });
 

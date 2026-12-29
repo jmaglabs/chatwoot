@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useEmitter } from 'dashboard/composables/emitter';
@@ -10,13 +10,16 @@ import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
+import Popover from 'dashboard/components-next/popover/Popover.vue';
 import GiveBackDirectDialog from './GiveBackDirectDialog.vue';
 import GiveBackGuidanceDialog from './GiveBackGuidanceDialog.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
 
-// Inside a conversation where the AI is quiet (it passed the conversation to
-// people, or a person answered): as in Atendimento, "Assumir" while nobody has
-// it, and giving it back. With a doubt of the AI (needs_guidance, decided by the
+// In the header of a conversation where the AI is quiet (it passed the
+// conversation to people, or a person answered): an icon beside the badge of
+// the messaging window. A click opens why and what to do: as in Atendimento,
+// "Assumir" while nobody has it, and giving it back. With a doubt of the AI (needs_guidance, decided by the
 // server) only "Devolver com orientação"; without one, "Devolver à IA" comes
 // first. Nothing shows when the account has no AI agents or the person cannot
 // see the alerts of the inbox.
@@ -25,11 +28,17 @@ const props = defineProps({
   conversationId: { type: [Number, String], default: null },
 });
 
+// The header leaves room for the icon only while there is one.
+const emit = defineEmits(['shown']);
+
 const { t } = useI18n();
 const { can } = usePolicy();
 const store = useStore();
 const guidanceDialog = useTemplateRef('guidanceDialog');
 const directDialog = useTemplateRef('directDialog');
+const popover = useTemplateRef('popover');
+const badgeRef = ref(null);
+const boxRef = ref(null);
 const handoff = ref(null);
 // Giving it back passes the conversation to the AI. The server says when it can
 // no longer go back: a person opened it ("Conversa nova nasce pendente").
@@ -38,15 +47,11 @@ const canGiveBack = computed(
 );
 const isBusy = ref(false);
 const isGivingBack = ref(false);
-// One thin line, like the notice of the messaging window above it: what the AI
-// could not answer is cut there, and a click on the line opens it in full. On a
-// phone (or a narrow conversation) the buttons go to a second line.
 const isPhone = useNarrowTouchScreen();
-const isExpanded = ref(false);
 const buttonClass = computed(() =>
   // On a phone the area that answers to the finger is taller than the button.
   isPhone.value
-    ? 'relative !h-8 !px-3 after:absolute after:inset-x-0 after:-inset-y-1.5'
+    ? 'relative after:absolute after:inset-x-0 after:-inset-y-1'
     : ''
 );
 
@@ -91,7 +96,21 @@ const status = computed(() =>
     ? t('CRM_AI_AGENTS.SILENCE.OPEN_SHORT')
     : t('CRM_AI_AGENTS.SILENCE.ATTENDING_SHORT')
 );
-const summary = computed(() => question.value || status.value);
+const title = computed(() => t('CRM_AI_AGENTS.SILENCE.TITLE'));
+const summary = computed(
+  () => `${title.value}. ${question.value || status.value}`
+);
+
+// The box is drawn at the end of the page: the focus goes into it and comes
+// back to the icon when it closes.
+const focusBox = async () => {
+  await nextTick();
+  boxRef.value?.focus({ preventScroll: true });
+};
+const returnFocus = () => {
+  if (boxRef.value?.contains(document.activeElement)) badgeRef.value?.focus();
+};
+const closeBox = () => popover.value?.hide();
 
 const done = () => {
   handoff.value = null;
@@ -104,6 +123,7 @@ const attend = async () => {
   try {
     await CrmAiAgentsAPI.acknowledgeHandoff(handoff.value.id);
     useAlert(t('CRM_ALERTS.ATTENDED'));
+    closeBox();
     store.dispatch('crmAlerts/fetchSummary');
     load();
   } catch (error) {
@@ -122,9 +142,13 @@ const target = () => ({
   summary: handoff.value.summary || '',
 });
 
-const openGuidance = (chosen = target()) => guidanceDialog.value.open(chosen);
+const openGuidance = (chosen = target()) => {
+  closeBox();
+  guidanceDialog.value.open(chosen);
+};
 
 const giveBack = async () => {
+  closeBox();
   isGivingBack.value = true;
   await directDialog.value.give(target());
   isGivingBack.value = false;
@@ -148,9 +172,16 @@ const onHandoffUpdated = data => {
 watch(
   () => props.conversationId,
   () => {
-    isExpanded.value = false;
+    // The icon of the conversation before never answers for this one.
+    handoff.value = null;
+    closeBox();
     load();
   },
+  { immediate: true }
+);
+watch(
+  () => Boolean(handoff.value),
+  isShown => emit('shown', isShown),
   { immediate: true }
 );
 useEmitter(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, onHandoffUpdated);
@@ -160,116 +191,109 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
 </script>
 
 <template>
-  <div>
-    <div
+  <div class="contents">
+    <span role="status" class="sr-only">{{ handoff ? summary : '' }}</span>
+    <Popover
       v-if="handoff"
-      data-testid="ai-silence-notice"
-      role="status"
-      class="flex flex-wrap items-center min-w-0 mx-2 text-xs rounded-lg gap-x-3 bg-n-slate-3 text-n-slate-12"
-      :class="
-        isPhone ? 'mt-1.5 px-2.5 pb-1.5' : 'mt-2 ps-3 pe-1.5 py-1 gap-y-1'
-      "
+      ref="popover"
+      class="shrink-0"
+      @show="focusBox"
+      @hide="returnFocus"
     >
-      <button
-        type="button"
-        data-testid="ai-silence-toggle"
-        class="flex items-center min-w-0 p-0 gap-1.5 min-h-6 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand text-xs text-start grow shrink basis-56"
-        :aria-expanded="isExpanded ? 'true' : 'false'"
-        aria-controls="ai-silence-details"
-        @click="isExpanded = !isExpanded"
-      >
-        <span
-          aria-hidden="true"
-          class="i-lucide-bell-off size-3.5 shrink-0 text-n-amber-11"
-        />
-        <span class="font-medium shrink-0">
-          {{ t('CRM_AI_AGENTS.SILENCE.TITLE') }}
-        </span>
-        <!-- Open, all of it is read right below: the line does not repeat it -->
-        <template v-if="!isExpanded">
-          <span aria-hidden="true" class="shrink-0 text-n-slate-11">·</span>
-          <span
-            data-testid="ai-silence-summary"
-            class="min-w-0 truncate text-n-slate-11"
-          >
-            {{ summary }}
-          </span>
-        </template>
-        <span
-          aria-hidden="true"
-          class="i-lucide-chevron-down size-3.5 shrink-0 text-n-slate-10 transition-transform motion-reduce:transition-none"
-          :class="{ 'rotate-180': isExpanded }"
-        />
-      </button>
-      <div
-        data-testid="ai-silence-actions"
-        class="flex items-center gap-1 shrink-0 ms-auto"
-        :class="{ 'order-last': isPhone }"
-      >
-        <Button
-          v-if="isOpen"
-          data-testid="ai-silence-attend"
-          xs
+      <template #default="{ isOpen: isBoxOpen }">
+        <button
+          ref="badgeRef"
+          v-tooltip.bottom="isBoxOpen ? '' : summary"
           type="button"
-          :class="buttonClass"
-          :label="t('CRM_ALERTS.ATTEND')"
-          :is-loading="isBusy"
-          :disabled="isBusy || isGivingBack"
-          @click="attend"
-        />
-        <Button
-          v-if="canGiveBack && !hasDoubt"
-          data-testid="ai-silence-give-back"
-          ghost
-          slate
-          xs
-          type="button"
-          :class="buttonClass"
-          :label="t('CRM_AI_AGENTS.GIVE_BACK.OPEN')"
-          :is-loading="isGivingBack"
-          :disabled="isBusy || isGivingBack"
-          @click="giveBack"
-        />
-        <Button
-          v-if="canGiveBack"
-          data-testid="ai-silence-guide"
-          ghost
-          slate
-          xs
-          type="button"
-          :class="buttonClass"
-          :label="
-            hasDoubt
-              ? t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT')
-              : t('CRM_AI_AGENTS.GUIDANCE.OPEN_ADD')
+          data-testid="ai-silence-badge"
+          class="inline-flex items-center justify-center p-0 rounded-lg size-8 text-n-amber-11"
+          :class="
+            isOpen
+              ? 'bg-n-amber-3 hover:bg-n-amber-4'
+              : 'bg-n-alpha-2 hover:bg-n-alpha-3'
           "
-          :aria-label="t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT')"
-          :disabled="isBusy || isGivingBack"
-          @click="openGuidance()"
-        />
-      </div>
-      <div
-        v-if="isExpanded"
-        id="ai-silence-details"
-        data-testid="ai-silence-details"
-        class="flex flex-col gap-1.5 pt-0.5 pb-1.5 basis-full min-w-0 text-n-slate-11"
-        :class="{ 'ps-5 pe-1.5': !isPhone }"
-      >
-        <p
-          v-if="question"
-          data-testid="ai-silence-question"
-          class="flex flex-col min-w-0 mb-0 text-xs"
+          aria-haspopup="dialog"
+          :aria-expanded="isBoxOpen"
+          :aria-label="summary"
         >
-          <span>{{ t('CRM_AI_AGENTS.PENDING_QUESTION.TITLE') }}</span>
-          <span class="text-sm break-words text-n-slate-12">
-            {{ question }}
-          </span>
-        </p>
-        <p class="mb-0 text-xs break-words">
-          {{ details }}
-        </p>
-      </div>
-    </div>
+          <Icon icon="i-lucide-bell-off" class="shrink-0 size-4" />
+        </button>
+      </template>
+      <template #content>
+        <div
+          ref="boxRef"
+          role="dialog"
+          tabindex="-1"
+          :aria-label="title"
+          data-testid="ai-silence-details"
+          class="flex flex-col w-full gap-3 p-4 text-xs leading-5 md:w-80 text-start text-n-slate-11 focus:outline-none"
+        >
+          <div class="flex flex-col gap-1">
+            <span class="font-medium text-n-amber-11">{{ title }}</span>
+            <span data-testid="ai-silence-text" class="break-words">
+              {{ details }}
+            </span>
+          </div>
+          <p
+            v-if="question"
+            data-testid="ai-silence-question"
+            class="flex flex-col min-w-0 gap-1 pt-3 mb-0 text-xs leading-5 border-t border-n-weak"
+          >
+            <span>{{ t('CRM_AI_AGENTS.PENDING_QUESTION.TITLE') }}</span>
+            <span class="text-sm break-words text-n-slate-12">
+              {{ question }}
+            </span>
+          </p>
+          <div
+            v-if="isOpen || canGiveBack"
+            data-testid="ai-silence-actions"
+            class="flex flex-wrap items-center gap-2"
+          >
+            <Button
+              v-if="isOpen"
+              data-testid="ai-silence-attend"
+              sm
+              type="button"
+              :class="buttonClass"
+              :label="t('CRM_ALERTS.ATTEND')"
+              :is-loading="isBusy"
+              :disabled="isBusy || isGivingBack"
+              @click="attend"
+            />
+            <Button
+              v-if="canGiveBack && !hasDoubt"
+              data-testid="ai-silence-give-back"
+              faded
+              slate
+              sm
+              type="button"
+              :class="buttonClass"
+              :label="t('CRM_AI_AGENTS.GIVE_BACK.OPEN')"
+              :is-loading="isGivingBack"
+              :disabled="isBusy || isGivingBack"
+              @click="giveBack"
+            />
+            <Button
+              v-if="canGiveBack"
+              data-testid="ai-silence-guide"
+              faded
+              slate
+              sm
+              type="button"
+              :class="buttonClass"
+              :label="
+                hasDoubt
+                  ? t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT')
+                  : t('CRM_AI_AGENTS.GUIDANCE.OPEN_ADD')
+              "
+              :aria-label="t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT')"
+              :disabled="isBusy || isGivingBack"
+              @click="openGuidance()"
+            />
+          </div>
+        </div>
+      </template>
+    </Popover>
     <GiveBackGuidanceDialog ref="guidanceDialog" @done="done" @failed="load" />
     <GiveBackDirectDialog
       ref="directDialog"

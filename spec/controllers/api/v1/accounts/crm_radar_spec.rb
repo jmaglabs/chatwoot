@@ -69,6 +69,23 @@ RSpec.describe 'CRM response radar', type: :request do
     end
   end
 
+  # A phone conversation waits since its first call, even after the call is
+  # deleted; what is left to do about calls is in Ligações.
+  describe 'with a phone inbox' do
+    include_context 'with Twilio voice encryption'
+
+    it 'never lists the conversation of a phone call' do
+      admin = create(:user, account: account, role: :administrator)
+      phone_inbox = create(:channel_twilio_voice, account: account).inbox
+      late = create(:conversation, account: account)
+      call = create(:conversation, account: account, inbox: phone_inbox)
+      [late, call].each { |conversation| conversation.update!(waiting_since: 30.hours.ago) }
+
+      get url, params: { hours: 24 }, headers: admin.create_new_auth_token, as: :json
+      expect(response.parsed_body.fetch('payload').pluck('id')).to eq([late.display_id])
+    end
+  end
+
   it 'refuses visitors and people of another account' do
     create(:conversation, account: account).update!(waiting_since: 30.hours.ago)
     stranger = create(:user, account: create(:account), role: :administrator)
