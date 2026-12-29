@@ -38,4 +38,12 @@ FactoryBot.define do
       reply_state { 'approved' }
     end
   end
+
+  factory :google_business_review_suggestion do
+    google_business_review
+    account { google_business_review.account }
+    status { 'waiting' }
+    category { 'positive' }
+    text { 'Resposta de teste da IA' }
+  end
 end

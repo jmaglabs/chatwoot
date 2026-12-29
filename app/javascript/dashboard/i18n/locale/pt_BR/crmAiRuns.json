@@ -439,6 +439,7 @@
       "TEST": "Testes de agentes",
       "LGPD_RETENTION": "Retenção automática (LGPD)",
       "PENDING_ANALYSIS": "Análise de pendências das conversas",
+      "GOOGLE_REVIEW_REPLIES": "Respostas a avaliações do Google",
       "OTHER": "Outro trabalho da IA ({kind})"
     },
     "SUMMARY": {
@@ -451,6 +452,7 @@
       "SEARCHED": "Fez {n} buscas na web | Fez {n} busca na web | Fez {n} buscas na web",
       "ANONYMIZED": "Não anonimizou contatos | Anonimizou {n} contato parado | Anonimizou {n} contatos parados",
       "ANALYSED": "Analisou {n} conversas | Analisou {n} conversa | Analisou {n} conversas",
+      "REVIEW_REPLIES": "Preparou {n} respostas a avaliações do Google | Preparou {n} resposta a uma avaliação do Google | Preparou {n} respostas a avaliações do Google",
       "ITEMS": "{n} itens | {n} item | {n} itens"
     },
     "GROUPED": {
@@ -462,6 +464,7 @@
       "SELF_LEARNING": "Leu {n} conversas para aprendizados | Leu {n} conversa para aprendizados | Leu {n} conversas para aprendizados",
       "INSTRUCTION_COACH": "Revisou {n} conversas que a IA não resolveu | Revisou {n} conversa que a IA não resolveu | Revisou {n} conversas que a IA não resolveu",
       "PENDING_ANALYSIS": "Analisou {n} conversas uma a uma | Analisou {n} conversa | Analisou {n} conversas uma a uma",
+      "GOOGLE_REVIEW_REPLY": "Leu {n} avaliações novas do Google | Leu {n} avaliação nova do Google | Leu {n} avaliações novas do Google",
       "OTHER": "{n} chamadas | {n} chamada | {n} chamadas",
       "WHEN": "{day}, das {first} às {last}",
       "NOTE": "Soma das chamadas do dia, feitas uma a uma."
@@ -494,6 +497,7 @@
       "UNAUTHORIZED": "Parou antes do fim: o provedor de IA recusou a key desta conta. Cadastre uma key válida em Configurações > Integrações.",
       "PAYMENT_REQUIRED": "Parou antes do fim: a conta no provedor de IA está sem crédito. Coloque crédito no site do provedor.",
       "NO_ANSWER": "Parou antes do fim: a IA não respondeu em 10 conversas seguidas.",
+      "NO_ANSWER_REVIEWS": "Parou antes do fim: a IA não respondeu várias vezes seguidas.",
       "BUDGET": "Parou antes do fim: o limite mensal da IA foi atingido.",
       "DISABLED": "Parou antes do fim: a IA está desligada nesta conta.",
       "PROVIDER": "Parou antes do fim: falta a key da IA. Cadastre em Configurações > Integrações.",
@@ -508,6 +512,7 @@
     },
     "FAILED_CALLS": "{n} chamadas com erro | {n} chamada com erro | {n} chamadas com erro",
     "NOT_READ": "Todas as conversas foram lidas. | {n} conversa ficou sem leitura porque a IA não respondeu. | {n} conversas ficaram sem leitura porque a IA não respondeu.",
+    "NOT_WRITTEN": "Todas ficaram com resposta. | {n} avaliação ficou sem resposta preparada. | {n} avaliações ficaram sem resposta preparada.",
     "FAILED_CAUSE": "{failed}. Motivo principal: {cause}.",
     "MAIN_CAUSE": "Motivo principal: {cause}.",
     "WITHOUT_SCORE": {

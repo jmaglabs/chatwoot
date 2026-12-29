@@ -27,3 +27,9 @@ pt_BR:
       reply_too_long: 'A resposta passou do limite do Google. Encurte o texto; letras com acento e emojis ocupam mais espaço.'
       reply_busy: 'Alguém está respondendo esta avaliação agora. Espere um pouco e atualize a lista.'
       reply_unconfirmed: 'O Google não confirmou se recebeu. Atualize a lista em um minuto e confira antes de tentar de novo.'
+      suggestion_decided: 'Outra pessoa já decidiu esta sugestão. Confira como a avaliação está agora.'
+      ai_unreadable: 'A IA não respondeu no formato esperado. Escreva a resposta.'
+      ai_without_answer: 'A IA não sabe responder com o que a empresa informou. Escreva a resposta.'
+    backlog:
+      busy: 'A IA já está preparando respostas. Espere terminar ou pare.'
+      nothing: 'Nenhuma avaliação antiga sem resposta para preparar.'

@@ -12,6 +12,8 @@ export function useGoogleReviews(filters) {
 
   const reviews = ref([]);
   const profiles = ref([]);
+  // { active, waiting, problem }: the AI that writes answers.
+  const ai = ref({});
   const openPages = ref(1);
   const nextPage = ref(null);
   const isLoading = ref(true);
@@ -45,7 +47,12 @@ export function useGoogleReviews(filters) {
       const next = data.meta.next_page;
       return next && next <= openPages.value
         ? readPage(next)
-        : { reviews: [...found.values()], profiles: data.meta.profiles, next };
+        : {
+            reviews: [...found.values()],
+            profiles: data.meta.profiles,
+            ai: data.meta.ai || {},
+            next,
+          };
     };
     return readPage(1);
   };
@@ -57,6 +64,7 @@ export function useGoogleReviews(filters) {
       if (!result) return true;
       reviews.value = withWriting(result.reviews);
       profiles.value = result.profiles;
+      ai.value = result.ai;
       nextPage.value = result.next;
       error.value = '';
       isLoading.value = false;
@@ -102,6 +110,7 @@ export function useGoogleReviews(filters) {
   return {
     reviews,
     profiles,
+    ai,
     nextPage,
     isLoading,
     isReading: reading.isPending,

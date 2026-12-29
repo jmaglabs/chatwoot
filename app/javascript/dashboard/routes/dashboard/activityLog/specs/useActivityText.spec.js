@@ -275,6 +275,12 @@ describe('a row of the activity log', () => {
     expect(row('google_review_edited', true).title).toBe(
       'Editou a resposta de uma avaliação do Google'
     );
+    expect(row('google_review_approved', true).title).toBe(
+      'Aprovou a resposta da IA a uma avaliação do Google'
+    );
+    expect(row('google_review_refused', true).title).toBe(
+      'Recusou a resposta da IA a uma avaliação do Google'
+    );
     expect(row('google_review_deleted', false)).toMatchObject({
       title: 'Apagou a resposta de uma avaliação do Google',
       details: ['Loja Exemplo', 'o Google não confirmou'],

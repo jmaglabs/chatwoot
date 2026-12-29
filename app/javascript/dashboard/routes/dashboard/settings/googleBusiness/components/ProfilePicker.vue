@@ -239,7 +239,7 @@ onMounted(() => {
     <p
       v-if="error && !isRefused"
       role="alert"
-      class="mb-0 break-words text-body-main text-n-ruby-11"
+      class="px-4 py-3 mb-0 break-words rounded-xl bg-n-ruby-3 text-n-ruby-12 text-body-main"
       data-testid="google-business-profiles-error"
     >
       {{ error }}

@@ -211,8 +211,9 @@ RSpec.describe 'Google Business connection', :google_ads, :google_business, type
       expect(response.parsed_body['profiles'].pluck('title')).to eq(%w[Açougue Padaria])
 
       call(:patch, profiles_url, location_names: ['locations/10'])
-      expect(response.parsed_body['profiles']).to eq([{ 'location_name' => 'locations/10', 'title' => 'Padaria', 'address' => nil,
-                                                        'lost' => false, 'reviews_error' => nil }])
+      expect(response.parsed_body['profiles']).to eq([{ 'id' => connection.profiles.sole.id, 'location_name' => 'locations/10', 'title' => 'Padaria',
+                                                        'address' => nil, 'lost' => false, 'reviews_error' => nil, 'ai_mode' => 'off',
+                                                        'ai_instructions' => nil }])
       expect(GoogleBusiness::SyncReviewsJob).to have_been_enqueued.with(connection.id)
 
       [{}, { location_names: [nil] }, { location_names: [''] }, { location_names: ['locations/10', { x: 1 }] }].each do |wrong|
