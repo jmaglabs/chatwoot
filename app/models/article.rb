@@ -35,7 +35,9 @@
 #  index_articles_on_views                  (views)
 #
 class Article < ApplicationRecord
-  logs_activity name: :title, ignore: %i[views position draft_title draft_content], pause: 1.hour
+  logs_activity name: :title, ignore: %i[views position draft_title draft_content],
+                # The text of a published article changes only when its draft is published.
+                pause: -> { published? ? nil : 1.hour }
 
   include PgSearch::Model
   include LlmFormattable

@@ -19,7 +19,7 @@ class Api::V1::Accounts::Crm::BaseController < Api::V1::Accounts::BaseController
   # Makes the funnel links (members or inboxes) match `ids` exactly.
   def replace_funnel_links(links, key, ids)
     funnel.transaction do
-      links.where.not(key => ids).delete_all
+      links.where.not(key => ids).destroy_all
       (ids - links.pluck(key)).each { |id| links.create!(key => id) }
     end
   end

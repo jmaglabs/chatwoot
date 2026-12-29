@@ -14,16 +14,17 @@ class AuditLogs::Search
   TYPE_ALIASES = {
     'User' => %w[User SuperAdmin],
     'Contact' => %w[Contact Company Note CrmContactMemory CrmContactOwner],
-    'CrmFunnel' => %w[CrmFunnel CrmFunnelStage CrmTask],
+    'CrmFunnel' => %w[CrmFunnel CrmFunnelStage CrmFunnelMember CrmFunnelInbox CrmTask],
     'CrmAiAgent' => %w[CrmAiAgent CrmAiRouter CrmAiTeamAgent CrmAiTeamSchedule CrmAiAuditSetting CrmAiAuditCriterion],
     'CrmAiProviderKey' => %w[CrmAiProviderKey CrmAiVoiceKey CrmAiWebSearchKey],
     'CrmKnowledgeItem' => %w[CrmKnowledgeItem CrmKnowledgeFile CrmCompanyMemory],
     'CrmCampaign' => %w[CrmCampaign Campaign CrmFollowupFlow CrmSendSetting],
-    'SocialPublication' => %w[SocialPublication SocialStoryRule SocialMediaFile SocialMediaCollection InstagramCommentAutomation],
+    'SocialPublication' => %w[SocialPublication SocialStoryRule SocialMediaFile SocialMediaCollection InstagramCommentAutomation
+                              InstagramComment],
     'Portal' => %w[Portal Category Folder Article],
     'Integrations::Hook' => %w[Integrations::Hook DashboardApp CrmMetaConnection CrmGoogleConnection GoogleBusinessConnection]
   }.freeze
-  DELETIONS = %w[destroy merge anonymize].freeze
+  DELETIONS = %w[destroy merge anonymize template_destroy].freeze
   OTHER_TYPE = 'Other'.freeze
   MIN_QUERY = 3
 

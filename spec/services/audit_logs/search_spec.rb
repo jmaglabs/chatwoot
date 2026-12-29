@@ -43,4 +43,11 @@ RSpec.describe AuditLogs::Search do
     expect(found(types: ['CrmFunnel'])).to include(%w[CrmFunnel update])
     expect(found(types: ['CrmFunnel']).map(&:first).uniq - %w[CrmFunnel CrmFunnelStage]).to be_empty
   end
+
+  it 'counts a deleted WhatsApp template as a deletion' do
+    inbox = create(:inbox, account: account)
+    %w[create destroy].each { |action| AuditLogs::Recorder.whatsapp_template(inbox, user, nil, action: action, template: { 'name' => 'promo' }) }
+
+    expect(found(deletions: true)).to eq([%w[Inbox template_destroy]])
+  end
 end

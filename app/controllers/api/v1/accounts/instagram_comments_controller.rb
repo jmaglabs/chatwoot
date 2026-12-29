@@ -42,20 +42,27 @@ class Api::V1::Accounts::InstagramCommentsController < Api::V1::Accounts::BaseCo
 
   def hide
     Instagram::Comments::ModerationService.new(comment: @comment).hide(true)
+    log('hide')
     render_thread
   end
 
   def unhide
     Instagram::Comments::ModerationService.new(comment: @comment).hide(false)
+    log('unhide')
     render_thread
   end
 
   def destroy
     Instagram::Comments::ModerationService.new(comment: @comment).destroy
+    log('destroy')
     head :no_content
   end
 
   private
+
+  def log(action)
+    AuditLogs::Recorder.comment_moderated(@comment, audit_actor, request.remote_ip, action: action)
+  end
 
   def comments
     InstagramComment.kept.where(inbox_id: social_inboxes.select(:id))

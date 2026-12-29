@@ -32,6 +32,9 @@
 #  fk_rails_...  (initiated_by_id => users.id) ON DELETE => nullify
 #
 class DataExport < ApplicationRecord
+  # The data of a person have their own row (AuditLogs::Recorder.person_export).
+  logs_activity on: %i[create destroy], skip: -> { person? }
+
   FILE_RETENTION = 30.days
   # Dados de uma pessoa (LGPD): o arquivo junta tudo sobre ela, então fica menos tempo.
   PERSON_FILE_RETENTION = 7.days

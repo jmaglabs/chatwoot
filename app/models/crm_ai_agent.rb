@@ -21,8 +21,8 @@
 # It has no limit of answers in a conversation. The columns max_replies_per_conversation,
 # inboxes.ai_reply_limit and role (the triage agent, now a router) are not used.
 class CrmAiAgent < ApplicationRecord
-  logs_activity name: :name, pause: 1.hour,
-                ignore: %i[draft draft_saved_at draft_base_version draft_saved_by_id published_version draft_mcp_access_id agent_bot_id]
+  # Every change here is a published one: what is typed waits in the draft.
+  logs_activity name: :name, ignore: %i[agent_bot_id draft draft_saved_at draft_base_version draft_saved_by_id published_version]
 
   MAX_ROUTING_DESCRIPTION = 500
   # handoff is always on; the others are chosen per agent and start off

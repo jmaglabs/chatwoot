@@ -52,4 +52,17 @@ RSpec.describe AuditLogs::Recorder do
       expect(audit.audited_changes).to eq('display_id' => conversation.display_id, 'private' => true)
     end
   end
+
+  describe '.comment_moderated' do
+    it 'keeps where the comment was, never the text nor who wrote it' do
+      post = create(:instagram_post, inbox: create(:inbox, account: account))
+      comment = create(:instagram_comment, instagram_post: post, text: 'segredo')
+
+      described_class.comment_moderated(comment, user, '198.51.100.7', action: 'hide')
+
+      audit = Audited::Audit.find_by(auditable_type: 'InstagramComment', auditable_id: comment.id)
+      expect(audit).to have_attributes(user: user, action: 'hide', associated_id: comment.account_id,
+                                       audited_changes: { 'inbox_id' => comment.inbox_id })
+    end
+  end
 end

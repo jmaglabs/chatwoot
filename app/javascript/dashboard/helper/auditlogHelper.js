@@ -19,6 +19,18 @@ const translationKeys = {
   'inbox:secret_revealed:webhook_verify_token': `AUDIT_LOGS.INBOX.SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN`,
   'inbox:secret_revealed:api_key': `AUDIT_LOGS.INBOX.SECRET_REVEALED_API_KEY`,
   'inbox:secret_revealed:app_secret': `AUDIT_LOGS.INBOX.SECRET_REVEALED_APP_SECRET`,
+  // Message templates: they have no record of their own, so they are told by the inbox.
+  'inbox:template_create': `AUDIT_LOGS.INBOX.TEMPLATE_ADD`,
+  'inbox:template_update': `AUDIT_LOGS.INBOX.TEMPLATE_EDIT`,
+  'inbox:template_destroy': `AUDIT_LOGS.INBOX.TEMPLATE_DELETE`,
+  // Comments of the networks: only where, never what was written.
+  'instagramcomment:hide': `AUDIT_LOGS.INSTAGRAM_COMMENT.HIDE`,
+  'instagramcomment:unhide': `AUDIT_LOGS.INSTAGRAM_COMMENT.UNHIDE`,
+  'instagramcomment:destroy': `AUDIT_LOGS.INSTAGRAM_COMMENT.DELETE`,
+  'crmfunnelmember:create': `AUDIT_LOGS.CRM_FUNNEL_MEMBER.ADD`,
+  'crmfunnelmember:destroy': `AUDIT_LOGS.CRM_FUNNEL_MEMBER.REMOVE`,
+  'crmfunnelinbox:create': `AUDIT_LOGS.CRM_FUNNEL_INBOX.ADD`,
+  'crmfunnelinbox:destroy': `AUDIT_LOGS.CRM_FUNNEL_INBOX.REMOVE`,
   'user:sign_in': `AUDIT_LOGS.USER_ACTION.SIGN_IN`,
   'user:sign_out': `AUDIT_LOGS.USER_ACTION.SIGN_OUT`,
   // Older entries of super admins were stored with the STI class name.
@@ -130,7 +142,7 @@ export { ITEM_UNKNOWN_KEY };
 
 // Rows that take something out of the account.
 export const isDeletion = ({ action }) =>
-  ['destroy', 'merge', 'anonymize'].includes(action);
+  ['destroy', 'merge', 'anonymize', 'template_destroy'].includes(action);
 
 function extractAttrChange(attrChange) {
   if (Array.isArray(attrChange)) {
@@ -365,8 +377,13 @@ const lgpdRetentionSuffix = changes => {
 const mentionsPayload = ({ audited_changes: changes, names = {} }) => {
   const mention = key => nameOr(names[key], extractAttrChange(changes?.[key]));
   return {
+    // The languages without the names yet say only the numbers.
+    inbox_id: extractAttrChange(changes?.inbox_id),
+    team_id: extractAttrChange(changes?.team_id),
     inboxName: mention('inbox_id'),
     teamName: mention('team_id'),
+    funnelName: mention('funnel_id'),
+    templateName: changes?.template_name || '',
     aiAgentName: mention('crm_ai_agent_id'),
     aiRouterName: mention('crm_ai_router_id'),
     chatbotName: mention('chatbot_id'),
@@ -464,7 +481,9 @@ export function generateTranslationPayload(
     );
   }
 
-  if (auditableType === 'inboxmember' || auditableType === 'teammember') {
+  if (
+    ['inboxmember', 'teammember', 'crmfunnelmember'].includes(auditableType)
+  ) {
     translationPayload = handleInboxTeamMember(
       auditLogItem,
       translationPayload,

@@ -23,13 +23,14 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   end
 
   def destroy
+    already_deleted = message.deleted
     ActiveRecord::Base.transaction do
       # keeps the forward marker so replies to a deleted forward stay out of this conversation
       message.update!(content: I18n.t('conversations.messages.deleted'), content_type: :text,
                       content_attributes: message.content_attributes.slice('forwarded_message_id').merge(deleted: true))
       message.attachments.destroy_all
     end
-    AuditLogs::Recorder.message_deleted(message, audit_actor, request.remote_ip)
+    AuditLogs::Recorder.message_deleted(message, audit_actor, request.remote_ip) unless already_deleted
   end
 
   def retry

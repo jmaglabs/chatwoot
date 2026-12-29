@@ -22,6 +22,26 @@ class AuditLogs::Recorder
       write(message, account_id: message.account_id, user: user, action: 'destroy', audited_changes: changes, remote_address: ip)
     end
 
+    # Comentário das redes sociais ocultado (hide), mostrado de novo (unhide) ou excluído (destroy).
+    # Só a conexão, nunca o texto nem quem escreveu.
+    def comment_moderated(comment, user, ip, action:)
+      write(comment, account_id: comment.account_id, user: user, action: action, audited_changes: { 'inbox_id' => comment.inbox_id },
+                     remote_address: ip)
+    end
+
+    # Modelo de mensagem do WhatsApp criado, alterado ou excluído na Meta (create, update, destroy): fica na conexão,
+    # porque o modelo não tem registro próprio aqui.
+    def whatsapp_template(inbox, user, ip, action:, template:)
+      changes = { 'template_name' => template&.dig('name'), 'language' => template&.dig('language') }.compact
+      write(inbox, account_id: inbox.account_id, user: user, action: "template_#{action}", audited_changes: changes, remote_address: ip)
+    end
+
+    # Horário de atendimento de uma conexão: um registro só para a semana.
+    def working_hours(inbox, user, ip)
+      write(inbox, account_id: inbox.account_id, user: user, action: 'update', audited_changes: { 'fields' => ['working_hours'] },
+                   remote_address: ip)
+    end
+
     # O que uma pessoa criou, alterou ou excluiu num cadastro (LogsActivity).
     def activity(record, person, action:, changes:)
       write(record, account_id: record.is_a?(Account) ? record.id : record.account_id, user: person, action: action, audited_changes: changes,

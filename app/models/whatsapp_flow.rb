@@ -46,7 +46,7 @@
 #   removed_at      set when an administrator deleted here a Flow that Meta does not delete
 #                   (Whatsapp::Flows::RemoveService); only late answers still use the record
 class WhatsappFlow < ApplicationRecord
-  logs_activity name: :name, only: %i[name flow_json contact_mapping removed_at], pause: 1.hour
+  logs_activity name: :name, only: %i[name flow_json contact_mapping], gone: :removed_at, pause: 1.hour
 
   STATUSES = %w[DRAFT PUBLISHED DEPRECATED BLOCKED THROTTLED].freeze
   SENDABLE_STATUSES = %w[PUBLISHED THROTTLED].freeze

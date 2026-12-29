@@ -61,7 +61,7 @@ RSpec.describe LogsActivity do
   end
 
   it 'tells once what is saved while it is typed' do
-    article = create(:article, account: account, portal: create(:portal, account: account), author: user)
+    article = create(:article, account: account, portal: create(:portal, account: account), author: user, status: :draft)
 
     as_user do
       article.update!(title: 'Um')
@@ -70,5 +70,67 @@ RSpec.describe LogsActivity do
     end
 
     expect(logged('Article').map(&:first)).to eq(%w[update update])
+  end
+
+  it 'always tells what is turned on, turned off or published, even while it is typed' do
+    flow = create(:crm_followup_flow, account: account, active: false)
+    article = create(:article, account: account, portal: create(:portal, account: account), author: user, status: :draft)
+
+    as_user do
+      flow.update!(name: 'Volta')
+      flow.update!(active: true)
+      flow.update!(active: false)
+      article.update!(title: 'Um')
+      article.update!(status: :published)
+      article.update!(title: 'Um dois')
+    end
+
+    expect(logged('CrmFollowupFlow').map { |_, changes| changes['fields'] }).to eq([['name'], ['active'], ['active']])
+    expect(logged('Article').map { |_, changes| changes['fields'] }).to eq([['title'], ['status'], ['title']])
+  end
+
+  it 'tells what is typed after the record was turned on' do
+    flow = create(:crm_followup_flow, account: account, active: false)
+
+    as_user do
+      flow.update!(active: true)
+      flow.update!(name: 'Volta')
+      flow.update!(name: 'Volta amanhã')
+    end
+
+    expect(logged('CrmFollowupFlow').map { |_, changes| changes['fields'] }).to eq([['active'], ['name']])
+  end
+
+  it 'tells each time an AI agent is published, and nothing about its draft' do
+    agent = create(:crm_ai_agent, account: account)
+    versions = Crm::AiAgents::Versions.new(agent, user: user)
+
+    as_user do
+      2.times do |time|
+        versions.save_draft!('instructions' => "Texto #{time}")
+        versions.publish!
+      end
+    end
+
+    expect(logged('CrmAiAgent').map { |action, changes| [action, changes['fields']] }).to eq([['update', ['instructions']]] * 2)
+  end
+
+  it 'tells as deleted what is only marked as removed' do
+    flow = create(:whatsapp_flow, account: account, name: 'Cadastro')
+
+    as_user { flow.update!(removed_at: Time.current) }
+
+    expect(logged('WhatsappFlow')).to eq([['destroy', { 'record_name' => 'Cadastro' }]])
+  end
+
+  it 'tells the exports and imports, but not twice the ones of the data of a person' do
+    as_user do
+      account.data_exports.create!(name: 'Contatos', export_options: { column_names: ['email'] })
+      account.data_exports.create!(name: 'Maria', data_type: 'person', export_options: { contact_id: 1 })
+      create(:data_import, account: account)
+    end
+
+    expect(logged('DataExport')).to eq([['create', {}]])
+    expect(logged('DataImport')).to eq([['create', {}]])
   end
 end

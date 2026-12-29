@@ -694,6 +694,23 @@ describe('Helper functions', () => {
       ['Portal', 'update', {}, 'AUDIT_LOGS.ITEM.EDIT'],
       ['Portal', 'destroy', {}, 'AUDIT_LOGS.ITEM.DELETE'],
       ['Portal', 'archive', {}, 'AUDIT_LOGS.ITEM.OTHER'],
+      ['Inbox', 'template_create', {}, 'AUDIT_LOGS.INBOX.TEMPLATE_ADD'],
+      ['Inbox', 'template_update', {}, 'AUDIT_LOGS.INBOX.TEMPLATE_EDIT'],
+      ['Inbox', 'template_destroy', {}, 'AUDIT_LOGS.INBOX.TEMPLATE_DELETE'],
+      ['InstagramComment', 'hide', {}, 'AUDIT_LOGS.INSTAGRAM_COMMENT.HIDE'],
+      ['InstagramComment', 'unhide', {}, 'AUDIT_LOGS.INSTAGRAM_COMMENT.UNHIDE'],
+      [
+        'InstagramComment',
+        'destroy',
+        {},
+        'AUDIT_LOGS.INSTAGRAM_COMMENT.DELETE',
+      ],
+      ['CrmFunnelMember', 'create', {}, 'AUDIT_LOGS.CRM_FUNNEL_MEMBER.ADD'],
+      ['CrmFunnelMember', 'destroy', {}, 'AUDIT_LOGS.CRM_FUNNEL_MEMBER.REMOVE'],
+      ['CrmFunnelInbox', 'create', {}, 'AUDIT_LOGS.CRM_FUNNEL_INBOX.ADD'],
+      ['CrmFunnelInbox', 'destroy', {}, 'AUDIT_LOGS.CRM_FUNNEL_INBOX.REMOVE'],
+      ['DataExport', 'create', {}, 'AUDIT_LOGS.ITEM.ADD'],
+      ['DataImport', 'create', {}, 'AUDIT_LOGS.ITEM.ADD'],
       ['Inbox', 'secret_revealed', { field: 'novo' }, 'AUDIT_LOGS.ITEM.OTHER'],
     ])(
       'labels %s %s in English and Portuguese',
@@ -754,6 +771,49 @@ describe('Helper functions', () => {
       ).toBe('Removido #77');
     });
 
+    it('says the names, and the numbers for the languages without them', () => {
+      const payload = (type, action, changes, names) =>
+        generateTranslationPayload(
+          {
+            auditable_type: type,
+            action,
+            auditable_id: 9,
+            user_id: 1,
+            audited_changes: changes,
+            names,
+          },
+          agentList,
+          actorLabel
+        );
+      expect(
+        payload(
+          'InboxMember',
+          'create',
+          { user_id: 2, inbox_id: 6 },
+          { inbox_id: 'Vendas' }
+        )
+      ).toMatchObject({ inbox_id: 6, inboxName: 'Vendas', user: 'Agent 2' });
+      expect(
+        payload('TeamMember', 'create', { user_id: 2, team_id: 7 })
+      ).toMatchObject({ team_id: 7, teamName: '#7' });
+      expect(
+        payload(
+          'CrmFunnelMember',
+          'create',
+          { user_id: 2, funnel_id: 3 },
+          { funnel_id: 'Vendas' }
+        )
+      ).toMatchObject({ funnelName: 'Vendas', user: 'Agent 2' });
+      expect(
+        payload(
+          'Inbox',
+          'template_destroy',
+          { template_name: 'promo' },
+          { record: 'WhatsApp' }
+        )
+      ).toMatchObject({ templateName: 'promo', name: 'WhatsApp' });
+    });
+
     it('says who did it by the name that comes with the row', () => {
       const author = (userId, userName) =>
         generateTranslationPayload(
@@ -811,10 +871,15 @@ describe('Helper functions', () => {
 
     it('tells the rows that take something out of the account', () => {
       expect(
-        ['destroy', 'merge', 'anonymize', 'update'].map(action =>
-          isDeletion({ action })
-        )
-      ).toEqual([true, true, true, false]);
+        [
+          'destroy',
+          'merge',
+          'anonymize',
+          'template_destroy',
+          'template_update',
+          'update',
+        ].map(action => isDeletion({ action }))
+      ).toEqual([true, true, true, true, false, false]);
     });
 
     it('has the name of every kind of record in both languages', () => {

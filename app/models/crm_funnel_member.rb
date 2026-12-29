@@ -10,6 +10,8 @@
 #  user_id    :bigint           not null
 #
 class CrmFunnelMember < ApplicationRecord
+  logs_activity on: %i[create destroy], refs: -> { { funnel_id: funnel_id, user_id: user_id } }
+
   belongs_to :account
   belongs_to :funnel, class_name: 'CrmFunnel', inverse_of: :funnel_members
   belongs_to :user
