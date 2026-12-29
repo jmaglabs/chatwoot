@@ -82,11 +82,10 @@ const DONE = {
   now: { view: '', text: 'SOCIAL_MEDIA.PUBLICATION.ON_ITS_WAY' },
 };
 const send = async how => {
-  const publication = await save(how);
+  const result = await save(how);
   publishDialog.value.close();
-  if (!publication) return;
-  // An earlier "publish now" whose answer was lost: that is the one going out.
-  const isTooLate = how !== 'now' && !publication.editable;
+  if (!result) return;
+  const { isTooLate } = result;
   useAlert(
     isTooLate
       ? t('SOCIAL_MEDIA.COMPOSE.ALREADY_SENT')

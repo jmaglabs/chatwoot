@@ -18,6 +18,7 @@ import WhenChoice from '../components/WhenChoice.vue';
 import StoryLook from './StoryLook.vue';
 import StoryPreview from './StoryPreview.vue';
 import { clockIn, nextHourIn } from '../calendar';
+import { isTooLate as wasTooLate } from '../sentBefore';
 import { mentionsText, namesIn } from './mentions';
 import { SOCIAL_ROUTES } from '../social.routes';
 import { useStoryEditor } from './useStoryEditor';
@@ -61,7 +62,7 @@ const read = async (id, { inboxIds, timezone }) => {
   };
 };
 // how: 'draft', 'schedule' or 'now'.
-const write = (id, contents, how) => {
+const write = async (id, contents, how) => {
   const params = {
     inbox_ids: contents.inboxIds,
     file_ids: contents.files.map(file => file.id),
@@ -69,14 +70,12 @@ const write = (id, contents, how) => {
     mentions: namesIn(contents.mentions),
     send: how,
     scheduled_at: how === 'schedule' ? contents.scheduledAt : undefined,
+    ...(id ? {} : { kind: 'story', request_id: requestId }),
   };
-  return id
+  const response = await (id
     ? SocialPublicationsAPI.update(id, params)
-    : SocialPublicationsAPI.create({
-        ...params,
-        kind: 'story',
-        request_id: requestId,
-      });
+    : SocialPublicationsAPI.create(params));
+  return { isTooLate: wasTooLate(params, response) };
 };
 
 const {
@@ -124,11 +123,10 @@ const DONE = {
   now: { view: 'scheduled', text: 'SOCIAL_STORIES.ON_ITS_WAY' },
 };
 const send = async how => {
-  const response = await save(how);
+  const result = await save(how);
   publishDialog.value.close();
-  if (!response) return;
-  // An earlier "publish now" whose answer was lost: that is the one going out.
-  const isTooLate = how !== 'now' && !response.data.payload.editable;
+  if (!result) return;
+  const { isTooLate } = result;
   useAlert(
     isTooLate
       ? t('SOCIAL_STORIES.COMPOSE.ALREADY_SENT')

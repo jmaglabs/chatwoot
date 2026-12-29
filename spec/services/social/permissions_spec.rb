@@ -26,6 +26,14 @@ RSpec.describe Social::Permissions do
     expect(permissions).not_to be_granted
   end
 
+  it 'knows whether the login lets us take care of the comments' do
+    answer(data: { scopes: %w[pages_read_user_content pages_manage_engagement] })
+    expect(permissions.granted?(:comment)).to be(true)
+    expect(permissions.granted?).to be(false)
+    answer(data: { scopes: %w[pages_read_user_content pages_manage_posts pages_read_engagement] })
+    expect(permissions.granted?(:comment)).to be(false)
+  end
+
   it 'does not guess when Meta does not say' do
     answer(error: { code: 100 })
     expect(permissions.granted?).to be_nil
