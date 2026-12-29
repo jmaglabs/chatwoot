@@ -11,7 +11,7 @@ class SocialPresenter
   end
 
   def self.inbox(inbox)
-    { id: inbox.id, name: InstagramCommentPresenter.inbox_name(inbox), username: inbox.channel.comments_api.account_name, network: network(inbox) }
+    InstagramCommentPresenter.inbox(inbox).merge(network: network(inbox))
   end
 
   def self.network(inbox)
@@ -68,7 +68,7 @@ class SocialPresenter
 
   def target(target)
     {
-      **target.slice(:id, :inbox_id, :status, :permalink).symbolize_keys, **self.class.inbox(target.inbox).slice(:name, :username, :network),
+      **target.slice(:id, :inbox_id, :status, :permalink).symbolize_keys, **self.class.inbox(target.inbox).except(:id),
       published_at: target.published_at&.to_i, error: (failure(target.error_kind) if target.error_kind)
     }
   end

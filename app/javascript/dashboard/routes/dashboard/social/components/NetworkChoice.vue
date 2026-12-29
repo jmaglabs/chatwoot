@@ -47,10 +47,10 @@ const toggle = id => {
       />
       <NetworkName :network="connection.network" class="shrink-0" />
       <span
-        v-if="connection.username"
+        v-if="connection.account"
         class="min-w-0 text-n-slate-11 [overflow-wrap:anywhere]"
       >
-        {{ `@${connection.username}` }}
+        {{ connection.account }}
       </span>
     </label>
     <ConnectionNotice

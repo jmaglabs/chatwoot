@@ -51,10 +51,7 @@ const postId = computed(() => Number(route.query.post) || null);
 const post = computed(() => posts.value.find(({ id }) => id === postId.value));
 
 const inboxOptions = computed(() =>
-  inboxes.value.map(({ id, name, username }) => ({
-    value: id,
-    label: username ? `${name} (@${username})` : name,
-  }))
+  inboxes.value.map(({ id, label }) => ({ value: id, label }))
 );
 
 const choosePost = id =>

@@ -40,7 +40,8 @@ RSpec.describe 'Instagram comments API', type: :request do
       expect(response).to have_http_status(:ok)
       expect(body['payload'].sole).to include('id' => instagram_post.id, 'caption' => 'Post de teste', 'awaiting_count' => 1)
       expect(body['meta']).to include('inbox_id' => inbox.id, 'awaiting_count' => 1,
-                                      'inboxes' => [{ 'id' => inbox.id, 'name' => inbox.name, 'username' => 'minhaloja' }])
+                                      'inboxes' => [{ 'id' => inbox.id, 'name' => inbox.name, 'username' => 'minhaloja',
+                                                      'account' => '@minhaloja', 'label' => "#{inbox.name} (@minhaloja)" }])
     end
 
     it 'lists the threads with their replies, the last one spoken first' do
@@ -349,11 +350,15 @@ RSpec.describe 'Instagram comments API', type: :request do
   describe 'a Facebook page' do
     let(:channel) { create_page }
 
-    before { comment.update!(username: 'Maria Silva') }
+    before do
+      comment.update!(username: 'Maria Silva')
+      channel.update!(provider_name: 'Loja Azul')
+    end
 
     it 'has its comments listed, without a link to who wrote them, and answered' do
       call(:get, 'instagram_posts')
-      expect(body['meta']['inboxes']).to eq([{ 'id' => inbox.id, 'name' => 'Facebook', 'username' => nil }])
+      expect(body['meta']['inboxes']).to eq([{ 'id' => inbox.id, 'name' => 'Facebook', 'username' => nil,
+                                               'account' => 'Loja Azul', 'label' => 'Facebook (Loja Azul)' }])
 
       call(:get, 'instagram_comments', inbox_id: inbox.id, post_id: instagram_post.id)
       expect(body['payload'].sole).to include('username' => 'Maria Silva', 'profile_url' => nil)

@@ -37,6 +37,31 @@ RSpec.describe 'Social posts API', type: :request do
     expect(body['payload'].pluck('id')).to eq([older.id])
   end
 
+  describe 'the name of each network' do
+    before { [inbox, page] }
+
+    def names
+      call(:get)
+      body['meta']['inboxes'].to_h { |item| [item['id'], item.values_at('name', 'account', 'label')] }
+    end
+
+    it 'comes with the account behind it' do
+      page.channel.update!(provider_name: 'Loja Azul')
+
+      expect(names).to eq(inbox.id => [inbox.name, '@minhaloja', "#{inbox.name} (@minhaloja)"],
+                          page.id => ['Facebook', 'Loja Azul', 'Facebook (Loja Azul)'])
+    end
+
+    it 'stays alone while the page has no name, and goes with the inbox when there are many pages' do
+      expect(names[page.id]).to eq(['Facebook', nil, 'Facebook'])
+
+      other = create(:channel_facebook_page, account: account, page_id: 'page-2', provider_name: 'Loja Verde',
+                                             inbox: create(:inbox, account: account)).inbox
+      expect(names).to include(page.id => ["Facebook (#{page.name})", nil, "Facebook (#{page.name})"],
+                               other.id => ["Facebook (#{other.name})", 'Loja Verde', 'Facebook (Loja Verde)'])
+    end
+  end
+
   it 'goes page by page' do
     stub_const('Api::V1::Accounts::Social::PostsController::PER_PAGE', 2)
     create_list(:instagram_post, 3, inbox: inbox)
