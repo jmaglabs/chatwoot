@@ -12,9 +12,9 @@ RSpec.describe Conversations::WaitingForReply do
 
   def conversation_with(messages)
     create(:conversation, account: account, inbox: inbox).tap do |conversation|
-      messages.each do |type, minutes_ago, private = false|
+      messages.each do |type, minutes_ago, private = false, content_type = 'text'|
         create(:message, account: account, inbox: inbox, conversation: conversation, message_type: type,
-                         private: private, created_at: minutes_ago.minutes.ago)
+                         private: private, content_type: content_type, created_at: minutes_ago.minutes.ago)
       end
       # Imported threads have no waiting_since: the answer comes from the messages.
       conversation.update_columns(waiting_since: nil) # rubocop:disable Rails/SkipsModelValidations
@@ -29,6 +29,24 @@ RSpec.describe Conversations::WaitingForReply do
 
   it 'keeps the conversations whose last public message is from the customer' do
     expect(described_class.apply(Conversation.all)).to contain_exactly(waiting, noted, first_contact)
+  end
+
+  it 'does not take an automatic notice for a reply, but takes the CSAT survey' do
+    greeted = conversation_with([[:incoming, 30], [:template, 29], [:template, 28, false, 'input_email']])
+    conversation_with([[:incoming, 30], [:template, 10, false, 'input_csat']])
+
+    waiting_now = described_class.apply(Conversation.all)
+    expect(waiting_now).to contain_exactly(waiting, noted, first_contact, greeted)
+    expect(described_class.since(waiting_now.where(id: greeted.id))).to contain_exactly(30.minutes.ago)
+  end
+
+  it 'gives the same answer to Conversation.unattended, whatever first_reply_created_at and waiting_since say' do
+    imported = conversation_with([[:incoming, 30], [:outgoing, 10]])
+    imported.update_columns(first_reply_created_at: nil, waiting_since: 30.minutes.ago) # rubocop:disable Rails/SkipsModelValidations
+    waiting.update_columns(first_reply_created_at: 1.hour.ago) # rubocop:disable Rails/SkipsModelValidations
+
+    expect(Conversation.unattended).to contain_exactly(waiting, noted, first_contact)
+    expect(Conversation.where(id: waiting.id).unattended).to contain_exactly(waiting)
   end
 
   it 'starts the wait at the first customer message after the last public reply' do

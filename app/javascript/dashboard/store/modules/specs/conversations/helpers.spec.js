@@ -6,9 +6,8 @@ import {
   filterByStatus,
   filterByTeam,
   filterByLabel,
-  filterByUnattended,
-  filterByWaiting,
-  latestNonActivityMessage,
+  filterByUnanswered,
+  latestPublicMessage,
 } from '../../conversations/helpers';
 
 const conversationList = [
@@ -165,18 +164,6 @@ describe('#filterByLabel', () => {
   });
 });
 
-describe('#filterByUnattended', () => {
-  it('returns true if conversation type is unattended and has no first reply', () => {
-    expect(filterByUnattended(true, 'unattended', undefined)).toEqual(true);
-  });
-  it('returns false if conversation type is not unattended and has no first reply', () => {
-    expect(filterByUnattended(false, 'mentions', undefined)).toEqual(false);
-  });
-  it('returns true if conversation type is unattended and has first reply', () => {
-    expect(filterByUnattended(true, 'mentions', 123)).toEqual(true);
-  });
-});
-
 describe('#applyPageFilters with the WhatsApp window', () => {
   const now = 1_797_000_000;
   const filters = { conversationType: 'whatsapp_window', status: 'open' };
@@ -222,69 +209,108 @@ describe('#applyPageFilters with the WhatsApp window', () => {
   });
 });
 
-describe('the "Aguardando resposta" list', () => {
+describe.each(['unattended', 'waiting'])('the "%s" list', conversationType => {
   const INCOMING = 0;
   const OUTGOING = 1;
   const ACTIVITY = 2;
+  const TEMPLATE = 3;
   const message = (type, at, extra = {}) => ({
     message_type: type,
     created_at: at,
     ...extra,
   });
-  const shows = conversation =>
+  const shows = (conversation, status = 'open') =>
     applyPageFilters(
       { id: 1, status: 'open', meta: {}, labels: [], ...conversation },
-      { conversationType: 'waiting', status: 'open' }
+      { conversationType, status }
     );
+  const customer = message(INCOMING, 10);
+  const note = message(OUTGOING, 20, { private: true });
+  const emailNotice = message(TEMPLATE, 20, { content_type: 'input_email' });
 
   it('keeps a conversation whose last message is from the customer', () => {
-    expect(shows({ last_non_activity_message: message(INCOMING, 10) })).toBe(
-      true
-    );
+    expect(shows({ last_non_activity_message: customer })).toBe(true);
     expect(
       shows({
-        messages: [message(INCOMING, 10), message(ACTIVITY, 20)],
-        last_non_activity_message: message(INCOMING, 10),
+        // An earlier reply does not take it off the list.
+        first_reply_created_at: 5,
+        waiting_since: 0,
+        messages: [customer, message(ACTIVITY, 20)],
+        last_non_activity_message: customer,
       })
     ).toBe(true);
+    // Came in real time: only the newest message.
+    expect(shows({ messages: [customer] })).toBe(true);
   });
 
-  it('drops it once the team replies or it closes', () => {
+  it('drops it once the team replies, even without a first reply on record', () => {
+    const reply = message(OUTGOING, 20);
     expect(
       shows({
-        messages: [message(INCOMING, 10), message(OUTGOING, 20)],
-        last_non_activity_message: message(INCOMING, 10),
+        first_reply_created_at: 0,
+        waiting_since: 10,
+        last_non_activity_message: reply,
       })
     ).toBe(false);
     expect(
       shows({
-        status: 'resolved',
-        last_non_activity_message: message(INCOMING, 10),
+        messages: [customer, reply],
+        last_non_activity_message: customer,
       })
     ).toBe(false);
+    // A private note after the reply does not bring it back.
+    expect(
+      shows({
+        messages: [customer, reply, message(OUTGOING, 30, { private: true })],
+        last_non_activity_message: customer,
+      })
+    ).toBe(false);
+  });
+
+  it('follows the status picked by the person', () => {
+    const resolved = {
+      status: 'resolved',
+      last_non_activity_message: customer,
+    };
+    expect(shows(resolved)).toBe(false);
+    expect(shows(resolved, 'all')).toBe(true);
+  });
+
+  it('ignores private notes and automatic notices, not the CSAT survey', () => {
+    [note, emailNotice, message(TEMPLATE, 20)].forEach(last => {
+      expect(shows({ messages: [customer, last] })).toBe(true);
+    });
+    const csat = message(TEMPLATE, 20, { content_type: 'input_csat' });
+    expect(shows({ messages: [customer, csat] })).toBe(false);
+  });
+
+  it('lets the server decide when only a note or a notice came', () => {
+    [note, emailNotice].forEach(last => {
+      const fromList = { messages: [last], last_non_activity_message: last };
+      expect(shows(fromList)).toBe(true);
+      // Real time, not in the list the server sent.
+      expect(shows({ messages: [last] })).toBe(false);
+    });
     expect(shows({})).toBe(false);
   });
 
-  it('lets a private note keep the answer of the server', () => {
-    const note = message(OUTGOING, 20, { private: true });
-    expect(filterByWaiting(true, 'waiting', note)).toBe(true);
-    expect(filterByWaiting(false, 'waiting', note)).toBe(false);
-  });
-
   it('does not touch the other lists', () => {
-    expect(filterByWaiting(true, 'mention', null)).toBe(true);
-    expect(filterByWaiting(false, undefined, message(INCOMING, 1))).toBe(false);
+    expect(filterByUnanswered(true, 'mention', {})).toBe(true);
+    expect(filterByUnanswered(false, undefined, {})).toBe(false);
+    expect(
+      filterByUnanswered(false, conversationType, { messages: [customer] })
+    ).toBe(false);
   });
 
-  it('takes the newest message that is not an activity', () => {
+  it('takes the newest public message, the later one in the same second', () => {
     const reply = message(OUTGOING, 30);
     expect(
-      latestNonActivityMessage({
-        messages: [message(INCOMING, 10), reply, message(ACTIVITY, 40)],
-        last_non_activity_message: message(INCOMING, 20),
+      latestPublicMessage({
+        messages: [customer, reply, message(ACTIVITY, 40)],
+        last_non_activity_message: message(INCOMING, 30),
       })
     ).toBe(reply);
-    expect(latestNonActivityMessage({})).toBeNull();
+    expect(latestPublicMessage({})).toBeNull();
   });
 });
 
