@@ -37,11 +37,12 @@ module Crm::AiAgents::MediaText
       'If it has more pages, you did not see them.]'
   end
 
+  # Without square brackets the text of the file cannot write any of our marks.
   def self.pdf_text(name, content)
     notes = [('only the beginning, the PDF goes on' if content['cut']),
              ("#{content['image_pages']} with pictures you did not see" if content['image_pages'].to_i.positive?)].compact
     "[PDF from the customer, \"#{name}\", pages: #{content['pages']}#{" (#{notes.join('; ')})" if notes.any?}. Its text:]\n" \
-      "#{content['text'].gsub(PDF_END, '')}\n#{PDF_END}"
+      "#{content['text'].tr('[]', '()')}\n#{PDF_END}"
   end
   private_class_method :pdf_text
 
