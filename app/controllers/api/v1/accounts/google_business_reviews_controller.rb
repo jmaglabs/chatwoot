@@ -2,14 +2,14 @@
 # reading (GoogleBusiness::ReviewSync).
 #
 # GET  .../google_business_reviews         filters: profile_id, rating (1 to 5 or negative),
-#                                          status (awaiting, replied or rejected) and page
+#                                          status (suggested, awaiting, replied or rejected) and page
 # GET  .../google_business_reviews/summary -> the counters of the menu
 # POST .../google_business_reviews/sync    -> reads everything again. Administrators only
 class Api::V1::Accounts::GoogleBusinessReviewsController < Api::V1::Accounts::BaseController
   PER_PAGE = 25
   # The database refuses a page number without end.
   MAX_PAGE = 10_000
-  STATUSES = { 'awaiting' => :awaiting_reply, 'replied' => :replied, 'rejected' => :rejected }.freeze
+  STATUSES = { 'suggested' => :with_pending_suggestion, 'awaiting' => :awaiting_reply, 'replied' => :replied, 'rejected' => :rejected }.freeze
 
   before_action -> { require_permission!('attendance_view') }, only: [:index, :summary]
   before_action :check_admin_authorization?, only: [:sync]
@@ -19,7 +19,8 @@ class Api::V1::Accounts::GoogleBusinessReviewsController < Api::V1::Accounts::Ba
                    .page(params[:page].to_s.to_i.clamp(1, MAX_PAGE)).per(PER_PAGE).without_count
     render json: {
       payload: page.map { |review| GoogleBusinessReviewPresenter.new(review).payload },
-      meta: { next_page: page.next_page, profiles: profiles.order(:title).map { |profile| GoogleBusinessReviewPresenter.profile(profile) } }
+      meta: { next_page: page.next_page, profiles: profiles.order(:title).map { |profile| GoogleBusinessReviewPresenter.profile(profile) },
+              ai: ai }
     }
   end
 
@@ -43,6 +44,12 @@ class Api::V1::Accounts::GoogleBusinessReviewsController < Api::V1::Accounts::Ba
 
   def profiles
     GoogleBusinessProfile.reachable.where(account_id: Current.account.id)
+  end
+
+  # What the AI left for the team, and why it is not writing when it should.
+  def ai
+    active = profiles.with_ai.exists?
+    { active: active, waiting: reviews.with_pending_suggestion.count, problem: (GoogleBusiness::AiStatus.new(Current.account).problem if active) }
   end
 
   def reviews

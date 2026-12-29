@@ -5,11 +5,24 @@
 # somebody already answered on Google. Sends once. When Google does not say if it
 # took the answer, reads it once more; without a sure answer, says so
 # (:reply_unconfirmed) and never sends again by itself.
+#
+# What the AI wrote goes out here too: `as` says who decided it ('approved' by the
+# user, or 'ai_replied' by nobody). A suggestion of the review follows what happened.
 class GoogleBusiness::ReviewReply
   # The limit of Google, in bytes.
   MAX_BYTES = 4096
   # Longer than one request of the screen.
   LOCK_FOR = 30.seconds
+
+  # One decision about a review at a time, whoever takes it: while an answer is on its way
+  # to Google nobody can send another one or refuse the suggestion. The value of the block.
+  def self.exclusively(review)
+    value = nil
+    ours = Redis::LockManager.new.with_lock("GOOGLE_BUSINESS_REVIEW_REPLY::#{review.id}", LOCK_FOR) { value = yield }
+    raise GoogleBusiness::Error, :reply_busy unless ours
+
+    value
+  end
 
   def initialize(review, user:, version:)
     @review = review
@@ -20,9 +33,12 @@ class GoogleBusiness::ReviewReply
     @token = @connection.refresh_token
   end
 
-  def publish(text)
+  def publish(text, as: 'replied')
     text = validated(text)
-    change('replied', text) { refuse(:already_replied) unless @review.awaiting_reply? }
+    change(as, text) do
+      refuse(:already_replied) unless @review.awaiting_reply?
+      refuse(:suggestion_decided) unless as == 'replied' || @review.suggestion&.pending?
+    end
   end
 
   def edit(text)
@@ -52,13 +68,11 @@ class GoogleBusiness::ReviewReply
     refuse(:profiles_unchecked) if @connection.profiles_to_check?
     refuse(:token_required) unless @connection.ready?
 
-    ours = Redis::LockManager.new.with_lock("GOOGLE_BUSINESS_REVIEW_REPLY::#{@review.id}", LOCK_FOR) do
+    self.class.exclusively(@review) do
       read_again
-      refuse(:review_changed) if @review.version != @version
       yield
       send_once(kind, text)
     end
-    refuse(:reply_busy) unless ours
     GoogleBusinessReview.broadcast(@review.account)
     @review
   rescue GoogleBusiness::Error => e
@@ -72,7 +86,12 @@ class GoogleBusiness::ReviewReply
     refuse(:unreachable) if data['createTime'].blank?
 
     recorder.record([data.merge('reviewId' => @review.external_id)])
-    @review.reload
+    refuse(:review_changed) if @review.reload.version != @version
+
+    # Another reading may have saved the review in the meantime, and then the
+    # recorder keeps that one. What Google said just now has to be the same too.
+    recorder.assign(@review, data)
+    refuse(:review_changed) if @review.version != @version
   rescue GoogleBusiness::Error => e
     @review.destroy! if e.reason == :review_gone
     raise
@@ -83,12 +102,21 @@ class GoogleBusiness::ReviewReply
   def send_once(kind, text)
     event = GoogleBusinessReviewEvent.create!(account_id: @review.account_id, profile_title: @profile.title, user: @user, kind: kind,
                                               confirmed: false)
+    suggestion = text && @review.suggestion
+    before = suggestion&.slice(:status, :text)
+    suggestion&.update!(status: 'unconfirmed', text: text)
     answer = write(text)
     event.update!(confirmed: true)
-    save(text, answer)
+    save(kind, text, answer)
+    suggestion&.update!(status: 'published', error_code: nil)
   rescue GoogleBusiness::Error => e
     # Every other error is a no of Google, or came before sending.
-    event.destroy! unless e.reason == :reply_unconfirmed
+    unless e.reason == :reply_unconfirmed
+      event.destroy!
+      suggestion&.update!(before)
+    end
+    # Who opened the list meanwhile saw it on its way.
+    GoogleBusinessReview.broadcast(@review.account)
     raise
   end
 
@@ -109,11 +137,12 @@ class GoogleBusiness::ReviewReply
     false
   end
 
-  def save(text, answer)
+  def save(kind, text, answer)
     state = answer['reviewReplyState'].to_s.downcase
     @profile.with_lock do
       @review.update!(
-        reply_text: text, replied_at: (Time.current if text), replied_by: (@user if text), synced_at: Time.current, reply_violation: nil,
+        reply_text: text, replied_at: (Time.current if text), replied_by: (@user if text), replied_by_ai: kind == 'ai_replied',
+        synced_at: Time.current, reply_violation: nil,
         reply_state: (state if text && GoogleBusinessReview::REPLY_STATES.include?(state))
       )
     end

@@ -36,8 +36,10 @@ class ActivityLog::Sources::Social < ActivityLog::Sources::Base
 
   # confirmed: false when Google did not say whether it took it.
   def google_replies
-    source('google_review', scoped(GoogleBusinessReviewEvent), user: :user_id, nobody: nil, includes: [:user]) do |event|
-      row("google_review_#{event.kind}", person(event.user), profile_title: event.profile_title, confirmed: event.confirmed)
+    by_ai = ->(scope, id) { id ? scope.none : scope.where(kind: 'ai_replied') }
+    source('google_review', scoped(GoogleBusinessReviewEvent), user: :user_id, nobody: nil, who: { ai: by_ai }, includes: [:user]) do |event|
+      actor = event.kind == 'ai_replied' ? ai : person(event.user)
+      row("google_review_#{event.kind}", actor, profile_title: event.profile_title, confirmed: event.confirmed)
     end
   end
 end

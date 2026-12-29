@@ -88,6 +88,8 @@ module Lgpd::Coverage
     'notifications' => 'Notificações das conversas da pessoa: dados extras (meta) mascarados; o texto vem da mensagem já mascarada.',
     'google_business_reviews' => 'Avaliações públicas do Google (nome público, nota e texto), sem ligação com um contato: cópia de até 30 dias, ' \
                                  'apagada antes ao tirar o perfil, desconectar ou quando a avaliação sai do Google. O original só a própria ' \
-                                 'pessoa apaga, no Google.'
+                                 'pessoa apaga, no Google.',
+    'google_business_review_suggestions' => 'Resposta que a IA escreveu para uma avaliação pública do Google, sem ligação com um contato: apagada ' \
+                                            'junto com a cópia da avaliação.'
   }.freeze
 end

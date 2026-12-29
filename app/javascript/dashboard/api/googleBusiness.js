@@ -31,6 +31,14 @@ class GoogleBusinessAPI extends ApiClient {
       location_names: locationNames,
     });
   }
+
+  // What the AI does with the reviews of one profile.
+  saveAiSettings(profileId, { ai_mode, ai_instructions }) {
+    return axios.patch(`${this.url}/ai_settings/${profileId}`, {
+      ai_mode,
+      ai_instructions,
+    });
+  }
 }
 
 export default new GoogleBusinessAPI();

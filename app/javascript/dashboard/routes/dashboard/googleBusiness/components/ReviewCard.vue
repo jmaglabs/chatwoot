@@ -5,6 +5,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import LastActivity from 'dashboard/components-next/listing/LastActivity.vue';
 import ReplyForm from './ReplyForm.vue';
 import StarRating from './StarRating.vue';
+import ReviewSuggestion from './ReviewSuggestion.vue';
 
 const props = defineProps({
   review: { type: Object, required: true },
@@ -13,21 +14,31 @@ const props = defineProps({
   canReply: { type: Boolean, default: false },
   // To edit and delete an answer that is already on Google.
   canManage: { type: Boolean, default: false },
+  // To approve or refuse several suggestions at once.
+  selectable: { type: Boolean, default: false },
+  selected: { type: Boolean, default: false },
+  // Several suggestions are going out.
+  isGroupRunning: { type: Boolean, default: false },
 });
 // writing: whether the form is open.
-const emit = defineEmits(['sent', 'changed', 'remove', 'writing']);
+const emit = defineEmits(['sent', 'changed', 'remove', 'writing', 'select']);
 
 const { t } = useI18n();
 
 const NEW = 'new';
 const EDIT = 'edit';
+const SUGGESTION = 'suggestion';
 const openForm = ref('');
 watch(openForm, form => emit('writing', Boolean(form)));
 
 const reply = computed(() => props.review.reply);
 const isRejected = computed(() => reply.value?.state === 'rejected');
 const actions = computed(() => ({
-  reply: props.canReply && props.review.awaiting_reply,
+  // What the AI wrote is approved, edited or refused instead.
+  reply:
+    props.canReply &&
+    props.review.awaiting_reply &&
+    !props.review.suggestion?.text,
   edit: props.canManage && !props.review.awaiting_reply,
   remove: props.canManage && Boolean(reply.value),
 }));
@@ -44,6 +55,13 @@ const showsReply = computed(
     Boolean(reply.value) &&
     (openForm.value !== EDIT || reply.value.text !== editedText.value)
 );
+
+const replyAuthor = computed(() => {
+  if (reply.value?.by_ai) return t('GOOGLE_BUSINESS.REVIEWS.REPLY.BY_AI');
+  return reply.value?.user_name
+    ? t('GOOGLE_BUSINESS.REVIEWS.REPLY.BY', { name: reply.value.user_name })
+    : t('GOOGLE_BUSINESS.REVIEWS.REPLY.TITLE');
+});
 
 const onSent = review => {
   openForm.value = '';
@@ -105,11 +123,7 @@ const onSent = review => {
     >
       <div class="flex flex-wrap items-center text-xs gap-x-2 gap-y-1">
         <span class="font-medium break-words text-n-slate-12">
-          {{
-            reply.user_name
-              ? t('GOOGLE_BUSINESS.REVIEWS.REPLY.BY', { name: reply.user_name })
-              : t('GOOGLE_BUSINESS.REVIEWS.REPLY.TITLE')
-          }}
+          {{ replyAuthor }}
         </span>
         <LastActivity
           v-if="reply.at"
@@ -134,7 +148,7 @@ const onSent = review => {
       </p>
       <p
         v-if="isRejected"
-        class="mb-0 text-xs break-words text-n-ruby-11"
+        class="mb-0 text-xs break-words text-n-ruby-12"
         data-testid="google-review-rejected"
       >
         {{
@@ -147,11 +161,25 @@ const onSent = review => {
       </p>
     </div>
 
+    <ReviewSuggestion
+      v-if="review.suggestion && openForm !== SUGGESTION"
+      :review="review"
+      :can-decide="canReply && !openForm"
+      :selectable="selectable"
+      :selected="selected"
+      :is-group-running="isGroupRunning"
+      @sent="emit('sent', $event)"
+      @changed="emit('changed', $event)"
+      @edit="openForm = SUGGESTION"
+      @select="emit('select', $event)"
+    />
+
     <ReplyForm
       v-if="openForm"
       :key="openForm"
       :review="review"
       :is-edit="openForm === EDIT"
+      :is-suggestion="openForm === SUGGESTION"
       @sent="onSent"
       @changed="emit('changed', $event)"
       @cancel="openForm = ''"

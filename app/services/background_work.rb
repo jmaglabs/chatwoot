@@ -10,9 +10,9 @@
 #   work.available? # => false: nothing here for this person, do not ask again
 #   work.items      # => [{ key: 'ai-12', type: 'ai', kind: 'self_learning', state: 'running', done: 673, total: 2922, ... }]
 class BackgroundWork
-  AI_KINDS = %w[pending_analysis self_learning daily_audit audit_on_demand instruction_coach].freeze
+  AI_KINDS = %w[pending_analysis self_learning daily_audit audit_on_demand instruction_coach google_review_replies].freeze
   # Started by a person; self_learning only with the detail on_demand (else it is the daily round).
-  ASKED_KINDS = %w[pending_analysis audit_on_demand].freeze
+  ASKED_KINDS = %w[pending_analysis audit_on_demand google_review_replies].freeze
   FINISHED_FOR = 1.day
   # The oldest start still read: a long reading goes on for hours, not for days.
   STARTED_WITHIN = 7.days
