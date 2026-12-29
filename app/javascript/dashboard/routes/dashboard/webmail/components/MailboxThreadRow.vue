@@ -11,6 +11,8 @@ const props = defineProps({
   to: { type: [Object, String], required: true },
   selected: { type: Boolean, default: false },
   labelColors: { type: Object, default: () => ({}) },
+  // Emails of the provider's folders: only read, without selection or star.
+  readOnly: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['toggleSelect', 'toggleStar']);
@@ -52,6 +54,7 @@ const starLabel = computed(() =>
     :data-test="`thread-row-${row.id}`"
   >
     <label
+      v-if="!readOnly"
       class="grid size-8 flex-shrink-0 cursor-pointer place-items-center"
       :title="t('WEBMAIL.LIST.SELECT_THREAD', { subject })"
     >
@@ -64,6 +67,7 @@ const starLabel = computed(() =>
       />
     </label>
     <button
+      v-if="!readOnly"
       type="button"
       class="grid size-8 flex-shrink-0 place-items-center rounded-lg hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
       :aria-pressed="row.starred"

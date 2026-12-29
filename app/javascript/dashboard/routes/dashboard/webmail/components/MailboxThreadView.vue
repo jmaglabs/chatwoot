@@ -36,6 +36,9 @@ const props = defineProps({
   query: { type: String, default: '' },
   // Draft to continue (?draft=), from the Drafts folder.
   draftId: { type: Number, default: null },
+  // Answer to start (?reply= and ?message=), from a folder of the provider.
+  replyMode: { type: String, default: null },
+  replyMessageId: { type: Number, default: null },
   // Threads of the list page, for the previous/next arrows.
   threads: { type: Array, default: () => [] },
   labels: { type: Array, default: () => [] },
@@ -281,6 +284,20 @@ watch(
     if (!draftId || !loadedThreadId || !canReply.value) return;
     if (restoredDraftId.value === draftId) return;
     restoreDraft(draftId);
+  },
+  { immediate: true }
+);
+
+// Starts the answer once and leaves the address, so a reload does not repeat it.
+watch(
+  () => [props.replyMode, thread.value?.id],
+  ([mode, loadedThreadId]) => {
+    if (!mode || !loadedThreadId || !canReply.value) return;
+    openReply({
+      mode,
+      message: messages.value.find(({ id }) => id === props.replyMessageId),
+    });
+    router.replace(routeForThread(props.threadId));
   },
   { immediate: true }
 );

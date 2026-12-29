@@ -22,6 +22,21 @@ module WebmailSpecHelpers
     "/api/v1/accounts/#{account.id}/webmail/#{path}"
   end
 
+  # Every email inbox of the example talks to this server.
+  def fake_mail_server
+    FakeImap.new.tap { |imap| allow(SafeMailServer::ImapClient).to receive(:new).and_return(imap) }
+  end
+
+  # Key of the problem a Webmail::Remote service reports in the block.
+  def remote_error_key
+    yield
+    nil
+  rescue StandardError => e
+    raise unless e.is_a?(Webmail::Remote::Error)
+
+    e.key
+  end
+
   def payload_ids
     response.parsed_body['payload'].pluck('id')
   end
