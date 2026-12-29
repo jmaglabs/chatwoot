@@ -417,11 +417,9 @@
       "EDIT_DETAILS_FORM": {
         "TITLE": "Alterar detalhes do contato",
         "FORM": {
-          "FIRST_NAME": {
-            "PLACEHOLDER": "Digite o primeiro nome"
-          },
-          "LAST_NAME": {
-            "PLACEHOLDER": "Digite o sobrenome"
+          "NAME": {
+            "LABEL": "Nome",
+            "PLACEHOLDER": "Digite o nome"
           },
           "EMAIL_ADDRESS": {
             "PLACEHOLDER": "Digite o endereço de e-mail",

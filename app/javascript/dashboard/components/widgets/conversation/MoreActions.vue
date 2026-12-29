@@ -20,6 +20,7 @@ import ResolveAction from '../../buttons/ResolveAction.vue';
 import ButtonV4 from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import { requestAnalysis } from 'dashboard/routes/dashboard/crm/attendance/analysisRequest';
+import { CLOSED_STATUSES } from 'dashboard/routes/dashboard/crm/attendance/pendingAnalysis';
 
 import {
   CMD_MUTE_CONVERSATION,
@@ -149,7 +150,12 @@ const actionMenuItems = computed(() => {
 
   // What is left to do here, read by the AI (administrators); the result shows
   // in "Avaliações" of the contact panel (ConversationAiAnalysis).
-  if (isAdmin.value && isModuleOn(FEATURE_FLAGS.AI_AGENTS)) {
+  // Only when the attendance ended: before that there is nothing left behind yet.
+  if (
+    isAdmin.value &&
+    isModuleOn(FEATURE_FLAGS.AI_AGENTS) &&
+    CLOSED_STATUSES.includes(currentChat.value.status)
+  ) {
     items.push({
       icon: 'i-lucide-sparkles',
       label: t('CRM_PENDING_ANALYSIS.ANALYZE'),

@@ -23,7 +23,7 @@ RSpec.describe 'CRM conversation analyses API', type: :request do
                                           usage: nil))
   end
 
-  def conversation_in(target_inbox, status: :open, text: 'Oi, tudo bem?', at: 1.hour.ago)
+  def conversation_in(target_inbox, status: :resolved, text: 'Oi, tudo bem?', at: 1.hour.ago)
     conversation = create(:conversation, account: account, inbox: target_inbox)
     create(:message, conversation: conversation, account: account, inbox: target_inbox, content: text, created_at: at)
     # A customer message reopens a resolved conversation: the status comes after it.
@@ -94,8 +94,10 @@ RSpec.describe 'CRM conversation analyses API', type: :request do
 
   it 'estimates how many and the cost per AI choice, by inbox, period and status' do
     conversation_in(inbox)
-    conversation_in(inbox, status: :resolved)
-    conversation_in(other_inbox, text: 'x' * 900)
+    # The attendance goes on: nothing to look for yet.
+    conversation_in(inbox, status: :open)
+    conversation_in(inbox, status: :pending)
+    conversation_in(other_inbox, status: :snoozed, text: 'x' * 900)
     conversation_in(inbox, at: 40.days.ago)
 
     get "#{path}/estimate", params: { inbox_ids: [inbox.id], since: 7.days.ago.to_date.iso8601 }, headers: admin.create_new_auth_token
@@ -175,6 +177,7 @@ RSpec.describe 'CRM conversation analyses API', type: :request do
     expect(response.parsed_body['count']).to eq(2)
 
     create(:message, conversation: done, account: account, inbox: inbox, content: 'Alguém?')
+    done.update_columns(status: Conversation.statuses[:resolved]) # rubocop:disable Rails/SkipsModelValidations
     get "#{path}/estimate", headers: admin.create_new_auth_token
     expect(response.parsed_body['count']).to eq(2)
   end
@@ -224,7 +227,76 @@ RSpec.describe 'CRM conversation analyses API', type: :request do
     body = response.parsed_body
     expect(body['models'].first).to include('provider' => 'openai', 'model' => 'gpt-6-luna', 'default' => true)
     expect(body['inboxes'].pluck('id')).to include(inbox.id)
-    expect(body['statuses']).to eq(%w[open pending snoozed])
+    expect(body['statuses']).to eq(%w[resolved snoozed])
     expect(body['run']).to be_nil
+  end
+
+  it 'reads nothing while the attendance goes on, not even a chosen one, and hides the reading made before' do
+    conversation = conversation_in(inbox)
+    post "#{path}/#{conversation.display_id}/analyze", headers: admin.create_new_auth_token, as: :json
+    conversation.update_columns(status: Conversation.statuses[:open]) # rubocop:disable Rails/SkipsModelValidations
+
+    get "#{path}/#{conversation.display_id}", headers: admin.create_new_auth_token
+    expect(response.parsed_body).to include('analysis' => nil, 'can_analyze' => false, 'after_close' => true)
+    get "#{path}/#{conversation.display_id}", headers: agent.create_new_auth_token
+    expect(response.parsed_body).to include('analysis' => nil, 'can_analyze' => false, 'after_close' => false)
+
+    post "#{path}/#{conversation.display_id}/analyze", headers: admin.create_new_auth_token, as: :json
+    expect([response.status, response.parsed_body['error']]).to eq([422, 'still_open'])
+    get "#{path}/estimate", params: { ids: [conversation.display_id] }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['count']).to eq(0)
+    get "#{path}/estimate", params: { statuses: %w[open pending] }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['count']).to eq(0)
+    expect(client).to have_received(:chat).once
+  end
+
+  it 'finds again the ones resolved after the reading' do
+    conversation = conversation_in(inbox)
+    post "#{path}/#{conversation.display_id}/analyze", headers: admin.create_new_auth_token, as: :json
+    CrmAiConversationAnalysis.outdate!(conversation, 1.second.from_now)
+
+    get "#{path}/#{conversation.display_id}", headers: admin.create_new_auth_token
+    expect(response.parsed_body).to include('analysis' => nil, 'can_analyze' => true)
+    get "#{path}/estimate", headers: admin.create_new_auth_token
+    expect(response.parsed_body['count']).to eq(1)
+  end
+
+  describe 'POST settle' do
+    let(:conversation) { conversation_in(inbox) }
+
+    def settle(user, target = conversation, **params)
+      post "#{path}/#{target.display_id}/settle", params: params, headers: user.create_new_auth_token, as: :json
+    end
+
+    it 'marks it as done for who may take the conversation, and takes it back' do
+      post "#{path}/#{conversation.display_id}/analyze", headers: admin.create_new_auth_token, as: :json
+      row = CrmAiConversationAnalysis.sole
+
+      settle(agent)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('can_settle' => true, 'analysis' => include('settled' => true, 'situation' => 'needs_reply'))
+      expect(row.reload).to have_attributes(settled_by: agent, settled_at: be_present)
+
+      settle(agent, settled: false)
+      expect(response.parsed_body['analysis']).to include('settled' => false)
+      expect(row.reload).to have_attributes(settled_by: nil, settled_at: nil)
+      expect(conversation.reload).to be_resolved
+    end
+
+    it 'has nothing to mark without a reading or with the conversation open' do
+      settle(admin)
+      expect([response.status, response.parsed_body['error']]).to eq([422, 'no_analysis'])
+
+      post "#{path}/#{conversation.display_id}/analyze", headers: admin.create_new_auth_token, as: :json
+      conversation.update_columns(status: Conversation.statuses[:open]) # rubocop:disable Rails/SkipsModelValidations
+      settle(admin)
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(CrmAiConversationAnalysis.sole.settled_at).to be_nil
+    end
+
+    it 'is not for who cannot see the conversation' do
+      settle(agent, conversation_in(other_inbox))
+      expect(response).to have_http_status(:not_found)
+    end
   end
 end

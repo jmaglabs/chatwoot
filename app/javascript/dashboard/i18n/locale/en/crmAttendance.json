@@ -21,7 +21,7 @@
       "TEAM": "No open conversation is with a person of the team.",
       "TEAM_FILTERED": "No conversation with the team matches these filters.",
       "MINE": "No open conversation is assigned to you.",
-      "PENDING": "By the last AI analysis, no open conversation needs a reply or has an open team promise. An administrator asks for the analysis in AI team.",
+      "PENDING": "No resolved or snoozed conversation still needs a reply or has an open team promise. The AI checks each conversation a few minutes after it is resolved.",
       "LATE": "No conversation is past the wait time.",
       "HISTORY": "Nothing closed yet."
     },
@@ -69,7 +69,9 @@
       "SUMMARY": "AI summary",
       "AI_ASKED_HELP": "AI asked for help",
       "AI_ASKED_HELP_REASON": "AI asked for help · {reason}",
-      "AI_OPENED_CASES": "AI opened a case | AI opened {n} cases"
+      "AI_OPENED_CASES": "AI opened a case | AI opened {n} cases",
+      "RESOLVED": "Resolved",
+      "SNOOZED": "Snoozed"
     },
     "FILTERS": {
       "ASSIGNEE": "Agent",
@@ -107,7 +109,9 @@
       "HINT": "Searching every tab. The number on each tab shows how many conversations it found.",
       "EMPTY": "No conversation in this tab for “{query}”.",
       "EMPTY_HINT": "Check the other tabs or search for another word, phone or conversation number."
-    }
+    },
+    "SETTLE": "Mark as done",
+    "SETTLED": "Marked as done."
   },
   "CRM_PENDING_ANALYSIS": {
     "TITLE": "AI analysis",
@@ -134,11 +138,10 @@
     "NEVER_SENDS": "The AI only reads the conversations: it sends nothing to the customer and does not change the status.",
     "DIALOG": {
       "TITLE_SELECTED": "Analyse {n} selected conversations",
-      "DESCRIPTION": "The AI reads each conversation and says what is left: needs a reply, open promise, waiting for the customer, resolved or no action.",
+      "DESCRIPTION": "The AI reads the resolved and snoozed conversations and says what is left in each one: needs a reply, open promise, waiting for the customer, resolved or no action. The ones still being answered stay out.",
       "STATUSES": "Conversation status",
       "STATUS": {
-        "OPEN": "Open",
-        "PENDING": "Pending",
+        "RESOLVED": "Resolved",
         "SNOOZED": "Snoozed"
       },
       "AGAIN": "Analyse again the ones already analysed",
@@ -177,8 +180,12 @@
       "INVALID_PERIOD": "Invalid period: the start date is after the end date.",
       "NO_MESSAGES": "The conversation has no messages to read yet.",
       "INVALID_ANSWER": "The AI answered in the wrong format. Try again.",
-      "GENERIC": "Could not analyse. Try again."
-    }
+      "GENERIC": "Could not analyse. Try again.",
+      "STILL_OPEN": "This conversation is still being answered. The AI only checks what is left after it is resolved or snoozed."
+    },
+    "SETTLED": "Marked as done",
+    "UNSETTLE": "Bring back",
+    "AFTER_CLOSE": "The AI checks if something was left to do a few minutes after the conversation is resolved."
   },
   "CRM_CONTACT_OWNER": {
     "TITLE": "Seller",

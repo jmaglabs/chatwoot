@@ -2,6 +2,7 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { ref } from 'vue';
 import CrmAttendanceAPI from 'dashboard/api/crmAttendance';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
+import CrmConversationAnalysesAPI from 'dashboard/api/crmConversationAnalyses';
 import CrmRadarAPI from 'dashboard/api/crmRadar';
 import SupportCasesAPI from 'dashboard/api/supportCases';
 import { emitter } from 'shared/helpers/mitt';
@@ -51,6 +52,9 @@ vi.mock('dashboard/api/crmAiAgents', () => ({
     getBudgetAlerts: vi.fn(),
     acknowledgeBudgetAlert: vi.fn(),
   },
+}));
+vi.mock('dashboard/api/crmConversationAnalyses', () => ({
+  default: { settle: vi.fn() },
 }));
 vi.mock('dashboard/api/supportCases', () => ({
   default: { list: vi.fn(), acknowledge: vi.fn() },
@@ -1807,6 +1811,72 @@ describe('Pendências: what the AI analysis says is left to do', () => {
     expect(card.find('[data-testid="ai-analysis-reason"]').text()).toBe(
       'O cliente perguntou o prazo e ninguém respondeu'
     );
+  });
+
+  it('says if it is resolved or snoozed, only in this tab', async () => {
+    mocks.route.query = { tab: 'pending' };
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        row({ id: 1, status: 'resolved', ai_analysis: analysis() }),
+        row({ id: 2, status: 'snoozed', ai_analysis: analysis() }),
+      ])
+    );
+    const wrapper = await mountPage();
+    expect(
+      wrapper
+        .findAll('[data-testid="attendance-closed"]')
+        .map(pill => pill.text())
+    ).toEqual(['CRM_ATTENDANCE.CARD.RESOLVED', 'CRM_ATTENDANCE.CARD.SNOOZED']);
+
+    mocks.route.query = {};
+    const queue = await mountPage();
+    expect(queue.find('[data-testid="attendance-closed"]').exists()).toBe(
+      false
+    );
+    expect(queue.find('[data-testid="attendance-settle"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('takes out of the list what is marked as done, and loads it again', async () => {
+    mocks.route.query = { tab: 'pending' };
+    CrmAttendanceAPI.list.mockResolvedValueOnce(
+      listResponse([
+        row({ id: 1, status: 'resolved', ai_analysis: analysis() }),
+        row({ id: 2, status: 'resolved', ai_analysis: analysis() }),
+      ])
+    );
+    const wrapper = await mountPage();
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        row({ id: 2, status: 'resolved', ai_analysis: analysis() }),
+      ])
+    );
+    CrmConversationAnalysesAPI.settle.mockResolvedValue({ data: {} });
+    CrmAttendanceAPI.list.mockClear();
+    await wrapper.find('[data-testid="attendance-settle"]').trigger('click');
+    await flushPromises();
+
+    expect(CrmConversationAnalysesAPI.settle).toHaveBeenCalledWith(1);
+    expect(wrapper.findAll('[data-testid="attendance-row"]')).toHaveLength(1);
+    expect(CrmAttendanceAPI.list).toHaveBeenCalledTimes(1);
+    expect(mocks.alert).toHaveBeenCalledWith('CRM_ATTENDANCE.SETTLED');
+  });
+
+  it('keeps it in the list when marking it as done fails', async () => {
+    mocks.route.query = { tab: 'pending' };
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        row({ id: 1, status: 'resolved', ai_analysis: analysis() }),
+      ])
+    );
+    const wrapper = await mountPage();
+    CrmConversationAnalysesAPI.settle.mockRejectedValue(new Error('x'));
+    await wrapper.find('[data-testid="attendance-settle"]').trigger('click');
+    await flushPromises();
+
+    expect(mocks.alert).toHaveBeenCalledWith('CRM_ATTENDANCE.ERROR');
+    expect(wrapper.findAll('[data-testid="attendance-row"]')).toHaveLength(1);
   });
 
   it('filters the pending tab by situation', async () => {

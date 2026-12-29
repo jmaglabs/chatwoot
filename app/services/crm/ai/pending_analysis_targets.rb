@@ -1,9 +1,9 @@
 # Which conversations an administrator sends to Crm::Ai::PendingAnalysis, and
 # what that costs before it runs.
-#   ids:        display ids picked in the conversation list (any status; they are
-#               analysed again even with a recent result);
-#   otherwise   the account's conversations with one of the statuses (open,
-#               pending, snoozed), in the inboxes (all when empty), with their
+#   ids:        display ids picked in the conversation list (only the resolved and
+#               snoozed ones; they are analysed again even with a recent result);
+#   otherwise   the account's conversations with one of the statuses (resolved,
+#               snoozed), in the inboxes (all when empty), with their
 #               last activity in the period (days of the account time zone, or period:, a range),
 #               without the phone-call conversations, as on Atendimento.
 #               Emails never, picked or not: the result shows only on Atendimento.
@@ -18,7 +18,7 @@
 #
 # The estimate is of one call for each conversation (Crm::Ai::PendingTokens.alone).
 class Crm::Ai::PendingAnalysisTargets
-  STATUSES = %w[open pending snoozed].freeze
+  STATUSES = CrmAiConversationAnalysis::CLOSED_STATUSES
   MAX_PER_RUN = 3000
 
   attr_reader :limit
@@ -89,7 +89,7 @@ class Crm::Ai::PendingAnalysisTargets
   private
 
   def selected
-    Conversations::ChannelRule.without_email(@account.conversations.where(display_id: @display_ids, group_chat: false), @account)
+    Conversations::ChannelRule.without_email(@account.conversations.where(display_id: @display_ids, group_chat: false, status: STATUSES), @account)
   end
 
   def range
@@ -102,12 +102,14 @@ class Crm::Ai::PendingAnalysisTargets
     from..to
   end
 
-  # Conversations whose result was made after their newest public message.
+  # Conversations whose result was made after their newest public message, less the
+  # ones resolved after it (CrmAiConversationAnalysis.outdate!).
   def up_to_date
     newest = Message.unscoped.where(private: false, message_type: %i[incoming outgoing])
                     .where('messages.conversation_id = crm_ai_conversation_analyses.conversation_id')
                     .select(Message.arel_table[:id].maximum)
     CrmAiConversationAnalysis.where(account_id: @account.id).where.not(analyzed_at: nil)
+                             .where('settled_at IS NULL OR settled_by_id IS NOT NULL')
                              .where("crm_ai_conversation_analyses.last_message_id >= (#{newest.to_sql})")
                              .select(:conversation_id)
   end
