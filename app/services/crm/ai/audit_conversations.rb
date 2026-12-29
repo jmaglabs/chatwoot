@@ -1,7 +1,7 @@
 # Auditoria da IA > Conversas: the conversations of an account answered in a
 # period (a public reply of a person or of an AI agent, as the daily audit
 # reads them) and the audit of each one in that period. The state comes from
-# the latest review of the period:
+# the latest review of the period (one of a later day counts when it also read a day of the period):
 #   none     no review in the period, or the rating failed;
 #   audited  rated (or without a score: a call without a transcript, no words of the
 #            customer or no criterion that applies);
@@ -110,7 +110,8 @@ class Crm::Ai::AuditConversations
   end
 
   def latest_reviews
-    CrmAiAuditReview.where(account_id: @account.id, subject_type: Conversation.name, report_date: @since..@until_date)
+    CrmAiAuditReview.where(account_id: @account.id, subject_type: Conversation.name, report_date: @since..)
+                    .where('COALESCE(crm_ai_audit_reviews.since, crm_ai_audit_reviews.report_date) <= ?', @until_date)
                     .select('DISTINCT ON (crm_ai_audit_reviews.subject_id) crm_ai_audit_reviews.subject_id, ' \
                             'crm_ai_audit_reviews.id AS review_id, crm_ai_audit_reviews.report_date, ' \
                             'crm_ai_audit_reviews.reaudit_requested_at, crm_ai_audit_reviews.status')

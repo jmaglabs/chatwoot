@@ -10,11 +10,13 @@
 # Off unless the account turned the audit on. Calls go through Crm::Ai::Client
 # (feature 'daily_audit'), so the AI switch, budget and provider checks apply;
 # it rates with the main AI of the account and its reserves (Crm::AiTeam.client).
-# Every conversation and transcript of the day is read ("Todas as conversas do
+# Only conversations in the statuses the administrator chose (resolved and snoozed by
+# default) are rated; one answered today and still open is rated on the day it is resolved
+# (CrmAiAuditWait). Every one of them and every transcript of the day is read ("Todas as conversas do
 # dia"), or up to the one limit of the Curador e Auditor (Crm::Ai::DailyLimit). A call
 # with only a recording is transcribed first (Crm::Ai::DailyAuditCalls); one with nothing
 # to read costs nothing: only its data is saved. A conversation where the
-# customer never wrote has no service to rate: it is saved as 'no_customer', without an
+# customer wrote nothing since its last rating has no service to rate: it is saved as 'no_customer', without an
 # AI call (the Curador may still learn from it, Crm::Ai::DailyRound). A blocked account
 # (or a key its provider refuses, or many in a row without an answer, Crm::Ai::FailureStreak) stops the
 # run; the next run of the same day continues where it stopped, also with the ones that failed.
@@ -60,6 +62,7 @@ class Crm::Ai::DailyAudit
     reason = skip_reason
     return 0.tap { stop!(reason) } if reason
 
+    subjects.wait_for_status! unless @only
     rate_all(subjects.conversations) && rate_all(subjects.calls)
     @run&.assign_attributes(items_processed: @run.items_processed + @saved, items_created: @run.items_created + @suggested)
     stop!(@stop_reason) if @stop_reason

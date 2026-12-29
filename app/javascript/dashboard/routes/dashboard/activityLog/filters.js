@@ -1,7 +1,7 @@
 // The filters of Registro de atividades live in the address (words in
 // Portuguese, as on the other pages), so a link opens the same view.
 
-// value of ?tipo= => type of the API. Avaliações has a list of its own.
+// value of ?tipo= => type of the API. Avaliações has a list and an address of its own.
 export const TYPES = {
   atendimento: 'service',
   ligacoes: 'calls',
@@ -21,7 +21,14 @@ const CUSTOM = 'datas';
 const MAX_DAYS = 366;
 
 const CHANNELS = { conversas: 'conversation', ligacoes: 'call' };
-const SCORES = { com: 'rated', baixa: 'low', sem: 'unrated' };
+// Only what has a score, until another choice.
+const DEFAULT_SCORE = 'com';
+const SCORES = {
+  [DEFAULT_SCORE]: 'rated',
+  baixa: 'low',
+  sem: 'unrated',
+  todas: null,
+};
 export const CHANNEL_CHOICES = Object.keys(CHANNELS);
 export const SCORE_CHOICES = Object.keys(SCORES);
 
@@ -57,6 +64,9 @@ export const periodOf = query => {
   const days = (Date.parse(until) - Date.parse(since)) / 86400000;
   return { key, since, until, invalid: days < 0 || days >= MAX_DAYS };
 };
+
+export const scoreOf = query =>
+  query.nota in SCORES ? query.nota : DEFAULT_SCORE;
 
 export const typeOf = query => (TYPES[query.tipo] ? query.tipo : '');
 
@@ -97,7 +107,8 @@ export const ratingsParams = query => {
   const { since, until } = periodOf(query);
   const params = { since, until, ...handlerParams(query) };
   if (CHANNELS[query.canal]) params.channel = CHANNELS[query.canal];
-  if (SCORES[query.nota]) params.score = SCORES[query.nota];
+  const score = SCORES[scoreOf(query)];
+  if (score) params.score = score;
   params.page = Math.max(1, Number(query.pagina) || 1);
   return params;
 };
@@ -111,6 +122,7 @@ export const changedQuery = (query, changes) => {
   if (!('pagina' in changes)) delete next.pagina;
   // An automation attends nobody, so it has no ratings.
   if (next.tipo === RATINGS && next.quem === 'automacoes') delete next.quem;
+  if (next.nota === DEFAULT_SCORE) delete next.nota;
   if (next.periodo !== CUSTOM) {
     delete next.de;
     delete next.ate;
@@ -123,6 +135,4 @@ export const hasFilters = query =>
 
 // The ratings of one day (YYYY-MM-DD), or of the usual period.
 export const ratingsQuery = day =>
-  day
-    ? { tipo: RATINGS, periodo: CUSTOM, de: day, ate: day }
-    : { tipo: RATINGS };
+  day ? { periodo: CUSTOM, de: day, ate: day } : {};

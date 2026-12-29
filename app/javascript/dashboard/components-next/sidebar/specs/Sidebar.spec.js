@@ -85,6 +85,7 @@ const ROUTES = {
   ai_reports: REPORTS,
   call_reports: REPORTS,
   activity_log: ADMIN,
+  activity_log_ratings: ADMIN,
   conversation_reports: REPORTS,
   agent_reports_index: REPORTS,
   team_reports_index: REPORTS,
@@ -117,6 +118,7 @@ const FLAGS = {
   crm_ai_history: 'ai_agents',
   crm_ai_runs: 'ai_agents',
   crm_ai_usage: 'ai_agents',
+  activity_log_ratings: 'ai_agents',
   crm_chatbots: 'chatbots',
   settings_integrations_webhook: 'api_and_webhooks',
 };
@@ -318,6 +320,7 @@ describe('Sidebar sections', () => {
       'Sales Reports',
       'AI Reports',
       'Call Reports',
+      'Ratings',
       'Activity Log',
       'See all analysis',
     ]);

@@ -50,7 +50,11 @@ class Crm::Ai::DailyReadingEstimate
   end
 
   def replies
-    Crm::Ai::SelfLearning.human_replies(@account, imported: false).where(created_at: DAYS.days.ago..).unscope(:order)
+    rows = Crm::Ai::SelfLearning.human_replies(@account, imported: false).where(created_at: DAYS.days.ago..).unscope(:order)
+    return rows unless Crm::Ai::DailyRound.reads?(@account)
+
+    # The daily audit reads a conversation when it gets to one of the statuses it rates.
+    rows.where(conversation_id: @account.conversations.where(status: CrmAiAuditSetting.for(@account).conversation_statuses).select(:id))
   end
 
   def sample

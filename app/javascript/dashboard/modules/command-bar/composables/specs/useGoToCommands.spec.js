@@ -61,6 +61,7 @@ const ROUTE_META = {
     permissions: ['administrator'],
   },
   activity_log: { permissions: ['administrator'] },
+  activity_log_ratings: { permissions: ['administrator'] },
   general_settings_index: { permissions: ['administrator'] },
   account_overview_reports: {
     featureFlag: MOCK_FEATURE_FLAGS.REPORTS,

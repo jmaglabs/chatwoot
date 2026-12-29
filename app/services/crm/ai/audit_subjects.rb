@@ -1,5 +1,6 @@
 # What the daily audit (Crm::Ai::DailyAudit) rates on one day of an account:
-#   - conversations with a public reply on that day, in the chosen inboxes.
+#   - conversations with a public reply on that day, in the chosen inboxes and
+#     statuses, and the ones that waited for one of them (Crm::Ai::AuditConversationSubjects).
 #     Handled by 'human' when a person replied that day (the last one who did is
 #     the agent), else by 'ai' when one of the account's AI agents replied;
 #     replies only from other bots are not rated;
@@ -12,23 +13,31 @@
 # a call saved without a text that has one, or a recording, now.
 #
 # only: conversation ids an administrator picked (Auditoria da IA > Conversas):
-# just those conversations, whatever the inboxes and the audience chosen for
-# the daily audit, and no calls. With follow_setting (a reading of the Curador
+# just those conversations, whatever the inboxes, the statuses and the audience chosen
+# for the daily audit, and no calls. With follow_setting (a reading of the Curador
 # e Auditor that also rates, see Crm::Ai::AuditPart), only those conversations
-# but still in the chosen inboxes and audience.
+# but still in the chosen inboxes, statuses and audience.
 #
 # after({ 'Conversation' => 120, ... }): the last id of each type a daily run in
 # batches already tried: the next batch goes on from there, so what could not be
 # rated (no key, a failed new rating) is tried once in a run.
 class Crm::Ai::AuditSubjects
+  include Crm::Ai::AuditConversationSubjects
+
   Subject = Struct.new(:record, :channel, :handled_by, :agent_id, :crm_ai_agent, :conversation, :lines, :call_data,
-                       :call_text, keyword_init: true) do
-    # Whether there is a service to rate: a call, or a conversation where the customer ever wrote
+                       :call_text, :since, :customer_during, keyword_init: true) do
+    # first: the day the lines start; customer_during: when a message of the customer counts (nil: any time).
+    def assign_period(first, date, customer_during)
+      self.since = first if first < date
+      self.customer_during = customer_during
+    end
+
+    # Whether there is a service to rate: a call, or a conversation where the customer wrote
     # (a photo or an audio counts), even if not on the day.
     def customer?
       return true unless channel == 'conversation'
 
-      lines.any? { |line| line.start_with?(CUSTOMER_LINE) } || Crm::Ai::CustomerSpeech.in?(conversation)
+      lines.any? { |line| line.start_with?(CUSTOMER_LINE) } || Crm::Ai::CustomerSpeech.in?(conversation, customer_during)
     end
 
     # A call without a text yet, but with a recording to make it from.
@@ -39,7 +48,6 @@ class Crm::Ai::AuditSubjects
   CUSTOMER_LINE = 'Customer: '.freeze
   CALL_MODELS = [WhatsappVoiceCall, TwilioVoiceCall].freeze
   MISSED_STATUSES = %w[missed rejected].freeze
-  HISTORY_LIMIT = 40
   MESSAGE_CHARS = 600
 
   def initialize(account, setting, date, only: nil, follow_setting: false)
@@ -58,17 +66,7 @@ class Crm::Ai::AuditSubjects
   end
 
   def range
-    @range ||= ActiveSupport::TimeZone[Crm::Ai::Budget.timezone_for(@account)].local(@date.year, @date.month, @date.day).all_day
-  end
-
-  # Lazy and without a ceiling: the audit stops at its batch or its daily limit,
-  # and the next batch goes on from the last one tried (after).
-  def conversations
-    scope = @account.conversations.where(id: day_replies.select(:conversation_id))
-                    .where.not(id: reviewed_ids(Conversation.name)).where(id: next_ids(Conversation))
-    scope = scope.where(id: @only) if @only
-    scope = scope.where(inbox_id: @setting.inbox_ids) if !picked? && @setting.inbox_ids.present?
-    scope.find_each.lazy.filter_map { |conversation| conversation_subject(conversation) }
+    @range ||= day_range(@date)
   end
 
   def calls
@@ -79,14 +77,9 @@ class Crm::Ai::AuditSubjects
 
   private
 
-  # Conversations an administrator picked, whatever the inboxes and the audience.
-  def picked?
-    !@only.nil? && !@follow_setting
-  end
-
-  def day_replies
-    Message.where(account_id: @account.id, message_type: :outgoing, private: false, created_at: range,
-                  sender_type: %w[User AgentBot])
+  def day_range(date)
+    @zone ||= ActiveSupport::TimeZone[Crm::Ai::Budget.timezone_for(@account)]
+    @zone.local(date.year, date.month, date.day).all_day
   end
 
   def reviewed_ids(type)
@@ -101,39 +94,6 @@ class Crm::Ai::AuditSubjects
 
   def next_ids(model)
     (@after[model.name].to_i + 1)..
-  end
-
-  def conversation_subject(conversation)
-    messages = day_messages(conversation)
-    replies = messages.select(&:outgoing?).reverse
-    human = replies.find { |message| message.sender_type == 'User' }
-    return human_subject(conversation, messages, human) if human
-
-    ai_subject(conversation, messages, replies)
-  end
-
-  def human_subject(conversation, messages, human)
-    return unless picked? || @setting.rates_humans?
-
-    Subject.new(record: conversation, channel: 'conversation', handled_by: 'human', agent_id: human.sender_id,
-                conversation: conversation, lines: lines(messages))
-  end
-
-  def ai_subject(conversation, messages, replies)
-    return unless picked? || @setting.rates_ai?
-
-    bot = replies.find { |message| message.sender_type == 'AgentBot' }
-    agent = bot && CrmAiAgent.find_by(account_id: @account.id, agent_bot_id: bot.sender_id)
-    return if agent.nil?
-
-    Subject.new(record: conversation, channel: 'conversation', handled_by: 'ai', crm_ai_agent: agent,
-                conversation: conversation, lines: lines(messages))
-  end
-
-  def day_messages(conversation)
-    conversation.messages.where(created_at: range, private: false, message_type: %i[incoming outgoing])
-                .where.not(content: [nil, ''])
-                .reorder(id: :desc).limit(HISTORY_LIMIT).to_a.reverse
   end
 
   def lines(messages)

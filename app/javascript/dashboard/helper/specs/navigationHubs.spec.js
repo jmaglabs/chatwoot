@@ -58,7 +58,7 @@ describe('navigationHubs', () => {
   it('drops cards the user cannot open and the sections left empty', () => {
     const sections = hubSections(
       'analysis',
-      item => item.key !== 'ACTIVITY_LOG'
+      item => !['RATINGS', 'ACTIVITY_LOG'].includes(item.key)
     );
     expect(sections.map(s => s.section)).toEqual(['PERIOD_NUMBERS']);
     expect(sections[0].items.map(i => i.key)).not.toContain('ACTIVITY_LOG');
@@ -269,7 +269,9 @@ describe('navigationHubs', () => {
     expect(hubRouteNames('service')).toContain('labels_list');
     expect(hubRouteNames('crm')).not.toContain('labels_list');
     expect(hubRouteNames('settings')).not.toContain('labels_list');
-    expect(hubRouteNames('analysis')).toContain('activity_log');
+    expect(hubRouteNames('analysis')).toEqual(
+      expect.arrayContaining(['activity_log_ratings', 'activity_log'])
+    );
     expect(hubRouteNames('settings')).not.toContain('activity_log');
     const all = NAV_HUBS.flatMap(hubRouteNames);
     expect(new Set(all).size).toBe(all.length);

@@ -27,13 +27,14 @@ RSpec.describe Crm::Ai::DailyAudit do
                             usage: nil)
   end
 
-  def conversation_with(sender:, at: day)
+  # Resolved, unless told otherwise.
+  def conversation_with(sender:, at: day, status: :resolved)
     conversation = create(:conversation, account: account)
     create(:message, conversation: conversation, account: account, inbox: conversation.inbox, content: 'Meu pedido atrasou',
                      created_at: at)
     create(:message, conversation: conversation, account: account, inbox: conversation.inbox, message_type: :outgoing,
                      sender: sender, content: 'Vou verificar para você.', created_at: at + 1.minute)
-    conversation
+    conversation.tap { |row| row.update_columns(status: status) } # rubocop:disable Rails/SkipsModelValidations
   end
 
   it 'rates the day of each attendant with the weighted criteria and masks personal data' do
@@ -241,6 +242,7 @@ RSpec.describe Crm::Ai::DailyAudit do
     it 'counts a photo or an audio of the customer as theirs' do
       company_only.messages.create!(account: account, inbox: Conversation.last.inbox, message_type: :incoming, content: nil,
                                     content_type: :text, created_at: day, sender: Conversation.last.contact)
+      Conversation.last.update_columns(status: :resolved) # rubocop:disable Rails/SkipsModelValidations
       allow(client).to receive(:chat).and_return(answer)
 
       expect(described_class.new(account, date: date).perform).to eq(1)

@@ -11,10 +11,17 @@ import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { formatUsd } from '../../../settings/crmAi/helpers';
 import { ACTIVITY_TABS, ROUTES, RUN_VIEWS, formatDate } from '../helpers';
 import { errorText, skipText, stopText } from '../backgroundRuns';
-import { AUDIENCES, FIELD_CLASS, settingParams, validRunAt } from '../audit';
+import {
+  AUDIENCES,
+  AUDIT_STATUSES,
+  DEFAULT_AUDIT_STATUSES,
+  FIELD_CLASS,
+  settingParams,
+  validRunAt,
+} from '../audit';
 
 // How the daily audit runs: on or off, at what time, which inboxes, whose
-// service (people, AI or both), calls and whether each attendant sees their
+// service (people, AI or both), conversations in which status, calls and whether each attendant sees their
 // own summary. How many conversations it reads is the one limit of the Curador
 // e Auditor ("Leitura das conversas"), so it is not here. showEstimate: what it
 // may cost, off when the cost of the daily reading is already on the screen.
@@ -42,14 +49,17 @@ const savedForm = data => {
     run_at: setting.run_at || '23:00',
     audience: setting.audience || 'both',
     inbox_ids: [...(setting.inbox_ids || [])].map(Number),
+    conversation_statuses: [
+      ...(setting.conversation_statuses || DEFAULT_AUDIT_STATUSES),
+    ],
     include_calls: setting.include_calls !== false,
     share_with_agents: Boolean(setting.share_with_agents),
   };
 };
 // A saved criterion brings the settings again: what was changed here and is
 // not saved yet stays as it is.
-const same = (field, one, other) =>
-  field === 'inbox_ids'
+const same = (one, other) =>
+  Array.isArray(one)
     ? [...one].sort().join() === [...other].sort().join()
     : one === other;
 watch(
@@ -57,7 +67,7 @@ watch(
   (data, before) => {
     const old = before && savedForm(before);
     Object.entries(savedForm(data)).forEach(([field, value]) => {
-      if (!old || same(field, form[field], old[field])) form[field] = value;
+      if (!old || same(form[field], old[field])) form[field] = value;
     });
   },
   { immediate: true }
@@ -68,8 +78,10 @@ const activeCriteria = computed(
 );
 const runAtValid = computed(() => validRunAt(form.run_at));
 const needsCriteria = computed(() => form.enabled && !activeCriteria.value);
+const statusesValid = computed(() => form.conversation_statuses.length > 0);
+const isValid = computed(() => runAtValid.value && statusesValid.value);
 const canSave = computed(
-  () => runAtValid.value && !needsCriteria.value && !isSaving.value
+  () => isValid.value && !needsCriteria.value && !isSaving.value
 );
 
 // The switch and its own Salvar are not here when embedded.
@@ -81,9 +93,9 @@ const isDirty = computed(() => {
   const saved = savedForm(props.data);
   return Object.keys(saved)
     .filter(field => field !== 'enabled' || !props.embedded)
-    .some(field => !same(field, form[field], saved[field]));
+    .some(field => !same(form[field], saved[field]));
 });
-defineExpose({ isDirty, isValid: runAtValid, params });
+defineExpose({ isDirty, isValid, params });
 
 const audienceLabel = audience =>
   ({
@@ -92,10 +104,18 @@ const audienceLabel = audience =>
     ai: t('CRM_AI_AUDIT.SETTINGS.AUDIENCE_AI'),
   })[audience];
 
-const toggleInbox = (id, checked) => {
-  form.inbox_ids = checked
-    ? [...new Set([...form.inbox_ids, id])]
-    : form.inbox_ids.filter(value => value !== id);
+const statusLabel = status =>
+  ({
+    resolved: t('CRM_AI_AUDIT.SETTINGS.STATUSES.RESOLVED'),
+    snoozed: t('CRM_AI_AUDIT.SETTINGS.STATUSES.SNOOZED'),
+    open: t('CRM_AI_AUDIT.SETTINGS.STATUSES.OPEN'),
+    pending: t('CRM_AI_AUDIT.SETTINGS.STATUSES.PENDING'),
+  })[status];
+
+const toggle = (field, item, checked) => {
+  form[field] = checked
+    ? [...new Set([...form[field], item])]
+    : form[field].filter(value => value !== item);
 };
 
 const estimate = computed(() => props.data.estimate || {});
@@ -250,6 +270,40 @@ const save = async () => {
 
     <fieldset class="flex flex-col min-w-0 gap-2 m-0 p-0 border-0">
       <legend class="mb-1 text-sm text-n-slate-12">
+        {{ t('CRM_AI_AUDIT.SETTINGS.STATUSES.LABEL') }}
+      </legend>
+      <div class="flex flex-wrap gap-x-6 gap-y-2">
+        <label
+          v-for="status in AUDIT_STATUSES"
+          :key="status"
+          class="flex items-center gap-2 text-sm cursor-pointer text-n-slate-12"
+        >
+          <Checkbox
+            class="shrink-0"
+            :data-testid="`audit-status-${status}`"
+            :model-value="form.conversation_statuses.includes(status)"
+            @update:model-value="
+              checked => toggle('conversation_statuses', status, checked)
+            "
+          />
+          <span class="break-words">{{ statusLabel(status) }}</span>
+        </label>
+      </div>
+      <p
+        v-if="!statusesValid"
+        role="alert"
+        class="mb-0 text-xs break-words text-n-ruby-11"
+        data-testid="audit-status-invalid"
+      >
+        {{ t('CRM_AI_AUDIT.SETTINGS.STATUSES.INVALID') }}
+      </p>
+      <p class="mb-0 text-xs break-words text-n-slate-11">
+        {{ t('CRM_AI_AUDIT.SETTINGS.STATUSES.HELP') }}
+      </p>
+    </fieldset>
+
+    <fieldset class="flex flex-col min-w-0 gap-2 m-0 p-0 border-0">
+      <legend class="mb-1 text-sm text-n-slate-12">
         {{ t('CRM_AI_AUDIT.SETTINGS.AUDIENCE') }}
       </legend>
       <div class="flex flex-wrap gap-x-6 gap-y-2">
@@ -289,7 +343,9 @@ const save = async () => {
               class="shrink-0"
               data-testid="audit-inbox"
               :model-value="form.inbox_ids.includes(inbox.id)"
-              @update:model-value="checked => toggleInbox(inbox.id, checked)"
+              @update:model-value="
+                checked => toggle('inbox_ids', inbox.id, checked)
+              "
             />
             <span class="min-w-0 break-words">{{ inbox.name }}</span>
           </label>

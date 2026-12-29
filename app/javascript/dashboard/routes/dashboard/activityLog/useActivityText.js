@@ -366,7 +366,7 @@ export const useActivityText = () => {
 
   const ratingsLink = ({ work, date }) =>
     accountScopedRoute(
-      ACTIVITY_LOG_ROUTES.LOG,
+      ACTIVITY_LOG_ROUTES.RATINGS,
       {},
       ratingsQuery(work === 'daily_audit' && date)
     );

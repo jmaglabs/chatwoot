@@ -15,7 +15,7 @@ import { dayText } from '../crm/aiAgents/audit';
 import { durationText } from '../crm/aiAgents/backgroundRuns';
 import { ROUTES, formatDate } from '../crm/aiAgents/helpers';
 import { ACTIVITY_LOG_ROUTES } from './activityLog.routes';
-import { ratingsQuery } from './filters';
+import { useRatingWhy } from './useRatingWhy';
 
 // One rating of the AI (a conversation or a call), at an address of its own:
 // the score and why, what to improve and the way to what was rated.
@@ -23,6 +23,7 @@ const NOT_VISIBLE = [401, 403, 404];
 const YES = 5; // a yes/no criterion is kept as 10 or 0
 
 const { t, locale } = useI18n();
+const whyUnrated = useRatingWhy();
 const route = useRoute();
 const { accountScopedRoute } = useAccount();
 const currentRole = useMapGetter('getCurrentRole');
@@ -62,7 +63,7 @@ const back = computed(() =>
   currentRole.value === 'administrator'
     ? {
         label: t('ACTIVITY_LOG.RATING.BACK'),
-        to: accountScopedRoute(ACTIVITY_LOG_ROUTES.LOG, {}, ratingsQuery()),
+        to: accountScopedRoute(ACTIVITY_LOG_ROUTES.RATINGS),
       }
     : {
         label: t('ACTIVITY_LOG.RATING.BACK_MINE'),
@@ -84,25 +85,7 @@ const title = computed(() => {
     : t('ACTIVITY_LOG.RATING.TITLE_CONVERSATION_DELETED');
 });
 
-// Why there is no score. Literal keys, so the i18n checks see every text.
-const WHY_STATUS = {
-  no_transcript: () => t('ACTIVITY_LOG.RATING.WHY.NO_TRANSCRIPT'),
-  error: () => t('ACTIVITY_LOG.RATING.WHY.ERROR'),
-  no_customer: () => t('ACTIVITY_LOG.RATING.WHY.NO_CUSTOMER'),
-  not_applicable: () => t('ACTIVITY_LOG.RATING.WHY.NOT_APPLICABLE'),
-};
-const WHY_AUDIO = {
-  no_speech: () => t('ACTIVITY_LOG.RATING.WHY.NO_SPEECH'),
-  audio_too_long: () => t('ACTIVITY_LOG.RATING.WHY.AUDIO_TOO_LONG'),
-  audio_too_big: () => t('ACTIVITY_LOG.RATING.WHY.AUDIO_TOO_BIG'),
-  audio_format: () => t('ACTIVITY_LOG.RATING.WHY.AUDIO_FORMAT'),
-  audio_unreadable: () => t('ACTIVITY_LOG.RATING.WHY.AUDIO_UNREADABLE'),
-  audio_unsupported: () => t('ACTIVITY_LOG.RATING.WHY.AUDIO_UNSUPPORTED'),
-};
-const why = computed(() => {
-  const { status, call_data: call } = rating.value;
-  return (WHY_AUDIO[call?.reason] || WHY_STATUS[status])?.() || '';
-});
+const why = computed(() => whyUnrated(rating.value));
 
 const texts = computed(() =>
   [

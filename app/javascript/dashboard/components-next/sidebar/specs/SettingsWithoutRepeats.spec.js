@@ -39,7 +39,7 @@ const REMOVED = {
     'google_ads_settings',
   ],
   ai: ['settings_ai', 'agent_bots'],
-  analysis: ['activity_log'],
+  analysis: ['activity_log', 'activity_log_ratings'],
   channels: ['settings_inbox_list', 'settings_whatsapp_flows'],
 };
 const REMOVED_ROUTES = Object.values(REMOVED).flat();

@@ -129,8 +129,7 @@ describe('page of one rating', () => {
     const back = wrapper =>
       wrapper.getComponent({ name: 'CrmPageLayout' }).props('backUrl');
     expect(back(await mountPage())).toMatchObject({
-      name: 'activity_log',
-      query: { tipo: 'avaliacoes' },
+      name: 'activity_log_ratings',
     });
     expect(back(await mountPage('agent')).name).toBe('crm_ai_activity');
   });

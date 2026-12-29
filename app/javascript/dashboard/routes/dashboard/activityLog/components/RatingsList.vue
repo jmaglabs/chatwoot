@@ -9,6 +9,7 @@ import CrmEmptyState from '../../crm/components/CrmEmptyState.vue';
 import AiAuditScore from '../../crm/aiAgents/components/AiAuditScore.vue';
 import { dayText, scoreText } from '../../crm/aiAgents/audit';
 import { ACTIVITY_LOG_ROUTES } from '../activityLog.routes';
+import { useRatingWhy } from '../useRatingWhy';
 
 // The ratings of conversations and calls, newest day first. Each one opens a
 // page of its own.
@@ -21,6 +22,7 @@ const emit = defineEmits(['page', 'authors']);
 
 const { t, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
+const whyUnrated = useRatingWhy();
 
 const rows = ref([]);
 const meta = ref({ count: 0, average: null, page: 1, pages: 0 });
@@ -75,7 +77,8 @@ const items = computed(() =>
     ]
       .filter(Boolean)
       .join(' · '),
-    summary: row.summary,
+    // Without a score, why.
+    summary: row.summary || whyUnrated(row),
     to: accountScopedRoute(ACTIVITY_LOG_ROUTES.RATING, { reviewId: row.id }),
   }))
 );
