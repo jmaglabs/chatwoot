@@ -83,6 +83,35 @@ describe('useContactConversationNavigation', () => {
     expect(newerConversation.value.id).toBe(14);
   });
 
+  it('goes by number even when an imported conversation has an older date', () => {
+    setNeighbours(13, [
+      { id: 14, created_at: 100 },
+      { id: 13, created_at: 200 },
+      { id: 11, created_at: 300 },
+    ]);
+    openConversation(7, 13);
+
+    const { olderConversation, newerConversation } =
+      useContactConversationNavigation();
+
+    expect(olderConversation.value.id).toBe(11);
+    expect(newerConversation.value.id).toBe(14);
+  });
+
+  it('returns no newer conversation when the later ones have a lower number', () => {
+    setNeighbours(13, [
+      { id: 11, created_at: 300 },
+      { id: 13, created_at: 200 },
+    ]);
+    openConversation(7, 13);
+
+    const { olderConversation, newerConversation } =
+      useContactConversationNavigation();
+
+    expect(olderConversation.value.id).toBe(11);
+    expect(newerConversation.value).toBeNull();
+  });
+
   it('returns no older conversation for the oldest one', () => {
     setNeighbours(11, [
       { id: 11, created_at: 100 },
@@ -203,6 +232,8 @@ describe('useContactConversationNavigation', () => {
 
     const { viewContactHistory } = useContactConversationNavigation();
     await viewContactHistory({ conversationId: 13 });
+
+    expect(contactFilterCall()[1].sortBy).toBe('display_id_desc');
 
     expect(mockPush).not.toHaveBeenCalled();
     expect(contactFilterCall()[1].filters[0].values).toEqual([

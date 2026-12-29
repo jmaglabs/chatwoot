@@ -92,6 +92,9 @@ const lastMessage = computed(() => {
         <span class="min-w-0 text-sm font-medium truncate text-n-slate-12">
           {{ label }}
         </span>
+        <span class="flex-shrink-0 text-xs whitespace-nowrap text-n-slate-11">
+          {{ `#${conversation.id}` }}
+        </span>
         <div
           v-if="lastMessage"
           class="flex items-center gap-2 min-w-0 max-w-[9rem] shrink-[999] overflow-hidden"
@@ -103,7 +106,9 @@ const lastMessage = computed(() => {
             class="min-w-0 text-xs text-n-slate-11"
           />
         </div>
-        <span class="flex-shrink-0 text-xs whitespace-nowrap text-n-slate-10">
+        <span
+          class="hidden flex-shrink-0 text-xs whitespace-nowrap text-n-slate-10 sm:inline"
+        >
           {{ startedAt }}
         </span>
       </a>

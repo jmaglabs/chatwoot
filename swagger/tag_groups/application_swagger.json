@@ -59827,6 +59827,7 @@
             "last_message_at_asc",
             "created_at_asc",
             "created_at_desc",
+            "display_id_desc",
             "priority_asc",
             "priority_desc",
             "waiting_since_asc",
