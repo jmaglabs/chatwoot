@@ -1,5 +1,7 @@
 # A photo or a video of the "Biblioteca", to post on Instagram and on Facebook (Social::Upload checks what comes in).
 class SocialMediaFile < ApplicationRecord
+  logs_activity name: :name, on: %i[create destroy]
+
   IMAGE = 'image'.freeze
   VIDEO = 'video'.freeze
   KINDS = [IMAGE, VIDEO].freeze

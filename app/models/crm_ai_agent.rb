@@ -21,6 +21,9 @@
 # It has no limit of answers in a conversation. The columns max_replies_per_conversation,
 # inboxes.ai_reply_limit and role (the triage agent, now a router) are not used.
 class CrmAiAgent < ApplicationRecord
+  logs_activity name: :name, pause: 1.hour,
+                ignore: %i[draft draft_saved_at draft_base_version draft_saved_by_id published_version draft_mcp_access_id agent_bot_id]
+
   MAX_ROUTING_DESCRIPTION = 500
   # handoff is always on; the others are chosen per agent and start off
   # (see Crm::AiAgents::Actions).
@@ -70,9 +73,7 @@ class CrmAiAgent < ApplicationRecord
   before_validation :normalize_capabilities
   before_validation :normalize_provider_choice
   before_validation :normalize_knowledge_choice
-  before_validation { self.hear_audio = hear_audio.present? }
-  before_validation { self.see_images = see_images.present? }
-  before_validation { self.read_pdfs = read_pdfs.present? }
+  before_validation { %i[hear_audio see_images read_pdfs].each { |option| self[option] = self[option].present? } }
   # After the checks above, so they keep their order.
   include CrmAiAgentHours
   include CrmAiAgentTools

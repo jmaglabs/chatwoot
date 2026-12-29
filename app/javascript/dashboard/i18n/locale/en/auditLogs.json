@@ -7,6 +7,8 @@
         "AGENTS_TEAMS": "Agents & teams",
         "CONFIGURATION": "Configuration",
         "CONVERSATIONS": "Conversations",
+        "AI": "AI and chatbots",
+        "SALES": "Sales",
         "OTHER": "Other"
       },
       "EVENT_TYPES": {
@@ -15,34 +17,38 @@
         "CUSTOM_ROLES": "Roles",
         "TEAMS": "Teams",
         "TEAM_MEMBERS": "Team members",
-        "INBOX_MEMBERS": "Inbox collaborators",
+        "INBOX_MEMBERS": "People of the connections",
         "ACCOUNT": "Account settings",
-        "INBOXES": "Inboxes",
+        "INBOXES": "Connections",
         "WEBHOOKS": "Webhooks",
         "AUTOMATION_RULES": "Automation rules",
         "MACROS": "Macros",
         "CONVERSATION_DELETIONS": "Conversations (deletions and exports)",
         "MESSAGE_DELETIONS": "Message deletions",
-        "MCP_CALLS": "Bot MCP calls",
+        "MCP_CALLS": "Bots",
         "AI_BUDGET": "AI settings",
         "AI_KEYS": "AI keys",
         "CRM_GOALS": "Sales goals",
-        "PERSON_EXPORTS": "Personal data (LGPD)",
         "EXTERNAL_AI": "External AI (AI agents)",
-        "AI_AGENT_INBOXES": "AI agents of the inboxes",
-        "AI_ROUTER_INBOXES": "AI routers of the inboxes",
+        "AI_AGENT_INBOXES": "AI agents of the connections",
+        "AI_ROUTER_INBOXES": "AI routers of the connections",
         "CHATBOTS": "Chatbots",
-        "CHATBOT_INBOXES": "Chatbots of the inboxes",
+        "CHATBOT_INBOXES": "Chatbots of the connections",
         "AI_TOOLS": "AI tools",
+        "LABELS": "Labels",
+        "CANNED_RESPONSES": "Canned responses",
+        "HELP_CENTER": "Help center",
+        "INTEGRATIONS": "Integrations",
+        "FUNNELS": "Funnels and cards",
+        "CAMPAIGNS": "Campaigns and follow-ups",
+        "AI_AGENTS": "AI agents",
+        "KNOWLEDGE": "AI knowledge",
+        "SOCIAL": "Social media",
+        "CONTACTS": "Contacts",
         "OTHER": "Other events"
       }
     },
     "DEFAULT_USER": "System",
-    "AUTOMATION_RULE": {
-      "ADD": "{agentName} created a new automation rule (#{id})",
-      "EDIT": "{agentName} updated an automation rule (#{id})",
-      "DELETE": "{agentName} deleted an automation rule (#{id})"
-    },
     "ACCOUNT_USER": {
       "ADD": "{agentName} invited {invitee} to the account as an {role}",
       "EDIT": {
@@ -53,65 +59,39 @@
       "REMOVE": "{agentName} removed {user} from the account"
     },
     "CUSTOM_ROLE": {
-      "ADD": "{agentName} created the role {name}",
-      "EDIT": "{agentName} changed the role {name}",
-      "DELETE": "{agentName} deleted the role {name}",
       "DELETED_ROLE": "deleted role (#{id})"
     },
     "INBOX": {
-      "ADD": "{agentName} created a new inbox (#{id})",
-      "EDIT": "{agentName} updated an inbox (#{id})",
-      "DELETE": "{agentName} deleted an inbox (#{id})",
-      "SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN": "{agentName} revealed the webhook verify token in an inbox (#{id})",
-      "SECRET_REVEALED_API_KEY": "{agentName} revealed the API key of an inbox (#{id})",
-      "SECRET_REVEALED_APP_SECRET": "{agentName} revealed the app secret of an inbox (#{id})",
-      "AI_REPLY_LIMIT": "{agentName} changed the AI reply limit of an inbox (#{id}) from {from} to {to}",
-      "AI_TYPING_INDICATOR_ON": "{agentName} turned on \"typing…\" for the customer in an inbox (#{id})",
-      "AI_TYPING_INDICATOR_OFF": "{agentName} turned off \"typing…\" for the customer in an inbox (#{id})"
-    },
-    "WEBHOOK": {
-      "ADD": "{agentName} created a new webhook (#{id})",
-      "EDIT": "{agentName} updated a webhook (#{id})",
-      "DELETE": "{agentName} deleted a webhook (#{id})"
+      "SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN": "{agentName} revealed the webhook verify token of the connection {name}",
+      "SECRET_REVEALED_API_KEY": "{agentName} revealed the API key of the connection {name}",
+      "SECRET_REVEALED_APP_SECRET": "{agentName} revealed the app secret of the connection {name}",
+      "AI_REPLY_LIMIT": "{agentName} changed the AI reply limit of the connection {name} from {from} to {to}",
+      "AI_TYPING_INDICATOR_ON": "{agentName} turned on \"typing…\" for the customer in the connection {name}",
+      "AI_TYPING_INDICATOR_OFF": "{agentName} turned off \"typing…\" for the customer in the connection {name}"
     },
     "USER_ACTION": {
       "SIGN_IN": "{agentName} signed in",
       "SIGN_OUT": "{agentName} signed out"
     },
-    "TEAM": {
-      "ADD": "{agentName} created a new team (#{id})",
-      "EDIT": "{agentName} updated a team (#{id})",
-      "DELETE": "{agentName} deleted a team (#{id})"
-    },
-    "MACRO": {
-      "ADD": "{agentName} created a new macro (#{id})",
-      "EDIT": "{agentName} updated a macro (#{id})",
-      "DELETE": "{agentName} deleted a macro (#{id})"
-    },
     "INBOX_MEMBER": {
-      "ADD": "{agentName} added {user} to the inbox(#{inbox_id})",
-      "REMOVE": "{agentName} removed {user} from the inbox(#{inbox_id})"
+      "ADD": "{agentName} added {user} to the connection {inboxName}",
+      "REMOVE": "{agentName} removed {user} from the connection {inboxName}"
     },
     "CRM_AI_AGENT_INBOX": {
-      "ADD": "{agentName} added the AI agent (#{aiAgentId}) to an inbox (#{inboxId})",
-      "REMOVE": "{agentName} removed the AI agent (#{aiAgentId}) from an inbox (#{inboxId})"
+      "ADD": "{agentName} put the AI agent {aiAgentName} in the connection {inboxName}",
+      "REMOVE": "{agentName} took the AI agent {aiAgentName} out of the connection {inboxName}"
     },
     "CRM_AI_ROUTER_INBOX": {
-      "ADD": "{agentName} added the AI router (#{aiRouterId}) to an inbox (#{inboxId})",
-      "REMOVE": "{agentName} removed the AI router (#{aiRouterId}) from an inbox (#{inboxId})"
+      "ADD": "{agentName} put the AI router {aiRouterName} in the connection {inboxName}",
+      "REMOVE": "{agentName} took the AI router {aiRouterName} out of the connection {inboxName}"
     },
     "TEAM_MEMBER": {
-      "ADD": "{agentName} added {user} to the team(#{team_id})",
-      "REMOVE": "{agentName} removed {user} from the team(#{team_id})"
+      "ADD": "{agentName} added {user} to the team {teamName}",
+      "REMOVE": "{agentName} removed {user} from the team {teamName}"
     },
     "ACCOUNT": {
-      "ADD": "{agentName} created the account (#{id})",
-      "EDIT": "{agentName} updated the account configuration (#{id})",
       "BOTS_PRIVATE_NOTES_ON": "{agentName} let external bots read private notes",
       "BOTS_PRIVATE_NOTES_OFF": "{agentName} stopped external bots from reading private notes",
-      "MODULES_ON": "{agentName} (super admin) turned on account modules: {enabled}",
-      "MODULES_OFF": "{agentName} (super admin) turned off account modules: {disabled}",
-      "MODULES_BOTH": "{agentName} (super admin) changed account modules. On: {enabled}. Off: {disabled}",
       "LGPD_RETENTION_ON": "{agentName} turned on automatic retention (LGPD), with a period of {months} months",
       "LGPD_RETENTION_OFF": "{agentName} turned off automatic retention (LGPD)",
       "LGPD_RETENTION_MONTHS": "{agentName} changed the automatic retention period (LGPD) to {months} months"
@@ -122,7 +102,8 @@
       "EXPORT_DOWNLOAD": "{agentName} downloaded the PDF of conversation #{id} (export #{exportId})"
     },
     "MESSAGE": {
-      "DELETE": "{agentName} deleted a message in conversation #{conversationId}"
+      "DELETE": "{agentName} deleted a message in conversation #{conversationId}",
+      "DELETE_PRIVATE": "{agentName} deleted a private note in conversation #{conversationId}"
     },
     "AGENT_BOT": {
       "MCP_CALL": "Bot {botName} used {tool} through MCP",
@@ -131,18 +112,7 @@
       "MCP_CALL_CONVERSATION_FAILED": "Bot {botName} tried {tool} through MCP in conversation #{conversationId} (refused)"
     },
     "CRM_AI_SETTING": {
-      "EDIT": "{agentName} changed the AI settings (provider, API key, model, monthly limit or alert)",
-      "EDIT_BY_PLATFORM": "The platform administrator changed the monthly AI budget or its spending alert"
-    },
-    "CRM_AI_PROVIDER_KEY": {
-      "ADD": "{agentName} added the key of an AI provider",
-      "EDIT": "{agentName} changed the key or the address of an AI provider",
-      "DELETE": "{agentName} removed the key of an AI provider"
-    },
-    "CRM_GOAL": {
-      "ADD": "{agentName} created a sales goal (#{id})",
-      "EDIT": "{agentName} changed a sales goal (#{id})",
-      "DELETE": "{agentName} deleted a sales goal (#{id})"
+      "EDIT": "{agentName} changed the AI settings (provider, API key, model, monthly limit or alert)"
     },
     "CONTACT": {
       "PERSON_EXPORT": "{agentName} requested the personal data of contact #{id} (export #{exportId})",
@@ -155,7 +125,8 @@
       "AI_BLOCK": "{agentName} blocked the AI for contact #{id}",
       "AI_BLOCK_BULK": "{agentName} blocked the AI for contact #{id} (bulk action)",
       "AI_UNBLOCK": "{agentName} allowed the AI again for contact #{id}",
-      "AI_UNBLOCK_BULK": "{agentName} allowed the AI again for contact #{id} (bulk action)"
+      "AI_UNBLOCK_BULK": "{agentName} allowed the AI again for contact #{id} (bulk action)",
+      "MERGE": "{agentName} merged the contact #{id} into another one"
     },
     "CRM_AI_MCP_ACCESS": {
       "ADD": "{agentName} created an access for an external AI to configure the agents: {accessName}",
@@ -167,34 +138,17 @@
       "CALL_AGENT_FAILED": "The external AI {accessName} tried {tool} by MCP on the agent {aiAgentName} (refused)",
       "CALL_ARTICLE": "The external AI {accessName} used {tool} by MCP on the article #{articleId}",
       "CALL_ARTICLE_FAILED": "The external AI {accessName} tried {tool} by MCP on the article #{articleId} (refused)",
-      "CALL_INBOX": "The external AI {accessName} changed by MCP the AI reply limit of the inbox {inboxName} from {from} to {to}",
-      "CALL_INBOX_FAILED": "The external AI {accessName} tried to change by MCP the AI reply limit of the inbox {inboxName} (refused)"
+      "CALL_INBOX": "The external AI {accessName} changed by MCP the AI reply limit of the connection {inboxName} from {from} to {to}",
+      "CALL_INBOX_FAILED": "The external AI {accessName} tried to change by MCP the AI reply limit of the connection {inboxName} (refused)"
     },
     "ACTOR": {
       "SYSTEM": "System",
-      "SUPER_ADMIN": "Super Admin",
       "REMOVED": "User #{id} (removed)"
     },
-    "CRM_CHATBOT": {
-      "ADD": "{agentName} created the chatbot {name}",
-      "EDIT": "{agentName} changed the chatbot {name}",
-      "DELETE": "{agentName} deleted the chatbot {name}"
-    },
     "CRM_CHATBOT_INBOX": {
-      "ADD": "{agentName} linked the chatbot (#{chatbotId}) to the inbox (#{inboxId})",
-      "EDIT": "{agentName} changed the chatbot link of an inbox (#{id})",
-      "REMOVE": "{agentName} unlinked the chatbot (#{chatbotId}) from the inbox (#{inboxId})"
-    },
-    "CRM_AI_TOOL": {
-      "ADD": "{agentName} created the AI tool {name}",
-      "EDIT": "{agentName} changed the AI tool {name}",
-      "DELETE": "{agentName} deleted the AI tool {name}"
-    },
-    "GENERIC": {
-      "ADD": "{agentName} created a {type} record (#{id})",
-      "EDIT": "{agentName} changed a {type} record (#{id})",
-      "DELETE": "{agentName} deleted a {type} record (#{id})",
-      "OTHER": "{agentName} did \"{action}\" on a {type} record (#{id})"
+      "ADD": "{agentName} turned on the chatbot {chatbotName} in the connection {inboxName}",
+      "EDIT": "{agentName} changed the chatbot of a connection",
+      "REMOVE": "{agentName} turned off the chatbot {chatbotName} in the connection {inboxName}"
     },
     "ACCOUNT_USER_VALUES": {
       "agent": "agent",
@@ -205,6 +159,129 @@
       "role": "role",
       "availability": "availability",
       "unknown": "unknown role"
+    },
+    "ITEM": {
+      "ADD": "{agentName} created {item} {name}",
+      "EDIT": "{agentName} changed {item} {name}",
+      "DELETE": "{agentName} deleted {item} {name}",
+      "OTHER": "{agentName} did \"{action}\" on {item} {name}",
+      "UNKNOWN": "a record",
+      "CHANGED": "Changed: {fields}"
+    },
+    "ITEMS": {
+      "ACCOUNT": "the account settings",
+      "AGENT_BOT": "the bot",
+      "AGENT_CAPACITY_POLICY": "the capacity policy",
+      "ARTICLE": "the help center article",
+      "ASSIGNMENT_POLICY": "the assignment policy",
+      "AUTOMATION_RULE": "the automation",
+      "CAMPAIGN": "the campaign",
+      "CANNED_RESPONSE": "the canned response",
+      "CATEGORY": "the help center category",
+      "COMPANY": "the company",
+      "CONTACT": "the contact",
+      "CONVERSATION_REMINDER": "the reminder of conversation",
+      "CRM_AD_LINK": "the ad link",
+      "CRM_AI_AGENT": "the AI agent",
+      "CRM_AI_AUDIT_CRITERION": "the rating criterion",
+      "CRM_AI_AUDIT_SETTING": "the rating settings of the Auditor",
+      "CRM_AI_PROVIDER_KEY": "the key of an AI provider",
+      "CRM_AI_ROUTER": "the AI router",
+      "CRM_AI_TEAM_AGENT": "the settings of an AI team agent",
+      "CRM_AI_TEAM_SCHEDULE": "a schedule of the AI team",
+      "CRM_AI_TOOL": "the AI tool",
+      "CRM_AI_VOICE_KEY": "the key of a voice provider",
+      "CRM_AI_WEB_SEARCH_KEY": "the key of a web search provider",
+      "CRM_CAMPAIGN": "the campaign",
+      "CRM_CHATBOT": "the chatbot",
+      "CRM_COMPANY_MEMORY": "a memory of the company",
+      "CRM_CONTACT_MEMORY": "an AI memory of the contact",
+      "CRM_CONTACT_OWNER": "the owner of the contact",
+      "CRM_FOLLOWUP_FLOW": "the follow-up",
+      "CRM_FUNNEL": "the funnel",
+      "CRM_FUNNEL_STAGE": "the funnel stage",
+      "CRM_GOAL": "the sales goal",
+      "CRM_GOOGLE_CONNECTION": "the Google Ads connection",
+      "CRM_KNOWLEDGE_FILE": "the knowledge file",
+      "CRM_KNOWLEDGE_ITEM": "the knowledge item",
+      "CRM_LEAD_RULE": "the lead rule",
+      "CRM_LEAD_SOURCE": "the lead source",
+      "CRM_LEAD_VIEW": "the lead view",
+      "CRM_META_CONNECTION": "the Meta Ads connection",
+      "CRM_SEND_SETTING": "the sending settings",
+      "CRM_TASK": "the card",
+      "CUSTOM_ATTRIBUTE_DEFINITION": "the custom attribute",
+      "CUSTOM_FILTER": "the saved filter",
+      "CUSTOM_ROLE": "the role",
+      "DASHBOARD_APP": "the dashboard app",
+      "FOLDER": "the help center folder",
+      "GOOGLE_BUSINESS_CONNECTION": "the Google Business connection",
+      "INBOX": "the connection",
+      "INSTAGRAM_COMMENT_AUTOMATION": "the comment automation",
+      "INTEGRATIONS_HOOK": "the integration",
+      "LABEL": "the label",
+      "MACRO": "the macro",
+      "NOTE": "a note of the contact",
+      "PORTAL": "the help center",
+      "SOCIAL_MEDIA_COLLECTION": "the media folder",
+      "SOCIAL_MEDIA_FILE": "the media file",
+      "SOCIAL_PUBLICATION": "the post",
+      "SOCIAL_STORY_RULE": "the automatic story",
+      "TEAM": "the team",
+      "TWILIO_VOICE_MENU": "the call menu",
+      "WEBHOOK": "the webhook",
+      "WHATSAPP_FLOW": "the WhatsApp form"
+    },
+    "FIELDS": {
+      "ACTIVE": "on or off",
+      "ENABLED": "on or off",
+      "NAME": "name",
+      "TITLE": "title",
+      "DESCRIPTION": "description",
+      "CONTENT": "text",
+      "EMAIL": "email",
+      "PHONE_NUMBER": "phone",
+      "LAST_NAME": "last name",
+      "INTERNAL_NAME": "internal name",
+      "IDENTIFIER": "identifier",
+      "CUSTOM_ATTRIBUTES": "custom fields",
+      "BLOCKED": "blocking",
+      "COMPANY_ID": "company",
+      "COLOR": "color",
+      "SHORT_CODE": "shortcut",
+      "INSTRUCTIONS": "instructions",
+      "KNOWLEDGE": "knowledge",
+      "CAPABILITIES": "actions",
+      "MODEL": "AI model",
+      "PROVIDER": "AI provider",
+      "SCHEDULE": "schedule",
+      "WEIGHT": "weight",
+      "STEPS": "steps",
+      "FILTERS": "filters",
+      "ACTIONS": "actions",
+      "CONDITIONS": "conditions",
+      "GREETING_MESSAGE": "greeting message",
+      "GREETING_ENABLED": "greeting",
+      "OUT_OF_OFFICE_MESSAGE": "out of hours message",
+      "WORKING_HOURS_ENABLED": "business hours",
+      "ENABLE_AUTO_ASSIGNMENT": "automatic assignment",
+      "VALUE_CENTS": "value",
+      "DUE_AT": "due date",
+      "PRIORITY": "priority",
+      "CONTACT_ID": "contact",
+      "USER_ID": "person",
+      "TARGET": "target",
+      "REMIND_AT": "date",
+      "NOTE": "text",
+      "CAPTION": "caption",
+      "SCHEDULED_AT": "date",
+      "PERMISSIONS": "permissions",
+      "URL": "address",
+      "AUTO_RESOLVE_AFTER": "automatic resolution",
+      "AUTO_RESOLVE_MESSAGE": "message of the automatic resolution",
+      "LOCALE": "language",
+      "DOMAIN": "domain",
+      "SUPPORT_EMAIL": "support email"
     }
   }
 }

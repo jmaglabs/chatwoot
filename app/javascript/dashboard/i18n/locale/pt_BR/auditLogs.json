@@ -7,6 +7,8 @@
         "AGENTS_TEAMS": "Agentes e times",
         "CONFIGURATION": "Configuração",
         "CONVERSATIONS": "Conversas",
+        "AI": "IA e chatbots",
+        "SALES": "Vendas",
         "OTHER": "Outros"
       },
       "EVENT_TYPES": {
@@ -15,34 +17,38 @@
         "CUSTOM_ROLES": "Funções",
         "TEAMS": "Times",
         "TEAM_MEMBERS": "Membros do time",
-        "INBOX_MEMBERS": "Colaboradores da caixa de entrada",
+        "INBOX_MEMBERS": "Pessoas das conexões",
         "ACCOUNT": "Conta",
-        "INBOXES": "Caixas de Entrada",
+        "INBOXES": "Conexões",
         "WEBHOOKS": "Webhooks",
         "AUTOMATION_RULES": "Regras de automação",
         "MACROS": "Macros",
         "CONVERSATION_DELETIONS": "Conversas (exclusões e exportações)",
         "MESSAGE_DELETIONS": "Exclusões de mensagens",
-        "MCP_CALLS": "Chamadas MCP de robôs",
+        "MCP_CALLS": "Robôs",
         "AI_BUDGET": "Configurações da IA",
-        "AI_KEYS": "Keys de IA",
+        "AI_KEYS": "Chaves de IA",
         "CRM_GOALS": "Metas de vendas",
-        "PERSON_EXPORTS": "Dados da pessoa (LGPD)",
         "EXTERNAL_AI": "IA externa (agentes de IA)",
-        "AI_AGENT_INBOXES": "Agentes de IA das caixas",
-        "AI_ROUTER_INBOXES": "Roteadores de IA das caixas",
+        "AI_AGENT_INBOXES": "Agentes de IA das conexões",
+        "AI_ROUTER_INBOXES": "Roteadores de IA das conexões",
         "CHATBOTS": "Chatbots",
-        "CHATBOT_INBOXES": "Chatbots das caixas",
+        "CHATBOT_INBOXES": "Chatbots das conexões",
         "AI_TOOLS": "Ferramentas de IA",
+        "LABELS": "Etiquetas",
+        "CANNED_RESPONSES": "Respostas rápidas",
+        "HELP_CENTER": "Central de ajuda",
+        "INTEGRATIONS": "Integrações",
+        "FUNNELS": "Funis e cards",
+        "CAMPAIGNS": "Campanhas e follow-ups",
+        "AI_AGENTS": "Agentes de IA",
+        "KNOWLEDGE": "Conhecimento da IA",
+        "SOCIAL": "Redes sociais",
+        "CONTACTS": "Contatos",
         "OTHER": "Outros eventos"
       }
     },
     "DEFAULT_USER": "Sistema",
-    "AUTOMATION_RULE": {
-      "ADD": "{agentName} nova regra de automação criada (#{id})",
-      "EDIT": "{agentName} atualizou regra de automação (#{id})",
-      "DELETE": "{agentName} excluiu uma regra de automação (#{id})"
-    },
     "ACCOUNT_USER": {
       "ADD": "{agentName} convidou {invitee} para a conta como {role}",
       "EDIT": {
@@ -53,65 +59,39 @@
       "REMOVE": "{agentName} removeu {user} da conta"
     },
     "CUSTOM_ROLE": {
-      "ADD": "{agentName} criou a função {name}",
-      "EDIT": "{agentName} alterou a função {name}",
-      "DELETE": "{agentName} excluiu a função {name}",
       "DELETED_ROLE": "função excluída (#{id})"
     },
     "INBOX": {
-      "ADD": "{agentName} criou uma caixa de entrada (#{id})",
-      "EDIT": "{agentName} atualizou uma caixa de entrada (#{id})",
-      "DELETE": "{agentName} excluiu uma caixa de entrada (#{id})",
-      "SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN": "{agentName} revelou o token de verificação do webhook numa caixa de entrada (#{id})",
-      "SECRET_REVEALED_API_KEY": "{agentName} revelou a chave API de uma caixa de entrada (#{id})",
-      "SECRET_REVEALED_APP_SECRET": "{agentName} revelou o segredo do aplicativo de uma caixa de entrada (#{id})",
-      "AI_REPLY_LIMIT": "{agentName} mudou o limite de respostas da IA na caixa de entrada (#{id}) de {from} para {to}",
-      "AI_TYPING_INDICATOR_ON": "{agentName} ligou o \"digitando…\" para o cliente numa caixa de entrada (#{id})",
-      "AI_TYPING_INDICATOR_OFF": "{agentName} desligou o \"digitando…\" para o cliente numa caixa de entrada (#{id})"
-    },
-    "WEBHOOK": {
-      "ADD": "{agentName} criou um webhook (#{id})",
-      "EDIT": "{agentName} atualizou um webhook (#{id})",
-      "DELETE": "{agentName} excluiu um webhook (#{id})"
+      "SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN": "{agentName} revelou o token de verificação do webhook da conexão {name}",
+      "SECRET_REVEALED_API_KEY": "{agentName} revelou a chave API da conexão {name}",
+      "SECRET_REVEALED_APP_SECRET": "{agentName} revelou o segredo do aplicativo da conexão {name}",
+      "AI_REPLY_LIMIT": "{agentName} mudou o limite de respostas da IA na conexão {name} de {from} para {to}",
+      "AI_TYPING_INDICATOR_ON": "{agentName} ligou o \"digitando…\" para o cliente na conexão {name}",
+      "AI_TYPING_INDICATOR_OFF": "{agentName} desligou o \"digitando…\" para o cliente na conexão {name}"
     },
     "USER_ACTION": {
       "SIGN_IN": "{agentName} entrou no painel",
       "SIGN_OUT": "{agentName} saiu do painel"
     },
-    "TEAM": {
-      "ADD": "{agentName} criou um time (#{id})",
-      "EDIT": "{agentName} atualizou um time (#{id})",
-      "DELETE": "{agentName} excluiu um time (#{id})"
-    },
-    "MACRO": {
-      "ADD": "{agentName} criou uma nova macro (#{id})",
-      "EDIT": "{agentName} atualizou uma macro (#{id})",
-      "DELETE": "{agentName} excluiu uma macro (#{id})"
-    },
     "INBOX_MEMBER": {
-      "ADD": "{agentName} adicionou {user} à caixa de entrada (#{inbox_id})",
-      "REMOVE": "{agentName} removeu {user} da caixa de entrada (#{inbox_id})"
+      "ADD": "{agentName} adicionou {user} à conexão {inboxName}",
+      "REMOVE": "{agentName} removeu {user} da conexão {inboxName}"
     },
     "CRM_AI_AGENT_INBOX": {
-      "ADD": "{agentName} colocou o agente de IA (#{aiAgentId}) na caixa de entrada (#{inboxId})",
-      "REMOVE": "{agentName} tirou o agente de IA (#{aiAgentId}) da caixa de entrada (#{inboxId})"
+      "ADD": "{agentName} colocou o agente de IA {aiAgentName} na conexão {inboxName}",
+      "REMOVE": "{agentName} tirou o agente de IA {aiAgentName} da conexão {inboxName}"
     },
     "CRM_AI_ROUTER_INBOX": {
-      "ADD": "{agentName} colocou o roteador de IA (#{aiRouterId}) na caixa de entrada (#{inboxId})",
-      "REMOVE": "{agentName} tirou o roteador de IA (#{aiRouterId}) da caixa de entrada (#{inboxId})"
+      "ADD": "{agentName} colocou o roteador de IA {aiRouterName} na conexão {inboxName}",
+      "REMOVE": "{agentName} tirou o roteador de IA {aiRouterName} da conexão {inboxName}"
     },
     "TEAM_MEMBER": {
-      "ADD": "{agentName} adicionou {user} ao time (#{team_id})",
-      "REMOVE": "{agentName} removeu {user} do time (#{team_id})"
+      "ADD": "{agentName} adicionou {user} ao time {teamName}",
+      "REMOVE": "{agentName} removeu {user} do time {teamName}"
     },
     "ACCOUNT": {
-      "ADD": "{agentName} criou a conta (#{id})",
-      "EDIT": "O {agentName} atualizou a configuração da conta (#{id})",
-      "BOTS_PRIVATE_NOTES_ON": "O {agentName} permitiu que robôs externos leiam notas privadas",
-      "BOTS_PRIVATE_NOTES_OFF": "O {agentName} impediu que robôs externos leiam notas privadas",
-      "MODULES_ON": "{agentName} (super admin) ligou módulos da conta: {enabled}",
-      "MODULES_OFF": "{agentName} (super admin) desligou módulos da conta: {disabled}",
-      "MODULES_BOTH": "{agentName} (super admin) alterou os módulos da conta. Ligados: {enabled}. Desligados: {disabled}",
+      "BOTS_PRIVATE_NOTES_ON": "{agentName} permitiu que robôs externos leiam notas privadas",
+      "BOTS_PRIVATE_NOTES_OFF": "{agentName} impediu que robôs externos leiam notas privadas",
       "LGPD_RETENTION_ON": "{agentName} ligou a retenção automática (LGPD), com prazo de {months} meses",
       "LGPD_RETENTION_OFF": "{agentName} desligou a retenção automática (LGPD)",
       "LGPD_RETENTION_MONTHS": "{agentName} mudou o prazo da retenção automática (LGPD) para {months} meses"
@@ -122,7 +102,8 @@
       "EXPORT_DOWNLOAD": "{agentName} baixou o PDF da conversa #{id} (exportação #{exportId})"
     },
     "MESSAGE": {
-      "DELETE": "{agentName} excluiu uma mensagem na conversa #{conversationId}"
+      "DELETE": "{agentName} excluiu uma mensagem na conversa #{conversationId}",
+      "DELETE_PRIVATE": "{agentName} excluiu uma nota interna na conversa #{conversationId}"
     },
     "AGENT_BOT": {
       "MCP_CALL": "O robô {botName} usou {tool} pelo MCP",
@@ -131,18 +112,7 @@
       "MCP_CALL_CONVERSATION_FAILED": "O robô {botName} tentou {tool} pelo MCP na conversa #{conversationId} (recusado)"
     },
     "CRM_AI_SETTING": {
-      "EDIT": "{agentName} alterou as configurações da IA (provedor, API key, modelo, limite mensal ou alerta)",
-      "EDIT_BY_PLATFORM": "O administrador da plataforma alterou o orçamento mensal da IA ou o alerta de gasto"
-    },
-    "CRM_AI_PROVIDER_KEY": {
-      "ADD": "{agentName} cadastrou a key de um provedor de IA",
-      "EDIT": "{agentName} alterou a key ou o endereço de um provedor de IA",
-      "DELETE": "{agentName} removeu a key de um provedor de IA"
-    },
-    "CRM_GOAL": {
-      "ADD": "{agentName} criou uma meta de vendas (#{id})",
-      "EDIT": "{agentName} alterou uma meta de vendas (#{id})",
-      "DELETE": "{agentName} excluiu uma meta de vendas (#{id})"
+      "EDIT": "{agentName} alterou as configurações da IA (provedor, API key, modelo, limite mensal ou alerta)"
     },
     "CONTACT": {
       "PERSON_EXPORT": "{agentName} pediu os dados pessoais do contato #{id} (exportação #{exportId})",
@@ -155,7 +125,8 @@
       "AI_BLOCK": "{agentName} bloqueou a IA para o contato #{id}",
       "AI_BLOCK_BULK": "{agentName} bloqueou a IA para o contato #{id} (ação em massa)",
       "AI_UNBLOCK": "{agentName} liberou de novo a IA para o contato #{id}",
-      "AI_UNBLOCK_BULK": "{agentName} liberou de novo a IA para o contato #{id} (ação em massa)"
+      "AI_UNBLOCK_BULK": "{agentName} liberou de novo a IA para o contato #{id} (ação em massa)",
+      "MERGE": "{agentName} juntou o contato #{id} com outro contato"
     },
     "CRM_AI_MCP_ACCESS": {
       "ADD": "{agentName} criou um acesso para uma IA externa configurar os agentes: {accessName}",
@@ -167,34 +138,17 @@
       "CALL_AGENT_FAILED": "A IA externa {accessName} tentou {tool} pelo MCP no agente {aiAgentName} (recusado)",
       "CALL_ARTICLE": "A IA externa {accessName} usou {tool} pelo MCP no artigo #{articleId}",
       "CALL_ARTICLE_FAILED": "A IA externa {accessName} tentou {tool} pelo MCP no artigo #{articleId} (recusado)",
-      "CALL_INBOX": "A IA externa {accessName} mudou pelo MCP o limite de respostas da IA na caixa de entrada {inboxName} de {from} para {to}",
-      "CALL_INBOX_FAILED": "A IA externa {accessName} tentou mudar pelo MCP o limite de respostas da IA na caixa de entrada {inboxName} (recusado)"
+      "CALL_INBOX": "A IA externa {accessName} mudou pelo MCP o limite de respostas da IA na conexão {inboxName} de {from} para {to}",
+      "CALL_INBOX_FAILED": "A IA externa {accessName} tentou mudar pelo MCP o limite de respostas da IA na conexão {inboxName} (recusado)"
     },
     "ACTOR": {
       "SYSTEM": "Sistema",
-      "SUPER_ADMIN": "Super Admin",
       "REMOVED": "Usuário #{id} (removido)"
     },
-    "CRM_CHATBOT": {
-      "ADD": "{agentName} criou o chatbot {name}",
-      "EDIT": "{agentName} alterou o chatbot {name}",
-      "DELETE": "{agentName} excluiu o chatbot {name}"
-    },
     "CRM_CHATBOT_INBOX": {
-      "ADD": "{agentName} ligou o chatbot (#{chatbotId}) à caixa de entrada (#{inboxId})",
-      "EDIT": "{agentName} alterou o chatbot de uma caixa de entrada (#{id})",
-      "REMOVE": "{agentName} desligou o chatbot (#{chatbotId}) da caixa de entrada (#{inboxId})"
-    },
-    "CRM_AI_TOOL": {
-      "ADD": "{agentName} criou a ferramenta de IA {name}",
-      "EDIT": "{agentName} alterou a ferramenta de IA {name}",
-      "DELETE": "{agentName} excluiu a ferramenta de IA {name}"
-    },
-    "GENERIC": {
-      "ADD": "{agentName} criou um registro {type} (#{id})",
-      "EDIT": "{agentName} alterou um registro {type} (#{id})",
-      "DELETE": "{agentName} excluiu um registro {type} (#{id})",
-      "OTHER": "{agentName} fez \"{action}\" em um registro {type} (#{id})"
+      "ADD": "{agentName} ligou o chatbot {chatbotName} à conexão {inboxName}",
+      "EDIT": "{agentName} alterou o chatbot de uma conexão",
+      "REMOVE": "{agentName} desligou o chatbot {chatbotName} da conexão {inboxName}"
     },
     "ACCOUNT_USER_VALUES": {
       "agent": "agente",
@@ -205,6 +159,129 @@
       "role": "a função",
       "availability": "a disponibilidade",
       "unknown": "função desconhecida"
+    },
+    "ITEM": {
+      "ADD": "{agentName} criou {item} {name}",
+      "EDIT": "{agentName} alterou {item} {name}",
+      "DELETE": "{agentName} excluiu {item} {name}",
+      "OTHER": "{agentName} fez \"{action}\" em {item} {name}",
+      "UNKNOWN": "um registro",
+      "CHANGED": "Mudou: {fields}"
+    },
+    "ITEMS": {
+      "ACCOUNT": "as configurações da conta",
+      "AGENT_BOT": "o robô",
+      "AGENT_CAPACITY_POLICY": "a política de capacidade",
+      "ARTICLE": "o artigo da central de ajuda",
+      "ASSIGNMENT_POLICY": "a política de atribuição",
+      "AUTOMATION_RULE": "a automação",
+      "CAMPAIGN": "a campanha",
+      "CANNED_RESPONSE": "a resposta rápida",
+      "CATEGORY": "a categoria da central de ajuda",
+      "COMPANY": "a empresa",
+      "CONTACT": "o contato",
+      "CONVERSATION_REMINDER": "o lembrete da conversa",
+      "CRM_AD_LINK": "o link de anúncio",
+      "CRM_AI_AGENT": "o agente de IA",
+      "CRM_AI_AUDIT_CRITERION": "o critério de avaliação",
+      "CRM_AI_AUDIT_SETTING": "as configurações de avaliação do Auditor",
+      "CRM_AI_PROVIDER_KEY": "a chave de um provedor de IA",
+      "CRM_AI_ROUTER": "o roteador de IA",
+      "CRM_AI_TEAM_AGENT": "as configurações de um agente da equipe de IA",
+      "CRM_AI_TEAM_SCHEDULE": "um agendamento da equipe de IA",
+      "CRM_AI_TOOL": "a ferramenta de IA",
+      "CRM_AI_VOICE_KEY": "a chave de um provedor de voz",
+      "CRM_AI_WEB_SEARCH_KEY": "a chave de um provedor de busca na internet",
+      "CRM_CAMPAIGN": "a campanha",
+      "CRM_CHATBOT": "o chatbot",
+      "CRM_COMPANY_MEMORY": "uma memória da empresa",
+      "CRM_CONTACT_MEMORY": "uma memória da IA sobre o contato",
+      "CRM_CONTACT_OWNER": "o responsável pelo contato",
+      "CRM_FOLLOWUP_FLOW": "o follow-up",
+      "CRM_FUNNEL": "o funil",
+      "CRM_FUNNEL_STAGE": "a etapa de funil",
+      "CRM_GOAL": "a meta de vendas",
+      "CRM_GOOGLE_CONNECTION": "a conexão com o Google Ads",
+      "CRM_KNOWLEDGE_FILE": "o arquivo de conhecimento",
+      "CRM_KNOWLEDGE_ITEM": "o conhecimento",
+      "CRM_LEAD_RULE": "a regra de leads",
+      "CRM_LEAD_SOURCE": "a origem de leads",
+      "CRM_LEAD_VIEW": "a visão de leads",
+      "CRM_META_CONNECTION": "a conexão com os anúncios da Meta",
+      "CRM_SEND_SETTING": "as configurações de envio",
+      "CRM_TASK": "o card",
+      "CUSTOM_ATTRIBUTE_DEFINITION": "o atributo personalizado",
+      "CUSTOM_FILTER": "o filtro salvo",
+      "CUSTOM_ROLE": "a função",
+      "DASHBOARD_APP": "o aplicativo do painel",
+      "FOLDER": "a pasta da central de ajuda",
+      "GOOGLE_BUSINESS_CONNECTION": "a conexão com o Google Business",
+      "INBOX": "a conexão",
+      "INSTAGRAM_COMMENT_AUTOMATION": "a automação de comentários",
+      "INTEGRATIONS_HOOK": "a integração",
+      "LABEL": "a etiqueta",
+      "MACRO": "a macro",
+      "NOTE": "uma nota do contato",
+      "PORTAL": "a central de ajuda",
+      "SOCIAL_MEDIA_COLLECTION": "a pasta de arquivos",
+      "SOCIAL_MEDIA_FILE": "o arquivo da biblioteca",
+      "SOCIAL_PUBLICATION": "a postagem",
+      "SOCIAL_STORY_RULE": "o story automático",
+      "TEAM": "o time",
+      "TWILIO_VOICE_MENU": "o menu de ligações",
+      "WEBHOOK": "o webhook",
+      "WHATSAPP_FLOW": "o formulário do WhatsApp"
+    },
+    "FIELDS": {
+      "ACTIVE": "ligado ou desligado",
+      "ENABLED": "ligado ou desligado",
+      "NAME": "nome",
+      "TITLE": "título",
+      "DESCRIPTION": "descrição",
+      "CONTENT": "texto",
+      "EMAIL": "e-mail",
+      "PHONE_NUMBER": "telefone",
+      "LAST_NAME": "sobrenome",
+      "INTERNAL_NAME": "nome interno",
+      "IDENTIFIER": "identificador",
+      "CUSTOM_ATTRIBUTES": "campos personalizados",
+      "BLOCKED": "bloqueio",
+      "COMPANY_ID": "empresa",
+      "COLOR": "cor",
+      "SHORT_CODE": "atalho",
+      "INSTRUCTIONS": "instruções",
+      "KNOWLEDGE": "conhecimento",
+      "CAPABILITIES": "ações",
+      "MODEL": "modelo de IA",
+      "PROVIDER": "provedor de IA",
+      "SCHEDULE": "horário",
+      "WEIGHT": "peso",
+      "STEPS": "passos",
+      "FILTERS": "filtros",
+      "ACTIONS": "ações",
+      "CONDITIONS": "condições",
+      "GREETING_MESSAGE": "mensagem de saudação",
+      "GREETING_ENABLED": "saudação",
+      "OUT_OF_OFFICE_MESSAGE": "mensagem fora do horário",
+      "WORKING_HOURS_ENABLED": "horário de atendimento",
+      "ENABLE_AUTO_ASSIGNMENT": "atribuição automática",
+      "VALUE_CENTS": "valor",
+      "DUE_AT": "prazo",
+      "PRIORITY": "prioridade",
+      "CONTACT_ID": "contato",
+      "USER_ID": "pessoa",
+      "TARGET": "meta",
+      "REMIND_AT": "data",
+      "NOTE": "texto",
+      "CAPTION": "legenda",
+      "SCHEDULED_AT": "data",
+      "PERMISSIONS": "permissões",
+      "URL": "endereço",
+      "AUTO_RESOLVE_AFTER": "resolução automática",
+      "AUTO_RESOLVE_MESSAGE": "mensagem da resolução automática",
+      "LOCALE": "idioma",
+      "DOMAIN": "domínio",
+      "SUPPORT_EMAIL": "e-mail de suporte"
     }
   }
 }

@@ -11,7 +11,8 @@
       "SALES": "Sales",
       "AI_WORK": "Work of the AI",
       "SOCIAL": "Social media",
-      "SETTINGS": "Settings and access"
+      "SETTINGS": "Records and settings",
+      "DELETIONS": "Deletions"
     },
     "WHO": {
       "LABEL": "Who did it",

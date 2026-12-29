@@ -108,7 +108,7 @@ class ContactMergeAction
     merged_attributes = mergee_contact_attributes.deep_merge(base_contact_attributes)
     merged_attributes['contact_type'] = higher_contact_type
 
-    @mergee_contact.reload.destroy!
+    @mergee_contact.reload.leaves_by('merge').destroy!
     Rails.configuration.dispatcher.dispatch(CONTACT_MERGED, Time.zone.now, contact: @base_contact)
     @base_contact.update!(merged_attributes)
   end

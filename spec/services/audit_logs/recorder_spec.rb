@@ -39,4 +39,17 @@ RSpec.describe AuditLogs::Recorder do
       expect(Audited.store[:audited_user]).to be_nil
     end
   end
+
+  describe '.message_deleted' do
+    it 'keeps where the message was, never what it said' do
+      conversation = create(:conversation, account: account)
+      message = create(:message, account: account, conversation: conversation, content: 'segredo', private: true)
+
+      described_class.message_deleted(message, user, '198.51.100.7')
+
+      audit = Audited::Audit.find_by(auditable_type: 'Message', auditable_id: message.id, action: 'destroy')
+      expect(audit).to have_attributes(user: user, associated: account, remote_address: '198.51.100.7')
+      expect(audit.audited_changes).to eq('display_id' => conversation.display_id, 'private' => true)
+    end
+  end
 end

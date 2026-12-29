@@ -11,6 +11,8 @@
 #
 # See Crm::AiAgents::RouterTurn.
 class CrmAiRouter < ApplicationRecord
+  logs_activity name: :name
+
   MAX_NAME = 80
   MAX_INTENTS = 20
   MAX_CONTEXT = 16

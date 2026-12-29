@@ -11,7 +11,8 @@
       "SALES": "Vendas",
       "AI_WORK": "Trabalho da IA",
       "SOCIAL": "Redes sociais",
-      "SETTINGS": "Configurações e acessos"
+      "SETTINGS": "Cadastros e configurações",
+      "DELETIONS": "Exclusões"
     },
     "WHO": {
       "LABEL": "Quem fez",

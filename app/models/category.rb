@@ -25,6 +25,8 @@
 #  index_categories_on_slug_and_locale_and_portal_id  (slug,locale,portal_id) UNIQUE
 #
 class Category < ApplicationRecord
+  logs_activity name: :name, ignore: %i[position]
+
   paginates_per Limits::CATEGORIES_PER_PAGE
   belongs_to :account
   belongs_to :portal

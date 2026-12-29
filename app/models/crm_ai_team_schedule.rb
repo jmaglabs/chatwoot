@@ -30,6 +30,8 @@
 # the account time zone ("Agendar todo dia às 8h"). The answer goes to the same
 # chat of the Central de IA. Crm::AiTeam::ScheduleJob runs them.
 class CrmAiTeamSchedule < ApplicationRecord
+  logs_activity ignore: %i[last_run_on thread_id]
+
   MAX_PER_USER = 10
 
   belongs_to :account

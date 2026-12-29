@@ -19,6 +19,8 @@
 #
 
 class AgentBot < ApplicationRecord
+  logs_activity name: :name
+
   include AccessTokenable
   include Avatarable
 

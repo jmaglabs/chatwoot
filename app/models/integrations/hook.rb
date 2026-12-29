@@ -15,6 +15,8 @@
 #  reference_id :string
 #
 class Integrations::Hook < ApplicationRecord
+  logs_activity name: :app_id
+
   include Reauthorizable
 
   attr_readonly :app_id, :account_id, :inbox_id, :hook_type

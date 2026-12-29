@@ -5,6 +5,8 @@
 # Administrators keep them. An item with a `crm_ai_agent` is read by that agent
 # alone: the text it had before the base.
 class CrmKnowledgeItem < ApplicationRecord
+  logs_activity name: :title
+
   # mcp: written by an external AI (mcp_access); it starts turned off.
   SOURCES = %w[manual ai_suggestion mcp].freeze
   MAX_TITLE = 150

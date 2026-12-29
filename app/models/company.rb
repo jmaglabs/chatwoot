@@ -21,6 +21,8 @@
 #  index_companies_on_name_and_account_id  (name,account_id)
 #
 class Company < ApplicationRecord
+  logs_activity name: :name, ignore: %i[contacts_count last_activity_at additional_attributes]
+
   include Avatarable
   include ActivitySituation
 

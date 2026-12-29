@@ -7,12 +7,12 @@ class Companies::DeleteJob < ApplicationJob
     additional_attributes = COALESCE(additional_attributes, '{}'::jsonb) - 'company_name'
   SQL
 
-  def perform(company_id:)
+  def perform(company_id:, user: nil, remote_ip: nil)
     company = Company.find_by(id: company_id)
     return if company.blank?
 
     clear_contact_company_names(company)
-    company.destroy!
+    AuditLogs::Recorder.with_actor(user, remote_ip) { company.destroy! }
   end
 
   private

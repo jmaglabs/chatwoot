@@ -3,6 +3,8 @@
 # (1 to 5) and a scale, 'score' (0 to 10) or 'yes_no'. The examples below are
 # created the first time the page opens and can be edited or removed.
 class CrmAiAuditCriterion < ApplicationRecord
+  logs_activity name: :name, ignore: %i[position]
+
   self.table_name = 'crm_ai_audit_criteria'
 
   SCALES = %w[score yes_no].freeze

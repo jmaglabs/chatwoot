@@ -3,6 +3,9 @@ import {
   generateTranslationPayload,
   generateLogActionKey,
   EVENT_TYPE_GROUPS,
+  changedFields,
+  isDeletion,
+  itemKey,
   localizeAccountUserPayload,
 } from '../auditlogHelper'; // import the functions
 import en from '../../i18n/locale/en/auditLogs.json';
@@ -55,6 +58,7 @@ describe('Helper functions', () => {
       user_id: 1,
       auditable_id: 40,
       audited_changes: { crm_ai_agent_id: 3, inbox_id: 7 },
+      names: { crm_ai_agent_id: 'Luna', inbox_id: 'WhatsApp' },
     });
 
     it('names the agent and the inbox when one is linked or removed', () => {
@@ -66,7 +70,11 @@ describe('Helper functions', () => {
       );
       expect(
         generateTranslationPayload(link('create'), agentList)
-      ).toMatchObject({ agentName: 'Agent 1', aiAgentId: 3, inboxId: 7 });
+      ).toMatchObject({
+        agentName: 'Agent 1',
+        aiAgentName: 'Luna',
+        inboxName: 'WhatsApp',
+      });
     });
 
     it('names the router and the inbox when one is linked or removed', () => {
@@ -83,7 +91,11 @@ describe('Helper functions', () => {
       );
       expect(
         generateTranslationPayload(router('create'), agentList)
-      ).toMatchObject({ agentName: 'Agent 1', aiRouterId: 2, inboxId: 7 });
+      ).toMatchObject({
+        agentName: 'Agent 1',
+        aiRouterName: '#2',
+        inboxName: 'WhatsApp',
+      });
     });
 
     it('tells a change of the reply limit from the other changes of an inbox', () => {
@@ -107,7 +119,7 @@ describe('Helper functions', () => {
           ...item,
           audited_changes: { name: ['a', 'b'] },
         })
-      ).toBe('AUDIT_LOGS.INBOX.EDIT');
+      ).toBe('AUDIT_LOGS.ITEM.EDIT');
     });
 
     it('tells when "digitando…" for the customer was turned on or off', () => {
@@ -148,7 +160,7 @@ describe('Helper functions', () => {
       };
 
       const payload = generateTranslationPayload(auditLogItem, agentList);
-      expect(payload).toEqual({
+      expect(payload).toMatchObject({
         agentName: 'Agent 1',
         id: 123,
         invitee: 'Agent 2',
@@ -173,7 +185,7 @@ describe('Helper functions', () => {
       };
 
       const payload = generateTranslationPayload(auditLogItem, agentList);
-      expect(payload).toEqual({
+      expect(payload).toMatchObject({
         agentName: 'Agent 1',
         id: 123,
         user: 'Agent 3',
@@ -197,7 +209,7 @@ describe('Helper functions', () => {
         auditLogItemInboxMember,
         agentList
       );
-      expect(payloadInboxMember).toEqual({
+      expect(payloadInboxMember).toMatchObject({
         agentName: 'Agent 1',
         id: 789,
         user: 'Agent 2',
@@ -217,7 +229,7 @@ describe('Helper functions', () => {
         auditLogItemTeamMember,
         agentList
       );
-      expect(payloadTeamMember).toEqual({
+      expect(payloadTeamMember).toMatchObject({
         agentName: 'Agent 1',
         id: 789,
         user: 'Agent 3',
@@ -236,7 +248,7 @@ describe('Helper functions', () => {
       };
 
       const payload = generateTranslationPayload(auditLogItem, agentList);
-      expect(payload).toEqual({
+      expect(payload).toMatchObject({
         agentName: 'Agent 1',
         id: 55123,
         conversationId: 1234,
@@ -252,7 +264,7 @@ describe('Helper functions', () => {
       };
 
       const payload = generateTranslationPayload(auditLogItem, agentList);
-      expect(payload).toEqual({
+      expect(payload).toMatchObject({
         agentName: 'Agent 1',
         id: 456,
       });
@@ -317,7 +329,7 @@ describe('Helper functions', () => {
         generateLogActionKey(item({ bots_read_private_notes: [false, true] }))
       ).toEqual('AUDIT_LOGS.ACCOUNT.BOTS_PRIVATE_NOTES_ON');
       expect(generateLogActionKey(item({ name: ['Old', 'New'] }))).toEqual(
-        'AUDIT_LOGS.ACCOUNT.EDIT'
+        'AUDIT_LOGS.ITEM.EDIT'
       );
     });
 
@@ -340,6 +352,12 @@ describe('Helper functions', () => {
 
       const logActionKey = generateLogActionKey(auditLogItem);
       expect(logActionKey).toEqual('AUDIT_LOGS.MESSAGE.DELETE');
+      expect(
+        generateLogActionKey({
+          ...auditLogItem,
+          audited_changes: { display_id: 3, private: true },
+        })
+      ).toEqual('AUDIT_LOGS.MESSAGE.DELETE_PRIVATE');
     });
 
     it('should generate correct action key when updating a deleted user', () => {
@@ -371,7 +389,7 @@ describe('Helper functions', () => {
         };
 
         expect(generateLogActionKey(item)).toBe(key);
-        expect(generateTranslationPayload(item, agentList)).toEqual({
+        expect(generateTranslationPayload(item, agentList)).toMatchObject({
           agentName: 'Agent 1',
           id: 77,
           exportId: 5,
@@ -394,7 +412,7 @@ describe('Helper functions', () => {
       };
 
       expect(generateLogActionKey(item)).toBe(key);
-      expect(generateTranslationPayload(item, agentList)).toEqual({
+      expect(generateTranslationPayload(item, agentList)).toMatchObject({
         agentName: 'Agent 1',
         id: 12,
         exportId: 5,
@@ -457,7 +475,7 @@ describe('Helper functions', () => {
       );
       expect(
         generateTranslationPayload(anonymized('manual'), agentList)
-      ).toEqual({ agentName: 'Agent 1', id: 12 });
+      ).toMatchObject({ agentName: 'Agent 1', id: 12 });
     });
 
     it.each([
@@ -601,20 +619,13 @@ describe('Helper functions', () => {
       audited_changes: { monthly_budget_cents: [10000, 15000] },
     });
 
-    it('names the platform administrator when the author is not an agent', () => {
-      expect(generateLogActionKey(budgetChange(999), agentList)).toBe(
-        'AUDIT_LOGS.CRM_AI_SETTING.EDIT_BY_PLATFORM'
-      );
-      expect(generateLogActionKey(budgetChange(999, 'create'), agentList)).toBe(
-        'AUDIT_LOGS.CRM_AI_SETTING.EDIT_BY_PLATFORM'
-      );
-    });
-
     it('names the agent when the author is one of them', () => {
-      expect(generateLogActionKey(budgetChange(1), agentList)).toBe(
+      expect(generateLogActionKey(budgetChange(1))).toBe(
         'AUDIT_LOGS.CRM_AI_SETTING.EDIT'
       );
-      expect(generateTranslationPayload(budgetChange(1), agentList)).toEqual({
+      expect(
+        generateTranslationPayload(budgetChange(1), agentList)
+      ).toMatchObject({
         agentName: 'Agent 1',
         id: 4,
       });
@@ -634,107 +645,36 @@ describe('Helper functions', () => {
       audited_changes: { provider: 'openai', api_key_hint: 'f4k3' },
     };
 
-    expect(generateLogActionKey(item, agentList)).toBe(
-      `AUDIT_LOGS.CRM_AI_PROVIDER_KEY.${key}`
-    );
-  });
-
-  describe('account modules switched in Super Admin', () => {
-    const modulesChange = (before, after, enabled, disabled) => ({
-      auditable_type: 'Account',
-      auditable_id: 4,
-      action: 'update',
-      user_id: 99,
-      audited_changes: {
-        modules: [before, after],
-        enabled,
-        disabled,
-        super_admin: 'Admin Teste',
-      },
-    });
-    const names = { ai_agents: 'Agentes de IA', crm_ads: 'Anúncios' };
-    const translate = name => names[name] || name;
-
-    it('names the super admin and the modules turned off', () => {
-      const item = modulesChange(
-        ['ai_agents', 'crm_ads'],
-        ['crm_ads'],
-        [],
-        ['ai_agents']
-      );
-      expect(generateLogActionKey(item)).toBe('AUDIT_LOGS.ACCOUNT.MODULES_OFF');
-      expect(
-        generateTranslationPayload(item, agentList, translate)
-      ).toMatchObject({
-        agentName: 'Admin Teste',
-        enabled: '',
-        disabled: 'Agentes de IA',
-      });
-    });
-
-    it('tells apart modules turned on, and both at once', () => {
-      const on = modulesChange([], ['crm_ads'], ['crm_ads'], []);
-      const both = modulesChange(
-        ['ai_agents'],
-        ['crm_ads'],
-        ['crm_ads'],
-        ['ai_agents']
-      );
-      expect(generateLogActionKey(on)).toBe('AUDIT_LOGS.ACCOUNT.MODULES_ON');
-      expect(generateLogActionKey(both)).toBe(
-        'AUDIT_LOGS.ACCOUNT.MODULES_BOTH'
-      );
-      expect(
-        generateTranslationPayload(both, agentList, translate)
-      ).toMatchObject({ enabled: 'Anúncios', disabled: 'Agentes de IA' });
-    });
-
-    it('keeps the plain account update for other account changes', () => {
-      const item = {
-        auditable_type: 'Account',
-        auditable_id: 4,
-        action: 'update',
-        user_id: 1,
-        audited_changes: { name: ['Old', 'New'] },
-      };
-      expect(generateLogActionKey(item)).toBe('AUDIT_LOGS.ACCOUNT.EDIT');
-      expect(generateTranslationPayload(item, agentList).agentName).toBe(
-        'Agent 1'
-      );
-    });
+    expect(generateLogActionKey(item)).toBe(`AUDIT_LOGS.ITEM.${key}`);
+    expect(generateTranslationPayload(item, agentList).name).toBe('');
   });
 
   describe('events without a text of their own', () => {
     const lookup = (dict, key) =>
       key.split('.').reduce((node, part) => node?.[part], dict);
-    const labels = { system: 'Sistema', super_admin: 'Super Admin' };
+    const labels = { system: 'Sistema' };
     const actorLabel = (kind, id) => labels[kind] ?? `Removido #${id}`;
 
     it.each([
-      ['Account', 'create', {}, 'AUDIT_LOGS.ACCOUNT.ADD'],
+      ['Account', 'update', {}, 'AUDIT_LOGS.ITEM.EDIT'],
       [
         'AccountUser',
         'destroy',
         { user_id: 2 },
         'AUDIT_LOGS.ACCOUNT_USER.REMOVE',
       ],
-      [
-        'CrmChatbot',
-        'create',
-        { name: 'Boas-vindas' },
-        'AUDIT_LOGS.CRM_CHATBOT.ADD',
-      ],
+      ['CrmChatbot', 'create', { name: 'Boas-vindas' }, 'AUDIT_LOGS.ITEM.ADD'],
       [
         'CrmChatbot',
         'update',
         { enabled: [false, true] },
-        'AUDIT_LOGS.CRM_CHATBOT.EDIT',
+        'AUDIT_LOGS.ITEM.EDIT',
       ],
       [
         'CrmChatbot',
         'destroy',
         { name: 'Boas-vindas' },
-        'AUDIT_LOGS.CRM_CHATBOT.DELETE',
+        'AUDIT_LOGS.ITEM.DELETE',
       ],
       [
         'CrmChatbotInbox',
@@ -748,28 +688,13 @@ describe('Helper functions', () => {
         { chatbot_id: 5, inbox_id: 6 },
         'AUDIT_LOGS.CRM_CHATBOT_INBOX.REMOVE',
       ],
-      [
-        'CrmAiTool',
-        'create',
-        { name: 'Consulta' },
-        'AUDIT_LOGS.CRM_AI_TOOL.ADD',
-      ],
-      [
-        'CrmAiTool',
-        'destroy',
-        { name: 'Consulta' },
-        'AUDIT_LOGS.CRM_AI_TOOL.DELETE',
-      ],
-      ['Portal', 'create', {}, 'AUDIT_LOGS.GENERIC.ADD'],
-      ['Portal', 'update', {}, 'AUDIT_LOGS.GENERIC.EDIT'],
-      ['Portal', 'destroy', {}, 'AUDIT_LOGS.GENERIC.DELETE'],
-      ['Portal', 'archive', {}, 'AUDIT_LOGS.GENERIC.OTHER'],
-      [
-        'Inbox',
-        'secret_revealed',
-        { field: 'novo' },
-        'AUDIT_LOGS.GENERIC.OTHER',
-      ],
+      ['CrmAiTool', 'create', { name: 'Consulta' }, 'AUDIT_LOGS.ITEM.ADD'],
+      ['CrmAiTool', 'destroy', { name: 'Consulta' }, 'AUDIT_LOGS.ITEM.DELETE'],
+      ['Portal', 'create', {}, 'AUDIT_LOGS.ITEM.ADD'],
+      ['Portal', 'update', {}, 'AUDIT_LOGS.ITEM.EDIT'],
+      ['Portal', 'destroy', {}, 'AUDIT_LOGS.ITEM.DELETE'],
+      ['Portal', 'archive', {}, 'AUDIT_LOGS.ITEM.OTHER'],
+      ['Inbox', 'secret_revealed', { field: 'novo' }, 'AUDIT_LOGS.ITEM.OTHER'],
     ])(
       'labels %s %s in English and Portuguese',
       (type, action, changes, key) => {
@@ -780,7 +705,7 @@ describe('Helper functions', () => {
           user_id: 1,
           audited_changes: changes,
         };
-        expect(generateLogActionKey(item, agentList)).toBe(key);
+        expect(generateLogActionKey(item)).toBe(key);
         expect(lookup(en, key)).toEqual(expect.any(String));
         expect(lookup(ptBR, key)).toEqual(expect.any(String));
       }
@@ -789,11 +714,11 @@ describe('Helper functions', () => {
     it('never gives a blank key, whatever the event', () => {
       expect(
         generateLogActionKey({ auditable_type: 'Novo', action: 'x' })
-      ).toBe('AUDIT_LOGS.GENERIC.OTHER');
+      ).toBe('AUDIT_LOGS.ITEM.OTHER');
     });
 
     it('names the chatbot, the AI tool and the removed agent', () => {
-      const payload = (type, action, changes) =>
+      const payload = (type, action, changes, names) =>
         generateTranslationPayload(
           {
             auditable_type: type,
@@ -801,23 +726,23 @@ describe('Helper functions', () => {
             auditable_id: 9,
             user_id: 1,
             audited_changes: changes,
+            names,
           },
           agentList,
-          undefined,
           actorLabel
         );
       expect(
-        payload('CrmChatbot', 'create', { name: 'Boas-vindas' }).name
+        payload('CrmChatbot', 'create', {}, { record: 'Boas-vindas' }).name
       ).toBe('Boas-vindas');
       expect(
         payload('CrmChatbot', 'update', { enabled: [false, true] }).name
       ).toBe('#9');
-      expect(payload('CrmAiTool', 'update', { name: ['A', 'B'] }).name).toBe(
+      expect(payload('CrmAiTool', 'update', {}, { record: 'B' }).name).toBe(
         'B'
       );
       expect(
         payload('CrmChatbotInbox', 'create', { chatbot_id: 5, inbox_id: 6 })
-      ).toMatchObject({ chatbotId: 5, inboxId: 6 });
+      ).toMatchObject({ chatbotName: '#5', inboxName: '#6' });
       expect(
         payload('AccountUser', 'destroy', { user_id: 2, role: 0 }).user
       ).toBe('Agent 2');
@@ -829,24 +754,79 @@ describe('Helper functions', () => {
       ).toBe('Removido #77');
     });
 
-    it('says System, Super Admin or removed user for an author who is not an agent', () => {
-      const author = (userId, userKind) =>
+    it('says who did it by the name that comes with the row', () => {
+      const author = (userId, userName) =>
         generateTranslationPayload(
           {
-            auditable_type: 'Account',
+            auditable_type: 'Label',
             action: 'create',
             auditable_id: 2,
             user_id: userId,
-            user_kind: userKind,
+            user_name: userName,
           },
           agentList,
-          undefined,
           actorLabel
         ).agentName;
       expect(author(null)).toBe('Sistema');
-      expect(author(99, 'super_admin')).toBe('Super Admin');
+      expect(author(99, 'João')).toBe('João');
       expect(author(98)).toBe('Removido #98');
-      expect(author(1, 'super_admin')).toBe('Agent 1');
+      expect(author(1)).toBe('Agent 1');
+    });
+
+    it('calls a record by its name, by its contact or by its number', () => {
+      const name = (type, changes, names) =>
+        generateTranslationPayload(
+          {
+            auditable_type: type,
+            action: 'destroy',
+            auditable_id: 9,
+            user_id: 1,
+            audited_changes: changes,
+            names,
+          },
+          agentList
+        ).name;
+      expect(name('Label', {}, { record: 'vip' })).toBe('vip');
+      expect(name('Contact', {}, {})).toBe('#9');
+      expect(name('Note', { contact_id: 4 }, { contact_id: 'Maria' })).toBe(
+        'Maria'
+      );
+      expect(name('Note', { contact_id: 4 }, {})).toBe('#4');
+      expect(name('ConversationReminder', { display_id: 31 })).toBe('#31');
+      expect(name('Account', {})).toBe('');
+    });
+
+    it('says what changed only when the text does not', () => {
+      const row = (type, action, changes) =>
+        changedFields({
+          auditable_type: type,
+          action,
+          audited_changes: changes,
+        });
+      expect(row('Label', 'update', { fields: ['title'] })).toEqual(['title']);
+      expect(row('Macro', 'update', { name: ['a', 'b'] })).toEqual(['name']);
+      expect(row('Label', 'create', { record_name: 'vip' })).toEqual([]);
+      expect(row('Inbox', 'update', { ai_reply_limit: [2, 3] })).toEqual([]);
+    });
+
+    it('tells the rows that take something out of the account', () => {
+      expect(
+        ['destroy', 'merge', 'anonymize', 'update'].map(action =>
+          isDeletion({ action })
+        )
+      ).toEqual([true, true, true, false]);
+    });
+
+    it('has the name of every kind of record in both languages', () => {
+      expect(itemKey('Integrations::Hook')).toBe(
+        'AUDIT_LOGS.ITEMS.INTEGRATIONS_HOOK'
+      );
+      expect(itemKey('CrmAiAgent')).toBe('AUDIT_LOGS.ITEMS.CRM_AI_AGENT');
+      ['ITEMS', 'FIELDS', 'ITEM'].forEach(group =>
+        expect(Object.keys(en.AUDIT_LOGS[group]).sort()).toEqual(
+          Object.keys(ptBR.AUDIT_LOGS[group]).sort()
+        )
+      );
     });
 
     it('keeps the old fallbacks when no labels are given', () => {

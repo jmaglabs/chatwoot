@@ -3,6 +3,7 @@ class ApplicationRecord < ActiveRecord::Base
   MAX_TEXT_COLUMN_LENGTH = 20_000
 
   include Events::Types
+  include LogsActivity
   self.abstract_class = true
 
   before_validation :validates_column_content_length

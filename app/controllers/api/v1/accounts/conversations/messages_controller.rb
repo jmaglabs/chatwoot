@@ -29,6 +29,7 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
                       content_attributes: message.content_attributes.slice('forwarded_message_id').merge(deleted: true))
       message.attachments.destroy_all
     end
+    AuditLogs::Recorder.message_deleted(message, audit_actor, request.remote_ip)
   end
 
   def retry

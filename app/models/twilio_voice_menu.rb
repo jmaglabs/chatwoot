@@ -45,6 +45,8 @@
 # A target that is gone at call time (team, person or menu deleted) never drops the call: it rings the inbox.
 # greeting_audio: an own recording (mp3/wav) played instead of the greeting text, which stays as its transcript.
 class TwilioVoiceMenu < ApplicationRecord
+  logs_activity name: :name
+
   ACTIONS = %w[inbox team agent ai menu message voicemail forward repeat].freeze
   FALLBACK_ACTIONS = (ACTIONS - %w[repeat]).freeze
   TARGET_ACTIONS = %w[team agent menu].freeze
