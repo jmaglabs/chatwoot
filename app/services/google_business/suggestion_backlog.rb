@@ -79,7 +79,8 @@ class GoogleBusiness::SuggestionBacklog
 
     cost = run.status == 'running' ? run.usages.sum(:cost_cents) : run.cost_cents
     { status: run.display_status, total: run.details['total'].to_i, processed: run.items_processed, created: run.items_created,
-      stopped: run.stopped_code, error_code: run.error_code, cost_cents: cost.to_f, finished_at: run.finished_at&.to_i }
+      stopped: run.stopped_code, skip_reason: run.skip_reason, error_code: run.error_code, cost_cents: cost.to_f,
+      finished_at: run.finished_at&.to_i }
   end
 
   private

@@ -713,6 +713,19 @@ describe('Google reviews page', () => {
       );
     });
 
+    it('is not refused while the answer is on its way', async () => {
+      const message = 'Alguém está respondendo esta avaliação agora.';
+      GoogleBusinessReviewsAPI.refuseSuggestion.mockRejectedValue(
+        refusal({ message, code: 'reply_busy' })
+      );
+      await show([suggested(7)]);
+      await press('suggestion-refuse');
+
+      expect(find('suggestion-note').text()).toBe(message);
+      expect(find('suggestion').attributes('data-status')).toBe('waiting');
+      expect(alert).not.toHaveBeenCalled();
+    });
+
     it('is only read by who does not answer conversations', async () => {
       await show([suggested(7)], {
         admin: false,
@@ -979,6 +992,25 @@ describe('Google reviews page', () => {
       expect(find('old-note').text()).toContain('recusou a key');
       await press('old-dismiss');
       expect(find('old-run').exists()).toBe(false);
+    });
+
+    it('tell why when they are stopped before the first one', async () => {
+      GoogleBusinessReviewsAPI.getBacklog.mockResolvedValue(
+        backlog(
+          {},
+          run({
+            status: 'skipped',
+            stopped: 'cancelled',
+            skip_reason: 'cancelled',
+            processed: 0,
+            created: 0,
+            finished_at: 1766001000,
+          })
+        )
+      );
+      await mountPage();
+
+      expect(find('old-note').text()).toBe('Foi cancelada antes do fim.');
     });
 
     it('are only for administrators', async () => {

@@ -181,7 +181,10 @@ const failedText = (t, row) => {
 
 // Under the numbers of a run: why it did nothing, failed or left something out.
 export const noteText = (t, row) => {
-  if (row.status === 'skipped') return skipText(t, row.skip_reason);
+  if (row.status === 'skipped')
+    return (
+      (isAboutReviews(row) && stopText(t, row)) || skipText(t, row.skip_reason)
+    );
   if (row.status === 'error')
     return errorText(t, row) || failedCallsText(t, row);
   const notes = [

@@ -29,15 +29,18 @@ class GoogleBusinessReviewSuggestion < ApplicationRecord
     PENDING.include?(status)
   end
 
-  # false when somebody decided before.
+  # false when somebody decided before. Raises :reply_busy while it is being sent: it is
+  # 'unconfirmed' then too, but Google may still take it.
   def refuse!(user)
-    with_lock do
-      next false unless pending?
+    GoogleBusiness::ReviewReply.exclusively(google_business_review) do
+      with_lock do
+        next false unless pending?
 
-      update!(status: 'refused')
-      GoogleBusinessReviewEvent.create!(account_id: account_id, user: user, kind: 'refused',
-                                        profile_title: google_business_review.google_business_profile.title)
-      true
+        update!(status: 'refused')
+        GoogleBusinessReviewEvent.create!(account_id: account_id, user: user, kind: 'refused',
+                                          profile_title: google_business_review.google_business_profile.title)
+        true
+      end
     end
   end
 end

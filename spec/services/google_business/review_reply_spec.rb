@@ -98,6 +98,37 @@ RSpec.describe GoogleBusiness::ReviewReply, :google_ads, :google_business do
       expect(events).to eq([['refused', true, user.id, 'Padaria']])
     end
 
+    # In the middle of the PUT the suggestion is saved as unconfirmed.
+    %w[approved ai_replied].each do |kind|
+      it "cannot be refused while it is being sent (#{kind}), whatever Google says" do
+        author = user if kind == 'approved'
+        during = []
+        { 400 => ['waiting', :review_refused, []], 503 => ['unconfirmed', :reply_unconfirmed, [[kind, false, author&.id, 'Padaria']]],
+          200 => ['published', nil, [[kind, true, author&.id, 'Padaria']]] }.each do |code, (status, reason, noted)|
+          GoogleBusinessReviewEvent.delete_all
+          stub_request(:put, "#{review_url}/reply").to_return do
+            during << refusal_of { GoogleBusinessReviewSuggestion.find(suggestion.id).refuse!(create(:user, account: connection.account)) }
+            { status: code, body: '{}' }
+          end
+          sending = described_class.new(review.reload, user: author, version: review.version)
+
+          expect(refusal_of { sending.publish('Da IA', as: kind) }).to eq(reason)
+          expect(suggestion.reload.status).to eq(status)
+          expect(events).to eq(noted)
+        end
+        expect(during.tally).to eq(reply_busy: 3)
+      end
+    end
+
+    it 'can be put aside after Google did not confirm it' do
+      stub_request(:put, "#{review_url}/reply").to_return(status: 503)
+      expect(refusal_of { service.publish('Da IA', as: 'approved') }).to eq(:reply_unconfirmed)
+
+      expect(suggestion.reload.refuse!(user)).to be(true)
+      expect(suggestion.reload.status).to eq('refused')
+      expect(events.map(&:first)).to eq(%w[approved refused])
+    end
+
     it 'stays as it was when Google says no, and to be checked when Google does not say' do
       stub_request(:put, "#{review_url}/reply").to_return(status: 400, body: '{}')
       expect(refusal_of { service.publish('Outro', as: 'approved') }).to eq(:review_refused)

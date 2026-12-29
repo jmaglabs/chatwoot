@@ -14,6 +14,16 @@ class GoogleBusiness::ReviewReply
   # Longer than one request of the screen.
   LOCK_FOR = 30.seconds
 
+  # One decision about a review at a time, whoever takes it: while an answer is on its way
+  # to Google nobody can send another one or refuse the suggestion. The value of the block.
+  def self.exclusively(review)
+    value = nil
+    ours = Redis::LockManager.new.with_lock("GOOGLE_BUSINESS_REVIEW_REPLY::#{review.id}", LOCK_FOR) { value = yield }
+    raise GoogleBusiness::Error, :reply_busy unless ours
+
+    value
+  end
+
   def initialize(review, user:, version:)
     @review = review
     @user = user
@@ -58,12 +68,11 @@ class GoogleBusiness::ReviewReply
     refuse(:profiles_unchecked) if @connection.profiles_to_check?
     refuse(:token_required) unless @connection.ready?
 
-    ours = Redis::LockManager.new.with_lock("GOOGLE_BUSINESS_REVIEW_REPLY::#{@review.id}", LOCK_FOR) do
+    self.class.exclusively(@review) do
       read_again
       yield
       send_once(kind, text)
     end
-    refuse(:reply_busy) unless ours
     GoogleBusinessReview.broadcast(@review.account)
     @review
   rescue GoogleBusiness::Error => e
@@ -106,6 +115,8 @@ class GoogleBusiness::ReviewReply
       event.destroy!
       suggestion&.update!(before)
     end
+    # Who opened the list meanwhile saw it on its way.
+    GoogleBusinessReview.broadcast(@review.account)
     raise
   end
 

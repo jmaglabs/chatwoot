@@ -75,6 +75,28 @@ RSpec.describe GoogleBusiness::PrepareSuggestionsJob do
     end
   end
 
+  it 'says why it wrote nothing' do
+    old_reviews(1)
+    reasons = lambda do |run|
+      GoogleBusiness::SuggestionBacklog.payload(run.reload).slice(:status, :stopped, :skip_reason).values
+    end
+    { provider_missing: 'provider', disabled: 'disabled' }.each do |blocked, stopped|
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.blocked(blocked, usage: nil))
+      run = backlog.start!(1)
+      work_off
+      expect(reasons.call(run)).to eq(['skipped', stopped, blocked.to_s])
+    end
+
+    run = backlog.start!(1)
+    backlog.cancel!
+    expect(reasons.call(run)).to eq(%w[skipped cancelled cancelled])
+
+    run = backlog.start!(1)
+    GoogleBusinessReview.update_all(reply_text: 'Respondida') # rubocop:disable Rails/SkipsModelValidations
+    work_off
+    expect(reasons.call(run)).to eq(['skipped', nil, 'nothing_new'])
+  end
+
   it 'keeps what was done when the credit ends in the middle' do
     old_reviews(3)
     allow(client).to receive(:chat).and_return(good, Crm::Ai::Result.failure('payment_required', usage: nil, refused: true))

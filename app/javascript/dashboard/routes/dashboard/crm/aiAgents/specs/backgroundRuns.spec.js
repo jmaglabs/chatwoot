@@ -74,6 +74,21 @@ describe('background runs texts', () => {
     ).toBe('Leu 1 avaliação nova do Google');
   });
 
+  it('says why a run of Google reviews wrote nothing', () => {
+    const note = row =>
+      noteText(t, { kind: 'google_review_replies', status: 'skipped', ...row });
+
+    expect(note({ stopped: 'cancelled', skip_reason: 'cancelled' })).toBe(
+      'Foi cancelada antes do fim.'
+    );
+    expect(
+      note({ stopped: 'provider', skip_reason: 'provider_missing' })
+    ).toContain('Cadastre em Configurações > Integrações.');
+    expect(note({ stopped: null, skip_reason: 'nothing_new' })).toBe(
+      'Não havia nada novo para ler.'
+    );
+  });
+
   it('says why conversations have no score, apart from the failures', () => {
     const text = numbers => withoutScoreText(t, { without_score: numbers });
 

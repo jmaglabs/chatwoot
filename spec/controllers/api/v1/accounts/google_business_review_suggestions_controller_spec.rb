@@ -79,6 +79,15 @@ RSpec.describe 'Google Business reviews with AI', :google_ads, :google_business,
       expect(a_request(:any, /google/)).not_to have_been_made
     end
 
+    it 'refuses nothing while the answer is on its way, and does not show how it is in the meantime' do
+      GoogleBusiness::ReviewReply.exclusively(review) { call(:delete, suggestion_url) }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(body).to eq('code' => 'reply_busy', 'message' => I18n.t('google_business.errors.reply_busy'))
+      expect(review.suggestion.reload.status).to eq('waiting')
+      expect(GoogleBusinessReviewEvent.count).to eq(0)
+    end
+
     it 'is not for a role that cannot answer, nor for another account' do
       reader = create(:user)
       create(:account_user, account: account, user: reader, role: :agent,
