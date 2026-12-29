@@ -7,6 +7,7 @@ import AiSilenceBadge from 'dashboard/routes/dashboard/crm/alerts/AiSilenceBadge
 
 const mockWidth = ref(0);
 const mockOneLine = ref(false);
+const mockPhone = ref(false);
 const mockChat = ref({});
 let mockRouteName = 'inbox_conversation';
 const mockPush = vi.fn();
@@ -51,7 +52,7 @@ vi.mock('dashboard/composables/useSessionVerification', () => ({
   useSessionVerification: () => ({ isUnverifiedSession: ref(false) }),
 }));
 vi.mock('dashboard/composables/useNarrowTouchScreen', () => ({
-  useNarrowTouchScreen: () => ref(false),
+  useNarrowTouchScreen: () => mockPhone,
 }));
 vi.mock('dashboard/composables/usePolicy', () => ({
   usePolicy: () => ({ can: mockCan }),
@@ -67,7 +68,7 @@ vi.mock('dashboard/composables/useUISettings', () => ({
 // A header left on the page would also take the keys of the next test
 enableAutoUnmount(afterEach);
 
-const mountHeader = async ({
+const drawHeader = async ({
   width,
   oneLine = false,
   chat = {},
@@ -89,6 +90,11 @@ const mountHeader = async ({
   await nextTick();
   wrapper.findComponent(AiSilenceBadge).vm.$emit('shown', aiSilent);
   await nextTick();
+  return wrapper;
+};
+
+const mountHeader = async options => {
+  const wrapper = await drawHeader(options);
   return {
     callIcon: wrapper.findComponent(ConversationCallMenu).props('iconOnly'),
     resolveIcon: wrapper.findComponent(MoreActions).props('compact'),
@@ -137,6 +143,20 @@ describe('ConversationHeader with the AI quiet', () => {
     expect(
       await mountHeader({ width: 500, oneLine: true, aiSilent: true })
     ).toEqual({ callIcon: true, resolveIcon: false });
+  });
+
+  it('gives the place of the photo to the name on a small phone', async () => {
+    mockPhone.value = true;
+    const hasPhoto = async (width, aiSilent) => {
+      const wrapper = await drawHeader({ width, aiSilent });
+      return wrapper
+        .find('[data-testid="conversation-header-avatar"]')
+        .exists();
+    };
+    expect(await hasPhoto(344, true)).toBe(false);
+    expect(await hasPhoto(344, false)).toBe(true);
+    expect(await hasPhoto(359, true)).toBe(true);
+    mockPhone.value = false;
   });
 
   it('shows the icon in an inbox without the messaging window too', async () => {
