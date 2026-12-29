@@ -9,6 +9,7 @@ const { state, updateUISettings, toggleSidebarUIState } = vi.hoisted(() => ({
     uiSettings: {},
     lookupEnabled: false,
     leadsOn: true,
+    aiOn: true,
     order: [{ name: 'crm' }, { name: 'conversation_actions' }],
   },
   updateUISettings: vi.fn(),
@@ -59,7 +60,8 @@ vi.mock('dashboard/composables/usePolicy', () => ({
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     isCloudFeatureEnabled: () => false,
-    isModuleOn: flag => flag !== 'crm_leads' || state.leadsOn,
+    isModuleOn: flag =>
+      ({ crm_leads: state.leadsOn, ai_agents: state.aiOn })[flag] ?? true,
   }),
 }));
 // Renders each item of the drag-to-reorder list.
@@ -118,6 +120,7 @@ describe('ContactPanel', () => {
     state.uiSettings = {};
     state.lookupEnabled = false;
     state.leadsOn = true;
+    state.aiOn = true;
     state.order = [{ name: 'crm' }, { name: 'conversation_actions' }];
     updateUISettings.mockClear();
     toggleSidebarUIState.mockClear();
@@ -319,6 +322,45 @@ describe('ContactPanel', () => {
       expect(toggleSidebarUIState.mock.calls[0][0]).toBe(
         'is_contact_marks_open'
       );
+    });
+  });
+
+  describe('ratings section', () => {
+    const mountRatings = async () => {
+      state.order = [{ name: 'conversation_ratings' }];
+      const wrapper = mountPanel();
+      await nextTick();
+      return wrapper
+        .findAllComponents(AccordionStub)
+        .find(item => item.props('title') === 'ACTIVITY_LOG.PANEL.TITLE');
+    };
+
+    it('is open by default, with the ratings of the conversation', async () => {
+      const section = await mountRatings();
+
+      expect(section.props('isOpen')).toBe(true);
+      expect(
+        section
+          .findComponent({ name: 'ConversationRatings' })
+          .props('conversationId')
+      ).toBe(12);
+
+      await section.vm.$emit('toggle');
+      expect(updateUISettings).toHaveBeenCalledWith({
+        is_conversation_ratings_open: false,
+      });
+    });
+
+    it('stays closed when the user closed it', async () => {
+      state.uiSettings = { is_conversation_ratings_open: false };
+
+      expect((await mountRatings()).props('isOpen')).toBe(false);
+    });
+
+    it('is not there without the AI module', async () => {
+      state.aiOn = false;
+
+      expect(await mountRatings()).toBeUndefined();
     });
   });
 

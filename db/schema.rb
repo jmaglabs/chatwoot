@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_04_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_05_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1573,6 +1573,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_04_100000) do
     t.date "since"
     t.index ["account_id", "agent_id", "report_date"], name: "index_crm_ai_audit_reviews_on_agent_day"
     t.index ["account_id", "report_date", "subject_type", "subject_id"], name: "index_crm_ai_audit_reviews_on_subject_day", unique: true
+    t.index ["conversation_id"], name: "index_crm_ai_audit_reviews_on_conversation_id"
   end
 
   create_table "crm_ai_audit_settings", force: :cascade do |t|

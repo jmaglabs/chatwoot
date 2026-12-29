@@ -52,6 +52,25 @@ RSpec.describe 'CRM AI audit reviews API', type: :request do
     expect(list(score: 'rated', page: 99)).to include('payload' => [include('id' => low.id)], 'meta' => include('page' => 2, 'pages' => 2))
   end
 
+  it 'lists the ratings of one conversation and its calls, of any day' do
+    conversation = create(:conversation, account: account)
+    old = review(report_date: Date.new(2025, 1, 2), subject: conversation, conversation: conversation, agent: agent)
+    call = review(subject: create(:twilio_voice_call, inbox: create(:channel_twilio_voice, account: account).inbox), channel: 'call',
+                  conversation: conversation)
+    unrated = review(report_date: day - 1.day, score: nil, status: 'no_customer', subject: conversation, conversation: conversation)
+    review
+    create(:crm_ai_audit_review, conversation: create(:conversation, display_id: conversation.display_id + 100))
+    of = ->(**params) { list(since: nil, until: nil, conversation_id: conversation.display_id, **params)['payload'].pluck('id') }
+
+    expect(of.call).to eq([call.id, unrated.id, old.id])
+    expect(of.call(score: 'rated')).to eq([call.id, old.id])
+    expect(of.call(conversation_id: conversation.display_id + 100)).to eq([])
+    expect(of.call(conversation_id: '9' * 18)).to eq([])
+
+    CrmAiAuditSetting.for(account).update!(share_with_agents: true)
+    expect(of.call(user: agent)).to eq([old.id])
+  end
+
   it 'ignores a filter that is not one' do
     rating = review(agent: agent)
 
