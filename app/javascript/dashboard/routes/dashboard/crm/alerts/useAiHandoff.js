@@ -5,17 +5,22 @@ import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 
 // The icon in the header and the strip above the editor ask for the same
-// conversation at the same moment: one request answers both.
+// conversation at the same moment: one request answers both. Only at the same
+// moment: an event that arrives later may tell of something the request on its
+// way did not see, so it asks again.
 let current = null;
 const fetchHandoff = id => {
   if (current?.id === id) return current.promise;
-  const request = { id };
-  request.promise = CrmAiAgentsAPI.getHandoffs({ conversation_id: id })
-    .then(({ data }) => (data.payload || [])[0] || null)
-    .finally(() => {
-      if (current === request) current = null;
-    });
+  const request = {
+    id,
+    promise: CrmAiAgentsAPI.getHandoffs({ conversation_id: id }).then(
+      ({ data }) => (data.payload || [])[0] || null
+    ),
+  };
   current = request;
+  queueMicrotask(() => {
+    if (current === request) current = null;
+  });
   return request.promise;
 };
 

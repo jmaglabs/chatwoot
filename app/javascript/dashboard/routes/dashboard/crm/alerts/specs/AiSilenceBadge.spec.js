@@ -145,6 +145,7 @@ describe('Ícone de IA em silêncio na conversa', () => {
     expect(wrapper.find('[data-testid="ai-silence-attend"]').exists()).toBe(
       true
     );
+    expect(textOf(wrapper).text()).toBe('CRM_AI_AGENTS.SILENCE.OPEN_TAKE');
     expect(wrapper.find('[data-testid="ai-silence-give-back"]').exists()).toBe(
       false
     );

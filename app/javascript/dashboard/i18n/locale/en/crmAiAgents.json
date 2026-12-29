@@ -80,6 +80,7 @@
       "OPEN_SHORT": "Waiting for a person",
       "ATTENDING_SHORT": "Being attended",
       "OPEN": "It passed the conversation to the team. Give it back to the AI or take it over to answer.",
+      "OPEN_TAKE": "It passed the conversation to the team. Take it over to answer.",
       "ATTENDING": "A person is attending. The AI only answers again when someone gives the conversation back.",
       "OPEN_DOUBT": "It passed the conversation to the team. Guide the AI and give it back, or take it over to answer.",
       "ATTENDING_DOUBT": "A person is attending. The AI has a doubt and only answers again when someone gives it back with guidance.",

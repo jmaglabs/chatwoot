@@ -55,6 +55,9 @@ const details = computed(() => {
   if (isTaken.value) {
     return t('CRM_AI_AGENTS.SILENCE.TAKEN');
   }
+  if (isOpen.value && !canGiveBack.value) {
+    return t('CRM_AI_AGENTS.SILENCE.OPEN_TAKE');
+  }
   if (isOpen.value) {
     return hasDoubt.value
       ? t('CRM_AI_AGENTS.SILENCE.OPEN_DOUBT')
