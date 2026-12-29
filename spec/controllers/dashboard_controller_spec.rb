@@ -18,6 +18,20 @@ describe '/app/login', type: :request do
     end
   end
 
+  context 'with the Google app saved in Super Admin' do
+    it 'gives the page the client ID and the return address of the login' do
+      GlobalConfig.clear_cache
+      create(:installation_config, name: 'GOOGLE_OAUTH_CLIENT_ID', value: 'saved-id')
+
+      with_modified_env FRONTEND_URL: 'https://chat.example.test' do
+        get '/app/login'
+      end
+
+      expect(response.body).to include("googleOAuthClientId: 'saved-id'")
+      expect(response.body).to include("googleOAuthCallbackUrl: 'https://chat.example.test/omniauth/google_oauth2/callback'")
+    end
+  end
+
   context 'with non-HTML format' do
     it 'returns not acceptable for JSON with error message' do
       get '/app/login', headers: { 'Accept' => 'application/json' }
