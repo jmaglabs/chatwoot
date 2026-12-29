@@ -34,7 +34,10 @@ class GoogleBusiness::ReviewSync
 
   # After a new login, which may be of another Google account.
   def check_profiles
-    GoogleBusiness::ProfileSelection.new(@connection, client: @client).check if @connection.profiles_to_check?
+    selection = GoogleBusiness::ProfileSelection.new(@connection, client: @client)
+    return selection.check if @connection.profiles_to_check?
+
+    selection.identify if @connection.google_account_name.nil?
   rescue GoogleBusiness::Error => e
     refuse_login(e)
   end

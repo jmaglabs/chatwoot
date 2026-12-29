@@ -141,11 +141,14 @@ RSpec.describe 'CRM Meta Conversions API settings', type: :request do
         account.enable_features!('crm_ads')
         stub_request(:get, permissions_url).with(headers: { 'Authorization' => 'Bearer login_secret' })
                                            .to_return(body: { data: [{ permission: 'ads_read', status: 'granted' }] }.to_json)
+        stub_request(:get, %r{graph\.facebook\.com/v[\d.]+/me/adaccounts})
+          .to_return(body: { data: [{ account_id: '11', currency: 'BRL', timezone_name: 'America/Sao_Paulo', account_status: 1 }] }.to_json)
 
         check
 
         expect(response).to have_http_status(:ok)
         expect(response.parsed_body['ads']['login']).to eq('inbox_id' => channel.inbox.id, 'inbox_name' => channel.inbox.name, 'status' => 'ok')
+        expect(response.parsed_body['ads']['accounts'].pluck('external_id')).to eq(['11'])
         expect(response.parsed_body).to include('enabled' => false, 'ready' => false, 'token_configured' => false)
         expect(response.body).not_to include('login_secret')
       end

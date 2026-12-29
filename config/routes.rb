@@ -713,12 +713,12 @@ Rails.application.routes.draw do
             resource :authorization, only: [:create]
           end
 
-          # Google Business Profile (Google Meu Negócio): login and profiles
-          resource :google_business_connection, only: [:show, :destroy] do
-            post :authorization
-            resource :profiles, only: [:show, :update], controller: 'google_business_profiles'
-            resources :ai_settings, only: [:update], controller: 'google_business_ai_settings'
+          # Google Business Profile (Google Meu Negócio): the logins and the profiles the account uses
+          resources :google_business_connections, only: [:index, :destroy] do
+            post :authorization, on: :collection
+            resources :available_profiles, only: [:index, :create], controller: 'google_business_available_profiles'
           end
+          resources :google_business_profiles, only: [:update, :destroy]
           resources :google_business_reviews, only: [:index] do
             collection do
               get :summary

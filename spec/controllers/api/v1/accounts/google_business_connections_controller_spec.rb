@@ -4,10 +4,12 @@ RSpec.describe 'Google Business connection', :google_ads, :google_business, type
   let(:account) { create(:account) }
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:agent) { create(:user, account: account, role: :agent) }
-  let(:url) { "/api/v1/accounts/#{account.id}/google_business_connection" }
-  let(:profiles_url) { "#{url}/profiles" }
+  let(:url) { "/api/v1/accounts/#{account.id}/google_business_connections" }
 
-  before { google_app }
+  before do
+    google_app
+    stub_google_business
+  end
 
   def call(method, path = url, user: admin, **params)
     public_send(method, path, params: params, headers: user.create_new_auth_token, as: :json)
@@ -21,9 +23,21 @@ RSpec.describe 'Google Business connection', :google_ads, :google_business, type
     I18n.t("google_business.errors.#{key}", **)
   end
 
+  def available_url(connection)
+    "#{url}/#{connection.id}/available_profiles"
+  end
+
+  def profile_url(profile)
+    "/api/v1/accounts/#{account.id}/google_business_profiles/#{profile.id}"
+  end
+
+  def connections
+    response.parsed_body['connections']
+  end
+
   # Opens the Google page: what it got.
-  def ask
-    call(:post, "#{url}/authorization")
+  def ask(**)
+    call(:post, "#{url}/authorization", **)
     Rack::Utils.parse_query(URI.parse(response.parsed_body['url']).query)
   end
 
@@ -38,26 +52,43 @@ RSpec.describe 'Google Business connection', :google_ads, :google_business, type
     get '/google_business/callback', params: { state: state, code: code, ** }.compact
   end
 
-  def back_with(result)
-    redirect_to("/app/accounts/#{account.id}/settings/google-business?result=#{result}")
+  # login: the one the page chooses the profiles of.
+  def back_with(result, login: nil, profile: nil)
+    redirect_to("/app/accounts/#{account.id}/settings/google-business#{"/#{profile.id}" if profile}?" \
+                "#{{ login: login&.id, result: result }.compact.to_query}")
   end
 
   it 'starts empty and calls nobody' do
     call(:get)
 
-    expect(response.parsed_body).to include('configured' => true, 'connected' => false, 'token_status' => 'missing', 'profiles' => [])
-    expect(GoogleBusinessConnection.count).to eq(0)
+    expect(response.parsed_body).to include('configured' => true, 'connections' => [])
     expect(a_request(:any, /google/)).not_to have_been_made
   end
 
   it 'is only for administrators of the account' do
+    profile = create(:google_business_profile, google_business_connection: create(:google_business_connection, :connected, account: account))
+    connection = profile.google_business_connection
     outsider = create(:user, account: create(:account), role: :administrator)
-    [[:get, url], [:delete, url], [:post, "#{url}/authorization"], [:get, profiles_url], [:patch, profiles_url]].each do |method, path|
+    [[:get, url], [:delete, "#{url}/#{connection.id}"], [:post, "#{url}/authorization"], [:get, available_url(connection)],
+     [:post, available_url(connection)], [:patch, profile_url(profile)], [:delete, profile_url(profile)]].each do |method, path|
       [agent, outsider].each do |user|
         call(method, path, user: user)
         expect(response).to have_http_status(:unauthorized)
       end
     end
+  end
+
+  it 'never reaches the login or the profile of another account' do
+    foreign = create(:google_business_profile)
+    login = foreign.google_business_connection
+    [[:delete, "#{url}/#{login.id}"], [:get, available_url(login)], [:post, available_url(login)], [:patch, profile_url(foreign)],
+     [:delete, profile_url(foreign)]].each do |method, path|
+      call(method, path, ai_mode: 'auto')
+      expect(response).to have_http_status(:not_found)
+    end
+    call(:post, "#{url}/authorization", connection_id: login.id)
+    expect(response).to have_http_status(:not_found)
+    expect(foreign.reload.ai_mode).to eq('off')
   end
 
   it 'says when the installation has no Google app' do
@@ -76,53 +107,102 @@ RSpec.describe 'Google Business connection', :google_ads, :google_business, type
                                'redirect_uri' => GoogleBusiness::Login.callback_url, 'client_id' => 'fake-client-id')
 
       come_back(asked['state'])
-      expect(response).to back_with('connected')
+      expect(response).to back_with('connected', login: GoogleBusinessConnection.sole)
       expect(GoogleBusinessConnection.sole).to have_attributes(account_id: account.id, refresh_token: 'fake-refresh-token', token_status: 'ok',
                                                                connected_by: admin)
 
       call(:get)
-      expect(response.parsed_body).to include('connected' => true, 'connected_by' => admin.name)
+      expect(connections.sole).to include('token_status' => 'ok', 'connected_by' => admin.name, 'profiles' => [])
       expect(response.body).not_to match(/fake-(refresh|access|client-secret)/)
     end
 
-    it 'connects again after a refusal and keeps the chosen profiles that the login reaches' do
-      connection = create(:google_business_connection, :connected, account: account, token_status: 'invalid', token_error: 'x')
-      profile = create(:google_business_profile, google_business_connection: connection, location_name: 'locations/10')
+    it 'adds a second Google account and leaves the first one, its profile and its settings as they are' do
+      first = create(:google_business_connection, :connected, account: account)
+      create(:google_business_profile, google_business_connection: first, ai_mode: 'suggest')
+      before = [first.reload.attributes, first.profiles.sole.attributes]
       google_answers(refresh_token: 'fake-refresh-token-2')
-      stub_google_business('accounts/1' => [google_location('10')])
+      stub_google_business({ 'accounts/1' => [] }, owner: 'accounts/2')
 
       come_back(ask['state'])
 
-      expect(connection.reload).to have_attributes(refresh_token: 'fake-refresh-token-2', token_status: 'ok', token_error: nil)
-      expect(connection.profiles).to eq([profile])
-      expect(profile.reload.lost_at).to be_nil
-      expect(GoogleBusiness::SyncReviewsJob).to have_been_enqueued.with(connection.id)
+      second = GoogleBusinessConnection.last
+      expect(response).to back_with('connected', login: second)
+      expect(second).to have_attributes(refresh_token: 'fake-refresh-token-2', google_account_title: 'Pessoa accounts/2')
+      expect([first.reload.attributes, first.profiles.sole.attributes]).to eq(before)
     end
 
-    it 'does not keep using, in silence, the profiles that another Google account does not reach' do
-      connection = create(:google_business_connection, :connected, account: account)
-      create(:google_business_profile, google_business_connection: connection, location_name: 'locations/10')
-      google_answers
-      stub_google_business('accounts/7' => [google_location('99')])
+    it 'uses again the login that is there when the person enters with the same Google account' do
+      connection = create(:google_business_connection, :connected, account: account, google_account_name: 'accounts/1')
+      google_answers(refresh_token: 'fake-refresh-token-2')
+      stub_google_business({ 'accounts/5' => [] }, owner: 'accounts/1')
 
       come_back(ask['state'])
-      call(:get)
 
-      expect(response.parsed_body['profiles_to_check']).to be(false)
-      expect(response.parsed_body['profiles'].sole).to include('location_name' => 'locations/10', 'lost' => true)
+      expect(response).to back_with('connected', login: connection)
+      expect(GoogleBusinessConnection.sole.refresh_token).to eq('fake-refresh-token-2')
     end
 
-    it 'connects, and says that the profiles were not checked, when Google does not list them' do
-      connection = create(:google_business_connection, :connected, account: account)
-      create(:google_business_profile, google_business_connection: connection)
-      google_answers
-      stub_request(:get, GoogleBusinessHelpers::ACCOUNTS).with(query: hash_including({})).to_return(status: 500)
+    describe 'again, from a profile' do
+      let!(:connection) do
+        create(:google_business_connection, :connected, account: account, google_account_name: 'accounts/1',
+                                                        token_status: 'invalid', token_error: 'x')
+      end
+      let!(:profile) { create(:google_business_profile, google_business_connection: connection, location_name: 'locations/10') }
 
-      come_back(ask['state'])
-      expect(response).to back_with('connected')
+      def return_to_profile
+        google_answers(refresh_token: 'fake-refresh-token-2')
+        come_back(ask(connection_id: connection.id, profile_id: profile.id)['state'])
+      end
 
-      call(:get)
-      expect(response.parsed_body).to include('connected' => true, 'profiles_to_check' => true)
+      it 'renews that login and goes back to the page of the profile' do
+        stub_google_business({ 'accounts/3' => [google_location('10')] }, owner: 'accounts/1')
+
+        return_to_profile
+
+        expect(response).to back_with('connected', login: connection, profile: profile)
+        expect(connection.reload).to have_attributes(refresh_token: 'fake-refresh-token-2', token_status: 'ok', token_error: nil)
+        expect(profile.reload).to have_attributes(lost_at: nil, google_account_name: 'accounts/3')
+        expect(GoogleBusiness::SyncReviewsJob).to have_been_enqueued.with(connection.id)
+      end
+
+      it 'changes nothing when the person enters with another Google account' do
+        stub_google_business({ 'accounts/3' => [google_location('10')] }, owner: 'accounts/2')
+
+        return_to_profile
+
+        expect(response).to back_with('other_account', login: connection, profile: profile)
+        expect(GoogleBusinessConnection.sole).to have_attributes(refresh_token: 'fake-refresh-token', token_status: 'invalid')
+        expect(profile.reload.lost_at).to be_nil
+      end
+
+      it 'does not keep using, in silence, a profile that the login does not reach any more' do
+        stub_google_business({ 'accounts/7' => [google_location('99')] })
+
+        return_to_profile
+        call(:get)
+
+        expect(connections.sole).to include('profiles_to_check' => false)
+        expect(connections.sole['profiles'].sole).to include('location_name' => 'locations/10', 'lost' => true)
+      end
+
+      it 'renews, and says that the profiles were not checked, when Google does not list them' do
+        stub_request(:get, GoogleBusinessHelpers::ACCOUNTS).with(query: hash_including({})).to_return(status: 500)
+
+        return_to_profile
+        expect(response).to back_with('connected', login: connection, profile: profile)
+
+        call(:get)
+        expect(connections.sole).to include('token_status' => 'ok', 'profiles_to_check' => true)
+      end
+
+      it 'enters with a new login when that one was removed in the meantime' do
+        google_answers
+        state = ask(connection_id: connection.id)['state']
+        profile.leave!
+        come_back(state)
+
+        expect(response).to back_with('connected', login: GoogleBusinessConnection.sole)
+      end
     end
 
     it 'tells apart an empty permission box, a missing lasting token, a failure and a refusal' do
@@ -164,10 +244,10 @@ RSpec.describe 'Google Business connection', :google_ads, :google_business, type
 
       state = ask['state']
       come_back(state)
-      GoogleBusinessConnection.sole.disconnect!
+      GoogleBusinessConnection.sole.leave!
       come_back(state)
       expect(response).to redirect_to('/')
-      expect(GoogleBusinessConnection.sole.token_configured?).to be(false)
+      expect(GoogleBusinessConnection.count).to eq(0)
     end
 
     it 'checks the person and the account again when Google comes back' do
@@ -191,46 +271,78 @@ RSpec.describe 'Google Business connection', :google_ads, :google_business, type
 
     before { stub_google_token }
 
-    it 'forgets the login, frees the profiles and does not call Google' do
+    it 'removes one profile at a time, frees it for another account and does not call Google' do
       profile = create(:google_business_profile, google_business_connection: connection)
+      last = create(:google_business_profile, google_business_connection: connection)
 
-      call(:delete)
+      call(:delete, "#{url}/#{connection.id}")
+      expect(message).to eq(text(:connection_in_use))
 
-      expect(response.parsed_body).to include('connected' => false, 'token_status' => 'missing', 'profiles' => [])
-      expect(connection.reload.refresh_token).to be_nil
+      call(:delete, profile_url(profile))
+      expect(connections.sole['profiles'].pluck('id')).to eq([last.id])
+      expect(connection.reload.refresh_token).to eq('fake-refresh-token')
+      expect(create(:google_business_profile, location_name: profile.location_name)).to be_persisted
+
+      call(:delete, profile_url(last))
+      expect(connections).to eq([])
+      expect(GoogleBusinessConnection.exists?(connection.id)).to be(false)
       expect(a_request(:any, /google/)).not_to have_been_made
-
-      other = create(:google_business_connection, :connected)
-      expect(create(:google_business_profile, google_business_connection: other, location_name: profile.location_name)).to be_persisted
     end
 
-    it 'lists the profiles and saves the chosen ones' do
+    it 'forgets a login that has no profile' do
+      call(:delete, "#{url}/#{connection.id}")
+
+      expect(connections).to eq([])
+      expect(GoogleBusinessConnection.count).to eq(0)
+    end
+
+    it 'lists the profiles and adds the chosen ones' do
       stub_google_business('accounts/1' => [google_location('10', title: 'Padaria'), google_location('11', title: 'Açougue')])
 
-      call(:get, profiles_url)
+      call(:get, available_url(connection))
       expect(response.parsed_body['profiles'].pluck('title')).to eq(%w[Açougue Padaria])
 
-      call(:patch, profiles_url, location_names: ['locations/10'])
-      expect(response.parsed_body['profiles']).to eq([{ 'id' => connection.profiles.sole.id, 'location_name' => 'locations/10', 'title' => 'Padaria',
-                                                        'address' => nil, 'lost' => false, 'reviews_error' => nil, 'ai_mode' => 'off',
-                                                        'ai_instructions' => nil }])
+      call(:post, available_url(connection), location_names: ['locations/10'])
+      expect(connections.sole['profiles']).to eq([{ 'id' => connection.profiles.sole.id, 'location_name' => 'locations/10', 'title' => 'Padaria',
+                                                    'address' => nil, 'lost' => false, 'reviews_error' => nil, 'ai_mode' => 'off',
+                                                    'ai_instructions' => nil }])
       expect(GoogleBusiness::SyncReviewsJob).to have_been_enqueued.with(connection.id)
 
-      [{}, { location_names: [nil] }, { location_names: [''] }, { location_names: ['locations/10', { x: 1 }] }].each do |wrong|
-        call(:patch, profiles_url, **wrong)
+      [{}, { location_names: [] }, { location_names: 'x' }, { location_names: [''] }, { location_names: ['locations/10', { x: 1 }] }].each do |wrong|
+        call(:post, available_url(connection), **wrong)
         expect(response).to have_http_status(:unprocessable_entity)
         expect(message).to eq(text(:profiles_required))
       end
-      expect(connection.profiles.pluck(:location_name)).to eq(['locations/10'])
 
-      call(:patch, profiles_url, location_names: [])
-      expect(response.parsed_body['profiles']).to eq([])
+      call(:post, available_url(connection), location_names: ['locations/11'])
+      expect(connections.sole['profiles'].pluck('title')).to eq(%w[Açougue Padaria])
+    end
+
+    it 'saves the settings of one profile only' do
+      profile = create(:google_business_profile, google_business_connection: connection)
+      other = create(:google_business_profile, google_business_connection: connection)
+
+      call(:patch, profile_url(profile), ai_mode: 'suggest', ai_instructions: 'Texto fictício', location_name: 'locations/1')
+
+      expect(profile.reload).to have_attributes(ai_mode: 'suggest', ai_instructions: 'Texto fictício', location_name: profile.location_name)
+      expect(other.reload.ai_mode).to eq('off')
+      call(:patch, profile_url(profile), ai_mode: 'x')
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it 'tells in the activity log which profile came and which one left' do
+      stub_google_business('accounts/1' => [google_location('10', title: 'Padaria')])
+      call(:post, available_url(connection), location_names: ['locations/10'])
+      call(:delete, profile_url(connection.profiles.sole))
+
+      rows = Audited::Audit.where(auditable_type: 'GoogleBusinessProfile').order(:id)
+      expect(rows.map { |row| [row.action, row.audited_changes['record_name']] }).to eq([%w[create Padaria], %w[destroy Padaria]])
     end
 
     it 'asks to connect again, now and later, when Google refuses the login' do
       stub_google_token(status: 400, body: { error: 'invalid_grant' })
 
-      call(:get, profiles_url)
+      call(:get, available_url(connection))
 
       expect(response).to have_http_status(:unprocessable_entity)
       expect(message).to eq(text(:token_refused))
@@ -240,17 +352,10 @@ RSpec.describe 'Google Business connection', :google_ads, :google_business, type
     it 'does not blame the login for what the Google project still needs' do
       stub_request(:get, GoogleBusinessHelpers::ACCOUNTS).with(query: hash_including({})).to_return(status: 429, body: '{}')
 
-      call(:get, profiles_url)
+      call(:get, available_url(connection))
 
       expect(message).to eq(text(:limit))
       expect(connection.reload.token_status).to eq('ok')
-    end
-  end
-
-  it 'asks to connect before choosing profiles' do
-    [[:get, {}], [:patch, { location_names: [] }]].each do |method, params|
-      call(method, profiles_url, **params)
-      expect(message).to eq(text(:token_required))
     end
   end
 end

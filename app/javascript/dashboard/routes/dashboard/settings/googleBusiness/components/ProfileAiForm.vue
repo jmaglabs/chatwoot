@@ -80,13 +80,10 @@ const submit = () => {
 
 <template>
   <form
-    class="flex flex-col min-w-0 gap-3 p-3 rounded-lg bg-n-alpha-1"
+    class="flex flex-col min-w-0 gap-3"
     data-testid="google-business-ai-form"
     @submit.prevent="submit"
   >
-    <h4 class="mb-0 break-words text-heading-3 text-n-slate-12">
-      {{ profile.title }}
-    </h4>
     <div
       class="flex flex-col min-w-0 gap-2"
       role="radiogroup"

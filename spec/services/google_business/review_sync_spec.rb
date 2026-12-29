@@ -228,8 +228,20 @@ RSpec.describe GoogleBusiness::ReviewSync, :google_ads, :google_business do
     end
   end
 
+  it 'learns which Google account an old login is, and reads the reviews even when Google does not say' do
+    connection.update!(google_account_name: nil)
+    stub_google_reviews('locations/10', [google_review('a')])
+    stub_request(:get, GoogleBusinessHelpers::ACCOUNTS).with(query: hash_including({})).to_return(status: 500)
+    sync
+    expect(reviews.count).to eq(1)
+
+    stub_google_business({}, owner: 'accounts/5')
+    sync
+    expect(connection.reload.google_account_name).to eq('accounts/5')
+  end
+
   describe 'after a new login' do
-    before { connection.connect!('fake-other-token', nil) }
+    before { connection.renew!('fake-other-token', nil, {}) }
 
     it 'reads nothing before Google says which profiles it reaches' do
       stub_request(:get, GoogleBusinessHelpers::ACCOUNTS).with(query: hash_including({})).to_return(status: 500)

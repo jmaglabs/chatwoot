@@ -33,7 +33,7 @@ RSpec.describe GoogleBusiness::ProfileSelection, :google_ads, :google_business d
                                                 headers: { 'Authorization' => 'Bearer fake-access-token' })).to have_been_made
     end
 
-    it 'shows the address, what is verified, what is chosen and what another account uses' do
+    it 'shows the address, what is verified, what works already and what another account uses' do
       create(:google_business_profile, google_business_connection: connection, location_name: 'locations/10')
       create(:google_business_profile, location_name: 'locations/11')
       address = { addressLines: ['Rua A, 1', 'Loja 2'], locality: 'São Paulo', administrativeArea: 'SP', postalCode: '01000-000' }
@@ -42,9 +42,22 @@ RSpec.describe GoogleBusiness::ProfileSelection, :google_ads, :google_business d
 
       expect(selection.available).to eq(
         [{ google_account_name: 'accounts/1', location_name: 'locations/10', title: 'Loja 10', address: 'Rua A, 1, Loja 2, São Paulo, SP',
-           verified: true, chosen: true, taken: false },
+           verified: true, connected: true, known: true, taken: false },
          { google_account_name: 'accounts/1', location_name: 'locations/11', title: 'Loja 11', address: nil,
-           verified: false, chosen: false, taken: true }]
+           verified: false, connected: false, known: false, taken: true }]
+      )
+    end
+
+    it 'tells apart what works with another login of the account from what waits for one that works' do
+      working = create(:google_business_connection, :connected, account: connection.account)
+      fallen = create(:google_business_connection, :connected, account: connection.account, token_status: 'invalid')
+      create(:google_business_profile, google_business_connection: working, location_name: 'locations/10')
+      create(:google_business_profile, google_business_connection: working, location_name: 'locations/11', lost_at: 1.day.ago)
+      create(:google_business_profile, google_business_connection: fallen, location_name: 'locations/12')
+      stub_google_business('accounts/1' => %w[10 11 12 13].map { |id| google_location(id) })
+
+      expect(selection.available.map { |profile| profile.values_at(:connected, :known, :taken) }).to eq(
+        [[true, true, false], [false, true, false], [false, true, false], [false, false, false]]
       )
     end
 
@@ -110,27 +123,56 @@ RSpec.describe GoogleBusiness::ProfileSelection, :google_ads, :google_business d
     end
   end
 
-  describe '#save' do
+  describe '#add' do
     before { stub_google_business('accounts/1' => [google_location('10'), google_location('11')], 'accounts/2' => [google_location('20')]) }
 
-    it 'keeps the account of Google that has each profile and leaves the ones that were not chosen' do
-      kept = create(:google_business_profile, google_business_connection: connection, location_name: 'locations/10', title: 'Nome antigo')
-      create(:google_business_profile, google_business_connection: connection, location_name: 'locations/11')
+    def profiles_of(login)
+      login.profiles.order(:location_name).pluck(:location_name)
+    end
 
-      selection.save(%w[locations/10 locations/20 locations/20])
+    it 'keeps the account of Google that has each profile and never leaves the ones that are there' do
+      kept = create(:google_business_profile, google_business_connection: connection, location_name: 'locations/11', ai_mode: 'suggest')
+
+      selection.add(%w[locations/10 locations/20 locations/20])
 
       expect(connection.profiles.order(:location_name).pluck(:location_name, :google_account_name, :title, :account_id)).to eq(
-        [['locations/10', 'accounts/1', 'Loja 10', connection.account_id], ['locations/20', 'accounts/2', 'Loja 20', connection.account_id]]
+        [['locations/10', 'accounts/1', 'Loja 10', connection.account_id], ['locations/11', 'accounts/1', 'Loja 11', connection.account_id],
+         ['locations/20', 'accounts/2', 'Loja 20', connection.account_id]]
       )
-      expect(kept.reload.title).to eq('Loja 10')
+      expect(kept.reload.ai_mode).to eq('suggest')
+      expect(connection.profiles.where(location_name: %w[locations/10 locations/20]).pluck(:ai_mode)).to eq(%w[off off])
+    end
+
+    it 'leaves a profile with the other login of the account while that one works' do
+      other = create(:google_business_connection, :connected, account: connection.account)
+      create(:google_business_profile, google_business_connection: other, location_name: 'locations/10')
+
+      selection.add(%w[locations/10 locations/11])
+
+      expect([profiles_of(other), profiles_of(connection)]).to eq([['locations/10'], ['locations/11']])
+    end
+
+    it 'brings a profile from a login that fell, with its settings and reviews, and removes the login only when it is empty' do
+      fallen = create(:google_business_connection, :connected, account: connection.account, token_status: 'invalid')
+      profile = create(:google_business_profile, google_business_connection: fallen, location_name: 'locations/10', ai_instructions: 'Texto')
+      create(:google_business_profile, google_business_connection: fallen, location_name: 'locations/11')
+      review = create(:google_business_review, google_business_profile: profile)
+
+      selection.add(['locations/10'])
+      expect(profile.reload).to have_attributes(google_business_connection_id: connection.id, ai_instructions: 'Texto', reviews: [review])
+      expect(profiles_of(fallen)).to eq(['locations/11'])
+
+      selection.add(['locations/11'])
+      expect(GoogleBusinessConnection.all).to eq([connection])
+      expect(profiles_of(connection)).to eq(%w[locations/10 locations/11])
     end
 
     it 'refuses a profile the login does not reach or another account uses, and changes nothing' do
       chosen = create(:google_business_profile, google_business_connection: connection, location_name: 'locations/10')
       other = create(:google_business_profile, location_name: 'locations/11', title: 'Loja da outra conta')
 
-      expect(refusal_of { selection.save(%w[locations/20 locations/99]) }).to eq(:profile_unknown)
-      expect { selection.save(%w[locations/20 locations/11]) }.to raise_error(GoogleBusiness::Error, /Loja 11|Loja da outra conta/)
+      expect(refusal_of { selection.add(%w[locations/20 locations/99]) }).to eq(:profile_unknown)
+      expect { selection.add(%w[locations/20 locations/11]) }.to raise_error(GoogleBusiness::Error, /Loja da outra conta/)
 
       expect(connection.profiles.reload).to eq([chosen])
       expect(other.reload.account_id).not_to eq(connection.account_id)
@@ -142,7 +184,7 @@ RSpec.describe GoogleBusiness::ProfileSelection, :google_ads, :google_business d
       taken = GoogleBusinessProfile.where(location_name: 'locations/20')
       allow(selection).to receive(:in_other_accounts).and_return(GoogleBusinessProfile.none, taken)
 
-      expect { selection.save(%w[locations/20 locations/11]) }.to raise_error(GoogleBusiness::Error) { |error|
+      expect { selection.add(%w[locations/20 locations/11]) }.to raise_error(GoogleBusiness::Error) { |error|
         expect(error.reason).to eq(:profile_taken)
         expect(error.message).to include('Loja de antes')
         expect(error.message).not_to include('Loja 11')
@@ -151,33 +193,41 @@ RSpec.describe GoogleBusiness::ProfileSelection, :google_ads, :google_business d
     end
 
     it 'asks to try again when two accounts got in the way of each other and no profile is taken' do
-      allow(selection).to receive(:use).and_raise(ActiveRecord::Deadlocked)
+      allow(selection).to receive(:bring).and_raise(ActiveRecord::Deadlocked)
 
-      expect(refusal_of { selection.save(['locations/10']) }).to eq(:busy)
+      expect(refusal_of { selection.add(['locations/10']) }).to eq(:busy)
     end
 
     it 'writes always in the same order' do
       written = []
-      allow(selection).to receive(:use) { |profile| written << profile[:location_name] }
-      selection.save(%w[locations/20 locations/10 locations/11])
+      allow(selection).to receive(:bring) { |profile| written << profile[:location_name] }
+      selection.add(%w[locations/20 locations/10 locations/11])
 
       expect(written).to eq(%w[locations/10 locations/11 locations/20])
     end
 
-    it 'saves nothing when somebody disconnected while Google was answering' do
+    it 'saves nothing when somebody removed or changed the login while Google was answering' do
       selection.available
-      GoogleBusinessConnection.find(connection.id).disconnect!
+      connection.update!(refresh_token: 'fake-refresh-token-2')
+      expect(refusal_of { selection.add(['locations/10']) }).to eq(:token_required)
 
-      expect(refusal_of { selection.save(['locations/10']) }).to eq(:token_required)
+      GoogleBusinessConnection.find(connection.id).leave!
+      expect(refusal_of { selection.add(['locations/10']) }).to eq(:token_required)
       expect(GoogleBusinessProfile.count).to eq(0)
     end
+  end
 
-    it 'leaves every profile without asking Google' do
-      create(:google_business_profile, google_business_connection: connection)
-      selection.save([])
+  describe '#identify' do
+    before { connection.update!(google_account_name: nil, google_account_title: nil) }
 
-      expect(connection.profiles.count).to eq(0)
-      expect(a_request(:any, /googleapis/)).not_to have_been_made
+    it 'learns which Google account an old login is, and stays as it is when Google does not say' do
+      stub_google_business({ 'accounts/1' => [] })
+      selection.identify
+      expect(connection.reload.google_account_name).to be_nil
+
+      stub_google_business({ 'accounts/1' => [] }, owner: 'accounts/5')
+      described_class.new(connection).identify
+      expect(connection.reload).to have_attributes(google_account_name: 'accounts/5', google_account_title: 'Pessoa accounts/5')
     end
   end
 

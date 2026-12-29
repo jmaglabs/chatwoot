@@ -75,6 +75,7 @@
     "REPORT": {
       "DESCRIPTION": "What each campaign cost and what came back in conversations, leads and sales.",
       "CONNECT": "To see what each ad cost and what came back in sales, choose the ad accounts.",
+      "CONNECT_LOGIN": "To see what each ad cost and what came back in sales, the Instagram login still needs access to the ads.",
       "CONNECT_LINK": "Open the Meta screen",
       "CUSTOM": "Dates",
       "FROM": "From",

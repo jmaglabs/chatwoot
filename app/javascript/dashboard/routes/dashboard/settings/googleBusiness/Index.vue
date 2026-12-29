@@ -1,82 +1,53 @@
 <script setup>
-// Conexões > Google Business: the login with Google and the business profiles
-// this account uses.
-import { onActivated, onDeactivated, onMounted, ref } from 'vue';
+// Nova conexão > Google Business: enters with Google and adds profiles to the
+// account. The ones that are there stay. ?login= is the login to choose from.
+import { computed, onActivated, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
-import GoogleBusinessAPI from 'dashboard/api/googleBusiness';
-import NextButton from 'dashboard/components-next/button/Button.vue';
-import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
-import AiReplies from './components/AiReplies.vue';
-import LoginCard from './components/LoginCard.vue';
+import LoadState from './components/LoadState.vue';
+import LoginList from './components/LoginList.vue';
+import Notice from './components/Notice.vue';
 import ProfilePicker from './components/ProfilePicker.vue';
-
-// How the visit to Google ended (GoogleBusiness::CallbacksController).
-const RESULTS = [
-  'connected',
-  'denied',
-  'permission_missing',
-  'incomplete',
-  'failed',
-  'not_allowed',
-];
+import { isRefused } from './helpers';
+import { useGoogleConnections } from './useGoogleConnections';
+import { useLoginResult } from './useLoginResult';
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
 
-const isLoading = ref(true);
-const loadFailed = ref(false);
-const settings = ref(null);
-const result = ref(
-  RESULTS.includes(route.query.result) ? route.query.result : ''
+const { settings, connections, loadFailed, load } = useGoogleConnections();
+const result = useLoginResult(({ login }) => (login ? { login } : {}));
+
+const chosenLogin = computed(() =>
+  connections.value.find(
+    connection =>
+      connection.id === Number(route.query.login) && !isRefused(connection)
+  )
 );
+const choose = id => router.push({ query: { login: id } });
+const closePicker = () => router.push({ query: {} });
 
-async function load() {
-  isLoading.value = true;
-  loadFailed.value = false;
-  try {
-    const { data } = await GoogleBusinessAPI.getSettings();
-    settings.value = data;
-  } catch {
-    loadFailed.value = true;
-  } finally {
-    isLoading.value = false;
-  }
-}
-
-// Without the loading state: what is on the screen stays there meanwhile.
-async function refresh() {
-  try {
-    const { data } = await GoogleBusinessAPI.getSettings();
-    settings.value = data;
-  } catch {
-    // The page keeps what it had.
-  }
-}
-
-const onDisconnected = data => {
+// One profile: straight to its settings.
+const onAdded = (data, locationNames) => {
   settings.value = data;
-  result.value = '';
+  const [added, ...others] = data.connections
+    .flatMap(({ profiles }) => profiles)
+    .filter(profile => locationNames.includes(profile.location_name));
+  router.push(
+    added && !others.length
+      ? accountScopedRoute('google_business_profile', { profileId: added.id })
+      : accountScopedRoute('settings_inbox_list')
+  );
 };
 
-onMounted(() => {
-  // A reload must not tell the result again.
-  if (route.query.result) router.replace({ query: {} });
-  load();
-});
-// The page is kept alive: on the next visit the result is old news and the
-// connection may have changed.
-onActivated(() => {
-  if (settings.value) refresh();
-});
-onDeactivated(() => {
-  result.value = '';
-});
+onMounted(load);
+// The page is kept alive: the connections may have changed.
+onActivated(load);
 </script>
 
 <template>
@@ -91,60 +62,28 @@ onDeactivated(() => {
     </template>
     <template #body>
       <div class="flex flex-col max-w-3xl gap-6 pb-10">
-        <p
+        <Notice
           v-if="result"
-          role="status"
-          class="px-4 py-3 mb-0 break-words rounded-xl text-body-main"
-          :class="
-            result === 'connected'
-              ? 'bg-n-teal-3 text-n-teal-12'
-              : 'bg-n-amber-3 text-n-amber-12'
-          "
+          :tone="result === 'connected' ? 'teal' : 'amber'"
           data-testid="google-business-result"
         >
           {{ t(`GOOGLE_BUSINESS.RESULTS.${result}`) }}
-        </p>
-
-        <div
-          v-if="isLoading"
-          class="flex items-center gap-2 text-n-slate-11 text-body-main"
-        >
-          <Spinner />
-          {{ t('GOOGLE_BUSINESS.LOADING') }}
-        </div>
-
-        <div
-          v-else-if="loadFailed"
-          role="alert"
-          class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-n-ruby-3 text-n-ruby-12 text-body-main"
-        >
-          <span class="min-w-0 break-words">
-            {{ t('GOOGLE_BUSINESS.LOAD_ERROR') }}
-          </span>
-          <NextButton
-            data-testid="google-business-retry"
-            :label="t('GOOGLE_BUSINESS.RETRY')"
-            slate
-            faded
-            sm
-            @click="load"
-          />
-        </div>
-
-        <template v-else>
-          <LoginCard :settings="settings" @disconnected="onDisconnected" />
-          <ProfilePicker
-            v-if="settings.connected"
-            :settings="settings"
-            @saved="settings = $event"
-            @failed="refresh"
-          />
-          <AiReplies
-            v-if="settings.connected && settings.profiles.length"
-            :settings="settings"
-            @saved="settings = $event"
-          />
-        </template>
+        </Notice>
+        <LoadState v-if="!settings" :failed="loadFailed" @retry="load" />
+        <ProfilePicker
+          v-else-if="chosenLogin"
+          :key="chosenLogin.id"
+          :connection="chosenLogin"
+          @added="onAdded"
+          @cancel="closePicker"
+          @failed="load"
+        />
+        <LoginList
+          v-else
+          :settings="settings"
+          @choose="choose"
+          @removed="settings = $event"
+        />
       </div>
     </template>
   </SettingsLayout>

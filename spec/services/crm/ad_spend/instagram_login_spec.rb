@@ -6,7 +6,18 @@ RSpec.describe Crm::AdSpend::InstagramLogin, :meta_ads do
   let(:login) { described_class.new(account, connection: connection) }
   let(:permissions_url) { "#{MetaAdsHelpers::GRAPH}/me/permissions" }
 
-  before { account.enable_features!('crm_ads') }
+  before do
+    account.enable_features!('crm_ads')
+    stub_ad_accounts
+  end
+
+  def stub_ad_accounts(*rows)
+    stub_request(:get, "#{MetaAdsHelpers::GRAPH}/me/adaccounts").with(query: hash_including({})).to_return(body: { data: rows }.to_json)
+  end
+
+  def ad_account_row(id, status: 1)
+    { account_id: id, name: "Conta #{id}", currency: 'BRL', timezone_name: 'America/Sao_Paulo', account_status: status }
+  end
 
   def channel(token, **attributes)
     create(:channel_instagram, account: account, auth_type: 'unified_login', access_token: token, **attributes)
@@ -29,6 +40,38 @@ RSpec.describe Crm::AdSpend::InstagramLogin, :meta_ads do
 
     expect(connection).to have_attributes(persisted?: true, ads_login: reader, ads_credential: 'login_b', readable_for_ads?: true)
     expect(login.details).to eq(inbox_id: reader.inbox.id, inbox_name: reader.inbox.name, status: 'ok')
+  end
+
+  it 'starts reading the active ad accounts granted in the login when none was ever chosen' do
+    channel('login_a')
+    stub_permissions('login_a', 'ads_read')
+    stub_ad_accounts(ad_account_row('11'), ad_account_row('22', status: 2))
+
+    expect { login.check }.to have_enqueued_job(Crm::AdSpend::SyncJob).exactly(:once)
+
+    expect(CrmAdAccount.where(account_id: account.id).pluck(:external_id, :enabled, :platform)).to eq([['11', true, 'meta']])
+  end
+
+  it 'does not turn back on what an administrator turned off' do
+    channel('login_a')
+    create(:crm_ad_account, account: account, external_id: '11', enabled: false)
+    stub_permissions('login_a', 'ads_read')
+    stub_ad_accounts(ad_account_row('11'))
+
+    expect { login.check }.not_to have_enqueued_job(Crm::AdSpend::SyncJob)
+
+    expect(CrmAdAccount.enabled).to be_empty
+  end
+
+  it 'keeps the login ready when Meta does not list the ad accounts' do
+    channel('login_a')
+    stub_permissions('login_a', 'ads_read')
+    stub_request(:get, "#{MetaAdsHelpers::GRAPH}/me/adaccounts").with(query: hash_including({})).to_return(status: 400, body: meta_ads_error(4))
+
+    login.check
+
+    expect(login.details[:status]).to eq('ok')
+    expect(CrmAdAccount.count).to eq(0)
   end
 
   it 'never turns the Conversions API on' do

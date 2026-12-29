@@ -231,7 +231,7 @@ RSpec.describe GoogleBusiness::ReviewReply, :google_ads, :google_business do
   end
 
   it 'answers nothing with a new login before its profiles are checked, or with a refused one' do
-    connection.connect!('fake-other-token', nil)
+    connection.renew!('fake-other-token', nil, {})
     expect(refusal_of { service.publish('Oi') }).to eq(:profiles_unchecked)
 
     connection.update!(profiles_checked_at: Time.current, token_status: 'invalid')

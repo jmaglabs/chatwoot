@@ -27,7 +27,16 @@ class GoogleBusiness::Client
 
   # [{ 'name' => 'accounts/1', 'accountName' => '...', 'type' => '...' }, ...]
   def accounts
-    list(ACCOUNTS_API, 'accounts', 'accounts', pageSize: ACCOUNTS_PAGE)
+    @accounts ||= list(ACCOUNTS_API, 'accounts', 'accounts', pageSize: ACCOUNTS_PAGE)
+  end
+
+  # Which Google account this login is, or {} when Google does not say. Each Google account
+  # has its own personal one in the list, named after the person.
+  def owner
+    personal = accounts.find { |account| account['type'] == 'PERSONAL' && account['name'].present? }
+    return {} if personal.nil?
+
+    { google_account_name: personal['name'], google_account_title: personal['accountName'].to_s.truncate(255).presence }
   end
 
   # [{ 'name' => 'locations/2', 'title' => '...', 'storefrontAddress' => {...}, 'metadata' => {...} }, ...]
