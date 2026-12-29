@@ -963,6 +963,16 @@ pt_BR:
       missing_subject: 'Informe o assunto.'
       subject_too_long: 'O assunto está longo demais.'
       missing_content: 'Escreva uma mensagem ou anexe um arquivo.'
+      remote_disabled: 'O recebimento de e-mails (IMAP) está desligado nesta conta.'
+      remote_login_expired: 'O login desta conta de e-mail venceu. Reconecte a conta nas configurações da caixa de entrada.'
+      remote_unavailable: 'O provedor de e-mail não respondeu. Tente de novo em instantes.'
+      remote_folder_missing: 'Esta pasta não existe mais no seu e-mail. Escolha outra pasta.'
+      remote_message_missing: 'Este e-mail não está mais nesta pasta. Atualize a lista.'
+      remote_message_too_big: 'Este e-mail é grande demais para abrir aqui. Abra pelo site do seu provedor de e-mail.'
+      remote_search_accents: 'O provedor não aceita busca com acentos. Busque por uma parte da palavra sem acento.'
+      remote_cannot_open: 'Não é possível responder a este e-mail por aqui: ele está sem um remetente ou identificação válida.'
+      remote_sent_by_inbox: 'Este e-mail foi enviado por esta mesma conta. Para escrever de novo, use Escrever.'
+    remote_attachment: 'anexo-%{number}'
   crm:
     no_message: 'Nenhuma mensagem na conversa'
     attachment: '[Anexo: %{type}]'
@@ -1265,7 +1275,7 @@ pt_BR:
         first_contact: 'Preparar primeiro contato'
         open_settings: 'Abrir configurações da IA'
         open_leads: 'Abrir Leads'
-        open_inboxes: 'Abrir caixas de entrada'
+        open_inboxes: 'Abrir Conexões'
       opt_out_reason: 'Pediu para não receber mensagens (primeiro contato da Equipe de IA)'
     waited:
       minutes:
@@ -1279,10 +1289,13 @@ pt_BR:
         one: 'há 1 dia'
         other: 'há %{count} dias'
     supervisor:
-      queue_empty: '**Fila:** ninguém esperando uma pessoa agora.'
+      queue_empty: '**Fila:** nenhuma conversa sem atendimento agora.'
       queue:
-        one: '**Fila:** 1 conversa esperando uma pessoa (%{handoffs} passadas pela IA, %{cases} com caso aberto).'
-        other: '**Fila:** %{count} conversas esperando uma pessoa (%{handoffs} passadas pela IA, %{cases} com caso aberto).'
+        one: '**Fila:** 1 conversa sem ninguém atendendo.'
+        other: '**Fila:** %{count} conversas sem ninguém atendendo.'
+      guidance:
+        one: '- **Aguardando orientação:** 1 conversa em que a IA pediu ajuda (%{handoffs} passadas pela IA, %{cases} com caso aberto).'
+        other: '- **Aguardando orientação:** %{count} conversas em que a IA pediu ajuda (%{handoffs} passadas pela IA, %{cases} com caso aberto).'
       oldest: '- Quem espera há mais tempo: conversa #%{id}, %{wait}.'
       late_none: '- **Atrasadas:** nenhum cliente esperando há mais de %{hours} h.'
       late:
@@ -1294,14 +1307,16 @@ pt_BR:
       followups: '- **Follow-ups:** %{late} atrasados para sair e %{failed} com falha nas últimas 24 h.'
       next_step:
         very_late: 'Próximo passo: responda primeiro quem espera há mais de um dia; abra a lista abaixo.'
+        guidance: 'Próximo passo: abra Aguardando orientação e responda o que a IA perguntou.'
         queue: 'Próximo passo: abra a Fila e assuma as conversas mais antigas.'
-        late: 'Próximo passo: abra a aba Atrasadas e responda os clientes que esperam.'
+        late: 'Próximo passo: abra as atrasadas e responda os clientes que esperam.'
         ai: 'Próximo passo: confira as conversas que a IA passou e a configuração da IA.'
         followups: 'Próximo passo: abra os Follow-ups e veja os que não saíram.'
         all_good: 'Tudo em dia no atendimento agora.'
       actions:
         open_queue: 'Abrir a Fila'
-        open_late: 'Abrir Atrasadas'
+        open_guidance: 'Abrir Aguardando orientação'
+        open_late: 'Abrir as atrasadas'
         open_followups: 'Abrir Follow-ups'
         oldest: 'Ver quem espera há mais tempo'
     organizer:
@@ -1554,16 +1569,17 @@ pt_BR:
       routing_description_long: 'O texto de quando chamar este agente pode ter até 500 caracteres.'
       route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'
       conversation_taken: 'Esta conversa já foi aberta por uma pessoa e não volta para a IA. Se o cliente escrever depois de resolvida, ela começa de novo com a IA.'
-      handoff_released: 'Esta conversa já foi devolvida à IA.'
+      handoff_released: 'Esta conversa já foi devolvida para a IA.'
       contact_ai_blocked: 'A IA está bloqueada para este contato, então a conversa fica com a equipe. Desligue "Bloquear IA" no contato para devolver.'
       guidance_blank: 'Escreva o que a IA deve saber ou fazer.'
       guidance_needed: 'A IA está com uma dúvida nesta conversa. Devolva com orientação.'
       guidance_short: 'Escreva pelo menos %{min} caracteres para a IA saber o que fazer.'
       guidance_long: 'A orientação pode ter até %{max} caracteres.'
       test_message_blank: 'Escreva a mensagem do cliente para testar.'
-      test_media_off: 'Ligue "Ouve áudios" ou "Vê fotos" para enviar este arquivo.'
-      test_media_unknown: 'Envie um áudio ou uma foto.'
+      test_media_off: 'Ligue "Ouve áudios", "Vê fotos" ou "Lê PDFs" para enviar este arquivo.'
+      test_media_unknown: 'Envie um áudio, uma foto ou um PDF.'
       test_photo_gone: 'A foto deste teste não está mais disponível. Comece o teste de novo.'
+      test_pdf_gone: 'O PDF deste teste não está mais disponível. Comece o teste de novo.'
       tools_too_many: 'Um agente pode usar até 10 ferramentas.'
       tool_mode_invalid: 'Escolha "Só consulta" ou "Pode executar ação" para cada ferramenta.'
       tool_invalid: 'Uma das ferramentas escolhidas não existe mais. Atualize a página e escolha de novo.'
@@ -1616,6 +1632,7 @@ pt_BR:
         case_escalated: 'a equipe passou um caso para atendimento humano'
         audio_unread: 'a IA não conseguiu ouvir um áudio do cliente'
         photo_unread: 'a IA não conseguiu ver uma foto do cliente'
+        pdf_unread: 'a IA não conseguiu ler um PDF do cliente'
         tool_failed: 'uma ferramenta de outro sistema não respondeu'
         chatbot: 'o chatbot passou a conversa para uma pessoa'
         possible_spam: 'possível spam (propaganda, golpe ou corrente)'
@@ -1634,12 +1651,18 @@ pt_BR:
         photo_too_big: 'A foto é grande demais para a IA (até 15 MB).'
         photo_format: 'O formato da foto não é aceito pela IA.'
         photo_unreadable: 'Não foi possível abrir a foto.'
+        pdf_not_accepted: 'Este agente não lê PDFs.'
+        pdf_too_big: 'O PDF é grande demais para a IA (até 15 MB).'
+        pdf_too_long: 'O PDF tem páginas demais para a IA.'
+        pdf_password: 'O PDF tem senha.'
+        pdf_scan: 'O PDF é escaneado, e o modelo deste agente não vê imagens.'
+        pdf_unreadable: 'Não foi possível abrir o PDF.'
     guidance:
       note: "Orientação para a IA, por %{name}:\n\n%{text}"
       knowledge_title: 'Orientação da equipe: %{text}'
     activity:
       # Conversation activity when resolving gives a conversation a person had back to the AI (Crm::AiAgents::BackOnResolve).
-      given_back_on_resolve: 'Devolvida à IA ao resolver'
+      given_back_on_resolve: 'Devolvida para a IA ao resolver'
     transfer:
       note: 'O agente de IA %{from} passou esta conversa para o agente de IA %{to}. Resumo: %{summary}'
     actions:
@@ -2412,7 +2435,7 @@ pt_BR:
           steps:
             - 'Digite a URL do servidor e a chave global, marque Ativado e clique em Salvar.'
             - 'Clique em Testar conexão para conferir se o Chatwoot alcança o servidor.'
-            - 'Na conta, abra Canais > Conexões > Adicionar caixa de entrada > WhatsApp > Evolution API e leia o QR Code com o celular.'
+            - 'Na conta, abra Canais > Conexões > Nova conexão > WhatsApp > Evolution API e leia o QR Code com o celular.'
         uazapi:
           description: 'Conecte números pelo seu servidor Uazapi lendo um QR Code. O Chatwoot cria uma instância para cada caixa de entrada.'
           url_hint: 'Endereço do seu servidor Uazapi, por exemplo https://seuservidor.uazapi.com.'
@@ -2421,7 +2444,7 @@ pt_BR:
           steps:
             - 'Digite a URL do servidor e o token de administrador, marque Ativado e clique em Salvar.'
             - 'Clique em Testar conexão para conferir se o Chatwoot alcança o servidor.'
-            - 'Na conta, abra Canais > Conexões > Adicionar caixa de entrada > WhatsApp > Uazapi e leia o QR Code com o celular.'
+            - 'Na conta, abra Canais > Conexões > Nova conexão > WhatsApp > Uazapi e leia o QR Code com o celular.'
         zapi:
           description: 'Conecte números por instâncias da Z-API lendo um QR Code. As instâncias são criadas no painel da Z-API.'
           url_hint: 'Endereço da Z-API. Mantenha https://api.z-api.io, a menos que a Z-API tenha passado outro.'
@@ -2430,21 +2453,60 @@ pt_BR:
           steps:
             - 'Digite o token de segurança da conta, marque Ativado e clique em Salvar. A Z-API não tem teste sem instância: a tela da caixa de entrada mostra se conectou.'
             - 'No painel da Z-API, crie uma instância e copie o ID e o token dela.'
-            - 'Na conta, abra Canais > Conexões > Adicionar caixa de entrada > WhatsApp > Z-API, cole o ID e o token da instância e leia o QR Code com o celular.'
-    google_business:
-      title: 'Google Business (Google Meu Negócio)'
-      description: 'Usa o mesmo ID e segredo do cliente desta página. Falta só cadastrar o endereço abaixo no projeto do Google.'
+            - 'Na conta, abra Canais > Conexões > Nova conexão > WhatsApp > Z-API, cole o ID e o token da instância e leia o QR Code com o celular.'
+    google:
+      project:
+        title: 'Projeto no Google'
+        description: 'O ID e o segredo do cliente OAuth valem para todos os módulos abaixo.'
+        client_id: 'ID do cliente'
+        client_id_hint: 'Termina em .apps.googleusercontent.com.'
+        client_secret: 'Segredo do cliente'
+        client_secret_hint: 'Fica ao lado do ID, em APIs e serviços › Credenciais.'
+        credentials: 'Abrir as credenciais no Google'
+      modules_title: 'Módulos'
+      modules_hint: 'Cada módulo tem o próprio endereço de retorno. Cadastre no Google só os dos módulos que for usar.'
       url_label: 'Endereço de retorno'
       copy: 'Copiar'
       copied: 'Copiado'
       steps_title: 'O que fazer no Google Cloud'
-      steps:
-        - 'Em APIs e serviços › Credenciais, abra o ID do cliente OAuth e cole o endereço acima em URIs de redirecionamento autorizados.'
-        - 'Em APIs e serviços › Biblioteca, ative a My Business Account Management API e a My Business Business Information API.'
-        - 'Na tela de permissão OAuth, em Acesso a dados, adicione a permissão https://www.googleapis.com/auth/business.manage.'
-        - 'Veja a cota da My Business Account Management API: 300 por minuto quer dizer que o Google liberou o projeto; 0 quer dizer que falta pedir. Peça pelo formulário, na opção Application for Basic API Access.'
-      library: 'Abrir a Biblioteca de APIs'
+      library: 'Abrir a API na Biblioteca'
       form: 'Abrir o formulário de liberação'
+      'on': 'Ligado'
+      'off': 'Desligado'
+      missing: 'Falta o ID ou o segredo'
+      modules:
+        login:
+          title: 'Login com Google'
+          description: 'Botão na tela de login, para a pessoa entrar com a conta Google que usa o mesmo e-mail do usuário dela.'
+          switch: 'Mostrar o botão na tela de login'
+          steps:
+            - 'Em APIs e serviços › Credenciais, abra o ID do cliente OAuth e cole o endereço acima em URIs de redirecionamento autorizados.'
+            - 'Na tela de permissão OAuth, em Público-alvo, publique o app. Em modo de teste só entram os e-mails da lista de testadores.'
+        email:
+          title: 'E-mail (Gmail)'
+          description: 'Conecta uma conta do Gmail ou do Google Workspace para receber e enviar e-mails. Cada conta conecta a sua em Conexões › Nova conexão › E-mail.'
+          steps:
+            - 'Em APIs e serviços › Credenciais, abra o ID do cliente OAuth e cole o endereço acima em URIs de redirecionamento autorizados.'
+            - 'Em APIs e serviços › Biblioteca, ative a Gmail API.'
+            - 'Na tela de permissão OAuth, em Acesso a dados, adicione a permissão https://mail.google.com/.'
+            - 'O Google trata essa permissão como restrita e pode pedir a verificação do app. Em modo de teste só conectam os e-mails da lista de testadores, e a conexão vence em 7 dias.'
+        ads:
+          title: 'Google Ads'
+          description: 'Lê o gasto dos anúncios e envia as conversões. Cada conta conecta a sua em Ver tudo em CRM › Google Ads.'
+          steps:
+            - 'Em APIs e serviços › Credenciais, abra o ID do cliente OAuth e cole o endereço acima em URIs de redirecionamento autorizados.'
+            - 'Em APIs e serviços › Biblioteca, ative a Google Ads API.'
+            - 'Na tela de permissão OAuth, em Acesso a dados, adicione a permissão https://www.googleapis.com/auth/adwords.'
+            - 'Na página da Google Ads API, peça o acesso Explorer. Sem ele o Google não deixa ler contas de anúncios reais.'
+        business:
+          title: 'Google Business (Google Meu Negócio)'
+          description: 'Perfil da empresa e avaliações. Cada conta conecta o seu em Conexões › Nova conexão › Google Business.'
+          steps:
+            - 'Em APIs e serviços › Credenciais, abra o ID do cliente OAuth e cole o endereço acima em URIs de redirecionamento autorizados.'
+            - 'Em APIs e serviços › Biblioteca, ative a My Business Account Management API e a My Business Business Information API.'
+            - 'Na tela de permissão OAuth, em Acesso a dados, adicione a permissão https://www.googleapis.com/auth/business.manage.'
+            - 'Veja a cota da My Business Account Management API: 300 por minuto quer dizer que o Google liberou o projeto; 0 quer dizer que falta pedir. Peça pelo formulário, na opção Application for Basic API Access.'
+            - 'Depois da liberação, ative também a Google My Business API: é ela que lê e responde as avaliações. Ela só aparece na Biblioteca quando o Google libera o projeto.'
     whatsapp_webhook:
       title: 'URL única do webhook'
       description: 'Uma URL de retorno e um token de verificação para todos os números oficiais do WhatsApp Cloud desta instalação. Cada mensagem vai para a caixa de entrada e a conta certas.'
@@ -2787,7 +2849,7 @@ pt_BR:
         description: 'Atenda pelo Line direto no Chatwoot.'
       google:
         name: 'Google'
-        description: 'Login e integração com o Google (OAuth).'
+        description: 'Login, e-mail, anúncios e Google Business.'
       microsoft:
         name: 'Microsoft'
         description: 'Integração com o e-mail da Microsoft.'

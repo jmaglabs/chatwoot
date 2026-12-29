@@ -8,12 +8,11 @@
     "RETRY": "Try again",
     "REQUEST_ERROR": "It did not work. Try again.",
     "CARD": {
-      "DESCRIPTION": "The profile of your business on Google.",
-      "NOT_CONNECTED": "Not connected.",
+      "DESCRIPTION": "The profile of your business on Google",
       "CONNECTED": "Connected, with {count} profile. | Connected, with {count} profiles.",
       "NO_PROFILES": "Connected. The profiles still have to be chosen.",
+      "CHECK": "Connected. The profiles need a check.",
       "REFUSED": "Google refused the access. Connect again.",
-      "CONNECT": "Connect",
       "MANAGE": "Manage"
     },
     "RESULTS": {
@@ -52,7 +51,82 @@
       "NOT_VERIFIED": "Google has not verified this profile yet.",
       "SAVE": "Save profiles",
       "SAVED": "Profiles saved.",
-      "CANCEL": "Cancel"
+      "CANCEL": "Cancel",
+      "TO_CHECK": "The Google account was connected again. Check that these profiles are still right and save. Until then, nobody replies to reviews.",
+      "LOST": "The connected Google account no longer sees this profile, and its reviews are no longer shown. Choose the profiles again."
+    },
+    "REVIEWS": {
+      "TITLE": "Google reviews",
+      "SIDEBAR": "Reviews",
+      "LOAD_ERROR": "Could not load the reviews.",
+      "LOAD_MORE": "See more",
+      "ANONYMOUS": "Anonymous customer",
+      "NO_COMMENT": "Only a rating, without a comment.",
+      "AWAITING": "No reply",
+      "STARS": "{count} of {total} stars",
+      "SCORE": "Rated {average} on Google, with {count} review | Rated {average} on Google, with {count} reviews",
+      "EMPTY": "No reviews on Google so far.",
+      "EMPTY_FILTER": "No reviews with these filters.",
+      "FIRST_READING": "Looking for the reviews on Google. They show up here by themselves in a few minutes.",
+      "NEGATIVE_NOTICE": "{count} negative review without a reply. | {count} negative reviews without a reply.",
+      "NEGATIVE_ACTION": "See negative reviews",
+      "TOAST": "New {rating}-star review of {profile}. | New {rating}-star review of {profile}.",
+      "TOAST_MANY": "{count} new negative reviews on Google.",
+      "TOAST_ACTION": "See",
+      "NO_PROFILE": {
+        "TITLE": "No Google profile in use",
+        "HINT": "When an administrator connects the business profile, the reviews show up here.",
+        "HINT_ADMIN": "Connect the Google account and choose the business profiles to see the reviews here.",
+        "ACTION": "Open the connection"
+      },
+      "FILTERS": {
+        "PROFILE": "Profile",
+        "ALL_PROFILES": "All profiles",
+        "RATING_LABEL": "Rating",
+        "ALL_RATINGS": "All ratings",
+        "NEGATIVE": "Negative (1 to 3)",
+        "RATING": "{count} star | {count} stars",
+        "STATUS": "Status",
+        "ALL_STATUSES": "All statuses",
+        "AWAITING": "No reply",
+        "REPLIED": "Replied",
+        "REJECTED": "Reply rejected",
+        "CLEAR": "Clear filters"
+      },
+      "SYNC": {
+        "ACTION": "Update now",
+        "STARTED": "Reading from Google. The list updates by itself.",
+        "ERROR": "Could not update the reviews. Try again."
+      },
+      "ACTIONS": {
+        "REPLY": "Reply",
+        "REPLY_AGAIN": "Reply again",
+        "EDIT": "Edit reply",
+        "DELETE": "Delete reply"
+      },
+      "REPLY": {
+        "LABEL": "Reply from the business",
+        "PLACEHOLDER": "Write the reply",
+        "HINT": "The reply is public on Google, in the name of the business.",
+        "LEFT": "Close to the limit of Google: about {count} letters left.",
+        "TOO_LONG": "Over the limit of Google. Shorten the text.",
+        "SEND": "Publish on Google",
+        "CANCEL": "Cancel",
+        "SENT": "Reply sent to Google.",
+        "UNKNOWN_ERROR": "Could not confirm with Google. Update the list and check before you try again.",
+        "TITLE": "Reply from the business",
+        "BY": "Reply from the business, by {name}",
+        "PENDING": "Under review by Google",
+        "REJECTED": "Rejected by Google",
+        "REJECTED_REASON": "Nobody sees this reply on Google. Reason from Google: {reason}",
+        "REJECTED_HINT": "Nobody sees this reply on Google. Write another one."
+      },
+      "DELETE": {
+        "TITLE": "Delete the reply?",
+        "DESCRIPTION": "The reply leaves Google and the review has no reply again. The review of the customer stays there.",
+        "CONFIRM": "Delete",
+        "SUCCESS": "Reply deleted from Google."
+      }
     }
   }
 }

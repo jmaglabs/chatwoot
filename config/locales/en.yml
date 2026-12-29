@@ -940,6 +940,16 @@ en:
       missing_subject: 'Add a subject.'
       subject_too_long: 'The subject is too long.'
       missing_content: 'Write a message or attach a file.'
+      remote_disabled: 'Receiving emails (IMAP) is turned off for this account.'
+      remote_login_expired: 'The sign-in of this email account expired. Reconnect the account in the inbox settings.'
+      remote_unavailable: 'The email provider did not answer. Try again in a moment.'
+      remote_folder_missing: 'This folder no longer exists in your email. Choose another folder.'
+      remote_message_missing: 'This email is no longer in this folder. Refresh the list.'
+      remote_message_too_big: 'This email is too big to open here. Open it on the site of your email provider.'
+      remote_search_accents: 'The provider does not accept searches with accents. Search for a part of the word without accents.'
+      remote_cannot_open: 'This email cannot be answered from here: it has no valid sender or identification.'
+      remote_sent_by_inbox: 'This email was sent by this same account. To write again, use Compose.'
+    remote_attachment: 'attachment-%{number}'
   crm:
     no_message: 'No messages in conversation'
     attachment: '[Attachment: %{type}]'
@@ -1256,10 +1266,13 @@ en:
         one: '1 day ago'
         other: '%{count} days ago'
     supervisor:
-      queue_empty: '**Queue:** nobody is waiting for a person right now.'
+      queue_empty: '**Queue:** no conversation without someone handling it right now.'
       queue:
-        one: '**Queue:** 1 conversation waiting for a person (%{handoffs} passed on by the AI, %{cases} with an open case).'
-        other: '**Queue:** %{count} conversations waiting for a person (%{handoffs} passed on by the AI, %{cases} with an open case).'
+        one: '**Queue:** 1 conversation with nobody handling it.'
+        other: '**Queue:** %{count} conversations with nobody handling them.'
+      guidance:
+        one: '- **Waiting for guidance:** 1 conversation where the AI asked for help (%{handoffs} passed on by the AI, %{cases} with an open case).'
+        other: '- **Waiting for guidance:** %{count} conversations where the AI asked for help (%{handoffs} passed on by the AI, %{cases} with an open case).'
       oldest: '- Waiting the longest: conversation #%{id}, %{wait}.'
       late_none: '- **Late:** no customer waiting for more than %{hours} h.'
       late:
@@ -1271,14 +1284,16 @@ en:
       followups: '- **Follow-ups:** %{late} late to go out and %{failed} failed in the last 24 h.'
       next_step:
         very_late: 'Next step: answer first who has waited more than a day; open the list below.'
+        guidance: 'Next step: open Waiting for guidance and answer what the AI asked.'
         queue: 'Next step: open the Queue and take the oldest conversations.'
-        late: 'Next step: open the Late tab and answer the customers who wait.'
+        late: 'Next step: open the late ones and answer the customers who wait.'
         ai: 'Next step: check the conversations the AI passed on and the AI setup.'
         followups: 'Next step: open Follow-ups and check the ones that did not go out.'
         all_good: 'Service is up to date right now.'
       actions:
         open_queue: 'Open the Queue'
-        open_late: 'Open Late'
+        open_guidance: 'Open Waiting for guidance'
+        open_late: 'Open the late ones'
         open_followups: 'Open Follow-ups'
         oldest: 'See who waits the longest'
     organizer:
@@ -1538,9 +1553,10 @@ en:
       guidance_short: 'Write at least %{min} characters so the AI knows what to do.'
       guidance_long: 'The guidance can have up to %{max} characters.'
       test_message_blank: 'Write the customer message to test.'
-      test_media_off: 'Turn on "Hears audios" or "Sees photos" to send this file.'
-      test_media_unknown: 'Send an audio or a photo.'
+      test_media_off: 'Turn on "Hears audios", "Sees photos" or "Reads PDFs" to send this file.'
+      test_media_unknown: 'Send an audio, a photo or a PDF.'
       test_photo_gone: 'The photo of this test is no longer available. Start the test again.'
+      test_pdf_gone: 'The PDF of this test is no longer available. Start the test again.'
       tools_too_many: 'An agent can use up to 10 tools.'
       tool_mode_invalid: 'Choose "Only looks up" or "Can take actions" for each tool.'
       tool_invalid: 'One of the chosen tools no longer exists. Refresh the page and choose again.'
@@ -1593,6 +1609,7 @@ en:
         case_escalated: 'the team passed a case to a person'
         audio_unread: 'the AI could not hear an audio from the customer'
         photo_unread: 'the AI could not see a photo from the customer'
+        pdf_unread: 'the AI could not read a PDF from the customer'
         tool_failed: 'a tool of another system did not answer'
         chatbot: 'the chatbot passed the conversation to a person'
         possible_spam: 'possible spam (advertising, a scam or a chain message)'
@@ -1611,6 +1628,12 @@ en:
         photo_too_big: 'The photo is too big for the AI (up to 15 MB).'
         photo_format: 'The format of the photo is not accepted by the AI.'
         photo_unreadable: 'The photo could not be opened.'
+        pdf_not_accepted: 'This agent does not read PDFs.'
+        pdf_too_big: 'The PDF is too big for the AI (up to 15 MB).'
+        pdf_too_long: 'The PDF has too many pages for the AI.'
+        pdf_password: 'The PDF has a password.'
+        pdf_scan: 'The PDF is a scan, and the model of this agent does not see pictures.'
+        pdf_unreadable: 'The PDF could not be opened.'
     guidance:
       note: "Guidance for the AI, by %{name}:\n\n%{text}"
       knowledge_title: 'Team guidance: %{text}'
@@ -2409,20 +2432,59 @@ en:
             - 'Type the account security token, tick Enabled and click Save. Z-API has no test without an instance: the inbox screen shows whether it connects.'
             - 'On the Z-API panel, create an instance and copy its ID and token.'
             - 'In the account, open Channels > Connections > Add inbox > WhatsApp > Z-API, paste the instance ID and token and scan the QR code with the phone.'
-    google_business:
-      title: 'Google Business (Google Business Profile)'
-      description: 'Uses the same client ID and secret of this page. Only the address below still has to be registered in the Google project.'
+    google:
+      project:
+        title: 'Google project'
+        description: 'The OAuth client ID and secret are shared by all the modules below.'
+        client_id: 'Client ID'
+        client_id_hint: 'Ends with .apps.googleusercontent.com.'
+        client_secret: 'Client secret'
+        client_secret_hint: 'Next to the ID, in APIs & Services › Credentials.'
+        credentials: 'Open the credentials at Google'
+      modules_title: 'Modules'
+      modules_hint: 'Each module has its own return address. Register at Google only the ones you will use.'
       url_label: 'Return address'
       copy: 'Copy'
       copied: 'Copied'
       steps_title: 'What to do in Google Cloud'
-      steps:
-        - 'In APIs & Services › Credentials, open the OAuth client ID and paste the address above in Authorized redirect URIs.'
-        - 'In APIs & Services › Library, enable the My Business Account Management API and the My Business Business Information API.'
-        - 'On the OAuth consent screen, under Data access, add the permission https://www.googleapis.com/auth/business.manage.'
-        - 'Check the quota of the My Business Account Management API: 300 per minute means Google approved the project; 0 means you still have to ask. Use the form, option Application for Basic API Access.'
-      library: 'Open the API Library'
+      library: 'Open the API in the Library'
       form: 'Open the approval form'
+      'on': 'On'
+      'off': 'Off'
+      missing: 'ID or secret missing'
+      modules:
+        login:
+          title: 'Sign in with Google'
+          description: 'A button on the login page, for people to sign in with the Google account that has the same email as their user.'
+          switch: 'Show the button on the login page'
+          steps:
+            - 'In APIs & Services › Credentials, open the OAuth client ID and paste the address above in Authorized redirect URIs.'
+            - 'On the OAuth consent screen, under Audience, publish the app. In testing mode only the emails in the test users list can sign in.'
+        email:
+          title: 'Email (Gmail)'
+          description: 'Connects a Gmail or Google Workspace account to receive and send emails. Each account connects its own in Connections › New connection › Email.'
+          steps:
+            - 'In APIs & Services › Credentials, open the OAuth client ID and paste the address above in Authorized redirect URIs.'
+            - 'In APIs & Services › Library, enable the Gmail API.'
+            - 'On the OAuth consent screen, under Data access, add the permission https://mail.google.com/.'
+            - 'Google treats this permission as restricted and may ask to verify the app. In testing mode only the emails in the test users list can connect, and the connection expires in 7 days.'
+        ads:
+          title: 'Google Ads'
+          description: 'Reads the ad spend and sends the conversions. Each account connects its own in See all in CRM › Google Ads.'
+          steps:
+            - 'In APIs & Services › Credentials, open the OAuth client ID and paste the address above in Authorized redirect URIs.'
+            - 'In APIs & Services › Library, enable the Google Ads API.'
+            - 'On the OAuth consent screen, under Data access, add the permission https://www.googleapis.com/auth/adwords.'
+            - 'On the Google Ads API page, ask for Explorer access. Without it Google does not let real ad accounts be read.'
+        business:
+          title: 'Google Business (Google Business Profile)'
+          description: 'Company profile and reviews. Each account connects its own in Connections › New connection › Google Business.'
+          steps:
+            - 'In APIs & Services › Credentials, open the OAuth client ID and paste the address above in Authorized redirect URIs.'
+            - 'In APIs & Services › Library, enable the My Business Account Management API and the My Business Business Information API.'
+            - 'On the OAuth consent screen, under Data access, add the permission https://www.googleapis.com/auth/business.manage.'
+            - 'Check the quota of the My Business Account Management API: 300 per minute means Google approved the project; 0 means you still have to ask. Use the form, option Application for Basic API Access.'
+            - 'After the approval, also enable the Google My Business API: it reads and answers the reviews. It only shows in the Library once Google approves the project.'
     whatsapp_webhook:
       title: 'Single webhook URL'
       description: 'One callback URL and one verify token for every official WhatsApp Cloud number of this installation. Each message goes to the right inbox and account.'

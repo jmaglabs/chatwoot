@@ -41,6 +41,8 @@
 # then goes through the recipients and moves it to `finished`. A running
 # campaign can be cancelled (Crm::Campaigns::Canceller).
 class CrmCampaign < ApplicationRecord
+  logs_activity name: :name, ignore: %i[status recipients_count started_at finished_at started_by_id]
+
   KINDS = %w[message flow].freeze
   STATUSES = %w[draft running finished cancelled].freeze
   NAME_MAX = 120

@@ -25,7 +25,7 @@ const makeRouter = () =>
   });
 
 describe('attendance routes', () => {
-  it('sends the old Radar de respostas address to the Atrasadas tab', async () => {
+  it('sends the old Radar de respostas address to the late conversations', async () => {
     const router = makeRouter();
     await router.push('/app/accounts/3/crm/radar?from=bookmark');
 

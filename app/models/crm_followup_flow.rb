@@ -22,6 +22,8 @@
 # Flows are born switched off; nothing is sent to customers until an
 # administrator turns one on.
 class CrmFollowupFlow < ApplicationRecord
+  logs_activity name: :name, ignore: %i[runs_count activated_at], pause: 1.hour
+
   # appointment_no_show is reserved for the agenda (wave 3): accepted, never fired yet.
   TRIGGER_TYPES = %w[manual silence stage_entered case_opened lead_received appointment_no_show].freeze
   SILENCE_HOURS = (1..720)

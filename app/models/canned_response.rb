@@ -13,6 +13,8 @@
 #
 
 class CannedResponse < ApplicationRecord
+  logs_activity name: :short_code
+
   include AccountCacheRevalidator
 
   validates :content, presence: true

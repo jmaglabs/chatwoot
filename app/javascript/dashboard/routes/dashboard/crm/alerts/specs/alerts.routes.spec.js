@@ -35,10 +35,10 @@ const open = async address => {
 
 describe('old Central de alertas addresses', () => {
   it.each([
-    ['crm/alerts', {}],
-    ['crm/alerts?tab=open&type=handoff', { type: 'handoff' }],
+    ['crm/alerts', { tab: 'guidance' }],
+    ['crm/alerts?tab=open&type=handoff', { tab: 'guidance', type: 'handoff' }],
     ['crm/alerts?tab=acknowledged', { tab: 'mine' }],
-    ['crm/cases', { type: 'case' }],
+    ['crm/cases', { tab: 'guidance', type: 'case' }],
   ])('opens %s on the matching Atendimento tab', async (address, query) => {
     const route = await open(`/app/accounts/3/${address}`);
 

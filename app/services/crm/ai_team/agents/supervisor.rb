@@ -1,20 +1,20 @@
 # Supervisor do atendimento: how the service is right now, for the person who
-# asks, in what that person may see (Crm::Attendance): the Fila (who waits for
-# a person and for how long), the conversations late (customer waiting for
+# asks, in what that person may see (Crm::Attendance): the Fila (what
+# nobody has), what the AI asks the team, who waits longest, the conversations late (customer waiting for
 # hours), what the AI failed in the last 24 hours and the follow-ups late.
 #
 # No AI call: everything is counted in the database. It only suggests: the
-# buttons open the Fila, the conversations and the follow-ups; nothing changes
+# buttons open the Fila, the AI's requests, the conversations and the follow-ups; nothing changes
 # alone, whatever the autonomy of the agent.
 class Crm::AiTeam::Agents::Supervisor
   KIND = 'supervisor'.freeze
   # Conversations listed behind "Ver quem espera há mais tempo".
   SHOWN = 8
-  # A customer waiting more than this is late (the "Atrasadas" tab has 4, 24 and 48 h).
+  # A customer waiting more than this is late (one of Crm::Attendance::LATE_HOURS).
   LATE_HOURS = 4
   VERY_LATE_HOURS = 24
   # Handoffs that mean the AI failed, not that it chose to pass the conversation.
-  FAILURE_REASONS = %w[ai_unavailable tool_failed audio_unread photo_unread].freeze
+  FAILURE_REASONS = %w[ai_unavailable tool_failed audio_unread photo_unread pdf_unread].freeze
   # A waiting follow-up step this late was not sent when it should.
   FOLLOWUP_GRACE = 15.minutes
   TOP_PEOPLE = 3
@@ -46,20 +46,22 @@ class Crm::AiTeam::Agents::Supervisor
   end
 
   def build
-    queue = attendance.conversations('queue')
     {
-      queue: queue.count,
-      handoffs: attendance.conversations('queue', type: 'handoff').count,
-      cases: attendance.conversations('queue', type: 'case').count,
-      oldest: oldest(queue),
+      queue: attendance.conversations('queue').count,
+      guidance: attendance.conversations('guidance').count,
+      handoffs: attendance.conversations('guidance', type: 'handoff').count,
+      cases: attendance.conversations('guidance', type: 'case').count,
+      oldest: oldest,
       **late,
       **ai_failures,
       **followups
     }
   end
 
-  def oldest(queue)
-    queue.where.not(waiting_since: nil).reorder(waiting_since: :asc, id: :asc).includes(:inbox, :contact).limit(SHOWN).to_a
+  # Of what waits for a person to take it: the Fila and the AI's requests.
+  def oldest
+    waiting = %w[queue guidance].map { |tab| visible.where(id: attendance.conversations(tab).select(:id)) }.reduce(:or)
+    waiting.where.not(waiting_since: nil).reorder(waiting_since: :asc, id: :asc).includes(:inbox, :contact).limit(SHOWN).to_a
   end
 
   def late
@@ -91,14 +93,20 @@ class Crm::AiTeam::Agents::Supervisor
   end
 
   def text(numbers)
-    [queue_line(numbers), oldest_line(numbers), late_line(numbers), ai_line(numbers), followup_line(numbers), '',
+    [queue_line(numbers), guidance_line(numbers), oldest_line(numbers), late_line(numbers), ai_line(numbers), followup_line(numbers), '',
      next_step(numbers)].compact
   end
 
   def queue_line(numbers)
     return t('queue_empty') if numbers[:queue].zero?
 
-    t('queue', count: numbers[:queue], handoffs: numbers[:handoffs], cases: numbers[:cases])
+    t('queue', count: numbers[:queue])
+  end
+
+  def guidance_line(numbers)
+    return if numbers[:guidance].zero?
+
+    t('guidance', count: numbers[:guidance], handoffs: numbers[:handoffs], cases: numbers[:cases])
   end
 
   def oldest_line(numbers)
@@ -132,17 +140,24 @@ class Crm::AiTeam::Agents::Supervisor
 
   # The first that applies, the most urgent first.
   def next_step(numbers)
-    steps = { 'very_late' => numbers[:very_late], 'queue' => numbers[:queue], 'late' => numbers[:late],
+    steps = { 'very_late' => numbers[:very_late], 'guidance' => numbers[:guidance], 'queue' => numbers[:queue], 'late' => numbers[:late],
               'ai' => numbers[:ai_handoffs].values.sum + numbers[:ai_errors],
               'followups' => numbers[:followups_late] + numbers[:followups_failed] }
     t("next_step.#{steps.find { |_key, count| count.positive? }&.first || 'all_good'}")
   end
 
+  def late_link(numbers)
+    return unless numbers[:late].positive?
+
+    { type: 'link', label: t('actions.open_late'), route: 'crm_attendance', query: { tab: 'late', late: LATE_HOURS } }
+  end
+
   def actions(numbers, question)
     [
       { type: 'link', label: t('actions.open_queue'), route: 'crm_attendance', query: { tab: 'queue' } },
+      ({ type: 'link', label: t('actions.open_guidance'), route: 'crm_attendance', query: { tab: 'guidance' } } if numbers[:guidance].positive?),
       oldest_list(numbers),
-      ({ type: 'link', label: t('actions.open_late'), route: 'crm_attendance', query: { tab: 'late' } } if numbers[:late].positive?),
+      late_link(numbers),
       followup_link(numbers),
       { type: 'schedule', label: I18n.t('crm_ai_team.actions.schedule_daily', hour: 8), agent_kind: KIND,
         prompt: question.to_s.truncate(CrmAiTeamSchedule.columns_hash['prompt'].limit), hour: 8 }

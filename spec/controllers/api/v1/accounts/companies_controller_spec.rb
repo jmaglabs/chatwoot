@@ -409,7 +409,7 @@ RSpec.describe 'Companies API', type: :request do
           delete "/api/v1/accounts/#{account.id}/companies/#{company.id}",
                  headers: admin.create_new_auth_token,
                  as: :json
-        end.to have_enqueued_job(Companies::DeleteJob).with(company_id: company.id)
+        end.to have_enqueued_job(Companies::DeleteJob).with(company_id: company.id, user: admin, remote_ip: '127.0.0.1')
 
         expect(response).to have_http_status(:ok)
       end

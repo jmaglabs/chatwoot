@@ -62,6 +62,7 @@ const reading = (overrides = {}) => ({
 });
 
 const audio = new File(['x'], 'audio.ogg', { type: 'audio/ogg' });
+const pdf = new File(['x'], 'orcamento.pdf', { type: 'application/pdf' });
 const photo = new File(['x'], 'nota.jpg', { type: 'image/jpeg' });
 const choose = async (wrapper, file) => {
   const input = find(wrapper, 'ai-agent-test-file');
@@ -245,7 +246,7 @@ describe('AI agent test', () => {
     );
   });
 
-  describe('audios and photos', () => {
+  describe('audios, photos and PDFs', () => {
     const open = (options = { hear_audio: true, see_images: true }) =>
       mountTest({ config: { ...config, ...options } });
 
@@ -268,8 +269,16 @@ describe('AI agent test', () => {
         'image/*',
       ]);
       expect(offer({ hear_audio: true, see_images: true })).toEqual([
-        'CRM_AI_AGENTS.TEST.ATTACH_BOTH',
+        'CRM_AI_AGENTS.TEST.ATTACH_FILE',
         'audio/*,image/*',
+      ]);
+      expect(offer({ read_pdfs: true })).toEqual([
+        'CRM_AI_AGENTS.TEST.ATTACH_PDF',
+        'application/pdf,.pdf',
+      ]);
+      expect(offer({ see_images: true, read_pdfs: true })).toEqual([
+        'CRM_AI_AGENTS.TEST.ATTACH_FILE',
+        'image/*,application/pdf,.pdf',
       ]);
     });
 
@@ -330,6 +339,46 @@ describe('AI agent test', () => {
 
       await find(wrapper, 'ai-agent-test-restart').trigger('click');
       expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:foto');
+    });
+
+    it.each([
+      ['its type', pdf],
+      ['its name', new File(['x'], 'ORCAMENTO.PDF', { type: '' })],
+    ])('sends a PDF, known by %s, with the text', async (_, file) => {
+      CrmAiAgentsAPI.testMedia.mockResolvedValue(
+        reading({ kind: 'pdf', text: null, pdf: 'token-2', model: null })
+      );
+      const wrapper = open({ read_pdfs: true });
+      await choose(wrapper, file);
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+      await find(wrapper, 'ai-agent-test-text').setValue('É este valor?');
+      await submit(wrapper);
+
+      expect(CrmAiAgentsAPI.test.mock.lastCall[1].messages).toEqual([
+        { role: 'user', content: 'É este valor?', pdf: 'token-2' },
+      ]);
+      expect(find(wrapper, 'ai-agent-test-pdf').text()).toBe(file.name);
+      expect(find(wrapper, 'ai-agent-test-audio-usage').exists()).toBe(false);
+    });
+
+    it('says why a PDF was not read', async () => {
+      CrmAiAgentsAPI.testMedia.mockResolvedValue(
+        reading({
+          kind: 'pdf',
+          text: null,
+          model: null,
+          error: 'pdf_password',
+          handoff: { reason: 'pdf_unread', summary: 'Senha', message: null },
+        })
+      );
+      const wrapper = open({ read_pdfs: true });
+      await choose(wrapper, pdf);
+      await submit(wrapper);
+
+      expect(CrmAiAgentsAPI.test).not.toHaveBeenCalled();
+      expect(find(wrapper, 'ai-agent-test-result-error').text()).toBe(
+        'CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PDF_PASSWORD'
+      );
     });
 
     it('calls a person when the file cannot be read, without asking the AI', async () => {

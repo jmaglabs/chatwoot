@@ -67,7 +67,7 @@ const disconnect = async () => {
 
     <p
       v-if="!settings.configured"
-      class="px-4 py-3 mb-0 break-words rounded-xl bg-n-amber-3 text-n-amber-11 text-body-main"
+      class="px-4 py-3 mb-0 break-words rounded-xl bg-n-amber-3 text-n-amber-12 text-body-main"
       data-testid="google-business-not-configured"
     >
       {{ t('GOOGLE_BUSINESS.LOGIN.NOT_CONFIGURED') }}

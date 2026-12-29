@@ -197,7 +197,87 @@ describe('a row of the activity log', () => {
     ).toMatch(/^Criou /);
   });
 
+  it('says what was changed or deleted in the account, by name', () => {
+    const row = audit =>
+      describeRow(
+        event(
+          'audit',
+          {
+            audit: {
+              auditable_id: 3,
+              user_id: 4,
+              user_name: 'Ana Exemplo',
+              audited_changes: {},
+              names: {},
+              ...audit,
+            },
+          },
+          { type: 'settings' }
+        )
+      );
+
+    expect(
+      row({
+        auditable_type: 'Label',
+        action: 'destroy',
+        names: { record: 'vip' },
+        remote_address: '198.51.100.7',
+      })
+    ).toMatchObject({
+      title: 'Excluiu a etiqueta vip',
+      icon: 'i-lucide-trash-2',
+      details: ['198.51.100.7'],
+      link: null,
+    });
+    expect(
+      row({
+        auditable_type: 'Contact',
+        action: 'update',
+        auditable: { id: 3 },
+        audited_changes: { fields: ['name', 'phone_number', 'outra'] },
+        names: { record: 'Maria' },
+      })
+    ).toMatchObject({
+      title: 'Alterou o contato Maria',
+      details: ['Mudou: nome, telefone'],
+      link: { name: 'contacts_edit', params: { contactId: 3 } },
+    });
+    expect(row({ auditable_type: 'Contact', action: 'destroy' })).toMatchObject(
+      { title: 'Excluiu o contato #3', link: null }
+    );
+    expect(row({ auditable_type: 'Account', action: 'update' }).title).toBe(
+      'Alterou as configurações da conta'
+    );
+    expect(row({ auditable_type: 'Novo', action: 'destroy' }).title).toBe(
+      'Excluiu um registro #3'
+    );
+  });
+
   it('keeps a kind it does not know in the list', () => {
     expect(describeRow(event('something_new')).title).toBe('Outra atividade');
+  });
+
+  it('tells what was done with a Google review, and when Google did not confirm', () => {
+    const row = (kind, confirmed) =>
+      describeRow(
+        event(
+          kind,
+          { profile_title: 'Loja Exemplo', confirmed },
+          { type: 'social' }
+        )
+      );
+
+    expect(row('google_review_replied', true)).toMatchObject({
+      title: 'Respondeu uma avaliação do Google',
+      details: ['Loja Exemplo'],
+      link: { name: 'google_business_reviews' },
+    });
+    expect(row('google_review_edited', true).title).toBe(
+      'Editou a resposta de uma avaliação do Google'
+    );
+    expect(row('google_review_deleted', false)).toMatchObject({
+      title: 'Apagou a resposta de uma avaliação do Google',
+      details: ['Loja Exemplo', 'o Google não confirmou'],
+    });
   });
 });

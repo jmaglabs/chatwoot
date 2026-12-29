@@ -53,13 +53,16 @@ const filteredInboxesList = computed(() => {
   return searchInboxes(inboxesList.value, query);
 });
 
-// Not an inbox, so it is not in the list; the search still finds it.
-const showGoogleBusiness = computed(
-  () =>
-    isAdmin.value &&
-    t('GOOGLE_BUSINESS.TITLE')
-      .toLowerCase()
-      .includes(searchQuery.value.trim().toLowerCase())
+// Not an inbox: its row comes with it once connected, and a new connection
+// starts in the channel picker like the others.
+const isGoogleConnected = ref(false);
+const matchesGoogle = computed(() =>
+  t('GOOGLE_BUSINESS.TITLE')
+    .toLowerCase()
+    .includes(searchQuery.value.trim().toLowerCase())
+);
+const connectionsCount = computed(
+  () => (inboxesList.value?.length || 0) + (isGoogleConnected.value ? 1 : 0)
 );
 
 // The login of these networks serves more than the conversations.
@@ -115,7 +118,7 @@ const openDelete = inbox => {
 
 <template>
   <SettingsLayout
-    :no-records-found="!inboxesList.length"
+    :no-records-found="!connectionsCount"
     :no-records-message="$t('INBOX_MGMT.LIST.404')"
     :is-loading="uiFlags.isFetching"
   >
@@ -128,9 +131,9 @@ const openDelete = inbox => {
         :search-placeholder="$t('INBOX_MGMT.SEARCH_PLACEHOLDER')"
         feature-name="inboxes"
       >
-        <template v-if="inboxesList?.length" #count>
+        <template v-if="connectionsCount && !uiFlags.isFetching" #count>
           <span class="text-body-main text-n-slate-11">
-            {{ $t('INBOX_MGMT.COUNT', { n: inboxesList.length }) }}
+            {{ $t('INBOX_MGMT.COUNT', { n: connectionsCount }) }}
           </span>
         </template>
         <template #actions>
@@ -141,11 +144,19 @@ const openDelete = inbox => {
       </BaseSettingsHeader>
     </template>
     <template #preBody>
-      <GoogleBusinessCard v-if="showGoogleBusiness" class="mb-4" />
+      <GoogleBusinessCard
+        v-if="isAdmin"
+        v-show="matchesGoogle"
+        v-model:connected="isGoogleConnected"
+      />
     </template>
     <template #body>
       <span
-        v-if="!filteredInboxesList.length && searchQuery && !showGoogleBusiness"
+        v-if="
+          !filteredInboxesList.length &&
+          searchQuery &&
+          !(isGoogleConnected && matchesGoogle)
+        "
         class="flex-1 flex items-center justify-center py-20 text-center text-body-main !text-base text-n-slate-11"
       >
         {{ $t('INBOX_MGMT.NO_RESULTS') }}

@@ -365,6 +365,30 @@
         "WHAT": "The AI could not open the photo of the customer.",
         "DO": "Look at the photo and answer this conversation."
       },
+      "PDF_NOT_ACCEPTED": {
+        "WHAT": "The customer sent a PDF and this agent does not read PDFs.",
+        "DO": "Answer this conversation. For the AI to read, turn on \"Reads PDFs\" in the agent."
+      },
+      "PDF_TOO_BIG": {
+        "WHAT": "The PDF of the customer is over 15 MB, the AI limit.",
+        "DO": "Open the PDF and answer this conversation."
+      },
+      "PDF_TOO_LONG": {
+        "WHAT": "The PDF of the customer has too many pages for the AI.",
+        "DO": "Open the PDF and answer this conversation."
+      },
+      "PDF_PASSWORD": {
+        "WHAT": "The PDF of the customer has a password.",
+        "DO": "Open the PDF and answer this conversation."
+      },
+      "PDF_SCAN": {
+        "WHAT": "The PDF of the customer is a scan, and the model of this agent does not see pictures.",
+        "DO": "Open the PDF and answer this conversation. For the AI to read scans, choose a model that sees photos in the agent."
+      },
+      "PDF_UNREADABLE": {
+        "WHAT": "The AI could not open the PDF of the customer.",
+        "DO": "Open the PDF and answer this conversation."
+      },
       "TOOL_FAILED": {
         "WHAT": "A tool of another system failed or did not answer in time. The agent told the customer and called a person.",
         "DO": "Answer this conversation. Then open the tool and use Test to see what happened."

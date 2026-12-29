@@ -63,7 +63,7 @@
     "UNVERIFIED_SESSION": "A identidade deste usuário não foi verificada",
     "NO_MESSAGE_1": "Oh oh! Parece que não há mensagens de clientes na sua caixa de entrada.",
     "NO_MESSAGE_2": " para enviar uma mensagem para sua página!",
-    "NO_INBOX_1": "Hola! Parece que você não adicionou nenhuma caixa de entrada ainda.",
+    "NO_INBOX_1": "Hola! Parece que você não adicionou nenhuma conexão ainda.",
     "NO_INBOX_2": " para começar",
     "NO_INBOX_AGENT": "Uh Oh! Parece que você não faz parte de nenhuma caixa de entrada. Por favor, contate seu administrador",
     "SEARCH_MESSAGES": "Pesquisar por mensagens nas conversas",
@@ -119,7 +119,11 @@
       "TAKE": "Assumir",
       "TAKE_OVER": "Assumir conversa",
       "TAKEN": "A conversa agora é sua.",
-      "TAKE_FAILED": "Não foi possível assumir a conversa. Tente de novo."
+      "TAKE_FAILED": "Não foi possível assumir a conversa. Tente de novo.",
+      "AI_PASSED": "A IA passou esta conversa para a equipe: {reason}.",
+      "AI_SILENT": "A IA está em silêncio nesta conversa.",
+      "AI_GUIDE_HINT": "Oriente a IA e ela responde ao cliente agora. Mensagens privadas continuam livres.",
+      "AI_GIVE_BACK_HINT": "Devolva e a IA continua o atendimento. Mensagens privadas continuam livres."
     },
     "BOT_HANDOFF_MESSAGE": "Esta conversa está sendo atendida por {assigneeName}.",
     "BOT_HANDOFF_FALLBACK_ASSIGNEE": "um agente de IA",
@@ -641,7 +645,7 @@
     "ALL_CONVERSATION": {
       "TITLE": "Todas as suas conversas em um só lugar",
       "DESCRIPTION": "Veja todas as conversas dos seus clientes em um único painel. Você pode filtrar as conversas pelo canal de entrada, rótulo e status.",
-      "NEW_LINK": "Clique aqui para criar uma caixa de entrada"
+      "NEW_LINK": "Clique aqui para criar uma conexão"
     },
     "TEAM_MEMBERS": {
       "TITLE": "Convidar membros de seu time",

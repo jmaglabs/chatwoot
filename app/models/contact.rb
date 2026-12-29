@@ -45,6 +45,8 @@
 # rubocop:enable Layout/LineLength
 
 class Contact < ApplicationRecord
+  logs_activity only: %i[name last_name internal_name email phone_number identifier custom_attributes blocked company_id]
+
   include Avatarable
   include AvailabilityStatusable
   include Labelable
@@ -54,9 +56,8 @@ class Contact < ApplicationRecord
   validates :email, allow_blank: true, uniqueness: { scope: [:account_id], case_sensitive: false },
                     format: { with: Devise.email_regexp, message: I18n.t('errors.contacts.email.invalid') }
   validates :identifier, allow_blank: true, uniqueness: { scope: [:account_id] }
-  validates :phone_number,
-            allow_blank: true, uniqueness: { scope: [:account_id] },
-            format: { with: /\A\+[1-9]\d{1,14}\z/, message: I18n.t('errors.contacts.phone_number.invalid') }
+  validates :phone_number, allow_blank: true, uniqueness: { scope: [:account_id] },
+                           format: { with: /\A\+[1-9]\d{1,14}\z/, message: I18n.t('errors.contacts.phone_number.invalid') }
 
   belongs_to :account
   has_many :conversations, dependent: :destroy_async

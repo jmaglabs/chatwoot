@@ -1,5 +1,7 @@
 # A group of files of the "Biblioteca". A file may be in many, and stays when one is deleted.
 class SocialMediaCollection < ApplicationRecord
+  logs_activity name: :name
+
   NAME_MAX = 80
 
   belongs_to :account

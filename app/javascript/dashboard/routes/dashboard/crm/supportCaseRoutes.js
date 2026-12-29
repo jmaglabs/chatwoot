@@ -10,7 +10,7 @@ export const CASE_ROUTE = 'crm_attendance_case';
 const toCases = to => ({
   name: ATTENDANCE_ROUTE,
   params: to.params,
-  query: { ...to.query, type: 'case' },
+  query: { ...to.query, tab: 'guidance', type: 'case' },
 });
 
 const toCase = to => ({ name: CASE_ROUTE, params: to.params });

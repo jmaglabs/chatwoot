@@ -30,8 +30,16 @@ RSpec.describe 'CRM attendance API', type: :request do
     allow(AutoAssignment::AgentAssignmentService).to receive(:new).and_return(service)
   end
 
-  def conversation_in(inbox, **attrs)
-    create(:conversation, account: account, inbox: inbox, assignee: nil, status: :open, **attrs)
+  # Chatwoot starts every new conversation waiting since now: the wait is set after.
+  def conversation_in(inbox, waiting_since: nil, **attrs)
+    create(:conversation, account: account, inbox: inbox, assignee: nil, status: :open, **attrs).tap do |conversation|
+      conversation.update!(waiting_since: waiting_since) if waiting_since
+    end
+  end
+
+  # Every tab's counter, zero unless said.
+  def tabs(**counts)
+    Crm::Attendance::TABS.index_with(0).merge(counts.stringify_keys)
   end
 
   describe 'GET index' do
@@ -51,7 +59,7 @@ RSpec.describe 'CRM attendance API', type: :request do
       create(:conversation, account: create(:account))
     end
 
-    it 'splits the active conversations into queue, automatic and mine' do
+    it 'splits the active conversations by who has them' do
       create(:message, conversation: waiting, account: account, inbox: people_inbox, message_type: :incoming, content: 'Primeira')
       create(:message, conversation: waiting, account: account, inbox: people_inbox, message_type: :incoming, content: 'Quero   um orçamento')
       create(:message, conversation: waiting, account: account, inbox: people_inbox, message_type: :outgoing, content: 'Resposta')
@@ -60,10 +68,12 @@ RSpec.describe 'CRM attendance API', type: :request do
 
       expect(response).to have_http_status(:ok)
       body = response.parsed_body
-      expect(body['meta']).to include('tab' => 'queue', 'counts' => { 'queue' => 2, 'automatic' => 2, 'mine' => 1, 'team' => 2, 'pending' => 0 })
-      expect(body['payload'].pluck('id')).to eq([handed_off.display_id, waiting.display_id])
-      expect(body['payload'].first['ai_paused_reason']).to eq('customer_asked')
+      expect(body['meta']).to include('tab' => 'queue', 'late' => nil, 'counts' => tabs(queue: 1, guidance: 1, automatic: 2, mine: 1, team: 1))
+      expect(body['payload'].pluck('id')).to eq([waiting.display_id])
       expect(body['payload'].last).to include('preview' => 'Quero um orçamento', 'ai_paused_reason' => nil)
+
+      get path, params: { tab: 'guidance' }, headers: member.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id', 'ai_paused_reason')).to eq([[handed_off.display_id, 'customer_asked']])
 
       get path, params: { tab: 'automatic' }, headers: member.create_new_auth_token
       expect(response.parsed_body['payload'].pluck('id')).to contain_exactly(with_ai.display_id, with_bot.display_id)
@@ -79,7 +89,7 @@ RSpec.describe 'CRM attendance API', type: :request do
       get path, headers: member.create_new_auth_token
 
       body = response.parsed_body
-      expect(body['meta']['counts']).to eq('queue' => 2, 'automatic' => 2, 'mine' => 1, 'team' => 2, 'pending' => 0)
+      expect(body['meta']['counts']).to eq(tabs(queue: 1, guidance: 1, automatic: 2, mine: 1, team: 1))
       expect(body['payload'].pluck('id')).not_to include(group.display_id, ai_group.display_id)
       get path, params: { tab: 'automatic' }, headers: member.create_new_auth_token
       expect(response.parsed_body['payload'].pluck('id')).not_to include(ai_group.display_id)
@@ -112,13 +122,13 @@ RSpec.describe 'CRM attendance API', type: :request do
 
       it 'keeps the emails out of every tab, count, filter and search', :aggregate_failures do
         mails = create_emails
-        lists = %w[queue automatic team mine pending].map { |tab| { tab: tab } } + %w[handoff case waiting].map { |type| { type: type } }
+        lists = Crm::Attendance::TABS.map { |tab| { tab: tab } } + %w[handoff case].map { |type| { tab: 'guidance', type: type } }
         lists += mails.flat_map { |mail| [{ q: mail.contact.name }, { conversation_id: mail.display_id }] }
 
         [admin, member].each do |user|
           meta = shown(user)['meta']
-          expect(meta['counts']).to include('queue' => 2, 'automatic' => 2, 'team' => 2, 'pending' => 0)
-          expect(meta['type_counts']).to eq('handoff' => 1, 'case' => 0, 'waiting' => 1)
+          expect(meta['counts']).to include('queue' => 1, 'guidance' => 1, 'automatic' => 2, 'shared' => 0, 'pending' => 0)
+          expect(shown(user, tab: 'guidance')['meta']['type_counts']).to eq('handoff' => 1, 'case' => 0)
           expect(shown(user, tab: 'team')['meta']['team']['inboxes'].pluck('id')).to eq([people_inbox.id])
 
           lists.each do |params|
@@ -146,7 +156,7 @@ RSpec.describe 'CRM attendance API', type: :request do
           conversation_in(channel.inbox).tap { |item| SupportCase.create!(conversation: item, title: '[TESTE] Caso', details: 'Detalhe') }
         end
 
-        expect(shown(admin, type: 'case')['payload'].pluck('id')).to match_array(alerted.map(&:display_id))
+        expect(shown(admin, tab: 'guidance', type: 'case')['payload'].pluck('id')).to match_array(alerted.map(&:display_id))
       end
     end
 
@@ -171,7 +181,7 @@ RSpec.describe 'CRM attendance API', type: :request do
       get path, headers: member.create_new_auth_token
 
       body = response.parsed_body
-      expect(body['meta']['counts']).to eq('queue' => 4, 'automatic' => 1, 'mine' => 1, 'team' => 2, 'pending' => 0)
+      expect(body['meta']['counts']).to eq(tabs(queue: 3, guidance: 1, automatic: 1, mine: 1, team: 1))
       expect(body['payload'].pluck('id')).to include(with_ai.display_id, pending_ai.display_id)
       get path, params: { tab: 'automatic' }, headers: member.create_new_auth_token
       expect(response.parsed_body['payload'].pluck('id')).to eq([with_bot.display_id])
@@ -207,7 +217,7 @@ RSpec.describe 'CRM attendance API', type: :request do
       get path, headers: member.create_new_auth_token
 
       body = response.parsed_body
-      expect(body['meta']['counts']).to include('queue' => 3, 'automatic' => 2)
+      expect(body['meta']['counts']).to include('queue' => 2, 'automatic' => 2)
       expect(body['payload'].find { |item| item['id'] == blocked.display_id }).to include('contact_ai_blocked' => true)
       expect(body['payload'].find { |item| item['id'] == waiting.display_id }).to include('contact_ai_blocked' => false)
       expect(CrmAiHandoff.exists?(conversation: blocked)).to be(false)
@@ -226,7 +236,9 @@ RSpec.describe 'CRM attendance API', type: :request do
       rows = response.parsed_body['payload'].index_by { |row| row['id'] }
       expect(rows[waiting.display_id]).to include('contact_owner_id' => colleague.id, 'contact_owner_name' => colleague.name,
                                                   'contact_owned_by_me' => false)
-      expect(rows[handed_off.display_id]).to include('contact_owner_id' => nil, 'contact_owner_name' => nil, 'contact_owned_by_me' => false)
+      get path, params: { tab: 'guidance' }, headers: member.create_new_auth_token
+      expect(response.parsed_body['payload'].first).to include('id' => handed_off.display_id, 'contact_owner_id' => nil,
+                                                               'contact_owner_name' => nil, 'contact_owned_by_me' => false)
 
       get path, headers: colleague.create_new_auth_token
       expect(response.parsed_body['payload'].find { |row| row['id'] == waiting.display_id }['contact_owned_by_me']).to be(true)
@@ -238,7 +250,7 @@ RSpec.describe 'CRM attendance API', type: :request do
       let(:sales) { create(:team, account: account, name: 'Vendas').tap { |team| create(:team_member, team: team, user: colleague) } }
       let!(:colleague_chat) { conversation_in(ai_inbox, assignee: colleague, team: sales, waiting_since: 30.minutes.ago) }
 
-      it 'lists every assigned conversation, with who has how many and the filters' do
+      it 'lists every conversation other people have, with who has how many and the filters' do
         get path, params: { tab: 'team' }, headers: admin.create_new_auth_token
 
         body = response.parsed_body
@@ -278,13 +290,38 @@ RSpec.describe 'CRM attendance API', type: :request do
         get path, params: { tab: 'team', assignee_id: member.id }, headers: admin.create_new_auth_token
         expect(response.parsed_body['payload'].pluck('id')).to include(colleague_chat.display_id)
 
-        get path, params: { tab: 'mine' }, headers: member.create_new_auth_token
-        expect(response.parsed_body['payload'].pluck('id')).to include(colleague_chat.display_id)
+        # Both have it: out of Minhas and of Com a equipe of each of them.
+        [member, colleague].each do |user|
+          shown = %w[shared mine team].index_with do |tab|
+            get path, params: { tab: tab }, headers: user.create_new_auth_token
+            response.parsed_body['payload'].pluck('id')
+          end
+          expect(shown['shared']).to eq([colleague_chat.display_id])
+          expect(shown.values_at('mine', 'team').flatten).not_to include(colleague_chat.display_id)
+        end
+      end
+
+      it 'shares a conversation with whoever took a case of it' do
+        SupportCase.create!(conversation: colleague_chat, title: '[TESTE] Caso', details: 'Detalhe').acknowledge!(member)
+
+        [member, colleague].each do |user|
+          get path, params: { tab: 'shared' }, headers: user.create_new_auth_token
+          expect(response.parsed_body['payload'].pluck('id')).to eq([colleague_chat.display_id])
+        end
+        get path, params: { tab: 'shared' }, headers: admin.create_new_auth_token
+        expect(response.parsed_body['payload']).to be_empty
+      end
+
+      it 'leaves out of a person what is only theirs: that is in Minhas' do
+        get path, params: { tab: 'team' }, headers: member.create_new_auth_token
+
+        expect(response.parsed_body['payload'].pluck('assignee_id').uniq).to eq([colleague.id])
+        expect(response.parsed_body['meta']['team']['agents'].pluck('id')).to eq([colleague.id])
       end
 
       # A person answered a conversation of a contact with the AI blocked without
       # taking it: nobody is assigned, the handoff says who has it ("Responsável")
-      # and the customer wrote again, so it waits in the queue too.
+      # and the customer wrote again.
       def taken_without_assignee
         conversation_in(ai_inbox).tap do |taken|
           create(:crm_contact_ai_block, account: account, contact: taken.contact)
@@ -315,15 +352,17 @@ RSpec.describe 'CRM attendance API', type: :request do
         expect(response.parsed_body['payload'].pluck('id')).not_to include(taken.display_id)
       end
 
-      it 'keeps it in the queue and in Minhas of whoever took it, until it goes back to the AI' do
+      it 'keeps it in Minhas of whoever took it and out of the queue, while they are in the team' do
         taken = taken_without_assignee
 
         get path, headers: admin.create_new_auth_token
-        expect(response.parsed_body['payload'].find { |item| item['id'] == taken.display_id }).to include('taken_by_name' => colleague.name)
+        expect(response.parsed_body['payload'].pluck('id')).not_to include(taken.display_id)
         get path, params: { tab: 'mine' }, headers: colleague.create_new_auth_token
         expect(response.parsed_body['payload'].pluck('id')).to include(taken.display_id)
 
-        CrmAiHandoff.find_by(conversation: taken).release!
+        AccountUser.find_by(account: account, user: colleague).destroy!
+        get path, headers: admin.create_new_auth_token
+        expect(response.parsed_body['payload'].pluck('id')).to include(taken.display_id)
         get path, params: { tab: 'team' }, headers: admin.create_new_auth_token
         expect(response.parsed_body['payload'].pluck('id')).not_to include(taken.display_id)
       end
@@ -370,7 +409,7 @@ RSpec.describe 'CRM attendance API', type: :request do
     it 'shows agents only the inboxes they belong to' do
       get path, headers: outsider.create_new_auth_token
 
-      expect(response.parsed_body['meta']['counts']).to eq('queue' => 0, 'automatic' => 0, 'mine' => 0, 'team' => 0, 'pending' => 0)
+      expect(response.parsed_body['meta']['counts']).to eq(tabs)
       expect(response.parsed_body['payload']).to be_empty
     end
 
@@ -380,7 +419,28 @@ RSpec.describe 'CRM attendance API', type: :request do
       get path, params: { page: 2 }, headers: admin.create_new_auth_token
 
       expect(response.parsed_body['meta']).to include('page' => 2, 'per_page' => 25)
-      expect(response.parsed_body['payload'].size).to eq(2)
+      expect(response.parsed_body['payload'].size).to eq(1)
+    end
+
+    it 'shows in every tab who waits for more than some hours, the longest first', :aggregate_failures do
+      older = conversation_in(people_inbox, waiting_since: 30.hours.ago)
+      waiting.update!(waiting_since: 5.hours.ago)
+      mine.update!(waiting_since: 5.hours.ago)
+
+      get path, params: { late: 4 }, headers: member.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to eq([older.display_id, waiting.display_id])
+      expect(response.parsed_body['meta']).to include('late' => 4, 'counts' => tabs(queue: 2, mine: 1))
+
+      get path, params: { late: 24, tab: 'mine' }, headers: member.create_new_auth_token
+      expect(response.parsed_body['payload']).to be_empty
+      expect(response.parsed_body['meta']['counts']).to eq(tabs(queue: 1))
+
+      get path, params: { late: 4, tab: 'team' }, headers: admin.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to eq([mine.display_id])
+      expect(response.parsed_body['meta']['team']['agents'].pluck('name', 'count')).to eq([[member.name, 1]])
+
+      get path, params: { late: 3 }, headers: member.create_new_auth_token
+      expect(response.parsed_body['meta']['late']).to be_nil
     end
 
     describe 'with the AI alerts on the cards' do
@@ -398,16 +458,16 @@ RSpec.describe 'CRM attendance API', type: :request do
         alerts
       end
 
-      it 'brings every alert nobody took to the queue, each conversation once' do
+      it 'brings every alert nobody took to Aguardando orientação, each conversation once' do
         assigned = open_alerts[:assigned]
 
-        get path, headers: member.create_new_auth_token
+        get path, params: { tab: 'guidance' }, headers: member.create_new_auth_token
 
         body = response.parsed_body
         ids = body['payload'].pluck('id')
-        expect(ids).to contain_exactly(handed_off.display_id, waiting.display_id, with_ai.display_id, assigned.display_id)
+        expect(ids).to contain_exactly(handed_off.display_id, with_ai.display_id, assigned.display_id)
         expect(ids.uniq.size).to eq(ids.size)
-        expect(body['meta']['counts']).to eq('queue' => 4, 'automatic' => 1, 'mine' => 1, 'team' => 3, 'pending' => 0)
+        expect(body['meta']['counts']).to eq(tabs(queue: 1, guidance: 3, automatic: 1, mine: 1, team: 2))
 
         get path, params: { tab: 'automatic' }, headers: member.create_new_auth_token
         expect(response.parsed_body['payload'].pluck('id')).to eq([with_bot.display_id])
@@ -416,7 +476,7 @@ RSpec.describe 'CRM attendance API', type: :request do
       it 'puts the alerts of a conversation on its card' do
         alerts = open_alerts
 
-        get path, headers: member.create_new_auth_token
+        get path, params: { tab: 'guidance' }, headers: member.create_new_auth_token
 
         rows = response.parsed_body['payload'].index_by { |row| row['id'] }
         expect(rows[with_ai.display_id]['handoff']).to be_nil
@@ -427,7 +487,9 @@ RSpec.describe 'CRM attendance API', type: :request do
                                                                          'needs_guidance' => true, 'agent_name' => ai_agent.name)
         expect(rows[handed_off.display_id]['handoff']).to include('reason' => 'customer_asked')
         expect(rows[handed_off.display_id]['cases'].pluck('id')).to eq([alerts[:second_case].id])
-        expect(rows[waiting.display_id]).to include('handoff' => nil, 'cases' => [])
+
+        get path, headers: member.create_new_auth_token
+        expect(response.parsed_body['payload'].sole).to include('id' => waiting.display_id, 'handoff' => nil, 'cases' => [])
       end
 
       it 'moves an alert the person took to Minhas, even of a closed conversation' do
@@ -449,45 +511,24 @@ RSpec.describe 'CRM attendance API', type: :request do
         expect(response.parsed_body['payload'].pluck('id')).to include(with_ai.display_id)
       end
 
-      # The AI asked for help in a conversation that waits less than a full page
-      # of older ones: it used to be on page 2, out of sight.
-      it 'lists the alerts nobody took first, ahead of a full page of older conversations', :aggregate_failures do
-        create_list(:conversation, 25, account: account, inbox: people_inbox, assignee: nil, status: :open, waiting_since: 2.days.ago)
+      it 'lists who waits longest first, one kind at a time when asked', :aggregate_failures do
         quiet = conversation_in(ai_inbox, waiting_since: 1.minute.ago)
-        create(:crm_ai_handoff, account: account, conversation: quiet, crm_ai_agent: ai_agent, reason: 'requested_by_ai',
-                                pending_question: '[TESTE] Poderiam mandar a fatura do mês?')
+        create(:crm_ai_handoff, account: account, conversation: quiet, crm_ai_agent: ai_agent, reason: 'requested_by_ai')
         with_case = conversation_in(people_inbox, waiting_since: 5.minutes.ago).tap { |conversation| ai_case(conversation) }
 
-        get path, headers: admin.create_new_auth_token
-
-        body = response.parsed_body
-        expect(body['payload'].size).to eq(25)
-        expect(body['payload'].first(3).pluck('id')).to contain_exactly(handed_off.display_id, with_case.display_id, quiet.display_id)
-        expect(body['payload'].first(3)).to all(satisfy { |row| row['handoff'].present? || row['cases'].present? })
-        expect(body['payload'].fourth['handoff']).to be_nil
-        expect(body['meta']['type_counts']).to eq('handoff' => 2, 'case' => 1, 'waiting' => 26)
-        expect(body['meta']['counts']['queue']).to eq(29)
-
-        get path, params: { tab: 'mine' }, headers: admin.create_new_auth_token
-        expect(response.parsed_body['meta']).not_to have_key('type_counts')
-      end
-
-      it 'shows one kind of the queue at a time' do
-        ai_case(with_ai)
-
         {
-          'handoff' => [handed_off.display_id],
-          'case' => [with_ai.display_id],
-          'waiting' => [waiting.display_id]
+          nil => [handed_off.display_id, with_case.display_id, quiet.display_id],
+          'handoff' => [handed_off.display_id, quiet.display_id],
+          'case' => [with_case.display_id]
         }.each do |type, expected|
-          get path, params: { type: type }, headers: member.create_new_auth_token
-          expect(response.parsed_body['payload'].pluck('id')).to eq(expected), type
-          expect(response.parsed_body['meta']['type']).to eq(type)
+          get path, params: { tab: 'guidance', type: type }.compact, headers: member.create_new_auth_token
+          expect(response.parsed_body['payload'].pluck('id')).to eq(expected), type.to_s
+          expect(response.parsed_body['meta']).to include('type' => type, 'type_counts' => { 'handoff' => 2, 'case' => 1 })
         end
 
-        get path, params: { type: 'budget' }, headers: member.create_new_auth_token
+        get path, params: { type: 'handoff' }, headers: member.create_new_auth_token
         expect(response.parsed_body['meta']['type']).to be_nil
-        expect(response.parsed_body['payload'].size).to eq(3)
+        expect(response.parsed_body['meta']).not_to have_key('type_counts')
       end
 
       context 'with a phone inbox' do
@@ -508,7 +549,8 @@ RSpec.describe 'CRM attendance API', type: :request do
             response.parsed_body['payload'].pluck('id')
           end
 
-          expect(ids.call('queue')).to contain_exactly(waiting.display_id, handed_off.display_id, with_case.display_id, passed_on.display_id)
+          expect(ids.call('queue')).to eq([waiting.display_id])
+          expect(ids.call('guidance')).to contain_exactly(handed_off.display_id, with_case.display_id, passed_on.display_id)
           expect(ids.call('automatic')).to contain_exactly(with_ai.display_id, with_bot.display_id)
           expect(ids.call('mine')).to eq([mine.display_id])
 
@@ -532,16 +574,14 @@ RSpec.describe 'CRM attendance API', type: :request do
         ai_case(with_ai)
         account.disable_features!('support_cases')
 
-        get path, headers: member.create_new_auth_token
+        get path, params: { tab: 'guidance' }, headers: member.create_new_auth_token
 
-        body = response.parsed_body
-        expect(body['payload'].pluck('id')).not_to include(with_ai.display_id)
-        expect(body['payload'].pluck('cases')).to all(be_empty)
-        expect(body['payload'].find { |row| row['id'] == handed_off.display_id }['handoff']).to be_present
+        row = response.parsed_body['payload'].sole
+        expect(row).to include('id' => handed_off.display_id, 'cases' => [], 'handoff' => be_present)
 
         account.disable_features!('ai_agents')
-        get path, headers: member.create_new_auth_token
-        expect(response.parsed_body['payload'].pluck('handoff')).to all(be_nil)
+        get path, params: { tab: 'guidance' }, headers: member.create_new_auth_token
+        expect(response.parsed_body['payload']).to be_empty
       end
     end
 
@@ -567,73 +607,120 @@ RSpec.describe 'CRM attendance API', type: :request do
         body['payload'].pluck('id')
       end
 
-      it 'leaves the queue when the last word is ours, for agents and administrators, and stays with who answered' do
+      it 'stays with who answered, out of the queue, for agents and administrators' do
         answered = answered_by_member
         expect(CrmAiHandoff.find_by!(conversation: answered)).to have_attributes(reason: 'manual', status: 'acknowledged')
 
-        [member, colleague, admin].each { |user| expect(ids(user: user)).to contain_exactly(waiting.display_id, handed_off.display_id) }
-        expect(ids(type: 'waiting')).to eq([waiting.display_id])
+        [member, colleague, admin].each { |user| expect(ids(user: user)).to eq([waiting.display_id]) }
         expect(ids('automatic')).not_to include(answered.display_id)
         expect(ids('mine')).to include(answered.display_id)
         expect(ids('mine', user: colleague)).not_to include(answered.display_id)
       end
 
-      it 'comes back when the customer writes again, until someone answers' do
+      it 'is in the queue while nobody has it, and goes to who answers it' do
+        # Answered from the phone, without saying who did.
         answered = answered_by_member
-        travel(1.minute)
-        says(answered, :incoming)
+        CrmAiHandoff.find_by!(conversation: answered).update!(acknowledged_by: nil)
         expect(ids).to include(answered.display_id)
 
         says(answered, :outgoing, sender: colleague, private: true)
-        says(answered, :outgoing, sender: colleague, status: :failed)
         expect(ids).to include(answered.display_id)
 
         says(answered, :outgoing, sender: colleague)
         expect(ids).not_to include(answered.display_id)
+        expect(ids('mine', user: colleague)).to include(answered.display_id)
       end
 
-      it 'keeps an open handoff, whatever was said last' do
+      it 'goes back to the queue when the assignee is removed, also with somebody else answering', :aggregate_failures do
+        taken = handed_off
+        create(:inbox_member, inbox: ai_inbox, user: colleague) unless ai_inbox.members.include?(colleague)
+        post "#{path}/#{taken.display_id}/take", headers: member.create_new_auth_token
+        taken.reload.conversation_co_assignees.create!(user: colleague)
+        says(taken, :outgoing, sender: member)
+        says(taken, :outgoing, sender: colleague)
+        taken.reload.update!(assignee: nil)
+
+        [member, colleague, admin].each { |user| expect(ids(user: user)).to include(taken.display_id) }
+        [member, colleague].each { |user| expect(ids('mine', user: user) + ids('shared', user: user)).not_to include(taken.display_id) }
+      end
+
+      it 'goes back to the queue when who has it leaves the account', :aggregate_failures do
+        assigned = handed_off
+        post "#{path}/#{assigned.display_id}/take", headers: member.create_new_auth_token
+        says(assigned, :outgoing, sender: member)
+        answered = answered_by_member
+        AccountUser.find_by!(account: account, user: member).destroy!
+        Agents::DestroyJob.perform_now(account, member)
+
+        expect(ids(user: admin)).to include(assigned.display_id, answered.display_id)
+        expect(ids('team', user: admin)).not_to include(assigned.display_id, answered.display_id)
+      end
+
+      it 'asks again for a case whose person leaves the account while the AI answers', :aggregate_failures do
+        with_case = conversation_in(ai_inbox)
+        item = SupportCase.create!(conversation: with_case, title: 'Prazo', details: 'Confirmar o prazo').tap { |record| record.acknowledge!(member) }
+        waiting_customer = SupportCase.create!(conversation: with_case, title: 'Foto', details: 'Pedir a foto', waiting_on: 'customer')
+        waiting_customer.update!(acknowledged_by: member, acknowledged_at: Time.current)
+        expect(ids('guidance', user: admin)).not_to include(with_case.display_id)
+
+        AccountUser.find_by!(account: account, user: member).destroy!
+        Agents::DestroyJob.perform_now(account, member)
+
+        expect(ids('guidance', user: admin)).to include(with_case.display_id)
+        expect(ids('automatic', user: admin)).not_to include(with_case.display_id)
+        expect(item.reload).to have_attributes(status: 'open', acknowledged_by: nil)
+        expect(waiting_customer.reload).to have_attributes(status: 'acknowledged', acknowledged_by: nil)
+      end
+
+      it 'keeps an open handoff in Aguardando orientação, whatever was said last' do
         says(handed_off, :incoming)
         says(handed_off, :outgoing, sender: ai_agent.agent_bot)
 
-        expect(ids).to include(handed_off.display_id)
-      end
-
-      it 'keeps an attended handoff until someone answers the customer' do
-        says(handed_off, :incoming)
-        fixed = says(handed_off, :outgoing, sender: ai_agent.agent_bot)
-        CrmOutboundMessage.create!(account: account, inbox: ai_inbox, conversation: handed_off, content: 'Vou chamar uma pessoa.',
-                                   source_type: 'ai_handoff', status: :sent, scheduled_at: Time.current, message: fixed)
-        CrmAiHandoff.find_by(conversation: handed_off).acknowledge!(colleague)
-        expect(ids).to include(handed_off.display_id)
-
-        says(handed_off, :outgoing, sender: colleague)
+        expect(ids('guidance')).to include(handed_off.display_id)
         expect(ids).not_to include(handed_off.display_id)
-        expect(ids('mine', user: colleague)).to include(handed_off.display_id)
       end
 
+      it 'goes from Aguardando orientação to Minhas of whoever attends it' do
+        says(handed_off, :incoming)
+        CrmAiHandoff.find_by(conversation: handed_off).acknowledge!(colleague)
+
+        expect(ids('guidance') + ids).not_to include(handed_off.display_id)
+        expect(ids('mine', user: colleague)).to include(handed_off.display_id)
+        expect(ids('team')).to include(handed_off.display_id)
+      end
+
+      # Attended by nobody in particular: the queue has it until a person answers.
       it 'keeps what the AI asked the team until a person answers: a macro does not' do
-        CrmAiHandoff.find_by(conversation: handed_off).update!(reason: 'requested_by_ai', pending_question: 'Abre sábado?')
+        CrmAiHandoff.find_by(conversation: handed_off).update!(reason: 'requested_by_ai', pending_question: 'Abre sábado?',
+                                                               status: 'acknowledged', acknowledged_at: Time.current)
         run = create(:macro, account: account).then { |macro| MacroRun.start(macro: macro, conversation: handed_off, user: colleague) }
         says(handed_off, :incoming)
         says(handed_off, :outgoing, sender: colleague, content_attributes: { macro_run_id: run.id })
-        expect(CrmAiHandoff.find_by(conversation: handed_off).status).to eq('acknowledged')
         expect(ids).to include(handed_off.display_id)
 
         says(handed_off, :outgoing, sender: colleague)
         expect(ids).not_to include(handed_off.display_id)
       end
 
-      it 'keeps a conversation with a case that waits for the team, new or taken' do
+      it 'waits for guidance with a new case, and stays with who answered and who took the case' do
         answered = answered_by_member
         item = SupportCase.create!(conversation: answered, title: 'Prazo', details: 'Confirmar o prazo')
-        expect(ids).to include(answered.display_id)
+        expect(ids('guidance')).to include(answered.display_id)
 
         item.acknowledge!(colleague)
-        expect(ids).to include(answered.display_id)
+        expect(ids('guidance') + ids).not_to include(answered.display_id)
+        [member, colleague].each { |user| expect(ids('shared', user: user)).to eq([answered.display_id]) }
+      end
 
-        item.update!(waiting_on: SupportCase::WAITING_CUSTOMER)
-        expect(ids).not_to include(answered.display_id)
+      it 'waits for guidance again with its case when who has it leaves it', :aggregate_failures do
+        answered = answered_by_member
+        answered.update!(assignee: member)
+        item = SupportCase.create!(conversation: answered, title: 'Prazo', details: 'Confirmar o prazo').tap { |record| record.acknowledge!(member) }
+        answered.update!(assignee: nil)
+
+        expect(item.reload).to have_attributes(status: 'open', acknowledged_by: nil)
+        expect(ids('guidance')).to include(answered.display_id)
+        expect(ids + ids('mine')).not_to include(answered.display_id)
       end
 
       it 'stays in the queue of the team it was transferred to, until someone of it answers' do
@@ -643,10 +730,11 @@ RSpec.describe 'CRM attendance API', type: :request do
         travel(1.minute)
         post "#{path}/#{answered.display_id}/transfer", params: { team_id: team.id }, headers: member.create_new_auth_token
         expect(ids(user: colleague)).to include(answered.display_id)
+        expect(ids('mine')).not_to include(answered.display_id)
 
-        travel(1.minute)
-        says(answered, :outgoing, sender: colleague)
+        says(answered.reload, :outgoing, sender: colleague)
         expect(ids(user: colleague)).not_to include(answered.display_id)
+        expect(ids('mine', user: colleague)).to include(answered.display_id)
       end
 
       it 'applies when the AI cannot answer now or left the inbox too' do
@@ -665,20 +753,6 @@ RSpec.describe 'CRM attendance API', type: :request do
 
         expect(ids).not_to include(answered.display_id)
         expect(ids('mine')).not_to include(answered.display_id)
-      end
-
-      it 'reads the messages of the whole list in one query' do
-        answered_by_member
-        queries = lambda do
-          sql = []
-          counter = ->(*, payload) { sql << payload[:sql] if payload[:sql].include?('person_answered') }
-          ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { ids }
-          sql.size
-        end
-        expect(queries.call).to eq(1)
-
-        3.times { conversation_in(ai_inbox).tap { |item| says(item, :outgoing, sender: member) } }
-        expect(queries.call).to eq(1)
       end
     end
 
@@ -701,10 +775,10 @@ RSpec.describe 'CRM attendance API', type: :request do
       end
 
       it 'finds by name, phone in any format and conversation number', :aggregate_failures do
-        expect(search('joana')['payload'].pluck('id')).to eq([found.display_id])
-        expect(search('(11) 90000-4321')['payload'].pluck('id')).to eq([found.display_id])
-        expect(search("##{found.display_id}")['payload'].pluck('id')).to eq([found.display_id])
-        expect(search(found.display_id.to_s)['payload'].pluck('id')).to include(found.display_id)
+        expect(search('joana', tab: 'guidance')['payload'].pluck('id')).to eq([found.display_id])
+        expect(search('(11) 90000-4321', tab: 'guidance')['payload'].pluck('id')).to eq([found.display_id])
+        expect(search("##{found.display_id}", tab: 'guidance')['payload'].pluck('id')).to eq([found.display_id])
+        expect(search(found.display_id.to_s, tab: 'guidance')['payload'].pluck('id')).to include(found.display_id)
         expect(search('#999999')['payload']).to be_empty
       end
 
@@ -712,20 +786,22 @@ RSpec.describe 'CRM attendance API', type: :request do
         body = search('pix')
         expect(body['payload'].pluck('id')).to eq([waiting.display_id])
         expect(body['meta']).to include('query' => 'pix')
-        expect(body['meta']['counts']).to eq('queue' => 1, 'automatic' => 0, 'mine' => 0, 'team' => 0, 'pending' => 0)
+        expect(body['meta']['counts']).to eq(tabs(queue: 1))
 
         # Ours ("Fatura enviada") and an older message of the customer do not count.
         body = search('fatura')
         expect(body['payload']).to be_empty
-        expect(body['meta']['counts']).to eq('queue' => 0, 'automatic' => 0, 'mine' => 0, 'team' => 0, 'pending' => 0)
+        expect(body['meta']['counts']).to eq(tabs)
+
+        expect(search('nada disso', tab: 'team')['meta']['team']).to eq('agents' => [], 'teams' => [], 'inboxes' => [])
 
         body = search('obrigado', tab: 'mine')
         expect(body['payload'].pluck('id')).to eq([mine.display_id])
-        expect(body['meta']['counts']).to include('mine' => 1, 'team' => 1, 'queue' => 0)
+        expect(body['meta']['counts']).to include('mine' => 1, 'team' => 0, 'queue' => 0)
       end
 
       it 'narrows the type counts too, and treats the text as plain text', :aggregate_failures do
-        expect(search('joana')['meta']['type_counts']).to eq('handoff' => 1, 'case' => 0, 'waiting' => 0)
+        expect(search('joana', tab: 'guidance')['meta']['type_counts']).to eq('handoff' => 1, 'case' => 0)
         expect(search('100%_')['payload']).to be_empty
         expect(search('   ')['meta']['query']).to be_nil
       end
@@ -864,6 +940,17 @@ RSpec.describe 'CRM attendance API', type: :request do
       expect(conversation.reload.assignee).to eq(colleague)
       note = conversation.messages.where(private: true).last
       expect(note).to have_attributes(content: 'Cliente quer desconto', sender: member, message_type: 'outgoing')
+    end
+
+    it 'passes the case the person took along with the conversation' do
+      item = SupportCase.create!(conversation: conversation, title: '[TESTE] Caso', details: 'Detalhe').tap { |record| record.acknowledge!(member) }
+
+      post transfer_path, params: { assignee_id: colleague.id }, headers: member.create_new_auth_token
+
+      expect(item.reload).to have_attributes(status: 'acknowledged', acknowledged_by: colleague)
+      get path, params: { tab: 'team' }, headers: member.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to eq([conversation.display_id])
+      expect(response.parsed_body['meta']['counts']).to eq(tabs(team: 1))
     end
 
     it 'passes the conversation to a team, which sees it in the queue' do

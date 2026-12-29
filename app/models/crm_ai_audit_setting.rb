@@ -9,6 +9,8 @@
 #   CrmAiAuditSetting.for(account)   # saved row or a new one with the defaults
 #   CrmAiAuditSetting.for!(account)  # saves it with the example criteria the first time
 class CrmAiAuditSetting < ApplicationRecord
+  logs_activity ignore: %i[last_run_on]
+
   AUDIENCES = %w[both humans ai].freeze
   RUN_AT_FORMAT = /\A([01]\d|2[0-3]):[0-5]\d\z/
   # Before noon the audit rates the day before (a run at 00:30 rates the whole previous day).

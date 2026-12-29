@@ -249,6 +249,34 @@
       "DELETE": "Apagar rascunho",
       "DELETED": "Rascunho apagado",
       "LOAD_ERROR": "Não foi possível carregar os rascunhos."
+    },
+    "REMOTE": {
+      "TITLE": "Pastas de {account}",
+      "CHOOSE_TITLE": "Pastas da conta",
+      "CHOOSE_ACCOUNT": "Escolha uma conta no topo para ver as pastas dela.",
+      "LOADING": "Carregando as pastas do e-mail",
+      "LOAD_ERROR": "Não foi possível carregar as pastas desta conta.",
+      "ROLES": {
+        "INBOX": "Caixa de Entrada",
+        "DRAFTS": "Rascunhos",
+        "SENT": "Itens Enviados",
+        "ARCHIVE": "Arquivo Morto",
+        "JUNK": "Lixo Eletrônico",
+        "TRASH": "Itens Excluídos"
+      },
+      "NOTICE": "Lido direto do seu provedor de e-mail. Abrir um e-mail aqui não o marca como lido lá.",
+      "EMPTY": "Esta pasta está vazia.",
+      "LIST_ERROR": "Não foi possível carregar os e-mails desta pasta.",
+      "APPROXIMATE_ORDER": "Esta pasta é muito grande, então os e-mails seguem a ordem da própria pasta, que pode ser diferente da ordem das datas.",
+      "SEARCH_FIELDS": "A pesquisa olha o assunto, o remetente e o destinatário.",
+      "SEARCHED_TERMS": "O provedor não aceita acentos na pesquisa. Procuramos por: {terms}.",
+      "MESSAGE_ERROR": "Não foi possível abrir este e-mail. Tente de novo.",
+      "OPENING": "Abrindo a conversa",
+      "REPLY_HINT": "Ao responder, este e-mail vira uma conversa atribuída a você.",
+      "CANNOT_REPLY": "Este e-mail foi enviado por esta mesma conta. Para escrever de novo, use Escrever.",
+      "OPEN_ERROR": "Não foi possível abrir a conversa deste e-mail. Tente de novo.",
+      "DOWNLOAD": "Baixar {name}",
+      "DOWNLOAD_ERROR": "Não foi possível baixar este arquivo. Tente de novo."
     }
   }
 }

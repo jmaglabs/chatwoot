@@ -220,7 +220,7 @@
       "COUNT": "{n} flow | {n} flows",
       "LOADING": "Carregando Flows do WhatsApp...",
       "EMPTY": "Nenhum Flow do WhatsApp ainda. Clique em Novo Flow para criar. Se já houver Flows na Meta, clique em Sincronizar flows.",
-      "NO_INBOXES": "Esta conta não tem número da API oficial do WhatsApp (Cloud). Conecte um em Caixas de Entrada para usar Flows.",
+      "NO_INBOXES": "Esta conta não tem número da API oficial do WhatsApp (Cloud). Conecte um em Conexões para usar Flows.",
       "NO_RESULTS": "Nenhum Flow corresponde aos seus filtros.",
       "SEARCH_PLACEHOLDER": "Pesquisar por nome ou categoria...",
       "SYNC": "Sincronizar flows",

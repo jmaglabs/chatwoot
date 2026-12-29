@@ -5,6 +5,7 @@ json.meta do
   json.per_page Api::V1::Accounts::Crm::AttendanceController::PER_PAGE
   json.counts @counts
   json.query @query
+  json.late @late
   json.type_counts @type_counts if @type_counts
   json.team @team_summary if @team_summary
 end

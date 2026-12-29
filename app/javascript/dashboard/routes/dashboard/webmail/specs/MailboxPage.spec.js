@@ -65,6 +65,24 @@ const { router, state, store, getters, stubs } = vi.hoisted(() => {
         ],
         ['read', 'changed', 'patch']
       ),
+      MailboxRemoteList: stub(
+        'MailboxRemoteList',
+        [
+          'accountId',
+          'inboxId',
+          'folderId',
+          'folder',
+          'page',
+          'query',
+          'active',
+        ],
+        ['page', 'reloadFolders']
+      ),
+      MailboxRemoteMessage: stub(
+        'MailboxRemoteMessage',
+        ['accountId', 'account', 'folderId', 'messageId', 'page', 'query'],
+        ['changed']
+      ),
       MailboxDraftList: stub(
         'MailboxDraftList',
         ['accountId', 'inboxId', 'page', 'showInbox'],
@@ -91,7 +109,11 @@ vi.mock('dashboard/composables/store', () => ({
 }));
 
 vi.mock('dashboard/api/webmail', () => ({
-  default: { getFolders: vi.fn(), getThreads: vi.fn() },
+  default: {
+    getFolders: vi.fn(),
+    getThreads: vi.fn(),
+    getRemoteFolders: vi.fn(),
+  },
 }));
 
 // The heavy views have their own specs; here only their wiring matters.
@@ -100,6 +122,12 @@ vi.mock('../components/MailboxThreadList.vue', () => ({
 }));
 vi.mock('../components/MailboxThreadView.vue', () => ({
   default: stubs.MailboxThreadView,
+}));
+vi.mock('../components/MailboxRemoteList.vue', () => ({
+  default: stubs.MailboxRemoteList,
+}));
+vi.mock('../components/MailboxRemoteMessage.vue', () => ({
+  default: stubs.MailboxRemoteMessage,
 }));
 vi.mock('../components/MailboxDraftList.vue', () => ({
   default: stubs.MailboxDraftList,
@@ -764,5 +792,121 @@ describe('MailboxPage', () => {
     expect(router.replace).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'webmail_dashboard' })
     );
+  });
+
+  describe('folders of the provider', () => {
+    const remoteAccounts = accounts.map(account => ({
+      ...account,
+      remote_folders: account.id === 7,
+    }));
+    const projects = {
+      id: 'abc',
+      name: 'Projetos',
+      role: null,
+      level: 0,
+      selectable: true,
+      unread_count: 1,
+    };
+    const openFolder = (query = {}) =>
+      mountPage({
+        name: 'webmail_remote_folder',
+        params: { remoteFolderId: 'abc' },
+        query: { inbox_id: '7', ...query },
+      });
+
+    beforeEach(() => {
+      getters['webmail/getAccounts'].value = remoteAccounts;
+      WebmailAPI.getRemoteFolders.mockResolvedValue({
+        data: { payload: [projects], meta: { counts_pending: false } },
+      });
+    });
+
+    it('asks to choose an account when there are several', async () => {
+      const wrapper = await mountPage();
+
+      expect(find(wrapper, 'remote-folders-choose').exists()).toBe(true);
+      expect(WebmailAPI.getRemoteFolders).not.toHaveBeenCalled();
+    });
+
+    it('uses the only account without asking', async () => {
+      getters['webmail/getAccounts'].value = [remoteAccounts[1]];
+      const wrapper = await mountPage();
+
+      expect(WebmailAPI.getRemoteFolders).toHaveBeenCalledWith({ inboxId: 7 });
+      expect(find(wrapper, 'remote-folder-abc').exists()).toBe(true);
+    });
+
+    it('stay hidden for an account that cannot show them', async () => {
+      const wrapper = await mountPage({ query: { inbox_id: '4' } });
+
+      expect(find(wrapper, 'remote-folders').exists()).toBe(false);
+      expect(WebmailAPI.getRemoteFolders).not.toHaveBeenCalled();
+    });
+
+    it('opens a folder with its page and search', async () => {
+      const wrapper = await openFolder({ page: '2', q: 'nota' });
+      const list = wrapper.findComponent(stubs.MailboxRemoteList);
+
+      expect(WebmailAPI.getThreads).not.toHaveBeenCalled();
+      expect(list.props()).toMatchObject({
+        inboxId: 7,
+        folderId: 'abc',
+        folder: projects,
+        page: 2,
+        query: 'nota',
+        active: true,
+      });
+
+      list.vm.$emit('page', 3);
+      expect(router.push).toHaveBeenLastCalledWith({
+        name: 'webmail_remote_folder',
+        params: { accountId: 1, remoteFolderId: 'abc' },
+        query: { inbox_id: '7', page: '3', q: 'nota' },
+      });
+
+      await find(wrapper, 'mailbox-search-input').setValue('recibo');
+      await find(wrapper, 'mailbox-search').trigger('submit');
+      expect(router.push).toHaveBeenLastCalledWith({
+        name: 'webmail_remote_folder',
+        params: { accountId: 1, remoteFolderId: 'abc' },
+        query: { inbox_id: '7', q: 'recibo' },
+      });
+    });
+
+    it('keeps the list behind an open email', async () => {
+      const wrapper = await mountPage({
+        name: 'webmail_remote_message',
+        params: { remoteFolderId: 'abc', remoteMessageId: '9-31' },
+        query: { inbox_id: '7' },
+      });
+
+      expect(
+        wrapper.findComponent(stubs.MailboxRemoteMessage).props()
+      ).toMatchObject({ folderId: 'abc', messageId: '9-31' });
+      expect(
+        wrapper.findComponent(stubs.MailboxRemoteList).props('active')
+      ).toBe(false);
+    });
+
+    it('goes to the inbox when the other account is chosen', async () => {
+      const wrapper = await openFolder();
+      await selectAccount(wrapper, 4);
+
+      expect(router.push).toHaveBeenLastCalledWith({
+        name: 'webmail_dashboard',
+        params: { accountId: 1 },
+        query: { inbox_id: '4' },
+      });
+    });
+
+    it('leaves an address of an account that cannot show them', async () => {
+      await openFolder({ inbox_id: '4' });
+
+      expect(router.replace).toHaveBeenCalledWith({
+        name: 'webmail_dashboard',
+        params: { accountId: 1 },
+        query: { inbox_id: '4' },
+      });
+    });
   });
 });

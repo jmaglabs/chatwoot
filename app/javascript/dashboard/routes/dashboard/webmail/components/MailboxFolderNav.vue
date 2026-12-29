@@ -2,7 +2,13 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { usePolicy } from 'dashboard/composables/usePolicy';
-import { FOLDER_ICONS, MAILBOX_FOLDERS, listRoute } from '../helpers/folders';
+import MailboxRemoteFolders from './MailboxRemoteFolders.vue';
+import {
+  FOLDER_ICONS,
+  MAILBOX_FOLDERS,
+  folderLinkClass,
+  listRoute,
+} from '../helpers/folders';
 
 const props = defineProps({
   accountId: { type: Number, required: true },
@@ -11,9 +17,12 @@ const props = defineProps({
   label: { type: String, default: null },
   counts: { type: Object, default: () => ({}) },
   labels: { type: Array, default: () => [] },
+  // Folders of the email provider: { account, folders, isLoading, error,
+  // activeId }. Without an account it asks to choose one; null hides them.
+  remote: { type: Object, default: null },
 });
 
-const emit = defineEmits(['navigate']);
+const emit = defineEmits(['navigate', 'reloadRemote']);
 
 const { t } = useI18n();
 const { can } = usePolicy();
@@ -53,13 +62,6 @@ const labelItems = computed(() =>
     }),
   }))
 );
-
-const linkClass = isActive => [
-  'flex h-8 min-w-0 items-center gap-2.5 rounded-lg px-2 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand',
-  isActive
-    ? 'bg-n-alpha-2 font-medium text-n-slate-12'
-    : 'text-n-slate-11 hover:bg-n-alpha-1 hover:text-n-slate-12',
-];
 </script>
 
 <template>
@@ -68,7 +70,7 @@ const linkClass = isActive => [
       <li v-for="item in folders" :key="item.folder">
         <router-link
           :to="item.to"
-          :class="linkClass(item.isActive)"
+          :class="folderLinkClass(item.isActive)"
           :aria-current="item.isActive ? 'page' : undefined"
           :data-test="`folder-${item.folder}`"
           @click="emit('navigate')"
@@ -86,6 +88,14 @@ const linkClass = isActive => [
       </li>
     </ul>
 
+    <MailboxRemoteFolders
+      v-if="remote"
+      v-bind="remote"
+      :account-id="accountId"
+      @navigate="emit('navigate')"
+      @reload="emit('reloadRemote')"
+    />
+
     <section class="flex flex-col gap-1">
       <h3
         class="px-2 text-xs font-medium uppercase tracking-wide text-n-slate-10"
@@ -99,7 +109,7 @@ const linkClass = isActive => [
         <li v-for="item in labelItems" :key="item.id">
           <router-link
             :to="item.to"
-            :class="linkClass(item.isActive)"
+            :class="folderLinkClass(item.isActive)"
             :aria-current="item.isActive ? 'page' : undefined"
             :title="item.description || item.title"
             :data-test="`label-${item.title}`"

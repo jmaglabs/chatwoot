@@ -17,6 +17,8 @@ RSpec.describe 'CRM funnel members API', type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(funnel.members.reload).to contain_exactly(outsider, admin)
+    told = Audited::Audit.where(auditable_type: 'CrmFunnelMember', user: admin).map { |audit| [audit.action, audit.audited_changes['user_id']] }
+    expect(told).to contain_exactly(['destroy', member.id], ['create', outsider.id], ['create', admin.id])
   end
 
   it 'refuses people from another account' do

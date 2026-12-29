@@ -332,7 +332,7 @@
   "CONFIRM_EMAIL": "Verificando...",
   "SETTINGS": {
     "INBOXES": {
-      "NEW_INBOX": "Adicionar Caixa de Entrada"
+      "NEW_INBOX": "Nova conexão"
     }
   },
   "SIDEBAR": {
@@ -370,7 +370,7 @@
     "AGENTS": "Agentes",
     "AGENT_BOTS": "Robôs",
     "AUDIT_LOGS": "Auditoria",
-    "INBOXES": "Caixas de Entrada",
+    "INBOXES": "Conexões",
     "WHATSAPP_TEMPLATES": "Modelos",
     "NOTIFICATIONS": "Notificações",
     "CANNED_RESPONSES": "Respostas rápidas",
@@ -391,7 +391,7 @@
     "TAGGED_WITH": "Marcado com",
     "NEW_LABEL": "Nova etiqueta",
     "NEW_TEAM": "Novo time",
-    "NEW_INBOX": "Nova caixa de entrada",
+    "NEW_INBOX": "Nova conexão",
     "REPORTS_CONVERSATION": "Conversas",
     "CSAT": "CSAT",
     "LIVE_CHAT": "Chat ao vivo",
@@ -413,7 +413,7 @@
     "CUSTOM_ROLES": "Funções Personalizadas",
     "BETA": "Beta",
     "REPORTS_OVERVIEW": "Visão geral",
-    "REAUTHORIZE": "A conexão com a sua caixa de entrada expirou. Por favor, reconecte para continuar recebendo e enviando mensagens",
+    "REAUTHORIZE": "Sua conexão expirou. Por favor, reconecte para continuar recebendo e enviando mensagens",
     "HELP_CENTER": {
       "TITLE": "Central de Ajuda",
       "ARTICLES": "Artigos",
@@ -1067,7 +1067,7 @@
       "NEXT_UNREAD": "Próxima conversa não lida",
       "PREVIOUS_OR_NEXT_CONVERSATION": "Conversa anterior / próxima da lista",
       "SNOOZE": "Adiar (abre as opções)",
-      "GIVE_BACK_TO_AI": "Devolver à IA",
+      "GIVE_BACK_TO_AI": "Devolver para a IA",
       "CALL": "Ligar (só abre o menu)",
       "TOGGLE_REPLY_MODE": "Alternar Responder / Mensagem privada",
       "QUICK_REPLIES": "Respostas rápidas",

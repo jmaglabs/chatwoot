@@ -1,7 +1,7 @@
 # Análise > Registro de atividades: everything people and the AI did in the account, newest first
 # (see ActivityLog::Timeline). Administrators only, since it spans every inbox and funnel.
 #   GET /activity_log ?since=YYYY-MM-DD&until=YYYY-MM-DD (the last 30 days when left out; at most 366 days)
-#                     &type=service|calls|sales|ai_work|social|settings
+#                     &type=service|calls|sales|ai_work|social|settings|deletions
 #                     &who=people|ai|automation|user-<id>|agent-<id>
 #                     &q= &records[]= (search in the settings, see AuditLogs::Search)
 #                     &cursor= (meta.next_cursor of the page before)

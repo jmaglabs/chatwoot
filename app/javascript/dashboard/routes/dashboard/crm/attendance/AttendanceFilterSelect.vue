@@ -1,5 +1,6 @@
 <script setup>
-// A compact picker of the Atendimento toolbar ("Atendente", "Time", "Caixa"),
+// A compact picker of the Atendimento toolbar ("Espera", "Atendente",
+// "Time", "Caixa"),
 // drawn like the "Tipo" one: a label and a native select inside one pill, so
 // it never wraps on a 320px phone. value '' means "all".
 defineProps({

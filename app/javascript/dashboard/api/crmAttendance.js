@@ -1,10 +1,11 @@
 /* global axios */
 import ApiClient from './ApiClient';
 
-// Atendimento: conversations waiting for a person (with what the AI passed on),
-// answered by an AI or assigned to me, with "Assumir" and "Transferir".
-// type narrows the queue (handoff, case, waiting); conversationId shows that
-// conversation alone, whatever the tab. assigneeId, teamId and inboxId narrow
+// Atendimento: conversations by who has them (nobody, the AI, me, the team), and
+// what the AI asked a person for, with "Assumir" and "Transferir".
+// type narrows what the AI asks (tab guidance: handoff, case) and Pendências;
+// late (4, 24 or 48) keeps only who waits for more hours than that;
+// conversationId shows that conversation alone, whatever the tab. assigneeId, teamId and inboxId narrow
 // "Com a equipe" (tab team). q searches every tab (name, phone, #number or the
 // customer's last message).
 class CrmAttendanceAPI extends ApiClient {
@@ -21,6 +22,7 @@ class CrmAttendanceAPI extends ApiClient {
     teamId,
     inboxId,
     q,
+    late,
   }) {
     return axios.get(this.url, {
       params: {
@@ -32,6 +34,7 @@ class CrmAttendanceAPI extends ApiClient {
         team_id: teamId || undefined,
         inbox_id: inboxId || undefined,
         q: q || undefined,
+        late: late || undefined,
       },
     });
   }

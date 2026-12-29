@@ -3,6 +3,8 @@
 # changes for the customer. A person who left the account no longer counts as
 # owner (see .current), and the row goes away with the contact.
 class CrmContactOwner < ApplicationRecord
+  logs_activity only: %i[user_id], refs: -> { { contact_id: contact_id, user_id: user_id } }
+
   belongs_to :account
   belongs_to :contact
   belongs_to :user

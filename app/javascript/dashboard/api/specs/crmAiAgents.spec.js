@@ -38,7 +38,7 @@ describe('#CrmAiAgentsAPI', () => {
     expect(axiosMock.post).toHaveBeenCalledWith(`${base}/test`, data);
   });
 
-  it('sends an audio or a photo to the test with what the agent reads', () => {
+  it('sends a customer file to the test with what the agent reads', () => {
     const file = new File(['x'], 'audio.ogg', { type: 'audio/ogg' });
     CrmAiAgentsAPI.testMedia(3, {
       file,
@@ -47,6 +47,7 @@ describe('#CrmAiAgentsAPI', () => {
         model: null,
         hear_audio: true,
         see_images: false,
+        read_pdfs: true,
         route_agent_ids: [4, 5],
         instructions: 'Seja breve.',
       },
@@ -61,6 +62,7 @@ describe('#CrmAiAgentsAPI', () => {
     expect(data.get('config[model]')).toBe('');
     expect(data.get('config[hear_audio]')).toBe('true');
     expect(data.get('config[see_images]')).toBe('false');
+    expect(data.get('config[read_pdfs]')).toBe('true');
     expect(data.getAll('config[route_agent_ids][]')).toEqual(['4', '5']);
     expect(data.has('config[instructions]')).toBe(false);
   });

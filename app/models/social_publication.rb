@@ -1,6 +1,8 @@
 # A post or a story made here for Instagram and Facebook. Each network is a target, with its own result; the publication is failed when
 # any of them did not make it. Social::Publishing::Start sends it, now or at its time.
 class SocialPublication < ApplicationRecord
+  logs_activity only: %i[caption link scheduled_at mentions], on: %i[update destroy]
+
   DRAFT = 'draft'.freeze
   SCHEDULED = 'scheduled'.freeze
   PUBLISHING = 'publishing'.freeze

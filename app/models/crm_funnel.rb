@@ -18,6 +18,8 @@
 #  last_assigned_user_id             :bigint
 #
 class CrmFunnel < ApplicationRecord
+  logs_activity name: :name, ignore: %i[last_assigned_user_id]
+
   TEMPLATES = %w[blank sales support recruitment].freeze
   AUTOMATION_FLAGS = %w[
     auto_create_tasks auto_assign_task auto_assign_conversation

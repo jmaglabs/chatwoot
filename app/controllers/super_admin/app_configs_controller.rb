@@ -46,6 +46,8 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     @installation_configs = ConfigLoader.new.general_configs.each_with_object({}) do |config_hash, result|
       result[config_hash['name']] = config_hash.except('name')
     end
+    # One Google app, several uses: that page is split by module.
+    render :google if @config == 'google'
   end
 
   def create
@@ -154,7 +156,7 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
       'waha' => Whatsapp::Waha::Config::KEYS,
       'whatsapp_embedded' => WHATSAPP_EMBEDDED_CONFIGS,
       'notion' => %w[NOTION_CLIENT_ID NOTION_CLIENT_SECRET],
-      'google' => %w[GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET GOOGLE_OAUTH_REDIRECT_URI ENABLE_GOOGLE_OAUTH_LOGIN],
+      'google' => %w[GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET ENABLE_GOOGLE_OAUTH_LOGIN],
       'branding' => BRANDING_CONFIGS
     }
 

@@ -108,9 +108,9 @@ jobs:
         with:
           bundler-cache: true
 
-      - name: Instalar libvips
+      - name: Instalar libvips e poppler (páginas de PDF)
         if: steps.changes.outputs.relevant == 'true' && steps.changes.outputs.specs != '0'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libvips42t64
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libvips42t64 poppler-utils
 
       - name: Criar o banco de teste
         if: steps.changes.outputs.relevant == 'true'

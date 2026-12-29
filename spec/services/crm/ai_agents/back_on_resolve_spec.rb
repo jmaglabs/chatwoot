@@ -156,6 +156,6 @@ RSpec.describe Crm::AiAgents::BackOnResolve do
 
     perform_enqueued_jobs(only: Conversations::ActivityMessageJob) { conversation.update!(status: :resolved) }
 
-    expect(activities).to include('Devolvida à IA ao resolver')
+    expect(activities).to include('Devolvida para a IA ao resolver')
   end
 end

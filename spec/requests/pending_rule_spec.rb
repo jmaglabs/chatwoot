@@ -204,7 +204,7 @@ RSpec.describe 'New conversations are born pending', type: :request do
       conversation.update!(assignee: colleague)
 
       expect(attendance.conversations('queue')).to contain_exactly(conversation)
-      expect(attendance.conversations('team')).to contain_exactly(taken)
+      expect(attendance.conversations('mine')).to contain_exactly(taken)
       api(:post, "crm/attendance/#{conversation.display_id}/take")
       expect(conversation).to have_attributes(status: 'open', assignee: agent)
       expect(attendance.conversations('queue')).to be_empty
@@ -217,7 +217,7 @@ RSpec.describe 'New conversations are born pending', type: :request do
 
       conversation.bot_handoff!
       expect(attendance.conversations('automatic')).to be_empty
-      expect(attendance.conversations('queue')).to contain_exactly(conversation)
+      expect(attendance.conversations('guidance').or(attendance.conversations('queue'))).to contain_exactly(conversation)
     end
 
     def attendance
@@ -265,7 +265,7 @@ RSpec.describe 'New conversations are born pending', type: :request do
     def can_give_back
       api(:get, "crm/ai_handoffs?conversation_id=#{conversation.display_id}")
       notice = response.parsed_body.dig('payload', 0, 'can_give_back')
-      api(:get, 'crm/attendance?tab=queue')
+      api(:get, "crm/attendance?conversation_id=#{conversation.display_id}")
       card = response.parsed_body['payload'].find { |item| item['conversation_id'] == conversation.display_id }
       expect(card.dig('handoff', 'can_give_back')).to be(notice) if card
       notice
@@ -389,7 +389,7 @@ RSpec.describe 'New conversations are born pending', type: :request do
       take
       api(:post, "#{path}/assignments", assignee_id: nil)
 
-      expect(CrmAiHandoff.paused.find_by(conversation: conversation)).to have_attributes(status: 'acknowledged', acknowledged_by: agent)
+      expect(CrmAiHandoff.paused.find_by(conversation: conversation)).to have_attributes(status: 'acknowledged')
       expect(can_give_back).to be(false)
     end
 

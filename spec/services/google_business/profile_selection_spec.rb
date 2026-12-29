@@ -138,12 +138,30 @@ RSpec.describe GoogleBusiness::ProfileSelection, :google_ads, :google_business d
 
     it 'refuses a profile that another account takes at the same moment' do
       create(:google_business_profile, location_name: 'locations/10')
-      allow(selection).to receive(:in_other_accounts).and_return(GoogleBusinessProfile.none)
+      create(:google_business_profile, location_name: 'locations/20', title: 'Loja de antes')
+      taken = GoogleBusinessProfile.where(location_name: 'locations/20')
+      allow(selection).to receive(:in_other_accounts).and_return(GoogleBusinessProfile.none, taken)
 
-      reason = refusal_of { ApplicationRecord.transaction(requires_new: true) { selection.save(['locations/10']) } }
-
-      expect(reason).to eq(:profile_taken)
+      expect { selection.save(%w[locations/20 locations/11]) }.to raise_error(GoogleBusiness::Error) { |error|
+        expect(error.reason).to eq(:profile_taken)
+        expect(error.message).to include('Loja de antes')
+        expect(error.message).not_to include('Loja 11')
+      }
       expect(connection.profiles.reload).to be_empty
+    end
+
+    it 'asks to try again when two accounts got in the way of each other and no profile is taken' do
+      allow(selection).to receive(:use).and_raise(ActiveRecord::Deadlocked)
+
+      expect(refusal_of { selection.save(['locations/10']) }).to eq(:busy)
+    end
+
+    it 'writes always in the same order' do
+      written = []
+      allow(selection).to receive(:use) { |profile| written << profile[:location_name] }
+      selection.save(%w[locations/20 locations/10 locations/11])
+
+      expect(written).to eq(%w[locations/10 locations/11 locations/20])
     end
 
     it 'saves nothing when somebody disconnected while Google was answering' do
@@ -160,6 +178,32 @@ RSpec.describe GoogleBusiness::ProfileSelection, :google_ads, :google_business d
 
       expect(connection.profiles.count).to eq(0)
       expect(a_request(:any, /googleapis/)).not_to have_been_made
+    end
+  end
+
+  describe '#check' do
+    let!(:profile) { create(:google_business_profile, google_business_connection: connection, location_name: 'locations/10') }
+
+    before { connection.update!(profiles_checked_at: nil) }
+
+    it 'stops using the profiles that the new login does not reach, and takes them back with a login that does' do
+      stub_google_business('accounts/7' => [google_location('99')])
+      selection.check
+
+      expect(profile.reload.lost_at).to be_present
+      expect(connection.reload).to have_attributes(profiles_to_check?: false, ready?: true)
+
+      stub_google_business('accounts/7' => [google_location('10', title: 'Nome novo')])
+      described_class.new(connection).check
+      expect(profile.reload).to have_attributes(lost_at: nil, google_account_name: 'accounts/7', title: 'Nome novo')
+    end
+
+    it 'decides nothing when Google does not answer' do
+      stub_request(:get, accounts_url).with(query: hash_including({})).to_return(status: 500)
+
+      expect(refusal_of { selection.check }).to eq(:unreachable)
+      expect(profile.reload.lost_at).to be_nil
+      expect(connection.reload).to have_attributes(profiles_to_check?: true, ready?: false)
     end
   end
 end

@@ -23,6 +23,9 @@
 #  stage_id         :bigint           not null
 #
 class CrmTask < ApplicationRecord
+  logs_activity only: %i[contact_id funnel_id title description value_cents due_at priority], on: %i[update destroy],
+                refs: -> { { contact_id: contact_id, funnel_id: funnel_id } }
+
   include CrmTaskEvents
 
   PER_PAGE = 50

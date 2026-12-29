@@ -153,7 +153,11 @@ const stopWaiting = () =>
     :title="item ? item.title : ''"
     :back-url="
       can(ATTENDANCE_PERMISSIONS)
-        ? accountScopedRoute('crm_attendance', {}, { type: 'case' })
+        ? accountScopedRoute(
+            'crm_attendance',
+            {},
+            { tab: 'guidance', type: 'case' }
+          )
         : ''
     "
     :back-label="t('CRM_CASES.BACK')"

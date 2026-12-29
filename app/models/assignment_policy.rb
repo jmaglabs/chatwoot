@@ -22,6 +22,8 @@
 #  index_assignment_policies_on_enabled              (enabled)
 #
 class AssignmentPolicy < ApplicationRecord
+  logs_activity name: :name
+
   DEFAULT_EXCLUDE_OLDER_THAN_HOURS = 168
 
   belongs_to :account

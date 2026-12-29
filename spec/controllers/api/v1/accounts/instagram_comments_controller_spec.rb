@@ -295,6 +295,10 @@ RSpec.describe 'Instagram comments API', type: :request do
   end
 
   describe 'hiding and deleting' do
+    def told
+      Audited::Audit.where(auditable_type: 'InstagramComment').reorder(:id).map { |audit| [audit.action, audit.user, audit.audited_changes] }
+    end
+
     it 'hides and shows a comment' do
       stub_graph(:post, 'c1', success: true)
 
@@ -304,12 +308,14 @@ RSpec.describe 'Instagram comments API', type: :request do
       call(:post, "instagram_comments/#{comment.id}/unhide")
       expect(body['hidden']).to be(false)
       expect(a_request(:post, "#{channel.base_uri}/c1").with(body: { hide: false })).to have_been_made.once
+      expect(told).to eq([['hide', agent, { 'inbox_id' => inbox.id }], ['unhide', agent, { 'inbox_id' => inbox.id }]])
     end
 
     it 'does not hide a comment of the account itself' do
       comment.update!(from_me: true)
       call(:post, "instagram_comments/#{comment.id}/hide")
       expect(body['code']).to eq('not_hideable')
+      expect(told).to be_empty
     end
 
     it 'lets only administrators delete' do
@@ -326,6 +332,7 @@ RSpec.describe 'Instagram comments API', type: :request do
 
       expect(response).to have_http_status(:no_content)
       expect([comment, reply].map { |item| item.reload.text }).to all(be_nil)
+      expect(told).to eq([['destroy', admin, { 'inbox_id' => inbox.id }]])
       call(:get, 'instagram_comments', inbox_id: inbox.id)
       expect(body['payload']).to eq([])
     end

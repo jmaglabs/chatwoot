@@ -16,6 +16,44 @@ class AuditLogs::Recorder
                           remote_address: ip)
     end
 
+    # Mensagem excluída por alguém: só a conversa e se era nota interna, nunca o texto.
+    def message_deleted(message, user, ip)
+      changes = { 'display_id' => message.conversation.display_id, 'private' => message.private? }
+      write(message, account_id: message.account_id, user: user, action: 'destroy', audited_changes: changes, remote_address: ip)
+    end
+
+    # Comentário das redes sociais ocultado (hide), mostrado de novo (unhide) ou excluído (destroy).
+    # Só a conexão, nunca o texto nem quem escreveu.
+    def comment_moderated(comment, user, ip, action:)
+      write(comment, account_id: comment.account_id, user: user, action: action, audited_changes: { 'inbox_id' => comment.inbox_id },
+                     remote_address: ip)
+    end
+
+    # Modelo de mensagem do WhatsApp criado, alterado ou excluído na Meta (create, update, destroy): fica na conexão,
+    # porque o modelo não tem registro próprio aqui.
+    def whatsapp_template(inbox, user, ip, action:, template:)
+      changes = { 'template_name' => template&.dig('name'), 'language' => template&.dig('language') }.compact
+      write(inbox, account_id: inbox.account_id, user: user, action: "template_#{action}", audited_changes: changes, remote_address: ip)
+    end
+
+    # Horário de atendimento de uma conexão: um registro só para a semana.
+    def working_hours(inbox, user, ip)
+      write(inbox, account_id: inbox.account_id, user: user, action: 'update', audited_changes: { 'fields' => ['working_hours'] },
+                   remote_address: ip)
+    end
+
+    # O que uma pessoa criou, alterou ou excluiu num cadastro (LogsActivity).
+    def activity(record, person, action:, changes:)
+      write(record, account_id: record.is_a?(Account) ? record.id : record.account_id, user: person, action: action, audited_changes: changes,
+                    remote_address: Audited.store[:current_remote_address])
+    end
+
+    # Quem está fazendo a alteração agora: a pessoa do job (with_actor) ou da requisição; nil quando não é uma pessoa.
+    def person
+      person = Audited.store[:audited_user] || Audited.store[:current_user]&.call
+      person if person.is_a?(User)
+    end
+
     # Exportar conversa (PDF): pedido (export_pdf) e download (export_download).
     def conversation_export(export, user, ip, action:)
       changes = { 'display_id' => export.conversation.display_id, 'export_id' => export.id,
@@ -121,7 +159,8 @@ class AuditLogs::Recorder
     private
 
     def write(auditable, action:, **details)
-      write!(auditable, action: action, **details)
+      # Its own savepoint: a failure here never undoes the change of the person.
+      Audited::Audit.transaction(requires_new: true) { write!(auditable, action: action, **details) }
     rescue StandardError => e
       Rails.logger.warn("Audit log not recorded (#{action}): #{e.class}")
     end

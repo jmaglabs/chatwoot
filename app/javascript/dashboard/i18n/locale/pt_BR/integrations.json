@@ -765,7 +765,7 @@
         "SEVERAL_REFUSED": "{count} keys salvas, todas recusadas pelo serviço"
       },
       "INBOX_NOTE": "As credenciais de cada caixa de entrada (token do WhatsApp, Twilio, App ID e segredo do app da Meta, e-mail) continuam na própria caixa, em",
-      "INBOX_LINK": "Configurações › Caixas de entrada",
+      "INBOX_LINK": "Canais › Conexões",
       "GROUPS": {
         "AI": {
           "TITLE": "IA",

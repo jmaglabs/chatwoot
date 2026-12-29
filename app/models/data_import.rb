@@ -32,6 +32,8 @@
 #  index_data_imports_on_source_provider  (source_provider)
 #
 class DataImport < ApplicationRecord
+  logs_activity on: %i[create destroy]
+
   ACTIVE_IMPORT_RUN_ID_KEY = 'active_import_run_id'.freeze
   ACTIVE_INTERCOM_IMPORT_RUN_ID_KEY = 'active_intercom_import_run_id'.freeze
   IMPORT_STALLED_AFTER = 15.minutes

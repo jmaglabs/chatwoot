@@ -35,6 +35,10 @@
 #  index_articles_on_views                  (views)
 #
 class Article < ApplicationRecord
+  logs_activity name: :title, ignore: %i[views position draft_title draft_content],
+                # The text of a published article changes only when its draft is published.
+                pause: -> { published? ? nil : 1.hour }
+
   include PgSearch::Model
   include LlmFormattable
   include ArticleEventDispatcher
@@ -66,9 +70,7 @@ class Article < ApplicationRecord
   SLUG_RANDOM_BYTES = 4
   PREVIEW_TOKEN_EXPIRY = 1.hour
 
-  validates :account_id, presence: true
-  validates :author_id, presence: true
-  validates :title, presence: true
+  validates :account_id, :author_id, :title, presence: true
   validates :content, :draft_content, length: { maximum: 50_000 }
   validates :content, presence: true, if: :published?
   validates :slug, exclusion: { in: RESERVED_SLUGS }

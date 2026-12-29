@@ -27,6 +27,9 @@
 #
 
 class ConversationReminder < ApplicationRecord
+  logs_activity only: %i[note remind_at user_id cancel_on_reply], on: %i[update destroy],
+                refs: -> { { display_id: conversation.display_id } }
+
   MIN_LEAD_TIME = 1.minute
   MAX_LEAD_TIME = 366.days
   MAX_NOTE_LENGTH = 500

@@ -9,8 +9,8 @@ import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 // - since when it is with that person, and who gave it to them (the activity
 //   note of the assignment; nothing when there is none);
 // - where it stands: waiting for the person (and for how long), waiting for
-//   the customer, or late (24 h or more waiting, the Atrasadas default).
-//   Atrasadas already says how long the customer waits, so it hides this.
+//   the customer, or late (24 h or more waiting). With the "Espera"
+//   filter on, the card already says how long the customer waits: no status.
 const props = defineProps({
   item: { type: Object, required: true },
   showStatus: { type: Boolean, default: true },

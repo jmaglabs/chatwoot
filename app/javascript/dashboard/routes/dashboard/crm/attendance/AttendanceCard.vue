@@ -22,18 +22,17 @@ import AiAnalysisSummary from './AiAnalysisSummary.vue';
 // each side goes under "Ver detalhes".
 //
 // Actions, from the most to the least used:
-// - "Assumir": takes the open handoff (and the conversation), else the open
-//   case, else the conversation itself.
-// - "Devolver à IA": gives the handoff back without a text, only when the AI has
-//   no doubt (needs_guidance false, decided by the server).
-// - "Devolver com orientação": gives the handoff back to the AI, or answers a
-//   case, with what the AI should know. The only way back when the AI has a
-//   doubt; next to "Devolver à IA" it is just "Com orientação".
+// - "Devolver para a IA": comes first (request of 29/12/2026). Without a doubt of
+//   the AI (needs_guidance false, decided by the server) the handoff goes back
+//   at once, with "Devolver com orientação" in the "…" menu; with a doubt, or
+//   for a case, the person writes what the AI should know.
 //   Neither shows once a person opened a conversation that no longer goes back
 //   to pending (can_give_back false, decided by the server).
+// - "Assumir": takes the open handoff (and the conversation), else the open
+//   case, else the conversation itself. While the AI can go on, the page asks
+//   for a confirmation first, so it goes with what could be given back.
 // - "Transferir": goes into the "…" menu when the line already has two actions,
-//   and so does "Devolver com orientação" when "Devolver à IA" is one of them.
-// - "Lembrar" (Atrasadas): schedules a reminder.
+// - "Lembrar" (with the "Espera" filter on): schedules a reminder.
 //
 // The last AI analysis of what is left to do (ai_analysis) shows on the card in
 // Pendências and under "Ver detalhes" in the other tabs. Pendências only has
@@ -42,6 +41,8 @@ import AiAnalysisSummary from './AiAnalysisSummary.vue';
 const props = defineProps({
   item: { type: Object, required: true },
   tab: { type: String, required: true },
+  // The list is of customers waiting too long: the card says for how long.
+  late: { type: Boolean, default: false },
   canTransfer: { type: Boolean, default: false },
   isBusy: { type: Boolean, default: false },
   isGivingBack: { type: Boolean, default: false },
@@ -66,7 +67,8 @@ const areDetailsOpen = ref(false);
 const menuArea = useTemplateRef('menuArea');
 const menu = useTemplateRef('menu');
 
-const isLate = computed(() => props.tab === 'late');
+// Nobody of the team has these: the customer waits for one.
+const isWaiting = computed(() => ['queue', 'guidance'].includes(props.tab));
 const handoff = computed(() => props.item.handoff || null);
 const cases = computed(() => props.item.cases || []);
 const analysis = computed(() => props.item.ai_analysis || null);
@@ -99,7 +101,7 @@ const conversationRoute = computed(() =>
 const caseRoute = item => accountScopedRoute(CASE_ROUTE, { caseId: item.id });
 
 const timeLine = computed(() =>
-  props.tab === 'queue' && props.item.waiting_since
+  isWaiting.value && props.item.waiting_since
     ? t('CRM_ATTENDANCE.WAITING_SINCE', {
         date: formatDate(props.item.waiting_since),
       })
@@ -122,11 +124,11 @@ const waitedFor = computed(() => {
 });
 
 // Why the AI passed it on: the handoff on the card, else the reason the list
-// sends for a paused conversation (the queue only, as before).
+// sends for a paused conversation (only where it waits for a person).
 const pauseReason = computed(
   () =>
     handoff.value?.reason ||
-    (props.tab === 'queue' ? props.item.ai_paused_reason : null)
+    (isWaiting.value ? props.item.ai_paused_reason : null)
 );
 // A person took the conversation: the AI passed nothing on.
 const isManual = computed(() => pauseReason.value === 'manual');
@@ -281,12 +283,13 @@ const person = computed(
     handoff.value?.acknowledged_by_name ||
     ''
 );
-// Nobody assigned is what one expects of the Fila, so only the other tabs say it.
+// Nobody assigned is what one expects of the Fila and of what the AI asks, so
+// only the other tabs say it.
 const personLine = computed(() => {
   if (person.value) {
     return t('CRM_ATTENDANCE.LATE.ASSIGNEE', { name: person.value });
   }
-  return isLate.value || (handoff.value && props.tab !== 'queue')
+  return !isWaiting.value && (props.late || handoff.value)
     ? t('CRM_RADAR.UNASSIGNED')
     : '';
 });
@@ -295,7 +298,7 @@ const placeLine = computed(() =>
   [
     hasWho.value ? '' : props.item.inbox_name,
     hasWho.value ? '' : props.item.team_name,
-    isLate.value ? '' : timeLine.value,
+    props.late ? '' : timeLine.value,
     hasWho.value ? '' : personLine.value,
   ]
     .filter(Boolean)
@@ -335,13 +338,16 @@ const takeTarget = computed(() => {
     return { kind: 'handoff', alert: handoff.value };
   }
   if (openCase.value) return { kind: 'case', alert: openCase.value };
-  if (props.tab !== 'mine' && props.item.assignee_id === null) {
+  if (
+    !['mine', 'shared'].includes(props.tab) &&
+    props.item.assignee_id === null
+  ) {
     return { kind: 'conversation' };
   }
   return null;
 });
 
-// What "Devolver com orientação" answers: the handoff, else a case that can. The
+// What "Devolver para a IA" answers with a text: the handoff, else a case that can. The
 // first passes the conversation on; the second answers the customer.
 const guideTarget = computed(() => {
   if (handoff.value) {
@@ -354,13 +360,13 @@ const guideTarget = computed(() => {
   return guidable ? { kind: 'case', alert: guidable } : null;
 });
 
-// What "Devolver à IA" gives back without a text. Only an explicit "no" from the
+// What "Devolver para a IA" gives back without a text. Only an explicit "no" from the
 // server counts, and a case always needs an answer.
 const directTarget = computed(() =>
   handoff.value?.needs_guidance === false ? guideTarget.value : null
 );
-// Beside "Devolver à IA" or "Marcar como feito" the line has no room for it on
-// a 320px phone.
+// The line has one "Devolver para a IA", and beside "Marcar como feito" no room
+// for it on a 320px phone.
 const guideInMenu = computed(() =>
   Boolean(directTarget.value || (guideTarget.value && analysisOnCard.value))
 );
@@ -368,7 +374,7 @@ const guideInMenu = computed(() =>
 const actionCount = computed(
   () =>
     [
-      isLate.value,
+      props.late,
       analysisOnCard.value,
       takeTarget.value,
       directTarget.value,
@@ -439,7 +445,7 @@ const guide = () => {
           <span class="min-w-0 break-words">{{ helpLabel }}</span>
         </span>
         <span
-          v-else-if="handoff"
+          v-else-if="handoff && (!isManual || person)"
           data-testid="attendance-type-handoff"
           class="px-1.5 py-0.5 text-xs rounded-md bg-n-slate-3 text-n-slate-11"
         >
@@ -501,14 +507,14 @@ const guide = () => {
       <AttendanceWho
         v-if="hasWho"
         :item="whoItem"
-        :show-status="!isLate && !analysisOnCard"
+        :show-status="!late && !analysisOnCard"
         :format-date="formatDate"
       />
       <div
         class="flex flex-wrap items-center min-w-0 text-xs gap-x-2 text-n-slate-11"
       >
         <span class="min-w-0 break-words" data-testid="attendance-place">
-          <template v-if="isLate">
+          <template v-if="late">
             <span
               data-testid="attendance-late-wait"
               class="font-medium text-n-amber-11"
@@ -647,11 +653,47 @@ const guide = () => {
     <div
       v-if="actionCount || canTransfer"
       data-testid="attendance-actions"
-      class="relative flex items-center max-w-full gap-1 sm:static sm:shrink-0"
-      :class="{ 'flex-wrap': analysisOnCard }"
+      class="relative flex flex-wrap items-center max-w-full gap-1 sm:static sm:shrink-0"
+      :class="{ 'sm:flex-nowrap': !analysisOnCard }"
     >
       <Button
-        v-if="isLate"
+        v-if="directTarget"
+        data-testid="attendance-give-back"
+        :label="t('CRM_AI_AGENTS.GIVE_BACK.OPEN')"
+        size="sm"
+        type="button"
+        class="shrink-0"
+        :is-loading="isGivingBack"
+        :disabled="disabled"
+        @click="emit('giveBack', item, directTarget)"
+      />
+      <Button
+        v-if="guideTarget && !guideInMenu"
+        data-testid="attendance-guide"
+        :data-kind="guideTarget.kind"
+        :label="t('CRM_AI_AGENTS.GIVE_BACK.OPEN')"
+        size="sm"
+        type="button"
+        class="shrink-0"
+        :disabled="disabled"
+        @click="guide"
+      />
+      <Button
+        v-if="takeTarget"
+        data-testid="attendance-take"
+        :data-kind="takeTarget.kind"
+        :label="t('CRM_ATTENDANCE.TAKE')"
+        :variant="guideTarget ? 'faded' : 'solid'"
+        :color="guideTarget ? 'slate' : 'blue'"
+        size="sm"
+        type="button"
+        class="shrink-0"
+        :is-loading="isBusy"
+        :disabled="disabled"
+        @click="emit('take', item, takeTarget, guideTarget)"
+      />
+      <Button
+        v-if="late"
         data-testid="attendance-remind"
         :label="t('CRM_REMINDERS.RADAR_ACTION')"
         icon="i-lucide-alarm-clock"
@@ -662,18 +704,6 @@ const guide = () => {
         class="shrink-0"
         :disabled="disabled"
         @click="emit('remind', item)"
-      />
-      <Button
-        v-if="takeTarget"
-        data-testid="attendance-take"
-        :data-kind="takeTarget.kind"
-        :label="t('CRM_ATTENDANCE.TAKE')"
-        size="sm"
-        type="button"
-        class="shrink-0"
-        :is-loading="isBusy"
-        :disabled="disabled"
-        @click="emit('take', item, takeTarget)"
       />
       <Button
         v-if="analysisOnCard"
@@ -689,36 +719,6 @@ const guide = () => {
         :disabled="disabled"
         @click="emit('settle', item)"
       />
-      <Button
-        v-if="directTarget"
-        data-testid="attendance-give-back"
-        :label="t('CRM_AI_AGENTS.GIVE_BACK.OPEN')"
-        :variant="takeTarget ? 'ghost' : 'faded'"
-        color="slate"
-        size="sm"
-        type="button"
-        class="shrink-0"
-        :is-loading="isGivingBack"
-        :disabled="disabled"
-        @click="emit('giveBack', item, directTarget)"
-      />
-      <Button
-        v-if="guideTarget && !guideInMenu"
-        data-testid="attendance-guide"
-        :data-kind="guideTarget.kind"
-        :variant="takeTarget ? 'ghost' : 'faded'"
-        color="slate"
-        size="sm"
-        type="button"
-        class="!h-auto min-h-8"
-        :disabled="disabled"
-        @click="guide"
-      >
-        <!-- Two lines on a 320px phone, never cut. -->
-        <span class="min-w-0 leading-tight break-words text-start">
-          {{ t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT') }}
-        </span>
-      </Button>
       <Button
         v-if="canTransfer && !transferInMenu"
         data-testid="attendance-transfer"

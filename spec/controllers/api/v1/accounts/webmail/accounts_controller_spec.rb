@@ -32,8 +32,10 @@ RSpec.describe 'Webmail accounts API', :webmail, type: :request do
     get path, headers: admin.create_new_auth_token, as: :json
 
     expected = [
-      { 'id' => inbox.id, 'name' => inbox.name, 'email' => 'sales@acme.test', 'unread_count' => 2, 'needs_reconnect' => false },
-      { 'id' => other_inbox.id, 'name' => other_inbox.name, 'email' => 'support@acme.test', 'unread_count' => 1, 'needs_reconnect' => false }
+      { 'id' => inbox.id, 'name' => inbox.name, 'email' => 'sales@acme.test', 'unread_count' => 2, 'needs_reconnect' => false,
+        'remote_folders' => false },
+      { 'id' => other_inbox.id, 'name' => other_inbox.name, 'email' => 'support@acme.test', 'unread_count' => 1, 'needs_reconnect' => false,
+        'remote_folders' => false }
     ].sort_by { |item| [item['name'], item['id']] }
 
     expect(response).to have_http_status(:ok)
@@ -79,5 +81,18 @@ RSpec.describe 'Webmail accounts API', :webmail, type: :request do
     expect(flags).to include(legacy_google.id => true, imap.id => true, inbox.id => false)
   ensure
     imap&.channel&.reauthorized!
+  end
+
+  it 'offers the folders of the provider to who reads whole inboxes with IMAP' do
+    imap = create(:channel_email, :imap_email, account: account).inbox
+    create(:inbox_member, user: agent, inbox: imap)
+
+    get path, headers: agent.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload'].to_h { |item| item.values_at('id', 'remote_folders') }).to eq(inbox.id => false, imap.id => true)
+
+    role = create(:custom_role, account: account, permissions: %w[conversation_participating_manage webmail_view])
+    agent.account_users.first.update!(custom_role: role)
+    get path, headers: agent.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload'].pluck('remote_folders')).to eq([false, false])
   end
 end

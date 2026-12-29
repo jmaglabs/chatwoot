@@ -20,7 +20,14 @@ RSpec.describe BulkActionsJob do
   it 'enqueues the job' do
     expect { job }.to have_enqueued_job(described_class)
       .with(account: account, params: params, user: agent)
-      .on_queue('medium')
+      .on_queue('bulk_actions')
+  end
+
+  it 'runs in one thread, which is not of the other jobs' do
+    config = YAML.safe_load(ERB.new(Rails.root.join('config/sidekiq.yml').read).result, permitted_classes: [Symbol])
+
+    expect(config[:capsules]['bulk']).to eq(concurrency: 1, queues: ['bulk_actions'])
+    expect(config[:queues]).not_to include('bulk_actions')
   end
 
   context 'when job is triggered' do

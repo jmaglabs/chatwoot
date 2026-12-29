@@ -2,7 +2,7 @@
 // The tab row of Atendimento on a narrow phone: when the tabs do not fit, the
 // row scrolls sideways and a faded edge with an arrow shows that there is more
 // (the last tab no longer sits cut at the border). The active tab is brought
-// into view.
+// into view, clear of the arrows (scroll-px-9 is their width).
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useResizeObserver } from '@vueuse/core';
@@ -54,7 +54,7 @@ watch(
     <div
       ref="scroller"
       data-testid="attendance-tabs-scroller"
-      class="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:px-2.5 sm:[&_button]:px-4"
+      class="max-w-full overflow-x-auto scroll-px-9 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:px-2.5 sm:[&_button]:px-4"
       @scroll="update"
     >
       <slot />
