@@ -3,7 +3,7 @@
     "BUTTON": "Request payment",
     "MODAL": {
       "TITLE": "Request payment",
-      "MANUAL_HINT": "Type the amount and paste the PIX, boleto or link created in your billing system. Payment is not confirmed automatically. Check the receipt in your billing system.",
+      "MANUAL_HINT": "Type the amount and paste the data created in your billing system ({methods}). Payment is not confirmed automatically. Check the receipt in your billing system.",
       "AMOUNT": "Amount",
       "AMOUNT_PLACEHOLDER": "0,00",
       "DESCRIPTION": "Description",
@@ -20,14 +20,15 @@
       "BOLETO_PLACEHOLDER": "00190.00009 0...",
       "LINK": "Payment link",
       "LINK_PLACEHOLDER": "https://...",
-      "FOOTER_HINT": "Enter at least one payment method (PIX, boleto or link). The message sent to the customer is built from the description.",
-      "DELIVERY_CLOUD": "Goes as an official WhatsApp payment message, with PIX, boleto and link buttons.",
+      "FOOTER_HINT": "Enter at least one payment method ({methods}). The message sent to the customer is built from the description.",
+      "DELIVERY_CLOUD": "Goes as an official WhatsApp payment message, with one button for each method you fill in.",
       "DELIVERY_TEXT": "This channel has no native payment message: it goes as text with the same data.",
       "OUTSIDE_WINDOW_TITLE": "24-hour window closed",
       "OUTSIDE_WINDOW_BODY": "You can only send the payment request when the customer has replied in the last 24 hours.",
       "BLOCKED_ACCOUNT_PAUSED": "Sending is paused for this account (emergency pause in the sending brakes).",
       "BLOCKED_OUTSIDE_HOURS": "Outside the sending hours of this inbox (sending brakes).",
       "BLOCKED_BLACKLISTED": "This contact is in the blacklist: nothing can be sent to them.",
+      "BLOCKED_METHODS_OFF": "Every payment method is turned off in the settings of this account.",
       "CANCEL": "Cancel",
       "SEND": "Send",
       "SUCCESS": "Payment request sent.",
@@ -40,7 +41,7 @@
       "DESCRIPTION_REQUIRED": "Describe what is being charged.",
       "DESCRIPTION_TOO_LONG": "The description can have up to {max} characters.",
       "DUE_DATE_PAST": "The due date cannot be in the past.",
-      "METHOD_REQUIRED": "Enter at least one payment method: PIX, boleto or link.",
+      "METHOD_REQUIRED": "Enter at least one payment method: {methods}.",
       "PIX_INVALID": "The PIX copy and paste code looks incomplete or invalid. Copy the whole code again.",
       "PIX_KEY_REQUIRED": "This PIX code does not include the key. Enter the PIX key.",
       "PIX_KEY_INVALID": "Invalid PIX key. Use CPF or CNPJ, email, phone with +55 or a random key.",
@@ -63,6 +64,39 @@
       "VIA_CLOUD": "Sent as a WhatsApp payment message",
       "VIA_TEXT": "Sent as text",
       "REQUESTED_BY": "by {name}"
+    },
+    "METHODS": {
+      "PIX": "PIX",
+      "BOLETO": "boleto",
+      "LINK": "link"
+    },
+    "SETTINGS": {
+      "TITLE": "Payment request",
+      "DESCRIPTION": "Choose the texts and buttons of the billing message of this account. Applies to the next messages; the ones already sent stay as they are.",
+      "BUTTON_TITLE": "Button in the conversation",
+      "BUTTON_HINT": "The name the team sees when opening the options of the conversation.",
+      "BUTTON_LABEL": "Button name",
+      "METHODS_TITLE": "Payment buttons",
+      "METHODS_HINT": "Turn off what this account does not use. A button only appears when the agent fills in that method.",
+      "METHODS_WHATSAPP": "On the official WhatsApp, WhatsApp itself names the buttons the customer sees. The names here appear to the team and in the text sent by the other channels.",
+      "METHODS_ALL_OFF": "With everything off, the option to request a payment disappears from the conversations.",
+      "METHOD_PIX": "PIX",
+      "METHOD_BOLETO": "Boleto",
+      "METHOD_LINK": "Payment link",
+      "METHOD_LABEL": "Name of the {method} button",
+      "MESSAGE_TITLE": "Message text",
+      "MESSAGE_LABEL": "Text sent to the customer",
+      "MESSAGE_HINT": "The description typed by the agent goes where {token} is. The amount and the due date are added automatically.",
+      "RESET_MESSAGE": "Back to the default text",
+      "PREVIEW_TITLE": "How the team will see it",
+      "PREVIEW_DESCRIPTION": "July fee",
+      "SAVE": "Save",
+      "SAVED": "Payment settings saved.",
+      "SAVE_ERROR": "Could not save. Try again.",
+      "ERRORS": {
+        "MESSAGE_TOKEN": "The text needs {token} to show what is being charged.",
+        "MESSAGE_TOO_LONG": "The text can have up to {max} characters."
+      }
     }
   }
 }

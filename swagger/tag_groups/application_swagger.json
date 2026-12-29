@@ -33426,6 +33426,30 @@
                       ],
                       "description": "Motivo do bloqueio, ou nulo quando está liberado",
                       "example": "outside_hours"
+                    },
+                    "methods": {
+                      "type": "array",
+                      "description": "Meios de pagamento ligados nas configurações da conta. Um meio desligado é recusado no envio",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "pix",
+                          "boleto",
+                          "link"
+                        ]
+                      },
+                      "example": [
+                        "pix",
+                        "link"
+                      ]
+                    },
+                    "button_label": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Nome que a conta deu ao botão, ou nulo quando usa o padrão",
+                      "example": "Cobrar cliente"
                     }
                   }
                 }
@@ -49367,6 +49391,75 @@
             ],
             "description": "Whether to ignore waiting conversations for auto resolve",
             "example": false
+          },
+          "payment_request": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Textos e botões da solicitação de pagamento. O objeto enviado substitui o anterior",
+            "properties": {
+              "button_label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 40,
+                "description": "Nome do botão na conversa",
+                "example": "Cobrar cliente"
+              },
+              "message": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 600,
+                "description": "Texto da mensagem. Precisa ter {descricao}, onde entra o que está sendo cobrado",
+                "example": "Cobrança referente a {descricao}. Qualquer dúvida, fale com a gente."
+              },
+              "pix_label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 40,
+                "description": "Nome do botão PIX",
+                "example": "Pagar com PIX"
+              },
+              "pix_enabled": {
+                "type": "boolean",
+                "description": "Se a conta usa PIX",
+                "example": true
+              },
+              "boleto_label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 40,
+                "description": "Nome do botão do boleto",
+                "example": "Copiar boleto"
+              },
+              "boleto_enabled": {
+                "type": "boolean",
+                "description": "Se a conta usa boleto",
+                "example": true
+              },
+              "link_label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 40,
+                "description": "Nome do botão do link",
+                "example": "Pagar pelo link"
+              },
+              "link_enabled": {
+                "type": "boolean",
+                "description": "Se a conta usa link de pagamento",
+                "example": true
+              }
+            }
           },
           "industry": {
             "type": "string",

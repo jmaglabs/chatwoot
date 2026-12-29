@@ -316,6 +316,10 @@
         "TITLE": "Teams",
         "DESCRIPTION": "Groups of people that share conversations."
       },
+      "PAYMENT_REQUESTS": {
+        "TITLE": "Payment request",
+        "DESCRIPTION": "Message text and which payment buttons are shown."
+      },
       "AGENT_ASSIGNMENT": {
         "TITLE": "Assignment",
         "DESCRIPTION": "How new conversations are split among the team."

@@ -12,20 +12,34 @@ class Messages::MarkdownRendererService
     'Channel::TwilioSms' => :render_plain_text
   }.freeze
 
-  def initialize(content, channel_type, channel = nil)
+  # verbatim: parts of the content that are not markdown and must reach the
+  # customer unchanged, such as a PIX code with "***".
+  def initialize(content, channel_type, channel = nil, verbatim: [])
     @content = content
     @channel_type = channel_type
     @channel = channel
+    @verbatim = verbatim.compact_blank
   end
 
   def render
     return @content if @content.blank?
 
     renderer_method = CHANNEL_RENDERERS[effective_channel_type]
-    renderer_method ? send(renderer_method) : @content
+    return @content unless renderer_method
+
+    protect_verbatim
+    send(renderer_method)
   end
 
   private
+
+  def protect_verbatim
+    return if @verbatim.empty?
+
+    @content = @content.gsub(Regexp.union(@verbatim.sort_by { |part| -part.length })) do |part|
+      part.gsub(/[[:punct:]&&\p{ASCII}]/) { |mark| "\\#{mark}" }
+    end
+  end
 
   def effective_channel_type
     # For Twilio SMS channel, check if it's actually WhatsApp

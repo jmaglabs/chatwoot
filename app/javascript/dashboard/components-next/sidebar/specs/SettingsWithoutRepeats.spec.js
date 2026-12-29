@@ -183,6 +183,7 @@ describe('screens that left the settings hub', () => {
       'agent_list',
       'custom_roles_list',
       'settings_teams_list',
+      'settings_payment_requests',
       'settings_integrations_webhook',
       'settings_applications',
       'settings_privacy',

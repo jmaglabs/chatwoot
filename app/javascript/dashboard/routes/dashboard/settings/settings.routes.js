@@ -28,6 +28,7 @@ import crmAi from './crmAi/crmAi.routes';
 import customRoles from './customRoles/customRoles.routes';
 import data from './data/data.routes';
 import crmSendStop from './crmSendStop/crmSendStop.routes';
+import paymentRequests from './paymentRequests/paymentRequests.routes';
 import privacy from './privacy/privacy.routes';
 import googleAds from './googleAds/googleAds.routes';
 import googleBusiness from './googleBusiness/googleBusiness.routes';
@@ -75,6 +76,7 @@ export default {
     ...copilot.routes,
     ...crmAi.routes,
     ...crmSendStop.routes,
+    ...paymentRequests.routes,
     ...privacy.routes,
     ...metaCapi.routes,
     ...googleAds.routes,
