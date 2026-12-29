@@ -29,6 +29,10 @@ const props = defineProps({
     type: Array,
     required: true,
   },
+  showId: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const exactTimestamp = useExactTimestamp();
@@ -107,9 +111,18 @@ const onCardClick = e => {
     />
     <div class="flex flex-col w-full gap-1 min-w-0">
       <div class="flex items-center justify-between h-6 gap-2">
-        <h4 class="text-base font-medium truncate text-n-slate-12">
-          {{ currentContactName }}
-        </h4>
+        <div class="flex items-baseline min-w-0 gap-2">
+          <span
+            v-if="showId"
+            data-testid="card-id"
+            class="flex-shrink-0 text-sm font-medium text-n-slate-11"
+          >
+            {{ `#${conversation.id}` }}
+          </span>
+          <h4 class="text-base font-medium truncate text-n-slate-12">
+            {{ currentContactName }}
+          </h4>
+        </div>
         <div class="flex items-center gap-2">
           <CardPriorityIcon :priority="conversation.priority || null" />
           <div

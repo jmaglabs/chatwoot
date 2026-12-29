@@ -72,19 +72,18 @@ const state = {
   },
 };
 
+// A contact's conversations always go by their number, the highest one first.
+const byNumber = (records = []) => [...records].sort((a, b) => b.id - a.id);
+
 export const getters = {
   getUIFlags($state) {
     return $state.uiFlags;
   },
   getContactConversation: $state => id => {
-    const records = $state.records[Number(id)] || [];
-    return [...records].sort(
-      (a, b) => b.created_at - a.created_at || b.id - a.id
-    );
+    return byNumber($state.records[Number(id)]);
   },
   getAllConversationsByContactId: $state => id => {
-    const records = $state.records[Number(id)] || [];
-    return camelcaseKeys(records, { deep: true });
+    return camelcaseKeys(byNumber($state.records[Number(id)]), { deep: true });
   },
   getConversationNeighbours: $state => conversationId =>
     $state.neighbours[Number(conversationId)] || [],

@@ -56,6 +56,14 @@ describe('ConversationCard', () => {
     store = buildStore();
   });
 
+  it('shows the conversation number only where it is asked for', () => {
+    const number = props =>
+      mountComponent({ id: 4321 }, {}, props).find('[data-testid="card-id"]');
+
+    expect(number({ showId: true }).text()).toBe('#4321');
+    expect(number({}).exists()).toBe(false);
+  });
+
   it('does not reserve the labels row when only a persisted SLA policy id is present', () => {
     const wrapper = mountComponent({ sla_policy_id: 1, applied_sla: null });
 
