@@ -22,7 +22,8 @@ class AuditLogs::Search
     'SocialPublication' => %w[SocialPublication SocialStoryRule SocialMediaFile SocialMediaCollection InstagramCommentAutomation
                               InstagramComment],
     'Portal' => %w[Portal Category Folder Article],
-    'Integrations::Hook' => %w[Integrations::Hook DashboardApp CrmMetaConnection CrmGoogleConnection GoogleBusinessConnection]
+    'Integrations::Hook' => %w[Integrations::Hook DashboardApp CrmMetaConnection CrmGoogleConnection GoogleBusinessConnection
+                               GoogleBusinessProfile]
   }.freeze
   DELETIONS = %w[destroy merge anonymize template_destroy].freeze
   OTHER_TYPE = 'Other'.freeze

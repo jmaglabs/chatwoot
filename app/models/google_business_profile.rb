@@ -6,14 +6,29 @@
 #
 # lost_at: the login that is connected now does not reach it. It stays chosen,
 # without being read or answered, until an administrator decides.
+#
+# ai_mode: what the AI does with the new reviews (ai_since on). 'off' until an
+# administrator turns it on; 'suggest' writes and waits for a person; 'auto' also
+# answers the good ones by itself (GoogleBusiness::SuggestedReply).
 class GoogleBusinessProfile < ApplicationRecord
+  logs_activity name: :title, only: %i[ai_mode ai_instructions], on: %i[update]
+
+  AI_MODES = %w[off suggest auto].freeze
+  MAX_INSTRUCTIONS = 4_000
+
   belongs_to :account
   belongs_to :google_business_connection
   has_many :reviews, class_name: 'GoogleBusinessReview', dependent: :delete_all
 
   validates :google_account_name, :location_name, :title, presence: true
+  validates :ai_mode, inclusion: { in: AI_MODES }
+  validates :ai_instructions, length: { maximum: MAX_INSTRUCTIONS }
+
+  # The reviews from before stay with whoever chooses to prepare them.
+  before_update -> { self.ai_since = Time.current }, if: :ai_mode_changed?
 
   scope :reachable, -> { where(lost_at: nil) }
+  scope :with_ai, -> { where.not(ai_mode: 'off') }
 
   def google_path
     "#{google_account_name}/#{location_name}"

@@ -717,13 +717,16 @@ Rails.application.routes.draw do
           resource :google_business_connection, only: [:show, :destroy] do
             post :authorization
             resource :profiles, only: [:show, :update], controller: 'google_business_profiles'
+            resources :ai_settings, only: [:update], controller: 'google_business_ai_settings'
           end
           resources :google_business_reviews, only: [:index] do
             collection do
               get :summary
               post :sync
+              resource :backlog, only: [:show, :create, :destroy], controller: 'google_business_review_backlogs', as: :google_business_review_backlog
             end
             resource :reply, only: [:create, :update, :destroy], controller: 'google_business_review_replies'
+            resource :suggestion, only: [:update, :destroy], controller: 'google_business_review_suggestions'
           end
 
           namespace :instagram do
