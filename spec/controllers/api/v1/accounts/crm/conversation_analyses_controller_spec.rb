@@ -50,6 +50,27 @@ RSpec.describe 'CRM conversation analyses API', type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  it 'pays for one reading when the same conversation is asked for again meanwhile' do
+    conversation = conversation_in(inbox)
+    other = conversation_in(inbox)
+    analyze = lambda do |target|
+      post "#{path}/#{target.display_id}/analyze", headers: admin.create_new_auth_token, as: :json
+      [response.status, response.parsed_body['error']]
+    end
+    key = format(Redis::Alfred::CRM_CONVERSATION_ANALYSIS_MUTEX, conversation_id: conversation.id)
+    Redis::LockManager.new.lock(key, 1.minute)
+
+    expect(analyze.call(conversation)).to eq([409, 'already_reading'])
+    expect(client).not_to have_received(:chat)
+    expect(analyze.call(other)).to eq([200, nil])
+
+    Redis::LockManager.new.unlock(key)
+    expect(analyze.call(conversation)).to eq([200, nil])
+    # Free again once it was read.
+    expect(analyze.call(conversation)).to eq([200, nil])
+    expect(client).to have_received(:chat).exactly(3).times
+  end
+
   it 'calls no AI without a main AI in Geral, even with a saved key and an agent with its own' do
     conversation = conversation_in(inbox)
     create(:crm_ai_agent, account: account, provider: 'openai', model: 'gpt-6-luna')

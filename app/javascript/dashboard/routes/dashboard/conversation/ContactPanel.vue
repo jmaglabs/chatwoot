@@ -17,6 +17,7 @@ import { useExternalContactLookup } from 'dashboard/composables/useExternalConta
 import AccordionItem from 'dashboard/components/Accordion/AccordionItem.vue';
 import ContactConversations from './ContactConversations.vue';
 import ConversationAction from './ConversationAction.vue';
+import ConversationRatings from './ConversationRatings.vue';
 import ConversationParticipant from './ConversationParticipant.vue';
 import ContactInfo from './contact/ContactInfo.vue';
 import ContactLeadToggle from './contact/ContactLeadToggle.vue';
@@ -133,6 +134,16 @@ const isCrmSectionOpen = computed(
 );
 const toggleCrmSection = () => {
   updateUISettings({ is_crm_section_open: !isCrmSectionOpen.value });
+};
+
+// "Avaliações" (the scores of the AI) opens by default too.
+const isRatingsSectionOpen = computed(
+  () => uiSettings.value?.is_conversation_ratings_open !== false
+);
+const toggleRatingsSection = () => {
+  updateUISettings({
+    is_conversation_ratings_open: !isRatingsSectionOpen.value,
+  });
 };
 
 const contactGetter = useMapGetter('contacts/getContact');
@@ -372,6 +383,22 @@ onMounted(() => {
                 :conversation-id="conversationId"
                 :inbox-id="inboxId"
               />
+            </AccordionItem>
+          </div>
+          <div
+            v-else-if="
+              element.name === 'conversation_ratings' &&
+              isModuleOn(FEATURE_FLAGS.AI_AGENTS)
+            "
+            data-testid="contact-panel-ratings"
+          >
+            <AccordionItem
+              :title="$t('ACTIVITY_LOG.PANEL.TITLE')"
+              :is-open="isRatingsSectionOpen"
+              compact
+              @toggle="toggleRatingsSection"
+            >
+              <ConversationRatings :conversation-id="conversationId" />
             </AccordionItem>
           </div>
           <div

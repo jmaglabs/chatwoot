@@ -95,13 +95,14 @@ describe('useUISettings', () => {
     );
   });
 
-  it('puts CRM first, then marks, actions, notes and reminders by default', () => {
+  it('puts CRM first, then marks, actions, ratings, notes and reminders by default', () => {
     expect(
       DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER.map(item => item.name)
     ).toEqual([
       'crm',
       'contact_marks',
       'conversation_actions',
+      'conversation_ratings',
       'contact_notes',
       'conversation_reminders',
       'contact_attributes',

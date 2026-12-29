@@ -36,6 +36,7 @@ const ERRORS = {
   no_model: t => t('CRM_PENDING_ANALYSIS.ERRORS.NO_MODEL'),
   nothing_to_analyze: t => t('CRM_PENDING_ANALYSIS.ERRORS.NOTHING'),
   running: t => t('CRM_PENDING_ANALYSIS.ERRORS.RUNNING'),
+  already_reading: t => t('CRM_PENDING_ANALYSIS.ERRORS.ALREADY_READING'),
   invalid_period: t => t('CRM_PENDING_ANALYSIS.ERRORS.INVALID_PERIOD'),
   no_messages: t => t('CRM_PENDING_ANALYSIS.ERRORS.NO_MESSAGES'),
   invalid_answer: t => t('CRM_PENDING_ANALYSIS.ERRORS.INVALID_ANSWER'),

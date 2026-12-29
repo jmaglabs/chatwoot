@@ -2,6 +2,8 @@
 #   GET /crm/ai_audit_reviews      ?since=YYYY-MM-DD&until=YYYY-MM-DD (today when left out; at most 366 days)
 #                                  &channel=conversation|call &handled_by=human|ai &handler_id=
 #                                  &score=rated|low|unrated &page=1
+#   GET /crm/ai_audit_reviews      ?conversation_id=123 (display id) &score= &page=1: of one conversation and its
+#                                  calls, any day
 #   GET /crm/ai_audit_reviews/:id
 # Administrators see all of them. An attendant sees only their own, and only when the administrator
 # shares them ("Cada atendente vê o próprio resumo").
@@ -14,6 +16,8 @@ class Api::V1::Accounts::Crm::AiAuditReviewsController < Api::V1::Accounts::Crm:
   before_action :authorize_reviews
 
   def index
+    return render json: conversation_page if number(:conversation_id)
+
     since = parse_day(params[:since])
     until_date = params[:until].present? ? parse_day(params[:until]) : today
     return render json: { error: 'invalid_period' }, status: :unprocessable_entity unless valid_period?(since, until_date)
@@ -32,6 +36,10 @@ class Api::V1::Accounts::Crm::AiAuditReviewsController < Api::V1::Accounts::Crm:
   end
 
   private
+
+  def conversation_page
+    reviews.page({ conversation: number(:conversation_id), **choices }, number(:page))
+  end
 
   def choices
     { channel: params[:channel].to_s, handled_by: params[:handled_by].to_s, handler_id: number(:handler_id),
