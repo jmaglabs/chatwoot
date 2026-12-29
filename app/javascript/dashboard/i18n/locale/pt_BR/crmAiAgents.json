@@ -123,7 +123,7 @@
       "BY_ROUTER": "Roteador {name}",
       "CHOOSE_INBOX": "Escolha a caixa onde ele vai atender",
       "CHOOSE_INBOX_HELP": "Abra a caixa de entrada, vá na aba Quem atende e escolha quem atende.",
-      "OPEN_INBOXES": "Abrir Caixas de entrada",
+      "OPEN_INBOXES": "Abrir Conexões",
       "ROUTES": "Pode passar a conversa para",
       "ROUTES_HELP": "Este agente escolhe um destes quando o assunto for dele. O agente escolhido continua a conversa, mesmo sem estar vinculado à caixa.",
       "NO_ROUTES": "Crie outros agentes de IA para poder passar conversas entre eles.",

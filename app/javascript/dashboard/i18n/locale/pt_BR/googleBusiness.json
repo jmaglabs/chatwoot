@@ -8,13 +8,11 @@
     "RETRY": "Tentar de novo",
     "REQUEST_ERROR": "Não deu certo. Tente de novo.",
     "CARD": {
-      "DESCRIPTION": "Perfil da sua empresa no Google.",
-      "NOT_CONNECTED": "Não conectado.",
+      "DESCRIPTION": "Perfil da sua empresa no Google",
       "CONNECTED": "Conectado, com {count} perfil. | Conectado, com {count} perfis.",
       "NO_PROFILES": "Conectado. Falta escolher os perfis.",
       "CHECK": "Conectado. Falta conferir os perfis.",
       "REFUSED": "O Google recusou o acesso. Conecte de novo.",
-      "CONNECT": "Conectar",
       "MANAGE": "Gerenciar"
     },
     "RESULTS": {
