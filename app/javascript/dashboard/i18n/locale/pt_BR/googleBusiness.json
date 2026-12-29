@@ -67,9 +67,12 @@
       "SCORE": "Nota {average} no Google, com {count} avaliação | Nota {average} no Google, com {count} avaliações",
       "EMPTY": "Nenhuma avaliação no Google até agora.",
       "EMPTY_FILTER": "Nenhuma avaliação com esses filtros.",
+      "EMPTY_QUEUE": "Nenhuma resposta da IA esperando aprovação.",
       "FIRST_READING": "Buscando as avaliações no Google. Elas aparecem aqui sozinhas em alguns minutos.",
       "NEGATIVE_NOTICE": "{count} avaliação negativa sem resposta. | {count} avaliações negativas sem resposta.",
       "NEGATIVE_ACTION": "Ver negativas",
+      "SUGGESTED_NOTICE": "{count} resposta da IA espera uma decisão. | {count} respostas da IA esperam uma decisão.",
+      "SUGGESTED_ACTION": "Ver respostas",
       "TOAST": "Nova avaliação de {rating} estrela em {profile}. | Nova avaliação de {rating} estrelas em {profile}.",
       "TOAST_MANY": "{count} novas avaliações negativas no Google.",
       "TOAST_ACTION": "Ver",
@@ -88,6 +91,7 @@
         "RATING": "{count} estrela | {count} estrelas",
         "STATUS": "Situação",
         "ALL_STATUSES": "Todas as situações",
+        "SUGGESTED": "Esperando aprovação",
         "AWAITING": "Sem resposta",
         "REPLIED": "Respondidas",
         "REJECTED": "Resposta recusada",
@@ -116,6 +120,7 @@
         "UNKNOWN_ERROR": "Não deu para confirmar com o Google. Atualize a lista e confira antes de tentar de novo.",
         "TITLE": "Resposta da empresa",
         "BY": "Resposta da empresa, por {name}",
+        "BY_AI": "Resposta da empresa, pela IA",
         "PENDING": "Em análise no Google",
         "REJECTED": "Recusada pelo Google",
         "REJECTED_REASON": "Ninguém vê esta resposta no Google. Motivo do Google: {reason}",
@@ -126,6 +131,102 @@
         "DESCRIPTION": "A resposta sai do Google e a avaliação volta a ficar sem resposta. A avaliação do cliente continua lá.",
         "CONFIRM": "Apagar",
         "SUCCESS": "Resposta apagada do Google."
+      },
+      "SUGGESTION": {
+        "TITLE": "Sugestão da IA",
+        "FAILED": "A IA não preparou a resposta",
+        "UNCONFIRMED": "A conferir no Google",
+        "UNCONFIRMED_HINT": "O Google não confirmou se recebeu esta resposta. Veja a avaliação no Google: só publique de novo se a resposta não estiver lá.",
+        "NOT_SENT": "Não foi publicada. {reason}",
+        "CATEGORY": {
+          "POSITIVE": "Positiva",
+          "CRITICISM": "Crítica",
+          "INTOLERANCE": "Intolerância",
+          "QUESTION": "Dúvida"
+        },
+        "SELECT": "Selecionar a resposta para {name}",
+        "APPROVE": "Aprovar e publicar",
+        "PUBLISH_AGAIN": "Publicar de novo",
+        "EDIT": "Editar",
+        "REFUSE": "Recusar",
+        "DISMISS": "Dispensar",
+        "REFUSED": "Pronto. Nada foi enviado ao Google."
+      },
+      "GROUP": {
+        "CHOOSE_ALL": "Selecionar todas da tela",
+        "CHOSEN": "{count} selecionada | {count} selecionadas",
+        "APPROVE": "Aprovar selecionadas",
+        "REFUSE": "Recusar selecionadas",
+        "CONFIRM_TITLE": "Publicar {count} resposta no Google? | Publicar {count} respostas no Google?",
+        "CONFIRM_DESCRIPTION": "Elas ficam públicas, em nome da empresa, como estão na tela. Deixe esta página aberta até terminar.",
+        "CONFIRM": "Publicar",
+        "STOP": "Parar",
+        "PUBLISHING": "Publicando {current} de {total}…",
+        "REFUSING": "Recusando {current} de {total}…",
+        "PUBLISHED": "Publicadas: {count} de {total}.",
+        "REFUSED": "Recusadas: {count} de {total}.",
+        "FAILURE": "Não deu certo ({count}): {message}",
+        "LEFT": "{count} não foi tentada e continua esperando. | {count} não foram tentadas e continuam esperando.",
+        "DISMISS": "Fechar o resultado"
+      },
+      "OLD": {
+        "ACTION": "Preparar antigas com IA",
+        "TITLE": "Preparar respostas das avaliações antigas",
+        "DESCRIPTION": "A IA escreve e cada resposta espera aprovação. Nada é publicado sozinho.",
+        "COUNTING": "Contando as avaliações…",
+        "PROFILE": "Só de {name}, como no filtro.",
+        "COUNT": "{count} avaliação antiga sem resposta | {count} avaliações antigas sem resposta",
+        "NONE": "Nenhuma avaliação antiga sem resposta.",
+        "COST": "Custo estimado: {cost}. Para se chegar a {cap}.",
+        "OVER_BUDGET": "Passa do que resta do limite mensal da IA ({amount}). Para quando o limite acabar.",
+        "ALREADY": "A IA já está preparando respostas. Espere terminar ou pare.",
+        "CONFIRM": "Preparar respostas",
+        "RUNNING": "A IA está preparando as respostas: {processed} de {total}",
+        "DONE": "Nenhuma resposta preparada, de {total} avaliações. | {count} resposta preparada, de {total}. Ela espera aprovação. | {count} respostas preparadas, de {total}. Elas esperam aprovação.",
+        "SPENT": "Custo: {cost}",
+        "STOP": "Parar",
+        "DISMISS": "Fechar o resultado"
+      }
+    },
+    "AI": {
+      "TITLE": "Respostas com IA",
+      "DESCRIPTION": "A IA da conta lê cada avaliação nova, diz de que tipo ela é e escreve a resposta. Notas até 3, críticas, intolerância religiosa e dúvidas sempre esperam uma pessoa.",
+      "MODES": {
+        "LABEL": "O que a IA faz com as avaliações de {name}",
+        "OFF": {
+          "LABEL": "Desligada",
+          "DESCRIPTION": "A IA não faz nada com as avaliações novas."
+        },
+        "SUGGEST": {
+          "LABEL": "Preparar para aprovação",
+          "DESCRIPTION": "A IA escreve e alguém da equipe aprova, edita ou recusa. Nada sai sozinho."
+        },
+        "AUTO": {
+          "LABEL": "Responder sozinha as positivas",
+          "DESCRIPTION": "A IA publica a resposta só quando a nota é 4 ou 5 e há apenas elogio. Todo o resto espera aprovação."
+        }
+      },
+      "WARNING": "Antes de ligar, desligue o fluxo do n8n deste perfil, ou qualquer outro sistema que já responda as avaliações dele. Com os dois ligados, o cliente pode receber duas respostas.",
+      "INSTRUCTIONS": {
+        "LABEL": "Instruções para a IA",
+        "PLACEHOLDER": "Por exemplo: agradeça pelo primeiro nome, seja breve e convide a pessoa a voltar.",
+        "HINT": "Valem só para este perfil. A IA também usa o conhecimento da conta."
+      },
+      "SAVE": "Salvar",
+      "SAVED": "Configuração da IA salva.",
+      "CONFIRM": {
+        "TITLE": "Deixar a IA responder sozinha?",
+        "DESCRIPTION": "A IA vai publicar no Google respostas às avaliações positivas de {name}, sem uma pessoa ler antes. Só confirme se o fluxo do n8n deste perfil já estiver desligado.",
+        "ACTION": "Já desliguei, pode ligar"
+      },
+      "PROBLEM": {
+        "TEXT": "A IA não está preparando respostas. Motivo: {reason}. {fix}",
+        "KEY": "Cadastre uma key válida em Configurações > Integrações.",
+        "CREDIT": "Coloque crédito no site do provedor da IA.",
+        "BUDGET": "Aumente o limite mensal nas configurações da IA ou espere o próximo mês.",
+        "OFF": "Ligue a IA nas configurações da IA.",
+        "OTHER": "Confira as configurações da IA.",
+        "ASK_ADMIN": "Avise um administrador. Enquanto isso, você pode escrever as respostas."
       }
     }
   }

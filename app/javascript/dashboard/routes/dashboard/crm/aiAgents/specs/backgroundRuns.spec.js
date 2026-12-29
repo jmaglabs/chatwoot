@@ -51,6 +51,29 @@ describe('background runs texts', () => {
     expect(skipText(t, 'disabled')).toBe('A IA está desligada nesta conta.');
   });
 
+  it('names and sums up the answers to Google reviews', () => {
+    const row = {
+      grouped: false,
+      kind: 'google_review_replies',
+      status: 'ok',
+      items_processed: 9,
+      items_created: 7,
+      failed: 2,
+      stopped: 'no_answer',
+    };
+
+    expect(kindName(t, row.kind)).toBe('Respostas a avaliações do Google');
+    expect(rowSummary(t, row)).toBe(
+      'Preparou 7 respostas a avaliações do Google'
+    );
+    expect(noteText(t, row)).toBe(
+      'Parou antes do fim: a IA não respondeu várias vezes seguidas. 2 avaliações ficaram sem resposta preparada.'
+    );
+    expect(
+      rowSummary(t, { grouped: true, kind: 'google_review_reply', calls: 1 })
+    ).toBe('Leu 1 avaliação nova do Google');
+  });
+
   it('says why conversations have no score, apart from the failures', () => {
     const text = numbers => withoutScoreText(t, { without_score: numbers });
 

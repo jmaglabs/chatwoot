@@ -17,6 +17,11 @@ vi.mock('dashboard/api/googleBusinessReviews', () => ({
     reply: vi.fn(),
     editReply: vi.fn(),
     deleteReply: vi.fn(),
+    approveSuggestion: vi.fn(),
+    refuseSuggestion: vi.fn(),
+    getBacklog: vi.fn(),
+    startBacklog: vi.fn(),
+    cancelBacklog: vi.fn(),
   },
 }));
 const alert = vi.hoisted(() => vi.fn());
@@ -70,8 +75,37 @@ const answered = (id, reply = {}, over = {}) =>
     },
     ...over,
   });
-const answer = (payload, { next = null, profiles = [profile(1)] } = {}) => ({
-  data: { payload, meta: { next_page: next, profiles } },
+const suggested = (id, suggestion = {}, over = {}) =>
+  review(id, {
+    suggestion: {
+      status: 'waiting',
+      category: 'criticism',
+      text: `Sugestão ${id}`,
+      error_code: null,
+      error: null,
+      ...suggestion,
+    },
+    ...over,
+  });
+const answer = (
+  payload,
+  { next = null, profiles = [profile(1)], ai } = {}
+) => ({
+  data: { payload, meta: { next_page: next, profiles, ai } },
+});
+const backlog = (estimate = {}, run = null) => ({
+  data: {
+    estimate: {
+      count: 40,
+      total_cents: 12,
+      cap_cents: 15.6,
+      remaining_cents: null,
+      over_budget: false,
+      problem: null,
+      ...estimate,
+    },
+    run,
+  },
 });
 const refusal = data => ({ response: { status: 422, data } });
 
@@ -141,6 +175,8 @@ describe('Google reviews page', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     GoogleBusinessReviewsAPI.get.mockResolvedValue(answer([review(7)]));
+    GoogleBusinessReviewsAPI.getBacklog.mockResolvedValue(backlog());
+    sessionStorage.clear();
   });
   afterEach(() => wrapper.unmount());
 
@@ -496,6 +532,12 @@ describe('Google reviews page', () => {
   });
 
   describe('a reply that is already on Google', () => {
+    const confirmDelete = () =>
+      wrapper
+        .findAllComponents({ name: 'Dialog' })
+        .find(dialog => dialog.props('type') === 'alert')
+        .vm.$emit('confirm');
+
     beforeEach(() => {
       GoogleBusinessReviewsAPI.get.mockResolvedValue(answer([answered(7)]));
     });
@@ -561,7 +603,7 @@ describe('Google reviews page', () => {
       await press('review-open-delete');
       expect(GoogleBusinessReviewsAPI.deleteReply).not.toHaveBeenCalled();
 
-      wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
+      confirmDelete();
       await flushPromises();
       expect(GoogleBusinessReviewsAPI.deleteReply).toHaveBeenCalledWith(7, {
         version: 'v7',
@@ -576,11 +618,374 @@ describe('Google reviews page', () => {
       );
       await mountPage();
       await press('review-open-delete');
-      wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
+      confirmDelete();
       await flushPromises();
 
       expect(alert).toHaveBeenCalledWith('O Google não respondeu.');
       expect(find('review-reply').exists()).toBe(true);
+    });
+  });
+
+  describe('what the AI wrote', () => {
+    const show = (list, options) => {
+      GoogleBusinessReviewsAPI.get.mockResolvedValue(answer(list));
+      return mountPage(options);
+    };
+
+    it('is approved as it is, once, by who answers conversations', async () => {
+      GoogleBusinessReviewsAPI.approveSuggestion.mockResolvedValue({
+        data: answered(7, { text: 'Sugestão 7' }),
+      });
+      await show([suggested(7)], { admin: false });
+
+      expect(find('suggestion-category').text()).toBe('Crítica');
+      expect(find('review-open-reply').exists()).toBe(false);
+      find('suggestion-approve').trigger('click');
+      await press('suggestion-approve');
+
+      expect(GoogleBusinessReviewsAPI.approveSuggestion.mock.calls).toEqual([
+        [7, { text: 'Sugestão 7', version: 'v7' }],
+      ]);
+      expect(find('suggestion').exists()).toBe(false);
+      expect(find('review-reply').text()).toContain('Sugestão 7');
+    });
+
+    it('is edited before it goes out', async () => {
+      GoogleBusinessReviewsAPI.approveSuggestion.mockResolvedValue({
+        data: answered(7, { text: 'Outra' }),
+      });
+      await show([suggested(7)]);
+      await press('suggestion-edit');
+      expect(wrapper.find('textarea').element.value).toBe('Sugestão 7');
+      expect(find('suggestion').exists()).toBe(false);
+      await write('Outra');
+
+      expect(GoogleBusinessReviewsAPI.approveSuggestion).toHaveBeenCalledWith(
+        7,
+        { text: 'Outra', version: 'v7' }
+      );
+      expect(GoogleBusinessReviewsAPI.reply).not.toHaveBeenCalled();
+    });
+
+    it('is refused: nothing goes to Google and the review still waits', async () => {
+      GoogleBusinessReviewsAPI.refuseSuggestion.mockResolvedValue({
+        data: review(7),
+      });
+      await show([suggested(7)]);
+      await press('suggestion-refuse');
+
+      expect(GoogleBusinessReviewsAPI.refuseSuggestion).toHaveBeenCalledWith(7);
+      expect(find('suggestion').exists()).toBe(false);
+      expect(find('review-open-reply').exists()).toBe(true);
+    });
+
+    it('says why there is no text, and a person writes', async () => {
+      await show([
+        suggested(7, {
+          status: 'failed',
+          category: null,
+          text: null,
+          error_code: 'content_filtered',
+        }),
+      ]);
+
+      expect(find('suggestion').text()).toContain('A IA não preparou');
+      expect(find('suggestion-note').text()).not.toBe('');
+      expect(find('suggestion-approve').exists()).toBe(false);
+      expect(find('review-open-reply').exists()).toBe(true);
+    });
+
+    it('asks to check on Google when it was not confirmed', async () => {
+      GoogleBusinessReviewsAPI.approveSuggestion.mockRejectedValue(
+        refusal({
+          message: 'O Google não confirmou.',
+          code: 'reply_unconfirmed',
+          review: suggested(7, { status: 'unconfirmed' }),
+        })
+      );
+      await show([suggested(7)]);
+      await press('suggestion-approve');
+
+      expect(find('suggestion').text()).toContain('A conferir no Google');
+      expect(find('suggestion-approve').text()).toBe('Publicar de novo');
+      expect(GoogleBusinessReviewsAPI.approveSuggestion).toHaveBeenCalledTimes(
+        1
+      );
+    });
+
+    it('is only read by who does not answer conversations', async () => {
+      await show([suggested(7)], {
+        admin: false,
+        allowed: false,
+        query: { status: 'suggested' },
+      });
+
+      expect(find('suggestion-text').text()).toBe('Sugestão 7');
+      ['approve', 'edit', 'refuse', 'select'].forEach(action =>
+        expect(find(`suggestion-${action}`).exists()).toBe(false)
+      );
+      expect(find('group').exists()).toBe(false);
+    });
+
+    it('shows who wrote an answer that went out alone', async () => {
+      await show([answered(7, { by_ai: true, user_name: null })]);
+
+      expect(find('review-reply').text()).toContain('pela IA');
+    });
+
+    it('is announced, and so is why the AI stopped', async () => {
+      GoogleBusinessReviewsAPI.get.mockResolvedValue(
+        answer([review(7)], {
+          ai: { active: true, waiting: 3, problem: 'payment_required' },
+        })
+      );
+      await mountPage();
+      expect(find('reviews-ai-problem').text()).toContain('Coloque crédito');
+      expect(find('reviews-suggested').text()).toContain('3 respostas da IA');
+      await press('reviews-show-suggested');
+
+      expect(lastFilters()).toEqual({ status: 'suggested', page: 1 });
+      expect(find('reviews-suggested').exists()).toBe(false);
+      wrapper.unmount();
+
+      await mountPage({ admin: false });
+      expect(find('reviews-ai-problem').text()).toContain('administrador');
+    });
+  });
+
+  describe('several answers of the AI at once', () => {
+    const queue = { query: { status: 'suggested' } };
+    const chooseAll = () => find('group-all').find('input').setValue(true);
+    const confirm = async () => {
+      wrapper
+        .findAllComponents({ name: 'Dialog' })
+        .find(dialog => dialog.props('title').includes('no Google?'))
+        .vm.$emit('confirm');
+      await flushPromises();
+    };
+    beforeEach(() => {
+      GoogleBusinessReviewsAPI.get.mockResolvedValue(
+        answer([
+          suggested(9),
+          suggested(8),
+          suggested(7),
+          suggested(6, { status: 'unconfirmed' }),
+          suggested(5, { status: 'failed', text: null }),
+        ])
+      );
+    });
+
+    it('go out one at a time, only after the confirmation', async () => {
+      const finish = [];
+      GoogleBusinessReviewsAPI.approveSuggestion.mockImplementation(
+        id =>
+          new Promise(resolve => {
+            finish.push(() => resolve({ data: answered(id) }));
+          })
+      );
+      await mountPage(queue);
+      await chooseAll();
+      expect(find('group').text()).toContain('3 selecionadas');
+      await press('group-approve');
+      expect(GoogleBusinessReviewsAPI.approveSuggestion).not.toHaveBeenCalled();
+
+      await confirm();
+      expect(GoogleBusinessReviewsAPI.approveSuggestion.mock.calls).toEqual([
+        [9, { text: 'Sugestão 9', version: 'v9' }],
+      ]);
+      expect(find('group-progress').text()).toContain('Publicando 1 de 3');
+      finish[0]();
+      await flushPromises();
+      expect(GoogleBusinessReviewsAPI.approveSuggestion).toHaveBeenCalledTimes(
+        2
+      );
+
+      await press('group-stop');
+      finish[1]();
+      await flushPromises();
+      expect(GoogleBusinessReviewsAPI.approveSuggestion).toHaveBeenCalledTimes(
+        2
+      );
+      expect(find('group-result').text()).toContain('Publicadas: 2 de 3.');
+      expect(find('group-result').text()).toContain('1 não foi tentada');
+    });
+
+    it('go on after one that is refused, and tell which reason', async () => {
+      GoogleBusinessReviewsAPI.approveSuggestion.mockImplementation(id =>
+        id === 8
+          ? Promise.reject(
+              refusal({
+                message: 'Já tem resposta.',
+                code: 'already_replied',
+                review: answered(8),
+              })
+            )
+          : Promise.resolve({ data: answered(id) })
+      );
+      await mountPage(queue);
+      await chooseAll();
+      await press('group-approve');
+      await confirm();
+
+      expect(GoogleBusinessReviewsAPI.approveSuggestion).toHaveBeenCalledTimes(
+        3
+      );
+      expect(find('group-result').text()).toContain('Publicadas: 2 de 3.');
+      expect(find('group-result').text()).toContain(
+        'Não deu certo (1): Já tem resposta.'
+      );
+    });
+
+    it.each([
+      [
+        'the connection fell',
+        refusal({
+          message: 'Conecte de novo.',
+          code: 'token_required',
+          review: suggested(9),
+        }),
+      ],
+      [
+        'Google did not confirm',
+        refusal({
+          message: 'Não confirmou.',
+          code: 'reply_unconfirmed',
+          review: suggested(9, { status: 'unconfirmed' }),
+        }),
+      ],
+      ['nobody knows what happened', new Error('offline')],
+    ])('stop at the first one when %s', async (_, failure) => {
+      GoogleBusinessReviewsAPI.approveSuggestion.mockRejectedValue(failure);
+      await mountPage(queue);
+      await chooseAll();
+      await press('group-approve');
+      await confirm();
+
+      expect(GoogleBusinessReviewsAPI.approveSuggestion).toHaveBeenCalledTimes(
+        1
+      );
+      expect(find('group-result').text()).toContain('2 não foram tentadas');
+    });
+
+    it('stop when the person leaves the list', async () => {
+      let finish;
+      GoogleBusinessReviewsAPI.approveSuggestion.mockReturnValue(
+        new Promise(resolve => {
+          finish = resolve;
+        })
+      );
+      await mountPage(queue);
+      await chooseAll();
+      await press('group-approve');
+      await confirm();
+      await router.replace({ query: {} });
+      finish({ data: answered(9) });
+      await flushPromises();
+
+      expect(GoogleBusinessReviewsAPI.approveSuggestion).toHaveBeenCalledTimes(
+        1
+      );
+    });
+
+    it('are refused together, without the one being edited', async () => {
+      GoogleBusinessReviewsAPI.refuseSuggestion.mockImplementation(id =>
+        Promise.resolve({ data: review(id) })
+      );
+      await mountPage(queue);
+      await chooseAll();
+      await all('suggestion-edit')[0].trigger('click');
+      await press('group-refuse');
+
+      expect(GoogleBusinessReviewsAPI.refuseSuggestion.mock.calls).toEqual([
+        [8],
+        [7],
+      ]);
+      expect(GoogleBusinessReviewsAPI.approveSuggestion).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the old reviews', () => {
+    // The dialog is outside of the page.
+    const inDialog = id =>
+      document.querySelector(`[data-testid="google-old-${id}"]`);
+    const dialog = () =>
+      wrapper
+        .findAllComponents({ name: 'Dialog' })
+        .find(({ vm }) => vm.title.includes('avaliações antigas'));
+    const confirm = async () => {
+      dialog().vm.$emit('confirm');
+      await flushPromises();
+    };
+    const run = (over = {}) => ({
+      status: 'running',
+      total: 40,
+      processed: 10,
+      created: 9,
+      stopped: null,
+      error_code: null,
+      cost_cents: 3,
+      finished_at: null,
+      ...over,
+    });
+
+    it('show how many and the cost before anything is asked', async () => {
+      GoogleBusinessReviewsAPI.startBacklog.mockResolvedValue(
+        backlog({}, run({ processed: 0, created: 0 }))
+      );
+      await mountPage();
+      await press('reviews-old');
+
+      expect(inDialog('count').textContent).toContain('40 avaliações antigas');
+      expect(inDialog('cost').textContent).toContain('0,12');
+      expect(GoogleBusinessReviewsAPI.startBacklog).not.toHaveBeenCalled();
+
+      await confirm();
+      expect(GoogleBusinessReviewsAPI.startBacklog.mock.calls).toEqual([
+        [{ profileId: undefined, count: 40 }],
+      ]);
+      expect(find('old-text').text()).toContain('0 de 40');
+    });
+
+    it.each([
+      ['there is none', { count: 0 }],
+      ['the AI has no key', { problem: 'provider_missing' }],
+    ])('cannot be asked for when %s', async (_, estimate) => {
+      GoogleBusinessReviewsAPI.getBacklog.mockResolvedValue(backlog(estimate));
+      await mountPage();
+      await press('reviews-old');
+
+      expect(dialog().props('disableConfirmButton')).toBe(true);
+      await confirm();
+      expect(GoogleBusinessReviewsAPI.startBacklog).not.toHaveBeenCalled();
+    });
+
+    it('can be stopped, and tell why they ended', async () => {
+      GoogleBusinessReviewsAPI.getBacklog.mockResolvedValue(backlog({}, run()));
+      GoogleBusinessReviewsAPI.cancelBacklog.mockResolvedValue(
+        backlog(
+          {},
+          run({
+            status: 'error',
+            stopped: 'unauthorized',
+            finished_at: 1766001000,
+          })
+        )
+      );
+      await mountPage();
+      expect(find('old-text').text()).toContain('10 de 40');
+      await press('old-stop');
+
+      expect(find('old-text').text()).toContain('9 respostas preparadas');
+      expect(find('old-note').text()).toContain('recusou a key');
+      await press('old-dismiss');
+      expect(find('old-run').exists()).toBe(false);
+    });
+
+    it('are only for administrators', async () => {
+      await mountPage({ admin: false });
+
+      expect(find('reviews-old').exists()).toBe(false);
+      expect(GoogleBusinessReviewsAPI.getBacklog).not.toHaveBeenCalled();
     });
   });
 

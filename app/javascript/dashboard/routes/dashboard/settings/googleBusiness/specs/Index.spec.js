@@ -23,6 +23,7 @@ vi.mock('dashboard/api/googleBusiness', () => ({
     disconnect: vi.fn(),
     getProfiles: vi.fn(),
     saveProfiles: vi.fn(),
+    saveAiSettings: vi.fn(),
   },
 }));
 vi.mock('../../components/BaseSettingsHeader.vue', () => ({
@@ -54,7 +55,14 @@ const settings = (over = {}) => ({
   profiles: [],
   ...over,
 });
-const store = { location_name: 'locations/1', title: 'Loja', address: 'Rua 1' };
+const store = {
+  id: 3,
+  location_name: 'locations/1',
+  title: 'Loja',
+  address: 'Rua 1',
+  ai_mode: 'off',
+  ai_instructions: null,
+};
 const connected = (over = {}) =>
   settings({
     connected: true,
@@ -359,6 +367,75 @@ describe('Google Business page', () => {
 
       expect(find(wrapper, 'status').text()).toContain('Conecte de novo');
       expect(find(wrapper, 'choose').exists()).toBe(false);
+    });
+  });
+
+  describe('the answers of the AI', () => {
+    const form = wrapper => find(wrapper, 'ai-form');
+    const pick = async (wrapper, mode) => {
+      await find(wrapper, `ai-${mode}`).find('input').trigger('change');
+    };
+    const submit = async wrapper => {
+      await form(wrapper).trigger('submit');
+      await flushPromises();
+    };
+    const saved = over =>
+      GoogleBusinessAPI.saveAiSettings.mockResolvedValue({
+        data: connected({ profiles: [{ ...store, ...over }] }),
+      });
+
+    it('are off, and nothing is sent without a change', async () => {
+      const wrapper = await mountPage(connected());
+
+      expect(find(wrapper, 'ai-off').find('input').element.checked).toBe(true);
+      expect(find(wrapper, 'ai-warning').exists()).toBe(false);
+      await submit(wrapper);
+      expect(GoogleBusinessAPI.saveAiSettings).not.toHaveBeenCalled();
+    });
+
+    it('are saved with the instructions of the profile', async () => {
+      saved({ ai_mode: 'suggest', ai_instructions: 'Seja breve.' });
+      const wrapper = await mountPage(connected());
+      await pick(wrapper, 'suggest');
+      await form(wrapper).find('textarea').setValue('Seja breve.');
+      await submit(wrapper);
+
+      expect(GoogleBusinessAPI.saveAiSettings.mock.calls).toEqual([
+        [3, { ai_mode: 'suggest', ai_instructions: 'Seja breve.' }],
+      ]);
+      expect(alert).toHaveBeenCalledWith('Configuração da IA salva.');
+      expect(find(wrapper, 'ai-save').attributes('disabled')).toBeDefined();
+    });
+
+    it('go out alone only after the warning about n8n is confirmed', async () => {
+      saved({ ai_mode: 'auto' });
+      const wrapper = await mountPage(connected());
+      await pick(wrapper, 'auto');
+      expect(find(wrapper, 'ai-warning').text()).toContain('n8n');
+      await submit(wrapper);
+      expect(GoogleBusinessAPI.saveAiSettings).not.toHaveBeenCalled();
+
+      form(wrapper).findComponent({ name: 'Dialog' }).vm.$emit('confirm');
+      await flushPromises();
+      expect(GoogleBusinessAPI.saveAiSettings).toHaveBeenCalledWith(3, {
+        ai_mode: 'auto',
+        ai_instructions: '',
+      });
+    });
+
+    it('say why the AI cannot write, and keep the draft after an error', async () => {
+      GoogleBusinessAPI.saveAiSettings.mockRejectedValue(
+        refusal('Muito longo')
+      );
+      const wrapper = await mountPage(
+        connected({ ai_problem: 'provider_missing' })
+      );
+      expect(find(wrapper, 'ai-problem').text()).toContain('Integrações');
+      await form(wrapper).find('textarea').setValue('Texto');
+      await submit(wrapper);
+
+      expect(find(wrapper, 'ai-error').text()).toBe('Muito longo');
+      expect(form(wrapper).find('textarea').element.value).toBe('Texto');
     });
   });
 });
