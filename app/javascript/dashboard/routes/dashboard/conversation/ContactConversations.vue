@@ -117,6 +117,7 @@ onMounted(() => {
         :inbox="inboxGetter(conversation.inbox_id) || {}"
         :is-active-chat="currentChat.id === conversation.id"
         :show-inbox-name="showInboxName"
+        show-id
         hide-thumbnail
         compact
         @click="onCardClick(conversation, $event)"

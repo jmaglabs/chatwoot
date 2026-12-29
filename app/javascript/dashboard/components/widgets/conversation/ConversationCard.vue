@@ -30,6 +30,7 @@ const props = defineProps({
   compact: { type: Boolean, default: false },
   // The list shows every status together ("Todas"): each card says its own.
   showStatus: { type: Boolean, default: false },
+  showId: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -89,6 +90,7 @@ const hasAssigneeName = computed(
 
 const showMetaSection = computed(() => {
   return (
+    props.showId ||
     props.showInboxName ||
     statusBadge.value ||
     hasAssigneeName.value ||
@@ -201,6 +203,13 @@ watch(
           'mx-2': compact,
         }"
       >
+        <span
+          v-if="showId"
+          data-testid="card-id"
+          class="flex-shrink-0 text-xs font-medium leading-4 text-n-slate-12"
+        >
+          {{ `#${chat.id}` }}
+        </span>
         <InboxName
           v-if="showInboxName"
           :inbox="inbox"
