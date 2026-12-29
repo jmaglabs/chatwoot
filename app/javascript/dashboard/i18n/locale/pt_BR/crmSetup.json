@@ -177,8 +177,8 @@
         },
         "WATCH": {
           "TITLE": "Acompanhe e ajuste",
-          "WHERE": "Atendimento (aba Fila) e Agente de IA › Uso e auditoria da IA",
-          "TEXT": "No Atendimento, aba Fila, responda as conversas que a IA passou para a equipe e os casos que ela abriu. Em Uso e auditoria da IA, veja o que ela fez (Execuções) e quanto gastou (Custos e uso). O que a IA não soube, acrescente no Conhecimento da IA. Para mudar o agente: Salvar rascunho, Testar e Publicar; os clientes só veem a versão publicada."
+          "WHERE": "Atendimento (aba Aguardando orientação) e Agente de IA › Uso e auditoria da IA",
+          "TEXT": "No Atendimento, aba Aguardando orientação, responda as conversas que a IA passou para a equipe e os casos que ela abriu. Em Uso e auditoria da IA, veja o que ela fez (Execuções) e quanto gastou (Custos e uso). O que a IA não soube, acrescente no Conhecimento da IA. Para mudar o agente: Salvar rascunho, Testar e Publicar; os clientes só veem a versão publicada."
         }
       }
     }

@@ -160,12 +160,12 @@ describe('AI report', () => {
     expect(targets).toContainEqual({
       name: 'crm_attendance',
       params: {},
-      query: { type: 'handoff' },
+      query: { tab: 'guidance', type: 'handoff' },
     });
     expect(targets).toContainEqual({
       name: 'crm_attendance',
       params: {},
-      query: { type: 'case' },
+      query: { tab: 'guidance', type: 'case' },
     });
     expect(targets.map(to => to.name)).not.toContain('crm_cases');
   });

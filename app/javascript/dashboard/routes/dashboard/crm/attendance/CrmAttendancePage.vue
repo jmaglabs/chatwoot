@@ -23,7 +23,6 @@ import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAttendanceAPI from 'dashboard/api/crmAttendance';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import CrmConversationAnalysesAPI from 'dashboard/api/crmConversationAnalyses';
-import CrmRadarAPI from 'dashboard/api/crmRadar';
 import SupportCasesAPI from 'dashboard/api/supportCases';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -44,16 +43,18 @@ import { apiErrorMessage } from '../aiAgents/helpers';
 import { CASE_ROUTE } from '../supportCaseRoutes';
 import { historyLocation } from './attendance.routes';
 
-// Atendimento, the one page for what needs a person (it replaced the Central
-// de alertas):
-// - "Fila": waiting for a person, with what the AI passed on (handoffs and
-//   cases nobody took) merged into the conversation card, once per
-//   conversation. Administrators also see the AI spending alerts on top.
+// Atendimento, the one page for who attends each conversation now (it replaced
+// the Central de alertas and the Radar de respostas). Each tab answers "who has it":
+// - "Fila": nobody has it, neither the AI nor a person, who waits longest first.
+//   Administrators also see the AI spending alerts on top.
+// - "Aguardando orientação": the AI asked for a person (it passed the conversation
+//   on, or opened a case) and nobody took it yet, with a type filter.
 // - "Com a IA": being answered by an AI.
+// - "Minhas": only I have it (assigned to me, or with an AI alert I took).
+// - "Compartilhadas": I and somebody else of the team are in it.
 // - "Com a equipe": every conversation a person has (whoever it is, within what
 //   the role sees), by person, team and inbox (?assignee_id, ?team_id,
 //   ?inbox_id), with how many each person has on top.
-// - "Minhas": assigned to me, or with an AI alert I took.
 // - "Pendências" (with the AI module): what the last AI analysis says still
 //   needs the team (an answer, or something the team promised) in resolved and
 //   snoozed conversations, never in one still being answered, the ones that
@@ -61,22 +62,33 @@ import { historyLocation } from './attendance.routes';
 //   minutes after it is resolved; an administrator asks for others in Equipe de
 //   IA > Curador, Auditor e Treinador > Analisar período. "Marcar como feito"
 //   takes one out.
-// - "Atrasadas" (the old Radar de respostas): customers waiting 4, 24 or 48 h.
+// Being late is not a place of its own (a late conversation is always in one of the
+// tabs): it is the "Espera" filter (?late=4, 24 or 48), over every tab but
+// Pendências, with "Lembrar" on the cards. The tab counts say where they are.
+// ?tab=late (the old "Atrasadas", /crm/radar) turns it on in the first tab that has any.
 // The Histórico (handoffs given back to the AI, resolved cases) moved to Uso e
 // auditoria da IA > Auditoria > Histórico; ?tab=history opens it there.
-// Old /crm/alerts and /crm/radar links redirect here with ?tab= (and ?type=,
-// ?conversation=), so the bell and notifications keep working.
-// The Fila lists first what the AI asked help with (handoffs and cases nobody
-// took), and the type picker says how many of each kind it has.
+// Old /crm/alerts links redirect here with ?tab= (and ?type=, ?conversation=), so
+// the bell and notifications keep working.
 // Search (?q=): name, phone, conversation number or the customer's last
 // message, in the server over every tab; the tab counts say where the matches are.
-const TABS = ['queue', 'automatic', 'team', 'mine', 'pending', 'late'];
+const TABS = [
+  'queue',
+  'guidance',
+  'automatic',
+  'mine',
+  'shared',
+  'team',
+  'pending',
+];
+const GUIDANCE_TYPES = ['handoff', 'case'];
 const TEAM_FILTERS = ['assignee_id', 'team_id', 'inbox_id'];
 const NO_TEAM_SUMMARY = { agents: [], teams: [], inboxes: [] };
 const NO_TEAM_QUERY = Object.fromEntries(
   TEAM_FILTERS.map(key => [key, undefined])
 );
 const LATE_HOURS = [4, 24, 48];
+const LATE_LINK_HOURS = 24;
 const REFRESH_MS = 30000;
 const SEARCH_WAIT_MS = 350;
 
@@ -96,7 +108,14 @@ const tabKeys = computed(() =>
   TABS.filter(key => key !== 'pending' || hasAi.value)
 );
 const tabIndex = key => Math.max(tabKeys.value.indexOf(key), 0);
-const activeIndex = ref(tabIndex(route?.query?.tab));
+// A link with only a type of what the AI asks (?type=case) is for that tab.
+const indexOf = query =>
+  tabIndex(
+    !query?.tab && GUIDANCE_TYPES.includes(query?.type)
+      ? 'guidance'
+      : query?.tab
+  );
+const activeIndex = ref(indexOf(route?.query));
 const typeFilter = ref(route?.query?.type || 'all');
 const conversationFilter = ref(route?.query?.conversation || null);
 // What is typed, and what the list was asked for (after a short pause).
@@ -107,7 +126,16 @@ const teamFiltersOf = query =>
   Object.fromEntries(TEAM_FILTERS.map(key => [key, query?.[key] || '']));
 const teamFilters = ref(teamFiltersOf(route?.query));
 const teamSummary = ref(NO_TEAM_SUMMARY);
-const lateHours = ref(24);
+// 0: any wait.
+const lateHoursOf = query => {
+  const hours = Number(query?.late);
+  if (LATE_HOURS.includes(hours)) return hours;
+  return query?.tab === 'late' ? LATE_LINK_HOURS : 0;
+};
+const lateHours = ref(lateHoursOf(route?.query));
+// Links to the late conversations: each one looks for the tab that has them.
+const lateLinks = ref(0);
+let picksLateTab = route?.query?.tab === 'late';
 const reminderConversation = ref(null);
 const conversations = ref([]);
 const budgetAlerts = ref([]);
@@ -123,30 +151,31 @@ const reminderDialog = useTemplateRef('reminderDialog');
 const giveBackFlow = useTemplateRef('giveBackFlow');
 
 const activeTab = computed(() => tabKeys.value[activeIndex.value]);
-const isLate = computed(() => activeTab.value === 'late');
 const isTeam = computed(() => activeTab.value === 'team');
 const hasTeamFilter = computed(
   () => isTeam.value && TEAM_FILTERS.some(key => teamFilters.value[key])
 );
 
-// The Fila has a type filter; Pendências a situation filter.
+// Aguardando orientação has a type filter; Pendências a situation filter.
 const typeOptions = computed(() => {
   if (activeTab.value === 'pending') return ['all', ...PENDING_SITUATIONS];
-  if (activeTab.value !== 'queue') return [];
-  const budget = isAdmin.value ? ['budget'] : [];
-  return ['all', 'handoff', 'case', 'waiting', ...budget];
+  return activeTab.value === 'guidance' ? ['all', ...GUIDANCE_TYPES] : [];
 });
 const activeType = computed(() =>
   typeOptions.value.includes(typeFilter.value) ? typeFilter.value : 'all'
 );
 const isPending = computed(() => activeTab.value === 'pending');
+// Nobody waits in Pendências (it is over there), and a link to one conversation
+// shows it however long it waits.
+const canBeLate = computed(() => !isPending.value && !conversationFilter.value);
+const isLate = computed(() => canBeLate.value && lateHours.value > 0);
 const typeLabel = type => {
   if (isPending.value && type !== 'all') return situationLabel(t, type);
   if (isPending.value) return t('CRM_PENDING_ANALYSIS.FILTER.ALL');
   // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
   return t(`CRM_ALERTS.FILTER.${type.toUpperCase()}`);
 };
-// "Passou para a equipe (1)": how many of the Fila are of each kind.
+// "Passou para a equipe (1)": how many there are of each kind.
 const typeLabels = computed(() =>
   typeOptions.value.map(type => {
     const label = typeLabel(type);
@@ -171,6 +200,9 @@ const emptyTitle = computed(() => {
   if (searchQuery.value) {
     return t('CRM_ATTENDANCE.SEARCH.EMPTY', { query: searchQuery.value });
   }
+  if (isLate.value) {
+    return t('CRM_ATTENDANCE.EMPTY.LATE', { hours: lateHours.value });
+  }
   return hasTeamFilter.value
     ? t('CRM_ATTENDANCE.EMPTY.TEAM_FILTERED')
     : // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
@@ -178,13 +210,13 @@ const emptyTitle = computed(() => {
 });
 const emptyHint = computed(() => {
   if (searchQuery.value) return t('CRM_ATTENDANCE.SEARCH.EMPTY_HINT');
-  return isLate.value ? t('CRM_RADAR.EMPTY_HINT') : '';
+  return isLate.value ? t('CRM_ATTENDANCE.LATE.EMPTY_HINT') : '';
 });
 
 const lateOptions = computed(() =>
   LATE_HOURS.map(hours => ({
-    hours,
-    label: t('CRM_RADAR.HOURS', { hours }),
+    id: hours,
+    name: t('CRM_ATTENDANCE.LATE.OVER', { hours }),
   }))
 );
 
@@ -195,10 +227,7 @@ const showsBudget = computed(
     activeTab.value === 'queue' &&
     !conversationFilter.value &&
     !searchQuery.value &&
-    ['all', 'budget'].includes(activeType.value)
-);
-const onlyBudget = computed(
-  () => activeTab.value === 'queue' && activeType.value === 'budget'
+    !isLate.value
 );
 
 const canTransfer = item =>
@@ -229,28 +258,12 @@ const loadBudget = async () => {
 let lastRequest = 0;
 
 const fetchPage = async nextPage => {
-  if (isLate.value) {
-    // Same endpoint and permissions as the old Radar; the tab counts keep
-    // the last values of the other tabs, so no extra count query runs.
-    const { data } = await CrmRadarAPI.list({
-      hours: lateHours.value,
-      page: nextPage,
-      ...(searchQuery.value ? { q: searchQuery.value } : {}),
-    });
-    return {
-      payload: (data.payload || []).map(item => ({
-        ...item,
-        assignee_id: item.assignee_id ?? null,
-      })),
-      more: Boolean(data.next_page),
-    };
-  }
-  if (onlyBudget.value) return { payload: [], more: false };
   const params = { tab: activeTab.value, page: nextPage };
   if (activeType.value !== 'all') params.type = activeType.value;
   if (conversationFilter.value)
     params.conversationId = conversationFilter.value;
   else if (searchQuery.value) params.q = searchQuery.value;
+  if (isLate.value) params.late = lateHours.value;
   if (isTeam.value) {
     params.assigneeId = teamFilters.value.assignee_id;
     params.teamId = teamFilters.value.team_id;
@@ -267,6 +280,51 @@ const fetchPage = async nextPage => {
   };
 };
 
+// The choices stay in the address, so a link (or a reload) opens the same view.
+const replaceQuery = changes => {
+  const query = { ...(route?.query || {}), ...changes };
+  Object.keys(query).forEach(key => {
+    if (query[key] === undefined || query[key] === null) delete query[key];
+  });
+  router.replace({ query });
+};
+
+const selectTab = tab => {
+  const index = tabKeys.value.indexOf(tab.key);
+  if (index === activeIndex.value) return;
+  picksLateTab = false;
+  activeIndex.value = index;
+  typeFilter.value = 'all';
+  teamFilters.value = teamFiltersOf({});
+  replaceQuery({
+    tab: index === 0 ? undefined : tab.key,
+    type: undefined,
+    ...NO_TEAM_QUERY,
+  });
+};
+
+const selectLate = value => {
+  lateHours.value = Number(value) || 0;
+  replaceQuery({ late: lateHours.value || undefined });
+};
+
+// A link to the late conversations opens the first tab that has any (the list of
+// another one was just read, so it is not shown), or stays on the Fila.
+const openLateTab = () => {
+  if (!picksLateTab) return false;
+  picksLateTab = false;
+  const key = tabKeys.value.find(
+    item => item !== 'pending' && counts.value[item] > 0
+  );
+  replaceQuery({
+    tab: !key || tabIndex(key) === 0 ? undefined : key,
+    late: lateHours.value,
+  });
+  if (!key || key === activeTab.value) return false;
+  activeIndex.value = tabIndex(key);
+  return true;
+};
+
 const load = async ({ quiet = false, more = false } = {}) => {
   lastRequest += 1;
   const request = lastRequest;
@@ -281,7 +339,8 @@ const load = async ({ quiet = false, more = false } = {}) => {
     ]);
     if (request !== lastRequest) return;
     if (result.counts) counts.value = result.counts;
-    if (!more && !isLate.value) typeCounts.value = result.typeCounts || {};
+    if (openLateTab()) return;
+    if (!more) typeCounts.value = result.typeCounts || {};
     if (!more) teamSummary.value = result.team || NO_TEAM_SUMMARY;
     conversations.value = more
       ? [...conversations.value, ...result.payload]
@@ -430,32 +489,6 @@ const openReminder = item => {
   nextTick(() => reminderDialog.value?.open());
 };
 
-const selectLateHours = hours => {
-  if (lateHours.value !== hours) lateHours.value = hours;
-};
-
-// The choices stay in the address, so a link (or a reload) opens the same view.
-const replaceQuery = changes => {
-  const query = { ...(route?.query || {}), ...changes };
-  Object.keys(query).forEach(key => {
-    if (query[key] === undefined || query[key] === null) delete query[key];
-  });
-  router.replace({ query });
-};
-
-const selectTab = tab => {
-  const index = tabKeys.value.indexOf(tab.key);
-  if (index === activeIndex.value) return;
-  activeIndex.value = index;
-  typeFilter.value = 'all';
-  teamFilters.value = teamFiltersOf({});
-  replaceQuery({
-    tab: index === 0 ? undefined : tab.key,
-    type: undefined,
-    ...NO_TEAM_QUERY,
-  });
-};
-
 // Com a equipe: one filter at a time, '' for all. A person chip picks (or, when
 // it is the one picked, clears) the person.
 const selectTeamFilter = (key, value) => {
@@ -516,7 +549,11 @@ const clearSearch = () => {
 
 const selectType = type => {
   typeFilter.value = type;
-  replaceQuery({ type: type === 'all' ? undefined : type });
+  // With the tab: a link with only a type would leave it once the type is off.
+  replaceQuery({
+    tab: activeTab.value,
+    type: type === 'all' ? undefined : type,
+  });
 };
 
 const clearConversation = () => {
@@ -532,6 +569,7 @@ watch(
     route?.query?.type,
     route?.query?.conversation,
     route?.query?.q,
+    route?.query?.late,
     ...TEAM_FILTERS.map(key => route?.query?.[key]),
   ],
   ([tab, type, conversation, q]) => {
@@ -541,7 +579,12 @@ watch(
       router.replace(historyLocation(route));
       return;
     }
-    activeIndex.value = tabIndex(tab);
+    if (tab === 'late') {
+      picksLateTab = true;
+      lateLinks.value += 1;
+    }
+    lateHours.value = lateHoursOf(route?.query);
+    activeIndex.value = indexOf(route?.query);
     typeFilter.value = type || 'all';
     conversationFilter.value = conversation || null;
     // A search typed and not sent yet stays as it is.
@@ -557,7 +600,7 @@ watch(
 
 // The account (and its modules) can load after the page.
 watch(hasAi, () => {
-  activeIndex.value = tabIndex(route?.query?.tab);
+  activeIndex.value = indexOf(route?.query);
 });
 
 // A conversation resolved (by a person, a macro...), opened or snoozed leaves or
@@ -587,6 +630,7 @@ watch(
   [
     activeIndex,
     lateHours,
+    lateLinks,
     activeType,
     conversationFilter,
     searchQuery,
@@ -608,23 +652,66 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
     :title="t('CRM_ATTENDANCE.TITLE')"
     :description="t('CRM_ATTENDANCE.DESCRIPTION')"
   >
-    <!-- Tabs on the left, the filter and the reminder settings on the right; what
-         does not fit goes to the next line. -->
-    <div
-      class="flex flex-wrap items-center justify-between min-w-0 gap-x-4 gap-y-2"
-      data-testid="attendance-toolbar"
-    >
-      <AttendanceTabsScroller :active-index="activeIndex">
-        <TabBar
-          :tabs="tabs"
-          :initial-active-tab="activeIndex"
-          @tab-changed="selectTab"
-        />
-      </AttendanceTabsScroller>
+    <!-- The tabs have the line to themselves: they are the page. -->
+    <AttendanceTabsScroller :active-index="activeIndex">
+      <TabBar
+        :tabs="tabs"
+        :initial-active-tab="activeIndex"
+        @tab-changed="selectTab"
+      />
+    </AttendanceTabsScroller>
+
+    <!-- What narrows them. The search runs over every tab, in the server: the tab
+         counts say where the matches are. A link to one conversation shows it
+         alone instead. -->
+    <div class="flex flex-col min-w-0 gap-1">
       <div
-        v-if="typeOptions.length || conversationFilter || isAdmin"
         class="flex flex-wrap items-center max-w-full min-w-0 gap-2"
+        data-testid="attendance-toolbar"
       >
+        <label
+          v-if="!conversationFilter"
+          data-testid="attendance-search"
+          class="flex items-center w-full sm:w-auto sm:flex-1 max-w-md min-w-0 gap-2 px-3 mb-0 rounded-lg h-9 bg-n-alpha-1 outline outline-1 -outline-offset-1 outline-n-weak focus-within:outline-n-brand"
+        >
+          <span
+            aria-hidden="true"
+            class="i-lucide-search size-4 shrink-0 text-n-slate-10"
+          />
+          <span class="sr-only">{{ t('CRM_ATTENDANCE.SEARCH.LABEL') }}</span>
+          <input
+            data-testid="attendance-search-input"
+            type="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            :value="searchText"
+            :placeholder="t('CRM_ATTENDANCE.SEARCH.PLACEHOLDER')"
+            class="reset-base flex-1 w-full min-w-0 !h-auto !p-0 !mb-0 text-sm bg-transparent border-0 outline-none text-n-slate-12 placeholder:text-n-slate-10 [&::-webkit-search-cancel-button]:hidden"
+            @input="typeSearch($event.target.value)"
+            @keydown.enter.prevent="applySearch"
+            @keydown.esc="clearSearch"
+          />
+          <button
+            v-if="searchText"
+            type="button"
+            data-testid="attendance-search-clear"
+            :aria-label="t('CRM_ATTENDANCE.SEARCH.CLEAR')"
+            :title="t('CRM_ATTENDANCE.SEARCH.CLEAR')"
+            class="inline-flex items-center justify-center p-0 rounded size-6 shrink-0 text-n-slate-11 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+            @click="clearSearch"
+          >
+            <span aria-hidden="true" class="i-lucide-x size-4" />
+          </button>
+        </label>
+        <AttendanceFilterSelect
+          v-if="canBeLate"
+          data-testid="attendance-late-filter"
+          :label="t('CRM_ATTENDANCE.LATE.LABEL')"
+          :all-label="t('CRM_ATTENDANCE.LATE.ANY')"
+          :value="lateHours ? String(lateHours) : ''"
+          :options="lateOptions"
+          @change="selectLate"
+        />
         <!-- One compact picker instead of a row of buttons: it never wraps
              on a 320px phone, and leaves there the room of the bell beside
              it. The choice stays in the address (?type=). -->
@@ -677,54 +764,12 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
           type="button"
           @click="clearConversation"
         />
-        <CaseReminderSettings
-          v-if="isAdmin"
-          :icon-on-phone="typeOptions.length > 0"
-        />
+        <div v-if="isAdmin" class="ms-auto">
+          <CaseReminderSettings icon-on-phone />
+        </div>
       </div>
-    </div>
-
-    <!-- Search over every tab, in the server: the tab counts say where the
-         matches are. A link to one conversation shows it alone instead. -->
-    <div
-      v-if="!conversationFilter"
-      class="flex flex-col min-w-0 gap-1"
-      data-testid="attendance-search"
-    >
-      <label
-        class="flex items-center w-full max-w-md min-w-0 gap-2 px-3 mb-0 rounded-lg h-9 bg-n-alpha-1 outline outline-1 -outline-offset-1 outline-n-weak focus-within:outline-n-brand"
-      >
-        <span
-          aria-hidden="true"
-          class="i-lucide-search size-4 shrink-0 text-n-slate-10"
-        />
-        <span class="sr-only">{{ t('CRM_ATTENDANCE.SEARCH.LABEL') }}</span>
-        <input
-          data-testid="attendance-search-input"
-          type="search"
-          enterkeyhint="search"
-          autocomplete="off"
-          :value="searchText"
-          :placeholder="t('CRM_ATTENDANCE.SEARCH.PLACEHOLDER')"
-          class="reset-base flex-1 w-full min-w-0 !h-auto !p-0 !mb-0 text-sm bg-transparent border-0 outline-none text-n-slate-12 placeholder:text-n-slate-10 [&::-webkit-search-cancel-button]:hidden"
-          @input="typeSearch($event.target.value)"
-          @keydown.enter.prevent="applySearch"
-          @keydown.esc="clearSearch"
-        />
-        <button
-          v-if="searchText"
-          type="button"
-          data-testid="attendance-search-clear"
-          :aria-label="t('CRM_ATTENDANCE.SEARCH.CLEAR')"
-          :title="t('CRM_ATTENDANCE.SEARCH.CLEAR')"
-          class="inline-flex items-center justify-center p-0 rounded size-6 shrink-0 text-n-slate-11 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-          @click="clearSearch"
-        >
-          <span aria-hidden="true" class="i-lucide-x size-4" />
-        </button>
-      </label>
       <p
-        v-if="searchQuery"
+        v-if="searchQuery && !conversationFilter"
         data-testid="attendance-search-hint"
         class="mb-0 text-xs break-words text-n-slate-11"
       >
@@ -732,25 +777,6 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
       </p>
     </div>
 
-    <div
-      v-if="isLate"
-      data-testid="attendance-late-hours"
-      class="flex flex-wrap items-center gap-2"
-    >
-      <span class="text-sm text-n-slate-11">{{ t('CRM_RADAR.WAIT') }}</span>
-      <Button
-        v-for="option in lateOptions"
-        :key="option.hours"
-        :data-testid="`attendance-late-${option.hours}`"
-        :label="option.label"
-        :variant="lateHours === option.hours ? 'solid' : 'faded'"
-        :color="lateHours === option.hours ? 'blue' : 'slate'"
-        :aria-pressed="lateHours === option.hours"
-        size="sm"
-        type="button"
-        @click="selectLateHours(option.hours)"
-      />
-    </div>
     <!-- Com a equipe: who has how many now (a chip filters by that person), and
          the person, team and inbox pickers. -->
     <div
@@ -891,6 +917,7 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
           :key="item.id"
           :item="item"
           :tab="activeTab"
+          :late="isLate"
           :can-transfer="canTransfer(item)"
           :is-busy="busyId === item.id"
           :is-giving-back="busyId === `give-back-${item.id}`"

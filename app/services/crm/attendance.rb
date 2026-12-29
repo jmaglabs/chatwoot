@@ -1,27 +1,32 @@
-# Atendimento: who is handling each active (open or pending) conversation.
-#   queue     - waiting for a person: nobody is assigned and no AI answers it
-#               (the inbox has no CRM AI agent, the AI passed it on, or the
-#               AI cannot answer right now, e.g. no monthly budget), plus every
-#               conversation with an AI alert nobody took yet: an open handoff
-#               or a case still new (or that asks for attention again), and
-#               the open conversations of contacts with the AI blocked. With
-#               "Conversa nova nasce pendente", also every pending one that
-#               neither the AI nor a bot answers, until a person takes it.
-#               A conversation someone already answered is not here: it comes
-#               back when the customer writes (Crm::AiAgents::AnsweredPauses).
-#   automatic - nobody is assigned and an AI answers it: a CRM AI agent of the
-#               inbox, or another bot (Chatwoot keeps bot conversations pending).
-#               Never one with an AI alert to take: that one is in the queue,
-#               nor an open one of a contact with the AI blocked.
-#   mine      - assigned to the person or answered by them next to the
-#               assignee ("Também atendem"), plus the AI alerts the person took
-#               (a handoff or a case "Assumir"), even of a closed conversation.
-#   team      - "Com a equipe": with a person of the team, whoever it is: assigned
-#               to them, or taken by them through an AI alert without being
-#               assigned (a reply or "Assumir" acknowledges the handoff or the
-#               case; the card then says "Responsável" and the AI stays quiet).
-#               Such a conversation can be in the queue too, while it waits.
-#               Narrowed by person, team and inbox (filters).
+# Atendimento: who is handling each active (open or pending) conversation. Each
+# one is in one tab. The exceptions are the AI's requests: one about a
+# conversation a person already has is in "Aguardando orientação" and with the
+# person, and whoever took a case has it also while the AI answers the rest.
+#   queue     - "Fila": nobody has it, neither the AI nor a person. The inbox has
+#               no CRM AI agent, the AI cannot answer right now (e.g. no monthly
+#               budget), the contact has the AI blocked, or it was passed to the
+#               team and nobody took it. With "Conversa nova nasce pendente",
+#               also every pending one that neither the AI nor a bot answers,
+#               until a person takes it. One already answered is not here: it
+#               comes back when the customer writes (Crm::AiAgents::AnsweredPauses).
+#   guidance  - "Aguardando orientação": the AI asked for a person and nobody
+#               attended it yet: an open handoff, or a case still new (or that
+#               asks for attention again). type narrows it to handoff or case.
+#   automatic - "Com a IA": nobody is assigned and an AI answers it: a CRM AI
+#               agent of the inbox, or another bot (Chatwoot keeps bot
+#               conversations pending).
+#   mine      - "Minhas": only the person has it (Crm::AttendancePeople), also a
+#               closed one with an alert they took and did not finish.
+#   shared    - "Compartilhadas": the person has it together with somebody else:
+#               "Também atendem", or a case taken by one in the conversation of
+#               the other.
+#   team      - "Com a equipe": with other people of the team only, whoever they
+#               are. Narrowed by person, team and inbox (filters).
+#   pending   - "Pendências": the resolved and snoozed conversations the AI read
+#               (Crm::Ai::PendingAnalysis) and found still waiting for the team:
+#               a reply (needs_reply) or a promise (team_promise). type narrows
+#               it to one of the two. Needs the AI module. Out once a person
+#               marks it as done.
 # Administrators see every inbox; agents see the inboxes they belong to, less
 # what their role does not open. The
 # alerts follow Crm::AiAlertScope and only count with their module on.
@@ -32,26 +37,17 @@
 #
 # Emails are never here, not even with an AI alert: they live in the Webmail.
 #
-# The queue can show one kind only (type):
-#   handoff - the AI passed the conversation to people
-#   case    - the AI opened a case
-#   waiting - waiting for a person, without an AI alert
-# The queue lists those alerts first (open_alert_ids): the AI asked for help, so
-# they never sink below older conversations on a later page.
-#
-#   pending - "Pendências": the resolved and snoozed conversations the AI read
-#             (Crm::Ai::PendingAnalysis) and found still waiting for the team: a reply (needs_reply) or a promise
-#             (team_promise). type narrows it to one of the two. Needs the AI
-#             module. Never one still being answered: that is what the other
-#             tabs are for. Out once a person marks it as done.
-#
-# Every tab and count can be narrowed by a search (query, Crm::AttendanceSearch).
+# Every tab and count can be narrowed by a search (query, Crm::AttendanceSearch)
+# and to the customers waiting for hours (late), wherever they are; Pendências
+# has nobody being answered, so late does not change it.
 class Crm::Attendance
   include Crm::AttendanceWaiting
+  include Crm::AttendancePeople
 
-  TABS = %w[queue automatic mine team pending].freeze
+  TABS = %w[queue guidance automatic mine shared team pending].freeze
   TEAM_FILTERS = %i[assignee_id team_id inbox_id].freeze
-  QUEUE_TYPES = %w[handoff case waiting].freeze
+  GUIDANCE_TYPES = %w[handoff case].freeze
+  LATE_HOURS = [4, 24, 48].freeze
   ACTIVE_STATUSES = %w[open pending].freeze
 
   def initialize(account:, user:, administrator:)
@@ -70,50 +66,22 @@ class Crm::Attendance
     Conversations::RoleScope.for(@account, @user).apply(scope.where(inbox_id: inboxes))
   end
 
-  def counts(query: nil)
-    TABS.index_with { |tab| conversations(tab, query: query).count }
+  def counts(query: nil, late: nil)
+    TABS.index_with { |tab| conversations(tab, query: query, late: late).count }
   end
 
-  # How many of the queue are of each kind, for the type filter.
-  def queue_type_counts(query: nil)
-    QUEUE_TYPES.index_with { |type| conversations('queue', type: type, query: query).count }
+  # How many of the AI's requests are of each kind, for the type filter.
+  def guidance_type_counts(query: nil, late: nil)
+    GUIDANCE_TYPES.index_with { |type| conversations('guidance', type: type, query: query, late: late).count }
   end
 
-  def conversations(tab, type: nil, filters: {}, query: nil)
-    scope = case tab
-            when 'mine' then mine_scope.or(visible.where(id: taken_alert_conversation_ids))
-            when 'team' then with_team(filters)
-            when 'automatic' then automatic(active.where(assignee_id: nil)).where.not(id: open_alert_conversation_ids)
-            when 'pending' then CrmAiConversationAnalysis.pending_conversations(@account, visible, type)
-            else queue_of(waiting_scope, type)
+  def conversations(tab, type: nil, filters: {}, query: nil, late: nil)
+    scope = if tab == 'pending'
+              CrmAiConversationAnalysis.pending_conversations(@account, visible, type)
+            else
+              late_only(of_tab(tab, type, filters), late)
             end
     Crm::AttendanceSearch.new(@account, query).apply(scope)
-  end
-
-  # Conversations with an AI alert nobody took yet: a handoff still open, or a
-  # case new or asking for attention again.
-  def open_alert_ids
-    open_alert_conversation_ids
-  end
-
-  # "Com a equipe" by person, for the summary on top and the filters: who has
-  # how many (with the team and inbox filters, not the person one), and the
-  # teams and inboxes of those conversations.
-  def team_summary(filters = {})
-    all = with_team
-    { agents: people_with_counts(with_team(filters.except(:assignee_id))),
-      teams: named(@account.teams.where(id: all.where.not(team_id: nil).select(:team_id))),
-      inboxes: named(@account.inboxes.where(id: all.select(:inbox_id))) }
-  end
-
-  # Who took each of these unassigned conversations through an AI alert, for
-  # the "quem atende" block of its card: conversation id => { user:, at: }.
-  def takers(conversation_ids)
-    rows = taken_alerts.slice(*conversation_ids)
-    users = @account.users.where(id: rows.values.map(&:first)).index_by(&:id)
-    rows.each_with_object({}) do |(id, (person, at)), found|
-      found[id] = { user: users[person], at: at } if users[person]
-    end
   end
 
   # The AI alerts still on each conversation, for its card: the last handoff
@@ -137,61 +105,20 @@ class Crm::Attendance
     Conversations::ChannelRule.without_phone(visible.where(status: ACTIVE_STATUSES), @account)
   end
 
-  def with_team(filters = {})
-    scope = taken_scope.or(active.where(id: taken_people.keys))
-    scope = of_person(scope, filters[:assignee_id]) if filters[:assignee_id].present?
-    (TEAM_FILTERS - [:assignee_id]).each { |key| scope = scope.where(key => filters[key]) if filters[key].present? }
-    scope
-  end
-
-  # Assigned to the person, answered by them next to the assignee ("Também
-  # atendem"), or taken by them and assigned to nobody.
-  def of_person(scope, person_id)
-    taken = taken_people.select { |_id, person| person.to_s == person_id.to_s }.keys
-    answering = @account.conversations.answered_by(person_id).select(:id)
-    scope.where(id: answering).or(scope.where(id: taken))
-  end
-
-  # Active conversations assigned to nobody that a person took through an AI
-  # alert: conversation id => [person id, when]. The newest taken handoff wins
-  # (the one the card shows), else the newest taken case.
-  def taken_alerts
-    @taken_alerts ||= begin
-      unassigned = active.where(assignee_id: nil).select(:id)
-      cases = unresolved_cases.acknowledged.where.not(acknowledged_by_id: nil).where(conversation_id: unassigned)
-      handoffs = paused_handoffs.where(status: 'acknowledged').where.not(acknowledged_by_id: nil).where(conversation_id: unassigned)
-      taken_by(cases).merge(taken_by(handoffs))
+  def of_tab(tab, type, filters)
+    case tab
+    when 'guidance' then visible.where(id: asking_ids(type))
+    when 'automatic' then automatic(active.where(assignee_id: nil)).where.not(id: open_alert_conversation_ids)
+    when 'mine' then without_others(with_me)
+    when 'shared' then with_others(with_me)
+    when 'team' then with_team(filters)
+    else queue(waiting_scope).where.not(id: open_alert_conversation_ids + taken_people.keys)
     end
   end
 
-  def taken_by(scope)
-    scope.reorder(:created_at, :id).pluck(:conversation_id, :acknowledged_by_id, :acknowledged_at)
-         .to_h { |id, person, at| [id, [person, at]] }
-  end
-
-  def taken_people
-    @taken_people ||= taken_alerts.transform_values(&:first)
-  end
-
-  # Most conversations first, then by name. A conversation counts for its
-  # assignee and for each person who also answers it; one nobody is assigned
-  # to counts for the person who took it.
-  def people_with_counts(scope)
-    counts = person_counts(scope)
-    people = @account.users.where(id: counts.keys).to_a.sort_by { |user| [-counts[user.id], user.name.to_s.downcase] }
-    people.map { |user| { id: user.id, name: user.name, avatar_url: user.avatar_url, count: counts[user.id] } }
-  end
-
-  # person id => how many conversations of the scope they have.
-  def person_counts(scope)
-    taken = scope.where(assignee_id: nil).pluck(:id).filter_map { |id| taken_people[id] }.tally
-    counts = scope.where.not(assignee_id: nil).group(:assignee_id).count.merge(taken) { |_id, assigned, took| assigned + took }
-    also = ConversationCoAssignee.where(conversation_id: scope.select(:id)).group(:user_id).count
-    counts.merge(also) { |_id, own, answering| own + answering }
-  end
-
-  def named(scope)
-    scope.order(:name).map { |item| { id: item.id, name: item.name } }
+  # The customer has been waiting for an answer for more than these hours.
+  def late_only(scope, hours)
+    hours ? scope.where(status: ACTIVE_STATUSES, waiting_since: ..hours.hours.ago) : scope
   end
 
   def alert_scope
@@ -222,17 +149,11 @@ class Crm::Attendance
     @open_alert_conversation_ids ||= open_handoff_conversation_ids.pluck(:conversation_id) | open_case_conversation_ids.pluck(:conversation_id)
   end
 
-  def taken_alert_conversation_ids
-    paused_handoffs.where(status: 'acknowledged', acknowledged_by_id: @user.id).pluck(:conversation_id) |
-      unresolved_cases.acknowledged.where(acknowledged_by_id: @user.id).pluck(:conversation_id)
-  end
-
-  def queue_of(unassigned, type)
+  def asking_ids(type)
     case type
-    when 'handoff' then visible.where(id: open_handoff_conversation_ids)
-    when 'case' then visible.where(id: open_case_conversation_ids)
-    when 'waiting' then queue(unassigned).where.not(id: open_alert_conversation_ids)
-    else queue(unassigned).or(visible.where(id: open_alert_conversation_ids))
+    when 'handoff' then open_handoff_conversation_ids
+    when 'case' then open_case_conversation_ids
+    else open_alert_conversation_ids
     end
   end
 

@@ -1289,10 +1289,13 @@ pt_BR:
         one: 'há 1 dia'
         other: 'há %{count} dias'
     supervisor:
-      queue_empty: '**Fila:** ninguém esperando uma pessoa agora.'
+      queue_empty: '**Fila:** nenhuma conversa sem atendimento agora.'
       queue:
-        one: '**Fila:** 1 conversa esperando uma pessoa (%{handoffs} passadas pela IA, %{cases} com caso aberto).'
-        other: '**Fila:** %{count} conversas esperando uma pessoa (%{handoffs} passadas pela IA, %{cases} com caso aberto).'
+        one: '**Fila:** 1 conversa sem ninguém atendendo.'
+        other: '**Fila:** %{count} conversas sem ninguém atendendo.'
+      guidance:
+        one: '- **Aguardando orientação:** 1 conversa em que a IA pediu ajuda (%{handoffs} passadas pela IA, %{cases} com caso aberto).'
+        other: '- **Aguardando orientação:** %{count} conversas em que a IA pediu ajuda (%{handoffs} passadas pela IA, %{cases} com caso aberto).'
       oldest: '- Quem espera há mais tempo: conversa #%{id}, %{wait}.'
       late_none: '- **Atrasadas:** nenhum cliente esperando há mais de %{hours} h.'
       late:
@@ -1304,14 +1307,16 @@ pt_BR:
       followups: '- **Follow-ups:** %{late} atrasados para sair e %{failed} com falha nas últimas 24 h.'
       next_step:
         very_late: 'Próximo passo: responda primeiro quem espera há mais de um dia; abra a lista abaixo.'
+        guidance: 'Próximo passo: abra Aguardando orientação e responda o que a IA perguntou.'
         queue: 'Próximo passo: abra a Fila e assuma as conversas mais antigas.'
-        late: 'Próximo passo: abra a aba Atrasadas e responda os clientes que esperam.'
+        late: 'Próximo passo: abra as atrasadas e responda os clientes que esperam.'
         ai: 'Próximo passo: confira as conversas que a IA passou e a configuração da IA.'
         followups: 'Próximo passo: abra os Follow-ups e veja os que não saíram.'
         all_good: 'Tudo em dia no atendimento agora.'
       actions:
         open_queue: 'Abrir a Fila'
-        open_late: 'Abrir Atrasadas'
+        open_guidance: 'Abrir Aguardando orientação'
+        open_late: 'Abrir as atrasadas'
         open_followups: 'Abrir Follow-ups'
         oldest: 'Ver quem espera há mais tempo'
     organizer:
@@ -1564,7 +1569,7 @@ pt_BR:
       routing_description_long: 'O texto de quando chamar este agente pode ter até 500 caracteres.'
       route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'
       conversation_taken: 'Esta conversa já foi aberta por uma pessoa e não volta para a IA. Se o cliente escrever depois de resolvida, ela começa de novo com a IA.'
-      handoff_released: 'Esta conversa já foi devolvida à IA.'
+      handoff_released: 'Esta conversa já foi devolvida para a IA.'
       contact_ai_blocked: 'A IA está bloqueada para este contato, então a conversa fica com a equipe. Desligue "Bloquear IA" no contato para devolver.'
       guidance_blank: 'Escreva o que a IA deve saber ou fazer.'
       guidance_needed: 'A IA está com uma dúvida nesta conversa. Devolva com orientação.'
@@ -1657,7 +1662,7 @@ pt_BR:
       knowledge_title: 'Orientação da equipe: %{text}'
     activity:
       # Conversation activity when resolving gives a conversation a person had back to the AI (Crm::AiAgents::BackOnResolve).
-      given_back_on_resolve: 'Devolvida à IA ao resolver'
+      given_back_on_resolve: 'Devolvida para a IA ao resolver'
     transfer:
       note: 'O agente de IA %{from} passou esta conversa para o agente de IA %{to}. Resumo: %{summary}'
     actions:

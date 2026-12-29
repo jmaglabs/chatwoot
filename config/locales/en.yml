@@ -1266,10 +1266,13 @@ en:
         one: '1 day ago'
         other: '%{count} days ago'
     supervisor:
-      queue_empty: '**Queue:** nobody is waiting for a person right now.'
+      queue_empty: '**Queue:** no conversation without someone handling it right now.'
       queue:
-        one: '**Queue:** 1 conversation waiting for a person (%{handoffs} passed on by the AI, %{cases} with an open case).'
-        other: '**Queue:** %{count} conversations waiting for a person (%{handoffs} passed on by the AI, %{cases} with an open case).'
+        one: '**Queue:** 1 conversation with nobody handling it.'
+        other: '**Queue:** %{count} conversations with nobody handling them.'
+      guidance:
+        one: '- **Waiting for guidance:** 1 conversation where the AI asked for help (%{handoffs} passed on by the AI, %{cases} with an open case).'
+        other: '- **Waiting for guidance:** %{count} conversations where the AI asked for help (%{handoffs} passed on by the AI, %{cases} with an open case).'
       oldest: '- Waiting the longest: conversation #%{id}, %{wait}.'
       late_none: '- **Late:** no customer waiting for more than %{hours} h.'
       late:
@@ -1281,14 +1284,16 @@ en:
       followups: '- **Follow-ups:** %{late} late to go out and %{failed} failed in the last 24 h.'
       next_step:
         very_late: 'Next step: answer first who has waited more than a day; open the list below.'
+        guidance: 'Next step: open Waiting for guidance and answer what the AI asked.'
         queue: 'Next step: open the Queue and take the oldest conversations.'
-        late: 'Next step: open the Late tab and answer the customers who wait.'
+        late: 'Next step: open the late ones and answer the customers who wait.'
         ai: 'Next step: check the conversations the AI passed on and the AI setup.'
         followups: 'Next step: open Follow-ups and check the ones that did not go out.'
         all_good: 'Service is up to date right now.'
       actions:
         open_queue: 'Open the Queue'
-        open_late: 'Open Late'
+        open_guidance: 'Open Waiting for guidance'
+        open_late: 'Open the late ones'
         open_followups: 'Open Follow-ups'
         oldest: 'See who waits the longest'
     organizer:

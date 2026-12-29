@@ -10,16 +10,15 @@ import {
 // auditoria da IA > Auditoria > Histórico now.
 export const ALERTS_ROUTE = 'crm_alerts';
 
-const OLD_TABS = { open: 'queue', acknowledged: 'mine' };
+const OLD_TABS = { open: 'guidance', acknowledged: 'mine' };
 
 export const alertsToAttendance = to => {
   const { tab, ...query } = to.query || {};
   if (tab === 'released') return historyLocation(to);
-  const target = OLD_TABS[tab] || 'queue';
   return {
     name: ATTENDANCE_ROUTE,
     params: to.params,
-    query: target === 'queue' ? query : { ...query, tab: target },
+    query: { ...query, tab: OLD_TABS[tab] || 'guidance' },
   };
 };
 

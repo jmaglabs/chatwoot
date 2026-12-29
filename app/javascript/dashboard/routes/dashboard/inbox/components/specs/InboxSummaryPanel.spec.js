@@ -112,7 +112,7 @@ describe('InboxSummaryPanel', () => {
         linkOf(wrapper, key)
       )
     ).toEqual([
-      { name: 'crm_attendance' },
+      { name: 'crm_attendance', query: { tab: 'guidance' } },
       { name: 'call_log', query: { situation: 'unreturned', period: 'week' } },
       { name: 'crm_ai_runs', query: { failures: '1' } },
     ]);

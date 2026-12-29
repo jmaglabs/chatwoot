@@ -1,23 +1,25 @@
-# Atendimento: tabs Fila (waiting for a person, with the AI alerts nobody took),
-# Com a IA (an AI answers), Com a equipe (with anyone of the team: assigned, or
-# taken through an AI alert),
-# Minhas (assigned to me, with the alerts I took) and Pendências (what the AI
-# found still waiting for the team, see Crm::Ai::PendingAnalysis),
+# Atendimento: tabs Fila (nobody has it, neither the AI nor a person),
+# Aguardando orientação (the AI asked for a person and nobody attended it yet),
+# Com a IA (an AI answers), Minhas (only I have it), Compartilhadas (I and
+# somebody else have it), Com a equipe (other people have it) and Pendências
+# (what the AI found still waiting for the team, see Crm::Ai::PendingAnalysis),
 # with "Assumir" and "Transferir". Each conversation comes once, with its AI
 # alerts (handoff and cases) on it. Conversations are addressed by their display
 # id, as in the rest of the dashboard.
 #
-# index params: tab; type (queue: handoff, case or waiting; pending:
-# needs_reply or team_promise); assignee_id,
+# index params: tab; type (guidance: handoff or case; pending: needs_reply or
+# team_promise); late (4, 24 or 48): only the customers waiting for more than
+# these hours, in every tab but Pendências; assignee_id,
 # team_id and inbox_id (Com a equipe only, which also sends meta.team: who has
 # how many, and its teams and inboxes for the filters); conversation_id
 # (display id): that conversation alone, whatever its tab, for links from a
 # conversation or an old Central de alertas address; q: search by contact name,
-# email or phone, conversation number or the customer's last message, over every
-# tab (the counts say where the matches are).
+# email or phone, conversation number or the customer's last message. The search
+# and late narrow every tab (the counts say where the matches are).
 #
-# The queue lists the AI alerts nobody took first (the AI asked for help), then
-# who waits longest; meta.type_counts says how many of each kind it has.
+# Fila and Aguardando orientação start with who waits longest, as does any tab
+# narrowed by late; meta.type_counts says how many of the AI's requests there
+# are of each kind.
 class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::BaseController
   PER_PAGE = 25
   PREVIEW_CHARS = 140
@@ -27,11 +29,12 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
   def index
     authorize Conversation, :index?, policy_class: CrmAttendancePolicy
     @tab = Crm::Attendance::TABS.include?(params[:tab]) ? params[:tab] : 'queue'
-    @type = queue_type
+    @type = type_filter
     @query = search_query
-    @counts = attendance.counts(query: @query)
-    @type_counts = attendance.queue_type_counts(query: @query) if @tab == 'queue'
-    @team_summary = attendance.team_summary(team_filters) if @tab == 'team'
+    @late = late_filter
+    @counts = attendance.counts(query: @query, late: @late)
+    @type_counts = attendance.guidance_type_counts(query: @query, late: @late) if @tab == 'guidance'
+    @team_summary = attendance.team_summary(team_filters, late: @late) if @tab == 'team'
     @page = [params[:page].to_i, 1].max
     @conversations = page_of(listed)
     load_card_details
@@ -76,9 +79,9 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
     @attendance ||= Crm::Attendance.new(account: Current.account, user: current_user, administrator: Current.account_user.administrator?)
   end
 
-  # The type filter narrows the queue and Pendências.
-  def queue_type
-    types = { 'queue' => Crm::Attendance::QUEUE_TYPES, 'pending' => CrmAiConversationAnalysis::PENDING }[@tab]
+  # The type filter narrows Aguardando orientação and Pendências.
+  def type_filter
+    types = { 'guidance' => Crm::Attendance::GUIDANCE_TYPES, 'pending' => CrmAiConversationAnalysis::PENDING }[@tab]
     types&.include?(params[:type]) ? params[:type] : nil
   end
 
@@ -95,6 +98,11 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
   # A link to one conversation shows it alone, whatever the search says.
   def search_query
     params[:conversation_id].present? ? nil : Crm::AttendanceSearch.new(Current.account, params[:q]).text
+  end
+
+  def late_filter
+    hours = Integer(params[:late], exception: false)
+    hours if Crm::Attendance::LATE_HOURS.include?(hours)
   end
 
   # Only "Com a equipe" filters by person, team and inbox.
@@ -116,7 +124,7 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
   def listed
     return attendance.visible.where(display_id: params[:conversation_id]) if params[:conversation_id].present?
 
-    attendance.conversations(@tab, type: @type, filters: team_filters, query: @query)
+    attendance.conversations(@tab, type: @type, filters: team_filters, query: @query, late: @late)
   end
 
   def fetch_conversation
@@ -131,22 +139,21 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
     render json: { message: e.message, error: e.key }, status: :unprocessable_content
   end
 
-  # The queue shows the AI alerts nobody took first, then who waits longest;
-  # Pendências the ones waiting for a reply first; the other tabs the latest
-  # activity.
+  # Who waits longest first where a person has to act (Fila, Aguardando
+  # orientação and the late ones); Pendências the ones waiting for a reply
+  # first; the other tabs the latest activity.
   def page_of(scope)
-    table = Conversation.arel_table
     scope = case @tab
-            when 'queue' then scope.order(alerts_first, table[:waiting_since].asc.nulls_last, table[:id].asc)
             when 'pending' then pending_order(scope)
-            else scope.order(last_activity_at: :desc, id: :desc)
+            when 'queue', 'guidance' then waiting_longest(scope)
+            else @late ? waiting_longest(scope) : scope.order(last_activity_at: :desc, id: :desc)
             end
     scope.includes(:inbox, :contact, :assignee, :team, :co_assignees).offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
   end
 
-  def alerts_first
-    ids = attendance.open_alert_ids.presence || [0]
-    Arel.sql(Conversation.sanitize_sql_array(['CASE WHEN conversations.id IN (?) THEN 0 ELSE 1 END', ids]))
+  def waiting_longest(scope)
+    table = Conversation.arel_table
+    scope.order(table[:waiting_since].asc.nulls_last, table[:id].asc)
   end
 
   def pending_order(scope)

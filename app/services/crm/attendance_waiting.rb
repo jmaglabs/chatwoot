@@ -17,13 +17,16 @@ module Crm::AttendanceWaiting
 
   # Assigned to a person who has it.
   def taken_scope
-    assigned = active.where.not(assignee_id: nil)
-    pending_rule? ? assigned.where.not(status: :pending) : assigned
+    in_hands(active.where.not(assignee_id: nil))
   end
 
   def mine_scope
-    answered = active.answered_by(@user)
-    pending_rule? ? answered.where.not(status: :pending) : answered
+    in_hands(active.answered_by(@user))
+  end
+
+  # With the rule, nobody has a pending conversation yet: it opens when a person takes it.
+  def in_hands(scope)
+    pending_rule? ? scope.where.not(status: :pending) : scope
   end
 
   # A pending conversation is with a bot (or a chatbot, which still answers a contact with the AI blocked).

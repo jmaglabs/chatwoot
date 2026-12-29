@@ -10,6 +10,10 @@
 # Both open the conversation and pause the CRM AI in it, as a human reply
 # does: it stays with people until someone gives it back to the AI. Nothing is
 # sent to the customer (the note is private).
+#
+# Whoever leaves the conversation leaves its AI alerts too (pass_alerts, also
+# called by Conversation whenever the assignee changes): it goes from their
+# Minhas to who has it now, or back to the Fila until someone takes it.
 class Crm::AttendanceHandover
   MAX_NOTE = 1_000
 
@@ -21,6 +25,18 @@ class Crm::AttendanceHandover
       super(I18n.t("crm_attendance.errors.#{key}"))
     end
   end
+
+  # The alerts stay attended (the AI stays quiet); only who answers for them
+  # changes. updated_at stays: it says since when the pause waits for a person
+  # (Crm::AiAgents::AnsweredPauses).
+  # rubocop:disable Rails/SkipsModelValidations
+  def self.pass_alerts(conversation, from:, to: nil)
+    SupportCase.acknowledged.where(conversation_id: conversation.id, acknowledged_by_id: from).update_all(acknowledged_by_id: to)
+    return if to
+
+    CrmAiHandoff.paused.where(conversation_id: conversation.id, status: 'acknowledged').update_all(acknowledged_by_id: nil)
+  end
+  # rubocop:enable Rails/SkipsModelValidations
 
   def initialize(conversation:, user:)
     @conversation = conversation
@@ -51,6 +67,7 @@ class Crm::AttendanceHandover
       @conversation.update!(assignee: assignee, team: team || @conversation.team, status: :open)
       give_back_to_team(assignee)
       CrmAiHandoff.attend!(@conversation, @user)
+      self.class.pass_alerts(@conversation, from: @user.id, to: @conversation.assignee_id)
       wait_for_team
       add_note(note.to_s.strip)
     end

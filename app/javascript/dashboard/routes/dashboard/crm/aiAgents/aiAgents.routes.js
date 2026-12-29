@@ -37,7 +37,13 @@ export const redirectOldTab = to => {
   }
   const name = OLD_TAB_ROUTES[to.query?.tab];
   if (!name) return true;
-  return { name, params: { accountId: to.params.accountId }, replace: true };
+  return {
+    name,
+    params: { accountId: to.params.accountId },
+    // What the AI passed on is one tab of Atendimento.
+    ...(to.query.tab === 'handoffs' && { query: { tab: 'guidance' } }),
+    replace: true,
+  };
 };
 
 // A page with tabs always shows its tab in the address. No replace here: the
