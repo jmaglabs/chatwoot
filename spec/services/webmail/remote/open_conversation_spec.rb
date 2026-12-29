@@ -51,6 +51,52 @@ RSpec.describe Webmail::Remote::OpenConversation, :webmail do
     expect(conversation.reload.assignee).not_to eq(user)
   end
 
+  context 'when the inbox gives conversations to who is online' do
+    let(:colleague) { create(:user, account: account, role: :agent) }
+    let(:reply) { "In-Reply-To: <one@example.com>\r\n#{imap.email_text(subject: 'Re: Hello', message_id: 'two@example.com')}" }
+
+    before do
+      inbox.update!(enable_auto_assignment: true)
+      create(:inbox_member, inbox: inbox, user: colleague)
+      allow(OnlineStatusTracker).to receive(:get_available_users).and_return(colleague.id.to_s => 'online')
+    end
+
+    def resolved_thread(assignee: nil)
+      create_webmail_thread(inbox: inbox).tap do |conversation|
+        conversation.messages.first.update!(source_id: 'one@example.com')
+        conversation.update!(status: :resolved, assignee: assignee)
+      end
+    end
+
+    it 'gives the colleague what arrives by itself' do
+      Imap::ImapMailbox.new.process(Mail.read_from_string(imap.email_text(message_id: 'one@example.com')), inbox.channel)
+
+      expect(inbox.conversations.last.assignee).to eq(colleague)
+    end
+
+    it 'gives a new conversation to who asked, member of the inbox or not' do
+      expect(open_conversation(message_id: 'one@example.com').conversation.reload).to have_attributes(assignee: user, status: 'open')
+
+      create(:inbox_member, inbox: inbox, user: user)
+      expect(open_conversation(message_id: 'two@example.com').conversation.reload).to have_attributes(assignee: user, status: 'open')
+    end
+
+    it 'gives a resolved conversation without anyone to who asked' do
+      conversation = resolved_thread
+
+      expect(open_conversation(raw: reply).conversation).to eq(conversation)
+      expect(conversation.reload).to have_attributes(assignee: user, status: 'open')
+    end
+
+    it 'keeps who took care of a resolved conversation, even outside the inbox' do
+      previous = create(:user, account: account)
+      conversation = resolved_thread(assignee: previous)
+
+      open_conversation(raw: reply)
+      expect(conversation.reload).to have_attributes(assignee: previous, status: 'open')
+    end
+  end
+
   it 'sends no greeting or out-of-office message for an old email' do
     inbox.update!(greeting_enabled: true, greeting_message: 'Welcome', working_hours_enabled: true, out_of_office_message: 'Closed')
     inbox.working_hours.update_all(closed_all_day: true, open_all_day: false) # rubocop:disable Rails/SkipsModelValidations

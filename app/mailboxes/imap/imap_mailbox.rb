@@ -2,6 +2,9 @@ class Imap::ImapMailbox
   include MailboxHelper
   include IncomingEmailValidityHelper
   attr_accessor :channel, :account, :inbox, :conversation, :processed_mail
+  # Set when a person asks for this email: a new conversation starts with them,
+  # and the automatic assignment does not give it to someone else.
+  attr_accessor :assignee
 
   FALLBACK_CONVERSATION_PATTERN = %r{account/(\d+)/conversation/([a-zA-Z0-9-]+)@}
 
@@ -109,6 +112,8 @@ class Imap::ImapMailbox
         inbox_id: @inbox.id,
         contact_id: @contact.id,
         contact_inbox_id: @contact_inbox.id,
+        assignee: assignee,
+        skip_auto_assignment: assignee.present?,
         additional_attributes: {
           source: 'email',
           in_reply_to: in_reply_to,

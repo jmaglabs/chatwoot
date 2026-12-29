@@ -33,8 +33,11 @@ class Webmail::Remote::OpenConversation
     raise Webmail::Remote::Error, :remote_sent_by_inbox if @remote_message.sent_by_inbox?
 
     ActiveRecord::Base.transaction do
-      Imap::ImapMailbox.new.process(quiet_mail, @inbox.channel)
-      saved_message.tap { |message| take(message.conversation) if message }
+      mailbox = Imap::ImapMailbox.new
+      mailbox.assignee = @user
+      mailbox.process(quiet_mail, @inbox.channel)
+      take(mailbox.conversation) if mailbox.conversation
+      saved_message
     end || raise(Webmail::Remote::Error, :remote_cannot_open)
   end
 
@@ -47,8 +50,10 @@ class Webmail::Remote::OpenConversation
     end
   end
 
-  # Someone else already answering keeps the conversation.
+  # Someone else already answering keeps the conversation. Changes the object the
+  # new message holds: what runs after the save sees it open and with a person.
   def take(conversation)
+    conversation.skip_auto_assignment = true
     conversation.assignee ||= @user
     conversation.status = :open
     conversation.save!
