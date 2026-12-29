@@ -1,7 +1,8 @@
 class BulkActionsJob < ApplicationJob
   include DateRangeHelper
 
-  queue_as :medium
+  # A lane of one thread, see config/sidekiq.yml.
+  queue_as :bulk_actions
   attr_accessor :records
 
   MODEL_TYPE = ['Conversation'].freeze

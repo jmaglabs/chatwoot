@@ -34,6 +34,14 @@
   - active_storage_purge
   - action_mailbox_incineration
 
+# One thread of its own, besides the ones above: thousands of conversations changed at
+# once wait here, and never take the threads that bring the messages and calls of customers.
+:capsules:
+  bulk:
+    :concurrency: 1
+    :queues:
+      - bulk_actions
+
 # you can override concurrency based on environment
 production:
   :concurrency: <%= ENV.fetch("SIDEKIQ_CONCURRENCY", 10) %>
