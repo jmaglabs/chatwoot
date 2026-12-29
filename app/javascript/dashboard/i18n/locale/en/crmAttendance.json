@@ -131,8 +131,6 @@
     "ANALYZE_AGAIN": "Analyse again",
     "ANALYZING": "The AI is reading the conversation…",
     "DONE": "Analysis ready.",
-    "SHOW_MORE": "See next step",
-    "SHOW_LESS": "See less",
     "NEVER_SENDS": "The AI only reads the conversations: it sends nothing to the customer and does not change the status.",
     "DIALOG": {
       "TITLE_SELECTED": "Analyse {n} selected conversations",
@@ -175,6 +173,7 @@
       "NO_MODEL": "No AI model set up. Set one in Settings > AI.",
       "NOTHING": "No conversations to analyse.",
       "RUNNING": "An analysis is already running. Wait for it to end or cancel it.",
+      "ALREADY_READING": "The AI is already reading this conversation. Open it again in a moment to see the result.",
       "INVALID_PERIOD": "Invalid period: the start date is after the end date.",
       "NO_MESSAGES": "The conversation has no messages to read yet.",
       "INVALID_ANSWER": "The AI answered in the wrong format. Try again.",
