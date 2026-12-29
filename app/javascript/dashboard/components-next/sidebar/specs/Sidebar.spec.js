@@ -8,6 +8,7 @@ import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
 import { dialerRequest } from 'dashboard/composables/useTwilioDialer';
 import { NAV_HUBS, hubRouteNames } from 'dashboard/helper/navigationHubs';
 import Sidebar from '../Sidebar.vue';
+import SidebarOrganizer from '../SidebarOrganizer.vue';
 
 vi.mock('dashboard/composables/usePolicy');
 vi.mock('dashboard/composables/useUISettings');
@@ -210,6 +211,7 @@ let updateUISettings;
 const mountSidebar = async ({
   role = 'administrator',
   folded = [],
+  layout,
   offFlags = [],
   inboxes = [],
   auditShared = false,
@@ -227,7 +229,10 @@ const mountSidebar = async ({
   });
   updateUISettings = vi.fn();
   useUISettings.mockReturnValue({
-    uiSettings: ref({ sidebar_folded_sections: folded }),
+    uiSettings: ref({
+      sidebar_folded_sections: folded,
+      sidebar_layout: layout,
+    }),
     updateUISettings,
   });
   const router = buildRouter();
@@ -839,6 +844,72 @@ describe('Sidebar sections', () => {
     expect(updateUISettings).toHaveBeenLastCalledWith({
       sidebar_folded_sections: [],
     });
+  });
+});
+
+describe('Sidebar arranged by the person', () => {
+  const layout = {
+    sections: ['crm', 'service'],
+    items: { crm: ['Contacts', 'CRM Funnels'] },
+    hidden_sections: ['analysis'],
+    hidden_items: ['CRM AI Agents', 'Leads'],
+  };
+
+  it('follows the saved order and leaves out what is hidden', async () => {
+    const wrapper = await mountSidebar({ layout });
+    expect(sectionNames(wrapper)).toEqual([
+      'crm',
+      'marketing',
+      'ai',
+      'channels',
+      'service',
+    ]);
+    expect(itemsOf(wrapper, 'crm')).toEqual([
+      'Contacts',
+      'CRM Reminders',
+      'CRM Followups',
+      'CRM Funnels',
+      'See all crm',
+    ]);
+    expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Agents');
+  });
+
+  it('lights "See all" on a hidden screen', async () => {
+    const wrapper = await mountSidebar({ layout });
+    expect(groupNamed(wrapper, 'See all ai').props('activeOn')).toContain(
+      'crm_ai_agents_index'
+    );
+  });
+
+  it('drops a group without "See all" when all its screens are hidden', async () => {
+    const wrapper = await mountSidebar({
+      layout: {
+        hidden_items: ['Connections', 'WhatsApp Templates', 'WhatsApp Flows'],
+      },
+    });
+    expect(sectionNames(wrapper)).not.toContain('channels');
+  });
+
+  it('never shows a screen the person may not open', async () => {
+    const wrapper = await mountSidebar({
+      role: 'agent',
+      layout: { items: { marketing: ['CRM Ads'] } },
+    });
+    expect(groupNamed(wrapper, 'CRM Ads')).toBeUndefined();
+  });
+
+  it('saves the arrangement, and clears it when it is the default', async () => {
+    const wrapper = await mountSidebar({ layout });
+    const organizer = wrapper.getComponent(SidebarOrganizer);
+    const sections = organizer.props('sections');
+    expect(sections.find(s => s.name === 'analysis').isShown).toBe(false);
+    organizer.vm.$emit('save', { sections, isDefault: false });
+    const saved = updateUISettings.mock.calls[0][0].sidebar_layout;
+    expect(saved.sections.slice(0, 2)).toEqual(['crm', 'marketing']);
+    expect(saved.hidden_sections).toEqual(['analysis']);
+    expect(saved.hidden_items.sort()).toEqual(['CRM AI Agents', 'Leads']);
+    organizer.vm.$emit('save', { sections, isDefault: true });
+    expect(updateUISettings).toHaveBeenLastCalledWith({ sidebar_layout: null });
   });
 });
 
