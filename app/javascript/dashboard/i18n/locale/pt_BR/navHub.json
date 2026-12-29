@@ -316,6 +316,10 @@
         "TITLE": "Times",
         "DESCRIPTION": "Grupos de pessoas que dividem as conversas."
       },
+      "PAYMENT_REQUESTS": {
+        "TITLE": "Solicitação de pagamento",
+        "DESCRIPTION": "Texto da mensagem e quais botões de pagamento aparecem."
+      },
       "AGENT_ASSIGNMENT": {
         "TITLE": "Distribuição de atendimento",
         "DESCRIPTION": "Como as conversas novas são divididas entre a equipe."

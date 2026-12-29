@@ -3,7 +3,21 @@
 #   WhatsApp Cloud API), with the payment data written out;
 # - #body: the short text of the WhatsApp interactive order_details message.
 class PaymentRequests::TextFormatter
-  MARKDOWN_SPECIAL = /([\\`*_~\[\]])/
+  MARKDOWN_SPECIAL = /([\\`*_~<\[\]])/
+  # Next to these, or at the edges of the text, the marks of a bold text always
+  # open and close. In other places they could reach the customer as asterisks.
+  BEFORE_BOLD = /[\s\u00A0[[:punct:]&&\p{ASCII}]]\z/
+  AFTER_BOLD = /\A[\s\u00A0[[:punct:]&&\p{ASCII}]]/
+  BODY_LIMIT = 1024
+
+  # The codes and links of the payment request of a message: they are not
+  # markdown and must reach the customer exactly as typed.
+  def self.verbatim(content_attributes)
+    request = (content_attributes || {}).with_indifferent_access[:payment_request]
+    return [] unless request.is_a?(Hash)
+
+    request.values_at(:pix_code, :boleto_line, :payment_link).map { |value| value.to_s.strip }.compact_blank
+  end
 
   def initialize(attributes)
     @attributes = (attributes || {}).with_indifferent_access
@@ -26,21 +40,57 @@ class PaymentRequests::TextFormatter
       "**#{t('title')}**",
       "#{t('amount')}: **#{self.class.money(@attributes[:amount_cents])}**",
       due_line,
-      t('sentence', description: "**#{escape(@attributes[:description])}**"),
+      sentence(escape(@attributes[:description]), '**') { |text| escape(text).gsub(/\s*[\r\n]\s*/, "\n\n") },
       method_block(:pix_code, 'pix'),
       method_block(:boleto_line, 'boleto'),
       method_block(:payment_link, 'link')
     ].compact.join("\n\n")
   end
 
+  # Only the description gets shorter to fit, in every place where the text
+  # repeats it: the rest of the text and the due date always go out.
   def body
-    [
-      t('sentence', description: "*#{@attributes[:description]}*"),
-      due_line
-    ].compact.join("\n\n")
+    due = due_line
+    room = BODY_LIMIT - (due ? due.length + 2 : 0)
+    [sentence(fitted_description(room), '*'), due].compact.join("\n\n")
   end
 
   private
+
+  # The text of the account (PaymentRequests::Settings), or the default one, with
+  # the description in bold where the marks are safe. The block prepares only the
+  # text around the description.
+  def sentence(description, mark, &prepare)
+    parts = template_parts
+    parts = parts.map(&prepare) if prepare
+    last = parts.size - 1
+    parts.each_with_index.reduce(+'') do |text, (part, index)|
+      next text << part if index == last
+
+      bold = bold_edge?(part, BEFORE_BOLD, index.zero?) &&
+             bold_edge?(parts[index + 1], AFTER_BOLD, index + 1 == last)
+      text << part << (bold ? "#{mark}#{description}#{mark}" : description)
+    end
+  end
+
+  def bold_edge?(part, pattern, outer)
+    part.empty? ? outer : part.match?(pattern)
+  end
+
+  def fitted_description(room)
+    description = @attributes[:description].to_s
+    parts = template_parts
+    times = parts.size - 1
+    return description if times.zero?
+
+    # 2 for the marks of the bold text.
+    description.truncate([((room - parts.sum(&:length)) / times) - 2, 1].max, omission: '…')
+  end
+
+  def template_parts
+    token = PaymentRequests::Settings::DESCRIPTION_TOKEN
+    (@attributes[:message_template].presence || t('sentence', description: token)).split(token, -1)
+  end
 
   def due_line
     date = self.class.date(@attributes[:due_date])
@@ -51,7 +101,8 @@ class PaymentRequests::TextFormatter
     value = @attributes[field].to_s.strip
     return if value.blank?
 
-    "**#{t(label)}:**\n\n#{value}"
+    name = @attributes.dig(:labels, label)
+    "**#{name.present? ? escape(name) : t(label)}:**\n\n#{value}"
   end
 
   def escape(text)

@@ -30,7 +30,8 @@ class PaymentRequests::SendService
   end
 
   def status
-    { can_reply: @conversation.can_reply?, delivery: delivery, blocked_reason: brakes_blocked_reason }
+    { can_reply: @conversation.can_reply?, delivery: delivery, blocked_reason: brakes_blocked_reason,
+      methods: settings.enabled_methods, button_label: settings.button_label }
   end
 
   def perform
@@ -55,10 +56,19 @@ class PaymentRequests::SendService
   end
 
   def validate_methods!
-    raise_error('method_required') if [pix_code, boleto_line, payment_link].all?(&:nil?)
+    validate_enabled_methods!
     validate_pix!
     raise_error('boleto_invalid') unless boleto_line.nil? || boleto_line.match?(BOLETO_FORMAT)
     raise_error('link_invalid') unless payment_link.nil? || https_link?(payment_link)
+  end
+
+  # Only the methods the account keeps on in its settings go out.
+  def validate_enabled_methods!
+    enabled = settings.enabled_methods
+    raise_error('methods_off') if enabled.empty?
+    filled = { 'pix' => pix_code, 'boleto' => boleto_line, 'link' => payment_link }.compact.keys
+    raise_error('method_required', methods: method_names(enabled)) if filled.empty?
+    raise_error('method_off', methods: method_names(filled - enabled)) if (filled - enabled).any?
   end
 
   def validate_amount!
@@ -94,7 +104,7 @@ class PaymentRequests::SendService
       amount_cents: amount_cents, currency: 'BRL', description: description,
       due_date: due_date&.iso8601, **pix_attributes, boleto_line: boleto_line, payment_link: payment_link,
       reference_id: reference_id, via: delivery == 'whatsapp_cloud' ? 'interactive' : 'text',
-      requested_by: requested_by, requested_at: Time.current.iso8601
+      requested_by: requested_by, requested_at: Time.current.iso8601, **settings.snapshot
     }.compact
   end
 
@@ -103,6 +113,16 @@ class PaymentRequests::SendService
 
     { pix_code: pix_code, pix_key: pix_key, pix_key_type: PaymentRequests::PixCode.key_type_for(pix_key),
       pix_merchant_name: pix.merchant_name }
+  end
+
+  def settings
+    @settings ||= PaymentRequests::Settings.new(@conversation.account)
+  end
+
+  def method_names(names)
+    connector = I18n.t('payment_requests.methods.or')
+    names.map { |name| I18n.t("payment_requests.methods.#{name}") }
+         .to_sentence(two_words_connector: connector, last_word_connector: connector)
   end
 
   def requested_by

@@ -1901,6 +1901,11 @@ en:
     generic_with_code: 'Meta could not finish the request (code %{code}). Try again in a few minutes.'
     network: 'Could not reach Meta right now. Try again in a few minutes.'
   payment_requests:
+    methods:
+      pix: 'PIX'
+      boleto: 'boleto'
+      link: 'link'
+      or: ' or '
     message:
       title: 'Payment request'
       amount: 'Amount'
@@ -1921,7 +1926,9 @@ en:
       description_too_long: 'The description can have up to %{max} characters.'
       due_date_invalid: 'Enter a valid due date.'
       due_date_past: 'The due date cannot be in the past.'
-      method_required: 'Enter at least one payment method: PIX, boleto or link.'
+      method_required: 'Enter at least one payment method: %{methods}.'
+      method_off: 'Payment method turned off in this account: %{methods}.'
+      methods_off: 'Every payment method is turned off in the settings of this account.'
       pix_invalid: 'The PIX copy and paste code looks incomplete or invalid. Copy the whole code again.'
       pix_key_required: 'This PIX code does not include the key. Enter the PIX key: the official WhatsApp API requires it.'
       pix_key_invalid: 'Invalid PIX key. Use CPF or CNPJ (digits only), email, phone with +55 or a random key.'
