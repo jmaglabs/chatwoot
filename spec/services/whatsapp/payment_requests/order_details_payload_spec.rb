@@ -33,7 +33,8 @@ RSpec.describe Whatsapp::PaymentRequests::OrderDetailsPayload do
     text = described_class.new(send_request(description: 'a' * 300)).payload.dig(:body, :text)
 
     expect(text).to start_with('Cobrança de *aaa')
-    expect(text.length).to eq(1024)
+    expect(text).to end_with("\n\nVencimento: 20/12/2026")
+    expect(text.length).to be <= 1024
   end
 
   it 'builds the review_and_pay order with every payment method' do

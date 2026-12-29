@@ -589,6 +589,12 @@ RSpec.describe Messages::MarkdownRendererService, type: :service do
         expect(result).to eq('hello &lt;strong&gt;world&lt;/strong&gt;')
       end
 
+      it 'escapes loose signs for Telegram HTML parse mode' do
+        result = described_class.new('valor < 10 & **pago**', 'Channel::Telegram').render
+
+        expect(result).to eq('valor &lt; 10 &amp; <strong>pago</strong>')
+      end
+
       it 'escapes HTML attributes for Telegram HTML parse mode' do
         content = '<a title="1 > 0">text</a>'
         result = described_class.new(content, 'Channel::Telegram').render
