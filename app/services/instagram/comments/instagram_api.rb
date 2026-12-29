@@ -12,6 +12,10 @@ class Instagram::Comments::InstagramApi < Instagram::Comments::Api
     channel.provider_name
   end
 
+  def account_label
+    "@#{account_name}" if account_name.present?
+  end
+
   # The id of the account may come as another one: its name is unique there.
   def from_account?(comment)
     comment.from_external_id == account_id || (account_name.present? && comment.username.to_s.casecmp?(account_name))

@@ -111,9 +111,7 @@ const cannotSend = computed(
     isSaving.value
 );
 const networks = computed(() =>
-  chosen.value
-    .map(({ name, username }) => (username ? `${name} (@${username})` : name))
-    .join(', ')
+  chosen.value.map(({ label }) => label).join(', ')
 );
 
 const DONE = {

@@ -47,9 +47,7 @@ const address = computed(() => {
 });
 const canRetry = computed(() => is('failed') && hasFailed.value);
 const networks = computed(() =>
-  publication.value.targets
-    .map(({ name, username }) => (username ? `${name} (@${username})` : name))
-    .join(', ')
+  publication.value.targets.map(({ label }) => label).join(', ')
 );
 const time = computed(
   () =>
@@ -226,10 +224,10 @@ defineExpose({ open });
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
             <NetworkName :network="target.network" class="text-n-slate-12" />
             <span
-              v-if="target.username"
+              v-if="target.account"
               class="text-n-slate-11 [overflow-wrap:anywhere]"
             >
-              {{ `@${target.username}` }}
+              {{ target.account }}
             </span>
             <StatusLabel
               v-if="target.status !== 'waiting'"

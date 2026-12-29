@@ -63,9 +63,7 @@ const cannotSend = computed(
   () => !chosen.value.length || isBlocked.value || isUploading.value
 );
 const networks = computed(() =>
-  chosen.value
-    .map(({ name, username }) => (username ? `${name} (@${username})` : name))
-    .join(', ')
+  chosen.value.map(({ label }) => label).join(', ')
 );
 
 const FORMATS = ['original', 'square', 'portrait'];

@@ -81,10 +81,7 @@ const emptyText = computed(() =>
 /* eslint-enable @intlify/vue-i18n/no-dynamic-keys */
 const inboxOptions = computed(() => [
   { value: ALL, label: t('SOCIAL_MEDIA.POSTS.ALL_NETWORKS') },
-  ...(inboxes.value || []).map(({ id, name, username }) => ({
-    value: id,
-    label: username ? `${name} (@${username})` : name,
-  })),
+  ...(inboxes.value || []).map(({ id, label }) => ({ value: id, label })),
 ]);
 
 // The automatic view only needs the counts and the networks of the answer.

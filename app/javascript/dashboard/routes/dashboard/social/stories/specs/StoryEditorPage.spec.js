@@ -25,6 +25,8 @@ const connection = (id, network, attributes = {}) => ({
   id,
   name: network === 'facebook' ? 'Facebook' : 'Loja',
   username: network === 'facebook' ? null : 'loja',
+  account: network === 'facebook' ? 'Loja Azul' : '@loja',
+  label: network === 'facebook' ? 'Facebook (Loja Azul)' : 'Loja (@loja)',
   network,
   can_publish: true,
   ...attributes,
@@ -136,7 +138,7 @@ describe('StoryEditorPage', () => {
     await page.wrapper.find('form').trigger('submit');
     expect(SocialPublicationsAPI.create).not.toHaveBeenCalled();
     expect(page.wrapper.find('dialog[open]').text()).toContain(
-      'Vai sair em: Loja (@loja), Facebook.'
+      'Vai sair em: Loja (@loja), Facebook (Loja Azul).'
     );
     await page.wrapper
       .findAll('dialog[open] button')

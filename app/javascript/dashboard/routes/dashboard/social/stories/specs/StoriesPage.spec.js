@@ -14,8 +14,22 @@ vi.mock('dashboard/composables/usePolicy');
 
 const NOW = Date.UTC(2026, 11, 28, 15);
 const INBOXES = [
-  { id: 3, name: 'Loja', username: 'loja', network: 'instagram' },
-  { id: 5, name: 'Facebook', username: null, network: 'facebook' },
+  {
+    id: 3,
+    name: 'Loja',
+    username: 'loja',
+    account: '@loja',
+    label: 'Loja (@loja)',
+    network: 'instagram',
+  },
+  {
+    id: 5,
+    name: 'Facebook',
+    username: null,
+    account: 'Loja Azul',
+    label: 'Facebook (Loja Azul)',
+    network: 'facebook',
+  },
 ];
 const FILE = {
   id: 9,
