@@ -54,7 +54,8 @@ class CrmAiAuditAPI extends ApiClient {
   }
 
   // The ratings, for Análise > Registro de atividades. { since, until, channel,
-  // handled_by, handler_id, score, page }
+  // handled_by, handler_id, score, page }; { conversation_id, score } for the
+  // ones of a conversation and its calls, of any day.
   reviews(params) {
     return axios.get(this.reviewsUrl, { params });
   }

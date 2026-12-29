@@ -2,8 +2,7 @@ import { ref } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import { useAlert } from 'dashboard/composables';
 import { createStore } from 'vuex';
-import { emitter } from 'shared/helpers/mitt';
-import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { takeAnalysisRequest } from 'dashboard/routes/dashboard/crm/attendance/analysisRequest';
 import MoreActions from '../MoreActions.vue';
 
 vi.mock('vue-i18n', () => ({
@@ -309,12 +308,12 @@ describe('MoreActions "Analisar com IA"', () => {
     expect(wrapper.find('[data-action="ai_analysis"]').exists()).toBe(false);
   });
 
-  it('asks the analysis strip to analyse this conversation', async () => {
-    const requested = vi.fn();
-    emitter.on(BUS_EVENTS.CRM_PENDING_ANALYSIS_REQUESTED, requested);
+  it('opens "Avaliações" in the contact panel and asks for the analysis there', async () => {
+    const updateUISettings = vi.fn();
     const wrapper = mountMoreActions({
       autoTranslate: { enabled: false },
       role: 'administrator',
+      updateUISettings,
     });
     await openMenu(wrapper);
 
@@ -322,7 +321,10 @@ describe('MoreActions "Analisar com IA"', () => {
     expect(item.text()).toBe('CRM_PENDING_ANALYSIS.ANALYZE');
     await item.trigger('click');
 
-    expect(requested).toHaveBeenCalledWith(1);
-    emitter.off(BUS_EVENTS.CRM_PENDING_ANALYSIS_REQUESTED, requested);
+    expect(updateUISettings.mock.calls[0][1].uiSettings).toMatchObject({
+      is_contact_sidebar_open: true,
+      is_conversation_ratings_open: true,
+    });
+    expect(takeAnalysisRequest(1)).toBe(true);
   });
 });

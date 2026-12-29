@@ -131,8 +131,6 @@
     "ANALYZE_AGAIN": "Analyse again",
     "ANALYZING": "The AI is reading the conversation…",
     "DONE": "Analysis ready.",
-    "SHOW_MORE": "See next step",
-    "SHOW_LESS": "See less",
     "NEVER_SENDS": "The AI only reads the conversations: it sends nothing to the customer and does not change the status.",
     "DIALOG": {
       "TITLE_SELECTED": "Analyse {n} selected conversations",

@@ -6,7 +6,6 @@ import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { emitter } from 'shared/helpers/mitt';
 import { usePolicy } from 'dashboard/composables/usePolicy';
-import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { useAccountModules } from 'dashboard/composables/useAccountModules';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useUISettings } from 'dashboard/composables/useUISettings';
@@ -20,6 +19,7 @@ import ConversationExportsDialog from './ConversationExportsDialog.vue';
 import ResolveAction from '../../buttons/ResolveAction.vue';
 import ButtonV4 from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
+import { requestAnalysis } from 'dashboard/routes/dashboard/crm/attendance/analysisRequest';
 
 import {
   CMD_MUTE_CONVERSATION,
@@ -148,7 +148,7 @@ const actionMenuItems = computed(() => {
   }
 
   // What is left to do here, read by the AI (administrators); the result shows
-  // under the header (ConversationAiAnalysis).
+  // in "Avaliações" of the contact panel (ConversationAiAnalysis).
   if (isAdmin.value && isModuleOn(FEATURE_FLAGS.AI_AGENTS)) {
     items.push({
       icon: 'i-lucide-sparkles',
@@ -205,10 +205,12 @@ const handleActionClick = ({ action }) => {
   } else if (action === 'auto_translate') {
     toggleAutoTranslate();
   } else if (action === 'ai_analysis') {
-    emitter.emit(
-      BUS_EVENTS.CRM_PENDING_ANALYSIS_REQUESTED,
-      currentChat.value.id
-    );
+    requestAnalysis(currentChat.value.id);
+    updateUISettings({
+      is_contact_sidebar_open: true,
+      is_copilot_panel_open: false,
+      is_conversation_ratings_open: true,
+    });
   } else if (action === 'export_pdf') {
     exportDialogRef.value?.open();
   } else if (action === 'view_exports') {

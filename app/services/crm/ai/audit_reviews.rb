@@ -4,6 +4,7 @@
 #
 #   list = Crm::Ai::AuditReviews.new(account, agent_id: nil)
 #   list.page({ since:, until_date:, channel:, handled_by:, score:, handler_id: }, 1) # => { payload:, meta: }
+#   list.page({ conversation: 123, score: }, 1) # the ones of a conversation (display id) and of its calls, any day
 #   list.find(12)                                                                    # => one, with everything
 class Crm::Ai::AuditReviews
   PER_PAGE = 25
@@ -42,10 +43,16 @@ class Crm::Ai::AuditReviews
   end
 
   def filtered(filters)
-    scope = reviews.where(report_date: filters[:since]..filters[:until_date])
+    scope = chosen(filters)
     scope = scope.where(channel: filters[:channel]) if CrmAiAuditReview::CHANNELS.include?(filters[:channel])
     scope = handled(scope, filters[:handled_by], filters[:handler_id])
     SCORES.fetch(filters[:score], ->(all) { all }).call(scope)
+  end
+
+  def chosen(filters)
+    return reviews.where(report_date: filters[:since]..filters[:until_date]) unless filters[:conversation]
+
+    reviews.where(conversation_id: @account.conversations.where(display_id: filters[:conversation]).select(:id))
   end
 
   def handled(scope, type, id)

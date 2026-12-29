@@ -9,6 +9,7 @@ export const DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER = Object.freeze([
   { name: 'crm' },
   { name: 'contact_marks' },
   { name: 'conversation_actions' },
+  { name: 'conversation_ratings' },
   { name: 'contact_notes' },
   { name: 'conversation_reminders' },
   { name: 'contact_attributes' },
