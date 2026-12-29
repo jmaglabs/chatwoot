@@ -3,7 +3,7 @@ en:
     errors:
       not_configured: 'The Google app of this installation is missing. Whoever runs the system fills in the client ID and secret in Super Admin > Google.'
       token_required: 'Connect the Google account first.'
-      profiles_unchecked: 'The profiles still have to be checked with the connected Google account. An administrator does it in Settings > Connections.'
+      profiles_unchecked: 'The profiles still have to be checked with the connected Google account. An administrator does it in Settings > Inboxes.'
       token_refused: 'Google refused the access: it expired or was removed. Connect again.'
       permission_missing: 'The permission to manage the business profiles is missing. Connect again and tick the box of that permission on the Google page.'
       oauth_app_refused: 'Google refused the app of this installation. Check the client ID and secret in Super Admin > Google.'

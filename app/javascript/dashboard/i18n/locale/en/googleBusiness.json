@@ -1,22 +1,37 @@
 {
   "GOOGLE_BUSINESS": {
     "TITLE": "Google Business",
-    "DESCRIPTION": "Connect the Google Business Profile (formerly Google My Business) and choose which profiles this account uses.",
+    "DESCRIPTION": "Sign in with Google and choose the business profiles. Each profile becomes a connection, with its own settings.",
     "BACK": "Back",
     "LOADING": "Loading…",
-    "LOAD_ERROR": "Could not load the Google Business connection.",
+    "LOAD_ERROR": "Could not load the Google Business connections.",
     "RETRY": "Try again",
     "REQUEST_ERROR": "It did not work. Try again.",
+    "GONE": "This profile is no longer connected in this account.",
+    "SEE_CONNECTIONS": "See inboxes",
     "CARD": {
-      "DESCRIPTION": "The profile of your business on Google",
-      "CONNECTED": "Connected, with {count} profile. | Connected, with {count} profiles.",
-      "NO_PROFILES": "Connected. The profiles still have to be chosen.",
-      "CHECK": "Connected. The profiles need a check.",
-      "REFUSED": "Google refused the access. Connect again.",
-      "MANAGE": "Manage"
+      "DESCRIPTION": "The profile of your business on Google"
+    },
+    "ROW": {
+      "REVIEWS": "See reviews",
+      "SETTINGS": "Settings",
+      "NO_PROFILES": "The profiles still have to be chosen."
+    },
+    "PROBLEMS": {
+      "REFUSED": "The Google login stopped working. Connect again.",
+      "TO_CHECK": "Checking that the new login reaches this profile. This solves itself in a few minutes. Until then, nobody replies to reviews.",
+      "LOST": "The Google login no longer sees this profile, and new reviews do not arrive. Ask whoever takes care of it on Google for access. If the access moved to another Google account, sign in with it in New inbox."
+    },
+    "TABS": {
+      "LABEL": "Settings of the profile",
+      "AI": "AI",
+      "OLD_REVIEWS": "Old reviews",
+      "CONNECTION": "Connection"
     },
     "RESULTS": {
-      "connected": "Google connected. Check the profiles of this account below.",
+      "connected": "Google connected. Choose the profiles below.",
+      "reconnected": "Google connected again.",
+      "other_account": "You signed in with another Google account, so nothing changed. Sign in with the same account as before or, to use the other one, go to New inbox.",
       "denied": "The permission was not given on the Google page. Nothing changed.",
       "permission_missing": "The box that allows managing the business profiles was not ticked. Connect again and tick it on the Google page.",
       "incomplete": "Google did not give a lasting access. Connect again.",
@@ -24,36 +39,47 @@
       "not_allowed": "Only an administrator of this account can connect Google Business."
     },
     "LOGIN": {
-      "TITLE": "Connection",
-      "DESCRIPTION": "Sign in with the Google account that owns or manages the business profile.",
-      "NOT_CONFIGURED": "The Google app of this installation is missing. Whoever runs the system fills in the client ID and secret in Super Admin › Google.",
+      "TITLE": "Google account",
+      "DESCRIPTION": "Sign in with the Google account that owns or manages the business profile. There can be more than one.",
       "PERMISSION_NOTE": "Google shows a box to let the system see and manage the business profiles. Keep that box ticked.",
+      "NOT_CONFIGURED": "The Google app of this installation is missing. Whoever runs the system fills in the client ID and secret in Super Admin › Google.",
       "CONNECTED_BY": "Connected by {name} on {date}.",
       "CONNECTED_AT": "Connected on {date}.",
-      "REFUSED": "Google refused the access: it expired or was removed. Connect again.",
       "CONNECT": "Connect with Google",
       "RECONNECT": "Connect again",
-      "DISCONNECT": "Disconnect",
-      "DISCONNECT_TITLE": "Disconnect Google Business?",
-      "DISCONNECT_DESCRIPTION": "This account stops using the chosen profiles, and another account can use them. Nothing changes on Google.",
-      "DISCONNECTED": "Google Business disconnected."
+      "CONNECT_ANOTHER": "Use another Google account",
+      "WORKING": "The login is working.",
+      "SHARED": "This login is also used by: {names}.",
+      "PROFILES": "Connected profiles: {names}."
     },
     "PROFILES": {
-      "TITLE": "Profiles",
-      "DESCRIPTION": "A profile is in a single account of this system.",
-      "EMPTY": "No profile chosen.",
+      "TITLE": "Choose the profiles",
+      "DESCRIPTION": "The profiles that are already connected stay. A profile is in a single account of this system.",
+      "ACCOUNT": "Google account: {name}",
       "SEARCHING": "Looking for the profiles on Google…",
       "CHOOSE": "Choose profiles",
-      "NONE_FOUND": "This Google account has no business profile. Connect again with the account that owns or manages the profile, or ask whoever takes care of it for access.",
+      "NONE_FOUND": "This Google account has no business profile. Sign in with the account that owns or manages the profile, or ask whoever takes care of it for access.",
+      "NONE_FREE": "There is no other profile to connect in this Google account.",
       "SEARCH_AGAIN": "Search again",
       "TAKEN": "Already in use in another account of this system.",
-      "GONE": "The connected Google account no longer sees this profile. It leaves when you save.",
+      "CONNECTED": "Already connected.",
+      "KNOWN": "Already here, but its login stopped. Choose it to use this login. The settings and the reviews stay.",
       "NOT_VERIFIED": "Google has not verified this profile yet.",
-      "SAVE": "Save profiles",
-      "SAVED": "Profiles saved.",
-      "CANCEL": "Cancel",
-      "TO_CHECK": "The Google account was connected again. Check that these profiles are still right and save. Until then, nobody replies to reviews.",
-      "LOST": "The connected Google account no longer sees this profile, and its reviews are no longer shown. Choose the profiles again."
+      "SAVE": "Connect",
+      "ADDED": "Profile connected. | {count} profiles connected.",
+      "CANCEL": "Cancel"
+    },
+    "REMOVE": {
+      "ACTION": "Remove",
+      "SECTION": "Remove this profile",
+      "TITLE": "Remove {name}?",
+      "DESCRIPTION": "Only this profile leaves, with its settings, the saved reviews and the AI answers waiting for approval. Nothing changes on Google.",
+      "LOGIN_STAYS": "The Google login stays, because other profiles use the same one.",
+      "LAST_PROFILE": "This is the last profile of this Google login, so the login will be erased too.",
+      "DONE": "Profile removed.",
+      "LOGIN_TITLE": "Remove this Google login?",
+      "LOGIN_DESCRIPTION": "No profile uses this login. Nothing changes on Google.",
+      "LOGIN_DONE": "Google login removed."
     },
     "REVIEWS": {
       "TITLE": "Google reviews",
@@ -174,7 +200,7 @@
         "TITLE": "Prepare answers to the old reviews",
         "DESCRIPTION": "The AI writes and each answer waits for approval. Nothing is published alone.",
         "COUNTING": "Counting the reviews…",
-        "PROFILE": "Only of {name}, as in the filter.",
+        "PROFILE": "Only of {name}.",
         "COUNT": "{count} old review without an answer | {count} old reviews without an answer",
         "NONE": "No old review without an answer.",
         "COST": "Estimated cost: {cost}. It stops if it reaches {cap}.",
@@ -185,7 +211,8 @@
         "DONE": "No answer prepared, of {total} reviews. | {count} answer prepared, of {total}. It waits for approval. | {count} answers prepared, of {total}. They wait for approval.",
         "SPENT": "Cost: {cost}",
         "STOP": "Stop",
-        "DISMISS": "Close the result"
+        "DISMISS": "Close the result",
+        "TAB_DESCRIPTION": "The AI writes an answer for each old review of this profile without a reply, and each one waits for approval. Before that, you see how many there are and the cost."
       }
     },
     "AI": {
