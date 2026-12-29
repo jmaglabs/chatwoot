@@ -250,7 +250,7 @@ describe('daily report', () => {
       '7.4'
     );
     expect(wrapper.get('[data-testid="audit-stat-calls"]').text()).toContain(
-      '2 by the transcript, 1 without a transcript'
+      '2 rated, 1 with no transcript or recording'
     );
     expect(has(wrapper, 'audit-stat-errors')).toBe(false);
     expect(has(wrapper, 'audit-stat-no-customer')).toBe(false);
@@ -261,8 +261,8 @@ describe('daily report', () => {
     const low = all(wrapper, 'audit-low');
     expect(low).toHaveLength(2);
     expect(low[1].text()).toContain('AI');
-    expect(low[1].text()).toContain('Call (no conversation to open)');
-    expect(all(wrapper, 'audit-low-link')).toHaveLength(1);
+    // A call has its own rating to open, with or without a conversation.
+    expect(all(wrapper, 'audit-low-link')).toHaveLength(2);
   });
 
   it('counts the ones without a score apart from the failures', async () => {

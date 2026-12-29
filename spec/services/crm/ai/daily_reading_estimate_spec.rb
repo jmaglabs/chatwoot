@@ -49,6 +49,18 @@ RSpec.describe Crm::Ai::DailyReadingEstimate do
     expect(described_class.new(account, setting).payload).to include(average_per_day: 2, conversations_per_day: 1, daily_cents: 0.5)
   end
 
+  it 'adds the calls the audit rates, in what the limit has left' do
+    reply(create(:conversation, account: account), at: 1.hour.ago)
+    allow(Crm::Ai::CallsEstimate).to receive(:new).and_return(instance_double(Crm::Ai::CallsEstimate, per_day: 4, audio_daily_cents: 0.25))
+    expect(described_class.new(account, setting).payload).to include(calls_per_day: 0, daily_cents: 0.5)
+
+    CrmAiAuditSetting.for!(account).update!(enabled: true)
+    expect(described_class.new(account, setting).payload).to include(conversations_per_day: 1, calls_per_day: 4, daily_cents: 2.75)
+
+    setting.update!(self_learning_daily_limit: 3)
+    expect(described_class.new(account, setting).payload).to include(conversations_per_day: 1, calls_per_day: 2, daily_cents: 1.75)
+  end
+
   describe 'the last daily round' do
     let(:round) { described_class.new(account, setting).payload[:last_round] }
 

@@ -1,0 +1,55 @@
+# The audits of an account, with the filters of the screens that list them.
+#   types:             types of the record, or Other for the ones without a filter of their own
+#   query:             text in the author, in the type, in the action or in what changed (3 letters or more)
+#   since, until_time: unix times, both or none
+class AuditLogs::Search
+  SUPPORTED_TYPES = %w[User AccountUser Team TeamMember InboxMember Account Inbox Webhook AutomationRule Macro Conversation Message Contact
+                       AgentBot CrmAiAgentInbox CrmAiRouterInbox CrmAiSetting CrmAiProviderKey CrmAiMcpAccess CrmGoal
+                       CrmChatbot CrmChatbotInbox CrmAiTool CustomRole].freeze
+  # Entradas antigas do super admin ficaram com o nome da classe STI: contam como Entrar/sair.
+  TYPE_ALIASES = { 'User' => %w[User SuperAdmin] }.freeze
+  OTHER_TYPE = 'Other'.freeze
+  MIN_QUERY = 3
+
+  def initialize(account, query: nil, types: nil, since: nil, until_time: nil)
+    @account = account
+    @query = query.to_s.strip
+    @types = Array(types).map(&:to_s) & [*SUPPORTED_TYPES, OTHER_TYPE]
+    @since = since.to_i
+    @until_time = until_time.to_i
+  end
+
+  def audits
+    by_text(by_period(by_type(Audited::Audit.where(associated_type: 'Account', associated_id: @account.id))))
+  end
+
+  private
+
+  def by_type(audits)
+    return audits if @types.empty?
+
+    scope = audits.where(auditable_type: stored_types(@types - [OTHER_TYPE]))
+    return scope unless @types.include?(OTHER_TYPE)
+
+    scope.or(audits.where.not(auditable_type: stored_types(SUPPORTED_TYPES)))
+  end
+
+  def stored_types(types)
+    types.flat_map { |type| TYPE_ALIASES.fetch(type, [type]) }
+  end
+
+  def by_period(audits)
+    return audits unless @since.positive? && @until_time.positive?
+
+    audits.where(created_at: Time.zone.at(@since)..Time.zone.at(@until_time))
+  end
+
+  def by_text(audits)
+    return audits if @query.length < MIN_QUERY
+
+    like = "%#{ActiveRecord::Base.sanitize_sql_like(@query)}%"
+    audits.joins("LEFT JOIN users ON users.id = audits.user_id AND audits.user_type = 'User'")
+          .where('users.name ILIKE :like OR users.email ILIKE :like OR audits.auditable_type ILIKE :like ' \
+                 'OR audits.action ILIKE :like OR audits.audited_changes::text ILIKE :like', like: like)
+  end
+end

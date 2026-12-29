@@ -71,7 +71,7 @@
       },
       "AUDITOR": {
         "NAME": "Auditor",
-        "DESCRIPTION": "Avalia o atendimento uma vez por dia com os critérios que um administrador escrever e mostra as notas em Uso e auditoria da IA."
+        "DESCRIPTION": "Avalia o atendimento uma vez por dia com os critérios que um administrador escrever e mostra as notas em Análise › Registro de atividades."
       },
       "ASSISTANT": {
         "NAME": "Assistente da conversa ({'@'}IA)"
@@ -171,7 +171,7 @@
       "HIDES_DATA": "Mostra frases de clientes só de perguntas repetidas em várias conversas, com números e e-mails escondidos.",
       "AUDITOR_LEARNS": "Um erro de um agente de IA vira sugestão: a IA só aprende o que um administrador aprovar.",
       "CURATOR_READS": "Lê só as conversas que mudaram, uma vez por dia ou quando você pede. As importadas, só quando você pede. O limite de conversas vale para tudo, e acima do valor definido ele pede confirmação.",
-      "CURATOR_AUDITS": "Lê cada conversa uma vez: com Avaliar ligado, a mesma leitura também dá as notas, que aparecem em Uso e auditoria da IA.",
+      "CURATOR_AUDITS": "Lê cada conversa uma vez: com Avaliar ligado, a mesma leitura também dá as notas, que aparecem em Análise › Registro de atividades.",
       "CURATOR_TRAINS": "Com Aprender ligado, lista as perguntas que os clientes mais repetem e que ainda não têm resposta rápida nem artigo, sem gastar IA.",
       "ALONE_PROSPECTOR": "Em Só sugere, propõe a lista e uma pessoa cria os leads. Em Age com limite ou Automático, cria os leads sozinho até os limites do dia e do mês.",
       "ALONE_QUALIFIER": "Dá nota e temperatura aos leads. Em Só sugere, uma pessoa aprova antes de salvar; em Age com limite ou Automático, salva sozinho até os limites do dia e do mês.",
@@ -346,6 +346,7 @@
       },
       "DAILY_COST": "Custo estimado: cerca de {amount} por dia ({month} por mês)",
       "DAILY_COST_BASIS": "Considera 0 conversas por dia (média dos últimos 30 dias, até o limite escolhido), cerca de {per} cada. Cada conversa é lida uma vez por dia, mesmo com Aprender e Avaliar ligados. | Considera 1 conversa por dia (média dos últimos 30 dias, até o limite escolhido), cerca de {per} cada. Cada conversa é lida uma vez por dia, mesmo com Aprender e Avaliar ligados. | Considera {count} conversas por dia (média dos últimos 30 dias, até o limite escolhido), cerca de {per} cada. Cada conversa é lida uma vez por dia, mesmo com Aprender e Avaliar ligados.",
+      "DAILY_COST_CALLS": "Sem ligações para avaliar. | Mais 1 ligação por dia para avaliar, já incluída no custo. | Mais {count} ligações por dia para avaliar, já incluídas no custo.",
       "LAST_ROUND": "Última rodada diária: {amount}, 0 conversas lidas ({date}) | Última rodada diária: {amount}, 1 conversa lida ({date}) | Última rodada diária: {amount}, {count} conversas lidas ({date})",
       "NO_ROUND": "Ainda não houve rodada diária.",
       "SUMMARY_DAILY": "Todo dia, até {count} conversas por leitura | Todo dia, até 1 conversa por leitura | Todo dia, até {count} conversas por leitura",
@@ -356,14 +357,14 @@
       "LEARN_SWITCH": "Ligar ou desligar Aprender (sugestões de conhecimento)",
       "EVALUATE_SWITCH": "Ligar ou desligar Avaliar (notas do atendimento)",
       "LEARN_HELP": "Sugere artigos, respostas rápidas e fatos da empresa. Nada passa a valer sem a aprovação de um administrador.",
-      "EVALUATE_HELP": "Dá notas ao atendimento na mesma leitura, com os critérios desta aba. As notas aparecem em Uso e auditoria da IA.",
+      "EVALUATE_HELP": "Dá notas ao atendimento na mesma leitura, com os critérios desta aba. Entram as conversas e as ligações com transcrição ou gravação. As notas aparecem em Análise › Registro de atividades.",
       "LEARN_INSTRUCTIONS": "Instruções para aprender",
       "EVALUATE_INSTRUCTIONS": "Instruções para avaliar",
       "EVALUATE_OFF": "Avaliar está desligado: a leitura não dá notas. Ligue na aba Geral (precisa de pelo menos um critério ativo).",
       "DAILY_SHARED": "Vale para tudo: a leitura de todo dia e a análise de um período. Se houver mais conversas que o limite na análise, ficam as mais recentes.",
       "LEARN_OFF": "Aprender está desligado: a leitura não sugere nada. Ligue na aba Geral.",
       "LEARN_SHORT": "Sugere artigos, respostas rápidas e fatos da empresa para um administrador aprovar.",
-      "EVALUATE_SHORT": "Dá notas ao atendimento com os seus critérios.",
+      "EVALUATE_SHORT": "Dá notas às conversas e às ligações com os seus critérios.",
       "NEEDS_CRITERIA": "Avaliar precisa de pelo menos um critério ativo. Crie ou ative um na aba Avaliar.",
       "TABS": {
         "LABEL": "Partes da configuração",

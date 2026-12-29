@@ -78,6 +78,7 @@ const audited = (attributes = {}) =>
     display_id: 102,
     state: 'audited',
     audit: {
+      id: 55,
       status: 'rated',
       score: 8.5,
       date: '2026-12-19',
@@ -225,32 +226,31 @@ describe('Uso e auditoria da IA > Conversas', () => {
     );
   });
 
-  it('shows the result of an audited one and links its day', async () => {
+  it('opens the page of the rating', async () => {
     const wrapper = await mountIt();
-    expect(has(wrapper, 'audit-conversation-result')).toBe(false);
-
-    await get(wrapper, 'audit-conversation-toggle').trigger('click');
-    const result = get(wrapper, 'audit-conversation-result');
-    expect(result.text()).toContain('Atendimento cordial.');
-    expect(result.text()).toContain('To improve: Confirmar o pedido.');
-    expect(result.findComponent(RouterLinkStub).props('to').query).toEqual({
-      aba: 'resumo',
-      dia: '2026-12-19',
+    const links = wrapper
+      .findAllComponents(RouterLinkStub)
+      .filter(
+        link => link.attributes('data-testid') === 'audit-conversation-rating'
+      );
+    // The one still waiting for its first rating has no page to open.
+    expect(links).toHaveLength(1);
+    expect(links[0].text()).toBe('See the rating');
+    expect(links[0].props('to')).toMatchObject({
+      name: 'activity_log_rating',
+      params: { reviewId: 55 },
     });
   });
 
   it.each([
-    ['no_customer', 'No customer message', 'The customer never wrote'],
-    ['not_applicable', 'Criteria do not apply', 'no criterion fits it'],
-    ['error', 'The rating failed', 'The rating brought no summary.'],
-  ])('says why there is no score: %s', async (status, label, reason) => {
-    const audit = { status, score: null, date: '2026-12-19' };
+    ['no_customer', 'No customer message'],
+    ['not_applicable', 'Criteria do not apply'],
+    ['error', 'The rating failed'],
+  ])('says there is no score: %s', async (status, label) => {
+    const audit = { id: 56, status, score: null, date: '2026-12-19' };
     CrmAiAuditAPI.conversations.mockResolvedValue(page([audited({ audit })]));
     const wrapper = await mountIt();
     expect(wrapper.text()).toContain(label);
-
-    await get(wrapper, 'audit-conversation-toggle').trigger('click');
-    expect(get(wrapper, 'audit-conversation-result').text()).toContain(reason);
   });
 
   it('says in the confirmation how many get no score, at no cost', async () => {

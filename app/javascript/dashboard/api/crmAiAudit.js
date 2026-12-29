@@ -53,6 +53,21 @@ class CrmAiAuditAPI extends ApiClient {
     return axios.delete(`${this.criteriaUrl}/${id}`);
   }
 
+  // The ratings, for Análise > Registro de atividades. { since, until, channel,
+  // handled_by, handler_id, score, page }
+  reviews(params) {
+    return axios.get(this.reviewsUrl, { params });
+  }
+
+  // One rating with its criteria. An attendant gets only their own, when shared.
+  review(id) {
+    return axios.get(`${this.reviewsUrl}/${id}`);
+  }
+
+  get reviewsUrl() {
+    return `${this.baseUrl()}/crm/ai_audit_reviews`;
+  }
+
   get conversationsUrl() {
     return `${this.baseUrl()}/crm/ai_audit_conversations`;
   }

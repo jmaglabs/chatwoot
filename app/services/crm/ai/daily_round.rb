@@ -83,9 +83,14 @@ class Crm::Ai::DailyRound
   # the AI did not answer is left for the next round.
   def next_day
     done = @run.details[DAYS].shift
-    @run.details[LEFT] = [*@run.details[LEFT], done] if Crm::Ai::FailureStreak.new(@run).any?
+    @run.details[LEFT] = [*@run.details[LEFT], done] if Crm::Ai::FailureStreak.new(@run).any? || calls_unheard?(done)
     @run.details.reject! { |key, _id| key.start_with?('after_') }
     @run.details[DAYS].any?
+  end
+
+  # The key refused the recordings of the calls of this day.
+  def calls_unheard?(day)
+    @run.details[Crm::Ai::DailyAuditCalls::AUDIO_REFUSED] == day
   end
 
   # Nothing else to rate in this round.

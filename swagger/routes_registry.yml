@@ -179,6 +179,9 @@ internal:
   - reason: 'Execuções da IA em segundo plano: usadas só pela tela Agente de IA > Custos e execuções, só por administradores; só contagens e códigos.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/ai_background_runs
+  - reason: 'Registro de atividades: usado só pela tela Análise > Registro de atividades, só por administradores; lista única do que pessoas e IA fizeram na conta.'
+    routes:
+      - GET /api/v1/accounts/:account_id/activity_log
   - reason: 'Auditoria da IA: usada só pela tela Agente de IA > Auditoria da IA; só administradores, menos o resumo do próprio atendente.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/ai_audit
@@ -186,6 +189,8 @@ internal:
       - GET /api/v1/accounts/:account_id/crm/ai_audit/report
       - GET /api/v1/accounts/:account_id/crm/ai_audit/evolution
       - GET /api/v1/accounts/:account_id/crm/ai_audit/my_summary
+      - GET /api/v1/accounts/:account_id/crm/ai_audit_reviews
+      - GET /api/v1/accounts/:account_id/crm/ai_audit_reviews/:id
       - POST /api/v1/accounts/:account_id/crm/ai_audit_criteria
       - PATCH /api/v1/accounts/:account_id/crm/ai_audit_criteria/:id
       - DELETE /api/v1/accounts/:account_id/crm/ai_audit_criteria/:id

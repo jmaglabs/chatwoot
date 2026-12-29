@@ -1,18 +1,7 @@
 {
   "AUDIT_LOGS": {
-    "HEADER": "Auditoria",
-    "HEADER_BTN_TXT": "Adicionar Logs de Auditoria",
-    "LOADING": "Buscando Logs de Auditoria",
-    "DESCRIPTION": "Logs de Auditoria mantêm um registro de atividades em sua conta, permitindo que você acompanhe e auditore sua conta, time ou serviços.",
-    "LEARN_MORE": "Saiba mais sobre os logs de auditoria",
-    "SEARCH_404": "Não existem itens correspondentes a esta consulta",
-    "SIDEBAR_TXT": "<p><b>Logs de Auditoria</b> </p><p> Os Logs de Auditoria são rastros para eventos e ações em um Sistema Chatwoot. </p>",
-    "COUNT": "{n} evento | {n} eventos",
     "FILTERS": {
-      "SEARCH_PLACEHOLDER": "Pesquisar por nome ou e-mail",
       "ALL_EVENTS": "Todos os eventos",
-      "DATE_RANGE": "Intervalo de datas",
-      "CLEAR_ALL": "Limpar filtros",
       "EVENT_TYPE_GROUPS": {
         "ACCESS": "Acesso",
         "AGENTS_TEAMS": "Agentes e times",
@@ -46,26 +35,7 @@
         "CHATBOT_INBOXES": "Chatbots das caixas",
         "AI_TOOLS": "Ferramentas de IA",
         "OTHER": "Outros eventos"
-      },
-      "SORT": {
-        "NEWEST": "Mais recentes primeiro",
-        "OLDEST": "Mais antigos primeiro"
       }
-    },
-    "LIST": {
-      "404": "Não há Logs de Auditoria disponíveis nesta conta.",
-      "TITLE": "Gerenciar Logs de Auditoria",
-      "DESC": "Logs de auditoria são rastros para eventos e ações em um Sistema de Chatwoot.",
-      "TABLE_HEADER": {
-        "ACTIVITY": "Atividade",
-        "TIME": "Quando (Brasília)",
-        "IP_ADDRESS": "Endereço IP",
-        "LOCATION": "Localização"
-      }
-    },
-    "API": {
-      "SUCCESS_MESSAGE": "Logs de auditoria recuperados com sucesso",
-      "ERROR_MESSAGE": "Não foi possível conectar ao servidor Woot, por favor tente novamente mais tarde"
     },
     "DEFAULT_USER": "Sistema",
     "AUTOMATION_RULE": {

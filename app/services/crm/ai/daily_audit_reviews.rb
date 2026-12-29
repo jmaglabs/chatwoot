@@ -21,7 +21,7 @@ module Crm::Ai::DailyAuditReviews
   end
 
   # Without a score: no criterion applies, or an error with its technical reason
-  # (only a count in the run, never the text). One the AI did not answer does not count as read.
+  # (only a count in the run, never the text). One the AI did not answer or hear does not count as read.
   def save_unrated(subject, reason)
     if reason == Crm::Ai::AuditPrompt::NOT_APPLICABLE
       save(subject, status: 'not_applicable')
@@ -30,7 +30,7 @@ module Crm::Ai::DailyAuditReviews
 
     saved = @saved
     save(subject, status: 'error')
-    @saved = saved if reason == NO_ANSWER
+    @saved = saved if [NO_ANSWER, Crm::Ai::DailyAuditCalls::AUDIO_REFUSED].include?(reason)
     @run&.add_detail(:errors)
     @run&.add_error_reason(reason)
   end
@@ -51,11 +51,12 @@ module Crm::Ai::DailyAuditReviews
     @run&.add_detail(:instruction)
   end
 
-  # A call without a transcript: only its data, no AI call and no score.
-  def save_call_data(subject)
+  # A call without a text to rate: only its data, no score. reason: why its recording gave no text.
+  def save_call_data(subject, reason = nil)
     return true if subject.call_data.nil?
 
-    save(subject, status: 'no_transcript')
+    subject.call_data = subject.call_data.merge('reason' => reason) if reason
+    save(subject, status: CrmAiAuditReview::NO_TRANSCRIPT)
     @run&.add_detail(:no_transcript)
     true
   end
@@ -69,12 +70,12 @@ module Crm::Ai::DailyAuditReviews
     true
   end
 
-  # A new review, or a new rating of a review that failed or is marked to be rated again. A
+  # A new review, or a new rating of a review that failed, had no text or is marked to be rated again. A
   # failed new rating keeps the old one (and its mark). false: the review is not
   # valid, an error of this conversation only (the reading goes on with the next one).
   def save(subject, status:, **attributes)
     review = CrmAiAuditReview.find_or_initialize_by(account_id: @account.id, report_date: @date, subject: subject.record)
-    return if review.persisted? && (review.settled? || status == 'error')
+    return if review.persisted? && (status == 'error' || (review.settled? && review.status != CrmAiAuditReview::NO_TRANSCRIPT))
 
     review.update!(conversation: subject.conversation, agent_id: subject.agent_id, crm_ai_agent: subject.crm_ai_agent,
                    handled_by: subject.handled_by, channel: subject.channel, call_data: subject.call_data || {}, status: status,

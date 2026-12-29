@@ -233,14 +233,6 @@ export const NAV_HUB_ITEMS = [
     route: 'crm_goals',
   },
   {
-    // Administrators only (the route says so): who did what in the CRM.
-    hub: 'crm',
-    section: 'SALES_DAY',
-    key: 'ACTIVITY',
-    icon: 'i-lucide-activity',
-    route: 'crm_activity',
-  },
-  {
     hub: 'crm',
     section: 'SALES_DAY',
     key: 'LEADS',
@@ -628,9 +620,10 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'analysis',
     section: 'HISTORY',
-    key: 'AUDIT_LOGS',
+    key: 'ACTIVITY_LOG',
     icon: 'i-lucide-scroll-text',
-    route: 'auditlogs_list',
+    route: 'activity_log',
+    activeOn: ['activity_log_rating'],
   },
 
   // Settings (footer of the sidebar): only what has no other menu. A screen

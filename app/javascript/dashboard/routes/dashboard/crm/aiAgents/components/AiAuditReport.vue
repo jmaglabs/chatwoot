@@ -10,11 +10,12 @@ import CrmEmptyState from '../../components/CrmEmptyState.vue';
 import AiAuditAgentCard from './AiAuditAgentCard.vue';
 import AiAuditDayPicker from './AiAuditDayPicker.vue';
 import AiAuditScore from './AiAuditScore.vue';
+import { ACTIVITY_LOG_ROUTES } from '../../../activityLog/activityLog.routes';
 import { auditorSetupRoute } from '../../aiTeam/helpers';
 
 // Auditoria da IA > Relatório do dia: the overall score, each criterion, each
-// attendant (weakest first) with tips to improve, the conversations with a
-// low score and the call numbers. The day is in the address (?dia=).
+// attendant (weakest first) with tips to improve, the conversations
+// and calls with a low score and the call numbers. The day is in the address (?dia=).
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -119,12 +120,8 @@ const stats = computed(() => {
   return list;
 });
 
-const lowLink = row =>
-  row.conversation_id
-    ? accountScopedRoute('inbox_conversation', {
-        conversation_id: row.conversation_id,
-      })
-    : null;
+const ratingLink = row =>
+  accountScopedRoute(ACTIVITY_LOG_ROUTES.RATING, { reviewId: row.review_id });
 const lowWho = row =>
   row.agent_name ||
   (row.handled_by === 'ai'
@@ -304,18 +301,12 @@ const criteriaLink = auditorSetupRoute();
               {{ row.summary }}
             </p>
             <RouterLink
-              v-if="lowLink(row)"
               data-testid="audit-low-link"
-              :to="lowLink(row)"
+              :to="ratingLink(row)"
               class="self-start text-xs font-medium break-words text-n-blue-11 hover:underline"
             >
-              {{
-                t('CRM_AI_AUDIT.OPEN_CONVERSATION', { id: row.conversation_id })
-              }}
+              {{ t('CRM_AI_AUDIT.OPEN_RATING') }}
             </RouterLink>
-            <span v-else class="text-xs text-n-slate-11">
-              {{ t('CRM_AI_AUDIT.AGENT.CALL_TIP') }}
-            </span>
           </li>
         </ul>
       </section>

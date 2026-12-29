@@ -2,7 +2,8 @@
 # dollar cents: how many conversations a day it reads (the average of the last
 # 30 days, in the account's time zone: conversations with a reply of a person,
 # once a day each; up to the daily limit, when there is one) times the cost of
-# reading one (Crm::Ai::SelfLearningEstimate, from the text of those conversations). An estimate only.
+# reading one (Crm::Ai::SelfLearningEstimate, from the text of those conversations). With the audit on, the
+# calls it rates too, in what the limit has left (Crm::Ai::CallsEstimate). An estimate only.
 # last_round is what the last daily round really cost: the last daily run of the
 # Curador and of the audit, within a day of each other (also listed in Uso da
 # IA), how many conversations they read, how many were rated and why they
@@ -20,8 +21,10 @@ class Crm::Ai::DailyReadingEstimate
     average = average_per_day
     count = [average, @settings.learning_daily_limit].compact.min
     per_conversation = Crm::Ai::SelfLearningEstimate.new(@account, sample: sample).per_conversation_cents(count)
-    { average_per_day: average, conversations_per_day: count, per_conversation_cents: per_conversation.round(4),
-      daily_cents: (per_conversation * count).round(4), monthly_cents: (per_conversation * count * MONTH_DAYS).round(2),
+    calls = calls_per_day(count)
+    daily = (per_conversation * (count + calls)) + (calls.positive? ? calls_estimate.audio_daily_cents : 0)
+    { average_per_day: average, conversations_per_day: count, calls_per_day: calls, per_conversation_cents: per_conversation.round(4),
+      daily_cents: daily.round(4), monthly_cents: (daily * MONTH_DAYS).round(2),
       last_round: last_round }
   end
 
@@ -33,6 +36,18 @@ class Crm::Ai::DailyReadingEstimate
   end
 
   private
+
+  # The conversations of the day come first.
+  def calls_per_day(conversations)
+    return 0 unless Crm::Ai::DailyRound.reads?(@account)
+
+    limit = @settings.learning_daily_limit
+    [calls_estimate.per_day, limit && (limit - conversations)].compact.min
+  end
+
+  def calls_estimate
+    @calls_estimate ||= Crm::Ai::CallsEstimate.new(@account)
+  end
 
   def replies
     Crm::Ai::SelfLearning.human_replies(@account, imported: false).where(created_at: DAYS.days.ago..).unscope(:order)

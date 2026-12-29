@@ -313,11 +313,11 @@ const GO_TO_COMMANDS = [
     routeName: 'settings_data_imports',
   },
   {
-    id: 'open_audit_logs_settings',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_AUDIT_LOGS',
+    id: 'open_activity_log',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_ACTIVITY_LOG',
     section: SECTION_ANALYSIS,
-    icon: 'i-lucide-briefcase',
-    routeName: 'auditlogs_list',
+    icon: 'i-lucide-scroll-text',
+    routeName: 'activity_log',
   },
   {
     id: 'open_account_settings',

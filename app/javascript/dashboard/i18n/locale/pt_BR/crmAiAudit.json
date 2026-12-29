@@ -12,6 +12,7 @@
     "REFRESH": "Atualizar",
     "CANCEL": "Cancelar",
     "OPEN_CONVERSATION": "Abrir conversa #{id}",
+    "OPEN_RATING": "Ver avaliação",
     "SCORE": {
       "NONE": "Sem nota",
       "LABEL": "Nota {score}"
@@ -25,8 +26,7 @@
       "WEAKEST": "Ponto mais fraco: {name} (nota {score})",
       "MISSED": "Nenhuma ligação perdida sem retorno | 1 ligação perdida sem retorno | {n} ligações perdidas sem retorno",
       "TIPS": "Pontos de melhoria",
-      "EXCERPT": "Trecho: “{text}”",
-      "CALL_TIP": "Ligação (sem conversa para abrir)"
+      "EXCERPT": "Trecho: “{text}”"
     },
     "REPORT": {
       "DAY": "Dia",
@@ -37,7 +37,7 @@
       "OVERALL_HINT": "Média das notas de todos os atendimentos avaliados, de 0 a 10, com o peso de cada critério.",
       "CONVERSATIONS": "Conversas avaliadas",
       "CALLS": "Ligações",
-      "CALLS_HINT": "{rated} pela transcrição, {none} sem transcrição (só os dados da ligação)",
+      "CALLS_HINT": "{rated} com nota, {none} sem transcrição nem gravação (só os dados da ligação)",
       "MISSED": "Ligações perdidas",
       "MISSED_HINT": "{n} com retorno",
       "ERRORS": "Não avaliados",
@@ -49,7 +49,7 @@
       "BY_CRITERION": "Nota por critério",
       "BY_AGENT": "Por atendente",
       "BY_AGENT_HINT": "Do mais fraco para o mais forte. Os erros da IA viram sugestões de aprendizado que esperam sua aprovação em Conhecimento da IA.",
-      "LOW": "Conversas com nota baixa"
+      "LOW": "Atendimentos com nota baixa"
     },
     "EVOLUTION": {
       "PERIOD": "{n} dias",
@@ -125,7 +125,7 @@
       "INBOXES": "Caixas",
       "INBOXES_HELP": "Nenhuma marcada = todas as caixas.",
       "CALLS": "Avaliar ligações",
-      "CALLS_HELP": "Com transcrição, a IA avalia a conversa da ligação. Sem transcrição, só os dados (atendida, duração, retorno) e aparece “sem transcrição”.",
+      "CALLS_HELP": "A IA avalia as ligações que têm transcrição ou gravação. Quando só há gravação, ela é transcrita antes, com um custo a mais de IA. Sem as duas, ficam só os dados da ligação (atendida, duração, retorno), sem nota.",
       "SHARE": "Cada atendente vê o próprio resumo",
       "SHARE_HELP": "Desligado, só administradores veem a auditoria. Ligado, cada atendente vê só a própria nota e as próprias dicas.",
       "ESTIMATE": "Estimativa: cerca de {n} atendimento por dia, {daily} por dia, {monthly} por mês. | Estimativa: cerca de {n} atendimentos por dia, {daily} por dia, {monthly} por mês.",
@@ -179,17 +179,10 @@
       "NO_ASSIGNEE": "Sem atendente",
       "LAST_REPLY": "Última resposta: {when}",
       "RESULT": {
-        "SHOW": "Ver resultado",
-        "HIDE": "Esconder resultado",
-        "IMPROVE": "Para melhorar: {text}",
-        "EMPTY": "A avaliação não trouxe resumo.",
-        "DAY": "Ver no resumo do dia {day}",
         "NO_TRANSCRIPT": "Ligação sem transcrição",
         "ERROR": "A avaliação falhou",
         "NO_CUSTOMER": "Sem fala do cliente",
-        "NO_CUSTOMER_HINT": "O cliente não escreveu nesta conversa, então ela não recebe nota.",
-        "NOT_APPLICABLE": "Critérios não se aplicam",
-        "NOT_APPLICABLE_HINT": "A IA leu a conversa, mas nenhum critério serve para ela."
+        "NOT_APPLICABLE": "Critérios não se aplicam"
       },
       "MARK": "Marcar para auditar de novo",
       "UNMARK": "Tirar marcação",
