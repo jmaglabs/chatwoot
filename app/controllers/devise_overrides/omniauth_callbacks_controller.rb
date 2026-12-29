@@ -4,13 +4,17 @@ class DeviseOverrides::OmniauthCallbacksController < DeviseTokenAuth::OmniauthCa
   SHOPIFY_INSTALL_REDIRECT_PATTERN = %r{\Asettings/integrations/shopify\?shopify_pending_install=([0-9a-f]{32})\z}
 
   def redirect_callbacks
+    # The address answers even with the button hidden. Nothing of the sign-in may stay in the session.
+    return refuse_google_sign_in unless Google::SignIn.enabled?
+
     super
     keep_only_sign_in_fields_in_session if params[:provider] == 'google_oauth2'
   end
 
   def omniauth_success
-    # The address answers even with the button hidden, so the switch is checked here too.
-    return redirect_to login_page_url(error: 'access-denied') if google_sign_in_off?
+    # For a sign-in started while it was still on. Google is the only one there is
+    # (config/initializers/omniauth.rb), and the provider in this address can be any word.
+    return refuse_google_sign_in unless Google::SignIn.enabled?
 
     get_resource_from_auth_hash
 
@@ -19,8 +23,10 @@ class DeviseOverrides::OmniauthCallbacksController < DeviseTokenAuth::OmniauthCa
 
   private
 
-  def google_sign_in_off?
-    params[:provider] == 'google_oauth2' && !Google::SignIn.enabled?
+  def refuse_google_sign_in
+    session.delete('dta.omniauth.auth')
+    session.delete('dta.omniauth.params')
+    redirect_to login_page_url(error: 'access-denied')
   end
 
   # devise_token_auth carries Google's auth hash to omniauth_success in the cookie session.

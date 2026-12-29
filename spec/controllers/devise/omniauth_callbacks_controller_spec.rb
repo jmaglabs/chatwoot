@@ -215,11 +215,28 @@ RSpec.describe 'DeviseOverrides::OmniauthCallbacksController', type: :request do
         ['test@example.com', 'someone-new@example.com'].each do |email|
           set_omniauth_config(email)
           get '/omniauth/google_oauth2/callback'
-          follow_redirect!
-
           expect(response).to redirect_to('http://www.example.com/app/login?error=access-denied')
+          expect(session['dta.omniauth.auth']).to be_nil
         end
         expect(User.from_email('someone-new@example.com')).to be_nil
+      end
+    end
+
+    it 'signs nobody in through another address once the Google login is turned off' do
+      with_modified_env FRONTEND_URL: 'http://www.example.com' do
+        create(:user, email: 'test@example.com')
+
+        %w[google_oauth2 other saml GOOGLE_OAUTH2].each do |provider|
+          InstallationConfig.where(name: 'ENABLE_GOOGLE_OAUTH_LOGIN').first_or_initialize.update!(value: true)
+          set_omniauth_config('test@example.com')
+          get '/omniauth/google_oauth2/callback'
+          expect(session['dta.omniauth.auth']).to be_present
+
+          InstallationConfig.find_by(name: 'ENABLE_GOOGLE_OAUTH_LOGIN').update!(value: false)
+          get "/auth/#{provider}/callback"
+          expect(response).to redirect_to('http://www.example.com/app/login?error=access-denied'), provider
+          expect(session['dta.omniauth.auth']).to be_nil
+        end
       end
     end
 
