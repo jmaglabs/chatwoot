@@ -33,13 +33,14 @@ module Crm::AttendanceWaiting
   def automatic(unassigned)
     return automatic_by_pending_rule(unassigned) if pending_rule?
 
-    running = unassigned.where.not(id: paused_ids)
+    running = unassigned.where.not(id: paused_ids).where.not(id: missed_by_ai_ids)
     running.where(inbox_id: ai_inbox_ids).where.not(contact_id: ai_blocked_contact_ids)
            .or(running.where(status: :pending).where.not(inbox_id: blocked_ai_inbox_ids))
   end
 
   def automatic_by_pending_rule(unassigned)
-    running = unassigned.where(assignee_id: nil).where.not(id: paused_ids).where.not(contact_id: blacklisted_contact_ids)
+    running = unassigned.where(assignee_id: nil).where.not(id: paused_ids).where.not(id: missed_by_ai_ids)
+                        .where.not(contact_id: blacklisted_contact_ids)
     running.where(inbox_id: ai_inbox_ids).where.not(contact_id: ai_blocked_contact_ids)
            .or(running.where(status: :pending, inbox_id: bot_inbox_ids - blocked_ai_inbox_ids))
   end
@@ -49,11 +50,16 @@ module Crm::AttendanceWaiting
 
     waiting = unassigned.where(status: :open).where.not(inbox_id: ai_inbox_ids)
     waiting = waiting.or(unassigned.where(status: :open, contact_id: ai_blocked_contact_ids))
-    unassigned.where(id: paused_ids).or(waiting).or(unassigned.where(inbox_id: blocked_ai_inbox_ids))
+    unassigned.where(id: paused_ids).or(unassigned.where(id: missed_by_ai_ids)).or(waiting).or(unassigned.where(inbox_id: blocked_ai_inbox_ids))
   end
 
   def queue_by_pending_rule(waiting)
     waiting.where.not(id: automatic_by_pending_rule(waiting).select(:id))
+  end
+
+  # Where a chatbot also answers, the AI has only its part.
+  def missed_by_ai_ids
+    Crm::AiAgents::MissedMessages.in(active.where(assignee_id: nil, inbox_id: ai_inbox_ids - bot_inbox_ids)).select(:id)
   end
 
   # Inboxes with a chatbot or an external bot.

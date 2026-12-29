@@ -52,6 +52,7 @@ RSpec.describe 'Conversation list scope', type: :request do
     [chat, mail].each do |conversation|
       create(:conversation_participant, conversation: conversation, user: agent, account: account)
       create(:mention, conversation: conversation, user: agent, account: account)
+      create(:message, conversation: conversation, account: account, message_type: :incoming)
     end
 
     %w[participating mention unattended].each do |conversation_type|
@@ -83,6 +84,7 @@ RSpec.describe 'Conversation list scope', type: :request do
         create(:conversation_participant, conversation: conversation, user: agent, account: account)
         create(:mention, conversation: conversation, user: agent, account: account)
         conversation.update!(label_list: 'vip')
+        create(:message, conversation: conversation, account: account, message_type: :incoming)
       end
 
       [{}, { conversation_type: 'participating' }, { conversation_type: 'mention' }, { conversation_type: 'unattended' },

@@ -295,13 +295,15 @@ describe ConversationFinder do
       let(:params) { { status: 'open', assignee_type: 'me', conversation_type: 'unattended' } }
 
       it 'returns unattended conversations' do
-        create(:conversation, account: account, first_reply_created_at: Time.now.utc, assignee: user_1) # attended_conversation
-        create(:conversation, account: account, first_reply_created_at: nil, assignee: user_1) # unattended_conversation_no_first_reply
-        create(:conversation, account: account, first_reply_created_at: Time.now.utc,
-                              assignee: user_1, waiting_since: Time.now.utc) # unattended_conversation_waiting_since
+        unattended = create(:conversation, account: account, inbox: inbox, first_reply_created_at: Time.now.utc, assignee: user_1)
+        create(:message, account: account, inbox: inbox, conversation: unattended, message_type: :incoming)
+        # Imported: no first reply on record, but the last message is ours.
+        attended = create(:conversation, account: account, inbox: inbox, first_reply_created_at: nil, assignee: user_1)
+        create(:message, account: account, inbox: inbox, conversation: attended, message_type: :outgoing)
+        attended.update_columns(first_reply_created_at: nil) # rubocop:disable Rails/SkipsModelValidations
 
         result = conversation_finder.perform
-        expect(result[:conversations].length).to be 2
+        expect(result[:conversations].map(&:id)).to contain_exactly(unattended.id)
       end
     end
 
