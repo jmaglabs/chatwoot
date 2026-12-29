@@ -7,6 +7,7 @@ import InboxList from '../Index.vue';
 
 const isAdmin = ref(true);
 const inboxes = ref([]);
+const uiFlags = ref({ isFetching: false });
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/useAdmin', () => ({
@@ -19,7 +20,7 @@ vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: vi.fn() }),
   useMapGetter: () => inboxes,
   useStoreGetters: () => ({
-    'inboxes/getUIFlags': { value: { isFetching: false } },
+    'inboxes/getUIFlags': uiFlags,
   }),
 }));
 vi.mock('dashboard/api/googleBusiness', () => ({
@@ -61,6 +62,7 @@ describe('Conexões: Google Business', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     isAdmin.value = true;
+    uiFlags.value = { isFetching: false };
     inboxes.value = [
       { id: 1, name: 'Loja Exemplo', channel_type: 'Channel::WebWidget' },
     ];
@@ -83,6 +85,20 @@ describe('Conexões: Google Business', () => {
     expect(card(wrapper).findComponent(RouterLinkStub).props('to')).toEqual({
       name: 'google_business_settings',
     });
+  });
+
+  it('counts only after the inboxes have arrived', async () => {
+    inboxes.value = [];
+    uiFlags.value = { isFetching: true };
+    const wrapper = await mountPage(connected);
+    expect(wrapper.text()).not.toContain('1 conexão');
+
+    inboxes.value = [
+      { id: 1, name: 'Loja Exemplo', channel_type: 'Channel::WebWidget' },
+    ];
+    uiFlags.value = { isFetching: false };
+    await flushPromises();
+    expect(wrapper.text()).toContain('2 conexões');
   });
 
   it('tells that the account has no connections', async () => {
