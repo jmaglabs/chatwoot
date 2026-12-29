@@ -3,7 +3,8 @@ import GoogleBusinessAPI from '../googleBusiness';
 describe('#GoogleBusinessAPI', () => {
   const originalAxios = window.axios;
   const originalPathname = window.location.pathname;
-  const base = '/api/v1/accounts/7/google_business_connection';
+  const base = '/api/v1/accounts/7/google_business_connections';
+  const profiles = '/api/v1/accounts/7/google_business_profiles';
   const axiosMock = {
     get: vi.fn(() => Promise.resolve()),
     patch: vi.fn(() => Promise.resolve()),
@@ -22,23 +23,45 @@ describe('#GoogleBusinessAPI', () => {
     window.history.pushState({}, '', originalPathname);
   });
 
-  it('reads, connects and disconnects the login of the account', () => {
+  it('reads the logins and removes one', () => {
     GoogleBusinessAPI.getSettings();
-    GoogleBusinessAPI.authorize();
-    GoogleBusinessAPI.disconnect();
+    GoogleBusinessAPI.removeLogin(3);
 
     expect(axiosMock.get).toHaveBeenCalledWith(base);
-    expect(axiosMock.post).toHaveBeenCalledWith(`${base}/authorization`);
-    expect(axiosMock.delete).toHaveBeenCalledWith(base);
+    expect(axiosMock.delete).toHaveBeenCalledWith(`${base}/3`);
   });
 
-  it('lists and saves the profiles', () => {
-    GoogleBusinessAPI.getProfiles();
-    GoogleBusinessAPI.saveProfiles(['locations/1']);
+  it('asks for one more login, or for the same one again', () => {
+    GoogleBusinessAPI.authorize();
+    GoogleBusinessAPI.authorize({ connectionId: 3, profileId: 5 });
 
-    expect(axiosMock.get).toHaveBeenCalledWith(`${base}/profiles`);
-    expect(axiosMock.patch).toHaveBeenCalledWith(`${base}/profiles`, {
-      location_names: ['locations/1'],
+    expect(axiosMock.post).toHaveBeenNthCalledWith(1, `${base}/authorization`, {
+      connection_id: undefined,
+      profile_id: undefined,
     });
+    expect(axiosMock.post).toHaveBeenNthCalledWith(2, `${base}/authorization`, {
+      connection_id: 3,
+      profile_id: 5,
+    });
+  });
+
+  it('lists and adds the profiles of one login', () => {
+    GoogleBusinessAPI.getAvailableProfiles(3);
+    GoogleBusinessAPI.addProfiles(3, ['locations/1']);
+
+    expect(axiosMock.get).toHaveBeenCalledWith(`${base}/3/available_profiles`);
+    expect(axiosMock.post).toHaveBeenCalledWith(
+      `${base}/3/available_profiles`,
+      { location_names: ['locations/1'] }
+    );
+  });
+
+  it('saves the AI of one profile and removes it', () => {
+    const ai = { ai_mode: 'approval', ai_instructions: 'Seja breve' };
+    GoogleBusinessAPI.saveAiSettings(5, ai);
+    GoogleBusinessAPI.removeProfile(5);
+
+    expect(axiosMock.patch).toHaveBeenCalledWith(`${profiles}/5`, ai);
+    expect(axiosMock.delete).toHaveBeenCalledWith(`${profiles}/5`);
   });
 });
