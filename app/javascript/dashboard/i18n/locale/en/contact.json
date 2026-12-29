@@ -417,11 +417,9 @@
       "EDIT_DETAILS_FORM": {
         "TITLE": "Edit contact details",
         "FORM": {
-          "FIRST_NAME": {
-            "PLACEHOLDER": "Enter the first name"
-          },
-          "LAST_NAME": {
-            "PLACEHOLDER": "Enter the last name"
+          "NAME": {
+            "LABEL": "Name",
+            "PLACEHOLDER": "Enter the name"
           },
           "EMAIL_ADDRESS": {
             "PLACEHOLDER": "Enter the email address",
