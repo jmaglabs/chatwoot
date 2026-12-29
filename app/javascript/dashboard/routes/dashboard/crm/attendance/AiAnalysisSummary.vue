@@ -8,8 +8,6 @@ import { errorText, situationClass, situationLabel } from './pendingAnalysis';
 // message came after it. The AI only reads: it never answers the customer.
 const props = defineProps({
   analysis: { type: Object, required: true },
-  // compact: the chip and the reason only (the Atendimento card).
-  compact: { type: Boolean, default: false },
 });
 
 const { t, locale } = useI18n();
@@ -71,7 +69,7 @@ const failure = computed(() => errorText(t, props.analysis.error_code));
       {{ analysis.reason }}
     </p>
     <p
-      v-if="hasResult && analysis.next_step && !compact"
+      v-if="hasResult && analysis.next_step"
       data-testid="ai-analysis-next-step"
       class="mb-0 break-words text-n-slate-12"
     >
@@ -88,7 +86,7 @@ const failure = computed(() => errorText(t, props.analysis.error_code));
       {{ t('CRM_PENDING_ANALYSIS.FAILED', { reason: failure }) }}
     </p>
     <p
-      v-if="date && !compact"
+      v-if="date"
       data-testid="ai-analysis-date"
       class="mb-0 text-xs text-n-slate-11"
     >
