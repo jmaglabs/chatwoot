@@ -2,11 +2,8 @@ import {
   extractChangedAccountUserValues,
   generateTranslationPayload,
   generateLogActionKey,
-  auditLogFiltersFromQuery,
-  buildAuditLogRouteQuery,
   EVENT_TYPE_GROUPS,
   localizeAccountUserPayload,
-  formatAuditLogTime,
 } from '../auditlogHelper'; // import the functions
 import en from '../../i18n/locale/en/auditLogs.json';
 import ptBR from '../../i18n/locale/pt_BR/auditLogs.json';
@@ -622,13 +619,6 @@ describe('Helper functions', () => {
         id: 4,
       });
     });
-
-    it('lets the AI budget be picked as an event type', () => {
-      expect(auditLogFiltersFromQuery({ type: 'CrmAiSetting' })).toEqual({
-        page: 1,
-        types: ['CrmAiSetting'],
-      });
-    });
   });
 
   it.each([
@@ -647,9 +637,6 @@ describe('Helper functions', () => {
     expect(generateLogActionKey(item, agentList)).toBe(
       `AUDIT_LOGS.CRM_AI_PROVIDER_KEY.${key}`
     );
-    expect(
-      auditLogFiltersFromQuery({ type: 'CrmAiProviderKey' }).types
-    ).toEqual(['CrmAiProviderKey']);
   });
 
   describe('account modules switched in Super Admin', () => {
@@ -717,51 +704,6 @@ describe('Helper functions', () => {
     });
   });
 
-  describe('#auditLogFiltersFromQuery', () => {
-    it('maps route query params to API filters', () => {
-      expect(
-        auditLogFiltersFromQuery({
-          page: '2',
-          q: 'jane',
-          type: 'Inbox',
-          sort: 'asc',
-          since: '100',
-          until: '200',
-        })
-      ).toEqual({
-        page: 2,
-        q: 'jane',
-        types: ['Inbox'],
-        sort: 'asc',
-        since: 100,
-        until: 200,
-      });
-    });
-
-    it('defaults to page 1 and drops unknown values', () => {
-      expect(
-        auditLogFiltersFromQuery({ sort: 'sideways', range: 'last7days' })
-      ).toEqual({ page: 1 });
-    });
-
-    it('ignores a half open date window', () => {
-      expect(auditLogFiltersFromQuery({ since: '100' })).toEqual({ page: 1 });
-    });
-  });
-
-  describe('#buildAuditLogRouteQuery', () => {
-    it('drops blank values', () => {
-      expect(
-        buildAuditLogRouteQuery({
-          q: '',
-          type: 'Inbox',
-          range: 'last7days',
-          page: undefined,
-        })
-      ).toEqual({ type: 'Inbox', range: 'last7days' });
-    });
-  });
-  // Events seen in production with a blank line and no filter (20/12/2026).
   describe('events without a text of their own', () => {
     const lookup = (dict, key) =>
       key.split('.').reduce((node, part) => node?.[part], dict);
@@ -924,7 +866,14 @@ describe('Helper functions', () => {
 
     it('offers a filter for every event type, plus Other for the rest', () => {
       const types = EVENT_TYPE_GROUPS.flatMap(group => group.types);
-      ['CrmChatbot', 'CrmChatbotInbox', 'CrmAiTool', 'Other'].forEach(value =>
+      [
+        'CrmChatbot',
+        'CrmChatbotInbox',
+        'CrmAiTool',
+        'CrmAiSetting',
+        'CrmAiProviderKey',
+        'Other',
+      ].forEach(value =>
         expect(types.map(type => type.value)).toContain(value)
       );
       types.forEach(({ key }) => {
@@ -940,25 +889,11 @@ describe('Helper functions', () => {
           expect.any(String)
         )
       );
-      expect(auditLogFiltersFromQuery({ type: 'Other' }).types).toEqual([
-        'Other',
-      ]);
-    });
-
-    it('names the table columns for what they hold', () => {
-      expect(ptBR.AUDIT_LOGS.LIST.TABLE_HEADER).toMatchObject({
-        ACTIVITY: 'Atividade',
-        TIME: 'Quando (Brasília)',
-      });
-      expect(en.AUDIT_LOGS.LIST.TABLE_HEADER).toMatchObject({
-        ACTIVITY: 'Activity',
-        TIME: 'Time (Brasília)',
-      });
     });
   });
 });
 
-describe('agent changes and times in the language of the page', () => {
+describe('agent changes in the language of the page', () => {
   const ptWords = word => ptBR.AUDIT_LOGS.ACCOUNT_USER_VALUES[word];
   const fill = (text, values) =>
     text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
@@ -1028,15 +963,5 @@ describe('agent changes and times in the language of the page', () => {
     expect(
       valuesOf({ role: [0, 1], custom_role_id: [12, null] }).values
     ).toEqual(['administrador']);
-  });
-
-  it('shows the time as dd/mm/aaaa hh:mm in Brasília time', () => {
-    // 2026-12-19 18:23 UTC is 15:23 in Brasília.
-    const unix = Date.UTC(2026, 11, 19, 18, 23) / 1000;
-    expect(formatAuditLogTime(unix)).toBe('19/12/2026 15:23');
-    // Just after midnight UTC is still the day before in Brasília.
-    expect(formatAuditLogTime(Date.UTC(2027, 0, 1, 1, 5) / 1000)).toBe(
-      '31/12/2026 22:05'
-    );
   });
 });

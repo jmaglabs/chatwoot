@@ -162,6 +162,22 @@ RSpec.describe Crm::Ai::DailyRound do
       expect(days).to eq([day, day - 3.days, day - 2.days].map(&:iso8601))
     end
 
+    it 'is left when the key refused the recordings of its calls' do
+      audit.update!(inbox_ids: [])
+      conversation = answered_conversation(rated_inbox)
+      call = WhatsappVoiceCall.create!(account: account, inbox: rated_inbox, conversation: conversation, agent: attendant, status: 'completed',
+                                       provider_call_id: 'wacid.FICTICIO', created_at: now - 4.hours,
+                                       details: { 'recording' => { 'status' => 'ready' } })
+      call.recording.attach(io: file_fixture('audio/tone.ogg').open, filename: 'call.ogg', content_type: 'audio/ogg', identify: false)
+      refused = Crm::Ai::Result.failure('auth_error', usage: nil, refused: true)
+      allow(Crm::Ai::Transcriber).to receive(:new).and_return(instance_double(Crm::Ai::Transcriber, call: refused))
+
+      read_day
+
+      expect(CrmAiAuditReview.group(:channel, :status).count).to eq(%w[conversation rated] => 1, %w[call error] => 1)
+      expect(described_class.days(account, day + 1.day)).to eq([day + 1.day, day].map(&:iso8601))
+    end
+
     it 'is left when the AI was not answering as the daily limit came, below ten or in the middle' do
       conversations = Array.new(10) { answered_conversation(rated_inbox) }
       { 5 => 0, 8 => 3 }.each do |limit, answered|

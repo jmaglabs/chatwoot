@@ -12,7 +12,6 @@ import featureList from '../../../../../config/features.yml';
 import { routes as aiAgentRoutes } from '../../routes/dashboard/crm/aiAgents/aiAgents.routes';
 import { routes as alertRoutes } from '../../routes/dashboard/crm/alerts/alerts.routes';
 import { routes as aiEvolutionRoutes } from '../../routes/dashboard/crm/aiEvolution/aiEvolution.routes';
-import { routes as activityRoutes } from '../../routes/dashboard/crm/activity/activity.routes';
 import { routes as followupRoutes } from '../../routes/dashboard/crm/followups/followup.routes';
 import { routes as funnelRoutes } from '../../routes/dashboard/crm/funnels/funnel.routes';
 import { routes as supportCaseRoutes } from '../../routes/dashboard/crm/supportCaseRoutes';
@@ -86,7 +85,6 @@ describe('accountModules', () => {
   it.each([
     ['AI agents', aiAgentRoutes, FEATURE_FLAGS.AI_AGENTS],
     ['AI evolution', aiEvolutionRoutes, FEATURE_FLAGS.AI_AGENTS],
-    ['activity', activityRoutes, FEATURE_FLAGS.CRM_FUNNELS],
     ['follow-ups', followupRoutes, FEATURE_FLAGS.CRM_FOLLOWUPS],
     ['cases', supportCaseRoutes, FEATURE_FLAGS.SUPPORT_CASES],
   ])('gates every %s route with its module', (_name, routes, flag) => {

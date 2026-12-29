@@ -2,7 +2,7 @@
 # one rating (the average of the account's past audit calls, from MIN_HISTORY of them on, or
 # the price of a typical call with the main AI of the account), how many conversations
 # where the customer wrote a day it would rate (the average of the last 7 days, up to the limit of the Curador e Auditor;
-# with no limit, all of them, and max_daily_cents is nil)
+# with no limit, all of them, and max_daily_cents is nil), the calls with something to rate (Crm::Ai::CallsEstimate)
 # and the cost a day and a month, in US dollar cents. An estimate only: the
 # monthly limit of Configurações > Inteligência artificial still applies.
 class Crm::Ai::AuditEstimate
@@ -21,11 +21,12 @@ class Crm::Ai::AuditEstimate
   def payload
     per_review = per_review_cents
     limit = Crm::Ai::DailyLimit.new(@account).size
-    per_day = [expected_per_day, limit].compact.min
+    per_day = [expected_per_day + calls.per_day, limit].compact.min
+    daily = (per_review * per_day) + calls.audio_daily_cents
     { basis: basis, model: history_cents ? nil : model, per_review_cents: per_review.round(4),
-      reviews_per_day: per_day, daily_cents: (per_review * per_day).round(4),
-      monthly_cents: (per_review * per_day * MONTH_DAYS).round(2),
-      max_daily_cents: limit && (per_review * limit).round(4) }
+      reviews_per_day: per_day, daily_cents: daily.round(4),
+      monthly_cents: (daily * MONTH_DAYS).round(2),
+      max_daily_cents: limit && ((per_review * limit) + calls.audio_daily_cents).round(4) }
   end
 
   def basis
@@ -52,6 +53,11 @@ class Crm::Ai::AuditEstimate
     @model ||= Crm::Ai::AccountProvider.without_agent(@account).model
   end
 
+  def calls
+    @calls ||= Crm::Ai::CallsEstimate.new(@account, @setting)
+  end
+
+  # Conversations.
   def expected_per_day
     (recent.distinct.count(:conversation_id) / RECENT_DAYS.to_f).ceil
   end

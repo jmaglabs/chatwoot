@@ -71,7 +71,7 @@
       },
       "AUDITOR": {
         "NAME": "Auditor",
-        "DESCRIPTION": "Rates the service once a day with the criteria an administrator writes and shows the scores in AI usage and audit."
+        "DESCRIPTION": "Rates the service once a day with the criteria an administrator writes and shows the scores in Analysis › Activity log."
       },
       "ASSISTANT": {
         "NAME": "Conversation assistant ({'@'}IA)"
@@ -171,7 +171,7 @@
       "HIDES_DATA": "It shows customer sentences only for questions repeated in several conversations, with numbers and e-mails hidden.",
       "AUDITOR_LEARNS": "A mistake of an AI agent becomes a suggestion: the AI learns only what an administrator approves.",
       "CURATOR_READS": "Reads only the conversations that changed, once a day or when you ask. Imported ones, only when you ask. The limit of conversations applies to everything, and above the amount you set it asks for a confirmation.",
-      "CURATOR_AUDITS": "Reads each conversation once: with Evaluate on, the same reading also gives the ratings, shown in AI usage and audit.",
+      "CURATOR_AUDITS": "Reads each conversation once: with Evaluate on, the same reading also gives the ratings, shown in Analysis › Activity log.",
       "CURATOR_TRAINS": "With Learn on, lists the questions customers repeat the most that have no canned response or article yet, without spending AI.",
       "ALONE_PROSPECTOR": "On Suggest only, it proposes the list and a person creates the leads. On Acts within limits or Automatic, it creates the leads alone up to the daily and monthly limits.",
       "ALONE_QUALIFIER": "It scores leads and sets their temperature. On Suggest only, a person approves before saving; on Acts within limits or Automatic, it saves alone up to the daily and monthly limits.",
@@ -346,6 +346,7 @@
       },
       "DAILY_COST": "Estimated cost: about {amount} a day ({month} a month)",
       "DAILY_COST_BASIS": "Assumes 0 conversations a day (average of the last 30 days, up to the chosen limit), at about {per} each. Each conversation is read once a day, even with both Learn and Evaluate on. | Assumes 1 conversation a day (average of the last 30 days, up to the chosen limit), at about {per} each. Each conversation is read once a day, even with both Learn and Evaluate on. | Assumes {count} conversations a day (average of the last 30 days, up to the chosen limit), at about {per} each. Each conversation is read once a day, even with both Learn and Evaluate on.",
+      "DAILY_COST_CALLS": "No calls to rate. | Plus 1 call a day to rate, already in the cost. | Plus {count} calls a day to rate, already in the cost.",
       "LAST_ROUND": "Last daily round: {amount}, 0 conversations read ({date}) | Last daily round: {amount}, 1 conversation read ({date}) | Last daily round: {amount}, {count} conversations read ({date})",
       "NO_ROUND": "No daily round yet.",
       "SUMMARY_DAILY": "Every day, up to {count} conversations per reading | Every day, up to 1 conversation per reading | Every day, up to {count} conversations per reading",
@@ -356,14 +357,14 @@
       "LEARN_SWITCH": "Turn Learn on or off (knowledge suggestions)",
       "EVALUATE_SWITCH": "Turn Evaluate on or off (service ratings)",
       "LEARN_HELP": "Suggests articles, canned responses and company facts. Nothing takes effect without an administrator’s approval.",
-      "EVALUATE_HELP": "Rates the service in the same reading, with the criteria of this tab. The ratings show in AI usage and audit.",
+      "EVALUATE_HELP": "Rates the service in the same reading, with the criteria of this tab. It covers conversations and the calls with a transcript or a recording. The ratings show in Analysis › Activity log.",
       "LEARN_INSTRUCTIONS": "Instructions to learn",
       "EVALUATE_INSTRUCTIONS": "Instructions to evaluate",
       "EVALUATE_OFF": "Evaluate is off: the reading gives no ratings. Turn it on in the General tab (it needs at least one active criterion).",
       "DAILY_SHARED": "It applies to everything: the reading of every day and the analysis of a period. When a period has more conversations than the limit, the most recent ones are read.",
       "LEARN_OFF": "Learn is off: the reading suggests nothing. Turn it on in the General tab.",
       "LEARN_SHORT": "Suggests articles, canned responses and company facts for an administrator to approve.",
-      "EVALUATE_SHORT": "Rates the service with your criteria.",
+      "EVALUATE_SHORT": "Rates conversations and calls with your criteria.",
       "NEEDS_CRITERIA": "Evaluate needs at least one active criterion. Create or activate one in the Evaluate tab.",
       "TABS": {
         "LABEL": "Parts of the settings",

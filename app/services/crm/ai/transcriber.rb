@@ -7,7 +7,8 @@
 # OpenAI the transcription model does it, charged per minute; with OpenRouter, the
 # same OpenAI model through it (POST /audio/transcriptions, no prompt:
 # https://openrouter.ai/docs/guides/overview/multimodal/stt); with Gemini, the
-# model of the agent. An audio without speech gives an empty text. Raises
+# model of the agent. An audio without speech gives an empty text. A recording that no
+# agent of ours answers (Crm::Ai::CallText) comes with source: and provider: instead. Raises
 # Crm::Ai::MediaError when neither the provider nor a reserve of the account takes audio or this format.
 class Crm::Ai::Transcriber < Crm::Ai::Client
   FEATURE = 'audio_transcription'.freeze
@@ -25,8 +26,8 @@ class Crm::Ai::Transcriber < Crm::Ai::Client
   # Fast speech, for the estimate.
   OUTPUT_TOKENS_PER_SECOND = 6
 
-  def initialize(account:, agent:, conversation: nil, feature: FEATURE)
-    super(account: account, feature: feature, source: agent, conversation: conversation, agent: agent)
+  def initialize(account:, agent: nil, conversation: nil, feature: FEATURE, source: agent, provider: nil) # rubocop:disable Metrics/ParameterLists
+    super
   end
 
   def call(audio)

@@ -144,6 +144,7 @@ Rails.application.routes.draw do
               get :my_summary
             end
             resources :ai_audit_criteria, only: [:create, :update, :destroy]
+            resources :ai_audit_reviews, only: [:index, :show]
             resources :ai_audit_conversations, only: [:index] do
               collection do
                 get :estimate
@@ -730,6 +731,7 @@ Rails.application.routes.draw do
 
           resources :webhooks, only: [:index, :create, :update, :destroy]
           resources :audit_logs, only: [:index]
+          resource :activity_log, only: [:show], controller: 'activity_log'
           namespace :integrations do
             resource :stripe, controller: 'stripe', only: [:show, :destroy] do
               post :auth

@@ -36,7 +36,7 @@ module TwilioVoiceCallRecordings
   # may still send it. Returns how many files were deleted.
   def purge_recordings!
     files = with_lock do
-      update!(details: details.merge('recordings_purged_at' => Time.current.to_i))
+      update!(details: details.except(Crm::Ai::CallText::KEY).merge('recordings_purged_at' => Time.current.to_i))
       recordings.to_a
     end
     files.each(&:purge_later).size

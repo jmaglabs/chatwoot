@@ -112,10 +112,6 @@
         "TITLE": "Goals",
         "DESCRIPTION": "Monthly goals per seller and funnel: won cards and value won."
       },
-      "ACTIVITY": {
-        "TITLE": "Activity",
-        "DESCRIPTION": "Who did what in the CRM: cards, leads, follow-ups and conversations passed on by the AI."
-      },
       "LEADS": {
         "TITLE": "Leads",
         "DESCRIPTION": "Who arrived and the source recorded for each contact."
@@ -288,9 +284,9 @@
         "TITLE": "Privacy (LGPD)",
         "DESCRIPTION": "Requests of the data subject, anonymized contacts and automatic retention."
       },
-      "AUDIT_LOGS": {
-        "TITLE": "Audit log",
-        "DESCRIPTION": "Who did what and when: the history that is not deleted."
+      "ACTIVITY_LOG": {
+        "TITLE": "Activity log",
+        "DESCRIPTION": "Everything people and the AI did, with the ratings of conversations and calls."
       },
       "PROFILE": {
         "TITLE": "Profile",

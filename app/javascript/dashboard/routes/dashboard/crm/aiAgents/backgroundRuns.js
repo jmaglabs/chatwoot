@@ -34,7 +34,7 @@ const RUN_SUMMARIES = {
     `${plural(t, 'CRM_AI_BACKGROUND.SUMMARY.REVIEWED', row.items_processed)} ${plural(t, 'CRM_AI_BACKGROUND.SUMMARY.INSTRUCTIONS', row.items_created)}`,
   // One reading of the day, used to rate and to learn.
   daily_audit: (t, row) =>
-    `${plural(t, 'CRM_AI_BACKGROUND.SUMMARY.READ', row.items_processed)} ${plural(t, 'CRM_AI_BACKGROUND.SUMMARY.SUGGESTED', row.items_created)}`,
+    `${plural(t, 'CRM_AI_BACKGROUND.SUMMARY.READ_DAY', row.items_processed)} ${plural(t, 'CRM_AI_BACKGROUND.SUMMARY.SUGGESTED', row.items_created)}`,
   audit_on_demand: (t, row) =>
     plural(t, 'CRM_AI_BACKGROUND.SUMMARY.AUDITED', row.items_processed),
   web_search: (t, row) =>
@@ -181,6 +181,7 @@ const SCORE_REASONS = {
   no_scores: 'CRM_AI_BACKGROUND.WITHOUT_SCORE.NO_SCORES',
   other_scores: 'CRM_AI_BACKGROUND.WITHOUT_SCORE.OTHER_SCORES',
   not_saved: 'CRM_AI_BACKGROUND.WITHOUT_SCORE.NOT_SAVED',
+  audio_refused: 'CRM_AI_BACKGROUND.WITHOUT_SCORE.AUDIO_REFUSED',
 };
 
 // Conversations of an audit without a score and why ('' when all have one):

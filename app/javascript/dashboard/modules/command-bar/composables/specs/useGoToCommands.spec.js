@@ -60,10 +60,7 @@ const ROUTE_META = {
     featureFlag: MOCK_FEATURE_FLAGS.AUTOMATIONS,
     permissions: ['administrator'],
   },
-  auditlogs_list: {
-    featureFlag: MOCK_FEATURE_FLAGS.AUDIT_LOGS,
-    permissions: ['administrator'],
-  },
+  activity_log: { permissions: ['administrator'] },
   general_settings_index: { permissions: ['administrator'] },
   account_overview_reports: {
     featureFlag: MOCK_FEATURE_FLAGS.REPORTS,
@@ -213,9 +210,7 @@ describe('useGoToCommands', () => {
     expect(sectionOf('open_label_settings')).toBe('NAV_HUB.SERVICE.TITLE');
     expect(sectionOf('open_automation_settings')).toBe('NAV_HUB.SERVICE.TITLE');
     expect(sectionOf('open_inbox_settings')).toBe('NAV_HUB.SIDEBAR.CHANNELS');
-    expect(sectionOf('open_audit_logs_settings')).toBe(
-      'NAV_HUB.ANALYSIS.TITLE'
-    );
+    expect(sectionOf('open_activity_log')).toBe('NAV_HUB.ANALYSIS.TITLE');
     expect(sectionOf('open_account_settings')).toBe(
       'COMMAND_BAR.SECTIONS.SETTINGS'
     );
@@ -387,7 +382,7 @@ describe('useGoToCommands', () => {
 
     const ids = goToCommands.value.map(cmd => cmd.id);
     expect(ids).not.toContain('open_automation_settings');
-    expect(ids).not.toContain('open_audit_logs_settings');
+    expect(ids).not.toContain('open_activity_log');
     expect(ids).toContain('open_canned_response_settings');
   });
 });

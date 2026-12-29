@@ -22,7 +22,7 @@ import { routes as aiAgentRoutes } from './crm/aiAgents/aiAgents.routes';
 import { routes as aiTeamRoutes } from './crm/aiTeam/aiTeam.routes';
 import { routes as crmAlertRoutes } from './crm/alerts/alerts.routes';
 import { routes as crmAttendanceRoutes } from './crm/attendance/attendance.routes';
-import { routes as crmActivityRoutes } from './crm/activity/activity.routes';
+import { routes as activityLogRoutes } from './activityLog/activityLog.routes';
 import { routes as crmGoalsRoutes } from './crm/goals/goals.routes';
 import { routes as crmAiEvolutionRoutes } from './crm/aiEvolution/aiEvolution.routes';
 import { routes as followupRoutes } from './crm/followups/followup.routes';
@@ -60,7 +60,7 @@ export default {
         ...aiTeamRoutes,
         ...crmAlertRoutes,
         ...crmAttendanceRoutes,
-        ...crmActivityRoutes,
+        ...activityLogRoutes,
         ...crmGoalsRoutes,
         ...crmAiEvolutionRoutes,
         ...followupRoutes,

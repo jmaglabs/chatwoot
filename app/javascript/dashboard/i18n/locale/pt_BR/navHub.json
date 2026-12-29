@@ -112,10 +112,6 @@
         "TITLE": "Metas",
         "DESCRIPTION": "Metas do mês por vendedor e por funil: ganhos e valor ganho."
       },
-      "ACTIVITY": {
-        "TITLE": "Atividades",
-        "DESCRIPTION": "Quem fez o quê no CRM: cards, leads, follow-ups e conversas passadas pela IA."
-      },
       "LEADS": {
         "TITLE": "Leads",
         "DESCRIPTION": "Quem chegou e a origem registrada de cada contato."
@@ -288,9 +284,9 @@
         "TITLE": "Privacidade (LGPD)",
         "DESCRIPTION": "Pedidos dos titulares, contatos anonimizados e retenção automática."
       },
-      "AUDIT_LOGS": {
-        "TITLE": "Auditoria",
-        "DESCRIPTION": "Quem fez o quê e quando: o histórico que não se apaga."
+      "ACTIVITY_LOG": {
+        "TITLE": "Registro de atividades",
+        "DESCRIPTION": "Tudo o que as pessoas e a IA fizeram, com as avaliações de conversas e ligações."
       },
       "PROFILE": {
         "TITLE": "Perfil",

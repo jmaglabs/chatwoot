@@ -50,8 +50,10 @@ class Crm::Ai::DailyLimit
     calls(background_run_id: reviews.where(started_at: (latest - REVIEW_TRIES)..).select(:id))
   end
 
-  # Blocked calls (AI off, monthly limit, no key) read nothing.
+  # Blocked calls (AI off, monthly limit, no key) read nothing. A recording is turned into text and then
+  # read (Crm::Ai::CallText): it counts once, when it is read.
   def calls(**filter)
-    CrmAiUsage.where(account_id: @account.id, **filter).where.not(status: CrmAiUsage::BLOCKED_STATUSES).count
+    CrmAiUsage.where(account_id: @account.id, **filter).where.not(status: CrmAiUsage::BLOCKED_STATUSES)
+              .where.not(feature: Crm::Ai::Transcriber::FEATURE).count
   end
 end
