@@ -13,6 +13,11 @@ RSpec.describe Crm::AiAgents::MissedMessages do
   before do
     create(:crm_ai_setting, :active, :with_api_key, account: account)
     ai_agent.crm_ai_agent_inboxes.create!(inbox: inbox)
+    customer_writes
+  end
+
+  def customer_writes
+    create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming, created_at: 30.minutes.ago)
     conversation.update!(waiting_since: 30.minutes.ago)
   end
 
@@ -43,6 +48,14 @@ RSpec.describe Crm::AiAgents::MissedMessages do
 
       it 'is with the AI once it takes the message, also to answer at the next opening' do
         run_at(29.minutes.ago)
+        expect(tabs).to eq(['automatic'])
+      end
+
+      it 'leaves alone who never wrote: empty, or only with what we sent' do
+        conversation.messages.destroy_all
+        expect(tabs).to eq(['automatic'])
+        create(:message, :bot_message, account: account, inbox: inbox, conversation: conversation)
+        conversation.update!(waiting_since: 30.minutes.ago)
         expect(tabs).to eq(['automatic'])
       end
 

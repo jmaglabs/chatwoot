@@ -1,8 +1,11 @@
-# The conversations of an AI inbox where the customer waits and the AI never
+# The conversations of an AI inbox where the customer wrote last and the AI never
 # took their message: it came before the agent was put in the inbox (or was
 # turned on), or it is something no agent reads (an audio, a file). The AI only
 # answers the next message, so until then nobody has the conversation and it
 # waits for a person (Crm::AttendanceWaiting).
+#
+# waiting_since alone does not say that a customer waits: every conversation is
+# created with it, also an empty one or one we started (Conversations::WaitingForReply).
 #
 # Every message the AI takes leaves a CrmAiRun, also when it is closed and
 # answers at the next opening. Who gave the conversation back to the AI while
@@ -21,6 +24,7 @@ module Crm::AiAgents::MissedMessages
   SQL
 
   def self.in(conversations)
-    conversations.where(waiting_since: ..GRACE.ago).where("NOT #{TAKEN}").where("NOT #{GIVEN_BACK}")
+    missed = conversations.where(waiting_since: ..GRACE.ago).where("NOT #{TAKEN}").where("NOT #{GIVEN_BACK}")
+    Conversations::WaitingForReply.apply(missed)
   end
 end
