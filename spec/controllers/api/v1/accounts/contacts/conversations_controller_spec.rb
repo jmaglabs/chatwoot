@@ -87,7 +87,7 @@ RSpec.describe '/api/v1/accounts/{account.id}/contacts/:id/conversations', type:
       create(:conversation, account: account, inbox: inbox_1, contact: contact, contact_inbox: contact_inbox_1, created_at: 1.day.ago)
     end
 
-    it 'returns the conversation with the ones created around it' do
+    it 'returns the conversation with the ones numbered around it' do
       get "/api/v1/accounts/#{account.id}/contacts/#{contact.id}/conversations",
           params: { conversation_id: current.display_id }, headers: admin.create_new_auth_token
 
@@ -96,22 +96,36 @@ RSpec.describe '/api/v1/accounts/{account.id}/contacts/:id/conversations', type:
       expect(response.parsed_body['payload'].pluck('id')).to eq [older.display_id, current.display_id, newer.display_id]
     end
 
-    it 'returns no earlier conversation for the first one' do
+    it 'returns no previous conversation for the lowest number, whatever its date' do
+      first, second = contact.conversations.order(:display_id).first(2)
+      first.update!(created_at: 1.hour.from_now)
+
       get "/api/v1/accounts/#{account.id}/contacts/#{contact.id}/conversations",
-          params: { conversation_id: older.display_id }, headers: admin.create_new_auth_token
+          params: { conversation_id: first.display_id }, headers: admin.create_new_auth_token
 
       expect(response).to have_http_status(:success)
 
-      expect(response.parsed_body['payload'].pluck('id')).to eq [older.display_id, current.display_id]
+      expect(response.parsed_body['payload'].pluck('id')).to eq [first.display_id, second.display_id]
+    end
+
+    it 'takes a higher number with an older date as the next one' do
+      imported = create(:conversation, account: account, inbox: inbox_1, contact: contact, contact_inbox: contact_inbox_1,
+                                       created_at: 1.year.ago)
+
+      get "/api/v1/accounts/#{account.id}/contacts/#{contact.id}/conversations",
+          params: { conversation_id: newer.display_id }, headers: admin.create_new_auth_token
+
+      expect(response.parsed_body['payload'].pluck('id')).to eq [current.display_id, newer.display_id, imported.display_id]
     end
 
     it 'skips conversations the agent cannot access' do
       create(:conversation, account: account, inbox: inbox_2, contact: contact, contact_inbox: contact_inbox_2, created_at: 36.hours.ago)
+      last = create(:conversation, account: account, inbox: inbox_1, contact: contact, contact_inbox: contact_inbox_1, created_at: 1.hour.ago)
 
       get "/api/v1/accounts/#{account.id}/contacts/#{contact.id}/conversations",
-          params: { conversation_id: current.display_id }, headers: agent.create_new_auth_token
+          params: { conversation_id: newer.display_id }, headers: agent.create_new_auth_token
 
-      expect(response.parsed_body['payload'].pluck('id')).to eq [older.display_id, current.display_id, newer.display_id]
+      expect(response.parsed_body['payload'].pluck('id')).to eq [current.display_id, newer.display_id, last.display_id]
     end
   end
 end
