@@ -36,6 +36,16 @@ const mountBlock = async (conversationId = 42) => {
   await flushPromises();
   return wrapper;
 };
+const pendingAnswer = () => {
+  const pending = {};
+  CrmConversationAnalysesAPI.analyze.mockReturnValueOnce(
+    new Promise((resolve, reject) => {
+      Object.assign(pending, { resolve, reject });
+    })
+  );
+  return pending;
+};
+const READING = 'A IA está lendo a conversa…';
 const find = (wrapper, id) => wrapper.find(`[data-testid="${id}"]`);
 const run = wrapper => find(wrapper, 'conversation-ai-analysis-run');
 
@@ -82,18 +92,13 @@ describe('ConversationAiAnalysis', () => {
 
   it('lets administrators analyse again', async () => {
     CrmConversationAnalysesAPI.show.mockResolvedValue(answer(analysis()));
-    let answerRun;
-    CrmConversationAnalysesAPI.analyze.mockReturnValue(
-      new Promise(resolve => {
-        answerRun = resolve;
-      })
-    );
+    const pending = pendingAnswer();
     const wrapper = await mountBlock();
 
     expect(run(wrapper).text()).toBe('Analisar de novo');
     await run(wrapper).trigger('click');
-    expect(wrapper.text()).toContain('A IA está lendo a conversa…');
-    answerRun(
+    expect(wrapper.text()).toContain(READING);
+    pending.resolve(
       answer(analysis({ situation: 'resolved', reason: 'Boleto enviado' }))
     );
     await flushPromises();
@@ -151,15 +156,70 @@ describe('ConversationAiAnalysis', () => {
 
   it('does not say it is reading a conversation opened meanwhile', async () => {
     CrmConversationAnalysesAPI.show.mockResolvedValue(answer(null));
-    CrmConversationAnalysesAPI.analyze.mockReturnValue(new Promise(() => {}));
+    const first = pendingAnswer();
     const wrapper = await mountBlock();
     await run(wrapper).trigger('click');
     await wrapper.setProps({ conversationId: 43 });
     await flushPromises();
 
     expect(CrmConversationAnalysesAPI.show).toHaveBeenLastCalledWith(43);
-    expect(wrapper.text()).not.toContain('A IA está lendo a conversa…');
-    expect(run(wrapper).attributes('disabled')).toBeDefined();
+    expect(wrapper.text()).not.toContain(READING);
+
+    // That one can be read at the same time, and the first does not show here.
+    const second = pendingAnswer();
+    await run(wrapper).trigger('click');
+    expect(CrmConversationAnalysesAPI.analyze).toHaveBeenLastCalledWith(43);
+    first.resolve(answer(analysis({ situation: 'resolved' })));
+    await flushPromises();
+    expect(wrapper.text()).toContain(READING);
+    expect(find(wrapper, 'ai-analysis-situation').exists()).toBe(false);
+    second.resolve(answer(analysis()));
+    await flushPromises();
+    expect(find(wrapper, 'ai-analysis-situation').text()).toBe(
+      'Promessa em aberto'
+    );
+  });
+
+  it('closed and opened again, it still reads, once, and shows the result', async () => {
+    CrmConversationAnalysesAPI.show.mockResolvedValue(answer(analysis()));
+    const pending = pendingAnswer();
+    const closed = await mountBlock();
+    await run(closed).trigger('click');
+    closed.unmount();
+
+    const wrapper = await mountBlock();
+    expect(wrapper.text()).toContain(READING);
+    expect(run(wrapper).exists()).toBe(false);
+    requestAnalysis(42);
+    await flushPromises();
+    expect(CrmConversationAnalysesAPI.analyze).toHaveBeenCalledTimes(1);
+
+    pending.resolve(answer(analysis({ situation: 'resolved' })));
+    await flushPromises();
+    expect(find(wrapper, 'ai-analysis-situation').text()).toBe('Resolvida');
+    expect(wrapper.text()).not.toContain(READING);
+    expect(run(wrapper).exists()).toBe(true);
+    expect(useAlert).toHaveBeenCalledTimes(1);
+  });
+
+  it('opened again, it keeps the result before when the reading fails', async () => {
+    CrmConversationAnalysesAPI.show.mockResolvedValue(answer(analysis()));
+    const pending = pendingAnswer();
+    const closed = await mountBlock();
+    await run(closed).trigger('click');
+    closed.unmount();
+    const wrapper = await mountBlock();
+    pending.reject({ response: { data: { error: 'already_reading' } } });
+    await flushPromises();
+
+    expect(find(wrapper, 'ai-analysis-situation').text()).toBe(
+      'Promessa em aberto'
+    );
+    expect(run(wrapper).exists()).toBe(true);
+    expect(useAlert).toHaveBeenCalledTimes(1);
+    expect(useAlert).toHaveBeenCalledWith(
+      'A IA já está lendo esta conversa. Abra de novo em instantes para ver o resultado.'
+    );
   });
 
   it('says why when the new analysis fails', async () => {

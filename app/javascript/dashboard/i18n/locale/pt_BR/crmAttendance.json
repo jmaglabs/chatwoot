@@ -173,6 +173,7 @@
       "NO_MODEL": "Nenhum modelo de IA configurado. Configure em Configurações > IA.",
       "NOTHING": "Nenhuma conversa para analisar.",
       "RUNNING": "Já há uma análise em andamento. Espere terminar ou cancele.",
+      "ALREADY_READING": "A IA já está lendo esta conversa. Abra de novo em instantes para ver o resultado.",
       "INVALID_PERIOD": "Período inválido: a data inicial vem depois da final.",
       "NO_MESSAGES": "A conversa ainda não tem mensagens para ler.",
       "INVALID_ANSWER": "A IA respondeu fora do formato. Tente de novo.",
