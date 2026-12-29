@@ -263,7 +263,7 @@
       "LINE_COST": "{conversations}, about {amount}",
       "PENDING_READING": {
         "TITLE": "Find what is pending",
-        "HELP": "Finds who is still waiting for a reply and what the team promised. The result shows in Attendance, Pending tab.",
+        "HELP": "In resolved and snoozed conversations, finds who was left without a reply and what the team promised. The result shows in Attendance, Pending tab.",
         "OPTIONS": "Options for what is pending",
         "PICK_STATUS": "Check at least one conversation status.",
         "MODEL": "AI model for what is pending",

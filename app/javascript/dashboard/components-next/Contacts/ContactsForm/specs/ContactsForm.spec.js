@@ -119,6 +119,37 @@ describe('ContactsForm · contact names', () => {
     wrapper.unmount();
   });
 
+  it('edits the whole name in one field, without a last name', async () => {
+    const wrapper = mountForm({
+      contactData: { ...contact, name: 'Pessoa de Exemplo Fictícia' },
+      isDetailsView: true,
+    });
+    const name = wrapper.findComponent('[data-testid="contact-name"]');
+
+    expect(name.props('modelValue')).toBe('Pessoa de Exemplo Fictícia');
+    expect(wrapper.html()).not.toContain('LAST_NAME');
+
+    name.vm.$emit('update:modelValue', 'Outra Pessoa ');
+    await flushPromises();
+    expect(wrapper.emitted('update').at(-1)[0].name).toBe('Outra Pessoa');
+    expect(wrapper.emitted('update').at(-1)[0]).not.toHaveProperty('lastName');
+    // The space stays while the person goes on typing.
+    expect(name.props('modelValue')).toBe('Outra Pessoa ');
+    wrapper.unmount();
+  });
+
+  it('does not save a contact without a name', async () => {
+    const wrapper = mountForm({ isDetailsView: true });
+    wrapper
+      .findComponent('[data-testid="contact-name"]')
+      .vm.$emit('update:modelValue', ' ');
+    await flushPromises();
+
+    expect(wrapper.emitted('update')).toBeUndefined();
+    expect(wrapper.vm.isFormInvalid).toBe(true);
+    wrapper.unmount();
+  });
+
   it('hides the WhatsApp name when the person never set one', () => {
     const wrapper = mountForm({ isDetailsView: true });
 

@@ -10,9 +10,16 @@ import ConversationAiAnalysis from '../ConversationAiAnalysis.vue';
 
 withFullI18n('pt_BR');
 
+const mocks = vi.hoisted(() => ({ chat: null }));
+
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('dashboard/composables/store', async () => {
+  const { ref } = await vi.importActual('vue');
+  mocks.chat = ref({});
+  return { useMapGetter: () => mocks.chat };
+});
 vi.mock('dashboard/api/crmConversationAnalyses', () => ({
-  default: { show: vi.fn(), analyze: vi.fn() },
+  default: { show: vi.fn(), analyze: vi.fn(), settle: vi.fn() },
 }));
 
 const analysis = (overrides = {}) => ({
@@ -51,6 +58,7 @@ const run = wrapper => find(wrapper, 'conversation-ai-analysis-run');
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.chat.value = {};
   CrmConversationAnalysesAPI.show.mockResolvedValue(answer(analysis(), false));
   CrmConversationAnalysesAPI.analyze.mockResolvedValue(answer(analysis()));
 });
@@ -241,6 +249,68 @@ describe('ConversationAiAnalysis', () => {
     await flushPromises();
     expect(useAlert).toHaveBeenLastCalledWith(
       'Nenhum modelo de IA configurado. Configure em Configurações > IA.'
+    );
+  });
+
+  it('with the attendance going on, says when the AI checks it, and reads it again once it ends', async () => {
+    mocks.chat.value = { id: 42, status: 'open' };
+    CrmConversationAnalysesAPI.show.mockResolvedValue({
+      data: { analysis: null, can_analyze: false, after_close: true },
+    });
+    const wrapper = await mountBlock();
+    expect(
+      find(wrapper, 'conversation-ai-analysis-after-close').text()
+    ).not.toBe('');
+    expect(run(wrapper).exists()).toBe(false);
+
+    CrmConversationAnalysesAPI.show.mockResolvedValue(answer(analysis()));
+    mocks.chat.value = { id: 42, status: 'resolved' };
+    await flushPromises();
+    expect(CrmConversationAnalysesAPI.show).toHaveBeenCalledTimes(2);
+    expect(find(wrapper, 'conversation-ai-analysis-after-close').exists()).toBe(
+      false
+    );
+    expect(find(wrapper, 'ai-analysis-situation').text()).toBe(
+      'Promessa em aberto'
+    );
+  });
+
+  it('marks it as done and takes it back, only for who may do it', async () => {
+    const settle = wrapper => find(wrapper, 'conversation-ai-analysis-settle');
+    expect(settle(await mountBlock()).exists()).toBe(false);
+
+    const data = result => ({ data: { analysis: result, can_settle: true } });
+    CrmConversationAnalysesAPI.show.mockResolvedValue(data(analysis()));
+    CrmConversationAnalysesAPI.settle.mockResolvedValue(
+      data(analysis({ settled: true }))
+    );
+    const wrapper = await mountBlock();
+    expect(settle(wrapper).text()).toBe('Marcar como feito');
+    await settle(wrapper).trigger('click');
+    await flushPromises();
+    expect(CrmConversationAnalysesAPI.settle).toHaveBeenLastCalledWith(
+      42,
+      true
+    );
+    expect(wrapper.text()).toContain('Marcada como feita');
+
+    CrmConversationAnalysesAPI.settle.mockResolvedValue(data(analysis()));
+    await settle(wrapper).trigger('click');
+    await flushPromises();
+    expect(CrmConversationAnalysesAPI.settle).toHaveBeenLastCalledWith(
+      42,
+      false
+    );
+    expect(wrapper.text()).not.toContain('Marcada como feita');
+  });
+
+  it('has nothing to mark as done when nothing is left to do', async () => {
+    CrmConversationAnalysesAPI.show.mockResolvedValue({
+      data: { analysis: analysis({ situation: 'resolved' }), can_settle: true },
+    });
+    const wrapper = await mountBlock();
+    expect(find(wrapper, 'conversation-ai-analysis-settle').exists()).toBe(
+      false
     );
   });
 });

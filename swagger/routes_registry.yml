@@ -138,10 +138,11 @@ internal:
       - GET /api/v1/accounts/:account_id/crm/knowledge_learning
       - POST /api/v1/accounts/:account_id/crm/knowledge_learning
       - DELETE /api/v1/accounts/:account_id/crm/knowledge_learning
-  - reason: 'Análise de pendências da IA: ver a análise de uma conversa e, só para administradores, escolher conversas, estimar o custo, analisar, acompanhar e cancelar; usados só pela aba Pendências do Atendimento, pela barra de seleção e pela conversa.'
+  - reason: 'Análise de pendências da IA: ver a análise de uma conversa, marcar como feita e, só para administradores, escolher conversas, estimar o custo, analisar, acompanhar e cancelar; usados só pela aba Pendências do Atendimento, pela barra de seleção e pela conversa.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/conversation_analyses/:id
       - POST /api/v1/accounts/:account_id/crm/conversation_analyses/:id/analyze
+      - POST /api/v1/accounts/:account_id/crm/conversation_analyses/:id/settle
       - GET /api/v1/accounts/:account_id/crm/conversation_analyses/choices
       - GET /api/v1/accounts/:account_id/crm/conversation_analyses/estimate
       - POST /api/v1/accounts/:account_id/crm/conversation_analyses/analyze_many

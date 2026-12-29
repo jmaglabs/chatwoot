@@ -758,10 +758,9 @@ RSpec.describe 'CRM attendance API', type: :request do
     end
 
     it 'lists what the AI found waiting for the team, replies first, with the result on every card' do
-      promise = conversation_in(people_inbox, assignee: colleague).tap { |item| analysed(item, 'team_promise', at: 1.minute.ago) }
+      promise = conversation_in(people_inbox, status: :resolved, assignee: colleague).tap { |item| analysed(item, 'team_promise', at: 1.minute.ago) }
       reply = conversation_in(people_inbox, status: :snoozed).tap { |item| analysed(item, 'needs_reply', at: 2.hours.ago) }
-      conversation_in(people_inbox).tap { |item| analysed(item, 'waiting_customer') }
-      conversation_in(people_inbox, status: :resolved).tap { |item| analysed(item, 'needs_reply') }
+      conversation_in(people_inbox, status: :resolved).tap { |item| analysed(item, 'waiting_customer') }
 
       get path, params: { tab: 'pending' }, headers: member.create_new_auth_token
       body = response.parsed_body
@@ -772,10 +771,30 @@ RSpec.describe 'CRM attendance API', type: :request do
       get path, params: { tab: 'pending', type: 'team_promise' }, headers: member.create_new_auth_token
       expect(response.parsed_body['payload'].pluck('id')).to eq([promise.display_id])
       expect(response.parsed_body['meta']['type']).to eq('team_promise')
+    end
+
+    it 'leaves out a conversation still being answered, in this tab and on the cards of the others' do
+      going = conversation_in(people_inbox, assignee: colleague).tap { |item| analysed(item, 'needs_reply') }
+      conversation_in(ai_inbox, status: :pending).tap { |item| analysed(item, 'team_promise') }
+
+      get path, params: { tab: 'pending' }, headers: member.create_new_auth_token
+      expect(response.parsed_body['payload']).to be_empty
+      expect(response.parsed_body['meta']['counts']['pending']).to eq(0)
 
       get path, params: { tab: 'team' }, headers: member.create_new_auth_token
-      card = response.parsed_body['payload'].find { |item| item['id'] == promise.display_id }
-      expect(card['ai_analysis']).to include('situation' => 'team_promise')
+      card = response.parsed_body['payload'].find { |item| item['id'] == going.display_id }
+      expect(card).to include('ai_analysis' => nil)
+    end
+
+    it 'leaves out what a person marked as done and what was read before the conversation was resolved' do
+      done = conversation_in(people_inbox, status: :resolved)
+      analysed(done, 'needs_reply').settle!(member)
+      before = conversation_in(people_inbox, status: :resolved).tap { |item| analysed(item, 'needs_reply') }
+      CrmAiConversationAnalysis.outdate!(before, 1.minute.from_now)
+
+      get path, params: { tab: 'pending' }, headers: member.create_new_auth_token
+      expect(response.parsed_body['payload']).to be_empty
+      expect(response.parsed_body['meta']['counts']['pending']).to eq(0)
     end
   end
 

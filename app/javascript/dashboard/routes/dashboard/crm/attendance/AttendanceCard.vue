@@ -36,17 +36,27 @@ import AiAnalysisSummary from './AiAnalysisSummary.vue';
 // - "Lembrar" (Atrasadas): schedules a reminder.
 //
 // The last AI analysis of what is left to do (ai_analysis) shows on the card in
-// Pendências and under "Ver detalhes" in the other tabs.
+// Pendências and under "Ver detalhes" in the other tabs. Pendências only has
+// resolved and snoozed conversations: the card says which, and "Marcar como
+// feito" takes it out of the list.
 const props = defineProps({
   item: { type: Object, required: true },
   tab: { type: String, required: true },
   canTransfer: { type: Boolean, default: false },
   isBusy: { type: Boolean, default: false },
   isGivingBack: { type: Boolean, default: false },
+  isSettling: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['take', 'giveBack', 'guide', 'transfer', 'remind']);
+const emit = defineEmits([
+  'take',
+  'giveBack',
+  'guide',
+  'transfer',
+  'remind',
+  'settle',
+]);
 
 const { t, locale } = useI18n();
 const { can } = usePolicy();
@@ -66,6 +76,12 @@ const analysisOnCard = computed(
 const analysisInDetails = computed(
   () => Boolean(analysis.value) && !analysisOnCard.value
 );
+const closedLabel = computed(() => {
+  if (!analysisOnCard.value) return '';
+  return props.item.status === 'snoozed'
+    ? t('CRM_ATTENDANCE.CARD.SNOOZED')
+    : t('CRM_ATTENDANCE.CARD.RESOLVED');
+});
 
 const dateFormat = computed(
   () =>
@@ -343,13 +359,17 @@ const guideTarget = computed(() => {
 const directTarget = computed(() =>
   handoff.value?.needs_guidance === false ? guideTarget.value : null
 );
-// Beside "Devolver à IA" the line has no room for it on a 320px phone.
-const guideInMenu = computed(() => Boolean(directTarget.value));
+// Beside "Devolver à IA" or "Marcar como feito" the line has no room for it on
+// a 320px phone.
+const guideInMenu = computed(() =>
+  Boolean(directTarget.value || (guideTarget.value && analysisOnCard.value))
+);
 
 const actionCount = computed(
   () =>
     [
       isLate.value,
+      analysisOnCard.value,
       takeTarget.value,
       directTarget.value,
       guideTarget.value,
@@ -457,6 +477,13 @@ const guide = () => {
         >
           {{ t('CRM_ATTENDANCE.CARD.AI_BLOCKED') }}
         </span>
+        <span
+          v-if="closedLabel"
+          data-testid="attendance-closed"
+          class="px-1.5 py-0.5 text-xs rounded-md bg-n-slate-3 text-n-slate-11"
+        >
+          {{ closedLabel }}
+        </span>
       </div>
       <p
         v-if="mainText"
@@ -474,7 +501,7 @@ const guide = () => {
       <AttendanceWho
         v-if="hasWho"
         :item="whoItem"
-        :show-status="!isLate"
+        :show-status="!isLate && !analysisOnCard"
         :format-date="formatDate"
       />
       <div
@@ -621,6 +648,7 @@ const guide = () => {
       v-if="actionCount || canTransfer"
       data-testid="attendance-actions"
       class="relative flex items-center max-w-full gap-1 sm:static sm:shrink-0"
+      :class="{ 'flex-wrap': analysisOnCard }"
     >
       <Button
         v-if="isLate"
@@ -646,6 +674,20 @@ const guide = () => {
         :is-loading="isBusy"
         :disabled="disabled"
         @click="emit('take', item, takeTarget)"
+      />
+      <Button
+        v-if="analysisOnCard"
+        data-testid="attendance-settle"
+        :label="t('CRM_ATTENDANCE.SETTLE')"
+        icon="i-lucide-check"
+        variant="faded"
+        color="slate"
+        size="sm"
+        type="button"
+        class="shrink-0"
+        :is-loading="isSettling"
+        :disabled="disabled"
+        @click="emit('settle', item)"
       />
       <Button
         v-if="directTarget"

@@ -39,11 +39,11 @@
 # The queue lists those alerts first (open_alert_ids): the AI asked for help, so
 # they never sink below older conversations on a later page.
 #
-#   pending - "Pendências": the open, pending and snoozed conversations the AI
-#             read for an administrator (Crm::Ai::PendingAnalysis) and found
-#             still waiting for the team: a reply (needs_reply) or a promise
+#   pending - "Pendências": the resolved and snoozed conversations the AI read
+#             (Crm::Ai::PendingAnalysis) and found still waiting for the team: a reply (needs_reply) or a promise
 #             (team_promise). type narrows it to one of the two. Needs the AI
-#             module. Whatever their tab, so a conversation can be in both.
+#             module. Never one still being answered: that is what the other
+#             tabs are for. Out once a person marks it as done.
 #
 # Every tab and count can be narrowed by a search (query, Crm::AttendanceSearch).
 class Crm::Attendance

@@ -2,8 +2,8 @@
 import ApiClient from './ApiClient';
 
 // Atendimento > Pendências: what the AI says is left to do in a conversation
-// (situation, reason, next step). Conversations by display id. Everything but
-// show is for administrators. Nothing is ever sent to the customer.
+// (situation, reason, next step), only in resolved and snoozed ones. Conversations
+// by display id. Everything but show and settle is for administrators. Nothing is ever sent to the customer.
 // Which ones (estimate and analyzeMany): { ids } (display ids), or
 // { inboxIds, period, from, to, max, statuses, again }: the period as in
 // api/crmKnowledgeLearning.js, max '' for as many as one run takes.
@@ -39,6 +39,11 @@ class CrmConversationAnalysesAPI extends ApiClient {
   // Analyses one conversation now and answers with the result.
   analyze(id, { provider, model } = {}) {
     return axios.post(`${this.url}/${id}/analyze`, { provider, model });
+  }
+
+  // "Marcar como feito" (settled false takes it back).
+  settle(id, settled = true) {
+    return axios.post(`${this.url}/${id}/settle`, { settled });
   }
 
   // The AI choices, the inboxes and the last run.
