@@ -3,6 +3,7 @@ import { nextTick, ref } from 'vue';
 import ConversationHeader from '../ConversationHeader.vue';
 import ConversationCallMenu from '../ConversationCallMenu.vue';
 import MoreActions from '../MoreActions.vue';
+import AiSilenceBadge from 'dashboard/routes/dashboard/crm/alerts/AiSilenceBadge.vue';
 
 const mockWidth = ref(0);
 const mockOneLine = ref(false);
@@ -66,7 +67,12 @@ vi.mock('dashboard/composables/useUISettings', () => ({
 // A header left on the page would also take the keys of the next test
 enableAutoUnmount(afterEach);
 
-const mountHeader = async ({ width, oneLine = false, chat = {} }) => {
+const mountHeader = async ({
+  width,
+  oneLine = false,
+  chat = {},
+  aiSilent = false,
+}) => {
   mockWidth.value = width;
   mockOneLine.value = oneLine;
   mockChat.value = {
@@ -80,6 +86,8 @@ const mountHeader = async ({ width, oneLine = false, chat = {} }) => {
     props: { chat: mockChat.value },
     global: { mocks: { $t: key => key } },
   });
+  await nextTick();
+  wrapper.findComponent(AiSilenceBadge).vm.$emit('shown', aiSilent);
   await nextTick();
   return {
     callIcon: wrapper.findComponent(ConversationCallMenu).props('iconOnly'),
@@ -119,6 +127,28 @@ describe('ConversationHeader buttons', () => {
       callIcon: false,
       resolveIcon: false,
     });
+  });
+});
+
+describe('ConversationHeader with the AI quiet', () => {
+  it('leaves room for its icon only while there is one', async () => {
+    const icons = { callIcon: true, resolveIcon: true };
+    expect(await mountHeader({ width: 310, aiSilent: true })).toEqual(icons);
+    expect(
+      await mountHeader({ width: 500, oneLine: true, aiSilent: true })
+    ).toEqual({ callIcon: true, resolveIcon: false });
+  });
+
+  it('shows the icon in an inbox without the messaging window too', async () => {
+    mockWidth.value = 700;
+    mockChat.value = { id: 42, status: 'open', meta: { sender: { id: 5 } } };
+    const wrapper = shallowMount(ConversationHeader, {
+      props: { chat: mockChat.value },
+      global: { mocks: { $t: key => key } },
+    });
+    expect(wrapper.findComponent(AiSilenceBadge).props('conversationId')).toBe(
+      42
+    );
   });
 });
 
