@@ -82,13 +82,14 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
     types&.include?(params[:type]) ? params[:type] : nil
   end
 
-  # What the AI found in each listed conversation (Crm::Ai::PendingAnalysis), with the module on.
+  # What the AI found in each listed conversation whose attendance ended (Crm::Ai::PendingAnalysis),
+  # with the module on.
   def analyses
     return {} unless AccountModules.enabled?(Current.account, :ai_agents)
 
-    ids = @conversations.map(&:id)
+    ids = @conversations.select { |conversation| CrmAiConversationAnalysis.closed?(conversation) }.map(&:id)
     newest = CrmAiConversationAnalysis.newest_message_ids(ids)
-    CrmAiConversationAnalysis.where(conversation_id: ids).analyzed.to_h { |row| [row.conversation_id, row.summary(newest[row.conversation_id])] }
+    CrmAiConversationAnalysis.where(conversation_id: ids).standing.to_h { |row| [row.conversation_id, row.summary(newest[row.conversation_id])] }
   end
 
   # A link to one conversation shows it alone, whatever the search says.

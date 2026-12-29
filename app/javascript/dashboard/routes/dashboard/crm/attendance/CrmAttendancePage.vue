@@ -21,6 +21,7 @@ import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAttendanceAPI from 'dashboard/api/crmAttendance';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
+import CrmConversationAnalysesAPI from 'dashboard/api/crmConversationAnalyses';
 import CrmRadarAPI from 'dashboard/api/crmRadar';
 import SupportCasesAPI from 'dashboard/api/supportCases';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -54,9 +55,12 @@ import { historyLocation } from './attendance.routes';
 //   ?inbox_id), with how many each person has on top.
 // - "Minhas": assigned to me, or with an AI alert I took.
 // - "Pendências" (with the AI module): what the last AI analysis says still
-//   needs the team (an answer, or something the team promised), the ones that
-//   need an answer first, with a situation filter. The analysis is asked for in
-//   Equipe de IA > Curador, Auditor e Treinador > Analisar período.
+//   needs the team (an answer, or something the team promised) in resolved and
+//   snoozed conversations, never in one still being answered, the ones that
+//   need an answer first, with a situation filter. The AI reads a conversation
+//   minutes after it is resolved; an administrator asks for others in Equipe de
+//   IA > Curador, Auditor e Treinador > Analisar período. "Marcar como feito"
+//   takes one out.
 // - "Atrasadas" (the old Radar de respostas): customers waiting 4, 24 or 48 h.
 // The Histórico (handoffs given back to the AI, resolved cases) moved to Uso e
 // auditoria da IA > Auditoria > Histórico; ?tab=history opens it there.
@@ -382,6 +386,23 @@ const acknowledgeBudget = async alert => {
     loadBudget();
   } finally {
     busyId.value = null;
+  }
+};
+
+// "Marcar como feito": the list and the counts come again without it.
+const settle = async item => {
+  busyId.value = `settle-${item.id}`;
+  try {
+    await CrmConversationAnalysesAPI.settle(item.id);
+    conversations.value = conversations.value.filter(
+      other => other.id !== item.id
+    );
+    useAlert(t('CRM_ATTENDANCE.SETTLED'));
+  } catch (error) {
+    useAlert(t('CRM_ATTENDANCE.ERROR'));
+  } finally {
+    busyId.value = null;
+    load({ quiet: true });
   }
 };
 
@@ -856,8 +877,10 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
           :can-transfer="canTransfer(item)"
           :is-busy="busyId === item.id"
           :is-giving-back="busyId === `give-back-${item.id}`"
+          :is-settling="busyId === `settle-${item.id}`"
           :disabled="busyId !== null"
           @take="take"
+          @settle="settle"
           @give-back="giveBack"
           @guide="openGuidance"
           @transfer="openTransfer"

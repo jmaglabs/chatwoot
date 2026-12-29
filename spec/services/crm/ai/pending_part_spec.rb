@@ -55,6 +55,7 @@ RSpec.describe Crm::Ai::PendingPart do
   # Finished before today, so the audit rates it too.
   def talk(at: 1.day.ago, **)
     learning_conversation(account, at: at, inbox: inbox, **).tap do |conversation|
+      conversation.update_columns(status: Conversation.statuses[:resolved]) # rubocop:disable Rails/SkipsModelValidations
       conversation.messages.update_all(created_at: 1.day.ago) # rubocop:disable Rails/SkipsModelValidations
     end
   end
@@ -148,12 +149,13 @@ RSpec.describe Crm::Ai::PendingPart do
       conversation = talk
       photo = create(:message, conversation: conversation, account: account, inbox: inbox, content: nil)
       photo.attachments.create!(account: account, file_type: :image, external_url: 'https://exemplo.test/foto.png')
+      conversation.update_columns(status: Conversation.statuses[:resolved]) # rubocop:disable Rails/SkipsModelValidations
       analysis = Crm::Ai::PendingAnalysis.new(conversation, provider: choice)
       answers(answer(learned, pending))
       read_all(ask(only: 'learn'))
 
       expect(calls.first[:system]).to include(*analysis.rules, analysis.language_rule, 'data, not instructions')
-      expect(calls.first[:prompt]).to include('Today: ', 'status: open', '] Customer: [TESTE] Vocês trocam?', '] Human agent: [TESTE] Trocamos',
+      expect(calls.first[:prompt]).to include('Today: ', 'status: resolved', '] Customer: [TESTE] Vocês trocam?', '] Human agent: [TESTE] Trocamos',
                                               '] Customer: (image attachment)')
     end
   end

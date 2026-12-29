@@ -263,7 +263,7 @@
       "LINE_COST": "{conversations}, cerca de {amount}",
       "PENDING_READING": {
         "TITLE": "Procurar pendências",
-        "HELP": "Acha quem ficou sem resposta e o que a equipe prometeu. O resultado aparece em Atendimento, aba Pendências.",
+        "HELP": "Nas conversas resolvidas e adiadas, acha quem ficou sem resposta e o que a equipe prometeu. O resultado aparece em Atendimento, aba Pendências.",
         "OPTIONS": "Opções de pendências",
         "PICK_STATUS": "Marque ao menos um status de conversa.",
         "MODEL": "Modelo de IA para as pendências",
