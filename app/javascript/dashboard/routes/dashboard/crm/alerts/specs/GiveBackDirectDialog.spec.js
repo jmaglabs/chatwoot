@@ -58,7 +58,7 @@ const mountAndGive = async () => {
 const dialogOf = wrapper => wrapper.find('[data-testid="dialog"]');
 const toast = () => mocks.alert.mock.calls.at(-1)[0];
 
-describe('Devolver à IA sem orientação', () => {
+describe('Devolver para a IA sem orientação', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue(alertNow());

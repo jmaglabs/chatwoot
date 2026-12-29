@@ -20,7 +20,7 @@
       "CONVERSATIONS": "As conversas respondidas a partir de uma data e a auditoria de cada uma. Audite as que ainda não têm auditoria ou marque uma para ser auditada de novo.",
       "RUNS": "O que a IA fez com cada mensagem de cliente, por que falhou e o que fazer. Conversas que já estavam com uma pessoa não aparecem.",
       "BACKGROUND": "Trabalho da IA que não é resposta a cliente: leitura diária das conversas para aprendizados, revisões, auditorias, classificações e sugestões. Com início, fim, itens, tokens e custo.",
-      "HISTORY": "O que a IA passou para a equipe e já terminou: conversas devolvidas à IA, casos resolvidos e alertas de gasto encerrados, com o link de cada conversa.",
+      "HISTORY": "O que a IA passou para a equipe e já terminou: conversas devolvidas para a IA, casos resolvidos e alertas de gasto encerrados, com o link de cada conversa.",
       "COSTS": "Quanto a IA gastou neste mês, as últimas chamadas e um limite mensal opcional."
     }
   },
@@ -158,7 +158,7 @@
       },
       "PAYMENT_REQUIRED": {
         "WHAT": "A sua conta no provedor de IA está sem crédito.",
-        "DO": "Coloque crédito no site do provedor. Depois, devolva a conversa à IA."
+        "DO": "Coloque crédito no site do provedor. Depois, devolva a conversa para a IA."
       },
       "CONTEXT_TOO_LONG": {
         "WHAT": "A conversa e as instruções não couberam no modelo.",

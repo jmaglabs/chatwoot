@@ -46,7 +46,7 @@ const confirm = async wrapper => {
   await flushPromises();
 };
 
-describe('Devolver à IA com orientação', () => {
+describe('Devolver para a IA com orientação', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('starts with what the AI could not answer, and the full summary on request', async () => {

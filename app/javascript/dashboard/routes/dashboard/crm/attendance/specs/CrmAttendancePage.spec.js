@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   userId: 7,
   openReminder: vi.fn(),
   give: vi.fn(),
+  askToTake: vi.fn(),
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
@@ -78,6 +79,7 @@ vi.mock('dashboard/composables/useAdmin', async () => {
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     accountId: ref(1),
+    currentAccount: ref({ settings: { new_conversations_pending: true } }),
     accountScopedRoute: (name, params) => ({ name, params }),
   }),
 }));
@@ -117,6 +119,20 @@ vi.mock('../../alerts/GiveBackDirectDialog.vue', () => ({
     },
     template:
       '<div v-if="target"><button data-testid="fake-direct-done" @click="$emit(\'done\', target)" /><button data-testid="fake-direct-guide" @click="$emit(\'guide\', target)" /></div>',
+  },
+}));
+vi.mock('../../alerts/TakeOverDialog.vue', () => ({
+  default: {
+    emits: ['take', 'giveBack'],
+    data: () => ({ target: null }),
+    methods: {
+      open(target) {
+        this.target = target;
+        mocks.askToTake(target);
+      },
+    },
+    template:
+      '<div v-if="target"><button data-testid="fake-take" @click="$emit(\'take\')" /><button data-testid="fake-take-give-back" @click="$emit(\'giveBack\')" /></div>',
   },
 }));
 
@@ -769,12 +785,15 @@ describe('Atendimento with the AI alerts merged in', () => {
     );
   });
 
-  it('offers only Assumir and Devolver com orientação while the AI has a doubt', async () => {
+  it('offers giving it back before Assumir while the AI has a doubt', async () => {
     CrmAttendanceAPI.list.mockResolvedValue(listResponse([alertCard()]));
     const wrapper = await mountPage();
     const card = wrapper.get('[data-testid="attendance-row"]');
 
-    expect(actionIds(card)).toEqual(['attendance-take', 'attendance-guide']);
+    expect(actionIds(card)).toEqual(['attendance-guide', 'attendance-take']);
+    expect(card.get('[data-testid="attendance-guide"]').text()).toBe(
+      'CRM_AI_AGENTS.GIVE_BACK.OPEN'
+    );
     expect(
       card.get('[data-testid="attendance-take"]').attributes('data-kind')
     ).toBe('handoff');
@@ -837,8 +856,8 @@ describe('Atendimento with the AI alerts merged in', () => {
     const wrapper = await mountPage();
     const card = wrapper.get('[data-testid="attendance-row"]');
     expect(actionIds(card)).toEqual([
-      'attendance-take',
       'attendance-give-back',
+      'attendance-take',
       'attendance-more',
     ]);
 
@@ -887,12 +906,27 @@ describe('Atendimento with the AI alerts merged in', () => {
     ).toBe('11');
   });
 
-  it('takes the handoff and opens the conversation', async () => {
-    CrmAttendanceAPI.list.mockResolvedValue(listResponse([alertCard()]));
+  it('takes the handoff once confirmed and opens the conversation', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([alertCard({ status: 'pending' })])
+    );
     CrmAiAgentsAPI.acknowledgeHandoff.mockResolvedValue({});
     const wrapper = await mountPage();
 
     await wrapper.get('[data-testid="attendance-take"]').trigger('click');
+    await flushPromises();
+    expect(CrmAiAgentsAPI.acknowledgeHandoff).not.toHaveBeenCalled();
+    expect(mocks.askToTake).toHaveBeenCalledWith({
+      kind: 'handoff',
+      id: 11,
+      conversationId: 42,
+      question: 'Tem o tamanho G?',
+      summary: 'Quer falar com vendas',
+      needsGuidance: true,
+      untilResolved: true,
+      takesCase: false,
+    });
+    await wrapper.get('[data-testid="fake-take"]').trigger('click');
     await flushPromises();
 
     expect(CrmAiAgentsAPI.acknowledgeHandoff).toHaveBeenCalledWith(11);
@@ -917,6 +951,10 @@ describe('Atendimento with the AI alerts merged in', () => {
       card.get('[data-testid="attendance-guide"]').attributes('data-kind')
     ).toBe('case');
     await card.get('[data-testid="attendance-take"]').trigger('click');
+    expect(mocks.askToTake).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'case', takesCase: true })
+    );
+    await wrapper.get('[data-testid="fake-take"]').trigger('click');
     await flushPromises();
 
     expect(SupportCasesAPI.acknowledge).toHaveBeenCalledWith(7);
@@ -927,6 +965,31 @@ describe('Atendimento with the AI alerts merged in', () => {
     });
   });
 
+  it('gives it back from the confirmation of Assumir', async () => {
+    mocks.give.mockResolvedValue();
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        alertCard(),
+        alertCard({ id: 43, handoff: handoff({ needs_guidance: false }) }),
+      ])
+    );
+    const wrapper = await mountPage();
+    const takes = wrapper.findAll('[data-testid="attendance-take"]');
+
+    await takes[0].trigger('click');
+    await wrapper.get('[data-testid="fake-take-give-back"]').trigger('click');
+    expect(wrapper.find('[data-testid="fake-guidance"]').exists()).toBe(true);
+    expect(mocks.give).not.toHaveBeenCalled();
+
+    await takes[1].trigger('click');
+    await wrapper.get('[data-testid="fake-take-give-back"]').trigger('click');
+    await flushPromises();
+    expect(mocks.give).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 11, conversationId: 43 })
+    );
+    expect(CrmAiAgentsAPI.acknowledgeHandoff).not.toHaveBeenCalled();
+  });
+
   it('warns and refreshes when the alert was taken meanwhile', async () => {
     CrmAttendanceAPI.list.mockResolvedValue(listResponse([alertCard()]));
     CrmAiAgentsAPI.acknowledgeHandoff.mockRejectedValue({
@@ -935,6 +998,7 @@ describe('Atendimento with the AI alerts merged in', () => {
     const wrapper = await mountPage();
 
     await wrapper.get('[data-testid="attendance-take"]').trigger('click');
+    await wrapper.get('[data-testid="fake-take"]').trigger('click');
     await flushPromises();
 
     expect(mocks.push).not.toHaveBeenCalled();

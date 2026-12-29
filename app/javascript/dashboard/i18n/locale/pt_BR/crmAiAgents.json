@@ -26,10 +26,10 @@
       "WITHOUT_PROVIDER": "Sem provedor"
     },
     "GUIDANCE": {
-      "OPEN": "Devolver à IA com orientação",
+      "OPEN": "Devolver para a IA com orientação",
       "OPEN_SHORT": "Devolver com orientação",
       "OPEN_ADD": "Com orientação",
-      "TITLE": "Devolver à IA com orientação",
+      "TITLE": "Devolver para a IA com orientação",
       "DESCRIPTION": "A IA retoma a conversa #{id} e responde ao cliente agora, seguindo a sua orientação.",
       "DESCRIPTION_CASE": "A IA passa a sua orientação ao cliente da conversa #{id} agora e o caso é concluído.",
       "LABEL": "O que a IA deve saber ou fazer",
@@ -45,16 +45,29 @@
       "DONE_CASE": "A IA vai passar a sua orientação ao cliente.",
       "DONE_NO_AI": "Orientação guardada na conversa. Esta caixa está sem IA, então a conversa continua com a equipe.",
       "SUGGESTED": "A orientação foi para aprovação em \"Aprender com as conversas\".",
-      "ERROR": "Não foi possível devolver à IA. Tente de novo."
+      "ERROR": "Não foi possível devolver para a IA. Tente de novo."
     },
     "GIVE_BACK": {
-      "OPEN": "Devolver à IA",
+      "OPEN": "Devolver para a IA",
       "WAITING_TITLE": "O cliente ainda espera resposta",
       "WAITING_DESCRIPTION": "A última mensagem da conversa #{id} é do cliente. Se devolver agora, ela fica sem resposta: a IA só volta a responder quando ele escrever de novo. Para a IA responder já, devolva com orientação.",
       "ANYWAY": "Devolver mesmo assim",
       "DONE": "Devolvida. A IA responde na próxima mensagem do cliente.",
       "DONE_WAITING": "Devolvida, mas a última mensagem do cliente ficou sem resposta. A IA só responde quando ele escrever de novo.",
       "DONE_NO_AI": "Aviso encerrado. Esta caixa está sem IA, então a conversa continua com a equipe."
+    },
+    "TAKE_OVER": {
+      "TITLE": "Assumir a conversa #{id}?",
+      "TITLE_CASE": "Assumir o caso da conversa #{id}?",
+      "DESCRIPTION": "Ao assumir, você responde ao cliente e a IA fica em silêncio nesta conversa até alguém devolver.",
+      "DESCRIPTION_UNTIL_RESOLVED": "Ao assumir, você responde ao cliente e a conversa não volta para a IA até ser resolvida.",
+      "DESCRIPTION_CASE": "Ao assumir, você fica responsável por resolver este caso com o cliente.",
+      "BENEFITS": "Por que devolver para a IA",
+      "BENEFIT_GUIDANCE": "Você só orienta: escreva o que a IA deve saber e ela responde ao cliente agora.",
+      "BENEFIT_DIRECT": "A IA responde sozinha às próximas mensagens do cliente.",
+      "BENEFIT_TIME": "A IA continua o atendimento e você fica livre para quem precisa mesmo de uma pessoa.",
+      "BENEFIT_KNOWLEDGE": "A sua orientação pode ir para a Base de conhecimento: depois de aprovada, a IA já sabe responder na próxima vez.",
+      "CONFIRM": "Assumir mesmo assim"
     },
     "PENDING_QUESTION": {
       "TITLE": "O que a IA não conseguiu responder",
@@ -66,9 +79,10 @@
       "TITLE": "IA em silêncio",
       "OPEN_SHORT": "Aguardando uma pessoa",
       "ATTENDING_SHORT": "Em atendimento",
-      "OPEN": "Ela passou a conversa para a equipe e ela está na Fila do Atendimento. Assuma para responder ou devolva à IA.",
+      "OPEN": "Ela passou a conversa para a equipe. Devolva para a IA ou assuma para responder.",
+      "OPEN_TAKE": "Ela passou a conversa para a equipe. Assuma para responder.",
       "ATTENDING": "Uma pessoa está atendendo. A IA só volta a responder quando alguém devolver a conversa.",
-      "OPEN_DOUBT": "Ela passou a conversa para a equipe e ela está na Fila do Atendimento. Assuma para responder ou devolva à IA com orientação.",
+      "OPEN_DOUBT": "Ela passou a conversa para a equipe. Oriente e devolva para a IA, ou assuma para responder.",
       "ATTENDING_DOUBT": "Uma pessoa está atendendo. A IA está com uma dúvida e só volta a responder quando alguém devolver com orientação.",
       "TAKEN": "Uma pessoa está atendendo, então a conversa não volta para a IA. A IA responde de novo quando a conversa for resolvida e o cliente escrever outra vez."
     },
@@ -543,8 +557,8 @@
     "ATTENDED_BY": "Assumida por {name} em {date}",
     "ASSIGNED_TO": "Atribuída a {name}, ainda não assumida",
     "UNASSIGNED": "Ninguém atribuído ainda",
-    "GIVEN_BACK_BY": "Devolvida à IA por {name} em {date}",
-    "GIVEN_BACK_ON_RESOLVE": "Devolvida à IA quando a conversa foi resolvida, em {date}",
+    "GIVEN_BACK_BY": "Devolvida para a IA por {name} em {date}",
+    "GIVEN_BACK_ON_RESOLVE": "Devolvida para a IA quando a conversa foi resolvida, em {date}",
     "LOAD_ERROR": "Não foi possível carregar os alertas.",
     "ERROR": "Não foi possível atualizar este alerta. Tente de novo.",
     "TOAST": "A IA passou a conversa com {name} para a equipe.",

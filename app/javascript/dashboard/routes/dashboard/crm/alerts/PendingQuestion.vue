@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n';
 
 // "O que a IA não conseguiu responder": the customer's doubt in one short line
 // (pending_question of the handoff or case; the API falls back to the first
-// sentence of the summary). Shown in Atendimento and in "Devolver à IA com
+// sentence of the summary). Shown in Atendimento and in "Devolver para a IA com
 // orientação". Read in full: it wraps, it is never cut by the layout.
 defineProps({
   question: { type: String, required: true },
