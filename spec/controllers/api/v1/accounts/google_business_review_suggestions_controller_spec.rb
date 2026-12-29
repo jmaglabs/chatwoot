@@ -102,7 +102,7 @@ RSpec.describe 'Google Business reviews with AI', :google_ads, :google_business,
   end
 
   describe 'the settings of the profile' do
-    let(:settings_url) { "/api/v1/accounts/#{account.id}/google_business_connection/ai_settings/#{profile.id}" }
+    let(:settings_url) { "/api/v1/accounts/#{account.id}/google_business_profiles/#{profile.id}" }
 
     it 'starts off and changes only by an administrator' do
       expect(profile.ai_mode).to eq('off')
@@ -111,7 +111,7 @@ RSpec.describe 'Google Business reviews with AI', :google_ads, :google_business,
 
       call(:patch, settings_url, user: admin, ai_mode: 'suggest', ai_instructions: 'Seja breve.')
       expect(response).to have_http_status(:ok)
-      expect(body['profiles'].sole).to include('ai_mode' => 'suggest', 'ai_instructions' => 'Seja breve.')
+      expect(body['connections'].sole['profiles'].sole).to include('ai_mode' => 'suggest', 'ai_instructions' => 'Seja breve.')
       expect(body['ai_problem']).to eq('provider_missing')
       expect(profile.reload.ai_since).to be_present
     end

@@ -30,13 +30,14 @@ class Api::V1::Accounts::GoogleBusinessReviewsController < Api::V1::Accounts::Ba
   end
 
   def sync
-    connection = GoogleBusinessConnection.for(Current.account)
-    if connection.token_status != 'ok'
-      message = connection.token_error || I18n.t('google_business.errors.token_required')
+    logins = GoogleBusinessConnection.where(account_id: Current.account.id).order(:id)
+    working = logins.where(token_status: 'ok').pluck(:id)
+    if working.empty?
+      message = logins.first&.token_error || I18n.t('google_business.errors.token_required')
       return render json: { message: message }, status: :unprocessable_entity
     end
 
-    GoogleBusiness::SyncReviewsJob.perform_later(connection.id, full: true)
+    working.each { |id| GoogleBusiness::SyncReviewsJob.perform_later(id, full: true) }
     head :accepted
   end
 

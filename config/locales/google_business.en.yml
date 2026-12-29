@@ -3,7 +3,7 @@ en:
     errors:
       not_configured: 'The Google app of this installation is missing. Whoever runs the system fills in the client ID and secret in Super Admin > Google.'
       token_required: 'Connect the Google account first.'
-      profiles_unchecked: 'The profiles still have to be checked with the connected Google account. An administrator does it in Settings > Google Business.'
+      profiles_unchecked: 'The profiles still have to be checked with the connected Google account. An administrator does it in Settings > Connections.'
       token_refused: 'Google refused the access: it expired or was removed. Connect again.'
       permission_missing: 'The permission to manage the business profiles is missing. Connect again and tick the box of that permission on the Google page.'
       oauth_app_refused: 'Google refused the app of this installation. Check the client ID and secret in Super Admin > Google.'
@@ -13,7 +13,8 @@ en:
       limit: 'Google asked to wait. Try again in a few minutes. If it goes on, Google may not have approved the project of this system yet.'
       unreachable: 'Google did not answer. Try again in a few minutes.'
       too_slow: 'Google took too long to answer. Try again.'
-      profiles_required: 'Send the profiles. An empty list removes all of them.'
+      profiles_required: 'Choose at least one profile.'
+      connection_in_use: 'Remove first the profiles that use this login.'
       profile_unknown: 'The connected Google account no longer has access to one of the chosen profiles. Refresh the list and choose again.'
       profile_taken: 'This profile is already in use in another account of this system: %{titles}. Remove it there before using it here.'
       busy: 'Somebody else saved at the same time. Try again.'

@@ -5,9 +5,14 @@ module GoogleBusinessHelpers
 
   REVIEWS = 'https://mybusiness.googleapis.com/v4'.freeze
 
-  # { 'accounts/1' => [google_location('10'), ...] }
-  def stub_google_business(groups)
+  # { 'accounts/1' => [google_location('10'), ...] }. owner: the Google account that entered, which has no profile of its own.
+  def stub_google_business(listed = {}, owner: nil, **more)
+    groups = listed.merge(more)
     accounts = groups.keys.map { |name| { name: name, accountName: "Grupo #{name}", type: 'LOCATION_GROUP' } }
+    if owner
+      accounts.unshift({ name: owner, accountName: "Pessoa #{owner}", type: 'PERSONAL' })
+      groups = { owner => [], **groups }
+    end
     stub_request(:get, ACCOUNTS).with(query: hash_including({})).to_return(body: { accounts: accounts }.to_json)
     groups.each do |name, locations|
       stub_request(:get, "#{LOCATIONS}/#{name}/locations").with(query: hash_including({})).to_return(body: { locations: locations }.to_json)
