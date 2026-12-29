@@ -1,0 +1,17 @@
+pt_BR:
+  google_business:
+    errors:
+      not_configured: 'Falta o app do Google desta instalação. Quem cuida do sistema preenche o ID e o segredo do cliente em Super Admin > Google.'
+      token_required: 'Conecte antes a conta do Google.'
+      token_refused: 'O Google recusou o acesso: ele venceu ou foi retirado. Conecte de novo.'
+      permission_missing: 'Falta a permissão para gerenciar os perfis da empresa. Conecte de novo e marque a caixa dessa permissão na tela do Google.'
+      oauth_app_refused: 'O Google recusou o app desta instalação. Confira o ID e o segredo do cliente em Super Admin > Google.'
+      project_not_approved: 'O Google ainda não liberou o projeto deste sistema para ler perfis de empresa. Quem cuida do sistema pede a liberação ao Google; depois é só tentar de novo.'
+      api_disabled: 'Falta ativar a %{api} no projeto do Google Cloud. Quem cuida do sistema ativa na Biblioteca de APIs; depois tente de novo em alguns minutos.'
+      access_denied: 'O Google não deixou esta conta ver os perfis. Se for uma conta de empresa (Google Workspace), o administrador dela precisa ligar o Perfil da Empresa.'
+      limit: 'O Google pediu para esperar. Tente de novo em alguns minutos. Se continuar, pode ser que o Google ainda não tenha liberado o projeto deste sistema.'
+      unreachable: 'O Google não respondeu. Tente de novo em alguns minutos.'
+      too_slow: 'O Google demorou para listar os perfis. Tente de novo.'
+      profiles_required: 'Informe os perfis. Uma lista vazia tira todos.'
+      profile_unknown: 'A conta do Google conectada não tem mais acesso a um dos perfis escolhidos. Atualize a lista e escolha de novo.'
+      profile_taken: 'Este perfil já está em uso em outra conta deste sistema: %{titles}. Tire de lá antes de usar aqui.'

@@ -12,6 +12,10 @@ import RequestContactInfoButton from '../RequestContactInfoButton.vue';
 import ShareMenuItems from '../conversation/SharedAttachments/ShareMenuItems.vue';
 import { shareKindsFor } from '../conversation/SharedAttachments/helpers';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import {
+  enabledPaymentMethods,
+  paymentButtonLabel,
+} from 'dashboard/helper/paymentRequestSettings';
 import { mapGetters } from 'vuex';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
@@ -183,7 +187,26 @@ export default {
     ...mapGetters({
       accountId: 'getCurrentAccountId',
       isFeatureEnabledonAccount: 'accounts/isFeatureEnabledonAccount',
+      getAccount: 'accounts/getAccount',
     }),
+    accountSettings() {
+      return this.getAccount(this.accountId)?.settings;
+    },
+    // Name and payment methods come from Configurações > Solicitação de
+    // pagamento; with every method off there is nothing to request.
+    showPaymentRequest() {
+      return (
+        !this.isOnPrivateNote &&
+        !this.isEditorDisabled &&
+        enabledPaymentMethods(this.accountSettings).length > 0
+      );
+    },
+    paymentRequestLabel() {
+      return (
+        paymentButtonLabel(this.accountSettings) ||
+        this.$t('PAYMENT_REQUEST.BUTTON')
+      );
+    },
     wrapClass() {
       return {
         'is-note-mode': this.isNote,
@@ -470,7 +493,7 @@ export default {
           {{ $t('WHATSAPP_FLOWS.SEND.BUTTON') }}
         </button>
         <button
-          v-if="!isOnPrivateNote && !isEditorDisabled"
+          v-if="showPaymentRequest"
           type="button"
           role="menuitem"
           class="reply-tools-menu-item"
@@ -478,7 +501,7 @@ export default {
           @click="runTool(() => $emit('requestPayment'))"
         >
           <span class="i-lucide-receipt size-4 shrink-0" aria-hidden="true" />
-          {{ $t('PAYMENT_REQUEST.BUTTON') }}
+          <span class="min-w-0 break-words">{{ paymentRequestLabel }}</span>
         </button>
         <button
           v-if="enableContentTemplates"
@@ -642,8 +665,8 @@ export default {
         @click="$emit('selectWhatsappFlow')"
       />
       <NextButton
-        v-if="!isOnPrivateNote && !isEditorDisabled"
-        v-tooltip.top-end="$t('PAYMENT_REQUEST.BUTTON')"
+        v-if="showPaymentRequest"
+        v-tooltip.top-end="paymentRequestLabel"
         icon="i-lucide-receipt"
         slate
         faded

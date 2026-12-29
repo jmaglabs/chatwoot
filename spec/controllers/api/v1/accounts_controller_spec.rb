@@ -660,6 +660,20 @@ RSpec.describe 'Accounts API', type: :request do
         expect(account.reload.settings['case_reminder_interval_hours']).to eq(6)
       end
 
+      it 'saves the texts and buttons of the payment request and refuses a text without the description', :aggregate_failures do
+        choices = { button_label: 'Cobrar', message: 'Cobrança: {descricao}', pix_label: 'Pagar com PIX', boleto_enabled: false }
+        patch "/api/v1/accounts/#{account.id}", params: { payment_request: choices }, headers: admin.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(account.reload.settings['payment_request']).to eq(choices.stringify_keys)
+
+        [{ message: 'Pague, por favor.' }, { message: "{descricao}#{'a' * 600}" }, { pix_label: 'a' * 41 }].each do |refused|
+          patch "/api/v1/accounts/#{account.id}", params: { payment_request: refused }, headers: admin.create_new_auth_token, as: :json
+          expect(response).to have_http_status(:unprocessable_entity)
+        end
+        expect(account.reload.settings['payment_request']).to eq(choices.stringify_keys)
+      end
+
       it 'saves the automatic temperature of the leads and refuses values out of range' do
         patch "/api/v1/accounts/#{account.id}",
               params: { lead_temperature_auto: false, lead_temperature_hot_days: 2, lead_temperature_warm_days: 14 },

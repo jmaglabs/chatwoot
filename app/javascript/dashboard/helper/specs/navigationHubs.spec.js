@@ -81,7 +81,10 @@ describe('navigationHubs', () => {
       ])
     ).toEqual([
       ['YOUR_ACCOUNT', ['PROFILE']],
-      ['YOUR_COMPANY', ['ACCOUNT', 'AGENTS', 'ROLES', 'TEAMS']],
+      [
+        'YOUR_COMPANY',
+        ['ACCOUNT', 'AGENTS', 'ROLES', 'TEAMS', 'PAYMENT_REQUESTS'],
+      ],
       ['INTEGRATIONS', ['WEBHOOKS', 'INTEGRATIONS', 'API_REFERENCE']],
       ['PRIVACY', ['PRIVACY']],
     ]);

@@ -682,6 +682,13 @@ export const NAV_HUB_ITEMS = [
   },
   {
     hub: 'settings',
+    section: 'YOUR_COMPANY',
+    key: 'PAYMENT_REQUESTS',
+    icon: 'i-lucide-receipt',
+    route: 'settings_payment_requests',
+  },
+  {
+    hub: 'settings',
     section: 'INTEGRATIONS',
     key: 'WEBHOOKS',
     icon: 'i-lucide-webhook',

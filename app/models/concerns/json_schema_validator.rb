@@ -58,6 +58,8 @@ class JsonSchemaValidator < ActiveModel::Validator
     return handle_required(error, record) if error['type'] == 'required'
     return handle_minimum(error, record) if error['type'] == 'minimum'
     return handle_maximum(error, record) if error['type'] == 'maximum'
+    return handle_max_length(error, record) if error['type'] == 'maxLength'
+    return handle_pattern(error, record) if error['type'] == 'pattern'
 
     type = error['type'] == 'object' ? 'hash' : error['type']
 
@@ -84,6 +86,15 @@ class JsonSchemaValidator < ActiveModel::Validator
   def handle_maximum(error, record)
     data = get_name_from_data_pointer(error)
     record.errors.add(data, "must be less than or equal to #{error['schema']['maximum']}")
+  end
+
+  def handle_max_length(error, record)
+    data = get_name_from_data_pointer(error)
+    record.errors.add(data, "must have at most #{error['schema']['maxLength']} characters")
+  end
+
+  def handle_pattern(error, record)
+    record.errors.add(get_name_from_data_pointer(error), 'has an invalid format')
   end
 
   def get_name_from_data_pointer(error)

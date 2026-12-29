@@ -373,6 +373,11 @@ internal:
   - reason: 'Ligar um canal ou serviço externo: o endereço e o código vêm do login na tela.'
     routes:
       - POST /api/v1/accounts/:account_id/crm/google_connection/authorization
+      - GET /api/v1/accounts/:account_id/google_business_connection
+      - DELETE /api/v1/accounts/:account_id/google_business_connection
+      - POST /api/v1/accounts/:account_id/google_business_connection/authorization
+      - GET /api/v1/accounts/:account_id/google_business_connection/profiles
+      - PATCH /api/v1/accounts/:account_id/google_business_connection/profiles
       - POST /api/v1/accounts/:account_id/callbacks/register_facebook_page
       - GET /api/v1/accounts/:account_id/callbacks/register_facebook_page
       - POST /api/v1/accounts/:account_id/callbacks/facebook_pages

@@ -704,6 +704,12 @@ Rails.application.routes.draw do
             resource :authorization, only: [:create]
           end
 
+          # Google Business Profile (Google Meu Negócio): login and profiles
+          resource :google_business_connection, only: [:show, :destroy] do
+            post :authorization
+            resource :profiles, only: [:show, :update], controller: 'google_business_profiles'
+          end
+
           namespace :instagram do
             resource :authorization, only: [:create]
             post 'accounts', to: 'connections#accounts'
@@ -1046,6 +1052,7 @@ Rails.application.routes.draw do
   get 'microsoft/callback', to: 'microsoft/callbacks#show'
   get 'google/callback', to: 'google/callbacks#show'
   get 'google_ads/callback', to: 'google_ads/callbacks#show'
+  get 'google_business/callback', to: 'google_business/callbacks#show'
   get 'instagram/callback', to: 'instagram/callbacks#show'
   get 'tiktok/callback', to: 'tiktok/callbacks#show'
   get 'notion/callback', to: 'notion/callbacks#show'

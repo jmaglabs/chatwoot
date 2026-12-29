@@ -36,6 +36,8 @@ module AccountSettingsSchema
         # Automatic retention (LGPD, Lgpd::Retention). nil = off, 24 months.
         'lgpd_retention_enabled': { 'type': %w[boolean null] },
         'lgpd_retention_months': { 'type': %w[integer null], 'minimum': 6, 'maximum': 120 },
+        # Texts and payment methods of "Solicitar pagamento" (PaymentRequests::Settings). nil = default texts, all methods.
+        'payment_request': PaymentRequests::Settings::SCHEMA,
         'captain_auto_resolve_mode': { 'type': %w[string null], 'enum': ['evaluated', 'legacy', 'disabled', nil] },
         'conversation_required_attributes': {
           'type': %w[array null],

@@ -151,7 +151,8 @@ class Api::V1::AccountsController < Api::BaseController
                   :auto_translate, :translation_provider, :bots_read_private_notes,
                   :case_reminder_enabled, :case_reminder_interval_hours, :case_reminder_max,
                   :lead_temperature_auto, :lead_temperature_hot_days, :lead_temperature_warm_days,
-                  :reply_only_assignee, :assignee_idle_minutes, :new_conversations_pending]
+                  :reply_only_assignee, :assignee_idle_minutes, :new_conversations_pending,
+                  { payment_request: PaymentRequests::Settings::PERMITTED }]
     attributes << :enforce_mfa if Chatwoot.mfa_enabled?
     attributes
   end

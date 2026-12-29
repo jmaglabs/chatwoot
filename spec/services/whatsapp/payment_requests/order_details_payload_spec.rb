@@ -28,6 +28,15 @@ RSpec.describe Whatsapp::PaymentRequests::OrderDetailsPayload do
     PaymentRequests::SendService.new(conversation: conversation, user: agent, params: params.merge(extra)).perform
   end
 
+  it 'keeps the text of the account within the limit of Meta' do
+    account.update!(payment_request: { 'message' => 'Cobrança de {descricao}. ' * 20 })
+    text = described_class.new(send_request(description: 'a' * 300)).payload.dig(:body, :text)
+
+    expect(text).to start_with('Cobrança de *aaa')
+    expect(text).to end_with("\n\nVencimento: 20/12/2026")
+    expect(text.length).to be <= 1024
+  end
+
   it 'builds the review_and_pay order with every payment method' do
     message = send_request
     payload = described_class.new(message).payload
