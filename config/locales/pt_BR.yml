@@ -1642,6 +1642,11 @@ pt_BR:
       # Sent when the AI passes the conversation while the team is away and the inbox has no away message.
       handoff: 'No momento não temos atendimento humano. Sua mensagem ficou registrada e respondemos assim que a equipe voltar.'
       handoff_until: 'No momento não temos atendimento humano. Sua mensagem ficou registrada e nossa equipe responde a partir de %{until}.'
+    still_waiting:
+      # Enviado quando o cliente continua escrevendo depois que a IA passou a conversa e ninguém da equipe respondeu.
+      here: 'Já encaminhei sua conversa para uma pessoa da nossa equipe. Suas mensagens estão registradas e respondemos por aqui assim que possível.'
+      away: 'Já encaminhei sua conversa para uma pessoa da nossa equipe. Suas mensagens estão registradas e respondemos assim que a equipe voltar.'
+      away_until: 'Já encaminhei sua conversa para uma pessoa da nossa equipe. Suas mensagens estão registradas e respondemos a partir de %{until}.'
     handoff:
       # Sent to the customer when the AI does not know the answer (case or no_information); it never names a person.
       no_information: 'Vou confirmar essa informação e já te retorno.'

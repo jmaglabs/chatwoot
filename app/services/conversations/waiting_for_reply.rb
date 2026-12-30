@@ -1,7 +1,8 @@
 # "Não atendidas" and "Aguardando resposta": conversations whose last public
 # message came from the customer. Private notes, activities and the automatic
-# notices (greeting, out of office, "Seja notificado por e-mail") are left out,
-# because nobody answered the customer with them. The CSAT survey counts as ours:
+# notices (greeting, out of office, "Seja notificado por e-mail", "já encaminhei
+# sua conversa") are left out, because nobody answered the customer with them.
+# The CSAT survey counts as ours:
 # it goes out when the conversation closes. It reads the messages instead of
 # waiting_since, so threads brought in by an import (original created_at, no
 # callbacks) count the same as live ones.
@@ -11,12 +12,15 @@ class Conversations::WaitingForReply
   ACTIVITY = Message.message_types[:activity]
   TEMPLATE = Message.message_types[:template]
   CSAT = Message.content_types[:input_csat]
+  # Crm::AiAgents::StillWaiting marks its notice. LIKE, so that no old row has to be valid JSON.
+  STILL_WAITING = %('%"#{Crm::AiAgents::StillWaiting::PAYLOAD_KEY}":true%').freeze
 
   LAST_PUBLIC_MESSAGE_TYPE = <<~SQL.squish.freeze
     (SELECT m.message_type FROM messages m
      WHERE m.conversation_id = conversations.id AND m.account_id = conversations.account_id
        AND m.message_type <> #{ACTIVITY} AND m.private = false
        AND (m.message_type <> #{TEMPLATE} OR m.content_type = #{CSAT})
+       AND COALESCE(m.content_attributes #>> '{}', '') NOT LIKE #{STILL_WAITING}
      ORDER BY m.created_at DESC, m.id DESC LIMIT 1)
   SQL
 
@@ -30,7 +34,8 @@ class Conversations::WaitingForReply
          (SELECT MAX(r.created_at) FROM messages r
           WHERE r.conversation_id = conversations.id AND r.account_id = conversations.account_id
             AND r.message_type NOT IN (#{INCOMING}, #{ACTIVITY}) AND r.private = false
-            AND (r.message_type <> #{TEMPLATE} OR r.content_type = #{CSAT})),
+            AND (r.message_type <> #{TEMPLATE} OR r.content_type = #{CSAT})
+            AND COALESCE(r.content_attributes #>> '{}', '') NOT LIKE #{STILL_WAITING}),
          '-infinity'))
   SQL
 
@@ -42,10 +47,17 @@ class Conversations::WaitingForReply
   # notice hides who wrote before it.
   def self.waiting?(conversation, last_message)
     return false if last_message.nil?
-    return last_message.incoming? unless last_message.template? && !last_message.input_csat?
+    return last_message.incoming? unless automatic_notice?(last_message)
 
     apply(Conversation.where(id: conversation.id)).exists?
   end
+
+  def self.automatic_notice?(message)
+    return true if message.content_attributes[Crm::AiAgents::StillWaiting::PAYLOAD_KEY]
+
+    message.template? && !message.input_csat?
+  end
+  private_class_method :automatic_notice?
 
   # Waiting start of each conversation of a scope already narrowed by apply.
   def self.since(waiting_conversations)

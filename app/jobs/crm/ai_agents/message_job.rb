@@ -13,5 +13,7 @@ class Crm::AiAgents::MessageJob < ApplicationJob
     return if message.nil?
 
     Crm::AiAgents::Responder.new(message).perform
+    # A conversation already passed to the team gets no answer, only word that it was.
+    Crm::AiAgents::StillWaiting.new(message).perform
   end
 end
