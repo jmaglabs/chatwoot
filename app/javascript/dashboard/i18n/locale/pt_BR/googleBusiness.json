@@ -265,6 +265,80 @@
         "OTHER": "Confira as configurações da IA.",
         "ASK_ADMIN": "Avise um administrador. Enquanto isso, você pode escrever as respostas."
       }
+    },
+    "POSTS": {
+      "TITLE": "Publicações no Google",
+      "SIDEBAR": "Publicações",
+      "DESCRIPTION": "Novidades, eventos e ofertas do perfil da empresa na Busca e no Maps.",
+      "PROFILE": "Perfil",
+      "EMPTY": "Nenhuma publicação neste perfil do Google.",
+      "LIVE_NOTE": "Isto vem direto do Google. Para mudar ou apagar uma publicação que já saiu, abra no Google.",
+      "SEE": "Ver no Google",
+      "NO_TEXT": "Publicação sem texto",
+      "NO_PROFILE": {
+        "TITLE": "Nenhum perfil do Google em uso",
+        "HINT": "Conecte a conta do Google e escolha os perfis da empresa para publicar por aqui.",
+        "ACTION": "Abrir a conexão"
+      },
+      "STATE": {
+        "LIVE": "No ar",
+        "PROCESSING": "Em análise no Google",
+        "REJECTED": "Recusada pelo Google",
+        "SCHEDULED": "Agendada no Google",
+        "RECURRING": "Repete no Google"
+      },
+      "REJECTED_HINT": "Ninguém vê esta publicação. Telefone no texto e assunto proibido são motivos comuns.",
+      "TOPIC": {
+        "LABEL": "Tipo",
+        "STANDARD": "Novidade",
+        "STANDARD_HINT": "Um aviso com texto, foto e botão.",
+        "EVENT": "Evento",
+        "EVENT_HINT": "Tem título, começo e fim.",
+        "OFFER": "Oferta",
+        "OFFER_HINT": "Tem título, começo e fim, e pode ter cupom e regras."
+      },
+      "FIELDS": {
+        "TITLE": "Título",
+        "TITLE_HINT": "Até {count} letras.",
+        "STARTS_AT": "Começa em",
+        "ENDS_AT": "Termina em",
+        "DATES_HINT": "No horário do lugar onde a empresa fica.",
+        "COUPON": "Cupom (opcional)",
+        "REDEEM_URL": "Link para usar a oferta (opcional)",
+        "TERMS": "Regras da oferta (opcional)"
+      },
+      "FACTS": {
+        "PERIOD": "De {start} até {end}",
+        "COUPON": "Cupom: {code}",
+        "REDEEM": "Usar a oferta",
+        "TERMS": "Regras: {terms}"
+      },
+      "BUTTON": {
+        "LABEL": "Botão no Google",
+        "NONE": "Sem botão",
+        "URL": "Link do botão",
+        "CALL_HINT": "O botão usa o telefone do perfil no Google.",
+        "LINK_HINT": "Sem escolher um botão, o link da publicação vira o botão Saiba mais.",
+        "BOOK": "Reservar",
+        "ORDER": "Pedir on-line",
+        "SHOP": "Comprar",
+        "LEARN_MORE": "Saiba mais",
+        "SIGN_UP": "Inscrever-se",
+        "CALL": "Ligar agora"
+      },
+      "COMPOSE": {
+        "TITLE": "Nova publicação no Google",
+        "EDIT_TITLE": "Editar publicação do Google",
+        "PROFILES": "Em quais perfis",
+        "TEXT": "Texto",
+        "TEXT_PLACEHOLDER": "Escreva o texto",
+        "TEXT_HINT": "Não coloque telefone no texto: o Google pode recusar. Use o botão Ligar agora."
+      },
+      "RECONNECT": {
+        "TITLE": "O login do Google de {name} precisa ser conectado de novo.",
+        "HINT": "Salve o rascunho antes: para conectar, você sai desta página.",
+        "ACTION": "Abrir a conexão"
+      }
     }
   }
 }

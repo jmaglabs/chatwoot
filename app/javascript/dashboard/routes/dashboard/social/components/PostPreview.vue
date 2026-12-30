@@ -5,6 +5,8 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ListingTabs from 'dashboard/components-next/listing/ListingTabs.vue';
 import AdPicture from '../../crm/ads/AdPicture.vue';
+import GooglePostFacts from './GooglePostFacts.vue';
+import { shownOnGoogle } from '../googlePost';
 import { NETWORK_ICONS } from '../networks';
 
 const props = defineProps({
@@ -13,6 +15,7 @@ const props = defineProps({
   caption: { type: String, required: true },
   link: { type: String, required: true },
   imageFormat: { type: String, required: true },
+  googlePost: { type: Object, default: null },
 });
 
 const { t } = useI18n();
@@ -22,6 +25,7 @@ const RATIOS = { square: 1, portrait: 0.8 };
 const TALLEST = 0.8;
 const TALLEST_REEL = 9 / 16;
 const WIDEST = 1.91;
+const GOOGLE_RATIO = 4 / 3;
 
 const connectionId = ref('');
 const connection = computed(
@@ -29,8 +33,15 @@ const connection = computed(
     props.connections.find(({ id }) => String(id) === connectionId.value) ||
     props.connections[0]
 );
+// The same store may have one name on Instagram and on Google.
 const tabs = computed(() =>
-  props.connections.map(({ id, name }) => ({ value: String(id), label: name }))
+  props.connections.map(({ id, name, label }) => ({
+    value: String(id),
+    label:
+      props.connections.filter(item => item.name === name).length > 1
+        ? label
+        : name,
+  }))
 );
 const activeTab = computed({
   get: () => String(connection.value.id),
@@ -40,9 +51,19 @@ const activeTab = computed({
 });
 
 const index = ref(0);
-const file = computed(() => props.files[index.value]);
+const isGoogle = computed(() => connection.value?.network === 'google');
+const facts = computed(
+  () => isGoogle.value && shownOnGoogle(props.googlePost, props.link)
+);
+// Google takes one photo, the first.
+const shownFiles = computed(() =>
+  isGoogle.value
+    ? props.files.filter(({ kind }) => kind === 'image').slice(0, 1)
+    : props.files
+);
+const file = computed(() => shownFiles.value[index.value]);
 watch(
-  () => props.files.length,
+  () => shownFiles.value.length,
   length => {
     index.value = Math.max(Math.min(index.value, length - 1), 0);
   }
@@ -50,10 +71,11 @@ watch(
 
 // The first one gives the shape of all.
 const ratio = computed(() => {
-  const [{ kind, width, height }] = props.files;
+  const [{ kind, width, height }] = shownFiles.value;
   const isReel = kind === 'video' && props.files.length === 1;
   if (kind === 'image' && RATIOS[props.imageFormat])
     return RATIOS[props.imageFormat];
+  if (isGoogle.value) return GOOGLE_RATIO;
   const natural = width && height ? width / height : 1;
   if (connection.value.network === 'facebook' && !isReel) return natural;
   return Math.min(Math.max(natural, isReel ? TALLEST_REEL : TALLEST), WIDEST);
@@ -94,7 +116,7 @@ const ratio = computed(() => {
         </div>
         <!-- Instagram has the caption below the photo, and Facebook above. -->
         <p
-          v-if="caption"
+          v-if="caption && !isGoogle"
           class="px-3 pb-3 mb-0 overflow-y-auto text-sm break-words whitespace-pre-line text-n-slate-12 max-h-48"
           :class="{ 'order-last pt-3': connection.network === 'instagram' }"
         >
@@ -117,14 +139,14 @@ const ratio = computed(() => {
             class="w-full"
             :style="{ aspectRatio: ratio }"
           />
-          <template v-if="files.length > 1">
+          <template v-if="shownFiles.length > 1">
             <span
               class="absolute px-2 py-0.5 text-xs text-white rounded-full top-2 end-2 bg-n-black/70 tabular-nums"
             >
               {{
                 t('SOCIAL_MEDIA.COMPOSE.PREVIEW.POSITION', {
                   position: index + 1,
-                  total: files.length,
+                  total: shownFiles.length,
                 })
               }}
             </span>
@@ -140,7 +162,7 @@ const ratio = computed(() => {
               @click="index -= 1"
             />
             <Button
-              v-if="index < files.length - 1"
+              v-if="index < shownFiles.length - 1"
               type="button"
               size="xs"
               color="slate"
@@ -152,14 +174,26 @@ const ratio = computed(() => {
             />
           </template>
         </div>
+        <GooglePostFacts
+          v-if="isGoogle && (caption || facts.title || facts.action)"
+          :post="facts"
+          class="p-3"
+        >
+          <p
+            v-if="caption"
+            class="mb-0 overflow-y-auto break-words whitespace-pre-line max-h-48"
+          >
+            {{ caption }}
+          </p>
+        </GooglePostFacts>
         <p
-          v-if="link"
+          v-else-if="link"
           class="p-3 mb-0 text-sm bg-n-alpha-2 text-n-blue-11 [overflow-wrap:anywhere]"
         >
           {{ link }}
         </p>
         <p
-          v-if="!file && !caption && !link"
+          v-if="!file && !caption && !link && !facts.title"
           class="px-3 pt-6 pb-10 mb-0 text-sm text-center text-n-slate-11"
         >
           {{ t('SOCIAL_MEDIA.COMPOSE.PREVIEW.EMPTY') }}

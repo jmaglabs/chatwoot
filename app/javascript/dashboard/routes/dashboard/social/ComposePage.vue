@@ -1,5 +1,6 @@
 <script setup>
-// "Nova publicação", and the change of one that is not out yet.
+// "Nova publicação", and the change of one that is not out yet. The page of
+// Google Business has its own, with the events and the offers.
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -14,13 +15,22 @@ import ListingState from 'dashboard/components-next/listing/ListingState.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
+import { GOOGLE_POSTS_ROUTES } from '../googleBusiness/googleBusiness.routes';
+import GoogleButtonFields from './components/GoogleButtonFields.vue';
+import GooglePostFields from './components/GooglePostFields.vue';
 import LeaveGuard from './components/LeaveGuard.vue';
 import MediaPicker from './components/MediaPicker.vue';
+import NoGoogleProfile from '../googleBusiness/components/NoGoogleProfile.vue';
 import NetworkChoice from './components/NetworkChoice.vue';
 import PostPreview from './components/PostPreview.vue';
 import WhenChoice from './components/WhenChoice.vue';
+import { OFFER } from './googlePost';
 import { SOCIAL_ROUTES } from './social.routes';
 import { usePostForm } from './usePostForm';
+
+const props = defineProps({
+  onlyGoogle: { type: Boolean, default: false },
+});
 
 const { t } = useI18n();
 const route = useRoute();
@@ -32,6 +42,7 @@ const {
   timezone,
   form,
   chosen,
+  goesToGoogle,
   allowsLink,
   captionLimit,
   isBlocked,
@@ -44,14 +55,29 @@ const {
   load,
   reloadConnections,
   save,
-} = usePostForm();
+} = usePostForm(props);
 
 const isUploading = ref(false);
 const publishDialog = ref(null);
 
-const isEditing = computed(() => route.name === SOCIAL_ROUTES.EDIT_POST);
+const isEditing = computed(() =>
+  [SOCIAL_ROUTES.EDIT_POST, GOOGLE_POSTS_ROUTES.EDIT].includes(route.name)
+);
+// What goes only to Google is seen in its page.
+const isOfGoogle = computed(
+  () =>
+    props.onlyGoogle ||
+    (chosen.value.length > 0 &&
+      chosen.value.every(({ network }) => network === 'google'))
+);
+const listRoute = isGoogle =>
+  isGoogle ? GOOGLE_POSTS_ROUTES.LIST : SOCIAL_ROUTES.POSTS;
 const backTo = view =>
-  accountScopedRoute(SOCIAL_ROUTES.POSTS, {}, view ? { view } : {});
+  accountScopedRoute(
+    listRoute(view === undefined ? props.onlyGoogle : isOfGoogle.value),
+    {},
+    view ? { view } : {}
+  );
 
 const hasFacebook = computed(() =>
   connections.value.some(({ network }) => network === 'facebook')
@@ -65,6 +91,31 @@ const cannotSend = computed(
 const networks = computed(() =>
   chosen.value.map(({ label }) => label).join(', ')
 );
+
+const words = computed(() => {
+  const isNew = !isEditing.value;
+  return props.onlyGoogle
+    ? {
+        title: isNew
+          ? t('GOOGLE_BUSINESS.POSTS.COMPOSE.TITLE')
+          : t('GOOGLE_BUSINESS.POSTS.COMPOSE.EDIT_TITLE'),
+        description: t('GOOGLE_BUSINESS.POSTS.DESCRIPTION'),
+        back: t('GOOGLE_BUSINESS.POSTS.TITLE'),
+        networks: t('GOOGLE_BUSINESS.POSTS.COMPOSE.PROFILES'),
+        caption: t('GOOGLE_BUSINESS.POSTS.COMPOSE.TEXT'),
+        placeholder: t('GOOGLE_BUSINESS.POSTS.COMPOSE.TEXT_PLACEHOLDER'),
+      }
+    : {
+        title: isNew
+          ? t('SOCIAL_MEDIA.COMPOSE.TITLE')
+          : t('SOCIAL_MEDIA.COMPOSE.EDIT_TITLE'),
+        description: t('SOCIAL_MEDIA.COMPOSE.DESCRIPTION'),
+        back: t('SOCIAL_MEDIA.POSTS.TITLE'),
+        networks: t('SOCIAL_MEDIA.COMPOSE.NETWORKS'),
+        caption: t('SOCIAL_MEDIA.COMPOSE.CAPTION.LABEL'),
+        placeholder: t('SOCIAL_MEDIA.COMPOSE.CAPTION.PLACEHOLDER'),
+      };
+});
 
 const FORMATS = ['original', 'square', 'portrait'];
 const formats = computed(() =>
@@ -93,12 +144,18 @@ const send = async how => {
   router.push(backTo(isTooLate ? 'scheduled' : DONE[how].view));
 };
 
+const EDITORS = [
+  SOCIAL_ROUTES.NEW_POST,
+  SOCIAL_ROUTES.EDIT_POST,
+  GOOGLE_POSTS_ROUTES.NEW,
+  GOOGLE_POSTS_ROUTES.EDIT,
+];
+const open = () => load(route.params.publicationId, route.query.profile);
 watch(
   () => [route.name, route.params.accountId, route.params.publicationId],
-  async ([name, , id]) => {
-    if (![SOCIAL_ROUTES.NEW_POST, SOCIAL_ROUTES.EDIT_POST].includes(name))
-      return;
-    await load(id);
+  async ([name]) => {
+    if (!EDITORS.includes(name)) return;
+    await open();
     if (isEditable.value) return;
     useAlert(t('SOCIAL_MEDIA.COMPOSE.ALREADY_SENT'));
     router.replace(backTo());
@@ -109,22 +166,19 @@ watch(
 
 <template>
   <CrmPageLayout
-    :title="
-      isEditing
-        ? t('SOCIAL_MEDIA.COMPOSE.EDIT_TITLE')
-        : t('SOCIAL_MEDIA.COMPOSE.TITLE')
-    "
-    :description="t('SOCIAL_MEDIA.COMPOSE.DESCRIPTION')"
+    :title="words.title"
+    :description="words.description"
     :back-url="backTo()"
-    :back-label="t('SOCIAL_MEDIA.POSTS.TITLE')"
+    :back-label="words.back"
     stable-scrollbar
   >
     <ListingState
       v-if="isLoading || loadError"
       :is-loading="isLoading"
       :error="loadError"
-      @retry="load(route.params.publicationId)"
+      @retry="open"
     />
+    <NoGoogleProfile v-else-if="onlyGoogle && !connections.length" />
     <div
       v-else
       class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]"
@@ -137,13 +191,20 @@ watch(
       >
         <NetworkChoice
           v-model="form.inboxIds"
-          :label="t('SOCIAL_MEDIA.COMPOSE.NETWORKS')"
+          :label="words.networks"
           :connections="connections"
           @reconnected="reloadConnections"
         />
 
-        <MediaPicker v-model="form.files" v-model:uploading="isUploading" />
-        <div v-if="hasPhotos" class="flex flex-col gap-2">
+        <GooglePostFields v-if="onlyGoogle" v-model="form.google" />
+
+        <MediaPicker
+          v-model="form.files"
+          v-model:uploading="isUploading"
+          :max="onlyGoogle ? 1 : undefined"
+          :photos-only="onlyGoogle"
+        />
+        <div v-if="hasPhotos && !onlyGoogle" class="flex flex-col gap-2">
           <label
             for="social-image-format"
             class="mb-0 text-sm font-medium text-n-slate-12"
@@ -165,8 +226,8 @@ watch(
           <TextArea
             id="social-caption"
             v-model="form.caption"
-            :label="t('SOCIAL_MEDIA.COMPOSE.CAPTION.LABEL')"
-            :placeholder="t('SOCIAL_MEDIA.COMPOSE.CAPTION.PLACEHOLDER')"
+            :label="words.caption"
+            :placeholder="words.placeholder"
             :message-type="
               form.caption.length > captionLimit ? 'error' : 'info'
             "
@@ -189,6 +250,9 @@ watch(
               })
             }}
           </p>
+          <p v-if="goesToGoogle" class="mb-0 text-xs text-n-slate-11">
+            {{ t('GOOGLE_BUSINESS.POSTS.COMPOSE.TEXT_HINT') }}
+          </p>
         </div>
 
         <div v-if="hasFacebook" class="flex flex-col gap-1">
@@ -203,6 +267,12 @@ watch(
             {{ t('SOCIAL_MEDIA.COMPOSE.LINK.HINT') }}
           </p>
         </div>
+
+        <GoogleButtonFields
+          v-if="goesToGoogle && form.google.topic !== OFFER"
+          v-model="form.google"
+          :allows-link="allowsLink"
+        />
 
         <WhenChoice
           v-model:is-scheduled="form.isScheduled"
@@ -245,11 +315,14 @@ watch(
 
       <PostPreview
         class="lg:sticky lg:top-0"
-        :connections="chosen"
+        :connections="
+          onlyGoogle && !chosen.length ? connections.slice(0, 1) : chosen
+        "
         :files="form.files"
         :caption="form.caption"
         :link="allowsLink ? form.link : ''"
         :image-format="form.imageFormat"
+        :google-post="form.google"
       />
     </div>
 

@@ -4,6 +4,9 @@ import { useI18n } from 'vue-i18n';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 
+defineProps({
+  hasKinds: { type: Boolean, default: true },
+});
 const search = defineModel('search', { type: String, required: true });
 const kind = defineModel('kind', { type: String, required: true });
 
@@ -27,6 +30,7 @@ const kinds = computed(() => [
       :aria-label="t('SOCIAL_MEDIA.LIBRARY.SEARCH')"
     />
     <Select
+      v-if="hasKinds"
       v-model="kind"
       :options="kinds"
       :aria-label="t('SOCIAL_MEDIA.LIBRARY.KIND.LABEL')"

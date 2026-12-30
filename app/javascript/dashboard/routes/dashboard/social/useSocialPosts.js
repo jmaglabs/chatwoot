@@ -58,7 +58,9 @@ export function useSocialPosts() {
   const posts = computed(() => [...postsById.value.values()].sort(newestFirst));
   const shownInboxes = computed(() =>
     inboxes.value.filter(
-      ({ id }) => !filters.value.inboxId || id === filters.value.inboxId
+      ({ id }) =>
+        !filters.value.isOff &&
+        (!filters.value.inboxId || id === filters.value.inboxId)
     )
   );
   const failures = computed(() =>
@@ -171,6 +173,17 @@ export function useSocialPosts() {
     }
   };
 
+  // For a page that shows only what the networks do not have.
+  const clear = () => {
+    reading.abort();
+    syncing.abort();
+    postsById.value = new Map();
+    filters.value = { isOff: true };
+    nextPage.value = null;
+    isFirstLoad.value = false;
+    loadError.value = '';
+  };
+
   const loadMore = async () => {
     if (filters.value.month) {
       await syncMonth(filters.value.month);
@@ -210,6 +223,7 @@ export function useSocialPosts() {
       );
     }),
     load,
+    clear,
     loadMore,
     retry,
   };

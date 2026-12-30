@@ -43,6 +43,14 @@ class GoogleBusinessAPI extends ApiClient {
     });
   }
 
+  // What a profile shows on Google now, live from there.
+  getPosts(profileId, { pageToken, signal } = {}) {
+    return axios.get(`${this.profilesUrl}/${profileId}/posts`, {
+      params: { page_token: pageToken },
+      signal,
+    });
+  }
+
   // What the AI does with the reviews of one profile.
   saveAiSettings(profileId, { ai_mode, ai_instructions }) {
     return axios.patch(`${this.profilesUrl}/${profileId}`, {

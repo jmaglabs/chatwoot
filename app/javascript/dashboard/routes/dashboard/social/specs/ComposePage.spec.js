@@ -149,6 +149,8 @@ describe('ComposePage', () => {
     expect(SocialPublicationsAPI.create).toHaveBeenCalledWith({
       request_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       inbox_ids: [3, 5],
+      google_profile_ids: [],
+      google_post: {},
       file_ids: [],
       caption: 'Chegou o verão',
       link: '',
@@ -323,6 +325,8 @@ describe('ComposePage', () => {
     await submit();
     expect(SocialPublicationsAPI.update).toHaveBeenCalledWith('9', {
       inbox_ids: [3],
+      google_profile_ids: [],
+      google_post: {},
       file_ids: [1, 2],
       caption: 'Promoção nova',
       link: '',
