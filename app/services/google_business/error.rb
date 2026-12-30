@@ -6,6 +6,9 @@
 #   profile_unknown, profile_taken, busy  the profile somebody chose
 #   reviews_denied, review_gone, review_refused  the reviews of a profile
 #   posts_denied, post_gone, post_refused  the posts of a profile
+#   profile_denied, profile_gone, profile_refused, profile_changed  the data and the numbers of a profile
+#   photos_denied, photo_*  the photos of a profile
+#   name_blank, phone_invalid, website_invalid, description_long, hours_*, special_*  what the person typed in the page "Perfil"
 #   reply_*, review_changed, already_replied, no_reply  the answer to a review
 class GoogleBusiness::Error < StandardError
   # Only connecting again fixes these.

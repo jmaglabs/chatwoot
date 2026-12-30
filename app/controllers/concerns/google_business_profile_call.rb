@@ -25,4 +25,25 @@ module GoogleBusinessProfileCall
       GoogleBusiness::Client.new(@used_token)
     end
   end
+
+  # On the clock of the account: Google does not say the one of the business.
+  def today
+    Time.current.in_time_zone(SocialPresenter.timezone(Current.account)).to_date
+  end
+
+  # Changes the profile on Google and tells it in the activity log: also when the answer was lost, since Google may have it.
+  # fields: the names of what changes.
+  def change_on_google(*fields, unconfirmed:)
+    # First, so that no answer from here on means that nobody knows.
+    google.sign_in
+    begin
+      answer = yield
+    rescue GoogleBusiness::Error => e
+      raise unless e.reason == :unreachable
+    end
+    @google_profile.tell_change(*fields)
+    raise GoogleBusiness::Error, unconfirmed if e
+
+    answer
+  end
 end
