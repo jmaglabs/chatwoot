@@ -22,6 +22,11 @@ class GoogleBusiness::ProfileSelection
     end
   end
 
+  # The location names of every profile the login reaches.
+  def reached
+    reachable.keys
+  end
+
   # Uses these profiles too. The ones that are there stay.
   def add(location_names)
     # Always in the same order, so that two accounts saving at once do not wait for each other.

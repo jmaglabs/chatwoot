@@ -12,6 +12,8 @@ export function useGoogleReviews(filters) {
 
   const reviews = ref([]);
   const profiles = ref([]);
+  // The ones the Google login does not see any more: their reviews are hidden.
+  const lostProfiles = ref([]);
   // { active, waiting, problem }: the AI that writes answers.
   const ai = ref({});
   const openPages = ref(1);
@@ -50,6 +52,7 @@ export function useGoogleReviews(filters) {
         : {
             reviews: [...found.values()],
             profiles: data.meta.profiles,
+            lostProfiles: data.meta.lost_profiles || [],
             ai: data.meta.ai || {},
             next,
           };
@@ -64,6 +67,7 @@ export function useGoogleReviews(filters) {
       if (!result) return true;
       reviews.value = withWriting(result.reviews);
       profiles.value = result.profiles;
+      lostProfiles.value = result.lostProfiles;
       ai.value = result.ai;
       nextPage.value = result.next;
       error.value = '';
@@ -110,6 +114,7 @@ export function useGoogleReviews(filters) {
   return {
     reviews,
     profiles,
+    lostProfiles,
     ai,
     nextPage,
     isLoading,

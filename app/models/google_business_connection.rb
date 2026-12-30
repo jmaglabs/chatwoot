@@ -31,18 +31,19 @@ class GoogleBusinessConnection < ApplicationRecord
     end
   end
 
-  # 'Conectar de novo' of this login. false, without changing anything, when the person
-  # entered with another Google account.
-  def reconnect!(refresh_token, user, owner)
+  # 'Conectar de novo' of this login. nil when it worked. Otherwise nothing changes, and the
+  # answer is why (a result of the page). reached: the location names the new login reaches,
+  # only needed while this login does not know its Google account.
+  def reconnect!(refresh_token, user, owner, reached: nil)
     with_lock do
-      next false if [google_account_name, owner[:google_account_name]].compact.uniq.many?
-
-      renew!(refresh_token, user, owner)
+      refusal = refusal_of(owner, reached)
+      renew!(refresh_token, user, owner) if refusal.nil?
+      refusal
     end
   end
 
-  # The profiles stay: reconnecting is how an expired login is fixed. When nobody knows if it
-  # is the same Google account, they are not used until they are checked with it
+  # The profiles stay: reconnecting is how an expired login is fixed. When this login did not
+  # know its Google account, they are not used until they are checked with it
   # (GoogleBusiness::ProfileSelection#check).
   def renew!(refresh_token, user, owner)
     same = owner.present? && owner[:google_account_name] == google_account_name
@@ -91,5 +92,18 @@ class GoogleBusinessConnection < ApplicationRecord
 
   def serializable_hash(options = nil)
     super.except('refresh_token')
+  end
+
+  private
+
+  # Never takes a login without knowing that it is the same Google account: by its name or,
+  # for the ones from before the name was saved, by the profiles.
+  def refusal_of(owner, reached)
+    return 'unconfirmed' if owner.blank?
+    return ('other_account' if google_account_name != owner[:google_account_name]) if google_account_name
+    return 'unconfirmed' if reached.nil?
+
+    needed = profiles.reachable.pluck(:location_name).presence || profiles.pluck(:location_name)
+    'profiles_missing' if (needed - reached).any?
   end
 end

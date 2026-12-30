@@ -32,6 +32,8 @@
       "connected": "Google conectado. Escolha os perfis abaixo.",
       "reconnected": "Google conectado de novo.",
       "other_account": "Você entrou com outra conta do Google, então nada mudou. Entre com a mesma conta de antes ou, para usar a outra, vá em Nova conexão.",
+      "unconfirmed": "O Google não confirmou qual conta entrou, então nada mudou. Tente de novo em alguns minutos. Se continuar assim, vá em Nova conexão.",
+      "profiles_missing": "Esta conta do Google não vê todos os perfis desta conexão, então nada mudou. Entre com a mesma conta de antes ou, para usar esta, vá em Nova conexão.",
       "denied": "A permissão não foi dada na página do Google. Nada mudou.",
       "permission_missing": "Faltou marcar a caixa que deixa gerenciar os perfis da empresa. Conecte de novo e marque essa caixa na página do Google.",
       "incomplete": "O Google não deu um acesso que dure. Conecte de novo.",
@@ -102,6 +104,11 @@
       "TOAST": "Nova avaliação de {rating} estrela em {profile}. | Nova avaliação de {rating} estrelas em {profile}.",
       "TOAST_MANY": "{count} novas avaliações negativas no Google.",
       "TOAST_ACTION": "Ver",
+      "LOST": {
+        "HINT": "O login do Google não vê mais este perfil, então as avaliações dele não aparecem aqui. Peça a um administrador para conectar de novo.",
+        "HINT_ADMIN": "O login do Google não vê mais este perfil, então as avaliações dele não aparecem aqui. Conecte de novo para voltar a ver.",
+        "ACTION": "Conectar de novo"
+      },
       "NO_PROFILE": {
         "TITLE": "Nenhum perfil do Google em uso",
         "HINT": "Quando um administrador conectar o perfil da empresa, as avaliações aparecem aqui.",
@@ -206,8 +213,11 @@
         "COST": "Custo estimado: {cost}. Para se chegar a {cap}.",
         "OVER_BUDGET": "Passa do que resta do limite mensal da IA ({amount}). Para quando o limite acabar.",
         "ALREADY": "A IA já está preparando respostas. Espere terminar ou pare.",
+        "ALREADY_OF": "A IA já está preparando as respostas de {name}. Espere terminar ou pare.",
         "CONFIRM": "Preparar",
         "RUNNING": "A IA está preparando as respostas: {processed} de {total}",
+        "RUNNING_OF": "A IA está preparando as respostas de {name}: {processed} de {total}",
+        "EVERY_PROFILE": "todos os perfis",
         "DONE": "Nenhuma resposta preparada, de {total} avaliações. | {count} resposta preparada, de {total}. Ela espera aprovação. | {count} respostas preparadas, de {total}. Elas esperam aprovação.",
         "SPENT": "Custo: {cost}",
         "STOP": "Parar",

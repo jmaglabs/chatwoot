@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onActivated, onMounted, ref } from 'vue';
+import { computed, onActivated, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import Avatar from 'next/avatar/Avatar.vue';
@@ -15,6 +15,7 @@ import ChannelName from './components/ChannelName.vue';
 import GoogleConnectionRow from '../googleBusiness/components/ConnectionRow.vue';
 import RemoveGoogleDialog from '../googleBusiness/components/RemoveDialog.vue';
 import { useGoogleConnections } from '../googleBusiness/useGoogleConnections';
+import { useInstagramAds } from './useInstagramAds';
 import ChannelIcon from 'next/icon/ChannelIcon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import {
@@ -43,13 +44,26 @@ const {
 } = useGoogleConnections();
 const removeGoogleDialog = ref(null);
 
+const { isBlocked: adsBlocked, load: loadAds } = useInstagramAds();
+
 const loadGoogleRows = () => {
   if (isAdmin.value) loadGoogle();
 };
+// The inboxes may arrive after the page opens.
+const hasInstagram = computed(() =>
+  (inboxes.value || []).some(
+    inbox => inbox.channel_type === INBOX_TYPES.INSTAGRAM
+  )
+);
+const loadAdsNotice = () => {
+  if (isAdmin.value && hasInstagram.value) loadAds();
+};
+watch(hasInstagram, loadAdsNotice, { immediate: true });
 onMounted(loadGoogleRows);
 onActivated(() => {
   store.dispatch('inboxes/get');
   loadGoogleRows();
+  loadAdsNotice();
 });
 
 // Not inboxes: each Google Business profile is a row like theirs, and so is a
@@ -237,6 +251,17 @@ const openDelete = inbox => {
                 >
                   {{ usesOf(inbox) }}
                 </span>
+                <router-link
+                  v-if="adsBlocked(inbox)"
+                  :to="{
+                    name: 'settings_inbox_show',
+                    params: { inboxId: inbox.id },
+                  }"
+                  class="break-words text-label-small text-n-amber-12 hover:underline"
+                  data-test-id="ads-blocked"
+                >
+                  {{ $t('INBOX_MGMT.SOCIAL_CONNECTION.LIST_ADS_BLOCKED') }}
+                </router-link>
               </div>
             </div>
             <div class="flex gap-3 justify-end shrink-0">
