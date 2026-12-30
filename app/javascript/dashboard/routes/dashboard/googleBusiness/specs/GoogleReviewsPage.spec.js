@@ -188,7 +188,7 @@ describe('Google reviews page', () => {
     vi.resetAllMocks();
     GoogleBusinessReviewsAPI.get.mockResolvedValue(answer([review(7)]));
     GoogleBusinessReviewsAPI.getBacklog.mockResolvedValue(backlog());
-    sessionStorage.clear();
+    localStorage.clear();
   });
   afterEach(() => wrapper.unmount());
 
@@ -1052,6 +1052,24 @@ describe('Google reviews page', () => {
       expect(find('old-text').text()).toContain('9 respostas preparadas');
       expect(find('old-note').text()).toContain('recusou a key');
       await press('old-dismiss');
+      expect(find('old-run').exists()).toBe(false);
+    });
+
+    it('leave the screen once nothing they wrote waits any more', async () => {
+      const done = waiting =>
+        run({ status: 'ok', processed: 3, created: 3, total: 3, waiting });
+      GoogleBusinessReviewsAPI.getBacklog.mockResolvedValue(
+        backlog({}, done(1))
+      );
+      await mountPage();
+      expect(find('old-text').text()).toContain('3 respostas preparadas');
+
+      GoogleBusinessReviewsAPI.getBacklog.mockResolvedValue(
+        backlog({}, done(0))
+      );
+      emitter.emit(BUS_EVENTS.GOOGLE_BUSINESS_REVIEWS_UPDATED, {});
+      await flushPromises();
+
       expect(find('old-run').exists()).toBe(false);
     });
 
