@@ -3,9 +3,12 @@
 # tells them it was already passed on, so they are not left without a word: a
 # fixed text (no AI call), at most once every EVERY while they insist. Nothing for
 # spam and robots, nor after someone of the team takes or answers the conversation.
+# The notice answers nobody: the conversation keeps counting as unanswered.
 class Crm::AiAgents::StillWaiting
   EVERY = 30.minutes
-  # Marks the notice in the payload of its queue row.
+  # They were just told: an "ok, obrigado" right after the pass is not insisting.
+  QUIET = 3.minutes
+  # Marks the notice, in the payload of its queue row and in the attributes of the message.
   PAYLOAD_KEY = 'still_waiting'.freeze
   # Passes to the team that are not told again: spam and robots get nothing, and a chatbot is not the AI.
   NOT_TOLD = [*CrmAiHandoff::SILENT_REASONS, 'chatbot'].freeze
@@ -15,9 +18,15 @@ class Crm::AiAgents::StillWaiting
     return if conversation.resolved? || conversation.snoozed?
 
     handoff = CrmAiHandoff.alerts.where(conversation_id: conversation.id).recent_first.first
-    return if handoff.nil? || NOT_TOLD.include?(handoff.reason)
+    return if handoff.nil? || NOT_TOLD.include?(handoff.reason) || someone_has_it?(conversation, handoff)
 
     handoff unless team_wrote?(conversation, handoff.created_at)
+  end
+
+  # "Atribuir a mim" or an admin choosing somebody leaves the alert open where conversations
+  # are not born pending. The person the agent passes to is nobody taking it yet.
+  def self.someone_has_it?(conversation, handoff)
+    conversation.assignee_id.present? && conversation.assignee_id != handoff.crm_ai_agent&.handoff_assignee_id
   end
 
   # Also from the phone, which leaves the alert open.
@@ -55,7 +64,7 @@ class Crm::AiAgents::StillWaiting
   # Only what was written after the conversation was passed on: the message that caused it has its answer.
   def due?
     handoff = self.class.waiting_handoff(@conversation)
-    return false if handoff.nil? || @message.created_at <= handoff.created_at
+    return false if handoff.nil? || @message.created_at <= handoff.created_at + QUIET
 
     !told_since?([handoff.created_at, EVERY.ago].max) && !kept_from_ai?
   end

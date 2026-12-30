@@ -14,7 +14,7 @@ RSpec.describe Crm::AiAgents::StillWaiting do
   let(:reason) { 'requested_by_ai' }
   let!(:handoff) do
     CrmAiHandoff.create!(account: account, conversation: conversation, crm_ai_agent: agent, reason: reason, status: 'open',
-                         created_at: 1.minute.ago)
+                         created_at: 10.minutes.ago)
   end
   let(:here) { I18n.t('crm_ai_agents.still_waiting.here', locale: :pt_BR) }
 
@@ -52,6 +52,44 @@ RSpec.describe Crm::AiAgents::StillWaiting do
 
     expect(since).to be_present
     expect(conversation.reload.waiting_since).to eq(since)
+    expect(account.conversations.unattended).to include(conversation)
+    expect(Conversations::WaitingForReply.since(account.conversations.unattended)).to eq([message.reload.created_at])
+    expect(conversation.push_event_data[:waiting_for_reply]).to be(true)
+  end
+
+  it 'says nothing to an "ok" right after telling the conversation was passed on' do
+    handoff.update!(created_at: 1.minute.ago)
+
+    run_job(customer_says('Ok, obrigado'))
+
+    expect(notices).to be_empty
+  end
+
+  it 'says nothing once somebody has the conversation, without having attended the alert' do
+    conversation.update!(assignee: create(:user, account: account))
+
+    run_job(customer_says('Oi'))
+
+    expect(notices).to be_empty
+  end
+
+  it 'still tells them while it is with the person the agent passes to' do
+    person = create(:user, account: account)
+    agent.update!(handoff_assignee_id: person.id)
+    conversation.update!(assignee: person)
+
+    run_job(customer_says('Oi'))
+
+    expect(notices.count).to eq(1)
+  end
+
+  it 'drops a notice still waiting when somebody is chosen for the conversation' do
+    described_class.new(customer_says('Oi')).perform
+    conversation.update!(assignee: create(:user, account: account))
+
+    perform_enqueued_jobs(only: Crm::OutboundDeliveryJob)
+
+    expect(notices.map { |row| [row.status, row.error_code] }).to eq([%w[skipped human_took_over]])
   end
 
   it 'says it once while they insist, and again half an hour later' do
@@ -69,7 +107,7 @@ RSpec.describe Crm::AiAgents::StillWaiting do
     travel_to ActiveSupport::TimeZone['America/Sao_Paulo'].local(2026, 12, 25, 10) do
       inbox.update!(auto_reply_settings: { away_message: 'Recesso.',
                                            periods: [{ starts_at: '2026-12-24T18:00', ends_at: '2026-12-26T08:00' }] })
-      handoff.update!(created_at: 1.minute.ago)
+      handoff.update!(created_at: 10.minutes.ago)
       run_job(customer_says('Oi?'))
     end
 

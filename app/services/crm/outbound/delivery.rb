@@ -195,7 +195,8 @@ class Crm::Outbound::Delivery
       content: @outbound.content.presence,
       sender: @outbound.sender,
       content_type: payload['content_type'] || 'text',
-      content_attributes: { crm_outbound_id: @outbound.id, items: payload['items'] }.compact,
+      content_attributes: { 'crm_outbound_id' => @outbound.id, 'items' => payload['items'],
+                            Crm::AiAgents::StillWaiting::PAYLOAD_KEY => (true if still_waiting?) }.compact,
       additional_attributes: payload['template_params'] ? { 'template_params' => payload['template_params'] } : {}
     }
   end
