@@ -243,7 +243,6 @@
           "DESCRIPTION": "The AI publishes the answer only for 4 or 5 stars with nothing but praise. Everything else waits for approval."
         }
       },
-      "WARNING": "Before you turn it on, turn off the n8n flow of this profile, or any other system that already answers its reviews. With both on, the customer may get two answers.",
       "INSTRUCTIONS": {
         "LABEL": "Instructions for the AI",
         "PLACEHOLDER": "For example: thank by the first name, be short and invite the person to come back.",
@@ -253,7 +252,7 @@
       "SAVED": "AI settings saved.",
       "CONFIRM": {
         "TITLE": "Let the AI answer alone?",
-        "DESCRIPTION": "The AI will publish answers on Google for the good reviews of {name}, without a person reading them first. Confirm only if the n8n flow of this profile is already off.",
+        "DESCRIPTION": "The AI will publish answers on Google for the good reviews of {name}, without a person reading them first.",
         "ACTION": "Turn it on"
       },
       "PROBLEM": {
