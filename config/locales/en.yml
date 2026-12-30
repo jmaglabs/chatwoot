@@ -72,8 +72,13 @@ en:
     conversation_taken_over:
       subject: '%{user_name} took conversation #%{display_id} from you'
       greeting: 'Hi %{agent},'
-      intro: 'The customer of conversation #%{display_id} in %{inbox_name} had waited too long for an answer, so %{user_name} took it. It is no longer assigned to you.'
+      intro: '%{user_name} is now responsible for conversation #%{display_id} in %{inbox_name}. You go on answering it together and can still reply to the customer.'
       action: 'Open the conversation'
+    conversation_invite:
+      subject: '%{user_name} invited you to answer conversation #%{display_id}'
+      greeting: 'Hi %{agent},'
+      intro: '%{user_name} wants you to answer conversation #%{display_id} in %{inbox_name} together. You reply to the customer only after accepting the invitation.'
+      action: 'See the invitation'
     voice_call_missed:
       subject: 'Missed call #%{display_id} in %{inbox_name}'
       greeting: 'Hi %{agent},'
@@ -506,7 +511,8 @@ en:
       conversation_reminder: 'Reminder for conversation #%{display_id}'
       support_case_opened: 'New case in conversation #%{display_id}'
       support_case_stale: 'Case without news in conversation #%{display_id}'
-      conversation_taken_over: 'Conversation #%{display_id} was taken from you'
+      conversation_taken_over: 'Conversation #%{display_id} was taken over by someone else'
+      conversation_invite: 'Invitation to answer conversation #%{display_id}'
     conversation_reminder:
       no_note: 'Pick up this conversation again'
     attachment: 'Attachment'
@@ -516,16 +522,28 @@ en:
       handoff: 'Transferring to another agent for further assistance.'
     co_assignees:
       needs_assignee: 'Assign the conversation to a person first. Then others can answer it too.'
-      change_refused: 'This conversation is assigned to %{name}. Only the people answering it or an administrator can change who answers.'
+      change_refused: 'This conversation is assigned to %{name}. Only %{name} or an administrator can change who answers.'
       invalid_people: 'Only agents of this inbox can answer this conversation.'
+    attendance:
+      errors:
+        not_yours: 'This conversation is no longer with you, so you can no longer transfer it or invite. Reload to see who has it.'
+        note_long: 'The note can have up to 1,000 characters.'
+        not_assignable: 'Only people of this inbox can answer this conversation.'
+        nobody_to_invite: 'Choose someone who does not answer this conversation yet and has no open invitation.'
+        needs_responsible: 'Take the conversation before inviting someone.'
+        resolved: 'This conversation is already resolved. Reopen it to invite someone.'
+        invite_over: 'This invitation is no longer valid.'
+        not_answering: 'This person no longer answers this conversation.'
     pending_rule:
       no_return: 'A person already opened this conversation, so it cannot go back to pending.'
       take_before_snooze: 'Take the conversation before snoozing it.'
     reply_rule:
       pending: 'Take the conversation to reply. While nobody takes it, it stays pending and only the AI, the bot and automatic messages answer.'
       unassigned: 'Nobody is assigned to this conversation, so only the AI answers. Take it to reply.'
-      assigned_to_other: 'This conversation is assigned to %{name}. Ask %{name} to transfer it to you or to add you to "Also answering".'
+      assigned_to_other: 'This conversation is assigned to %{name}. Ask %{name} to transfer it or to invite you to answer it together. Meanwhile, you can write private notes.'
       assignee_change_refused: 'This conversation is assigned to %{name}. Only %{name} or an administrator can pass it on.'
+      status_refused: 'Only the people answering the conversation can resolve, snooze or reopen it. It is with %{name}.'
+      transfer_needed: '%{name} is not part of this team. Transfer the conversation to the team.'
     messages:
       instagram_story_content: '%{story_sender} mentioned you in the story: '
       instagram_deleted_story_content: This story is no longer available.
@@ -556,6 +574,13 @@ en:
         added: '%{user_name} added %{names} to answer this conversation too'
         removed: '%{user_name} removed %{names} from the people answering this conversation'
         someone: 'Someone'
+      attendance:
+        invited: '%{user_name} invited %{names} to answer this conversation together'
+        accepted: '%{user_name} accepted the invitation from %{names} and now answers this conversation too'
+        refused: '%{user_name} declined the invitation from %{names} to answer this conversation'
+        left: '%{user_name} stopped answering this conversation'
+        invite_cancelled: '%{user_name} took back the invitation of %{names} to answer this conversation'
+        guest_removed: '%{user_name} took %{names} out of this conversation'
       captain:
         resolved: 'Conversation was marked resolved by %{user_name} due to inactivity'
         resolved_with_reason: 'Conversation was marked resolved by %{user_name} (%{reason})'
@@ -588,6 +613,7 @@ en:
       assignee:
         self_assigned: '%{user_name} self-assigned this conversation'
         idle_takeover: '%{user_name} took the conversation from %{previous_name}: the customer had waited %{minutes} min for an answer'
+        taken_over: '%{user_name} took over the conversation from %{previous_name}, who goes on answering it too'
         assigned: 'Assigned to %{assignee_name} by %{user_name}'
         removed: 'Conversation unassigned by %{user_name}'
       team:
@@ -1022,6 +1048,8 @@ en:
     errors:
       already_taken: 'Someone else already took this conversation.'
       not_assignable: 'This person cannot take conversations of this inbox.'
+      not_yours: 'This conversation is no longer with you, so you can no longer transfer it or invite. Reload to see who has it.'
+      already_with: 'This person is already responsible for the conversation.'
       target_missing: 'Choose a person or a team.'
       note_long: 'The note can have up to 1,000 characters.'
   crm_ai_tools:
@@ -1517,6 +1545,7 @@ en:
         failed: 'The AI did not answer this time. Try again in a moment.'
   crm_ai_agents:
     errors:
+      give_back_refused: 'Only the person responsible for the conversation or an administrator can give it back to the AI.'
       name_blank: 'Enter a name for the AI agent.'
       name_long: 'The name can have up to 80 characters.'
       instructions_long: 'The instructions can have up to 8,000 characters.'
@@ -1915,8 +1944,8 @@ en:
       refused: '%{channel} did not take the reaction. The message may have been deleted by the customer.'
       no_answer: '%{channel} did not answer. Try to react again in a moment.'
   whatsapp_meta_errors:
-    token_expired: 'The Meta connection of the %{inbox} inbox has expired. Paste a permanent token in Channels › Connections › %{inbox} › Configuration.'
-    token_expired_embedded: 'The Meta connection of the %{inbox} inbox has expired. Reconnect it in Channels › Connections › %{inbox}.'
+    token_expired: 'The Meta connection of the %{inbox} inbox has expired. Paste a permanent token in Settings › Connections › %{inbox} › Configuration.'
+    token_expired_embedded: 'The Meta connection of the %{inbox} inbox has expired. Reconnect it in Settings › Connections › %{inbox}.'
     permission: 'The token of the %{inbox} inbox has no permission for this on Meta. Use a permanent token with whatsapp_business_management and whatsapp_business_messaging.'
     parameter: 'Meta refused some data of this request. Check the fields and try again.'
     rate_limit: 'Meta is limiting the requests of this account right now. Wait a few minutes and try again.'
@@ -2413,7 +2442,7 @@ en:
           steps:
             - 'Type the server URL and the global key, tick Enabled and click Save.'
             - 'Click Test connection to check that Chatwoot reaches the server.'
-            - 'In the account, open Channels > Connections > Add inbox > WhatsApp > Evolution API and scan the QR code with the phone.'
+            - 'In the account, open Settings > Connections > Add inbox > WhatsApp > Evolution API and scan the QR code with the phone.'
         uazapi:
           description: 'Connect numbers through your Uazapi server by scanning a QR code. Chatwoot creates one instance per inbox.'
           url_hint: 'Address of your Uazapi server, for example https://yourserver.uazapi.com.'
@@ -2422,7 +2451,7 @@ en:
           steps:
             - 'Type the server URL and the admin token, tick Enabled and click Save.'
             - 'Click Test connection to check that Chatwoot reaches the server.'
-            - 'In the account, open Channels > Connections > Add inbox > WhatsApp > Uazapi and scan the QR code with the phone.'
+            - 'In the account, open Settings > Connections > Add inbox > WhatsApp > Uazapi and scan the QR code with the phone.'
         zapi:
           description: 'Connect numbers through Z-API instances by scanning a QR code. Instances are created on the Z-API panel.'
           url_hint: 'Z-API address. Keep https://api.z-api.io unless Z-API gave you another one.'
@@ -2431,7 +2460,7 @@ en:
           steps:
             - 'Type the account security token, tick Enabled and click Save. Z-API has no test without an instance: the inbox screen shows whether it connects.'
             - 'On the Z-API panel, create an instance and copy its ID and token.'
-            - 'In the account, open Channels > Connections > Add inbox > WhatsApp > Z-API, paste the instance ID and token and scan the QR code with the phone.'
+            - 'In the account, open Settings > Connections > Add inbox > WhatsApp > Z-API, paste the instance ID and token and scan the QR code with the phone.'
     google:
       project:
         title: 'Google project'
@@ -2988,7 +3017,8 @@ en:
         conversation_reminder: 'A conversation reminder is due'
         support_case_opened: 'The AI opens a case for the team'
         support_case_stale: 'A case waits for the team without news'
-        conversation_taken_over: 'A colleague takes a conversation of the user after the idle time'
+        conversation_taken_over: 'Someone else takes over a conversation of the user'
+        conversation_invite: 'Someone invites the user to answer a conversation together'
       push:
         real_push_warning: 'This sends a real push to every selected device. Use only when diagnosing a reported issue.'
         title_label: 'Title'

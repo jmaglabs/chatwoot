@@ -6,6 +6,11 @@ import { mountSocialPage } from '../../social/specs/support';
 import GoogleNumbersPage from '../GoogleNumbersPage.vue';
 import { useStores } from './profilePages';
 
+// The tabs have their own spec.
+vi.mock('dashboard/components-next/screenTabs/ScreenTabs.vue', () => ({
+  default: { props: ['group'], template: '<nav />' },
+}));
+
 withFullI18n('pt_BR');
 
 const totals = (over = {}) => ({

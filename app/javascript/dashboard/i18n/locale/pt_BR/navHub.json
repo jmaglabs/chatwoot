@@ -3,36 +3,36 @@
     "SERVICE": {
       "TITLE": "Atendimento",
       "DESCRIPTION": "Tudo do atendimento: as telas do dia a dia e o que deixa a equipe pronta para responder.",
-      "SEE_ALL": "Ver tudo em Atendimento"
+      "SEE_ALL": "Ver tudo"
     },
     "SOCIAL": {
-      "TITLE": "Redes sociais",
-      "DESCRIPTION": "Tudo das redes sociais: publicações, stories, comentários, respostas automáticas e suas fotos e vídeos.",
-      "SEE_ALL": "Ver tudo em Redes"
+      "TITLE": "Redes e Google",
+      "DESCRIPTION": "Tudo das redes sociais e do Google Business: publicações, stories, comentários, respostas automáticas, avaliações e suas fotos e vídeos.",
+      "SEE_ALL": "Ver tudo"
     },
     "CRM": {
       "TITLE": "CRM",
       "DESCRIPTION": "Tudo da venda: funis, contatos, leads e o que prepara a venda.",
-      "SEE_ALL": "Ver tudo em CRM"
+      "SEE_ALL": "Ver tudo"
     },
     "MARKETING": {
       "TITLE": "Marketing",
       "DESCRIPTION": "Tudo o que traz gente: anúncios, Meta e Google Ads, campanhas, captação e conteúdo.",
-      "SEE_ALL": "Ver tudo em Marketing"
+      "SEE_ALL": "Ver tudo"
     },
     "AI": {
-      "TITLE": "Agente de IA",
+      "TITLE": "IA",
       "DESCRIPTION": "Tudo que define quem atende por você, e como acompanhar o que ele faz.",
-      "SEE_ALL": "Ver tudo em IA"
+      "SEE_ALL": "Ver tudo"
     },
     "ANALYSIS": {
       "TITLE": "Análise",
       "DESCRIPTION": "Os números da operação e o histórico que se consulta.",
-      "SEE_ALL": "Ver tudo em Análise"
+      "SEE_ALL": "Ver tudo"
     },
     "SETTINGS": {
       "TITLE": "Configurações",
-      "DESCRIPTION": "Sua conta, sua empresa, integrações e privacidade.",
+      "DESCRIPTION": "Sua conta, sua empresa, suas conexões, integrações e privacidade.",
       "SEE_ALL": "Configurações"
     },
     "SECTIONS": {
@@ -53,7 +53,9 @@
       "PRIVACY": "Privacidade",
       "MARKETING_ADS": "Anúncios e conversões",
       "MARKETING_CAMPAIGNS": "Campanhas",
-      "MARKETING_CAPTURE": "Captação e conteúdo"
+      "MARKETING_CAPTURE": "Captação e conteúdo",
+      "CHANNELS": "Conexões e WhatsApp",
+      "GOOGLE_BUSINESS": "Google Business"
     },
     "ITEMS": {
       "CONVERSATIONS": {
@@ -379,29 +381,51 @@
       "HELP_CENTER": {
         "TITLE": "Central de Ajuda",
         "DESCRIPTION": "Artigos públicos do seu portal de ajuda, com categorias e idiomas."
+      },
+      "GOOGLE_REVIEWS": {
+        "TITLE": "Avaliações",
+        "DESCRIPTION": "O que as pessoas dizem da empresa no Google, para responder por aqui."
+      },
+      "GOOGLE_POSTS": {
+        "TITLE": "Publicações no Google",
+        "DESCRIPTION": "Novidades, eventos e ofertas do perfil da empresa na Busca e no Maps."
+      },
+      "GOOGLE_NUMBERS": {
+        "TITLE": "Números do Google",
+        "DESCRIPTION": "Quantas pessoas viram o perfil da empresa e o que elas fizeram."
+      },
+      "GOOGLE_PROFILE": {
+        "TITLE": "Perfil no Google",
+        "DESCRIPTION": "Nome, contatos e horários que as pessoas veem na Busca e no Maps."
+      },
+      "GOOGLE_PHOTOS": {
+        "TITLE": "Fotos do Google",
+        "DESCRIPTION": "As fotos que a empresa colocou no perfil."
       }
     },
     "SIDEBAR": {
       "SERVICE": "Atendimento",
-      "SOCIAL": "Redes sociais",
+      "SOCIAL": "Redes e Google",
       "GOOGLE_BUSINESS": "Google Business",
       "CRM": "CRM",
       "MARKETING": "Marketing",
-      "AI": "Agente de IA",
+      "AI": "IA",
       "CHANNELS": "Canais",
       "ANALYSIS": "Análise",
       "LEADS": "Leads",
       "COMPANY_SEARCH": "Buscar empresas",
       "ALL_LEADS": "Todos os leads",
       "CAMPAIGNS": "Campanhas",
-      "REPORTS": "Relatórios"
+      "REPORTS": "Relatórios",
+      "AGENTS": "Agentes",
+      "KNOWLEDGE": "Conhecimento"
     },
     "ORGANIZE": {
       "OPEN": "Organizar menu",
       "TITLE": "Organizar menu",
-      "DESCRIPTION": "Arraste ou use as setas para mudar a ordem, e o olho para esconder. Vale só para você. As telas escondidas continuam em \"Ver tudo\", nos grupos que têm essa opção.",
+      "DESCRIPTION": "Arraste ou use as setas para mudar a ordem, e o olho para esconder. Vale só para você. As telas escondidas continuam em \"Ver tudo\" da área.",
       "SHOWN": "{shown} de {total} no menu",
-      "GROUP_HIDDEN": "Grupo escondido",
+      "GROUP_HIDDEN": "Área escondida",
       "MOVE_UP": "Subir {name}",
       "MOVE_DOWN": "Descer {name}",
       "HIDE": "Esconder {name}",
@@ -409,11 +433,17 @@
       "RESTORE": "Restaurar padrão",
       "SAVE": "Salvar",
       "PROFILE_TITLE": "Menu lateral",
-      "PROFILE_NOTE": "Escolha a ordem dos grupos e das telas, e o que fica escondido."
+      "PROFILE_NOTE": "Escolha a ordem das áreas e das telas, e o que fica escondido."
     },
     "EMPTY": {
-      "TEXT": "Seu acesso não inclui nenhuma tela deste grupo. Se precisar de alguma, peça a um administrador da conta.",
+      "TEXT": "Seu acesso não inclui nenhuma tela desta área. Se precisar de alguma, peça a um administrador da conta.",
       "BACK": "Ir para as conversas"
+    },
+    "AREAS": {
+      "LABEL": "Áreas do menu",
+      "BACK_FROM": "Voltar às áreas do menu, saindo de {area}",
+      "CLOSE": "Fechar menu",
+      "TABS": "Telas deste item"
     }
   }
 }

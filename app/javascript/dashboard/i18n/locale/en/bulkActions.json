@@ -25,7 +25,8 @@
     "REFUSED": {
       "TAKE_BEFORE_SNOOZE": "{n} refused: it is pending. Take the conversation before snoozing it. | {n} refused: they are pending. Take the conversations before snoozing them.",
       "NO_RETURN": "{n} refused: a conversation that was already opened cannot go back to pending. | {n} refused: conversations that were already opened cannot go back to pending.",
-      "ASSIGNED_TO_OTHER": "{n} refused: it is with someone else. Only who answers the conversation or an administrator can pass it on. | {n} refused: they are with other people. Only who answers the conversation or an administrator can pass it on.",
+      "ASSIGNED_TO_OTHER": "{n} refused: it is with someone else. Only the person responsible or an administrator can change it. | {n} refused: they are with other people. Only the person responsible or an administrator can change them.",
+      "NOT_ASSIGNABLE": "{n} refused: the person chosen cannot open its inbox. | {n} refused: the person chosen cannot open their inbox.",
       "NO_ACCESS": "{n} refused: you do not have access to this conversation. | {n} refused: you do not have access to these conversations.",
       "MISSING_ATTRIBUTES": "{n} refused: fill in the required attributes before resolving. | {n} refused: fill in the required attributes before resolving."
     },

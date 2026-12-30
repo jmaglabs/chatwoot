@@ -7,6 +7,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import AccountAiChain from './AccountAiChain.vue';
 import AgentlessAi from './AgentlessAi.vue';
 import AgentDefaults from './AgentDefaults.vue';
+import ContactMemorySettings from './ContactMemorySettings.vue';
 import CredentialStatusList from '../integrations/CredentialStatusList.vue';
 import VoiceSettings from './VoiceSettings.vue';
 import WebSearchSettings from './WebSearchSettings.vue';
@@ -15,7 +16,8 @@ import { choiceProviders } from './helpers';
 // Configurações da IA, one tab at a time (the page loads the settings once):
 // general = the main AI of the account with its reserves, and whether each
 // provider has a key (the keys are kept in Integrações, which this tab links to); agents = what new agents
-// start with (they can change it) and the language and tone of every agent;
+// start with (they can change it), the language and tone of every agent and the
+// memory of the contacts;
 // team = that the Equipe de IA and the features without an agent follow the main AI;
 // web = the web search with its services; voice = the voices of the audio
 // replies.
@@ -157,6 +159,11 @@ onMounted(load);
         v-if="showsTab('agents')"
         :settings="settings"
         :providers="providersToChoose"
+        @updated="applySettings"
+      />
+      <ContactMemorySettings
+        v-if="showsTab('agents')"
+        :settings="settings"
         @updated="applySettings"
       />
       <AgentlessAi

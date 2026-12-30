@@ -8,6 +8,7 @@ import CrmChatbotsAPI from 'dashboard/api/crmChatbots';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
+import ScreenTabs from 'dashboard/components-next/screenTabs/ScreenTabs.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { formatDateTime } from '../../funnels/helpers/time';
@@ -159,6 +160,9 @@ onMounted(load);
     :title="t('CRM_CHATBOTS.LIST.TITLE')"
     :description="t('CRM_CHATBOTS.LIST.DESCRIPTION')"
   >
+    <template #tabs>
+      <ScreenTabs group="agents" />
+    </template>
     <template #actions>
       <Button
         :label="t('CRM_CHATBOTS.LIST.CREATE')"

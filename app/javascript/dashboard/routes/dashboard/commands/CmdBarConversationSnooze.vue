@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
+import { useAttendanceWindows } from 'dashboard/composables/useAttendanceWindows';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { getUnixTime } from 'date-fns';
 import { findSnoozeTime } from 'dashboard/helper/snoozeHelpers';
@@ -18,17 +19,31 @@ const showCustomSnoozeModal = ref(false);
 const selectedChat = computed(() => getters.getSelectedChat.value);
 const contextMenuChatId = computed(() => getters.getContextMenuChatId.value);
 
+const conversationId = computed(
+  () => selectedChat.value?.id || contextMenuChatId.value
+);
+const { refusesStatus } = useAttendanceWindows();
+
 const toggleStatus = async (status, snoozedUntil) => {
-  await store.dispatch('toggleStatus', {
-    conversationId: selectedChat.value?.id || contextMenuChatId.value,
+  const failure = await store.dispatch('toggleStatus', {
+    conversationId: conversationId.value,
     status,
     snoozedUntil,
   });
   store.dispatch('setContextMenuChatId', null);
-  useAlert(t('CONVERSATION.CHANGE_STATUS'));
+  useAlert(
+    failure
+      ? failure.error || t('CONVERSATION.CHANGE_STATUS_FAILED')
+      : t('CONVERSATION.CHANGE_STATUS')
+  );
 };
 
 const onCmdSnoozeConversation = snoozeType => {
+  const chat = getters.getConversationById.value(conversationId.value);
+  if (refusesStatus(chat, wootConstants.STATUS_TYPE.SNOOZED)) {
+    store.dispatch('setContextMenuChatId', null);
+    return;
+  }
   if (snoozeType === wootConstants.SNOOZE_OPTIONS.UNTIL_CUSTOM_TIME) {
     showCustomSnoozeModal.value = true;
   } else if (typeof snoozeType === 'number') {

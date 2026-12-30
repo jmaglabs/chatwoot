@@ -17,6 +17,17 @@ const memory = (overrides = {}) => ({
   ...overrides,
 });
 
+const aiMemory = () =>
+  memory({
+    id: 9,
+    content: 'Prefere áudio.',
+    source: 'ai',
+    kind: 'preference',
+    channel: 'Channel::Whatsapp',
+    created_by: null,
+    updated_at: 1798632000,
+  });
+
 const mountBlock = async (contactId = 5) => {
   const wrapper = mount(ContactAiMemory, {
     props: { contactId },
@@ -97,6 +108,58 @@ describe('ContactAiMemory', () => {
 
     expect(CrmContactMemoriesAPI.remove).toHaveBeenCalledWith(5, 1);
     expect(wrapper.find('[data-testid="memory-empty"]').exists()).toBe(true);
+  });
+
+  it('tells the notes of the AI: what about, from which channel and when', async () => {
+    CrmContactMemoriesAPI.list.mockResolvedValue({
+      data: { payload: [memory(), aiMemory()] },
+    });
+    const wrapper = await mountBlock();
+    const origins = wrapper
+      .findAll('[data-testid="memory-origin"]')
+      .map(item => item.text());
+
+    expect(origins[0]).toBe('CRM_CONTACT_MEMORY.BY');
+    expect(origins[1]).toContain(
+      'CRM_CONTACT_MEMORY.FROM_AI · CRM_CONTACT_MEMORY.KINDS.PREFERENCE · WhatsApp · '
+    );
+  });
+
+  it('changes a note of the AI, telling that it becomes of the team', async () => {
+    CrmContactMemoriesAPI.list.mockResolvedValue({
+      data: { payload: [aiMemory()] },
+    });
+    CrmContactMemoriesAPI.edit.mockResolvedValue({
+      data: { payload: memory({ id: 9, content: 'Prefere e-mail.' }) },
+    });
+    const wrapper = await mountBlock();
+
+    await wrapper.get('[data-testid="memory-edit"]').trigger('click');
+    expect(wrapper.find('[data-testid="memory-edit-hint"]').exists()).toBe(
+      true
+    );
+    const input = wrapper.get('[data-testid="memory-input"]');
+    expect(input.element.value).toBe('Prefere áudio.');
+    await input.setValue('Prefere e-mail.');
+    await wrapper.get('[data-testid="memory-form"]').trigger('submit');
+    await flushPromises();
+
+    expect(CrmContactMemoriesAPI.edit).toHaveBeenCalledWith(
+      5,
+      9,
+      'Prefere e-mail.'
+    );
+    expect(rows(wrapper)).toHaveLength(1);
+    expect(rows(wrapper)[0].text()).toContain('CRM_CONTACT_MEMORY.BY');
+  });
+
+  it('does not count the notes of the AI in the limit of the team', async () => {
+    CrmContactMemoriesAPI.list.mockResolvedValue({
+      data: { payload: [aiMemory()], meta: { max_content: 500, max_items: 1 } },
+    });
+    const wrapper = await mountBlock();
+
+    expect(wrapper.find('[data-testid="memory-add"]').exists()).toBe(true);
   });
 
   it('hides the add button when the contact is full', async () => {

@@ -34,6 +34,13 @@ class Crm::Ai::AccountChain
     providers.first
   end
 
+  # The item that costs less for a call of this size, or nil. For small work done often.
+  def cheapest(input_tokens:, output_tokens:)
+    providers.select(&:configured?).min_by do |item|
+      Crm::Ai::Pricing.estimate_cents(model: item.model, input_tokens: input_tokens, output_tokens: output_tokens + item.options.reasoning_tokens)
+    end
+  end
+
   # The key of the provider in the list, or nil: the one saved with this model, else the first one.
   def key_for(provider, model = nil)
     items = providers.select { |item| item.provider == provider }

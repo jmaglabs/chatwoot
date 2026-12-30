@@ -3,6 +3,7 @@ import {
   buildLayout,
   completeOrder,
   hasOtherScreens,
+  upgradeLayout,
 } from '../sidebarLayout';
 
 const section = (name, items) => ({
@@ -52,6 +53,27 @@ describe('arrangeSections', () => {
       false,
     ]);
   });
+});
+
+describe('upgradeLayout', () => {
+  it('keeps hidden the item that used to be a section', () => {
+    expect(
+      upgradeLayout({
+        hidden_sections: ['google_business', 'crm'],
+        hidden_items: ['Calls'],
+      })
+    ).toEqual({
+      hidden_sections: ['crm'],
+      hidden_items: ['Calls', 'Google Reviews'],
+    });
+  });
+
+  it.each([undefined, null, {}, { hidden_sections: ['crm'] }])(
+    'leaves %j as it is',
+    layout => {
+      expect(upgradeLayout(layout)).toBe(layout);
+    }
+  );
 });
 
 describe('hasOtherScreens', () => {

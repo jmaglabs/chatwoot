@@ -49,7 +49,8 @@
       "AI_TEAM": "Equipe de IA",
       "IMAGE_CREATION": "Imagens criadas pela IA",
       "VIDEO_CREATION": "Vídeos criados pela IA",
-      "GOOGLE_REVIEW_REPLY": "Respostas a avaliações do Google"
+      "GOOGLE_REVIEW_REPLY": "Respostas a avaliações do Google",
+      "CONTACT_MEMORY": "Memória dos contatos"
     },
     "USAGE": {
       "TITLE": "Uso recente",
@@ -219,7 +220,7 @@
       "TITLE": "Configurações da IA",
       "DESCRIPTION": "Escolha a IA principal e as reservas entre as keys de Integrações. A Equipe de IA segue a principal; cada agente usa a principal ou uma IA própria. Sem nenhuma key, a IA fica desligada.",
       "COSTS": "O limite mensal (opcional) e os custos ficam em",
-      "COSTS_LINK": "Agente de IA › Custos e uso",
+      "COSTS_LINK": "IA › Custos e uso",
       "SIDEBAR": "Configurações da IA",
       "TABS": {
         "LABEL": "Partes das configurações da IA",
@@ -231,11 +232,11 @@
       },
       "POINTERS": {
         "AGENTS": "Cada agente (instruções, provedor, voz e pesquisa dele) é configurado em",
-        "AGENTS_LINK": "Agente de IA › Agentes de IA",
+        "AGENTS_LINK": "IA › Agentes",
         "TEAM": "Ligar e desligar os agentes da Equipe de IA, a autonomia, as regras fixas e as instruções ficam em",
         "TEAM_LINK": "Equipe de IA › Agentes",
         "VOICE": "Aqui ficam as vozes das respostas em áudio. A IA que atende as ligações é escolhida em cada caixa de entrada, em",
-        "VOICE_LINK": "Canais › Conexões"
+        "VOICE_LINK": "Configurações › Conexões"
       }
     },
     "AGENT_DEFAULTS": {
@@ -262,6 +263,16 @@
       "NEED_MODEL": "Escolha o modelo do provedor padrão.",
       "SAVE": "Salvar padrão",
       "SAVED": "Padrão dos agentes salvo."
+    },
+    "CONTACT_MEMORY": {
+      "TITLE": "Memória dos contatos",
+      "DESCRIPTION": "A IA guarda as próprias notas de cada contato e sabe das conversas da mesma pessoa em outros números e canais.",
+      "ENABLED": "Guardar a memória de cada contato",
+      "ENABLED_HELP": "A cada nova mensagem, do cliente, da equipe ou da IA, a IA lê o que é novo e atualiza as notas dela. As notas privadas da equipe não são lidas. Mensagens em sequência são lidas juntas.",
+      "AI_IN_USE": "Usa a IA mais barata da sua lista: {provider}, {model}. O gasto aparece em Custos e uso.",
+      "NO_AI": "Adicione uma IA na aba Geral para a memória funcionar.",
+      "OFF_HELP": "As notas que a IA já guardou continuam nos contatos, mas a IA não as usa. As da equipe continuam valendo.",
+      "SAVED": "Memória dos contatos salva."
     },
     "WEB_SEARCH": {
       "TITLE": "Pesquisa na web",

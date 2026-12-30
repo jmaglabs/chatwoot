@@ -642,6 +642,20 @@ describe('#actions', () => {
         ],
       ]);
     });
+
+    it('gives the reason back when the server refuses', async () => {
+      axios.post.mockRejectedValue({
+        response: { data: { error: 'Ana atende esta conversa.' } },
+      });
+
+      const failure = await actions.toggleStatus(
+        { commit },
+        { conversationId: 1, status: 'resolved' }
+      );
+
+      expect(failure).toEqual({ error: 'Ana atende esta conversa.' });
+      expect(commit).not.toHaveBeenCalled();
+    });
   });
 
   describe('#assignTeam', () => {

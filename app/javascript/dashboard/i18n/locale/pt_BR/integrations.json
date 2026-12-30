@@ -224,7 +224,7 @@
         "DESCRIPTION": "Escolha a caixa de entrada que receberá as mensagens dos clientes da loja.",
         "INBOX_LABEL": "Caixa de entrada do site",
         "SELECT_INBOX": "Selecione uma caixa de entrada",
-        "NO_INBOXES": "Adicione uma caixa de entrada do tipo Site em Canais › Conexões para configurar o chat da loja.",
+        "NO_INBOXES": "Adicione uma caixa de entrada do tipo Site em Configurações › Conexões para configurar o chat da loja.",
         "SAVE": "Salvar caixa de entrada",
         "CHANGE_INBOX": "Alterar caixa de entrada",
         "STOREFRONT_LABEL": "Tema da Shopify",
@@ -765,7 +765,7 @@
         "SEVERAL_REFUSED": "{count} keys salvas, todas recusadas pelo serviço"
       },
       "INBOX_NOTE": "As credenciais de cada caixa de entrada (token do WhatsApp, Twilio, App ID e segredo do app da Meta, e-mail) continuam na própria caixa, em",
-      "INBOX_LINK": "Canais › Conexões",
+      "INBOX_LINK": "Configurações › Conexões",
       "GROUPS": {
         "AI": {
           "TITLE": "IA",

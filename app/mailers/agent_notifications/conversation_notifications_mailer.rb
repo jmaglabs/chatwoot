@@ -88,19 +88,28 @@ class AgentNotifications::ConversationNotificationsMailer < ApplicationMailer
     send_mail_with_liquid(to: @agent.email, subject: subject) and return
   end
 
-  # A colleague took the agent's conversation after the idle time (Conversations::IdleTakeover).
+  # Somebody took over the agent's conversation, or invited them to answer one together (ConversationAttendanceNotice).
   def conversation_taken_over(conversation, agent, taker)
-    return unless smtp_config_set_or_development? && taker.is_a?(User)
+    attendance_mail(conversation, agent, taker, :conversation_taken_over)
+  end
 
-    @agent = agent
-    @conversation = conversation
-    @taker = taker
-    subject = I18n.t('mailers.conversation_taken_over.subject', user_name: taker.available_name, display_id: conversation.display_id)
-    @action_url = app_account_conversation_url(account_id: @conversation.account_id, id: @conversation.display_id)
-    send_mail_with_liquid(to: @agent.email, subject: subject) and return
+  def conversation_invite(conversation, agent, inviter)
+    attendance_mail(conversation, agent, inviter, :conversation_invite)
   end
 
   private
+
+  def attendance_mail(conversation, agent, colleague, kind)
+    return unless smtp_config_set_or_development? && colleague.is_a?(User)
+
+    @agent = agent
+    @conversation = conversation
+    @colleague = colleague
+    @attendance_kind = kind
+    subject = I18n.t("mailers.#{kind}.subject", user_name: colleague.available_name, display_id: conversation.display_id)
+    @action_url = app_account_conversation_url(account_id: @conversation.account_id, id: @conversation.display_id)
+    send_mail_with_liquid(to: @agent.email, subject: subject) and return
+  end
 
   def support_case_mail(conversation, agent, support_case, kind)
     return unless smtp_config_set_or_development? && support_case.is_a?(SupportCase)
@@ -136,12 +145,13 @@ class AgentNotifications::ConversationNotificationsMailer < ApplicationMailer
     }
   end
 
-  def taken_over_locals
+  def attendance_locals
+    texts = "mailers.#{@attendance_kind}"
     {
-      taken_greeting: I18n.t('mailers.conversation_taken_over.greeting', agent: @agent.available_name),
-      taken_intro: I18n.t('mailers.conversation_taken_over.intro', display_id: @conversation.display_id,
-                                                                   inbox_name: @conversation.inbox&.sanitized_name, user_name: @taker.available_name),
-      taken_action: I18n.t('mailers.conversation_taken_over.action')
+      attendance_greeting: I18n.t("#{texts}.greeting", agent: @agent.available_name),
+      attendance_intro: I18n.t("#{texts}.intro", display_id: @conversation.display_id, inbox_name: @conversation.inbox&.sanitized_name,
+                                                 user_name: @colleague.available_name),
+      attendance_action: I18n.t("#{texts}.action")
     }
   end
 
@@ -149,7 +159,7 @@ class AgentNotifications::ConversationNotificationsMailer < ApplicationMailer
     locals = super.merge({ notification_settings_url: "#{app_account_url(@conversation.account_id)}/profile/settings" })
     return locals.merge(support_case_locals) if @support_case
     return locals.merge(missed_call_locals) if @call
-    return locals.merge(taken_over_locals) if @taker
+    return locals.merge(attendance_locals) if @colleague
     return locals unless @reminder
 
     locals.merge(

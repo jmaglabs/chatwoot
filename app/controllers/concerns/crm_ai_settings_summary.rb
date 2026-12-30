@@ -16,6 +16,7 @@ module CrmAiSettingsSummary
   def load_summary
     @setting = CrmAiSetting.for(Current.account)
     @blocked_reason = Crm::Ai::Client.account_blocked_reason(Current.account)
+    @contact_memory_ai = Crm::Ai::ContactMemoryReading.provider_for(Current.account, settings: @setting)
     load_usage
     load_providers
     load_web_search

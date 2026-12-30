@@ -8,6 +8,10 @@ module InboxAgentAvailability
     members.where(id: account.account_users.allowed('webmail_view').select(:user_id))
   end
 
+  def assignable_agent?(user_id)
+    assignable_agents.any? { |agent| agent.id == user_id.to_i }
+  end
+
   def assignable_agents
     (account.users.where(id: serving_members.select(:id)) + account.administrators).uniq
   end

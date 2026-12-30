@@ -5,6 +5,9 @@
 #
 # fields[:custom_attributes] holds the custom fields of the source form; like
 # the name, they only fill what the contact does not have yet.
+#
+# Nobody proves what is typed in a form: the contact remembers when it joined an
+# e-mail and a phone (Crm::Ai::PersonProof).
 class Crm::LeadSources::ContactResolver
   def initialize(account, fields)
     @account = account
@@ -41,10 +44,13 @@ class Crm::LeadSources::ContactResolver
   # A savepoint, so a unique violation does not abort the outer transaction.
   def create_contact
     ActiveRecord::Base.transaction(requires_new: true) do
-      Contact.create!(
+      contact = Contact.new(
         account: @account, name: contact_name, email: @fields[:email], phone_number: @fields[:phone], contact_type: :lead,
         custom_attributes: @fields[:custom_attributes] || {}
       )
+      Crm::Ai::PersonProof.typed_address(contact) if contact.email.present? && contact.phone_number.present?
+      contact.save!
+      contact
     end
   end
 
@@ -70,6 +76,7 @@ class Crm::LeadSources::ContactResolver
     return if Contact.where(account_id: @account.id).where(attribute => value).where.not(id: contact.id).exists?
 
     contact.public_send("#{attribute}=", value)
+    Crm::Ai::PersonProof.typed_address(contact)
   end
 
   def contact_name

@@ -89,7 +89,7 @@ describe('useBulkActions', () => {
     answer({ updated: 2, refused: { assigned_to_other: 1 } });
     await useBulkActions().onAssignAgent({ id: 9, name: 'Ana' });
     expect(useAlert.mock.calls[0][0]).toBe(
-      '2 conversas mudaram. 1 recusada: está com outra pessoa. Só quem atende a conversa ou um administrador pode passá-la adiante.'
+      '2 conversas mudaram. 1 recusada: está com outra pessoa. Só o responsável ou um administrador pode mudar.'
     );
   });
 });

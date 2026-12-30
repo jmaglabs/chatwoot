@@ -5,9 +5,12 @@ import { ref } from 'vue';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
-import { dialerRequest } from 'dashboard/composables/useTwilioDialer';
 import { NAV_HUBS, hubRouteNames } from 'dashboard/helper/navigationHubs';
+import { tabRouteNames } from 'dashboard/helper/screenTabs';
 import Sidebar from '../Sidebar.vue';
+import SidebarAreaPanel from '../SidebarAreaPanel.vue';
+import SidebarAreaRail from '../SidebarAreaRail.vue';
+import SidebarMobileAreas from '../SidebarMobileAreas.vue';
 import SidebarOrganizer from '../SidebarOrganizer.vue';
 import SidebarProfileMenu from '../SidebarProfileMenu.vue';
 
@@ -167,7 +170,7 @@ const buildRouter = () =>
     ],
   });
 
-const buildStore = (role, inboxes = [], allUnread = 0, googleReviews = false) =>
+const buildStore = ({ role, inboxes, allUnread, googleReviews, counts }) =>
   createStore({
     getters: {
       getCurrentAccountId: () => 1,
@@ -177,9 +180,11 @@ const buildStore = (role, inboxes = [], allUnread = 0, googleReviews = false) =>
       'accounts/isRTL': () => false,
       'globalConfig/isACustomBrandedInstance': () => false,
       'conversationUnreadCounts/getAllUnreadCount': () => allUnread,
-      'crmAlerts/getOpenCount': () => 0,
+      'crmAlerts/getOpenCount': () => counts.alerts || 0,
+      'notifications/getUnreadCount': () => counts.inbox || 0,
+      'webmail/getTotalUnread': () => counts.webmail || 0,
       'googleBusinessReviews/isAvailable': () => googleReviews,
-      'googleBusinessReviews/getAwaitingCount': () => 0,
+      'googleBusinessReviews/getAwaitingCount': () => counts.reviews || 0,
       'conversationUnreadCounts/getFolderUnreadCount': () => () => 0,
       'conversationUnreadCounts/getInboxUnreadCount': () => () => 0,
       'conversationUnreadCounts/getLabelUnreadCount': () => () => 0,
@@ -197,27 +202,6 @@ const buildStore = (role, inboxes = [], allUnread = 0, googleReviews = false) =>
     },
   });
 
-const SidebarSectionStub = {
-  name: 'SidebarSection',
-  props: ['name', 'label', 'isFolded'],
-  emits: ['toggle'],
-  template: '<li :data-section="name"><slot /></li>',
-};
-const SidebarGroupStub = {
-  name: 'SidebarGroup',
-  props: [
-    'name',
-    'label',
-    'icon',
-    'to',
-    'activeOn',
-    'action',
-    'children',
-    'getterKeys',
-  ],
-  template: '<i :data-item="name" />',
-};
-
 let updateUISettings;
 const mountSidebar = async ({
   role = 'administrator',
@@ -228,6 +212,9 @@ const mountSidebar = async ({
   auditShared = false,
   allUnread = 0,
   googleReviews = false,
+  counts = {},
+  path = '/',
+  width,
   stubs = {},
 } = {}) => {
   CrmAiAuditAPI.mySummary.mockReset();
@@ -245,49 +232,58 @@ const mountSidebar = async ({
     uiSettings: ref({
       sidebar_folded_sections: folded,
       sidebar_layout: layout,
+      sidebar_width: width,
     }),
     updateUISettings,
   });
   const router = buildRouter();
-  await router.push('/');
+  await router.push(path);
   await router.isReady();
-  const store = buildStore(role, inboxes, allUnread, googleReviews);
+  const store = buildStore({
+    role,
+    inboxes,
+    allUnread,
+    googleReviews,
+    counts,
+  });
   vi.spyOn(store, 'dispatch').mockResolvedValue();
   const wrapper = shallowMount(Sidebar, {
     global: {
       plugins: [router, store],
-      stubs: {
-        SidebarSection: SidebarSectionStub,
-        SidebarGroup: SidebarGroupStub,
-        ...stubs,
-      },
+      stubs,
     },
   });
   await flushPromises();
   return wrapper;
 };
 
-const sectionNames = wrapper =>
-  wrapper.findAll('[data-section]').map(s => s.attributes('data-section'));
-const itemsOf = (wrapper, section) =>
-  wrapper
-    .find(`[data-section="${section}"]`)
-    .findAll('[data-item]')
-    .map(i => i.attributes('data-item'));
-const groupNamed = (wrapper, name) =>
-  wrapper
-    .findAllComponents(SidebarGroupStub)
-    .find(group => group.props('name') === name);
+const railOf = wrapper => wrapper.getComponent(SidebarAreaRail);
+const areasOf = wrapper => railOf(wrapper).props('areas');
+const areaNames = wrapper => areasOf(wrapper).map(({ name }) => name);
+const areaNamed = (wrapper, name) =>
+  areasOf(wrapper).find(area => area.name === name);
+const itemsOf = (wrapper, area) =>
+  areaNamed(wrapper, area).items.map(({ name }) => name);
+const entryNamed = (wrapper, name) =>
+  areasOf(wrapper)
+    .flatMap(({ items }) => items)
+    .find(item => item.name === name);
+const routesOf = entry => [
+  entry.to?.name,
+  ...(entry.activeOn || []),
+  ...(entry.children || []).flatMap(routesOf),
+];
 
-describe('Sidebar sections', () => {
-  it('groups the daily screens by goal, in order', async () => {
+beforeEach(() => localStorage.clear());
+
+describe('Sidebar areas', () => {
+  it('splits the daily screens by area, in order', async () => {
     const wrapper = await mountSidebar();
-    expect(sectionNames(wrapper)).toEqual([
+    expect(areaNames(wrapper)).toEqual([
       'service',
       'crm',
       'marketing',
       'ai',
-      'channels',
       'analysis',
     ]);
     expect(itemsOf(wrapper, 'service')).toEqual([
@@ -315,14 +311,7 @@ describe('Sidebar sections', () => {
       'CRM AI Team',
       'CRM AI Agents',
       'CRM AI Knowledge',
-      'CRM AI Routers',
-      'CRM Chatbots',
       'See all ai',
-    ]);
-    expect(itemsOf(wrapper, 'channels')).toEqual([
-      'Connections',
-      'WhatsApp Templates',
-      'WhatsApp Flows',
     ]);
     expect(itemsOf(wrapper, 'analysis')).toEqual([
       'Overview Reports',
@@ -332,57 +321,102 @@ describe('Sidebar sections', () => {
     ]);
   });
 
-  it('has Google Business only when the account uses a profile, with the ones to answer', async () => {
-    const wrapper = await mountSidebar({ role: 'agent', googleReviews: true });
-    expect(sectionNames(wrapper).slice(0, 2)).toEqual([
-      'service',
-      'google_business',
-    ]);
-    expect(itemsOf(wrapper, 'google_business')).toEqual(['Google Reviews']);
-    expect(groupNamed(wrapper, 'Google Reviews').props('getterKeys')).toEqual({
-      count: 'googleBusinessReviews/getAwaitingCount',
+  it('never lists more than five screens and "See all" in an area', async () => {
+    const wrapper = await mountSidebar({
+      googleReviews: true,
+      inboxes: [
+        { id: 3, channel_type: 'Channel::TwilioVoice' },
+        { id: 4, channel_type: 'Channel::Instagram', reads_comments: true },
+      ],
+    });
+    const areas = areasOf(wrapper);
+    expect(areas).toHaveLength(6);
+    areas.forEach(({ items }) => {
+      expect(items.length).toBeLessThanOrEqual(6);
+      expect(items.at(-1).isSeeAll).toBe(true);
     });
   });
 
-  it('has the rest of Google Business only for an administrator', async () => {
-    const wrapper = await mountSidebar({
-      role: 'administrator',
-      googleReviews: true,
-    });
-    expect(itemsOf(wrapper, 'google_business')).toEqual([
-      'Google Reviews',
-      'Google Posts',
-      'Google Numbers',
-      'Google Profile',
-      'Google Photos',
+  it('gives each area its name and its own icon', async () => {
+    const areas = areasOf(await mountSidebar({ googleReviews: true }));
+    expect(areas.map(({ label }) => label)).toEqual([
+      'NAV_HUB.SIDEBAR.SERVICE',
+      'NAV_HUB.SIDEBAR.SOCIAL',
+      'NAV_HUB.SIDEBAR.CRM',
+      'NAV_HUB.SIDEBAR.MARKETING',
+      'NAV_HUB.SIDEBAR.AI',
+      'NAV_HUB.SIDEBAR.ANALYSIS',
     ]);
+    expect(new Set(areas.map(({ icon }) => icon)).size).toBe(6);
+  });
+
+  it('has Google Business only when the account uses a profile, with the ones to answer', async () => {
+    const wrapper = await mountSidebar({ role: 'agent', googleReviews: true });
+    expect(areaNames(wrapper).slice(0, 2)).toEqual(['service', 'social']);
+    expect(itemsOf(wrapper, 'social')).toEqual([
+      'Google Reviews',
+      'See all social',
+    ]);
+    const google = entryNamed(wrapper, 'Google Reviews');
+    expect(google.to).toMatchObject({ name: 'google_business_reviews' });
+    expect(google.getterKeys).toEqual({
+      count: 'googleBusinessReviews/getAwaitingCount',
+    });
+    const without = await mountSidebar();
+    expect(areaNames(without)).not.toContain('social');
+  });
+
+  it('keeps the five Google Business pages in one item, as tabs', async () => {
+    const wrapper = await mountSidebar({ googleReviews: true });
+    expect(entryNamed(wrapper, 'Google Reviews').activeOn).toEqual(
+      expect.arrayContaining([
+        'google_business_reviews',
+        'google_business_posts',
+        'google_business_posts_new',
+        'google_business_numbers',
+        'google_business_details',
+        'google_business_photos',
+      ])
+    );
   });
 
   it('shows the AI alerts nobody took on Atendimento, the one page for them', async () => {
     const wrapper = await mountSidebar({ role: 'agent' });
-    const attendance = groupNamed(wrapper, 'CRM Attendance');
-    expect(attendance.props('getterKeys')).toEqual({
+    const attendance = entryNamed(wrapper, 'CRM Attendance');
+    expect(attendance.getterKeys).toEqual({
       count: 'crmAlerts/getOpenCount',
     });
-    expect(attendance.props('activeOn')).toEqual([
+    expect(attendance.activeOn).toEqual([
       'crm_attendance',
       'crm_attendance_case',
     ]);
-    expect(groupNamed(wrapper, 'CRM Alerts')).toBeUndefined();
+    expect(entryNamed(wrapper, 'CRM Alerts')).toBeUndefined();
   });
 
   it('lights up the right AI item on each AI screen', async () => {
     const wrapper = await mountSidebar();
-    const ai = ['CRM AI Agents', 'CRM AI Knowledge', 'CRM AI Routers'].map(
-      name => groupNamed(wrapper, name)
+    const ai = ['CRM AI Agents', 'CRM AI Knowledge'].map(name =>
+      entryNamed(wrapper, name)
     );
-    expect(ai.map(item => item.props('activeOn'))).toEqual([
-      ['crm_ai_agents_index', 'crm_ai_agents_new', 'crm_ai_agents_edit'],
+    // The routers and the chatbots are tabs of the agents.
+    expect(ai.map(item => item.activeOn)).toEqual([
+      tabRouteNames('agents'),
       ['crm_ai_knowledge', 'crm_ai_memory'],
-      ['crm_ai_routers_index', 'crm_ai_routers_new', 'crm_ai_routers_edit'],
     ]);
-    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(3);
-    const seeAll = groupNamed(wrapper, 'See all ai').props('activeOn');
+    expect(ai[0].activeOn).toEqual(
+      expect.arrayContaining([
+        'crm_ai_agents_index',
+        'crm_ai_agents_new',
+        'crm_ai_agents_edit',
+        'crm_ai_routers_index',
+        'crm_ai_routers_new',
+        'crm_ai_routers_edit',
+        'crm_chatbots',
+        'crm_chatbot',
+      ])
+    );
+    expect(new Set(ai.map(item => item.icon)).size).toBe(2);
+    const seeAll = entryNamed(wrapper, 'See all ai').activeOn;
     expect(seeAll).not.toContain('crm_ai_agents_index');
     expect(seeAll).not.toContain('crm_ai_routers_index');
     expect(seeAll).not.toContain('crm_ai_knowledge');
@@ -391,12 +425,10 @@ describe('Sidebar sections', () => {
 
   it('opens the AI knowledge right after the agents, with its own icon', async () => {
     const wrapper = await mountSidebar();
-    const knowledge = groupNamed(wrapper, 'CRM AI Knowledge');
-    expect(knowledge.props('to')).toMatchObject({ name: 'crm_ai_knowledge' });
-    expect(knowledge.props('label')).toBe('CRM_AI_KNOWLEDGE.PAGE_TITLE');
-    expect(knowledge.props('icon')).not.toBe(
-      groupNamed(wrapper, 'Portals').props('icon')
-    );
+    const knowledge = entryNamed(wrapper, 'CRM AI Knowledge');
+    expect(knowledge.to).toMatchObject({ name: 'crm_ai_knowledge' });
+    expect(knowledge.label).toBe('NAV_HUB.SIDEBAR.KNOWLEDGE');
+    expect(knowledge.icon).not.toBe(entryNamed(wrapper, 'Portals').icon);
     // Its card stays on "Ver tudo em IA".
     expect(hubRouteNames('ai')).toContain('crm_ai_knowledge');
   });
@@ -413,7 +445,7 @@ describe('Sidebar sections', () => {
       'CRM AI Audit',
     ].forEach(name => expect(itemsOf(wrapper, 'ai')).not.toContain(name));
     // Their screens (forms, old addresses and tabs too) light "See all".
-    const seeAll = groupNamed(wrapper, 'See all ai').props('activeOn');
+    const seeAll = entryNamed(wrapper, 'See all ai').activeOn;
     expect(seeAll).toEqual(
       expect.arrayContaining([
         'crm_ai_tools_index',
@@ -428,71 +460,62 @@ describe('Sidebar sections', () => {
         'settings_ai',
       ])
     );
-    // The AI settings belong to the AI group, not to the settings footer.
-    expect(groupNamed(wrapper, 'Settings').props('activeOn')).not.toContain(
-      'settings_ai'
-    );
   });
 
-  it('hides the AI items when the AI agents resource is off', async () => {
+  it('leads the agents item to the first tab the resources allow', async () => {
+    const all = await mountSidebar();
+    expect(entryNamed(all, 'CRM AI Agents').to).toMatchObject({
+      name: 'crm_ai_agents_index',
+    });
     const wrapper = await mountSidebar({ offFlags: ['ai_agents'] });
-    expect(itemsOf(wrapper, 'ai')).toEqual(['CRM Chatbots', 'See all ai']);
+    expect(itemsOf(wrapper, 'ai')).toEqual(['CRM AI Agents', 'See all ai']);
+    expect(entryNamed(wrapper, 'CRM AI Agents').to).toMatchObject({
+      name: 'crm_chatbots',
+    });
     // The AI settings (keys of the AI without an agent too) are a card of
-    // "Ver tudo em IA": the link stays with every AI resource off.
+    // "Ver tudo": the link stays with every AI resource off.
     const none = await mountSidebar({ offFlags: ['ai_agents', 'chatbots'] });
     expect(itemsOf(none, 'ai')).toEqual(['See all ai']);
   });
 
-  it('shows the chatbots only with their resource on', async () => {
-    const wrapper = await mountSidebar({ offFlags: ['chatbots'] });
-    expect(itemsOf(wrapper, 'ai')).not.toContain('CRM Chatbots');
-    const on = await mountSidebar();
-    expect(groupNamed(on, 'CRM Chatbots').props('activeOn')).toEqual([
-      'crm_chatbots',
-      'crm_chatbot',
-    ]);
-  });
-
-  it('puts the Caixa de Entrada first, above every section', async () => {
-    const wrapper = await mountSidebar({ role: 'agent' });
-    const first = wrapper.get('nav ul').element.firstElementChild;
-    expect(first.getAttribute('data-item')).toBe('Inbox');
-    expect(wrapper.find('[data-section] [data-item="Inbox"]').exists()).toBe(
-      false
-    );
-    const inbox = groupNamed(wrapper, 'Inbox');
-    expect(inbox.props('to')).toMatchObject({ name: 'inbox_view' });
-    expect(inbox.props('getterKeys')).toEqual({
-      count: 'notifications/getUnreadCount',
+  it('puts the Visão geral first, above every area', async () => {
+    const wrapper = await mountSidebar({ role: 'agent', counts: { inbox: 4 } });
+    expect(railOf(wrapper).props('overview')).toMatchObject({
+      label: 'SIDEBAR.INBOX',
+      to: { name: 'inbox_view' },
+      count: 4,
+      isActive: false,
     });
-    expect(inbox.props('activeOn')).toEqual([
-      'inbox_view',
-      'inbox_view_conversation',
-    ]);
+    expect(entryNamed(wrapper, 'Inbox')).toBeUndefined();
+    const open = await mountSidebar({ path: '/app/accounts/1/inbox_view' });
+    expect(railOf(open).props('overview').isActive).toBe(true);
+    // Its page needs no list next to it.
+    expect(open.findComponent(SidebarAreaPanel).exists()).toBe(false);
   });
 
-  it('hides the Caixa de Entrada when the inbox hub resource is off', async () => {
+  it('hides the Visão geral when the inbox hub resource is off', async () => {
     const wrapper = await mountSidebar({ offFlags: ['inbox_hub'] });
-    expect(groupNamed(wrapper, 'Inbox')).toBeUndefined();
-    expect(groupNamed(wrapper, 'Settings')).toBeDefined();
+    expect(railOf(wrapper).props('overview')).toBeNull();
   });
 
-  it('keeps settings out of the sections, in the footer', async () => {
-    const wrapper = await mountSidebar();
-    const settings = groupNamed(wrapper, 'Settings');
-    expect(settings.props('to')).toMatchObject({
-      name: 'nav_hub',
-      params: { hub: 'settings' },
+  it('keeps the settings out of the areas, with connections, templates and flows', async () => {
+    const wrapper = await mountSidebar({
+      path: '/app/accounts/1/settings_inbox_list',
     });
-    expect(wrapper.find('[data-section] [data-item="Settings"]').exists()).toBe(
-      false
+    expect(railOf(wrapper).props('settings')).toMatchObject({
+      to: { name: 'nav_hub', params: { hub: 'settings' } },
+      isActive: true,
+    });
+    expect(railOf(wrapper).props('activeArea')).toBeFalsy();
+    ['Connections', 'WhatsApp Templates', 'WhatsApp Flows'].forEach(name =>
+      expect(entryNamed(wrapper, name)).toBeUndefined()
     );
   });
 
-  it('hides a section with no screen the user may open', async () => {
+  it('hides an area with no screen the user may open', async () => {
     const wrapper = await mountSidebar({ role: 'agent' });
     // Follow-ups live in CRM now: an agent has no AI screen left.
-    expect(sectionNames(wrapper)).toEqual(['service', 'crm']);
+    expect(areaNames(wrapper)).toEqual(['service', 'crm']);
   });
 
   it('puts the follow-ups in CRM, right after the reminders', async () => {
@@ -500,21 +523,21 @@ describe('Sidebar sections', () => {
     const crm = itemsOf(admin, 'crm');
     expect(crm.indexOf('CRM Followups')).toBe(crm.indexOf('CRM Reminders') + 1);
     expect(itemsOf(admin, 'ai')).not.toContain('CRM Followups');
-    const followups = groupNamed(admin, 'CRM Followups');
-    expect(followups.props('to')).toMatchObject({ name: 'crm_followups' });
-    expect(followups.props('icon')).toBe('i-lucide-workflow');
-    expect(followups.props('activeOn')).toEqual(
+    const followups = entryNamed(admin, 'CRM Followups');
+    expect(followups.to).toMatchObject({ name: 'crm_followups' });
+    expect(followups.icon).toBe('i-lucide-workflow');
+    expect(followups.activeOn).toEqual(
       expect.arrayContaining(['crm_followups', 'crm_followup_queue'])
     );
     // Its screens light the item itself, never "See all".
-    const seeAll = groupNamed(admin, 'See all crm').props('activeOn');
+    const seeAll = entryNamed(admin, 'See all crm').activeOn;
     expect(seeAll).not.toContain('crm_followups');
     expect(seeAll).not.toContain('crm_followup_queue');
 
     // Agents go straight to the queue: the flows are for administrators.
     const agent = await mountSidebar({ role: 'agent' });
     expect(itemsOf(agent, 'crm')).toContain('CRM Followups');
-    expect(groupNamed(agent, 'CRM Followups').props('to')).toMatchObject({
+    expect(entryNamed(agent, 'CRM Followups').to).toMatchObject({
       name: 'crm_followup_queue',
     });
   });
@@ -523,8 +546,8 @@ describe('Sidebar sections', () => {
     'keeps the goals out of the menu and lights "See all" on their page (%s)',
     async role => {
       const wrapper = await mountSidebar({ role });
-      expect(groupNamed(wrapper, 'CRM Goals')).toBeUndefined();
-      expect(groupNamed(wrapper, 'See all crm').props('activeOn')).toContain(
+      expect(entryNamed(wrapper, 'CRM Goals')).toBeUndefined();
+      expect(entryNamed(wrapper, 'See all crm').activeOn).toContain(
         'crm_goals'
       );
     }
@@ -547,9 +570,7 @@ describe('Sidebar sections', () => {
       'CRM Followups',
       'See all crm',
     ]);
-    const items = wrapper
-      .findAll('[data-section] [data-item]')
-      .map(i => i.attributes('data-item'));
+    const items = areaNames(wrapper).flatMap(area => itemsOf(wrapper, area));
     ['CRM AI Agents', 'Connections', 'Webhooks', 'Portals']
       .concat(['CRM AI Knowledge', 'CRM AI Activity', 'CRM AI Audit'])
       .concat(['CRM Ads', 'Campaigns', 'WhatsApp Templates'])
@@ -557,26 +578,25 @@ describe('Sidebar sections', () => {
       .concat(['Activity Log', 'See all analysis'])
       .forEach(name => expect(items).not.toContain(name));
     // The settings hub opens for agents (profile and the cards they may use).
-    expect(groupNamed(wrapper, 'Settings')).toBeTruthy();
+    expect(railOf(wrapper).props('settings').to).toMatchObject({
+      name: 'nav_hub',
+    });
   });
 
   it('gives an agent their audit summary only when the administrator shares it', async () => {
     const hidden = await mountSidebar({ role: 'agent' });
     expect(CrmAiAuditAPI.mySummary).toHaveBeenCalledWith({ check: true });
-    expect(groupNamed(hidden, 'CRM AI Audit')).toBeUndefined();
+    expect(entryNamed(hidden, 'CRM AI Audit')).toBeUndefined();
 
     const shared = await mountSidebar({ role: 'agent', auditShared: true });
     expect(itemsOf(shared, 'ai')).toContain('CRM AI Audit');
     // It opens the report tab of Uso e auditoria da IA, their summary.
-    const summary = groupNamed(shared, 'CRM AI Audit');
-    expect(summary.props('to')).toMatchObject({
+    const summary = entryNamed(shared, 'CRM AI Audit');
+    expect(summary.to).toMatchObject({
       name: 'crm_ai_activity',
       query: { aba: 'resumo' },
     });
-    expect(summary.props('activeOn')).toEqual([
-      'crm_ai_activity',
-      'crm_ai_audit',
-    ]);
+    expect(summary.activeOn).toEqual(['crm_ai_activity', 'crm_ai_audit']);
     expect(itemsOf(shared, 'ai')).not.toContain('CRM AI Activity');
   });
 
@@ -585,41 +605,28 @@ describe('Sidebar sections', () => {
     expect(CrmAiAuditAPI.mySummary).not.toHaveBeenCalled();
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Audit');
     // Uso e auditoria is a card of "Ver tudo em IA" for them.
-    expect(groupNamed(wrapper, 'See all ai').props('activeOn')).toContain(
+    expect(entryNamed(wrapper, 'See all ai').activeOn).toContain(
       'crm_ai_activity'
     );
   });
 
-  it('shows the Discador only when the account has a Twilio voice inbox', async () => {
-    const voiceInbox = {
-      id: 3,
-      name: 'Comercial',
-      channel_type: 'Channel::TwilioVoice',
-    };
-    const agent = await mountSidebar({ role: 'agent', inboxes: [voiceInbox] });
-    expect(itemsOf(agent, 'service')).toEqual([
+  it('has no item for the Discador: it is a button of the calls page', async () => {
+    const wrapper = await mountSidebar({
+      role: 'agent',
+      inboxes: [{ id: 3, channel_type: 'Channel::TwilioVoice' }],
+    });
+    expect(itemsOf(wrapper, 'service')).toEqual([
       'Conversation',
       'CRM Attendance',
-      'Twilio Dialer',
       'Call Log',
       'Webmail',
       'See all service',
     ]);
-    // It opens the window over the screen and lights up nowhere.
-    const dialer = groupNamed(agent, 'Twilio Dialer').props();
-    expect(dialer.activeOn).toBeUndefined();
-    dialer.action();
-    expect(dialerRequest.value).toEqual({
-      inboxId: null,
-      number: '',
-    });
-    const withoutVoice = await mountSidebar({ role: 'agent' });
-    expect(itemsOf(withoutVoice, 'service')).not.toContain('Twilio Dialer');
   });
 
   it('always shows the calls page, also without a voice inbox', async () => {
     const wrapper = await mountSidebar({ role: 'agent' });
-    expect(groupNamed(wrapper, 'Call Log').props()).toMatchObject({
+    expect(entryNamed(wrapper, 'Call Log')).toMatchObject({
       to: { name: 'call_log' },
       activeOn: ['call_log', 'call_conversation'],
     });
@@ -641,23 +648,20 @@ describe('Sidebar sections', () => {
       ['only Instagram', [INSTAGRAM]],
       ['only Facebook', [FACEBOOK]],
       ['both', [INSTAGRAM, FACEBOOK]],
-    ])('has its own section below the service with %s', async (_, inboxes) => {
+    ])('has its own area below the service with %s', async (_, inboxes) => {
       const wrapper = await mountSidebar({ inboxes });
-      expect(sectionNames(wrapper).slice(0, 3)).toEqual([
+      expect(areaNames(wrapper).slice(0, 3)).toEqual([
         'service',
         'social',
         'crm',
       ]);
       expect(itemsOf(wrapper, 'social')).toEqual([
         'Social Posts',
-        'Social Stories',
         'Instagram Comments',
-        'Comment Automations',
-        'Social Library',
         'See all social',
       ]);
       expect(itemsOf(wrapper, 'service')).not.toContain('Instagram Comments');
-      expect(groupNamed(wrapper, 'See all social').props('to')).toMatchObject({
+      expect(entryNamed(wrapper, 'See all social').to).toMatchObject({
         name: 'nav_hub',
         params: { hub: 'social' },
       });
@@ -674,25 +678,22 @@ describe('Sidebar sections', () => {
       ]);
     });
 
-    it('lights the automations item, not the comments, on its screens', async () => {
+    it('keeps stories, library and automations as tabs of an item', async () => {
       const wrapper = await mountSidebar({ inboxes: [INSTAGRAM] });
-      expect(groupNamed(wrapper, 'Instagram Comments').props()).toMatchObject({
-        to: { name: 'instagram_comments' },
-        activeOn: ['instagram_comments'],
+      expect(entryNamed(wrapper, 'Social Posts')).toMatchObject({
+        to: { name: 'social_posts' },
+        activeOn: expect.arrayContaining(['social_stories', 'social_library']),
       });
-      expect(groupNamed(wrapper, 'Comment Automations').props()).toMatchObject({
-        to: { name: 'instagram_comment_automations' },
+      expect(entryNamed(wrapper, 'Instagram Comments')).toMatchObject({
+        to: { name: 'instagram_comments' },
         activeOn: [
+          'instagram_comments',
           'instagram_comment_automations',
           'instagram_comment_automations_new',
           'instagram_comment_automations_edit',
           'instagram_comment_automations_history',
         ],
       });
-      // The Messenger tab is a screen of the connections.
-      expect(groupNamed(wrapper, 'See all social').props('activeOn')).toEqual(
-        []
-      );
     });
 
     it.each([
@@ -710,10 +711,10 @@ describe('Sidebar sections', () => {
         { inboxes: [FACEBOOK], offFlags: ['channel_facebook'] },
       ],
       ['no permission', { inboxes: [INSTAGRAM], role: 'custom_role' }],
-    ])('hides the whole section with %s', async (_, options) => {
+    ])('hides the whole area with %s', async (_, options) => {
       const wrapper = await mountSidebar(options);
-      expect(sectionNames(wrapper)).not.toContain('social');
-      expect(groupNamed(wrapper, 'Instagram Comments')).toBeUndefined();
+      expect(areaNames(wrapper)).not.toContain('social');
+      expect(entryNamed(wrapper, 'Instagram Comments')).toBeUndefined();
     });
 
     it('keeps Facebook while only the Instagram resource is off', async () => {
@@ -731,55 +732,35 @@ describe('Sidebar sections', () => {
     expect(itemsOf(wrapper, 'service')).toContain('Conversation');
   });
 
-  it('hides the Discador when the Twilio resource is off', async () => {
-    const wrapper = await mountSidebar({
-      role: 'agent',
-      inboxes: [{ id: 3, channel_type: 'Channel::TwilioVoice' }],
-      offFlags: ['channel_twilio'],
-    });
-    expect(itemsOf(wrapper, 'service')).not.toContain('Twilio Dialer');
-    expect(itemsOf(wrapper, 'service')).toContain('Conversation');
-  });
-
   it('lights "See all" only on screens without their own entry', async () => {
     const wrapper = await mountSidebar();
-    const crm = groupNamed(wrapper, 'See all crm').props('activeOn');
+    const crm = entryNamed(wrapper, 'See all crm').activeOn;
     expect(crm).toContain('settings_data_imports');
     ['crm_funnels', 'crm_funnels_manage', 'contacts_dashboard_index']
       .concat(['leads_dashboard_index', 'crm_lead_rules', 'crm_ads'])
       .concat(['companies_dashboard_show', 'campaigns_whatsapp_index'])
       .forEach(name => expect(crm).not.toContain(name));
 
-    const settings = groupNamed(wrapper, 'Settings').props('activeOn');
-    expect(settings).toContain('agent_list');
-    expect(settings).toContain('settings_teams_edit');
-    // Webhooks left the menu (21/12): a card of the settings hub.
-    expect(settings).toContain('settings_integrations_webhook');
-    const marketing = groupNamed(wrapper, 'See all marketing').props(
-      'activeOn'
-    );
+    const marketing = entryNamed(wrapper, 'See all marketing').activeOn;
     expect(marketing).toContain('meta_capi_settings');
     expect(marketing).toContain('google_ads_settings');
     expect(crm).not.toContain('meta_capi_settings');
     ['crm_ads', 'crm_ad', 'campaigns_whatsapp_index', 'portals_index']
       .concat(['settings_whatsapp_flows', 'settings_templates'])
       .forEach(name => expect(marketing).not.toContain(name));
-    expect(settings).not.toContain('settings_inbox_list');
-    expect(settings).not.toContain('canned_list');
     // Labels belong to Atendimento: only one entry lights up.
-    expect(settings).not.toContain('labels_list');
     expect(crm).not.toContain('labels_list');
   });
 
   it('keeps the settings of the service only on "Ver tudo em Atendimento"', async () => {
     const wrapper = await mountSidebar({ role: 'agent' });
-    expect(groupNamed(wrapper, 'Canned Responses')).toBeUndefined();
-    const seeAll = groupNamed(wrapper, 'See all service');
-    expect(seeAll.props('to')).toMatchObject({
+    expect(entryNamed(wrapper, 'Canned Responses')).toBeUndefined();
+    const seeAll = entryNamed(wrapper, 'See all service');
+    expect(seeAll.to).toMatchObject({
       name: 'nav_hub',
       params: { hub: 'service' },
     });
-    expect(seeAll.props('activeOn')).toEqual(
+    expect(seeAll.activeOn).toEqual(
       expect.arrayContaining([
         'canned_list',
         'macros_wrapper',
@@ -795,39 +776,54 @@ describe('Sidebar sections', () => {
     // The daily screens and the templates light their own entry.
     ['home', 'crm_attendance', 'call_log', 'webmail_dashboard']
       .concat(['settings_templates'])
-      .forEach(name => expect(seeAll.props('activeOn')).not.toContain(name));
+      .forEach(name => expect(seeAll.activeOn).not.toContain(name));
   });
 
-  it('lights exactly one entry on every screen of the hubs', async () => {
+  it('lights exactly one place on every screen of the hubs', async () => {
     const wrapper = await mountSidebar({
+      googleReviews: true,
       inboxes: [
         { id: 3, channel_type: 'Channel::TwilioVoice' },
         { id: 4, channel_type: 'Channel::Instagram', reads_comments: true },
       ],
     });
-    const namesOf = entry => [
-      entry.to?.name,
-      ...(entry.activeOn || []),
-      ...(entry.children || []).flatMap(namesOf),
-    ];
-    const groups = wrapper
-      .findAllComponents(SidebarGroupStub)
-      .map(group => [group.props('name'), namesOf(group.props())]);
-    const wrong = NAV_HUBS.flatMap(hubRouteNames)
-      .map(route => [
-        route,
-        groups.filter(([, names]) => names.includes(route)).map(([n]) => n),
-      ])
-      .filter(([, lit]) => lit.length !== 1);
-    expect(wrong).toEqual([]);
+    const router = wrapper.vm.$router;
+    const routes = NAV_HUBS.flatMap(hubRouteNames);
+    routes
+      .filter(name => !router.hasRoute(name))
+      .forEach(name =>
+        router.addRoute({ path: `/open/${name}`, name, component: page })
+      );
+    const areas = areasOf(wrapper);
+    const lit = await routes.reduce(async (previous, name) => {
+      const found = await previous;
+      const { path } = router.getRoutes().find(route => route.name === name);
+      await router.push(path.replace(/:\w+\??/g, '1'));
+      const rail = railOf(wrapper).props();
+      const places = areas.flatMap(({ name: area, items }) =>
+        items
+          .filter(item => routesOf(item).includes(name))
+          .map(item => [area, item.name])
+      );
+      if (rail.settings.isActive) places.push([undefined, 'Settings']);
+      return [
+        ...found,
+        { name, places, activeArea: rail.activeArea || undefined },
+      ];
+    }, Promise.resolve([]));
+    expect(lit.filter(({ places }) => places.length !== 1)).toEqual([]);
+    // The area on the rail is the one that holds the lit entry.
+    expect(
+      lit.filter(({ places, activeArea }) => places[0][0] !== activeArea)
+    ).toEqual([]);
   });
 
   it('splits funnels and leads', async () => {
     const wrapper = await mountSidebar();
-    const funnels = groupNamed(wrapper, 'CRM Funnels').props('activeOn');
+    const funnels = entryNamed(wrapper, 'CRM Funnels').activeOn;
     expect(funnels).toContain('crm_funnel');
     expect(funnels).not.toContain('crm_lead_rules');
-    const leads = groupNamed(wrapper, 'Leads').props('children');
+    const leads = entryNamed(wrapper, 'Leads').children;
     expect(leads.map(child => child.name)).toEqual([
       'All Leads',
       'Company Search',
@@ -836,7 +832,7 @@ describe('Sidebar sections', () => {
     ]);
     expect(leads[1].to.name).toBe('leads_company_search');
     expect(leads[3].activeOn).toContain('crm_lead_rule');
-    expect(groupNamed(wrapper, 'CRM Ads').props('activeOn')).toEqual([
+    expect(entryNamed(wrapper, 'CRM Ads').activeOn).toEqual([
       'crm_ads',
       'crm_ad',
     ]);
@@ -844,7 +840,7 @@ describe('Sidebar sections', () => {
 
   it('keeps the reports by subject only on "Ver tudo em Análise"', async () => {
     const wrapper = await mountSidebar();
-    const seeAll = groupNamed(wrapper, 'See all analysis').props('activeOn');
+    const seeAll = entryNamed(wrapper, 'See all analysis').activeOn;
     expect(seeAll).toEqual(
       expect.arrayContaining([
         'conversation_reports',
@@ -883,20 +879,20 @@ describe('Sidebar sections', () => {
     ]);
   });
 
-  it('saves which sections are folded', async () => {
-    const wrapper = await mountSidebar({ folded: ['crm'] });
-    const sections = wrapper.findAllComponents(SidebarSectionStub);
-    expect(
-      sections.find(s => s.props('name') === 'crm').props('isFolded')
-    ).toBe(true);
-    sections.find(s => s.props('name') === 'ai').vm.$emit('toggle', 'ai');
-    expect(updateUISettings).toHaveBeenCalledWith({
-      sidebar_folded_sections: ['crm', 'ai'],
+  // The areas do not fold: who had folded the AI group keeps the choice saved,
+  // and nothing on the menu reads or erases it.
+  it('shows every area to who had folded one in the old menu', async () => {
+    const wrapper = await mountSidebar({
+      folded: ['ai'],
+      layout: { sections: ['channels', 'crm', 'google_business'] },
+      path: '/app/accounts/1/crm_ai_agents_index',
     });
-    sections.find(s => s.props('name') === 'crm').vm.$emit('toggle', 'crm');
-    expect(updateUISettings).toHaveBeenLastCalledWith({
-      sidebar_folded_sections: [],
-    });
+    expect(areaNames(wrapper)).toContain('ai');
+    expect(itemsOf(wrapper, 'ai')).toContain('CRM AI Agents');
+    expect(wrapper.getComponent(SidebarAreaPanel).props('items')).toEqual(
+      areaNamed(wrapper, 'ai').items
+    );
+    expect(updateUISettings).not.toHaveBeenCalled();
   });
 });
 
@@ -910,13 +906,7 @@ describe('Sidebar arranged by the person', () => {
 
   it('follows the saved order and leaves out what is hidden', async () => {
     const wrapper = await mountSidebar({ layout });
-    expect(sectionNames(wrapper)).toEqual([
-      'crm',
-      'marketing',
-      'ai',
-      'channels',
-      'service',
-    ]);
+    expect(areaNames(wrapper)).toEqual(['crm', 'marketing', 'ai', 'service']);
     expect(itemsOf(wrapper, 'crm')).toEqual([
       'Contacts',
       'CRM Reminders',
@@ -929,7 +919,7 @@ describe('Sidebar arranged by the person', () => {
 
   it('lights "See all" on a hidden screen', async () => {
     const wrapper = await mountSidebar({ layout });
-    expect(groupNamed(wrapper, 'See all ai').props('activeOn')).toContain(
+    expect(entryNamed(wrapper, 'See all ai').activeOn).toContain(
       'crm_ai_agents_index'
     );
   });
@@ -937,16 +927,12 @@ describe('Sidebar arranged by the person', () => {
   // The hub cards know only the lists; the details come from the hidden entry.
   it('lights "See all" on every screen of a hidden entry', async () => {
     const all = await mountSidebar();
-    const routesOf = entry => [
-      ...(entry.activeOn || []),
-      ...(entry.children || []).flatMap(routesOf),
-    ];
     const groups = ['service', 'crm', 'marketing', 'ai', 'analysis'].map(
       section => [
         section,
         itemsOf(all, section)
           .filter(name => !name.startsWith('See all'))
-          .map(name => groupNamed(all, name).props()),
+          .map(name => entryNamed(all, name)),
       ]
     );
     const names = groups.flatMap(([, entries]) => entries.map(e => e.name));
@@ -956,9 +942,9 @@ describe('Sidebar arranged by the person', () => {
     );
     groups.forEach(([section, entries]) => {
       expect(itemsOf(wrapper, section)).toEqual([`See all ${section}`]);
-      expect(
-        groupNamed(wrapper, `See all ${section}`).props('activeOn')
-      ).toEqual(expect.arrayContaining(entries.flatMap(routesOf)));
+      expect(entryNamed(wrapper, `See all ${section}`).activeOn).toEqual(
+        expect.arrayContaining(entries.flatMap(routesOf).filter(Boolean))
+      );
     });
   });
 
@@ -966,19 +952,33 @@ describe('Sidebar arranged by the person', () => {
     const wrapper = await mountSidebar({
       layout: { hidden_items: ['CRM Funnels'] },
     });
-    const seeAll = groupNamed(wrapper, 'See all crm').props('activeOn');
-    groupNamed(wrapper, 'CRM Followups')
-      .props('activeOn')
-      .forEach(route => expect(seeAll).not.toContain(route));
+    const seeAll = entryNamed(wrapper, 'See all crm').activeOn;
+    entryNamed(wrapper, 'CRM Followups').activeOn.forEach(route =>
+      expect(seeAll).not.toContain(route)
+    );
   });
 
-  it('drops a group without "See all" when all its screens are hidden', async () => {
+  it('ignores the groups and screens of the old menu in a saved layout', async () => {
     const wrapper = await mountSidebar({
       layout: {
-        hidden_items: ['Connections', 'WhatsApp Templates', 'WhatsApp Flows'],
+        sections: ['channels', 'analysis', 'google_business', 'service'],
+        items: {
+          channels: ['WhatsApp Flows', 'Connections'],
+          ai: ['CRM Chatbots', 'CRM AI Routers', 'CRM AI Knowledge'],
+          social: ['Social Library', 'Social Stories'],
+        },
+        hidden_sections: ['google_business'],
+        hidden_items: ['Connections', 'Twilio Dialer', 'CRM Chatbots'],
       },
     });
-    expect(sectionNames(wrapper)).not.toContain('channels');
+    expect(areaNames(wrapper)).toEqual(
+      expect.arrayContaining(['service', 'crm', 'marketing', 'ai', 'analysis'])
+    );
+    expect(areaNames(wrapper)).toHaveLength(5);
+    expect(itemsOf(wrapper, 'ai')).toEqual(
+      expect.arrayContaining(['CRM AI Team', 'CRM AI Agents'])
+    );
+    expect(itemsOf(wrapper, 'service')).toContain('Call Log');
   });
 
   it('never shows a screen the person may not open', async () => {
@@ -986,7 +986,7 @@ describe('Sidebar arranged by the person', () => {
       role: 'agent',
       layout: { items: { marketing: ['CRM Ads'] } },
     });
-    expect(groupNamed(wrapper, 'CRM Ads')).toBeUndefined();
+    expect(entryNamed(wrapper, 'CRM Ads')).toBeUndefined();
   });
 
   it('opens the organizer from the menu of the person', async () => {
@@ -994,6 +994,7 @@ describe('Sidebar arranged by the person', () => {
     const wrapper = await mountSidebar({
       stubs: {
         SidebarOrganizer: { methods: { open }, template: '<i />' },
+        SidebarAreaRail: { template: '<div><slot name="profile" /></div>' },
       },
     });
     expect(wrapper.text()).not.toContain('NAV_HUB.ORGANIZE.OPEN');
@@ -1013,6 +1014,29 @@ describe('Sidebar arranged by the person', () => {
     expect(saved.hidden_items.sort()).toEqual(['CRM AI Agents', 'Leads']);
     organizer.vm.$emit('save', { sections, isDefault: true });
     expect(updateUISettings).toHaveBeenLastCalledWith({ sidebar_layout: null });
+  });
+
+  it('keeps hidden who had hidden the old Google Business section', async () => {
+    const wrapper = await mountSidebar({
+      googleReviews: true,
+      layout: { hidden_sections: ['google_business'] },
+    });
+    const social = () =>
+      wrapper
+        .getComponent(SidebarOrganizer)
+        .props('sections')
+        .find(({ name }) => name === 'social');
+    const google = () =>
+      social().items.find(({ name }) => name === 'Google Reviews');
+    expect(google().isShown).toBe(false);
+
+    google().isShown = true;
+    wrapper.getComponent(SidebarOrganizer).vm.$emit('save', {
+      sections: wrapper.getComponent(SidebarOrganizer).props('sections'),
+      isDefault: false,
+    });
+    const saved = updateUISettings.mock.calls[0][0].sidebar_layout;
+    expect(saved.hidden_sections).not.toContain('google_business');
   });
 
   // One account has Instagram, the other does not: the same person uses both.
@@ -1045,16 +1069,16 @@ describe('Sidebar conversations', () => {
   const EMAIL = { id: 4, name: 'E-mail', channel_type: 'Channel::Email' };
   const WHATSAPP = { id: 3, name: 'Vendas', channel_type: 'Channel::Whatsapp' };
   const conversationItem = (wrapper, name) =>
-    groupNamed(wrapper, 'Conversation')
-      .props('children')
-      .find(child => child.name === name);
+    entryNamed(wrapper, 'Conversation').children.find(
+      child => child.name === name
+    );
 
   it('lists only the inboxes with conversations in "Canais"', async () => {
     const wrapper = await mountSidebar({ inboxes: [PHONE, EMAIL, WHATSAPP] });
     const channels = conversationItem(wrapper, 'Channels').children;
     expect(channels.map(({ label }) => label)).toEqual(['Vendas']);
     expect(itemsOf(wrapper, 'service')).toEqual(
-      expect.arrayContaining(['Twilio Dialer', 'Call Log', 'Webmail'])
+      expect.arrayContaining(['Call Log', 'Webmail'])
     );
   });
 
@@ -1075,9 +1099,126 @@ describe('Sidebar conversations', () => {
 
   it('lights "Ligações" while a phone call is open', async () => {
     const wrapper = await mountSidebar({ inboxes: [PHONE] });
-    expect(groupNamed(wrapper, 'Call Log').props('activeOn')).toEqual([
+    expect(entryNamed(wrapper, 'Call Log').activeOn).toEqual([
       'call_log',
       'call_conversation',
     ]);
+  });
+});
+
+describe('Sidebar counts', () => {
+  it('adds up on the icon of the area what waits in its screens', async () => {
+    const wrapper = await mountSidebar({
+      allUnread: 5,
+      googleReviews: true,
+      counts: { alerts: 2, webmail: 3, reviews: 4 },
+    });
+    expect(areasOf(wrapper).map(({ name, count }) => [name, count])).toEqual([
+      ['service', 10],
+      ['social', 4],
+      ['crm', 0],
+      ['marketing', 0],
+      ['ai', 0],
+      ['analysis', 0],
+    ]);
+  });
+
+  it('leaves out what the person hid or may not open', async () => {
+    const wrapper = await mountSidebar({
+      allUnread: 5,
+      counts: { alerts: 2, webmail: 3 },
+      layout: { hidden_items: ['CRM Attendance'] },
+      offFlags: ['webmail'],
+    });
+    expect(areaNamed(wrapper, 'service').count).toBe(5);
+  });
+});
+
+describe('Sidebar open area', () => {
+  const at = name => `/app/accounts/1/${name}`;
+  const panelOf = wrapper => wrapper.findComponent(SidebarAreaPanel);
+
+  it('shows only the screens of the open area next to the rail', async () => {
+    const wrapper = await mountSidebar({ path: at('crm_reminders') });
+    expect(railOf(wrapper).props('activeArea')).toBe('crm');
+    expect(panelOf(wrapper).props('items')).toEqual(
+      areaNamed(wrapper, 'crm').items
+    );
+    await wrapper.vm.$router.push(at('activity_log'));
+    expect(railOf(wrapper).props('activeArea')).toBe('analysis');
+    expect(panelOf(wrapper).props('label')).toBe('NAV_HUB.SIDEBAR.ANALYSIS');
+  });
+
+  it('reopens each area on the last screen used, also after a reload', async () => {
+    const wrapper = await mountSidebar({ path: at('crm_reminders') });
+    expect(areaNamed(wrapper, 'crm').to).toMatchObject({
+      name: 'crm_reminders',
+    });
+    expect(areaNamed(wrapper, 'analysis').to).toMatchObject({
+      name: 'account_overview_reports',
+    });
+    await wrapper.vm.$router.push(at('activity_log'));
+    const reloaded = await mountSidebar({ path: at('inbox_view') });
+    expect(areaNamed(reloaded, 'crm').to).toMatchObject({
+      name: 'crm_reminders',
+    });
+    expect(areaNamed(reloaded, 'analysis').to).toMatchObject({
+      name: 'activity_log',
+    });
+  });
+
+  it('shows the screens of a hidden area when its address is opened', async () => {
+    const wrapper = await mountSidebar({
+      path: at('activity_log'),
+      layout: { hidden_sections: ['analysis'] },
+    });
+    expect(areaNames(wrapper)).not.toContain('analysis');
+    expect(panelOf(wrapper).props('label')).toBe('NAV_HUB.SIDEBAR.ANALYSIS');
+  });
+
+  it('keeps only the rail with the menu folded and floats the area under the mouse', async () => {
+    const wrapper = await mountSidebar({
+      path: at('crm_reminders'),
+      width: 56,
+    });
+    expect(panelOf(wrapper).exists()).toBe(false);
+    railOf(wrapper).vm.$emit('hover', 'marketing');
+    await flushPromises();
+    expect(wrapper.get('[data-area-panel]').attributes('data-area-panel')).toBe(
+      'floating'
+    );
+    expect(panelOf(wrapper).props('label')).toBe('NAV_HUB.SIDEBAR.MARKETING');
+    railOf(wrapper).vm.$emit('hover', null);
+    await flushPromises();
+    expect(panelOf(wrapper).exists()).toBe(false);
+  });
+});
+
+describe('Sidebar on a phone', () => {
+  const { innerWidth } = window;
+  beforeEach(() => {
+    window.innerWidth = 375;
+  });
+  afterEach(() => {
+    window.innerWidth = innerWidth;
+  });
+
+  it('gives the list of areas the same areas, counts and settings', async () => {
+    const wrapper = await mountSidebar({
+      path: '/app/accounts/1/crm_reminders',
+      allUnread: 5,
+    });
+    expect(wrapper.findComponent(SidebarAreaRail).exists()).toBe(false);
+    const menu = wrapper.getComponent(SidebarMobileAreas);
+    expect(menu.props('areas').map(({ name }) => name)).toEqual([
+      'service',
+      'crm',
+      'marketing',
+      'ai',
+      'analysis',
+    ]);
+    expect(menu.props('areas')[0].count).toBe(5);
+    expect(menu.props('activeArea')).toBe('crm');
+    expect(menu.props('settings').to).toMatchObject({ name: 'nav_hub' });
   });
 });

@@ -55,6 +55,20 @@ RSpec.describe Agents::DestroyJob do
       expect(task.reload.assignee_id).to be_nil
     end
 
+    it 'ends the invitations of the person and of the conversations left with nobody' do
+      colleague = create(:user, account: account)
+      create(:inbox_member, inbox: inbox, user: colleague)
+      conversation = user.assigned_conversations.first
+      asked = conversation.attendance_notices.create!(kind: 'invite', user: colleague, actor: user)
+      theirs = create(:conversation, account: account, inbox: inbox, assignee: colleague)
+      own = theirs.attendance_notices.create!(kind: 'invite', user: user, actor: colleague)
+
+      described_class.perform_now(account, user)
+
+      expect(asked.reload).to have_attributes(outcome: 'cancelled')
+      expect(ConversationAttendanceNotice.exists?(own.id)).to be(false)
+    end
+
     it 'invalidates saved filter snapshots when assigned conversations are unassigned' do
       account.enable_features!(:unread_count_for_filters)
 

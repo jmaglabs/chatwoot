@@ -4,6 +4,7 @@ import ReplyAssignmentLock from '../ReplyAssignmentLock.vue';
 import ConversationApi from 'dashboard/api/inbox/conversation';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import { useAlert } from 'dashboard/composables';
+import { requestedWindow } from 'dashboard/composables/useAttendanceWindows';
 
 vi.mock('dashboard/api/inbox/conversation', () => ({
   default: { assignAgent: vi.fn() },
@@ -72,6 +73,16 @@ const lockBox = wrapper =>
 const takeButton = wrapper =>
   wrapper.find('[data-testid="reply-assignment-take"]');
 
+// "Assumir" of the window that opened (ConfirmWindow).
+const confirmTaking = async () => {
+  expect(ConversationApi.assignAgent).not.toHaveBeenCalled();
+  expect(requestedWindow.value.title).toContain(
+    'CONVERSATION_ATTENDANCE.TAKE.TITLE'
+  );
+  await requestedWindow.value.run();
+  await flushPromises();
+};
+
 describe('ReplyAssignmentLock', () => {
   beforeEach(() => {
     ConversationApi.assignAgent.mockReset();
@@ -81,6 +92,7 @@ describe('ReplyAssignmentLock', () => {
     flow.giveBack.mockReset();
     flow.askToTake.mockReset();
     denied.clear();
+    requestedWindow.value = null;
   });
 
   it('asks to take a conversation nobody has and takes it', async () => {
@@ -93,7 +105,7 @@ describe('ReplyAssignmentLock', () => {
       'CONVERSATION.REPLY_RULE.UNASSIGNED'
     );
     await takeButton(wrapper).trigger('click');
-    await flushPromises();
+    await confirmTaking();
 
     expect(ConversationApi.assignAgent).toHaveBeenCalledWith({
       conversationId: 11,
@@ -153,19 +165,26 @@ describe('ReplyAssignmentLock', () => {
     expect(takeButton(wrapper).exists()).toBe(true);
   });
 
-  it('shows the reason the server gave when taking fails', async () => {
-    ConversationApi.assignAgent.mockRejectedValue({
-      response: { data: { error: 'Ana já assumiu' } },
-    });
-    const { wrapper, setCurrentChatAssignee } = await mountLock({
-      chat: chatOf(null),
+  it('explains nothing to an invited person but the invitation', async () => {
+    const { wrapper } = await mountLock({
+      chat: {
+        ...chatOf({ id: 3, name: 'Ana' }),
+        meta: {
+          assignee: { id: 3, name: 'Ana' },
+          assignee_type: 'User',
+          invited_people: [{ id: 7, name: 'Eu' }],
+        },
+      },
     });
 
-    await takeButton(wrapper).trigger('click');
-    await flushPromises();
-
-    expect(setCurrentChatAssignee).not.toHaveBeenCalled();
-    expect(useAlert).toHaveBeenCalledWith('Ana já assumiu');
+    expect(lockBox(wrapper).text()).toContain(
+      'CONVERSATION_ATTENDANCE.LOCK.INVITED'
+    );
+    expect(takeButton(wrapper).exists()).toBe(false);
+    await wrapper
+      .get('[data-testid="reply-assignment-invite"]')
+      .trigger('click');
+    expect(requestedWindow.value).toEqual({ kind: 'notices' });
   });
 
   it('stays hidden for the assignee, with the rule off and for a pending AI handoff', async () => {
@@ -210,7 +229,7 @@ describe('ReplyAssignmentLock', () => {
       'CONVERSATION.REPLY_RULE.PENDING'
     );
     await takeButton(wrapper).trigger('click');
-    await flushPromises();
+    await confirmTaking();
 
     expect(ConversationApi.assignAgent).toHaveBeenCalledWith({
       conversationId: 11,
@@ -232,7 +251,7 @@ describe('ReplyAssignmentLock', () => {
     });
 
     await takeButton(wrapper).trigger('click');
-    await flushPromises();
+    await confirmTaking();
 
     expect(changeStatus).not.toHaveBeenCalled();
   });
@@ -319,6 +338,22 @@ describe('ReplyAssignmentLock', () => {
       await flushPromises();
       expect(ConversationApi.assignAgent).toHaveBeenCalled();
       expect(changeStatus).toHaveBeenCalled();
+      // Confirmed there already: no second window.
+      expect(requestedWindow.value).toBeNull();
+    });
+
+    it('shows the reason the server gave when taking fails', async () => {
+      waits();
+      ConversationApi.assignAgent.mockRejectedValue({
+        response: { data: { error: 'Ana já assumiu' } },
+      });
+      const { wrapper, setCurrentChatAssignee } = await mountLock(pending);
+
+      wrapper.findComponent({ name: 'GiveBackFlow' }).vm.$emit('take');
+      await flushPromises();
+
+      expect(setCurrentChatAssignee).not.toHaveBeenCalled();
+      expect(useAlert).toHaveBeenCalledWith('Ana já assumiu');
     });
 
     it('says why the AI stopped when it left no question', async () => {
@@ -352,7 +387,9 @@ describe('ReplyAssignmentLock', () => {
       expect(buttonIds(wrapper)).toEqual(['reply-assignment-take']);
       await takeButton(wrapper).trigger('click');
       expect(flow.askToTake).not.toHaveBeenCalled();
-      expect(ConversationApi.assignAgent).toHaveBeenCalled();
+      expect(requestedWindow.value.title).toContain(
+        'CONVERSATION_ATTENDANCE.TAKE.TITLE'
+      );
     });
 
     it('waits for the answer of the server before it shows a button', async () => {

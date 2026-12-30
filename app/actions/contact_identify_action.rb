@@ -8,12 +8,15 @@
 class ContactIdentifyAction
   include UrlHelper
   # contact_inbox is the session that sent the request. Its inbox decides whether details alone can merge contacts.
-  pattr_initialize [:contact!, :params!, :contact_inbox!, { retain_original_contact_name: false, discard_invalid_attrs: false }]
+  # identity_proven: this request proved its identifier (HMAC). What the session proved before may be another one.
+  pattr_initialize [:contact!, :params!, :contact_inbox!,
+                    { retain_original_contact_name: false, discard_invalid_attrs: false, identity_proven: false }]
 
   def perform
     @attributes_to_update = [:identifier, :name, :email, :phone_number]
 
     ActiveRecord::Base.transaction do
+      forget_previous_identity
       merge_if_existing_identified_contact
       merge_if_existing_email_contact
       merge_if_existing_phone_number_contact
@@ -28,10 +31,19 @@ class ContactIdentifyAction
     @account ||= @contact.account
   end
 
+  # The verified sessions proved the identifier the contact had, not the new one.
+  def forget_previous_identity
+    return if params[:identifier].blank? || @contact.identifier == params[:identifier].to_s
+
+    contact_inbox.update!(hmac_verified: false) if contact_inbox.hmac_verified? && !identity_proven
+    @contact.contact_inboxes.where(hmac_verified: true).where.not(id: contact_inbox.id).find_each { |session| session.update!(hmac_verified: false) }
+    Crm::Ai::PersonProof.typed_join(@contact) if @contact.identifier.present?
+  end
+
   def merge_if_existing_identified_contact
     return unless merge_contacts?(existing_identified_contact, :identifier)
 
-    process_contact_merge(existing_identified_contact)
+    process_contact_merge(existing_identified_contact, joined_by: verified_identity? ? :verified_identity : :typed_details)
   end
 
   def merge_if_existing_email_contact
@@ -47,8 +59,16 @@ class ContactIdentifyAction
     process_contact_merge(existing_phone_number_contact)
   end
 
-  def process_contact_merge(mergee_contact)
-    @contact = merge_contact(mergee_contact, @contact)
+  # The request proved the identifier and brings nothing but its own session, to a contact nobody else only said to be.
+  def verified_identity?
+    return false unless identity_proven && @contact.identifier.blank? && @contact.contact_inboxes.where.not(id: contact_inbox.id).none?
+
+    existing_identified_contact.contact_inboxes.where(hmac_verified: false).joins(:inbox)
+                               .where(inboxes: { channel_type: Crm::Ai::PersonProof::TYPED_CHANNELS }).none?
+  end
+
+  def process_contact_merge(mergee_contact, joined_by: :typed_details)
+    @contact = merge_contact(mergee_contact, @contact, joined_by)
     @attributes_to_update.delete(:name) if retain_original_contact_name
   end
 
@@ -116,6 +136,7 @@ class ContactIdentifyAction
     # blank identifier or email will throw unique index error
     # TODO: replace reject { |_k, v| v.blank? } with compact_blank when rails is upgraded
     @contact.discard_invalid_attrs if discard_invalid_attrs
+    Crm::Ai::PersonProof.typed_changes(@contact)
     @contact.save! if @contact.changed?
     enqueue_avatar_job
   end
@@ -127,14 +148,15 @@ class ContactIdentifyAction
     Avatar::AvatarFromUrlJob.perform_later(@contact, params[:avatar_url])
   end
 
-  def merge_contact(base_contact, merge_contact)
+  def merge_contact(base_contact, merge_contact, joined_by)
     return base_contact if base_contact.id == merge_contact.id
 
     Rails.logger.info "[CONTACT_IDENTIFY] Merging contact #{merge_contact.id} into contact #{base_contact.id} in account #{account.id}"
     ContactMergeAction.new(
       account: account,
       base_contact: base_contact,
-      mergee_contact: merge_contact
+      mergee_contact: merge_contact,
+      joined_by: joined_by
     ).perform
   end
 

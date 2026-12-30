@@ -8,6 +8,7 @@ import { formatBytes } from 'shared/helpers/FileHelper';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ListingState from 'dashboard/components-next/listing/ListingState.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
+import ScreenTabs from 'dashboard/components-next/screenTabs/ScreenTabs.vue';
 import CrmEmptyState from '../crm/components/CrmEmptyState.vue';
 import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
 import CollectionBar from './components/CollectionBar.vue';
@@ -68,6 +69,9 @@ watch(
     :description="t('SOCIAL_MEDIA.LIBRARY.DESCRIPTION')"
     stable-scrollbar
   >
+    <template #tabs>
+      <ScreenTabs group="posts" />
+    </template>
     <template v-if="meta" #actions>
       <Button
         type="button"

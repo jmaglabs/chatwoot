@@ -65,6 +65,7 @@ class Conversation < ApplicationRecord
   include AssignmentHandler
   include PendingRuleHandler
   include AutoAssignmentHandler
+  include AttendanceHandler
   include ActivityMessageHandler
   include UrlHelper
   include SortHandler
@@ -147,8 +148,6 @@ class Conversation < ApplicationRecord
   has_many :messages, dependent: :destroy_async, autosave: true
   has_one :csat_survey_response, dependent: :destroy_async
   has_many :conversation_participants, dependent: :destroy_async
-  has_many :conversation_co_assignees, dependent: :delete_all
-  has_many :co_assignees, through: :conversation_co_assignees, source: :user
   has_many :notifications, as: :primary_actor, dependent: :destroy_async
   has_many :attachments, through: :messages
   has_many :reporting_events, dependent: :destroy_async
@@ -170,7 +169,6 @@ class Conversation < ApplicationRecord
   after_create_commit :notify_conversation_creation
   after_create_commit :load_attributes_created_by_db_triggers
   before_destroy :set_unread_count_deletion_data
-  after_save :sync_co_assignees, :pass_ai_alerts, if: :saved_change_to_assignee_id?
   after_destroy_commit :notify_conversation_deletion
 
   delegate :auto_resolve_after, to: :account
@@ -344,19 +342,6 @@ class Conversation < ApplicationRecord
 
   def validate_additional_attributes
     self.additional_attributes = {} unless additional_attributes.is_a?(Hash)
-  end
-
-  # The new assignee leaves "Também atendem"; with nobody assigned, nobody else answers either.
-  def sync_co_assignees
-    scope = conversation_co_assignees
-    scope = scope.where(user_id: assignee_id) if assignee_id.present?
-    scope.delete_all
-  end
-
-  # Who leaves the conversation leaves the AI alerts they took in it.
-  def pass_ai_alerts
-    previous = assignee_id_before_last_save
-    Crm::AttendanceHandover.pass_alerts(self, from: previous, to: assignee_id) if previous
   end
 
   def clear_invalid_ai_assignee

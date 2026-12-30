@@ -46,7 +46,7 @@ class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::Bas
   end
 
   def setting_params
-    @setting_params ||= params.require(:crm_ai_setting).permit(:enabled, :self_learning_enabled,
+    @setting_params ||= params.require(:crm_ai_setting).permit(:enabled, :self_learning_enabled, :contact_memory_enabled,
                                                                :monthly_budget_cents, :alert_threshold_percent,
                                                                { ai_chain: %i[provider key_id model] },
                                                                *CrmAiSetting::AGENT_DEFAULT_ATTRIBUTES, *CrmAiSetting::WEB_SEARCH_ATTRIBUTES)

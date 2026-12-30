@@ -22,6 +22,13 @@ vi.mock('dashboard/composables', () => ({
   useAlert: vi.fn(),
 }));
 
+const account = settings => ({
+  getCurrentRole: () => 'agent',
+  getCurrentAccountId: () => 1,
+  'accounts/getAccount': () => () => ({ settings }),
+});
+const FREE = { reply_only_assignee: false };
+
 describe('ReplyBoxBanner', () => {
   const currentUser = { id: 7 };
 
@@ -44,6 +51,7 @@ describe('ReplyBoxBanner', () => {
           plugins: [
             createStore({
               getters: {
+                ...account(FREE),
                 getSelectedChat: () => chat,
                 getCurrentUser: () => currentUser,
                 'conversationLiveStatus/getAiActivity': () => () => null,
@@ -81,6 +89,7 @@ describe('ReplyBoxBanner', () => {
           },
         },
         getters: {
+          ...account(FREE),
           getSelectedChat: state => state.chat,
           getCurrentUser: () => currentUser,
         },
@@ -127,11 +136,37 @@ describe('ReplyBoxBanner', () => {
     }
   );
 
+  it('leaves taking it to the lock strip when only the assignee answers', () => {
+    const wrapper = shallowMount(ReplyBoxBanner, {
+      props: { message: 'Olá' },
+      global: {
+        plugins: [
+          createStore({
+            getters: {
+              ...account({}),
+              getSelectedChat: () => ({
+                id: 1,
+                status: 'open',
+                meta: { assignee: null },
+              }),
+              getCurrentUser: () => currentUser,
+              'conversationLiveStatus/getAiActivity': () => () => null,
+            },
+          }),
+        ],
+        mocks: { $t: key => key },
+      },
+    });
+
+    expect(wrapper.findComponent(Banner).exists()).toBe(false);
+  });
+
   describe('AI working hint', () => {
     const buildStore = aiActivity =>
       createStore({
         state: { chat: { id: 1, status: 'open', meta: {} } },
         getters: {
+          ...account(FREE),
           getSelectedChat: state => state.chat,
           getCurrentUser: () => currentUser,
           'conversationLiveStatus/getAiActivity': () => () => aiActivity,

@@ -83,6 +83,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'crm.task_updated': this.onCrmTaskUpdated,
       'crm.task_deleted': this.onCrmTaskDeleted,
       'crm.ai_handoff.updated': this.onCrmAiHandoffUpdated,
+      'attendance_notice.changed': this.onAttendanceNoticeChanged,
       'macro_run.updated': this.onMacroRunUpdated,
       'instagram_comments.updated': this.onInstagramCommentsUpdated,
       'google_business_reviews.updated': this.onGoogleBusinessReviewsUpdated,
@@ -221,6 +222,11 @@ class ActionCableConnector extends BaseActionCableConnector {
   };
 
   // Only says that they changed, and how many new ones are negative.
+  // eslint-disable-next-line class-methods-use-this
+  onAttendanceNoticeChanged = data => {
+    emitter.emit(BUS_EVENTS.ATTENDANCE_NOTICE_CHANGED, data);
+  };
+
   // eslint-disable-next-line class-methods-use-this
   onGoogleBusinessReviewsUpdated = data => {
     emitter.emit(BUS_EVENTS.GOOGLE_BUSINESS_REVIEWS_UPDATED, data);

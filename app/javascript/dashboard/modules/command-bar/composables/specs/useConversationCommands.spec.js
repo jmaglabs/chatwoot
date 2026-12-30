@@ -23,6 +23,13 @@ import {
 vi.mock('dashboard/composables/store');
 vi.mock('vue-i18n');
 vi.mock('vue-router');
+const windows = vi.hoisted(() => ({
+  passToAgent: vi.fn((chat, agent, assign) => assign()),
+  passToTeam: vi.fn(),
+}));
+vi.mock('dashboard/composables/useAttendanceWindows', () => ({
+  useAttendanceWindows: () => windows,
+}));
 vi.mock('dashboard/composables/useConversationLabels');
 vi.mock('dashboard/composables/useCaptain');
 vi.mock('dashboard/composables/useAgentsList');
@@ -111,10 +118,27 @@ describe('useConversationCommands', () => {
     );
 
     agentOption.run();
+    expect(windows.passToAgent).toHaveBeenCalledWith(
+      mockCurrentChat,
+      mockAssignableAgents[0],
+      expect.any(Function)
+    );
     expect(store.dispatch).toHaveBeenCalledWith('assignAgent', {
       conversationId: mockCurrentChat.id,
       agentId: mockAssignableAgents[0].id,
     });
+  });
+
+  it('should pass the team of the picked child on', () => {
+    const { conversationCommands } = useConversationCommands();
+    conversationCommands.value
+      .find(action => action.parent === 'assign_a_team')
+      .run();
+
+    expect(windows.passToTeam).toHaveBeenCalledWith(
+      mockCurrentChat,
+      expect.objectContaining({ id: expect.any(Number) })
+    );
   });
 
   it('should mark every command with the conversation scope', () => {

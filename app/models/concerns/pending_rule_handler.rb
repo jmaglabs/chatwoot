@@ -29,9 +29,11 @@ module PendingRuleHandler
   end
 
   # Who opens a pending conversation takes it, also when the system had chosen
-  # someone; a resolved one goes to who reopens it only when nobody has it.
+  # someone; a resolved one goes to who reopens it when nobody has it, or when
+  # it was of a colleague (AttendanceHandler#take_on_reopening).
   def take_on_opening
-    return unless pending? || (resolved? && assignee_id.blank?)
+    return take_on_reopening if resolved? && assignee_id.present?
+    return unless pending? || resolved?
     return unless Conversations::PendingRule.person_acting? && Conversations::PendingRule.applies_to?(self)
 
     self.assignee = Current.user

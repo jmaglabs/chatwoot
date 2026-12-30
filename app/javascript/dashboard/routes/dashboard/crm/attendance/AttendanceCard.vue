@@ -44,6 +44,11 @@ const props = defineProps({
   // The list is of customers waiting too long: the card says for how long.
   late: { type: Boolean, default: false },
   canTransfer: { type: Boolean, default: false },
+  // An administrator takes it from a colleague.
+  canTakeOver: { type: Boolean, default: false },
+  // False for who does not answer for it: only the responsible person and
+  // administrators give a conversation back to the AI.
+  mayGiveBack: { type: Boolean, default: true },
   isBusy: { type: Boolean, default: false },
   isGivingBack: { type: Boolean, default: false },
   isSettling: { type: Boolean, default: false },
@@ -349,6 +354,7 @@ const takeTarget = computed(() => {
     return { kind: 'handoff', alert: handoff.value };
   }
   if (openCase.value) return { kind: 'case', alert: openCase.value };
+  if (props.canTakeOver) return { kind: 'conversation' };
   if (
     !['mine', 'shared'].includes(props.tab) &&
     props.item.assignee_id === null
@@ -362,7 +368,9 @@ const takeTarget = computed(() => {
 // first passes the conversation on; the second answers the customer.
 const guideTarget = computed(() => {
   if (handoff.value) {
-    return can('conversation_assign') && handoff.value.can_give_back !== false
+    return can('conversation_assign') &&
+      props.mayGiveBack &&
+      handoff.value.can_give_back !== false
       ? { kind: 'handoff', alert: handoff.value }
       : null;
   }

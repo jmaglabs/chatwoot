@@ -758,7 +758,8 @@ RSpec.describe Conversation do
           team: conversation.team&.push_event_data,
           hmac_verified: conversation.contact_inbox.hmac_verified,
           participant_ids: [],
-          co_assignees: []
+          co_assignees: [],
+          invited_people: []
         },
         id: conversation.display_id,
         messages: [],

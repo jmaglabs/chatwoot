@@ -8,6 +8,7 @@ class Agents::DestroyJob < ApplicationJob
       remove_user_from_inboxes(account, user)
       Crm::AttendanceHandover.left_account(account, user)
       remove_co_assignees(account, user)
+      remove_attendance_notices(account, user)
       unassign_conversations(account, user)
       remove_user_from_crm_funnels(account, user)
     end
@@ -42,11 +43,19 @@ class Agents::DestroyJob < ApplicationJob
   end
 
   # The person answers nothing here any more, and nobody else answers a
-  # conversation left with nobody assigned (as Conversation#sync_co_assignees).
+  # conversation left with nobody assigned (as AttendanceHandler does).
   def remove_co_assignees(account, user)
     answering = ConversationCoAssignee.where(account_id: account.id)
     left = account.conversations.where(assignee_id: user.id).select(:id)
     answering.where(user_id: user.id).or(answering.where(conversation_id: left)).delete_all
+  end
+
+  # Nobody is invited any more to a conversation left with nobody assigned.
+  def remove_attendance_notices(account, user)
+    notices = ConversationAttendanceNotice.where(account_id: account.id)
+    left = account.conversations.where(assignee_id: user.id).select(:id)
+    notices.open_invites.where(conversation_id: left).where.not(user_id: user.id).find_each { |invite| invite.close!('cancelled') }
+    notices.where(user_id: user.id).delete_all
   end
 
   def unassign_conversations(account, user)

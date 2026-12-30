@@ -83,7 +83,10 @@ class Mcp::AiAgents::WritingGuide
       'ones that share more words with the last customer messages go first, and words of the title count double.',
       "\"Company files\": up to #{Crm::Knowledge::Excerpts::MAX_CHARS} characters of the files this agent reads that are on and ready, the parts " \
       'that match the last customer messages when they do not all fit.',
-      '"What the team knows about this customer": short notes the team saved about that customer.'
+      '"What the company knows about this customer": short notes that the team saved, and the ones the AI keeps itself (marked AI) from ' \
+      'every conversation of that customer.',
+      '"Other conversations of this same customer": the last messages of the same contact in other inboxes and channels. The agent ' \
+      'answers only the conversation it is in.'
     ]
   end
 

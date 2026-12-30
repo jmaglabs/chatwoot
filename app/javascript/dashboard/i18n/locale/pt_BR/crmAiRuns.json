@@ -85,6 +85,7 @@
       "CONTEXT_BY": "{agent} leu a conversa. Mensagens: {messages}. Artigos da base: {articles}. Anotações do contato: {notes}.",
       "CONTEXT_COMPANY": "Memória da empresa: {company}.",
       "CONTEXT_FILES": "Arquivos da base: {files}.",
+      "CONTEXT_CONVERSATIONS": "Outras conversas do mesmo contato: {conversations}.",
       "MODEL": "{agent} consultou a IA.",
       "MODEL_ERROR": "{agent} consultou a IA e deu erro: {error}.",
       "AUDIO": "{agent} ouviu um áudio do cliente.",
@@ -440,6 +441,7 @@
       "LGPD_RETENTION": "Retenção automática (LGPD)",
       "PENDING_ANALYSIS": "Análise de pendências das conversas",
       "GOOGLE_REVIEW_REPLIES": "Respostas a avaliações do Google",
+      "CONTACT_MEMORY": "Memória dos contatos",
       "OTHER": "Outro trabalho da IA ({kind})"
     },
     "SUMMARY": {
@@ -465,6 +467,7 @@
       "INSTRUCTION_COACH": "Revisou {n} conversas que a IA não resolveu | Revisou {n} conversa que a IA não resolveu | Revisou {n} conversas que a IA não resolveu",
       "PENDING_ANALYSIS": "Analisou {n} conversas uma a uma | Analisou {n} conversa | Analisou {n} conversas uma a uma",
       "GOOGLE_REVIEW_REPLY": "Leu {n} avaliações novas do Google | Leu {n} avaliação nova do Google | Leu {n} avaliações novas do Google",
+      "CONTACT_MEMORY": "Atualizou a memória dos contatos em {n} leituras | Atualizou a memória dos contatos em {n} leitura | Atualizou a memória dos contatos em {n} leituras",
       "OTHER": "{n} chamadas | {n} chamada | {n} chamadas",
       "WHEN": "{day}, das {first} às {last}",
       "NOTE": "Soma das chamadas do dia, feitas uma a uma."

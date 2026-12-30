@@ -14,8 +14,9 @@ const widthFor = saved => {
 
 describe('useSidebarResize', () => {
   it('opens wide enough for the longest label, also with the old default saved', () => {
-    expect(widthFor(undefined)).toBe(220);
-    expect(widthFor(200)).toBe(220);
+    expect(widthFor(undefined)).toBe(216);
+    expect(widthFor(200)).toBe(216);
+    expect(widthFor(220)).toBe(216);
   });
 
   it('keeps the width the user chose', () => {
