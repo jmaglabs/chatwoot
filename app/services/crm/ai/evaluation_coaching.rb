@@ -19,7 +19,7 @@ class Crm::Ai::EvaluationCoaching
   WRITING_FOR = 5.minutes
   RETRY_AFTER = 6.hours
   # Failures that may have come after the AI was already paid wait a whole day.
-  PAID_FAILURES = %w[bad_answer internal].freeze
+  PAID_FAILURES = ['bad_answer', 'internal', Crm::Ai::Errors::EMPTY_REPLY].freeze
   TEMPERATURE = 0.3
   MAX_TOKENS = 1_500
   TITLE_CHARS = 80

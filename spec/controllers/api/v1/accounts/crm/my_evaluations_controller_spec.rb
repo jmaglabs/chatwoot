@@ -157,6 +157,19 @@ RSpec.describe 'CRM my evaluations API', type: :request do
     expect(CrmAiEvaluationCoaching.find_by!(user_id: agent.id).error_code).to eq('internal')
   end
 
+  it 'waits a day after an empty answer, which was already paid for' do
+    3.times { review }
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('empty_reply', usage: nil))
+    coaching
+    write
+
+    travel 7.hours
+    expect { coaching }.not_to have_enqueued_job
+
+    travel 18.hours
+    expect { coaching }.to have_enqueued_job(Crm::Ai::EvaluationCoachingJob)
+  end
+
   it 'asks nothing while the AI of the account cannot run' do
     3.times { review }
     allow(Crm::Ai::Client).to receive(:account_blocked_reason).and_return(:over_budget)

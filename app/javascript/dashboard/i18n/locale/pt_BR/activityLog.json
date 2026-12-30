@@ -194,7 +194,9 @@
     "MY_RATINGS": {
       "TITLE": "Minhas avaliações",
       "DESCRIPTION": "Todas as notas que a IA deu ao seu atendimento nos últimos 12 meses.",
-      "BACK": "Visão geral"
+      "BACK": "Visão geral",
+      "EMPTY": "Você ainda não tem avaliações",
+      "EMPTY_HINT": "O Auditor avalia uma vez por dia. As notas do que você atender aparecem aqui."
     },
     "RATING": {
       "TITLE_CONVERSATION": "Avaliação da conversa #{id}",

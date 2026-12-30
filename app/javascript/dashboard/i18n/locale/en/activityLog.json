@@ -194,7 +194,9 @@
     "MY_RATINGS": {
       "TITLE": "My ratings",
       "DESCRIPTION": "Every score the AI gave to your service in the last 12 months.",
-      "BACK": "Overview"
+      "BACK": "Overview",
+      "EMPTY": "You have no ratings yet",
+      "EMPTY_HINT": "The Auditor rates once a day. The scores of what you attend show up here."
     },
     "RATING": {
       "TITLE_CONVERSATION": "Rating of conversation #{id}",
