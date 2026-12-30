@@ -21,7 +21,7 @@
 #  fk_rails_...  (conversation_id => conversations.id) ON DELETE => cascade
 #
 # A conversation the Curador de conhecimento already read ("Aprender com as conversas").
-# It is read again only after a newer activity (last_activity_at after read_at).
+# It is read again only after a newer public message (sent after read_at).
 class CrmAiLearningRead < ApplicationRecord
   belongs_to :account
   belongs_to :conversation
@@ -37,10 +37,10 @@ class CrmAiLearningRead < ApplicationRecord
     upsert(row, unique_by: :conversation_id, update_only: %i[read_at last_message_id]) # rubocop:disable Rails/SkipsModelValidations
   end
 
-  # Conversations read after their last activity: nothing new to learn from them.
+  # Conversations read after their last message: nothing new to learn from them.
   def self.unchanged_conversation_ids(account)
     joins(:conversation).where(account_id: account.id)
-                        .where('crm_ai_learning_reads.read_at >= conversations.last_activity_at')
+                        .where("crm_ai_learning_reads.read_at >= #{Conversation::MESSAGE_TIME_SQL}")
                         .select(:conversation_id)
   end
 end

@@ -6,7 +6,7 @@ module SelfLearningConversations
     conversation = create(:conversation, account: account, inbox: inbox)
     create(:message, conversation: conversation, account: account, inbox: inbox, content: '[TESTE] Vocês trocam?')
     reply_to(conversation, imported: imported) if human_reply
-    conversation.update_columns(last_activity_at: at, updated_at: at) # rubocop:disable Rails/SkipsModelValidations
+    conversation.update_columns(last_activity_at: at, last_message_at: at, updated_at: at) # rubocop:disable Rails/SkipsModelValidations
     conversation
   end
 

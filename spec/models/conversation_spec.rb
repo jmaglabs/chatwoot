@@ -984,7 +984,7 @@ RSpec.describe Conversation do
         create(:message, conversation_id: conversation_3.id, message_type: :incoming, created_at: DateTime.now - 2.days)
       end
 
-      it 'keeps the order when a conversation is resolved (activity messages do not move it)' do
+      it 'brings a resolved conversation to the top (activity messages move it)' do
         records = described_class.sort_on_last_activity_at
 
         expect(records.first.id).to eq(conversation_3.id)
@@ -1001,7 +1001,7 @@ RSpec.describe Conversation do
         end
         records = described_class.sort_on_last_activity_at
 
-        expect(records.first.id).to eq(conversation_3.id)
+        expect(records.first.id).to eq(conversation_1.id)
       end
 
       it 'Sort conversations with latest message' do
