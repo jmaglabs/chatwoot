@@ -1619,6 +1619,11 @@ en:
       # Sent when the AI passes the conversation while the team is away and the inbox has no away message.
       handoff: 'Our team is not available right now. Your message is saved and we will answer as soon as we are back.'
       handoff_until: 'Our team is not available right now. Your message is saved and we will answer from %{until} on.'
+    still_waiting:
+      # Sent when the customer keeps writing after the AI passed the conversation and nobody of the team answered.
+      here: 'I have already passed your conversation to a person of our team. Your messages are saved and we will answer here as soon as possible.'
+      away: 'I have already passed your conversation to a person of our team. Your messages are saved and we will answer as soon as we are back.'
+      away_until: 'I have already passed your conversation to a person of our team. Your messages are saved and we will answer from %{until} on.'
     handoff:
       # Sent to the customer when the AI does not know the answer (case or no_information); it never names a person.
       no_information: "I'll confirm this information and get back to you shortly."
