@@ -11,6 +11,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ListingState from 'dashboard/components-next/listing/ListingState.vue';
 import ListingTabs from 'dashboard/components-next/listing/ListingTabs.vue';
+import ScreenTabs from 'dashboard/components-next/screenTabs/ScreenTabs.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
 import PublicationDetails from '../social/components/PublicationDetails.vue';
@@ -133,6 +134,9 @@ const openNew = () =>
     :description="t('GOOGLE_BUSINESS.POSTS.DESCRIPTION')"
     stable-scrollbar
   >
+    <template #tabs>
+      <ScreenTabs group="google" />
+    </template>
     <template v-if="googleProfiles?.length" #actions>
       <Button
         type="button"

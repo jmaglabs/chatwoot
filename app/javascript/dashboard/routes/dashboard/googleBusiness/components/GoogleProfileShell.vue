@@ -9,6 +9,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import ListingState from 'dashboard/components-next/listing/ListingState.vue';
+import ScreenTabs from 'dashboard/components-next/screenTabs/ScreenTabs.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import CrmPageLayout from '../../crm/components/CrmPageLayout.vue';
 import Notice from '../../settings/googleBusiness/components/Notice.vue';
@@ -44,6 +45,9 @@ watch(
 
 <template>
   <CrmPageLayout :title="title" :description="description" stable-scrollbar>
+    <template #tabs>
+      <ScreenTabs group="google" />
+    </template>
     <ListingState
       v-if="!profiles || (isPending && profile?.problem)"
       :is-loading="isPending"

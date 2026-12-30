@@ -1,14 +1,15 @@
 <script setup>
 import { h, ref, computed, onMounted, watch } from 'vue';
 import {
+  RAIL_WIDTH,
   provideSidebarContext,
   useRouteAccess,
   useSidebarResize,
 } from './provider';
+import { useAreaNavigation } from './useAreaNavigation';
+import { useAreaFlyout } from './useAreaFlyout';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { usePolicy } from 'dashboard/composables/usePolicy';
-import { useKbd } from 'dashboard/composables/utils/useKbd';
-import { useCommandBar } from '@chatwoot/jumpbar';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
@@ -22,17 +23,18 @@ import { useWindowSize, useEventListener } from '@vueuse/core';
 import { debounce } from '@chatwoot/utils';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
-import { useTwilioDialer } from 'dashboard/composables/useTwilioDialer';
 import { useSocialAccess } from 'dashboard/composables/useSocialAccess';
+import { useScreenTabs } from 'dashboard/composables/useScreenTabs';
 import {
   WEBMAIL_ROUTES,
   WEBMAIL_ROUTE_NAMES,
 } from 'dashboard/routes/dashboard/webmail/helpers/folders';
 
-import Button from 'dashboard/components-next/button/Button.vue';
 import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
-import SidebarGroup from './SidebarGroup.vue';
-import SidebarSection from './SidebarSection.vue';
+import SidebarAreaRail from './SidebarAreaRail.vue';
+import SidebarAreaPanel from './SidebarAreaPanel.vue';
+import SidebarMobileAreas from './SidebarMobileAreas.vue';
+import SidebarSearchRow from './SidebarSearchRow.vue';
 import SidebarProfileMenu from './SidebarProfileMenu.vue';
 import SidebarOrganizer from './SidebarOrganizer.vue';
 import SidebarChangelogCard from './SidebarChangelogCard.vue';
@@ -42,7 +44,6 @@ import ChannelIcon from 'next/icon/ChannelIcon.vue';
 import EmojiIcon from 'next/emoji-icon-picker/EmojiIcon.vue';
 import SidebarAccountSwitcher from './SidebarAccountSwitcher.vue';
 import Logo from 'next/icon/Logo.vue';
-import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 import {
   SIDEBAR_SORT_SECTIONS,
   getSidebarSortOptions,
@@ -54,9 +55,7 @@ import {
   ROUTES as FUNNEL_ROUTES,
 } from 'dashboard/routes/dashboard/crm/funnels/helpers/constants';
 import {
-  AGENT_ROUTE_NAMES as AI_AGENT_ROUTE_NAMES,
   KNOWLEDGE_ROUTE_NAMES as AI_KNOWLEDGE_ROUTE_NAMES,
-  ROUTER_ROUTE_NAMES as AI_ROUTER_ROUTE_NAMES,
   ROUTES as AI_ROUTES,
   ACTIVITY_TABS as AI_ACTIVITY_TABS,
 } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
@@ -68,32 +67,15 @@ import {
   FOLLOWUP_ROUTE_NAMES,
   ROUTES as FOLLOWUP_ROUTES,
 } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
-import {
-  CHATBOT_ROUTE_NAMES,
-  ROUTES as CHATBOT_ROUTES,
-} from 'dashboard/routes/dashboard/crm/chatbots/helpers/constants';
 import { CASE_ROUTE } from 'dashboard/routes/dashboard/crm/supportCaseRoutes';
 import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
-import { TWILIO_DIALER_ROUTE } from 'dashboard/routes/dashboard/dialer/dialer.routes';
 import {
   CALL_CONVERSATION_ROUTE,
   livesInConversations,
 } from 'dashboard/routes/dashboard/conversation/helpers/channelHome';
 import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.routes';
-import {
-  AUTOMATION_ROUTES,
-  INSTAGRAM_COMMENTS_ROUTE,
-} from 'dashboard/routes/dashboard/instagramComments/instagramComments.routes';
-import {
-  GOOGLE_DETAILS_ROUTE,
-  GOOGLE_NUMBERS_ROUTE,
-  GOOGLE_PHOTOS_ROUTE,
-  GOOGLE_POSTS_ROUTES,
-  GOOGLE_REVIEWS_ROUTE,
-} from 'dashboard/routes/dashboard/googleBusiness/googleBusiness.routes';
 import GoogleReviewsWatcher from 'dashboard/routes/dashboard/googleBusiness/GoogleReviewsWatcher.vue';
 import { ATTENDANCE_PERMISSIONS } from 'dashboard/constants/permissions';
-import { SOCIAL_ROUTES } from 'dashboard/routes/dashboard/social/social.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
 import {
   arrangeSections,
@@ -105,6 +87,8 @@ import {
   NAV_HUB_ROUTE,
   hubRouteNames,
 } from 'dashboard/helper/navigationHubs';
+import { NAVIGATION_AREAS } from 'dashboard/helper/navigationAreas';
+import { tabRouteNames } from 'dashboard/helper/screenTabs';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -134,8 +118,6 @@ const { accountScopedRoute, isOnChatwootCloud, isModuleOn } = useAccount();
 const { can } = usePolicy();
 const store = useStore();
 
-const searchShortcut = useKbd([`$mod`, 'k']);
-const commandBar = useCommandBar();
 const { t } = useI18n();
 
 const isACustomBrandedInstance = useMapGetter(
@@ -212,23 +194,12 @@ const {
   COLLAPSED_THRESHOLD,
 } = useSidebarResize();
 
-// On mobile, sidebar is always expanded (flyout mode)
-const isEffectivelyCollapsed = computed(
-  () => !isMobile.value && isCollapsed.value
-);
-
 // Resize handle logic
 const isResizing = ref(false);
 const startX = ref(0);
 const startWidth = ref(0);
 
-provideSidebarContext({
-  expandedItem,
-  setExpandedItem,
-  isCollapsed: isEffectivelyCollapsed,
-  sidebarWidth,
-  isResizing,
-});
+provideSidebarContext({ expandedItem, setExpandedItem, isMobile });
 
 // Get clientX from mouse or touch event
 const getClientX = event =>
@@ -398,7 +369,6 @@ const emailInboxes = computed(() =>
 
 const hasEmailInboxes = computed(() => emailInboxes.value.length > 0);
 
-const { canOpenDialer, openDialer } = useTwilioDialer();
 const { hasSocialInbox } = useSocialAccess();
 const hasGoogleReviews = useMapGetter('googleBusinessReviews/isAvailable');
 
@@ -456,6 +426,7 @@ const closeMobileSidebar = () => {
 };
 
 const { isAllowed } = useRouteAccess();
+const { tabsOf } = useScreenTabs();
 const { uiSettings, updateUISettings } = useUISettings();
 
 const isAdmin = computed(() => currentRole.value === 'administrator');
@@ -490,13 +461,23 @@ const routeNamesOf = entries =>
     ...(entry.children ? routeNamesOf(entry.children) : []),
   ]);
 
-// Last entry of a section: opens the hub page that lists every screen of
+// One item of the menu for screens that are tabs of the same page: it opens
+// the first tab the person may see and lights up on every one of them.
+const tabbedEntry = (group, entry) => ({
+  ...entry,
+  to: tabsOf(group)[0]?.to,
+  activeOn: tabRouteNames(group),
+  tabs: group,
+});
+
+// Last entry of an area: opens the hub page that lists every screen of
 // the group. It lights up on the hub-only screens of the group (Leads,
 // Companies, all reports...) and on every screen of the entries the person
 // hid, details included; `claimed` holds the screens that already have their
 // own entry in the sidebar.
 const seeAllEntry = (hub, claimed, hidden) => ({
   name: `See all ${hub}`,
+  isSeeAll: true,
   // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
   label: t(`NAV_HUB.${hub.toUpperCase()}.SEE_ALL`),
   icon: 'i-lucide-layout-grid',
@@ -515,8 +496,9 @@ const hasGroupsList = computed(
     )
 );
 
-// Daily screens, grouped by goal. Everything else of a group lives in its
-// hub page ("See all in ..."); settings live in the footer.
+// Daily screens of each area, five at most. Everything else of an area lives in
+// its hub page ("See all") or as a tab of one of these screens; settings,
+// connections and WhatsApp templates and flows live in the footer.
 const sectionEntries = computed(() => ({
   // Quick replies, macros and the other settings of the service live only on
   // "Ver tudo em Atendimento" (user's request, 21/12).
@@ -525,6 +507,14 @@ const sectionEntries = computed(() => ({
       name: 'Conversation',
       label: t('SIDEBAR.CONVERSATIONS'),
       icon: 'i-lucide-message-circle',
+      unreadCount: Number(allUnreadCount.value) || 0,
+      // The area is known before the folders, teams and labels load.
+      activeOn: [
+        'inbox_dashboard',
+        'folder_conversations',
+        'team_conversations',
+        'label_conversations',
+      ],
       children: [
         {
           name: 'All',
@@ -674,21 +664,9 @@ const sectionEntries = computed(() => ({
         getterKeys: { count: 'crmAlerts/getOpenCount' },
       },
     ]),
-    // A window over the current screen, not a page: it never lights up.
-    ...onlyIf(isAdminOrAgent.value && canOpenDialer.value, [
-      {
-        name: 'Twilio Dialer',
-        label: t('TWILIO_VOICE_CALL.DIALER.SIDEBAR'),
-        icon: 'i-lucide-phone',
-        to: accountScopedRoute(TWILIO_DIALER_ROUTE),
-        action: () => {
-          closeMobileSidebar();
-          openDialer();
-        },
-      },
-    ]),
     ...onlyIf(isAdminOrAgent.value, [
       {
+        // The dialer is a button of this page.
         name: 'Call Log',
         label: t('CALL_LOG.SIDEBAR'),
         icon: 'i-lucide-phone-call',
@@ -708,96 +686,32 @@ const sectionEntries = computed(() => ({
       },
     },
   ],
-  // Apart from the service (user's request, 28/12). Direct and Messenger chats
-  // are conversations and stay there.
-  social: onlyIf(hasSocialInbox.value, [
-    {
-      name: 'Social Posts',
-      label: t('SOCIAL_MEDIA.POSTS.TITLE'),
-      icon: 'i-lucide-calendar-days',
-      to: accountScopedRoute(SOCIAL_ROUTES.POSTS),
-      activeOn: [
-        SOCIAL_ROUTES.POSTS,
-        SOCIAL_ROUTES.NEW_POST,
-        SOCIAL_ROUTES.EDIT_POST,
-      ],
-    },
-    {
-      name: 'Social Stories',
-      label: t('SOCIAL_STORIES.TITLE'),
-      icon: 'i-lucide-circle-dashed',
-      to: accountScopedRoute(SOCIAL_ROUTES.STORIES),
-      activeOn: [
-        SOCIAL_ROUTES.STORIES,
-        SOCIAL_ROUTES.NEW_STORY,
-        SOCIAL_ROUTES.EDIT_STORY,
-        SOCIAL_ROUTES.NEW_STORY_RULE,
-        SOCIAL_ROUTES.EDIT_STORY_RULE,
-      ],
-    },
-    {
-      name: 'Instagram Comments',
-      label: t('INSTAGRAM_COMMENTS.SIDEBAR'),
-      icon: 'i-lucide-message-circle-heart',
-      to: accountScopedRoute(INSTAGRAM_COMMENTS_ROUTE),
-      activeOn: [INSTAGRAM_COMMENTS_ROUTE],
-    },
-    {
-      name: 'Comment Automations',
-      label: t('INSTAGRAM_COMMENTS.AUTOMATIONS.OPEN'),
-      icon: 'i-lucide-zap',
-      to: accountScopedRoute(AUTOMATION_ROUTES.LIST),
-      activeOn: Object.values(AUTOMATION_ROUTES),
-    },
-    {
-      name: 'Social Library',
-      label: t('SOCIAL_MEDIA.LIBRARY.TITLE'),
-      icon: 'i-lucide-images',
-      to: accountScopedRoute(SOCIAL_ROUTES.LIBRARY),
-      activeOn: [SOCIAL_ROUTES.LIBRARY],
-    },
-  ]),
-  // Only for an account that uses a Google Business profile.
-  google_business: onlyIf(hasGoogleReviews.value, [
-    {
-      name: 'Google Reviews',
-      label: t('GOOGLE_BUSINESS.REVIEWS.SIDEBAR'),
-      icon: 'i-lucide-message-square-quote',
-      to: accountScopedRoute(GOOGLE_REVIEWS_ROUTE),
-      activeOn: [GOOGLE_REVIEWS_ROUTE],
-      getterKeys: { count: 'googleBusinessReviews/getAwaitingCount' },
-    },
-    ...onlyIf(isAdmin.value, [
-      {
-        name: 'Google Posts',
-        label: t('GOOGLE_BUSINESS.POSTS.SIDEBAR'),
-        icon: 'i-lucide-calendar-days',
-        to: accountScopedRoute(GOOGLE_POSTS_ROUTES.LIST),
-        activeOn: Object.values(GOOGLE_POSTS_ROUTES),
-      },
-      {
-        name: 'Google Numbers',
-        label: t('GOOGLE_BUSINESS.NUMBERS.SIDEBAR'),
-        icon: 'i-lucide-chart-column',
-        to: accountScopedRoute(GOOGLE_NUMBERS_ROUTE),
-        activeOn: [GOOGLE_NUMBERS_ROUTE],
-      },
-      {
-        name: 'Google Profile',
-        label: t('GOOGLE_BUSINESS.DETAILS.SIDEBAR'),
-        icon: 'i-lucide-store',
-        to: accountScopedRoute(GOOGLE_DETAILS_ROUTE),
-        activeOn: [GOOGLE_DETAILS_ROUTE],
-      },
-      {
-        name: 'Google Photos',
-        label: t('GOOGLE_BUSINESS.PHOTOS.SIDEBAR'),
-        icon: 'i-lucide-camera',
-        to: accountScopedRoute(GOOGLE_PHOTOS_ROUTE),
-        activeOn: [GOOGLE_PHOTOS_ROUTE],
-      },
+  // Social networks and the Google Business profile. Direct and Messenger chats
+  // are conversations and stay in the service.
+  social: [
+    ...onlyIf(hasSocialInbox.value, [
+      tabbedEntry('posts', {
+        name: 'Social Posts',
+        label: t('SOCIAL_MEDIA.POSTS.TITLE'),
+        icon: 'i-lucide-images',
+      }),
+      tabbedEntry('comments', {
+        name: 'Instagram Comments',
+        label: t('INSTAGRAM_COMMENTS.SIDEBAR'),
+        icon: 'i-lucide-message-square-text',
+      }),
     ]),
-  ]),
+    // Only for an account that uses a Google Business profile. Who is not an
+    // administrator has only the reviews.
+    ...onlyIf(hasGoogleReviews.value, [
+      tabbedEntry('google', {
+        name: 'Google Reviews',
+        label: t('NAV_HUB.SIDEBAR.GOOGLE_BUSINESS'),
+        icon: 'i-lucide-store',
+        getterKeys: { count: 'googleBusinessReviews/getAwaitingCount' },
+      }),
+    ]),
+  ],
   crm: [
     ...onlyIf(isAdminOrAgent.value, [
       {
@@ -815,6 +729,12 @@ const sectionEntries = computed(() => ({
       name: 'Contacts',
       label: t('SIDEBAR.CONTACTS'),
       icon: 'i-lucide-contact',
+      activeOn: [
+        'contacts_dashboard_segments_index',
+        'contacts_dashboard_labels_index',
+        'contacts_edit_segment',
+        'contacts_edit_label',
+      ],
       children: [
         {
           name: 'All Contacts',
@@ -1045,7 +965,7 @@ const sectionEntries = computed(() => ({
     },
   ],
   // Short on purpose (user's request, 21/12): the tools, Uso e auditoria and
-  // Configurações da IA live only on "Ver tudo em IA", which lights up on their
+  // Configurações da IA live only on "Ver tudo", which lights up on their
   // screens. The knowledge came back to the menu (user's request, 26/12).
   ai: [
     // Equipe de IA: who may open the Central sees it (its route decides).
@@ -1058,33 +978,17 @@ const sectionEntries = computed(() => ({
     },
     // Administrators and the roles with ai_agent_manage.
     ...onlyIf(can('ai_agent_manage'), [
-      {
+      tabbedEntry('agents', {
         name: 'CRM AI Agents',
-        label: t('CRM_AI_AGENTS.SIDEBAR'),
+        label: t('NAV_HUB.SIDEBAR.AGENTS'),
         icon: 'i-lucide-bot',
-        to: accountScopedRoute(AI_ROUTES.INDEX),
-        activeOn: AI_AGENT_ROUTE_NAMES,
-      },
+      }),
       {
         name: 'CRM AI Knowledge',
-        label: t('CRM_AI_KNOWLEDGE.PAGE_TITLE'),
+        label: t('NAV_HUB.SIDEBAR.KNOWLEDGE'),
         icon: 'i-lucide-book-open',
         to: accountScopedRoute(AI_ROUTES.KNOWLEDGE),
         activeOn: AI_KNOWLEDGE_ROUTE_NAMES,
-      },
-      {
-        name: 'CRM AI Routers',
-        label: t('CRM_AI_ROUTERS.SIDEBAR'),
-        icon: 'i-lucide-split',
-        to: accountScopedRoute(AI_ROUTES.ROUTERS),
-        activeOn: AI_ROUTER_ROUTE_NAMES,
-      },
-      {
-        name: 'CRM Chatbots',
-        label: t('CRM_CHATBOTS.SIDEBAR'),
-        icon: 'i-lucide-bot-message-square',
-        to: accountScopedRoute(CHATBOT_ROUTES.INDEX),
-        activeOn: CHATBOT_ROUTE_NAMES,
       },
     ]),
     // An attendant sees their own audit summary when the administrator
@@ -1105,44 +1009,8 @@ const sectionEntries = computed(() => ({
       },
     ]),
   ],
-  channels: [
-    {
-      name: 'Connections',
-      label: t('NAV_HUB.ITEMS.INBOXES.TITLE'),
-      icon: 'i-lucide-plug',
-      to: accountScopedRoute('settings_inbox_list'),
-      activeOn: [
-        'settings_inbox_list',
-        'settings_inbox_show',
-        'settings_inbox_new',
-        'settings_inbox_finish',
-        'settings_inboxes_page_channel',
-        'settings_inboxes_add_agents',
-        'google_business_settings',
-        'google_business_profile',
-      ],
-    },
-    {
-      name: 'WhatsApp Templates',
-      label: t('NAV_HUB.ITEMS.WHATSAPP_TEMPLATES.TITLE'),
-      icon: 'i-lucide-layout-template',
-      to: accountScopedRoute('settings_templates'),
-      activeOn: [
-        'settings_templates',
-        'settings_templates_new',
-        'settings_templates_edit',
-      ],
-    },
-    {
-      name: 'WhatsApp Flows',
-      label: t('NAV_HUB.ITEMS.WHATSAPP_FLOWS.TITLE'),
-      icon: 'i-lucide-workflow',
-      to: accountScopedRoute('settings_whatsapp_flows'),
-      activeOn: ['settings_whatsapp_flows'],
-    },
-  ],
   // Only three on purpose (user's request, 29/12): the reports by subject
-  // (service, email, sales, AI, calls) live only on "Ver tudo em Análise".
+  // (service, email, sales, AI, calls) live only on "Ver tudo".
   analysis: [
     {
       name: 'Overview Reports',
@@ -1170,26 +1038,7 @@ const sectionEntries = computed(() => ({
   ],
 }));
 
-const SECTION_HUBS = {
-  service: 'service',
-  social: 'social',
-  crm: 'crm',
-  marketing: 'marketing',
-  ai: 'ai',
-  analysis: 'analysis',
-};
-const SECTION_ORDER = [
-  'service',
-  'social',
-  'google_business',
-  'crm',
-  'marketing',
-  'ai',
-  'channels',
-  'analysis',
-];
-
-// The Caixa de Entrada sits above every section: it gathers what needs the
+// The Caixa de Entrada sits above every area: it gathers what needs the
 // agent now (conversations and emails) with its unread count.
 const inboxEntry = computed(() => ({
   name: 'Inbox',
@@ -1227,25 +1076,38 @@ const isEntryVisible = entry => {
 // Some screens are only cards of a hub (AI settings, bots, audit log). With
 // the modules of a group off, its "See all" link is the only way to them.
 const router = useRouter();
-const hasOpenCard = hub =>
-  NAV_HUB_ITEMS.some(
-    item =>
-      item.hub === hub &&
-      item.route &&
-      !item.agentsWhenShared &&
-      (!item.needsSocialInbox || hasSocialInbox.value) &&
-      router.hasRoute(item.route) &&
-      isAllowed(accountScopedRoute(item.route, item.params))
-  );
+const isOpenCard = item =>
+  Boolean(item.route) &&
+  !item.opensDialer &&
+  !item.agentsWhenShared &&
+  (!item.needsSocialInbox || hasSocialInbox.value) &&
+  (!item.needsGoogleProfile || hasGoogleReviews.value) &&
+  router.hasRoute(item.route) &&
+  isAllowed(accountScopedRoute(item.route, item.params));
 
-// A section lists only the entries this person and account may open. It shows
+const openCards = computed(() => {
+  const cards = NAV_HUB_ITEMS.filter(isOpenCard);
+  return Object.fromEntries(
+    NAVIGATION_AREAS.map(({ name }) => [
+      name,
+      cards
+        .filter(({ hub }) => hub === name)
+        .map(({ route, params, query, activeOn }) => ({
+          to: accountScopedRoute(route, params || {}, query),
+          activeOn: [route, ...(activeOn || [])],
+        })),
+    ])
+  );
+});
+
+// An area lists only the entries this person and account may open. It shows
 // while it has one, or while its hub still has a card to open.
 const defaultSections = computed(() =>
-  SECTION_ORDER.filter(
-    name =>
+  NAVIGATION_AREAS.filter(
+    ({ name }) =>
       sectionEntries.value[name].some(isEntryVisible) ||
-      hasOpenCard(SECTION_HUBS[name])
-  ).map(name => ({
+      openCards.value[name].length
+  ).map(({ name }) => ({
     name,
     // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
     label: t(`NAV_HUB.SIDEBAR.${name.toUpperCase()}`),
@@ -1253,29 +1115,38 @@ const defaultSections = computed(() =>
   }))
 );
 
-// The same sections, the way the person arranged them.
+// The same areas, the way the person arranged them.
 const arrangedSections = computed(() =>
   arrangeSections(defaultSections.value, uiSettings.value.sidebar_layout)
 );
 
-const menuSections = computed(() =>
-  arrangedSections.value
-    .filter(({ isShown }) => isShown)
-    .map(({ name, label, items }) => {
-      const hub = SECTION_HUBS[name];
-      const shown = items
-        .filter(({ isShown }) => isShown)
-        .map(({ isShown, ...entry }) => entry);
-      const hidden = items.filter(({ isShown }) => !isShown);
-      return {
-        name,
-        label,
-        items: hub
-          ? [...shown, seeAllEntry(hub, claimedRouteNames.value, hidden)]
-          : shown,
-      };
-    })
-    .filter(({ items }) => items.length)
+// What waits in an entry: the same number the entry shows.
+const countOf = ({ getterKeys, unreadCount }) =>
+  Number(getterKeys ? store.getters[getterKeys.count] : unreadCount) || 0;
+
+const AREA_ICONS = Object.fromEntries(
+  NAVIGATION_AREAS.map(({ name, icon }) => [name, icon])
+);
+
+// A hidden area stays in this list, out of the rail: someone who opens one of
+// its addresses still finds the screens of the area next to it.
+const areas = computed(() =>
+  arrangedSections.value.map(({ name, label, isShown, items }) => {
+    const shown = items
+      .filter(item => item.isShown)
+      .map(({ isShown: _, ...entry }) => entry);
+    const hidden = items.filter(item => !item.isShown);
+    return {
+      name,
+      label,
+      isShown,
+      icon: AREA_ICONS[name],
+      count: shown.reduce((total, entry) => total + countOf(entry), 0),
+      items: [...shown, seeAllEntry(name, claimedRouteNames.value, hidden)],
+      tabs: shown.flatMap(({ tabs }) => (tabs ? tabsOf(tabs) : [])),
+      cards: openCards.value[name],
+    };
+  })
 );
 
 const organizer = ref(null);
@@ -1309,25 +1180,71 @@ const settingsEntry = computed(() => ({
   ].filter(name => !claimedRouteNames.value.has(name)),
 }));
 
-// Folded sections, saved per user like the sidebar width.
-const foldedSections = computed(
-  () => uiSettings.value.sidebar_folded_sections || []
+const { fixedEntry, openArea, linkOf } = useAreaNavigation({
+  areas,
+  fixedEntries: computed(() => [inboxEntry.value, settingsEntry.value]),
+  storageKey: computed(() => `${accountId.value}:${currentUserId.value}`),
+});
+
+const railEntry = entry => ({
+  label: entry.label,
+  icon: entry.icon,
+  to: entry.to,
+  count: countOf(entry),
+  isActive: fixedEntry.value?.name === entry.name,
+});
+const overview = computed(() =>
+  isEntryVisible(inboxEntry.value) ? railEntry(inboxEntry.value) : null
+);
+const settings = computed(() => railEntry(settingsEntry.value));
+
+const shownAreas = computed(() =>
+  areas.value
+    .filter(({ isShown }) => isShown)
+    .map(area => ({ ...area, to: linkOf(area.name) }))
 );
 
-const toggleSection = name => {
-  const folded = foldedSections.value;
-  updateUISettings({
-    sidebar_folded_sections: folded.includes(name)
-      ? folded.filter(section => section !== name)
-      : [...folded, name],
-  });
+// The panel stays next to the rail while an area is open. With the menu folded
+// it only floats over the page, while the mouse is on the rail.
+const isPinned = computed(() => Boolean(openArea.value) && !isCollapsed.value);
+const {
+  flyoutName,
+  openFlyout,
+  closeFlyout,
+  hoverArea,
+  keepFlyout,
+  leaveFlyout,
+} = useAreaFlyout(
+  computed(() => isCollapsed.value && !isMobile.value && !isResizing.value)
+);
+const panelArea = computed(() =>
+  isPinned.value
+    ? openArea.value
+    : areas.value.find(({ name }) => name === flyoutName.value)
+);
+
+const onHoverArea = name => {
+  if (name) hoverArea(name);
+  else closeFlyout();
 };
+
+const onClickOutside = () => {
+  closeFlyout();
+  closeMobileSidebar();
+};
+
+const hasChangelog = computed(
+  () => isOnChatwootCloud.value && !isACustomBrandedInstance.value
+);
+const menuWidth = computed(
+  () => RAIL_WIDTH + (isPinned.value ? sidebarWidth.value : 0)
+);
 </script>
 
 <template>
   <aside
     v-on-click-outside="[
-      closeMobileSidebar,
+      onClickOutside,
       {
         ignore: [
           '#mobile-sidebar-launcher',
@@ -1336,7 +1253,7 @@ const toggleSection = name => {
         ],
       },
     ]"
-    class="bg-n-background flex flex-col text-sm pb-px fixed top-0 ltr:left-0 rtl:right-0 h-full z-40 w-60 md:w-auto md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0 ltr:border-r rtl:border-l border-n-weak"
+    class="bg-n-background flex text-sm fixed top-0 ltr:left-0 rtl:right-0 h-full z-40 w-full max-w-md md:max-w-none md:w-auto md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0"
     :class="[
       {
         'shadow-lg md:shadow-none': isMobileSidebarOpen,
@@ -1345,161 +1262,114 @@ const toggleSection = name => {
           !isResizing,
       },
     ]"
-    :style="isMobile ? undefined : { width: `${sidebarWidth}px` }"
+    :style="isMobile ? undefined : { width: `${menuWidth}px` }"
+    @mouseenter="keepFlyout"
+    @mouseleave="leaveFlyout"
   >
-    <section
-      class="grid"
-      :class="isEffectivelyCollapsed ? 'mt-3 mb-6 gap-4' : 'mt-1 mb-4 gap-2'"
+    <SidebarMobileAreas
+      v-if="isMobile"
+      class="w-full"
+      :is-open="isMobileSidebarOpen"
+      :overview="overview"
+      :settings="settings"
+      :areas="shownAreas"
+      :active-area="openArea?.name"
+      @close="closeMobileSidebar"
     >
-      <div
-        class="flex gap-2 items-center min-w-0"
-        :class="{
-          'justify-center px-1': isEffectivelyCollapsed,
-          'px-2': !isEffectivelyCollapsed,
-        }"
+      <template #account>
+        <SidebarAccountSwitcher
+          class="flex-1 min-w-0 -mx-2"
+          @show-create-account-modal="emit('showCreateAccountModal')"
+        />
+      </template>
+      <template #search>
+        <SidebarSearchRow />
+      </template>
+      <template v-if="hasChangelog" #extra>
+        <SidebarChangelogCard />
+      </template>
+      <template #profile>
+        <SidebarProfileMenu
+          class="flex-1"
+          @open-key-shortcut-modal="emit('openKeyShortcutModal')"
+          @organize-menu="openOrganizer"
+        />
+      </template>
+    </SidebarMobileAreas>
+    <template v-else>
+      <SidebarAreaRail
+        class="z-20"
+        :overview="overview"
+        :settings="settings"
+        :areas="shownAreas"
+        :active-area="openArea?.name"
+        :label="t('NAV_HUB.AREAS.LABEL')"
+        @hover="onHoverArea"
+        @select="openFlyout"
       >
-        <template v-if="isEffectivelyCollapsed">
+        <!-- The account name is on the panel; without it, the logo switches. -->
+        <template #top>
+          <Logo v-if="isPinned" class="my-1.5 size-8" />
           <SidebarAccountSwitcher
+            v-else
             is-collapsed
             @show-create-account-modal="emit('showCreateAccountModal')"
           />
         </template>
-        <template v-else>
-          <div class="grid flex-shrink-0 place-content-center size-6">
-            <Logo class="size-4" />
-          </div>
-          <div class="flex-shrink-0 w-px h-3 bg-n-strong" />
-          <SidebarAccountSwitcher
-            class="flex-grow -mx-1 min-w-0"
-            @show-create-account-modal="emit('showCreateAccountModal')"
+        <template v-if="!isPinned" #tools>
+          <SidebarChangelogButton v-if="hasChangelog" />
+          <SidebarSearchRow is-icon-only />
+        </template>
+        <template #profile>
+          <SidebarProfileMenu
+            is-collapsed
+            @open-key-shortcut-modal="emit('openKeyShortcutModal')"
+            @organize-menu="openOrganizer"
           />
         </template>
-      </div>
+      </SidebarAreaRail>
       <div
-        class="flex gap-2 min-w-0"
-        :class="isEffectivelyCollapsed ? 'flex-col items-center' : 'px-2'"
+        v-if="panelArea"
+        class="flex flex-col h-full min-w-0 border-e border-n-weak bg-n-background"
+        :class="
+          isPinned
+            ? 'flex-1'
+            : 'absolute inset-y-0 z-10 start-full w-[216px] shadow-lg'
+        "
+        :data-area-panel="isPinned ? 'pinned' : 'floating'"
+      >
+        <div v-if="isPinned" class="grid flex-shrink-0 gap-3 px-2 pt-3 pb-3">
+          <SidebarAccountSwitcher
+            class="min-w-0"
+            @show-create-account-modal="emit('showCreateAccountModal')"
+          />
+          <SidebarSearchRow />
+        </div>
+        <SidebarAreaPanel
+          :key="panelArea.name"
+          class="flex-1 min-h-0 px-2 pb-5 overflow-y-auto no-scrollbar"
+          :class="{ 'pt-4': !isPinned }"
+          :label="panelArea.label"
+          :items="panelArea.items"
+          @choose="closeFlyout"
+        />
+        <SidebarChangelogCard v-if="isPinned && hasChangelog" />
+      </div>
+      <!-- The panel has a width to drag; the rail alone has none. -->
+      <div
+        v-if="openArea"
+        class="absolute top-0 h-full w-1 cursor-col-resize z-40 ltr:right-0 rtl:left-0 group"
+        data-resize-handle
+        @mousedown="onResizeStart"
+        @touchstart="onResizeStart"
+        @dblclick="onResizeHandleDoubleClick"
       >
         <div
-          v-if="!isEffectivelyCollapsed"
-          class="flex items-center w-full min-w-0 h-7 rounded-lg outline outline-1 outline-n-weak bg-n-button-color transition-all duration-100 ease-out"
-        >
-          <RouterLink
-            :to="{ name: 'search' }"
-            class="flex flex-grow gap-2 items-center px-2 py-1 min-w-0 h-7"
-          >
-            <span
-              class="flex-shrink-0 i-lucide-search size-4 text-n-slate-10"
-            />
-            <span class="flex-grow min-w-0 truncate text-start text-n-slate-10">
-              {{ t('SIDEBAR.SEARCH') }}
-            </span>
-          </RouterLink>
-          <button
-            type="button"
-            class="flex-shrink-0 px-2 h-full text-xs tracking-wide whitespace-nowrap rounded-e-lg text-n-slate-10 hover:text-n-slate-12 hover:bg-n-alpha-2 dark:hover:bg-n-slate-9/30"
-            :title="t('COMMAND_BAR.SEARCH_PLACEHOLDER')"
-            @click="commandBar.open()"
-          >
-            {{ searchShortcut }}
-          </button>
-        </div>
-        <RouterLink
-          v-else
-          :to="{ name: 'search' }"
-          class="flex items-center justify-center size-8 rounded-lg outline outline-1 outline-n-weak bg-n-button-color transition-all duration-100 ease-out hover:bg-n-alpha-2 dark:hover:bg-n-slate-9/30"
-          :title="t('COMBOBOX.SEARCH_PLACEHOLDER')"
-        >
-          <span class="i-lucide-search size-4 text-n-slate-11" />
-        </RouterLink>
-        <ComposeConversation align="start">
-          <template #trigger="{ isOpen }">
-            <Button
-              icon="i-lucide-pen-line"
-              color="slate"
-              size="sm"
-              class="dark:hover:!bg-n-slate-9/30"
-              :class="[
-                isEffectivelyCollapsed
-                  ? '!size-8 !outline-n-weak !text-n-slate-11'
-                  : '!h-7 !outline-n-weak !text-n-slate-11',
-                { '!bg-n-alpha-2 dark:!bg-n-slate-9/30': isOpen },
-              ]"
-            />
-          </template>
-        </ComposeConversation>
-      </div>
-    </section>
-    <nav
-      class="grid overflow-y-scroll flex-grow gap-2 pb-5 no-scrollbar min-w-0"
-      :class="isEffectivelyCollapsed ? 'px-1' : 'px-2'"
-    >
-      <ul class="flex flex-col gap-2 m-0 list-none min-w-0">
-        <SidebarGroup v-if="isEntryVisible(inboxEntry)" v-bind="inboxEntry" />
-        <SidebarSection
-          v-for="section in menuSections"
-          :key="section.name"
-          :name="section.name"
-          :label="section.label"
-          :is-folded="foldedSections.includes(section.name)"
-          @toggle="toggleSection"
-        >
-          <SidebarGroup
-            v-for="item in section.items"
-            :key="item.name"
-            v-bind="item"
-          />
-        </SidebarSection>
-      </ul>
-    </nav>
-    <section
-      class="flex relative flex-col flex-shrink-0 gap-1 justify-between items-center"
-    >
-      <div
-        class="pointer-events-none absolute inset-x-0 -top-[1.938rem] h-8 bg-gradient-to-t from-n-background to-transparent"
-      />
-      <SidebarChangelogCard
-        v-if="
-          isOnChatwootCloud &&
-          !isACustomBrandedInstance &&
-          !isEffectivelyCollapsed
-        "
-      />
-      <SidebarChangelogButton
-        v-if="
-          isOnChatwootCloud &&
-          !isACustomBrandedInstance &&
-          isEffectivelyCollapsed
-        "
-      />
-      <ul
-        class="flex flex-col w-full gap-1 pt-1 m-0 list-none min-w-0 border-t border-n-weak"
-        :class="isEffectivelyCollapsed ? 'items-center px-1' : 'px-2'"
-      >
-        <SidebarGroup v-bind="settingsEntry" />
-      </ul>
-      <div
-        class="px-1 py-1.5 flex-shrink-0 flex w-full z-50 gap-2 items-center border-t border-n-weak shadow-[0px_-2px_4px_0px_rgba(27,28,29,0.02)]"
-        :class="isEffectivelyCollapsed ? 'justify-center' : 'justify-between'"
-      >
-        <SidebarProfileMenu
-          :is-collapsed="isEffectivelyCollapsed"
-          @open-key-shortcut-modal="emit('openKeyShortcutModal')"
-          @organize-menu="openOrganizer"
+          class="absolute top-0 h-full w-px ltr:right-0 rtl:left-0 bg-transparent group-hover:bg-n-brand transition-colors"
+          :class="{ 'bg-n-brand': isResizing }"
         />
       </div>
-    </section>
-    <!-- Resize Handle (desktop only) -->
-    <div
-      class="hidden md:block absolute top-0 h-full w-1 cursor-col-resize z-40 ltr:right-0 rtl:left-0 group"
-      @mousedown="onResizeStart"
-      @touchstart="onResizeStart"
-      @dblclick="onResizeHandleDoubleClick"
-    >
-      <div
-        class="absolute top-0 h-full w-px ltr:right-0 rtl:left-0 bg-transparent group-hover:bg-n-brand transition-colors"
-        :class="{ 'bg-n-brand': isResizing }"
-      />
-    </div>
+    </template>
     <SidebarOrganizer
       ref="organizer"
       :sections="arrangedSections"

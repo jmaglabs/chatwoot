@@ -10,6 +10,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ListingState from 'dashboard/components-next/listing/ListingState.vue';
 import ListingTabs from 'dashboard/components-next/listing/ListingTabs.vue';
+import ScreenTabs from 'dashboard/components-next/screenTabs/ScreenTabs.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import CrmEmptyState from '../../crm/components/CrmEmptyState.vue';
 import CrmPageLayout from '../../crm/components/CrmPageLayout.vue';
@@ -104,6 +105,9 @@ watch(
     :description="t('SOCIAL_STORIES.DESCRIPTION')"
     stable-scrollbar
   >
+    <template #tabs>
+      <ScreenTabs group="posts" />
+    </template>
     <template v-if="inboxes?.length" #actions>
       <Button
         type="button"

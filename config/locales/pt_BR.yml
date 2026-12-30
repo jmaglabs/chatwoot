@@ -1938,8 +1938,8 @@ pt_BR:
       refused: 'O %{channel} não aceitou a reação. A mensagem pode ter sido apagada pelo cliente.'
       no_answer: 'O %{channel} não respondeu. Tente reagir de novo em instantes.'
   whatsapp_meta_errors:
-    token_expired: 'A conexão com a Meta expirou na caixa %{inbox}. Cole um token permanente em Canais › Conexões › %{inbox} › Configuração.'
-    token_expired_embedded: 'A conexão com a Meta expirou na caixa %{inbox}. Reconecte em Canais › Conexões › %{inbox}.'
+    token_expired: 'A conexão com a Meta expirou na caixa %{inbox}. Cole um token permanente em Configurações › Conexões › %{inbox} › Configuração.'
+    token_expired_embedded: 'A conexão com a Meta expirou na caixa %{inbox}. Reconecte em Configurações › Conexões › %{inbox}.'
     permission: 'O token da caixa %{inbox} não tem permissão para isso na Meta. Use um token permanente com whatsapp_business_management e whatsapp_business_messaging.'
     parameter: 'A Meta recusou algum dado deste pedido. Confira os campos e tente de novo.'
     rate_limit: 'A Meta está limitando os pedidos desta conta agora. Espere alguns minutos e tente de novo.'

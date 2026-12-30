@@ -1915,8 +1915,8 @@ en:
       refused: '%{channel} did not take the reaction. The message may have been deleted by the customer.'
       no_answer: '%{channel} did not answer. Try to react again in a moment.'
   whatsapp_meta_errors:
-    token_expired: 'The Meta connection of the %{inbox} inbox has expired. Paste a permanent token in Channels › Connections › %{inbox} › Configuration.'
-    token_expired_embedded: 'The Meta connection of the %{inbox} inbox has expired. Reconnect it in Channels › Connections › %{inbox}.'
+    token_expired: 'The Meta connection of the %{inbox} inbox has expired. Paste a permanent token in Settings › Connections › %{inbox} › Configuration.'
+    token_expired_embedded: 'The Meta connection of the %{inbox} inbox has expired. Reconnect it in Settings › Connections › %{inbox}.'
     permission: 'The token of the %{inbox} inbox has no permission for this on Meta. Use a permanent token with whatsapp_business_management and whatsapp_business_messaging.'
     parameter: 'Meta refused some data of this request. Check the fields and try again.'
     rate_limit: 'Meta is limiting the requests of this account right now. Wait a few minutes and try again.'

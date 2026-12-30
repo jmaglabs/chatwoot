@@ -8,6 +8,10 @@ import { mountSocialPage, useDialogs } from './support';
 
 withFullI18n('pt_BR');
 useDialogs();
+// The tabs have their own spec.
+vi.mock('dashboard/components-next/screenTabs/ScreenTabs.vue', () => ({
+  default: { props: ['group'], template: '<nav />' },
+}));
 vi.mock('dashboard/composables/usePolicy');
 vi.mock('dashboard/helper/DOMHelpers', async importOriginal => ({
   ...(await importOriginal()),

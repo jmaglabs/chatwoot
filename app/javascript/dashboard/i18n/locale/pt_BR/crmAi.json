@@ -219,7 +219,7 @@
       "TITLE": "Configurações da IA",
       "DESCRIPTION": "Escolha a IA principal e as reservas entre as keys de Integrações. A Equipe de IA segue a principal; cada agente usa a principal ou uma IA própria. Sem nenhuma key, a IA fica desligada.",
       "COSTS": "O limite mensal (opcional) e os custos ficam em",
-      "COSTS_LINK": "Agente de IA › Custos e uso",
+      "COSTS_LINK": "IA › Custos e uso",
       "SIDEBAR": "Configurações da IA",
       "TABS": {
         "LABEL": "Partes das configurações da IA",
@@ -231,11 +231,11 @@
       },
       "POINTERS": {
         "AGENTS": "Cada agente (instruções, provedor, voz e pesquisa dele) é configurado em",
-        "AGENTS_LINK": "Agente de IA › Agentes de IA",
+        "AGENTS_LINK": "IA › Agentes",
         "TEAM": "Ligar e desligar os agentes da Equipe de IA, a autonomia, as regras fixas e as instruções ficam em",
         "TEAM_LINK": "Equipe de IA › Agentes",
         "VOICE": "Aqui ficam as vozes das respostas em áudio. A IA que atende as ligações é escolhida em cada caixa de entrada, em",
-        "VOICE_LINK": "Canais › Conexões"
+        "VOICE_LINK": "Configurações › Conexões"
       }
     },
     "AGENT_DEFAULTS": {

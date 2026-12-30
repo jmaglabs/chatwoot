@@ -50,6 +50,7 @@ describe('navigationHubs', () => {
     expect(hubSections('settings').map(s => s.section)).toEqual([
       'YOUR_ACCOUNT',
       'YOUR_COMPANY',
+      'CHANNELS',
       'INTEGRATIONS',
       'PRIVACY',
     ]);
@@ -85,6 +86,7 @@ describe('navigationHubs', () => {
         'YOUR_COMPANY',
         ['ACCOUNT', 'AGENTS', 'ROLES', 'TEAMS', 'PAYMENT_REQUESTS'],
       ],
+      ['CHANNELS', ['INBOXES', 'WHATSAPP_TEMPLATES', 'WHATSAPP_FLOWS']],
       ['INTEGRATIONS', ['WEBHOOKS', 'INTEGRATIONS', 'API_REFERENCE']],
       ['PRIVACY', ['PRIVACY']],
     ]);
@@ -100,15 +102,9 @@ describe('navigationHubs', () => {
       ['MARKETING_ADS', ['ADS', 'META_CAPI', 'GOOGLE_ADS']],
       [
         'MARKETING_CAMPAIGNS',
-        [
-          'CAMPAIGNS',
-          'CAMPAIGNS_LIVE_CHAT',
-          'CAMPAIGNS_SMS',
-          'CRM_CAMPAIGNS',
-          'WHATSAPP_TEMPLATES',
-        ],
+        ['CAMPAIGNS', 'CAMPAIGNS_LIVE_CHAT', 'CAMPAIGNS_SMS', 'CRM_CAMPAIGNS'],
       ],
-      ['MARKETING_CAPTURE', ['LEAD_SOURCES', 'WHATSAPP_FLOWS', 'HELP_CENTER']],
+      ['MARKETING_CAPTURE', ['LEAD_SOURCES', 'HELP_CENTER']],
     ]);
     // Out of the CRM hub, which keeps the sale (the lead sources stay next to
     // the lead rules, like in the Leads menu).
@@ -137,11 +133,17 @@ describe('navigationHubs', () => {
         'crm_ad',
         'campaigns_whatsapp_analytics',
         'portals_index',
-        'settings_whatsapp_flows',
       ])
     );
+    // Connections, templates and flows: set up once, in the settings.
+    ['settings_inbox_list', 'settings_inbox_show', 'settings_templates']
+      .concat(['settings_whatsapp_flows'])
+      .forEach(route => {
+        expect(hubRouteNames('settings')).toContain(route);
+        expect(hubRouteNames('service')).not.toContain(route);
+        expect(hubRouteNames('marketing')).not.toContain(route);
+      });
     // Listed in two hubs, lit by the first one only.
-    expect(hubRouteNames('marketing')).not.toContain('settings_templates');
     expect(hubRouteNames('marketing')).not.toContain('crm_lead_sources');
   });
 
@@ -194,7 +196,6 @@ describe('navigationHubs', () => {
       'AUTOMATION',
       'CONVERSATION_WORKFLOW',
       'AGENT_ASSIGNMENT',
-      'WHATSAPP_TEMPLATES',
       'CALL_MENUS',
     ]);
     const routes = hubRouteNames('service');
@@ -220,9 +221,23 @@ describe('navigationHubs', () => {
     ).toEqual([
       ['SOCIAL_DAY', ['SOCIAL_POSTS', 'SOCIAL_STORIES', 'INSTAGRAM_COMMENTS']],
       ['SOCIAL_SETUP', ['COMMENT_AUTOMATIONS', 'SOCIAL_LIBRARY']],
+      [
+        'GOOGLE_BUSINESS',
+        [
+          'GOOGLE_REVIEWS',
+          'GOOGLE_POSTS',
+          'GOOGLE_NUMBERS',
+          'GOOGLE_PROFILE',
+          'GOOGLE_PHOTOS',
+        ],
+      ],
     ]);
+    // Each card waits for the inbox or the profile it needs.
     const items = NAV_HUB_ITEMS.filter(i => i.hub === 'social');
-    expect(items.every(i => i.needsSocialInbox)).toBe(true);
+    items.forEach(({ section, needsSocialInbox, needsGoogleProfile }) => {
+      expect(Boolean(needsGoogleProfile)).toBe(section === 'GOOGLE_BUSINESS');
+      expect(Boolean(needsSocialInbox)).toBe(section !== 'GOOGLE_BUSINESS');
+    });
     const routes = hubRouteNames('social');
     expect(routes).toEqual(
       expect.arrayContaining([

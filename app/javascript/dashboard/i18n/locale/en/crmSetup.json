@@ -28,7 +28,7 @@
       "NONE_CONNECTED": "No inbox yet.",
       "REFRESH": "Refresh list",
       "ALL_CHANNELS": "See all channels",
-      "LATER": "You can connect channels later, in Channels › Connections."
+      "LATER": "You can connect channels later, in Settings › Connections."
     },
     "AI": {
       "TITLE": "Turn on AI",
@@ -129,13 +129,13 @@
       "STEPS": {
         "OPEN": {
           "TITLE": "Open the Initial setup",
-          "WHERE": "It opens by itself on an administrator's first visit. Later: AI agent › AI agents › Initial setup.",
+          "WHERE": "It opens by itself on an administrator's first visit. Later: AI › Agents › Initial setup.",
           "TEXT": "There are four steps: Channels, AI, First agent and Done. You can use Skip this step and come back whenever you want. Leave setup deletes nothing."
         },
         "CHANNELS": {
           "TITLE": "Channels: connect where customers talk to you",
           "WHERE": "Channels step › What do you want to connect?",
-          "TEXT": "Click a channel (WhatsApp, website, email and others). It opens in another tab; when you are done, come back and click Refresh list. Each channel becomes an inbox. You can also connect it later in Channels › Connections."
+          "TEXT": "Click a channel (WhatsApp, website, email and others). It opens in another tab; when you are done, come back and click Refresh list. Each channel becomes an inbox. You can also connect it later in Settings › Connections."
         },
         "KEY": {
           "TITLE": "AI: add the provider key",
@@ -144,7 +144,7 @@
         },
         "BUDGET": {
           "TITLE": "AI: set a monthly limit",
-          "WHERE": "AI step › Monthly limit (optional), or AI agent › AI usage and audit › Costs and usage",
+          "WHERE": "AI step › Monthly limit (optional), or AI › AI usage and audit › Costs and usage",
           "TEXT": "Fill in Limit per month (US$), for example 10.00, and click Save limit. When the estimated spend reaches the limit, the AI stops until next month. In Costs and usage you also choose, in Alert at (% of the limit), when you get the warning."
         },
         "ASSISTANT": {
@@ -166,18 +166,18 @@
         },
         "TEST": {
           "TITLE": "Test without real customers",
-          "WHERE": "AI agent › AI agents › open the agent › Test tab",
+          "WHERE": "AI › Agents › open the agent › Test tab",
           "TEXT": "The agent starts turned off. Write like a customer and read the answer. Nothing is sent to anyone and no action happens, but the test uses the key (the screen shows its estimated cost). Ask 5 to 10 real questions, including one that is not in the AI knowledge, and use Start over between topics.",
           "EXAMPLE": "Made-up question: \"How long does delivery take?\""
         },
         "INBOX": {
           "TITLE": "Put the agent in an inbox and turn it on",
-          "WHERE": "Channels › Connections › open the inbox › Who answers tab",
+          "WHERE": "Settings › Connections › open the inbox › Who answers tab",
           "TEXT": "Choose Internal AI agents and, in Agent or router, your agent. Click Turn this agent on: from then on it answers real customers, with no limit of answers. When it notices spam or another robot, it passes the conversation to the team and sends nothing to the contact. Start with a quiet inbox. To turn it off, use the On / Off switch in the AI agents list."
         },
         "WATCH": {
           "TITLE": "Follow up and adjust",
-          "WHERE": "Attendance (Awaiting guidance tab) and AI agent › AI usage and audit",
+          "WHERE": "Attendance (Awaiting guidance tab) and AI › AI usage and audit",
           "TEXT": "In Attendance, Awaiting guidance tab, answer the conversations the AI passed to the team and the cases it opened. In AI usage and audit, see what it did (Runs) and how much it spent (Costs and usage). What the AI did not know, add to the AI knowledge. To change the agent: Save draft, Test and Publish; customers only see the published version."
         }
       }

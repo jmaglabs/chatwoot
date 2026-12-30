@@ -219,7 +219,7 @@
       "TITLE": "AI settings",
       "DESCRIPTION": "Choose the main AI and its reserves among the keys kept in Integrations. The AI team follows the main one; each agent uses the main one or an AI of its own. Without any key, AI stays off.",
       "COSTS": "The optional monthly limit and the costs are in",
-      "COSTS_LINK": "AI agent › Costs and usage",
+      "COSTS_LINK": "AI › Costs and usage",
       "SIDEBAR": "AI settings",
       "TABS": {
         "LABEL": "Parts of the AI settings",
@@ -231,7 +231,7 @@
       },
       "POINTERS": {
         "AGENTS": "Each agent (its instructions, provider, voice and search) is set up in",
-        "AGENTS_LINK": "AI agent › AI agents",
+        "AGENTS_LINK": "AI › Agents",
         "TEAM": "Turning the AI team agents on and off, their autonomy, fixed rules and instructions are in",
         "TEAM_LINK": "AI team › Agents",
         "VOICE": "The voices of audio replies are here. The AI that answers calls is chosen in each inbox, in",
