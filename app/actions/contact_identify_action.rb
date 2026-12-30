@@ -90,19 +90,43 @@ class ContactIdentifyAction
     @existing_phone_number_contact ||= account.contacts.find_by(phone_number: params[:phone_number])
   end
 
+  # On the site chat an identifier alone, without proof, does not reach a contact known from elsewhere:
+  # by a verified session, by any way of talking other than the site chat, or by no session at all
+  # (imported, or created by the team or through the API).
+  def claim_without_proof?
+    return @claim_without_proof if defined?(@claim_without_proof)
+
+    @claim_without_proof = !identity_proven && contact_inbox.inbox.web_widget? && known_elsewhere?(existing_identified_contact)
+  end
+
+  def known_elsewhere?(owner)
+    return false if owner.blank? || owner.id == @contact.id
+
+    sessions = owner.contact_inboxes.includes(:inbox).to_a
+    sessions.empty? || sessions.any? { |session| session.hmac_verified? || !session.inbox.web_widget? }
+  end
+
+  def reserved?(existing_contact)
+    claim_without_proof? && existing_contact.id == existing_identified_contact.id
+  end
+
   def merge_contacts?(existing_contact, key)
     return if existing_contact.blank?
+
+    return leave_out(key) if reserved?(existing_contact)
 
     return true if params[:identifier].blank? && anonymous_widget_visitor_on_open_inbox?
 
     # we want to prevent merging contacts with different identifiers
-    if existing_contact.identifier.present? && existing_contact.identifier != params[:identifier]
-      # we will remove attribute from update list
-      @attributes_to_update.delete(key)
-      return false
-    end
+    return leave_out(key) if existing_contact.identifier.present? && existing_contact.identifier != params[:identifier]
 
     true
+  end
+
+  # The attribute stays with the other contact, so it is not written on this one.
+  def leave_out(key)
+    @attributes_to_update.delete(key)
+    false
   end
 
   # An anonymous widget visitor can join an identified contact by entering its email or phone number.
