@@ -32,26 +32,32 @@ const page = ref(1);
 const isLoading = ref(false);
 const hasError = ref(false);
 const isHidden = ref(false);
+// It stopped asking while the AI was still writing.
+const gaveUp = ref(false);
 let pollTimer = null;
 let polls = 0;
 let lastRequest = 0;
 
-const load = async () => {
+// quiet: asking again in the background, without dimming what is on screen.
+const load = async ({ quiet = false } = {}) => {
   if (!enabled.value) return;
   clearTimeout(pollTimer);
   lastRequest += 1;
   const request = lastRequest;
-  isLoading.value = true;
+  isLoading.value = !quiet;
   try {
     const { data: body } = await MyEvaluationsAPI.get(page.value);
     if (request !== lastRequest) return;
     hasError.value = false;
     isHidden.value = !body.available;
     data.value = body.available ? body : null;
-    if (data.value?.coaching.state === 'writing' && polls < POLL_TIMES) {
-      polls += 1;
-      pollTimer = setTimeout(load, POLL_DELAY);
+    if (data.value?.coaching.state !== 'writing') return;
+    if (polls >= POLL_TIMES) {
+      gaveUp.value = true;
+      return;
     }
+    polls += 1;
+    pollTimer = setTimeout(() => load({ quiet: true }), POLL_DELAY);
   } catch (error) {
     if (request !== lastRequest) return;
     if (NOT_VISIBLE.includes(error?.response?.status)) isHidden.value = true;
@@ -63,6 +69,7 @@ const load = async () => {
 
 const reload = () => {
   polls = 0;
+  gaveUp.value = false;
   load();
 };
 
@@ -73,7 +80,7 @@ const goToPage = number => {
 
 watch(() => props.reloadKey, reload);
 watch(enabled, reload);
-onMounted(load);
+onMounted(() => load());
 onUnmounted(() => {
   lastRequest += 1;
   clearTimeout(pollTimer);
@@ -254,7 +261,14 @@ const meta = computed(() => data.value?.meta || { page: 1, pages: 1 });
             </li>
           </ol>
           <span
-            v-if="coaching.state === 'writing'"
+            v-if="coaching.state === 'writing' && gaveUp"
+            class="text-xs break-words text-n-slate-10"
+            data-evaluations-slow
+          >
+            {{ $t('INBOX.SUMMARY.EVALUATIONS.SLOW') }}
+          </span>
+          <span
+            v-else-if="coaching.state === 'writing'"
             class="flex items-center gap-2 text-xs text-n-slate-11"
             data-evaluations-writing
           >

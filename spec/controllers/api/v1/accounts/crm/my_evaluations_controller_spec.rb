@@ -148,6 +148,9 @@ RSpec.describe 'CRM my evaluations API', type: :request do
     expect(CrmAiEvaluationCoaching.find_by!(user_id: agent.id).error_code).to eq('bad_answer')
 
     travel 7.hours
+    expect { coaching }.not_to have_enqueued_job
+
+    travel 18.hours
     allow(client).to receive(:chat).and_raise(ArgumentError, 'boom')
     coaching
     expect { write }.not_to raise_error
@@ -160,5 +163,11 @@ RSpec.describe 'CRM my evaluations API', type: :request do
 
     expect { expect(coaching['state']).to eq('unavailable') }.not_to have_enqueued_job
     expect(CrmAiEvaluationCoaching.count).to eq(0)
+  end
+
+  it 'keeps one writing per person when two screens create it at once' do
+    row = CrmAiEvaluationCoaching.create!(account_id: account.id, user_id: agent.id)
+
+    expect(CrmAiEvaluationCoaching.create_or_find_by!(account_id: account.id, user_id: agent.id)).to eq(row)
   end
 end

@@ -18,6 +18,8 @@ class Crm::Ai::EvaluationCoaching
   # A writing that did not come back by then is asked again.
   WRITING_FOR = 5.minutes
   RETRY_AFTER = 6.hours
+  # Failures that may have come after the AI was already paid wait a whole day.
+  PAID_FAILURES = %w[bad_answer internal].freeze
   TEMPERATURE = 0.3
   MAX_TOKENS = 1_500
   TITLE_CHARS = 80
@@ -77,9 +79,13 @@ class Crm::Ai::EvaluationCoaching
   def due?(row)
     return true if row&.requested_at.nil?
     return row.requested_at < WRITING_FOR.ago if row.writing?
-    return row.requested_at < RETRY_AFTER.ago if row.error_code
+    return row.requested_at < retry_wait(row).ago if row.error_code
 
     row.generated_at < REFRESH_AFTER.ago && ratings.maximum(:id).to_i > row.last_review_id.to_i
+  end
+
+  def retry_wait(row)
+    PAID_FAILURES.include?(row.error_code) ? REFRESH_AFTER : RETRY_AFTER
   end
 
   def blocked?

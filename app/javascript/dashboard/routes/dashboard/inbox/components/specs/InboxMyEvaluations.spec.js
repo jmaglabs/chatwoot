@@ -169,11 +169,41 @@ describe('InboxMyEvaluations', () => {
         },
       })
     );
-    await mountBlock();
+    const wrapper = await mountBlock();
 
     await vi.advanceTimersByTimeAsync(10 * 60000);
 
     expect(MyEvaluationsAPI.get).toHaveBeenCalledTimes(13);
+    expect(wrapper.find('[data-evaluations-writing]').exists()).toBe(false);
+    expect(wrapper.get('[data-evaluations-slow]').text()).toContain(
+      'A IA ainda está escrevendo'
+    );
+  });
+
+  it('keeps the pages usable while it asks again', async () => {
+    vi.useFakeTimers();
+    MyEvaluationsAPI.get.mockImplementation(() =>
+      respond({
+        coaching: {
+          state: 'writing',
+          suggestions: [],
+          generated_at: null,
+          min_ratings: 3,
+        },
+      })
+    );
+    const wrapper = await mountBlock();
+
+    MyEvaluationsAPI.get.mockImplementation(() => new Promise(() => {}));
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(MyEvaluationsAPI.get).toHaveBeenCalledTimes(2);
+    expect(
+      wrapper.get('[data-evaluations-next]').attributes('disabled')
+    ).toBeUndefined();
+    expect(wrapper.get('[data-evaluations-latest] ul').classes()).not.toContain(
+      'opacity-60'
+    );
   });
 
   it.each([

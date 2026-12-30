@@ -230,6 +230,7 @@
         "TOTAL": "Since the start: {score}",
         "COACHING": "How to improve (AI suggestions)",
         "WRITING": "The AI is reading your ratings to write the suggestions…",
+        "SLOW": "The AI is still writing the suggestions. Refresh in a little while.",
         "FEW": "The suggestions show up after {count} ratings.",
         "UNAVAILABLE": "The AI could not write the suggestions now. It tries again later.",
         "UPDATED": "Written from your ratings on {date}.",

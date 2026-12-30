@@ -230,6 +230,7 @@
         "TOTAL": "Desde o começo: {score}",
         "COACHING": "Como melhorar (sugestões da IA)",
         "WRITING": "A IA está lendo suas avaliações para escrever as sugestões…",
+        "SLOW": "A IA ainda está escrevendo as sugestões. Atualize daqui a pouco.",
         "FEW": "As sugestões aparecem a partir de {count} avaliações.",
         "UNAVAILABLE": "A IA não conseguiu escrever as sugestões agora. Ela tenta de novo mais tarde.",
         "UPDATED": "Escritas a partir das suas avaliações em {date}.",
