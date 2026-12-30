@@ -8,6 +8,10 @@ import GooglePostsPage from '../GooglePostsPage.vue';
 withFullI18n('pt_BR');
 useDialogs();
 const alert = vi.hoisted(() => vi.fn());
+// The tabs have their own spec.
+vi.mock('dashboard/components-next/screenTabs/ScreenTabs.vue', () => ({
+  default: { props: ['group'], template: '<nav />' },
+}));
 vi.mock('dashboard/composables', async importOriginal => ({
   ...(await importOriginal()),
   useAlert: alert,

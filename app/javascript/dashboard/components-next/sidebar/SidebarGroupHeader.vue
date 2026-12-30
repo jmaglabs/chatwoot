@@ -3,43 +3,38 @@ import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import Icon from 'next/icon/Icon.vue';
+import SidebarUnreadBadge from './SidebarUnreadBadge.vue';
 
 const props = defineProps({
   to: { type: [Object, String], default: '' },
   label: { type: String, default: '' },
   icon: { type: [String, Object], default: '' },
-  opensDialog: { type: Boolean, default: false },
   expandable: { type: Boolean, default: false },
   isExpanded: { type: Boolean, default: false },
   isActive: { type: Boolean, default: false },
   hasActiveChild: { type: Boolean, default: false },
   getterKeys: { type: Object, default: () => ({}) },
+  unreadCount: { type: Number, default: 0 },
 });
 
-const emit = defineEmits(['toggle']);
+// `toggle`: the name was clicked. `fold`: the arrow of an open group.
+const emit = defineEmits(['toggle', 'fold']);
 
 const router = useRouter();
 const showBadge = useMapGetter(props.getterKeys.badge);
 const dynamicCount = useMapGetter(props.getterKeys.count);
-const count = computed(() =>
-  dynamicCount.value > 99 ? '99+' : dynamicCount.value
-);
+// An open group shows its numbers on its own lists.
+const count = computed(() => {
+  if (!props.expandable) return dynamicCount.value || 0;
+  return props.isExpanded || props.hasActiveChild ? 0 : props.unreadCount;
+});
 
 // A real link so Cmd/Ctrl-click opens it in a new tab; a plain click keeps
 // the in-app toggle instead of following the href.
 const href = computed(() => (props.to ? router.resolve(props.to).href : null));
 
-const tag = computed(() => {
-  if (props.opensDialog) return 'button';
-  return props.to ? 'a' : 'div';
-});
-
 const onClick = event => {
-  if (
-    !props.opensDialog &&
-    (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey)
-  )
-    return;
+  if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
   event.preventDefault();
   emit('toggle');
 };
@@ -47,55 +42,38 @@ const onClick = event => {
 
 <template>
   <component
-    :is="tag"
-    class="flex items-center gap-2 px-1.5 py-1 rounded-lg h-8 min-w-0"
-    :role="opensDialog ? null : 'button'"
-    :type="opensDialog ? 'button' : null"
-    :aria-haspopup="opensDialog ? 'dialog' : null"
+    :is="to ? 'a' : 'div'"
+    class="flex items-center gap-2 px-2 py-1.5 rounded-lg min-h-8 min-w-0 max-md:min-h-11 max-md:gap-3 max-md:px-2.5"
+    role="button"
+    :aria-expanded="expandable ? isExpanded || hasActiveChild : null"
     draggable="false"
     :href="href"
     :title="label"
     :class="{
-      'w-full text-start': opensDialog,
-      'text-n-slate-12 bg-n-alpha-2 font-medium': isActive && !hasActiveChild,
+      'text-n-blue-11 bg-n-blue-4 font-medium': isActive && !hasActiveChild,
       'text-n-slate-12 font-medium': hasActiveChild,
       'text-n-slate-11 hover:bg-n-alpha-2': !isActive && !hasActiveChild,
     }"
     @click.stop="onClick"
   >
-    <div v-if="icon" class="relative flex items-center gap-2">
-      <Icon v-if="icon" :icon="icon" class="size-4" />
+    <div v-if="icon" class="relative flex flex-shrink-0 items-center gap-2">
+      <Icon :icon="icon" class="size-4 max-md:size-5" />
       <span
         v-if="showBadge"
         class="size-2 -top-px ltr:-right-px rtl:-left-px bg-n-brand absolute rounded-full border border-n-solid-2"
       />
     </div>
-    <div
-      class="flex items-center gap-1.5 flex-grow justify-between min-w-0 flex-1"
+    <span
+      class="flex-1 min-w-0 text-sm leading-tight break-words max-md:text-base max-md:leading-tight"
     >
-      <!-- The negative margin lets the longest label fit when it turns bold. -->
-      <span
-        class="truncate"
-        :class="{
-          'text-body-main': !isActive,
-          'font-medium text-sm tracking-[-0.28px]': isActive || hasActiveChild,
-          '-me-1': !dynamicCount && !expandable,
-        }"
-      >
-        {{ label }}
-      </span>
-      <span
-        v-if="dynamicCount && !expandable"
-        class="inline-grid h-5 min-w-5 place-items-center rounded-full bg-n-slate-4 px-1 text-xxs font-medium leading-3 text-n-slate-12 dark:bg-n-slate-5 flex-shrink-0"
-      >
-        {{ count }}
-      </span>
-    </div>
+      {{ label }}
+    </span>
+    <SidebarUnreadBadge :count="count" />
     <span
       v-if="expandable"
       v-show="isExpanded"
-      class="i-lucide-chevron-up size-3"
-      @click.stop.prevent="emit('toggle')"
+      class="flex-shrink-0 i-lucide-chevron-up size-3 max-md:size-4"
+      @click.stop.prevent="emit('fold')"
     />
   </component>
 </template>

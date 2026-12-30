@@ -5,21 +5,16 @@ import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
-import { useAccount } from 'dashboard/composables/useAccount';
-import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 
-import Button from 'dashboard/components-next/button/Button.vue';
 import ListingState from 'dashboard/components-next/listing/ListingState.vue';
+import ScreenTabs from 'dashboard/components-next/screenTabs/ScreenTabs.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import CrmEmptyState from '../crm/components/CrmEmptyState.vue';
 import CommentsPane from './components/CommentsPane.vue';
 import PostList from './components/PostList.vue';
-import {
-  AUTOMATION_ROUTES,
-  INSTAGRAM_COMMENTS_ROUTE,
-} from './instagramComments.routes';
+import { INSTAGRAM_COMMENTS_ROUTE } from './instagramComments.routes';
 import { useInstagramPosts } from './useInstagramPosts';
 
 const ALL_POSTS = 'all';
@@ -28,8 +23,6 @@ const REFRESH_DELAY = 1000;
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const { accountScopedRoute } = useAccount();
-const { checkPermissions } = usePolicy();
 const {
   posts,
   inboxes,
@@ -82,29 +75,19 @@ useEmitter(BUS_EVENTS.INSTAGRAM_COMMENTS_UPDATED, data => {
       <h1 class="m-0 text-xl font-medium text-n-slate-12">
         {{ t('INSTAGRAM_COMMENTS.TITLE') }}
       </h1>
-      <div class="flex flex-wrap items-center max-w-full gap-3">
-        <Select
-          v-if="inboxes.length > 1"
-          :model-value="inboxId"
-          :options="inboxOptions"
-          :aria-label="t('INSTAGRAM_COMMENTS.INBOX')"
-          class="max-w-full [&>select]:max-w-full"
-          data-testid="instagram-inbox"
-          @update:model-value="chooseInbox"
-        />
-        <Button
-          v-if="inboxId && checkPermissions(['administrator'])"
-          :label="t('INSTAGRAM_COMMENTS.AUTOMATIONS.OPEN')"
-          icon="i-lucide-zap"
-          size="sm"
-          color="slate"
-          variant="faded"
-          type="button"
-          data-testid="instagram-automations"
-          @click="router.push(accountScopedRoute(AUTOMATION_ROUTES.LIST))"
-        />
-      </div>
+      <Select
+        v-if="inboxes.length > 1"
+        :model-value="inboxId"
+        :options="inboxOptions"
+        :aria-label="t('INSTAGRAM_COMMENTS.INBOX')"
+        class="max-w-full [&>select]:max-w-full"
+        data-testid="instagram-inbox"
+        @update:model-value="chooseInbox"
+      />
     </header>
+    <div class="px-4 sm:px-6 shrink-0" :class="{ 'max-lg:hidden': hasChosen }">
+      <ScreenTabs group="comments" class="!border-b-0" />
+    </div>
 
     <ListingState
       v-if="isFirstLoad || loadError"

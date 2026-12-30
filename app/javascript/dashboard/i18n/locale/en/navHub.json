@@ -3,36 +3,36 @@
     "SERVICE": {
       "TITLE": "Service",
       "DESCRIPTION": "Everything about serving customers: the daily screens and what gets the team ready to answer.",
-      "SEE_ALL": "See all in Service"
+      "SEE_ALL": "See all"
     },
     "SOCIAL": {
-      "TITLE": "Social networks",
-      "DESCRIPTION": "Everything of the social networks: posts, stories, comments, automatic answers and your photos and videos.",
-      "SEE_ALL": "See all in Social"
+      "TITLE": "Social and Google",
+      "DESCRIPTION": "Everything of the social networks and Google Business: posts, stories, comments, automatic answers, reviews and your photos and videos.",
+      "SEE_ALL": "See all"
     },
     "CRM": {
       "TITLE": "CRM",
       "DESCRIPTION": "Everything about selling: funnels, contacts, leads and what prepares the sale.",
-      "SEE_ALL": "See all in CRM"
+      "SEE_ALL": "See all"
     },
     "MARKETING": {
       "TITLE": "Marketing",
       "DESCRIPTION": "Everything that brings people in: ads, Meta and Google Ads, campaigns, lead capture and content.",
-      "SEE_ALL": "See all in Marketing"
+      "SEE_ALL": "See all"
     },
     "AI": {
-      "TITLE": "AI agent",
+      "TITLE": "AI",
       "DESCRIPTION": "Everything that defines who answers for you, and how to follow what it does.",
-      "SEE_ALL": "See all in AI"
+      "SEE_ALL": "See all"
     },
     "ANALYSIS": {
       "TITLE": "Analysis",
       "DESCRIPTION": "The numbers of the operation and the history that can be checked.",
-      "SEE_ALL": "See all in Analysis"
+      "SEE_ALL": "See all"
     },
     "SETTINGS": {
       "TITLE": "Settings",
-      "DESCRIPTION": "Your account, your company, integrations and privacy.",
+      "DESCRIPTION": "Your account, your company, your connections, integrations and privacy.",
       "SEE_ALL": "Settings"
     },
     "SECTIONS": {
@@ -53,7 +53,9 @@
       "PRIVACY": "Privacy",
       "MARKETING_ADS": "Ads and conversions",
       "MARKETING_CAMPAIGNS": "Campaigns",
-      "MARKETING_CAPTURE": "Lead capture and content"
+      "MARKETING_CAPTURE": "Lead capture and content",
+      "CHANNELS": "Connections and WhatsApp",
+      "GOOGLE_BUSINESS": "Google Business"
     },
     "ITEMS": {
       "CONVERSATIONS": {
@@ -379,29 +381,51 @@
       "HELP_CENTER": {
         "TITLE": "Help Center",
         "DESCRIPTION": "Public articles of your help portal, with categories and languages."
+      },
+      "GOOGLE_REVIEWS": {
+        "TITLE": "Reviews",
+        "DESCRIPTION": "What people say about the company on Google, to answer from here."
+      },
+      "GOOGLE_POSTS": {
+        "TITLE": "Google posts",
+        "DESCRIPTION": "News, events and offers of the company profile on Search and Maps."
+      },
+      "GOOGLE_NUMBERS": {
+        "TITLE": "Google numbers",
+        "DESCRIPTION": "How many people saw the company profile and what they did."
+      },
+      "GOOGLE_PROFILE": {
+        "TITLE": "Google profile",
+        "DESCRIPTION": "Name, contacts and opening hours people see on Search and Maps."
+      },
+      "GOOGLE_PHOTOS": {
+        "TITLE": "Google photos",
+        "DESCRIPTION": "The photos the company put on its profile."
       }
     },
     "SIDEBAR": {
       "SERVICE": "Service",
-      "SOCIAL": "Social networks",
+      "SOCIAL": "Social and Google",
       "GOOGLE_BUSINESS": "Google Business",
       "CRM": "CRM",
       "MARKETING": "Marketing",
-      "AI": "AI agent",
+      "AI": "AI",
       "CHANNELS": "Channels",
       "ANALYSIS": "Analysis",
       "LEADS": "Leads",
       "COMPANY_SEARCH": "Search companies",
       "ALL_LEADS": "All leads",
       "CAMPAIGNS": "Campaigns",
-      "REPORTS": "Reports"
+      "REPORTS": "Reports",
+      "AGENTS": "Agents",
+      "KNOWLEDGE": "Knowledge"
     },
     "ORGANIZE": {
       "OPEN": "Organize menu",
       "TITLE": "Organize menu",
-      "DESCRIPTION": "Drag or use the arrows to change the order, and the eye to hide. Only you see the change. Hidden screens stay in \"See all\", in the groups that have it.",
+      "DESCRIPTION": "Drag or use the arrows to change the order, and the eye to hide. Only you see the change. Hidden screens stay in \"See all\" for the area.",
       "SHOWN": "{shown} of {total} on the menu",
-      "GROUP_HIDDEN": "Group hidden",
+      "GROUP_HIDDEN": "Area hidden",
       "MOVE_UP": "Move {name} up",
       "MOVE_DOWN": "Move {name} down",
       "HIDE": "Hide {name}",
@@ -409,11 +433,17 @@
       "RESTORE": "Restore default",
       "SAVE": "Save",
       "PROFILE_TITLE": "Side menu",
-      "PROFILE_NOTE": "Choose the order of the groups and screens, and what stays hidden."
+      "PROFILE_NOTE": "Choose the order of the areas and screens, and what stays hidden."
     },
     "EMPTY": {
-      "TEXT": "Your access does not include any screen of this group. If you need one, ask an administrator of the account.",
+      "TEXT": "Your access does not include any screen of this area. If you need one, ask an administrator of the account.",
       "BACK": "Go to conversations"
+    },
+    "AREAS": {
+      "LABEL": "Menu areas",
+      "BACK_FROM": "Back to the menu areas, from {area}",
+      "CLOSE": "Close menu",
+      "TABS": "Screens of this item"
     }
   }
 }

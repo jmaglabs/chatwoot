@@ -16,6 +16,7 @@ import GoogleBusinessReviewsAPI from 'dashboard/api/googleBusinessReviews';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import ListingState from 'dashboard/components-next/listing/ListingState.vue';
+import ScreenTabs from 'dashboard/components-next/screenTabs/ScreenTabs.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import CrmEmptyState from '../crm/components/CrmEmptyState.vue';
 import OldReviews from './components/OldReviews.vue';
@@ -312,6 +313,9 @@ const deleteReply = async () => {
         />
       </div>
     </header>
+    <div class="px-4 sm:px-6 shrink-0">
+      <ScreenTabs group="google" class="!border-b-0" />
+    </div>
 
     <div class="flex-1 min-h-0 overflow-y-auto border-t border-n-weak">
       <CrmEmptyState

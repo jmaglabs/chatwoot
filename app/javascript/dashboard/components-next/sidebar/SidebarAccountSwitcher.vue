@@ -80,7 +80,7 @@ const emitNewAccount = () => {
         @click="() => showAccountSwitcher && toggle()"
       >
         <span
-          class="text-sm font-medium leading-5 text-n-slate-12 truncate"
+          class="text-sm max-md:text-base font-medium leading-5 text-n-slate-12 truncate"
           aria-live="polite"
         >
           {{ currentAccount.name }}
@@ -89,13 +89,13 @@ const emitNewAccount = () => {
         <span
           v-if="showAccountSwitcher"
           aria-hidden="true"
-          class="i-lucide-chevron-down size-4 text-n-slate-10 flex-shrink-0"
+          class="i-lucide-chevrons-up-down size-4 text-n-slate-10 flex-shrink-0"
         />
       </button>
     </template>
     <DropdownBody
       v-if="showAccountSwitcher || isCollapsed"
-      class="min-w-80 z-50"
+      class="min-w-80 max-md:min-w-0 max-md:w-[min(20rem,calc(100vw-1rem))] z-50"
     >
       <DropdownSection :title="t('SIDEBAR_ITEMS.SWITCH_ACCOUNT')">
         <DropdownItem

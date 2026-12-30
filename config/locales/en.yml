@@ -1915,8 +1915,8 @@ en:
       refused: '%{channel} did not take the reaction. The message may have been deleted by the customer.'
       no_answer: '%{channel} did not answer. Try to react again in a moment.'
   whatsapp_meta_errors:
-    token_expired: 'The Meta connection of the %{inbox} inbox has expired. Paste a permanent token in Channels › Connections › %{inbox} › Configuration.'
-    token_expired_embedded: 'The Meta connection of the %{inbox} inbox has expired. Reconnect it in Channels › Connections › %{inbox}.'
+    token_expired: 'The Meta connection of the %{inbox} inbox has expired. Paste a permanent token in Settings › Connections › %{inbox} › Configuration.'
+    token_expired_embedded: 'The Meta connection of the %{inbox} inbox has expired. Reconnect it in Settings › Connections › %{inbox}.'
     permission: 'The token of the %{inbox} inbox has no permission for this on Meta. Use a permanent token with whatsapp_business_management and whatsapp_business_messaging.'
     parameter: 'Meta refused some data of this request. Check the fields and try again.'
     rate_limit: 'Meta is limiting the requests of this account right now. Wait a few minutes and try again.'
@@ -2413,7 +2413,7 @@ en:
           steps:
             - 'Type the server URL and the global key, tick Enabled and click Save.'
             - 'Click Test connection to check that Chatwoot reaches the server.'
-            - 'In the account, open Channels > Connections > Add inbox > WhatsApp > Evolution API and scan the QR code with the phone.'
+            - 'In the account, open Settings > Connections > Add inbox > WhatsApp > Evolution API and scan the QR code with the phone.'
         uazapi:
           description: 'Connect numbers through your Uazapi server by scanning a QR code. Chatwoot creates one instance per inbox.'
           url_hint: 'Address of your Uazapi server, for example https://yourserver.uazapi.com.'
@@ -2422,7 +2422,7 @@ en:
           steps:
             - 'Type the server URL and the admin token, tick Enabled and click Save.'
             - 'Click Test connection to check that Chatwoot reaches the server.'
-            - 'In the account, open Channels > Connections > Add inbox > WhatsApp > Uazapi and scan the QR code with the phone.'
+            - 'In the account, open Settings > Connections > Add inbox > WhatsApp > Uazapi and scan the QR code with the phone.'
         zapi:
           description: 'Connect numbers through Z-API instances by scanning a QR code. Instances are created on the Z-API panel.'
           url_hint: 'Z-API address. Keep https://api.z-api.io unless Z-API gave you another one.'
@@ -2431,7 +2431,7 @@ en:
           steps:
             - 'Type the account security token, tick Enabled and click Save. Z-API has no test without an instance: the inbox screen shows whether it connects.'
             - 'On the Z-API panel, create an instance and copy its ID and token.'
-            - 'In the account, open Channels > Connections > Add inbox > WhatsApp > Z-API, paste the instance ID and token and scan the QR code with the phone.'
+            - 'In the account, open Settings > Connections > Add inbox > WhatsApp > Z-API, paste the instance ID and token and scan the QR code with the phone.'
     google:
       project:
         title: 'Google project'

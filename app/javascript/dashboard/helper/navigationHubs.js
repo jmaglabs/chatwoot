@@ -2,9 +2,9 @@
 // day first (service, CRM, AI agents), what is tuned once a month last
 // (analysis, settings).
 //
-// The sidebar shows only the daily screens of each group. Every other screen
-// of the group lives in its hub page ("See all in ..."), which lists the whole
-// group as cards, split by sections. The hub is an inventory, not leftovers:
+// The sidebar shows only the daily screens of each area. Every other screen
+// of the area lives in its hub page ("See all"), which lists the whole
+// area as cards, split by sections. The hub is an inventory, not leftovers:
 // it repeats the sidebar items so a person can discover everything a group
 // offers in one place.
 //
@@ -68,8 +68,8 @@ export const NAV_HUB_ITEMS = [
     opensDialer: true,
   },
   {
-    // Out of the sidebar (21/12): "Ver tudo em Atendimento" lights up on the
-    // screens of this section.
+    // Out of the sidebar (21/12): "Ver tudo" lights up on the screens of this
+    // section.
     hub: 'service',
     section: 'SERVICE_SETUP',
     key: 'CANNED_RESPONSES',
@@ -119,13 +119,6 @@ export const NAV_HUB_ITEMS = [
       'agent_capacity_policy_create',
       'agent_capacity_policy_edit',
     ],
-  },
-  {
-    hub: 'service',
-    section: 'SERVICE_SETUP',
-    key: 'WHATSAPP_TEMPLATES',
-    icon: 'i-lucide-layout-template',
-    route: 'settings_templates',
   },
   {
     // Phone menus by keys (URA) of the Twilio call inboxes: set up once, used
@@ -191,6 +184,49 @@ export const NAV_HUB_ITEMS = [
     icon: 'i-lucide-images',
     route: 'social_library',
     needsSocialInbox: true,
+  },
+  // Google Business: only for an account with a connected profile. The routes
+  // leave only the reviews to who is not an administrator.
+  {
+    hub: 'social',
+    section: 'GOOGLE_BUSINESS',
+    key: 'GOOGLE_REVIEWS',
+    icon: 'i-lucide-message-square-quote',
+    route: 'google_business_reviews',
+    needsGoogleProfile: true,
+  },
+  {
+    hub: 'social',
+    section: 'GOOGLE_BUSINESS',
+    key: 'GOOGLE_POSTS',
+    icon: 'i-lucide-calendar-days',
+    route: 'google_business_posts',
+    activeOn: ['google_business_posts_new', 'google_business_posts_edit'],
+    needsGoogleProfile: true,
+  },
+  {
+    hub: 'social',
+    section: 'GOOGLE_BUSINESS',
+    key: 'GOOGLE_NUMBERS',
+    icon: 'i-lucide-chart-column',
+    route: 'google_business_numbers',
+    needsGoogleProfile: true,
+  },
+  {
+    hub: 'social',
+    section: 'GOOGLE_BUSINESS',
+    key: 'GOOGLE_PROFILE',
+    icon: 'i-lucide-store',
+    route: 'google_business_details',
+    needsGoogleProfile: true,
+  },
+  {
+    hub: 'social',
+    section: 'GOOGLE_BUSINESS',
+    key: 'GOOGLE_PHOTOS',
+    icon: 'i-lucide-camera',
+    route: 'google_business_photos',
+    needsGoogleProfile: true,
   },
 
   // CRM
@@ -373,27 +409,12 @@ export const NAV_HUB_ITEMS = [
     activeOn: ['crm_campaign_new', 'crm_campaign', 'crm_campaign_edit'],
   },
   {
-    // Also in the service hub, which lights its screen.
-    hub: 'marketing',
-    section: 'MARKETING_CAMPAIGNS',
-    key: 'WHATSAPP_TEMPLATES',
-    icon: 'i-lucide-layout-template',
-    route: 'settings_templates',
-  },
-  {
     // Also in the CRM hub (next to the lead rules), which lights its screen.
     hub: 'marketing',
     section: 'MARKETING_CAPTURE',
     key: 'LEAD_SOURCES',
     icon: 'i-lucide-radio-tower',
     route: 'crm_lead_sources',
-  },
-  {
-    hub: 'marketing',
-    section: 'MARKETING_CAPTURE',
-    key: 'WHATSAPP_FLOWS',
-    icon: 'i-lucide-workflow',
-    route: 'settings_whatsapp_flows',
   },
   {
     hub: 'marketing',
@@ -448,7 +469,7 @@ export const NAV_HUB_ITEMS = [
     key: 'AI_TOOLS',
     icon: 'i-lucide-plug',
     route: 'crm_ai_tools_index',
-    // Out of the sidebar (21/12): "Ver tudo em IA" lights up on the forms too.
+    // Out of the sidebar (21/12): "Ver tudo" lights up on the forms too.
     activeOn: ['crm_ai_tools_new', 'crm_ai_tools_edit'],
   },
   {
@@ -686,6 +707,38 @@ export const NAV_HUB_ITEMS = [
     key: 'PAYMENT_REQUESTS',
     icon: 'i-lucide-receipt',
     route: 'settings_payment_requests',
+  },
+  // Where the messages come in: set up once, so it left the daily menu.
+  {
+    hub: 'settings',
+    section: 'CHANNELS',
+    key: 'INBOXES',
+    icon: 'i-lucide-plug',
+    route: 'settings_inbox_list',
+    activeOn: [
+      'settings_inbox_show',
+      'settings_inbox_new',
+      'settings_inbox_finish',
+      'settings_inboxes_page_channel',
+      'settings_inboxes_add_agents',
+      'google_business_settings',
+      'google_business_profile',
+    ],
+  },
+  {
+    hub: 'settings',
+    section: 'CHANNELS',
+    key: 'WHATSAPP_TEMPLATES',
+    icon: 'i-lucide-layout-template',
+    route: 'settings_templates',
+    activeOn: ['settings_templates_new', 'settings_templates_edit'],
+  },
+  {
+    hub: 'settings',
+    section: 'CHANNELS',
+    key: 'WHATSAPP_FLOWS',
+    icon: 'i-lucide-workflow',
+    route: 'settings_whatsapp_flows',
   },
   {
     hub: 'settings',
