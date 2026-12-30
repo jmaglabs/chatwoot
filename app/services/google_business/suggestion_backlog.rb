@@ -85,10 +85,12 @@ class GoogleBusiness::SuggestionBacklog
       finished_at: run.finished_at&.to_i, waiting: waiting(run) }
   end
 
-  # How many of the answers of this run still wait for a person. A review written again keeps
-  # its first row, so what counts is the last change.
+  # How many of the answers of this run still wait for a person. One without a text (failed)
+  # is not an answer to approve. A review written again keeps its first row, so what counts is
+  # the last change.
   def self.waiting(run)
-    written = GoogleBusinessReviewSuggestion.pending.where(updated_at: run.started_at.., created_at: ..(run.finished_at || Time.current))
+    written = GoogleBusinessReviewSuggestion.where(status: %w[waiting unconfirmed], updated_at: run.started_at..,
+                                                   created_at: ..(run.finished_at || Time.current))
     scope = GoogleBusinessReview.shown.where(account_id: run.account_id).awaiting_reply.where(id: written.select(:google_business_review_id))
     scope = scope.where(google_business_profile_id: run.details['profile_id']) if run.details['profile_id']
     scope.count
