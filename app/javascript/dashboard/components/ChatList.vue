@@ -26,6 +26,7 @@ import {
   startingStatus,
   teamStatusFilter,
 } from 'dashboard/helper/pendingRule';
+import { useAttendanceWindows } from 'dashboard/composables/useAttendanceWindows';
 import { useAlert } from 'dashboard/composables';
 import { useBulkActions } from 'dashboard/composables/chatlist/useBulkActions';
 import { useConversationStatsRefetch } from 'dashboard/composables/chatlist/useConversationStatsRefetch';
@@ -147,6 +148,8 @@ const {
   onAssignLabels,
   onRemoveLabels,
 } = useBulkActions();
+
+const { passToAgent, passToTeam, refusesStatus } = useAttendanceWindows();
 
 const {
   initializeStatusAndAssigneeFilterToModal,
@@ -1001,21 +1004,25 @@ async function markAsRead(conversationId) {
   }
 }
 
-async function onAssignTeam(team, conversationId = null) {
-  try {
-    await store.dispatch('assignTeam', {
-      conversationId,
-      teamId: team.id,
-    });
-    useAlert(
-      t('CONVERSATION.CARD_CONTEXT_MENU.API.TEAM_ASSIGNMENT.SUCCESFUL', {
+// From the menu of one conversation: whoever has it is asked in a window.
+function assignFromMenu(agent, conversationIds) {
+  passToAgent(getConversationById.value(conversationIds[0]), agent, () =>
+    onAssignAgent(agent, conversationIds)
+  );
+}
+
+function onAssignTeam(team, conversationId = null) {
+  return passToTeam(
+    getConversationById.value(conversationId) || { id: conversationId },
+    team,
+    {
+      done: t('CONVERSATION.CARD_CONTEXT_MENU.API.TEAM_ASSIGNMENT.SUCCESFUL', {
         team: team.name,
         conversationId,
-      })
-    );
-  } catch (error) {
-    useAlert(t('CONVERSATION.CARD_CONTEXT_MENU.API.TEAM_ASSIGNMENT.FAILED'));
-  }
+      }),
+      failed: t('CONVERSATION.CARD_CONTEXT_MENU.API.TEAM_ASSIGNMENT.FAILED'),
+    }
+  );
 }
 
 function toggleConversationStatus(
@@ -1034,12 +1041,17 @@ function toggleConversationStatus(
     payload.customAttributes = customAttributes;
   }
 
-  store.dispatch('toggleStatus', payload).then(() => {
-    useAlert(t('CONVERSATION.CHANGE_STATUS'));
+  store.dispatch('toggleStatus', payload).then(failure => {
+    useAlert(
+      failure
+        ? failure.error || t('CONVERSATION.CHANGE_STATUS_FAILED')
+        : t('CONVERSATION.CHANGE_STATUS')
+    );
   });
 }
 
 function handleResolveConversation(conversationId, status, snoozedUntil) {
+  if (refusesStatus(getConversationById.value(conversationId))) return;
   if (status !== wootConstants.STATUS_TYPE.RESOLVED) {
     toggleConversationStatus(conversationId, status, snoozedUntil);
     return;
@@ -1153,7 +1165,7 @@ const handleDelete = conversationId => {
 
 provide('selectConversation', selectConversation);
 provide('deSelectConversation', deSelectConversation);
-provide('assignAgent', onAssignAgent);
+provide('assignAgent', assignFromMenu);
 provide('assignTeam', onAssignTeam);
 provide('assignLabels', onAssignLabels);
 provide('removeLabels', onRemoveLabels);

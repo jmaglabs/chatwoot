@@ -1,0 +1,120 @@
+{
+  "CONVERSATION_ATTENDANCE": {
+    "OK": "Got it",
+    "ERROR": "This could not be done. Please try again.",
+    "NOTE": "Note (optional)",
+    "PANEL": {
+      "YOU": "{name} (you)",
+      "NOBODY": "Nobody is answering",
+      "TAKE": "Take",
+      "TRANSFER": "Transfer",
+      "INVITE": "Invite",
+      "LEAVE": "Leave conversation",
+      "GUESTS": "Answering together",
+      "INVITED": "Invitations waiting for an answer",
+      "REMOVE": "Remove {name} from the conversation",
+      "CANCEL_INVITE": "Cancel the invitation of {name}"
+    },
+    "TAKE": {
+      "TITLE": "Take conversation #{id}?",
+      "DESCRIPTION": "You become responsible for this conversation.",
+      "FROM": "{name} is responsible today. Once you take it, you become responsible.",
+      "STAYS": "After taking it you cannot simply leave: you can only transfer the conversation or invite someone to answer with you.",
+      "OTHERS": "Other people can only leave private notes.",
+      "COLLEAGUE_STAYS": "{name} stays in the conversation and can still answer the customer.",
+      "CONFIRM": "Take"
+    },
+    "TRANSFER": {
+      "TITLE": "Transfer conversation #{id}",
+      "DESCRIPTION": "Choose who goes on with it.",
+      "TARGET": "Transfer to",
+      "CHOOSE": "Choose a person or a team",
+      "PEOPLE": "People",
+      "TEAMS": "Teams",
+      "BOTS": "Bots and AI",
+      "NOBODY": "Leave it with nobody",
+      "NOBODY_WAITS": "Nobody has the conversation until someone takes it.",
+      "DONE_NOBODY": "Nobody has the conversation now.",
+      "NOTE_PLACEHOLDER": "What the next person needs to know",
+      "YOU_STOP": "You will no longer be able to answer the customer in this conversation, only leave private notes.",
+      "YOU_LOSE_CSAT": "You lose the rating (CSAT) of this conversation: it goes to whoever finishes it.",
+      "COLLEAGUE_STOPS": "{name} will no longer be able to answer the customer in this conversation.",
+      "COLLEAGUE_LOSES_CSAT": "{name} loses the rating (CSAT) of this conversation: it goes to whoever finishes it.",
+      "TEAM_QUEUE": "The conversation waits in the queue until someone of the team takes it.",
+      "CONFIRM": "Transfer",
+      "DONE": "Conversation transferred to {name}.",
+      "LOADING_ERROR": "The people could not be loaded. Close this window and try again."
+    },
+    "INVITE": {
+      "TITLE": "Invite to conversation #{id}",
+      "DESCRIPTION": "Choose who answers together with the responsible person.",
+      "SEARCH": "Search for a person",
+      "LOADING": "Loading people…",
+      "EMPTY": "Nobody to invite.",
+      "NOTE_PLACEHOLDER": "Why you are inviting them",
+      "MUST_ACCEPT": "Whoever is invited gets a window and answers the customer only after accepting.",
+      "WHAT_GUESTS_DO": "A guest can answer and leave. Only the responsible person or an administrator transfers and invites.",
+      "CONFIRM": "Invite",
+      "DONE": "Invitation sent. | Invitations sent: {n}.",
+      "LOADING_ERROR": "The people could not be loaded. Close this window and try again."
+    },
+    "LEAVE": {
+      "TITLE": "Leave conversation #{id}?",
+      "DESCRIPTION": "You will no longer be able to answer the customer. {name} goes on with it and is told. To come back you will need a new invitation.",
+      "CONFIRM": "Leave conversation",
+      "DONE": "You left the conversation."
+    },
+    "REMOVE": {
+      "TITLE": "Remove {name} from the conversation?",
+      "DESCRIPTION": "{name} will no longer be able to answer the customer and is told.",
+      "CONFIRM": "Remove",
+      "DONE": "{name} no longer answers this conversation."
+    },
+    "CANCEL_INVITE": {
+      "TITLE": "Cancel the invitation of {name}?",
+      "DESCRIPTION": "{name} will no longer be able to accept this invitation.",
+      "CONFIRM": "Cancel invitation",
+      "DONE": "Invitation of {name} cancelled."
+    },
+    "RELEASE": {
+      "TITLE": "Remove the responsible person from conversation #{id}?",
+      "TO_NOBODY": "{name} will no longer be able to answer the customer, and nobody has the conversation until someone takes it.",
+      "TO_BOT": "{name} will no longer be able to answer the customer, and the conversation goes to {bot}.",
+      "CONFIRM": "Confirm"
+    },
+    "EXPLAIN": {
+      "TITLE": "{name} is answering this conversation",
+      "OUTSIDER": "Only {name} or an administrator can transfer the conversation or invite someone. To answer it, ask for an invitation or a transfer. Meanwhile you can leave private notes.",
+      "GUEST": "You answer together with {name}: you can answer the customer and leave the conversation. Only {name} or an administrator can transfer or invite.",
+      "STATUS": "Only who answers the conversation or an administrator can resolve, snooze or reopen it. Talk to {name} or leave a private note."
+    },
+    "NOTICES": {
+      "TITLE": "News in your conversations",
+      "SOMEBODY": "Someone",
+      "OPEN": "Open conversation",
+      "INVITE": "{name} invited you to answer together",
+      "INVITE_WITH": "Responsible: {assignee} · {time}",
+      "INVITE_ACCEPT": "Once you accept, you can answer the customer right away.",
+      "INVITE_LEAVE": "You can leave the conversation whenever you want.",
+      "ACCEPT": "Accept",
+      "REFUSE": "Refuse",
+      "LATER": "Decide later",
+      "ACCEPTED": "Invitation accepted. You can answer now.",
+      "REFUSED": "Invitation refused.",
+      "INVITE_ACCEPTED": "{name} accepted the invitation and can answer now.",
+      "INVITE_REFUSED": "{name} refused the invitation.",
+      "TRANSFERRED": "{name} transferred this conversation to you. You are responsible for it now.",
+      "MOVED": "{name} transferred this conversation to {assignee}. You can no longer answer the customer.",
+      "TAKEN_OVER": "{name} took this conversation. You go on answering together and can still reply.",
+      "GUEST_LEFT": "{name} left the conversation and no longer answers with you.",
+      "GUEST_REMOVED": "{name} ended your part in this conversation. You can no longer answer the customer."
+    },
+    "LOCK": {
+      "INVITED": "You were invited to answer this conversation. Accept to reply to the customer.",
+      "ANSWER_INVITE": "Answer the invitation"
+    },
+    "BULK": {
+      "COLLEAGUES": "Conversations another person has do not change: only the responsible person or an administrator transfers them."
+    }
+  }
+}

@@ -26,6 +26,7 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
+import { useAttendanceWindows } from 'dashboard/composables/useAttendanceWindows';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useFunctionKeys } from 'dashboard/composables/useFunctionKeys';
 import { useEscapeToLeaveConversation } from 'dashboard/composables/useEscapeToLeaveConversation';
@@ -138,6 +139,8 @@ useEscapeToLeaveConversation(() => {
   router.push(backButtonUrl.value);
 });
 
+const { askToTake, isRuleOn } = useAttendanceWindows();
+
 // F2: "Assign to me", as in the conversation actions of the contact panel.
 const assignToMe = () => {
   const chat = currentChat.value;
@@ -148,6 +151,10 @@ const assignToMe = () => {
   const hasPerson = assignee && !isAIAssigneeType(assigneeType);
   if (hasPerson && assignee.id === me.id) {
     useAlert(t('KEYBOARD_SHORTCUTS.FUNCTION_KEYS.ALREADY_YOURS'));
+    return;
+  }
+  if (isRuleOn()) {
+    askToTake(chat);
     return;
   }
   // Taking it from another person is passing it on: only who may assign.

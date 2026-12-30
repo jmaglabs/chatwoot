@@ -4,6 +4,7 @@ import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useRoute, useRouter } from 'vue-router';
 import { emitter } from 'shared/helpers/mitt';
 import { useAlert } from 'dashboard/composables';
+import { useAttendanceWindows } from 'dashboard/composables/useAttendanceWindows';
 import { useConversationLabels } from 'dashboard/composables/useConversationLabels';
 import { useCaptain } from 'dashboard/composables/useCaptain';
 import { useAgentsList } from 'dashboard/composables/useAgentsList';
@@ -131,6 +132,7 @@ export function useConversationCommands() {
   } = useConversationLabels();
   const { captainTasksEnabled } = useCaptain();
   const { agentsList } = useAgentsList();
+  const { passToAgent, passToTeam } = useAttendanceWindows();
   const { can, checkPermissions, isFeatureFlagEnabled } = usePolicy();
   const { uiSettings, updateUISettings } = useUISettings();
 
@@ -200,10 +202,12 @@ export function useConversationCommands() {
             }
           : { icon: 'i-lucide-circle-slash' }),
         run: () =>
-          store.dispatch('assignAgent', {
-            conversationId: conversationId.value,
-            agentId: agent.id,
-          }),
+          passToAgent(currentChat.value, agent, () =>
+            store.dispatch('assignAgent', {
+              conversationId: conversationId.value,
+              agentId: agent.id,
+            })
+          ),
       }))
     )
   );
@@ -221,11 +225,7 @@ export function useConversationCommands() {
         title: team.name,
         section: section('CHANGE_TEAM'),
         icon: team.id ? 'i-lucide-users' : 'i-lucide-circle-slash',
-        run: () =>
-          store.dispatch('assignTeam', {
-            conversationId: conversationId.value,
-            teamId: team.id,
-          }),
+        run: () => passToTeam(currentChat.value, team),
       }))
     );
   });

@@ -13,6 +13,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { useAttendanceWindows } from 'dashboard/composables/useAttendanceWindows';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAccountModules } from 'dashboard/composables/useAccountModules';
@@ -98,6 +99,7 @@ const route = useRoute();
 const router = useRouter();
 const store = useStore();
 const { isAdmin } = useAdmin();
+const { askToTake, isRuleOn } = useAttendanceWindows();
 const { accountScopedRoute, currentAccount } = useAccount();
 const currentUserId = useMapGetter('getCurrentUserID');
 const { isModuleOn } = useAccountModules();
@@ -235,6 +237,28 @@ const canTransfer = item =>
   (activeTab.value === 'mine' ||
     isAdmin.value ||
     (item.assignee_id !== null && item.assignee_id === currentUserId.value));
+
+// An administrator takes it from a colleague, who goes on answering together.
+const canTakeOver = item =>
+  isAdmin.value &&
+  isRuleOn() &&
+  activeTab.value === 'team' &&
+  !!item.assignee_id &&
+  item.assignee_id !== currentUserId.value;
+
+// The conversation of a card, as the rest of the dashboard knows it.
+const chatOf = item => ({
+  id: item.id,
+  inbox_id: item.inbox_id,
+  status: item.status,
+  meta: {
+    assignee: item.assignee_id
+      ? { id: item.assignee_id, name: item.assignee_name }
+      : null,
+    assignee_type: item.assignee_id ? 'User' : null,
+    co_assignees: item.co_assignees || [],
+  },
+});
 
 const conversationRoute = item =>
   accountScopedRoute('inbox_conversation', { conversation_id: item.id });
@@ -388,7 +412,8 @@ const TAKES = {
       accountScopedRoute(CASE_ROUTE, { caseId: target.alert.id }),
   },
   conversation: {
-    request: (target, item) => CrmAttendanceAPI.take(item.id),
+    request: (target, item) =>
+      CrmAttendanceAPI.take(item.id, { takeOver: canTakeOver(item) }),
     message: 'CRM_ATTENDANCE.TAKEN',
     route: item => conversationRoute(item),
   },
@@ -432,11 +457,14 @@ const giveBack = async (item, target) => {
   busyId.value = null;
 };
 
-// While the AI can go on (backTarget), "Assumir" is confirmed first.
+// While the AI can go on (backTarget), "Assumir" is confirmed there; the rest
+// is confirmed as in the conversation (useAttendanceWindows).
 const askedTake = ref(null);
 const take = (item, target, backTarget = null) => {
   if (!backTarget) {
-    takeNow(item, target);
+    // Taking a case leaves the conversation with whoever has it.
+    if (target.kind === 'case') takeNow(item, target);
+    else askToTake(chatOf(item), { take: () => takeNow(item, target) });
     return;
   }
   askedTake.value = { item, target };
@@ -919,6 +947,7 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
           :tab="activeTab"
           :late="isLate"
           :can-transfer="canTransfer(item)"
+          :can-take-over="canTakeOver(item)"
           :is-busy="busyId === item.id"
           :is-giving-back="busyId === `give-back-${item.id}`"
           :is-settling="busyId === `settle-${item.id}`"

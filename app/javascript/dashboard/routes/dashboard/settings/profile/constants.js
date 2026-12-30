@@ -51,6 +51,10 @@ export const NOTIFICATION_TYPES = [
     value: 'support_case_stale',
   },
   {
+    label: 'PROFILE_SETTINGS.FORM.NOTIFICATIONS.TYPES.CONVERSATION_INVITE',
+    value: 'conversation_invite',
+  },
+  {
     label: 'PROFILE_SETTINGS.FORM.NOTIFICATIONS.TYPES.CONVERSATION_TAKEN_OVER',
     value: 'conversation_taken_over',
   },

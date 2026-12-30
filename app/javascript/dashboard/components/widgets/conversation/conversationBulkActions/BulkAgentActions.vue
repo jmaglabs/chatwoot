@@ -5,6 +5,8 @@ import { useToggle } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import { useStore } from 'vuex';
 import { useMapGetter } from 'dashboard/composables/store';
+import { useAdmin } from 'dashboard/composables/useAdmin';
+import { useAttendanceWindows } from 'dashboard/composables/useAttendanceWindows';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
@@ -23,6 +25,8 @@ const props = defineProps({
 const emit = defineEmits(['select']);
 
 const { t } = useI18n();
+const { isAdmin } = useAdmin();
+const { isRuleOn } = useAttendanceWindows();
 const store = useStore();
 
 const containerRef = useTemplateRef('containerRef');
@@ -175,6 +179,13 @@ const handleToggleDropdown = () => {
                   </strong>
                 </template>
               </I18nT>
+              <p
+                v-if="isRuleOn() && !isAdmin"
+                data-testid="bulk-colleagues"
+                class="text-xs text-n-slate-11 px-1 mb-0"
+              >
+                {{ t('CONVERSATION_ATTENDANCE.BULK.COLLEAGUES') }}
+              </p>
               <div class="flex gap-2">
                 <Button
                   sm
