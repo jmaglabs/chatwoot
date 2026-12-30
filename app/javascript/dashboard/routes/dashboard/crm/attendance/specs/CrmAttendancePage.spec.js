@@ -8,6 +8,7 @@ import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAttendancePage from '../CrmAttendancePage.vue';
 import CrmTransferDialog from '../CrmTransferDialog.vue';
+import { requestedWindow } from 'dashboard/composables/useAttendanceWindows';
 
 const denied = vi.hoisted(() => new Set());
 vi.mock('dashboard/composables/usePolicy', () => ({
@@ -23,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   route: null,
   isAdmin: null,
   userId: 7,
+  settings: { reply_only_assignee: false },
   openReminder: vi.fn(),
   give: vi.fn(),
   askToTake: vi.fn(),
@@ -41,7 +43,14 @@ vi.mock('dashboard/composables/store', async () => {
   const { computed } = await import('vue');
   return {
     useStore: () => ({ dispatch: mocks.dispatch }),
-    useMapGetter: () => computed(() => mocks.userId),
+    useMapGetter: key =>
+      computed(() => {
+        if (key === 'accounts/getAccount') {
+          return () => ({ settings: mocks.settings });
+        }
+        if (key === 'getCurrentUser') return { id: mocks.userId };
+        return mocks.userId;
+      }),
   };
 });
 vi.mock('dashboard/api/crmAiAgents', () => ({
@@ -349,10 +358,76 @@ describe('CrmAttendancePage', () => {
     await wrapper.find('[data-testid="attendance-take"]').trigger('click');
     await flushPromises();
 
-    expect(CrmAttendanceAPI.take).toHaveBeenCalledWith(42);
+    expect(CrmAttendanceAPI.take).toHaveBeenCalledWith(42, {
+      takeOver: false,
+    });
     expect(mocks.push).toHaveBeenCalledWith({
       name: 'inbox_conversation',
       params: { conversation_id: 42 },
+    });
+  });
+
+  describe('when only the assignee answers', () => {
+    beforeEach(() => {
+      mocks.settings = {};
+      requestedWindow.value = null;
+      CrmAttendanceAPI.take.mockResolvedValue({});
+    });
+    afterEach(() => {
+      mocks.settings = { reply_only_assignee: false };
+    });
+    const takeIn = wrapper => wrapper.find('[data-testid="attendance-take"]');
+
+    it('takes it only after the window is confirmed', async () => {
+      const wrapper = await mountPage();
+      await takeIn(wrapper).trigger('click');
+      await flushPromises();
+      expect(CrmAttendanceAPI.take).not.toHaveBeenCalled();
+
+      await requestedWindow.value.run();
+      expect(CrmAttendanceAPI.take).toHaveBeenCalledWith(42, {
+        takeOver: false,
+      });
+      expect(mocks.push).toHaveBeenCalled();
+    });
+
+    it('lets an administrator take over from a colleague', async () => {
+      mocks.route.query = { tab: 'team' };
+      CrmAttendanceAPI.list.mockResolvedValue(
+        listResponse([row({ assignee_id: 8, assignee_name: 'Ana' })])
+      );
+      const agentPage = await mountPage();
+      expect(takeIn(agentPage).exists()).toBe(false);
+
+      mocks.isAdmin.value = true;
+      const wrapper = await mountPage();
+      await takeIn(wrapper).trigger('click');
+      await flushPromises();
+      await requestedWindow.value.run();
+      expect(CrmAttendanceAPI.take).toHaveBeenCalledWith(42, {
+        takeOver: true,
+      });
+    });
+
+    it('says what I lose before a transfer', async () => {
+      mocks.route.query = { tab: 'mine' };
+      CrmAttendanceAPI.list.mockResolvedValue(
+        listResponse([row({ assignee_id: 7 })])
+      );
+      CrmAttendanceAPI.targets.mockResolvedValue({
+        data: { agents: [], teams: [{ id: 3, name: 'vendas' }] },
+      });
+      const wrapper = await mountPage();
+      await wrapper
+        .find('[data-testid="attendance-transfer"]')
+        .trigger('click');
+      await flushPromises();
+      await wrapper.find('[data-testid="transfer-target"]').setValue('team:3');
+
+      const points = wrapper.get('[data-testid="attendance-points"]').text();
+      expect(points).toContain('TRANSFER.YOU_STOP');
+      expect(points).toContain('TRANSFER.YOU_LOSE_CSAT');
+      expect(points).toContain('TRANSFER.TEAM_QUEUE');
     });
   });
 

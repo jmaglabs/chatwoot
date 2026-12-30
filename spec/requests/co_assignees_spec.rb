@@ -1,7 +1,8 @@
 require 'rails_helper'
 
 # "Também atendem": more than one person answers a conversation. The assignee
-# stays the one in assignee_id; the others answer and pass it on like them.
+# stays the one in assignee_id. Added directly with "Só o atribuído responde"
+# off; with it on they are invited (spec/requests/attendance_spec.rb).
 RSpec.describe 'People who also answer a conversation', type: :request do
   let(:account) { create(:account) }
   let(:agent) { create(:user, account: account, role: :agent) }
@@ -25,19 +26,33 @@ RSpec.describe 'People who also answer a conversation', type: :request do
     response
   end
 
+  def join(*people)
+    people.each { |person| conversation.conversation_co_assignees.create!(user: person, created_by: agent) }
+  end
+
   describe 'PATCH co_assignees' do
-    it 'lets the assignee add a colleague, who then answers the customer too' do
+    it 'invites the colleague, once' do
+      expect(set_co_assignees(agent, [agent.id, colleague.id])).to have_http_status(:success)
+      expect(response.parsed_body).to be_empty
+      expect(conversation.reload).to have_attributes(co_assignees: [], invited_people: [colleague])
+      expect(set_co_assignees(agent, [colleague.id])).to have_http_status(:success) # already invited
+      expect(conversation.open_invites.count).to eq(1)
+    end
+
+    it 'lets the colleague answer the customer too once they accept' do
+      set_co_assignees(agent, [colleague.id])
       expect(answer(colleague)).to have_http_status(:forbidden)
 
-      expect(set_co_assignees(agent, [colleague.id])).to have_http_status(:success)
-      expect(response.parsed_body.pluck('id')).to eq([colleague.id])
-      expect(conversation.reload.co_assignees).to eq([colleague])
+      invite = ConversationAttendanceNotice.open_invites.sole
+      Conversations::Invitations.new(conversation: invite.conversation, user: colleague).accept!(invite)
       expect(answer(colleague)).to have_http_status(:success)
       expect(answer(agent)).to have_http_status(:success)
       expect(answer(other)).to have_http_status(:forbidden)
     end
 
-    it 'writes who added and removed whom, and tells the people added' do
+    it 'writes who added and removed whom, and tells the people added, with the rule off' do
+      account.update!(reply_only_assignee: false)
+
       expect { set_co_assignees(agent, [colleague.id]) }
         .to change { Notification.where(user: colleague, notification_type: 'conversation_assignment').count }.by(1)
       set_co_assignees(agent, [])
@@ -48,14 +63,14 @@ RSpec.describe 'People who also answer a conversation', type: :request do
       expect(conversation.reload.co_assignees).to be_empty
     end
 
-    it 'lets a person who also answers and an administrator change the list, nobody else' do
-      set_co_assignees(agent, [colleague.id])
+    it 'lets the assignee and an administrator change the list, nobody else' do
+      join(colleague)
 
       expect(set_co_assignees(other, [colleague.id, other.id])).to have_http_status(:forbidden)
       expect(response.parsed_body['error']).to include(agent.name)
-      expect(set_co_assignees(colleague, [colleague.id, other.id])).to have_http_status(:success)
+      expect(set_co_assignees(colleague, [colleague.id, other.id])).to have_http_status(:forbidden)
       expect(set_co_assignees(admin, [other.id])).to have_http_status(:success)
-      expect(conversation.reload.co_assignees).to eq([other])
+      expect(conversation.reload).to have_attributes(co_assignees: [], invited_people: [other])
     end
 
     it 'lets whoever can assign change it when "Só o atribuído responde" is off' do
@@ -74,6 +89,7 @@ RSpec.describe 'People who also answer a conversation', type: :request do
     end
 
     it 'never lists the assignee among the others' do
+      account.update!(reply_only_assignee: false)
       set_co_assignees(agent, [agent.id, colleague.id])
 
       expect(conversation.reload.co_assignees).to eq([colleague])
@@ -81,7 +97,7 @@ RSpec.describe 'People who also answer a conversation', type: :request do
   end
 
   describe 'when the assignee changes' do
-    before { set_co_assignees(agent, [colleague.id, other.id]) }
+    before { join(colleague, other) }
 
     it 'takes the new assignee out of the others and keeps the rest' do
       post "#{base}/assignments", params: { assignee_id: colleague.id }, headers: agent.create_new_auth_token, as: :json
@@ -90,11 +106,11 @@ RSpec.describe 'People who also answer a conversation', type: :request do
       expect(conversation.co_assignees).to eq([other])
     end
 
-    it 'lets a person who also answers pass the conversation on' do
+    it 'does not let a person who also answers pass the conversation on' do
       post "#{base}/assignments", params: { assignee_id: admin.id }, headers: other.create_new_auth_token, as: :json
 
-      expect(response).to have_http_status(:success)
-      expect(conversation.reload.assignee).to eq(admin)
+      expect(response).to have_http_status(:forbidden)
+      expect(conversation.reload.assignee).to eq(agent)
     end
 
     it 'leaves nobody answering when nobody is assigned' do
@@ -105,7 +121,7 @@ RSpec.describe 'People who also answer a conversation', type: :request do
   end
 
   describe 'the conversation lists' do
-    before { set_co_assignees(agent, [colleague.id]) }
+    before { join(colleague) }
 
     it 'shows the others next to the assignee' do
       get base, headers: colleague.create_new_auth_token, as: :json

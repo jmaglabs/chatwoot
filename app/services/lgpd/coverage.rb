@@ -32,6 +32,7 @@ module Lgpd::Coverage
     'crm_knowledge_suggestions' => MASKED,
     'crm_contact_owners' => KEPT,
     'conversation_co_assignees' => KEPT,
+    'conversation_attendance_notices' => KEPT,
     'crm_ai_learning_reads' => KEPT,
     'crm_ai_audit_waits' => KEPT,
     'crm_ai_conversation_analyses' => 'Motivo e próximo passo escritos pela IA mascarados; situação e datas ficam.',

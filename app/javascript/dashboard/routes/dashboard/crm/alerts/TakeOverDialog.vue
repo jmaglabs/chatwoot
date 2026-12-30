@@ -3,6 +3,8 @@ import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import AttendancePoints from 'dashboard/components/attendance/AttendancePoints.vue';
+import { useAttendanceWindows } from 'dashboard/composables/useAttendanceWindows';
 import PendingQuestion from './PendingQuestion.vue';
 
 // "Assumir" while the conversation can still go back to the AI: says what giving
@@ -13,6 +15,7 @@ const emit = defineEmits(['take', 'giveBack']);
 const { t } = useI18n();
 const dialog = useTemplateRef('dialog');
 const target = ref(null);
+const { isRuleOn } = useAttendanceWindows();
 
 // chosen: the target of the give back dialogs, with
 //   needsGuidance: the AI waits for an answer of the team
@@ -99,6 +102,10 @@ defineExpose({ open });
           </li>
         </ul>
       </div>
+      <AttendancePoints
+        v-if="isRuleOn() && !target?.takesCase"
+        :points="[t('CONVERSATION_ATTENDANCE.TAKE.STAYS')]"
+      />
     </div>
     <template #footer>
       <div

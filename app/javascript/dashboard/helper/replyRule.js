@@ -29,11 +29,52 @@ export const isAnsweredBy = (chat, userId) => {
   return coAssigneesOf(chat).some(person => person.id === userId);
 };
 
-const personAssigneeOf = chat => {
+export const personAssigneeOf = chat => {
   const assignee = chat?.meta?.assignee;
   if (!assignee || isAIAssigneeType(chat?.meta?.assignee_type)) return null;
   return assignee;
 };
+
+// Invited and still to answer ("Aceitar" or "Recusar", meta.invited_people).
+export const invitedPeopleOf = chat => chat?.meta?.invited_people || [];
+
+export const isGuestOf = (chat, userId) =>
+  coAssigneesOf(chat).some(person => person.id === userId);
+
+// The person it is assigned to, who passes it on and invites others.
+export const isResponsibleFor = (chat, userId) =>
+  !!userId && personAssigneeOf(chat)?.id === userId;
+
+// Nobody answers for it, so nobody has to transfer it: the rule is off, no
+// person has it, or it waits to be taken.
+export const hasNobodyAnswering = (chat, settings) =>
+  !isReplyRuleOn(settings) ||
+  !personAssigneeOf(chat) ||
+  isWaitingToBeTaken(chat, settings);
+
+// Transfers it, invites and takes guests out.
+export const canManageAttendance = ({
+  settings,
+  chat,
+  userId,
+  isAdmin = false,
+}) =>
+  hasNobodyAnswering(chat, settings) ||
+  isAdmin ||
+  isResponsibleFor(chat, userId);
+
+// Resolves, snoozes and reopens it. Anyone reopens a resolved one.
+export const canChangeStatusOf = ({
+  settings,
+  chat,
+  userId,
+  isAdmin = false,
+}) =>
+  !chat ||
+  hasNobodyAnswering(chat, settings) ||
+  chat.status === 'resolved' ||
+  isAdmin ||
+  isAnsweredBy(chat, userId);
 
 // Why this person cannot answer the customer, or null when they can.
 //   reason      'pending' (waits for a person to take it, helper/pendingRule),

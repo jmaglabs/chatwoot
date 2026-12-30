@@ -48,7 +48,8 @@ class Notification < ApplicationRecord
     conversation_reminder: 10,
     support_case_opened: 11,
     support_case_stale: 12,
-    conversation_taken_over: 13
+    conversation_taken_over: 13,
+    conversation_invite: 14
   }.freeze
   CASE_TYPES = %w[support_case_opened support_case_stale].freeze
 
@@ -116,7 +117,7 @@ class Notification < ApplicationRecord
       message_body(conversation.messages.first)
     when 'assigned_conversation_new_message', 'participating_conversation_new_message', 'conversation_mention'
       message_body(secondary_actor)
-    when 'conversation_assignment', 'sla_missed_next_response', 'sla_missed_resolution', 'conversation_taken_over'
+    when 'conversation_assignment', 'sla_missed_next_response', 'sla_missed_resolution', 'conversation_taken_over', 'conversation_invite'
       message_body(last_message)
     when 'conversation_reminder'
       reminder_body(secondary_actor)

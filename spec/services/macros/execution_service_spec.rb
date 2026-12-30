@@ -85,8 +85,12 @@ RSpec.describe Macros::ExecutionService, type: :service do
     end
 
     context 'when agent_ids contains nil' do
-      it 'unassigns the conversation' do
+      it 'leaves it with nobody only when an administrator runs it' do
         conversation.update!(assignee: user)
+        service.send(:assign_agent, ['nil'])
+        expect(conversation.reload.assignee).to eq(user)
+
+        user.account_users.find_by(account: account).administrator!
         service.send(:assign_agent, ['nil'])
         expect(conversation.reload.assignee).to be_nil
       end
@@ -153,7 +157,7 @@ RSpec.describe Macros::ExecutionService, type: :service do
       expect(colleague.notifications.last).to have_attributes(notification_type: 'conversation_taken_over')
     end
 
-    it "does not unassign a colleague's conversation" do
+    it 'leaves a conversation with nobody only when an administrator runs it' do
       allow(macro).to receive(:actions).and_return([{ action_name: 'remove_assigned_agent', action_params: nil }])
       service.perform
 
@@ -162,7 +166,23 @@ RSpec.describe Macros::ExecutionService, type: :service do
 
       conversation.update!(assignee: user)
       described_class.new(macro, conversation, user).perform
+      expect(conversation.reload.assignee).to eq(user)
+
+      user.account_users.find_by(account: account).administrator!
+      described_class.new(macro, conversation, user).perform
       expect(conversation.reload.assignee).to be_nil
+    end
+
+    it "does not move or resolve a colleague's conversation" do
+      team = create(:team, account: account)
+      allow(macro).to receive(:actions).and_return([{ action_name: 'assign_team', action_params: [team.id] },
+                                                    { action_name: 'resolve_conversation', action_params: nil }])
+      service.perform
+      expect(conversation.reload).to have_attributes(assignee: colleague, team: nil, status: 'open')
+
+      conversation.update!(assignee: user)
+      described_class.new(macro, conversation, user).perform
+      expect(conversation.reload).to have_attributes(assignee: nil, team: team, status: 'resolved')
     end
 
     it 'says goodbye after passing on a conversation the person had' do

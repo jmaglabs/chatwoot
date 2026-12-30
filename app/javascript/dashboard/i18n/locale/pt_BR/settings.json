@@ -169,7 +169,8 @@
         "CONVERSATION_REMINDER": "Enviar notificações por e-mail quando um lembrete vencer",
         "SUPPORT_CASE_OPENED": "Enviar notificações por e-mail quando a IA abrir um caso para a equipe",
         "SUPPORT_CASE_STALE": "Enviar notificações por e-mail quando um caso esperar a equipe sem resposta",
-        "CONVERSATION_TAKEN_OVER": "Enviar notificações por e-mail quando um colega assumir uma conversa minha depois do tempo sem resposta"
+        "CONVERSATION_TAKEN_OVER": "Enviar notificações por e-mail quando um colega assumir uma conversa minha",
+        "CONVERSATION_INVITE": "Enviar notificações por e-mail quando um colega me convidar para atender uma conversa"
       },
       "NOTIFICATIONS": {
         "TITLE": "Preferências de notificação",
@@ -189,7 +190,8 @@
           "CONVERSATION_REMINDER": "Você tem um lembrete em uma conversa",
           "SUPPORT_CASE_OPENED": "A IA abriu um caso para a equipe",
           "SUPPORT_CASE_STALE": "Um caso espera a equipe sem resposta",
-          "CONVERSATION_TAKEN_OVER": "Um colega assume a sua conversa depois do tempo sem resposta"
+          "CONVERSATION_TAKEN_OVER": "Um colega assume a sua conversa",
+          "CONVERSATION_INVITE": "Um colega convida você para atender uma conversa"
         },
         "BROWSER_PERMISSION": "Ative notificações push em seu navegador para poder recebê-las"
       },
@@ -214,7 +216,8 @@
         "CONVERSATION_REMINDER": "Enviar notificações push quando um lembrete vencer",
         "SUPPORT_CASE_OPENED": "Enviar notificações push quando a IA abrir um caso para a equipe",
         "SUPPORT_CASE_STALE": "Enviar notificações push quando um caso esperar a equipe sem resposta",
-        "CONVERSATION_TAKEN_OVER": "Enviar notificações push quando um colega assumir uma conversa minha depois do tempo sem resposta"
+        "CONVERSATION_TAKEN_OVER": "Enviar notificações push quando um colega assumir uma conversa minha",
+        "CONVERSATION_INVITE": "Enviar notificações push quando um colega me convidar para atender uma conversa"
       },
       "PROFILE_IMAGE": {
         "LABEL": "Imagem do Perfil"

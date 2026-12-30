@@ -2,6 +2,9 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useMapGetter } from 'dashboard/composables/store';
+import { useAttendanceWindows } from 'dashboard/composables/useAttendanceWindows';
+import AttendancePoints from 'dashboard/components/attendance/AttendancePoints.vue';
 import CrmAttendanceAPI from 'dashboard/api/crmAttendance';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
@@ -23,6 +26,31 @@ const target = ref('');
 const note = ref('');
 const loadError = ref(false);
 const isSaving = ref(false);
+
+// What whoever has it loses, with "Só o atribuído responde" on.
+const { isRuleOn } = useAttendanceWindows();
+const currentUserId = useMapGetter('getCurrentUserID');
+const points = computed(() => {
+  const item = conversation.value;
+  if (!item || !isRuleOn()) return [];
+  const list = [];
+  if (item.assignee_id === currentUserId.value) {
+    list.push(
+      t('CONVERSATION_ATTENDANCE.TRANSFER.YOU_STOP'),
+      t('CONVERSATION_ATTENDANCE.TRANSFER.YOU_LOSE_CSAT')
+    );
+  } else if (item.assignee_id) {
+    const name = item.assignee_name;
+    list.push(
+      t('CONVERSATION_ATTENDANCE.TRANSFER.COLLEAGUE_STOPS', { name }),
+      t('CONVERSATION_ATTENDANCE.TRANSFER.COLLEAGUE_LOSES_CSAT', { name })
+    );
+  }
+  if (target.value.startsWith('team:')) {
+    list.push(t('CONVERSATION_ATTENDANCE.TRANSFER.TEAM_QUEUE'));
+  }
+  return list;
+});
 
 const title = computed(() =>
   conversation.value
@@ -74,6 +102,7 @@ defineExpose({ open });
 <template>
   <Dialog
     ref="dialog"
+    overflow-y-auto
     :title="title"
     :description="t('CRM_ATTENDANCE.TRANSFER_DIALOG.DESCRIPTION')"
     :confirm-button-label="t('CRM_ATTENDANCE.TRANSFER_DIALOG.CONFIRM')"
@@ -137,5 +166,6 @@ defineExpose({ open });
         :class="fieldClass"
       />
     </label>
+    <AttendancePoints v-if="points.length" is-warning :points="points" />
   </Dialog>
 </template>

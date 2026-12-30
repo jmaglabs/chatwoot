@@ -122,6 +122,33 @@ class ConversationApi extends ApiClient {
     });
   }
 
+  // Who answers it, with "Só o atribuído responde". All answer with the conversation.
+  transferAttendance({ conversationId, assigneeId, teamId, note }) {
+    return axios.post(`${this.url}/${conversationId}/attendance/transfer`, {
+      assignee_id: assigneeId || undefined,
+      team_id: teamId || undefined,
+      note: note || undefined,
+    });
+  }
+
+  inviteToAttendance({ conversationId, userIds, note }) {
+    return axios.post(`${this.url}/${conversationId}/attendance/invite`, {
+      user_ids: userIds,
+      note: note || undefined,
+    });
+  }
+
+  // A guest, or an invitation still open.
+  removeFromAttendance({ conversationId, userId }) {
+    return axios.post(`${this.url}/${conversationId}/attendance/remove`, {
+      user_id: userId,
+    });
+  }
+
+  leaveAttendance({ conversationId }) {
+    return axios.post(`${this.url}/${conversationId}/attendance/leave`);
+  }
+
   assignTeam({ conversationId, teamId }) {
     const params = { team_id: teamId };
     return axios.post(`${this.url}/${conversationId}/assignments`, params);

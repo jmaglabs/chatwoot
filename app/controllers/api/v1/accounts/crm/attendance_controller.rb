@@ -3,7 +3,8 @@
 # Com a IA (an AI answers), Minhas (only I have it), Compartilhadas (I and
 # somebody else have it), Com a equipe (other people have it) and Pendências
 # (what the AI found still waiting for the team, see Crm::Ai::PendingAnalysis),
-# with "Assumir" and "Transferir". Each conversation comes once, with its AI
+# with "Assumir" (take_over: an administrator takes it from a colleague) and
+# "Transferir". Each conversation comes once, with its AI
 # alerts (handoff and cases) on it. Conversations are addressed by their display
 # id, as in the rest of the dashboard.
 #
@@ -42,7 +43,8 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
 
   def take
     authorize @conversation, :take?, policy_class: CrmAttendancePolicy
-    handover(&:take!)
+    take_over = Current.account_user.administrator? && ActiveModel::Type::Boolean.new.cast(params[:take_over])
+    handover { |service| service.take!(take_over: take_over) }
   end
 
   def transfer
@@ -148,7 +150,7 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
             when 'queue', 'guidance' then waiting_longest(scope)
             else @late ? waiting_longest(scope) : scope.order(last_activity_at: :desc, id: :desc)
             end
-    scope.includes(:inbox, :contact, :assignee, :team, :co_assignees).offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
+    scope.includes(:inbox, :contact, :assignee, :team, :co_assignees, :invited_people).offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
   end
 
   def waiting_longest(scope)

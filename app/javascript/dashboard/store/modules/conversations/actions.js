@@ -367,6 +367,7 @@ const actions = {
     commit(types.ASSIGN_TEAM, { team, conversationId });
   },
 
+  // Fulfils with { error } (the reason, when the server gives one) if it did not change.
   toggleStatus: async (
     { commit },
     { conversationId, status, snoozedUntil = null, customAttributes = null }
@@ -401,8 +402,9 @@ const actions = {
         status: updatedStatus,
         snoozedUntil: updatedSnoozedUntil,
       });
+      return null;
     } catch (error) {
-      // Handle error
+      return { error: error?.response?.data?.error || '' };
     }
   },
 

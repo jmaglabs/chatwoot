@@ -96,6 +96,8 @@ class User < ApplicationRecord
   has_many :conversation_participants, dependent: :destroy_async
   has_many :participating_conversations, through: :conversation_participants, source: :conversation
   has_many :conversation_co_assignees, dependent: :delete_all
+  has_many :attendance_notices, class_name: 'ConversationAttendanceNotice', dependent: :delete_all
+  has_many :caused_attendance_notices, class_name: 'ConversationAttendanceNotice', foreign_key: :actor_id, dependent: :nullify, inverse_of: :actor
 
   has_many :inbox_members, dependent: :destroy_async
   has_many :inboxes, through: :inbox_members, source: :inbox

@@ -44,6 +44,8 @@ const props = defineProps({
   // The list is of customers waiting too long: the card says for how long.
   late: { type: Boolean, default: false },
   canTransfer: { type: Boolean, default: false },
+  // An administrator takes it from a colleague.
+  canTakeOver: { type: Boolean, default: false },
   isBusy: { type: Boolean, default: false },
   isGivingBack: { type: Boolean, default: false },
   isSettling: { type: Boolean, default: false },
@@ -349,6 +351,7 @@ const takeTarget = computed(() => {
     return { kind: 'handoff', alert: handoff.value };
   }
   if (openCase.value) return { kind: 'case', alert: openCase.value };
+  if (props.canTakeOver) return { kind: 'conversation' };
   if (
     !['mine', 'shared'].includes(props.tab) &&
     props.item.assignee_id === null

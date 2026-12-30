@@ -4,10 +4,13 @@ import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
+import {
+  attendanceErrorText,
+  useAttendanceWindows,
+} from 'dashboard/composables/useAttendanceWindows';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { isAIAssigneeType } from 'dashboard/helper/agentHelper';
-import { replyLockOf } from 'dashboard/helper/replyRule';
-import ConversationApi from 'dashboard/api/inbox/conversation';
+import { invitedPeopleOf, replyLockOf } from 'dashboard/helper/replyRule';
 import wootConstants from 'dashboard/constants/globals';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import GiveBackFlow from 'dashboard/routes/dashboard/crm/alerts/GiveBackFlow.vue';
@@ -21,7 +24,7 @@ import { useAiHandoff } from 'dashboard/routes/dashboard/crm/alerts/useAiHandoff
 //
 // While the AI waits for the team there (request of 29/12/2026) the strip shows
 // its doubt instead, with "Devolver para a IA" first; "Assumir" then asks for a
-// confirmation (GiveBackFlow).
+// confirmation (GiveBackFlow). Without the AI there, useAttendanceWindows asks.
 const store = useStore();
 const { t } = useI18n();
 const currentChat = useMapGetter('getSelectedChat');
@@ -93,6 +96,13 @@ const silenceTitle = computed(() => {
   });
 });
 
+// The invitation of this person is still open: answering it comes first.
+const isInvited = computed(() =>
+  invitedPeopleOf(currentChat.value).some(
+    person => person.id === currentUser.value?.id
+  )
+);
+
 const message = computed(() => {
   const current = lock.value;
   if (!current) return '';
@@ -112,6 +122,7 @@ const message = computed(() => {
       ? t('CONVERSATION.REPLY_RULE.UNASSIGNED_GROUP')
       : t('CONVERSATION.REPLY_RULE.UNASSIGNED');
   }
+  if (isInvited.value) return t('CONVERSATION_ATTENDANCE.LOCK.INVITED');
   if (current.isIdle) return t('CONVERSATION.REPLY_RULE.IDLE', params);
   if (current.canTake) return t('CONVERSATION.REPLY_RULE.ADMIN', params);
   if (current.idleMinutes) {
@@ -126,33 +137,19 @@ const buttonLabel = computed(() =>
     : t('CONVERSATION.REPLY_RULE.TAKE_OVER')
 );
 
+const {
+  askToTake: confirmTake,
+  takeConversation,
+  openNotices,
+} = useAttendanceWindows();
 const isTaking = ref(false);
 const onTake = async () => {
-  const conversationId = currentChat.value.id;
-  const opensIt = lock.value.reason === 'pending';
   isTaking.value = true;
   try {
-    const { data } = await ConversationApi.assignAgent({
-      conversationId,
-      agentId: currentUser.value.id,
-      assigneeType: 'User',
-    });
-    await store.dispatch('setCurrentChatAssignee', {
-      conversationId,
-      assignee: data,
-      assigneeType: 'User',
-    });
-    if (opensIt) {
-      store.commit('CHANGE_CONVERSATION_STATUS', {
-        conversationId,
-        status: wootConstants.STATUS_TYPE.OPEN,
-        snoozedUntil: null,
-      });
-    }
-    useAlert(t('CONVERSATION.REPLY_RULE.TAKEN'));
+    await takeConversation(currentChat.value);
   } catch (error) {
     useAlert(
-      error?.response?.data?.error || t('CONVERSATION.REPLY_RULE.TAKE_FAILED')
+      attendanceErrorText(error, t('CONVERSATION.REPLY_RULE.TAKE_FAILED'))
     );
   } finally {
     isTaking.value = false;
@@ -163,9 +160,11 @@ const flow = useTemplateRef('flow');
 const isGivingBack = ref(false);
 const giveBack = () =>
   flow.value.giveBack(target(), { needsGuidance: hasDoubt.value });
-const askToTake = () => {
+const askToTake = async () => {
   if (!canGiveBack.value) {
-    onTake();
+    isTaking.value = true;
+    await confirmTake(currentChat.value);
+    isTaking.value = false;
     return;
   }
   flow.value.askToTake(target(), {
@@ -213,10 +212,18 @@ const takeAsked = () => {
       </p>
     </div>
     <div
-      v-if="lock.canTake"
+      v-if="lock.canTake || isInvited"
       data-testid="reply-assignment-actions"
       class="flex flex-wrap items-center gap-2"
     >
+      <NextButton
+        v-if="isInvited"
+        sm
+        blue
+        data-testid="reply-assignment-invite"
+        :label="t('CONVERSATION_ATTENDANCE.LOCK.ANSWER_INVITE')"
+        @click="openNotices"
+      />
       <NextButton
         v-if="canGiveBack"
         sm
@@ -229,6 +236,7 @@ const takeAsked = () => {
         @click="giveBack"
       />
       <NextButton
+        v-if="lock.canTake"
         :xs="!canGiveBack"
         :sm="canGiveBack"
         :amber="!canGiveBack"

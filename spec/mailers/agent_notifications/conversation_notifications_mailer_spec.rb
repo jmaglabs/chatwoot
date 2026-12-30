@@ -229,6 +229,28 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer do
     end
   end
 
+  describe 'who answers the conversation' do
+    let(:actor) { create(:user, name: 'Ana', display_name: '<b>Ana</b>', account: account) }
+
+    it 'invites the person, with escaped text and the link' do
+      mail = described_class.with(account: account).conversation_invite(conversation, agent, actor).deliver_now
+      body = mail.body.decoded
+
+      expect(mail.subject).to eq("<b>Ana</b> invited you to answer conversation ##{conversation.display_id}")
+      expect(mail.to).to eq([agent.email])
+      expect(body).to include('&lt;b&gt;Ana&lt;/b&gt; wants you to answer', 'only after accepting the invitation',
+                              "/app/accounts/#{account.id}/conversations/#{conversation.display_id}")
+      expect(body).not_to include('<b>Ana</b>')
+    end
+
+    it 'tells who had it that they go on answering, in the account locale' do
+      account.update!(locale: 'pt_BR')
+      mail = described_class.with(account: account).conversation_taken_over(conversation, agent, actor).deliver_now
+
+      expect(mail.body.decoded).to include("conversa ##{conversation.display_id}", 'junto')
+    end
+  end
+
   describe 'support cases' do
     let(:support_case) do
       SupportCase.create!(conversation: conversation, title: '<b>Preço</b> do atacado', details: 'Confirmar <i>o</i> preço')

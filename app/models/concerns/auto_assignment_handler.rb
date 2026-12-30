@@ -6,7 +6,8 @@ module AutoAssignmentHandler
     before_save :run_legacy_auto_assignment, unless: :new_record?
     after_save :run_auto_assignment
     # Set for one save that opens a conversation a person just answered (Conversations::OpenOnHumanReply):
-    # it is with that person, so the automatic assignment does not give it to someone else.
+    # it is with that person, so the automatic assignment does not give it to someone else. Also for the one
+    # that passes it to a team (Crm::AttendanceHandover): it waits in the queue until somebody takes it.
     attr_accessor :skip_auto_assignment
   end
 
