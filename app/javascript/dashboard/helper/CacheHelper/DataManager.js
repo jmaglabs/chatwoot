@@ -57,8 +57,14 @@ export class DataManager {
   async replace({ modelName, data }) {
     this.validateModel(modelName);
 
-    await this.db.clear(modelName);
-    return this.push({ modelName, data });
+    // One transaction: two loads at the same time would otherwise both clear
+    // first and then collide on the keys while adding.
+    const tx = this.db.transaction(modelName, 'readwrite');
+    await Promise.all([
+      tx.store.clear(),
+      ...data.map(item => tx.store.put(item)),
+      tx.done,
+    ]);
   }
 
   async push({ modelName, data }) {
