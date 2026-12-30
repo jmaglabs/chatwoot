@@ -1,6 +1,10 @@
 import { mount } from '@vue/test-utils';
 import TakeOverDialog from '../TakeOverDialog.vue';
 
+const rule = vi.hoisted(() => ({ isOn: true }));
+vi.mock('dashboard/composables/useAttendanceWindows', () => ({
+  useAttendanceWindows: () => ({ isRuleOn: () => rule.isOn }),
+}));
 const dialog = vi.hoisted(() => ({ open: vi.fn(), close: vi.fn() }));
 vi.mock('dashboard/components-next/dialog/Dialog.vue', () => ({
   default: {
@@ -68,6 +72,21 @@ describe('Assumir em vez de devolver para a IA', () => {
     expect(wrapper.get('h3').text()).toBe(`${K}.${title}`);
     expect(byId(wrapper, 'take-over-description').text()).toBe(`${K}.${text}`);
   });
+
+  it.each([
+    ['only the assignee answers', true, {}, true],
+    ['everyone answers', false, {}, false],
+    ['what is taken is a case', true, { takesCase: true }, false],
+  ])(
+    'warns that there is no way out when %s',
+    async (_, isOn, target, says) => {
+      rule.isOn = isOn;
+      const wrapper = await mountOpen(target);
+      rule.isOn = true;
+
+      expect(byId(wrapper, 'attendance-points').exists()).toBe(says);
+    }
+  );
 
   it('gives it back as the main action and takes it only when asked', async () => {
     const wrapper = await mountOpen();

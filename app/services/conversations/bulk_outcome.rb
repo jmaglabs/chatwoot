@@ -16,13 +16,18 @@ class Conversations::BulkOutcome
   private
 
   def refusal(conversation)
-    return :assigned_to_other if fields.key?(:assignee_id) && !can_change_assignee?(conversation)
+    return :assigned_to_other if refused_fields(conversation).any?
+    return :not_assignable if unreachable_assignee?(conversation)
 
     Conversations::PendingRule.status_refusal(conversation, fields[:status]) if fields[:status].present?
   end
 
-  def can_change_assignee?(conversation)
-    Conversations::ReplyRule.new(conversation: conversation, user: user).can_change_assignee?(nil)
+  def refused_fields(conversation)
+    Conversations::ReplyRule.new(conversation: conversation, user: user).refused_fields(fields)
+  end
+
+  def unreachable_assignee?(conversation)
+    fields[:assignee_id].present? && !conversation.inbox.assignable_agent?(fields[:assignee_id])
   end
 
   def conversations

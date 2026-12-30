@@ -132,7 +132,7 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
   def give_back_to_ai
     conversation = @handoff.conversation
     refusal = conversation.with_lock do
-      (taken_refusal(conversation) || give_back_refusal(conversation)).tap { |key| release(conversation) if key.nil? }
+      (owner_refusal(conversation) || taken_refusal(conversation) || give_back_refusal(conversation)).tap { |key| release(conversation) if key.nil? }
     end
     @handoff.reload
     refusal
@@ -145,6 +145,14 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
     return CrmContactAiBlock::CODE if Crm::AiAgents.contact_ai_blocked?(conversation)
 
     'guidance_needed' if !guidance? && Crm::AiAgents::GiveBack.needs_guidance?(conversation)
+  end
+
+  # Giving it back leaves it with nobody: with "Só o atribuído responde", only the responsible person
+  # and administrators do it (Conversations::ReplyRule).
+  def owner_refusal(conversation)
+    return unless conversation.inbox.active_bot?
+
+    'give_back_refused' unless Conversations::ReplyRule.new(conversation: conversation, user: current_user).manages?
   end
 
   def taken_refusal(conversation)

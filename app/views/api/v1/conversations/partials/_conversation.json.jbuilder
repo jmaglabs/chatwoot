@@ -30,6 +30,7 @@ json.meta do
   json.hmac_verified conversation.contact_inbox&.hmac_verified
   json.participant_ids conversation.conversation_participants.map(&:user_id)
   json.co_assignees conversation.co_assignees.map(&:push_event_data)
+  json.invited_people conversation.invited_people.map(&:push_event_data)
 end
 
 json.id conversation.display_id

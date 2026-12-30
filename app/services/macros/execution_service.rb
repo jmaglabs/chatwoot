@@ -6,7 +6,9 @@ class Macros::ExecutionService < ActionService
     @user = user
     # Who could answer when the macro started keeps answering in its later
     # steps, as in "pass it on and say goodbye".
-    @could_reply = Conversations::ReplyRule.new(conversation: conversation, user: user).can_reply?
+    rule = Conversations::ReplyRule.new(conversation: conversation, user: user)
+    @could_reply = rule.can_reply?
+    @held_status = rule.holds_status?
     Current.user = user
   end
 
@@ -33,11 +35,36 @@ class Macros::ExecutionService < ActionService
     target = agent_ids[0] == 'nil' ? nil : agent_ids[0]
     return skip_for_reply_rule unless rule.can_change_assignee?(target)
 
-    takeover = rule.idle_takeover?(target) && { previous: @conversation.assignee, waiting_since: @conversation.waiting_since }
     super(agent_ids)
-    return unless takeover
+  end
 
-    Conversations::IdleTakeover.new(conversation: @conversation, user: @user, **takeover).record
+  # A team without the responsible person takes the conversation: it waits in the queue, like a transfer.
+  def assign_team(team_ids = [])
+    rule = reply_rule
+    return skip_for_reply_rule unless rule.manages?
+
+    @conversation.joins_team_queue = rule.team_takes_away?(@account.teams.find_by(id: team_ids[0]))
+    super
+  ensure
+    @conversation.joins_team_queue = nil
+  end
+
+  def remove_assigned_team(params)
+    return skip_for_reply_rule unless reply_rule.manages?
+
+    super
+  end
+
+  # What each step leaves the conversation as; blocking the contact is none of the statuses.
+  STEP_STATUSES = { snooze_conversation: 'snoozed', resolve_conversation: 'resolved', open_conversation: 'open',
+                    pending_conversation: 'pending', mute_conversation: 'muted', change_status: nil }.freeze
+
+  STEP_STATUSES.each do |step, status|
+    define_method(step) do |params|
+      return skip_for_reply_rule unless @held_status || reply_rule.can_change_status?(status || params[0])
+
+      super(params)
+    end
   end
 
   def remove_assigned_agent(params)

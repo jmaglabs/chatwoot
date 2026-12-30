@@ -3,6 +3,7 @@ import { nextTick, ref } from 'vue';
 import ConversationHeader from '../ConversationHeader.vue';
 import ConversationCallMenu from '../ConversationCallMenu.vue';
 import MoreActions from '../MoreActions.vue';
+import { requestedWindow } from 'dashboard/composables/useAttendanceWindows';
 import AiSilenceBadge from 'dashboard/routes/dashboard/crm/alerts/AiSilenceBadge.vue';
 
 const mockWidth = ref(0);
@@ -10,10 +11,29 @@ const mockOneLine = ref(false);
 const mockPhone = ref(false);
 const mockChat = ref({});
 let mockRouteName = 'inbox_conversation';
+let mockRuleOn = false;
 const mockPush = vi.fn();
 const mockDispatch = vi.fn(() => Promise.resolve());
 const mockCan = vi.fn(() => true);
 const me = { id: 7, account_id: 1, name: 'Agente [TESTE]' };
+
+function mockStore() {
+  return {
+    getters: {
+      getSelectedChat: mockChat.value,
+      getCurrentAccountId: 1,
+      'contacts/getContact': () => ({ name: 'Cliente Fictícia' }),
+      'inboxes/getInbox': () => ({ id: 3 }),
+      'inboxes/getInboxes': [{ id: 3 }],
+      getCurrentUser: me,
+      getCurrentRole: 'agent',
+      'accounts/getAccount': () => ({
+        settings: { reply_only_assignee: mockRuleOn },
+      }),
+    },
+    dispatch: mockDispatch,
+  };
+}
 
 vi.mock('@vueuse/core', async importOriginal => ({
   ...(await importOriginal()),
@@ -33,17 +53,7 @@ vi.mock('vue-router', () => ({
 }));
 vi.mock('vuex', async importOriginal => ({
   ...(await importOriginal()),
-  useStore: () => ({
-    getters: {
-      getSelectedChat: mockChat.value,
-      getCurrentAccountId: 1,
-      'contacts/getContact': () => ({ name: 'Cliente Fictícia' }),
-      'inboxes/getInbox': () => ({ id: 3 }),
-      'inboxes/getInboxes': [{ id: 3 }],
-      getCurrentUser: me,
-    },
-    dispatch: mockDispatch,
-  }),
+  useStore: () => mockStore(),
 }));
 vi.mock('dashboard/composables/useInbox', () => ({
   useInbox: () => ({ isAnEmailChannel: ref(false) }),
@@ -53,6 +63,9 @@ vi.mock('dashboard/composables/useSessionVerification', () => ({
 }));
 vi.mock('dashboard/composables/useNarrowTouchScreen', () => ({
   useNarrowTouchScreen: () => mockPhone,
+}));
+vi.mock('dashboard/composables/useAdmin', () => ({
+  useAdmin: () => ({ isAdmin: ref(false) }),
 }));
 vi.mock('dashboard/composables/usePolicy', () => ({
   usePolicy: () => ({ can: mockCan }),
@@ -85,7 +98,10 @@ const drawHeader = async ({
   };
   const wrapper = shallowMount(ConversationHeader, {
     props: { chat: mockChat.value },
-    global: { mocks: { $t: key => key } },
+    global: {
+      mocks: { $t: key => key },
+      config: { globalProperties: { $store: mockStore() } },
+    },
   });
   await nextTick();
   wrapper.findComponent(AiSilenceBadge).vm.$emit('shown', aiSilent);
@@ -164,7 +180,10 @@ describe('ConversationHeader with the AI quiet', () => {
     mockChat.value = { id: 42, status: 'open', meta: { sender: { id: 5 } } };
     const wrapper = shallowMount(ConversationHeader, {
       props: { chat: mockChat.value },
-      global: { mocks: { $t: key => key } },
+      global: {
+        mocks: { $t: key => key },
+        config: { globalProperties: { $store: mockStore() } },
+      },
     });
     expect(wrapper.findComponent(AiSilenceBadge).props('conversationId')).toBe(
       42
@@ -184,7 +203,10 @@ describe('ConversationHeader way back', () => {
     };
     return shallowMount(ConversationHeader, {
       props: { chat: mockChat.value, showBackButton: true },
-      global: { mocks: { $t: key => key } },
+      global: {
+        mocks: { $t: key => key },
+        config: { globalProperties: { $store: mockStore() } },
+      },
     })
       .findComponent({ name: 'BackButton' })
       .props('backUrl');
@@ -226,7 +248,10 @@ describe('ConversationHeader keys', () => {
     };
     return shallowMount(ConversationHeader, {
       props: { chat: mockChat.value },
-      global: { mocks: { $t: key => key } },
+      global: {
+        mocks: { $t: key => key },
+        config: { globalProperties: { $store: mockStore() } },
+      },
       attachTo: document.body,
     });
   };
@@ -272,6 +297,20 @@ describe('ConversationHeader keys', () => {
       agentId: 7,
       assigneeType: 'User',
     });
+  });
+
+  it('asks in a window on F2 when only the assignee answers', () => {
+    mockRuleOn = true;
+    requestedWindow.value = null;
+    wrapper = mountWith();
+    press('F2');
+
+    expect(mockDispatch).not.toHaveBeenCalled();
+    expect(requestedWindow.value).toMatchObject({
+      kind: 'confirm',
+      title: 'CONVERSATION_ATTENDANCE.TAKE.TITLE',
+    });
+    mockRuleOn = false;
   });
 
   it('takes it from the AI, but from a person only with the right to assign', () => {

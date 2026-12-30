@@ -16,6 +16,7 @@ const REFUSAL_MESSAGES = {
   no_return: 'BULK_ACTION.REFUSED.NO_RETURN',
   assigned_to_other: 'BULK_ACTION.REFUSED.ASSIGNED_TO_OTHER',
   no_access: 'BULK_ACTION.REFUSED.NO_ACCESS',
+  not_assignable: 'BULK_ACTION.REFUSED.NOT_ASSIGNABLE',
   missing_attributes: 'BULK_ACTION.REFUSED.MISSING_ATTRIBUTES',
 };
 // Longer than the usual toast: there is a reason to read.

@@ -25,7 +25,8 @@
     "REFUSED": {
       "TAKE_BEFORE_SNOOZE": "{n} recusada: está pendente. Assuma a conversa antes de adiar. | {n} recusadas: estão pendentes. Assuma as conversas antes de adiar.",
       "NO_RETURN": "{n} recusada: conversa que já foi aberta não volta para pendente. | {n} recusadas: conversas que já foram abertas não voltam para pendente.",
-      "ASSIGNED_TO_OTHER": "{n} recusada: está com outra pessoa. Só quem atende a conversa ou um administrador pode passá-la adiante. | {n} recusadas: estão com outras pessoas. Só quem atende a conversa ou um administrador pode passá-la adiante.",
+      "ASSIGNED_TO_OTHER": "{n} recusada: está com outra pessoa. Só o responsável ou um administrador pode mudar. | {n} recusadas: estão com outras pessoas. Só o responsável ou um administrador pode mudar.",
+      "NOT_ASSIGNABLE": "{n} recusada: a pessoa escolhida não tem acesso à caixa de entrada. | {n} recusadas: a pessoa escolhida não tem acesso à caixa de entrada.",
       "NO_ACCESS": "{n} recusada: você não tem acesso a esta conversa. | {n} recusadas: você não tem acesso a estas conversas.",
       "MISSING_ATTRIBUTES": "{n} recusada: preencha os atributos obrigatórios antes de resolver. | {n} recusadas: preencha os atributos obrigatórios antes de resolver."
     },

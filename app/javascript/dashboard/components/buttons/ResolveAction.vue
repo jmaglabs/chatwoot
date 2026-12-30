@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useAlert } from 'dashboard/composables';
+import { useAttendanceWindows } from 'dashboard/composables/useAttendanceWindows';
 import { useToggle } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
@@ -39,6 +40,7 @@ const { can } = usePolicy();
 const canUpdate = computed(() => can('conversation_update'));
 const { checkMissingAttributes } = useConversationRequiredAttributes();
 const { isPendingRuleActive } = usePendingRule();
+const { refusesStatus } = useAttendanceWindows();
 
 const arrowDownButtonRef = ref(null);
 const isLoading = ref(false);
@@ -96,8 +98,11 @@ const getConversationParams = () => {
   };
 };
 
-const openSnoozeModal = () =>
+const openSnoozeModal = () => {
+  if (refusesStatus(currentChat.value, wootConstants.STATUS_TYPE.SNOOZED))
+    return;
   commandBar.open({ page: SNOOZE_CONVERSATION_PAGE });
+};
 
 const toggleStatus = (status, snoozedUntil, customAttributes = null) => {
   closeDropdown();
@@ -113,8 +118,12 @@ const toggleStatus = (status, snoozedUntil, customAttributes = null) => {
     payload.customAttributes = customAttributes;
   }
 
-  store.dispatch('toggleStatus', payload).then(() => {
-    useAlert(t('CONVERSATION.CHANGE_STATUS'));
+  store.dispatch('toggleStatus', payload).then(failure => {
+    useAlert(
+      failure
+        ? failure.error || t('CONVERSATION.CHANGE_STATUS_FAILED')
+        : t('CONVERSATION.CHANGE_STATUS')
+    );
     isLoading.value = false;
   });
 };
@@ -132,12 +141,12 @@ const handleResolveWithAttributes = ({ attributes, context }) => {
 };
 
 const onCmdOpenConversation = () => {
-  if (!canUpdate.value) return;
+  if (!canUpdate.value || refusesStatus(currentChat.value)) return;
   toggleStatus(wootConstants.STATUS_TYPE.OPEN);
 };
 
 const onCmdResolveConversation = () => {
-  if (!canUpdate.value) return;
+  if (!canUpdate.value || refusesStatus(currentChat.value)) return;
   const currentCustomAttributes = currentChat.value.custom_attributes || {};
   const { hasMissing, missing } = checkMissingAttributes(
     currentCustomAttributes
@@ -166,6 +175,8 @@ const keyboardEvents = {
   '$mod+Alt+KeyE': {
     action: async event => {
       if (!canUpdate.value) return;
+      event.preventDefault();
+      if (refusesStatus(currentChat.value)) return;
       const { all, activeIndex, lastIndex } = getConversationParams();
       onCmdResolveConversation();
 
@@ -175,7 +186,6 @@ const keyboardEvents = {
         all[0].click();
         document.querySelector('.conversations-list').scrollTop = 0;
       }
-      event.preventDefault();
     },
   },
 };
@@ -193,7 +203,11 @@ useFunctionKeys({
 useEmitter(CMD_REOPEN_CONVERSATION, onCmdOpenConversation);
 useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
 
-const markPending = () => toggleStatus(wootConstants.STATUS_TYPE.PENDING);
+const markPending = () => {
+  if (refusesStatus(currentChat.value, wootConstants.STATUS_TYPE.PENDING))
+    return;
+  toggleStatus(wootConstants.STATUS_TYPE.PENDING);
+};
 
 defineExpose({
   showAdditionalActions,
@@ -320,7 +334,7 @@ defineExpose({
             start
             icon="i-lucide-circle-dot-dashed"
             class="w-full"
-            @click="() => toggleStatus(wootConstants.STATUS_TYPE.PENDING)"
+            @click="markPending"
           />
         </WootDropdownItem>
       </WootDropdownMenu>

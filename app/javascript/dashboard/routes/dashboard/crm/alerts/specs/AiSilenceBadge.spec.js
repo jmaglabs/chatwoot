@@ -24,7 +24,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: mocks.dispatch }),
-  useMapGetter: () => ({ value: mocks.chat }),
+  useMapGetter: name => ({
+    value: name === 'getConversationById' ? () => mocks.chat : mocks.chat,
+  }),
+}));
+vi.mock('dashboard/composables/useAttendanceWindows', () => ({
+  useAttendanceWindows: () => ({
+    partOf: chat => ({ settings: {}, chat, userId: 1, isAdmin: false }),
+  }),
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({

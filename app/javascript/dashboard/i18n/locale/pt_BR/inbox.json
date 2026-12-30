@@ -42,7 +42,8 @@
       "CONVERSATION_REMINDER": "Você tem um lembrete em uma conversa",
       "SUPPORT_CASE_OPENED": "A IA abriu um caso para a equipe",
       "SUPPORT_CASE_STALE": "Um caso espera a equipe sem resposta",
-      "CONVERSATION_TAKEN_OVER": "Um colega assumiu a sua conversa depois do tempo sem resposta"
+      "CONVERSATION_TAKEN_OVER": "Um colega assumiu a sua conversa",
+      "CONVERSATION_INVITE": "Um colega convidou você para atender uma conversa"
     },
     "TYPES_NEXT": {
       "CONVERSATION_MENTION": "Mencionado",
@@ -58,6 +59,7 @@
       "SUPPORT_CASE_OPENED": "Novo caso",
       "SUPPORT_CASE_STALE": "Caso sem resposta",
       "CONVERSATION_TAKEN_OVER": "Assumida por outra pessoa",
+      "CONVERSATION_INVITE": "Convite para atender junto",
       "SNOOZED_UNTIL": "Adiado para {time}",
       "SNOOZED_ENDS": "Adiamento encerrado"
     },
@@ -330,7 +332,8 @@
       "REMINDER": "Lembrete",
       "CASE": "Caso da IA",
       "CASE_STALE": "Caso sem resposta",
-      "TAKEN_OVER": "Assumida por outra pessoa"
+      "TAKEN_OVER": "Assumida por outra pessoa",
+      "INVITE": "Convite para atender junto"
     },
     "BULK": {
       "SELECTED": "{count} selecionadas",

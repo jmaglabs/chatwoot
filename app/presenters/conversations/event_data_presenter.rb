@@ -81,7 +81,8 @@ class Conversations::EventDataPresenter < SimpleDelegator
       team: team&.push_event_data,
       hmac_verified: contact_inbox&.hmac_verified,
       participant_ids: conversation_participants.pluck(:user_id),
-      co_assignees: co_assignees.map(&:push_event_data)
+      co_assignees: co_assignees.map(&:push_event_data),
+      invited_people: invited_people.map(&:push_event_data)
     }
   end
 

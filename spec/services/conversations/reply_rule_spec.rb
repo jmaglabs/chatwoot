@@ -26,13 +26,15 @@ RSpec.describe Conversations::ReplyRule do
       expect(rule(colleague).can_reply?).to be(true)
     end
 
-    it 'lets the people who also answer it answer, and pass it on' do
+    it 'lets the people who also answer it answer and conclude it, not pass it on' do
       conversation.update!(assignee: colleague)
       create(:inbox_member, inbox: conversation.inbox, user: agent)
       conversation.conversation_co_assignees.create!(user: agent)
 
       expect(rule.can_reply?).to be(true)
-      expect(rule.can_change_assignee?(admin.id)).to be(true)
+      expect(rule.can_change_status?).to be(true)
+      expect(rule.manages?).to be(false)
+      expect(rule.can_change_assignee?(admin.id)).to be(false)
     end
 
     it 'lets everyone answer when the administrator turns it off' do
@@ -53,6 +55,11 @@ RSpec.describe Conversations::ReplyRule do
       expect(rule.can_change_assignee?(agent.id)).to be(false)
       expect(rule(colleague).can_change_assignee?(agent.id)).to be(true)
       expect(rule(admin).can_change_assignee?(agent.id)).to be(true)
+    end
+
+    it 'never leaves it with nobody, unless an administrator does it' do
+      expect(rule(colleague).can_change_assignee?(nil)).to be(false)
+      expect(rule(admin).can_change_assignee?(nil)).to be(true)
     end
 
     it 'lets anyone take a conversation nobody has' do
@@ -86,6 +93,37 @@ RSpec.describe Conversations::ReplyRule do
       conversation.update!(waiting_since: nil)
 
       expect(rule.idle_takeover?(agent.id)).to be(false)
+    end
+  end
+
+  describe 'the status, the team and bulk actions' do
+    let(:fields) { { assignee_id: agent.id, team_id: 1, status: 'resolved' } }
+
+    before { conversation.update!(assignee: colleague) }
+
+    it 'are for the people answering it and administrators, while it is not resolved' do
+      expect(rule.can_change_status?).to be(false)
+      expect(rule(colleague).can_change_status?).to be(true)
+      expect(rule(admin).can_change_status?).to be(true)
+
+      conversation.update!(status: :resolved)
+      expect(rule.can_change_status?).to be(true)
+    end
+
+    it 'are refused one by one in a bulk action' do
+      expect(rule.refused_fields(fields)).to eq(%i[assignee_id team_id status])
+      expect(rule(colleague).refused_fields(fields)).to be_empty
+      expect(rule(colleague).refused_fields({ assignee_id: nil })).to eq([:assignee_id])
+      expect(rule.refused_fields({ status: nil })).to be_empty
+    end
+
+    it 'know when a team would take it from the responsible person' do
+      team = create(:team, account: account)
+      expect(rule(colleague).team_takes_away?(team)).to be(true)
+      expect(rule(colleague).team_takes_away?(nil)).to be(false)
+
+      create(:team_member, team: team, user: colleague)
+      expect(rule(colleague).team_takes_away?(team.reload)).to be(false)
     end
   end
 

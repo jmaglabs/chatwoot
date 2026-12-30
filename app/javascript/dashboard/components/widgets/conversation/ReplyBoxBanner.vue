@@ -1,13 +1,11 @@
 <script setup>
 import { computed } from 'vue';
-import { useStore } from 'vuex';
 import { useMapGetter } from 'dashboard/composables/store';
-import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
+import { useAttendanceWindows } from 'dashboard/composables/useAttendanceWindows';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { isAIAssigneeType } from 'dashboard/helper/agentHelper';
 import { isAiActivityActive } from 'dashboard/helper/conversationLiveStatus';
-import ConversationApi from 'dashboard/api/inbox/conversation';
 import wootConstants from 'dashboard/constants/globals';
 
 import Banner from 'dashboard/components/ui/Banner.vue';
@@ -23,7 +21,6 @@ const props = defineProps({
   },
 });
 
-const store = useStore();
 const { t } = useI18n();
 const { can } = usePolicy();
 
@@ -41,7 +38,7 @@ const canTake = computed(
     isAIAssigneeType(currentChat.value?.meta?.assignee_type)
 );
 
-const showSelfAssignBanner = computed(
+const wantsSelfAssign = computed(
   () =>
     props.message !== '' &&
     !props.isOnPrivateNote &&
@@ -70,42 +67,24 @@ const botAssigneeName = computed(
     assignedAgent.value?.name || t('CONVERSATION.BOT_HANDOFF_FALLBACK_ASSIGNEE')
 );
 
-const selfAssignConversation = async conversationId => {
-  const { data } = await ConversationApi.assignAgent({
-    conversationId,
-    agentId: currentUser.value.id,
-    assigneeType: 'User',
-  });
-  await store.dispatch('setCurrentChatAssignee', {
-    conversationId,
-    assignee: data,
-    assigneeType: 'User',
-  });
-};
+const { askToTake, isRuleOn } = useAttendanceWindows();
+// Under the reply rule ReplyAssignmentLock tells who may take it.
+const showSelfAssignBanner = computed(
+  () => wantsSelfAssign.value && !isRuleOn()
+);
 
-const onClickSelfAssign = async () => {
-  try {
-    await selfAssignConversation(currentChat.value.id);
-    useAlert(t('CONVERSATION.CHANGE_AGENT'));
-  } catch (error) {
-    useAlert(t('CONVERSATION.CHANGE_AGENT_FAILED'));
-  }
-};
+const onClickSelfAssign = () =>
+  askToTake(currentChat.value, {
+    message: t('CONVERSATION.CHANGE_AGENT'),
+    failed: t('CONVERSATION.CHANGE_AGENT_FAILED'),
+  });
 
-const onClickBotHandoff = async () => {
-  const conversationId = currentChat.value.id;
-  try {
-    await selfAssignConversation(conversationId);
-    store.commit('CHANGE_CONVERSATION_STATUS', {
-      conversationId,
-      status: 'open',
-      snoozedUntil: null,
-    });
-    useAlert(t('CONVERSATION.BOT_HANDOFF_SUCCESS'));
-  } catch (error) {
-    useAlert(t('CONVERSATION.BOT_HANDOFF_ERROR'));
-  }
-};
+const onClickBotHandoff = () =>
+  askToTake(currentChat.value, {
+    opens: true,
+    message: t('CONVERSATION.BOT_HANDOFF_SUCCESS'),
+    failed: t('CONVERSATION.BOT_HANDOFF_ERROR'),
+  });
 </script>
 
 <template>

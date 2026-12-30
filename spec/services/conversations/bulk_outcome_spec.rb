@@ -32,17 +32,31 @@ RSpec.describe Conversations::BulkOutcome do
     [*waiting, open].map(&:reload)
   end
 
+  it 'refuses what is with a colleague' do
+    expect(outcome({ status: 'resolved' })).to eq(updated: 2, refused: { assigned_to_other: 1 })
+    expect(outcome({ team_id: create(:team, account: account).id })).to eq(updated: 2, refused: { assigned_to_other: 1 })
+    expect(changed_by_job({ status: 'resolved' }).map(&:status)).to eq(%w[resolved resolved open])
+  end
+
+  it 'refuses to leave with nobody the ones of the person' do
+    [*waiting, open].each { |item| open_with(item, agent) }
+    expect(outcome({ assignee_id: nil })).to eq(updated: 0, refused: { assigned_to_other: 3 })
+  end
+
   it 'refuses to snooze the ones nobody took' do
+    open_with(open, agent)
     expect(outcome({ status: 'snoozed' })).to eq(updated: 1, refused: { take_before_snooze: 2 })
     expect(changed_by_job({ status: 'snoozed' }).map(&:status)).to eq(%w[pending pending snoozed])
   end
 
   it 'refuses to send an open one back to pending' do
+    open_with(open, agent)
     expect(outcome({ status: 'pending' })).to eq(updated: 2, refused: { no_return: 1 })
     expect(changed_by_job({ status: 'pending' }).map(&:status)).to eq(%w[pending pending open])
   end
 
-  it 'refuses nothing to resolve or open' do
+  it 'refuses nothing to resolve or open the ones of the person' do
+    open_with(open, agent)
     expect(outcome({ status: 'resolved' })).to eq(updated: 3, refused: {})
     expect(outcome({ status: 'open' })).to eq(updated: 3, refused: {})
   end
@@ -53,13 +67,14 @@ RSpec.describe Conversations::BulkOutcome do
   end
 
   it 'counts the ones the person cannot reach' do
+    open_with(open, agent)
     other = create(:conversation, account: account)
     expect(outcome({ status: 'resolved' }, ids: [open.display_id.to_s, open.display_id, other.display_id]))
       .to eq(updated: 1, refused: { no_access: 1 })
   end
 
   it 'refuses no snooze in an account without the rule' do
-    account.update!(new_conversations_pending: nil)
+    account.update!(new_conversations_pending: nil, reply_only_assignee: false)
     expect(outcome({ status: 'snoozed' })).to eq(updated: 3, refused: {})
   end
 end

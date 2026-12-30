@@ -1,0 +1,121 @@
+{
+  "CONVERSATION_ATTENDANCE": {
+    "OK": "Entendi",
+    "BACK": "Voltar",
+    "ERROR": "Não foi possível concluir. Tente de novo.",
+    "NOTE": "Recado (opcional)",
+    "PANEL": {
+      "YOU": "{name} (você)",
+      "NOBODY": "Ninguém está atendendo",
+      "TAKE": "Assumir",
+      "TRANSFER": "Transferir",
+      "INVITE": "Convidar",
+      "LEAVE": "Sair da conversa",
+      "GUESTS": "Atendem junto",
+      "INVITED": "Convites aguardando resposta",
+      "REMOVE": "Tirar {name} da conversa",
+      "CANCEL_INVITE": "Cancelar o convite de {name}"
+    },
+    "TAKE": {
+      "TITLE": "Assumir a conversa #{id}?",
+      "DESCRIPTION": "Você passa a ser o responsável por esta conversa.",
+      "FROM": "{name} é o responsável hoje. Ao assumir, o responsável passa a ser você.",
+      "STAYS": "Depois de assumir, você não pode simplesmente sair: só transferir a conversa ou convidar alguém para atender junto.",
+      "OTHERS": "As outras pessoas só podem deixar mensagens privadas.",
+      "COLLEAGUE_STAYS": "{name} continua na conversa e ainda pode responder ao cliente.",
+      "CONFIRM": "Assumir"
+    },
+    "TRANSFER": {
+      "TITLE": "Transferir a conversa #{id}",
+      "DESCRIPTION": "Escolha quem vai continuar o atendimento.",
+      "TARGET": "Transferir para",
+      "CHOOSE": "Escolha uma pessoa ou um time",
+      "PEOPLE": "Pessoas",
+      "TEAMS": "Times",
+      "BOTS": "Robôs e IA",
+      "NOBODY": "Deixar sem ninguém",
+      "NOBODY_WAITS": "A conversa fica sem ninguém até alguém assumir.",
+      "DONE_NOBODY": "A conversa ficou sem ninguém.",
+      "NOTE_PLACEHOLDER": "O que quem vai atender precisa saber",
+      "YOU_STOP": "Você não poderá mais responder ao cliente nesta conversa, só deixar mensagens privadas.",
+      "YOU_LOSE_CSAT": "Você perde a avaliação (CSAT) desta conversa: ela fica com quem terminar o atendimento.",
+      "COLLEAGUE_STOPS": "{name} não poderá mais responder ao cliente nesta conversa.",
+      "COLLEAGUE_LOSES_CSAT": "{name} perde a avaliação (CSAT) desta conversa: ela fica com quem terminar o atendimento.",
+      "TEAM_QUEUE": "A conversa espera na fila até alguém do time assumir.",
+      "CONFIRM": "Transferir",
+      "DONE": "Conversa transferida para {name}.",
+      "LOADING_ERROR": "Não foi possível carregar as pessoas. Feche e tente de novo."
+    },
+    "INVITE": {
+      "TITLE": "Convidar para a conversa #{id}",
+      "DESCRIPTION": "Escolha quem vai atender junto com o responsável.",
+      "SEARCH": "Buscar pessoa",
+      "LOADING": "Carregando as pessoas…",
+      "EMPTY": "Nenhuma pessoa para convidar.",
+      "NOTE_PLACEHOLDER": "Por que você está convidando",
+      "MUST_ACCEPT": "Quem for convidado recebe uma janela e só responde ao cliente depois de aceitar.",
+      "WHAT_GUESTS_DO": "Quem aceita pode responder e sair. Só o responsável ou um administrador transfere e convida.",
+      "CONFIRM": "Convidar",
+      "DONE": "Convite enviado. | Convites enviados: {n}.",
+      "LOADING_ERROR": "Não foi possível carregar as pessoas. Feche e tente de novo."
+    },
+    "LEAVE": {
+      "TITLE": "Sair da conversa #{id}?",
+      "DESCRIPTION": "Você não poderá mais responder ao cliente. {name} continua no atendimento e recebe um aviso. Para voltar, será preciso um novo convite.",
+      "CONFIRM": "Sair",
+      "DONE": "Você saiu da conversa."
+    },
+    "REMOVE": {
+      "TITLE": "Tirar {name} da conversa?",
+      "DESCRIPTION": "{name} não poderá mais responder ao cliente e recebe um aviso.",
+      "CONFIRM": "Tirar",
+      "DONE": "{name} não atende mais esta conversa."
+    },
+    "CANCEL_INVITE": {
+      "TITLE": "Cancelar o convite de {name}?",
+      "DESCRIPTION": "{name} não poderá mais aceitar este convite.",
+      "CONFIRM": "Confirmar",
+      "DONE": "Convite de {name} cancelado."
+    },
+    "RELEASE": {
+      "TITLE": "Tirar o responsável da conversa #{id}?",
+      "TO_NOBODY": "{name} não poderá mais responder ao cliente, e a conversa fica sem ninguém até alguém assumir.",
+      "TO_BOT": "{name} não poderá mais responder ao cliente, e a conversa passa para {bot}.",
+      "CONFIRM": "Confirmar"
+    },
+    "EXPLAIN": {
+      "TITLE": "{name} está atendendo esta conversa",
+      "OUTSIDER": "Só {name} ou um administrador pode transferir a conversa ou convidar alguém. Para atender, peça um convite ou a transferência. Enquanto isso, você pode deixar mensagens privadas.",
+      "GUEST": "Você atende junto com {name}: pode responder ao cliente e sair da conversa. Só {name} ou um administrador pode transferir ou convidar.",
+      "STATUS": "Só quem atende a conversa ou um administrador pode resolver, adiar ou reabrir. Fale com {name} ou deixe uma mensagem privada."
+    },
+    "NOTICES": {
+      "TITLE": "Novidades nas suas conversas",
+      "SOMEBODY": "Alguém",
+      "OPEN": "Abrir conversa",
+      "INVITE": "{name} convidou você para atender junto",
+      "INVITE_WITH": "Responsável: {assignee} · {time}",
+      "INVITE_ACCEPT": "Se aceitar, você já pode responder ao cliente.",
+      "INVITE_LEAVE": "Você pode sair da conversa quando quiser.",
+      "ACCEPT": "Aceitar",
+      "REFUSE": "Recusar",
+      "LATER": "Decidir depois",
+      "ACCEPTED": "Convite aceito. Você já pode responder.",
+      "REFUSED": "Convite recusado.",
+      "INVITE_ACCEPTED": "{name} aceitou o convite e já pode responder.",
+      "INVITE_REFUSED": "{name} recusou o convite.",
+      "TRANSFERRED": "{name} transferiu esta conversa para você. O responsável agora é você.",
+      "MOVED": "{name} transferiu esta conversa para {assignee}. Você não pode mais responder ao cliente.",
+      "TAKEN_OVER": "{name} assumiu esta conversa. Você continua atendendo junto e ainda pode responder.",
+      "GUEST_LEFT": "{name} saiu da conversa e não atende mais junto com você.",
+      "GUEST_REMOVED": "{name} encerrou a sua participação nesta conversa. Você não pode mais responder ao cliente."
+    },
+    "LOCK": {
+      "INVITED": "Você recebeu um convite para atender esta conversa. Aceite para responder ao cliente.",
+      "ANSWER_INVITE": "Responder ao convite"
+    },
+    "BULK": {
+      "COLLEAGUES": "Conversas que estão com outra pessoa não mudam: só o responsável ou um administrador transfere."
+    }
+  }
+}

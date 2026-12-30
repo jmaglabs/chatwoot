@@ -1,7 +1,7 @@
 # "Só o atribuído responde" (Conversations::ReplyRule) for every endpoint that
 # sends something to the customer in the name of a person: messages, Flows,
 # payment requests, contact info requests, location and contact cards. Only
-# the people the conversation is assigned to answer. The access token of an
+# the people who answer the conversation do it. The access token of an
 # administrator (integrations such as n8n) is not held to it, and neither are
 # agent bots (no Current.user).
 module ReplyRuleGuard
@@ -23,6 +23,13 @@ module ReplyRuleGuard
     return if admin_access_token?
 
     refuse_reply(:pending) if Conversations::ReplyRule.new(conversation: @conversation, user: Current.user).waiting_to_be_taken?
+  end
+
+  # A colleague's conversation is concluded, snoozed and opened only by who answers it.
+  def ensure_status_change_allowed!(status = params[:status])
+    return if admin_access_token? || Conversations::ReplyRule.new(conversation: @conversation, user: Current.user).can_change_status?(status)
+
+    refuse_reply(:status_refused)
   end
 
   def refuse_reply(refusal)

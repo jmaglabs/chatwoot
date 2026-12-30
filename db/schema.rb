@@ -943,6 +943,24 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_20_100000) do
     t.index ["phone_number", "account_id"], name: "index_contacts_on_phone_number_and_account_id"
   end
 
+  create_table "conversation_attendance_notices", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "actor_id"
+    t.string "kind", null: false
+    t.string "outcome"
+    t.bigint "note_message_id"
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "user_id"], name: "index_attendance_notices_open_by_person", where: "(closed_at IS NULL)"
+    t.index ["actor_id"], name: "index_conversation_attendance_notices_on_actor_id"
+    t.index ["conversation_id", "user_id"], name: "index_attendance_notices_open_invites", unique: true, where: "(((kind)::text = 'invite'::text) AND (closed_at IS NULL))"
+    t.index ["conversation_id"], name: "index_conversation_attendance_notices_on_conversation_id"
+    t.index ["user_id"], name: "index_conversation_attendance_notices_on_user_id"
+  end
+
   create_table "conversation_co_assignees", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "conversation_id", null: false

@@ -39,8 +39,12 @@ class CrmAttendanceAPI extends ApiClient {
     });
   }
 
-  take(id) {
-    return axios.post(`${this.url}/${id}/take`);
+  // takeOver: an administrator takes it from the colleague who has it.
+  take(id, { takeOver = false } = {}) {
+    return axios.post(
+      `${this.url}/${id}/take`,
+      takeOver ? { take_over: true } : undefined
+    );
   }
 
   targets(id) {

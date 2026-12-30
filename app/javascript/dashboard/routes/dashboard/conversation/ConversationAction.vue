@@ -7,14 +7,17 @@ import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAgentsList } from 'dashboard/composables/useAgentsList';
 import { useConversationLabels } from 'dashboard/composables/useConversationLabels';
 import { useConversationSuggestions } from 'dashboard/composables/useConversationSuggestions';
+import { useAttendanceWindows } from 'dashboard/composables/useAttendanceWindows';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { isAIAssigneeType } from 'dashboard/helper/agentHelper';
+import { canManageAttendance } from 'dashboard/helper/replyRule';
 import { CONVERSATION_PRIORITY } from 'shared/constants/messages';
 import {
   CAPTAIN_EVENTS,
   CONVERSATION_EVENTS,
 } from 'dashboard/helper/AnalyticsHelper/events';
 import ContactDetailsItem from './ContactDetailsItem.vue';
+import ConversationAttendance from './ConversationAttendance.vue';
 import ConversationCoAssignees from './ConversationCoAssignees.vue';
 import MultiselectDropdown from 'shared/components/ui/MultiselectDropdown.vue';
 import ConversationLabels from './labels/LabelBox.vue';
@@ -41,6 +44,13 @@ const canUpdate = computed(() => can('conversation_update'));
 const currentChat = useMapGetter('getSelectedChat');
 const currentUser = useMapGetter('getCurrentUser');
 const teams = useMapGetter('teams/getTeams');
+
+// With "Só o atribuído responde" who answers changes only in windows.
+const { isRuleOn, partOf, passToTeam } = useAttendanceWindows();
+const asksInWindows = computed(() => isRuleOn());
+const canChangeTeam = computed(
+  () => canAssign.value && canManageAttendance(partOf(currentChat.value))
+);
 
 const { agentsList } = useAgentsList(true, { includeAIAssignees: true });
 const { labelOptions, savedLabels, onUpdateLabels } = useConversationLabels();
@@ -132,12 +142,7 @@ const assignedTeam = computed({
     return currentChat.value.meta.team;
   },
   set(team) {
-    const conversationId = currentChat.value.id;
-    const teamId = team ? team.id : 0;
-    store.dispatch('setCurrentChatTeam', { team, conversationId });
-    store.dispatch('assignTeam', { conversationId, teamId }).then(() => {
-      useAlert(t('CONVERSATION.CHANGE_TEAM'));
-    });
+    passToTeam(currentChat.value, team);
   },
 });
 
@@ -305,7 +310,8 @@ const rejectSuggestedLabel = ({ title }) => {
 
 <template>
   <div>
-    <div>
+    <ConversationAttendance v-if="asksInWindows" />
+    <div v-else>
       <ContactDetailsItem
         compact
         :title="$t('CONVERSATION_SIDEBAR.ASSIGNEE_LABEL')"
@@ -346,7 +352,7 @@ const rejectSuggestedLabel = ({ title }) => {
       <MultiselectDropdown
         :options="teamsList"
         :selected-item="assignedTeam"
-        :disabled="!canAssign"
+        :disabled="!canChangeTeam"
         show-emoji-icon
         :multiselector-title="$t('AGENT_MGMT.MULTI_SELECTOR.TITLE.TEAM')"
         :multiselector-placeholder="$t('AGENT_MGMT.MULTI_SELECTOR.PLACEHOLDER')"

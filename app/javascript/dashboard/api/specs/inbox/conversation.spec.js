@@ -254,5 +254,41 @@ describe('#ConversationAPI', () => {
         '/api/v1/conversations/1/attachments'
       );
     });
+
+    it('#transferAttendance to a person or a team', () => {
+      conversationAPI.transferAttendance({
+        conversationId: 12,
+        assigneeId: 3,
+        teamId: null,
+        note: 'Falta o boleto',
+      });
+      expect(axiosMock.post).toHaveBeenCalledWith(
+        '/api/v1/conversations/12/attendance/transfer',
+        expect.objectContaining({ assignee_id: 3, note: 'Falta o boleto' })
+      );
+    });
+
+    it('#inviteToAttendance, #removeFromAttendance and #leaveAttendance', () => {
+      conversationAPI.inviteToAttendance({
+        conversationId: 12,
+        userIds: [3, 4],
+        note: '',
+      });
+      expect(axiosMock.post).toHaveBeenCalledWith(
+        '/api/v1/conversations/12/attendance/invite',
+        expect.objectContaining({ user_ids: [3, 4] })
+      );
+
+      conversationAPI.removeFromAttendance({ conversationId: 12, userId: 3 });
+      expect(axiosMock.post).toHaveBeenCalledWith(
+        '/api/v1/conversations/12/attendance/remove',
+        { user_id: 3 }
+      );
+
+      conversationAPI.leaveAttendance({ conversationId: 12 });
+      expect(axiosMock.post.mock.lastCall[0]).toBe(
+        '/api/v1/conversations/12/attendance/leave'
+      );
+    });
   });
 });

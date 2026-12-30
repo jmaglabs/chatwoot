@@ -62,6 +62,7 @@ describe('Dashboard', () => {
         stubs: {
           CommandBar: createCommandBarStub(commandBar),
           NextSidebar: true,
+          AttendanceWindows: true,
           MobileSidebarLauncher: true,
           CopilotLauncher: true,
           AiTeamLauncher: true,

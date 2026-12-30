@@ -4,6 +4,8 @@ import {
   isAnsweredBy,
   isReplyRuleOn,
   replyLockOf,
+  canChangeStatusOf,
+  canManageAttendance,
 } from '../replyRule';
 
 const NOW = Date.UTC(2026, 11, 22, 12, 0, 0);
@@ -142,5 +144,56 @@ describe('replyRule', () => {
     expect(
       replyLockOf({ settings, chat: { ...chat, status: 'open' }, userId: 7 })
     ).toBeNull();
+  });
+
+  describe('who passes it on and who changes its status', () => {
+    const chat = chatOf(
+      { id: 3, name: 'Ana' },
+      {
+        status: 'open',
+        meta: {
+          assignee: { id: 3, name: 'Ana' },
+          assignee_type: 'User',
+          co_assignees: [{ id: 7, name: 'Eu' }],
+        },
+      }
+    );
+    const manages = (userId, extra = {}) =>
+      canManageAttendance({ settings: {}, chat, userId, ...extra });
+    const changes = (userId, extra = {}) =>
+      canChangeStatusOf({ settings: {}, chat, userId, ...extra });
+
+    it('leaves passing it on to the responsible person and administrators', () => {
+      expect(manages(3)).toBe(true);
+      expect(manages(7)).toBe(false);
+      expect(manages(9)).toBe(false);
+      expect(manages(9, { isAdmin: true })).toBe(true);
+    });
+
+    it('lets a guest, but not an outsider, conclude it', () => {
+      expect(changes(3)).toBe(true);
+      expect(changes(7)).toBe(true);
+      expect(changes(9)).toBe(false);
+      expect(changes(9, { isAdmin: true })).toBe(true);
+      expect(changes(9, { chat: { ...chat, status: 'resolved' } })).toBe(true);
+    });
+
+    it('lets an outsider only reopen a resolved one', () => {
+      const resolved = { ...chat, status: 'resolved' };
+      const to = status =>
+        canChangeStatusOf({ settings: {}, chat: resolved, userId: 9 }, status);
+
+      expect(to('open')).toBe(true);
+      expect(to('snoozed')).toBe(false);
+      expect(to('pending')).toBe(false);
+      expect(to('muted')).toBe(false);
+    });
+
+    it('asks nothing with the rule off or while nobody has it', () => {
+      const settings = { reply_only_assignee: false };
+      expect(manages(9, { settings })).toBe(true);
+      expect(changes(9, { settings })).toBe(true);
+      expect(manages(9, { chat: chatOf(null) })).toBe(true);
+    });
   });
 });
