@@ -104,8 +104,8 @@
         "LABEL": "Avatar do Contato"
       },
       "NAME": {
-        "PLACEHOLDER": "Insira o nome completo do contato",
-        "LABEL": "Nome Completo"
+        "PLACEHOLDER": "Insira o nome do contato",
+        "LABEL": "Nome"
       },
       "BIO": {
         "PLACEHOLDER": "Insira a descrição do contato",

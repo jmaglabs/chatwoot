@@ -265,6 +265,220 @@
         "OTHER": "Check the settings of the AI.",
         "ASK_ADMIN": "Tell an administrator. Meanwhile you can write the answers yourself."
       }
+    },
+    "POSTS": {
+      "TITLE": "Google posts",
+      "SIDEBAR": "Posts",
+      "DESCRIPTION": "Updates, events and offers of the business profile on Search and Maps.",
+      "PROFILE": "Profile",
+      "EMPTY": "No posts on this Google profile.",
+      "LIVE_NOTE": "This comes straight from Google. To change or delete a post that is already out, open it on Google.",
+      "SEE": "See on Google",
+      "NO_TEXT": "Post without text",
+      "NO_PROFILE": {
+        "TITLE": "No Google profile in use",
+        "HINT": "Connect the Google account and choose the business profiles.",
+        "ACTION": "Open the connection"
+      },
+      "STATE": {
+        "LIVE": "Live",
+        "PROCESSING": "Under review by Google",
+        "REJECTED": "Rejected by Google",
+        "SCHEDULED": "Scheduled on Google",
+        "RECURRING": "Repeats on Google"
+      },
+      "REJECTED_HINT": "Nobody sees this post. A phone number in the text and forbidden subjects are common reasons.",
+      "TOPIC": {
+        "LABEL": "Type",
+        "STANDARD": "Update",
+        "STANDARD_HINT": "News with text, a photo and a button.",
+        "EVENT": "Event",
+        "EVENT_HINT": "Has a title, a start and an end.",
+        "OFFER": "Offer",
+        "OFFER_HINT": "Has a title, a start and an end, and may have a coupon and terms."
+      },
+      "FIELDS": {
+        "TITLE": "Title",
+        "TITLE_HINT": "Up to {count} characters.",
+        "STARTS_AT": "Starts at",
+        "ENDS_AT": "Ends at",
+        "DATES_HINT": "In the local time of the business.",
+        "COUPON": "Coupon (optional)",
+        "REDEEM_URL": "Link to redeem the offer (optional)",
+        "TERMS": "Terms of the offer (optional)"
+      },
+      "FACTS": {
+        "PERIOD": "From {start} to {end}",
+        "COUPON": "Coupon: {code}",
+        "REDEEM": "Redeem the offer",
+        "TERMS": "Terms: {terms}"
+      },
+      "BUTTON": {
+        "LABEL": "Button on Google",
+        "NONE": "No button",
+        "URL": "Link of the button",
+        "CALL_HINT": "The button uses the phone number of the Google profile.",
+        "LINK_HINT": "Without a button of your choice, the link of the post becomes the Learn more button.",
+        "BOOK": "Book",
+        "ORDER": "Order online",
+        "SHOP": "Buy",
+        "LEARN_MORE": "Learn more",
+        "SIGN_UP": "Sign up",
+        "CALL": "Call now"
+      },
+      "COMPOSE": {
+        "TITLE": "New Google post",
+        "EDIT_TITLE": "Edit Google post",
+        "PROFILES": "On which profiles",
+        "TEXT": "Text",
+        "TEXT_PLACEHOLDER": "Write the text",
+        "TEXT_HINT": "Leave phone numbers out of the text: Google may reject it. Use the Call now button."
+      },
+      "RECONNECT": {
+        "TITLE": "The Google login of {name} needs to be connected again.",
+        "HINT": "Save the draft first: you leave this page to connect.",
+        "ACTION": "Open the connection"
+      }
+    },
+    "NUMBERS": {
+      "TITLE": "Google numbers",
+      "SIDEBAR": "Numbers",
+      "DESCRIPTION": "How many people saw the business profile on Search and Maps, and what they did.",
+      "LOAD_ERROR": "Could not load the numbers of this profile.",
+      "DATES": "From {from} to {to}. Google takes some days to close the numbers.",
+      "BEFORE": "{count} in the {days} days before",
+      "EMPTY": "Google counted nothing in this period.",
+      "VIEWS_BY_DAY": "Views by day",
+      "ACTIONS_BY_DAY": "Actions by day",
+      "METRICS": {
+        "VIEWS_SEARCH": "Saw it on Search",
+        "VIEWS_MAPS": "Saw it on Maps",
+        "CALLS": "Taps to call",
+        "DIRECTIONS": "Asked for directions",
+        "WEBSITE": "Website clicks",
+        "MESSAGES": "Taps to chat",
+        "BOOKINGS": "Bookings",
+        "MENU": "Menu clicks"
+      },
+      "KEYWORDS": {
+        "TITLE": "What people searched for",
+        "DATES": "From {from} to {to}, with how many people searched.",
+        "BELOW": "fewer than {count}",
+        "EMPTY": "Google showed no searches for this profile.",
+        "LOAD_ERROR": "Could not load the searches of this profile."
+      }
+    },
+    "DETAILS": {
+      "TITLE": "Google profile",
+      "SIDEBAR": "Profile",
+      "DESCRIPTION": "Name, contacts and hours that people see on Search and Maps.",
+      "LOAD_ERROR": "Could not load the details of this profile.",
+      "FIELDS": {
+        "TITLE": "Business name",
+        "PHONES": "Phone numbers",
+        "WEBSITE": "Website",
+        "DESCRIPTION": "Description",
+        "STATUS": "Status",
+        "HOURS": "Hours of the week",
+        "SPECIAL_HOURS": "Special dates"
+      },
+      "MAIN_PHONE": "Main phone number",
+      "OTHER_PHONE": "Other phone number (optional)",
+      "PHONES_HINT": "With the area code.",
+      "STATUS": {
+        "OPEN": "Open",
+        "CLOSED_TEMPORARILY": "Closed for some time",
+        "CLOSED_PERMANENTLY": "Closed for good. This only changes on Google."
+      },
+      "HOURS": {
+        "HINT": "On the clock of the place where the business is.",
+        "ON_GOOGLE": "The hours of this profile are of a kind that can only be changed on Google.",
+        "CLOSED": "Closed",
+        "ADD": "More hours",
+        "ADD_TO": "More hours: {day}",
+        "REMOVE": "Remove these hours: {day}",
+        "OPENS": "Opens: {day}",
+        "CLOSES": "Closes: {day}",
+        "WHOLE_DAY": "24 hours",
+        "NEXT_DAY": "until the next day",
+        "DAYS": {
+          "0": "Monday",
+          "1": "Tuesday",
+          "2": "Wednesday",
+          "3": "Thursday",
+          "4": "Friday",
+          "5": "Saturday",
+          "6": "Sunday"
+        }
+      },
+      "SPECIAL_HOURS": {
+        "HINT": "Holidays and other days with different hours.",
+        "ADD": "New date",
+        "DATE": "Date",
+        "REMOVE": "Remove the date {date}"
+      },
+      "ADDRESS": "Address",
+      "CATEGORY": "Category",
+      "ONLY_ON_GOOGLE": "Address and category only change on Google.",
+      "SEE_ON_MAPS": "See on Maps",
+      "REVIEW_LINK": "Link to ask for a review",
+      "NOTICES": {
+        "NOT_VERIFIED": "This profile is not verified on Google. Until it is, it takes no changes.",
+        "PENDING": "Google is still reviewing a change. This page may show how it was before.",
+        "CHANGED_BY_GOOGLE": "Google changed something in this profile by itself. Open it on Google to accept or refuse."
+      },
+      "SAVE": "Save on Google",
+      "UNDO": "Undo",
+      "SAVED": "Sent. Google may take some time to show it.",
+      "RELOAD": "Refresh and lose my changes",
+      "LEAVE_HINT": "What you changed was not sent to Google.",
+      "CONFIRM": {
+        "TITLE": "Change it on Google?",
+        "HINT": "Everybody will see it on Search and Maps. Google may review it first. This will change:",
+        "EMPTIED": "{name} (will be empty)",
+        "ACTION": "Change"
+      }
+    },
+    "PHOTOS": {
+      "TITLE": "Google photos",
+      "SIDEBAR": "Photos",
+      "DESCRIPTION": "The photos the business put in the profile. The ones from customers are only on Google.",
+      "LOAD_ERROR": "Could not load the photos of this profile.",
+      "EMPTY": "No photo from the business in this profile.",
+      "COUNT": "{count} photo | {count} photos",
+      "VIEWS": "{count} view | {count} views",
+      "OPEN": "Open on Google: {category}",
+      "CATEGORIES": {
+        "COVER": "Cover",
+        "PROFILE": "Profile photo",
+        "EXTERIOR": "Outside",
+        "INTERIOR": "Inside",
+        "PRODUCT": "Product",
+        "AT_WORK": "At work",
+        "FOOD_AND_DRINK": "Food and drink",
+        "MENU": "Menu",
+        "COMMON_AREA": "Common area",
+        "ROOMS": "Rooms",
+        "TEAMS": "Team",
+        "ADDITIONAL": "Other",
+        "OTHER": "No category"
+      },
+      "ADD": {
+        "ACTION": "New photo",
+        "TITLE": "New photo on Google",
+        "HINT": "Everybody will see it in the business profile. Google may review it first.",
+        "CATEGORY": "Where the photo goes",
+        "ONLY_ONE": "The profile has only one. The new one takes the place of the current one.",
+        "CONFIRM": "Send",
+        "DONE": "Photo sent. Google may take some time to show it."
+      },
+      "REMOVE": {
+        "LABEL": "Delete photo: {category}",
+        "TITLE": "Delete this photo from Google?",
+        "HINT": "It leaves the business profile and does not come back by itself.",
+        "CONFIRM": "Delete",
+        "DONE": "Photo deleted on Google."
+      }
     }
   }
 }

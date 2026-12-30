@@ -15,6 +15,12 @@ class Social::Publishing::MediaUrl
 
   pattr_initialize :file, :image_format, [:instagram!]
 
+  # The smallest side of a photo that goes without a cut: a very long one gets narrow when it is reduced.
+  def self.smallest_side(file)
+    sides = [file.width, file.height].compact
+    (sides.min * [FACEBOOK_SIDE.fdiv(sides.max), 1].min).round if sides.any?
+  end
+
   def perform
     ActiveStorage::Current.url_options = Rails.application.routes.default_url_options if ActiveStorage::Current.url_options.blank?
     stored = file.image? ? photo.processed : file.file.blob

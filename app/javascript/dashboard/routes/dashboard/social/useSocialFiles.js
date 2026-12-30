@@ -9,7 +9,7 @@ const SEARCH_DELAY = 300;
 
 // The files of the library, one page at a time. The first load is of who uses
 // it; a change of the search or of a filter loads again.
-export function useSocialFiles() {
+export function useSocialFiles({ kind: firstKind = '' } = {}) {
   const { t } = useI18n();
   const { run, isPending } = useAbortableRequest();
 
@@ -20,7 +20,7 @@ export function useSocialFiles() {
 
   const search = ref('');
   const searched = ref(''); // what the list shows, a moment after the typing
-  const kind = ref('');
+  const kind = ref(firstKind);
   const collectionId = ref('');
   const page = ref(1);
 

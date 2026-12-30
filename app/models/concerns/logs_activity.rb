@@ -42,10 +42,10 @@ module LogsActivity
     self
   end
 
-  # Tells a change that was saved without callbacks.
-  def tell_change(*fields)
+  # Tells a change that was saved without callbacks. confirmed: false when it was made in another system, which did not answer.
+  def tell_change(*fields, confirmed: true)
     author = AuditLogs::Recorder.person
-    write_activity('update', author, fields.map(&:to_s)) if author
+    write_activity('update', author, fields.map(&:to_s), confirmed ? {} : { 'confirmed' => false }) if author
   end
 
   private
@@ -59,12 +59,12 @@ module LogsActivity
     write_activity(action, author, fields) unless fields == []
   end
 
-  def write_activity(action, author, fields)
+  def write_activity(action, author, fields, more = {})
     options = self.class.activity_options
     pause = options.pause.respond_to?(:call) ? instance_exec(&options.pause) : options.pause
     return if fields && pause && told_just_now?(pause, author, fields)
 
-    AuditLogs::Recorder.activity(self, author, action: action, changes: activity_changes(options, fields))
+    AuditLogs::Recorder.activity(self, author, action: action, changes: activity_changes(options, fields).merge(more))
   end
 
   def gone_now?

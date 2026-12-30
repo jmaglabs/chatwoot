@@ -6,6 +6,7 @@ import NetworkName from './NetworkName.vue';
 import PublicationPicture from './PublicationPicture.vue';
 import StatusLabel from './StatusLabel.vue';
 import { formatTime } from '../calendar';
+import { headlineOf } from '../googlePost';
 import { isStory } from '../stories/story';
 
 const props = defineProps({
@@ -37,9 +38,7 @@ const timeOf = ({
 const titleOf = publication =>
   isStory(publication)
     ? publication.story_rule?.name || t('SOCIAL_STORIES.STORY')
-    : publication.caption ||
-      publication.link ||
-      t('SOCIAL_MEDIA.POSTS.NO_CAPTION');
+    : headlineOf(publication) || t('SOCIAL_MEDIA.POSTS.NO_CAPTION');
 const problemOf = ({ targets }) =>
   targets.find(({ error }) => error)?.error.title;
 </script>

@@ -13,6 +13,7 @@ import { useSocialFiles } from '../useSocialFiles';
 
 const props = defineProps({
   max: { type: Number, required: true },
+  photosOnly: { type: Boolean, default: false },
 });
 const emit = defineEmits(['choose']);
 
@@ -29,7 +30,7 @@ const {
   collectionId,
   page,
   load,
-} = useSocialFiles();
+} = useSocialFiles({ kind: props.photosOnly ? 'image' : '' });
 
 const dialog = ref(null);
 const chosen = ref([]);
@@ -78,7 +79,11 @@ defineExpose({ open });
       @retry="load"
     />
     <div v-else class="flex flex-col gap-4">
-      <FileSearch v-model:search="search" v-model:kind="kind">
+      <FileSearch
+        v-model:search="search"
+        v-model:kind="kind"
+        :has-kinds="!photosOnly"
+      >
         <Select
           v-if="collections.length"
           v-model="collectionId"

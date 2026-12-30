@@ -59,6 +59,14 @@ export const formatTime = (time, locale, timeZone) =>
     timeZone,
   }).format(new Date(time * 1000));
 
+// "2026-12-30T14:30", or only the day, as it was typed: it has no timezone.
+export const formatMoment = (text, locale) =>
+  new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeStyle: text.includes('T') ? 'short' : undefined,
+    timeZone: 'UTC',
+  }).format(new Date(text.includes('T') ? `${text}Z` : text));
+
 // Such as "Horário de Brasília".
 export const timezoneName = (timeZone, locale) =>
   new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'longGeneric' })

@@ -2,11 +2,12 @@
   "SOCIAL_MEDIA": {
     "NETWORKS": {
       "INSTAGRAM": "Instagram",
-      "FACEBOOK": "Facebook"
+      "FACEBOOK": "Facebook",
+      "GOOGLE": "Google"
     },
     "POSTS": {
       "TITLE": "Posts",
-      "DESCRIPTION": "What is out, what is scheduled and the drafts of your Instagram and Facebook.",
+      "DESCRIPTION": "What is out, what is scheduled and the drafts of your social networks.",
       "VIEW": {
         "LABEL": "How to show",
         "CALENDAR": "Calendar",
@@ -45,7 +46,9 @@
         "TITLE": "No social network connected",
         "HINT": "Connect Instagram or a Facebook Page in Settings › Inboxes. Instagram must be connected together with its Facebook Page."
       },
-      "NEW": "New post"
+      "NEW": "New post",
+      "GOOGLE_NOTE": "This is what went out from this system.",
+      "GOOGLE_ALL": "See everything on Google"
     },
     "PUBLICATION": {
       "STATUS": {
@@ -94,7 +97,7 @@
     "COMPOSE": {
       "TITLE": "New post",
       "EDIT_TITLE": "Edit post",
-      "DESCRIPTION": "Write once and publish on Instagram, on Facebook or on both.",
+      "DESCRIPTION": "Write once and publish on one or more networks.",
       "LOAD_ERROR": "The post could not be opened. Try again.",
       "SAVE_ERROR": "It could not be saved. What you wrote is still here; try again.",
       "ALREADY_SENT": "This post was already sent and can no longer be edited.",
@@ -117,7 +120,9 @@
         "REMOVE": "Remove {name} from the post",
         "LIBRARY_TITLE": "Choose from the library",
         "LIBRARY_HINT": "Click the file you want to use. | Click the files in the order they will appear. Up to {max}.",
-        "USE": "Use ({count})"
+        "USE": "Use ({count})",
+        "PHOTO": "Photo",
+        "PHOTO_HINT": "One photo, at least 250 pixels on each side."
       },
       "FORMAT": {
         "LABEL": "Photo format",

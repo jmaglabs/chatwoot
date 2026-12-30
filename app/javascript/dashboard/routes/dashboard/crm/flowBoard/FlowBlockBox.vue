@@ -95,30 +95,35 @@ const frameClass = computed(() => {
         </button>
       </span>
     </header>
-    <p
-      v-if="summary"
-      class="px-3 mb-2 text-xs break-words text-n-slate-11 line-clamp-3"
+    <div
+      v-if="summary || warnings.length || problems.length"
+      class="flex flex-col gap-2 px-3 pb-2 text-xs"
     >
-      {{ summary }}
-    </p>
-    <p
-      v-for="warning in warnings"
-      :key="warning"
-      class="px-3 mb-2 text-xs text-n-amber-11"
-      data-test="node-warning"
-    >
-      {{ warning }}
-    </p>
-    <ul
-      v-if="problems.length"
-      class="flex flex-col gap-0.5 px-3 mb-2 text-xs list-none text-n-ruby-11"
-      role="alert"
-      data-test="node-problems"
-    >
-      <li v-for="problem in problems" :key="problem" class="line-clamp-2">
-        {{ problem }}
-      </li>
-    </ul>
+      <p
+        v-if="summary"
+        class="m-0 text-xs break-words text-n-slate-11 line-clamp-3"
+      >
+        {{ summary }}
+      </p>
+      <p
+        v-for="warning in warnings"
+        :key="warning"
+        class="m-0 text-xs text-n-amber-11"
+        data-test="node-warning"
+      >
+        {{ warning }}
+      </p>
+      <ul
+        v-if="problems.length"
+        class="flex flex-col gap-0.5 m-0 list-none text-n-ruby-11"
+        role="alert"
+        data-test="node-problems"
+      >
+        <li v-for="problem in problems" :key="problem" class="line-clamp-2">
+          {{ problem }}
+        </li>
+      </ul>
+    </div>
     <ul
       v-if="exits.length"
       class="flex flex-col m-0 text-xs list-none border-t border-n-weak"

@@ -1,6 +1,6 @@
 # Keeps what the person wrote as a draft, for its time, or sends it now. Nothing is kept when a network would not take it.
 #
-#   Social::SavePublication.new(publication, inboxes).perform(params) # params[:send] => 'draft', 'schedule' or 'now'
+#   Social::SavePublication.new(publication, inboxes, google_profiles: profiles).perform(params) # params[:send] => 'draft', 'schedule' or 'now'
 class Social::SavePublication
   class Refused < StandardError; end
 
@@ -8,10 +8,10 @@ class Social::SavePublication
   SCHEDULE = 'schedule'.freeze
   NOW = 'now'.freeze
   MAX_AHEAD = 1.year
-  FIELDS = { 'post' => %i[caption link image_format], 'story' => %i[image_format mentions] }.freeze
+  FIELDS = { 'post' => %i[caption link image_format google_post], 'story' => %i[image_format mentions] }.freeze
 
-  # inboxes: the ones the person may post to.
-  pattr_initialize :publication, :inboxes
+  # inboxes and google_profiles: the ones the person may post to.
+  pattr_initialize :publication, :inboxes, [:google_profiles]
 
   def perform(params)
     publication.transaction do
@@ -29,7 +29,8 @@ class Social::SavePublication
   def write(params)
     publication.update!(**params.slice(*FIELDS[publication.kind]).to_h.symbolize_keys, status: SocialPublication::DRAFT, scheduled_at: nil)
     replace_files(Array(params[:file_ids]).map(&:to_i).uniq)
-    replace_targets(Array(params[:inbox_ids]).map(&:to_i).uniq)
+    replace_targets(inbox: found(inboxes, params[:inbox_ids]),
+                    google_business_profile: found(google_profiles || GoogleBusinessProfile.none, params[:google_profile_ids]))
     publication.reload
   end
 
@@ -44,12 +45,19 @@ class Social::SavePublication
     ids.each_with_index { |id, position| publication.publication_files.create!(file_id: id, position: position) }
   end
 
-  def replace_targets(ids)
-    chosen = inboxes.where(id: ids).order(:id).to_a
+  def found(allowed, ids)
+    ids = Array(ids).map(&:to_i).uniq
+    chosen = allowed.where(id: ids).order(:id).to_a
     refuse(:inbox_gone) if chosen.size < ids.size
+    chosen
+  end
+
+  # { inbox: [...], google_business_profile: [...] }
+  def replace_targets(chosen)
+    refuse(:story_to_google) if publication.story? && chosen[:google_business_profile].any?
 
     publication.targets.delete_all
-    chosen.each { |inbox| publication.targets.create!(inbox: inbox) }
+    chosen.each { |network, places| places.each { |place| publication.targets.create!(network => place) } }
   end
 
   # As the person typed it, in the timezone of the account: "2026-12-30T14:30".

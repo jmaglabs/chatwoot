@@ -118,6 +118,20 @@ describe('DataManager', () => {
       const result = await dataManager.get({ modelName: 'inbox' });
       expect(result).toEqual(newData);
     });
+
+    it('should not collide when two loads replace the same rows at once', async () => {
+      const inboxData = [
+        { id: 1, name: 'inbox-1' },
+        { id: 2, name: 'inbox-2' },
+      ];
+
+      await Promise.all([
+        dataManager.replace({ modelName: 'inbox', data: inboxData }),
+        dataManager.replace({ modelName: 'inbox', data: inboxData }),
+      ]);
+      const result = await dataManager.get({ modelName: 'inbox' });
+      expect(result).toEqual(inboxData);
+    });
   });
 
   describe('push', () => {

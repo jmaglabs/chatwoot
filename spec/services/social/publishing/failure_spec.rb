@@ -21,11 +21,22 @@ RSpec.describe Social::Publishing::Failure do
     expect((lost + refused).select { |cause| described_class.uncertain?(cause) }).to eq(lost)
   end
 
+  it 'reads the reason in what Google answered, uncertain only without an answer' do
+    { unreachable: 'temporary', limit: 'busy', token_refused: 'disconnected', post_refused: 'google_refused', posts_denied: 'google_denied',
+      api_disabled: 'google_closed', something_else: 'unknown' }.each do |reason, kind|
+      cause = GoogleBusiness::Error.new(reason)
+      expect(described_class.from(cause).kind).to eq(kind)
+      expect(described_class.uncertain?(cause)).to be(reason == :unreachable)
+    end
+  end
+
   it 'has words for every reason, in both languages' do
     %i[en pt_BR].each do |locale|
       texts = I18n.t('social.publications.failures', locale: locale, fallback: false)
-      expect(texts.keys.map(&:to_s)).to match_array(described_class::KINDS + ['no_network'])
-      expect(texts.values).to all(include(title: be_present, help: be_present))
+      google = I18n.t('social.publications.google_failures', locale: locale, fallback: false)
+      expect(texts.keys.map(&:to_s)).to match_array(described_class::KINDS.grep_v(/google/) + ['no_network'])
+      expect(google.keys.map(&:to_s)).to include(*described_class::KINDS.grep(/google/), *described_class::TRANSIENT - ['media_fetch'])
+      expect(texts.values + google.values).to all(include(title: be_present, help: be_present))
     end
   end
 end

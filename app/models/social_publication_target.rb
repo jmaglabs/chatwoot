@@ -1,5 +1,5 @@
-# A post on its way to one network (Social::Publishing::Runner). Nobody knows whether an `unconfirmed` one went out: the network
-# did not answer, and the person has to look, so it is never sent twice.
+# A post on its way to one network, an inbox or a Google Business profile (Social::Publishing::Runner). Nobody knows whether an
+# `unconfirmed` one went out: the network did not answer, and the person has to look, so it is never sent twice.
 class SocialPublicationTarget < ApplicationRecord
   WAITING = 'waiting'.freeze
   PUBLISHING = 'publishing'.freeze
@@ -17,9 +17,14 @@ class SocialPublicationTarget < ApplicationRecord
                      locked_until: nil }.freeze
 
   belongs_to :publication, class_name: 'SocialPublication', inverse_of: :targets
-  belongs_to :inbox
+  belongs_to :inbox, optional: true
+  belongs_to :google_business_profile, optional: true
 
   enum :status, STATUSES.index_by(&:itself)
+
+  validates :inbox, presence: true, unless: :google_business_profile_id
+
+  scope :to_google, -> { where.not(google_business_profile_id: nil) }
 
   # The ones whose job was lost: each step also schedules its own.
   scope :overdue, ->(time) { publishing.where(next_attempt_at: ..time).and(where(locked_until: nil).or(where(locked_until: ..Time.current))) }
@@ -28,8 +33,21 @@ class SocialPublicationTarget < ApplicationRecord
     published? || unconfirmed? || publishing?
   end
 
+  # 'instagram', 'facebook' or 'google'.
+  def network
+    google_business_profile_id ? 'google' : SocialPresenter.network(inbox)
+  end
+
   def instagram?
-    inbox.channel_type == 'Channel::Instagram'
+    network == 'instagram'
+  end
+
+  def facebook?
+    network == 'facebook'
+  end
+
+  def google?
+    network == 'google'
   end
 
   def finish!(status, attributes = {})

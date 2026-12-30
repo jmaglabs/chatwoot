@@ -5,24 +5,39 @@ import SocialConnectionsAPI from 'dashboard/api/socialConnections';
 import SocialPublicationsAPI from 'dashboard/api/socialPublications';
 import { errorText } from '../instagramComments/errors';
 import { clockIn, nextHourIn } from './calendar';
+import { emptyGooglePost } from './googlePost';
 import { isTooLate } from './sentBefore';
 
-const CAPTION_LIMITS = { instagram: 2200, facebook: 63206 };
+const GOOGLE = 'google';
+const CAPTION_LIMITS = { google: 1500, instagram: 2200, facebook: 63206 };
 
 const now = () => Date.now() / 1000;
 
+// The profiles of Google Business are not inboxes, and may have the same id.
+const googleId = id => `google-${id}`;
+const connectionsOf = (data, onlyGoogle) => [
+  ...(onlyGoogle ? [] : data.payload),
+  ...(data.google_profiles || []).map(profile => ({
+    ...profile,
+    id: googleId(profile.id),
+    profileId: profile.id,
+  })),
+];
+
 const emptyForm = () => ({
-  inboxIds: [],
+  inboxIds: [], // and the ones of googleId
   files: [],
   caption: '',
   link: '',
   imageFormat: 'original',
+  google: emptyGooglePost(),
   isScheduled: false,
   scheduledAt: '',
 });
 
 // What is written in "Nova publicação", or in one that is not out yet.
-export function usePostForm() {
+// options.onlyGoogle: in the page of Google Business, only its profiles.
+export function usePostForm(options = {}) {
   const { t } = useI18n();
   const { run } = useAbortableRequest();
 
@@ -41,22 +56,28 @@ export function usePostForm() {
     connections.value.filter(({ id }) => form.value.inboxIds.includes(id))
   );
   const goesTo = network => chosen.value.some(item => item.network === network);
+  const goesToGoogle = computed(() => options.onlyGoogle || goesTo(GOOGLE));
   const allowsLink = computed(
     () => goesTo('facebook') && !goesTo('instagram') && !form.value.files.length
   );
-  const captionLimit = computed(
-    () => CAPTION_LIMITS[goesTo('instagram') ? 'instagram' : 'facebook']
-  );
+  const captionLimit = computed(() => {
+    if (goesToGoogle.value) return CAPTION_LIMITS.google;
+    return CAPTION_LIMITS[goesTo('instagram') ? 'instagram' : 'facebook'];
+  });
   const isBlocked = computed(() =>
     chosen.value.some(({ can_publish: canPublish }) => canPublish === false)
   );
 
   const contents = computed(() => ({
-    inbox_ids: form.value.inboxIds,
+    inbox_ids: form.value.inboxIds.filter(id => typeof id === 'number'),
+    google_profile_ids: chosen.value
+      .map(({ profileId }) => profileId)
+      .filter(Boolean),
     file_ids: form.value.files.map(({ id }) => id),
     caption: form.value.caption,
     link: allowsLink.value ? form.value.link.trim() : '',
     image_format: form.value.imageFormat,
+    google_post: goesToGoogle.value ? form.value.google : {},
   }));
   const snapshot = computed(() =>
     JSON.stringify([
@@ -74,11 +95,14 @@ export function usePostForm() {
     const { targets, files, scheduled_at: time } = publication;
     const isAhead = publication.status === 'scheduled' && time > now();
     form.value = {
-      inboxIds: targets.map(({ inbox_id: id }) => id),
+      inboxIds: targets.map(({ inbox_id: id, google_profile_id: profileId }) =>
+        profileId ? googleId(profileId) : id
+      ),
       files,
       caption: publication.caption || '',
       link: publication.link || '',
       imageFormat: publication.image_format,
+      google: { ...emptyGooglePost(), ...publication.google_post },
       isScheduled: isAhead,
       scheduledAt: isAhead
         ? clockIn(time, timezone.value)
@@ -86,8 +110,22 @@ export function usePostForm() {
     };
   };
 
+  // A post is not for Google unless the person says so; in the page of Google
+  // it is for the profile that was open there, or for the only one.
+  const firstIds = profileId => {
+    const ready = connections.value.filter(
+      ({ can_publish: canPublish }) => canPublish !== false
+    );
+    const first = ready.filter(item =>
+      options.onlyGoogle
+        ? ready.length === 1 || item.profileId === Number(profileId)
+        : item.network !== GOOGLE
+    );
+    return first.map(({ id }) => id);
+  };
+
   // Without an id, a new one.
-  const load = async id => {
+  const load = async (id, profileId) => {
     publicationId = id;
     requestId = globalThis.crypto?.randomUUID?.();
     isLoading.value = true;
@@ -102,16 +140,14 @@ export function usePostForm() {
       );
       if (!responses) return;
       const [{ data }, publication] = responses;
-      connections.value = data.payload;
+      connections.value = connectionsOf(data, options.onlyGoogle);
       timezone.value = data.meta.timezone;
       isEditable.value = !publication || publication.data.payload.editable;
       if (publication) fill(publication.data.payload);
       else
         form.value = {
           ...emptyForm(),
-          inboxIds: connections.value
-            .filter(({ can_publish: canPublish }) => canPublish !== false)
-            .map(({ id: inboxId }) => inboxId),
+          inboxIds: firstIds(profileId),
           scheduledAt: nextHourIn(timezone.value),
         };
       saved.value = snapshot.value;
@@ -124,7 +160,7 @@ export function usePostForm() {
   // After a login: what was written stays.
   const reloadConnections = async () => {
     const { data } = await SocialConnectionsAPI.get();
-    connections.value = data.payload;
+    connections.value = connectionsOf(data, options.onlyGoogle);
   };
 
   // send: 'draft', 'schedule' or 'now'. Null when it was not kept.
@@ -157,6 +193,7 @@ export function usePostForm() {
     timezone,
     form,
     chosen,
+    goesToGoogle,
     allowsLink,
     captionLimit,
     isBlocked,

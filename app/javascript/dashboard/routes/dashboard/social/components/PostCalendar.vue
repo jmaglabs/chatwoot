@@ -11,6 +11,7 @@ import PostRows from './PostRows.vue';
 import PublicationPicture from './PublicationPicture.vue';
 import PublicationRows from './PublicationRows.vue';
 import { dayIn, formatDay, moveMonth, weeksOf } from '../calendar';
+import { headlineOf } from '../googlePost';
 
 const props = defineProps({
   posts: { type: Array, required: true },
@@ -42,6 +43,9 @@ const title = computed(() =>
   })
 );
 
+const timeOf = publication =>
+  (publication.status === 'published' && publication.published_at) ||
+  publication.scheduled_at;
 // Oldest first, as the day went. Each entry is a post or a publication.
 const entriesByDay = computed(() => {
   const days = {};
@@ -53,7 +57,7 @@ const entriesByDay = computed(() => {
     })),
     ...props.publications.map(publication => ({
       key: `publication-${publication.id}`,
-      time: publication.scheduled_at,
+      time: timeOf(publication),
       publication,
     })),
   ]
@@ -64,13 +68,19 @@ const entriesByDay = computed(() => {
     });
   return days;
 });
+const STATUS_BADGES = {
+  failed: ['bg-n-ruby-9', 'i-lucide-x'],
+  published: ['bg-n-teal-9', 'i-lucide-check'],
+};
+const badgeOf = ({ status }) =>
+  STATUS_BADGES[status] || ['bg-n-brand', 'i-lucide-clock'];
 const entriesOf = day => entriesByDay.value[day] || [];
 const of = (day, kind) =>
   entriesOf(day)
     .map(entry => entry[kind])
     .filter(Boolean);
 const captionOf = ({ post, publication }) =>
-  (post || publication).caption?.slice(0, 80) ||
+  (post ? post.caption : headlineOf(publication))?.slice(0, 80) ||
   t('SOCIAL_MEDIA.POSTS.NO_CAPTION');
 const open = ({ post, publication }) =>
   post ? emit('open', post) : emit('openPublication', publication);
@@ -224,20 +234,9 @@ const describe = day =>
                 />
                 <span
                   class="absolute flex items-center justify-center text-white rounded-full size-4 -top-1 -end-1"
-                  :class="
-                    entry.publication.status === 'failed'
-                      ? 'bg-n-ruby-9'
-                      : 'bg-n-brand'
-                  "
+                  :class="badgeOf(entry.publication)[0]"
                 >
-                  <span
-                    class="size-3"
-                    :class="
-                      entry.publication.status === 'failed'
-                        ? 'i-lucide-x'
-                        : 'i-lucide-clock'
-                    "
-                  />
+                  <span class="size-3" :class="badgeOf(entry.publication)[1]" />
                 </span>
               </template>
             </button>
