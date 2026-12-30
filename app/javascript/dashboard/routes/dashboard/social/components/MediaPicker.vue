@@ -10,11 +10,12 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import LibraryDialog from './LibraryDialog.vue';
 import MediaPreview from './MediaPreview.vue';
 import UploadList from './UploadList.vue';
-import { ACCEPTED_TYPES } from '../media';
+import { ACCEPTED_TYPES, PHOTO_TYPES } from '../media';
 import { useSocialUploads } from '../useSocialUploads';
 
 const props = defineProps({
   max: { type: Number, default: 10 },
+  photosOnly: { type: Boolean, default: false },
 });
 const files = defineModel({ type: Array, required: true });
 const isUploadingModel = defineModel('uploading', { type: Boolean });
@@ -63,7 +64,11 @@ onMounted(async () => {
 <template>
   <fieldset class="flex flex-col min-w-0 gap-3 p-0 m-0 border-0">
     <legend class="p-0 mb-2 text-sm font-medium text-n-slate-12">
-      {{ t('SOCIAL_MEDIA.COMPOSE.MEDIA.LABEL', max) }}
+      {{
+        photosOnly
+          ? t('SOCIAL_MEDIA.COMPOSE.MEDIA.PHOTO')
+          : t('SOCIAL_MEDIA.COMPOSE.MEDIA.LABEL', max)
+      }}
     </legend>
     <ul v-if="files.length" class="flex flex-wrap gap-3 p-0 m-0 list-none">
       <li
@@ -148,14 +153,23 @@ onMounted(async () => {
       type="file"
       :multiple="max > 1"
       class="hidden"
-      :accept="ACCEPTED_TYPES"
+      :accept="photosOnly ? PHOTO_TYPES : ACCEPTED_TYPES"
       :aria-label="t('SOCIAL_MEDIA.COMPOSE.MEDIA.FROM_DEVICE')"
       data-testid="file-picker"
       @change="choose"
     />
     <p class="mb-0 text-xs text-n-slate-11">
-      {{ t('SOCIAL_MEDIA.COMPOSE.MEDIA.HINT', { max }, max) }}
+      {{
+        photosOnly
+          ? t('SOCIAL_MEDIA.COMPOSE.MEDIA.PHOTO_HINT')
+          : t('SOCIAL_MEDIA.COMPOSE.MEDIA.HINT', { max }, max)
+      }}
     </p>
-    <LibraryDialog ref="library" :max="max" @choose="files = $event" />
+    <LibraryDialog
+      ref="library"
+      :max="max"
+      :photos-only="photosOnly"
+      @choose="files = $event"
+    />
   </fieldset>
 </template>

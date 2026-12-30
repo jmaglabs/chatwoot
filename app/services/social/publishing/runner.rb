@@ -1,4 +1,4 @@
-# Takes a post to one network, a step at a time, and leaves the next one scheduled: nobody waits here for Meta to work on a video.
+# Takes a post to one network, a step at a time, and leaves the next one scheduled: nobody waits here for the network to work on a video.
 #
 # It never publishes twice: only who holds the lock of the target works on it, SENDING is written down before the call that
 # publishes, and whoever finds the target there (a lost answer, a restart) asks the network what happened instead of repeating it.
@@ -8,6 +8,8 @@ class Social::Publishing::Runner
   LOCK_FOR = 5.minutes
   CHECK_AGAIN = 30.seconds
   PROCESSING_LIMIT = 30.minutes
+  # What each network raises when a call fails.
+  REFUSALS = [Instagram::GraphClient::Error, GoogleBusiness::Error].freeze
   RETRIES = [1.minute, 5.minutes, 15.minutes].freeze
 
   pattr_initialize :target
@@ -16,7 +18,7 @@ class Social::Publishing::Runner
     advance if take
   rescue LostLock
     Rails.logger.warn("[Social] target #{target.id} is with someone else")
-  rescue Instagram::GraphClient::Error => e
+  rescue *REFUSALS => e
     fail_with(Social::Publishing::Failure.from(e))
   rescue Social::Publishing::Failure => e
     fail_with(e)
@@ -76,7 +78,7 @@ class Social::Publishing::Runner
   # nil when the answer was lost.
   def call_network
     publish_there
-  rescue Instagram::GraphClient::Error => e
+  rescue *REFUSALS => e
     return if Social::Publishing::Failure.uncertain?(e)
 
     go_to(SocialPublicationTarget::PROCESSING)
@@ -103,19 +105,19 @@ class Social::Publishing::Runner
     return finish(SocialPublicationTarget::PUBLISHED, **known, published_at: Time.current) unless network.confirms?
 
     go_to(SocialPublicationTarget::CONFIRMING, **known)
-    again(CHECK_AGAIN)
+    again(network.check_again)
   end
 
   def confirm
     return finish(SocialPublicationTarget::PUBLISHED, published_at: Time.current) if network.confirmed?
 
     wait_for_confirmation
-  rescue Instagram::GraphClient::Error => e
+  rescue *REFUSALS => e
     wait_for_confirmation(e.detail)
   end
 
   def wait_for_confirmation(detail = nil)
-    return again(CHECK_AGAIN) if target.step_at > PROCESSING_LIMIT.ago
+    return again(network.check_again) if target.step_at > PROCESSING_LIMIT.ago
 
     finish(SocialPublicationTarget::UNCONFIRMED, error_kind: 'unconfirmed', error_detail: detail)
   end
@@ -151,7 +153,7 @@ class Social::Publishing::Runner
 
   def allowed?
     account = target.publication.account
-    account.active? && AccountModules.enabled?(account, target.instagram? ? 'channel_instagram' : 'channel_facebook')
+    account.active? && (target.google? || AccountModules.enabled?(account, "channel_#{target.network}"))
   end
 
   def network
@@ -159,6 +161,7 @@ class Social::Publishing::Runner
   end
 
   def network_class
+    return Social::Publishing::Google if target.google?
     return target.instagram? ? Social::Publishing::InstagramStory : Social::Publishing::FacebookStory if target.publication.story?
 
     target.instagram? ? Social::Publishing::Instagram : Social::Publishing::Facebook

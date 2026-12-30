@@ -22,6 +22,10 @@ const PATHS = {
   social_story_rules_edit: 'social/stories/automatic/:ruleId/edit',
   social_library: 'social/library',
   instagram_comments: 'comments',
+  google_business_posts: 'google-business/posts',
+  google_business_posts_new: 'google-business/posts/new',
+  google_business_posts_edit: 'google-business/posts/:publicationId/edit',
+  google_business_settings: 'settings/google-business',
 };
 
 // The page of a route of "Redes sociais", with the others empty.
@@ -29,7 +33,8 @@ export const mountSocialPage = async (
   component,
   name,
   query = {},
-  params = {}
+  params = {},
+  props = {}
 ) => {
   const page = { template: '<div />' };
   const router = createRouter({
@@ -38,6 +43,7 @@ export const mountSocialPage = async (
       path: `/app/accounts/:accountId/${path}`,
       name: route,
       component: route === name ? component : page,
+      props: route === name && props,
     })),
   });
   await router.push({ name, params: { accountId: 1, ...params }, query });

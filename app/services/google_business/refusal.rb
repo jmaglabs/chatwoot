@@ -12,15 +12,18 @@ class GoogleBusiness::Refusal
   # A profile that Google did not verify, or a review that is no longer there.
   REVIEWS_HTTP = { **HTTP, 400 => :review_refused, 403 => :reviews_denied, 404 => :review_gone }.freeze
 
-  def initialize(http_code, body, api:)
+  POSTS_HTTP = { **HTTP, 400 => :post_refused, 403 => :posts_denied, 404 => :post_gone }.freeze
+
+  def initialize(http_code, body, api:, path: '')
     @http_code = http_code
     @api = api
+    @path = path
     @problem = body['error'].is_a?(Hash) ? body['error'] : {}
     @details = Array(@problem['details']).grep(Hash)
   end
 
   def error
-    GoogleBusiness::Error.new(reason, api: API_NAMES[@api])
+    GoogleBusiness::Error.new(reason, api: API_NAMES[@api], detail: @problem['message'].to_s.presence)
   end
 
   private
@@ -30,7 +33,13 @@ class GoogleBusiness::Refusal
     return known if known
     return over_limit if @http_code == 429 || @problem['status'] == 'RESOURCE_EXHAUSTED'
 
-    (@api == GoogleBusiness::Client::REVIEWS_API ? REVIEWS_HTTP : HTTP).fetch(@http_code, :unreachable)
+    answers.fetch(@http_code, :unreachable)
+  end
+
+  def answers
+    return HTTP unless @api == GoogleBusiness::Client::REVIEWS_API
+
+    @path.include?('/localPosts') ? POSTS_HTTP : REVIEWS_HTTP
   end
 
   # Until Google approves the project for these APIs, its limit is 0 requests per

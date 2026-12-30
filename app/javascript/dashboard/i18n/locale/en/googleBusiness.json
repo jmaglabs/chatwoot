@@ -265,6 +265,80 @@
         "OTHER": "Check the settings of the AI.",
         "ASK_ADMIN": "Tell an administrator. Meanwhile you can write the answers yourself."
       }
+    },
+    "POSTS": {
+      "TITLE": "Google posts",
+      "SIDEBAR": "Posts",
+      "DESCRIPTION": "Updates, events and offers of the business profile on Search and Maps.",
+      "PROFILE": "Profile",
+      "EMPTY": "No posts on this Google profile.",
+      "LIVE_NOTE": "This comes straight from Google. To change or delete a post that is already out, open it on Google.",
+      "SEE": "See on Google",
+      "NO_TEXT": "Post without text",
+      "NO_PROFILE": {
+        "TITLE": "No Google profile in use",
+        "HINT": "Connect the Google account and choose the business profiles to post from here.",
+        "ACTION": "Open the connection"
+      },
+      "STATE": {
+        "LIVE": "Live",
+        "PROCESSING": "Under review by Google",
+        "REJECTED": "Rejected by Google",
+        "SCHEDULED": "Scheduled on Google",
+        "RECURRING": "Repeats on Google"
+      },
+      "REJECTED_HINT": "Nobody sees this post. A phone number in the text and forbidden subjects are common reasons.",
+      "TOPIC": {
+        "LABEL": "Type",
+        "STANDARD": "Update",
+        "STANDARD_HINT": "News with text, a photo and a button.",
+        "EVENT": "Event",
+        "EVENT_HINT": "Has a title, a start and an end.",
+        "OFFER": "Offer",
+        "OFFER_HINT": "Has a title, a start and an end, and may have a coupon and terms."
+      },
+      "FIELDS": {
+        "TITLE": "Title",
+        "TITLE_HINT": "Up to {count} characters.",
+        "STARTS_AT": "Starts at",
+        "ENDS_AT": "Ends at",
+        "DATES_HINT": "In the local time of the business.",
+        "COUPON": "Coupon (optional)",
+        "REDEEM_URL": "Link to redeem the offer (optional)",
+        "TERMS": "Terms of the offer (optional)"
+      },
+      "FACTS": {
+        "PERIOD": "From {start} to {end}",
+        "COUPON": "Coupon: {code}",
+        "REDEEM": "Redeem the offer",
+        "TERMS": "Terms: {terms}"
+      },
+      "BUTTON": {
+        "LABEL": "Button on Google",
+        "NONE": "No button",
+        "URL": "Link of the button",
+        "CALL_HINT": "The button uses the phone number of the Google profile.",
+        "LINK_HINT": "Without a button of your choice, the link of the post becomes the Learn more button.",
+        "BOOK": "Book",
+        "ORDER": "Order online",
+        "SHOP": "Buy",
+        "LEARN_MORE": "Learn more",
+        "SIGN_UP": "Sign up",
+        "CALL": "Call now"
+      },
+      "COMPOSE": {
+        "TITLE": "New Google post",
+        "EDIT_TITLE": "Edit Google post",
+        "PROFILES": "On which profiles",
+        "TEXT": "Text",
+        "TEXT_PLACEHOLDER": "Write the text",
+        "TEXT_HINT": "Leave phone numbers out of the text: Google may reject it. Use the Call now button."
+      },
+      "RECONNECT": {
+        "TITLE": "The Google login of {name} needs to be connected again.",
+        "HINT": "Save the draft first: you leave this page to connect.",
+        "ACTION": "Open the connection"
+      }
     }
   }
 }

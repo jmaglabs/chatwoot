@@ -2,11 +2,12 @@
   "SOCIAL_MEDIA": {
     "NETWORKS": {
       "INSTAGRAM": "Instagram",
-      "FACEBOOK": "Facebook"
+      "FACEBOOK": "Facebook",
+      "GOOGLE": "Google"
     },
     "POSTS": {
       "TITLE": "Publicações",
-      "DESCRIPTION": "O que já saiu, o que está agendado e os rascunhos do seu Instagram e do seu Facebook.",
+      "DESCRIPTION": "O que já saiu, o que está agendado e os rascunhos das suas redes sociais.",
       "VIEW": {
         "LABEL": "Como mostrar",
         "CALENDAR": "Calendário",
@@ -45,7 +46,9 @@
         "TITLE": "Nenhuma rede social conectada",
         "HINT": "Conecte o Instagram ou a Página do Facebook em Canais › Conexões. O Instagram precisa ser conectado junto com a Página do Facebook."
       },
-      "NEW": "Nova publicação"
+      "NEW": "Nova publicação",
+      "GOOGLE_NOTE": "Aqui está o que saiu por este sistema.",
+      "GOOGLE_ALL": "Ver tudo que está no Google"
     },
     "PUBLICATION": {
       "STATUS": {
@@ -94,7 +97,7 @@
     "COMPOSE": {
       "TITLE": "Nova publicação",
       "EDIT_TITLE": "Editar publicação",
-      "DESCRIPTION": "Escreva uma vez e publique no Instagram, no Facebook ou nos dois.",
+      "DESCRIPTION": "Escreva uma vez e publique em uma ou mais redes.",
       "LOAD_ERROR": "Não foi possível abrir a publicação. Tente de novo.",
       "SAVE_ERROR": "Não foi possível salvar. O que você escreveu continua aqui; tente de novo.",
       "ALREADY_SENT": "Esta publicação já foi enviada e não pode mais ser editada.",
@@ -117,7 +120,9 @@
         "REMOVE": "Tirar {name} da publicação",
         "LIBRARY_TITLE": "Escolher da biblioteca",
         "LIBRARY_HINT": "Clique no arquivo que você quer usar. | Clique nos arquivos na ordem em que vão aparecer. Até {max}.",
-        "USE": "Usar ({count})"
+        "USE": "Usar ({count})",
+        "PHOTO": "Foto",
+        "PHOTO_HINT": "Uma foto, com no mínimo 250 pixels de cada lado."
       },
       "FORMAT": {
         "LABEL": "Formato das fotos",

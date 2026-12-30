@@ -5,6 +5,7 @@
 #   access_denied, limit, unreachable, too_slow  the answer of Google
 #   profile_unknown, profile_taken, busy  the profile somebody chose
 #   reviews_denied, review_gone, review_refused  the reviews of a profile
+#   posts_denied, post_gone, post_refused  the posts of a profile
 #   reply_*, review_changed, already_replied, no_reply  the answer to a review
 class GoogleBusiness::Error < StandardError
   # Only connecting again fixes these.
@@ -12,10 +13,12 @@ class GoogleBusiness::Error < StandardError
   # About one profile or one answer: the next profile may work.
   ONE_PROFILE = %i[reviews_denied unreachable].freeze
 
-  attr_reader :reason
+  # detail: what Google said, in English; not for the screen.
+  attr_reader :reason, :detail
 
-  def initialize(reason, **values)
+  def initialize(reason, detail: nil, **values)
     @reason = reason
+    @detail = detail
     super(I18n.t("google_business.errors.#{reason}", **values))
   end
 

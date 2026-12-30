@@ -14,7 +14,7 @@ internal:
       - GET /api/v1/accounts/:account_id/webmail/remote_folders/:remote_folder_id/messages/:id
       - GET /api/v1/accounts/:account_id/webmail/remote_folders/:remote_folder_id/messages/:id/attachments/:index
       - POST /api/v1/accounts/:account_id/webmail/remote_folders/:remote_folder_id/messages/:id/conversation
-  - reason: 'Redes sociais: publicações do Instagram e do Facebook criar, agendar e reenviar postagens, e biblioteca de fotos e vídeos com coleções, usadas só pelas próprias telas de Redes sociais.'
+  - reason: 'Redes sociais: publicações do Instagram, do Facebook e do Google Business criar, agendar e reenviar postagens, e biblioteca de fotos e vídeos com coleções, usadas só pelas próprias telas de Redes sociais.'
     routes:
       - GET /api/v1/accounts/:account_id/social/posts
       - POST /api/v1/accounts/:account_id/social/posts/sync
@@ -66,6 +66,9 @@ internal:
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/discard_suggestion
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/hide
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/unhide
+  - reason: 'Publicações do Google Business: o que está no perfil, lido na hora no Google, usado só pela própria tela Publicações do Google Business.'
+    routes:
+      - GET /api/v1/accounts/:account_id/google_business_profiles/:google_business_profile_id/posts
   - reason: 'Avaliações do Google Business: lista, contadores do menu, atualizar e a resposta pública (publicar, editar e apagar), a sugestão da IA (aprovar e recusar) e a preparação das avaliações antigas, usados só pela própria tela Avaliações.'
     routes:
       - GET /api/v1/accounts/:account_id/google_business_reviews

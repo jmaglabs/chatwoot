@@ -54,6 +54,7 @@ const ROUTES = {
   social_library: ADMIN,
   instagram_comments: EVERYONE,
   google_business_reviews: EVERYONE,
+  google_business_posts: ADMIN,
   instagram_comment_automations: ADMIN,
   crm_ai_team: AI_TEAM,
   crm_ai_team_settings: ADMIN,
@@ -338,6 +339,17 @@ describe('Sidebar sections', () => {
     expect(groupNamed(wrapper, 'Google Reviews').props('getterKeys')).toEqual({
       count: 'googleBusinessReviews/getAwaitingCount',
     });
+  });
+
+  it('has the Google posts only for an administrator', async () => {
+    const wrapper = await mountSidebar({
+      role: 'administrator',
+      googleReviews: true,
+    });
+    expect(itemsOf(wrapper, 'google_business')).toEqual([
+      'Google Reviews',
+      'Google Posts',
+    ]);
   });
 
   it('shows the AI alerts nobody took on Atendimento, the one page for them', async () => {

@@ -1,8 +1,11 @@
-# Brings what just went out to "Publicações", with its address there. The post is already out: nothing here may fail it.
+# Brings what just went out to "Publicações", with its address there (the posts of Google are read there every time). The post is
+# already out: nothing here may fail it.
 class Social::Publishing::ReadBack
   pattr_initialize :target
 
   def perform
+    return if target.google?
+
     permalink = publication.story? ? story_permalink : (known_post || newest_post)&.permalink
     target.update!(permalink: permalink) if permalink
   rescue Instagram::GraphClient::Error => e

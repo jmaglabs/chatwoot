@@ -19,6 +19,7 @@ FactoryBot.define do
 
     transient do
       inboxes { [] }
+      google_profiles { [] }
       media { [] }
     end
 
@@ -31,6 +32,7 @@ FactoryBot.define do
     after(:create) do |publication, evaluator|
       evaluator.media.each_with_index { |file, position| publication.publication_files.create!(file: file, position: position) }
       evaluator.inboxes.each { |inbox| publication.targets.create!(inbox: inbox) }
+      evaluator.google_profiles.each { |profile| publication.targets.create!(google_business_profile: profile) }
     end
   end
 

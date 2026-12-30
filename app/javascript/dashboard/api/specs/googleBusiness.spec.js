@@ -56,6 +56,16 @@ describe('#GoogleBusinessAPI', () => {
     );
   });
 
+  it('reads the posts of one profile, page by page', () => {
+    const { signal } = new AbortController();
+    GoogleBusinessAPI.getPosts(5, { pageToken: 'next', signal });
+
+    expect(axiosMock.get).toHaveBeenCalledWith(`${profiles}/5/posts`, {
+      params: { page_token: 'next' },
+      signal,
+    });
+  });
+
   it('saves the AI of one profile and removes it', () => {
     const ai = { ai_mode: 'approval', ai_instructions: 'Seja breve' };
     GoogleBusinessAPI.saveAiSettings(5, ai);
