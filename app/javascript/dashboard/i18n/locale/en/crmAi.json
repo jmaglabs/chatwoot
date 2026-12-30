@@ -50,7 +50,8 @@
       "IMAGE_CREATION": "Images created by AI",
       "VIDEO_CREATION": "Videos created by AI",
       "GOOGLE_REVIEW_REPLY": "Answers to Google reviews",
-      "CONTACT_MEMORY": "Memory of the contacts"
+      "CONTACT_MEMORY": "Memory of the contacts",
+      "EVALUATION_COACH": "Improvement suggestions"
     },
     "USAGE": {
       "TITLE": "Recent usage",

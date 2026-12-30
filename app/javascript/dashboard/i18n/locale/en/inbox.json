@@ -217,6 +217,24 @@
           "OVER_24H": ">24h"
         }
       },
+      "EVALUATIONS": {
+        "TITLE": "My ratings",
+        "NOTE": "The scores the AI gave to your service",
+        "SEE_ALL": "See all",
+        "ERROR": "Could not load your ratings.",
+        "EMPTY": "You have no ratings from the AI yet.",
+        "RECENT": "Average of the last {days} days",
+        "ALL_TIME": "Your average",
+        "OUT_OF": "/10",
+        "COUNT": "no ratings | {count} rating | {count} ratings",
+        "TOTAL": "Since the start: {score}",
+        "COACHING": "How to improve (AI suggestions)",
+        "WRITING": "The AI is reading your ratings to write the suggestions…",
+        "FEW": "The suggestions show up after {count} ratings.",
+        "UNAVAILABLE": "The AI could not write the suggestions now. It tries again later.",
+        "UPDATED": "Written from your ratings on {date}.",
+        "LATEST": "Your last 15 ratings"
+      },
       "MINE": {
         "TITLE": "My performance",
         "NOTE": "Only your numbers",
