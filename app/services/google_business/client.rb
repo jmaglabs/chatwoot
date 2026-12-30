@@ -1,28 +1,41 @@
 # Business Profile APIs (REST) with the login of the account
-# (GoogleBusinessConnection). Only `reply` and `delete_reply` change something in
-# Google, once per call: nothing here tries again.
+# (GoogleBusinessConnection). Only `reply`, `delete_reply`, `create_post`, `update_location`, `add_photo` and
+# `delete_photo` change something in Google, once per call: nothing here tries again.
 # Tokens go in the headers or in the body, never in a URL, a log line or an
 # error message. Anything that is not an answer raises GoogleBusiness::Error.
 class GoogleBusiness::Client
   TOKEN_URL = 'https://oauth2.googleapis.com/token'.freeze
   ACCOUNTS_API = 'mybusinessaccountmanagement.googleapis.com'.freeze
   LOCATIONS_API = 'mybusinessbusinessinformation.googleapis.com'.freeze
+  PERFORMANCE_API = 'businessprofileperformance.googleapis.com'.freeze
+  # The reviews, the posts and the photos.
   REVIEWS_API = 'mybusiness.googleapis.com'.freeze
   VERSIONS = { REVIEWS_API => 'v4' }.freeze
   # The most Google takes in one page of each list.
   ACCOUNTS_PAGE = 20
   LOCATIONS_PAGE = 100
   REVIEWS_PAGE = 50
+  POSTS_PAGE = 100
+  KEYWORDS_PAGE = 100
   LOCATION_FIELDS = 'name,title,storefrontAddress,metadata'.freeze
+  # What the page "Perfil" shows (GoogleBusiness::ProfileInfo).
+  INFO_FIELDS = "#{LOCATION_FIELDS},phoneNumbers,websiteUri,categories,regularHours,specialHours,openInfo,profile".freeze
   OPEN_TIMEOUT = 2
   READ_TIMEOUT = 5
   # No new call after this: the server stops a request of the screen at 15 s.
   TIME_LIMIT = 7.seconds
   NETWORK_ERRORS = [*MetaCapi::Client::NETWORK_ERRORS, Net::WriteTimeout, Net::HTTPBadResponse, IOError, SystemCallError].freeze
 
-  def initialize(refresh_token, time_limit: TIME_LIMIT)
+  # time_limit and read_timeout: more than the ones of the screen, for a job.
+  def initialize(refresh_token, time_limit: TIME_LIMIT, read_timeout: READ_TIMEOUT)
     @refresh_token = refresh_token
+    @read_timeout = read_timeout
     @deadline = time_limit.from_now
+  end
+
+  # Only the login, so that its errors come before the first call.
+  def sign_in
+    access_token
   end
 
   # [{ 'name' => 'accounts/1', 'accountName' => '...', 'type' => '...' }, ...]
@@ -74,6 +87,63 @@ class GoogleBusiness::Client
     request(:delete, REVIEWS_API, "#{review_path}/reply")
   end
 
+  # Publishes. post: a LocalPost (Social::GooglePost#payload). The answer is the one of Google, with its 'name'.
+  def create_post(profile_path, post)
+    request(:post, REVIEWS_API, "#{profile_path}/localPosts", body: post.to_json)
+  end
+
+  # name: 'accounts/1/locations/2/localPosts/3'
+  def post(name)
+    request(:get, REVIEWS_API, name)
+  end
+
+  # One page: { 'localPosts' => [...], 'nextPageToken' => '...' }
+  def posts(profile_path, page_token: nil, page_size: POSTS_PAGE)
+    request(:get, REVIEWS_API, "#{profile_path}/localPosts", query: { pageSize: page_size, pageToken: page_token }.compact)
+  end
+
+  # Everything the page "Perfil" shows of a profile ('locations/2').
+  def location(location_name)
+    request(:get, LOCATIONS_API, location_name, query: { readMask: INFO_FIELDS })
+  end
+
+  # mask: the fields to change. One that is there but not in changes is emptied.
+  def update_location(location_name, changes, mask:)
+    request(:patch, LOCATIONS_API, location_name, query: { updateMask: mask.join(',') }, body: changes.to_json)
+  end
+
+  # One page: { 'mediaItems' => [...], 'totalMediaItemCount' => 12, 'nextPageToken' => '...' }
+  def photos(profile_path, page_size:, page_token: nil)
+    request(:get, REVIEWS_API, "#{profile_path}/media", query: { pageSize: page_size, pageToken: page_token }.compact)
+  end
+
+  # source_url: where Google downloads the photo from.
+  def add_photo(profile_path, category:, source_url:)
+    photo = { mediaFormat: 'PHOTO', locationAssociation: { category: category }, sourceUrl: source_url }
+    request(:post, REVIEWS_API, "#{profile_path}/media", body: photo.to_json)
+  end
+
+  def delete_photo(name)
+    request(:delete, REVIEWS_API, name)
+  end
+
+  # What people did in the profile each day, one series for each metric (GoogleBusiness::Performance).
+  def performance(location_name, metrics, from:, to:)
+    range = { start_date: from, end_date: to }.flat_map do |edge, date|
+      { year: date.year, month: date.month, day: date.day }.map { |part, number| ["dailyRange.#{edge}.#{part}", number] }
+    end
+    # As text: HTTParty would write a list as "dailyMetrics[]".
+    query = URI.encode_www_form(metrics.map { |metric| ['dailyMetrics', metric] } + range)
+    request(:get, PERFORMANCE_API, "#{location_name}:fetchMultiDailyMetricsTimeSeries", query: query)
+  end
+
+  # The words people searched when they saw the profile, summed over the months.
+  def search_keywords(location_name, from:, to:)
+    range = { 'monthlyRange.start_month.year' => from.year, 'monthlyRange.start_month.month' => from.month,
+              'monthlyRange.end_month.year' => to.year, 'monthlyRange.end_month.month' => to.month }
+    request(:get, PERFORMANCE_API, "#{location_name}/searchkeywords/impressions/monthly", query: { **range, pageSize: KEYWORDS_PAGE })
+  end
+
   private
 
   def list(api, path, key, **query)
@@ -93,7 +163,7 @@ class GoogleBusiness::Client
     body = parse(response.body)
     return body if response.success?
 
-    raise GoogleBusiness::Refusal.new(response.code, body, api: api).error
+    raise GoogleBusiness::Refusal.new(response.code, body, api: api, path: path).error
   end
 
   # Lasts one hour, longer than one reading.
@@ -121,7 +191,7 @@ class GoogleBusiness::Client
     raise GoogleBusiness::Error, :too_slow if @deadline.past?
 
     # Without max_retries, Ruby sends a GET, PUT or DELETE again by itself.
-    HTTParty.public_send(method, url, open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT, max_retries: 0, **)
+    HTTParty.public_send(method, url, open_timeout: OPEN_TIMEOUT, read_timeout: @read_timeout, max_retries: 0, **)
   rescue *NETWORK_ERRORS
     raise GoogleBusiness::Error, :unreachable
   end

@@ -472,6 +472,103 @@ describe('PostsPage', () => {
     });
   });
 
+  describe('a profile of Google', () => {
+    const profiles = {
+      google_profiles: [
+        {
+          id: 3, // the same id as an inbox
+          name: 'Loja Centro',
+          account: 'Loja Centro',
+          label: 'Google (Loja Centro)',
+          network: 'google',
+          can_publish: true,
+        },
+      ],
+    };
+    const toGoogle = target({
+      inbox_id: null,
+      google_profile_id: 3,
+      network: 'google',
+      name: 'Loja Centro',
+      status: 'published',
+    });
+    const event = publication(8, {
+      caption: '',
+      google_post: { topic: 'event', title: 'Inauguração' },
+      status: 'published',
+      scheduled_at: at(12, 1),
+      published_at: at(12, 15),
+      targets: [toGoogle],
+    });
+    beforeEach(() => {
+      SocialPublicationsAPI.get.mockResolvedValue(
+        publicationsAnswer([event], profiles)
+      );
+    });
+
+    it('shows what went out from here, and not the posts of the other networks', async () => {
+      await open();
+      await page.wrapper.find('select').setValue('google-3');
+      await flushPromises();
+      expect(page.router.currentRoute.value.query).toEqual({ google: '3' });
+      expect(SocialPublicationsAPI.get.mock.lastCall[0]).toMatchObject({
+        google_profile_id: 3,
+        inbox_id: undefined,
+        status: 'published',
+      });
+      expect(captions()).toEqual([]);
+      expect(page.byTest('publication').text()).toContain('Inauguração');
+      expect(page.wrapper.find('a').attributes('href')).toContain(
+        'google-business/posts?profile=3'
+      );
+      // Back to all: the posts come again.
+      await page.wrapper.find('select').setValue('all');
+      await flushPromises();
+      expect(captions()).toHaveLength(2);
+    });
+
+    it('shows on the calendar the day it went out', async () => {
+      await open({ view: 'calendar', month: '2026-12', google: '3' });
+      expect(SocialPostsAPI.get).not.toHaveBeenCalled();
+      expect(
+        page.wrapper
+          .find('[data-day="2026-12-15"] [data-testid="calendar-post"]')
+          .attributes('aria-label')
+      ).toBe('Inauguração');
+    });
+
+    it('is enough to post, without another network', async () => {
+      SocialPostsAPI.get.mockResolvedValue(answer([], { inboxes: [] }));
+      SocialPublicationsAPI.get.mockResolvedValue(
+        publicationsAnswer([], { ...profiles, inboxes: [] })
+      );
+      await open();
+      expect(page.byTest('new-publication').exists()).toBe(true);
+    });
+
+    it('goes to the form of Google', async () => {
+      const draft = {
+        ...event,
+        status: 'draft',
+        targets: [{ ...toGoogle, status: 'waiting' }],
+      };
+      SocialPublicationsAPI.get.mockResolvedValue(
+        publicationsAnswer([draft], profiles)
+      );
+      await open({ view: 'draft' });
+      await page.byTest('publication').trigger('click');
+      expect(page.byTest('publication-details').text()).toContain(
+        'Inauguração'
+      );
+      await page.byTest('edit-publication').trigger('click');
+      await flushPromises();
+      expect(page.router.currentRoute.value).toMatchObject({
+        name: 'google_business_posts_edit',
+        params: { publicationId: '8' },
+      });
+    });
+  });
+
   describe('calendar', () => {
     const dayOf = day => page.wrapper.find(`[data-day="${day}"]`);
 

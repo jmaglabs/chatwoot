@@ -3,6 +3,7 @@ const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const VIDEO_TYPES = ['video/mp4', 'video/quicktime'];
 const MEASURE_TIMEOUT = 8000;
 
+export const PHOTO_TYPES = IMAGE_TYPES.join(',');
 export const ACCEPTED_TYPES = [...IMAGE_TYPES, ...VIDEO_TYPES].join(',');
 
 export const kindOf = ({ type }) => {

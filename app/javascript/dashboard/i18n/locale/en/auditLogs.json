@@ -489,7 +489,12 @@
       "SECRET": "secret",
       "CUSTOM_SECRET": "secret",
       "PAYLOAD_FORMAT": "payload format",
-      "CONVERTED_RULE_ID": "conversion rule"
+      "CONVERTED_RULE_ID": "conversion rule",
+      "PHONES": "phone numbers",
+      "WEBSITE": "website",
+      "HOURS": "hours of the week",
+      "SPECIAL_HOURS": "special dates",
+      "PHOTOS": "photos"
     }
   }
 }

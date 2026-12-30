@@ -1,4 +1,4 @@
-# E-mail to the account administrators when a post did not go out on Instagram or Facebook (Social::Publishing::Settle).
+# E-mail to the account administrators when a post did not go out on Instagram, Facebook or Google Business (Social::Publishing::Settle).
 class AdministratorNotifications::SocialMailer < AdministratorNotifications::BaseMailer
   def publication_failed(publication)
     texts = publication.story? ? 'social.stories.email' : 'social.publications.email'
@@ -8,8 +8,7 @@ class AdministratorNotifications::SocialMailer < AdministratorNotifications::Bas
       'failures' => failures(publication),
       'link' => I18n.t("#{texts}.link")
     }
-    page = publication.story? ? 'stories' : 'posts'
-    send_notification(I18n.t("#{texts}.subject"), action_url: page_url("#{page}?view=failed"), meta: meta)
+    send_notification(I18n.t("#{texts}.subject"), action_url: page_url("#{page_of(publication)}?view=failed"), meta: meta)
   end
 
   # A time of the automatic stories passed and nothing was sent (Social::Stories::RunRule).
@@ -21,13 +20,20 @@ class AdministratorNotifications::SocialMailer < AdministratorNotifications::Bas
       'failures' => [slot.error_detail.presence || I18n.t("social.stories.slot_errors.#{slot.error_kind}")],
       'link' => I18n.t("#{texts}.link")
     }
-    send_notification(I18n.t("#{texts}.subject"), action_url: page_url('stories?view=automatic'), meta: meta)
+    send_notification(I18n.t("#{texts}.subject"), action_url: page_url('social/stories?view=automatic'), meta: meta)
   end
 
   private
 
+  # What only goes to Google is in the page of its own.
+  def page_of(publication)
+    return 'social/stories' if publication.story?
+
+    publication.targets.any? && publication.targets.all?(&:google?) ? 'google-business/posts' : 'social/posts'
+  end
+
   def page_url(page)
-    "#{ENV.fetch('FRONTEND_URL', nil)}/app/accounts/#{Current.account.id}/social/#{page}"
+    "#{ENV.fetch('FRONTEND_URL', nil)}/app/accounts/#{Current.account.id}/#{page}"
   end
 
   def failures(publication)
@@ -35,8 +41,13 @@ class AdministratorNotifications::SocialMailer < AdministratorNotifications::Bas
     return [I18n.t('social.publications.failures.no_network.title')] if failed.empty?
 
     failed.map do |target|
-      texts = "social.publications.failures.#{target.error_kind}"
-      "#{InstagramCommentPresenter.inbox_name(target.inbox)}: #{I18n.t("#{texts}.title")} #{I18n.t("#{texts}.help")}"
+      "#{place(target)}: #{SocialPresenter.failure(target).values_at(:title, :help).join(' ')}"
     end
+  end
+
+  def place(target)
+    return InstagramCommentPresenter.inbox_name(target.inbox) unless target.google?
+
+    SocialPresenter.google_profile(target.google_business_profile)[:label]
   end
 end

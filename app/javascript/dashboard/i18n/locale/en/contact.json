@@ -104,8 +104,8 @@
         "LABEL": "Contact Avatar"
       },
       "NAME": {
-        "PLACEHOLDER": "Enter the full name of the contact",
-        "LABEL": "Full Name"
+        "PLACEHOLDER": "Enter the name of the contact",
+        "LABEL": "Name"
       },
       "BIO": {
         "PLACEHOLDER": "Enter the bio of the contact",

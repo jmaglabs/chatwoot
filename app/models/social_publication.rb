@@ -1,7 +1,7 @@
-# A post or a story made here for Instagram and Facebook. Each network is a target, with its own result; the publication is failed when
-# any of them did not make it. Social::Publishing::Start sends it, now or at its time.
+# A post or a story made here for Instagram, Facebook and Google Business (which takes no story). Each network is a target, with
+# its own result; the publication is failed when any of them did not make it. Social::Publishing::Start sends it, now or at its time.
 class SocialPublication < ApplicationRecord
-  logs_activity only: %i[caption link scheduled_at mentions], on: %i[update destroy]
+  logs_activity only: %i[caption link scheduled_at mentions google_post], on: %i[update destroy]
 
   DRAFT = 'draft'.freeze
   SCHEDULED = 'scheduled'.freeze
@@ -36,6 +36,7 @@ class SocialPublication < ApplicationRecord
   # The database takes no null character.
   normalizes :caption, :link, with: ->(text) { text.delete("\0") }
   normalizes :mentions, with: ->(names) { clean_mentions(names) }
+  normalizes :google_post, with: ->(values) { Social::GooglePost.clean(values) }
 
   validates :image_format, inclusion: { in: ->(publication) { publication.story? ? STORY_FORMATS : IMAGE_FORMATS },
                                         message: ->(*) { I18n.t('social.publications.errors.page_outdated') } }
@@ -44,6 +45,7 @@ class SocialPublication < ApplicationRecord
 
   # What is still to go out, or can be sent again, and so needs its files.
   scope :pending, -> { where.not(status: PUBLISHED) }
+  scope :with_target, ->(targets) { where(id: targets.select(:publication_id)) }
   scope :due, -> { scheduled.where(scheduled_at: ..Time.current) }
 
   # The people an Instagram story mentions: "@loja" => "loja". What cannot be a username is left out.

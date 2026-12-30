@@ -27,7 +27,7 @@ describe('#GoogleBusinessAPI', () => {
     GoogleBusinessAPI.getSettings();
     GoogleBusinessAPI.removeLogin(3);
 
-    expect(axiosMock.get).toHaveBeenCalledWith(base);
+    expect(axiosMock.get).toHaveBeenCalledWith(base, { signal: undefined });
     expect(axiosMock.delete).toHaveBeenCalledWith(`${base}/3`);
   });
 
@@ -53,6 +53,62 @@ describe('#GoogleBusinessAPI', () => {
     expect(axiosMock.post).toHaveBeenCalledWith(
       `${base}/3/available_profiles`,
       { location_names: ['locations/1'] }
+    );
+  });
+
+  it('reads the posts of one profile, page by page', () => {
+    const { signal } = new AbortController();
+    GoogleBusinessAPI.getPosts(5, { pageToken: 'next', signal });
+
+    expect(axiosMock.get).toHaveBeenCalledWith(`${profiles}/5/posts`, {
+      params: { page_token: 'next' },
+      signal,
+    });
+  });
+
+  it('reads the numbers and the searches of one profile', () => {
+    const { signal } = new AbortController();
+    GoogleBusinessAPI.getPerformance(5, { days: 7, signal });
+    GoogleBusinessAPI.getKeywords(5, { signal });
+
+    expect(axiosMock.get).toHaveBeenCalledWith(`${profiles}/5/performance`, {
+      params: { days: 7 },
+      signal,
+    });
+    expect(axiosMock.get).toHaveBeenCalledWith(
+      `${profiles}/5/performance/keywords`,
+      { signal }
+    );
+  });
+
+  it('reads the details of one profile and sends what changed', () => {
+    const { signal } = new AbortController();
+    const data = { version: 'v1', changes: { title: 'Loja' } };
+    GoogleBusinessAPI.getDetails(5, { signal });
+    GoogleBusinessAPI.updateDetails(5, data);
+
+    expect(axiosMock.get).toHaveBeenCalledWith(`${profiles}/5/details`, {
+      signal,
+    });
+    expect(axiosMock.patch).toHaveBeenCalledWith(`${profiles}/5/details`, data);
+  });
+
+  it('lists, adds and deletes the photos of one profile', () => {
+    const { signal } = new AbortController();
+    GoogleBusinessAPI.getPhotos(5, { pageToken: 'next', signal });
+    GoogleBusinessAPI.addPhoto(5, { fileId: 9, category: 'cover' });
+    GoogleBusinessAPI.deletePhoto(5, 'AF1Qip');
+
+    expect(axiosMock.get).toHaveBeenCalledWith(`${profiles}/5/photos`, {
+      params: { page_token: 'next' },
+      signal,
+    });
+    expect(axiosMock.post).toHaveBeenCalledWith(`${profiles}/5/photos`, {
+      file_id: 9,
+      category: 'cover',
+    });
+    expect(axiosMock.delete).toHaveBeenCalledWith(
+      `${profiles}/5/photos/AF1Qip`
     );
   });
 

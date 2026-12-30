@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_11_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_12_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -3683,7 +3683,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_11_100000) do
 
   create_table "social_publication_targets", force: :cascade do |t|
     t.bigint "publication_id", null: false
-    t.bigint "inbox_id", null: false
+    t.bigint "inbox_id"
     t.string "status", limit: 12, default: "waiting", null: false
     t.string "step", limit: 12
     t.datetime "step_at"
@@ -3700,9 +3700,13 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_11_100000) do
     t.text "error_detail"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "google_business_profile_id"
+    t.index ["google_business_profile_id"], name: "index_social_publication_targets_on_google_business_profile_id"
     t.index ["inbox_id"], name: "index_social_publication_targets_on_inbox_id"
     t.index ["next_attempt_at"], name: "index_social_publication_targets_due", where: "((status)::text = 'publishing'::text)"
+    t.index ["publication_id", "google_business_profile_id"], name: "index_social_publication_targets_on_google_profile", unique: true
     t.index ["publication_id", "inbox_id"], name: "idx_on_publication_id_inbox_id_a476eb479d", unique: true
+    t.check_constraint "num_nonnulls(inbox_id, google_business_profile_id) = 1", name: "social_publication_targets_one_network"
   end
 
   create_table "social_publications", force: :cascade do |t|
@@ -3719,6 +3723,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_11_100000) do
     t.string "kind", limit: 5, default: "post", null: false
     t.string "mentions", default: [], null: false, array: true
     t.bigint "story_rule_id"
+    t.jsonb "google_post", default: {}, null: false
     t.index ["account_id", "request_id"], name: "index_social_publications_on_account_id_and_request_id", unique: true
     t.index ["account_id", "status", "scheduled_at"], name: "idx_on_account_id_status_scheduled_at_06bcf662ee"
     t.index ["created_by_id"], name: "index_social_publications_on_created_by_id"
@@ -4447,6 +4452,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_11_100000) do
   add_foreign_key "social_media_files", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "social_publication_files", "social_media_files", column: "file_id", on_delete: :cascade
   add_foreign_key "social_publication_files", "social_publications", column: "publication_id", on_delete: :cascade
+  add_foreign_key "social_publication_targets", "google_business_profiles", on_delete: :cascade
   add_foreign_key "social_publication_targets", "inboxes", on_delete: :cascade
   add_foreign_key "social_publication_targets", "social_publications", column: "publication_id", on_delete: :cascade
   add_foreign_key "social_publications", "accounts", on_delete: :cascade

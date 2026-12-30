@@ -242,6 +242,18 @@ describe('a row of the activity log', () => {
       details: ['Mudou: nome, telefone'],
       link: { name: 'contacts_edit', params: { contactId: 3 } },
     });
+    const profile = changes =>
+      row({
+        auditable_type: 'GoogleBusinessProfile',
+        action: 'update',
+        audited_changes: { fields: ['title'], ...changes },
+        names: { record: 'Loja Exemplo' },
+      }).details;
+    expect(profile({})).toHaveLength(1);
+    expect(profile({ confirmed: false })).toEqual([
+      ...profile({}),
+      'o Google não confirmou',
+    ]);
     expect(row({ auditable_type: 'Contact', action: 'destroy' })).toMatchObject(
       { title: 'Excluiu o contato #3', link: null }
     );

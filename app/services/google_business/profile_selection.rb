@@ -1,5 +1,12 @@
 # The Google Business profiles a login reaches and which ones the account uses.
 class GoogleBusiness::ProfileSelection
+  # parts: a storefrontAddress of Google. Businesses that go to the customer have none.
+  def self.address(parts)
+    return if parts.blank?
+
+    [*parts['addressLines'], parts['locality'], parts['administrativeArea']].compact_blank.join(', ').truncate(255).presence
+  end
+
   # client: with more time than a request of the screen has, for a job.
   def initialize(connection, client: nil)
     @connection = connection
@@ -146,15 +153,8 @@ class GoogleBusiness::ProfileSelection
       google_account_name: account_name,
       location_name: location['name'],
       title: (location['title'].presence || location['name']).truncate(255),
-      address: address(location['storefrontAddress']),
+      address: self.class.address(location['storefrontAddress']),
       verified: location.dig('metadata', 'hasVoiceOfMerchant') == true
     }
-  end
-
-  # Businesses that go to the customer have no address.
-  def address(parts)
-    return if parts.blank?
-
-    [*parts['addressLines'], parts['locality'], parts['administrativeArea']].compact_blank.join(', ').truncate(255).presence
   end
 end

@@ -18,6 +18,7 @@ export function usePublications({ onSettled }) {
   const publications = ref([]);
   const counts = ref({});
   const inboxes = ref(null); // null until the first answer
+  const googleProfiles = ref(null);
   const timezone = ref('UTC');
   const nextPage = ref(null);
   const isFirstLoad = ref(true);
@@ -32,12 +33,13 @@ export function usePublications({ onSettled }) {
     const { payload, meta } = response.data;
     counts.value = meta.counts;
     inboxes.value = meta.inboxes;
+    googleProfiles.value = meta.google_profiles || [];
     timezone.value = meta.timezone;
     nextPage.value = meta.next_page;
     return payload;
   };
 
-  // params: { status } or { month }, and inbox_id.
+  // params: { status } or { month }, and inbox_id, google_profile_id or google.
   const load = async params => {
     filters = params;
     publications.value = [];
@@ -86,6 +88,7 @@ export function usePublications({ onSettled }) {
     publications,
     counts,
     inboxes,
+    googleProfiles,
     timezone,
     isFirstLoad,
     loadError,

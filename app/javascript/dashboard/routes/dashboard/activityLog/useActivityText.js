@@ -362,6 +362,8 @@ export const useActivityText = () => {
     google_review_ai_replied: googleReview,
     audit: ({ audit }) => [
       changedText(audit),
+      audit.audited_changes?.confirmed === false &&
+        t('ACTIVITY_LOG.WHERE.NOT_CONFIRMED'),
       audit.auditable_type === 'CrmTask' && audit.names?.contact_id,
       audit.auditable_type === 'CrmTask' && audit.names?.funnel_id,
       audit.location || audit.remote_address,

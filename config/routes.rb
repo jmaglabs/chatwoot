@@ -718,7 +718,14 @@ Rails.application.routes.draw do
             post :authorization, on: :collection
             resources :available_profiles, only: [:index, :create], controller: 'google_business_available_profiles'
           end
-          resources :google_business_profiles, only: [:update, :destroy]
+          resources :google_business_profiles, only: [:update, :destroy] do
+            resources :posts, only: [:index], controller: 'google_business_posts'
+            resources :photos, only: [:index, :create, :destroy], controller: 'google_business_photos'
+            resource :details, only: [:show, :update], controller: 'google_business_details'
+            resource :performance, only: [:show], controller: 'google_business_performance' do
+              get :keywords
+            end
+          end
           resources :google_business_reviews, only: [:index] do
             collection do
               get :summary

@@ -4,7 +4,7 @@
 #   ready?      # whether the network finished with the files
 #   publish     # => the id there, or true. The only call that shows something to the public, so it is never repeated blindly
 #   find_sent   # after a lost answer: the id, true (it is out, id unknown) or false (surely not out); raises when nobody knows
-#   confirmed?  # for what the network still works on after publishing (confirms?)
+#   confirmed?  # for what the network still works on after publishing (confirms?), asked every check_again
 class Social::Publishing::Network
   TIMEOUT = 60
   # The clocks of the network and ours.
@@ -14,6 +14,10 @@ class Social::Publishing::Network
 
   def confirms?
     false
+  end
+
+  def check_again
+    Social::Publishing::Runner::CHECK_AGAIN
   end
 
   private

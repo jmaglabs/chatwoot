@@ -2,7 +2,7 @@
 // A post made here: how it is on each network and what can still be done.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useLocale } from 'shared/composables/useLocale';
@@ -14,7 +14,10 @@ import { errorText } from '../../instagramComments/errors';
 import MediaPreview from './MediaPreview.vue';
 import NetworkName from './NetworkName.vue';
 import StatusLabel from './StatusLabel.vue';
+import { GOOGLE_POSTS_ROUTES } from '../../googleBusiness/googleBusiness.routes';
+import GooglePostFacts from './GooglePostFacts.vue';
 import { formatTime } from '../calendar';
+import { isGooglePost, shownOnGoogle } from '../googlePost';
 import { SOCIAL_ROUTES } from '../social.routes';
 import { mentionsText } from '../stories/mentions';
 import { isStory, linkOf } from '../stories/story';
@@ -25,6 +28,7 @@ const props = defineProps({
 const emit = defineEmits(['changed']);
 
 const { t } = useI18n();
+const route = useRoute();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
 const { resolvedLocale } = useLocale();
@@ -49,15 +53,17 @@ const canRetry = computed(() => is('failed') && hasFailed.value);
 const networks = computed(() =>
   publication.value.targets.map(({ label }) => label).join(', ')
 );
-const time = computed(
-  () =>
-    publication.value.scheduled_at &&
-    formatTime(
-      publication.value.scheduled_at,
-      resolvedLocale.value,
-      props.timezone
-    )
-);
+const time = computed(() => {
+  const { published_at: publishedAt, scheduled_at: scheduledAt } =
+    publication.value;
+  const at = (is('published') && publishedAt) || scheduledAt;
+  return at && formatTime(at, resolvedLocale.value, props.timezone);
+});
+// The link has a place of its own here.
+const googleFacts = computed(() => {
+  const { topic, ...facts } = shownOnGoogle(publication.value.google_post);
+  return Object.values(facts).some(Boolean) ? facts : null;
+});
 
 const text = computed(() => {
   const { caption, mentions, story_rule: rule } = publication.value;
@@ -104,14 +110,21 @@ const ask = asked => {
   confirmDialog.value.open();
 };
 
+const editorOf = chosen => {
+  if (isStory(chosen)) return SOCIAL_ROUTES.EDIT_STORY;
+  return isGooglePost(chosen)
+    ? GOOGLE_POSTS_ROUTES.EDIT
+    : SOCIAL_ROUTES.EDIT_POST;
+};
+// In the page of Google Business, to come back to the same profile.
 const edit = () => {
+  const { profile } = route.query;
   dialog.value.close();
   router.push(
     accountScopedRoute(
-      isStory(publication.value)
-        ? SOCIAL_ROUTES.EDIT_STORY
-        : SOCIAL_ROUTES.EDIT_POST,
-      { publicationId: publication.value.id }
+      editorOf(publication.value),
+      { publicationId: publication.value.id },
+      profile ? { profile } : {}
     )
   );
 };
@@ -203,6 +216,7 @@ defineExpose({ open });
       >
         {{ text }}
       </p>
+      <GooglePostFacts v-if="googleFacts" :post="googleFacts" />
       <a
         v-if="publication.link"
         :href="address"
