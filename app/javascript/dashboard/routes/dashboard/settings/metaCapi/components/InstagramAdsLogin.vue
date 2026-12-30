@@ -13,6 +13,8 @@ const props = defineProps({
   permission: { type: String, default: '' },
   // Meta refused the last request or lists no ad account: reconnecting may solve it.
   offerReconnect: { type: Boolean, default: false },
+  // Where Meta brings the person back: the Meta page or, when empty, the inbox.
+  returnTo: { type: String, default: 'meta_ads' },
 });
 const emit = defineEmits(['checked']);
 
@@ -56,7 +58,7 @@ const reconnect = () =>
     async () => {
       const { data } = await instagramClient.generateAuthorization({
         inbox_id: props.login.inbox_id,
-        return_to: 'meta_ads',
+        ...(props.returnTo ? { return_to: props.returnTo } : {}),
       });
       window.location.href = data.url;
     },
