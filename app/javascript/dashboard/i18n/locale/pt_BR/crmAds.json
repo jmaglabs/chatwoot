@@ -61,7 +61,7 @@
     "WHEN": "Quando",
     "LEAD": "Lead",
     "UNKNOWN_CONTACT": "Contato removido",
-    "META_NOTE": "Aqui aparece o que aconteceu depois que a pessoa chamou. O gasto e o retorno ficam em Gasto e retorno, na página Anúncios, quando há uma conta de anúncios ligada em Ver tudo em CRM › Meta ou Google Ads.",
+    "META_NOTE": "Aqui aparece o que aconteceu depois que a pessoa chamou.",
     "EMPTY": "Nenhum anúncio por aqui ainda",
     "EMPTY_HINT": "Quando alguém chamar no WhatsApp, no direct do Instagram ou no Messenger por um anúncio do Facebook ou do Instagram, ou por um link do Google Ads, o anúncio aparece nesta lista sozinho.",
     "EMPTY_PERIOD": "Nenhum anúncio trouxe conversa nesse período.",
