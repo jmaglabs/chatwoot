@@ -40,6 +40,21 @@ describe('CmdBarConversationSnooze', () => {
     expect(await snoozedId()).toBe(2);
   });
 
+  it('forgets the right click when applying no custom date', async () => {
+    contextMenuChatId.value = 2;
+    dispatch.mockClear();
+    const wrapper = shallowMount(CmdBarConversationSnooze, {
+      global: {
+        stubs: { 'woot-modal': { template: '<div><slot /></div>' } },
+      },
+    });
+    wrapper
+      .findComponent({ name: 'CustomSnoozeModal' })
+      .vm.$emit('chooseTime', null);
+
+    expect(dispatch.mock.calls).toEqual([['setContextMenuChatId', null]]);
+  });
+
   it('snoozes the open conversation without a right click', async () => {
     contextMenuChatId.value = null;
     expect(await snoozedId()).toBe(1);

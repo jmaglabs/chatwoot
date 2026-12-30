@@ -58,21 +58,24 @@ const onCmdSnoozeConversation = snoozeType => {
   }
 };
 
-const chooseSnoozeTime = customSnoozeTime => {
-  showCustomSnoozeModal.value = false;
-  if (customSnoozeTime) {
-    toggleStatus(
-      wootConstants.STATUS_TYPE.SNOOZED,
-      getUnixTime(customSnoozeTime)
-    );
-  }
-};
-
 const hideCustomSnoozeModal = () => {
   // if we select custom snooze and the custom snooze modal is open
   // Then if the custom snooze modal is closed then set the context menu chat id to null
   store.dispatch('setContextMenuChatId', null);
   showCustomSnoozeModal.value = false;
+};
+
+const chooseSnoozeTime = customSnoozeTime => {
+  // "Apply" without a date closes the modal the same way as cancelling it
+  if (!customSnoozeTime) {
+    hideCustomSnoozeModal();
+    return;
+  }
+  showCustomSnoozeModal.value = false;
+  toggleStatus(
+    wootConstants.STATUS_TYPE.SNOOZED,
+    getUnixTime(customSnoozeTime)
+  );
 };
 
 useEmitter(CMD_SNOOZE_CONVERSATION, onCmdSnoozeConversation);
