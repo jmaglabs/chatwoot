@@ -3,6 +3,9 @@
 # phone numbers or e-mails ever go in: only totals and the names the team gave
 # (inboxes, people of the team, funnels, stages, AI agents).
 #
+# Emails are in the Webmail: conversations, messages, times and AI turns leave
+# them out, like the Relatórios do by default (Reports::ChannelScope).
+#
 #   Crm::AiTeam::AnalystData.new(account, period).build # => Hash
 class Crm::AiTeam::AnalystData
   TOP = 8
@@ -32,7 +35,7 @@ class Crm::AiTeam::AnalystData
   private
 
   def conversations
-    scope = @account.conversations
+    scope = channels(@account.conversations)
     {
       created: scope.where(created_at: @range).count,
       created_previous_period: scope.where(created_at: @period.previous_range).count,
@@ -45,7 +48,7 @@ class Crm::AiTeam::AnalystData
   end
 
   def messages
-    scope = @account.messages.where(created_at: @range, private: false)
+    scope = channels(@account.messages).where(created_at: @range, private: false)
     { received: scope.incoming.count, sent: scope.outgoing.count }
   end
 
@@ -64,7 +67,7 @@ class Crm::AiTeam::AnalystData
 
   def inboxes
     names = @account.inboxes.pluck(:id, :name).to_h
-    @account.conversations.where(created_at: @range).group(:inbox_id).count.sort_by { |_id, count| -count }.first(TOP).map do |id, count|
+    channels(@account.conversations).where(created_at: @range).group(:inbox_id).count.sort_by { |_id, count| -count }.first(TOP).map do |id, count|
       { name: names[id] || '?', conversations: count }
     end
   end
@@ -107,11 +110,11 @@ class Crm::AiTeam::AnalystData
   end
 
   def ai
-    runs = CrmAiRun.where(account_id: @account.id, created_at: @range)
+    runs = channels(CrmAiRun.where(account_id: @account.id, created_at: @range))
     {
       turns: runs.count,
       by_outcome: runs.group(:outcome).count,
-      handoffs: CrmAiHandoff.where(account_id: @account.id, created_at: @range).count,
+      handoffs: channels(CrmAiHandoff.where(account_id: @account.id, created_at: @range)).count,
       cost_usd: (CrmAiUsage.where(account_id: @account.id, created_at: @range).sum(:cost_cents).to_d / 100).round(2).to_f
     }
   end
@@ -121,7 +124,11 @@ class Crm::AiTeam::AnalystData
   end
 
   def events(name)
-    ReportingEvent.where(account_id: @account.id, name: name, created_at: @range)
+    channels(ReportingEvent.where(account_id: @account.id, name: name, created_at: @range))
+  end
+
+  def channels(relation)
+    Reports::ChannelScope.filter(relation, account: @account, mode: Reports::ChannelScope::DEFAULT_MODE)
   end
 
   def minutes(seconds)

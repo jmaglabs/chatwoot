@@ -55,6 +55,15 @@ RSpec.describe Crm::AiTeam::Agents::Supervisor do
     expect(reply.actions.second[:items].first[:detail]).to eq("[TESTE] Site · #{I18n.t('crm_ai_team.waited.hours', count: 30)}")
   end
 
+  it 'leaves the emails of the Webmail out' do
+    email_inbox = create(:channel_email, account: account).inbox
+    email = create(:conversation, account: account, inbox: email_inbox)
+    email.update_columns(waiting_since: 30.hours.ago)
+    create(:crm_ai_handoff, account: account, conversation: email, reason: 'tool_failed')
+
+    expect(answer.payload[:numbers]).to include(queue: 0, guidance: 0, late: 0, very_late: 0, ai_handoffs: {})
+  end
+
   it 'tells what the AI asks the team apart from the queue' do
     create(:crm_ai_handoff, account: account, conversation: conversation(waiting: 2.hours), reason: 'requested_by_ai')
     conversation(waiting: 1.hour)

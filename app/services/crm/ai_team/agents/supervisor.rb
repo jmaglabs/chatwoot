@@ -75,7 +75,7 @@ class Crm::AiTeam::Agents::Supervisor
 
   def ai_failures
     since = 24.hours.ago
-    handoffs = Crm::AiAlertScope.new(@account, @user).handoffs.where(created_at: since.., reason: FAILURE_REASONS)
+    handoffs = Crm::AiAlertScope.new(@account, @user).attendance_handoffs.where(created_at: since.., reason: FAILURE_REASONS)
     { ai_handoffs: handoffs.group(:reason).count, ai_errors: ai_errors(since) }
   end
 

@@ -20,6 +20,7 @@ class Crm::AiTeam::Agents::Analyst
     - Compare with the previous period when DATA has it (fields *_previous_period), with the change in percent.
     - Times are in minutes; money of funnels is in the account currency; AI cost is in US dollars.
     - Never give names of customers, phone numbers or e-mails (DATA has none).
+    - Emails live in the Webmail: DATA does not count email conversations or messages.
     - End with one suggestion of a next step when it helps, in one line starting with "Próximo passo:" (or "Next step:" in English).
     DATA (period %<period>s, time zone %<timezone>s):
     %<data>s
