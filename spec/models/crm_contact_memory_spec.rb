@@ -29,6 +29,36 @@ RSpec.describe CrmContactMemory do
     expect(build(:crm_contact_memory, account: account)).to be_valid
   end
 
+  it 'limits the notes of the AI and of the team apart', :aggregate_failures do
+    stub_const("#{described_class}::MAX_AI_PER_CONTACT", 1)
+    create(:crm_contact_memory, :of_ai, account: account, contact: contact)
+
+    expect(build(:crm_contact_memory, :of_ai, account: account, contact: contact)).not_to be_valid
+    expect(build(:crm_contact_memory, account: account, contact: contact)).to be_valid
+    expect(build(:crm_contact_memory, :of_ai, account: account, kind: 'outro')).not_to be_valid
+  end
+
+  it 'gives a note of the AI to the person who changes it, and keeps the author of the ones of the team', :aggregate_failures do
+    user = create(:user, account: account)
+    memory = create(:crm_contact_memory, :of_ai, account: account, contact: contact)
+    memory.taken_over_by(user).update!(content: 'Corrigida.')
+    expect(memory.reload).to have_attributes(source: 'manual', created_by: user, written_by_ai?: false)
+
+    memory.taken_over_by(create(:user, account: account)).save!
+    expect(memory.reload.created_by).to eq(user)
+  end
+
+  it 'joins the notes of two contacts, each group up to its limit', :aggregate_failures do
+    stub_const("#{described_class}::MAX_AI_PER_CONTACT", 1)
+    other = create(:contact, account: account)
+    create(:crm_contact_memory, :of_ai, account: account, contact: contact, content: 'Da IA.')
+    create(:crm_contact_memory, :of_ai, account: account, contact: other, content: 'Não cabe.')
+    create(:crm_contact_memory, account: account, contact: other, content: 'Da equipe.')
+
+    described_class.merge!(base: contact, mergee: other)
+    expect(described_class.where(contact: contact).pluck(:content)).to contain_exactly('Da IA.', 'Da equipe.')
+  end
+
   it 'goes away with the contact' do
     create(:crm_contact_memory, account: account, contact: contact)
 

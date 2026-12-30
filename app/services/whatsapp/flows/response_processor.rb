@@ -84,6 +84,7 @@ class Whatsapp::Flows::ResponseProcessor
 
       field if assign(target, value)
     end
+    Crm::Ai::PersonProof.typed_changes(@contact)
     @contact.save! if copied.any? && @contact.changed?
     copied
   end

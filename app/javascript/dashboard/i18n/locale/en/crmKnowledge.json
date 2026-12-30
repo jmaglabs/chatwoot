@@ -105,9 +105,18 @@
   },
   "CRM_CONTACT_MEMORY": {
     "TITLE": "AI memory",
-    "HINT": "Notes the CRM AI uses when it answers this contact. Do not write passwords or sensitive data.",
+    "HINT": "What the AI and the team know about this contact, used in every conversation of this person. The AI updates its own notes at each new message. Do not write passwords or sensitive data.",
     "ADD": "Add note",
     "PLACEHOLDER": "E.g. Prefers to be contacted in the morning.",
+    "EDIT": "Edit note",
+    "EDIT_AI_HINT": "When you change a note of the AI, it becomes one of the team and the AI does not touch it anymore.",
+    "FROM_AI": "AI",
+    "KINDS": {
+      "FACT": "About the customer",
+      "PREFERENCE": "Preference",
+      "REQUEST": "Request",
+      "AGREEMENT": "Agreement"
+    },
     "SAVE": "Save",
     "CANCEL": "Cancel",
     "DELETE": "Delete note",

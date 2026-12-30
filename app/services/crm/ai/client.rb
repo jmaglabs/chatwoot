@@ -12,6 +12,7 @@
 # (see Crm::Ai::AccountProvider.resolve). A screen that picks its own provider
 # and model (the Configuração inicial assistant) passes provider: (a
 # Crm::Ai::AccountProvider); the account key, the switch and the budget still apply.
+# reserves: false: only that one answers, for work not worth the price of another.
 #
 # Before calling it checks, in order: AI enabled for the account, the
 # account's own key of that provider, and, when the account set a monthly budget,
@@ -36,7 +37,8 @@ class Crm::Ai::Client
   ROLES = %w[system user assistant].freeze
   # What answers, routes or reads the customer on its own. Help for the team
   # (reply suggestion, summary, transcription, label suggestion...) is not here.
-  CUSTOMER_FEATURES = %w[agent router faq_answer classify_reply voice_reply voice_call web_search image_creation video_creation].freeze
+  CUSTOMER_FEATURES = %w[agent router faq_answer classify_reply voice_reply voice_call web_search image_creation video_creation
+                         contact_memory].freeze
   BLOCKED_STATUSES = {
     disabled: 'blocked_disabled', over_budget: 'blocked_budget', provider_missing: 'blocked_provider'
   }.freeze
@@ -49,7 +51,7 @@ class Crm::Ai::Client
     new(account: account, feature: 'agent').reason_with(provider_ready)
   end
 
-  def initialize(account:, feature:, source: nil, conversation: nil, agent: nil, provider: nil) # rubocop:disable Metrics/ParameterLists
+  def initialize(account:, feature:, source: nil, conversation: nil, agent: nil, provider: nil, reserves: true) # rubocop:disable Metrics/ParameterLists
     raise ArgumentError, 'account is required' if account.nil?
     raise ArgumentError, "invalid feature: #{feature.inspect}" unless CrmAiUsage::FEATURE_FORMAT.match?(feature.to_s)
     raise ArgumentError, 'conversation of another account' if conversation && conversation.account_id != account.id
@@ -61,6 +63,7 @@ class Crm::Ai::Client
     @conversation = conversation
     @agent = agent
     @provider = provider
+    @reserves = reserves
   end
 
   def settings

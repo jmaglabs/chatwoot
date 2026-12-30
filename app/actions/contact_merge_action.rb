@@ -1,6 +1,8 @@
 class ContactMergeAction
   include Events::Types
-  pattr_initialize [:account!, :base_contact!, :mergee_contact!]
+  # joined_by: :person (someone of the team), :verified_identity (the same identifier, proven) or :typed_details (an
+  # email or phone nobody proved).
+  pattr_initialize [:account!, :base_contact!, :mergee_contact!, { joined_by: :person }]
 
   def perform
     # This case happens when an agent updates a contact email in dashboard,
@@ -13,6 +15,7 @@ class ContactMergeAction
       merge_messages
       merge_contact_inboxes
       merge_contact_notes
+      merge_crm_contact_memories
       merge_calls
       merge_blacklist
       merge_crm_opt_out
@@ -43,6 +46,12 @@ class ContactMergeAction
 
   def merge_contact_notes
     Note.where(contact_id: @mergee_contact.id, account_id: @mergee_contact.account_id).update(contact_id: @base_contact.id)
+  end
+
+  # What is known about the customer follows the kept contact. What the AI wrote alone does only when a person says
+  # both are the same: a visitor could tell it anything and then type the email of someone else.
+  def merge_crm_contact_memories
+    CrmContactMemory.merge!(base: @base_contact, mergee: @mergee_contact, with_ai: joined_by == :person)
   end
 
   def merge_messages
@@ -107,10 +116,18 @@ class ContactMergeAction
     # attributes in base contact are given preference
     merged_attributes = mergee_contact_attributes.deep_merge(base_contact_attributes)
     merged_attributes['contact_type'] = higher_contact_type
+    merged_attributes['typed_link_at'] = typed_link_at
 
     @mergee_contact.reload.leaves_by('merge').destroy!
     Rails.configuration.dispatcher.dispatch(CONTACT_MERGED, Time.zone.now, contact: @base_contact)
     @base_contact.update!(merged_attributes)
+  end
+
+  # See Crm::Ai::PersonProof.
+  def typed_link_at
+    return Crm::Ai::PersonProof::ALWAYS if joined_by == :typed_details
+
+    [base_contact, mergee_contact].filter_map(&:typed_link_at).min
   end
 
   def higher_contact_type

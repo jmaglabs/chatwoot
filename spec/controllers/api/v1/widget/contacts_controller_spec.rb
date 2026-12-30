@@ -33,7 +33,7 @@ RSpec.describe '/api/v1/widget/contacts', type: :request do
               as: :json
 
         expect(response).to have_http_status(:success)
-        expected_params = { contact: contact, params: params, contact_inbox: contact_inbox, discard_invalid_attrs: true }
+        expected_params = { contact: contact, params: params, contact_inbox: contact_inbox, discard_invalid_attrs: true, identity_proven: false }
         expect(ContactIdentifyAction).to have_received(:new).with(expected_params)
         expect(identify_action).to have_received(:perform)
       end
@@ -185,6 +185,61 @@ RSpec.describe '/api/v1/widget/contacts', type: :request do
         expect(Contact.from_email('prechat@test.com')).to be_present
         expect(response).to have_http_status(:success)
       end
+    end
+  end
+
+  describe 'a session that proved an identifier' do
+    let!(:customer) { create(:contact, account: account, identifier: 'customer-1', created_at: 1.day.ago) }
+    let!(:customer_session) { create(:contact_inbox, contact: customer, inbox: web_widget.inbox, hmac_verified: true, created_at: 1.day.ago) }
+
+    def send_identifier(identifier, path: 'contact', proven: false)
+      proof = proven ? { identifier_hash: OpenSSL::HMAC.hexdigest('sha256', web_widget.hmac_token, identifier) } : {}
+      patch "/api/v1/widget/#{path}", params: { website_token: web_widget.website_token, identifier: identifier, **proof },
+                                      headers: { 'X-Auth-Token' => token }, as: :json
+      expect(response).to have_http_status(:success)
+    end
+
+    before { contact.update!(email: nil, phone_number: nil) }
+
+    it 'joins the contact it proved to be, still as one person', :aggregate_failures do
+      send_identifier('customer-1', path: 'contact/set_user', proven: true)
+
+      expect(contact_inbox.reload).to have_attributes(contact_id: customer.id, hmac_verified: true)
+      expect(Crm::Ai::PersonProof.one_person?(customer.reload)).to be(true)
+    end
+
+    it 'stays verified while it sends the same identifier' do
+      send_identifier('visitor-1', path: 'contact/set_user', proven: true)
+      send_identifier('visitor-1')
+
+      expect(contact_inbox.reload.hmac_verified).to be(true)
+    end
+
+    it 'is not verified for another identifier it did not prove', :aggregate_failures do
+      send_identifier('visitor-1', path: 'contact/set_user', proven: true)
+      send_identifier('customer-1')
+
+      expect(contact_inbox.reload.hmac_verified).to be(false)
+      expect(customer_session.reload.hmac_verified).to be(true)
+      expect(Crm::Ai::PersonProof.one_person?(customer.reload)).to be(false)
+    end
+
+    it 'takes the verification from the other sessions too when the identifier of the contact changes', :aggregate_failures do
+      send_identifier('visitor-1', path: 'contact/set_user', proven: true)
+      other = create(:contact_inbox, contact: contact, inbox: web_widget.inbox, hmac_verified: true)
+      send_identifier('customer-2')
+
+      expect(contact.reload.identifier).to eq('customer-2')
+      expect([contact_inbox, other].map { |session| session.reload.hmac_verified }).to eq([false, false])
+      expect(Crm::Ai::PersonProof.one_person?(contact)).to be(false)
+    end
+
+    it 'does not share the memory with who only said to be that contact before' do
+      customer_session.update!(hmac_verified: false)
+      send_identifier('customer-1', path: 'contact/set_user', proven: true)
+      customer_session.destroy!
+
+      expect(customer.reload.typed_link_at).to eq(Crm::Ai::PersonProof::ALWAYS)
     end
   end
 

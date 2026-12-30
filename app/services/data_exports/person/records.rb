@@ -180,7 +180,7 @@ class DataExports::Person::Records
   end
 
   def ai_memories
-    owned(CrmContactMemory).map { |memory| { content: memory.content, source: memory.source, created_at: memory.created_at } }
+    owned(CrmContactMemory).map { |memory| { content: memory.content, note_type: memory.kind, source: memory.source, created_at: memory.created_at } }
   end
 
   def ai_handoffs

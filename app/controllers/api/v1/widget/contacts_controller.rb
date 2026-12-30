@@ -39,7 +39,8 @@ class Api::V1::Widget::ContactsController < Api::V1::Widget::BaseController
       contact: contact,
       params: permitted_params.to_h.deep_symbolize_keys,
       contact_inbox: @contact_inbox,
-      discard_invalid_attrs: true
+      discard_invalid_attrs: true,
+      identity_proven: params[:identifier].present? && identity_proof.verified?
     )
     @contact = contact_identify_action.perform
   end

@@ -1484,7 +1484,7 @@ crm_contact_memories:
       - Memória do contato
     operationId: listar-memorias-do-contato
     summary: Listar anotações do contato
-    description: Anotações que a IA usa nas conversas com este contato. Vale para qualquer pessoa da equipe que pode ver o contato.
+    description: Anotações da equipe e da própria IA, que ela usa nas conversas com este contato, em qualquer canal. Vale para qualquer pessoa da equipe que pode ver o contato.
     x-new: true
     x-permission: agent
     x-module: ai_agents
@@ -1522,16 +1522,29 @@ crm_contact_memories:
                         example: Tem dois filhos.
                       source:
                         type: string
-                        description: Origem
+                        description: 'Quem escreveu: `ai` é a própria IA; `manual` e `ai_suggestion` são da equipe.'
                         example: manual
+                      kind:
+                        type: string
+                        enum: [fact, preference, request, agreement]
+                        description: Assunto. Vazio nas anotações da equipe.
+                        example: preference
                       created_at:
                         type: integer
                         description: Data de criação
                         example: 1766154600
+                      updated_at:
+                        type: integer
+                        description: Data da última alteração
+                        example: 1766154600
                       created_by:
                         type: string
-                        description: Quem criou
+                        description: Quem criou. Vazio nas anotações da IA.
                         example: Ana Souza
+                      channel:
+                        type: string
+                        description: Canal da conversa de onde a IA tirou a anotação. Vazio nas anotações da equipe.
+                        example: Channel::Whatsapp
                 meta:
                   type: object
                   description: Dados da página
@@ -1542,8 +1555,12 @@ crm_contact_memories:
                       example: 500
                     max_items:
                       type: integer
-                      description: Máximo de itens
+                      description: Máximo de anotações da equipe
                       example: 30
+                    max_ai_items:
+                      type: integer
+                      description: Máximo de anotações da IA
+                      example: 20
       '400':
         description: Falta `contact_id`.
         content:
@@ -1649,7 +1666,7 @@ crm_contact_memories_item:
       - Memória do contato
     operationId: alterar-memoria-do-contato
     summary: Alterar anotação do contato
-    description: Altera o texto de uma anotação.
+    description: Altera o texto de uma anotação. Uma anotação da IA que é alterada passa a ser da equipe, e a IA não mexe mais nela.
     x-new: true
     x-permission: agent
     x-module: ai_agents
