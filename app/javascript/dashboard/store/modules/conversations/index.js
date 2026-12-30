@@ -51,6 +51,15 @@ const advanceLastMessageAt = (conversation, timestamp) => {
   }
 };
 
+// A conversation event built before a private note or an activity message can
+// arrive after it (status change): the time on the card and the position on the
+// list must not go back.
+const keepLatestActivity = (updates, conversation) => {
+  ['timestamp', 'last_activity_at'].forEach(key => {
+    if (conversation[key] > updates[key]) updates[key] = conversation[key];
+  });
+};
+
 // mutations
 export const mutations = {
   [types.SET_ALL_CONVERSATION](_state, conversationList) {
@@ -198,7 +207,9 @@ export const mutations = {
   ) {
     const [chat] = _state.allConversations.filter(c => c.id === conversationId);
     if (chat) {
-      chat.last_activity_at = lastActivityAt;
+      const updates = { last_activity_at: lastActivityAt };
+      keepLatestActivity(updates, chat);
+      chat.last_activity_at = updates.last_activity_at;
     }
   },
   [types.SET_CONVERSATION_PARTICIPANT_IDS](
@@ -359,6 +370,7 @@ export const mutations = {
 
       const { messages, ...updates } = conversation;
       advanceLastMessageAt(updates, selectedConversation.last_message_at);
+      keepLatestActivity(updates, selectedConversation);
       allConversations[index] = { ...selectedConversation, ...updates };
       if (_state.selectedChatId === conversation.id) {
         emitter.emit(BUS_EVENTS.SCROLL_TO_MESSAGE);
