@@ -74,7 +74,8 @@ describe ContactIdentifyAction do
           visitor = create(:contact, account: account)
           session = create(:contact_inbox, contact: visitor, inbox: contact_inbox.inbox, hmac_verified: verified)
           create_list(:contact_inbox, others, contact: visitor, inbox: contact_inbox.inbox)
-          described_class.new(contact: visitor, contact_inbox: session, params: { identifier: existing.identifier }).perform.typed_link_at
+          described_class.new(contact: visitor, contact_inbox: session, params: { identifier: existing.identifier },
+                              identity_proven: verified).perform.typed_link_at
         end
 
         expect(join.call(true, 0)).to be_nil

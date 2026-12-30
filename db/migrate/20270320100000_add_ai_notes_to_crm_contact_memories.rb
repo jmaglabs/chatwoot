@@ -21,12 +21,13 @@ class AddAiNotesToCrmContactMemories < ActiveRecord::Migration[7.1]
 
   private
 
-  # The contacts a form already gave an email and a phone to, as far as it is still known.
+  # The contacts a form already gave an email and a phone to, as far as it is still known. With forms on different days,
+  # which one brought each detail is not known: the contact is taken as joined (Crm::Ai::PersonProof::ALWAYS).
   def mark_leads_from_forms
     execute(<<~SQL.squish)
       UPDATE contacts SET typed_link_at = typed.since
       FROM (
-        SELECT contact_id, MIN(since) AS since FROM (
+        SELECT contact_id, CASE WHEN MAX(since) - MIN(since) > INTERVAL '1 minute' THEN TIMESTAMP 'epoch' ELSE MIN(since) END AS since FROM (
           SELECT contact_id, created_at AS since FROM crm_lead_source_events WHERE contact_id IS NOT NULL AND status = 0
           UNION ALL
           SELECT contact_id, marked_at AS since FROM crm_lead_marks WHERE origin = 'lead_source'
