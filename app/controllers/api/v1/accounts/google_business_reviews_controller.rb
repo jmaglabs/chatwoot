@@ -20,7 +20,7 @@ class Api::V1::Accounts::GoogleBusinessReviewsController < Api::V1::Accounts::Ba
     render json: {
       payload: page.map { |review| GoogleBusinessReviewPresenter.new(review).payload },
       meta: { next_page: page.next_page, profiles: profiles.order(:title).map { |profile| GoogleBusinessReviewPresenter.profile(profile) },
-              ai: ai }
+              lost_profiles: lost_profiles, ai: ai }
     }
   end
 
@@ -45,6 +45,12 @@ class Api::V1::Accounts::GoogleBusinessReviewsController < Api::V1::Accounts::Ba
 
   def profiles
     GoogleBusinessProfile.reachable.where(account_id: Current.account.id)
+  end
+
+  # The ones whose reviews are hidden until somebody connects again.
+  def lost_profiles
+    GoogleBusinessProfile.where(account_id: Current.account.id).where.not(lost_at: nil).order(:title)
+                         .map { |profile| profile.slice(:id, :title) }
   end
 
   # What the AI left for the team, and why it is not writing when it should.
