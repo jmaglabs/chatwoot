@@ -101,14 +101,6 @@ const submit = () => {
         @select="mode = option.value"
       />
     </div>
-    <p
-      v-if="mode === AUTO"
-      role="status"
-      class="px-4 py-3 mb-0 break-words rounded-xl bg-n-amber-3 text-n-amber-12 text-body-main"
-      data-testid="google-business-ai-warning"
-    >
-      {{ t('GOOGLE_BUSINESS.AI.WARNING') }}
-    </p>
     <TextArea
       :id="fieldId('instructions')"
       v-model="instructions"
