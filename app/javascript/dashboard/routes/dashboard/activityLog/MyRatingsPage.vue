@@ -39,6 +39,11 @@ const setPage = pagina => router.replace({ query: { pagina } });
     :back-url="accountScopedRoute('inbox_view')"
     :back-label="t('ACTIVITY_LOG.MY_RATINGS.BACK')"
   >
-    <RatingsList :params="params" @page="setPage" />
+    <RatingsList
+      :params="params"
+      :empty-title="t('ACTIVITY_LOG.MY_RATINGS.EMPTY')"
+      :empty-hint="t('ACTIVITY_LOG.MY_RATINGS.EMPTY_HINT')"
+      @page="setPage"
+    />
   </CrmPageLayout>
 </template>

@@ -180,6 +180,29 @@ describe('InboxMyEvaluations', () => {
     );
   });
 
+  it('stops the spinner when asking again fails', async () => {
+    vi.useFakeTimers();
+    MyEvaluationsAPI.get.mockImplementation(() =>
+      respond({
+        coaching: {
+          state: 'writing',
+          suggestions: [],
+          generated_at: null,
+          min_ratings: 3,
+        },
+      })
+    );
+    const wrapper = await mountBlock();
+
+    MyEvaluationsAPI.get.mockImplementation(() => Promise.reject(new Error()));
+    await vi.advanceTimersByTimeAsync(5000);
+    await flushPromises();
+
+    expect(wrapper.find('[data-evaluations-writing]').exists()).toBe(false);
+    expect(wrapper.find('[data-evaluations-slow]').exists()).toBe(true);
+    expect(wrapper.findAll('[data-evaluations-row]')).toHaveLength(2);
+  });
+
   it('keeps the pages usable while it asks again', async () => {
     vi.useFakeTimers();
     MyEvaluationsAPI.get.mockImplementation(() =>
