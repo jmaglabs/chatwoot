@@ -128,14 +128,26 @@ class Instagram::Comments::ReplyAll
   end
 
   # Waiting and never tried: without the ones of a live, of anonymized people, on their way in an automation or of a
-  # thread that already waits for a person.
+  # thread that already waits for a person or where an automation may have replied.
   def eligible(max_id = nil)
     scope = awaiting.where(live: false, ai_tried_at: nil)
                     .where('instagram_comments.from_external_id IS NULL OR instagram_comments.from_external_id NOT LIKE ?',
                            "#{InstagramComment::ANONYMIZED_PREFIX}%")
-                    .where.not(id: InstagramCommentAutomationRun.where(account_id: @account.id, finished_at: nil).select(:instagram_comment_id))
+                    .where.not(id: automation_runs.where(finished_at: nil).select(:instagram_comment_id))
                     .where("#{THREAD} NOT IN (?)", awaiting.needs_person.select(Arel.sql(THREAD)))
+                    .where("#{THREAD} NOT IN (?)", unconfirmed_threads)
     max_id ? scope.where(id: ..max_id) : scope
+  end
+
+  def automation_runs
+    InstagramCommentAutomationRun.where(account_id: @account.id)
+  end
+
+  # The network did not answer an automation: its reply may be out, so none is sent on top of it.
+  def unconfirmed_threads
+    InstagramComment.where(account_id: @account.id, inbox_id: @inbox&.id,
+                           id: automation_runs.where(error_code: 'no_answer').select(:instagram_comment_id))
+                    .select(Arel.sql(THREAD))
   end
 
   # The newest of each thread.

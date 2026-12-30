@@ -290,6 +290,22 @@ RSpec.describe Instagram::Comments::ReplyAllJob do
     expect(replies.start!(10)).to be_nil
   end
 
+  it 'never replies a thread where an automation sent without hearing back from the network' do
+    automation = create(:instagram_comment_automation, inbox: inbox)
+    attrs = { account: account, automation: automation, finished_at: Time.current }
+    unconfirmed = comment('sem confirmação', external_id: 'unconfirmed')
+    InstagramCommentAutomationRun.create!(**attrs, instagram_comment: unconfirmed, person_external_id: 'person-1', error_code: 'no_answer')
+    comment('mais um na mesma conversa', parent_external_id: 'unconfirmed')
+    refused = comment('recusado')
+    InstagramCommentAutomationRun.create!(**attrs, instagram_comment: refused, person_external_id: 'person-2', error_code: 'refused')
+
+    expect(replies.estimate).to include(count: 1, comments: 1, left_out: 2)
+    reply_all
+    expect(published).to have_been_requested.once
+    expect(refused.reload).not_to be_awaiting_reply
+    expect(unconfirmed.reload).to have_attributes(ai_tried_at: nil, awaiting_reply?: true)
+  end
+
   it 'starts only one run at a time, and none with the agent off' do
     comments(2)
     expect(replies.start!(2)).to be_present

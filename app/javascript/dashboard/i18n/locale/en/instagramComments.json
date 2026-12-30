@@ -246,6 +246,7 @@
       "SET_UP_AGENT": "Set up the comment agent",
       "SEND_PAUSED": "The automatic sends of the account are paused. Nothing is replied to until the pause ends.",
       "AI_SETTINGS": "Open the AI settings",
+      "RETEST": "Already solved it with the provider? Use “Test connection” on the key, in Settings > Integrations, to unblock this.",
       "ALREADY": "The AI is already replying.",
       "REQUEST_ERROR": "That did not work. Try again.",
       "RUNNING": "Replying with AI: {processed} of {total}",

@@ -101,7 +101,11 @@ const problemText = computed(() => {
   if (code === 'agent_off') return t('INSTAGRAM_COMMENTS.REPLY_ALL.AGENT_OFF');
   if (code === 'send_paused')
     return t('INSTAGRAM_COMMENTS.REPLY_ALL.SEND_PAUSED');
-  return aiProblemText(t, code);
+  const text = aiProblemText(t, code);
+  // A refused key stays refused here until it is tested or saved again.
+  return ['unauthorized', 'payment_required'].includes(code)
+    ? `${text} ${t('INSTAGRAM_COMMENTS.REPLY_ALL.RETEST')}`
+    : text;
 });
 // Where the person solves it.
 const problemLink = computed(() => {

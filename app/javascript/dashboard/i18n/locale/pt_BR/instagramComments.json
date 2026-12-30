@@ -246,6 +246,7 @@
       "SET_UP_AGENT": "Configurar o agente de comentários",
       "SEND_PAUSED": "Os envios automáticos da conta estão pausados. Nada é respondido até a pausa terminar.",
       "AI_SETTINGS": "Abrir as configurações da IA",
+      "RETEST": "Já resolveu no provedor? Use “Testar conexão” na key, em Configurações > Integrações, para liberar.",
       "ALREADY": "A IA já está respondendo.",
       "REQUEST_ERROR": "Não deu certo. Tente de novo.",
       "RUNNING": "Respondendo com IA: {processed} de {total}",

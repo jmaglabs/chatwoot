@@ -144,6 +144,9 @@ describe('ReplyAll', () => {
     await mountIt({ estimate: estimate({ problem: 'unauthorized' }) });
     await open();
     expect(byTest('reply-all-problem').text().length).toBeGreaterThan(20);
+    expect(byTest('reply-all-problem').text()).toMatch(
+      /Testar conexão|Test connection|RETEST/
+    );
     expect(wrapper.getComponent(RouterLinkStub).props('to')).toEqual({
       name: 'settings_ai',
     });
