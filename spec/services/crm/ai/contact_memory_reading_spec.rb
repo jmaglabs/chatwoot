@@ -79,6 +79,14 @@ RSpec.describe Crm::Ai::ContactMemoryReading do
       expect(prompts.sole).to include('Oi', 'Quero trocar o plano')
     end
 
+    it 'does not leave the message of the customer to an automatic one after it, which asks for no reading', :aggregate_failures do
+      first = says('Prefiro ligação à tarde')
+      says('Promoção', type: :outgoing, additional_attributes: { campaign_id: 7 })
+
+      read(first)
+      expect(prompts.sole).to include('Prefiro ligação à tarde')
+    end
+
     it 'does not wait for the end of a long talk', :aggregate_failures do
       first = says('Oi', ago: 3.minutes)
       last = says('Quero trocar o plano')
@@ -140,6 +148,17 @@ RSpec.describe Crm::Ai::ContactMemoryReading do
       says('Tenho uma padaria')
       allow(client).to receive(:chat) do
         conversation.update!(contact: other)
+        answer({ op: 'add', kind: 'fact', note: 'Tem uma padaria.' })
+      end
+
+      read
+      expect(CrmContactMemory.count).to eq(0)
+    end
+
+    it 'does not write in a contact joined to another person meanwhile' do
+      says('Tenho uma padaria')
+      allow(client).to receive(:chat) do
+        contact.update!(typed_link_at: Crm::Ai::PersonProof::ALWAYS)
         answer({ op: 'add', kind: 'fact', note: 'Tem uma padaria.' })
       end
 
@@ -215,7 +234,7 @@ RSpec.describe Crm::Ai::ContactMemoryReading do
     end
 
     it 'skips a contact that may hold two people' do
-      allow(Crm::Ai::PersonProof).to receive_messages(proven?: true, joined_by_typed_details?: true)
+      contact.update!(typed_link_at: Crm::Ai::PersonProof::ALWAYS)
       expect_not_read
     end
 

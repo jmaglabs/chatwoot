@@ -331,6 +331,8 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
         identifier: nil, location: '', country_code: '', custom_attributes: {}, verified_attributes: {},
         additional_attributes: { 'lgpd_anonymized_at' => Time.current.iso8601 }, updated_at: Time.current
       )
+      # Again: the AI may have written a note since the first time, and from here on it does not (the contact is marked).
+      @counts['ai_memories'] += owned(CrmContactMemory).delete_all
     end
     @contact.avatar.purge_later if @contact.avatar.attached?
     @counts['profile'] = 1

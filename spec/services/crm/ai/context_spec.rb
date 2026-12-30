@@ -45,9 +45,11 @@ RSpec.describe Crm::Ai::Context do
     end
 
     it 'stay out when the contact may hold two people', :aggregate_failures do
-      allow(Crm::Ai::PersonProof).to receive(:joined_by_typed_details?).and_return(true)
+      conversation.contact.update!(typed_link_at: Crm::Ai::PersonProof::ALWAYS)
+      draft = described_class.new(conversation: conversation, viewer: create(:user, account: account, role: :administrator))
 
-      expect(context.memories.map(&:content)).to eq(['Cliente VIP.'])
+      expect(context.memories).to eq([])
+      expect(draft.memories.map(&:content)).to eq(['Cliente VIP.'])
     end
 
     it 'stay out when the account turned the memory of the contacts off' do
@@ -56,8 +58,8 @@ RSpec.describe Crm::Ai::Context do
       expect(context.memories.map(&:content)).to eq(['Cliente VIP.'])
     end
 
-    it 'are always in the draft a person asked for, who sees them in the contact' do
-      create(:contact_inbox, contact: conversation.contact, inbox: create(:inbox, account: account))
+    it 'are in the draft a person asked for, who sees them in the contact, even if who writes is not proven' do
+      conversation.update!(group_chat: true)
       read = described_class.new(conversation: conversation, viewer: create(:user, account: account, role: :administrator))
 
       expect(read.memories.size).to eq(2)

@@ -31,7 +31,7 @@ class ContactIdentifyAction
   def merge_if_existing_identified_contact
     return unless merge_contacts?(existing_identified_contact, :identifier)
 
-    process_contact_merge(existing_identified_contact)
+    process_contact_merge(existing_identified_contact, joined_by: verified_identity? ? :verified_identity : :typed_details)
   end
 
   def merge_if_existing_email_contact
@@ -47,8 +47,13 @@ class ContactIdentifyAction
     process_contact_merge(existing_phone_number_contact)
   end
 
-  def process_contact_merge(mergee_contact)
-    @contact = merge_contact(mergee_contact, @contact)
+  # The session proved the identifier, and brings nothing but itself.
+  def verified_identity?
+    contact_inbox.hmac_verified? && @contact.contact_inboxes.where.not(id: contact_inbox.id).none?
+  end
+
+  def process_contact_merge(mergee_contact, joined_by: :typed_details)
+    @contact = merge_contact(mergee_contact, @contact, joined_by)
     @attributes_to_update.delete(:name) if retain_original_contact_name
   end
 
@@ -116,6 +121,7 @@ class ContactIdentifyAction
     # blank identifier or email will throw unique index error
     # TODO: replace reject { |_k, v| v.blank? } with compact_blank when rails is upgraded
     @contact.discard_invalid_attrs if discard_invalid_attrs
+    Crm::Ai::PersonProof.typed_changes(@contact)
     @contact.save! if @contact.changed?
     enqueue_avatar_job
   end
@@ -127,14 +133,15 @@ class ContactIdentifyAction
     Avatar::AvatarFromUrlJob.perform_later(@contact, params[:avatar_url])
   end
 
-  def merge_contact(base_contact, merge_contact)
+  def merge_contact(base_contact, merge_contact, joined_by)
     return base_contact if base_contact.id == merge_contact.id
 
     Rails.logger.info "[CONTACT_IDENTIFY] Merging contact #{merge_contact.id} into contact #{base_contact.id} in account #{account.id}"
     ContactMergeAction.new(
       account: account,
       base_contact: base_contact,
-      mergee_contact: merge_contact
+      mergee_contact: merge_contact,
+      joined_by: joined_by
     ).perform
   end
 

@@ -55,13 +55,13 @@ class Crm::Ai::ContactMemoryReading
       Crm::Ai::AccountChain.new(account, settings: settings).cheapest(**USUAL_TOKENS)
     end
 
-    private
-
     # Also a photo or a sticker, which has nothing to read: it may be the newest one of messages in a row.
     def worth_reading?(message)
       (message.incoming? || message.outgoing?) && !message.private? && message.created_at > JUST_SENT.ago && !message.conversation.group_chat? &&
         !automatic?(message)
     end
+
+    private
 
     # A campaign goes to many contacts at once: it is read with the answer of each one, if there is one.
     def automatic?(message)
@@ -88,12 +88,12 @@ class Crm::Ai::ContactMemoryReading
 
   private
 
-  # A newer message asked for a reading of its own, which will have this one too.
+  # A newer message asked for a reading of its own, which will have this one too. An automatic one asks for none.
   def turn?
     waiting = unread.reorder(:id).pick(:created_at)
     return false if waiting.nil?
 
-    waiting < MAX_WAIT.ago || !unread.exists?(id: (@message_id + 1)..)
+    waiting < MAX_WAIT.ago || unread.where(id: (@message_id + 1)..).none? { |message| self.class.worth_reading?(message) }
   end
 
   def allowed?
@@ -103,7 +103,7 @@ class Crm::Ai::ContactMemoryReading
 
   def person_known?
     contact = @conversation.contact
-    return false unless Crm::Ai::PersonProof.proven?(@conversation) && !Crm::Ai::PersonProof.joined_by_typed_details?(contact)
+    return false unless Crm::Ai::PersonProof.proven?(@conversation)
 
     !Crm::AiAgents.contact_ai_blocked?(@conversation) && !ContactBlacklist.blocked?(contact) && !anonymized?(contact)
   end
@@ -136,7 +136,7 @@ class Crm::Ai::ContactMemoryReading
     return failed(result, messages) unless result.ok?
 
     mark(messages)
-    Crm::Ai::ContactMemoryChanges.new(@conversation, prompt.changes(result.content)).apply! if still_theirs?(contact_id)
+    save(prompt.changes(result.content), contact_id)
     nil
   end
 
@@ -146,10 +146,17 @@ class Crm::Ai::ContactMemoryReading
     SLOW_DOWN if result.error_code == 'rate_limited'
   end
 
-  # The contact may have been joined to another one or anonymized while the AI was reading.
-  def still_theirs?(contact_id)
-    contact = Contact.find_by(id: contact_id)
-    @conversation.reload.contact_id == contact_id && contact.present? && !anonymized?(contact)
+  # The contact may have been joined to another one or anonymized while the AI was reading. Neither can happen while
+  # the notes are saved: both change the contact, which is locked.
+  def save(changes, contact_id)
+    return if changes.empty?
+
+    Contact.transaction do
+      next unless Contact.lock('FOR NO KEY UPDATE').exists?(id: contact_id)
+
+      @conversation = Conversation.find(@conversation.id)
+      Crm::Ai::ContactMemoryChanges.new(@conversation, changes).apply! if @conversation.contact_id == contact_id && person_known?
+    end
   end
 
   def ask(prompt)

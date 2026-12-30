@@ -56,15 +56,14 @@ class Crm::Ai::OtherConversations
     contact = @conversation.contact
     return false unless CrmAiSetting.for(account).contact_memory_enabled?
     return false if contact.nil? || !Crm::Ai::PersonProof.proven?(@conversation)
-    return false if Crm::AiAgents.contact_ai_blocked?(@conversation) || ContactBlacklist.blocked?(contact)
 
-    !Crm::Ai::PersonProof.joined_by_typed_details?(contact)
+    !Crm::AiAgents.contact_ai_blocked?(@conversation) && !ContactBlacklist.blocked?(contact)
   end
 
   # The ones not resolved first, then the newest.
   def conversations
     found = newest(scope.where.not(status: :resolved)) + newest(scope.resolved)
-    found.lazy.select { |conversation| Crm::Ai::PersonProof.proven?(conversation) }.first(MAX_CONVERSATIONS)
+    found.lazy.select { |conversation| Crm::Ai::PersonProof.proven_session?(conversation) }.first(MAX_CONVERSATIONS)
   end
 
   def newest(relation)
@@ -93,12 +92,14 @@ class Crm::Ai::OtherConversations
     end
   end
 
-  # conversation id => its last public messages, oldest first. An email forwarded to someone else was not for the customer.
+  # conversation id => its last public messages, oldest first. Not what the customer never got: a message that failed,
+  # a deleted one or an email forwarded to someone else.
   def messages_of(conversations)
     found = conversations.to_h do |conversation|
       limit = conversation.resolved? ? RESOLVED_MESSAGES : ACTIVE_MESSAGES
-      messages = conversation.messages.where(private: false, message_type: %i[incoming outgoing]).reorder(id: :desc).limit(limit).to_a
-      [conversation.id, messages.reject(&:forwarded?).reverse]
+      messages = conversation.messages.where(private: false, message_type: %i[incoming outgoing]).where.not(status: :failed)
+                             .reorder(id: :desc).limit(limit).to_a
+      [conversation.id, messages.reject { |message| message.forwarded? || message.deleted }.reverse]
     end
     ActiveRecord::Associations::Preloader.new(records: found.values.flatten, associations: :attachments).call
     found

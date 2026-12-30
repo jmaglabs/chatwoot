@@ -21,10 +21,19 @@ RSpec.describe Crm::Ai::PersonProof do
   end
 
   describe '.proven?' do
-    it 'trusts a channel where the platform says who writes, whatever other sessions the contact has' do
-      session(website)
+    it 'trusts a channel where the platform says who writes, next to an email too', :aggregate_failures do
+      session(email, source_id: 'ana@example.com')
 
       expect(proven?(session(whatsapp))).to be(true)
+      expect(described_class.proven?(Conversation.last)).to be(true)
+    end
+
+    it 'trusts nobody in a contact that also has a website or API session, verified or not', :aggregate_failures do
+      mobile = session(whatsapp)
+      chat = session(website, hmac_verified: true)
+
+      expect(proven?(mobile)).to be(false)
+      expect(proven?(chat)).to be(false)
     end
 
     it 'lists every channel type of the app in one of the rules' do
@@ -45,12 +54,6 @@ RSpec.describe Crm::Ai::PersonProof do
       [website, api, phone].each { |inbox| expect(proven?(session(inbox))).to be(false) }
     end
 
-    it 'trusts a verified identity' do
-      session(whatsapp)
-
-      expect(proven?(session(website, hmac_verified: true))).to be(true)
-    end
-
     it 'trusts the only session of a contact born with it, but not one that found an older contact', :aggregate_failures do
       expect(proven?(session(website))).to be(true)
 
@@ -68,16 +71,93 @@ RSpec.describe Crm::Ai::PersonProof do
     end
   end
 
-  describe '.joined_by_typed_details?' do
-    it 'tells an unverified website or API session next to another one', :aggregate_failures do
-      chat = session(website)
-      expect(described_class.joined_by_typed_details?(contact)).to be(false)
+  describe '.one_person?' do
+    def one_person?
+      described_class.one_person?(Contact.find(contact.id))
+    end
 
+    it 'takes the browsers of the same verified identity as one', :aggregate_failures do
+      session(website, hmac_verified: true)
+      other = session(website, hmac_verified: true)
+      expect(one_person?).to be(true)
+
+      other.update!(hmac_verified: false)
+      expect(one_person?).to be(false)
+    end
+
+    it 'says no forever after typed details joined two contacts', :aggregate_failures do
       session(whatsapp)
-      expect(described_class.joined_by_typed_details?(contact)).to be(true)
+      expect(one_person?).to be(true)
 
-      chat.update!(hmac_verified: true)
-      expect(described_class.joined_by_typed_details?(contact)).to be(false)
+      described_class.typed_join(contact)
+      described_class.typed_address(contact)
+      contact.save!
+      expect(one_person?).to be(false)
+    end
+
+    it 'keeps trusting the addresses from before an email or phone was typed, but no new one', :aggregate_failures do
+      contact.update!(created_at: 9.days.ago, typed_link_at: 1.day.ago)
+      session(whatsapp, source_id: '5511988887777', created_at: 5.days.ago)
+      expect(one_person?).to be(true)
+
+      second = create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false).inbox
+      session(second, source_id: '5511988887777')
+      expect(one_person?).to be(true)
+
+      session(email, source_id: 'ana@example.com')
+      expect(one_person?).to be(false)
+    end
+
+    it 'takes a contact made by a form as one person while only one address writes', :aggregate_failures do
+      contact.update!(created_at: 1.day.ago, typed_link_at: 1.day.ago)
+      session(whatsapp, source_id: '5511988887777')
+      expect(one_person?).to be(true)
+
+      session(email, source_id: 'ana@example.com')
+      expect(one_person?).to be(false)
+    end
+  end
+
+  # Every place that writes an email or phone nobody proved.
+  describe 'typed details' do
+    before { contact.update!(created_at: 9.days.ago) }
+
+    it 'are remembered when the API finds a contact by them, and not when a platform does', :aggregate_failures do
+      attributes = { name: 'Ana', email: 'ana@example.com' }
+      ContactInboxWithContactBuilder.new(inbox: email, source_id: 'ana@example.com', contact_attributes: attributes).perform
+      expect(contact.reload.typed_link_at).to be_nil
+
+      ContactInboxWithContactBuilder.new(inbox: api, contact_attributes: attributes).perform
+      expect(contact.reload.typed_link_at).to eq(described_class::ALWAYS)
+    end
+
+    it 'are remembered when the API makes a contact with them', :aggregate_failures do
+      named, reachable = [{ name: 'Bia' }, { name: 'Bia', email: 'bia@example.com' }].map do |attributes|
+        ContactInboxWithContactBuilder.new(inbox: api, contact_attributes: attributes).perform.contact.reload
+      end
+
+      expect(named.typed_link_at).to be_nil
+      expect(reachable.typed_link_at).to be_within(1.minute).of(Time.current)
+    end
+
+    it 'are remembered when a form fills the contact, and not when it brings nothing new', :aggregate_failures do
+      contact.update!(phone_number: nil)
+      resolve = ->(fields) { Contact.transaction { Crm::LeadSources::ContactResolver.new(account, fields).perform } }
+
+      expect(resolve.call(email: 'ana@example.com', name: 'Ana').typed_link_at).to be_nil
+      expect(resolve.call(email: 'ana@example.com', phone: '+5511977776666').typed_link_at).to be_present
+      expect(resolve.call(email: 'bia@example.com', phone: '+5511966665555').typed_link_at).to be_present
+      expect(resolve.call(email: 'caio@example.com').typed_link_at).to be_nil
+    end
+
+    it 'are remembered when the customer tells them to a chatbot', :aggregate_failures do
+      fields = Crm::Chatbots::Fields.new(create(:conversation, account: account, contact: contact))
+
+      fields.save('contact.name', 'Ana Lima')
+      expect(contact.reload.typed_link_at).to be_nil
+
+      fields.save('contact.email', 'outra@example.com')
+      expect(contact.reload).to have_attributes(email: 'outra@example.com', typed_link_at: be_present)
     end
   end
 end

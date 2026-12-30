@@ -13,7 +13,7 @@
 #
 # What belongs to the contact (the notes and the other conversations, Crm::Ai::OtherConversations) goes only where who
 # writes is proven (Crm::Ai::PersonProof). viewer: the person who asked for a draft, when the AI does not answer itself;
-# they see the notes in the contact and read the draft before it goes, so the notes are always there.
+# they see the notes in the contact and read the draft before it goes, so the ones of the team are always there.
 class Crm::Ai::Context
   KNOWLEDGE_CHARS = 12_000
   QUERY_CHARS = 4_000
@@ -59,16 +59,15 @@ class Crm::Ai::Context
 
   private
 
-  # The AI writes its notes from what the person said, so they need more: a contact that may hold two people
-  # (PersonProof.joined_by_typed_details?) gets only the ones of the team. So does an account that turned the
-  # memory of the contacts off: nobody keeps those notes up to date.
+  # The AI writes its notes from what the person said: of a contact that may hold two people (PersonProof.one_person?)
+  # not even who asked for a draft gets them, only the ones of the team. Nor does an account that turned the memory
+  # of the contacts off: nobody keeps those notes up to date.
   def allowed_memories
     notes = CrmContactMemory.where(account_id: @conversation.account_id, contact_id: @conversation.contact_id)
     notes = notes.written_by_team unless CrmAiSetting.for(@conversation.account).contact_memory_enabled?
-    return notes if @viewer
-    return notes.none unless Crm::Ai::PersonProof.proven?(@conversation)
+    return Crm::Ai::PersonProof.one_person?(@conversation.contact) ? notes : notes.written_by_team if @viewer
 
-    Crm::Ai::PersonProof.joined_by_typed_details?(@conversation.contact) ? notes.written_by_team : notes
+    Crm::Ai::PersonProof.proven?(@conversation) ? notes : notes.none
   end
 
   def others

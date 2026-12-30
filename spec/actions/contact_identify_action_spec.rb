@@ -49,6 +49,40 @@ describe ContactIdentifyAction do
       described_class.new(contact: contact, contact_inbox: contact_inbox, params: params).perform
     end
 
+    # Crm::Ai::PersonProof
+    context 'when the details may be of another person' do
+      let(:params) { { email: 'test@test.com' } }
+
+      it 'remembers a new email, and nothing when none came', :aggregate_failures do
+        described_class.new(contact: contact, contact_inbox: contact_inbox, params: { name: 'Ana' }).perform
+        expect(contact.reload.typed_link_at).to be_nil
+
+        contact_identify
+        expect(contact.reload.typed_link_at).to be_within(1.minute).of(Time.current)
+      end
+
+      it 'marks the contact an email joined, even from a verified session' do
+        contact_inbox.update!(hmac_verified: true)
+        create(:contact, account: account, email: 'test@test.com')
+
+        expect(contact_identify.typed_link_at).to eq(Crm::Ai::PersonProof::ALWAYS)
+      end
+
+      it 'marks the contact an identifier joined, unless the only session proved it', :aggregate_failures do
+        join = lambda do |verified, others|
+          existing = create(:contact, account: account, identifier: "id-#{verified}-#{others}")
+          visitor = create(:contact, account: account)
+          session = create(:contact_inbox, contact: visitor, inbox: contact_inbox.inbox, hmac_verified: verified)
+          create_list(:contact_inbox, others, contact: visitor, inbox: contact_inbox.inbox)
+          described_class.new(contact: visitor, contact_inbox: session, params: { identifier: existing.identifier }).perform.typed_link_at
+        end
+
+        expect(join.call(true, 0)).to be_nil
+        expect(join.call(false, 0)).to eq(Crm::Ai::PersonProof::ALWAYS)
+        expect(join.call(true, 1)).to eq(Crm::Ai::PersonProof::ALWAYS)
+      end
+    end
+
     context 'when contact with same identifier exists' do
       it 'merges the current contact to identified contact' do
         existing_identified_contact = create(:contact, account: account, identifier: 'test_id')

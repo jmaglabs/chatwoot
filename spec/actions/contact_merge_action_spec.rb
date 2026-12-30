@@ -109,6 +109,39 @@ describe ContactMergeAction do
         expect(notes).to eq(['Da base', 'Recente', 'Nova'])
         expect(CrmContactMemory.count).to eq(3)
       end
+
+      it 'keeps the date of each note, and the one of the team between two equal ones', :aggregate_failures do
+        create(:crm_contact_memory, :of_ai, account: account, contact: base_contact, content: 'prefere MANHÃ')
+        create(:crm_contact_memory, account: account, contact: mergee_contact, content: 'Prefere manhã')
+        old = create(:crm_contact_memory, :of_ai, account: account, contact: mergee_contact, content: 'Pediu troca', updated_at: 40.days.ago)
+
+        contact_merge
+
+        expect(notes).to contain_exactly('Prefere manhã', 'Pediu troca')
+        expect(old.reload.updated_at).to be_within(1.minute).of(40.days.ago)
+      end
+
+      it 'brings only the ones of the team when no person said both are the same', :aggregate_failures do
+        create(:crm_contact_memory, account: account, contact: mergee_contact, content: 'Da equipe')
+        create(:crm_contact_memory, :of_ai, account: account, contact: mergee_contact, content: 'Da IA')
+
+        described_class.new(account: account, base_contact: base_contact, mergee_contact: mergee_contact, joined_by: :typed_details).perform
+
+        expect(notes).to eq(['Da equipe'])
+        expect(CrmContactMemory.count).to eq(1)
+        expect(base_contact.reload.typed_link_at).to eq(Crm::Ai::PersonProof::ALWAYS)
+      end
+    end
+
+    context 'when one of the contacts has an email or phone nobody proved' do
+      it 'keeps the oldest date', :aggregate_failures do
+        base_contact.update!(typed_link_at: 1.day.ago)
+        mergee_contact.update!(typed_link_at: 3.days.ago)
+
+        contact_merge
+
+        expect(base_contact.reload.typed_link_at).to be_within(1.minute).of(3.days.ago)
+      end
     end
 
     context 'when the contacts have a lead mark' do

@@ -3,7 +3,7 @@
 # - of the team (manual, ai_suggestion): people of the account add, change and remove them in the contact panel;
 # - of the AI (ai): it keeps them alone, from each new message (Crm::Ai::ContactMemoryReading), and never touches the
 #   ones of the team. A person may remove one, or change it, and then it is of the team (taken_over_by).
-# Deleted with the contact; joining two contacts keeps the notes of both (merge!).
+# Deleted with the contact; a person who joins two contacts keeps the notes of both (merge!).
 class CrmContactMemory < ApplicationRecord
   logs_activity only: %i[content], refs: -> { { contact_id: contact_id } }
 
@@ -39,20 +39,31 @@ class CrmContactMemory < ApplicationRecord
   end
 
   # Moves the notes of `mergee` to `base`, for a contact merge: not the ones base already has (same text, case and
-  # spaces ignored). Up to the limit of each group, the newest first; what does not fit goes away with `mergee`.
-  def self.merge!(base:, mergee:)
-    kept = where(contact_id: base.id).pluck(:content).to_set { |content| comparable(content) }
-    { written_by_team => MAX_PER_CONTACT, written_by_ai => MAX_AI_PER_CONTACT }.each do |group, limit|
-      room = limit - group.where(contact_id: base.id).count
-      group.where(contact_id: mergee.id).oldest_first.reverse_order.each do |memory|
-        break unless room.positive?
-        next unless kept.add?(comparable(memory.content))
+  # spaces ignored). Up to the limit of each group, the newest first; what does not fit goes away with `mergee`, and
+  # so do the ones of the AI when with_ai is false. Between two equal notes, the one of the team stays.
+  def self.merge!(base:, mergee:, with_ai: true)
+    move!(written_by_team, base, mergee, limit: MAX_PER_CONTACT)
+    team = written_by_team.where(contact_id: base.id).to_set { |memory| comparable(memory.content) }
+    written_by_ai.where(contact_id: base.id).select { |memory| team.include?(comparable(memory.content)) }.each(&:destroy!)
+    move!(written_by_ai, base, mergee, limit: MAX_AI_PER_CONTACT, except: team) if with_ai
+  end
 
-        memory.update!(contact_id: base.id)
-        room -= 1
-      end
+  # Without touch: the date of a note says how recent it is.
+  def self.move!(group, base, mergee, limit:, except: [])
+    kept = group.where(contact_id: base.id).to_set { |memory| comparable(memory.content) }
+    room = limit - group.where(contact_id: base.id).count
+    group.where(contact_id: mergee.id).oldest_first.reverse_order.each do |memory|
+      break unless room.positive?
+
+      text = comparable(memory.content)
+      next if except.include?(text) || !kept.add?(text)
+
+      memory.contact_id = base.id
+      memory.save!(touch: false)
+      room -= 1
     end
   end
+  private_class_method :move!
 
   # The same note, whatever its case and spaces.
   def self.comparable(content)

@@ -44,6 +44,16 @@ RSpec.describe Crm::Ai::OtherConversations do
     expect(section).not_to include('Beatriz')
   end
 
+  it 'leaves out what the customer never got: a message that failed or was deleted', :aggregate_failures do
+    parallel = conversation_in(support, 'Meu pedido não chegou')
+    create(:message, account: account, inbox: support, conversation: parallel, message_type: :outgoing, content: 'Falhou', status: :failed)
+    create(:message, account: account, inbox: support, conversation: parallel, message_type: :outgoing, content: 'Apagada',
+                     content_attributes: { deleted: true })
+
+    expect(others.section).to include('Meu pedido não chegou')
+    expect(others.section).not_to match(/Falhou|Apagada/)
+  end
+
   it 'says when the AI or a person of the team is answering there', :aggregate_failures do
     conversation = conversation_in(support, 'Oi')
     agent = create(:crm_ai_agent, account: account)
@@ -161,12 +171,12 @@ RSpec.describe Crm::Ai::OtherConversations do
       expect(others(stranger_chat).section).to be_nil
     end
 
-    it 'joins a website chat with a verified identity, both ways', :aggregate_failures do
+    it 'keeps a website chat apart from the other channels, even with a verified identity', :aggregate_failures do
       conversation_in(support, 'Pelo WhatsApp')
       chat = conversation_in(website, 'Pelo site', session: { hmac_verified: true })
 
-      expect(others(chat).section).to include('Pelo WhatsApp')
-      expect(others.section).to include('Pelo site')
+      expect(others(chat).section).to be_nil
+      expect(others.section).to be_nil
     end
 
     it 'leaves a call out: the number of the caller can be faked', :aggregate_failures do
