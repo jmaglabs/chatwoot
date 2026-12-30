@@ -10,7 +10,7 @@ RSpec.describe ConversationMessageActivity do
   before { conversation.update_columns(last_activity_at: earlier, updated_at: earlier) } # rubocop:disable Rails/SkipsModelValidations
 
   def add_message(**attrs)
-    create(:message, account: account, inbox: inbox, conversation: conversation, created_at: Time.current.change(usec: 0), **attrs.except(:created_at), **attrs.slice(:created_at))
+    create(:message, account: account, inbox: inbox, conversation: conversation, created_at: Time.current.change(usec: 0), **attrs)
   end
 
   describe 'last_activity_at' do
