@@ -4,6 +4,9 @@ json.settings do
   json.monthly_budget_cents @setting.monthly_budget_cents
   json.alert_threshold_percent @setting.alert_threshold_percent
   json.self_learning_enabled @setting.self_learning_enabled
+  # Memory of the contacts, and the AI that keeps it: the cheapest of the list (null without a list).
+  json.contact_memory_enabled @setting.contact_memory_enabled
+  json.contact_memory_ai(@contact_memory_ai && { provider: @contact_memory_ai.provider, model: @contact_memory_ai.model })
   # The main AI (first) and its reserves, in order: [{ provider, key_id, model }]. The Equipe de IA and
   # AI that runs without an agent always use it.
   json.ai_chain @setting.ai_chain

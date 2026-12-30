@@ -5,15 +5,27 @@ import { useAlert } from 'dashboard/composables';
 import CrmContactMemoriesAPI from 'dashboard/api/crmContactMemories';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import { channelName } from '../aiAgents/helpers';
+import { formatKeyDate } from '../../settings/crmAi/helpers';
 
 // "Memória da IA" block of the conversation sidebar: notes about the contact
 // that the CRM AI reads when it answers this contact (and in "Sugerir
-// resposta"). Anyone who sees the conversation can add or remove notes.
+// resposta"), of the AI itself (source "ai") and of the team. Anyone who sees
+// the conversation can add, change or remove notes; a note of the AI that a
+// person changes becomes of the team.
 const props = defineProps({
   contactId: { type: [Number, String], default: null },
 });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+
+const FROM_AI = 'ai';
+const KINDS = {
+  fact: () => t('CRM_CONTACT_MEMORY.KINDS.FACT'),
+  preference: () => t('CRM_CONTACT_MEMORY.KINDS.PREFERENCE'),
+  request: () => t('CRM_CONTACT_MEMORY.KINDS.REQUEST'),
+  agreement: () => t('CRM_CONTACT_MEMORY.KINDS.AGREEMENT'),
+};
 
 const memories = ref([]);
 const maxContent = ref(500);
@@ -22,13 +34,38 @@ const isLoading = ref(false);
 const hasLoaded = ref(false);
 const hasError = ref(false);
 const isAdding = ref(false);
+const editing = ref(null);
 const draft = ref('');
 const isSaving = ref(false);
 const confirmingId = ref(null);
 const busyId = ref(null);
 let loadCount = 0;
 
-const isFull = computed(() => memories.value.length >= maxItems.value);
+const isFromAi = memory => memory.source === FROM_AI;
+// The notes of the AI have a limit of their own, which it keeps alone.
+const isFull = computed(
+  () => memories.value.filter(item => !isFromAi(item)).length >= maxItems.value
+);
+const isFormOpen = computed(() => isAdding.value || !!editing.value);
+const formLabel = computed(() =>
+  editing.value ? t('CRM_CONTACT_MEMORY.EDIT') : t('CRM_CONTACT_MEMORY.ADD')
+);
+// "IA · Preferência · WhatsApp · 30/12/2026", or "por Ana".
+const origin = memory => {
+  if (!isFromAi(memory)) {
+    return memory.created_by
+      ? t('CRM_CONTACT_MEMORY.BY', { name: memory.created_by })
+      : '';
+  }
+  return [
+    t('CRM_CONTACT_MEMORY.FROM_AI'),
+    KINDS[memory.kind]?.(),
+    memory.channel && channelName(memory.channel),
+    formatKeyDate(memory.updated_at * 1000, locale.value),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+};
 const canSave = computed(() => !!draft.value.trim() && !isSaving.value);
 const errorMessage = error =>
   error?.response?.data?.message || t('CRM_CONTACT_MEMORY.GENERIC_ERROR');
@@ -56,20 +93,36 @@ const load = async () => {
 
 const closeForm = () => {
   isAdding.value = false;
+  editing.value = null;
   draft.value = '';
+};
+
+const openAdd = () => {
+  closeForm();
+  isAdding.value = true;
+};
+
+const openEdit = memory => {
+  closeForm();
+  confirmingId.value = null;
+  editing.value = memory;
+  draft.value = memory.content;
 };
 
 const save = async () => {
   if (!canSave.value) return;
   const contactId = props.contactId;
+  const content = draft.value.trim();
+  const id = editing.value?.id;
   isSaving.value = true;
   try {
-    const { data } = await CrmContactMemoriesAPI.add(
-      contactId,
-      draft.value.trim()
-    );
+    const { data } = id
+      ? await CrmContactMemoriesAPI.edit(contactId, id, content)
+      : await CrmContactMemoriesAPI.add(contactId, content);
     if (contactId !== props.contactId) return;
-    memories.value = [...memories.value, data.payload];
+    memories.value = id
+      ? memories.value.map(item => (item.id === id ? data.payload : item))
+      : [...memories.value, data.payload];
     closeForm();
   } catch (error) {
     useAlert(errorMessage(error));
@@ -82,6 +135,7 @@ const remove = async memory => {
   busyId.value = memory.id;
   try {
     await CrmContactMemoriesAPI.remove(props.contactId, memory.id);
+    if (editing.value?.id === memory.id) closeForm();
     memories.value = memories.value.filter(item => item.id !== memory.id);
   } catch (error) {
     useAlert(errorMessage(error));
@@ -128,13 +182,13 @@ watch(
       </span>
       <Spinner v-if="isLoading" :size="14" class="text-n-slate-10" />
       <button
-        v-if="hasLoaded && !isFull && !isAdding"
+        v-if="hasLoaded && !isFull && !isFormOpen"
         type="button"
         class="flex items-center justify-center flex-shrink-0 p-0 rounded size-6 ms-auto text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12"
         :aria-label="t('CRM_CONTACT_MEMORY.ADD')"
         :title="t('CRM_CONTACT_MEMORY.ADD')"
         data-testid="memory-add"
-        @click="isAdding = true"
+        @click="openAdd"
       >
         <Icon icon="i-lucide-plus" class="flex-shrink-0 size-4" />
       </button>
@@ -156,7 +210,7 @@ watch(
     </p>
     <template v-else-if="hasLoaded">
       <form
-        v-if="isAdding"
+        v-if="isFormOpen"
         class="flex flex-col gap-2"
         data-testid="memory-form"
         @submit.prevent="save"
@@ -167,9 +221,16 @@ watch(
           class="w-full px-2 py-1.5 mb-0 text-sm rounded-lg resize-y bg-n-alpha-black2 text-n-slate-12 outline outline-1 outline-n-weak focus:outline-n-brand"
           :maxlength="maxContent"
           :placeholder="t('CRM_CONTACT_MEMORY.PLACEHOLDER')"
-          :aria-label="t('CRM_CONTACT_MEMORY.ADD')"
+          :aria-label="formLabel"
           data-testid="memory-input"
         />
+        <p
+          v-if="editing && isFromAi(editing)"
+          class="mb-0 text-xs text-n-slate-11"
+          data-testid="memory-edit-hint"
+        >
+          {{ t('CRM_CONTACT_MEMORY.EDIT_AI_HINT') }}
+        </p>
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="submit"
@@ -216,8 +277,17 @@ watch(
             >
               {{ memory.content }}
             </span>
-            <span v-if="memory.created_by" class="text-xs text-n-slate-10">
-              {{ t('CRM_CONTACT_MEMORY.BY', { name: memory.created_by }) }}
+            <span
+              v-if="origin(memory)"
+              class="flex items-start gap-1 text-xs text-n-slate-11"
+              data-testid="memory-origin"
+            >
+              <Icon
+                v-if="isFromAi(memory)"
+                icon="i-lucide-sparkles"
+                class="flex-shrink-0 mt-0.5 size-3"
+              />
+              <span class="min-w-0 break-words">{{ origin(memory) }}</span>
             </span>
             <span
               v-if="confirmingId === memory.id"
@@ -244,17 +314,31 @@ watch(
               </button>
             </span>
           </span>
-          <button
+          <span
             v-if="confirmingId !== memory.id"
-            type="button"
-            class="flex items-center justify-center flex-shrink-0 p-0 rounded size-6 text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-ruby-11"
-            :aria-label="t('CRM_CONTACT_MEMORY.DELETE')"
-            :title="t('CRM_CONTACT_MEMORY.DELETE')"
-            data-testid="memory-delete"
-            @click="confirmingId = memory.id"
+            class="flex items-center flex-shrink-0"
           >
-            <Icon icon="i-lucide-trash-2" class="flex-shrink-0 size-3.5" />
-          </button>
+            <button
+              type="button"
+              class="flex items-center justify-center flex-shrink-0 p-0 rounded size-6 text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12"
+              :aria-label="t('CRM_CONTACT_MEMORY.EDIT')"
+              :title="t('CRM_CONTACT_MEMORY.EDIT')"
+              data-testid="memory-edit"
+              @click="openEdit(memory)"
+            >
+              <Icon icon="i-lucide-pencil" class="flex-shrink-0 size-3.5" />
+            </button>
+            <button
+              type="button"
+              class="flex items-center justify-center flex-shrink-0 p-0 rounded size-6 text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-ruby-11"
+              :aria-label="t('CRM_CONTACT_MEMORY.DELETE')"
+              :title="t('CRM_CONTACT_MEMORY.DELETE')"
+              data-testid="memory-delete"
+              @click="confirmingId = memory.id"
+            >
+              <Icon icon="i-lucide-trash-2" class="flex-shrink-0 size-3.5" />
+            </button>
+          </span>
         </li>
       </ul>
     </template>

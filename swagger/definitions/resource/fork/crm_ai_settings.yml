@@ -28,6 +28,24 @@ properties:
         type: boolean
         description: Se a IA sugere melhorias a partir das respostas da equipe
         example: false
+      contact_memory_enabled:
+        type: boolean
+        description: Se a IA guarda uma memória de cada contato, atualizada a cada mensagem
+        example: true
+      contact_memory_ai:
+        type:
+          - object
+          - 'null'
+        description: IA que cuida da memória dos contatos, a de menor custo de `ai_chain`. Nulo quando a lista está vazia
+        properties:
+          provider:
+            type: string
+            description: Provedor
+            example: openai
+          model:
+            type: string
+            description: Modelo de IA
+            example: gpt-6-luna
       ai_chain:
         type: array
         description: IA principal da conta (a primeira) e as reservas, na ordem em que assumem quando a anterior falha. É a IA da Equipe de IA e das funções sem agente, como sugestão e resumo

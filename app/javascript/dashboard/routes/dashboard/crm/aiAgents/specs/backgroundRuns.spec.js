@@ -51,6 +51,18 @@ describe('background runs texts', () => {
     expect(skipText(t, 'disabled')).toBe('A IA está desligada nesta conta.');
   });
 
+  it('names and sums up the memory of the contacts', () => {
+    const row = { grouped: true, kind: 'contact_memory', calls: 1 };
+
+    expect(kindName(t, 'contact_memory')).toBe('Memória dos contatos');
+    expect(rowSummary(t, row)).toBe(
+      'Atualizou a memória dos contatos em 1 leitura'
+    );
+    expect(rowSummary(t, { ...row, calls: 40 })).toBe(
+      'Atualizou a memória dos contatos em 40 leituras'
+    );
+  });
+
   it('names and sums up the answers to Google reviews', () => {
     const row = {
       grouped: false,

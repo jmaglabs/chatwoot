@@ -32,6 +32,7 @@
 #  web_search_fallback_provider :string(20)
 #  web_search_max_per_conversation :integer  default(5), not null
 #  web_search_provider     :string(20)
+#  contact_memory_enabled  :boolean          default(TRUE), not null
 #  created_at              :datetime         not null
 #  updated_at              :datetime         not null
 #  account_id              :bigint           not null
@@ -52,6 +53,9 @@
 # - web_search_*: the web search of the agents (Crm::Ai::WebSearch). web_search_allowed off
 #   turns it off for every agent; web_search_default is what an agent on "Usar padrão da conta"
 #   does; the provider and the fallback are used in this order.
+#
+# contact_memory_enabled: the AI keeps notes of each contact and knows their other conversations
+# (Crm::Ai::ContactMemoryReading, Crm::Ai::OtherConversations).
 #
 # self_learning_*: "Aprender com as conversas", owned by the Curador de conhecimento
 # of the Equipe de IA (its switch, its schedule, the conversations of the daily run and
@@ -79,7 +83,8 @@ class CrmAiSetting < ApplicationRecord
                              web_search_fallback_provider].freeze
   AGENT_DEFAULT_ATTRIBUTES = %w[default_agent_provider default_agent_model agent_language agent_tone].freeze
   # Columns with a default that a first save must keep to be left out of the audit log.
-  DEFAULTED_ATTRIBUTES = %w[alert_threshold_percent web_search_allowed web_search_default web_search_max_per_conversation ai_chain].freeze
+  DEFAULTED_ATTRIBUTES = %w[alert_threshold_percent web_search_allowed web_search_default web_search_max_per_conversation ai_chain
+                            contact_memory_enabled].freeze
   KEY_ATTRIBUTES = %w[api_key openrouter_api_key].freeze
   # Blank on a first save that only touches other switches (not logged).
   UNSET_ON_DEFAULTS = %w[monthly_budget_cents api_key_hint openrouter_api_key_hint provider model api_base_url
@@ -89,7 +94,7 @@ class CrmAiSetting < ApplicationRecord
   # CrmAiProviderKey, the key). A key itself is never audited, only its last characters.
   AUDITED_ATTRIBUTES = (BUDGET_ATTRIBUTES + %w[provider model api_key_hint api_key_updated_at api_base_url
                                                openrouter_api_key_hint openrouter_api_key_updated_at
-                                               ai_chain] +
+                                               ai_chain contact_memory_enabled] +
                          AGENT_DEFAULT_ATTRIBUTES + WEB_SEARCH_ATTRIBUTES).freeze
 
   # Replaced by CrmAiBudgetAlert; the column stays for the previous image and goes in a later release.

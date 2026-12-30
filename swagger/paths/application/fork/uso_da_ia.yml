@@ -65,6 +65,10 @@ crm_ai_settings:
                     type: boolean
                     description: Procura conhecimento novo nas conversas, para um administrador aprovar
                     example: false
+                  contact_memory_enabled:
+                    type: boolean
+                    description: Liga a memória de cada contato, que a IA atualiza a cada mensagem. Vem ligada
+                    example: true
                   ai_chain:
                     type: array
                     description: 'IA principal da conta (a primeira) e as reservas, na ordem em que assumem quando a anterior falha. É a IA da Equipe de IA e das funções sem agente. Substitui a lista inteira'

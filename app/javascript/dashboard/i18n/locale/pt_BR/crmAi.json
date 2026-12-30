@@ -49,7 +49,8 @@
       "AI_TEAM": "Equipe de IA",
       "IMAGE_CREATION": "Imagens criadas pela IA",
       "VIDEO_CREATION": "Vídeos criados pela IA",
-      "GOOGLE_REVIEW_REPLY": "Respostas a avaliações do Google"
+      "GOOGLE_REVIEW_REPLY": "Respostas a avaliações do Google",
+      "CONTACT_MEMORY": "Memória dos contatos"
     },
     "USAGE": {
       "TITLE": "Uso recente",
@@ -262,6 +263,16 @@
       "NEED_MODEL": "Escolha o modelo do provedor padrão.",
       "SAVE": "Salvar padrão",
       "SAVED": "Padrão dos agentes salvo."
+    },
+    "CONTACT_MEMORY": {
+      "TITLE": "Memória dos contatos",
+      "DESCRIPTION": "A IA guarda as próprias notas de cada contato e sabe das conversas da mesma pessoa em outros números e canais.",
+      "ENABLED": "Guardar a memória de cada contato",
+      "ENABLED_HELP": "A cada nova mensagem, do cliente, da equipe ou da IA, a IA lê o que é novo e atualiza as notas dela. As notas privadas da equipe não são lidas. Mensagens em sequência são lidas juntas.",
+      "AI_IN_USE": "Usa a IA mais barata da sua lista: {provider}, {model}. O gasto aparece em Custos e uso.",
+      "NO_AI": "Adicione uma IA na aba Geral para a memória funcionar.",
+      "OFF_HELP": "As notas que a IA já guardou continuam nos contatos, mas a IA não as usa. As da equipe continuam valendo.",
+      "SAVED": "Memória dos contatos salva."
     },
     "WEB_SEARCH": {
       "TITLE": "Pesquisa na web",
