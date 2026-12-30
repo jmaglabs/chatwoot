@@ -19,8 +19,10 @@ const showCustomSnoozeModal = ref(false);
 const selectedChat = computed(() => getters.getSelectedChat.value);
 const contextMenuChatId = computed(() => getters.getContextMenuChatId.value);
 
+// The right-clicked one wins over the open one. It is only set from the context
+// menu until the command bar is closed or the snooze is done.
 const conversationId = computed(
-  () => selectedChat.value?.id || contextMenuChatId.value
+  () => contextMenuChatId.value || selectedChat.value?.id
 );
 const { refusesStatus } = useAttendanceWindows();
 
