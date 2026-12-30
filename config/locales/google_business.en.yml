@@ -47,6 +47,8 @@ en:
       photo_category: 'Choose where the photo goes.'
       photo_only: 'Only photos can be sent here.'
       photo_small: 'The photo is too small. It needs at least 250 pixels on each side.'
+      photo_long: 'This photo is too long: once reduced to be sent, one side has less than 250 pixels. Crop it or send another one.'
+      photo_unprepared: 'The photo could not be prepared, and nothing was sent to Google. Try again in a few minutes.'
       photo_missing: 'This photo is no longer in the Library. Choose another one.'
       review_changed: 'This review or its reply changed on Google. Nothing was sent. Check how it is now and try again.'
       already_replied: 'This review already has a reply on Google.'

@@ -76,7 +76,7 @@ RSpec.describe 'Google Business details API', type: :request do
     expect(patched('phoneNumbers,websiteUri,openInfo.status', phoneNumbers: { primaryPhone: '(11) 4002-0002', additionalPhones: [] },
                                                               openInfo: { status: 'CLOSED_TEMPORARILY' })).to have_been_made.once
     expect(Audited::Audit.last).to have_attributes(user: admin, auditable: profile, action: 'update')
-    expect(Audited::Audit.last.audited_changes['fields']).to eq(%w[phones website status])
+    expect(Audited::Audit.last.audited_changes).to eq('record_name' => profile.title, 'fields' => %w[phones website status])
   end
 
   it 'writes the hours the way Google reads them' do
@@ -117,6 +117,14 @@ RSpec.describe 'Google Business details API', type: :request do
     expect(a_request(:patch, /mybusinessbusinessinformation/)).not_to have_been_made
   end
 
+  it 'does not take a broken list of hours for an empty one, which would erase them' do
+    [['x'], { day: 'monday', opens: '09:00', closes: '18:00' }, 'x'].each do |list|
+      expect(send_changes({ hours: list })).to eq('hours_invalid')
+      expect(send_changes({ special_hours: list })).to eq('hours_invalid')
+    end
+    expect(a_request(:patch, /mybusinessbusinessinformation/)).not_to have_been_made
+  end
+
   it 'lets the hours that only Google can change as they are' do
     on_google(regularHours: { periods: [{ openDay: 'MONDAY', openTime: { hours: 9 }, closeDay: 'FRIDAY', closeTime: { hours: 18 } }] })
     expect(show['hours_editable']).to be(false)
@@ -135,6 +143,7 @@ RSpec.describe 'Google Business details API', type: :request do
 
     stub_request(:patch, address).with(query: hash_including({})).to_timeout
     expect { expect(send_changes({ website: '' })).to eq('profile_unconfirmed') }.to change(changes_told, :count).by(1)
+    expect(changes_told.last.audited_changes).to include('fields' => ['website'], 'confirmed' => false)
   end
 
   it 'is only for administrators' do

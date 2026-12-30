@@ -48,13 +48,16 @@ RSpec.describe 'Google Business photos API', type: :request do
     expect { expect(add).to be_nil }.to change { Audited::Audit.where(auditable: profile).count }.by(1)
     expect(response).to have_http_status(:no_content)
     expect(request).to have_been_requested.once
-    expect(Audited::Audit.last.audited_changes['fields']).to eq(['photos'])
+    expect(Audited::Audit.last.audited_changes).to eq('record_name' => profile.title, 'fields' => ['photos'])
   end
 
   it 'sends nothing that Google would refuse' do
     expect(add(category: 'other')).to eq('photo_category')
     file.update!(width: 249)
     expect(add).to eq('photo_small')
+    # It would go with 205x2048.
+    file.update!(width: 300, height: 3000)
+    expect(add).to eq('photo_long')
     expect(add(file_id: create(:social_media_file, account: account, kind: 'video').id)).to eq('photo_only')
     add(file_id: create(:social_media_file).id)
     expect(response).to have_http_status(:not_found)
@@ -76,10 +79,35 @@ RSpec.describe 'Google Business photos API', type: :request do
     expect(response.parsed_body['code']).to eq('photo_gone')
   end
 
+  it 'deletes nothing but a photo' do
+    request = stub_request(:delete, /mybusiness/).to_return_json(body: {})
+    ['%2E%2E', '%2E', '%2E%2E%2Freviews', 'AF1%2F%2E%2E'].each do |id|
+      delete "#{url}/#{id}", headers: headers
+      expect(response).not_to be_successful
+    end
+    expect(request).not_to have_been_requested
+    expect(Audited::Audit.where(auditable: profile)).to be_empty
+  end
+
+  it 'says when the storage did not give the photo, and sends nothing' do
+    media_url = instance_double(Social::Publishing::MediaUrl)
+    allow(media_url).to receive(:perform).and_raise(IOError)
+    allow(Social::Publishing::MediaUrl).to receive(:new).and_return(media_url)
+
+    expect(add).to eq('photo_unprepared')
+    expect(a_request(:post, google)).not_to have_been_made
+  end
+
   it 'tells a photo that Google did not confirm, and never sends it twice' do
     request = stub_request(:post, google).to_timeout
     expect { expect(add).to eq('photo_unconfirmed') }.to change { Audited::Audit.where(auditable: profile).count }.by(1)
     expect(request).to have_been_requested.once
+    expect(Audited::Audit.last.audited_changes).to include('fields' => ['photos'], 'confirmed' => false)
+
+    stub_request(:delete, "#{google}/AF1").to_return(status: 500)
+    delete "#{url}/AF1", headers: headers
+    expect(response.parsed_body['code']).to eq('photo_unconfirmed')
+    expect(Audited::Audit.last.audited_changes).to include('fields' => ['photos'], 'confirmed' => false)
   end
 
   it 'is only for administrators' do

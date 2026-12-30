@@ -28,8 +28,13 @@ class Api::V1::Accounts::GoogleBusinessDetailsController < Api::V1::Accounts::Ba
     @info ||= GoogleBusiness::ProfileInfo.new(google.location(@google_profile.location_name), today: today)
   end
 
+  # permit drops what is not a row, and an empty list would erase the hours on Google.
   def changed_values
-    params.fetch(:changes, {}).permit(:title, :website, :description, :status, phones: [], hours: [:day, :opens, :closes],
-                                                                               special_hours: [:date, :closed, :opens, :closes])
+    changes = params.fetch(:changes, {})
+    lists = changes.values_at(:hours, :special_hours).compact
+    raise GoogleBusiness::Error, :hours_invalid unless lists.all? { |list| list.is_a?(Array) && list.all?(ActionController::Parameters) }
+
+    changes.permit(:title, :website, :description, :status, phones: [], hours: [:day, :opens, :closes],
+                                                            special_hours: [:date, :closed, :opens, :closes])
   end
 end

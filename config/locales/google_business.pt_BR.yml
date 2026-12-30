@@ -47,6 +47,8 @@ pt_BR:
       photo_category: 'Escolha onde a foto entra.'
       photo_only: 'Aqui só dá para enviar foto.'
       photo_small: 'A foto é pequena demais. Ela precisa ter pelo menos 250 pixels de cada lado.'
+      photo_long: 'Esta foto é comprida demais: reduzida para o envio, um dos lados fica com menos de 250 pixels. Recorte a foto ou envie outra.'
+      photo_unprepared: 'Não deu para preparar a foto, e nada foi enviado ao Google. Tente de novo em alguns minutos.'
       photo_missing: 'Esta foto não está mais na Biblioteca. Escolha outra.'
       review_changed: 'Esta avaliação ou a resposta mudou no Google. Nada foi enviado. Confira como está agora e tente de novo.'
       already_replied: 'Esta avaliação já tem resposta no Google.'

@@ -17,7 +17,7 @@ const change = (edge, event) => {
     row.value = { ...row.value, [edge]: event.target.value };
 };
 const fieldClass =
-  '!px-1.5 !mb-0 !h-9 w-full min-w-0 text-sm rounded-lg border-0 outline outline-1 -outline-offset-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12 focus:outline-n-brand disabled:opacity-50 [&::-webkit-calendar-picker-indicator]:ms-0';
+  '!px-1.5 !mb-0 !h-9 w-full min-w-0 text-sm rounded-lg border-0 outline outline-1 -outline-offset-1 outline-n-weak bg-n-alpha-black2 text-n-slate-12 focus:outline-n-brand disabled:opacity-50 dark:[color-scheme:dark] [&::-webkit-calendar-picker-indicator]:ms-0';
 </script>
 
 <template>

@@ -12,14 +12,29 @@ class GoogleBusiness::PhotoUpload
   def payload
     refuse(:photo_category) unless CATEGORIES.include?(category)
     refuse(:photo_only) unless file.image?
-    refuse(:photo_small) if ONLY_ONE.exclude?(category) && [file.width, file.height].compact.any? { |side| side < SIDE }
+    check_size unless ONLY_ONE.include?(category)
 
-    { category: category.upcase, source_url: Social::Publishing::MediaUrl.new(file, nil, instagram: false).perform }
-  rescue Social::Publishing::Failure
-    refuse(:photo_missing)
+    { category: category.upcase, source_url: source_url }
   end
 
   private
+
+  def check_size
+    refuse(:photo_small) if [file.width, file.height].compact.any? { |side| side < SIDE }
+
+    side = Social::Publishing::MediaUrl.smallest_side(file)
+    refuse(:photo_long) if side && side < SIDE
+  end
+
+  # The storage has errors of its own, and nothing went to Google yet.
+  def source_url
+    Social::Publishing::MediaUrl.new(file, nil, instagram: false).perform
+  rescue Social::Publishing::Failure
+    refuse(:photo_missing)
+  rescue StandardError => e
+    ChatwootExceptionTracker.new(e, account: file.account).capture_exception
+    refuse(:photo_unprepared)
+  end
 
   def refuse(reason)
     raise GoogleBusiness::Error, reason

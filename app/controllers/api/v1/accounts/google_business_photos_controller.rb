@@ -7,6 +7,8 @@ class Api::V1::Accounts::GoogleBusinessPhotosController < Api::V1::Accounts::Bas
   include GoogleBusinessProfileCall
 
   PER_PAGE = 24
+  # Without dots: '..' would leave the photos, and point to the profile itself.
+  PHOTO_ID = /\A[\w=-]+\z/
 
   def index
     page = google.photos(@google_profile.google_path, page_size: PER_PAGE, page_token: params[:page_token].presence)
@@ -22,6 +24,8 @@ class Api::V1::Accounts::GoogleBusinessPhotosController < Api::V1::Accounts::Bas
   end
 
   def destroy
+    raise GoogleBusiness::Error, :photo_gone unless PHOTO_ID.match?(params[:id])
+
     name = "#{@google_profile.google_path}/media/#{ERB::Util.url_encode(params[:id])}"
     change_on_google('photos', unconfirmed: :photo_unconfirmed) { google.delete_photo(name) }
     head :no_content

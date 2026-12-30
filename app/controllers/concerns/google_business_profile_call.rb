@@ -41,7 +41,7 @@ module GoogleBusinessProfileCall
     rescue GoogleBusiness::Error => e
       raise unless e.reason == :unreachable
     end
-    @google_profile.tell_change(*fields)
+    @google_profile.tell_change(*fields, confirmed: e.nil?)
     raise GoogleBusiness::Error, unconfirmed if e
 
     answer

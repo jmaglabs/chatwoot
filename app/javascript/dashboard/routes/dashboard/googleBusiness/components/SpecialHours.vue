@@ -51,7 +51,7 @@ const setClosed = (index, closed) =>
           <Input
             type="date"
             size="sm"
-            class="w-40 max-w-full"
+            class="w-40 max-w-full dark:[color-scheme:dark]"
             required
             :model-value="row.date"
             :aria-label="t('GOOGLE_BUSINESS.DETAILS.SPECIAL_HOURS.DATE')"
