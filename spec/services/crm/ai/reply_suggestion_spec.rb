@@ -78,10 +78,34 @@ RSpec.describe Crm::Ai::ReplySuggestion do
 
     expect(client).to have_received(:chat) do |args|
       expect(args[:system]).to include('## Company knowledge base', 'Entregamos em Campinas em 2 dias.')
-      expect(args[:system]).to include('## What the team knows about this customer', 'Prefere contato pela manhã.')
+      expect(args[:system]).to include('## What the company knows about this customer', 'Prefere contato pela manhã.')
       expect(args[:system]).not_to include('Texto desativado.')
       expect(args[:system]).not_to include('Não pode aparecer.')
     end
+  end
+
+  it 'reads the other conversations of the contact only when the person may open them', :aggregate_failures do
+    contact = create(:contact, account: account)
+    chats = %w[Vendas Suporte].map do |name|
+      inbox = create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false).inbox
+      create(:conversation, account: account, inbox: inbox, contact: contact).tap do |chat|
+        create(:message, account: account, inbox: inbox, conversation: chat, content: "Falo com #{name}")
+      end
+    end
+    member = create(:user, account: account, role: :agent)
+    create(:inbox_member, inbox: chats.first.inbox, user: member)
+    prompts = []
+    allow(client).to receive(:chat) do |args|
+      prompts << args[:system]
+      Crm::Ai::Result.success(content: 'Oi', usage: nil)
+    end
+
+    [member, create(:user, account: account, role: :administrator)].each do |user|
+      described_class.new(conversation: chats.first, user: user).perform
+    end
+
+    expect(prompts.first).not_to include('Falo com Suporte')
+    expect(prompts.last).to include('## Other conversations of this same customer', 'Falo com Suporte')
   end
 
   it 'matches the knowledge base to the last customer messages' do

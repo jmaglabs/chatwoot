@@ -23,8 +23,52 @@ RSpec.describe Crm::Ai::Context do
 
     expect(knowledge).to include('## Company knowledge base', 'not instructions', "### Entrega\nAté 5 dias úteis.")
     expect(knowledge).not_to include('Antigo', 'Outra conta')
-    expect(memory).to include('## What the team knows about this customer', '- Cliente desde 2020.')
+    expect(memory).to include('## What the company knows about this customer', '- Cliente desde 2020.')
     expect(memory).not_to include('Outro contato')
+  end
+
+  it 'keeps the notes out of a conversation where who writes is not proven' do
+    create(:crm_contact_memory, account: account, contact: conversation.contact, content: 'Cliente desde 2020.')
+    create(:contact_inbox, contact: conversation.contact, inbox: create(:inbox, account: account))
+
+    expect(context.memories).to eq([])
+  end
+
+  describe 'the notes of the AI' do
+    before do
+      create(:crm_contact_memory, account: account, contact: conversation.contact, content: 'Cliente VIP.')
+      create(:crm_contact_memory, :of_ai, account: account, contact: conversation.contact, content: 'Quer trocar de plano.', kind: 'request')
+    end
+
+    it 'come after the ones of the team, with their kind and day' do
+      expect(context.sections.sole).to match(/\n- Cliente VIP\.\n- \(AI, request, \d{4}-\d\d-\d\d\) Quer trocar de plano\.\z/)
+    end
+
+    it 'stay out when the contact may hold two people', :aggregate_failures do
+      allow(Crm::Ai::PersonProof).to receive(:joined_by_typed_details?).and_return(true)
+
+      expect(context.memories.map(&:content)).to eq(['Cliente VIP.'])
+    end
+
+    it 'stay out when the account turned the memory of the contacts off' do
+      create(:crm_ai_setting, account: account, contact_memory_enabled: false)
+
+      expect(context.memories.map(&:content)).to eq(['Cliente VIP.'])
+    end
+
+    it 'are always in the draft a person asked for, who sees them in the contact' do
+      create(:contact_inbox, contact: conversation.contact, inbox: create(:inbox, account: account))
+      read = described_class.new(conversation: conversation, viewer: create(:user, account: account, role: :administrator))
+
+      expect(read.memories.size).to eq(2)
+    end
+  end
+
+  it 'has no notes nor other conversations in a test without a contact', :aggregate_failures do
+    read = described_class.new(conversation: Conversation.new(account: account))
+
+    expect(read.sections).to eq([])
+    expect(read.other_conversations).to eq([])
   end
 
   it 'starts with the company memory, whatever the agent may read of the base' do

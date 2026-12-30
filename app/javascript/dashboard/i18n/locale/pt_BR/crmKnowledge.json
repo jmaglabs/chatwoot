@@ -105,9 +105,18 @@
   },
   "CRM_CONTACT_MEMORY": {
     "TITLE": "Memória da IA",
-    "HINT": "Notas que a IA do CRM usa ao responder este contato. Não escreva senhas nem dados sensíveis.",
+    "HINT": "O que a IA e a equipe sabem deste contato, usado em todas as conversas desta pessoa. A IA atualiza as notas dela a cada nova mensagem. Não escreva senhas nem dados sensíveis.",
     "ADD": "Adicionar nota",
     "PLACEHOLDER": "Ex.: Prefere contato pela manhã.",
+    "EDIT": "Editar nota",
+    "EDIT_AI_HINT": "Ao mudar uma nota da IA, ela passa a ser da equipe e a IA não mexe mais nela.",
+    "FROM_AI": "IA",
+    "KINDS": {
+      "FACT": "Sobre o cliente",
+      "PREFERENCE": "Preferência",
+      "REQUEST": "Pedido",
+      "AGREEMENT": "Combinado"
+    },
     "SAVE": "Salvar",
     "CANCEL": "Cancelar",
     "DELETE": "Excluir nota",

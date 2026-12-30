@@ -13,6 +13,7 @@ class ContactMergeAction
       merge_messages
       merge_contact_inboxes
       merge_contact_notes
+      merge_crm_contact_memories
       merge_calls
       merge_blacklist
       merge_crm_opt_out
@@ -43,6 +44,11 @@ class ContactMergeAction
 
   def merge_contact_notes
     Note.where(contact_id: @mergee_contact.id, account_id: @mergee_contact.account_id).update(contact_id: @base_contact.id)
+  end
+
+  # What the AI knows about the customer follows the kept contact.
+  def merge_crm_contact_memories
+    CrmContactMemory.merge!(base: @base_contact, mergee: @mergee_contact)
   end
 
   def merge_messages

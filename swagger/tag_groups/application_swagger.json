@@ -27009,6 +27009,11 @@
                         "description": "Procura conhecimento novo nas conversas, para um administrador aprovar",
                         "example": false
                       },
+                      "contact_memory_enabled": {
+                        "type": "boolean",
+                        "description": "Liga a memória de cada contato, que a IA atualiza a cada mensagem. Vem ligada",
+                        "example": true
+                      },
                       "ai_chain": {
                         "type": "array",
                         "description": "IA principal da conta (a primeira) e as reservas, na ordem em que assumem quando a anterior falha. É a IA da Equipe de IA e das funções sem agente. Substitui a lista inteira",
@@ -30901,7 +30906,7 @@
         ],
         "operationId": "listar-memorias-do-contato",
         "summary": "Listar anotações do contato",
-        "description": "Anotações que a IA usa nas conversas com este contato. Vale para qualquer pessoa da equipe que pode ver o contato.",
+        "description": "Anotações da equipe e da própria IA, que ela usa nas conversas com este contato, em qualquer canal. Vale para qualquer pessoa da equipe que pode ver o contato.",
         "x-new": true,
         "x-permission": "agent",
         "x-module": "ai_agents",
@@ -30950,18 +30955,39 @@
                           },
                           "source": {
                             "type": "string",
-                            "description": "Origem",
+                            "description": "Quem escreveu: `ai` é a própria IA; `manual` e `ai_suggestion` são da equipe.",
                             "example": "manual"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "fact",
+                              "preference",
+                              "request",
+                              "agreement"
+                            ],
+                            "description": "Assunto. Vazio nas anotações da equipe.",
+                            "example": "preference"
                           },
                           "created_at": {
                             "type": "integer",
                             "description": "Data de criação",
                             "example": 1766154600
                           },
+                          "updated_at": {
+                            "type": "integer",
+                            "description": "Data da última alteração",
+                            "example": 1766154600
+                          },
                           "created_by": {
                             "type": "string",
-                            "description": "Quem criou",
+                            "description": "Quem criou. Vazio nas anotações da IA.",
                             "example": "Ana Souza"
+                          },
+                          "channel": {
+                            "type": "string",
+                            "description": "Canal da conversa de onde a IA tirou a anotação. Vazio nas anotações da equipe.",
+                            "example": "Channel::Whatsapp"
                           }
                         }
                       }
@@ -30977,8 +31003,13 @@
                         },
                         "max_items": {
                           "type": "integer",
-                          "description": "Máximo de itens",
+                          "description": "Máximo de anotações da equipe",
                           "example": 30
+                        },
+                        "max_ai_items": {
+                          "type": "integer",
+                          "description": "Máximo de anotações da IA",
+                          "example": 20
                         }
                       }
                     }
@@ -31158,7 +31189,7 @@
         ],
         "operationId": "alterar-memoria-do-contato",
         "summary": "Alterar anotação do contato",
-        "description": "Altera o texto de uma anotação.",
+        "description": "Altera o texto de uma anotação. Uma anotação da IA que é alterada passa a ser da equipe, e a IA não mexe mais nela.",
         "x-new": true,
         "x-permission": "agent",
         "x-module": "ai_agents",
@@ -55656,6 +55687,30 @@
                 "description": "Se a IA sugere melhorias a partir das respostas da equipe",
                 "example": false
               },
+              "contact_memory_enabled": {
+                "type": "boolean",
+                "description": "Se a IA guarda uma memória de cada contato, atualizada a cada mensagem",
+                "example": true
+              },
+              "contact_memory_ai": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "IA que cuida da memória dos contatos, a de menor custo de `ai_chain`. Nulo quando a lista está vazia",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "description": "Provedor",
+                    "example": "openai"
+                  },
+                  "model": {
+                    "type": "string",
+                    "description": "Modelo de IA",
+                    "example": "gpt-6-luna"
+                  }
+                }
+              },
               "ai_chain": {
                 "type": "array",
                 "description": "IA principal da conta (a primeira) e as reservas, na ordem em que assumem quando a anterior falha. É a IA da Equipe de IA e das funções sem agente, como sugestão e resumo",
@@ -56760,18 +56815,39 @@
               },
               "source": {
                 "type": "string",
-                "description": "Origem",
+                "description": "Quem escreveu: `ai` é a própria IA; `manual` e `ai_suggestion` são da equipe.",
                 "example": "manual"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "fact",
+                  "preference",
+                  "request",
+                  "agreement"
+                ],
+                "description": "Assunto. Vazio nas anotações da equipe.",
+                "example": "preference"
               },
               "created_at": {
                 "type": "integer",
                 "description": "Data de criação",
                 "example": 1766154600
               },
+              "updated_at": {
+                "type": "integer",
+                "description": "Data da última alteração",
+                "example": 1766154600
+              },
               "created_by": {
                 "type": "string",
-                "description": "Quem criou",
+                "description": "Quem criou. Vazio nas anotações da IA.",
                 "example": "Ana Souza"
+              },
+              "channel": {
+                "type": "string",
+                "description": "Canal da conversa de onde a IA tirou a anotação. Vazio nas anotações da equipe.",
+                "example": "Channel::Whatsapp"
               }
             }
           }

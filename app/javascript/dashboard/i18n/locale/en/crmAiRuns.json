@@ -85,6 +85,7 @@
       "CONTEXT_BY": "{agent} read the conversation. Messages: {messages}. Knowledge base articles: {articles}. Contact notes: {notes}.",
       "CONTEXT_COMPANY": "Company memory: {company}.",
       "CONTEXT_FILES": "Knowledge base files: {files}.",
+      "CONTEXT_CONVERSATIONS": "Other conversations of the same contact: {conversations}.",
       "MODEL": "{agent} asked the AI.",
       "MODEL_ERROR": "{agent} asked the AI and got an error: {error}.",
       "AUDIO": "{agent} heard an audio from the customer.",
@@ -440,6 +441,7 @@
       "LGPD_RETENTION": "Automatic retention (LGPD)",
       "PENDING_ANALYSIS": "Pending analysis of conversations",
       "GOOGLE_REVIEW_REPLIES": "Answers to Google reviews",
+      "CONTACT_MEMORY": "Memory of the contacts",
       "OTHER": "Other AI work ({kind})"
     },
     "SUMMARY": {
@@ -465,6 +467,7 @@
       "INSTRUCTION_COACH": "Reviewed {n} conversations the AI could not solve | Reviewed {n} conversation the AI could not solve | Reviewed {n} conversations the AI could not solve",
       "PENDING_ANALYSIS": "Analysed {n} conversations one at a time | Analysed {n} conversation | Analysed {n} conversations one at a time",
       "GOOGLE_REVIEW_REPLY": "Read {n} new Google reviews | Read {n} new Google review | Read {n} new Google reviews",
+      "CONTACT_MEMORY": "Updated the memory of the contacts in {n} readings | Updated the memory of the contacts in {n} reading | Updated the memory of the contacts in {n} readings",
       "OTHER": "{n} calls | {n} call | {n} calls",
       "WHEN": "{day}, from {first} to {last}",
       "NOTE": "Sum of the day's calls, made one at a time."

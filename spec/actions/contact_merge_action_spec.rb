@@ -80,6 +80,37 @@ describe ContactMergeAction do
       end
     end
 
+    context 'when the contacts have notes for the AI' do
+      def notes
+        CrmContactMemory.where(contact_id: base_contact.id).oldest_first.pluck(:content)
+      end
+
+      it 'keeps the notes of both, once each' do
+        create(:crm_contact_memory, account: account, contact: base_contact, content: 'Prefere contato pela manhã.', created_at: 3.days.ago)
+        create(:crm_contact_memory, account: account, contact: mergee_contact, content: " prefere  contato\npela MANHÃ. ")
+        moved = create(:crm_contact_memory, account: account, contact: mergee_contact, content: 'Cliente desde 2020.', created_at: 2.days.ago)
+        create(:crm_contact_memory, account: account, contact: mergee_contact, content: 'cliente desde 2020.', created_at: 1.day.ago)
+
+        contact_merge
+
+        expect(notes).to eq(['Prefere contato pela manhã.', 'cliente desde 2020.'])
+        expect(CrmContactMemory.exists?(moved.id)).to be(false)
+      end
+
+      it 'stops at the limit: first the ones of the kept contact, then the newest of the other', :aggregate_failures do
+        stub_const('CrmContactMemory::MAX_PER_CONTACT', 3)
+        create(:crm_contact_memory, account: account, contact: base_contact, content: 'Da base', created_at: 9.days.ago)
+        create(:crm_contact_memory, account: account, contact: mergee_contact, content: 'Antiga', created_at: 8.days.ago)
+        create(:crm_contact_memory, account: account, contact: mergee_contact, content: 'Recente', created_at: 2.days.ago)
+        create(:crm_contact_memory, account: account, contact: mergee_contact, content: 'Nova', created_at: 1.day.ago)
+
+        contact_merge
+
+        expect(notes).to eq(['Da base', 'Recente', 'Nova'])
+        expect(CrmContactMemory.count).to eq(3)
+      end
+    end
+
     context 'when the contacts have a lead mark' do
       it 'moves the mark to the base contact' do
         mark = create(:crm_lead_mark, account: account, contact: mergee_contact)
