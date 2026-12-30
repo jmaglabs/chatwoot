@@ -25,6 +25,7 @@ const KIND_NAMES = {
     t('CRM_AI_BACKGROUND.KINDS.GOOGLE_REVIEW_REPLIES'),
   google_review_reply: t => t('CRM_AI_BACKGROUND.KINDS.GOOGLE_REVIEW_REPLIES'),
   contact_memory: t => t('CRM_AI_BACKGROUND.KINDS.CONTACT_MEMORY'),
+  evaluation_coach: t => t('CRM_AI_BACKGROUND.KINDS.EVALUATION_COACH'),
 };
 
 export const kindName = (t, kind) =>
@@ -63,6 +64,7 @@ const GROUPED_SUMMARIES = {
   pending_analysis: 'CRM_AI_BACKGROUND.GROUPED.PENDING_ANALYSIS',
   google_review_reply: 'CRM_AI_BACKGROUND.GROUPED.GOOGLE_REVIEW_REPLY',
   contact_memory: 'CRM_AI_BACKGROUND.GROUPED.CONTACT_MEMORY',
+  evaluation_coach: 'CRM_AI_BACKGROUND.GROUPED.EVALUATION_COACH',
 };
 
 export const rowSummary = (t, row) => {

@@ -442,6 +442,7 @@
       "PENDING_ANALYSIS": "Pending analysis of conversations",
       "GOOGLE_REVIEW_REPLIES": "Answers to Google reviews",
       "CONTACT_MEMORY": "Memory of the contacts",
+      "EVALUATION_COACH": "Improvement suggestions from the ratings",
       "OTHER": "Other AI work ({kind})"
     },
     "SUMMARY": {
@@ -468,6 +469,7 @@
       "PENDING_ANALYSIS": "Analysed {n} conversations one at a time | Analysed {n} conversation | Analysed {n} conversations one at a time",
       "GOOGLE_REVIEW_REPLY": "Read {n} new Google reviews | Read {n} new Google review | Read {n} new Google reviews",
       "CONTACT_MEMORY": "Updated the memory of the contacts in {n} readings | Updated the memory of the contacts in {n} reading | Updated the memory of the contacts in {n} readings",
+      "EVALUATION_COACH": "Wrote improvement suggestions {n} times | Wrote improvement suggestions {n} time | Wrote improvement suggestions {n} times",
       "OTHER": "{n} calls | {n} call | {n} calls",
       "WHEN": "{day}, from {first} to {last}",
       "NOTE": "Sum of the day's calls, made one at a time."

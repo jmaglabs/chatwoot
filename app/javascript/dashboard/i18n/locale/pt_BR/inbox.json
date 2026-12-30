@@ -217,6 +217,25 @@
           "OVER_24H": ">24h"
         }
       },
+      "EVALUATIONS": {
+        "TITLE": "Minhas avaliações",
+        "NOTE": "As notas que a IA deu ao seu atendimento",
+        "SEE_ALL": "Ver todas",
+        "ERROR": "Não foi possível carregar suas avaliações.",
+        "EMPTY": "Você ainda não tem avaliações da IA.",
+        "RECENT": "Média dos últimos {days} dias",
+        "ALL_TIME": "Sua média",
+        "OUT_OF": "/10",
+        "COUNT": "nenhuma avaliação | {count} avaliação | {count} avaliações",
+        "TOTAL": "Desde o começo: {score}",
+        "COACHING": "Como melhorar (sugestões da IA)",
+        "WRITING": "A IA está lendo suas avaliações para escrever as sugestões…",
+        "SLOW": "A IA ainda está escrevendo as sugestões. Atualize daqui a pouco.",
+        "FEW": "As sugestões aparecem a partir de {count} avaliações.",
+        "UNAVAILABLE": "A IA não conseguiu escrever as sugestões agora. Ela tenta de novo mais tarde.",
+        "UPDATED": "Escritas a partir das suas avaliações em {date}.",
+        "LATEST": "Suas 15 últimas avaliações"
+      },
       "MINE": {
         "TITLE": "Meu desempenho",
         "NOTE": "Só os seus números",

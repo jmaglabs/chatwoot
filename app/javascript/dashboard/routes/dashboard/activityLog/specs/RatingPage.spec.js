@@ -124,14 +124,14 @@ describe('page of one rating', () => {
     expect(has(wrapper, 'rating-conversation')).toBe(false);
   });
 
-  it('takes an attendant back to their own summary', async () => {
+  it('takes an attendant back to their own ratings', async () => {
     CrmAiAuditAPI.review.mockResolvedValue({ data: rating() });
     const back = wrapper =>
       wrapper.getComponent({ name: 'CrmPageLayout' }).props('backUrl');
     expect(back(await mountPage())).toMatchObject({
       name: 'activity_log_ratings',
     });
-    expect(back(await mountPage('agent')).name).toBe('crm_ai_activity');
+    expect(back(await mountPage('agent')).name).toBe('activity_log_my_ratings');
   });
 
   it('tells a missing rating from one that did not load', async () => {

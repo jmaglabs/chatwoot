@@ -13,7 +13,7 @@ import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
 import AiAuditScore from '../crm/aiAgents/components/AiAuditScore.vue';
 import { dayText } from '../crm/aiAgents/audit';
 import { durationText } from '../crm/aiAgents/backgroundRuns';
-import { ROUTES, formatDate } from '../crm/aiAgents/helpers';
+import { formatDate } from '../crm/aiAgents/helpers';
 import { ACTIVITY_LOG_ROUTES } from './activityLog.routes';
 import { useRatingWhy } from './useRatingWhy';
 
@@ -58,7 +58,7 @@ watch(
   { immediate: true }
 );
 
-// An attendant has no list of ratings: back to their own summary.
+// An attendant has no list of everyone's ratings: back to their own.
 const back = computed(() =>
   currentRole.value === 'administrator'
     ? {
@@ -67,7 +67,7 @@ const back = computed(() =>
       }
     : {
         label: t('ACTIVITY_LOG.RATING.BACK_MINE'),
-        to: accountScopedRoute(ROUTES.ACTIVITY),
+        to: accountScopedRoute(ACTIVITY_LOG_ROUTES.MY_RATINGS),
       }
 );
 
