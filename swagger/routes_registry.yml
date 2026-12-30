@@ -66,6 +66,14 @@ internal:
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/discard_suggestion
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/hide
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/unhide
+  - reason: 'Responder todos os comentários com IA e o agente de comentários: contagem e custo aproximado, começar, cancelar, ligar, instruções e caixa de teste, usados só pelas próprias telas Comentários e Agentes. Gastam a chave de IA da conta.'
+    routes:
+      - GET /api/v1/accounts/:account_id/instagram_comment_reply_all
+      - POST /api/v1/accounts/:account_id/instagram_comment_reply_all
+      - DELETE /api/v1/accounts/:account_id/instagram_comment_reply_all
+      - GET /api/v1/accounts/:account_id/crm/comment_agent
+      - PATCH /api/v1/accounts/:account_id/crm/comment_agent
+      - POST /api/v1/accounts/:account_id/crm/comment_agent/test
   - reason: 'Publicações do Google Business: o que está no perfil, lido na hora no Google, usado só pela própria tela Publicações do Google Business.'
     routes:
       - GET /api/v1/accounts/:account_id/google_business_profiles/:google_business_profile_id/posts
