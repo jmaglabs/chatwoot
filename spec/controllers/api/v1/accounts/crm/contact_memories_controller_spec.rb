@@ -23,6 +23,19 @@ RSpec.describe 'CRM contact memory API', type: :request do
     expect(memory.reload.content).to eq('Tem três filhos.')
   end
 
+  it 'tells the notes of the AI and where they came from; changing one makes it of the team', :aggregate_failures do
+    conversation = create(:conversation, account: account, contact: contact)
+    memory = create(:crm_contact_memory, :of_ai, account: account, contact: contact, source_conversation: conversation)
+
+    get path, params: { contact_id: contact.id }, headers: agent_user.create_new_auth_token
+    expect(response.parsed_body['payload'].sole).to include('source' => 'ai', 'kind' => 'fact', 'channel' => 'Channel::WebWidget',
+                                                            'created_by' => nil, 'updated_at' => memory.updated_at.to_i)
+    expect(response.parsed_body['meta']).to include('max_ai_items' => 20)
+
+    patch "#{path}/#{memory.id}", params: { contact_id: contact.id, content: 'Corrigida.' }, headers: agent_user.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload']).to include('content' => 'Corrigida.', 'source' => 'manual', 'created_by' => 'Ana')
+  end
+
   it 'removes a note' do
     memory = create(:crm_contact_memory, account: account, contact: contact)
 

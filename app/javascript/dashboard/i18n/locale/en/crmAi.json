@@ -49,7 +49,8 @@
       "AI_TEAM": "AI team",
       "IMAGE_CREATION": "Images created by AI",
       "VIDEO_CREATION": "Videos created by AI",
-      "GOOGLE_REVIEW_REPLY": "Answers to Google reviews"
+      "GOOGLE_REVIEW_REPLY": "Answers to Google reviews",
+      "CONTACT_MEMORY": "Memory of the contacts"
     },
     "USAGE": {
       "TITLE": "Recent usage",
@@ -262,6 +263,16 @@
       "NEED_MODEL": "Choose the model of the default provider.",
       "SAVE": "Save defaults",
       "SAVED": "Agent defaults saved."
+    },
+    "CONTACT_MEMORY": {
+      "TITLE": "Memory of the contacts",
+      "DESCRIPTION": "The AI keeps its own notes of each contact and knows the conversations of the same person in other numbers and channels.",
+      "ENABLED": "Keep a memory of each contact",
+      "ENABLED_HELP": "At each new message, of the customer, of the team or of the AI, the AI reads what is new and updates its notes. Private notes of the team are not read. Messages in a row are read together.",
+      "AI_IN_USE": "Uses the AI of your list that costs less: {provider}, {model}. The cost shows up in Costs and usage.",
+      "NO_AI": "Add an AI in the General tab for the memory to work.",
+      "OFF_HELP": "The notes the AI already saved stay in the contacts, but the AI does not use them. The ones of the team still count.",
+      "SAVED": "Memory of the contacts saved."
     },
     "WEB_SEARCH": {
       "TITLE": "Web search",

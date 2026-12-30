@@ -53,6 +53,16 @@ RSpec.describe Crm::Ai::AccountChain do
       travel_to(11.minutes.from_now) { expect(models_of(described_class.new(account).candidates(chain.main)).size).to eq(2) }
     end
 
+    it 'tells which one costs less for a call, whatever its place', :aggregate_failures do
+      save_chain(item(first_key, 'gpt-6-sol'), item(second_key, 'gpt-6-luna'))
+      size = { input_tokens: 1_500, output_tokens: 150 }
+
+      expect(chain.cheapest(**size)).to have_attributes(model: 'gpt-6-luna', key: second_key)
+
+      save_chain
+      expect(described_class.new(account.reload).cheapest(**size)).to be_nil
+    end
+
     it 'has no main AI nor reserve in an account without a list' do
       expect(chain.main).to be_nil
       expect(chain.candidates(Crm::Ai::AccountProvider.new(account, provider: 'openai', model: 'gpt-6-luna')).size).to eq(1)

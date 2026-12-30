@@ -19,6 +19,7 @@
 #  middle_name           :string           default("")
 #  name                  :string           default("")
 #  phone_number          :string
+#  typed_link_at         :datetime
 #  verified_attributes   :jsonb            not null
 #  whatsapp_name         :string
 #  created_at            :datetime         not null

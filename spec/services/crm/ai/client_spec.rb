@@ -372,6 +372,13 @@ RSpec.describe Crm::Ai::Client do
         expect(providers_asked).to eq(%w[openai gemini])
       end
 
+      it 'does not ask it for work that is not worth another price' do
+        allow(llm).to receive(:ask).and_raise(RubyLLM::ServerError.new('fixture'))
+
+        expect(described_class.new(account: account, feature: 'contact_memory', reserves: false).chat(prompt: 'Oi')).not_to be_ok
+        expect(providers_asked).to eq(%w[openai])
+      end
+
       it 'does not ask it about a text the provider refused' do
         allow(llm).to receive(:ask).and_raise(RubyLLM::ContentFilterError.new('fixture'))
 

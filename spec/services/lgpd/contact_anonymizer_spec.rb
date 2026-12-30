@@ -81,6 +81,17 @@ RSpec.describe Lgpd::ContactAnonymizer do
     expect(counts).to include('notes' => 1, 'tasks' => 1, 'ai_memories' => 1, 'scheduled_cancelled' => 2)
   end
 
+  it 'deletes a note the AI wrote while it was running', :aggregate_failures do
+    anonymizer = described_class.new(contact)
+    allow(anonymizer).to receive(:anonymize_calls).and_wrap_original do |original|
+      create(:crm_contact_memory, :of_ai, account: account, contact: contact)
+      original.call
+    end
+
+    expect(anonymizer.perform).to include('ai_memories' => 1)
+    expect(CrmContactMemory.where(contact_id: contact.id)).to be_empty
+  end
+
   it 'clears call details and the person data copies', :aggregate_failures do
     call = WhatsappVoiceCall.create!(account: account, inbox: conversation.inbox, contact: contact, provider_call_id: 'wacid.ficticio',
                                      sdp_offer: 'v=0 fictício')

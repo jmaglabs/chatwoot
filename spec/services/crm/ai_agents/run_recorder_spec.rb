@@ -51,7 +51,7 @@ RSpec.describe Crm::AiAgents::RunRecorder do
                                    outcome: 'replied', problem: nil, input_tokens: 900, output_tokens: 80, cost_cents: 0.25)
     expect(run.finished_at).to be_present
     expect(run.steps).to match([{ 'type' => 'context', 'agent' => 'Luna', 'messages' => 1, 'articles' => 1, 'files' => 0, 'notes' => 0,
-                                  'company' => 1 },
+                                  'conversations' => 0, 'company' => 1 },
                                 hash_including('type' => 'model', 'agent' => 'Luna', 'model' => 'gpt-6-luna', 'cost_cents' => 0.25),
                                 { 'type' => 'reply', 'agent' => 'Luna' }])
     expect(run.steps.to_json).not_to match(/frete|grátis/i)

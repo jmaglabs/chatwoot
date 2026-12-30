@@ -33,6 +33,7 @@ module Lgpd::Coverage
     'crm_contact_owners' => KEPT,
     'conversation_co_assignees' => KEPT,
     'crm_ai_learning_reads' => KEPT,
+    'crm_contact_memory_reads' => KEPT,
     'crm_ai_audit_waits' => KEPT,
     'crm_ai_conversation_analyses' => 'Motivo e próximo passo escritos pela IA mascarados; situação e datas ficam.',
     'crm_contact_opt_outs' => 'Fica: a pessoa continua sem receber mensagens automáticas por este contato.',
