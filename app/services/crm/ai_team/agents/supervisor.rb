@@ -75,15 +75,18 @@ class Crm::AiTeam::Agents::Supervisor
 
   def ai_failures
     since = 24.hours.ago
-    handoffs = Crm::AiAlertScope.new(@account, @user).handoffs.where(created_at: since.., reason: FAILURE_REASONS)
+    handoffs = Crm::AiAlertScope.new(@account, @user).attendance_handoffs.where(created_at: since.., reason: FAILURE_REASONS)
     { ai_handoffs: handoffs.group(:reason).count, ai_errors: ai_errors(since) }
   end
 
-  # Administrators see every AI error of the account; others only the ones in conversations they see.
+  # Administrators see every AI error of the account, also the ones of no conversation, but none of an email;
+  # others only the ones in conversations they see.
   def ai_errors(since)
     errors = CrmAiUsage.where(account_id: @account.id, status: 'error', created_at: since..)
-    errors = errors.where(conversation_id: visible.select(:id)) unless administrator?
-    errors.count
+    return errors.where(conversation_id: visible.select(:id)).count unless administrator?
+
+    emails = @account.conversations.where(inbox_id: Conversations::ChannelRule.email_inbox_ids(@account))
+    errors.where(conversation_id: nil).or(errors.where.not(conversation_id: emails.select(:id))).count
   end
 
   def followups
