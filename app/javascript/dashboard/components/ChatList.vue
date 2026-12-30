@@ -1051,7 +1051,7 @@ function toggleConversationStatus(
 }
 
 function handleResolveConversation(conversationId, status, snoozedUntil) {
-  if (refusesStatus(getConversationById.value(conversationId))) return;
+  if (refusesStatus(getConversationById.value(conversationId), status)) return;
   if (status !== wootConstants.STATUS_TYPE.RESOLVED) {
     toggleConversationStatus(conversationId, status, snoozedUntil);
     return;

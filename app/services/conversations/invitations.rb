@@ -30,6 +30,7 @@ class Conversations::Invitations
 
     people = people.uniq
     @conversation.with_lock do
+      ensure_still_manages!
       ensure_attended!
       raise Error, :not_assignable if (people - assignable_agents).any?
 
@@ -73,6 +74,7 @@ class Conversations::Invitations
 
   def remove!(person)
     kind = @conversation.with_lock do
+      ensure_still_manages!
       invite = @conversation.open_invites.find_by(user_id: person.id)
       next invite.close!('cancelled') && :invite_cancelled if invite
 
@@ -92,6 +94,11 @@ class Conversations::Invitations
   def answering_ids
     @answering_ids ||= [@conversation.assignee_id, *@conversation.conversation_co_assignees.pluck(:user_id),
                         *@conversation.open_invites.pluck(:user_id)]
+  end
+
+  # Asked again under the lock: an administrator may have taken it meanwhile.
+  def ensure_still_manages!
+    raise Error, :not_yours unless Conversations::ReplyRule.new(conversation: @conversation, user: @user).manages?
   end
 
   # Somebody has it and it is not over.

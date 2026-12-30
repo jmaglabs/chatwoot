@@ -549,6 +549,7 @@ pt_BR:
       invalid_people: 'Só agentes desta caixa de entrada podem atender esta conversa.'
     attendance:
       errors:
+        not_yours: 'Esta conversa não está mais com você, então não dá para transferir nem convidar. Atualize a página para ver com quem está.'
         note_long: 'A nota pode ter até 1.000 caracteres.'
         not_assignable: 'Só pessoas desta caixa de entrada podem atender esta conversa.'
         nobody_to_invite: 'Escolha alguém que ainda não atende esta conversa e não tem convite aberto.'
@@ -1070,6 +1071,7 @@ pt_BR:
     errors:
       already_taken: 'Outra pessoa já assumiu esta conversa.'
       not_assignable: 'Esta pessoa não pode atender conversas desta caixa de entrada.'
+      not_yours: 'Esta conversa não está mais com você, então não dá para transferir nem convidar. Atualize a página para ver com quem está.'
       already_with: 'Esta pessoa já é responsável pela conversa.'
       target_missing: 'Escolha uma pessoa ou um time.'
       note_long: 'A nota pode ter até 1.000 caracteres.'
@@ -1566,6 +1568,7 @@ pt_BR:
         failed: 'A IA não respondeu desta vez. Tente de novo daqui a pouco.'
   crm_ai_agents:
     errors:
+      give_back_refused: 'Só quem é responsável pela conversa ou um administrador pode devolver para a IA.'
       name_blank: 'Informe um nome para o agente de IA.'
       name_long: 'O nome pode ter até 80 caracteres.'
       instructions_long: 'As instruções podem ter até 8.000 caracteres.'

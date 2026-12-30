@@ -63,16 +63,17 @@ export const canManageAttendance = ({
   isAdmin ||
   isResponsibleFor(chat, userId);
 
-// Resolves, snoozes and reopens it. Anyone reopens a resolved one.
-export const canChangeStatusOf = ({
-  settings,
-  chat,
-  userId,
-  isAdmin = false,
-}) =>
+// Resolves, snoozes, blocks and reopens it. Anyone reopens a resolved one, and
+// nothing else with it. status: what it becomes; none for the button that
+// changes to the other one.
+export const canChangeStatusOf = (
+  { settings, chat, userId, isAdmin = false },
+  status
+) =>
   !chat ||
   hasNobodyAnswering(chat, settings) ||
-  chat.status === 'resolved' ||
+  (chat.status === 'resolved' &&
+    (!status || status === 'open' || status === 'resolved')) ||
   isAdmin ||
   isAnsweredBy(chat, userId);
 

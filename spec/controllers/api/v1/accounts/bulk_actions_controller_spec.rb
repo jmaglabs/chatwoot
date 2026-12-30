@@ -183,7 +183,8 @@ RSpec.describe 'Api::V1::Accounts::BulkActionsController', type: :request do
         expect(Conversation.first.status).to eq('open')
       end
 
-      it 'keeps the colleagues of an agent assigned' do
+      it 'lets no agent leave conversations with nobody, their own included' do
+        # They pass them on to somebody; only administrators leave them unassigned (Conversations::ReplyRule).
         Conversation.first.update(assignee_id: agent_1.id)
         Conversation.second.update(assignee_id: agent.id)
         params = { type: 'Conversation', fields: { assignee_id: nil }, ids: Conversation.first(2).pluck(:display_id) }
@@ -194,7 +195,7 @@ RSpec.describe 'Api::V1::Accounts::BulkActionsController', type: :request do
         end
 
         expect(Conversation.first.assignee_id).to eq(agent_1.id)
-        expect(Conversation.second.assignee_id).to be_nil
+        expect(Conversation.second.assignee_id).to eq(agent.id)
       end
 
       it 'Do not bulk update status to nil' do

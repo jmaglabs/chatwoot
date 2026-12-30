@@ -47,6 +47,16 @@ RSpec.describe AutoAssignment::AssignmentService do
         expect(conv.reload.assignee).to eq(agent)
       end
 
+      it 'leaves the ones waiting in the queue of a team' do
+        conv = create(:conversation, inbox: inbox, status: 'open')
+        conv.joins_team_queue = true
+        conv.update!(assignee_id: nil, team: create(:team, account: account, allow_auto_assign: false))
+        expect(conv.reload).to be_waiting_for_team
+
+        expect(service.perform_bulk_assignment(limit: 1)).to eq(0)
+        expect(conv.reload.assignee).to be_nil
+      end
+
       it 'returns 0 when no agents are online' do
         allow(OnlineStatusTracker).to receive(:get_available_users).and_return({})
 

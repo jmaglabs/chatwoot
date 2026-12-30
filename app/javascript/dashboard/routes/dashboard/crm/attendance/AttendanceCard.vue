@@ -46,6 +46,9 @@ const props = defineProps({
   canTransfer: { type: Boolean, default: false },
   // An administrator takes it from a colleague.
   canTakeOver: { type: Boolean, default: false },
+  // False for who does not answer for it: only the responsible person and
+  // administrators give a conversation back to the AI.
+  mayGiveBack: { type: Boolean, default: true },
   isBusy: { type: Boolean, default: false },
   isGivingBack: { type: Boolean, default: false },
   isSettling: { type: Boolean, default: false },
@@ -365,7 +368,9 @@ const takeTarget = computed(() => {
 // first passes the conversation on; the second answers the customer.
 const guideTarget = computed(() => {
   if (handoff.value) {
-    return can('conversation_assign') && handoff.value.can_give_back !== false
+    return can('conversation_assign') &&
+      props.mayGiveBack &&
+      handoff.value.can_give_back !== false
       ? { kind: 'handoff', alert: handoff.value }
       : null;
   }

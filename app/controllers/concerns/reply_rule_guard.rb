@@ -26,8 +26,8 @@ module ReplyRuleGuard
   end
 
   # A colleague's conversation is concluded, snoozed and opened only by who answers it.
-  def ensure_status_change_allowed!
-    return if admin_access_token? || Conversations::ReplyRule.new(conversation: @conversation, user: Current.user).can_change_status?
+  def ensure_status_change_allowed!(status = params[:status])
+    return if admin_access_token? || Conversations::ReplyRule.new(conversation: @conversation, user: Current.user).can_change_status?(status)
 
     refuse_reply(:status_refused)
   end
