@@ -24,6 +24,8 @@ const props = defineProps({
   // The one of the filter, or '' for all.
   profileId: { type: String, default: '' },
   profileTitle: { type: String, default: '' },
+  // Whether what the AI does for other profiles stays out.
+  ownRunOnly: { type: Boolean, default: false },
 });
 
 const POLL_MS = 5000;
@@ -40,9 +42,16 @@ const dismissed = ref(Number(sessionStorage.getItem(DISMISSED_KEY)) || 0);
 
 const usd = cents => formatUsd(cents, locale.value);
 const isRunning = computed(() => run.value?.status === 'running');
+// Without a profile it is of all of them.
+const isOfOthers = computed(
+  () =>
+    Boolean(run.value?.profile_id) &&
+    String(run.value.profile_id) !== props.profileId
+);
 const isShown = computed(
   () =>
     Boolean(run.value) &&
+    !(props.ownRunOnly && isOfOthers.value) &&
     (isRunning.value || run.value.finished_at !== dismissed.value)
 );
 const isStopped = computed(

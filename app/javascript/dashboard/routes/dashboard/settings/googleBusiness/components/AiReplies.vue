@@ -1,45 +1,31 @@
 <script setup>
-// What the AI does with the reviews, for each business profile.
+// What the AI does with the reviews of a business profile.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { aiProblemText } from '../../../googleBusiness/aiProblem';
+import Notice from './Notice.vue';
 import ProfileAiForm from './ProfileAiForm.vue';
+import Section from './Section.vue';
 
 const props = defineProps({
-  settings: { type: Object, required: true },
+  profile: { type: Object, required: true },
+  aiProblem: { type: String, default: null },
 });
 const emit = defineEmits(['saved']);
 
 const { t } = useI18n();
-const problem = computed(() => aiProblemText(t, props.settings.ai_problem));
+const problem = computed(() => aiProblemText(t, props.aiProblem));
 </script>
 
 <template>
-  <section
-    class="flex flex-col min-w-0 gap-4 p-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak"
+  <Section
+    :title="t('GOOGLE_BUSINESS.AI.TITLE')"
+    :description="t('GOOGLE_BUSINESS.AI.DESCRIPTION')"
     data-testid="google-business-ai"
   >
-    <div class="flex flex-col min-w-0 gap-1">
-      <h3 class="mb-0 break-words text-heading-2 text-n-slate-12">
-        {{ t('GOOGLE_BUSINESS.AI.TITLE') }}
-      </h3>
-      <p class="mb-0 break-words text-body-main text-n-slate-11">
-        {{ t('GOOGLE_BUSINESS.AI.DESCRIPTION') }}
-      </p>
-    </div>
-    <p
-      v-if="problem"
-      role="status"
-      class="px-4 py-3 mb-0 break-words rounded-xl bg-n-amber-3 text-n-amber-12 text-body-main"
-      data-testid="google-business-ai-problem"
-    >
+    <Notice v-if="problem" data-testid="google-business-ai-problem">
       {{ problem }}
-    </p>
-    <ProfileAiForm
-      v-for="profile in settings.profiles"
-      :key="profile.id"
-      :profile="profile"
-      @saved="emit('saved', $event)"
-    />
-  </section>
+    </Notice>
+    <ProfileAiForm :profile="profile" @saved="emit('saved', $event)" />
+  </Section>
 </template>

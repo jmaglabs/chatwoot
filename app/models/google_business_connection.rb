@@ -1,4 +1,10 @@
-# Google login of one account for Google Business Profile (Google Meu Negócio).
+# A Google login of an account for Google Business Profile (Google Meu Negócio). An account
+# may have several, one for each Google account it uses, and each profile stays with one of
+# them. The login goes away with its last profile (GoogleBusinessProfile#leave!).
+#
+# google_account_name ('accounts/1') and google_account_title tell which Google account it is.
+# Empty until Google says it (GoogleBusiness::ProfileSelection#identify).
+#
 # The refresh token is encrypted and never leaves the server; the short-lived
 # access tokens made from it are not saved.
 class GoogleBusinessConnection < ApplicationRecord
@@ -13,37 +19,47 @@ class GoogleBusinessConnection < ApplicationRecord
   belongs_to :connected_by, class_name: 'User', optional: true
   has_many :profiles, class_name: 'GoogleBusinessProfile', dependent: :delete_all
 
-  validates :account_id, uniqueness: true
   validates :token_status, inclusion: { in: TOKEN_STATUSES }
 
-  # The saved connection of an account, or an unsaved empty one.
-  def self.for(account)
-    find_or_initialize_by(account_id: account.id)
+  # Saves a login that just came from Google. The same Google account again renews its login;
+  # another one never touches the logins that are there. owner: GoogleBusiness::Client#owner.
+  def self.connect!(account, refresh_token, user, owner)
+    # Two administrators may finish at the same time.
+    account.with_lock('FOR NO KEY UPDATE') do
+      same = where(account_id: account.id).order(:id).find_by(owner.slice(:google_account_name)) if owner.present?
+      (same || new(account: account)).tap { |connection| connection.renew!(refresh_token, user, owner) }
+    end
   end
 
-  # Two administrators may finish the first login at the same time: the last one stays.
-  def self.connect!(account, refresh_token, user)
-    self.for(account).tap { |connection| connection.connect!(refresh_token, user) }
-  rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
-    find_by!(account_id: account.id).tap { |connection| connection.connect!(refresh_token, user) }
-  end
-
-  # The chosen profiles stay: reconnecting is how an expired login is fixed. But
-  # it may be another Google account, so they are not used until they are checked
-  # with it (GoogleBusiness::ProfileSelection#check).
-  def connect!(refresh_token, user)
-    update!(refresh_token: refresh_token, connected_by: user, connected_at: Time.current, profiles_checked_at: nil,
-            token_status: 'ok', token_error: nil, token_checked_at: Time.current)
-  end
-
-  # Only forgets the token here. Asking Google to revoke it would also cut the
-  # Gmail inboxes and the Google Ads that the same person connected with the same
-  # Google app. The profiles go too, so that another account can use them.
-  def disconnect!
+  # 'Conectar de novo' of this login. false, without changing anything, when the person
+  # entered with another Google account.
+  def reconnect!(refresh_token, user, owner)
     with_lock do
-      profiles.delete_all
-      update!(refresh_token: nil, connected_by: nil, connected_at: nil, token_status: 'missing', token_error: nil, token_checked_at: nil,
-              profiles_checked_at: nil)
+      next false if [google_account_name, owner[:google_account_name]].compact.uniq.many?
+
+      renew!(refresh_token, user, owner)
+    end
+  end
+
+  # The profiles stay: reconnecting is how an expired login is fixed. When nobody knows if it
+  # is the same Google account, they are not used until they are checked with it
+  # (GoogleBusiness::ProfileSelection#check).
+  def renew!(refresh_token, user, owner)
+    same = owner.present? && owner[:google_account_name] == google_account_name
+    update!(refresh_token: refresh_token, connected_by: user, connected_at: Time.current,
+            google_account_name: owner[:google_account_name], google_account_title: owner[:google_account_title],
+            profiles_checked_at: (profiles_checked_at if same), token_status: 'ok', token_error: nil, token_checked_at: Time.current)
+  end
+
+  # A login that nobody uses. Only forgets the token here. Asking Google to revoke it would
+  # also cut the Gmail inboxes and the Google Ads that the same person connected with the
+  # same Google app. false when it still has a profile.
+  def leave!
+    with_lock do
+      next false if profiles.exists?
+
+      destroy!
+      true
     end
   end
 
@@ -62,13 +78,15 @@ class GoogleBusinessConnection < ApplicationRecord
   end
 
   # Google refused `used_token`. Nothing to record when somebody connected again
-  # or disconnected while Google was answering.
+  # or removed it while Google was answering.
   def refuse_token!(used_token, message)
     with_lock do
       next if refresh_token != used_token
 
       update!(token_status: 'invalid', token_error: message.to_s.truncate(255), token_checked_at: Time.current)
     end
+  rescue ActiveRecord::RecordNotFound
+    nil
   end
 
   def serializable_hash(options = nil)

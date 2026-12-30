@@ -22,8 +22,10 @@ class GoogleBusiness::Login
     %w[GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET].all? { |key| GlobalConfigService.load(key, nil).present? }
   end
 
-  def url(account:, user:, nonce:)
-    state = verifier.generate({ account_id: account.id, user_id: user.id, nonce: nonce }, expires_in: VALID_FOR)
+  # connection_id: the login to renew, and profile_id: the page to go back to. Without them it is a new one.
+  def url(account:, user:, nonce:, connection_id: nil, profile_id: nil)
+    state = verifier.generate({ account_id: account.id, user_id: user.id, nonce: nonce, connection_id: connection_id, profile_id: profile_id },
+                              expires_in: VALID_FOR)
     google_client.auth_code.authorize_url(
       redirect_uri: self.class.callback_url, scope: SCOPE, response_type: 'code', access_type: 'offline',
       prompt: 'consent', # without it Google gives the refresh token only the first time
@@ -31,7 +33,7 @@ class GoogleBusiness::Login
     )
   end
 
-  # { account_id:, user_id:, nonce: }, or nil when it is not ours or is too old.
+  # { account_id:, user_id:, nonce:, connection_id:, profile_id: }, or nil when it is not ours or is too old.
   def read_state(state)
     verifier.verified(state.to_s)&.symbolize_keys
   end

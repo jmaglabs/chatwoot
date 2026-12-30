@@ -10,6 +10,8 @@ FactoryBot.define do
       token_status { 'ok' }
       connected_at { Time.current }
       profiles_checked_at { Time.current }
+      sequence(:google_account_name) { |number| "accounts/#{7000 + number}" }
+      google_account_title { 'Pessoa Exemplo' }
     end
   end
 
