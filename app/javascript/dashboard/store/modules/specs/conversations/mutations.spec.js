@@ -126,6 +126,66 @@ describe('#mutations', () => {
     });
   });
 
+  describe('late events after an action on the conversation', () => {
+    const card = () => ({
+      id: 1,
+      updated_at: 100,
+      timestamp: 200,
+      last_activity_at: 200,
+      status: 'open',
+    });
+
+    it('keeps the card time and position on a conversation event with an older time', () => {
+      const state = { allConversations: [card()], selectedChatId: null };
+
+      mutations[types.UPDATE_CONVERSATION](state, {
+        id: 1,
+        updated_at: 100,
+        timestamp: 150,
+        last_activity_at: 150,
+        status: 'snoozed',
+      });
+
+      expect(state.allConversations[0]).toMatchObject({
+        status: 'snoozed',
+        timestamp: 200,
+        last_activity_at: 200,
+      });
+    });
+
+    it('takes a newer time from a conversation event', () => {
+      const state = { allConversations: [card()], selectedChatId: null };
+
+      mutations[types.UPDATE_CONVERSATION](state, {
+        id: 1,
+        updated_at: 101,
+        timestamp: 300,
+        last_activity_at: 300,
+      });
+
+      expect(state.allConversations[0]).toMatchObject({
+        timestamp: 300,
+        last_activity_at: 300,
+      });
+    });
+
+    it('never moves the last activity back on a late message event', () => {
+      const state = { allConversations: [card()] };
+
+      mutations[types.UPDATE_CONVERSATION_LAST_ACTIVITY](state, {
+        conversationId: 1,
+        lastActivityAt: 150,
+      });
+      expect(state.allConversations[0].last_activity_at).toBe(200);
+
+      mutations[types.UPDATE_CONVERSATION_LAST_ACTIVITY](state, {
+        conversationId: 1,
+        lastActivityAt: 250,
+      });
+      expect(state.allConversations[0].last_activity_at).toBe(250);
+    });
+  });
+
   describe('#CHANGE_CHAT_SORT_FILTER', () => {
     it('update conversation sort filter', () => {
       const state = { chatSortFilter: 'latest' };

@@ -19,8 +19,10 @@ const showCustomSnoozeModal = ref(false);
 const selectedChat = computed(() => getters.getSelectedChat.value);
 const contextMenuChatId = computed(() => getters.getContextMenuChatId.value);
 
+// The right-clicked one wins over the open one. It is only set from the context
+// menu until the command bar is closed or the snooze is done.
 const conversationId = computed(
-  () => selectedChat.value?.id || contextMenuChatId.value
+  () => contextMenuChatId.value || selectedChat.value?.id
 );
 const { refusesStatus } = useAttendanceWindows();
 
@@ -56,21 +58,24 @@ const onCmdSnoozeConversation = snoozeType => {
   }
 };
 
-const chooseSnoozeTime = customSnoozeTime => {
-  showCustomSnoozeModal.value = false;
-  if (customSnoozeTime) {
-    toggleStatus(
-      wootConstants.STATUS_TYPE.SNOOZED,
-      getUnixTime(customSnoozeTime)
-    );
-  }
-};
-
 const hideCustomSnoozeModal = () => {
   // if we select custom snooze and the custom snooze modal is open
   // Then if the custom snooze modal is closed then set the context menu chat id to null
   store.dispatch('setContextMenuChatId', null);
   showCustomSnoozeModal.value = false;
+};
+
+const chooseSnoozeTime = customSnoozeTime => {
+  // "Apply" without a date closes the modal the same way as cancelling it
+  if (!customSnoozeTime) {
+    hideCustomSnoozeModal();
+    return;
+  }
+  showCustomSnoozeModal.value = false;
+  toggleStatus(
+    wootConstants.STATUS_TYPE.SNOOZED,
+    getUnixTime(customSnoozeTime)
+  );
 };
 
 useEmitter(CMD_SNOOZE_CONVERSATION, onCmdSnoozeConversation);
