@@ -24,7 +24,8 @@ module SocialAccess
 
   # The posts made here whose networks the person works with, all of them.
   def social_publications
-    others = SocialPublicationTarget.where.not(inbox_id: social_inboxes.select(:id))
+    # Without the first condition a profile of Google, that is no inbox, would be in here when there are no inboxes at all.
+    others = SocialPublicationTarget.where.not(inbox_id: nil).where.not(inbox_id: social_inboxes.select(:id))
     others = others.or(SocialPublicationTarget.to_google.where.not(google_business_profile_id: social_google_profiles.select(:id)))
     Current.account.social_publications.where.not(id: others.select(:publication_id))
   end

@@ -37,7 +37,18 @@ class Social::GooglePostRules
     return [] if files.empty?
     return [[:google_video]] if post.photo.nil?
 
-    [post.photo.width, post.photo.height].compact.any? { |side| side < PHOTO_SIDE } ? [[:google_photo_small, { count: PHOTO_SIDE }]] : []
+    sides = [post.photo.width, post.photo.height].compact
+    return [[:google_photo_small, { count: PHOTO_SIDE }]] if sides.any? { |side| side < PHOTO_SIDE }
+
+    too_long?(sides) ? [[:google_photo_long, { count: PHOTO_SIDE }]] : []
+  end
+
+  # A photo that is not cut is reduced to MediaUrl::FACEBOOK_SIDE, which leaves a very long one too narrow.
+  def too_long?(sides)
+    return false if sides.empty? || Social::Publishing::MediaUrl::CUTS.key?(publication.image_format)
+
+    reduction = [Social::Publishing::MediaUrl::FACEBOOK_SIDE.fdiv(sides.max), 1].min
+    (sides.min * reduction).round < PHOTO_SIDE
   end
 
   def button

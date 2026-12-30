@@ -207,7 +207,7 @@ describe('ComposePage for Google Business', () => {
       });
       expect(place()).toMatchObject({
         name: 'google_business_posts',
-        query: {},
+        query: { profile: '6' },
       });
     });
   });
@@ -247,8 +247,25 @@ describe('ComposePage for Google Business', () => {
       });
       expect(place()).toMatchObject({
         name: 'google_business_posts',
-        query: { view: 'draft' },
+        query: { view: 'draft', profile: '5' },
       });
+    });
+
+    it('goes back to the profile that was open, or to one it went to', async () => {
+      await openGoogle({ profile: 6 });
+      await networks()[0].setValue(true);
+      await caption().setValue('Novidade');
+      await publish();
+      expect(place().query).toEqual({ profile: '6' });
+      page.wrapper.unmount();
+
+      await openGoogle({ profile: 6 });
+      await networks()[0].setValue(true);
+      await networks()[1].setValue(false);
+      expect(page.wrapper.find('a[href*="profile=6"]').exists()).toBe(true);
+      await caption().setValue('Novidade');
+      await publish();
+      expect(place().query).toEqual({ profile: '5' });
     });
 
     it('makes an offer, that has no button', async () => {

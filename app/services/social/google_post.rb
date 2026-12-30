@@ -13,18 +13,28 @@ class Social::GooglePost
   # Only so that a draft does not keep anything without end; Social::GooglePostRules says what Google takes.
   LONGEST = 5_000
 
-  # Only the known fields that have something. The database takes no null character.
+  MOMENT = /\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}\z/
+
+  # Only the known fields that have something, and dates that exist. The database takes no null character.
   def self.clean(values)
     fields = (values.presence || {}).to_h.stringify_keys.slice(*FIELDS.map(&:to_s))
     fields = fields.transform_values { |value| value.to_s.delete("\0").strip.first(LONGEST) }.compact_blank
-    fields.delete('topic') unless TOPICS.include?(fields['topic'])
-    fields.delete('action') unless ACTIONS.include?(fields['action'])
-    fields
+    fields.select { |field, value| known?(field, value) }
   end
+
+  def self.known?(field, value)
+    case field
+    when 'topic' then TOPICS.include?(value)
+    when 'action' then ACTIONS.include?(value)
+    when 'starts_at', 'ends_at' then time(value).present?
+    else true
+    end
+  end
+  private_class_method :known?
 
   # A real day and time, without a timezone; nil otherwise.
   def self.time(text)
-    DateTime.strptime(text.to_s, '%Y-%m-%dT%H:%M')
+    DateTime.strptime(text, '%Y-%m-%dT%H:%M') if MOMENT.match?(text.to_s)
   rescue Date::Error
     nil
   end

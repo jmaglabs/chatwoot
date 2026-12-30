@@ -65,6 +65,26 @@ RSpec.describe 'Social publications to Google Business', type: :request do
     expect(ids(inbox_id: page.id)).to contain_exactly(both.id, facebook.id)
   end
 
+  it 'finds, opens and changes them in an account without any inbox', :aggregate_failures do
+    draft, later, failed, sent = [{}, { status: 'scheduled', scheduled_at: 1.day.from_now }, { status: 'failed' }, { status: 'published' }]
+                                 .map { |state| create(:social_publication, account: account, google_profiles: [profile], **state) }
+    failed.targets.sole.update!(status: 'failed', error_kind: 'google_refused')
+    sent.targets.sole.update!(status: 'published', published_at: Time.utc(2027, 3, 5, 12))
+
+    expect(account.inboxes).to be_empty
+    expect({ 'draft' => draft, 'scheduled' => later, 'failed' => failed, 'published' => sent }).to(
+      satisfy { |groups| groups.all? { |status, publication| ids(google: true, status: status) == [publication.id] } }
+    )
+    expect(response.parsed_body['meta']['counts']).to include('draft' => 1, 'scheduled' => 1, 'failed' => 1)
+    expect(ids(month: '2027-03')).to eq([sent.id])
+    [[:get, draft], [:patch, draft, '', { caption: 'Outra', google_profile_ids: [profile.id], send: 'draft' }],
+     [:post, later, '/cancel'], [:post, failed, '/retry'], [:delete, draft]].each do |method, publication, action, params|
+      call(method, "#{base}/#{publication.id}#{action}", **params.to_h)
+      expect(response).to have_http_status(:success), "#{method} #{action} #{response.body}"
+    end
+    expect(later.reload).to be_draft
+  end
+
   # What also went to another network is already in the calendar, as a post of it.
   it 'keeps in the calendar what went out only to Google' do
     sent, both = [[], [page]].map do |inboxes|

@@ -137,6 +137,40 @@ RSpec.describe Social::Publishing::Runner do
     end
   end
 
+  describe 'a photo that cannot be prepared' do
+    let(:media) { [photo] }
+    let!(:sending) { takes }
+
+    before { shows('LIVE') }
+
+    def storage(&)
+      allow(Social::Publishing::MediaUrl).to receive(:new).and_return(address = instance_double(Social::Publishing::MediaUrl))
+      allow(address).to receive(:perform, &)
+    end
+
+    it 'fails without sending anything when the file is gone' do
+      photo.file.blob.service.delete(photo.file.blob.key)
+      expect(run_to_the_end).to have_attributes(status: 'failed', error_kind: 'file_missing')
+      expect(sending).not_to have_been_requested
+    end
+
+    it 'tries again when the storage fails, and sends it once' do
+      answers = [-> { raise Errno::ECONNRESET }, -> { 'https://s3.test/1' }]
+      storage { answers.shift.call }
+
+      expect(run).to have_attributes(status: 'publishing', step: 'processing', attempts: 1)
+      expect(sending).not_to have_been_requested
+      expect(run_to_the_end).to be_published
+      expect(sending).to have_been_requested.once
+    end
+
+    it 'fails, and is not left in doubt, when the storage never answers' do
+      storage { raise Errno::ECONNRESET }
+      expect(run_to_the_end).to have_attributes(status: 'failed', error_kind: 'media_fetch')
+      expect(sending).not_to have_been_requested
+    end
+  end
+
   describe 'when the answer to the publishing is lost' do
     let!(:sending) { stub_request(:post, posts).to_timeout }
 
