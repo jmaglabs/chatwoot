@@ -46,6 +46,7 @@ const FEATURE_LABELS = {
   video_creation: () => t('CRM_AI.FEATURES.VIDEO_CREATION'),
   google_review_reply: () => t('CRM_AI.FEATURES.GOOGLE_REVIEW_REPLY'),
   contact_memory: () => t('CRM_AI.FEATURES.CONTACT_MEMORY'),
+  evaluation_coach: () => t('CRM_AI.FEATURES.EVALUATION_COACH'),
 };
 const STATUS_LABELS = {
   pending: () => t('CRM_AI.USAGE.STATUS.PENDING'),

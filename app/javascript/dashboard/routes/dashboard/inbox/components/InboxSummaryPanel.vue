@@ -18,6 +18,7 @@ import {
 } from '../helpers/inboxSummary';
 import InboxSummaryCharts from './InboxSummaryCharts.vue';
 import InboxMyPerformance from './InboxMyPerformance.vue';
+import InboxMyEvaluations from './InboxMyEvaluations.vue';
 
 // Panel at the top of the Caixa de Entrada: numbers of what needs attention.
 // A card only opens the list with its filter, or the page its number comes
@@ -283,6 +284,7 @@ onUnmounted(() => clearTimeout(refreshTimer));
         @select="view => emit('select', view)"
       />
       <InboxMyPerformance :reload-key="reloadKey" />
+      <InboxMyEvaluations :reload-key="reloadKey" />
     </template>
   </section>
 </template>

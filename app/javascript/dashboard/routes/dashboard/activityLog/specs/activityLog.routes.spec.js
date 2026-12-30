@@ -43,6 +43,15 @@ describe('routes of Registro de atividades', () => {
     });
   });
 
+  it("gives one's own ratings an address for the whole team", async () => {
+    const mine = await open('activity-log/my-ratings');
+    expect(mine.name).toBe('activity_log_my_ratings');
+    expect(mine.meta).toEqual({
+      permissions: ['administrator', 'agent', 'custom_role'],
+      featureFlag: 'ai_agents',
+    });
+  });
+
   it('gives each rating an address, open to who was rated too', async () => {
     const rating = await open('activity-log/ratings/55');
     expect(rating.name).toBe('activity_log_rating');

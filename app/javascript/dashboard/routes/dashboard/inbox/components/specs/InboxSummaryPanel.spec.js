@@ -32,7 +32,15 @@ const SUMMARY = {
 const mountPanel = async (props = {}) => {
   const wrapper = mount(InboxSummaryPanel, {
     props,
-    global: { stubs: { Icon: true, Dialog: true, RouterLink: RouterLinkStub } },
+    global: {
+      stubs: {
+        Icon: true,
+        Dialog: true,
+        RouterLink: RouterLinkStub,
+        // Reads the account from the store; it has a spec of its own.
+        InboxMyEvaluations: true,
+      },
+    },
   });
   await flushPromises();
   return wrapper;

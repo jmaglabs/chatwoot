@@ -153,6 +153,7 @@ Rails.application.routes.draw do
             end
             resources :ai_audit_criteria, only: [:create, :update, :destroy]
             resources :ai_audit_reviews, only: [:index, :show]
+            resource :my_evaluations, only: [:show]
             resources :ai_audit_conversations, only: [:index] do
               collection do
                 get :estimate

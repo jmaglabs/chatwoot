@@ -6,6 +6,7 @@
 #   list.page({ since:, until_date:, channel:, handled_by:, score:, handler_id: }, 1) # => { payload:, meta: }
 #   list.page({ conversation: 123, score: }, 1) # the ones of a conversation (display id) and of its calls, any day
 #   list.find(12)                                                                    # => one, with everything
+#   list.latest(1, per_page: 5, limit: 15)                                           # => { ratings:, meta: }
 class Crm::Ai::AuditReviews
   PER_PAGE = 25
   # What each choice of "Nota" shows; an error was not rated yet, so it is only in 'unrated'.
@@ -27,6 +28,17 @@ class Crm::Ai::AuditReviews
     number = number.to_i.clamp(1, pages)
     { payload: rows(scope.order(report_date: :desc, id: :desc).offset((number - 1) * PER_PAGE).limit(PER_PAGE)),
       meta: { count: count, average: average&.to_f&.round(1), page: number, pages: pages, per_page: PER_PAGE } }
+  end
+
+  # The `limit` newest ratings with a score, `per_page` at a time.
+  def latest(number, per_page:, limit:)
+    scope = reviews.rated
+    count = [scope.count, limit].min
+    pages = [(count / per_page.to_f).ceil, 1].max
+    number = number.to_i.clamp(1, pages)
+    offset = (number - 1) * per_page
+    list = scope.order(report_date: :desc, id: :desc).offset(offset).limit([per_page, count - offset].min)
+    { ratings: rows(list), meta: { count: count, page: number, pages: pages, per_page: per_page } }
   end
 
   # The whole rating, or nil when it is not of this account or of this attendant.

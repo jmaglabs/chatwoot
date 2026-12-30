@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_20_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_21_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1690,6 +1690,22 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_20_100000) do
     t.index ["account_id", "situation"], name: "index_crm_ai_conversation_analyses_on_situation"
     t.index ["conversation_id"], name: "index_crm_ai_conversation_analyses_on_conversation_id", unique: true
     t.index ["queued_run_id"], name: "index_crm_ai_conversation_analyses_on_queued_run", where: "(queued_run_id IS NOT NULL)"
+  end
+
+  create_table "crm_ai_evaluation_coachings", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "user_id", null: false
+    t.jsonb "suggestions", default: [], null: false
+    t.datetime "requested_at"
+    t.datetime "generated_at"
+    t.bigint "last_review_id"
+    t.integer "ratings_count", default: 0, null: false
+    t.string "error_code"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "user_id"], name: "index_crm_ai_evaluation_coachings_on_account_id_and_user_id", unique: true
+    t.index ["account_id"], name: "index_crm_ai_evaluation_coachings_on_account_id"
+    t.index ["user_id"], name: "index_crm_ai_evaluation_coachings_on_user_id"
   end
 
   create_table "crm_ai_handoffs", force: :cascade do |t|
@@ -4238,6 +4254,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_20_100000) do
   add_foreign_key "crm_ai_audit_waits", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_audit_waits", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_conversation_agents", "crm_ai_router_intents", on_delete: :nullify
+  add_foreign_key "crm_ai_evaluation_coachings", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_evaluation_coachings", "users", on_delete: :cascade
   add_foreign_key "crm_ai_handoffs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_learning_reads", "accounts", on_delete: :cascade

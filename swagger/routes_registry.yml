@@ -234,6 +234,7 @@ internal:
       - GET /api/v1/accounts/:account_id/crm/ai_audit/my_summary
       - GET /api/v1/accounts/:account_id/crm/ai_audit_reviews
       - GET /api/v1/accounts/:account_id/crm/ai_audit_reviews/:id
+      - GET /api/v1/accounts/:account_id/crm/my_evaluations
       - POST /api/v1/accounts/:account_id/crm/ai_audit_criteria
       - PATCH /api/v1/accounts/:account_id/crm/ai_audit_criteria/:id
       - DELETE /api/v1/accounts/:account_id/crm/ai_audit_criteria/:id

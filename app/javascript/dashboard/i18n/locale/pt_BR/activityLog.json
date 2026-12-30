@@ -191,13 +191,18 @@
       "UNRATED": "Sem nota em {day}: {why}",
       "SHOW_ALL": "Mostrar mais 1 avaliação | Mostrar mais {n} avaliações"
     },
+    "MY_RATINGS": {
+      "TITLE": "Minhas avaliações",
+      "DESCRIPTION": "Todas as notas que a IA deu ao seu atendimento nos últimos 12 meses.",
+      "BACK": "Visão geral"
+    },
     "RATING": {
       "TITLE_CONVERSATION": "Avaliação da conversa #{id}",
       "TITLE_CONVERSATION_DELETED": "Avaliação de uma conversa apagada",
       "TITLE_CALL": "Avaliação da ligação #{id}",
       "TITLE_CALL_DELETED": "Avaliação de uma ligação",
       "BACK": "Avaliações",
-      "BACK_MINE": "Minha avaliação",
+      "BACK_MINE": "Minhas avaliações",
       "NOT_FOUND": "Esta avaliação não existe ou você não pode vê-la.",
       "LOAD_ERROR": "Não foi possível carregar a avaliação.",
       "SCORE": "Nota",
