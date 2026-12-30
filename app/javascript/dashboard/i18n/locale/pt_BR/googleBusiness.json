@@ -243,7 +243,6 @@
           "DESCRIPTION": "A IA publica a resposta só quando a nota é 4 ou 5 e há apenas elogio. Todo o resto espera aprovação."
         }
       },
-      "WARNING": "Antes de ligar, desligue o fluxo do n8n deste perfil, ou qualquer outro sistema que já responda as avaliações dele. Com os dois ligados, o cliente pode receber duas respostas.",
       "INSTRUCTIONS": {
         "LABEL": "Instruções para a IA",
         "PLACEHOLDER": "Por exemplo: agradeça pelo primeiro nome, seja breve e convide a pessoa a voltar.",
@@ -253,7 +252,7 @@
       "SAVED": "Configuração da IA salva.",
       "CONFIRM": {
         "TITLE": "Deixar a IA responder sozinha?",
-        "DESCRIPTION": "A IA vai publicar no Google respostas às avaliações positivas de {name}, sem uma pessoa ler antes. Só confirme se o fluxo do n8n deste perfil já estiver desligado.",
+        "DESCRIPTION": "A IA vai publicar no Google respostas às avaliações positivas de {name}, sem uma pessoa ler antes.",
         "ACTION": "Pode ligar"
       },
       "PROBLEM": {
