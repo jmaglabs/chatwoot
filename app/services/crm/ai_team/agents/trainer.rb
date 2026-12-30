@@ -1,5 +1,5 @@
 # Treinador: what to teach the team and the AI, from the conversations of the
-# last DAYS days:
+# last DAYS days (emails are in the Webmail and are not read here):
 #   - the questions customers repeat most (the same main words in at least
 #     MIN_CONVERSATIONS conversations), left out the ones a quick reply
 #     (Respostas rápidas) or an active article of the Base de conhecimento
@@ -48,12 +48,18 @@ class Crm::AiTeam::Agents::Trainer
 
   # [{ words:, example:, conversations: }] with the most conversations first.
   def repeated_questions
-    rows = @account.messages.incoming.where(private: false, content_type: :text, created_at: DAYS.days.ago..)
-                   .where.not(content: [nil, '']).reorder(id: :desc).limit(SCAN).pluck(:conversation_id, :content)
+    rows = newest_questions
     @scanned_count = rows.size
     groups = Hash.new { |hash, key| hash[key] = { conversations: Set.new, texts: Hash.new(0) } }
     rows.each { |conversation_id, content| add(groups, conversation_id, content) }
     groups.filter_map { |words, group| summary(words, group) }.sort_by { |item| [-item[:conversations], item[:words]] }
+  end
+
+  # The newest customer messages: [[conversation_id, content]].
+  def newest_questions
+    Conversations::ChannelRule.without_email(@account.messages.incoming, @account)
+                              .where(private: false, content_type: :text, created_at: DAYS.days.ago..)
+                              .where.not(content: [nil, '']).reorder(id: :desc).limit(SCAN).pluck(:conversation_id, :content)
   end
 
   def add(groups, conversation_id, content)
@@ -102,7 +108,8 @@ class Crm::AiTeam::Agents::Trainer
   end
 
   def ai_could_not_help
-    CrmAiHandoff.where(account_id: @account.id, reason: 'requested_by_ai', created_at: DAYS.days.ago..).count
+    handoffs = CrmAiHandoff.where(account_id: @account.id, reason: 'requested_by_ai', created_at: DAYS.days.ago..)
+    Reports::ChannelScope.filter(handoffs, account: @account, mode: Reports::ChannelScope::DEFAULT_MODE).count
   end
 
   def pending_suggestions

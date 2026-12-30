@@ -70,6 +70,24 @@ RSpec.describe Crm::AiTeam::Agents::Analyst do
     expect(reply.content).to include(I18n.t('crm_ai_team.analyst.fallback.why.provider_missing'))
   end
 
+  it 'leaves the emails of the Webmail out of the numbers' do
+    allow(Crm::AiTeam).to receive(:provider_for).and_return(nil)
+    email_inbox = create(:channel_email, account: account).inbox
+    email_inbox.update!(name: '[TESTE] E-mail')
+    email = create(:conversation, account: account, inbox: email_inbox)
+    create(:message, account: account, inbox: email_inbox, conversation: email, message_type: :incoming)
+    create(:reporting_event, account: account, inbox: email_inbox, conversation: email, name: 'conversation_resolved', value: 600)
+    create(:crm_ai_handoff, account: account, conversation: email)
+
+    data = Crm::AiTeam::AnalystData.new(account, Crm::AiTeam::Period.parse('hoje', account)).build
+
+    expect(data[:conversations]).to include(created: 2, resolved: 0, open_now: 2, unassigned_open_now: 2)
+    expect(data[:messages]).to eq(received: 0, sent: 0)
+    expect(data[:response_times]).to include(resolution_avg_minutes: nil)
+    expect(data[:inboxes].pluck(:name)).not_to include(email_inbox.name)
+    expect(data[:ai]).to include(handoffs: 0)
+  end
+
   it 'says when the monthly limit was reached' do
     allow(Crm::AiTeam).to receive(:provider_for).and_return(instance_double(Crm::Ai::AccountProvider))
     allow(client).to receive(:blocked_reason).and_return(:over_budget)

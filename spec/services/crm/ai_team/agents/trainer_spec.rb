@@ -45,6 +45,18 @@ RSpec.describe Crm::AiTeam::Agents::Trainer do
                                          ])
   end
 
+  it 'does not read the emails of the Webmail' do
+    email_inbox = create(:channel_email, account: account).inbox
+    3.times do
+      conversation = create(:conversation, account: account, inbox: email_inbox)
+      create(:message, account: account, inbox: email_inbox, conversation: conversation, message_type: :incoming,
+                       content: 'Qual o horário de funcionamento da loja?')
+      create(:crm_ai_handoff, account: account, conversation: conversation, reason: 'requested_by_ai')
+    end
+
+    expect(answer.payload[:numbers]).to include(scanned: 0, repeated: 0, ai_could_not_help: 0)
+  end
+
   it 'counts an article of the knowledge base as an answer' do
     ask('Qual o horário de funcionamento da loja?', times: 3)
     create(:crm_knowledge_item, account: account, title: 'Horário da loja', content: 'Funcionamento de segunda a sexta, das 9h às 18h.')
