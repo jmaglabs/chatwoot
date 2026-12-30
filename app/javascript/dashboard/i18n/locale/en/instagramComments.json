@@ -33,13 +33,15 @@
       "ALL": "All",
       "AWAITING": "Unanswered",
       "SUGGESTED": "AI suggestions",
-      "HIDDEN": "Hidden"
+      "HIDDEN": "Hidden",
+      "NEEDS_YOU": "Needs you"
     },
     "EMPTY": {
       "ALL": "No comments yet. New ones show up here on their own.",
       "AWAITING": "No comments waiting for an answer.",
       "SUGGESTED": "No suggestion of the AI waiting for approval.",
-      "HIDDEN": "No hidden comments."
+      "HIDDEN": "No hidden comments.",
+      "NEEDS_YOU": "Nothing is waiting for you."
     },
     "COMMENT": {
       "UNKNOWN": "Person without a name",
@@ -53,7 +55,8 @@
       "AD": "On an ad",
       "AD_TITLE": "On the ad: {title}",
       "PRIVATE_SENT": "Private message sent",
-      "OPEN_CONVERSATION": "Open conversation"
+      "OPEN_CONVERSATION": "Open conversation",
+      "NEEDS_YOU": "Needs you"
     },
     "AI": {
       "SUGGESTION": "Reply suggested by the AI",
@@ -225,6 +228,34 @@
           "FOR_TEAM": "Left to the team"
         }
       }
+    },
+    "REPLY_ALL": {
+      "OPEN": "Reply to all with AI",
+      "TITLE": "Reply to all with AI",
+      "DESCRIPTION": "The AI writes one reply for each conversation without one and publishes it right away, in the name of the company. Spam, insults and delicate subjects stay for you.",
+      "CONFIRM": "Reply",
+      "COUNTING": "Counting the comments…",
+      "COUNT": "{count} reply to publish | {count} replies to publish",
+      "NONE": "No comment for the AI to reply to right now.",
+      "THREADS": "There are {count} comments without a reply. The ones of the same conversation get a single reply.",
+      "LEFT_OUT": "{count} comment stays out: it already waits for you, is from a live video or is already in an automation. | {count} comments stay out: they already wait for you, are from a live video or are already in an automation.",
+      "COST": "Estimated cost: {cost}, with the model {model}.",
+      "CAP": "If it gets to {cap}, it stops.",
+      "OVER_BUDGET": "This is more than what is left of the monthly AI limit ({amount}). It stops when the limit is reached.",
+      "AGENT_OFF": "The comment agent is off. Set it up and turn it on in Agents so the AI can reply.",
+      "SET_UP_AGENT": "Set up the comment agent",
+      "SEND_PAUSED": "The automatic sends of the account are paused. Nothing is replied to until the pause ends.",
+      "AI_SETTINGS": "Open the AI settings",
+      "ALREADY": "The AI is already replying.",
+      "REQUEST_ERROR": "That did not work. Try again.",
+      "RUNNING": "Replying with AI: {processed} of {total}",
+      "RUNNING_IN": "Replying with AI in {name}: {processed} of {total}",
+      "DONE": "The AI published no reply. | The AI published {count} reply. | The AI published {count} replies.",
+      "FOR_YOU": "{count} comment needs you. | {count} comments need you.",
+      "SHOW": "See",
+      "SPENT": "Cost: {cost}",
+      "STOP": "Stop",
+      "DISMISS": "Close this notice"
     }
   }
 }

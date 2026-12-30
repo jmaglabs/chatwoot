@@ -115,6 +115,14 @@ export const routes = [
     component: () => import('./pages/AiAgentFormPage.vue'),
   },
   {
+    // The comment agent: one per account. It spends AI in the name of the
+    // company, so who manages agents configures it.
+    path: 'ai-agents/comments',
+    name: ROUTES.COMMENT_AGENT,
+    meta: managers,
+    component: () => import('./pages/AiCommentAgentPage.vue'),
+  },
+  {
     path: 'ai-routers',
     name: ROUTES.ROUTERS,
     meta: managers,

@@ -154,7 +154,14 @@
         "SUGGESTIONS": "Ver sugestões",
         "AUDIT": "Ver avaliações",
         "REVIEWS": "Ver respostas",
-        "DETAILS": "Ver detalhes"
+        "DETAILS": "Ver detalhes",
+        "COMMENTS": "Ver comentários"
+      },
+      "COMMENTS": {
+        "RUNNING": "Respondendo comentários: {done} de {total}",
+        "DONE": "Concluído: {done} de {total} comentários",
+        "STOPPED": "Parou antes do fim: {done} de {total}",
+        "CANCELLED": "Cancelado: {done} de {total}"
       }
     },
     "SUMMARY": {

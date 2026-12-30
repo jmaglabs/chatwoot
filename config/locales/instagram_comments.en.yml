@@ -59,3 +59,23 @@ en:
         ai_discarded: 'The suggestion of the AI was discarded.'
         ai_unavailable: 'The AI of the account is off, without a key or past the monthly limit.'
         ai_error: 'The AI did not answer correctly.'
+  instagram_comment_agent:
+    errors:
+      instructions_too_long: 'The instructions can have up to %{count} characters.'
+    reply_all:
+      busy: 'A reply to all comments is already running. Wait for it to finish or stop it.'
+      nothing: 'There is no comment to reply now. Refresh the page and check.'
+      blank_message: 'Write a comment to test.'
+    notes:
+      offense: 'It looks like an insult or a provocation.'
+      sensitive: 'It is a delicate subject.'
+      spam: 'It looks like spam or advertising.'
+      complaint: 'It looks like a complaint.'
+      price: 'It is about price or discount.'
+      unsure: 'The AI did not find a safe answer.'
+      no_text: 'The comment has no text.'
+      contact_blocked: 'This person does not get messages from the AI.'
+      failed: 'The AI did not answer correctly.'
+      send_failed: 'The reply was not accepted when it was sent.'
+      unconfirmed: 'The send was not confirmed. Check on the post whether the reply got there.'
+      interrupted: 'The reply was interrupted. Check on the post before replying.'

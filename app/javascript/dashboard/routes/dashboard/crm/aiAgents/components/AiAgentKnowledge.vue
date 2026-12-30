@@ -14,6 +14,8 @@ import { ROUTES, normalizeText, toggledIds } from '../helpers';
 // only the articles and files ticked here. The agent has no text of its own.
 const props = defineProps({
   agentId: { type: [Number, String], default: null },
+  // What the base is for, when not the answers of an attendance agent.
+  help: { type: String, default: '' },
 });
 const form = defineModel({ type: Object, required: true });
 
@@ -161,7 +163,7 @@ onBeforeUnmount(() => window.removeEventListener('focus', load));
         {{ t('CRM_AI_AGENTS.FORM.KNOWLEDGE') }}
       </h2>
       <p class="mb-0 text-xs text-n-slate-11">
-        {{ t('CRM_AI_AGENTS.FORM.KNOWLEDGE_HELP') }}
+        {{ help || t('CRM_AI_AGENTS.FORM.KNOWLEDGE_HELP') }}
       </p>
       <a
         :href="baseUrl"

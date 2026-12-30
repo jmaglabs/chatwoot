@@ -34,13 +34,22 @@ class InstagramCommentPresenter
   # threads: comments made on the post, in the order of the page. Each one goes with its replies, oldest first.
   def self.threads(threads)
     threads = threads.to_a
-    replies = InstagramComment.kept.where(inbox_id: threads.map(&:inbox_id).uniq, parent_external_id: threads.map(&:external_id))
-                              .includes(:user, :conversation, :inbox).order(:commented_at, :id).group_by(&:parent_external_id)
+    replies = replies_of(threads)
+    needs_you = InstagramComment.needs_person.where(id: threads.map(&:id) + replies.values.flatten.map(&:id)).pluck(:id).to_set
     threads.map do |thread|
-      new(thread).payload.merge(post: post_payload(thread.instagram_post), ai: new(thread).ai_payload,
-                                replies: replies.fetch(thread.external_id, []).map { |reply| new(reply).payload })
+      new(thread).thread_payload(needs_you).merge(
+        post: post_payload(thread.instagram_post),
+        replies: replies.fetch(thread.external_id, []).map { |reply| new(reply).thread_payload(needs_you) }
+      )
     end
   end
+
+  def self.replies_of(threads)
+    InstagramComment.kept.where(inbox_id: threads.map(&:inbox_id).uniq, parent_external_id: threads.map(&:external_id))
+                    .includes(:user, :conversation, :inbox, { automation_run: :automation })
+                    .order(:commented_at, :id).group_by(&:parent_external_id)
+  end
+  private_class_method :replies_of
 
   pattr_initialize :comment
 
@@ -54,16 +63,30 @@ class InstagramCommentPresenter
     }
   end
 
+  # needs_you: the ids of the comments that wait for a person (InstagramComment.needs_person).
+  def thread_payload(needs_you)
+    payload.merge(needs_you: needs_you.include?(comment.id), ai: ai_payload)
+  end
+
   # While nobody answered: the reply that the AI suggested (sending: approved, on its way) or why it left it to the team.
   def ai_payload
-    run = comment.automation_run
-    return unless run && comment.awaiting_reply?
-    return suggestion(run) if run.finished_at.nil? && (run.needs_approval || run.approved_by_id)
+    return unless comment.awaiting_reply?
 
-    { note: InstagramCommentAutomationPresenter.failure(run.error_code) } if run.status == 'for_team'
+    run = comment.automation_run
+    return suggestion(run) if run && run.finished_at.nil? && (run.needs_approval || run.approved_by_id)
+
+    note = team_note(run)
+    { note: note } if note
   end
 
   private
+
+  # What "Responder todos com IA" left is newer than what an automation did.
+  def team_note(run)
+    return I18n.t("instagram_comment_agent.notes.#{comment.ai_note_for_team}") if comment.ai_note_for_team
+
+    InstagramCommentAutomationPresenter.failure(run.error_code) if run&.status == 'for_team'
+  end
 
   def suggestion(run)
     automation = run.automation

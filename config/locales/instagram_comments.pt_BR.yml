@@ -59,3 +59,23 @@ pt_BR:
         ai_discarded: 'A sugestão da IA foi descartada.'
         ai_unavailable: 'A IA da conta está desligada, sem chave ou passou do limite do mês.'
         ai_error: 'A IA não respondeu direito.'
+  instagram_comment_agent:
+    errors:
+      instructions_too_long: 'As instruções podem ter até %{count} caracteres.'
+    reply_all:
+      busy: 'Já existe uma resposta a todos em andamento. Espere terminar ou pare.'
+      nothing: 'Não há comentário para responder agora. Atualize a página e confira.'
+      blank_message: 'Escreva um comentário para testar.'
+    notes:
+      offense: 'Parece ofensa ou provocação.'
+      sensitive: 'É um assunto delicado.'
+      spam: 'Parece spam ou propaganda.'
+      complaint: 'Parece reclamação.'
+      price: 'É sobre preço ou desconto.'
+      unsure: 'A IA não encontrou uma resposta segura.'
+      no_text: 'O comentário não tem texto.'
+      contact_blocked: 'Esta pessoa não recebe mensagens da IA.'
+      failed: 'A IA não respondeu direito.'
+      send_failed: 'A resposta não foi aceita no envio.'
+      unconfirmed: 'O envio não foi confirmado. Confira na publicação se a resposta chegou.'
+      interrupted: 'A resposta foi interrompida. Confira na publicação antes de responder.'

@@ -62,7 +62,11 @@ export const SCREEN_TABS = {
     {
       route: 'crm_ai_agents_index',
       label: 'NAV_HUB.SIDEBAR.AGENTS',
-      activeOn: ['crm_ai_agents_new', 'crm_ai_agents_edit'],
+      activeOn: [
+        'crm_ai_agents_new',
+        'crm_ai_agents_edit',
+        'crm_ai_comment_agent',
+      ],
     },
     {
       route: 'crm_ai_routers_index',

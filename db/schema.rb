@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_21_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_22_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -3092,6 +3092,19 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_21_100000) do
     t.index ["portal_id"], name: "index_inboxes_on_portal_id"
   end
 
+  create_table "instagram_comment_agents", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.boolean "enabled", default: false, null: false
+    t.text "instructions"
+    t.string "team_topics", default: ["complaint", "price"], null: false, array: true
+    t.string "knowledge_scope", limit: 20, default: "all", null: false
+    t.bigint "knowledge_item_ids", default: [], null: false, array: true
+    t.bigint "knowledge_file_ids", default: [], null: false, array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_instagram_comment_agents_on_account_id", unique: true
+  end
+
   create_table "instagram_comment_automation_runs", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "automation_id", null: false
@@ -3164,6 +3177,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_21_100000) do
     t.datetime "updated_at", null: false
     t.string "ad_external_id"
     t.string "ad_title"
+    t.datetime "ai_tried_at"
+    t.string "ai_note", limit: 30
     t.index ["account_id"], name: "index_instagram_comments_on_account_id"
     t.index ["conversation_id"], name: "index_instagram_comments_on_conversation_id"
     t.index ["inbox_id", "external_id"], name: "index_instagram_comments_on_inbox_id_and_external_id", unique: true
@@ -4455,6 +4470,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_21_100000) do
   add_foreign_key "google_business_reviews", "users", column: "replied_by_id", on_delete: :nullify
   add_foreign_key "inbound_webhook_jobs", "inbound_webhook_deliveries", on_delete: :cascade
   add_foreign_key "inboxes", "portals"
+  add_foreign_key "instagram_comment_agents", "accounts", on_delete: :cascade
   add_foreign_key "instagram_comment_automation_runs", "accounts", on_delete: :cascade
   add_foreign_key "instagram_comment_automation_runs", "conversations", on_delete: :nullify
   add_foreign_key "instagram_comment_automation_runs", "instagram_comment_automations", column: "automation_id", on_delete: :cascade
