@@ -91,7 +91,8 @@ class ContactIdentifyAction
   end
 
   # On the site chat an identifier alone, without proof, does not reach a contact known from elsewhere:
-  # by a verified session or by any way of talking other than the site chat.
+  # by a verified session, by any way of talking other than the site chat, or by no session at all
+  # (imported, or created by the team or through the API).
   def claim_without_proof?
     return @claim_without_proof if defined?(@claim_without_proof)
 
@@ -101,7 +102,8 @@ class ContactIdentifyAction
   def known_elsewhere?(owner)
     return false if owner.blank? || owner.id == @contact.id
 
-    owner.contact_inboxes.includes(:inbox).any? { |session| session.hmac_verified? || !session.inbox.web_widget? }
+    sessions = owner.contact_inboxes.includes(:inbox).to_a
+    sessions.empty? || sessions.any? { |session| session.hmac_verified? || !session.inbox.web_widget? }
   end
 
   def reserved?(existing_contact)

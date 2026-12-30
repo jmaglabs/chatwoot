@@ -72,6 +72,10 @@ describe ContactIdentifyAction do
         expect(outcome).to eq([contact.id, contact.id, nil, 'Owner'])
       end
 
+      it 'stays apart from a contact that never talked here, as an imported one' do
+        expect(outcome).to eq([contact.id, contact.id, nil, 'Owner'])
+      end
+
       it 'stays apart from a contact with a verified session' do
         create(:contact_inbox, contact: owner, inbox: widget_inbox, hmac_verified: true)
 
@@ -113,6 +117,7 @@ describe ContactIdentifyAction do
       it 'marks the contact an identifier joined, unless the only session proved it', :aggregate_failures do
         join = lambda do |verified, others|
           existing = create(:contact, account: account, identifier: "id-#{verified}-#{others}")
+          create(:contact_inbox, contact: existing, inbox: contact_inbox.inbox) unless verified
           visitor = create(:contact, account: account)
           session = create(:contact_inbox, contact: visitor, inbox: contact_inbox.inbox, hmac_verified: verified)
           create_list(:contact_inbox, others, contact: visitor, inbox: contact_inbox.inbox)
@@ -129,6 +134,7 @@ describe ContactIdentifyAction do
     context 'when contact with same identifier exists' do
       it 'merges the current contact to identified contact' do
         existing_identified_contact = create(:contact, account: account, identifier: 'test_id')
+        create(:contact_inbox, contact: existing_identified_contact, inbox: contact_inbox.inbox)
         result = contact_identify
         expect(result.id).to eq existing_identified_contact.id
         expect(result.name).to eq params[:name]
