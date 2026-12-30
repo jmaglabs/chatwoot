@@ -11,6 +11,15 @@ vi.mock('dashboard/composables/usePolicy', () => ({
 vi.mock('dashboard/api/crmAiAgents', () => ({
   default: { getHandoffs: vi.fn() },
 }));
+const store = vi.hoisted(() => ({ chat: undefined }));
+vi.mock('dashboard/composables/store', () => ({
+  useMapGetter: () => ({ value: () => store.chat }),
+}));
+vi.mock('dashboard/composables/useAttendanceWindows', () => ({
+  useAttendanceWindows: () => ({
+    partOf: chat => ({ settings: {}, chat, userId: 1, isAdmin: false }),
+  }),
+}));
 
 // The server answers each request when the test says so.
 const answers = [];
@@ -38,6 +47,7 @@ describe('useAiHandoff', () => {
   beforeEach(() => {
     answers.length = 0;
     conversation.value = 5;
+    store.chat = undefined;
     CrmAiAgentsAPI.getHandoffs.mockReset().mockImplementation(
       () =>
         new Promise(resolve => {
@@ -86,6 +96,17 @@ describe('useAiHandoff', () => {
       expect(strip.handoff.value.id).toBe(1);
     }
   );
+
+  it.each([
+    ['the responsible person', { id: 1 }, true],
+    ['somebody else', { id: 2 }, false],
+    ['anyone while nobody has it', null, true],
+  ])('lets %s give it back', async (_, assignee, allowed) => {
+    store.chat = { id: 5, status: 'open', meta: { assignee } };
+    const icon = use();
+    await answer(0, { id: 1, conversation_id: 5 });
+    expect(icon.canGiveBack.value).toBe(allowed);
+  });
 
   it('asks again after an action, even with a request on its way', async () => {
     const icon = use();
