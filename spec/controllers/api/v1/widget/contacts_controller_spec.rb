@@ -219,9 +219,10 @@ RSpec.describe '/api/v1/widget/contacts', type: :request do
       send_identifier('visitor-1', path: 'contact/set_user', proven: true)
       send_identifier('customer-1')
 
-      expect(contact_inbox.reload.hmac_verified).to be(false)
+      expect(contact_inbox.reload).to have_attributes(contact_id: contact.id, hmac_verified: false)
       expect(customer_session.reload.hmac_verified).to be(true)
-      expect(Crm::Ai::PersonProof.one_person?(customer.reload)).to be(false)
+      # Nothing reached the other contact.
+      expect(Crm::Ai::PersonProof.one_person?(customer.reload)).to be(true)
     end
 
     it 'takes the verification from the other sessions too when the identifier of the contact changes', :aggregate_failures do
