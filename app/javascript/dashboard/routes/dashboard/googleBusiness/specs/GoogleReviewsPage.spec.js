@@ -89,9 +89,12 @@ const suggested = (id, suggestion = {}, over = {}) =>
   });
 const answer = (
   payload,
-  { next = null, profiles = [profile(1)], ai } = {}
+  { next = null, profiles = [profile(1)], lost, ai } = {}
 ) => ({
-  data: { payload, meta: { next_page: next, profiles, ai } },
+  data: {
+    payload,
+    meta: { next_page: next, profiles, lost_profiles: lost, ai },
+  },
 });
 const backlog = (estimate = {}, run = null) => ({
   data: {
@@ -133,6 +136,11 @@ const mountPage = async ({
       {
         path: '/app/accounts/:accountId/settings/google-business',
         name: 'google_business_settings',
+        component: page,
+      },
+      {
+        path: '/app/accounts/:accountId/settings/google-business/:profileId',
+        name: 'google_business_profile',
         component: page,
       },
     ],
@@ -917,6 +925,55 @@ describe('Google reviews page', () => {
     });
   });
 
+  describe('a profile that the login lost', () => {
+    const lost = [{ id: 2, title: 'Loja Perdida' }];
+
+    it('says why its reviews are missing and goes to connect again', async () => {
+      GoogleBusinessReviewsAPI.get.mockResolvedValue(answer([], { lost }));
+      await mountPage({ query: { profile: '2' } });
+
+      expect(find('reviews-lost').text()).toContain('Loja Perdida');
+      expect(find('reviews-lost').text()).toContain('não vê mais este perfil');
+      expect(wrapper.text()).not.toContain('Nenhuma avaliação');
+      // The score and the old reviews are of another profile.
+      expect(find('reviews-score').exists()).toBe(false);
+      expect(find('reviews-old').exists()).toBe(false);
+      expect(find('reviews-filter-profile').text()).toContain('Loja Perdida');
+
+      await press('reviews-connect-again');
+      expect(router.currentRoute.value).toMatchObject({
+        name: 'google_business_profile',
+        params: { profileId: '2' },
+        query: { tab: 'connection' },
+      });
+    });
+
+    it('is the explanation when there is no other profile', async () => {
+      GoogleBusinessReviewsAPI.get.mockResolvedValue(
+        answer([], { profiles: [], lost })
+      );
+      await mountPage({ admin: false });
+
+      expect(find('reviews-lost').text()).toContain('Peça a um administrador');
+      expect(find('reviews-connect-again').exists()).toBe(false);
+      expect(find('reviews-no-profile').exists()).toBe(false);
+      expect(find('reviews-filter-status').exists()).toBe(false);
+    });
+
+    it('stays out of the page of another profile', async () => {
+      GoogleBusinessReviewsAPI.get.mockResolvedValue(
+        answer([review(7)], { lost })
+      );
+      await mountPage();
+      expect(all('reviews-lost')).toHaveLength(1);
+      expect(all('review')).toHaveLength(1);
+
+      await router.replace({ query: { profile: '1' } });
+      await flushPromises();
+      expect(find('reviews-lost').exists()).toBe(false);
+    });
+  });
+
   describe('the old reviews', () => {
     // The dialog is outside of the page.
     const inDialog = id =>
@@ -1011,6 +1068,30 @@ describe('Google reviews page', () => {
       await mountPage();
 
       expect(find('old-note').text()).toBe('Foi cancelada antes do fim.');
+    });
+
+    it('say which other profile the AI is working for, and stop it', async () => {
+      const other = { profile_id: 2, profile_title: 'Loja 2' };
+      GoogleBusinessReviewsAPI.getBacklog.mockResolvedValue(
+        backlog({}, run(other))
+      );
+      GoogleBusinessReviewsAPI.cancelBacklog.mockResolvedValue(
+        backlog({}, run({ ...other, status: 'skipped', stopped: 'cancelled' }))
+      );
+      await mountPage({ query: { profile: '1' } });
+      expect(find('old-text').text()).toContain('de Loja 2: 10 de 40');
+      await press('reviews-old');
+
+      expect(inDialog('already').textContent).toContain('respostas de Loja 2');
+      expect(dialog().props('disableConfirmButton')).toBe(true);
+      inDialog('already-stop').click();
+      await flushPromises();
+
+      expect(GoogleBusinessReviewsAPI.cancelBacklog.mock.calls).toEqual([
+        [{ profileId: '1' }],
+      ]);
+      expect(inDialog('already')).toBeNull();
+      expect(dialog().props('disableConfirmButton')).toBe(false);
     });
 
     it('are only for administrators', async () => {

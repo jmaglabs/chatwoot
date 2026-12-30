@@ -5,6 +5,8 @@ import { useRoute, useRouter } from 'vue-router';
 const RESULTS = [
   'connected',
   'other_account',
+  'unconfirmed',
+  'profiles_missing',
   'denied',
   'permission_missing',
   'incomplete',

@@ -78,7 +78,8 @@ class GoogleBusiness::SuggestionBacklog
     return if run.nil?
 
     cost = run.status == 'running' ? run.usages.sum(:cost_cents) : run.cost_cents
-    { profile_id: run.details['profile_id']&.to_i,
+    profile_id = run.details['profile_id']&.to_i
+    { profile_id: profile_id, profile_title: (GoogleBusinessProfile.where(account_id: run.account_id, id: profile_id).pick(:title) if profile_id),
       status: run.display_status, total: run.details['total'].to_i, processed: run.items_processed,
       created: run.items_created, stopped: run.stopped_code, skip_reason: run.skip_reason, error_code: run.error_code, cost_cents: cost.to_f,
       finished_at: run.finished_at&.to_i }

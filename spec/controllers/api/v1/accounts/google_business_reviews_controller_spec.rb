@@ -67,6 +67,7 @@ RSpec.describe 'Google Business reviews', :google_ads, :google_business, type: :
     expect(response.parsed_body).to eq('available' => false, 'awaiting' => 0, 'negative_awaiting' => 0)
     call(:get)
     expect(ids).to be_empty
+    expect(response.parsed_body['meta']).to include('profiles' => [], 'lost_profiles' => [{ 'id' => profile.id, 'title' => 'Padaria' }])
   end
 
   it 'reads everything again, of every login that works, only for an administrator' do
