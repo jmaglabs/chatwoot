@@ -60,8 +60,11 @@ RSpec.describe Crm::AiTeam::Agents::Supervisor do
     email = create(:conversation, account: account, inbox: email_inbox)
     email.update_columns(waiting_since: 30.hours.ago)
     create(:crm_ai_handoff, account: account, conversation: email, reason: 'tool_failed')
+    create(:crm_ai_usage, account: account, conversation: email, status: 'error')
+    create(:crm_ai_usage, account: account, status: 'error')
 
-    expect(answer.payload[:numbers]).to include(queue: 0, guidance: 0, late: 0, very_late: 0, ai_handoffs: {})
+    # The AI error of no conversation stays.
+    expect(answer.payload[:numbers]).to include(queue: 0, guidance: 0, late: 0, very_late: 0, ai_handoffs: {}, ai_errors: 1)
   end
 
   it 'tells what the AI asks the team apart from the queue' do
