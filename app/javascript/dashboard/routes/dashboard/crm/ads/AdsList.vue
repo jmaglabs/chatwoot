@@ -141,7 +141,6 @@ watch([accountId, days, sort], () => load(), { immediate: true });
       />
     </template>
 
-    <slot name="notice" />
     <dl
       v-if="totalCards.length"
       class="grid grid-cols-2 gap-3 m-0 sm:grid-cols-4"

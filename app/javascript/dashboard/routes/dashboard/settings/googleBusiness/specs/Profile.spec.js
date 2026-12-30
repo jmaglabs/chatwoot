@@ -179,6 +179,8 @@ describe('the page of a Google Business profile', () => {
     it.each([
       ['connected', 'conectado de novo'],
       ['other_account', 'nada mudou'],
+      ['unconfirmed', 'não confirmou qual conta'],
+      ['profiles_missing', 'não vê todos os perfis'],
     ])('tells how the new login ended: %s', async (result, text) => {
       route.query = { result, login: '7' };
       const wrapper = await mountPage();
@@ -254,16 +256,30 @@ describe('the page of a Google Business profile', () => {
     });
 
     it.each([
-      [4, false],
-      [null, true],
-    ])('shows what runs for this profile: %s', async (profileId, shown) => {
+      [{ profile_id: 4, profile_title: 'Loja Dois' }, 'de Loja Dois: 4 de 10'],
+      [{ profile_id: 4, profile_title: null }, 'as respostas: 4 de 10'],
+      [{ profile_id: null }, 'de todos os perfis: 4 de 10'],
+    ])('says whose answers the AI is writing: %s', async (over, text) => {
+      GoogleBusinessReviewsAPI.getBacklog.mockResolvedValue(backlog(over));
+      const wrapper = await mountPage();
+
+      expect(wrapper.find('[data-testid="google-old-text"]').text()).toContain(
+        text
+      );
+      expect(wrapper.find('[data-testid="google-old-stop"]').exists()).toBe(
+        true
+      );
+      wrapper.unmount();
+    });
+
+    it('does not show how the work for another profile ended', async () => {
       GoogleBusinessReviewsAPI.getBacklog.mockResolvedValue(
-        backlog({ profile_id: profileId })
+        backlog({ profile_id: 4, status: 'ok', finished_at: 1766001000 })
       );
       const wrapper = await mountPage();
 
       expect(wrapper.find('[data-testid="google-old-run"]').exists()).toBe(
-        shown
+        false
       );
       wrapper.unmount();
     });

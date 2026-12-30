@@ -61,7 +61,7 @@
     "WHEN": "When",
     "LEAD": "Lead",
     "UNKNOWN_CONTACT": "Removed contact",
-    "META_NOTE": "This shows what happened after the person wrote. Spend and return are under Spend and return, on the Ads page, once an ad account is connected in See all in CRM › Meta or Google Ads.",
+    "META_NOTE": "This shows what happened after the person wrote.",
     "EMPTY": "No ads here yet",
     "EMPTY_HINT": "When someone writes on WhatsApp, Instagram or Messenger from a Facebook or Instagram ad, or from a Google Ads link, the ad shows up in this list by itself.",
     "EMPTY_PERIOD": "No ad brought a conversation in this period.",
@@ -74,9 +74,6 @@
     },
     "REPORT": {
       "DESCRIPTION": "What each campaign cost and what came back in conversations, leads and sales.",
-      "CONNECT": "To see what each ad cost and what came back in sales, choose the ad accounts.",
-      "CONNECT_LOGIN": "To see what each ad cost and what came back in sales, the Instagram login still needs access to the ads.",
-      "CONNECT_LINK": "Open the Meta screen",
       "CUSTOM": "Dates",
       "FROM": "From",
       "TO": "To",
@@ -123,7 +120,6 @@
         "PENDING": "{name}: waiting for the first reading.",
         "DISABLED": "{name}: reading turned off. The old numbers stay here."
       },
-      "CONNECT_GOOGLE_LINK": "Open the Google Ads screen",
       "PLATFORM": "Platform",
       "ALL_PLATFORMS": "All",
       "PLATFORM_NAMES": {

@@ -151,15 +151,18 @@ RSpec.describe 'Google Business reviews with AI', :google_ads, :google_business,
       call(:post, backlog_url, user: admin, count: 0)
       expect(response).to have_http_status(:unprocessable_entity)
 
-      call(:post, backlog_url, user: admin, count: 1)
-      expect(body['run']).to include('status' => 'running', 'total' => 1)
+      call(:post, backlog_url, user: admin, count: 1, profile_id: profile.id)
+      expect(body['run']).to include('status' => 'running', 'total' => 1, 'profile_id' => profile.id, 'profile_title' => profile.title)
       expect(GoogleBusiness::PrepareSuggestionsJob).to have_been_enqueued.once
 
       call(:post, backlog_url, user: admin, count: 1)
       expect(response).to have_http_status(:unprocessable_entity)
 
-      call(:delete, backlog_url, user: admin)
+      # From the page of another profile: stops it, and counts the ones of that page.
+      other = create(:google_business_profile, google_business_connection: profile.google_business_connection)
+      call(:delete, "#{backlog_url}?profile_id=#{other.id}", user: admin)
       expect(body['run']).to include('stopped' => 'cancelled')
+      expect(body['estimate']).to include('count' => 0)
     end
   end
 end

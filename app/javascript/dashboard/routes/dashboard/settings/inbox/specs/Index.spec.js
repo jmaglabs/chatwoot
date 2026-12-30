@@ -2,6 +2,7 @@ import { ref } from 'vue';
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import GoogleBusinessAPI from 'dashboard/api/googleBusiness';
+import MetaCapiAPI from 'dashboard/api/metaCapi';
 import { login, settings, store } from '../../googleBusiness/specs/fixtures';
 import InboxList from '../Index.vue';
 
@@ -27,6 +28,9 @@ vi.mock('dashboard/composables/store', () => ({
 }));
 vi.mock('dashboard/api/googleBusiness', () => ({
   default: { getSettings: vi.fn(), removeProfile: vi.fn() },
+}));
+vi.mock('dashboard/api/metaCapi', () => ({
+  default: { getSettings: vi.fn() },
 }));
 vi.mock('dashboard/components-next/dialog/Dialog.vue', () => ({
   default: {
@@ -241,5 +245,67 @@ describe('Conexões: Google Business', () => {
     expect(names(wrapper)).toEqual(['Mercado']);
     await search(wrapper, 'xyz');
     expect(wrapper.text()).toContain('Nenhuma conexão encontrada');
+  });
+});
+
+describe('Conexões: ads of the Instagram login', () => {
+  const blocked = wrapper => wrapper.find('[data-test-id="ads-blocked"]');
+  const answer = status =>
+    MetaCapiAPI.getSettings.mockResolvedValue({
+      data: { ads: { login: { inbox_id: 2, status } } },
+    });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    isAdmin.value = true;
+    inboxes.value = [
+      { id: 1, name: 'Loja Exemplo', channel_type: 'Channel::WebWidget' },
+      { id: 2, name: 'Loja Insta', channel_type: 'Channel::Instagram' },
+    ];
+  });
+
+  it.each(['missing', 'expired'])(
+    'sends the blocked login to its connection: %s',
+    async status => {
+      answer(status);
+      const wrapper = await mountPage();
+
+      expect(wrapper.findAll('[data-test-id="ads-blocked"]')).toHaveLength(1);
+      expect(blocked(wrapper).text()).toContain('Falta liberar os anúncios');
+      expect(
+        wrapper
+          .findAllComponents(RouterLinkStub)
+          .find(link => link.attributes('data-test-id') === 'ads-blocked')
+          .props('to')
+      ).toEqual({ name: 'settings_inbox_show', params: { inboxId: 2 } });
+    }
+  );
+
+  it.each(['ok', 'unchecked'])('says nothing when it is %s', async status => {
+    answer(status);
+
+    expect(blocked(await mountPage()).exists()).toBe(false);
+  });
+
+  it('reads it when the inboxes arrive late', async () => {
+    const list = inboxes.value;
+    inboxes.value = [];
+    answer('missing');
+    const wrapper = await mountPage();
+    expect(MetaCapiAPI.getSettings).not.toHaveBeenCalled();
+
+    inboxes.value = list;
+    await flushPromises();
+    expect(blocked(wrapper).exists()).toBe(true);
+  });
+
+  it('does not ask without an Instagram inbox or for who is not an administrator', async () => {
+    isAdmin.value = false;
+    await mountPage();
+    isAdmin.value = true;
+    inboxes.value = inboxes.value.slice(0, 1);
+    await mountPage();
+
+    expect(MetaCapiAPI.getSettings).not.toHaveBeenCalled();
   });
 });

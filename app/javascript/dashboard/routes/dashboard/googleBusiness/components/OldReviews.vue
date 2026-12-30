@@ -24,7 +24,8 @@ const props = defineProps({
   // The one of the filter, or '' for all.
   profileId: { type: String, default: '' },
   profileTitle: { type: String, default: '' },
-  // Whether what the AI does for other profiles stays out.
+  // Whether what the AI did for other profiles stays out. While it works for one of them,
+  // nothing starts here, so that one shows anyway.
   ownRunOnly: { type: Boolean, default: false },
 });
 
@@ -51,8 +52,9 @@ const isOfOthers = computed(
 const isShown = computed(
   () =>
     Boolean(run.value) &&
-    !(props.ownRunOnly && isOfOthers.value) &&
-    (isRunning.value || run.value.finished_at !== dismissed.value)
+    (isRunning.value ||
+      (!(props.ownRunOnly && isOfOthers.value) &&
+        run.value.finished_at !== dismissed.value))
 );
 const isStopped = computed(
   () => Boolean(run.value?.stopped) || run.value?.status === 'error'
@@ -62,10 +64,23 @@ const percent = computed(() =>
     ? Math.min(100, Math.floor((run.value.processed / run.value.total) * 100))
     : 0
 );
+// Whose answers the AI writes, when they are not the ones on the screen.
+const runName = computed(() => {
+  if (isOfOthers.value) return run.value.profile_title || '';
+  return props.profileId && !run.value?.profile_id
+    ? t('GOOGLE_BUSINESS.REVIEWS.OLD.EVERY_PROFILE')
+    : '';
+});
 const runText = computed(() => {
   const { created, processed, total } = run.value;
   if (isRunning.value)
-    return t('GOOGLE_BUSINESS.REVIEWS.OLD.RUNNING', { processed, total });
+    return runName.value
+      ? t('GOOGLE_BUSINESS.REVIEWS.OLD.RUNNING_OF', {
+          name: runName.value,
+          processed,
+          total,
+        })
+      : t('GOOGLE_BUSINESS.REVIEWS.OLD.RUNNING', { processed, total });
   return t(
     'GOOGLE_BUSINESS.REVIEWS.OLD.DONE',
     { count: created, total },
@@ -147,10 +162,12 @@ const start = async () => {
   timer = setTimeout(load, POLL_MS);
 };
 const cancel = async () => {
-  if (
-    !(await request('cancel', () => GoogleBusinessReviewsAPI.cancelBacklog()))
-  )
-    useAlert(error.value);
+  const worked = await request('cancel', () =>
+    GoogleBusinessReviewsAPI.cancelBacklog({
+      profileId: props.profileId || undefined,
+    })
+  );
+  if (!worked) useAlert(error.value);
 };
 const dismiss = () => {
   dismissed.value = run.value.finished_at;
@@ -313,9 +330,33 @@ defineExpose({ open });
           >
             {{ aiProblemText(t, estimate.problem) }}
           </span>
-          <span v-if="isRunning" class="break-words">
-            {{ t('GOOGLE_BUSINESS.REVIEWS.OLD.ALREADY') }}
-          </span>
+          <div
+            v-if="isRunning"
+            class="flex flex-wrap items-center justify-between min-w-0 gap-2"
+            data-testid="google-old-already"
+          >
+            <span class="flex-1 min-w-0 break-words basis-48">
+              {{
+                runName
+                  ? t('GOOGLE_BUSINESS.REVIEWS.OLD.ALREADY_OF', {
+                      name: runName,
+                    })
+                  : t('GOOGLE_BUSINESS.REVIEWS.OLD.ALREADY')
+              }}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="faded"
+              color="slate"
+              class="shrink-0"
+              :label="t('GOOGLE_BUSINESS.REVIEWS.OLD.STOP')"
+              :is-loading="busy === 'cancel'"
+              :disabled="!!busy"
+              data-testid="google-old-already-stop"
+              @click="cancel"
+            />
+          </div>
         </template>
         <span
           v-if="error"

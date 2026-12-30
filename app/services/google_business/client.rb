@@ -41,7 +41,9 @@ class GoogleBusiness::Client
 
   # [{ 'name' => 'locations/2', 'title' => '...', 'storefrontAddress' => {...}, 'metadata' => {...} }, ...]
   def locations(account_name)
-    list(LOCATIONS_API, "#{account_name}/locations", 'locations', pageSize: LOCATIONS_PAGE, readMask: LOCATION_FIELDS)
+    @locations ||= {}
+    @locations[account_name] ||= list(LOCATIONS_API, "#{account_name}/locations", 'locations',
+                                      pageSize: LOCATIONS_PAGE, readMask: LOCATION_FIELDS)
   end
 
   # Yields each page of the reviews of a profile ('accounts/1/locations/2'), the
