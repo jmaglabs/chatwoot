@@ -1016,6 +1016,29 @@ describe('Sidebar arranged by the person', () => {
     expect(updateUISettings).toHaveBeenLastCalledWith({ sidebar_layout: null });
   });
 
+  it('keeps hidden who had hidden the old Google Business section', async () => {
+    const wrapper = await mountSidebar({
+      googleReviews: true,
+      layout: { hidden_sections: ['google_business'] },
+    });
+    const social = () =>
+      wrapper
+        .getComponent(SidebarOrganizer)
+        .props('sections')
+        .find(({ name }) => name === 'social');
+    const google = () =>
+      social().items.find(({ name }) => name === 'Google Reviews');
+    expect(google().isShown).toBe(false);
+
+    google().isShown = true;
+    wrapper.getComponent(SidebarOrganizer).vm.$emit('save', {
+      sections: wrapper.getComponent(SidebarOrganizer).props('sections'),
+      isDefault: false,
+    });
+    const saved = updateUISettings.mock.calls[0][0].sidebar_layout;
+    expect(saved.hidden_sections).not.toContain('google_business');
+  });
+
   // One account has Instagram, the other does not: the same person uses both.
   it('keeps the order of screens this account does not have', async () => {
     const other = { items: { social: ['Stories', 'Publications'] } };

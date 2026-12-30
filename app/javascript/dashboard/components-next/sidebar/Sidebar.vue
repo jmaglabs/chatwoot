@@ -81,6 +81,7 @@ import {
   arrangeSections,
   buildLayout,
   hasOtherScreens,
+  upgradeLayout,
 } from 'dashboard/helper/sidebarLayout';
 import {
   NAV_HUB_ITEMS,
@@ -1051,10 +1052,12 @@ const inboxEntry = computed(() => ({
   },
 }));
 
-// A screen the person hid has no entry: "See all" lights up on it.
-const hiddenItems = computed(
-  () => uiSettings.value.sidebar_layout?.hidden_items || []
+const savedLayout = computed(() =>
+  upgradeLayout(uiSettings.value.sidebar_layout)
 );
+
+// A screen the person hid has no entry: "See all" lights up on it.
+const hiddenItems = computed(() => savedLayout.value?.hidden_items || []);
 
 const claimedRouteNames = computed(
   () =>
@@ -1117,7 +1120,7 @@ const defaultSections = computed(() =>
 
 // The same areas, the way the person arranged them.
 const arrangedSections = computed(() =>
-  arrangeSections(defaultSections.value, uiSettings.value.sidebar_layout)
+  arrangeSections(defaultSections.value, savedLayout.value)
 );
 
 // What waits in an entry: the same number the entry shows.
@@ -1157,7 +1160,7 @@ useEmitter(BUS_EVENTS.ORGANIZE_SIDEBAR, openOrganizer);
 // clears them only after "Restore default", or when they say nothing about
 // screens that are not on this menu (another account, inboxes still loading).
 const saveLayout = ({ sections, isDefault, isRestored }) => {
-  const saved = isRestored ? null : uiSettings.value.sidebar_layout;
+  const saved = isRestored ? null : savedLayout.value;
   updateUISettings({
     sidebar_layout:
       isDefault && !hasOtherScreens(sections, saved)

@@ -162,7 +162,9 @@ const allowedMenuItems = computed(() => {
           >
             {{ currentUser.available_name }}
           </div>
-          <div class="text-xs truncate text-n-slate-11">
+          <div
+            class="text-xs truncate max-md:whitespace-normal max-md:[overflow-wrap:anywhere] text-n-slate-11"
+          >
             {{ currentUser.email }}
           </div>
         </div>

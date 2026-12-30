@@ -2,7 +2,7 @@ en:
   instagram_comments:
     errors:
       no_answer: 'Meta did not answer in time. Refresh the page and check before trying again.'
-      disconnected: 'Meta disconnected this inbox. Ask an administrator to connect it again in Settings > Inboxes.'
+      disconnected: 'Meta disconnected this inbox. Ask an administrator to connect it again in Settings > Connections.'
       permission: 'Meta did not allow this action for the connected account. An administrator must connect the inbox again and accept the comments permission.'
       rate_limited: 'Meta asked to wait: there were too many requests in a short time. Try again in a few minutes.'
       gone: 'This comment or post no longer exists, or the connected account has no access to it.'
@@ -35,7 +35,7 @@ en:
         direct_too_long: 'The private message is longer than Meta accepts. Shorten the text or the links.'
       failures:
         no_answer: 'Meta did not answer in time. Check in the conversation whether the message arrived.'
-        disconnected: 'Meta disconnected this inbox. Connect it again in Settings > Inboxes.'
+        disconnected: 'Meta disconnected this inbox. Connect it again in Settings > Connections.'
         permission: 'Meta did not allow the connected account to send it.'
         rate_limited: 'Meta asked to wait: too many messages in a short time.'
         gone: 'The comment no longer exists.'
