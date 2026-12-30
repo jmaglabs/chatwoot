@@ -27,10 +27,11 @@ class BulkActionsJob < ApplicationJob
     params = available_params(@params)
     records.each do |conversation|
       bulk_add_labels(conversation)
-      bulk_snoozed_until(conversation)
       fields = allowed_fields(conversation, params)
+      bulk_snoozed_until(conversation) if fields.nil? || !params.key?(:status) || fields.key?(:status)
       next unless fields
 
+      leave_to_team(conversation, fields)
       conversation.take_on_opening if fields[:status] == 'open'
       conversation.update(with_opening(conversation, fields))
     end
@@ -43,14 +44,21 @@ class BulkActionsJob < ApplicationJob
     { status: 'open' }.merge(fields)
   end
 
-  # "Só o atribuído responde": a colleague's conversation keeps its assignee
-  # unless the user may pass it on (Conversations::ReplyRule). Taking it after
-  # the idle time is done in the conversation, where the takeover is noted.
+  # "Só o atribuído responde": a colleague's conversation keeps its assignee, team and status unless the
+  # user may change them in the conversation too (Conversations::ReplyRule). Taking one after the idle time
+  # is done in the conversation.
   def allowed_fields(conversation, params)
-    return params unless params&.key?(:assignee_id)
-    return params if Conversations::ReplyRule.new(conversation: conversation, user: @user).can_change_assignee?(nil)
+    return if params.nil?
 
-    params.except(:assignee_id)
+    params.except(*Conversations::ReplyRule.new(conversation: conversation, user: @user).refused_fields(params))
+  end
+
+  # A team without the responsible person takes the conversation: it waits in the queue until somebody of the
+  # team takes it, like a transfer (Crm::AttendanceHandover).
+  def leave_to_team(conversation, fields)
+    team = @account.teams.find_by(id: fields[:team_id]) if fields[:team_id].present?
+    rule = Conversations::ReplyRule.new(conversation: conversation, user: @user)
+    conversation.skip_auto_assignment = rule.team_takes_away?(team)
   end
 
   def bulk_remove_labels

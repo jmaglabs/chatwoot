@@ -14,6 +14,7 @@ module SuperAdmin::UserDiagnosticsHelper
     support_case_opened
     support_case_stale
     conversation_taken_over
+    conversation_invite
     voice_call_missed
   ].freeze
   PUSH_NOTIFICATION_TYPES = (PUSH_TYPE_ORDER + Notification::NOTIFICATION_TYPES.keys).uniq.freeze

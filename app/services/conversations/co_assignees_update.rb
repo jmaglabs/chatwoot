@@ -1,7 +1,9 @@
 # Sets who also answers a conversation next to its assignee ("Também
-# atendem"): adds and removes people, writes in the conversation who added or
-# removed whom, tells the people added (like an assignment) and refreshes the
-# conversation on every screen. The assignee is never one of them.
+# atendem") without asking them, where no invitation is needed ("Só o
+# atribuído responde" off, or an integration of an administrator): adds and
+# removes people, writes in the conversation who added or removed whom, tells
+# the people added (like an assignment) and refreshes the conversation on every
+# screen. The assignee is never one of them. See Conversations::Invitations.
 class Conversations::CoAssigneesUpdate
   def initialize(conversation:, user:, user_ids:)
     @conversation = conversation
@@ -42,13 +44,11 @@ class Conversations::CoAssigneesUpdate
   def note(kind, user_ids)
     return if user_ids.empty?
 
-    names = @conversation.account.users.where(id: user_ids).order(:name).map(&:name).to_sentence
-    content = with_account_locale do
-      I18n.t("conversations.activity.co_assignees.#{kind}", user_name: actor&.name || I18n.t('conversations.activity.co_assignees.someone'),
-                                                            names: names)
+    activity = Conversations::ActivityNote.new(@conversation)
+    names, someone = activity.in_account_locale do
+      [@conversation.account.users.where(id: user_ids).order(:name).map(&:name).to_sentence, I18n.t('conversations.activity.co_assignees.someone')]
     end
-    @conversation.messages.create!(account_id: @conversation.account_id, inbox_id: @conversation.inbox_id,
-                                   message_type: :activity, content: content)
+    activity.write("co_assignees.#{kind}", user_name: actor&.name || someone, names: names)
   end
 
   def notify(user_ids)
@@ -56,11 +56,5 @@ class Conversations::CoAssigneesUpdate
       NotificationBuilder.new(notification_type: 'conversation_assignment', user: person, account: @conversation.account,
                               primary_actor: @conversation, secondary_actor: actor).perform
     end
-  end
-
-  def with_account_locale(&)
-    locale = @conversation.account.locale.presence
-    locale = I18n.default_locale unless locale && I18n.available_locales.map(&:to_s).include?(locale.to_s)
-    I18n.with_locale(locale, &)
   end
 end

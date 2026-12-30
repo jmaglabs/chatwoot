@@ -4,6 +4,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   include HmacConcern
   include ConversationCustomAttributesConcern
   include ConversationAssignmentTargetsConcern
+  include ReplyRuleGuard
 
   before_action :conversation, except: [:index, :meta, :search, :create, :filter, :selection, :filter_selection]
   before_action -> { require_team_permission!('conversation_reply') }, only: [:create]
@@ -11,6 +12,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   before_action -> { require_team_permission!('conversation_update') },
                 only: [:update, :mute, :unmute, :toggle_status, :toggle_priority]
   before_action -> { require_permission!('conversation_export') }, only: [:transcript]
+  before_action :ensure_status_change_allowed!, only: [:toggle_status]
   rescue_from Conversations::ListScope::InvalidFilters, with: ->(error) { render_could_not_create_error(error.message) }
   before_action :validate_assignment_targets, :inbox, :contact, :contact_inbox, only: [:create]
 
@@ -108,7 +110,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
 
   def toggle_status
     # FIXME: move this logic into a service object
-    @conversation.take_on_opening if opening?
+    take_by_opening if opening?
     if bot_handoff?
       @conversation.bot_handoff!
     elsif params[:status].present?
@@ -234,9 +236,22 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   def handle_human_open
     @conversation.with_lock do
       @conversation.ai_assignee = nil
-      @conversation.assignee = Current.user if Current.user.agent?
+      @conversation.assignee = Current.user if Current.user.agent? && !reply_rule.enabled?
       @conversation.save!
     end
+  end
+
+  # "Só o atribuído responde": an agent who opens a conversation nobody has, or reopens one whose attendance
+  # was over, takes it. Who already answers it changes nothing by opening it.
+  def take_by_opening
+    @conversation.take_on_opening
+    return unless Current.user.is_a?(User) && Current.user.agent? && reply_rule.enabled?
+
+    @conversation.assignee = Current.user if @conversation.assignee_id.nil? || (@conversation.resolved? && !reply_rule.assignee?)
+  end
+
+  def reply_rule
+    ::Conversations::ReplyRule.new(conversation: @conversation, user: Current.user)
   end
 
   def conversation

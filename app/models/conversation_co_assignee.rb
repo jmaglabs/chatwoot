@@ -18,10 +18,12 @@
 #
 
 # A person who also answers a conversation, next to its assignee ("Também
-# atendem"). The assignee stays in conversations.assignee_id; these people
-# answer the customer and pass the conversation on like the assignee
-# (Conversations::ReplyRule). They leave when the conversation goes to one of
-# them (who becomes the assignee) or to nobody.
+# atendem"): they accepted an invitation (Conversations::Invitations) or had
+# their conversation taken over. The assignee stays in
+# conversations.assignee_id and is who transfers it and invites others; these
+# people answer the customer (Conversations::ReplyRule) until they leave, are
+# taken out, or the conversation goes to one of them (who becomes the assignee)
+# or to nobody (AttendanceHandler).
 class ConversationCoAssignee < ApplicationRecord
   belongs_to :account
   belongs_to :conversation

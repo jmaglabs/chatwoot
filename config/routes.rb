@@ -397,6 +397,12 @@ Rails.application.routes.draw do
               end
               resource :participants, only: [:show, :create, :update, :destroy]
               resource :co_assignees, only: [:show, :update]
+              resource :attendance, only: [] do
+                post :transfer
+                post :invite
+                post :remove
+                post :leave
+              end
               resource :video_call, only: [:show, :create, :destroy] do
                 post :send_link
               end
@@ -669,6 +675,13 @@ Rails.application.routes.draw do
             member do
               post :snooze
               post :unread
+            end
+          end
+          resources :attendance_notices, only: [:index] do
+            post :close, on: :collection
+            member do
+              post :accept
+              post :refuse
             end
           end
           resource :notification_settings, only: [:show, :update]

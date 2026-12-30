@@ -218,7 +218,7 @@ class ConversationFinder
       :taggings, :team, { contact_inbox: :whatsapp_service_window },
       { assignee: { avatar_attachment: [:blob] } }, { contact: { avatar_attachment: [:blob] } }
     ).preload(
-      :conversation_participants, { co_assignees: { avatar_attachment: [:blob] } },
+      :conversation_participants, { co_assignees: { avatar_attachment: [:blob] }, invited_people: { avatar_attachment: [:blob] } },
       inbox: :channel, ai_assignee: { avatar_attachment: [:blob] }
     )
   end

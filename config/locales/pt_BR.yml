@@ -98,8 +98,13 @@ pt_BR:
     conversation_taken_over:
       subject: '%{user_name} assumiu a sua conversa #%{display_id}'
       greeting: 'Olá, %{agent}!'
-      intro: 'O cliente da conversa #%{display_id} em %{inbox_name} estava esperando resposta havia muito tempo, então %{user_name} assumiu a conversa. Ela não está mais atribuída a você.'
+      intro: '%{user_name} agora é responsável pela conversa #%{display_id} em %{inbox_name}. Você continua atendendo junto e ainda pode responder ao cliente.'
       action: 'Abrir a conversa'
+    conversation_invite:
+      subject: '%{user_name} convidou você para atender a conversa #%{display_id}'
+      greeting: 'Olá, %{agent}!'
+      intro: '%{user_name} quer que você atenda junto a conversa #%{display_id} em %{inbox_name}. Você só responde ao cliente depois de aceitar o convite.'
+      action: 'Ver o convite'
     voice_call_missed:
       subject: 'Ligação perdida #%{display_id} em %{inbox_name}'
       greeting: 'Olá, %{agent}!'
@@ -530,6 +535,7 @@ pt_BR:
       support_case_opened: 'Novo caso na conversa #%{display_id}'
       support_case_stale: 'Caso sem resposta na conversa #%{display_id}'
       conversation_taken_over: 'A conversa #%{display_id} foi assumida por outra pessoa'
+      conversation_invite: 'Convite para atender a conversa #%{display_id}'
     conversation_reminder:
       no_note: 'Retomar esta conversa'
     attachment: 'Anexo'
@@ -539,16 +545,27 @@ pt_BR:
       handoff: 'Transferindo para que outro agente dê assistência.'
     co_assignees:
       needs_assignee: 'Atribua a conversa a uma pessoa primeiro. Depois outras pessoas também podem atender.'
-      change_refused: 'Esta conversa está atribuída a %{name}. Só quem atende a conversa ou um administrador muda quem atende.'
+      change_refused: 'Esta conversa está atribuída a %{name}. Só %{name} ou um administrador muda quem atende.'
       invalid_people: 'Só agentes desta caixa de entrada podem atender esta conversa.'
+    attendance:
+      errors:
+        note_long: 'A nota pode ter até 1.000 caracteres.'
+        not_assignable: 'Só pessoas desta caixa de entrada podem atender esta conversa.'
+        nobody_to_invite: 'Escolha alguém que ainda não atende esta conversa e não tem convite aberto.'
+        needs_responsible: 'Assuma a conversa antes de convidar alguém.'
+        resolved: 'Esta conversa já foi resolvida. Reabra a conversa para convidar alguém.'
+        invite_over: 'Este convite não vale mais.'
+        not_answering: 'Esta pessoa não atende mais esta conversa.'
     pending_rule:
       no_return: 'Esta conversa já foi aberta por uma pessoa e não volta para pendente.'
       take_before_snooze: 'Assuma a conversa antes de adiar.'
     reply_rule:
       pending: 'Assuma a conversa para responder. Enquanto ninguém assume, ela fica pendente e só a IA, o robô e as mensagens automáticas respondem.'
       unassigned: 'Ninguém está atribuído a esta conversa, então só a IA responde. Assuma a conversa para responder.'
-      assigned_to_other: 'Esta conversa está atribuída a %{name}. Peça a %{name} para transferir a conversa para você ou para adicionar você em "Também atendem".'
+      assigned_to_other: 'Esta conversa está atribuída a %{name}. Peça a %{name} para transferir a conversa ou convidar você para atender junto. Enquanto isso, você pode escrever notas privadas.'
       assignee_change_refused: 'Esta conversa está atribuída a %{name}. Só %{name} ou um administrador pode passar a conversa adiante.'
+      status_refused: 'Só quem atende a conversa pode resolver, adiar ou reabrir. Ela está com %{name}.'
+      transfer_needed: '%{name} não faz parte deste time. Transfira a conversa para o time.'
     messages:
       instagram_story_content: '%{story_sender} mencionou você na conversa: '
       instagram_deleted_story_content: Este Story não está mais disponível.
@@ -579,6 +596,13 @@ pt_BR:
         added: '%{user_name} adicionou %{names} para também atender esta conversa'
         removed: '%{user_name} tirou %{names} de quem atende esta conversa'
         someone: 'Alguém'
+      attendance:
+        invited: '%{user_name} convidou %{names} para atender junto esta conversa'
+        accepted: '%{user_name} aceitou o convite de %{names} e agora também atende esta conversa'
+        refused: '%{user_name} recusou o convite de %{names} para atender esta conversa'
+        left: '%{user_name} saiu do atendimento desta conversa'
+        invite_cancelled: '%{user_name} cancelou o convite de %{names} para atender esta conversa'
+        guest_removed: '%{user_name} tirou %{names} do atendimento desta conversa'
       captain:
         resolved: 'A conversa foi marcada como resolvida por %{user_name} por inatividade'
         resolved_with_reason: 'A conversa foi marcada como resolvida por %{user_name} (%{reason})'
@@ -611,6 +635,7 @@ pt_BR:
       assignee:
         self_assigned: '%{user_name} atribuiu a si mesmo essa conversa'
         idle_takeover: '%{user_name} assumiu a conversa de %{previous_name}: o cliente estava sem resposta havia %{minutes} min'
+        taken_over: '%{user_name} assumiu a conversa de %{previous_name}, que continua atendendo junto'
         assigned: 'Atribuído a %{assignee_name} por %{user_name}'
         removed: 'Conversa desatribuída por %{user_name}'
       team:
@@ -1045,6 +1070,7 @@ pt_BR:
     errors:
       already_taken: 'Outra pessoa já assumiu esta conversa.'
       not_assignable: 'Esta pessoa não pode atender conversas desta caixa de entrada.'
+      already_with: 'Esta pessoa já é responsável pela conversa.'
       target_missing: 'Escolha uma pessoa ou um time.'
       note_long: 'A nota pode ter até 1.000 caracteres.'
   crm_ai_tools:
@@ -3071,7 +3097,8 @@ pt_BR:
         conversation_reminder: 'Um lembrete de conversa venceu'
         support_case_opened: 'A IA abre um caso para a equipe'
         support_case_stale: 'Um caso espera a equipe sem resposta'
-        conversation_taken_over: 'Um colega assume uma conversa do usuário depois do tempo sem resposta'
+        conversation_taken_over: 'Outra pessoa assume uma conversa do usuário'
+        conversation_invite: 'Alguém convida o usuário para atender junto uma conversa'
       push:
         real_push_warning: 'Isso envia uma notificação push real para cada dispositivo selecionado. Use somente ao diagnosticar um problema relatado.'
         title_label: 'Título'

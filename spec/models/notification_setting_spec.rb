@@ -35,6 +35,8 @@ RSpec.describe NotificationSetting do
 
       expect(setting.email_conversation_taken_over).to be(true)
       expect(setting.push_conversation_taken_over).to be(true)
+      expect(setting.email_conversation_invite).to be(true)
+      expect(setting.push_conversation_invite).to be(true)
     end
 
     it 'keeps the bit the migration turns on for the existing members' do
@@ -45,6 +47,15 @@ RSpec.describe NotificationSetting do
 
       expect(setting.email_flags).to eq(TurnOnConversationTakenOverNotifications::TAKEN_OVER_BIT)
       expect(setting.push_flags).to eq(TurnOnConversationTakenOverNotifications::TAKEN_OVER_BIT)
+    end
+
+    it 'keeps the bit the migration of the invitations turns on' do
+      require Rails.root.join('db/migrate/20270313100000_create_conversation_attendance_notices.rb')
+      setting = described_class.new(email_flags: 0, push_flags: 0)
+      setting.selected_email_flags = [:email_conversation_invite]
+      setting.selected_push_flags = [:push_conversation_invite]
+
+      expect([setting.email_flags, setting.push_flags]).to all(eq(CreateConversationAttendanceNotices::INVITE_BIT))
     end
 
     it 'creates nothing for a user outside the account' do

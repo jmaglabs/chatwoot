@@ -2,13 +2,18 @@
 # reply_only_assignee, on unless an administrator turns it off).
 #   - Nobody assigned: only the AI (and automations) answer, until a person
 #     takes the conversation ("Assumir").
-#   - Someone assigned: only that person, and the people who also answer it
-#     ("Também atendem", ConversationCoAssignee), answer. To let someone else
-#     answer, one of them or an administrator passes the conversation on or
-#     adds that person.
+#   - Someone assigned (the responsible person): only that person, and the
+#     people who also answer it ("Também atendem", ConversationCoAssignee),
+#     answer. The responsible person does not leave it with nobody: they pass
+#     it on to a person or a team (Crm::AttendanceHandover) or invite somebody
+#     to answer together (Conversations::Invitations). Those guests only
+#     answer, conclude it or leave.
+#   - Administrators take, transfer and invite in every conversation; who had
+#     one taken from them goes on as a guest (Conversations::AttendanceRecorder).
+#   - Anyone else writes private notes and organizes it (labels, priority).
 #   - assignee_idle_minutes (15, 30, 60 or 120; off when blank): once the
 #     customer has waited that long for an answer, anyone who can take
-#     conversations takes it for themselves (Conversations::IdleTakeover).
+#     conversations takes it for themselves, as an administrator does.
 # With "Conversa nova nasce pendente" (Conversations::PendingRule), nobody of the
 # team answers a pending conversation before taking it, not even its assignee,
 # whatever this setting says; anyone who can take conversations takes it.
@@ -51,8 +56,12 @@ class Conversations::ReplyRule
     @conversation.assignee_id.present? ? :assigned_to_other : :unassigned
   end
 
-  # The assignee or a person who also answers it ("Também atendem"); both
-  # answer the customer and pass the conversation on.
+  # The one it is assigned to, who passes it on and invites others.
+  def responsible?
+    @user.is_a?(User) && @conversation.assignee_id == @user.id
+  end
+
+  # The assignee or a person who also answers it ("Também atendem"): both answer the customer.
   def assignee?
     return false unless @user.is_a?(User) && @conversation.assignee_id.present?
 
@@ -63,13 +72,38 @@ class Conversations::ReplyRule
     ConversationCoAssignee.exists?(conversation_id: @conversation.id, user_id: @user.id)
   end
 
-  # The assignee changes only through the assignee or an administrator, or
-  # by a person taking an idle conversation for themselves.
+  # Transfers it, invites and takes guests out.
+  def manages?
+    free? || responsible? || administrator?
+  end
+
+  # The responsible person passes it on to somebody, never to nobody; an administrator chooses freely;
+  # the others only take an idle one for themselves.
   def can_change_assignee?(new_assignee_id)
-    return true if !(enabled? && @user.is_a?(User)) || waiting_to_be_taken?
-    return true if @conversation.assignee_id.blank? || assignee? || administrator?
+    return true if free? || administrator?
+    return new_assignee_id.to_i.positive? if responsible?
 
     idle_takeover?(new_assignee_id)
+  end
+
+  # Concluding, snoozing and opening it: also the guests. A resolved one is reopened by anyone.
+  def can_change_status?
+    free? || @conversation.resolved? || assignee? || administrator?
+  end
+
+  # What a bulk action may not change there. Taking an idle one is done in the conversation, one by one.
+  def refused_fields(fields)
+    allowed = {
+      assignee_id: -> { manages? && can_change_assignee?(fields[:assignee_id]) },
+      team_id: -> { manages? },
+      status: -> { fields[:status].blank? || can_change_status? }
+    }
+    allowed.filter_map { |field, rule| field if fields.key?(field) && !rule.call }
+  end
+
+  # The team does not have the responsible person, who would leave it without a warning: it is a transfer.
+  def team_takes_away?(team)
+    !free? && team.present? && team.members.exclude?(@conversation.assignee)
   end
 
   def idle_takeover?(new_assignee_id)
@@ -89,6 +123,11 @@ class Conversations::ReplyRule
   end
 
   private
+
+  # Nobody of the team holds it: whoever comes takes it, or the rule does not apply to them.
+  def free?
+    !(enabled? && @user.is_a?(User)) || @conversation.assignee_id.blank? || waiting_to_be_taken?
+  end
 
   def administrator?
     AccountUser.find_by(account_id: @conversation.account_id, user_id: @user.id)&.administrator? || false

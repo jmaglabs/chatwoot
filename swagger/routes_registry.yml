@@ -131,6 +131,16 @@ internal:
     routes:
       - GET /api/v1/accounts/:account_id/conversations/:conversation_id/co_assignees
       - PATCH /api/v1/accounts/:account_id/conversations/:conversation_id/co_assignees
+  - reason: 'Atendimento da conversa: transferir, convidar, tirar e sair, e os avisos que cada pessoa recebe em janela, usados só pelo painel.'
+    routes:
+      - POST /api/v1/accounts/:account_id/conversations/:conversation_id/attendance/transfer
+      - POST /api/v1/accounts/:account_id/conversations/:conversation_id/attendance/invite
+      - POST /api/v1/accounts/:account_id/conversations/:conversation_id/attendance/remove
+      - POST /api/v1/accounts/:account_id/conversations/:conversation_id/attendance/leave
+      - GET /api/v1/accounts/:account_id/attendance_notices
+      - POST /api/v1/accounts/:account_id/attendance_notices/close
+      - POST /api/v1/accounts/:account_id/attendance_notices/:id/accept
+      - POST /api/v1/accounts/:account_id/attendance_notices/:id/refuse
   - reason: 'Menus de atendimento (URA) das ligações Twilio: criar, editar, duplicar e excluir, usados só pela tela Ver tudo em Atendimento > Menus de atendimento, só por administradores.'
     routes:
       - GET /api/v1/accounts/:account_id/twilio_voice_menus

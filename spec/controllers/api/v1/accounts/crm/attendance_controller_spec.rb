@@ -909,12 +909,31 @@ RSpec.describe 'CRM attendance API', type: :request do
       account.update!(assignee_idle_minutes: 30)
       conversation.update!(assignee: colleague, waiting_since: 45.minutes.ago)
 
-      post "#{path}/#{conversation.display_id}/take", headers: member.create_new_auth_token
+      perform_enqueued_jobs(only: Conversations::ActivityMessageJob) do
+        post "#{path}/#{conversation.display_id}/take", headers: member.create_new_auth_token
+      end
 
       expect(response).to have_http_status(:ok)
       expect(conversation.reload.assignee).to eq(member)
-      expect(conversation.messages.activity.last.content).to include(member.name, colleague.name)
+      expect(conversation.co_assignees).to eq([colleague])
+      expect(conversation.messages.activity.pluck(:content).join).to include(member.name, colleague.name)
       expect(colleague.notifications.last).to have_attributes(notification_type: 'conversation_taken_over')
+    end
+
+    it 'takes it from someone else when an administrator confirms it' do
+      conversation.update!(assignee: colleague, status: :open)
+
+      post "#{path}/#{conversation.display_id}/take", params: { take_over: true }, headers: member.create_new_auth_token
+      expect(response.parsed_body['error']).to eq('already_taken')
+      expect(conversation.reload.assignee).to eq(colleague)
+
+      member.account_users.find_by(account: account).administrator!
+      post "#{path}/#{conversation.display_id}/take", headers: member.create_new_auth_token
+      expect(response.parsed_body['error']).to eq('already_taken')
+
+      post "#{path}/#{conversation.display_id}/take", params: { take_over: true }, headers: member.create_new_auth_token
+      expect(response).to have_http_status(:ok)
+      expect(conversation.reload).to have_attributes(assignee: member, co_assignees: [colleague])
     end
 
     it 'hides conversations of other inboxes and accounts' do
@@ -978,7 +997,7 @@ RSpec.describe 'CRM attendance API', type: :request do
       expect(response.parsed_body['payload'].pluck('id')).to include(conversation.display_id)
     end
 
-    it 'lets an auto-assigning team pick one of its people' do
+    it 'waits in the queue of an auto-assigning team until somebody takes it' do
       team = create(:team, account: account, allow_auto_assign: true)
       create(:team_member, team: team, user: colleague)
       auto_assign_to(colleague)
@@ -986,7 +1005,7 @@ RSpec.describe 'CRM attendance API', type: :request do
       post transfer_path, params: { team_id: team.id }, headers: member.create_new_auth_token
 
       expect(response).to have_http_status(:ok)
-      expect(conversation.reload).to have_attributes(team: team, assignee: colleague)
+      expect(conversation.reload).to have_attributes(team: team, assignee: nil)
     end
 
     it 'keeps the AI paused when a conversation of an AI inbox goes to a team' do

@@ -129,13 +129,23 @@ RSpec.describe 'Who answers the customer', type: :request do
       conversation.update!(waiting_since: 20.minutes.ago)
 
       expect(assign(agent, admin.id)).to have_http_status(:forbidden) # only for themselves
-      expect(assign(agent, agent.id)).to have_http_status(:success)
+      perform_enqueued_jobs(only: Conversations::ActivityMessageJob) { expect(assign(agent, agent.id)).to have_http_status(:success) }
 
       expect(conversation.reload.assignee).to eq(agent)
-      expect(conversation.messages.activity.last.content).to include(agent.name, colleague.name)
+      expect(conversation.messages.activity.pluck(:content))
+        .to eq([I18n.t('conversations.activity.assignee.idle_takeover', user_name: agent.name, previous_name: colleague.name, minutes: 20)])
       expect(colleague.notifications.last).to have_attributes(notification_type: 'conversation_taken_over', secondary_actor: agent)
       expect(answer(agent)).to have_http_status(:success)
-      expect(answer(colleague)).to have_http_status(:forbidden)
+      expect(answer(colleague)).to have_http_status(:success) # goes on answering it together
+    end
+
+    it 'never leaves it with nobody, unless an administrator does it' do
+      expect(assign(colleague, nil)).to have_http_status(:forbidden)
+      expect(response.parsed_body['reason']).to eq('assignee_change_refused')
+      expect(conversation.reload.assignee).to eq(colleague)
+
+      expect(assign(admin, nil)).to have_http_status(:success)
+      expect(conversation.reload.assignee).to be_nil
     end
 
     it 'waits the idle time' do

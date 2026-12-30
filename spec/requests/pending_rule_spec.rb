@@ -332,7 +332,7 @@ RSpec.describe 'New conversations are born pending', type: :request do
     it 'is refused when a person took it and left it, whatever the way they took it' do
       take
       expect(handoff.reload).to have_attributes(status: 'acknowledged', acknowledged_by: agent)
-      api(:post, "#{path}/assignments", assignee_id: nil)
+      api(:post, "#{path}/assignments", user: admin, assignee_id: nil)
       expect(conversation).to have_attributes(status: 'open', assignee_id: nil)
       expect_taken(**guidance)
     end
@@ -342,7 +342,7 @@ RSpec.describe 'New conversations are born pending', type: :request do
 
       def expect_kept_with_team
         expect(handoff.reload).to have_attributes(status: 'acknowledged', acknowledged_by: agent)
-        api(:post, "#{path}/assignments", user: conversation.assignee, assignee_id: nil)
+        api(:post, "#{path}/assignments", user: admin, assignee_id: nil)
         expect(conversation).to have_attributes(status: 'open', assignee_id: nil)
         expect_taken(**guidance)
       end
