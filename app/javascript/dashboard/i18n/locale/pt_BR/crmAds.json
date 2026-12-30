@@ -74,9 +74,6 @@
     },
     "REPORT": {
       "DESCRIPTION": "Quanto cada campanha custou e o que voltou em conversas, leads e vendas.",
-      "CONNECT": "Para ver quanto cada anúncio custou e quanto voltou em vendas, escolha as contas de anúncios.",
-      "CONNECT_LOGIN": "Para ver quanto cada anúncio custou e quanto voltou em vendas, falta liberar os anúncios no login do Instagram.",
-      "CONNECT_LINK": "Abrir a tela da Meta",
       "CUSTOM": "Datas",
       "FROM": "De",
       "TO": "Até",
@@ -123,7 +120,6 @@
         "PENDING": "{name}: na fila para a primeira leitura.",
         "DISABLED": "{name}: leitura desligada. Os números antigos continuam aqui."
       },
-      "CONNECT_GOOGLE_LINK": "Abrir a tela do Google Ads",
       "PLATFORM": "Plataforma",
       "ALL_PLATFORMS": "Todas",
       "PLATFORM_NAMES": {

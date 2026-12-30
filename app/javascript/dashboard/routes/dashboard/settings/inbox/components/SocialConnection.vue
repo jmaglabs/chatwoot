@@ -1,19 +1,24 @@
 <script setup>
-// One login serves the messages, the comments and the posts of a network: what
-// it is used for, and what Meta has not allowed yet.
+// One login serves the messages, the comments, the posts and the ads of a
+// network: what it is used for, and what Meta has not allowed yet.
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import socialConnectionsAPI from 'dashboard/api/socialConnections';
+import { useAccount } from 'dashboard/composables/useAccount';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { useInstagramAds } from '../useInstagramAds';
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import ReconnectButton from '../../../social/components/ReconnectButton.vue';
+import InstagramAdsLogin from '../../metaCapi/components/InstagramAdsLogin.vue';
 
 const props = defineProps({
   inbox: { type: Object, required: true },
 });
 
 const { t } = useI18n();
+const { accountScopedRoute } = useAccount();
+const { ads, loginOf, load: loadAds } = useInstagramAds();
 const isFacebook = computed(() => props.inbox.channel_type === INBOX_TYPES.FB);
 const isLoading = ref(true);
 const connection = ref(null);
@@ -29,6 +34,9 @@ const load = async () => {
     isLoading.value = false;
   }
 };
+
+const adsLogin = computed(() => loginOf(props.inbox));
+const ADS_ALLOWED = { ok: true, missing: false, expired: false };
 
 // allowed: undefined or null when Meta did not say.
 const uses = computed(() => [
@@ -55,6 +63,17 @@ const uses = computed(() => [
     place: t('INBOX_MGMT.SOCIAL_CONNECTION.IN_SOCIAL'),
     allowed: connection.value?.can_publish,
   },
+  ...(adsLogin.value
+    ? [
+        {
+          key: 'ads',
+          icon: 'i-lucide-megaphone',
+          name: t('INBOX_MGMT.SOCIAL_CONNECTION.ADS'),
+          place: t('INBOX_MGMT.SOCIAL_CONNECTION.IN_ADS'),
+          allowed: ADS_ALLOWED[adsLogin.value.status] ?? null,
+        },
+      ]
+    : []),
 ]);
 
 const STATES = {
@@ -85,14 +104,30 @@ const stateOf = ({ allowed }) => {
 };
 
 // An expired login has its own notice on top of the page.
+const asksForAds = computed(
+  () =>
+    adsLogin.value &&
+    adsLogin.value.status !== 'ok' &&
+    !props.inbox.reauthorization_required
+);
+// Nothing to read until somebody picks the ad accounts.
+const asksForAdAccounts = computed(
+  () => adsLogin.value?.status === 'ok' && !ads.value.accounts?.length
+);
+
+// One button is enough: the one of the ads asks for the rest too.
 const asksReconnection = computed(
   () =>
     connection.value &&
+    !asksForAds.value &&
     !props.inbox.reauthorization_required &&
     uses.value.some(({ allowed }) => allowed === false)
 );
 
-onMounted(load);
+onMounted(() => {
+  load();
+  if (!isFacebook.value) loadAds();
+});
 </script>
 
 <template>
@@ -112,7 +147,10 @@ onMounted(load);
         {{ t('INBOX_MGMT.SOCIAL_CONNECTION.DESCRIPTION') }}
       </p>
     </div>
-    <ul class="grid gap-3 p-0 m-0 list-none sm:grid-cols-3">
+    <ul
+      class="grid gap-3 p-0 m-0 list-none"
+      :class="uses.length > 3 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'"
+    >
       <li
         v-for="use in uses"
         :key="use.key"
@@ -136,6 +174,21 @@ onMounted(load);
         </div>
       </li>
     </ul>
+    <InstagramAdsLogin
+      v-if="asksForAds"
+      :login="adsLogin"
+      :permission="ads.required_permission"
+      return-to=""
+      @checked="ads = $event.ads"
+    />
+    <RouterLink
+      v-if="asksForAdAccounts"
+      :to="accountScopedRoute('meta_capi_settings')"
+      class="self-start text-sm font-medium break-words text-n-blue-11 hover:underline"
+      data-testid="social-choose-ad-accounts"
+    >
+      {{ t('INBOX_MGMT.SOCIAL_CONNECTION.CHOOSE_AD_ACCOUNTS') }}
+    </RouterLink>
     <div v-if="asksReconnection" class="flex flex-col items-start gap-2">
       <p class="mb-0 text-sm break-words text-n-slate-11">
         {{ t('INBOX_MGMT.SOCIAL_CONNECTION.RECONNECT_HINT') }}

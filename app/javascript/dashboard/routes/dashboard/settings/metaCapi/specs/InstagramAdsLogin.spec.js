@@ -74,6 +74,20 @@ describe('InstagramAdsLogin', () => {
     }
   );
 
+  it('comes back to the inbox when the page asks for no other place', async () => {
+    instagramClient.generateAuthorization.mockResolvedValue({
+      data: { url: 'https://www.facebook.com/dialog/oauth' },
+    });
+    const wrapper = await mountLogin('missing', { returnTo: '' });
+
+    await find(wrapper, 'meta-ads-login-reconnect').trigger('click');
+    await flushPromises();
+
+    expect(instagramClient.generateAuthorization).toHaveBeenCalledWith({
+      inbox_id: 12,
+    });
+  });
+
   it('asks Meta once when nobody checked yet, and again on request', async () => {
     MetaCapiAPI.checkToken.mockResolvedValueOnce({ data: { ads: {} } });
     const wrapper = await mountLogin('unchecked');
