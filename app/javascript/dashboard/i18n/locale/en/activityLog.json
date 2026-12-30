@@ -191,13 +191,18 @@
       "UNRATED": "No score on {day}: {why}",
       "SHOW_ALL": "Show 1 more rating | Show {n} more ratings"
     },
+    "MY_RATINGS": {
+      "TITLE": "My ratings",
+      "DESCRIPTION": "Every score the AI gave to your service in the last 12 months.",
+      "BACK": "Overview"
+    },
     "RATING": {
       "TITLE_CONVERSATION": "Rating of conversation #{id}",
       "TITLE_CONVERSATION_DELETED": "Rating of a deleted conversation",
       "TITLE_CALL": "Rating of call #{id}",
       "TITLE_CALL_DELETED": "Rating of a call",
       "BACK": "Ratings",
-      "BACK_MINE": "My rating",
+      "BACK_MINE": "My ratings",
       "NOT_FOUND": "This rating does not exist or you cannot see it.",
       "LOAD_ERROR": "Could not load the rating.",
       "SCORE": "Score",

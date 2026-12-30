@@ -5,6 +5,7 @@ export const ACTIVITY_LOG_ROUTES = {
   LOG: 'activity_log',
   RATINGS: 'activity_log_ratings',
   RATING: 'activity_log_rating',
+  MY_RATINGS: 'activity_log_my_ratings',
 };
 
 const toLog = query => to => ({
@@ -49,6 +50,16 @@ export const routes = [
       featureFlag: FEATURE_FLAGS.AI_AGENTS,
     },
     component: () => import('./ActivityLogPage.vue'),
+  },
+  {
+    // Only one's own, whoever opens it (the API refuses who may not see them).
+    path: 'activity-log/my-ratings',
+    name: ACTIVITY_LOG_ROUTES.MY_RATINGS,
+    meta: {
+      permissions: ['administrator', 'agent', 'custom_role'],
+      featureFlag: FEATURE_FLAGS.AI_AGENTS,
+    },
+    component: () => import('./MyRatingsPage.vue'),
   },
   {
     // An attendant opens only their own ratings, when they are shared.
