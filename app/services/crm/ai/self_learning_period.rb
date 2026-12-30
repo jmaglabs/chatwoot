@@ -72,7 +72,7 @@ class Crm::Ai::SelfLearningPeriod
     return stop(outcome.reason) if outcome.status == :stop
 
     unanswered = count(outcome)
-    details['cursor_at'] = conversation.last_activity_at.iso8601(6)
+    details['cursor_at'] = conversation.message_time.iso8601(6)
     details['cursor_id'] = conversation.id
     # Saved as it goes, so the card shows the progress and a cut loses nothing.
     @run.save!

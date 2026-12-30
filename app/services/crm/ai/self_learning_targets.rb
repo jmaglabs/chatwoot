@@ -1,15 +1,15 @@
 # The conversations a request to the Curador de conhecimento would read: with a
 # reply written by a person (also imported ones, see Crm::Ai::SelfLearning.human_replies),
-# with the last activity in the period (nil: any time) and, optionally, of some
+# with the last public message in the period (nil: any time) and, optionally, of some
 # inboxes (inbox_id: one id or a list).
-# Left out: the ones read since their last activity (CrmAiLearningRead) and, from
-# before that table, the ones whose suggestion is newer than their last activity.
+# Left out: the ones read since their last message (CrmAiLearningRead) and, from
+# before that table, the ones whose suggestion is newer than their last message.
 # The newest first; limit: at most that many (nil: all of the period).
 #
 #   targets = Crm::Ai::SelfLearningTargets.new(account, range: 7.days.ago..Time.current, inbox_id: 15, limit: 100)
 #   targets.count # => 120, all of the period
 #   targets.size  # => 100, how many one request reads
-#   targets.batch(10, after: [last_activity_at, id]) # => the next 10 conversations
+#   targets.batch(10, after: [message_time, id]) # => the next 10 conversations
 class Crm::Ai::SelfLearningTargets
   # Periods of the card (days back from today); 'custom' has a first and a last
   # day, and 'all' has no start.
@@ -58,16 +58,16 @@ class Crm::Ai::SelfLearningTargets
     [count, @limit].compact.min
   end
 
-  # The next ones to read, the newest first; after: the last one tried ([last_activity_at, id]).
+  # The next ones to read, the newest first; after: the last one tried ([message_time, id]).
   def batch(amount, after: nil)
     rows = scope
-    rows = rows.where('(conversations.last_activity_at, conversations.id) < (?, ?)', *after) if after
-    rows.reorder(last_activity_at: :desc, id: :desc).limit(amount).to_a
+    rows = rows.where("(#{Conversation::MESSAGE_TIME_SQL}, conversations.id) < (?, ?)", *after) if after
+    rows.newest_message_first.limit(amount).to_a
   end
 
   # Their text, for the estimate.
   def sample
-    @sample ||= Crm::Ai::ReadingSample.new(scope.reorder(last_activity_at: :desc, id: :desc).limit(@limit))
+    @sample ||= Crm::Ai::ReadingSample.new(scope.newest_message_first.limit(@limit))
   end
 
   # The ones where the customer never wrote: read to learn, but not rated.
@@ -88,7 +88,7 @@ class Crm::Ai::SelfLearningTargets
   def scope
     rows = @account.conversations.where(group_chat: false)
     rows = rows.where(Crm::Ai::SelfLearning.human_replies(@account).where('messages.conversation_id = conversations.id').arel.exists)
-    rows = rows.where(last_activity_at: @range) if @range
+    rows = rows.with_message_time_in(@range) if @range
     rows = rows.where(inbox_id: @inbox_ids) if @inbox_ids.any?
     rows.where.not(read_since_last_activity.arel.exists).where.not(suggested_since_last_activity.arel.exists)
   end
@@ -97,12 +97,12 @@ class Crm::Ai::SelfLearningTargets
 
   def read_since_last_activity
     CrmAiLearningRead.where('crm_ai_learning_reads.conversation_id = conversations.id')
-                     .where('crm_ai_learning_reads.read_at >= conversations.last_activity_at')
+                     .where("crm_ai_learning_reads.read_at >= #{Conversation::MESSAGE_TIME_SQL}")
   end
 
   def suggested_since_last_activity
     CrmKnowledgeSuggestion.where(account_id: @account.id).where.not(kind: 'instruction')
                           .where('crm_knowledge_suggestions.source_conversation_id = conversations.id')
-                          .where('crm_knowledge_suggestions.created_at >= conversations.last_activity_at')
+                          .where("crm_knowledge_suggestions.created_at >= #{Conversation::MESSAGE_TIME_SQL}")
   end
 end

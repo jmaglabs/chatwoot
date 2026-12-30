@@ -27,7 +27,7 @@ RSpec.describe 'CRM conversation analyses API', type: :request do
     conversation = create(:conversation, account: account, inbox: target_inbox)
     create(:message, conversation: conversation, account: account, inbox: target_inbox, content: text, created_at: at)
     # A customer message reopens a resolved conversation: the status comes after it.
-    conversation.update_columns(last_activity_at: at, status: Conversation.statuses[status]) # rubocop:disable Rails/SkipsModelValidations
+    conversation.update_columns(last_activity_at: at, last_message_at: at, status: Conversation.statuses[status]) # rubocop:disable Rails/SkipsModelValidations
     conversation
   end
 

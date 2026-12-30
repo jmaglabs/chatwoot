@@ -44,7 +44,7 @@ RSpec.describe Crm::Ai::SelfLearningTargets do
     expect(ids(targets.call)).to be_empty
     expect(targets.call.include?(conversation.id)).to be(false)
 
-    conversation.update_columns(last_activity_at: 1.minute.from_now) # rubocop:disable Rails/SkipsModelValidations
+    conversation.update_columns(last_activity_at: 1.minute.from_now, last_message_at: 1.minute.from_now) # rubocop:disable Rails/SkipsModelValidations
     expect(ids(targets.call)).to eq([conversation.id])
   end
 
@@ -69,7 +69,7 @@ RSpec.describe Crm::Ai::SelfLearningTargets do
 
     first = targets.batch(2)
     expect(first).to eq([newest, same_time])
-    expect(targets.batch(2, after: [first.last.last_activity_at, first.last.id])).to eq([old])
+    expect(targets.batch(2, after: [first.last.message_time, first.last.id])).to eq([old])
   end
 
   describe '.range_for' do

@@ -59,7 +59,7 @@ class Crm::Ai::DailyReadingEstimate
 
   def sample
     Crm::Ai::ReadingSample.new(@account.conversations.where(group_chat: false, id: replies.select(:conversation_id))
-                                       .reorder(last_activity_at: :desc, id: :desc))
+                                       .newest_message_first)
   end
 
   def last_round

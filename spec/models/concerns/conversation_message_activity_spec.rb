@@ -14,24 +14,43 @@ RSpec.describe ConversationMessageActivity do
   end
 
   describe 'last_activity_at' do
-    it 'does not move on a private note, but touches updated_at' do
-      add_message(message_type: :outgoing, private: true, sender: agent, content: 'Nota interna')
+    it 'moves on a private note, and keeps the last public message' do
+      note = add_message(message_type: :outgoing, private: true, sender: agent, content: 'Nota interna')
 
       conversation.reload
-      expect(conversation.last_activity_at).to eq(earlier)
+      expect(conversation.last_activity_at).to eq(note.created_at)
+      expect(conversation.last_message_at).to be_nil
       expect(conversation.updated_at).to be > earlier
     end
 
-    it 'does not move on an activity message' do
-      add_message(message_type: :activity, content: 'Conversa resolvida por Fulano')
+    it 'moves on an activity message' do
+      activity = add_message(message_type: :activity, content: 'Conversa resolvida por Fulano')
 
-      expect(conversation.reload.last_activity_at).to eq(earlier)
+      expect(conversation.reload.last_activity_at).to eq(activity.created_at)
+      expect(conversation.last_message_at).to be_nil
     end
 
-    it 'keeps the value in the broadcast of a private note' do
+    it 'sends the new value in the broadcast of a private note' do
       note = add_message(message_type: :outgoing, private: true, sender: agent, content: 'Nota interna')
 
+      expect(note.push_event_data[:conversation][:last_activity_at]).to eq(note.created_at.to_i)
+    end
+
+    it 'never moves back on an old-dated note, and broadcasts the current value' do
+      note = add_message(message_type: :outgoing, private: true, sender: agent, content: 'Nota antiga', created_at: 3.days.ago)
+
+      expect(conversation.reload.last_activity_at).to eq(earlier)
+      expect(conversation.updated_at).to be > earlier
       expect(note.push_event_data[:conversation][:last_activity_at]).to eq(earlier.to_i)
+    end
+
+    it 'keeps the message time of the AI readings on an action' do
+      message = add_message(message_type: :incoming, content: 'Olá', created_at: 1.day.ago.change(usec: 0))
+      add_message(message_type: :activity, content: 'Etiqueta adicionada por Fulano')
+
+      expect(conversation.reload.message_time).to eq(message.created_at)
+      expect(Conversation.with_message_time_in(1.hour.ago..)).not_to include(conversation)
+      expect(Conversation.with_message_time_in(..1.hour.ago)).to include(conversation)
     end
 
     it 'moves on an incoming message' do

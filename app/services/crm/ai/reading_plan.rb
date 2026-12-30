@@ -77,7 +77,7 @@ class Crm::Ai::ReadingPlan
 
   private
 
-  # id => last activity, the newest first, as the reading goes.
+  # id => last message, the newest first, as the reading goes.
   def to_read
     @to_read ||= newest(@all_reading.scope).to_h
   end
@@ -87,7 +87,7 @@ class Crm::Ai::ReadingPlan
   end
 
   def newest(scope)
-    scope.reorder(last_activity_at: :desc, id: :desc).pluck(:id, :last_activity_at)
+    scope.newest_message_first.pluck(:id, Conversation.message_time)
   end
 
   def everything

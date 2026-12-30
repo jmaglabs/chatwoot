@@ -4,12 +4,12 @@
 #               snoozed ones; they are analysed again even with a recent result);
 #   otherwise   the account's conversations with one of the statuses (resolved,
 #               snoozed), in the inboxes (all when empty), with their
-#               last activity in the period (days of the account time zone, or period:, a range),
+#               last message in the period (days of the account time zone, or period:, a range),
 #               without the phone-call conversations, as on Atendimento.
 #               Emails never, picked or not: the result shows only on Atendimento.
 #               again: false leaves out the ones whose result is newer than
 #               their newest message.
-# At most limit (never more than MAX_PER_RUN), newest activity first.
+# At most limit (never more than MAX_PER_RUN), newest message first.
 #
 #   targets = Crm::Ai::PendingAnalysisTargets.new(account, inbox_ids: [15], since: Date.new(2026, 1, 1))
 #   targets.count                       # how many match (may be more than MAX_PER_RUN)
@@ -66,7 +66,7 @@ class Crm::Ai::PendingAnalysisTargets
 
     list = Conversations::ChannelRule.channels(@account.conversations.where(status: @statuses, group_chat: false), @account)
     list = list.where(inbox_id: @inbox_ids) if @inbox_ids.any?
-    list = list.where(last_activity_at: range) if range
+    list = list.with_message_time_in(range) if range
     list = list.where.not(id: up_to_date) unless @again
     list
   end
@@ -76,7 +76,7 @@ class Crm::Ai::PendingAnalysisTargets
   end
 
   def ids
-    @ids ||= scope.reorder(last_activity_at: :desc, id: :desc).limit(@limit).pluck(:id)
+    @ids ||= scope.newest_message_first.limit(@limit).pluck(:id)
   end
 
   def estimate(options)
