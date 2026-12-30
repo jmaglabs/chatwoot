@@ -277,7 +277,10 @@ describe.each(['unattended', 'waiting'])('the "%s" list', conversationType => {
   });
 
   it('ignores private notes and automatic notices, not the CSAT survey', () => {
-    [note, emailNotice, message(TEMPLATE, 20)].forEach(last => {
+    const stillWaiting = message(OUTGOING, 20, {
+      content_attributes: { still_waiting: true },
+    });
+    [note, emailNotice, message(TEMPLATE, 20), stillWaiting].forEach(last => {
       expect(shows({ messages: [customer, last] })).toBe(true);
     });
     const csat = message(TEMPLATE, 20, { content_type: 'input_csat' });

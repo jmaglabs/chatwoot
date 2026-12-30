@@ -80,10 +80,16 @@ export const filterByWhatsappWindow = (
     ? isWindowEndingSoon(messagingWindow) && shouldFilter
     : shouldFilter;
 
-// Greeting, out of office and "Seja notificado por e-mail" go out by themselves, so
-// they answer nobody. The CSAT survey goes out when the conversation closes.
-const isAutomaticNotice = ({ message_type: type, content_type: contentType }) =>
-  type === MESSAGE_TYPE.TEMPLATE && contentType !== CONTENT_TYPES.INPUT_CSAT;
+// Greeting, out of office, "Seja notificado por e-mail" and "já encaminhei sua
+// conversa" go out by themselves, so they answer nobody. The CSAT survey goes out
+// when the conversation closes.
+const isAutomaticNotice = ({
+  message_type: type,
+  content_type: contentType,
+  content_attributes: attributes,
+}) =>
+  !!attributes?.still_waiting ||
+  (type === MESSAGE_TYPE.TEMPLATE && contentType !== CONTENT_TYPES.INPUT_CSAT);
 
 // Newest public message written by one of the two sides: from the list payload
 // or one that came in real time (messages of the store).

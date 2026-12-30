@@ -126,6 +126,7 @@ class Crm::Outbound::Delivery
   def ai_skip_reason(conversation)
     case @outbound.source_type
     when *Crm::AiAgents::WAITING_SOURCES then Crm::AiAgents.delivery_skip_reason(conversation)
+    when Crm::AiAgents::HANDOFF_SOURCE then (Crm::AiAgents::StillWaiting.delivery_skip_reason(conversation) if still_waiting?)
     when Crm::SupportCases::OUTBOUND_SOURCE then Crm::SupportCases.outbound_skip_reason(@outbound, conversation)
     end
   end
@@ -166,6 +167,10 @@ class Crm::Outbound::Delivery
     @outbound.payload || {}
   end
 
+  def still_waiting?
+    payload[Crm::AiAgents::StillWaiting::PAYLOAD_KEY] == true
+  end
+
   # A file that is gone: the text still goes, alone; without text nothing goes.
   def deliver!
     blob = attachment_blob
@@ -176,6 +181,8 @@ class Crm::Outbound::Delivery
       message.attachments.new(account_id: @outbound.account_id, file_type: Crm::Chatbots::Media.file_type(blob.content_type) || 'file', file: blob,
                               meta: attachment_meta(blob))
     end
+    # The customer still waits for a person after being told so.
+    message.preserve_waiting_since = still_waiting?
     message.save!
     @outbound.update!(status: :sent, sent_at: Time.current, message: message, error_code: nil)
   end
@@ -188,7 +195,8 @@ class Crm::Outbound::Delivery
       content: @outbound.content.presence,
       sender: @outbound.sender,
       content_type: payload['content_type'] || 'text',
-      content_attributes: { crm_outbound_id: @outbound.id, items: payload['items'] }.compact,
+      content_attributes: { 'crm_outbound_id' => @outbound.id, 'items' => payload['items'],
+                            Crm::AiAgents::StillWaiting::PAYLOAD_KEY => (true if still_waiting?) }.compact,
       additional_attributes: payload['template_params'] ? { 'template_params' => payload['template_params'] } : {}
     }
   end
