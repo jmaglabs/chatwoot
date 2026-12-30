@@ -243,7 +243,7 @@ describe('#mutations', () => {
       expect(emitter.emit).toHaveBeenCalledWith('SCROLL_TO_MESSAGE');
     });
 
-    it('keeps the card time on a private note or an activity message', () => {
+    it('moves the card time on a private note or an activity message', () => {
       const state = {
         allConversations: [{ id: 1, messages: [], timestamp: 1602256000 }],
         selectedChatId: -1,
@@ -264,7 +264,7 @@ describe('#mutations', () => {
         message_type: 2,
         created_at: 1602256200,
       });
-      expect(state.allConversations[0].timestamp).toBe(1602256000);
+      expect(state.allConversations[0].timestamp).toBe(1602256200);
       expect(state.allConversations[0].messages).toHaveLength(2);
 
       mutations[types.ADD_MESSAGE](state, {
