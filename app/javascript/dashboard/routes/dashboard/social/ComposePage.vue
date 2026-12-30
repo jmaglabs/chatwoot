@@ -70,14 +70,25 @@ const isOfGoogle = computed(
     (chosen.value.length > 0 &&
       chosen.value.every(({ network }) => network === 'google'))
 );
-const listRoute = isGoogle =>
-  isGoogle ? GOOGLE_POSTS_ROUTES.LIST : SOCIAL_ROUTES.POSTS;
-const backTo = view =>
-  accountScopedRoute(
-    listRoute(view === undefined ? props.onlyGoogle : isOfGoogle.value),
+// The profile that was open there, or one that the post went to.
+const profileToOpen = isSaved => {
+  const { profile } = route.query;
+  const ids = chosen.value.map(({ profileId }) => profileId).filter(Boolean);
+  const stays = isSaved ? ids.includes(Number(profile)) : profile;
+  return stays ? profile : ids[0] || profile;
+};
+const backTo = view => {
+  const isSaved = view !== undefined;
+  const query = view ? { view } : {};
+  if (!(isSaved ? isOfGoogle.value : props.onlyGoogle))
+    return accountScopedRoute(SOCIAL_ROUTES.POSTS, {}, query);
+  const profile = profileToOpen(isSaved);
+  return accountScopedRoute(
+    GOOGLE_POSTS_ROUTES.LIST,
     {},
-    view ? { view } : {}
+    profile ? { ...query, profile } : query
   );
+};
 
 const hasFacebook = computed(() =>
   connections.value.some(({ network }) => network === 'facebook')

@@ -171,6 +171,20 @@ describe('GooglePostsPage', () => {
     expect(page.wrapper.text()).toContain('Nenhum rascunho.');
   });
 
+  it('changes a draft and keeps the profile that was open', async () => {
+    const draft = publication(1, { status: 'draft', editable: true });
+    SocialPublicationsAPI.get.mockResolvedValue(made([draft]));
+    await open({ view: 'draft', profile: 6 });
+    await page.byTest('publication').trigger('click');
+    await flushPromises();
+    await page.byTest('edit-publication').trigger('click');
+    await flushPromises();
+    expect(page.router.currentRoute.value).toMatchObject({
+      name: 'google_business_posts_edit',
+      query: { profile: '6' },
+    });
+  });
+
   it('says why Google did not answer and tries again', async () => {
     GoogleBusinessAPI.getPosts.mockRejectedValueOnce({
       response: { data: { message: 'O login do Google caiu.' } },

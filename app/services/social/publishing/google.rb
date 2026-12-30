@@ -7,10 +7,11 @@ class Social::Publishing::Google < Social::Publishing::Network
   # It looks at the post for some minutes before showing it.
   CHECK_AGAIN = 2.minutes
 
-  # Signing in goes first, so that it never fails while the post is on its way.
+  # The photo and the login go first, so that they never fail while the post is on its way.
   def prepare
     raise Social::Publishing::Failure, 'disconnected' unless profile.working?
 
+    photo_url
     ask(&:sign_in)
   end
 
@@ -19,7 +20,6 @@ class Social::Publishing::Google < Social::Publishing::Network
   end
 
   def publish
-    photo_url = media_url(google_post.photo) if google_post.photo
     ask { |google| google.create_post(profile.google_path, google_post.payload(photo_url: photo_url)) }['name'].presence
   end
 
@@ -54,6 +54,18 @@ class Social::Publishing::Google < Social::Publishing::Network
 
   def google_post
     @google_post ||= Social::GooglePost.new(publication)
+  end
+
+  # The storage has errors of its own, and nothing went out yet: whatever fails is tried again.
+  def photo_url
+    return unless google_post.photo
+
+    @photo_url ||= media_url(google_post.photo)
+  rescue Social::Publishing::Failure
+    raise
+  rescue StandardError => e
+    ChatwootExceptionTracker.new(e, account: publication.account).capture_exception
+    raise Social::Publishing::Failure.new('media_fetch', e.class.name)
   end
 
   def since_the_call?(sent)

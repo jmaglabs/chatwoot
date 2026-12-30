@@ -2,7 +2,7 @@
 // A post made here: how it is on each network and what can still be done.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useLocale } from 'shared/composables/useLocale';
@@ -28,6 +28,7 @@ const props = defineProps({
 const emit = defineEmits(['changed']);
 
 const { t } = useI18n();
+const route = useRoute();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
 const { resolvedLocale } = useLocale();
@@ -115,12 +116,16 @@ const editorOf = chosen => {
     ? GOOGLE_POSTS_ROUTES.EDIT
     : SOCIAL_ROUTES.EDIT_POST;
 };
+// In the page of Google Business, to come back to the same profile.
 const edit = () => {
+  const { profile } = route.query;
   dialog.value.close();
   router.push(
-    accountScopedRoute(editorOf(publication.value), {
-      publicationId: publication.value.id,
-    })
+    accountScopedRoute(
+      editorOf(publication.value),
+      { publicationId: publication.value.id },
+      profile ? { profile } : {}
+    )
   );
 };
 const publish = () =>

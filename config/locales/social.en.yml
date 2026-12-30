@@ -47,6 +47,7 @@ en:
         google_text: 'Google needs a text.'
         google_video: 'Google only takes photos. Use a photo instead of the video, or remove Google.'
         google_photo_small: 'On Google each side of the photo needs at least %{count} pixels.'
+        google_photo_long: 'This photo is too long for Google: once reduced, one side has less than %{count} pixels. Crop it or send another one.'
         google_button_link: 'The Google button needs a complete link that starts with https://.'
         google_title: 'Write the title of the event or offer.'
         google_title_long: 'The title can have up to %{count} characters.'

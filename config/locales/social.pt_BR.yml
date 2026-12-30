@@ -47,6 +47,7 @@ pt_BR:
         google_text: 'O Google precisa de um texto.'
         google_video: 'O Google aceita só foto. Troque o vídeo por uma foto ou tire o Google.'
         google_photo_small: 'No Google a foto precisa ter no mínimo %{count} pixels de cada lado.'
+        google_photo_long: 'Esta foto é comprida demais para o Google: reduzida, um dos lados fica com menos de %{count} pixels. Recorte a foto ou envie outra.'
         google_button_link: 'O botão do Google precisa de um link que comece com https:// e esteja completo.'
         google_title: 'Escreva o título do evento ou da oferta.'
         google_title_long: 'O título pode ter até %{count} letras.'

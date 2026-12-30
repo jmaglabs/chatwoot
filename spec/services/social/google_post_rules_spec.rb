@@ -43,11 +43,13 @@ RSpec.describe Social::GooglePostRules do
   it 'says what Google does not take', :aggregate_failures do
     video = create(:social_media_file, account: account, kind: 'video')
     small = create(:social_media_file, account: account, width: 200, height: 600)
+    long = create(:social_media_file, account: account, width: 300, height: 3_000)
     {
       { caption: '' } => text(:google_text),
       { caption: 'a' * 1_501 } => text(:caption_long, network: 'Google', count: 1_500),
       { file_ids: [video.id] } => text(:google_video),
       { file_ids: [small.id] } => text(:google_photo_small, count: 250),
+      { file_ids: [long.id] } => text(:google_photo_long, count: 250),
       { google_post: { action: 'shop' } } => text(:google_button_link),
       { google_post: { action: 'shop', action_url: 'loja.test' } } => text(:google_button_link),
       { google_post: event.except(:title) } => text(:google_title),
@@ -59,6 +61,12 @@ RSpec.describe Social::GooglePostRules do
       { google_post: { **event, topic: 'offer', redeem_url: 'javascript:alert(1)' } } => text(:google_redeem_link)
     }.each { |params, message| expect(refusal(**params)).to eq(message), params.inspect }
     expect(SocialPublication.count).to eq(0)
+  end
+
+  it 'takes a long photo that is still wide enough, or that is cut' do
+    files = [[300, 2_400], [300, 3_000]].map { |width, height| create(:social_media_file, account: account, width: width, height: height) }
+    expect(refusal(file_ids: [files.first.id])).to be_nil
+    expect(refusal(file_ids: [files.last.id], image_format: 'square')).to be_nil
   end
 
   it 'looks at the end of the event in the hour it goes out' do
@@ -82,6 +90,13 @@ RSpec.describe Social::GooglePostRules do
     save(send: 'draft', google_post: { topic: 'party', action: 'hack', title: "Fei\0ra ", coupon: ' ', other: 'x' })
     expect(publication.reload.google_post).to eq('title' => 'Feira')
     expect(refusal(google_profile_ids: [create(:google_business_profile).id])).to eq(text(:inbox_gone))
+  end
+
+  it 'keeps no date that does not exist, not even in a draft' do
+    save(send: 'draft', google_post: { **event, starts_at: 'abacaxi', ends_at: '2027-02-31T09:00' })
+    expect(publication.reload.google_post).to eq('topic' => 'event', 'title' => 'Feira')
+    save(send: 'draft', google_post: { **event, starts_at: '2027-1-2T9:0' })
+    expect(publication.reload.google_post).to eq(event.except(:starts_at).stringify_keys)
   end
 
   context 'with a story' do
