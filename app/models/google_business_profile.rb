@@ -20,6 +20,7 @@ class GoogleBusinessProfile < ApplicationRecord
   belongs_to :account
   belongs_to :google_business_connection
   has_many :reviews, class_name: 'GoogleBusinessReview', dependent: :delete_all
+  has_many :social_publication_targets, dependent: :delete_all
 
   validates :google_account_name, :location_name, :title, presence: true
   validates :ai_mode, inclusion: { in: AI_MODES }

@@ -41,6 +41,21 @@ en:
         time_past: 'This time has passed. Choose another one.'
         time_far: 'Choose a date within one year.'
         already_sent: 'This post is on its way or already out, so it can no longer be changed.'
+        story_to_google: 'Google Business does not take stories. Choose another network.'
+        google_only: 'Events and offers only go to Google. Remove the other networks or change the type of the post.'
+        google_disconnected: 'The Google login of these profiles needs to be connected again in Settings > Connections: %{titles}.'
+        google_text: 'Google needs a text.'
+        google_video: 'Google only takes photos. Use a photo instead of the video, or remove Google.'
+        google_photo_small: 'On Google each side of the photo needs at least %{count} pixels.'
+        google_button_link: 'The Google button needs a complete link that starts with https://.'
+        google_title: 'Write the title of the event or offer.'
+        google_title_long: 'The title can have up to %{count} characters.'
+        google_dates: 'Choose the day and time when it starts and when it ends.'
+        google_dates_order: 'The end needs to be after the start.'
+        google_dates_past: 'It will be over by the time this is published. Choose another end.'
+        google_coupon_long: 'The coupon can have up to %{count} characters.'
+        google_terms_long: 'The terms of the offer can have up to %{count} characters.'
+        google_redeem_link: 'The link to redeem the offer needs to be complete and start with https://.'
       email:
         subject: 'A social media post did not go out'
         title: 'This post did not go out on every network:'
@@ -103,6 +118,31 @@ en:
         unknown:
           title: 'The network did not accept the post.'
           help: 'Check the text and the files and try again.'
+      google_failures:
+        disconnected:
+          title: 'The Google login expired or no longer reaches this profile.'
+          help: 'Connect again in Settings > Connections and try once more.'
+        busy:
+          title: 'Google asked us to wait.'
+          help: 'There were many actions in a short time. Try again in an hour.'
+        temporary:
+          title: 'Google did not answer.'
+          help: 'We already tried a few times. Try again later.'
+        unconfirmed:
+          title: 'Google did not answer and we do not know if it went out.'
+          help: 'Check the profile before posting again, so it does not go out twice.'
+        google_refused:
+          title: 'Google did not take the post.'
+          help: 'Check the text, the link and the photo (JPG or PNG from 10 KB to 5 MB) and try again.'
+        google_denied:
+          title: 'Google did not allow posting to this profile.'
+          help: 'Check that the profile is verified and that the connected Google account still manages it.'
+        google_rejected:
+          title: 'Google reviewed the post and rejected it.'
+          help: 'A phone number in the text and forbidden subjects are common reasons. Change the text or the photo and try again.'
+        google_closed:
+          title: 'This system does not have access to Google yet.'
+          help: 'Talk to whoever takes care of the system.'
     stories:
       errors:
         one_file: 'A story takes one photo or one video.'

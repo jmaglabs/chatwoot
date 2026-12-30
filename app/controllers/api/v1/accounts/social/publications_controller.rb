@@ -1,5 +1,5 @@
 # The posts and the stories made here: drafts, scheduled, on their way and failed. The posts that are already out are in
-# PostsController; the stories stay here (published).
+# PostsController; the stories and what went to Google Business stay here (published).
 class Api::V1::Accounts::Social::PublicationsController < Api::V1::Accounts::BaseController
   include SocialAccess
 
@@ -17,7 +17,8 @@ class Api::V1::Accounts::Social::PublicationsController < Api::V1::Accounts::Bas
 
   rescue_from Social::SavePublication::Refused, with: :render_refusal
 
-  # status: one of GROUPS. month: '2026-12', what has a time in it (the calendar). inbox_id: only one network.
+  # status: one of GROUPS. month: '2026-12', what has a time in it (the calendar). inbox_id or google_profile_id: only one
+  # network. google: only what goes to Google Business, and the drafts made in its page.
   # kind: 'story' for the stories; posts without it.
   def index
     page = found_publications.includes(SocialPresenter::PUBLICATION).page(params[:page]).per(month ? PER_MONTH : PER_PAGE)
@@ -83,16 +84,34 @@ class Api::V1::Accounts::Social::PublicationsController < Api::V1::Accounts::Bas
 
   def chosen_publications
     chosen = social_publications.where(kind: params[:kind] == SocialPublication::STORY ? SocialPublication::STORY : SocialPublication::POST)
-    return chosen if params[:inbox_id].blank?
+    return chosen.with_target(SocialPublicationTarget.where(inbox_id: params[:inbox_id])) if params[:inbox_id].present?
+    return chosen.with_target(of_google_profile) if params[:google_profile_id].present?
 
-    chosen.where(id: SocialPublicationTarget.where(inbox_id: params[:inbox_id]).select(:publication_id))
+    params[:google].present? ? chosen.with_target(SocialPublicationTarget.to_google).or(without_network(chosen)) : chosen
+  end
+
+  def of_google_profile
+    SocialPublicationTarget.where(google_business_profile_id: params[:google_profile_id])
+  end
+
+  def without_network(chosen)
+    chosen.where.not(id: SocialPublicationTarget.select(:publication_id)).where("social_publications.google_post <> '{}'")
   end
 
   def found_publications
-    return chosen_publications.where(status: IN_CALENDAR, scheduled_at: month).order(:scheduled_at, :id) if month
+    return in_calendar.order(:scheduled_at, :id) if month
     return chosen_publications.where(status: GROUPS['scheduled']).order(NEXT_FIRST, :id) if params[:status] == 'scheduled'
 
     chosen_publications.where(status: GROUPS.fetch(params[:status], GROUPS['draft'])).order(updated_at: :desc, id: :desc)
+  end
+
+  # What went out only to Google is nowhere else; the rest is there as a post of its network.
+  def in_calendar
+    elsewhere = SocialPublicationTarget.where.not(inbox_id: nil).select(:publication_id)
+    sent = SocialPublicationTarget.to_google.where(published_at: month)
+    sent = params[:google_profile_id].present? ? sent.merge(of_google_profile) : sent.where.not(publication_id: elsewhere)
+    chosen = chosen_publications
+    chosen.where(status: IN_CALENDAR, scheduled_at: month).or(chosen.published.with_target(sent))
   end
 
   def fetch_publication
@@ -105,8 +124,9 @@ class Api::V1::Accounts::Social::PublicationsController < Api::V1::Accounts::Bas
   end
 
   def save_publication
-    permitted = params.permit(:caption, :link, :image_format, :send, :scheduled_at, inbox_ids: [], file_ids: [], mentions: [])
-    Social::SavePublication.new(@publication, social_inboxes).perform(permitted)
+    permitted = params.permit(:caption, :link, :image_format, :send, :scheduled_at, inbox_ids: [], google_profile_ids: [], file_ids: [], mentions: [],
+                                                                                    google_post: Social::GooglePost::FIELDS)
+    Social::SavePublication.new(@publication, social_inboxes, google_profiles: social_google_profiles).perform(permitted)
   end
 
   def counts

@@ -41,6 +41,21 @@ pt_BR:
         time_past: 'Este horário já passou. Escolha outro.'
         time_far: 'Escolha uma data de até um ano à frente.'
         already_sent: 'Esta publicação já está saindo ou já saiu, então não dá mais para mudar.'
+        story_to_google: 'O Google Business não aceita story. Escolha outra rede.'
+        google_only: 'Evento e oferta só vão para o Google. Tire as outras redes ou mude o tipo da publicação.'
+        google_disconnected: 'O login do Google destes perfis precisa ser conectado de novo em Configurações > Conexões: %{titles}.'
+        google_text: 'O Google precisa de um texto.'
+        google_video: 'O Google aceita só foto. Troque o vídeo por uma foto ou tire o Google.'
+        google_photo_small: 'No Google a foto precisa ter no mínimo %{count} pixels de cada lado.'
+        google_button_link: 'O botão do Google precisa de um link que comece com https:// e esteja completo.'
+        google_title: 'Escreva o título do evento ou da oferta.'
+        google_title_long: 'O título pode ter até %{count} letras.'
+        google_dates: 'Escolha o dia e a hora em que começa e em que termina.'
+        google_dates_order: 'O fim precisa ser depois do começo.'
+        google_dates_past: 'Na hora de publicar, isto já terá terminado. Escolha outro fim.'
+        google_coupon_long: 'O cupom pode ter até %{count} letras.'
+        google_terms_long: 'As regras da oferta podem ter até %{count} letras.'
+        google_redeem_link: 'O link para usar a oferta precisa começar com https:// e estar completo.'
       email:
         subject: 'Uma publicação não saiu nas redes sociais'
         title: 'Esta publicação não saiu em todas as redes:'
@@ -103,6 +118,31 @@ pt_BR:
         unknown:
           title: 'A rede não aceitou a publicação.'
           help: 'Confira o texto e os arquivos e tente de novo.'
+      google_failures:
+        disconnected:
+          title: 'O login do Google caiu ou não alcança mais este perfil.'
+          help: 'Conecte de novo em Configurações > Conexões e tente outra vez.'
+        busy:
+          title: 'O Google pediu para esperar.'
+          help: 'Foram muitas ações em pouco tempo. Tente de novo daqui a uma hora.'
+        temporary:
+          title: 'O Google não respondeu.'
+          help: 'Já tentamos algumas vezes. Tente de novo mais tarde.'
+        unconfirmed:
+          title: 'O Google não respondeu e não sabemos se saiu.'
+          help: 'Confira no perfil antes de publicar de novo, para não sair duas vezes.'
+        google_refused:
+          title: 'O Google não aceitou a publicação.'
+          help: 'Confira o texto, o link e a foto (JPG ou PNG de 10 KB a 5 MB) e tente de novo.'
+        google_denied:
+          title: 'O Google não deixou publicar neste perfil.'
+          help: 'Confira se o perfil está verificado e se a conta do Google conectada ainda cuida dele.'
+        google_rejected:
+          title: 'O Google analisou e recusou a publicação.'
+          help: 'Telefone no texto e assunto proibido são motivos comuns. Mude o texto ou a foto e tente de novo.'
+        google_closed:
+          title: 'O acesso deste sistema ao Google não está liberado.'
+          help: 'Fale com quem cuida do sistema.'
     stories:
       errors:
         one_file: 'O story leva uma foto ou um vídeo.'

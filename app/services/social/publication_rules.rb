@@ -1,4 +1,4 @@
-# What Instagram and Facebook take, checked before a post is scheduled or sent. Drafts are free.
+# What Instagram, Facebook and Google Business (Social::GooglePostRules) take, checked before a post is scheduled or sent. Drafts are free.
 # https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media
 # https://developers.facebook.com/docs/graph-api/reference/page/feed
 class Social::PublicationRules < ActiveModel::Validator
@@ -7,6 +7,13 @@ class Social::PublicationRules < ActiveModel::Validator
   HASHTAGS = 30
   MENTIONS = 20
   INSTAGRAM_VIDEO = ((3.seconds)..(15.minutes))
+
+  def self.web_address?(text)
+    address = URI.parse(text.to_s)
+    address.is_a?(URI::HTTP) && address.host.present?
+  rescue URI::InvalidURIError
+    false
+  end
 
   def validate(publication)
     @publication = publication
@@ -24,13 +31,14 @@ class Social::PublicationRules < ActiveModel::Validator
     check_files
     check_link
     check_instagram if publication.targets.any?(&:instagram?)
-    check_facebook unless publication.targets.all?(&:instagram?)
+    check_facebook if publication.targets.any?(&:facebook?)
+    check_google if publication.targets.any?(&:google?)
   end
 
   def check_story
     return publication.errors.add(:base, I18n.t('social.stories.errors.one_file')) unless files.one?
 
-    networks = publication.targets.map { |target| SocialPresenter.network(target.inbox) }
+    networks = publication.targets.map(&:network)
     Social::Stories::Fit.new(files.first, networks).texts.each { |text| publication.errors.add(:base, text) }
   end
 
@@ -41,7 +49,7 @@ class Social::PublicationRules < ActiveModel::Validator
   def check_link
     return if publication.link.blank?
 
-    add(:link_invalid) unless web_address?
+    add(:link_invalid) unless self.class.web_address?(publication.link)
     add(:link_with_files) if files.any?
   end
 
@@ -64,11 +72,11 @@ class Social::PublicationRules < ActiveModel::Validator
     add(:caption_long, network: 'Facebook', count: FACEBOOK_CAPTION) if caption.length > FACEBOOK_CAPTION
   end
 
-  def web_address?
-    address = URI.parse(publication.link)
-    address.is_a?(URI::HTTP) && address.host.present?
-  rescue URI::InvalidURIError
-    false
+  # The dates of an event and the coupon of an offer only exist on Google.
+  def check_google
+    profiles = publication.targets.select(&:google?).map(&:google_business_profile)
+    add(:google_only) if !Social::GooglePost.new(publication).standard? && !publication.targets.all?(&:google?)
+    Social::GooglePostRules.new(publication, profiles).problems.each { |reason, values| add(reason, **values.to_h) }
   end
 
   def caption

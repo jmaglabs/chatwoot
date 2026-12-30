@@ -32,6 +32,19 @@ RSpec.describe AdministratorNotifications::SocialMailer do
     expect(mail.body.encoded).to include('Dia &lt;i&gt;', I18n.t('social.stories.slot_errors.no_file'), 'social/stories?view=automatic')
   end
 
+  it 'speaks of Google in what goes to Google, and takes to its page only when nothing else failed there' do
+    profile = create(:google_business_profile, google_business_connection: create(:google_business_connection, :connected, account: account))
+    google = publication.targets.create!(google_business_profile: profile, status: 'failed', error_kind: 'temporary')
+    mail = described_class.with(account: account).publication_failed(publication.reload).deliver_now
+    expect(mail.body.encoded).to include('Google (Loja de Teste)', I18n.t('social.publications.google_failures.temporary.title'),
+                                         '/social/posts?view=failed')
+
+    publication.targets.where.not(id: google.id).delete_all
+    google.update!(error_kind: 'late')
+    mail = described_class.with(account: account).publication_failed(publication.reload).deliver_now
+    expect(mail.body.encoded).to include(I18n.t('social.publications.failures.late.title'), '/google-business/posts?view=failed')
+  end
+
   it 'says when the network is gone' do
     publication.targets.delete_all
     mail = described_class.with(account: account).publication_failed(publication.reload).deliver_now
