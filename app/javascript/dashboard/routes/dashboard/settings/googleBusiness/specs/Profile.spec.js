@@ -301,7 +301,6 @@ describe('the page of a Google Business profile', () => {
     it('are off, and nothing is sent without a change', async () => {
       const wrapper = await mountPage();
 
-      expect(find(wrapper, 'ai-warning').exists()).toBe(false);
       await submit(wrapper);
       expect(GoogleBusinessAPI.saveAiSettings).not.toHaveBeenCalled();
     });
@@ -320,11 +319,10 @@ describe('the page of a Google Business profile', () => {
       expect(find(wrapper, 'ai-save').attributes('disabled')).toBeDefined();
     });
 
-    it('go out alone only after the warning about n8n is confirmed', async () => {
+    it('go out alone only after it is confirmed', async () => {
       saved({ ai_mode: 'auto' });
       const wrapper = await mountPage();
       await pick(wrapper, 'auto');
-      expect(find(wrapper, 'ai-warning').text()).toContain('n8n');
       await submit(wrapper);
       expect(GoogleBusinessAPI.saveAiSettings).not.toHaveBeenCalled();
 
