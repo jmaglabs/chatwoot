@@ -135,7 +135,7 @@ const allowedMenuItems = computed(() => {
 
 <template>
   <DropdownContainer
-    class="relative min-w-0"
+    class="relative max-md:static max-md:[&>div]:contents min-w-0"
     :class="isCollapsed ? 'w-auto' : 'w-full'"
     @close="emit('close')"
   >
@@ -157,16 +157,24 @@ const allowedMenuItems = computed(() => {
           class="flex-shrink-0"
         />
         <div v-if="!isCollapsed" class="min-w-0">
-          <div class="text-sm font-medium leading-4 truncate text-n-slate-12">
+          <div
+            class="text-sm font-medium leading-4 truncate max-md:whitespace-normal max-md:break-words text-n-slate-12"
+          >
             {{ currentUser.available_name }}
           </div>
-          <div class="text-xs truncate text-n-slate-11">
+          <div
+            class="text-xs truncate max-md:whitespace-normal max-md:[overflow-wrap:anywhere] text-n-slate-11"
+          >
             {{ currentUser.email }}
           </div>
         </div>
       </button>
     </template>
-    <DropdownBody class="bottom-12 z-50 mb-2 w-80 ltr:left-0 rtl:right-0">
+    <!-- On phones it takes the width of the foot of the menu, not of the
+         button, which shares that row with the settings. -->
+    <DropdownBody
+      class="bottom-12 max-md:bottom-full z-50 mb-2 w-80 ltr:left-0 rtl:right-0 max-md:w-auto max-md:!left-2 max-md:!right-2"
+    >
       <SidebarProfileMenuStatus />
       <DropdownSeparator />
       <template v-for="item in allowedMenuItems" :key="item.label">

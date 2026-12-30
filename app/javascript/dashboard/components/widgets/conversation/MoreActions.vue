@@ -6,6 +6,7 @@ import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { emitter } from 'shared/helpers/mitt';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { useAttendanceWindows } from 'dashboard/composables/useAttendanceWindows';
 import { useAccountModules } from 'dashboard/composables/useAccountModules';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useUISettings } from 'dashboard/composables/useUISettings';
@@ -39,6 +40,7 @@ const store = useStore();
 const { t } = useI18n();
 const { isModuleOn } = useAccountModules();
 const { can } = usePolicy();
+const { refusesStatus } = useAttendanceWindows();
 const isAdmin = computed(
   () => store.getters.getCurrentRole === 'administrator'
 );
@@ -197,12 +199,19 @@ const toggleAutoTranslate = async () => {
   }
 };
 
+// Also called by the command bar.
+const mute = () => {
+  // Blocking the contact also resolves the conversation.
+  if (refusesStatus(currentChat.value, 'muted')) return;
+  store.dispatch('muteConversation', currentChat.value.id);
+  useAlert(t('CONTACT_PANEL.MUTED_SUCCESS'));
+};
+
 const handleActionClick = ({ action }) => {
   toggleDropdown(false);
 
   if (action === 'mute') {
-    store.dispatch('muteConversation', currentChat.value.id);
-    useAlert(t('CONTACT_PANEL.MUTED_SUCCESS'));
+    mute();
   } else if (action === 'unmute') {
     store.dispatch('unmuteConversation', currentChat.value.id);
     useAlert(t('CONTACT_PANEL.UNMUTED_SUCCESS'));
@@ -243,11 +252,6 @@ const handleActionClick = ({ action }) => {
 };
 
 // These functions are needed for the event listeners
-const mute = () => {
-  store.dispatch('muteConversation', currentChat.value.id);
-  useAlert(t('CONTACT_PANEL.MUTED_SUCCESS'));
-};
-
 const unmute = () => {
   store.dispatch('unmuteConversation', currentChat.value.id);
   useAlert(t('CONTACT_PANEL.UNMUTED_SUCCESS'));

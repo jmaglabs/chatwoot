@@ -35,7 +35,12 @@ const invite = computed(() =>
   )
 );
 const news = computed(() =>
-  invite.value ? [] : notices.value.filter(notice => notice.kind !== 'invite')
+  invite.value
+    ? []
+    : notices.value.filter(
+        notice =>
+          notice.kind !== 'invite' && !postponedIds.value.includes(notice.id)
+      )
 );
 const shownKey = computed(() => {
   if (invite.value) return `invite-${invite.value.id}`;
@@ -147,6 +152,19 @@ const postpone = () => {
   postponedIds.value = [...postponedIds.value, invite.value.id];
 };
 
+// Esc twice closes a window of the browser whatever it says: that counts as
+// "Decidir depois", so the next one still opens.
+const onClose = () => {
+  if (!isOpen.value) return;
+  isOpen.value = false;
+  if (invite.value) postpone();
+  else
+    postponedIds.value = [
+      ...postponedIds.value,
+      ...news.value.map(({ id }) => id),
+    ];
+};
+
 const closeNews = async () => {
   const ids = news.value.map(({ id }) => id);
   drop(ids);
@@ -171,6 +189,7 @@ defineExpose({ reopen });
     overflow-y-auto
     :title="title"
     disable-close
+    @close="onClose"
     @confirm="() => {}"
   >
     <div

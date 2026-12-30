@@ -13,6 +13,8 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
                 only: [:update, :mute, :unmute, :toggle_status, :toggle_priority]
   before_action -> { require_permission!('conversation_export') }, only: [:transcript]
   before_action :ensure_status_change_allowed!, only: [:toggle_status]
+  # Blocking the contact also resolves the conversation.
+  before_action -> { ensure_status_change_allowed!('muted') }, only: [:mute]
   rescue_from Conversations::ListScope::InvalidFilters, with: ->(error) { render_could_not_create_error(error.message) }
   before_action :validate_assignment_targets, :inbox, :contact, :contact_inbox, only: [:create]
 
@@ -247,7 +249,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     @conversation.take_on_opening
     return unless Current.user.is_a?(User) && Current.user.agent? && reply_rule.enabled?
 
-    @conversation.assignee = Current.user if @conversation.assignee_id.nil? || (@conversation.resolved? && !reply_rule.assignee?)
+    @conversation.assignee = Current.user if @conversation.assignee_id.nil?
   end
 
   def reply_rule

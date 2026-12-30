@@ -178,6 +178,17 @@ describe('replyRule', () => {
       expect(changes(9, { chat: { ...chat, status: 'resolved' } })).toBe(true);
     });
 
+    it('lets an outsider only reopen a resolved one', () => {
+      const resolved = { ...chat, status: 'resolved' };
+      const to = status =>
+        canChangeStatusOf({ settings: {}, chat: resolved, userId: 9 }, status);
+
+      expect(to('open')).toBe(true);
+      expect(to('snoozed')).toBe(false);
+      expect(to('pending')).toBe(false);
+      expect(to('muted')).toBe(false);
+    });
+
     it('asks nothing with the rule off or while nobody has it', () => {
       const settings = { reply_only_assignee: false };
       expect(manages(9, { settings })).toBe(true);

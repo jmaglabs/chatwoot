@@ -50,7 +50,14 @@ class BulkActionsJob < ApplicationJob
   def allowed_fields(conversation, params)
     return if params.nil?
 
-    params.except(*Conversations::ReplyRule.new(conversation: conversation, user: @user).refused_fields(params))
+    refused = Conversations::ReplyRule.new(conversation: conversation, user: @user).refused_fields(params)
+    refused << :assignee_id if unreachable_assignee?(conversation, params[:assignee_id])
+    params.except(*refused)
+  end
+
+  # Only somebody who can open it gets it.
+  def unreachable_assignee?(conversation, assignee_id)
+    assignee_id.present? && !conversation.inbox.assignable_agent?(assignee_id)
   end
 
   # A team without the responsible person takes the conversation: it waits in the queue until somebody of the
@@ -58,7 +65,7 @@ class BulkActionsJob < ApplicationJob
   def leave_to_team(conversation, fields)
     team = @account.teams.find_by(id: fields[:team_id]) if fields[:team_id].present?
     rule = Conversations::ReplyRule.new(conversation: conversation, user: @user)
-    conversation.skip_auto_assignment = rule.team_takes_away?(team)
+    conversation.joins_team_queue = rule.team_takes_away?(team)
   end
 
   def bulk_remove_labels

@@ -11,18 +11,20 @@ withFullI18n();
 
 vi.mock('dashboard/composables/usePolicy');
 
-const { role, inboxes, mySummary } = vi.hoisted(() => ({
+const { role, inboxes, googleProfile, mySummary } = vi.hoisted(() => ({
   role: { value: 'administrator' },
   inboxes: { value: [] },
+  googleProfile: { value: false },
   mySummary: vi.fn(),
 }));
 // The role and inboxes of the mount: real refs, read when the hub is created.
 vi.mock('dashboard/composables/store', async () => {
   const { ref } = await import('vue');
-  return {
-    useMapGetter: name =>
-      ref(name === 'inboxes/getInboxes' ? inboxes.value : role.value),
+  const getters = {
+    'inboxes/getInboxes': inboxes,
+    'googleBusinessReviews/isAvailable': googleProfile,
   };
+  return { useMapGetter: name => ref((getters[name] || role).value) };
 });
 vi.mock('dashboard/api/crmAiAudit', () => ({ default: { mySummary } }));
 vi.mock('dashboard/composables/useAccount', () => ({
@@ -101,6 +103,12 @@ const buildRouter = () =>
         ['social_library', 'library', adminOnly],
         ['instagram_comments', 'comments', everyone],
         ['instagram_comment_automations', 'automations', adminOnly],
+        ['google_business_reviews', 'google/reviews', everyone],
+        ['google_business_posts', 'google/posts', adminOnly],
+        ['google_business_numbers', 'google/numbers', adminOnly],
+        ['google_business_details', 'google/details', adminOnly],
+        ['google_business_photos', 'google/photos', adminOnly],
+        ['settings_inbox_list', 'connections', adminOnly],
         ['settings_inbox_show', 'inboxes/:inboxId/:tab?', adminOnly],
         ['labels_list', 'labels', adminOnly],
         ['automation_list', 'automation', adminOnly],
@@ -138,8 +146,10 @@ const mountHub = async ({
   shared = false,
   summaryFails = false,
   accountInboxes = [],
+  hasGoogleProfile = false,
 } = {}) => {
   inboxes.value = accountInboxes;
+  googleProfile.value = hasGoogleProfile;
   role.value = isAdmin ? 'administrator' : 'agent';
   mySummary.mockReset();
   if (summaryFails) mySummary.mockRejectedValue(new Error('offline'));
@@ -267,7 +277,18 @@ describe('NavHub', () => {
 
     const settings = await mountHub({ hub: 'settings' });
     // Every other screen this router knows has its card in another menu.
-    expect(pathsOf(settings)).toEqual(['profile', 'webhook', 'api-reference']);
+    expect(pathsOf(settings)).toEqual([
+      'profile',
+      'connections',
+      'templates',
+      'webhook',
+      'api-reference',
+    ]);
+    const flows = await mountHub({
+      hub: 'settings',
+      flags: ['whatsapp_flows'],
+    });
+    expect(pathsOf(flows)).toContain('whatsapp-flows');
     expect(settings.text()).toContain(en.NAV_HUB.SECTIONS.INTEGRATIONS);
     const agent = await mountHub({ hub: 'settings', isAdmin: false });
     expect(pathsOf(agent)).toEqual(['profile', 'api-reference']);
@@ -283,14 +304,8 @@ describe('NavHub', () => {
     expect(hrefsOf(admin)).toEqual([
       '/app/accounts/7/meta',
       '/app/accounts/7/google-ads',
-      '/app/accounts/7/templates',
       '/app/accounts/7/portals/portals_articles_index',
     ]);
-    const flows = await mountHub({
-      hub: 'marketing',
-      flags: ['whatsapp_flows'],
-    });
-    expect(hrefsOf(flows)).toContain('/app/accounts/7/whatsapp-flows');
     const agent = await mountHub({ hub: 'marketing', isAdmin: false });
     // No card: only the way back home of the empty page.
     expect(hrefsOf(agent)).toEqual(['/app/accounts/7/dashboard']);
@@ -351,7 +366,6 @@ describe('NavHub', () => {
         'automation',
         'conversation-workflow',
         'assignment-policy',
-        'templates',
       ]);
     });
 
@@ -431,6 +445,20 @@ describe('NavHub', () => {
           accountInboxes: [instagram, facebookPage],
         })
       ).toEqual([comments]);
+    });
+
+    it('has the Google Business pages with a connected profile', async () => {
+      const google = [
+        [ITEMS.GOOGLE_REVIEWS.TITLE, 'google/reviews'],
+        [ITEMS.GOOGLE_POSTS.TITLE, 'google/posts'],
+        [ITEMS.GOOGLE_NUMBERS.TITLE, 'google/numbers'],
+        [ITEMS.GOOGLE_PROFILE.TITLE, 'google/details'],
+        [ITEMS.GOOGLE_PHOTOS.TITLE, 'google/photos'],
+      ];
+      expect(await cardsOf({ hasGoogleProfile: true })).toEqual(google);
+      expect(await cardsOf({ hasGoogleProfile: true, isAdmin: false })).toEqual(
+        [google[0]]
+      );
     });
 
     it('explains the empty page without a social inbox', async () => {

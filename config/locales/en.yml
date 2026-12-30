@@ -526,6 +526,7 @@ en:
       invalid_people: 'Only agents of this inbox can answer this conversation.'
     attendance:
       errors:
+        not_yours: 'This conversation is no longer with you, so you can no longer transfer it or invite. Reload to see who has it.'
         note_long: 'The note can have up to 1,000 characters.'
         not_assignable: 'Only people of this inbox can answer this conversation.'
         nobody_to_invite: 'Choose someone who does not answer this conversation yet and has no open invitation.'
@@ -1047,6 +1048,7 @@ en:
     errors:
       already_taken: 'Someone else already took this conversation.'
       not_assignable: 'This person cannot take conversations of this inbox.'
+      not_yours: 'This conversation is no longer with you, so you can no longer transfer it or invite. Reload to see who has it.'
       already_with: 'This person is already responsible for the conversation.'
       target_missing: 'Choose a person or a team.'
       note_long: 'The note can have up to 1,000 characters.'
@@ -1543,6 +1545,7 @@ en:
         failed: 'The AI did not answer this time. Try again in a moment.'
   crm_ai_agents:
     errors:
+      give_back_refused: 'Only the person responsible for the conversation or an administrator can give it back to the AI.'
       name_blank: 'Enter a name for the AI agent.'
       name_long: 'The name can have up to 80 characters.'
       instructions_long: 'The instructions can have up to 8,000 characters.'
@@ -1941,8 +1944,8 @@ en:
       refused: '%{channel} did not take the reaction. The message may have been deleted by the customer.'
       no_answer: '%{channel} did not answer. Try to react again in a moment.'
   whatsapp_meta_errors:
-    token_expired: 'The Meta connection of the %{inbox} inbox has expired. Paste a permanent token in Channels › Connections › %{inbox} › Configuration.'
-    token_expired_embedded: 'The Meta connection of the %{inbox} inbox has expired. Reconnect it in Channels › Connections › %{inbox}.'
+    token_expired: 'The Meta connection of the %{inbox} inbox has expired. Paste a permanent token in Settings › Connections › %{inbox} › Configuration.'
+    token_expired_embedded: 'The Meta connection of the %{inbox} inbox has expired. Reconnect it in Settings › Connections › %{inbox}.'
     permission: 'The token of the %{inbox} inbox has no permission for this on Meta. Use a permanent token with whatsapp_business_management and whatsapp_business_messaging.'
     parameter: 'Meta refused some data of this request. Check the fields and try again.'
     rate_limit: 'Meta is limiting the requests of this account right now. Wait a few minutes and try again.'
@@ -2439,7 +2442,7 @@ en:
           steps:
             - 'Type the server URL and the global key, tick Enabled and click Save.'
             - 'Click Test connection to check that Chatwoot reaches the server.'
-            - 'In the account, open Channels > Connections > Add inbox > WhatsApp > Evolution API and scan the QR code with the phone.'
+            - 'In the account, open Settings > Connections > Add inbox > WhatsApp > Evolution API and scan the QR code with the phone.'
         uazapi:
           description: 'Connect numbers through your Uazapi server by scanning a QR code. Chatwoot creates one instance per inbox.'
           url_hint: 'Address of your Uazapi server, for example https://yourserver.uazapi.com.'
@@ -2448,7 +2451,7 @@ en:
           steps:
             - 'Type the server URL and the admin token, tick Enabled and click Save.'
             - 'Click Test connection to check that Chatwoot reaches the server.'
-            - 'In the account, open Channels > Connections > Add inbox > WhatsApp > Uazapi and scan the QR code with the phone.'
+            - 'In the account, open Settings > Connections > Add inbox > WhatsApp > Uazapi and scan the QR code with the phone.'
         zapi:
           description: 'Connect numbers through Z-API instances by scanning a QR code. Instances are created on the Z-API panel.'
           url_hint: 'Z-API address. Keep https://api.z-api.io unless Z-API gave you another one.'
@@ -2457,7 +2460,7 @@ en:
           steps:
             - 'Type the account security token, tick Enabled and click Save. Z-API has no test without an instance: the inbox screen shows whether it connects.'
             - 'On the Z-API panel, create an instance and copy its ID and token.'
-            - 'In the account, open Channels > Connections > Add inbox > WhatsApp > Z-API, paste the instance ID and token and scan the QR code with the phone.'
+            - 'In the account, open Settings > Connections > Add inbox > WhatsApp > Z-API, paste the instance ID and token and scan the QR code with the phone.'
     google:
       project:
         title: 'Google project'

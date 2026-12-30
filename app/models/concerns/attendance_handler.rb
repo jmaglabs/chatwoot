@@ -16,6 +16,15 @@ module AttendanceHandler
     attr_accessor :transfer_note
   end
 
+  # "Só o atribuído responde": a resolved conversation of a colleague that an agent reopens goes to them,
+  # whatever reopened it (button, bulk action or macro). Guests and administrators leave it as it is.
+  def take_on_reopening
+    return unless Conversations::PendingRule.person_acting? && Conversations::ReplyRule.enabled?(account)
+
+    rule = Conversations::ReplyRule.new(conversation: self, user: Current.user)
+    self.assignee = Current.user unless rule.assignee? || rule.administrator?
+  end
+
   # Read again after the people who answer it change.
   def reset_attendance
     [:conversation_co_assignees, :co_assignees, :open_invites, :invited_people].each { |name| association(name).reset }

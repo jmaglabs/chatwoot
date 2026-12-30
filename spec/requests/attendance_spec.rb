@@ -290,6 +290,155 @@ RSpec.describe 'Who answers a conversation', type: :request do
     end
   end
 
+  describe 'blocking the contact' do
+    it 'is for who answers it, as it also resolves' do
+      expect(call(other, :post, "#{path}/mute")).to have_http_status(:forbidden)
+      attendance(agent, :invite, user_ids: [colleague.id])
+      expect(call(colleague, :post, "#{path}/mute")).to have_http_status(:forbidden)
+      expect(response.parsed_body['reason']).to eq('status_refused')
+      expect(conversation).to be_open
+      expect(conversation.contact.reload).not_to be_blocked
+
+      call(colleague, :post, "#{base}/attendance_notices/#{windows(colleague).sole['id']}/accept")
+      expect(call(colleague, :post, "#{path}/mute")).to have_http_status(:success)
+      expect(conversation).to be_resolved
+    end
+
+    it 'is refused also with the conversation resolved, and in a macro' do
+      conversation.update!(status: :resolved)
+      expect(call(other, :post, "#{path}/mute")).to have_http_status(:forbidden)
+
+      macro = create(:macro, account: account, actions: [{ action_name: 'mute_conversation', action_params: [] }])
+      Macros::ExecutionService.new(macro, conversation, other).perform
+      expect(conversation.contact.reload).not_to be_blocked
+    end
+  end
+
+  describe 'choosing who gets it' do
+    it 'never leaves it with nobody because of an unknown person, nor gives it to who cannot open it' do
+      [User.maximum(:id) + 100, outsider.id].each do |assignee_id|
+        expect(call(agent, :post, "#{path}/assignments", assignee_id: assignee_id)).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body['reason']).to eq('not_assignable')
+      end
+      expect(conversation.assignee).to eq(agent)
+    end
+
+    it 'refuses the same in a bulk action, telling why' do
+      params = { type: 'Conversation', ids: [conversation.display_id], fields: { assignee_id: outsider.id } }
+      expect(Conversations::BulkOutcome.new(account: account, user: agent, params: params.with_indifferent_access).perform)
+        .to eq(updated: 0, refused: { not_assignable: 1 })
+
+      BulkActionsJob.perform_now(account: account, user: agent, params: params.with_indifferent_access)
+      expect(conversation.reload.assignee).to eq(agent)
+    end
+
+    it 'asks again who answers it before passing it on' do
+      call(admin, :post, "#{path}/assignments", assignee_id: admin.id)
+      conversation.conversation_co_assignees.delete_all
+
+      expect { Crm::AttendanceHandover.new(conversation: conversation, user: agent).transfer!(assignee: other) }
+        .to raise_error(Crm::AttendanceHandover::Error, I18n.t('crm_attendance.errors.not_yours'))
+      expect { Conversations::Invitations.new(conversation: conversation, user: agent).invite!([other]) }
+        .to raise_error(Conversations::Invitations::Error, I18n.t('conversations.attendance.errors.not_yours'))
+      expect(conversation.reload.assignee).to eq(admin)
+    end
+  end
+
+  describe 'a resolved conversation of a colleague' do
+    before { conversation.update!(status: :resolved) }
+
+    it 'is only reopened by somebody else, never snoozed or set pending' do
+      %w[snoozed pending].each do |status|
+        expect(call(other, :post, "#{path}/toggle_status", status: status)).to have_http_status(:forbidden)
+      end
+      expect(conversation).to have_attributes(status: 'resolved', assignee: agent)
+    end
+
+    it 'goes to who reopens it in a bulk action' do
+      BulkActionsJob.perform_now(account: account, user: other,
+                                 params: { type: 'Conversation', ids: [conversation.display_id],
+                                           fields: { status: 'open' } }.with_indifferent_access)
+      expect(conversation.reload).to have_attributes(status: 'open', assignee: other)
+    end
+
+    it 'goes to who reopens it in a macro' do
+      macro = create(:macro, account: account, actions: [{ action_name: 'change_status', action_params: ['open'] }])
+      Macros::ExecutionService.new(macro, conversation, other).perform
+      expect(conversation.reload).to have_attributes(status: 'open', assignee: other)
+    end
+
+    it 'stays with them when an administrator reopens it' do
+      call(admin, :post, "#{path}/toggle_status", status: 'open')
+      expect(conversation).to have_attributes(status: 'open', assignee: agent)
+    end
+  end
+
+  describe 'waiting in the queue of a team' do
+    before do
+      [agent, other].each { |user| create(:team_member, team: team, user: user) }
+      allow(OnlineStatusTracker).to receive(:get_available_users).and_return(other.id.to_s => 'online')
+    end
+
+    def snooze_and_reopen
+      conversation.update!(status: :snoozed, snoozed_until: 1.day.from_now)
+      conversation.update!(status: :open)
+    end
+
+    it 'is not handed out by the automatic assignment, until somebody takes it' do
+      attendance(agent, :transfer, team_id: team.id)
+      snooze_and_reopen
+
+      expect(conversation.reload).to have_attributes(team: team, assignee: nil)
+      expect(conversation).to be_waiting_for_team
+
+      call(other, :post, "#{path}/assignments", assignee_id: other.id)
+      expect(conversation).to have_attributes(assignee: other)
+      expect(conversation).not_to be_waiting_for_team
+    end
+
+    it 'waits the same when a bulk action or a macro passes it to the team' do
+      team.team_members.find_by(user: agent).destroy!
+      BulkActionsJob.perform_now(account: account, user: agent,
+                                 params: { type: 'Conversation', ids: [conversation.display_id],
+                                           fields: { team_id: team.id } }.with_indifferent_access)
+      expect(conversation.reload).to have_attributes(team: team, assignee: nil)
+      expect(conversation).to be_waiting_for_team
+
+      conversation.update!(assignee: agent, team: nil)
+      macro = create(:macro, account: account, actions: [{ action_name: 'assign_team', action_params: [team.id] }])
+      Macros::ExecutionService.new(macro, conversation.reload, agent).perform
+      expect(conversation.reload).to have_attributes(team: team, assignee: nil)
+      expect(conversation).to be_waiting_for_team
+    end
+  end
+
+  describe 'giving it back to the AI' do
+    let(:handoff) { create(:crm_ai_handoff, account: account, conversation: conversation, reason: 'reply_limit', summary: nil) }
+
+    before do
+      create(:crm_ai_agent, account: account).crm_ai_agent_inboxes.create!(inbox: inbox)
+      conversation.update!(status: :open)
+    end
+
+    def give_back(user)
+      call(user, :post, "#{base}/crm/ai_handoffs/#{handoff.id}/resolve")
+    end
+
+    it 'is for the responsible person and administrators only' do
+      attendance(agent, :invite, user_ids: [colleague.id])
+      call(colleague, :post, "#{base}/attendance_notices/#{windows(colleague).sole['id']}/accept")
+
+      [other, colleague].each do |user|
+        expect(give_back(user)).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.give_back_refused'))
+      end
+      expect(conversation).to have_attributes(assignee: agent, status: 'open')
+
+      expect(give_back(agent)).to have_http_status(:success)
+      expect(conversation.assignee).to be_nil
+    end
+  end
+
   describe 'the windows' do
     it 'close once read, but an invitation waits for its answer' do
       join(colleague)

@@ -1,6 +1,9 @@
 import { computed, ref, watch } from 'vue';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { useMapGetter } from 'dashboard/composables/store';
+import { useAttendanceWindows } from 'dashboard/composables/useAttendanceWindows';
+import { canManageAttendance } from 'dashboard/helper/replyRule';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 
@@ -31,6 +34,8 @@ const fetchHandoff = id => {
 //   isReady: the server answered for the conversation on screen
 export function useAiHandoff(conversationId) {
   const { can } = usePolicy();
+  const { partOf } = useAttendanceWindows();
+  const getConversationById = useMapGetter('getConversationById');
   const handoff = ref(null);
   const isReady = ref(false);
   let lastRequest = 0;
@@ -56,8 +61,18 @@ export function useAiHandoff(conversationId) {
   // Giving it back passes the conversation to the AI. The server says when it can
   // no longer go back: a person opened it ("Conversa nova nasce pendente").
   const isTaken = computed(() => handoff.value?.can_give_back === false);
+  // With "Só o atribuído responde", only the responsible person and
+  // administrators give back the conversation of a person.
+  const mayLeave = () => {
+    const chat = getConversationById.value?.(Number(conversationId()));
+    return canManageAttendance(partOf(chat));
+  };
   const canGiveBack = computed(
-    () => Boolean(handoff.value) && can('conversation_assign') && !isTaken.value
+    () =>
+      Boolean(handoff.value) &&
+      can('conversation_assign') &&
+      !isTaken.value &&
+      mayLeave()
   );
   // What GiveBackFlow works on.
   const target = () => ({

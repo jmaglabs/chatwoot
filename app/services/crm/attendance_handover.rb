@@ -81,6 +81,7 @@ class Crm::AttendanceHandover
     raise Error, :note_long if note.length > MAX_NOTE
 
     @conversation.with_lock do
+      ensure_still_manages!
       ensure_can_get_it!(assignee) if assignee
       @conversation.transfer_note = add_note(note)
       pass_to(assignee, team, reopen ? { status: :open } : {})
@@ -97,6 +98,11 @@ class Crm::AttendanceHandover
       !Conversations::PendingRule.waiting_to_be_taken?(@conversation)
   end
 
+  # Asked again under the lock: an administrator may have taken it meanwhile.
+  def ensure_still_manages!
+    raise Error, :not_yours unless Conversations::ReplyRule.new(conversation: @conversation, user: @user).manages?
+  end
+
   def ensure_can_get_it!(assignee)
     raise Error, :not_assignable unless assignable?(assignee)
     return if @conversation.assignee_id != assignee.id || Conversations::PendingRule.waiting_to_be_taken?(@conversation)
@@ -110,10 +116,10 @@ class Crm::AttendanceHandover
 
   # Neither the inbox nor a team that auto-assigns chooses who gets it: somebody of the team takes it.
   def pass_to(assignee, team, status)
-    @conversation.skip_auto_assignment = assignee.nil?
+    @conversation.joins_team_queue = assignee.nil?
     @conversation.update!(assignee: assignee, team: team || @conversation.team, **status)
   ensure
-    @conversation.skip_auto_assignment = false
+    @conversation.joins_team_queue = nil
     @conversation.transfer_note = nil
   end
 

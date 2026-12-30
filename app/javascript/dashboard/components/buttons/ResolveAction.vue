@@ -99,7 +99,8 @@ const getConversationParams = () => {
 };
 
 const openSnoozeModal = () => {
-  if (refusesStatus(currentChat.value)) return;
+  if (refusesStatus(currentChat.value, wootConstants.STATUS_TYPE.SNOOZED))
+    return;
   commandBar.open({ page: SNOOZE_CONVERSATION_PAGE });
 };
 
@@ -202,7 +203,11 @@ useFunctionKeys({
 useEmitter(CMD_REOPEN_CONVERSATION, onCmdOpenConversation);
 useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
 
-const markPending = () => toggleStatus(wootConstants.STATUS_TYPE.PENDING);
+const markPending = () => {
+  if (refusesStatus(currentChat.value, wootConstants.STATUS_TYPE.PENDING))
+    return;
+  toggleStatus(wootConstants.STATUS_TYPE.PENDING);
+};
 
 defineExpose({
   showAdditionalActions,
@@ -329,7 +334,7 @@ defineExpose({
             start
             icon="i-lucide-circle-dot-dashed"
             class="w-full"
-            @click="() => toggleStatus(wootConstants.STATUS_TYPE.PENDING)"
+            @click="markPending"
           />
         </WootDropdownItem>
       </WootDropdownMenu>

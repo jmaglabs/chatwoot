@@ -14,6 +14,7 @@ import ConversationApi from 'dashboard/api/inbox/conversation';
 import attendanceTexts from 'dashboard/i18n/locale/en/conversationAttendance.json';
 import conversationTexts from 'dashboard/i18n/locale/en/conversation.json';
 import AttendanceWindows from '../AttendanceWindows.vue';
+import AttendanceNotices from '../AttendanceNotices.vue';
 import DialogStub from './DialogStub';
 
 const push = vi.hoisted(() => vi.fn());
@@ -418,6 +419,22 @@ describe('notices', () => {
     await at('attendance-invite-later').trigger('click');
     await flushPromises();
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+
+    windows.openNotices();
+    await flushPromises();
+    expect(at('attendance-invite-accept').exists()).toBe(true);
+  });
+
+  it('takes a window closed by the browser as "later"', async () => {
+    answersWith([notice(1, 'invite')]);
+    const { wrapper, windows, at } = await mountWindows();
+    wrapper
+      .findComponent(AttendanceNotices)
+      .findComponent(DialogStub)
+      .vm.$emit('close');
+    await flushPromises();
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(AttendanceNoticesAPI.refuse).not.toHaveBeenCalled();
 
     windows.openNotices();
     await flushPromises();

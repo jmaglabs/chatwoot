@@ -7,7 +7,9 @@
 #     answer. The responsible person does not leave it with nobody: they pass
 #     it on to a person or a team (Crm::AttendanceHandover) or invite somebody
 #     to answer together (Conversations::Invitations). Those guests only
-#     answer, conclude it or leave.
+#     answer, conclude it or leave. The one exception: the responsible person
+#     may give it back to the AI (Crm::AiHandoffsController#resolve).
+#   - Who passes it on only gets it to somebody who can open it.
 #   - Administrators take, transfer and invite in every conversation; who had
 #     one taken from them goes on as a guest (Conversations::AttendanceRecorder).
 #   - Anyone else writes private notes and organizes it (labels, priority).
@@ -86,9 +88,15 @@ class Conversations::ReplyRule
     idle_takeover?(new_assignee_id)
   end
 
-  # Concluding, snoozing and opening it: also the guests. A resolved one is reopened by anyone.
-  def can_change_status?
-    free? || @conversation.resolved? || assignee? || administrator?
+  # Concluding, snoozing, blocking and opening it: also the guests. A resolved one is reopened by anyone
+  # (status 'open', or none for the button that changes to the other one), and nothing else.
+  def can_change_status?(status = nil)
+    holds_status? || (@conversation.resolved? && [nil, 'open', 'resolved'].include?(status.presence))
+  end
+
+  # May do any status change there.
+  def holds_status?
+    free? || assignee? || administrator?
   end
 
   # What a bulk action may not change there. Taking an idle one is done in the conversation, one by one.
@@ -96,7 +104,7 @@ class Conversations::ReplyRule
     allowed = {
       assignee_id: -> { manages? && can_change_assignee?(fields[:assignee_id]) },
       team_id: -> { manages? },
-      status: -> { fields[:status].blank? || can_change_status? }
+      status: -> { fields[:status].blank? || can_change_status?(fields[:status].to_s) }
     }
     allowed.filter_map { |field, rule| field if fields.key?(field) && !rule.call }
   end
@@ -115,6 +123,12 @@ class Conversations::ReplyRule
     @user.is_a?(User) && Conversations::PendingRule.waiting_to_be_taken?(@conversation)
   end
 
+  def administrator?
+    return false unless @user.is_a?(User)
+
+    AccountUser.find_by(account_id: @conversation.account_id, user_id: @user.id)&.administrator? || false
+  end
+
   def idle?
     minutes = self.class.idle_minutes(@conversation.account)
     return false if minutes.nil? || @conversation.waiting_since.blank?
@@ -127,9 +141,5 @@ class Conversations::ReplyRule
   # Nobody of the team holds it: whoever comes takes it, or the rule does not apply to them.
   def free?
     !(enabled? && @user.is_a?(User)) || @conversation.assignee_id.blank? || waiting_to_be_taken?
-  end
-
-  def administrator?
-    AccountUser.find_by(account_id: @conversation.account_id, user_id: @user.id)&.administrator? || false
   end
 end

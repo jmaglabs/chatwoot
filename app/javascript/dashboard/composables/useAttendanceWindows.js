@@ -242,9 +242,9 @@ export function useAttendanceWindows() {
     }
   };
 
-  // Says why, when this person may not resolve, snooze or reopen it.
-  const refusesStatus = chat => {
-    if (canChangeStatusOf(partOf(chat))) return false;
+  // Says why, when this person may not resolve, snooze, block or reopen it.
+  const refusesStatus = (chat, status) => {
+    if (canChangeStatusOf(partOf(chat), status)) return false;
     explain(chat, { status: true });
     return true;
   };

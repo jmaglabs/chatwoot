@@ -5,18 +5,37 @@ class Api::V1::Accounts::Conversations::AssignmentsController < Api::V1::Account
   before_action :ensure_assignee_change_allowed!, if: -> { params.key?(:assignee_id) || agent_bot_assignment? }
   before_action :ensure_team_change_allowed!, if: -> { params.key?(:team_id) && !params.key?(:assignee_id) && !agent_bot_assignment? }
 
+  before_action :ensure_assignee_reachable!, if: -> { params.key?(:assignee_id) && !agent_bot_assignment? }
+
   # assigns agent/team to a conversation
   def create
     if params.key?(:assignee_id) || agent_bot_assignment?
-      set_agent
+      under_lock(:ensure_assignee_change_allowed!) { set_agent }
     elsif params.key?(:team_id)
-      set_team
+      under_lock(:ensure_team_change_allowed!) { set_team }
     else
       render json: nil
     end
   end
 
   private
+
+  # Asked again under the lock: who answers it may have just changed.
+  def under_lock(check)
+    @conversation.with_lock do
+      send(check)
+      yield unless performed?
+    end
+  end
+
+  # Only somebody who can open it gets it: an unknown id never leaves it with nobody.
+  def ensure_assignee_reachable!
+    assignee_id = params[:assignee_id].to_s
+    return if ['', '0'].include?(assignee_id) || @conversation.inbox.assignable_agent?(assignee_id)
+
+    render json: { error: I18n.t('conversations.attendance.errors.not_assignable'), reason: 'not_assignable' },
+           status: :unprocessable_content
+  end
 
   # Taking a conversation nobody has, or one whose customer waited too long
   # (Conversations::ReplyRule#idle_takeover?), is not passing it on.
@@ -68,9 +87,7 @@ class Api::V1::Accounts::Conversations::AssignmentsController < Api::V1::Account
   end
 
   def set_team
-    @conversation.with_lock do
-      @conversation.update!(team: requested_team)
-    end
+    @conversation.update!(team: requested_team)
     render json: requested_team
   end
 

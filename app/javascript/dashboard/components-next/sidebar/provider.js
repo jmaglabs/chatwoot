@@ -5,23 +5,24 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 
 const SidebarControl = Symbol('SidebarControl');
 
-const DEFAULT_WIDTH = 220;
-// Old default, saved for whoever expanded the menu. It cuts the longest labels.
-const OLD_DEFAULT_WIDTH = 200;
+// The rail of the areas is always there; the width a person sets and saves is
+// the one of the panel next to it, which folds away under the threshold.
+export const RAIL_WIDTH = 96;
+const DEFAULT_WIDTH = 216;
+// Old defaults of the single menu, saved for whoever expanded it.
+const OLD_DEFAULT_WIDTHS = [200, 220];
 const MIN_WIDTH = 56;
 const COLLAPSED_THRESHOLD = 160;
 const MAX_WIDTH = 320;
-
-// Shared state for active popover (only one can be open at a time)
-const activePopover = ref(null);
-let globalCloseTimeout = null;
 
 export function useSidebarResize() {
   const { uiSettings, updateUISettings } = useUISettings();
 
   const savedWidth = uiSettings.value.sidebar_width;
   const sidebarWidth = ref(
-    !savedWidth || savedWidth === OLD_DEFAULT_WIDTH ? DEFAULT_WIDTH : savedWidth
+    !savedWidth || OLD_DEFAULT_WIDTHS.includes(savedWidth)
+      ? DEFAULT_WIDTH
+      : savedWidth
   );
   const isCollapsed = computed(() => sidebarWidth.value < COLLAPSED_THRESHOLD);
 
@@ -54,36 +55,6 @@ export function useSidebarResize() {
     MAX_WIDTH,
     COLLAPSED_THRESHOLD,
     DEFAULT_WIDTH,
-  };
-}
-
-export function usePopoverState() {
-  const setActivePopover = name => {
-    clearTimeout(globalCloseTimeout);
-    activePopover.value = name;
-  };
-
-  const closeActivePopover = () => {
-    activePopover.value = null;
-  };
-
-  const scheduleClose = (delay = 150) => {
-    clearTimeout(globalCloseTimeout);
-    globalCloseTimeout = setTimeout(() => {
-      closeActivePopover();
-    }, delay);
-  };
-
-  const cancelClose = () => {
-    clearTimeout(globalCloseTimeout);
-  };
-
-  return {
-    activePopover,
-    setActivePopover,
-    closeActivePopover,
-    scheduleClose,
-    cancelClose,
   };
 }
 

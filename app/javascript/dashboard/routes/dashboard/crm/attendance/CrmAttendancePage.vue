@@ -14,6 +14,7 @@ import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useAttendanceWindows } from 'dashboard/composables/useAttendanceWindows';
+import { canManageAttendance } from 'dashboard/helper/replyRule';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAccountModules } from 'dashboard/composables/useAccountModules';
@@ -99,7 +100,7 @@ const route = useRoute();
 const router = useRouter();
 const store = useStore();
 const { isAdmin } = useAdmin();
-const { askToTake, isRuleOn } = useAttendanceWindows();
+const { askToTake, isRuleOn, partOf } = useAttendanceWindows();
 const { accountScopedRoute, currentAccount } = useAccount();
 const currentUserId = useMapGetter('getCurrentUserID');
 const { isModuleOn } = useAccountModules();
@@ -259,6 +260,8 @@ const chatOf = item => ({
     co_assignees: item.co_assignees || [],
   },
 });
+
+const mayGiveBack = item => canManageAttendance(partOf(chatOf(item)));
 
 const conversationRoute = item =>
   accountScopedRoute('inbox_conversation', { conversation_id: item.id });
@@ -948,6 +951,7 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
           :late="isLate"
           :can-transfer="canTransfer(item)"
           :can-take-over="canTakeOver(item)"
+          :may-give-back="mayGiveBack(item)"
           :is-busy="busyId === item.id"
           :is-giving-back="busyId === `give-back-${item.id}`"
           :is-settling="busyId === `settle-${item.id}`"

@@ -8,7 +8,7 @@ class Macros::ExecutionService < ActionService
     # steps, as in "pass it on and say goodbye".
     rule = Conversations::ReplyRule.new(conversation: conversation, user: user)
     @could_reply = rule.can_reply?
-    @could_change_status = rule.can_change_status?
+    @held_status = rule.holds_status?
     Current.user = user
   end
 
@@ -43,10 +43,10 @@ class Macros::ExecutionService < ActionService
     rule = reply_rule
     return skip_for_reply_rule unless rule.manages?
 
-    @conversation.skip_auto_assignment = rule.team_takes_away?(@account.teams.find_by(id: team_ids[0]))
+    @conversation.joins_team_queue = rule.team_takes_away?(@account.teams.find_by(id: team_ids[0]))
     super
   ensure
-    @conversation.skip_auto_assignment = false
+    @conversation.joins_team_queue = nil
   end
 
   def remove_assigned_team(params)
@@ -55,9 +55,13 @@ class Macros::ExecutionService < ActionService
     super
   end
 
-  %i[snooze_conversation resolve_conversation open_conversation pending_conversation change_status].each do |step|
+  # What each step leaves the conversation as; blocking the contact is none of the statuses.
+  STEP_STATUSES = { snooze_conversation: 'snoozed', resolve_conversation: 'resolved', open_conversation: 'open',
+                    pending_conversation: 'pending', mute_conversation: 'muted', change_status: nil }.freeze
+
+  STEP_STATUSES.each do |step, status|
     define_method(step) do |params|
-      return skip_for_reply_rule unless @could_change_status || reply_rule.can_change_status?
+      return skip_for_reply_rule unless @held_status || reply_rule.can_change_status?(status || params[0])
 
       super(params)
     end

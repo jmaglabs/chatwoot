@@ -11,14 +11,12 @@ import InstagramCommentAutomationsAPI from 'dashboard/api/instagramCommentAutoma
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import ListingState from 'dashboard/components-next/listing/ListingState.vue';
+import ScreenTabs from 'dashboard/components-next/screenTabs/ScreenTabs.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import CrmEmptyState from '../../crm/components/CrmEmptyState.vue';
 import CrmPageLayout from '../../crm/components/CrmPageLayout.vue';
 import { apiErrorMessage } from '../../crm/funnels/composables/useFunnelBoard';
-import {
-  AUTOMATION_ROUTES,
-  INSTAGRAM_COMMENTS_ROUTE,
-} from '../instagramComments.routes';
+import { AUTOMATION_ROUTES } from '../instagramComments.routes';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -112,9 +110,10 @@ const linkTo = (name, { id }) => accountScopedRoute(name, { automationId: id });
   <CrmPageLayout
     :title="t('INSTAGRAM_COMMENTS.AUTOMATIONS.TITLE')"
     :description="t('INSTAGRAM_COMMENTS.AUTOMATIONS.DESCRIPTION')"
-    :back-url="accountScopedRoute(INSTAGRAM_COMMENTS_ROUTE)"
-    :back-label="t('INSTAGRAM_COMMENTS.TITLE')"
   >
+    <template #tabs>
+      <ScreenTabs group="comments" />
+    </template>
     <template #actions>
       <Button
         :label="t('INSTAGRAM_COMMENTS.AUTOMATIONS.NEW')"

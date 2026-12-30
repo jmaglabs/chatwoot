@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { useAlert } from 'dashboard/composables';
 import { createStore } from 'vuex';
 import { takeAnalysisRequest } from 'dashboard/routes/dashboard/crm/attendance/analysisRequest';
+import { requestedWindow } from 'dashboard/composables/useAttendanceWindows';
 import MoreActions from '../MoreActions.vue';
 
 vi.mock('vue-i18n', () => ({
@@ -74,14 +75,23 @@ const mountMoreActions = ({
   role = 'agent',
   resolveAction = true,
   status = 'open',
+  assignee = null,
+  muteConversation = vi.fn(),
 }) => {
   const store = createStore({
     getters: {
       getUISettings: () => ({ is_contact_sidebar_open: false }),
       getCurrentAccountId: () => 1,
       getCurrentRole: () => role,
+      getCurrentUser: () => ({ id: 7 }),
+      'accounts/getAccount': () => () => ({ settings: {} }),
       'accounts/isFeatureEnabledonAccount': () => () => false,
-      getSelectedChat: () => ({ id: 1, status, muted: false }),
+      getSelectedChat: () => ({
+        id: 1,
+        status,
+        muted: false,
+        meta: { assignee, assignee_type: assignee ? 'User' : null },
+      }),
       getAutoTranslate: () => ({
         enabled: true,
         language: 'Turkish',
@@ -92,6 +102,7 @@ const mountMoreActions = ({
     actions: {
       setConversationAutoTranslate: setAutoTranslate,
       updateUISettings,
+      muteConversation,
     },
   });
 
@@ -298,6 +309,31 @@ describe('MoreActions with a limited role', () => {
       false
     );
     expect(wrapper.find('[data-action="auto_translate"]').exists()).toBe(true);
+  });
+});
+
+describe('MoreActions blocking the contact', () => {
+  beforeEach(() => {
+    requestedWindow.value = null;
+  });
+
+  const mute = async assignee => {
+    const muteConversation = vi.fn();
+    const wrapper = mountMoreActions({ assignee, muteConversation });
+    await openMenu(wrapper);
+    await wrapper.find('[data-action="mute"]').trigger('click');
+    await flushPromises();
+    return muteConversation;
+  };
+
+  it('blocks it for who attends the conversation', async () => {
+    expect(await mute({ id: 7 })).toHaveBeenCalled();
+    expect(requestedWindow.value).toBeNull();
+  });
+
+  it('only explains in a conversation of a colleague', async () => {
+    expect(await mute({ id: 2, name: 'Ana' })).not.toHaveBeenCalled();
+    expect(requestedWindow.value.kind).toBe('confirm');
   });
 });
 

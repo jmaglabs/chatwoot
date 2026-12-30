@@ -40,7 +40,7 @@ const toggleStatus = async (status, snoozedUntil) => {
 
 const onCmdSnoozeConversation = snoozeType => {
   const chat = getters.getConversationById.value(conversationId.value);
-  if (refusesStatus(chat)) {
+  if (refusesStatus(chat, wootConstants.STATUS_TYPE.SNOOZED)) {
     store.dispatch('setContextMenuChatId', null);
     return;
   }

@@ -549,6 +549,7 @@ pt_BR:
       invalid_people: 'Só agentes desta caixa de entrada podem atender esta conversa.'
     attendance:
       errors:
+        not_yours: 'Esta conversa não está mais com você, então não dá para transferir nem convidar. Atualize a página para ver com quem está.'
         note_long: 'A nota pode ter até 1.000 caracteres.'
         not_assignable: 'Só pessoas desta caixa de entrada podem atender esta conversa.'
         nobody_to_invite: 'Escolha alguém que ainda não atende esta conversa e não tem convite aberto.'
@@ -1070,6 +1071,7 @@ pt_BR:
     errors:
       already_taken: 'Outra pessoa já assumiu esta conversa.'
       not_assignable: 'Esta pessoa não pode atender conversas desta caixa de entrada.'
+      not_yours: 'Esta conversa não está mais com você, então não dá para transferir nem convidar. Atualize a página para ver com quem está.'
       already_with: 'Esta pessoa já é responsável pela conversa.'
       target_missing: 'Escolha uma pessoa ou um time.'
       note_long: 'A nota pode ter até 1.000 caracteres.'
@@ -1566,6 +1568,7 @@ pt_BR:
         failed: 'A IA não respondeu desta vez. Tente de novo daqui a pouco.'
   crm_ai_agents:
     errors:
+      give_back_refused: 'Só quem é responsável pela conversa ou um administrador pode devolver para a IA.'
       name_blank: 'Informe um nome para o agente de IA.'
       name_long: 'O nome pode ter até 80 caracteres.'
       instructions_long: 'As instruções podem ter até 8.000 caracteres.'
@@ -1964,8 +1967,8 @@ pt_BR:
       refused: 'O %{channel} não aceitou a reação. A mensagem pode ter sido apagada pelo cliente.'
       no_answer: 'O %{channel} não respondeu. Tente reagir de novo em instantes.'
   whatsapp_meta_errors:
-    token_expired: 'A conexão com a Meta expirou na caixa %{inbox}. Cole um token permanente em Canais › Conexões › %{inbox} › Configuração.'
-    token_expired_embedded: 'A conexão com a Meta expirou na caixa %{inbox}. Reconecte em Canais › Conexões › %{inbox}.'
+    token_expired: 'A conexão com a Meta expirou na caixa %{inbox}. Cole um token permanente em Configurações › Conexões › %{inbox} › Configuração.'
+    token_expired_embedded: 'A conexão com a Meta expirou na caixa %{inbox}. Reconecte em Configurações › Conexões › %{inbox}.'
     permission: 'O token da caixa %{inbox} não tem permissão para isso na Meta. Use um token permanente com whatsapp_business_management e whatsapp_business_messaging.'
     parameter: 'A Meta recusou algum dado deste pedido. Confira os campos e tente de novo.'
     rate_limit: 'A Meta está limitando os pedidos desta conta agora. Espere alguns minutos e tente de novo.'
@@ -2461,7 +2464,7 @@ pt_BR:
           steps:
             - 'Digite a URL do servidor e a chave global, marque Ativado e clique em Salvar.'
             - 'Clique em Testar conexão para conferir se o Chatwoot alcança o servidor.'
-            - 'Na conta, abra Canais > Conexões > Nova conexão > WhatsApp > Evolution API e leia o QR Code com o celular.'
+            - 'Na conta, abra Configurações > Conexões > Nova conexão > WhatsApp > Evolution API e leia o QR Code com o celular.'
         uazapi:
           description: 'Conecte números pelo seu servidor Uazapi lendo um QR Code. O Chatwoot cria uma instância para cada caixa de entrada.'
           url_hint: 'Endereço do seu servidor Uazapi, por exemplo https://seuservidor.uazapi.com.'
@@ -2470,7 +2473,7 @@ pt_BR:
           steps:
             - 'Digite a URL do servidor e o token de administrador, marque Ativado e clique em Salvar.'
             - 'Clique em Testar conexão para conferir se o Chatwoot alcança o servidor.'
-            - 'Na conta, abra Canais > Conexões > Nova conexão > WhatsApp > Uazapi e leia o QR Code com o celular.'
+            - 'Na conta, abra Configurações > Conexões > Nova conexão > WhatsApp > Uazapi e leia o QR Code com o celular.'
         zapi:
           description: 'Conecte números por instâncias da Z-API lendo um QR Code. As instâncias são criadas no painel da Z-API.'
           url_hint: 'Endereço da Z-API. Mantenha https://api.z-api.io, a menos que a Z-API tenha passado outro.'
@@ -2479,7 +2482,7 @@ pt_BR:
           steps:
             - 'Digite o token de segurança da conta, marque Ativado e clique em Salvar. A Z-API não tem teste sem instância: a tela da caixa de entrada mostra se conectou.'
             - 'No painel da Z-API, crie uma instância e copie o ID e o token dela.'
-            - 'Na conta, abra Canais > Conexões > Nova conexão > WhatsApp > Z-API, cole o ID e o token da instância e leia o QR Code com o celular.'
+            - 'Na conta, abra Configurações > Conexões > Nova conexão > WhatsApp > Z-API, cole o ID e o token da instância e leia o QR Code com o celular.'
     google:
       project:
         title: 'Projeto no Google'
