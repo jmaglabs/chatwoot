@@ -1,4 +1,4 @@
-// The settings hub no longer repeats what has another menu (user's request,
+// The settings hub does not repeat what has another menu (user's request,
 // 21/12). This walks the real routes that left it, with the real permissions
 // and resources, and proves whoever may open a screen still has a way to it:
 // an item of the sidebar, or a card of a "See all in ..." link they can see.
@@ -13,6 +13,7 @@ import { NAV_HUB_ITEMS } from 'dashboard/helper/navigationHubs';
 import NavHub from 'dashboard/routes/dashboard/navHub/NavHub.vue';
 import dashboard from 'dashboard/routes/dashboard/dashboard.routes';
 import Sidebar from '../Sidebar.vue';
+import SidebarAreaRail from '../SidebarAreaRail.vue';
 
 vi.mock('dashboard/composables/usePolicy');
 vi.mock('dashboard/composables/useUISettings');
@@ -30,7 +31,6 @@ const REMOVED = {
     'macros_wrapper',
     'conversation_workflow_index',
     'canned_list',
-    'settings_templates',
   ],
   crm: [
     'attributes_list',
@@ -40,9 +40,30 @@ const REMOVED = {
   ],
   ai: ['settings_ai', 'agent_bots'],
   analysis: ['activity_log', 'activity_log_ratings'],
-  channels: ['settings_inbox_list', 'settings_whatsapp_flows'],
 };
-const REMOVED_ROUTES = Object.values(REMOVED).flat();
+// These three made the opposite way: from the menu to the settings.
+const MOVED_TO_SETTINGS = [
+  'settings_inbox_list',
+  'settings_templates',
+  'settings_whatsapp_flows',
+];
+// Items of the old menu that are now tabs of a screen.
+const MOVED_TO_TABS = [
+  'social_stories',
+  'social_library',
+  'instagram_comment_automations',
+  'google_business_posts',
+  'google_business_numbers',
+  'google_business_details',
+  'google_business_photos',
+  'crm_ai_routers_index',
+  'crm_chatbots',
+];
+const MOVED_ROUTES = [
+  ...MOVED_TO_TABS,
+  ...Object.values(REMOVED).flat(),
+  ...MOVED_TO_SETTINGS,
+];
 
 const MODULES_OFF = {
   none: [],
@@ -72,7 +93,10 @@ const ROLES = {
 };
 
 const policyOf = (role, off) => (flag, permissions, installationTypes) =>
-  !(ACCOUNT_MODULE_FLAGS.includes(flag) && off.includes(flag)) &&
+  // A route may take any one of several resources (Instagram or Facebook).
+  ![flag]
+    .flat()
+    .every(one => ACCOUNT_MODULE_FLAGS.includes(one) && off.includes(one)) &&
   (!permissions?.length ||
     permissions.some(one => ROLES[role].includes(one))) &&
   (!installationTypes?.length || installationTypes.includes('community'));
@@ -98,21 +122,27 @@ const buildStore = role => {
   [
     'customViews/getContactCustomViews',
     'customViews/getConversationCustomViews',
-    'inboxes/getInboxes',
     'labels/getConversationLabelsOnSidebar',
     'labels/getContactLabelsOnSidebar',
     'teams/getMyTeams',
   ].forEach(name => {
     getters[name] = () => [];
   });
+  // An account with Instagram and Google Business: every area has screens.
+  getters['inboxes/getInboxes'] = () => [
+    { id: 4, channel_type: 'Channel::Instagram', reads_comments: true },
+  ];
+  getters['googleBusinessReviews/isAvailable'] = () => true;
   return createStore({ getters });
 };
 
-const SidebarGroupStub = {
-  name: 'SidebarGroup',
-  props: ['name', 'label', 'icon', 'to', 'activeOn', 'children', 'getterKeys'],
-  template: '<i />',
-};
+const leavesOf = item =>
+  item.children ? item.children.flatMap(leavesOf) : [item];
+const routesOf = item => [
+  item.to?.name,
+  ...(item.activeOn || []),
+  ...(item.children || []).flatMap(routesOf),
+];
 
 const mountAs = async (role, off) => {
   const allows = policyOf(role, off);
@@ -134,22 +164,27 @@ const mountAs = async (role, off) => {
   vi.spyOn(store, 'dispatch').mockResolvedValue();
   const plugins = [router, store];
   const sidebar = shallowMount(Sidebar, {
-    global: {
-      plugins,
-      stubs: {
-        SidebarSection: { template: '<li><slot /></li>' },
-        SidebarGroup: SidebarGroupStub,
-      },
-    },
+    global: { plugins },
   });
   await flushPromises();
-  const items = sidebar
-    .findAllComponents(SidebarGroupStub)
-    .map(group => ({ ...group.props() }));
-  sidebar.unmount();
+  const rail = sidebar.getComponent(SidebarAreaRail);
+  const areas = rail.props('areas');
+  const settings = rail.props('settings');
+  const items = areas.flatMap(area => area.items);
+  // Which places light up on a screen: entries of the areas, or the footer.
+  const litOn = async screen => {
+    const { path } = router.getRoutes().find(({ name }) => name === screen);
+    await router.push(path.replace(/:\w+\??/g, '1'));
+    return [
+      ...items.filter(item => routesOf(item).includes(screen)),
+      ...(rail.props('settings').isActive ? [{ name: 'Settings' }] : []),
+    ].map(({ name }) => name);
+  };
 
   // The cards a "See all in ..." link opens, read from the page itself.
   const cardsOf = async hub => {
+    // Another mount brings the real components back into the sidebar.
+    if (sidebar.exists()) sidebar.unmount();
     await router.push(`/app/accounts/1/hub/${hub}`);
     const page = mount(NavHub, {
       global: {
@@ -163,16 +198,8 @@ const mountAs = async (role, off) => {
       .map(link => router.resolve(link.attributes('href')).name);
   };
 
-  return { allows, router, items, cardsOf };
+  return { allows, router, areas, items, settings, litOn, cardsOf };
 };
-
-const leavesOf = item =>
-  item.children ? item.children.flatMap(leavesOf) : [item];
-const litBy = item => [
-  item.to?.name,
-  ...(item.activeOn || []),
-  ...(item.children || []).flatMap(litBy),
-];
 
 describe('screens that left the settings hub', () => {
   it('leaves only what has no other menu', async () => {
@@ -184,6 +211,7 @@ describe('screens that left the settings hub', () => {
       'custom_roles_list',
       'settings_teams_list',
       'settings_payment_requests',
+      ...MOVED_TO_SETTINGS,
       'settings_integrations_webhook',
       'settings_applications',
       'settings_privacy',
@@ -208,12 +236,16 @@ describe('screens that left the settings hub', () => {
   it.each(cases)(
     'keeps a way to every screen for %s with %s off',
     async (role, off) => {
-      const { allows, router, items, cardsOf } = await mountAs(
+      const { allows, router, areas, items, settings, cardsOf } = await mountAs(
         role,
         MODULES_OFF[off]
       );
-      const reachable = new Set(items.flatMap(leavesOf).map(i => i.to?.name));
-      const hubs = items
+      const reachable = new Set(
+        [...items.flatMap(leavesOf), ...areas.flatMap(({ tabs }) => tabs)].map(
+          ({ to }) => to?.name
+        )
+      );
+      const hubs = [...items, settings]
         .filter(item => item.to?.name === 'nav_hub')
         .map(item => item.to.params.hub);
       // A "See all" link never opens an empty page.
@@ -224,7 +256,7 @@ describe('screens that left the settings hub', () => {
         cards.forEach(name => reachable.add(name));
       }, Promise.resolve());
 
-      const allowed = [...REMOVED_ROUTES, 'settings_integrations_webhook']
+      const allowed = [...MOVED_ROUTES, 'settings_integrations_webhook']
         .map(name => router.getRoutes().find(route => route.name === name))
         .filter(({ meta }) =>
           allows(meta.featureFlag, meta.permissions, meta.installationTypes)
@@ -242,13 +274,13 @@ describe('screens that left the settings hub', () => {
   it.each(Object.keys(MODULES_OFF))(
     'lights one entry, never two, on each of them with %s off',
     async off => {
-      const { allows, router, items } = await mountAs(
+      const { allows, router, litOn } = await mountAs(
         'administrator',
         MODULES_OFF[off]
       );
       // The detail pages too: every screen whose address starts with one of
       // them (forms of templates, connections, macros, imports...).
-      const paths = [...REMOVED_ROUTES, 'settings_integrations_webhook'].map(
+      const paths = [...MOVED_ROUTES, 'settings_integrations_webhook'].map(
         name => router.getRoutes().find(route => route.name === name).path
       );
       const screens = router
@@ -263,10 +295,13 @@ describe('screens that left the settings hub', () => {
             allows(route.meta.featureFlag, route.meta.permissions, [])
         )
         .map(route => route.name);
-      const lit = screens.map(name => [
-        name,
-        items.filter(i => litBy(i).includes(name)).map(i => i.name),
-      ]);
+      const lit = await screens.reduce(
+        async (previous, name) => [
+          ...(await previous),
+          [name, await litOn(name)],
+        ],
+        Promise.resolve([])
+      );
       expect(lit.filter(([, names]) => names.length !== 1)).toEqual([]);
       // Webhooks lights Settings (its own resource is off in "every").
       expect(Object.fromEntries(lit).settings_integrations_webhook).toEqual(

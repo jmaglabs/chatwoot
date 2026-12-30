@@ -9,7 +9,7 @@ vi.mock('dashboard/composables/store.js', () => ({
 }));
 
 const mountHeader = props =>
-  mount(SidebarGroupHeader, { props: { label: 'Discador', ...props } });
+  mount(SidebarGroupHeader, { props: { label: 'Ligações', ...props } });
 
 describe('SidebarGroupHeader', () => {
   it('is a link for a page', async () => {
@@ -23,16 +23,21 @@ describe('SidebarGroupHeader', () => {
     expect(wrapper.emitted('toggle')).toHaveLength(1);
   });
 
-  it('is a button, without an address, for a window', async () => {
-    const wrapper = mountHeader({ opensDialog: true });
-    expect(wrapper.element.tagName).toBe('BUTTON');
-    expect(wrapper.attributes()).toMatchObject({
-      type: 'button',
-      'aria-haspopup': 'dialog',
+  it('shows what waits in a closed group, and not twice when it is open', async () => {
+    const wrapper = mountHeader({ expandable: true, unreadCount: 6 });
+    expect(wrapper.text()).toContain('6');
+    await wrapper.setProps({ isExpanded: true });
+    expect(wrapper.text()).not.toContain('6');
+  });
+
+  it('opens the group by its name and folds it by the arrow', async () => {
+    const wrapper = mountHeader({
+      to: { name: 'call_log' },
+      expandable: true,
+      isExpanded: true,
     });
-    expect(wrapper.attributes('href')).toBeUndefined();
-    expect(wrapper.attributes('role')).toBeUndefined();
-    await wrapper.trigger('click', { ctrlKey: true });
-    expect(wrapper.emitted('toggle')).toHaveLength(1);
+    await wrapper.get('.i-lucide-chevron-up').trigger('click');
+    expect(wrapper.emitted('fold')).toHaveLength(1);
+    expect(wrapper.emitted('toggle')).toBeUndefined();
   });
 });

@@ -7,6 +7,7 @@ import InstagramPostsAPI from 'dashboard/api/instagramPosts';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
+import ScreenTabs from 'dashboard/components-next/screenTabs/ScreenTabs.vue';
 import InstagramCommentsPage from '../InstagramCommentsPage.vue';
 
 withFullI18n('pt_BR');
@@ -16,6 +17,10 @@ HTMLDialogElement.prototype.showModal = function showModal() {
 HTMLDialogElement.prototype.close = function close() {
   this.removeAttribute('open');
 };
+// The tabs have their own spec.
+vi.mock('dashboard/components-next/screenTabs/ScreenTabs.vue', () => ({
+  default: { props: ['group'], template: '<nav />' },
+}));
 vi.mock('dashboard/composables/usePolicy');
 
 vi.mock('dashboard/helper/DOMHelpers', async importOriginal => ({
@@ -191,17 +196,9 @@ describe('InstagramCommentsPage', () => {
     ]);
   });
 
-  it('takes administrators, and only them, to the automations', async () => {
-    const { router } = await mountPage();
-    await byTest('instagram-automations').trigger('click');
-    await flushPromises();
-    expect(router.currentRoute.value.name).toBe(
-      'instagram_comment_automations'
-    );
-    wrapper.unmount();
-
-    await mountPage({}, { admin: false });
-    expect(byTest('instagram-automations').exists()).toBe(false);
+  it('has the automations as a tab next to the comments', async () => {
+    await mountPage();
+    expect(wrapper.getComponent(ScreenTabs).props('group')).toBe('comments');
   });
 
   it('shows the kept posts with the ones read from Instagram, newest first', async () => {

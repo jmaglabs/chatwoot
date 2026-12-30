@@ -28,7 +28,7 @@
       "NONE_CONNECTED": "Nenhuma conexão ainda.",
       "REFRESH": "Atualizar lista",
       "ALL_CHANNELS": "Ver todos os canais",
-      "LATER": "Pode conectar os canais depois, em Canais › Conexões."
+      "LATER": "Pode conectar os canais depois, em Configurações › Conexões."
     },
     "AI": {
       "TITLE": "Ligar a IA",
@@ -129,13 +129,13 @@
       "STEPS": {
         "OPEN": {
           "TITLE": "Abra a Configuração inicial",
-          "WHERE": "Abre sozinha na primeira entrada de um administrador. Depois: Agente de IA › Agentes de IA › Configuração inicial.",
+          "WHERE": "Abre sozinha na primeira entrada de um administrador. Depois: IA › Agentes › Configuração inicial.",
           "TEXT": "São quatro etapas: Canais, IA, Primeiro agente e Pronto. Você pode usar Pular esta etapa e voltar quando quiser. Sair da configuração não apaga nada."
         },
         "CHANNELS": {
           "TITLE": "Canais: conecte onde os clientes falam com você",
           "WHERE": "Etapa Canais › O que você quer conectar?",
-          "TEXT": "Clique em um canal (WhatsApp, site, e-mail e outros). Ele abre em outra aba; ao terminar, volte e clique em Atualizar lista. Cada canal vira uma conexão. Também dá para conectar depois em Canais › Conexões."
+          "TEXT": "Clique em um canal (WhatsApp, site, e-mail e outros). Ele abre em outra aba; ao terminar, volte e clique em Atualizar lista. Cada canal vira uma conexão. Também dá para conectar depois em Configurações › Conexões."
         },
         "KEY": {
           "TITLE": "IA: cadastre a key do provedor",
@@ -144,7 +144,7 @@
         },
         "BUDGET": {
           "TITLE": "IA: defina um limite mensal",
-          "WHERE": "Etapa IA › Limite mensal (opcional), ou Agente de IA › Uso e auditoria da IA › Custos e uso",
+          "WHERE": "Etapa IA › Limite mensal (opcional), ou IA › Uso e auditoria da IA › Custos e uso",
           "TEXT": "Preencha Limite por mês (US$), por exemplo 10,00, e clique em Salvar limite. Quando o gasto estimado chega ao limite, a IA para até o mês seguinte. Em Custos e uso você também escolhe em Alertar em (% do limite) quando receber o aviso."
         },
         "ASSISTANT": {
@@ -166,18 +166,18 @@
         },
         "TEST": {
           "TITLE": "Teste sem cliente real",
-          "WHERE": "Agente de IA › Agentes de IA › abra o agente › aba Testar",
+          "WHERE": "IA › Agentes › abra o agente › aba Testar",
           "TEXT": "O agente nasce desligado. Escreva como um cliente e veja a resposta. Nada é enviado a ninguém e nenhuma ação acontece, mas o teste usa a key (a tela mostra o custo estimado deste teste). Faça de 5 a 10 perguntas reais, incluindo uma que não está no Conhecimento da IA, e use Recomeçar entre assuntos.",
           "EXAMPLE": "Exemplo fictício de pergunta: \"Qual o prazo de entrega para o interior?\""
         },
         "INBOX": {
           "TITLE": "Coloque o agente na conexão e ligue",
-          "WHERE": "Canais › Conexões › abra a conexão › aba Quem atende",
+          "WHERE": "Configurações › Conexões › abra a conexão › aba Quem atende",
           "TEXT": "Em Quem atende automaticamente nesta conexão, escolha Agentes de IA internos e, em Agente ou roteador, o seu agente. Clique em Ligar este agente: a partir daí ele responde clientes de verdade, sem limite de respostas. Quando percebe spam ou outro robô, ele passa a conversa para a equipe e não envia nada ao contato. Comece por uma conexão pouco usada. Para desligar, use a chave Ligado / Desligado na lista de Agentes de IA."
         },
         "WATCH": {
           "TITLE": "Acompanhe e ajuste",
-          "WHERE": "Atendimento (aba Aguardando orientação) e Agente de IA › Uso e auditoria da IA",
+          "WHERE": "Atendimento (aba Aguardando orientação) e IA › Uso e auditoria da IA",
           "TEXT": "No Atendimento, aba Aguardando orientação, responda as conversas que a IA passou para a equipe e os casos que ela abriu. Em Uso e auditoria da IA, veja o que ela fez (Execuções) e quanto gastou (Custos e uso). O que a IA não soube, acrescente no Conhecimento da IA. Para mudar o agente: Salvar rascunho, Testar e Publicar; os clientes só veem a versão publicada."
         }
       }

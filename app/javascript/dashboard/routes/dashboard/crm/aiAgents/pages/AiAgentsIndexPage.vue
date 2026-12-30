@@ -7,6 +7,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
+import ScreenTabs from 'dashboard/components-next/screenTabs/ScreenTabs.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
@@ -122,6 +123,9 @@ onMounted(load);
     :title="t('CRM_AI_AGENTS.TITLE')"
     :description="t('CRM_AI_AGENTS.DESCRIPTION')"
   >
+    <template #tabs>
+      <ScreenTabs group="agents" />
+    </template>
     <template #actions>
       <Button
         v-if="isAdmin"

@@ -1,20 +1,16 @@
 import { mount } from '@vue/test-utils';
 import { h, ref } from 'vue';
 import ChannelLeaf from '../ChannelLeaf.vue';
-import SidebarCollapsedPopover from '../SidebarCollapsedPopover.vue';
+import SidebarGroupLeaf from '../SidebarGroupLeaf.vue';
 
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => ref(false),
 }));
 
-vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: vi.fn() }),
-}));
-
 vi.mock('../provider', () => ({
   useSidebarContext: () => ({
-    isAllowed: () => true,
-    sidebarWidth: ref(64),
+    resolvePermissions: () => [],
+    resolveFeatureFlag: () => '',
   }),
 }));
 
@@ -113,50 +109,34 @@ describe('ChannelLeaf', () => {
     );
   });
 
-  it('renders through the custom leaf in the collapsed sidebar popover', async () => {
+  it('renders through the custom leaf of the menu', () => {
     const inbox = {
       channel_type: 'Channel::Email',
       email: 'support@example.com',
       reauthorization_required: false,
     };
-    const channel = {
-      name: 'Website-1',
-      label: 'Website',
-      to: { name: 'inbox_dashboard' },
-      component: leafProps =>
-        h(ChannelLeaf, {
-          label: leafProps.label,
-          active: leafProps.active,
-          badgeCount: leafProps.badgeCount,
-          inbox,
-        }),
-    };
-    const wrapper = mount(SidebarCollapsedPopover, {
+    const wrapper = mount(SidebarGroupLeaf, {
       props: {
-        label: 'Conversations',
-        children: [
-          {
-            name: 'Channels',
-            label: 'Channels',
-            children: [channel],
-          },
-        ],
+        label: 'Website',
+        to: { name: 'inbox_dashboard' },
+        component: leafProps =>
+          h(ChannelLeaf, {
+            label: leafProps.label,
+            active: leafProps.active,
+            badgeCount: leafProps.badgeCount,
+            inbox,
+          }),
       },
       global: {
-        mocks: {
-          $t: key => key,
-        },
+        mocks: { $t: key => key },
         stubs: {
           ChannelIcon: true,
           Icon: true,
-          TeleportWithDirection: {
-            template: '<div><slot /></div>',
-          },
+          Policy: { template: '<li><slot /></li>' },
+          RouterLink: { template: '<a><slot /></a>' },
         },
       },
     });
-
-    await wrapper.get('button').trigger('click');
 
     expect(wrapper.text()).toContain('Website');
     expect(wrapper.text()).toContain('support@example.com');

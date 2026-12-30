@@ -9,6 +9,10 @@ import { emitter } from 'shared/helpers/mitt';
 import GoogleReviewsPage from '../GoogleReviewsPage.vue';
 
 withFullI18n('pt_BR');
+// The tabs have their own spec.
+vi.mock('dashboard/components-next/screenTabs/ScreenTabs.vue', () => ({
+  default: { props: ['group'], template: '<nav />' },
+}));
 vi.mock('dashboard/composables/usePolicy');
 vi.mock('dashboard/api/googleBusinessReviews', () => ({
   default: {

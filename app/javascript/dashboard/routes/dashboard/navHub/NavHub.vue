@@ -1,5 +1,5 @@
 <script setup>
-// "See all in ..." page of a sidebar group: every screen of the group as a
+// "See all" page of a sidebar area: every screen of the area as a
 // card (title + one line on what it is for), split by sections. Cards the
 // user cannot open are hidden with the same rule the sidebar uses.
 import { computed, ref, watch } from 'vue';
@@ -23,6 +23,7 @@ const { accountScopedRoute } = useAccount();
 const currentRole = useMapGetter('getCurrentRole');
 const { canOpenDialer, openDialer } = useTwilioDialer();
 const { hasSocialInbox } = useSocialAccess();
+const hasGoogleProfile = useMapGetter('googleBusinessReviews/isAvailable');
 
 const hub = computed(() =>
   isNavHub(route.params.hub) ? route.params.hub : 'crm'
@@ -81,6 +82,7 @@ const canOpen = item => {
   }
   if (item.opensDialer && !canOpenDialer.value) return false;
   if (item.needsSocialInbox && !hasSocialInbox.value) return false;
+  if (item.needsGoogleProfile && !hasGoogleProfile.value) return false;
   if (!router.hasRoute(item.route)) return false;
   const { meta = {} } = router.resolve(targetOf(item));
   return shouldShow(

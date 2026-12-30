@@ -224,7 +224,7 @@
         "DESCRIPTION": "Choose the inbox that will receive shopper messages.",
         "INBOX_LABEL": "Website inbox",
         "SELECT_INBOX": "Select an inbox",
-        "NO_INBOXES": "Add a Website inbox in Channels › Connections to set up storefront chat.",
+        "NO_INBOXES": "Add a Website inbox in Settings › Connections to set up storefront chat.",
         "SAVE": "Save inbox",
         "CHANGE_INBOX": "Change inbox",
         "STOREFRONT_LABEL": "Shopify theme",

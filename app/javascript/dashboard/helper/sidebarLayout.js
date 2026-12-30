@@ -27,6 +27,26 @@ const sortByOrder = (entries, saved) => {
   );
 };
 
+// Google Business had a section of its own and is now one item of another one.
+const FORMER_SECTIONS = { google_business: 'Google Reviews' };
+
+/** A saved layout in today's names: a section that became an item stays hidden. */
+export const upgradeLayout = layout => {
+  const hidden = layout?.hidden_sections || [];
+  const former = hidden.filter(name => name in FORMER_SECTIONS);
+  if (!former.length) return layout;
+  return {
+    ...layout,
+    hidden_sections: hidden.filter(name => !(name in FORMER_SECTIONS)),
+    hidden_items: [
+      ...new Set([
+        ...(layout.hidden_items || []),
+        ...former.map(name => FORMER_SECTIONS[name]),
+      ]),
+    ],
+  };
+};
+
 /** Orders the sections and their items, and says which ones are hidden. */
 export const arrangeSections = (sections, layout) => {
   const {
