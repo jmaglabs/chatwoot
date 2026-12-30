@@ -5,14 +5,17 @@ class GoogleBusiness::Refusal
   API_NAMES = {
     GoogleBusiness::Client::ACCOUNTS_API => 'My Business Account Management API',
     GoogleBusiness::Client::LOCATIONS_API => 'My Business Business Information API',
-    GoogleBusiness::Client::REVIEWS_API => 'Google My Business API'
+    GoogleBusiness::Client::REVIEWS_API => 'Google My Business API',
+    GoogleBusiness::Client::PERFORMANCE_API => 'Business Profile Performance API'
   }.freeze
   REASONS = { 'SERVICE_DISABLED' => :api_disabled, 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' => :permission_missing }.freeze
   HTTP = { 401 => :token_refused, 403 => :access_denied, 429 => :limit }.freeze
   # A profile that Google did not verify, or a review that is no longer there.
   REVIEWS_HTTP = { **HTTP, 400 => :review_refused, 403 => :reviews_denied, 404 => :review_gone }.freeze
-
   POSTS_HTTP = { **HTTP, 400 => :post_refused, 403 => :posts_denied, 404 => :post_gone }.freeze
+  PHOTOS_HTTP = { **HTTP, 400 => :photo_refused, 403 => :photos_denied, 404 => :photo_gone }.freeze
+  # The data and the numbers of one profile.
+  PROFILE_HTTP = { **HTTP, 400 => :profile_refused, 403 => :profile_denied, 404 => :profile_gone }.freeze
 
   def initialize(http_code, body, api:, path: '')
     @http_code = http_code
@@ -37,9 +40,10 @@ class GoogleBusiness::Refusal
   end
 
   def answers
-    return HTTP unless @api == GoogleBusiness::Client::REVIEWS_API
+    return (@path.start_with?('locations/') ? PROFILE_HTTP : HTTP) unless @api == GoogleBusiness::Client::REVIEWS_API
+    return POSTS_HTTP if @path.include?('/localPosts')
 
-    @path.include?('/localPosts') ? POSTS_HTTP : REVIEWS_HTTP
+    @path.include?('/media') ? PHOTOS_HTTP : REVIEWS_HTTP
   end
 
   # Until Google approves the project for these APIs, its limit is 0 requests per

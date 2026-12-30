@@ -489,7 +489,12 @@
       "SECRET": "segredo",
       "CUSTOM_SECRET": "segredo",
       "PAYLOAD_FORMAT": "formato dos dados",
-      "CONVERTED_RULE_ID": "regra de conversão"
+      "CONVERTED_RULE_ID": "regra de conversão",
+      "PHONES": "telefones",
+      "WEBSITE": "site",
+      "HOURS": "horário da semana",
+      "SPECIAL_HOURS": "datas especiais",
+      "PHOTOS": "fotos"
     }
   }
 }

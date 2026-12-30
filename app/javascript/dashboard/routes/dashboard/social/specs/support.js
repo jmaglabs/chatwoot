@@ -25,6 +25,9 @@ const PATHS = {
   google_business_posts: 'google-business/posts',
   google_business_posts_new: 'google-business/posts/new',
   google_business_posts_edit: 'google-business/posts/:publicationId/edit',
+  google_business_numbers: 'google-business/numbers',
+  google_business_details: 'google-business/profile',
+  google_business_photos: 'google-business/photos',
   google_business_settings: 'settings/google-business',
 };
 
