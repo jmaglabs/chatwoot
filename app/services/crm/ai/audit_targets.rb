@@ -1,7 +1,7 @@
 # The conversations a reading of a period that only rates would read
 # (Equipe de IA > Curador > Analisar período, with only Avaliar chosen): with a
 # public reply before today of who the audit rates, in its inboxes and statuses, with the last
-# activity in the period and still without a rating on the day of their last reply
+# message in the period and still without a rating on the day of their last reply
 # (the day Crm::Ai::AuditPart rates). The ones where the customer never wrote are left
 # out (no_customer says how many): they have nothing to rate. Same use as Crm::Ai::SelfLearningTargets.
 class Crm::Ai::AuditTargets < Crm::Ai::SelfLearningTargets
@@ -18,7 +18,7 @@ class Crm::Ai::AuditTargets < Crm::Ai::SelfLearningTargets
 
   def unrated
     rows = @account.conversations.where(group_chat: false)
-    rows = rows.where(last_activity_at: @range) if @range
+    rows = rows.with_message_time_in(@range) if @range
     rows = rows.where(inbox_id: @inbox_ids) if @inbox_ids.any?
     rows = rows.where(inbox_id: setting.inbox_ids) if setting.inbox_ids.present?
     rows = rows.where(status: setting.conversation_statuses)
