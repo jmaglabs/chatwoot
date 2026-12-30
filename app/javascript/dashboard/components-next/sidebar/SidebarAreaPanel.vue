@@ -20,7 +20,9 @@ const onClick = event => {
   const link = event.target.closest?.('a[href]');
   if (!link || link.hasAttribute('aria-expanded')) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  emit('choose');
+  // Only after the link handled the click: on a real one Vue re-renders between
+  // listeners, and a panel closed by then never gets to open the screen.
+  setTimeout(() => emit('choose'));
 };
 
 // The conversation lists come first in their area and start open.
