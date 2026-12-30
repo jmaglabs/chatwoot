@@ -85,6 +85,9 @@ import {
   INSTAGRAM_COMMENTS_ROUTE,
 } from 'dashboard/routes/dashboard/instagramComments/instagramComments.routes';
 import {
+  GOOGLE_DETAILS_ROUTE,
+  GOOGLE_NUMBERS_ROUTE,
+  GOOGLE_PHOTOS_ROUTE,
   GOOGLE_POSTS_ROUTES,
   GOOGLE_REVIEWS_ROUTE,
 } from 'dashboard/routes/dashboard/googleBusiness/googleBusiness.routes';
@@ -771,6 +774,27 @@ const sectionEntries = computed(() => ({
         icon: 'i-lucide-calendar-days',
         to: accountScopedRoute(GOOGLE_POSTS_ROUTES.LIST),
         activeOn: Object.values(GOOGLE_POSTS_ROUTES),
+      },
+      {
+        name: 'Google Numbers',
+        label: t('GOOGLE_BUSINESS.NUMBERS.SIDEBAR'),
+        icon: 'i-lucide-chart-column',
+        to: accountScopedRoute(GOOGLE_NUMBERS_ROUTE),
+        activeOn: [GOOGLE_NUMBERS_ROUTE],
+      },
+      {
+        name: 'Google Profile',
+        label: t('GOOGLE_BUSINESS.DETAILS.SIDEBAR'),
+        icon: 'i-lucide-store',
+        to: accountScopedRoute(GOOGLE_DETAILS_ROUTE),
+        activeOn: [GOOGLE_DETAILS_ROUTE],
+      },
+      {
+        name: 'Google Photos',
+        label: t('GOOGLE_BUSINESS.PHOTOS.SIDEBAR'),
+        icon: 'i-lucide-camera',
+        to: accountScopedRoute(GOOGLE_PHOTOS_ROUTE),
+        activeOn: [GOOGLE_PHOTOS_ROUTE],
       },
     ]),
   ]),

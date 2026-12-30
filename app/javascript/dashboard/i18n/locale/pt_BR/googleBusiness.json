@@ -277,7 +277,7 @@
       "NO_TEXT": "Publicação sem texto",
       "NO_PROFILE": {
         "TITLE": "Nenhum perfil do Google em uso",
-        "HINT": "Conecte a conta do Google e escolha os perfis da empresa para publicar por aqui.",
+        "HINT": "Conecte a conta do Google e escolha os perfis da empresa.",
         "ACTION": "Abrir a conexão"
       },
       "STATE": {
@@ -338,6 +338,146 @@
         "TITLE": "O login do Google de {name} precisa ser conectado de novo.",
         "HINT": "Salve o rascunho antes: para conectar, você sai desta página.",
         "ACTION": "Abrir a conexão"
+      }
+    },
+    "NUMBERS": {
+      "TITLE": "Números do Google",
+      "SIDEBAR": "Números",
+      "DESCRIPTION": "Quantas pessoas viram o perfil da empresa na Busca e no Maps e o que elas fizeram.",
+      "LOAD_ERROR": "Não deu para carregar os números deste perfil.",
+      "DATES": "De {from} a {to}. O Google leva alguns dias para fechar os números.",
+      "BEFORE": "{count} nos {days} dias anteriores",
+      "EMPTY": "O Google não contou nada neste período.",
+      "VIEWS_BY_DAY": "Visualizações por dia",
+      "ACTIONS_BY_DAY": "Ações por dia",
+      "METRICS": {
+        "VIEWS_SEARCH": "Viram na Busca",
+        "VIEWS_MAPS": "Viram no Maps",
+        "CALLS": "Toques para ligar",
+        "DIRECTIONS": "Pedidos de rota",
+        "WEBSITE": "Cliques no site",
+        "MESSAGES": "Toques para conversar",
+        "BOOKINGS": "Reservas",
+        "MENU": "Cliques no cardápio"
+      },
+      "KEYWORDS": {
+        "TITLE": "O que as pessoas buscaram",
+        "DATES": "De {from} a {to}, com quantas pessoas buscaram.",
+        "BELOW": "menos de {count}",
+        "EMPTY": "O Google não mostrou buscas deste perfil.",
+        "LOAD_ERROR": "Não deu para carregar as buscas deste perfil."
+      }
+    },
+    "DETAILS": {
+      "TITLE": "Perfil no Google",
+      "SIDEBAR": "Perfil",
+      "DESCRIPTION": "Nome, contatos e horários que as pessoas veem na Busca e no Maps.",
+      "LOAD_ERROR": "Não deu para carregar os dados deste perfil.",
+      "FIELDS": {
+        "TITLE": "Nome da empresa",
+        "PHONES": "Telefones",
+        "WEBSITE": "Site",
+        "DESCRIPTION": "Descrição",
+        "STATUS": "Situação",
+        "HOURS": "Horário da semana",
+        "SPECIAL_HOURS": "Datas especiais"
+      },
+      "MAIN_PHONE": "Telefone principal",
+      "OTHER_PHONE": "Outro telefone (opcional)",
+      "PHONES_HINT": "Com o DDD.",
+      "STATUS": {
+        "OPEN": "Aberta",
+        "CLOSED_TEMPORARILY": "Fechada por um tempo",
+        "CLOSED_PERMANENTLY": "Fechada de vez. Isso só muda no Google."
+      },
+      "HOURS": {
+        "HINT": "No horário do lugar onde a empresa fica.",
+        "ON_GOOGLE": "O horário deste perfil é de um tipo que só dá para mudar no Google.",
+        "CLOSED": "Fechada",
+        "ADD": "Outro horário",
+        "ADD_TO": "Outro horário: {day}",
+        "REMOVE": "Tirar este horário: {day}",
+        "OPENS": "Abre: {day}",
+        "CLOSES": "Fecha: {day}",
+        "WHOLE_DAY": "24 horas",
+        "NEXT_DAY": "até o dia seguinte",
+        "DAYS": {
+          "0": "Segunda",
+          "1": "Terça",
+          "2": "Quarta",
+          "3": "Quinta",
+          "4": "Sexta",
+          "5": "Sábado",
+          "6": "Domingo"
+        }
+      },
+      "SPECIAL_HOURS": {
+        "HINT": "Feriados e outros dias com horário diferente.",
+        "ADD": "Nova data",
+        "DATE": "Data",
+        "REMOVE": "Tirar a data {date}"
+      },
+      "ADDRESS": "Endereço",
+      "CATEGORY": "Categoria",
+      "ONLY_ON_GOOGLE": "Endereço e categoria mudam só no Google.",
+      "SEE_ON_MAPS": "Ver no Maps",
+      "REVIEW_LINK": "Link para pedir avaliação",
+      "NOTICES": {
+        "NOT_VERIFIED": "Este perfil não está verificado no Google. Até verificar, ele não aceita mudanças.",
+        "PENDING": "O Google ainda está analisando uma mudança. Aqui pode aparecer como era antes.",
+        "CHANGED_BY_GOOGLE": "O Google mudou algum dado deste perfil por conta própria. Abra no Google para aceitar ou recusar."
+      },
+      "SAVE": "Salvar no Google",
+      "UNDO": "Desfazer",
+      "SAVED": "Enviado. O Google pode levar um tempo para mostrar.",
+      "RELOAD": "Atualizar e perder o que mudei",
+      "LEAVE_HINT": "O que você mudou não foi enviado ao Google.",
+      "CONFIRM": {
+        "TITLE": "Mudar no Google?",
+        "HINT": "Todo mundo vai ver na Busca e no Maps. O Google pode analisar antes. Vai mudar:",
+        "EMPTIED": "{name} (vai ficar em branco)",
+        "ACTION": "Mudar"
+      }
+    },
+    "PHOTOS": {
+      "TITLE": "Fotos do Google",
+      "SIDEBAR": "Fotos",
+      "DESCRIPTION": "As fotos que a empresa colocou no perfil. As dos clientes ficam só no Google.",
+      "LOAD_ERROR": "Não deu para carregar as fotos deste perfil.",
+      "EMPTY": "Nenhuma foto da empresa neste perfil.",
+      "COUNT": "{count} foto | {count} fotos",
+      "VIEWS": "{count} visualização | {count} visualizações",
+      "OPEN": "Abrir no Google: {category}",
+      "CATEGORIES": {
+        "COVER": "Capa",
+        "PROFILE": "Foto do perfil",
+        "EXTERIOR": "Fachada",
+        "INTERIOR": "Parte de dentro",
+        "PRODUCT": "Produto",
+        "AT_WORK": "Trabalhando",
+        "FOOD_AND_DRINK": "Comida e bebida",
+        "MENU": "Cardápio",
+        "COMMON_AREA": "Área comum",
+        "ROOMS": "Quartos",
+        "TEAMS": "Equipe",
+        "ADDITIONAL": "Outras",
+        "OTHER": "Sem categoria"
+      },
+      "ADD": {
+        "ACTION": "Nova foto",
+        "TITLE": "Nova foto no Google",
+        "HINT": "Todo mundo vai ver no perfil da empresa. O Google pode analisar antes.",
+        "CATEGORY": "Onde a foto entra",
+        "ONLY_ONE": "O perfil tem só uma. A nova entra no lugar da atual.",
+        "CONFIRM": "Enviar",
+        "DONE": "Foto enviada. O Google pode levar um tempo para mostrar."
+      },
+      "REMOVE": {
+        "LABEL": "Apagar foto: {category}",
+        "TITLE": "Apagar esta foto do Google?",
+        "HINT": "Ela sai do perfil da empresa e não volta sozinha.",
+        "CONFIRM": "Apagar",
+        "DONE": "Foto apagada no Google."
       }
     }
   }
