@@ -82,7 +82,16 @@ class GoogleBusiness::SuggestionBacklog
     { profile_id: profile_id, profile_title: (GoogleBusinessProfile.where(account_id: run.account_id, id: profile_id).pick(:title) if profile_id),
       status: run.display_status, total: run.details['total'].to_i, processed: run.items_processed,
       created: run.items_created, stopped: run.stopped_code, skip_reason: run.skip_reason, error_code: run.error_code, cost_cents: cost.to_f,
-      finished_at: run.finished_at&.to_i }
+      finished_at: run.finished_at&.to_i, waiting: waiting(run) }
+  end
+
+  # How many of the answers of this run still wait for a person. A review written again keeps
+  # its first row, so what counts is the last change.
+  def self.waiting(run)
+    written = GoogleBusinessReviewSuggestion.pending.where(updated_at: run.started_at.., created_at: ..(run.finished_at || Time.current))
+    scope = GoogleBusinessReview.shown.where(account_id: run.account_id).awaiting_reply.where(id: written.select(:google_business_review_id))
+    scope = scope.where(google_business_profile_id: run.details['profile_id']) if run.details['profile_id']
+    scope.count
   end
 
   private
