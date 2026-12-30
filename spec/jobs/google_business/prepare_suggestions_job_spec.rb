@@ -52,6 +52,32 @@ RSpec.describe GoogleBusiness::PrepareSuggestionsJob do
     expect(backlog.estimate[:count]).to eq(0)
   end
 
+  it 'tells how many of what it wrote still wait for a person' do
+    old_reviews(3)
+    run = backlog.start!(3)
+    work_off
+    waiting = -> { GoogleBusiness::SuggestionBacklog.payload(run.reload)[:waiting] }
+    expect(waiting.call).to eq(3)
+
+    first, *others = GoogleBusinessReviewSuggestion.order(:id).to_a
+    first.google_business_review.update!(reply_text: 'Obrigado!')
+    expect(waiting.call).to eq(2)
+
+    others.each { |suggestion| suggestion.update!(status: 'refused') }
+    expect(waiting.call).to eq(0)
+  end
+
+  it 'does not count what it left without a text as waiting' do
+    old_reviews(2)
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('timeout', usage: nil), good)
+    run = backlog.start!(2)
+    work_off
+    expect(GoogleBusinessReviewSuggestion.order(:status).pluck(:status)).to eq(%w[failed waiting])
+
+    GoogleBusinessReviewSuggestion.find_by!(status: 'waiting').update!(status: 'refused')
+    expect(GoogleBusiness::SuggestionBacklog.payload(run.reload)[:waiting]).to eq(0)
+  end
+
   it 'never writes for more than the person confirmed' do
     old_reviews(3)
     backlog.start!(2)

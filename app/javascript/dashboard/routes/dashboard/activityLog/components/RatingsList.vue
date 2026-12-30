@@ -16,6 +16,9 @@ import { useRatingWhy } from '../useRatingWhy';
 const props = defineProps({
   // The filters, as the API takes them.
   params: { type: Object, required: true },
+  // For a page without filters, its own words for an empty list.
+  emptyTitle: { type: String, default: '' },
+  emptyHint: { type: String, default: '' },
 });
 // authors: the people and the AI agents to choose from in "Quem atendeu".
 const emit = defineEmits(['page', 'authors']);
@@ -108,8 +111,8 @@ const items = computed(() =>
     <CrmEmptyState
       v-else-if="!items.length"
       icon="i-lucide-star"
-      :title="t('ACTIVITY_LOG.RATINGS.EMPTY')"
-      :hint="t('ACTIVITY_LOG.RATINGS.EMPTY_HINT')"
+      :title="emptyTitle || t('ACTIVITY_LOG.RATINGS.EMPTY')"
+      :hint="emptyHint || t('ACTIVITY_LOG.RATINGS.EMPTY_HINT')"
     />
     <template v-else>
       <p class="m-0 text-sm text-n-slate-11" data-testid="ratings-count">

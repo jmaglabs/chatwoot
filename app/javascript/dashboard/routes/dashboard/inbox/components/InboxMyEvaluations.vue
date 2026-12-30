@@ -61,7 +61,11 @@ const load = async ({ quiet = false } = {}) => {
   } catch (error) {
     if (request !== lastRequest) return;
     if (NOT_VISIBLE.includes(error?.response?.status)) isHidden.value = true;
-    else hasError.value = true;
+    else {
+      hasError.value = true;
+      // It does not ask again after an error: the spinner stops with it.
+      gaveUp.value = true;
+    }
   } finally {
     if (request === lastRequest) isLoading.value = false;
   }

@@ -1,7 +1,8 @@
 <script setup>
 // The old reviews without an answer (administrators): open() shows how many and
 // what the AI should cost, then a yes. While it writes, how far it got; after,
-// how it ended. Nothing goes to Google from here.
+// how it ended, while some of what it wrote waits. Nothing goes to Google from
+// here.
 import {
   computed,
   onActivated,
@@ -12,6 +13,8 @@ import {
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useEmitter } from 'dashboard/composables/emitter';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import GoogleBusinessReviewsAPI from 'dashboard/api/googleBusinessReviews';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
@@ -39,7 +42,7 @@ const estimate = ref(null);
 const run = ref(null);
 const error = ref('');
 const busy = ref('');
-const dismissed = ref(Number(sessionStorage.getItem(DISMISSED_KEY)) || 0);
+const dismissed = ref(Number(localStorage.getItem(DISMISSED_KEY)) || 0);
 
 const usd = cents => formatUsd(cents, locale.value);
 const isRunning = computed(() => run.value?.status === 'running');
@@ -49,11 +52,16 @@ const isOfOthers = computed(
     Boolean(run.value?.profile_id) &&
     String(run.value.profile_id) !== props.profileId
 );
+// It wrote answers and somebody already decided all of them.
+const isSettled = computed(
+  () => run.value?.created > 0 && run.value.waiting === 0
+);
 const isShown = computed(
   () =>
     Boolean(run.value) &&
     (isRunning.value ||
-      (!(props.ownRunOnly && isOfOthers.value) &&
+      (!isSettled.value &&
+        !(props.ownRunOnly && isOfOthers.value) &&
         run.value.finished_at !== dismissed.value))
 );
 const isStopped = computed(
@@ -171,10 +179,14 @@ const cancel = async () => {
 };
 const dismiss = () => {
   dismissed.value = run.value.finished_at;
-  sessionStorage.setItem(DISMISSED_KEY, String(dismissed.value));
+  localStorage.setItem(DISMISSED_KEY, String(dismissed.value));
 };
 
 onMounted(load);
+// Somebody answered or refused one, on this screen or another.
+useEmitter(BUS_EVENTS.GOOGLE_BUSINESS_REVIEWS_UPDATED, () => {
+  if (!isGone) load();
+});
 // The page is kept alive.
 onActivated(() => {
   if (isGone) load();
