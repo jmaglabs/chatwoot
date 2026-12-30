@@ -168,6 +168,8 @@ export function useAttendanceWindows() {
       title: text('TITLE'),
       description: text('DESCRIPTION'),
       confirmLabel: text('CONFIRM'),
+      // Not "Cancelar" under "Cancelar o convite?".
+      cancelLabel: isInvited ? t('CONVERSATION_ATTENDANCE.BACK') : '',
       isAlert: true,
       run: async () => {
         const { data } = await ConversationApi.removeFromAttendance({

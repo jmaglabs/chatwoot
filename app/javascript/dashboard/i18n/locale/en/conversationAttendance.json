@@ -1,6 +1,7 @@
 {
   "CONVERSATION_ATTENDANCE": {
     "OK": "Got it",
+    "BACK": "Back",
     "ERROR": "This could not be done. Please try again.",
     "NOTE": "Note (optional)",
     "PANEL": {
@@ -61,7 +62,7 @@
     "LEAVE": {
       "TITLE": "Leave conversation #{id}?",
       "DESCRIPTION": "You will no longer be able to answer the customer. {name} goes on with it and is told. To come back you will need a new invitation.",
-      "CONFIRM": "Leave conversation",
+      "CONFIRM": "Leave",
       "DONE": "You left the conversation."
     },
     "REMOVE": {
@@ -73,7 +74,7 @@
     "CANCEL_INVITE": {
       "TITLE": "Cancel the invitation of {name}?",
       "DESCRIPTION": "{name} will no longer be able to accept this invitation.",
-      "CONFIRM": "Cancel invitation",
+      "CONFIRM": "Confirm",
       "DONE": "Invitation of {name} cancelled."
     },
     "RELEASE": {

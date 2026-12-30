@@ -1,6 +1,7 @@
 {
   "CONVERSATION_ATTENDANCE": {
     "OK": "Entendi",
+    "BACK": "Voltar",
     "ERROR": "Não foi possível concluir. Tente de novo.",
     "NOTE": "Recado (opcional)",
     "PANEL": {
@@ -61,19 +62,19 @@
     "LEAVE": {
       "TITLE": "Sair da conversa #{id}?",
       "DESCRIPTION": "Você não poderá mais responder ao cliente. {name} continua no atendimento e recebe um aviso. Para voltar, será preciso um novo convite.",
-      "CONFIRM": "Sair da conversa",
+      "CONFIRM": "Sair",
       "DONE": "Você saiu da conversa."
     },
     "REMOVE": {
       "TITLE": "Tirar {name} da conversa?",
       "DESCRIPTION": "{name} não poderá mais responder ao cliente e recebe um aviso.",
-      "CONFIRM": "Tirar da conversa",
+      "CONFIRM": "Tirar",
       "DONE": "{name} não atende mais esta conversa."
     },
     "CANCEL_INVITE": {
       "TITLE": "Cancelar o convite de {name}?",
       "DESCRIPTION": "{name} não poderá mais aceitar este convite.",
-      "CONFIRM": "Cancelar convite",
+      "CONFIRM": "Confirmar",
       "DONE": "Convite de {name} cancelado."
     },
     "RELEASE": {
