@@ -49,6 +49,52 @@ describe ContactIdentifyAction do
       described_class.new(contact: contact, contact_inbox: contact_inbox, params: params).perform
     end
 
+    context 'when a site visitor uses the identifier of an existing contact' do
+      let(:widget_inbox) { create(:channel_widget, account: account).inbox }
+      let!(:contact_inbox) { create(:contact_inbox, contact: contact, inbox: widget_inbox) }
+      let!(:owner) { create(:contact, account: account, identifier: 'test_id', email: 'owner@test.com', name: 'Owner') }
+      let(:params) { { identifier: 'test_id', email: 'owner@test.com', name: 'Visitor' } }
+
+      def identify(proven: false)
+        described_class.new(contact: contact, contact_inbox: contact_inbox, params: params, identity_proven: proven,
+                            discard_invalid_attrs: true).perform
+      end
+
+      # Who the session belongs to afterwards, what was written on it, and the other contact.
+      def outcome
+        result = identify.reload
+        [result.id, contact_inbox.reload.contact_id, result.identifier, owner.reload.name]
+      end
+
+      it 'stays apart from a contact who talks by another channel' do
+        create(:contact_inbox, contact: owner, inbox: create(:inbox, account: account, channel: create(:channel_api, account: account)))
+
+        expect(outcome).to eq([contact.id, contact.id, nil, 'Owner'])
+      end
+
+      it 'stays apart from a contact that never talked here, as an imported one' do
+        expect(outcome).to eq([contact.id, contact.id, nil, 'Owner'])
+      end
+
+      it 'stays apart from a contact with a verified session' do
+        create(:contact_inbox, contact: owner, inbox: widget_inbox, hmac_verified: true)
+
+        expect(outcome).to eq([contact.id, contact.id, nil, 'Owner'])
+      end
+
+      it 'joins it with the proof of the identity' do
+        create(:contact_inbox, contact: owner, inbox: widget_inbox, hmac_verified: true)
+
+        expect(identify(proven: true).id).to eq(owner.id)
+      end
+
+      it 'joins a contact known only by the site chat without proof, as before' do
+        create(:contact_inbox, contact: owner, inbox: widget_inbox)
+
+        expect(identify.id).to eq(owner.id)
+      end
+    end
+
     # Crm::Ai::PersonProof
     context 'when the details may be of another person' do
       let(:params) { { email: 'test@test.com' } }
@@ -71,6 +117,7 @@ describe ContactIdentifyAction do
       it 'marks the contact an identifier joined, unless the only session proved it', :aggregate_failures do
         join = lambda do |verified, others|
           existing = create(:contact, account: account, identifier: "id-#{verified}-#{others}")
+          create(:contact_inbox, contact: existing, inbox: contact_inbox.inbox) unless verified
           visitor = create(:contact, account: account)
           session = create(:contact_inbox, contact: visitor, inbox: contact_inbox.inbox, hmac_verified: verified)
           create_list(:contact_inbox, others, contact: visitor, inbox: contact_inbox.inbox)
@@ -87,6 +134,7 @@ describe ContactIdentifyAction do
     context 'when contact with same identifier exists' do
       it 'merges the current contact to identified contact' do
         existing_identified_contact = create(:contact, account: account, identifier: 'test_id')
+        create(:contact_inbox, contact: existing_identified_contact, inbox: contact_inbox.inbox)
         result = contact_identify
         expect(result.id).to eq existing_identified_contact.id
         expect(result.name).to eq params[:name]

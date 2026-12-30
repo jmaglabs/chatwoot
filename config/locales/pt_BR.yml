@@ -17,6 +17,12 @@
 #To learn more, please read the Rails Internationalization guide
 #available at https://guides.rubyonrails.org/i18n.html.
 pt_BR:
+  # How to_sentence joins names. The locale is "pt_BR" here, so the "pt-BR" of rails-i18n does not apply.
+  support:
+    array:
+      words_connector: ', '
+      two_words_connector: ' e '
+      last_word_connector: ' e '
   activerecord:
     models:
       account:
