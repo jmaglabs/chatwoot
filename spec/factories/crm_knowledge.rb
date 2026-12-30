@@ -33,6 +33,11 @@ FactoryBot.define do
     account
     contact { association :contact, account: account }
     content { 'Prefere ser atendido pela manhã.' }
+
+    trait :of_ai do
+      source { 'ai' }
+      kind { 'fact' }
+    end
   end
 
   factory :crm_contact_owner do

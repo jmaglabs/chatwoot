@@ -46,7 +46,7 @@ class Crm::Chatbots::Fields
   # is left out and the flow goes on. Returns whether it was saved.
   def save(field, value)
     if CONTACT.include?(field)
-      store(@contact, field.delete_prefix('contact.') => value)
+      store_contact(field.delete_prefix('contact.'), value)
     else
       owner, key = custom(field)
       return false if owner.nil?
@@ -60,6 +60,15 @@ class Crm::Chatbots::Fields
   def custom(field)
     model, key = field.to_s.match(CUSTOM)&.captures
     [{ 'contact' => @contact, 'conversation' => @conversation }[model], key]
+  end
+
+  # Nobody proved the email or phone the customer typed (Crm::Ai::PersonProof).
+  def store_contact(attribute, value)
+    return false if @contact.nil?
+
+    @contact.assign_attributes(attribute => value)
+    Crm::Ai::PersonProof.typed_changes(@contact)
+    store(@contact, {})
   end
 
   def store(owner, attributes)

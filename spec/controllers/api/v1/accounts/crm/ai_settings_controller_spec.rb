@@ -236,6 +236,19 @@ RSpec.describe 'CRM AI settings API', type: :request do
       expect(CrmAiSetting.sole).to have_attributes(self_learning_enabled: true, self_learning_checked_until: nil)
     end
 
+    it 'keeps the memory of the contacts, which starts on, with the cheapest AI of the list', :aggregate_failures do
+      get path, headers: admin.create_new_auth_token
+      expect(response.parsed_body['settings']).to include('contact_memory_enabled' => true, 'contact_memory_ai' => nil)
+
+      key = create(:crm_ai_provider_key, account: account)
+      chain = %w[gpt-6-sol gpt-6-luna].map { |model| { provider: 'openai', key_id: key.id, model: model } }
+      patch path, params: { crm_ai_setting: { contact_memory_enabled: false, ai_chain: chain } }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response.parsed_body['settings']).to include('contact_memory_enabled' => false,
+                                                          'contact_memory_ai' => { 'provider' => 'openai', 'model' => 'gpt-6-luna' })
+      expect(CrmAiSetting.sole.contact_memory_enabled).to be(false)
+    end
+
     it 'ignores attributes outside the form' do
       patch path, params: { crm_ai_setting: { enabled: true, account_id: other_admin.accounts.first.id,
                                               api_key_hint: 'zzzz' } },

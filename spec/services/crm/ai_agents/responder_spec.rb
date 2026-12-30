@@ -113,6 +113,28 @@ RSpec.describe Crm::AiAgents::Responder do
     )
   end
 
+  it 'knows the other conversation open at the same time, both ways, and records it', :aggregate_failures do
+    contact = create(:contact, account: account, phone_number: '+5511988887777')
+    messages = ['Quero trocar o tênis', 'Vocês trocam tênis?'].map do |text|
+      channel = create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false)
+      agent.crm_ai_agent_inboxes.create!(inbox: channel.inbox)
+      chat = create(:conversation, account: account, inbox: channel.inbox, contact: contact, status: :pending)
+      create(:message, account: account, inbox: channel.inbox, conversation: chat, message_type: :incoming, sender: contact, content: text)
+    end
+    prompts = []
+    allow(client).to receive(:chat) do |args|
+      prompts << args[:system]
+      success('Trocamos sim.')
+    end
+
+    messages.each { |message| described_class.new(message).perform }
+
+    expect(prompts.size).to eq(2)
+    expect(prompts.first).to include('open now, answered by the AI', 'Customer: Vocês trocam tênis?')
+    expect(prompts.last).to include('open now, answered by the AI', 'Customer: Quero trocar o tênis')
+    expect(CrmAiRun.all.map { |run| run.steps.first['conversations'] }).to eq([1, 1])
+  end
+
   it 'knows the company memory with any choice of the base, also after passing the conversation' do
     create(:crm_company_memory, account: account, content: 'Rua das Flores, 10.')
     finance = create(:crm_ai_agent, account: account, name: 'Financeiro', knowledge_scope: 'selected',

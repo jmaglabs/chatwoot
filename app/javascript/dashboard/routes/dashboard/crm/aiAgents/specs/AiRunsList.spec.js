@@ -278,6 +278,31 @@ describe('AiRunsList', () => {
     expect(steps[1].text()).not.toContain('characters');
   });
 
+  it('tells how many other conversations of the contact the agent had', async () => {
+    const context = {
+      type: 'context',
+      knowledge: 0,
+      memories: 2,
+      company: false,
+    };
+    CrmAiRunsAPI.show.mockResolvedValue({
+      data: {
+        payload: {
+          ...run(),
+          steps: [{ ...context, conversations: 3 }, context],
+        },
+      },
+    });
+    const wrapper = await mountPage();
+    await wrapper.get(id('ai-run-toggle')).trigger('click');
+    await flushPromises();
+
+    const steps = wrapper.findAll(id('ai-run-step'));
+    expect(steps[0].text()).toMatch(/3/);
+    expect(steps[0].text()).toContain('conversations');
+    expect(steps[1].text()).not.toContain('conversations');
+  });
+
   it('tells what the router chose and why, with the cost of asking', async () => {
     const step = attributes => ({
       type: 'router',

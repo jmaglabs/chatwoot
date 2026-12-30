@@ -60,7 +60,7 @@ RSpec.describe Whatsapp::Flows::ResponseProcessor do
     message = receive(token: WhatsappFlow.build_token(flow.flow_id))
 
     contact = message.sender.reload
-    expect(contact).to have_attributes(name: 'Maria Teste', email: 'maria@example.test')
+    expect(contact).to have_attributes(name: 'Maria Teste', email: 'maria@example.test', typed_link_at: be_present) # Crm::Ai::PersonProof
     expect(contact.custom_attributes).to include('plano' => 'Profissional', 'aceite' => true)
     expect(message.content_attributes['whatsapp_flow_response']['copied_fields']).to contain_exactly('full_name', 'email', 'plan', 'accepts')
   end

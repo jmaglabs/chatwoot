@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_12_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_20_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -928,6 +928,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_12_100000) do
     t.jsonb "verified_attributes", default: {}, null: false
     t.string "whatsapp_name"
     t.string "internal_name"
+    t.datetime "typed_link_at"
     t.index "lower((email)::text), account_id", name: "index_contacts_on_lower_email_account_id"
     t.index ["account_id", "contact_type"], name: "index_contacts_on_account_id_and_contact_type"
     t.index ["account_id", "email", "phone_number", "identifier"], name: "index_contacts_on_nonempty_fields", where: "(((email)::text <> ''::text) OR ((phone_number)::text <> ''::text) OR ((identifier)::text <> ''::text))"
@@ -1833,6 +1834,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_12_100000) do
     t.integer "self_learning_daily_limit"
     t.integer "self_learning_confirm_cents", default: 100, null: false
     t.jsonb "ai_chain", default: [], null: false
+    t.boolean "contact_memory_enabled", default: true, null: false
     t.index ["account_id"], name: "index_crm_ai_settings_on_account_id", unique: true
   end
 
@@ -2109,7 +2111,18 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_12_100000) do
     t.bigint "source_conversation_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "kind", limit: 20
     t.index ["account_id", "contact_id", "created_at"], name: "index_crm_contact_memories_on_account_contact_created"
+  end
+
+  create_table "crm_contact_memory_reads", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "last_message_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_contact_memory_reads_on_account_id"
+    t.index ["conversation_id"], name: "index_crm_contact_memory_reads_on_conversation_id", unique: true
   end
 
   create_table "crm_contact_opt_outs", force: :cascade do |t|
@@ -4270,6 +4283,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_12_100000) do
   add_foreign_key "crm_contact_memories", "contacts", on_delete: :cascade
   add_foreign_key "crm_contact_memories", "conversations", column: "source_conversation_id", on_delete: :nullify
   add_foreign_key "crm_contact_memories", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "crm_contact_memory_reads", "accounts", on_delete: :cascade
+  add_foreign_key "crm_contact_memory_reads", "conversations", on_delete: :cascade
   add_foreign_key "crm_contact_opt_outs", "accounts", on_delete: :cascade
   add_foreign_key "crm_contact_opt_outs", "contacts", on_delete: :cascade
   add_foreign_key "crm_contact_opt_outs", "messages", column: "source_message_id", on_delete: :nullify

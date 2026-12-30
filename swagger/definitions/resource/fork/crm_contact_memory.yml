@@ -13,13 +13,26 @@ properties:
         example: Tem dois filhos.
       source:
         type: string
-        description: Origem
+        description: 'Quem escreveu: `ai` é a própria IA; `manual` e `ai_suggestion` são da equipe.'
         example: manual
+      kind:
+        type: string
+        enum: [fact, preference, request, agreement]
+        description: Assunto. Vazio nas anotações da equipe.
+        example: preference
       created_at:
         type: integer
         description: Data de criação
         example: 1766154600
+      updated_at:
+        type: integer
+        description: Data da última alteração
+        example: 1766154600
       created_by:
         type: string
-        description: Quem criou
+        description: Quem criou. Vazio nas anotações da IA.
         example: Ana Souza
+      channel:
+        type: string
+        description: Canal da conversa de onde a IA tirou a anotação. Vazio nas anotações da equipe.
+        example: Channel::Whatsapp

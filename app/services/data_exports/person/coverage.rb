@@ -73,6 +73,7 @@ module DataExports::Person::Coverage
     'macro_runs' => CONTROL,
     'instagram_comment_automation_runs' => 'Controle das respostas automáticas e das sugestões da IA: o comentário e o que foi enviado já saem.',
     'crm_ai_learning_reads' => CONTROL,
+    'crm_contact_memory_reads' => CONTROL,
     'crm_ai_audit_waits' => CONTROL,
     'action_mailbox_inbound_emails' => 'E-mail bruto em processamento (message_id é o do e-mail): o conteúdo vira mensagem.',
     'crm_ai_conversation_agents' => CONTROL,

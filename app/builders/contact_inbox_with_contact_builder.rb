@@ -27,8 +27,23 @@ class ContactInboxWithContactBuilder
   private
 
   def build_contact_with_contact_inbox
-    @contact = find_contact || create_contact
+    @contact = find_contact
+    found = @contact.present?
+    @contact ||= create_contact
     @contact_inbox = create_contact_inbox
+    remember_typed_details(found)
+  end
+
+  # In the website chat and in the API whoever writes types the details that found or made the contact.
+  def remember_typed_details(found)
+    return if hmac_verified || Crm::Ai::PersonProof::TYPED_CHANNELS.exclude?(inbox.channel_type)
+
+    if found
+      Crm::Ai::PersonProof.typed_join(@contact)
+    elsif @contact.email.present? || @contact.phone_number.present?
+      Crm::Ai::PersonProof.typed_address(@contact)
+    end
+    @contact.save! if @contact.typed_link_at_changed?
   end
 
   def account

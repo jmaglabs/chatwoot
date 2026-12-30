@@ -1,6 +1,6 @@
 # Memory of a contact: notes the CRM AI uses in that contact's conversations
-# (Crm::Ai::Context). Who sees the contact reads them; who edits it adds and
-# removes them.
+# (Crm::Ai::Context), of the team and of the AI itself. Who sees the contact reads
+# them; who edits it adds, changes and removes them (a note of the AI that is changed becomes of the team).
 class Api::V1::Accounts::Crm::ContactMemoriesController < Api::V1::Accounts::Crm::BaseController
   requires_account_module :ai_agents
   rescue_from ActiveRecord::RecordInvalid, with: :render_memory_invalid
@@ -10,8 +10,9 @@ class Api::V1::Accounts::Crm::ContactMemoriesController < Api::V1::Accounts::Crm
   def index
     authorize CrmContactMemory, :index?
     render json: {
-      payload: memory_scope.oldest_first.includes(:created_by).map { |memory| memory_json(memory) },
-      meta: { max_content: CrmContactMemory::MAX_CONTENT, max_items: CrmContactMemory::MAX_PER_CONTACT }
+      payload: memory_scope.oldest_first.includes(:created_by, source_conversation: :inbox).map { |memory| memory_json(memory) },
+      meta: { max_content: CrmContactMemory::MAX_CONTENT, max_items: CrmContactMemory::MAX_PER_CONTACT,
+              max_ai_items: CrmContactMemory::MAX_AI_PER_CONTACT }
     }
   end
 
@@ -23,7 +24,7 @@ class Api::V1::Accounts::Crm::ContactMemoriesController < Api::V1::Accounts::Crm
 
   def update
     authorize @memory
-    @memory.update!(content: params[:content])
+    @memory.taken_over_by(Current.user).update!(content: params[:content])
     render json: { payload: memory_json(@memory) }
   end
 
@@ -49,7 +50,13 @@ class Api::V1::Accounts::Crm::ContactMemoriesController < Api::V1::Accounts::Crm
   end
 
   def memory_json(memory)
-    memory.slice(:id, :content, :source).merge(created_at: memory.created_at.to_i, created_by: memory.created_by&.name)
+    memory.slice(:id, :content, :source, :kind).merge(created_at: memory.created_at.to_i, updated_at: memory.updated_at.to_i,
+                                                      created_by: memory.created_by&.name, channel: channel_of(memory))
+  end
+
+  # The channel of the conversation the note came from, never its name or number.
+  def channel_of(memory)
+    memory.source_conversation&.inbox&.channel_type
   end
 
   def render_memory_invalid(exception)

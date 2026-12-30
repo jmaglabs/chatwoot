@@ -28,6 +28,8 @@ module Crm::Ai::Reserves
 
   # The AI chosen, then the reserves; one that cannot see is not asked about photos.
   def candidates_for(request)
+    return [provider] unless @reserves
+
     photos = request[:history].any? { |message| message[:images].any? }
     chain.candidates(provider) { |item| item.equal?(provider) || !photos || item.options.sees_images? != false }
   end
