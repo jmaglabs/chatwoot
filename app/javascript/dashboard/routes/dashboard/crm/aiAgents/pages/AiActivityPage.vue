@@ -40,8 +40,8 @@ import { auditorSetupRoute } from '../../aiTeam/helpers';
 // - Histórico: what the AI passed to the team and is over (it came from
 //   Atendimento, with its Tipo filter and ?conversation=).
 // - Custos: what the AI spent and the optional monthly limit.
-// "Configurar auditoria" is a shortcut to the Auditor (Equipe de IA >
-// Agentes), who owns the criteria and how the daily audit runs; the old
+// "Configurar auditoria" is a shortcut to the setup of the Auditor, on top of
+// Avaliações, which has the criteria and how the daily audit runs; the old
 // address ?configurar=1 goes there too.
 // Every tab is for administrators. An attendant sees only their own audit
 // summary, when the administrator shares it (otherwise a notice says so).

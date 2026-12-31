@@ -7,6 +7,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { EVENT_TYPE_GROUPS } from 'dashboard/helper/auditlogHelper';
 import Button from 'dashboard/components-next/button/Button.vue';
+import AiTeamEvaluateSetup from '../crm/aiTeam/components/AiTeamEvaluateSetup.vue';
 import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
 import ActivityTimeline from './components/ActivityTimeline.vue';
 import FilterSelect from './components/FilterSelect.vue';
@@ -31,8 +32,8 @@ import {
 
 // Análise > Registro de atividades: one list with everything people and the
 // AI did. Análise > Avaliações: the ratings the AI gave, the same page at an
-// address of its own (also in O que mostrar). The filters stay in the address,
-// so a link opens the same view.
+// address of its own (also in O que mostrar), with the setup of who rates on
+// top. The filters stay in the address, so a link opens the same view.
 const MIN_SEARCH = 3;
 
 const { t } = useI18n();
@@ -205,6 +206,9 @@ const clearFilters = () => {
         : t('ACTIVITY_LOG.DESCRIPTION')
     "
   >
+    <AiTeamEvaluateSetup
+      v-if="isRatings && isCloudFeatureEnabled(FEATURE_FLAGS.AI_AGENTS)"
+    />
     <div class="flex flex-col min-w-0 gap-2">
       <div class="flex flex-col min-w-0 gap-2 sm:flex-row sm:flex-wrap">
         <FilterSelect

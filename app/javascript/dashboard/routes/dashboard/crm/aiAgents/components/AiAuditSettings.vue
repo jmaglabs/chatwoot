@@ -22,12 +22,12 @@ import {
 
 // How the daily audit runs: on or off, at what time, which inboxes, whose
 // service (people, AI or both), conversations in which status, calls and whether each attendant sees their
-// own summary. How many conversations it reads is the one limit of the Curador
-// e Auditor ("Leitura das conversas"), so it is not here. showEstimate: what it
-// may cost, off when the cost of the daily reading is already on the screen.
-// embedded: inside the tabs of the Curador, Auditor e Treinador, whose Salvar
-// saves everything and whose Geral has the switch, so both are left out here;
-// that dialog reads isDirty, isValid and params() from this component.
+// own summary. How many conversations it reads is the one limit of the Brain AI
+// ("Leitura das conversas"), so it is not here. showEstimate: what it may cost,
+// off when the cost of the daily reading is already shown in the Brain.
+// embedded: inside the setup dialog of Avaliações, which has its own switch and
+// whose Salvar saves everything, so both are left out here; that dialog reads
+// isDirty, isValid and params() from this component.
 const props = defineProps({
   data: { type: Object, required: true },
   showEstimate: { type: Boolean, default: true },

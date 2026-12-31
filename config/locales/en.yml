@@ -1130,6 +1130,7 @@ en:
       not_in_chat: '%{agent} is not asked in the AI Central: it rates the service once a day with the audit criteria. See its results in AI usage and audit.'
       coming_soon: '%{agent} is not available yet. For now you can ask the Analyst about the numbers of the account.'
       agent_off: '%{agent} is switched off for this account. An administrator can switch it on in Settings > AI team.'
+      agent_off_brain: '%{agent} is switched off for this account. An administrator can switch it on in the Brain.'
       not_allowed: 'Your role does not allow you to ask %{agent}. Ask an administrator if you need it.'
     errors:
       question_blank: 'Write a question.'
@@ -1389,8 +1390,8 @@ en:
       nothing_new: 'There are no new conversations to read %{where}: the ones with a reply from a person were already read and did not change since.'
       running: 'I am already reading conversations (%{read} of %{requested}). I will tell you here when I finish.'
       running_daily: 'The daily round is reading conversations now. Ask again when it ends.'
-      whole_history: 'I do not read the whole history at once. Ask for a period, for example "analyze the conversations of the last 30 days", or pick the dates in AI team > Curator, auditor and trainer > Analyze a period.'
-      limited: 'The period has %{available} conversations. I read the %{count} most recent, by the limit per reading of the card.'
+      whole_history: 'I do not read the whole history at once. Ask for a period, for example "analyze the conversations of the last 30 days", or pick the dates in the Brain, under "Analyze a period".'
+      limited: 'The period has %{available} conversations. I read the %{count} most recent, by the limit per reading chosen in the Brain.'
       cap: 'If the cost reaches %{cap}, I stop by myself.'
       blocked:
         budget: 'I cannot read now: the monthly AI limit of this account is used up. An administrator can raise it in Settings > Artificial intelligence.'
@@ -1403,7 +1404,7 @@ en:
           one: '**I found 1 conversation to read %{where}.**'
           other: '**I found %{count} conversations to read %{where}.**'
         cost: 'Reading them all costs about %{amount} (%{each} per conversation).'
-        above_limit: 'That is above %{limit}, the amount from which I ask for a confirmation (you can change it on the card of the Curator, in AI team).'
+        above_limit: 'That is above %{limit}, the amount from which I ask for a confirmation (you can change it in the setup of the Brain AI).'
         over_budget: 'Note: it is above what is left of the monthly AI limit (%{remaining}). If the limit runs out, I stop where I am.'
         confirm: 'Do you confirm?'
       status:
@@ -1425,7 +1426,7 @@ en:
         no_answer: 'I could not read: the AI did not answer 10 conversations in a row, so I stopped. Wait a while and ask again.'
         skipped:
           budget: 'I read nothing: the monthly AI limit of this account is used up.'
-          'off': 'I read nothing: the Curator, auditor and trainer (Learn part) or the AI of the account was turned off.'
+          'off': 'I read nothing: the learning of the Brain or the AI of the account was turned off.'
           cost_cap: 'I read nothing: the cost reached the ceiling before the first conversation was done.'
           cancelled: 'I read nothing: the reading was cancelled.'
           nothing_new: 'I read nothing: the conversations were already read or had no text.'
@@ -1461,8 +1462,8 @@ en:
         not_started: 'Reading not done'
       activity:
         started:
-          one: 'Reading of 1 conversation asked on the card of the Curator'
-          other: 'Reading of %{count} conversations asked on the card of the Curator'
+          one: 'Reading of 1 conversation asked of the Curator'
+          other: 'Reading of %{count} conversations asked of the Curator'
       approval:
         started:
           one: 'I started reading 1 conversation. I will tell you in the Central when I finish.'

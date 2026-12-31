@@ -111,9 +111,9 @@ export const knowledgeView = (query, chosen) => {
 //   filter (?ver=), the work it did in the background.
 // - Histórico: what the AI passed to the team and is over.
 // - Custos: what the AI spent and the optional monthly limit.
-// How the audit runs (on or off, criteria, limits) belongs to the Auditor in
-// Equipe de IA > Agentes (?configurar=1 goes there). The old addresses /ai-runs, /ai-usage, /ai-audit and
-// /ai-history, and the old tabs, open the right place.
+// How the audit runs (on or off, criteria, limits) is set on top of Avaliações
+// (?configurar=1 goes there). The old addresses /ai-runs, /ai-usage, /ai-audit
+// and /ai-history, and the old tabs, open the right place.
 export const ACTIVITY_TABS = {
   SUMMARY: 'resumo',
   CONVERSATIONS: 'conversas',

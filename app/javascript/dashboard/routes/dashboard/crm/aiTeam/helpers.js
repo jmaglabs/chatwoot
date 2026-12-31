@@ -8,41 +8,54 @@ export const ROUTES = {
 
 export const AI_TEAM_ROUTE_NAMES = Object.values(ROUTES);
 
-// The Auditor owns the audit. It is the "Avaliar" part of the Curador, Auditor
-// e Treinador: its criteria and schedule open in that tab of its dialog
-// (?configurar=auditor, so the old "Configurar auditoria" links still work).
+// The Curador and the Treinador are set up inside the Cérebro, the page of what
+// they feed, and the Auditor ("Avaliar") on Avaliações, where its scores show.
+// Route names as strings: the helpers of those screens import this file.
+export const BRAIN_ROUTE = 'crm_ai_knowledge';
+export const RATINGS_ROUTE = 'activity_log_ratings';
+
+// ?configurar= opens the setup on either page.
 export const AUDITOR_SETUP_QUERY = 'auditor';
 export const auditorSetupRoute = () => ({
-  name: ROUTES.SETTINGS,
+  name: RATINGS_ROUTE,
   query: { configurar: AUDITOR_SETUP_QUERY },
 });
 
-// The same dialog opens in Geral (its switches, when and how much it reads) by
-// ?configurar=curator, e.g. from the suggestions of the Base de conhecimento.
 export const CURATOR_SETUP_QUERY = 'curator';
-// The agents whose dialog opens through the address.
-export const SETUP_QUERIES = [AUDITOR_SETUP_QUERY, CURATOR_SETUP_QUERY];
+// parte: the tab of the dialog (?aba= is the tab of the Cérebro page).
+export const curatorSetupRoute = parte => ({
+  name: BRAIN_ROUTE,
+  query: { configurar: CURATOR_SETUP_QUERY, ...(parte && { parte }) },
+});
 
-// The tabs of that dialog and their names in the address (&aba=analisar).
-export const CURATOR_TABS = [
-  'general',
-  'analyze',
-  'learn',
-  'evaluate',
-  'about',
-];
+// The tabs of that dialog and their names in the address (&parte=analisar).
+export const CURATOR_TABS = ['general', 'analyze', 'learn', 'about'];
 const CURATOR_TAB_QUERIES = {
   geral: 'general',
   analisar: 'analyze',
   aprender: 'learn',
-  avaliar: 'evaluate',
   'como-funciona': 'about',
 };
 export const ANALYZE_TAB_QUERY = 'analisar';
-// The tab an address asks for: ?aba=, or the one of ?configurar=.
 export const curatorTabOf = (query = {}) =>
-  CURATOR_TAB_QUERIES[query.aba] ||
-  (query.configurar === AUDITOR_SETUP_QUERY ? 'evaluate' : 'general');
+  CURATOR_TAB_QUERIES[query.parte] || 'general';
+
+// Where a link made for the settings of the Equipe de IA goes now:
+// ?configurar=curator|auditor, with the tab in ?aba=. Null when it asks for
+// neither.
+export const movedSetupOf = ({ configurar, aba } = {}) => {
+  const isAuditor = configurar === AUDITOR_SETUP_QUERY;
+  if (!isAuditor && configurar !== CURATOR_SETUP_QUERY) return null;
+  if (aba === 'avaliar' || (isAuditor && !aba)) return auditorSetupRoute();
+  return curatorSetupRoute(CURATOR_TAB_QUERIES[aba] ? aba : undefined);
+};
+
+// The agents that stay on the settings of the Equipe de IA, by area.
+export const AGENT_GROUPS = [
+  { key: 'SALES', kinds: ['prospector', 'qualifier'] },
+  { key: 'SERVICE', kinds: ['supervisor', 'builder'] },
+  { key: 'DATA', kinds: ['analyst', 'organizer'] },
+];
 
 // The order of the agents on every screen.
 export const AGENT_KINDS = [

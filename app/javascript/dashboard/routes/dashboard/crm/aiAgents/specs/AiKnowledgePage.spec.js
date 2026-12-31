@@ -17,6 +17,7 @@ const asked = vi.hoisted(() => ({
   chooseFile: vi.fn(),
   loadBase: vi.fn(),
   loadMemory: vi.fn(),
+  loadSuggestions: vi.fn(),
 }));
 
 vi.mock('vue-router', async importOriginal => ({
@@ -54,10 +55,19 @@ vi.mock('../components/CrmKnowledgeBase.vue', () => ({
     template: '<section data-testid="knowledge-stub" />',
   },
 }));
+// The AI of the Cérebro has its own specs.
+vi.mock('../../aiTeam/components/AiTeamBrainSetup.vue', () => ({
+  default: {
+    name: 'AiTeamBrainSetup',
+    emits: ['changed'],
+    template: '<section data-testid="brain-setup-stub" />',
+  },
+}));
 vi.mock('../components/CrmKnowledgeSuggestions.vue', () => ({
   default: {
     name: 'CrmKnowledgeSuggestions',
     emits: ['count'],
+    methods: { load: asked.loadSuggestions },
     template: '<section data-testid="suggestions-stub" />',
   },
 }));
@@ -101,6 +111,13 @@ describe('AI knowledge page', () => {
         .map(part => part.text())
         .join(' ')
     );
+
+  it('reads the suggestions again when the AI of the Cérebro changes', async () => {
+    const wrapper = await mountPage();
+    stub(wrapper, 'AiTeamBrainSetup').vm.$emit('changed');
+    await flushPromises();
+    expect(asked.loadSuggestions).toHaveBeenCalledWith({ quiet: true });
+  });
 
   it('shows everything on the list, with what waits in the tab name', async () => {
     route.query = { visao: 'lista' };

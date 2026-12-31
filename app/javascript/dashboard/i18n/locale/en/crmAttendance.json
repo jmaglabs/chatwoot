@@ -165,7 +165,7 @@
       "OVER_REMAINING": "The estimated cost is over what is left in the monthly limit ({amount}). The analysis stops when the limit runs out.",
       "CONFIRM": "Analyze",
       "CANCEL": "Cancel",
-      "STARTED": "Analysis started. Follow it in AI team, Analyze period tab. | The AI will analyse {n} conversation. Follow it in AI team, Analyze period tab. | The AI will analyse {n} conversations. Follow it in AI team, Analyze period tab."
+      "STARTED": "Analysis started. Follow it on the Brain screen, under Analyze period. | The AI will analyse {n} conversation. Follow it on the Brain screen, under Analyze period. | The AI will analyse {n} conversations. Follow it on the Brain screen, under Analyze period."
     },
     "PROGRESS": {
       "LABEL": "Analysis progress",
