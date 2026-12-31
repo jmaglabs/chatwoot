@@ -134,7 +134,7 @@
     },
     "TOPICS": {
       "HINT": "The AI reads each file and separates it into topics for you to check. When you confirm, the file is erased and only the topics stay.",
-      "WAITING": "Waiting for your review",
+      "WAITING": "Not in use yet",
       "WORKING": "Separating into topics: {percent}%",
       "READY": "1 topic to review | {count} topics to review",
       "FAILED": "The separation stopped: {cause}. The file was kept.",

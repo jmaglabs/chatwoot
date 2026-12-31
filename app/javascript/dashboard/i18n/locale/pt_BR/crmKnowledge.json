@@ -134,7 +134,7 @@
     },
     "TOPICS": {
       "HINT": "A IA lê cada arquivo e separa em tópicos para você conferir. Quando você confirma, o arquivo é apagado e ficam só os tópicos.",
-      "WAITING": "Aguardando sua revisão",
+      "WAITING": "Ainda sem uso",
       "WORKING": "Separando em tópicos: {percent}%",
       "READY": "1 tópico para revisar | {count} tópicos para revisar",
       "FAILED": "A separação parou: {cause}. O arquivo foi mantido.",
