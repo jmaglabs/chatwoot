@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import { AiTeamActivitiesAPI } from 'dashboard/api/crmAiTeam';
-import AiTeamActivityPage from '../pages/AiTeamActivityPage.vue';
+import AiTeamActivityList from '../components/AiTeamActivityList.vue';
 
 withFullI18n('pt_BR');
 
@@ -40,19 +40,13 @@ const proposalRow = (extra = {}) => ({
   ...extra,
 });
 
-const mountPage = async rows => {
+const mountList = async (rows, props = {}) => {
   AiTeamActivitiesAPI.list.mockResolvedValue({
     data: { payload: rows, next_page: null },
   });
-  const wrapper = mount(AiTeamActivityPage, {
-    global: {
-      stubs: {
-        CrmPageLayout: { template: '<div><slot /></div>' },
-        AiTeamTabs: true,
-        RouterLink: true,
-        Select: true,
-      },
-    },
+  const wrapper = mount(AiTeamActivityList, {
+    props,
+    global: { stubs: { RouterLink: true } },
   });
   await flushPromises();
   return wrapper;
@@ -60,8 +54,26 @@ const mountPage = async rows => {
 
 const byTestId = (wrapper, id) => wrapper.find(`[data-testid="${id}"]`);
 
-describe('AiTeamActivityPage', () => {
+describe('AiTeamActivityList', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('asks for the agent and the situation chosen on the page', async () => {
+    const wrapper = await mountList([], { agentKind: 'analyst' });
+    expect(AiTeamActivitiesAPI.list).toHaveBeenLastCalledWith({
+      agent_kind: 'analyst',
+      status: undefined,
+      page: 1,
+    });
+
+    await wrapper.setProps({ agentKind: '', status: 'proposed' });
+    await flushPromises();
+    expect(AiTeamActivitiesAPI.list).toHaveBeenLastCalledWith({
+      agent_kind: undefined,
+      status: 'proposed',
+      page: 1,
+    });
+    expect(wrapper.text()).toContain('Nada registrado ainda.');
+  });
 
   it('approves a proposal of the Prospector and shows what it created', async () => {
     AiTeamActivitiesAPI.approve.mockResolvedValue({
@@ -71,7 +83,7 @@ describe('AiTeamActivityPage', () => {
         result: { created: 2 },
       }),
     });
-    const wrapper = await mountPage([proposalRow()]);
+    const wrapper = await mountList([proposalRow()]);
     expect(byTestId(wrapper, 'ai-team-activity-approve').text()).toBe(
       'Criar os 2 leads'
     );
@@ -95,7 +107,7 @@ describe('AiTeamActivityPage', () => {
     AiTeamActivitiesAPI.reject.mockResolvedValue({
       data: proposalRow({ status: 'rejected' }),
     });
-    const wrapper = await mountPage([proposalRow()]);
+    const wrapper = await mountList([proposalRow()]);
 
     await byTestId(wrapper, 'ai-team-activity-reject').trigger('click');
     await flushPromises();
@@ -105,7 +117,7 @@ describe('AiTeamActivityPage', () => {
   });
 
   it('has no decision buttons on answers', async () => {
-    const wrapper = await mountPage([
+    const wrapper = await mountList([
       proposalRow({ kind: 'answer', status: 'done', proposal: null }),
     ]);
     expect(byTestId(wrapper, 'ai-team-activity-approve').exists()).toBe(false);
@@ -113,7 +125,7 @@ describe('AiTeamActivityPage', () => {
   });
 
   it('shows the saved version of the Instruções personalizadas', async () => {
-    const wrapper = await mountPage([
+    const wrapper = await mountList([
       proposalRow({
         agent_kind: 'auditor',
         kind: 'settings',
@@ -147,7 +159,7 @@ describe('AiTeamActivityPage', () => {
         result: { queued: 1, notice: '1 primeiro contato na fila.' },
       },
     });
-    const wrapper = await mountPage([row]);
+    const wrapper = await mountList([row]);
     expect(byTestId(wrapper, 'ai-team-activity-approve').text()).toBe(
       'Enviar primeiro_contato para 1 lead'
     );

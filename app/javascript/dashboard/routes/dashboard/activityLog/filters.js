@@ -8,12 +8,15 @@ export const TYPES = {
   avaliacoes: 'ratings',
   vendas: 'sales',
   ia: 'ai_work',
+  equipe: 'ai_team',
   redes: 'social',
   configuracoes: 'settings',
   exclusoes: 'deletions',
 };
 export const RATINGS = 'avaliacoes';
 export const SETTINGS = 'configuracoes';
+// Equipe de IA (requests and proposals) also has a list and an address of its own.
+export const AI_TEAM = 'equipe';
 
 const PERIOD_DAYS = { hoje: 1, 7: 7, 30: 30, 90: 90 };
 export const PERIODS = ['hoje', '7', '30', '90', 'datas'];
@@ -115,7 +118,15 @@ export const ratingsParams = query => {
 };
 
 // Filters of one type only: they leave the address when the type changes.
-export const TYPE_FILTERS = ['busca', 'evento', 'canal', 'nota', 'pagina'];
+export const TYPE_FILTERS = [
+  'busca',
+  'evento',
+  'canal',
+  'nota',
+  'pagina',
+  'agente',
+  'situacao',
+];
 
 export const changedQuery = (query, changes) => {
   const next = { ...query, ...changes };

@@ -6,7 +6,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useRouteAccess } from 'dashboard/components-next/sidebar/provider';
 import { ROUTES } from '../helpers';
 
-// The three screens of the Equipe de IA, as links (each has its address).
+// The two screens of the Equipe de IA, as links (each has its address).
 // Each name may wrap, so the pt-BR names fit a 320px screen.
 const { t } = useI18n();
 const route = useRoute();
@@ -17,7 +17,6 @@ const tabs = computed(() =>
   [
     { name: ROUTES.CENTRAL, label: t('CRM_AI_TEAM.TABS.CENTRAL') },
     { name: ROUTES.SETTINGS, label: t('CRM_AI_TEAM.TABS.SETTINGS') },
-    { name: ROUTES.ACTIVITY, label: t('CRM_AI_TEAM.TABS.ACTIVITY') },
   ]
     .map(tab => ({ ...tab, to: accountScopedRoute(tab.name) }))
     .filter(tab => isAllowed(tab.to))
@@ -27,7 +26,7 @@ const tabs = computed(() =>
 <template>
   <nav
     v-if="tabs.length > 1"
-    class="grid w-full grid-cols-3 gap-1 p-0.5 rounded-lg sm:flex sm:flex-wrap sm:w-auto bg-n-alpha-1 dark:bg-n-solid-1"
+    class="grid w-full grid-cols-2 gap-1 p-0.5 rounded-lg sm:flex sm:flex-wrap sm:w-auto bg-n-alpha-1 dark:bg-n-solid-1"
     :aria-label="t('CRM_AI_TEAM.SIDEBAR')"
   >
     <RouterLink

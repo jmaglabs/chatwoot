@@ -72,6 +72,14 @@ const time = computed(() =>
       >
         {{ t('ACTIVITY_LOG.RATED.SEE') }}
       </RouterLink>
+      <RouterLink
+        v-if="item.proposal"
+        :to="item.proposal"
+        class="self-start text-sm font-medium text-n-blue-11 hover:underline"
+        data-testid="activity-proposal"
+      >
+        {{ t('ACTIVITY_LOG.SEE_PROPOSAL') }}
+      </RouterLink>
     </div>
     <time
       :datetime="item.at"

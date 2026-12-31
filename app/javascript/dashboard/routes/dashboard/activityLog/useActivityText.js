@@ -403,6 +403,9 @@ export const useActivityText = () => {
       ratingsQuery(work === 'daily_audit' && date)
     );
 
+  const isWaiting = ({ kind, data }) =>
+    kind === 'ai_team_proposal' && data.status === 'proposed';
+
   // Only a contact that still exists has a page.
   const auditLink = ({ auditable_type: type, auditable_id: id, auditable }) =>
     type === 'Contact' && auditable
@@ -459,6 +462,13 @@ export const useActivityText = () => {
       details: detailsOf(event).filter(Boolean),
       link: linkOf(event),
       ratings: hasRatings(event) ? ratingsLink(event.data) : null,
+      proposal: isWaiting(event)
+        ? accountScopedRoute(
+            ACTIVITY_LOG_ROUTES.AI_TEAM,
+            {},
+            { situacao: 'proposed' }
+          )
+        : null,
     };
   };
 
