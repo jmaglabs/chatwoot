@@ -183,6 +183,10 @@ crm_ai_agents:
                 type: boolean
                 description: Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`
                 example: false
+              see_videos:
+                type: boolean
+                description: Vê os vídeos do cliente (alguns quadros e o que é falado neles). Não vale para os modelos de `models_without_images`
+                example: false
               schedule:
                 type:
                   - array
@@ -432,6 +436,10 @@ crm_ai_agents_item:
                 type: boolean
                 description: Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`
                 example: false
+              see_videos:
+                type: boolean
+                description: Vê os vídeos do cliente (alguns quadros e o que é falado neles). Não vale para os modelos de `models_without_images`
+                example: false
               schedule:
                 type:
                   - array
@@ -675,6 +683,10 @@ ai_agents_draft:
               read_pdfs:
                 type: boolean
                 description: Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`
+                example: false
+              see_videos:
+                type: boolean
+                description: Vê os vídeos do cliente (alguns quadros e o que é falado neles). Não vale para os modelos de `models_without_images`
                 example: false
               schedule:
                 type:
@@ -920,6 +932,10 @@ ai_agents_publish:
                 type: boolean
                 description: Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`
                 example: false
+              see_videos:
+                type: boolean
+                description: Vê os vídeos do cliente (alguns quadros e o que é falado neles). Não vale para os modelos de `models_without_images`
+                example: false
               schedule:
                 type:
                   - array
@@ -1066,16 +1082,21 @@ ai_agents_test:
                         - audio
                         - photo
                         - pdf
-                      description: Quando a mensagem é um áudio, uma foto ou um PDF
+                        - video
+                      description: Quando a mensagem é um áudio, uma foto, um PDF ou um vídeo
                       example: audio
                     photo:
                       type: string
-                      description: Código da foto, devolvido por Ler áudio, foto ou PDF no teste
+                      description: Código da foto, devolvido por Ler áudio, foto, PDF ou vídeo no teste
                       example: CODIGO_DA_FOTO
                     pdf:
                       type: string
-                      description: Código do PDF, devolvido por Ler áudio, foto ou PDF no teste
+                      description: Código do PDF, devolvido por Ler áudio, foto, PDF ou vídeo no teste
                       example: CODIGO_DO_PDF
+                    video:
+                      type: string
+                      description: Código do vídeo, devolvido por Ler áudio, foto, PDF ou vídeo no teste
+                      example: CODIGO_DO_VIDEO
               config:
                 type: object
                 description: Configuração para testar sem salvar. Aceita os mesmos campos do agente
@@ -1194,9 +1215,9 @@ ai_agents_test_media:
     tags:
       - Agentes de IA
     operationId: ler-audio-ou-foto-no-teste
-    summary: Ler áudio, foto ou PDF no teste
-    description: Lê um arquivo para usar na conversa de teste. O áudio volta como texto, e a foto e o PDF voltam como um código que vale por 1 hora. O áudio tem custo no serviço
-      de IA da conta.
+    summary: Ler áudio, foto, PDF ou vídeo no teste
+    description: Lê um arquivo para usar na conversa de teste. O áudio volta como texto, e a foto, o PDF e o vídeo voltam como um código que vale por 1 hora. O áudio e o
+      som do vídeo têm custo no serviço de IA da conta.
     x-new: true
     x-permission: administrator
     x-module: ai_agents
@@ -1215,7 +1236,7 @@ ai_agents_test_media:
               file:
                 type: string
                 format: binary
-                description: Áudio, imagem ou PDF
+                description: Áudio, imagem, PDF ou vídeo
               answering_id:
                 type: integer
                 description: ID do agente que responde agora, quando a conversa do teste já passou para outro
@@ -1261,6 +1282,12 @@ ai_agents_test_media:
                         - 'null'
                       description: Código do PDF para usar na próxima mensagem do teste
                       example: codigo-do-pdf
+                    video:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código do vídeo para usar na próxima mensagem do teste
+                      example: codigo-do-video
                     handoff:
                       type:
                         - object
@@ -1556,6 +1583,10 @@ ai_agents_versions_item:
                         read_pdfs:
                           type: boolean
                           description: Se o agente lê PDFs
+                          example: false
+                        see_videos:
+                          type: boolean
+                          description: Se o agente vê vídeos
                           example: false
                         schedule:
                           type:

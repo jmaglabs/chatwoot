@@ -25534,6 +25534,11 @@
                     "description": "Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`",
                     "example": false
                   },
+                  "see_videos": {
+                    "type": "boolean",
+                    "description": "Vê os vídeos do cliente (alguns quadros e o que é falado neles). Não vale para os modelos de `models_without_images`",
+                    "example": false
+                  },
                   "schedule": {
                     "type": [
                       "array",
@@ -25892,6 +25897,11 @@
                     "description": "Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`",
                     "example": false
                   },
+                  "see_videos": {
+                    "type": "boolean",
+                    "description": "Vê os vídeos do cliente (alguns quadros e o que é falado neles). Não vale para os modelos de `models_without_images`",
+                    "example": false
+                  },
                   "schedule": {
                     "type": [
                       "array",
@@ -26243,6 +26253,11 @@
                   "read_pdfs": {
                     "type": "boolean",
                     "description": "Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`",
+                    "example": false
+                  },
+                  "see_videos": {
+                    "type": "boolean",
+                    "description": "Vê os vídeos do cliente (alguns quadros e o que é falado neles). Não vale para os modelos de `models_without_images`",
                     "example": false
                   },
                   "schedule": {
@@ -26600,6 +26615,11 @@
                     "description": "Lê os PDFs do cliente. PDF escaneado não vale para os modelos de `models_without_images`",
                     "example": false
                   },
+                  "see_videos": {
+                    "type": "boolean",
+                    "description": "Vê os vídeos do cliente (alguns quadros e o que é falado neles). Não vale para os modelos de `models_without_images`",
+                    "example": false
+                  },
                   "schedule": {
                     "type": [
                       "array",
@@ -26812,20 +26832,26 @@
                           "enum": [
                             "audio",
                             "photo",
-                            "pdf"
+                            "pdf",
+                            "video"
                           ],
-                          "description": "Quando a mensagem é um áudio, uma foto ou um PDF",
+                          "description": "Quando a mensagem é um áudio, uma foto, um PDF ou um vídeo",
                           "example": "audio"
                         },
                         "photo": {
                           "type": "string",
-                          "description": "Código da foto, devolvido por Ler áudio, foto ou PDF no teste",
+                          "description": "Código da foto, devolvido por Ler áudio, foto, PDF ou vídeo no teste",
                           "example": "CODIGO_DA_FOTO"
                         },
                         "pdf": {
                           "type": "string",
-                          "description": "Código do PDF, devolvido por Ler áudio, foto ou PDF no teste",
+                          "description": "Código do PDF, devolvido por Ler áudio, foto, PDF ou vídeo no teste",
                           "example": "CODIGO_DO_PDF"
+                        },
+                        "video": {
+                          "type": "string",
+                          "description": "Código do vídeo, devolvido por Ler áudio, foto, PDF ou vídeo no teste",
+                          "example": "CODIGO_DO_VIDEO"
                         }
                       }
                     }
@@ -27010,8 +27036,8 @@
           "Agentes de IA"
         ],
         "operationId": "ler-audio-ou-foto-no-teste",
-        "summary": "Ler áudio, foto ou PDF no teste",
-        "description": "Lê um arquivo para usar na conversa de teste. O áudio volta como texto, e a foto e o PDF voltam como um código que vale por 1 hora. O áudio tem custo no serviço de IA da conta.",
+        "summary": "Ler áudio, foto, PDF ou vídeo no teste",
+        "description": "Lê um arquivo para usar na conversa de teste. O áudio volta como texto, e a foto, o PDF e o vídeo voltam como um código que vale por 1 hora. O áudio e o som do vídeo têm custo no serviço de IA da conta.",
         "x-new": true,
         "x-permission": "administrator",
         "x-module": "ai_agents",
@@ -27036,7 +27062,7 @@
                   "file": {
                     "type": "string",
                     "format": "binary",
-                    "description": "Áudio, imagem ou PDF"
+                    "description": "Áudio, imagem, PDF ou vídeo"
                   },
                   "answering_id": {
                     "type": "integer",
@@ -27097,6 +27123,14 @@
                           ],
                           "description": "Código do PDF para usar na próxima mensagem do teste",
                           "example": "codigo-do-pdf"
+                        },
+                        "video": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Código do vídeo para usar na próxima mensagem do teste",
+                          "example": "codigo-do-video"
                         },
                         "handoff": {
                           "type": [
@@ -27524,6 +27558,11 @@
                             "read_pdfs": {
                               "type": "boolean",
                               "description": "Se o agente lê PDFs",
+                              "example": false
+                            },
+                            "see_videos": {
+                              "type": "boolean",
+                              "description": "Se o agente vê vídeos",
                               "example": false
                             },
                             "schedule": {
@@ -57279,6 +57318,11 @@
               "read_pdfs": {
                 "type": "boolean",
                 "description": "Se o agente lê PDFs",
+                "example": false
+              },
+              "see_videos": {
+                "type": "boolean",
+                "description": "Se o agente vê vídeos",
                 "example": false
               },
               "schedule": {

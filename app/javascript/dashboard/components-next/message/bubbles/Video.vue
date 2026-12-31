@@ -6,6 +6,7 @@ import { useSnakeCase } from 'dashboard/composables/useTransformKeys';
 import { useMessageContext } from '../provider.js';
 import GalleryView from 'dashboard/components/widgets/conversation/components/GalleryView.vue';
 import { ATTACHMENT_TYPES } from '../constants';
+import TranscribedText from 'dashboard/modules/search/components/TranscribedText.vue';
 
 const emit = defineEmits(['error']);
 const hasError = ref(false);
@@ -50,6 +51,15 @@ const isReel = computed(() => {
         @click.stop
         @error="handleError"
       />
+    </div>
+    <!-- What is said in the video, when an AI agent watched it. -->
+    <div
+      v-if="attachment.transcribedText"
+      data-testid="video-transcript"
+      class="flex flex-col w-72 max-w-full min-w-0 text-n-slate-12"
+      @click.stop
+    >
+      <TranscribedText :text="attachment.transcribedText" />
     </div>
   </BaseBubble>
   <GalleryView

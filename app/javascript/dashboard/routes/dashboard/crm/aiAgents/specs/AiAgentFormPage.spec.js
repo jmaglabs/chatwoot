@@ -136,6 +136,7 @@ const luna = (overrides = {}) => ({
   hear_audio: false,
   see_images: false,
   read_pdfs: false,
+  see_videos: false,
   ...overrides,
 });
 
@@ -180,6 +181,7 @@ const lunaConfig = {
   hear_audio: false,
   see_images: false,
   read_pdfs: false,
+  see_videos: false,
   ...ALWAYS,
 };
 
@@ -294,6 +296,7 @@ describe('AI agent form', () => {
       hear_audio: false,
       see_images: false,
       read_pdfs: false,
+      see_videos: false,
       ...ALWAYS,
     });
     expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.FORM.CREATED');
@@ -495,6 +498,7 @@ describe('AI agent form', () => {
     await option('hear_audio').setValue(true);
     await option('see_images').setValue(true);
     await option('read_pdfs').setValue(true);
+    await option('see_videos').setValue(true);
     expect(refused('hear_audio').exists()).toBe(false);
     expect(refused('see_images').exists()).toBe(false);
 
@@ -502,6 +506,9 @@ describe('AI agent form', () => {
     expect(refused('hear_audio').exists()).toBe(false);
     expect(refused('see_images').text()).toBe(
       'CRM_AI_AGENTS.MEDIA.PHOTO_REFUSED'
+    );
+    expect(refused('see_videos').text()).toBe(
+      'CRM_AI_AGENTS.MEDIA.VIDEO_REFUSED'
     );
 
     await find(wrapper, 'ai-agent-provider').setValue('anthropic');
@@ -519,6 +526,7 @@ describe('AI agent form', () => {
       hear_audio: true,
       see_images: true,
       read_pdfs: true,
+      see_videos: true,
     });
   });
 

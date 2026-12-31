@@ -200,6 +200,7 @@
           "AUDIO_UNREAD": "The AI could not hear an audio",
           "PHOTO_UNREAD": "The AI could not see a photo",
           "PDF_UNREAD": "The AI could not read a PDF",
+          "VIDEO_UNREAD": "The AI could not see a video",
           "MANUAL": "A person took over",
           "FOLLOWUP": "A follow-up asked for a person",
           "CASE_ESCALATED": "The team passed a case to a person",

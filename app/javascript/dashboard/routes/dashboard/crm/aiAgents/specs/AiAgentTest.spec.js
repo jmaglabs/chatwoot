@@ -64,6 +64,7 @@ const reading = (overrides = {}) => ({
 const audio = new File(['x'], 'audio.ogg', { type: 'audio/ogg' });
 const pdf = new File(['x'], 'orcamento.pdf', { type: 'application/pdf' });
 const photo = new File(['x'], 'nota.jpg', { type: 'image/jpeg' });
+const video = new File(['x'], 'porta.mp4', { type: 'video/mp4' });
 const choose = async (wrapper, file) => {
   const input = find(wrapper, 'ai-agent-test-file');
   Object.defineProperty(input.element, 'files', {
@@ -246,7 +247,7 @@ describe('AI agent test', () => {
     );
   });
 
-  describe('audios, photos and PDFs', () => {
+  describe('audios, photos, PDFs and videos', () => {
     const open = (options = { hear_audio: true, see_images: true }) =>
       mountTest({ config: { ...config, ...options } });
 
@@ -280,6 +281,68 @@ describe('AI agent test', () => {
         'CRM_AI_AGENTS.TEST.ATTACH_FILE',
         'image/*,application/pdf,.pdf',
       ]);
+      expect(offer({ see_videos: true })).toEqual([
+        'CRM_AI_AGENTS.TEST.ATTACH_VIDEO',
+        'video/*',
+      ]);
+    });
+
+    it.each([
+      ['what is said in it', 'A porta não fecha', 'VIDEO_HEARD'],
+      ['that nothing was heard', null, 'VIDEO_NO_WORDS'],
+    ])('sends a video with the text and shows %s', async (_, heard, key) => {
+      CrmAiAgentsAPI.testMedia.mockResolvedValue(
+        reading({ kind: 'video', text: heard, video: 'token-3' })
+      );
+      const wrapper = open({ see_videos: true });
+      await choose(wrapper, video);
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+      await find(wrapper, 'ai-agent-test-text').setValue('Olha isso');
+      await submit(wrapper);
+
+      expect(CrmAiAgentsAPI.test.mock.lastCall[1].messages).toEqual([
+        { role: 'user', content: 'Olha isso', video: 'token-3' },
+      ]);
+      expect(find(wrapper, 'ai-agent-test-video').text()).toBe('porta.mp4');
+      expect(find(wrapper, 'ai-agent-test-heard').text()).toBe(
+        `CRM_AI_AGENTS.TEST.${key}`
+      );
+      expect(find(wrapper, 'ai-agent-test-audio-usage').text()).toBe(
+        'CRM_AI_AGENTS.TEST.AUDIO_USAGE'
+      );
+    });
+
+    it('takes a video file with only sound as an audio', async () => {
+      const wrapper = open({ hear_audio: true, see_videos: true });
+      await choose(wrapper, video);
+      await find(wrapper, 'ai-agent-test-text').setValue('É urgente');
+      await submit(wrapper);
+
+      expect(CrmAiAgentsAPI.test.mock.lastCall[1].messages).toEqual([
+        { role: 'user', content: 'Quero o boleto', kind: 'audio' },
+        { role: 'user', content: 'É urgente' },
+      ]);
+      expect(find(wrapper, 'ai-agent-test-video').exists()).toBe(false);
+    });
+
+    it('says why a video was not seen', async () => {
+      CrmAiAgentsAPI.testMedia.mockResolvedValue(
+        reading({
+          kind: 'video',
+          text: null,
+          model: null,
+          error: 'video_too_long',
+          handoff: { reason: 'video_unread', summary: 'Longo', message: null },
+        })
+      );
+      const wrapper = open({ see_videos: true });
+      await choose(wrapper, video);
+      await submit(wrapper);
+
+      expect(CrmAiAgentsAPI.test).not.toHaveBeenCalled();
+      expect(find(wrapper, 'ai-agent-test-result-error').text()).toBe(
+        'CRM_AI_AGENTS.TEST.MEDIA_ERRORS.VIDEO_TOO_LONG'
+      );
     });
 
     it('sends an audio as the text heard in it, and only when asked', async () => {
