@@ -8,14 +8,25 @@ RSpec.describe Crm::Knowledge::ReadFilesJob do
     clear_enqueued_jobs
 
     described_class.perform_now
-    expect(first.reload.status).to eq('ready')
+    expect(first.reload.status).to eq('review')
     expect(second.reload.status).to eq('reading')
     expect(described_class).to have_been_enqueued.once
 
     clear_enqueued_jobs
     described_class.perform_now
-    expect(second.reload.status).to eq('ready')
+    expect(second.reload.status).to eq('review')
     expect(described_class).not_to have_been_enqueued
+  end
+
+  it 'calls again the separation into topics that was lost' do
+    lost, recent = create_list(:crm_knowledge_file, 2, status: 'review', topics_draft: Crm::Knowledge::Topics.new_draft)
+    lost.update!(updated_at: 1.hour.ago)
+    clear_enqueued_jobs
+
+    described_class.perform_now
+
+    expect(Crm::Knowledge::TopicsJob).to have_been_enqueued.once.with(lost.id, lost.topics_draft['token'])
+    expect(recent.reload.topics_draft['status']).to eq('working')
   end
 
   it 'leaves the file to the run that is already reading' do

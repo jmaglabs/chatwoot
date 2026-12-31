@@ -397,7 +397,8 @@
         "RESTORED": "Restored",
         "SUGGESTION": "Approved suggestion",
         "ARTICLE_REPLACED": "New version of an article turned on",
-        "ACCOUNT_AI": "Moved to the main AI of the account"
+        "ACCOUNT_AI": "Moved to the main AI of the account",
+        "FILE_CONVERTED": "File turned into articles"
       }
     },
     "MCP": {

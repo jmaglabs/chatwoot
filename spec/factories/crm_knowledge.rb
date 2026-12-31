@@ -7,7 +7,7 @@ FactoryBot.define do
     content { 'Entregamos em todo o Brasil em até 5 dias úteis.' }
   end
 
-  # With `text`, the file is ready and its pieces are saved.
+  # With `text`, the file is ready and its pieces are saved, as one kept from before the topics.
   factory :crm_knowledge_file do
     account
     sequence(:name) { |n| "arquivo-#{n}.txt" }
@@ -20,7 +20,10 @@ FactoryBot.define do
     end
 
     after(:create) do |file, context|
-      Crm::Knowledge::FileImport.new(file).send(:save, { text: context.text }) if context.text
+      next unless context.text
+
+      Crm::Knowledge::FileImport.new(file).send(:save, { text: context.text })
+      file.update!(status: CrmKnowledgeFile::READY, topics_draft: nil)
     end
   end
 

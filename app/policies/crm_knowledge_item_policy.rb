@@ -16,6 +16,10 @@ class CrmKnowledgeItemPolicy < ApplicationPolicy
     manager?
   end
 
+  def organize?
+    manager?
+  end
+
   private
 
   def manager?

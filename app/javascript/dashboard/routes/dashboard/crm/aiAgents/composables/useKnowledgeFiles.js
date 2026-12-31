@@ -9,8 +9,12 @@ const DEFAULT_META = {
   max_file_size: 10 * 1024 * 1024,
 };
 
+// Being read, or being separated into topics.
+const isWorking = file =>
+  file.status === 'reading' || file.topics?.status === 'working';
+
 // Files of the knowledge base: sends them one by one, says why one was refused
-// and follows the ones the server is still reading.
+// and follows the ones the server is still working on.
 export const useKnowledgeFiles = () => {
   const { t } = useI18n();
 
@@ -32,13 +36,12 @@ export const useKnowledgeFiles = () => {
     meta.value.kinds.map(kind => `.${kind}`).join(',')
   );
 
-  const readingIds = () =>
-    files.value.filter(file => file.status === 'reading').map(file => file.id);
+  const workingIds = () => files.value.filter(isWorking).map(file => file.id);
 
-  // Only the files that were being read change here, so a late answer never
-  // undoes a switch or brings a deleted file back.
-  const refreshReading = async () => {
-    const waiting = new Set(readingIds());
+  // Only the files that were being worked on change here, so a late answer
+  // never undoes a switch or brings a deleted file back.
+  const refreshWorking = async () => {
+    const waiting = new Set(workingIds());
     const { data } = await CrmKnowledgeFilesAPI.get();
     const fresh = new Map(data.payload.map(file => [file.id, file]));
     files.value = files.value.flatMap(file => {
@@ -47,16 +50,16 @@ export const useKnowledgeFiles = () => {
     });
   };
 
-  const followReading = () => {
+  const follow = () => {
     clearTimeout(timer);
-    if (isGone || !readingIds().length) return;
+    if (isGone || !workingIds().length) return;
     timer = setTimeout(async () => {
       try {
-        await refreshReading();
+        await refreshWorking();
       } catch (error) {
         // The next round tries again.
       }
-      followReading();
+      follow();
     }, READING_POLL_MS);
   };
 
@@ -64,7 +67,7 @@ export const useKnowledgeFiles = () => {
     const { data } = await CrmKnowledgeFilesAPI.get();
     files.value = data.payload || [];
     meta.value = { ...DEFAULT_META, ...(data.meta || {}) };
-    followReading();
+    follow();
   };
 
   const refusal = file => {
@@ -92,7 +95,7 @@ export const useKnowledgeFiles = () => {
         // eslint-disable-next-line no-await-in-loop
         const { data } = await CrmKnowledgeFilesAPI.upload(file, subject);
         files.value.unshift(data.payload);
-        followReading();
+        follow();
       } catch (error) {
         refuse(
           file,
@@ -126,12 +129,25 @@ export const useKnowledgeFiles = () => {
     await send();
   };
 
+  const replace = saved => {
+    files.value = files.value.map(row => (row.id === saved.id ? saved : row));
+    follow();
+  };
+
   // `change` is { active } or { subject }.
   const update = async (file, change) => {
     const { data } = await CrmKnowledgeFilesAPI.update(file.id, change);
-    files.value = files.value.map(row =>
-      row.id === file.id ? data.payload : row
-    );
+    replace(data.payload);
+  };
+
+  const startTopics = async file => {
+    const { data } = await CrmKnowledgeFilesAPI.topics(file.id);
+    replace(data.payload);
+  };
+
+  const discardTopics = async file => {
+    const { data } = await CrmKnowledgeFilesAPI.discardTopics(file.id);
+    replace(data.payload);
   };
 
   const remove = async file => {
@@ -154,5 +170,7 @@ export const useKnowledgeFiles = () => {
     add,
     update,
     remove,
+    startTopics,
+    discardTopics,
   };
 };
