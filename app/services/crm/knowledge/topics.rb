@@ -26,6 +26,11 @@ module Crm::Knowledge::Topics
     { 'status' => WORKING, 'token' => SecureRandom.hex(8), 'next' => 0, 'attempts' => 0, 'topics' => [] }
   end
 
+  # false once the person cancelled or started again.
+  def waiting?(draft, token)
+    draft.present? && draft['status'] == WORKING && draft['token'] == token
+  end
+
   def enqueue(file)
     file.reload
     token = file.topics_draft&.fetch('token', nil)

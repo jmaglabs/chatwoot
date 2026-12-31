@@ -36,7 +36,7 @@ class Crm::Knowledge::TopicsStep
   # nil when the person cancelled or started again meanwhile.
   def current_draft
     draft = @file.topics_draft
-    draft if draft && draft['status'] == Crm::Knowledge::Topics::WORKING && draft['token'] == @token
+    draft if Crm::Knowledge::Topics.waiting?(draft, @token)
   end
 
   def read(draft)

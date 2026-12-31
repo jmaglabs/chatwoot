@@ -118,6 +118,19 @@ RSpec.describe Crm::Knowledge::Topics, :knowledge_files do
     expect(client).not_to have_received(:chat)
   end
 
+  it 'tries again later, without losing the job, while an older one still reads the file' do
+    allow(client).to receive(:chat)
+    token = file.topics_draft['token']
+    lock = "crm_knowledge_topics:#{file.id}"
+    Redis::LockManager.new.lock(lock, 1.minute)
+
+    expect { Crm::Knowledge::TopicsJob.perform_now(file.id, token) }
+      .to have_enqueued_job(Crm::Knowledge::TopicsJob).with(file.id, token)
+    expect { Crm::Knowledge::TopicsJob.perform_now(file.id, 'old') }.not_to have_enqueued_job(Crm::Knowledge::TopicsJob)
+    expect(client).not_to have_received(:chat)
+    Redis::LockManager.new.unlock(lock)
+  end
+
   it 'cuts a long title and numbers the parts of a long topic' do
     stub_const('CrmKnowledgeItem::MAX_CONTENT', 150)
     topics = [{ title: 'T' * 400, subject: 'nada', from: 1, to: 8 }]

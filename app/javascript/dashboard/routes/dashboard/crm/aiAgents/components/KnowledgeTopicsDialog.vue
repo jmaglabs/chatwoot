@@ -134,6 +134,7 @@ defineExpose({ open });
     ref="dialog"
     type="alert"
     width="3xl"
+    overflow-y-auto
     :title="t('CRM_KNOWLEDGE.TOPICS.DIALOG_TITLE')"
     :confirm-button-label="t('CRM_KNOWLEDGE.TOPICS.CONFIRM')"
     :cancel-button-label="t('CRM_KNOWLEDGE.FILES.CLOSE')"
@@ -270,12 +271,25 @@ defineExpose({ open });
       <p v-if="!isComplete" role="alert" class="mb-0 text-sm text-n-ruby-11">
         {{ t('CRM_KNOWLEDGE.TOPICS.INCOMPLETE_TOPIC') }}
       </p>
-      <p
-        class="p-3 mb-0 text-sm rounded-lg bg-n-ruby-2 text-n-slate-12"
+      <div
+        class="flex flex-col gap-2 p-3 text-sm break-words rounded-lg bg-n-ruby-2 text-n-slate-12"
         data-testid="knowledge-topics-warning"
       >
-        {{ t('CRM_KNOWLEDGE.TOPICS.ERASE_WARNING') }}
-      </p>
+        <p class="mb-0">{{ t('CRM_KNOWLEDGE.TOPICS.ERASE_WARNING') }}</p>
+        <p
+          v-if="file?.image_pages > 0"
+          class="mb-0 font-medium"
+          data-testid="knowledge-topics-image-pages"
+        >
+          {{
+            t('CRM_KNOWLEDGE.FILES.IMAGE_PAGES', {
+              count: file.image_pages,
+              total: file.pages,
+            })
+          }}
+        </p>
+        <p class="mb-0">{{ t('CRM_KNOWLEDGE.TOPICS.NOT_READ') }}</p>
+      </div>
       <label class="flex items-start gap-2 mb-0 text-sm text-n-slate-12">
         <input
           v-model="isAware"

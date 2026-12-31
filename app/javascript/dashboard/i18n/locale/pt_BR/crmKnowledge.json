@@ -164,6 +164,7 @@
       "OVER_ROOM": "Não cabem todos. Remova alguns tópicos, ou exclua itens da base antes. Nada foi apagado.",
       "INCOMPLETE_TOPIC": "Há tópico sem título ou sem conteúdo.",
       "ERASE_WARNING": "Ao confirmar, o arquivo e o texto lido dele são apagados de vez. Não dá para desfazer, e os tópicos que você removeu se perdem.",
+      "NOT_READ": "O que não foi lido se perde junto com o original: imagens, cabeçalho, rodapé e texto oculto do Word, abas e colunas ocultas de planilha e comentários.",
       "AWARE": "Conferi os tópicos e entendo que o arquivo será apagado.",
       "CONFIRM": "Criar e apagar",
       "CREATED": "1 artigo criado. O arquivo foi apagado. | {count} artigos criados. O arquivo foi apagado.",

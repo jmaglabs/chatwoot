@@ -164,6 +164,7 @@
       "OVER_ROOM": "They do not all fit. Remove some topics, or delete items of the base first. Nothing was erased.",
       "INCOMPLETE_TOPIC": "A topic is without title or content.",
       "ERASE_WARNING": "When you confirm, the file and the text read from it are erased for good. It cannot be undone, and the topics you removed are lost.",
+      "NOT_READ": "What was not read is lost with the original: images, headers, footers and hidden text in Word, hidden tabs and columns in spreadsheets, and comments.",
       "AWARE": "I checked the topics and I understand that the file will be erased.",
       "CONFIRM": "Create and erase",
       "CREATED": "1 article created. The file was erased. | {count} articles created. The file was erased.",

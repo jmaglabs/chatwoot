@@ -127,6 +127,7 @@ describe('files that become topics', () => {
 
     await press(wrapper, 'knowledge-file-review');
     expect(all(wrapper, 'knowledge-topic')).toHaveLength(2);
+    expect(all(wrapper, 'knowledge-topics-image-pages')).toHaveLength(0);
     expect(confirmButton(wrapper).element.disabled).toBe(true);
 
     await all(wrapper, 'knowledge-topic-edit')[0].trigger('click');
@@ -216,6 +217,22 @@ describe('files that become topics', () => {
     listFiles([file({ status: 'ready' })]);
     await vi.advanceTimersByTimeAsync(5000);
     expect(all(wrapper, 'knowledge-file-review')).toHaveLength(1);
+  });
+
+  it('warns of pages it did not read, before the original is erased', async () => {
+    listFiles([file({ image_pages: 2 })]);
+    const wrapper = await mountBase();
+    expect(get(wrapper, 'knowledge-file-note').text()).toBe(
+      'CRM_KNOWLEDGE.FILES.IMAGE_PAGES'
+    );
+
+    await press(wrapper, 'knowledge-file-review');
+    expect(get(wrapper, 'knowledge-topics-image-pages').text()).toBe(
+      'CRM_KNOWLEDGE.FILES.IMAGE_PAGES'
+    );
+    expect(get(wrapper, 'knowledge-topics-warning').text()).toContain(
+      'CRM_KNOWLEDGE.TOPICS.NOT_READ'
+    );
   });
 
   it('asks before losing topics that are ready', async () => {

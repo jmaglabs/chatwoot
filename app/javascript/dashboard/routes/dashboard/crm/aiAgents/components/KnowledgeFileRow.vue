@@ -109,7 +109,8 @@ const note = computed(() => {
     // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
     return t(`CRM_KNOWLEDGE.FILES.FAILURES.${key}`);
   }
-  if (isReady.value && props.file.image_pages > 0) {
+  // Also before confirming, while the original can still be checked.
+  if ((isReady.value || isWaiting.value) && props.file.image_pages > 0) {
     return t('CRM_KNOWLEDGE.FILES.IMAGE_PAGES', {
       count: props.file.image_pages,
       total: props.file.pages,
