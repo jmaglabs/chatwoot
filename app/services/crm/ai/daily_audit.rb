@@ -251,6 +251,6 @@ class Crm::Ai::DailyAudit
   def learn(subject, result)
     return unless result.ok?
 
-    @suggested += learner.absorb(subject.conversation, result.content, run: @run)
+    @suggested += learner.absorb(subject.conversation, result.content, run: @run, asked: !@only.nil?)
   end
 end

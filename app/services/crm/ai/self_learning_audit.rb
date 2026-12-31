@@ -18,9 +18,11 @@ module Crm::Ai::SelfLearningAudit
   end
 
   # Keeps what a call made by the daily audit found (after #learning_prompt): the
-  # conversation counts as read and its suggestions wait for an administrator.
-  def absorb(conversation, content, run: nil)
+  # conversation counts as read and becomes suggestions, which "Salvar sozinho" may approve.
+  # asked: a person asked for this reading, so they always wait for an administrator.
+  def absorb(conversation, content, run: nil, asked: false)
     @run = run
+    @asked = asked
     remember(conversation)
     store(conversation, content)
   end
@@ -56,8 +58,7 @@ module Crm::Ai::SelfLearningAudit
   end
 
   def prompt
-    Crm::Ai::SelfLearningPrompt.new(titles: known_titles, facts: known_facts, replies: known_codes, instructions: instructions,
-                                    source_rule: @source_rule)
+    Crm::Ai::SelfLearningPrompt.new(titles: known_titles, facts: known_facts, replies: known_codes, instructions: instructions)
   end
 
   # The Instruções personalizadas of the Curador e Auditor for learning.
@@ -65,13 +66,5 @@ module Crm::Ai::SelfLearningAudit
     return @instructions if defined?(@instructions)
 
     @instructions = CrmAiTeamAgent.instructions_section(@account, CrmAiTeamAgent::CURATOR)
-  end
-
-  # A reading that also rates tells a person from an AI agent (an imported reply stays 'Agent').
-  def speaker(message)
-    return 'Customer' if message.incoming?
-    return 'Agent' if @audit_target.nil?
-
-    { 'User' => 'Human agent', 'AgentBot' => 'AI agent' }.fetch(message.sender_type, 'Agent')
   end
 end

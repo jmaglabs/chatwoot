@@ -134,6 +134,7 @@ class Crm::Ai::KnowledgeAutoSave
   end
 
   def words_of(text)
-    I18n.transliterate(text.to_s.downcase).scan(/[a-z0-9]+/).reject { |word| word.length < 3 && !word.match?(/\d/) }.to_set
+    words = I18n.transliterate(text.to_s.downcase).scan(/[a-z0-9]+/).reject { |word| word.length < 3 && !word.match?(/\d/) }
+    words.to_set - Crm::Ai::Context::STOPWORDS
   end
 end

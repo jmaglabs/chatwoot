@@ -284,6 +284,55 @@ RSpec.describe Crm::Ai::ResolveLearning do
       expect(Crm::Ai::DailyLimit.new(account, run: run).left).to eq(4)
     end
 
+    it 'never takes what an AI agent wrote as a source in the daily reading' do
+      setting.update!(self_learning_schedule: 'daily')
+      conversation = talk
+      say(conversation, 'Entrega em 1 dia.', type: :outgoing, sender: create(:crm_ai_agent, account: account).agent_bot)
+
+      Crm::Ai::SelfLearning.new(account).perform
+
+      expect(calls.first[:system]).to include(Crm::Ai::SelfLearningPrompt::SOURCE_RULE)
+      expect(calls.first[:prompt]).to include('Human agent: Trocamos em até 30 dias.', 'AI agent: Entrega em 1 dia.')
+    end
+
+    it 'never takes what an AI agent wrote as a source in the reading of the audit, and saves alone there' do
+      setting.update!(self_learning_schedule: 'daily')
+      CrmAiAuditSetting.for!(account).update!(enabled: true)
+      conversation = talk
+      say(conversation, 'Entrega em 1 dia.', type: :outgoing, sender: create(:crm_ai_agent, account: account).agent_bot)
+      answers['daily_audit'] = learned
+      answers['knowledge_check'] = verdicts('new')
+
+      Crm::Ai::DailyAudit.new(account, date: Time.current.to_date).perform
+
+      expect(calls.first[:system]).to include(Crm::Ai::SelfLearningPrompt::SOURCE_RULE)
+      expect(calls.first[:prompt]).to include('AI agent: Entrega em 1 dia.')
+      expect(CrmKnowledgeItem.pluck(:title)).to eq(['Trocas'])
+    end
+
+    it 'leaves everything pending when a person asked to rate the conversation' do
+      setting.update!(self_learning_schedule: 'daily')
+      CrmAiAuditSetting.for!(account).update!(enabled: true)
+      conversation = talk
+      answers['daily_audit'] = found
+
+      Crm::Ai::DailyAudit.new(account, date: Time.current.to_date, only: [conversation.id]).perform
+
+      expect(features).to eq(['daily_audit'])
+      expect(CrmKnowledgeSuggestion.pluck(:status)).to eq(%w[pending pending pending])
+      expect(CrmKnowledgeItem.count).to eq(0)
+      expect(CrmCompanyMemory.count).to eq(0)
+    end
+
+    it 'starts the daily reading from the last day when it takes over again' do
+      setting.update!(self_learning_schedule: 'daily', self_learning_checked_until: 1.month.ago)
+      expect(setting.self_learning_checked_until).to be_nil
+
+      setting.update!(self_learning_checked_until: 1.hour.ago)
+      setting.update!(self_learning_daily_limit: 5)
+      expect(setting.self_learning_checked_until).to be_present
+    end
+
     it 'only suggests in a reading a person asked for' do
       conversation = talk
 

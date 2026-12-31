@@ -231,7 +231,7 @@ class Crm::Ai::SelfLearning
 
   def transcript(messages)
     lines = messages.map do |message|
-      "#{speaker(message)}: #{message.content.to_s.truncate(MESSAGE_CHARS)}"
+      "#{Crm::Ai::SelfLearningPrompt.speaker(message)}: #{message.content.to_s.truncate(MESSAGE_CHARS)}"
     end
     "#{transcript_title}:\n#{lines.join("\n")}"
   end

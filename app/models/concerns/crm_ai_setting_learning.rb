@@ -17,6 +17,10 @@ module CrmAiSettingLearning
   MAX_LEARNING_CONFIRM_CENTS = 100_000
 
   included do
+    # While each conversation was read as it was resolved, the daily reading stood still:
+    # back to it, it starts from the last day, not from where it stopped.
+    before_save -> { self.self_learning_checked_until = nil }, if: :left_resolve_learning?
+
     validates :self_learning_schedule, inclusion: { in: LEARNING_SCHEDULES, message: ->(*) { error_text(:learning_schedule_invalid) } },
                                        if: :learning_columns?
     validates :self_learning_daily_limit,
@@ -51,6 +55,10 @@ module CrmAiSettingLearning
   # The most conversations one reading takes: nil reads them all (10 before the column existed).
   def learning_daily_limit
     learning_columns? ? self_learning_daily_limit : 10
+  end
+
+  def left_resolve_learning?
+    learning_columns? && self_learning_schedule_changed? && self_learning_schedule_was == 'resolve'
   end
 
   # Older data migrations save this model before these columns exist.
