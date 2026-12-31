@@ -83,9 +83,15 @@ describe('AI agent routes', () => {
 
   it.each([
     ['ai-agents?tab=agents', 'crm_ai_agents_index', '/ai-agents?tab=agents'],
-    ['ai-agents?tab=knowledge', 'crm_ai_knowledge', '/ai-knowledge?aba=base'],
-    ['ai-knowledge', 'crm_ai_knowledge', '/ai-knowledge?aba=base'],
-    ['ai-knowledge?aba=nada', 'crm_ai_knowledge', '/ai-knowledge?aba=base'],
+    ['ai-agents?tab=knowledge', 'crm_ai_knowledge', '/ai-knowledge?aba=tudo'],
+    ['ai-knowledge', 'crm_ai_knowledge', '/ai-knowledge?aba=tudo'],
+    ['ai-knowledge?aba=nada', 'crm_ai_knowledge', '/ai-knowledge?aba=tudo'],
+    ['ai-knowledge?aba=base', 'crm_ai_knowledge', '/ai-knowledge?aba=base'],
+    [
+      'ai-knowledge?aba=aprovar',
+      'crm_ai_knowledge',
+      '/ai-knowledge?aba=aprovar',
+    ],
     [
       'ai-knowledge?aba=memoria',
       'crm_ai_knowledge',
@@ -159,7 +165,7 @@ describe('AI agent routes', () => {
   });
 
   it.each([
-    ['ai-knowledge', '/ai-knowledge?aba=base'],
+    ['ai-knowledge', '/ai-knowledge?aba=tudo'],
     ['ai-memory', '/ai-knowledge?aba=memoria'],
     ['ai-activity', '/ai-activity?aba=resumo'],
     ['ai-usage', '/ai-activity?aba=custos'],

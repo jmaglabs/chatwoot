@@ -87,10 +87,10 @@ export const useKnowledgeFiles = () => {
     if (isSending) return;
     isSending = true;
     while (queue.value.length) {
-      const { file } = queue.value[0];
+      const { file, subject } = queue.value[0];
       try {
         // eslint-disable-next-line no-await-in-loop
-        const { data } = await CrmKnowledgeFilesAPI.upload(file);
+        const { data } = await CrmKnowledgeFilesAPI.upload(file, subject);
         files.value.unshift(data.payload);
         followReading();
       } catch (error) {
@@ -104,7 +104,7 @@ export const useKnowledgeFiles = () => {
     isSending = false;
   };
 
-  const add = async chosen => {
+  const add = async (chosen, subject = null) => {
     const list = Array.from(chosen || []);
     if (!list.length) return;
     refused.value = [];
@@ -120,13 +120,15 @@ export const useKnowledgeFiles = () => {
         name: file.name,
         size: file.size,
         file,
+        subject,
       });
     });
     await send();
   };
 
-  const setActive = async (file, active) => {
-    const { data } = await CrmKnowledgeFilesAPI.update(file.id, { active });
+  // `change` is { active } or { subject }.
+  const update = async (file, change) => {
+    const { data } = await CrmKnowledgeFilesAPI.update(file.id, change);
     files.value = files.value.map(row =>
       row.id === file.id ? data.payload : row
     );
@@ -150,7 +152,7 @@ export const useKnowledgeFiles = () => {
     maxMegabytes,
     load,
     add,
-    setActive,
+    update,
     remove,
   };
 };

@@ -42,7 +42,7 @@
         "FUNNELS": "Funnels and cards",
         "CAMPAIGNS": "Campaigns and follow-ups",
         "AI_AGENTS": "AI agents",
-        "KNOWLEDGE": "AI knowledge",
+        "KNOWLEDGE": "Brain",
         "SOCIAL": "Social media",
         "CONTACTS": "Contacts",
         "OTHER": "Other events"
@@ -495,7 +495,8 @@
       "WEBSITE": "website",
       "HOURS": "hours of the week",
       "SPECIAL_HOURS": "special dates",
-      "PHOTOS": "photos"
+      "PHOTOS": "photos",
+      "SUBJECT": "subject"
     }
   }
 }

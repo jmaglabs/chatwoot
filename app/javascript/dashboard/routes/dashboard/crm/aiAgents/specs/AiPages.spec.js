@@ -45,6 +45,9 @@ vi.mock('../components/CrmCompanyMemory.vue', () => ({
 vi.mock('../components/CrmKnowledgeBase.vue', () => ({
   default: { template: '<section data-testid="knowledge-stub" />' },
 }));
+vi.mock('../components/CrmKnowledgeSuggestions.vue', () => ({
+  default: { template: '<section data-testid="suggestions-stub" />' },
+}));
 
 const mountPage = async page => {
   const wrapper = mount(page, {
@@ -55,7 +58,7 @@ const mountPage = async page => {
 };
 
 describe.each([
-  ['Conhecimento da IA', AiKnowledgePage, 'knowledge-stub', 'AI knowledge'],
+  ['Cérebro', AiKnowledgePage, 'knowledge-stub', 'Brain'],
   ['Uso e auditoria da IA', AiActivityPage, 'runs-stub', 'AI usage and audit'],
 ])('%s page', (_name, page, content, title) => {
   beforeEach(() => {

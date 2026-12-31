@@ -17,6 +17,29 @@ vi.mock('dashboard/api/crmCompanyMemories', () => ({
   },
 }));
 
+vi.mock('dashboard/components-next/dialog/Dialog.vue', () => ({
+  default: {
+    props: ['title', 'description'],
+    emits: ['confirm'],
+    data: () => ({ isOpen: false }),
+    methods: {
+      open() {
+        this.isOpen = true;
+      },
+      close() {
+        this.isOpen = false;
+      },
+    },
+    template: `<div>
+      <div v-if="isOpen">
+        <p data-testid="dialog-description">{{ description }}</p>
+        <button type="button" data-testid="dialog-confirm" @click="$emit('confirm')" />
+      </div>
+      <slot name="description" /><slot />
+    </div>`,
+  },
+}));
+
 const fact = (overrides = {}) => ({
   id: 1,
   content: 'Atendemos das 9h às 18h.',
@@ -34,8 +57,9 @@ const listed = (payload, meta = { max_content: 300, max_items: 30 }) =>
 
 const id = name => `[data-testid="${name}"]`;
 const rows = wrapper => wrapper.findAll(id('company-memory-row'));
-const mountMemory = async () => {
+const mountMemory = async (props = {}) => {
   const wrapper = mount(CrmCompanyMemory, {
+    props,
     global: { stubs: { Spinner: true } },
   });
   await flushPromises();
@@ -90,6 +114,7 @@ describe('CrmCompanyMemory', () => {
     expect(CrmCompanyMemoriesAPI.create).toHaveBeenCalledWith({
       content: 'Fale de você.',
       valid_until: null,
+      subject: null,
     });
     expect(rows(wrapper)).toHaveLength(1);
     expect(wrapper.find(id('company-memory-form')).exists()).toBe(false);
@@ -112,6 +137,7 @@ describe('CrmCompanyMemory', () => {
     expect(CrmCompanyMemoriesAPI.update).toHaveBeenCalledWith(1, {
       content: 'Atendemos das 8h às 18h.',
       valid_until: null,
+      subject: null,
     });
     expect(rows(wrapper)[0].text()).toContain('Atendemos das 8h às 18h.');
   });
@@ -148,7 +174,7 @@ describe('CrmCompanyMemory', () => {
 
     await wrapper.get(id('company-memory-delete')).trigger('click');
     expect(CrmCompanyMemoriesAPI.delete).not.toHaveBeenCalled();
-    await wrapper.get(id('company-memory-confirm-delete')).trigger('click');
+    await wrapper.get(id('dialog-confirm')).trigger('click');
     await flushPromises();
     expect(CrmCompanyMemoriesAPI.delete).toHaveBeenCalledWith(1);
     expect(wrapper.find(id('company-memory-empty')).exists()).toBe(true);
@@ -171,5 +197,34 @@ describe('CrmCompanyMemory', () => {
     await wrapper.get(`${id('company-memory-error')} button`).trigger('click');
     await flushPromises();
     expect(rows(wrapper)).toHaveLength(1);
+  });
+
+  it('filters by the search and the subject, and files a fact', async () => {
+    listed([
+      fact({ subject: 'company' }),
+      fact({ id: 2, content: 'Fale de você.' }),
+    ]);
+    CrmCompanyMemoriesAPI.update.mockResolvedValue({
+      data: { payload: fact({ id: 2, subject: 'support' }) },
+    });
+    const wrapper = await mountMemory({ subject: 'none' });
+    expect(rows(wrapper)).toHaveLength(1);
+
+    await rows(wrapper)[0].get(id('knowledge-subject')).setValue('support');
+    await flushPromises();
+    expect(CrmCompanyMemoriesAPI.update).toHaveBeenCalledWith(2, {
+      subject: 'support',
+    });
+    expect(wrapper.emitted('subjects').at(-1)).toEqual([
+      { company: 1, support: 1 },
+    ]);
+    expect(wrapper.get(id('company-memory-no-results')).text()).toBe(
+      'Nothing in this subject.'
+    );
+
+    await wrapper.setProps({ subject: '', search: 'nada disso' });
+    expect(wrapper.get(id('company-memory-no-results')).text()).toBe(
+      'No fact found.'
+    );
   });
 });
