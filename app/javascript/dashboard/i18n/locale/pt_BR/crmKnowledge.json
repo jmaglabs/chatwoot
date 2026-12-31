@@ -165,7 +165,7 @@
       "INCOMPLETE_TOPIC": "Há tópico sem título ou sem conteúdo.",
       "ERASE_WARNING": "Ao confirmar, o arquivo e o texto lido dele são apagados de vez. Não dá para desfazer, e os tópicos que você removeu se perdem.",
       "AWARE": "Conferi os tópicos e entendo que o arquivo será apagado.",
-      "CONFIRM": "Criar artigos e apagar arquivo",
+      "CONFIRM": "Criar e apagar",
       "CREATED": "1 artigo criado. O arquivo foi apagado. | {count} artigos criados. O arquivo foi apagado.",
       "LOAD_ERROR": "Não foi possível abrir os tópicos.",
       "FROM_FILE": "Aprendido de {name}"

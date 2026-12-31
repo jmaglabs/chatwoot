@@ -165,7 +165,7 @@
       "INCOMPLETE_TOPIC": "A topic is without title or content.",
       "ERASE_WARNING": "When you confirm, the file and the text read from it are erased for good. It cannot be undone, and the topics you removed are lost.",
       "AWARE": "I checked the topics and I understand that the file will be erased.",
-      "CONFIRM": "Create articles and erase file",
+      "CONFIRM": "Create and erase",
       "CREATED": "1 article created. The file was erased. | {count} articles created. The file was erased.",
       "LOAD_ERROR": "Could not open the topics.",
       "FROM_FILE": "Learned from {name}"

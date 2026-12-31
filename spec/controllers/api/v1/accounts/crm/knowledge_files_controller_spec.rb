@@ -22,10 +22,11 @@ RSpec.describe 'CRM knowledge files API', :knowledge_files, type: :request do
 
   before { ai_setting.update!(enabled: true) }
 
-  def file_with_topics(topics, **attributes)
+  # A new file waits in review; one kept from before stays ready while its topics wait.
+  def file_with_topics(topics, status: 'review', **attributes)
     file = create(:crm_knowledge_file, account: account, text: 'Trocas em até 30 dias', **attributes)
     draft = Crm::Knowledge::Topics.new_draft.merge('status' => 'ready', 'topics' => topics)
-    file.tap { file.update!(status: 'review', topics_draft: draft) }
+    file.tap { file.update!(status: status, topics_draft: draft) }
   end
 
   def confirm(file, topics, token: file.topics_draft['token'])
@@ -106,7 +107,7 @@ RSpec.describe 'CRM knowledge files API', :knowledge_files, type: :request do
   end
 
   it 'shows the topics waiting, and turns them into articles only when they are confirmed, erasing the file' do
-    file = file_with_topics([topic], name: 'trocas.txt')
+    file = file_with_topics([topic], status: 'ready', name: 'trocas.txt')
     agent = create(:crm_ai_agent, account: account, knowledge_scope: 'selected', knowledge_file_ids: [file.id])
     get "#{path}/#{file.id}", headers: admin.create_new_auth_token
     expect(payload).to include('topics_token' => file.topics_draft['token'], 'topics_list' => [topic])
