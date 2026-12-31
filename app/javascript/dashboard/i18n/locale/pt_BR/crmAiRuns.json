@@ -2,7 +2,7 @@
   "CRM_AI_ACTIVITY": {
     "PAGE_TITLE": "Uso e auditoria da IA",
     "INTRO": "A auditoria dos atendimentos, o que a IA fez nas conversas e em segundo plano, o histórico do que ela passou para a equipe e quanto isso custou.",
-    "CONFIGURE": "Configurar auditoria",
+    "CONFIGURE": "Configurar avaliação",
     "TABS": {
       "SUMMARY": "Resumo do dia",
       "CONVERSATIONS": "Conversas",

@@ -31,8 +31,8 @@
     "REPORT": {
       "DAY": "Dia",
       "EMPTY": "Nenhum atendimento avaliado neste dia",
-      "EMPTY_HINT": "A IA avalia uma vez por dia, no horário escolhido em Configurar auditoria. Escreva os critérios e ligue a auditoria para ver o primeiro relatório.",
-      "OPEN_CRITERIA": "Configurar auditoria",
+      "EMPTY_HINT": "A IA avalia uma vez por dia, no horário escolhido em Configurar avaliação. Escreva os critérios e ligue a avaliação para ver o primeiro relatório.",
+      "OPEN_CRITERIA": "Configurar avaliação",
       "OVERALL": "Nota geral do dia",
       "OVERALL_HINT": "Média das notas de todos os atendimentos avaliados, de 0 a 10, com o peso de cada critério.",
       "CONVERSATIONS": "Conversas avaliadas",

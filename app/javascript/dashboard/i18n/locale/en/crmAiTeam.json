@@ -62,8 +62,8 @@
         "DESCRIPTION": "Reads the conversations and suggests knowledge base items and quick replies."
       },
       "CURATOR": {
-        "NAME": "Curator, auditor and trainer",
-        "DESCRIPTION": "Reads the conversations, suggests articles and canned responses and rates the service."
+        "NAME": "Curator and trainer",
+        "DESCRIPTION": "Reads the conversations and suggests articles and canned responses."
       },
       "BUILDER": {
         "NAME": "Agent builder",

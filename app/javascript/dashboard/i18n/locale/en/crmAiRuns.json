@@ -2,7 +2,7 @@
   "CRM_AI_ACTIVITY": {
     "PAGE_TITLE": "AI usage and audit",
     "INTRO": "The audit of the service, what the AI did in conversations and in the background, the history of what it passed to the team and what it cost.",
-    "CONFIGURE": "Set up the audit",
+    "CONFIGURE": "Set up rating",
     "TABS": {
       "SUMMARY": "Daily summary",
       "CONVERSATIONS": "Conversations",
