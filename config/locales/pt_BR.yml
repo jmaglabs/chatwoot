@@ -1031,7 +1031,7 @@ pt_BR:
       title_blank: 'Informe um título para o artigo.'
       title_long: 'O título pode ter até 150 caracteres.'
       content_blank: 'Escreva o conteúdo do artigo.'
-      content_long: 'O conteúdo pode ter até 4.000 caracteres.'
+      content_long: 'O conteúdo pode ter até 20.000 caracteres.'
       changed_since_read: 'O texto mudou depois que você abriu esta página. Confira o texto atual e ligue de novo.'
       too_many: 'A base de conhecimento pode ter até %{max} itens, entre artigos e arquivos.'
       ai_over_budget: 'A IA chegou ao limite do mês, então não entram arquivos novos por enquanto. Ajuste o limite em Uso e auditoria da IA.'

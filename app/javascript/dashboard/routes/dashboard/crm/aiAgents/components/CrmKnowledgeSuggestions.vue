@@ -30,7 +30,7 @@ const { accountScopedRoute } = useAccount();
 const DEFAULT_META = {
   self_learning_enabled: false,
   max_title: 150,
-  max_content: 4000,
+  max_content: 20000,
   max_memory: 500,
   max_company_memory: 300,
   max_instruction: 1000,

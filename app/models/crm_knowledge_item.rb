@@ -12,7 +12,8 @@ class CrmKnowledgeItem < ApplicationRecord
   # mcp: written by an external AI (mcp_access); it starts turned off.
   SOURCES = %w[manual ai_suggestion mcp].freeze
   MAX_TITLE = 150
-  MAX_CONTENT = 4_000
+  # Long enough not to split a subject. What goes in a prompt has its own room (Crm::Knowledge::Passages).
+  MAX_CONTENT = 20_000
   # Articles and files (CrmKnowledgeFile) together.
   MAX_PER_ACCOUNT = 300
 
