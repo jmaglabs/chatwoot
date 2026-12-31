@@ -33,8 +33,10 @@ const props = defineProps({
   // Shown with the other sections: says which one this is.
   showHeading: { type: Boolean, default: false },
 });
-// How many items each subject has, for the filter of the page.
-const emit = defineEmits(['subjects']);
+// subjects: how many items each subject has, for the filter of the page.
+// summary: the same, texts and files apart, for the map.
+// chosen: files were added (picked or dropped), so the page can show them.
+const emit = defineEmits(['subjects', 'summary', 'chosen']);
 
 const { t } = useI18n();
 const { subjectName } = useKnowledgeSubjects();
@@ -90,6 +92,13 @@ const subjectCounts = computed(() =>
   countSubjects([...items.value, ...files.value])
 );
 watch(subjectCounts, counts => emit('subjects', counts), { immediate: true });
+const summary = computed(() => ({
+  loading: isLoading.value,
+  error: hasError.value,
+  texts: countSubjects(items.value),
+  files: countSubjects(files.value),
+}));
+watch(summary, value => emit('summary', value), { immediate: true });
 
 // A file counts as one item, whatever its size.
 const totalCount = computed(() => items.value.length + files.value.length);
@@ -226,13 +235,17 @@ const askToRemove = item =>
     action: () => remove(item),
   });
 
+const alertFull = () =>
+  useAlert(t('CRM_KNOWLEDGE.FULL', { max: meta.value.max_items }));
+
 const sendFiles = chosen => {
   if (!chosen?.length || isLoading.value || hasError.value) return;
   if (isFull.value) {
-    useAlert(t('CRM_KNOWLEDGE.FULL', { max: meta.value.max_items }));
+    alertFull();
     return;
   }
   addFiles(chosen, filterSubject.value || null);
+  emit('chosen');
 };
 
 const onFilesChosen = event => {
@@ -244,6 +257,18 @@ const onFilesChosen = event => {
 
 // The whole page: a file dropped beside the list would open in the browser.
 const { isOver: isOverDropZone } = useFileDrop(sendFiles);
+
+// For the map's "teach something new" and its retry.
+defineExpose({
+  // A form already open is only shown: opening it again would erase the draft.
+  openForm: () => {
+    if (editingId.value !== null) return;
+    if (isFull.value) alertFull();
+    else openForm();
+  },
+  chooseFile: () => fileInput.value?.click(),
+  load,
+});
 
 const withFile = async (file, action) => {
   busyFileId.value = file.id;
