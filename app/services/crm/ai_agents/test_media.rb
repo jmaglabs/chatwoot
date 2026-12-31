@@ -75,10 +75,18 @@ class Crm::AiAgents::TestMedia
   def kind
     type = @file.content_type.to_s
     return 'photo' if type.start_with?('image/')
-    return 'pdf' if type == Crm::Ai::PdfFile::CONTENT_TYPE || (NO_TYPE.include?(type) && filename.downcase.end_with?('.pdf'))
-    return 'audio' if type.start_with?('audio/') || (AUDIO_TYPES.include?(type) && !(@answering.see_videos? && pictured?))
+    return 'pdf' if pdf_type?(type)
+    return 'audio' if sound_only?(type)
 
     'video' if type.start_with?('video/') || AUDIO_TYPES.include?(type)
+  end
+
+  def pdf_type?(type)
+    type == Crm::Ai::PdfFile::CONTENT_TYPE || (NO_TYPE.include?(type) && filename.downcase.end_with?('.pdf'))
+  end
+
+  def sound_only?(type)
+    type.start_with?('audio/') || (AUDIO_TYPES.include?(type) && !(@answering.see_videos? && pictured?))
   end
 
   # A file that browsers call a video may have only sound: it is heard as an audio.

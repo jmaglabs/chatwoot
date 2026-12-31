@@ -53,11 +53,16 @@ class Crm::AiAgents::TestRun
 
   def clean(messages)
     kept = Array(messages).select { |message| ROLES.include?(message[:role].to_s) }.last(MAX_MESSAGES)
+    remember_files(kept)
+    @file_alone = kept.last.present? && kept.last[:content].to_s.strip.blank?
+    kept.filter_map { |message| media_item(message) || text_item(message) }
+  end
+
+  # The files of the test that still go along with the answer.
+  def remember_files(kept)
     @photos = kept.pluck(:photo).compact_blank.last(Crm::AiAgents::Media::MAX_PHOTOS)
     @pdfs = kept.pluck(:pdf).compact_blank.last(Crm::AiAgents::MediaPdfs::MAX_PDFS)
     @videos = kept.pluck(:video).compact_blank.last(Crm::AiAgents::MediaVideos::MAX_VIDEOS)
-    @file_alone = kept.last.present? && kept.last[:content].to_s.strip.blank?
-    kept.filter_map { |message| media_item(message) || text_item(message) }
   end
 
   def text_item(message)

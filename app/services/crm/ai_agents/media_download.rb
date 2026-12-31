@@ -2,11 +2,11 @@
 # reader: a class with check_size! (Crm::Ai::AudioFile, Photo, PdfFile or VideoFile). Raises Crm::Ai::MediaError.
 class Crm::AiAgents::MediaDownload
   def self.call(attachment, reader, unreadable)
-    open(attachment, reader, unreadable) { |path| File.binread(path) }
+    with_file(attachment, reader, unreadable) { |path| File.binread(path) }
   end
 
   # The same, as a temporary file that is erased when the block ends.
-  def self.open(attachment, reader, unreadable)
+  def self.with_file(attachment, reader, unreadable)
     raise Crm::Ai::MediaError, unreadable unless attachment.file.attached?
 
     reader.check_size!(attachment.file.blob.byte_size)

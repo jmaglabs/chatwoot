@@ -73,6 +73,13 @@ RSpec.describe Crm::AiAgents::MediaVideos, :knowledge_files, :video_files do
     expect(read.last[:images]).to all(be_a(Crm::Ai::Photo))
     expect(pictures).to eq([6])
     expect(requests.last[:system]).to include('never say that you cannot watch videos')
+  end
+
+  it 'keeps what was said with the message, for the people of the inbox' do
+    message = customer_sends(video_bytes)
+
+    respond(message)
+
     expect(message.attachments.first.reload.meta).to include('transcribed_text' => 'Está vazando aqui.')
     expect(message.attachments.first.push_event_data).to include(transcribed_text: 'Está vazando aqui.')
     expect(run.steps.pluck('type')).to include('audio')

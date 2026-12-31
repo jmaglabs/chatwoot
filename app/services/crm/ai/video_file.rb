@@ -17,6 +17,7 @@ class Crm::Ai::VideoFile
   MAX_SIDE = 768
   SCALE = "scale=w='min(#{MAX_SIDE},iw)':h='min(#{MAX_SIDE},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2".freeze
   SAMPLE_RATE = 16_000
+  PROBE_ENTRIES = 'format=duration:stream=codec_type,width,height:stream_disposition=attached_pic'.freeze
   # For everything ffmpeg does with one video.
   TOTAL_SECONDS = 60
   MEMORY = 1.5.gigabytes.to_i
@@ -112,8 +113,7 @@ class Crm::Ai::VideoFile
 
   def probe_file(path)
     target = File.join(@folder, 'probe.json')
-    status = run(PROBE_LIMITS, 'ffprobe', '-v', 'error', '-show_entries', 'format=duration:stream=codec_type,width,height:stream_disposition=attached_pic',
-                 '-of', 'json', *input(path), out: target)
+    status = run(PROBE_LIMITS, 'ffprobe', '-v', 'error', '-show_entries', PROBE_ENTRIES, '-of', 'json', *input(path), out: target)
     raise Crm::Ai::MediaError, 'video_unreadable' unless succeeded?(status)
 
     JSON.parse(File.read(target))
@@ -141,8 +141,8 @@ class Crm::Ai::VideoFile
     duration(probe_file(target))
   end
 
-  def ffmpeg(limits, *arguments)
-    run(limits, 'ffmpeg', '-nostdin', '-v', 'error', '-y', *arguments)
+  def ffmpeg(limits, *)
+    run(limits, 'ffmpeg', '-nostdin', '-v', 'error', '-y', *)
   end
 
   def run(limits, *command, out: File::NULL)

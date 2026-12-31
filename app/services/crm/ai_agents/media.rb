@@ -90,7 +90,7 @@ class Crm::AiAgents::Media
     return if media_of(message).empty?
 
     texts = of_type(message, :audio).map { |audio| transcript(audio) }
-    photos = of_type(message, :image).map { |photo| @photos[photo.id] if chosen_photos.include?(photo) }
+    photos = shown_photos(message)
     pdf_lines, pages = pdfs.lines_and_pages(of_type(message, :pdf))
     video_lines, frames, words = videos.lines_frames_and_words(of_type(message, :video))
     Crm::AiAgents::MediaText.item(
@@ -176,6 +176,11 @@ class Crm::AiAgents::Media
     return [] unless @agent.see_images?
 
     @chosen_photos ||= (older(:image).last(OLDER_PHOTOS) + fresh(:image)).last(MAX_PHOTOS)
+  end
+
+  # One for each photo of the message: nil for one that does not go along.
+  def shown_photos(message)
+    of_type(message, :image).map { |photo| @photos[photo.id] if chosen_photos.include?(photo) }
   end
 
   def see(photo)

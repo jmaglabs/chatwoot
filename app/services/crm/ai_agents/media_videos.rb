@@ -62,7 +62,7 @@ class Crm::AiAgents::MediaVideos
   def read(video)
     return if @readings.key?(video.id)
 
-    seconds, frames, sound = open(video)
+    seconds, frames, sound = watch(video)
     failure, words = hear(video, sound)
     return failure if failure
 
@@ -73,9 +73,9 @@ class Crm::AiAgents::MediaVideos
   end
 
   # [seconds, frames, Crm::Ai::AudioFile still to transcribe or nil]
-  def open(video)
+  def watch(video)
     @opened = true
-    Crm::AiAgents::MediaDownload.open(video, Crm::Ai::VideoFile, 'video_unreadable') do |path|
+    Crm::AiAgents::MediaDownload.with_file(video, Crm::Ai::VideoFile, 'video_unreadable') do |path|
       Crm::Ai::VideoFile.open(path) do |file|
         frames = file.frames
         [file.seconds, frames, (sound_of(file) if Crm::AiAgents::MediaTranscription.text(video).nil?)]
