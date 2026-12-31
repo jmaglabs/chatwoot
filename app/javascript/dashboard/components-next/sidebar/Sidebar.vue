@@ -974,7 +974,10 @@ const sectionEntries = computed(() => ({
       name: 'CRM AI Team',
       label: t('CRM_AI_TEAM.SIDEBAR'),
       icon: 'i-lucide-sparkles',
-      to: accountScopedRoute(AI_TEAM_ROUTES.CENTRAL),
+      // A role that only manages the agents has no Central: it opens on them.
+      to: isAllowed(accountScopedRoute(AI_TEAM_ROUTES.CENTRAL))
+        ? accountScopedRoute(AI_TEAM_ROUTES.CENTRAL)
+        : accountScopedRoute(AI_TEAM_ROUTES.SETTINGS),
       activeOn: AI_TEAM_ROUTE_NAMES,
     },
     // Administrators and the roles with ai_agent_manage.

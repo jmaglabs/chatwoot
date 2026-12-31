@@ -1,4 +1,4 @@
-# The comment agent of an account (Agentes): how the AI writes the public replies of
+# The comment agent of an account (the Relacionamento of the Equipe de IA): how the AI writes the public replies of
 # "Responder todos com IA" in the page "Comentários". It uses the main AI of the account
 # (Configurações > IA > Geral), with its reserves. Born off.
 class InstagramCommentAgent < ApplicationRecord
