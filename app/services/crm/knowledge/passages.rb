@@ -82,11 +82,8 @@ module Crm::Knowledge::Passages
     marked = lines.many? { |line| line.match?(QUESTION) }
     starts = marked ? Set.new : question_starts(lines)
     lines.each_with_index.with_object([]) do |(line, index), list|
-      if list.empty? || starts.include?(index) || new_block?(line, list.last, marked)
-        list << line.dup
-      else
-        list.last << line
-      end
+      list << +'' if list.empty? || starts.include?(index) || new_block?(line, list.last, marked)
+      list.last << line
     end
   end
 
