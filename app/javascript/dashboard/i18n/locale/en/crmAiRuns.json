@@ -445,7 +445,9 @@
       "EVALUATION_COACH": "Improvement suggestions from the ratings",
       "OTHER": "Other AI work ({kind})",
       "COMMENT_REPLIES": "Replies to comments with AI",
-      "KNOWLEDGE_CHECK": "Check of what the Curator saves on its own"
+      "KNOWLEDGE_CHECK": "Check of what the Curator saves on its own",
+      "KNOWLEDGE_TOPICS": "Brain: separating into topics",
+      "KNOWLEDGE_SUBJECTS": "Brain: organizing by subject"
     },
     "SUMMARY": {
       "READ": "Read {n} conversations | Read {n} conversation | Read {n} conversations",
@@ -459,7 +461,9 @@
       "ANALYSED": "Analysed {n} conversations | Analysed {n} conversation | Analysed {n} conversations",
       "REVIEW_REPLIES": "Prepared {n} answers to Google reviews | Prepared {n} answer to a Google review | Prepared {n} answers to Google reviews",
       "ITEMS": "{n} items | {n} item | {n} items",
-      "COMMENT_REPLIES": "Published no reply to comments | Published {n} reply to comments | Published {n} replies to comments"
+      "COMMENT_REPLIES": "Published no reply to comments | Published {n} reply to comments | Published {n} replies to comments",
+      "TOPICS": "Created no topics | Created {n} topic | Created {n} topics",
+      "FILED": "Filed nothing by subject | Filed {n} item by subject | Filed {n} items by subject"
     },
     "GROUPED": {
       "CONVERSATION_CLASSIFIER": "Suggested label and priority for {n} conversations | Suggested label and priority for {n} conversation | Suggested label and priority for {n} conversations",
@@ -522,7 +526,8 @@
     },
     "ERROR_FIX": {
       "UNAUTHORIZED": "{error}. Add a valid key in Settings > Integrations.",
-      "PAYMENT_REQUIRED": "{error}. Add credit on the provider website."
+      "PAYMENT_REQUIRED": "{error}. Add credit on the provider website.",
+      "INCOMPLETE_ANSWER": "The answer of the AI was incomplete. The file was kept: try again in the Brain."
     },
     "FAILED_CALLS": "{n} calls failed | {n} call failed | {n} calls failed",
     "NOT_READ": "All conversations were read. | {n} conversation was not read because the AI did not answer. | {n} conversations were not read because the AI did not answer.",

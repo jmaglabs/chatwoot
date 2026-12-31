@@ -35,6 +35,9 @@ class CrmKnowledgeItem < ApplicationRecord
                       length: { maximum: MAX_CONTENT, message: ->(*) { error_text(:content_long) } }
   validates :source, inclusion: { in: SOURCES }
   validate :account_limit, on: :create
+  # A new article nobody filed gets its subject from the AI. The ones of a file come with the one the person saw.
+  after_create_commit -> { Crm::Knowledge::SubjectsJob.perform_later(account_id, [id], []) },
+                      if: -> { subject.blank? && file_name.blank? }
 
   scope :active, -> { where(active: true) }
   # What can be chosen for this agent.

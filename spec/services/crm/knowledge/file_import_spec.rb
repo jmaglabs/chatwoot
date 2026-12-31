@@ -18,7 +18,9 @@ RSpec.describe Crm::Knowledge::FileImport, :knowledge_files do
     file.file.attach(io: StringIO.new("Entrega em 5 dias.\n\n" * 200), filename: 'a.txt', identify: false)
     allow(Crm::Ai::Client).to receive(:new)
 
-    expect(import).to have_attributes(status: 'ready', failure: nil, read_attempts: 1, chars: 3_998)
+    expect(import).to have_attributes(status: 'review', failure: nil, read_attempts: 1, chars: 3_998)
+    expect(file.topics_draft).to include('status' => 'working', 'next' => 0, 'topics' => [])
+    expect(Crm::Knowledge::TopicsJob).to have_been_enqueued.with(file.id, file.topics_draft['token'])
     expect(file.chunks.count).to be > 3
     expect(file.chunks.pluck(:account_id).uniq).to eq([file.account_id])
     expect(file.text.length).to eq(3_998)

@@ -41,6 +41,7 @@ const SOURCES = {
   suggestion: () => t('CRM_AI_AGENTS.VERSIONS.SOURCES.SUGGESTION'),
   account_ai: () => t('CRM_AI_AGENTS.VERSIONS.SOURCES.ACCOUNT_AI'),
   article_replaced: () => t('CRM_AI_AGENTS.VERSIONS.SOURCES.ARTICLE_REPLACED'),
+  file_converted: () => t('CRM_AI_AGENTS.VERSIONS.SOURCES.FILE_CONVERTED'),
 };
 
 const author = version =>

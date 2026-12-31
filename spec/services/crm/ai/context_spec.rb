@@ -100,6 +100,16 @@ RSpec.describe Crm::Ai::Context do
     expect(context.knowledge_items.map(&:title)).to eq(['Horário'])
   end
 
+  it 'gives the articles that came from a file a space of their own, so they push no written article out' do
+    stub_const("#{described_class}::KNOWLEDGE_CHARS", 200)
+    stub_const('Crm::Knowledge::Excerpts::MAX_CHARS', 200)
+    create(:crm_knowledge_item, account: account, title: 'Escrito', content: 'Atendemos das 9h às 18h.')
+    create(:crm_knowledge_item, account: account, title: 'Manual 1', content: "frete #{'x' * 120}", file_name: 'manual.pdf')
+    create(:crm_knowledge_item, account: account, title: 'Manual 2', content: 'y' * 120, file_name: 'manual.pdf')
+
+    expect(context('frete').knowledge_items.map(&:title)).to eq(['Escrito', 'Manual 1'])
+  end
+
   describe 'with an agent' do
     let(:agent) { create(:crm_ai_agent, account: account) }
     let!(:shared) { create(:crm_knowledge_item, account: account, title: 'Entrega') }

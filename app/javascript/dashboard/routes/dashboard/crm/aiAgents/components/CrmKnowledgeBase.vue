@@ -14,6 +14,8 @@ import KnowledgeFileRow from './KnowledgeFileRow.vue';
 import KnowledgeFileTextDialog from './KnowledgeFileTextDialog.vue';
 import KnowledgeSubjectField from './KnowledgeSubjectField.vue';
 import KnowledgeSubjectSelect from './KnowledgeSubjectSelect.vue';
+import KnowledgeTopicsDialog from './KnowledgeTopicsDialog.vue';
+import { formatUsd } from '../../../settings/crmAi/helpers';
 import { useFileDrop } from '../composables/useFileDrop';
 import { useKnowledgeFiles } from '../composables/useKnowledgeFiles';
 import { useKnowledgeSubjects } from '../composables/useKnowledgeSubjects';
@@ -38,7 +40,7 @@ const props = defineProps({
 // chosen: files were added (picked or dropped), so the page can show them.
 const emit = defineEmits(['subjects', 'summary', 'chosen']);
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { subjectName } = useKnowledgeSubjects();
 
 const DEFAULT_META = { max_title: 150, max_content: 4000, max_items: 300 };
@@ -64,10 +66,24 @@ const {
   add: addFiles,
   update: updateFile,
   remove: removeFile,
+  startTopics,
+  discardTopics,
 } = useKnowledgeFiles();
 const busyFileId = ref(null);
 const fileInput = useTemplateRef('fileInput');
 const textDialog = useTemplateRef('textDialog');
+const topicsDialog = useTemplateRef('topicsDialog');
+const isOrganizing = ref(false);
+// Why the account has no AI to read a new file, or null.
+const aiBlocked = computed(() => meta.value.ai_blocked || null);
+const blockedMessage = computed(
+  () =>
+    ({
+      disabled: t('CRM_KNOWLEDGE.AI_BLOCKED.DISABLED'),
+      provider_missing: t('CRM_KNOWLEDGE.AI_BLOCKED.PROVIDER_MISSING'),
+      over_budget: t('CRM_KNOWLEDGE.AI_BLOCKED.OVER_BUDGET'),
+    })[aiBlocked.value]
+);
 
 const term = computed(() => normalize(props.search.trim()));
 const filteredItems = computed(() =>
@@ -97,6 +113,7 @@ const summary = computed(() => ({
   error: hasError.value,
   texts: countSubjects(items.value),
   files: countSubjects(files.value),
+  aiBlocked: aiBlocked.value,
 }));
 watch(summary, value => emit('summary', value), { immediate: true });
 
@@ -115,16 +132,20 @@ const canSave = computed(
   () => !!form.title.trim() && !!form.content.trim() && !isSaving.value
 );
 
+const refresh = async () => {
+  const [{ data }] = await Promise.all([
+    CrmKnowledgeItemsAPI.get(),
+    loadFiles(),
+  ]);
+  items.value = data.payload || [];
+  meta.value = { ...DEFAULT_META, ...(data.meta || {}) };
+};
+
 const load = async () => {
   isLoading.value = true;
   hasError.value = false;
   try {
-    const [{ data }] = await Promise.all([
-      CrmKnowledgeItemsAPI.get(),
-      loadFiles(),
-    ]);
-    items.value = data.payload || [];
-    meta.value = { ...DEFAULT_META, ...(data.meta || {}) };
+    await refresh();
   } catch (error) {
     hasError.value = true;
   } finally {
@@ -240,6 +261,10 @@ const alertFull = () =>
 
 const sendFiles = chosen => {
   if (!chosen?.length || isLoading.value || hasError.value) return;
+  if (aiBlocked.value) {
+    useAlert(blockedMessage.value);
+    return;
+  }
   if (isFull.value) {
     alertFull();
     return;
@@ -303,6 +328,79 @@ const askToRemoveFile = file =>
     action: () => deleteFile(file),
   });
 
+const organizeFile = file => withFile(file, () => startTopics(file));
+
+// A file kept from before: says what it costs and what happens to the file.
+const askToConvert = file =>
+  withFile(file, async () => {
+    const { data } = await CrmKnowledgeFilesAPI.show(file.id);
+    const { calls, cost_cents: cents } = data.payload.estimate;
+    const cost =
+      cents === null
+        ? t('CRM_KNOWLEDGE.TOPICS.NO_COST', { calls }, calls)
+        : t(
+            'CRM_KNOWLEDGE.TOPICS.COST',
+            { calls, cost: formatUsd(cents, locale.value) },
+            calls
+          );
+    deleteDialog.value.ask({
+      title: t('CRM_KNOWLEDGE.TOPICS.CONVERT_TITLE'),
+      description: `${t('CRM_KNOWLEDGE.TOPICS.CONVERT_TEXT', { name: file.name })} ${cost}`,
+      confirmLabel: t('CRM_KNOWLEDGE.TOPICS.CONVERT_CONFIRM'),
+      type: 'edit',
+      action: () => organizeFile(file),
+    });
+  });
+
+// Topics ready to review were already paid for: asks before losing them.
+const askToDiscard = file => {
+  const discard = () => withFile(file, () => discardTopics(file));
+  if (file.topics?.status !== 'ready') {
+    discard();
+    return;
+  }
+  deleteDialog.value.ask({
+    title: t('CRM_KNOWLEDGE.TOPICS.DISCARD_TITLE'),
+    description: t('CRM_KNOWLEDGE.TOPICS.DISCARD_TEXT', { name: file.name }),
+    confirmLabel: t('CRM_KNOWLEDGE.TOPICS.DISCARD'),
+    action: discard,
+  });
+};
+
+const onTopicsConfirmed = async () => {
+  try {
+    await refresh();
+  } catch (error) {
+    await load();
+  }
+};
+
+const organize = async () => {
+  isOrganizing.value = true;
+  try {
+    const { data } = await CrmKnowledgeItemsAPI.organize();
+    meta.value = { ...meta.value, unfiled: 0 };
+    useAlert(
+      data.payload.count
+        ? t('CRM_KNOWLEDGE.ORGANIZE.STARTED')
+        : t('CRM_KNOWLEDGE.ORGANIZE.NOTHING')
+    );
+  } catch (error) {
+    useAlert(apiErrorMessage(error, t('CRM_KNOWLEDGE.GENERIC_ERROR')));
+  } finally {
+    isOrganizing.value = false;
+  }
+};
+
+const askToOrganize = () =>
+  deleteDialog.value.ask({
+    title: t('CRM_KNOWLEDGE.ORGANIZE.TITLE'),
+    description: t('CRM_KNOWLEDGE.ORGANIZE.TEXT'),
+    confirmLabel: t('CRM_KNOWLEDGE.ORGANIZE.ACTION'),
+    type: 'edit',
+    action: organize,
+  });
+
 const downloadFile = async file => {
   try {
     const { data } = await CrmKnowledgeFilesAPI.download(file.id);
@@ -339,6 +437,13 @@ onMounted(load);
       @change="onFilesChosen"
     />
     <KnowledgeFileTextDialog ref="textDialog" />
+    <KnowledgeTopicsDialog
+      ref="topicsDialog"
+      :room="meta.max_items - totalCount + 1"
+      :max-title="meta.max_title"
+      :max-content="meta.max_content"
+      @confirmed="onTopicsConfirmed"
+    />
     <KnowledgeDeleteDialog ref="deleteDialog" />
 
     <div v-if="isLoading" class="flex justify-center py-10">
@@ -360,6 +465,14 @@ onMounted(load);
       />
     </div>
     <template v-else>
+      <p
+        v-if="aiBlocked"
+        class="p-3 mb-0 text-sm border rounded-xl border-n-amber-6 bg-n-amber-2 text-n-slate-12"
+        role="status"
+        data-testid="knowledge-ai-blocked"
+      >
+        {{ blockedMessage }}
+      </p>
       <div v-if="!isEmpty" class="flex flex-wrap gap-2">
         <Button
           data-testid="knowledge-new"
@@ -377,8 +490,21 @@ onMounted(load);
           variant="faded"
           size="sm"
           type="button"
-          :disabled="isFull"
+          :disabled="isFull || !!aiBlocked"
           @click="fileInput.click()"
+        />
+        <Button
+          v-if="meta.unfiled > 0 && !aiBlocked"
+          data-testid="knowledge-organize"
+          :label="t('CRM_KNOWLEDGE.ORGANIZE.ACTION')"
+          icon="i-lucide-sparkles"
+          variant="faded"
+          color="slate"
+          size="sm"
+          type="button"
+          :is-loading="isOrganizing"
+          :disabled="isOrganizing"
+          @click="askToOrganize"
         />
       </div>
       <div v-if="!isEmpty" class="flex flex-col gap-1 text-xs text-n-slate-11">
@@ -394,6 +520,7 @@ onMounted(load);
         <p class="mb-0">
           {{ t('CRM_KNOWLEDGE.FILES.HINT', { max: maxMegabytes }) }}
         </p>
+        <p class="mb-0">{{ t('CRM_KNOWLEDGE.TOPICS.HINT') }}</p>
       </div>
 
       <div
@@ -493,6 +620,7 @@ onMounted(load);
             icon="i-lucide-upload"
             size="sm"
             type="button"
+            :disabled="!!aiBlocked"
             @click="fileInput.click()"
           />
           <Button
@@ -507,6 +635,7 @@ onMounted(load);
         </div>
         <p class="mb-0 text-xs max-w-md w-full text-n-slate-11">
           {{ t('CRM_KNOWLEDGE.FILES.HINT', { max: maxMegabytes }) }}
+          {{ t('CRM_KNOWLEDGE.TOPICS.HINT') }}
         </p>
       </div>
       <p
@@ -558,6 +687,11 @@ onMounted(load);
           :key="file.id"
           :file="file"
           :is-busy="busyFileId === file.id"
+          :ai-blocked="!!aiBlocked"
+          @organize="organizeFile(file)"
+          @convert="askToConvert(file)"
+          @review="topicsDialog.open(file)"
+          @discard="askToDiscard(file)"
           @toggle="active => toggleFile(file, active)"
           @view="textDialog.open(file)"
           @download="downloadFile(file)"
@@ -595,6 +729,15 @@ onMounted(load);
                 :class="{ 'line-clamp-3': !item.revision }"
               >
                 {{ item.content }}
+              </span>
+              <span
+                v-if="item.file_name"
+                data-testid="knowledge-from-file"
+                class="text-xs break-words text-n-slate-10"
+              >
+                {{
+                  t('CRM_KNOWLEDGE.TOPICS.FROM_FILE', { name: item.file_name })
+                }}
               </span>
               <span
                 v-if="!item.active && item.replaces_title"

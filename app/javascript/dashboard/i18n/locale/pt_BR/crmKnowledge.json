@@ -57,7 +57,8 @@
       "TEACH_TEXT": "Escrever texto",
       "EMPTY": "Ainda não há nada no Cérebro. Ensine algo novo e o mapa ganha o primeiro ramo.",
       "LOAD_ERROR": "Não foi possível carregar o mapa.",
-      "RETRY": "Tentar de novo"
+      "RETRY": "Tentar de novo",
+      "FILE_NEEDS_AI": "Para enviar arquivo, a IA precisa estar ligada."
     }
   },
   "CRM_KNOWLEDGE": {
@@ -125,6 +126,57 @@
         "TOO_SLOW": "A leitura demorou demais. Divida em arquivos menores ou envie em outro formato, como Word ou texto.",
         "INTERNAL": "Falha nossa na leitura. Exclua e envie de novo. Se repetir, avise o suporte."
       }
+    },
+    "AI_BLOCKED": {
+      "DISABLED": "Para ensinar arquivos novos ao Cérebro, ligue a IA em Ver tudo em IA › Configurações da IA. O que já está aqui continua valendo para os agentes.",
+      "PROVIDER_MISSING": "Para ensinar arquivos novos ao Cérebro, cadastre uma API key em Ver tudo em IA › Configurações da IA. O que já está aqui continua valendo para os agentes.",
+      "OVER_BUDGET": "A IA chegou ao limite do mês, então o Cérebro não recebe arquivos novos por enquanto. Ajuste o limite em Ver tudo em IA › Uso e auditoria da IA. O que já está aqui continua valendo."
+    },
+    "TOPICS": {
+      "HINT": "A IA lê cada arquivo e separa em tópicos para você conferir. Quando você confirma, o arquivo é apagado e ficam só os tópicos.",
+      "WAITING": "Ainda sem uso",
+      "WORKING": "Separando em tópicos: {percent}%",
+      "READY": "1 tópico para revisar | {count} tópicos para revisar",
+      "FAILED": "A separação parou: {cause}. O arquivo foi mantido.",
+      "NONE": "Ainda não separado em tópicos. Nenhum agente usa até lá.",
+      "INCOMPLETE": "a resposta da IA veio incompleta",
+      "EMPTY": "não há texto para separar",
+      "INTERNAL": "falha nossa",
+      "BLOCKED": "a IA está desligada, sem API key ou no limite do mês",
+      "ORGANIZE": "Separar em tópicos",
+      "REVIEW": "Revisar tópicos",
+      "DISCARD": "Descartar tópicos",
+      "DISCARD_TITLE": "Descartar os tópicos?",
+      "DISCARD_TEXT": "Os tópicos de \"{name}\" se perdem e o arquivo é mantido. Separar de novo usa a IA outra vez.",
+      "CONVERT": "Transformar em tópicos",
+      "CONVERT_TITLE": "Transformar este arquivo em tópicos?",
+      "CONVERT_TEXT": "A IA lê \"{name}\" e separa em tópicos. Você confere antes: o arquivo só é apagado quando você confirmar, e até lá os agentes continuam usando.",
+      "CONVERT_CONFIRM": "Separar",
+      "COST": "Usa a IA da conta: cerca de 1 leitura, custo estimado {cost}. | Usa a IA da conta: cerca de {calls} leituras, custo estimado {cost}.",
+      "NO_COST": "Usa a IA da conta: cerca de 1 leitura. | Usa a IA da conta: cerca de {calls} leituras.",
+      "DIALOG_TITLE": "Confira os tópicos",
+      "HELP": "Cada tópico vira um artigo. O texto é o do arquivo: mude ou remova o que quiser.",
+      "EDIT": "Editar",
+      "DONE": "Pronto",
+      "REMOVE": "Remover",
+      "RESTORE": "Voltar a incluir",
+      "SUM": "1 artigo será criado; cabem {room} na base. | {count} artigos serão criados; cabem {room} na base.",
+      "OVER_ROOM": "Não cabem todos. Remova alguns tópicos, ou exclua itens da base antes. Nada foi apagado.",
+      "INCOMPLETE_TOPIC": "Há tópico sem título ou sem conteúdo.",
+      "ERASE_WARNING": "Ao confirmar, o arquivo e o texto lido dele são apagados de vez. Não dá para desfazer, e os tópicos que você removeu se perdem.",
+      "NOT_READ": "O que não foi lido se perde junto com o original: imagens, cabeçalho, rodapé e texto oculto do Word, abas e colunas ocultas de planilha e comentários.",
+      "AWARE": "Conferi os tópicos e entendo que o arquivo será apagado.",
+      "CONFIRM": "Criar e apagar",
+      "CREATED": "1 artigo criado. O arquivo foi apagado. | {count} artigos criados. O arquivo foi apagado.",
+      "LOAD_ERROR": "Não foi possível abrir os tópicos.",
+      "FROM_FILE": "Aprendido de {name}"
+    },
+    "ORGANIZE": {
+      "ACTION": "Organizar por assunto",
+      "TITLE": "Organizar por assunto?",
+      "TEXT": "A IA escolhe o assunto do que está sem. Os textos não mudam e o que você já organizou fica como está. Usa a IA da conta.",
+      "STARTED": "A IA está organizando. Atualize em instantes para ver os assuntos.",
+      "NOTHING": "Nada para organizar."
     }
   },
   "CRM_COMPANY_MEMORY": {
