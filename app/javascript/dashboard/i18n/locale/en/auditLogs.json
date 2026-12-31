@@ -223,6 +223,7 @@
       "GOOGLE_BUSINESS_CONNECTION": "the Google Business connection",
       "GOOGLE_BUSINESS_PROFILE": "the Google Business profile",
       "INBOX": "the connection",
+      "INSTAGRAM_COMMENT_AGENT": "the comment agent",
       "INSTAGRAM_COMMENT_AUTOMATION": "the comment automation",
       "INTEGRATIONS_HOOK": "the integration",
       "LABEL": "the label",

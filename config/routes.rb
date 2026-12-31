@@ -123,6 +123,9 @@ Rails.application.routes.draw do
           end
 
           namespace :crm do
+            resource :comment_agent, only: [:show, :update] do
+              post :test
+            end
             resource :setup, only: [:show, :update] do
               post :assistant
               post :proposal
@@ -570,6 +573,7 @@ Rails.application.routes.draw do
               post :unhide
             end
           end
+          resource :instagram_comment_reply_all, only: [:show, :create, :destroy], controller: 'instagram_comment_reply_all'
           resources :instagram_comment_automations, only: [:index, :show, :create, :update, :destroy] do
             get :runs, on: :member
           end

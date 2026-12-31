@@ -33,6 +33,14 @@ const REVIEW_TEXTS = {
   cancelled: (t, values) => t('INBOX.WORK.REVIEWS.CANCELLED', values),
 };
 
+const COMMENT_REPLIES = 'comment_replies';
+const COMMENT_TEXTS = {
+  running: (t, values) => t('INBOX.WORK.COMMENTS.RUNNING', values),
+  done: (t, values) => t('INBOX.WORK.COMMENTS.DONE', values),
+  stopped: (t, values) => t('INBOX.WORK.COMMENTS.STOPPED', values),
+  cancelled: (t, values) => t('INBOX.WORK.COMMENTS.CANCELLED', values),
+};
+
 const RUNNING_TEXTS = {
   ai: {
     ofTotal: (t, { done, total }) =>
@@ -54,6 +62,8 @@ export const workText = (t, item, number = String) => {
   const count = item.done || 0;
   const values = { done: number(count), total: number(item.total || 0) };
   if (item.kind === REVIEW_REPLIES) return REVIEW_TEXTS[item.state](t, values);
+  if (item.kind === COMMENT_REPLIES)
+    return COMMENT_TEXTS[item.state](t, values);
   if (isRunning(item)) {
     const texts = RUNNING_TEXTS[item.type];
     if (item.total) return texts.ofTotal(t, values);
@@ -113,6 +123,12 @@ export const workLink = (t, item, route) => {
     return {
       to: route('google_business_reviews', {}, { status: 'suggested' }),
       label: t('INBOX.WORK.LINKS.REVIEWS'),
+    };
+  }
+  if (item.kind === COMMENT_REPLIES) {
+    return {
+      to: route('instagram_comments', {}, { filter: 'needs_you' }),
+      label: t('INBOX.WORK.LINKS.COMMENTS'),
     };
   }
   const rates =

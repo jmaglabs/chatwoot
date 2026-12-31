@@ -443,7 +443,8 @@
       "GOOGLE_REVIEW_REPLIES": "Answers to Google reviews",
       "CONTACT_MEMORY": "Memory of the contacts",
       "EVALUATION_COACH": "Improvement suggestions from the ratings",
-      "OTHER": "Other AI work ({kind})"
+      "OTHER": "Other AI work ({kind})",
+      "COMMENT_REPLIES": "Replies to comments with AI"
     },
     "SUMMARY": {
       "READ": "Read {n} conversations | Read {n} conversation | Read {n} conversations",
@@ -456,7 +457,8 @@
       "ANONYMIZED": "Anonymized no contacts | Anonymized {n} idle contact | Anonymized {n} idle contacts",
       "ANALYSED": "Analysed {n} conversations | Analysed {n} conversation | Analysed {n} conversations",
       "REVIEW_REPLIES": "Prepared {n} answers to Google reviews | Prepared {n} answer to a Google review | Prepared {n} answers to Google reviews",
-      "ITEMS": "{n} items | {n} item | {n} items"
+      "ITEMS": "{n} items | {n} item | {n} items",
+      "COMMENT_REPLIES": "Published no reply to comments | Published {n} reply to comments | Published {n} replies to comments"
     },
     "GROUPED": {
       "CONVERSATION_CLASSIFIER": "Suggested label and priority for {n} conversations | Suggested label and priority for {n} conversation | Suggested label and priority for {n} conversations",
@@ -509,7 +511,12 @@
       "COST_CAP": "Stopped before the end: the cost reached the confirmed ceiling.",
       "OFF": "Stopped before the end: the part asked for was turned off.",
       "DAILY_LIMIT": "Reached the daily limit of conversations you chose.",
-      "CANCELLED": "It was cancelled before the end."
+      "CANCELLED": "It was cancelled before the end.",
+      "SEND_PAUSED": "Stopped before the end: the automatic sends of the account were paused.",
+      "NETWORK_DISCONNECTED": "Stopped before the end: the connection with Meta dropped. Reconnect the inbox.",
+      "NETWORK_PERMISSION": "Stopped before the end: Meta refused the reply for lack of permission. Reconnect the inbox.",
+      "NETWORK_LIMIT": "Stopped before the end: Meta asked to slow down. Try again later.",
+      "NO_ANSWER_COMMENTS": "Stopped before the end: it failed many times in a row."
     },
     "ERROR_FIX": {
       "UNAUTHORIZED": "{error}. Add a valid key in Settings > Integrations.",
@@ -547,6 +554,7 @@
       "SUGGESTIONS": "See suggestions to approve",
       "COSTS": "See costs and limit",
       "AUDIT": "See the report"
-    }
+    },
+    "NOT_REPLIED": "Every comment got a reply. | {n} reply was not published because of an error. | {n} replies were not published because of an error."
   }
 }

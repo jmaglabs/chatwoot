@@ -154,7 +154,14 @@
         "SUGGESTIONS": "See suggestions",
         "AUDIT": "See ratings",
         "REVIEWS": "See answers",
-        "DETAILS": "See details"
+        "DETAILS": "See details",
+        "COMMENTS": "See comments"
+      },
+      "COMMENTS": {
+        "RUNNING": "Replying to comments: {done} of {total}",
+        "DONE": "Done: {done} of {total} conversations of comments",
+        "STOPPED": "Stopped before the end: {done} of {total}",
+        "CANCELLED": "Cancelled: {done} of {total}"
       }
     },
     "SUMMARY": {

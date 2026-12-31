@@ -1,12 +1,16 @@
 <script setup>
 // "Comentários" of Instagram and of the Facebook page: the posts on one side and the comments of the chosen
 // one (or of all) on the other. On a phone, one at a time; the address says which.
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+
+import Button from 'dashboard/components-next/button/Button.vue';
 
 import ListingState from 'dashboard/components-next/listing/ListingState.vue';
 import ScreenTabs from 'dashboard/components-next/screenTabs/ScreenTabs.vue';
@@ -14,6 +18,7 @@ import Select from 'dashboard/components-next/select/Select.vue';
 import CrmEmptyState from '../crm/components/CrmEmptyState.vue';
 import CommentsPane from './components/CommentsPane.vue';
 import PostList from './components/PostList.vue';
+import ReplyAll from './components/ReplyAll.vue';
 import { INSTAGRAM_COMMENTS_ROUTE } from './instagramComments.routes';
 import { useInstagramPosts } from './useInstagramPosts';
 
@@ -23,6 +28,7 @@ const REFRESH_DELAY = 1000;
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
+const { checkPermissions, isFeatureFlagEnabled } = usePolicy();
 const {
   posts,
   inboxes,
@@ -53,6 +59,19 @@ const backToPosts = () =>
   router.push({ query: { ...route.query, post: undefined } });
 const chooseInbox = id => router.push({ query: { inbox: id } });
 
+// It spends AI and publishes in the name of the company: administrators only.
+const canReplyAll = computed(
+  () =>
+    Boolean(inboxId.value) &&
+    checkPermissions(['administrator']) &&
+    isFeatureFlagEnabled(FEATURE_FLAGS.AI_AGENTS)
+);
+const replyAll = ref(null);
+const showForYou = () =>
+  router.push({
+    query: { inbox: inboxId.value, post: ALL_POSTS, filter: 'needs_you' },
+  });
+
 const loadInbox = () => load(Number(route.query.inbox) || undefined);
 watch(
   () => [route.name, route.params.accountId, route.query.inbox],
@@ -75,18 +94,45 @@ useEmitter(BUS_EVENTS.INSTAGRAM_COMMENTS_UPDATED, data => {
       <h1 class="m-0 text-xl font-medium text-n-slate-12">
         {{ t('INSTAGRAM_COMMENTS.TITLE') }}
       </h1>
-      <Select
-        v-if="inboxes.length > 1"
-        :model-value="inboxId"
-        :options="inboxOptions"
-        :aria-label="t('INSTAGRAM_COMMENTS.INBOX')"
-        class="max-w-full [&>select]:max-w-full"
-        data-testid="instagram-inbox"
-        @update:model-value="chooseInbox"
-      />
+      <div
+        v-if="inboxes.length > 1 || canReplyAll"
+        class="flex flex-wrap items-center min-w-0 gap-2"
+      >
+        <Select
+          v-if="inboxes.length > 1"
+          :model-value="inboxId"
+          :options="inboxOptions"
+          :aria-label="t('INSTAGRAM_COMMENTS.INBOX')"
+          class="max-w-full [&>select]:max-w-full"
+          data-testid="instagram-inbox"
+          @update:model-value="chooseInbox"
+        />
+        <Button
+          v-if="canReplyAll"
+          type="button"
+          size="sm"
+          icon="i-lucide-sparkles"
+          :label="t('INSTAGRAM_COMMENTS.REPLY_ALL.OPEN')"
+          data-testid="instagram-reply-all"
+          @click="replyAll?.open()"
+        />
+      </div>
     </header>
     <div class="px-4 sm:px-6 shrink-0" :class="{ 'max-lg:hidden': hasChosen }">
       <ScreenTabs group="comments" class="!border-b-0" />
+    </div>
+    <div
+      v-if="canReplyAll"
+      class="shrink-0"
+      :class="{ 'max-lg:hidden': hasChosen }"
+    >
+      <ReplyAll
+        :key="inboxId"
+        ref="replyAll"
+        :inbox-id="inboxId"
+        :inboxes="inboxes"
+        @show-for-you="showForYou"
+      />
     </div>
 
     <ListingState

@@ -24,6 +24,7 @@ class CrmKnowledgeItem < ApplicationRecord
 
   before_validation :strip_text
   after_destroy -> { CrmAiAgent.forget_knowledge(account_id, :knowledge_item_ids, id) }
+  after_destroy -> { InstagramCommentAgent.forget_knowledge(account_id, :knowledge_item_ids, id) }
   after_save :turn_replaced_off, if: -> { replaces_id && active? }
 
   validates :title, presence: { message: ->(*) { error_text(:title_blank) } },
@@ -35,7 +36,8 @@ class CrmKnowledgeItem < ApplicationRecord
 
   scope :active, -> { where(active: true) }
   # What can be chosen for this agent.
-  scope :offered_to, ->(agent) { where(account_id: agent.account_id, crm_ai_agent_id: [nil, agent.id]) }
+  # An article of one agent is read only by it; the comment agent (InstagramCommentAgent) reads none of those.
+  scope :offered_to, ->(agent) { where(account_id: agent.account_id, crm_ai_agent_id: [nil, (agent.id if agent.is_a?(CrmAiAgent))].uniq) }
   scope :recent_first, -> { order(updated_at: :desc, id: :desc) }
 
   # What this agent may read. Without one, all that is not of a single agent.
@@ -75,6 +77,7 @@ class CrmKnowledgeItem < ApplicationRecord
     if old
       old.update!(active: false)
       CrmAiAgent.replace_knowledge_item(account_id, old.id, id)
+      InstagramCommentAgent.replace_knowledge_item(account_id, old.id, id)
     end
     update_columns(replaces_id: nil) # rubocop:disable Rails/SkipsModelValidations
   end

@@ -125,6 +125,7 @@ const WITHOUT_NUMBER = [
   'CrmMetaConnection',
   'CrmSendSetting',
   'GoogleBusinessConnection',
+  'InstagramCommentAgent',
 ];
 // Said by the contact they are of.
 const OF_A_CONTACT = ['CrmContactMemory', 'CrmContactOwner', 'Note'];

@@ -58,6 +58,23 @@ describe('backgroundWork', () => {
     });
   });
 
+  it('speaks of comments and opens what was left for a person', () => {
+    const item = state => ai('comment_replies', { state, done: 3, total: 9 });
+    ['running', 'done', 'stopped', 'cancelled'].forEach(state =>
+      expect(workText(t, item(state))).toBe(
+        `INBOX.WORK.COMMENTS.${state.toUpperCase()} {"done":"3","total":"9"}`
+      )
+    );
+    expect(workLink(t, item('done'), route)).toEqual({
+      to: {
+        name: 'instagram_comments',
+        params: {},
+        query: { filter: 'needs_you' },
+      },
+      label: 'INBOX.WORK.LINKS.COMMENTS',
+    });
+  });
+
   it('has a percentage only with a total, and never above 100', () => {
     expect(workPercent({ done: 673, total: 2922 })).toBe(23);
     expect(workPercent({ done: 12, total: 9 })).toBe(100);
