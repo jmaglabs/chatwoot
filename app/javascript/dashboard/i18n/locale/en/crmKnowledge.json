@@ -1,19 +1,46 @@
 {
   "CRM_AI_KNOWLEDGE": {
-    "PAGE_TITLE": "AI knowledge",
-    "INTRO": "What the AI agents know about your company.",
+    "PAGE_TITLE": "Brain",
+    "INTRO": "Everything the AI agents know about your company, in one place.",
     "TABS": {
+      "ALL": "Everything",
       "BASE": "Knowledge base",
-      "MEMORY": "Company memory"
+      "MEMORY": "Company memory",
+      "REVIEW": "To approve",
+      "REVIEW_COUNT": "To approve ({count})"
     },
     "HELP": {
+      "ALL": "Articles, files and facts together. Search, filter by subject or change the subject of each item. Organizing does not change what the AI reads.",
       "BASE": "For longer articles and files, like a price list, a return policy or a manual. Each agent reads only the ones it may use and, when the base is big, only the parts related to the customer's question.",
-      "MEMORY": "For short facts, like opening hours, address and way of speaking: up to 30, of up to 300 characters each. All AI agents read these facts in every reply."
+      "MEMORY": "For short facts, like opening hours, address and way of speaking: up to 30, of up to 300 characters each. All AI agents read these facts in every reply.",
+      "REVIEW": "What the AI suggests from the conversations. Nothing gets in without your approval."
+    },
+    "SEARCH": "Search the Brain",
+    "FILTER_BY_SUBJECT": "Filter by subject",
+    "ALL_SUBJECTS": "All",
+    "SUBJECT": "Subject",
+    "SUBJECT_OF": "Subject of {name}",
+    "MOVED": "Subject saved: {subject}.",
+    "NOTHING_IN_SUBJECT": "Nothing in this subject.",
+    "NO_FACT_FOUND": "No fact found.",
+    "DELETE_ARTICLE": "The article \"{name}\" will be deleted and the AI stops using it. This cannot be undone.",
+    "DELETE_FILE": "The file \"{name}\" will be deleted and the AI stops using it. This cannot be undone.",
+    "DELETE_FACT": "The fact \"{name}\" will be deleted and the AI stops using it. This cannot be undone.",
+    "SUBJECTS": {
+      "NONE": "No subject",
+      "COMPANY": "Company",
+      "PRODUCTS": "Products",
+      "OFFER": "Offer",
+      "SALES": "Sales",
+      "POLICIES": "Policies",
+      "SUPPORT": "Customer service",
+      "MARKETING": "Marketing",
+      "NUMBERS": "Numbers",
+      "OTHER": "Other"
     }
   },
   "CRM_KNOWLEDGE": {
     "COUNT": "{count} of {max} items · {active} on",
-    "SEARCH": "Search the base",
     "NEW": "New article",
     "TITLE_LABEL": "Title",
     "TITLE_PLACEHOLDER": "E.g. Delivery times",

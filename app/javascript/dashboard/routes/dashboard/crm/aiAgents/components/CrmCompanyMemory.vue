@@ -1,5 +1,13 @@
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref } from 'vue';
+import {
+  computed,
+  nextTick,
+  onMounted,
+  reactive,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import CrmCompanyMemoriesAPI from 'dashboard/api/crmCompanyMemories';
@@ -8,12 +16,33 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import { apiErrorMessage } from '../helpers';
+import KnowledgeDeleteDialog from './KnowledgeDeleteDialog.vue';
+import KnowledgeSubjectField from './KnowledgeSubjectField.vue';
+import KnowledgeSubjectSelect from './KnowledgeSubjectSelect.vue';
+import { useKnowledgeSubjects } from '../composables/useKnowledgeSubjects';
+import {
+  NO_SUBJECT,
+  apiErrorMessage,
+  countSubjects,
+  inSubject,
+  normalizeText as normalize,
+} from '../helpers';
 
-// Content of the "Memória da empresa" page. Everything here goes whole into
+// Cérebro, "Memória da empresa". Everything here goes whole into
 // every answer of every AI agent, so the facts are few and short; long texts
 // belong to the knowledge base.
+const props = defineProps({
+  // The search and the subject filter of the page.
+  search: { type: String, default: '' },
+  subject: { type: String, default: '' },
+  // Shown with the other sections: says which one this is.
+  showHeading: { type: Boolean, default: false },
+});
+// How many facts each subject has, for the filter of the page.
+const emit = defineEmits(['subjects']);
+
 const { t, locale } = useI18n();
+const { subjectName } = useKnowledgeSubjects();
 
 const DEFAULT_META = { max_content: 300, max_items: 30 };
 
@@ -23,17 +52,27 @@ const isLoading = ref(true);
 const hasError = ref(false);
 // null: no form; 'new': new fact; a number: id of the fact in edition.
 const editingId = ref(null);
-const form = reactive({ content: '', validUntil: '' });
+const form = reactive({ content: '', validUntil: '', subject: '' });
 const formElement = ref(null);
 const isSaving = ref(false);
 const busyId = ref(null);
-const confirmingId = ref(null);
+const deleteDialog = useTemplateRef('deleteDialog');
 
 const isUsed = fact => fact.active && !fact.expired;
 const usedCount = computed(() => facts.value.filter(isUsed).length);
 const isFull = computed(() => facts.value.length >= meta.value.max_items);
 const isEmpty = computed(() => !facts.value.length && editingId.value === null);
 const canSave = computed(() => !!form.content.trim() && !isSaving.value);
+const term = computed(() => normalize(props.search.trim()));
+const filteredFacts = computed(() =>
+  facts.value.filter(
+    fact =>
+      inSubject(fact, props.subject) &&
+      normalize(fact.content).includes(term.value)
+  )
+);
+const subjectCounts = computed(() => countSubjects(facts.value));
+watch(subjectCounts, counts => emit('subjects', counts), { immediate: true });
 
 const load = async () => {
   isLoading.value = true;
@@ -54,7 +93,8 @@ const openForm = async (fact = null) => {
   editingId.value = fact ? fact.id : 'new';
   form.content = fact?.content || '';
   form.validUntil = fact?.valid_until || '';
-  confirmingId.value = null;
+  if (fact) form.subject = fact.subject || '';
+  else form.subject = props.subject === NO_SUBJECT ? '' : props.subject;
   await nextTick();
   formElement.value?.scrollIntoView?.({ block: 'nearest' });
 };
@@ -63,6 +103,7 @@ const closeForm = () => {
   editingId.value = null;
   form.content = '';
   form.validUntil = '';
+  form.subject = '';
 };
 
 const showError = error =>
@@ -78,6 +119,7 @@ const save = async () => {
   const payload = {
     content: form.content.trim(),
     valid_until: form.validUntil || null,
+    subject: form.subject || null,
   };
   try {
     if (editingId.value === 'new') {
@@ -111,6 +153,20 @@ const toggleActive = async (fact, active) => {
   }
 };
 
+// Filing is not editing: who saved it and when stay.
+const fileFact = async (fact, subject) => {
+  busyId.value = fact.id;
+  try {
+    const { data } = await CrmCompanyMemoriesAPI.update(fact.id, { subject });
+    replaceFact(data.payload);
+    useAlert(t('CRM_AI_KNOWLEDGE.MOVED', { subject: subjectName(subject) }));
+  } catch (error) {
+    showError(error);
+  } finally {
+    busyId.value = null;
+  }
+};
+
 const remove = async fact => {
   busyId.value = fact.id;
   try {
@@ -122,9 +178,15 @@ const remove = async fact => {
     showError(error);
   } finally {
     busyId.value = null;
-    confirmingId.value = null;
   }
 };
+
+const askToRemove = fact =>
+  deleteDialog.value.ask({
+    title: t('CRM_COMPANY_MEMORY.CONFIRM_DELETE'),
+    description: t('CRM_AI_KNOWLEDGE.DELETE_FACT', { name: fact.content }),
+    action: () => remove(fact),
+  });
 
 const formatDay = date =>
   new Intl.DateTimeFormat(locale.value.replace('_', '-'), {
@@ -149,6 +211,10 @@ onMounted(load);
 
 <template>
   <section class="flex flex-col gap-4" data-testid="company-memory">
+    <h2 v-if="showHeading" class="mb-0 text-base font-medium text-n-slate-12">
+      {{ t('CRM_AI_KNOWLEDGE.TABS.MEMORY') }}
+    </h2>
+    <KnowledgeDeleteDialog ref="deleteDialog" />
     <div v-if="isLoading" class="flex justify-center py-10">
       <Spinner />
     </div>
@@ -222,6 +288,7 @@ onMounted(load);
           :label="t('CRM_COMPANY_MEMORY.VALID_UNTIL_LABEL')"
           data-testid="company-memory-valid-until"
         />
+        <KnowledgeSubjectField v-model="form.subject" />
         <div class="flex flex-wrap gap-2">
           <Button
             data-testid="company-memory-save"
@@ -265,12 +332,23 @@ onMounted(load);
         />
       </div>
 
+      <p
+        v-if="facts.length && !filteredFacts.length"
+        data-testid="company-memory-no-results"
+        class="py-6 mb-0 text-sm text-center text-n-slate-11"
+      >
+        {{
+          term
+            ? t('CRM_AI_KNOWLEDGE.NO_FACT_FOUND')
+            : t('CRM_AI_KNOWLEDGE.NOTHING_IN_SUBJECT')
+        }}
+      </p>
       <ul
-        v-if="facts.length"
+        v-if="filteredFacts.length"
         class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
       >
         <li
-          v-for="fact in facts"
+          v-for="fact in filteredFacts"
           :key="fact.id"
           data-testid="company-memory-row"
           class="flex flex-col gap-2 px-4 py-3"
@@ -322,50 +400,33 @@ onMounted(load);
                     })
               }}
             </span>
-            <template v-if="confirmingId === fact.id">
-              <span class="text-xs text-n-ruby-11">
-                {{ t('CRM_COMPANY_MEMORY.CONFIRM_DELETE') }}
-              </span>
-              <Button
-                data-testid="company-memory-confirm-delete"
-                :label="t('CRM_COMPANY_MEMORY.DELETE')"
-                color="ruby"
-                size="xs"
-                type="button"
-                :is-loading="busyId === fact.id"
-                @click="remove(fact)"
-              />
-              <Button
-                :label="t('CRM_COMPANY_MEMORY.CANCEL')"
-                variant="faded"
-                color="slate"
-                size="xs"
-                type="button"
-                @click="confirmingId = null"
-              />
-            </template>
-            <template v-else>
-              <Button
-                data-testid="company-memory-edit"
-                :label="t('CRM_COMPANY_MEMORY.EDIT')"
-                icon="i-lucide-pencil"
-                variant="ghost"
-                color="slate"
-                size="xs"
-                type="button"
-                @click="openForm(fact)"
-              />
-              <Button
-                data-testid="company-memory-delete"
-                :label="t('CRM_COMPANY_MEMORY.DELETE')"
-                icon="i-lucide-trash-2"
-                variant="ghost"
-                color="slate"
-                size="xs"
-                type="button"
-                @click="confirmingId = fact.id"
-              />
-            </template>
+            <KnowledgeSubjectSelect
+              :subject="fact.subject"
+              :name="fact.content"
+              :disabled="busyId === fact.id"
+              @change="value => fileFact(fact, value)"
+            />
+            <Button
+              data-testid="company-memory-edit"
+              :label="t('CRM_COMPANY_MEMORY.EDIT')"
+              icon="i-lucide-pencil"
+              variant="ghost"
+              color="slate"
+              size="xs"
+              type="button"
+              @click="openForm(fact)"
+            />
+            <Button
+              data-testid="company-memory-delete"
+              :label="t('CRM_COMPANY_MEMORY.DELETE')"
+              icon="i-lucide-trash-2"
+              variant="ghost"
+              color="slate"
+              size="xs"
+              type="button"
+              :disabled="busyId === fact.id"
+              @click="askToRemove(fact)"
+            />
           </div>
         </li>
       </ul>

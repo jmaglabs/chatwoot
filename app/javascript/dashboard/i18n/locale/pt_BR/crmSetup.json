@@ -46,10 +46,10 @@
     },
     "AGENT": {
       "TITLE": "Montar o primeiro agente",
-      "HELP": "O agente responde os clientes com o que estiver no Conhecimento da IA. Ele nasce desligado: você testa antes de ligar.",
+      "HELP": "O agente responde os clientes com o que estiver no Cérebro. Ele nasce desligado: você testa antes de ligar.",
       "KNOWLEDGE_TITLE": "1. Conte sobre a empresa",
       "KNOWLEDGE_HELP": "Na Memória da empresa, fatos curtos como horário, endereço e jeito de falar. Na Base de conhecimento, textos maiores como tabela de preços e dúvidas comuns.",
-      "KNOWLEDGE_OPEN": "Abrir Conhecimento da IA",
+      "KNOWLEDGE_OPEN": "Abrir o Cérebro",
       "NEW_TITLE": "2. Crie o agente",
       "NEW_HELP": "Dê um nome, escreva as instruções e escolha quem recebe a conversa quando a IA não souber responder.",
       "NEW_OPEN": "Criar agente",
@@ -156,7 +156,7 @@
         "MANUAL": {
           "TITLE": "Ou monte sozinho",
           "WHERE": "Etapa Primeiro agente › Prefere montar sozinho?",
-          "TEXT": "Em Abrir Conhecimento da IA, cadastre fatos curtos na Memória da empresa (Novo fato) e textos maiores na Base de conhecimento (Enviar arquivo ou Novo artigo). Depois, em Criar agente, preencha o Nome, as Instruções e quem recebe a conversa em Passar para uma pessoa. O agente só responde com o que estiver no Conhecimento da IA.",
+          "TEXT": "No Cérebro, cadastre fatos curtos na Memória da empresa (Novo fato) e textos maiores na Base de conhecimento (Enviar arquivo ou Novo artigo). Depois, em Criar agente, preencha o Nome, as Instruções e quem recebe a conversa em Passar para uma pessoa. O agente só responde com o que estiver no Cérebro.",
           "EXAMPLE": "Exemplo fictício de fato: \"Entrega grátis em compras acima de R$ 200.\" Exemplo fictício de instrução: \"Você é a Bia, atendente da Loja Exemplo. Responda curto e com simpatia. Se não souber, passe para uma pessoa.\""
         },
         "DONE": {
@@ -167,7 +167,7 @@
         "TEST": {
           "TITLE": "Teste sem cliente real",
           "WHERE": "IA › Agentes › abra o agente › aba Testar",
-          "TEXT": "O agente nasce desligado. Escreva como um cliente e veja a resposta. Nada é enviado a ninguém e nenhuma ação acontece, mas o teste usa a key (a tela mostra o custo estimado deste teste). Faça de 5 a 10 perguntas reais, incluindo uma que não está no Conhecimento da IA, e use Recomeçar entre assuntos.",
+          "TEXT": "O agente nasce desligado. Escreva como um cliente e veja a resposta. Nada é enviado a ninguém e nenhuma ação acontece, mas o teste usa a key (a tela mostra o custo estimado deste teste). Faça de 5 a 10 perguntas reais, incluindo uma que não está no Cérebro, e use Recomeçar entre assuntos.",
           "EXAMPLE": "Exemplo fictício de pergunta: \"Qual o prazo de entrega para o interior?\""
         },
         "INBOX": {
@@ -178,7 +178,7 @@
         "WATCH": {
           "TITLE": "Acompanhe e ajuste",
           "WHERE": "Atendimento (aba Aguardando orientação) e IA › Uso e auditoria da IA",
-          "TEXT": "No Atendimento, aba Aguardando orientação, responda as conversas que a IA passou para a equipe e os casos que ela abriu. Em Uso e auditoria da IA, veja o que ela fez (Execuções) e quanto gastou (Custos e uso). O que a IA não soube, acrescente no Conhecimento da IA. Para mudar o agente: Salvar rascunho, Testar e Publicar; os clientes só veem a versão publicada."
+          "TEXT": "No Atendimento, aba Aguardando orientação, responda as conversas que a IA passou para a equipe e os casos que ela abriu. Em Uso e auditoria da IA, veja o que ela fez (Execuções) e quanto gastou (Custos e uso). O que a IA não soube, acrescente no Cérebro. Para mudar o agente: Salvar rascunho, Testar e Publicar; os clientes só veem a versão publicada."
         }
       }
     }

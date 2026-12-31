@@ -26,10 +26,27 @@ vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
   },
 }));
 vi.mock('../components/CrmCompanyMemory.vue', () => ({
-  default: { template: '<section data-testid="memory-stub" />' },
+  default: {
+    name: 'CrmCompanyMemory',
+    props: ['search', 'subject', 'showHeading'],
+    emits: ['subjects'],
+    template: '<section data-testid="memory-stub" />',
+  },
 }));
 vi.mock('../components/CrmKnowledgeBase.vue', () => ({
-  default: { template: '<section data-testid="knowledge-stub" />' },
+  default: {
+    name: 'CrmKnowledgeBase',
+    props: ['search', 'subject', 'showHeading'],
+    emits: ['subjects'],
+    template: '<section data-testid="knowledge-stub" />',
+  },
+}));
+vi.mock('../components/CrmKnowledgeSuggestions.vue', () => ({
+  default: {
+    name: 'CrmKnowledgeSuggestions',
+    emits: ['count'],
+    template: '<section data-testid="suggestions-stub" />',
+  },
 }));
 
 const mountPage = async () => {
@@ -58,41 +75,103 @@ describe('AI knowledge page', () => {
     });
   });
 
-  it('shows both tabs and opens the knowledge base by default', async () => {
+  const stub = (wrapper, name) => wrapper.findComponent({ name });
+  const has = (wrapper, id) => wrapper.find(`[data-testid="${id}"]`).exists();
+  const help = wrapper =>
+    wrapper.get('[data-testid="knowledge-tab-help"]').text();
+  const filters = wrapper =>
+    wrapper.findAll('[data-testid^="knowledge-filter-"]').map(button =>
+      button
+        .findAll('span')
+        .map(part => part.text())
+        .join(' ')
+    );
+
+  it('shows everything by default, with what waits in the tab name', async () => {
     const wrapper = await mountPage();
+    stub(wrapper, 'CrmKnowledgeSuggestions').vm.$emit('count', 3);
+    await flushPromises();
 
     expect(tabButtons(wrapper).map(button => button.text())).toEqual([
+      'Everything',
       'Knowledge base',
       'Company memory',
+      'To approve (3)',
     ]);
-    expect(selected(wrapper)).toEqual(['true', 'false']);
+    expect(selected(wrapper)).toEqual(['true', 'false', 'false', 'false']);
     // A link to this same page skips the route guard: the page fills ?aba=.
-    expect(router.replace).toHaveBeenCalledWith({ query: { aba: 'base' } });
-    expect(wrapper.find('[data-testid="knowledge-stub"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="memory-stub"]').exists()).toBe(false);
-    expect(wrapper.get('[data-testid="knowledge-tab-help"]').text()).toContain(
-      'price list'
+    expect(router.replace).toHaveBeenCalledWith({ query: { aba: 'tudo' } });
+    expect(has(wrapper, 'knowledge-stub')).toBe(true);
+    expect(has(wrapper, 'memory-stub')).toBe(true);
+    expect(stub(wrapper, 'CrmKnowledgeBase').props('showHeading')).toBe(true);
+    expect(wrapper.get('[data-testid="suggestions-stub"]').isVisible()).toBe(
+      false
     );
   });
 
-  it('opens the company memory from the address', async () => {
+  it('opens one part from the address', async () => {
     route.query = { aba: 'memoria' };
     const wrapper = await mountPage();
 
-    expect(selected(wrapper)).toEqual(['false', 'true']);
+    expect(selected(wrapper)).toEqual(['false', 'false', 'true', 'false']);
     expect(router.replace).not.toHaveBeenCalled();
-    expect(wrapper.find('[data-testid="memory-stub"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="knowledge-stub"]').exists()).toBe(false);
-    expect(wrapper.get('[data-testid="knowledge-tab-help"]').text()).toContain(
-      'every reply'
+    expect(has(wrapper, 'memory-stub')).toBe(true);
+    expect(has(wrapper, 'knowledge-stub')).toBe(false);
+    expect(help(wrapper)).toContain('every reply');
+
+    route.query = { aba: 'base' };
+    await flushPromises();
+    expect(help(wrapper)).toContain('price list');
+    expect(has(wrapper, 'memory-stub')).toBe(false);
+  });
+
+  it('keeps the suggestions for the tab that approves them', async () => {
+    route.query = { aba: 'aprovar' };
+    const wrapper = await mountPage();
+
+    expect(wrapper.get('[data-testid="suggestions-stub"]').isVisible()).toBe(
+      true
     );
+    expect(has(wrapper, 'knowledge-stub')).toBe(false);
+    expect(has(wrapper, 'memory-stub')).toBe(false);
+    expect(has(wrapper, 'knowledge-search')).toBe(false);
+  });
+
+  it('adds the subjects of both parts and hands the filter to them', async () => {
+    const wrapper = await mountPage();
+    stub(wrapper, 'CrmKnowledgeBase').vm.$emit('subjects', {
+      sales: 2,
+      none: 1,
+    });
+    stub(wrapper, 'CrmCompanyMemory').vm.$emit('subjects', { sales: 1 });
+    await flushPromises();
+
+    expect(filters(wrapper)).toEqual(['All 4', 'Sales 3', 'No subject 1']);
+
+    await wrapper
+      .get('[data-testid="knowledge-filter-sales"]')
+      .trigger('click');
+    await wrapper
+      .get('input[data-testid="knowledge-search"]')
+      .setValue('frete');
+    ['CrmKnowledgeBase', 'CrmCompanyMemory'].forEach(name => {
+      expect(stub(wrapper, name).props()).toMatchObject({
+        subject: 'sales',
+        search: 'frete',
+      });
+    });
+
+    // On one part only, its own numbers count.
+    route.query = { aba: 'memoria' };
+    await flushPromises();
+    expect(filters(wrapper)).toEqual(['All 1', 'Sales 1']);
   });
 
   it('keeps the chosen tab in the address', async () => {
     route.query = { aba: 'base', outro: '1' };
     const wrapper = await mountPage();
 
-    await tabButtons(wrapper)[1].trigger('click');
+    await tabButtons(wrapper)[2].trigger('click');
     // A new history step: Back returns to the other tab.
     expect(router.push).toHaveBeenCalledWith({
       query: { aba: 'memoria', outro: '1' },
@@ -101,10 +180,10 @@ describe('AI knowledge page', () => {
 
     route.query = { aba: 'memoria' };
     await flushPromises();
-    expect(wrapper.find('[data-testid="memory-stub"]').exists()).toBe(true);
+    expect(has(wrapper, 'memory-stub')).toBe(true);
 
     router.push.mockClear();
-    await tabButtons(wrapper)[1].trigger('click');
+    await tabButtons(wrapper)[2].trigger('click');
     expect(router.push).not.toHaveBeenCalled();
   });
 

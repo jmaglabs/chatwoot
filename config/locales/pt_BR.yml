@@ -1406,7 +1406,7 @@ pt_BR:
         questions: 'Ver perguntas frequentes'
     curator:
       money_below: 'menos de %{amount}'
-      only_suggests: 'Eu só sugiro: cada sugestão espera a aprovação de um administrador em Conhecimento da IA.'
+      only_suggests: 'Eu só sugiro: cada sugestão espera a aprovação de um administrador no Cérebro.'
       where: '(%{period})'
       where_inbox: '(%{period}, caixa %{inbox})'
       nothing_new: 'Não há conversas novas para ler %{where}: as que têm resposta de uma pessoa já foram lidas e não mudaram desde então.'
@@ -1431,9 +1431,9 @@ pt_BR:
         confirm: 'Confirma?'
       status:
         pending:
-          zero: 'Nenhuma sugestão espera revisão em Conhecimento da IA.'
-          one: '1 sugestão espera revisão em Conhecimento da IA.'
-          other: '%{count} sugestões esperam revisão em Conhecimento da IA.'
+          zero: 'Nenhuma sugestão espera revisão no Cérebro.'
+          one: '1 sugestão espera revisão no Cérebro.'
+          other: '%{count} sugestões esperam revisão no Cérebro.'
         daily: 'Leio sozinho uma vez por dia, até %{count} conversas por leitura.'
         daily_all: 'Leio sozinho uma vez por dia todas as conversas do dia.'
         on_demand: 'Leio conversas só quando um administrador pede.'

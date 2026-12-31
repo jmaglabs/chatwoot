@@ -8,9 +8,10 @@ class CrmKnowledgeFilesAPI extends ApiClient {
     super('crm/knowledge_files', { accountScoped: true });
   }
 
-  upload(file) {
+  upload(file, subject = null) {
     const data = new FormData();
     data.append('file', file);
+    if (subject) data.append('subject', subject);
     return axios.post(this.url, data);
   }
 
