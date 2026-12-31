@@ -11,6 +11,8 @@ class Crm::Knowledge::TopicLines
   LINE = 600
   # Characters sent in one call.
   WINDOW = 14_000
+  # Only underscores, dashes and the like: the rule drawn between parts of a page, not content.
+  RULE = /\A[ \t]*[_\u2013-\u2015\u2500-\u257F=*~·•-](?:[ \t]*[_\u2013-\u2015\u2500-\u257F=*~·•-]){2,}\s*\z/
 
   def initialize(text, table: false)
     @table = table
@@ -65,7 +67,7 @@ class Crm::Knowledge::TopicLines
   end
 
   def piece(indexes)
-    body = indexes.map { |index| @lines[index] }.join.strip
+    body = indexes.map { |index| @lines[index] }.grep_v(RULE).join.strip
     return if body.empty?
 
     [@headings[indexes.first], body].compact_blank.join("\n")

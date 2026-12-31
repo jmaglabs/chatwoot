@@ -123,14 +123,7 @@ class Crm::Ai::KnowledgeAutoSave
   # All of them while they fit, else the ones that share the most words with what is new.
   def closest_items(words)
     items = CrmKnowledgeItem.active.where(account_id: @account.id).recent_first.to_a
-    ranked = items.each_with_index.sort_by { |item, index| [-words_of("#{item.title} #{item.content}").intersection(words).size, index] }
-    used = 0
-    ranked.map(&:first).select do |item|
-      size = item.title.length + item.content.length
-      next false if used + size > KNOWLEDGE_CHARS
-
-      used += size
-    end
+    Crm::Knowledge::Passages.pick(items, words: words, limit: KNOWLEDGE_CHARS, words_of: method(:words_of))
   end
 
   def words_of(text)

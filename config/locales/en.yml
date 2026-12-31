@@ -1002,7 +1002,7 @@ en:
       title_blank: 'Enter a title for the article.'
       title_long: 'The title can have up to 150 characters.'
       content_blank: 'Write the content of the article.'
-      content_long: 'The content can have up to 4,000 characters.'
+      content_long: 'The content can have up to 20,000 characters.'
       changed_since_read: 'The text changed after you opened this page. Check the current text and turn it on again.'
       too_many: 'The knowledge base can have up to %{max} items, articles and files together.'
       ai_over_budget: 'The AI reached its monthly limit, so no new files are taken for now. Change the limit in AI usage and audit.'

@@ -15,7 +15,7 @@ RSpec.describe 'CRM knowledge base API', type: :request do
 
     get path, headers: admin.create_new_auth_token
     expect(response.parsed_body['payload'].pluck('id', 'title', 'active')).to eq([[item.id, 'Entrega', true]])
-    expect(response.parsed_body['meta']).to include('max_content' => 4000, 'max_items' => 300)
+    expect(response.parsed_body['meta']).to include('max_content' => 20_000, 'max_items' => 300)
 
     patch "#{path}/#{item.id}", params: { content: 'Até 3 dias.', active: false }, headers: admin.create_new_auth_token, as: :json
     expect(response.parsed_body['payload']).to include('content' => 'Até 3 dias.', 'active' => false)

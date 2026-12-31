@@ -19,7 +19,7 @@ const props = defineProps({
   // Items that fit in the base once the file leaves it.
   room: { type: Number, default: 300 },
   maxTitle: { type: Number, default: 150 },
-  maxContent: { type: Number, default: 4000 },
+  maxContent: { type: Number, default: 20000 },
 });
 
 const emit = defineEmits(['confirmed']);

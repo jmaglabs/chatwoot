@@ -30489,7 +30489,7 @@
                         "max_content": {
                           "type": "integer",
                           "description": "Máximo de letras no texto",
-                          "example": 4000
+                          "example": 20000
                         },
                         "max_items": {
                           "type": "integer",
@@ -31645,7 +31645,7 @@
                         "max_content": {
                           "type": "integer",
                           "description": "Máximo de letras no texto",
-                          "example": 4000
+                          "example": 20000
                         },
                         "max_memory": {
                           "type": "integer",

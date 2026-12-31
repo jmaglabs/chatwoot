@@ -43,7 +43,7 @@ const emit = defineEmits(['subjects', 'summary', 'chosen']);
 const { t, locale } = useI18n();
 const { subjectName } = useKnowledgeSubjects();
 
-const DEFAULT_META = { max_title: 150, max_content: 4000, max_items: 300 };
+const DEFAULT_META = { max_title: 150, max_content: 20000, max_items: 300 };
 
 const items = ref([]);
 const meta = ref({ ...DEFAULT_META });
@@ -580,7 +580,8 @@ onMounted(load);
           data-testid="knowledge-content"
         />
         <KnowledgeSubjectField v-model="form.subject" />
-        <div class="flex flex-wrap gap-2">
+        <!-- Centred on a phone: the floating menu buttons sit in the corners. -->
+        <div class="flex flex-wrap justify-center gap-2 sm:justify-start">
           <Button
             data-testid="knowledge-save"
             type="submit"
