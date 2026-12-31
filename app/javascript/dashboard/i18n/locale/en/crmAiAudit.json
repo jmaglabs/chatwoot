@@ -31,8 +31,8 @@
     "REPORT": {
       "DAY": "Day",
       "EMPTY": "No service rated on this day",
-      "EMPTY_HINT": "The AI rates once a day, at the time chosen in Set up the audit. Write the criteria and turn the audit on to see the first report.",
-      "OPEN_CRITERIA": "Set up the audit",
+      "EMPTY_HINT": "The AI rates once a day, at the time chosen in Set up rating. Write the criteria and turn the rating on to see the first report.",
+      "OPEN_CRITERIA": "Set up rating",
       "OVERALL": "Overall score of the day",
       "OVERALL_HINT": "Average of every rated service, from 0 to 10, with the weight of each criterion.",
       "CONVERSATIONS": "Rated conversations",

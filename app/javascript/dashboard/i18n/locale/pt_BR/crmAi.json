@@ -236,7 +236,7 @@
       "POINTERS": {
         "AGENTS": "Cada agente (instruções, provedor, voz e pesquisa dele) é configurado em",
         "AGENTS_LINK": "IA › Agentes",
-        "TEAM": "Ligar e desligar os agentes da Equipe de IA, a autonomia, as regras fixas e as instruções ficam em",
+        "TEAM": "O Curador e o Treinador são configurados no Cérebro, e o Auditor em Avaliações. Ligar e desligar os outros agentes da Equipe de IA, a autonomia, as regras fixas e as instruções ficam em",
         "TEAM_LINK": "Equipe de IA › Agentes",
         "VOICE": "Aqui ficam as vozes das respostas em áudio. A IA que atende as ligações é escolhida em cada caixa de entrada, em",
         "VOICE_LINK": "Configurações › Conexões"

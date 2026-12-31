@@ -95,8 +95,14 @@ class Crm::AiAgents::TestMedia
 
     @pictured = with_video(&:picture?)
   rescue Crm::Ai::MediaError => e
-    # What is wrong with a video is said when it is watched.
-    @pictured = e.code != 'video_format'
+    # What is wrong with a video is said when it is watched. Ogg is the one sound that
+    # browsers call a video and the video reader does not know: it is heard.
+    @pictured = e.code != 'video_format' || !ogg?
+  end
+
+  def ogg?
+    @file.rewind
+    @file.read(4) == 'OggS'.b
   end
 
   def content

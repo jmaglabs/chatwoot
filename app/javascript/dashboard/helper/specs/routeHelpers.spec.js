@@ -44,9 +44,18 @@ describe('#defaultRedirectPage', () => {
     expect(defaultRedirectPage(to, permissions)).toBe('accounts/2/portals');
   });
 
-  it('should return dashboard route as default for users with custom roles', () => {
-    const permissions = ['custom_role'];
-    expect(defaultRedirectPage(to, permissions)).toBe('accounts/2/dashboard');
+  it('should return the AI agents for a role that only manages them', () => {
+    const permissions = ['custom_role', 'ai_agent_manage'];
+    expect(defaultRedirectPage(to, permissions)).toBe('accounts/2/ai-agents');
+  });
+
+  it('should return the profile for a custom role with no page of its own', () => {
+    expect(defaultRedirectPage(to, ['custom_role'])).toBe(
+      'accounts/2/profile/settings'
+    );
+    expect(defaultRedirectPage(to, ['custom_role', 'team_manage'])).toBe(
+      'accounts/2/profile/settings'
+    );
   });
 
   it('should return dashboard route for users with administrator role', () => {
