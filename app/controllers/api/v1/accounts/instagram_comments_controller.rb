@@ -1,5 +1,5 @@
 # The comments of the page "Comentários", in threads, and what the team does with each one.
-# Filters: inbox_id, post_id, filter (awaiting, suggested or hidden) and page.
+# Filters: inbox_id, post_id, filter (awaiting, needs_you, suggested or hidden) and page.
 class Api::V1::Accounts::InstagramCommentsController < Api::V1::Accounts::BaseController
   include InstagramCommentsAccess
 
@@ -73,6 +73,7 @@ class Api::V1::Accounts::InstagramCommentsController < Api::V1::Accounts::BaseCo
     comments_in_view = comments_in_view.where(instagram_post_id: params[:post_id]) if params[:post_id].present?
     case params[:filter]
     when 'awaiting' then comments_in_view.threads_with(comments_in_view.awaiting_reply)
+    when 'needs_you' then comments_in_view.threads_with(comments_in_view.needs_person)
     when 'suggested' then comments_in_view.where(id: InstagramCommentAutomationRun.to_approve.select(:instagram_comment_id))
     when 'hidden' then comments_in_view.threads_with(comments_in_view.where(hidden: true))
     else comments_in_view.top_level

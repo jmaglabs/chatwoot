@@ -547,6 +547,34 @@
       "LIMITS": "Limites: 1 imagem por resposta, 5 imagens e 1 vídeo por conversa. No Testar, nada é criado nem cobrado.",
       "NO_KEY": "Para criar imagens e vídeos, cadastre e ligue a chave da OpenRouter em Integrações. Sem ela, o agente responde só em texto.",
       "LINK": "Abrir Integrações"
+    },
+    "COMMENTS": {
+      "NAME": "Agente de comentários",
+      "SUMMARY": "Escreve as respostas do “Responder todos com IA” nos comentários.",
+      "DESCRIPTION": "Como a IA responde aos comentários das publicações do Instagram e da Página do Facebook, quando um administrador pede “Responder todos com IA” em Comentários.",
+      "ON": "Ligado: pode responder quando um administrador pedir.",
+      "OFF": "Desligado: a IA não responde nenhum comentário.",
+      "MODEL": "Usa a IA principal da conta ({model}), com as reservas.",
+      "NO_MODEL": "Usa a IA principal da conta, que ainda não tem modelo.",
+      "AI_SETTINGS": "Mudar em Configurações > IA > Geral",
+      "INSTRUCTIONS": "Instruções e tom",
+      "INSTRUCTIONS_PLACEHOLDER": "Ex.: Seja alegre e use poucos emojis. Entregamos em todo o Brasil. Sempre convide a pessoa para chamar no privado.",
+      "TOPICS": {
+        "TITLE": "O que fica para a equipe",
+        "ALWAYS": "Spam, ofensas e assuntos delicados sempre ficam para a equipe.",
+        "COMPLAINT": "Reclamações e problemas com pedidos",
+        "PRICE": "Preço, desconto e pagamento"
+      },
+      "KNOWLEDGE_HELP": "O agente usa as instruções acima, a legenda da publicação e a Base de conhecimento. Quando não encontra a resposta, o comentário fica para a equipe.",
+      "TEST": {
+        "TITLE": "Testar",
+        "HELP": "Chama a IA da conta, o que tem um custo pequeno. Nada é publicado.",
+        "PLACEHOLDER": "Escreva um comentário de exemplo",
+        "RUN": "Testar com a IA",
+        "REPLY": "Ela responderia:"
+      },
+      "SAVE": "Salvar",
+      "SAVED": "Agente de comentários salvo."
     }
   },
   "CRM_ALERTS": {

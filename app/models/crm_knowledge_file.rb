@@ -30,6 +30,7 @@ class CrmKnowledgeFile < ApplicationRecord
   validate :account_limit, on: :create
 
   after_destroy -> { CrmAiAgent.forget_knowledge(account_id, :knowledge_file_ids, id) }
+  after_destroy -> { InstagramCommentAgent.forget_knowledge(account_id, :knowledge_file_ids, id) }
   after_create_commit -> { Crm::Knowledge::ReadFilesJob.perform_later }
 
   scope :usable, -> { where(active: true, status: READY) }

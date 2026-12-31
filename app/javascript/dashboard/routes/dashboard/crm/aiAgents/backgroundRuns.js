@@ -25,6 +25,7 @@ const KIND_NAMES = {
     t('CRM_AI_BACKGROUND.KINDS.GOOGLE_REVIEW_REPLIES'),
   google_review_reply: t => t('CRM_AI_BACKGROUND.KINDS.GOOGLE_REVIEW_REPLIES'),
   contact_memory: t => t('CRM_AI_BACKGROUND.KINDS.CONTACT_MEMORY'),
+  comment_replies: t => t('CRM_AI_BACKGROUND.KINDS.COMMENT_REPLIES'),
   evaluation_coach: t => t('CRM_AI_BACKGROUND.KINDS.EVALUATION_COACH'),
 };
 
@@ -50,6 +51,8 @@ const RUN_SUMMARIES = {
     plural(t, 'CRM_AI_BACKGROUND.SUMMARY.ANALYSED', row.items_processed),
   google_review_replies: (t, row) =>
     plural(t, 'CRM_AI_BACKGROUND.SUMMARY.REVIEW_REPLIES', row.items_created),
+  comment_replies: (t, row) =>
+    plural(t, 'CRM_AI_BACKGROUND.SUMMARY.COMMENT_REPLIES', row.items_created),
 };
 
 // Calls made one at a time, summed per day.
@@ -118,16 +121,27 @@ const STOP_REASONS = {
   cost_cap: t => t('CRM_AI_BACKGROUND.STOPPED.COST_CAP'),
   off: t => t('CRM_AI_BACKGROUND.STOPPED.OFF'),
   daily_limit: t => t('CRM_AI_BACKGROUND.STOPPED.DAILY_LIMIT'),
+  send_paused: t => t('CRM_AI_BACKGROUND.STOPPED.SEND_PAUSED'),
+  network_disconnected: t =>
+    t('CRM_AI_BACKGROUND.STOPPED.NETWORK_DISCONNECTED'),
+  network_permission: t => t('CRM_AI_BACKGROUND.STOPPED.NETWORK_PERMISSION'),
+  network_limit: t => t('CRM_AI_BACKGROUND.STOPPED.NETWORK_LIMIT'),
   cancelled: t => t('CRM_AI_BACKGROUND.STOPPED.CANCELLED'),
 };
 
 // The Google reviews: the other texts speak of conversations.
 const isAboutReviews = row => row.kind === 'google_review_replies';
 
-export const stopText = (t, row) =>
-  isAboutReviews(row) && row.stopped === 'no_answer'
-    ? t('CRM_AI_BACKGROUND.STOPPED.NO_ANSWER_REVIEWS')
-    : STOP_REASONS[row.stopped]?.(t) || '';
+// The comments: they are not conversations either.
+const isAboutComments = row => row.kind === 'comment_replies';
+
+export const stopText = (t, row) => {
+  if (isAboutReviews(row) && row.stopped === 'no_answer')
+    return t('CRM_AI_BACKGROUND.STOPPED.NO_ANSWER_REVIEWS');
+  if (isAboutComments(row) && row.stopped === 'no_answer')
+    return t('CRM_AI_BACKGROUND.STOPPED.NO_ANSWER_COMMENTS');
+  return STOP_REASONS[row.stopped]?.(t) || '';
+};
 
 // Errors an administrator can solve say how.
 const ERROR_FIXES = {
@@ -178,6 +192,8 @@ export const isPartial = row =>
 
 const failedText = (t, row) => {
   if (!row.failed) return '';
+  if (isAboutComments(row))
+    return plural(t, 'CRM_AI_BACKGROUND.NOT_REPLIED', row.failed);
   return isAboutReviews(row)
     ? plural(t, 'CRM_AI_BACKGROUND.NOT_WRITTEN', row.failed)
     : plural(t, 'CRM_AI_BACKGROUND.NOT_READ', row.failed);

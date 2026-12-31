@@ -1,6 +1,7 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
 import { useEmitter } from 'dashboard/composables/emitter';
@@ -29,8 +30,17 @@ const emit = defineEmits(['back', 'choosePost', 'changed']);
 
 const REFRESH_DELAY = 1000;
 const { t } = useI18n();
+const route = useRoute();
 
-const filter = ref('');
+// The address may ask for what waits for a person (the notice of "Responder todos com IA").
+const asked = () => (route.query.filter === 'needs_you' ? 'needs_you' : '');
+const filter = ref(asked());
+watch(
+  () => route.query.filter,
+  () => {
+    filter.value = asked();
+  }
+);
 const {
   threads,
   isLoading,
@@ -53,15 +63,30 @@ const {
 const filters = computed(() => [
   { key: '', label: t('INSTAGRAM_COMMENTS.FILTERS.ALL') },
   { key: 'awaiting', label: t('INSTAGRAM_COMMENTS.FILTERS.AWAITING') },
+  { key: 'needs_you', label: t('INSTAGRAM_COMMENTS.FILTERS.NEEDS_YOU') },
   { key: 'suggested', label: t('INSTAGRAM_COMMENTS.FILTERS.SUGGESTED') },
   { key: 'hidden', label: t('INSTAGRAM_COMMENTS.FILTERS.HIDDEN') },
 ]);
 const activeFilter = computed(() =>
   filters.value.findIndex(({ key }) => key === filter.value)
 );
+// On a narrow screen the filters scroll sideways: the chosen one is shown.
+const filterStrip = ref(null);
+const showActiveFilter = async () => {
+  await nextTick();
+  const strip = filterStrip.value;
+  const button = strip?.querySelectorAll('button')[activeFilter.value];
+  if (!button) return;
+  const end = button.offsetLeft + button.offsetWidth - strip.clientWidth;
+  if (end > strip.scrollLeft) strip.scrollLeft = end;
+};
+onMounted(showActiveFilter);
+watch(activeFilter, showActiveFilter);
 const emptyMessage = computed(() => {
   if (filter.value === 'awaiting')
     return t('INSTAGRAM_COMMENTS.EMPTY.AWAITING');
+  if (filter.value === 'needs_you')
+    return t('INSTAGRAM_COMMENTS.EMPTY.NEEDS_YOU');
   if (filter.value === 'suggested')
     return t('INSTAGRAM_COMMENTS.EMPTY.SUGGESTED');
   if (filter.value === 'hidden') return t('INSTAGRAM_COMMENTS.EMPTY.HIDDEN');
@@ -211,7 +236,7 @@ const remove = async () => {
           @click="postId ? sync() : refresh()"
         />
       </div>
-      <div class="overflow-x-auto no-scrollbar">
+      <div ref="filterStrip" class="overflow-x-auto no-scrollbar">
         <TabBar
           :tabs="filters"
           :initial-active-tab="activeFilter"

@@ -53,6 +53,7 @@ class InstagramCommentAutomationRun < ApplicationRecord
   scope :failed, -> { where.not(finished_at: nil).where.not(error_code: [nil, *TEAM_CODES]) }
   scope :not_failed, -> { where(finished_at: nil).or(where(error_code: nil)) }
   scope :done, -> { where.not(finished_at: nil).where(error_code: nil) }
+  scope :left_for_team, -> { where.not(finished_at: nil).where(error_code: TEAM_CODES - ['answered_by_team']) }
   scope :to_approve, -> { where(finished_at: nil, needs_approval: true).joins(:instagram_comment).merge(InstagramComment.awaiting_reply) }
 
   def finish!(error_code = nil)
