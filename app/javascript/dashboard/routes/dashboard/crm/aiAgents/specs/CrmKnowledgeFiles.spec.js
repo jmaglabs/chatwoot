@@ -19,13 +19,26 @@ vi.mock('dashboard/api/crmKnowledgeFiles', () => ({
     download: vi.fn(),
   },
 }));
-vi.mock('../components/CrmKnowledgeSuggestions.vue', () => ({
-  default: { template: '<div />' },
-}));
 vi.mock('dashboard/components-next/dialog/Dialog.vue', () => ({
   default: {
-    methods: { open() {} },
-    template: '<div><slot name="description" /><slot /></div>',
+    props: ['title', 'description'],
+    emits: ['confirm'],
+    data: () => ({ isOpen: false }),
+    methods: {
+      open() {
+        this.isOpen = true;
+      },
+      close() {
+        this.isOpen = false;
+      },
+    },
+    template: `<div>
+      <div v-if="isOpen">
+        <p data-testid="dialog-description">{{ description }}</p>
+        <button type="button" data-testid="dialog-confirm" @click="$emit('confirm')" />
+      </div>
+      <slot name="description" /><slot />
+    </div>`,
   },
 }));
 
@@ -116,9 +129,7 @@ describe('files of the knowledge base', () => {
   it('finds a file by its name', async () => {
     const wrapper = await mountBase();
 
-    await wrapper
-      .get('input[data-testid="knowledge-search"]')
-      .setValue('precos');
+    await wrapper.setProps({ search: 'precos' });
 
     expect(rows(wrapper)).toHaveLength(1);
     expect(all(wrapper, 'knowledge-row')).toHaveLength(0);
@@ -272,7 +283,7 @@ describe('files of the knowledge base', () => {
 
     await get(rows(wrapper)[0], 'knowledge-file-delete').trigger('click');
     expect(CrmKnowledgeFilesAPI.delete).not.toHaveBeenCalled();
-    await get(wrapper, 'knowledge-file-confirm-delete').trigger('click');
+    await get(wrapper, 'dialog-confirm').trigger('click');
     await flushPromises();
     expect(CrmKnowledgeFilesAPI.delete).toHaveBeenCalledWith(1);
     expect(rows(wrapper)).toHaveLength(1);

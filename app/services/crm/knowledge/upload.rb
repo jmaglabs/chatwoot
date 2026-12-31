@@ -29,8 +29,8 @@ class Crm::Knowledge::Upload
 
   # The bytes go up before the row exists: the reader, in another process, takes
   # the row as soon as it is saved.
-  def save(account, user)
-    file = account.crm_knowledge_files.new(name: name, kind: kind, byte_size: @upload.size, created_by: user)
+  def save(account, user, subject: nil)
+    file = account.crm_knowledge_files.new(name: name, kind: kind, byte_size: @upload.size, created_by: user, subject: subject)
     return file unless file.valid?
 
     blob = ActiveStorage::Blob.create_and_upload!(

@@ -987,7 +987,7 @@ const sectionEntries = computed(() => ({
       {
         name: 'CRM AI Knowledge',
         label: t('NAV_HUB.SIDEBAR.KNOWLEDGE'),
-        icon: 'i-lucide-book-open',
+        icon: 'i-lucide-brain',
         to: accountScopedRoute(AI_ROUTES.KNOWLEDGE),
         activeOn: AI_KNOWLEDGE_ROUTE_NAMES,
       },

@@ -47,7 +47,7 @@ class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm:
   end
 
   def item_params
-    params.permit(:title, :content, :active)
+    params.permit(:title, :content, :active, :subject)
   end
 
   # An external AI can still change what waits here, and a person the article it replaces: what goes
@@ -62,7 +62,7 @@ class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm:
 
   def item_json(item)
     # With an agent, only that agent reads it.
-    item.slice(:id, :title, :content, :active, :source, :crm_ai_agent_id).merge(
+    item.slice(:id, :title, :content, :active, :source, :subject, :crm_ai_agent_id).merge(
       crm_ai_agent_name: item.crm_ai_agent&.name, updated_at: item.updated_at.to_i, mcp_access_name: item.mcp_access&.name,
       replaces_title: item.replaces&.title, replaces_changed: item.replaced_changed?,
       revision: (item.review_revision if item.waiting_review?)

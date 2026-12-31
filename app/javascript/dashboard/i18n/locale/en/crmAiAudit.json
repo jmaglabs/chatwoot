@@ -48,7 +48,7 @@
       "NOT_APPLICABLE_HINT": "The AI read them, but no criterion fits these conversations.",
       "BY_CRITERION": "Score by criterion",
       "BY_AGENT": "By attendant",
-      "BY_AGENT_HINT": "Weakest first. Mistakes of the AI become learning suggestions that wait for your approval in AI knowledge.",
+      "BY_AGENT_HINT": "Weakest first. Mistakes of the AI become learning suggestions that wait for your approval in the Brain.",
       "LOW": "Conversations and calls with a low score"
     },
     "EVOLUTION": {

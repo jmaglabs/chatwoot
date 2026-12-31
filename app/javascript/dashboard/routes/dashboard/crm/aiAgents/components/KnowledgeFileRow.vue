@@ -1,22 +1,21 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatBytes } from 'shared/helpers/FileHelper';
 import Button from 'dashboard/components-next/button/Button.vue';
 import FileIcon from 'dashboard/components-next/icon/FileIcon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
+import KnowledgeSubjectSelect from './KnowledgeSubjectSelect.vue';
 
 const props = defineProps({
   file: { type: Object, required: true },
   isBusy: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['toggle', 'view', 'download', 'remove']);
+const emit = defineEmits(['toggle', 'view', 'download', 'remove', 'subject']);
 
 const { t, locale } = useI18n();
-
-const isConfirming = ref(false);
 
 const FAILURES = {
   empty: 'EMPTY',
@@ -121,61 +120,44 @@ const note = computed(() => {
       />
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <template v-if="isConfirming">
-        <span class="text-xs text-n-ruby-11">
-          {{ t('CRM_KNOWLEDGE.FILES.CONFIRM_DELETE') }}
-        </span>
-        <Button
-          data-testid="knowledge-file-confirm-delete"
-          :label="t('CRM_KNOWLEDGE.DELETE')"
-          color="ruby"
-          size="xs"
-          type="button"
-          :is-loading="isBusy"
-          @click="emit('remove')"
-        />
-        <Button
-          :label="t('CRM_KNOWLEDGE.CANCEL')"
-          variant="faded"
-          color="slate"
-          size="xs"
-          type="button"
-          @click="isConfirming = false"
-        />
-      </template>
-      <template v-else>
-        <Button
-          v-if="isReady"
-          data-testid="knowledge-file-view"
-          :label="t('CRM_KNOWLEDGE.FILES.VIEW')"
-          icon="i-lucide-eye"
-          variant="ghost"
-          color="slate"
-          size="xs"
-          type="button"
-          @click="emit('view')"
-        />
-        <Button
-          data-testid="knowledge-file-download"
-          :label="t('CRM_KNOWLEDGE.FILES.DOWNLOAD')"
-          icon="i-lucide-download"
-          variant="ghost"
-          color="slate"
-          size="xs"
-          type="button"
-          @click="emit('download')"
-        />
-        <Button
-          data-testid="knowledge-file-delete"
-          :label="t('CRM_KNOWLEDGE.DELETE')"
-          icon="i-lucide-trash-2"
-          variant="ghost"
-          color="slate"
-          size="xs"
-          type="button"
-          @click="isConfirming = true"
-        />
-      </template>
+      <KnowledgeSubjectSelect
+        :subject="file.subject"
+        :name="file.name"
+        :disabled="isBusy"
+        @change="value => emit('subject', value)"
+      />
+      <Button
+        v-if="isReady"
+        data-testid="knowledge-file-view"
+        :label="t('CRM_KNOWLEDGE.FILES.VIEW')"
+        icon="i-lucide-eye"
+        variant="ghost"
+        color="slate"
+        size="xs"
+        type="button"
+        @click="emit('view')"
+      />
+      <Button
+        data-testid="knowledge-file-download"
+        :label="t('CRM_KNOWLEDGE.FILES.DOWNLOAD')"
+        icon="i-lucide-download"
+        variant="ghost"
+        color="slate"
+        size="xs"
+        type="button"
+        @click="emit('download')"
+      />
+      <Button
+        data-testid="knowledge-file-delete"
+        :label="t('CRM_KNOWLEDGE.DELETE')"
+        icon="i-lucide-trash-2"
+        variant="ghost"
+        color="slate"
+        size="xs"
+        type="button"
+        :disabled="isBusy"
+        @click="emit('remove')"
+      />
     </div>
   </li>
 </template>

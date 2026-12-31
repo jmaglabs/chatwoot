@@ -3,7 +3,7 @@
 # (Crm::Ai::SelfLearning); in the Central de IA an administrator asks it to read
 # now ("analise as conversas recentes", "aprenda com as conversas desta semana
 # da caixa Vendas"). It only suggests: what it learns waits for an
-# administrator in Conhecimento da IA.
+# administrator in Cérebro.
 #
 # A request reads the conversations with a reply of a person in the period
 # (the last 7 days when the question has none; never the whole history) and,

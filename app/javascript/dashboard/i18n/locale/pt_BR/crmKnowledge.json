@@ -1,19 +1,46 @@
 {
   "CRM_AI_KNOWLEDGE": {
-    "PAGE_TITLE": "Conhecimento da IA",
-    "INTRO": "O que os agentes de IA sabem sobre a sua empresa.",
+    "PAGE_TITLE": "Cérebro",
+    "INTRO": "Tudo o que os agentes de IA sabem sobre a sua empresa, em um só lugar.",
     "TABS": {
+      "ALL": "Tudo",
       "BASE": "Base de conhecimento",
-      "MEMORY": "Memória da empresa"
+      "MEMORY": "Memória da empresa",
+      "REVIEW": "Para aprovar",
+      "REVIEW_COUNT": "Para aprovar ({count})"
     },
     "HELP": {
+      "ALL": "Artigos, arquivos e fatos juntos. Busque, filtre por assunto ou mude o assunto de cada item. Organizar não muda o que a IA lê.",
       "BASE": "Para artigos e arquivos maiores, como tabela de preços, política de troca e manual. Cada agente lê só os que pode usar e, quando a base é grande, só os trechos ligados à pergunta do cliente.",
-      "MEMORY": "Para fatos curtos, como horário, endereço e jeito de falar: até 30, de até 300 caracteres cada. Todos os agentes de IA leem esses fatos em toda resposta."
+      "MEMORY": "Para fatos curtos, como horário, endereço e jeito de falar: até 30, de até 300 caracteres cada. Todos os agentes de IA leem esses fatos em toda resposta.",
+      "REVIEW": "O que a IA sugere a partir das conversas. Nada entra sem a sua aprovação."
+    },
+    "SEARCH": "Buscar no Cérebro",
+    "FILTER_BY_SUBJECT": "Filtrar por assunto",
+    "ALL_SUBJECTS": "Todos",
+    "SUBJECT": "Assunto",
+    "SUBJECT_OF": "Assunto de {name}",
+    "MOVED": "Assunto salvo: {subject}.",
+    "NOTHING_IN_SUBJECT": "Nada neste assunto.",
+    "NO_FACT_FOUND": "Nenhum fato encontrado.",
+    "DELETE_ARTICLE": "O artigo \"{name}\" será excluído e a IA deixa de usá-lo. Não dá para desfazer.",
+    "DELETE_FILE": "O arquivo \"{name}\" será excluído e a IA deixa de usá-lo. Não dá para desfazer.",
+    "DELETE_FACT": "O fato \"{name}\" será excluído e a IA deixa de usá-lo. Não dá para desfazer.",
+    "SUBJECTS": {
+      "NONE": "Sem assunto",
+      "COMPANY": "Empresa",
+      "PRODUCTS": "Produtos",
+      "OFFER": "Oferta",
+      "SALES": "Vendas",
+      "POLICIES": "Políticas",
+      "SUPPORT": "Atendimento",
+      "MARKETING": "Marketing",
+      "NUMBERS": "Números",
+      "OTHER": "Outros"
     }
   },
   "CRM_KNOWLEDGE": {
     "COUNT": "{count} de {max} itens · {active} ligados",
-    "SEARCH": "Buscar na base",
     "NEW": "Novo artigo",
     "TITLE_LABEL": "Título",
     "TITLE_PLACEHOLDER": "Ex.: Prazos de entrega",
