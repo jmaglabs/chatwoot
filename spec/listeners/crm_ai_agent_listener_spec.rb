@@ -28,8 +28,9 @@ RSpec.describe CrmAiAgentListener do
 
   it 'schedules an answer for a message without text only when an agent reads files' do
     expect { message(message_type: :incoming, sender: conversation.contact, content: nil) }.not_to have_enqueued_job(Crm::AiAgents::MessageJob)
-    %i[hear_audio see_images read_pdfs].each do |option|
-      agent.update!(hear_audio: option == :hear_audio, see_images: option == :see_images, read_pdfs: option == :read_pdfs)
+    options = %i[hear_audio see_images read_pdfs see_videos]
+    options.each do |option|
+      agent.update!(options.index_with { |name| name == option })
       expect { message(message_type: :incoming, sender: conversation.contact, content: nil) }.to have_enqueued_job(Crm::AiAgents::MessageJob)
     end
   end

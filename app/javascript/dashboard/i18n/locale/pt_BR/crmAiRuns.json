@@ -390,6 +390,26 @@
         "WHAT": "A IA não conseguiu abrir o PDF do cliente.",
         "DO": "Veja o PDF e responda esta conversa."
       },
+      "VIDEO_NOT_ACCEPTED": {
+        "WHAT": "O cliente mandou um vídeo e este agente não vê vídeos.",
+        "DO": "Responda esta conversa. Para a IA ver, ligue \"Vê vídeos\" no agente, com um modelo que aceita foto."
+      },
+      "VIDEO_TOO_BIG": {
+        "WHAT": "O vídeo do cliente passa de 50 MB, o limite da IA.",
+        "DO": "Assista ao vídeo e responda esta conversa."
+      },
+      "VIDEO_TOO_LONG": {
+        "WHAT": "O vídeo do cliente passa de 5 minutos, o limite da IA.",
+        "DO": "Assista ao vídeo e responda esta conversa."
+      },
+      "VIDEO_FORMAT": {
+        "WHAT": "A IA não aceita o formato do vídeo do cliente.",
+        "DO": "Assista ao vídeo e responda esta conversa."
+      },
+      "VIDEO_UNREADABLE": {
+        "WHAT": "A IA não conseguiu abrir o vídeo do cliente.",
+        "DO": "Assista ao vídeo e responda esta conversa."
+      },
       "TOOL_FAILED": {
         "WHAT": "Uma ferramenta de outro sistema falhou ou não respondeu a tempo. O agente avisou o cliente e chamou uma pessoa.",
         "DO": "Responda esta conversa. Depois, abra a ferramenta e use Testar para ver o que houve."

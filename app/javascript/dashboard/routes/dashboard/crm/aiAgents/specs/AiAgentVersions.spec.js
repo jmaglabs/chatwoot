@@ -223,8 +223,10 @@ describe('AI agent versions', () => {
       hear_audio: true,
       see_images: false,
       read_pdfs: true,
+      see_videos: true,
     });
     expect(text).toContain('CRM_AI_AGENTS.MEDIA.READ_PDFS');
+    expect(text).toContain('CRM_AI_AGENTS.MEDIA.SEE_VIDEOS');
     expect(text).toContain('CRM_AI_AGENTS.MEDIA.YES');
     expect(text).toContain('CRM_AI_AGENTS.MEDIA.NO');
   });

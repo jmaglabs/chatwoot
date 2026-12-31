@@ -251,6 +251,7 @@ export const emptyAgent = () => ({
   hear_audio: false,
   see_images: false,
   read_pdfs: false,
+  see_videos: false,
   schedule: null,
   closed_on_holidays: false,
   out_of_hours_message: '',
@@ -349,6 +350,7 @@ export const buildConfig = form => ({
   hear_audio: Boolean(form.hear_audio),
   see_images: Boolean(form.see_images),
   read_pdfs: Boolean(form.read_pdfs),
+  see_videos: Boolean(form.see_videos),
   schedule: form.schedule
     ? form.schedule.map(day => (isShift(day) ? { ...day } : {}))
     : null,
@@ -428,11 +430,14 @@ export const refusedMedia = (form, providers, catalogModels = []) => {
   const listed = provider.catalog
     ? (catalogModels || []).find(item => item.id === model)
     : null;
+  // A video is shown to the model as pictures of it.
+  const takesNoPictures =
+    isListed(provider.models_without_images) || listed?.images === false;
   const refuses = {
     hear_audio:
       provider.takes_audio === false || isListed(provider.models_without_audio),
-    see_images:
-      isListed(provider.models_without_images) || listed?.images === false,
+    see_images: takesNoPictures,
+    see_videos: takesNoPictures,
   };
   return Object.keys(refuses).filter(field => form[field] && refuses[field]);
 };

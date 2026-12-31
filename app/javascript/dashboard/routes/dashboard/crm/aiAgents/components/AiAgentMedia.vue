@@ -31,6 +31,11 @@ const OPTIONS = {
     label: () => t('CRM_AI_AGENTS.MEDIA.READ_PDFS'),
     help: () => t('CRM_AI_AGENTS.MEDIA.READ_PDFS_HELP'),
   },
+  see_videos: {
+    label: () => t('CRM_AI_AGENTS.MEDIA.SEE_VIDEOS'),
+    help: () => t('CRM_AI_AGENTS.MEDIA.SEE_VIDEOS_HELP'),
+    refused: () => t('CRM_AI_AGENTS.MEDIA.VIDEO_REFUSED'),
+  },
 };
 // The OpenRouter list says which model reads photos. Read once per page.
 const catalogModels = ref([]);

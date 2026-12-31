@@ -150,15 +150,18 @@ class Crm::Ai::PendingAnalysis
     "[#{message.created_at.in_time_zone(zone).strftime('%Y-%m-%d %H:%M')}] #{who}: #{text.truncate(chars)}"
   end
 
-  # The text, the guidance the team gave the AI (a private note) or what an audio says.
+  # The text, the guidance the team gave the AI (a private note) or what an audio or video says.
   def said(message)
     guidance = message.additional_attributes.to_h[Crm::AiAgents::Guidance::ATTRIBUTE] if message.private?
     (guidance.presence || message.content).to_s.squish.presence || transcription(message)
   end
 
   def transcription(message)
-    text = message.attachments.select(&:audio?).filter_map { |attachment| attachment.meta&.dig('transcribed_text') }.join(' ').squish
-    "(audio) #{text}" if text.present?
+    %w[audio video].filter_map do |type|
+      found = message.attachments.select { |attachment| attachment.file_type == type }
+      text = found.filter_map { |attachment| attachment.meta&.dig('transcribed_text') }.join(' ').squish
+      "(#{type}) #{text}" if text.present?
+    end.join(' ').presence
   end
 
   def attachment_text(message)

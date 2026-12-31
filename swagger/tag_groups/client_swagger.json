@@ -9118,6 +9118,11 @@
                 "description": "Se o agente lê PDFs",
                 "example": false
               },
+              "see_videos": {
+                "type": "boolean",
+                "description": "Se o agente vê vídeos",
+                "example": false
+              },
               "schedule": {
                 "type": [
                   "array",

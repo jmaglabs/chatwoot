@@ -1620,10 +1620,11 @@ pt_BR:
       guidance_short: 'Escreva pelo menos %{min} caracteres para a IA saber o que fazer.'
       guidance_long: 'A orientação pode ter até %{max} caracteres.'
       test_message_blank: 'Escreva a mensagem do cliente para testar.'
-      test_media_off: 'Ligue "Ouve áudios", "Vê fotos" ou "Lê PDFs" para enviar este arquivo.'
-      test_media_unknown: 'Envie um áudio, uma foto ou um PDF.'
+      test_media_off: 'Ligue "Ouve áudios", "Vê fotos", "Lê PDFs" ou "Vê vídeos" para enviar este arquivo.'
+      test_media_unknown: 'Envie um áudio, uma foto, um PDF ou um vídeo.'
       test_photo_gone: 'A foto deste teste não está mais disponível. Comece o teste de novo.'
       test_pdf_gone: 'O PDF deste teste não está mais disponível. Comece o teste de novo.'
+      test_video_gone: 'O vídeo deste teste não está mais disponível. Comece o teste de novo.'
       tools_too_many: 'Um agente pode usar até 10 ferramentas.'
       tool_mode_invalid: 'Escolha "Só consulta" ou "Pode executar ação" para cada ferramenta.'
       tool_invalid: 'Uma das ferramentas escolhidas não existe mais. Atualize a página e escolha de novo.'
@@ -1682,6 +1683,7 @@ pt_BR:
         audio_unread: 'a IA não conseguiu ouvir um áudio do cliente'
         photo_unread: 'a IA não conseguiu ver uma foto do cliente'
         pdf_unread: 'a IA não conseguiu ler um PDF do cliente'
+        video_unread: 'a IA não conseguiu ver um vídeo do cliente'
         tool_failed: 'uma ferramenta de outro sistema não respondeu'
         chatbot: 'o chatbot passou a conversa para uma pessoa'
         possible_spam: 'possível spam (propaganda, golpe ou corrente)'
@@ -1706,6 +1708,11 @@ pt_BR:
         pdf_password: 'O PDF tem senha.'
         pdf_scan: 'O PDF é escaneado, e o modelo deste agente não vê imagens.'
         pdf_unreadable: 'Não foi possível abrir o PDF.'
+        video_not_accepted: 'Este agente não vê vídeos.'
+        video_too_big: 'O vídeo é grande demais para a IA (até 50 MB, com resolução até 4K).'
+        video_too_long: 'O vídeo é longo demais para a IA (até 5 minutos).'
+        video_format: 'O formato do vídeo não é aceito pela IA.'
+        video_unreadable: 'Não foi possível abrir o vídeo.'
     guidance:
       note: "Orientação para a IA, por %{name}:\n\n%{text}"
     activity:

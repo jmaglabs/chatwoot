@@ -143,6 +143,8 @@ class Attachment < ApplicationRecord
     }
 
     metadata[:data_url] = metadata[:thumb_url] = external_url if instagram_incoming_message?
+    # What the AI heard in a video (Crm::AiAgents::Media), when it did.
+    metadata[:transcribed_text] = meta['transcribed_text'] if video? && meta&.[]('transcribed_text').present?
     metadata
   end
 

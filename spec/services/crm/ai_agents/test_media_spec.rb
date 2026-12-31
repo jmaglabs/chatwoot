@@ -125,6 +125,56 @@ RSpec.describe Crm::AiAgents::TestMedia, :knowledge_files do
     end
   end
 
+  describe 'a video', :video_files do
+    let(:config) { { 'see_videos' => true, 'hear_audio' => true } }
+
+    before do
+      allow(transcriber).to receive(:call).and_return(Crm::Ai::Result.success(content: 'Está vazando aqui.', usage: usage))
+    end
+
+    def video(bytes = video_bytes, type = 'video/mp4')
+      upload(bytes, type)
+    end
+
+    it 'keeps its frames and what is said in it for the answers of the test, outside the account' do
+      sent = send_file(video)
+
+      expect(sent).to include(kind: 'video', video: be_present, text: 'Está vazando aqui.', cost_cents: 0.02, error: nil, handoff: nil)
+      expect(ActiveStorage::Blob.count).to eq(0)
+
+      answer({ role: 'user', content: 'Conserta?', video: sent[:video] })
+      expect(client).to have_received(:chat) do |messages:, **|
+        expect(messages.sole[:content]).to include('[Video from the customer, 6 s long', 'Está vazando aqui.', 'Conserta?')
+        expect(messages.sole[:images].size).to eq(3)
+      end
+    end
+
+    it 'hears a file with only sound as an audio, although browsers call it a video' do
+      expect(send_file(video(video_bytes(:sound_only)))).to include(kind: 'audio', text: 'Está vazando aqui.', video: nil)
+    end
+
+    it 'does not find one that expired, and shows what cannot be read' do
+      expect { answer({ role: 'user', content: '', video: 'expired' }) }.to raise_error(described_class::VideoGone)
+      expect(send_file(video('broken', 'video/quicktime')))
+        .to include(error: 'video_format', video: nil, handoff: hash_including(reason: 'video_unread'))
+    end
+
+    it 'calls a person when the agent in charge does not see videos' do
+      target = create(:crm_ai_agent, account: account, name: 'Vendas')
+      token = send_file(video)[:video]
+
+      result = answer({ role: 'user', content: '', video: token }, answering_id: target.id, config: config.merge('route_agent_ids' => [target.id]))
+
+      expect(result).to include(agent_name: 'Vendas', error: 'video_not_accepted', handoff: hash_including(reason: 'video_unread'))
+      expect(client).not_to have_received(:chat)
+    end
+
+    it 'is refused while the option is off' do
+      expect { send_file(video(video_bytes, 'video/quicktime'), config: { 'hear_audio' => true }) }
+        .to raise_error(described_class::Refused, 'test_media_off')
+    end
+  end
+
   it 'follows the options of the form and refuses other files' do
     expect { send_file(audio, config: {}) }.to raise_error(described_class::Refused, 'test_media_off')
     expect { send_file(photo, config: { 'hear_audio' => true }) }.to raise_error(described_class::Refused, 'test_media_off')

@@ -1,6 +1,7 @@
-# What one agent reads of the audios, the photos and the PDFs of a conversation, for
-# one answer. Audios become text once and stay with the message (the people of the
-# inbox read it too); photos go to the model with the answer. PDFs: Crm::AiAgents::MediaPdfs.
+# What one agent reads of the audios, the photos, the PDFs and the videos of a
+# conversation, for one answer. Audios become text once and stay with the message (the
+# people of the inbox read it too); photos go to the model with the answer. PDFs:
+# Crm::AiAgents::MediaPdfs. Videos: Crm::AiAgents::MediaVideos.
 #
 #   media.problem  => nil, or why the customer cannot be answered by this agent:
 #                     a Problem (unreadable media) or the failed Crm::Ai::Result of a transcription
@@ -29,14 +30,12 @@ class Crm::AiAgents::Media
   MAX_PHOTOS = 5
   # Photos from before the last answer that still go along, for "and the other one?".
   OLDER_PHOTOS = 2
-  LOCK_TIME = 3.minutes
-  WAIT_SECONDS = 60
 
-  TYPES = %i[audio image pdf].freeze
+  TYPES = %i[audio image pdf video].freeze
 
-  # Messages an agent answers: with text, or with an audio, photo or PDF it reads.
+  # Messages an agent answers: with text, or with an audio, photo, PDF or video it reads.
   def self.readable_by(agent, scope)
-    types = [(:audio if agent.hear_audio?), (:image if agent.see_images?), (:pdf if agent.read_pdfs?)].compact
+    types = [(:audio if agent.hear_audio?), (:image if agent.see_images?), (:pdf if agent.read_pdfs?), (:video if agent.see_videos?)].compact
     with_text = scope.where.not(content: [nil, ''])
     types.any? ? with_text.or(scope.where(id: attachments_of(types))) : with_text
   end
@@ -57,7 +56,8 @@ class Crm::AiAgents::Media
     found.select(:message_id)
   end
 
-  # run: Crm::AiAgents::RunRecorder. photos: with the pages of scanned PDFs, kept between the agents of the same turn.
+  # run: Crm::AiAgents::RunRecorder. photos: with the pages of scanned PDFs and the readings of videos, kept between
+  # the agents of the same turn.
   def initialize(agent:, message:, run:, photos: {})
     @agent = agent
     @message = message
@@ -69,15 +69,15 @@ class Crm::AiAgents::Media
   def problem
     return @problem if defined?(@problem)
 
-    @problem = not_for_this_agent || unheard_audio || unseen_photo || unread_pdf
+    @problem = not_for_this_agent || unheard_audio || unseen_photo || unread_pdf || unseen_video
   end
 
-  # True when an audio was transcribed or a PDF opened now: time passed since the turn began.
+  # True when a file was transcribed or opened now: time passed since the turn began.
   def took_time?
-    @transcribed.present? || pdfs.opened?
+    transcription.done? || pdfs.opened? || videos.opened?
   end
 
-  # The messages of Crm::AiAgents::Transcript, also the ones with only an audio, a photo or a PDF.
+  # The messages of Crm::AiAgents::Transcript, also the ones with only an audio, a photo, a PDF or a video.
   def messages
     @messages ||= Crm::AiAgents::Transcript.messages(@conversation, @message.id) do |scope|
       with_media = scope.incoming.where(id: self.class.attachments_of(TYPES))
@@ -85,17 +85,18 @@ class Crm::AiAgents::Media
     end
   end
 
-  # nil for a message without audio, photo or PDF.
+  # nil for a message without audio, photo, PDF or video.
   def item(message)
     return if media_of(message).empty?
 
     texts = of_type(message, :audio).map { |audio| transcript(audio) }
-    photos = of_type(message, :image).map { |photo| @photos[photo.id] if chosen_photos.include?(photo) }
+    photos = shown_photos(message)
     pdf_lines, pages = pdfs.lines_and_pages(of_type(message, :pdf))
+    video_lines, frames, words = videos.lines_frames_and_words(of_type(message, :video))
     Crm::AiAgents::MediaText.item(
-      lines: Crm::AiAgents::MediaText.lines(texts, photos) + pdf_lines, said: texts,
+      lines: Crm::AiAgents::MediaText.lines(texts, photos) + pdf_lines + video_lines, said: texts + words,
       text: message.content.to_s.truncate(Crm::AiAgents::Transcript::MESSAGE_CHARS),
-      images: photos.compact + pages
+      images: photos.compact + pages + frames
     )
   end
 
@@ -113,11 +114,13 @@ class Crm::AiAgents::Media
   def not_accepted(attachment)
     return if attachment.nil?
 
-    Problem.new({ 'audio' => 'audio_not_accepted', 'image' => 'photo_not_accepted' }.fetch(attachment.file_type, 'pdf_not_accepted'))
+    codes = { 'audio' => 'audio_not_accepted', 'image' => 'photo_not_accepted', 'video' => 'video_not_accepted' }
+    Problem.new(codes.fetch(attachment.file_type, 'pdf_not_accepted'))
   end
 
   def reads?(attachment)
     return @agent.see_images? if attachment.image?
+    return @agent.see_videos? if attachment.video?
     return pdfs.readable?(attachment) unless attachment.audio?
 
     @agent.hear_audio? || transcript(attachment).present?
@@ -150,6 +153,20 @@ class Crm::AiAgents::Media
     Problem.new(code) if code
   end
 
+  def unseen_video
+    found = videos.problem
+    found.is_a?(String) ? Problem.new(found) : found
+  end
+
+  def videos
+    @videos ||= Crm::AiAgents::MediaVideos.new(agent: @agent, older: older(:video), fresh: fresh(:video), readings: @photos,
+                                               transcription: transcription)
+  end
+
+  def transcription
+    @transcription ||= Crm::AiAgents::MediaTranscription.new(agent: @agent, conversation: @conversation, run: @run)
+  end
+
   def pdfs
     @pdfs ||= Crm::AiAgents::MediaPdfs.new(agent: @agent, older: older(:pdf), fresh: fresh(:pdf), pictures: @photos)
   end
@@ -161,6 +178,11 @@ class Crm::AiAgents::Media
     @chosen_photos ||= (older(:image).last(OLDER_PHOTOS) + fresh(:image)).last(MAX_PHOTOS)
   end
 
+  # One for each photo of the message: nil for one that does not go along.
+  def shown_photos(message)
+    of_type(message, :image).map { |photo| @photos[photo.id] if chosen_photos.include?(photo) }
+  end
+
   def see(photo)
     @photos[photo.id] ||= Crm::Ai::Photo.from(Crm::AiAgents::MediaDownload.call(photo, Crm::Ai::Photo, 'photo_unreadable'))
     nil
@@ -168,43 +190,12 @@ class Crm::AiAgents::Media
     Problem.new(e.code)
   end
 
-  # Two messages in a row may need the same audio at the same time: one transcribes, the other waits.
   def hear(audio)
-    WAIT_SECONDS.times do
-      return if transcript(audio.reload)
-
-      failure = nil
-      held = Redis::LockManager.new.with_lock("crm_ai_audio:#{audio.id}", LOCK_TIME) do
-        failure = transcribe(audio) unless heard_meanwhile?(audio)
-      end
-      return failure if held
-
-      sleep(1)
+    transcription.call(audio, busy: 'audio_unreadable') do
+      Crm::Ai::AudioFile.new(Crm::AiAgents::MediaDownload.call(audio, Crm::Ai::AudioFile, 'audio_unreadable'))
     end
-    Problem.new('audio_unreadable')
-  end
-
-  def heard_meanwhile?(audio)
-    !transcript(audio.reload).nil?
-  end
-
-  def transcribe(audio)
-    file = Crm::Ai::AudioFile.new(Crm::AiAgents::MediaDownload.call(audio, Crm::Ai::AudioFile, 'audio_unreadable'))
-    result = Crm::Ai::Transcriber.new(account: @conversation.account, agent: @agent, conversation: @conversation).call(file)
-    @run.audio(@agent, result)
-    return result unless result.ok?
-
-    @transcribed = true
-    keep(audio, result.content)
   rescue Crm::Ai::MediaError => e
     Problem.new(e.code)
-  end
-
-  # The text shows up under the audio in the conversation.
-  def keep(audio, text)
-    audio.update_column(:meta, audio.meta.to_h.merge(TRANSCRIPT => text)) # rubocop:disable Rails/SkipsModelValidations
-    Message.find(audio.message_id).send_update_event
-    nil
   end
 
   def fresh(type)
@@ -236,8 +227,7 @@ class Crm::AiAgents::Media
     end.sort_by(&:id)
   end
 
-  # nil when the audio was not transcribed; blank when nobody speaks in it.
   def transcript(audio)
-    audio.meta.to_h[TRANSCRIPT]
+    Crm::AiAgents::MediaTranscription.text(audio)
   end
 end
