@@ -92,6 +92,8 @@ class Attachment < ApplicationRecord
       contact_metadata
     when :audio
       audio_metadata
+    when :video
+      video_metadata
     when :embed
       embed_data
     else
@@ -103,6 +105,14 @@ class Attachment < ApplicationRecord
     {
       data_url: external_url
     }
+  end
+
+  # transcribed_text: what the AI heard in it (Crm::AiAgents::Media), when it did.
+  def video_metadata
+    return { data_url: external_url, thumb_url: '' } unless file.attached?
+
+    heard = meta&.[]('transcribed_text')
+    heard.present? ? file_metadata.merge(transcribed_text: heard) : file_metadata
   end
 
   def audio_metadata

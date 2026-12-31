@@ -5,6 +5,7 @@ import ImageChip from 'next/message/chips/Image.vue';
 import VideoChip from 'next/message/chips/Video.vue';
 import AudioChip from 'next/message/chips/Audio.vue';
 import FileChip from 'next/message/chips/File.vue';
+import TranscribedText from 'dashboard/modules/search/components/TranscribedText.vue';
 import { useMessageContext } from '../provider.js';
 
 import { ATTACHMENT_TYPES } from '../constants';
@@ -66,6 +67,15 @@ const mediaAttachments = computed(() => {
   );
 });
 
+// Videos with a text of what is said in them, when an AI agent watched them.
+const watchedVideos = computed(() =>
+  mediaAttachments.value.filter(
+    attachment =>
+      attachment.fileType === ATTACHMENT_TYPES.VIDEO &&
+      attachment.transcribedText
+  )
+);
+
 const recordings = computed(() => {
   return allAttachments.value.filter(
     attachment => attachment.fileType === ATTACHMENT_TYPES.AUDIO
@@ -91,6 +101,14 @@ const files = computed(() => {
         :attachment="attachment"
       />
     </template>
+  </div>
+  <div
+    v-for="attachment in watchedVideos"
+    :key="attachment.id"
+    data-testid="video-transcript"
+    class="flex flex-col w-72 max-w-full min-w-0 text-n-slate-12"
+  >
+    <TranscribedText :text="attachment.transcribedText" />
   </div>
   <div v-if="recordings.length" :class="classToApply">
     <div v-for="attachment in recordings" :key="attachment.id">

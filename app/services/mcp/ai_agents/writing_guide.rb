@@ -42,8 +42,8 @@ class Mcp::AiAgents::WritingGuide
     'open links, send files or see other conversations.',
     'The routing_description of an agent decides when other agents pass it a conversation, and is the first text of its subject in a ' \
     'router: write there the subjects it takes care of.',
-    'Audios, photos and PDFs of the customer are read only with hear_audio, see_images and read_pdfs on, by a provider and model that take them ' \
-    '(takes_audio in list_options). When one cannot be read, a person is called: do not write instructions about it.',
+    'Audios, photos, PDFs and videos of the customer are read only with hear_audio, see_images, read_pdfs and see_videos on, by a provider ' \
+    'and model that take them (takes_audio in list_options). When one cannot be read, a person is called: do not write instructions about it.',
     'schedule and closed_on_holidays decide when the agent answers; out of hours it sends out_of_hours_message once and answers at ' \
     'the next opening. Do not write opening hours in the instructions to make the agent stay quiet.',
     'Never put passwords, keys or data of a customer in instructions or articles.',

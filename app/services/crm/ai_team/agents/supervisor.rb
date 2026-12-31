@@ -14,7 +14,7 @@ class Crm::AiTeam::Agents::Supervisor
   LATE_HOURS = 4
   VERY_LATE_HOURS = 24
   # Handoffs that mean the AI failed, not that it chose to pass the conversation.
-  FAILURE_REASONS = %w[ai_unavailable tool_failed audio_unread photo_unread pdf_unread].freeze
+  FAILURE_REASONS = %w[ai_unavailable tool_failed audio_unread photo_unread pdf_unread video_unread].freeze
   # A waiting follow-up step this late was not sent when it should.
   FOLLOWUP_GRACE = 15.minutes
   TOP_PEOPLE = 3

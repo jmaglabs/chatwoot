@@ -8,7 +8,7 @@ class CrmAiHandoff < ApplicationRecord
   CABLE_EVENT = 'crm.ai_handoff.updated'.freeze
   # reply_limit is only in the history: the AI has no limit of answers any more.
   REASONS = %w[requested_by_ai customer_asked ai_unavailable reply_limit manual followup case_escalated audio_unread
-               photo_unread pdf_unread tool_failed chatbot possible_spam possible_bot].freeze
+               photo_unread pdf_unread video_unread tool_failed chatbot possible_spam possible_bot].freeze
   # Who writes seems not to be a customer: nothing is sent to them, it would only feed the other side.
   SILENT_REASONS = %w[possible_spam possible_bot].freeze
   # A chatbot passes conversations on as part of its flow: the AI reports leave it out.

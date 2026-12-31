@@ -1591,10 +1591,11 @@ en:
       guidance_short: 'Write at least %{min} characters so the AI knows what to do.'
       guidance_long: 'The guidance can have up to %{max} characters.'
       test_message_blank: 'Write the customer message to test.'
-      test_media_off: 'Turn on "Hears audios", "Sees photos" or "Reads PDFs" to send this file.'
-      test_media_unknown: 'Send an audio, a photo or a PDF.'
+      test_media_off: 'Turn on "Hears audios", "Sees photos", "Reads PDFs" or "Sees videos" to send this file.'
+      test_media_unknown: 'Send an audio, a photo, a PDF or a video.'
       test_photo_gone: 'The photo of this test is no longer available. Start the test again.'
       test_pdf_gone: 'The PDF of this test is no longer available. Start the test again.'
+      test_video_gone: 'The video of this test is no longer available. Start the test again.'
       tools_too_many: 'An agent can use up to 10 tools.'
       tool_mode_invalid: 'Choose "Only looks up" or "Can take actions" for each tool.'
       tool_invalid: 'One of the chosen tools no longer exists. Refresh the page and choose again.'
@@ -1653,6 +1654,7 @@ en:
         audio_unread: 'the AI could not hear an audio from the customer'
         photo_unread: 'the AI could not see a photo from the customer'
         pdf_unread: 'the AI could not read a PDF from the customer'
+        video_unread: 'the AI could not see a video from the customer'
         tool_failed: 'a tool of another system did not answer'
         chatbot: 'the chatbot passed the conversation to a person'
         possible_spam: 'possible spam (advertising, a scam or a chain message)'
@@ -1677,6 +1679,11 @@ en:
         pdf_password: 'The PDF has a password.'
         pdf_scan: 'The PDF is a scan, and the model of this agent does not see pictures.'
         pdf_unreadable: 'The PDF could not be opened.'
+        video_not_accepted: 'This agent does not see videos.'
+        video_too_big: 'The video is too big for the AI (up to 50 MB, with a resolution up to 4K).'
+        video_too_long: 'The video is too long for the AI (up to 5 minutes).'
+        video_format: 'The format of the video is not accepted by the AI.'
+        video_unreadable: 'The video could not be opened.'
     guidance:
       note: "Guidance for the AI, by %{name}:\n\n%{text}"
     activity:

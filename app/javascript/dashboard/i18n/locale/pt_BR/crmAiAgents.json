@@ -92,6 +92,7 @@
       "AUDIO_UNREAD": "A IA não conseguiu ouvir um áudio",
       "PHOTO_UNREAD": "A IA não conseguiu ver uma foto",
       "PDF_UNREAD": "A IA não conseguiu ler um PDF",
+      "VIDEO_UNREAD": "A IA não conseguiu ver um vídeo",
       "CHATBOT": "O chatbot passou a conversa",
       "MANUAL": "Uma pessoa assumiu",
       "FOLLOWUP": "Follow-up pediu uma pessoa",
@@ -175,7 +176,7 @@
       "LOST": "Este agente está sem base: os itens escolhidos para ele foram excluídos da Base de conhecimento. Escolha outros em Conhecimento e publique."
     },
     "MEDIA": {
-      "TITLE": "Áudios, fotos e PDFs do cliente",
+      "TITLE": "Áudios, fotos, PDFs e vídeos do cliente",
       "HELP": "Conta no limite mensal de IA da conta. O que a IA não conseguir ler vai para uma pessoa.",
       "HEAR_AUDIO": "Ouve áudios",
       "HEAR_AUDIO_HELP": "Até 10 minutos. O texto do áudio aparece na conversa.",
@@ -183,8 +184,11 @@
       "SEE_IMAGES_HELP": "Até 5 fotos por resposta.",
       "READ_PDFS": "Lê PDFs",
       "READ_PDFS_HELP": "Até 3 por resposta, de até 15 MB cada. De um PDF longo, só o começo. PDF escaneado precisa de um modelo que vê fotos.",
+      "SEE_VIDEOS": "Vê vídeos",
+      "SEE_VIDEOS_HELP": "Até 2 por resposta, de até 5 minutos e 50 MB cada. A IA vê até 6 imagens paradas de cada um e lê o que é falado, que aparece na conversa.",
       "AUDIO_REFUSED": "O provedor ou modelo escolhido não ouve áudios. Quem mandar áudio será atendido por uma pessoa.",
       "PHOTO_REFUSED": "O modelo escolhido não vê fotos. Quem mandar foto será atendido por uma pessoa.",
+      "VIDEO_REFUSED": "O modelo escolhido não vê imagens, então não vê vídeos. Quem mandar vídeo será atendido por uma pessoa.",
       "YES": "Sim",
       "NO": "Não"
     },
@@ -336,9 +340,12 @@
       "ATTACH_AUDIO": "Áudio",
       "ATTACH_PHOTO": "Foto",
       "ATTACH_PDF": "PDF",
+      "ATTACH_VIDEO": "Vídeo",
       "ATTACH_FILE": "Anexar arquivo",
       "REMOVE_FILE": "Tirar {name}",
       "AUDIO_SILENT": "Ninguém fala neste áudio.",
+      "VIDEO_HEARD": "Ouvido no vídeo: {text}",
+      "VIDEO_NO_WORDS": "Nenhuma fala foi ouvida neste vídeo.",
       "PHOTO": "Foto do cliente",
       "AUDIO_USAGE": "Áudio em texto: {model} · {cost} · {seconds} s",
       "TRANSFER": "Passaria a conversa para {name}, que continua o teste.",
@@ -367,7 +374,12 @@
         "PDF_TOO_LONG": "O PDF tem páginas demais.",
         "PDF_PASSWORD": "O PDF tem senha.",
         "PDF_SCAN": "O PDF é escaneado, e o modelo escolhido não vê imagens.",
-        "PDF_UNREADABLE": "Não foi possível abrir o PDF."
+        "PDF_UNREADABLE": "Não foi possível abrir o PDF.",
+        "VIDEO_NOT_ACCEPTED": "Este agente não vê vídeos.",
+        "VIDEO_TOO_BIG": "O vídeo passa de 50 MB.",
+        "VIDEO_TOO_LONG": "O vídeo passa de 5 minutos.",
+        "VIDEO_FORMAT": "A IA não aceita o formato deste vídeo.",
+        "VIDEO_UNREADABLE": "Não foi possível abrir o vídeo."
       }
     },
     "VERSIONS": {

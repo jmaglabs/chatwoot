@@ -9,6 +9,7 @@ const MEDIA_CONFIG = [
   'hear_audio',
   'see_images',
   'read_pdfs',
+  'see_videos',
   'route_agent_ids',
 ];
 
@@ -37,8 +38,8 @@ class CrmAiAgentsAPI extends ApiClient {
     return axios.post(`${this.url}/${id}/test`, data);
   }
 
-  // An audio or a photo for the same conversation: the audio comes back as
-  // text, the photo as a token. answeringId: agent that received it, if any.
+  // An audio, a photo, a PDF or a video for the same conversation: the audio
+  // comes back as text, the others as a token. answeringId: agent that received it, if any.
   testMedia(id, { file, config, answeringId }) {
     const data = new FormData();
     data.append('file', file);
