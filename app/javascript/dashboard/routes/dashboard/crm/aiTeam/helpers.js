@@ -1,9 +1,8 @@
-// Equipe de IA: the Central de IA, its agents and the activity log.
+// Equipe de IA: the Central de IA and its agents.
 
 export const ROUTES = {
   CENTRAL: 'crm_ai_team',
   SETTINGS: 'crm_ai_team_settings',
-  ACTIVITY: 'crm_ai_team_activity',
   // How the Relacionamento replies to the comments of the posts (the name of
   // the route is from when it was the comment agent of the AI agents).
   RELATIONSHIP: 'crm_ai_comment_agent',

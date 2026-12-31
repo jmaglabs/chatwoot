@@ -5,12 +5,11 @@
     "DESCRIPTION": "Chat with the AI Team: ask for numbers, reports and companies to prospect. Nothing is sent to customers.",
     "HEADER": {
       "TITLE": "AI team",
-      "DESCRIPTION": "Chat with the AI, switch the agents on and see everything they did."
+      "DESCRIPTION": "Chat with the AI and switch the agents on."
     },
     "TABS": {
       "CENTRAL": "Center",
-      "SETTINGS": "Agents",
-      "ACTIVITY": "Activity log"
+      "SETTINGS": "Agents"
     },
     "NEW_CHAT": "New chat",
     "CHATS": "Chats",
@@ -190,13 +189,13 @@
       "ADMINS_ONLY": "Switching it here switches the daily audit. Only administrators change the Auditor."
     },
     "ACTIVITY": {
-      "TITLE": "Activity log",
       "DESCRIPTION": "Everything the AI Team answered, did or proposed. Administrators see the whole account; the others, what they asked. Proposals waiting for a person can be approved here.",
       "EMPTY": "Nothing logged yet.",
       "LOAD_MORE": "Load more",
       "FILTER_AGENT": "Agent",
       "FILTER_STATUS": "Status",
-      "ALL": "All",
+      "ALL_AGENTS": "All agents",
+      "ALL_STATUSES": "All statuses",
       "BY": "asked by {name}",
       "OPEN_CONVERSATION": "Open conversation",
       "KINDS": {
@@ -421,6 +420,7 @@
       "SALES": "Sales",
       "SERVICE": "Customer service",
       "DATA": "Data"
-    }
+    },
+    "LOG_LINK": "See what they did in the activity log"
   }
 }

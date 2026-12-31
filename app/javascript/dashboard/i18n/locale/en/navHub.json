@@ -178,10 +178,6 @@
         "TITLE": "AI team agents",
         "DESCRIPTION": "Switch each agent on and choose if it only suggests, acts within limits or is automatic."
       },
-      "AI_TEAM_ACTIVITY": {
-        "TITLE": "AI team activity log",
-        "DESCRIPTION": "Everything the agents answered, did or proposed, and who asked."
-      },
       "AI_AGENTS": {
         "TITLE": "AI agents",
         "DESCRIPTION": "Who answers for you: instructions, model, tools and the inboxes they serve."
@@ -293,6 +289,10 @@
       "ACTIVITY_LOG": {
         "TITLE": "Activity log",
         "DESCRIPTION": "Everything people and the AI did in the account."
+      },
+      "ACTIVITY_LOG_MINE": {
+        "TITLE": "Activity log",
+        "DESCRIPTION": "What you asked the AI team and what it did."
       },
       "PROFILE": {
         "TITLE": "Profile",

@@ -5,12 +5,11 @@
     "DESCRIPTION": "Converse com a Equipe de IA: peça números, relatórios e empresas para prospectar. Nada é enviado a clientes.",
     "HEADER": {
       "TITLE": "Equipe de IA",
-      "DESCRIPTION": "Converse com a IA, ligue os agentes e veja tudo o que eles fizeram."
+      "DESCRIPTION": "Converse com a IA e ligue os agentes."
     },
     "TABS": {
       "CENTRAL": "Central",
-      "SETTINGS": "Agentes",
-      "ACTIVITY": "Registro de atividades"
+      "SETTINGS": "Agentes"
     },
     "NEW_CHAT": "Nova conversa",
     "CHATS": "Conversas",
@@ -190,13 +189,13 @@
       "ADMINS_ONLY": "Ligar ou desligar aqui liga ou desliga a auditoria diária. Só administradores mudam o Auditor."
     },
     "ACTIVITY": {
-      "TITLE": "Registro de atividades",
       "DESCRIPTION": "Tudo o que a Equipe de IA respondeu, fez ou propôs. Administradores veem a conta toda; os demais, o que pediram. As propostas que esperam uma pessoa podem ser aprovadas aqui.",
       "EMPTY": "Nada registrado ainda.",
       "LOAD_MORE": "Carregar mais",
       "FILTER_AGENT": "Agente",
       "FILTER_STATUS": "Situação",
-      "ALL": "Todos",
+      "ALL_AGENTS": "Todos os agentes",
+      "ALL_STATUSES": "Todas as situações",
       "BY": "pedido de {name}",
       "OPEN_CONVERSATION": "Abrir conversa",
       "KINDS": {
@@ -421,6 +420,7 @@
       "SALES": "Vendas",
       "SERVICE": "Atendimento",
       "DATA": "Dados"
-    }
+    },
+    "LOG_LINK": "Ver o que eles fizeram no Registro de atividades"
   }
 }

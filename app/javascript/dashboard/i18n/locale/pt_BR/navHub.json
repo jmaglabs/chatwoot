@@ -178,10 +178,6 @@
         "TITLE": "Agentes da Equipe de IA",
         "DESCRIPTION": "Ligue cada agente e escolha se ele só sugere, age com limite ou é automático."
       },
-      "AI_TEAM_ACTIVITY": {
-        "TITLE": "Registro de atividades da Equipe de IA",
-        "DESCRIPTION": "Tudo o que os agentes responderam, fizeram ou propuseram, e quem pediu."
-      },
       "AI_AGENTS": {
         "TITLE": "Agentes de IA",
         "DESCRIPTION": "Quem atende por você: instruções, modelo, ferramentas e as caixas em que atua."
@@ -293,6 +289,10 @@
       "ACTIVITY_LOG": {
         "TITLE": "Registro de atividades",
         "DESCRIPTION": "Tudo o que as pessoas e a IA fizeram na conta."
+      },
+      "ACTIVITY_LOG_MINE": {
+        "TITLE": "Registro de atividades",
+        "DESCRIPTION": "O que você pediu à Equipe de IA e o que ela fez."
       },
       "PROFILE": {
         "TITLE": "Perfil",
