@@ -29,6 +29,12 @@ RSpec.describe Crm::Knowledge::TopicLines do
     expect(lines.window_end(4)).to eq(5)
   end
 
+  it 'leaves out the lines that only draw a rule on the page' do
+    lines = described_class.new("#{"\u2015" * 37}\n________________\n- - -\nTrocas\n- até 30 dias\n")
+
+    expect(lines.pieces(0, lines.size, 4_000)).to eq(["Trocas\n- até 30 dias"])
+  end
+
   it 'repeats the column titles of a spreadsheet in a piece that starts after them' do
     lines = described_class.new("Planilha: Preços\nProduto | Preço\nCaneca | 10\nCamiseta | 50\n\n", table: true)
 

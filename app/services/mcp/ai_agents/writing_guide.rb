@@ -80,7 +80,8 @@ class Mcp::AiAgents::WritingGuide
       'knowledge_scope. Administrators write them in the app; do not repeat them in the instructions.',
       '"Company knowledge base": the articles this agent reads (knowledge_scope) that are on, up to ' \
       "#{Crm::Ai::Context::KNOWLEDGE_CHARS} characters. When they do not all fit, the " \
-      'ones that share more words with the last customer messages go first, and words of the title count double.',
+      'ones that share more words with the last customer messages go first, and words of the title count double. An article ' \
+      "over #{Crm::Knowledge::Passages::WHOLE} characters then goes in passages: keep each question next to its answer.",
       "\"Company files\": up to #{Crm::Knowledge::Excerpts::MAX_CHARS} characters of the files this agent reads that are on and ready, the parts " \
       'that match the last customer messages when they do not all fit.',
       '"What the company knows about this customer": short notes that the team saved, and the ones the AI keeps itself (marked AI) from ' \

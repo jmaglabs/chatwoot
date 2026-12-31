@@ -95,7 +95,7 @@ crm_knowledge_items:
                     max_content:
                       type: integer
                       description: Máximo de letras no texto
-                      example: 4000
+                      example: 20000
                     max_items:
                       type: integer
                       description: Máximo de itens
@@ -855,7 +855,7 @@ crm_knowledge_suggestions:
                     max_content:
                       type: integer
                       description: Máximo de letras no texto
-                      example: 4000
+                      example: 20000
                     max_memory:
                       type: integer
                       description: Máximo de letras na memória do contato

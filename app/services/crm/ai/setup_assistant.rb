@@ -25,6 +25,8 @@ class Crm::Ai::SetupAssistant
   MESSAGE_CHARS = 2_000
   REPLY_TOKENS = 600
   PROPOSAL_TOKENS = 4_000
+  # What it is asked to write in each article: the answer has to fit PROPOSAL_TOKENS.
+  ARTICLE_CHARS = 4_000
   TEMPERATURE = 0.3
   MAX_FACTS = 10
   MAX_ARTICLES = 5
@@ -138,7 +140,7 @@ class Crm::Ai::SetupAssistant
       "way of speaking), each up to #{CrmCompanyMemory::MAX_CONTENT} characters. Skip facts already in the company memory below.",
       "articles: up to #{MAX_ARTICLES} knowledge base articles for longer material (products and prices, policies, " \
       "common questions with answers). Title up to #{CrmKnowledgeItem::MAX_TITLE} characters, content up to " \
-      "#{CrmKnowledgeItem::MAX_CONTENT} characters.",
+      "#{ARTICLE_CHARS} characters.",
       'agent: the first AI agent. name up to 80 characters. instructions: written to the agent (you ...), its role, ' \
       'way of speaking, what to do, what never to do and when to pass the conversation to a person, up to ' \
       "#{INSTRUCTIONS_CHARS} characters; do not repeat the facts and articles, it reads them. handoff_message: what " \
