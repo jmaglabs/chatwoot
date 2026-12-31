@@ -220,6 +220,7 @@
     "REPLY_CODE_LABEL": "Atalho (sem a /)",
     "REPLY_LABEL": "Texto da resposta rápida",
     "APPROVED_REPLY": "Resposta rápida criada. Ela já aparece para a equipe ao digitar / na conversa.",
-    "REPLY_HISTORY": "Resposta rápida: /{code}"
+    "REPLY_HISTORY": "Resposta rápida: /{code}",
+    "SAVED_ALONE": "Salva sozinho pelo Curador"
   }
 }

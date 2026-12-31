@@ -6,14 +6,18 @@
 #     speaks) that the company memory does not have yet;
 #   - a reply the team writes again and again, for a resposta rápida
 #     (Crm::Ai::SelfLearningTeam).
-# Each one becomes a pending CrmKnowledgeSuggestion: only an administrator
-# puts it in the knowledge base, in the company memory or in the respostas rápidas.
+# Each one becomes a pending CrmKnowledgeSuggestion: an administrator puts it in
+# the knowledge base, in the company memory or in the respostas rápidas; with the
+# Curador on "Salvar sozinho", knowledge and facts that change nothing of what is
+# there go in by themselves (Crm::Ai::KnowledgeAutoSave).
 # It never writes about the contact: the contact's memory is only what a person types.
 #
 #   Crm::Ai::SelfLearning.new(account).perform # => suggestions created (daily run)
 #   Crm::Ai::SelfLearning.new(account, now: run_start).perform(run: run, batch: 10) # one batch
 #   Crm::Ai::SelfLearning.new(account).learn(conversation) # => one conversation, on demand
 #
+# With "A cada conversa resolvida", each one is read when it is resolved instead
+# (Crm::Ai::ResolveLearning).
 # The daily run is off unless the Curador is on and on "Uma vez por dia"; it reads every
 # conversation with activity since the last run ("Todas as conversas do dia"), or up to
 # the daily limit the administrator chose. With batch:, it reads that many and says
@@ -34,6 +38,7 @@
 class Crm::Ai::SelfLearning
   include Crm::Ai::SelfLearningAudit
   include Crm::Ai::SelfLearningBatch
+  include Crm::Ai::SelfLearningResolve
   include Crm::Ai::SelfLearningTeam
 
   FEATURE = 'self_learning'.freeze
@@ -97,6 +102,7 @@ class Crm::Ai::SelfLearning
   # Reads one conversation now (a request to the Curador), whatever the schedule.
   def learn(conversation, run: nil)
     @run = run
+    @asked = true
     result = analyze(conversation)
     return Outcome.new(:stop, 0, result.problem) if result.stops_reading?
     return Outcome.new(:skipped, 0, result.problem) unless read?(result)
@@ -250,9 +256,16 @@ class Crm::Ai::SelfLearning
     scope.where(scope.arel_table[:title].lower.eq(title.downcase)).exists?
   end
 
+  # Returns how many suggestions were left (see Crm::Ai::KnowledgeAutoSave, which
+  # never runs for a reading a person asked for).
   def store(conversation, content)
+    @saved = []
     data = Crm::Ai::SelfLearningAnswer.parse(content)
-    store_items(conversation, data[:items]) + store_facts(conversation, data[:company]) + store_replies(conversation, data[:replies])
+    created = store_items(conversation, data[:items]) + store_facts(conversation, data[:company]) +
+              store_replies(conversation, data[:replies])
+    return created if @asked
+
+    created - Crm::Ai::KnowledgeAutoSave.new(@account, conversation: conversation, run: @run).perform(@saved)
   end
 
   def store_items(conversation, items)

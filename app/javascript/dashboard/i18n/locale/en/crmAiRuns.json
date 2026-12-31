@@ -444,7 +444,8 @@
       "CONTACT_MEMORY": "Memory of the contacts",
       "EVALUATION_COACH": "Improvement suggestions from the ratings",
       "OTHER": "Other AI work ({kind})",
-      "COMMENT_REPLIES": "Replies to comments with AI"
+      "COMMENT_REPLIES": "Replies to comments with AI",
+      "KNOWLEDGE_CHECK": "Check of what the Curator saves on its own"
     },
     "SUMMARY": {
       "READ": "Read {n} conversations | Read {n} conversation | Read {n} conversations",
@@ -474,7 +475,8 @@
       "EVALUATION_COACH": "Wrote improvement suggestions {n} times | Wrote improvement suggestions {n} time | Wrote improvement suggestions {n} times",
       "OTHER": "{n} calls | {n} call | {n} calls",
       "WHEN": "{day}, from {first} to {last}",
-      "NOTE": "Sum of the day's calls, made one at a time."
+      "NOTE": "Sum of the day's calls, made one at a time.",
+      "KNOWLEDGE_CHECK": "Checked {n} times what to save on its own | Checked {n} time what to save on its own | Checked {n} times what to save on its own"
     },
     "STATUS": {
       "OK": "Ok",

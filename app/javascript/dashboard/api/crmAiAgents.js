@@ -77,7 +77,7 @@ class CrmAiAgentsAPI extends ApiClient {
   }
 
   // params: guidance (what the AI should know or do; the server requires it
-  // while the AI has a doubt) and save_to_knowledge.
+  // while the AI has a doubt).
   resolveHandoff(id, params = {}) {
     return axios.post(`${this.handoffsUrl}/${id}/resolve`, params);
   }

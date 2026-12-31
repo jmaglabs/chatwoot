@@ -1132,7 +1132,7 @@ en:
       no_instructions: 'This agent follows fixed rules and does not use the AI, so it has no custom instructions.'
       not_allowed: 'Your role does not allow this.'
       already_decided: 'This proposal was already approved or discarded. Refresh the page.'
-      autonomy_not_allowed: 'The Agent builder only suggests or acts within limits: it never acts alone without limits.'
+      autonomy_not_allowed: 'This agent does not accept this autonomy.'
     instructions:
       saved: 'Custom instructions saved'
       reset: 'Custom instructions back to the default (none)'
@@ -1408,6 +1408,7 @@ en:
         daily: 'I read on my own once a day, up to %{count} conversations per reading.'
         daily_all: 'I read on my own once a day, all the conversations of the day.'
         on_demand: 'I read conversations only when an administrator asks.'
+        resolve: 'I learn from each conversation as soon as it is resolved.'
         last_run: 'Last reading asked (%{when}): %{read}, %{created}.'
         how_to_ask: 'To have me read now, ask for example: "analyze the recent conversations" or "learn from the conversations of this week in the inbox Sales".'
       report:
@@ -1671,7 +1672,6 @@ en:
         pdf_unreadable: 'The PDF could not be opened.'
     guidance:
       note: "Guidance for the AI, by %{name}:\n\n%{text}"
-      knowledge_title: 'Team guidance: %{text}'
     activity:
       # Conversation activity when resolving gives a conversation a person had back to the AI (Crm::AiAgents::BackOnResolve).
       given_back_on_resolve: 'Given back to the AI on resolve'

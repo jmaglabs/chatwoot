@@ -13,7 +13,9 @@
 #     is the shortcut (without the "/"), content the text. Approving creates
 #     the resposta rápida (CannedResponse), shared with the whole team.
 # All may be approved with edited text; rejecting keeps them in the history
-# only. Nothing reaches the AI before an administrator approves it.
+# only. Nothing reaches the AI before an administrator approves it, except what
+# the Curador saves alone when the account chose so (Crm::Ai::KnowledgeAutoSave):
+# knowledge and company facts that change nothing, approved without a reviewer.
 class CrmKnowledgeSuggestion < ApplicationRecord
   include CrmKnowledgeSuggestionReply
 

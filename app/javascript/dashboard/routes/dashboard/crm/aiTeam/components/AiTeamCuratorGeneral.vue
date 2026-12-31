@@ -5,7 +5,8 @@ import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { formatUsd } from '../../../settings/crmAi/helpers';
 
 // "Geral" of the Curador, Auditor e Treinador: its two switches (Aprender and
-// Avaliar) and "Leitura das conversas", the one place that says how much it
+// Avaliar), what it does with what it learns (ask for approval or save alone,
+// the autonomy) and "Leitura das conversas", the one place that says how much it
 // reads: when, one limit for everything (all the conversations, the default,
 // or at most N in each reading), from what amount a request asks for a
 // confirmation and the cost of a day (estimated, and the last daily round).
@@ -19,6 +20,7 @@ const props = defineProps({
   // Avaliar is on with no active criterion.
   needsCriteria: { type: Boolean, default: false },
   showsDailyCost: { type: Boolean, default: false },
+  autonomies: { type: Array, default: () => [] },
 });
 const form = defineModel({ type: Object, required: true });
 
@@ -32,6 +34,48 @@ const onDemandHelp = computed(() =>
   props.hasPartner && form.value.partner_enabled
     ? t('CRM_AI_TEAM.CURATOR.ON_DEMAND_HELP_EVALUATE')
     : t('CRM_AI_TEAM.CURATOR.ON_DEMAND_HELP')
+);
+const SCHEDULES = {
+  resolve: {
+    label: 'CRM_AI_TEAM.CURATOR.RESOLVE',
+    help: 'CRM_AI_TEAM.CURATOR.RESOLVE_HELP',
+  },
+  daily: {
+    label: 'CRM_AI_TEAM.CURATOR.DAILY',
+    help: 'CRM_AI_TEAM.CURATOR.DAILY_HELP',
+  },
+  on_demand: { label: 'CRM_AI_TEAM.CURATOR.ON_DEMAND' },
+};
+const scheduleLabel = value =>
+  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+  t((SCHEDULES[value] || SCHEDULES.on_demand).label);
+const scheduleHelp = value => {
+  const key = (SCHEDULES[value] || SCHEDULES.on_demand).help;
+  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+  return key ? t(key) : onDemandHelp.value;
+};
+// What it does with what it learns, when the agent may also save alone.
+const saveModes = computed(() =>
+  props.autonomies.includes('auto')
+    ? [
+        {
+          value: 'suggest',
+          label: t('CRM_AI_TEAM.CURATOR.SAVE_ASK'),
+          help: t('CRM_AI_TEAM.CURATOR.SAVE_ASK_HELP'),
+        },
+        {
+          value: 'auto',
+          label: t('CRM_AI_TEAM.CURATOR.SAVE_ALONE'),
+          help: t('CRM_AI_TEAM.CURATOR.SAVE_ALONE_HELP'),
+        },
+      ]
+    : []
+);
+// Learning on resolve costs per conversation, not per day.
+const perResolved = computed(() =>
+  form.value.learning_schedule === 'resolve'
+    ? daily.value?.per_conversation_cents || 0
+    : 0
 );
 // Why the last round left conversations of the day out, or '' when it read all.
 const STOPPED_KEYS = {
@@ -108,6 +152,33 @@ const parts = computed(() =>
         </span>
       </li>
     </ul>
+    <fieldset
+      v-if="saveModes.length"
+      class="flex flex-col min-w-0 gap-3 p-0 m-0 border-0"
+      data-testid="ai-team-curator-save-mode"
+    >
+      <legend class="mb-1 text-sm font-medium break-words text-n-slate-12">
+        {{ t('CRM_AI_TEAM.CURATOR.SAVE_MODE') }}
+      </legend>
+      <label
+        v-for="mode in saveModes"
+        :key="mode.value"
+        class="flex items-start gap-2 text-sm text-n-slate-12"
+      >
+        <input
+          v-model="form.autonomy"
+          type="radio"
+          class="mt-1"
+          name="curator-save-mode"
+          :value="mode.value"
+          :data-testid="`ai-team-curator-save-mode-${mode.value}`"
+        />
+        <span class="flex flex-col min-w-0 break-words">
+          {{ mode.label }}
+          <span class="text-xs text-n-slate-11">{{ mode.help }}</span>
+        </span>
+      </label>
+    </fieldset>
     <div class="border-t border-n-weak" aria-hidden="true" />
     <div class="flex flex-col gap-1" data-testid="ai-team-curator-reading">
       <h4 class="m-0 text-sm font-medium text-n-slate-12">
@@ -139,17 +210,9 @@ const parts = computed(() =>
           :data-testid="`ai-team-curator-schedule-${value}`"
         />
         <span class="flex flex-col min-w-0 break-words">
-          {{
-            value === 'daily'
-              ? t('CRM_AI_TEAM.CURATOR.DAILY')
-              : t('CRM_AI_TEAM.CURATOR.ON_DEMAND')
-          }}
+          {{ scheduleLabel(value) }}
           <span class="text-xs text-n-slate-11">
-            {{
-              value === 'daily'
-                ? t('CRM_AI_TEAM.CURATOR.DAILY_HELP')
-                : onDemandHelp
-            }}
+            {{ scheduleHelp(value) }}
           </span>
         </span>
       </label>
@@ -199,7 +262,13 @@ const parts = computed(() =>
               data-testid="ai-team-curator-daily-limit"
             />
             <span class="break-words">
-              {{ t('CRM_AI_TEAM.CURATOR.DAILY_MAX_SUFFIX') }}
+              {{
+                t(
+                  form.learning_schedule === 'resolve'
+                    ? 'CRM_AI_TEAM.CURATOR.DAILY_MAX_SUFFIX_RESOLVE'
+                    : 'CRM_AI_TEAM.CURATOR.DAILY_MAX_SUFFIX'
+                )
+              }}
             </span>
           </span>
         </label>
@@ -207,7 +276,13 @@ const parts = computed(() =>
           class="text-xs break-words text-n-slate-11"
           data-testid="ai-team-curator-limit-help"
         >
-          {{ t('CRM_AI_TEAM.CURATOR.DAILY_SHARED') }}
+          {{
+            t(
+              form.learning_schedule === 'resolve'
+                ? 'CRM_AI_TEAM.CURATOR.DAILY_SHARED_RESOLVE'
+                : 'CRM_AI_TEAM.CURATOR.DAILY_SHARED'
+            )
+          }}
         </span>
       </fieldset>
       <div class="grid grid-cols-1 gap-3 xs:grid-cols-2">
@@ -234,6 +309,13 @@ const parts = computed(() =>
             max: learning.max_daily_limit,
           })
         }}
+      </p>
+      <p
+        v-if="perResolved"
+        class="p-3 m-0 text-sm break-words rounded-lg bg-n-alpha-2 text-n-slate-12"
+        data-testid="ai-team-curator-resolve-cost"
+      >
+        {{ t('CRM_AI_TEAM.CURATOR.RESOLVE_COST', { per: money(perResolved) }) }}
       </p>
       <div
         v-if="showsDailyCost || daily?.last_round"

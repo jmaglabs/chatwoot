@@ -73,6 +73,11 @@ class Crm::Ai::PendingAnalysis
     analysis.error_code.nil?
   end
 
+  # A call that also did this work and failed: the result before stays, with why.
+  def failed(result)
+    save_failure(result.problem || INVALID_ANSWER) unless result.blocked?
+  end
+
   # { situation:, reason:, next_step: } or nil. In the answer of a reading that does
   # more, they are inside "pending".
   def parse(content)
@@ -141,8 +146,19 @@ class Crm::Ai::PendingAnalysis
   end
 
   def line(message, who, chars)
-    text = message.content.to_s.squish.presence || attachment_text(message)
+    text = said(message) || attachment_text(message)
     "[#{message.created_at.in_time_zone(zone).strftime('%Y-%m-%d %H:%M')}] #{who}: #{text.truncate(chars)}"
+  end
+
+  # The text, the guidance the team gave the AI (a private note) or what an audio says.
+  def said(message)
+    guidance = message.additional_attributes.to_h[Crm::AiAgents::Guidance::ATTRIBUTE] if message.private?
+    (guidance.presence || message.content).to_s.squish.presence || transcription(message)
+  end
+
+  def transcription(message)
+    text = message.attachments.select(&:audio?).filter_map { |attachment| attachment.meta&.dig('transcribed_text') }.join(' ').squish
+    "(audio) #{text}" if text.present?
   end
 
   def attachment_text(message)

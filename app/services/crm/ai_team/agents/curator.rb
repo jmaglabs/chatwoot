@@ -131,6 +131,7 @@ class Crm::AiTeam::Agents::Curator
 
   def daily_text(settings)
     return t('status.on_demand') if settings.learning_on_demand?
+    return t('status.resolve') if settings.learning_on_resolve?
 
     limit = settings.learning_daily_limit
     limit ? t('status.daily', count: limit) : t('status.daily_all')

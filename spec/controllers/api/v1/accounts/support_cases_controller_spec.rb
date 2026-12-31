@@ -64,10 +64,10 @@ RSpec.describe 'Support cases API', type: :request do
       expect(body['events'].pluck('kind', 'delivery_status', 'user_name')).to eq([['done', 'pending', agent.name]])
     end
 
-    it 'keeps an answer given as guidance for the AI, once, and can suggest it for the knowledge base' do
+    it 'keeps an answer given as guidance for the AI, once' do
       2.times do
         post "#{path}/#{item.id}/reply", params: { outcome: 'done', content: 'Sai hoje, prazo de 2 dias.', request_token: 'g-1',
-                                                   guidance: true, save_to_knowledge: true },
+                                                   guidance: true },
                                          headers: agent.create_new_auth_token, as: :json
         expect(response).to have_http_status(:ok)
       end
@@ -76,7 +76,7 @@ RSpec.describe 'Support cases API', type: :request do
       expect(notes.count).to eq(1)
       expect(notes.first).to have_attributes(sender: agent)
       expect(Crm::AiAgents::Guidance.texts(conversation)).to eq(['Sai hoje, prazo de 2 dias.'])
-      expect(CrmKnowledgeSuggestion.where(source_conversation: conversation).count).to eq(1)
+      expect(CrmKnowledgeSuggestion.where(source_conversation: conversation)).to be_empty
       expect(response.parsed_body['events'].pluck('kind', 'delivery_status')).to eq([%w[done pending]])
     end
 
