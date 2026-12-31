@@ -163,6 +163,19 @@ describe('CrmKnowledgeBase', () => {
     expect(mocks.alert).toHaveBeenCalledWith('CRM_KNOWLEDGE.SAVED');
   });
 
+  it('keeps the draft when the form is asked for again', async () => {
+    const wrapper = await mountBase();
+
+    wrapper.vm.openForm();
+    await flushPromises();
+    const title = () => wrapper.get('input[data-testid="knowledge-title"]');
+    await title().setValue('Frete');
+    wrapper.vm.openForm();
+    await flushPromises();
+
+    expect(title().element.value).toBe('Frete');
+  });
+
   it('keeps the form and shows the server message when saving fails', async () => {
     CrmKnowledgeItemsAPI.update.mockRejectedValue({
       response: { data: { message: 'O título pode ter até 150 caracteres.' } },

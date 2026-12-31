@@ -260,7 +260,12 @@ const { isOver: isOverDropZone } = useFileDrop(sendFiles);
 
 // For the map's "teach something new" and its retry.
 defineExpose({
-  openForm: () => (isFull.value ? alertFull() : openForm()),
+  // A form already open is only shown: opening it again would erase the draft.
+  openForm: () => {
+    if (editingId.value !== null) return;
+    if (isFull.value) alertFull();
+    else openForm();
+  },
   chooseFile: () => fileInput.value?.click(),
   load,
 });

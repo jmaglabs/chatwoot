@@ -119,6 +119,7 @@ describe('AI knowledge page', () => {
     expect(router.replace).toHaveBeenCalledWith({
       query: { visao: 'lista', aba: 'tudo' },
     });
+    expect(router.push).not.toHaveBeenCalled();
     expect(has(wrapper, 'knowledge-stub')).toBe(true);
     expect(has(wrapper, 'memory-stub')).toBe(true);
     expect(stub(wrapper, 'CrmKnowledgeBase').props('showHeading')).toBe(true);
@@ -132,7 +133,10 @@ describe('AI knowledge page', () => {
     const wrapper = await mountPage();
 
     expect(selected(wrapper)).toEqual(['false', 'false', 'true', 'false']);
-    expect(router.replace).not.toHaveBeenCalled();
+    // Only completed: the address now says the view too.
+    expect(router.replace).toHaveBeenCalledWith({
+      query: { aba: 'memoria', visao: 'lista' },
+    });
     expect(has(wrapper, 'memory-stub')).toBe(true);
     expect(has(wrapper, 'knowledge-stub')).toBe(false);
     expect(help(wrapper)).toContain('every reply');
@@ -187,7 +191,7 @@ describe('AI knowledge page', () => {
   });
 
   it('keeps the chosen tab in the address', async () => {
-    route.query = { aba: 'base', outro: '1' };
+    route.query = { aba: 'base', outro: '1', visao: 'lista' };
     const wrapper = await mountPage();
 
     await tabButtons(wrapper)[2].trigger('click');
@@ -197,7 +201,7 @@ describe('AI knowledge page', () => {
     });
     expect(router.replace).not.toHaveBeenCalled();
 
-    route.query = { aba: 'memoria' };
+    route.query = { aba: 'memoria', visao: 'lista' };
     await flushPromises();
     expect(has(wrapper, 'memory-stub')).toBe(true);
 
@@ -207,7 +211,7 @@ describe('AI knowledge page', () => {
   });
 
   it('leaves the address alone while going to another page', async () => {
-    route.query = { aba: 'memoria' };
+    route.query = { aba: 'memoria', visao: 'lista' };
     await mountPage();
 
     route.name = 'crm_ai_usage';
@@ -325,6 +329,22 @@ describe('AI knowledge page', () => {
     expect(router.push).not.toHaveBeenCalled();
     stub(wrapper, 'CrmKnowledgeBase').vm.$emit('chosen');
     expect(router.push).toHaveBeenLastCalledWith(listAt('base'));
+  });
+
+  it('sends a file from the map without the subject seen before', async () => {
+    const wrapper = await mountPage();
+    await feed(wrapper);
+
+    await click(wrapper, 'knowledge-map-branch-sales');
+    route.query = { aba: 'tudo', visao: 'lista' };
+    await flushPromises();
+    route.query = { aba: 'tudo', visao: 'mapa' };
+    await flushPromises();
+
+    expect(stub(wrapper, 'CrmKnowledgeBase').props()).toMatchObject({
+      subject: '',
+      search: '',
+    });
   });
 
   it('remembers the view the person chose', async () => {

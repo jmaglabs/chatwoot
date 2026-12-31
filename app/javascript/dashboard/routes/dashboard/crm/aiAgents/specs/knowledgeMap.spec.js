@@ -15,6 +15,17 @@ describe('wrapLabel', () => {
     ]);
   });
 
+  it('keeps the count with the last word, or drops the dot', () => {
+    const text = label => `${label}\u00a0·\u00a016`;
+
+    expect(wrapLabel(text('Para aprovar'), 16)).toEqual([
+      'Para',
+      'aprovar\u00a0·\u00a016',
+    ]);
+    expect(wrapLabel(text('Atendimento'), 15)).toEqual(['Atendimento 16']);
+    expect(wrapLabel(text('Atendimento'), 12)).toEqual(['Atendimento', '16']);
+  });
+
   it('splits only a word longer than a whole line', () => {
     expect(wrapLabel('Internacionalização 3', 10)).toEqual([
       'Internacio',

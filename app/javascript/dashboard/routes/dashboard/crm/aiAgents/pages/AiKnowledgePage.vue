@@ -106,13 +106,12 @@ const filters = computed(() => [
 ]);
 
 // A click on a tab is a new step in the history (Back returns to the other
-// tab); filling a missing ?aba= only completes the current address.
-const openTab = (key, { replace = false } = {}) => {
+// tab). Tabs are on the list only: the address keeps it open.
+const openTab = key => {
   if (route.query.aba === key) return;
-  const query = { ...route.query, aba: key };
-  // Tabs are on the list only: the address keeps it open.
-  if (replace) router.replace({ query });
-  else router.push({ query: { ...query, visao: KNOWLEDGE_VIEWS.LIST } });
+  router.push({
+    query: { ...route.query, aba: key, visao: KNOWLEDGE_VIEWS.LIST },
+  });
 };
 
 const chosenView = ref(LocalStorage.get(KNOWLEDGE_VIEW_STORAGE_KEY));
@@ -236,15 +235,27 @@ const onFilesAdded = () => {
   if (isMap.value) openList(KNOWLEDGE_TABS.BASE);
 };
 
-// The route guard fills ?aba= on entry; a link to this same page (menu, old
-// ?tab=knowledge) does not run it again, so keep the address right here too.
+// The upload of the map has no subject: what was chosen on the list stays there.
+watch(isMap, map => {
+  if (!map) return;
+  search.value = '';
+  subject.value = '';
+});
+
+// The address always says the tab (?aba=) and the view (?visao=): the route
+// guard fills ?aba= on entry, but a link to this same page (menu, old
+// ?tab=knowledge) does not run it again, and Back must return to the view that
+// was on screen, not to the one remembered since.
 // Only while on this page: when leaving, the route already is the next one.
 watch(
-  () => route.name === ROUTES.KNOWLEDGE && route.query.aba,
-  aba => {
-    if (aba !== false && aba !== activeKey.value) {
-      openTab(activeKey.value, { replace: true });
-    }
+  () => route.name === ROUTES.KNOWLEDGE && [route.query.aba, route.query.visao],
+  address => {
+    if (!address) return;
+    const [aba, visao] = address;
+    if (aba === activeKey.value && visao === view.value) return;
+    router.replace({
+      query: { ...route.query, aba: activeKey.value, visao: view.value },
+    });
   },
   { immediate: true }
 );

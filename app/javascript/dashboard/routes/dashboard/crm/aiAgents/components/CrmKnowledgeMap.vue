@@ -36,7 +36,7 @@ const items = computed(() => {
   const regular = props.branches.filter(branch => !branch.attention).length;
   return props.branches.map((branch, index) => ({
     ...branch,
-    text: `${branch.label} ·\u00a0${branch.count}`,
+    text: `${branch.label}\u00a0·\u00a0${branch.count}`,
     tone: branch.attention
       ? ATTENTION_TONE
       : Math.floor((index * TONES.length) / Math.max(regular, TONES.length)),
@@ -78,6 +78,8 @@ let travelled = 0;
 // True from the moment a drag starts until the next press: the click that the
 // browser fires at the end of a drag opens nothing.
 const dragged = ref(false);
+// The view when the first finger touched.
+let origin = { ...view };
 
 const local = event => {
   const box = canvas.value.getBoundingClientRect();
@@ -97,6 +99,7 @@ const onPointerDown = event => {
   if (!pointers.size) {
     travelled = 0;
     dragged.value = false;
+    origin = { ...view };
   }
   pointers.set(event.pointerId, local(event));
 };
@@ -131,6 +134,11 @@ const onPointerMove = event => {
 
 const onPointerEnd = event => pointers.delete(event.pointerId);
 
+// The page took the gesture to scroll: what had moved before that is undone.
+const onPointerCancel = event => {
+  if (pointers.delete(event.pointerId)) Object.assign(view, origin);
+};
+
 // Trackpad pinch arrives as Ctrl + wheel; a plain wheel scrolls the page.
 const onWheel = event => {
   if (!event.ctrlKey && !event.metaKey) return;
@@ -163,7 +171,7 @@ const open = id => emit('select', id);
           @pointerdown="onPointerDown"
           @pointermove="onPointerMove"
           @pointerup="onPointerEnd"
-          @pointercancel="onPointerEnd"
+          @pointercancel="onPointerCancel"
           @pointerleave="onPointerEnd"
           @wheel="onWheel"
         >

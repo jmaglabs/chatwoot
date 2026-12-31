@@ -13,12 +13,19 @@ const CHARACTER_WIDTH = 6.8;
 
 const round = value => Math.round(value * 10) / 10;
 
+// The count stays with the last word of the label ("label · 3"); when both do
+// not fit one line, the dot goes away, so it never ends up alone on a line.
+const COUNT_SEPARATOR = '\u00a0·\u00a0';
+
 // Whole words per line; only a word longer than the line itself is split.
 export const wrapLabel = (text, maxCharacters) => {
   const size = Math.max(6, maxCharacters);
   return String(text)
     .split(' ')
     .filter(Boolean)
+    .flatMap(word =>
+      word.length > size ? word.split(COUNT_SEPARATOR) : [word]
+    )
     .flatMap(word => word.match(new RegExp(`.{1,${size}}`, 'g')))
     .reduce((lines, word) => {
       const last = lines.at(-1);

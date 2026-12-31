@@ -87,6 +87,19 @@ describe('CrmKnowledgeMap', () => {
     wrapper.unmount();
   });
 
+  it('gives back what moved when the page takes the gesture to scroll', async () => {
+    const wrapper = mountMap();
+    const canvas = find(wrapper, 'knowledge-map-canvas');
+    const start = transform(wrapper);
+
+    await pointer(canvas, 'pointerdown', 100, 100);
+    await pointer(canvas, 'pointermove', 100, 80);
+    await pointer(canvas, 'pointercancel', 100, 60);
+
+    expect(transform(wrapper)).toBe(start);
+    wrapper.unmount();
+  });
+
   it('zooms with two fingers', async () => {
     const wrapper = mountMap();
     const canvas = find(wrapper, 'knowledge-map-canvas');
