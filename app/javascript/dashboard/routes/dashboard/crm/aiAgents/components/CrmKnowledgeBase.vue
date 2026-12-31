@@ -362,7 +362,7 @@ const askToDiscard = file => {
   deleteDialog.value.ask({
     title: t('CRM_KNOWLEDGE.TOPICS.DISCARD_TITLE'),
     description: t('CRM_KNOWLEDGE.TOPICS.DISCARD_TEXT', { name: file.name }),
-    confirmLabel: t('CRM_KNOWLEDGE.TOPICS.DISCARD'),
+    confirmLabel: t('CRM_KNOWLEDGE.TOPICS.DISCARD_CONFIRM'),
     action: discard,
   });
 };
@@ -396,7 +396,7 @@ const askToOrganize = () =>
   deleteDialog.value.ask({
     title: t('CRM_KNOWLEDGE.ORGANIZE.TITLE'),
     description: t('CRM_KNOWLEDGE.ORGANIZE.TEXT'),
-    confirmLabel: t('CRM_KNOWLEDGE.ORGANIZE.ACTION'),
+    confirmLabel: t('CRM_KNOWLEDGE.ORGANIZE.CONFIRM'),
     type: 'edit',
     action: organize,
   });

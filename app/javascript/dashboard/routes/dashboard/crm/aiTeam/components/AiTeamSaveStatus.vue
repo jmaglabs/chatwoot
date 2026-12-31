@@ -8,8 +8,6 @@ import { useI18n } from 'vue-i18n';
 const props = defineProps({
   problems: { type: Array, default: () => [] },
   pending: { type: Array, default: () => [] },
-  // A criterion is being written: only its own button saves it.
-  writing: { type: Boolean, default: false },
 });
 const emit = defineEmits(['go']);
 
@@ -47,12 +45,5 @@ const pendingText = computed(() =>
       </button>
     </p>
     <p v-else class="m-0 break-words text-n-slate-11">{{ pendingText }}</p>
-    <p
-      v-if="writing"
-      class="m-0 break-words text-n-amber-11"
-      data-testid="ai-team-save-writing"
-    >
-      {{ t('CRM_AI_TEAM.SAVE_STATUS.WRITING') }}
-    </p>
   </div>
 </template>

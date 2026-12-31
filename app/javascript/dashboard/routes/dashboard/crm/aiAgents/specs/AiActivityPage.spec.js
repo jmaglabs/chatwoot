@@ -81,7 +81,7 @@ const shows = (wrapper, name) =>
   wrapper.find(`[data-testid="${name}"]`).exists();
 const help = wrapper => wrapper.get('[data-testid="activity-tab-help"]').text();
 const AUDITOR = {
-  name: 'crm_ai_team_settings',
+  name: 'activity_log_ratings',
   query: { configurar: 'auditor' },
 };
 const CLEARED = {

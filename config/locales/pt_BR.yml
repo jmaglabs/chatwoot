@@ -1159,6 +1159,7 @@ pt_BR:
       not_in_chat: '%{agent} não responde na Central de IA: ele avalia o atendimento uma vez por dia com os critérios da auditoria. Veja o resultado em Uso e auditoria da IA.'
       coming_soon: '%{agent} ainda não está disponível. Por enquanto, pergunte ao Analista sobre os números da conta.'
       agent_off: '%{agent} está desligado nesta conta. Um administrador pode ligar em Configurações > Equipe de IA.'
+      agent_off_brain: '%{agent} está desligado nesta conta. Um administrador pode ligar no Cérebro.'
       not_allowed: 'Sua função não permite perguntar ao %{agent}. Peça a um administrador, se precisar.'
     errors:
       question_blank: 'Escreva uma pergunta.'
@@ -1418,8 +1419,8 @@ pt_BR:
       nothing_new: 'Não há conversas novas para ler %{where}: as que têm resposta de uma pessoa já foram lidas e não mudaram desde então.'
       running: 'Já estou lendo conversas (%{read} de %{requested}). Aviso aqui quando terminar.'
       running_daily: 'A rodada diária está lendo conversas agora. Peça de novo quando ela terminar.'
-      whole_history: 'Não leio o histórico inteiro de uma vez. Peça um período, por exemplo "analise as conversas dos últimos 30 dias", ou escolha as datas em Equipe de IA > Curador, Auditor e Treinador > Analisar um período.'
-      limited: 'O período tem %{available} conversas. Leio as %{count} mais recentes, pelo limite por leitura do cartão.'
+      whole_history: 'Não leio o histórico inteiro de uma vez. Peça um período, por exemplo "analise as conversas dos últimos 30 dias", ou escolha as datas no Cérebro, em "Analisar um período".'
+      limited: 'O período tem %{available} conversas. Leio as %{count} mais recentes, pelo limite por leitura escolhido no Cérebro.'
       cap: 'Se o custo chegar a %{cap}, eu paro sozinho.'
       blocked:
         budget: 'Não posso ler agora: o limite mensal da IA desta conta acabou. Um administrador pode aumentar em Configurações > Inteligência artificial.'
@@ -1432,7 +1433,7 @@ pt_BR:
           one: '**Encontrei 1 conversa para ler %{where}.**'
           other: '**Encontrei %{count} conversas para ler %{where}.**'
         cost: 'Ler tudo custa cerca de %{amount} (%{each} por conversa).'
-        above_limit: 'Passa de %{limit}, o valor a partir do qual eu peço confirmação (dá para mudar no cartão do Curador, em Equipe de IA).'
+        above_limit: 'Passa de %{limit}, o valor a partir do qual eu peço confirmação (dá para mudar na configuração da IA do Cérebro).'
         over_budget: 'Atenção: passa do que resta do limite mensal da IA (%{remaining}). Se o limite acabar, eu paro onde estiver.'
         confirm: 'Confirma?'
       status:
@@ -1454,7 +1455,7 @@ pt_BR:
         no_answer: 'Não consegui ler: a IA não respondeu em 10 conversas seguidas, então parei. Espere um pouco e peça de novo.'
         skipped:
           budget: 'Não li nada: o limite mensal da IA desta conta acabou.'
-          'off': 'Não li nada: o Curador, Auditor e Treinador (parte Aprender) ou a IA da conta foi desligado.'
+          'off': 'Não li nada: o aprendizado do Cérebro ou a IA da conta foi desligado.'
           cost_cap: 'Não li nada: o custo chegou ao teto antes da primeira conversa pronta.'
           cancelled: 'Não li nada: a leitura foi cancelada.'
           nothing_new: 'Não li nada: as conversas já tinham sido lidas ou não tinham texto.'
@@ -1490,8 +1491,8 @@ pt_BR:
         not_started: 'Leitura não feita'
       activity:
         started:
-          one: 'Leitura de 1 conversa pedida no cartão do Curador'
-          other: 'Leitura de %{count} conversas pedida no cartão do Curador'
+          one: 'Leitura de 1 conversa pedida ao Curador'
+          other: 'Leitura de %{count} conversas pedida ao Curador'
       approval:
         started:
           one: 'Comecei a ler 1 conversa. Aviso na Central quando terminar.'

@@ -156,7 +156,7 @@
     "RUNNING": "Trabalhando agora",
     "RATINGS": {
       "TITLE": "Avaliações",
-      "DESCRIPTION": "As notas que a IA deu às conversas e ligações. Quais conversas entram você escolhe em Equipe de IA › Curador, Auditor e Treinador › Avaliar.",
+      "DESCRIPTION": "As notas que a IA deu às conversas e ligações. Quais conversas entram você escolhe em “Configurar avaliação”, nesta tela.",
       "COUNT": "Nenhuma avaliação | 1 avaliação | {n} avaliações",
       "AVERAGE": "Nota média {score}",
       "CHANNEL": {
@@ -185,7 +185,7 @@
     "PANEL": {
       "TITLE": "Avaliações",
       "EMPTY": "Esta conversa ainda não tem nota.",
-      "EMPTY_HINT": "A IA avalia uma vez por dia. Quais conversas entram você escolhe em Equipe de IA › Curador, Auditor e Treinador › Avaliar.",
+      "EMPTY_HINT": "A IA avalia uma vez por dia. Quais conversas entram você escolhe em “Configurar avaliação”, nesta tela.",
       "EMPTY_MINE": "Nenhuma avaliação sua nesta conversa.",
       "NOT_SHARED": "Só administradores veem as notas.",
       "UNRATED": "Sem nota em {day}: {why}",

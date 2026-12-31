@@ -1,8 +1,11 @@
 import {
+  AGENT_GROUPS,
   AGENT_KINDS,
   addLearningRun,
   agentNameKey,
   auditorSetupRoute,
+  curatorSetupRoute,
+  curatorTabOf,
   decisionLabel,
   decisionOf,
   isKnownAction,
@@ -15,6 +18,7 @@ import {
   markDecision,
   keyOf,
   mergeMessages,
+  movedSetupOf,
   sortThreads,
   upsertThread,
   whoKey,
@@ -29,11 +33,45 @@ describe('Equipe de IA helpers', () => {
     // The Treinador answers as the Curador, Auditor e Treinador.
     expect(agentNameKey('trainer')).toBe('CRM_AI_TEAM.AGENTS.CURATOR.NAME');
     expect(auditorSetupRoute()).toEqual({
-      name: 'crm_ai_team_settings',
+      name: 'activity_log_ratings',
       query: { configurar: 'auditor' },
     });
     expect(keyOf('done', ['done'])).toBe('DONE');
     expect(keyOf('other', ['done'])).toBe('');
+  });
+
+  it('knows where each thing of the old Curador card is set now', () => {
+    expect(curatorSetupRoute()).toEqual({
+      name: 'crm_ai_knowledge',
+      query: { configurar: 'curator', parte: undefined },
+    });
+    expect(curatorTabOf({ parte: 'analisar' })).toBe('analyze');
+    expect(curatorTabOf({ parte: 'avaliar' })).toBe('general');
+    expect(movedSetupOf({})).toBeNull();
+    expect(movedSetupOf({ configurar: 'qualifier' })).toBeNull();
+    expect(movedSetupOf({ configurar: 'auditor' })).toEqual(
+      auditorSetupRoute()
+    );
+    expect(movedSetupOf({ configurar: 'curator', aba: 'avaliar' })).toEqual(
+      auditorSetupRoute()
+    );
+    expect(movedSetupOf({ configurar: 'curator', aba: 'aprender' })).toEqual(
+      curatorSetupRoute('aprender')
+    );
+    expect(movedSetupOf({ configurar: 'curator', aba: 'x' })).toEqual(
+      curatorSetupRoute()
+    );
+  });
+
+  it('puts every agent with a card in one area', () => {
+    expect(AGENT_GROUPS.flatMap(group => group.kinds).sort()).toEqual([
+      'analyst',
+      'builder',
+      'organizer',
+      'prospector',
+      'qualifier',
+      'supervisor',
+    ]);
   });
 
   it('says who may ask an agent, administrators only when unknown', () => {

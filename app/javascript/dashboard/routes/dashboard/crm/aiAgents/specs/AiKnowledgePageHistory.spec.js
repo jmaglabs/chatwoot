@@ -18,6 +18,9 @@ vi.mock('../components/CrmCompanyMemory.vue', () => ({
 vi.mock('../components/CrmKnowledgeBase.vue', () => ({
   default: { template: '<section />' },
 }));
+vi.mock('../../aiTeam/components/AiTeamBrainSetup.vue', () => ({
+  default: { template: '<section />' },
+}));
 vi.mock('../components/CrmKnowledgeSuggestions.vue', () => ({
   default: { template: '<section />' },
 }));
