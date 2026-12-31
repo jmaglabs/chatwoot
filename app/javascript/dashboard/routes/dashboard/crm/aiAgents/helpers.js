@@ -92,6 +92,17 @@ export const knowledgeTab = query =>
     ? query.aba
     : KNOWLEDGE_TABS.ALL;
 
+// The Cérebro is a map or a list (?visao=). The person's choice is kept in the
+// browser; an address that names a part of the list opens the list.
+export const KNOWLEDGE_VIEWS = { MAP: 'mapa', LIST: 'lista' };
+export const KNOWLEDGE_VIEW_STORAGE_KEY = 'crm_brain_view';
+export const knowledgeView = (query, chosen) => {
+  const views = Object.values(KNOWLEDGE_VIEWS);
+  if (views.includes(query?.visao)) return query.visao;
+  if (knowledgeTab(query) !== KNOWLEDGE_TABS.ALL) return KNOWLEDGE_VIEWS.LIST;
+  return views.includes(chosen) ? chosen : KNOWLEDGE_VIEWS.MAP;
+};
+
 // Uso e auditoria da IA: one page, one row of tabs (?aba=), in this order.
 // - Resumo do dia: the audit report of a day and the evolution of the scores.
 // - Conversas: the conversations from a day on and their audit, to audit by

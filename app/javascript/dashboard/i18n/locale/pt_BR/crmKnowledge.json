@@ -37,6 +37,27 @@
       "MARKETING": "Marketing",
       "NUMBERS": "Números",
       "OTHER": "Outros"
+    },
+    "MAP": {
+      "VIEW": "Como ver",
+      "LIST": "Lista",
+      "MAP": "Mapa",
+      "ARIA": "Mapa do Cérebro",
+      "LEGEND": "Assuntos",
+      "TEXTS": "Textos",
+      "FILES": "Arquivos",
+      "ZOOM_IN": "Aproximar",
+      "ZOOM_OUT": "Afastar",
+      "CENTER": "Centralizar",
+      "REMEMBER_TITLE": "O que os agentes lembram da empresa",
+      "FACT_COUNT": "Nenhum fato ainda | {count} fato | {count} fatos",
+      "REMEMBER_ACTION": "Ver e apagar",
+      "TEACH_TITLE": "Ensinar algo novo",
+      "TEACH_HELP": "Um texto ou um arquivo para os agentes consultarem.",
+      "TEACH_TEXT": "Escrever texto",
+      "EMPTY": "Ainda não há nada no Cérebro. Ensine algo novo e o mapa ganha o primeiro ramo.",
+      "LOAD_ERROR": "Não foi possível carregar o mapa.",
+      "RETRY": "Tentar de novo"
     }
   },
   "CRM_KNOWLEDGE": {

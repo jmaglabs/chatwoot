@@ -38,8 +38,9 @@ const props = defineProps({
   // Shown with the other sections: says which one this is.
   showHeading: { type: Boolean, default: false },
 });
-// How many facts each subject has, for the filter of the page.
-const emit = defineEmits(['subjects']);
+// subjects: how many facts each subject has, for the filter of the page.
+// summary: whether they could be read, for the map.
+const emit = defineEmits(['subjects', 'summary']);
 
 const { t, locale } = useI18n();
 const { subjectName } = useKnowledgeSubjects();
@@ -73,6 +74,11 @@ const filteredFacts = computed(() =>
 );
 const subjectCounts = computed(() => countSubjects(facts.value));
 watch(subjectCounts, counts => emit('subjects', counts), { immediate: true });
+watch(
+  [isLoading, hasError],
+  ([loading, error]) => emit('summary', { loading, error }),
+  { immediate: true }
+);
 
 const load = async () => {
   isLoading.value = true;
@@ -207,6 +213,7 @@ const savedBy = fact => {
 };
 
 onMounted(load);
+defineExpose({ load });
 </script>
 
 <template>
