@@ -483,7 +483,7 @@ export const NAV_HUB_ITEMS = [
     hub: 'ai',
     section: 'AI_BUILD',
     key: 'AI_KNOWLEDGE',
-    icon: 'i-lucide-book-open',
+    icon: 'i-lucide-brain',
     route: 'crm_ai_knowledge',
     activeOn: ['crm_ai_memory'],
   },

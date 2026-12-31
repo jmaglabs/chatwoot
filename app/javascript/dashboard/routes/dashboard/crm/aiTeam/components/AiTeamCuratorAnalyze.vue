@@ -452,7 +452,9 @@ const start = async () => {
   }
 };
 
-const suggestionsRoute = computed(() => accountScopedRoute('crm_ai_knowledge'));
+const suggestionsRoute = computed(() =>
+  accountScopedRoute('crm_ai_knowledge', {}, { aba: 'aprovar' })
+);
 const pendingRoute = computed(() => ({
   ...accountScopedRoute('crm_attendance'),
   query: { tab: 'pending' },

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -19,14 +19,15 @@ import {
   CURATOR_SETUP_QUERY,
 } from '../../aiTeam/helpers';
 
-// Self-learning queue of the "Base de conhecimento" tab. The Curador de
+// Self-learning queue of the "Para aprovar" tab of Cérebro. The Curador de
 // conhecimento (Equipe de IA) reads conversations, once a day or when asked,
 // and suggests articles, canned responses and facts about the company;
 // the conversations an AI agent passed to a person give text for that agent's
 // instructions. Nothing reaches the knowledge base, the memories or the agent
 // before a person approves it here, one by one or several at once
 // (CrmSuggestionsBulkBar). The queue has no ceiling, so it comes in pages.
-const emit = defineEmits(['approved']);
+// `count`: how many wait, for the name of the tab.
+const emit = defineEmits(['approved', 'count']);
 
 // The switch, how often it reads and "Analisar um período" are on the
 // card of the Curador (administrators); the roles with ai_agent_manage review
@@ -177,6 +178,8 @@ const load = async ({ quiet = false } = {}) => {
     isLoading.value = false;
   }
 };
+
+watch(total, count => emit('count', count));
 
 const hasMore = computed(() => total.value > suggestions.value.length);
 

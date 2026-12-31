@@ -42,6 +42,7 @@ RSpec.describe Crm::AiTeam::Agents::Curator do
     expect(reply.content).to include('Comecei a ler 1 conversa (os últimos 7 dias)')
     expect(reply.content).to include('US$ 0,01').and include('eu paro sozinho').and include('Eu só sugiro')
     expect(reply.actions.first).to include(type: 'learning_run', run_id: run.id, state: 'running')
+    expect(reply.actions.last).to include(type: 'link', route: 'crm_ai_knowledge', query: { aba: 'aprovar' })
     expect(reply.payload).to include(run_id: run.id, count: 1)
   end
 

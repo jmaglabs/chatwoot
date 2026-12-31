@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref, useTemplateRef } from 'vue';
+import { computed, onMounted, reactive, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
@@ -9,15 +9,35 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import CrmKnowledgeSuggestions from './CrmKnowledgeSuggestions.vue';
+import KnowledgeDeleteDialog from './KnowledgeDeleteDialog.vue';
 import KnowledgeFileRow from './KnowledgeFileRow.vue';
 import KnowledgeFileTextDialog from './KnowledgeFileTextDialog.vue';
+import KnowledgeSubjectField from './KnowledgeSubjectField.vue';
+import KnowledgeSubjectSelect from './KnowledgeSubjectSelect.vue';
 import { useFileDrop } from '../composables/useFileDrop';
 import { useKnowledgeFiles } from '../composables/useKnowledgeFiles';
-import { apiErrorMessage, normalizeText as normalize } from '../helpers';
+import { useKnowledgeSubjects } from '../composables/useKnowledgeSubjects';
+import {
+  NO_SUBJECT,
+  apiErrorMessage,
+  countSubjects,
+  inSubject,
+  normalizeText as normalize,
+} from '../helpers';
 
-// Content of the "Base de conhecimento" page: articles and files of the account that the CRM AI agents and "Sugerir resposta" read as facts.
+// Cérebro, "Base de conhecimento": articles and files of the account that the CRM AI agents and "Sugerir resposta" read as facts.
+const props = defineProps({
+  // The search and the subject filter of the page.
+  search: { type: String, default: '' },
+  subject: { type: String, default: '' },
+  // Shown with the other sections: says which one this is.
+  showHeading: { type: Boolean, default: false },
+});
+// How many items each subject has, for the filter of the page.
+const emit = defineEmits(['subjects']);
+
 const { t } = useI18n();
+const { subjectName } = useKnowledgeSubjects();
 
 const DEFAULT_META = { max_title: 150, max_content: 4000, max_items: 300 };
 
@@ -25,13 +45,12 @@ const items = ref([]);
 const meta = ref({ ...DEFAULT_META });
 const isLoading = ref(true);
 const hasError = ref(false);
-const search = ref('');
 // null: no form; 'new': new article; a number: id of the article in edition.
 const editingId = ref(null);
-const form = reactive({ title: '', content: '' });
+const form = reactive({ title: '', content: '', subject: '' });
 const isSaving = ref(false);
 const busyId = ref(null);
-const confirmingId = ref(null);
+const deleteDialog = useTemplateRef('deleteDialog');
 
 const {
   files,
@@ -41,22 +60,36 @@ const {
   maxMegabytes,
   load: loadFiles,
   add: addFiles,
-  setActive: setFileActive,
+  update: updateFile,
   remove: removeFile,
 } = useKnowledgeFiles();
 const busyFileId = ref(null);
 const fileInput = useTemplateRef('fileInput');
 const textDialog = useTemplateRef('textDialog');
 
-const term = computed(() => normalize(search.value.trim()));
+const term = computed(() => normalize(props.search.trim()));
 const filteredItems = computed(() =>
-  items.value.filter(item =>
-    normalize(`${item.title} ${item.content}`).includes(term.value)
+  items.value.filter(
+    item =>
+      inSubject(item, props.subject) &&
+      normalize(`${item.title} ${item.content}`).includes(term.value)
   )
 );
 const filteredFiles = computed(() =>
-  files.value.filter(file => normalize(file.name).includes(term.value))
+  files.value.filter(
+    file =>
+      inSubject(file, props.subject) &&
+      normalize(file.name).includes(term.value)
+  )
 );
+// What is added while a subject is chosen goes into it.
+const filterSubject = computed(() =>
+  props.subject && props.subject !== NO_SUBJECT ? props.subject : ''
+);
+const subjectCounts = computed(() =>
+  countSubjects([...items.value, ...files.value])
+);
+watch(subjectCounts, counts => emit('subjects', counts), { immediate: true });
 
 // A file counts as one item, whatever its size.
 const totalCount = computed(() => items.value.length + files.value.length);
@@ -94,13 +127,14 @@ const openForm = (item = null) => {
   editingId.value = item ? item.id : 'new';
   form.title = item ? item.title : '';
   form.content = item ? item.content : '';
-  confirmingId.value = null;
+  form.subject = item ? item.subject || '' : filterSubject.value;
 };
 
 const closeForm = () => {
   editingId.value = null;
   form.title = '';
   form.content = '';
+  form.subject = '';
 };
 
 const replaceItem = saved => {
@@ -111,7 +145,11 @@ const replaceItem = saved => {
 const save = async () => {
   if (!canSave.value) return;
   isSaving.value = true;
-  const payload = { title: form.title.trim(), content: form.content.trim() };
+  const payload = {
+    title: form.title.trim(),
+    content: form.content.trim(),
+    subject: form.subject || null,
+  };
   try {
     const { data } =
       editingId.value === 'new'
@@ -125,12 +163,6 @@ const save = async () => {
   } finally {
     isSaving.value = false;
   }
-};
-
-// An approved self-learning suggestion becomes a new article on top.
-const addApproved = saved => {
-  if (!saved) return;
-  replaceItem(saved);
 };
 
 const toggleActive = async (item, active) => {
@@ -154,6 +186,25 @@ const toggleActive = async (item, active) => {
   }
 };
 
+const movedMessage = subject =>
+  t('CRM_AI_KNOWLEDGE.MOVED', { subject: subjectName(subject) });
+
+// Stays where it is in the list: filing is not editing.
+const fileItem = async (item, subject) => {
+  busyId.value = item.id;
+  try {
+    const { data } = await CrmKnowledgeItemsAPI.update(item.id, { subject });
+    items.value = items.value.map(row =>
+      row.id === item.id ? data.payload : row
+    );
+    useAlert(movedMessage(subject));
+  } catch (error) {
+    useAlert(apiErrorMessage(error, t('CRM_KNOWLEDGE.GENERIC_ERROR')));
+  } finally {
+    busyId.value = null;
+  }
+};
+
 const remove = async item => {
   busyId.value = item.id;
   try {
@@ -165,9 +216,15 @@ const remove = async item => {
     useAlert(apiErrorMessage(error, t('CRM_KNOWLEDGE.GENERIC_ERROR')));
   } finally {
     busyId.value = null;
-    confirmingId.value = null;
   }
 };
+
+const askToRemove = item =>
+  deleteDialog.value.ask({
+    title: t('CRM_KNOWLEDGE.CONFIRM_DELETE'),
+    description: t('CRM_AI_KNOWLEDGE.DELETE_ARTICLE', { name: item.title }),
+    action: () => remove(item),
+  });
 
 const sendFiles = chosen => {
   if (!chosen?.length || isLoading.value || hasError.value) return;
@@ -175,7 +232,7 @@ const sendFiles = chosen => {
     useAlert(t('CRM_KNOWLEDGE.FULL', { max: meta.value.max_items }));
     return;
   }
-  addFiles(chosen);
+  addFiles(chosen, filterSubject.value || null);
 };
 
 const onFilesChosen = event => {
@@ -200,12 +257,25 @@ const withFile = async (file, action) => {
 };
 
 const toggleFile = (file, active) =>
-  withFile(file, () => setFileActive(file, active));
+  withFile(file, () => updateFile(file, { active }));
+
+const fileFile = (file, subject) =>
+  withFile(file, async () => {
+    await updateFile(file, { subject });
+    useAlert(movedMessage(subject));
+  });
 
 const deleteFile = file =>
   withFile(file, async () => {
     await removeFile(file);
     useAlert(t('CRM_KNOWLEDGE.FILES.DELETED'));
+  });
+
+const askToRemoveFile = file =>
+  deleteDialog.value.ask({
+    title: t('CRM_KNOWLEDGE.FILES.CONFIRM_DELETE'),
+    description: t('CRM_AI_KNOWLEDGE.DELETE_FILE', { name: file.name }),
+    action: () => deleteFile(file),
   });
 
 const downloadFile = async file => {
@@ -231,7 +301,9 @@ onMounted(load);
     :class="isOverDropZone ? 'outline-n-brand' : 'outline-transparent'"
     data-testid="crm-knowledge"
   >
-    <CrmKnowledgeSuggestions @approved="addApproved" />
+    <h2 v-if="showHeading" class="mb-0 text-base font-medium text-n-slate-12">
+      {{ t('CRM_AI_KNOWLEDGE.TABS.BASE') }}
+    </h2>
     <input
       ref="fileInput"
       type="file"
@@ -242,6 +314,7 @@ onMounted(load);
       @change="onFilesChosen"
     />
     <KnowledgeFileTextDialog ref="textDialog" />
+    <KnowledgeDeleteDialog ref="deleteDialog" />
 
     <div v-if="isLoading" class="flex justify-center py-10">
       <Spinner />
@@ -262,37 +335,26 @@ onMounted(load);
       />
     </div>
     <template v-else>
-      <div v-if="!isEmpty" class="flex flex-wrap items-center gap-2">
-        <div class="flex-1 min-w-0 basis-48">
-          <Input
-            v-model="search"
-            type="search"
-            :placeholder="t('CRM_KNOWLEDGE.SEARCH')"
-            :aria-label="t('CRM_KNOWLEDGE.SEARCH')"
-            data-testid="knowledge-search"
-          />
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <Button
-            data-testid="knowledge-new"
-            :label="t('CRM_KNOWLEDGE.NEW')"
-            icon="i-lucide-plus"
-            size="sm"
-            type="button"
-            :disabled="isFull || editingId === 'new'"
-            @click="openForm()"
-          />
-          <Button
-            data-testid="knowledge-upload"
-            :label="t('CRM_KNOWLEDGE.FILES.SEND')"
-            icon="i-lucide-upload"
-            variant="faded"
-            size="sm"
-            type="button"
-            :disabled="isFull"
-            @click="fileInput.click()"
-          />
-        </div>
+      <div v-if="!isEmpty" class="flex flex-wrap gap-2">
+        <Button
+          data-testid="knowledge-new"
+          :label="t('CRM_KNOWLEDGE.NEW')"
+          icon="i-lucide-plus"
+          size="sm"
+          type="button"
+          :disabled="isFull || editingId === 'new'"
+          @click="openForm()"
+        />
+        <Button
+          data-testid="knowledge-upload"
+          :label="t('CRM_KNOWLEDGE.FILES.SEND')"
+          icon="i-lucide-upload"
+          variant="faded"
+          size="sm"
+          type="button"
+          :disabled="isFull"
+          @click="fileInput.click()"
+        />
       </div>
       <div v-if="!isEmpty" class="flex flex-col gap-1 text-xs text-n-slate-11">
         <p class="mb-0" data-testid="knowledge-count">
@@ -365,6 +427,7 @@ onMounted(load);
           max-height="24rem"
           data-testid="knowledge-content"
         />
+        <KnowledgeSubjectField v-model="form.subject" />
         <div class="flex flex-wrap gap-2">
           <Button
             data-testid="knowledge-save"
@@ -426,7 +489,11 @@ onMounted(load);
         data-testid="knowledge-no-results"
         class="py-6 mb-0 text-sm text-center text-n-slate-11"
       >
-        {{ t('CRM_KNOWLEDGE.NO_RESULTS') }}
+        {{
+          term
+            ? t('CRM_KNOWLEDGE.NO_RESULTS')
+            : t('CRM_AI_KNOWLEDGE.NOTHING_IN_SUBJECT')
+        }}
       </p>
 
       <h3
@@ -469,7 +536,8 @@ onMounted(load);
           @toggle="active => toggleFile(file, active)"
           @view="textDialog.open(file)"
           @download="downloadFile(file)"
-          @remove="deleteFile(file)"
+          @remove="askToRemoveFile(file)"
+          @subject="value => fileFile(file, value)"
         />
       </ul>
 
@@ -553,50 +621,33 @@ onMounted(load);
                 t('CRM_KNOWLEDGE.ONLY_AGENT', { name: item.crm_ai_agent_name })
               }}
             </span>
-            <template v-if="confirmingId === item.id">
-              <span class="text-xs text-n-ruby-11">
-                {{ t('CRM_KNOWLEDGE.CONFIRM_DELETE') }}
-              </span>
-              <Button
-                data-testid="knowledge-confirm-delete"
-                :label="t('CRM_KNOWLEDGE.DELETE')"
-                color="ruby"
-                size="xs"
-                type="button"
-                :is-loading="busyId === item.id"
-                @click="remove(item)"
-              />
-              <Button
-                :label="t('CRM_KNOWLEDGE.CANCEL')"
-                variant="faded"
-                color="slate"
-                size="xs"
-                type="button"
-                @click="confirmingId = null"
-              />
-            </template>
-            <template v-else>
-              <Button
-                data-testid="knowledge-edit"
-                :label="t('CRM_KNOWLEDGE.EDIT')"
-                icon="i-lucide-pencil"
-                variant="ghost"
-                color="slate"
-                size="xs"
-                type="button"
-                @click="openForm(item)"
-              />
-              <Button
-                data-testid="knowledge-delete"
-                :label="t('CRM_KNOWLEDGE.DELETE')"
-                icon="i-lucide-trash-2"
-                variant="ghost"
-                color="slate"
-                size="xs"
-                type="button"
-                @click="confirmingId = item.id"
-              />
-            </template>
+            <KnowledgeSubjectSelect
+              :subject="item.subject"
+              :name="item.title"
+              :disabled="busyId === item.id"
+              @change="value => fileItem(item, value)"
+            />
+            <Button
+              data-testid="knowledge-edit"
+              :label="t('CRM_KNOWLEDGE.EDIT')"
+              icon="i-lucide-pencil"
+              variant="ghost"
+              color="slate"
+              size="xs"
+              type="button"
+              @click="openForm(item)"
+            />
+            <Button
+              data-testid="knowledge-delete"
+              :label="t('CRM_KNOWLEDGE.DELETE')"
+              icon="i-lucide-trash-2"
+              variant="ghost"
+              color="slate"
+              size="xs"
+              type="button"
+              :disabled="busyId === item.id"
+              @click="askToRemove(item)"
+            />
           </div>
         </li>
       </ul>

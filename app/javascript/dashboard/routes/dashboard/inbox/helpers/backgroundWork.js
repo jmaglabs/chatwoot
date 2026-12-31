@@ -141,7 +141,7 @@ export const workLink = (t, item, route) => {
     };
   }
   return {
-    to: route(ROUTES.KNOWLEDGE),
+    to: route(ROUTES.KNOWLEDGE, {}, { aba: 'aprovar' }),
     label: t('INBOX.WORK.LINKS.SUGGESTIONS'),
   };
 };

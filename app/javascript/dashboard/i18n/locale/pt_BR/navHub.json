@@ -195,8 +195,8 @@
         "DESCRIPTION": "Ligam o agente a outros sistemas por API."
       },
       "AI_KNOWLEDGE": {
-        "TITLE": "Conhecimento da IA",
-        "DESCRIPTION": "Base de conhecimento com artigos e arquivos, e Memória da empresa com fatos curtos que todos os agentes sabem."
+        "TITLE": "Cérebro",
+        "DESCRIPTION": "O que a IA sabe sobre a sua empresa: artigos, arquivos, fatos e sugestões para aprovar."
       },
       "CHATBOTS": {
         "TITLE": "Chatbots",
@@ -418,7 +418,7 @@
       "CAMPAIGNS": "Campanhas",
       "REPORTS": "Relatórios",
       "AGENTS": "Agentes",
-      "KNOWLEDGE": "Conhecimento"
+      "KNOWLEDGE": "Cérebro"
     },
     "ORGANIZE": {
       "OPEN": "Organizar menu",

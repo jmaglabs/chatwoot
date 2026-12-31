@@ -81,11 +81,16 @@ export const readyVoiceProviders = aiSettings =>
 
 // Conhecimento da IA: one page, two tabs. The open tab is in the address
 // (?aba=), so a link can open either one.
-export const KNOWLEDGE_TABS = { BASE: 'base', MEMORY: 'memoria' };
+export const KNOWLEDGE_TABS = {
+  ALL: 'tudo',
+  BASE: 'base',
+  MEMORY: 'memoria',
+  REVIEW: 'aprovar',
+};
 export const knowledgeTab = query =>
   Object.values(KNOWLEDGE_TABS).includes(query?.aba)
     ? query.aba
-    : KNOWLEDGE_TABS.BASE;
+    : KNOWLEDGE_TABS.ALL;
 
 // Uso e auditoria da IA: one page, one row of tabs (?aba=), in this order.
 // - Resumo do dia: the audit report of a day and the evolution of the scores.
@@ -469,3 +474,31 @@ export const MCP_DEFAULT_PERMISSIONS = {
   can_publish: false,
 };
 export const MCP_PERMISSIONS = Object.keys(MCP_DEFAULT_PERMISSIONS);
+
+// Cérebro: the subject a person files a piece of what the AI knows under, in
+// the order of the screen. The same list as CrmKnowledgeSubject on the server.
+export const KNOWLEDGE_SUBJECTS = [
+  'company',
+  'products',
+  'offer',
+  'sales',
+  'policies',
+  'support',
+  'marketing',
+  'numbers',
+  'other',
+];
+export const NO_SUBJECT = 'none';
+
+const subjectKey = record => record.subject || NO_SUBJECT;
+
+// An empty filter takes everything; NO_SUBJECT, what nobody filed yet.
+export const inSubject = (record, filter) =>
+  !filter || subjectKey(record) === filter;
+
+export const countSubjects = records =>
+  records.reduce((counts, record) => {
+    const key = subjectKey(record);
+    counts[key] = (counts[key] || 0) + 1;
+    return counts;
+  }, {});

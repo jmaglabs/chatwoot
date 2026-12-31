@@ -488,7 +488,7 @@
       "PAYMENT_REQUIRED": "A conta no provedor de IA está sem crédito.",
       "OFF": "O aprendizado diário está desligado.",
       "NOTHING_NEW": "Não havia nada novo para ler.",
-      "QUEUE_FULL": "Já há 50 sugestões esperando revisão. Aprove ou descarte algumas em Conhecimento da IA.",
+      "QUEUE_FULL": "Já há 50 sugestões esperando revisão. Aprove ou descarte algumas no Cérebro.",
       "OVER_BUDGET": "O limite mensal da IA foi atingido.",
       "DISABLED": "A IA está desligada nesta conta.",
       "PROVIDER_MISSING": "Falta a key da IA.",

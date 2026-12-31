@@ -21,6 +21,6 @@ module Crm::AiTeam::Curator::Text
   end
 
   def link_to_suggestions
-    { type: 'link', label: t('actions.open_suggestions'), route: 'crm_ai_knowledge' }
+    { type: 'link', label: t('actions.open_suggestions'), route: 'crm_ai_knowledge', query: { aba: 'aprovar' } }
   end
 end

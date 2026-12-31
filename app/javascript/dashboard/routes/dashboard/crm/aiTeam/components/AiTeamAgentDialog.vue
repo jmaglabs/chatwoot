@@ -662,7 +662,9 @@ defineExpose({
             </span>
             <router-link
               v-if="learning.pending"
-              :to="accountScopedRoute('crm_ai_knowledge')"
+              :to="
+                accountScopedRoute('crm_ai_knowledge', {}, { aba: 'aprovar' })
+              "
               class="text-n-blue-11 hover:underline"
             >
               {{ t('CRM_AI_TEAM.CURATOR.SEE_SUGGESTIONS') }}

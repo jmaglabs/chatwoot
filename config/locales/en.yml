@@ -998,6 +998,7 @@ en:
       %{format_messages}
   crm_knowledge:
     errors:
+      subject_invalid: 'Choose one of the listed subjects.'
       title_blank: 'Enter a title for the article.'
       title_long: 'The title can have up to 150 characters.'
       content_blank: 'Write the content of the article.'
@@ -1376,7 +1377,7 @@ en:
         questions: 'See frequent questions'
     curator:
       money_below: 'less than %{amount}'
-      only_suggests: 'I only suggest: each suggestion waits for an administrator to approve it in AI knowledge.'
+      only_suggests: 'I only suggest: each suggestion waits for an administrator to approve it in the Brain.'
       where: '(%{period})'
       where_inbox: '(%{period}, inbox %{inbox})'
       nothing_new: 'There are no new conversations to read %{where}: the ones with a reply from a person were already read and did not change since.'
@@ -1401,9 +1402,9 @@ en:
         confirm: 'Do you confirm?'
       status:
         pending:
-          zero: 'No suggestion is waiting for review in AI knowledge.'
-          one: '1 suggestion is waiting for review in AI knowledge.'
-          other: '%{count} suggestions are waiting for review in AI knowledge.'
+          zero: 'No suggestion is waiting for review in the Brain.'
+          one: '1 suggestion is waiting for review in the Brain.'
+          other: '%{count} suggestions are waiting for review in the Brain.'
         daily: 'I read on my own once a day, up to %{count} conversations per reading.'
         daily_all: 'I read on my own once a day, all the conversations of the day.'
         on_demand: 'I read conversations only when an administrator asks.'

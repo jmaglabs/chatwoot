@@ -46,10 +46,10 @@
     },
     "AGENT": {
       "TITLE": "Build the first agent",
-      "HELP": "The agent answers customers with what is in AI knowledge. It starts turned off: you test it before turning it on.",
+      "HELP": "The agent answers customers with what is in the Brain. It starts turned off: you test it before turning it on.",
       "KNOWLEDGE_TITLE": "1. Tell about the company",
       "KNOWLEDGE_HELP": "In Company memory, short facts like opening hours, address and tone. In Knowledge base, longer texts like price list and common questions.",
-      "KNOWLEDGE_OPEN": "Open AI knowledge",
+      "KNOWLEDGE_OPEN": "Open the Brain",
       "NEW_TITLE": "2. Create the agent",
       "NEW_HELP": "Give it a name, write the instructions and choose who gets the conversation when the AI cannot answer.",
       "NEW_OPEN": "Create agent",
@@ -156,7 +156,7 @@
         "MANUAL": {
           "TITLE": "Or set it up yourself",
           "WHERE": "First agent step › Rather set it up yourself?",
-          "TEXT": "In Open AI knowledge, add short facts to the Company memory (New fact) and longer texts to the Knowledge base (Send file or New article). Then, in Create agent, fill in the Name, the Instructions and who gets the conversation in Pass to a person. The agent only answers with what is in the AI knowledge.",
+          "TEXT": "In the Brain, add short facts to the Company memory (New fact) and longer texts to the Knowledge base (Send file or New article). Then, in Create agent, fill in the Name, the Instructions and who gets the conversation in Pass to a person. The agent only answers with what is in the Brain.",
           "EXAMPLE": "Made-up fact: \"Free shipping on orders over $40.\" Made-up instruction: \"You are Bia, the assistant of Example Store. Answer briefly and kindly. If you do not know, pass to a person.\""
         },
         "DONE": {
@@ -167,7 +167,7 @@
         "TEST": {
           "TITLE": "Test without real customers",
           "WHERE": "AI › Agents › open the agent › Test tab",
-          "TEXT": "The agent starts turned off. Write like a customer and read the answer. Nothing is sent to anyone and no action happens, but the test uses the key (the screen shows its estimated cost). Ask 5 to 10 real questions, including one that is not in the AI knowledge, and use Start over between topics.",
+          "TEXT": "The agent starts turned off. Write like a customer and read the answer. Nothing is sent to anyone and no action happens, but the test uses the key (the screen shows its estimated cost). Ask 5 to 10 real questions, including one that is not in the Brain, and use Start over between topics.",
           "EXAMPLE": "Made-up question: \"How long does delivery take?\""
         },
         "INBOX": {
@@ -178,7 +178,7 @@
         "WATCH": {
           "TITLE": "Follow up and adjust",
           "WHERE": "Attendance (Awaiting guidance tab) and AI › AI usage and audit",
-          "TEXT": "In Attendance, Awaiting guidance tab, answer the conversations the AI passed to the team and the cases it opened. In AI usage and audit, see what it did (Runs) and how much it spent (Costs and usage). What the AI did not know, add to the AI knowledge. To change the agent: Save draft, Test and Publish; customers only see the published version."
+          "TEXT": "In Attendance, Awaiting guidance tab, answer the conversations the AI passed to the team and the cases it opened. In AI usage and audit, see what it did (Runs) and how much it spent (Costs and usage). What the AI did not know, add to the Brain. To change the agent: Save draft, Test and Publish; customers only see the published version."
         }
       }
     }

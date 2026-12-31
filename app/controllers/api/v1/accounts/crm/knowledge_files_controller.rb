@@ -3,6 +3,7 @@
 # asks for the list while a file is "reading". Administrators only.
 class Api::V1::Accounts::Crm::KnowledgeFilesController < Api::V1::Accounts::Crm::BaseController
   requires_account_module :ai_agents
+  rescue_from ActiveRecord::RecordInvalid, with: :render_file_invalid
   before_action :fetch_file, only: %i[show update destroy download]
 
   def index
@@ -24,7 +25,7 @@ class Api::V1::Accounts::Crm::KnowledgeFilesController < Api::V1::Accounts::Crm:
     upload = Crm::Knowledge::Upload.new(params[:file])
     return render_error(upload_error_text(upload.error)) if upload.error
 
-    file = upload.save(Current.account, Current.user)
+    file = upload.save(Current.account, Current.user, subject: params[:subject])
     return render_error(file.errors.map(&:message).uniq.join(' ')) unless file.persisted?
 
     render json: { payload: file_json(file) }, status: :created
@@ -32,7 +33,7 @@ class Api::V1::Accounts::Crm::KnowledgeFilesController < Api::V1::Accounts::Crm:
 
   def update
     authorize @file
-    @file.update!(params.permit(:active))
+    @file.update!(params.permit(:active, :subject))
     render json: { payload: file_json(@file) }
   end
 
@@ -61,11 +62,15 @@ class Api::V1::Accounts::Crm::KnowledgeFilesController < Api::V1::Accounts::Crm:
   end
 
   def file_json(file)
-    file.slice(:id, :name, :kind, :byte_size, :status, :failure, :active, :pages, :image_pages).merge(created_at: file.created_at.to_i)
+    file.slice(:id, :name, :kind, :byte_size, :status, :failure, :active, :subject, :pages, :image_pages).merge(created_at: file.created_at.to_i)
   end
 
   def upload_error_text(key)
     I18n.t("crm_knowledge.errors.#{key}", max: CrmKnowledgeFile::MAX_SIZE / 1.megabyte)
+  end
+
+  def render_file_invalid(exception)
+    render_error(exception.record.errors.map(&:message).uniq.join(' '))
   end
 
   def render_error(message)
