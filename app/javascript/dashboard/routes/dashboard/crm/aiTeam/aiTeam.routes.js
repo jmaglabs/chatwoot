@@ -40,6 +40,17 @@ export const routes = [
     component: () => import('./pages/AiTeamSettingsPage.vue'),
   },
   {
+    // The Relacionamento: one per account. It spends AI in the name of the
+    // company, so who manages agents configures it.
+    path: 'ai-team/relationship',
+    name: ROUTES.RELATIONSHIP,
+    meta: {
+      permissions: ['administrator', AI_AGENT_PERMISSIONS],
+      featureFlag: FEATURE_FLAGS.AI_AGENTS,
+    },
+    component: () => import('../aiAgents/pages/AiCommentAgentPage.vue'),
+  },
+  {
     // Everything the team answered, did or proposed. Administrators see the
     // whole account, the others what they asked (the API filters it).
     path: 'ai-team/activity',

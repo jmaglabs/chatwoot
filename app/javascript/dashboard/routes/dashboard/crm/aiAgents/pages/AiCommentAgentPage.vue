@@ -1,6 +1,6 @@
 <script setup>
-// The comment agent: how the AI writes the public replies of "Responder todos
-// com IA" in the comments. One per account; the model is the main one of the
+// The Relacionamento of the Equipe de IA: how the AI writes the public replies
+// of "Responder todos com IA" in the comments. One per account; the model is the main one of the
 // account (Configurações > IA > Geral), with its reserves.
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -15,12 +15,8 @@ import Switch from 'dashboard/components-next/switch/Switch.vue';
 import AiAgentKnowledge from '../components/AiAgentKnowledge.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { aiProblemText } from '../../../googleBusiness/aiProblem';
-import {
-  AI_SETTINGS_ROUTE,
-  ROUTES,
-  apiErrorMessage,
-  toggledIds,
-} from '../helpers';
+import { AI_SETTINGS_ROUTE, apiErrorMessage, toggledIds } from '../helpers';
+import { ROUTES as AI_TEAM_ROUTES } from '../../aiTeam/helpers';
 
 const MAX_INSTRUCTIONS = 4000;
 const MAX_TEST = 1000;
@@ -153,8 +149,8 @@ const fieldClass =
   <CrmPageLayout
     :title="t('CRM_AI_AGENTS.COMMENTS.NAME')"
     :description="t('CRM_AI_AGENTS.COMMENTS.DESCRIPTION')"
-    :back-url="accountScopedRoute(ROUTES.INDEX)"
-    :back-label="t('CRM_AI_AGENTS.TITLE')"
+    :back-url="accountScopedRoute(AI_TEAM_ROUTES.SETTINGS)"
+    :back-label="t('CRM_AI_TEAM.HEADER.TITLE')"
   >
     <div v-if="hasError" class="flex flex-col items-center gap-3 py-10">
       <p role="alert" class="mb-0 text-sm text-n-ruby-11">

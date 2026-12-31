@@ -5,12 +5,14 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
+import { useSocialAccess } from 'dashboard/composables/useSocialAccess';
 import { AiTeamAgentsAPI } from 'dashboard/api/crmAiTeam';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import AiTeamAgentDialog from '../components/AiTeamAgentDialog.vue';
 import AiTeamPageLayout from '../components/AiTeamPageLayout.vue';
+import AiTeamRelationshipCard from '../components/AiTeamRelationshipCard.vue';
 import {
   AGENT_GROUPS,
   AGENT_KINDS,
@@ -27,6 +29,8 @@ import {
 // Instruções personalizadas, and "Ver detalhes e editar", which opens the
 // agent's dialog: everything else is edited there and waits for Salvar.
 // Agents that are not in this version show as "Em breve".
+// The Relacionamento (replies to comments) is a card of Atendimento with its
+// own settings and page.
 // The Curador and the Treinador are set up on the Cérebro, the page of what
 // they feed, and the Auditor on Avaliações: a note here says so, and an old
 // ?configurar=curator|auditor link of an administrator goes there.
@@ -35,6 +39,8 @@ const route = useRoute();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
 const { isAdmin } = useAdmin();
+// The Relacionamento only makes sense with an inbox whose posts have comments.
+const { hasSocialInbox } = useSocialAccess();
 
 const agents = ref([]);
 const aiReady = ref(true);
@@ -247,6 +253,9 @@ onMounted(load);
               </div>
             </template>
           </li>
+          <AiTeamRelationshipCard
+            v-if="group.key === 'SERVICE' && hasSocialInbox"
+          />
         </ul>
       </section>
       <div
