@@ -1,5 +1,9 @@
 {
   "GENERAL": {
+    "NEW_VERSION": {
+      "IN_CALL": "Há uma versão nova. Termine a ligação e atualize a página para abrir esta tela.",
+      "NOT_OPENED": "Não foi possível abrir esta tela. Confira a internet e atualize a página."
+    },
     "SHOWING_RESULTS": "Mostrando {firstIndex}—{lastIndex} de {totalCount} itens",
     "PHONE_INPUT": {
       "PLACEHOLDER": "Pesquisar",

@@ -24,6 +24,11 @@ import {
   initializeAnalyticsEvents,
   initializeChatwootEvents,
 } from 'dashboard/helper/scriptHelpers.js';
+import { reloadOnMissingFile } from 'dashboard/helper/staleBuild';
+import { useAlert } from 'dashboard/composables';
+import { useTwilioVoiceCall } from 'dashboard/composables/useTwilioVoiceCall';
+import { useWhatsappVoiceCall } from 'dashboard/composables/useWhatsappVoiceCall';
+import { useConversationVideoCall } from 'dashboard/composables/useConversationVideoCall';
 import FluentIcon from 'shared/components/FluentIcon/DashboardIcon.vue';
 import VueDOMPurifyHTML from 'vue-dompurify-html';
 import { domPurifyConfig } from 'shared/helpers/HTMLSanitizer.js';
@@ -123,6 +128,14 @@ window.axios = createAxios(axios);
 initializeChatwootEvents();
 initializeAnalyticsEvents();
 initalizeRouter();
+reloadOnMissingFile(router, {
+  isInCall: () =>
+    [useTwilioVoiceCall, useWhatsappVoiceCall, useConversationVideoCall].some(
+      useCall => useCall().state.active
+    ),
+  onInCall: () => useAlert(i18n.global.t('GENERAL.NEW_VERSION.IN_CALL')),
+  onFail: () => useAlert(i18n.global.t('GENERAL.NEW_VERSION.NOT_OPENED')),
+});
 
 window.onload = () => {
   app.mount('#app');

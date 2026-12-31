@@ -1,5 +1,9 @@
 {
   "GENERAL": {
+    "NEW_VERSION": {
+      "IN_CALL": "A new version is available. Finish the call and reload the page to open this screen.",
+      "NOT_OPENED": "This screen could not be opened. Check your connection and reload the page."
+    },
     "SHOWING_RESULTS": "Showing {firstIndex}-{lastIndex} of {totalCount} items",
     "PHONE_INPUT": {
       "PLACEHOLDER": "Search",
