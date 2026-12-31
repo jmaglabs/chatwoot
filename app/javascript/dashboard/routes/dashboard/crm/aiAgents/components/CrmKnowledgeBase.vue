@@ -36,7 +36,7 @@ const props = defineProps({
   showHeading: { type: Boolean, default: false },
 });
 // subjects: how many items each subject has, for the filter of the page.
-// summary: the same, texts and files apart, for the map.
+// summary: the same, texts and files apart, and the items, for the map.
 // chosen: files were added (picked or dropped), so the page can show them.
 const emit = defineEmits(['subjects', 'summary', 'chosen']);
 
@@ -114,6 +114,27 @@ const summary = computed(() => ({
   texts: countSubjects(items.value),
   files: countSubjects(files.value),
   aiBlocked: aiBlocked.value,
+  // A topic keeps the name of the file it came from, which links the two.
+  items: [
+    ...items.value.map(item => ({
+      kind: 'text',
+      id: item.id,
+      title: item.title,
+      content: item.content,
+      source: item.file_name,
+      subject: item.subject,
+      active: item.active,
+    })),
+    ...files.value.map(file => ({
+      kind: 'file',
+      id: file.id,
+      title: file.name,
+      content: '',
+      source: file.name,
+      subject: file.subject,
+      active: file.active,
+    })),
+  ],
 }));
 watch(summary, value => emit('summary', value), { immediate: true });
 

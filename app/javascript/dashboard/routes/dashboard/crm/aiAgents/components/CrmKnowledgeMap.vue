@@ -1,63 +1,149 @@
 <script setup>
-import { computed, reactive, ref, useId, useTemplateRef, watch } from 'vue';
-import { useElementSize } from '@vueuse/core';
+import {
+  computed,
+  nextTick,
+  onMounted,
+  reactive,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from 'vue';
+import {
+  useDebounceFn,
+  useDocumentVisibility,
+  useElementSize,
+  useIntersectionObserver,
+  useMediaQuery,
+  useMutationObserver,
+  useRafFn,
+} from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { mapLayout } from '../knowledgeMap';
+import { brainLayout, NARROW_WIDTH } from '../brainLayout';
+import {
+  brainWiring,
+  createSynapses,
+  paintStill,
+  readPalette,
+} from '../brainPainter';
+import { relateItems, relatedTo } from '../knowledgeRelations';
+import { useKnowledgeSubjects } from '../composables/useKnowledgeSubjects';
 
-// The Cérebro as a mind map, in our own SVG: the centre with the total, one
-// curved branch per part, a soft glow and one dot per item. Drag to move,
-// pinch (or Ctrl + wheel) and the buttons to zoom.
+// The Cérebro drawn as a brain: one region per subject, one neuron per piece,
+// synapses running between the pieces that have to do with each other. Tap a
+// neuron to see it, a label to open that part of the list. Drag to move, pinch
+// (or Ctrl + wheel) and the buttons to zoom.
 const props = defineProps({
   // [{ id, label, count, attention }]: attention marks what waits for someone.
   branches: { type: Array, required: true },
+  // [{ key, branch, kind, id, title, content, source, subject, active }]
+  items: { type: Array, default: () => [] },
   total: { type: Number, required: true },
 });
-// A branch id, or '' for the centre.
-const emit = defineEmits(['select']);
+// select: a branch id, or '' for the centre. open: one of the items.
+const emit = defineEmits(['select', 'open']);
 
 const { t } = useI18n();
-const uid = useId();
+const { subjectName } = useKnowledgeSubjects();
 
 // The colours run from teal to violet along the branches.
-const TONES = ['text-n-teal-9', 'text-n-blue-9', 'text-n-iris-9'].concat(
-  'text-n-violet-9'
-);
-const ATTENTION_TONE = TONES.length;
-const PALETTE = [...TONES, 'text-n-amber-9'];
-const DELAYS = [
-  '[animation-delay:0ms]',
-  '[animation-delay:400ms]',
-  '[animation-delay:800ms]',
-  '[animation-delay:1200ms]',
+const DOTS = [
+  'bg-n-teal-9',
+  'bg-n-blue-9',
+  'bg-n-iris-9',
+  'bg-n-violet-9',
+  'bg-n-amber-9',
+];
+const ATTENTION_TONE = DOTS.length - 1;
+// The label of a region wears its colour.
+const EDGES = [
+  'outline-n-teal-9/60',
+  'outline-n-blue-9/60',
+  'outline-n-iris-9/60',
+  'outline-n-violet-9/60',
+  'outline-dashed outline-n-amber-9',
 ];
 
-const items = computed(() => {
+const tinted = computed(() => {
   const regular = props.branches.filter(branch => !branch.attention).length;
   return props.branches.map((branch, index) => ({
     ...branch,
-    text: `${branch.label}\u00a0·\u00a0${branch.count}`,
+    // `label` of a region is where it is written.
+    name: branch.label,
     tone: branch.attention
       ? ATTENTION_TONE
-      : Math.floor((index * TONES.length) / Math.max(regular, TONES.length)),
+      : Math.floor(
+          (index * ATTENTION_TONE) / Math.max(regular, ATTENTION_TONE)
+        ),
   }));
 });
 
+const stage = useTemplateRef('stage');
 const canvas = useTemplateRef('canvas');
-const { width } = useElementSize(canvas);
-const layout = computed(() => mapLayout(items.value, width.value));
+const { width } = useElementSize(stage);
+const links = computed(() => relateItems(props.items));
+const scene = computed(() => {
+  const layout = brainLayout({
+    branches: tinted.value,
+    items: props.items,
+    width: Math.round(width.value) || 360,
+  });
+  layout.neurons.forEach(neuron => {
+    neuron.dimmed = props.items[neuron.item]?.active === false;
+  });
+  return { layout, edges: brainWiring(layout, links.value) };
+});
+const layout = computed(() => scene.value.layout);
+const isNarrow = computed(() => layout.value.width < NARROW_WIDTH);
 
-const MIN_ZOOM = 0.6;
-const MAX_ZOOM = 2.5;
+// The neuron picked, kept by the key of its item.
+const pickedKey = ref(null);
+const pickedIndex = computed(() =>
+  props.items.findIndex(item => item.key === pickedKey.value)
+);
+const picked = computed(() => props.items[pickedIndex.value] || null);
+const pickedNeuron = computed(() => {
+  if (!picked.value) return null;
+  const index = layout.value.neurons.findIndex(
+    neuron => neuron.item === pickedIndex.value
+  );
+  return index < 0 ? null : index;
+});
+const titleOf = item => {
+  if (item.title) return item.title;
+  return item.content.length > 70
+    ? `${item.content.slice(0, 70).trim()}…`
+    : item.content;
+};
+const linked = computed(() =>
+  picked.value
+    ? relatedTo(links.value, pickedIndex.value)
+        .slice(0, 5)
+        .map(index => props.items[index])
+    : []
+);
+const KINDS = computed(() => ({
+  text: t('CRM_AI_KNOWLEDGE.MAP.KIND.TEXT'),
+  file: t('CRM_AI_KNOWLEDGE.MAP.KIND.FILE'),
+  fact: t('CRM_AI_KNOWLEDGE.MAP.KIND.FACT'),
+}));
+const detail = useTemplateRef('detail');
+// The card sits under the drawing: on a phone it may be out of sight.
+const pick = async item => {
+  pickedKey.value = item ? item.key : null;
+  if (!item) return;
+  await nextTick();
+  detail.value?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+};
+
+const MIN_ZOOM = 0.8;
+const MAX_ZOOM = 3;
 const view = reactive({ x: 0, y: 0, scale: 1 });
 const reset = () => Object.assign(view, { x: 0, y: 0, scale: 1 });
 watch(() => [layout.value.width, layout.value.height], reset);
 
-const transform = computed(
-  () => `translate(${view.x} ${view.y}) scale(${view.scale})`
-);
-
-// Zooms keeping the point (px, py) of the canvas where it is.
+// Zooms keeping the point (px, py) of the stage where it is.
 const zoomBy = (
   factor,
   px = layout.value.width / 2,
@@ -72,6 +158,141 @@ const zoomBy = (
   });
 };
 
+// Where a point of the drawing is on the stage.
+const placed = (x, y) => ({
+  left: `${view.x + x * view.scale}px`,
+  top: `${view.y + y * view.scale}px`,
+});
+const hubStyle = computed(() => {
+  const { x, y, r } = layout.value.hub;
+  const size = `${r * 2 * view.scale}px`;
+  return { ...placed(x, y), width: size, height: size };
+});
+
+// The drawing. A still picture is kept aside and each frame puts the synapses
+// over it.
+const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+let context = null;
+let still = null;
+const synapses = shallowRef(null);
+let palette = null;
+// The view the still picture was painted with.
+let painted = { x: 0, y: 0, scale: 1 };
+
+const onStage = (target, ratio) =>
+  target.setTransform(
+    ratio * view.scale,
+    0,
+    0,
+    ratio * view.scale,
+    ratio * view.x,
+    ratio * view.y
+  );
+const ratioOfScreen = () => Math.min(2, window.devicePixelRatio || 1);
+
+const paintFrame = () => {
+  // A repaint asked for just before leaving the screen finds no canvas.
+  if (!context || !canvas.value) return;
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, canvas.value.width, canvas.value.height);
+  const ratio = ratioOfScreen();
+  // While the view moves, the picture painted before is moved with it.
+  const grown = view.scale / painted.scale;
+  context.setTransform(
+    grown,
+    0,
+    0,
+    grown,
+    ratio * (view.x - painted.x * grown),
+    ratio * (view.y - painted.y * grown)
+  );
+  context.drawImage(still, 0, 0);
+  onStage(context, ratio);
+  synapses.value?.paint(context, palette);
+};
+
+const paint = () => {
+  if (!context || !canvas.value) return;
+  const ratio = ratioOfScreen();
+  const size = {
+    width: Math.round(layout.value.width * ratio),
+    height: Math.round(layout.value.height * ratio),
+  };
+  [canvas.value, still].forEach(target => {
+    if (target.width !== size.width) target.width = size.width;
+    if (target.height !== size.height) target.height = size.height;
+  });
+  palette = readPalette(stage.value);
+  const background = still.getContext('2d');
+  background.setTransform(1, 0, 0, 1, 0, 0);
+  background.clearRect(0, 0, size.width, size.height);
+  onStage(background, ratio);
+  painted = { x: view.x, y: view.y, scale: view.scale };
+  paintStill(
+    background,
+    layout.value,
+    scene.value.edges,
+    palette,
+    pickedNeuron.value
+  );
+  paintFrame();
+};
+
+const rewire = () => {
+  synapses.value = createSynapses(
+    layout.value,
+    scene.value.edges,
+    pickedNeuron.value,
+    isNarrow.value ? 26 : 40
+  );
+  paint();
+};
+
+// At most 30 frames a second: enough for light, kind to the battery.
+let waited = 0;
+const { pause, resume } = useRafFn(
+  ({ delta }) => {
+    waited += delta;
+    if (waited < 32) return;
+    synapses.value?.step(Math.min(waited, 100) / 1000);
+    waited = 0;
+    paintFrame();
+  },
+  { immediate: false }
+);
+
+const onScreen = ref(true);
+useIntersectionObserver(stage, ([entry]) => {
+  onScreen.value = entry.isIntersecting;
+});
+const visibility = useDocumentVisibility();
+const animates = computed(
+  () => onScreen.value && visibility.value === 'visible' && !reducedMotion.value
+);
+watch(animates, value => (value && context ? resume() : pause()));
+
+watch([scene, pickedNeuron], rewire);
+// Painted again, sharp, once the hand stops.
+const sharpen = useDebounceFn(() => paint(), 120);
+watch(view, () => {
+  paintFrame();
+  sharpen();
+});
+// The theme is a class of the page.
+useMutationObserver([document.documentElement, document.body], () => paint(), {
+  attributes: true,
+  attributeFilter: ['class'],
+});
+
+onMounted(() => {
+  // No canvas (tests, very old browsers): the labels and the list still work.
+  if (!window.CanvasRenderingContext2D) return;
+  context = canvas.value.getContext('2d');
+  still = document.createElement('canvas');
+  rewire();
+  if (animates.value) resume();
+});
+
 const DRAG_THRESHOLD = 6;
 const pointers = new Map();
 let travelled = 0;
@@ -82,7 +303,7 @@ const dragged = ref(false);
 let origin = { ...view };
 
 const local = event => {
-  const box = canvas.value.getBoundingClientRect();
+  const box = stage.value.getBoundingClientRect();
   return { x: event.clientX - box.left, y: event.clientY - box.top };
 };
 const spread = () => {
@@ -123,7 +344,7 @@ const onPointerMove = event => {
   travelled += Math.hypot(point.x - previous.x, point.y - previous.y);
   if (travelled > DRAG_THRESHOLD && !dragged.value) {
     dragged.value = true;
-    // Only now: capturing on press would take the click from the branches.
+    // Only now: capturing on press would take the click from the labels.
     event.currentTarget.setPointerCapture?.(event.pointerId);
   }
   if (dragged.value) {
@@ -147,6 +368,39 @@ const onWheel = event => {
   zoomBy(Math.exp(-event.deltaY / 200), point.x, point.y);
 };
 
+// A finger is wider than a neuron: the closest one within reach.
+const REACH = 20;
+const onClick = event => {
+  if (dragged.value) return;
+  const point = local(event);
+  const x = (point.x - view.x) / view.scale;
+  const y = (point.y - view.y) / view.scale;
+  let found = null;
+  let gap = REACH / view.scale;
+  layout.value.neurons.forEach(neuron => {
+    const distance = Math.hypot(neuron.x - x, neuron.y - y);
+    if (distance < gap) {
+      gap = distance;
+      found = neuron;
+    }
+  });
+  if (found && found.item === null) {
+    emit('select', layout.value.regions[found.region].id);
+  } else {
+    pick(found ? props.items[found.item] : null);
+  }
+};
+
+// The arrows walk through the neurons for who does not point.
+const walk = step => {
+  const own = layout.value.neurons.filter(neuron => neuron.item !== null);
+  if (!own.length) return;
+  const at = own.findIndex(neuron => neuron.item === pickedIndex.value);
+  const start = step > 0 ? 0 : own.length - 1;
+  const next = at < 0 ? start : (at + step + own.length) % own.length;
+  pick(props.items[own[next].item]);
+};
+
 const select = id => {
   if (!dragged.value) emit('select', id);
 };
@@ -156,16 +410,17 @@ const open = id => emit('select', id);
 
 <template>
   <div class="flex flex-col gap-3 lg:flex-row lg:items-start">
-    <div
-      class="relative flex-1 min-w-0 overflow-hidden rounded-xl outline outline-1 -outline-offset-1 outline-n-weak bg-n-surface-1"
-    >
-      <div ref="canvas" class="w-full">
-        <svg
+    <div class="flex flex-col flex-1 min-w-0 gap-3">
+      <div
+        class="overflow-hidden rounded-xl outline outline-1 -outline-offset-1 outline-n-weak bg-n-surface-1"
+      >
+        <div
+          ref="stage"
           role="group"
+          tabindex="0"
           :aria-label="t('CRM_AI_KNOWLEDGE.MAP.ARIA')"
-          width="100%"
-          :height="layout.height"
-          class="block select-none cursor-grab active:cursor-grabbing"
+          :style="{ height: `${layout.height}px` }"
+          class="relative w-full overflow-hidden select-none cursor-grab active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-n-brand"
           :class="view.scale > 1 ? 'touch-none' : 'touch-pan-y'"
           data-testid="knowledge-map-canvas"
           @pointerdown="onPointerDown"
@@ -174,246 +429,172 @@ const open = id => emit('select', id);
           @pointercancel="onPointerCancel"
           @pointerleave="onPointerEnd"
           @wheel="onWheel"
+          @click="onClick"
+          @keydown.right.prevent="walk(1)"
+          @keydown.left.prevent="walk(-1)"
+          @keydown.esc="pick(null)"
         >
-          <defs>
-            <pattern
-              :id="`${uid}-grid`"
-              width="18"
-              height="18"
-              patternUnits="userSpaceOnUse"
-              :patternTransform="transform"
-            >
-              <circle cx="1" cy="1" r="1" fill="currentColor" />
-            </pattern>
-            <radialGradient
-              v-for="(tone, index) in PALETTE"
-              :id="`${uid}-glow-${index}`"
-              :key="tone"
-              :class="tone"
-            >
-              <stop offset="0" stop-color="currentColor" stop-opacity="0.4" />
-              <stop offset="1" stop-color="currentColor" stop-opacity="0" />
-            </radialGradient>
-            <linearGradient
-              v-for="branch in layout.nodes"
-              :id="`${uid}-line-${branch.id}`"
-              :key="branch.id"
-              gradientUnits="userSpaceOnUse"
-              :x1="layout.center.x"
-              :y1="layout.center.y"
-              :x2="branch.x"
-              :y2="branch.y"
-            >
-              <stop
-                offset="0"
-                class="text-n-teal-9"
-                stop-color="currentColor"
-              />
-              <stop
-                offset="1"
-                :class="PALETTE[branch.tone]"
-                stop-color="currentColor"
-              />
-            </linearGradient>
-            <linearGradient :id="`${uid}-core`" x1="0" y1="0" x2="1" y2="1">
-              <stop
-                offset="0"
-                class="text-n-teal-9"
-                stop-color="currentColor"
-              />
-              <stop
-                offset="1"
-                class="text-n-violet-9"
-                stop-color="currentColor"
-              />
-            </linearGradient>
-          </defs>
-
-          <rect
-            width="100%"
-            height="100%"
-            class="text-n-slate-6"
-            :fill="`url(#${uid}-grid)`"
+          <canvas
+            ref="canvas"
+            class="absolute inset-0 w-full h-full"
+            aria-hidden="true"
           />
 
-          <g :transform="transform">
-            <path
-              v-for="branch in layout.nodes"
-              :key="branch.id"
-              :d="branch.path"
-              fill="none"
-              :stroke="`url(#${uid}-line-${branch.id})`"
-              stroke-width="2"
-              stroke-linecap="round"
-              :stroke-dasharray="branch.attention ? '5 5' : null"
-              opacity="0.75"
+          <button
+            type="button"
+            :style="hubStyle"
+            class="absolute flex flex-col items-center justify-center p-0 text-white -translate-x-1/2 -translate-y-1/2 border-0 rounded-full shadow-lg bg-gradient-to-br from-n-teal-9 via-n-iris-9 to-n-violet-9 ring-1 ring-white/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+            :aria-label="`${t('CRM_AI_KNOWLEDGE.PAGE_TITLE')}: ${total}`"
+            data-testid="knowledge-map-center"
+            @click.stop="select('')"
+          >
+            <span class="text-[0.625rem] font-medium leading-none">
+              {{ t('CRM_AI_KNOWLEDGE.PAGE_TITLE') }}
+            </span>
+            <span class="text-base font-semibold leading-tight tabular-nums">
+              {{ total }}
+            </span>
+          </button>
+
+          <button
+            v-for="region in layout.regions"
+            :key="region.id"
+            type="button"
+            :style="{
+              ...placed(region.label.x, region.label.y),
+              maxWidth: `${region.label.width}px`,
+            }"
+            class="absolute px-1.5 py-1 text-xs font-medium leading-tight text-center -translate-x-1/2 -translate-y-1/2 border-0 rounded-lg w-max text-n-slate-12 bg-n-solid-1 outline outline-1 -outline-offset-1 hover:bg-n-solid-2 focus-visible:outline-2 focus-visible:outline-n-brand"
+            :class="EDGES[region.tone]"
+            :aria-label="`${region.name}: ${region.count}`"
+            :data-testid="`knowledge-map-branch-${region.id}`"
+            @click.stop="select(region.id)"
+          >
+            {{ region.name }}
+            <span class="tabular-nums text-n-slate-10">{{ region.count }}</span>
+          </button>
+        </div>
+
+        <div
+          class="flex items-center justify-between gap-2 px-3 py-2 border-t border-n-weak"
+        >
+          <p class="min-w-0 m-0 text-xs text-n-slate-10">
+            {{ t('CRM_AI_KNOWLEDGE.MAP.HINT') }}
+          </p>
+          <div class="flex gap-1 shrink-0">
+            <Button
+              type="button"
+              icon="i-lucide-minus"
+              variant="faded"
+              color="slate"
+              size="sm"
+              :aria-label="t('CRM_AI_KNOWLEDGE.MAP.ZOOM_OUT')"
+              :title="t('CRM_AI_KNOWLEDGE.MAP.ZOOM_OUT')"
+              data-testid="knowledge-map-zoom-out"
+              @click="zoomBy(1 / 1.25)"
             />
-
-            <g
-              v-for="(branch, index) in layout.nodes"
-              :key="branch.id"
-              role="button"
-              tabindex="0"
-              :aria-label="`${branch.label}: ${branch.count}`"
-              class="cursor-pointer group focus:outline-none"
-              :class="PALETTE[branch.tone]"
-              :data-testid="`knowledge-map-branch-${branch.id}`"
-              @click="select(branch.id)"
-              @keydown.enter.prevent="open(branch.id)"
-              @keydown.space.prevent="open(branch.id)"
-            >
-              <circle
-                :cx="branch.x"
-                :cy="branch.y"
-                r="38"
-                :fill="`url(#${uid}-glow-${branch.tone})`"
-                class="animate-pulse motion-reduce:animate-none"
-                :class="DELAYS[index % DELAYS.length]"
-              />
-              <circle
-                v-for="(dot, position) in branch.dots"
-                :key="position"
-                :cx="dot.x"
-                :cy="dot.y"
-                :r="dot.r"
-                fill="currentColor"
-                opacity="0.75"
-              />
-              <circle
-                :cx="branch.x"
-                :cy="branch.y"
-                r="7"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              />
-              <circle
-                :cx="branch.x"
-                :cy="branch.y"
-                r="2.5"
-                fill="currentColor"
-              />
-              <circle
-                :cx="branch.x"
-                :cy="branch.y"
-                r="14"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                class="opacity-0 group-hover:opacity-50 group-focus-visible:opacity-100"
-              />
-              <text
-                :x="branch.x"
-                :y="branch.y + 42"
-                text-anchor="middle"
-                paint-order="stroke"
-                stroke-width="4"
-                stroke-linejoin="round"
-                class="text-xs font-medium fill-n-slate-12 stroke-n-surface-1"
-              >
-                <tspan
-                  v-for="(line, position) in branch.lines"
-                  :key="position"
-                  :x="branch.x"
-                  :dy="position ? 15 : 0"
-                >
-                  {{ line }}
-                </tspan>
-              </text>
-            </g>
-
-            <g
-              role="button"
-              tabindex="0"
-              :aria-label="`${t('CRM_AI_KNOWLEDGE.PAGE_TITLE')}: ${total}`"
-              class="cursor-pointer group focus:outline-none"
-              data-testid="knowledge-map-center"
-              @click="select('')"
-              @keydown.enter.prevent="open('')"
-              @keydown.space.prevent="open('')"
-            >
-              <circle
-                :cx="layout.center.x"
-                :cy="layout.center.y"
-                :r="layout.center.r + 22"
-                :fill="`url(#${uid}-glow-2)`"
-                class="animate-pulse motion-reduce:animate-none"
-              />
-              <circle
-                :cx="layout.center.x"
-                :cy="layout.center.y"
-                :r="layout.center.r"
-                :fill="`url(#${uid}-core)`"
-              />
-              <circle
-                :cx="layout.center.x"
-                :cy="layout.center.y"
-                :r="layout.center.r + 5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                class="opacity-0 text-n-iris-9 group-hover:opacity-50 group-focus-visible:opacity-100"
-              />
-              <text
-                :x="layout.center.x"
-                :y="layout.center.y - 5"
-                text-anchor="middle"
-                class="text-xs font-medium fill-white"
-              >
-                {{ t('CRM_AI_KNOWLEDGE.PAGE_TITLE') }}
-              </text>
-              <text
-                :x="layout.center.x"
-                :y="layout.center.y + 15"
-                text-anchor="middle"
-                class="text-lg font-semibold tabular-nums fill-white"
-              >
-                {{ total }}
-              </text>
-            </g>
-          </g>
-        </svg>
+            <Button
+              type="button"
+              icon="i-lucide-plus"
+              variant="faded"
+              color="slate"
+              size="sm"
+              :aria-label="t('CRM_AI_KNOWLEDGE.MAP.ZOOM_IN')"
+              :title="t('CRM_AI_KNOWLEDGE.MAP.ZOOM_IN')"
+              data-testid="knowledge-map-zoom-in"
+              @click="zoomBy(1.25)"
+            />
+            <Button
+              type="button"
+              icon="i-lucide-locate-fixed"
+              variant="faded"
+              color="slate"
+              size="sm"
+              :aria-label="t('CRM_AI_KNOWLEDGE.MAP.CENTER')"
+              :title="t('CRM_AI_KNOWLEDGE.MAP.CENTER')"
+              data-testid="knowledge-map-center-view"
+              @click="reset"
+            />
+          </div>
+        </div>
       </div>
 
-      <div class="absolute flex gap-1 bottom-2 start-2">
+      <article
+        v-if="picked"
+        ref="detail"
+        class="flex flex-col gap-2 p-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-brand bg-n-solid-1"
+        data-testid="knowledge-map-detail"
+        aria-live="polite"
+      >
+        <div class="flex items-start gap-2">
+          <p class="flex-1 min-w-0 m-0 text-xs text-n-slate-10">
+            {{ KINDS[picked.kind] }} ·
+            {{ subjectName(picked.subject || 'none') }}
+            <template v-if="picked.active === false">
+              · {{ t('CRM_AI_KNOWLEDGE.MAP.OFF') }}
+            </template>
+          </p>
+          <Button
+            type="button"
+            icon="i-lucide-x"
+            variant="ghost"
+            color="slate"
+            size="xs"
+            :aria-label="t('CRM_AI_KNOWLEDGE.MAP.CLOSE')"
+            :title="t('CRM_AI_KNOWLEDGE.MAP.CLOSE')"
+            data-testid="knowledge-map-detail-close"
+            @click="pick(null)"
+          />
+        </div>
+        <h3
+          v-if="picked.title"
+          class="m-0 text-sm font-medium break-words text-n-slate-12"
+        >
+          {{ picked.title }}
+        </h3>
+        <p
+          v-if="picked.content"
+          class="m-0 text-sm break-words whitespace-pre-line line-clamp-4 text-n-slate-11"
+        >
+          {{ picked.content.slice(0, 400) }}
+        </p>
+        <template v-if="linked.length">
+          <h4 class="m-0 text-xs font-medium text-n-slate-10">
+            {{ t('CRM_AI_KNOWLEDGE.MAP.LINKED') }}
+          </h4>
+          <ul class="flex flex-col gap-1 p-0 m-0 list-none">
+            <li v-for="item in linked" :key="item.key">
+              <button
+                type="button"
+                class="flex items-start w-full gap-2 px-2 py-1.5 text-sm border-0 rounded-md text-start bg-n-alpha-2 text-n-slate-12 hover:bg-n-alpha-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+                data-testid="knowledge-map-linked"
+                @click="pick(item)"
+              >
+                <span
+                  class="mt-0.5 i-lucide-zap size-3.5 shrink-0 text-n-iris-11"
+                  aria-hidden="true"
+                />
+                <span class="min-w-0 break-words">{{ titleOf(item) }}</span>
+              </button>
+            </li>
+          </ul>
+        </template>
         <Button
           type="button"
-          icon="i-lucide-minus"
+          class="self-start"
+          icon="i-lucide-list"
           variant="faded"
           color="slate"
           size="sm"
-          :aria-label="t('CRM_AI_KNOWLEDGE.MAP.ZOOM_OUT')"
-          :title="t('CRM_AI_KNOWLEDGE.MAP.ZOOM_OUT')"
-          data-testid="knowledge-map-zoom-out"
-          @click="zoomBy(1 / 1.25)"
+          :label="t('CRM_AI_KNOWLEDGE.MAP.OPEN')"
+          data-testid="knowledge-map-detail-open"
+          @click="emit('open', picked)"
         />
-        <Button
-          type="button"
-          icon="i-lucide-plus"
-          variant="faded"
-          color="slate"
-          size="sm"
-          :aria-label="t('CRM_AI_KNOWLEDGE.MAP.ZOOM_IN')"
-          :title="t('CRM_AI_KNOWLEDGE.MAP.ZOOM_IN')"
-          data-testid="knowledge-map-zoom-in"
-          @click="zoomBy(1.25)"
-        />
-        <Button
-          type="button"
-          icon="i-lucide-locate-fixed"
-          variant="faded"
-          color="slate"
-          size="sm"
-          :aria-label="t('CRM_AI_KNOWLEDGE.MAP.CENTER')"
-          :title="t('CRM_AI_KNOWLEDGE.MAP.CENTER')"
-          data-testid="knowledge-map-center-view"
-          @click="reset"
-        />
-      </div>
+      </article>
     </div>
 
     <section
-      v-if="layout.nodes.length"
+      v-if="tinted.length"
       class="flex flex-col gap-1 lg:w-52 lg:shrink-0"
       data-testid="knowledge-map-legend"
     >
@@ -421,7 +602,7 @@ const open = id => emit('select', id);
         {{ t('CRM_AI_KNOWLEDGE.MAP.LEGEND') }}
       </h2>
       <ul class="grid grid-cols-2 gap-x-3 p-0 m-0 list-none lg:grid-cols-1">
-        <li v-for="branch in items" :key="branch.id" class="min-w-0">
+        <li v-for="branch in tinted" :key="branch.id" class="min-w-0">
           <button
             type="button"
             class="flex items-center w-full gap-2 px-1.5 py-1.5 text-sm bg-transparent border-0 rounded-md text-start text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
@@ -429,8 +610,8 @@ const open = id => emit('select', id);
             @click="open(branch.id)"
           >
             <span
-              class="bg-current rounded-full size-2 shrink-0"
-              :class="PALETTE[branch.tone]"
+              class="rounded-full size-2 shrink-0"
+              :class="DOTS[branch.tone]"
               aria-hidden="true"
             />
             <span class="flex-1 min-w-0 break-words">{{ branch.label }}</span>

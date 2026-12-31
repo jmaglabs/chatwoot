@@ -348,6 +348,53 @@ describe('AI knowledge page', () => {
     expect(router.push).toHaveBeenLastCalledWith(listAt('base'));
   });
 
+  it('draws a neuron per piece and searches the list down to one', async () => {
+    const wrapper = await mountPage();
+    stub(wrapper, 'CrmKnowledgeBase').vm.$emit('summary', {
+      loading: false,
+      error: false,
+      texts: { sales: 1 },
+      files: {},
+      items: [
+        {
+          kind: 'text',
+          id: 1,
+          title: 'Delivery deadline',
+          content: 'Five days.',
+          subject: 'sales',
+          active: true,
+        },
+      ],
+    });
+    const memory = stub(wrapper, 'CrmCompanyMemory').vm;
+    memory.$emit('summary', {
+      loading: false,
+      error: false,
+      items: [{ kind: 'fact', id: 1, title: '', content: 'Open on Friday.' }],
+    });
+    memory.$emit('subjects', { none: 1 });
+    await flushPromises();
+    const map = stub(wrapper, 'CrmKnowledgeMap');
+    expect(map.props('items').map(({ key, branch }) => [key, branch])).toEqual([
+      ['text-1', 'sales'],
+      ['fact-1', 'facts'],
+    ]);
+
+    map.vm.$emit('open', map.props('items')[0]);
+    await flushPromises();
+    expect(router.push).toHaveBeenLastCalledWith(listAt('base'));
+    expect(stub(wrapper, 'CrmKnowledgeBase').props('search')).toBe(
+      'Delivery deadline'
+    );
+
+    map.vm.$emit('open', map.props('items')[1]);
+    await flushPromises();
+    expect(router.push).toHaveBeenLastCalledWith(listAt('memoria'));
+    expect(stub(wrapper, 'CrmCompanyMemory').props('search')).toBe(
+      'Open on Friday.'
+    );
+  });
+
   it('sends a file from the map without the subject seen before', async () => {
     const wrapper = await mountPage();
     await feed(wrapper);
