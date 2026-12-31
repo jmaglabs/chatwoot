@@ -11,6 +11,7 @@ import {
   CONTACT_PERMISSIONS,
   REPORTS_PERMISSIONS,
   PORTAL_PERMISSIONS,
+  AI_AGENT_PERMISSIONS,
 } from 'dashboard/constants/permissions.js';
 
 export const routeIsAccessibleFor = (route, userPermissions = []) => {
@@ -29,13 +30,21 @@ export const defaultRedirectPage = (to, permissions) => {
     { permissions: [CONTACT_PERMISSIONS], path: 'contacts' },
     { permissions: [REPORTS_PERMISSIONS], path: 'reports/overview' },
     { permissions: [PORTAL_PERMISSIONS], path: 'portals' },
+    { permissions: [AI_AGENT_PERMISSIONS], path: 'ai-agents' },
   ];
 
   const route = permissionRoutes.find(({ permissions: routePermissions }) =>
     hasPermissions(routePermissions, permissions)
   );
 
-  return `accounts/${accountId}/${route ? route.path : 'dashboard'}`;
+  if (route) return `accounts/${accountId}/${route.path}`;
+
+  // An account role that gets here has no conversations: sending it to the
+  // dashboard would redirect forever. The profile opens for everyone.
+  const fallback = permissions.includes('custom_role')
+    ? 'profile/settings'
+    : 'dashboard';
+  return `accounts/${accountId}/${fallback}`;
 };
 
 const validateActiveAccountRoutes = (to, user) => {

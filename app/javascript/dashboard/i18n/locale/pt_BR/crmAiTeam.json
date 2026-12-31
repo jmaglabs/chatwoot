@@ -62,8 +62,8 @@
         "DESCRIPTION": "Lê as conversas e sugere itens para a base de conhecimento e respostas rápidas."
       },
       "CURATOR": {
-        "NAME": "Curador, Auditor e Treinador",
-        "DESCRIPTION": "Lê as conversas, sugere artigos e respostas rápidas e dá notas ao atendimento."
+        "NAME": "Curador e Treinador",
+        "DESCRIPTION": "Lê as conversas e sugere artigos e respostas rápidas."
       },
       "BUILDER": {
         "NAME": "Criador de agentes",
