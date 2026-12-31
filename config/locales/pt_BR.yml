@@ -1161,7 +1161,7 @@ pt_BR:
       no_instructions: 'Este agente segue regras fixas e não usa a IA, então não tem instruções personalizadas.'
       not_allowed: 'Sua função não permite isso.'
       already_decided: 'Esta proposta já foi aprovada ou descartada. Atualize a página.'
-      autonomy_not_allowed: 'O Criador de agentes só sugere ou age com limite: ele nunca age sozinho sem limite.'
+      autonomy_not_allowed: 'Este agente não aceita essa autonomia.'
     instructions:
       saved: 'Instruções personalizadas salvas'
       reset: 'Instruções personalizadas voltaram ao padrão (nenhuma)'
@@ -1437,6 +1437,7 @@ pt_BR:
         daily: 'Leio sozinho uma vez por dia, até %{count} conversas por leitura.'
         daily_all: 'Leio sozinho uma vez por dia todas as conversas do dia.'
         on_demand: 'Leio conversas só quando um administrador pede.'
+        resolve: 'Aprendo com cada conversa assim que ela é resolvida.'
         last_run: 'Última leitura pedida (%{when}): %{read}, %{created}.'
         how_to_ask: 'Para eu ler agora, peça por exemplo: "analise as conversas recentes" ou "aprenda com as conversas desta semana da caixa Vendas".'
       report:
@@ -1700,7 +1701,6 @@ pt_BR:
         pdf_unreadable: 'Não foi possível abrir o PDF.'
     guidance:
       note: "Orientação para a IA, por %{name}:\n\n%{text}"
-      knowledge_title: 'Orientação da equipe: %{text}'
     activity:
       # Conversation activity when resolving gives a conversation a person had back to the AI (Crm::AiAgents::BackOnResolve).
       given_back_on_resolve: 'Devolvida para a IA ao resolver'

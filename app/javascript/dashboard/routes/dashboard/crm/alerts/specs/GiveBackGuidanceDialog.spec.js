@@ -138,10 +138,8 @@ describe('Devolver para a IA com orientação', () => {
     expect(minHint().exists()).toBe(false);
     await write(wrapper, 'Pode oferecer o plano anual.');
     expect(submit()).toBeUndefined();
-    expect(
-      wrapper.get('[data-testid="guidance-save-knowledge"] input').element
-        .checked
-    ).toBe(false);
+    // Saving in the knowledge base is up to the Curador, not to this dialog.
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false);
   });
 
   it('gives the alert back to the AI with the guidance', async () => {
@@ -162,44 +160,12 @@ describe('Devolver para a IA com orientação', () => {
 
     expect(CrmAiAgentsAPI.resolveHandoff).toHaveBeenCalledWith(11, {
       guidance: 'O plano anual custa R$ 120.',
-      save_to_knowledge: false,
     });
     expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.GUIDANCE.DONE');
     expect(wrapper.emitted('done')[0]).toEqual([
       { kind: 'handoff', id: 11, conversationId: 42 },
     ]);
     expect(wrapper.find('[data-testid="dialog"]').exists()).toBe(false);
-  });
-
-  it('also sends it to the knowledge base when asked', async () => {
-    CrmAiAgentsAPI.resolveHandoff.mockResolvedValue({
-      data: {
-        payload: {
-          id: 11,
-          ai_active: true,
-          guidance: { knowledge: 'suggested' },
-        },
-      },
-    });
-    const wrapper = await mountDialog({
-      kind: 'handoff',
-      id: 11,
-      conversationId: 42,
-    });
-
-    await write(wrapper, 'Filiados têm 10% de desconto.');
-    await wrapper
-      .get('[data-testid="guidance-save-knowledge"] input')
-      .setValue(true);
-    await confirm(wrapper);
-
-    expect(CrmAiAgentsAPI.resolveHandoff).toHaveBeenCalledWith(11, {
-      guidance: 'Filiados têm 10% de desconto.',
-      save_to_knowledge: true,
-    });
-    expect(mocks.alert).toHaveBeenCalledWith(
-      'CRM_AI_AGENTS.GUIDANCE.DONE CRM_AI_AGENTS.GUIDANCE.SUGGESTED'
-    );
   });
 
   it('says the team keeps the conversation when the inbox has no AI', async () => {
@@ -222,7 +188,7 @@ describe('Devolver para a IA com orientação', () => {
 
   it('answers a case with the guidance, once per click', async () => {
     SupportCasesAPI.reply.mockResolvedValue({
-      data: { id: 7, guidance: { knowledge: 'suggested' } },
+      data: { id: 7, guidance: { note_id: 9 } },
     });
     const wrapper = await mountDialog({
       kind: 'case',
@@ -234,9 +200,6 @@ describe('Devolver para a IA com orientação', () => {
       'CRM_AI_AGENTS.GUIDANCE.HINT_CASE'
     );
     await write(wrapper, 'A troca foi aprovada, envio em 2 dias úteis.');
-    await wrapper
-      .get('[data-testid="guidance-save-knowledge"] input')
-      .setValue(true);
     await confirm(wrapper);
 
     const [id, params] = SupportCasesAPI.reply.mock.calls[0];
@@ -245,12 +208,11 @@ describe('Devolver para a IA com orientação', () => {
       outcome: 'done',
       content: 'A troca foi aprovada, envio em 2 dias úteis.',
       guidance: true,
-      save_to_knowledge: true,
     });
     expect(params.request_token).toBeTruthy();
     expect(CrmAiAgentsAPI.resolveHandoff).not.toHaveBeenCalled();
     expect(mocks.alert).toHaveBeenCalledWith(
-      'CRM_AI_AGENTS.GUIDANCE.DONE_CASE CRM_AI_AGENTS.GUIDANCE.SUGGESTED'
+      'CRM_AI_AGENTS.GUIDANCE.DONE_CASE'
     );
   });
 
@@ -281,9 +243,6 @@ describe('Devolver para a IA com orientação', () => {
       conversationId: 42,
     });
     await write(wrapper, 'Texto antigo');
-    await wrapper
-      .get('[data-testid="guidance-save-knowledge"] input')
-      .setValue(true);
 
     wrapper.vm.open({ kind: 'handoff', id: 12, conversationId: 43 });
     await flushPromises();
@@ -291,9 +250,5 @@ describe('Devolver para a IA com orientação', () => {
     expect(
       wrapper.get('[data-testid="guidance-text"] textarea').element.value
     ).toBe('');
-    expect(
-      wrapper.get('[data-testid="guidance-save-knowledge"] input').element
-        .checked
-    ).toBe(false);
   });
 });

@@ -444,7 +444,8 @@
       "CONTACT_MEMORY": "Memória dos contatos",
       "EVALUATION_COACH": "Sugestões de melhoria a partir das avaliações",
       "OTHER": "Outro trabalho da IA ({kind})",
-      "COMMENT_REPLIES": "Respostas a comentários com IA"
+      "COMMENT_REPLIES": "Respostas a comentários com IA",
+      "KNOWLEDGE_CHECK": "Conferência do que o Curador salva sozinho"
     },
     "SUMMARY": {
       "READ": "Leu {n} conversas | Leu {n} conversa | Leu {n} conversas",
@@ -474,7 +475,8 @@
       "EVALUATION_COACH": "Escreveu sugestões de melhoria {n} vezes | Escreveu sugestões de melhoria {n} vez | Escreveu sugestões de melhoria {n} vezes",
       "OTHER": "{n} chamadas | {n} chamada | {n} chamadas",
       "WHEN": "{day}, das {first} às {last}",
-      "NOTE": "Soma das chamadas do dia, feitas uma a uma."
+      "NOTE": "Soma das chamadas do dia, feitas uma a uma.",
+      "KNOWLEDGE_CHECK": "Conferiu {n} vezes o que salvar sozinho | Conferiu {n} vez o que salvar sozinho | Conferiu {n} vezes o que salvar sozinho"
     },
     "STATUS": {
       "OK": "Ok",

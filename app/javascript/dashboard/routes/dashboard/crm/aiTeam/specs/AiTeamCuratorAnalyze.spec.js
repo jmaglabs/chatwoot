@@ -126,7 +126,7 @@ describe('AiTeamCuratorAnalyze', () => {
       false
     );
     expect(CrmConversationAnalysesAPI.estimate).not.toHaveBeenCalled();
-    expect(wrapper.text()).toContain('Só sugere');
+    expect(wrapper.text()).toContain('só sugere');
     expect(
       wrapper.findAllComponents(RouterLinkStub).map(link => link.props('to'))
     ).toMatchObject([

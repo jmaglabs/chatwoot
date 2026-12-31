@@ -51,9 +51,10 @@ class Crm::Ai::DailyLimit
   end
 
   # Blocked calls (AI off, monthly limit, no key) read nothing. A recording is turned into text and then
-  # read (Crm::Ai::CallText): it counts once, when it is read.
+  # read (Crm::Ai::CallText): it counts once, when it is read. Nor does the check of what goes into the
+  # Cérebro alone (Crm::Ai::KnowledgeAutoSave) read a conversation.
   def calls(**filter)
     CrmAiUsage.where(account_id: @account.id, **filter).where.not(status: CrmAiUsage::BLOCKED_STATUSES)
-              .where.not(feature: Crm::Ai::Transcriber::FEATURE).count
+              .where.not(feature: [Crm::Ai::Transcriber::FEATURE, Crm::Ai::KnowledgeAutoSave::FEATURE]).count
   end
 end

@@ -37,14 +37,11 @@
       "HINT": "O cliente não vê este texto. Preços, prazos e dados chegam ao cliente sem mudar o sentido. Fica uma nota privada na conversa com o seu nome.",
       "HINT_CASE": "A IA usa este texto para escrever a resposta do caso ao cliente. Preços, prazos e dados chegam sem mudar o sentido. Fica uma nota privada na conversa com o seu nome.",
       "MIN_HINT": "Escreva pelo menos {min} caracteres para liberar o botão.",
-      "SAVE_KNOWLEDGE": "Guardar também na Base de conhecimento",
-      "SAVE_KNOWLEDGE_HINT": "Vai como sugestão para um administrador aprovar em \"Aprender com as conversas\". Não inclua dados pessoais do cliente.",
       "SUBMIT": "Devolver e continuar",
       "CANCEL": "Cancelar",
       "DONE": "A IA vai continuar o atendimento com a sua orientação.",
       "DONE_CASE": "A IA vai passar a sua orientação ao cliente.",
       "DONE_NO_AI": "Orientação guardada na conversa. Esta caixa está sem IA, então a conversa continua com a equipe.",
-      "SUGGESTED": "A orientação foi para aprovação em \"Aprender com as conversas\".",
       "ERROR": "Não foi possível devolver para a IA. Tente de novo."
     },
     "GIVE_BACK": {
@@ -66,7 +63,7 @@
       "BENEFIT_GUIDANCE": "Você só orienta: escreva o que a IA deve saber e ela responde ao cliente agora.",
       "BENEFIT_DIRECT": "A IA responde sozinha às próximas mensagens do cliente.",
       "BENEFIT_TIME": "A IA continua o atendimento e você fica livre para quem precisa mesmo de uma pessoa.",
-      "BENEFIT_KNOWLEDGE": "A sua orientação pode ir para a Base de conhecimento: depois de aprovada, a IA já sabe responder na próxima vez.",
+      "BENEFIT_KNOWLEDGE": "Se o Curador aprende a cada conversa resolvida, ele aproveita também a sua orientação.",
       "CONFIRM": "Assumir mesmo assim"
     },
     "PENDING_QUESTION": {

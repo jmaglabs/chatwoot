@@ -665,6 +665,10 @@ onMounted(load);
                   t('CRM_KNOWLEDGE_SUGGESTIONS.BY', { name: item.reviewed_by })
                 }}
               </template>
+              <!-- Approved with no reviewer: the Curador saved it alone. -->
+              <template v-else-if="item.status === 'approved'">
+                · {{ t('CRM_KNOWLEDGE_SUGGESTIONS.SAVED_ALONE') }}
+              </template>
               · {{ formatDate(item.reviewed_at) }}
             </span>
           </li>

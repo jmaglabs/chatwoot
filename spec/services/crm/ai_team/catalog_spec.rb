@@ -110,7 +110,7 @@ RSpec.describe Crm::AiTeam::Catalog do
         'supervisor' => %w[central_supervisor suggests_only no_ai never_sends who],
         'organizer' => %w[central_organizer suggests_only no_ai never_sends who],
         'trainer' => %w[central_trainer suggests_only hides_data no_ai never_sends who],
-        'curator' => %w[central_curator suggests_only curator_reads curator_audits auditor_learns curator_trains hides_data uses_ai_budget
+        'curator' => %w[central_curator learns_by_choice curator_reads curator_audits auditor_learns curator_trains hides_data uses_ai_budget
                         never_sends who],
         'builder' => %w[central_builder alone_builder uses_ai autonomies never_builder who],
         'auditor' => %w[daily_audit rates_only auditor_learns uses_ai never_sends admins_only]

@@ -165,14 +165,18 @@ const differs = field => {
     return String(form[field] || '').trim() !== (saved || '');
   }
   if (field === 'business_hours_only') return form[field] !== Boolean(saved);
+  if (field === 'autonomy') return form[field] !== (saved || 'suggest');
   return form[field] !== (saved ?? null);
 };
 // Only the fields this agent has: the API refuses instructions on the others.
 const changes = computed(() => {
   if (!props.agent) return {};
-  const fields = FIELDS.filter(field =>
-    field === 'custom_instructions' ? hasInstructions.value : acts.value
-  );
+  // The Curador does not act, but chooses whether it saves alone.
+  const fields = FIELDS.filter(field => {
+    if (field === 'custom_instructions') return hasInstructions.value;
+    if (field === 'autonomy') return acts.value || hasLearning.value;
+    return acts.value;
+  });
   return Object.fromEntries(
     fields.filter(differs).map(field => [field, form[field]])
   );
@@ -317,6 +321,7 @@ const tabState = computed(() => ({
   general: {
     changed:
       Object.keys(learningChanges.value).length > 0 ||
+      'autonomy' in changes.value ||
       'enabled' in allChanges.value ||
       partnerSwitched.value,
     problem: learningInvalid.value,
@@ -511,6 +516,7 @@ defineExpose({
           :limit-valid="limitValid"
           :needs-criteria="needsCriteria"
           :shows-daily-cost="showsDailyCost"
+          :autonomies="autonomies"
         />
         <div
           v-show="isOnScreen('analyze')"

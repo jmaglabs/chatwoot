@@ -15,8 +15,7 @@
 #
 # resolve with guidance ("Devolver à IA com orientação"): the person also tells
 # the AI what to know or do; a private note keeps it and the AI answers the
-# customer right away following it (Crm::AiAgents::Guidance). save_to_knowledge
-# also suggests it for the knowledge base.
+# customer right away following it (Crm::AiAgents::Guidance).
 #
 # Only once: an alert already given back is not given back again from the screen,
 # nor with guidance. A second click neither makes the AI answer twice nor takes
@@ -171,7 +170,6 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
 
   # When nothing answers in the inbox any more, the note stays and the AI does not answer (Crm::AiAgents::GuidedReply).
   def guide(conversation)
-    Crm::AiAgents::Guidance.new(conversation: conversation, user: current_user, text: params[:guidance],
-                                save_to_knowledge: params[:save_to_knowledge]).perform
+    Crm::AiAgents::Guidance.new(conversation: conversation, user: current_user, text: params[:guidance]).perform
   end
 end
