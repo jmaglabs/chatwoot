@@ -27,12 +27,9 @@ RSpec.describe Crm::Knowledge::Passages do
     expect(passages.join("\n\n").split).to eq(faq.split)
   end
 
-  # Each passage that has an answer starts with, or repeats, the question of that answer.
+  # [number asked, number answered] of each question followed by text.
   def pairs(passages)
-    passages.flat_map do |passage|
-      lines = passage.lines.map(&:strip).reject { |line| line.empty? || line == '[...]' }
-      lines.each_cons(2).filter_map { |asked, answer| [asked[/\d+\?/].to_i, answer[/\d+/].to_i] if asked.end_with?('?') && !answer.end_with?('?') }
-    end
+    passages.flat_map { |passage| passage.scan(/(\d+)\?\n\D*(\d+)/) }.map { |pair| pair.map(&:to_i) }
   end
 
   it 'keeps each unmarked question with its own answer when the answers have no full stop' do

@@ -125,17 +125,16 @@ module Crm::Knowledge::Passages
   # The question that opens a block, only when it is sure to be the one of all of it: a marked one, or the only
   # line of the block that asks.
   def opening_question(lines)
-    return short(lines.first) if lines.first.match?(QUESTION)
-
-    asking = lines.each_index.select { |index| lines[index].match?(ASKS) }
-    return unless asking.one? && asking.first <= 2
-    return unless lines.first(asking.first + 1).each_cons(2).all? { |before, line| wrapped?(line, before) }
-
-    short(lines.first(asking.first + 1).join(' '))
+    question = question_lines(lines).join(' ').squish
+    question if question.present? && question.length <= 300
   end
 
-  def short(question)
-    question.squish if question.squish.length <= 300
+  def question_lines(lines)
+    return lines.first(1) if lines.first.match?(QUESTION)
+
+    asking = lines.each_index.select { |index| lines[index].match?(ASKS) }
+    head = asking.one? && asking.first <= 2 ? lines.first(asking.first + 1) : []
+    head.each_cons(2).all? { |before, line| wrapped?(line, before) } ? head : []
   end
 
   def pack(blocks)
