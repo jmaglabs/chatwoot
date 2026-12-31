@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_23_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_23_110000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2385,6 +2385,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_23_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "subject", limit: 20
+    t.jsonb "topics_draft"
     t.index ["account_id"], name: "index_crm_knowledge_files_on_account_id"
     t.index ["created_by_id"], name: "index_crm_knowledge_files_on_created_by_id"
     t.index ["read_attempts", "id"], name: "index_crm_knowledge_files_waiting", where: "((status)::text = 'reading'::text)"
@@ -2404,6 +2405,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_23_100000) do
     t.bigint "mcp_access_id"
     t.bigint "replaces_id"
     t.string "subject", limit: 20
+    t.string "file_name", limit: 255
     t.index ["account_id", "active", "updated_at"], name: "index_crm_knowledge_items_on_account_active_updated"
     t.index ["crm_ai_agent_id"], name: "index_crm_knowledge_items_on_crm_ai_agent_id"
     t.index ["replaces_id"], name: "index_crm_knowledge_items_on_replaces_id"

@@ -102,6 +102,12 @@ internal:
   - reason: 'Revisão em lote das sugestões da Base de conhecimento: aprovar ou rejeitar várias de uma vez, usada só pela própria aba. A referência tem aprovar e recusar uma sugestão.'
     routes:
       - POST /api/v1/accounts/:account_id/crm/knowledge_suggestions/bulk_review
+  - reason: 'Cérebro: a IA separa um arquivo em tópicos e a pessoa confere antes de confirmar, o que apaga o arquivo sem volta. Também organiza por assunto o que estava sem. Gasta a chave de IA da conta; só a própria tela usa.'
+    routes:
+      - POST /api/v1/accounts/:account_id/crm/knowledge_files/:id/topics
+      - DELETE /api/v1/accounts/:account_id/crm/knowledge_files/:id/topics
+      - POST /api/v1/accounts/:account_id/crm/knowledge_files/:id/confirm_topics
+      - POST /api/v1/accounts/:account_id/crm/knowledge_items/organize
   - reason: 'Selecionar todas as conversas da lista (aba, caixa, etiqueta, time, pasta ou filtro), inclusive as que a tela ainda não carregou: só os números das conversas que a pessoa pode ver, usados só pela barra de ações em massa da lista de conversas.'
     routes:
       - GET /api/v1/accounts/:account_id/conversations/selection

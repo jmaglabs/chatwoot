@@ -15,6 +15,20 @@ class CrmKnowledgeFilesAPI extends ApiClient {
     return axios.post(this.url, data);
   }
 
+  // Separates the file into topics, or goes on after a failure.
+  topics(id) {
+    return axios.post(`${this.url}/${id}/topics`);
+  }
+
+  discardTopics(id) {
+    return axios.delete(`${this.url}/${id}/topics`);
+  }
+
+  // The topics become articles and the file is erased.
+  confirmTopics(id, { token, topics }) {
+    return axios.post(`${this.url}/${id}/confirm_topics`, { token, topics });
+  }
+
   // The original comes through this authenticated route (no public link).
   download(id) {
     return axios.get(`${this.url}/${id}/download`, { responseType: 'blob' });

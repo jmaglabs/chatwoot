@@ -24,6 +24,8 @@ class CrmCompanyMemory < ApplicationRecord
   validates :source, inclusion: { in: SOURCES }
   validate :valid_until_is_a_date
   validate :account_limit, on: :create
+  # A new fact nobody filed gets its subject from the AI.
+  after_create_commit -> { Crm::Knowledge::SubjectsJob.perform_later(account_id, [], [id]) }, if: -> { subject.blank? }
 
   scope :oldest_first, -> { order(:created_at, :id) }
 

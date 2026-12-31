@@ -1,5 +1,6 @@
 # Reads one file of the knowledge base and saves its text in pieces, or the
-# reason it could not be read. No AI is used here.
+# reason it could not be read. No AI is used here; a file that was read waits
+# for its topics (Crm::Knowledge::Topics).
 class Crm::Knowledge::FileImport
   MAX_ATTEMPTS = 3
   BATCH = 200
@@ -16,6 +17,7 @@ class Crm::Knowledge::FileImport
     @file.increment!(:read_attempts) # rubocop:disable Rails/SkipsModelValidations
     result = @file.file.open { |copy| Crm::Knowledge::IsolatedReader.new(copy.path, @file.kind).read }
     save(result)
+    Crm::Knowledge::Topics.enqueue(@file)
   rescue ActiveRecord::RecordNotFound
     nil # excluded while we were reading
   rescue StandardError => e
@@ -30,7 +32,8 @@ class Crm::Knowledge::FileImport
       next @file.fail_with(result[:error]) if result[:error]
 
       save_chunks(result[:text])
-      @file.update!(status: CrmKnowledgeFile::READY, chars: result[:text].length, pages: result[:pages], image_pages: result[:image_pages])
+      @file.update!(status: CrmKnowledgeFile::REVIEW, topics_draft: Crm::Knowledge::Topics.new_draft,
+                    chars: result[:text].length, pages: result[:pages], image_pages: result[:image_pages])
     end
   end
 

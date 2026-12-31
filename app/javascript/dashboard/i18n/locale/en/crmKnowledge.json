@@ -57,7 +57,8 @@
       "TEACH_TEXT": "Write a text",
       "EMPTY": "There is nothing in the Brain yet. Teach something new and the map grows its first branch.",
       "LOAD_ERROR": "The map could not be loaded.",
-      "RETRY": "Try again"
+      "RETRY": "Try again",
+      "FILE_NEEDS_AI": "Sending a file needs the AI turned on."
     }
   },
   "CRM_KNOWLEDGE": {
@@ -125,6 +126,57 @@
         "TOO_SLOW": "Reading took too long. Split it into smaller files or send another format, such as Word or text.",
         "INTERNAL": "The reading failed on our side. Delete it and send it again. If it happens again, tell support."
       }
+    },
+    "AI_BLOCKED": {
+      "DISABLED": "To teach the Brain new files, turn on the AI in See all in AI › AI settings. What is already here keeps being used by the agents.",
+      "PROVIDER_MISSING": "To teach the Brain new files, add an API key in See all in AI › AI settings. What is already here keeps being used by the agents.",
+      "OVER_BUDGET": "The AI reached its monthly limit, so the Brain takes no new files for now. Change the limit in See all in AI › AI usage and audit. What is already here keeps being used."
+    },
+    "TOPICS": {
+      "HINT": "The AI reads each file and separates it into topics for you to check. When you confirm, the file is erased and only the topics stay.",
+      "WAITING": "Not in use yet",
+      "WORKING": "Separating into topics: {percent}%",
+      "READY": "1 topic to review | {count} topics to review",
+      "FAILED": "The separation stopped: {cause}. The file was kept.",
+      "NONE": "Not separated into topics yet. No agent uses it until then.",
+      "INCOMPLETE": "the answer of the AI was incomplete",
+      "EMPTY": "there is no text to separate",
+      "INTERNAL": "it failed on our side",
+      "BLOCKED": "the AI is off, without an API key or at its monthly limit",
+      "ORGANIZE": "Separate into topics",
+      "REVIEW": "Review topics",
+      "DISCARD": "Discard topics",
+      "DISCARD_TITLE": "Discard the topics?",
+      "DISCARD_TEXT": "The topics of \"{name}\" are lost and the file is kept. Separating it again uses the AI again.",
+      "CONVERT": "Turn into topics",
+      "CONVERT_TITLE": "Turn this file into topics?",
+      "CONVERT_TEXT": "The AI reads \"{name}\" and separates it into topics. You check them first: the file is only erased when you confirm, and meanwhile the agents keep using it.",
+      "CONVERT_CONFIRM": "Separate",
+      "COST": "It uses the AI of the account: about 1 call, estimated cost {cost}. | It uses the AI of the account: about {calls} calls, estimated cost {cost}.",
+      "NO_COST": "It uses the AI of the account: about 1 call. | It uses the AI of the account: about {calls} calls.",
+      "DIALOG_TITLE": "Check the topics",
+      "HELP": "Each topic becomes an article. The text is the one of the file: change or remove what you want.",
+      "EDIT": "Edit",
+      "DONE": "Done",
+      "REMOVE": "Remove",
+      "RESTORE": "Put back",
+      "SUM": "1 article will be created; {room} fit in the base. | {count} articles will be created; {room} fit in the base.",
+      "OVER_ROOM": "They do not all fit. Remove some topics, or delete items of the base first. Nothing was erased.",
+      "INCOMPLETE_TOPIC": "A topic is without title or content.",
+      "ERASE_WARNING": "When you confirm, the file and the text read from it are erased for good. It cannot be undone, and the topics you removed are lost.",
+      "NOT_READ": "What was not read is lost with the original: images, headers, footers and hidden text in Word, hidden tabs and columns in spreadsheets, and comments.",
+      "AWARE": "I checked the topics and I understand that the file will be erased.",
+      "CONFIRM": "Create and erase",
+      "CREATED": "1 article created. The file was erased. | {count} articles created. The file was erased.",
+      "LOAD_ERROR": "Could not open the topics.",
+      "FROM_FILE": "Learned from {name}"
+    },
+    "ORGANIZE": {
+      "ACTION": "Organize by subject",
+      "TITLE": "Organize by subject?",
+      "TEXT": "The AI chooses a subject for what has none. The texts do not change and what you already organized stays. It uses the AI of the account.",
+      "STARTED": "The AI is organizing. Refresh in a moment to see the subjects.",
+      "NOTHING": "Nothing to organize."
     }
   },
   "CRM_COMPANY_MEMORY": {

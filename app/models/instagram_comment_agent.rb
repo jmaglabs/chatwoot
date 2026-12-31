@@ -37,6 +37,13 @@ class InstagramCommentAgent < ApplicationRecord
                                  .update_all(['knowledge_item_ids = array_append(array_remove(knowledge_item_ids, ?), ?)', old_id, new_id]) # rubocop:disable Rails/SkipsModelValidations
   end
 
+  # A file that became articles. `agents` had chosen it before it was erased.
+  def self.replace_knowledge_file(agents, _file_id, item_ids)
+    where(id: agents.map(&:id)).find_each do |agent|
+      agent.update_columns(knowledge_item_ids: (agent.knowledge_item_ids | item_ids).sort) # rubocop:disable Rails/SkipsModelValidations
+    end
+  end
+
   def whole_base?
     knowledge_scope != 'selected'
   end

@@ -7,4 +7,16 @@ class CrmKnowledgeFilePolicy < CrmKnowledgeItemPolicy
   def download?
     manager?
   end
+
+  def topics?
+    manager?
+  end
+
+  def discard_topics?
+    manager?
+  end
+
+  def confirm_topics?
+    manager?
+  end
 end

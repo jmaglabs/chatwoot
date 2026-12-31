@@ -7,8 +7,9 @@
 # `agent`, only what that agent may read of the base; without one, all of it. The
 # knowledge base goes whole while it fits KNOWLEDGE_CHARS; past that, the
 # items that share the most words with `query` (the recent customer messages)
-# go first. The files of the base have a space of their own
-# (Crm::Knowledge::Excerpts). The base and the notes are data written by people of the account:
+# go first. The articles that came from a file and the files of the base not yet
+# separated into topics (Crm::Knowledge::Excerpts) have spaces of their own, so
+# a big file never pushes an article a person wrote out. The base and the notes are data written by people of the account:
 # the prompt says so, so a line in them is never taken as an order.
 #
 # What belongs to the contact (the notes and the other conversations, Crm::Ai::OtherConversations) goes only where who
@@ -112,9 +113,12 @@ class Crm::Ai::Context
   def pick_items
     items = CrmKnowledgeItem.active.where(account_id: @conversation.account_id).readable_by(@agent).recent_first
                             .limit(CrmKnowledgeItem::MAX_PER_ACCOUNT).to_a
-    return items if total_chars(items) <= KNOWLEDGE_CHARS
+    written, of_files = items.partition { |item| item.file_name.nil? }
+    within(written, KNOWLEDGE_CHARS) + within(of_files, Crm::Knowledge::Excerpts::MAX_CHARS)
+  end
 
-    fill(rank(items))
+  def within(items, limit)
+    total_chars(items) <= limit ? items : fill(rank(items), limit)
   end
 
   def rank(items)
@@ -130,11 +134,11 @@ class Crm::Ai::Context
     words.sum { |word| (title.include?(word) ? 2 : 0) + (content.include?(word) ? 1 : 0) }
   end
 
-  def fill(items)
+  def fill(items, limit)
     used = 0
     items.each_with_object([]) do |item, picked|
       size = item_chars(item)
-      next if used + size > KNOWLEDGE_CHARS
+      next if used + size > limit
 
       picked << item
       used += size

@@ -445,7 +445,9 @@
       "EVALUATION_COACH": "Sugestões de melhoria a partir das avaliações",
       "OTHER": "Outro trabalho da IA ({kind})",
       "COMMENT_REPLIES": "Respostas a comentários com IA",
-      "KNOWLEDGE_CHECK": "Conferência do que o Curador salva sozinho"
+      "KNOWLEDGE_CHECK": "Conferência do que o Curador salva sozinho",
+      "KNOWLEDGE_TOPICS": "Cérebro: separação em tópicos",
+      "KNOWLEDGE_SUBJECTS": "Cérebro: organização por assunto"
     },
     "SUMMARY": {
       "READ": "Leu {n} conversas | Leu {n} conversa | Leu {n} conversas",
@@ -459,7 +461,9 @@
       "ANALYSED": "Analisou {n} conversas | Analisou {n} conversa | Analisou {n} conversas",
       "REVIEW_REPLIES": "Preparou {n} respostas a avaliações do Google | Preparou {n} resposta a uma avaliação do Google | Preparou {n} respostas a avaliações do Google",
       "ITEMS": "{n} itens | {n} item | {n} itens",
-      "COMMENT_REPLIES": "Não publicou respostas a comentários | Publicou {n} resposta a comentários | Publicou {n} respostas a comentários"
+      "COMMENT_REPLIES": "Não publicou respostas a comentários | Publicou {n} resposta a comentários | Publicou {n} respostas a comentários",
+      "TOPICS": "Não criou tópicos | Criou {n} tópico | Criou {n} tópicos",
+      "FILED": "Não organizou itens por assunto | Organizou {n} item por assunto | Organizou {n} itens por assunto"
     },
     "GROUPED": {
       "CONVERSATION_CLASSIFIER": "Sugeriu etiqueta e prioridade para {n} conversas | Sugeriu etiqueta e prioridade para {n} conversa | Sugeriu etiqueta e prioridade para {n} conversas",
@@ -522,7 +526,8 @@
     },
     "ERROR_FIX": {
       "UNAUTHORIZED": "{error}. Cadastre uma key válida em Configurações > Integrações.",
-      "PAYMENT_REQUIRED": "{error}. Coloque crédito no site do provedor."
+      "PAYMENT_REQUIRED": "{error}. Coloque crédito no site do provedor.",
+      "INCOMPLETE_ANSWER": "A resposta da IA veio incompleta. O arquivo foi mantido: tente de novo no Cérebro."
     },
     "FAILED_CALLS": "{n} chamadas com erro | {n} chamada com erro | {n} chamadas com erro",
     "NOT_READ": "Todas as conversas foram lidas. | {n} conversa ficou sem leitura porque a IA não respondeu. | {n} conversas ficaram sem leitura porque a IA não respondeu.",

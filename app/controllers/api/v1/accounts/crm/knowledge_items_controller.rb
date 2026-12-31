@@ -10,7 +10,8 @@ class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm:
     render json: {
       payload: item_scope.includes(:crm_ai_agent, :mcp_access, :replaces).recent_first.map { |item| item_json(item) },
       meta: { max_title: CrmKnowledgeItem::MAX_TITLE, max_content: CrmKnowledgeItem::MAX_CONTENT,
-              max_items: CrmKnowledgeItem::MAX_PER_ACCOUNT }
+              max_items: CrmKnowledgeItem::MAX_PER_ACCOUNT, unfiled: unfiled.sum(&:count),
+              ai_blocked: Crm::AiTeam.blocked_reason(Current.account)&.to_s }
     }
   end
 
@@ -30,6 +31,21 @@ class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm:
     end
   end
 
+  # The AI files by subject what nobody filed yet (articles and facts of the company), when a person asks.
+  def organize
+    authorize CrmKnowledgeItem, :organize?
+    blocked = Crm::AiTeam.blocked_reason(Current.account)
+    if blocked
+      key = blocked == :over_budget ? 'ai_over_budget' : 'ai_required'
+      return render json: { message: I18n.t("crm_knowledge.errors.#{key}") }, status: :unprocessable_content
+    end
+
+    items, memories = unfiled
+    ids = [items.ids, memories.ids]
+    Crm::Knowledge::SubjectsJob.perform_later(Current.account.id, *ids) if ids.any?(&:present?)
+    render json: { payload: { count: ids.sum(&:size) } }
+  end
+
   def destroy
     authorize @item
     @item.destroy!
@@ -40,6 +56,10 @@ class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm:
 
   def item_scope
     CrmKnowledgeItem.where(account_id: Current.account.id)
+  end
+
+  def unfiled
+    Crm::Knowledge::SubjectFiler.unfiled(Current.account)
   end
 
   def fetch_item
@@ -62,7 +82,7 @@ class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm:
 
   def item_json(item)
     # With an agent, only that agent reads it.
-    item.slice(:id, :title, :content, :active, :source, :subject, :crm_ai_agent_id).merge(
+    item.slice(:id, :title, :content, :active, :source, :subject, :crm_ai_agent_id, :file_name).merge(
       crm_ai_agent_name: item.crm_ai_agent&.name, updated_at: item.updated_at.to_i, mcp_access_name: item.mcp_access&.name,
       replaces_title: item.replaces&.title, replaces_changed: item.replaced_changed?,
       revision: (item.review_revision if item.waiting_review?)
