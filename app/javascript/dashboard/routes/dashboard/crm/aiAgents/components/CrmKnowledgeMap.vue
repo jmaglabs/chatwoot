@@ -139,6 +139,9 @@ const pick = async item => {
 
 const MIN_ZOOM = 0.8;
 const MAX_ZOOM = 3;
+// Two fingers never rest perfectly still: this close to the normal size is the
+// normal size, and one finger keeps scrolling the page.
+const LOOSE_ZOOM = 0.15;
 const view = reactive({ x: 0, y: 0, scale: 1 });
 const reset = () => Object.assign(view, { x: 0, y: 0, scale: 1 });
 watch(() => [layout.value.width, layout.value.height], reset);
@@ -315,11 +318,14 @@ const spread = () => {
   };
 };
 
+let pinched = false;
+
 const onPointerDown = event => {
   if (event.button > 0) return;
   if (!pointers.size) {
     travelled = 0;
     dragged.value = false;
+    pinched = false;
     origin = { ...view };
   }
   pointers.set(event.pointerId, local(event));
@@ -334,6 +340,7 @@ const onPointerMove = event => {
   if (before) {
     const after = spread();
     dragged.value = true;
+    pinched = true;
     view.x += after.x - before.x;
     view.y += after.y - before.y;
     if (before.distance) {
@@ -353,7 +360,10 @@ const onPointerMove = event => {
   }
 };
 
-const onPointerEnd = event => pointers.delete(event.pointerId);
+const onPointerEnd = event => {
+  if (!pointers.delete(event.pointerId) || pointers.size) return;
+  if (pinched && Math.abs(view.scale - 1) <= LOOSE_ZOOM) reset();
+};
 
 // The page took the gesture to scroll: what had moved before that is undone.
 const onPointerCancel = event => {
@@ -401,6 +411,19 @@ const walk = step => {
   pick(props.items[own[next].item]);
 };
 
+// Someone at the keyboard reached a label the zoom left out of sight.
+const reveal = (event, { x, y }) => {
+  if (!event.target.matches(':focus-visible')) return;
+  const { width: wide, height: tall } = layout.value;
+  const px = view.x + x * view.scale;
+  const py = view.y + y * view.scale;
+  if (px >= 0 && px <= wide && py >= 0 && py <= tall) return;
+  Object.assign(view, {
+    x: wide / 2 - x * view.scale,
+    y: tall / 2 - y * view.scale,
+  });
+};
+
 const select = id => {
   if (!dragged.value) emit('select', id);
 };
@@ -420,8 +443,8 @@ const open = id => emit('select', id);
           tabindex="0"
           :aria-label="t('CRM_AI_KNOWLEDGE.MAP.ARIA')"
           :style="{ height: `${layout.height}px` }"
-          class="relative w-full overflow-hidden select-none cursor-grab active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-n-brand"
-          :class="view.scale > 1 ? 'touch-none' : 'touch-pan-y'"
+          class="relative w-full overflow-clip select-none cursor-grab active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-n-brand"
+          :class="view.scale > 1 + LOOSE_ZOOM ? 'touch-none' : 'touch-pan-y'"
           data-testid="knowledge-map-canvas"
           @pointerdown="onPointerDown"
           @pointermove="onPointerMove"
@@ -446,6 +469,7 @@ const open = id => emit('select', id);
             class="absolute flex flex-col items-center justify-center p-0 text-white -translate-x-1/2 -translate-y-1/2 border-0 rounded-full shadow-lg bg-gradient-to-br from-n-teal-9 via-n-iris-9 to-n-violet-9 ring-1 ring-white/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
             :aria-label="`${t('CRM_AI_KNOWLEDGE.PAGE_TITLE')}: ${total}`"
             data-testid="knowledge-map-center"
+            @focus="reveal($event, layout.hub)"
             @click.stop="select('')"
           >
             <span class="text-[0.625rem] font-medium leading-none">
@@ -468,6 +492,7 @@ const open = id => emit('select', id);
             :class="EDGES[region.tone]"
             :aria-label="`${region.name}: ${region.count}`"
             :data-testid="`knowledge-map-branch-${region.id}`"
+            @focus="reveal($event, region.label)"
             @click.stop="select(region.id)"
           >
             {{ region.name }}

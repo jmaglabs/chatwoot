@@ -181,4 +181,32 @@ describe('CrmKnowledgeMap', () => {
 
     expect(view(wrapper)[2]).toBeCloseTo(size * 2, -0.5);
   });
+
+  it('leaves the page scrolling after two fingers that barely moved', async () => {
+    const stage = find(wrapper, 'knowledge-map-canvas');
+    const start = view(wrapper);
+
+    await pointer(stage, 'pointerdown', 100, 100, 1);
+    await pointer(stage, 'pointerdown', 200, 100, 2);
+    await pointer(stage, 'pointermove', 210, 100, 2);
+    expect(stage.classes()).toContain('touch-pan-y');
+    await pointer(stage, 'pointerup', 100, 100, 1);
+    await pointer(stage, 'pointerup', 210, 100, 2);
+
+    expect(view(wrapper)).toEqual(start);
+  });
+
+  it('keeps a real pinch and lets one finger move the map then', async () => {
+    const stage = find(wrapper, 'knowledge-map-canvas');
+    const size = view(wrapper)[2];
+
+    await pointer(stage, 'pointerdown', 100, 100, 1);
+    await pointer(stage, 'pointerdown', 200, 100, 2);
+    await pointer(stage, 'pointermove', 250, 100, 2);
+    await pointer(stage, 'pointerup', 100, 100, 1);
+    await pointer(stage, 'pointerup', 250, 100, 2);
+
+    expect(view(wrapper)[2]).toBeCloseTo(size * 1.5, -0.5);
+    expect(stage.classes()).toContain('touch-none');
+  });
 });
