@@ -1,4 +1,5 @@
-# The comment agent of the account (Agentes): its settings and a test that writes a reply without publishing anything.
+# The comment agent of the account (the Relacionamento of the Equipe de IA): its settings and a test that writes a reply
+# without publishing anything.
 class Api::V1::Accounts::Crm::CommentAgentsController < Api::V1::Accounts::Crm::BaseController
   TEST_LENGTH = 1_000
 

@@ -559,7 +559,8 @@
       "LINK": "Open Integrations"
     },
     "COMMENTS": {
-      "NAME": "Comment agent",
+      "NAME": "Relationship",
+      "WHEN": "Replies when an administrator asks",
       "SUMMARY": "Writes the replies of “Reply to all with AI” in the comments.",
       "DESCRIPTION": "How the AI replies to the comments of the Instagram and Facebook page posts, when an administrator asks to “Reply to all with AI” in Comments.",
       "ON": "On: it can reply when an administrator asks.",
@@ -584,7 +585,7 @@
         "REPLY": "It would reply:"
       },
       "SAVE": "Save",
-      "SAVED": "Comment agent saved."
+      "SAVED": "Relationship saved."
     }
   },
   "CRM_ALERTS": {

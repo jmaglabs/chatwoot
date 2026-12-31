@@ -66,7 +66,7 @@ internal:
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/discard_suggestion
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/hide
       - POST /api/v1/accounts/:account_id/instagram_comments/:id/unhide
-  - reason: 'Responder todos os comentários com IA e o agente de comentários: contagem e custo aproximado, começar, cancelar, ligar, instruções e caixa de teste, usados só pelas próprias telas Comentários e Agentes. Gastam a chave de IA da conta.'
+  - reason: 'Responder todos os comentários com IA e o agente Relacionamento: contagem e custo aproximado, começar, cancelar, ligar, instruções e caixa de teste, usados só pelas próprias telas Comentários e Equipe de IA. Gastam a chave de IA da conta.'
     routes:
       - GET /api/v1/accounts/:account_id/instagram_comment_reply_all
       - POST /api/v1/accounts/:account_id/instagram_comment_reply_all

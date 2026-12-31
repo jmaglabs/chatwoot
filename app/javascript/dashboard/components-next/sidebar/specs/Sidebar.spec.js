@@ -63,7 +63,7 @@ const ROUTES = {
   google_business_photos: ADMIN,
   instagram_comment_automations: ADMIN,
   crm_ai_team: AI_TEAM,
-  crm_ai_team_settings: ADMIN,
+  crm_ai_team_settings: ['administrator', 'ai_agent_manage'],
   crm_ai_team_activity: AI_TEAM,
   crm_ai_agents_index: ADMIN,
   crm_ai_routers_index: ADMIN,
@@ -723,6 +723,18 @@ describe('Sidebar areas', () => {
         offFlags: ['channel_instagram'],
       });
       expect(itemsOf(wrapper, 'social')).toContain('Instagram Comments');
+    });
+  });
+
+  it('opens the Equipe de IA on the agents for who only manages them', async () => {
+    const admin = await mountSidebar();
+    expect(entryNamed(admin, 'CRM AI Team').to).toMatchObject({
+      name: 'crm_ai_team',
+    });
+
+    const manager = await mountSidebar({ role: 'ai_agent_manage' });
+    expect(entryNamed(manager, 'CRM AI Team').to).toMatchObject({
+      name: 'crm_ai_team_settings',
     });
   });
 

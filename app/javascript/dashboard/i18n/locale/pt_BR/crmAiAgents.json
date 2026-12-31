@@ -559,7 +559,8 @@
       "LINK": "Abrir Integrações"
     },
     "COMMENTS": {
-      "NAME": "Agente de comentários",
+      "NAME": "Relacionamento",
+      "WHEN": "Responde quando um administrador pede",
       "SUMMARY": "Escreve as respostas do “Responder todos com IA” nos comentários.",
       "DESCRIPTION": "Como a IA responde aos comentários das publicações do Instagram e da Página do Facebook, quando um administrador pede “Responder todos com IA” em Comentários.",
       "ON": "Ligado: pode responder quando um administrador pedir.",
@@ -584,7 +585,7 @@
         "REPLY": "Ela responderia:"
       },
       "SAVE": "Salvar",
-      "SAVED": "Agente de comentários salvo."
+      "SAVED": "Relacionamento salvo."
     }
   },
   "CRM_ALERTS": {
