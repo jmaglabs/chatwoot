@@ -30,9 +30,7 @@ RSpec.describe Crm::Knowledge::Passages do
   it 'does not break a sentence at a blank line in the middle of it' do
     paragraph = "A loja não administra imóveis\n\nanunciados nos classificados.\n\n"
 
-    described_class.split(paragraph * 60).each do |passage|
-      expect(passage).to start_with('A loja').and end_with('classificados.')
-    end
+    expect(described_class.split(paragraph * 60)).to all(start_with('A loja').and(end_with('classificados.')))
   end
 
   it 'repeats the question in each piece of an answer too long for one' do
