@@ -3,7 +3,6 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
-import { useAdmin } from 'dashboard/composables/useAdmin';
 import CrmKnowledgeSuggestionsAPI from 'dashboard/api/crmKnowledgeSuggestions';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
@@ -14,35 +13,19 @@ import CrmSuggestionBadge from './CrmSuggestionBadge.vue';
 import CrmSuggestionsBulkBar from './CrmSuggestionsBulkBar.vue';
 import { useSuggestionsBulkReview } from '../composables/useSuggestionsBulkReview';
 import { apiErrorMessage } from '../helpers';
-import {
-  ROUTES as AI_TEAM_ROUTES,
-  CURATOR_SETUP_QUERY,
-} from '../../aiTeam/helpers';
 
-// Self-learning queue of the "Para aprovar" tab of Cérebro. The Curador de
-// conhecimento (Equipe de IA) reads conversations, once a day or when asked,
-// and suggests articles, canned responses and facts about the company;
-// the conversations an AI agent passed to a person give text for that agent's
-// instructions. Nothing reaches the knowledge base, the memories or the agent
-// before a person approves it here, one by one or several at once
-// (CrmSuggestionsBulkBar). The queue has no ceiling, so it comes in pages.
+// Self-learning queue of the "Para aprovar" tab of Cérebro. The AI of the
+// Brain (AiTeamBrainSetup, on the same page) reads conversations and suggests
+// articles, canned responses and facts about the company; the conversations an
+// AI agent passed to a person give text for that agent's instructions. Nothing
+// reaches the knowledge base, the memories or the agent before a person
+// approves it here, one by one or several at once (CrmSuggestionsBulkBar).
+// The queue has no ceiling, so it comes in pages.
 // `count`: how many wait, for the name of the tab.
 const emit = defineEmits(['approved', 'count']);
 
-// The switch, how often it reads and "Analisar um período" are on the
-// card of the Curador (administrators); the roles with ai_agent_manage review
-// the suggestions here.
-const { isAdmin } = useAdmin();
-
 const { t, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
-const curatorRoute = computed(() =>
-  accountScopedRoute(
-    AI_TEAM_ROUTES.SETTINGS,
-    {},
-    { configurar: CURATOR_SETUP_QUERY }
-  )
-);
 
 const DEFAULT_META = {
   self_learning_enabled: false,
@@ -180,6 +163,8 @@ const load = async ({ quiet = false } = {}) => {
 };
 
 watch(total, count => emit('count', count));
+
+defineExpose({ load });
 
 const hasMore = computed(() => total.value > suggestions.value.length);
 
@@ -367,35 +352,6 @@ onMounted(load);
         </p>
       </div>
     </div>
-    <p
-      v-if="!isLoading && !hasError"
-      class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-0 text-xs break-words text-n-slate-11"
-      data-testid="suggestions-curator"
-    >
-      <span
-        class="px-1.5 py-0.5 rounded"
-        :class="
-          enabled
-            ? 'bg-n-teal-2 text-n-teal-11'
-            : 'bg-n-alpha-2 text-n-slate-11'
-        "
-      >
-        {{
-          enabled
-            ? t('CRM_KNOWLEDGE_SUGGESTIONS.CURATOR_ON')
-            : t('CRM_KNOWLEDGE_SUGGESTIONS.CURATOR_OFF')
-        }}
-      </span>
-      <router-link
-        v-if="isAdmin"
-        :to="curatorRoute"
-        class="text-n-blue-11 hover:underline"
-        data-testid="suggestions-curator-link"
-      >
-        {{ t('CRM_KNOWLEDGE_SUGGESTIONS.CURATOR_LINK') }}
-      </router-link>
-      <span v-else>{{ t('CRM_KNOWLEDGE_SUGGESTIONS.CURATOR_LINK') }}</span>
-    </p>
     <p
       v-if="!isLoading && !hasError && blocked"
       role="status"

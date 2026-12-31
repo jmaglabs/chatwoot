@@ -129,7 +129,6 @@
       "SAVE": "Salvar",
       "SAVED": "Agente salvo.",
       "COST": "As respostas usam a IA principal e as reservas de Configurações da IA › Geral e contam no limite mensal de uso da IA.",
-      "AUDITOR_SETUP": "Critérios e horário",
       "INSTRUCTIONS": "Instruções personalizadas",
       "INSTRUCTIONS_HELP": "Você pode editar: somam às regras fixas do agente. Não mudam os limites, a Lista de bloqueio nem a aprovação humana. Cada versão salva fica no Registro de atividades.",
       "INSTRUCTIONS_PLACEHOLDER": "Ex.: chame os clientes de \"associados\" e cite sempre o prazo de resposta.",
@@ -142,15 +141,17 @@
       "DETAILS_EDIT": "Ver detalhes e editar",
       "DETAILS": "Ver detalhes",
       "AUTONOMY_OFF": "Ligue o agente no cartão para mudar a autonomia.",
-      "AUDITOR_SETUP_HELP": "Os critérios e o horário são salvos pelos botões desta parte. O Salvar do rodapé salva as instruções.",
       "SUMMARY": {
-        "AUDITS": "Só avalia",
         "READ_ONLY": "Só leitura",
         "FIXED": "Regras fixas",
         "CUSTOM": "Com instruções personalizadas",
         "NO_CUSTOM": "Sem instruções personalizadas"
       },
-      "SAVE_ALL": "Salvar tudo"
+      "SAVE_ALL": "Salvar tudo",
+      "MOVED_BRAIN": "O Curador e o Treinador, que aprendem com as conversas, agora são configurados no Cérebro.",
+      "MOVED_BRAIN_LINK": "Abrir o Cérebro",
+      "MOVED_EVALUATE": "As notas do atendimento (Auditor) são configuradas em Avaliações.",
+      "MOVED_EVALUATE_LINK": "Abrir Avaliações"
     },
     "RULES": {
       "TITLE": "O que este agente faz (regras fixas)",
@@ -369,16 +370,16 @@
       "LEARN_SWITCH": "Ligar ou desligar Aprender (sugestões de conhecimento)",
       "EVALUATE_SWITCH": "Ligar ou desligar Avaliar (notas do atendimento)",
       "LEARN_HELP": "Aprende artigos, fatos da empresa e respostas rápidas com as conversas. O que é só de um cliente fica de fora. Na aba Geral você escolhe se aprova antes ou se ele salva sozinho.",
-      "EVALUATE_HELP": "Dá notas ao atendimento na mesma leitura, com os critérios desta aba. Entram as conversas nas situações escolhidas abaixo e as ligações com transcrição ou gravação. As notas aparecem em Análise › Avaliações.",
+      "EVALUATE_HELP": "Dá notas ao atendimento na mesma leitura, com os critérios abaixo. Entram as conversas nas situações escolhidas abaixo e as ligações com transcrição ou gravação. As notas aparecem em Análise › Avaliações.",
       "LEARN_INSTRUCTIONS": "Instruções para aprender",
       "EVALUATE_INSTRUCTIONS": "Instruções para avaliar",
-      "EVALUATE_OFF": "Avaliar está desligado: a leitura não dá notas. Ligue na aba Geral (precisa de pelo menos um critério ativo).",
+      "EVALUATE_OFF": "Avaliar está desligado: a leitura não dá notas. Ligue acima (precisa de pelo menos um critério ativo).",
       "DAILY_SHARED": "Vale para tudo: a leitura de todo dia e a análise de um período. Se houver mais conversas que o limite na análise, ficam as mais recentes.",
       "DAILY_SHARED_RESOLVE": "Na leitura a cada conversa resolvida, o limite conta em 24 horas. A avaliação e a análise de um período têm a própria contagem. Se houver mais conversas que o limite na análise, ficam as mais recentes.",
       "LEARN_OFF": "Aprender está desligado: a leitura não sugere nada. Ligue na aba Geral.",
       "LEARN_SHORT": "Aprende artigos, respostas rápidas e fatos da empresa com as conversas.",
       "EVALUATE_SHORT": "Dá notas às conversas e às ligações com os seus critérios.",
-      "NEEDS_CRITERIA": "Avaliar precisa de pelo menos um critério ativo. Crie ou ative um na aba Avaliar.",
+      "NEEDS_CRITERIA": "Avaliar precisa de pelo menos um critério ativo. Crie ou ative um nos critérios abaixo.",
       "TABS": {
         "LABEL": "Partes da configuração",
         "GENERAL": "Geral",
@@ -390,8 +391,36 @@
     "SAVE_STATUS": {
       "ALL": "Salvar vale para todas as abas.",
       "PENDING": "Ainda não salvo: {tabs}. Salvar grava tudo de uma vez.",
-      "PROBLEM": "Corrija antes de salvar:",
-      "WRITING": "Há um critério aberto em Avaliar. Salve-o no botão “Salvar critério”."
+      "PROBLEM": "Corrija antes de salvar:"
+    },
+    "BRAIN": {
+      "TITLE": "IA do Cérebro",
+      "DESCRIPTION": "Curador e Treinador: aprende com as conversas, sugere conhecimento e mostra o que os clientes mais repetem.",
+      "DIALOG_TITLE": "Configuração do Cérebro",
+      "DIALOG_DESCRIPTION": "Quando a IA lê as conversas, o que faz com o que aprende e as instruções dela.",
+      "LEARNING_ON": "Aprendizado ligado",
+      "LEARNING_OFF": "Aprendizado desligado",
+      "ASKS_APPROVAL": "Pede aprovação",
+      "CONFIGURE": "Configurar",
+      "EVALUATE_ON": "Avaliar está ligado: a mesma leitura também dá as notas.",
+      "EVALUATE_OFF": "Avaliar está desligado: a leitura não dá notas.",
+      "EVALUATE_LINK": "Configurar em Avaliações"
+    },
+    "EVALUATE_SETUP": {
+      "TITLE": "IA das avaliações",
+      "ON": "Ligada: dá notas às conversas e ligações com os seus critérios.",
+      "OFF": "Desligada: nenhuma nota nova é dada.",
+      "CONFIGURE": "Configurar avaliação",
+      "DIALOG_TITLE": "Configurar avaliação",
+      "READING": "As notas saem na mesma leitura que alimenta o Cérebro. Quando ler e quantas conversas se escolhe lá.",
+      "READING_AND_COST": "As notas saem na mesma leitura que alimenta o Cérebro. Quando ler, quantas conversas e o custo estimado ficam lá.",
+      "BRAIN_LINK": "Abrir a configuração do Cérebro",
+      "WRITING": "Há um critério aberto. Salve-o no botão “Salvar critério”."
+    },
+    "GROUPS": {
+      "SALES": "Vendas",
+      "SERVICE": "Atendimento",
+      "DATA": "Dados"
     }
   }
 }

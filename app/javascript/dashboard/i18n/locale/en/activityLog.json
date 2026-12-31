@@ -156,7 +156,7 @@
     "RUNNING": "Working now",
     "RATINGS": {
       "TITLE": "Ratings",
-      "DESCRIPTION": "The scores the AI gave to conversations and calls. You choose which conversations count in AI team › Curator, auditor and trainer › Evaluate.",
+      "DESCRIPTION": "The scores the AI gave to conversations and calls. You choose which conversations count in “Set up rating”, on this screen.",
       "COUNT": "No ratings | 1 rating | {n} ratings",
       "AVERAGE": "Average score {score}",
       "CHANNEL": {
@@ -185,7 +185,7 @@
     "PANEL": {
       "TITLE": "Ratings",
       "EMPTY": "This conversation has no score yet.",
-      "EMPTY_HINT": "The AI rates once a day. You choose which conversations are included in AI team › Curator, auditor and trainer › Evaluate.",
+      "EMPTY_HINT": "The AI rates once a day. You choose which conversations are included in “Set up rating”, on this screen.",
       "EMPTY_MINE": "No rating of yours in this conversation.",
       "NOT_SHARED": "Only administrators see the scores.",
       "UNRATED": "No score on {day}: {why}",

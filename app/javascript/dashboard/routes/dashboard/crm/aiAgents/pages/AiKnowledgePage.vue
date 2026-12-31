@@ -12,6 +12,7 @@ import CrmCompanyMemory from '../components/CrmCompanyMemory.vue';
 import CrmKnowledgeBase from '../components/CrmKnowledgeBase.vue';
 import CrmKnowledgeMap from '../components/CrmKnowledgeMap.vue';
 import CrmKnowledgeSuggestions from '../components/CrmKnowledgeSuggestions.vue';
+import AiTeamBrainSetup from '../../aiTeam/components/AiTeamBrainSetup.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { useKnowledgeSubjects } from '../composables/useKnowledgeSubjects';
 import {
@@ -29,6 +30,7 @@ import {
 // - Base de conhecimento: articles and files; each agent reads the ones it may.
 // - Memória da empresa: short facts every agent reads in every reply.
 // - Para aprovar: what the AI suggests from the conversations.
+// The AI that learns and sorts is set up at the top (AiTeamBrainSetup).
 // The search and the subject filter work on the first two.
 // All of it can be seen as a map (the first view) or as that list.
 const { t } = useI18n();
@@ -37,6 +39,9 @@ const router = useRouter();
 const { subjectName } = useKnowledgeSubjects();
 
 const pending = ref(0);
+// What it saves or asks about depends on the setup of the Brain.
+const suggestions = useTemplateRef('suggestions');
+const onSetupChanged = () => suggestions.value?.load({ quiet: true });
 
 const tabs = computed(() => [
   {
@@ -275,6 +280,7 @@ watch(
       />
     </template>
     <AiSetupWarning />
+    <AiTeamBrainSetup @changed="onSetupChanged" />
     <div
       role="group"
       :aria-label="t('CRM_AI_KNOWLEDGE.MAP.VIEW')"
@@ -484,6 +490,7 @@ watch(
     <!-- Always there: the tab says how many wait. -->
     <CrmKnowledgeSuggestions
       v-show="!isMap && isReview"
+      ref="suggestions"
       @count="value => (pending = value)"
     />
   </CrmPageLayout>

@@ -127,7 +127,7 @@ const lowWho = row =>
   (row.handled_by === 'ai'
     ? t('CRM_AI_AUDIT.AGENT.TYPE_AI')
     : t('CRM_AI_AUDIT.AGENT.NO_NAME'));
-// The criteria belong to the Auditor (Equipe de IA > Agentes).
+// The criteria are set on Avaliações, with the Auditor.
 const criteriaLink = auditorSetupRoute();
 </script>
 
