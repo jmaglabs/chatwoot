@@ -32,6 +32,7 @@ const REASONS = [
   'audio_unread',
   'photo_unread',
   'pdf_unread',
+  'video_unread',
   'manual',
   'followup',
   'case_escalated',

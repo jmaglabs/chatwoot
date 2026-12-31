@@ -390,6 +390,26 @@
         "WHAT": "The AI could not open the PDF of the customer.",
         "DO": "Open the PDF and answer this conversation."
       },
+      "VIDEO_NOT_ACCEPTED": {
+        "WHAT": "The customer sent a video and this agent does not see videos.",
+        "DO": "Answer this conversation. For the AI to see, turn on \"Sees videos\" in the agent, with a model that takes photos."
+      },
+      "VIDEO_TOO_BIG": {
+        "WHAT": "The video of the customer is over 50 MB, the AI limit.",
+        "DO": "Watch the video and answer this conversation."
+      },
+      "VIDEO_TOO_LONG": {
+        "WHAT": "The video of the customer is over 5 minutes, the AI limit.",
+        "DO": "Watch the video and answer this conversation."
+      },
+      "VIDEO_FORMAT": {
+        "WHAT": "The AI does not take the format of the video of the customer.",
+        "DO": "Watch the video and answer this conversation."
+      },
+      "VIDEO_UNREADABLE": {
+        "WHAT": "The AI could not open the video of the customer.",
+        "DO": "Watch the video and answer this conversation."
+      },
       "TOOL_FAILED": {
         "WHAT": "A tool of another system failed or did not answer in time. The agent told the customer and called a person.",
         "DO": "Answer this conversation. Then open the tool and use Test to see what happened."

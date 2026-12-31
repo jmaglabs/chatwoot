@@ -48,6 +48,7 @@ describe('#CrmAiAgentsAPI', () => {
         hear_audio: true,
         see_images: false,
         read_pdfs: true,
+        see_videos: true,
         route_agent_ids: [4, 5],
         instructions: 'Seja breve.',
       },
@@ -63,6 +64,7 @@ describe('#CrmAiAgentsAPI', () => {
     expect(data.get('config[hear_audio]')).toBe('true');
     expect(data.get('config[see_images]')).toBe('false');
     expect(data.get('config[read_pdfs]')).toBe('true');
+    expect(data.get('config[see_videos]')).toBe('true');
     expect(data.getAll('config[route_agent_ids][]')).toEqual(['4', '5']);
     expect(data.has('config[instructions]')).toBe(false);
   });

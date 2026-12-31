@@ -57,6 +57,11 @@ export const CODES_TO_SOLVE = [
   'pdf_password',
   'pdf_scan',
   'pdf_unreadable',
+  'video_not_accepted',
+  'video_too_big',
+  'video_too_long',
+  'video_format',
+  'video_unreadable',
   'tool_failed',
 ];
 export const CODES_TO_EXPLAIN = [
@@ -117,6 +122,7 @@ const LINKS = {
   photo_not_accepted: 'AGENT',
   pdf_not_accepted: 'AGENT',
   pdf_scan: 'AGENT',
+  video_not_accepted: 'AGENT',
   account_paused: 'SEND_STOP',
   inbox_disconnected: 'INBOXES',
   tool_failed: 'TOOLS',

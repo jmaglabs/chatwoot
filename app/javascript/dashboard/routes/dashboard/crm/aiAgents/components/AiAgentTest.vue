@@ -25,9 +25,9 @@ const MAX_LENGTH = 2000;
 const MAX_TURNS = 5;
 
 // { role: 'user', content } or { role: 'assistant', content, result }. What came
-// from a file also has kind ('audio', 'photo' or 'pdf') and the name of the file.
-// A photo and a PDF have their token (photo, pdf), and a photo its address on
-// the screen (url).
+// from a file also has kind ('audio', 'photo', 'pdf' or 'video') and the name of
+// the file. A photo, a PDF and a video have their token (photo, pdf, video), and
+// a photo its address on the screen (url).
 const entries = ref([]);
 const text = ref('');
 const fileInput = ref(null);
@@ -61,6 +61,9 @@ const seesPhotos = computed(() =>
 const readsPdfs = computed(() =>
   Boolean(props.config.read_pdfs || answeringId.value)
 );
+const seesVideos = computed(() =>
+  Boolean(props.config.see_videos || answeringId.value)
+);
 const fileKinds = computed(() =>
   [
     hearsAudio.value && {
@@ -75,6 +78,10 @@ const fileKinds = computed(() =>
       accept: 'application/pdf,.pdf',
       label: t('CRM_AI_AGENTS.TEST.ATTACH_PDF'),
     },
+    seesVideos.value && {
+      accept: 'video/*',
+      label: t('CRM_AI_AGENTS.TEST.ATTACH_VIDEO'),
+    },
   ].filter(Boolean)
 );
 const accept = computed(() =>
@@ -86,9 +93,16 @@ const attachLabel = computed(() =>
     : fileKinds.value[0]?.label
 );
 
-const FILE_ICONS = { audio: 'i-lucide-mic', pdf: 'i-lucide-file-text' };
+const FILE_ICONS = {
+  audio: 'i-lucide-mic',
+  pdf: 'i-lucide-file-text',
+  video: 'i-lucide-video',
+};
+// Browsers also call some audio files a video: without "sees videos" those are
+// audios, as the server takes them.
 const kindOf = file => {
   if (file.type.startsWith('image/')) return 'photo';
+  if (file.type.startsWith('video/') && seesVideos.value) return 'video';
   const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   return isPdf ? 'pdf' : 'audio';
 };
@@ -128,8 +142,9 @@ const restart = () => {
 const messages = () =>
   entries.value
     .filter(entry => entry.content || entry.kind)
-    .map(({ role, content, kind, photo, pdf }) => {
+    .map(({ role, content, kind, photo, pdf, video }) => {
       if (kind === 'audio') return { role, content, kind };
+      if (video) return { role, content, video };
       if (pdf) return { role, content, pdf };
       return photo ? { role, content, photo } : { role, content };
     });
@@ -153,8 +168,8 @@ const ask = async (transfers = 0) => {
   await ask(transfers + 1);
 };
 
-// What the customer sends at once: a photo or PDF takes the text along, the
-// audio and the text are two messages.
+// What the customer sends at once: a photo, PDF or video takes the text along,
+// the audio and the text are two messages.
 const newEntries = (content, media) => {
   const written = { role: 'user', content };
   if (!media) return [written];
@@ -176,11 +191,21 @@ const read = async (media, index) => {
     entries.value.push({ role: 'assistant', content: '', result: reading });
     return false;
   }
+  // A video file with only sound is heard as an audio.
+  if (media.kind === 'video' && reading.kind === 'audio') {
+    const { content } = entries.value[index];
+    entries.value.splice(
+      index,
+      1,
+      ...newEntries(content, { ...media, kind: 'audio' })
+    );
+  }
   const entry = entries.value[index];
   entry.reading = reading;
   entry.photo = reading.photo;
   entry.pdf = reading.pdf;
-  if (media.kind === 'audio') entry.content = reading.text;
+  entry.video = reading.video;
+  if (entry.kind === 'audio') entry.content = reading.text;
   return true;
 };
 
@@ -234,6 +259,7 @@ const REASONS = {
   audio_unread: () => t('CRM_AI_AGENTS.REASONS.AUDIO_UNREAD'),
   photo_unread: () => t('CRM_AI_AGENTS.REASONS.PHOTO_UNREAD'),
   pdf_unread: () => t('CRM_AI_AGENTS.REASONS.PDF_UNREAD'),
+  video_unread: () => t('CRM_AI_AGENTS.REASONS.VIDEO_UNREAD'),
   tool_failed: () => t('CRM_AI_AGENTS.REASONS.TOOL_FAILED'),
 };
 
@@ -257,6 +283,12 @@ const OWN_ERRORS = {
   pdf_password: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PDF_PASSWORD'),
   pdf_scan: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PDF_SCAN'),
   pdf_unreadable: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PDF_UNREADABLE'),
+  video_not_accepted: () =>
+    t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.VIDEO_NOT_ACCEPTED'),
+  video_too_big: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.VIDEO_TOO_BIG'),
+  video_too_long: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.VIDEO_TOO_LONG'),
+  video_format: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.VIDEO_FORMAT'),
+  video_unreadable: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.VIDEO_UNREADABLE'),
   tool_failed: () => t('CRM_AI_TOOLS.RUN.FAILED'),
 };
 const errorText = code => OWN_ERRORS[code]?.() || aiErrorLabel(t, code);
@@ -271,7 +303,8 @@ const usageText = result => {
       maximumFractionDigits: 1,
     }).format((result.latency_ms || 0) / 1000),
   };
-  return result.kind === 'audio'
+  // What is spent reading a video is the transcription of its sound.
+  return ['audio', 'video'].includes(result.kind)
     ? t('CRM_AI_AGENTS.TEST.AUDIO_USAGE', usage)
     : t('CRM_AI_AGENTS.TEST.USAGE', usage);
 };
@@ -332,6 +365,19 @@ const usageText = result => {
           class="mb-0 text-sm text-n-slate-11"
         >
           {{ t('CRM_AI_AGENTS.TEST.AUDIO_SILENT') }}
+        </p>
+        <p
+          v-if="entry.kind === 'video' && entry.reading"
+          data-testid="ai-agent-test-heard"
+          class="max-w-[90%] mb-0 text-xs break-words text-end text-n-slate-11"
+        >
+          {{
+            entry.reading.text
+              ? t('CRM_AI_AGENTS.TEST.VIDEO_HEARD', {
+                  text: entry.reading.text,
+                })
+              : t('CRM_AI_AGENTS.TEST.VIDEO_NO_WORDS')
+          }}
         </p>
         <p
           v-if="entry.content"

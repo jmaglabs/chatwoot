@@ -93,4 +93,16 @@ describe('photos with an OpenRouter model', () => {
       refusedMedia({ ...form, model: 'acme/blind' }, [OPENROUTER], MODELS)
     ).toEqual(['see_images']);
   });
+
+  it('warns that a model which does not see pictures sees no videos either', () => {
+    const form = {
+      provider: 'openrouter',
+      model: 'acme/blind',
+      see_videos: true,
+    };
+    expect(refusedMedia(form, [OPENROUTER], MODELS)).toEqual(['see_videos']);
+    expect(
+      refusedMedia({ ...form, model: 'acme/sees' }, [OPENROUTER], MODELS)
+    ).toEqual([]);
+  });
 });

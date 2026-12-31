@@ -4,7 +4,8 @@
 # writes nothing: it only says what would happen.
 #
 # config: what is on the form, saved or not. Without it, the published one.
-# messages: { role:, content: }, and for what came from Crm::AiAgents::TestMedia, kind: 'audio', photo: token or pdf: token.
+# messages: { role:, content: }, and for what came from Crm::AiAgents::TestMedia, kind: 'audio', photo: token, pdf: token or
+# video: token.
 # answering_id: the agent the test conversation was passed to, when it was.
 # transfers: passes already made for the last customer message.
 #
@@ -52,9 +53,16 @@ class Crm::AiAgents::TestRun
 
   def clean(messages)
     kept = Array(messages).select { |message| ROLES.include?(message[:role].to_s) }.last(MAX_MESSAGES)
+    remember_files(kept)
+    @file_alone = kept.last.present? && kept.last[:content].to_s.strip.blank?
+    kept.filter_map { |message| media_item(message) || text_item(message) }
+  end
+
+  # The files of the test that still go along with the answer.
+  def remember_files(kept)
     @photos = kept.pluck(:photo).compact_blank.last(Crm::AiAgents::Media::MAX_PHOTOS)
     @pdfs = kept.pluck(:pdf).compact_blank.last(Crm::AiAgents::MediaPdfs::MAX_PDFS)
-    kept.filter_map { |message| media_item(message) || text_item(message) }
+    @videos = kept.pluck(:video).compact_blank.last(Crm::AiAgents::MediaVideos::MAX_VIDEOS)
   end
 
   def text_item(message)
@@ -69,8 +77,16 @@ class Crm::AiAgents::TestRun
     text = message[:content].to_s.strip
     return Crm::AiAgents::MediaText.item(lines: [Crm::AiAgents::MediaText.audio(text)], said: [text]) if message[:kind].to_s == 'audio'
 
-    line, images = message[:photo].present? ? photo(message[:photo]) : pdf(message[:pdf])
-    Crm::AiAgents::MediaText.item(lines: [line], said: [], text: text.truncate(MAX_CHARS), images: images) if line
+    line, images, said = file_item(message)
+    Crm::AiAgents::MediaText.item(lines: [line], said: Array(said), text: text.truncate(MAX_CHARS), images: images) if line
+  end
+
+  # [line of Crm::AiAgents::MediaText, images, what is said in it]
+  def file_item(message)
+    return photo(message[:photo]) if message[:photo].present?
+    return video(message[:video]) if message[:video].present?
+
+    pdf(message[:pdf])
   end
 
   # [line of Crm::AiAgents::MediaText, images]
@@ -89,14 +105,26 @@ class Crm::AiAgents::TestRun
     [Crm::AiAgents::MediaText.pdf(found['name'], content, pictures.size), pictures]
   end
 
+  def video(token)
+    return [Crm::AiAgents::MediaText::VIDEO_NOT_SEEN, []] unless @videos.include?(token)
+
+    found = Crm::AiAgents::TestMedia.video(@agent.account, token)
+    said = (found.words if found.words.is_a?(String))
+    seen = found if @answering.see_videos? && Crm::AiAgents::Media.model_sees_images?(@answering)
+    [Crm::AiAgents::MediaText.video(seen, said), seen ? seen.frames : [], said]
+  end
+
   def sees_scans?
     @answering.read_pdfs? && Crm::AiAgents::Media.model_sees_images?(@answering)
   end
 
-  # The agent that received the conversation does not read photos or PDFs, and the last message is only one.
+  # The agent that received the conversation does not read photos, PDFs or videos, and the last message is only one.
   def out_of_reach
     last = @messages.last
-    return unless last[:media] && last[:said].blank?
+    return unless last[:media]
+    # What another agent heard of a video does not make up for not seeing it.
+    return 'video_not_accepted' if @file_alone && last[:content].start_with?(Crm::AiAgents::MediaText::VIDEO_UNSEEN)
+    return if last[:said].present?
 
     { Crm::AiAgents::MediaText::PHOTO_NOT_SEEN => 'photo_not_accepted', Crm::AiAgents::MediaText::PDF_NOT_READ => 'pdf_not_accepted' }[last[:content]]
   end

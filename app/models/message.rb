@@ -350,21 +350,24 @@ class Message < ApplicationRecord
   end
 
   # Returns message content suitable for LLM consumption
-  # Falls back to audio transcription or attachment placeholder when content is nil
+  # Falls back to the transcription of an audio or video, or an attachment placeholder, when content is nil
   def content_for_llm
     return content if content.present?
 
-    audio_transcription = attachments
-                          .where(file_type: :audio)
-                          .filter_map { |att| att.meta&.dig('transcribed_text') }
-                          .join(' ')
-                          .presence
-    return "[Voice Message] #{audio_transcription}" if audio_transcription.present?
+    audio_transcription = transcription_of(:audio)
+    return "[Voice Message] #{audio_transcription}" if audio_transcription
+
+    video_transcription = transcription_of(:video)
+    return "[Video] #{video_transcription}" if video_transcription
 
     '[Attachment]' if attachments.any?
   end
 
   private
+
+  def transcription_of(file_type)
+    attachments.where(file_type: file_type).filter_map { |att| att.meta&.dig('transcribed_text') }.join(' ').presence
+  end
 
   def prevent_message_flooding
     # Added this to cover the validation specs in messages
