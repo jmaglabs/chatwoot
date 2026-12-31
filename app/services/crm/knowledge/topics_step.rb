@@ -41,7 +41,7 @@ class Crm::Knowledge::TopicsStep
 
   def read(draft)
     lines = Crm::Knowledge::TopicLines.new(@file.text, table: @file.table?)
-    return fail_with('empty', draft) if lines.size.zero?
+    return fail_with('empty', draft) if lines.empty?
 
     run = run_of(draft)
     reader = Crm::Knowledge::TopicReader.new(account: @file.account, lines: lines, name: @file.name, from: draft['next'].to_i)

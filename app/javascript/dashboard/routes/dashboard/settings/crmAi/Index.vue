@@ -48,6 +48,7 @@ const FEATURE_LABELS = {
   contact_memory: () => t('CRM_AI.FEATURES.CONTACT_MEMORY'),
   knowledge_check: () => t('CRM_AI.FEATURES.KNOWLEDGE_CHECK'),
   evaluation_coach: () => t('CRM_AI.FEATURES.EVALUATION_COACH'),
+  knowledge_organization: () => t('CRM_AI.FEATURES.KNOWLEDGE_ORGANIZATION'),
 };
 const STATUS_LABELS = {
   pending: () => t('CRM_AI.USAGE.STATUS.PENDING'),

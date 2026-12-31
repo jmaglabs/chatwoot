@@ -397,7 +397,8 @@
         "RESTORED": "Restauração",
         "SUGGESTION": "Sugestão aprovada",
         "ARTICLE_REPLACED": "Nova versão de artigo ligada",
-        "ACCOUNT_AI": "Troca para a IA principal da conta"
+        "ACCOUNT_AI": "Troca para a IA principal da conta",
+        "FILE_CONVERTED": "Arquivo virou artigos"
       }
     },
     "MCP": {

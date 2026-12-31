@@ -28,6 +28,8 @@ const KIND_NAMES = {
   knowledge_check: t => t('CRM_AI_BACKGROUND.KINDS.KNOWLEDGE_CHECK'),
   comment_replies: t => t('CRM_AI_BACKGROUND.KINDS.COMMENT_REPLIES'),
   evaluation_coach: t => t('CRM_AI_BACKGROUND.KINDS.EVALUATION_COACH'),
+  knowledge_topics: t => t('CRM_AI_BACKGROUND.KINDS.KNOWLEDGE_TOPICS'),
+  knowledge_subjects: t => t('CRM_AI_BACKGROUND.KINDS.KNOWLEDGE_SUBJECTS'),
 };
 
 export const kindName = (t, kind) =>
@@ -54,6 +56,10 @@ const RUN_SUMMARIES = {
     plural(t, 'CRM_AI_BACKGROUND.SUMMARY.REVIEW_REPLIES', row.items_created),
   comment_replies: (t, row) =>
     plural(t, 'CRM_AI_BACKGROUND.SUMMARY.COMMENT_REPLIES', row.items_created),
+  knowledge_topics: (t, row) =>
+    plural(t, 'CRM_AI_BACKGROUND.SUMMARY.TOPICS', row.items_created),
+  knowledge_subjects: (t, row) =>
+    plural(t, 'CRM_AI_BACKGROUND.SUMMARY.FILED', row.items_created),
 };
 
 // Calls made one at a time, summed per day.
@@ -166,6 +172,10 @@ export const errorText = (t, row) => {
     return [stopped, causeText(t, cause)].filter(Boolean).join(' ');
   }
   if (!row.error_code) return '';
+  // The AI answered, and not with all the topics of the file.
+  if (['unreadable', 'incomplete'].includes(row.error_code)) {
+    return t('CRM_AI_BACKGROUND.ERROR_FIX.INCOMPLETE_ANSWER');
+  }
   const error = aiErrorLabel(t, row.error_code);
   return ERROR_FIXES[row.error_code]?.(t, error) || error;
 };

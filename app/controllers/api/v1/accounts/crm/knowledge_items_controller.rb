@@ -34,8 +34,11 @@ class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm:
   # The AI files by subject what nobody filed yet (articles and facts of the company), when a person asks.
   def organize
     authorize CrmKnowledgeItem, :organize?
-    return render json: { message: I18n.t('crm_knowledge.errors.ai_required') }, status: :unprocessable_content if
-      Crm::AiTeam.blocked_reason(Current.account)
+    blocked = Crm::AiTeam.blocked_reason(Current.account)
+    if blocked
+      key = blocked == :over_budget ? 'ai_over_budget' : 'ai_required'
+      return render json: { message: I18n.t("crm_knowledge.errors.#{key}") }, status: :unprocessable_content
+    end
 
     items, memories = unfiled
     ids = [items.ids, memories.ids]

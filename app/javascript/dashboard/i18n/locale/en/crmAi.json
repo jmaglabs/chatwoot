@@ -52,7 +52,8 @@
       "GOOGLE_REVIEW_REPLY": "Answers to Google reviews",
       "CONTACT_MEMORY": "Memory of the contacts",
       "EVALUATION_COACH": "Improvement suggestions",
-      "KNOWLEDGE_CHECK": "Check of what the Curator saves"
+      "KNOWLEDGE_CHECK": "Check of what the Curator saves",
+      "KNOWLEDGE_ORGANIZATION": "Brain: organizing knowledge"
     },
     "USAGE": {
       "TITLE": "Recent usage",

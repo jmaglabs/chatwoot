@@ -9,6 +9,7 @@ RSpec.describe 'CRM knowledge files API', :knowledge_files, type: :request do
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:agent_user) { create(:user, account: account, role: :agent) }
   let(:path) { "/api/v1/accounts/#{account.id}/crm/knowledge_files" }
+  let(:topic) { { 'title' => 'Prazo de troca', 'subject' => 'policies', 'content' => 'Trocas em até 30 dias' } }
 
   def send_file(bytes, name, type: 'application/octet-stream', as_user: admin)
     upload = Rack::Test::UploadedFile.new(StringIO.new(bytes), type, true, original_filename: name)
@@ -30,8 +31,6 @@ RSpec.describe 'CRM knowledge files API', :knowledge_files, type: :request do
   def confirm(file, topics, token: file.topics_draft['token'])
     post "#{path}/#{file.id}/confirm_topics", params: { token: token, topics: topics }, headers: admin.create_new_auth_token, as: :json
   end
-
-  let(:topic) { { 'title' => 'Prazo de troca', 'subject' => 'policies', 'content' => 'Trocas em até 30 dias' } }
 
   it 'receives a file, reads it and lists it' do
     bytes = docx_bytes(docx_paragraph('Trocas em até 30 dias'))
@@ -120,8 +119,7 @@ RSpec.describe 'CRM knowledge files API', :knowledge_files, type: :request do
     expect(CrmKnowledgeItem.sole).to have_attributes(account_id: account.id, title: 'Trocas', subject: 'policies', active: true,
                                                      file_name: 'trocas.txt', content: 'Trocas em até 30 dias', created_by: admin)
     expect([CrmKnowledgeFile.count, CrmKnowledgeChunk.count, ActiveStorage::Blob.count]).to eq([0, 0, 0])
-    expect(agent.reload.knowledge_item_ids).to eq([CrmKnowledgeItem.sole.id])
-    expect(agent.knowledge_file_ids).to eq([])
+    expect(agent.reload).to have_attributes(knowledge_item_ids: [CrmKnowledgeItem.sole.id], knowledge_file_ids: [])
   end
 
   it 'keeps the file when the topics changed, came empty, cannot be saved or do not fit' do
@@ -200,11 +198,17 @@ RSpec.describe 'CRM knowledge files API', :knowledge_files, type: :request do
     expect(response).to have_http_status(:unauthorized)
     delete "#{path}/#{file.id}", headers: headers
     expect(response).to have_http_status(:unauthorized)
+    expect(file.reload).to be_active
+  end
+
+  it 'lets only administrators separate, cancel and confirm topics' do
+    file = file_with_topics([topic])
+
     [[:post, 'topics'], [:delete, 'topics'], [:post, 'confirm_topics']].each do |verb, action|
-      public_send(verb, "#{path}/#{file.id}/#{action}", headers: headers)
+      public_send(verb, "#{path}/#{file.id}/#{action}", headers: agent_user.create_new_auth_token)
       expect(response).to have_http_status(:unauthorized), "#{verb} #{action}"
     end
-    expect(file.reload).to be_active
+    expect(file.reload.topics_draft).to include('status' => 'ready', 'topics' => [topic])
   end
 
   it 'never reaches the files of another account' do

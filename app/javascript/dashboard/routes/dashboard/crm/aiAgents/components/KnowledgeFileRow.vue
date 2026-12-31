@@ -7,13 +7,28 @@ import FileIcon from 'dashboard/components-next/icon/FileIcon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import KnowledgeSubjectSelect from './KnowledgeSubjectSelect.vue';
+import { aiErrorLabel } from '../../../settings/crmAi/helpers';
 
 const props = defineProps({
   file: { type: Object, required: true },
   isBusy: { type: Boolean, default: false },
+  // No AI ready: nothing new is separated.
+  aiBlocked: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['toggle', 'view', 'download', 'remove', 'subject']);
+// organize: separate a new file; convert: a ready one, after asking; review:
+// check its topics; discard: give the topics up and keep the file.
+const emit = defineEmits([
+  'toggle',
+  'view',
+  'download',
+  'remove',
+  'subject',
+  'organize',
+  'convert',
+  'review',
+  'discard',
+]);
 
 const { t, locale } = useI18n();
 
@@ -32,12 +47,17 @@ const FAILURES = {
 
 const STATUS_CLASSES = {
   reading: 'bg-n-alpha-2 text-n-slate-11',
+  review: 'bg-n-amber-3 text-n-amber-11',
   ready: 'bg-n-teal-3 text-n-teal-11',
   failed: 'bg-n-ruby-3 text-n-ruby-11',
 };
 
 const isReady = computed(() => props.file.status === 'ready');
 const isFailed = computed(() => props.file.status === 'failed');
+// Read, and not used by any agent until its topics are confirmed.
+const isWaiting = computed(() => props.file.status === 'review');
+const topics = computed(() => props.file.topics?.status);
+const isSeparating = computed(() => topics.value === 'working');
 const details = computed(() => {
   const [size, unit] = formatBytes(props.file.byte_size, 1).split(' ');
   const localSize = Number(size).toLocaleString(locale.value.replace('_', '-'));
@@ -47,10 +67,42 @@ const statusLabel = computed(
   () =>
     ({
       reading: t('CRM_KNOWLEDGE.FILES.READING'),
+      review: t('CRM_KNOWLEDGE.TOPICS.WAITING'),
       ready: t('CRM_KNOWLEDGE.FILES.READY'),
       failed: t('CRM_KNOWLEDGE.FILES.FAILED'),
     })[props.file.status]
 );
+const progress = computed(() => {
+  const { done, total } = props.file.topics || {};
+  return total ? Math.floor((done * 100) / total) : 0;
+});
+// Why the separation stopped: of this work, of the account or of the AI.
+const failureCause = code => {
+  const own = {
+    unreadable: () => t('CRM_KNOWLEDGE.TOPICS.INCOMPLETE'),
+    incomplete: () => t('CRM_KNOWLEDGE.TOPICS.INCOMPLETE'),
+    empty: () => t('CRM_KNOWLEDGE.TOPICS.EMPTY'),
+    internal: () => t('CRM_KNOWLEDGE.TOPICS.INTERNAL'),
+    disabled: () => t('CRM_KNOWLEDGE.TOPICS.BLOCKED'),
+    provider_missing: () => t('CRM_KNOWLEDGE.TOPICS.BLOCKED'),
+    over_budget: () => t('CRM_KNOWLEDGE.TOPICS.BLOCKED'),
+  };
+  return own[code]?.() || aiErrorLabel(t, code);
+};
+const topicsNote = computed(() => {
+  if (isSeparating.value) {
+    return t('CRM_KNOWLEDGE.TOPICS.WORKING', { percent: progress.value });
+  }
+  if (topics.value === 'ready') {
+    const { count } = props.file.topics;
+    return t('CRM_KNOWLEDGE.TOPICS.READY', { count }, count);
+  }
+  if (topics.value === 'failed') {
+    const cause = failureCause(props.file.topics.failure);
+    return t('CRM_KNOWLEDGE.TOPICS.FAILED', { cause });
+  }
+  return isWaiting.value ? t('CRM_KNOWLEDGE.TOPICS.NONE') : '';
+});
 const note = computed(() => {
   if (isFailed.value) {
     const key = FAILURES[props.file.failure] || 'INTERNAL';
@@ -93,7 +145,7 @@ const note = computed(() => {
             {{ statusLabel }}
           </span>
           <span
-            v-if="!file.active"
+            v-if="!file.active && !isWaiting"
             class="px-2 py-0.5 rounded-full bg-n-alpha-2"
           >
             {{ t('CRM_KNOWLEDGE.OFF') }}
@@ -107,9 +159,19 @@ const note = computed(() => {
         >
           {{ note }}
         </p>
+        <p
+          v-if="topicsNote"
+          class="flex items-start gap-1.5 mb-0 text-xs break-words"
+          :class="topics === 'failed' ? 'text-n-ruby-11' : 'text-n-slate-11'"
+          role="status"
+          data-testid="knowledge-file-topics"
+        >
+          <Spinner v-if="isSeparating" :size="12" class="mt-0.5 shrink-0" />
+          <span class="min-w-0">{{ topicsNote }}</span>
+        </p>
       </div>
       <Switch
-        v-if="!isFailed"
+        v-if="!isFailed && !isWaiting"
         :model-value="file.active"
         class="mt-1"
         :disabled="isBusy"
@@ -117,6 +179,58 @@ const note = computed(() => {
         :title="t('CRM_KNOWLEDGE.FILES.ACTIVE', { name: file.name })"
         data-testid="knowledge-file-active"
         @update:model-value="value => emit('toggle', value)"
+      />
+    </div>
+    <div
+      v-if="isReady || isWaiting"
+      class="flex flex-wrap items-center gap-2 empty:hidden"
+    >
+      <Button
+        v-if="topics === 'ready'"
+        data-testid="knowledge-file-review"
+        :label="t('CRM_KNOWLEDGE.TOPICS.REVIEW')"
+        icon="i-lucide-list-checks"
+        size="xs"
+        type="button"
+        @click="emit('review')"
+      />
+      <Button
+        v-if="topics === 'failed' || (isWaiting && !topics)"
+        data-testid="knowledge-file-organize"
+        :label="
+          topics ? t('CRM_KNOWLEDGE.RETRY') : t('CRM_KNOWLEDGE.TOPICS.ORGANIZE')
+        "
+        icon="i-lucide-sparkles"
+        size="xs"
+        type="button"
+        :disabled="isBusy || aiBlocked"
+        @click="emit('organize')"
+      />
+      <Button
+        v-if="isReady && !topics"
+        data-testid="knowledge-file-convert"
+        :label="t('CRM_KNOWLEDGE.TOPICS.CONVERT')"
+        icon="i-lucide-sparkles"
+        variant="faded"
+        size="xs"
+        type="button"
+        :disabled="isBusy || aiBlocked"
+        @click="emit('convert')"
+      />
+      <Button
+        v-if="topics"
+        data-testid="knowledge-file-discard"
+        :label="
+          isSeparating
+            ? t('CRM_KNOWLEDGE.CANCEL')
+            : t('CRM_KNOWLEDGE.TOPICS.DISCARD')
+        "
+        variant="faded"
+        color="slate"
+        size="xs"
+        type="button"
+        :disabled="isBusy"
+        @click="emit('discard')"
       />
     </div>
     <div class="flex flex-wrap items-center gap-2">
@@ -127,7 +241,7 @@ const note = computed(() => {
         @change="value => emit('subject', value)"
       />
       <Button
-        v-if="isReady"
+        v-if="isReady || isWaiting"
         data-testid="knowledge-file-view"
         :label="t('CRM_KNOWLEDGE.FILES.VIEW')"
         icon="i-lucide-eye"

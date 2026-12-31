@@ -97,15 +97,18 @@ const toEntries = (items, files) => [
     status: 'ready',
     isOwn: Boolean(item.crm_ai_agent_id),
   })),
-  ...files.map(file => ({
-    key: `file-${file.id}`,
-    type: 'file',
-    id: file.id,
-    name: file.name,
-    kind: file.kind,
-    active: file.active,
-    status: file.status,
-  })),
+  // A file waiting for its topics is not read by anyone yet.
+  ...files
+    .filter(file => file.status !== 'review')
+    .map(file => ({
+      key: `file-${file.id}`,
+      type: 'file',
+      id: file.id,
+      name: file.name,
+      kind: file.kind,
+      active: file.active,
+      status: file.status,
+    })),
 ];
 
 // What was deleted from the base leaves the choice.

@@ -347,6 +347,13 @@ watch(
           </h2>
           <p class="flex-1 m-0 text-sm text-n-slate-11">
             {{ t('CRM_AI_KNOWLEDGE.MAP.TEACH_HELP') }}
+            <span
+              v-if="summaries.base?.aiBlocked"
+              class="block mt-1 text-n-amber-11"
+              data-testid="knowledge-card-file-blocked"
+            >
+              {{ t('CRM_AI_KNOWLEDGE.MAP.FILE_NEEDS_AI') }}
+            </span>
           </p>
           <div class="flex flex-wrap gap-2">
             <Button
@@ -365,7 +372,9 @@ watch(
               color="slate"
               size="sm"
               :label="t('CRM_KNOWLEDGE.FILES.SEND')"
-              :disabled="isMapLoading || hasMapError"
+              :disabled="
+                isMapLoading || hasMapError || !!summaries.base?.aiBlocked
+              "
               data-testid="knowledge-card-teach-file"
               @click="sendFile"
             />

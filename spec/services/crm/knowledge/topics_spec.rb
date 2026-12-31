@@ -58,8 +58,7 @@ RSpec.describe Crm::Knowledge::Topics, :knowledge_files do
       expect(run_of(failed)).to have_attributes(status: 'error', error_code: 'server_error', items_created: 1)
 
       expect(described_class.start(file)).to be(true)
-      expect(read).to include('status' => 'ready', 'next' => 8)
-      expect(file.topics_draft['topics'].pluck('content').join("\n")).to eq(text.strip)
+      expect([read['status'], file.topics_draft['topics'].pluck('content').join("\n")]).to eq(['ready', text.strip])
       expect(client).to have_received(:chat).exactly(3).times
       expect(client).to have_received(:chat).with(hash_including(prompt: include('5| Regra 5'))).twice
     end

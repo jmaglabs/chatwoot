@@ -28,7 +28,7 @@ class Api::V1::Accounts::Crm::KnowledgeFilesController < Api::V1::Accounts::Crm:
 
   def create
     authorize CrmKnowledgeFile, :create?
-    return render_error(I18n.t('crm_knowledge.errors.ai_required')) if ai_blocked
+    return render_error(ai_blocked_message) if ai_blocked
 
     upload = Crm::Knowledge::Upload.new(params[:file])
     return render_error(upload_error_text(upload.error)) if upload.error
@@ -54,7 +54,7 @@ class Api::V1::Accounts::Crm::KnowledgeFilesController < Api::V1::Accounts::Crm:
   # Separates the file into topics (or goes on after a failure), on the AI of the account.
   def topics
     authorize @file
-    return render_error(I18n.t('crm_knowledge.errors.ai_required')) if ai_blocked
+    return render_error(ai_blocked_message) if ai_blocked
     return render_error(I18n.t('crm_knowledge.errors.topics_unavailable')) unless Crm::Knowledge::Topics.start(@file)
 
     render json: { payload: file_json(@file) }
@@ -101,6 +101,11 @@ class Api::V1::Accounts::Crm::KnowledgeFilesController < Api::V1::Accounts::Crm:
 
   def ai_blocked
     Crm::AiTeam.blocked_reason(Current.account)&.to_s
+  end
+
+  # An AI at its monthly limit is set up: what to change is another thing.
+  def ai_blocked_message
+    I18n.t(ai_blocked == 'over_budget' ? 'crm_knowledge.errors.ai_over_budget' : 'crm_knowledge.errors.ai_required')
   end
 
   def render_refused(exception)

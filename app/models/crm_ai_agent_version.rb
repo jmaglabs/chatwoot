@@ -3,7 +3,7 @@
 class CrmAiAgentVersion < ApplicationRecord
   # initial: how the agent was before its first recorded change. article_replaced: an administrator
   # turned on the new version of an article the agent had chosen (CrmAiAgent.replace_knowledge_item).
-  # file_converted: a file the agent had chosen became articles (CrmAiAgent.replace_knowledge_file).
+  # file_converted: a file the agent had chosen became articles (CrmAiAgentKnowledge).
   SOURCES = %w[initial created published edited restored suggestion article_replaced account_ai file_converted].freeze
 
   belongs_to :crm_ai_agent

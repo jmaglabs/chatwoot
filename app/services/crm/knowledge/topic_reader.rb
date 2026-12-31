@@ -85,22 +85,30 @@ class Crm::Knowledge::TopicReader
 
   # [[entry, from, to]] that cover the window with no hole, or nil when too much of it is in no topic.
   def ranges_of(entries)
-    starts = entries.filter_map { |entry| start_of(entry) }.sort_by(&:last).uniq(&:last)
+    starts = starts_of(entries)
     return if starts.empty? || uncovered?(starts)
 
-    starts.each_with_index.map do |(entry, from), index|
-      [entry, index.zero? ? @from : from, starts[index + 1]&.last || @to]
-    end
+    # The first topic takes the lines before it, and each one goes up to the next.
+    limits = [@from] + starts.drop(1).map(&:last) + [@to]
+    starts.zip(limits.each_cons(2)).map { |(entry, _), (from, to)| [entry, from, to] }
+  end
+
+  def starts_of(entries)
+    entries.filter_map { |entry| start_of(entry) }.sort_by(&:last).uniq(&:last)
   end
 
   # [entry, its first line from 0] when the line is in the window.
   def start_of(entry)
-    line = Integer(entry['from'].to_s, exception: false)
-    [entry, line - 1] if line && line > @from && line <= @to
+    line = line_number(entry, 'from')
+    [entry, line - 1] if line&.between?(@from + 1, @to)
+  end
+
+  def line_number(entry, key)
+    Integer(entry[key].to_s, exception: false)
   end
 
   def uncovered?(starts)
-    ends = starts.map { |entry, from| Integer(entry['to'].to_s, exception: false) || (from + 1) }
+    ends = starts.map { |entry, from| line_number(entry, 'to') || (from + 1) }
     covered = ends.max.clamp(starts.last.last + 1, @to)
     @lines.chars(covered, @to) > @lines.chars(@from, @to) * UNCOVERED
   end

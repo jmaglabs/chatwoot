@@ -24,6 +24,10 @@ class Crm::Knowledge::TopicLines
     @lines.size
   end
 
+  def empty?
+    @lines.empty?
+  end
+
   def window_end(from)
     used = 0
     (from...size).each do |index|
@@ -70,12 +74,13 @@ class Crm::Knowledge::TopicLines
   def add(text)
     return text.lines.each { |line| push(line, nil) } unless @table
 
-    text.split(/(?<=\n\n)/).each do |block|
-      rows = block.lines
-      titles = rows.index { |row| row.include?(' | ') } || 0
-      heading = rows.first(titles + 1).last(3).map(&:chomp).join("\n").truncate(Crm::Knowledge::Chunker::HEADING)
-      rows.each_with_index { |row, index| push(row, (heading if index > titles)) }
-    end
+    text.split(/(?<=\n\n)/).each { |block| add_sheet(block.lines) }
+  end
+
+  def add_sheet(rows)
+    titles = rows.index { |row| row.include?(' | ') } || 0
+    heading = rows.first(titles + 1).last(3).map(&:chomp).join("\n").truncate(Crm::Knowledge::Chunker::HEADING)
+    rows.each_with_index { |row, index| push(row, (heading if index > titles)) }
   end
 
   def push(line, heading)
