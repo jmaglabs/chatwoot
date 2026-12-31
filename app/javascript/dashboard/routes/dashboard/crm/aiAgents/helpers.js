@@ -9,7 +9,8 @@ export const ROUTES = {
   INDEX: 'crm_ai_agents_index',
   NEW: 'crm_ai_agents_new',
   EDIT: 'crm_ai_agents_edit',
-  // How the AI replies to the comments of the posts.
+  // How the AI replies to the comments of the posts: a page of the Equipe de IA
+  // (the Relacionamento).
   COMMENT_AGENT: 'crm_ai_comment_agent',
   KNOWLEDGE: 'crm_ai_knowledge',
   MEMORY: 'crm_ai_memory',
@@ -31,12 +32,7 @@ export const ROUTES = {
 
 // Screens of the "Agentes de IA" menu item: the list and the agent form. The
 // knowledge and the AI use have their own items.
-export const AGENT_ROUTE_NAMES = [
-  ROUTES.INDEX,
-  ROUTES.NEW,
-  ROUTES.EDIT,
-  ROUTES.COMMENT_AGENT,
-];
+export const AGENT_ROUTE_NAMES = [ROUTES.INDEX, ROUTES.NEW, ROUTES.EDIT];
 export const ROUTER_ROUTE_NAMES = [
   ROUTES.ROUTERS,
   ROUTES.ROUTER_NEW,

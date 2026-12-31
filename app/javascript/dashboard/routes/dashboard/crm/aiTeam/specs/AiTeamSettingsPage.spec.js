@@ -7,13 +7,14 @@ import {
 import { computed, reactive } from 'vue';
 import { withFullI18n } from 'test-i18n';
 import { AiTeamAgentsAPI } from 'dashboard/api/crmAiTeam';
+import CrmCommentAgentAPI from 'dashboard/api/crmCommentAgent';
 import AiTeamSettingsPage from '../pages/AiTeamSettingsPage.vue';
 
 withFullI18n('pt_BR');
 // The route is shared: an old page left mounted would react to it.
 enableAutoUnmount(afterEach);
 
-const mocks = vi.hoisted(() => ({ dialog: [], isAdmin: true }));
+const mocks = vi.hoisted(() => ({ dialog: [], isAdmin: true, social: false }));
 const route = reactive({ name: 'crm_ai_team_settings', query: {} });
 const router = { replace: vi.fn(), push: vi.fn() };
 vi.mock('vue-router', async importOriginal => ({
@@ -28,6 +29,14 @@ vi.mock('dashboard/composables/useAccount', () => ({
 }));
 vi.mock('dashboard/composables/useAdmin', () => ({
   useAdmin: () => ({ isAdmin: computed(() => mocks.isAdmin) }),
+}));
+vi.mock('dashboard/composables/useSocialAccess', () => ({
+  useSocialAccess: () => ({
+    hasSocialInbox: computed(() => mocks.social),
+  }),
+}));
+vi.mock('dashboard/api/crmCommentAgent', () => ({
+  default: { show: vi.fn(), save: vi.fn() },
 }));
 // The real dialog uses <dialog>.showModal(): the stub keeps its slot and its
 // buttons, and says when it opens and closes.
@@ -182,8 +191,53 @@ describe('AiTeamSettingsPage', () => {
     vi.clearAllMocks();
     mocks.dialog = [];
     mocks.isAdmin = true;
+    mocks.social = false;
     route.query = {};
     withAgents(AGENTS());
+    CrmCommentAgentAPI.show.mockResolvedValue({
+      data: { payload: { enabled: false, instructions: '' } },
+    });
+  });
+
+  it('keeps the Relacionamento away from who has no comments', async () => {
+    const wrapper = await mountPage();
+    expect(shows(wrapper, 'comment-agent-card')).toBe(false);
+    expect(CrmCommentAgentAPI.show).not.toHaveBeenCalled();
+  });
+
+  it('shows the Relacionamento on Atendimento, with its switch and page', async () => {
+    mocks.social = true;
+    CrmCommentAgentAPI.save.mockResolvedValue({
+      data: { payload: { enabled: true, instructions: 'Seja alegre.' } },
+    });
+    const wrapper = await mountPage();
+    const service = wrapper.get('[data-testid="ai-team-group-service"]');
+    const relationship = () =>
+      service.get('[data-testid="comment-agent-card"]');
+
+    expect(relationship().get('h3').text()).toBe('Relacionamento');
+    expect(relationship().text()).toContain('Responder todos com IA');
+    expect(relationship().text()).toContain('Sem instruções personalizadas');
+    expect(relationship().get('[role="switch"]').attributes()).toMatchObject({
+      'aria-checked': 'false',
+    });
+
+    await relationship().get('[role="switch"]').trigger('click');
+    await flushPromises();
+    expect(CrmCommentAgentAPI.save).toHaveBeenCalledWith({ enabled: true });
+    expect(relationship().get('[role="switch"]').attributes()).toMatchObject({
+      'aria-checked': 'true',
+    });
+    expect(relationship().text()).toContain('Com instruções personalizadas');
+
+    await relationship()
+      .get('[data-testid="comment-agent-open"]')
+      .trigger('click');
+    expect(router.push).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'crm_ai_comment_agent' })
+    );
+    // The other agents are not touched.
+    expect(AiTeamAgentsAPI.update).not.toHaveBeenCalled();
   });
 
   it('shows short cards by area: switch, summary and details button', async () => {

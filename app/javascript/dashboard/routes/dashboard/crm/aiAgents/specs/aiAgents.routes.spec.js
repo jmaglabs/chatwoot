@@ -1,5 +1,6 @@
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { routes } from '../aiAgents.routes';
+import { routes as teamRoutes } from '../../aiTeam/aiTeam.routes';
 import crmAiRoutes from '../../../settings/crmAi/crmAi.routes';
 
 vi.mock('../../../settings/SettingsWrapper.vue', () => ({ default: {} }));
@@ -13,7 +14,7 @@ const buildRouter = () =>
     history: createMemoryHistory(),
     routes: [
       { path: '/', component: page },
-      ...routes.map(route => ({
+      ...[...routes, ...teamRoutes].map(route => ({
         ...route,
         path: `/app/accounts/:accountId/${route.path}`,
         component: page,
@@ -40,7 +41,16 @@ const open = async path => {
 };
 
 describe('AI agent routes', () => {
+  it('sends the old address of the comment agent to the Equipe de IA', async () => {
+    const route = await open('ai-agents/comments?x=1');
+
+    expect(route.name).toBe('crm_ai_comment_agent');
+    expect(route.path).toBe(`${base}/ai-team/relationship`);
+    expect(route.query).toEqual({ x: '1' });
+  });
+
   it.each([
+    ['ai-team/relationship', 'crm_ai_comment_agent'],
     ['ai-agents', 'crm_ai_agents_index'],
     ['ai-agents/new', 'crm_ai_agents_new'],
     ['ai-agents/3', 'crm_ai_agents_edit'],

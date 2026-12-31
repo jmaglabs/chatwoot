@@ -115,12 +115,16 @@ export const routes = [
     component: () => import('./pages/AiAgentFormPage.vue'),
   },
   {
-    // The comment agent: one per account. It spends AI in the name of the
-    // company, so who manages agents configures it.
+    // The comment agent had its page here: it is the Relacionamento of the
+    // Equipe de IA now. Saved links go there.
     path: 'ai-agents/comments',
-    name: ROUTES.COMMENT_AGENT,
     meta: managers,
-    component: () => import('./pages/AiCommentAgentPage.vue'),
+    redirect: to => ({
+      name: ROUTES.COMMENT_AGENT,
+      params: to.params,
+      query: to.query,
+      hash: to.hash,
+    }),
   },
   {
     path: 'ai-routers',

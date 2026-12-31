@@ -2,7 +2,6 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { ref } from 'vue';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import CrmAiAPI from 'dashboard/api/crmAi';
-import CrmCommentAgentAPI from 'dashboard/api/crmCommentAgent';
 import AiAgentsIndexPage from '../pages/AiAgentsIndexPage.vue';
 
 const adminRole = vi.hoisted(() => ({ value: true }));
@@ -10,19 +9,6 @@ vi.mock('dashboard/composables/useAdmin', async () => {
   const { computed } = await import('vue');
   return { useAdmin: () => ({ isAdmin: computed(() => adminRole.value) }) };
 });
-
-const social = vi.hoisted(() => ({ value: false }));
-vi.mock('dashboard/composables/useSocialAccess', async () => {
-  const { computed } = await import('vue');
-  return {
-    useSocialAccess: () => ({
-      hasSocialInbox: computed(() => social.value),
-    }),
-  };
-});
-vi.mock('dashboard/api/crmCommentAgent', () => ({
-  default: { show: vi.fn(), save: vi.fn() },
-}));
 
 const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
@@ -86,10 +72,6 @@ describe('AI agents list', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     adminRole.value = true;
-    social.value = false;
-    CrmCommentAgentAPI.show.mockResolvedValue({
-      data: { payload: { enabled: false } },
-    });
     CrmAiAgentsAPI.get.mockResolvedValue({
       data: {
         payload: [
@@ -141,31 +123,11 @@ describe('AI agents list', () => {
     );
   });
 
-  it('offers the comment agent to who has comments, born off', async () => {
-    let wrapper = await mountPage();
+  it('leaves the comment agent to the Equipe de IA', async () => {
+    const wrapper = await mountPage();
+
     expect(wrapper.find('[data-testid="comment-agent-card"]').exists()).toBe(
       false
-    );
-    expect(CrmCommentAgentAPI.show).not.toHaveBeenCalled();
-
-    social.value = true;
-    wrapper = await mountPage();
-    const card = () => wrapper.find('[data-testid="comment-agent-card"]');
-    expect(card().find('[data-testid="comment-agent-off"]').exists()).toBe(
-      true
-    );
-    CrmCommentAgentAPI.save.mockResolvedValue({
-      data: { payload: { enabled: true } },
-    });
-    await card().find('[data-testid="comment-agent-enabled"]').trigger('click');
-    await flushPromises();
-    expect(CrmCommentAgentAPI.save).toHaveBeenCalledWith({ enabled: true });
-    expect(card().find('[data-testid="comment-agent-off"]').exists()).toBe(
-      false
-    );
-    await card().find('[data-testid="comment-agent-open"]').trigger('click');
-    expect(mocks.push).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'crm_ai_comment_agent' })
     );
   });
 
