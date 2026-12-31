@@ -130,7 +130,7 @@ RSpec.describe 'CRM knowledge files API', :knowledge_files, type: :request do
     expect(response).to have_http_status(:conflict)
     confirm(file, [])
     expect(response).to have_http_status(:unprocessable_content)
-    confirm(file, [topic, topic.merge('content' => 'a' * 4_001)])
+    confirm(file, [topic, topic.merge('content' => 'a' * (CrmKnowledgeItem::MAX_CONTENT + 1))])
     expect(response).to have_http_status(:unprocessable_content)
 
     stub_const('CrmKnowledgeItem::MAX_PER_ACCOUNT', 2)

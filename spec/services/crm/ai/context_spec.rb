@@ -139,6 +139,18 @@ RSpec.describe Crm::Ai::Context do
     end
   end
 
+  it 'reads a long article in passages, never leaving it out for its size nor taking the place of the others' do
+    topics = (1..40).map { |n| "Pergunta: #{n == 35 ? 'há reembolso' : 'como anunciar'} #{n}?\nResposta: #{'texto ' * 60}fim.\n\n" }.join
+    create(:crm_knowledge_item, account: account, title: 'Escrito', content: 'O reembolso sai em 5 dias.')
+    create(:crm_knowledge_item, account: account, title: 'Dúvidas', content: topics)
+
+    picked = context('tem reembolso?').knowledge_items
+
+    expect(picked.map(&:title)).to contain_exactly('Escrito', 'Dúvidas')
+    expect(picked.sum { |item| item.title.length + item.content.length }).to be <= described_class::KNOWLEDGE_CHARS
+    expect(context('tem reembolso?').sections.first).to include('Pergunta: há reembolso 35?', 'O reembolso sai em 5 dias.')
+  end
+
   describe 'files' do
     let(:long_text) { Array.new(400) { |n| "Parágrafo #{n} sobre a entrega da loja.\n\n" }.join }
 

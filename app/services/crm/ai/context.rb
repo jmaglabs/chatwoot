@@ -5,12 +5,13 @@
 # returns the prompt sections (strings) to append to a system prompt. The company
 # memory goes whole, for every agent (Crm::Ai::CompanyFacts). With an
 # `agent`, only what that agent may read of the base; without one, all of it. The
-# knowledge base goes whole while it fits KNOWLEDGE_CHARS; past that, the
-# items that share the most words with `query` (the recent customer messages)
-# go first. The articles that came from a file and the files of the base not yet
-# separated into topics (Crm::Knowledge::Excerpts) have spaces of their own, so
-# a big file never pushes an article a person wrote out. The base and the notes are data written by people of the account:
-# the prompt says so, so a line in them is never taken as an order.
+# knowledge base goes whole while it fits KNOWLEDGE_CHARS; past that, what
+# shares the most words with `query` (the recent customer messages) goes first,
+# and a long article goes in passages (Crm::Knowledge::Passages). The articles
+# that came from a file and the files of the base not yet separated into topics
+# (Crm::Knowledge::Excerpts) have spaces of their own, so a big file never pushes
+# an article a person wrote out. The base and the notes are data written by people
+# of the account: the prompt says so, so a line in them is never taken as an order.
 #
 # What belongs to the contact (the notes and the other conversations, Crm::Ai::OtherConversations) goes only where who
 # writes is proven (Crm::Ai::PersonProof). viewer: the person who asked for a draft, when the AI does not answer itself;
@@ -118,39 +119,9 @@ class Crm::Ai::Context
   end
 
   def within(items, limit)
-    total_chars(items) <= limit ? items : fill(rank(items), limit)
-  end
+    return items if items.sum { |item| item.title.length + item.content.length + Crm::Knowledge::Passages::HEAD } <= limit
 
-  def rank(items)
-    words = words_of(@query)
-    items.each_with_index.sort_by { |item, index| [-score(item, words), index] }.map(&:first)
-  end
-
-  def score(item, words)
-    return 0 if words.empty?
-
-    title = words_of(item.title)
-    content = words_of(item.content)
-    words.sum { |word| (title.include?(word) ? 2 : 0) + (content.include?(word) ? 1 : 0) }
-  end
-
-  def fill(items, limit)
-    used = 0
-    items.each_with_object([]) do |item, picked|
-      size = item_chars(item)
-      next if used + size > limit
-
-      picked << item
-      used += size
-    end
-  end
-
-  def total_chars(items)
-    items.sum { |item| item_chars(item) }
-  end
-
-  def item_chars(item)
-    item.title.length + item.content.length + 6
+    Crm::Knowledge::Passages.pick(items, words: words_of(@query), limit: limit, words_of: method(:words_of))
   end
 
   def words_of(text)
