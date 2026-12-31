@@ -14,6 +14,8 @@ module Crm::Knowledge::Passages
   HEAD = 6
   QUESTION = /\A\s*(?:[-*•]\s*)?(?:\d+[.)]\s*)?(?:pergunta|question|p|q)\s*\d*\s*:/i
   HEADING = /\A\s*\#{1,6}\s/
+  # A line that ends in a question mark, with what may close after it.
+  ASKS = /\?[\s*_"'”)\]]*\z/
   # Where a paragraph may end a block. A question mark is not one: the answer comes next.
   SENTENCE_END = /[.!;:)"'”]\z/
 
@@ -73,12 +75,14 @@ module Crm::Knowledge::Passages
     Excerpt.new(item.id, item.title, runs.map { |run| run.map(&:text).join("\n\n") }.join(GAP))
   end
 
-  # A file with marked questions breaks only at them (and at headings); other texts, at the end of a paragraph.
+  # A file with marked questions breaks only at them (and at headings). Other texts break at each line that asks
+  # something, so no answer goes under another question, and at the end of a paragraph.
   def blocks(content)
     lines = content.lines
     marked = lines.many? { |line| line.match?(QUESTION) }
-    lines.each_with_object([]) do |line, list|
-      if list.empty? || new_block?(line, list.last, marked)
+    starts = marked ? Set.new : question_starts(lines)
+    lines.each_with_index.with_object([]) do |(line, index), list|
+      if list.empty? || starts.include?(index) || new_block?(line, list.last, marked)
         list << line.dup
       else
         list.last << line
@@ -86,23 +90,52 @@ module Crm::Knowledge::Passages
     end
   end
 
-  # A blank line in the middle of a sentence (text of a PDF) does not break it.
   def new_block?(line, block, marked)
     return true if line.match?(HEADING)
     return line.match?(QUESTION) if marked
 
+    # A blank line in the middle of a sentence (text of a PDF) does not break it.
     line.present? && block.match?(/\n[ \t\r]*\n\z/) && block.rstrip.match?(SENTENCE_END)
+  end
+
+  # The line where each question begins: a question wrapped in two or three lines (text of a PDF) starts above its mark.
+  def question_starts(lines)
+    asking = lines.each_index.select { |index| lines[index].match?(ASKS) }
+    asking.to_set do |index|
+      first = index
+      first -= 1 while first.positive? && index - first < 2 && wrapped?(lines[first], lines[first - 1])
+      first
+    end
+  end
+
+  def wrapped?(line, before)
+    line.lstrip.match?(/\A[[:lower:]]/) && before.present? && !before.rstrip.match?(SENTENCE_END) && !before.match?(ASKS)
   end
 
   # A block too long for one piece, at line ends. Each piece of an answer keeps its question.
   def cut(block)
-    first = block.strip.lines.first.strip
-    question = first if first.length <= 300 && (first.end_with?('?') || first.match?(QUESTION))
+    question = opening_question(block.strip.lines)
     lines = Crm::Knowledge::TopicLines.new(block.strip)
     pieces = lines.pieces(0, lines.size, PASSAGE)
     return pieces unless question
 
     pieces.map.with_index { |piece, index| index.zero? ? piece : "#{question}#{GAP}#{piece}" }
+  end
+
+  # The question that opens a block, only when it is sure to be the one of all of it: a marked one, or the only
+  # line of the block that asks.
+  def opening_question(lines)
+    return short(lines.first) if lines.first.match?(QUESTION)
+
+    asking = lines.each_index.select { |index| lines[index].match?(ASKS) }
+    return unless asking.one? && asking.first <= 2
+    return unless lines.first(asking.first + 1).each_cons(2).all? { |before, line| wrapped?(line, before) }
+
+    short(lines.first(asking.first + 1).join(' '))
+  end
+
+  def short(question)
+    question.squish if question.squish.length <= 300
   end
 
   def pack(blocks)
