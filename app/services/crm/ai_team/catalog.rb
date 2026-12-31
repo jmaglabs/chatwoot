@@ -7,6 +7,8 @@
 # acts:       it proposes or runs actions (autonomy applies); false = read only.
 # suggests:   with acts false, it lists what to do and opens the screens, but
 #             changes nothing (the settings show "Só sugere" instead of the levels).
+# learns:     it keeps what it learns, after a person approves ('suggest') or by
+#             itself ('auto', Crm::Ai::KnowledgeAutoSave): its autonomy says which.
 # instructions: it writes with the AI, so the Instruções personalizadas of an
 #             administrator go into its prompt; the others follow fixed rules.
 # chat:       false = not asked in the Central de IA (the Auditor works on its
@@ -36,7 +38,8 @@ module Crm::AiTeam::Catalog
     'organizer' => { permission: %w[contact_view contact_edit], available: true, acts: false, suggests: true },
     'trainer' => { permission: 'administrator', available: true, acts: false, suggests: true, chat: false, rules: %w[hides_data],
                    merged_into: 'curator', answers_as: 'curator', switch: false },
-    'curator' => { permission: 'administrator', available: true, acts: false, suggests: true, instructions: true,
+    'curator' => { permission: 'administrator', available: true, acts: false, suggests: true, learns: true, instructions: true,
+                   autonomies: %w[suggest auto],
                    rules: %w[curator_reads curator_audits auditor_learns curator_trains hides_data], ai: 'uses_ai_budget' },
     'builder' => { permission: 'ai_agent_manage', available: true, acts: true, instructions: true, autonomies: %w[suggest limited],
                    rules: %w[alone_builder], never: 'never_builder' },
@@ -133,6 +136,7 @@ module Crm::AiTeam::Catalog
   # Nil for the ones that act: their own rule (alone_...) says how far they go.
   def mode_rule(agent)
     return if agent[:acts]
+    return 'learns_by_choice' if agent[:learns]
     return 'suggests_only' if agent[:suggests]
 
     agent[:chat] == false ? 'rates_only' : 'reads_only'

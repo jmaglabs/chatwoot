@@ -238,7 +238,7 @@ RSpec.describe 'Curador e Auditor: one reading for both parts' do # rubocop:disa
     Crm::Ai::SelfLearning.new(account, now: now).perform
 
     expect(client).to have_received(:chat).with(hash_including(system: satisfy { |text| text.exclude?('# Job 2') },
-                                                               prompt: include('Agent: [TESTE] Trocamos'),
+                                                               prompt: include('Human agent: [TESTE] Trocamos'),
                                                                max_tokens: Crm::Ai::SelfLearning::MAX_TOKENS))
     expect(CrmAiAuditReview.count).to eq(0)
   end

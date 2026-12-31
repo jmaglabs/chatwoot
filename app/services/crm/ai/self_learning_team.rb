@@ -5,7 +5,8 @@
 #     = the text): a reply the team writes again and again to different
 #     customers. A shortcut or a text the account already has, or one that
 #     waits for review, is not suggested again.
-# Only an administrator turns them into company memory or respostas rápidas.
+# Only a person turns them into respostas rápidas; company facts too, unless the
+# Curador saves alone (Crm::Ai::KnowledgeAutoSave).
 module Crm::Ai::SelfLearningTeam
   MAX_FACTS = 1
   MAX_REPLIES = 1
@@ -18,7 +19,9 @@ module Crm::Ai::SelfLearningTeam
   # Whether the suggestion was saved. One that is not valid is lost alone: the
   # conversation was already read (and charged) and the reading goes on.
   def suggest(conversation, kind, **attributes)
-    saved = CrmKnowledgeSuggestion.new(account: @account, kind: kind, source_conversation: conversation, **attributes).save
+    suggestion = CrmKnowledgeSuggestion.new(account: @account, kind: kind, source_conversation: conversation, **attributes)
+    saved = suggestion.save
+    @saved << suggestion if saved
     @run&.add_detail(saved ? kind : :errors)
     saved
   end

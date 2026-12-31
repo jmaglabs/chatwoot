@@ -51,7 +51,8 @@
       "VIDEO_CREATION": "Videos created by AI",
       "GOOGLE_REVIEW_REPLY": "Answers to Google reviews",
       "CONTACT_MEMORY": "Memory of the contacts",
-      "EVALUATION_COACH": "Improvement suggestions"
+      "EVALUATION_COACH": "Improvement suggestions",
+      "KNOWLEDGE_CHECK": "Check of what the Curator saves"
     },
     "USAGE": {
       "TITLE": "Recent usage",

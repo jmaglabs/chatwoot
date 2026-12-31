@@ -26,7 +26,7 @@ class Crm::SupportCases::Reply
 
   attr_reader :guidance_result
 
-  # options: request_token:, guidance:, save_to_knowledge:
+  # options: request_token:, guidance:
   def initialize(support_case:, user:, outcome:, content:, **options)
     @case = support_case
     @user = user
@@ -34,7 +34,6 @@ class Crm::SupportCases::Reply
     @content = content.to_s.strip
     @request_token = options[:request_token].to_s.strip.first(64).presence
     @guidance = ActiveModel::Type::Boolean.new.cast(options[:guidance]) && @outcome == SupportCaseEvent::DONE
-    @save_to_knowledge = options[:save_to_knowledge]
   end
 
   def perform
@@ -85,8 +84,7 @@ class Crm::SupportCases::Reply
   end
 
   def keep_guidance
-    @guidance_result = Crm::AiAgents::Guidance.new(conversation: @case.conversation, user: @user, text: @content,
-                                                   save_to_knowledge: @save_to_knowledge).perform(answer: false)
+    @guidance_result = Crm::AiAgents::Guidance.new(conversation: @case.conversation, user: @user, text: @content).perform(answer: false)
   end
 
   # Who answers a case nobody took becomes the person on it.

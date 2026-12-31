@@ -19,7 +19,6 @@ RSpec.describe Crm::AiAgents::Guidance do
     expect(result.note).to have_attributes(private: true, message_type: 'outgoing', sender: user,
                                            content: "Orientação para a IA, por Ana Teste:\n\nO desconto da filiação é de 10%.")
     expect(result.note.source_id).to start_with(described_class::NOTE_SOURCE_PREFIX)
-    expect(result.knowledge).to be_nil
     expect(CrmKnowledgeSuggestion.count).to eq(0)
     expect(described_class.texts(conversation)).to eq(['O desconto da filiação é de 10%.'])
   end
@@ -35,17 +34,6 @@ RSpec.describe Crm::AiAgents::Guidance do
     (1..6).each { |number| guide("Orientação #{number}").perform(answer: false) }
 
     expect(described_class.texts(conversation)).to eq((2..6).map { |number| "Orientação #{number}" })
-  end
-
-  it 'suggests it for the knowledge base when asked, for an administrator to approve' do
-    result = guide("Benefícios da filiação: desconto em consultas.\nVale para dependentes.", save_to_knowledge: 'true').perform
-
-    expect(result.knowledge).to eq('suggested')
-    suggestion = CrmKnowledgeSuggestion.last
-    expect(suggestion).to have_attributes(kind: 'knowledge', status: 'pending', source_conversation: conversation,
-                                          title: 'Orientação da equipe: Benefícios da filiação: desconto em consultas.',
-                                          content: "Benefícios da filiação: desconto em consultas.\nVale para dependentes.")
-    expect(CrmKnowledgeItem.count).to eq(0)
   end
 
   it 'checks the size of the text' do

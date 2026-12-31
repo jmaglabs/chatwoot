@@ -1,7 +1,8 @@
 # Self-learning run of one account (see Crm::Ai::SelfLearning), next to
 # the review of conversations its AI agents could not solve (see
 # Crm::Ai::InstructionCoach). Both only create suggestions for an administrator.
-# With the Curador de conhecimento on "Só quando eu pedir", only the review runs;
+# With the Curador de conhecimento on "Só quando eu pedir" or "A cada conversa
+# resolvida" (Crm::Ai::ResolveLearning), only the review runs;
 # with the audit on too, as its daily round also learns (Crm::Ai::DailyRound).
 class Crm::Ai::SelfLearningAccountJob < ApplicationJob
   queue_as :low
@@ -31,7 +32,8 @@ class Crm::Ai::SelfLearningAccountJob < ApplicationJob
   # from the day before goes on, and the next one starts where it ends.
   def start_reading(account)
     kind = Crm::Ai::SelfLearning::FEATURE
-    return if CrmAiSetting.for(account).learning_on_demand? || Crm::Ai::DailyRound.reads?(account)
+    setting = CrmAiSetting.for(account)
+    return if setting.learning_on_demand? || setting.learning_on_resolve? || Crm::Ai::DailyRound.reads?(account)
     return if Crm::Ai::DailyReadingJob.running?(account, kind) || read_today?(account, kind)
 
     Crm::Ai::DailyReadingJob.start!(account, kind)

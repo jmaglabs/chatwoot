@@ -6,7 +6,9 @@
 # (CrmAiAuditSetting), and only administrators change it, as the audit.
 # The Curador de conhecimento is "Aprender com as conversas": its switch and
 # learning_schedule, learning_daily_limit and learning_confirm_cents are saved
-# in CrmAiSetting (self_learning_*), by administrators. The two are one card,
+# in CrmAiSetting (self_learning_*), by administrators. Its autonomy says what
+# happens to what it learns: 'suggest' waits for approval, 'auto' saves alone
+# (Crm::Ai::KnowledgeAutoSave). The two are one card,
 # the Curador e Auditor, with one limit of conversations for everything it reads
 # (learning_daily_limit, see Crm::Ai::DailyLimit). An empty one (null or "")
 # means all the conversations.
@@ -39,7 +41,8 @@ class Api::V1::Accounts::Crm::AiTeamAgentsController < Api::V1::Accounts::Crm::B
   def save(agent)
     previous = agent.custom_instructions.to_s
     agent.assign_attributes(agent_params)
-    agent.autonomy = 'suggest' unless Crm::AiTeam::Catalog.info(agent.kind)[:acts]
+    info = Crm::AiTeam::Catalog.info(agent.kind)
+    agent.autonomy = 'suggest' unless info[:acts] || info[:learns]
     return render_error(agent.errors.full_messages.to_sentence) unless save_agent(agent)
 
     log_instructions(agent, previous) if agent.custom_instructions != previous

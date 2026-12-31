@@ -15,8 +15,9 @@ import PendingQuestion from './PendingQuestion.vue';
 // text; a private note keeps it in the conversation with who wrote it.
 // - handoff: the alert is given back to the AI, which answers following it;
 // - case: the text is the answer of the case (done), which the AI passes on.
-// "Guardar também na Base de conhecimento" sends it for an administrator to
-// approve. Used by Atendimento and by the conversation notice.
+// Nothing is saved in the knowledge base here: what is of the company is learned
+// by the Curador when the conversation is resolved. Used by Atendimento and by
+// the conversation notice.
 // The text is required here (MIN characters at least). Giving back without one is
 // GiveBackDirectDialog, only when the AI has no doubt.
 // On top, "O que a IA não conseguiu responder" (question) and, on request, the
@@ -29,7 +30,6 @@ const { t } = useI18n();
 const dialog = useTemplateRef('dialog');
 const target = ref(null);
 const text = ref('');
-const saveToKnowledge = ref(false);
 const isSaving = ref(false);
 const token = ref('');
 const showSummary = ref(false);
@@ -49,18 +49,13 @@ const open = chosen => {
   target.value = chosen;
   text.value = '';
   showSummary.value = false;
-  saveToKnowledge.value = false;
   token.value = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   dialog.value.open();
 };
 
 const request = () => {
-  const params = {
-    save_to_knowledge: saveToKnowledge.value,
-  };
   if (isCase.value) {
     return SupportCasesAPI.reply(target.value.id, {
-      ...params,
       outcome: 'done',
       content: text.value.trim(),
       request_token: token.value,
@@ -68,7 +63,6 @@ const request = () => {
     });
   }
   return CrmAiAgentsAPI.resolveHandoff(target.value.id, {
-    ...params,
     guidance: text.value.trim(),
   });
 };
@@ -80,19 +74,13 @@ const doneMessage = data => {
     : t('CRM_AI_AGENTS.GUIDANCE.DONE');
 };
 
-const knowledgeMessage = data => {
-  const knowledge = (data?.payload || data)?.guidance?.knowledge;
-  if (knowledge === 'suggested') return t('CRM_AI_AGENTS.GUIDANCE.SUGGESTED');
-  return '';
-};
-
 const submit = async () => {
   if (!canSubmit.value || isSaving.value) return;
   isSaving.value = true;
   const chosen = target.value;
   try {
     const { data } = await request();
-    useAlert([doneMessage(data), knowledgeMessage(data)].join(' ').trim());
+    useAlert(doneMessage(data));
     dialog.value.close();
     emit('done', chosen);
   } catch (error) {
@@ -213,25 +201,6 @@ defineExpose({ open });
           }}
         </p>
       </div>
-      <label
-        class="flex items-start gap-3 mb-0 cursor-pointer"
-        data-testid="guidance-save-knowledge"
-      >
-        <input
-          v-model="saveToKnowledge"
-          type="checkbox"
-          class="mt-0.5 mb-0 shrink-0"
-          :disabled="isSaving"
-        />
-        <span class="flex flex-col min-w-0 gap-0.5">
-          <span class="text-sm font-medium break-words text-n-slate-12">
-            {{ t('CRM_AI_AGENTS.GUIDANCE.SAVE_KNOWLEDGE') }}
-          </span>
-          <span class="text-xs break-words text-n-slate-11">
-            {{ t('CRM_AI_AGENTS.GUIDANCE.SAVE_KNOWLEDGE_HINT') }}
-          </span>
-        </span>
-      </label>
     </div>
     <!-- Stacked on phones, so "Devolver e continuar" is read in full. -->
     <template #footer>

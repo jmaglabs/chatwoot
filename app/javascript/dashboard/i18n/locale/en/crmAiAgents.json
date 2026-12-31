@@ -37,14 +37,11 @@
       "HINT": "The customer does not see this text. Prices, deadlines and data reach the customer without changing their meaning. A private note with your name stays in the conversation.",
       "HINT_CASE": "The AI uses this text to write the answer of the case to the customer. Prices, deadlines and data reach them without changing their meaning. A private note with your name stays in the conversation.",
       "MIN_HINT": "Write at least {min} characters to enable the button.",
-      "SAVE_KNOWLEDGE": "Also save in the knowledge base",
-      "SAVE_KNOWLEDGE_HINT": "It goes as a suggestion for an administrator to approve in \"Learn from conversations\". Do not include personal data of the customer.",
       "SUBMIT": "Give back and continue",
       "CANCEL": "Cancel",
       "DONE": "The AI will go on with the customer following your guidance.",
       "DONE_CASE": "The AI will pass your guidance on to the customer.",
       "DONE_NO_AI": "Guidance kept in the conversation. This inbox has no AI, so the conversation stays with the team.",
-      "SUGGESTED": "The guidance was sent for approval in \"Learn from conversations\".",
       "ERROR": "Could not give it back to the AI. Try again."
     },
     "GIVE_BACK": {
@@ -66,7 +63,7 @@
       "BENEFIT_GUIDANCE": "You only guide it: write what the AI should know and it answers the customer now.",
       "BENEFIT_DIRECT": "The AI answers the next messages of the customer by itself.",
       "BENEFIT_TIME": "The AI goes on with the customer and you are free for the ones who really need a person.",
-      "BENEFIT_KNOWLEDGE": "Your guidance can go to the knowledge base: once approved, the AI knows the answer next time.",
+      "BENEFIT_KNOWLEDGE": "If the Curator learns from each resolved conversation, it uses your guidance too.",
       "CONFIRM": "Take over anyway"
     },
     "PENDING_QUESTION": {

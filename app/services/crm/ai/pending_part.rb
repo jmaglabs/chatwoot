@@ -3,6 +3,9 @@
 # rules, same row, Atendimento > Pendências) in the call that learns and rates, so
 # the conversation is paid once.
 #
+# The reading of a conversation just resolved uses it too, without a run
+# (Crm::Ai::ResolveLearning).
+#
 # Only for a conversation queued for this run (Crm::Ai::ReadingPlan) and when the AI that
 # reads (the main one of the account) is the one chosen for this work. The others stay queued, and
 # Crm::Ai::PendingAnalysisRun.take_over! reads them apart when the reading ends.
@@ -28,7 +31,7 @@ class Crm::Ai::PendingPart
   def initialize(run, conversation, provider)
     @run = run
     @conversation = conversation
-    @analysis = Crm::Ai::PendingAnalysis.new(conversation, provider: provider, user: User.find_by(id: run.details['user_id']))
+    @analysis = Crm::Ai::PendingAnalysis.new(conversation, provider: provider, user: run && User.find_by(id: run.details['user_id']))
   end
 
   # What the parts read, in one text: the last messages with their dates and
@@ -46,7 +49,7 @@ class Crm::Ai::PendingPart
     return unless result.ok?
 
     kept = @analysis.keep(result, messages.last.id)
-    @run.add_detail(kept ? :pending_analysed : :pending_failed)
+    @run&.add_detail(kept ? :pending_analysed : :pending_failed)
   end
 
   private

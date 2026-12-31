@@ -79,6 +79,8 @@ const canEdit = agent =>
 // The summary of the card: how far it acts and its instructions.
 const autonomySummary = agent => {
   if (isAuditor(agent)) return t('CRM_AI_TEAM.SETTINGS.SUMMARY.AUDITS');
+  if (isCurator(agent) && agent.autonomy === 'auto')
+    return t('CRM_AI_TEAM.CURATOR.SUMMARY_SAVES_ALONE');
   if (agent.acts)
     // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
     return t(
@@ -103,6 +105,9 @@ const instructionsSummary = agent => {
   if (isCurator(agent) && agent.learning) {
     if (agent.learning.schedule === 'on_demand') {
       return t('CRM_AI_TEAM.CURATOR.SUMMARY_ON_DEMAND');
+    }
+    if (agent.learning.schedule === 'resolve') {
+      return t('CRM_AI_TEAM.CURATOR.SUMMARY_RESOLVE');
     }
     return agent.learning.daily_limit == null
       ? t('CRM_AI_TEAM.CURATOR.SUMMARY_DAILY_ALL')

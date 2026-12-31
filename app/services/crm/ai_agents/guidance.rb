@@ -8,10 +8,8 @@
 #     message the case flow already sends, Crm::SupportCases::CustomerMessage);
 #   - the later answers of the AI in the conversation still read the last ones
 #     (Crm::AiAgents::Prompt, "Guidance from your team");
-#   - save_to_knowledge: also a knowledge suggestion for an administrator to
-#     approve (CrmKnowledgeSuggestion, "Aprender com as conversas"), so the AI
-#     does not need to ask again. It is not a knowledge item straight away: the
-#     text was written for one customer and may hold their details.
+#   - when the conversation is resolved, the Curador, when on, learns from it too
+#     (Crm::Ai::ResolveLearning), keeping what holds for every customer.
 class Crm::AiAgents::Guidance
   NOTE_SOURCE_PREFIX = 'crm-ai-guidance-'.freeze
   ATTRIBUTE = 'crm_ai_guidance'.freeze
@@ -20,9 +18,8 @@ class Crm::AiAgents::Guidance
   MIN_TEXT = 5
   # How many of the last ones the AI still reads in the conversation.
   RECENT = 5
-  TITLE_CHARS = 100
 
-  Result = Struct.new(:note, :knowledge, keyword_init: true)
+  Result = Struct.new(:note, keyword_init: true)
 
   # The texts of the last guidance notes of the conversation, oldest first.
   def self.texts(conversation)
@@ -45,18 +42,16 @@ class Crm::AiAgents::Guidance
     'guidance_long' if length > MAX_TEXT
   end
 
-  def initialize(conversation:, user:, text:, save_to_knowledge: false)
+  def initialize(conversation:, user:, text:)
     @conversation = conversation
     @user = user
     @text = text.to_s.strip
-    @save_to_knowledge = ActiveModel::Type::Boolean.new.cast(save_to_knowledge)
   end
 
   def perform(answer: true)
     note = create_note
-    knowledge = suggest_knowledge if @save_to_knowledge
     Crm::AiAgents::GuidanceJob.perform_later(note.id) if answer
-    Result.new(note: note, knowledge: knowledge)
+    Result.new(note: note)
   end
 
   private
@@ -69,19 +64,5 @@ class Crm::AiAgents::Guidance
                                    private: true, sender: @user, content: content,
                                    source_id: "#{NOTE_SOURCE_PREFIX}#{SecureRandom.hex(8)}",
                                    additional_attributes: { ATTRIBUTE => @text })
-  end
-
-  def suggest_knowledge
-    CrmKnowledgeSuggestion.create!(account_id: @conversation.account_id, kind: 'knowledge', title: title,
-                                   content: @text.first(CrmKnowledgeItem::MAX_CONTENT), source_conversation: @conversation,
-                                   contact: nil)
-    'suggested'
-  end
-
-  def title
-    first_line = @text.lines.first.to_s.squish
-    Crm::AiAgents.in_account_language(@conversation.account) do
-      I18n.t('crm_ai_agents.guidance.knowledge_title', text: first_line.truncate(TITLE_CHARS))
-    end.first(CrmKnowledgeItem::MAX_TITLE)
   end
 end
