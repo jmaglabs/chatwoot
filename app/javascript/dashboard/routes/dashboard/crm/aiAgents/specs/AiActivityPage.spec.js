@@ -149,7 +149,7 @@ describe('AI usage and audit page', () => {
     expect(shows(wrapper, 'audit-off-notice')).toBe(true);
   });
 
-  it('sends Configurar auditoria to the Auditor, from the button and the notice', async () => {
+  it('sends Configurar avaliação to the Auditor, from the button and the notice', async () => {
     route.query = { aba: 'resumo' };
     const wrapper = await mountPage();
 

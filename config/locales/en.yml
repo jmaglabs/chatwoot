@@ -1121,7 +1121,7 @@ en:
       supervisor: 'Service supervisor'
       organizer: 'CRM organizer'
       trainer: 'Trainer'
-      curator: 'Curator, auditor and trainer'
+      curator: 'Curator and trainer'
       builder: 'Agent builder'
       auditor: 'Auditor'
       assistant: 'Conversation assistant'

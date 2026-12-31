@@ -151,6 +151,12 @@ RSpec.describe Crm::AiAgents::TestMedia, :knowledge_files do
 
     it 'hears a file with only sound as an audio, although browsers call it a video' do
       expect(send_file(video(video_bytes(:sound_only)))).to include(kind: 'audio', text: 'Está vazando aqui.', video: nil)
+      expect(send_file(video(file_fixture('audio/tone.ogg').binread, 'video/ogg'))).to include(kind: 'audio', video: nil)
+    end
+
+    it 'says that a broken mp4 is a video it cannot read, also with "Ouve áudios" off' do
+      expect(send_file(video('broken'), config: { 'see_videos' => true }))
+        .to include(kind: 'video', error: 'video_format', video: nil, handoff: hash_including(reason: 'video_unread'))
     end
 
     it 'does not find one that expired, and shows what cannot be read' do

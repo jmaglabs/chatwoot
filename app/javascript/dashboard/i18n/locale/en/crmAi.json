@@ -236,7 +236,7 @@
       "POINTERS": {
         "AGENTS": "Each agent (its instructions, provider, voice and search) is set up in",
         "AGENTS_LINK": "AI › Agents",
-        "TEAM": "Turning the AI team agents on and off, their autonomy, fixed rules and instructions are in",
+        "TEAM": "The curator and the trainer are set up in the Brain, and the Auditor in Ratings. Switching the other AI team agents on and off, their autonomy, the fixed rules and the instructions are in",
         "TEAM_LINK": "AI team › Agents",
         "VOICE": "The voices of audio replies are here. The AI that answers calls is chosen in each inbox, in",
         "VOICE_LINK": "Settings › Inboxes"
