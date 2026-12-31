@@ -37,6 +37,27 @@
       "MARKETING": "Marketing",
       "NUMBERS": "Numbers",
       "OTHER": "Other"
+    },
+    "MAP": {
+      "VIEW": "View",
+      "LIST": "List",
+      "MAP": "Map",
+      "ARIA": "Map of the Brain",
+      "LEGEND": "Subjects",
+      "TEXTS": "Texts",
+      "FILES": "Files",
+      "ZOOM_IN": "Zoom in",
+      "ZOOM_OUT": "Zoom out",
+      "CENTER": "Center",
+      "REMEMBER_TITLE": "What the agents remember about the company",
+      "FACT_COUNT": "No facts yet | {count} fact | {count} facts",
+      "REMEMBER_ACTION": "See and delete",
+      "TEACH_TITLE": "Teach something new",
+      "TEACH_HELP": "A text or a file for the agents to look up.",
+      "TEACH_TEXT": "Write a text",
+      "EMPTY": "There is nothing in the Brain yet. Teach something new and the map grows its first branch.",
+      "LOAD_ERROR": "The map could not be loaded.",
+      "RETRY": "Try again"
     }
   },
   "CRM_KNOWLEDGE": {
