@@ -50,12 +50,4 @@ export const routes = [
     },
     component: () => import('../aiAgents/pages/AiCommentAgentPage.vue'),
   },
-  {
-    // Everything the team answered, did or proposed. Administrators see the
-    // whole account, the others what they asked (the API filters it).
-    path: 'ai-team/activity',
-    name: ROUTES.ACTIVITY,
-    meta: central,
-    component: () => import('./pages/AiTeamActivityPage.vue'),
-  },
 ];
