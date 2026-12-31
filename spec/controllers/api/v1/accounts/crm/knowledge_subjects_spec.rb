@@ -70,6 +70,7 @@ RSpec.describe 'CRM knowledge subjects', type: :request do
   end
 
   it 'takes the subject when something is created, and none when it comes empty' do
+    allow(Crm::AiTeam).to receive(:blocked_reason).and_return(nil) # sending a file needs an AI ready
     send_change('knowledge_items', { title: 'Entrega', content: 'Até 5 dias.', subject: 'support' }, method: :post)
     expect(payload).to include('subject' => 'support')
 

@@ -250,9 +250,16 @@ Rails.application.routes.draw do
               resource :ad_accounts, only: [:show, :update], controller: 'google_ad_accounts'
             end
             resources :ad_links, only: [:index, :create, :update, :destroy]
-            resources :knowledge_items, only: [:index, :create, :update, :destroy]
+            resources :knowledge_items, only: [:index, :create, :update, :destroy] do
+              post :organize, on: :collection
+            end
             resources :knowledge_files, only: [:index, :show, :create, :update, :destroy] do
-              get :download, on: :member
+              member do
+                get :download
+                post :topics
+                delete :topics, action: :discard_topics
+                post :confirm_topics
+              end
             end
             resources :contact_memories, only: [:index, :create, :update, :destroy]
             resources :company_memories, only: [:index, :create, :update, :destroy]
