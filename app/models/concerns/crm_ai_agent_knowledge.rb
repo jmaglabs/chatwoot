@@ -2,7 +2,7 @@
 module CrmAiAgentKnowledge
   extend ActiveSupport::Concern
 
-  class_methods do
+  module ClassMethods
     # An article or file that was deleted leaves the choices. An agent left with
     # nothing stays without a base: it never starts reading all of it.
     def forget_knowledge(account_id, column, id)
