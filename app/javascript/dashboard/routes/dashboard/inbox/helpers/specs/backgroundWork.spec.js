@@ -87,7 +87,10 @@ describe('backgroundWork', () => {
       name: 'crm_attendance',
       query: { tab: 'pending' },
     });
-    expect(to(ai('self_learning'))).toMatchObject({ name: 'crm_ai_knowledge' });
+    expect(to(ai('self_learning'))).toMatchObject({
+      name: 'crm_ai_knowledge',
+      query: { aba: 'aprovar' },
+    });
     expect(to(ai('self_learning', { only: 'evaluate' }))).toMatchObject({
       name: 'crm_ai_activity',
       query: { aba: 'conversas' },

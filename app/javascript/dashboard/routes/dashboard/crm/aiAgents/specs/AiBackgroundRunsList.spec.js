@@ -86,7 +86,10 @@ describe('AI background runs', () => {
     expect(numbers).toContain('42 items processed');
     expect(numbers).toContain('10,000 tokens');
     const link = wrapper.findComponent(RouterLinkStub);
-    expect(link.props('to')).toMatchObject({ name: 'crm_ai_knowledge' });
+    expect(link.props('to')).toMatchObject({
+      name: 'crm_ai_knowledge',
+      query: { aba: 'aprovar' },
+    });
     expect(link.text()).toBe('See suggestions to approve');
   });
 

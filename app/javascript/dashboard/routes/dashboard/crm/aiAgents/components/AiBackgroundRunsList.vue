@@ -183,7 +183,7 @@ const linkOf = row => {
   if (row.grouped || row.items_created <= 0) return null;
   if (!KNOWLEDGE_KINDS.includes(row.kind)) return null;
   return {
-    to: accountScopedRoute(ROUTES.KNOWLEDGE),
+    to: accountScopedRoute(ROUTES.KNOWLEDGE, {}, { aba: 'aprovar' }),
     label: t('CRM_AI_BACKGROUND.LINKS.SUGGESTIONS'),
   };
 };
