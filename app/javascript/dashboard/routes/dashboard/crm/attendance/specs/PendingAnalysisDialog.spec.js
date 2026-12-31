@@ -119,7 +119,7 @@ describe('PendingAnalysisDialog', () => {
       { provider: 'openai', model: 'gpt-4.1-mini' }
     );
     expect(useAlert).toHaveBeenCalledWith(
-      'A IA vai analisar 12 conversas. Acompanhe na Equipe de IA, aba Analisar período.'
+      'A IA vai analisar 12 conversas. Acompanhe na tela Cérebro, em Analisar período.'
     );
     expect(wrapper.emitted('started')).toEqual([
       [{ id: 9, status: 'running' }],

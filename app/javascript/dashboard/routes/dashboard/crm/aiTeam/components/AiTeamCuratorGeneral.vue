@@ -1,15 +1,18 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAccount } from 'dashboard/composables/useAccount';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { formatUsd } from '../../../settings/crmAi/helpers';
+import { auditorSetupRoute } from '../helpers';
 
-// "Geral" of the Curador, Auditor e Treinador: its two switches (Aprender and
-// Avaliar), what it does with what it learns (ask for approval or save alone,
-// the autonomy) and "Leitura das conversas", the one place that says how much it
-// reads: when, one limit for everything (all the conversations, the default,
-// or at most N in each reading), from what amount a request asks for a
-// confirmation and the cost of a day (estimated, and the last daily round).
+// "Geral" of the Curador: its switch (Aprender), what it does with what it
+// learns (ask for approval or save alone, the autonomy) and "Leitura das
+// conversas", the one place that says how much it reads: when, one limit for
+// everything (all the conversations, the default, or at most N in each
+// reading), from what amount a request asks for a confirmation and the cost of
+// a day (estimated, and the last daily round). Avaliar reads together with it,
+// and is switched on Avaliações.
 // It writes in the form of the dialog, whose Salvar saves all the tabs.
 const props = defineProps({
   learning: { type: Object, required: true },
@@ -17,14 +20,17 @@ const props = defineProps({
   // The limit or the amount cannot be saved.
   invalid: { type: Boolean, default: false },
   limitValid: { type: Boolean, default: true },
-  // Avaliar is on with no active criterion.
-  needsCriteria: { type: Boolean, default: false },
   showsDailyCost: { type: Boolean, default: false },
   autonomies: { type: Array, default: () => [] },
 });
 const form = defineModel({ type: Object, required: true });
 
 const { t, locale } = useI18n();
+const { accountScopedRoute } = useAccount();
+const evaluateRoute = computed(() => {
+  const { name, query } = auditorSetupRoute();
+  return accountScopedRoute(name, {}, query);
+});
 
 // What a day of reading costs: the estimate (the account's average, up to the
 // limit) and the last daily round, as the API sends them.
@@ -98,23 +104,6 @@ const roundDate = value =>
   value
     ? new Date(value).toLocaleDateString(locale.value.replace('_', '-'))
     : '';
-// The switches wait for the Salvar, like all the rest.
-const parts = computed(() =>
-  [
-    {
-      field: 'enabled',
-      label: t('CRM_AI_TEAM.CURATOR.LEARN'),
-      help: t('CRM_AI_TEAM.CURATOR.LEARN_SHORT'),
-      switchLabel: t('CRM_AI_TEAM.CURATOR.LEARN_SWITCH'),
-    },
-    props.hasPartner && {
-      field: 'partner_enabled',
-      label: t('CRM_AI_TEAM.CURATOR.EVALUATE'),
-      help: t('CRM_AI_TEAM.CURATOR.EVALUATE_SHORT'),
-      switchLabel: t('CRM_AI_TEAM.CURATOR.EVALUATE_SWITCH'),
-    },
-  ].filter(Boolean)
-);
 </script>
 
 <template>
@@ -122,36 +111,38 @@ const parts = computed(() =>
     class="flex flex-col min-w-0 gap-4"
     data-testid="ai-team-curator-setup"
   >
-    <ul class="flex flex-col min-w-0 gap-3 p-0 m-0 list-none">
-      <li
-        v-for="part in parts"
-        :key="part.field"
-        class="flex items-start min-w-0 gap-3"
-      >
-        <Switch
-          v-model="form[part.field]"
-          class="mt-0.5 shrink-0"
-          :aria-label="part.switchLabel"
-          :data-testid="`ai-team-curator-switch-${part.field}`"
-        />
-        <span class="flex flex-col min-w-0 gap-0.5">
-          <span class="text-sm font-medium break-words text-n-slate-12">
-            {{ part.label }}
-          </span>
-          <span class="text-xs break-words text-n-slate-11">
-            {{ part.help }}
-          </span>
-          <span
-            v-if="part.field === 'partner_enabled' && needsCriteria"
-            role="alert"
-            class="text-xs break-words text-n-ruby-11"
-            data-testid="ai-team-curator-needs-criteria"
-          >
-            {{ t('CRM_AI_TEAM.CURATOR.NEEDS_CRITERIA') }}
-          </span>
+    <div class="flex items-start min-w-0 gap-3">
+      <Switch
+        v-model="form.enabled"
+        class="mt-0.5 shrink-0"
+        :aria-label="t('CRM_AI_TEAM.CURATOR.LEARN_SWITCH')"
+        data-testid="ai-team-curator-switch-enabled"
+      />
+      <span class="flex flex-col min-w-0 gap-0.5">
+        <span class="text-sm font-medium break-words text-n-slate-12">
+          {{ t('CRM_AI_TEAM.CURATOR.LEARN') }}
         </span>
-      </li>
-    </ul>
+        <span class="text-xs break-words text-n-slate-11">
+          {{ t('CRM_AI_TEAM.CURATOR.LEARN_SHORT') }}
+        </span>
+      </span>
+    </div>
+    <p
+      v-if="hasPartner"
+      class="flex flex-wrap gap-x-2 gap-y-1 m-0 text-xs break-words text-n-slate-11"
+      data-testid="ai-team-curator-evaluate"
+    >
+      <span>
+        {{
+          form.partner_enabled
+            ? t('CRM_AI_TEAM.BRAIN.EVALUATE_ON')
+            : t('CRM_AI_TEAM.BRAIN.EVALUATE_OFF')
+        }}
+      </span>
+      <router-link :to="evaluateRoute" class="text-n-blue-11 hover:underline">
+        {{ t('CRM_AI_TEAM.BRAIN.EVALUATE_LINK') }}
+      </router-link>
+    </p>
     <fieldset
       v-if="saveModes.length"
       class="flex flex-col min-w-0 gap-3 p-0 m-0 border-0"

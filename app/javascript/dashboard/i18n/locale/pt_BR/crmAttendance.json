@@ -165,7 +165,7 @@
       "OVER_REMAINING": "O custo estimado passa do que resta no limite do mês ({amount}). A análise para quando o limite acabar.",
       "CONFIRM": "Analisar",
       "CANCEL": "Cancelar",
-      "STARTED": "Análise iniciada. Acompanhe na Equipe de IA, aba Analisar período. | A IA vai analisar {n} conversa. Acompanhe na Equipe de IA, aba Analisar período. | A IA vai analisar {n} conversas. Acompanhe na Equipe de IA, aba Analisar período."
+      "STARTED": "Análise iniciada. Acompanhe na tela Cérebro, em Analisar período. | A IA vai analisar {n} conversa. Acompanhe na tela Cérebro, em Analisar período. | A IA vai analisar {n} conversas. Acompanhe na tela Cérebro, em Analisar período."
     },
     "PROGRESS": {
       "LABEL": "Andamento da análise",

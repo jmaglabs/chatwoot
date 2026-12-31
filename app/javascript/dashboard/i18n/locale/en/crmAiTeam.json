@@ -129,7 +129,6 @@
       "SAVE": "Save",
       "SAVED": "Agent saved.",
       "COST": "Answers use the main AI and the reserves of AI settings › General and count in the monthly AI usage limit.",
-      "AUDITOR_SETUP": "Criteria and schedule",
       "INSTRUCTIONS": "Custom instructions",
       "INSTRUCTIONS_HELP": "You can edit them: they add to the fixed rules of the agent. They do not change the limits, the Block list or the human approval. Each saved version stays in the Activity log.",
       "INSTRUCTIONS_PLACEHOLDER": "E.g.: call the customers \"members\" and always mention the reply time.",
@@ -142,15 +141,17 @@
       "DETAILS_EDIT": "See details and edit",
       "DETAILS": "See details",
       "AUTONOMY_OFF": "Switch the agent on in its card to change the autonomy.",
-      "AUDITOR_SETUP_HELP": "The criteria and the schedule are saved by the buttons of this part. Save at the bottom saves the instructions.",
       "SUMMARY": {
-        "AUDITS": "Only rates",
         "READ_ONLY": "Read only",
         "FIXED": "Fixed rules",
         "CUSTOM": "With custom instructions",
         "NO_CUSTOM": "No custom instructions"
       },
-      "SAVE_ALL": "Save all"
+      "SAVE_ALL": "Save all",
+      "MOVED_BRAIN": "The curator and the trainer, which learn from the conversations, are now set up in the Brain.",
+      "MOVED_BRAIN_LINK": "Open the Brain",
+      "MOVED_EVALUATE": "The service ratings (Auditor) are set up in Ratings.",
+      "MOVED_EVALUATE_LINK": "Open Ratings"
     },
     "RULES": {
       "TITLE": "What this agent does (fixed rules)",
@@ -369,16 +370,16 @@
       "LEARN_SWITCH": "Turn Learn on or off (knowledge suggestions)",
       "EVALUATE_SWITCH": "Turn Evaluate on or off (service ratings)",
       "LEARN_HELP": "Learns articles, company facts and canned responses from the conversations. What belongs to one customer only is left out. In the General tab you choose whether you approve first or it saves on its own.",
-      "EVALUATE_HELP": "Rates the service in the same reading, with the criteria of this tab. It covers the conversations in the statuses chosen below and the calls with a transcript or a recording. The ratings show in Analysis › Ratings.",
+      "EVALUATE_HELP": "Rates the service in the same reading, with the criteria below. It covers the conversations in the statuses chosen below and the calls with a transcript or a recording. The ratings show in Analysis › Ratings.",
       "LEARN_INSTRUCTIONS": "Instructions to learn",
       "EVALUATE_INSTRUCTIONS": "Instructions to evaluate",
-      "EVALUATE_OFF": "Evaluate is off: the reading gives no ratings. Turn it on in the General tab (it needs at least one active criterion).",
+      "EVALUATE_OFF": "Evaluate is off: the reading gives no ratings. Turn it on above (it needs at least one active criterion).",
       "DAILY_SHARED": "It applies to everything: the reading of every day and the analysis of a period. When a period has more conversations than the limit, the most recent ones are read.",
       "DAILY_SHARED_RESOLVE": "When reading each resolved conversation, the limit counts over 24 hours. Ratings and the analysis of a period have their own count. When a period has more conversations than the limit, the most recent ones are read.",
       "LEARN_OFF": "Learn is off: the reading suggests nothing. Turn it on in the General tab.",
       "LEARN_SHORT": "Learns articles, canned responses and company facts from the conversations.",
       "EVALUATE_SHORT": "Rates conversations and calls with your criteria.",
-      "NEEDS_CRITERIA": "Evaluate needs at least one active criterion. Create or activate one in the Evaluate tab.",
+      "NEEDS_CRITERIA": "Evaluate needs at least one active criterion. Create or activate one in the criteria below.",
       "TABS": {
         "LABEL": "Parts of the settings",
         "GENERAL": "General",
@@ -390,8 +391,36 @@
     "SAVE_STATUS": {
       "ALL": "Save applies to all the tabs.",
       "PENDING": "Not saved yet: {tabs}. Save stores everything at once.",
-      "PROBLEM": "Fix before saving:",
-      "WRITING": "A criterion is open in Evaluate. Save it with its own button."
+      "PROBLEM": "Fix before saving:"
+    },
+    "BRAIN": {
+      "TITLE": "Brain AI",
+      "DESCRIPTION": "Curator and trainer: learns from the conversations, suggests knowledge and shows what customers repeat the most.",
+      "DIALOG_TITLE": "Brain setup",
+      "DIALOG_DESCRIPTION": "When the AI reads the conversations, what it does with what it learns and its instructions.",
+      "LEARNING_ON": "Learning on",
+      "LEARNING_OFF": "Learning off",
+      "ASKS_APPROVAL": "Asks for approval",
+      "CONFIGURE": "Set up",
+      "EVALUATE_ON": "Evaluate is on: the same reading also gives the ratings.",
+      "EVALUATE_OFF": "Evaluate is off: the reading gives no ratings.",
+      "EVALUATE_LINK": "Set up in Ratings"
+    },
+    "EVALUATE_SETUP": {
+      "TITLE": "Rating AI",
+      "ON": "On: rates conversations and calls with your criteria.",
+      "OFF": "Off: no new ratings are given.",
+      "CONFIGURE": "Set up rating",
+      "DIALOG_TITLE": "Rating setup",
+      "READING": "The ratings come from the same reading that feeds the Brain. When to read and how many conversations is chosen there.",
+      "READING_AND_COST": "The ratings come from the same reading that feeds the Brain. When to read, how many conversations and the estimated cost are there.",
+      "BRAIN_LINK": "Open the Brain setup",
+      "WRITING": "A criterion is open. Save it with its own button."
+    },
+    "GROUPS": {
+      "SALES": "Sales",
+      "SERVICE": "Customer service",
+      "DATA": "Data"
     }
   }
 }

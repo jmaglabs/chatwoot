@@ -61,9 +61,8 @@ import { historyLocation } from './attendance.routes';
 //   needs the team (an answer, or something the team promised) in resolved and
 //   snoozed conversations, never in one still being answered, the ones that
 //   need an answer first, with a situation filter. The AI reads a conversation
-//   minutes after it is resolved; an administrator asks for others in Equipe de
-//   IA > Curador, Auditor e Treinador > Analisar período. "Marcar como feito"
-//   takes one out.
+//   minutes after it is resolved; an administrator asks for others on the
+//   Cérebro screen, in "Analisar período". "Marcar como feito" takes one out.
 // Being late is not a place of its own (a late conversation is always in one of the
 // tabs): it is the "Espera" filter (?late=4, 24 or 48), over every tab but
 // Pendências, with "Lembrar" on the cards. The tab counts say where they are.

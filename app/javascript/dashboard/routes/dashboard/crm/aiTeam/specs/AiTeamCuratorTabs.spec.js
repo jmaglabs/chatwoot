@@ -9,15 +9,16 @@ import { withFullI18n } from 'test-i18n';
 import { useAlert } from 'dashboard/composables';
 import { AiTeamAgentsAPI } from 'dashboard/api/crmAiTeam';
 import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
-import AiTeamSettingsPage from '../pages/AiTeamSettingsPage.vue';
+import AiTeamBrainSetup from '../components/AiTeamBrainSetup.vue';
+import AiTeamEvaluateSetup from '../components/AiTeamEvaluateSetup.vue';
 
-// The dialog of the Curador, Auditor e Treinador in tabs, with the real
+// The dialog of the Brain AI in tabs, and the one of Avaliações with the real
 // criteria and "Quando e como avaliar" in it.
 withFullI18n('pt_BR');
 enableAutoUnmount(afterEach);
 
 const mocks = vi.hoisted(() => ({ dialog: [], analyze: 0 }));
-const route = reactive({ name: 'crm_ai_team_settings', query: {} });
+const route = reactive({ name: 'crm_ai_knowledge', query: {} });
 const router = { replace: vi.fn(), push: vi.fn() };
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
@@ -70,13 +71,6 @@ vi.mock('../components/AiTeamCuratorAnalyze.vue', () => ({
       '<div data-testid="curator-analyze" :data-limit="String(limit)"><input data-testid="analyze-from" /></div>',
   },
 }));
-vi.mock('../../components/CrmPageLayout.vue', () => ({
-  default: { template: '<main><slot /></main>' },
-}));
-vi.mock('../components/AiTeamTabs.vue', () => ({
-  default: { template: '<nav />' },
-}));
-
 const base = {
   allowed: true,
   available: true,
@@ -154,46 +148,51 @@ const save = async wrapper => {
   await flushPromises();
 };
 
-const mountDialog = async ({
-  query = { configurar: 'curator' },
-  agents = [curator(), auditor()],
-} = {}) => {
+const mountSetup = async (component, query, agents) => {
   route.query = query;
   AiTeamAgentsAPI.get.mockResolvedValue({
     data: { ai_ready: true, payload: agents },
   });
-  const wrapper = mount(AiTeamSettingsPage, {
+  const wrapper = mount(component, {
     attachTo: document.body,
     global: { stubs: { RouterLink: RouterLinkStub } },
   });
   await flushPromises();
   return wrapper;
 };
+const mountDialog = ({
+  query = { configurar: 'curator' },
+  agents = [curator(), auditor()],
+} = {}) => mountSetup(AiTeamBrainSetup, query, agents);
+const mountEvaluate = (agents = [auditor()]) =>
+  mountSetup(AiTeamEvaluateSetup, { configurar: 'auditor' }, agents);
 
-describe('the tabs of the Curador, Auditor e Treinador', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.dialog = [];
-    mocks.analyze = 0;
-    CrmAiAuditAPI.show.mockResolvedValue({ data: setup() });
-    AiTeamAgentsAPI.update.mockImplementation((kind, params) =>
-      Promise.resolve({
-        data:
-          kind === 'auditor'
-            ? auditor(params)
-            : curator({
-                ...('enabled' in params ? { enabled: params.enabled } : {}),
-                learning: {
-                  ...curator().learning,
-                  daily_limit: params.learning_daily_limit ?? 10,
-                },
-              }),
-      })
-    );
-    CrmAiAuditAPI.update.mockImplementation(params =>
-      Promise.resolve({ data: setup(params) })
-    );
-  });
+const reset = () => {
+  vi.clearAllMocks();
+  mocks.dialog = [];
+  mocks.analyze = 0;
+  CrmAiAuditAPI.show.mockResolvedValue({ data: setup() });
+  AiTeamAgentsAPI.update.mockImplementation((kind, params) =>
+    Promise.resolve({
+      data:
+        kind === 'auditor'
+          ? auditor(params)
+          : curator({
+              ...('enabled' in params ? { enabled: params.enabled } : {}),
+              learning: {
+                ...curator().learning,
+                daily_limit: params.learning_daily_limit ?? 10,
+              },
+            }),
+    })
+  );
+  CrmAiAuditAPI.update.mockImplementation(params =>
+    Promise.resolve({ data: setup(params) })
+  );
+};
+
+describe('the tabs of the Brain AI', () => {
+  beforeEach(reset);
 
   it('opens in Geral, with one sentence over the tabs', async () => {
     const wrapper = await mountDialog();
@@ -205,7 +204,6 @@ describe('the tabs of the Curador, Auditor e Treinador', () => {
       ['Geral', 'true'],
       ['Analisar período', 'false'],
       ['Aprender', 'false'],
-      ['Avaliar', 'false'],
       ['Como funciona', 'false'],
     ]);
     expect(shown(wrapper)).toEqual(['general']);
@@ -227,7 +225,6 @@ describe('the tabs of the Curador, Auditor e Treinador', () => {
     const general = panel(wrapper, 'general');
     [
       'ai-team-curator-switch-enabled',
-      'ai-team-curator-switch-partner_enabled',
       'ai-team-curator-schedule-daily',
       'ai-team-curator-schedule-on_demand',
       'ai-team-curator-daily-all',
@@ -238,19 +235,10 @@ describe('the tabs of the Curador, Auditor e Treinador', () => {
     const learn = panel(wrapper, 'learn');
     expect(find(learn, 'ai-team-curator-pending').exists()).toBe(true);
     expect(learn.find('#ai-team-instructions-curator').exists()).toBe(true);
-    const evaluate = panel(wrapper, 'evaluate');
-    [
-      'audit-criteria',
-      'audit-run-at',
-      'audit-audience-both',
-      'audit-inbox',
-      'audit-include-calls',
-      'audit-share',
-    ].forEach(id => expect(find(evaluate, id).exists()).toBe(true));
-    expect(evaluate.find('#ai-team-instructions-auditor').exists()).toBe(true);
-    // Its switch is in Geral and its Salvar is the one of the dialog.
-    expect(find(evaluate, 'audit-enabled').exists()).toBe(false);
-    expect(find(evaluate, 'audit-settings-save').exists()).toBe(false);
+    // Avaliar is set on Avaliações: here only whether it is on.
+    expect(find(general, 'ai-team-curator-evaluate').exists()).toBe(true);
+    expect(wrapper.find('#ai-team-instructions-auditor').exists()).toBe(false);
+    expect(find(wrapper, 'audit-run-at').exists()).toBe(false);
     expect(find(panel(wrapper, 'about'), 'ai-team-rules').exists()).toBe(true);
   });
 
@@ -270,37 +258,24 @@ describe('the tabs of the Curador, Auditor e Treinador', () => {
   });
 
   it('loses nothing on the way and saves all the tabs with one Salvar', async () => {
-    const wrapper = await mountDialog({
-      agents: [curator(), auditor({ enabled: false })],
-    });
+    const wrapper = await mountDialog();
     expect(status(wrapper)).toContain('todas as abas');
     expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
     await get(wrapper, 'ai-team-curator-daily-limit').setValue(20);
-    await get(wrapper, 'ai-team-curator-switch-partner_enabled').trigger(
-      'click'
-    );
     await openTab(wrapper, 'learn');
     await wrapper.get('#ai-team-instructions-curator').setValue('Preços');
-    await openTab(wrapper, 'evaluate');
-    await get(wrapper, 'audit-run-at').setValue('22:15');
-    await wrapper.get('#ai-team-instructions-auditor').setValue('Protocolo');
     await openTab(wrapper, 'general');
     expect(get(wrapper, 'ai-team-curator-daily-limit').element.value).toBe(
       '20'
     );
     // The footer names what is not saved, from any tab.
-    expect(status(wrapper)).toContain('Geral, Aprender, Avaliar');
+    expect(status(wrapper)).toContain('Geral, Aprender');
 
     await save(wrapper);
     expect(AiTeamAgentsAPI.update.mock.calls).toEqual([
       ['curator', { custom_instructions: 'Preços', learning_daily_limit: 20 }],
-      ['auditor', { enabled: true, custom_instructions: 'Protocolo' }],
     ]);
-    expect(CrmAiAuditAPI.update).toHaveBeenCalledTimes(1);
-    const [params] = CrmAiAuditAPI.update.mock.calls[0];
-    expect(params).toMatchObject({ run_at: '22:15', audience: 'both' });
-    // The switch goes only through the agent.
-    expect(params).not.toHaveProperty('enabled');
+    expect(CrmAiAuditAPI.update).not.toHaveBeenCalled();
     expect(mocks.dialog).toEqual(['open', 'close']);
   });
 
@@ -335,14 +310,13 @@ describe('the tabs of the Curador, Auditor e Treinador', () => {
     ]);
   });
 
-  it('sends nothing of the audit when only Geral changes', async () => {
+  it('saves only the switch when only that changes', async () => {
     const wrapper = await mountDialog();
     await get(wrapper, 'ai-team-curator-switch-enabled').trigger('click');
     await save(wrapper);
     expect(AiTeamAgentsAPI.update.mock.calls).toEqual([
       ['curator', { enabled: false }],
     ]);
-    expect(CrmAiAuditAPI.update).not.toHaveBeenCalled();
   });
 
   it('shows from any tab which one has an error, and takes there', async () => {
@@ -363,93 +337,95 @@ describe('the tabs of the Curador, Auditor e Treinador', () => {
     expect(AiTeamAgentsAPI.update).not.toHaveBeenCalled();
   });
 
-  it('does not save a bad time of the audit', async () => {
-    const wrapper = await mountDialog();
-    await openTab(wrapper, 'evaluate');
-    await get(wrapper, 'audit-run-at').setValue('');
-    expect(find(wrapper, 'audit-run-at-invalid').exists()).toBe(true);
-    await openTab(wrapper, 'general');
-    expect(find(wrapper, 'ai-team-save-problem-evaluate').exists()).toBe(true);
-    await save(wrapper);
-    expect(CrmAiAuditAPI.update).not.toHaveBeenCalled();
-  });
-
-  it('does not turn Avaliar on without an active criterion, and says where', async () => {
-    CrmAiAuditAPI.show.mockResolvedValue({
-      data: setup({ enabled: false }, { criteria: [] }),
-    });
-    const wrapper = await mountDialog({
-      agents: [curator(), auditor({ enabled: false })],
-    });
-    expect(find(wrapper, 'ai-team-curator-needs-criteria').exists()).toBe(
-      false
-    );
-    await get(wrapper, 'ai-team-curator-switch-partner_enabled').trigger(
-      'click'
-    );
-    expect(find(wrapper, 'ai-team-curator-needs-criteria').exists()).toBe(true);
-    expect(find(wrapper, 'ai-team-save-problem-evaluate').exists()).toBe(true);
-    await save(wrapper);
-    expect(AiTeamAgentsAPI.update).not.toHaveBeenCalled();
-  });
-
-  it('keeps what was not saved when one part fails, and sends only that again', async () => {
+  it('keeps what was typed when saving fails', async () => {
     const wrapper = await mountDialog();
     await get(wrapper, 'ai-team-curator-daily-limit').setValue(20);
-    await get(wrapper, 'audit-run-at').setValue('22:15');
-    CrmAiAuditAPI.update.mockRejectedValueOnce(new Error('offline'));
+    AiTeamAgentsAPI.update.mockRejectedValueOnce(new Error('offline'));
     await save(wrapper);
+    expect(useAlert).toHaveBeenCalled();
     expect(mocks.dialog).toEqual(['open']);
-    expect(status(wrapper)).toContain('Avaliar');
-    expect(status(wrapper)).not.toContain('Geral');
-    expect(get(wrapper, 'audit-run-at').element.value).toBe('22:15');
+    expect(status(wrapper)).toContain('Geral');
+    expect(get(wrapper, 'ai-team-curator-daily-limit').element.value).toBe(
+      '20'
+    );
     await save(wrapper);
-    expect(AiTeamAgentsAPI.update).toHaveBeenCalledTimes(1);
-    expect(CrmAiAuditAPI.update).toHaveBeenCalledTimes(2);
+    expect(AiTeamAgentsAPI.update).toHaveBeenCalledTimes(2);
     expect(mocks.dialog).toEqual(['open', 'close']);
   });
 
-  it('does not close over a criterion being written', async () => {
-    const wrapper = await mountDialog();
-    await get(wrapper, 'audit-criterion-add').trigger('click');
-    await openTab(wrapper, 'general');
-    expect(find(wrapper, 'ai-team-save-writing').exists()).toBe(true);
-    await get(wrapper, 'ai-team-curator-daily-limit').setValue(20);
-    await save(wrapper);
-    expect(AiTeamAgentsAPI.update).toHaveBeenCalledTimes(1);
-    expect(useAlert).toHaveBeenCalled();
-    expect(mocks.dialog).toEqual(['open']);
-    expect(shown(wrapper)).toEqual(['evaluate']);
-  });
-
   it('opens in the tab of the address, also while it is open', async () => {
-    const wrapper = await mountDialog({ query: { configurar: 'auditor' } });
-    expect(shown(wrapper)).toEqual(['evaluate']);
-    await get(wrapper, 'audit-run-at').setValue('22:15');
-    route.query = { configurar: 'curator', aba: 'analisar' };
+    const wrapper = await mountDialog({
+      query: { configurar: 'curator', parte: 'aprender' },
+    });
+    expect(shown(wrapper)).toEqual(['learn']);
+    await wrapper.get('#ai-team-instructions-curator').setValue('Preços');
+    route.query = { configurar: 'curator', parte: 'analisar' };
     await nextTick();
     await flushPromises();
     expect(shown(wrapper)).toEqual(['analyze']);
     // Another link does not throw away what was typed.
-    expect(get(wrapper, 'audit-run-at').element.value).toBe('22:15');
+    expect(wrapper.get('#ai-team-instructions-curator').element.value).toBe(
+      'Preços'
+    );
     expect(mocks.dialog).toEqual(['open']);
   });
 
   it.each([
-    [{ configurar: 'curator', aba: 'aprender' }, 'learn'],
-    [{ configurar: 'curator', aba: 'como-funciona' }, 'about'],
-    [{ configurar: 'curator', aba: 'qualquer' }, 'general'],
+    [{ configurar: 'curator', parte: 'como-funciona' }, 'about'],
+    [{ configurar: 'curator', parte: 'qualquer' }, 'general'],
+    [{ configurar: 'curator', parte: 'avaliar' }, 'general'],
   ])('reads the address %o', async (query, key) => {
     const wrapper = await mountDialog({ query });
     expect(shown(wrapper)).toEqual([key]);
   });
+});
 
-  it('has no Avaliar without the Auditor', async () => {
-    const wrapper = await mountDialog({
-      query: { configurar: 'curator', aba: 'avaliar' },
-      agents: [curator()],
-    });
-    expect(find(wrapper, 'ai-team-curator-tab-evaluate').exists()).toBe(false);
-    expect(shown(wrapper)).toEqual(['general']);
+describe('the setup of Avaliações with its real parts', () => {
+  beforeEach(reset);
+
+  it('has every option of the rating, without a switch or a save of its own', async () => {
+    const wrapper = await mountEvaluate();
+    const box = get(wrapper, 'ai-team-auditor-setup');
+    [
+      'audit-criteria',
+      'audit-run-at',
+      'audit-audience-both',
+      'audit-inbox',
+      'audit-include-calls',
+      'audit-share',
+    ].forEach(id => expect(find(box, id).exists()).toBe(true));
+    expect(box.find('#ai-team-instructions-auditor').exists()).toBe(true);
+    expect(find(box, 'audit-enabled').exists()).toBe(false);
+    expect(find(box, 'audit-settings-save').exists()).toBe(false);
+  });
+
+  it('saves the schedule with Salvar, the switch only through the agent', async () => {
+    const wrapper = await mountEvaluate();
+    await get(wrapper, 'audit-run-at').setValue('22:15');
+    await save(wrapper);
+    expect(AiTeamAgentsAPI.update).not.toHaveBeenCalled();
+    expect(CrmAiAuditAPI.update).toHaveBeenCalledTimes(1);
+    const [params] = CrmAiAuditAPI.update.mock.calls[0];
+    expect(params).toMatchObject({ run_at: '22:15', audience: 'both' });
+    expect(params).not.toHaveProperty('enabled');
+    expect(mocks.dialog).toEqual(['open', 'close']);
+  });
+
+  it('does not save a bad time of the audit', async () => {
+    const wrapper = await mountEvaluate();
+    await get(wrapper, 'audit-run-at').setValue('');
+    expect(find(wrapper, 'audit-run-at-invalid').exists()).toBe(true);
+    await save(wrapper);
+    expect(CrmAiAuditAPI.update).not.toHaveBeenCalled();
+  });
+
+  it('does not close over a criterion being written', async () => {
+    const wrapper = await mountEvaluate();
+    await get(wrapper, 'audit-criterion-add').trigger('click');
+    expect(find(wrapper, 'evaluate-setup-writing').exists()).toBe(true);
+    await get(wrapper, 'audit-run-at').setValue('22:15');
+    await save(wrapper);
+    expect(CrmAiAuditAPI.update).toHaveBeenCalledTimes(1);
+    expect(mocks.dialog).toEqual(['open']);
   });
 });

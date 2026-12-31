@@ -22,7 +22,7 @@ import { apiError, workLabel } from '../helpers';
 import AiTeamCuratorPendingOptions from './AiTeamCuratorPendingOptions.vue';
 import AiTeamCuratorReadingStatus from './AiTeamCuratorReadingStatus.vue';
 
-// "Analisar período" of the Curador, Auditor e Treinador, the one place to ask
+// "Analisar período" of the Brain AI, the one place to ask
 // the AI to read past conversations: to learn, to rate and to look for what is
 // left to do (Atendimento > Pendências, where the results are). Apart from the
 // daily round, up to the one limit of conversations of the dialog (limit, as the

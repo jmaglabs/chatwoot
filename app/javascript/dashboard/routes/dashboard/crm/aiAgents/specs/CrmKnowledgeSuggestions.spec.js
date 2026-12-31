@@ -2,12 +2,6 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import CrmKnowledgeSuggestionsAPI from 'dashboard/api/crmKnowledgeSuggestions';
 import CrmKnowledgeSuggestions from '../components/CrmKnowledgeSuggestions.vue';
 
-const adminRole = vi.hoisted(() => ({ value: true }));
-vi.mock('dashboard/composables/useAdmin', async () => {
-  const { computed } = await import('vue');
-  return { useAdmin: () => ({ isAdmin: computed(() => adminRole.value) }) };
-});
-
 const mocks = vi.hoisted(() => ({ alert: vi.fn() }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
@@ -61,7 +55,6 @@ const listResponse = (payload, history = [], enabled = true) => ({
 describe('CrmKnowledgeSuggestions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    adminRole.value = true;
     CrmKnowledgeSuggestionsAPI.get.mockResolvedValue(
       listResponse([
         suggestion(),
@@ -82,9 +75,6 @@ describe('CrmKnowledgeSuggestions', () => {
     expect(rows(wrapper)[1].text()).toContain(
       'CRM_KNOWLEDGE_SUGGESTIONS.NO_CONVERSATION'
     );
-    expect(
-      wrapper.find('[data-testid="suggestions-curator"]').text()
-    ).toContain('CRM_KNOWLEDGE_SUGGESTIONS.CURATOR_ON');
   });
 
   it('approves as it is and hands the new article to the base', async () => {
@@ -201,7 +191,7 @@ describe('CrmKnowledgeSuggestions', () => {
     expect(note.classes()).toContain('text-n-amber-11');
   });
 
-  it('leaves the switch to the Curador and links administrators to its card', async () => {
+  it('has no switch of its own and says where learning is turned on', async () => {
     CrmKnowledgeSuggestionsAPI.get.mockResolvedValue(
       listResponse([], [], false)
     );
@@ -213,26 +203,6 @@ describe('CrmKnowledgeSuggestions', () => {
     expect(wrapper.find('[data-testid="suggestions-empty"]').text()).toBe(
       'CRM_KNOWLEDGE_SUGGESTIONS.EMPTY_OFF'
     );
-    expect(
-      wrapper.find('[data-testid="suggestions-curator"]').text()
-    ).toContain('CRM_KNOWLEDGE_SUGGESTIONS.CURATOR_OFF');
-    const link = wrapper
-      .find('[data-testid="suggestions-curator"]')
-      .findComponent(RouterLinkStub);
-    expect(link.props('to')).toEqual({
-      name: 'crm_ai_team_settings',
-      params: {},
-      query: { configurar: 'curator' },
-    });
-  });
-
-  it('shows the Curador without the link to other roles', async () => {
-    adminRole.value = false;
-    const wrapper = await mountQueue();
-
-    const curator = wrapper.find('[data-testid="suggestions-curator"]');
-    expect(curator.text()).toContain('CRM_KNOWLEDGE_SUGGESTIONS.CURATOR_LINK');
-    expect(curator.findComponent(RouterLinkStub).exists()).toBe(false);
   });
 
   it('offers a retry when the queue cannot load', async () => {

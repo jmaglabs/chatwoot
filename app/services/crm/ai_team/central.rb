@@ -95,6 +95,8 @@ class Crm::AiTeam::Central
 
   def unusable_text(kind, reason)
     name = CrmAiTeamAgent::KINDS.include?(kind) ? I18n.t("crm_ai_team.agents.#{Crm::AiTeam::Catalog.chat_host(kind)}") : kind.to_s
+    # The Curador is switched on and off on the Cérebro, not with the other agents.
+    reason = 'agent_off_brain' if reason == 'agent_off' && Crm::AiTeam::Catalog.chat_host(kind) == 'curator'
     I18n.t("crm_ai_team.unusable.#{reason}", agent: name)
   end
 

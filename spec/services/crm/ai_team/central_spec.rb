@@ -176,7 +176,7 @@ RSpec.describe Crm::AiTeam::Central do
       answer = central(admin).ask(thread_of(admin), 'O que os clientes mais perguntam?', agent_kind: 'trainer')
 
       expect(answer).to have_attributes(agent_kind: 'trainer', status: 'blocked', error_code: 'agent_off')
-      expect(answer.content).to eq(I18n.t('crm_ai_team.unusable.agent_off', agent: curator_name))
+      expect(answer.content).to eq(I18n.t('crm_ai_team.unusable.agent_off_brain', agent: curator_name))
     end
 
     it 'sends the words of the Treinador to the Analista when Aprender is off' do

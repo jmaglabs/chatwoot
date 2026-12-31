@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 
 // The tabs of an AI page whose open tab is in the address (?aba=), and of the
-// dialog of the Curador, Auditor e Treinador.
+// dialog of the Brain AI.
 // Not the shared TabBar: its fixed height cuts or pushes the long pt-BR names
 // off a 320px screen. Here each name may wrap. Two columns on a phone, one
 // row from the small breakpoint on. A tab may bring an icon (the blocks of
