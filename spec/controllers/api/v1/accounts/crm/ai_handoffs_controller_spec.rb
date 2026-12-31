@@ -161,7 +161,6 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
       body = response.parsed_body['payload']
       note = conversation.messages.find(body.dig('guidance', 'note_id'))
       expect(body).to include('status' => 'released', 'ai_active' => true)
-      expect(body['guidance']).to include('knowledge' => nil)
       expect(note).to have_attributes(private: true, sender: member)
       expect(note.content).to include(member.name, 'Explique os benefícios: desconto em consultas.')
       expect(conversation.reload).to have_attributes(status: 'pending', assignee_id: nil)
@@ -177,12 +176,12 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
       expect(Crm::AiAgents::Guidance.notes(conversation)).to be_empty
     end
 
-    it 'also suggests it for the knowledge base when asked' do
+    it 'keeps nothing in the knowledge base by itself, even asked by an old screen: the Curador learns on resolve' do
       post "#{path}/#{handoff.id}/resolve", params: { guidance: 'Filiação: R$ 49,90 por mês.', save_to_knowledge: true },
                                             headers: member.create_new_auth_token, as: :json
 
-      expect(response.parsed_body.dig('payload', 'guidance', 'knowledge')).to eq('suggested')
-      expect(CrmKnowledgeSuggestion.last).to have_attributes(status: 'pending', content: 'Filiação: R$ 49,90 por mês.')
+      expect(response.parsed_body.dig('payload', 'guidance')).to have_key('note_id')
+      expect(CrmKnowledgeSuggestion.count).to eq(0)
     end
 
     it 'refuses a blank, short or too long text and keeps the alert' do

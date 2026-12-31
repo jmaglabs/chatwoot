@@ -220,6 +220,7 @@
     "REPLY_CODE_LABEL": "Shortcut (without the /)",
     "REPLY_LABEL": "Text of the canned response",
     "APPROVED_REPLY": "Canned response created. The team sees it when typing / in a conversation.",
-    "REPLY_HISTORY": "Canned response: /{code}"
+    "REPLY_HISTORY": "Canned response: /{code}",
+    "SAVED_ALONE": "Saved by the Curator on its own"
   }
 }

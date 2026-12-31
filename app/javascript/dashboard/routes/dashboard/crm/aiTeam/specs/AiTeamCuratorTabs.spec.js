@@ -304,6 +304,37 @@ describe('the tabs of the Curador, Auditor e Treinador', () => {
     expect(mocks.dialog).toEqual(['open', 'close']);
   });
 
+  it('chooses whether it asks for approval or saves alone, and learns on each resolved conversation', async () => {
+    const wrapper = await mountDialog({
+      agents: [
+        curator({
+          autonomy: 'suggest',
+          autonomies: ['suggest', 'auto'],
+          learning: {
+            ...curator().learning,
+            schedules: ['resolve', 'daily', 'on_demand'],
+            daily: { per_conversation_cents: 0.4 },
+          },
+        }),
+        auditor(),
+      ],
+    });
+    expect(get(wrapper, 'ai-team-curator-save-mode').text()).toContain(
+      'Salvar sozinho'
+    );
+    expect(find(wrapper, 'ai-team-curator-resolve-cost').exists()).toBe(false);
+    await get(wrapper, 'ai-team-curator-save-mode-auto').setValue();
+    await get(wrapper, 'ai-team-curator-schedule-resolve').setValue();
+    expect(get(wrapper, 'ai-team-curator-resolve-cost').text()).toContain(
+      'por conversa resolvida'
+    );
+    expect(status(wrapper)).toContain('Geral');
+    await save(wrapper);
+    expect(AiTeamAgentsAPI.update.mock.calls).toEqual([
+      ['curator', { autonomy: 'auto', learning_schedule: 'resolve' }],
+    ]);
+  });
+
   it('sends nothing of the audit when only Geral changes', async () => {
     const wrapper = await mountDialog();
     await get(wrapper, 'ai-team-curator-switch-enabled').trigger('click');

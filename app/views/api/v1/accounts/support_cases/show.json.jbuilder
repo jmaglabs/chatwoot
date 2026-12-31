@@ -14,10 +14,9 @@ json.events do
     json.user_name event.user&.name
   end
 end
-# Only after an answer kept as guidance. knowledge: 'suggested' or nil.
+# Only after an answer kept as guidance.
 if @guidance
   json.guidance do
     json.note_id @guidance.note.id
-    json.knowledge @guidance.knowledge
   end
 end
