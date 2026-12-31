@@ -83,7 +83,14 @@ const onSent = thread => {
         }}
       </span>
       <span
-        v-if="comment.awaiting_reply"
+        v-if="comment.needs_you"
+        class="px-1.5 py-0.5 rounded-md bg-n-amber-3 text-n-amber-11"
+        data-testid="comment-needs-you"
+      >
+        {{ t('INSTAGRAM_COMMENTS.COMMENT.NEEDS_YOU') }}
+      </span>
+      <span
+        v-else-if="comment.awaiting_reply"
         class="px-1.5 py-0.5 rounded-md bg-n-amber-3 text-n-amber-11"
       >
         {{ t('INSTAGRAM_COMMENTS.COMMENT.AWAITING') }}

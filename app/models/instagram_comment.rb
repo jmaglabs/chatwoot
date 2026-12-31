@@ -64,6 +64,10 @@ class InstagramComment < ApplicationRecord
   belongs_to :conversation, optional: true
   has_one :automation_run, class_name: 'InstagramCommentAutomationRun', dependent: :delete
 
+  # ai_note while "Responder todos com IA" writes; left this way by a job cut short, after a while.
+  AI_WORKING = 'working'.freeze
+  AI_WORKING_TIMEOUT = 15.minutes
+
   validates :external_id, presence: true, uniqueness: { scope: :inbox_id }
 
   before_validation -> { self.last_activity_at ||= commented_at }
@@ -73,6 +77,14 @@ class InstagramComment < ApplicationRecord
   scope :in_thread, ->(root_id) { where(external_id: root_id).or(where(parent_external_id: root_id)) }
   scope :on_instagram, -> { where(inbox_id: Inbox.where(channel_type: 'Channel::Instagram').select(:id)) }
   scope :awaiting_reply, -> { kept.where(from_me: false, hidden: false, answered_at: nil) }
+  # Waiting for a person: the AI (of "Responder todos com IA" or of an automation) left it to the team.
+  scope :needs_person, lambda {
+    awaiting_reply.where(
+      '(instagram_comments.ai_note IS NOT NULL AND (instagram_comments.ai_note <> ? OR instagram_comments.ai_tried_at < ?)) ' \
+      'OR instagram_comments.id IN (?)',
+      AI_WORKING, AI_WORKING_TIMEOUT.ago, InstagramCommentAutomationRun.left_for_team.select(:instagram_comment_id)
+    )
+  }
 
   # The threads with at least one comment of the given relation.
   def self.threads_with(comments)
@@ -131,6 +143,13 @@ class InstagramComment < ApplicationRecord
 
   def awaiting_reply?
     !from_me && !hidden && answered_at.nil? && deleted_at.nil?
+  end
+
+  # Why "Responder todos com IA" left it for a person, or nil.
+  def ai_note_for_team
+    return ai_note unless ai_note == AI_WORKING
+
+    'interrupted' if ai_tried_at < AI_WORKING_TIMEOUT.ago
   end
 
   # Instagram takes no public reply to a comment of a live or to a hidden one.

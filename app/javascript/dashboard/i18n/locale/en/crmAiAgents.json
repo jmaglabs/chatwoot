@@ -547,6 +547,34 @@
       "LIMITS": "Limits: 1 image per answer, 5 images and 1 video per conversation. In Test, nothing is created or charged.",
       "NO_KEY": "To create images and videos, add and turn on the OpenRouter key in Integrations. Without it, the agent answers in text only.",
       "LINK": "Open Integrations"
+    },
+    "COMMENTS": {
+      "NAME": "Comment agent",
+      "SUMMARY": "Writes the replies of “Reply to all with AI” in the comments.",
+      "DESCRIPTION": "How the AI replies to the comments of the Instagram and Facebook page posts, when an administrator asks to “Reply to all with AI” in Comments.",
+      "ON": "On: it can reply when an administrator asks.",
+      "OFF": "Off: the AI replies to no comment.",
+      "MODEL": "It uses the main AI of the account ({model}), with its reserves.",
+      "NO_MODEL": "It uses the main AI of the account, which has no model yet.",
+      "AI_SETTINGS": "Change in Settings > AI > General",
+      "INSTRUCTIONS": "Instructions and tone",
+      "INSTRUCTIONS_PLACEHOLDER": "E.g.: Be cheerful and use few emojis. We ship nationwide. Always invite the person to send a direct message.",
+      "TOPICS": {
+        "TITLE": "What stays for the team",
+        "ALWAYS": "Spam, insults and delicate subjects always stay for the team.",
+        "COMPLAINT": "Complaints and problems with orders",
+        "PRICE": "Price, discount and payment"
+      },
+      "KNOWLEDGE_HELP": "The agent uses the instructions above, the caption of the post and the knowledge base. When it does not find the answer, the comment stays for the team.",
+      "TEST": {
+        "TITLE": "Test",
+        "HELP": "It calls the AI of the account, which has a small cost. Nothing is published.",
+        "PLACEHOLDER": "Write a sample comment",
+        "RUN": "Test with AI",
+        "REPLY": "It would reply:"
+      },
+      "SAVE": "Save",
+      "SAVED": "Comment agent saved."
     }
   },
   "CRM_ALERTS": {

@@ -15,7 +15,8 @@ class AuditLogs::Search
     'User' => %w[User SuperAdmin],
     'Contact' => %w[Contact Company Note CrmContactMemory CrmContactOwner],
     'CrmFunnel' => %w[CrmFunnel CrmFunnelStage CrmFunnelMember CrmFunnelInbox CrmTask],
-    'CrmAiAgent' => %w[CrmAiAgent CrmAiRouter CrmAiTeamAgent CrmAiTeamSchedule CrmAiAuditSetting CrmAiAuditCriterion],
+    'CrmAiAgent' => %w[CrmAiAgent CrmAiRouter CrmAiTeamAgent CrmAiTeamSchedule CrmAiAuditSetting CrmAiAuditCriterion
+                       InstagramCommentAgent],
     'CrmAiProviderKey' => %w[CrmAiProviderKey CrmAiVoiceKey CrmAiWebSearchKey],
     'CrmKnowledgeItem' => %w[CrmKnowledgeItem CrmKnowledgeFile CrmCompanyMemory],
     'CrmCampaign' => %w[CrmCampaign Campaign CrmFollowupFlow CrmSendSetting],

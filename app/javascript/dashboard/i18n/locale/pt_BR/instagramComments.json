@@ -33,13 +33,15 @@
       "ALL": "Todos",
       "AWAITING": "Sem resposta",
       "SUGGESTED": "Sugestões da IA",
-      "HIDDEN": "Ocultos"
+      "HIDDEN": "Ocultos",
+      "NEEDS_YOU": "Precisa de você"
     },
     "EMPTY": {
       "ALL": "Nenhum comentário ainda. Os novos aparecem aqui sozinhos.",
       "AWAITING": "Nenhum comentário esperando resposta.",
       "SUGGESTED": "Nenhuma sugestão da IA esperando aprovação.",
-      "HIDDEN": "Nenhum comentário oculto."
+      "HIDDEN": "Nenhum comentário oculto.",
+      "NEEDS_YOU": "Nada esperando por você."
     },
     "COMMENT": {
       "UNKNOWN": "Pessoa sem nome",
@@ -53,7 +55,8 @@
       "AD": "Em um anúncio",
       "AD_TITLE": "No anúncio: {title}",
       "PRIVATE_SENT": "Mensagem privada enviada",
-      "OPEN_CONVERSATION": "Abrir conversa"
+      "OPEN_CONVERSATION": "Abrir conversa",
+      "NEEDS_YOU": "Precisa de você"
     },
     "AI": {
       "SUGGESTION": "Resposta sugerida pela IA",
@@ -225,6 +228,35 @@
           "FOR_TEAM": "Ficou para a equipe"
         }
       }
+    },
+    "REPLY_ALL": {
+      "OPEN": "Responder todos com IA",
+      "TITLE": "Responder todos com IA",
+      "DESCRIPTION": "A IA escreve uma resposta para cada conversa sem resposta e publica na hora, em nome da empresa. Spam, ofensas e assuntos delicados ficam para você.",
+      "CONFIRM": "Responder",
+      "COUNTING": "Contando os comentários…",
+      "COUNT": "{count} resposta a publicar | {count} respostas a publicar",
+      "NONE": "Nenhum comentário para a IA responder agora.",
+      "THREADS": "São {count} comentários sem resposta. Os da mesma conversa recebem uma resposta só.",
+      "LEFT_OUT": "{count} comentário fica de fora: já espera por você, é de uma live ou já está numa automação. | {count} comentários ficam de fora: já esperam por você, são de uma live ou já estão numa automação.",
+      "COST": "Custo aproximado: {cost}, com o modelo {model}.",
+      "CAP": "Se chegar a {cap}, ela para.",
+      "OVER_BUDGET": "Isso passa do que resta do limite mensal da IA ({amount}). Ela para quando o limite acabar.",
+      "AGENT_OFF": "O agente de comentários está desligado. Configure e ligue em Agentes para a IA responder.",
+      "SET_UP_AGENT": "Configurar o agente de comentários",
+      "SEND_PAUSED": "Os envios automáticos da conta estão pausados. Nada é respondido até a pausa terminar.",
+      "AI_SETTINGS": "Abrir as configurações da IA",
+      "RETEST": "Já resolveu no provedor? Use “Testar conexão” na key, em Configurações > Integrações, para liberar.",
+      "ALREADY": "A IA já está respondendo.",
+      "REQUEST_ERROR": "Não deu certo. Tente de novo.",
+      "RUNNING": "Respondendo com IA: {processed} de {total}",
+      "RUNNING_IN": "Respondendo com IA em {name}: {processed} de {total}",
+      "DONE": "A IA não publicou nenhuma resposta. | A IA publicou {count} resposta. | A IA publicou {count} respostas.",
+      "FOR_YOU": "{count} comentário precisa de você. | {count} comentários precisam de você.",
+      "SHOW": "Ver",
+      "SPENT": "Custo: {cost}",
+      "STOP": "Parar",
+      "DISMISS": "Fechar este aviso"
     }
   }
 }

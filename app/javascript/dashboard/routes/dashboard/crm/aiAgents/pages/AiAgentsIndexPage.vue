@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useSocialAccess } from 'dashboard/composables/useSocialAccess';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -11,6 +12,7 @@ import ScreenTabs from 'dashboard/components-next/screenTabs/ScreenTabs.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
+import CommentAgentCard from '../components/CommentAgentCard.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { choiceName } from '../../../settings/crmAi/helpers';
 import { MCP_ROUTE, ROUTES, apiErrorMessage, channelName } from '../helpers';
@@ -28,6 +30,8 @@ const { accountScopedRoute } = useAccount();
 // The setup guide and the access for an external AI (MCP) stay with
 // administrators.
 const { isAdmin } = useAdmin();
+// The comment agent only makes sense with an inbox whose posts have comments.
+const { hasSocialInbox } = useSocialAccess();
 
 const agents = ref([]);
 const isLoading = ref(true);
@@ -149,6 +153,7 @@ onMounted(load);
     </template>
 
     <AiSetupWarning />
+    <CommentAgentCard v-if="hasSocialInbox" />
 
     <div v-if="isLoading" class="flex justify-center py-10">
       <Spinner />

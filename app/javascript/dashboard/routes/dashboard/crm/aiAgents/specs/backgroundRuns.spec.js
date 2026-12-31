@@ -101,6 +101,28 @@ describe('background runs texts', () => {
     );
   });
 
+  it('names and sums up the replies to comments', () => {
+    const row = {
+      grouped: false,
+      kind: 'comment_replies',
+      status: 'ok',
+      items_processed: 9,
+      items_created: 7,
+      failed: 1,
+      stopped: 'network_disconnected',
+    };
+
+    expect(kindName(t, row.kind)).toBe('Respostas a comentários com IA');
+    expect(rowSummary(t, row)).toBe('Publicou 7 respostas a comentários');
+    expect(noteText(t, row)).toBe(
+      'Parou antes do fim: a conexão com a Meta caiu. Reconecte a caixa. 1 resposta não foi publicada por causa de um erro.'
+    );
+    ['send_paused', 'network_permission', 'network_limit', 'no_answer'].forEach(
+      stopped =>
+        expect(noteText(t, { ...row, stopped })).toContain('Parou antes do fim')
+    );
+  });
+
   it('says why conversations have no score, apart from the failures', () => {
     const text = numbers => withoutScoreText(t, { without_score: numbers });
 

@@ -4,6 +4,7 @@ import { createStore } from 'vuex';
 import { withFullI18n } from 'test-i18n';
 import InstagramCommentsAPI from 'dashboard/api/instagramComments';
 import InstagramPostsAPI from 'dashboard/api/instagramPosts';
+import InstagramCommentReplyAllAPI from 'dashboard/api/instagramCommentReplyAll';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
@@ -86,11 +87,17 @@ let wrapper;
 const reauthorize = vi.fn();
 const mountPage = async (
   query = {},
-  { allowed = true, admin = true, channelType = 'Channel::Instagram' } = {}
+  {
+    allowed = true,
+    admin = true,
+    ai = true,
+    channelType = 'Channel::Instagram',
+  } = {}
 ) => {
   usePolicy.mockReturnValue({
     can: () => allowed,
     checkPermissions: () => admin,
+    isFeatureFlagEnabled: () => ai,
   });
   const path = '/app/accounts/:accountId/instagram/comments';
   const page = { template: '<div />' };
@@ -153,6 +160,9 @@ describe('InstagramCommentsPage', () => {
     ['get', 'sync', 'syncComments'].forEach(name =>
       vi.spyOn(InstagramPostsAPI, name).mockReset()
     );
+    vi.spyOn(InstagramCommentReplyAllAPI, 'get')
+      .mockReset()
+      .mockResolvedValue({ data: { estimate: null, run: null } });
     answerPosts([post(1), post(2, { awaiting_count: 3 })]);
     answerComments([thread(10)]);
     InstagramPostsAPI.sync.mockResolvedValue({
@@ -199,6 +209,48 @@ describe('InstagramCommentsPage', () => {
   it('has the automations as a tab next to the comments', async () => {
     await mountPage();
     expect(wrapper.getComponent(ScreenTabs).props('group')).toBe('comments');
+  });
+
+  it('offers “reply to all” to administrators of an account with AI', async () => {
+    await mountPage();
+    expect(byTest('instagram-reply-all').text()).toBe('Responder todos com IA');
+    expect(InstagramCommentReplyAllAPI.get).toHaveBeenCalledWith({
+      inboxId: 3,
+    });
+    await byTest('instagram-reply-all').trigger('click');
+    await flushPromises();
+    expect(openDialog().text()).toContain('Responder todos com IA');
+    wrapper.unmount();
+
+    InstagramCommentReplyAllAPI.get.mockClear();
+    await mountPage({}, { admin: false });
+    expect(byTest('instagram-reply-all').exists()).toBe(false);
+    wrapper.unmount();
+
+    await mountPage({}, { ai: false });
+    expect(byTest('instagram-reply-all').exists()).toBe(false);
+    expect(InstagramCommentReplyAllAPI.get).not.toHaveBeenCalled();
+  });
+
+  it('marks and filters what the AI left for a person', async () => {
+    answerComments([thread(10, { needs_you: true })]);
+    const { router } = await mountPage({ post: 'all', filter: 'needs_you' });
+    expect(InstagramCommentsAPI.get).toHaveBeenLastCalledWith(
+      expect.objectContaining({ filter: 'needs_you' })
+    );
+    expect(byTest('comment-needs-you').text()).toBe('Precisa de você');
+
+    await router.push({ query: { post: 'all' } });
+    await flushPromises();
+    await wrapper
+      .findAll('[data-testid="instagram-filters"] button')[0]
+      .trigger('click');
+    await flushPromises();
+    await router.push({ query: { post: 'all', filter: 'needs_you' } });
+    await flushPromises();
+    expect(InstagramCommentsAPI.get).toHaveBeenLastCalledWith(
+      expect.objectContaining({ filter: 'needs_you' })
+    );
   });
 
   it('shows the kept posts with the ones read from Instagram, newest first', async () => {

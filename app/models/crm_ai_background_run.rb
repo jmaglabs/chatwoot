@@ -34,6 +34,10 @@ class CrmAiBackgroundRun < ApplicationRecord
     'cost_cap' => %w[stopped_cost_cap],
     'off' => %w[stopped_off],
     'daily_limit' => %w[stopped_daily_limit],
+    'send_paused' => %w[stopped_send_paused],
+    'network_disconnected' => %w[stopped_network_disconnected],
+    'network_permission' => %w[stopped_network_permission],
+    'network_limit' => %w[stopped_network_limit],
     'cancelled' => %w[stopped_cancelled]
   }.freeze
   # A run that read nothing and stopped for one of these failed: it was not skipped.
