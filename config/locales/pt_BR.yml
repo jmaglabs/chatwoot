@@ -1027,6 +1027,7 @@ pt_BR:
       %{format_messages}
   crm_knowledge:
     errors:
+      subject_invalid: 'Escolha um dos assuntos da lista.'
       title_blank: 'Informe um título para o artigo.'
       title_long: 'O título pode ter até 150 caracteres.'
       content_blank: 'Escreva o conteúdo do artigo.'

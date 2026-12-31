@@ -5,6 +5,8 @@
 # Administrators keep them. An item with a `crm_ai_agent` is read by that agent
 # alone: the text it had before the base.
 class CrmKnowledgeItem < ApplicationRecord
+  include CrmKnowledgeSubject
+
   logs_activity name: :title
 
   # mcp: written by an external AI (mcp_access); it starts turned off.
@@ -76,10 +78,12 @@ class CrmKnowledgeItem < ApplicationRecord
     old = self.class.find_by(id: replaces_id, account_id: account_id)
     if old
       old.update!(active: false)
+      # The new version stays where the old one was filed.
+      self.subject ||= old.subject
       CrmAiAgent.replace_knowledge_item(account_id, old.id, id)
       InstagramCommentAgent.replace_knowledge_item(account_id, old.id, id)
     end
-    update_columns(replaces_id: nil) # rubocop:disable Rails/SkipsModelValidations
+    update_columns(replaces_id: nil, subject: subject) # rubocop:disable Rails/SkipsModelValidations
   end
 
   def strip_text

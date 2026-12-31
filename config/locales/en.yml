@@ -998,6 +998,7 @@ en:
       %{format_messages}
   crm_knowledge:
     errors:
+      subject_invalid: 'Choose one of the listed subjects.'
       title_blank: 'Enter a title for the article.'
       title_long: 'The title can have up to 150 characters.'
       content_blank: 'Write the content of the article.'

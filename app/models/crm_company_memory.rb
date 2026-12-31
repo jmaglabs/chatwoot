@@ -5,6 +5,8 @@
 # and approved by one of them (CrmKnowledgeSuggestion).
 # All of it goes in every call to the AI, so it is kept short and few.
 class CrmCompanyMemory < ApplicationRecord
+  include CrmKnowledgeSubject
+
   logs_activity
 
   SOURCES = %w[manual ai_suggestion].freeze

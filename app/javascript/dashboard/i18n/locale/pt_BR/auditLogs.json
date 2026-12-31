@@ -495,7 +495,8 @@
       "WEBSITE": "site",
       "HOURS": "horário da semana",
       "SPECIAL_HOURS": "datas especiais",
-      "PHOTOS": "fotos"
+      "PHOTOS": "fotos",
+      "SUBJECT": "assunto"
     }
   }
 }

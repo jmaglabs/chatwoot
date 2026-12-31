@@ -42,11 +42,11 @@ class Api::V1::Accounts::Crm::CompanyMemoriesController < Api::V1::Accounts::Crm
   end
 
   def memory_params
-    params.permit(:content, :active, :valid_until)
+    params.permit(:content, :active, :valid_until, :subject)
   end
 
   def memory_json(memory)
-    memory.slice(:id, :content, :active, :source, :valid_until).merge(
+    memory.slice(:id, :content, :active, :source, :valid_until, :subject).merge(
       expired: memory.expired?, updated_at: memory.updated_at.to_i, updated_by: memory.updated_by&.available_name
     )
   end
