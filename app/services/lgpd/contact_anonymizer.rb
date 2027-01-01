@@ -207,7 +207,7 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
     runs = InstagramCommentAutomationRun.where(instagram_comment_id: comments.select(:id))
     runs.where(needs_approval: true, finished_at: nil).update_all(finished_at: Time.current, error_code: 'ai_discarded')
     runs.update_all(person_external_id: code)
-    @counts['other_records'] += comments.update_all(username: nil, from_external_id: code)
+    @counts['other_records'] += comments.update_all(username: nil, permalink: nil, from_external_id: code)
   end
 
   def anonymize_crm_records

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_27_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_28_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -3252,6 +3252,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_27_100000) do
     t.string "ad_title"
     t.datetime "ai_tried_at"
     t.string "ai_note", limit: 30
+    t.text "permalink"
     t.index ["account_id"], name: "index_instagram_comments_on_account_id"
     t.index ["conversation_id"], name: "index_instagram_comments_on_conversation_id"
     t.index ["inbox_id", "external_id"], name: "index_instagram_comments_on_inbox_id_and_external_id", unique: true

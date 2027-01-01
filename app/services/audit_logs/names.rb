@@ -20,7 +20,9 @@ class AuditLogs::Names
       id = last(changes[key])
       [key.to_sym, find(type, id)] if id.is_a?(Integer)
     end
-    { record: record(audit), **mentions.to_h }.compact
+    mentions = mentions.to_h
+    mentions[:inbox_id] = comment_place(changes['inbox_id']) if audit.auditable_type == 'InstagramComment'
+    { record: record(audit), **mentions }.compact
   end
 
   def person(id)
@@ -28,6 +30,12 @@ class AuditLogs::Names
   end
 
   private
+
+  # A comment of a page is on Facebook, not in the chats that name its inbox.
+  def comment_place(inbox_id)
+    inbox = Inbox.find_by(account_id: @account_id, id: inbox_id)
+    inbox ? InstagramCommentPresenter.place(inbox) : find('Inbox', inbox_id)
+  end
 
   def record(audit)
     return if UNNAMED.include?(audit.auditable_type)

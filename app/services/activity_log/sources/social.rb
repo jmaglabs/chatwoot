@@ -19,8 +19,8 @@ class ActivityLog::Sources::Social < ActivityLog::Sources::Base
   # The ones written in the app of the network come without author: they are in Comentários.
   def replies
     scope = scoped(InstagramComment).where(from_me: true).where.not(user_id: nil)
-    source('comment_reply', scope, at: :commented_at, user: :user_id, nobody: nil, includes: [:user, :inbox]) do |comment|
-      row('comment_replied', person(comment.user), inbox_name: comment.inbox&.name)
+    source('comment_reply', scope, at: :commented_at, user: :user_id, nobody: nil, includes: [:user, { inbox: :channel }]) do |comment|
+      row('comment_replied', person(comment.user), inbox_name: InstagramCommentPresenter.place(comment.inbox))
     end
   end
 
@@ -28,9 +28,9 @@ class ActivityLog::Sources::Social < ActivityLog::Sources::Base
   def automatic_replies
     authors = { ai: ->(scope, id) { id ? scope.none : scope.where.not(ai_reply: nil) }, automation: ->(scope, _id) { scope.where(ai_reply: nil) } }
     scope = scoped(InstagramCommentAutomationRun).where(approved_by_id: nil).where.not(finished_at: nil).where(ANSWERED)
-    source('comment_automation', scope, at: :finished_at, who: authors, includes: [:automation, { instagram_comment: :inbox }]) do |run|
+    source('comment_automation', scope, at: :finished_at, who: authors, includes: [:automation, { instagram_comment: { inbox: :channel } }]) do |run|
       row('comment_automation', run.ai_reply ? ai : ActivityLog::Actor.automation,
-          name: run.automation.name, inbox_name: run.instagram_comment.inbox&.name)
+          name: run.automation.name, inbox_name: InstagramCommentPresenter.place(run.instagram_comment.inbox))
     end
   end
 

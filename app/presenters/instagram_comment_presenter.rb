@@ -1,6 +1,6 @@
 # The posts and comment threads of the page "Comentários".
 class InstagramCommentPresenter
-  INCLUDES = [:instagram_post, :user, :conversation, :inbox, { automation_run: :automation }].freeze
+  INCLUDES = [:instagram_post, :user, :conversation, { inbox: :channel, automation_run: :automation }].freeze
 
   def self.posts(posts)
     awaiting = InstagramComment.awaiting_reply.where(instagram_post_id: posts.map(&:id)).group(:instagram_post_id).count
@@ -20,6 +20,14 @@ class InstagramCommentPresenter
     return inbox.name unless inbox.channel.is_a?(Channel::FacebookPage)
 
     inbox.account.facebook_pages.many? ? "#{inbox.channel.name} (#{inbox.name})" : inbox.channel.name
+  end
+
+  # Where a comment was made: "Facebook (name of the page)", never the name of the inbox of its chats.
+  def self.place(inbox)
+    return inbox.name unless inbox.facebook?
+
+    page = inbox.channel.provider_name.presence
+    page ? "Facebook (#{page})" : inbox.channel.name
   end
 
   # label: the name and the account behind it, such as "Instagram (@loja)" and "Facebook (Loja Azul)".
@@ -46,7 +54,7 @@ class InstagramCommentPresenter
 
   def self.replies_of(threads)
     InstagramComment.kept.where(inbox_id: threads.map(&:inbox_id).uniq, parent_external_id: threads.map(&:external_id))
-                    .includes(:user, :conversation, :inbox, { automation_run: :automation })
+                    .includes(*INCLUDES)
                     .order(:commented_at, :id).group_by(&:parent_external_id)
   end
   private_class_method :replies_of
@@ -59,7 +67,7 @@ class InstagramCommentPresenter
       commented_at: comment.commented_at.to_i, awaiting_reply: comment.awaiting_reply?, can: comment.possible_actions,
       user_name: comment.user&.available_name, private_replied_at: comment.private_replied_at&.to_i,
       conversation_id: comment.conversation&.display_id, profile_url: comment.profile_url,
-      ad: ({ title: comment.ad_title } if comment.ad_external_id)
+      **origin_payload
     }
   end
 
@@ -80,6 +88,11 @@ class InstagramCommentPresenter
   end
 
   private
+
+  def origin_payload
+    { inbox_name: self.class.place(comment.inbox), url: comment.facebook_url, unnamed_by_facebook: comment.unnamed_by_facebook?,
+      ad: ({ title: comment.ad_title } if comment.ad_external_id) }
+  end
 
   # What "Responder todos com IA" left is newer than what an automation did.
   def team_note(run)

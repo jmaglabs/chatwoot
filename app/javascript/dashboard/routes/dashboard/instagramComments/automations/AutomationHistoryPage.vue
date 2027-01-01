@@ -94,7 +94,10 @@ const statusLabel = status =>
               {{
                 run.profile_url
                   ? `@${run.username}`
-                  : run.username || t('INSTAGRAM_COMMENTS.COMMENT.UNKNOWN')
+                  : run.username ||
+                    (run.unnamed_by_facebook
+                      ? t('INSTAGRAM_COMMENTS.COMMENT.UNKNOWN_FACEBOOK')
+                      : t('INSTAGRAM_COMMENTS.COMMENT.UNKNOWN'))
               }}
             </span>
             <LastActivity :time="run.created_at" />
@@ -150,6 +153,15 @@ const statusLabel = status =>
             >
               {{ t('INSTAGRAM_COMMENTS.COMMENT.OPEN_CONVERSATION') }}
             </RouterLink>
+            <a
+              v-if="run.url"
+              :href="run.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-n-blue-11 hover:underline"
+            >
+              {{ t('INSTAGRAM_COMMENTS.COMMENT.OPEN_ON_FACEBOOK') }}
+            </a>
           </span>
         </li>
       </ul>

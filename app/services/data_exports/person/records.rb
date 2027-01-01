@@ -146,9 +146,9 @@ class DataExports::Person::Records
   end
 
   def instagram_comments
-    InstagramComment.of_contact(contact).includes(:inbox, :instagram_post).order(:id).map do |comment|
-      { created_at: comment.commented_at, inbox: comment.inbox.name, username: comment.username, source_id: comment.from_external_id,
-        content: comment.text, post_url: comment.instagram_post.permalink }
+    InstagramComment.of_contact(contact).includes({ inbox: :channel }, :instagram_post).order(:id).map do |comment|
+      { created_at: comment.commented_at, inbox: InstagramCommentPresenter.place(comment.inbox), username: comment.username,
+        source_id: comment.from_external_id, content: comment.text, post_url: comment.instagram_post.permalink }
     end
   end
 

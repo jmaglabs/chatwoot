@@ -12,6 +12,7 @@
 #  last_activity_at   :datetime         not null
 #  like_count         :integer          default(0), not null
 #  live               :boolean          default(FALSE), not null
+#  permalink          :text
 #  private_replied_at :datetime
 #  text               :text
 #  username           :string
@@ -132,6 +133,18 @@ class InstagramComment < ApplicationRecord
     "https://www.instagram.com/#{username}/" if username.present? && inbox.instagram_direct?
   end
 
+  # Where the person reads it on Facebook, with the name of who wrote it, which the network may not tell here. The link it
+  # gave or, for a comment not read again since we keep it, the same one built from the link of its post.
+  def facebook_url
+    return if !inbox.facebook? || anonymized?
+
+    permalink.presence || permalink_from_post
+  end
+
+  def unnamed_by_facebook?
+    inbox.facebook? && username.blank? && !anonymized?
+  end
+
   def anonymized?
     from_external_id.to_s.start_with?(ANONYMIZED_PREFIX)
   end
@@ -165,5 +178,16 @@ class InstagramComment < ApplicationRecord
   # Instagram always shows the comments of the account itself.
   def hideable?
     deleted_at.nil? && !live && !from_me
+  end
+
+  private
+
+  # The ids come as "<post>_<comment>"; the link of a reply names the comment of the thread too.
+  def permalink_from_post
+    post = instagram_post.permalink
+    return unless post&.start_with?('https://')
+
+    comment_id, reply_id = [parent_external_id, external_id].compact.map { |id| id.split('_').last }
+    "#{post}#{post.include?('?') ? '&' : '?'}#{{ comment_id: comment_id, reply_comment_id: reply_id }.compact.to_query}"
   end
 end

@@ -312,6 +312,26 @@ describe('InstagramCommentsPage', () => {
       expect(wrapper.find('textarea').element.value).toBe('');
     });
 
+    it('says that Facebook sent no name and links to the comment there', async () => {
+      const url = 'https://www.facebook.com/1/posts/2?comment_id=3';
+      answerComments([
+        thread(10, {
+          username: null,
+          profile_url: null,
+          unnamed_by_facebook: true,
+          url,
+        }),
+      ]);
+      await mountPage({ post: '1' }, { channelType });
+      expect(byTest('comment').text()).toContain(
+        'Nome não informado pelo Facebook'
+      );
+      const link = byTest('comment-open-facebook');
+      expect(link.text()).toBe('Ver no Facebook');
+      expect(link.attributes('href')).toBe(url);
+      expect(link.attributes('target')).toBe('_blank');
+    });
+
     it('connects the page again, asking for the comments, and reads them', async () => {
       InstagramPostsAPI.sync.mockRejectedValueOnce(noPermission);
       await mountPage({}, { channelType });
