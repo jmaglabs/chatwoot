@@ -35,7 +35,7 @@ class Api::V1::Accounts::InstagramCommentAutomationsController < Api::V1::Accoun
   end
 
   def runs
-    runs = @automation.runs.includes(:conversation, instagram_comment: :instagram_post).order(created_at: :desc, id: :desc)
+    runs = @automation.runs.includes(:conversation, instagram_comment: [:instagram_post, { inbox: :channel }]).order(created_at: :desc, id: :desc)
                       .page(params[:page]).per(RUNS_PER_PAGE).without_count
     render json: { payload: runs.map { |run| InstagramCommentAutomationPresenter.run(run) }, meta: { next_page: runs.next_page } }
   end
@@ -43,7 +43,7 @@ class Api::V1::Accounts::InstagramCommentAutomationsController < Api::V1::Accoun
   private
 
   def automations
-    InstagramCommentAutomation.where(inbox_id: social_inboxes.select(:id)).includes(:inbox)
+    InstagramCommentAutomation.where(inbox_id: social_inboxes.select(:id)).includes(inbox: :channel)
   end
 
   def set_automation

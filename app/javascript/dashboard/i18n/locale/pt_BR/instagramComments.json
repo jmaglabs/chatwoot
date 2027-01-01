@@ -45,6 +45,8 @@
     },
     "COMMENT": {
       "UNKNOWN": "Pessoa sem nome",
+      "UNKNOWN_FACEBOOK": "Nome não informado pelo Facebook",
+      "OPEN_ON_FACEBOOK": "Ver no Facebook",
       "ME": "Seu perfil",
       "BY": "por {name}",
       "NO_TEXT": "Comentário sem texto",

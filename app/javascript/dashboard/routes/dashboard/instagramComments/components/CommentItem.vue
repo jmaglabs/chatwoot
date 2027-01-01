@@ -67,7 +67,12 @@ const onSent = thread => {
         {{ `@${comment.username}` }}
       </a>
       <span v-else class="text-sm font-medium break-words text-n-slate-12">
-        {{ comment.username || t('INSTAGRAM_COMMENTS.COMMENT.UNKNOWN') }}
+        {{
+          comment.username ||
+          (comment.unnamed_by_facebook
+            ? t('INSTAGRAM_COMMENTS.COMMENT.UNKNOWN_FACEBOOK')
+            : t('INSTAGRAM_COMMENTS.COMMENT.UNKNOWN'))
+        }}
       </span>
       <span v-if="comment.user_name" class="text-n-slate-11">
         {{ t('INSTAGRAM_COMMENTS.COMMENT.BY', { name: comment.user_name }) }}
@@ -214,6 +219,17 @@ const onSent = thread => {
         data-testid="comment-delete"
         @click="emit('remove', comment)"
       />
+      <a
+        v-if="comment.url"
+        :href="comment.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center h-6 gap-1 px-2 text-xs font-medium rounded-lg text-n-slate-11 hover:bg-n-alpha-2"
+        data-testid="comment-open-facebook"
+      >
+        <span class="i-lucide-external-link size-3.5" aria-hidden="true" />
+        {{ t('INSTAGRAM_COMMENTS.COMMENT.OPEN_ON_FACEBOOK') }}
+      </a>
     </div>
     <ReplyForm
       v-if="openForm"

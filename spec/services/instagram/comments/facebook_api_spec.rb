@@ -43,12 +43,13 @@ RSpec.describe Instagram::Comments::FacebookApi do
                 parent: { id: '9_1' }, comments: { data: [nested] } }
       stub_graph(:get, 'page-1_9/comments', data: [
                    { id: '9_1', message: 'Tem azul?', from: { id: 'person-1', name: 'Maria Silva' }, created_time: '2026-12-20T10:00:00+0000',
-                     is_hidden: false, like_count: 2, comments: { data: [reply] } }
+                     is_hidden: false, like_count: 2, comments: { data: [reply] }, permalink_url: 'https://www.facebook.com/10/posts/9?comment_id=1' }
                  ])
 
       expect(reader.comments(post)).to be_nil
 
       expect(post.comments.top_level.sole).to have_attributes(external_id: '9_1', username: 'Maria Silva', like_count: 2)
+      expect(post.comments.top_level.sole.facebook_url).to eq('https://www.facebook.com/10/posts/9?comment_id=1')
       expect(post.comments.where(parent_external_id: '9_1').order(:external_id).pluck(:external_id, :from_me)).to eq([['9_2', true], ['9_3', false]])
       expect(post.comments.awaiting_reply.pluck(:external_id)).to eq(['9_3'])
     end
