@@ -27,7 +27,7 @@ class InstagramCommentPresenter
     return inbox.name unless inbox.facebook?
 
     page = inbox.channel.provider_name.presence
-    page ? "Facebook (#{page})" : inbox_name(inbox)
+    page ? "Facebook (#{page})" : inbox.channel.name
   end
 
   # label: the name and the account behind it, such as "Instagram (@loja)" and "Facebook (Loja Azul)".

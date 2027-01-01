@@ -410,6 +410,16 @@ RSpec.describe 'Instagram comments API', type: :request do
       expect(AuditLogs::Names.new(account.id).of(audit)).to include(inbox_id: 'Facebook (Loja Azul)')
     end
 
+    it 'is still called Facebook when the name of the page was not saved' do
+      channel.update!(provider_name: nil)
+      inbox.update!(name: 'Messenger')
+      create(:channel_facebook_page, account: account, page_id: 'page-2', inbox: create(:inbox, account: account))
+
+      call(:get, 'instagram_comments', inbox_id: inbox.id, post_id: instagram_post.id)
+
+      expect(body['payload'].sole['inbox_name']).to eq('Facebook')
+    end
+
     it 'goes with the name of its inbox when the account has more pages' do
       inbox.update!(name: 'Loja Centro')
       create(:channel_facebook_page, account: account, page_id: 'page-2', inbox: create(:inbox, account: account))
