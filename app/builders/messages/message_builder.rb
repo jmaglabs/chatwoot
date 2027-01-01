@@ -181,7 +181,12 @@ class Messages::MessageBuilder
       in_reply_to: @in_reply_to,
       echo_id: @params[:echo_id],
       source_id: @params[:source_id]
-    }.merge(external_created_at).merge(automation_rule_id).merge(campaign_id).merge(template_params)
+    }.merge(external_created_at).merge(automation_rule_id).merge(campaign_id).merge(template_params).merge(machine_written)
+  end
+
+  # Set only by the server (plain hash params): a request cannot ask for it.
+  def machine_written
+    @params.instance_of?(Hash) && @params[:machine_written] ? { machine_written: true } : {}
   end
 
   def email_inbox?

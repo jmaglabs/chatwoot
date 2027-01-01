@@ -63,7 +63,8 @@ class Crm::AiAgents::Handoff
     return if bot.nil?
 
     Messages::MessageBuilder.new(bot, @conversation, { content: note_text, private: true, message_type: :outgoing,
-                                                       source_id: "#{Crm::AiAgents::NOTE_SOURCE_PREFIX}#{@handoff.id}" }).perform
+                                                       source_id: "#{Crm::AiAgents::NOTE_SOURCE_PREFIX}#{@handoff.id}",
+                                                       machine_written: true }).perform
   end
 
   def note_text

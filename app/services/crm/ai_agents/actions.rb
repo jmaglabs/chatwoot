@@ -343,7 +343,7 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
     content = with_account_locale { I18n.t('crm_ai_agents.actions.note', agent: @agent.name) }
     Messages::MessageBuilder.new(@agent.agent_bot, @conversation,
                                  { content: "#{content}\n#{lines.map { |item| "- #{item}" }.join("\n")}",
-                                   private: true, message_type: :outgoing }).perform
+                                   private: true, message_type: :outgoing, machine_written: true }).perform
   end
 
   def with_account_locale(&)

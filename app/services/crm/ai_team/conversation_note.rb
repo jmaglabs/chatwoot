@@ -10,8 +10,6 @@ class Crm::AiTeam::ConversationNote
   TRANSCRIPT_MESSAGES = 40
   MESSAGE_CHARS = 600
   MAX_TOKENS = 700
-  # The "!" that turns a Markdown link into an image: a message loads images as soon as it is read.
-  MARKDOWN_IMAGE = /!+(?=\[)/
 
   SYSTEM = <<~PROMPT.freeze
     You are the internal assistant of a customer service and sales team, inside one conversation with a customer.
@@ -91,13 +89,8 @@ class Crm::AiTeam::ConversationNote
     header = I18n.t('crm_ai_team.note.header', name: @user.try(:available_name) || @user.try(:name))
     @conversation.messages.create!(
       account_id: @account.id, inbox_id: @conversation.inbox_id, message_type: :outgoing, private: true,
-      content: "#{header}\n\n#{without_images(reply.content)}", source_id: "#{SOURCE_PREFIX}#{@message.id}"
+      content: "#{header}\n\n#{reply.content}", source_id: "#{SOURCE_PREFIX}#{@message.id}", machine_written: true
     )
-  end
-
-  # An address written by the AI (it reads what the customer sends) is only opened by a click.
-  def without_images(text)
-    text.to_s.gsub(MARKDOWN_IMAGE, '')
   end
 
   def log(question, reply, note)

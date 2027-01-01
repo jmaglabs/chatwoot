@@ -20,7 +20,7 @@ module Liquidable
   end
 
   def liquid_processable_message?
-    content.present? && (message_type == 'outgoing' || message_type == 'template')
+    !machine_written && content.present? && (message_type == 'outgoing' || message_type == 'template')
   end
 
   def process_liquid_in_content
