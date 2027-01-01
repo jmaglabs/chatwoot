@@ -224,7 +224,7 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
       reason = Crm::AiAgents::HandoffTool.normalize_reason(arguments['reason'])
       # Only a fixed text reaches the customer, never the model text.
       handoff(agent, reason, arguments['summary'], Crm::AiAgents::HandoffTool.customer_message(agent, arguments['reason']),
-              question: arguments['question'])
+              pending_question: arguments['question'])
       return
     end
 
@@ -252,7 +252,7 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
       handoff(agent, 'ai_unavailable', 'empty_reply', nil)
     elsif Crm::AiAgents::PromiseCheck.promised?(content, tool_calls)
       # It said a person comes, but called no tool: now one does, and the customer gets that same text.
-      handoff(agent, 'requested_by_ai', Crm::AiAgents::PromiseCheck.summary(@conversation.account), content)
+      handoff(agent, 'requested_by_ai', Crm::AiAgents::PromiseCheck.summary(@conversation.account), content, machine_written: true)
     else
       deliver(agent, content)
     end
@@ -286,9 +286,10 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
     transfers < MAX_TRANSFERS ? agent.route_targets.where(enabled: true).order(:id).to_a : []
   end
 
-  def handoff(agent, reason, summary, customer_message, question: nil)
-    Crm::AiAgents::Handoff.new(agent: agent, conversation: @conversation, reason: reason, summary: summary, pending_question: question,
-                               customer_message: customer_message, source_message: @message).perform
+  # details: pending_question:, machine_written: (see Crm::AiAgents::Handoff)
+  def handoff(agent, reason, summary, customer_message, **details)
+    Crm::AiAgents::Handoff.new(agent: agent, conversation: @conversation, reason: reason, summary: summary,
+                               customer_message: customer_message, source_message: @message, **details).perform
     @run.handoff(agent, reason)
   end
 

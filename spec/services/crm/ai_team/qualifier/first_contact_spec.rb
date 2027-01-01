@@ -81,6 +81,16 @@ RSpec.describe Crm::AiTeam::Qualifier::FirstContact do
       expect(hot.additional_attributes.dig('qualifier', 'first_contact_at')).to be_present
     end
 
+    it 'keeps a name that looks like a variable as text' do
+      hot.update!(name: '[TESTE] {{account.name}}')
+
+      first_contact.send!(template, [{ 'contact_id' => hot.id }], sender: user)
+
+      row = CrmOutboundMessage.where(account_id: account.id).sole
+      expect(row.content).to include('[TESTE] { {account.name}}')
+      expect(row.payload.dig('template_params', 'processed_params', 'body', '1')).to eq('[TESTE] { {account.name}}')
+    end
+
     it 'does not write twice nor to who entered the block list after the proposal' do
       blocked = lead('[TESTE] Bloqueada', score: 80, temperature: 'hot', phone: '+5521966777005')
       first_contact.send!(template, [{ 'contact_id' => hot.id }], sender: user)

@@ -3,15 +3,17 @@ class Crm::Outbound::Enqueuer
   # Instagram refuses a longer text (1000 bytes, with some room for the links).
   MAX_BYTES = { 'Channel::Instagram' => 950 }.freeze
 
-  # options: source_id, sender, payload (see Crm::Outbound.enqueue)
+  # options: source_id, sender, payload, machine_written (see Crm::Outbound.enqueue)
   def initialize(conversation:, content:, source_type:, **options)
-    options.assert_valid_keys(:source_id, :sender, :payload)
+    options.assert_valid_keys(:source_id, :sender, :payload, :machine_written)
     @conversation = conversation
     @content = content
     @source_type = source_type.to_s
     @source_id = options[:source_id]
     @sender = options[:sender]
     @payload = (options[:payload] || {}).deep_stringify_keys
+    # Every bubble carries it, not only the last one.
+    @marks = options[:machine_written] ? { 'machine_written' => true } : {}
   end
 
   def perform
@@ -79,7 +81,7 @@ class Crm::Outbound::Enqueuer
       sender: @sender,
       content: text,
       bubble_index: index,
-      payload: index == @last_index ? @payload : {},
+      payload: (index == @last_index ? @payload : {}).merge(@marks),
       source_type: @source_type,
       source_id: @source_id
     }

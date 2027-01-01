@@ -90,7 +90,7 @@ class Crm::AiAgents::GuidedReply
     if call
       arguments = call[:arguments].to_h.stringify_keys
       return handoff(agent, Crm::AiAgents::HandoffTool.normalize_reason(arguments['reason']), arguments['summary'],
-                     Crm::AiAgents::HandoffTool.customer_message(agent, arguments['reason']), question: arguments['question'])
+                     Crm::AiAgents::HandoffTool.customer_message(agent, arguments['reason']), pending_question: arguments['question'])
     end
 
     reply(agent, result.content.to_s.strip, result.tool_calls)
@@ -101,16 +101,17 @@ class Crm::AiAgents::GuidedReply
       @run.failed('empty_reply')
       handoff(agent, 'ai_unavailable', 'empty_reply', nil)
     elsif Crm::AiAgents::PromiseCheck.promised?(content, tool_calls)
-      handoff(agent, 'requested_by_ai', Crm::AiAgents::PromiseCheck.summary(@conversation.account), content)
+      handoff(agent, 'requested_by_ai', Crm::AiAgents::PromiseCheck.summary(@conversation.account), content, machine_written: true)
     else
       Crm::AiAgents.send_to_customer(agent: agent, conversation: @conversation, content: content, source_message_id: @note.id)
       @run.replied(agent)
     end
   end
 
-  def handoff(agent, reason, summary, customer_message, question: nil)
-    Crm::AiAgents::Handoff.new(agent: agent, conversation: @conversation, reason: reason, summary: summary, pending_question: question,
-                               customer_message: customer_message, source_message: @note).perform
+  # details: pending_question:, machine_written: (see Crm::AiAgents::Handoff)
+  def handoff(agent, reason, summary, customer_message, **details)
+    Crm::AiAgents::Handoff.new(agent: agent, conversation: @conversation, reason: reason, summary: summary,
+                               customer_message: customer_message, source_message: @note, **details).perform
     @run.handoff(agent, reason)
   end
 

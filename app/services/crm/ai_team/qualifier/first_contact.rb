@@ -164,6 +164,6 @@ class Crm::AiTeam::Qualifier::FirstContact
 
   # The value of the template: the name of the lead (WhatsApp refuses an empty one).
   def name_of(contact)
-    contact.name.to_s.squish.presence || I18n.t('crm_ai_team.qualifier.first_contact.no_name')
+    Crm::Followups::Template.plain(contact.name.to_s.squish).presence || I18n.t('crm_ai_team.qualifier.first_contact.no_name')
   end
 end

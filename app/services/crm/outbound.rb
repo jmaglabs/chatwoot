@@ -23,6 +23,7 @@ module Crm::Outbound
     #
     # payload: what the message has besides its text (content_type and items of
     # a menu). It goes with the last bubble.
+    # machine_written: true when an AI wrote the text, so its variables are not filled.
     def enqueue(conversation:, content:, source_type:, **)
       Crm::Outbound::Enqueuer.new(
         conversation: conversation, content: content, source_type: source_type, **
