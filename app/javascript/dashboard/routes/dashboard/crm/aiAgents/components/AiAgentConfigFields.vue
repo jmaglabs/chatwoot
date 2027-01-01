@@ -20,12 +20,13 @@ import {
   CAPABILITIES,
   FIXED_CAPABILITIES,
   LIMITS,
+  MAX_CONSULT_AGENTS,
   setupProblem,
   toggledIds,
 } from '../helpers';
 
 // Fields of one AI agent that go through draft and versions: its provider and
-// model, what it knows, which agents it may pass the conversation to, what it
+// model, what it knows, which agents it may pass the conversation to or ask, what it
 // can do and who takes over when it hands the conversation to a person.
 const props = defineProps({
   agentId: { type: [Number, String], default: null },
@@ -64,7 +65,19 @@ const toggleRoute = (id, checked) => {
   );
 };
 
-// Every other agent of the account can receive the conversation.
+const isConsultChecked = id => form.value.consult_agent_ids.includes(id);
+const isConsultFull = computed(
+  () => form.value.consult_agent_ids.length >= MAX_CONSULT_AGENTS
+);
+const toggleConsult = (id, checked) => {
+  form.value.consult_agent_ids = toggledIds(
+    form.value.consult_agent_ids,
+    id,
+    checked
+  );
+};
+
+// Every other agent of the account can receive the conversation or be asked.
 const loadOtherAgents = async () => {
   try {
     const { data } = await CrmAiAgentsAPI.get();
@@ -220,6 +233,53 @@ onMounted(() => {
                   class="text-xs text-n-slate-11"
                 >
                   {{ t('CRM_AI_AGENTS.FORM.ROUTE_OFF') }}
+                </span>
+              </span>
+              <span
+                v-if="other.routing_description"
+                class="text-xs break-words text-n-slate-11"
+              >
+                {{ other.routing_description }}
+              </span>
+            </span>
+          </label>
+        </li>
+      </ul>
+    </section>
+
+    <section data-testid="ai-agent-consults" class="flex flex-col gap-2">
+      <h2 class="mb-0 text-sm font-medium text-n-slate-12">
+        {{ t('CRM_AI_AGENTS.FORM.CONSULT') }}
+      </h2>
+      <p class="mb-0 text-xs text-n-slate-11">
+        {{ t('CRM_AI_AGENTS.FORM.CONSULT_HELP') }}
+      </p>
+      <p v-if="!otherAgents.length" class="mb-0 text-sm text-n-slate-11">
+        {{ t('CRM_AI_AGENTS.FORM.NO_CONSULTS') }}
+      </p>
+      <ul
+        v-else
+        class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
+      >
+        <li v-for="other in otherAgents" :key="other.id">
+          <label
+            data-testid="ai-agent-consult"
+            class="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer text-n-slate-12"
+          >
+            <Checkbox
+              class="shrink-0"
+              :model-value="isConsultChecked(other.id)"
+              :disabled="!isConsultChecked(other.id) && isConsultFull"
+              @update:model-value="checked => toggleConsult(other.id, checked)"
+            />
+            <span class="flex flex-col min-w-0">
+              <span class="break-words">
+                {{ other.name }}
+                <span
+                  v-if="other.enabled === false"
+                  class="text-xs text-n-slate-11"
+                >
+                  {{ t('CRM_AI_AGENTS.FORM.CONSULT_OFF') }}
                 </span>
               </span>
               <span

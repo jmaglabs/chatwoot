@@ -33,12 +33,13 @@ export function useSocialAccess() {
   const inboxes = useMapGetter('inboxes/getInboxes');
   const { shouldShow } = usePolicy();
 
-  const hasSocialInbox = computed(() =>
-    inboxes.value.some(
+  const commentInboxes = computed(() =>
+    inboxes.value.filter(
       inbox =>
         inbox.reads_comments && shouldShow(MODULES[inbox.channel_type], [])
     )
   );
+  const hasSocialInbox = computed(() => commentInboxes.value.length > 0);
 
-  return { hasSocialInbox };
+  return { commentInboxes, hasSocialInbox };
 }

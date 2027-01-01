@@ -93,6 +93,8 @@
       "AUDIO_USAGE": "{model} · {cost} · {seconds} s",
       "USAGE": "{model} · {input} tokens de entrada e {output} de saída · {cost} · {seconds} s",
       "TRANSFER": "{agent} passou a conversa para {to}.",
+      "CONSULT": "{agent} consultou {to}.",
+      "CONSULT_ERROR": "{agent} consultou {to} e ficou sem resposta: {error}",
       "HANDOFF": "{agent} chamou a equipe. Motivo: {reason}.",
       "REPLY": "{agent} escreveu a resposta.",
       "NOT_USED": "A resposta foi deixada de lado.",

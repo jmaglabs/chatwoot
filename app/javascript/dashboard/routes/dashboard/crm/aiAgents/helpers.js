@@ -230,12 +230,18 @@ export const normalizeFilters = filters =>
 export const hasFilters = filters =>
   FILTER_LISTS.some(list => filters?.[list]?.length);
 
+// Colleagues one agent may ask (the server has the same limit).
+export const MAX_CONSULT_AGENTS = 10;
+
 export const emptyAgent = () => ({
   name: '',
   provider: '',
   model: '',
   routing_description: '',
   route_agent_ids: [],
+  consult_agent_ids: [],
+  // What the server gives a new agent.
+  action_autonomy: 'ask',
   instructions: '',
   knowledge_scope: 'all',
   knowledge_item_ids: [],
@@ -272,6 +278,7 @@ export const formFromAgent = agent => ({
     Object.keys(emptyAgent()).map(key => [key, agent[key] ?? emptyAgent()[key]])
   ),
   route_agent_ids: [...(agent.route_agent_ids || [])],
+  consult_agent_ids: [...(agent.consult_agent_ids || [])],
   knowledge_item_ids: [...(agent.knowledge_item_ids || [])],
   knowledge_file_ids: [...(agent.knowledge_file_ids || [])],
   capabilities: [...(agent.capabilities || ['handoff'])],
@@ -337,6 +344,8 @@ export const buildConfig = form => ({
   instructions: form.instructions,
   ...knowledgeChoice(form),
   route_agent_ids: [...form.route_agent_ids],
+  consult_agent_ids: sortedIds(form.consult_agent_ids || []),
+  action_autonomy: form.action_autonomy === 'auto' ? 'auto' : 'ask',
   capabilities: form.capabilities.filter(item =>
     ACTIVE_CAPABILITIES.includes(item)
   ),

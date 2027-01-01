@@ -32,6 +32,7 @@ const ROUTES = {
   conversation_participating: EVERYONE,
   conversation_unattended: EVERYONE,
   inbox_view: EVERYONE,
+  needs_you: EVERYONE,
   webmail_dashboard: EVERYONE,
   canned_list: EVERYONE,
   crm_funnels: EVERYONE,
@@ -1186,6 +1187,16 @@ describe('Sidebar open area', () => {
     });
     expect(areaNames(wrapper)).not.toContain('analysis');
     expect(panelOf(wrapper).props('label')).toBe('NAV_HUB.SIDEBAR.ANALYSIS');
+  });
+
+  it('offers the queue of decisions on its own, outside the areas', async () => {
+    const wrapper = await mountSidebar({ path: at('needs_you') });
+
+    expect(railOf(wrapper).props('needsYou')).toMatchObject({
+      label: 'NEEDS_YOU.SIDEBAR',
+      to: { name: 'needs_you' },
+      isActive: true,
+    });
   });
 
   it('keeps only the rail with the menu folded and floats the area under the mouse', async () => {

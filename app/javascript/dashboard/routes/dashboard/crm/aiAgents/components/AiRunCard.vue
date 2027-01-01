@@ -178,6 +178,15 @@ const STEP_TEXTS = {
         })
       : t('CRM_AI_RUNS.STEPS.VOICE', { agent: step.agent }),
   transfer: step => t('CRM_AI_RUNS.STEPS.TRANSFER', step),
+  // Who asked which colleague; never what was asked or answered.
+  consult: step =>
+    step.error
+      ? t('CRM_AI_RUNS.STEPS.CONSULT_ERROR', {
+          agent: step.agent,
+          to: step.to,
+          error: aiErrorLabel(t, step.error),
+        })
+      : t('CRM_AI_RUNS.STEPS.CONSULT', step),
   handoff: step =>
     t('CRM_AI_RUNS.STEPS.HANDOFF', {
       agent: step.agent,
@@ -345,8 +354,9 @@ const toggle = async () => {
             {{ stepText(step) }}
             <span
               v-if="
-                ['model', 'audio', 'router', 'voice'].includes(step.type) &&
-                step.model
+                ['model', 'audio', 'router', 'voice', 'consult'].includes(
+                  step.type
+                ) && step.model
               "
               class="block text-xs text-n-slate-11"
             >

@@ -218,6 +218,7 @@ export const TOOL_STATUSES = [
   'limit',
   'simulated',
   'confirmation_asked',
+  'approval_asked',
 ];
 
 export const toolStatusText = (t, status) =>

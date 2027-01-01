@@ -76,6 +76,22 @@ describe('SidebarMobileAreas', () => {
     wrapper.unmount();
   });
 
+  it('keeps what needs a decision right below the overview', async () => {
+    const wrapper = await mountMenu({
+      needsYou: {
+        label: 'Precisa de você',
+        icon: 'i-lucide-list-checks',
+        to: { path: '/overview' },
+        isActive: false,
+      },
+    });
+    expect(names(wrapper).slice(0, 2)).toEqual(['overview', 'needs-you']);
+    expect(wrapper.get('[data-area="needs-you"]').text()).toContain(
+      'Precisa de você'
+    );
+    wrapper.unmount();
+  });
+
   it('shows the screens of the area tapped, and goes back to the areas', async () => {
     const wrapper = await mountMenu();
     await wrapper.get('[data-area="service"]').trigger('click');

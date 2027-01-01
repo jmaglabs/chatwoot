@@ -139,6 +139,10 @@
       "ROUTES": "Can pass the conversation to",
       "ROUTES_HELP": "This agent picks one of these when the subject is theirs. The chosen agent continues the conversation, even when it is not linked to the inbox.",
       "NO_ROUTES": "Create other AI agents to pass conversations between them.",
+      "CONSULT": "Can ask",
+      "CONSULT_HELP": "Before answering, this agent can ask one of these colleagues a question, and still writes to the customer itself. One question per customer message, and each one uses AI credits. With none ticked it is off.",
+      "NO_CONSULTS": "Create other AI agents so this one can ask them.",
+      "CONSULT_OFF": "(off: is not asked)",
       "CAPABILITIES": "What the agent can do",
       "CAPABILITIES_HELP": "Each action starts off. Everything the agent does shows up as a private note in the conversation.",
       "HANDOFF_TITLE": "Pass to a person",
@@ -154,6 +158,13 @@
       "CREATED": "Agent created, still off. Next step: choose the inbox or the router.",
       "ROUTE_OFF": "(off: does not receive conversations)",
       "REMINDER_NO_PERSON": "Choose an agent in \"Pass to a person\". Without one, the AI agent does not create reminders."
+    },
+    "AUTONOMY": {
+      "TITLE": "Before running an action",
+      "ASK": "Asks the team to approve",
+      "ASK_HELP": "After the customer says yes, the conversation goes to the team and the action only runs when a person approves it in Needs you.",
+      "AUTO": "Does it on its own",
+      "AUTO_HELP": "Runs the action as soon as the customer says yes."
     },
     "KNOWLEDGE": {
       "OPEN": "Open knowledge base",
@@ -349,6 +360,9 @@
       "PHOTO": "Photo from the customer",
       "AUDIO_USAGE": "Audio to text: {model} · {cost} · {seconds} s",
       "TRANSFER": "It would pass the conversation to {name}, who continues the test.",
+      "CONSULT": "Asked {name}: {question}",
+      "CONSULT_ANSWER": "{name} answered: {answer}",
+      "CONSULT_ERROR": "{name} could not answer.",
       "HANDOFF": "It would pass the conversation to the team. Reason: {reason}.",
       "HANDOFF_MESSAGE": "Message to the customer: {text}",
       "HANDOFF_SUMMARY": "Summary for the team: {text}",

@@ -138,7 +138,8 @@
       "INTERNAL": "Error in our system while calling",
       "LIMIT": "Went past the limit of calls per answer",
       "SIMULATED": "Only simulated, because it is a test",
-      "CONFIRMATION_ASKED": "Asked the customer to confirm before running it"
+      "CONFIRMATION_ASKED": "Asked the customer to confirm before running it",
+      "APPROVAL_ASKED": "Asked the team to approve before running it"
     },
     "MODES": {
       "READ": "Look up only",
