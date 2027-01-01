@@ -57,8 +57,8 @@ RSpec.describe 'CRM needs you API', type: :request do
                                  decide: 1, total: 2)
   end
 
-  it 'counts the decisions for who manages the AI agents without attending' do
-    role = create(:custom_role, account: account, permissions: %w[ai_agent_manage])
+  it 'counts the decisions for who manages the AI agents without the attendance' do
+    role = create(:custom_role, account: account, permissions: %w[conversation_participating_manage ai_agent_manage])
     member.account_users.find_by!(account: account).update!(custom_role: role)
 
     expect(counts(member)).to eq(guidance: 0, approvals: 3, team: 0, comments: 0, reviews: 0, knowledge: 1, budget: 0,
