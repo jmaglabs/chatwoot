@@ -68,7 +68,6 @@ import {
   ROUTES as FOLLOWUP_ROUTES,
 } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
 import { CASE_ROUTE } from 'dashboard/routes/dashboard/crm/supportCaseRoutes';
-import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
 import {
   CALL_CONVERSATION_ROUTE,
   livesInConversations,
@@ -652,19 +651,6 @@ const sectionEntries = computed(() => ({
         },
       ],
     },
-    // Atendimento: the queue (with what the AI passed to people and the cases
-    // it opened), AI-answered, mine, late and history. It replaced the Central
-    // de alertas, so its count shows the AI alerts nobody attended yet.
-    ...onlyIf(isAdminOrAgent.value, [
-      {
-        name: 'CRM Attendance',
-        label: t('CRM_ATTENDANCE.SIDEBAR'),
-        icon: 'i-lucide-headset',
-        to: accountScopedRoute(ATTENDANCE_ROUTE),
-        activeOn: [ATTENDANCE_ROUTE, CASE_ROUTE],
-        getterKeys: { count: 'crmAlerts/getOpenCount' },
-      },
-    ]),
     ...onlyIf(isAdminOrAgent.value, [
       {
         // The dialer is a button of this page.
@@ -1062,13 +1048,16 @@ const inboxEntry = computed(() => ({
   },
 }));
 
-// Right below it: what waits for a decision of the team.
+// Right below it: what waits for the team, decisions and conversations (the
+// Atendimento page is part of it; its case pages light it up too). The count is
+// what waits for this person, a conversation counted once.
 const needsYouEntry = computed(() => ({
   name: 'Needs You',
   label: t('NEEDS_YOU.SIDEBAR'),
   icon: 'i-lucide-list-checks',
   to: accountScopedRoute('needs_you'),
-  activeOn: ['needs_you'],
+  activeOn: ['needs_you', CASE_ROUTE],
+  getterKeys: { count: 'crmAlerts/getOpenCount' },
 }));
 
 const savedLayout = computed(() =>
@@ -1410,8 +1399,10 @@ const menuWidth = computed(
       @save="saveLayout"
     />
     <GoogleReviewsWatcher v-if="can(ATTENDANCE_PERMISSIONS)" />
+    <!-- The number of "Precisa de você" is read for everyone; the warnings of
+         the AI only show with the module. -->
     <CrmAlertsWatcher
-      v-if="isAdminOrAgent && isModuleOn(FEATURE_FLAGS.AI_AGENTS)"
+      :toasts="isAdminOrAgent && isModuleOn(FEATURE_FLAGS.AI_AGENTS)"
     />
   </aside>
 </template>

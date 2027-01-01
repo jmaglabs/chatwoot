@@ -2,15 +2,14 @@
   "NEEDS_YOU": {
     "SIDEBAR": "Precisa de você",
     "TITLE": "Precisa de você",
-    "DESCRIPTION": "Tudo o que espera uma decisão da equipe, em um só lugar.",
+    "DESCRIPTION": "Tudo o que espera a equipe, em um só lugar: decisões e conversas.",
     "REFRESH": "Atualizar",
     "SEE_ALL": "Ver tudo",
-    "CLEAR": "Nada esperando você.",
+    "CLEAR": "Nada para decidir agora.",
     "LOAD_ERROR": "Não foi possível carregar este grupo. Atualize para tentar de novo.",
     "OPEN_CONVERSATION": "Abrir conversa #{id}",
     "GROUPS": {
       "APPROVALS": "Ações para aprovar",
-      "HELP": "Conversas pedindo ajuda",
       "TEAM": "Propostas da Equipe de IA",
       "COMMENTS": "Comentários",
       "REVIEWS": "Avaliações do Google",
@@ -25,10 +24,6 @@
       "REFUSED": "Ação recusada.",
       "FAILED": "Aprovada, mas o outro sistema respondeu com erro. Confira a conversa.",
       "ERROR": "Não foi possível salvar a decisão."
-    },
-    "HELP": {
-      "WITH": "Com {name}",
-      "ATTEND": "Atender"
     },
     "COMMENTS": {
       "OPEN": "Abrir nos comentários"

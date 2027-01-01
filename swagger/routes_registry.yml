@@ -7,6 +7,9 @@
 # `*` stands for any text and is only for whole areas (no verb). Everything else is one exact route per line.
 
 internal:
+  - reason: 'Números do "Precisa de você" (o que espera a pessoa): usado só pelo menu e pela própria tela.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/needs_you
   - reason: 'Loja de agentes de IA: contratar um agente pronto, criar um por entrevista e pedir um trabalho em texto a um agente. Usa a IA da conta e é usada só pela própria tela.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/ai_agent_store

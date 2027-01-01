@@ -164,7 +164,7 @@
       "ASSIGN_TEAM": "Team",
       "ALERT_TITLE": "Alert text",
       "ALERT_TITLE_PLACEHOLDER": "Example: Customer did not reply",
-      "ALERT_HINT": "Shows in Attendance, on the Awaiting guidance tab, so someone on the team takes the conversation. While the alert is open, the AI does not reply in this conversation.",
+      "ALERT_HINT": "Shows in Needs you, on the Awaiting guidance tab, so someone on the team takes the conversation. While the alert is open, the AI does not reply in this conversation.",
       "REPEAT_HINT": "Goes back to an earlier step of the path and runs it again. It is the only step that can go back.",
       "REPEAT_TARGET": "Go back to",
       "REPEAT_NO_TARGETS": "Link a step to this one to be able to go back to it.",
@@ -264,7 +264,7 @@
       "DELETE": "Delete",
       "LEGACY_CASE": {
         "TITLE": "\"Open a case\" now creates an alert",
-        "DESCRIPTION": "Only the AI agent opens cases now. In these follow-ups, the \"Open a case\" step now creates an alert in Attendance, on the Awaiting guidance tab, so someone on the team takes the conversation, and the AI stays quiet there until the alert is resolved. The rule keeps working; when you open and save the follow-up, the step shows as \"Create an alert for the team\"."
+        "DESCRIPTION": "Only the AI agent opens cases now. In these follow-ups, the \"Open a case\" step now creates an alert in Needs you, on the Awaiting guidance tab, so someone on the team takes the conversation, and the AI stays quiet there until the alert is resolved. The rule keeps working; when you open and save the follow-up, the step shows as \"Create an alert for the team\"."
       }
     },
     "PANEL": {
