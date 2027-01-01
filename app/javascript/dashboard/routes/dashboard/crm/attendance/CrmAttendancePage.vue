@@ -257,11 +257,13 @@ const lateOptions = computed(() =>
   }))
 );
 
-// The spending alerts are of the account, not of a conversation.
+// The spending alerts are of the account, not of a conversation. They show on
+// every tab the page can open on, so what the menu counts is in sight.
+const BUDGET_TABS = [DECIDE, 'queue', 'guidance'];
 const showsBudget = computed(
   () =>
     isAdmin.value &&
-    activeTab.value === 'queue' &&
+    BUDGET_TABS.includes(activeTab.value) &&
     !conversationFilter.value &&
     !searchQuery.value &&
     !isLate.value
@@ -354,16 +356,23 @@ const replaceQuery = changes => {
   router.replace({ query });
 };
 
-// Opened from the menu with nothing to decide and conversations asking for
-// help: straight to them.
-if (
-  !askedTab.value &&
-  seesConversations.value &&
-  summary.value?.guidance &&
-  !summary.value.decide
-) {
+// Opened with nothing to decide and conversations asking for help: straight to
+// them.
+let isOpen = true;
+const openAskingForHelp = () => {
+  const waiting = summary.value?.guidance && !summary.value.decide;
+  if (!isOpen || askedTab.value || !waiting) return false;
   askedTab.value = 'guidance';
   replaceQuery({ tab: 'guidance' });
+  return true;
+};
+// Opened by its address, the numbers may still be on the way.
+const openAskingForHelpLater = async () => {
+  await store.dispatch('crmAlerts/fetchSummary');
+  openAskingForHelp();
+};
+if (!askedTab.value && seesConversations.value && !openAskingForHelp()) {
+  openAskingForHelpLater();
 }
 
 const selectTab = tab => {
@@ -696,6 +705,7 @@ onMounted(() => {
   window.addEventListener('focus', refresh);
 });
 onBeforeUnmount(() => {
+  isOpen = false;
   clearInterval(timer);
   clearTimeout(statusTimer);
   clearTimeout(searchTimer);
@@ -750,7 +760,31 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
       />
     </AttendanceTabsScroller>
 
-    <NeedsYouDecide v-if="isDecide" :key="decideRound" />
+    <ul
+      v-if="budgetAlerts.length"
+      data-testid="attendance-budget"
+      class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
+    >
+      <li
+        v-for="alert in budgetAlerts"
+        :key="alert.id"
+        data-testid="attendance-budget-row"
+        class="flex flex-wrap items-start gap-3 px-4 py-3"
+      >
+        <CrmBudgetAlert
+          :alert="alert"
+          :is-busy="busyId === `budget-${alert.id}`"
+          :disabled="busyId !== null"
+          @acknowledge="acknowledgeBudget(alert)"
+        />
+      </li>
+    </ul>
+
+    <NeedsYouDecide
+      v-if="isDecide"
+      :key="decideRound"
+      :has-alerts="budgetAlerts.length > 0"
+    />
     <template v-else>
       <!-- What narrows them. The search runs over every tab, in the server: the tab
            counts say where the matches are. A link to one conversation shows it
@@ -973,32 +1007,13 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
         />
       </div>
       <CrmEmptyState
-        v-else-if="!conversations.length && !budgetAlerts.length"
+        v-else-if="!conversations.length"
         data-testid="attendance-empty"
         :icon="isLate ? 'i-lucide-radar' : 'i-lucide-headset'"
         :title="emptyTitle"
         :hint="emptyHint"
       />
       <div v-else class="flex flex-col gap-3">
-        <ul
-          v-if="budgetAlerts.length"
-          data-testid="attendance-budget"
-          class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
-        >
-          <li
-            v-for="alert in budgetAlerts"
-            :key="alert.id"
-            data-testid="attendance-budget-row"
-            class="flex flex-wrap items-start gap-3 px-4 py-3"
-          >
-            <CrmBudgetAlert
-              :alert="alert"
-              :is-busy="busyId === `budget-${alert.id}`"
-              :disabled="busyId !== null"
-              @acknowledge="acknowledgeBudget(alert)"
-            />
-          </li>
-        </ul>
         <ul
           v-if="conversations.length"
           class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"

@@ -2295,6 +2295,36 @@ describe('Para decidir: what waits for a decision, in the same page', () => {
     });
   });
 
+  it('opens on who asks for help once the numbers arrive', async () => {
+    decide.summary = { total: 0, guidance: 0, decide: 0 };
+    mocks.dispatch.mockImplementationOnce(async () =>
+      Object.assign(decide.summary, { total: 1, guidance: 1 })
+    );
+    await mountPage();
+
+    expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
+    expect(mocks.route.query).toEqual({ tab: 'guidance' });
+    expect(CrmAttendanceAPI.list).toHaveBeenLastCalledWith({
+      tab: 'guidance',
+      page: 1,
+    });
+  });
+
+  it('shows the spending alerts the menu counts, with what there is to decide', async () => {
+    mocks.isAdmin.value = true;
+    CrmAiAgentsAPI.getBudgetAlerts.mockResolvedValue({
+      data: { payload: [budgetRow()] },
+    });
+    const wrapper = await mountPage();
+
+    expect(wrapper.find('[data-testid="needs-you-decide"]').exists()).toBe(
+      true
+    );
+    expect(wrapper.find('[data-testid="attendance-budget-row"]').exists()).toBe(
+      true
+    );
+  });
+
   it('keeps the tab of the address', async () => {
     decide.summary = { total: 1, guidance: 1, decide: 0 };
     mocks.route.query = { tab: 'decide' };

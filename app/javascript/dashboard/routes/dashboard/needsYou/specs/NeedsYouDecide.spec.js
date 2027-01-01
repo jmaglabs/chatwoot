@@ -174,6 +174,19 @@ describe('NeedsYouDecide', () => {
     expect(wrapper.text()).toContain('Nada para decidir agora.');
   });
 
+  it('does not say it is clear under an alert of the page', async () => {
+    state.can = [];
+    state.team = false;
+
+    const wrapper = mount(NeedsYouDecide, {
+      props: { hasAlerts: true },
+      global: { stubs: { RouterLink: RouterLinkStub, Spinner: true } },
+    });
+    await flushPromises();
+
+    expect(wrapper.text()).not.toContain('Nada para decidir agora.');
+  });
+
   it('runs an approved action and takes it off the list', async () => {
     CrmAiActionApprovalsAPI.approve.mockResolvedValue({
       data: { payload: { ...approval, status: 'done' } },

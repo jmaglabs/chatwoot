@@ -21,6 +21,11 @@ import NeedsYouSection from './NeedsYouSection.vue';
 import PendingComments from './PendingComments.vue';
 import PendingReviews from './PendingReviews.vue';
 
+const props = defineProps({
+  // The page shows an alert above: the tab is not empty.
+  hasAlerts: { type: Boolean, default: false },
+});
+
 const { t } = useI18n();
 const store = useStore();
 const { accountId, accountScopedRoute } = useAccount();
@@ -59,7 +64,9 @@ const open = computed(() =>
   Object.keys(access.value).filter(key => access.value[key])
 );
 const isLoading = computed(() => open.value.some(key => !groups.value[key]));
-const isClear = computed(() => !isLoading.value && !open.value.some(isShown));
+const isClear = computed(
+  () => !isLoading.value && !props.hasAlerts && !open.value.some(isShown)
+);
 </script>
 
 <template>
