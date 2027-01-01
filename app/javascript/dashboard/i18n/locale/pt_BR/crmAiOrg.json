@@ -1,0 +1,39 @@
+{
+  "CRM_AI_ORG": {
+    "SIDEBAR": "Organograma",
+    "TITLE": "Organograma",
+    "DESCRIPTION": "Quem faz o quê no seu time de IA. Nada aqui liga nem muda um agente.",
+    "LOAD_ERROR": "Não foi possível carregar o organograma.",
+    "RETRY": "Tentar de novo",
+    "BACK": "Voltar ao organograma",
+    "ON": "Ligado",
+    "OFF": "Desligado",
+    "PEOPLE": "Você e sua equipe",
+    "PEOPLE_HELP": "Vocês decidem o que fica ligado e o que pode agir sozinho.",
+    "COORDINATOR_HELP": "Transforma a sua meta em tarefas e passa para os agentes abaixo.",
+    "TALK": "Conversar",
+    "OPEN": "Abrir",
+    "SETTINGS": "Ajustes",
+    "AREAS": {
+      "MARKETING": "Marketing",
+      "SALES": "Vendas",
+      "OTHERS": "Atendimento e outros"
+    },
+    "INBOXES": "Responde clientes em {count} caixa(s)",
+    "TOOLS": "Integrações que usa: {count}",
+    "ACTS_ALONE": "Faz sozinho",
+    "ASKS_FIRST": "Pede aprovação antes de agir",
+    "CONSULTS": "Pode consultar: {names}",
+    "EMPTY": "Ainda não há agente. Contrate um na loja.",
+    "HIRE": "Abrir a loja",
+    "HELPERS": "Ajudantes internos",
+    "HELPERS_HELP": "A Equipe de IA que ajuda por dentro do CRM. Respondem direto a você.",
+    "TEAM_SETTINGS": "Ajustar os ajudantes",
+    "INTEGRATIONS": "Integrações",
+    "INTEGRATIONS_HELP": "Conecte uma vez e escolha quais agentes usam.",
+    "USED_BY": "Usada por: {names}",
+    "NOBODY": "Nenhum agente usa ainda.",
+    "NO_INTEGRATIONS": "Nada conectado ainda.",
+    "CATALOG": "Abrir o catálogo"
+  }
+}

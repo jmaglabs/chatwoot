@@ -59,6 +59,12 @@ const AUTONOMY_OPTIONS = [
 const setChoices = list => {
   form.value.tool_choices = list;
 };
+// "Só consulta" runs without asking anyone. A request that is not a GET may
+// change or send something, so it starts as an action (the admin may change it).
+const defaultMode = tool =>
+  tool.kind !== 'mcp' && tool.http_method && tool.http_method !== 'GET'
+    ? 'action'
+    : 'read';
 const toggle = (tool, checked) => {
   const others = choices.value.filter(choice => choice.tool_id !== tool.id);
   if (!checked) {
@@ -66,8 +72,7 @@ const toggle = (tool, checked) => {
     return;
   }
   if (isFull.value) return;
-  // A tool that changes data starts as "só consulta" too: the admin opts in.
-  setChoices([...others, { tool_id: tool.id, mode: 'read' }]);
+  setChoices([...others, { tool_id: tool.id, mode: defaultMode(tool) }]);
 };
 const setMode = (tool, mode) => {
   setChoices(

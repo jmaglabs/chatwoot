@@ -1,0 +1,123 @@
+{
+  "CRM_AI_CATALOG": {
+    "TITLE": "Catálogo de integrações",
+    "HELP": "Escolha o serviço, cole a sua chave e salve. Depois escolha, em cada agente, quem usa.",
+    "CATEGORIES": {
+      "CRM": "CRM e vendas",
+      "PAYMENTS": "Pagamentos",
+      "PROJECTS": "Tarefas e projetos",
+      "MESSAGES": "Mensagens e e-mail",
+      "DATA": "Dados",
+      "PUBLIC": "Consultas públicas (sem chave)"
+    },
+    "CONNECT": "Conectar",
+    "CONNECT_NAME": "Conectar {name}",
+    "CONNECTED": "Conectado",
+    "USED_BY": "Usada por: {names}",
+    "NOBODY": "Conectado. Nenhum agente usa ainda.",
+    "LIMITS": "Aqui entram só serviços que dão uma chave própria. Os que pedem login na tela deles ficaram de fora. Cada um segue os preços e limites do seu plano com eles.",
+    "CONNECTING": "Conectando {name}",
+    "SENDS": "Esta envia mensagens. No agente, deixe como ação para seguir a regra de aprovação.",
+    "CHANGE_MARKER": "Troque {marker} pelo seu dado antes de salvar.",
+    "SERVICES": {
+      "HUBSPOT": {
+        "ABOUT": "Consultar um contato pelo e-mail.",
+        "TOOL_NAME": "HubSpot: buscar contato",
+        "TOOL_DESCRIPTION": "Consulta um contato no HubSpot pelo e-mail. Use quando precisar dos dados que temos de uma pessoa.",
+        "KEY_HELP": "Use uma chave de serviço criada na sua conta do HubSpot, com permissão de ler contatos."
+      },
+      "PIPEDRIVE": {
+        "ABOUT": "Buscar pessoas no seu funil.",
+        "TOOL_NAME": "Pipedrive: buscar pessoa",
+        "TOOL_DESCRIPTION": "Busca uma pessoa no Pipedrive por nome, e-mail ou telefone.",
+        "KEY_HELP": "Use o token de API das configurações do Pipedrive. Troque YOUR-COMPANY no endereço pelo subdomínio da sua empresa."
+      },
+      "STRIPE": {
+        "ABOUT": "Pagamentos, clientes e assinaturas.",
+        "TOOL_NAME": "Stripe",
+        "TOOL_DESCRIPTION": "Consulta clientes, pagamentos e assinaturas no Stripe.",
+        "KEY_HELP": "Crie na sua conta do Stripe uma chave para agentes de IA. Depois liste as ferramentas e libere só o necessário."
+      },
+      "ASAAS": {
+        "ABOUT": "Buscar um cliente por CPF ou CNPJ.",
+        "TOOL_NAME": "Asaas: buscar cliente",
+        "TOOL_DESCRIPTION": "Consulta um cliente no Asaas pelo CPF ou CNPJ.",
+        "KEY_HELP": "Use uma chave de API da sua conta Asaas com permissão de ler clientes."
+      },
+      "GITHUB": {
+        "ABOUT": "Issues, pull requests e código.",
+        "TOOL_NAME": "GitHub",
+        "TOOL_DESCRIPTION": "Consulta e cuida de issues e pull requests no GitHub.",
+        "KEY_HELP": "Use um token de acesso pessoal só com os repositórios que quiser. Depois liste as ferramentas."
+      },
+      "LINEAR": {
+        "ABOUT": "Tarefas e chamados da equipe.",
+        "TOOL_NAME": "Linear",
+        "TOOL_DESCRIPTION": "Consulta e cuida de tarefas no Linear.",
+        "KEY_HELP": "Use uma chave de API pessoal da sua conta Linear. Depois liste as ferramentas."
+      },
+      "ASANA": {
+        "ABOUT": "Listar as tarefas de um projeto.",
+        "TOOL_NAME": "Asana: tarefas do projeto",
+        "TOOL_DESCRIPTION": "Lista as tarefas de um projeto do Asana.",
+        "KEY_HELP": "Use um token de acesso pessoal da sua conta Asana."
+      },
+      "CLICKUP": {
+        "ABOUT": "Consultar uma tarefa.",
+        "TOOL_NAME": "ClickUp: buscar tarefa",
+        "TOOL_DESCRIPTION": "Consulta uma tarefa do ClickUp pelo ID.",
+        "KEY_HELP": "Use o seu token pessoal das configurações do ClickUp, do jeito que ele vem."
+      },
+      "SLACK": {
+        "ABOUT": "Enviar mensagem num canal.",
+        "TOOL_NAME": "Slack: enviar mensagem",
+        "TOOL_DESCRIPTION": "Envia uma mensagem num canal do Slack. Use para avisar a equipe.",
+        "KEY_HELP": "Use o token de bot de um app seu no Slack, com permissão de escrever, e adicione o app ao canal."
+      },
+      "RESEND": {
+        "ABOUT": "Enviar um e-mail.",
+        "TOOL_NAME": "Resend: enviar e-mail",
+        "TOOL_DESCRIPTION": "Envia um e-mail de texto.",
+        "KEY_HELP": "Use uma chave de API da sua conta Resend. Troque YOUR-SENDER no corpo por um endereço do seu domínio verificado."
+      },
+      "BREVO": {
+        "ABOUT": "Consultar um contato pelo e-mail.",
+        "TOOL_NAME": "Brevo: buscar contato",
+        "TOOL_DESCRIPTION": "Consulta um contato no Brevo pelo e-mail.",
+        "KEY_HELP": "Use uma chave de API da sua conta Brevo."
+      },
+      "AIRTABLE": {
+        "ABOUT": "Ler os registros de uma tabela.",
+        "TOOL_NAME": "Airtable: ler tabela",
+        "TOOL_DESCRIPTION": "Lê os registros de uma tabela do Airtable.",
+        "KEY_HELP": "Use um token de acesso pessoal com permissão de leitura na base. Troque BASE-ID e TABLE-NAME no endereço."
+      },
+      "VIACEP": {
+        "ABOUT": "Endereço a partir do CEP.",
+        "TOOL_NAME": "Consulta de CEP",
+        "TOOL_DESCRIPTION": "Encontra a rua, o bairro e a cidade de um CEP (8 dígitos).",
+        "KEY_HELP": "Não precisa de chave. Para consultar um por vez, não para conferir listas inteiras."
+      },
+      "FRANKFURTER": {
+        "ABOUT": "Cotação de moedas.",
+        "TOOL_NAME": "Cotação de moedas",
+        "TOOL_DESCRIPTION": "Traz a cotação mais recente de uma moeda para outras.",
+        "KEY_HELP": "Não precisa de chave. É cotação de referência, não o preço que o banco cobra."
+      }
+    },
+    "PARAMS": {
+      "EMAIL": "E-mail da pessoa",
+      "TERM": "Nome, e-mail ou telefone a buscar",
+      "CPF_CNPJ": "CPF ou CNPJ, só números",
+      "PROJECT_ID": "ID do projeto",
+      "TASK_ID": "ID da tarefa",
+      "CHANNEL": "Nome ou ID do canal",
+      "MESSAGE": "Texto da mensagem",
+      "TO": "E-mail de quem recebe",
+      "SUBJECT": "Assunto",
+      "CEP": "CEP, só os 8 números",
+      "BASE": "Moeda de origem, por exemplo USD",
+      "QUOTES": "Moedas de destino, por exemplo BRL,EUR"
+    }
+  }
+}

@@ -64,6 +64,7 @@ export const SCREEN_TABS = {
       label: 'NAV_HUB.SIDEBAR.AGENTS',
       activeOn: ['crm_ai_agents_new', 'crm_ai_agents_edit'],
     },
+    { route: 'crm_ai_org', label: 'CRM_AI_ORG.SIDEBAR' },
     { route: 'crm_ai_agents_store', label: 'CRM_AI_STORE.SIDEBAR' },
     { route: 'crm_ai_deliveries', label: 'CRM_AI_DELIVERIES.SIDEBAR' },
     { route: 'crm_ai_routines', label: 'CRM_AI_ROUTINES.SIDEBAR' },

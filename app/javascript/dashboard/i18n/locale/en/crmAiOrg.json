@@ -1,0 +1,39 @@
+{
+  "CRM_AI_ORG": {
+    "SIDEBAR": "Org chart",
+    "TITLE": "Org chart",
+    "DESCRIPTION": "Who does what in your AI team. Nothing here turns an agent on or changes it.",
+    "LOAD_ERROR": "The org chart could not be loaded.",
+    "RETRY": "Try again",
+    "BACK": "Back to the org chart",
+    "ON": "On",
+    "OFF": "Off",
+    "PEOPLE": "You and your team",
+    "PEOPLE_HELP": "You decide what is on and what may act alone.",
+    "COORDINATOR_HELP": "Turns your goal into tasks and hands them to the agents below.",
+    "TALK": "Chat",
+    "OPEN": "Open",
+    "SETTINGS": "Settings",
+    "AREAS": {
+      "MARKETING": "Marketing",
+      "SALES": "Sales",
+      "OTHERS": "Service and others"
+    },
+    "INBOXES": "Answers customers in {count} inbox(es)",
+    "TOOLS": "Integrations it uses: {count}",
+    "ACTS_ALONE": "Acts on its own",
+    "ASKS_FIRST": "Asks for approval before acting",
+    "CONSULTS": "May ask: {names}",
+    "EMPTY": "There is no agent yet. Hire one in the store.",
+    "HIRE": "Open the store",
+    "HELPERS": "Internal helpers",
+    "HELPERS_HELP": "The AI team that helps inside the CRM. They report straight to you.",
+    "TEAM_SETTINGS": "Set up the helpers",
+    "INTEGRATIONS": "Integrations",
+    "INTEGRATIONS_HELP": "Connect once and choose which agents use it.",
+    "USED_BY": "Used by: {names}",
+    "NOBODY": "No agent uses it yet.",
+    "NO_INTEGRATIONS": "Nothing connected yet.",
+    "CATALOG": "Open the catalog"
+  }
+}
