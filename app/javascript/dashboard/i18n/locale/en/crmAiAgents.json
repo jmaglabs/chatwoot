@@ -614,7 +614,7 @@
     "LOAD_ERROR": "Could not load the alerts.",
     "ERROR": "Could not update this alert. Try again.",
     "TOAST": "The AI passed the conversation with {name} to the team.",
-    "TOAST_ACTION": "See in Attendance",
+    "TOAST_ACTION": "See in Needs you",
     "TYPES": {
       "HANDOFF": "Passed to the team",
       "CASE": "Case opened by the AI",

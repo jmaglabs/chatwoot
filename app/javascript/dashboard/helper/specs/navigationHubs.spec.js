@@ -180,7 +180,6 @@ describe('navigationHubs', () => {
     const [day, setup] = hubSections('service');
     expect(day.items.map(i => i.key)).toEqual([
       'CONVERSATIONS',
-      'ATTENDANCE',
       'CALL_LOG',
       'WEBMAIL',
       'DIALER',

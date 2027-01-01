@@ -164,7 +164,7 @@
       "ASSIGN_TEAM": "Time",
       "ALERT_TITLE": "Texto do alerta",
       "ALERT_TITLE_PLACEHOLDER": "Exemplo: Cliente não respondeu",
-      "ALERT_HINT": "Aparece em Atendimento, na aba Aguardando orientação, para alguém da equipe assumir a conversa. Enquanto o alerta estiver aberto, a IA não responde nesta conversa.",
+      "ALERT_HINT": "Aparece em Precisa de você, na aba Aguardando orientação, para alguém da equipe assumir a conversa. Enquanto o alerta estiver aberto, a IA não responde nesta conversa.",
       "REPEAT_HINT": "Volta para um passo anterior do caminho e roda de novo. É o único passo que pode voltar.",
       "REPEAT_TARGET": "Voltar para",
       "REPEAT_NO_TARGETS": "Ligue um passo a este para poder voltar até ele.",
@@ -264,7 +264,7 @@
       "DELETE": "Apagar",
       "LEGACY_CASE": {
         "TITLE": "\"Abrir um caso\" agora cria um alerta",
-        "DESCRIPTION": "Casos agora só o agente de IA abre. Nestes follow-ups, o passo \"Abrir um caso\" passou a criar um alerta em Atendimento, na aba Aguardando orientação, para alguém da equipe assumir a conversa, e a IA fica quieta nela até o alerta ser resolvido. A regra continua funcionando; ao abrir e salvar o follow-up, o passo aparece como \"Criar um alerta para a equipe\"."
+        "DESCRIPTION": "Casos agora só o agente de IA abre. Nestes follow-ups, o passo \"Abrir um caso\" passou a criar um alerta em Precisa de você, na aba Aguardando orientação, para alguém da equipe assumir a conversa, e a IA fica quieta nela até o alerta ser resolvido. A regra continua funcionando; ao abrir e salvar o follow-up, o passo aparece como \"Criar um alerta para a equipe\"."
       }
     },
     "PANEL": {

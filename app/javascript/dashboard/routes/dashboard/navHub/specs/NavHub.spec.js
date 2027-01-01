@@ -349,7 +349,6 @@ describe('NavHub', () => {
       expect(wrapper.find('h1').text()).toBe(en.NAV_HUB.SERVICE.TITLE);
       expect(hrefsOf(wrapper, 'SERVICE_DAY')).toEqual([
         'dashboard',
-        'attendance',
         'calls',
         'webmail',
       ]);
@@ -385,7 +384,6 @@ describe('NavHub', () => {
       // Every module off: only the screens without a resource are left.
       expect(hrefsOf(resourceOff, 'SERVICE_DAY')).toEqual([
         'dashboard',
-        'attendance',
         'calls',
       ]);
       expect(hrefsOf(resourceOff, 'SERVICE_SETUP')).not.toContain('macros');

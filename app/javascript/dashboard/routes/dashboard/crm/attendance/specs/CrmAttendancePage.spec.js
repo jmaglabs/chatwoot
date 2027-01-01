@@ -12,9 +12,30 @@ import { requestedWindow } from 'dashboard/composables/useAttendanceWindows';
 
 const denied = vi.hoisted(() => new Set());
 vi.mock('dashboard/composables/usePolicy', () => ({
-  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+  usePolicy: () => ({
+    can: permission => !denied.has(permission),
+    checkPermissions: () => !denied.has('conversations'),
+  }),
 }));
 afterEach(() => denied.clear());
+
+// What the person has to decide: nothing unless a test says so, so the page
+// opens on the conversations.
+const decide = vi.hoisted(() => ({ access: {}, summary: {} }));
+vi.mock('../../../needsYou/composables/useDecideAccess', async () => {
+  const { computed } = await vi.importActual('vue');
+  return { useDecideAccess: () => computed(() => decide.access) };
+});
+vi.mock('../../../needsYou/components/NeedsYouDecide.vue', () => ({
+  default: {
+    name: 'NeedsYouDecide',
+    template: '<div data-testid="needs-you-decide" />',
+  },
+}));
+afterEach(() => {
+  decide.access = {};
+  decide.summary = {};
+});
 
 const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
@@ -49,6 +70,7 @@ vi.mock('dashboard/composables/store', async () => {
           return () => ({ settings: mocks.settings });
         }
         if (key === 'getCurrentUser') return { id: mocks.userId };
+        if (key === 'crmAlerts/getSummary') return decide.summary;
         return mocks.userId;
       }),
   };
@@ -645,7 +667,7 @@ describe('CrmAttendancePage', () => {
       const wrapper = await mountPage();
 
       expect(CrmAttendanceAPI.list).toHaveBeenCalledTimes(1);
-      expect(mocks.route.query).toEqual({ late: 24 });
+      expect(mocks.route.query).toEqual({ tab: 'queue', late: 24 });
       const empty = wrapper.get('[data-testid="attendance-empty"]').text();
       expect(empty).toContain('CRM_ATTENDANCE.EMPTY.LATE');
       expect(empty).toContain('CRM_ATTENDANCE.LATE.EMPTY_HINT');
@@ -1546,9 +1568,9 @@ describe('Histórico moved to Uso e auditoria da IA', () => {
     ).toEqual([
       'tab-queue',
       'tab-guidance',
-      'tab-automatic',
       'tab-mine',
       'tab-shared',
+      'tab-automatic',
       'tab-team',
       'tab-pending',
     ]);
@@ -2181,5 +2203,127 @@ describe('Compartilhadas: mine and somebody else of the team', () => {
     expect(wrapper.find('[data-testid="attendance-take"]').exists()).toBe(
       false
     );
+  });
+});
+
+describe('Para decidir: what waits for a decision, in the same page', () => {
+  const tabKeys = wrapper =>
+    wrapper
+      .findAll('[data-testid^="tab-"]')
+      .map(tab => tab.attributes('data-testid').slice(4));
+
+  beforeEach(() => {
+    decide.access = { approvals: true };
+    decide.summary = { total: 3, guidance: 1, decide: 2 };
+  });
+
+  it('is the first tab, before the ones of the conversations', async () => {
+    const wrapper = await mountPage();
+
+    expect(tabKeys(wrapper)).toEqual([
+      'decide',
+      'queue',
+      'guidance',
+      'mine',
+      'shared',
+      'automatic',
+      'team',
+      'pending',
+    ]);
+    expect(wrapper.find('h1').text()).toBe('NEEDS_YOU.TITLE');
+    expect(wrapper.find('[data-testid="tab-decide"]').text()).toContain('2');
+    expect(wrapper.find('[data-testid="needs-you-decide"]').exists()).toBe(
+      true
+    );
+    expect(wrapper.find('[data-testid="attendance-toolbar"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="attendance-card"]').exists()).toBe(
+      false
+    );
+    // The counts of the other tabs are read on the side.
+    expect(CrmAttendanceAPI.list).toHaveBeenCalledWith({
+      tab: 'queue',
+      page: 1,
+    });
+    expect(wrapper.find('[data-testid="tab-mine"]').text()).toContain('3');
+  });
+
+  it('goes to the conversations and back through the address', async () => {
+    const wrapper = await mountPage();
+
+    await wrapper.find('[data-testid="tab-mine"]').trigger('click');
+    await flushPromises();
+    expect(mocks.route.query).toEqual({ tab: 'mine' });
+    expect(wrapper.find('[data-testid="needs-you-decide"]').exists()).toBe(
+      false
+    );
+    expect(CrmAttendanceAPI.list).toHaveBeenLastCalledWith({
+      tab: 'mine',
+      page: 1,
+    });
+
+    await wrapper.find('[data-testid="tab-decide"]').trigger('click');
+    await flushPromises();
+    expect(mocks.route.query).toEqual({ tab: 'decide' });
+    expect(wrapper.find('[data-testid="needs-you-decide"]').exists()).toBe(
+      true
+    );
+  });
+
+  it('reads everything again with Atualizar', async () => {
+    const wrapper = await mountPage();
+    const before = wrapper.findComponent({ name: 'NeedsYouDecide' }).vm;
+
+    await wrapper.find('[data-testid="needs-you-refresh"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.findComponent({ name: 'NeedsYouDecide' }).vm).not.toBe(
+      before
+    );
+    expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
+  });
+
+  it('opens on who asks for help when there is nothing to decide', async () => {
+    decide.summary = { total: 1, guidance: 1, decide: 0 };
+    await mountPage();
+
+    expect(mocks.route.query).toEqual({ tab: 'guidance' });
+    expect(CrmAttendanceAPI.list).toHaveBeenCalledWith({
+      tab: 'guidance',
+      page: 1,
+    });
+  });
+
+  it('keeps the tab of the address', async () => {
+    decide.summary = { total: 1, guidance: 1, decide: 0 };
+    mocks.route.query = { tab: 'decide' };
+    const wrapper = await mountPage();
+
+    expect(wrapper.find('[data-testid="needs-you-decide"]').exists()).toBe(
+      true
+    );
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it('shows no empty tab to who only attends', async () => {
+    decide.access = { approvals: false };
+    const wrapper = await mountPage();
+
+    expect(tabKeys(wrapper)[0]).toBe('queue');
+    expect(wrapper.find('[data-testid="needs-you-refresh"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('has only Para decidir for who does not see the conversations', async () => {
+    denied.add('conversations');
+    const wrapper = await mountPage();
+
+    expect(wrapper.find('[data-testid="needs-you-decide"]').exists()).toBe(
+      true
+    );
+    expect(tabKeys(wrapper)).toEqual([]);
+    expect(CrmAttendanceAPI.list).not.toHaveBeenCalled();
   });
 });

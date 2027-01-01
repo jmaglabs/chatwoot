@@ -2,6 +2,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { routes as alertRoutes } from '../alerts.routes';
 import { routes as attendanceRoutes } from '../../attendance/attendance.routes';
 import { routes as caseRoutes } from '../../supportCaseRoutes';
+import { routes as needsYouRoutes } from '../../../needsYou/needsYou.routes';
 
 const makeRouter = () =>
   createRouter({
@@ -11,7 +12,12 @@ const makeRouter = () =>
         path: '/app/accounts/:accountId',
         component: { template: '<router-view />' },
         children: [
-          ...[...alertRoutes, ...attendanceRoutes, ...caseRoutes].map(route =>
+          ...[
+            ...alertRoutes,
+            ...attendanceRoutes,
+            ...caseRoutes,
+            ...needsYouRoutes,
+          ].map(route =>
             route.component
               ? { ...route, component: { template: '<div />' } }
               : route
@@ -39,11 +45,11 @@ describe('old Central de alertas addresses', () => {
     ['crm/alerts?tab=open&type=handoff', { tab: 'guidance', type: 'handoff' }],
     ['crm/alerts?tab=acknowledged', { tab: 'mine' }],
     ['crm/cases', { tab: 'guidance', type: 'case' }],
-  ])('opens %s on the matching Atendimento tab', async (address, query) => {
+  ])('opens %s on the matching tab', async (address, query) => {
     const route = await open(`/app/accounts/3/${address}`);
 
-    expect(route.name).toBe('crm_attendance');
-    expect(route.path).toBe('/app/accounts/3/crm/attendance');
+    expect(route.name).toBe('needs_you');
+    expect(route.path).toBe('/app/accounts/3/needs-you');
     expect(route.query).toEqual(query);
   });
 

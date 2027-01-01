@@ -1,84 +1,57 @@
 <script setup>
-// "Precisa de você": everything that already waits for a decision of the team,
-// grouped by kind. Each group reads the list and calls the actions of its own
-// screen, so the permissions are the same and nothing here spends AI.
+// The tab "Para decidir" of "Precisa de você": what waits for a decision of the
+// team, grouped by kind. Each group reads the list and calls the actions of its
+// own screen, so the permissions are the same and nothing here spends AI. The
+// conversations asking for help are not here: they are the tab "Aguardando
+// orientação".
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useMapGetter } from 'dashboard/composables/store';
+import { useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
-import { usePolicy } from 'dashboard/composables/usePolicy';
-import { useSocialAccess } from 'dashboard/composables/useSocialAccess';
-import {
-  ATTENDANCE_PERMISSIONS,
-  REPORTS_PERMISSIONS,
-} from 'dashboard/constants/permissions';
-import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
-import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
-import AiTeamActivityList from '../activityLog/components/AiTeamActivityList.vue';
-import CrmKnowledgeSuggestions from '../crm/aiAgents/components/CrmKnowledgeSuggestions.vue';
-import { ACTIVITY_LOG_ROUTES } from '../activityLog/activityLog.routes';
-import { ATTENDANCE_ROUTE } from '../crm/attendance/attendance.routes';
-import { GOOGLE_REVIEWS_ROUTE } from '../googleBusiness/googleBusiness.routes';
-import { INSTAGRAM_COMMENTS_ROUTE } from '../instagramComments/instagramComments.routes';
-import ActionApprovals from './components/ActionApprovals.vue';
-import HelpRequests from './components/HelpRequests.vue';
-import NeedsYouSection from './components/NeedsYouSection.vue';
-import PendingComments from './components/PendingComments.vue';
-import PendingReviews from './components/PendingReviews.vue';
-
-// Who opens the Equipe de IA tab of Registro de atividades.
-const AI_TEAM_PERMISSIONS = [
-  'administrator',
-  REPORTS_PERMISSIONS,
-  'contact_edit',
-  ATTENDANCE_PERMISSIONS,
-];
+import AiTeamActivityList from '../../activityLog/components/AiTeamActivityList.vue';
+import CrmKnowledgeSuggestions from '../../crm/aiAgents/components/CrmKnowledgeSuggestions.vue';
+import { ACTIVITY_LOG_ROUTES } from '../../activityLog/activityLog.routes';
+import { GOOGLE_REVIEWS_ROUTE } from '../../googleBusiness/googleBusiness.routes';
+import { INSTAGRAM_COMMENTS_ROUTE } from '../../instagramComments/instagramComments.routes';
+import { useDecideAccess } from '../composables/useDecideAccess';
+import ActionApprovals from './ActionApprovals.vue';
+import NeedsYouSection from './NeedsYouSection.vue';
+import PendingComments from './PendingComments.vue';
+import PendingReviews from './PendingReviews.vue';
 
 const { t } = useI18n();
+const store = useStore();
 const { accountId, accountScopedRoute } = useAccount();
-const { can, shouldShow } = usePolicy();
-const { commentInboxes } = useSocialAccess();
-const hasGoogleReviews = useMapGetter('googleBusinessReviews/isAvailable');
-
-const access = computed(() => {
-  const hasAi = shouldShow(FEATURE_FLAGS.AI_AGENTS, []);
-  const managesAgents = hasAi && can('ai_agent_manage');
-  const attends = can(ATTENDANCE_PERMISSIONS);
-  return {
-    approvals: managesAgents,
-    help: attends,
-    team: shouldShow(FEATURE_FLAGS.AI_AGENTS, AI_TEAM_PERMISSIONS),
-    comments: attends && commentInboxes.value.length > 0,
-    reviews: attends && Boolean(hasGoogleReviews.value),
-    knowledge: managesAgents,
-  };
-});
+const access = useDecideAccess();
 
 // What each group read: { count, more } or { failed }.
 const groups = ref({});
-// Reading again mounts every group anew.
+// Another account mounts every group anew.
 const round = ref(0);
 const report = (key, state) => {
+  const before = groups.value[key]?.count;
   groups.value = { ...groups.value, [key]: state };
+  // Something was decided here: the numbers of the menu and of the tab too.
+  if (before !== undefined && before !== state.count) {
+    store.dispatch('crmAlerts/fetchSummary');
+  }
 };
 const handlersOf = key => ({
   count: (count, more) => report(key, { count, more }),
   failed: () => report(key, { failed: true }),
 });
 const handlers = Object.fromEntries(
-  ['approvals', 'help', 'team', 'comments', 'reviews', 'knowledge'].map(key => [
+  ['approvals', 'team', 'comments', 'reviews', 'knowledge'].map(key => [
     key,
     handlersOf(key),
   ])
 );
-const readAgain = () => {
+watch(accountId, () => {
   groups.value = {};
   round.value += 1;
-};
-watch(accountId, readAgain);
+});
 
 const isShown = key =>
   Boolean(groups.value[key]?.failed || groups.value[key]?.count);
@@ -90,22 +63,7 @@ const isClear = computed(() => !isLoading.value && !open.value.some(isShown));
 </script>
 
 <template>
-  <CrmPageLayout
-    :title="t('NEEDS_YOU.TITLE')"
-    :description="t('NEEDS_YOU.DESCRIPTION')"
-  >
-    <template #actions>
-      <Button
-        size="sm"
-        variant="faded"
-        color="slate"
-        icon="i-lucide-refresh-cw"
-        :label="t('NEEDS_YOU.REFRESH')"
-        data-testid="needs-you-refresh"
-        @click="readAgain"
-      />
-    </template>
-
+  <div class="flex flex-col min-w-0 gap-4">
     <div :key="round" class="flex flex-col min-w-0 gap-6">
       <NeedsYouSection
         v-if="access.approvals"
@@ -117,20 +75,6 @@ const isClear = computed(() => !isLoading.value && !open.value.some(isShown));
         <ActionApprovals
           @count="handlers.approvals.count"
           @failed="handlers.approvals.failed"
-        />
-      </NeedsYouSection>
-
-      <NeedsYouSection
-        v-if="access.help"
-        v-show="isShown('help')"
-        :title="t('NEEDS_YOU.GROUPS.HELP')"
-        :state="groups.help"
-        :to="accountScopedRoute(ATTENDANCE_ROUTE, {}, { tab: 'guidance' })"
-        data-testid="needs-you-help"
-      >
-        <HelpRequests
-          @count="handlers.help.count"
-          @failed="handlers.help.failed"
         />
       </NeedsYouSection>
 
@@ -203,5 +147,5 @@ const isClear = computed(() => !isLoading.value && !open.value.some(isShown));
     >
       {{ t('NEEDS_YOU.CLEAR') }}
     </p>
-  </CrmPageLayout>
+  </div>
 </template>

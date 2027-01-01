@@ -180,6 +180,7 @@ Rails.application.routes.draw do
                 post :reject
               end
             end
+            resource :needs_you, only: [:show], controller: 'needs_you'
             resources :ai_action_approvals, only: [:index] do
               member do
                 post :approve

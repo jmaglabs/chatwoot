@@ -20,6 +20,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useAccountModules } from 'dashboard/composables/useAccountModules';
 import { isWaitingToBeTaken } from 'dashboard/helper/pendingRule';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { ATTENDANCE_PERMISSIONS, ROLES } from 'dashboard/constants/permissions';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAttendanceAPI from 'dashboard/api/crmAttendance';
@@ -44,9 +45,15 @@ import ReminderDialog from 'dashboard/components-next/ConversationReminders/Remi
 import { apiErrorMessage } from '../aiAgents/helpers';
 import { CASE_ROUTE } from '../supportCaseRoutes';
 import { historyLocation } from './attendance.routes';
+import NeedsYouDecide from '../../needsYou/components/NeedsYouDecide.vue';
+import { useDecideAccess } from '../../needsYou/composables/useDecideAccess';
 
-// Atendimento, the one page for who attends each conversation now (it replaced
-// the Central de alertas and the Radar de respostas). Each tab answers "who has it":
+// "Precisa de você": the one page for what waits for the team and for who
+// attends each conversation now (it replaced Atendimento, before that the
+// Central de alertas and the Radar de respostas). The first tab, "Para decidir",
+// has what waits for a decision (NeedsYouDecide, which asks its own
+// permissions); the others are the conversations, for who attends, and each one
+// answers "who has it":
 // - "Fila": nobody has it, neither the AI nor a person, who waits longest first.
 //   Administrators also see the AI spending alerts on top.
 // - "Aguardando orientação": the AI asked for a person (it passed the conversation
@@ -69,16 +76,20 @@ import { historyLocation } from './attendance.routes';
 // ?tab=late (the old "Atrasadas", /crm/radar) turns it on in the first tab that has any.
 // The Histórico (handoffs given back to the AI, resolved cases) moved to Uso e
 // auditoria da IA > Auditoria > Histórico; ?tab=history opens it there.
-// Old /crm/alerts links redirect here with ?tab= (and ?type=, ?conversation=), so
-// the bell and notifications keep working.
+// Old /crm/attendance and /crm/alerts links redirect here with ?tab= (and
+// ?type=, ?conversation=), so the bell and notifications keep working. Without
+// ?tab= it opens the first tab, or the conversations asking for help when there
+// is nothing to decide.
 // Search (?q=): name, phone, conversation number or the customer's last
 // message, in the server over every tab; the tab counts say where the matches are.
+const DECIDE = 'decide';
+// The tabs of the conversations, in the order of the bar.
 const TABS = [
   'queue',
   'guidance',
-  'automatic',
   'mine',
   'shared',
+  'automatic',
   'team',
   'pending',
 ];
@@ -90,11 +101,15 @@ const NO_TEAM_QUERY = Object.fromEntries(
 );
 const LATE_HOURS = [4, 24, 48];
 const LATE_LINK_HOURS = 24;
+// What only narrows conversations: an address with one of these is for them.
+const CONVERSATION_FILTERS = ['conversation', 'q', 'late', ...TEAM_FILTERS];
 const REFRESH_MS = 30000;
 const SEARCH_WAIT_MS = 350;
 
 const { t } = useI18n();
-const { can } = usePolicy();
+const { can, checkPermissions } = usePolicy();
+const decideAccess = useDecideAccess();
+const summary = useMapGetter('crmAlerts/getSummary');
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
@@ -104,20 +119,32 @@ const { accountScopedRoute, currentAccount } = useAccount();
 const currentUserId = useMapGetter('getCurrentUserID');
 const { isModuleOn } = useAccountModules();
 
+const seesConversations = computed(() =>
+  checkPermissions([...ROLES, ATTENDANCE_PERMISSIONS])
+);
+// Who only attends and has nothing of the others to decide does not get an
+// empty first tab.
+const decides = computed(
+  () =>
+    !seesConversations.value || Object.values(decideAccess.value).some(Boolean)
+);
 // Pendências comes from the AI: without the module the tab is not there.
 const hasAi = computed(() => isModuleOn(FEATURE_FLAGS.AI_AGENTS));
-const tabKeys = computed(() =>
-  TABS.filter(key => key !== 'pending' || hasAi.value)
-);
-const tabIndex = key => Math.max(tabKeys.value.indexOf(key), 0);
-// A link with only a type of what the AI asks (?type=case) is for that tab.
-const indexOf = query =>
-  tabIndex(
-    !query?.tab && GUIDANCE_TYPES.includes(query?.type)
-      ? 'guidance'
-      : query?.tab
-  );
-const activeIndex = ref(indexOf(route?.query));
+const tabKeys = computed(() => [
+  ...(decides.value ? [DECIDE] : []),
+  ...(seesConversations.value
+    ? TABS.filter(key => key !== 'pending' || hasAi.value)
+    : []),
+]);
+// The tab the address asks for ('' for none: the first one).
+const tabOf = query => {
+  if (query?.tab === 'late') return 'queue';
+  if (query?.tab) return query.tab;
+  // A link with only a type of what the AI asks (?type=case) is for that tab.
+  if (GUIDANCE_TYPES.includes(query?.type)) return 'guidance';
+  return CONVERSATION_FILTERS.some(key => query?.[key]) ? 'queue' : '';
+};
+const askedTab = ref(tabOf(route?.query));
 const typeFilter = ref(route?.query?.type || 'all');
 const conversationFilter = ref(route?.query?.conversation || null);
 // What is typed, and what the list was asked for (after a short pause).
@@ -152,7 +179,12 @@ const transferDialog = useTemplateRef('transferDialog');
 const reminderDialog = useTemplateRef('reminderDialog');
 const giveBackFlow = useTemplateRef('giveBackFlow');
 
-const activeTab = computed(() => tabKeys.value[activeIndex.value]);
+// The account (and its modules) can load after the page.
+const activeTab = computed(() =>
+  tabKeys.value.includes(askedTab.value) ? askedTab.value : tabKeys.value[0]
+);
+const activeIndex = computed(() => tabKeys.value.indexOf(activeTab.value));
+const isDecide = computed(() => activeTab.value === DECIDE);
 const isTeam = computed(() => activeTab.value === 'team');
 const hasTeamFilter = computed(
   () => isTeam.value && TEAM_FILTERS.some(key => teamFilters.value[key])
@@ -190,12 +222,15 @@ const typeLabels = computed(() =>
 );
 
 const tabs = computed(() =>
-  tabKeys.value.map(key => ({
-    key,
-    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-    label: t(`CRM_ATTENDANCE.TABS.${key.toUpperCase()}`),
-    count: counts.value[key] > 99 ? '99+' : counts.value[key],
-  }))
+  tabKeys.value.map(key => {
+    const count = key === DECIDE ? summary.value?.decide : counts.value[key];
+    return {
+      key,
+      // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+      label: t(`CRM_ATTENDANCE.TABS.${key.toUpperCase()}`),
+      count: count > 99 ? '99+' : count,
+    };
+  })
 );
 
 const emptyTitle = computed(() => {
@@ -284,7 +319,11 @@ const loadBudget = async () => {
 let lastRequest = 0;
 
 const fetchPage = async nextPage => {
-  const params = { tab: activeTab.value, page: nextPage };
+  // "Para decidir" has no list here: the Fila is read for the counts of the tabs.
+  const params = {
+    tab: isDecide.value ? 'queue' : activeTab.value,
+    page: nextPage,
+  };
   if (activeType.value !== 'all') params.type = activeType.value;
   if (conversationFilter.value)
     params.conversationId = conversationFilter.value;
@@ -315,18 +354,25 @@ const replaceQuery = changes => {
   router.replace({ query });
 };
 
+// Opened from the menu with nothing to decide and conversations asking for
+// help: straight to them.
+if (
+  !askedTab.value &&
+  seesConversations.value &&
+  summary.value?.guidance &&
+  !summary.value.decide
+) {
+  askedTab.value = 'guidance';
+  replaceQuery({ tab: 'guidance' });
+}
+
 const selectTab = tab => {
-  const index = tabKeys.value.indexOf(tab.key);
-  if (index === activeIndex.value) return;
+  if (tab.key === activeTab.value) return;
   picksLateTab = false;
-  activeIndex.value = index;
+  askedTab.value = tab.key;
   typeFilter.value = 'all';
   teamFilters.value = teamFiltersOf({});
-  replaceQuery({
-    tab: index === 0 ? undefined : tab.key,
-    type: undefined,
-    ...NO_TEAM_QUERY,
-  });
+  replaceQuery({ tab: tab.key, type: undefined, ...NO_TEAM_QUERY });
 };
 
 const selectLate = value => {
@@ -339,19 +385,16 @@ const selectLate = value => {
 const openLateTab = () => {
   if (!picksLateTab) return false;
   picksLateTab = false;
-  const key = tabKeys.value.find(
-    item => item !== 'pending' && counts.value[item] > 0
-  );
-  replaceQuery({
-    tab: !key || tabIndex(key) === 0 ? undefined : key,
-    late: lateHours.value,
-  });
-  if (!key || key === activeTab.value) return false;
-  activeIndex.value = tabIndex(key);
+  const key =
+    TABS.find(item => item !== 'pending' && counts.value[item] > 0) || 'queue';
+  replaceQuery({ tab: key, late: lateHours.value });
+  if (key === activeTab.value) return false;
+  askedTab.value = key;
   return true;
 };
 
 const load = async ({ quiet = false, more = false } = {}) => {
+  if (!seesConversations.value) return;
   lastRequest += 1;
   const request = lastRequest;
   const nextPage = more ? page.value + 1 : 1;
@@ -389,6 +432,14 @@ const load = async ({ quiet = false, more = false } = {}) => {
 // the first page is on screen.
 const refresh = () => {
   if (page.value === 1 && busyId.value === null) load({ quiet: true });
+};
+
+// "Atualizar" of "Para decidir": every group is read anew.
+const decideRound = ref(0);
+const readDecideAgain = () => {
+  decideRound.value += 1;
+  store.dispatch('crmAlerts/fetchSummary');
+  load({ quiet: true });
 };
 
 const refreshAlerts = () => {
@@ -614,7 +665,7 @@ watch(
       lateLinks.value += 1;
     }
     lateHours.value = lateHoursOf(route?.query);
-    activeIndex.value = indexOf(route?.query);
+    askedTab.value = tabOf(route?.query);
     typeFilter.value = type || 'all';
     conversationFilter.value = conversation || null;
     // A search typed and not sent yet stays as it is.
@@ -627,11 +678,6 @@ watch(
       teamFilters.value = filters;
   }
 );
-
-// The account (and its modules) can load after the page.
-watch(hasAi, () => {
-  activeIndex.value = indexOf(route?.query);
-});
 
 // A conversation resolved (by a person, a macro...), opened or snoozed leaves or
 // enters the lists. Several at once, such as a bulk action, load only once.
@@ -658,7 +704,7 @@ onBeforeUnmount(() => {
 
 watch(
   [
-    activeIndex,
+    activeTab,
     lateHours,
     lateLinks,
     activeType,
@@ -679,11 +725,24 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
 
 <template>
   <CrmPageLayout
-    :title="t('CRM_ATTENDANCE.TITLE')"
-    :description="t('CRM_ATTENDANCE.DESCRIPTION')"
+    :title="t('NEEDS_YOU.TITLE')"
+    :description="t('NEEDS_YOU.DESCRIPTION')"
   >
+    <template v-if="isDecide" #actions>
+      <Button
+        size="sm"
+        variant="faded"
+        color="slate"
+        type="button"
+        icon="i-lucide-refresh-cw"
+        :label="t('NEEDS_YOU.REFRESH')"
+        data-testid="needs-you-refresh"
+        @click="readDecideAgain"
+      />
+    </template>
+
     <!-- The tabs have the line to themselves: they are the page. -->
-    <AttendanceTabsScroller :active-index="activeIndex">
+    <AttendanceTabsScroller v-if="tabs.length > 1" :active-index="activeIndex">
       <TabBar
         :tabs="tabs"
         :initial-active-tab="activeIndex"
@@ -691,291 +750,294 @@ useEmitter(BUS_EVENTS.CONVERSATION_STATUS_CHANGED, refreshSoon);
       />
     </AttendanceTabsScroller>
 
-    <!-- What narrows them. The search runs over every tab, in the server: the tab
-         counts say where the matches are. A link to one conversation shows it
-         alone instead. -->
-    <div class="flex flex-col min-w-0 gap-1">
-      <div
-        class="flex flex-wrap items-center max-w-full min-w-0 gap-2"
-        data-testid="attendance-toolbar"
-      >
-        <label
-          v-if="!conversationFilter"
-          data-testid="attendance-search"
-          class="flex items-center w-full sm:w-auto sm:flex-1 max-w-md min-w-0 gap-2 px-3 mb-0 rounded-lg h-9 bg-n-alpha-1 outline outline-1 -outline-offset-1 outline-n-weak focus-within:outline-n-brand"
+    <NeedsYouDecide v-if="isDecide" :key="decideRound" />
+    <template v-else>
+      <!-- What narrows them. The search runs over every tab, in the server: the tab
+           counts say where the matches are. A link to one conversation shows it
+           alone instead. -->
+      <div class="flex flex-col min-w-0 gap-1">
+        <div
+          class="flex flex-wrap items-center max-w-full min-w-0 gap-2"
+          data-testid="attendance-toolbar"
         >
-          <span
-            aria-hidden="true"
-            class="i-lucide-search size-4 shrink-0 text-n-slate-10"
-          />
-          <span class="sr-only">{{ t('CRM_ATTENDANCE.SEARCH.LABEL') }}</span>
-          <input
-            data-testid="attendance-search-input"
-            type="search"
-            enterkeyhint="search"
-            autocomplete="off"
-            :value="searchText"
-            :placeholder="t('CRM_ATTENDANCE.SEARCH.PLACEHOLDER')"
-            class="reset-base flex-1 w-full min-w-0 !h-auto !p-0 !mb-0 text-sm bg-transparent border-0 outline-none text-n-slate-12 placeholder:text-n-slate-10 [&::-webkit-search-cancel-button]:hidden"
-            @input="typeSearch($event.target.value)"
-            @keydown.enter.prevent="applySearch"
-            @keydown.esc="clearSearch"
-          />
-          <button
-            v-if="searchText"
-            type="button"
-            data-testid="attendance-search-clear"
-            :aria-label="t('CRM_ATTENDANCE.SEARCH.CLEAR')"
-            :title="t('CRM_ATTENDANCE.SEARCH.CLEAR')"
-            class="inline-flex items-center justify-center p-0 rounded size-6 shrink-0 text-n-slate-11 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-            @click="clearSearch"
+          <label
+            v-if="!conversationFilter"
+            data-testid="attendance-search"
+            class="flex items-center w-full sm:w-auto sm:flex-1 max-w-md min-w-0 gap-2 px-3 mb-0 rounded-lg h-9 bg-n-alpha-1 outline outline-1 -outline-offset-1 outline-n-weak focus-within:outline-n-brand"
           >
-            <span aria-hidden="true" class="i-lucide-x size-4" />
-          </button>
-        </label>
-        <AttendanceFilterSelect
-          v-if="canBeLate"
-          data-testid="attendance-late-filter"
-          :label="t('CRM_ATTENDANCE.LATE.LABEL')"
-          :all-label="t('CRM_ATTENDANCE.LATE.ANY')"
-          :value="lateHours ? String(lateHours) : ''"
-          :options="lateOptions"
-          @change="selectLate"
-        />
-        <!-- One compact picker instead of a row of buttons: it never wraps
-             on a 320px phone, and leaves there the room of the bell beside
-             it. The choice stays in the address (?type=). -->
-        <label
-          v-if="typeOptions.length"
-          class="relative inline-flex items-center h-8 max-w-full min-w-0 gap-1 mb-0 text-sm rounded-lg ps-3 bg-n-alpha-2 text-n-slate-11 hover:bg-n-alpha-3 focus-within:outline focus-within:outline-1 focus-within:outline-n-brand"
-          :class="{ 'max-sm:max-w-[calc(100%-2.875rem)]': isAdmin }"
-        >
-          <!-- No room for it beside the longest type on a 320px phone; the
-               select has its own label. -->
-          <span class="shrink-0 max-[359px]:hidden">
-            {{
-              isPending
-                ? t('CRM_PENDING_ANALYSIS.FILTER.LABEL')
-                : t('CRM_ALERTS.FILTER.TYPE')
-            }}
-          </span>
-          <!-- The global select style draws its own arrow and border; this
-               one sits inside the pill, with the chevron icon below. -->
-          <select
-            data-testid="attendance-type-filter"
-            :value="activeType"
-            :aria-label="t('CRM_ALERTS.FILTER.LABEL')"
-            class="!w-auto min-w-0 !h-8 !p-0 ltr:!pr-8 rtl:!pl-8 !m-0 !border-0 !rounded-lg !bg-transparent !bg-none !shadow-none !outline-none appearance-none text-sm font-medium text-n-slate-12 cursor-pointer"
-            @change="selectType($event.target.value)"
-          >
-            <option
-              v-for="option in typeLabels"
-              :key="option.type"
-              :value="option.type"
+            <span
+              aria-hidden="true"
+              class="i-lucide-search size-4 shrink-0 text-n-slate-10"
+            />
+            <span class="sr-only">{{ t('CRM_ATTENDANCE.SEARCH.LABEL') }}</span>
+            <input
+              data-testid="attendance-search-input"
+              type="search"
+              enterkeyhint="search"
+              autocomplete="off"
+              :value="searchText"
+              :placeholder="t('CRM_ATTENDANCE.SEARCH.PLACEHOLDER')"
+              class="reset-base flex-1 w-full min-w-0 !h-auto !p-0 !mb-0 text-sm bg-transparent border-0 outline-none text-n-slate-12 placeholder:text-n-slate-10 [&::-webkit-search-cancel-button]:hidden"
+              @input="typeSearch($event.target.value)"
+              @keydown.enter.prevent="applySearch"
+              @keydown.esc="clearSearch"
+            />
+            <button
+              v-if="searchText"
+              type="button"
+              data-testid="attendance-search-clear"
+              :aria-label="t('CRM_ATTENDANCE.SEARCH.CLEAR')"
+              :title="t('CRM_ATTENDANCE.SEARCH.CLEAR')"
+              class="inline-flex items-center justify-center p-0 rounded size-6 shrink-0 text-n-slate-11 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+              @click="clearSearch"
             >
-              {{ option.label }}
-            </option>
-          </select>
-          <span
-            aria-hidden="true"
-            class="absolute pointer-events-none i-lucide-chevron-down size-4 end-2.5 text-n-slate-11"
+              <span aria-hidden="true" class="i-lucide-x size-4" />
+            </button>
+          </label>
+          <AttendanceFilterSelect
+            v-if="canBeLate"
+            data-testid="attendance-late-filter"
+            :label="t('CRM_ATTENDANCE.LATE.LABEL')"
+            :all-label="t('CRM_ATTENDANCE.LATE.ANY')"
+            :value="lateHours ? String(lateHours) : ''"
+            :options="lateOptions"
+            @change="selectLate"
           />
-        </label>
-        <Button
-          v-if="conversationFilter"
-          data-testid="attendance-conversation-filter"
-          :label="
-            t('CRM_ALERTS.FILTER.CONVERSATION', { id: conversationFilter })
-          "
-          icon="i-lucide-x"
-          variant="faded"
-          color="slate"
-          size="sm"
-          type="button"
-          @click="clearConversation"
-        />
-        <div v-if="isAdmin" class="ms-auto">
-          <CaseReminderSettings icon-on-phone />
+          <!-- One compact picker instead of a row of buttons: it never wraps
+               on a 320px phone, and leaves there the room of the bell beside
+               it. The choice stays in the address (?type=). -->
+          <label
+            v-if="typeOptions.length"
+            class="relative inline-flex items-center h-8 max-w-full min-w-0 gap-1 mb-0 text-sm rounded-lg ps-3 bg-n-alpha-2 text-n-slate-11 hover:bg-n-alpha-3 focus-within:outline focus-within:outline-1 focus-within:outline-n-brand"
+            :class="{ 'max-sm:max-w-[calc(100%-2.875rem)]': isAdmin }"
+          >
+            <!-- No room for it beside the longest type on a 320px phone; the
+                 select has its own label. -->
+            <span class="shrink-0 max-[359px]:hidden">
+              {{
+                isPending
+                  ? t('CRM_PENDING_ANALYSIS.FILTER.LABEL')
+                  : t('CRM_ALERTS.FILTER.TYPE')
+              }}
+            </span>
+            <!-- The global select style draws its own arrow and border; this
+                 one sits inside the pill, with the chevron icon below. -->
+            <select
+              data-testid="attendance-type-filter"
+              :value="activeType"
+              :aria-label="t('CRM_ALERTS.FILTER.LABEL')"
+              class="!w-auto min-w-0 !h-8 !p-0 ltr:!pr-8 rtl:!pl-8 !m-0 !border-0 !rounded-lg !bg-transparent !bg-none !shadow-none !outline-none appearance-none text-sm font-medium text-n-slate-12 cursor-pointer"
+              @change="selectType($event.target.value)"
+            >
+              <option
+                v-for="option in typeLabels"
+                :key="option.type"
+                :value="option.type"
+              >
+                {{ option.label }}
+              </option>
+            </select>
+            <span
+              aria-hidden="true"
+              class="absolute pointer-events-none i-lucide-chevron-down size-4 end-2.5 text-n-slate-11"
+            />
+          </label>
+          <Button
+            v-if="conversationFilter"
+            data-testid="attendance-conversation-filter"
+            :label="
+              t('CRM_ALERTS.FILTER.CONVERSATION', { id: conversationFilter })
+            "
+            icon="i-lucide-x"
+            variant="faded"
+            color="slate"
+            size="sm"
+            type="button"
+            @click="clearConversation"
+          />
+          <div v-if="isAdmin" class="ms-auto">
+            <CaseReminderSettings icon-on-phone />
+          </div>
+        </div>
+        <p
+          v-if="searchQuery && !conversationFilter"
+          data-testid="attendance-search-hint"
+          class="mb-0 text-xs break-words text-n-slate-11"
+        >
+          {{ t('CRM_ATTENDANCE.SEARCH.HINT') }}
+        </p>
+      </div>
+
+      <!-- Com a equipe: who has how many now (a chip filters by that person), and
+           the person, team and inbox pickers. -->
+      <div
+        v-if="isTeam"
+        data-testid="attendance-team-filters"
+        class="flex flex-col min-w-0 gap-2"
+      >
+        <div class="flex flex-wrap items-center max-w-full min-w-0 gap-2">
+          <AttendanceFilterSelect
+            v-for="field in teamFilterFields"
+            :key="field.key"
+            :data-testid="`attendance-filter-${field.key}`"
+            :label="field.label"
+            :all-label="field.all"
+            :value="teamFilters[field.key]"
+            :options="field.options"
+            @change="value => selectTeamFilter(field.key, value)"
+          />
+          <Button
+            v-if="hasTeamFilter"
+            data-testid="attendance-clear-filters"
+            :label="t('CRM_ATTENDANCE.FILTERS.CLEAR')"
+            icon="i-lucide-x"
+            variant="ghost"
+            color="slate"
+            size="sm"
+            type="button"
+            @click="clearTeamFilters"
+          />
+        </div>
+        <div
+          v-if="teamSummary.agents.length"
+          data-testid="attendance-team-summary"
+          class="flex flex-wrap items-center min-w-0 gap-2"
+        >
+          <span class="text-xs text-n-slate-11">
+            {{ t('CRM_ATTENDANCE.SUMMARY.LABEL') }}
+          </span>
+          <button
+            v-for="agent in teamSummary.agents"
+            :key="agent.id"
+            type="button"
+            data-testid="attendance-team-person"
+            :aria-pressed="
+              teamFilters.assignee_id === String(agent.id) ? 'true' : 'false'
+            "
+            :title="
+              t(
+                'CRM_ATTENDANCE.SUMMARY.PERSON',
+                {
+                  name: agent.name,
+                  n: agent.count,
+                },
+                agent.count
+              )
+            "
+            class="inline-flex items-center max-w-full min-w-0 gap-1.5 py-0.5 ps-0.5 pe-2 text-xs rounded-xl outline outline-1 focus-visible:outline-2 focus-visible:outline-n-brand"
+            :class="
+              teamFilters.assignee_id === String(agent.id)
+                ? 'bg-n-blue-3 text-n-blue-11 outline-n-blue-7'
+                : 'bg-n-alpha-2 text-n-slate-12 outline-n-weak hover:bg-n-alpha-3'
+            "
+            @click="togglePerson(agent)"
+          >
+            <Avatar
+              :src="agent.avatar_url || ''"
+              :name="agent.name || ''"
+              :size="20"
+              rounded-full
+              class="shrink-0"
+            />
+            <span
+              data-testid="attendance-team-person-name"
+              class="min-w-0 break-words text-start"
+            >
+              {{ agent.name }}
+            </span>
+            <span
+              data-testid="attendance-team-person-count"
+              class="font-medium shrink-0"
+            >
+              {{ agent.count }}
+            </span>
+          </button>
         </div>
       </div>
-      <p
-        v-if="searchQuery && !conversationFilter"
-        data-testid="attendance-search-hint"
-        class="mb-0 text-xs break-words text-n-slate-11"
-      >
-        {{ t('CRM_ATTENDANCE.SEARCH.HINT') }}
-      </p>
-    </div>
-
-    <!-- Com a equipe: who has how many now (a chip filters by that person), and
-         the person, team and inbox pickers. -->
-    <div
-      v-if="isTeam"
-      data-testid="attendance-team-filters"
-      class="flex flex-col min-w-0 gap-2"
-    >
-      <div class="flex flex-wrap items-center max-w-full min-w-0 gap-2">
-        <AttendanceFilterSelect
-          v-for="field in teamFilterFields"
-          :key="field.key"
-          :data-testid="`attendance-filter-${field.key}`"
-          :label="field.label"
-          :all-label="field.all"
-          :value="teamFilters[field.key]"
-          :options="field.options"
-          @change="value => selectTeamFilter(field.key, value)"
-        />
-        <Button
-          v-if="hasTeamFilter"
-          data-testid="attendance-clear-filters"
-          :label="t('CRM_ATTENDANCE.FILTERS.CLEAR')"
-          icon="i-lucide-x"
-          variant="ghost"
-          color="slate"
-          size="sm"
-          type="button"
-          @click="clearTeamFilters"
-        />
+      <div v-if="isLoading" class="flex justify-center py-10">
+        <Spinner />
       </div>
       <div
-        v-if="teamSummary.agents.length"
-        data-testid="attendance-team-summary"
-        class="flex flex-wrap items-center min-w-0 gap-2"
+        v-else-if="hasError"
+        class="flex flex-col items-center gap-3 py-10 text-center"
       >
-        <span class="text-xs text-n-slate-11">
-          {{ t('CRM_ATTENDANCE.SUMMARY.LABEL') }}
-        </span>
-        <button
-          v-for="agent in teamSummary.agents"
-          :key="agent.id"
-          type="button"
-          data-testid="attendance-team-person"
-          :aria-pressed="
-            teamFilters.assignee_id === String(agent.id) ? 'true' : 'false'
-          "
-          :title="
-            t(
-              'CRM_ATTENDANCE.SUMMARY.PERSON',
-              {
-                name: agent.name,
-                n: agent.count,
-              },
-              agent.count
-            )
-          "
-          class="inline-flex items-center max-w-full min-w-0 gap-1.5 py-0.5 ps-0.5 pe-2 text-xs rounded-xl outline outline-1 focus-visible:outline-2 focus-visible:outline-n-brand"
-          :class="
-            teamFilters.assignee_id === String(agent.id)
-              ? 'bg-n-blue-3 text-n-blue-11 outline-n-blue-7'
-              : 'bg-n-alpha-2 text-n-slate-12 outline-n-weak hover:bg-n-alpha-3'
-          "
-          @click="togglePerson(agent)"
-        >
-          <Avatar
-            :src="agent.avatar_url || ''"
-            :name="agent.name || ''"
-            :size="20"
-            rounded-full
-            class="shrink-0"
-          />
-          <span
-            data-testid="attendance-team-person-name"
-            class="min-w-0 break-words text-start"
-          >
-            {{ agent.name }}
-          </span>
-          <span
-            data-testid="attendance-team-person-count"
-            class="font-medium shrink-0"
-          >
-            {{ agent.count }}
-          </span>
-        </button>
-      </div>
-    </div>
-    <div v-if="isLoading" class="flex justify-center py-10">
-      <Spinner />
-    </div>
-    <div
-      v-else-if="hasError"
-      class="flex flex-col items-center gap-3 py-10 text-center"
-    >
-      <p role="alert" class="mb-0 text-sm text-n-ruby-11">
-        {{ t('CRM_ATTENDANCE.LOAD_ERROR') }}
-      </p>
-      <Button
-        :label="t('CRM_ATTENDANCE.RETRY')"
-        variant="faded"
-        size="sm"
-        type="button"
-        @click="load()"
-      />
-    </div>
-    <CrmEmptyState
-      v-else-if="!conversations.length && !budgetAlerts.length"
-      data-testid="attendance-empty"
-      :icon="isLate ? 'i-lucide-radar' : 'i-lucide-headset'"
-      :title="emptyTitle"
-      :hint="emptyHint"
-    />
-    <div v-else class="flex flex-col gap-3">
-      <ul
-        v-if="budgetAlerts.length"
-        data-testid="attendance-budget"
-        class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
-      >
-        <li
-          v-for="alert in budgetAlerts"
-          :key="alert.id"
-          data-testid="attendance-budget-row"
-          class="flex flex-wrap items-start gap-3 px-4 py-3"
-        >
-          <CrmBudgetAlert
-            :alert="alert"
-            :is-busy="busyId === `budget-${alert.id}`"
-            :disabled="busyId !== null"
-            @acknowledge="acknowledgeBudget(alert)"
-          />
-        </li>
-      </ul>
-      <ul
-        v-if="conversations.length"
-        class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
-      >
-        <AttendanceCard
-          v-for="item in conversations"
-          :key="item.id"
-          :item="item"
-          :tab="activeTab"
-          :late="isLate"
-          :can-transfer="canTransfer(item)"
-          :can-take-over="canTakeOver(item)"
-          :may-give-back="mayGiveBack(item)"
-          :is-busy="busyId === item.id"
-          :is-giving-back="busyId === `give-back-${item.id}`"
-          :is-settling="busyId === `settle-${item.id}`"
-          :disabled="busyId !== null"
-          @take="take"
-          @settle="settle"
-          @give-back="giveBack"
-          @guide="openGuidance"
-          @transfer="openTransfer"
-          @remind="openReminder"
-        />
-      </ul>
-      <div v-if="hasMore" class="flex justify-center">
+        <p role="alert" class="mb-0 text-sm text-n-ruby-11">
+          {{ t('CRM_ATTENDANCE.LOAD_ERROR') }}
+        </p>
         <Button
-          data-testid="attendance-load-more"
-          :label="t('CRM_ATTENDANCE.LOAD_MORE')"
+          :label="t('CRM_ATTENDANCE.RETRY')"
           variant="faded"
-          color="slate"
           size="sm"
           type="button"
-          :is-loading="isLoadingMore"
-          @click="load({ more: true })"
+          @click="load()"
         />
       </div>
-    </div>
+      <CrmEmptyState
+        v-else-if="!conversations.length && !budgetAlerts.length"
+        data-testid="attendance-empty"
+        :icon="isLate ? 'i-lucide-radar' : 'i-lucide-headset'"
+        :title="emptyTitle"
+        :hint="emptyHint"
+      />
+      <div v-else class="flex flex-col gap-3">
+        <ul
+          v-if="budgetAlerts.length"
+          data-testid="attendance-budget"
+          class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
+        >
+          <li
+            v-for="alert in budgetAlerts"
+            :key="alert.id"
+            data-testid="attendance-budget-row"
+            class="flex flex-wrap items-start gap-3 px-4 py-3"
+          >
+            <CrmBudgetAlert
+              :alert="alert"
+              :is-busy="busyId === `budget-${alert.id}`"
+              :disabled="busyId !== null"
+              @acknowledge="acknowledgeBudget(alert)"
+            />
+          </li>
+        </ul>
+        <ul
+          v-if="conversations.length"
+          class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
+        >
+          <AttendanceCard
+            v-for="item in conversations"
+            :key="item.id"
+            :item="item"
+            :tab="activeTab"
+            :late="isLate"
+            :can-transfer="canTransfer(item)"
+            :can-take-over="canTakeOver(item)"
+            :may-give-back="mayGiveBack(item)"
+            :is-busy="busyId === item.id"
+            :is-giving-back="busyId === `give-back-${item.id}`"
+            :is-settling="busyId === `settle-${item.id}`"
+            :disabled="busyId !== null"
+            @take="take"
+            @settle="settle"
+            @give-back="giveBack"
+            @guide="openGuidance"
+            @transfer="openTransfer"
+            @remind="openReminder"
+          />
+        </ul>
+        <div v-if="hasMore" class="flex justify-center">
+          <Button
+            data-testid="attendance-load-more"
+            :label="t('CRM_ATTENDANCE.LOAD_MORE')"
+            variant="faded"
+            color="slate"
+            size="sm"
+            type="button"
+            :is-loading="isLoadingMore"
+            @click="load({ more: true })"
+          />
+        </div>
+      </div>
+    </template>
     <CrmTransferDialog
       ref="transferDialog"
       @transferred="load({ quiet: true })"

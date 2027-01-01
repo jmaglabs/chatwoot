@@ -23,8 +23,8 @@ vi.mock('dashboard/composables/useAccount', () => ({
 
 const mounted = [];
 
-const mountWatcher = async () => {
-  const wrapper = mount(CrmAlertsWatcher);
+const mountWatcher = async props => {
+  const wrapper = mount(CrmAlertsWatcher, { props });
   mounted.push(wrapper);
   await flushPromises();
   return wrapper;
@@ -153,7 +153,35 @@ describe('Alerts watcher', () => {
     expect(mocks.dispatch).toHaveBeenCalledTimes(2);
   });
 
-  it('shows no toast to who does not have Atendimento', async () => {
+  it('only keeps the count where the toasts are off', async () => {
+    await mountWatcher({ toasts: false });
+
+    emitter.emit(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, {
+      created: true,
+      handoff: { status: 'open', contact_name: 'Maria' },
+    });
+
+    expect(mocks.dispatch).toHaveBeenCalledTimes(2);
+    expect(mocks.alert).not.toHaveBeenCalled();
+  });
+
+  it('reads the count again every minute and on coming back', async () => {
+    vi.useFakeTimers();
+    const wrapper = mount(CrmAlertsWatcher);
+    mocks.dispatch.mockClear();
+
+    vi.advanceTimersByTime(60000);
+    window.dispatchEvent(new Event('focus'));
+    expect(mocks.dispatch).toHaveBeenCalledTimes(2);
+
+    wrapper.unmount();
+    vi.advanceTimersByTime(60000);
+    window.dispatchEvent(new Event('focus'));
+    expect(mocks.dispatch).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it('shows no toast to who does not have the conversations', async () => {
     denied.add('attendance_view');
     await mountWatcher();
 

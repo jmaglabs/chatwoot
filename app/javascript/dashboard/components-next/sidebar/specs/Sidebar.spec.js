@@ -297,7 +297,6 @@ describe('Sidebar areas', () => {
     ]);
     expect(itemsOf(wrapper, 'service')).toEqual([
       'Conversation',
-      'CRM Attendance',
       'Call Log',
       'Webmail',
       'See all service',
@@ -389,16 +388,9 @@ describe('Sidebar areas', () => {
     );
   });
 
-  it('shows the AI alerts nobody took on Atendimento, the one page for them', async () => {
+  it('has no Atendimento item: it is part of Precisa de você', async () => {
     const wrapper = await mountSidebar({ role: 'agent' });
-    const attendance = entryNamed(wrapper, 'CRM Attendance');
-    expect(attendance.getterKeys).toEqual({
-      count: 'crmAlerts/getOpenCount',
-    });
-    expect(attendance.activeOn).toEqual([
-      'crm_attendance',
-      'crm_attendance_case',
-    ]);
+    expect(entryNamed(wrapper, 'CRM Attendance')).toBeUndefined();
     expect(entryNamed(wrapper, 'CRM Alerts')).toBeUndefined();
   });
 
@@ -566,7 +558,6 @@ describe('Sidebar areas', () => {
     const wrapper = await mountSidebar({ role: 'agent' });
     expect(itemsOf(wrapper, 'service')).toEqual([
       'Conversation',
-      'CRM Attendance',
       'Call Log',
       'Webmail',
       'See all service',
@@ -626,7 +617,6 @@ describe('Sidebar areas', () => {
     });
     expect(itemsOf(wrapper, 'service')).toEqual([
       'Conversation',
-      'CRM Attendance',
       'Call Log',
       'Webmail',
       'See all service',
@@ -795,7 +785,7 @@ describe('Sidebar areas', () => {
       ])
     );
     // The daily screens and the templates light their own entry.
-    ['home', 'crm_attendance', 'call_log', 'webmail_dashboard']
+    ['home', 'call_log', 'webmail_dashboard']
       .concat(['settings_templates'])
       .forEach(name => expect(seeAll.activeOn).not.toContain(name));
   });
@@ -1135,7 +1125,7 @@ describe('Sidebar counts', () => {
       counts: { alerts: 2, webmail: 3, reviews: 4 },
     });
     expect(areasOf(wrapper).map(({ name, count }) => [name, count])).toEqual([
-      ['service', 10],
+      ['service', 8],
       ['social', 4],
       ['crm', 0],
       ['marketing', 0],
@@ -1148,8 +1138,7 @@ describe('Sidebar counts', () => {
     const wrapper = await mountSidebar({
       allUnread: 5,
       counts: { alerts: 2, webmail: 3 },
-      layout: { hidden_items: ['CRM Attendance'] },
-      offFlags: ['webmail'],
+      layout: { hidden_items: ['Webmail'] },
     });
     expect(areaNamed(wrapper, 'service').count).toBe(5);
   });
@@ -1197,12 +1186,16 @@ describe('Sidebar open area', () => {
     expect(panelOf(wrapper).props('label')).toBe('NAV_HUB.SIDEBAR.ANALYSIS');
   });
 
-  it('offers the queue of decisions on its own, outside the areas', async () => {
-    const wrapper = await mountSidebar({ path: at('needs_you') });
+  it('offers what waits on its own, outside the areas, with its count', async () => {
+    const wrapper = await mountSidebar({
+      path: at('needs_you'),
+      counts: { alerts: 2 },
+    });
 
     expect(railOf(wrapper).props('needsYou')).toMatchObject({
       label: 'NEEDS_YOU.SIDEBAR',
       to: { name: 'needs_you' },
+      count: 2,
       isActive: true,
     });
   });
