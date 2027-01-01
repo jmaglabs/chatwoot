@@ -376,6 +376,40 @@ RSpec.describe 'Instagram comments API', type: :request do
       expect(comment.reload.answered_at).to be_present
     end
 
+    it 'says the comment is on Facebook, with the link to read it there, never by the name of the inbox of the chats' do
+      inbox.update!(name: 'Messenger')
+      instagram_post.update!(permalink: 'https://www.facebook.com/10/posts/20')
+      comment.update!(external_id: '20_30', username: nil)
+      create(:instagram_comment, instagram_post: instagram_post, external_id: '20_40', parent_external_id: '20_30', username: 'Ana')
+
+      call(:get, 'instagram_comments', inbox_id: inbox.id, post_id: instagram_post.id)
+
+      expect(body['payload'].sole).to include('inbox_name' => 'Facebook (Loja Azul)', 'unnamed_by_facebook' => true,
+                                              'url' => 'https://www.facebook.com/10/posts/20?comment_id=30')
+      expect(body['payload'].sole['replies'].sole).to include(
+        'unnamed_by_facebook' => false, 'url' => 'https://www.facebook.com/10/posts/20?comment_id=30&reply_comment_id=40'
+      )
+    end
+
+    it 'prefers the link that Facebook gave, and has none for who was anonymized' do
+      instagram_post.update!(permalink: 'https://www.facebook.com/reel/1/')
+      comment.update!(permalink: 'https://www.facebook.com/reel/2/?comment_id=3')
+
+      call(:get, 'instagram_comments', inbox_id: inbox.id)
+      expect(body['payload'].sole['url']).to eq('https://www.facebook.com/reel/2/?comment_id=3')
+
+      comment.update!(username: nil, from_external_id: "#{InstagramComment::ANONYMIZED_PREFIX}1")
+      call(:get, 'instagram_comments', inbox_id: inbox.id)
+      expect(body['payload'].sole).to include('url' => nil, 'unnamed_by_facebook' => false)
+    end
+
+    it 'names the page in what was hidden there, also in the audit log' do
+      inbox.update!(name: 'Messenger')
+      audit = AuditLogs::Recorder.comment_moderated(comment, admin, '127.0.0.1', action: 'hide')
+
+      expect(AuditLogs::Names.new(account.id).of(audit)).to include(inbox_id: 'Facebook (Loja Azul)')
+    end
+
     it 'goes with the name of its inbox when the account has more pages' do
       inbox.update!(name: 'Loja Centro')
       create(:channel_facebook_page, account: account, page_id: 'page-2', inbox: create(:inbox, account: account))
@@ -390,7 +424,7 @@ RSpec.describe 'Instagram comments API', type: :request do
 
       call(:get, 'instagram_comment_automations', user: admin)
 
-      expect(body['payload'].sole['inbox_name']).to eq('Facebook')
+      expect(body['payload'].sole['inbox_name']).to eq('Facebook (Loja Azul)')
     end
 
     it 'tells when the permission is missing, for the page to offer to connect again' do

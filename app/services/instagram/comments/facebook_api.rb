@@ -4,7 +4,7 @@
 class Instagram::Comments::FacebookApi < Instagram::Comments::Api
   POST_FIELDS = 'id,message,story,created_time,full_picture,permalink_url,attachments{media_type},' \
                 'comments.filter(stream).limit(0).summary(true)'.freeze
-  COMMENT_FIELDS = 'id,message,from,created_time,is_hidden,like_count,parent{id}'.freeze
+  COMMENT_FIELDS = 'id,message,from,created_time,is_hidden,like_count,permalink_url,parent{id}'.freeze
   MEDIA_TYPES = { 'photo' => 'IMAGE', 'album' => 'CAROUSEL_ALBUM', 'video' => 'VIDEO' }.freeze
   VERBS = { 'add' => :add, 'edit' => :edit, 'edited' => :edit, 'remove' => :remove, 'hide' => :hide, 'unhide' => :unhide }.freeze
 
@@ -92,7 +92,7 @@ class Instagram::Comments::FacebookApi < Instagram::Comments::Api
     {
       external_id: comment['id'], parent_external_id: comment.dig('parent', 'id'), text: comment['message'], hidden: comment['is_hidden'],
       from_external_id: comment.dig('from', 'id'), username: comment.dig('from', 'name'), commented_at: comment['created_time'],
-      like_count: comment['like_count']
+      like_count: comment['like_count'], permalink: comment['permalink_url']
     }
   end
 end

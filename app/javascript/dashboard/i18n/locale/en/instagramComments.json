@@ -45,6 +45,8 @@
     },
     "COMMENT": {
       "UNKNOWN": "Person without a name",
+      "UNKNOWN_FACEBOOK": "Name not sent by Facebook",
+      "OPEN_ON_FACEBOOK": "View on Facebook",
       "ME": "Your profile",
       "BY": "by {name}",
       "NO_TEXT": "Comment without text",

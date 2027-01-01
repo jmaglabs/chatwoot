@@ -212,6 +212,39 @@ describe('NeedsYouDecide', () => {
     expect(wrapper.find('[data-testid="review"]').exists()).toBe(false);
   });
 
+  it('names the page of a Facebook comment without author and links to it', async () => {
+    const url = 'https://www.facebook.com/1/posts/2?comment_id=3';
+    InstagramCommentsAPI.get.mockResolvedValue({
+      data: {
+        payload: [
+          {
+            id: 11,
+            username: null,
+            unnamed_by_facebook: true,
+            inbox_name: 'Facebook (Loja Azul)',
+            url,
+            text: 'Tem vaga?',
+            commented_at: 1,
+            needs_you: true,
+            post: { id: 2 },
+            replies: [],
+          },
+        ],
+        meta: { next_page: null },
+      },
+    });
+
+    const wrapper = await mountPage();
+
+    const card = group(wrapper, 'comments');
+    expect(card.text()).toContain('Nome não informado pelo Facebook');
+    expect(card.text()).toContain('Facebook (Loja Azul)');
+    const link = card.find('[data-testid="needs-you-open-facebook"]');
+    expect(link.text()).toBe('Ver no Facebook');
+    expect(link.attributes('href')).toBe(url);
+    expect(link.attributes('target')).toBe('_blank');
+  });
+
   it('keeps a group that could not be read, with the other ones', async () => {
     GoogleBusinessReviewsAPI.get.mockRejectedValue(new Error('offline'));
 
