@@ -29,6 +29,7 @@ import {
   apiError,
   decisionLabel,
   decisionOf,
+  imagesAsLinks,
   isKnownAction,
   isLearning,
   itemDetails,
@@ -178,7 +179,8 @@ const actionClass = action =>
   action.type === 'reject'
     ? 'bg-n-alpha-2 text-n-slate-12 hover:bg-n-alpha-3'
     : 'bg-n-blue-3 text-n-blue-11 hover:bg-n-blue-4';
-const html = content => formatMessage(content || '', false, false);
+const html = content =>
+  imagesAsLinks(formatMessage(content || '', false, false));
 const decisionText = message => {
   const decision = decisionOf(message.actions);
   return (

