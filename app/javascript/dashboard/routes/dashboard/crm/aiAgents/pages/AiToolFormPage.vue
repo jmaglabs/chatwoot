@@ -11,6 +11,12 @@ import AiToolMcpPicker from '../components/AiToolMcpPicker.vue';
 import AiToolParameters from '../components/AiToolParameters.vue';
 import AiToolTest from '../components/AiToolTest.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
+import {
+  findService,
+  formForService,
+  pendingMarker,
+  serviceText,
+} from '../integrationCatalog';
 import { ROUTES, apiErrorMessage } from '../helpers';
 import {
   AUTH_TYPES,
@@ -50,6 +56,13 @@ const isLoading = ref(true);
 const hasError = ref(false);
 const errorMessage = ref('');
 const isSaving = ref(false);
+
+// ?service= of the catalog: the new tool starts filled for it.
+const service = computed(() =>
+  isEditing.value ? null : findService(route.query?.service)
+);
+const newForm = () =>
+  service.value ? formForService(t, service.value) : emptyTool();
 
 const config = computed(() => buildTool(form.value));
 const hasChanges = computed(
@@ -121,6 +134,10 @@ const submit = () => {
   });
   // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
   errorMessage.value = problem ? t(`CRM_AI_TOOLS.FORM.ERRORS.${problem}`) : '';
+  const marker = pendingMarker(form.value);
+  if (!errorMessage.value && marker) {
+    errorMessage.value = t('CRM_AI_CATALOG.CHANGE_MARKER', { marker });
+  }
   if (!errorMessage.value) save();
 };
 
@@ -128,7 +145,7 @@ watch(
   toolId,
   () => {
     saved.value = null;
-    form.value = emptyTool();
+    form.value = newForm();
     errorMessage.value = '';
     load();
   },
@@ -165,6 +182,26 @@ watch(
       />
     </div>
     <template v-else>
+      <div
+        v-if="service"
+        class="flex flex-col min-w-0 gap-1 px-4 py-3 text-sm rounded-xl bg-n-alpha-2"
+        data-testid="ai-tool-service"
+      >
+        <p class="mb-0 font-medium break-words text-n-slate-12">
+          {{ t('CRM_AI_CATALOG.CONNECTING', { name: service.name }) }}
+        </p>
+        <p class="mb-0 break-words text-n-slate-11">
+          {{ serviceText(t, service, 'KEY_HELP') }}
+        </p>
+        <p
+          v-if="service.sends"
+          class="mb-0 break-words text-n-amber-11"
+          data-testid="ai-tool-service-sends"
+        >
+          {{ t('CRM_AI_CATALOG.SENDS') }}
+        </p>
+      </div>
+
       <form
         data-testid="ai-tool-form"
         class="flex flex-col gap-6"

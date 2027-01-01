@@ -57,6 +57,7 @@ describe('ScreenTabs', () => {
       'agents',
       [
         'Agents',
+        'Org chart',
         'Agent store',
         'Deliveries',
         'Routines',
@@ -86,7 +87,7 @@ describe('ScreenTabs', () => {
 
   it('leaves out what the person or the account may not open', async () => {
     const wrapper = await mountTabs('agents', { off: ['chatbots'] });
-    expect(textsOf(wrapper)).toHaveLength(5);
+    expect(textsOf(wrapper)).toHaveLength(6);
     // One tab alone is no choice: an attendant has only the reviews.
     const agent = await mountTabs('google', { role: 'agent' });
     expect(agent.find('[data-screen-tabs]').exists()).toBe(false);

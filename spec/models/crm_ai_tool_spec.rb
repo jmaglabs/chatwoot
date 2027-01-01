@@ -60,6 +60,11 @@ RSpec.describe CrmAiTool do
     expect(errors_of(auth_type: 'none')).to be_empty
   end
 
+  it 'accepts an underscore in the key header, never a line break' do
+    expect(errors_of(auth_type: 'header', auth_header_name: 'access_token')).to be_empty
+    expect(errors_of(auth_type: 'header', auth_header_name: "X-Key\r\nHost")).to include(described_class.error_text(:header_invalid))
+  end
+
   it 'keeps names unique in the account and limits how many there are' do
     create(:crm_ai_tool, account: account, name: 'Consultar pedido')
 

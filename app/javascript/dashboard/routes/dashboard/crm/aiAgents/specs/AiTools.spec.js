@@ -16,17 +16,18 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   push: vi.fn(),
   params: {},
+  query: {},
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ params: mocks.params }),
+  useRoute: () => ({ params: mocks.params, query: mocks.query }),
   useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     accountId: ref(1),
-    accountScopedRoute: (name, params) => ({ name, params }),
+    accountScopedRoute: (name, params, query) => ({ name, params, query }),
   }),
 }));
 vi.mock('dashboard/api/crmAiTools', () => ({
@@ -81,6 +82,7 @@ const listOf = (payload, meta = {}) => ({
 describe('Tools of other systems', () => {
   beforeEach(() => {
     mocks.params = {};
+    mocks.query = {};
   });
 
   describe('list', () => {
@@ -114,6 +116,22 @@ describe('Tools of other systems', () => {
 
       expect(wrapper.find(id('ai-tools-empty')).exists()).toBe(true);
       expect(wrapper.find(id('ai-tools-no-encryption')).exists()).toBe(true);
+    });
+
+    it('opens a new tool filled for a service of the catalog', async () => {
+      CrmAiToolsAPI.get.mockResolvedValue(listOf([savedTool()]));
+      const wrapper = await mountList();
+
+      await wrapper
+        .get(id('catalog-viacep'))
+        .get(id('catalog-connect'))
+        .trigger('click');
+
+      expect(mocks.push).toHaveBeenCalledWith({
+        name: 'crm_ai_tools_new',
+        params: {},
+        query: { service: 'viacep' },
+      });
     });
 
     it('turns a tool off', async () => {
@@ -197,6 +215,33 @@ describe('Tools of other systems', () => {
         'CRM_AI_TOOLS.FORM.ERRORS.DESCRIPTION'
       );
       expect(CrmAiToolsAPI.create).not.toHaveBeenCalled();
+    });
+
+    it('starts filled for the service and asks to change its marker', async () => {
+      mocks.query = { service: 'airtable' };
+      CrmAiToolsAPI.get.mockResolvedValue(listOf([]));
+      const wrapper = await mountForm();
+
+      expect(wrapper.find(id('ai-tool-service')).exists()).toBe(true);
+      expect(wrapper.find(id('ai-tool-service-sends')).exists()).toBe(false);
+      expect(wrapper.get(id('ai-tool-url')).element.value).toBe(
+        'https://api.airtable.com/v0/BASE-ID/TABLE-NAME'
+      );
+      await wrapper.get(id('ai-tool-secret')).setValue('segredo-ficticio');
+      await wrapper.get(id('ai-tool-save')).trigger('click');
+
+      expect(wrapper.get(id('ai-tool-error')).text()).toBe(
+        'CRM_AI_CATALOG.CHANGE_MARKER'
+      );
+      expect(CrmAiToolsAPI.create).not.toHaveBeenCalled();
+    });
+
+    it('warns when the service sends something', async () => {
+      mocks.query = { service: 'slack' };
+      CrmAiToolsAPI.get.mockResolvedValue(listOf([]));
+      const wrapper = await mountForm();
+
+      expect(wrapper.find(id('ai-tool-service-sends')).exists()).toBe(true);
     });
 
     it('keeps the saved secret when the field stays blank', async () => {
@@ -328,6 +373,16 @@ describe('Tools of other systems', () => {
 
       await rows[0].get('input[type="checkbox"]').setValue(false);
       expect(form.value.tool_choices).toEqual([]);
+    });
+
+    it('adds a request that may send something as an action', async () => {
+      CrmAiToolsAPI.get.mockResolvedValue(
+        listOf([savedTool({ http_method: 'POST' })])
+      );
+      const { wrapper, form } = await mountChoices();
+
+      await wrapper.get('input[type="checkbox"]').setValue(true);
+      expect(form.value.tool_choices).toEqual([{ tool_id: 7, mode: 'action' }]);
     });
 
     it('stops at the limit of tools of one agent', async () => {
