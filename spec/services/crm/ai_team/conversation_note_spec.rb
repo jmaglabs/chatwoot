@@ -48,6 +48,18 @@ RSpec.describe Crm::AiTeam::ConversationNote do
     expect(described_class.trigger?(answer)).to be(false)
   end
 
+  it 'keeps what the AI writes as text: no template is rendered and an image stays a link' do
+    text = "![foto](https://example.com/a.png)\n!![dupla](https://example.com/b.png)\n{% comment %}x{% endcomment %} {{ contact.name }}"
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: text, usage: nil))
+
+    answer = described_class.new(note('@IA resume')).perform.reload
+
+    expect(answer.content).not_to include('![')
+    expect(answer.content).to include('[foto](https://example.com/a.png)', '[dupla](https://example.com/b.png)',
+                                      '{% comment %}x{% endcomment %} {{ contact.name }}')
+    expect(answer.processed_message_content).to eq(answer.content)
+  end
+
   it 'asks for a summary when the note has only @IA' do
     allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: 'Resumo', usage: nil))
 

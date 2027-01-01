@@ -43,6 +43,7 @@ class Message < ApplicationRecord
 
   include MessageFilterHelpers
   include Liquidable
+  include MachineWrittenText
   include MessageAdLink
   include MessageAdThumbnail
   include MessageReactable

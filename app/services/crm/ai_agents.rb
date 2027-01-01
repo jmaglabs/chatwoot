@@ -60,7 +60,8 @@ module Crm::AiAgents
   # Leaves a private note for the team, with a text of the translations.
   def self.add_note(agent, conversation, key, **texts)
     content = in_account_language(conversation.account) { I18n.t(key, **texts) }
-    Messages::MessageBuilder.new(agent.agent_bot, conversation, { content: content, private: true, message_type: :outgoing }).perform
+    Messages::MessageBuilder.new(agent.agent_bot, conversation,
+                                 { content: content, private: true, message_type: :outgoing, machine_written: true }).perform
   end
 
   # Why a queued AI answer must not go out any more, or nil: a person is

@@ -89,7 +89,7 @@ class Crm::AiTeam::ConversationNote
     header = I18n.t('crm_ai_team.note.header', name: @user.try(:available_name) || @user.try(:name))
     @conversation.messages.create!(
       account_id: @account.id, inbox_id: @conversation.inbox_id, message_type: :outgoing, private: true,
-      content: "#{header}\n\n#{reply.content}", source_id: "#{SOURCE_PREFIX}#{@message.id}"
+      content: "#{header}\n\n#{reply.content}", source_id: "#{SOURCE_PREFIX}#{@message.id}", machine_written: true
     )
   end
 
