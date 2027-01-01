@@ -5,6 +5,7 @@ import CrmAiToolsAPI from 'dashboard/api/crmAiTools';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { apiErrorMessage } from '../helpers';
 import { testArguments } from '../tools';
+import { pendingMarker } from '../integrationCatalog';
 
 // The "Testar" button: one real call to the other system with what is on the
 // screen, saved or not, and example values. No AI takes part and nothing is
@@ -25,12 +26,15 @@ const errorMessage = ref('');
 
 const parameters = computed(() => props.tool.parameters || []);
 const changesData = computed(() => props.tool.http_method !== 'GET');
+// A part of a ready integration still to be changed (e.g. TABLE-NAME): calling
+// it would only test an address that does not exist.
+const marker = computed(() => pendingMarker(props.tool));
 const statusText = status =>
   // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
   t(`CRM_AI_TOOLS.STATUSES.${status.toUpperCase()}`);
 
 const test = async () => {
-  if (isTesting.value) return;
+  if (isTesting.value || marker.value) return;
   isTesting.value = true;
   errorMessage.value = '';
   result.value = null;
@@ -95,7 +99,15 @@ const test = async () => {
         />
       </label>
     </div>
-    <div>
+    <div class="flex flex-col items-start gap-2">
+      <p
+        v-if="marker"
+        role="status"
+        data-testid="ai-tool-test-marker"
+        class="mb-0 text-sm break-words text-n-amber-11"
+      >
+        {{ t('CRM_AI_CATALOG.CHANGE_MARKER', { marker }) }}
+      </p>
       <Button
         data-testid="ai-tool-test-run"
         :label="t('CRM_AI_TOOLS.TEST.RUN')"
@@ -104,7 +116,7 @@ const test = async () => {
         size="sm"
         type="button"
         :is-loading="isTesting"
-        :disabled="isTesting"
+        :disabled="isTesting || Boolean(marker)"
         @click="test"
       />
     </div>

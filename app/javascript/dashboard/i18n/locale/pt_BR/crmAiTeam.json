@@ -433,6 +433,44 @@
       "GENERAL": "Agente geral"
     },
     "LOG_LINK": "Ver o que eles fizeram no Registro de atividades",
-    "EXAMPLE_COORDINATOR": "Monte o plano do mês e distribua as tarefas"
+    "EXAMPLE_COORDINATOR": "Monte o plano do mês e distribua as tarefas",
+    "VOICE": {
+      "OPEN": "Conversar por voz",
+      "TYPE": "Voltar a digitar",
+      "START_TALKING": "Começar a falar",
+      "STOP_TALKING": "Parar e enviar",
+      "STATE": {
+        "IDLE": "Toque para falar ou segure a barra de espaço",
+        "LISTENING": "Ouvindo… toque ou solte para enviar",
+        "HEARING": "Entendendo o que você disse…",
+        "THINKING": "Preparando a resposta…",
+        "VOICING": "Preparando a voz…",
+        "SPEAKING": "Respondendo…"
+      },
+      "YOU_SAID": "Você disse: {text}",
+      "CANCEL": "Cancelar",
+      "STOP": "Parar de ler",
+      "REPLAY": "Ouvir de novo",
+      "ANSWER_VOICE": "Voz das respostas",
+      "BROWSER": "Voz do navegador (sem custo de IA)",
+      "PAID": "Voz de {agent}, {provider} (paga)",
+      "PAID_PRICE": "Voz de {agent}, {provider} (paga: cerca de {price} a cada mil letras)",
+      "COST": "Cada fala gasta a IA da conta: a transcrição e a resposta. Vale o limite mensal das Configurações da IA.",
+      "COST_PRICE": "Cada fala gasta a IA da conta: a transcrição (cerca de {price} por minuto) e a resposta. Vale o limite mensal das Configurações da IA.",
+      "LOAD_ERROR": "Não foi possível abrir a conversa por voz.",
+      "ERROR": {
+        "DISABLED": "A IA da conta está desligada. Ligue nas Configurações da IA.",
+        "PROVIDER_MISSING": "Falta a chave de IA da conta. Cadastre nas Configurações da IA.",
+        "OVER_BUDGET": "O limite de gasto da IA deste mês foi atingido.",
+        "AUDIO_NOT_ACCEPTED": "A IA da conta não ouve áudio. Use OpenAI, OpenRouter ou Gemini nas Configurações da IA.",
+        "AUDIO_FORMAT": "A IA da conta não aceita o áudio deste navegador. Tente em outro.",
+        "TOO_LONG": "Ficou longo demais. Fale por menos de um minuto.",
+        "NO_SPEECH": "Não ouvi nada. Segure um pouco mais e tente de novo.",
+        "NO_MIC": "O microfone não está disponível. Permita no navegador e tente de novo.",
+        "PAID_VOICE": "A voz paga não respondeu. A voz do navegador lê no lugar.",
+        "NO_VOICE": "Este navegador não tem voz para ler. A resposta está na conversa.",
+        "FAILED": "Não deu certo agora. Tente de novo."
+      }
+    }
   }
 }

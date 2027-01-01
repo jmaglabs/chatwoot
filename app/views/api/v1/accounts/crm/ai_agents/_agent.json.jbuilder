@@ -29,6 +29,8 @@ json.time_zone agent.hours.zone.tzinfo.name
 json.filters agent.filters.presence || {}
 # Tools of other systems: [{ tool_id, mode }] (Agente de IA > Ferramentas).
 json.tool_choices agent.tool_choices
+# Some of them may change something in the other system.
+json.acts_on_other_systems agent.acts_on_other_systems?
 # Pode pesquisar na web: account (default of Configurações da IA), on or off; provider null = the main one of the account.
 json.web_search agent.web_search
 json.web_search_provider agent.web_search_provider
