@@ -119,11 +119,13 @@ class Crm::AiTeam::Central
   end
 
   def log(kind, thread, reply, conversation, question)
-    CrmAiTeamActivity.create!(
+    activity = reply.activity || CrmAiTeamActivity.new
+    activity.update!(
       account: @account, agent_kind: kind, kind: reply.activity_kind || 'answer', user: @user, thread_id: thread.id,
       conversation_id: conversation&.id, status: reply.activity_status || activity_status(reply),
       summary: question, payload: reply.payload.to_h.merge(error_code: reply.error_code&.to_s).compact, result: reply.result.to_h
     )
+    activity
   end
 
   def activity_status(reply)

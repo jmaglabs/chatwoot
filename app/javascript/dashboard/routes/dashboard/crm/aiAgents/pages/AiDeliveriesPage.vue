@@ -16,7 +16,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { formatUsd } from '../../../settings/crmAi/helpers';
-import { ROUTES as AI_TEAM_ROUTES } from '../../aiTeam/helpers';
+import { ROUTES as AI_TEAM_ROUTES, imagesAsLinks } from '../../aiTeam/helpers';
 import {
   errorKey,
   isPending,
@@ -63,7 +63,7 @@ const hasGoals = computed(() =>
 );
 const money = cents => formatUsd(cents, locale.value);
 // The agents write in Markdown; "Copiar" keeps the text as written.
-const html = content => formatMessage(content, false, false);
+const html = content => imagesAsLinks(formatMessage(content, false, false));
 const dateOf = seconds =>
   new Intl.DateTimeFormat(toLocaleTag(locale.value), {
     dateStyle: 'short',

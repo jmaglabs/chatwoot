@@ -145,6 +145,18 @@ RSpec.describe Crm::AiAgents::GuidedReply do
     expect(bot_replies.pluck(:content)).to eq(['Vou te transferir para um atendente. Um momento.'])
   end
 
+  it 'keeps the summary of the AI in the note as text, with any image as a link' do
+    summary = '![x](https://example.com/a.png) {{ contact.name }}'
+    call = { id: 'c1', name: 'handoff', arguments: { 'reason' => 'requested_by_ai', 'summary' => summary } }
+    allow(client).to receive(:chat).and_return(success('', tool_calls: [call]))
+
+    run_it
+
+    saved = conversation.messages.where(private: true).where('source_id LIKE ?', "#{Crm::AiAgents::NOTE_SOURCE_PREFIX}%").last
+    expect(saved.content).to include('[x](https://example.com/a.png)', '{{ contact.name }}')
+    expect(saved.content).not_to include('![')
+  end
+
   it 'keeps the short question the AI wrote when it passes to the team' do
     call = { id: 'c1', name: 'handoff', arguments: { 'reason' => 'requested_by_ai', 'summary' => 'Ainda sem resposta.',
                                                      'question' => 'Tem desconto para aposentado?' } }
