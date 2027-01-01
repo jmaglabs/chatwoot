@@ -155,6 +155,18 @@ crm_ai_agents:
                   type: integer
                 description: IDs dos agentes para quem ele pode passar a conversa
                 example: []
+              consult_agent_ids:
+                type: array
+                description: IDs dos agentes da conta que este pode consultar antes de responder (até 10; vazio desliga)
+                items:
+                  type: integer
+              action_autonomy:
+                type: string
+                description: "Nas ações em outros sistemas: `ask` pede a aprovação de uma pessoa da equipe depois que o cliente confirma; `auto` faz sozinho"
+                enum:
+                  - ask
+                  - auto
+                example: ask
               handoff_team_id:
                 type:
                   - integer
@@ -408,6 +420,18 @@ crm_ai_agents_item:
                   type: integer
                 description: IDs dos agentes para quem ele pode passar a conversa
                 example: []
+              consult_agent_ids:
+                type: array
+                description: IDs dos agentes da conta que este pode consultar antes de responder (até 10; vazio desliga)
+                items:
+                  type: integer
+              action_autonomy:
+                type: string
+                description: "Nas ações em outros sistemas: `ask` pede a aprovação de uma pessoa da equipe depois que o cliente confirma; `auto` faz sozinho"
+                enum:
+                  - ask
+                  - auto
+                example: ask
               handoff_team_id:
                 type:
                   - integer
@@ -656,6 +680,18 @@ ai_agents_draft:
                   type: integer
                 description: IDs dos agentes para quem ele pode passar a conversa
                 example: []
+              consult_agent_ids:
+                type: array
+                description: IDs dos agentes da conta que este pode consultar antes de responder (até 10; vazio desliga)
+                items:
+                  type: integer
+              action_autonomy:
+                type: string
+                description: "Nas ações em outros sistemas: `ask` pede a aprovação de uma pessoa da equipe depois que o cliente confirma; `auto` faz sozinho"
+                enum:
+                  - ask
+                  - auto
+                example: ask
               handoff_team_id:
                 type:
                   - integer
@@ -904,6 +940,18 @@ ai_agents_publish:
                   type: integer
                 description: IDs dos agentes para quem ele pode passar a conversa
                 example: []
+              consult_agent_ids:
+                type: array
+                description: IDs dos agentes da conta que este pode consultar antes de responder (até 10; vazio desliga)
+                items:
+                  type: integer
+              action_autonomy:
+                type: string
+                description: "Nas ações em outros sistemas: `ask` pede a aprovação de uma pessoa da equipe depois que o cliente confirma; `auto` faz sozinho"
+                enum:
+                  - ask
+                  - auto
+                example: ask
               handoff_team_id:
                 type:
                   - integer
@@ -1562,6 +1610,18 @@ ai_agents_versions_item:
                           description: IDs dos agentes para quem este encaminha
                           items:
                             type: integer
+                        consult_agent_ids:
+                          type: array
+                          description: IDs dos agentes da conta que este pode consultar antes de responder (até 10; vazio desliga)
+                          items:
+                            type: integer
+                        action_autonomy:
+                          type: string
+                          description: "Nas ações em outros sistemas: `ask` pede a aprovação de uma pessoa da equipe depois que o cliente confirma; `auto` faz sozinho"
+                          enum:
+                            - ask
+                            - auto
+                          example: ask
                         handoff_assignee_id:
                           type:
                             - integer

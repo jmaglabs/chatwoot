@@ -127,6 +127,45 @@ RSpec.describe Crm::AiTools::Toolbox do
     end
   end
 
+  describe 'an action of an agent that asks the team' do
+    let(:agent) do
+      create(:crm_ai_agent, account: account, tool_choices: [{ tool_id: lookup.id, mode: 'read' }, { tool_id: cancel.id, mode: 'action' }])
+    end
+
+    def cancel_in(source_id)
+      box = toolbox(source_id: source_id)
+      [box, tool_named(box, cancel).execute(order_id: 'A1', reason: 'atraso')]
+    end
+
+    it 'is the default and, after the customer confirms, waits for a person instead of running', :aggregate_failures do
+      expect(agent.action_autonomy).to eq('ask')
+      expect(cancel_in(10).last).to include(status: 'needs_confirmation')
+      expect(CrmAiActionApproval.count).to eq(0)
+
+      box, answer = cancel_in(11)
+      cancel_in(12)
+      cancel_in(13)
+
+      expect(answer).to include(status: 'waiting_team_approval')
+      expect(box.results.pluck(:status)).to eq(['approval_asked'])
+      expect(CrmAiActionApproval.sole).to have_attributes(crm_ai_agent_id: agent.id, conversation_id: conversation.id, status: 'pending',
+                                                          arguments: { 'order_id' => 'A1', 'reason' => 'atraso' }, label: cancel.name)
+      expect(a_request(:post, /cancel/)).not_to have_been_made
+
+      handoff = box.failure_of(Crm::Ai::Result.success(content: 'Cancelado!', tool_calls: [], usage: nil))
+      expect(handoff).to have_attributes(ok?: false, code: nil, handoff_reason: 'requested_by_ai')
+      expect(handoff.summary).to include(cancel.name)
+      expect(handoff.customer_message(agent)).to eq(I18n.t('crm_ai_agents.handoff.action_approval'))
+    end
+
+    it 'still looks things up without asking' do
+      stub_request(:get, 'https://api.example.com/orders/A1').to_return(status: 200, body: '{}', headers: json)
+
+      expect(tool_named(toolbox, lookup).execute(order_id: 'A1')).to include(status: 'ok')
+      expect(CrmAiActionApproval.count).to eq(0)
+    end
+  end
+
   it 'never runs an action in the test screen, but looks things up for real' do
     stub_request(:get, 'https://api.example.com/orders/A1').to_return(status: 200, body: '{}', headers: json)
     box = described_class.new(agent: agent, test: true)
@@ -140,7 +179,7 @@ RSpec.describe Crm::AiTools::Toolbox do
   describe 'a server MCP' do
     let(:mcp) { create(:crm_ai_tool, :mcp, account: account, name: 'Loja') }
     let(:server) { CrmAiMcpServer.new }
-    let(:agent) { create(:crm_ai_agent, account: account, tool_choices: [{ tool_id: mcp.id, mode: 'action' }]) }
+    let(:agent) { create(:crm_ai_agent, account: account, action_autonomy: 'auto', tool_choices: [{ tool_id: mcp.id, mode: 'action' }]) }
 
     before do
       allow(Resolv).to receive(:getaddresses).with('mcp.example.com').and_return(['93.184.216.40'])
