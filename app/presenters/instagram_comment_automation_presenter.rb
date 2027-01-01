@@ -27,7 +27,7 @@ module InstagramCommentAutomationPresenter
       id: run.id, status: run.status, error: failure(run.error_code), ai_reply: run.ai_reply,
       created_at: run.created_at.to_i, direct_sent: run.direct_sent_at.present?, public_replied: run.public_replied_at.present?,
       conversation_id: run.conversation&.display_id, username: comment.username, profile_url: comment.profile_url,
-      text: comment.text,
+      url: comment.facebook_url, unnamed_by_facebook: comment.unnamed_by_facebook?, text: comment.text,
       post: InstagramCommentPresenter.post_payload(comment.instagram_post)
     }
   end
@@ -38,7 +38,7 @@ module InstagramCommentAutomationPresenter
 
   def payload(automation)
     automation.slice(*FIELDS).symbolize_keys.merge(
-      enabled: automation.enabled_at.present?, inbox_name: InstagramCommentPresenter.inbox_name(automation.inbox)
+      enabled: automation.enabled_at.present?, inbox_name: InstagramCommentPresenter.place(automation.inbox)
     )
   end
 end

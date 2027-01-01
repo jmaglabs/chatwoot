@@ -101,11 +101,16 @@ const linkOf = comment =>
       data-testid="needs-you-comment"
     >
       <div class="flex flex-wrap items-center text-xs gap-x-2 gap-y-1">
-        <span class="min-w-0 text-sm font-medium break-all text-n-slate-12">
-          {{ comment.username || t('INSTAGRAM_COMMENTS.COMMENT.UNKNOWN') }}
+        <span class="min-w-0 text-sm font-medium break-words text-n-slate-12">
+          {{
+            comment.username ||
+            (comment.unnamed_by_facebook
+              ? t('INSTAGRAM_COMMENTS.COMMENT.UNKNOWN_FACEBOOK')
+              : t('INSTAGRAM_COMMENTS.COMMENT.UNKNOWN'))
+          }}
         </span>
         <span class="min-w-0 break-words text-n-slate-11">
-          {{ comment.inbox.name }}
+          {{ comment.inbox_name }}
         </span>
         <LastActivity
           :time="comment.commented_at"
@@ -129,12 +134,24 @@ const linkOf = comment =>
         @decided="remove(comment.id)"
         @refused="load"
       />
-      <RouterLink
-        :to="linkOf(comment)"
-        class="self-start text-sm font-medium text-n-blue-11 hover:underline"
-      >
-        {{ t('NEEDS_YOU.COMMENTS.OPEN') }}
-      </RouterLink>
+      <div class="flex flex-wrap text-sm font-medium gap-x-4 gap-y-1">
+        <RouterLink
+          :to="linkOf(comment)"
+          class="text-n-blue-11 hover:underline"
+        >
+          {{ t('NEEDS_YOU.COMMENTS.OPEN') }}
+        </RouterLink>
+        <a
+          v-if="comment.url"
+          :href="comment.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-n-blue-11 hover:underline"
+          data-testid="needs-you-open-facebook"
+        >
+          {{ t('INSTAGRAM_COMMENTS.COMMENT.OPEN_ON_FACEBOOK') }}
+        </a>
+      </div>
     </li>
   </ul>
 </template>
