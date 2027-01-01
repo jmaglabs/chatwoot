@@ -74,6 +74,10 @@
       },
       "ASSISTANT": {
         "NAME": "Conversation assistant ({'@'}IA)"
+      },
+      "COORDINATOR": {
+        "NAME": "General agent",
+        "DESCRIPTION": "Reads the goal of the month and the numbers and splits the work among your agents. The deliveries show in AI agents › Deliveries."
       }
     },
     "ACTIONS": {
@@ -150,7 +154,10 @@
       "MOVED_BRAIN": "The curator and the trainer, which learn from the conversations, are now set up in the Brain.",
       "MOVED_BRAIN_LINK": "Open the Brain",
       "MOVED_EVALUATE": "The service ratings (Auditor) are set up in Ratings.",
-      "MOVED_EVALUATE_LINK": "Open Ratings"
+      "MOVED_EVALUATE_LINK": "Open Ratings",
+      "ADMINS_ONLY": "Only administrators switch this agent on and set it up.",
+      "SUGGEST_HELP_COORDINATOR": "Shows the plan and waits for approval before handing out the tasks.",
+      "AUTO_HELP_COORDINATOR": "Hands out the tasks without asking, within the limits."
     },
     "RULES": {
       "TITLE": "What this agent does (fixed rules)",
@@ -186,7 +193,10 @@
       "FIRST_CONTACT": "It sends the first WhatsApp contact only after a person approves it, with an approved template, and never by e-mail. It does not touch AI keys, webhooks or permissions.",
       "NEVER_BUILDER": "It never touches AI keys, webhooks, tools of other systems, web search or voice, and never writes to customers.",
       "WHO": "Who may ask: {who}.",
-      "ADMINS_ONLY": "Switching it here switches the daily audit. Only administrators change the Auditor."
+      "ADMINS_ONLY": "Switching it here switches the daily audit. Only administrators change the Auditor.",
+      "CENTRAL_COORDINATOR": "Answers in the Central when you pick the General agent, and in Automatic when the request is about the plan for the month, the goal or handing out tasks.",
+      "ALONE_COORDINATOR": "On Suggest only, the tasks start after a person approves them. On Automatic, they start right away: at most 20 a day, within the limits and the AI budget.",
+      "NEVER_COORDINATOR": "Deliveries are only text: neither it nor the agents publish, send or change anything."
     },
     "ACTIVITY": {
       "DESCRIPTION": "Everything the AI Team answered, did or proposed. Administrators see the whole account; the others, what they asked. Proposals waiting for a person can be approved here.",
@@ -419,8 +429,10 @@
     "GROUPS": {
       "SALES": "Sales",
       "SERVICE": "Customer service",
-      "DATA": "Data"
+      "DATA": "Data",
+      "GENERAL": "General agent"
     },
-    "LOG_LINK": "See what they did in the activity log"
+    "LOG_LINK": "See what they did in the activity log",
+    "EXAMPLE_COORDINATOR": "Make the plan for this month and hand out the tasks"
   }
 }

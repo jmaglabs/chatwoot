@@ -1,6 +1,8 @@
 # Equipe de IA: the agents of the account. index for everyone (the Central
-# shows only the ones the person may ask); update for administrators (on/off,
-# autonomy, limits, business hours, Instruções personalizadas).
+# shows only the ones the person may ask); update for administrators and the
+# roles with ai_agent_manage (on/off, autonomy, limits, business hours,
+# Instruções personalizadas). The agents only administrators may ask (Agente
+# geral, Curador e Auditor) are changed only by them.
 #
 # The Auditor is the daily audit: its switch is the one of the audit
 # (CrmAiAuditSetting), and only administrators change it, as the audit.
@@ -30,7 +32,8 @@ class Api::V1::Accounts::Crm::AiTeamAgentsController < Api::V1::Accounts::Crm::B
     return head :not_found unless CrmAiTeamAgent::KINDS.include?(params[:id])
 
     agent = CrmAiTeamAgent.for(Current.account, params[:id])
-    authorize CrmAiSetting, :update? if agent.auditor? || agent.curator?
+    # The agents only administrators ask are also changed only by them.
+    authorize CrmAiSetting, :update? if Crm::AiTeam::Catalog.permission_label(agent.kind) == 'administrator'
     return render_error(I18n.t('crm_ai_team.errors.no_instructions')) if instructions_refused?(agent)
 
     save(agent)

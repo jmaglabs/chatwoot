@@ -6,17 +6,18 @@ RSpec.describe 'CRM AI team agents API', type: :request do
   let(:agent) { create(:user, account: account, role: :agent) }
   let(:path) { "/api/v1/accounts/#{account.id}/crm/ai_team_agents" }
 
-  it 'lists every agent with the defaults and what the person may ask' do
+  it 'lists every agent with the defaults and what the person may ask', :aggregate_failures do
     get path, headers: agent.create_new_auth_token
 
     expect(response).to have_http_status(:ok)
     payload = response.parsed_body['payload']
     expect(payload.pluck('kind')).to eq(CrmAiTeamAgent::KINDS)
-    expect(payload.first).to include('kind' => 'analyst', 'enabled' => true, 'autonomy' => 'suggest', 'available' => true,
-                                     'allowed' => false, 'acts' => false)
-    expect(payload.second).to include('kind' => 'prospector', 'available' => true)
-    expect(payload.third).to include('kind' => 'qualifier', 'available' => true)
-    expect(payload.fifth).to include('kind' => 'organizer', 'available' => true, 'acts' => false, 'suggests' => true)
+    expect(payload.first).to include('kind' => 'coordinator', 'enabled' => false, 'allowed' => false, 'acts' => true)
+    expect(payload.second).to include('kind' => 'analyst', 'enabled' => true, 'autonomy' => 'suggest', 'available' => true,
+                                      'allowed' => false, 'acts' => false)
+    expect(payload.third).to include('kind' => 'prospector', 'available' => true)
+    expect(payload.fourth).to include('kind' => 'qualifier', 'available' => true)
+    expect(payload.find { |item| item['kind'] == 'organizer' }).to include('available' => true, 'acts' => false, 'suggests' => true)
     expect(response.parsed_body).to have_key('ai_ready')
   end
 
@@ -100,6 +101,20 @@ RSpec.describe 'CRM AI team agents API', type: :request do
 
       expect(response).to have_http_status(:unauthorized)
       expect(CrmAiAuditSetting.find_by(account: account)).to be_nil
+    end
+  end
+
+  describe 'the Agente geral' do
+    it 'is switched on by administrators only' do
+      role = create(:custom_role, account: account, permissions: %w[conversation_manage ai_agent_manage])
+      agent.account_users.find_by(account: account).update!(custom_role: role)
+
+      patch "#{path}/coordinator", params: { enabled: true, autonomy: 'auto' }, headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+      expect(CrmAiTeamAgent.find_by(account: account, kind: 'coordinator')).to be_nil
+
+      patch "#{path}/coordinator", params: { enabled: true }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:ok)
     end
   end
 

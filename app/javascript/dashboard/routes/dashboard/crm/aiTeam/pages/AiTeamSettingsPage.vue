@@ -66,6 +66,9 @@ const descriptionOf = kind =>
   t(`CRM_AI_TEAM.AGENTS.${keyOf(kind, AGENT_KINDS)}.DESCRIPTION`);
 
 const canEdit = agent => agent.acts || agent.instructions;
+// The ones only administrators ask are also switched and set only by them.
+const isLocked = agent =>
+  agent.permission === 'administrator' && !isAdmin.value;
 
 // The summary of the card: how far it acts and its instructions.
 const autonomySummary = agent => {
@@ -206,7 +209,7 @@ onMounted(load);
                 </p>
               </div>
               <Switch
-                v-if="agent.available"
+                v-if="agent.available && !isLocked(agent)"
                 :model-value="agent.enabled"
                 :disabled="saving === agent.kind"
                 :aria-label="
@@ -234,7 +237,14 @@ onMounted(load);
                   {{ instructionsSummary(agent) }}
                 </li>
               </ul>
-              <div class="flex flex-wrap min-w-0 gap-2">
+              <p
+                v-if="isLocked(agent)"
+                class="m-0 text-xs break-words text-n-slate-11"
+                :data-testid="`ai-team-locked-${agent.kind}`"
+              >
+                {{ t('CRM_AI_TEAM.SETTINGS.ADMINS_ONLY') }}
+              </p>
+              <div v-else class="flex flex-wrap min-w-0 gap-2">
                 <Button
                   size="sm"
                   variant="faded"

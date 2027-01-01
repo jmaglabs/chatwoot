@@ -30,7 +30,8 @@
 #            business_hours_only, only in business hours; above them it proposes;
 #   auto     acts alone, still within the limits.
 # A row is created the first time an administrator saves the agent; until then
-# CrmAiTeamAgent.for returns the defaults (on, suggest).
+# CrmAiTeamAgent.for returns the defaults (on, suggest). The Agente geral
+# (coordinator) is off until an administrator switches it on.
 #
 # custom_instructions: what an administrator adds to the fixed rules of an agent
 # that uses the AI (Crm::AiTeam::Catalog instructions: true). They go after the
@@ -42,10 +43,12 @@
 # CrmAiSetting#self_learning_enabled, off until an administrator turns it on.
 class CrmAiTeamAgent < ApplicationRecord
   # The order of the screens. Who may ask each one is in Crm::AiTeam::Catalog.
-  KINDS = %w[analyst prospector qualifier supervisor organizer trainer curator builder auditor].freeze
+  KINDS = %w[coordinator analyst prospector qualifier supervisor organizer trainer curator builder auditor].freeze
   AUDITOR = 'auditor'.freeze
   CURATOR = 'curator'.freeze
   AUTONOMIES = %w[suggest limited auto].freeze
+  # Defaults that differ from the columns, for the agents without a saved row.
+  DEFAULTS = { 'coordinator' => { enabled: false, business_hours_only: false } }.freeze
   MAX_DAILY_LIMIT = 1_000
   MAX_MONTHLY_LIMIT = 20_000
   MAX_INSTRUCTIONS = 2_000
@@ -67,13 +70,17 @@ class CrmAiTeamAgent < ApplicationRecord
   def self.for(account, kind)
     raise ArgumentError, "unknown AI team agent: #{kind.inspect}" unless KINDS.include?(kind.to_s)
 
-    find_by(account_id: account.id, kind: kind.to_s) || new(account: account, kind: kind.to_s)
+    find_by(account_id: account.id, kind: kind.to_s) || with_defaults(account, kind.to_s)
   end
 
   # Every agent of the account, saved or with the defaults, in the KINDS order.
   def self.all_for(account)
     saved = where(account_id: account.id).index_by(&:kind)
-    KINDS.map { |kind| saved[kind] || new(account: account, kind: kind) }
+    KINDS.map { |kind| saved[kind] || with_defaults(account, kind) }
+  end
+
+  def self.with_defaults(account, kind)
+    new(account: account, kind: kind, **DEFAULTS.fetch(kind, {}))
   end
 
   # The custom instructions of an agent, ready to go after its rules in the
