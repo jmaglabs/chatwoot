@@ -1586,7 +1586,7 @@ en:
       consult_too_many: 'Choose up to 10 agents to consult.'
       action_autonomy_invalid: 'Choose whether actions wait for the team or not.'
       approval_decided: 'This request was already decided or is too old.'
-      approval_unavailable: 'This action can no longer run: the tool or the agent changed after the request.'
+      approval_unavailable: 'This action can no longer run: the tool or the agent changed or was turned off after the request.'
       route_invalid: 'Choose other AI agents of this account to receive the conversation.'
       conversation_taken: 'A person already opened this conversation, so it does not go back to the AI. If the customer writes after it is resolved, it starts over with the AI.'
       handoff_released: 'This conversation was already given back to the AI.'
@@ -1700,6 +1700,7 @@ en:
     approvals:
       note_done: "%{person} approved the action \"%{action}\" and it was done. Answer the customer."
       note_failed: "%{person} approved the action \"%{action}\", but the other system did not confirm it. Check there before doing it again."
+      note_unavailable: "%{person} approved the action \"%{action}\", but it can no longer run: the tool or the agent changed or was turned off after the request. Nothing was sent. Answer the customer."
       note_refused: "%{person} refused the action \"%{action}\". Nothing was done. Answer the customer."
     transfer:
       note: 'The AI agent %{from} passed this conversation to the AI agent %{to}. Summary: %{summary}'

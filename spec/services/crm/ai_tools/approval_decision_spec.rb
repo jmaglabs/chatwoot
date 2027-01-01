@@ -72,7 +72,8 @@ RSpec.describe Crm::AiTools::ApprovalDecision do
     'the tool was turned off' => ->(tool, _agent) { tool.update!(enabled: false) },
     'the tool changed after the request' => ->(tool, _agent) { tool.update!(url: 'https://api.example.com/other/{{order_id}}') },
     'the agent no longer acts with it' => ->(tool, agent) { agent.update!(tool_choices: [{ tool_id: tool.id, mode: 'read' }]) },
-    'the agent no longer uses it' => ->(_tool, agent) { agent.update!(tool_choices: []) }
+    'the agent no longer uses it' => ->(_tool, agent) { agent.update!(tool_choices: []) },
+    'the agent was turned off' => ->(_tool, agent) { agent.update!(enabled: false) }
   }.each do |reason, change|
     it "runs nothing when #{reason}", :aggregate_failures do
       approval
@@ -82,8 +83,15 @@ RSpec.describe Crm::AiTools::ApprovalDecision do
       expect { decision(CrmAiActionApproval.find(approval.id)).approve! }
         .to raise_error(described_class::Refused) { |error| expect(error.code).to eq('unavailable') }
       expect(approval.reload.status).to eq('failed')
+      expect(notes).to eq([I18n.t('crm_ai_agents.approvals.note_unavailable', action: 'Cancelar pedido', person: 'Ana')])
       expect(stub).not_to have_been_requested
     end
+  end
+
+  it 'keeps the longest name a tool of a server MCP may have' do
+    name = 'a' * 128
+
+    expect(ask(cancel, mcp_tool_name: name, arguments: {}).reload.mcp_tool_name).to eq(name)
   end
 
   it 'calls the tool of a server MCP' do

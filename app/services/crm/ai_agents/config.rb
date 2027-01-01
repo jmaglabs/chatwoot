@@ -76,8 +76,10 @@ module Crm::AiAgents::Config
   end
 
   # `config` without the teams, people, agents, articles and files that no longer exist.
+  # A draft or version from before the choice of asking the team keeps the one the agent has:
+  # publishing or going back to it never stops the agent from asking by itself.
   def self.without_gone(agent, config)
-    config = DEFAULTS.merge(config.slice(*FIELDS))
+    config = DEFAULTS.merge('action_autonomy' => agent.action_autonomy).merge(config.slice(*FIELDS))
     config.merge(Crm::AiAgents::ConfigReferences.of(agent, config))
   end
 
@@ -88,8 +90,7 @@ module Crm::AiAgents::Config
   def self.still_valid(agent, config)
     old_text = [OLD_TEXT].select { |field| config[field].present? }
     config = config.slice(*FIELDS)
-    # Going back to an old version never stops the agent from asking the team by itself.
-    cleaned = without_gone(agent, config.reverse_merge('action_autonomy' => agent.action_autonomy))
+    cleaned = without_gone(agent, config)
     candidate = CrmAiAgent.find(agent.id)
     candidate.assign_attributes(cleaned.slice(*COLUMNS))
     candidate.valid?

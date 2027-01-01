@@ -1474,7 +1474,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_25_104738) do
     t.bigint "crm_ai_agent_id"
     t.bigint "conversation_id", null: false
     t.bigint "crm_ai_tool_id", null: false
-    t.string "mcp_tool_name", limit: 120
+    t.string "mcp_tool_name", limit: 128
     t.string "label", limit: 200, null: false
     t.jsonb "arguments", default: {}, null: false
     t.string "status", limit: 10, default: "pending", null: false

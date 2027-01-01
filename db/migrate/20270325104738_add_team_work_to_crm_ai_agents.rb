@@ -28,7 +28,8 @@ class AddTeamWorkToCrmAiAgents < ActiveRecord::Migration[7.1]
       t.references :crm_ai_agent, foreign_key: { on_delete: :nullify }
       t.references :conversation, null: false, foreign_key: { on_delete: :cascade }
       t.references :crm_ai_tool, null: false, foreign_key: { on_delete: :cascade }
-      t.string :mcp_tool_name, limit: 120
+      # As long as a tool of a server MCP may be named (CrmAiToolMcp::MCP_TOOL_NAME).
+      t.string :mcp_tool_name, limit: 128
       t.string :label, limit: 200, null: false
       t.jsonb :arguments, null: false, default: {}
       t.string :status, limit: 10, null: false, default: 'pending'

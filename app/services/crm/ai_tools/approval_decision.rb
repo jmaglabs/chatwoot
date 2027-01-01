@@ -50,13 +50,14 @@ class Crm::AiTools::ApprovalDecision
   end
 
   def raise_unavailable!
-    finish!('failed', nil)
+    # Nothing was sent, so the note does not tell the team to check the other system.
+    finish!('failed', nil, note_key: 'unavailable')
     raise Refused, 'unavailable'
   end
 
-  def finish!(status, http_status)
+  def finish!(status, http_status, note_key: status)
     @approval.update!(status: status, http_status: http_status)
-    note(status)
+    note(note_key)
     @approval
   end
 
@@ -68,9 +69,9 @@ class Crm::AiTools::ApprovalDecision
     @approval.crm_ai_tool
   end
 
-  # Nothing changed since the request: the tool is the same and on, and the agent may still use it to act.
+  # Nothing changed since the request: the tool is the same and on, and the agent is on and may still use it to act.
   def usable?
-    agent.present? && tool.enabled? && tool.updated_at <= @approval.created_at && still_an_action?
+    agent&.enabled? && tool.enabled? && tool.updated_at <= @approval.created_at && still_an_action?
   end
 
   def still_an_action?
@@ -88,10 +89,10 @@ class Crm::AiTools::ApprovalDecision
     Crm::AiTools::HttpCall.new(tool, @approval.arguments).perform
   end
 
-  def note(status)
+  def note(key)
     return if agent&.agent_bot.nil?
 
-    Crm::AiAgents.add_note(agent, @approval.conversation, "crm_ai_agents.approvals.note_#{status}",
+    Crm::AiAgents.add_note(agent, @approval.conversation, "crm_ai_agents.approvals.note_#{key}",
                            action: @approval.label, person: @user.name)
   end
 end
