@@ -37,6 +37,15 @@ class CrmAiDelivery < ApplicationRecord
     [MAX_AUTOMATIC_PER_DAY - where(account_id: account.id, automatic: true, created_at: today..).count, 0].max
   end
 
+  # Yields what is left of the day. One at a time per account, so that requests
+  # at the same moment never pass the limit together.
+  def self.with_automatic_left(account, now: Time.current)
+    transaction do
+      connection.execute(sanitize_sql(['SELECT pg_advisory_xact_lock(hashtext(?), ?)', table_name, account.id]))
+      yield automatic_left(account, now: now)
+    end
+  end
+
   # Only one job writes it: queued -> running.
   def claim!
     claimed = self.class.where(id: id, status: 'queued').update_all(status: 'running', updated_at: Time.current) == 1 # rubocop:disable Rails/SkipsModelValidations
@@ -52,10 +61,16 @@ class CrmAiDelivery < ApplicationRecord
     update!(status: 'failed', error_code: code.to_s.first(60), finished_at: Time.current)
   end
 
-  # A person asks again for one that failed.
+  # A person asks again for one that failed; false when it is not failed
+  # anymore. It keeps counting as automatic in the day it was handed out.
   def retry!
-    update!(status: 'queued', error_code: nil, finished_at: nil, automatic: false)
+    again = self.class.where(id: id, status: 'failed')
+                .update_all(status: 'queued', error_code: nil, finished_at: nil, updated_at: Time.current) == 1 # rubocop:disable Rails/SkipsModelValidations
+    return false unless again
+
+    reload
     enqueue
+    true
   end
 
   def enqueue

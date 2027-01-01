@@ -46,6 +46,7 @@
       "AGENT_GONE": "The agent of this request was deleted.",
       "GENERAL_OFF": "The general agent is switched off in the AI Team.",
       "NOT_ALLOWED": "Who saved the routine is not an administrator anymore. An administrator has to save it again.",
+      "SAVER_GONE": "Who saved the routine does not manage the agents anymore. Save the routine again.",
       "DAILY_LIMIT": "The limit of 20 automatic tasks of the day was reached.",
       "INTERRUPTED": "The server restarted before it ended.",
       "FAILED": "The AI did not answer. Check the key and the model in AI settings."

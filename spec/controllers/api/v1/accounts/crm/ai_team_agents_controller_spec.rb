@@ -104,6 +104,20 @@ RSpec.describe 'CRM AI team agents API', type: :request do
     end
   end
 
+  describe 'the Agente geral' do
+    it 'is switched on by administrators only' do
+      role = create(:custom_role, account: account, permissions: %w[conversation_manage ai_agent_manage])
+      agent.account_users.find_by(account: account).update!(custom_role: role)
+
+      patch "#{path}/coordinator", params: { enabled: true, autonomy: 'auto' }, headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+      expect(CrmAiTeamAgent.find_by(account: account, kind: 'coordinator')).to be_nil
+
+      patch "#{path}/coordinator", params: { enabled: true }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
   describe 'the Curador e Auditor' do
     it 'follows "Aprender com as conversas" and shows its pace' do
       create(:crm_ai_setting, :active, account: account, self_learning_enabled: true)

@@ -41,7 +41,7 @@ class Crm::AiTeam::Agents::Coordinator
     return team_missing(data) if context.agents.empty?
     return Crm::AiTeam::Reply.new(content: data.text) if data.tasks.empty?
 
-    acts_alone?(data.tasks.size) ? hand_out(data) : propose(data)
+    hand_out_alone(data) || propose(data)
   end
 
   def team_missing(data)
@@ -59,8 +59,19 @@ class Crm::AiTeam::Agents::Coordinator
     )
   end
 
-  def hand_out(data)
-    count = Crm::AiTeam::Coordinator::Approval.hand_out(@account, data.tasks, user: @user, automatic: true)
+  # nil when a person has to approve the plan.
+  def hand_out_alone(data)
+    return unless may_act?
+
+    count = CrmAiDelivery.with_automatic_left(@account) do |left|
+      next unless within_limits?(data.tasks.size, left)
+
+      Crm::AiTeam::Coordinator::Approval.hand_out(@account, data.tasks, user: @user, automatic: true)
+    end
+    count && handed_out(data, count)
+  end
+
+  def handed_out(data, count)
     notice = t('handed_out', count: count)
     Crm::AiTeam::Reply.new(
       content: content(data, notice),
@@ -80,9 +91,8 @@ class Crm::AiTeam::Agents::Coordinator
     { type: 'list', label: t('actions.list'), items: items }
   end
 
-  def acts_alone?(count)
-    return false unless may_act?
-    return false if CrmAiDelivery.automatic_left(@account) < count
+  def within_limits?(count, left)
+    return false if left < count
 
     done = CrmAiTeamActivity.where(account_id: @account.id, agent_kind: KIND).counted_actions
     done.where(created_at: today..).count < agent.daily_limit &&

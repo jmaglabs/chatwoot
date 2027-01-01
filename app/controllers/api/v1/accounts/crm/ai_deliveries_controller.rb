@@ -23,9 +23,8 @@ class Api::V1::Accounts::Crm::AiDeliveriesController < Api::V1::Accounts::Crm::B
   end
 
   def retry
-    return render json: { message: I18n.t('crm_ai_routines.errors.not_failed') }, status: :unprocessable_content unless @delivery.status == 'failed'
+    return render json: { message: I18n.t('crm_ai_routines.errors.not_failed') }, status: :unprocessable_content unless @delivery.retry!
 
-    @delivery.retry!
     render json: delivery_json(@delivery)
   end
 

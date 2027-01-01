@@ -155,6 +155,7 @@
       "MOVED_BRAIN_LINK": "Open the Brain",
       "MOVED_EVALUATE": "The service ratings (Auditor) are set up in Ratings.",
       "MOVED_EVALUATE_LINK": "Open Ratings",
+      "ADMINS_ONLY": "Only administrators switch this agent on and set it up.",
       "SUGGEST_HELP_COORDINATOR": "Shows the plan and waits for approval before handing out the tasks.",
       "AUTO_HELP_COORDINATOR": "Hands out the tasks without asking, within the limits."
     },

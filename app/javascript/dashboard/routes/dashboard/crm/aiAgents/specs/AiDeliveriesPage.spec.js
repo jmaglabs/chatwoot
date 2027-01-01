@@ -1,6 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { withFullI18n } from 'test-i18n';
+import DOMPurify from 'dompurify';
 import CrmAiDeliveriesAPI from 'dashboard/api/crmAiDeliveries';
 import AiDeliveriesPage from '../pages/AiDeliveriesPage.vue';
 
@@ -86,6 +87,12 @@ const answer = (payload, meta = {}) => ({
 const mountPage = async () => {
   const wrapper = mount(AiDeliveriesPage, {
     global: {
+      // As the app registers it: the HTML is cleaned before it is shown.
+      directives: {
+        dompurifyHtml: (el, binding) => {
+          el.innerHTML = DOMPurify.sanitize(binding.value);
+        },
+      },
       stubs: { Spinner: true, RouterLink: { template: '<a><slot /></a>' } },
     },
   });
@@ -120,6 +127,24 @@ describe('AI deliveries page', () => {
 
     await find(wrapper, 'delivery-copy').trigger('click');
     expect(mocks.copy).toHaveBeenCalledWith('Texto pronto.');
+  });
+
+  it('shows the Markdown of a delivery formatted and copies it as written', async () => {
+    const content = '**Post 1**\n\n- preço\n\n<img src=x onerror=alert(1)>';
+    CrmAiDeliveriesAPI.get.mockResolvedValue(
+      answer([delivery(1, { content })])
+    );
+    const wrapper = await mountPage();
+
+    await find(wrapper, 'delivery-toggle').trigger('click');
+    const shown = find(wrapper, 'delivery-content');
+    expect(shown.find('strong').text()).toBe('Post 1');
+    expect(shown.find('li').text()).toBe('preço');
+    expect(shown.find('img').exists()).toBe(false);
+    expect(shown.text()).toContain('<img src=x');
+
+    await find(wrapper, 'delivery-copy').trigger('click');
+    expect(mocks.copy).toHaveBeenCalledWith(content);
   });
 
   it('offers to switch the general agent on, only to administrators', async () => {

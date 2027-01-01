@@ -591,6 +591,36 @@ describe('AiTeamSettingsPage', () => {
     expect(router.replace).toHaveBeenCalledWith({ name, query: then });
   });
 
+  it('lets only administrators switch the agents only they ask', async () => {
+    mocks.isAdmin = false;
+    AiTeamAgentsAPI.get.mockResolvedValue({
+      data: {
+        payload: [
+          agent('coordinator', {
+            available: true,
+            enabled: false,
+            permission: 'administrator',
+          }),
+          qualifier(),
+        ],
+      },
+    });
+    const wrapper = await mountPage();
+
+    const locked = wrapper.get('[data-testid="ai-team-agent-coordinator"]');
+    expect(locked.find('[role="switch"]').exists()).toBe(false);
+    expect(
+      locked.find('[data-testid="ai-team-open-coordinator"]').exists()
+    ).toBe(false);
+    expect(locked.text()).toContain('Só administradores');
+    expect(
+      wrapper
+        .get('[data-testid="ai-team-agent-qualifier"]')
+        .find('[role="switch"]')
+        .exists()
+    ).toBe(true);
+  });
+
   it('takes nobody else to a page of administrators', async () => {
     mocks.isAdmin = false;
     route.query = { configurar: 'auditor' };
