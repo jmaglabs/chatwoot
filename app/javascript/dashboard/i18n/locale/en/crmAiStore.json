@@ -1,0 +1,70 @@
+{
+  "CRM_AI_STORE": {
+    "SIDEBAR": "Agent store",
+    "TITLE": "Agent store",
+    "DESCRIPTION": "Hire a ready marketing or sales agent, or create your own. Every agent starts turned off.",
+    "COUNT": "{hired} of {total} on your team",
+    "COST": "Hiring does not use AI. Each request or interview answer uses the account AI and shows in AI usage.",
+    "LOAD_ERROR": "The store could not be loaded.",
+    "RETRY": "Try again",
+    "AREAS": {
+      "MARKETING": "Marketing",
+      "SALES": "Sales",
+      "OTHERS": "Other agents of your team"
+    },
+    "HIRE": "Hire",
+    "HIRED": "{name} joined your team, turned off.",
+    "HIRE_ERROR": "The agent could not be hired. Try again.",
+    "IN_TEAM": "On your team",
+    "ON": "On",
+    "OFF": "Off",
+    "ASK": "Ask for work",
+    "CONFIGURE": "Configure",
+    "BACK": "Back to the store",
+    "SKILLS": "Skills",
+    "CREATE": {
+      "TITLE": "Create my agent",
+      "HELP": "Answer a few questions and review the proposal before creating it.",
+      "OPEN": "Start",
+      "FIRST_QUESTION": "Hi! What job should the new agent do?",
+      "PROPOSE": "Propose the agent",
+      "PROPOSE_HELP": "You can ask for the proposal at any time.",
+      "READY": "There is enough to propose the agent.",
+      "REVIEW": "Review the agent",
+      "NAME": "Name",
+      "SUMMARY": "What it does",
+      "INSTRUCTIONS": "Instructions",
+      "HANDOFF": "Message when passing a customer to a person",
+      "BACK": "Back to the interview",
+      "SAVE": "Create agent",
+      "SAVED": "Agent created, turned off.",
+      "COST": "Uses the {provider} key ({model})."
+    },
+    "CHAT": {
+      "PLACEHOLDER": "Write here. Do not include passwords, keys or customer data.",
+      "SEND": "Send",
+      "THINKING": "Thinking...",
+      "COPY": "Copy",
+      "COPIED": "Copied.",
+      "LIMIT": "This conversation is long enough.",
+      "NEW": "New conversation"
+    },
+    "WORK": {
+      "TITLE": "Ask {name}",
+      "HELP": "It writes and plans; it does not publish, send or change anything. The conversation is not saved: copy what you want to keep.",
+      "EXAMPLE": "Example: {text}",
+      "USE_EXAMPLE": "Use this example"
+    },
+    "ERRORS": {
+      "DISABLED": "AI is turned off for this account.",
+      "PROVIDER_MISSING": "No AI key available for this agent. Check Settings and the agent configuration.",
+      "OVER_BUDGET": "The monthly AI limit was reached.",
+      "UNAUTHORIZED": "The provider refused the key. Check it in Settings.",
+      "PAYMENT_REQUIRED": "The provider account has no credit.",
+      "INVALID_ANSWER": "The answer came in an unexpected format. Try again.",
+      "FAILED": "The AI could not answer. Try again.",
+      "SAVE": "The agent could not be created. Check the fields and try again."
+    },
+    "NEED_KEY": "Save an AI key in Settings to hire and create agents."
+  }
+}

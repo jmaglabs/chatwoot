@@ -30,6 +30,7 @@
     "FEATURES": {
       "AGENT": "Agente de IA",
       "AGENT_CONSULT": "Consulta entre agentes",
+      "AGENT_WORK": "Pedidos aos agentes",
       "AUDIO_TRANSCRIPTION": "Áudio em texto",
       "ROUTER": "Roteador",
       "REPLY_SUGGESTION": "Sugestão de resposta",
