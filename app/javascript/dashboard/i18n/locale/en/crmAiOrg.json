@@ -34,6 +34,7 @@
     "USED_BY": "Used by: {names}",
     "NOBODY": "No agent uses it yet.",
     "NO_INTEGRATIONS": "Nothing connected yet.",
-    "CATALOG": "Open the catalog"
+    "CATALOG": "Open the catalog",
+    "TALK_VOICE": "Talk by voice"
   }
 }

@@ -227,6 +227,9 @@ describe('Tools of other systems', () => {
       expect(wrapper.get(id('ai-tool-url')).element.value).toBe(
         'https://api.airtable.com/v0/BASE-ID/TABLE-NAME'
       );
+      // No test call while the address has a part to change.
+      expect(wrapper.get(id('ai-tool-test-run')).element.disabled).toBe(true);
+      expect(wrapper.find(id('ai-tool-test-marker')).exists()).toBe(true);
       await wrapper.get(id('ai-tool-secret')).setValue('segredo-ficticio');
       await wrapper.get(id('ai-tool-save')).trigger('click');
 

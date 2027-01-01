@@ -18,9 +18,7 @@ const { t } = useI18n();
 
 const toolChoices = computed(() => props.agent.tool_choices || []);
 const inboxCount = computed(() => (props.agent.inboxes || []).length);
-const acts = computed(() =>
-  toolChoices.value.some(choice => choice.mode === 'action')
-);
+const acts = computed(() => Boolean(props.agent.acts_on_other_systems));
 </script>
 
 <template>
