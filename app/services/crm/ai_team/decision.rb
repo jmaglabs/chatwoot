@@ -21,7 +21,8 @@ class Crm::AiTeam::Decision
     },
     'qualifier' => ->(activity, user) { Crm::AiTeam::Qualifier::Approval.run(activity, user) },
     'builder' => ->(activity, user) { Crm::AiTeam::Builder::Approval.run(activity, user) },
-    'curator' => ->(activity, user) { Crm::AiTeam::Curator::Approval.run(activity, user) }
+    'curator' => ->(activity, user) { Crm::AiTeam::Curator::Approval.run(activity, user) },
+    'coordinator' => ->(activity, user) { Crm::AiTeam::Coordinator::Approval.run(activity, user) }
   }.freeze
 
   def initialize(activity, account_user)

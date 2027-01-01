@@ -11,14 +11,16 @@ RSpec.describe Crm::AiTeam::Catalog do
 
   it 'lists every agent and which are available in this version' do
     expect(described_class::AGENTS.keys).to eq(CrmAiTeamAgent::KINDS)
-    expect(described_class.available_kinds).to eq(%w[analyst prospector qualifier supervisor organizer trainer curator builder auditor])
+    expect(described_class.available_kinds).to eq(CrmAiTeamAgent::KINDS)
+    expect(described_class.available_kinds.first(2)).to eq(%w[coordinator analyst])
   end
 
   it 'keeps the Auditor out of the Central and lists who takes custom instructions' do
     expect(described_class.chat?('auditor')).to be(false)
     expect(described_class.chat?('analyst')).to be(true)
     expect(described_class.allowed?(account_user(agent), 'auditor')).to be(false)
-    expect(CrmAiTeamAgent::KINDS.select { |kind| described_class.instructions?(kind) }).to eq(%w[analyst qualifier curator builder auditor])
+    with_instructions = CrmAiTeamAgent::KINDS.select { |kind| described_class.instructions?(kind) }
+    expect(with_instructions).to eq(%w[coordinator analyst qualifier curator builder auditor])
   end
 
   it 'shows the Auditor and the Treinador inside the card of the Curador (Curador, Auditor e Treinador)' do
@@ -104,6 +106,7 @@ RSpec.describe Crm::AiTeam::Catalog do
   describe '.rules' do
     it 'sums up the fixed rules of each agent from its flags' do
       expect(CrmAiTeamAgent::KINDS.index_with { |kind| described_class.rules(kind) }).to eq(
+        'coordinator' => %w[central_coordinator alone_coordinator uses_ai autonomies never_coordinator who],
         'analyst' => %w[central_analyst reads_only totals_only uses_ai never_sends who],
         'prospector' => %w[central_prospector alone_prospector serper autonomies never_sends who],
         'qualifier' => %w[central_qualifier alone_qualifier uses_ai autonomies first_contact who],

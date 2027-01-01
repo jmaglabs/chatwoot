@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_26_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_27_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1718,6 +1718,28 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_26_100000) do
     t.index ["queued_run_id"], name: "index_crm_ai_conversation_analyses_on_queued_run", where: "(queued_run_id IS NOT NULL)"
   end
 
+  create_table "crm_ai_deliveries", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "agent_id"
+    t.bigint "user_id"
+    t.bigint "routine_id"
+    t.string "agent_name", default: "", null: false
+    t.string "title", limit: 160, null: false
+    t.text "request", null: false
+    t.text "content", default: "", null: false
+    t.string "status", limit: 20, default: "queued", null: false
+    t.string "error_code", limit: 60
+    t.decimal "cost_cents", precision: 14, scale: 6, default: "0.0", null: false
+    t.boolean "automatic", default: false, null: false
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_crm_ai_deliveries_on_account_id_and_created_at"
+    t.index ["agent_id"], name: "index_crm_ai_deliveries_on_agent_id"
+    t.index ["routine_id"], name: "index_crm_ai_deliveries_on_routine_id"
+    t.index ["status", "updated_at"], name: "index_crm_ai_deliveries_on_status_and_updated_at"
+  end
+
   create_table "crm_ai_evaluation_coachings", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "user_id", null: false
@@ -1836,6 +1858,26 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_26_100000) do
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_crm_ai_routers_on_account_id"
     t.index ["fallback_agent_id"], name: "index_crm_ai_routers_on_fallback_agent_id"
+  end
+
+  create_table "crm_ai_routines", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "agent_id"
+    t.bigint "user_id"
+    t.bigint "thread_id"
+    t.string "title", limit: 120, null: false
+    t.text "request", null: false
+    t.string "frequency", limit: 10, default: "weekly", null: false
+    t.integer "weekday", default: 1, null: false
+    t.integer "month_day", default: 1, null: false
+    t.integer "hour", default: 8, null: false
+    t.boolean "enabled", default: false, null: false
+    t.date "last_run_on"
+    t.string "last_error", limit: 60
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_ai_routines_on_account_id"
+    t.index ["agent_id"], name: "index_crm_ai_routines_on_agent_id"
   end
 
   create_table "crm_ai_runs", force: :cascade do |t|
@@ -4305,6 +4347,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_26_100000) do
   add_foreign_key "crm_ai_audit_waits", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_audit_waits", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_conversation_agents", "crm_ai_router_intents", on_delete: :nullify
+  add_foreign_key "crm_ai_deliveries", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_deliveries", "crm_ai_agents", column: "agent_id", on_delete: :nullify
+  add_foreign_key "crm_ai_deliveries", "crm_ai_routines", column: "routine_id", on_delete: :nullify
+  add_foreign_key "crm_ai_deliveries", "users", on_delete: :nullify
   add_foreign_key "crm_ai_evaluation_coachings", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_evaluation_coachings", "users", on_delete: :cascade
   add_foreign_key "crm_ai_handoffs", "accounts", on_delete: :cascade
@@ -4321,6 +4367,9 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_26_100000) do
   add_foreign_key "crm_ai_router_intents", "crm_funnel_stages", on_delete: :nullify
   add_foreign_key "crm_ai_routers", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_routers", "crm_ai_agents", column: "fallback_agent_id", on_delete: :nullify
+  add_foreign_key "crm_ai_routines", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_routines", "crm_ai_agents", column: "agent_id", on_delete: :cascade
+  add_foreign_key "crm_ai_routines", "users", on_delete: :nullify
   add_foreign_key "crm_ai_runs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_runs", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_runs", "crm_ai_agents", on_delete: :nullify

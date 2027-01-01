@@ -30,6 +30,8 @@
 # never:      what it never does ('never_sends' when left out).
 module Crm::AiTeam::Catalog
   AGENTS = {
+    'coordinator' => { permission: 'administrator', available: true, acts: true, instructions: true, autonomies: %w[suggest auto],
+                       rules: %w[alone_coordinator], never: 'never_coordinator' },
     'analyst' => { permission: 'report_manage', available: true, acts: false, instructions: true, rules: %w[totals_only] },
     'prospector' => { permission: 'contact_edit', available: true, acts: true, rules: %w[alone_prospector], ai: 'serper' },
     'qualifier' => { permission: %w[contact_view contact_edit], available: true, acts: true, instructions: true,

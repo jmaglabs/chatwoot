@@ -65,6 +65,8 @@ export const SCREEN_TABS = {
       activeOn: ['crm_ai_agents_new', 'crm_ai_agents_edit'],
     },
     { route: 'crm_ai_agents_store', label: 'CRM_AI_STORE.SIDEBAR' },
+    { route: 'crm_ai_deliveries', label: 'CRM_AI_DELIVERIES.SIDEBAR' },
+    { route: 'crm_ai_routines', label: 'CRM_AI_ROUTINES.SIDEBAR' },
     {
       route: 'crm_ai_routers_index',
       label: 'CRM_AI_ROUTERS.SIDEBAR',

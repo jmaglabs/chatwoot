@@ -14,7 +14,7 @@ class Crm::AiAgents::Work
 
   class InvalidMessages < StandardError; end
 
-  Outcome = Struct.new(:reply, :reason, keyword_init: true) do
+  Outcome = Struct.new(:reply, :reason, :cost_cents, keyword_init: true) do
     def ok?
       reason.nil?
     end
@@ -30,7 +30,7 @@ class Crm::AiAgents::Work
     client = Crm::Ai::Client.new(account: @agent.account, feature: FEATURE, source: @agent, agent: @agent)
     result = client.chat(messages: history, system: system(history), temperature: TEMPERATURE, max_tokens: MAX_TOKENS)
     text = result.content.to_s.strip.truncate(ANSWER_CHARS) if result.ok?
-    return Outcome.new(reply: text) if text.present?
+    return Outcome.new(reply: text, cost_cents: result.usage&.cost_cents) if text.present?
 
     Outcome.new(reason: (result.blocked_reason || result.error_code || 'empty').to_s)
   end

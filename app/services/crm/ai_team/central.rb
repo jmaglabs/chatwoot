@@ -21,7 +21,8 @@ class Crm::AiTeam::Central
     'organizer' => Crm::AiTeam::Agents::Organizer,
     'trainer' => Crm::AiTeam::Agents::Trainer,
     'curator' => Crm::AiTeam::Agents::Curator,
-    'builder' => Crm::AiTeam::Agents::Builder
+    'builder' => Crm::AiTeam::Agents::Builder,
+    'coordinator' => Crm::AiTeam::Agents::Coordinator
   }.freeze
   # Buttons that decide a proposal: they carry the id of its log row.
   DECISION_ACTIONS = %w[approve reject].freeze

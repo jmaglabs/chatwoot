@@ -15,6 +15,15 @@ internal:
       - POST /api/v1/accounts/:account_id/crm/ai_agent_store/proposal
       - POST /api/v1/accounts/:account_id/crm/ai_agent_store/create_agent
       - POST /api/v1/accounts/:account_id/crm/ai_agents/:id/ask
+  - reason: 'Entregas e rotinas dos agentes de IA: o que foi pedido a cada agente, o que ele entregou e os pedidos que se repetem em horário marcado. Usa a IA da conta e é usada só pela própria tela.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/ai_deliveries
+      - DELETE /api/v1/accounts/:account_id/crm/ai_deliveries/:id
+      - POST /api/v1/accounts/:account_id/crm/ai_deliveries/:id/retry
+      - GET /api/v1/accounts/:account_id/crm/ai_routines
+      - POST /api/v1/accounts/:account_id/crm/ai_routines
+      - PATCH /api/v1/accounts/:account_id/crm/ai_routines/:id
+      - DELETE /api/v1/accounts/:account_id/crm/ai_routines/:id
   - reason: 'Ações que os Agentes de IA esperam uma pessoa aprovar: listar, aprovar e recusar. É uma decisão da equipe, feita só pela própria tela.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/ai_action_approvals
