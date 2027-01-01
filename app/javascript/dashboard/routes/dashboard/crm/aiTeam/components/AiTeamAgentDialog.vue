@@ -96,12 +96,22 @@ const description = computed(() => {
 const who = computed(() => t(whoKey(props.agent?.permission)));
 // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
 const autonomyLabel = value => t(`CRM_AI_TEAM.SETTINGS.${value.toUpperCase()}`);
-// The Criador de agentes, when it acts alone, only saves drafts of AI agents.
-const autonomyHelp = value =>
-  value === 'limited' && kind.value === 'builder'
-    ? t('CRM_AI_TEAM.SETTINGS.LIMITED_HELP_BUILDER')
-    : // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-      t(`CRM_AI_TEAM.SETTINGS.${value.toUpperCase()}_HELP`);
+// What acting alone means differs for some agents (the Criador de agentes only
+// saves drafts; the Agente geral hands out tasks).
+const OWN_AUTONOMY_HELP = {
+  builder: { limited: 'CRM_AI_TEAM.SETTINGS.LIMITED_HELP_BUILDER' },
+  coordinator: {
+    suggest: 'CRM_AI_TEAM.SETTINGS.SUGGEST_HELP_COORDINATOR',
+    auto: 'CRM_AI_TEAM.SETTINGS.AUTO_HELP_COORDINATOR',
+  },
+};
+const autonomyHelp = value => {
+  const key =
+    OWN_AUTONOMY_HELP[kind.value]?.[value] ||
+    `CRM_AI_TEAM.SETTINGS.${value.toUpperCase()}_HELP`;
+  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+  return t(key);
+};
 // Some agents never act on their own (e.g. the Criador de agentes).
 const autonomies = computed(() =>
   Array.isArray(props.agent?.autonomies) && props.agent.autonomies.length

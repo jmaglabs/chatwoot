@@ -67,6 +67,7 @@ describe('Equipe de IA helpers', () => {
     expect(AGENT_GROUPS.flatMap(group => group.kinds).sort()).toEqual([
       'analyst',
       'builder',
+      'coordinator',
       'organizer',
       'prospector',
       'qualifier',

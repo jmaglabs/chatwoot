@@ -1104,6 +1104,12 @@ en:
       name_blank: 'Enter a name for the access, for example Claude.'
       name_long: 'The name can have up to 60 characters.'
       too_many: 'An account can have up to %{max} accesses. Revoke one you no longer use.'
+  crm_ai_routines:
+    errors:
+      agent_not_found: 'This AI agent does not exist in this account.'
+      too_many: 'An account can have up to %{max} routines. Delete one you no longer use.'
+      general_admin_only: 'Only an administrator may set up routines of the general agent.'
+      not_failed: 'Only a delivery that failed can be asked again.'
   crm_ai_team:
     periods:
       yesterday: 'yesterday'
@@ -1115,6 +1121,7 @@ en:
       last_90_days: 'the last 90 days'
       last_30_days: 'the last 30 days'
     agents:
+      coordinator: 'General agent'
       analyst: 'Analyst'
       prospector: 'Prospector'
       qualifier: 'Qualifier'
@@ -1146,6 +1153,30 @@ en:
     actions:
       open_reports: 'Open reports'
       schedule_daily: 'Schedule every day at %{hour}:00'
+    coordinator:
+      no_agents: 'There is no AI agent in the team yet. Hire one in the agent store and ask me again.'
+      rules: 'Nothing is published or sent. Each task uses the AI of the account and shows up in Deliveries.'
+      handed_out:
+        one: '1 task handed to the agent. Follow it in Deliveries.'
+        other: '%{count} tasks handed to the agents. Follow them in Deliveries.'
+      agents_gone: 'The agents of these tasks no longer exist. Ask for a new plan.'
+      actions:
+        approve:
+          one: 'Hand out the task'
+          other: 'Hand out the %{count} tasks'
+        list: 'See tasks'
+        reject: 'Discard'
+        open_deliveries: 'Open Deliveries'
+        open_store: 'Open the agent store'
+        open_settings: 'Open AI settings'
+      decision:
+        handed_out: 'Approved: the tasks were handed to the agents.'
+        discarded: 'Discarded: no task was handed out.'
+      blocked:
+        provider_missing: 'I need the AI of the account: choose the main AI in AI settings > General.'
+        disabled: 'The AI of the account is switched off, so I cannot plan now.'
+        over_budget: 'The monthly AI limit of the account was reached, so I cannot plan now. An administrator can raise it in Settings > AI agents.'
+        failed: 'The AI did not answer this time. Try again in a moment.'
     prospector:
       found:
         one: '**I found 1 company** for "%{query}" on Google Maps:'

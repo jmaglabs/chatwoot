@@ -109,6 +109,18 @@ export const routes = [
     component: () => import('./pages/AiAgentStorePage.vue'),
   },
   {
+    path: 'ai-agents/deliveries',
+    name: ROUTES.DELIVERIES,
+    meta: managers,
+    component: () => import('./pages/AiDeliveriesPage.vue'),
+  },
+  {
+    path: 'ai-agents/routines',
+    name: ROUTES.ROUTINES,
+    meta: managers,
+    component: () => import('./pages/AiRoutinesPage.vue'),
+  },
+  {
     path: 'ai-agents/new',
     name: ROUTES.NEW,
     meta: managers,

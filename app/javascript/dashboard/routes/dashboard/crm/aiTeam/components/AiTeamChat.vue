@@ -44,6 +44,8 @@ const props = defineProps({
   // null: a new chat, created on the first question.
   threadId: { type: Number, default: null },
   compact: { type: Boolean, default: false },
+  // The agent chosen when the chat opens (a link from another screen).
+  initialAgent: { type: String, default: '' },
 });
 const emit = defineEmits(['thread', 'scheduled']);
 
@@ -93,6 +95,7 @@ const canAsk = computed(
 // Examples for each agent the person may ask, besides the Analista (the
 // Curador also answers what the Treinador answered).
 const AGENT_EXAMPLES = {
+  coordinator: ['CRM_AI_TEAM.EXAMPLE_COORDINATOR'],
   qualifier: ['CRM_AI_TEAM.EXAMPLE_QUALIFIER'],
   supervisor: ['CRM_AI_TEAM.EXAMPLE_SUPERVISOR'],
   organizer: ['CRM_AI_TEAM.EXAMPLE_ORGANIZER'],
@@ -196,6 +199,9 @@ const loadAgents = async () => {
     const { data } = await AiTeamAgentsAPI.get();
     agents.value = data.payload || [];
     aiReady.value = data.ai_ready !== false;
+    // Only an agent the person may ask now.
+    if (usableAgents.value.includes(props.initialAgent))
+      agentKind.value = props.initialAgent;
   } catch (error) {
     agents.value = [];
   } finally {

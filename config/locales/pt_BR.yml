@@ -1133,6 +1133,12 @@ pt_BR:
       name_blank: 'Dê um nome ao acesso, por exemplo Claude.'
       name_long: 'O nome pode ter até 60 caracteres.'
       too_many: 'A conta pode ter até %{max} acessos. Revogue um que você não usa mais.'
+  crm_ai_routines:
+    errors:
+      agent_not_found: 'Este agente de IA não existe nesta conta.'
+      too_many: 'Uma conta pode ter até %{max} rotinas. Apague uma que não usa mais.'
+      general_admin_only: 'Só um administrador pode criar ou mudar rotinas do agente geral.'
+      not_failed: 'Só dá para pedir de novo uma entrega que falhou.'
   crm_ai_team:
     periods:
       yesterday: 'ontem'
@@ -1144,6 +1150,7 @@ pt_BR:
       last_90_days: 'os últimos 90 dias'
       last_30_days: 'os últimos 30 dias'
     agents:
+      coordinator: 'Agente geral'
       analyst: 'Analista'
       prospector: 'Prospector'
       qualifier: 'Qualificador'
@@ -1175,6 +1182,30 @@ pt_BR:
     actions:
       open_reports: 'Abrir relatórios'
       schedule_daily: 'Agendar todo dia às %{hour}h'
+    coordinator:
+      no_agents: 'Ainda não há agente de IA no time. Contrate um na loja de agentes e me peça de novo.'
+      rules: 'Nada é publicado nem enviado. Cada tarefa usa a IA da conta e aparece em Entregas.'
+      handed_out:
+        one: '1 tarefa passada ao agente. Acompanhe em Entregas.'
+        other: '%{count} tarefas passadas aos agentes. Acompanhe em Entregas.'
+      agents_gone: 'Os agentes dessas tarefas não existem mais. Peça um plano novo.'
+      actions:
+        approve:
+          one: 'Passar a tarefa'
+          other: 'Passar as %{count} tarefas'
+        list: 'Ver tarefas'
+        reject: 'Descartar'
+        open_deliveries: 'Abrir Entregas'
+        open_store: 'Abrir a loja de agentes'
+        open_settings: 'Abrir configurações de IA'
+      decision:
+        handed_out: 'Aprovado: as tarefas foram passadas aos agentes.'
+        discarded: 'Descartado: nenhuma tarefa foi passada.'
+      blocked:
+        provider_missing: 'Preciso da IA da conta: escolha a IA principal em Configurações de IA > Geral.'
+        disabled: 'A IA da conta está desligada, então não consigo planejar agora.'
+        over_budget: 'O limite mensal de IA da conta foi atingido, então não consigo planejar agora. Um administrador pode aumentar em Configurações > Agentes de IA.'
+        failed: 'A IA não respondeu desta vez. Tente de novo em instantes.'
     prospector:
       found:
         one: '**Encontrei 1 empresa** para "%{query}" no Google Maps:'
