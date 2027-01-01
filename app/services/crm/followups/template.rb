@@ -1,9 +1,15 @@
 # Fills the variables of a follow-up message ({{contact.name}},
 # {{contact.first_name}}, {{agent.name}}, {{inbox.name}}). Missing values become
-# empty, and the spaces left behind are tidied up.
+# empty, and the spaces left behind are tidied up. Inserted values stay as text.
 class Crm::Followups::Template
   def self.render(content, conversation)
     new(conversation).render(content)
+  end
+
+  # A value put inside a message is not part of the template: the message is
+  # still rendered once more when created, and that must not read the value.
+  def self.plain(value)
+    value.to_s.gsub(/\{(?=[{%])/, '{ ')
   end
 
   def initialize(conversation)
@@ -11,7 +17,7 @@ class Crm::Followups::Template
   end
 
   def render(content)
-    text = content.to_s.gsub(Crm::Followups::StepsValidator::VARIABLE_PATTERN) { values[Regexp.last_match(1)].to_s }
+    text = content.to_s.gsub(Crm::Followups::StepsValidator::VARIABLE_PATTERN) { self.class.plain(values[Regexp.last_match(1)]) }
     text.lines.map { |line| tidy(line) }.join.strip
   end
 

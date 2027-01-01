@@ -34,7 +34,7 @@ class Crm::SupportCases::CustomerMessage
     return unless claim(text, reason)
 
     Crm::Outbound.enqueue(conversation: @conversation, content: text, source_type: Crm::SupportCases::OUTBOUND_SOURCE,
-                          source_id: @event.id, sender: agent&.agent_bot)
+                          source_id: @event.id, sender: agent&.agent_bot, machine_written: !@event.escalation?)
     @run&.replied(agent)
     # Rows refused on the spot (account paused meanwhile) end here.
     Crm::SupportCases::DeliveryResult.new(@event).sync

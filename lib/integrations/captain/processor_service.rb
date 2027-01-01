@@ -24,7 +24,8 @@ class Integrations::Captain::ProcessorService < Integrations::BotProcessorServic
         {
           message_type: :outgoing,
           account_id: conversation.account_id,
-          inbox_id: conversation.inbox_id
+          inbox_id: conversation.inbox_id,
+          machine_written: true
         }
       )
     )

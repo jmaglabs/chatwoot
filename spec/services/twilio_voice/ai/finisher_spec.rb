@@ -39,6 +39,12 @@ RSpec.describe TwilioVoice::Ai::Finisher do
     expect(Crm::AiAgents::Handoff).not_to have_received(:new)
   end
 
+  it 'keeps in the note what was said, without filling variables' do
+    described_class.new(call: call, setup: setup, session: session(outcome: 'ended', transcript: [%w[caller {{account.name}}]])).perform
+
+    expect(conversation.messages.where(private: true).sole.content).to include('{{account.name}}')
+  end
+
   it 'hands the conversation to the agents with the reason of the transfer' do
     described_class.new(call: call, setup: setup, session: session(outcome: 'handoff', reason: 'customer_asked')).perform
 

@@ -39,7 +39,7 @@ class Crm::AiTeam::Agents::Prospector
     return blocked(service_failure, status: 'error') if found.nil?
     return nothing_found(request) if found.empty?
 
-    acts_alone?(found.size) ? create_now(request, found) : propose(request, found)
+    create_alone(request, found) || propose(request, found)
   end
 
   private
@@ -118,12 +118,12 @@ class Crm::AiTeam::Agents::Prospector
     'no_site' if request.need_site && place.website.nil?
   end
 
-  # Autonomy: "Só sugere" always proposes; the others act alone within the limits.
-  def acts_alone?(count)
-    return false if agent.suggest_only? || !agent.enabled?
-    return false if agent.autonomy == 'limited' && agent.business_hours_only && !Crm::AiTeam.business_hours?(@account)
+  # nil when a person has to approve. Counted and created inside one lock, so that
+  # requests at the same moment never pass the limits of the agent together.
+  def create_alone(request, found)
+    return unless agent.acts_alone_now?
 
-    within_limits?(count)
+    CrmAiTeamAgent.one_at_a_time(@account, KIND) { create_now(request, found) if within_limits?(found.size) }
   end
 
   # The leads the Prospector created today and this month, plus these, stay within the limits of the agent.

@@ -36,6 +36,7 @@ class Crm::AiTeam::Agents::Builder
   end
 
   def answer(question, history: [])
+    @question = question.to_s
     client = Crm::AiTeam.client(@account, source: agent)
     reason = Crm::AiTeam.provider_for(@account) ? client.blocked_reason : :provider_missing
     return ai_blocked(reason) if reason
@@ -129,7 +130,7 @@ class Crm::AiTeam::Agents::Builder
     return reply(t('adjust.nothing', name: text.safe(target.name))) if proposal.config.empty?
 
     change = change_of(target, data, proposal)
-    acts_alone? ? save_now(change) : propose_adjust(change)
+    save_alone(change) || propose_adjust(change)
   end
 
   def change_of(target, data, proposal)
@@ -156,7 +157,20 @@ class Crm::AiTeam::Agents::Builder
     )
   end
 
-  # "Age com limite": the draft is saved now (it never answers customers until a person publishes it).
+  # "Age com limite": the draft is saved now (it never answers customers until a
+  # person publishes it). nil when a person has to approve. Counted, saved and
+  # logged inside one lock, so that requests at the same moment never pass the
+  # limits of the agent together.
+  def save_alone(change)
+    return unless may_act?
+
+    CrmAiTeamAgent.one_at_a_time(@account, KIND) do
+      save_now(change).tap { |reply| reply.activity = record(reply) } if within_limits?
+    end
+  rescue Crm::AiTeam::Decision::Failed
+    nil
+  end
+
   def save_now(change)
     result = Crm::AiTeam::Builder::Approval.adjust(@account, change.payload.stringify_keys, @user)
     Crm::AiTeam::Reply.new(
@@ -164,14 +178,16 @@ class Crm::AiTeam::Agents::Builder
       actions: [changes_action('view_changes', change.items), agent_link(change.target)],
       activity_kind: 'action', activity_status: 'done', payload: change.payload, result: result
     )
-  rescue Crm::AiTeam::Decision::Failed
-    propose_adjust(change)
+  end
+
+  # The row the limits count; the Central completes it with the chat it came from.
+  def record(reply)
+    CrmAiTeamActivity.create!(account: @account, agent_kind: KIND, user: @user, summary: @question, kind: reply.activity_kind,
+                              status: reply.activity_status, payload: reply.payload, result: reply.result)
   end
 
   # Autonomy: "Só sugere" always proposes; "Age com limite" saves the draft alone within the limits.
-  def acts_alone?
-    return false unless may_act?
-
+  def within_limits?
     done = CrmAiTeamActivity.where(account_id: @account.id, agent_kind: KIND).counted_actions
     done.where(created_at: today..).count < agent.daily_limit &&
       done.where(created_at: Crm::Ai::Budget.new(@account).month_range.first..).count < agent.monthly_limit

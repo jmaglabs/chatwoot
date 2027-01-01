@@ -39,9 +39,10 @@ class Crm::AiTeam::Prospector::Leads
 
   private
 
-  # nil when the lead was created, else why not.
+  # nil when the lead was created, else why not. In its own savepoint: the caller may hold a
+  # transaction open, which a refused row must not spoil for the next ones.
   def create_lead(lead, created)
-    created << create_contact(lead).id
+    created << Contact.transaction(requires_new: true) { create_contact(lead) }.id
     nil
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
     'invalid'

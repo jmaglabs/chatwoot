@@ -83,6 +83,16 @@ class CrmAiTeamAgent < ApplicationRecord
     new(account: account, kind: kind, **DEFAULTS.fetch(kind, {}))
   end
 
+  # Yields with this agent of the account locked until the transaction ends.
+  # Whoever acts alone counts and writes inside, so that requests at the same
+  # moment never pass its limits together.
+  def self.one_at_a_time(account, kind)
+    transaction do
+      connection.execute(sanitize_sql(['SELECT pg_advisory_xact_lock(hashtext(?), ?)', "#{table_name}:#{kind}", account.id]))
+      yield
+    end
+  end
+
   # The custom instructions of an agent, ready to go after its rules in the
   # prompt; nil when there are none.
   def self.instructions_section(account, kind)
@@ -96,6 +106,14 @@ class CrmAiTeamAgent < ApplicationRecord
 
   def suggest_only?
     autonomy == 'suggest'
+  end
+
+  # For the agents that act alone within their limits (Prospector and Qualificador):
+  # never on "Só sugere" or off; on "Age com limite", business hours when set.
+  def acts_alone_now?
+    return false if suggest_only? || !enabled?
+
+    autonomy != 'limited' || !business_hours_only || Crm::AiTeam.business_hours?(account)
   end
 
   def auditor?

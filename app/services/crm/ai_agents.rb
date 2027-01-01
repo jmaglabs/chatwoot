@@ -45,10 +45,11 @@ module Crm::AiAgents
   # Queues an AI message to the customer. Returns the queued rows.
   # handoff: true for the configured handoff message (sent even after a person
   # takes the conversation, since it announces that person).
-  def self.send_to_customer(agent:, conversation:, content:, source_message_id:, handoff: false)
+  # machine_written: true when that message is a text of the AI (an answer always is).
+  def self.send_to_customer(agent:, conversation:, content:, source_message_id:, **kind)
     Crm::Outbound.enqueue(conversation: conversation, content: content.to_s.strip,
-                          source_type: handoff ? HANDOFF_SOURCE : OUTBOUND_SOURCE,
-                          source_id: source_message_id, sender: agent.agent_bot)
+                          source_type: kind[:handoff] ? HANDOFF_SOURCE : OUTBOUND_SOURCE,
+                          source_id: source_message_id, sender: agent.agent_bot, machine_written: kind[:machine_written])
   end
 
   # Texts for the team are written in the language of the account.
