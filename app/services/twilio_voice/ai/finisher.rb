@@ -84,7 +84,8 @@ class TwilioVoice::Ai::Finisher
     return if bot.nil? || @call.conversation.nil? || @session.transcript.empty?
 
     Messages::MessageBuilder.new(bot, @call.conversation, { content: note_text, private: true, message_type: :outgoing,
-                                                            source_id: "#{NOTE_SOURCE_PREFIX}#{@call.id}" }).perform
+                                                            source_id: "#{NOTE_SOURCE_PREFIX}#{@call.id}",
+                                                            machine_written: true }).perform
   end
 
   def note_text

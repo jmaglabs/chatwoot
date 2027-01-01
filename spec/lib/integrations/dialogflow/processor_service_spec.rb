@@ -4,7 +4,8 @@ describe Integrations::Dialogflow::ProcessorService do
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
   let(:hook) { create(:integrations_hook, :dialogflow, inbox: inbox, account: account) }
-  let(:conversation) { create(:conversation, account: account, status: :pending) }
+  # A pending conversation stays pending only where a bot answers: the inbox of the hook.
+  let(:conversation) { create(:conversation, account: account, inbox: hook.inbox, status: :pending) }
   let(:message) { create(:message, account: account, conversation: conversation) }
   let(:template_message) { create(:message, account: account, conversation: conversation, message_type: :template, content: 'Bot message') }
   let(:event_name) { 'message.created' }
@@ -33,6 +34,12 @@ describe Integrations::Dialogflow::ProcessorService do
       it 'creates the response message' do
         processor.perform
         expect(conversation.reload.messages.last.content).to eql('hello payload')
+      end
+
+      it 'does not fill variables in the answer' do
+        allow(dialogflow_text_double).to receive(:to_h).and_return({ text: ['hello {{account.name}}'] })
+        processor.perform
+        expect(conversation.reload.messages.last.content).to eql('hello {{account.name}}')
       end
     end
 

@@ -63,18 +63,24 @@ class Crm::AiTeam::Qualifier::FirstContact
     inbox, reason = sending_inbox(template, sender)
     return { 'queued' => 0, 'skipped' => { reason => leads.size } } if reason
 
+    # Counted and queued inside one lock: approvals at the same moment never pass the limit of the day together.
+    conversations = CrmAiTeamAgent.one_at_a_time(@account, 'qualifier') { queue(inbox, template, leads, sender) }
+    { 'queued' => conversations.size, 'conversation_ids' => conversations.map(&:display_id), 'skipped' => @skipped.to_h }
+  end
+
+  private
+
+  # The conversations of the leads queued, as many as the day still takes.
+  def queue(inbox, template, leads, sender)
     room = remaining_today
-    conversations = Array(leads).filter_map do |lead|
+    Array(leads).filter_map do |lead|
       next skip('daily_limit') if room <= 0
 
       conversation = send_one(inbox, template, lead, sender)
       room -= 1 if conversation
       conversation
     end
-    { 'queued' => conversations.size, 'conversation_ids' => conversations.map(&:display_id), 'skipped' => @skipped.to_h }
   end
-
-  private
 
   # The inbox of the template, or why nothing goes out: the account paused the sending, the person
   # lost campaign_manage or is not a member of the inbox (any more).
@@ -158,6 +164,6 @@ class Crm::AiTeam::Qualifier::FirstContact
 
   # The value of the template: the name of the lead (WhatsApp refuses an empty one).
   def name_of(contact)
-    contact.name.to_s.squish.presence || I18n.t('crm_ai_team.qualifier.first_contact.no_name')
+    Crm::Followups::Template.plain(contact.name.to_s.squish).presence || I18n.t('crm_ai_team.qualifier.first_contact.no_name')
   end
 end

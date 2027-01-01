@@ -120,6 +120,7 @@ class Messages::MessageBuilder
   def process_email_content
     return unless should_process_email_content?
 
+    @message.keep_images_as_links if @message.machine_written
     @message.content_attributes ||= {}
     email_attributes = build_email_attributes
     @message.content_attributes[:email] = email_attributes
@@ -184,9 +185,25 @@ class Messages::MessageBuilder
     }.merge(external_created_at).merge(automation_rule_id).merge(campaign_id).merge(template_params).merge(machine_written)
   end
 
-  # Set only by the server (plain hash params): a request cannot ask for it.
+  # The server asks for it with plain hash params, and what a bot writes through the API is always so: it
+  # often repeats what the customer wrote. A template in a WhatsApp inbox keeps its own rendering.
   def machine_written
-    @params.instance_of?(Hash) && @params[:machine_written] ? { machine_written: true } : {}
+    machine_written? ? { machine_written: true } : {}
+  end
+
+  def machine_written?
+    return @params[:machine_written].present? if @params.instance_of?(Hash)
+
+    @params.instance_of?(ActionController::Parameters) && written_by_bot? && !whatsapp_template?
+  end
+
+  # Who is signed in counts too: in a "template" message the sender is the contact.
+  def written_by_bot?
+    @user.is_a?(AgentBot) || sender.is_a?(AgentBot)
+  end
+
+  def whatsapp_template?
+    @params[:template_params].present? && (@conversation.inbox.whatsapp? || @conversation.inbox.twilio_whatsapp?)
   end
 
   def email_inbox?
@@ -257,7 +274,7 @@ class Messages::MessageBuilder
   end
 
   def should_process_liquid?
-    @message_type == 'outgoing' || @message_type == 'template'
+    !@message.machine_written && (@message_type == 'outgoing' || @message_type == 'template')
   end
 
   def drops_with_sender

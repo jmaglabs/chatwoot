@@ -173,14 +173,25 @@ RSpec.describe Crm::AiTeam::Agents::Builder do
       ai_says(changes, changes.merge(changes: { instructions: "Linha A\nLinha D" }))
 
       first = answer('Ajuste o agente [TESTE] Vendas para ser mais formal')
-      logged(first)
 
       expect(first).to have_attributes(activity_kind: 'action', activity_status: 'done')
+      expect(first.activity).to be_persisted
       expect(sales.reload.draft).to include('instructions' => "Linha A\nLinha C")
       expect(sales.instructions).to eq("Linha A\nLinha B")
 
       second = answer('Ajuste o agente [TESTE] Vendas para ser mais formal')
       expect(second).to have_attributes(activity_kind: 'proposal', activity_status: 'proposed')
+    end
+
+    it 'logs a draft saved alone once, with the chat it came from' do
+      CrmAiTeamAgent.create!(account: account, kind: 'builder', autonomy: 'limited', business_hours_only: false)
+      ai_says(changes)
+      thread = CrmAiTeamThread.create!(account: account, user: admin)
+
+      Crm::AiTeam::Central.new(account_user(admin)).ask(thread, 'Ajuste o agente [TESTE] Vendas', agent_kind: 'builder')
+
+      expect(CrmAiTeamActivity.where(account: account, agent_kind: 'builder').sole)
+        .to have_attributes(kind: 'action', status: 'done', thread_id: thread.id, summary: 'Ajuste o agente [TESTE] Vendas')
     end
 
     it 'says when nothing changes' do
