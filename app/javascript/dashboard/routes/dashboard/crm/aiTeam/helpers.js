@@ -54,6 +54,7 @@ export const movedSetupOf = ({ configurar, aba } = {}) => {
 
 // The agents that stay on the settings of the Equipe de IA, by area.
 export const AGENT_GROUPS = [
+  { key: 'GENERAL', kinds: ['coordinator'] },
   { key: 'SALES', kinds: ['prospector', 'qualifier'] },
   { key: 'SERVICE', kinds: ['supervisor', 'builder'] },
   { key: 'DATA', kinds: ['analyst', 'organizer'] },
@@ -61,6 +62,7 @@ export const AGENT_GROUPS = [
 
 // The order of the agents on every screen.
 export const AGENT_KINDS = [
+  'coordinator',
   'analyst',
   'prospector',
   'qualifier',

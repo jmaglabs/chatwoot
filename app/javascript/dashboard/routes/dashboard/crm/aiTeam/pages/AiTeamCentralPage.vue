@@ -185,6 +185,7 @@ onMounted(() => {
       >
         <AiTeamChat
           :thread-id="threadId"
+          :initial-agent="String(route.query.agente || '')"
           @thread="onThread"
           @scheduled="onScheduled"
         />

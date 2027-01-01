@@ -290,3 +290,10 @@ social_run_story_rules_job:
   cron: '* * * * *'
   class: 'Social::RunStoryRulesJob'
   queue: scheduled_jobs
+
+# executed every hour at minute 12
+# runs the routines of the AI agents ("Rotinas") whose time has come
+crm_ai_routine_job:
+  cron: '12 * * * *'
+  class: 'Crm::AiAgents::RoutineJob'
+  queue: scheduled_jobs

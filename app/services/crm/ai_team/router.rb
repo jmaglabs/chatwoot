@@ -3,6 +3,9 @@
 # goes to the Analista, the read-only agent.
 module Crm::AiTeam::Router
   RULES = [
+    # The general agent: the plan of the month and who does what.
+    ['coordinator', /\bagente geral\b|\bgeneral agent\b|\bplano (do|deste|para o) m[eê]s\b|\bbater a meta\b|\bplan (for )?th(e|is) month\b|
+                     \bdistribu\w* (as )?tarefas\b/ix],
     # Creating or adjusting an AI agent of attendance: "agente de IA/de atendimento", "Crie um agente...", "novo agente".
     # Never a question about the people who attend ("Qual o melhor agente da semana?" goes to the Analista).
     ['builder', /\b(cri[ae]\w*|mont[ae]\w*|ajust\w*|alter\w*|mud[ae]\w*|edit\w*|melhor\w*|configur\w*|deix[ae]\w*|

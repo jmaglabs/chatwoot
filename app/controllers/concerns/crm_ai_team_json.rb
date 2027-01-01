@@ -95,10 +95,17 @@ module CrmAiTeamJson
   # will contact), for the buttons of the log. approve_label: the text of the approve button, when the
   # agent wrote one.
   def ai_team_proposal_json(activity)
-    leads = activity.payload['leads']
+    leads = activity.payload['leads'] || ai_team_task_lines(activity)
     return unless activity.kind.in?(%w[proposal action]) && leads.is_a?(Array)
 
     { query: activity.payload['query'], count: leads.size, leads: leads, approve_label: activity.payload['approve_label'] }.compact
+  end
+
+  # The tasks of a plan of the Agente geral, listed and decided in the log like the leads.
+  def ai_team_task_lines(activity)
+    return unless activity.agent_kind == 'coordinator'
+
+    Array(activity.payload['tasks']).map { |task| { name: "#{task['agent_name']}: #{task['title']}", note: task['request'] } }.presence
   end
 
   # notice: what was done, in words (the Qualificador, the Criador de agentes), for the alert and the log.

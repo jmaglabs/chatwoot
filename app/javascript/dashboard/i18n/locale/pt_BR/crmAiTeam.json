@@ -74,6 +74,10 @@
       },
       "ASSISTANT": {
         "NAME": "Assistente da conversa ({'@'}IA)"
+      },
+      "COORDINATOR": {
+        "NAME": "Agente geral",
+        "DESCRIPTION": "Lê a meta do mês e os números e divide o trabalho entre os seus agentes. As entregas aparecem em Agentes de IA › Entregas."
       }
     },
     "ACTIONS": {
@@ -150,7 +154,10 @@
       "MOVED_BRAIN": "O Curador e o Treinador, que aprendem com as conversas, agora são configurados no Cérebro.",
       "MOVED_BRAIN_LINK": "Abrir o Cérebro",
       "MOVED_EVALUATE": "As notas do atendimento (Auditor) são configuradas em Avaliações.",
-      "MOVED_EVALUATE_LINK": "Abrir Avaliações"
+      "MOVED_EVALUATE_LINK": "Abrir Avaliações",
+      "ADMINS_ONLY": "Só administradores ligam e ajustam este agente.",
+      "SUGGEST_HELP_COORDINATOR": "Mostra o plano e espera a aprovação antes de passar as tarefas.",
+      "AUTO_HELP_COORDINATOR": "Passa as tarefas sem pedir aprovação, dentro dos limites."
     },
     "RULES": {
       "TITLE": "O que este agente faz (regras fixas)",
@@ -186,7 +193,10 @@
       "FIRST_CONTACT": "Só envia o primeiro contato por WhatsApp depois que uma pessoa aprova, com um modelo aprovado, e nunca por e-mail. Não mexe em chaves de IA, webhooks nem permissões.",
       "NEVER_BUILDER": "Nunca mexe em chaves de IA, webhooks, ferramentas de outros sistemas, busca na web ou voz, e nunca escreve a clientes.",
       "WHO": "Quem pode pedir: {who}.",
-      "ADMINS_ONLY": "Ligar ou desligar aqui liga ou desliga a auditoria diária. Só administradores mudam o Auditor."
+      "ADMINS_ONLY": "Ligar ou desligar aqui liga ou desliga a auditoria diária. Só administradores mudam o Auditor.",
+      "CENTRAL_COORDINATOR": "Responde na Central quando você escolhe o Agente geral, e no Automático quando o pedido é sobre o plano do mês, a meta ou distribuir tarefas.",
+      "ALONE_COORDINATOR": "Em Só sugere, as tarefas só começam depois que uma pessoa aprova. Em Automático, começam na hora: no máximo 20 por dia, dentro dos limites e do orçamento de IA.",
+      "NEVER_COORDINATOR": "As entregas são só texto: ele e os agentes não publicam, não enviam e não mudam nada."
     },
     "ACTIVITY": {
       "DESCRIPTION": "Tudo o que a Equipe de IA respondeu, fez ou propôs. Administradores veem a conta toda; os demais, o que pediram. As propostas que esperam uma pessoa podem ser aprovadas aqui.",
@@ -419,8 +429,10 @@
     "GROUPS": {
       "SALES": "Vendas",
       "SERVICE": "Atendimento",
-      "DATA": "Dados"
+      "DATA": "Dados",
+      "GENERAL": "Agente geral"
     },
-    "LOG_LINK": "Ver o que eles fizeram no Registro de atividades"
+    "LOG_LINK": "Ver o que eles fizeram no Registro de atividades",
+    "EXAMPLE_COORDINATOR": "Monte o plano do mês e distribua as tarefas"
   }
 }
