@@ -260,3 +260,12 @@ export const workLabel = (t, { only, pending }) => {
     ? t('CRM_AI_TEAM.CURATOR.ALL_WORK')
     : t('CRM_AI_TEAM.CURATOR.LEARN_AND_EVALUATE');
 };
+
+// An answer without the Markdown marks, to be read aloud.
+export const plainText = content =>
+  String(content || '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\\(?=[!-/:-@[-`{-~])/g, '')
+    .replace(/[*_`#>|]/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .trim();

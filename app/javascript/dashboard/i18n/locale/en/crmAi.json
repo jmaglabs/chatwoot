@@ -55,7 +55,8 @@
       "CONTACT_MEMORY": "Memory of the contacts",
       "EVALUATION_COACH": "Improvement suggestions",
       "KNOWLEDGE_CHECK": "Check of what the Curator saves",
-      "KNOWLEDGE_ORGANIZATION": "Brain: organizing knowledge"
+      "KNOWLEDGE_ORGANIZATION": "Brain: organizing knowledge",
+      "VOICE_TALK": "Voice chat with the general agent"
     },
     "USAGE": {
       "TITLE": "Recent usage",

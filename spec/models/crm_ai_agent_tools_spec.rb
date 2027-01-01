@@ -39,4 +39,14 @@ RSpec.describe CrmAiAgentTools do
     expect(CrmAiAgent.existing_tool_choices(account.id, choices)).to eq([{ 'tool_id' => tool.id, 'mode' => 'action' }])
     expect(CrmAiAgent.existing_tool_choices(create(:account).id, choices)).to eq([])
   end
+
+  it 'says whether something chosen may change the other system, also an MCP tool chosen as read' do
+    mcp = create(:crm_ai_tool, :mcp, account: account)
+
+    expect(agent_with([]).acts_on_other_systems?).to be(false)
+    expect(agent_with([{ 'tool_id' => tool.id, 'mode' => 'read' }]).acts_on_other_systems?).to be(false)
+    expect(agent_with([{ 'tool_id' => tool.id, 'mode' => 'action' }]).acts_on_other_systems?).to be(true)
+    expect(mcp.mcp_tools.any? { |entry| entry['read_only'] != true }).to be(true)
+    expect(agent_with([{ 'tool_id' => mcp.id, 'mode' => 'read' }]).acts_on_other_systems?).to be(true)
+  end
 end

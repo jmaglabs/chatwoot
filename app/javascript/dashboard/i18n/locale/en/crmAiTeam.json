@@ -433,6 +433,44 @@
       "GENERAL": "General agent"
     },
     "LOG_LINK": "See what they did in the activity log",
-    "EXAMPLE_COORDINATOR": "Make the plan for this month and hand out the tasks"
+    "EXAMPLE_COORDINATOR": "Make the plan for this month and hand out the tasks",
+    "VOICE": {
+      "OPEN": "Talk by voice",
+      "TYPE": "Type instead",
+      "START_TALKING": "Start talking",
+      "STOP_TALKING": "Stop and send",
+      "STATE": {
+        "IDLE": "Tap to talk, or hold the space bar",
+        "LISTENING": "Listening… tap or let go to send",
+        "HEARING": "Understanding what you said…",
+        "THINKING": "Preparing the answer…",
+        "VOICING": "Preparing the voice…",
+        "SPEAKING": "Answering…"
+      },
+      "YOU_SAID": "You said: {text}",
+      "CANCEL": "Cancel",
+      "STOP": "Stop reading",
+      "REPLAY": "Listen again",
+      "ANSWER_VOICE": "Voice of the answers",
+      "BROWSER": "Browser voice (no AI cost)",
+      "PAID": "Voice of {agent}, {provider} (paid)",
+      "PAID_PRICE": "Voice of {agent}, {provider} (paid: about {price} per thousand characters)",
+      "COST": "Each turn uses the account's AI: transcription and answer. The monthly limit of the AI settings applies.",
+      "COST_PRICE": "Each turn uses the account's AI: transcription (about {price} per minute) and answer. The monthly limit of the AI settings applies.",
+      "LOAD_ERROR": "The voice chat could not be opened.",
+      "ERROR": {
+        "DISABLED": "The account's AI is off. Turn it on in the AI settings.",
+        "PROVIDER_MISSING": "The account has no AI key. Add one in the AI settings.",
+        "OVER_BUDGET": "This month's AI spending limit was reached.",
+        "AUDIO_NOT_ACCEPTED": "The account's AI does not take audio. Use OpenAI, OpenRouter or Gemini in the AI settings.",
+        "AUDIO_FORMAT": "The account's AI does not take the audio of this browser. Try another browser.",
+        "TOO_LONG": "That was too long. Speak for less than a minute.",
+        "NO_SPEECH": "I heard nothing. Hold a little longer and try again.",
+        "NO_MIC": "The microphone is not available. Allow it in the browser and try again.",
+        "PAID_VOICE": "The paid voice did not answer. The browser voice reads instead.",
+        "NO_VOICE": "This browser has no voice to read with. The answer is in the chat.",
+        "FAILED": "It did not work now. Try again."
+      }
+    }
   }
 }
