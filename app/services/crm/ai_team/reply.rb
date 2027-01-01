@@ -6,8 +6,9 @@
 #   items of a proposal), approve and reject (a proposal; the Central adds the
 #   activity_id of the log).
 #   payload / result: what the log keeps of the proposal and of what was done.
+#   activity: the log row, when the agent already created it (to count it under a lock).
 Crm::AiTeam::Reply = Struct.new(:content, :actions, :status, :error_code, :activity_kind, :activity_status, :payload, :result,
-                                keyword_init: true) do
+                                :activity, keyword_init: true) do
   def initialize(**)
     super
     self.actions ||= []

@@ -118,6 +118,31 @@ describe('AiTeamChat', () => {
     ).toEqual(['Abrir relatórios', 'Agendar todo dia às 8h']);
   });
 
+  it('never loads an image written in an answer', async () => {
+    AiTeamThreadsAPI.show.mockResolvedValue({
+      data: {
+        id: 11,
+        messages: [
+          {
+            id: 2,
+            role: 'assistant',
+            agent_kind: 'coordinator',
+            status: 'ok',
+            content: 'Veja ![](https://evil.example/x.png)',
+            actions: [],
+          },
+        ],
+      },
+    });
+    const wrapper = await mountChat({ threadId: 11 });
+
+    const reply = wrapper.find('[data-testid="ai-team-message-assistant"]');
+    expect(reply.find('img').exists()).toBe(false);
+    expect(reply.find('a').attributes('href')).toBe(
+      'https://evil.example/x.png'
+    );
+  });
+
   it('opens the link and schedules from the buttons', async () => {
     AiTeamThreadsAPI.show.mockResolvedValue({ data: answer });
     AiTeamSchedulesAPI.create.mockResolvedValue({

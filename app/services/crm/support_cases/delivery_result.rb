@@ -89,6 +89,6 @@ class Crm::SupportCases::DeliveryResult
     locale = Crm::SupportCases.account_locale(conversation.account)
     text = I18n.t(@event.partial? ? 'partial_note' : 'not_sent_note', scope: 'crm_support_cases', locale: locale, title: @case.title,
                                                                       reason: Crm::SupportCases.reason_text(reason, locale: locale))
-    Messages::MessageBuilder.new(sender, conversation, { content: text, private: true, message_type: :outgoing }).perform
+    Messages::MessageBuilder.new(sender, conversation, { content: text, private: true, message_type: :outgoing, machine_written: true }).perform
   end
 end

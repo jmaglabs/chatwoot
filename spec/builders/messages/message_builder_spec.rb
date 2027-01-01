@@ -447,4 +447,23 @@ describe Messages::MessageBuilder do
       end
     end
   end
+
+  describe 'text written by a machine' do
+    let(:content) { '![a](https://example.com/a.png) {{ contact.name }}' }
+
+    it 'is kept as text, with any image as a link' do
+      message = described_class.new(user, conversation, { content: content, private: true, machine_written: true }).perform
+
+      expect(message.reload.content).to eq('[a](https://example.com/a.png) {{ contact.name }}')
+    end
+
+    it 'cannot be asked for by a request' do
+      params = ActionController::Parameters.new({ content: content, machine_written: true })
+
+      message = described_class.new(user, conversation, params).perform
+
+      expect(message.content).to include('![a](https://example.com/a.png)')
+      expect(message.content).not_to include('{{')
+    end
+  end
 end

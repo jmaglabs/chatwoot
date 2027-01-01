@@ -22,6 +22,7 @@ class Crm::AiTeam::Agents::Coordinator
     reason = Crm::AiTeam.provider_for(@account) ? client.blocked_reason : :provider_missing
     return ai_blocked(reason) if reason
 
+    @question = question.to_s
     context = Crm::AiTeam::Coordinator::Context.new(@account)
     result = client.chat(messages: history, prompt: question.to_s, system: context.system, temperature: TEMPERATURE,
                          max_tokens: MAX_TOKENS)
@@ -59,16 +60,18 @@ class Crm::AiTeam::Agents::Coordinator
     )
   end
 
-  # nil when a person has to approve the plan.
+  # nil when a person has to approve the plan. The action is logged inside the
+  # same lock as the count, so that requests at the same moment never pass the
+  # limits of the agent together.
   def hand_out_alone(data)
     return unless may_act?
 
-    count = CrmAiDelivery.with_automatic_left(@account) do |left|
+    CrmAiDelivery.with_automatic_left(@account) do |left|
       next unless within_limits?(data.tasks.size, left)
 
-      Crm::AiTeam::Coordinator::Approval.hand_out(@account, data.tasks, user: @user, automatic: true)
+      count = Crm::AiTeam::Coordinator::Approval.hand_out(@account, data.tasks, user: @user, automatic: true)
+      handed_out(data, count).tap { |reply| reply.activity = record(reply) }
     end
-    count && handed_out(data, count)
   end
 
   def handed_out(data, count)
@@ -79,6 +82,12 @@ class Crm::AiTeam::Agents::Coordinator
       activity_kind: 'action', activity_status: 'done', payload: { action: 'delegate', tasks: data.tasks },
       result: { 'notice' => notice }
     )
+  end
+
+  # The Central completes this row with the chat it came from.
+  def record(reply)
+    CrmAiTeamActivity.create!(account: @account, agent_kind: KIND, user: @user, summary: @question, kind: reply.activity_kind,
+                              status: reply.activity_status, payload: reply.payload, result: reply.result)
   end
 
   def content(data, closing)
