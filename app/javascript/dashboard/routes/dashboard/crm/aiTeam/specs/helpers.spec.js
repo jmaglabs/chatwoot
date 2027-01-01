@@ -8,6 +8,7 @@ import {
   curatorTabOf,
   decisionLabel,
   decisionOf,
+  imagesAsLinks,
   isKnownAction,
   isLearning,
   itemDetails,
@@ -25,6 +26,23 @@ import {
 } from '../helpers';
 
 describe('Equipe de IA helpers', () => {
+  it('turns every image into a link, also inside a link or a table', () => {
+    const box = document.createElement('div');
+    box.innerHTML = imagesAsLinks(
+      '<p><a href="https://site.example"><img src="https://evil.example/a.png" alt="selo"></a></p>' +
+        '<table><tbody><tr><td><img src="//evil.example/b.png"></td></tr></tbody></table>' +
+        '<p><strong>fica</strong></p>'
+    );
+
+    expect(box.querySelector('img')).toBe(null);
+    expect(
+      [...box.querySelectorAll('a')].map(a => a.getAttribute('href'))
+    ).toEqual(['https://site.example', '//evil.example/b.png']);
+    expect(box.querySelector('a').textContent).toBe('selo');
+    expect(box.querySelector('td a').textContent).toBe('//evil.example/b.png');
+    expect(box.querySelector('strong').textContent).toBe('fica');
+  });
+
   it('names the agents and the @IA assistant, and nothing else', () => {
     expect(agentNameKey('analyst')).toBe('CRM_AI_TEAM.AGENTS.ANALYST.NAME');
     expect(agentNameKey('assistant')).toBe('CRM_AI_TEAM.AGENTS.ASSISTANT.NAME');

@@ -269,3 +269,27 @@ export const plainText = content =>
     .replace(/[*_`#>|]/g, '')
     .replace(/[ \t]+/g, ' ')
     .trim();
+
+// Text written by an AI can carry an address taken from what it read, and an
+// image is fetched as soon as the screen opens. Its HTML keeps every image as a
+// link, which only opens when tapped. The parsed document loads nothing.
+export const imagesAsLinks = html => {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('img').forEach(image => {
+    const address = image.getAttribute('src') || '';
+    const label = image.getAttribute('alt') || address;
+    // Inside a link already: only the words, one link cannot hold another.
+    if (image.closest('a')) {
+      image.replaceWith(label);
+      return;
+    }
+    const link = doc.createElement('a');
+    link.setAttribute('href', address);
+    link.setAttribute('target', '_blank');
+    link.setAttribute('rel', 'noreferrer noopener nofollow');
+    link.className = 'link [overflow-wrap:anywhere]';
+    link.textContent = label;
+    image.replaceWith(link);
+  });
+  return doc.body.innerHTML;
+};
