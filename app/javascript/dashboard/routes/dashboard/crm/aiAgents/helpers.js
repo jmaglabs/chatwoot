@@ -7,6 +7,7 @@ import {
 
 export const ROUTES = {
   INDEX: 'crm_ai_agents_index',
+  STORE: 'crm_ai_agents_store',
   NEW: 'crm_ai_agents_new',
   EDIT: 'crm_ai_agents_edit',
   // How the AI replies to the comments of the posts: a page of the Equipe de IA

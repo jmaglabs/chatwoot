@@ -1,0 +1,70 @@
+{
+  "CRM_AI_STORE": {
+    "SIDEBAR": "Loja de agentes",
+    "TITLE": "Loja de agentes",
+    "DESCRIPTION": "Contrate um agente pronto de marketing ou vendas, ou crie o seu. Todo agente nasce desligado.",
+    "COUNT": "{hired} de {total} no seu time",
+    "COST": "Contratar não gasta IA. Cada pedido ou resposta da entrevista usa a IA da conta e aparece em Uso da IA.",
+    "LOAD_ERROR": "Não foi possível abrir a loja.",
+    "RETRY": "Tentar de novo",
+    "AREAS": {
+      "MARKETING": "Marketing",
+      "SALES": "Vendas",
+      "OTHERS": "Outros agentes do seu time"
+    },
+    "HIRE": "Contratar",
+    "HIRED": "{name} entrou no seu time, desligado.",
+    "HIRE_ERROR": "Não foi possível contratar. Tente de novo.",
+    "IN_TEAM": "No seu time",
+    "ON": "Ligado",
+    "OFF": "Desligado",
+    "ASK": "Pedir trabalho",
+    "CONFIGURE": "Configurar",
+    "BACK": "Voltar para a loja",
+    "SKILLS": "Habilidades",
+    "CREATE": {
+      "TITLE": "Criar meu agente",
+      "HELP": "Responda algumas perguntas e revise a proposta antes de criar.",
+      "OPEN": "Começar",
+      "FIRST_QUESTION": "Olá! Que trabalho o novo agente vai fazer?",
+      "PROPOSE": "Propor o agente",
+      "PROPOSE_HELP": "Você pode pedir a proposta a qualquer momento.",
+      "READY": "Já dá para propor o agente.",
+      "REVIEW": "Revise o agente",
+      "NAME": "Nome",
+      "SUMMARY": "O que ele faz",
+      "INSTRUCTIONS": "Instruções",
+      "HANDOFF": "Mensagem ao passar o cliente para uma pessoa",
+      "BACK": "Voltar à entrevista",
+      "SAVE": "Criar agente",
+      "SAVED": "Agente criado, desligado.",
+      "COST": "Usa a key de {provider} ({model})."
+    },
+    "CHAT": {
+      "PLACEHOLDER": "Escreva aqui. Não informe senhas, keys nem dados de clientes.",
+      "SEND": "Enviar",
+      "THINKING": "Pensando...",
+      "COPY": "Copiar",
+      "COPIED": "Copiado.",
+      "LIMIT": "Esta conversa já está longa.",
+      "NEW": "Nova conversa"
+    },
+    "WORK": {
+      "TITLE": "Pedir a {name}",
+      "HELP": "Ele escreve e planeja; não publica, não envia e não muda nada. A conversa não fica salva: copie o que quiser guardar.",
+      "EXAMPLE": "Exemplo: {text}",
+      "USE_EXAMPLE": "Usar este exemplo"
+    },
+    "ERRORS": {
+      "DISABLED": "A IA está desligada nesta conta.",
+      "PROVIDER_MISSING": "Não há key de IA para este agente. Confira Configurações e a configuração do agente.",
+      "OVER_BUDGET": "O limite mensal da IA foi atingido.",
+      "UNAUTHORIZED": "O provedor recusou a key. Confira em Configurações.",
+      "PAYMENT_REQUIRED": "A conta do provedor está sem crédito.",
+      "INVALID_ANSWER": "A resposta veio em formato inesperado. Tente de novo.",
+      "FAILED": "A IA não conseguiu responder. Tente de novo.",
+      "SAVE": "Não foi possível criar. Confira os campos e tente de novo."
+    },
+    "NEED_KEY": "Salve uma key de IA em Configurações para contratar e criar agentes."
+  }
+}
