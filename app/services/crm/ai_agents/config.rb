@@ -6,19 +6,21 @@ module Crm::AiAgents::Config
   COLUMNS = %w[name provider model routing_description instructions knowledge_scope knowledge_item_ids knowledge_file_ids capabilities
                handoff_team_id handoff_assignee_id handoff_message voice_reply voice_provider voice_id voice_speed hear_audio see_images
                read_pdfs see_videos schedule closed_on_holidays out_of_hours_message filters tool_choices web_search web_search_provider
-               media_creation image_model video_model].freeze
+               media_creation image_model video_model consult_agent_ids action_autonomy].freeze
   ROUTES = 'route_agent_ids'.freeze
   FIELDS = (COLUMNS + [ROUTES]).freeze
   # Drafts and versions from before the choice: the agent read the whole base,
   # plus a text of its own (OLD_TEXT) that is only shown now.
   WHOLE_BASE = { 'knowledge_scope' => 'all', 'knowledge_item_ids' => [], 'knowledge_file_ids' => [] }.freeze
   # What a draft or version from before a field means: the whole base, no audios, photos nor PDFs, always open,
-  # no filter, no tool of other systems, the web search of the account, answers in text and no images nor videos.
+  # no filter, no tool of other systems, the web search of the account, answers in text, no images nor videos,
+  # nobody to consult and actions without asking the team.
   DEFAULTS = WHOLE_BASE.merge('hear_audio' => false, 'see_images' => false, 'read_pdfs' => false, 'see_videos' => false, 'schedule' => nil,
                               'closed_on_holidays' => false, 'filters' => {}, 'out_of_hours_message' => nil, 'tool_choices' => [],
                               'web_search' => 'account', 'web_search_provider' => nil, 'voice_reply' => 'off', 'voice_provider' => nil,
                               'voice_id' => nil, 'voice_speed' => nil,
-                              'media_creation' => 'off', 'image_model' => nil, 'video_model' => nil).freeze
+                              'media_creation' => 'off', 'image_model' => nil, 'video_model' => nil,
+                              'consult_agent_ids' => [], 'action_autonomy' => 'auto').freeze
   OLD_TEXT = 'knowledge'.freeze
 
   def self.of(agent) = columns_of(agent).merge(ROUTES => agent.routes.pluck(:target_agent_id).sort)
@@ -74,9 +76,11 @@ module Crm::AiAgents::Config
   end
 
   # `config` without the teams, people, agents, articles and files that no longer exist.
+  # A draft or version from before the choice of asking the team keeps the one the agent has:
+  # publishing or going back to it never stops the agent from asking by itself.
   def self.without_gone(agent, config)
-    config = DEFAULTS.merge(config.slice(*FIELDS))
-    config.merge(references(agent, config))
+    config = DEFAULTS.merge('action_autonomy' => agent.action_autonomy).merge(config.slice(*FIELDS))
+    config.merge(Crm::AiAgents::ConfigReferences.of(agent, config))
   end
 
   # What can be put back of an old configuration. Returns [config, names of the
@@ -103,39 +107,4 @@ module Crm::AiAgents::Config
     off.call(CrmKnowledgeItem).where(id: agent.knowledge_item_ids).map { |item| { kind: 'article', id: item.id, name: item.title } } +
       off.call(CrmKnowledgeFile).where(id: agent.knowledge_file_ids).map { |file| { kind: 'file', id: file.id, name: file.name } }
   end
-
-  def self.references(agent, config)
-    account_id = agent.account_id
-    {
-      'handoff_team_id' => Team.where(account_id: account_id, id: config['handoff_team_id']).pick(:id),
-      'handoff_assignee_id' => AccountUser.where(account_id: account_id, user_id: config['handoff_assignee_id']).pick(:user_id),
-      ROUTES => CrmAiAgent.where(account_id: account_id, id: config[ROUTES]).where.not(id: agent.id).order(:id).ids,
-      'capabilities' => Array(config['capabilities']) & CrmAiAgent::CAPABILITIES,
-      'filters' => filter_references(agent, config['filters'])
-    }.merge(knowledge_references(agent, config), 'tool_choices' => CrmAiAgent.existing_tool_choices(account_id, config['tool_choices']))
-  end
-  private_class_method :references
-
-  def self.knowledge_references(agent, config)
-    {
-      'knowledge_item_ids' => CrmKnowledgeItem.offered_to(agent).where(id: config['knowledge_item_ids']).order(:id).ids,
-      'knowledge_file_ids' => CrmKnowledgeFile.offered_to(agent).where(id: config['knowledge_file_ids']).order(:id).ids
-    }
-  end
-  private_class_method :knowledge_references
-
-  # The filters without the labels and funnels that no longer exist.
-  def self.filter_references(agent, filters)
-    filters = Crm::AiAgents::EntryFilter.normalize(filters)
-    labels = Label.where(account_id: agent.account_id).pluck(:title).map(&:downcase)
-    funnels = CrmFunnel.where(account_id: agent.account_id).ids
-    known = { 'labels' => labels, 'funnel_ids' => funnels }
-    kept = filters.filter_map do |key, items|
-      allowed = known.find { |kind, _| key.end_with?(kind) }&.last
-      items &= allowed if allowed
-      [key, items] if items.any?
-    end
-    kept.to_h
-  end
-  private_class_method :filter_references
 end

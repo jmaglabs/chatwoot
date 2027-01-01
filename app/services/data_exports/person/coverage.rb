@@ -68,6 +68,7 @@ module DataExports::Person::Coverage
     'crm_ai_usages' => METRICS,
     'crm_ai_runs' => METRICS,
     'crm_ai_action_events' => METRICS,
+    'crm_ai_action_approvals' => 'Pedido interno para a equipe aprovar uma ação da IA; o que a pessoa informou já sai nas conversas.',
     'message_status_events' => 'Histórico de entrega: o estado final já sai na mensagem.',
     'whatsapp_service_window_events' => 'Histórico da janela de 24 h do WhatsApp: a mensagem, a ligação e o anúncio de cada evento já saem aqui.',
     'automation_rule_pending_executions' => CONTROL,

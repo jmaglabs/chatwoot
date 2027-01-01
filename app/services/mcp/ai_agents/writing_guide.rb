@@ -17,9 +17,9 @@ class Mcp::AiAgents::WritingGuide
     'add_label' => 'Adds one of the labels of the account (up to 30, listed in the prompt) to the conversation. Never creates nor ' \
                    'removes one.'
   }.freeze
-  TOOLS = [Crm::AiAgents::HandoffTool, Crm::AiAgents::TransferTool, Crm::AiAgents::MoveCardTool, Crm::AiAgents::OpenCaseTool,
-           Crm::AiAgents::CaseNoteTool, Crm::AiAgents::CaseAnswerTool, Crm::AiAgents::StartFollowupTool, Crm::AiAgents::CancelFollowupTool,
-           Crm::AiAgents::CreateReminderTool, Crm::AiAgents::AddLabelTool].freeze
+  TOOLS = [Crm::AiAgents::HandoffTool, Crm::AiAgents::TransferTool, Crm::AiAgents::ConsultTool, Crm::AiAgents::MoveCardTool,
+           Crm::AiAgents::OpenCaseTool, Crm::AiAgents::CaseNoteTool, Crm::AiAgents::CaseAnswerTool, Crm::AiAgents::StartFollowupTool,
+           Crm::AiAgents::CancelFollowupTool, Crm::AiAgents::CreateReminderTool, Crm::AiAgents::AddLabelTool].freeze
   # Stand-ins of the example, in the places the administrator fills in.
   NAME = '{name}'.freeze
   INSTRUCTIONS = '{your instructions}'.freeze
@@ -69,9 +69,11 @@ class Mcp::AiAgents::WritingGuide
                               context: NoContext.new([]), targets: targets).request([])[:system]
   end
 
-  def added_sections
+  def added_sections # rubocop:disable Metrics/MethodLength
     [
       '"Agents you can pass to": only with route_agent_ids of agents that are on.',
+      '"Colleagues you can ask": only with consult_agent_ids of agents that are on. The agent asks at most one question per ' \
+      'customer message and writes the reply itself; the colleague answers from its own instructions and knowledge.',
       '"Actions you can take": only with a capability besides handoff; lists the stages, the open case and the follow-ups with their ids. ' \
       'With open_case, the two lines above about missing information change: what is not there, or must be confirmed with the ' \
       'team, goes to the team in a support case (open_case, or add_to_case when one is open) and the AI keeps the conversation; ' \

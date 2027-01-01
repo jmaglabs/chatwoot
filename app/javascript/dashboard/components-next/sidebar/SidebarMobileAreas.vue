@@ -10,6 +10,7 @@ import SidebarUnreadBadge from './SidebarUnreadBadge.vue';
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
   overview: { type: Object, default: null },
+  needsYou: { type: Object, default: null },
   settings: { type: Object, required: true },
   // [{ name, label, icon, count, items }]
   areas: { type: Array, required: true },
@@ -17,6 +18,14 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close']);
+
+// The entries outside the areas, above them.
+const entries = computed(() =>
+  [
+    { key: 'overview', ...props.overview },
+    { key: 'needs-you', ...props.needsYou },
+  ].filter(entry => entry.to)
+);
 
 const { t } = useI18n();
 
@@ -92,24 +101,24 @@ const goBack = () => {
       </template>
       <nav v-else :aria-label="t('NAV_HUB.AREAS.LABEL')">
         <ul class="flex flex-col gap-0.5 p-0 m-0 list-none">
-          <li v-if="overview">
+          <li v-for="entry in entries" :key="entry.key">
             <RouterLink
-              :to="overview.to"
-              :aria-current="overview.isActive ? 'page' : undefined"
+              :to="entry.to"
+              :aria-current="entry.isActive ? 'page' : undefined"
               class="flex items-center gap-3 px-2.5 py-3 text-base rounded-lg min-w-0"
               :class="
-                overview.isActive
+                entry.isActive
                   ? 'bg-n-blue-4 text-n-blue-11 font-medium'
                   : 'text-n-slate-12 hover:bg-n-alpha-2'
               "
-              data-area="overview"
+              :data-area="entry.key"
               @click="emit('close')"
             >
-              <Icon :icon="overview.icon" class="flex-shrink-0 size-5" />
+              <Icon :icon="entry.icon" class="flex-shrink-0 size-5" />
               <span class="flex-1 min-w-0 break-words">
-                {{ overview.label }}
+                {{ entry.label }}
               </span>
-              <SidebarUnreadBadge :count="overview.count" />
+              <SidebarUnreadBadge :count="entry.count" />
               <span
                 class="flex-shrink-0 i-lucide-arrow-right rtl:i-lucide-arrow-left size-4 text-n-slate-10"
               />

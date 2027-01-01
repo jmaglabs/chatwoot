@@ -11,7 +11,8 @@ import { MAX_AGENT_TOOLS, TOOL_MODES } from '../tools';
 
 // "Ferramentas" of the agent form: which tools of other systems it may call, and
 // how. "Só consulta" runs when the agent needs it; "Pode executar ação" first
-// tells the customer what will be done and waits for a yes.
+// tells the customer what will be done and waits for a yes. When an action can
+// happen, also whether a person of the team has to approve it first.
 defineProps({
   fieldClass: { type: String, required: true },
 });
@@ -29,6 +30,30 @@ const hasError = ref(false);
 const choices = computed(() => form.value.tool_choices || []);
 const choiceOf = id => choices.value.find(choice => choice.tool_id === id);
 const isFull = computed(() => choices.value.length >= MAX_AGENT_TOOLS);
+
+// A tool of a server MCP that does not say it only reads is an action in any mode.
+const canAct = computed(() =>
+  choices.value.some(choice => {
+    if (choice.mode === 'action') return true;
+    const tool = tools.value.find(item => item.id === choice.tool_id);
+    return (
+      tool?.kind === 'mcp' &&
+      (tool.mcp_tools || []).some(entry => entry.read_only !== true)
+    );
+  })
+);
+const AUTONOMY_OPTIONS = [
+  {
+    value: 'ask',
+    label: () => t('CRM_AI_AGENTS.AUTONOMY.ASK'),
+    help: () => t('CRM_AI_AGENTS.AUTONOMY.ASK_HELP'),
+  },
+  {
+    value: 'auto',
+    label: () => t('CRM_AI_AGENTS.AUTONOMY.AUTO'),
+    help: () => t('CRM_AI_AGENTS.AUTONOMY.AUTO_HELP'),
+  },
+];
 
 // The server leaves out the choices of tools deleted since then.
 const setChoices = list => {
@@ -154,6 +179,32 @@ onMounted(load);
       {{ t('CRM_AI_TOOLS.AGENT.MODE_HELP') }}
       {{ t('CRM_AI_TOOLS.AGENT.LIMIT', { max: MAX_AGENT_TOOLS }) }}
     </p>
+    <fieldset
+      v-if="canAct"
+      data-testid="ai-agent-autonomy"
+      class="flex flex-col min-w-0 gap-2 p-3 m-0 border rounded-xl border-n-weak"
+    >
+      <legend class="px-1 mb-0 text-sm font-medium text-n-slate-12">
+        {{ t('CRM_AI_AGENTS.AUTONOMY.TITLE') }}
+      </legend>
+      <label
+        v-for="option in AUTONOMY_OPTIONS"
+        :key="option.value"
+        class="flex items-start gap-3 text-sm cursor-pointer text-n-slate-12"
+      >
+        <input
+          v-model="form.action_autonomy"
+          type="radio"
+          name="ai-agent-autonomy"
+          class="mt-1 shrink-0"
+          :value="option.value"
+        />
+        <span class="flex flex-col min-w-0 break-words">
+          <span>{{ option.label() }}</span>
+          <span class="text-xs text-n-slate-11">{{ option.help() }}</span>
+        </span>
+      </label>
+    </fieldset>
     <router-link
       v-if="isAdmin"
       data-testid="ai-agent-tools-manage"

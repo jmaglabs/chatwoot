@@ -22,7 +22,7 @@ import { apiErrorMessage } from '../helpers';
 // approves it here, one by one or several at once (CrmSuggestionsBulkBar).
 // The queue has no ceiling, so it comes in pages.
 // `count`: how many wait, for the name of the tab.
-const emit = defineEmits(['approved', 'count']);
+const emit = defineEmits(['approved', 'count', 'failed']);
 
 const { t, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
@@ -155,8 +155,13 @@ const load = async ({ quiet = false } = {}) => {
     history.value = data.history || [];
     meta.value = { ...DEFAULT_META, ...(data.meta || {}) };
     total.value = data.meta?.pending ?? suggestions.value.length;
+    // Also when it stays at zero, which the watch below never reports.
+    emit('count', total.value);
   } catch (error) {
-    if (!quiet) hasError.value = true;
+    if (!quiet) {
+      hasError.value = true;
+      emit('failed');
+    }
   } finally {
     isLoading.value = false;
   }

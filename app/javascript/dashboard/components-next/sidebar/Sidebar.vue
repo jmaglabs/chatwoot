@@ -1062,6 +1062,15 @@ const inboxEntry = computed(() => ({
   },
 }));
 
+// Right below it: what waits for a decision of the team.
+const needsYouEntry = computed(() => ({
+  name: 'Needs You',
+  label: t('NEEDS_YOU.SIDEBAR'),
+  icon: 'i-lucide-list-checks',
+  to: accountScopedRoute('needs_you'),
+  activeOn: ['needs_you'],
+}));
+
 const savedLayout = computed(() =>
   upgradeLayout(uiSettings.value.sidebar_layout)
 );
@@ -1074,6 +1083,7 @@ const claimedRouteNames = computed(
     new Set(
       routeNamesOf([
         inboxEntry.value,
+        needsYouEntry.value,
         ...Object.values(sectionEntries.value)
           .flat()
           .filter(({ name }) => !hiddenItems.value.includes(name)),
@@ -1195,7 +1205,11 @@ const settingsEntry = computed(() => ({
 
 const { fixedEntry, openArea, linkOf } = useAreaNavigation({
   areas,
-  fixedEntries: computed(() => [inboxEntry.value, settingsEntry.value]),
+  fixedEntries: computed(() => [
+    inboxEntry.value,
+    needsYouEntry.value,
+    settingsEntry.value,
+  ]),
   storageKey: computed(() => `${accountId.value}:${currentUserId.value}`),
 });
 
@@ -1208,6 +1222,9 @@ const railEntry = entry => ({
 });
 const overview = computed(() =>
   isEntryVisible(inboxEntry.value) ? railEntry(inboxEntry.value) : null
+);
+const needsYou = computed(() =>
+  isEntryVisible(needsYouEntry.value) ? railEntry(needsYouEntry.value) : null
 );
 const settings = computed(() => railEntry(settingsEntry.value));
 
@@ -1284,6 +1301,7 @@ const menuWidth = computed(
       class="w-full"
       :is-open="isMobileSidebarOpen"
       :overview="overview"
+      :needs-you="needsYou"
       :settings="settings"
       :areas="shownAreas"
       :active-area="openArea?.name"
@@ -1313,6 +1331,7 @@ const menuWidth = computed(
       <SidebarAreaRail
         class="z-20"
         :overview="overview"
+        :needs-you="needsYou"
         :settings="settings"
         :areas="shownAreas"
         :active-area="openArea?.name"

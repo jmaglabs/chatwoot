@@ -33,6 +33,7 @@ import { routes as callLogRoutes } from './callLog/callLog.routes';
 import { routes as socialRoutes } from './social/social.routes';
 import { routes as googleBusinessRoutes } from './googleBusiness/googleBusiness.routes';
 import { routes as instagramCommentRoutes } from './instagramComments/instagramComments.routes';
+import { routes as needsYouRoutes } from './needsYou/needsYou.routes';
 
 export default {
   routes: [
@@ -62,6 +63,7 @@ export default {
         ...crmAlertRoutes,
         ...crmAttendanceRoutes,
         ...activityLogRoutes,
+        ...needsYouRoutes,
         ...crmGoalsRoutes,
         ...crmAiEvolutionRoutes,
         ...followupRoutes,

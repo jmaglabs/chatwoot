@@ -68,8 +68,10 @@ export const useAgentConfigText = agents => {
     image_model: () => t('CRM_AI_AGENTS.MEDIA_CREATION.IMAGE_MODEL'),
     video_model: () => t('CRM_AI_AGENTS.MEDIA_CREATION.VIDEO_MODEL'),
     route_agent_ids: () => t('CRM_AI_AGENTS.FORM.ROUTES'),
+    consult_agent_ids: () => t('CRM_AI_AGENTS.FORM.CONSULT'),
     capabilities: () => t('CRM_AI_AGENTS.FORM.CAPABILITIES'),
     tool_choices: () => t('CRM_AI_TOOLS.AGENT.TITLE'),
+    action_autonomy: () => t('CRM_AI_AGENTS.AUTONOMY.TITLE'),
     web_search: () => t('CRM_AI_AGENTS.WEB_SEARCH.TITLE'),
     web_search_provider: () => t('CRM_AI_AGENTS.WEB_SEARCH.SERVICE'),
     handoff_team_id: () => t('CRM_AI_AGENTS.FORM.HANDOFF_TEAM'),
@@ -158,6 +160,11 @@ export const useAgentConfigText = agents => {
     off: () => t('CRM_AI_AGENTS.WEB_SEARCH.CHOICES.OFF'),
   };
 
+  const AUTONOMY_TEXT = {
+    ask: () => t('CRM_AI_AGENTS.AUTONOMY.ASK'),
+    auto: () => t('CRM_AI_AGENTS.AUTONOMY.AUTO'),
+  };
+
   const VOICE_TEXT = {
     off: () => t('CRM_AI_AGENTS.VOICE.MODES.OFF'),
     when_audio: () => t('CRM_AI_AGENTS.VOICE.MODES.WHEN_AUDIO'),
@@ -192,6 +199,9 @@ export const useAgentConfigText = agents => {
     knowledge_item_ids: ids => namesIn(articles.value, ids),
     knowledge_file_ids: ids => namesIn(files.value, ids),
     route_agent_ids: ids => ids?.map(id => nameIn(agents.value, id)).join(', '),
+    consult_agent_ids: ids =>
+      ids?.map(id => nameIn(agents.value, id)).join(', '),
+    action_autonomy: value => AUTONOMY_TEXT[value]?.() || value,
     capabilities: items =>
       items?.map(item => CAPABILITY_LABELS[item]?.() || item).join(', '),
     tool_choices: toolsText,

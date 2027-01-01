@@ -96,6 +96,11 @@ class Crm::AiAgents::RunRecorder
     step('handoff', agent: agent.name, reason: reason)
   end
 
+  # A question to a colleague (Crm::AiAgents::Consultation): who, and what it cost. Never the texts.
+  def consult(agent, colleague, usage, error)
+    step('consult', agent: agent.name, to: colleague.name, error: error, **spent(usage))
+  end
+
   def transfer(from, target)
     @agent = target
     step('transfer', agent: from.name, to: target.name)

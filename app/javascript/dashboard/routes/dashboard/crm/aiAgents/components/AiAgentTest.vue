@@ -404,6 +404,33 @@ const usageText = result => {
           >
             {{ errorText(entry.result.error) }}
           </p>
+          <div
+            v-for="(consult, position) in entry.result.consults"
+            :key="`consult-${position}`"
+            data-testid="ai-agent-test-consult"
+            class="flex flex-col gap-1"
+          >
+            <p class="mb-0">
+              {{
+                t('CRM_AI_AGENTS.TEST.CONSULT', {
+                  name: consult.agent_name,
+                  question: consult.question,
+                })
+              }}
+            </p>
+            <p class="mb-0 text-xs text-n-slate-11">
+              {{
+                consult.answer
+                  ? t('CRM_AI_AGENTS.TEST.CONSULT_ANSWER', {
+                      name: consult.agent_name,
+                      answer: consult.answer,
+                    })
+                  : t('CRM_AI_AGENTS.TEST.CONSULT_ERROR', {
+                      name: consult.agent_name,
+                    })
+              }}
+            </p>
+          </div>
           <p
             v-if="entry.result.transfer"
             data-testid="ai-agent-test-transfer"

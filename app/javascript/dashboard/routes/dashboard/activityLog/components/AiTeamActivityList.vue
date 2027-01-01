@@ -26,6 +26,8 @@ const props = defineProps({
   agentKind: { type: String, default: '' },
   status: { type: String, default: '' },
 });
+// count: the proposals read that still wait, and whether there are older ones.
+const emit = defineEmits(['count', 'failed']);
 const { t, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
 
@@ -86,6 +88,13 @@ const toggleList = row => {
   openLists.value = { ...openLists.value, [row.id]: !openLists.value[row.id] };
 };
 
+const report = () =>
+  emit(
+    'count',
+    rows.value.filter(row => row.status === 'proposed').length,
+    Boolean(nextPage.value)
+  );
+
 const decide = async (row, approve) => {
   deciding.value = row.id;
   try {
@@ -93,6 +102,7 @@ const decide = async (row, approve) => {
       ? await AiTeamActivitiesAPI.approve(row.id)
       : await AiTeamActivitiesAPI.reject(row.id);
     rows.value = rows.value.map(item => (item.id === row.id ? data : item));
+    report();
     const created = data.result?.created ?? 0;
     const notice = data.result?.notice;
     useAlert(
@@ -130,8 +140,12 @@ const load = async (page = 1) => {
     const payload = data.payload || [];
     rows.value = page === 1 ? payload : [...rows.value, ...payload];
     nextPage.value = data.next_page || null;
+    report();
   } catch (error) {
-    if (request === lastRequest) hasError.value = true;
+    if (request === lastRequest) {
+      hasError.value = true;
+      emit('failed');
+    }
   } finally {
     if (request === lastRequest) {
       isLoading.value = false;

@@ -62,8 +62,11 @@ const changes = computed(() =>
 );
 
 const open = async () => {
-  // Only to name the agents this one passes to; without it they show as gone.
-  if (changed.value.includes('route_agent_ids') && !agents.value.length) {
+  // Only to name the other agents; without it they show as gone.
+  const namesAgents = ['route_agent_ids', 'consult_agent_ids'].some(field =>
+    changed.value.includes(field)
+  );
+  if (namesAgents && !agents.value.length) {
     const { data } = await CrmAiAgentsAPI.get().catch(() => ({ data: {} }));
     agents.value = data.payload || [];
   }
@@ -142,8 +145,9 @@ const open = async () => {
                   :key="index"
                   class="block no-underline min-h-5"
                   :class="item.marked ? `px-1 rounded ${side.color}` : ''"
-                  >{{ item.line }}</component
                 >
+                  {{ item.line }}
+                </component>
               </div>
             </div>
           </div>

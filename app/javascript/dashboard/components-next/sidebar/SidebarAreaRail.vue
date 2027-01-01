@@ -6,6 +6,7 @@ import SidebarRailItem from './SidebarRailItem.vue';
 defineProps({
   // Entries outside the areas: { label, icon, to, count, isActive }.
   overview: { type: Object, default: null },
+  needsYou: { type: Object, default: null },
   settings: { type: Object, required: true },
   // [{ name, label, icon, to, count }]
   areas: { type: Array, required: true },
@@ -34,6 +35,12 @@ const emit = defineEmits(['hover', 'select']);
           v-if="overview"
           v-bind="overview"
           data-rail-item="overview"
+          @mouseenter="emit('hover', null)"
+        />
+        <SidebarRailItem
+          v-if="needsYou"
+          v-bind="needsYou"
+          data-rail-item="needs-you"
           @mouseenter="emit('hover', null)"
         />
         <SidebarRailItem

@@ -139,6 +139,10 @@
       "ROUTES": "Pode passar a conversa para",
       "ROUTES_HELP": "Este agente escolhe um destes quando o assunto for dele. O agente escolhido continua a conversa, mesmo sem estar vinculado à caixa.",
       "NO_ROUTES": "Crie outros agentes de IA para poder passar conversas entre eles.",
+      "CONSULT": "Pode consultar",
+      "CONSULT_HELP": "Antes de responder, este agente pode fazer uma pergunta a um destes colegas e ele mesmo responde o cliente. Uma pergunta por mensagem do cliente, e cada consulta gasta créditos de IA. Sem nenhum marcado, fica desligado.",
+      "NO_CONSULTS": "Crie outros agentes de IA para este poder consultá-los.",
+      "CONSULT_OFF": "(desligado: não é consultado)",
       "CAPABILITIES": "O que o agente pode fazer",
       "CAPABILITIES_HELP": "Cada ação começa desligada. Tudo o que o agente faz aparece como nota privada na conversa.",
       "HANDOFF_TITLE": "Passar para uma pessoa",
@@ -154,6 +158,13 @@
       "CREATED": "Agente criado, ainda desligado. Próximo passo: escolha a caixa ou o roteador.",
       "ROUTE_OFF": "(desligado: não recebe conversas)",
       "REMINDER_NO_PERSON": "Escolha um agente em \"Passar para uma pessoa\". Sem ele, o agente de IA não cria lembretes."
+    },
+    "AUTONOMY": {
+      "TITLE": "Antes de executar uma ação",
+      "ASK": "Pede aprovação da equipe",
+      "ASK_HELP": "Depois que o cliente confirma, a conversa passa para a equipe e a ação só acontece quando uma pessoa aprovar em Precisa de você.",
+      "AUTO": "Faz sozinho",
+      "AUTO_HELP": "Executa assim que o cliente confirma."
     },
     "KNOWLEDGE": {
       "OPEN": "Abrir Base de conhecimento",
@@ -349,6 +360,9 @@
       "PHOTO": "Foto do cliente",
       "AUDIO_USAGE": "Áudio em texto: {model} · {cost} · {seconds} s",
       "TRANSFER": "Passaria a conversa para {name}, que continua o teste.",
+      "CONSULT": "Consultou {name}: {question}",
+      "CONSULT_ANSWER": "{name} respondeu: {answer}",
+      "CONSULT_ERROR": "{name} não conseguiu responder.",
       "HANDOFF": "Passaria a conversa para a equipe. Motivo: {reason}.",
       "HANDOFF_MESSAGE": "Mensagem ao cliente: {text}",
       "HANDOFF_SUMMARY": "Resumo para a equipe: {text}",

@@ -26,6 +26,7 @@ const { t, locale } = useI18n();
 // Literal keys (no dynamic i18n keys); unknown codes show as they come.
 const FEATURE_LABELS = {
   agent: () => t('CRM_AI.FEATURES.AGENT'),
+  agent_consult: () => t('CRM_AI.FEATURES.AGENT_CONSULT'),
   router: () => t('CRM_AI.FEATURES.ROUTER'),
   reply_suggestion: () => t('CRM_AI.FEATURES.REPLY_SUGGESTION'),
   comment_reply: () => t('CRM_AI.FEATURES.COMMENT_REPLY'),
