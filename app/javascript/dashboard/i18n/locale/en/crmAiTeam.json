@@ -444,6 +444,7 @@
         "LISTENING": "Listening… tap or let go to send",
         "HEARING": "Understanding what you said…",
         "THINKING": "Preparing the answer…",
+        "VOICING": "Preparing the voice…",
         "SPEAKING": "Answering…"
       },
       "YOU_SAID": "You said: {text}",

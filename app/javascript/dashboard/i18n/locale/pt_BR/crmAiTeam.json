@@ -444,6 +444,7 @@
         "LISTENING": "Ouvindo… toque ou solte para enviar",
         "HEARING": "Entendendo o que você disse…",
         "THINKING": "Preparando a resposta…",
+        "VOICING": "Preparando a voz…",
         "SPEAKING": "Respondendo…"
       },
       "YOU_SAID": "Você disse: {text}",

@@ -47,14 +47,16 @@ const options = ref(null);
 const loadFailed = ref(false);
 const error = ref('');
 const heard = ref('');
-// 'hearing': the audio is being turned into text; 'thinking': the agent answers.
+// 'hearing': the audio is being turned into text; 'thinking': the agent answers;
+// 'voicing': the paid voice of the answer is being generated.
 const step = ref('');
 const voiceId = ref('');
 const lastReply = ref(null);
 const micButton = ref(null);
-// The paid audio of the last answer, so listening again does not charge again.
-let paidAudio = null;
-// Changes on cancel and on a new chat: what comes back late is dropped.
+// The paid audio of the last answer, per voice, as it was asked for: asking
+// again, before or after it arrives, does not charge again.
+const speeches = new Map();
+// Changes when a turn is dropped: what comes back late is ignored.
 let turn = 0;
 let holdingSpace = false;
 
@@ -86,26 +88,46 @@ const costText = computed(() => {
     : t('CRM_AI_TEAM.VOICE.COST');
 });
 
+const paidSpeech = (reply, voice) => {
+  const key = `${reply.id}-${voice.agent_id}`;
+  if (!speeches.has(key)) {
+    const request = CrmAiVoiceTalkAPI.speak(reply.id, voice.agent_id)
+      .then(({ data }) => data)
+      .catch(requestError => {
+        speeches.delete(key);
+        throw requestError;
+      });
+    speeches.set(key, request);
+  }
+  return speeches.get(key);
+};
+
+// Nothing else is read: an audio still being generated is not played.
+const dropVoice = () => {
+  if (step.value === 'voicing') {
+    turn += 1;
+    step.value = '';
+  }
+  reader.stop();
+};
+
 const readAloud = async reply => {
   error.value = '';
   const text = plainText(reply.content);
   const voice = paidVoice.value;
   if (voice && Number.isInteger(reply.id)) {
     const current = turn;
-    const key = `${reply.id}-${voice.agent_id}`;
+    step.value = 'voicing';
+    let audio = null;
     try {
-      if (paidAudio?.key !== key) {
-        const { data } = await CrmAiVoiceTalkAPI.speak(
-          reply.id,
-          voice.agent_id
-        );
-        paidAudio = { key, data };
-      }
-      if (current !== turn) return;
-      if (await reader.play(paidAudio.data)) return;
+      audio = await paidSpeech(reply, voice);
     } catch (requestError) {
-      if (current !== turn) return;
+      // The browser voice reads it below.
     }
+    if (current !== turn) return;
+    step.value = '';
+    if (audio && (await reader.play(audio))) return;
+    if (current !== turn) return;
     error.value = 'paid_voice';
   }
   if (!reader.speakWithBrowser(text, localeTag(locale.value)))
@@ -128,6 +150,7 @@ const onAudio = async blob => {
     const reply = await props.send(data.text);
     if (current !== turn || !reply) return;
     step.value = '';
+    speeches.clear();
     lastReply.value = reply;
     await readAloud(reply);
   } catch (requestError) {
@@ -155,6 +178,7 @@ const STATE_TEXTS = {
   listening: () => t('CRM_AI_TEAM.VOICE.STATE.LISTENING'),
   hearing: () => t('CRM_AI_TEAM.VOICE.STATE.HEARING'),
   thinking: () => t('CRM_AI_TEAM.VOICE.STATE.THINKING'),
+  voicing: () => t('CRM_AI_TEAM.VOICE.STATE.VOICING'),
   speaking: () => t('CRM_AI_TEAM.VOICE.STATE.SPEAKING'),
 };
 const micDisabled = computed(
@@ -167,6 +191,7 @@ const micDisabled = computed(
 const start = async () => {
   if (micDisabled.value || isRecording.value) return;
   error.value = '';
+  dropVoice();
   reader.prime(Boolean(paidVoice.value));
   if (!(await recorder.start())) error.value = 'no_mic';
 };
@@ -183,6 +208,7 @@ const cancel = () => {
 const reset = () => {
   cancel();
   reader.stop();
+  speeches.clear();
   error.value = '';
   heard.value = '';
   lastReply.value = null;
@@ -220,8 +246,14 @@ const onBlur = () => {
   if (holdingSpace) cancel();
 };
 
+// A replay asked while the browser was still giving the microphone is dropped
+// too: the answer would be heard as the person speaking.
+watch(isRecording, recording => {
+  if (recording) dropVoice();
+});
+
 watch(voiceId, value => {
-  reader.stop();
+  dropVoice();
   try {
     window.localStorage.setItem(VOICE_KEY, value);
   } catch (storageError) {
@@ -337,7 +369,7 @@ onBeforeUnmount(() => {
           @click="cancel"
         />
         <Button
-          v-if="state === 'speaking'"
+          v-if="['voicing', 'speaking'].includes(state)"
           :label="t('CRM_AI_TEAM.VOICE.STOP')"
           icon="i-lucide-volume-x"
           variant="faded"
@@ -345,7 +377,7 @@ onBeforeUnmount(() => {
           size="xs"
           type="button"
           data-testid="ai-voice-stop"
-          @click="reader.stop()"
+          @click="dropVoice"
         />
         <Button
           v-if="lastReply && state === 'idle'"
@@ -380,7 +412,7 @@ onBeforeUnmount(() => {
       </label>
       <p
         v-if="paidVoice"
-        class="m-0 text-xs break-words text-n-slate-11"
+        class="w-full m-0 text-xs break-words text-n-slate-11 [overflow-wrap:anywhere]"
         data-testid="ai-voice-paid-note"
       >
         {{ voiceLabel(paidVoice) }}

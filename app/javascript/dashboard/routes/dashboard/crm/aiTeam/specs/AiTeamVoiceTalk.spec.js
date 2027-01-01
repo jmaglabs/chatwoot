@@ -169,6 +169,85 @@ describe('AiTeamVoiceTalk', () => {
     expect(CrmAiVoiceTalkAPI.speak).toHaveBeenCalledWith(2, 7);
   });
 
+  describe('while the paid voice is being generated', () => {
+    const audio = { data: { audio: 'QUJD', content_type: 'audio/mpeg' } };
+    let arrive;
+    // The silence that unlocks the player is not an answer being played.
+    let played;
+    const playedAnswers = () =>
+      played.filter(src => src.includes('audio/mpeg'));
+
+    beforeEach(() => {
+      played = [];
+      vi.stubGlobal('Audio', function Player() {
+        this.play = () => {
+          played.push(this.src);
+          return Promise.resolve();
+        };
+        this.pause = vi.fn();
+      });
+      CrmAiVoiceTalkAPI.speak.mockReturnValue(
+        new Promise(done => {
+          arrive = done;
+        })
+      );
+    });
+
+    const waiting = async () => {
+      const wrapper = await mountVoice();
+      await wrapper.get(id('ai-voice-select')).setValue('7');
+      await say(wrapper);
+      return wrapper;
+    };
+
+    it('does not offer to listen again, and plays it once', async () => {
+      const wrapper = await waiting();
+
+      expect(stateOf(wrapper)).toBe('voicing');
+      expect(wrapper.find(id('ai-voice-replay')).exists()).toBe(false);
+
+      arrive(audio);
+      await flushPromises();
+
+      expect(CrmAiVoiceTalkAPI.speak).toHaveBeenCalledTimes(1);
+      expect(playedAnswers()).toHaveLength(1);
+      expect(stateOf(wrapper)).toBe('speaking');
+    });
+
+    it('does not play it over a new recording', async () => {
+      const wrapper = await waiting();
+      await mic(wrapper).trigger('click');
+      await flushPromises();
+      arrive(audio);
+      await flushPromises();
+
+      expect(stateOf(wrapper)).toBe('listening');
+      expect(playedAnswers()).toHaveLength(0);
+      expect(spoken.filter(({ text }) => text.trim())).toHaveLength(0);
+    });
+
+    it('does not charge again for an answer still on its way', async () => {
+      const wrapper = await waiting();
+      await wrapper.get(id('ai-voice-stop')).trigger('click');
+      await wrapper.get(id('ai-voice-replay')).trigger('click');
+      arrive(audio);
+      await flushPromises();
+
+      expect(CrmAiVoiceTalkAPI.speak).toHaveBeenCalledTimes(1);
+      expect(playedAnswers()).toHaveLength(1);
+    });
+
+    it('does not play the old voice after another one is chosen', async () => {
+      const wrapper = await waiting();
+      await wrapper.get(id('ai-voice-select')).setValue('');
+      arrive(audio);
+      await flushPromises();
+
+      expect(playedAnswers()).toHaveLength(0);
+      expect(stateOf(wrapper)).toBe('idle');
+    });
+  });
+
   it('reads with the browser voice when the paid one fails', async () => {
     CrmAiVoiceTalkAPI.speak.mockRejectedValue(new Error('no credits'));
     const wrapper = await mountVoice();
