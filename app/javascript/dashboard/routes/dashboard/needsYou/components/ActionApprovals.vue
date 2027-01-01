@@ -84,7 +84,10 @@ const isBusy = (row, action) =>
         <span class="min-w-0 text-sm font-medium break-words text-n-slate-12">
           {{ row.label }}
         </span>
-        <span v-if="row.agent_name" class="text-n-slate-11">
+        <span
+          v-if="row.agent_name"
+          class="min-w-0 [overflow-wrap:anywhere] text-n-slate-11"
+        >
           {{ t('NEEDS_YOU.APPROVALS.BY', { name: row.agent_name }) }}
         </span>
         <span class="text-n-slate-11 ms-auto">

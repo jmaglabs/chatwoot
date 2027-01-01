@@ -183,8 +183,15 @@ Rails.application.routes.draw do
               end
             end
             resource :ai_reply_suggestion, only: [:show, :create]
+            resource :ai_agent_store, only: [:show], controller: 'ai_agent_store' do
+              post :hire
+              post :interview
+              post :proposal
+              post :create_agent
+            end
             resources :ai_agents, only: [:index, :show, :create, :update, :destroy] do
               member do
+                post :ask
                 put :draft, action: :save_draft
                 delete :draft, action: :discard_draft
                 post :publish

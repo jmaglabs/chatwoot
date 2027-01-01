@@ -9,6 +9,7 @@
 #   POST   /ai_agents/:id/publish  publishes the fields sent, or the saved draft
 #   POST   /ai_agents/:id/test     one answer for a made-up conversation; sends nothing
 #   POST   /ai_agents/:id/test_media  reads an audio, a photo or a PDF (file) for the test conversation
+#   POST   /ai_agents/:id/ask     somebody of the company asks for a piece of work (Crm::AiAgents::Work)
 class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseController
   include CrmAiAgentErrors
 
@@ -92,6 +93,17 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
     render json: { payload: media.perform }
   rescue Crm::AiAgents::TestMedia::Refused => e
     render_test_error(e.message)
+  end
+
+  def ask
+    authorize @agent, :update?
+    messages = params.permit(messages: %i[role content])[:messages]
+    outcome = Crm::AiAgents::Work.new(@agent).perform(Array(messages).map(&:to_h))
+    return render json: { reply: outcome.reply } if outcome.ok?
+
+    render json: { error: 'failed', reason: outcome.reason }, status: :unprocessable_entity
+  rescue Crm::AiAgents::Work::InvalidMessages
+    render json: { error: 'invalid_messages' }, status: :unprocessable_entity
   end
 
   private
