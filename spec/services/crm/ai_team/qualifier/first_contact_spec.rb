@@ -66,6 +66,15 @@ RSpec.describe Crm::AiTeam::Qualifier::FirstContact do
       expect(first_contact.send!(template, [{ 'contact_id' => hot.id }], sender: agent)).to include('queued' => 1)
     end
 
+    it 'skips a lead whose number another contact holds in the inbox, and queues the rest of the batch' do
+      other = lead('[TESTE] Outra', score: 80, temperature: 'hot', phone: '+5521966777007')
+      create(:contact_inbox, inbox: channel.inbox, contact: create(:contact, account: account), source_id: '5521966777002')
+
+      result = first_contact.send!(template, [{ 'contact_id' => hot.id }, { 'contact_id' => other.id }], sender: user)
+
+      expect(result).to include('queued' => 1, 'skipped' => { 'invalid' => 1 })
+    end
+
     it 'opens the conversation, queues the template and marks the lead as contacted' do
       result = first_contact.send!(template, [{ 'contact_id' => hot.id }], sender: user)
 
@@ -79,6 +88,16 @@ RSpec.describe Crm::AiTeam::Qualifier::FirstContact do
                                                         'processed_params' => { 'body' => { '1' => '[TESTE] Clínica Sorriso' } })
       expect(hot.reload.additional_attributes['qualifier']).to include('first_contact_template' => 'primeiro_contato', 'score' => 90)
       expect(hot.additional_attributes.dig('qualifier', 'first_contact_at')).to be_present
+    end
+
+    it 'keeps a name that looks like a variable as text' do
+      hot.update!(name: '[TESTE] {{account.name}}')
+
+      first_contact.send!(template, [{ 'contact_id' => hot.id }], sender: user)
+
+      row = CrmOutboundMessage.where(account_id: account.id).sole
+      expect(row.content).to include('[TESTE] { {account.name}}')
+      expect(row.payload.dig('template_params', 'processed_params', 'body', '1')).to eq('[TESTE] { {account.name}}')
     end
 
     it 'does not write twice nor to who entered the block list after the proposal' do

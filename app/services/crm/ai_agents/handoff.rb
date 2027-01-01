@@ -7,7 +7,7 @@ class Crm::AiAgents::Handoff
   attr_reader :handoff
 
   # details: summary:, pending_question: (Crm::AiAgents::PendingQuestion),
-  # customer_message: (sent once per source_message:)
+  # customer_message: (sent once per source_message:), machine_written: (the AI wrote that message)
   def initialize(agent:, conversation:, reason:, **details)
     @agent = agent
     @conversation = conversation
@@ -16,6 +16,7 @@ class Crm::AiAgents::Handoff
     @pending_question = Crm::AiAgents::PendingQuestion.clean(details[:pending_question]) unless silent?
     @customer_message = details[:customer_message]
     @source_message = details[:source_message]
+    @machine_written = details[:machine_written]
   end
 
   def perform
@@ -45,17 +46,18 @@ class Crm::AiAgents::Handoff
   def send_customer_message
     return if silent? || bot.nil? || @source_message.nil?
 
-    content = customer_text
+    away = Crm::AiAgents::HumanAway.for(@conversation)
+    content = customer_text(away)
     return if content.blank? || Crm::AiAgents.answered?(@conversation, @source_message.id)
 
     Crm::AiAgents.send_to_customer(agent: @agent, conversation: @conversation, content: content,
-                                   source_message_id: @source_message.id, handoff: true)
+                                   source_message_id: @source_message.id, handoff: true,
+                                   machine_written: @machine_written && away.nil?)
   end
 
   # While nobody of the team is there (aba Saudação e horários of the inbox), the
   # customer is told that and when the team returns, not that a person comes now.
-  def customer_text
-    away = Crm::AiAgents::HumanAway.for(@conversation)
+  def customer_text(away)
     away ? Crm::AiAgents::HumanAway.customer_text(away, @conversation.inbox) : @customer_message
   end
 

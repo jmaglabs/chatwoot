@@ -183,6 +183,7 @@ class Crm::Outbound::Delivery
     end
     # The customer still waits for a person after being told so.
     message.preserve_waiting_since = still_waiting?
+    message.machine_written = machine_written?
     message.save!
     @outbound.update!(status: :sent, sent_at: Time.current, message: message, error_code: nil)
   end
@@ -199,6 +200,11 @@ class Crm::Outbound::Delivery
                             Crm::AiAgents::StillWaiting::PAYLOAD_KEY => (true if still_waiting?) }.compact,
       additional_attributes: payload['template_params'] ? { 'template_params' => payload['template_params'] } : {}
     }
+  end
+
+  # An AI answer is not a template. Other AI texts say so in their payload (see Crm::Outbound.enqueue).
+  def machine_written?
+    @outbound.source_type == Crm::AiAgents::OUTBOUND_SOURCE || payload['machine_written'] == true
   end
 
   # An Ogg audio of an AI answer (Respostas em áudio) goes as a voice message on WhatsApp.

@@ -13,9 +13,8 @@ module MachineWrittenText
     before_validation :keep_images_as_links, on: :create, if: :machine_written
   end
 
-  private
-
+  # Also called by who reads the content before saving (the email body).
   def keep_images_as_links
-    self.content = content.to_s.gsub(MARKDOWN_IMAGE, '')
+    self.content = content.gsub(MARKDOWN_IMAGE, '') if content
   end
 end

@@ -65,7 +65,10 @@ class ContactInboxBuilder
       source_id: @source_id
     }
 
-    ::ContactInbox.where(attrs).first_or_create!(hmac_verified: hmac_verified || false)
+    # A savepoint of its own: inside a caller's transaction, a duplicate must not abort it before the retry.
+    ::ContactInbox.transaction(requires_new: true) do
+      ::ContactInbox.where(attrs).first_or_create!(hmac_verified: hmac_verified || false)
+    end
   rescue ActiveRecord::RecordNotUnique
     Rails.logger.info("[ContactInboxBuilder] RecordNotUnique #{@source_id} #{@contact.id} #{@inbox.id}")
     update_old_contact_inbox

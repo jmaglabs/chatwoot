@@ -178,7 +178,8 @@ class Mcp::Tools
     raise Error, 'content is required' if content.blank?
     raise Error, 'content is too long (max 10000 characters)' if content.to_s.length > 10_000
 
-    params = { content: content.to_s, message_type: 'outgoing', private: private }.with_indifferent_access
+    # An AI wrote it: the builder takes that only from a plain hash.
+    params = { content: content.to_s, message_type: 'outgoing', private: private, machine_written: true }
     Messages::MessageBuilder.new(@bot, conversation, params).perform
   end
 end
