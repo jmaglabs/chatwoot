@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_24_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_25_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1469,6 +1469,27 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_24_100000) do
     t.index ["account_id", "source_id"], name: "index_crm_ads_on_account_id_and_source_id", unique: true
   end
 
+  create_table "crm_ai_action_approvals", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "crm_ai_agent_id"
+    t.bigint "conversation_id", null: false
+    t.bigint "crm_ai_tool_id", null: false
+    t.string "mcp_tool_name", limit: 120
+    t.string "label", limit: 200, null: false
+    t.jsonb "arguments", default: {}, null: false
+    t.string "status", limit: 10, default: "pending", null: false
+    t.bigint "decided_by_id"
+    t.datetime "decided_at"
+    t.integer "http_status"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "status", "created_at"], name: "idx_on_account_id_status_created_at_67353a252f"
+    t.index ["conversation_id"], name: "index_crm_ai_action_approvals_on_conversation_id"
+    t.index ["crm_ai_agent_id"], name: "index_crm_ai_action_approvals_on_crm_ai_agent_id"
+    t.index ["crm_ai_tool_id"], name: "index_crm_ai_action_approvals_on_crm_ai_tool_id"
+    t.index ["decided_by_id"], name: "index_crm_ai_action_approvals_on_decided_by_id"
+  end
+
   create_table "crm_ai_action_events", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "conversation_id"
@@ -1555,6 +1576,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_24_100000) do
     t.string "media_creation", limit: 20, default: "off", null: false
     t.string "image_model", limit: 120
     t.string "video_model", limit: 120
+    t.jsonb "consult_agent_ids", default: [], null: false
+    t.string "action_autonomy", limit: 10, default: "ask", null: false
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
   end
 
@@ -4250,6 +4273,11 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_24_100000) do
   add_foreign_key "crm_ad_spends", "accounts", on_delete: :cascade
   add_foreign_key "crm_ad_spends", "crm_ad_accounts", column: "ad_account_id", on_delete: :cascade
   add_foreign_key "crm_ads", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_action_approvals", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_action_approvals", "conversations", on_delete: :cascade
+  add_foreign_key "crm_ai_action_approvals", "crm_ai_agents", on_delete: :nullify
+  add_foreign_key "crm_ai_action_approvals", "crm_ai_tools", on_delete: :cascade
+  add_foreign_key "crm_ai_action_approvals", "users", column: "decided_by_id", on_delete: :nullify
   add_foreign_key "crm_ai_action_events", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_agent_inboxes", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_agent_inboxes", "inboxes", on_delete: :cascade

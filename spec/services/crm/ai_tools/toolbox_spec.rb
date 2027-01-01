@@ -8,7 +8,8 @@ RSpec.describe Crm::AiTools::Toolbox do
   let(:lookup) { create(:crm_ai_tool, account: account, name: 'Consultar pedido') }
   let(:cancel) { create(:crm_ai_tool, :action, account: account, name: 'Cancelar pedido') }
   let(:agent) do
-    create(:crm_ai_agent, account: account, tool_choices: [{ tool_id: lookup.id, mode: 'read' }, { tool_id: cancel.id, mode: 'action' }])
+    create(:crm_ai_agent, account: account, action_autonomy: 'auto',
+                              tool_choices: [{ tool_id: lookup.id, mode: 'read' }, { tool_id: cancel.id, mode: 'action' }])
   end
   let(:json) { { 'Content-Type' => 'application/json' } }
 

@@ -81,6 +81,7 @@ class CrmAiAgent < ApplicationRecord
   include CrmAiAgentVoice
   include CrmAiAgentMediaCreation
   include CrmAiAgentKnowledge
+  include CrmAiAgentTeamwork
 
   before_save :sync_agent_bot
   before_destroy :release_own_knowledge_items

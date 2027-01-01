@@ -57,6 +57,10 @@ json.routes agent.route_targets.sort_by(&:id) do |target|
   json.name target.name
 end
 json.route_agent_ids agent.route_targets.map(&:id).sort
+# Colleagues it may ask a question while it answers (Crm::AiAgents::Consultation).
+json.consult_agent_ids agent.consult_agent_ids
+# Before changing something in another system: 'ask' the team or 'auto'.
+json.action_autonomy agent.action_autonomy
 json.created_at agent.created_at&.iso8601
 json.updated_at agent.updated_at&.iso8601
 # The fields above are the published configuration; a draft waits until somebody publishes it.

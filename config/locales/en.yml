@@ -1582,6 +1582,11 @@ en:
       provider_without_key: 'Add the key of this provider in See all in AI › AI settings before choosing it.'
       account_ai_missing: 'Choose the main AI of the account in AI settings before using it here.'
       routing_description_long: 'The "when to call this agent" text can have up to 500 characters.'
+      consult_invalid: 'Choose other AI agents of this account to consult.'
+      consult_too_many: 'Choose up to 10 agents to consult.'
+      action_autonomy_invalid: 'Choose whether actions wait for the team or not.'
+      approval_decided: 'This request was already decided or is too old.'
+      approval_unavailable: 'This action can no longer run: the tool or the agent changed after the request.'
       route_invalid: 'Choose other AI agents of this account to receive the conversation.'
       conversation_taken: 'A person already opened this conversation, so it does not go back to the AI. If the customer writes after it is resolved, it starts over with the AI.'
       handoff_released: 'This conversation was already given back to the AI.'
@@ -1641,6 +1646,9 @@ en:
       tool_failed: "I couldn't check that right now. I'll call someone from the team to help you."
       tool_failed_summary: 'The tool "%{tool}" of another system did not answer, so the AI stopped.'
       promised_summary: 'The AI told the customer that a person would continue (or asked them to wait), without passing the conversation on. It was passed now: answer the customer.'
+      # An action waits for the team (CrmAiActionApproval).
+      action_approval: "I recorded your request. Someone from the team needs to approve it, and we will get back to you."
+      action_approval_summary: 'The AI needs approval to run "%{tool}". The customer already confirmed. Approve or refuse it under "Needs you" and then answer the customer.'
       note: 'The AI agent %{agent} passed this conversation to a person. Reason: %{reason}.'
       summary: 'Summary'
       reasons:
@@ -1689,6 +1697,10 @@ en:
     activity:
       # Conversation activity when resolving gives a conversation a person had back to the AI (Crm::AiAgents::BackOnResolve).
       given_back_on_resolve: 'Given back to the AI on resolve'
+    approvals:
+      note_done: "%{person} approved the action \"%{action}\" and it was done. Answer the customer."
+      note_failed: "%{person} approved the action \"%{action}\", but the other system did not confirm it. Check there before doing it again."
+      note_refused: "%{person} refused the action \"%{action}\". Nothing was done. Answer the customer."
     transfer:
       note: 'The AI agent %{from} passed this conversation to the AI agent %{to}. Summary: %{summary}'
     actions:
