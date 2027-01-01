@@ -58,7 +58,8 @@ class CrmAiTool < ApplicationRecord
   # Validation context of "Listar ferramentas" (Crm::AiTools::Tester#discover).
   LISTING = :tool_listing
   PARAMETER_NAME = /\A[a-z][a-z0-9_]{0,39}\z/
-  HEADER_NAME = /\A[A-Za-z0-9-]{1,80}\z/
+  # Some services name their key header with an underscore (access_token).
+  HEADER_NAME = /\A[A-Za-z0-9_-]{1,80}\z/
   # Headers that the request itself sets, or that would change how it travels.
   RESERVED_HEADERS = %w[host content-length content-type transfer-encoding connection cookie accept accept-encoding user-agent].freeze
   PLACEHOLDER = /\{\{\s*([a-z][a-z0-9_]{0,39})\s*\}\}/

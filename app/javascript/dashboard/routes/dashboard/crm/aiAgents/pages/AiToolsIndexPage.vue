@@ -8,6 +8,7 @@ import CrmAiToolsAPI from 'dashboard/api/crmAiTools';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
+import IntegrationCatalog from '../components/IntegrationCatalog.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { ROUTES, apiErrorMessage } from '../helpers';
 
@@ -45,6 +46,9 @@ const load = async () => {
 
 const openTool = item =>
   router.push(accountScopedRoute(ROUTES.TOOL_EDIT, { toolId: item.id }));
+
+const connect = service =>
+  router.push(accountScopedRoute(ROUTES.TOOL_NEW, {}, { service }));
 
 const toggleEnabled = async (item, enabled) => {
   busyId.value = item.id;
@@ -254,6 +258,12 @@ onMounted(load);
       >
         {{ t('CRM_AI_TOOLS.LIST.LIMIT', { max: meta.max_tools }) }}
       </p>
+      <IntegrationCatalog
+        class="pt-3 mt-3 border-t border-n-weak"
+        :tools="tools"
+        :is-full="isFull"
+        @connect="connect"
+      />
     </section>
   </CrmPageLayout>
 </template>
