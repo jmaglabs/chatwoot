@@ -53,7 +53,7 @@ class Crm::AiTeam::Agents::Qualifier
     leads = score_all(contacts, Crm::AiTeam::Qualifier::Scorer.new(@account, client))
     return ai_blocked(@error || 'failed', status: 'error') if leads.empty?
 
-    acts_alone?(leads.size) ? save_now(leads) : propose_save(leads)
+    save_alone(leads) || propose_save(leads)
   end
 
   def blocked_reason(client)
@@ -95,12 +95,12 @@ class Crm::AiTeam::Agents::Qualifier
     attributes['website'].presence || attributes.dig('prospector', 'website').presence
   end
 
-  # Autonomy: "Só sugere" always proposes; the others save alone within the limits.
-  def acts_alone?(count)
-    return false if agent.suggest_only? || !agent.enabled?
-    return false if agent.autonomy == 'limited' && agent.business_hours_only && !Crm::AiTeam.business_hours?(@account)
+  # nil when a person has to approve. Counted and saved inside one lock, so that
+  # requests at the same moment never pass the limits of the agent together.
+  def save_alone(leads)
+    return unless agent.acts_alone_now?
 
-    within_limits?(count)
+    CrmAiTeamAgent.one_at_a_time(@account, KIND) { save_now(leads) if within_limits?(leads.size) }
   end
 
   # The leads qualified today and this month, plus these, stay within the limits of the agent.
