@@ -27,6 +27,7 @@ const { t, locale } = useI18n();
 const FEATURE_LABELS = {
   agent: () => t('CRM_AI.FEATURES.AGENT'),
   agent_consult: () => t('CRM_AI.FEATURES.AGENT_CONSULT'),
+  agent_work: () => t('CRM_AI.FEATURES.AGENT_WORK'),
   router: () => t('CRM_AI.FEATURES.ROUTER'),
   reply_suggestion: () => t('CRM_AI.FEATURES.REPLY_SUGGESTION'),
   comment_reply: () => t('CRM_AI.FEATURES.COMMENT_REPLY'),
