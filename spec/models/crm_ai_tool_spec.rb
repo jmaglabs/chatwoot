@@ -54,12 +54,15 @@ RSpec.describe CrmAiTool do
     expect(errors_of(secret: "token\nX-Evil: 1")).to include(described_class.error_text(:secret_invalid))
     expect(errors_of(auth_type: 'header', auth_header_name: 'Host')).to include(described_class.error_text(:header_invalid))
     expect(errors_of(auth_type: 'header', auth_header_name: 'X-Api-Key')).to be_empty
-    expect(errors_of(auth_type: 'header', auth_header_name: 'access_token')).to be_empty
-    expect(errors_of(auth_type: 'header', auth_header_name: "X-Key\r\nHost")).to include(described_class.error_text(:header_invalid))
 
     allow(CrmAiSetting).to receive(:encryption_available?).and_return(false)
     expect(errors_of).to include(described_class.error_text(:encryption_unavailable))
     expect(errors_of(auth_type: 'none')).to be_empty
+  end
+
+  it 'accepts an underscore in the key header, never a line break' do
+    expect(errors_of(auth_type: 'header', auth_header_name: 'access_token')).to be_empty
+    expect(errors_of(auth_type: 'header', auth_header_name: "X-Key\r\nHost")).to include(described_class.error_text(:header_invalid))
   end
 
   it 'keeps names unique in the account and limits how many there are' do
