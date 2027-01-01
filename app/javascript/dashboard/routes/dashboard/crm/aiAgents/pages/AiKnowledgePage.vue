@@ -221,6 +221,23 @@ const branches = computed(() => {
   ].filter(branch => branch.count);
 });
 
+// One neuron per piece, in the region of its branch.
+const UNFILED_BRANCH = { text: 'texts', file: 'files', fact: 'facts' };
+const mapItems = computed(() =>
+  [...(summaries.base?.items || []), ...(summaries.memory?.items || [])].map(
+    item => ({
+      ...item,
+      key: `${item.kind}-${item.id}`,
+      branch: item.subject || UNFILED_BRANCH[item.kind],
+    })
+  )
+);
+// The list, searched down to the piece picked on the map.
+const openItem = item => {
+  openList(item.kind === 'fact' ? KNOWLEDGE_TABS.MEMORY : KNOWLEDGE_TABS.BASE);
+  search.value = item.title || item.content.slice(0, 80);
+};
+
 const openBranch = id => {
   if (id === REVIEW_BRANCH) openList(KNOWLEDGE_TABS.REVIEW);
   else if (UNFILED[id]) openList(UNFILED[id], NO_SUBJECT);
@@ -417,8 +434,10 @@ watch(
         </p>
         <CrmKnowledgeMap
           :branches="branches"
+          :items="mapItems"
           :total="mapTotal"
           @select="openBranch"
+          @open="openItem"
         />
       </template>
     </template>
