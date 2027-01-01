@@ -7,6 +7,7 @@ import {
 
 export const ROUTES = {
   INDEX: 'crm_ai_agents_index',
+  ORG: 'crm_ai_org',
   STORE: 'crm_ai_agents_store',
   DELIVERIES: 'crm_ai_deliveries',
   ROUTINES: 'crm_ai_routines',
