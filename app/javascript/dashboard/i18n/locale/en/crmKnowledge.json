@@ -58,7 +58,17 @@
       "EMPTY": "There is nothing in the Brain yet. Teach something new and the map grows its first branch.",
       "LOAD_ERROR": "The map could not be loaded.",
       "RETRY": "Try again",
-      "FILE_NEEDS_AI": "Sending a file needs the AI turned on."
+      "FILE_NEEDS_AI": "Sending a file needs the AI turned on.",
+      "HINT": "Tap a point of light to see what it is.",
+      "OPEN": "Open in the list",
+      "CLOSE": "Close",
+      "LINKED": "Linked to",
+      "OFF": "Turned off",
+      "KIND": {
+        "TEXT": "Text",
+        "FILE": "File",
+        "FACT": "Fact"
+      }
     }
   },
   "CRM_KNOWLEDGE": {

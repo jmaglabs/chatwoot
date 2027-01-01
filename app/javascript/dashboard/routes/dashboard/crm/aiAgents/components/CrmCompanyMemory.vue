@@ -39,7 +39,7 @@ const props = defineProps({
   showHeading: { type: Boolean, default: false },
 });
 // subjects: how many facts each subject has, for the filter of the page.
-// summary: whether they could be read, for the map.
+// summary: the facts and whether they could be read, for the map.
 const emit = defineEmits(['subjects', 'summary']);
 
 const { t, locale } = useI18n();
@@ -74,11 +74,19 @@ const filteredFacts = computed(() =>
 );
 const subjectCounts = computed(() => countSubjects(facts.value));
 watch(subjectCounts, counts => emit('subjects', counts), { immediate: true });
-watch(
-  [isLoading, hasError],
-  ([loading, error]) => emit('summary', { loading, error }),
-  { immediate: true }
-);
+const summary = computed(() => ({
+  loading: isLoading.value,
+  error: hasError.value,
+  items: facts.value.map(fact => ({
+    kind: 'fact',
+    id: fact.id,
+    title: '',
+    content: fact.content,
+    subject: fact.subject,
+    active: isUsed(fact),
+  })),
+}));
+watch(summary, value => emit('summary', value), { immediate: true });
 
 const load = async () => {
   isLoading.value = true;

@@ -58,7 +58,17 @@
       "EMPTY": "Ainda não há nada no Cérebro. Ensine algo novo e o mapa ganha o primeiro ramo.",
       "LOAD_ERROR": "Não foi possível carregar o mapa.",
       "RETRY": "Tentar de novo",
-      "FILE_NEEDS_AI": "Para enviar arquivo, a IA precisa estar ligada."
+      "FILE_NEEDS_AI": "Para enviar arquivo, a IA precisa estar ligada.",
+      "HINT": "Toque num ponto de luz para ver o que é.",
+      "OPEN": "Abrir na lista",
+      "CLOSE": "Fechar",
+      "LINKED": "Ligado a",
+      "OFF": "Desligado",
+      "KIND": {
+        "TEXT": "Texto",
+        "FILE": "Arquivo",
+        "FACT": "Fato"
+      }
     }
   },
   "CRM_KNOWLEDGE": {
