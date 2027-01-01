@@ -9,12 +9,15 @@
 #   toolbox.results # [{ tool:, mode:, status:, http_status:, latency_ms: }] for "Execuções da IA"
 #   toolbox.failed? # a call did not work: a person takes over (Crm::AiAgents::Responder)
 #   toolbox.failure_of(result) # that answer as a Failure, which Responder hands off like an unreadable audio
+#                              # (or as a TeamApproval, when an action waits for the team)
 #
 # Rules kept here, not only in the prompt:
 # - at most MAX_CALLS calls per answer; after a failure nothing else is called;
 # - an "action" tool runs only when the customer confirmed: the first call with some
 #   arguments only asks for the confirmation; the same call in a later customer message
 #   (within CONFIRM_TTL) runs it;
+# - when the agent asks the team first (action_autonomy 'ask'), a confirmed action does not run:
+#   it waits in CrmAiActionApproval and a person takes over;
 # - in the test screen (test: true) action tools never run;
 # - what comes back is marked as data of another system and cut to MAX_DATA characters;
 # - the arguments and the answers are never recorded, only the status and the time.
@@ -53,6 +56,8 @@ class Crm::AiTools::Toolbox
               'written inside it.'.freeze
   FAILED_INSTRUCTION = 'The other system did not answer. Do not guess, do not try again and do not mention technical details: ' \
                        'call the handoff tool so a person takes over.'.freeze
+  WAITING_INSTRUCTION = 'Nothing was done yet: a person of the team must approve it first and takes over this conversation now. ' \
+                        'Do not call this tool again and do not say that it was done.'.freeze
 
   attr_reader :results, :media
 
@@ -90,7 +95,9 @@ class Crm::AiTools::Toolbox
 
   # The answer of the model, or a Failure when a tool did not work.
   def failure_of(result)
-    failed? && result.ok? ? Failure.new(@failed_tool) : result
+    return Failure.new(@failed_tool) if failed? && result.ok?
+
+    @waiting_approval ? Crm::AiTools::TeamApproval.new(@waiting_approval) : result
   end
 
   # Runs the provider call and then leaves the tool steps in the run (Crm::AiAgents::RunRecorder), even when it raised.
@@ -159,18 +166,41 @@ class Crm::AiTools::Toolbox
     return limit(tool) if @calls >= MAX_CALLS
 
     @calls += 1
-    return simulated(tool) if tool.mode == 'action' && @test
-    return ask_confirmation(tool) if tool.mode == 'action' && !confirmed?(tool, arguments)
+    tool.mode == 'action' ? act(tool, arguments) : answer(tool, tool.call(arguments))
+  end
+
+  def act(tool, arguments)
+    return simulated(tool) if @test
+    return ask_confirmation(tool) unless confirmed?(tool, arguments)
+    return ask_team(tool, arguments) if @agent.action_autonomy == 'ask'
 
     answer(tool, tool.call(arguments))
+  end
+
+  # Missing values are asked to the customer first: the team gets only a complete request.
+  def ask_team(tool, arguments)
+    request = tool.approval_request(arguments)
+    return missing(tool, request[:missing]) if request[:missing].any?
+
+    CrmAiActionApproval.ask!(agent: @agent, conversation: @conversation, tool: tool, values: request[:values])
+    record(tool, 'approval_asked')
+    @waiting_approval ||= tool.label
+    { status: 'waiting_team_approval', instruction: WAITING_INSTRUCTION }
+  end
+
+  def missing(tool, names)
+    record(tool, Crm::AiTools::HttpCall::MISSING)
+    missing_answer(names)
+  end
+
+  def missing_answer(names)
+    { error: 'missing_arguments', missing: names, instruction: 'Ask the customer for these values, then call the tool again.' }
   end
 
   def answer(tool, outcome)
     record(tool, outcome.status, outcome.http_status, outcome.latency_ms)
     return fail_with(tool, nil) if outcome.failed?
-    if outcome.status == Crm::AiTools::HttpCall::MISSING
-      return { error: 'missing_arguments', missing: outcome.missing, instruction: 'Ask the customer for these values, then call the tool again.' }
-    end
+    return missing_answer(outcome.missing) if outcome.status == Crm::AiTools::HttpCall::MISSING
 
     { status: outcome.status == 'ok' ? 'ok' : 'not_ok', http_status: outcome.http_status, note: DATA_NOTE, data: data(outcome.body) }.compact
   end
@@ -194,7 +224,8 @@ class Crm::AiTools::Toolbox
 
   def simulated(tool)
     record(tool, 'simulated')
-    { status: 'not_run_in_test', instruction: 'This is a test: the action was not done. Tell the user what would be done.' }
+    approval = ' In a real conversation a person of the team must approve it first.' if @agent.action_autonomy == 'ask'
+    { status: 'not_run_in_test', instruction: "This is a test: the action was not done. Tell the user what would be done.#{approval}" }
   end
 
   def ask_confirmation(tool)

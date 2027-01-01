@@ -135,6 +135,18 @@ properties:
         description: IDs dos agentes para quem este encaminha
         items:
           type: integer
+      consult_agent_ids:
+        type: array
+        description: IDs dos agentes que este pode consultar antes de responder
+        items:
+          type: integer
+      action_autonomy:
+        type: string
+        description: "Nas ações em outros sistemas: `ask` pede a aprovação de uma pessoa da equipe; `auto` faz sozinho"
+        enum:
+          - ask
+          - auto
+        example: ask
       created_at:
         type: string
         description: Data de criação

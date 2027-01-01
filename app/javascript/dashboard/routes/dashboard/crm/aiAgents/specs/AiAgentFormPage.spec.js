@@ -152,6 +152,8 @@ const ALWAYS = {
     include_funnel_ids: [],
     exclude_funnel_ids: [],
   },
+  consult_agent_ids: [],
+  action_autonomy: 'ask',
   tool_choices: [],
   web_search: 'account',
   web_search_provider: null,
@@ -772,5 +774,51 @@ describe('AI agent form', () => {
       'CRM_AI_AGENTS.SCHEDULE.NO_DAY'
     );
     expect(CrmAiAgentsAPI.publish).not.toHaveBeenCalled();
+  });
+
+  it('saves which colleague it may ask, starting with none', async () => {
+    CrmAiAgentsAPI.publish.mockResolvedValue({
+      data: { payload: luna({ consult_agent_ids: [4] }) },
+    });
+    const wrapper = await openAgent();
+
+    const colleagues = wrapper.findAll('[data-testid="ai-agent-consult"]');
+    expect(colleagues).toHaveLength(1);
+    expect(colleagues[0].get('input').element.checked).toBe(false);
+    await colleagues[0].get('input').setValue(true);
+    await find(wrapper, 'ai-agent-form').trigger('submit');
+    await flushPromises();
+
+    expect(CrmAiAgentsAPI.publish).toHaveBeenLastCalledWith('3', {
+      ...lunaConfig,
+      consult_agent_ids: [4],
+    });
+  });
+
+  it('asks about the OK of the team only when an action can happen', async () => {
+    CrmAiToolsAPI.get.mockResolvedValue({
+      data: { payload: [{ id: 2, name: 'Agenda', kind: 'http' }], meta: {} },
+    });
+    CrmAiAgentsAPI.publish.mockResolvedValue({
+      data: { payload: luna() },
+    });
+    const reading = await openAgent({
+      tool_choices: [{ tool_id: 2, mode: 'read' }],
+    });
+    expect(find(reading, 'ai-agent-autonomy').exists()).toBe(false);
+
+    const wrapper = await openAgent({
+      tool_choices: [{ tool_id: 2, mode: 'action' }],
+    });
+    const options = find(wrapper, 'ai-agent-autonomy').findAll('input');
+    expect(options[0].element.checked).toBe(true);
+    await options[1].setValue(true);
+    await find(wrapper, 'ai-agent-form').trigger('submit');
+    await flushPromises();
+
+    expect(CrmAiAgentsAPI.publish).toHaveBeenLastCalledWith(
+      '3',
+      expect.objectContaining({ action_autonomy: 'auto' })
+    );
   });
 });

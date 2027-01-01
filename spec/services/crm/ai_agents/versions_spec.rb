@@ -69,6 +69,15 @@ RSpec.describe Crm::AiAgents::Versions do
       expect(agent.reload).to have_attributes(instructions: 'Antigas', hear_audio: false, see_images: false, read_pdfs: false, see_videos: false)
     end
 
+    it 'keeps asking the team when publishing a draft saved before the choice existed' do
+      versions.save_draft!('instructions' => 'Novas')
+      agent.update_columns(draft: agent.draft.except('action_autonomy')) # rubocop:disable Rails/SkipsModelValidations
+
+      versions.publish!(Crm::AiAgents::Config.without_gone(agent, agent.draft))
+
+      expect(agent.reload).to have_attributes(instructions: 'Novas', action_autonomy: 'ask', draft: nil)
+    end
+
     it 'works when the published agent names somebody who left the account' do
       agent.update_columns(handoff_assignee_id: create(:user).id) # rubocop:disable Rails/SkipsModelValidations
 

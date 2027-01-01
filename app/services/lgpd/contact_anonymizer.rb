@@ -9,7 +9,7 @@
 # - Attachments, call recordings and transcriptions, AI memories, form answers
 #   and PDF/ZIP copies are deleted.
 # - Scheduled work for the person (follow-ups, queued messages, campaigns,
-#   reminders) is cancelled.
+#   reminders, AI actions waiting for approval) is cancelled.
 # - Counts, times, ratings, stages and values stay, so the reports do not change.
 # - Webhook audit logs (kept 30 days, not linked by contact) that carry the
 #   person's phone, e-mail, channel ID or identifier are masked too, and so is
@@ -130,7 +130,9 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
       linked(CrmCampaignRecipient).where(status: %w[pending queued]).update_all(status: 'cancelled', error_code: 'lgpd', updated_at: now),
       in_conversations(ConversationReminder).pending.update_all(status: ConversationReminder.statuses[:cancelled], cancelled_reason: 'lgpd',
                                                                 updated_at: now),
-      cancel_macro_runs
+      cancel_macro_runs,
+      # Refused: what waits for the team would be sent with the masked values.
+      in_conversations(CrmAiActionApproval).where(status: 'pending').update_all(status: 'refused', decided_at: now, updated_at: now)
     ]
     @counts['scheduled_cancelled'] += cancelled.sum
   end
@@ -257,6 +259,7 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
   # Technical rows that may repeat a piece of what the person wrote.
   def anonymize_technical_records
     mask_rows(in_conversations(CrmAiRun), %w[steps])
+    mask_rows(in_conversations(CrmAiActionApproval), %w[arguments])
     mask_rows(in_conversations(CrmChatbotRun), %w[state])
     mask_rows(linked(CrmFollowupRun), %w[state cursor])
     mask_rows(MessageStatusEvent.where(message_id: messages.select(:id)), %w[external_error])

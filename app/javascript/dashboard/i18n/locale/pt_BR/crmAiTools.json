@@ -138,7 +138,8 @@
       "INTERNAL": "Erro no nosso sistema ao chamar",
       "LIMIT": "Passou do limite de chamadas por resposta",
       "SIMULATED": "Só simulada, porque é um teste",
-      "CONFIRMATION_ASKED": "Pediu a confirmação do cliente antes de executar"
+      "CONFIRMATION_ASKED": "Pediu a confirmação do cliente antes de executar",
+      "APPROVAL_ASKED": "Pediu a aprovação da equipe antes de executar"
     },
     "MODES": {
       "READ": "Só consulta",

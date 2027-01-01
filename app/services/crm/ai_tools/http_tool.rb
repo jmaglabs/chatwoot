@@ -47,6 +47,12 @@ class Crm::AiTools::HttpTool < RubyLLM::Tool
     Crm::AiTools::HttpCall.new(@record, arguments).perform
   end
 
+  # What the team approves (CrmAiActionApproval): only the declared parameters.
+  def approval_request(arguments)
+    request = Crm::AiTools::HttpRequest.new(@record, arguments)
+    { missing: request.missing, values: { arguments: request.arguments } }
+  end
+
   # What makes two calls the same, for the confirmation of an action.
   def confirmation_values(arguments)
     Crm::AiTools::HttpRequest.new(@record, arguments).arguments.sort.to_h

@@ -435,6 +435,33 @@ RSpec.describe Crm::AiAgents::Responder do
     end
   end
 
+  describe 'asking a colleague' do
+    let!(:finance) do
+      create(:crm_ai_agent, account: account, name: 'Financeiro', instructions: 'Fale de boletos.')
+    end
+
+    before { agent.update!(consult_agent_ids: [finance.id]) }
+
+    it 'lets the model ask while it answers, and this agent writes the only reply', :aggregate_failures do
+      heard = nil
+      allow(client).to receive(:chat) do |arguments|
+        next success('Vence dia 10, segundo o financeiro.') if arguments[:prompt]
+
+        heard = arguments[:tools].find { |tool| tool.is_a?(Crm::AiAgents::ConsultTool) }.execute(agent_id: finance.id, question: 'Vence quando?')
+        success('Seu boleto vence dia 10.')
+      end
+
+      respond(customer_says('Quando vence meu boleto?'))
+
+      expect(heard).to include(status: 'answered', answer: 'Vence dia 10, segundo o financeiro.')
+      expect(bot_replies.pluck(:content)).to eq(['Seu boleto vence dia 10.'])
+      expect(conversation.messages.where(private: true)).to be_empty
+      expect(CrmAiConversationAgent.where(conversation: conversation)).to be_empty
+      expect(CrmAiRun.sole.steps).to include(a_hash_including('type' => 'consult', 'to' => 'Financeiro'))
+      expect(CrmAiRun.sole.steps.to_json).not_to include('Vence quando', 'segundo o financeiro')
+    end
+  end
+
   describe 'passing the conversation to another AI agent' do
     let!(:finance) do
       create(:crm_ai_agent, account: account, name: 'Financeiro', routing_description: 'Boletos e pagamentos',

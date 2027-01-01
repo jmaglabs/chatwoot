@@ -44,6 +44,7 @@ class Lgpd::AnonymizationPreview
     linked(CrmFollowupRun).active.count +
       CrmOutboundMessage.where(conversation_id: conversations.select(:id)).queued.count +
       linked(CrmCampaignRecipient).where(status: %w[pending queued]).count +
-      ConversationReminder.where(conversation_id: conversations.select(:id)).pending.count
+      ConversationReminder.where(conversation_id: conversations.select(:id)).pending.count +
+      CrmAiActionApproval.where(conversation_id: conversations.select(:id), status: 'pending').count
   end
 end

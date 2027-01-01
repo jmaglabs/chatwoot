@@ -53,7 +53,9 @@ module Mcp::AiAgents::ToolFields
                             'exclude_funnel_ids. Each list that is filled must match; an exclusion wins. Not used for conversations ' \
                             'that a router or another agent passed. {}: all.' },
     route_agent_ids: { type: 'array', items: { type: 'integer' }, maxItems: Mcp::AiAgents::AgentTools::MAX_AGENTS,
-                       description: 'Agents this one may pass a conversation to.' }
+                       description: 'Agents this one may pass a conversation to.' },
+    consult_agent_ids: { type: 'array', items: { type: 'integer' }, maxItems: Agent::MAX_CONSULT_AGENTS,
+                         description: 'Agents this one may ask a question while it answers; it still writes to the customer. [] : none.' }
   }.freeze
 
   MESSAGES = {

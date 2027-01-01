@@ -45,6 +45,12 @@ class Crm::AiTools::McpTool < RubyLLM::Tool
     Crm::AiTools::McpCall.new(@record, @tool_name, arguments).perform
   end
 
+  # What the team approves (CrmAiActionApproval): only the parameters of the saved schema.
+  def approval_request(arguments)
+    call = Crm::AiTools::McpCall.new(@record, @tool_name, arguments)
+    { missing: call.missing, values: { mcp_tool_name: @tool_name, arguments: call.arguments } }
+  end
+
   # What makes two calls the same, for the confirmation of an action.
   def confirmation_values(arguments)
     { tool: @tool_name, arguments: Crm::AiTools::McpCall.new(@record, @tool_name, arguments).arguments.sort.to_h }

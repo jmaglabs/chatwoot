@@ -14,6 +14,9 @@
 # In an inbox with a router (CrmAiRouter), the router first chooses the agent of
 # each message (Crm::AiAgents::RouterTurn), once per message.
 #
+# An agent may ask a colleague one question while it writes, and still answers
+# the customer itself (Crm::AiAgents::Consultation).
+#
 # An agent with routes may pass the conversation to one of its targets
 # (transfer_to_agent): the target then answers the same customer message, up to
 # MAX_TRANSFERS passes per message. The model text of a transfer never reaches
@@ -24,7 +27,8 @@
 # what the AI does not know becomes a case (Crm::AiAgents::HandoffChoice).
 #
 # An agent may also call the tools of other systems chosen in its "Ferramentas"
-# (Crm::AiTools::Toolbox) while it writes. When one of them fails, a person takes over.
+# (Crm::AiTools::Toolbox) while it writes. When one of them fails, or an action
+# waits for the team, a person takes over.
 #
 # Besides its own instructions, every agent reads the contact memory and what it
 # may read of the knowledge base (Crm::Ai::Context).
@@ -233,7 +237,7 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
   # The provider did not answer, the audio or photo could not be read, or a tool of another system failed.
   def unanswered(agent, result)
     if result.respond_to?(:handoff_reason)
-      @run.failed(result.code)
+      @run.failed(result.code) if result.code
       message = result.respond_to?(:customer_message) ? result.customer_message(agent) : agent.handoff_message
       handoff(agent, result.handoff_reason, Crm::AiAgents.in_account_language(@conversation.account) { result.summary }, message)
     else
@@ -333,7 +337,13 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
                               actions: Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation), toolbox: @toolbox,
                               guidance: Crm::AiAgents::Guidance.texts(@conversation),
                               human_away: Crm::AiAgents::HumanAway.prompt_for(@conversation),
-                              reviewed: Crm::AiAgents::UnwantedContact.reviewed(@conversation))
+                              reviewed: Crm::AiAgents::UnwantedContact.reviewed(@conversation),
+                              consultant: consultation.tool_for(agent))
+  end
+
+  # One for the whole customer message, so only one question is asked.
+  def consultation
+    @consultation ||= Crm::AiAgents::Consultation.new(account: @conversation.account, conversation: @conversation, run: @run)
   end
 
   def reading

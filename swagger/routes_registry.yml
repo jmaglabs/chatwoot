@@ -7,6 +7,11 @@
 # `*` stands for any text and is only for whole areas (no verb). Everything else is one exact route per line.
 
 internal:
+  - reason: 'Ações que os Agentes de IA esperam uma pessoa aprovar: listar, aprovar e recusar. É uma decisão da equipe, feita só pela própria tela.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/ai_action_approvals
+      - POST /api/v1/accounts/:account_id/crm/ai_action_approvals/:id/approve
+      - POST /api/v1/accounts/:account_id/crm/ai_action_approvals/:id/reject
   - reason: 'Pastas da conta de e-mail lidas ao vivo no provedor (Outlook, Google ou IMAP): listar pastas e e-mails, abrir, baixar anexo e trazer para uma conversa, usados só pela própria tela do Webmail.'
     routes:
       - GET /api/v1/accounts/:account_id/webmail/remote_folders
