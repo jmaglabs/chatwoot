@@ -170,6 +170,10 @@ Rails.application.routes.draw do
               post :ask, on: :member
             end
             resources :ai_team_schedules, only: [:index, :create, :update, :destroy]
+            resource :ai_voice_talk, only: [:show] do
+              post :transcribe
+              post :speak
+            end
             resources :ai_team_activities, only: [:index] do
               member do
                 post :approve

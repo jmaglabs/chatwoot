@@ -92,8 +92,8 @@ const load = async () => {
 
 const openAgent = agent =>
   router.push(accountScopedRoute(ROUTES.EDIT, { agentId: agent.id }));
-const talkRoute = kind =>
-  accountScopedRoute(AI_TEAM_ROUTES.CENTRAL, {}, { agente: kind });
+const talkRoute = (kind, extra = {}) =>
+  accountScopedRoute(AI_TEAM_ROUTES.CENTRAL, {}, { agente: kind, ...extra });
 // Switched on, allowed to this person, and the Central de IA opens for them.
 const canTalk = agent =>
   Boolean(agent.enabled && agent.allowed) && isAllowed(talkRoute(agent.kind));
@@ -194,6 +194,19 @@ onMounted(load);
               <Button
                 :label="t('CRM_AI_ORG.TALK')"
                 icon="i-lucide-message-square"
+                size="xs"
+                type="button"
+              />
+            </RouterLink>
+            <RouterLink
+              v-if="canTalk(coordinator)"
+              :to="talkRoute('coordinator', { voz: '1' })"
+              data-testid="org-coordinator-voice"
+            >
+              <Button
+                :label="t('CRM_AI_ORG.TALK_VOICE')"
+                icon="i-lucide-mic"
+                variant="faded"
                 size="xs"
                 type="button"
               />

@@ -211,6 +211,11 @@ internal:
       - GET /api/v1/accounts/:account_id/crm/ai_team_activities
       - POST /api/v1/accounts/:account_id/crm/ai_team_activities/:id/approve
       - POST /api/v1/accounts/:account_id/crm/ai_team_activities/:id/reject
+  - reason: 'Conversa por voz com o agente geral: preços, transcrição de cada fala e leitura da resposta em voz paga, usados só pelo botão "Conversar por voz" da Central de IA.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/ai_voice_talk
+      - POST /api/v1/accounts/:account_id/crm/ai_voice_talk/transcribe
+      - POST /api/v1/accounts/:account_id/crm/ai_voice_talk/speak
   - reason: 'Curador de conhecimento: estimativa, pedido e cancelamento da leitura das conversas recentes, usados só pelo botão "Analisar conversas recentes" no cartão do agente, só por administradores.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/knowledge_learning

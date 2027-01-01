@@ -119,6 +119,7 @@ describe('Org chart', () => {
             consult_agent_ids: [2],
             inboxes: [{ id: 9 }],
             tool_choices: [{ tool_id: 1, mode: 'action' }],
+            acts_on_other_systems: true,
           }),
           agent(2),
         ],

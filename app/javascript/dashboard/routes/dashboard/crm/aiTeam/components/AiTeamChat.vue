@@ -20,6 +20,7 @@ import {
 } from 'dashboard/api/crmAiTeam';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import AiTeamVoiceTalk from './AiTeamVoiceTalk.vue';
 import {
   AGENT_KINDS,
   DECISION_ACTIONS,
@@ -46,6 +47,8 @@ const props = defineProps({
   compact: { type: Boolean, default: false },
   // The agent chosen when the chat opens (a link from another screen).
   initialAgent: { type: String, default: '' },
+  // Opens in Conversa por voz (a link from another screen).
+  initialVoice: { type: Boolean, default: false },
 });
 const emit = defineEmits(['thread', 'scheduled']);
 
@@ -67,6 +70,9 @@ const question = ref('');
 const agentKind = ref('');
 const runningAction = ref('');
 const list = ref(null);
+// Conversa por voz: talking to the Agente geral instead of typing.
+const voiceOn = ref(false);
+const voiceTalk = ref(null);
 // The lists open, by message and place of the list among its buttons.
 const openLists = ref({});
 
@@ -80,6 +86,10 @@ const usableAgents = computed(() =>
         agent.allowed
     )
     .map(agent => agent.kind)
+);
+// Only with the Agente geral, on the full screen of the Central.
+const canTalk = computed(
+  () => !props.compact && usableAgents.value.includes('coordinator')
 );
 const agentsLoaded = ref(false);
 const hasNoAgent = computed(
@@ -202,6 +212,7 @@ const loadAgents = async () => {
     // Only an agent the person may ask now.
     if (usableAgents.value.includes(props.initialAgent))
       agentKind.value = props.initialAgent;
+    voiceOn.value = props.initialVoice && canTalk.value;
   } catch (error) {
     agents.value = [];
   } finally {
@@ -256,6 +267,8 @@ const loadThread = async () => {
     createdId = null;
     return;
   }
+  // Another chat: a turn of voice still going belongs to the old one.
+  voiceTalk.value?.reset();
   if (!props.threadId) {
     messages.value = [];
     return;
@@ -275,9 +288,10 @@ const loadThread = async () => {
 };
 
 // kind: the agent a button asks (e.g. "Preparar primeiro contato"); else the one chosen.
+// Resolves with the answer, which the Conversa por voz reads aloud.
 const ask = async (text, kind) => {
   const content = (text ?? question.value).trim();
-  if (!content || isAsking.value || hasNoAgent.value) return;
+  if (!content || isAsking.value || hasNoAgent.value) return null;
   isAsking.value = true;
   // Shown at once; the API answers with the saved question and the answer.
   const pending = { id: `pending-${Date.now()}`, role: 'user', content };
@@ -297,10 +311,16 @@ const ask = async (text, kind) => {
     );
     emit('thread', data);
     schedulePoll();
+    return (
+      [...(data.messages || [])]
+        .reverse()
+        .find(message => message.role === 'assistant') || null
+    );
   } catch (error) {
     messages.value = messages.value.filter(m => m.id !== pending.id);
     question.value = content;
     useAlert(apiError(error, t('CRM_AI_TEAM.GENERIC_ERROR')));
+    return null;
   } finally {
     isAsking.value = false;
     scrollToEnd();
@@ -684,8 +704,28 @@ onBeforeUnmount(stopPolling);
       >
         {{ t('CRM_AI_TEAM.AI_NOT_READY') }}
       </p>
+      <Button
+        v-if="canTalk"
+        class="self-start"
+        :label="
+          voiceOn ? t('CRM_AI_TEAM.VOICE.TYPE') : t('CRM_AI_TEAM.VOICE.OPEN')
+        "
+        :icon="voiceOn ? 'i-lucide-keyboard' : 'i-lucide-mic'"
+        variant="faded"
+        color="slate"
+        size="xs"
+        type="button"
+        data-testid="ai-voice-toggle"
+        @click="voiceOn = !voiceOn"
+      />
+      <AiTeamVoiceTalk
+        v-if="voiceOn && canTalk"
+        ref="voiceTalk"
+        :send="text => ask(text, 'coordinator')"
+        :busy="isAsking"
+      />
       <div
-        v-if="usableAgents.length > 1"
+        v-if="!voiceOn && usableAgents.length > 1"
         class="flex flex-wrap gap-1.5"
         role="radiogroup"
         :aria-label="t('CRM_AI_TEAM.AGENT')"
@@ -708,7 +748,7 @@ onBeforeUnmount(stopPolling);
           {{ kind ? agentName(kind) : t('CRM_AI_TEAM.AUTO') }}
         </button>
       </div>
-      <div class="flex items-end gap-2">
+      <div v-if="!voiceOn" class="flex items-end gap-2">
         <textarea
           v-model="question"
           rows="2"

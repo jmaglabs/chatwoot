@@ -33,6 +33,17 @@ module CrmAiAgentTools
     end
   end
 
+  # Whether some chosen tool may change something in another system: one chosen as
+  # action, or a server MCP with a tool it does not mark read only (that one is an
+  # action in any mode, Crm::AiTools::Toolbox).
+  def acts_on_other_systems?
+    return true if tool_choices.any? { |choice| choice['mode'] == 'action' }
+    return false if tool_choices.empty?
+
+    CrmAiTool.where(account_id: account_id, id: tool_choices.pluck('tool_id'))
+             .any? { |tool| tool.mcp? && tool.mcp_tools.any? { |entry| entry['read_only'] != true } }
+  end
+
   private
 
   def tool_choices_in_account

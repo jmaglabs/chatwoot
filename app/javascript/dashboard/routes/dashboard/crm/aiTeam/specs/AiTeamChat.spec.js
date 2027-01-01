@@ -23,6 +23,13 @@ vi.mock('dashboard/composables/useAccount', () => ({
     }),
   }),
 }));
+vi.mock('dashboard/api/crmAiVoiceTalk', () => ({
+  default: {
+    getStatus: vi.fn().mockResolvedValue({ data: { voices: [] } }),
+    transcribe: vi.fn(),
+    speak: vi.fn(),
+  },
+}));
 vi.mock('dashboard/api/crmAiTeam', () => ({
   AiTeamAgentsAPI: { get: vi.fn() },
   AiTeamThreadsAPI: { show: vi.fn(), create: vi.fn(), ask: vi.fn() },
@@ -696,5 +703,32 @@ describe('AiTeamChat', () => {
       const wrapper = await mountChat({}, [curator()]);
       expect(wrapper.text()).toContain('Analise as conversas desta semana');
     });
+  });
+
+  it('offers the voice chat only with the general agent, on the full screen', async () => {
+    const coordinator = analyst({ kind: 'coordinator' });
+    const toggle = '[data-testid="ai-voice-toggle"]';
+
+    expect((await mountChat()).find(toggle).exists()).toBe(false);
+    expect(
+      (await mountChat({ compact: true }, [coordinator])).find(toggle).exists()
+    ).toBe(false);
+
+    const wrapper = await mountChat({}, [coordinator]);
+    expect(wrapper.find('[data-testid="ai-voice-talk"]').exists()).toBe(false);
+    await wrapper.get(toggle).trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="ai-voice-talk"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="ai-team-input"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('opens already in the voice chat when the link asks', async () => {
+    const wrapper = await mountChat({ initialVoice: true }, [
+      analyst({ kind: 'coordinator' }),
+    ]);
+
+    expect(wrapper.find('[data-testid="ai-voice-talk"]').exists()).toBe(true);
+    wrapper.unmount();
   });
 });
