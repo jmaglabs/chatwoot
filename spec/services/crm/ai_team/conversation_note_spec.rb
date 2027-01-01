@@ -48,6 +48,16 @@ RSpec.describe Crm::AiTeam::ConversationNote do
     expect(described_class.trigger?(answer)).to be(false)
   end
 
+  it 'keeps an image written by the AI as a link, so that reading the note loads nothing' do
+    text = "![foto](https://example.com/a.png)\n!![dupla](https://example.com/b.png)\n![ref][r]\n\n[r]: https://example.com/c.png"
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: text, usage: nil))
+
+    answer = described_class.new(note('@IA resume')).perform
+
+    expect(answer.content).not_to include('![')
+    expect(answer.content).to include('[foto](https://example.com/a.png)', '[dupla](https://example.com/b.png)', '[ref][r]')
+  end
+
   it 'asks for a summary when the note has only @IA' do
     allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: 'Resumo', usage: nil))
 
