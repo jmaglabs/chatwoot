@@ -66,6 +66,15 @@ RSpec.describe Crm::AiTeam::Qualifier::FirstContact do
       expect(first_contact.send!(template, [{ 'contact_id' => hot.id }], sender: agent)).to include('queued' => 1)
     end
 
+    it 'skips a lead whose number another contact holds in the inbox, and queues the rest of the batch' do
+      other = lead('[TESTE] Outra', score: 80, temperature: 'hot', phone: '+5521966777007')
+      create(:contact_inbox, inbox: channel.inbox, contact: create(:contact, account: account), source_id: '5521966777002')
+
+      result = first_contact.send!(template, [{ 'contact_id' => hot.id }, { 'contact_id' => other.id }], sender: user)
+
+      expect(result).to include('queued' => 1, 'skipped' => { 'invalid' => 1 })
+    end
+
     it 'opens the conversation, queues the template and marks the lead as contacted' do
       result = first_contact.send!(template, [{ 'contact_id' => hot.id }], sender: user)
 

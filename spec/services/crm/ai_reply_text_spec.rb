@@ -103,6 +103,22 @@ RSpec.describe 'AI text sent to customers' do # rubocop:disable RSpec/DescribeCl
       expect(post_message(person, { content: ai_text }).content).to eq('Use Clínica Teste no campo.')
     end
 
+    it 'goes as written also in a message of type template' do
+      message = post_message(bot, { content: 'Use {{account.name}} ![a](https://example.com/a.png)', message_type: 'template' })
+
+      expect(message.content).to eq('Use {{account.name}} [a](https://example.com/a.png)')
+    end
+
+    it 'keeps the rendering of a template only in a WhatsApp inbox' do
+      params = { content: ai_text, template_params: { name: 'x' } }
+      channel = create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false)
+      thread = create(:conversation, account: account, inbox: channel.inbox)
+
+      expect(post_message(bot, params).content).to eq(ai_text)
+      expect(Messages::MessageBuilder.new(bot, thread, ActionController::Parameters.new(params)).perform.content)
+        .to eq('Use Clínica Teste no campo.')
+    end
+
     it 'goes as written also in the body of an email' do
       email_inbox = create(:inbox, account: account, channel: create(:channel_email, account: account))
       thread = create(:conversation, account: account, inbox: email_inbox, contact: contact)
