@@ -1,5 +1,6 @@
 import { ATTENDANCE_PERMISSIONS, ROLES } from 'dashboard/constants/permissions';
 import { ACTIVITY_TABS, ROUTES as AI_ROUTES } from '../aiAgents/helpers';
+import { NEEDS_YOU_ROUTE } from '../../needsYou/needsYou.routes';
 
 export const ATTENDANCE_ROUTE = 'crm_attendance';
 
@@ -15,10 +16,22 @@ export const historyLocation = to => {
   };
 };
 
-const leaveHistory = to =>
-  to.query?.tab === 'history' ? historyLocation(to) : true;
+// Atendimento is now part of "Precisa de você". Its address (and name) keep
+// working, on the same tab: saved links, notifications, the old Central de
+// alertas. Without a tab it opens the Fila, as before.
+const toNeedsYou = to => {
+  if (to.query?.tab === 'history') return historyLocation(to);
 
-// The Radar de respostas is now the "Espera" filter of Atendimento; its old address
+  const asked = ['handoff', 'case'].includes(to.query?.type);
+  const tab = to.query?.tab || (asked ? 'guidance' : 'queue');
+  return {
+    name: NEEDS_YOU_ROUTE,
+    params: to.params,
+    query: { ...to.query, tab },
+  };
+};
+
+// The Radar de respostas is the "Espera" filter of the conversations; its old address
 // keeps working (saved links, bookmarks): ?tab=late opens the first tab with late ones.
 export const routes = [
   {
@@ -34,7 +47,6 @@ export const routes = [
     path: 'crm/attendance',
     name: ATTENDANCE_ROUTE,
     meta: { permissions: [...ROLES, ATTENDANCE_PERMISSIONS] },
-    beforeEnter: leaveHistory,
-    component: () => import('./CrmAttendancePage.vue'),
+    redirect: toNeedsYou,
   },
 ];

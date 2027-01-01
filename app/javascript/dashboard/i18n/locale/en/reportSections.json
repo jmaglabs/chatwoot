@@ -229,8 +229,8 @@
       "EMPTY": "No AI agent yet",
       "EMPTY_HINT": "Create an AI agent to answer customers and see here what it did.",
       "OPEN_AGENTS": "Open AI agents",
-      "OPEN_ALERTS": "Open Attendance",
-      "OPEN_CASES": "See cases in Attendance"
+      "OPEN_ALERTS": "Open Needs you",
+      "OPEN_CASES": "See cases in Needs you"
     },
     "CALLS": {
       "TITLE": "Calls",

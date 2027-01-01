@@ -117,7 +117,7 @@
       "NEXT_TEST": "Abra o agente e use a aba Testar: nada é enviado a cliente.",
       "NEXT_INBOX": "Na conexão, aba Quem atende, em Agentes de IA e robôs, escolha Agentes de IA internos e o agente.",
       "NEXT_ON": "Ligue o agente. A partir daí ele responde clientes de verdade.",
-      "NEXT_WATCH": "Acompanhe no Atendimento e em Uso e auditoria da IA.",
+      "NEXT_WATCH": "Acompanhe em Precisa de você e em Uso e auditoria da IA.",
       "OPEN_AGENTS": "Abrir Agentes de IA"
     },
     "GUIDE": {
@@ -177,8 +177,8 @@
         },
         "WATCH": {
           "TITLE": "Acompanhe e ajuste",
-          "WHERE": "Atendimento (aba Aguardando orientação) e IA › Uso e auditoria da IA",
-          "TEXT": "No Atendimento, aba Aguardando orientação, responda as conversas que a IA passou para a equipe e os casos que ela abriu. Em Uso e auditoria da IA, veja o que ela fez (Execuções) e quanto gastou (Custos e uso). O que a IA não soube, acrescente no Cérebro. Para mudar o agente: Salvar rascunho, Testar e Publicar; os clientes só veem a versão publicada."
+          "WHERE": "Precisa de você (aba Aguardando orientação) e IA › Uso e auditoria da IA",
+          "TEXT": "Em Precisa de você, aba Aguardando orientação, responda as conversas que a IA passou para a equipe e os casos que ela abriu. Em Uso e auditoria da IA, veja o que ela fez (Execuções) e quanto gastou (Custos e uso). O que a IA não soube, acrescente no Cérebro. Para mudar o agente: Salvar rascunho, Testar e Publicar; os clientes só veem a versão publicada."
         }
       }
     }

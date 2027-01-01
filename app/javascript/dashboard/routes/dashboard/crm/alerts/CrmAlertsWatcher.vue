@@ -1,12 +1,13 @@
 <script setup>
-// Renderless: keeps the Atendimento count of the sidebar up to date
-// and shows a toast when the AI passes a conversation to people, opens a case
-// or a case needs the team again (the answer did not reach the customer, or the
-// customer answered). The server only sends the events to administrators and members of the
-// inbox; the AI spending alerts go only to administrators. The toast opens
-// Atendimento, so it is only for who has that page, and never for an email
-// conversation: those live in the Webmail.
-import { watch } from 'vue';
+// Renderless: keeps the number of "Precisa de você" on the menu up to date (on
+// events, on coming back to the window and every minute) and shows a toast
+// when the AI passes a conversation to people, opens a case or a case needs the
+// team again (the answer did not reach the customer, or the customer answered).
+// The server only sends the events to administrators and members of the inbox;
+// the AI spending alerts go only to administrators. The toast opens the
+// conversations waiting for guidance, so it is only for who has them, and never
+// for an email conversation: those live in the Webmail.
+import { onBeforeUnmount, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -17,6 +18,14 @@ import { ATTENDANCE_PERMISSIONS } from 'dashboard/constants/permissions';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { ATTENDANCE_ROUTE } from '../attendance/attendance.routes';
 
+const props = defineProps({
+  // Off: the count still updates, without toasts.
+  toasts: { type: Boolean, default: true },
+});
+
+// What has no event of its own (actions to approve, comments, reviews).
+const REFRESH_MS = 60000;
+
 const { t } = useI18n();
 const store = useStore();
 const { accountId, accountScopedRoute } = useAccount();
@@ -25,7 +34,7 @@ const { can } = usePolicy();
 const refresh = () => store.dispatch('crmAlerts/fetchSummary');
 
 const toast = (message, query) => {
-  if (!can(ATTENDANCE_PERMISSIONS)) return;
+  if (!props.toasts || !can(ATTENDANCE_PERMISSIONS)) return;
 
   useAlert(message, {
     type: 'link',
@@ -83,6 +92,19 @@ const onBudgetAlertUpdated = data => {
 };
 
 watch(accountId, id => id && refresh(), { immediate: true });
+
+const refreshIfSeen = () => {
+  if (!document.hidden) refresh();
+};
+let timer = null;
+onMounted(() => {
+  timer = setInterval(refreshIfSeen, REFRESH_MS);
+  window.addEventListener('focus', refreshIfSeen);
+});
+onBeforeUnmount(() => {
+  clearInterval(timer);
+  window.removeEventListener('focus', refreshIfSeen);
+});
 useEmitter(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, onHandoffUpdated);
 useEmitter(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, onCaseUpdated);
 useEmitter(BUS_EVENTS.CRM_AI_BUDGET_ALERT_UPDATED, onBudgetAlertUpdated);

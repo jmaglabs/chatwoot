@@ -1,5 +1,9 @@
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { routes, ATTENDANCE_ROUTE } from '../attendance.routes';
+import {
+  routes as needsYouRoutes,
+  NEEDS_YOU_ROUTE,
+} from '../../../needsYou/needsYou.routes';
 
 const makeRouter = () =>
   createRouter({
@@ -9,7 +13,7 @@ const makeRouter = () =>
         path: '/app/accounts/:accountId',
         component: { template: '<router-view />' },
         children: [
-          ...routes.map(route =>
+          ...[...routes, ...needsYouRoutes].map(route =>
             route.component
               ? { ...route, component: { template: '<div />' } }
               : route
@@ -29,15 +33,13 @@ describe('attendance routes', () => {
     const router = makeRouter();
     await router.push('/app/accounts/3/crm/radar?from=bookmark');
 
-    expect(router.currentRoute.value.name).toBe(ATTENDANCE_ROUTE);
+    expect(router.currentRoute.value.name).toBe(NEEDS_YOU_ROUTE);
     expect(router.currentRoute.value.params).toEqual({ accountId: '3' });
     expect(router.currentRoute.value.query).toEqual({
       from: 'bookmark',
       tab: 'late',
     });
-    expect(router.currentRoute.value.path).toBe(
-      '/app/accounts/3/crm/attendance'
-    );
+    expect(router.currentRoute.value.path).toBe('/app/accounts/3/needs-you');
   });
 
   it('sends the old Histórico tab to Uso e auditoria da IA > Auditoria > Histórico', async () => {
@@ -55,15 +57,24 @@ describe('attendance routes', () => {
     });
   });
 
-  it('keeps the other tabs on Atendimento', async () => {
-    const router = makeRouter();
-    await router.push('/app/accounts/3/crm/attendance?tab=mine');
+  it.each([
+    ['?tab=mine', { tab: 'mine' }],
+    ['?tab=team&assignee_id=9', { tab: 'team', assignee_id: '9' }],
+    ['', { tab: 'queue' }],
+    ['?type=case', { tab: 'guidance', type: 'case' }],
+    ['?conversation=50', { tab: 'queue', conversation: '50' }],
+  ])(
+    'opens crm/attendance%s on the same tab of Precisa de você',
+    async (search, query) => {
+      const router = makeRouter();
+      await router.push(`/app/accounts/3/crm/attendance${search}`);
 
-    expect(router.currentRoute.value.name).toBe(ATTENDANCE_ROUTE);
-    expect(router.currentRoute.value.query).toEqual({ tab: 'mine' });
-  });
+      expect(router.currentRoute.value.name).toBe(NEEDS_YOU_ROUTE);
+      expect(router.currentRoute.value.query).toEqual(query);
+    }
+  );
 
-  it('opens the attendance page to the fixed roles and to who has it in the role', () => {
+  it('keeps the old address for the fixed roles and who has it in the role', () => {
     const page = routes.find(route => route.name === ATTENDANCE_ROUTE);
     expect(page.meta.permissions).toEqual([
       'agent',

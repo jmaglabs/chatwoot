@@ -1,9 +1,7 @@
 {
   "CRM_ATTENDANCE": {
-    "SIDEBAR": "Atendimento",
-    "TITLE": "Atendimento",
-    "DESCRIPTION": "Quem está com cada conversa agora: ninguém, a IA, você ou a equipe.",
     "TABS": {
+      "DECIDE": "Para decidir",
       "QUEUE": "Fila",
       "GUIDANCE": "Aguardando orientação",
       "AUTOMATIC": "Com a IA",
