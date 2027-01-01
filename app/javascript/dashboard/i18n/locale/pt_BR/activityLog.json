@@ -10,6 +10,7 @@
       "RATINGS": "Avaliações",
       "SALES": "Vendas",
       "AI_WORK": "Trabalho da IA",
+      "AI_TEAM": "Equipe de IA",
       "SOCIAL": "Redes sociais",
       "SETTINGS": "Cadastros e configurações",
       "DELETIONS": "Exclusões"
@@ -257,6 +258,7 @@
       "VIDEO_NO_ANSWER": "Abriu uma chamada de vídeo e o cliente não entrou"
     },
     "OTHER_KIND": "Outra atividade",
-    "SEARCH": "Buscar por nome ou e-mail"
+    "SEARCH": "Buscar por nome ou e-mail",
+    "SEE_PROPOSAL": "Ver proposta"
   }
 }

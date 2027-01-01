@@ -4,17 +4,18 @@ import {
   mount,
   RouterLinkStub,
 } from '@vue/test-utils';
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { createStore } from 'vuex';
 import { withFullI18n } from 'test-i18n';
 import ActivityLogAPI from 'dashboard/api/activityLog';
 import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
+import { AiTeamActivitiesAPI } from 'dashboard/api/crmAiTeam';
 import ActivityLogPage from '../ActivityLogPage.vue';
 
 withFullI18n('pt_BR');
 enableAutoUnmount(afterEach);
 
-const state = vi.hoisted(() => ({ hasAi: true }));
+const state = vi.hoisted(() => ({ hasAi: true, isAdmin: true }));
 const route = reactive({ name: 'activity_log', query: {} });
 vi.mock('vue-router', async original => ({
   ...(await original()),
@@ -31,6 +32,13 @@ vi.mock('dashboard/composables/useAccount', () => ({
     accountScopedRoute: (name, params, query = {}) => ({ name, params, query }),
     isCloudFeatureEnabled: () => state.hasAi,
   }),
+}));
+vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('dashboard/composables/useAdmin', () => ({
+  useAdmin: () => ({ isAdmin: ref(state.isAdmin) }),
+}));
+vi.mock('dashboard/api/crmAiTeam', () => ({
+  AiTeamActivitiesAPI: { list: vi.fn(), approve: vi.fn(), reject: vi.fn() },
 }));
 vi.mock('dashboard/api/activityLog', () => ({ default: { list: vi.fn() } }));
 vi.mock('dashboard/api/crmAiAudit', () => ({ default: { reviews: vi.fn() } }));
@@ -103,6 +111,10 @@ describe('Registro de atividades', () => {
     vi.clearAllMocks();
     Object.assign(route, { name: 'activity_log', query: {} });
     state.hasAi = true;
+    state.isAdmin = true;
+    AiTeamActivitiesAPI.list.mockResolvedValue({
+      data: { payload: [], next_page: null },
+    });
     ActivityLogAPI.list.mockResolvedValue(
       page([sent(2, '2026-12-28T15:00:00Z'), sent(1, '2026-12-27T15:00:00Z')])
     );
@@ -256,5 +268,47 @@ describe('Registro de atividades', () => {
     ActivityLogAPI.list.mockResolvedValue(page([]));
     const wrapper = await mountPage();
     expect(wrapper.text()).toContain('Nada foi feito neste período');
+  });
+
+  it('opens the Equipe de IA at its address, with filters of its own', async () => {
+    route.query = { quem: 'pessoa-4', periodo: '7' };
+    const wrapper = await mountPage();
+    await choose(wrapper, 'filter-type', 'equipe');
+    expect(route.name).toBe('activity_log_ai_team');
+    // No period nor "Quem fez": the team list has all its history.
+    expect(all(wrapper, 'filter-period')).toHaveLength(0);
+    expect(all(wrapper, 'filter-who')).toHaveLength(0);
+    expect(all(wrapper, 'filter-clear')).toHaveLength(0);
+
+    await choose(wrapper, 'filter-agent', 'analyst');
+    await choose(wrapper, 'filter-status', 'proposed');
+    expect(route.query).toMatchObject({
+      agente: 'analyst',
+      situacao: 'proposed',
+    });
+    expect(lastParams(AiTeamActivitiesAPI.list)).toEqual({
+      agent_kind: 'analyst',
+      status: 'proposed',
+      page: 1,
+    });
+    await wrapper.get('[data-testid="filter-clear"]').trigger('click');
+    expect(route.query).toEqual({});
+
+    await choose(wrapper, 'filter-type', 'vendas');
+    expect(route).toMatchObject({
+      name: 'activity_log',
+      query: { tipo: 'vendas' },
+    });
+  });
+
+  it('shows who is not an administrator only what they asked the team', async () => {
+    state.isAdmin = false;
+    route.name = 'activity_log_ai_team';
+    const wrapper = await mountPage();
+    expect(all(wrapper, 'filter-type')).toHaveLength(0);
+    expect(all(wrapper, 'filter-agent')).toHaveLength(1);
+    expect(AiTeamActivitiesAPI.list).toHaveBeenCalled();
+    expect(ActivityLogAPI.list).not.toHaveBeenCalled();
+    expect(CrmAiAuditAPI.reviews).not.toHaveBeenCalled();
   });
 });

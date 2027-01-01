@@ -4,16 +4,26 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { EVENT_TYPE_GROUPS } from 'dashboard/helper/auditlogHelper';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AiTeamEvaluateSetup from '../crm/aiTeam/components/AiTeamEvaluateSetup.vue';
 import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
+import {
+  ACTIVITY_STATUSES,
+  AGENT_KINDS,
+  CHAT_HOSTS,
+  agentNameKey,
+  keyOf,
+} from '../crm/aiTeam/helpers';
 import ActivityTimeline from './components/ActivityTimeline.vue';
+import AiTeamActivityList from './components/AiTeamActivityList.vue';
 import FilterSelect from './components/FilterSelect.vue';
 import RatingsList from './components/RatingsList.vue';
 import { ACTIVITY_LOG_ROUTES } from './activityLog.routes';
 import {
+  AI_TEAM,
   CHANNEL_CHOICES,
   PERIODS,
   RATINGS,
@@ -33,26 +43,38 @@ import {
 // Análise > Registro de atividades: one list with everything people and the
 // AI did. Análise > Avaliações: the ratings the AI gave, the same page at an
 // address of its own (also in O que mostrar), with the setup of who rates on
-// top. The filters stay in the address, so a link opens the same view.
+// top. Equipe de IA, the requests and proposals of the team, is another: there
+// the proposals are approved, and who is not an administrator opens only it,
+// with what they asked. The filters stay in the address, so a link opens the
+// same view.
 const MIN_SEARCH = 3;
+const OWN_ROUTES = {
+  [RATINGS]: ACTIVITY_LOG_ROUTES.RATINGS,
+  [AI_TEAM]: ACTIVITY_LOG_ROUTES.AI_TEAM,
+};
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const { accountScopedRoute, isCloudFeatureEnabled } = useAccount();
+const { isAdmin } = useAdmin();
 
 const setFilters = changes => {
   router.replace({ query: changedQuery(route.query, changes) });
 };
 
 const isRatings = computed(() => route.name === ACTIVITY_LOG_ROUTES.RATINGS);
-const type = computed(() => (isRatings.value ? RATINGS : typeOf(route.query)));
+const isTeam = computed(() => route.name === ACTIVITY_LOG_ROUTES.AI_TEAM);
+const type = computed(() => {
+  if (isRatings.value) return RATINGS;
+  return isTeam.value ? AI_TEAM : typeOf(route.query);
+});
 const isSettings = computed(() => type.value === SETTINGS);
 const setType = tipo => {
   const { tipo: next, ...query } = changedQuery(route.query, { tipo });
-  if (next === RATINGS) {
-    router.push(accountScopedRoute(ACTIVITY_LOG_ROUTES.RATINGS, {}, query));
-  } else if (isRatings.value) {
+  if (OWN_ROUTES[next]) {
+    router.push(accountScopedRoute(OWN_ROUTES[next], {}, query));
+  } else if (isRatings.value || isTeam.value) {
     router.push(
       accountScopedRoute(
         ACTIVITY_LOG_ROUTES.LOG,
@@ -75,12 +97,13 @@ const typeOptions = computed(() => {
     avaliacoes: t('ACTIVITY_LOG.TYPE.RATINGS'),
     vendas: t('ACTIVITY_LOG.TYPE.SALES'),
     ia: t('ACTIVITY_LOG.TYPE.AI_WORK'),
+    equipe: t('ACTIVITY_LOG.TYPE.AI_TEAM'),
     redes: t('ACTIVITY_LOG.TYPE.SOCIAL'),
     configuracoes: t('ACTIVITY_LOG.TYPE.SETTINGS'),
     exclusoes: t('ACTIVITY_LOG.TYPE.DELETIONS'),
   };
   const keys = Object.keys(TYPES).filter(
-    key => key !== RATINGS || isCloudFeatureEnabled(FEATURE_FLAGS.AI_AGENTS)
+    key => !OWN_ROUTES[key] || isCloudFeatureEnabled(FEATURE_FLAGS.AI_AGENTS)
   );
   return [
     { value: '', label: t('ACTIVITY_LOG.TYPE.ALL') },
@@ -130,6 +153,32 @@ const setPeriod = value =>
       ate: period.value.until,
     }),
   });
+
+// The filters of the Equipe de IA.
+const agent = computed(() =>
+  keyOf(route.query.agente, [...AGENT_KINDS, 'assistant'])
+    ? route.query.agente
+    : ''
+);
+const status = computed(() =>
+  keyOf(route.query.situacao, ACTIVITY_STATUSES) ? route.query.situacao : ''
+);
+const agentOptions = computed(() => [
+  { value: '', label: t('CRM_AI_TEAM.ACTIVITY.ALL_AGENTS') },
+  // The Treinador shows with the Curador (the filter brings both).
+  ...[...AGENT_KINDS, 'assistant']
+    .filter(kind => !CHAT_HOSTS[kind])
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    .map(kind => ({ value: kind, label: t(agentNameKey(kind)) })),
+]);
+const statusOptions = computed(() => [
+  { value: '', label: t('CRM_AI_TEAM.ACTIVITY.ALL_STATUSES') },
+  ...ACTIVITY_STATUSES.map(value => ({
+    value,
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    label: t(`CRM_AI_TEAM.ACTIVITY.STATUSES.${value.toUpperCase()}`),
+  })),
+]);
 
 const channelOptions = computed(() => {
   const texts = {
@@ -190,9 +239,19 @@ const clearFilters = () => {
   search.value = '';
   pushedSearch = '';
   router.replace({
-    query: type.value && !isRatings.value ? { tipo: type.value } : {},
+    query: type.value && !OWN_ROUTES[type.value] ? { tipo: type.value } : {},
   });
 };
+// The list of the team has no period and no "Quem fez".
+const canClear = computed(() =>
+  isTeam.value ? Boolean(agent.value || status.value) : hasFilters(route.query)
+);
+const description = computed(() => {
+  if (isRatings.value) return t('ACTIVITY_LOG.RATINGS.DESCRIPTION');
+  return isTeam.value
+    ? t('CRM_AI_TEAM.ACTIVITY.DESCRIPTION')
+    : t('ACTIVITY_LOG.DESCRIPTION');
+});
 </script>
 
 <template>
@@ -200,11 +259,7 @@ const clearFilters = () => {
     :title="
       isRatings ? t('ACTIVITY_LOG.RATINGS.TITLE') : t('ACTIVITY_LOG.TITLE')
     "
-    :description="
-      isRatings
-        ? t('ACTIVITY_LOG.RATINGS.DESCRIPTION')
-        : t('ACTIVITY_LOG.DESCRIPTION')
-    "
+    :description="description"
   >
     <AiTeamEvaluateSetup
       v-if="isRatings && isCloudFeatureEnabled(FEATURE_FLAGS.AI_AGENTS)"
@@ -212,13 +267,31 @@ const clearFilters = () => {
     <div class="flex flex-col min-w-0 gap-2">
       <div class="flex flex-col min-w-0 gap-2 sm:flex-row sm:flex-wrap">
         <FilterSelect
+          v-if="isAdmin"
           :model-value="type"
           :label="t('ACTIVITY_LOG.TYPE.LABEL')"
           :options="typeOptions"
           data-testid="filter-type"
           @update:model-value="setType"
         />
+        <template v-if="isTeam">
+          <FilterSelect
+            :model-value="agent"
+            :label="t('CRM_AI_TEAM.ACTIVITY.FILTER_AGENT')"
+            :options="agentOptions"
+            data-testid="filter-agent"
+            @update:model-value="agente => setFilters({ agente })"
+          />
+          <FilterSelect
+            :model-value="status"
+            :label="t('CRM_AI_TEAM.ACTIVITY.FILTER_STATUS')"
+            :options="statusOptions"
+            data-testid="filter-status"
+            @update:model-value="situacao => setFilters({ situacao })"
+          />
+        </template>
         <FilterSelect
+          v-if="!isTeam"
           :model-value="who"
           :label="
             isRatings
@@ -231,6 +304,7 @@ const clearFilters = () => {
           @update:model-value="quem => setFilters({ quem })"
         />
         <FilterSelect
+          v-if="!isTeam"
           :model-value="period.key"
           :label="t('ACTIVITY_LOG.PERIOD.LABEL')"
           :options="periodOptions"
@@ -273,7 +347,7 @@ const clearFilters = () => {
           />
         </template>
         <Button
-          v-if="hasFilters(route.query)"
+          v-if="canClear"
           :label="t('ACTIVITY_LOG.CLEAR')"
           icon="i-lucide-x"
           variant="ghost"
@@ -285,7 +359,7 @@ const clearFilters = () => {
           @click="clearFilters"
         />
       </div>
-      <div v-if="isCustom" class="flex min-w-0 gap-2 sm:max-w-sm">
+      <div v-if="isCustom && !isTeam" class="flex min-w-0 gap-2 sm:max-w-sm">
         <label
           class="flex flex-col flex-1 min-w-0 gap-1 mb-0 text-xs text-n-slate-11"
         >
@@ -313,8 +387,9 @@ const clearFilters = () => {
       </div>
     </div>
 
+    <AiTeamActivityList v-if="isTeam" :agent-kind="agent" :status="status" />
     <p
-      v-if="period.invalid"
+      v-else-if="period.invalid"
       role="alert"
       class="m-0 text-sm text-n-ruby-11"
       data-testid="period-invalid"

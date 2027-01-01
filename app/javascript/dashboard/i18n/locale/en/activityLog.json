@@ -10,6 +10,7 @@
       "RATINGS": "Ratings",
       "SALES": "Sales",
       "AI_WORK": "Work of the AI",
+      "AI_TEAM": "AI team",
       "SOCIAL": "Social media",
       "SETTINGS": "Records and settings",
       "DELETIONS": "Deletions"
@@ -257,6 +258,7 @@
       "VIDEO_NO_ANSWER": "Opened a video call and the customer did not join"
     },
     "OTHER_KIND": "Other activity",
-    "SEARCH": "Search by name or email"
+    "SEARCH": "Search by name or email",
+    "SEE_PROPOSAL": "See proposal"
   }
 }

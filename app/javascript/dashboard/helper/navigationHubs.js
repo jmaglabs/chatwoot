@@ -441,13 +441,6 @@ export const NAV_HUB_ITEMS = [
     icon: 'i-lucide-users-round',
     route: 'crm_ai_team_settings',
   },
-  {
-    hub: 'ai',
-    section: 'AI_TEAM',
-    key: 'AI_TEAM_ACTIVITY',
-    icon: 'i-lucide-list-checks',
-    route: 'crm_ai_team_activity',
-  },
   // AI agents
   {
     hub: 'ai',
@@ -653,6 +646,15 @@ export const NAV_HUB_ITEMS = [
     icon: 'i-lucide-scroll-text',
     route: 'activity_log',
   },
+  {
+    // For who may not open the whole log: what they asked the Equipe de IA.
+    hub: 'analysis',
+    section: 'HISTORY',
+    key: 'ACTIVITY_LOG_MINE',
+    icon: 'i-lucide-scroll-text',
+    route: 'activity_log_ai_team',
+    insteadOf: 'activity_log',
+  },
 
   // Settings (footer of the sidebar): only what has no other menu. A screen
   // listed in a group above, or in the sidebar, stays out of here (user's
@@ -795,6 +797,8 @@ export const hubSections = (hub, canOpen = () => true) => {
   const bySection = new Map();
   NAV_HUB_ITEMS.forEach(item => {
     if (item.hub !== hub || !canOpen(item)) return;
+    // A card that stands in for another is left out for who opens that one.
+    if (item.insteadOf && canOpen({ ...item, route: item.insteadOf })) return;
     if (!bySection.has(item.section)) bySection.set(item.section, []);
     bySection.get(item.section).push(item);
   });

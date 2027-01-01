@@ -1,35 +1,34 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { AiTeamActivitiesAPI } from 'dashboard/api/crmAiTeam';
 import Button from 'dashboard/components-next/button/Button.vue';
-import Select from 'dashboard/components-next/select/Select.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import AiTeamPageLayout from '../components/AiTeamPageLayout.vue';
 import {
   ACTIVITY_KINDS,
   ACTIVITY_STATUSES,
-  AGENT_KINDS,
-  CHAT_HOSTS,
   agentNameKey,
   apiError,
   keyOf,
   leadDetails,
   leadNote,
-} from '../helpers';
+} from '../../crm/aiTeam/helpers';
 
-// Registro de atividades: everything the Equipe de IA answered, did or
-// proposed, newest first. Administrators see the whole account; the others
-// what they asked (the API filters it). A proposal waiting for a person (e.g.
-// the companies the Prospector found) is approved or rejected here too.
+// Registro de atividades > Equipe de IA: everything the team answered, did or
+// proposed, newest first and from the beginning. Administrators see the whole
+// account; the others what they asked (the API filters it). A proposal waiting
+// for a person (e.g. the companies the Prospector found) is approved or
+// rejected here too.
+const props = defineProps({
+  // The filters of the page ('' for all).
+  agentKind: { type: String, default: '' },
+  status: { type: String, default: '' },
+});
 const { t, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
 
-const ALL = '';
-const agentKind = ref(ALL);
-const status = ref(ALL);
 const rows = ref([]);
 const nextPage = ref(null);
 const isLoading = ref(true);
@@ -59,24 +58,6 @@ const STATUS_COLORS = {
   failed: 'bg-n-ruby-3 text-n-ruby-11',
   blocked: 'bg-n-amber-3 text-n-amber-11',
 };
-
-const agentOptions = computed(() => [
-  { value: ALL, label: t('CRM_AI_TEAM.ACTIVITY.ALL') },
-  // The Treinador shows with the Curador (the filter brings both).
-  ...[...AGENT_KINDS, 'assistant']
-    .filter(kind => !CHAT_HOSTS[kind])
-    .map(kind => ({
-      value: kind,
-      label: agentName(kind),
-    })),
-]);
-const statusOptions = computed(() => [
-  { value: ALL, label: t('CRM_AI_TEAM.ACTIVITY.ALL') },
-  ...ACTIVITY_STATUSES.map(value => ({
-    value,
-    label: statusLabel(value),
-  })),
-]);
 
 const when = seconds =>
   new Date(seconds * 1000).toLocaleString(locale.value.replace('_', '-'), {
@@ -142,8 +123,8 @@ const load = async (page = 1) => {
   try {
     const { data } = await AiTeamActivitiesAPI.list({
       page,
-      agent_kind: agentKind.value || undefined,
-      status: status.value || undefined,
+      agent_kind: props.agentKind || undefined,
+      status: props.status || undefined,
     });
     if (request !== lastRequest) return;
     const payload = data.payload || [];
@@ -159,22 +140,15 @@ const load = async (page = 1) => {
   }
 };
 
-watch([agentKind, status], () => load(1));
+watch(
+  () => [props.agentKind, props.status],
+  () => load(1)
+);
 onMounted(() => load(1));
 </script>
 
 <template>
-  <AiTeamPageLayout :intro="t('CRM_AI_TEAM.ACTIVITY.DESCRIPTION')">
-    <div class="flex flex-wrap items-end gap-3">
-      <label class="flex flex-col gap-1 text-xs text-n-slate-11">
-        {{ t('CRM_AI_TEAM.ACTIVITY.FILTER_AGENT') }}
-        <Select v-model="agentKind" :options="agentOptions" />
-      </label>
-      <label class="flex flex-col gap-1 text-xs text-n-slate-11">
-        {{ t('CRM_AI_TEAM.ACTIVITY.FILTER_STATUS') }}
-        <Select v-model="status" :options="statusOptions" />
-      </label>
-    </div>
+  <div class="flex flex-col min-w-0 gap-3">
     <div v-if="isLoading" class="flex justify-center py-10"><Spinner /></div>
     <div v-else-if="hasError" class="flex flex-col items-start gap-2">
       <p class="m-0 text-sm text-n-ruby-11">
@@ -353,5 +327,5 @@ onMounted(() => load(1));
         @click="load(nextPage)"
       />
     </template>
-  </AiTeamPageLayout>
+  </div>
 </template>

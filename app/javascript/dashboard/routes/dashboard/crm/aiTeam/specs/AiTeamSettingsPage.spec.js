@@ -22,6 +22,10 @@ vi.mock('vue-router', async importOriginal => ({
   useRoute: () => route,
   useRouter: () => router,
 }));
+// The frame's link to Registro de atividades asks whether it may be opened.
+vi.mock('dashboard/components-next/sidebar/provider', () => ({
+  useRouteAccess: () => ({ isAllowed: () => false }),
+}));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     accountScopedRoute: (name, params, query) => ({ name, query }),

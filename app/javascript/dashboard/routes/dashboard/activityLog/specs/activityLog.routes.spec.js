@@ -30,6 +30,11 @@ describe('routes of Registro de atividades', () => {
       'activity-log?tipo=avaliacoes&nota=baixa',
       '/accounts/1/activity-log/ratings?nota=baixa',
     ],
+    ['ai-team/activity', '/accounts/1/activity-log/ai-team'],
+    [
+      'activity-log?tipo=equipe&situacao=proposed',
+      '/accounts/1/activity-log/ai-team?situacao=proposed',
+    ],
   ])('takes the old address %s to the new page', async (path, address) => {
     expect((await open(path)).fullPath).toBe(address);
   });
@@ -39,6 +44,20 @@ describe('routes of Registro de atividades', () => {
     expect(ratings.name).toBe('activity_log_ratings');
     expect(ratings.meta).toEqual({
       permissions: ['administrator'],
+      featureFlag: 'ai_agents',
+    });
+  });
+
+  it('opens the Equipe de IA list to who may use the Central', async () => {
+    const team = await open('activity-log/ai-team');
+    expect(team.name).toBe('activity_log_ai_team');
+    expect(team.meta).toEqual({
+      permissions: [
+        'administrator',
+        'report_manage',
+        'contact_edit',
+        'attendance_view',
+      ],
       featureFlag: 'ai_agents',
     });
   });
