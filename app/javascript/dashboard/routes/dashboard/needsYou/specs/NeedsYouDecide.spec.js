@@ -7,10 +7,9 @@ import {
 import { computed, ref } from 'vue';
 import { withFullI18n } from 'test-i18n';
 import CrmAiActionApprovalsAPI from 'dashboard/api/crmAiActionApprovals';
-import CrmAttendanceAPI from 'dashboard/api/crmAttendance';
 import GoogleBusinessReviewsAPI from 'dashboard/api/googleBusinessReviews';
 import InstagramCommentsAPI from 'dashboard/api/instagramComments';
-import NeedsYouPage from '../NeedsYouPage.vue';
+import NeedsYouDecide from '../components/NeedsYouDecide.vue';
 
 withFullI18n('pt_BR');
 enableAutoUnmount(afterEach);
@@ -53,24 +52,19 @@ vi.mock('dashboard/composables/useSocialAccess', async importOriginal => ({
   ...(await importOriginal()),
   useSocialAccess: () => ({ commentInboxes: computed(() => state.inboxes) }),
 }));
+const dispatch = vi.hoisted(() => vi.fn());
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => computed(() => state.google),
+  useStore: () => ({ dispatch }),
 }));
 vi.mock('dashboard/api/crmAiActionApprovals', () => ({
   default: { get: vi.fn(), approve: vi.fn(), reject: vi.fn() },
 }));
-vi.mock('dashboard/api/crmAttendance', () => ({ default: { list: vi.fn() } }));
 vi.mock('dashboard/api/googleBusinessReviews', () => ({
   default: { get: vi.fn() },
 }));
 vi.mock('dashboard/api/instagramComments', () => ({
   default: { get: vi.fn() },
-}));
-vi.mock('../../crm/components/CrmPageLayout.vue', () => ({
-  default: {
-    props: ['title'],
-    template: '<div><h1>{{ title }}</h1><slot name="actions" /><slot /></div>',
-  },
 }));
 vi.mock('../../activityLog/components/AiTeamActivityList.vue', () => reused(0));
 vi.mock('../../crm/aiAgents/components/CrmKnowledgeSuggestions.vue', () =>
@@ -102,7 +96,7 @@ const approval = {
 };
 
 const mountPage = async () => {
-  const wrapper = mount(NeedsYouPage, {
+  const wrapper = mount(NeedsYouDecide, {
     global: { stubs: { RouterLink: RouterLinkStub, Spinner: true } },
   });
   await flushPromises();
@@ -112,27 +106,13 @@ const group = (wrapper, key) =>
   wrapper.find(`[data-testid="needs-you-${key}"]`);
 
 beforeEach(() => {
+  dispatch.mockClear();
   state.can = ['ai_agent_manage', 'attendance_view', 'conversation_reply'];
   state.team = true;
   state.google = true;
   state.inboxes = [{ id: 3, name: 'Loja' }];
   CrmAiActionApprovalsAPI.get.mockResolvedValue({
     data: { payload: [approval], meta: { count: 1 } },
-  });
-  CrmAttendanceAPI.list.mockResolvedValue({
-    data: {
-      payload: [
-        {
-          id: 12,
-          contact_name: 'Cliente Exemplo',
-          inbox_name: 'Loja',
-          waiting_since: '2026-12-31T10:00:00Z',
-          handoff: { reason: null, summary: 'Pediu um desconto.' },
-          cases: [],
-        },
-      ],
-      meta: { counts: { guidance: 8 } },
-    },
   });
   GoogleBusinessReviewsAPI.get.mockResolvedValue({
     data: {
@@ -163,23 +143,23 @@ beforeEach(() => {
   );
 });
 
-describe('NeedsYouPage', () => {
+describe('NeedsYouDecide', () => {
   it('groups by kind what waits for a decision and hides the empty groups', async () => {
     const wrapper = await mountPage();
 
     const shown = key => group(wrapper, key).isVisible();
     expect(
-      ['approvals', 'help', 'comments', 'reviews', 'knowledge'].map(shown)
-    ).toEqual([true, true, true, true, true]);
+      ['approvals', 'comments', 'reviews', 'knowledge'].map(shown)
+    ).toEqual([true, true, true, true]);
     expect(group(wrapper, 'team').attributes('style')).toContain('none');
 
     expect(group(wrapper, 'approvals').text()).toContain('Marcar horário');
     expect(group(wrapper, 'approvals').text()).toContain('pessoas:');
-    expect(group(wrapper, 'help').text()).toContain('Pediu um desconto.');
-    expect(group(wrapper, 'help').text()).toContain('8');
+    // Who asks for help is the tab Aguardando orientação, not a group here.
+    expect(group(wrapper, 'help').exists()).toBe(false);
     expect(group(wrapper, 'comments').text()).toContain('Qual o valor?');
     expect(group(wrapper, 'reviews').text()).toContain('1+');
-    expect(wrapper.text()).not.toContain('Nada esperando você.');
+    expect(wrapper.text()).not.toContain('Nada para decidir agora.');
   });
 
   it('asks only what the role of the person allows', async () => {
@@ -189,10 +169,22 @@ describe('NeedsYouPage', () => {
     const wrapper = await mountPage();
 
     expect(CrmAiActionApprovalsAPI.get).not.toHaveBeenCalled();
-    expect(CrmAttendanceAPI.list).not.toHaveBeenCalled();
     expect(InstagramCommentsAPI.get).not.toHaveBeenCalled();
     expect(GoogleBusinessReviewsAPI.get).not.toHaveBeenCalled();
-    expect(wrapper.text()).toContain('Nada esperando você.');
+    expect(wrapper.text()).toContain('Nada para decidir agora.');
+  });
+
+  it('does not say it is clear under an alert of the page', async () => {
+    state.can = [];
+    state.team = false;
+
+    const wrapper = mount(NeedsYouDecide, {
+      props: { hasAlerts: true },
+      global: { stubs: { RouterLink: RouterLinkStub, Spinner: true } },
+    });
+    await flushPromises();
+
+    expect(wrapper.text()).not.toContain('Nada para decidir agora.');
   });
 
   it('runs an approved action and takes it off the list', async () => {
@@ -206,6 +198,8 @@ describe('NeedsYouPage', () => {
 
     expect(CrmAiActionApprovalsAPI.approve).toHaveBeenCalledWith(7);
     expect(group(wrapper, 'approvals').attributes('style')).toContain('none');
+    // The numbers of the menu and of the tab are read again.
+    expect(dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
   });
 
   it('takes a comment and a review off once they were answered', async () => {
@@ -219,11 +213,11 @@ describe('NeedsYouPage', () => {
   });
 
   it('keeps a group that could not be read, with the other ones', async () => {
-    CrmAttendanceAPI.list.mockRejectedValue(new Error('offline'));
+    GoogleBusinessReviewsAPI.get.mockRejectedValue(new Error('offline'));
 
     const wrapper = await mountPage();
 
-    expect(group(wrapper, 'help').text()).toContain(
+    expect(group(wrapper, 'reviews').text()).toContain(
       'Não foi possível carregar este grupo.'
     );
     expect(group(wrapper, 'approvals').isVisible()).toBe(true);

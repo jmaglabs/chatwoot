@@ -614,7 +614,7 @@
     "LOAD_ERROR": "Não foi possível carregar os alertas.",
     "ERROR": "Não foi possível atualizar este alerta. Tente de novo.",
     "TOAST": "A IA passou a conversa com {name} para a equipe.",
-    "TOAST_ACTION": "Ver no Atendimento",
+    "TOAST_ACTION": "Ver em Precisa de você",
     "TYPES": {
       "HANDOFF": "Passou para a equipe",
       "CASE": "Caso aberto pela IA",

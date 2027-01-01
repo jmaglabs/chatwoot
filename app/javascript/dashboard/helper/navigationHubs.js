@@ -39,13 +39,6 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'service',
     section: 'SERVICE_DAY',
-    key: 'ATTENDANCE',
-    icon: 'i-lucide-headset',
-    route: 'crm_attendance',
-  },
-  {
-    hub: 'service',
-    section: 'SERVICE_DAY',
     key: 'CALL_LOG',
     icon: 'i-lucide-phone-call',
     route: 'call_log',

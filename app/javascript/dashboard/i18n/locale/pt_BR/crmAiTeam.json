@@ -125,7 +125,7 @@
         "REPORT_MANAGE": "administradores e funções com Relatórios",
         "CONTACT_EDIT": "administradores e funções que editam contatos",
         "CONTACT_VIEW_EDIT": "administradores e funções que veem e editam contatos",
-        "ATTENDANCE_VIEW": "administradores e funções que veem o Atendimento",
+        "ATTENDANCE_VIEW": "administradores e funções que veem as conversas",
         "AI_AGENT_MANAGE": "administradores e funções com Agentes de IA",
         "ADMINISTRATOR": "só administradores"
       },
@@ -274,7 +274,7 @@
       "LINE_COST": "{conversations}, cerca de {amount}",
       "PENDING_READING": {
         "TITLE": "Procurar pendências",
-        "HELP": "Nas conversas resolvidas e adiadas, acha quem ficou sem resposta e o que a equipe prometeu. O resultado aparece em Atendimento, aba Pendências.",
+        "HELP": "Nas conversas resolvidas e adiadas, acha quem ficou sem resposta e o que a equipe prometeu. O resultado aparece em Precisa de você, aba Pendências.",
         "OPTIONS": "Opções de pendências",
         "PICK_STATUS": "Marque ao menos um status de conversa.",
         "MODEL": "Modelo de IA para as pendências",

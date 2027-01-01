@@ -62,10 +62,6 @@
         "TITLE": "Conversations",
         "DESCRIPTION": "Customer messages from every channel, in one place."
       },
-      "ATTENDANCE": {
-        "TITLE": "Attendance",
-        "DESCRIPTION": "Who needs a person now, what is with you and what is late."
-      },
       "CALL_LOG": {
         "TITLE": "Calls",
         "DESCRIPTION": "Calls made, received and missed."

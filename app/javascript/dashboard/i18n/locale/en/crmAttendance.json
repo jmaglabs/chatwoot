@@ -1,9 +1,7 @@
 {
   "CRM_ATTENDANCE": {
-    "SIDEBAR": "Attendance",
-    "TITLE": "Attendance",
-    "DESCRIPTION": "Who has each conversation now: nobody, the AI, you or the team.",
     "TABS": {
+      "DECIDE": "To decide",
       "QUEUE": "Queue",
       "GUIDANCE": "Awaiting guidance",
       "AUTOMATIC": "With the AI",

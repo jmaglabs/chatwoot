@@ -8,6 +8,24 @@ module SocialInboxes
     before_action :ensure_person
   end
 
+  # Of these inboxes, the ones of the social networks whose module is on.
+  def self.of(inboxes, account)
+    inboxes.where(id: instagram(inboxes, account)).or(inboxes.where(id: facebook(inboxes, account)))
+  end
+
+  def self.instagram(inboxes, account)
+    return Inbox.none unless AccountModules.enabled?(account, 'channel_instagram')
+
+    unified = Channel::Instagram.unified_login.where(account_id: account.id)
+    inboxes.where(channel_type: 'Channel::Instagram', channel_id: unified.select(:id)).select(:id)
+  end
+
+  def self.facebook(inboxes, account)
+    return Inbox.none unless AccountModules.enabled?(account, 'channel_facebook')
+
+    inboxes.where(channel_type: 'Channel::FacebookPage').select(:id)
+  end
+
   private
 
   def ensure_person
@@ -20,20 +38,6 @@ module SocialInboxes
   end
 
   def social_inboxes
-    inboxes = Current.user.assigned_inboxes
-    inboxes.where(id: instagram_inboxes(inboxes)).or(inboxes.where(id: facebook_inboxes(inboxes)))
-  end
-
-  def instagram_inboxes(inboxes)
-    return Inbox.none unless AccountModules.enabled?(Current.account, 'channel_instagram')
-
-    unified = Channel::Instagram.unified_login.where(account_id: Current.account.id)
-    inboxes.where(channel_type: 'Channel::Instagram', channel_id: unified.select(:id)).select(:id)
-  end
-
-  def facebook_inboxes(inboxes)
-    return Inbox.none unless AccountModules.enabled?(Current.account, 'channel_facebook')
-
-    inboxes.where(channel_type: 'Channel::FacebookPage').select(:id)
+    SocialInboxes.of(Current.user.assigned_inboxes, Current.account)
   end
 end
