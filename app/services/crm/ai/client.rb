@@ -38,7 +38,7 @@ class Crm::Ai::Client
   # What answers, routes or reads the customer on its own. Help for the team
   # (reply suggestion, summary, transcription, label suggestion...) is not here.
   CUSTOMER_FEATURES = %w[agent router faq_answer classify_reply voice_reply voice_call web_search image_creation video_creation
-                         contact_memory].freeze
+                         contact_memory agent_consult].freeze
   BLOCKED_STATUSES = {
     disabled: 'blocked_disabled', over_budget: 'blocked_budget', provider_missing: 'blocked_provider'
   }.freeze

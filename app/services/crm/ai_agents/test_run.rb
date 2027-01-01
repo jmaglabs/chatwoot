@@ -9,6 +9,8 @@
 # answering_id: the agent the test conversation was passed to, when it was.
 # transfers: passes already made for the last customer message.
 #
+# A question to a colleague is asked for real, and shown with its answer.
+#
 # Tools of other systems that only look things up are called for real, with the
 # arguments the model chose; tools that change something are never run here.
 #
@@ -149,7 +151,15 @@ class Crm::AiAgents::TestRun
     query = Crm::AiAgents::Prompt.recent_customer_text(@messages)
     context = Crm::Ai::Context.new(conversation: Conversation.new(account: @agent.account), query: query, agent: @answering)
     Crm::AiAgents::Prompt.new(agent: @answering, actions: actions, context: context, targets: targets, toolbox: toolbox,
-                              came_from: (@agent.name if @transfers.positive? && @answering.id != @agent.id))
+                              consultant: consultation.tool_for(@answering), came_from: came_from)
+  end
+
+  def came_from
+    @agent.name if @transfers.positive? && @answering.id != @agent.id
+  end
+
+  def consultation
+    @consultation ||= Crm::AiAgents::Consultation.new(account: @agent.account, feature: 'test')
   end
 
   def toolbox
@@ -206,12 +216,22 @@ class Crm::AiAgents::TestRun
     { reason: reason, summary: summary.to_s.strip.presence, message: message.presence }
   end
 
+  # The tokens and the cost of the answer and of the question to a colleague.
+  def spent(usage)
+    usages = [usage, *consults.map(&:usage)].compact
+    { input_tokens: usages.sum(&:input_tokens), output_tokens: usages.sum(&:output_tokens), cost_cents: usages.sum(&:cost_cents).to_f }
+  end
+
+  def consults
+    @consultation&.entries.to_a
+  end
+
   def report(usage: nil, **details)
     {
       agent_id: @answering.id, agent_name: @answering.name,
       reply: nil, handoff: nil, transfer: nil, actions: [], error: nil, tools: (@toolbox&.results || []),
-      model: usage&.model, input_tokens: usage&.input_tokens.to_i, output_tokens: usage&.output_tokens.to_i,
-      cost_cents: usage&.cost_cents.to_f, latency_ms: usage&.latency_ms
+      consults: consults.map { |entry| entry.to_h.except(:usage) },
+      model: usage&.model, latency_ms: usage&.latency_ms, **spent(usage)
     }.merge(details)
   end
 end

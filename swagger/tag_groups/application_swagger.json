@@ -23854,6 +23854,22 @@
                     "description": "IDs dos agentes para quem ele pode passar a conversa",
                     "example": []
                   },
+                  "consult_agent_ids": {
+                    "type": "array",
+                    "description": "IDs dos agentes da conta que este pode consultar antes de responder (até 10; vazio desliga)",
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "action_autonomy": {
+                    "type": "string",
+                    "description": "Nas ações em outros sistemas: `ask` pede a aprovação de uma pessoa da equipe depois que o cliente confirma; `auto` faz sozinho",
+                    "enum": [
+                      "ask",
+                      "auto"
+                    ],
+                    "example": "ask"
+                  },
                   "handoff_team_id": {
                     "type": [
                       "integer",
@@ -24217,6 +24233,22 @@
                     "description": "IDs dos agentes para quem ele pode passar a conversa",
                     "example": []
                   },
+                  "consult_agent_ids": {
+                    "type": "array",
+                    "description": "IDs dos agentes da conta que este pode consultar antes de responder (até 10; vazio desliga)",
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "action_autonomy": {
+                    "type": "string",
+                    "description": "Nas ações em outros sistemas: `ask` pede a aprovação de uma pessoa da equipe depois que o cliente confirma; `auto` faz sozinho",
+                    "enum": [
+                      "ask",
+                      "auto"
+                    ],
+                    "example": "ask"
+                  },
                   "handoff_team_id": {
                     "type": [
                       "integer",
@@ -24574,6 +24606,22 @@
                     },
                     "description": "IDs dos agentes para quem ele pode passar a conversa",
                     "example": []
+                  },
+                  "consult_agent_ids": {
+                    "type": "array",
+                    "description": "IDs dos agentes da conta que este pode consultar antes de responder (até 10; vazio desliga)",
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "action_autonomy": {
+                    "type": "string",
+                    "description": "Nas ações em outros sistemas: `ask` pede a aprovação de uma pessoa da equipe depois que o cliente confirma; `auto` faz sozinho",
+                    "enum": [
+                      "ask",
+                      "auto"
+                    ],
+                    "example": "ask"
                   },
                   "handoff_team_id": {
                     "type": [
@@ -24934,6 +24982,22 @@
                     },
                     "description": "IDs dos agentes para quem ele pode passar a conversa",
                     "example": []
+                  },
+                  "consult_agent_ids": {
+                    "type": "array",
+                    "description": "IDs dos agentes da conta que este pode consultar antes de responder (até 10; vazio desliga)",
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "action_autonomy": {
+                    "type": "string",
+                    "description": "Nas ações em outros sistemas: `ask` pede a aprovação de uma pessoa da equipe depois que o cliente confirma; `auto` faz sozinho",
+                    "enum": [
+                      "ask",
+                      "auto"
+                    ],
+                    "example": "ask"
                   },
                   "handoff_team_id": {
                     "type": [
@@ -25886,6 +25950,22 @@
                               "items": {
                                 "type": "integer"
                               }
+                            },
+                            "consult_agent_ids": {
+                              "type": "array",
+                              "description": "IDs dos agentes da conta que este pode consultar antes de responder (até 10; vazio desliga)",
+                              "items": {
+                                "type": "integer"
+                              }
+                            },
+                            "action_autonomy": {
+                              "type": "string",
+                              "description": "Nas ações em outros sistemas: `ask` pede a aprovação de uma pessoa da equipe depois que o cliente confirma; `auto` faz sozinho",
+                              "enum": [
+                                "ask",
+                                "auto"
+                              ],
+                              "example": "ask"
                             },
                             "handoff_assignee_id": {
                               "type": [
@@ -55308,6 +55388,22 @@
                 "items": {
                   "type": "integer"
                 }
+              },
+              "consult_agent_ids": {
+                "type": "array",
+                "description": "IDs dos agentes que este pode consultar antes de responder",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "action_autonomy": {
+                "type": "string",
+                "description": "Nas ações em outros sistemas: `ask` pede a aprovação de uma pessoa da equipe; `auto` faz sozinho",
+                "enum": [
+                  "ask",
+                  "auto"
+                ],
+                "example": "ask"
               },
               "created_at": {
                 "type": "string",

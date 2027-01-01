@@ -2,6 +2,8 @@ require 'rails_helper'
 
 # Dados fictícios.
 RSpec.describe Lgpd::ContactAnonymizer do
+  include_context 'with CRM AI account key encryption'
+
   let(:account) { create(:account, locale: 'pt_BR') }
   let(:admin) { create(:user, account: account, role: :administrator, name: 'Bia Teste') }
   let(:contact) do
@@ -248,6 +250,16 @@ RSpec.describe Lgpd::ContactAnonymizer do
     expect(analysis.next_step).to start_with('Ligar para [telefone removido]')
     expect(analysis.next_step.length).to be <= CrmAiConversationAnalysis::NEXT_STEP_CHARS
     expect(analysis.situation).to eq('needs_reply')
+  end
+
+  it 'refuses the AI actions waiting for approval and masks what they would send', :aggregate_failures do
+    tool = create(:crm_ai_tool, :action, account: account)
+    approval = CrmAiActionApproval.create!(account: account, conversation: conversation, crm_ai_tool: tool, label: tool.name,
+                                           arguments: { 'reason' => 'Ana Fictícia quer cancelar' })
+
+    perform
+
+    expect(approval.reload).to have_attributes(status: 'refused', arguments: { 'reason' => '[nome removido] quer cancelar' })
   end
 
   it 'does not touch another contact or another account', :aggregate_failures do

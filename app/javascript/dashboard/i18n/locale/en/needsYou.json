@@ -1,0 +1,37 @@
+{
+  "NEEDS_YOU": {
+    "SIDEBAR": "Needs you",
+    "TITLE": "Needs you",
+    "DESCRIPTION": "Everything waiting for a decision of the team, in one place.",
+    "REFRESH": "Refresh",
+    "SEE_ALL": "See all",
+    "CLEAR": "Nothing is waiting for you.",
+    "LOAD_ERROR": "This group could not be loaded. Refresh to try again.",
+    "OPEN_CONVERSATION": "Open conversation #{id}",
+    "GROUPS": {
+      "APPROVALS": "Actions to approve",
+      "HELP": "Conversations asking for help",
+      "TEAM": "AI team proposals",
+      "COMMENTS": "Comments",
+      "REVIEWS": "Google reviews",
+      "KNOWLEDGE": "Knowledge suggestions"
+    },
+    "APPROVALS": {
+      "BY": "asked by {name}",
+      "UNTIL": "Valid until {date}",
+      "APPROVE": "Approve and run",
+      "REJECT": "Reject",
+      "DONE": "Action done.",
+      "REFUSED": "Action rejected.",
+      "FAILED": "Approved, but the other system answered with an error. Check the conversation.",
+      "ERROR": "The decision could not be saved."
+    },
+    "HELP": {
+      "WITH": "With {name}",
+      "ATTEND": "Attend"
+    },
+    "COMMENTS": {
+      "OPEN": "Open in Comments"
+    }
+  }
+}

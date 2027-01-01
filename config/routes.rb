@@ -176,6 +176,12 @@ Rails.application.routes.draw do
                 post :reject
               end
             end
+            resources :ai_action_approvals, only: [:index] do
+              member do
+                post :approve
+                post :reject
+              end
+            end
             resource :ai_reply_suggestion, only: [:show, :create]
             resources :ai_agents, only: [:index, :show, :create, :update, :destroy] do
               member do

@@ -1611,6 +1611,11 @@ pt_BR:
       provider_without_key: 'Cadastre a key deste provedor em Ver tudo em IA › Configurações da IA antes de escolher ele.'
       account_ai_missing: 'Escolha a IA principal da conta em Configurações da IA antes de usar ela aqui.'
       routing_description_long: 'O texto de quando chamar este agente pode ter até 500 caracteres.'
+      consult_invalid: 'Escolha outros agentes de IA desta conta para consultar.'
+      consult_too_many: 'Escolha até 10 agentes para consultar.'
+      action_autonomy_invalid: 'Escolha se as ações esperam a equipe ou não.'
+      approval_decided: 'Este pedido já foi decidido ou está antigo demais.'
+      approval_unavailable: 'Esta ação não pode mais ser executada: a ferramenta ou o agente mudou ou foi desligado depois do pedido.'
       route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'
       conversation_taken: 'Esta conversa já foi aberta por uma pessoa e não volta para a IA. Se o cliente escrever depois de resolvida, ela começa de novo com a IA.'
       handoff_released: 'Esta conversa já foi devolvida para a IA.'
@@ -1670,6 +1675,9 @@ pt_BR:
       tool_failed: 'Não consegui consultar isso agora. Vou chamar uma pessoa do time para ajudar você.'
       tool_failed_summary: 'A ferramenta "%{tool}" de outro sistema não respondeu, então a IA parou.'
       promised_summary: 'A IA disse ao cliente que uma pessoa ia continuar (ou pediu para aguardar), sem passar a conversa. Ela foi passada agora: responda ao cliente.'
+      # An action waits for the team (CrmAiActionApproval).
+      action_approval: "Anotei o seu pedido. Uma pessoa da equipe precisa aprovar antes; já retornamos."
+      action_approval_summary: 'A IA precisa de aprovação para executar "%{tool}". O cliente já confirmou. Aprove ou recuse em "Precisa de você" e depois responda ao cliente.'
       note: 'O agente de IA %{agent} passou esta conversa para uma pessoa. Motivo: %{reason}.'
       summary: 'Resumo'
       reasons:
@@ -1718,6 +1726,11 @@ pt_BR:
     activity:
       # Conversation activity when resolving gives a conversation a person had back to the AI (Crm::AiAgents::BackOnResolve).
       given_back_on_resolve: 'Devolvida para a IA ao resolver'
+    approvals:
+      note_done: "%{person} aprovou a ação \"%{action}\" e ela foi executada. Responda ao cliente."
+      note_failed: "%{person} aprovou a ação \"%{action}\", mas o outro sistema não confirmou. Confira lá antes de fazer de novo."
+      note_unavailable: "%{person} aprovou a ação \"%{action}\", mas ela não pode mais ser executada: a ferramenta ou o agente mudou ou foi desligado depois do pedido. Nada foi enviado. Responda ao cliente."
+      note_refused: "%{person} recusou a ação \"%{action}\". Nada foi feito. Responda ao cliente."
     transfer:
       note: 'O agente de IA %{from} passou esta conversa para o agente de IA %{to}. Resumo: %{summary}'
     actions:

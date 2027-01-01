@@ -29,6 +29,7 @@
     },
     "FEATURES": {
       "AGENT": "AI agent",
+      "AGENT_CONSULT": "Question between agents",
       "AUDIO_TRANSCRIPTION": "Audio to text",
       "ROUTER": "Router",
       "REPLY_SUGGESTION": "Reply suggestion",
