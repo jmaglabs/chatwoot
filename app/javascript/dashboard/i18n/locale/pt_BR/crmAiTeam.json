@@ -155,6 +155,7 @@
       "MOVED_BRAIN_LINK": "Abrir o Cérebro",
       "MOVED_EVALUATE": "As notas do atendimento (Auditor) são configuradas em Avaliações.",
       "MOVED_EVALUATE_LINK": "Abrir Avaliações",
+      "ADMINS_ONLY": "Só administradores ligam e ajustam este agente.",
       "SUGGEST_HELP_COORDINATOR": "Mostra o plano e espera a aprovação antes de passar as tarefas.",
       "AUTO_HELP_COORDINATOR": "Passa as tarefas sem pedir aprovação, dentro dos limites."
     },

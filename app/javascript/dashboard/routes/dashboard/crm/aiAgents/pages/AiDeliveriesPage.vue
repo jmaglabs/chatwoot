@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
+import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import { useMapGetter } from 'dashboard/composables/store';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
@@ -38,6 +39,7 @@ const { t, locale } = useI18n();
 const { accountId, accountScopedRoute } = useAccount();
 const isFeatureEnabled = useMapGetter('accounts/isFeatureEnabledonAccount');
 const { isAdmin } = useAdmin();
+const { formatMessage } = useMessageFormatter();
 
 const deliveries = ref([]);
 const meta = ref(null);
@@ -60,6 +62,8 @@ const hasGoals = computed(() =>
   isFeatureEnabled.value(accountId.value, FEATURE_FLAGS.CRM_FUNNELS)
 );
 const money = cents => formatUsd(cents, locale.value);
+// The agents write in Markdown; "Copiar" keeps the text as written.
+const html = content => formatMessage(content, false, false);
 const dateOf = seconds =>
   new Intl.DateTimeFormat(toLocaleTag(locale.value), {
     dateStyle: 'short',
@@ -370,12 +374,11 @@ onBeforeUnmount(() => {
               <span class="text-xs font-medium text-n-slate-11">
                 {{ t('CRM_AI_DELIVERIES.CONTENT') }}
               </span>
-              <p
-                class="p-3 mb-0 text-sm whitespace-pre-wrap rounded-lg [overflow-wrap:anywhere] bg-n-alpha-1 text-n-slate-12"
+              <div
+                v-dompurify-html="html(delivery.content)"
+                class="p-3 overflow-x-auto text-sm rounded-lg [overflow-wrap:anywhere] bg-n-alpha-1 text-n-slate-12 [&_p]:m-0 [&_p+p]:mt-2 [&_ul]:my-1 [&_ul]:ps-4 [&_ul]:list-disc [&_ol]:my-1 [&_ol]:ps-4 [&_ol]:list-decimal [&_h1]:mt-3 [&_h1]:mb-1 [&_h1]:text-sm [&_h2]:mt-3 [&_h2]:mb-1 [&_h2]:text-sm [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-sm [&_table]:my-2 [&_td]:p-1 [&_td]:align-top [&_td]:[overflow-wrap:normal] [&_th]:[overflow-wrap:normal] [&_th]:p-1 [&_th]:text-start [&_td]:border [&_th]:border [&_td]:border-n-weak [&_th]:border-n-weak"
                 data-testid="delivery-content"
-              >
-                {{ delivery.content }}
-              </p>
+              />
             </div>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -418,6 +421,7 @@ onBeforeUnmount(() => {
               type="button"
               data-testid="delivery-retry"
               :is-loading="busyId === delivery.id"
+              :disabled="busyId === delivery.id"
               @click="askAgain(delivery)"
             />
             <Button

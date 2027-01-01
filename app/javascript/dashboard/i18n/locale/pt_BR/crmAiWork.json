@@ -46,6 +46,7 @@
       "AGENT_GONE": "O agente deste pedido foi apagado.",
       "GENERAL_OFF": "O agente geral está desligado na Equipe de IA.",
       "NOT_ALLOWED": "Quem salvou a rotina não é mais administrador. Um administrador precisa salvar de novo.",
+      "SAVER_GONE": "Quem salvou a rotina não cuida mais dos agentes. Salve a rotina de novo.",
       "DAILY_LIMIT": "O limite de 20 tarefas automáticas do dia foi atingido.",
       "INTERRUPTED": "O servidor reiniciou antes de terminar.",
       "FAILED": "A IA não respondeu. Confira a chave e o modelo em Configurações da IA."

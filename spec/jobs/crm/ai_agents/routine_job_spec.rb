@@ -36,6 +36,16 @@ RSpec.describe Crm::AiAgents::RoutineJob do
     expect(due.reload.last_error).to eq('daily_limit')
   end
 
+  it 'stops the routine of an agent when who saved it left the account' do
+    due = routine(frequency: 'daily')
+    AccountUser.find_by!(account: account, user: admin).destroy!
+
+    described_class.new.perform(now: now)
+
+    expect(CrmAiDelivery.count).to eq(0)
+    expect(due.reload.last_error).to eq('saver_gone')
+  end
+
   it 'asks the general agent as the person who saved it, in a chat of theirs' do
     central = instance_double(Crm::AiTeam::Central)
     allow(Crm::AiTeam::Central).to receive(:new).and_return(central)

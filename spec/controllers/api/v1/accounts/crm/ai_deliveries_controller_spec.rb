@@ -36,6 +36,16 @@ RSpec.describe 'CRM AI deliveries and routines API', type: :request do
     expect(CrmAiDelivery.count).to eq(0)
   end
 
+  it 'asks a failed delivery again only once and keeps it in the daily cap' do
+    delivery = CrmAiDelivery.hand_out!(agent, title: 'Post', request: 'Escreva.', automatic: true)
+    delivery.fail!('failed')
+    same = CrmAiDelivery.find(delivery.id)
+
+    expect(delivery.retry!).to be(true)
+    expect(same.retry!).to be(false)
+    expect(CrmAiDelivery.automatic_left(account)).to eq(CrmAiDelivery::MAX_AUTOMATIC_PER_DAY - 1)
+  end
+
   it 'saves a routine switched off, runs as who saved it and refuses another account agent' do
     call(:post, 'ai_routines', params: routine_params)
 

@@ -24,19 +24,28 @@ class Crm::AiAgents::RoutineJob < ApplicationJob
     routine.update_columns(last_error: error) if error # rubocop:disable Rails/SkipsModelValidations
   end
 
-  # nil, or why nothing was handed out.
+  # nil, or why nothing was handed out. It runs only while who saved it still
+  # manages the AI agents.
   def hand_out(routine, now)
-    return 'daily_limit' if CrmAiDelivery.automatic_left(routine.account, now: now).zero?
+    return 'saver_gone' unless saver(routine)&.allowed?('ai_agent_manage')
 
-    CrmAiDelivery.hand_out!(routine.agent, title: routine.title, request: routine.request, user: routine.user, routine: routine,
-                                           automatic: true)
-    nil
+    CrmAiDelivery.with_automatic_left(routine.account, now: now) do |left|
+      next 'daily_limit' if left.zero?
+
+      CrmAiDelivery.hand_out!(routine.agent, title: routine.title, request: routine.request, user: routine.user, routine: routine,
+                                             automatic: true)
+      nil
+    end
+  end
+
+  def saver(routine)
+    AccountUser.find_by(account_id: routine.account_id, user_id: routine.user_id)
   end
 
   # As the person who saved the routine, in a chat of the Central de IA: the plan
   # waits there and in "Precisa de você", or runs alone, as the autonomy says.
   def ask_general_agent(routine)
-    account_user = AccountUser.find_by(account_id: routine.account_id, user_id: routine.user_id)
+    account_user = saver(routine)
     return 'not_allowed' unless account_user&.administrator?
 
     answer = Crm::AiTeam::Central.new(account_user).ask(thread_of(routine), routine.request, agent_kind: 'coordinator')
