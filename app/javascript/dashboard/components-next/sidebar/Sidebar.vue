@@ -6,6 +6,7 @@ import {
   useRouteAccess,
   useSidebarResize,
 } from './provider';
+import { useActiveConversationCount } from './useActiveConversationCount';
 import { useAreaNavigation } from './useAreaNavigation';
 import { useAreaFlyout } from './useAreaFlyout';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -254,9 +255,8 @@ useEventListener(document, 'touchend', onResizeEnd);
 const inboxes = useMapGetter('inboxes/getInboxes');
 const labels = useMapGetter('labels/getConversationLabelsOnSidebar');
 const contactLabels = useMapGetter('labels/getContactLabelsOnSidebar');
-const allUnreadCount = useMapGetter(
-  'conversationUnreadCounts/getAllUnreadCount'
-);
+// Open and pending conversations together, on "Todas as conversas".
+const activeConversationCount = useActiveConversationCount(accountId);
 const getInboxUnreadCount = useMapGetter(
   'conversationUnreadCounts/getInboxUnreadCount'
 );
@@ -507,7 +507,7 @@ const sectionEntries = computed(() => ({
       name: 'Conversation',
       label: t('SIDEBAR.CONVERSATIONS'),
       icon: 'i-lucide-message-circle',
-      unreadCount: Number(allUnreadCount.value) || 0,
+      unreadCount: Number(activeConversationCount.value) || 0,
       // The area is known before the folders, teams and labels load.
       activeOn: [
         'inbox_dashboard',
@@ -520,8 +520,10 @@ const sectionEntries = computed(() => ({
           name: 'All',
           label: t('SIDEBAR.ALL_CONVERSATIONS'),
           icon: 'i-lucide-inbox',
-          // The server already leaves emails and phone calls out of this number.
-          badgeCount: allUnreadCount.value,
+          // The server leaves groups, emails and phone calls out of this number.
+          badgeCount: activeConversationCount.value,
+          // The same number is on the name of the closed group.
+          isGroupCount: true,
           // The lists of the WhatsApp window and "Aguardando resposta" have no
           // item of their own: the overview opens them.
           activeOn: [

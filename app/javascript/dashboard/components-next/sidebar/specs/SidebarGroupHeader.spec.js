@@ -30,6 +30,15 @@ describe('SidebarGroupHeader', () => {
     expect(wrapper.text()).not.toContain('6');
   });
 
+  it('keeps the number when closed with another screen of the group open', () => {
+    const wrapper = mountHeader({
+      expandable: true,
+      hasActiveChild: true,
+      unreadCount: 6,
+    });
+    expect(wrapper.text()).toContain('6');
+  });
+
   it('opens the group by its name and folds it by the arrow', async () => {
     const wrapper = mountHeader({
       to: { name: 'call_log' },

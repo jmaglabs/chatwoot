@@ -26,7 +26,7 @@ const dynamicCount = useMapGetter(props.getterKeys.count);
 // An open group shows its numbers on its own lists.
 const count = computed(() => {
   if (!props.expandable) return dynamicCount.value || 0;
-  return props.isExpanded || props.hasActiveChild ? 0 : props.unreadCount;
+  return props.isExpanded ? 0 : props.unreadCount;
 });
 
 // A real link so Cmd/Ctrl-click opens it in a new tab; a plain click keeps
