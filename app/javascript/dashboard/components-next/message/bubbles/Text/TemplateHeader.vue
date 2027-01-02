@@ -17,8 +17,16 @@ const url = computed(() =>
   isHttpLink(header.value.url) ? header.value.url : null
 );
 const mediaFailed = ref(false);
+// A copy can ask its media to wait: it is then loaded only after a click.
+const mediaAsked = ref(false);
+const waitsForClick = computed(
+  () => header.value.load === 'click' && !mediaAsked.value
+);
 const showsMedia = type =>
-  header.value.type === type && !!url.value && !mediaFailed.value;
+  header.value.type === type &&
+  !!url.value &&
+  !mediaFailed.value &&
+  !waitsForClick.value;
 
 const typeLabel = computed(
   () =>
@@ -31,6 +39,13 @@ const typeLabel = computed(
 const file = computed(() => {
   const info = getFileInfo(header.value.name || url.value || '');
   return { name: header.value.name || info.name, type: info.type };
+});
+const showLabel = computed(() => {
+  if (!url.value || !waitsForClick.value) return undefined;
+  return {
+    image: t('WHATSAPP_TEMPLATES.MESSAGE.SHOW_IMAGE'),
+    video: t('WHATSAPP_TEMPLATES.MESSAGE.SHOW_VIDEO'),
+  }[header.value.type];
 });
 
 const place = computed(() => {
@@ -98,7 +113,11 @@ const roundLinkClass =
       @error="mediaFailed = true"
     />
 
-    <div v-else-if="typeLabel" :class="cardClass" data-template-file>
+    <div
+      v-else-if="typeLabel"
+      :class="[cardClass, { 'flex-wrap': showLabel }]"
+      data-template-file
+    >
       <span
         class="grid text-xl rounded-lg size-9 shrink-0 place-content-center bg-n-solid-1"
       >
@@ -135,6 +154,16 @@ const roundLinkClass =
       >
         <span class="i-lucide-download size-4" />
       </a>
+      <button
+        v-if="showLabel"
+        type="button"
+        class="w-full px-2 py-1.5 text-xs font-medium text-center break-words transition-colors rounded-md bg-n-solid-1 text-n-slate-12 outline outline-1 outline-offset-[-1px] outline-n-weak hover:bg-n-alpha-2"
+        :title="t('WHATSAPP_TEMPLATES.MESSAGE.SHOW_MEDIA_HINT')"
+        data-template-show
+        @click="mediaAsked = true"
+      >
+        {{ showLabel }}
+      </button>
     </div>
 
     <div
