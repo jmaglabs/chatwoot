@@ -1,0 +1,192 @@
+require 'rails_helper'
+
+# The whole way of a short link, through every layer of the product: the address of the links
+# opens the links and nothing else, and the links do not exist on the address of the panel.
+RSpec.describe 'Short links on their own address', type: :request do
+  let(:account) { create(:account) }
+  let!(:link) { create(:short_link, account: account, slug: 'promo-2027', destination_url: 'https://shop.example.com/offer?ref=1') }
+  let(:phone) do
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+  end
+
+  around { |example| with_modified_env(SHORT_LINKS_DOMAIN: 'go.example.com') { example.run } }
+
+  def open_link(path, host: 'go.example.com', verb: :get, agent: phone, **headers)
+    host! host
+    public_send(verb, path, headers: { 'User-Agent' => agent }.merge(headers))
+    response
+  end
+
+  describe 'opening a link' do
+    it 'goes to the destination and counts the opening' do
+      expect { open_link('/promo-2027', 'Referer' => 'https://www.social.example/p/1') }.to change(ShortLinkClick, :count).by(1)
+
+      expect(response).to have_http_status(:found)
+      expect(response.headers['Location']).to eq('https://shop.example.com/offer?ref=1')
+      expect(link.reload).to have_attributes(clicks_count: 1, last_clicked_at: be_within(1.minute).of(Time.current))
+      expect(ShortLinkClick.last)
+        .to have_attributes(short_link_id: link.id, account_id: account.id, device: 'mobile', referrer_host: 'social.example')
+    end
+
+    it 'is a redirect that nobody keeps, out of the searches, and leaves no cookie' do
+      open_link('/promo-2027')
+
+      expect(response.headers['Cache-Control']).to eq('no-store')
+      expect(response.headers['X-Robots-Tag']).to eq('noindex, nofollow')
+      expect(response.headers['Set-Cookie']).to be_blank
+    end
+
+    it 'opens whatever the case and with a bar at the end' do
+      expect(open_link('/PROMO-2027').headers['Location']).to eq('https://shop.example.com/offer?ref=1')
+      expect(open_link('/promo-2027/').headers['Location']).to eq('https://shop.example.com/offer?ref=1')
+      expect(link.reload.clicks_count).to eq(2)
+    end
+
+    it 'adds the campaign of the link and the click id of the ad, and nothing else of what came' do
+      link.update!(utm_source: 'Newsletter', utm_campaign: 'Verão 2027')
+
+      open_link('/promo-2027?gclid=Cj0_abc-1.2&next=https://evil.example&utm_source=other')
+
+      expect(response.headers['Location']).to eq('https://shop.example.com/offer?ref=1&utm_source=newsletter&utm_campaign=verao-2027&gclid=Cj0_abc-1.2')
+    end
+
+    it 'opens but does not count what is not a person opening it' do
+      previews = ['WhatsApp/2.23.20.0', 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', 'TelegramBot (like TwitterBot)',
+                  'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'curl/8.5.0', '']
+
+      expect do
+        previews.each { |agent| expect(open_link('/promo-2027', agent: agent)).to have_http_status(:found), agent }
+        expect(open_link('/promo-2027', verb: :head)).to have_http_status(:found)
+        expect(open_link('/promo-2027', 'Sec-Purpose' => 'prefetch;prerender')).to have_http_status(:found)
+      end.not_to change(ShortLinkClick, :count)
+      expect(link.reload.clicks_count).to eq(0)
+    end
+
+    it 'still opens when the count fails' do
+      allow(ShortLinkClick).to receive(:create!).and_raise(ActiveRecord::StatementInvalid)
+
+      expect(open_link('/promo-2027')).to have_http_status(:found)
+    end
+  end
+
+  describe 'a link that does not open' do
+    def expect_page(status, title)
+      expect(response).to have_http_status(status)
+      expect(response.body).to include("<title>#{title}</title>")
+      expect_closed_headers(response.headers)
+    end
+
+    # A page that loads nothing, that nobody keeps, out of the searches, without a cookie.
+    def expect_closed_headers(headers)
+      expect(headers['Content-Security-Policy']).to start_with("default-src 'none'")
+      expect(headers).to include('Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow')
+      expect(headers['Set-Cookie']).to be_blank
+      expect(headers['Location']).to be_nil
+    end
+
+    it 'says "not found" for an ending nobody has, and for the bare address' do
+      open_link('/nothing-here')
+      expect_page(:not_found, 'Link not found')
+
+      open_link('/')
+      expect_page(:not_found, 'Link not found')
+    end
+
+    it 'says it is no longer available when it was turned off, expired or deleted' do
+      link.update!(active: false)
+      open_link('/promo-2027')
+      expect_page(:gone, 'This link is no longer available')
+
+      link.update!(active: true, expires_at: 1.hour.from_now)
+      travel_to(2.hours.from_now) { open_link('/promo-2027') }
+      expect_page(:gone, 'This link is no longer available')
+
+      link.destroy!
+      open_link('/promo-2027')
+      expect_page(:gone, 'This link is no longer available')
+      expect(ShortLinkClick.count).to eq(0)
+    end
+
+    it 'does not open the links of a suspended account' do
+      account.update!(status: :suspended)
+
+      open_link('/promo-2027')
+
+      expect_page(:gone, 'This link is no longer available')
+    end
+
+    it 'speaks the language of the account of the link, or the one of the browser' do
+      account.update!(locale: 'pt_BR')
+      link.update!(active: false)
+      open_link('/promo-2027')
+      expect_page(:gone, 'Este link não está mais disponível')
+      expect(response.body).to include('<html lang="pt-BR"')
+
+      open_link('/nothing-here', 'Accept-Language' => 'pt-BR,pt;q=0.9,en;q=0.8')
+      expect_page(:not_found, 'Link não encontrado')
+
+      open_link('/nothing-here', 'Accept-Language' => 'xx-YY, *;q=0.5')
+      expect_page(:not_found, 'Link not found')
+    end
+  end
+
+  describe 'the address of the links' do
+    it 'serves nothing of the product: no panel, no login, no API, no files' do
+      ['/app/login', '/app/accounts/1/dashboard', '/api/v1/profile', '/super_admin/sign_in', '/404.html', '/favicon.ico',
+       '/swagger/index.html', '/hc/anything', '/survey/responses/abc', '/l/abc', '/short-links-gate/promo-2027'].each do |path|
+        expect(open_link(path)).to have_http_status(:not_found), path
+        expect(response.body).to eq("Not found\n"), path
+        expect(response.headers['Set-Cookie']).to be_blank, path
+      end
+      expect(link.reload.clicks_count).to eq(0)
+    end
+
+    it 'has no login, no API and no cable behind the names that look like a link' do
+      %w[/api /app /auth /cable /health /login /super_admin /swagger /robots].each do |path|
+        expect(open_link(path)).to have_http_status(:not_found), path
+        expect(response.body).to include('<title>Link not found</title>'), path
+      end
+    end
+
+    it 'takes nothing that is sent to it' do
+      host! 'go.example.com'
+      post '/auth/sign_in', params: { email: 'someone@example.com', password: 'Password1!' }
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).to eq("Not found\n")
+      expect(response.headers).not_to have_key('access-token')
+    end
+
+    it 'is the same when a proxy tells the address in a header' do
+      told = { 'X-Forwarded-Host' => 'go.example.com' }
+
+      expect(open_link('/promo-2027', host: 'internal.example', **told)).to have_http_status(:found)
+      expect(open_link('/api/v1/profile', host: 'internal.example', **told).body).to eq("Not found\n")
+    end
+  end
+
+  describe 'the address of the panel' do
+    it 'does not open the links, by their ending or by the inner path' do
+      ['/promo-2027', '/short-links-gate', '/short-links-gate/promo-2027'].each do |path|
+        expect(open_link(path, host: 'app.example.com')).to have_http_status(:not_found), path
+        expect(response.headers['Location']).to be_nil
+      end
+      expect(link.reload.clicks_count).to eq(0)
+    end
+
+    it 'keeps serving the product' do
+      expect(open_link('/api', host: 'app.example.com')).to have_http_status(:ok)
+    end
+  end
+
+  describe 'an installation without an address for the links' do
+    around { |example| with_modified_env(SHORT_LINKS_DOMAIN: nil) { example.run } }
+
+    it 'treats that name as any other: the product answers and no link opens' do
+      expect(open_link('/api')).to have_http_status(:ok)
+      expect(open_link('/promo-2027')).to have_http_status(:not_found)
+      expect(open_link('/short-links-gate/promo-2027')).to have_http_status(:not_found)
+      expect(link.reload.clicks_count).to eq(0)
+    end
+  end
+end

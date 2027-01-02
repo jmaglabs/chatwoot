@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils';
+import { reactive } from 'vue';
 import { createStore } from 'vuex';
 import ReplyBottomPanel from '../ReplyBottomPanel.vue';
 
@@ -21,9 +22,16 @@ vi.mock('dashboard/composables/usePolicy', () => ({
   usePolicy: () => ({ can: () => permissions.contacts }),
 }));
 
+// The systems an administrator opened to the person in the account.
+const session = reactive({ systems: ['chat', 'social'] });
+
 const store = createStore({
   getters: {
     getCurrentAccountId: () => 1,
+    getCurrentUser: () => ({
+      id: 7,
+      accounts: [{ id: 1, systems: session.systems }],
+    }),
     'accounts/isFeatureEnabledonAccount': () => () => false,
     'accounts/getAccount': () => () => ({ settings: account.settings }),
     getUISettings: () => ({}),
@@ -231,5 +239,75 @@ describe('Location and contact in ReplyBottomPanel', () => {
       );
       wrapper.unmount();
     });
+  });
+});
+
+describe('Short link in ReplyBottomPanel', () => {
+  const shorten = wrapper => wrapper.find('[data-test-id="shorten-link"]');
+
+  beforeEach(() => {
+    session.systems = ['chat', 'links'];
+  });
+  afterEach(() => {
+    session.systems = ['chat', 'social'];
+  });
+
+  it('is a row of the "+" menu of the phone, which closes after it', async () => {
+    const wrapper = mountPanel();
+    await wrapper.get('[data-testid="reply-tools-button"]').trigger('click');
+    expect(shorten(wrapper).text()).toBe('SHORT_LINKS.REPLY.BUTTON');
+
+    await shorten(wrapper).trigger('click');
+    expect(wrapper.emitted('shortenLink')).toHaveLength(1);
+    expect(menuIsOpen(wrapper)).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('is a button of the desktop bar, named for screen readers', async () => {
+    const wrapper = mountPanel({ compact: false });
+    expect(shorten(wrapper).attributes('aria-label')).toBe(
+      'SHORT_LINKS.REPLY.BUTTON'
+    );
+
+    await shorten(wrapper).trigger('click');
+    expect(wrapper.emitted('shortenLink')).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it('is there in a private note and in every inbox', () => {
+    [
+      { isNote: true, isOnPrivateNote: true },
+      { inbox: { channel_type: 'Channel::WebWidget' } },
+      { inbox: { channel_type: 'Channel::Email' } },
+    ].forEach(props =>
+      [true, false].forEach(compact => {
+        const wrapper = mountPanel({ ...props, compact });
+        expect(shorten(wrapper).exists()).toBe(true);
+        wrapper.unmount();
+      })
+    );
+  });
+
+  it.each([
+    ['only the other systems', ['chat', 'social']],
+    ['no list of systems in the session', undefined],
+    ['no system at all', []],
+  ])('is not offered to who has %s', (_, systems) => {
+    session.systems = systems;
+    [true, false].forEach(compact => {
+      const wrapper = mountPanel({ compact });
+      expect(shorten(wrapper).exists()).toBe(false);
+      wrapper.unmount();
+    });
+  });
+
+  it('leaves while the editor is closed or a voice message is recorded', () => {
+    [{ isEditorDisabled: true }, { isRecordingAudio: true }].forEach(props =>
+      [true, false].forEach(compact => {
+        const wrapper = mountPanel({ ...props, compact });
+        expect(shorten(wrapper).exists()).toBe(false);
+        wrapper.unmount();
+      })
+    );
   });
 });

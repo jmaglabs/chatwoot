@@ -37,6 +37,7 @@ import { getUndefinedVariablesInMessage } from '@chatwoot/utils';
 import WhatsappTemplates from './WhatsappTemplates/Modal.vue';
 import WhatsappFlowSendModal from './WhatsappFlows/SendModal.vue';
 import PaymentRequestModal from './PaymentRequests/RequestModal.vue';
+import ShortenLinkModal from './ShortLinks/ShortenLinkModal.vue';
 import ShareLocationModal from './SharedAttachments/LocationModal.vue';
 import ShareContactModal from './SharedAttachments/ContactModal.vue';
 import { shareKindsFor } from './SharedAttachments/helpers';
@@ -103,6 +104,7 @@ export default {
     WhatsappTemplates,
     WhatsappFlowSendModal,
     PaymentRequestModal,
+    ShortenLinkModal,
     ShareLocationModal,
     ShareContactModal,
     WootMessageEditor,
@@ -791,6 +793,13 @@ export default {
     },
     openPaymentRequestModal() {
       this.$refs.paymentRequestModal?.open();
+    },
+    openShortLinkModal() {
+      this.$refs.shortLinkModal?.open();
+    },
+    // The short link goes where the cursor is, as the link of an article does.
+    insertShortLink(url) {
+      emitter.emit(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, url);
     },
     openShareLocationModal() {
       this.$refs.shareLocationModal?.open();
@@ -1807,6 +1816,7 @@ export default {
         @request-contact-info-template="openContactInfoTemplateModal"
         @select-whatsapp-flow="openWhatsappFlowModal"
         @request-payment="openPaymentRequestModal"
+        @shorten-link="openShortLinkModal"
         @share-location="openShareLocationModal"
         @share-contact="openShareContactModal"
       />
@@ -1835,6 +1845,8 @@ export default {
       ref="paymentRequestModal"
       :conversation-id="conversationId"
     />
+
+    <ShortenLinkModal ref="shortLinkModal" @insert="insertShortLink" />
 
     <template v-if="shareKinds.length && conversationId">
       <ShareLocationModal

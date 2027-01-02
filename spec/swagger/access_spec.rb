@@ -16,6 +16,9 @@ RSpec.describe 'API reference access', type: :request do
       mergee_contact_id: create(:contact, account: account).id, template_id: 'quiet_customer' }
   end
 
+  # An installation with every system: the short links need an address of their own (ShortLinks).
+  around { |example| with_modified_env(SHORT_LINKS_DOMAIN: 'links.exemplo.com.br', &example) }
+
   before do
     stub_request(:any, /.*/).to_return(status: 503) # nothing here talks to another service
     records

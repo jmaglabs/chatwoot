@@ -164,6 +164,7 @@
       "systems": "systems",
       "chat": "Chat",
       "social": "Social media",
+      "links": "Short links",
       "unknown": "unknown role"
     },
     "ITEM": {
@@ -233,6 +234,7 @@
       "MACRO": "the macro",
       "NOTE": "a note of the contact",
       "PORTAL": "the help center",
+      "SHORT_LINK": "the short link",
       "SOCIAL_MEDIA_COLLECTION": "the media folder",
       "SOCIAL_MEDIA_FILE": "the media file",
       "SOCIAL_PUBLICATION": "the post",
@@ -500,7 +502,14 @@
       "HOURS": "hours of the week",
       "SPECIAL_HOURS": "special dates",
       "PHOTOS": "photos",
-      "SUBJECT": "subject"
+      "SUBJECT": "subject",
+      "DESTINATION_URL": "destination",
+      "EXPIRES_AT": "expiry",
+      "UTM_SOURCE": "campaign source",
+      "UTM_MEDIUM": "campaign medium",
+      "UTM_CAMPAIGN": "campaign",
+      "UTM_TERM": "campaign term",
+      "UTM_CONTENT": "campaign content"
     }
   }
 }

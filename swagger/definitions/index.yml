@@ -422,3 +422,5 @@ whatsapp_voice_call:
   $ref: ./resource/fork/whatsapp_voice_call.yml
 whatsapp_voice_call_settings:
   $ref: ./resource/fork/whatsapp_voice_call_settings.yml
+short_link:
+  $ref: ./resource/fork/short_link.yml

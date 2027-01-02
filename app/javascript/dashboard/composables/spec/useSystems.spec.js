@@ -21,6 +21,12 @@ const posts = {
   params: { accountId: '1' },
   meta: { system: 'social' },
 };
+const links = {
+  name: 'short_links',
+  path: '/app/accounts/1/short-links',
+  params: { accountId: '1' },
+  meta: { system: 'links' },
+};
 const profile = {
   name: 'profile_settings_index',
   path: '/app/accounts/1/profile/settings',
@@ -47,14 +53,40 @@ describe('useSystems', () => {
 
   it('opens everything for who has the two systems', () => {
     signIn(['chat', 'social']);
-    const { systems, hasChat, hasSocial, canSwitch, opens } = useSystems();
+    const { systems, hasChat, hasSocial, hasLinks, canSwitch, opens } =
+      useSystems();
 
     expect(systems.value).toEqual(['chat', 'social']);
     expect(hasChat.value).toBe(true);
     expect(hasSocial.value).toBe(true);
+    expect(hasLinks.value).toBe(false);
     expect(canSwitch.value).toBe(true);
     expect(opens(conversation)).toBe(true);
     expect(opens(posts)).toBe(true);
+    expect(opens(links)).toBe(false);
+  });
+
+  it('opens the short links for who has them', () => {
+    signIn(['links']);
+    const { hasChat, hasLinks, canSwitch, opens } = useSystems();
+
+    expect(hasLinks.value).toBe(true);
+    expect(hasChat.value).toBe(false);
+    expect(canSwitch.value).toBe(false);
+    expect(opens(links)).toBe(true);
+    expect(opens(conversation)).toBe(false);
+    expect(opens(profile)).toBe(true);
+  });
+
+  it('opens nothing but the choice and the profile for who has no system', () => {
+    signIn([]);
+    const { systems, canSwitch, opens } = useSystems();
+
+    expect(systems.value).toEqual([]);
+    expect(canSwitch.value).toBe(false);
+    expect(opens(conversation)).toBe(false);
+    expect(opens(links)).toBe(false);
+    expect(opens(chooser)).toBe(true);
   });
 
   it('closes the Chat for who only has the social media', () => {
@@ -82,12 +114,13 @@ describe('useSystems', () => {
     expect(canSwitch.value).toBe(false);
   });
 
-  it('counts a session without the signed-in person as every system', () => {
+  it('counts a session without the signed-in person as the systems every installation has', () => {
     useMapGetter.mockReturnValue(undefined);
     const { systems, opens } = useSystems();
 
     expect(systems.value).toEqual(['chat', 'social']);
     expect(opens(posts)).toBe(true);
+    expect(opens(links)).toBe(false);
   });
 
   describe('useCurrentSystem', () => {
@@ -111,6 +144,30 @@ describe('useSystems', () => {
       expect(currentSystem.value).toBe('social');
       expect(isSocialSystem.value).toBe(true);
       expect(isChatSystem.value).toBe(false);
+    });
+
+    it('knows the short links system by its screens', () => {
+      const { currentSystem, isLinksSystem, isChatSystem } = open(links, [
+        'chat',
+        'social',
+        'links',
+      ]);
+
+      expect(currentSystem.value).toBe('links');
+      expect(isLinksSystem.value).toBe(true);
+      expect(isChatSystem.value).toBe(false);
+    });
+
+    it('has no system on the screen for who has none', () => {
+      const { currentSystem, isChatSystem, isLinksSystem, options } = open(
+        chooser,
+        []
+      );
+
+      expect(currentSystem.value).toBeUndefined();
+      expect(isChatSystem.value).toBe(false);
+      expect(isLinksSystem.value).toBe(false);
+      expect(options.value).toEqual([]);
     });
 
     it('keeps the last system of the tab on a shared screen', () => {
@@ -155,6 +212,22 @@ describe('useSystems', () => {
         },
       ]);
       expect(homeOf('social')).toBe('/app/accounts/1/hub/social');
+    });
+
+    it('offers the short links last, with the list as their home', () => {
+      const { options } = open(conversation, ['chat', 'social', 'links']);
+
+      expect(options.value.map(option => option.name)).toEqual([
+        'chat',
+        'social',
+        'links',
+      ]);
+      expect(options.value[2]).toEqual({
+        name: 'links',
+        key: 'LINKS',
+        icon: 'i-lucide-link',
+        to: '/app/accounts/1/short-links',
+      });
     });
 
     it('offers only the system the person has', () => {

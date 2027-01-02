@@ -6,7 +6,8 @@
 #   account_system :any, only: %i[index show]      these actions are open to every system
 #
 # The declaration of a controller comes before the ones it inherits. Bots and integrations are
-# not people of the account and pass.
+# not people of the account and pass. A system the installation does not have (AccountSystems.available)
+# is "not found" for everyone.
 module AccountSystemGuard
   extend ActiveSupport::Concern
 
@@ -35,9 +36,14 @@ module AccountSystemGuard
 
   def ensure_account_system!
     system = self.class.account_system_for(action_name)
-    return true if @current_account_user.nil? || system == ANY || @current_account_user.system?(system)
+    return true if system == ANY
+    return refuse_system(system, :unavailable, AccountSystems::UNAVAILABLE_CODE, :not_found) unless AccountSystems.available?(system)
+    return true if @current_account_user.nil? || @current_account_user.system?(system)
 
-    render json: { error: I18n.t('errors.account_systems.refused', system: AccountSystems.label(system)),
-                   code: AccountSystems::REFUSED_CODE }, status: :forbidden
+    refuse_system(system, :refused, AccountSystems::REFUSED_CODE, :forbidden)
+  end
+
+  def refuse_system(system, reason, code, status)
+    render json: { error: I18n.t("errors.account_systems.#{reason}", system: AccountSystems.label(system)), code: code }, status: status
   end
 end

@@ -151,6 +151,8 @@ tags:
     description: E-mails, pastas e rascunhos
   - name: Operações em massa
     description: Mudar várias conversas ou contatos de uma vez
+  - name: Links curtos
+    description: Links curtos com contagem de cliques, em instalações com endereço de links curtos
 x-tagGroups:
   - name: Platform
     tags:
@@ -213,6 +215,7 @@ x-tagGroups:
       - Conexão WAHA
       - Webmail
       - Operações em massa
+      - Links curtos
   - name: Client
     tags:
       - Contacts API
@@ -287,6 +290,9 @@ x-menu:
       - Automation Rule
       - Webhooks
       - Integrations
+  - name: Links curtos
+    tags:
+      - Links curtos
   - name: Central de ajuda
     tags:
       - Help Center

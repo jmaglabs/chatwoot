@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_29_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_30_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -3748,6 +3748,46 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_29_100000) do
     t.index ["shop_domain"], name: "index_shopify_custom_apps_on_shop_domain", unique: true
   end
 
+  create_table "short_link_clicks", force: :cascade do |t|
+    t.bigint "short_link_id", null: false
+    t.bigint "account_id", null: false
+    t.string "referrer_host", limit: 100
+    t.string "device", limit: 10, null: false
+    t.datetime "created_at", null: false
+    t.index ["account_id", "created_at"], name: "index_short_link_clicks_on_account_id_and_created_at"
+    t.index ["created_at"], name: "index_short_link_clicks_on_created_at"
+    t.index ["short_link_id", "created_at"], name: "index_short_link_clicks_on_short_link_id_and_created_at"
+  end
+
+  create_table "short_link_retired_slugs", force: :cascade do |t|
+    t.string "slug", limit: 64, null: false
+    t.bigint "account_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["slug"], name: "index_short_link_retired_slugs_on_slug", unique: true
+  end
+
+  create_table "short_links", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "created_by_id"
+    t.string "slug", limit: 64, null: false
+    t.text "destination_url", null: false
+    t.string "title", limit: 120
+    t.boolean "active", default: true, null: false
+    t.datetime "expires_at"
+    t.string "utm_source", limit: 100
+    t.string "utm_medium", limit: 100
+    t.string "utm_campaign", limit: 100
+    t.string "utm_term", limit: 100
+    t.string "utm_content", limit: 100
+    t.bigint "clicks_count", default: 0, null: false
+    t.datetime "last_clicked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_short_links_on_account_id_and_created_at"
+    t.index ["created_by_id"], name: "index_short_links_on_created_by_id"
+    t.index ["slug"], name: "index_short_links_on_slug", unique: true
+  end
+
   create_table "sla_events", force: :cascade do |t|
     t.bigint "applied_sla_id", null: false
     t.bigint "conversation_id", null: false
@@ -4599,6 +4639,9 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_29_100000) do
   add_foreign_key "message_status_events", "accounts", on_delete: :cascade
   add_foreign_key "message_status_events", "messages", on_delete: :cascade
   add_foreign_key "shopify_custom_apps", "accounts"
+  add_foreign_key "short_link_clicks", "short_links", on_delete: :cascade
+  add_foreign_key "short_links", "accounts", on_delete: :cascade
+  add_foreign_key "short_links", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "social_media_collection_items", "social_media_collections", column: "collection_id", on_delete: :cascade
   add_foreign_key "social_media_collection_items", "social_media_files", column: "file_id", on_delete: :cascade
   add_foreign_key "social_media_collections", "accounts", on_delete: :cascade

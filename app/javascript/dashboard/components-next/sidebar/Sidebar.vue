@@ -76,6 +76,7 @@ import {
   livesInConversations,
 } from 'dashboard/routes/dashboard/conversation/helpers/channelHome';
 import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.routes';
+import { SHORT_LINK_ROUTES } from 'dashboard/routes/dashboard/shortLinks/shortLinks.routes';
 import GoogleReviewsWatcher from 'dashboard/routes/dashboard/googleBusiness/GoogleReviewsWatcher.vue';
 import { ATTENDANCE_PERMISSIONS } from 'dashboard/constants/permissions';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
@@ -122,7 +123,8 @@ const { can } = usePolicy();
 const { hasChat, hasSocial } = useSystems();
 // Each system has its own menu; on the settings and on the profile the menu
 // of the system the person came from stays.
-const { isSocialSystem, canSwitch } = useCurrentSystem();
+const { isChatSystem, isSocialSystem, isLinksSystem, canSwitch } =
+  useCurrentSystem();
 const store = useStore();
 
 const { t } = useI18n();
@@ -1180,8 +1182,9 @@ const chatAreas = computed(() =>
   })
 );
 
-// The Social media system has no areas: its few screens sit on the rail.
-const areas = computed(() => (isSocialSystem.value ? [] : chatAreas.value));
+// Only the Chat has areas: the few screens of the other systems sit on the
+// rail.
+const areas = computed(() => (isChatSystem.value ? chatAreas.value : []));
 
 // Its menu: the home (the hub page with every screen of the system, lit on
 // the ones without a place here) and the daily screens.
@@ -1202,6 +1205,42 @@ const socialMenu = computed(() => {
     },
     ...screens,
   ];
+});
+
+// The Short links system: its three screens.
+const linksMenu = computed(() =>
+  [
+    {
+      name: 'Short Links',
+      label: t('SHORT_LINKS.MENU.LINKS'),
+      icon: 'i-lucide-link',
+      route: SHORT_LINK_ROUTES.LIST,
+    },
+    {
+      name: 'Short Links Report',
+      label: t('SHORT_LINKS.MENU.REPORT'),
+      icon: 'i-lucide-chart-column',
+      route: SHORT_LINK_ROUTES.REPORT,
+    },
+    {
+      name: 'Short Links Campaigns',
+      label: t('SHORT_LINKS.MENU.CAMPAIGNS'),
+      icon: 'i-lucide-megaphone',
+      route: SHORT_LINK_ROUTES.CAMPAIGNS,
+    },
+  ]
+    .map(({ route, ...entry }) => ({
+      ...entry,
+      to: accountScopedRoute(route),
+      activeOn: [route],
+    }))
+    .filter(isEntryVisible)
+);
+
+// The menu of the system on the screen, when it is not the Chat.
+const systemMenu = computed(() => {
+  if (isSocialSystem.value) return socialMenu.value;
+  return isLinksSystem.value ? linksMenu.value : [];
 });
 
 const organizer = ref(null);
@@ -1238,9 +1277,9 @@ const settingsEntry = computed(() => ({
 const { fixedEntry, openArea, linkOf } = useAreaNavigation({
   areas,
   fixedEntries: computed(() =>
-    isSocialSystem.value
-      ? [...socialMenu.value, settingsEntry.value]
-      : [inboxEntry.value, needsYouEntry.value, settingsEntry.value]
+    isChatSystem.value
+      ? [inboxEntry.value, needsYouEntry.value, settingsEntry.value]
+      : [...systemMenu.value, settingsEntry.value]
   ),
   storageKey: computed(() => `${accountId.value}:${currentUserId.value}`),
 });
@@ -1252,7 +1291,7 @@ const railEntry = entry => ({
   count: countOf(entry),
   isActive: fixedEntry.value?.name === entry.name,
 });
-const isChatEntryOn = entry => !isSocialSystem.value && isEntryVisible(entry);
+const isChatEntryOn = entry => isChatSystem.value && isEntryVisible(entry);
 const overview = computed(() =>
   isChatEntryOn(inboxEntry.value) ? railEntry(inboxEntry.value) : null
 );
@@ -1261,12 +1300,10 @@ const needsYou = computed(() =>
 );
 // The screens of a system without areas, in the place of the two above.
 const systemEntries = computed(() =>
-  isSocialSystem.value
-    ? socialMenu.value.map(entry => ({
-        key: entry.name.toLowerCase().replace(/\s+/g, '-'),
-        ...railEntry(entry),
-      }))
-    : []
+  systemMenu.value.map(entry => ({
+    key: entry.name.toLowerCase().replace(/\s+/g, '-'),
+    ...railEntry(entry),
+  }))
 );
 // The settings hub is a page of the Chat: someone without that system still
 // reaches their own profile from the menu of the person.
@@ -1364,7 +1401,7 @@ const menuWidth = computed(
         <SidebarSystemSwitcher is-row />
       </template>
       <!-- Search and new conversation belong to the Chat. -->
-      <template v-if="!isSocialSystem" #search>
+      <template v-if="isChatSystem" #search>
         <SidebarSearchRow />
       </template>
       <template v-if="hasChangelog" #extra>
@@ -1373,7 +1410,7 @@ const menuWidth = computed(
       <template #profile>
         <SidebarProfileMenu
           class="flex-1"
-          :can-organize="!isSocialSystem"
+          :can-organize="isChatSystem"
           @open-key-shortcut-modal="emit('openKeyShortcutModal')"
           @organize-menu="openOrganizer"
         />
@@ -1406,12 +1443,12 @@ const menuWidth = computed(
         </template>
         <template v-if="!isPinned" #tools>
           <SidebarChangelogButton v-if="hasChangelog" />
-          <SidebarSearchRow v-if="!isSocialSystem" is-icon-only />
+          <SidebarSearchRow v-if="isChatSystem" is-icon-only />
         </template>
         <template #profile>
           <SidebarProfileMenu
             is-collapsed
-            :can-organize="!isSocialSystem"
+            :can-organize="isChatSystem"
             @open-key-shortcut-modal="emit('openKeyShortcutModal')"
             @organize-menu="openOrganizer"
           />

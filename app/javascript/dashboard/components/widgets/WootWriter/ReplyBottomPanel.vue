@@ -12,6 +12,7 @@ import RequestContactInfoButton from '../RequestContactInfoButton.vue';
 import ShareMenuItems from '../conversation/SharedAttachments/ShareMenuItems.vue';
 import { shareKindsFor } from '../conversation/SharedAttachments/helpers';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { SYSTEMS, userSystems } from 'dashboard/helper/systems';
 import {
   enabledPaymentMethods,
   paymentButtonLabel,
@@ -140,6 +141,7 @@ export default {
     'requestContactInfoTemplate',
     'selectWhatsappFlow',
     'requestPayment',
+    'shortenLink',
     'shareLocation',
     'shareContact',
   ],
@@ -188,6 +190,7 @@ export default {
       accountId: 'getCurrentAccountId',
       isFeatureEnabledonAccount: 'accounts/isFeatureEnabledonAccount',
       getAccount: 'accounts/getAccount',
+      currentUser: 'getCurrentUser',
     }),
     accountSettings() {
       return this.getAccount(this.accountId)?.settings;
@@ -205,6 +208,15 @@ export default {
       return (
         paymentButtonLabel(this.accountSettings) ||
         this.$t('PAYMENT_REQUEST.BUTTON')
+      );
+    },
+    // For who has the Short links system, where the installation has it. The
+    // link goes into the text, so not while an audio is being recorded.
+    showShortenLink() {
+      return (
+        !this.isEditorDisabled &&
+        !this.isRecordingAudio &&
+        userSystems(this.currentUser, this.accountId).includes(SYSTEMS.LINKS)
       );
     },
     wrapClass() {
@@ -504,6 +516,17 @@ export default {
           <span class="min-w-0 break-words">{{ paymentRequestLabel }}</span>
         </button>
         <button
+          v-if="showShortenLink"
+          type="button"
+          role="menuitem"
+          class="reply-tools-menu-item"
+          data-test-id="shorten-link"
+          @click="runTool(() => $emit('shortenLink'))"
+        >
+          <span class="i-lucide-link size-4 shrink-0" aria-hidden="true" />
+          {{ $t('SHORT_LINKS.REPLY.BUTTON') }}
+        </button>
+        <button
           v-if="enableContentTemplates"
           type="button"
           role="menuitem"
@@ -673,6 +696,17 @@ export default {
         sm
         data-test-id="request-payment"
         @click="$emit('requestPayment')"
+      />
+      <NextButton
+        v-if="showShortenLink"
+        v-tooltip.top-end="$t('SHORT_LINKS.REPLY.BUTTON')"
+        icon="i-lucide-link"
+        slate
+        faded
+        sm
+        :aria-label="$t('SHORT_LINKS.REPLY.BUTTON')"
+        data-test-id="shorten-link"
+        @click="$emit('shortenLink')"
       />
       <NextButton
         v-if="enableContentTemplates"

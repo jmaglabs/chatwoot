@@ -3,8 +3,18 @@
 module ApiReference::Routes
   module_function
 
+  # What this installation answers: the routes of a system it does not have (AccountSystems) are left out.
   def signatures
-    all.keys.to_set
+    missing = AccountSystems::NAMES - AccountSystems.available
+    return all.keys.to_set if missing.empty?
+
+    all.reject { |_, found| missing.include?(system_of(found)) }.keys.to_set
+  end
+
+  # The system of a route of an account (AccountSystemGuard), or nil.
+  def system_of(found)
+    controller = "#{found[:controller]}_controller".camelize.safe_constantize
+    controller.account_system_for(found[:action]) if controller.respond_to?(:account_system_for)
   end
 
   # signature => { route: "GET /api/v1/accounts/:account_id/...", controller: "api/v1/...", action: "index" }

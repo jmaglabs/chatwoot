@@ -40,6 +40,22 @@ RSpec.describe 'API reference', type: :request do
     expect(document['tags'].pluck('name').grep(/captain|sla|custom role/i)).to eq([])
   end
 
+  it 'publishes the short links only where the installation has an address for them' do
+    get '/api-reference/openapi.json'
+    without = response.parsed_body
+    with_modified_env(SHORT_LINKS_DOMAIN: 'links.exemplo.com.br') { get '/api-reference/openapi.json' }
+    with = response.parsed_body
+
+    expect(without['paths'].keys.grep(/short_links/)).to eq([])
+    expect(without['tags'].pluck('name') + without['x-tagGroups'].pluck('name')).not_to include('Links curtos')
+    expect(with['paths'].keys.grep(/short_links/)).to contain_exactly(
+      '/api/v1/accounts/{account_id}/short_links', '/api/v1/accounts/{account_id}/short_links/{id}',
+      '/api/v1/accounts/{account_id}/short_links/report', '/api/v1/accounts/{account_id}/short_links/campaigns'
+    )
+    expect(with['tags'].pluck('name') & with['x-tagGroups'].pluck('name')).to include('Links curtos')
+    expect(with['paths'].except(*with['paths'].keys.grep(/short_links/))).to eq(without['paths'])
+  end
+
   it 'downloads the OpenAPI file, and answers 304 when nothing changed' do
     get '/api-reference/openapi.json', params: { download: 1 }
     expect(response.headers['Content-Disposition']).to include('openapi.json')

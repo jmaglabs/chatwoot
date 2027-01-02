@@ -1,0 +1,23 @@
+en:
+  short_links:
+    errors:
+      title_long: 'The name can have up to %{max} characters.'
+      tag_long: 'Each campaign field can have up to %{max} characters.'
+      destination_blank: 'Enter the address the link should open.'
+      destination_long: 'The address is too long (up to %{max} characters).'
+      destination_invalid: 'Enter a valid address, starting with http:// or https://.'
+      destination_own: 'The destination cannot be an address of the short links themselves.'
+      slug_invalid: 'The ending needs 3 to 50 characters: letters without accents, numbers, hyphen or underscore, starting and ending with a letter or a number.'
+      slug_reserved: 'This ending is reserved. Choose another one.'
+      slug_taken: 'This ending is already in use. Choose another one.'
+      slug_fixed: 'The ending of a link cannot be changed. Create another link.'
+      expires_invalid: 'Enter a valid date and time for the expiry.'
+      expires_past: 'The expiry needs to be in the future.'
+      too_many: 'This account reached the limit of %{max} short links. Delete the ones no longer in use.'
+    pages:
+      not_found:
+        title: 'Link not found'
+        text: 'Check the address and try again.'
+      gone:
+        title: 'This link is no longer available'
+        text: 'It expired or was turned off by who created it.'

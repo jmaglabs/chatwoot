@@ -1318,6 +1318,14 @@
   $ref: ./application/fork/webmail.yml#/webmail_drafts
 /api/v1/accounts/{account_id}/webmail/drafts/{id}:
   $ref: ./application/fork/webmail.yml#/webmail_drafts_item
+/api/v1/accounts/{account_id}/short_links:
+  $ref: ./application/fork/links_curtos.yml#/short_links
+/api/v1/accounts/{account_id}/short_links/report:
+  $ref: ./application/fork/links_curtos.yml#/short_links_report
+/api/v1/accounts/{account_id}/short_links/campaigns:
+  $ref: ./application/fork/links_curtos.yml#/short_links_campaigns
+/api/v1/accounts/{account_id}/short_links/{id}:
+  $ref: ./application/fork/links_curtos.yml#/short_links_item
 /api/v1/accounts/{account_id}/bulk_operations/selection:
   $ref: ./application/fork/operacoes_em_massa.yml#/bulk_operations_selection
 /api/v1/accounts/{account_id}/bulk_operations:

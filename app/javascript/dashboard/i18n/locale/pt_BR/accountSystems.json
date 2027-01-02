@@ -2,15 +2,20 @@
   "ACCOUNT_SYSTEMS": {
     "NAMES": {
       "CHAT": "Chat",
-      "SOCIAL": "Redes sociais"
+      "SOCIAL": "Redes sociais",
+      "LINKS": "Links curtos"
     },
     "DESCRIPTIONS": {
       "CHAT": "Conversas com clientes, contatos, vendas e relatórios.",
-      "SOCIAL": "Publicações, comentários e avaliações do Google Business."
+      "SOCIAL": "Publicações, comentários e avaliações do Google Business.",
+      "LINKS": "Endereços curtos com contagem de cliques, QR code e campanhas."
     },
     "CHOOSER": {
       "TITLE": "Escolha o sistema",
       "SUBTITLE": "Você pode trocar quando quiser, sem entrar de novo.",
+      "EMPTY_TITLE": "Nenhum sistema liberado",
+      "EMPTY": "Nenhum sistema está liberado para você nesta conta. Peça a um administrador da conta para liberar o seu acesso.",
+      "OTHER_ACCOUNTS": "Suas outras contas",
       "LOGOUT": "Sair"
     },
     "SWITCHER": {

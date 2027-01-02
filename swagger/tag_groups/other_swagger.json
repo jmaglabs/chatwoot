@@ -1152,7 +1152,8 @@
                     "type": "string",
                     "enum": [
                       "chat",
-                      "social"
+                      "social",
+                      "links"
                     ]
                   },
                   "description": "The systems the user opens in the account. An administrator has all of them."
@@ -1247,7 +1248,8 @@
               "type": "string",
               "enum": [
                 "chat",
-                "social"
+                "social",
+                "links"
               ]
             },
             "description": "The systems the agent opens in the account. An administrator has all of them."
@@ -3176,10 +3178,11 @@
               "type": "string",
               "enum": [
                 "chat",
-                "social"
+                "social",
+                "links"
               ]
             },
-            "description": "The systems the agent opens in the account (chat, social). Without it, a new agent gets all of them and an existing one keeps theirs. Administrators always have all of them.",
+            "description": "The systems the agent opens in the account (chat, social, links). Without it, a new agent gets chat and social and an existing one keeps theirs. Administrators always have all of them. The links system only exists in an installation with an address for the short links.",
             "example": [
               "chat",
               "social"
@@ -3231,10 +3234,11 @@
               "type": "string",
               "enum": [
                 "chat",
-                "social"
+                "social",
+                "links"
               ]
             },
-            "description": "The systems the agent opens in the account (chat, social). Without it, a new agent gets all of them and an existing one keeps theirs. Administrators always have all of them.",
+            "description": "The systems the agent opens in the account (chat, social, links). Without it, a new agent gets chat and social and an existing one keeps theirs. Administrators always have all of them. The links system only exists in an installation with an address for the short links.",
             "example": [
               "chat",
               "social"
@@ -7959,7 +7963,7 @@
           },
           "code": {
             "type": "string",
-            "description": "Código do erro, quando há. `module_disabled` quer dizer que o módulo está desligado na conta"
+            "description": "Código do erro, quando há. `module_disabled` quer dizer que o módulo está desligado na conta; `system_not_allowed`, que a pessoa não tem aquele sistema"
           },
           "attributes": {
             "type": "array",
@@ -13086,6 +13090,147 @@
             "example": "2025-12-19T14:30:00Z"
           }
         }
+      },
+      "short_link": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do link",
+            "example": 12
+          },
+          "slug": {
+            "type": "string",
+            "description": "Final do link, a parte que vem depois do endereço dos links curtos. Nunca muda",
+            "example": "promo-verao"
+          },
+          "short_url": {
+            "type": "string",
+            "description": "Endereço curto, pronto para enviar",
+            "example": "https://links.exemplo.com.br/promo-verao"
+          },
+          "destination_url": {
+            "type": "string",
+            "description": "Endereço que o link abre",
+            "example": "https://loja.exemplo.com.br/ofertas"
+          },
+          "target_url": {
+            "type": "string",
+            "description": "Destino completo, já com os campos de campanha",
+            "example": "https://loja.exemplo.com.br/ofertas?utm_source=whatsapp&utm_campaign=verao"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome para a equipe achar o link",
+            "example": "Promoção de verão"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Se o link está ligado. Desligado, ele para de abrir e pode ser ligado de novo",
+            "example": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off",
+              "expired"
+            ],
+            "description": "Situação: `on` abrindo, `off` desligado, `expired` passou da validade",
+            "example": "on"
+          },
+          "clicks_count": {
+            "type": "integer",
+            "description": "Total de cliques desde que o link foi criado",
+            "example": 42
+          },
+          "utm_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Campanha, de onde vem o clique (utm_source)",
+            "example": "whatsapp"
+          },
+          "utm_medium": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Campanha, tipo de divulgação (utm_medium)",
+            "example": "mensagem"
+          },
+          "utm_campaign": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Campanha, nome (utm_campaign)",
+            "example": "verao"
+          },
+          "utm_term": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Campanha, palavra-chave (utm_term)"
+          },
+          "utm_content": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Campanha, qual anúncio ou botão (utm_content)"
+          },
+          "expires_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Validade, em segundos desde 1970. Sem valor, o link não vence",
+            "example": 1798761600
+          },
+          "last_clicked_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Último clique, em segundos desde 1970",
+            "example": 1766154600
+          },
+          "created_at": {
+            "type": "integer",
+            "description": "Data de criação, em segundos desde 1970",
+            "example": 1766154600
+          },
+          "updated_at": {
+            "type": "integer",
+            "description": "Data da última alteração, em segundos desde 1970",
+            "example": 1766154600
+          },
+          "created_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Quem criou o link",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID da pessoa",
+                "example": 7
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome da pessoa",
+                "example": "Ana Exemplo"
+              }
+            }
+          }
+        }
       }
     },
     "parameters": {
@@ -13428,7 +13573,8 @@
         "Envios automáticos",
         "Conexão WAHA",
         "Webmail",
-        "Operações em massa"
+        "Operações em massa",
+        "Links curtos"
       ]
     },
     {
@@ -13530,6 +13676,12 @@
         "Automation Rule",
         "Webhooks",
         "Integrations"
+      ]
+    },
+    {
+      "name": "Links curtos",
+      "tags": [
+        "Links curtos"
       ]
     },
     {

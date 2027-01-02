@@ -4,7 +4,10 @@ en:
       name: 'Chat'
     social:
       name: 'Social media'
+    links:
+      name: 'Short links'
   errors:
     account_systems:
       refused: 'You do not have access to the %{system} system in this account.'
       required: 'Choose at least one system for this person.'
+      unavailable: 'The %{system} system is not set up in this installation.'

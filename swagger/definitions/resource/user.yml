@@ -75,7 +75,7 @@ properties:
           type: array
           items:
             type: string
-            enum: ['chat', 'social']
+            enum: ['chat', 'social', 'links']
           description: The systems the user opens in the account. An administrator has all of them.
         availability:
           type: string

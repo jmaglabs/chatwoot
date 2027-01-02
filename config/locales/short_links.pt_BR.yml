@@ -1,0 +1,23 @@
+pt_BR:
+  short_links:
+    errors:
+      title_long: 'O nome pode ter até %{max} caracteres.'
+      tag_long: 'Cada campo de campanha pode ter até %{max} caracteres.'
+      destination_blank: 'Informe o endereço que o link deve abrir.'
+      destination_long: 'O endereço é longo demais (até %{max} caracteres).'
+      destination_invalid: 'Informe um endereço válido, começando com http:// ou https://.'
+      destination_own: 'O destino não pode ser um endereço dos próprios links curtos.'
+      slug_invalid: 'O final precisa ter de 3 a 50 caracteres: letras sem acento, números, hífen ou sublinhado, começando e terminando com letra ou número.'
+      slug_reserved: 'Este final é reservado. Escolha outro.'
+      slug_taken: 'Este final já está em uso. Escolha outro.'
+      slug_fixed: 'O final de um link não pode ser alterado. Crie outro link.'
+      expires_invalid: 'Informe uma data e hora válidas para a validade.'
+      expires_past: 'A validade precisa ser uma data futura.'
+      too_many: 'Esta conta chegou ao limite de %{max} links curtos. Apague os que não usa mais.'
+    pages:
+      not_found:
+        title: 'Link não encontrado'
+        text: 'Confira o endereço e tente de novo.'
+      gone:
+        title: 'Este link não está mais disponível'
+        text: 'Ele expirou ou foi desativado por quem criou.'
