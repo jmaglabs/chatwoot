@@ -1,5 +1,6 @@
-# Equipe de IA: the agents of the account. index for everyone (the Central
-# shows only the ones the person may ask); update for administrators and the
+# Equipe de IA: the agents of the account. index for everyone in the Chat (the
+# Central shows only the ones the person may ask) and, in the other systems, for
+# who manages the AI; update for administrators and the
 # roles with ai_agent_manage (on/off, autonomy, limits, business hours,
 # Instruções personalizadas). The agents only administrators may ask (Agente
 # geral, Curador e Auditor) are changed only by them.
@@ -18,11 +19,15 @@
 # atividades with the saved text (its version).
 class Api::V1::Accounts::Crm::AiTeamAgentsController < Api::V1::Accounts::Crm::BaseController
   include CrmAiTeamJson
+
+  # The Equipe de IA belongs to every system: who is not in the Chat only reaches the agents that work
+  # for all of them (Crm::AiTeam::Catalog.within_reach?).
+  account_system :any
   requires_account_module :ai_agents
 
   def index
-    authorize CrmAiTeamAgent, :index?
-    agents = CrmAiTeamAgent.all_for(Current.account)
+    authorize CrmAiTeamAgent, :team?
+    agents = CrmAiTeamAgent.all_for(Current.account).select { |agent| within_reach?(agent.kind) }
     render json: { payload: agents.map { |agent| ai_team_agent_json(agent, Current.account_user) },
                    ai_ready: Crm::AiTeam.provider_for(Current.account).present? }
   end
@@ -30,6 +35,7 @@ class Api::V1::Accounts::Crm::AiTeamAgentsController < Api::V1::Accounts::Crm::B
   def update
     authorize CrmAiTeamAgent, :update?
     return head :not_found unless CrmAiTeamAgent::KINDS.include?(params[:id])
+    raise Pundit::NotAuthorizedError unless within_reach?(params[:id])
 
     agent = CrmAiTeamAgent.for(Current.account, params[:id])
     # The agents only administrators ask are also changed only by them.
@@ -40,6 +46,10 @@ class Api::V1::Accounts::Crm::AiTeamAgentsController < Api::V1::Accounts::Crm::B
   end
 
   private
+
+  def within_reach?(kind)
+    Crm::AiTeam::Catalog.within_reach?(Current.account_user, kind)
+  end
 
   def save(agent)
     previous = agent.custom_instructions.to_s

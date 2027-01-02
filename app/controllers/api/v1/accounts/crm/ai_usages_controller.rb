@@ -1,6 +1,8 @@
 # Latest CRM AI calls of the account (no prompt or response text is stored).
 # Administrators only. 50 per page, newest first; filters: feature, month (YYYY-MM).
 class Api::V1::Accounts::Crm::AiUsagesController < Api::V1::Accounts::Crm::BaseController
+  # The AI of the account (keys, main AI, budget and usage) serves every system.
+  account_system :any
   requires_account_module :ai_agents
   PER_PAGE = 50
   MONTH_FORMAT = /\A(\d{4})-(0[1-9]|1[0-2])\z/

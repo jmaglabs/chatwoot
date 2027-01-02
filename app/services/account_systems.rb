@@ -18,7 +18,7 @@ module AccountSystems
     'google_business_reviews.updated' => SOCIAL
   }.freeze
   # Realtime events everyone gets, whatever their systems.
-  SHARED_EVENTS = %w[account.cache_invalidated].freeze
+  SHARED_EVENTS = %w[account.cache_invalidated crm.ai_budget_alert.updated].freeze
 
   module_function
 

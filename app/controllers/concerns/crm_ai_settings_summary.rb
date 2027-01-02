@@ -39,17 +39,22 @@ module CrmAiSettingsSummary
   end
 
   def load_agents
-    @agents_by_provider = CrmAiAgent.where(account_id: Current.account.id).where.not(provider: nil)
-                                    .order(:name, :id).select(:id, :name, :provider, :model).group_by(&:provider)
-    @routers = CrmAiRouter.where(account_id: Current.account.id).where.not(provider: nil).order(:name, :id).select(:id, :name, :provider, :model)
+    @agents_by_provider = chat_records(CrmAiAgent).where.not(provider: nil)
+                                                  .order(:name, :id).select(:id, :name, :provider, :model).group_by(&:provider)
+    @routers = chat_records(CrmAiRouter).where.not(provider: nil).order(:name, :id).select(:id, :name, :provider, :model)
     load_media_agents
   end
 
   def load_media_agents
-    @openrouter_voice_agents = CrmAiAgent.where(account_id: Current.account.id, voice_provider: Crm::Ai::AccountProvider::OPENROUTER)
-                                         .where.not(voice_reply: 'off').order(:name, :id).select(:id, :name)
-    @openrouter_media_agents = CrmAiAgent.where(account_id: Current.account.id).where.not(media_creation: 'off')
-                                         .order(:name, :id).select(:id, :name)
+    @openrouter_voice_agents = chat_records(CrmAiAgent).where(voice_provider: Crm::Ai::AccountProvider::OPENROUTER)
+                                                       .where.not(voice_reply: 'off').order(:name, :id).select(:id, :name)
+    @openrouter_media_agents = chat_records(CrmAiAgent).where.not(media_creation: 'off').order(:name, :id).select(:id, :name)
+  end
+
+  # The AI agents and the routers are of the Chat: who is not in it reads the summary without who uses each AI.
+  def chat_records(model)
+    records = model.where(account_id: Current.account.id)
+    Current.account_user.system?(AccountSystems::CHAT) ? records : records.none
   end
 
   def load_web_search

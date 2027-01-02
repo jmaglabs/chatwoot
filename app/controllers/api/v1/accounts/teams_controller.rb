@@ -1,4 +1,6 @@
 class Api::V1::Accounts::TeamsController < Api::V1::Accounts::BaseController
+  # The people of the account and their access belong to every system.
+  account_system :any
   before_action :fetch_team, only: [:show, :update, :destroy]
   before_action :check_authorization
 

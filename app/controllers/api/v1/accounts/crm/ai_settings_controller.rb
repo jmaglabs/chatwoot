@@ -7,6 +7,8 @@
 class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::BaseController
   include CrmAiSettingsSummary
 
+  # The AI of the account (keys, main AI, budget and usage) serves every system.
+  account_system :any
   requires_account_module :ai_agents
 
   before_action :authorize_ai_settings
