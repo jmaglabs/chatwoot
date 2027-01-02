@@ -9,11 +9,21 @@ vi.mock('dashboard/composables', async importOriginal => ({
 }));
 
 let store;
-const mountForm = ({ customRoles = [] } = {}) => {
+// `installed`: the systems of the administrator at the form, which are the
+// ones the installation has.
+const mountForm = ({
+  customRoles = [],
+  installed = ['chat', 'social'],
+} = {}) => {
   store = createStore({
     getters: {
       'agents/getUIFlags': () => ({ isCreating: false }),
       'customRole/getCustomRoles': () => customRoles,
+      getCurrentUser: () => ({
+        id: 1,
+        accounts: [{ id: 1, systems: installed }],
+      }),
+      getCurrentAccountId: () => 1,
     },
   });
   vi.spyOn(store, 'dispatch').mockResolvedValue();
@@ -36,8 +46,10 @@ const submit = async wrapper => {
   await flushPromises();
 };
 
+const ALL = ['chat', 'social', 'links'];
+
 describe('AddAgent', () => {
-  it('invites a person with every system by default', async () => {
+  it('invites a person with the Chat and the social media by default', async () => {
     const wrapper = mountForm();
     await fill(wrapper);
     await submit(wrapper);
@@ -50,6 +62,39 @@ describe('AddAgent', () => {
     });
     expect(wrapper.emitted('close')).toHaveLength(1);
     expect(useAlert).toHaveBeenCalledWith('AGENT_MGMT.ADD.API.SUCCESS_MESSAGE');
+  });
+
+  it('leaves the short links for the administrator to give', async () => {
+    const wrapper = mountForm({ installed: ALL });
+    await fill(wrapper);
+
+    expect(box(wrapper, 'links').element.checked).toBe(false);
+    await submit(wrapper);
+
+    expect(store.dispatch).toHaveBeenCalledWith(
+      'agents/create',
+      expect.objectContaining({ systems: ['chat', 'social'] })
+    );
+  });
+
+  it('invites a person with the short links when they are given', async () => {
+    const wrapper = mountForm({ installed: ALL });
+    await fill(wrapper);
+    await box(wrapper, 'links').setValue(true);
+    await box(wrapper, 'chat').setValue(false);
+    await box(wrapper, 'social').setValue(false);
+    await submit(wrapper);
+
+    expect(store.dispatch).toHaveBeenCalledWith(
+      'agents/create',
+      expect.objectContaining({ role: 'agent', systems: ['links'] })
+    );
+  });
+
+  it('does not offer the short links where the installation lacks them', () => {
+    const wrapper = mountForm();
+
+    expect(wrapper.find('[data-agent-system="links"]').exists()).toBe(false);
   });
 
   it('invites a person only for the social media', async () => {

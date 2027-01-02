@@ -38,8 +38,9 @@ properties:
     type: array
     items:
       type: string
-      enum: ['chat', 'social']
+      enum: ['chat', 'social', 'links']
     description: >-
-      The systems the agent opens in the account (chat, social). Without it, a new agent gets all of them
-      and an existing one keeps theirs. Administrators always have all of them.
+      The systems the agent opens in the account (chat, social, links). Without it, a new agent gets chat and social
+      and an existing one keeps theirs. Administrators always have all of them. The links system only exists in an
+      installation with an address for the short links.
     example: ['chat', 'social']

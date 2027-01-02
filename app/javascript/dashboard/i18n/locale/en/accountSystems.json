@@ -2,15 +2,20 @@
   "ACCOUNT_SYSTEMS": {
     "NAMES": {
       "CHAT": "Chat",
-      "SOCIAL": "Social media"
+      "SOCIAL": "Social media",
+      "LINKS": "Short links"
     },
     "DESCRIPTIONS": {
       "CHAT": "Customer conversations, contacts, sales and reports.",
-      "SOCIAL": "Posts, comments and Google Business reviews."
+      "SOCIAL": "Posts, comments and Google Business reviews.",
+      "LINKS": "Short addresses with click counts, QR codes and campaigns."
     },
     "CHOOSER": {
       "TITLE": "Choose a system",
       "SUBTITLE": "You can switch at any time, without signing in again.",
+      "EMPTY_TITLE": "No system is open to you",
+      "EMPTY": "No system is open to you in this account. Ask an administrator of the account to give you access.",
+      "OTHER_ACCOUNTS": "Your other accounts",
       "LOGOUT": "Log out"
     },
     "SWITCHER": {

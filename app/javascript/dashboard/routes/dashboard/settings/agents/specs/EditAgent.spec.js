@@ -11,11 +11,18 @@ vi.mock('dashboard/api/auth', () => ({
 }));
 
 let store;
-const mountForm = (props = {}) => {
+// `installed`: the systems of the administrator at the form, which are the
+// ones the installation has.
+const mountForm = (props = {}, { installed = ['chat', 'social'] } = {}) => {
   store = createStore({
     getters: {
       'agents/getUIFlags': () => ({ isUpdating: false }),
       'customRole/getCustomRoles': () => [],
+      getCurrentUser: () => ({
+        id: 1,
+        accounts: [{ id: 1, systems: installed }],
+      }),
+      getCurrentAccountId: () => 1,
     },
   });
   vi.spyOn(store, 'dispatch').mockResolvedValue();
@@ -38,12 +45,17 @@ const mountForm = (props = {}) => {
 const box = (wrapper, name) =>
   wrapper.get(`[data-agent-system="${name}"] input`);
 const checked = wrapper =>
-  ['chat', 'social'].filter(name => box(wrapper, name).element.checked);
+  wrapper
+    .findAll('[data-agent-system]')
+    .filter(item => item.get('input').element.checked)
+    .map(item => item.attributes('data-agent-system'));
 const submit = async wrapper => {
   await wrapper.get('form').trigger('submit');
   await flushPromises();
 };
 const roleSelect = wrapper => wrapper.findAll('select')[0];
+
+const ALL = ['chat', 'social', 'links'];
 
 describe('EditAgent', () => {
   it('starts from the systems the person has today', () => {
@@ -54,9 +66,51 @@ describe('EditAgent', () => {
     ]);
   });
 
-  it('counts a person without the list as having every system', () => {
+  it('counts a person without the list as having the systems every installation has', () => {
     expect(checked(mountForm())).toEqual(['chat', 'social']);
-    expect(checked(mountForm({ systems: [] }))).toEqual(['chat', 'social']);
+    expect(checked(mountForm({}, { installed: ALL }))).toEqual([
+      'chat',
+      'social',
+    ]);
+  });
+
+  it('asks for a system for someone left with none', async () => {
+    const wrapper = mountForm({ systems: [] });
+
+    expect(checked(wrapper)).toEqual([]);
+    expect(wrapper.find('[data-agent-systems-error]').exists()).toBe(true);
+    expect(wrapper.get('button[type="submit"]').element.disabled).toBe(true);
+
+    await box(wrapper, 'chat').setValue(true);
+
+    expect(wrapper.find('[data-agent-systems-error]').exists()).toBe(false);
+    expect(wrapper.get('button[type="submit"]').element.disabled).toBe(false);
+  });
+
+  it('gives the short links where the installation has them', async () => {
+    const wrapper = mountForm({ systems: ['chat'] }, { installed: ALL });
+    expect(checked(wrapper)).toEqual(['chat']);
+
+    await box(wrapper, 'links').setValue(true);
+    await submit(wrapper);
+
+    expect(store.dispatch).toHaveBeenCalledWith(
+      'agents/update',
+      expect.objectContaining({ systems: ['chat', 'links'] })
+    );
+  });
+
+  it('shows the short links a person has', () => {
+    const wrapper = mountForm({ systems: ['links'] }, { installed: ALL });
+
+    expect(checked(wrapper)).toEqual(['links']);
+    expect(wrapper.find('[data-agent-systems-error]').exists()).toBe(false);
+  });
+
+  it('does not offer the short links where the installation lacks them', () => {
+    const wrapper = mountForm({ systems: ['chat'] });
+
+    expect(wrapper.find('[data-agent-system="links"]').exists()).toBe(false);
   });
 
   it('saves the systems with the rest of the person', async () => {

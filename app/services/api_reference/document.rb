@@ -9,9 +9,9 @@ class ApiReference::Document
   PRODUCT_URL = %r{https://(?:app|www)\.chatwoot\.com}
 
   class << self
-    # The same JSON serves every request until a file, the name or the address changes.
+    # The same JSON serves every request until a file, the name, the address or the systems of the installation change.
     def json(brand:, base_url:)
-      key = [brand, base_url, source_files.map(&:mtime)]
+      key = [brand, base_url, source_files.map(&:mtime), AccountSystems.available]
       return @json if @json_key == key
 
       json = new(brand: brand, base_url: base_url).as_json.to_json

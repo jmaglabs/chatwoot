@@ -1,12 +1,14 @@
 <script setup>
 // Asked after every login: which system to open. A reload or a direct link
 // never comes here, and someone with a single system goes straight to it
-// (validateActiveAccountRoutes).
+// (validateActiveAccountRoutes). Someone with none reads that here.
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useCurrentSystem } from 'dashboard/composables/useSystems';
+import { frontendURL } from 'dashboard/helper/URLHelper';
+import { SYSTEM_CHOOSER_PATH } from 'dashboard/helper/systems';
 import Auth from 'dashboard/api/auth';
 import Icon from 'next/icon/Icon.vue';
 import Logo from 'next/icon/Logo.vue';
@@ -31,6 +33,22 @@ const cards = computed(() =>
   }))
 );
 
+// Nothing open in this account (the only system of the person is not in the
+// installation any more): their other accounts may still have one. A login
+// always opens the same account, so the way to them is here.
+const isEmpty = computed(() => !cards.value.length);
+const otherAccounts = computed(() =>
+  isEmpty.value
+    ? (accounts.value || [])
+        .filter(({ id }) => id !== account.value?.id)
+        .map(({ id, name }) => ({
+          id,
+          name,
+          href: frontendURL(`accounts/${id}/${SYSTEM_CHOOSER_PATH}`),
+        }))
+    : []
+);
+
 const logout = () => Auth.logout();
 </script>
 
@@ -49,15 +67,53 @@ const logout = () => Auth.logout();
         >
           {{ accountName }}
         </p>
-        <h1 class="m-0 text-xl font-medium text-n-slate-12">
-          {{ t('ACCOUNT_SYSTEMS.CHOOSER.TITLE') }}
+        <h1 class="m-0 text-xl font-medium break-words text-n-slate-12">
+          {{
+            isEmpty
+              ? t('ACCOUNT_SYSTEMS.CHOOSER.EMPTY_TITLE')
+              : t('ACCOUNT_SYSTEMS.CHOOSER.TITLE')
+          }}
         </h1>
-        <p class="m-0 text-sm text-n-slate-11">
-          {{ t('ACCOUNT_SYSTEMS.CHOOSER.SUBTITLE') }}
+        <p
+          class="m-0 text-sm break-words text-n-slate-11"
+          :data-system-empty="isEmpty ? '' : undefined"
+        >
+          {{
+            isEmpty
+              ? t('ACCOUNT_SYSTEMS.CHOOSER.EMPTY')
+              : t('ACCOUNT_SYSTEMS.CHOOSER.SUBTITLE')
+          }}
         </p>
       </header>
-      <ul class="grid gap-3 p-0 m-0 list-none sm:grid-cols-2">
-        <li v-for="card in cards" :key="card.name" class="flex min-w-0">
+      <section
+        v-if="otherAccounts.length"
+        class="flex flex-col gap-2"
+        data-system-other-accounts
+      >
+        <h2 class="m-0 text-sm font-medium text-center text-n-slate-11">
+          {{ t('ACCOUNT_SYSTEMS.CHOOSER.OTHER_ACCOUNTS') }}
+        </h2>
+        <!-- Another account is another session of the page: a full load. -->
+        <a
+          v-for="item in otherAccounts"
+          :key="item.id"
+          :href="item.href"
+          class="flex items-center justify-between gap-3 min-w-0 p-4 text-sm font-medium rounded-xl outline outline-1 -outline-offset-1 outline-n-container bg-n-card text-n-slate-12 hover:bg-n-alpha-1 focus-visible:outline-n-brand"
+        >
+          <span class="min-w-0 break-words">{{ item.name }}</span>
+          <Icon
+            icon="i-lucide-chevron-right"
+            class="flex-shrink-0 size-4 text-n-slate-11 rtl:rotate-180"
+          />
+        </a>
+      </section>
+      <!-- Two by two; a card left alone on its row takes the whole of it. -->
+      <ul v-if="!isEmpty" class="grid gap-3 p-0 m-0 list-none sm:grid-cols-2">
+        <li
+          v-for="card in cards"
+          :key="card.name"
+          class="flex min-w-0 sm:last:odd:col-span-2"
+        >
           <RouterLink
             :to="card.to"
             class="flex flex-1 gap-3 min-w-0 p-4 text-start rounded-xl outline outline-1 -outline-offset-1 outline-n-container bg-n-card hover:bg-n-alpha-1 focus-visible:outline-n-brand"

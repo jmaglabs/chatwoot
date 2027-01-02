@@ -1152,6 +1152,35 @@ describe('ReplyBox on a phone', () => {
   });
 });
 
+describe('ReplyBox short link', () => {
+  const modal = wrapper => wrapper.findComponent({ name: 'ShortenLinkModal' });
+
+  it('opens the window from the tools of the reply', async () => {
+    const { wrapper } = mountWith({ chat: REPLIABLE });
+    const open = vi.fn();
+    wrapper.vm.$refs.shortLinkModal.open = open;
+
+    wrapper.findComponent({ name: 'ReplyBottomPanel' }).vm.$emit('shortenLink');
+    await nextTick();
+
+    expect(open).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+  });
+
+  it('hands the short address to the editor, where the cursor is', async () => {
+    const { wrapper } = mountWith({ chat: REPLIABLE });
+    const inserted = vi.fn();
+    emitter.on(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, inserted);
+
+    modal(wrapper).vm.$emit('insert', 'https://go.example.com/promo');
+    await nextTick();
+
+    expect(inserted).toHaveBeenCalledWith('https://go.example.com/promo');
+    emitter.off(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, inserted);
+    wrapper.unmount();
+  });
+});
+
 describe('ReplyBox template picker of the closed window notice', () => {
   const closed = { can_reply: false };
 

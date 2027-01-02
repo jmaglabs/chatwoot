@@ -1,16 +1,21 @@
 # The systems of the product: each one has its own home and menu, all under the same login
-# (Chat and Social media). An administrator gives them to each person of the account
+# (Chat, Social media and Short links). An administrator gives them to each person of the account
 # (AccountUser#systems) and always has all of them.
+#
+# Short links exist only when the installation has an address for them (ShortLinks): without it
+# nobody has that system, whatever was given.
 #
 # The API refuses what belongs to a system the person does not have (AccountSystemGuard), and
 # the realtime events of that system do not reach them (cable_tokens).
 module AccountSystems
   CHAT = 'chat'.freeze
   SOCIAL = 'social'.freeze
-  NAMES = [CHAT, SOCIAL].freeze
+  LINKS = 'links'.freeze
+  NAMES = [CHAT, SOCIAL, LINKS].freeze
   # Whatever declares no system belongs to the Chat.
   DEFAULT = CHAT
   REFUSED_CODE = 'system_not_allowed'.freeze
+  UNAVAILABLE_CODE = 'system_unavailable'.freeze
 
   # Realtime events of a system other than the Chat.
   EVENT_SYSTEMS = {
@@ -21,6 +26,15 @@ module AccountSystems
   SHARED_EVENTS = %w[account.cache_invalidated crm.ai_budget_alert.updated].freeze
 
   module_function
+
+  # The systems this installation has.
+  def available
+    ShortLinks.enabled? ? NAMES : NAMES - [LINKS]
+  end
+
+  def available?(name)
+    available.include?(name.to_s)
+  end
 
   def label(name, locale: I18n.locale)
     I18n.t("account_systems.#{name}.name", locale: locale)

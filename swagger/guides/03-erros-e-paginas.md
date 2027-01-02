@@ -24,6 +24,8 @@ O corpo do erro traz `message` ou `error`, com o texto. Algumas rotas mandam tam
 
 Quando o módulo está desligado, a resposta é `403` com `"code": "module_disabled"`.
 
+Cada pessoa abre só os sistemas que um administrador liberou para ela (Chat, Redes sociais, Links curtos). A rota de um sistema que a pessoa não tem responde `403` com `"code": "system_not_allowed"`. Se a instalação não tem aquele sistema, a resposta é `404` com `"code": "system_unavailable"`.
+
 ## Páginas
 
 As listas longas vêm em páginas. Mande `page=2`, `page=3` e assim por diante, até a lista voltar vazia ou a resposta dizer que acabou. A quantidade por página está em cada rota.

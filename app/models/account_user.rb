@@ -95,17 +95,20 @@ class AccountUser < ApplicationRecord
     CustomRole::AGENT_PERMISSIONS.include?(permission) ? people.or(agent.where(custom_role_id: nil)) : people
   }
 
-  # The systems the person opens in this account (AccountSystems). An administrator has all of them.
+  # The systems the person opens in this account (AccountSystems), of the ones the installation
+  # has. An administrator has all of them.
   def system?(name)
-    administrator? || systems.include?(name.to_s)
+    AccountSystems.available?(name) && (administrator? || systems.include?(name.to_s))
   end
 
   def open_systems
-    administrator? ? AccountSystems::NAMES : AccountSystems::NAMES & systems
+    administrator? ? AccountSystems.available : AccountSystems.available & systems
   end
 
   # The people who do not have the system (the same rule of system?).
-  scope :without_system, ->(name) { agent.where.not('? = ANY (account_users.systems)', name.to_s) }
+  scope :without_system, lambda { |name|
+    AccountSystems.available?(name) ? agent.where.not('? = ANY (account_users.systems)', name.to_s) : all
+  }
 
   # The open screens of the person reload, so they stop showing what the new role hides.
   def access_changed!
@@ -136,13 +139,32 @@ class AccountUser < ApplicationRecord
     self.custom_role = nil
   end
 
-  # Known names only, in the order of AccountSystems::NAMES. An administrator has them all.
+  # Known names only, in the order of AccountSystems::NAMES. Only a system the installation has
+  # can be given or taken away: the others are not on the screen that gives them, so they stay as
+  # the person had them.
+  #
+  # The list of an administrator is not a choice (they open everything, see system?): it is written
+  # when the person gets the role, with what the installation has then, and is what they keep if
+  # they leave it.
   def normalize_systems
-    self.systems = administrator? ? AccountSystems::NAMES.dup : AccountSystems::NAMES & Array(systems).map(&:to_s)
+    chosen = Array(systems).map(&:to_s)
+    if administrator?
+      chosen = new_record? || role_changed? ? AccountSystems.available | systems_out_of_reach : Array(systems_was)
+    elsif systems_changed?
+      chosen = (chosen & AccountSystems.available) | systems_out_of_reach
+    end
+    self.systems = AccountSystems::NAMES & chosen
   end
 
+  def systems_out_of_reach
+    Array(systems_was) - AccountSystems.available
+  end
+
+  # A new list needs one system the installation has. A list nobody touched stays valid, even if
+  # the installation lost its only system since then.
   def at_least_one_system
-    errors.add(:base, I18n.t('errors.account_systems.required')) if systems.empty?
+    chosen = systems_changed? ? systems & AccountSystems.available : systems
+    errors.add(:base, I18n.t('errors.account_systems.required')) if chosen.empty?
   end
 
   def custom_role_of_account

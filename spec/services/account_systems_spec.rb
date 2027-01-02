@@ -10,14 +10,27 @@ RSpec.describe AccountSystems do
   end
 
   describe 'registry' do
-    it 'has the Chat and Social media, and the Chat takes whatever declares no system' do
-      expect(described_class::NAMES).to eq(%w[chat social])
+    it 'has the Chat, Social media and Short links, and the Chat takes whatever declares no system' do
+      expect(described_class::NAMES).to eq(%w[chat social links])
       expect(described_class::DEFAULT).to eq('chat')
     end
 
     it 'names every system in en and pt_BR' do
-      expect(described_class::NAMES.map { |name| described_class.label(name, locale: :en) }).to eq(['Chat', 'Social media'])
-      expect(described_class::NAMES.map { |name| described_class.label(name, locale: :pt_BR) }).to eq(['Chat', 'Redes sociais'])
+      expect(described_class::NAMES.map { |name| described_class.label(name, locale: :en) }).to eq(['Chat', 'Social media', 'Short links'])
+      expect(described_class::NAMES.map { |name| described_class.label(name, locale: :pt_BR) }).to eq(['Chat', 'Redes sociais', 'Links curtos'])
+    end
+
+    it 'has the Short links only in an installation with an address for them' do
+      with_modified_env(SHORT_LINKS_DOMAIN: nil) do
+        expect(described_class.available).to eq(%w[chat social])
+        expect(described_class.available?(:links)).to be(false)
+        expect(described_class.available?('chat')).to be(true)
+      end
+      with_modified_env(SHORT_LINKS_DOMAIN: 'go.example.com') do
+        expect(described_class.available).to eq(%w[chat social links])
+        expect(described_class.available?(:links)).to be(true)
+      end
+      expect(described_class.available?('unknown')).to be(false)
     end
 
     it 'follows the names of the events the social media models send' do

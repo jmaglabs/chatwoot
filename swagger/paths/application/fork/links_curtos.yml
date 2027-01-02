@@ -1,0 +1,638 @@
+short_links:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Links curtos
+    operationId: listar-links-curtos
+    summary: Listar links curtos
+    description: Lista os links curtos da conta, 25 por página. Para quem tem o sistema Links curtos, em instalações com endereço de links curtos.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: page
+        in: query
+        description: Número da página
+        schema:
+          type: integer
+          example: 1
+      - name: q
+        in: query
+        description: Busca no final, no nome e no destino do link
+        schema:
+          type: string
+          example: verao
+      - name: state
+        in: query
+        description: 'Só os links nesta situação: `on` abrindo, `off` desligados, `expired` vencidos, `limit_reached` que chegaram ao limite de cliques'
+        schema:
+          type: string
+          enum:
+            - 'on'
+            - 'off'
+            - expired
+            - limit_reached
+          example: 'on'
+      - name: campaign
+        in: query
+        description: Só os links desta campanha (utm_campaign)
+        schema:
+          type: string
+          example: verao
+      - name: sort
+        in: query
+        description: 'Ordem: `recent` mais novos, `clicks` mais cliques. Sem valor, mais novos'
+        schema:
+          type: string
+          enum:
+            - recent
+            - clicks
+          example: recent
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/short_link'
+                meta:
+                  type: object
+                  properties:
+                    count:
+                      type: integer
+                      description: Quantidade de links que a busca achou
+                      example: 3
+                    current_page:
+                      type: integer
+                      description: Página atual
+                      example: 1
+                    per_page:
+                      type: integer
+                      description: Links por página
+                      example: 25
+                    total:
+                      type: integer
+                      description: Quantidade de links da conta
+                      example: 18
+                    max_links:
+                      type: integer
+                      description: Limite de links da conta
+                      example: 5000
+                    base_url:
+                      type: string
+                      description: Endereço dos links curtos desta instalação
+                      example: https://links.exemplo.com.br
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API está desligado na conta, ou a pessoa não tem o sistema Links curtos (`code` é `system_not_allowed`).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: A instalação não tem endereço de links curtos (`code` é `system_unavailable`).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Links curtos
+    operationId: criar-link-curto
+    summary: Criar link curto
+    description: Cria um link curto para um endereço http ou https. Sem `slug`, o final é sorteado. Cada conta pode ter até 5.000 links.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - destination_url
+            properties:
+              destination_url:
+                type: string
+                description: Endereço que o link abre, com http ou https, até 2.048 caracteres
+                example: https://loja.exemplo.com.br/ofertas
+              title:
+                type: string
+                description: Nome para a equipe achar o link, até 120 caracteres
+                example: Promoção de verão
+              slug:
+                type: string
+                description: 'Final do link, de 3 a 50 caracteres: letras sem acento, números, hífen ou sublinhado. Não pode ser alterado depois'
+                example: promo-verao
+              expires_at:
+                type: string
+                description: Validade, no formato ISO 8601. Depois dela o link para de abrir. Sem valor, não vence
+                example: '2031-01-15T18:00:00Z'
+              max_clicks:
+                type: integer
+                description: Limite de cliques, um número inteiro de 1 a 1.000.000.000. Quando o total de cliques chega a ele, o link para de abrir. Prévias e robôs não entram na contagem. Sem valor, não há limite
+                example: 500
+              active:
+                type: boolean
+                description: Se o link já nasce ligado. Sem valor, ligado
+                example: true
+              utm_source:
+                type: string
+                description: Campanha, de onde vem o clique (utm_source), até 100 caracteres. Vai no endereço do destino
+                example: whatsapp
+              utm_medium:
+                type: string
+                description: Campanha, tipo de divulgação (utm_medium), até 100 caracteres
+                example: mensagem
+              utm_campaign:
+                type: string
+                description: Campanha, nome (utm_campaign), até 100 caracteres
+                example: verao
+              utm_term:
+                type: string
+                description: Campanha, palavra-chave (utm_term), até 100 caracteres
+              utm_content:
+                type: string
+                description: Campanha, qual anúncio ou botão (utm_content), até 100 caracteres
+    responses:
+      '201':
+        description: Link criado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  $ref: '#/components/schemas/short_link'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API está desligado na conta, ou a pessoa não tem o sistema Links curtos (`code` é `system_not_allowed`).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: A instalação não tem endereço de links curtos (`code` é `system_unavailable`).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '429':
+        description: Links demais criados em pouco tempo. Espere e repita.
+short_links_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do link
+      schema:
+        type: integer
+  get:
+    tags:
+      - Links curtos
+    operationId: ver-link-curto
+    summary: Ver link curto
+    description: Mostra um link curto da conta, com o total de cliques.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  $ref: '#/components/schemas/short_link'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API está desligado na conta, ou a pessoa não tem o sistema Links curtos (`code` é `system_not_allowed`).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: O link não existe nesta conta, ou a instalação não tem endereço de links curtos (`code` é `system_unavailable`).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Links curtos
+    operationId: alterar-link-curto
+    summary: Alterar link curto
+    description: Altera o destino, o nome, a validade, o limite de cliques, a campanha ou liga e desliga o link. O final continua o mesmo. Mande só o que muda.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              destination_url:
+                type: string
+                description: Endereço que o link abre, com http ou https, até 2.048 caracteres
+                example: https://loja.exemplo.com.br/ofertas
+              title:
+                type: string
+                description: Nome para a equipe achar o link, até 120 caracteres
+                example: Promoção de verão
+              expires_at:
+                type:
+                  - string
+                  - 'null'
+                description: Validade, no formato ISO 8601. Vazio tira a validade
+                example: '2031-01-15T18:00:00Z'
+              max_clicks:
+                type:
+                  - integer
+                  - 'null'
+                description: Limite de cliques, um número inteiro de 1 a 1.000.000.000 e maior que os cliques que o link já tem. Vazio tira o limite
+                example: 500
+              active:
+                type: boolean
+                description: '`false` desliga o link, `true` liga de novo'
+                example: false
+              utm_source:
+                type: string
+                description: Campanha, de onde vem o clique (utm_source), até 100 caracteres
+                example: whatsapp
+              utm_medium:
+                type: string
+                description: Campanha, tipo de divulgação (utm_medium), até 100 caracteres
+                example: mensagem
+              utm_campaign:
+                type: string
+                description: Campanha, nome (utm_campaign), até 100 caracteres
+                example: verao
+              utm_term:
+                type: string
+                description: Campanha, palavra-chave (utm_term), até 100 caracteres
+              utm_content:
+                type: string
+                description: Campanha, qual anúncio ou botão (utm_content), até 100 caracteres
+    responses:
+      '200':
+        description: Link alterado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  $ref: '#/components/schemas/short_link'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API está desligado na conta, ou a pessoa não tem o sistema Links curtos (`code` é `system_not_allowed`).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: O link não existe nesta conta, ou a instalação não tem endereço de links curtos (`code` é `system_unavailable`).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Links curtos
+    operationId: excluir-link-curto
+    summary: Excluir link curto
+    description: Exclui o link e os cliques guardados dele. O endereço para de abrir, e o final só pode ser usado de novo pela mesma conta.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '204':
+        description: Link excluído
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API está desligado na conta, ou a pessoa não tem o sistema Links curtos (`code` é `system_not_allowed`).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: O link não existe nesta conta, ou a instalação não tem endereço de links curtos (`code` é `system_unavailable`).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+short_links_report:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Links curtos
+    operationId: ver-relatorio-de-cliques
+    summary: Ver relatório de cliques
+    description: Cliques dos últimos dias, por dia, por origem, por aparelho, por link e por campanha. Conta os cliques dos últimos 400 dias; robôs e pré-visualizações ficam de fora.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: days
+        in: query
+        description: Período em dias, de 1 a 400, contando hoje. Sem valor, 30
+        schema:
+          type: integer
+          example: 30
+      - name: timezone
+        in: query
+        description: Fuso horário que separa os dias. Sem valor, UTC
+        schema:
+          type: string
+          example: America/Sao_Paulo
+      - name: short_link_id
+        in: query
+        description: Só os cliques deste link
+        schema:
+          type: integer
+          example: 12
+      - name: campaign
+        in: query
+        description: Só os cliques dos links desta campanha (utm_campaign)
+        schema:
+          type: string
+          example: verao
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: object
+                  properties:
+                    days:
+                      type: integer
+                      description: Período em dias
+                      example: 30
+                    since:
+                      type: integer
+                      description: Começo do período, em segundos desde 1970
+                      example: 1763607600
+                    until:
+                      type: integer
+                      description: Fim do período, em segundos desde 1970
+                      example: 1766154600
+                    total:
+                      type: integer
+                      description: Cliques no período
+                      example: 42
+                    by_day:
+                      type: array
+                      description: Cliques de cada dia do período
+                      items:
+                        type: object
+                        properties:
+                          date:
+                            type: string
+                            description: Dia
+                            example: '2026-01-15'
+                          clicks:
+                            type: integer
+                            description: Cliques no dia
+                            example: 5
+                    sources:
+                      type: array
+                      description: Os dez sites de onde mais vieram cliques
+                      items:
+                        type: object
+                        properties:
+                          host:
+                            type:
+                              - string
+                              - 'null'
+                            description: Site de origem. Sem valor quando o endereço foi digitado ou aberto de um aplicativo
+                            example: instagram.com
+                          clicks:
+                            type: integer
+                            description: Cliques vindos dele
+                            example: 12
+                    devices:
+                      type: array
+                      description: Cliques por tipo de aparelho
+                      items:
+                        type: object
+                        properties:
+                          device:
+                            type: string
+                            enum:
+                              - mobile
+                              - desktop
+                              - tablet
+                              - other
+                            description: 'Aparelho: `mobile` celular, `desktop` computador, `tablet`, `other` outros'
+                            example: mobile
+                          clicks:
+                            type: integer
+                            description: Cliques nesse tipo de aparelho
+                            example: 30
+                    links:
+                      type: array
+                      description: Os dez links com mais cliques no período
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do link
+                            example: 12
+                          slug:
+                            type: string
+                            description: Final do link
+                            example: promo-verao
+                          title:
+                            type:
+                              - string
+                              - 'null'
+                            description: Nome do link
+                            example: Promoção de verão
+                          short_url:
+                            type: string
+                            description: Endereço curto
+                            example: https://links.exemplo.com.br/promo-verao
+                          clicks:
+                            type: integer
+                            description: Cliques no período
+                            example: 20
+                    campaigns:
+                      type: array
+                      description: As dez campanhas com mais cliques no período
+                      items:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                            description: Nome da campanha (utm_campaign)
+                            example: verao
+                          clicks:
+                            type: integer
+                            description: Cliques no período
+                            example: 20
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API está desligado na conta, ou a pessoa não tem o sistema Links curtos (`code` é `system_not_allowed`).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: A instalação não tem endereço de links curtos (`code` é `system_unavailable`).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+short_links_campaigns:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Links curtos
+    operationId: listar-campanhas-dos-links-curtos
+    summary: Listar campanhas dos links
+    description: Campanhas (utm_campaign) em uso nos links da conta, com a quantidade de links e o total de cliques de cada uma, da mais clicada para a menos.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                        description: Nome da campanha (utm_campaign)
+                        example: verao
+                      links_count:
+                        type: integer
+                        description: Quantidade de links da campanha
+                        example: 3
+                      clicks_count:
+                        type: integer
+                        description: Total de cliques desses links
+                        example: 42
+                      last_clicked_at:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Último clique, em segundos desde 1970
+                        example: 1766154600
+                meta:
+                  type: object
+                  properties:
+                    sources:
+                      type: array
+                      description: Valores de utm_source já usados na conta, até 50
+                      items:
+                        type: string
+                      example:
+                        - instagram
+                        - whatsapp
+                    mediums:
+                      type: array
+                      description: Valores de utm_medium já usados na conta, até 50
+                      items:
+                        type: string
+                      example:
+                        - mensagem
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API está desligado na conta, ou a pessoa não tem o sistema Links curtos (`code` é `system_not_allowed`).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: A instalação não tem endereço de links curtos (`code` é `system_unavailable`).
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

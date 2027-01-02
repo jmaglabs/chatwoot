@@ -66,6 +66,15 @@ RSpec.describe Conversations::ViewerTracker do
     expect(described_class.viewer_ids(conversation)).to be_empty
   end
 
+  it 'ignores a person without the Chat system' do
+    ana.account_users.find_by(account: account).update!(systems: %w[social])
+
+    tracker(ana).view(conversation.display_id, initial: true)
+
+    expect(described_class.viewer_ids(conversation)).to be_empty
+    expect(viewers_seen_by(ana)).to be_empty
+  end
+
   it 'ignores a conversation the user cannot see, but lets an administrator in' do
     tracker(ana).view(hidden.display_id)
     expect(described_class.viewer_ids(hidden)).to be_empty
