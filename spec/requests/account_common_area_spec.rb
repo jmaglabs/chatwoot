@@ -103,6 +103,19 @@ RSpec.describe 'Common area of the account', type: :request do
       expect(api(:get, 'crm/ai_team_activities', user: social_ai_manager)).to have_http_status(:ok)
     end
 
+    it 'counts on the card of the Curador what the Cérebro lists to the person' do
+      create(:crm_knowledge_suggestion, account: account)
+      create(:crm_knowledge_suggestion, :company_memory, account: account)
+      create(:crm_knowledge_suggestion, :canned_response, account: account)
+      waiting = lambda do |user|
+        card = api(:get, 'crm/ai_team_agents', user: user).parsed_body['payload'].find { |agent| agent['kind'] == 'curator' }
+        [card['learning']['pending'], api(:get, 'crm/knowledge_suggestions', user: user).parsed_body['payload'].size]
+      end
+
+      expect(waiting.call(social_ai_manager)).to eq([2, 2])
+      expect(waiting.call(person(%w[chat social], 'ai_agent_manage'))).to eq([3, 3])
+    end
+
     it 'leaves the agents of the Chat as they are for who is not in it' do
       expect(api(:patch, 'crm/ai_team_agents/analyst', user: social_ai_manager, enabled: false)).to have_http_status(:unauthorized)
       expect(api(:patch, 'crm/ai_team_agents/curator', user: social_ai_manager, enabled: false)).to have_http_status(:unauthorized)
