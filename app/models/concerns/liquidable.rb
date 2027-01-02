@@ -20,19 +20,20 @@ module Liquidable
   end
 
   def liquid_processable_message?
-    !machine_written && content.present? && (message_type == 'outgoing' || message_type == 'template')
+    content.present? && (message_type == 'outgoing' || message_type == 'template')
   end
 
+  # A machine-written text (MachineWrittenText) goes as written. In the text of a WhatsApp template only
+  # the variables of the template are filled, with its values as written.
   def process_liquid_in_content
     return unless liquid_processable_message?
 
     raw_whatsapp_template_content = raw_whatsapp_template_content?
+    return if machine_written && !raw_whatsapp_template_content
+
     self.content = if raw_whatsapp_template_content
                      Whatsapp::TemplateContentRendererService.new(
-                       content: content,
-                       body_params: whatsapp_template_body_params,
-                       value_renderer: method(:process_liquid_value),
-                       message_drops: message_drops
+                       content: content, body_params: whatsapp_template_body_params, **whatsapp_template_renderers
                      ).perform
                    else
                      Liquid::Template.parse(modified_liquid_content(content)).render(message_drops)
@@ -45,6 +46,10 @@ module Liquidable
 
   def liquid_content_processed?
     @liquid_content_processed
+  end
+
+  def whatsapp_template_renderers
+    machine_written ? {} : { value_renderer: method(:process_liquid_value), message_drops: message_drops }
   end
 
   def mark_whatsapp_template_content_rendered
@@ -85,7 +90,7 @@ module Liquidable
   end
 
   def liquid_processable_template_params?
-    message_type == 'outgoing' || message_type == 'template'
+    !machine_written && (message_type == 'outgoing' || message_type == 'template')
   end
 
   def template_params_data
