@@ -352,6 +352,64 @@ RSpec.describe 'Conversation Messages API', type: :request do
         expect(conversation.messages.first.content_type).to eq(params[:content_type])
       end
     end
+
+    context 'when it sends a WhatsApp template' do
+      let(:agent) { create(:user, account: account, role: :agent) }
+      let(:agent_bot) { create(:agent_bot, account: account) }
+      let(:channel) { create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false) }
+      let(:contact) { create(:contact, account: account, name: 'Ana Lima') }
+      let(:thread) { create(:conversation, inbox: channel.inbox, account: account, contact: contact, assignee: agent) }
+      let(:path) { api_v1_account_conversation_messages_url(account_id: account.id, conversation_id: thread.display_id) }
+      let(:text) { 'Your package has been shipped. It will be delivered in %s business days.' }
+      let(:params) do
+        { content: format(text, '{{1}}'),
+          template_params: { name: 'sample_shipping_confirmation', language: 'en_US', content_mode: 'raw_template',
+                             processed_params: { body: { '1' => '{{contact.name}}' } } } }
+      end
+
+      def values(message)
+        message.additional_attributes.dig('template_params', 'processed_params', 'body')
+      end
+
+      before do
+        create(:inbox_member, inbox: channel.inbox, user: agent)
+        create(:agent_bot_inbox, inbox: channel.inbox, agent_bot: agent_bot)
+      end
+
+      it 'fills the variables in the values when a person sends it' do
+        post path, params: params, headers: agent.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(thread.messages.last.content).to eq(format(text, 'Ana Lima'))
+        expect(values(thread.messages.last)).to eq('1' => 'Ana Lima')
+      end
+
+      it 'fills the variables in the values when an integration sends it with the token of a person' do
+        admin = create(:user, account: account, role: :administrator)
+
+        post path, params: params, headers: { api_access_token: admin.access_token.token }, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(thread.messages.last.content).to eq(format(text, 'Ana Lima'))
+        expect(values(thread.messages.last)).to eq('1' => 'Ana Lima')
+      end
+
+      it 'keeps the values as written when a bot sends it' do
+        post path, params: params, headers: { api_access_token: agent_bot.access_token.token }, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(thread.messages.last.content).to eq(format(text, '{{contact.name}}'))
+        expect(values(thread.messages.last)).to eq('1' => '{{contact.name}}')
+      end
+
+      it 'keeps the values as written when a person sends it in the name of a bot' do
+        post path, params: params.merge(sender_type: 'AgentBot', sender_id: agent_bot.id), headers: agent.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(thread.messages.last.sender).to eq(agent_bot)
+        expect(values(thread.messages.last)).to eq('1' => '{{contact.name}}')
+      end
+    end
   end
 
   describe 'GET /api/v1/accounts/{account.id}/conversations/:id/messages' do

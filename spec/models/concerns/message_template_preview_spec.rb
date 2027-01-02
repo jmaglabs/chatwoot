@@ -92,4 +92,73 @@ RSpec.describe MessageTemplatePreview do
     expect(build_message.tap(&:save!).push_event_data[:template_preview]).to eq(full_preview)
     expect(build_message(additional_attributes: {}).tap(&:save!).push_event_data).not_to have_key(:template_preview)
   end
+
+  # MachineWrittenText: the conversation shows the body of the copy as Markdown.
+  context 'when a machine wrote the message' do
+    let(:image) { '[foto](https://example.com/a.png)' }
+
+    def machine_message(value, **attrs)
+      params['processed_params'] = { 'body' => { '1' => value } }
+      build_message(machine_written: true, **attrs).tap(&:save!)
+    end
+
+    it 'keeps an image as a link in the copy and the values as written' do
+      message = machine_message("!#{image}")
+
+      expect(message.template_preview).to eq(full_preview.merge('body' => "Olá #{image}"))
+      expect(message.reload.additional_attributes['template_params']).to eq(params)
+    end
+
+    it 'keeps an image as it is in the copy of a person' do
+      params['processed_params'] = { 'body' => { '1' => "!#{image}" } }
+
+      expect(build_message.tap(&:save!).template_preview['body']).to eq("Olá !#{image}")
+    end
+
+    it 'keeps it a link whatever the values bring', :aggregate_failures do
+      ["!<#{image}", "!'\"#{image}", "!!>#{image}", { "!#{image}" => 1 }].each do |value|
+        body = machine_message(value).template_preview['body']
+
+        expect(body).to include(image)
+        expect(body).not_to include('![')
+      end
+    end
+
+    it 'keeps it a link when the text of the template ends where the value starts' do
+      templates.first['components'].first['text'] = 'Olá!{{1}}'
+
+      expect(machine_message(image).template_preview['body']).to eq("Olá#{image}")
+    end
+
+    it 'keeps the links of the copy as they are' do
+      templates.first['components'].last['buttons'] = [{ 'type' => 'URL', 'text' => 'Ver', 'url' => 'https://example.com/{{1}}' }]
+      params['processed_params'] = { 'body' => { '1' => 'Ana' }, 'buttons' => [{ 'type' => 'url', 'parameter' => 'a![b]' }] }
+
+      message = build_message(machine_written: true).tap(&:save!)
+
+      expect(message.template_preview['buttons']).to eq([{ 'type' => 'url', 'text' => 'Ver', 'url' => 'https://example.com/a![b]' }])
+    end
+
+    it 'stores at least the name of the template, so the copy is never rebuilt from the values', :aggregate_failures do
+      channel.update!(message_templates: [])
+      machine = machine_message("!<#{image}", content: "Olá !<#{image}")
+      person = build_message(content: "Olá !<#{image}").tap(&:save!)
+      channel.update!(message_templates: templates)
+
+      expect(Message.find(machine.id).template_preview).to eq(badge)
+      expect(Message.find(person.id).template_preview['body']).to eq("Olá !#{image}")
+    end
+
+    it 'still creates the message when the copy fails, with the name of the template' do
+      allow(Whatsapp::TemplatePreviewService).to receive(:new).and_raise(StandardError)
+
+      expect(machine_message('Ana').reload.additional_attributes['template_preview']).to eq(badge)
+    end
+
+    it 'stores nothing on a message that is not a template' do
+      message = build_message(machine_written: true, additional_attributes: { 'template_preview' => { 'body' => "!#{image}" } }).tap(&:save!)
+
+      expect(message.reload.additional_attributes).to eq({})
+    end
+  end
 end
