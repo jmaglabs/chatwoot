@@ -1,5 +1,5 @@
-# Imports the message history of an external inbox (first: the old UUCAB inbox) into a Chatwoot
-# inbox, without sending anything to customers. See docs/inbox-history-import.md.
+# Imports the message history of an external inbox into a Chatwoot inbox, without sending
+# anything to customers. See docs/inbox-history-import.md.
 module InboxHistoryImport
   # Saved as additional_attributes['import']['source'] on every record the import writes.
   SOURCE = 'inbox_history_import'.freeze

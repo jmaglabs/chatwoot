@@ -6,8 +6,8 @@ RSpec.describe Integrations::WeatherForecast::Geocoder do
     [
       { 'lat' => '-22.9110137', 'lon' => '-43.2093727', 'name' => 'Rio de Janeiro',
         'address' => { 'city' => 'Rio de Janeiro', 'state' => 'Rio de Janeiro', 'country' => 'Brasil', 'country_code' => 'br' } },
-      { 'lat' => '-22.6554', 'lon' => '-43.0411', 'name' => 'Magé',
-        'address' => { 'town' => 'Magé', 'state' => 'Rio de Janeiro', 'country' => 'Brasil', 'country_code' => 'br' } },
+      { 'lat' => '-22.5050', 'lon' => '-43.1786', 'name' => 'Petrópolis',
+        'address' => { 'town' => 'Petrópolis', 'state' => 'Rio de Janeiro', 'country' => 'Brasil', 'country_code' => 'br' } },
       { 'lat' => 'x', 'lon' => '1', 'name' => 'Inválido', 'address' => {} }
     ]
   end
@@ -29,15 +29,15 @@ RSpec.describe Integrations::WeatherForecast::Geocoder do
                                    'country_code' => 'BR', 'latitude' => -22.911, 'longitude' => -43.2094,
                                    'timezone' => 'America/Sao_Paulo')
     expect(found.first['timezones']).to include('America/Sao_Paulo')
-    expect(found.second['name']).to eq('Magé')
+    expect(found.second['name']).to eq('Petrópolis')
   end
 
   it 'keeps the answer for the same search' do
     stub = stub_request(:get, nominatim).to_return(status: 200, body: results.to_json)
 
-    described_class.search('Magé')
+    described_class.search('Petrópolis')
     Redis::Alfred.delete(described_class::THROTTLE_KEY)
-    described_class.search('magé')
+    described_class.search('petrópolis')
     expect(stub).to have_been_requested.once
   end
 

@@ -25,13 +25,13 @@ RSpec.describe 'Super Admin custom branding settings', type: :request do
   end
 
   it 'saves the branding values and refreshes the global config' do
-    post path, params: { app_config: { INSTALLATION_NAME: 'Zappyx', BRAND_NAME: 'Zappyx', LOGO: '/brand-assets/zappyx.svg',
+    post path, params: { app_config: { INSTALLATION_NAME: 'Acme', BRAND_NAME: 'Acme', LOGO: '/brand-assets/acme.svg',
                                        LOGO_THUMBNAIL: 'https://cdn.example.com/icon.png', BRAND_URL: 'https://example.com',
                                        ENABLE_ACCOUNT_SIGNUP: 'true' } }
 
     expect(response).to redirect_to(super_admin_app_config_path(config: 'branding'))
-    expect(GlobalConfig.get_value('INSTALLATION_NAME')).to eq('Zappyx')
-    expect(GlobalConfig.get_value('LOGO')).to eq('/brand-assets/zappyx.svg')
+    expect(GlobalConfig.get_value('INSTALLATION_NAME')).to eq('Acme')
+    expect(GlobalConfig.get_value('LOGO')).to eq('/brand-assets/acme.svg')
     expect(GlobalConfig.get_value('LOGO_THUMBNAIL')).to eq('https://cdn.example.com/icon.png')
     expect(InstallationConfig.find_by(name: 'ENABLE_ACCOUNT_SIGNUP')&.value).not_to eq('true')
   end
@@ -44,12 +44,12 @@ RSpec.describe 'Super Admin custom branding settings', type: :request do
   end
 
   it 'rejects unsafe or malformed links without saving anything' do
-    post path, params: { app_config: { INSTALLATION_NAME: 'Zappyx', LOGO: 'javascript:alert(1)', BRAND_URL: '//evil.example.com',
+    post path, params: { app_config: { INSTALLATION_NAME: 'Acme', LOGO: 'javascript:alert(1)', BRAND_URL: '//evil.example.com',
                                        TERMS_URL: '/terms' } }
 
     expect(response).to redirect_to(super_admin_app_config_path(config: 'branding'))
     expect(flash[:alert]).to include('LOGO', 'BRAND_URL', 'TERMS_URL')
-    expect(InstallationConfig.find_by(name: 'INSTALLATION_NAME')&.value).not_to eq('Zappyx')
+    expect(InstallationConfig.find_by(name: 'INSTALLATION_NAME')&.value).not_to eq('Acme')
   end
 
   it 'requires an installation name' do

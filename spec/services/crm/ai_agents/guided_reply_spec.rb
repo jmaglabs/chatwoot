@@ -43,7 +43,7 @@ RSpec.describe Crm::AiAgents::GuidedReply do
 
   describe 'writing the message again from the guidance' do
     let(:guidance_text) do
-      'Os benefícios incluem advogados, contador, clínicas médicas e o parque. Confira todos em: https://exemplo.com/beneficios'
+      'Os benefícios incluem advogados, descontos em farmácias e seguro de vida. Confira todos em: https://exemplo.com/beneficios'
     end
 
     def chat_args

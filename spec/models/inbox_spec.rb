@@ -429,21 +429,21 @@ RSpec.describe Inbox do
   end
 
   describe '#email_sender_business_name' do
-    let(:account) { create(:account, name: 'JMAG Labs') }
+    let(:account) { create(:account, name: 'Acme Corp') }
     let(:inbox) { create(:inbox, account: account, name: 'Imap') }
 
     it 'uses the account name when the inbox has no business name' do
-      expect(inbox.email_sender_business_name).to eq('JMAG Labs')
+      expect(inbox.email_sender_business_name).to eq('Acme Corp')
     end
 
     it 'keeps the inbox business name first when it is set' do
-      inbox.update!(business_name: 'Suporte UUCAB')
-      expect(inbox.email_sender_business_name).to eq('Suporte UUCAB')
+      inbox.update!(business_name: 'Suporte Acme')
+      expect(inbox.email_sender_business_name).to eq('Suporte Acme')
     end
 
     it 'sanitizes the account name' do
-      account.update!(name: 'JMAG <Labs>!')
-      expect(inbox.email_sender_business_name).to eq('JMAG Labs')
+      account.update!(name: 'Acme <Corp>!')
+      expect(inbox.email_sender_business_name).to eq('Acme Corp')
     end
 
     it 'falls back to the inbox name when the account name has nothing usable' do

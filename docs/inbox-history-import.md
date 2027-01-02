@@ -1,6 +1,6 @@
 # Importar histórico de uma caixa externa
 
-Traz para uma caixa do WhatsApp no Chatwoot as conversas antigas de outro sistema de atendimento. O primeiro uso é o inbox antigo da UUCAB. Código em `app/services/inbox_history_import/`, comandos em `lib/tasks/inbox_history_import.rake`.
+Traz para uma caixa do WhatsApp no Chatwoot as conversas antigas de outro sistema de atendimento. Código em `app/services/inbox_history_import/`, comandos em `lib/tasks/inbox_history_import.rake`.
 
 ## Regras de segurança
 
@@ -20,7 +20,7 @@ Traz para uma caixa do WhatsApp no Chatwoot as conversas antigas de outro sistem
 | Mensagem | Data e status de entrega da origem. `evento` vira mensagem de atividade. `nota` ou `privada` vira nota privada. `modelo` guarda nome, idioma e parâmetros em `template_params`. O tipo de origem fica em `import.kind`. |
 | Anúncio | `referral` vai em `content_attributes.referral` da primeira mensagem do cliente, que é o formato que o cartão de anúncio já lê. No fim de cada importação, cada uma dessas mensagens vira clique na página Anúncios com a data original, ganha a cópia da imagem do anúncio (quando o link da Meta ainda abre; senão, a imagem já guardada do mesmo anúncio, se houver) e o contato ganha a marca de lead da regra "Anúncio do WhatsApp", também com a data original, sem cartão no funil (`InboxHistoryImport::AdClicks`). Para importações antigas: `rake inbox_history:ad_clicks` (conta) e `APLICAR=1` (grava). Publicação (`source_type` "post") não é anúncio: mantém o cartão na mensagem, mas não vira clique nem lead (só é contada em `ad_posts_left_out`). Sem `referral` na origem, a conversa fica sem anúncio: nada é deduzido, nem pela marca de anúncio do contato no sistema de origem. |
 | Resposta | `responde_a` vira `in_reply_to` quando a mensagem citada está na conversa. |
-| Anexo | Vai para o armazenamento de sempre (S3). O mesmo `arquivo_id` é baixado uma vez só. Arquivo indisponível na origem pode vir do Chatwoot antigo (seção abaixo). Se não vier, a mensagem guarda nome e motivo em `import.unavailable_attachments` e, sem texto, mostra um aviso. Cada anexo guarda a origem em `meta.import_origin`: `exportacao` ou `chatwoot_antigo`. |
+| Anexo | Vai para o armazenamento de sempre (S3). O mesmo `arquivo_id` é baixado uma vez só. Arquivo indisponível na origem pode vir de uma instalação anterior do Chatwoot (seção abaixo). Se não vier, a mensagem guarda nome e motivo em `import.unavailable_attachments` e, sem texto, mostra um aviso. Cada anexo guarda a origem em `meta.import_origin`: `exportacao` ou `chatwoot_antigo`. |
 | Etiqueta | Criada na conta se ainda não existe, em minúsculas. |
 | Origem Chatwoot | `origem_chatwoot` fica em `import.origem_chatwoot`, para conferência. |
 
@@ -28,16 +28,16 @@ Traz para uma caixa do WhatsApp no Chatwoot as conversas antigas de outro sistem
 
 - **API só leitura** (padrão). Contrato: `GET /totais?numero=`, `GET /conversas?numero=&desde=&cursor=&limite=`, `GET /conversas/:id/mensagens?cursor=&limite=` e `GET /anexos/:id/link`. O link do anexo vale 15 minutos e é pedido de novo se expirar. O importador fica abaixo de 60 chamadas por minuto e 3.000 por hora por padrão (downloads incluídos) e espera o `Retry-After` de um 429, em segundos ou data, também no download. O ritmo é parâmetro: `RITMO_POR_MIN`, `RITMO_POR_HORA`, `RITMO_POR_DIA` e `RITMO_DOWNLOAD_POR_MIN` (download com verba própria) no ambiente, ou `rake inbox_history:pace` com `POR_MIN=`, `POR_HORA=`, `POR_DIA=` e `DOWNLOAD_POR_MIN=`, que muda o ritmo das importações em andamento sem reiniciar. O teto é de 240 por minuto, 12.000 por hora, 100.000 por dia e 120 downloads por minuto. O limite é por chave da API: os processos com a mesma `RITMO_CHAVE` (padrão `v3`) dividem a mesma verba (Redis). Um 5xx da API, ou 3 respostas seguidas acima de `RITMO_LENTO_SEGUNDOS` (padrão 30 s, fora o `/totais`), põe o ritmo em modo degradado: todos caem para 60 por minuto e o processo iniciado com `RITMO_PARAR_SE_DEGRADADO=1` para. Para sair: `rake inbox_history:pace LIMPAR_DEGRADADO=1`. `VOLTAR_AO_PADRAO=1` apaga o ritmo salvo. Os `X-RateLimit-*` mostram outro limite e não são usados para esperar. Roda no servidor do Chatwoot: os dados vão direto da API para o banco, sem arquivo intermediário.
 
-  **User-Agent obrigatório:** toda chamada, inclusive o download do link assinado, vai com `User-Agent: ChatwootImportador/1.0` (fixo no código, coberto por teste). Com o padrão do curl ou de uma biblioteca HTTP, ou vazio, o firewall do site bloqueia o endereço do servidor por 30 minutos no site inteiro, e os outros serviços que saem por ele param junto, inclusive a telefonia da UUCAB. Teste manual com curl a partir do servidor: sempre com `-A 'ChatwootImportador/1.0'`.
+  **User-Agent obrigatório:** toda chamada, inclusive o download do link assinado, vai com `User-Agent: ChatwootImportador/1.0` (fixo no código, coberto por teste). Um firewall na frente da origem pode recusar o User-Agent padrão do curl ou de uma biblioteca HTTP, ou um vazio, e bloquear o endereço do servidor por algum tempo; os outros serviços que saem pelo mesmo endereço param junto. Teste manual com curl a partir do servidor: sempre com `-A 'ChatwootImportador/1.0'`.
 - **Arquivo JSON** (`FILE=`). Só para testes com dados fictícios. O exemplo do contrato está em `spec/fixtures/files/inbox_history_import/api_example.json`.
 
-## Arquivos do Chatwoot antigo
+## Arquivos de uma instalação anterior do Chatwoot
 
-Quando a exportação não tem o arquivo, mas a mensagem traz `origem_chatwoot.mensagem`, o arquivo pode vir da instalação antiga do Chatwoot:
+Quando a exportação não tem o arquivo, mas a mensagem traz `origem_chatwoot.mensagem`, o arquivo pode vir de uma instalação anterior do Chatwoot:
 
 1. O banco antigo é lido só para consulta (sessão `READ ONLY`, no mesmo servidor Postgres). A consulta só aceita as caixas antigas de `LEGACY_CHATWOOT_INBOX_IDS`.
 2. O arquivo é baixado do bucket antigo e conferido pelo checksum salvo lá.
-3. Uma cópia é gravada no armazenamento atual (nosso S3). Nenhum anexo importado aponta para o bucket antigo.
+3. Uma cópia é gravada no armazenamento atual. Nenhum anexo importado aponta para o bucket antigo.
 
 Regras:
 - Se a exportação tem o arquivo, vale o da exportação. O antigo só entra no lugar de um arquivo indisponível.
@@ -48,7 +48,7 @@ Regras:
 
 Variáveis (só no ambiente, nunca no log):
 - `LEGACY_CHATWOOT_DATABASE`: nome do banco antigo.
-- `LEGACY_CHATWOOT_INBOX_IDS`: caixas antigas permitidas, por exemplo `48`.
+- `LEGACY_CHATWOOT_INBOX_IDS`: caixas antigas permitidas, por exemplo `1,2`.
 - `LEGACY_STORAGE_BUCKET`, `LEGACY_STORAGE_ENDPOINT` e `LEGACY_STORAGE_REGION`.
 - `LEGACY_STORAGE_ACCESS_KEY_ID` e `LEGACY_STORAGE_SECRET_ACCESS_KEY`: basta uma chave só de leitura.
 
@@ -128,7 +128,7 @@ Confira:
 
 A tela mostra no máximo 10 por conversa; o passo compara o número inteiro. Rode no fim de cada caixa e de novo na passada final.
 
-A importação nunca cria nota própria na conversa (pedido do usuário, 25/12/2026). `notes_created` conta só as notas que vieram da origem. O que a equipe precisa saber fica em atributos do contato ou da conversa.
+A importação nunca cria nota própria na conversa. `notes_created` conta só as notas que vieram da origem. O que a equipe precisa saber fica em atributos do contato ou da conversa.
 
 Anexo: só um 404 com `{"error":"anexo_indisponivel"}` vira aviso sem arquivo.
 

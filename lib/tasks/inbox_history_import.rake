@@ -2,21 +2,21 @@
 # Guide: docs/inbox-history-import.md
 #
 #   ACCOUNT_ID=2 INBOX_ID=10 BATCH=teste-1 FILE=tmp/export.json DRY_RUN=1 bundle exec rake inbox_history:import
-#   ACCOUNT_ID=3 INBOX_ID=15 BATCH=uucab-3390-1 LIMIT=20 \
+#   ACCOUNT_ID=1 INBOX_ID=1 BATCH=import-1 LIMIT=20 \
 #     INBOX_HISTORY_API_URL=https://... INBOX_HISTORY_API_TOKEN=... bundle exec rake inbox_history:import
 #   (without FILE the read-only API is used; the number asked is the one of the inbox)
-#   CONVERSAS=9631,5972 imports only these source conversations again (the others are passed over);
+#   CONVERSAS=c7,c9 imports only these source conversations again (the others are passed over);
 #   CONVERSAS with no id ("," or " , ") stops with an error instead of importing all or none
 #   INVALID_PHONE=import brings the conversations whose contact has no valid phone (default skip leaves them out):
 #   contact without phone, in the blacklist (nothing is ever sent to it), without any note in the conversation
 #   Files the export no longer has, from the old Chatwoot install (copied to the current storage):
-#     LEGACY_CHATWOOT_DATABASE=chatwoot LEGACY_CHATWOOT_INBOX_IDS=48 LEGACY_STORAGE_BUCKET=... LEGACY_STORAGE_ENDPOINT=...
+#     LEGACY_CHATWOOT_DATABASE=chatwoot LEGACY_CHATWOOT_INBOX_IDS=1,2 LEGACY_STORAGE_BUCKET=... LEGACY_STORAGE_ENDPOINT=...
 #     LEGACY_STORAGE_REGION=... LEGACY_STORAGE_ACCESS_KEY_ID=... LEGACY_STORAGE_SECRET_ACCESS_KEY=... (with the import above)
-#   ACCOUNT_ID=3 BATCH=uucab-3390-1 bundle exec rake inbox_history:files_check
-#   ACCOUNT_ID=3 INBOX_ID=17 INBOX_HISTORY_API_URL=... INBOX_HISTORY_API_TOKEN=... bundle exec rake inbox_history:unread_sync
+#   ACCOUNT_ID=1 BATCH=import-1 bundle exec rake inbox_history:files_check
+#   ACCOUNT_ID=1 INBOX_ID=1 INBOX_HISTORY_API_URL=... INBOX_HISTORY_API_TOKEN=... bundle exec rake inbox_history:unread_sync
 #     (compares the conversations unread in the source with the ones unread here; APLICAR=1 fixes them;
 #      NAO_LIDAS_FILE=tmp/nao_lidas.jsonl reads the list from a file of the source, one JSON line per number)
-#   ACCOUNT_ID=3 INBOX_ID=15 bundle exec rake inbox_history:ad_clicks
+#   ACCOUNT_ID=1 INBOX_ID=1 bundle exec rake inbox_history:ad_clicks
 #     (imported messages that came from an ad and are not on the ads page yet; APLICAR=1 counts the clicks with the
 #      original date, keeps the ad picture when the Meta link still works and marks the lead of the WhatsApp ad rule.
 #      Without INBOX_ID, the whole account. The import itself does this at the end of each run.)

@@ -27,23 +27,23 @@ const cardTexts = wrapper =>
 describe('SenderNameExamplePreview', () => {
   it('shows the account name when the inbox has no business name', () => {
     const [friendly, professional] = cardTexts(
-      mountPreview({ accountName: 'JMAG Labs' })
+      mountPreview({ accountName: 'Acme Corp' })
     );
 
     expect(friendly).toContain('Smith');
-    expect(friendly).toContain('JMAG Labs');
-    expect(professional).toContain('JMAG Labs');
+    expect(friendly).toContain('Acme Corp');
+    expect(professional).toContain('Acme Corp');
     expect(professional).not.toContain('Smith');
   });
 
   it('keeps the business name first when it is set', () => {
     const texts = cardTexts(
-      mountPreview({ accountName: 'JMAG Labs', businessName: 'Suporte UUCAB' })
+      mountPreview({ accountName: 'Acme Corp', businessName: 'Suporte Acme' })
     );
 
     texts.forEach(text => {
-      expect(text).toContain('Suporte UUCAB');
-      expect(text).not.toContain('JMAG Labs');
+      expect(text).toContain('Suporte Acme');
+      expect(text).not.toContain('Acme Corp');
     });
   });
 

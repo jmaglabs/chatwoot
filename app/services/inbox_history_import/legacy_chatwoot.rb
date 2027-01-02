@@ -2,12 +2,12 @@
 #
 # A message of the export can say where it came from (origem_chatwoot: caixa, conversa, mensagem). When
 # its file is not in the export, the old database (read only) says which file the old message had, and
-# the file is downloaded from the old bucket. The importer then stores a copy in the current storage
-# (our S3): no imported attachment points to the old bucket.
+# the file is downloaded from the old bucket. The importer then stores a copy in the current
+# storage: no imported attachment points to the old bucket.
 #
 # Configuration (all from the environment, nothing is logged):
 #   LEGACY_CHATWOOT_DATABASE   database name of the old install, on the same Postgres server
-#   LEGACY_CHATWOOT_INBOX_IDS  old inbox ids allowed for this run, e.g. "48"
+#   LEGACY_CHATWOOT_INBOX_IDS  old inbox ids allowed for this run, e.g. "1,2"
 #   LEGACY_STORAGE_BUCKET, LEGACY_STORAGE_ENDPOINT, LEGACY_STORAGE_REGION,
 #   LEGACY_STORAGE_ACCESS_KEY_ID, LEGACY_STORAGE_SECRET_ACCESS_KEY  (a read-only key is enough)
 class InboxHistoryImport::LegacyChatwoot

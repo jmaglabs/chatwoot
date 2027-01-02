@@ -1,5 +1,5 @@
 # Reads an export in a JSON file (format in docs/inbox-history-import.md). Used for tests with
-# fictitious data; real customer data comes from the read-only API (Sources::UucabApi), straight to
+# fictitious data; real customer data comes from the read-only API (Sources::Api), straight to
 # the Chatwoot server, so no file with customer data is kept anywhere.
 class InboxHistoryImport::Sources::JsonFile
   def initialize(path)
